@@ -764,7 +764,14 @@ The Knowledge overview checks one note at a time, not a whole step's file:
 A scope is `{ kind: "project" }`, `{ kind: "flow", flow }` or
 `{ kind: "node", flow, node }`, with the node's path in `node` ("review/fix").
 `knowledge.learnings` gives each learning its `scopes`: the proposed scope of
-each note, in the order of `notes`. No page shows or changes a scope yet.
+each note, in the order of `notes`. The Knowledge overview and the Review
+page show where each note applies ("The whole project", "The flow nightly",
+"The step Fix in nightly"), and a person can choose another place before a
+keep. Tell on the overview has the same choice. `scopeWords` and
+`scopePlaces` of `@nightshift/client` hold the words and the choices: a step
+has the labels of its nodes, and the choices list the Agent steps of each
+flow, also those in the flows it runs. A flow or a step that is gone must
+be chosen again before Keep.
 `knowledge.moveNote` changes the scope of a kept note
 ([Retire, restore and move a kept note](#retire-restore-and-move-a-kept-note)).
 
@@ -976,7 +983,31 @@ words of the kept note. `note` is `null` when the kept note is gone.
 
 `knowledge.settleNote` and `knowledge.keepLearning` both do this. The review
 kit changes no kept note: its Keep keeps a note that replaces one as a new
-note, and keeps no note that retires one.
+note, and keeps no note that retires one. Its Gate does not show the id of
+the kept note. It says in one line what the note does, and sends the person
+to the Knowledge page (`LEARNINGS_GATE_TEXT_AWK`).
+
+The pages say what Keep does (`noteAsk` and `askWords` of
+`@nightshift/client`). A note that replaces one shows the kept note and the
+new note, and its buttons are **Replace note** and **Keep old note**. A
+note that retires one shows the kept note and the reason, with **Retire
+note** and **Keep note**. When the kept note is gone, the page says so and
+offers only **Delete note**. The Review page keeps a whole step's notes: one
+sentence there says how many notes Keep adds, replaces and retires.
+
+### The Kept notes page
+
+The page **Kept notes** of Knowledge (`/projects/<id>/knowledge/notes`,
+`apps/web/src/features/knowledge/kept`) lists `knowledge.keptLearnings` by
+where each note applies: the whole project first, then each flow with its
+steps. A row has the text, who kept or told it and when, and how many steps
+got it in the last 30 days. A doubted note has a Badge and one sentence.
+**Retire note** sends at once, and its toast has Undo, which restores the
+note. **Move note** opens a dialog with the choice of a place. **Retired
+notes** opens a sheet of `knowledge.retiredLearnings`, each with **Restore
+note**. The heading states the limit of notes for a step once.
+`knowledge.get` gives that number as `notesPerStep` (`MAX_STEP_NOTES`). The
+overview links to the page, with a count of the doubted notes.
 
 ### Close notes
 
@@ -1472,12 +1503,9 @@ reads it.
   run history.
 - A run does not record which version of the knowledge it read. It records
   only which kept notes each step got (`KnowledgeNotesGiven`).
-- No page shows yet which notes a step got, the kept notes with their doubt,
-  or the retired notes. `knowledge.keptLearnings` and
-  `knowledge.retiredLearnings` give them. No page retires, restores or moves
-  a note yet.
-- The pages show a note that replaces or retires a kept note as any other
-  note. They do not say which kept note it changes.
+- No page shows yet which notes a step got. The phone has no page of the
+  kept notes, and it lists no learnings: a Gate of the review kit reaches it.
+- The Gate of the review kit does not say which kept note a note changes.
 - Nothing removes a retired note for good.
 - The Review page shows only the `- ` lines of a proposed learning, and Keep
   adds the whole file. A Command can write other text there. The Gate shows it.

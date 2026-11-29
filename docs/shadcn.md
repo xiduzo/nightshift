@@ -55,7 +55,7 @@ CLI when you need them.
 | ✓ [Checkbox](https://ui.shadcn.com/docs/components/checkbox) | One on/off choice inside a form, or several from a list. |
 | ✓ [Radio Group](https://ui.shadcn.com/docs/components/radio-group) | One choice from a few visible options. As cards (`FieldLabel` around a horizontal `Field`): a profile's harness, a Gate's choices in the inbox, the agent to set up, the decider to set up. |
 | ✓ [Select](https://ui.shadcn.com/docs/components/select) | One choice from a list, in a styled popup. |
-| ✓ [Native Select](https://ui.shadcn.com/docs/components/native-select) | One choice through the browser's own `<select>`. Good on touch screens and in dense forms. |
+| ✓ [Native Select](https://ui.shadcn.com/docs/components/native-select) | One choice through the browser's own `<select>`. Good on touch screens and in dense forms. Where a note applies, as one or two selects in a row (`ScopePicker` in `features/knowledge/scope`). |
 | ✓ [Switch](https://ui.shadcn.com/docs/components/switch) | An on/off setting that applies at once (a Call node's "Run once per item", each notification setting). |
 | [Slider](https://ui.shadcn.com/docs/components/slider) | A number in a range. |
 | [Calendar](https://ui.shadcn.com/docs/components/calendar) | Pick a date or range on a month grid. |
@@ -80,9 +80,9 @@ CLI when you need them.
 
 | Component | What it is for |
 | --- | --- |
-| ✓ [Dialog](https://ui.shadcn.com/docs/components/dialog) | A modal task: start a run, edit a schedule. |
+| ✓ [Dialog](https://ui.shadcn.com/docs/components/dialog) | A modal task: start a run, edit a schedule, move a kept note. |
 | ✓ [Alert Dialog](https://ui.shadcn.com/docs/components/alert-dialog) | Confirm a destructive or irreversible step (stop a run, delete a flow), or a step that changes this computer (install an agent, install Ollama). |
-| ✓ [Sheet](https://ui.shadcn.com/docs/components/sheet) | A panel that slides in from an edge: details beside a list, a run's facts (branch, worktree, times), a flow's revisions in the editor, a flow's schedules on the Flows page, what an agent changed in one file, a flow that needs a look on Home (`LookSheet`), the mobile sidebar. |
+| ✓ [Sheet](https://ui.shadcn.com/docs/components/sheet) | A panel that slides in from an edge: details beside a list, a run's facts (branch, worktree, times), a flow's revisions in the editor, a flow's schedules on the Flows page, what an agent changed in one file, a flow that needs a look on Home (`LookSheet`), the retired notes of Knowledge, the mobile sidebar. |
 | [Drawer](https://ui.shadcn.com/docs/components/drawer) | A bottom sheet for mobile (Vaul). |
 | ✓ [Popover](https://ui.shadcn.com/docs/components/popover) | Small floating content on click: a picker, a short form, the flow editor's issues, the variables a template field offers after `{{`. The node grid of the flow editor (Tab, a double-click on the canvas, or the dock's first button): an `InputGroup` search, then each family as ghost `Button` tiles, its kits after its nodes, and a Value preset's form in place (`features/flows/editor/add-node/`). In a project without a folder, a kit or flow that needs one is a disabled tile whose `Tooltip` says why. |
 | ✓ [Tooltip](https://ui.shadcn.com/docs/components/tooltip) | A short label on hover or focus, mostly for icon buttons. The hint of an inspector field, behind an info icon beside its label. Needs `TooltipProvider` (in the root). |
@@ -116,7 +116,7 @@ CLI when you need them.
 | [Carousel](https://ui.shadcn.com/docs/components/carousel) | Slides you swipe through (Embla). |
 | [Aspect Ratio](https://ui.shadcn.com/docs/components/aspect-ratio) | Keeps media at a fixed ratio. |
 | [Typography](https://ui.shadcn.com/docs/components/typography) | Class recipes for headings, paragraphs, lists, blockquotes and inline code. Copy the classes. There is nothing to install. |
-| ✓ [Item](https://ui.shadcn.com/docs/components/item) | One row of a list with media, title, description and actions: `ItemGroup`, `ItemMedia`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`. Runs in a list, gates, projects, settings rows, the links of a Gate, the phones and browsers that can notify you. The rows of Needs a look and of What came out on Home (`features/dashboard/home-page.tsx`). The steps of Get started on Home (`SetupCard` in `features/agents/setup`). |
+| ✓ [Item](https://ui.shadcn.com/docs/components/item) | One row of a list with media, title, description and actions: `ItemGroup`, `ItemMedia`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`. Runs in a list, gates, projects, settings rows, the links of a Gate, the phones and browsers that can notify you. The rows of Needs a look and of What came out on Home (`features/dashboard/home-page.tsx`). The steps of Get started on Home (`SetupCard` in `features/agents/setup`). The kept notes of Knowledge (`features/knowledge/kept`). |
 | ✓ [Kbd](https://ui.shadcn.com/docs/components/kbd) | A keyboard key or shortcut (⌘K, Tab on the node dock's All nodes, the keys of the Review page of Knowledge). |
 
 ### More
