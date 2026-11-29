@@ -20,6 +20,7 @@ import { listWaitingLearnings } from "./application/list-waiting-learnings";
 import { lookBackAtRun } from "./application/look-back-at-run";
 import type {
 	AskLearner,
+	CompareNotes,
 	LearningsNotifications,
 	RunsToLearnFrom,
 } from "./application/ports";
@@ -68,6 +69,8 @@ export type FollowRunsDeps = {
 	learn: AskLearner;
 	/** The plain lines of a transcript's end: `transcriptLines` of the read model. */
 	lines: (entries: readonly TranscriptEntry[], max: number) => string[];
+	/** The runs of a flow before and since a kept note: `readNoteEffects` of the dashboard. */
+	compareNotes: CompareNotes;
 	/** How long one look may take. Default 5 minutes. */
 	timeoutMs?: number;
 };
@@ -95,6 +98,8 @@ export type Learnings = {
 	tell: ReturnType<typeof tellLearning>;
 	/** The notes people kept, and what a person does with one (`knowledge/kept`, ADR 48). */
 	kept: Kept["listKeptLearnings"];
+	/** When the first run of each flow got each kept note (ADR 49). */
+	noteMoments: Kept["listNoteMoments"];
 	retired: Kept["listRetiredLearnings"];
 	retire: Kept["retireNote"];
 	restore: Kept["restoreNote"];
@@ -148,6 +153,7 @@ export function wireLearnings(deps: LearningsDeps): Learnings {
 		settleNote: settleNote({ access, folder, flows, documents, holds, now }),
 		tell: tellLearning({ access, folder, flows, documents, holds, now }),
 		kept: kept.listKeptLearnings,
+		noteMoments: kept.listNoteMoments,
 		retired: kept.listRetiredLearnings,
 		retire: kept.retireNote,
 		restore: kept.restoreNote,
@@ -165,6 +171,8 @@ export function wireLearnings(deps: LearningsDeps): Learnings {
 				learnsFromRuns,
 				known,
 				noteUses: kept.noteUses,
+				noteMoments: kept.listNoteMoments,
+				compareNotes: late.compareNotes,
 				proposeFromRun: fromRun,
 			});
 			return {

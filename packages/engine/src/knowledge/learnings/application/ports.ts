@@ -1,5 +1,7 @@
 import type { Actor } from "../../../contract";
 import type { TranscriptEntry } from "../../../log";
+import type { NoteMoment } from "../../kept";
+import type { NoteComparison } from "../domain/evidence";
 import type { EndedRun } from "../domain/look-back";
 import type { LearnedNote } from "../domain/scope";
 
@@ -72,6 +74,7 @@ export type RunsToLearnFrom = {
 				flowName: string | null;
 				createdAt: number;
 				endedAt: number | null;
+				test?: unknown;
 			}[]
 		>;
 		stepTranscript(
@@ -95,3 +98,17 @@ export type AskLearner = (input: {
 	runId: string;
 	signal: AbortSignal;
 }) => Promise<LearnedNote[]>;
+
+/**
+ * The runs of each flow before and since the first run that got a kept
+ * note (ADR 49), by the id of the note: `readNoteEffects` of the dashboard.
+ * @filledBy engine/dashboard
+ */
+export type CompareNotes = (
+	actor: Actor,
+	request: {
+		spaceId: string;
+		projectId: string;
+		moments: readonly NoteMoment[];
+	},
+) => Promise<Record<string, readonly NoteComparison[]>>;

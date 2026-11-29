@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { Flow } from "@nightshift/flows";
 import { noteId } from "../../../contract";
 import {
+	inMemoryCompareNotes,
 	inMemoryLearner,
 	inMemoryRunsToLearnFrom,
 } from "../adapters/out/in-memory-neighbours";
@@ -61,6 +62,38 @@ function run(steps: LearningStep[]): EndedRun {
 	};
 }
 
+/** 8 of 10 runs finished since a note, 5 of 10 before, and the flow changed too. */
+const EFFECT = {
+	before: { runs: 10, finished: 5 },
+	after: { runs: 10, finished: 8 },
+	verdict: "better",
+	flowChanged: true,
+};
+
+/** A run of `nightly` before `run-1`, as the list of recent runs and the read of one give it. */
+function before(
+	runs: Awaited<ReturnType<typeof setup>>["runs"],
+	id: string,
+	createdAt: number,
+	steps: LearningStep[],
+	extra: Partial<EndedRun> = {},
+) {
+	const ended = {
+		...run(steps),
+		id,
+		createdAt,
+		endedAt: createdAt + 1,
+		...extra,
+	};
+	runs.runs.set(id, ended);
+	runs.recent.push({
+		id,
+		flowName: ended.flowName,
+		createdAt,
+		endedAt: createdAt + 1,
+	});
+}
+
 async function setup(answer: LearnedNote[]) {
 	/** The notes the sessions of each run got, by the run's id. */
 	const given = new Map<string, string[]>();
@@ -68,6 +101,7 @@ async function setup(answer: LearnedNote[]) {
 	const learner = inMemoryLearner(answer);
 	const proposed: ProposeFromRun[] = [];
 	const on = new Map<string, boolean>();
+	const comparison = inMemoryCompareNotes(EFFECT);
 	const lookBack = lookBackAtRun({
 		runs,
 		learn: learner.learn,
@@ -79,11 +113,25 @@ async function setup(answer: LearnedNote[]) {
 		noteUses: async (_projectId, { runId }) => [
 			{ notes: given.get(runId) ?? [] },
 		],
+		noteMoments: async () => [
+			{ id: VPN, text: "The build needs the VPN.", flow: "nightly", at: 5 },
+			{ id: VPN, text: "The build needs the VPN.", flow: "weekly", at: 6 },
+			{ id: BUN, text: "Use bun.", flow: "nightly", at: 7 },
+		],
+		compareNotes: comparison.compare,
 		proposeFromRun: async (request) => {
 			proposed.push(request);
 		},
 	});
-	return { runs, learner, proposed, on, lookBack, given };
+	return {
+		runs,
+		learner,
+		proposed,
+		on,
+		lookBack,
+		given,
+		compared: comparison.asked,
+	};
 }
 
 describe("lookBackAtRun", () => {
@@ -162,9 +210,74 @@ describe("lookBackAtRun", () => {
 		await lookBack({ spaceId: "s1", runId: "run-1" });
 		const evidence = learner.asked[0]?.evidence ?? "";
 		expect(evidence).toContain(
-			`- ${VPN} (given to this run): [flow nightly] The build needs the VPN.`,
+			`- ${VPN} (given to this run; since this note 8 of 10 runs of this flow finished, before 5 of 10, and the flow changed too): [flow nightly] The build needs the VPN.`,
 		);
 		expect(evidence).toContain(`- ${BUN}: Use bun.`);
+	});
+
+	test("only the notes the run got are compared, and only in the flow of the run", async () => {
+		const { runs, lookBack, given, compared } = await setup([]);
+		runs.runs.set("run-1", run([step("s1", "fail"), step("s2", "pass")]));
+		given.set("run-1", [VPN]);
+		await lookBack({ spaceId: "s1", runId: "run-1" });
+		expect(compared).toEqual([
+			{
+				spaceId: "s1",
+				projectId: "p1",
+				moments: [
+					{ id: VPN, text: "The build needs the VPN.", flow: "nightly", at: 5 },
+				],
+			},
+		]);
+	});
+
+	test("a run that failed where 3 of the last 5 runs failed is looked at, with the runs before it in the evidence", async () => {
+		const { runs, learner, lookBack } = await setup([]);
+		runs.runs.set("run-1", {
+			...run([step("s2", "fail")]),
+			status: "failed",
+		});
+		before(runs, "run-a", 9, [step("s1", "pass")]);
+		before(runs, "run-b", 8, [step("s2", "fail")], { status: "failed" });
+		before(runs, "run-c", 7, [step("s2", "fail")], { status: "failed" });
+		// A test run and a run of another flow are not read.
+		runs.recent.push(
+			{ id: "run-t", flowName: "nightly", createdAt: 6, endedAt: 7, test: {} },
+			{ id: "run-w", flowName: "weekly", createdAt: 5, endedAt: 6 },
+		);
+		const found = await lookBack({ spaceId: "s1", runId: "run-1" });
+		expect(found.signals).toEqual([
+			{
+				kind: "repeated-failure",
+				nodeId: "build",
+				stepId: "s2",
+				times: 3,
+				of: 4,
+			},
+		]);
+		const evidence = learner.asked[0]?.evidence ?? "";
+		expect(evidence).toContain(
+			"- build failed in 3 of the last 4 runs of this flow, this run included.",
+		);
+		expect(evidence).toContain(
+			"## The runs of this flow before it, newest first\n\n- 1970-01-01 00:00 UTC: finished.\n- 1970-01-01 00:00 UTC: failed. Failed at build.\n- 1970-01-01 00:00 UTC: failed. Failed at build.\n",
+		);
+	});
+
+	test("a run with runs before it and no signal calls no model", async () => {
+		const { runs, learner, proposed, lookBack } = await setup([
+			{ text: "No." },
+		]);
+		runs.runs.set("run-1", run([step("s1", "pass")]));
+		before(runs, "run-a", 9, [step("s1", "pass")]);
+		before(runs, "run-b", 8, [step("s2", "fail")], { status: "failed" });
+		before(runs, "run-c", 7, [step("s1", "pass")]);
+		expect(await lookBack({ spaceId: "s1", runId: "run-1" })).toEqual({
+			signals: [],
+			notes: [],
+		});
+		expect(learner.asked).toEqual([]);
+		expect(proposed).toEqual([]);
 	});
 
 	test("a note can replace or retire a kept note, and one that names a note that is gone is dropped", async () => {

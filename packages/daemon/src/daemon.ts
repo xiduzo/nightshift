@@ -539,6 +539,7 @@ async function makeDaemon(
 	await followRunLearnings({
 		slots,
 		runs: engine,
+		compareNotes: engine.dashboard.readNoteEffects,
 		knowledge,
 		learner: assistant.learner,
 	});

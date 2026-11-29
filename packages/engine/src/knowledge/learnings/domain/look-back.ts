@@ -20,6 +20,8 @@ export type RecentRun = {
 	flowName: string | null;
 	createdAt: number;
 	endedAt: number | null;
+	/** A test run: the look back does not read it. */
+	test?: unknown;
 };
 
 /** What one look at a run found. */
@@ -29,8 +31,10 @@ export type RunLookBack = {
 	notes: ProposedNote[];
 };
 
-/** Runs of the project the search for the run before reads, newest first. */
+/** Runs of the project the search for the runs before reads, newest first. */
 export const RECENT_RUNS = 50;
+/** The runs before a run that each look reads, and that the evidence lists (ADR 50). */
+export const HISTORY_RUNS = 5;
 /** Lines of each transcript the evidence shows at most. */
 export const TRANSCRIPT_LINES = 60;
 /** How long one look may take, unless told otherwise: 5 minutes. */
@@ -40,25 +44,27 @@ export const LOOK_TIMEOUT_MS = 5 * 60_000;
 export const NOTHING: RunLookBack = { signals: [], notes: [] };
 
 /**
- * The run of the same flow that ended before `run`, among the recent runs
- * of its project. Null: a quick run, or none ended before it.
+ * The runs of the same flow that ended before `run`, among the recent
+ * runs of its project: newest first, at most `max`, without test runs.
+ * None: a quick run, or none ended before it.
  */
-export function runBefore(
+export function runsBefore(
 	run: Pick<EndedRun, "id" | "flowName" | "createdAt">,
 	recent: readonly RecentRun[],
-): RecentRun | null {
-	if (run.flowName === null) return null;
-	return (
-		recent
-			.filter(
-				(each) =>
-					each.id !== run.id &&
-					each.flowName === run.flowName &&
-					each.endedAt !== null &&
-					each.createdAt < run.createdAt,
-			)
-			.sort((a, b) => b.createdAt - a.createdAt)[0] ?? null
-	);
+	max: number,
+): RecentRun[] {
+	if (run.flowName === null) return [];
+	return recent
+		.filter(
+			(each) =>
+				each.id !== run.id &&
+				each.flowName === run.flowName &&
+				each.endedAt !== null &&
+				each.test === undefined &&
+				each.createdAt < run.createdAt,
+		)
+		.sort((a, b) => b.createdAt - a.createdAt)
+		.slice(0, max);
 }
 
 /** The looks of one look back, one at a time. */

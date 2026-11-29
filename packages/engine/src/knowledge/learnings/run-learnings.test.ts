@@ -108,6 +108,7 @@ function setup(answer: string[]) {
 			return answer.map((text) => ({ text }));
 		},
 		lines: transcriptLines,
+		compareNotes: engine.dashboard.readNoteEffects,
 	});
 	stops.push(learnings.follow());
 	return { engine, knowledge, learnings, asked };

@@ -5,6 +5,7 @@ import { inMemorySearch } from "../../../search/adapters/out/in-memory-search";
 import { inMemorySync } from "../../../sync/adapters/out/in-memory-sync";
 import type {
 	AskLearner,
+	CompareNotes,
 	LearningsNotifications,
 	RunsToLearnFrom,
 } from "../../application/ports";
@@ -103,6 +104,30 @@ export function inMemoryLearner(answer: LearnedNote[] = []): InMemoryLearner {
 		learn: async (input) => {
 			twin.asked.push(input);
 			return twin.answer;
+		},
+	};
+	return twin;
+}
+
+/** The comparison of the notes: what it was asked, and the comparison each note gets in its flow. */
+export type InMemoryCompareNotes = {
+	compare: CompareNotes;
+	asked: Parameters<CompareNotes>[1][];
+};
+
+export function inMemoryCompareNotes(
+	effect: Omit<Awaited<ReturnType<CompareNotes>>[string][number], "flow">,
+): InMemoryCompareNotes {
+	const twin: InMemoryCompareNotes = {
+		asked: [],
+		compare: async (_actor, request) => {
+			twin.asked.push(request);
+			return Object.fromEntries(
+				request.moments.map((moment) => [
+					moment.id,
+					[{ ...effect, flow: moment.flow }],
+				]),
+			);
 		},
 	};
 	return twin;

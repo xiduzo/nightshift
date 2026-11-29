@@ -1,18 +1,26 @@
 import { NIGHT_SHIFT } from "../../../contract";
 import type { TranscriptEntry } from "../../../log";
-import { evidenceSteps, learningEvidence } from "../domain/evidence";
+import { PATTERN_RUNS } from "../../../run-status";
+import type { NoteMoment } from "../../kept";
 import {
+	evidenceSteps,
+	learningEvidence,
+	type NoteComparison,
+} from "../domain/evidence";
+import {
+	type EndedRun,
+	HISTORY_RUNS,
 	type LookQueue,
 	NOTHING,
 	RECENT_RUNS,
 	type RunLookBack,
-	runBefore,
+	runsBefore,
 	TRANSCRIPT_LINES,
 } from "../domain/look-back";
 import { proposedOf } from "../domain/scope";
-import { type LearningRun, learningSignals } from "../domain/signals";
+import { answeredGates, learningSignals } from "../domain/signals";
 import type { KnownLearnings } from "./list-known-learnings";
-import type { AskLearner, RunsToLearnFrom } from "./ports";
+import type { AskLearner, CompareNotes, RunsToLearnFrom } from "./ports";
 import type { ProposeFromRun } from "./propose-from-run";
 
 export type LookBackAtRunPorts = {
@@ -34,6 +42,10 @@ export type LookBackAtRunPorts = {
 		projectId: string,
 		options: { runId: string; limit: number },
 	): Promise<readonly { notes: readonly string[] }[]>;
+	/** When the first run of each flow got each kept note: `listNoteMoments` of `knowledge/kept`, bound by the wire. */
+	noteMoments(request: { projectId: string }): Promise<NoteMoment[]>;
+	/** The runs of a flow before and since a kept note (ADR 49). */
+	compareNotes: CompareNotes;
 	/** `proposeFromRun`, bound by the wire. */
 	proposeFromRun(request: ProposeFromRun): Promise<void>;
 };
@@ -45,8 +57,10 @@ type SpaceRuns = ReturnType<RunsToLearnFrom["space"]>;
 
 /**
  * Looks back at one run that ended (ADR 37), after every look before it.
- * Only a run with a signal is read further: a run without one costs
- * nothing, no evidence and no model. The Learner gets the evidence and
+ * It reads the last 5 runs of the same flow that ended before it, and the
+ * last 30 when a person answered a Gate in it (ADR 50). Only a run with a
+ * signal is read further: a run without one costs no evidence and no
+ * model. The Learner gets the evidence and
  * gives at most five notes, each for the project, the run's flow or one
  * node of it (ADR 47). A note can also replace or retire a kept note, by
  * the id the evidence gives (ADR 48): one that names a kept note the
@@ -69,8 +83,9 @@ async function look(
 	if (!(await ports.learnsFromRuns({ projectId: run.projectId }))) {
 		return NOTHING;
 	}
-	const previous = await previousOf(space, run);
-	const signals = learningSignals(run, previous);
+	const earlier = await earlierOf(space, run);
+	const previous = earlier[0] ?? null;
+	const signals = learningSignals(run, earlier);
 	if (signals.length === 0) return NOTHING;
 
 	const signal = AbortSignal.timeout(ports.timeoutMs);
@@ -89,13 +104,21 @@ async function look(
 	}
 	const known = await ports.known({ projectId: run.projectId });
 	const given = await notesGiven(ports, run);
+	const effects = await effectsOf(ports, spaceId, run, given);
 	const evidence = learningEvidence({
 		run,
-		previous,
+		earlier,
 		signals,
 		transcripts,
 		known: known.waiting,
-		kept: known.kept.map((note) => ({ ...note, given: given.has(note.id) })),
+		kept: known.kept.map((note) => {
+			const effect = effects.get(note.id);
+			return {
+				...note,
+				given: given.has(note.id),
+				...(effect ? { effect } : {}),
+			};
+		}),
 	});
 	const learned = await ports.learn({
 		evidence,
@@ -131,17 +154,50 @@ async function notesGiven(
 	return new Set(uses.flatMap((use) => use.notes));
 }
 
-/** The run of the same flow that ended before `run`, or null. */
-async function previousOf(
-	space: SpaceRuns,
-	run: Awaited<ReturnType<SpaceRuns["getRun"]>>,
-): Promise<LearningRun | null> {
-	if (run.flowName === null) return null;
-	const before = runBefore(
+/**
+ * The runs of this run's flow before and since each kept note the run
+ * got, by the id of the note. A log or a comparison that cannot be read
+ * gives none.
+ */
+async function effectsOf(
+	ports: Pick<LookBackAtRunPorts, "noteMoments" | "compareNotes">,
+	spaceId: string,
+	run: Pick<EndedRun, "projectId" | "flowName">,
+	given: ReadonlySet<string>,
+): Promise<Map<string, NoteComparison>> {
+	const { projectId, flowName } = run;
+	if (flowName === null || given.size === 0) return new Map();
+	const effects = await (async () => {
+		const moments = (await ports.noteMoments({ projectId })).filter(
+			(moment) => moment.flow === flowName && given.has(moment.id),
+		);
+		return ports.compareNotes(NIGHT_SHIFT, { spaceId, projectId, moments });
+	})().catch((): Awaited<ReturnType<CompareNotes>> => ({}));
+	return new Map(
+		Object.entries(effects).flatMap(([id, of]) => {
+			const effect = of.find((each) => each.flow === flowName);
+			return effect ? [[id, effect] as const] : [];
+		}),
+	);
+}
+
+/**
+ * The runs of the same flow that ended before `run`, newest first, without
+ * test runs: the last 5, and the last 30 when a person answered a Gate in
+ * `run`, which is what the `same-answer` signal reads. One that cannot be
+ * read is left out.
+ */
+async function earlierOf(space: SpaceRuns, run: EndedRun): Promise<EndedRun[]> {
+	if (run.flowName === null) return [];
+	const before = runsBefore(
 		run,
 		await space.listRuns({ projectId: run.projectId, limit: RECENT_RUNS }),
+		answeredGates(run).length > 0 ? PATTERN_RUNS - 1 : HISTORY_RUNS,
 	);
-	return before ? space.getRun(before.id).catch(() => null) : null;
+	const read = await Promise.all(
+		before.map((each) => space.getRun(each.id).catch(() => null)),
+	);
+	return read.filter((each): each is EndedRun => each !== null);
 }
 
 /** The ends of the transcripts of `ids`. One that cannot be read has none. */

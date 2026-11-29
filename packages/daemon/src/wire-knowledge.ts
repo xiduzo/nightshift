@@ -122,6 +122,8 @@ export async function wireDaemonKnowledge(deps: {
 export async function followRunLearnings(deps: {
 	slots: Pick<HotSlots<HotRegistry>, "replace">;
 	runs: FollowRunsDeps["runs"];
+	/** The runs of a flow before and since a kept note: `readNoteEffects` of the engine's dashboard. */
+	compareNotes: FollowRunsDeps["compareNotes"];
 	knowledge: Pick<Knowledge, "followRuns">;
 	/** Makes the Learner, when the look back starts. */
 	learner: () => FollowRunsDeps["learn"];
@@ -132,6 +134,7 @@ export async function followRunLearnings(deps: {
 			const learnings = deps.knowledge.followRuns({
 				runs: deps.runs,
 				learn: deps.learner(),
+				compareNotes: deps.compareNotes,
 				lines: transcriptLines,
 			});
 			return { stop: learnings.follow() };
