@@ -229,17 +229,22 @@ says who kept them, and no file header. The rules:
 - At most 12 notes, and at most 2 000 characters of note text for each step
   (`MAX_STEP_NOTES` and `MAX_STEP_NOTE_CHARS` in
   `packages/engine/src/knowledge/steps/domain/step-notes.ts`).
-- The newest notes win. A note is as new as the day in the line under it
-  ("Kept by ... on 2026-11-16."). A note with no such line is as new as the
-  last change of its file. A note that does not fit is left out, and an older,
-  shorter note can still fit.
-- The same words in two files are one note.
+- The notes of the step's node come first, then the notes of the flow that
+  the run started from, then the notes of the project
+  ([The scope of a note](#the-scope-of-a-note)). A step of another flow gets no
+  note of this flow. A session outside a run of a flow gets the notes of the
+  project only.
+- In each scope the newest notes come first. A note is as new as the day in
+  the line under it ("Kept by ... on 2026-11-16."). A note with no such line
+  is as new as the last change of its file. A note that does not fit is left
+  out, and a later, shorter note can still fit.
+- The same words in two files are one note: the one of the narrowest scope.
 - Night Shift reads the notes after the reconcile before the step, from the
-  folder on the computer that runs the step. It reads at most the 500 newest
-  files of `learnings/accepted/`, and at most 1 MB of each.
+  folder on the computer that runs the step. For each scope it reads at most
+  the 500 newest files.
 - A project with no kept note gets no extra text. A step with
-  `knowledge: false` gets none. A step with a list of folders gets the notes
-  only when the list holds `learnings/accepted`
+  `knowledge: false` gets none. A step with a list of folders gets only the
+  notes of the files in those folders: `learnings/accepted` gives all of them
   ([Only some folders](#only-some-folders)).
 - The other notes stay in the folder. The agent can still find them with a
   search.
@@ -302,7 +307,9 @@ The rules:
   marks it.
 - `learnings/accepted` is a folder like the others: list it to give the
   learnings you kept. The step then also gets the kept notes before it
-  starts. A list without it gives no kept note. The step still gets the
+  starts. A list without it gives no kept note. A list with only
+  `learnings/accepted/flows/<flow>` gives the notes of that flow and of its
+  nodes. The step still gets the
   learnings field, and what it proposes still goes to `learnings/proposed/`
   of the knowledge.
 - The view is a wall for what the agent reads through Night Shift. A
@@ -675,22 +682,92 @@ You can also keep or delete proposed learnings on the Review page of Knowledge,
 one step at a time. Each decision acts on all notes of that step. The
 page sends it after 5 seconds, so you can undo it.
 
+### The scope of a note
+
+A kept note belongs to the project, to one flow or to one node
+([ADR 47](adr/0047-a-kept-note-belongs-to-a-project-a-flow-or-a-node.md)).
+A note about one flow is noise for the agents of each other flow.
+
+The scope is the path of the note's file, never its text:
+
+| Scope | Folder | Who gets the note |
+| --- | --- | --- |
+| project | `learnings/accepted/` | Each Agent step of the project |
+| flow | `learnings/accepted/flows/<flow>/` | The steps of the runs that started from that flow |
+| node | `learnings/accepted/flows/<flow>/nodes/<node>/` | The steps of that node |
+
+`<flow>` is the name of the flow that the run started from. `<node>` is the
+node's path from that flow: the Subflow nodes, then the node, each a folder
+(`nodes/review/fix/`). The memory of a Since last run node names a node the
+same way. A file directly in `learnings/accepted/` is of the project, so
+the notes from before the scopes need no change. A file in any other folder
+there is of the project too. `packages/flows/src/kits/knowledge/layout/learning-scope.ts`
+holds these rules, and `layout.test.ts` pins them.
+
+A note that waits has its proposed scope on a line under it. A note with no
+such line is proposed for the project:
+
+```md
+- Run the import with the VPN on.
+  For the flow nightly-import.
+- The fix step needs the staging key.
+  For the node review/fix of the flow nightly-import.
+- The client writes prices in euros.
+```
+
+The line does not start with `- `, so no reader counts it as a note. Who
+proposes which scope:
+
+- A step's own `learnings` are for the flow that the run started from. A quick
+  run has no flow: its notes are for the project.
+- The Learner gives each note a scope (see below).
+
+Keep puts a note in the folder of its proposed scope, unless the person
+names another. A scope must name a flow of the project, and for a node a path
+that leads from that flow to a node. Night Shift refuses any other
+("This project has no flow ..."), and the note still waits. The scope of a
+kept note does not change when its flow gets another name: move its folder.
+
+`kit:knowledge/review-learnings` keeps the proposed scope too. A file with no
+scope line goes whole to `learnings/accepted/`, as before. From a file with
+scope lines, each note goes to the file of that name in the folder of its
+scope, under the file's header, and its other lines do not go. The shell of
+the kit checks no flow: it takes any name that has the form of one. A copy of
+the kit from before the scopes keeps each file whole, for the project.
+
+The store that reads the kept notes for a step is a LangGraph long-term store
+(`BaseStore` of `@langchain/langgraph-checkpoint`) over these files:
+`packages/engine/src/knowledge/steps/adapters/out/langgraph-kept-notes.ts`.
+A namespace is a scope (`[projectId, "project"]`, `[projectId, "flow", <flow>]`,
+`[projectId, "flow", <flow>, "node", ...<node ids>]`), and a key is the id of a
+note. The value is `{ text, keptOn, by, file }`. It keeps nothing: each search
+reads the folder again. It reads only. Keep, Tell and Delete write the files.
+
 ### One note at a time
 
 The Knowledge overview checks one note at a time, not a whole step's file:
 
-- `knowledge.settleNote({ projectId, learningId, index, note?, decision })`
+- `knowledge.settleNote({ projectId, learningId, index, note?, decision, scope? })`
   keeps or deletes one note. `learningId` is the file, `index` the place of
-  the note in `notes`, and `note` its text as the person saw it.
-- `knowledge.tell({ projectId, note, replaces? })` keeps a note that the
+  the note in `notes`, and `note` its text as the person saw it. `scope` is
+  where a keep puts it. Without it, the note goes to its proposed scope.
+- `knowledge.tell({ projectId, note, replaces?, scope? })` keeps a note that the
   person writes. With `replaces` (`{ learningId, index, note? }`), the note
-  takes the place of a note that waits ("Change it").
+  takes the place of a note that waits ("Change it"). Without `scope`, the
+  note is for the project.
+- `knowledge.keepLearning({ projectId, id, scope? })` keeps a whole file. With
+  `scope`, each of its notes goes there.
 
-Both need a role that may start runs, as Keep and Delete do.
+A scope is `{ kind: "project" }`, `{ kind: "flow", flow }` or
+`{ kind: "node", flow, node }`, with the node's path in `node` ("review/fix").
+`knowledge.learnings` gives each learning its `scopes`: the proposed scope of
+each note, in the order of `notes`. No page shows or changes a scope yet.
 
-A kept note goes to the step's file in `learnings/accepted/`, as a whole
-kept file does. A told note goes to the person's own file,
-`learnings/accepted/told-<person id>.md`. One file for each person means that
+All need a role that may start runs, as Keep and Delete do.
+
+A kept note goes to the step's file in the folder of its scope, as a whole
+kept file does. A told note goes to the person's own file there,
+`told-<person id>.md`: `learnings/accepted/told-<person id>.md` for the project. One file for each person means that
 two people who tell at once on two computers never write the same file. Each
 note gets a second line that says who decided and when:
 
@@ -747,11 +824,19 @@ time:
 4. `learningEvidence` (`domain/evidence.ts`, pure) writes the evidence: the run's
    facts, its signals, its steps, the answers of a person with their reason,
    what went wrong with the last 60 lines of each transcript, what worked, and
-   the notes the project has (waiting and kept, this computer only). It is
-   24 000 characters at most.
+   the notes the project has (waiting and kept, this computer only). A note of
+   a flow or a node has its scope in front (`[flow nightly]`), so the Learner
+   does not propose it again at another scope. It is 24 000 characters at most.
 5. The Learner answers with at most five notes (`learnFromRun` of `agents`).
+   Each has a scope: the project, the flow of the run, or one node of that
+   flow by its id. Its prompt asks for the narrowest scope that is true, and
+   for a note that can be read alone. A note with no scope is for the flow of
+   the run. A node is found among the steps of the run, so its path leads
+   through the Subflow nodes. A node the run has no step of gives the flow
+   (`learnedScope`).
 6. `Learnings.proposeFromRun` holds the folder as a step does and appends
-   the notes to `learnings/proposed/<run id>.md`. The reconcile at its end puts
+   the notes, each with the line of its scope, to
+   `learnings/proposed/<run id>.md`. The reconcile at its end puts
    the file in the Space. No note: no file.
 
 The signals:
@@ -859,7 +944,8 @@ that may not decide does not get the buttons.
 
 The learnings sub-vertical (`packages/engine/src/knowledge/learnings/`) owns this
 protocol. The text of a file and the rule for its name are in
-`packages/flows/src/kits/knowledge/` (`learning-file.ts`, `layout.ts`), because
+`packages/flows/src/kits/knowledge/` (`learning-file/learning-file.ts`,
+`layout/layout.ts`, `layout/learning-scope.ts`), because
 agent reports, the web app and the kit need them too. The kit stays shell, so
 that it needs no Night Shift command on the `PATH` of a step. Its Keep and Delete
 are the second form of `settle`. `learnings-kit.test.ts` runs both forms
@@ -1078,7 +1164,7 @@ step's span.
 
 A third event of the same kind says which kept notes a session got before it
 started: `KnowledgeNotesGiven`. Its payload is `{ projectId, notes, leftOut }`.
-`notes` holds the id of each note, newest first. An id is the first 16 hex
+`notes` holds the id of each note, in the order the session got them. An id is the first 16 hex
 characters of the SHA-256 of the note's words, in lower case with single
 spaces (`noteId`). So the same note has the same id in each run, and a
 changed note has a new one. `leftOut` is how many kept notes the limits left
