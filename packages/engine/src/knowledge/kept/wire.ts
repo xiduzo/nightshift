@@ -7,6 +7,7 @@ import type {
 } from "../sync";
 import { drizzleNoteUseLog } from "./adapters/out/drizzle-note-use-log";
 import { listKeptLearnings } from "./application/list-kept-learnings";
+import { listNoteMoments } from "./application/list-note-moments";
 import { listRetiredLearnings } from "./application/list-retired-learnings";
 import { moveNote } from "./application/move-note";
 import type { KeptFolder, NoteUseLog, ScopeFlows } from "./application/ports";
@@ -43,6 +44,8 @@ export type KeptDeps = {
 export type Kept = {
 	/** Lists the notes people kept in a project. */
 	listKeptLearnings: ReturnType<typeof listKeptLearnings>;
+	/** Lists when the first run of each flow got each kept note of a project. */
+	listNoteMoments: ReturnType<typeof listNoteMoments>;
 	/** Lists the notes a person retired in a project. */
 	listRetiredLearnings: ReturnType<typeof listRetiredLearnings>;
 	/** Retires one kept note. */
@@ -68,6 +71,7 @@ export function wireKept(deps: KeptDeps): Kept {
 			noteUses,
 			now,
 		}),
+		listNoteMoments: listNoteMoments({ status, documents, archive, noteUses }),
 		listRetiredLearnings: listRetiredLearnings({ status, documents, archive }),
 		retireNote: retireNote({ access, folder, holds, now }),
 		restoreNote: restoreNote({ access, folder, holds }),

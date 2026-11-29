@@ -90,6 +90,7 @@ export {
 	stepIdsOfRun,
 } from "./run-row";
 export {
+	firstRunsWithNotes,
 	knowledgeUseEvents,
 	logMemberChange,
 	worktreeRemovals,

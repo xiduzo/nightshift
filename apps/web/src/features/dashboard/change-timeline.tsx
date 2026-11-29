@@ -11,9 +11,10 @@ import { formatCost, formatRelative } from "@/shared/format";
 /**
  * The runs of a flow on a line in time, over twice the page's range: the
  * days before it dimmed, a mark at each change of the flow, and the time
- * since the change the table measures shaded. A run is a dot: green when
- * it finished, red when not, with a ring when it needed you without a
- * plan. A dot opens its run.
+ * since the change the table measures shaded. A second mark shows the
+ * first run that got a kept note. A run is a dot: green when it finished,
+ * red when not, with a ring when it needed you without a plan. A dot opens
+ * its run.
  */
 export function ChangeTimeline({
 	changes,
@@ -57,6 +58,24 @@ export function ChangeTimeline({
 								{changeSummary(change)}
 								{change.saves > 1 ? ` · ${change.saves} saves` : ""}
 							</span>
+						</TooltipContent>
+					</Tooltip>
+				))}
+				{changes.notes.map((note) => (
+					<Tooltip key={note.id}>
+						<TooltipTrigger
+							render={
+								<span
+									className="absolute inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-status-waiting"
+									style={{ left: x(note.since) }}
+								/>
+							}
+						/>
+						<TooltipContent className="flex max-w-80 flex-col items-start">
+							<span>
+								Agents first got a kept note {formatRelative(note.since, now)}
+							</span>
+							<span className="text-muted-foreground">{note.text}</span>
 						</TooltipContent>
 					</Tooltip>
 				))}
@@ -115,6 +134,12 @@ export function ChangeTimeline({
 					<span className="h-3 w-0.5 rounded-full bg-status-running" />
 					You changed the flow
 				</span>
+				{changes.notes.length > 0 ? (
+					<span className="flex items-center gap-1.5">
+						<span className="h-3 w-0.5 rounded-full bg-status-waiting" />
+						Agents first got a kept note
+					</span>
+				) : null}
 			</div>
 		</div>
 	);

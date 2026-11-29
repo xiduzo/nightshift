@@ -63,6 +63,34 @@ export type ChangeComparison = {
 	>;
 };
 
+/**
+ * The moment a kept note starts to count in a flow (ADR 49): `at` is when
+ * the first run of `flow` in which a step got the note started. The log of
+ * the notes the steps got gives it. Nothing stores it.
+ */
+export type NoteMoment = { id: string; text: string; flow: string; at: number };
+
+/**
+ * Before and after one kept note in one flow: the flow's own ended runs
+ * from `since` on, against the 10 runs before it. `flowChanged`: a person
+ * changed the flow between the first of those runs and now, so the
+ * difference is not the note's alone.
+ */
+export type NoteEffect = ChangeComparison & {
+	flow: string;
+	since: number;
+	flowChanged: boolean;
+};
+
+/**
+ * The effects of the kept notes of a project, by the id of the note: at
+ * most 3 flows each, the flow with the most runs first.
+ */
+export type NoteEffects = Record<string, NoteEffect[]>;
+
+/** One kept note on the timeline of a flow's changes, with its before and after. */
+export type FlowNote = Omit<NoteEffect, "flow"> & { id: string; text: string };
+
 /** One ended run of a flow on the timeline of its changes. */
 export type ChangeRun = {
 	runId: string;
@@ -198,6 +226,11 @@ export type FlowChanges = {
 	lastChange: (ChangeComparison & { change: FlowChange }) | null;
 	/** The days against as many days before. */
 	days: ChangeComparison;
+	/**
+	 * The kept notes whose first run of this flow is in the window, oldest
+	 * first: the runs from that run on against the 10 runs before it.
+	 */
+	notes: FlowNote[];
 	/** The most pressing first. */
 	moves: FlowMove[];
 	/** How many runs of the days the moves read. */

@@ -9,15 +9,23 @@ import type { NoteUse } from "../domain/doubt";
 
 /**
  * Which kept notes the sessions of a project's steps got
- * (`KnowledgeNotesGiven` of the event log), newest first, at most `limit`:
- * since `since`, and of one run with `runId`. The real adapter is
+ * (`KnowledgeNotesGiven` of the event log). The real adapter is
  * `drizzle-note-use-log.ts`.
  */
 export type NoteUseLog = {
+	/** The sessions, newest first, at most `limit`: since `since`, and of one run with `runId`. */
 	uses(
 		projectId: string,
 		options: { limit: number; since?: number; runId?: string },
 	): Promise<NoteUse[]>;
+	/**
+	 * For each note and flow: when the first run of the flow in which a
+	 * step got the note started (ADR 49). A run counts for its own flow. A
+	 * quick run counts for none.
+	 */
+	firstRuns(
+		projectId: string,
+	): Promise<{ note: string; flow: string; at: number }[]>;
 };
 
 /**

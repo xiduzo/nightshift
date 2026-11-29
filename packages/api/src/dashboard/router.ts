@@ -59,12 +59,13 @@ export const dashboard = {
 	/**
 	 * Before and after for one flow of a project over the last `nights`
 	 * days: the effect of its last change, the days against the days
-	 * before, and the next changes to try.
+	 * before, the kept notes that reached the flow in those days, and the
+	 * next changes to try.
 	 */
 	changes: protectedProcedure
 		.route({
 			summary:
-				"Compares the runs of one flow before and after its last change, and over some days against the days before, and lists the next changes to try.",
+				"Compares the runs of one flow before and after its last change and before and since each kept note that reached it, and over some days against the days before, and lists the next changes to try.",
 		})
 		.output(output(flowChangesSchema))
 		.input(
@@ -75,16 +76,23 @@ export const dashboard = {
 				timeZone: timeZoneSchema,
 			}),
 		)
-		.handler(({ context, input }) =>
-			context.engine.dashboard.readFlowChanges(context.actor, {
+		.handler(async ({ context, input }) => {
+			const { projectId } = input;
+			// The kept notes of a project of this Space only: the knowledge
+			// checks no Space itself.
+			const here = (await context.space.listProjects()).some(
+				(project) => project.id === projectId,
+			);
+			return context.engine.dashboard.readFlowChanges(context.actor, {
 				spaceId: context.spaceId,
-				projectId: input.projectId,
+				projectId,
 				name: input.flowName,
 				nights: input.nights,
 				now: now(),
 				timeZone: input.timeZone,
-			}),
-		),
+				notes: here ? await context.knowledge.noteMoments({ projectId }) : [],
+			});
+		}),
 	/** The Spend page of the session's Space. */
 	spend: protectedProcedure
 		.route({

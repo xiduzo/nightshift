@@ -5,6 +5,7 @@ import type {
 	DashboardRuns,
 } from "./application/ports";
 import { readFlowChanges } from "./application/read-flow-changes";
+import { readNoteEffects } from "./application/read-note-effects";
 import { readProjectDashboard } from "./application/read-project-dashboard";
 import { readSevereTurn } from "./application/read-severe-turn";
 import { readSpaceSpend } from "./application/read-space-spend";
@@ -25,6 +26,7 @@ export function wireDashboard(deps: DashboardDeps) {
 		readSpacesDashboard: readSpacesDashboard(deps),
 		readSpaceSpend: readSpaceSpend(deps),
 		readFlowChanges: readFlowChanges(deps),
+		readNoteEffects: readNoteEffects(deps),
 		readSevereTurn: readSevereTurn(deps),
 	};
 }

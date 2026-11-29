@@ -109,6 +109,8 @@ export type Knowledge = {
 	tellLearning: Learnings["tell"];
 	/** The notes people kept in a project, with how often steps got each and a doubt (ADR 48). */
 	keptLearnings: Learnings["kept"];
+	/** When the first run of each flow got each kept note: what the comparison of the runs before and since a note reads (ADR 49). */
+	noteMoments: Learnings["noteMoments"];
 	/** The notes a person retired in a project. */
 	retiredLearnings: Learnings["retired"];
 	retireNote: Learnings["retire"];
@@ -379,6 +381,7 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 		settleNote: learnings.settleNote,
 		tellLearning: learnings.tell,
 		keptLearnings: learnings.kept,
+		noteMoments: learnings.noteMoments,
 		retiredLearnings: learnings.retired,
 		retireNote: learnings.retire,
 		restoreNote: learnings.restore,

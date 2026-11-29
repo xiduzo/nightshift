@@ -8,6 +8,7 @@ import type {
 	FlowChange,
 	FlowChanges,
 	FlowMove,
+	FlowNote,
 } from "./changes-types";
 import { lastDays } from "./clock";
 import type { NightRange } from "./measure-types";
@@ -149,6 +150,25 @@ export function compareRuns(
 	return { before: b, after: a, verdict: verdictOf(a, b, trends), trends };
 }
 
+/**
+ * The runs a comparison at one moment reads (a change of the flow, or the
+ * first run that got a kept note): the runs from `from` on, up to `until`,
+ * against the {@link BEFORE_RUNS} runs before `before`. `runs`: oldest first.
+ */
+export function runsAround(
+	runs: readonly RunIn[],
+	at: { before: number; from: number; until?: number },
+): { before: RunIn[]; after: RunIn[] } {
+	return {
+		before: runs.filter((run) => run.createdAt < at.before).slice(-BEFORE_RUNS),
+		after: runs.filter(
+			(run) =>
+				run.createdAt >= at.from &&
+				(at.until === undefined || run.createdAt < at.until),
+		),
+	};
+}
+
 /** On the whole: on the finished share, the unplanned step-ins and the cost. */
 function verdictOf(
 	after: ChangeMeasure,
@@ -233,7 +253,7 @@ function changeRun(run: RunIn): ChangeRun {
  * Before and after for one flow over the last `nights` days, from its
  * runs (`runs` holds the flow's own ended runs, oldest first, as
  * {@link ownEndedRuns} gives them) and its revisions. `moves` and `read`
- * come from {@link nextMoves}.
+ * come from {@link nextMoves}, `notes` from `notesOfFlow`.
  */
 export function summarizeChanges(
 	runs: readonly RunIn[],
@@ -244,6 +264,8 @@ export function summarizeChanges(
 		timeZone: string;
 		moves: FlowMove[];
 		read: number;
+		/** The kept notes that reached the flow, as `notesOfFlow` gives them. */
+		notes: readonly FlowNote[];
 	},
 ): FlowChanges {
 	const { nights, now } = options;
@@ -264,14 +286,13 @@ export function summarizeChanges(
 		const change = changes[index];
 		if (!change) continue;
 		const next = changes[index + 1];
-		const after = runs.filter(
-			(run) =>
-				run.createdAt > change.at && (!next || run.createdAt < next.firstAt),
-		);
+		// The runs after the last save of the change, up to the next change.
+		const { before, after } = runsAround(runs, {
+			before: change.firstAt,
+			from: change.at + 1,
+			...(next ? { until: next.firstAt } : {}),
+		});
 		if (after.length === 0) continue;
-		const before = runs
-			.filter((run) => run.createdAt < change.firstAt)
-			.slice(-BEFORE_RUNS);
 		lastChange = { change, ...compareRuns(before, after) };
 	}
 
@@ -283,6 +304,7 @@ export function summarizeChanges(
 		pending,
 		lastChange,
 		days: compareRuns(daysBefore, inDays),
+		notes: options.notes.filter((note) => note.since >= from),
 		moves: options.moves,
 		read: options.read,
 	};

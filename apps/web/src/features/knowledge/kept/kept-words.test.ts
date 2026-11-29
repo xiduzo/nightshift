@@ -4,6 +4,7 @@ import type { Flow, ProjectFlowMap } from "@nightshift/flows";
 
 import {
 	doubtWords,
+	effectLine,
 	givenLine,
 	keptByLine,
 	keptGroups,
@@ -35,6 +36,29 @@ describe("the words of a kept note", () => {
 			"Kept on 2026-11-16",
 		);
 		expect(keptByLine({ by: null, how: null, day: null })).toBe("");
+	});
+
+	test("say how many runs of a flow finished since the note and before, and no verdict", () => {
+		const effect = (
+			verdict: "better" | "worse" | "few",
+			after: [number, number],
+			before: [number, number],
+		) =>
+			({
+				flow: "nightly",
+				verdict,
+				after: { runs: after[1], finished: after[0] },
+				before: { runs: before[1], finished: before[0] },
+			}) as Parameters<typeof effectLine>[0];
+		expect(effectLine(effect("better", [8, 10], [5, 10]))).toBe(
+			"nightly: 8 of 10 runs finished since this note. Before: 5 of 10.",
+		);
+		expect(effectLine(effect("worse", [2, 10], [9, 10]))).toBe(
+			"nightly: 2 of 10 runs finished since this note. Before: 9 of 10.",
+		);
+		expect(effectLine(effect("few", [2, 2], [5, 10]))).toBe(
+			"nightly: too few runs to compare. 2 since this note, 10 before.",
+		);
 	});
 
 	test("say how many steps got it, and leave that to the doubt when none did", () => {

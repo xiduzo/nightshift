@@ -20,6 +20,7 @@ import {
 } from "@nightshift/flows";
 import { z } from "zod";
 
+import { noteEffectSchema } from "../dashboard";
 import { exact } from "../output";
 import { runStatusSchema } from "../runs";
 
@@ -226,8 +227,14 @@ const keptLearningSchema = exact<KeptLearning>()(
 	}),
 );
 
-/** A kept note in the list, with what the person may do with it. */
+/** A kept note in the list, with what the runs did since it and what the person may do with it. */
 export const listedKeptLearningSchema = keptLearningSchema.extend({
+	/**
+	 * The runs of each flow that got the note, before and since the first
+	 * run that got it (ADR 49): at most 3 flows, the flow with the most
+	 * runs first. Empty: no run of a flow got it.
+	 */
+	effects: z.array(noteEffectSchema),
 	/** Whether the person's role lets them retire or move it. */
 	mayDecide: z.boolean(),
 });

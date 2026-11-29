@@ -651,7 +651,7 @@ const ROUTES: Route[] = [
 	route("knowledge.settleNote", { ...project, learningId: "l1", index: 1, note: "One.", decision: "keep" }, START, "knowledge.settleNote", [ASKING, { spaceId: SPACE, projectId: "p1", note: { id: "l1", index: 1, note: "One." }, decision: "keep", by: like({ id: PERSON }) }]),
 	route("knowledge.tell", { ...project, note: " Two. " }, START, "knowledge.tellLearning", [ASKING, { spaceId: SPACE, projectId: "p1", note: "Two.", by: like({ id: PERSON }) }]),
 	route("knowledge.tell", { ...project, note: "Two.", replaces: { learningId: "l1", index: 0 } }, START, "knowledge.tellLearning", [ASKING, { spaceId: SPACE, projectId: "p1", note: "Two.", by: like({ id: PERSON }), replaces: { id: "l1", index: 0 } }]),
-	route("knowledge.keptLearnings", project, "session", "knowledge.keptLearnings", [{ projectId: "p1" }]),
+	route("knowledge.keptLearnings", project, "session", ["knowledge.keptLearnings", "knowledge.noteMoments", "engine.dashboard.readNoteEffects"], [{ projectId: "p1" }]),
 	route("knowledge.retiredLearnings", project, "session", "knowledge.retiredLearnings", [{ projectId: "p1" }]),
 	route("knowledge.retireNote", { ...project, ...keptNote }, START, "knowledge.retireNote", [ASKING, { spaceId: SPACE, projectId: "p1", note: keptNote, by: like({ id: PERSON }) }]),
 	route("knowledge.restoreNote", { ...project, ...retiredNote }, START, "knowledge.restoreNote", [ASKING, { spaceId: SPACE, projectId: "p1", note: retiredNote }]),
@@ -740,7 +740,7 @@ const ROUTES: Route[] = [
 	route("notifications.webPush.key", undefined, "session", "notifications.webPush.publicKey", []),
 	// The dashboard.
 	route("dashboard.summary", { everySpace: false }, "session", "engine.dashboard.readSpacesDashboard", [ASKING, like({ spaceIds: [SPACE], timeZone: "UTC" })]),
-	route("dashboard.changes", { ...project, flowName: "night", nights: 7, timeZone: "UTC" }, "session", "engine.dashboard.readFlowChanges", [ASKING, like({ spaceId: SPACE, projectId: "p1", name: "night", nights: 7, timeZone: "UTC" })]),
+	route("dashboard.changes", { ...project, flowName: "night", nights: 7, timeZone: "UTC" }, "session", ["engine.dashboard.readFlowChanges", "knowledge.noteMoments"], [ASKING, like({ spaceId: SPACE, projectId: "p1", name: "night", nights: 7, timeZone: "UTC" })]),
 	route("dashboard.spend", { timeZone: "UTC" }, "session", "engine.dashboard.readSpaceSpend", [ASKING, like({ spaceId: SPACE, timeZone: "UTC" })]),
 	// This computer's own configuration: its owner's.
 	// The decider of new nodes shows its effective default: the TypeSafe key decides it.

@@ -180,23 +180,33 @@ export const knowledgeLearnings = {
 		}),
 	/**
 	 * The notes people kept in a project, of every scope, newest first
-	 * (ADR 48). Each has how many steps got it in the last 30 days, and a
-	 * doubt when a person should look at it again. Every Member reads them.
+	 * (ADR 48). Each has how many steps got it in the last 30 days, a doubt
+	 * when a person should look at it again, and what the runs of each flow
+	 * that got it did before and since (ADR 49). Every Member reads them.
 	 */
 	keptLearnings: protectedProcedure
 		.route({
 			summary:
-				"Lists the notes people kept in a project, each with its scope, who kept it, how many steps got it in the last 30 days and whether to look at it again.",
+				"Lists the notes people kept in a project, each with its scope, who kept it, how many steps got it in the last 30 days, whether to look at it again, and the runs of each flow before and since the note.",
 		})
 		.output(output(z.array(listedKeptLearningSchema)))
 		.input(projectInput)
 		.handler(async ({ context, input }) => {
 			const { projectId } = await projectIn(context, input.projectId);
-			const [kept, mayDecide] = await Promise.all([
+			const [kept, mayDecide, moments] = await Promise.all([
 				context.knowledge.keptLearnings({ projectId }),
 				context.access.can(MAY.changeKnowledge),
+				context.knowledge.noteMoments({ projectId }),
 			]);
-			return kept.map((note) => ({ ...note, mayDecide }));
+			const effects = await context.engine.dashboard.readNoteEffects(
+				context.actor,
+				{ spaceId: context.spaceId, projectId, moments },
+			);
+			return kept.map((note) => ({
+				...note,
+				effects: effects[note.id] ?? [],
+				mayDecide,
+			}));
 		}),
 	/** The notes a person retired in a project, the last retired first: what a restore takes. */
 	retiredLearnings: protectedProcedure

@@ -4,7 +4,9 @@ import {
 	lastDays,
 	MOVE_RUNS,
 	type NightRange,
+	type NoteMoment,
 	nextMoves,
+	notesOfFlow,
 	ownEndedRuns,
 	summarizeChanges,
 } from "../measures";
@@ -19,7 +21,10 @@ export type ReadFlowChangesPorts = {
  * Before and after for one flow of a project over the last `nights` days:
  * its runs and its changes, and the next changes to try, read from the
  * steps of its newest runs of the days. A flow without revisions (a
- * removed one) has no changes.
+ * removed one) has no changes. `notes`: the first run of each flow that
+ * got each kept note of the project (`Knowledge.noteMoments`). Those of
+ * this flow are on its timeline, each with its own before and after
+ * (ADR 49).
  */
 export const readFlowChanges =
 	(ports: ReadFlowChangesPorts) =>
@@ -32,6 +37,7 @@ export const readFlowChanges =
 			nights: NightRange;
 			now: number;
 			timeZone: string;
+			notes: readonly NoteMoment[];
 		},
 	): Promise<FlowChanges> => {
 		const { spaceId, projectId, name, nights, now, timeZone } = request;
@@ -58,6 +64,7 @@ export const readFlowChanges =
 			now,
 			timeZone,
 			nights,
+			notes: notesOfFlow(name, runs, revisions, request.notes),
 			moves: nextMoves(details),
 			read: details.length,
 		});

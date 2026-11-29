@@ -17,6 +17,11 @@ import {
 	ItemTitle,
 } from "@nightshift/ui/components/item";
 import { Skeleton } from "@nightshift/ui/components/skeleton";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@nightshift/ui/components/tooltip";
 import { ArchiveIcon, NotebookTextIcon, TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";
 import { ErrorAlert } from "@/shared/failure";
@@ -25,6 +30,8 @@ import { KnowledgeSection, useKnowledge } from "../layout";
 import { type ScopeFlows, useScopeFlows } from "../scope";
 import {
 	doubtWords,
+	effectLine,
+	FLOW_CHANGED,
 	givenLine,
 	keptByLine,
 	keptGroups,
@@ -38,7 +45,8 @@ import { type KeptNotes, useKeptNotes } from "./use-kept-notes";
  * The notes agents get before each step, grouped by where they apply: the
  * whole project, a flow, or a step. A person retires a note or moves it,
  * and restores a retired note from the sheet. A Badge marks a note to look
- * at again, with one sentence that says why.
+ * at again, with one sentence that says why. Under a note, one line for
+ * each flow that got it: how many runs finished since the note, and before.
  */
 export function KnowledgeKeptNotesPage() {
 	const { projectId, knowledge } = useKnowledge();
@@ -138,6 +146,22 @@ function NoteRow({
 						{facts}
 					</ItemDescription>
 				) : null}
+				{note.effects.map((effect) => (
+					<div
+						key={effect.flow}
+						className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground tabular-nums"
+					>
+						<span>{effectLine(effect)}</span>
+						{effect.flowChanged ? (
+							<Tooltip>
+								<TooltipTrigger
+									render={<Badge variant="outline">{FLOW_CHANGED.badge}</Badge>}
+								/>
+								<TooltipContent>{FLOW_CHANGED.reason}</TooltipContent>
+							</Tooltip>
+						) : null}
+					</div>
+				))}
 				{doubt ? (
 					<div className="flex flex-wrap items-center gap-2 text-sm">
 						<Badge variant="secondary">

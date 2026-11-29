@@ -17,6 +17,7 @@ const request = {
 	nights: 7 as const,
 	now: NOW,
 	timeZone: "UTC",
+	notes: [],
 };
 
 /** An ended run of `night`, `hoursAgo` hours ago, with no steps as its detail. */
@@ -44,6 +45,32 @@ describe("before and after for one flow", () => {
 			["flows.revisions", { spaceId: "s1", projectId: "p1", name: "night" }],
 			["runs.get", { spaceId: "s1", runId: runs[0]?.id }],
 			["runs.get", { spaceId: "s1", runId: runs[1]?.id }],
+		]);
+	});
+
+	test("a kept note that reached the flow in the days is on its timeline, with its own before and after", async () => {
+		const ports = inMemoryDashboardPorts();
+		ports.setRuns("s1", [ended(30), ended(20), ended(10), ended(2), ended(1)]);
+		const note = { id: "n1", text: "Use bun.", flow: "night" };
+		const changes = await readFlowChanges(ports)(NIGHT_SHIFT, {
+			...request,
+			notes: [
+				{ ...note, at: NOW - 10 * HOUR },
+				// Another flow, and before the days of the timeline: not here.
+				{ ...note, id: "n2", flow: "week", at: NOW - 10 * HOUR },
+				{ ...note, id: "n3", at: NOW - 24 * 30 * HOUR },
+			],
+		});
+		expect(changes.notes).toMatchObject([
+			{
+				id: "n1",
+				text: "Use bun.",
+				since: NOW - 10 * HOUR,
+				before: { runs: 2, finished: 2 },
+				after: { runs: 3, finished: 3 },
+				verdict: "few",
+				flowChanged: false,
+			},
 		]);
 	});
 

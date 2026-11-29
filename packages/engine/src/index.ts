@@ -68,6 +68,7 @@ export {
 	isTimeZone,
 	MOVE_GUARDS,
 	MOVE_SETUP_CAUSES,
+	type NoteEffect,
 	SAVING_KINDS,
 	type SevereTurn,
 	type SpaceSpend,

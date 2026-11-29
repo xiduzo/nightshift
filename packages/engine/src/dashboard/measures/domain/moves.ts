@@ -1,3 +1,4 @@
+import { PATTERN_RUNS, sameAnswer } from "../../../run-status";
 import type { RunDetailIn } from "./runs";
 
 type StepSummary = RunDetailIn["steps"][number];
@@ -14,12 +15,8 @@ import type { FlowMove, MoveGuard, MoveSetupCause } from "./changes-types";
  */
 
 /** How many of the newest runs of the days the moves read. */
-export const MOVE_RUNS = 30;
+export const MOVE_RUNS = PATTERN_RUNS;
 
-/** A person gave the same answer this share of the times or more. */
-const SAME_ANSWER_SHARE = 0.8;
-/** The fewest answers of a person that make a pattern. */
-const MIN_ANSWERS = 4;
 /** Runs waited for a person this share of their time or more. */
 const WAIT_SHARE = 0.4;
 /** A step ran this many rounds per run or more. */
@@ -141,7 +138,6 @@ type GateTally = {
 	nodeId: string;
 	asked: number;
 	answers: Map<string, number>;
-	byPerson: number;
 	open: number;
 	notes: string[];
 	/** How long it waited for a person, over all the times it asked: answered or not. */
@@ -162,7 +158,6 @@ function gateTallies(runs: readonly RunDetailIn[]): GateTally[] {
 				nodeId: step.nodeId,
 				asked: 0,
 				answers: new Map(),
-				byPerson: 0,
 				open: 0,
 				notes: [],
 				waited: 0,
@@ -180,7 +175,6 @@ function gateTallies(runs: readonly RunDetailIn[]): GateTally[] {
 			if (closedAt !== null) gate.waited += closedAt - step.gate.openedAt;
 			if (!step.outcome) gate.open++;
 			else if (by === "person") {
-				gate.byPerson++;
 				bump(gate.answers, step.outcome);
 				const note = step.outputs.note;
 				if (typeof note === "string" && note.trim()) gate.notes.push(note);
@@ -200,21 +194,14 @@ function gateMoves(runs: readonly RunDetailIn[]): Weighted[] {
 	const out: Weighted[] = [];
 	const gates = gateTallies(runs);
 	for (const gate of gates) {
-		const [choice, times] = [...gate.answers].sort(
-			(a, b) => b[1] - a[1],
-		)[0] ?? ["", 0];
-		if (
-			gate.byPerson >= MIN_ANSWERS &&
-			times / gate.byPerson >= SAME_ANSWER_SHARE
-		) {
+		const same = sameAnswer(gate.answers);
+		if (same) {
 			out.push({
-				weight: 75 + times,
+				weight: 75 + same.times,
 				move: {
 					kind: "sameAnswer",
 					nodeId: gate.nodeId,
-					choice,
-					times,
-					of: gate.byPerson,
+					...same,
 					deadline: gate.deadline,
 					runId: gate.runId,
 				},

@@ -108,6 +108,7 @@ const summarize = (
 		timeZone: "UTC",
 		moves: [],
 		read: 0,
+		notes: [],
 	});
 
 describe("the changes of a flow", () => {

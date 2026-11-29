@@ -1,5 +1,5 @@
 import type { Database } from "@nightshift/db";
-import { knowledgeUseEvents } from "../../../../log";
+import { firstRunsWithNotes, knowledgeUseEvents } from "../../../../log";
 import type { NoteUseLog } from "../../application/ports";
 import type { NoteUse } from "../../domain/doubt";
 
@@ -10,6 +10,7 @@ import type { NoteUse } from "../../domain/doubt";
  */
 export function drizzleNoteUseLog(db: Database): NoteUseLog {
 	return {
+		firstRuns: (projectId) => firstRunsWithNotes(db, projectId),
 		async uses(projectId, options) {
 			const rows = await knowledgeUseEvents(
 				db,

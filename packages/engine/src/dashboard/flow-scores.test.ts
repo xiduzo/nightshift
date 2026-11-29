@@ -132,6 +132,7 @@ test("a person's answer to Was this run useful? is the score useful, and the flo
 		nights: 7,
 		now: now(),
 		timeZone: "UTC",
+		notes: [],
 	});
 	// The last answer of each run counts.
 	expect(changes.days.after).toMatchObject({ runs: 2, rated: 2, useful: 1 });

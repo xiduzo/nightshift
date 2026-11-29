@@ -39,6 +39,24 @@ export function givenLine(note: Pick<KeptNote, "given" | "doubt">): string {
 	return `${count(note.given, "step", "steps")} got it in the last 30 days`;
 }
 
+/**
+ * What the runs of one flow did before and since a kept note: counts, and
+ * no verdict. With fewer than 3 runs on a side it says so.
+ */
+export function effectLine(effect: KeptNote["effects"][number]): string {
+	const { flow, before, after } = effect;
+	return effect.verdict === "few"
+		? `${flow}: too few runs to compare. ${after.runs} since this note, ${before.runs} before.`
+		: `${flow}: ${after.finished} of ${after.runs} runs finished since this note. Before: ${before.finished} of ${before.runs}.`;
+}
+
+/** The mark on a comparison when a person also changed the flow in its time, and why it matters. */
+export const FLOW_CHANGED = {
+	badge: "Flow changed too",
+	reason:
+		"You changed this flow in the same time. The difference can come from that change.",
+};
+
 /** Why to look at a kept note again: a short name for a Badge, and one sentence. */
 export function doubtWords(
 	note: Pick<KeptNote, "doubt" | "scope">,

@@ -4,6 +4,7 @@ import {
 	type FlowChanges,
 	MOVE_GUARDS,
 	MOVE_SETUP_CAUSES,
+	type NoteEffect,
 } from "@nightshift/engine";
 import { z } from "zod";
 
@@ -53,6 +54,20 @@ const changeComparisonSchema = z.object({
 		costUsd: changeTrendSchema,
 	}),
 });
+
+/** What the runs of a flow did before and since the first run that got a kept note (ADR 49). */
+const noteEffectShape = {
+	...changeComparisonSchema.shape,
+	/** Epoch ms: when the first run of the flow that got the note started. */
+	since: z.number(),
+	/** A person changed the flow in the time of the runs compared: the difference is not the note's alone. */
+	flowChanged: z.boolean(),
+};
+
+/** Before and after one kept note in one flow. */
+export const noteEffectSchema = exact<NoteEffect>()(
+	z.object({ ...noteEffectShape, flow: z.string() }),
+);
 
 const moveRun = { runId: z.string() };
 const moveAt = { ...moveRun, nodeId: z.string() };
@@ -178,6 +193,9 @@ export const flowChangesSchema = exact<FlowChanges>()(
 			.extend({ change: flowChangeSchema })
 			.nullable(),
 		days: changeComparisonSchema,
+		notes: z.array(
+			z.object({ ...noteEffectShape, id: z.string(), text: z.string() }),
+		),
 		moves: z.array(flowMoveSchema),
 		read: z.number(),
 	}),

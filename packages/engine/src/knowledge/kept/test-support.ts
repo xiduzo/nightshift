@@ -1,4 +1,4 @@
-import { event } from "@nightshift/db/schema";
+import { event, project, run } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import type { FlowSources, LearningScope } from "@nightshift/flows";
 import { asDate } from "@nightshift/time";
@@ -75,9 +75,38 @@ export async function keptPorts() {
 	const db = await migratedDb();
 	const spaceId = await localSpaceId(db);
 	let seq = 0;
+	const projects = new Set<string>();
 	return {
 		...inMemoryKeptPorts(),
 		noteUses: drizzleNoteUseLog(db),
+		/** A run of a flow of a project that started at `at`. `flowName` null: a quick run. */
+		async ran(ran: {
+			runId: string;
+			projectId: string;
+			flowName: string | null;
+			at: number;
+		}) {
+			const { runId, projectId, flowName, at } = ran;
+			if (!projects.has(projectId)) {
+				await db
+					.insert(project)
+					.values({ id: projectId, spaceId, name: projectId, folder: false });
+				projects.add(projectId);
+			}
+			await db.insert(run).values({
+				id: runId,
+				spaceId,
+				projectId,
+				flowName,
+				flow: "{}",
+				title: runId,
+				worktreePath: "",
+				branch: "",
+				baseRef: "",
+				walkerId: "here",
+				createdAt: asDate(at),
+			});
+		},
 		async given(use: GivenNotes) {
 			const { projectId, at, notes, runId, stepId, flow, node } = use;
 			await db.insert(event).values({
