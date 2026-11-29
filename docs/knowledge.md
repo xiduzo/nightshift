@@ -830,16 +830,25 @@ time:
 
 1. It stops when the run is a test run, or when the project turned it off
    (`learnFromRuns: false` in the settings of the knowledge document).
-2. It reads the run and the run of the same flow that ended before it.
+2. It reads the run and the last 5 runs of the same flow that ended before
+   it ([ADR 50](adr/0050-the-learner-reads-the-last-runs-of-a-flow.md)). It
+   finds them among the last 50 runs of the project. A test run is not one
+   of them. When a person answered a Gate in the run, it reads the last 30.
 3. `learningSignals` (`domain/signals.ts`, pure) finds the signals. No signal:
    it stops. No evidence is built, and no model is asked.
 4. `learningEvidence` (`domain/evidence.ts`, pure) writes the evidence: the run's
-   facts, its signals, its steps, the answers of a person with their reason,
-   what went wrong with the last 60 lines of each transcript, what worked, and
-   the notes the project has (this computer only): the kept notes, then the
-   notes that wait. A kept note has its id in front, and "(given to this
-   run)" when a session of this run got it (`KnowledgeNotesGiven`). So the
-   Learner can see that an agent had a note and the step still failed. A note
+   facts, its signals, its steps, the last 5 runs before it, the answers of a
+   person with their reason, what went wrong with the last 60 lines of each
+   transcript, what worked, and the notes the project has (this computer
+   only): the kept notes, then the notes that wait. Each run before has one
+   line: when it started, how it ended, where it failed, and what a person
+   answered at a Gate. The lines have 2 400 characters at most. A kept note
+   has its id in front, and "(given to this run)" when a session of this run
+   got it (`KnowledgeNotesGiven`). So the Learner can see that an agent had
+   a note and the step still failed. A note that the run got also says how
+   the runs of this flow went before and since it (see "Whether a kept note
+   helped" below): "since this note 8 of 10 runs of this flow finished,
+   before 5 of 10". A note
    of a flow or a node has its scope in front (`[flow nightly]`), so the
    Learner does not propose it again at another scope. It is 24 000
    characters at most.
@@ -872,6 +881,18 @@ The signals:
 | `same-failure` | The run failed at the node the run before failed at. |
 | `asked` | An agent ended on `needs-input`, a person answered for an agent, or a person answered after the tries before ran out (not `planned`). |
 | `gate-reason` | A person (not a deadline) answered a Decision's Gate with a note. |
+| `repeated-failure` | The run failed at a node where at least 3 of the last 5 runs failed: this run and the 4 before it. |
+| `same-answer` | A person answered a Gate in this run, and a person gave the same answer at that Gate at least 4 times, and 4 of 5 times or more, in the last 30 runs. |
+
+`same-answer` uses the rule of the next changes to try on the dashboard
+(`sameAnswer` in `packages/engine/src/run-status/same-answer.ts`):
+one rule, with the same numbers. For it, the prompt asks for one note for
+the node of that Gate. The note states the rule the person seems to apply,
+with the counts: "When the report has no new source, the answer was skip in
+5 of 5 runs." The prompt forbids a note that tells an agent to skip a Gate
+or to answer for a person. For `repeated-failure`, the prompt asks for a
+note only when the evidence shows a cause. No step can read the runs before
+it: only the Learner does.
 
 The run's file uses the old name form `<run id>.md`. The Review page, the
 Gate of the review kit and Keep and Delete already take it, and no step writes
@@ -890,6 +911,36 @@ fails is logged, and the run is not looked at again.
 The Review page has the switch **Learn from runs**
 (`knowledge.setLearnsFromRuns`). `knowledge.get` says how it stands
 (`learnsFromRuns`).
+
+### Whether a kept note helped
+
+Night Shift compares the runs of a flow before and since a kept note
+([ADR 49](adr/0049-a-kept-note-is-measured-from-the-first-run-that-got-it.md)).
+Nothing stores the result: each read computes it.
+
+- **The moment.** A note starts to count in a flow at the start of the first
+  run of that flow in which a step got the note (`KnowledgeNotesGiven`).
+  `Knowledge.noteMoments` reads it from the log, for the kept notes only. A
+  run counts for its own flow, also when a step of a flow it called got the
+  note. A quick run counts for no flow.
+- **The runs.** The flow's own ended runs from that moment on, against the
+  10 runs before it. A test run and a run as a Subflow do not count. This
+  is the window of a change of the flow, and one function gives both
+  (`runsAround` in `packages/engine/src/dashboard/measures/domain/changes.ts`).
+- **The numbers.** Those of the before and after table of a flow
+  (`compareRuns`): runs, runs that finished, step-ins without a plan, wait,
+  work time, cost and results. Each side has its counts.
+- **Too few runs.** With fewer than 3 runs on a side, the verdict is `few`.
+  The counts stay.
+- **The flow changed too.** `flowChanged` is true when a person changed the
+  flow between the first run compared and now. Then the difference is not
+  the note's alone.
+
+`Dashboard.readNoteEffects` compares each note in at most 3 flows, the flow
+with the most runs first. `knowledge.keptLearnings` gives the result as the
+`effects` of each note. `dashboard.changes` gives the notes that reached one
+flow in its days as `notes`, for the timeline of the flow. Nothing calls a
+note wrong, and nothing retires a note for its numbers: a person decides.
 
 ### Retire, restore and move a kept note
 
@@ -921,7 +972,9 @@ give them. The procedures:
 
 - `knowledge.keptLearnings({ projectId })` lists the kept notes, the newest
   first. Each has `id`, `text`, `scope`, `by` and `how` (`kept` or `told`),
-  `day`, `file`, `given`, `lastGivenAt`, `doubt` and `mayDecide`.
+  `day`, `file`, `given`, `lastGivenAt`, `doubt`, `effects` and `mayDecide`.
+  Each of the `effects` has `flow`, `since`, `before`, `after`, `verdict`,
+  `trends` and `flowChanged`.
 - `knowledge.retiredLearnings({ projectId })` lists the retired notes, the
   last retired first. Each has `id`, `text`, `scope`, `by`, `how`, `day`,
   `file`, `retiredBy`, `retiredDay`, `replaced` and `mayDecide`.

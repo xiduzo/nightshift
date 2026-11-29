@@ -138,6 +138,15 @@ The starter flow `review-learnings` asks you the same in a Gate. Schedule it to 
 
 To see the notes that your agents get, open the **Knowledge** menu at the top, and choose **Kept notes**. The page groups the notes by where they apply: the whole project, a flow, or a step. Each note shows who kept or told it, and how many steps got it in the last 30 days.
 
+A note also has one line for each flow that got it. The line compares the runs of that flow since the first run that got the note with the 10 runs before it:
+
+- "nightly: 8 of 10 runs finished since this note. Before: 5 of 10."
+- "nightly: too few runs to compare. 2 since this note, 10 before." Night Shift compares only when each side has 3 runs or more.
+
+**Flow changed too** means that you also changed the flow in that time. Then the difference can come from your change, not from the note. The numbers do not say that a note is right or wrong. You decide whether to keep it, change it or retire it.
+
+When you open a flow on the project page, the timeline also shows the first run that got each kept note. A second table under **Before and after** compares the runs before and since the note.
+
 A step gets at most 12 notes, the closest first. So retire a note that is no longer true:
 
 1. Find the note on the **Kept notes** page.
@@ -159,7 +168,7 @@ The Knowledge page shows how many notes have a label, on the **Kept notes** butt
 
 ### Notes from runs
 
-Night Shift also looks back at a run that needed a fix or your answer. For example, a step failed and a later try worked, or you answered a Gate and wrote why. The **Learner** then proposes at most five notes. It can also propose to replace or retire a note that you kept, when a run shows that the note is wrong. Each note links to its run. A run that went well costs nothing.
+Night Shift also looks back at a run that needed a fix or your answer. For example, a step failed and a later try worked, or you answered a Gate and wrote why. It also reads the last runs of the same flow. So it sees a step that fails night after night, and a Gate where you give the same answer each time. For such a Gate it proposes a note that states your rule. It never proposes that an agent answers the Gate for you. The **Learner** then proposes at most five notes. It can also propose to replace or retire a note that you kept, when a run shows that the note is wrong. Each note links to its run. A run that went well costs nothing.
 
 To stop these notes for a project, open **Review** and turn off **Learn from runs**. This holds for every computer of the Space. To choose which agent or model writes them, see [Night Shift's agents](Agents-and-profiles.md#night-shifts-agents).
 
