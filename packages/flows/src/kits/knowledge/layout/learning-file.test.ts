@@ -5,6 +5,7 @@ import {
 	formatPersonNote,
 	learningNotes,
 	learningPreface,
+	parseDatedLearnings,
 	parseLearnings,
 	withoutNote,
 } from "./learning-file";
@@ -117,6 +118,16 @@ describe("a note a person decided on", () => {
 			"# Learnings people told\n\nWhat a person of this Space told agents about this project.\n\n- Deploys wait for two people.\n  Told by Ada Lovelace on 2026-11-16.\n",
 		);
 		expect(parseLearnings(text)).toEqual(["Deploys wait for two people."]);
+	});
+
+	test("reads back with its day, and a note with no such line has none", () => {
+		const mark = { how: "kept" as const, by: "Ada on call", at };
+		const text = `${formatPersonNote("One.", mark, { isNew: true })}- Two.\n${formatPersonNote("Three.", { ...mark, how: "told", at: at + 86_400_000 }, { isNew: false })}`;
+		expect(parseDatedLearnings(text)).toEqual([
+			{ text: "One.", at: parseInstant("2026-11-16T00:00:00Z") },
+			{ text: "Two.", at: null },
+			{ text: "Three.", at: parseInstant("2026-11-17T00:00:00Z") },
+		]);
 	});
 
 	test("kept, it starts a new file with the proposal's preface", () => {

@@ -41,6 +41,7 @@ export {
 	type PageReaderSetting,
 	PROPOSED_LEARNINGS_DIR,
 	pageReaderSettingSchema,
+	parseDatedLearnings,
 	parseLearnings,
 	proposedLearningAt,
 	proposedLearningFileName,

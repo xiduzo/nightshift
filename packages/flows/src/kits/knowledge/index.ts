@@ -19,6 +19,7 @@ export {
 	learningPreface,
 	NOT_TOPICS_FILE,
 	PROPOSED_LEARNINGS_DIR,
+	parseDatedLearnings,
 	parseLearnings,
 	proposedLearningAt,
 	proposedLearningFileName,

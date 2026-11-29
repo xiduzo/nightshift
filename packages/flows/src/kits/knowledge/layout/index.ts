@@ -29,6 +29,7 @@ export {
 	LEARNINGS_GATE_TEXT_AWK,
 	learningNotes,
 	learningPreface,
+	parseDatedLearnings,
 	parseLearnings,
 	withoutNote,
 } from "./learning-file";

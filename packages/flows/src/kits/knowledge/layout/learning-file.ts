@@ -1,4 +1,4 @@
-import { iso } from "@nightshift/time";
+import { iso, parseInstant } from "@nightshift/time";
 
 /**
  * The text of a proposed learning's file: Night Shift's header, then one
@@ -62,10 +62,35 @@ export function formatLearnings(
 
 /** The notes of a file, in order: the text of each `- ` line that has any. */
 export function parseLearnings(text: string): string[] {
-	return text
-		.split("\n")
-		.filter(isNoteLine)
-		.map((line) => line.slice(NOTE_START.length).trim());
+	return parseDatedLearnings(text).map((note) => note.text);
+}
+
+/**
+ * The line under a note a person decided on (`formatPersonNote`): who, and
+ * the day.
+ */
+const PERSON_MARK = /^\s+(?:Told|Kept) by .+ on (\d{4}-\d{2}-\d{2})\.\s*$/;
+
+/**
+ * The notes of a file, in order, each with the day a person told or kept it
+ * (epoch ms, the start of that day in UTC). Null: the line under the note
+ * does not say, as in a file a flow kept whole.
+ */
+export function parseDatedLearnings(
+	text: string,
+): { text: string; at: number | null }[] {
+	const lines = text.split("\n");
+	return lines.flatMap((line, i) => {
+		if (!isNoteLine(line)) return [];
+		const day = PERSON_MARK.exec(lines[i + 1] ?? "")?.[1];
+		const at = day ? parseInstant(`${day}T00:00:00Z`) : Number.NaN;
+		return [
+			{
+				text: line.slice(NOTE_START.length).trim(),
+				at: Number.isNaN(at) ? null : at,
+			},
+		];
+	});
 }
 
 /** Whether a line of a file is a note: what `parseLearnings` reads. */
