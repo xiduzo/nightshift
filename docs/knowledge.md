@@ -120,8 +120,9 @@ than the index or a file came or went. So a folder that no agent got yet has no
 computer writes its own, and it never syncs.
 
 `learnings/` belongs to Night Shift. What agents propose to learn waits in
-`learnings/proposed/` until you keep it in `learnings/accepted/`. The
-index lists only the accepted ones.
+`learnings/proposed/` until you keep it in `learnings/accepted/`. A note that
+a person retires goes to `learnings/retired/`. The index lists only the
+accepted ones.
 
 ### The Map
 
@@ -248,6 +249,8 @@ says who kept them, and no file header. The rules:
   ([Only some folders](#only-some-folders)).
 - The other notes stay in the folder. The agent can still find them with a
   search.
+- A note that a person retired is never given, and no search finds it
+  ([Retire, restore and move a kept note](#retire-restore-and-move-a-kept-note)).
 
 Each step logs which notes it got (see [Measure the search](#measure-the-search)).
 
@@ -762,6 +765,8 @@ A scope is `{ kind: "project" }`, `{ kind: "flow", flow }` or
 `{ kind: "node", flow, node }`, with the node's path in `node` ("review/fix").
 `knowledge.learnings` gives each learning its `scopes`: the proposed scope of
 each note, in the order of `notes`. No page shows or changes a scope yet.
+`knowledge.moveNote` changes the scope of a kept note
+([Retire, restore and move a kept note](#retire-restore-and-move-a-kept-note)).
 
 All need a role that may start runs, as Keep and Delete do.
 
@@ -824,18 +829,30 @@ time:
 4. `learningEvidence` (`domain/evidence.ts`, pure) writes the evidence: the run's
    facts, its signals, its steps, the answers of a person with their reason,
    what went wrong with the last 60 lines of each transcript, what worked, and
-   the notes the project has (waiting and kept, this computer only). A note of
-   a flow or a node has its scope in front (`[flow nightly]`), so the Learner
-   does not propose it again at another scope. It is 24 000 characters at most.
-5. The Learner answers with at most five notes (`learnFromRun` of `agents`).
+   the notes the project has (this computer only): the kept notes, then the
+   notes that wait. A kept note has its id in front, and "(given to this
+   run)" when a session of this run got it (`KnowledgeNotesGiven`). So the
+   Learner can see that an agent had a note and the step still failed. A note
+   of a flow or a node has its scope in front (`[flow nightly]`), so the
+   Learner does not propose it again at another scope. It is 24 000
+   characters at most.
+5. The Learner answers with at most five items (`learnFromRun` of `agents`).
    Each has a scope: the project, the flow of the run, or one node of that
    flow by its id. Its prompt asks for the narrowest scope that is true, and
    for a note that can be read alone. A note with no scope is for the flow of
    the run. A node is found among the steps of the run, so its path leads
    through the Subflow nodes. A node the run has no step of gives the flow
    (`learnedScope`).
-6. `Learnings.proposeFromRun` holds the folder as a step does and appends
-   the notes, each with the line of its scope, to
+6. An item can change a kept note
+   ([ADR 48](adr/0048-a-kept-note-is-retired-never-deleted-by-a-model.md)):
+   `replace` with the id of the kept note and the new note, or `retire` with
+   the id and one sentence that says why. The prompt allows a retire only
+   when the evidence of this run contradicts the note. It asks for a replace
+   before a new note that says nearly the same. An item that names a kept
+   note the project does not have is dropped. A note that replaces a kept
+   note is proposed for the scope of that note (`proposedOf`).
+7. `Learnings.proposeFromRun` holds the folder as a step does and appends
+   the notes, each with the line of its scope and the line of its change, to
    `learnings/proposed/<run id>.md`. The reconcile at its end puts
    the file in the Space. No note: no file.
 
@@ -866,6 +883,100 @@ fails is logged, and the run is not looked at again.
 The Review page has the switch **Learn from runs**
 (`knowledge.setLearnsFromRuns`). `knowledge.get` says how it stands
 (`learnsFromRuns`).
+
+### Retire, restore and move a kept note
+
+Nothing deletes a kept note. A person retires it, and can restore it
+([ADR 48](adr/0048-a-kept-note-is-retired-never-deleted-by-a-model.md)).
+The sub-vertical `packages/engine/src/knowledge/kept` holds the rules.
+
+A retired note leaves `learnings/accepted/` for the same path under
+`learnings/retired/`. So `learnings/accepted/flows/nightly/told-ada.md` goes
+to `learnings/retired/flows/nightly/told-ada.md`. The note keeps the lines
+under it and gets one or two more:
+
+```md
+- The import needs the VPN.
+  Told by Ada Lovelace on 2026-11-16.
+  Retired by Ben on 2026-11-29.
+  Replaced by a newer note.
+```
+
+The last line is there only when a newer note took its place. No person and
+no agent reads `learnings/retired/`: the Knowledge page, the index, the
+search and `read_knowledge` leave it out, as they leave out
+`learnings/proposed/`. No step gets a retired note. The files still sync to
+each computer of the Space.
+
+A note is named by its file and its id: `file` is the path in the knowledge
+folder, and `id` is the id of the note's words (`noteId`). Both lists below
+give them. The procedures:
+
+- `knowledge.keptLearnings({ projectId })` lists the kept notes, the newest
+  first. Each has `id`, `text`, `scope`, `by` and `how` (`kept` or `told`),
+  `day`, `file`, `given`, `lastGivenAt`, `doubt` and `mayDecide`.
+- `knowledge.retiredLearnings({ projectId })` lists the retired notes, the
+  last retired first. Each has `id`, `text`, `scope`, `by`, `how`, `day`,
+  `file`, `retiredBy`, `retiredDay`, `replaced` and `mayDecide`.
+- `knowledge.retireNote({ projectId, file, id })` retires one kept note.
+- `knowledge.restoreNote({ projectId, file, id })` puts one retired note back
+  at the path it had, without the lines of its retire.
+- `knowledge.moveNote({ projectId, file, id, scope })` moves one kept note to
+  the file of the same name in the folder of another scope, with the lines
+  under it. It refuses a scope that names a flow or a node the project does
+  not have.
+
+Every Member reads the lists. Retire, restore and move need a role that may
+start runs, as Keep does. Each holds the folder as a step does, so the
+reconcile at its end puts the change in the Space. Each refuses a note that
+its file no longer has, and then changes nothing.
+
+`given` is how many steps got the note before they started in the last 30
+days, and `lastGivenAt` is when the last one did. Both come from the
+`KnowledgeNotesGiven` events of this computer's log.
+
+`doubt` says why a person should look at a note again. It is `null` or one
+of these, in this order:
+
+| `doubt` | When |
+| --- | --- |
+| `stranded` | The project no longer has the flow or the node of the note's scope. A flow or a node got another name, or was removed. No step gets the note. Move it, or retire it. |
+| `left-out` | Sessions in its scope got kept notes in the last 30 days, after the day it was kept, and none of them got this note. The limits left it out each time. |
+| `unused` | It was kept more than 30 days ago, and no session in its scope got kept notes in the last 30 days. |
+
+A session is in the scope of a project's note always, of a flow's note when
+its run started from that flow, and of a node's note when its step is that
+node. The doubt is derived at each read (`noteDoubt` in
+`packages/engine/src/knowledge/kept/domain/doubt.ts`). Nothing stores it,
+and nothing retires a note for it.
+
+A note that waits can propose a change to a kept note. The Learner writes
+one when a run contradicts a kept note, or says it better. The change is a
+line under the note:
+
+```md
+- The import needs the VPN and the proxy.
+  For the flow nightly.
+  Replaces the kept note 3f2a9c0d1e4b5a67.
+- The import runs in the office network now.
+  Retires the kept note 3f2a9c0d1e4b5a67.
+```
+
+The text of a note that retires one is the reason. `knowledge.learnings`
+gives each learning its `changes`: for each note `null`, or
+`{ kind, id, note }` with `kind` `replaces` or `retires`, the id, and the
+words of the kept note. `note` is `null` when the kept note is gone.
+
+- Keep of a note that replaces one keeps the new note, and retires the old
+  one with "Replaced by a newer note."
+- Keep of a note that retires one retires it, and keeps nothing.
+- Delete changes nothing that is kept.
+- When the kept note is gone, Keep is refused and nothing changes. Delete
+  the note, or tell it as a new note.
+
+`knowledge.settleNote` and `knowledge.keepLearning` both do this. The review
+kit changes no kept note: its Keep keeps a note that replaces one as a new
+note, and keeps no note that retires one.
 
 ### Close notes
 
@@ -1163,7 +1274,10 @@ run's metrics count them, and the OpenTelemetry export puts
 step's span.
 
 A third event of the same kind says which kept notes a session got before it
-started: `KnowledgeNotesGiven`. Its payload is `{ projectId, notes, leftOut }`.
+started: `KnowledgeNotesGiven`. Its payload is
+`{ projectId, notes, leftOut, flow?, node? }`. `flow` and `node` say where the
+step is: the flow that the run started from, and the node's path. A session
+outside a run of a flow has none.
 `notes` holds the id of each note, in the order the session got them. An id is the first 16 hex
 characters of the SHA-256 of the note's words, in lower case with single
 spaces (`noteId`). So the same note has the same id in each run, and a
@@ -1358,8 +1472,13 @@ reads it.
   run history.
 - A run does not record which version of the knowledge it read. It records
   only which kept notes each step got (`KnowledgeNotesGiven`).
-- No page shows yet which notes a step got, or which notes no step got. The
-  events are there to count them.
+- No page shows yet which notes a step got, the kept notes with their doubt,
+  or the retired notes. `knowledge.keptLearnings` and
+  `knowledge.retiredLearnings` give them. No page retires, restores or moves
+  a note yet.
+- The pages show a note that replaces or retires a kept note as any other
+  note. They do not say which kept note it changes.
+- Nothing removes a retired note for good.
 - The Review page shows only the `- ` lines of a proposed learning, and Keep
   adds the whole file. A Command can write other text there. The Gate shows it.
 - A screen connected to a computer hears of another computer's change at the
