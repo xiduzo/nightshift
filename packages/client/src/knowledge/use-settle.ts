@@ -7,7 +7,7 @@ import {
 import { useCallback, useMemo } from "react";
 
 import type { ApiQueryUtils } from "../api";
-import { learningKey } from "./learnings";
+import { learningKey, type NoteScope } from "./learnings";
 import { createKnowledgeQueries } from "./queries";
 
 /** The learning a keep or a delete is for. */
@@ -38,7 +38,8 @@ function settledKey(
  * the moment it goes out: a list leaves it out at once (`stillWaiting`), and it
  * stays out until the list reads again without it, also when the screen that
  * sent it is closed by then. A keep or delete that fails comes back, and
- * `onFailed` says why.
+ * `onFailed` says why. A keep with a `scope` puts every note of the learning
+ * there, and not where each was proposed for.
  *
  * When a keep or a delete goes out is each app's own: the phone sends it at the
  * tap and asks first for a delete, the web app gives a few seconds to take it
@@ -102,9 +103,9 @@ export function useSettleLearnings(
 	const keepMutate = keep.mutate;
 	const removeMutate = remove.mutate;
 	const settle = useCallback(
-		(learning: Settled, decision: SettleDecision) => {
+		(learning: Settled, decision: SettleDecision, scope?: NoteScope) => {
 			const input = { projectId: learning.projectId, id: learning.id };
-			if (decision === "keep") keepMutate(input);
+			if (decision === "keep") keepMutate(scope ? { ...input, scope } : input);
 			else removeMutate(input);
 		},
 		[keepMutate, removeMutate],

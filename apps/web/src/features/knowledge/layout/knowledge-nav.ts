@@ -5,12 +5,14 @@ import {
 	type LucideIcon,
 	MessageCircleQuestionIcon,
 	NetworkIcon,
+	NotebookTextIcon,
 } from "lucide-react";
 
 /** The child pages of a project's Knowledge, in the order of the overview. */
 export const KNOWLEDGE_PAGES: readonly {
 	to:
 		| "/projects/$projectId/knowledge/review"
+		| "/projects/$projectId/knowledge/notes"
 		| "/projects/$projectId/knowledge/files"
 		| "/projects/$projectId/knowledge/sources"
 		| "/projects/$projectId/knowledge/questions"
@@ -22,6 +24,11 @@ export const KNOWLEDGE_PAGES: readonly {
 		to: "/projects/$projectId/knowledge/review",
 		label: "Review",
 		icon: ListChecksIcon,
+	},
+	{
+		to: "/projects/$projectId/knowledge/notes",
+		label: "Kept notes",
+		icon: NotebookTextIcon,
 	},
 	{
 		to: "/projects/$projectId/knowledge/files",

@@ -1,14 +1,4 @@
-import {
-	ASK_A_MEMBER,
-	canKeep,
-	type ReviewTask,
-	taskLine,
-} from "@nightshift/client";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-} from "@nightshift/ui/components/alert";
+import { type NoteScope, type ReviewTask, taskLine } from "@nightshift/client";
 import { Badge } from "@nightshift/ui/components/badge";
 import { Button } from "@nightshift/ui/components/button";
 import {
@@ -35,11 +25,9 @@ import {
 } from "@nightshift/ui/components/field";
 import {
 	Item,
-	ItemActions,
 	ItemContent,
 	ItemDescription,
 	ItemGroup,
-	ItemTitle,
 } from "@nightshift/ui/components/item";
 import { Kbd } from "@nightshift/ui/components/kbd";
 import { Progress } from "@nightshift/ui/components/progress";
@@ -49,28 +37,22 @@ import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
 	CheckCircle2Icon,
-	CheckIcon,
-	CopyIcon,
 	FileX2Icon,
-	LightbulbIcon,
 	NetworkIcon,
 	SearchXIcon,
 	SkipForwardIcon,
-	Trash2Icon,
 	TriangleAlertIcon,
 } from "lucide-react";
-import { type ReactNode, useEffect, useId } from "react";
+import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
 import { ErrorAlert, toastFailure } from "@/shared/failure";
 import { formatRelative } from "@/shared/format";
 import { fileNameOf } from "../files";
 import { KnowledgeSection, type Review, useKnowledge } from "../layout";
 import { knowledgeMutations } from "../queries";
+import { useScopeFlows } from "../scope";
 import { SyncNowButton } from "../sources";
-import {
-	closeNotesShown,
-	closeNotesTitle,
-	type ShownCloseNote,
-} from "./close-notes-words";
+import { LearningCard } from "./learning-card";
+import { learningKeep } from "./learning-words";
 
 /** The tasks the list of what comes next shows, at most. */
 const NEXT_SHOWN = 5;
@@ -145,6 +127,28 @@ function ReviewQueue() {
 	const { queue, total } = review;
 	const current = queue[0];
 	const mayDecide = can.startRuns;
+	const scopeFlows = useScopeFlows(projectId);
+	// Where the person chose to keep the notes of a task, by its id. No entry: where each was proposed for.
+	const [places, setPlaces] = useState<ReadonlyMap<string, NoteScope>>(
+		new Map(),
+	);
+	const learningTask = current?.kind === "learning" ? current : null;
+	const chosen = (learningTask && places.get(learningTask.id)) ?? null;
+	const keep = useMemo(
+		() =>
+			learningTask
+				? learningKeep(learningTask.learning, scopeFlows.flows, chosen)
+				: null,
+		[learningTask, scopeFlows.flows, chosen],
+	);
+	const settleLearning = (decision: "keep" | "delete") => {
+		if (!learningTask || !keep) return;
+		if (decision === "keep" && !keep.mayKeep) return;
+		review.settle(learningTask, decision, {
+			said: decision === "keep" ? keep.words.kept : keep.words.deleted,
+			...(chosen ? { scope: chosen } : {}),
+		});
+	};
 
 	useEffect(() => {
 		if (!current) return;
@@ -154,14 +158,12 @@ function ReviewQueue() {
 			if (target?.closest("input, textarea, select, [role='dialog']")) return;
 			if (event.key === "s") review.putOff(current.id);
 			if (current.kind !== "learning" || !mayDecide) return;
-			if (event.key === "k" && canKeep(current.learning)) {
-				review.settle(current, "keep");
-			}
-			if (event.key === "d") review.settle(current, "delete");
+			if (event.key === "k") settleLearning("keep");
+			if (event.key === "d") settleLearning("delete");
 		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, [current, mayDecide, review]);
+	});
 
 	if (review.error) {
 		return (
@@ -221,6 +223,30 @@ function ReviewQueue() {
 				onOpenFile={openFile}
 				onAddSource={addSource}
 				onShowOnMap={onShowOnMap}
+				learningCard={(task, later, onMap) =>
+					keep ? (
+						<LearningCard
+							task={task}
+							review={review}
+							keep={keep}
+							chosen={chosen}
+							onChoose={(scope) =>
+								setPlaces((now) => {
+									const next = new Map(now);
+									if (scope) next.set(task.id, scope);
+									else next.delete(task.id);
+									return next;
+								})
+							}
+							scopeFlows={scopeFlows}
+							mayDecide={mayDecide}
+							onKeep={() => settleLearning("keep")}
+							onDelete={() => settleLearning("delete")}
+							onMap={onMap}
+							later={later}
+						/>
+					) : null
+				}
 			/>
 			{queue.length > 1 ? (
 				<div className="flex flex-col gap-1">
@@ -253,40 +279,6 @@ function ReviewQueue() {
 	);
 }
 
-/** The notes close to one note, so a person can compare them. */
-function CloseNotes({
-	notes,
-	onShow,
-}: {
-	notes: readonly ShownCloseNote[];
-	onShow: (taskId: string) => void;
-}) {
-	if (notes.length === 0) return null;
-	return (
-		<ItemGroup className="mt-2 gap-1">
-			{notes.map(({ key, label, note, taskId }) => (
-				<Item key={key} size="xs" variant="muted" role="listitem">
-					<ItemContent>
-						<ItemTitle className="text-xs text-muted-foreground">
-							{label}
-						</ItemTitle>
-						<ItemDescription className="line-clamp-none text-foreground">
-							{note}
-						</ItemDescription>
-					</ItemContent>
-					{taskId ? (
-						<ItemActions>
-							<Button size="xs" variant="ghost" onClick={() => onShow(taskId)}>
-								Show note
-							</Button>
-						</ItemActions>
-					) : null}
-				</Item>
-			))}
-		</ItemGroup>
-	);
-}
-
 function TaskCard({
 	projectId,
 	task,
@@ -295,6 +287,7 @@ function TaskCard({
 	onOpenFile,
 	onAddSource,
 	onShowOnMap,
+	learningCard,
 }: {
 	projectId: string;
 	task: ReviewTask;
@@ -303,6 +296,12 @@ function TaskCard({
 	onOpenFile: (path: string) => void;
 	onAddSource: (() => void) | undefined;
 	onShowOnMap: (node: string) => void;
+	/** The card of a step's learnings: the queue holds what its Keep needs. */
+	learningCard: (
+		task: Extract<ReviewTask, { kind: "learning" }>,
+		later: ReactNode,
+		onMap: ReactNode,
+	) => ReactNode;
 }) {
 	const later = (
 		<Button
@@ -323,88 +322,8 @@ function TaskCard({
 		</Button>
 	) : null;
 	switch (task.kind) {
-		case "learning": {
-			const { learning } = task;
-			const close = closeNotesShown(learning, review.queue);
-			const notesWithClose = close.filter((near) => near.length > 0).length;
-			return (
-				<Card>
-					<CardHeader>
-						<CardDescription className="flex flex-wrap items-center gap-x-2">
-							<LightbulbIcon aria-hidden="true" className="size-4" />
-							{learning.stepId === null
-								? "Night Shift learned this from a run ·"
-								: "An agent learned this ·"}
-							<Link
-								to="/runs/$runId"
-								params={{ runId: learning.runId }}
-								className="underline underline-offset-2"
-							>
-								Open run
-							</Link>
-							· {formatRelative(learning.proposedAt)}
-						</CardDescription>
-					</CardHeader>
-					<CardContent>
-						{learning.notes.length === 0 ? (
-							<p className="text-muted-foreground">
-								This text is not available now. Try again when the computer that
-								keeps this Space is online.
-							</p>
-						) : (
-							<ul className="flex list-disc flex-col gap-3 pl-5 text-lg leading-snug">
-								{learning.notes.map((note, index) => (
-									// The notes keep their order, and the same note may come twice.
-									<li key={index}>
-										{note}
-										<CloseNotes
-											notes={close[index] ?? []}
-											onShow={review.bringForward}
-										/>
-									</li>
-								))}
-							</ul>
-						)}
-						{notesWithClose > 0 ? (
-							<Alert className="mt-4">
-								<CopyIcon />
-								<AlertTitle>{closeNotesTitle(notesWithClose)}</AlertTitle>
-								<AlertDescription>
-									They may repeat each other or disagree. Compare them, then
-									keep or delete.
-								</AlertDescription>
-							</Alert>
-						) : null}
-					</CardContent>
-					<CardFooter className="flex-wrap gap-2">
-						{mayDecide ? (
-							<>
-								<Button
-									disabled={!canKeep(learning)}
-									onClick={() => review.settle(task, "keep")}
-								>
-									<CheckIcon data-icon="inline-start" />
-									Keep
-									<Kbd>K</Kbd>
-								</Button>
-								<Button
-									variant="outline"
-									onClick={() => review.settle(task, "delete")}
-								>
-									<Trash2Icon data-icon="inline-start" />
-									Delete
-									<Kbd>D</Kbd>
-								</Button>
-							</>
-						) : (
-							<p className="text-sm text-muted-foreground">{ASK_A_MEMBER}</p>
-						)}
-						{onMap}
-						{later}
-					</CardFooter>
-				</Card>
-			);
-		}
+		case "learning":
+			return learningCard(task, later, onMap);
 		case "source":
 			return (
 				<SourceTask

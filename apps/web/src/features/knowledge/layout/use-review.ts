@@ -1,6 +1,7 @@
 import {
 	arrangeTasks,
 	learningKey,
+	type NoteScope,
 	type ReviewTask,
 	useSettleLearnings,
 } from "@nightshift/client";
@@ -96,34 +97,31 @@ export function useReview(projectId: string) {
 	const settle = (
 		task: Extract<ReviewTask, { kind: "learning" }>,
 		decision: "keep" | "delete",
+		/** `said`: the toast. `scope`: where a keep puts every note. */
+		options: { said: string; scope?: NoteScope },
 	) => {
 		const key = learningKey(task.learning);
 		const goOut = () => {
 			clearTimeout(timer);
 			waiting.current.delete(key);
-			send(task.learning, decision);
+			send(task.learning, decision, options.scope);
 		};
 		const timer = setTimeout(goOut, UNDO_MS);
 		waiting.current.set(key, goOut);
 		setHeld((now) => new Set([...now, key]));
 		setForward(null);
-		toast(
-			decision === "keep"
-				? "Kept. Agents read it in later runs."
-				: "Deleted. Agents do not read it.",
-			{
-				duration: UNDO_MS,
-				action: {
-					label: "Undo",
-					onClick: () => {
-						clearTimeout(timer);
-						waiting.current.delete(key);
-						release(key);
-						setForward(task.id);
-					},
+		toast(options.said, {
+			duration: UNDO_MS,
+			action: {
+				label: "Undo",
+				onClick: () => {
+					clearTimeout(timer);
+					waiting.current.delete(key);
+					release(key);
+					setForward(task.id);
 				},
 			},
-		);
+		});
 	};
 
 	return {

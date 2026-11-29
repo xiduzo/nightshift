@@ -8,7 +8,12 @@ import {
 import { useCallback, useMemo } from "react";
 
 import type { ApiQueryUtils } from "../api";
-import type { WaitingLearning } from "./learnings";
+import {
+	type NoteAsk,
+	type NoteScope,
+	noteAsk,
+	type WaitingLearning,
+} from "./learnings";
 import { createKnowledgeQueries } from "./queries";
 
 /**
@@ -21,6 +26,10 @@ export type NoteToCheck = {
 	learningId: string;
 	index: number;
 	note: string;
+	/** Where it applies when you keep it as it is. */
+	scope: NoteScope;
+	/** What keeping it does: add it, replace a kept note, or retire one. */
+	ask: NoteAsk;
 	/** The notes close to this one: compare them before you decide. */
 	nearTo: NonNullable<WaitingLearning["nearTo"]>[number];
 	/** The person's role lets them keep, delete or change it. */
@@ -93,6 +102,8 @@ export function notesToCheck(
 				learningId: learning.id,
 				index,
 				note,
+				scope: learning.scopes[index] ?? { kind: "project" },
+				ask: noteAsk(learning.changes[index] ?? null),
 				nearTo: learning.nearTo?.[index] ?? [],
 				mayDecide: learning.mayDecide,
 				proposedAt: learning.proposedAt,
@@ -105,7 +116,8 @@ export function notesToCheck(
 /**
  * The notes of the learnings that wait, one at a time, for both apps:
  * True keeps one, Not true deletes it, Change it tells a note in its place,
- * and a person can tell a note of their own. A note leaves `waiting` from
+ * and a person can tell a note of their own. A keep and a tell can say
+ * where the note applies (`scope`). A note leaves `waiting` from
  * the moment its decision goes out, and stays out until the list reads
  * again without it, also when the screen that sent it is closed by then.
  * One that fails comes back, and `onFailed` says why. Each sends at once:
@@ -155,12 +167,22 @@ export function useCheckNotes(
 	);
 
 	const settleMutate = settleNote.mutate;
-	/** True (`keep`) or Not true (`delete`). */
+	/**
+	 * True (`keep`) or Not true (`delete`). With `scope`, a keep puts the
+	 * note there, and not where it was proposed for.
+	 */
 	const settle = useCallback(
-		(note: NoteToCheck, decision: "keep" | "delete") => {
+		(note: NoteToCheck, decision: "keep" | "delete", scope?: NoteScope) => {
 			const { projectId, learningId, index } = note;
 			settleMutate(
-				{ projectId, learningId, index, note: note.note, decision },
+				{
+					projectId,
+					learningId,
+					index,
+					note: note.note,
+					decision,
+					...(decision === "keep" && scope ? { scope } : {}),
+				},
 				{
 					onError: (error) =>
 						onFailed?.({
@@ -180,19 +202,22 @@ export function useCheckNotes(
 	const tellMutate = tellNote.mutateAsync;
 	/**
 	 * Keeps a note the person wrote, in place of `replaces` when given
-	 * (Change it). Resolves true once it is kept, false when it failed.
+	 * (Change it), for `scope` when given, else for the whole project.
+	 * Resolves true once it is kept, false when it failed.
 	 */
 	const tell = useCallback(
 		async (input: {
 			projectId: string;
 			note: string;
 			replaces?: NoteToCheck;
+			scope?: NoteScope;
 		}): Promise<boolean> => {
-			const { projectId, note, replaces } = input;
+			const { projectId, note, replaces, scope } = input;
 			try {
 				await tellMutate({
 					projectId,
 					note,
+					...(scope ? { scope } : {}),
 					...(replaces
 						? {
 								replaces: {

@@ -42,6 +42,21 @@ export function createKnowledgeQueries(orpc: ApiQueryUtils) {
 			}),
 			meta: { quietRefetchErrors: true },
 		}),
+		/** Every list of the notes people kept, and of those they retired. */
+		keptKey: () => orpc.knowledge.keptLearnings.key(),
+		retiredKey: () => orpc.knowledge.retiredLearnings.key(),
+		/**
+		 * The notes people kept in a project, newest first, each with how
+		 * many steps got it and why to look at it again. A failed read again
+		 * keeps the list.
+		 */
+		kept: (projectId: string) => ({
+			...orpc.knowledge.keptLearnings.queryOptions({ input: { projectId } }),
+			meta: { quietRefetchErrors: true },
+		}),
+		/** The notes a person retired in a project, the last retired first. */
+		retired: (projectId: string) =>
+			orpc.knowledge.retiredLearnings.queryOptions({ input: { projectId } }),
 		/** The files that best match the words, best first. */
 		search: (projectId: string, query: string) =>
 			orpc.knowledge.search.queryOptions({

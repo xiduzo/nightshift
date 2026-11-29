@@ -4,11 +4,14 @@ import {
 	linksIn,
 	localZone,
 	messageOf,
+	type NoteScope,
 	type NoteToCheck,
 	readSource,
+	scopeKnown,
 	type ToldSource,
 	toldNote,
 } from "@nightshift/client";
+import { Badge } from "@nightshift/ui/components/badge";
 import { Button } from "@nightshift/ui/components/button";
 import {
 	Field,
@@ -18,12 +21,13 @@ import {
 import { Switch } from "@nightshift/ui/components/switch";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { BookOpenIcon } from "lucide-react";
+import { BookOpenIcon, NotebookTextIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { toastFailure } from "@/shared/failure";
 import { KnowledgeSection, useKnowledge } from "../layout";
 import { knowledgeMutations, knowledgeQueries } from "../queries";
+import { ScopePicker } from "../scope";
 import { MeaningLine, useKnowledgeHits } from "../search";
 import { AskAnswer } from "./ask-answer";
 import { AskTellBox, type BoxMode } from "./ask-tell-box";
@@ -34,6 +38,9 @@ import {
 } from "./learnings-to-check";
 import { factsLine, type TellOutcome, tellReply } from "./overview-words";
 import { OftenSelect, ToldLinkRows, useToldLinks } from "./told-links";
+
+/** Where a note that a person tells applies, unless they choose. */
+const TELL_SCOPE: NoteScope = { kind: "project" };
 
 /** How often an agent fetches what a person describes, unless they choose. */
 const AGENT_OFTEN: HowOften = "week";
@@ -54,6 +61,7 @@ export function KnowledgeOverviewPage() {
 	const [changing, setChanging] = useState<NoteToCheck | null>(null);
 	const [byAgent, setByAgent] = useState(false);
 	const [agentOften, setAgentOften] = useState<HowOften>(AGENT_OFTEN);
+	const [tellScope, setTellScope] = useState<NoteScope>(TELL_SCOPE);
 	const [sending, setSending] = useState(false);
 	const agentId = useId();
 	const notes = useNotesToCheck(projectId);
@@ -66,6 +74,13 @@ export function KnowledgeOverviewPage() {
 		meta: { quietErrors: true },
 	});
 	const asked = questions.data?.asked ?? [];
+	const keptNotes = useQuery({
+		...knowledgeQueries.kept(projectId),
+		meta: { quietErrors: true },
+	});
+	const doubted = (keptNotes.data ?? []).filter(
+		(note) => note.doubt !== null,
+	).length;
 
 	const save = useMutation(knowledgeMutations.saveSource());
 	const sync = useMutation(knowledgeMutations.syncSource());
@@ -97,6 +112,7 @@ export function KnowledgeOverviewPage() {
 		told.reset();
 		setByAgent(false);
 		setAgentOften(AGENT_OFTEN);
+		setTellScope(TELL_SCOPE);
 		setChanging(null);
 	};
 
@@ -106,7 +122,11 @@ export function KnowledgeOverviewPage() {
 		setSending(true);
 		try {
 			if (changing) {
-				const kept = await notes.tell({ note: text, replaces: changing });
+				const kept = await notes.tell({
+					note: text,
+					replaces: changing,
+					scope: tellScope,
+				});
 				if (kept) {
 					toast.success("Changed. Agents read your note from their next run.");
 					clearBox();
@@ -156,7 +176,9 @@ export function KnowledgeOverviewPage() {
 				// Links Night Shift looked at become sources: the words around them are the note.
 				const note =
 					linksIn(text).length > 0 && can.save ? toldNote(text) : text;
-				if (note !== null) outcome.note = await notes.tell({ note });
+				if (note !== null) {
+					outcome.note = await notes.tell({ note, scope: tellScope });
+				}
 			}
 			// Night Shift answers in a toast: what it saved, what it reads, what stays out.
 			const reply = tellReply(outcome);
@@ -192,6 +214,11 @@ export function KnowledgeOverviewPage() {
 
 	const asking = mode === "ask" && search.query !== "";
 	const linkCount = linksIn(search.text).length;
+	// The words become a note, unless an agent fetches what they describe.
+	const tellsNote =
+		mode === "tell" &&
+		search.text.trim() !== "" &&
+		!(byAgent && linkCount === 0 && changing === null);
 	const blockedBy =
 		mode === "tell" && changing === null && told.looking
 			? "Night Shift still looks at the links."
@@ -210,19 +237,37 @@ export function KnowledgeOverviewPage() {
 							.length,
 					})}
 					actions={
-						<Button
-							variant="outline"
-							nativeButton={false}
-							render={
-								<Link
-									to="/projects/$projectId/knowledge/files"
-									params={{ projectId }}
-								/>
-							}
-						>
-							<BookOpenIcon data-icon="inline-start" />
-							All knowledge
-						</Button>
+						<>
+							<Button
+								variant="outline"
+								nativeButton={false}
+								render={
+									<Link
+										to="/projects/$projectId/knowledge/notes"
+										params={{ projectId }}
+									/>
+								}
+							>
+								<NotebookTextIcon data-icon="inline-start" />
+								Kept notes
+								{doubted > 0 ? (
+									<Badge variant="secondary">{doubted} to check</Badge>
+								) : null}
+							</Button>
+							<Button
+								variant="outline"
+								nativeButton={false}
+								render={
+									<Link
+										to="/projects/$projectId/knowledge/files"
+										params={{ projectId }}
+									/>
+								}
+							>
+								<BookOpenIcon data-icon="inline-start" />
+								All knowledge
+							</Button>
+						</>
 					}
 				>
 					<div className="flex flex-col gap-2">
@@ -253,33 +298,46 @@ export function KnowledgeOverviewPage() {
 							sending={sending}
 							blockedBy={blockedBy}
 							inside={
-								mode !== "tell" || changing ? null : linkCount > 0 &&
-									can.save ? (
-									<ToldLinkRows told={told} schedules={can.schedules} />
-								) : search.text.trim() !== "" && can.save ? (
-									<Field
-										orientation="horizontal"
-										className="border-t px-3 py-2"
-									>
-										<Switch
-											id={agentId}
-											checked={byAgent}
-											onCheckedChange={setByAgent}
-										/>
-										<FieldContent>
-											<FieldLabel htmlFor={agentId} className="font-normal">
-												Let an agent fetch this from where it lives
-											</FieldLabel>
-										</FieldContent>
-										{byAgent ? (
-											<OftenSelect
-												value={can.schedules ? agentOften : "once"}
-												schedules={can.schedules}
-												onChange={setAgentOften}
+								<>
+									{mode !== "tell" || changing ? null : linkCount > 0 &&
+										can.save ? (
+										<ToldLinkRows told={told} schedules={can.schedules} />
+									) : search.text.trim() !== "" && can.save ? (
+										<Field
+											orientation="horizontal"
+											className="border-t px-3 py-2"
+										>
+											<Switch
+												id={agentId}
+												checked={byAgent}
+												onCheckedChange={setByAgent}
 											/>
-										) : null}
-									</Field>
-								) : null
+											<FieldContent>
+												<FieldLabel htmlFor={agentId} className="font-normal">
+													Let an agent fetch this from where it lives
+												</FieldLabel>
+											</FieldContent>
+											{byAgent ? (
+												<OftenSelect
+													value={can.schedules ? agentOften : "once"}
+													schedules={can.schedules}
+													onChange={setAgentOften}
+												/>
+											) : null}
+										</Field>
+									) : null}
+									{tellsNote ? (
+										<div className="flex w-full flex-wrap items-center gap-2 border-t px-3 py-2 text-sm">
+											<span className="text-muted-foreground">Applies to</span>
+											<ScopePicker
+												value={tellScope}
+												onChange={(scope) => setTellScope(scope ?? TELL_SCOPE)}
+												scopeFlows={notes.scopeFlows}
+												emptyLabel="Choose where it applies"
+											/>
+										</div>
+									) : null}
+								</>
 							}
 						/>
 						{mode === "ask" ? <MeaningLine projectId={projectId} /> : null}
@@ -316,6 +374,12 @@ export function KnowledgeOverviewPage() {
 					onAnswer={notes.settle}
 					onChange={(note) => {
 						setChanging(note);
+						// The changed note stays where the old one applied, when the project still has that place.
+						setTellScope(
+							scopeKnown(note.scope, notes.scopeFlows.flows)
+								? note.scope
+								: TELL_SCOPE,
+						);
 						setMode("tell");
 						search.setText(note.note);
 						window.scrollTo({ top: 0, behavior: "smooth" });

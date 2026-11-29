@@ -20,6 +20,12 @@ export const knowledgeMutations = {
 	setMeaning: orpc.knowledge.setMeaning.mutationOptions,
 	/** Turns the learnings from runs that ended on or off for the project. */
 	setLearnsFromRuns: orpc.knowledge.setLearnsFromRuns.mutationOptions,
+	/** Retires one kept note: agents no longer get it. */
+	retireNote: orpc.knowledge.retireNote.mutationOptions,
+	/** Puts one retired note back where it applied. */
+	restoreNote: orpc.knowledge.restoreNote.mutationOptions,
+	/** Moves one kept note to another place: the project, a flow or a step. */
+	moveNote: orpc.knowledge.moveNote.mutationOptions,
 	/** Chooses the page reader of the project. */
 	setReader: orpc.knowledge.setReader.mutationOptions,
 };

@@ -1,6 +1,11 @@
 import {
 	ASK_A_MEMBER,
+	askWords,
+	type NoteScope,
 	type NoteToCheck,
+	scopeGoneWords,
+	scopeKnown,
+	scopeWords,
 	useCheckNotes,
 } from "@nightshift/client";
 import { Button } from "@nightshift/ui/components/button";
@@ -35,6 +40,7 @@ import { ErrorAlert } from "@/shared/failure";
 import { formatRelative } from "@/shared/format";
 import { PageSection } from "@/shared/page";
 import { knowledgeQueries } from "../queries";
+import { ScopePicker, useScopeFlows } from "../scope";
 
 /** A note's key: its file and its text. */
 const noteKey = (note: Pick<NoteToCheck, "learningId" | "note">) =>
@@ -45,12 +51,18 @@ const noteKey = (note: Pick<NoteToCheck, "learningId" | "note">) =>
  * shows Gates: the count, the progress of this visit, and what comes next.
  * True keeps a note, Not true deletes it, Change it tells one in its place.
  * Later puts a note after the others for this visit. Each answer goes out at
- * once. One that fails comes back, with a toast that says why.
+ * once. One that fails comes back, with a toast that says why. A note says
+ * where it applies, and a person can choose another place before a keep.
  */
 export function useNotesToCheck(projectId: string) {
 	const learnings = useQuery(knowledgeQueries.learnings(projectId));
 	const [later, setLater] = useState<string[]>([]);
 	const [checked, setChecked] = useState(0);
+	const scopeFlows = useScopeFlows(projectId);
+	// Where the person chose to keep a note, by its key. No entry: where it was proposed for.
+	const [chosen, setChosen] = useState<ReadonlyMap<string, NoteScope>>(
+		new Map(),
+	);
 	const failed = useCallback(
 		({
 			title,
@@ -100,12 +112,32 @@ export function useNotesToCheck(projectId: string) {
 			waiting.some((note) => noteKey(note) === key),
 		).length,
 		runOf: (note: NoteToCheck) => runOf.get(note.learningId) ?? null,
+		scopeFlows,
+		/**
+		 * Where a keep puts the note: what the person chose, else where it
+		 * was proposed for. Null: the project no longer has that flow or
+		 * step, so the person must choose.
+		 */
+		scopeOf: (note: NoteToCheck): NoteScope | null =>
+			chosen.get(noteKey(note)) ??
+			(scopeKnown(note.scope, scopeFlows.flows) ? note.scope : null),
+		chooseScope: (note: NoteToCheck, scope: NoteScope | null) =>
+			setChosen((now) => {
+				const next = new Map(now);
+				if (scope) next.set(noteKey(note), scope);
+				else next.delete(noteKey(note));
+				return next;
+			}),
 		settle: (note: NoteToCheck, decision: "keep" | "delete") => {
 			setChecked((now) => now + 1);
-			check.settle(note, decision);
+			check.settle(note, decision, chosen.get(noteKey(note)));
 		},
-		/** Keeps the person's note, in place of `replaces` when given. */
-		tell: (input: { note: string; replaces?: NoteToCheck }) => {
+		/** Keeps the person's note where `scope` says, in place of `replaces` when given. */
+		tell: (input: {
+			note: string;
+			replaces?: NoteToCheck;
+			scope?: NoteScope;
+		}) => {
 			// A change checks the note it replaces. A failure takes it back.
 			if (input.replaces) setChecked((now) => now + 1);
 			return check.tell({ projectId, ...input });
@@ -138,6 +170,7 @@ export function LearningsToCheck({ notes }: { notes: NotesToCheck }) {
 				<NoteCard
 					key={noteKey(current)}
 					note={current}
+					notes={notes}
 					runId={notes.runOf(current)}
 				/>
 			) : (
@@ -161,13 +194,60 @@ export function LearningsToCheck({ notes }: { notes: NotesToCheck }) {
 	);
 }
 
+/** A text of a note in a box, under a line that says what it is. */
+function NoteBox({ label, text }: { label: string; text: string }) {
+	return (
+		<div className="flex flex-col gap-1 rounded-lg border bg-muted/40 p-3 text-sm">
+			<span className="text-xs text-muted-foreground">{label}</span>
+			<p className="whitespace-pre-wrap">{text}</p>
+		</div>
+	);
+}
+
+/** Where the note applies when it is kept, with the choice of another place. */
+function AppliesTo({
+	note,
+	notes,
+}: {
+	note: NoteToCheck;
+	notes: NotesToCheck;
+}) {
+	const { flows } = notes.scopeFlows;
+	const scope = notes.scopeOf(note);
+	return (
+		<div className="flex flex-col gap-1.5 text-sm">
+			<div className="flex flex-wrap items-center gap-2">
+				<span className="text-muted-foreground">Applies to</span>
+				{note.mayDecide ? (
+					<ScopePicker
+						value={scope}
+						onChange={(next) => notes.chooseScope(note, next)}
+						scopeFlows={notes.scopeFlows}
+						emptyLabel="Choose where it applies"
+					/>
+				) : (
+					<span>{scopeWords(note.scope, flows)}</span>
+				)}
+			</div>
+			{scope === null ? (
+				<p className="text-destructive">
+					{scopeGoneWords(note.scope, flows)} Choose where this note applies.
+				</p>
+			) : null}
+		</div>
+	);
+}
+
 function NoteCard({
 	note,
+	notes,
 	runId,
 }: {
 	note: NoteToCheck;
+	notes: NotesToCheck;
 	runId: string | null;
 }) {
+	const { ask } = note;
 	const kept = note.nearTo.find((near) => near.kept);
 	const waits = note.nearTo.find((near) => !near.kept);
 	return (
@@ -190,19 +270,49 @@ function NoteCard({
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-4">
-				<p className="text-base whitespace-pre-wrap">{note.note}</p>
-				{kept ? (
-					<div className="flex flex-col gap-1 rounded-lg border bg-muted/40 p-3 text-sm">
-						<span className="text-xs text-muted-foreground">
-							You kept this before
-						</span>
-						<p className="whitespace-pre-wrap">{kept.note}</p>
-					</div>
-				) : waits ? (
-					<p className="text-sm text-muted-foreground">
-						Close to a note that also waits: “{waits.note}”
-					</p>
-				) : null}
+				{ask.kind === "replaces" ? (
+					<>
+						<NoteBox label="The note you kept" text={ask.kept} />
+						<div className="flex flex-col gap-1">
+							<span className="text-xs text-muted-foreground">
+								The new note
+							</span>
+							<p className="text-base whitespace-pre-wrap">{note.note}</p>
+						</div>
+						<AppliesTo note={note} notes={notes} />
+					</>
+				) : ask.kind === "retires" ? (
+					<>
+						<NoteBox label="The note you kept" text={ask.kept} />
+						<div className="flex flex-col gap-1">
+							<span className="text-xs text-muted-foreground">
+								Why to retire it
+							</span>
+							<p className="text-base whitespace-pre-wrap">{note.note}</p>
+						</div>
+					</>
+				) : ask.kind === "gone" ? (
+					<>
+						<p className="text-base whitespace-pre-wrap">{note.note}</p>
+						<p className="text-sm text-muted-foreground">
+							{ask.was === "replaces"
+								? "This note was to replace a note you kept. That note is no longer there."
+								: "This was a reason to retire a note you kept. That note is no longer there."}
+						</p>
+					</>
+				) : (
+					<>
+						<p className="text-base whitespace-pre-wrap">{note.note}</p>
+						{kept ? (
+							<NoteBox label="You kept this before" text={kept.note} />
+						) : waits ? (
+							<p className="text-sm text-muted-foreground">
+								Close to a note that also waits: “{waits.note}”
+							</p>
+						) : null}
+						<AppliesTo note={note} notes={notes} />
+					</>
+				)}
 			</CardContent>
 		</Card>
 	);
@@ -225,6 +335,9 @@ export function LearningsFooter({
 	const note = notes.queue[0];
 	if (!note) return null;
 	const kept = note.nearTo.some((near) => near.kept);
+	const words = askWords(note.ask);
+	// A new note and a note that replaces one are kept somewhere: that place must be chosen.
+	const noPlace = note.ask.kind !== "retires" && notes.scopeOf(note) === null;
 	const left = notes.queue.length;
 	const later = (
 		<Button variant="ghost" onClick={() => notes.putOff(note)}>
@@ -262,6 +375,19 @@ export function LearningsFooter({
 						</p>
 						{later}
 					</div>
+				) : words ? (
+					<div className="flex flex-wrap items-center gap-2">
+						<p className="mr-auto text-sm font-medium">{words.question}</p>
+						{words.keep ? (
+							<Button disabled={noPlace} onClick={() => onAnswer(note, "keep")}>
+								{words.keep}
+							</Button>
+						) : null}
+						<Button variant="outline" onClick={() => onAnswer(note, "delete")}>
+							{words.other}
+						</Button>
+						{later}
+					</div>
 				) : (
 					<div className="flex flex-wrap items-center gap-2">
 						<p className="mr-auto text-sm font-medium">
@@ -269,7 +395,10 @@ export function LearningsFooter({
 						</p>
 						{kept ? (
 							<>
-								<Button onClick={() => onAnswer(note, "keep")}>
+								<Button
+									disabled={noPlace}
+									onClick={() => onAnswer(note, "keep")}
+								>
 									Both are right
 								</Button>
 								<Button
@@ -282,7 +411,10 @@ export function LearningsFooter({
 							</>
 						) : (
 							<>
-								<Button onClick={() => onAnswer(note, "keep")}>
+								<Button
+									disabled={noPlace}
+									onClick={() => onAnswer(note, "keep")}
+								>
 									<CheckIcon data-icon="inline-start" />
 									True
 								</Button>
