@@ -890,7 +890,11 @@ one rule, with the same numbers. For it, the prompt asks for one note for
 the node of that Gate. The note states the rule the person seems to apply,
 with the counts: "When the report has no new source, the answer was skip in
 5 of 5 runs." The prompt forbids a note that tells an agent to skip a Gate
-or to answer for a person. For `repeated-failure`, the prompt asks for a
+or to answer for a person. `same-answer` is held back while the project has
+a note for the node of that Gate, kept or waiting (`signalsToLookAt`). So
+the pattern asks the Learner until a note for the Gate is there, and not for
+each later run. A retired note holds nothing back. When it was the only
+signal of the run, no model is asked. For `repeated-failure`, the prompt asks for a
 note only when the evidence shows a cause. No step can read the runs before
 it: only the Learner does.
 

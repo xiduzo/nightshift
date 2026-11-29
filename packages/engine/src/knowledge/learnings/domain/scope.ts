@@ -5,7 +5,7 @@ import {
 	PROJECT_SCOPE,
 	type ProposedNote,
 } from "@nightshift/flows";
-import type { LearningRun } from "./signals";
+import type { LearningRun, LearningSignal } from "./signals";
 
 /**
  * The scope of a learning (ADR 47), as the look back at a run decides it:
@@ -60,6 +60,34 @@ export function learnedScope(
 	}
 	const ofNode: LearningScope = { kind: "node", flow, node: path.join("/") };
 	return isLearningScope(ofNode) ? ofNode : ofFlow;
+}
+
+/**
+ * The signals of a run that are worth a look, with the notes the project
+ * has (ADR 50): a `same-answer` signal is held back when a note is kept or
+ * waits for the node of its Gate. So the pattern asks the Learner until a
+ * note for that Gate is there, and not for each later run. A retired note
+ * is no note: the signal comes back. `noted`: the scope of each note that
+ * is kept or that waits. Every other signal stays.
+ */
+export function signalsToLookAt(
+	run: Pick<LearningRun, "flowName" | "steps">,
+	signals: readonly LearningSignal[],
+	noted: readonly LearningScope[],
+): LearningSignal[] {
+	return signals.filter((signal) => {
+		if (signal.kind !== "same-answer") return true;
+		const gate = learnedScope(run, { scope: "node", node: signal.nodeId });
+		return !(
+			gate.kind === "node" &&
+			noted.some(
+				(scope) =>
+					scope.kind === "node" &&
+					scope.flow === gate.flow &&
+					scope.node === gate.node,
+			)
+		);
+	});
 }
 
 /**

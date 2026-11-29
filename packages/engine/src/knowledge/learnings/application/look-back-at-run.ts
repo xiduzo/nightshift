@@ -17,7 +17,7 @@ import {
 	runsBefore,
 	TRANSCRIPT_LINES,
 } from "../domain/look-back";
-import { proposedOf } from "../domain/scope";
+import { proposedOf, signalsToLookAt } from "../domain/scope";
 import { answeredGates, learningSignals } from "../domain/signals";
 import type { KnownLearnings } from "./list-known-learnings";
 import type { AskLearner, CompareNotes, RunsToLearnFrom } from "./ports";
@@ -60,7 +60,8 @@ type SpaceRuns = ReturnType<RunsToLearnFrom["space"]>;
  * It reads the last 5 runs of the same flow that ended before it, and the
  * last 30 when a person answered a Gate in it (ADR 50). Only a run with a
  * signal is read further: a run without one costs no evidence and no
- * model. The Learner gets the evidence and
+ * model. The same answer of a person at a Gate is no signal while a note
+ * for that Gate is kept or waits. The Learner gets the evidence and
  * gives at most five notes, each for the project, the run's flow or one
  * node of it (ADR 47). A note can also replace or retire a kept note, by
  * the id the evidence gives (ADR 48): one that names a kept note the
@@ -85,7 +86,14 @@ async function look(
 	}
 	const earlier = await earlierOf(space, run);
 	const previous = earlier[0] ?? null;
-	const signals = learningSignals(run, earlier);
+	const found = learningSignals(run, earlier);
+	if (found.length === 0) return NOTHING;
+	// A Gate that has a note, kept or waiting, asks nothing more for its pattern.
+	const known = await ports.known({ projectId: run.projectId });
+	const signals = signalsToLookAt(run, found, [
+		...known.kept.map((note) => note.scope),
+		...known.waitingScopes,
+	]);
 	if (signals.length === 0) return NOTHING;
 
 	const signal = AbortSignal.timeout(ports.timeoutMs);
@@ -102,7 +110,6 @@ async function look(
 			transcripts,
 		);
 	}
-	const known = await ports.known({ projectId: run.projectId });
 	const given = await notesGiven(ports, run);
 	const effects = await effectsOf(ports, spaceId, run, given);
 	const evidence = learningEvidence({

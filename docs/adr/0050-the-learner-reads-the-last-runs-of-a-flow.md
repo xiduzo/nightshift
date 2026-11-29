@@ -30,15 +30,19 @@ last 30 runs of a flow.
    and the look back ask one function (`sameAnswer` of `run-status`), with
    one window (`PATTERN_RUNS`). Only for a run in which a person answered a Gate does the
    look back read more than 5 runs.
-4. **No signal, no model.** The signals are pure functions over the runs. A
+4. **A Gate with a note asks nothing more.** `same-answer` is held back
+   while the project has a note for the node of that Gate, kept or
+   waiting. A retired note holds nothing back. The look back decides it
+   with the notes it reads for the evidence, before it asks a model.
+5. **No signal, no model.** The signals are pure functions over the runs. A
    run without one builds no evidence and asks no model, as before.
-5. **A rule that can be checked, and never an answer for a person.** For
+6. **A rule that can be checked, and never an answer for a person.** For
    `same-answer`, the prompt asks for one note for the node of the Gate
    that states the rule the person seems to apply, with the counts. It
    forbids a note that tells an agent to skip a Gate, to answer a Gate or
    to decide for a person. For `repeated-failure`, it asks for a note only
    when the evidence shows a cause. The answer still has at most 5 items.
-6. **No step reads the runs before it.** Only the Learner does. A tool that
+7. **No step reads the runs before it.** Only the Learner does. A tool that
    lets a step read earlier runs stays open.
 
 ## Consequences
@@ -47,9 +51,13 @@ last 30 runs of a flow.
   give a proposed note, which a person keeps or deletes.
 - Each run that ends reads up to 5 more runs, and up to 29 more when a
   person answered a Gate in it. The reads are local.
-- `same-answer` holds for each later run while the pattern holds. So each
-  of those runs asks the Learner once. The evidence lists the notes that
-  are kept and that wait, and the prompt says to leave out what they say.
+- `same-answer` asks the Learner once for each run while the pattern holds
+  and the Gate has no note. When the Learner proposes none, or a person
+  deletes the note, the next run with the pattern asks again.
+- `repeated-failure` is not held back by a note: a note that did not stop
+  the failure is what the Learner must see. It asks once for each run that
+  fails at that node while 3 of the last 5 runs failed there. Most of those
+  runs had the `same-failure` signal before, so few calls are new.
 - The pattern at a Gate now shows in two places: as a next change to try on
   the dashboard, and as a proposed note. They rest on one rule.
 - The evidence lists 5 runs, also when the `same-answer` signal counted 30.

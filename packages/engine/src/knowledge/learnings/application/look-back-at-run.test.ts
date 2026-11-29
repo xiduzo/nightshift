@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { Flow } from "@nightshift/flows";
+import type { Flow, LearningScope } from "@nightshift/flows";
 import { noteId } from "../../../contract";
 import {
 	inMemoryCompareNotes,
@@ -102,6 +102,11 @@ async function setup(answer: LearnedNote[]) {
 	const proposed: ProposeFromRun[] = [];
 	const on = new Map<string, boolean>();
 	const comparison = inMemoryCompareNotes(EFFECT);
+	/** More notes of the project, as a test adds them: those that wait, by their scope, and those kept. */
+	const noted = {
+		waiting: [] as LearningScope[],
+		kept: [] as { id: string; text: string; scope: LearningScope }[],
+	};
 	const lookBack = lookBackAtRun({
 		runs,
 		learn: learner.learn,
@@ -109,7 +114,11 @@ async function setup(answer: LearnedNote[]) {
 		timeoutMs: 60_000,
 		queue: createLookQueue(),
 		learnsFromRuns: async ({ projectId }) => on.get(projectId) ?? true,
-		known: async () => ({ waiting: ["Known."], kept: KEPT }),
+		known: async () => ({
+			waiting: ["Known."],
+			waitingScopes: [{ kind: "project" as const }, ...noted.waiting],
+			kept: [...KEPT, ...noted.kept],
+		}),
 		noteUses: async (_projectId, { runId }) => [
 			{ notes: given.get(runId) ?? [] },
 		],
@@ -131,6 +140,7 @@ async function setup(answer: LearnedNote[]) {
 		lookBack,
 		given,
 		compared: comparison.asked,
+		noted,
 	};
 }
 
@@ -309,5 +319,75 @@ describe("lookBackAtRun", () => {
 				change: { kind: "retires", id: BUN },
 			},
 		]);
+	});
+
+	describe("the same answer of a person at a Gate", () => {
+		const GATE = { kind: "node", flow: "nightly", node: "approve" } as const;
+		/** A run in which a person chose "yes" at the Gate `approve`. */
+		const chose = (): EndedRun => {
+			const gate: LearningStep = {
+				...step("g1", "yes"),
+				nodeId: "approve",
+				nodeType: "decision",
+				gate: { question: "Ship it?" },
+			};
+			return {
+				...run([gate]),
+				neededYou: [
+					{ reason: "gate", at: gate.startedAt + 1, nodeId: "approve" },
+				],
+			};
+		};
+		/** `run-1`, after 3 runs in which a person gave the same answer. */
+		async function pattern() {
+			const made = await setup([]);
+			made.runs.runs.set("run-1", chose());
+			for (const [index, id] of ["run-a", "run-b", "run-c"].entries()) {
+				const earlier = chose();
+				before(made.runs, id, 9 - index, [...earlier.steps], {
+					neededYou: earlier.neededYou ?? [],
+				});
+			}
+			const look = async () =>
+				(await made.lookBack({ spaceId: "s1", runId: "run-1" })).signals.map(
+					(signal) => signal.kind,
+				);
+			return { ...made, look };
+		}
+
+		test("asks the Learner while the project has no note for that Gate", async () => {
+			const { look, learner } = await pattern();
+			expect(await look()).toEqual(["same-answer"]);
+			expect(learner.asked).toHaveLength(1);
+		});
+
+		test("is held back by a note that waits for that Gate, and no model is called", async () => {
+			const { look, learner, proposed, noted } = await pattern();
+			noted.waiting.push(GATE);
+			expect(await look()).toEqual([]);
+			expect(learner.asked).toEqual([]);
+			expect(proposed).toEqual([]);
+		});
+
+		test("is held back by a kept note for that Gate, and comes back when the note is retired", async () => {
+			const { look, learner, noted } = await pattern();
+			noted.kept.push({ id: noteId("Yes."), text: "Yes.", scope: GATE });
+			expect(await look()).toEqual([]);
+			expect(learner.asked).toEqual([]);
+			// A retired note is no longer among the kept notes.
+			noted.kept.length = 0;
+			expect(await look()).toEqual(["same-answer"]);
+			expect(learner.asked).toHaveLength(1);
+		});
+
+		test("a note for the flow, or for another node, holds nothing back", async () => {
+			const { look, noted } = await pattern();
+			noted.waiting.push(
+				{ kind: "flow", flow: "nightly" },
+				{ kind: "node", flow: "nightly", node: "build" },
+				{ kind: "node", flow: "weekly", node: "approve" },
+			);
+			expect(await look()).toEqual(["same-answer"]);
+		});
 	});
 });

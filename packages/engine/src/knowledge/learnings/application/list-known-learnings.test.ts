@@ -20,6 +20,7 @@ describe("listKnownLearnings", () => {
 		}
 		expect(await listKnownLearnings(ports)({ projectId: "p1" })).toEqual({
 			waiting: ["New.", "Old."],
+			waitingScopes: [{ kind: "project" }, { kind: "project" }],
 			kept: [
 				{ id: noteId("Kept."), text: "Kept.", scope: { kind: "project" } },
 			],
@@ -46,6 +47,10 @@ describe("listKnownLearnings", () => {
 		expect(known.waiting).toEqual([
 			"[node review/fix of flow nightly] Waits.",
 			"Waits too.",
+		]);
+		expect(known.waitingScopes).toEqual([
+			{ kind: "node", flow: "nightly", node: "review/fix" },
+			{ kind: "project" },
 		]);
 		expect(known.kept).toEqual([
 			{

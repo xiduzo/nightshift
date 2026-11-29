@@ -1,4 +1,4 @@
-import { PROJECT_SCOPE } from "@nightshift/flows";
+import { type LearningScope, PROJECT_SCOPE } from "@nightshift/flows";
 import { noteId } from "../../../contract";
 import { filedNotes } from "../../kept";
 import type { KnowledgeDocuments, SpaceStatus } from "../../sync";
@@ -18,6 +18,8 @@ export type ListKnownLearnings = { projectId: string };
 export type KnownLearnings = {
 	/** The notes that wait, newest first, each with its scope in front when that is not the project (`knownLine`). */
 	waiting: string[];
+	/** The scope of each note that waits, in the order of `waiting`. */
+	waitingScopes: LearningScope[];
 	/** The notes people kept, each with its id and its scope. */
 	kept: KnownKept[];
 };
@@ -36,12 +38,17 @@ export const listKnownLearnings =
 		)
 			.sort((a, b) => b.proposedAt - a.proposedAt)
 			.flatMap((learning) =>
-				(learning.notes ?? []).map((note, i) =>
-					knownLine(note, learning.scopes[i] ?? PROJECT_SCOPE),
-				),
+				(learning.notes ?? []).map((note, i) => ({
+					note,
+					scope: learning.scopes[i] ?? PROJECT_SCOPE,
+				})),
 			);
 		const kept = (await filedNotes(ports, projectId, "accepted")).map(
 			({ note, scope }) => ({ id: noteId(note.text), text: note.text, scope }),
 		);
-		return { waiting, kept };
+		return {
+			waiting: waiting.map(({ note, scope }) => knownLine(note, scope)),
+			waitingScopes: waiting.map(({ scope }) => scope),
+			kept,
+		};
 	};
