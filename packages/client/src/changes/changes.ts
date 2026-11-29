@@ -304,6 +304,9 @@ export const SAVES: {
 	"knowledge.deleteLearning": [],
 	"knowledge.settleNote": [],
 	"knowledge.tell": [],
+	"knowledge.retireNote": ["knowledge"],
+	"knowledge.restoreNote": ["knowledge"],
+	"knowledge.moveNote": ["knowledge"],
 
 	"gates.resolve": [],
 	"schedules.runNow": [],

@@ -10,6 +10,7 @@ function learning(projectId: string, id: string): WaitingLearning {
 		stepId: "s1",
 		notes: ["The tests run with bun test."],
 		scopes: [{ kind: "project" }],
+		changes: [null],
 		proposedAt: 0,
 		mayDecide: true,
 	};

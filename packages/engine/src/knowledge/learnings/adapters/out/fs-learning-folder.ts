@@ -1,4 +1,11 @@
-import { appendFile, mkdir, readFile, rm, stat } from "node:fs/promises";
+import {
+	appendFile,
+	mkdir,
+	readdir,
+	readFile,
+	rm,
+	stat,
+} from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { writeWhole } from "../../../../archive";
 import type { LearningFolder } from "../../application/ports";
@@ -28,5 +35,23 @@ export function fsLearningFolder(folders: {
 		},
 		write: (projectId, path, text) => writeWhole(fileOf(projectId, path), text),
 		remove: (projectId, path) => rm(fileOf(projectId, path), { force: true }),
+		async paths(projectId, dir) {
+			const root = fileOf(projectId, dir);
+			const entries = await readdir(root, {
+				recursive: true,
+				withFileTypes: true,
+			}).catch(() => []);
+			return entries
+				.filter((entry) => entry.isFile())
+				.map((entry) =>
+					[
+						dir,
+						...join(entry.parentPath, entry.name)
+							.slice(root.length + 1)
+							.split(/[\\/]/),
+					].join("/"),
+				)
+				.sort();
+		},
 	};
 }

@@ -258,6 +258,20 @@ describe("learningEvidence", () => {
 			signals,
 			transcripts: new Map([["s1", ["$ make", "No space left on device."]]]),
 			known: ["Builds run on the big runner."],
+			kept: [
+				{
+					id: "0123456789abcdef",
+					text: "The cache fills the disk.",
+					scope: { kind: "flow", flow: "release" },
+					given: true,
+				},
+				{
+					id: "fedcba9876543210",
+					text: "Use bun.",
+					scope: { kind: "project" },
+					given: false,
+				},
+			],
 		});
 		expect(evidence).toContain("Flow: release. Status: finished.");
 		expect(evidence).toContain(
@@ -270,6 +284,11 @@ describe("learningEvidence", () => {
 		expect(evidence).toContain("$ make");
 		expect(evidence).toContain("It reported: Cleaned the cache, then built.");
 		expect(evidence).toContain("- Builds run on the big runner.");
+		// The kept notes have their ids, and the ones this run's agents got say so.
+		expect(evidence).toContain(
+			"- 0123456789abcdef (given to this run): [flow release] The cache fills the disk.",
+		);
+		expect(evidence).toContain("- fedcba9876543210: Use bun.");
 	});
 
 	test("stays within its size, however long the transcripts and the learnings", () => {
@@ -279,6 +298,12 @@ describe("learningEvidence", () => {
 			signals,
 			transcripts: new Map([["s1", Array(5_000).fill("x".repeat(200))]]),
 			known: Array(2_000).fill("A learning the project already has."),
+			kept: Array(2_000).fill({
+				id: "0123456789abcdef",
+				text: "A note a person kept.",
+				scope: { kind: "project" },
+				given: false,
+			}),
 		});
 		expect(evidence.length).toBeLessThanOrEqual(MAX_EVIDENCE_CHARS);
 		expect(evidence).toContain("more");

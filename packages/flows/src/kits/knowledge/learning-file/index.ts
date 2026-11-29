@@ -3,11 +3,16 @@
 export {
 	formatLearnings,
 	formatPersonNote,
+	isKeptNoteId,
 	LEARNINGS_GATE_TEXT_AWK,
 	learningNotes,
 	learningPreface,
+	type NoteChange,
 	type ProposedNote,
 	parseLearningNotes,
 	parseLearnings,
+	restoredNote,
+	retiredNote,
+	takeNote,
 	withoutNote,
 } from "./learning-file";

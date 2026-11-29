@@ -1,4 +1,5 @@
 import type { Flow } from "@nightshift/flows";
+import { type KnownKept, knownLine } from "./scope";
 import type { LearningRun, LearningSignal, LearningStep } from "./signals";
 
 /**
@@ -7,7 +8,9 @@ import type { LearningRun, LearningSignal, LearningStep } from "./signals";
  * (its signals), what went wrong and the end of those steps' transcripts,
  * what fixed it, what a person answered and why, the run before when a
  * signal names it, and the learnings the project has, so the Learner does
- * not propose them again. Pure: the caller reads the transcripts.
+ * not propose them again: the kept notes with their ids, and which of them
+ * the agents of this run got (ADR 48), then the notes that wait. Pure: the
+ * caller reads the transcripts.
  */
 
 /** The most characters of the whole evidence. */
@@ -24,8 +27,10 @@ const LIMITS = {
 	/** Lines and characters of the end of one transcript. */
 	transcriptLines: 60,
 	transcriptChars: 4_000,
-	/** Characters of the learnings the project has. */
-	known: 6_000,
+	/** Characters of the notes people kept. */
+	kept: 4_000,
+	/** Characters of the notes that wait. */
+	known: 2_000,
 };
 
 /** The last lines of each step's transcript, by the step's id: what the caller read. */
@@ -38,9 +43,14 @@ export type LearningEvidenceInput = {
 	signals: readonly LearningSignal[];
 	/** The ends of the transcripts of the steps the signals name, of both runs. */
 	transcripts: StepTranscripts;
-	/** The learnings the project has: kept, and waiting. */
+	/** The notes that wait for a person, newest first, each with its scope in front. */
 	known: readonly string[];
+	/** The notes people kept. `given`: a session of this run got the note in its brief. */
+	kept: readonly (KnownKept & { given: boolean })[];
 };
+
+/** What the evidence writes after the id of a kept note that the agents of the run got. */
+const GIVEN_MARK = "given to this run";
 
 const cut = (text: string, max: number) => {
 	const flat = text.trim();
@@ -141,13 +151,24 @@ function stepBlock(
 const stepOf = (run: LearningRun, id: string) =>
 	run.steps.find((step) => step.id === id) ?? null;
 
-/** The learnings the project has, newest first, at most `LIMITS.known` characters. */
-function knownList(known: readonly string[]): string[] {
+/** The notes people kept, one line each: its id, whether this run got it, its scope and its words. */
+function keptLines(kept: LearningEvidenceInput["kept"]): string[] {
+	// What the run got comes first: the limit never cuts it before the rest.
+	return [...kept]
+		.sort((a, b) => Number(b.given) - Number(a.given))
+		.map(
+			(note) =>
+				`${note.id}${note.given ? ` (${GIVEN_MARK})` : ""}: ${knownLine(note.text, note.scope)}`,
+		);
+}
+
+/** A list of notes, at most `max` characters. */
+function knownList(known: readonly string[], max: number): string[] {
 	const lines: string[] = [];
 	let size = 0;
 	for (const note of known) {
 		const line = `- ${cut(note, 300)}`;
-		if (size + line.length > LIMITS.known) {
+		if (size + line.length > max) {
 			lines.push(`- … ${known.length - lines.length} more`);
 			break;
 		}
@@ -159,7 +180,7 @@ function knownList(known: readonly string[]): string[] {
 
 /** The evidence of one run, at most `MAX_EVIDENCE_CHARS` characters. */
 export function learningEvidence(input: LearningEvidenceInput): string {
-	const { run, previous, signals, transcripts, known } = input;
+	const { run, previous, signals, transcripts, known, kept } = input;
 	const out: string[] = [
 		"# The run",
 		"",
@@ -239,8 +260,16 @@ export function learningEvidence(input: LearningEvidenceInput): string {
 		}
 	}
 
-	out.push("## The learnings the project has", "");
-	out.push(...(known.length > 0 ? knownList(known) : ["None yet."]));
+	out.push("## The notes people kept", "");
+	if (kept.length > 0) {
+		out.push(
+			`Each line starts with the id of the note. "${GIVEN_MARK}": the agents of this run got the note before they started.`,
+			"",
+			...knownList(keptLines(kept), LIMITS.kept),
+		);
+	} else out.push("None yet.");
+	out.push("", "## The notes that wait for a person", "");
+	out.push(...(known.length > 0 ? knownList(known, LIMITS.known) : ["None."]));
 	const text = out.join("\n").trimEnd();
 	return text.length > MAX_EVIDENCE_CHARS
 		? `${text.slice(0, MAX_EVIDENCE_CHARS - 1)}…`

@@ -4,7 +4,12 @@ import { output } from "../output";
 import { protectedProcedure } from "../procedures";
 import { projectIn } from "../projects";
 import { knowledgeProcedure, MAY, projectInput } from "./access";
-import { learningScopeSchema, listedLearningSchema } from "./schemas";
+import {
+	learningScopeSchema,
+	listedKeptLearningSchema,
+	listedLearningSchema,
+	listedRetiredLearningSchema,
+} from "./schemas";
 
 /** One step's proposed learnings that wait, in a project of the Space. */
 const learningInput = projectInput.extend({ id: z.string().min(1).max(300) });
@@ -28,6 +33,16 @@ function waitingNote(input: z.infer<typeof waitingNoteSchema>) {
 	const { learningId: id, index, note } = input;
 	return { id, index, ...(note !== undefined ? { note } : {}) };
 }
+
+/**
+ * One note of a kept or a retired file: the file, by its path in the
+ * knowledge folder, and the id of the note. `knowledge.keptLearnings` and
+ * `knowledge.retiredLearnings` give both.
+ */
+const filedNoteInput = projectInput.extend({
+	file: z.string().min(1).max(1000),
+	id: z.string().regex(/^[0-9a-f]{16}$/),
+});
 
 /** The person who decides on a note: their name marks it in the knowledge. */
 function notePerson(context: {
@@ -85,6 +100,7 @@ export const knowledgeLearnings = {
 				projectId: input.projectId,
 				id: input.id,
 				decision: "keep",
+				by: notePerson(context),
 				...(input.scope ? { scope: input.scope } : {}),
 			}),
 		),
@@ -100,6 +116,7 @@ export const knowledgeLearnings = {
 				projectId: input.projectId,
 				id: input.id,
 				decision: "delete",
+				by: notePerson(context),
 			}),
 		),
 	/**
@@ -161,6 +178,96 @@ export const knowledgeLearnings = {
 				...(scope ? { scope } : {}),
 			});
 		}),
+	/**
+	 * The notes people kept in a project, of every scope, newest first
+	 * (ADR 48). Each has how many steps got it in the last 30 days, and a
+	 * doubt when a person should look at it again. Every Member reads them.
+	 */
+	keptLearnings: protectedProcedure
+		.route({
+			summary:
+				"Lists the notes people kept in a project, each with its scope, who kept it, how many steps got it in the last 30 days and whether to look at it again.",
+		})
+		.output(output(z.array(listedKeptLearningSchema)))
+		.input(projectInput)
+		.handler(async ({ context, input }) => {
+			const { projectId } = await projectIn(context, input.projectId);
+			const [kept, mayDecide] = await Promise.all([
+				context.knowledge.keptLearnings({ projectId }),
+				context.access.can(MAY.changeKnowledge),
+			]);
+			return kept.map((note) => ({ ...note, mayDecide }));
+		}),
+	/** The notes a person retired in a project, the last retired first: what a restore takes. */
+	retiredLearnings: protectedProcedure
+		.route({
+			summary:
+				"Lists the notes a person retired in a project, each with who retired it and whether a newer note took its place.",
+		})
+		.output(output(z.array(listedRetiredLearningSchema)))
+		.input(projectInput)
+		.handler(async ({ context, input }) => {
+			const { projectId } = await projectIn(context, input.projectId);
+			const [retired, mayDecide] = await Promise.all([
+				context.knowledge.retiredLearnings({ projectId }),
+				context.access.can(MAY.changeKnowledge),
+			]);
+			return retired.map((note) => ({ ...note, mayDecide }));
+		}),
+	/**
+	 * Retires one kept note: agents no longer get it or read it. It is not
+	 * deleted, and `restoreNote` puts it back. A role that may start runs,
+	 * as for keep.
+	 */
+	retireNote: knowledgeProcedure(filedNoteInput)
+		.route({
+			summary:
+				"Retires one kept note: agents no longer get it. The note is not deleted, and a person can restore it.",
+		})
+		.output(output(z.void()))
+		.handler(({ context, input }) =>
+			context.knowledge.retireNote(context.actor, {
+				spaceId: context.spaceId,
+				projectId: input.projectId,
+				note: { file: input.file, id: input.id },
+				by: notePerson(context),
+			}),
+		),
+	/** Restores one retired note at the scope it had. A role that may start runs, as for keep. */
+	restoreNote: knowledgeProcedure(filedNoteInput)
+		.route({
+			summary:
+				"Restores one retired note at the scope it had: agents get it again.",
+		})
+		.output(output(z.void()))
+		.handler(({ context, input }) =>
+			context.knowledge.restoreNote(context.actor, {
+				spaceId: context.spaceId,
+				projectId: input.projectId,
+				note: { file: input.file, id: input.id },
+			}),
+		),
+	/**
+	 * Moves one kept note to another scope: the project, one flow or one
+	 * node. For a note whose flow or node got another name, and for a
+	 * scope that was wrong. A role that may start runs, as for keep.
+	 */
+	moveNote: knowledgeProcedure(
+		filedNoteInput.extend({ scope: learningScopeSchema }),
+	)
+		.route({
+			summary:
+				"Moves one kept note to another scope: the agents of the project, of one flow or of one node get it from then on.",
+		})
+		.output(output(z.void()))
+		.handler(({ context, input }) =>
+			context.knowledge.moveNote(context.actor, {
+				spaceId: context.spaceId,
+				projectId: input.projectId,
+				note: { file: input.file, id: input.id },
+				scope: input.scope,
+			}),
+		),
 	/**
 	 * Turns the learnings from runs that ended on or off for the project, on
 	 * every computer of its Space (ADR 37). It changes what waits in the

@@ -1,5 +1,6 @@
 import type {
 	AskedQuestion,
+	KeptLearning,
 	KnowledgeEvaluation,
 	KnowledgeFile,
 	KnowledgeHit,
@@ -9,6 +10,7 @@ import type {
 	KnowledgeText,
 	KnowledgeUseReport,
 	LinkLook,
+	RetiredLearning,
 	WaitingLearning,
 } from "@nightshift/engine";
 import {
@@ -137,6 +139,22 @@ const waitingLearningSchema = exact<WaitingLearning>()(
 		notes: z.array(z.string()),
 		/** The scope each note is proposed for, one per note, in their order: the project, a flow or a node (ADR 47). */
 		scopes: z.array(learningScopeSchema),
+		/**
+		 * The change each note proposes to a kept note, one per note, in
+		 * their order (ADR 48). Null: a new note. `replaces`: Keep also
+		 * retires that kept note. `retires`: Keep retires it and keeps
+		 * nothing, and the note says why. `note`: the words of the kept note.
+		 * Null: it is gone, and Keep is refused.
+		 */
+		changes: z.array(
+			z
+				.object({
+					kind: z.enum(["replaces", "retires"]),
+					id: z.string(),
+					note: z.string().nullable(),
+				})
+				.nullable(),
+		),
 		/** Epoch ms: when the step last added to it. */
 		proposedAt: z.number(),
 		/** The notes close to each note, one list per note, in their order. Absent: none. */
@@ -167,6 +185,67 @@ const projectLearningSchema = waitingLearningSchema.extend({
 /** A proposed learning in the list of what waits, with what the person may do with it. */
 export const listedLearningSchema = projectLearningSchema.extend({
 	/** Whether the person's role lets them keep or delete it: the server refuses it otherwise. */
+	mayDecide: z.boolean(),
+});
+
+/** What every listed note says: one a person kept, or one a person retired. */
+const filedNoteShape = {
+	/** The id of the note: the same words have the same id. With `file`, it names the note. */
+	id: z.string(),
+	text: z.string(),
+	/** The scope it has, or had: the project, a flow or a node. */
+	scope: learningScopeSchema,
+	/** Who kept or told it. Null: its file does not say. */
+	by: z.string().nullable(),
+	/** `told`: that person wrote it. `kept`: that person kept what was proposed. */
+	how: z.enum(["told", "kept"]).nullable(),
+	/** The day it was kept or told (`2026-11-16`). Null: its file does not say. */
+	day: z.string().nullable(),
+	/** Its file, by its path in the knowledge folder. */
+	file: z.string(),
+};
+
+/** One note people kept, with how often steps got it and why to look at it again (ADR 48). */
+const keptLearningSchema = exact<KeptLearning>()(
+	z.object({
+		...filedNoteShape,
+		/** How many steps got it before they started, in the last 30 days. */
+		given: z.number(),
+		/** Epoch ms: when a step last got it in those days. Null: none did. */
+		lastGivenAt: z.number().nullable(),
+		/**
+		 * Why a person should look at it again. `stranded`: the project no
+		 * longer has its flow or node. `left-out`: steps in its scope got
+		 * notes in the last 30 days, and never this one. `unused`: kept more
+		 * than 30 days ago, and no step ran in its scope in the last 30
+		 * days. Null: no reason.
+		 */
+		doubt: z.enum(["stranded", "left-out", "unused"]).nullable(),
+	}),
+);
+
+/** A kept note in the list, with what the person may do with it. */
+export const listedKeptLearningSchema = keptLearningSchema.extend({
+	/** Whether the person's role lets them retire or move it. */
+	mayDecide: z.boolean(),
+});
+
+/** One note a person retired (ADR 48). */
+const retiredLearningSchema = exact<RetiredLearning>()(
+	z.object({
+		...filedNoteShape,
+		/** Who retired it. Null: its file does not say. */
+		retiredBy: z.string().nullable(),
+		/** The day it was retired. Null: its file does not say. */
+		retiredDay: z.string().nullable(),
+		/** A newer note took its place. */
+		replaced: z.boolean(),
+	}),
+);
+
+/** A retired note in the list, with what the person may do with it. */
+export const listedRetiredLearningSchema = retiredLearningSchema.extend({
+	/** Whether the person's role lets them restore it. */
 	mayDecide: z.boolean(),
 });
 

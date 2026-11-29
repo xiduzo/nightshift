@@ -214,6 +214,7 @@ describe("settle", () => {
 		state.down = true;
 		await expect(
 			b.learnings.settle(NIGHT_SHIFT, {
+				by: { id: "person-ada", name: "Ada" },
 				spaceId: "space-1",
 				projectId: "p1",
 				id: "run-1.md",
@@ -222,6 +223,7 @@ describe("settle", () => {
 		).rejects.toThrow("Night Shift cannot get this learning now.");
 		state.down = false;
 		await b.learnings.settle(NIGHT_SHIFT, {
+			by: { id: "person-ada", name: "Ada" },
 			spaceId: "space-1",
 			projectId: "p1",
 			id: "run-1.md",
@@ -323,10 +325,9 @@ describe("one note at a time", () => {
 			`# Learnings people told\n\nWhat a person of this Space told agents about this project.\n\n- Deploys wait for two people.\n  Told by Ada Lovelace on ${today}.\n- The sweep takes 40 minutes.\n  Told by Ada Lovelace on ${today}.\n`,
 		);
 		expect(await a.learnings.count({ projectId: "p1" })).toBe(3);
-		expect(await a.learnings.known({ projectId: "p1" })).toEqual([
-			"One.",
-			"Two.",
-			"Three.",
+		const known = await a.learnings.known({ projectId: "p1" });
+		expect(known.waiting).toEqual(["One.", "Two.", "Three."]);
+		expect(known.kept.map((note) => note.text)).toEqual([
 			"Deploys wait for two people.",
 			"The sweep takes 40 minutes.",
 		]);

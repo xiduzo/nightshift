@@ -47,6 +47,13 @@ export function inMemoryLearningFolder(): InMemoryLearningFolder {
 		async remove(projectId, path) {
 			files.delete(key(projectId, path));
 		},
+		async paths(projectId, dir) {
+			const start = key(projectId, `${dir}/`);
+			return [...files.keys()]
+				.filter((each) => each.startsWith(start))
+				.map((each) => each.slice(projectId.length + 1))
+				.sort();
+		},
 	};
 	return twin;
 }

@@ -8,9 +8,9 @@ import {
 } from "@nightshift/flows";
 import type { Access } from "../../../access";
 import type { Actor } from "../../../contract";
+import { type ScopeFlows, scopeExists, scopeUnknown } from "../../kept";
 import type { KnowledgeDocuments, KnowledgeReconciler } from "../../sync";
 import { acceptNote, proposedFile } from "../domain/proposed";
-import { scopeExists, scopeUnknown } from "../domain/scope";
 import {
 	emptyNote,
 	learningGone,
@@ -18,7 +18,7 @@ import {
 	noteIn,
 	type WaitingNote,
 } from "../domain/waiting";
-import type { LearningFolder, ScopeFlows } from "./ports";
+import type { LearningFolder } from "./ports";
 
 const CHANGES_KNOWLEDGE: Permissions = { run: ["start"] };
 

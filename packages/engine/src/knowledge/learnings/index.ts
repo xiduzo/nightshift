@@ -4,10 +4,10 @@
  * deletes or tells. `wireLearnings` binds the use cases to their ports.
  */
 
+export type { KeptLearning, RetiredLearning, ScopeFlows } from "../kept";
 export type {
 	AskLearner,
 	LearningsNotifications,
-	ScopeFlows,
 } from "./application/ports";
 export type {
 	ProjectLearning,

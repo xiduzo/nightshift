@@ -107,6 +107,13 @@ export type Knowledge = {
 	settleLearning: Learnings["settle"];
 	settleNote: Learnings["settleNote"];
 	tellLearning: Learnings["tell"];
+	/** The notes people kept in a project, with how often steps got each and a doubt (ADR 48). */
+	keptLearnings: Learnings["kept"];
+	/** The notes a person retired in a project. */
+	retiredLearnings: Learnings["retired"];
+	retireNote: Learnings["retire"];
+	restoreNote: Learnings["restore"];
+	moveNote: Learnings["move"];
 	setLearnsFromRuns: Learnings["setLearnsFromRuns"];
 	followRuns: Learnings["followRuns"];
 
@@ -223,6 +230,7 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 	});
 	const learnings = wireLearnings({
 		access: deps.access,
+		db,
 		folders: { folder: (projectId) => folders.folder(projectId) },
 		documents,
 		archive,
@@ -368,6 +376,11 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 		settleLearning: learnings.settle,
 		settleNote: learnings.settleNote,
 		tellLearning: learnings.tell,
+		keptLearnings: learnings.kept,
+		retiredLearnings: learnings.retired,
+		retireNote: learnings.retire,
+		restoreNote: learnings.restore,
+		moveNote: learnings.move,
 		setLearnsFromRuns: learnings.setLearnsFromRuns,
 		followRuns: learnings.followRuns,
 		// The sources, the Map and the review.

@@ -657,12 +657,14 @@ describe("the learnings of a run", () => {
 		);
 
 		await b.knowledge.settleLearning(NIGHT_SHIFT, {
+			by: { id: "person-ada", name: "Ada" },
 			spaceId: "space-1",
 			projectId: "p1",
 			id: "run-1.s1.md",
 			decision: "keep",
 		});
 		await b.knowledge.settleLearning(NIGHT_SHIFT, {
+			by: { id: "person-ada", name: "Ada" },
 			spaceId: "space-1",
 			projectId: "p1",
 			id: "run-1.s2.md",
@@ -670,6 +672,7 @@ describe("the learnings of a run", () => {
 		});
 		await expect(
 			b.knowledge.settleLearning(NIGHT_SHIFT, {
+				by: { id: "person-ada", name: "Ada" },
 				spaceId: "space-1",
 				projectId: "p1",
 				id: "run-1.s2.md",
@@ -678,6 +681,7 @@ describe("the learnings of a run", () => {
 		).rejects.toThrow("This learning no longer waits.");
 		await expect(
 			b.knowledge.settleLearning(NIGHT_SHIFT, {
+				by: { id: "person-ada", name: "Ada" },
 				spaceId: "space-1",
 				projectId: "p1",
 				id: "../x.md",
@@ -1072,6 +1076,7 @@ describe("what waits changes, and the open screens hear", () => {
 		a.told.length = 0;
 
 		await a.knowledge.settleLearning(NIGHT_SHIFT, {
+			by: { id: "person-ada", name: "Ada" },
 			spaceId: "space-1",
 			projectId: "p1",
 			id: "run-1.s1.md",
@@ -1079,6 +1084,7 @@ describe("what waits changes, and the open screens hear", () => {
 		});
 		expect(a.told).toEqual([a.heard]);
 		await a.knowledge.settleLearning(NIGHT_SHIFT, {
+			by: { id: "person-ada", name: "Ada" },
 			spaceId: "space-1",
 			projectId: "p1",
 			id: "run-1.s2.md",
@@ -1094,6 +1100,7 @@ describe("what waits changes, and the open screens hear", () => {
 		a.told.length = 0;
 		await expect(
 			a.knowledge.settleLearning(NIGHT_SHIFT, {
+				by: { id: "person-ada", name: "Ada" },
 				spaceId: "space-1",
 				projectId: "p1",
 				id: "../x.md",
@@ -1102,6 +1109,7 @@ describe("what waits changes, and the open screens hear", () => {
 		).rejects.toThrow("This learning no longer waits.");
 		await expect(
 			a.knowledge.settleLearning(NIGHT_SHIFT, {
+				by: { id: "person-ada", name: "Ada" },
 				spaceId: "space-1",
 				projectId: "p1",
 				id: "gone.md",
@@ -1146,6 +1154,7 @@ describe("what waits changes, and the open screens hear", () => {
 		expect(b.told).toEqual([b.heard]);
 
 		await a.knowledge.settleLearning(NIGHT_SHIFT, {
+			by: { id: "person-ada", name: "Ada" },
 			spaceId: "space-1",
 			projectId: "p1",
 			id: "run-1.s1.md",

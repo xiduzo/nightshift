@@ -1,6 +1,7 @@
 import {
 	type LearningScope,
 	learningPreface,
+	type NoteChange,
 	PROPOSED_LEARNINGS_DIR,
 	parseLearningNotes,
 	proposedLearningAt,
@@ -44,6 +45,13 @@ export type ComparedNote = { id: string; text: string; kept: boolean };
 /** A kept note with the scope its file's folder gives it. */
 export type KeptNote = ComparedNote & { scope: LearningScope };
 
+/**
+ * The kept note a note that waits proposes to replace or retire: its id,
+ * and its words. `note` is null when the kept note is gone, or when this
+ * read did not look: Keep is then refused.
+ */
+export type WaitingChange = NoteChange & { note: string | null };
+
 /** One step's proposed learnings that wait for a person, as the review lists them. */
 export type WaitingLearning = {
 	/** The name of its file in `learnings/proposed/`: what keeps or deletes it. */
@@ -60,6 +68,13 @@ export type WaitingLearning = {
 	 * note there unless the person names another.
 	 */
 	scopes: LearningScope[];
+	/**
+	 * The change each note proposes to a kept note, one per note of `notes`,
+	 * in their order (ADR 48). Null: a new note. Keep of a note that
+	 * replaces one retires the kept note. Keep of a note that retires one
+	 * keeps nothing: the text of the note says why.
+	 */
+	changes: (WaitingChange | null)[];
 	/** Epoch ms: when the step last added to it. */
 	proposedAt: number;
 	/**
@@ -145,6 +160,8 @@ export function noteIn(
 ): {
 	note: string;
 	scope: LearningScope;
+	/** The kept note it proposes to replace or retire, or null. */
+	change: NoteChange | null;
 	preface: string;
 	rest: { text: string; notes: number };
 } {
@@ -159,6 +176,7 @@ export function noteIn(
 	return {
 		note: note.text,
 		scope: note.scope,
+		change: note.change,
 		preface: learningPreface(text),
 		rest,
 	};

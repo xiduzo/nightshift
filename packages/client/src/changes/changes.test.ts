@@ -42,6 +42,8 @@ const READS = new Set([
 	"knowledge.review",
 	"knowledge.files",
 	"knowledge.learnings",
+	"knowledge.keptLearnings",
+	"knowledge.retiredLearnings",
 	"knowledge.search",
 	"knowledge.meaning",
 	"knowledge.read",

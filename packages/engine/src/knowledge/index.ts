@@ -10,7 +10,12 @@
  */
 
 export type { KnowledgeFile, KnowledgeText } from "./files";
-export type { AskLearner, WaitingLearning } from "./learnings";
+export type {
+	AskLearner,
+	KeptLearning,
+	RetiredLearning,
+	WaitingLearning,
+} from "./learnings";
 export type { KnowledgeMap } from "./map";
 export type { LinkLook } from "./readers";
 export {

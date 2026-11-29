@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { noteId } from "../../../contract";
 import { fakeMeaning } from "../../search/adapters/out/in-memory-neighbours";
 import { inMemoryLearningsPorts } from "../adapters/out/in-memory-neighbours";
 import { listWaitingLearnings } from "./list-waiting-learnings";
@@ -30,6 +31,29 @@ async function setup(
 }
 
 describe("listWaitingLearnings", () => {
+	test("a note that changes a kept note says which, with the words of that note", async () => {
+		const vpn = noteId("The import needs the VPN.");
+		const gone = noteId("Nobody kept this.");
+		const ports = await setup({
+			"learnings/proposed/run-1.md": {
+				text: `- Better.\n  For the flow nightly.\n  Replaces the kept note ${vpn}.\n- New.\n- It moved.\n  Retires the kept note ${gone}.\n`,
+				at: 1,
+			},
+			"learnings/accepted/flows/nightly/told-ada.md": {
+				text: "- The import needs the VPN.\n",
+				at: 1,
+			},
+		});
+		const [learning] = await listWaitingLearnings(ports)({ projectId: "p1" });
+		expect(learning?.notes).toEqual(["Better.", "New.", "It moved."]);
+		expect(learning?.changes).toEqual([
+			{ kind: "replaces", id: vpn, note: "The import needs the VPN." },
+			null,
+			// The kept note is gone: a Keep of this note is refused.
+			{ kind: "retires", id: gone, note: null },
+		]);
+	});
+
 	test("each note has the scope it is proposed for, and the project when no line says", async () => {
 		const ports = await setup({
 			"learnings/proposed/run-1.md": {
@@ -71,6 +95,7 @@ describe("listWaitingLearnings", () => {
 				stepId: "s1",
 				notes: ["Two."],
 				scopes: [{ kind: "project" }],
+				changes: [null],
 				proposedAt: 2,
 			},
 			{
@@ -79,6 +104,7 @@ describe("listWaitingLearnings", () => {
 				stepId: "s1",
 				notes: ["One."],
 				scopes: [{ kind: "project" }],
+				changes: [null],
 				proposedAt: 1,
 			},
 		]);

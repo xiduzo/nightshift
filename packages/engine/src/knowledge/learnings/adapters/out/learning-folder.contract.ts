@@ -59,5 +59,22 @@ export function learningFolderContract(
 			// Removing a file that is not there does nothing.
 			await under.folder.remove("p1", FILE);
 		});
+
+		test("lists the files of a folder at any depth, and none of another", async () => {
+			expect(await under.folder.paths("p1", "learnings/accepted")).toEqual([]);
+			await under.folder.append("p1", "learnings/accepted/b.md", "- B.\n");
+			await under.folder.append(
+				"p1",
+				"learnings/accepted/flows/nightly/a.md",
+				"- A.\n",
+			);
+			await under.folder.append("p1", "learnings/accepted-old/c.md", "- C.\n");
+			await under.folder.append("p1", FILE, "- One.\n");
+			await under.folder.append("p2", "learnings/accepted/d.md", "- D.\n");
+			expect(await under.folder.paths("p1", "learnings/accepted")).toEqual([
+				"learnings/accepted/b.md",
+				"learnings/accepted/flows/nightly/a.md",
+			]);
+		});
 	});
 }

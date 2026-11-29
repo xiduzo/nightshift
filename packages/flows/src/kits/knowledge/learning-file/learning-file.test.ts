@@ -3,10 +3,14 @@ import { parseInstant } from "@nightshift/time";
 import {
 	formatLearnings,
 	formatPersonNote,
+	isKeptNoteId,
 	learningNotes,
 	learningPreface,
 	parseLearningNotes,
 	parseLearnings,
+	restoredNote,
+	retiredNote,
+	takeNote,
 	withoutNote,
 } from "./learning-file";
 
@@ -123,20 +127,26 @@ describe("a note a person decided on", () => {
 	test("reads back with its day, and a note with no such line has none", () => {
 		const mark = { how: "kept" as const, by: "Ada on call", at };
 		const text = `${formatPersonNote("One.", mark, { isNew: true })}- Two.\n${formatPersonNote("Three.", { ...mark, how: "told", at: at + 86_400_000 }, { isNew: false })}`;
-		const project = { kind: "project" } as const;
+		const rest = {
+			scope: { kind: "project" } as const,
+			change: null,
+			retired: null,
+		};
 		expect(parseLearningNotes(text)).toEqual([
 			{
 				text: "One.",
 				at: parseInstant("2026-11-16T00:00:00Z"),
 				by: "Ada on call",
-				scope: project,
+				how: "kept",
+				...rest,
 			},
-			{ text: "Two.", at: null, by: null, scope: project },
+			{ text: "Two.", at: null, by: null, how: null, ...rest },
 			{
 				text: "Three.",
 				at: parseInstant("2026-11-17T00:00:00Z"),
 				by: "Ada on call",
-				scope: project,
+				how: "told",
+				...rest,
 			},
 		]);
 	});
@@ -200,5 +210,117 @@ describe("the scope a note is proposed for", () => {
 			{ text: "Of the node.", scope: node },
 		]);
 		expect(left?.text).not.toContain("For the flow nightly.");
+	});
+});
+
+describe("a change to a kept note that a note proposes", () => {
+	const id = "0123456789abcdef";
+	const flow = { kind: "flow", flow: "nightly" } as const;
+	const text = formatLearnings(
+		[
+			{ text: "Better.", scope: flow, change: { kind: "replaces", id } },
+			{ text: "The server moved.", change: { kind: "retires", id } },
+			"New.",
+		],
+		{ runId: "run-1", isNew: false, by: "run" },
+	);
+
+	test("is a line under the note, after the line of its scope", () => {
+		expect(text).toBe(
+			"- Better.\n  For the flow nightly.\n  Replaces the kept note 0123456789abcdef.\n- The server moved.\n  Retires the kept note 0123456789abcdef.\n- New.\n",
+		);
+		expect(parseLearningNotes(text)).toMatchObject([
+			{ text: "Better.", scope: flow, change: { kind: "replaces", id } },
+			{ text: "The server moved.", change: { kind: "retires", id } },
+			{ text: "New.", change: null },
+		]);
+	});
+
+	test("no other line under a note is a change, and only the id of a kept note is one", () => {
+		for (const line of [
+			"",
+			"Retires the kept note 0123456789abcdef.",
+			"  Retires the kept note 0123.",
+			"  Retires the kept note 0123456789ABCDEF.",
+			"  Retires the kept note 0123456789abcdef",
+			"  Kept by Ada on 2026-11-16.",
+		]) {
+			expect(parseLearningNotes(`- One.\n${line}\n`)).toMatchObject([
+				{ text: "One.", change: null },
+			]);
+		}
+		expect(isKeptNoteId(id)).toBe(true);
+		expect(isKeptNoteId("../x")).toBe(false);
+		expect(() =>
+			formatLearnings(
+				[{ text: "One.", change: { kind: "retires", id: "../x" } }],
+				{
+					runId: "run-1",
+					isNew: false,
+				},
+			),
+		).toThrow();
+	});
+
+	test("goes with its note when the note leaves the file", () => {
+		expect(withoutNote(text, 0)?.text).toBe(
+			"- The server moved.\n  Retires the kept note 0123456789abcdef.\n- New.\n",
+		);
+		expect(withoutNote(text, 1)?.text).not.toContain("Retires");
+	});
+});
+
+describe("a kept note that a person retires", () => {
+	const at = parseInstant("2026-11-16T21:30:00Z");
+	const kept = `# Learnings people told\n\n${formatPersonNote("One.", { how: "told", by: "Ada", at }, { isNew: false })}- Two.\n`;
+
+	test("leaves its file with the lines under it", () => {
+		const taken = takeNote(kept, 0);
+		expect(taken?.lines).toEqual(["- One.", "  Told by Ada on 2026-11-16."]);
+		expect(taken?.rest).toEqual({
+			text: "# Learnings people told\n\n- Two.\n",
+			notes: 1,
+		});
+		expect(takeNote(kept, 1)?.lines).toEqual(["- Two."]);
+		expect(takeNote(kept, 2)).toBeNull();
+	});
+
+	test("says who retired it and when, and reads back", () => {
+		const lines = retiredNote(takeNote(kept, 0)?.lines ?? [], {
+			by: " Ben ",
+			at: at + 86_400_000,
+			replaced: true,
+		});
+		expect(lines).toEqual([
+			"- One.",
+			"  Told by Ada on 2026-11-16.",
+			"  Retired by Ben on 2026-11-17.",
+			"  Replaced by a newer note.",
+		]);
+		expect(parseLearningNotes(lines.join("\n"))).toMatchObject([
+			{
+				text: "One.",
+				by: "Ada",
+				how: "told",
+				retired: {
+					by: "Ben",
+					at: parseInstant("2026-11-17T00:00:00Z"),
+					replaced: true,
+				},
+			},
+		]);
+		expect(parseLearnings(lines.join("\n"))).toEqual(["One."]);
+	});
+
+	test("restored, it is as it was kept", () => {
+		const taken = takeNote(kept, 0)?.lines ?? [];
+		const retired = retiredNote(taken, { by: "Ben", at, replaced: false });
+		expect(retired).toHaveLength(3);
+		expect(restoredNote(retired)).toEqual(taken);
+		// Retired twice, it has the lines of the last retire only.
+		expect(retiredNote(retired, { by: "Cy", at, replaced: false })).toEqual([
+			...taken,
+			"  Retired by Cy on 2026-11-16.",
+		]);
 	});
 });

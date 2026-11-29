@@ -1,8 +1,4 @@
-import {
-	isProposedLearning,
-	isQuestionSetPath,
-	type PageReaderSetting,
-} from "@nightshift/flows";
+import { isHiddenFromReaders, type PageReaderSetting } from "@nightshift/flows";
 import type { KnowledgeFile } from "./paths";
 
 /** What the Knowledge page lists, and what a read of one file says when it cannot give it. */
@@ -39,7 +35,8 @@ export type ListedEntry = {
 /**
  * The files the document lists, by path. The question set is Night
  * Shift's own: the page shows it elsewhere. The proposed learnings wait:
- * the page counts them.
+ * the page counts them. The retired learnings are no knowledge any more
+ * (ADR 48).
  */
 export function listedFiles(
 	entries: ReadonlyMap<string, ListedEntry>,
@@ -48,7 +45,7 @@ export function listedFiles(
 	for (const [path, entry] of [...entries].sort(([a], [b]) =>
 		a.localeCompare(b),
 	)) {
-		if (isQuestionSetPath(path) || isProposedLearning(path)) continue;
+		if (isHiddenFromReaders(path)) continue;
 		listed.push({
 			path,
 			size: entry.size,

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { formatLearnings } from "@nightshift/flows";
 import { Refusal } from "@nightshift/refusal";
 import { allowing } from "../../../access/adapters/out/in-memory-access";
-import { NIGHT_SHIFT } from "../../../contract";
+import { NIGHT_SHIFT, noteId } from "../../../contract";
 import { inMemoryLearningsPorts } from "../adapters/out/in-memory-neighbours";
 import { OF_FLOW, OF_NODE, PROJECT_FLOWS } from "../test-support";
 import { settleLearning } from "./settle-learning";
@@ -24,6 +24,7 @@ describe("settleLearning", () => {
 		const ports = inMemoryLearningsPorts();
 		ports.folder.put("p1", PROPOSED, TEXT);
 		await settleLearning(ports)(NIGHT_SHIFT, {
+			by: { id: "person-ada", name: "Ada" },
 			spaceId: "space-1",
 			projectId: "p1",
 			id: "run-1.s1.md",
@@ -40,6 +41,7 @@ describe("settleLearning", () => {
 		const ports = inMemoryLearningsPorts();
 		ports.folder.put("p1", PROPOSED, TEXT);
 		await settleLearning(ports)(NIGHT_SHIFT, {
+			by: { id: "person-ada", name: "Ada" },
 			spaceId: "space-1",
 			projectId: "p1",
 			id: "run-1.s1.md",
@@ -52,6 +54,7 @@ describe("settleLearning", () => {
 		const ports = inMemoryLearningsPorts();
 		const refusal = await refusalOf(
 			settleLearning(ports)(NIGHT_SHIFT, {
+				by: { id: "person-ada", name: "Ada" },
 				spaceId: "space-1",
 				projectId: "p1",
 				id: "../x.md",
@@ -70,6 +73,7 @@ describe("settleLearning", () => {
 		await ports.sync.publish("p1", PROPOSED, TEXT, 1, "nowhere");
 		const refusal = await refusalOf(
 			settleLearning(ports)(NIGHT_SHIFT, {
+				by: { id: "person-ada", name: "Ada" },
 				spaceId: "space-1",
 				projectId: "p1",
 				id: "run-1.s1.md",
@@ -80,6 +84,7 @@ describe("settleLearning", () => {
 		expect(ports.sync.holds).toEqual(["hold p1", "done p1"]);
 		const gone = await refusalOf(
 			settleLearning(ports)(NIGHT_SHIFT, {
+				by: { id: "person-ada", name: "Ada" },
 				spaceId: "space-1",
 				projectId: "p1",
 				id: "run-2.s1.md",
@@ -97,6 +102,7 @@ describe("settleLearning", () => {
 				"space-1",
 				(actor) =>
 					settleLearning(ports)(actor, {
+						by: { id: "person-ada", name: "Ada" },
 						spaceId: "space-1",
 						projectId: "p1",
 						id: "run-1.s1.md",
@@ -124,6 +130,7 @@ describe("settleLearning", () => {
 		ports.flows.sources.set("p1", PROJECT_FLOWS);
 		ports.folder.put("p1", PROPOSED, SCOPED);
 		await settleLearning(ports)(NIGHT_SHIFT, {
+			by: { id: "person-ada", name: "Ada" },
 			spaceId: "space-1",
 			projectId: "p1",
 			id: "run-1.s1.md",
@@ -146,6 +153,7 @@ describe("settleLearning", () => {
 		ports.flows.sources.set("p1", PROJECT_FLOWS);
 		ports.folder.put("p1", PROPOSED, TEXT);
 		await settleLearning(ports)(NIGHT_SHIFT, {
+			by: { id: "person-ada", name: "Ada" },
 			spaceId: "space-1",
 			projectId: "p1",
 			id: "run-1.s1.md",
@@ -165,6 +173,7 @@ describe("settleLearning", () => {
 		ports.folder.put("p1", PROPOSED, SCOPED);
 		const refusal = await refusalOf(
 			settleLearning(ports)(NIGHT_SHIFT, {
+				by: { id: "person-ada", name: "Ada" },
 				spaceId: "space-1",
 				projectId: "p1",
 				id: "run-1.s1.md",
@@ -175,5 +184,62 @@ describe("settleLearning", () => {
 		expect((refusal as Refusal).kind).toBe("invalid");
 		expect([...ports.folder.files.keys()]).toEqual([`p1:${PROPOSED}`]);
 		expect(ports.sync.holds).toEqual(["hold p1", "done p1"]);
+	});
+
+	describe("a file with notes that change kept notes", () => {
+		const OLD = "learnings/accepted/told-ada.md";
+		const OLD_TEXT = "- Use npm.\n  Told by Ada on 2023-11-01.\n- Ask first.\n";
+		const changing = (npm: string, ask: string) =>
+			formatLearnings(
+				[
+					{ text: "Use bun.", change: { kind: "replaces", id: npm } },
+					{ text: "Nobody answers.", change: { kind: "retires", id: ask } },
+					"New.",
+				],
+				{ runId: "run-1", isNew: true, by: "run" },
+			);
+		const keep = (ports: ReturnType<typeof inMemoryLearningsPorts>) =>
+			settleLearning(ports)(NIGHT_SHIFT, {
+				by: { id: "person-ben", name: "Ben" },
+				spaceId: "space-1",
+				projectId: "p1",
+				id: "run-1.s1.md",
+				decision: "keep",
+			});
+
+		test("keep retires each kept note they replace or retire, and keeps no note that retires one", async () => {
+			const ports = inMemoryLearningsPorts();
+			ports.folder.put("p1", OLD, OLD_TEXT);
+			ports.folder.put(
+				"p1",
+				PROPOSED,
+				changing(noteId("Use npm."), noteId("Ask first.")),
+			);
+			await keep(ports);
+			expect(
+				ports.folder.read("p1", "learnings/accepted/run-1.s1.md"),
+			).toEndWith("\n\n- Use bun.\n- New.\n");
+			expect(ports.folder.read("p1", OLD)).toBeUndefined();
+			expect(ports.folder.read("p1", "learnings/retired/told-ada.md")).toBe(
+				"- Use npm.\n  Told by Ada on 2023-11-01.\n  Retired by Ben on 2023-11-14.\n  Replaced by a newer note.\n- Ask first.\n  Retired by Ben on 2023-11-14.\n",
+			);
+			expect(ports.folder.read("p1", PROPOSED)).toBeUndefined();
+		});
+
+		test("keep is refused when one of those kept notes is gone: nothing changes", async () => {
+			const ports = inMemoryLearningsPorts();
+			ports.folder.put("p1", OLD, OLD_TEXT);
+			ports.folder.put(
+				"p1",
+				PROPOSED,
+				changing(noteId("Use npm."), noteId("Nobody kept this.")),
+			);
+			const before = new Map(ports.folder.files);
+			const refusal = (await refusalOf(keep(ports))) as Error;
+			expect(refusal.message).toStartWith(
+				"The kept note that this note retires is gone.",
+			);
+			expect(new Map(ports.folder.files)).toEqual(before);
+		});
 	});
 });

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { formatLearnings } from "@nightshift/flows";
 import type { Refusal } from "@nightshift/refusal";
 import { allowing } from "../../../access/adapters/out/in-memory-access";
-import { NIGHT_SHIFT } from "../../../contract";
+import { NIGHT_SHIFT, noteId } from "../../../contract";
 import { inMemoryLearningsPorts } from "../adapters/out/in-memory-neighbours";
 import { OF_FLOW, OF_NODE, PROJECT_FLOWS } from "../test-support";
 import { settleNote } from "./settle-note";
@@ -221,5 +221,97 @@ describe("settleNote", () => {
 			by: ADA,
 		});
 		expect(ports.folder.read("p1", PROPOSED)).toBeUndefined();
+	});
+
+	describe("a note that changes a kept note", () => {
+		const OLD = "learnings/accepted/flows/nightly/told-ada.md";
+		const OLD_TEXT =
+			"- The import needs the VPN.\n  Told by Ada on 2023-11-01.\n- Use bun.\n";
+		const vpn = noteId("The import needs the VPN.");
+
+		function changing(kind: "replaces" | "retires", id = vpn) {
+			const ports = setup([
+				{
+					text:
+						kind === "replaces"
+							? "The import needs the VPN and the proxy."
+							: "The import runs in the office network now.",
+					scope: OF_FLOW,
+					change: { kind, id },
+				},
+				"Two.",
+			]);
+			ports.folder.put("p1", OLD, OLD_TEXT);
+			const settle = (decision: "keep" | "delete") =>
+				settleNote(ports)(NIGHT_SHIFT, {
+					spaceId: "space-1",
+					projectId: "p1",
+					note: { id: "run-1.s1.md", index: 0 },
+					decision,
+					by: ADA,
+				});
+			return { ports, settle };
+		}
+
+		test("keep of a note that replaces one keeps the new note, and retires the old one as replaced", async () => {
+			const { ports, settle } = changing("replaces");
+			await settle("keep");
+			expect(
+				ports.folder.read("p1", "learnings/accepted/flows/nightly/run-1.s1.md"),
+			).toEndWith(
+				"- The import needs the VPN and the proxy.\n  Kept by Ada on 2023-11-14.\n",
+			);
+			expect(ports.folder.read("p1", OLD)).toBe("- Use bun.\n");
+			expect(
+				ports.folder.read("p1", "learnings/retired/flows/nightly/told-ada.md"),
+			).toBe(
+				"- The import needs the VPN.\n  Told by Ada on 2023-11-01.\n  Retired by Ada on 2023-11-14.\n  Replaced by a newer note.\n",
+			);
+			expect(ports.folder.read("p1", PROPOSED)).not.toContain("Replaces");
+			expect(ports.folder.read("p1", PROPOSED)).toContain("- Two.");
+		});
+
+		test("keep of a note that retires one retires it, and keeps nothing", async () => {
+			const { ports, settle } = changing("retires");
+			await settle("keep");
+			expect(ports.folder.read("p1", OLD)).toBe("- Use bun.\n");
+			expect(
+				ports.folder.read("p1", "learnings/retired/flows/nightly/told-ada.md"),
+			).toBe(
+				"- The import needs the VPN.\n  Told by Ada on 2023-11-01.\n  Retired by Ada on 2023-11-14.\n",
+			);
+			expect(
+				(await ports.folder.paths("p1", "learnings/accepted")).sort(),
+			).toEqual([OLD]);
+			expect(ports.folder.read("p1", PROPOSED)).not.toContain("office");
+		});
+
+		test("delete changes nothing that is kept", async () => {
+			for (const kind of ["replaces", "retires"] as const) {
+				const { ports, settle } = changing(kind);
+				await settle("delete");
+				expect(ports.folder.read("p1", OLD)).toBe(OLD_TEXT);
+				expect(await ports.folder.paths("p1", "learnings/retired")).toEqual([]);
+				expect(await ports.folder.paths("p1", "learnings/accepted")).toEqual([
+					OLD,
+				]);
+			}
+		});
+
+		test("keep is refused when the kept note is gone: nothing changes, and the note still waits", async () => {
+			for (const kind of ["replaces", "retires"] as const) {
+				const { ports, settle } = changing(kind, noteId("Nobody kept this."));
+				const before = new Map(ports.folder.files);
+				const refusal = await refusalOf(settle("keep"));
+				expect(refusal?.kind).toBe("not-found");
+				expect(refusal?.message).toStartWith(
+					`The kept note that this note ${kind} is gone. Delete this note`,
+				);
+				expect(new Map(ports.folder.files)).toEqual(before);
+				// A delete still takes it out.
+				await settle("delete");
+				expect(ports.folder.read("p1", PROPOSED)).not.toContain("kept note");
+			}
+		});
 	});
 });

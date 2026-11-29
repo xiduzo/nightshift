@@ -1,13 +1,12 @@
-import type { FlowSources } from "@nightshift/flows";
 import { inMemoryAccess } from "../../../../access/adapters/out/in-memory-access";
 import type { TranscriptEntry } from "../../../../log";
+import { inMemoryScopeFlows } from "../../../kept/adapters/out/in-memory-neighbours";
 import { inMemorySearch } from "../../../search/adapters/out/in-memory-search";
 import { inMemorySync } from "../../../sync/adapters/out/in-memory-sync";
 import type {
 	AskLearner,
 	LearningsNotifications,
 	RunsToLearnFrom,
-	ScopeFlows,
 } from "../../application/ports";
 import type { EndedRun, RecentRun } from "../../domain/look-back";
 import type { LearnedNote } from "../../domain/scope";
@@ -38,19 +37,6 @@ export function inMemoryLearningsNotifications(): InMemoryLearningsNotifications
 			twin.told.push([spaceId, projectId]);
 			if (failure) throw failure.error;
 		},
-	};
-	return twin;
-}
-
-/** The flows of the projects, set by a test: `sources` by project id. */
-export type InMemoryScopeFlows = ScopeFlows & {
-	sources: Map<string, FlowSources>;
-};
-
-export function inMemoryScopeFlows(): InMemoryScopeFlows {
-	const twin: InMemoryScopeFlows = {
-		sources: new Map(),
-		flows: async (projectId) => twin.sources.get(projectId) ?? {},
 	};
 	return twin;
 }

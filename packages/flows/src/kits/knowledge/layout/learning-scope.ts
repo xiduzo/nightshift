@@ -1,4 +1,4 @@
-import { ACCEPTED_LEARNINGS_DIR } from "./layout";
+import { ACCEPTED_LEARNINGS_DIR, RETIRED_LEARNINGS_DIR } from "./layout";
 
 /**
  * The scope of a learning: where a kept note holds (ADR 47). A note of a
@@ -94,6 +94,31 @@ export function learningScopeAt(path: string): LearningScope | null {
 	return known ? scope : PROJECT_SCOPE;
 }
 
+/**
+ * The same path under another of the two folders. Null: the path is no
+ * file of `from`, or a part of it could leave the folder.
+ */
+function underOther(path: string, from: string, to: string): string | null {
+	if (!path.startsWith(`${from}/`) || !path.endsWith(".md")) return null;
+	const parts = path.slice(from.length + 1).split("/");
+	if (parts.some((part) => part === "" || part.startsWith("."))) return null;
+	return `${to}/${parts.join("/")}`;
+}
+
+/**
+ * Where a kept file's notes go when a person retires them (ADR 48): the
+ * same path under `learnings/retired/`, so a restore puts a note back at
+ * its scope. Null: the path is no kept file.
+ */
+export function retiredLearningPath(keptPath: string): string | null {
+	return underOther(keptPath, ACCEPTED_LEARNINGS_DIR, RETIRED_LEARNINGS_DIR);
+}
+
+/** The kept file a retired file's notes came from: `retiredLearningPath` back. Null: the path is no retired file. */
+export function keptLearningPath(retiredPath: string): string | null {
+	return underOther(retiredPath, RETIRED_LEARNINGS_DIR, ACCEPTED_LEARNINGS_DIR);
+}
+
 const FLOW_LINE_START = "  For the flow ";
 const NODE_LINE_START = "  For the node ";
 const NODE_LINE_MIDDLE = " of the flow ";
@@ -152,6 +177,17 @@ export const LEARNING_SCOPE_DIR_SHELL = `learning_scope_dir() {
 		-e 's|${NODE_LINE_ERE}|${FLOWS_DIR}/\\3/${NODES_DIR}/\\1|p'
 }`;
 
+/**
+ * The line under a note that proposes a change to a kept note
+ * (`changeLine` of the learning file, ADR 48), as the grep of a shell
+ * reads it, and the start of the line of a note that retires one, as a
+ * `case` pattern. The second form of that rule: `learnings-kit.test.ts` of
+ * the engine runs both.
+ */
+const CHANGE_LINE_ERE =
+	"^  (Replaces|Retires) the kept note [0-9a-f]{16}\\.[[:space:]]*$";
+const RETIRES_LINE_CASE = '"  Retires the kept note "*';
+
 /** What a scope line starts with, as a shell `case` pattern and a grep read it. */
 const SCOPE_LINE_STARTS: readonly string[] = [FLOW_LINE_START, NODE_LINE_START];
 
@@ -162,10 +198,15 @@ const SCOPE_LINES = SCOPE_LINE_STARTS.map((start) => `"${start}"*`).join("|");
  * Keep in the shell of the review kit, for one file the Gate showed
  * (`keep_file`, with the file's name in `$name` and the folders in
  * `$proposed` and `$accepted`). A file with no line of a
- * scope goes whole to `learnings/accepted/`, as it is. Else each note goes
- * to the file of its scope (`learning_scope_dir`), under the lines before
- * the first note when that file is new: the second form of the keep of
- * `settleLearning`. A function, so its variables do not meet the loop's.
+ * scope and no line of a change goes whole to `learnings/accepted/`, as it
+ * is. Else each note goes to the file of its scope (`learning_scope_dir`),
+ * under the lines before the first note when that file is new: the second
+ * form of the keep of `settleLearning`. A function, so its variables do
+ * not meet the loop's.
+ *
+ * The shell changes no kept note (ADR 48). A note that replaces a kept
+ * note is kept as a new note, and the old one stays. A note that retires
+ * a kept note is not kept: its text says why, and it is no learning.
  */
 export const KEEP_LEARNING_FILE_SHELL = `${LEARNING_SCOPE_DIR_SHELL}
 keep_note() {
@@ -179,7 +220,7 @@ keep_note() {
 }
 keep_file() {
 	mkdir -p "$accepted"
-	if ! grep -q -E '${FLOW_LINE_ERE}|${NODE_LINE_ERE}' "$proposed/$name"; then
+	if ! grep -q -E '${FLOW_LINE_ERE}|${NODE_LINE_ERE}|${CHANGE_LINE_ERE}' "$proposed/$name"; then
 		cat "$proposed/$name" >> "$accepted/$name"
 		return 0
 	fi
@@ -187,6 +228,7 @@ keep_file() {
 	while IFS= read -r line || [ -n "$line" ]; do
 		case "$line" in
 			"- "*) keep_note; note="$line"; dir="."; started=1 ;;
+			${RETIRES_LINE_CASE}) note="" ;;
 			${SCOPE_LINES}) scoped=$(learning_scope_dir "$line"); [ -z "$scoped" ] || [ -z "$note" ] || dir="$scoped" ;;
 			*) [ -n "$started" ] && continue
 				case "$line" in

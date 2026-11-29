@@ -795,3 +795,85 @@ describe("knowledge.settleNote and knowledge.tell", () => {
 		);
 	});
 });
+
+describe("the kept notes (ADR 48)", () => {
+	test("every Member lists them, and a role that may start runs retires, restores and moves one", async () => {
+		const member = { context: context("member", "member") };
+		const viewer = { context: context("viewer", "viewer") };
+		await call(
+			appRouter.knowledge.tell,
+			{ projectId, note: "Deploys wait." },
+			member,
+		);
+		const [kept] = await call(
+			appRouter.knowledge.keptLearnings,
+			{ projectId },
+			viewer,
+		);
+		expect(kept).toMatchObject({
+			text: "Deploys wait.",
+			scope: { kind: "project" },
+			by: "Ada",
+			how: "told",
+			file: "learnings/accepted/told-member.md",
+			given: 0,
+			lastGivenAt: null,
+			doubt: null,
+			mayDecide: false,
+		});
+		const note = { projectId, file: kept?.file ?? "", id: kept?.id ?? "" };
+
+		await expect(
+			call(appRouter.knowledge.retireNote, note, viewer),
+		).rejects.toBeInstanceOf(ORPCError);
+		await expect(
+			call(
+				appRouter.knowledge.moveNote,
+				{ ...note, scope: { kind: "flow", flow: "no-such-flow" } },
+				member,
+			),
+		).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+		await call(appRouter.knowledge.retireNote, note, member);
+		expect(
+			await call(appRouter.knowledge.keptLearnings, { projectId }, viewer),
+		).toEqual([]);
+		// A second retire finds no such note.
+		await expect(
+			call(appRouter.knowledge.retireNote, note, member),
+		).rejects.toMatchObject({ code: "NOT_FOUND" });
+		const [retired] = await call(
+			appRouter.knowledge.retiredLearnings,
+			{ projectId },
+			member,
+		);
+		expect(retired).toMatchObject({
+			text: "Deploys wait.",
+			file: "learnings/retired/told-member.md",
+			retiredBy: "Ada",
+			replaced: false,
+			mayDecide: true,
+		});
+		const got = await call(appRouter.knowledge.get, { projectId }, viewer);
+		expect(got.files.map((f) => f.path)).not.toContain(retired?.file);
+
+		await expect(
+			call(
+				appRouter.knowledge.restoreNote,
+				{ ...note, file: retired?.file ?? "" },
+				viewer,
+			),
+		).rejects.toBeInstanceOf(ORPCError);
+		await call(
+			appRouter.knowledge.restoreNote,
+			{ ...note, file: retired?.file ?? "" },
+			member,
+		);
+		expect(
+			await call(appRouter.knowledge.keptLearnings, { projectId }, viewer),
+		).toMatchObject([{ text: "Deploys wait.", file: note.file }]);
+		expect(
+			await call(appRouter.knowledge.retiredLearnings, { projectId }, viewer),
+		).toEqual([]);
+	});
+});

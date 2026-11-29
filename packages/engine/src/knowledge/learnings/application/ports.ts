@@ -1,4 +1,3 @@
-import type { FlowSources } from "@nightshift/flows";
 import type { Actor } from "../../../contract";
 import type { TranscriptEntry } from "../../../log";
 import type { EndedRun } from "../domain/look-back";
@@ -33,15 +32,8 @@ export type LearningFolder = {
 	write(projectId: string, path: string, text: string): Promise<void>;
 	/** Removes the file. No file: nothing happens. */
 	remove(projectId: string, path: string): Promise<void>;
-};
-
-/**
- * The flows of a project, by name: a scope of a note must name a flow and
- * a node of them (ADR 47).
- * @filledBy engine/flows
- */
-export type ScopeFlows = {
-	flows(projectId: string): Promise<FlowSources>;
+	/** The files in a folder of the knowledge folder, at any depth, by their paths. No folder: none. */
+	paths(projectId: string, dir: string): Promise<string[]>;
 };
 
 /**

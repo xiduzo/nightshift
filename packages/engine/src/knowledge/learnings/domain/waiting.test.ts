@@ -86,6 +86,7 @@ describe("withNearTo", () => {
 				stepId: null,
 				notes: ["A1.", "A2."],
 				scopes: [project, project],
+				changes: [null, null],
 				proposedAt: 1,
 			},
 			{
@@ -94,6 +95,7 @@ describe("withNearTo", () => {
 				stepId: null,
 				notes: ["C."],
 				scopes: [project],
+				changes: [null],
 				proposedAt: 2,
 			},
 		];

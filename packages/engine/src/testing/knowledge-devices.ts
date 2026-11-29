@@ -80,6 +80,7 @@ export async function knowledgeDevice(
 	const told: [string, string][] = [];
 	const learnings = wireLearnings({
 		access: { openSpace: async () => {} },
+		db: sandbox.db,
 		folders,
 		documents,
 		archive,

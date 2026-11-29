@@ -9,8 +9,9 @@ import {
 	runBefore,
 	TRANSCRIPT_LINES,
 } from "../domain/look-back";
-import { learnedScope } from "../domain/scope";
+import { proposedOf } from "../domain/scope";
 import { type LearningRun, learningSignals } from "../domain/signals";
+import type { KnownLearnings } from "./list-known-learnings";
 import type { AskLearner, RunsToLearnFrom } from "./ports";
 import type { ProposeFromRun } from "./propose-from-run";
 
@@ -27,7 +28,12 @@ export type LookBackAtRunPorts = {
 	/** `readLearnsFromRuns`, bound by the wire. */
 	learnsFromRuns(request: { projectId: string }): Promise<boolean>;
 	/** `listKnownLearnings`, bound by the wire. */
-	known(request: { projectId: string }): Promise<string[]>;
+	known(request: { projectId: string }): Promise<KnownLearnings>;
+	/** Which kept notes the sessions of a run got: the log of `knowledge/kept`, bound by the wire. */
+	noteUses(
+		projectId: string,
+		options: { runId: string; limit: number },
+	): Promise<readonly { notes: readonly string[] }[]>;
 	/** `proposeFromRun`, bound by the wire. */
 	proposeFromRun(request: ProposeFromRun): Promise<void>;
 };
@@ -42,8 +48,10 @@ type SpaceRuns = ReturnType<RunsToLearnFrom["space"]>;
  * Only a run with a signal is read further: a run without one costs
  * nothing, no evidence and no model. The Learner gets the evidence and
  * gives at most five notes, each for the project, the run's flow or one
- * node of it (ADR 47). They wait in the run's own file for a person's
- * Keep or Delete. A test run, a run that did not end and a
+ * node of it (ADR 47). A note can also replace or retire a kept note, by
+ * the id the evidence gives (ADR 48): one that names a kept note the
+ * project does not have is dropped. They wait in the run's own file for
+ * a person's Keep or Delete. A test run, a run that did not end and a
  * project that turned it off get nothing.
  */
 export const lookBackAtRun =
@@ -79,12 +87,15 @@ async function look(
 			transcripts,
 		);
 	}
+	const known = await ports.known({ projectId: run.projectId });
+	const given = await notesGiven(ports, run);
 	const evidence = learningEvidence({
 		run,
 		previous,
 		signals,
 		transcripts,
-		known: await ports.known({ projectId: run.projectId }),
+		known: known.waiting,
+		kept: known.kept.map((note) => ({ ...note, given: given.has(note.id) })),
 	});
 	const learned = await ports.learn({
 		evidence,
@@ -94,16 +105,30 @@ async function look(
 		signal,
 	});
 	// Each note for the scope the Learner chose: the run's flow when it chose none.
-	const notes = learned.map((note) => ({
-		text: note.text,
-		scope: learnedScope(run, note),
-	}));
+	const notes = learned.flatMap((note) => {
+		const proposed = proposedOf(run, note, known.kept);
+		return proposed ? [proposed] : [];
+	});
 	await ports.proposeFromRun({
 		projectId: run.projectId,
 		runId: run.id,
 		notes,
 	});
 	return { signals, notes };
+}
+
+/** The most sessions of one run whose notes are read. */
+const MAX_RUN_SESSIONS = 500;
+
+/** The ids of the kept notes the sessions of the run got. A log that cannot be read gives none. */
+async function notesGiven(
+	ports: Pick<LookBackAtRunPorts, "noteUses">,
+	run: { id: string; projectId: string },
+): Promise<Set<string>> {
+	const uses = await ports
+		.noteUses(run.projectId, { runId: run.id, limit: MAX_RUN_SESSIONS })
+		.catch(() => []);
+	return new Set(uses.flatMap((use) => use.notes));
 }
 
 /** The run of the same flow that ended before `run`, or null. */

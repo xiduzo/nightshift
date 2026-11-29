@@ -1,6 +1,8 @@
+import type { Database } from "@nightshift/db";
 import { now as timeNow } from "@nightshift/time";
 import type { Access } from "../../access";
 import type { TranscriptEntry } from "../../log";
+import { type Kept, type ScopeFlows, wireKept } from "../kept";
 import type { CloseNotes } from "../search";
 import type {
 	KnowledgeDocuments,
@@ -20,7 +22,6 @@ import type {
 	AskLearner,
 	LearningsNotifications,
 	RunsToLearnFrom,
-	ScopeFlows,
 } from "./application/ports";
 import { proposeFromRun } from "./application/propose-from-run";
 import { proposeLearnings } from "./application/propose-learnings";
@@ -40,6 +41,8 @@ import type { ListedReads } from "./domain/proposed";
 /** What the knowledge gives knowledge/learnings: the ports another part fills, and what the real adapter stands on. */
 export type LearningsDeps = {
 	access: Pick<Access, "openSpace">;
+	/** The event log: which kept notes the sessions of the steps got. */
+	db: Database;
 	/** The knowledge folders on this computer (`files`). */
 	folders: { folder(projectId: string): string };
 	/** The knowledge documents of the projects (`sync`). */
@@ -90,6 +93,12 @@ export type Learnings = {
 	settle: ReturnType<typeof settleLearning>;
 	settleNote: ReturnType<typeof settleNote>;
 	tell: ReturnType<typeof tellLearning>;
+	/** The notes people kept, and what a person does with one (`knowledge/kept`, ADR 48). */
+	kept: Kept["listKeptLearnings"];
+	retired: Kept["listRetiredLearnings"];
+	retire: Kept["retireNote"];
+	restore: Kept["restoreNote"];
+	move: Kept["moveNote"];
 	reconciled: ReturnType<typeof hearReconcile>;
 	setLearnsFromRuns: ReturnType<typeof setLearnsFromRuns>;
 	/** The look back at runs that end, over these learnings (`lookBackAtRun`). */
@@ -116,6 +125,17 @@ export function wireLearnings(deps: LearningsDeps): Learnings {
 	const count = countWaitingNotes({ status, documents, archive });
 	const learnsFromRuns = readLearnsFromRuns({ documents });
 	const { access } = deps;
+	const kept = wireKept({
+		access,
+		db: deps.db,
+		folder,
+		documents,
+		archive,
+		status,
+		holds,
+		flows,
+		now,
+	});
 
 	return {
 		propose,
@@ -124,9 +144,14 @@ export function wireLearnings(deps: LearningsDeps): Learnings {
 		waiting,
 		ofProjects,
 		count,
-		settle: settleLearning({ access, folder, flows, documents, holds }),
+		settle: settleLearning({ access, folder, flows, documents, holds, now }),
 		settleNote: settleNote({ access, folder, flows, documents, holds, now }),
 		tell: tellLearning({ access, folder, flows, documents, holds, now }),
+		kept: kept.listKeptLearnings,
+		retired: kept.listRetiredLearnings,
+		retire: kept.retireNote,
+		restore: kept.restoreNote,
+		move: kept.moveNote,
 		reconciled: hearReconcile({ notifications, known: new Map() }),
 		setLearnsFromRuns: setLearnsFromRuns({ access, documents }),
 		followRuns(late) {
@@ -139,6 +164,7 @@ export function wireLearnings(deps: LearningsDeps): Learnings {
 				queue,
 				learnsFromRuns,
 				known,
+				noteUses: kept.noteUses,
 				proposeFromRun: fromRun,
 			});
 			return {

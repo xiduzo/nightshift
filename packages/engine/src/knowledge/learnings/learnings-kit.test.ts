@@ -115,6 +115,8 @@ function learningsOver(
 ) {
 	return wireLearnings({
 		access: { openSpace: async () => {} },
+		// No test here reads the log of the notes the steps got.
+		db: null as never,
 		folders: { folder: () => knowledge },
 		documents: {
 			open: async () => ({ entries: () => listed }) as never,
@@ -299,6 +301,7 @@ describe.each(["keep", "delete"] as const)("%s, in both forms", (decision) => {
 		const inTypeScript = await folderOf(tree);
 		const refusal = await learningsOver(inTypeScript)
 			.settle(NIGHT_SHIFT, {
+				by: { id: "person-ada", name: "Ada" },
 				spaceId: "space-1",
 				projectId: "p1",
 				id,
@@ -477,6 +480,7 @@ describe("after one note was settled on its own", () => {
 
 		const inTypeScript = await byNote();
 		await learningsOver(inTypeScript).settle(NIGHT_SHIFT, {
+			by: { id: "person-ada", name: "Ada" },
 			spaceId: "space-1",
 			projectId: "p1",
 			id: "run-1.s1.md",
@@ -498,6 +502,36 @@ describe("after one note was settled on its own", () => {
 		expect(
 			parseLearnings(left["learnings/accepted/run-1.s1.md"] ?? ""),
 		).toEqual(["One.", "Two."]);
+	});
+});
+
+describe("a note that proposes a change to a kept note (ADR 48)", () => {
+	test("the kit changes no kept note: it keeps a note that replaces one as a new note, and no note that retires one", async () => {
+		const id = "0123456789abcdef";
+		const kept = "- Use npm.\n  Told by Ada on 2026-11-01.\n";
+		const knowledge = await folderOf({
+			"learnings/accepted/told-ada.md": kept,
+			"learnings/proposed/run-1.md": formatLearnings(
+				[
+					{ text: "Use bun.", change: { kind: "replaces", id } },
+					{ text: "Nobody uses npm here.", change: { kind: "retires", id } },
+					{ text: "Of the flow.", scope: OF_FLOW },
+				],
+				{ runId: "run-1", isNew: true, by: "run" },
+			),
+		});
+		const keep = rendered("keep", " run-1.md");
+		await inShell(knowledge, keep.command, keep.env);
+		const left = await treeOf(knowledge);
+		expect(left["learnings/accepted/told-ada.md"]).toBe(kept);
+		expect(parseLearnings(left["learnings/accepted/run-1.md"] ?? "")).toEqual([
+			"Use bun.",
+		]);
+		expect(left["learnings/accepted/run-1.md"]).not.toContain("kept note");
+		expect(
+			parseLearnings(left["learnings/accepted/flows/nightly/run-1.md"] ?? ""),
+		).toEqual(["Of the flow."]);
+		expect(left).not.toHaveProperty(["learnings/proposed/run-1.md"]);
 	});
 });
 

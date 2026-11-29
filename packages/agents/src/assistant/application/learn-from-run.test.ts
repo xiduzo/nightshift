@@ -71,6 +71,35 @@ describe("reportedLearnings", () => {
 		]);
 	});
 
+	test("an item can replace or retire a kept note, by the id of that note", () => {
+		const id = "0123456789abcdef";
+		expect(
+			reportedLearnings({
+				learnings: [
+					{ note: "Better.", scope: "flow", action: "replace", kept: id },
+					{ note: "It moved.", scope: "project", action: "retire", kept: id },
+					{ note: "New.", scope: "flow", action: "add", kept: id },
+					// With no id of a kept note: a new note, and no reason alone.
+					{ note: "Also new.", scope: "flow", action: "replace", kept: "x" },
+					{ note: "A reason.", scope: "project", action: "retire" },
+				],
+			}),
+		).toEqual([
+			{ text: "Better.", scope: "flow", change: { kind: "replaces", id } },
+			{ text: "It moved.", scope: "project", change: { kind: "retires", id } },
+			{ text: "New.", scope: "flow" },
+			{ text: "Also new.", scope: "flow" },
+		]);
+		const prompt = learnFromRunPrompt(EVIDENCE);
+		expect(prompt).toContain(
+			"Retire a note only when the evidence of this run contradicts it.",
+		);
+		expect(prompt).toContain(
+			"Prefer this to a new note that says nearly the same.",
+		);
+		expect(prompt).toContain("at most 5 items in total");
+	});
+
 	test("is empty for data of another shape", () => {
 		expect(reportedLearnings(null)).toEqual([]);
 		expect(reportedLearnings({ learnings: "One." })).toEqual([]);

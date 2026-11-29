@@ -46,6 +46,7 @@ const SPACE = {} as Parameters<Knowledge["sources"]>[0];
 const MAY = { schedules: true };
 const BY = { id: "by", name: "By" };
 const NOTE = { id: "note", index: 0 };
+const KEPT = { file: "learnings/accepted/a.md", id: "0123456789abcdef" };
 const CHANGES = { run: ["start"] };
 
 const requests: Record<
@@ -74,6 +75,7 @@ const requests: Record<
 		CHANGES,
 		(k) =>
 			k.settleLearning(ACTOR, {
+				by: { id: "person-ada", name: "Ada" },
 				spaceId: "space",
 				projectId: "project",
 				id: "id",
@@ -99,6 +101,35 @@ const requests: Record<
 				projectId: "project",
 				note: "note",
 				by: BY,
+			}),
+	],
+	retireNote: [
+		CHANGES,
+		(k) =>
+			k.retireNote(ACTOR, {
+				spaceId: "space",
+				projectId: "project",
+				note: KEPT,
+				by: BY,
+			}),
+	],
+	restoreNote: [
+		CHANGES,
+		(k) =>
+			k.restoreNote(ACTOR, {
+				spaceId: "space",
+				projectId: "project",
+				note: KEPT,
+			}),
+	],
+	moveNote: [
+		CHANGES,
+		(k) =>
+			k.moveNote(ACTOR, {
+				spaceId: "space",
+				projectId: "project",
+				note: KEPT,
+				scope: { kind: "project" },
 			}),
 	],
 	setLearnsFromRuns: [

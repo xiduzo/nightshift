@@ -1,34 +1,29 @@
 import {
-	ACCEPTED_LEARNINGS_DIR,
 	acceptedLearningDir,
 	formatPersonNote,
 	type LearningScope,
 	learningPreface,
-	learningScopeAt,
+	type NoteChange,
 	PROJECT_SCOPE,
 	parseLearningNotes,
-	parseLearnings,
 	proposedLearningAt,
 	proposedLearningOf,
 	sameLearningScope,
 } from "@nightshift/flows";
 import {
-	type KeptNote,
 	learningGone,
 	learningUnavailable,
 	proposedPath,
+	type WaitingChange,
 	type WaitingLearning,
 } from "./waiting";
 
 /**
  * The reads several use cases share: the proposed learnings the document
- * lists, the notes kept, and one proposed file by its name. Each takes
+ * lists, and one proposed file by its name. Each takes
  * what it reads as functions (the use case's ports), so the order of the
  * reads is here once.
  */
-
-/** Kept files each read compares with, at most: the newest. */
-export const MAX_KEPT_FILES = 500;
 
 type ContentRef = { kind: "content"; spaceId: string; sha256: string };
 
@@ -53,15 +48,17 @@ export type ListedLearning = Omit<WaitingLearning, "notes" | "nearTo"> & {
 	notes: string[] | null;
 };
 
-/** The notes of a proposed file's text, and the scope each is proposed for. */
+/** The notes of a proposed file's text, the scope each is proposed for and the kept note each changes. */
 function proposedNotes(text: string): {
 	notes: string[];
 	scopes: LearningScope[];
+	changes: (WaitingChange | null)[];
 } {
 	const notes = parseLearningNotes(text);
 	return {
 		notes: notes.map((note) => note.text),
 		scopes: notes.map((note) => note.scope),
+		changes: notes.map((note) => note.change && { ...note.change, note: null }),
 	};
 }
 
@@ -97,47 +94,11 @@ export async function listedLearnings(
 			...learning,
 			...(content
 				? proposedNotes(new TextDecoder().decode(content))
-				: { notes: null, scopes: [] }),
+				: { notes: null, scopes: [], changes: [] }),
 			proposedAt: entry.changedAt,
 		});
 	}
 	return learnings;
-}
-
-/** The notes kept in the project, of every scope, as this computer has them: the Host is not asked. */
-export async function keptNotes(
-	reads: Pick<ListedReads, "documents"> & {
-		status: Pick<ListedReads["status"], "spaceOf">;
-		archive: Pick<ListedReads["archive"], "here">;
-	},
-	projectId: string,
-): Promise<KeptNote[]> {
-	const { status, documents, archive } = reads;
-	const spaceId = await status.spaceOf(projectId);
-	if (spaceId === null) return [];
-	const prefix = `${ACCEPTED_LEARNINGS_DIR}/`;
-	const kept = [...(await documents.open(projectId)).entries()]
-		.filter(([path]) => path.startsWith(prefix) && path.endsWith(".md"))
-		.sort(([, a], [, b]) => b.changedAt - a.changedAt)
-		.slice(0, MAX_KEPT_FILES);
-	const notes = await Promise.all(
-		kept.map(async ([path, entry]) => {
-			const content = await archive.here
-				.read({ kind: "content", spaceId, sha256: entry.sha256 })
-				.catch(() => null);
-			if (!content) return [];
-			const scope = learningScopeAt(path) ?? PROJECT_SCOPE;
-			return parseLearnings(new TextDecoder().decode(content)).map(
-				(text): KeptNote => ({
-					id: path.slice(prefix.length),
-					text,
-					kept: true,
-					scope,
-				}),
-			);
-		}),
-	);
-	return notes.flat();
 }
 
 /**
@@ -197,30 +158,41 @@ export async function proposedFile<T>(
  * each note where it is proposed.
  *
  * `whole`: the file goes as it is, with every line of it, to the project.
- * That is a file with no line of a scope, kept for the project: what a
- * Command wrote there stays. Else only the notes go, under the lines
- * before the first note when the file is new (`head`).
+ * That is a file with no line of a scope and no line of a change, kept
+ * for the project: what a Command wrote there stays. Else only the notes
+ * go, under the lines before the first note when the file is new (`head`).
+ *
+ * `changes`: the kept notes its notes replace or retire (ADR 48). A note
+ * that retires a kept note is not kept: its text says why.
  */
 export function keptFileParts(
 	text: string,
 	scope?: LearningScope,
 ):
-	| { whole: true; scopes: [LearningScope] }
+	| { whole: true; scopes: [LearningScope]; changes: NoteChange[] }
 	| {
 			whole: false;
 			head: string;
 			scopes: LearningScope[];
+			changes: NoteChange[];
 			notesOf(scope: LearningScope): string;
 	  } {
-	const notes = parseLearningNotes(text).map((note) => ({
-		text: note.text,
-		proposed: note.scope,
-		scope: scope ?? note.scope,
-	}));
-	const moved = notes.some(
-		(note) => note.proposed.kind !== "project" || note.scope.kind !== "project",
-	);
-	if (!moved) return { whole: true, scopes: [PROJECT_SCOPE] };
+	const parsed = parseLearningNotes(text);
+	const changes = parsed.flatMap((note) => (note.change ? [note.change] : []));
+	const notes = parsed
+		.filter((note) => note.change?.kind !== "retires")
+		.map((note) => ({
+			text: note.text,
+			proposed: note.scope,
+			scope: scope ?? note.scope,
+		}));
+	const moved =
+		changes.length > 0 ||
+		notes.some(
+			(note) =>
+				note.proposed.kind !== "project" || note.scope.kind !== "project",
+		);
+	if (!moved) return { whole: true, scopes: [PROJECT_SCOPE], changes };
 	const scopes: LearningScope[] = [];
 	for (const note of notes) {
 		if (!scopes.some((known) => sameLearningScope(known, note.scope))) {
@@ -232,6 +204,7 @@ export function keptFileParts(
 		whole: false,
 		head: preface ? `${preface}\n\n` : "",
 		scopes,
+		changes,
 		notesOf: (of) =>
 			notes
 				.filter((note) => sameLearningScope(note.scope, of))

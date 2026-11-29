@@ -6,20 +6,28 @@ import {
 } from "@nightshift/flows";
 import type { Access } from "../../../access";
 import type { Actor } from "../../../contract";
+import {
+	changeTargets,
+	type NoteFiles,
+	retireKept,
+	type ScopeFlows,
+	scopeExists,
+	scopeUnknown,
+} from "../../kept";
 import type { KnowledgeDocuments, KnowledgeReconciler } from "../../sync";
 import { keptFileParts, proposedFile } from "../domain/proposed";
-import { scopeExists, scopeUnknown } from "../domain/scope";
-import { learningGone } from "../domain/waiting";
-import type { LearningFolder, ScopeFlows } from "./ports";
+import { learningGone, type NotePerson } from "../domain/waiting";
+import type { LearningFolder } from "./ports";
 
 const CHANGES_KNOWLEDGE: Permissions = { run: ["start"] };
 
 export type SettleLearningPorts = {
 	access: Pick<Access, "openSpace">;
-	folder: Pick<LearningFolder, "has" | "bytes" | "append" | "remove">;
+	folder: LearningFolder;
 	flows: ScopeFlows;
 	documents: Pick<KnowledgeDocuments, "open">;
 	holds: Pick<KnowledgeReconciler, "startStep">;
+	now: () => number;
 };
 
 /** One step's proposed learnings, by the name of its file, and what a person decided. */
@@ -28,6 +36,8 @@ export type SettleLearning = {
 	projectId: string;
 	id: string;
 	decision: "keep" | "delete";
+	/** Who decides: their name marks a kept note that a note of it retires. */
+	by: NotePerson;
 	/** Keep: the scope every note of it is kept for. Absent: each note for the scope it is proposed for. */
 	scope?: LearningScope;
 };
@@ -42,13 +52,18 @@ export type SettleLearning = {
  * waits, one whose content cannot be fetched now, and a scope that names
  * a flow or a node the project does not have: then nothing is kept.
  *
+ * A note of it can propose a change to a kept note (ADR 48). Keep then
+ * retires each kept note that a note of it replaces or retires, and a
+ * note that retires one is not kept. When one of those kept notes is
+ * gone, Keep is refused and nothing changes.
+ *
  * Refuses a Person who may not change knowledge (`access.openSpace`).
  */
 export const settleLearning =
 	(ports: SettleLearningPorts) =>
 	async (
 		actor: Actor,
-		{ spaceId, projectId, id, decision, scope }: SettleLearning,
+		{ spaceId, projectId, id, decision, by, scope }: SettleLearning,
 	): Promise<void> => {
 		await ports.access.openSpace(actor, { spaceId, need: CHANGES_KNOWLEDGE });
 		if (!proposedLearningOf(id)) throw learningGone();
@@ -67,6 +82,20 @@ export const settleLearning =
 				for (const each of parts.scopes) {
 					if (!scopeExists(each, flows)) throw scopeUnknown(each);
 				}
+				const files: NoteFiles = {
+					paths: (dir) => ports.folder.paths(projectId, dir),
+					text: (at) => ports.folder.text(projectId, at),
+					append: (at, text) => ports.folder.append(projectId, at, text),
+					write: (at, text) => ports.folder.write(projectId, at, text),
+					remove: (at) => ports.folder.remove(projectId, at),
+				};
+				// The kept notes it changes are found first: when one is gone, nothing is kept.
+				const retires = [];
+				for (const change of parts.changes) {
+					for (const target of await changeTargets(files, change)) {
+						retires.push({ target, replaced: change.kind === "replaces" });
+					}
+				}
 				for (const each of parts.scopes) {
 					const kept = `${acceptedLearningDir(each)}/${id}`;
 					if (parts.whole) {
@@ -79,6 +108,13 @@ export const settleLearning =
 						kept,
 						`${isNew ? parts.head : ""}${parts.notesOf(each)}`,
 					);
+				}
+				for (const { target, replaced } of retires) {
+					await retireKept(files, target, {
+						by: by.name,
+						at: ports.now(),
+						replaced,
+					});
 				}
 			}
 			await ports.folder.remove(projectId, path);

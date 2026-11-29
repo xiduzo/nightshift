@@ -159,6 +159,7 @@ export {
 	type AskedQuestion,
 	type AskLearner,
 	createKnowledgeFolderLocks,
+	type KeptLearning,
 	type Knowledge,
 	type KnowledgeEvaluation,
 	type KnowledgeFile,
@@ -171,6 +172,7 @@ export {
 	type KnowledgeUseReport,
 	type LinkLook,
 	measuredMeaning,
+	type RetiredLearning,
 	type WaitingLearning,
 	wireKnowledge,
 } from "./knowledge";

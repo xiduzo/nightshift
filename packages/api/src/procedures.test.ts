@@ -463,6 +463,15 @@ const screen = {
 	keys: { p256dh: "key", auth: "secret" },
 };
 const inEditor = { ...project, flowName: "fix", flow };
+/** One kept note and one retired note, by file and id (ADR 48). */
+const keptNote = {
+	file: "learnings/accepted/told-ada.md",
+	id: "0123456789abcdef",
+};
+const retiredNote = {
+	file: "learnings/retired/told-ada.md",
+	id: "0123456789abcdef",
+};
 const SAVE: Permissions = { flow: ["save"] };
 const START: Permissions = { run: ["start"] };
 const ADD: Permissions = { project: ["add"] };
@@ -476,6 +485,9 @@ const KNOWLEDGE_NEEDS: Record<string, Permissions> = {
 	settleLearning: START,
 	settleNote: START,
 	tellLearning: START,
+	retireNote: START,
+	restoreNote: START,
+	moveNote: START,
 	setLearnsFromRuns: START,
 	setMeaning: START,
 	markNotTopic: START,
@@ -634,11 +646,16 @@ const ROUTES: Route[] = [
 	route("knowledge.review", project, "session", "knowledge.review", [{ projectId: "p1", space: any }]),
 	route("knowledge.files", project, "session", "knowledge.listing", ["p1"]),
 	route("knowledge.learnings", project, "session", "knowledge.learnings", [{ projectIds: ["p1"] }]),
-	route("knowledge.keepLearning", learning, START, "knowledge.settleLearning", [ASKING, { spaceId: SPACE, projectId: "p1", id: "l1", decision: "keep" }]),
-	route("knowledge.deleteLearning", learning, START, "knowledge.settleLearning", [ASKING, { spaceId: SPACE, projectId: "p1", id: "l1", decision: "delete" }]),
+	route("knowledge.keepLearning", learning, START, "knowledge.settleLearning", [ASKING, { spaceId: SPACE, projectId: "p1", id: "l1", decision: "keep", by: like({ id: PERSON }) }]),
+	route("knowledge.deleteLearning", learning, START, "knowledge.settleLearning", [ASKING, { spaceId: SPACE, projectId: "p1", id: "l1", decision: "delete", by: like({ id: PERSON }) }]),
 	route("knowledge.settleNote", { ...project, learningId: "l1", index: 1, note: "One.", decision: "keep" }, START, "knowledge.settleNote", [ASKING, { spaceId: SPACE, projectId: "p1", note: { id: "l1", index: 1, note: "One." }, decision: "keep", by: like({ id: PERSON }) }]),
 	route("knowledge.tell", { ...project, note: " Two. " }, START, "knowledge.tellLearning", [ASKING, { spaceId: SPACE, projectId: "p1", note: "Two.", by: like({ id: PERSON }) }]),
 	route("knowledge.tell", { ...project, note: "Two.", replaces: { learningId: "l1", index: 0 } }, START, "knowledge.tellLearning", [ASKING, { spaceId: SPACE, projectId: "p1", note: "Two.", by: like({ id: PERSON }), replaces: { id: "l1", index: 0 } }]),
+	route("knowledge.keptLearnings", project, "session", "knowledge.keptLearnings", [{ projectId: "p1" }]),
+	route("knowledge.retiredLearnings", project, "session", "knowledge.retiredLearnings", [{ projectId: "p1" }]),
+	route("knowledge.retireNote", { ...project, ...keptNote }, START, "knowledge.retireNote", [ASKING, { spaceId: SPACE, projectId: "p1", note: keptNote, by: like({ id: PERSON }) }]),
+	route("knowledge.restoreNote", { ...project, ...retiredNote }, START, "knowledge.restoreNote", [ASKING, { spaceId: SPACE, projectId: "p1", note: retiredNote }]),
+	route("knowledge.moveNote", { ...project, ...keptNote, scope: { kind: "flow", flow: "night" } }, START, "knowledge.moveNote", [ASKING, { spaceId: SPACE, projectId: "p1", note: keptNote, scope: { kind: "flow", flow: "night" } }]),
 	route("knowledge.saveSource", { ...project, source: webSource }, SAVE, "knowledge.sources.save", [ASKING, { spaceId: SPACE, projectId: "p1", source: webSource, may: any }], { given: { knowledge: { sources: sourcesOf(SAVE) } } }),
 	route("knowledge.removeSource", { ...flowRef, removeFiles: false }, { flow: ["remove"] }, "knowledge.sources.remove", [ASKING, { spaceId: SPACE, projectId: "p1", name: "night", files: false, may: any }], { given: { knowledge: { sources: sourcesOf({ flow: ["remove"] }) } } }),
 	route("knowledge.syncSource", flowRef, START, "knowledge.sources.sync", [ASKING, { spaceId: SPACE, projectId: "p1", name: "night", startedBy: PERSON }], { given: { knowledge: { sources: sourcesOf(START) } } }),

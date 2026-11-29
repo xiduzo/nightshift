@@ -1,79 +1,19 @@
 import {
-	calledFlowNames,
-	type Flow,
-	type FlowSources,
-	isKitName,
 	isLearningScope,
-	kitFlow,
 	type LearningScope,
+	type NoteChange,
 	PROJECT_SCOPE,
-	parsedFlows,
+	type ProposedNote,
 } from "@nightshift/flows";
-import { Refusal } from "@nightshift/refusal";
 import type { LearningRun } from "./signals";
 
 /**
- * The scope of a learning (ADR 47), as the learnings decide it: whether a
- * scope names a flow and a node that the project has, the scope of a note
- * the Learner proposes, and how a note says its scope to the Learner. The
- * names and the folders are in `flows` (`learning-scope.ts`).
+ * The scope of a learning (ADR 47), as the look back at a run decides it:
+ * the scope of a note the Learner proposes, and how a note says its scope
+ * to the Learner. The names and the folders are in `flows`
+ * (`learning-scope.ts`). Whether a project has what a scope names is in
+ * `knowledge/kept` (`scopeExists`).
  */
-
-/** A flow by name, as a Call node finds it: a kit of this Night Shift, else a flow of the project. */
-function flowNamed(
-	flows: Record<string, Flow | null>,
-	name: string,
-): Flow | null {
-	if (isKitName(name)) return kitFlow(name) ?? null;
-	return Object.hasOwn(flows, name) ? (flows[name] ?? null) : null;
-}
-
-/** Whether `path` (node ids) leads from `flow` through Subflow nodes to a node. */
-function hasNode(
-	flows: Record<string, Flow | null>,
-	flow: Flow,
-	path: readonly string[],
-): boolean {
-	const [id, ...rest] = path;
-	const node = flow.nodes.find((each) => each.id === id);
-	if (!node) return false;
-	if (rest.length === 0) return true;
-	if (node.type !== "call") return false;
-	return calledFlowNames(node).some((name) => {
-		const called = flowNamed(flows, name);
-		return called !== null && hasNode(flows, called, rest);
-	});
-}
-
-/**
- * Whether the project has what a scope names: the flow, and for a node the
- * path from that flow through its Subflow nodes to the node. The project
- * itself always is.
- */
-export function scopeExists(
-	scope: LearningScope,
-	sources: FlowSources,
-): boolean {
-	if (scope.kind === "project") return true;
-	if (!isLearningScope(scope) || !Object.hasOwn(sources, scope.flow)) {
-		return false;
-	}
-	if (scope.kind === "flow") return true;
-	const flows = parsedFlows(sources);
-	const flow = flows[scope.flow];
-	return flow != null && hasNode(flows, flow, scope.node.split("/"));
-}
-
-/** The scope names a flow or a node the project does not have. */
-export const scopeUnknown = (scope: LearningScope) =>
-	new Refusal(
-		"invalid",
-		scope.kind === "node"
-			? `The flow "${scope.flow}" has no node "${scope.node}". Choose a node of the flow, the flow or the project.`
-			: scope.kind === "flow"
-				? `This project has no flow "${scope.flow}". Choose a flow of the project, or the project.`
-				: "Choose the project, a flow or a node.",
-	);
 
 /** A note as the Learner gives it: its text, and how far it holds. */
 export type LearnedNote = {
@@ -82,7 +22,15 @@ export type LearnedNote = {
 	scope?: "project" | "flow" | "node";
 	/** The id of that node, as the evidence names it. */
 	node?: string;
+	/**
+	 * The kept note it replaces or retires, by the id the evidence gives
+	 * (ADR 48). For `retires`, `text` is one sentence that says why.
+	 */
+	change?: NoteChange;
 };
+
+/** A kept note as the Learner reads it: its id, its words and its scope. */
+export type KnownKept = { id: string; text: string; scope: LearningScope };
 
 /**
  * The scope of a note the Learner proposes for a run: the project, the
@@ -112,6 +60,27 @@ export function learnedScope(
 	}
 	const ofNode: LearningScope = { kind: "node", flow, node: path.join("/") };
 	return isLearningScope(ofNode) ? ofNode : ofFlow;
+}
+
+/**
+ * A note of the Learner as it waits for a person, or null: it names a
+ * kept note the project does not have, so it is dropped. A new note has
+ * the scope the Learner chose (`learnedScope`). A note that replaces a
+ * kept note has the scope of that note. A note that retires one needs no
+ * scope: nothing of it is kept.
+ */
+export function proposedOf(
+	run: Pick<LearningRun, "flowName" | "steps">,
+	learned: LearnedNote,
+	kept: readonly KnownKept[],
+): ProposedNote | null {
+	const { text, change } = learned;
+	if (!change) return { text, scope: learnedScope(run, learned) };
+	const target = kept.find((note) => note.id === change.id);
+	if (!target) return null;
+	return change.kind === "retires"
+		? { text, change }
+		: { text, scope: target.scope, change };
 }
 
 /** A note with its scope in front, as the Learner reads the notes the project has. */

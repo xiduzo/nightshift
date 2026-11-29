@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Flow } from "@nightshift/flows";
+import { noteId } from "../../../contract";
 import {
 	inMemoryLearner,
 	inMemoryRunsToLearnFrom,
@@ -11,6 +12,22 @@ import { lookBackAtRun } from "./look-back-at-run";
 import type { ProposeFromRun } from "./propose-from-run";
 
 /** The use case lookBackAtRun, on in-memory adapters. Twins of `run-learnings.test.ts`. */
+
+/** The notes people kept in the project: one for the whole project, one for the flow. */
+const BUN = noteId("Use bun.");
+const VPN = noteId("The build needs the VPN.");
+const KEPT = [
+	{
+		id: BUN,
+		text: "Use bun.",
+		scope: { kind: "project" } as const,
+	},
+	{
+		id: VPN,
+		text: "The build needs the VPN.",
+		scope: { kind: "flow", flow: "nightly" } as const,
+	},
+];
 
 function step(id: string, outcome: string): LearningStep {
 	return {
@@ -44,7 +61,9 @@ function run(steps: LearningStep[]): EndedRun {
 	};
 }
 
-function setup(answer: LearnedNote[]) {
+async function setup(answer: LearnedNote[]) {
+	/** The notes the sessions of each run got, by the run's id. */
+	const given = new Map<string, string[]>();
 	const runs = inMemoryRunsToLearnFrom();
 	const learner = inMemoryLearner(answer);
 	const proposed: ProposeFromRun[] = [];
@@ -56,17 +75,20 @@ function setup(answer: LearnedNote[]) {
 		timeoutMs: 60_000,
 		queue: createLookQueue(),
 		learnsFromRuns: async ({ projectId }) => on.get(projectId) ?? true,
-		known: async () => ["Known."],
+		known: async () => ({ waiting: ["Known."], kept: KEPT }),
+		noteUses: async (_projectId, { runId }) => [
+			{ notes: given.get(runId) ?? [] },
+		],
 		proposeFromRun: async (request) => {
 			proposed.push(request);
 		},
 	});
-	return { runs, learner, proposed, on, lookBack };
+	return { runs, learner, proposed, on, lookBack, given };
 }
 
 describe("lookBackAtRun", () => {
 	test("a run with a signal gives the Learner its evidence, and proposes what it learned in the run's own file", async () => {
-		const { runs, learner, proposed, lookBack } = setup([
+		const { runs, learner, proposed, lookBack } = await setup([
 			{ text: "Run make first." },
 		]);
 		runs.runs.set("run-1", run([step("s1", "fail"), step("s2", "pass")]));
@@ -87,7 +109,7 @@ describe("lookBackAtRun", () => {
 	});
 
 	test("each note is proposed for the scope the Learner gives: the project, the flow, or a node of the run", async () => {
-		const { runs, proposed, lookBack } = setup([
+		const { runs, proposed, lookBack } = await setup([
 			{ text: "Of the project.", scope: "project" },
 			{ text: "Of the flow.", scope: "flow" },
 			{ text: "Of the node.", scope: "node", node: "build" },
@@ -109,7 +131,9 @@ describe("lookBackAtRun", () => {
 	});
 
 	test("a run without a signal writes nothing, and the Learner is not asked", async () => {
-		const { runs, learner, proposed, lookBack } = setup([{ text: "No." }]);
+		const { runs, learner, proposed, lookBack } = await setup([
+			{ text: "No." },
+		]);
 		runs.runs.set("run-1", run([step("s1", "pass")]));
 		expect(await lookBack({ spaceId: "s1", runId: "run-1" })).toEqual({
 			signals: [],
@@ -120,7 +144,7 @@ describe("lookBackAtRun", () => {
 	});
 
 	test("a project that turned it off gets nothing, whatever the run", async () => {
-		const { runs, learner, on, lookBack } = setup([{ text: "No." }]);
+		const { runs, learner, on, lookBack } = await setup([{ text: "No." }]);
 		on.set("p1", false);
 		runs.runs.set("run-1", run([step("s1", "fail"), step("s2", "pass")]));
 		expect(await lookBack({ spaceId: "s1", runId: "run-1" })).toEqual({
@@ -128,5 +152,49 @@ describe("lookBackAtRun", () => {
 			notes: [],
 		});
 		expect(learner.asked).toEqual([]);
+	});
+
+	test("the evidence marks the kept notes the agents of this run got, and no note of another run", async () => {
+		const { runs, learner, lookBack, given } = await setup([]);
+		runs.runs.set("run-1", run([step("s1", "fail"), step("s2", "pass")]));
+		given.set("run-1", [VPN]);
+		given.set("run-0", [BUN]);
+		await lookBack({ spaceId: "s1", runId: "run-1" });
+		const evidence = learner.asked[0]?.evidence ?? "";
+		expect(evidence).toContain(
+			`- ${VPN} (given to this run): [flow nightly] The build needs the VPN.`,
+		);
+		expect(evidence).toContain(`- ${BUN}: Use bun.`);
+	});
+
+	test("a note can replace or retire a kept note, and one that names a note that is gone is dropped", async () => {
+		const gone = noteId("Nobody kept this.");
+		const { runs, proposed, lookBack } = await setup([
+			{
+				text: "The build needs the VPN and the proxy.",
+				scope: "project",
+				change: { kind: "replaces", id: VPN },
+			},
+			{
+				text: "The project moved to pnpm.",
+				change: { kind: "retires", id: BUN },
+			},
+			{ text: "Better.", change: { kind: "replaces", id: gone } },
+			{ text: "It is wrong.", change: { kind: "retires", id: gone } },
+		]);
+		runs.runs.set("run-1", run([step("s1", "fail"), step("s2", "pass")]));
+		await lookBack({ spaceId: "s1", runId: "run-1" });
+		expect(proposed[0]?.notes).toEqual([
+			// It has the scope of the note it replaces, not the one the Learner gave.
+			{
+				text: "The build needs the VPN and the proxy.",
+				scope: { kind: "flow", flow: "nightly" },
+				change: { kind: "replaces", id: VPN },
+			},
+			{
+				text: "The project moved to pnpm.",
+				change: { kind: "retires", id: BUN },
+			},
+		]);
 	});
 });

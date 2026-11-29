@@ -15,6 +15,7 @@
  * | -------------------- | ---------------------------------------- | ----------------------------- |
  * | `learnings/proposed` | no                                       | no                            |
  * | `learnings/accepted` | no                                       | yes                           |
+ * | `learnings/retired`  | no                                       | no                            |
  * | `evals`              | no                                       | no                            |
  * | any other            | yes                                      | yes                           |
  *
@@ -29,6 +30,8 @@ const EVALS_DIR = "evals";
 export const PROPOSED_LEARNINGS_DIR = `${LEARNINGS_DIR}/proposed`;
 /** The learnings a person kept: agents read them. */
 export const ACCEPTED_LEARNINGS_DIR = `${LEARNINGS_DIR}/accepted`;
+/** The learnings a person retired (ADR 48): nobody reads them, and a person can restore one. */
+export const RETIRED_LEARNINGS_DIR = `${LEARNINGS_DIR}/retired`;
 /** The project's question set. */
 export const QUESTION_SET_FILE = `${EVALS_DIR}/questions.json`;
 /** The words people marked as not a topic on the Map. */
@@ -69,6 +72,11 @@ export function isProposedLearning(path: string): boolean {
 	return isAt(path, PROPOSED_LEARNINGS_DIR);
 }
 
+/** Whether a path is a retired learning, or their folder. */
+export function isRetiredLearning(path: string): boolean {
+	return isAt(path, RETIRED_LEARNINGS_DIR);
+}
+
 /** Whether a path is in the folder of the question set and the words that are not topics, or is it. */
 export function isQuestionSetPath(path: string): boolean {
 	return isAt(path, EVALS_DIR);
@@ -76,7 +84,11 @@ export function isQuestionSetPath(path: string): boolean {
 
 /** Whether no person and no agent reads a path, though it syncs like the rest. */
 export function isHiddenFromReaders(path: string): boolean {
-	return isProposedLearning(path) || isQuestionSetPath(path);
+	return (
+		isProposedLearning(path) ||
+		isRetiredLearning(path) ||
+		isQuestionSetPath(path)
+	);
 }
 
 /**

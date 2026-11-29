@@ -252,6 +252,7 @@ describe("a page's read", () => {
 		expect(embeddings.embedded).toBe(1);
 
 		await a.knowledge.settleLearning(NIGHT_SHIFT, {
+			by: { id: "person-ada", name: "Ada" },
 			spaceId: "space-1",
 			projectId: "p1",
 			id: "run-1.s1.md",

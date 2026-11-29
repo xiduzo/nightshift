@@ -1,11 +1,25 @@
-import type { AssistantUsage } from "@nightshift/flows";
+import {
+	type AssistantUsage,
+	isKeptNoteId,
+	type NoteChange,
+} from "@nightshift/flows";
 
 export const MAX_RUN_LEARNINGS = 5;
+
+/** What the evidence writes after the id of a kept note that the agents of the run got (`learningEvidence` of the engine). */
+const GIVEN_MARK = "given to this run";
 
 const LEARNING_LIMIT = 300;
 
 /** How far a note of the Learner holds: the project, the flow of the run, or one node of that flow. */
 const LEARNING_SCOPES = ["project", "flow", "node"] as const;
+
+/**
+ * What an item of the Learner's answer does (ADR 48): `add` a new note,
+ * `replace` a kept note with a better one, or `retire` a kept note that
+ * the run contradicts.
+ */
+const LEARNING_ACTIONS = ["add", "replace", "retire"] as const;
 
 export const LEARN_OUTPUT = {
 	type: "object",
@@ -18,6 +32,8 @@ export const LEARN_OUTPUT = {
 					note: { type: "string" },
 					scope: { type: "string", enum: LEARNING_SCOPES },
 					node: { type: "string" },
+					action: { type: "string", enum: LEARNING_ACTIONS },
+					kept: { type: "string" },
 				},
 				required: ["note", "scope"],
 				additionalProperties: false,
@@ -50,26 +66,40 @@ export function learnFromRunPrompt(evidence: string): string {
 		"- `flow`: it holds for this flow, and not for the other flows of the project.",
 		"- `project`: it holds for every flow of the project, such as a fact about its tools or its environment.",
 		"",
+		"# The notes people kept",
+		"",
+		`The run below lists the notes people kept, each with its id in front. "${GIVEN_MARK}" marks a note that the agents of this run got before they started. A person decides on each change you propose: you change nothing yourself.`,
+		"",
+		"- `replace`: a kept note is almost right, and this run shows a better one. Give the id of the kept note in `kept` and the full new note in `note`. Prefer this to a new note that says nearly the same.",
+		"- `retire`: this run contradicts a kept note. An agent had the note and the step still failed because the note is wrong, or a person answered against it. Give the id in `kept`, and write in `note` one sentence that says why. Use `project` as its scope.",
+		"- Retire a note only when the evidence of this run contradicts it. A note that this run did not need is not wrong.",
+		"- `add`: a new note. This is what an item is when it has no `action`.",
+		"",
 		"# How to work",
 		"",
 		"1. Read the run below: what went wrong, what fixed it, and what a person answered and why.",
 		"2. An answer of a person with a reason is the strongest evidence. Turn it into a rule the agents can follow.",
-		"3. Leave out what the learnings of the project already say, at any scope. A learning there with `[flow ...]` or `[node ...]` in front holds for that flow or node only.",
+		"3. Leave out what the notes of the project already say, at any scope: the notes people kept, and the notes that wait. A note there with `[flow ...]` or `[node ...]` in front holds for that flow or node only.",
 		"4. Do not guess. When the run shows no lesson, give no learnings. An empty list is a good answer.",
 		"",
 		"# The answer",
 		"",
-		`Report the learnings in \`data.learnings\`: a list of at most ${MAX_RUN_LEARNINGS}, each with its \`note\`, its \`scope\` and, for a node, its \`node\`. Write one sentence in the summary: what you looked at.`,
+		`Report the learnings in \`data.learnings\`: a list of at most ${MAX_RUN_LEARNINGS} items in total, each with its \`note\`, its \`scope\` and, for a node, its \`node\`. An item that replaces or retires a kept note also has its \`action\` and the id in \`kept\`. Write one sentence in the summary: what you looked at.`,
 		"",
 		evidence,
 	].join("\n");
 }
 
-/** One note of the Learner: its text, and how far it holds. `node`: the id of the node, for that scope. */
+/**
+ * One note of the Learner: its text, and how far it holds. `node`: the id
+ * of the node, for that scope. `change`: the kept note it replaces or
+ * retires. The text of a note that retires one says why.
+ */
 export type RunLearning = {
 	text: string;
 	scope?: (typeof LEARNING_SCOPES)[number];
 	node?: string;
+	change?: NoteChange;
 };
 
 export type RunLearnings =
@@ -82,7 +112,9 @@ const text = (value: unknown) =>
 /**
  * The notes of the Learner's answer, at most `MAX_RUN_LEARNINGS`, each cut
  * at its limit. A note with no scope it knows has none: the caller gives
- * it the flow of the run.
+ * it the flow of the run. An item that replaces a kept note without the
+ * id of one is a new note. An item that retires one without an id is left
+ * out: its text is a reason, not a learning.
  */
 export function reportedLearnings(data: unknown): RunLearning[] {
 	const list =
@@ -94,12 +126,28 @@ export function reportedLearnings(data: unknown): RunLearning[] {
 		.flatMap((item): RunLearning[] => {
 			const of =
 				typeof item === "object" && item !== null
-					? (item as { note?: unknown; scope?: unknown; node?: unknown })
+					? (item as {
+							note?: unknown;
+							scope?: unknown;
+							node?: unknown;
+							action?: unknown;
+							kept?: unknown;
+						})
 					: {};
 			const note = text(of.note);
 			if (note === "") return [];
 			const scope = LEARNING_SCOPES.find((known) => known === of.scope);
 			const node = text(of.node);
+			const kept = text(of.kept);
+			const kind =
+				of.action === "replace"
+					? "replaces"
+					: of.action === "retire"
+						? "retires"
+						: null;
+			const change: NoteChange | null =
+				kind && isKeptNoteId(kept) ? { kind, id: kept } : null;
+			if (kind === "retires" && !change) return [];
 			return [
 				{
 					text:
@@ -108,6 +156,7 @@ export function reportedLearnings(data: unknown): RunLearning[] {
 							: note,
 					...(scope ? { scope } : {}),
 					...(scope === "node" && node !== "" ? { node } : {}),
+					...(change ? { change } : {}),
 				},
 			];
 		})
