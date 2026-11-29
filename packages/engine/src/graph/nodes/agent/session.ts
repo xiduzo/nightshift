@@ -60,23 +60,36 @@ export function agentPrompt(node: AgentNode, tctx: StepHandle["tctx"]): string {
  * the whole folder (`knowledge`), only some folders of it
  * (`knowledgeOnly`), or nothing. A list travels in a field of its own, so
  * a Device that does not know it gives no knowledge, never the whole folder.
+ * With it goes where the step is (`knowledgeAt`), for a run of a flow.
  */
 function knowledgeOf(
+	ctx: Pick<StepContext, "run" | "callPath">,
 	node: AgentNode,
-	projectId: string,
-): Pick<SessionInput, "knowledge" | "knowledgeOnly"> {
+): Pick<SessionInput, "knowledge" | "knowledgeOnly" | "knowledgeAt"> {
 	if (node.knowledge === false) return {};
+	const { projectId, flowName } = ctx.run;
+	// Where the step is, as the memory of a node names it.
+	const at =
+		flowName === null
+			? {}
+			: {
+					knowledgeAt: {
+						flow: flowName,
+						node: [...ctx.callPath, node.id].join("/"),
+					},
+				};
 	if (Array.isArray(node.knowledge)) {
 		const folders = node.knowledge.flatMap(
 			(folder) => knowledgeFolderPath(folder) ?? [],
 		);
-		return { knowledgeOnly: { projectId, folders } };
+		return { knowledgeOnly: { projectId, folders }, ...at };
 	}
 	return {
 		knowledge: {
 			projectId,
 			...(node.knowledge === true ? { always: true } : {}),
 		},
+		...at,
 	};
 }
 
@@ -168,7 +181,7 @@ export async function runSession(
 		artifacts: { runId: ctx.run.id, stepId: step.stepId },
 		...(files.length > 0 ? { files } : {}),
 		// The project's knowledge folder on the Device that runs the step.
-		...knowledgeOf(node, ctx.run.projectId),
+		...knowledgeOf(ctx, node),
 		signal,
 		...(maxTurns !== null ? { maxTurns } : {}),
 		...(budgetUsd !== null ? { maxBudgetUsd: budgetUsd - spentBefore } : {}),

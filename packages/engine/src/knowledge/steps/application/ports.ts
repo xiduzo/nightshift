@@ -1,11 +1,32 @@
 import type { KnowledgePort, KnowledgeUse } from "@nightshift/agents/knowledge";
 import type { SessionContribution } from "@nightshift/agents/types";
+import type { KeptNoteItem } from "../domain/kept-notes";
 
 /**
- * The driven port of knowledge/steps, filled by another package
- * (`@filledBy`). The other parts of the knowledge a step reads, the use
- * cases take by their own types.
+ * The driven ports of knowledge/steps. `KeptNotes` has a real adapter, an
+ * in-memory adapter and a contract suite in `adapters/out/`. Another
+ * package fills `StepBrief` (`@filledBy`). The other parts of the
+ * knowledge a step reads, the use cases take by their own types.
  */
+
+/**
+ * The notes people kept in the projects' knowledge, read as a LangGraph
+ * long-term store reads (`BaseStore.search`): a namespace per scope
+ * (`scopeNamespace`), a key per note. The files of `learnings/accepted/`
+ * are the only place the notes are: each search reads them again. The
+ * real adapter is `langgraph-kept-notes.ts`.
+ */
+export type KeptNotes = {
+	/**
+	 * The notes whose namespace is `namespacePrefix` or under it, in the
+	 * order of their files and lines, at most `limit`. The prefix starts
+	 * with the project's id. No kept file: none.
+	 */
+	search(
+		namespacePrefix: string[],
+		options: { limit: number },
+	): Promise<KeptNoteItem[]>;
+};
 
 /**
  * What an agent is told of the knowledge, from `@nightshift/agents`.

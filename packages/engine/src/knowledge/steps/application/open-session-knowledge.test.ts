@@ -1,7 +1,7 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import type { AgentEvent } from "@nightshift/agents/types";
 import { inMemoryStepsPorts } from "../adapters/out/in-memory-neighbours";
-import { noteId } from "../domain/step-notes";
+import { noteId } from "../domain/kept-notes";
 import { openSessionKnowledge } from "./open-session-knowledge";
 
 /** The use case openSessionKnowledge, on in-memory adapters. */
@@ -19,13 +19,14 @@ async function collect<T>(events: AsyncIterable<T>): Promise<T[]> {
 	return all;
 }
 
-/** Puts a file in the project's folder, as a reconcile leaves it. */
+/** Puts a file in the project's folder, as a reconcile leaves it: the scan lists it, and the store reads it. */
 function put(
 	ports: ReturnType<typeof inMemoryStepsPorts>,
 	path: string,
 	text: string,
 ) {
 	ports.folders.put("p1", path, text);
+	ports.notes.put("p1", path, text);
 }
 
 /** A note as a person keeps it, on a day of November 2026. */
@@ -221,12 +222,133 @@ describe("openSessionKnowledge", () => {
 		]);
 	});
 
+	test("a step of a flow's run: the notes of its node, then of its flow, then of the project", async () => {
+		const ports = inMemoryStepsPorts();
+		put(ports, "learnings/accepted/told-ada.md", kept("Of the project.", 28));
+		put(
+			ports,
+			"learnings/accepted/flows/nightly/run-1.md",
+			kept("Of the flow.", 10),
+		);
+		put(
+			ports,
+			"learnings/accepted/flows/nightly/nodes/review/fix/run-1.md",
+			kept("Of the node, in a Subflow.", 1),
+		);
+		put(
+			ports,
+			"learnings/accepted/flows/nightly/nodes/check/run-1.md",
+			kept("Of another node.", 27),
+		);
+		put(
+			ports,
+			"learnings/accepted/flows/weekly/run-2.md",
+			kept("Of another flow.", 29),
+		);
+		const open = (knowledgeAt?: { flow: string; node: string }) =>
+			openSessionKnowledge(ports)({
+				request: {
+					knowledge: { projectId: "p1" },
+					...(knowledgeAt ? { knowledgeAt } : {}),
+				},
+			});
+
+		const knowledge = await open({ flow: "nightly", node: "review/fix" });
+		expect(ports.brief.sessions[0]?.notes).toEqual([
+			"Of the node, in a Subflow.",
+			"Of the flow.",
+			"Of the project.",
+		]);
+		expect(await collect(knowledge.events(stream()))).toEqual([
+			{
+				type: "knowledge",
+				projectId: "p1",
+				use: {
+					kind: "notes",
+					notes: [
+						noteId("Of the node, in a Subflow."),
+						noteId("Of the flow."),
+						noteId("Of the project."),
+					],
+					leftOut: 0,
+				},
+			},
+		]);
+
+		// A step of another flow gets no note of this flow, and a session outside a run the project's only.
+		await open({ flow: "weekly", node: "fix" });
+		expect(ports.brief.sessions[1]?.notes).toEqual([
+			"Of another flow.",
+			"Of the project.",
+		]);
+		await open();
+		expect(ports.brief.sessions[2]?.notes).toEqual(["Of the project."]);
+		// A place that names no flow and node gives the project's notes, and reads no other folder.
+		await open({ flow: "../x", node: "fix" });
+		expect(ports.brief.sessions[3]?.notes).toEqual(["Of the project."]);
+	});
+
+	test("some folders only: the notes of the scopes whose folders the list holds", async () => {
+		const ports = inMemoryStepsPorts();
+		put(ports, "learnings/accepted/told-ada.md", kept("Of the project.", 28));
+		put(
+			ports,
+			"learnings/accepted/flows/nightly/run-1.md",
+			kept("Of the flow.", 10),
+		);
+		put(
+			ports,
+			"learnings/accepted/flows/nightly/nodes/fix/run-1.md",
+			kept("Of the node.", 1),
+		);
+		const open = (folders: string[]) =>
+			openSessionKnowledge(ports)({
+				request: {
+					knowledgeOnly: { projectId: "p1", folders },
+					knowledgeAt: { flow: "nightly", node: "fix" },
+				},
+			});
+		// The whole folder of the kept notes holds the folders of the scopes too.
+		await open(["learnings/accepted"]);
+		expect(ports.brief.sessions[0]?.notes).toEqual([
+			"Of the node.",
+			"Of the flow.",
+			"Of the project.",
+		]);
+		await open(["learnings/accepted/flows/nightly"]);
+		expect(ports.brief.sessions[1]?.notes).toEqual([
+			"Of the node.",
+			"Of the flow.",
+		]);
+		await open(["books"]);
+		expect(ports.brief.sessions[2]?.notes).toEqual([]);
+	});
+
+	test("what a step of a flow's run proposes to learn is for that flow", async () => {
+		const ports = inMemoryStepsPorts();
+		ports.search.put("p1", "a.md", "A q.");
+		const knowledge = await openSessionKnowledge(ports)({
+			request: {
+				knowledge: { projectId: "p1" },
+				knowledgeAt: { flow: "nightly", node: "fix" },
+			},
+			step: { runId: "run-1", stepId: "s1" },
+		});
+		const report = {
+			type: "report",
+			outcome: "pass",
+			learnings: ["Run make first."],
+		} as AgentEvent;
+		await collect(knowledge.events(stream(report)));
+		expect(
+			ports.learnings.folder.read("p1", "learnings/proposed/run-1.s1.md"),
+		).toEndWith("- Run make first.\n  For the flow nightly.\n");
+	});
+
 	test("kept notes that cannot be read are left out: the step goes on", async () => {
 		const ports = inMemoryStepsPorts();
 		put(ports, "learnings/accepted/told-ada.md", kept("Run make first.", 20));
-		ports.folders.read = async () => {
-			throw new Error("no read");
-		};
+		ports.notes.fail(new Error("no read"));
 		const warn = spyOn(console, "warn").mockImplementation(() => {});
 		try {
 			const knowledge = await openSessionKnowledge(ports)({

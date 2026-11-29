@@ -1,6 +1,11 @@
 import type { KnowledgePort, KnowledgeUse } from "@nightshift/agents/knowledge";
 import type { AgentEvent } from "@nightshift/agents/types";
-import { knowledgeFolderPath } from "@nightshift/flows";
+import {
+	isLearningScope,
+	knowledgeFolderPath,
+	type LearningScope,
+	PROJECT_SCOPE,
+} from "@nightshift/flows";
 import type {
 	KnowledgeRequest,
 	KnowledgeUseEvent,
@@ -19,20 +24,21 @@ import type { Learnings } from "../../learnings";
 import type { KnowledgeSearch } from "../../search";
 import type { KnowledgeReconciler } from "../../sync";
 import {
-	keptNoteFiles,
-	NOTE_FILE_BYTES,
-	type StepNotes,
-	stepNotes,
-} from "../domain/step-notes";
-import type { StepBrief } from "./ports";
+	type KeptNoteItem,
+	MAX_NOTE_FILES,
+	scopeNamespace,
+} from "../domain/kept-notes";
+import { type StepNotes, stepNotes } from "../domain/step-notes";
+import type { KeptNotes, StepBrief } from "./ports";
 
 export type OpenSessionKnowledgePorts = {
 	holds: Pick<KnowledgeReconciler, "startStep">;
-	folders: Pick<KnowledgeFolders, "folder" | "scan" | "read">;
+	folders: Pick<KnowledgeFolders, "folder" | "scan">;
 	files: Pick<KnowledgeFiles, "writeIndex" | "openView">;
 	reader: Pick<KnowledgeReader, "read">;
 	search: Pick<KnowledgeSearch, "search" | "refresh">;
 	learnings: Pick<Learnings, "keepReported">;
+	notes: KeptNotes;
 	brief: Pick<StepBrief, "env" | "session">;
 };
 
@@ -57,6 +63,10 @@ const nothing = {
  * up with the folder from now on. It gets nothing when the request asks
  * for nothing.
  *
+ * The kept notes are those of the step's node, then of the run's top flow,
+ * then of the project (`knowledgeAt`, ADR 47). A session outside a flow's
+ * run gets the project's only.
+ *
  * With `knowledgeOnly`: a view of those folders instead, even when it is
  * empty, and the kept notes only of the files in it. The view goes when
  * the step ends. A view that cannot be made gives no knowledge, never the
@@ -68,7 +78,7 @@ export const openSessionKnowledge =
 		request,
 		step = {},
 	}: OpenSessionKnowledge): Promise<SessionKnowledge> => {
-		const { knowledgeOnly, knowledge } = request;
+		const { knowledgeOnly, knowledge, knowledgeAt: at } = request;
 		const asked = knowledgeOnly ?? knowledge;
 		if (!asked) return { ...nothing, done: async () => {} };
 		const { projectId } = asked;
@@ -94,15 +104,13 @@ export const openSessionKnowledge =
 					await hold.done();
 				}
 			};
-			const notes = await keptNotes(
-				ports,
-				projectId,
-				snapshot.readable.filter((file) => inFolders(file.path, only)),
-			);
+			// After the reconcile, which writes the kept files.
+			const notes = await keptNotes(ports, projectId, at, only);
 			return given(ports, {
 				projectId,
 				shown: view.path,
 				step,
+				...(at ? { flow: at.flow } : {}),
 				done,
 				notes,
 				only,
@@ -124,36 +132,55 @@ export const openSessionKnowledge =
 			return plain;
 		}
 		refreshSearch(ports, projectId, snapshot);
-		const notes = await keptNotes(ports, projectId, snapshot.readable);
+		const notes = await keptNotes(ports, projectId, at);
 		return given(ports, {
 			projectId,
 			shown: path,
 			step,
+			...(at ? { flow: at.flow } : {}),
 			done: hold.done,
 			notes,
 		});
 	};
 
 /**
- * The kept notes the session gets (ADR 46): of the kept files among those
- * it may read, as the reconcile left them in this computer's folder, the
- * newest first and within the limits of `stepNotes`. A file that went
- * since the look gives no note. Notes that cannot be read are left out:
- * the step goes on.
+ * The kept notes the session gets (ADR 46, ADR 47), read from the store
+ * of the kept files as the reconcile left them: those of the step's node,
+ * then of the run's top flow, then of the project, within the limits of
+ * `stepNotes`. With `only`: the notes of the files in those folders.
+ * Notes that cannot be read are left out: the step goes on.
  */
 async function keptNotes(
-	ports: Pick<OpenSessionKnowledgePorts, "folders">,
+	ports: Pick<OpenSessionKnowledgePorts, "notes">,
 	projectId: string,
-	files: FolderSnapshot["readable"],
+	at: KnowledgeRequest["knowledgeAt"],
+	only?: readonly string[],
 ): Promise<StepNotes> {
+	const scopes: LearningScope[] = [
+		...(at && isLearningScope({ kind: "node", ...at })
+			? [
+					{ kind: "node" as const, ...at },
+					{ kind: "flow" as const, flow: at.flow },
+				]
+			: []),
+		PROJECT_SCOPE,
+	];
 	try {
-		const texts = await Promise.all(
-			keptNoteFiles(files).map(async ({ path, changedAt }) => {
-				const file = await ports.folders.read(projectId, path, NOTE_FILE_BYTES);
-				return file ? [{ text: file.text, changedAt }] : [];
+		const found = await Promise.all(
+			scopes.map(async (scope): Promise<KeptNoteItem[]> => {
+				const namespace = scopeNamespace(projectId, scope);
+				const items = await ports.notes.search(namespace, {
+					limit: MAX_NOTE_FILES * MAX_NOTE_FILES,
+				});
+				// A flow's namespace is before its nodes' too: only its own notes.
+				return items.filter(
+					(item) =>
+						item.namespace.length === namespace.length &&
+						(!only || inFolders(item.value.file, only)),
+				);
 			}),
 		);
-		return stepNotes(texts.flat());
+		return stepNotes(found);
 	} catch (error) {
 		console.warn("The kept notes were left out:", error);
 		return { notes: [], leftOut: 0 };
@@ -214,7 +241,7 @@ async function* withUses(
  * What a session gets of the knowledge: `shown` in `NS_KNOWLEDGE`, to read
  * and in the line; the kept notes, and the event that says which it got;
  * the tools, in `only` when given; and for a step of a run, the learnings,
- * kept in the project's folder.
+ * kept in the project's folder as proposed for the run's flow.
  */
 function given(
 	ports: Pick<
@@ -225,12 +252,18 @@ function given(
 		projectId: string;
 		shown: string;
 		step: SessionStep;
+		/** The flow the run started from: what the step proposes to learn is for it. */
+		flow?: string;
 		done: () => Promise<void>;
 		notes: StepNotes;
 		only?: readonly string[];
 	},
 ): SessionKnowledge {
-	const { projectId, shown, step, done, notes, only } = session;
+	const { projectId, shown, step, flow, done, notes, only } = session;
+	const proposedFor: LearningScope | undefined =
+		flow !== undefined && isLearningScope({ kind: "flow", flow })
+			? { kind: "flow", flow }
+			: undefined;
 	const { runId, stepId } = step;
 	// The tools answer while the harness waits: their uses go out before its next event.
 	const uses: KnowledgeUseEvent[] = [];
@@ -267,6 +300,7 @@ function given(
 							events,
 							projectId,
 							step: { runId, ...(stepId !== undefined ? { stepId } : {}) },
+							...(proposedFor ? { scope: proposedFor } : {}),
 						}),
 				uses,
 			),

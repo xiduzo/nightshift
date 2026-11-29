@@ -63,6 +63,23 @@ describe("a scan", () => {
 		expect(snapshot.file("INDEX.md")).toBeUndefined();
 	});
 
+	test("the kept notes of a flow and of a node sync and are read, as the project's are", async () => {
+		await put("learnings/accepted/r0.md", "- kept");
+		await put("learnings/accepted/flows/nightly/r1.md", "- kept");
+		await put(
+			"learnings/accepted/flows/nightly/nodes/review/fix/r2.md",
+			"- kept",
+		);
+		const snapshot = await scanFolder(dir);
+		const kept = [
+			"learnings/accepted/flows/nightly/nodes/review/fix/r2.md",
+			"learnings/accepted/flows/nightly/r1.md",
+			"learnings/accepted/r0.md",
+		];
+		expect(paths(snapshot.files)).toEqual(kept);
+		expect(paths(snapshot.readable)).toEqual(kept);
+	});
+
 	test("the newest change counts a file that went from its folder, not what no reader sees", async () => {
 		const old = 1_600_000_000_000;
 		await put("wiki/a.md", "a", old);

@@ -265,6 +265,12 @@ const sessionFields = {
 	knowledgeOnly: z
 		.object({ projectId: z.string(), folders: z.array(z.string()) })
 		.optional(),
+	/**
+	 * Where the step is: the flow the run started from, and the node's path
+	 * through the Subflow nodes. The Device gives the kept notes of that
+	 * node and flow before the project's (ADR 47, version 4).
+	 */
+	knowledgeAt: z.object({ flow: z.string(), node: z.string() }).optional(),
 	/** The step's turn limit, and what is left of the run's budget. */
 	maxTurns: z.number().int().positive().optional(),
 	maxBudgetUsd: z.number().positive().optional(),

@@ -23,6 +23,16 @@ export type KnowledgeRequest = {
 	 * a Device that does not know it gives no knowledge, never the whole folder.
 	 */
 	knowledgeOnly?: { projectId: string; folders: string[] };
+	/**
+	 * Where the step is, as the memory of a node names it (`node_memory`):
+	 * the flow the run started from, and the node's path, the Subflow nodes
+	 * from that flow and then the node, joined with "/". The session gets
+	 * the kept notes of that node and of that flow before those of the
+	 * project (ADR 47), and what it proposes to learn is for that flow.
+	 * Absent: a session outside a flow's run, which gets the project's
+	 * notes only.
+	 */
+	knowledgeAt?: { flow: string; node: string };
 };
 
 /**
@@ -57,7 +67,7 @@ export type SessionStep = {
 
 /**
  * The kept notes a session got in its brief before it started (ADR 46):
- * the id of each note (`noteId` of `knowledge/steps`), newest first, and how
+ * the id of each note (`noteId` of `knowledge/steps`), in the order it got them, and how
  * many notes the limits left out.
  */
 type KnowledgeNotesGiven = {

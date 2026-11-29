@@ -19,18 +19,19 @@ import type { Learnings } from "../learnings";
 import type { PageReaders, ReaderSecret } from "../readers";
 import type { KnowledgeSearch } from "../search";
 import type { KnowledgeReconciler } from "../sync";
+import { langgraphKeptNotes } from "./adapters/out/langgraph-kept-notes";
 import { openCommandKnowledge } from "./application/open-command-knowledge";
 import { openSessionKnowledge } from "./application/open-session-knowledge";
 import type { StepBrief } from "./application/ports";
 
 /**
- * The wiring of knowledge/steps: the one place that fills its ports and
- * binds each use case to them.
+ * The wiring of knowledge/steps: the one place that builds its real
+ * adapter, fills its other ports and binds each use case to them.
  */
 
 /** What the knowledge gives knowledge/steps: the parts of it a step reads. */
 export type StepsDeps = {
-	folders: Pick<KnowledgeFolders, "folder" | "ensure" | "scan" | "read">;
+	folders: Pick<KnowledgeFolders, "folder" | "ensure" | "scan">;
 	/** The index and the views of the folders. */
 	files: Pick<KnowledgeFiles, "writeIndex" | "openView">;
 	reconciler: Pick<KnowledgeReconciler, "startStep">;
@@ -77,6 +78,7 @@ export function wireSteps(deps: StepsDeps): Steps {
 		reader: deps.reader,
 		search: deps.search,
 		learnings: deps.learnings,
+		notes: langgraphKeptNotes(deps.folders),
 		...(deps.readers ? { readers: deps.readers } : {}),
 		brief,
 	};

@@ -236,6 +236,58 @@ describe("the Agent node", () => {
 		expect(step?.knowledge).toEqual([]);
 	});
 
+	test("a step of a flow's run gets the notes of its node first, then of its flow, then of the project, in a Subflow too", async () => {
+		const { knowledge, folder } = testKnowledge(sandbox);
+		const accepted = join(folder("project-1"), "learnings", "accepted");
+		const keep = async (dir: string, note: string) => {
+			await mkdir(join(accepted, dir), { recursive: true });
+			await writeFile(join(accepted, dir, "run-1.md"), `- ${note}\n`);
+		};
+		await keep("", "Of the project.");
+		await keep("flows/nightly", "Of the flow.");
+		await keep("flows/nightly/nodes/review/fix", "Of the node fix.");
+		await keep("flows/weekly", "Of another flow.");
+		const harness = fakeHarness(reportingScript("pass"));
+		await walk(
+			sandbox,
+			flowOf(
+				[
+					agent("check"),
+					{
+						id: "review",
+						type: "call",
+						position: { x: 0, y: 0 },
+						flow: "fixes",
+						inputs: {},
+					},
+				],
+				[edge("e1", "check", "pass", "review")],
+			),
+			{
+				harness,
+				knowledge,
+				flowName: "nightly",
+				flows: {
+					fixes: flowOf([agent("fix")], [], {
+						inputs: [{ name: "task", type: "text", default: "the tests" }],
+					}),
+				},
+			},
+		);
+		const notes = (instructions?: string) =>
+			instructions?.split("Follow them:\n")[1]?.split("\n");
+		const [check, fix] = harness.calls;
+		expect(notes(check?.instructions)).toEqual([
+			"- Of the flow.",
+			"- Of the project.",
+		]);
+		expect(notes(fix?.instructions)).toEqual([
+			"- Of the node fix.",
+			"- Of the flow.",
+			"- Of the project.",
+		]);
+	});
+
 	test("the spend so far goes to the log, not to the transcript", async () => {
 		const usage = (outputTokens: number) => ({
 			type: "usage" as const,

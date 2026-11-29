@@ -4,6 +4,7 @@ import type { PageReaders } from "../../../readers";
 import { inMemorySearch } from "../../../search/adapters/out/in-memory-search";
 import { inMemorySync } from "../../../sync/adapters/out/in-memory-sync";
 import type { StepBrief } from "../../application/ports";
+import { inMemoryKeptNotes } from "./in-memory-kept-notes";
 
 /**
  * The in-memory adapters of the ports that another slice or package
@@ -94,6 +95,7 @@ export function inMemoryStepsPorts() {
 		reader,
 		search,
 		learnings,
+		notes: inMemoryKeptNotes(),
 		readers: stepPageReaders(events),
 		brief: inMemoryStepBrief(),
 	};

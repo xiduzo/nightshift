@@ -32,6 +32,7 @@ const OFFERED_FIELDS = {
 	files: "walker",
 	knowledge: "walker",
 	knowledgeOnly: "walker",
+	knowledgeAt: "walker",
 	maxTurns: "walker",
 	maxBudgetUsd: "walker",
 	// The profile it names, read by the admission.
@@ -51,6 +52,7 @@ const SESSION_FIELDS = {
 	files: "walker",
 	knowledge: "walker",
 	knowledgeOnly: "walker",
+	knowledgeAt: "walker",
 	maxTurns: "walker",
 	maxBudgetUsd: "walker",
 	harness: "walker",
