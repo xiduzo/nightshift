@@ -1,17 +1,23 @@
 import type { Permissions } from "@nightshift/auth";
-import { ACCEPTED_LEARNINGS_DIR, proposedLearningOf } from "@nightshift/flows";
+import {
+	acceptedLearningDir,
+	type LearningScope,
+	proposedLearningOf,
+} from "@nightshift/flows";
 import type { Access } from "../../../access";
 import type { Actor } from "../../../contract";
 import type { KnowledgeDocuments, KnowledgeReconciler } from "../../sync";
-import { proposedFile } from "../domain/proposed";
+import { keptFileParts, proposedFile } from "../domain/proposed";
+import { scopeExists, scopeUnknown } from "../domain/scope";
 import { learningGone } from "../domain/waiting";
-import type { LearningFolder } from "./ports";
+import type { LearningFolder, ScopeFlows } from "./ports";
 
 const CHANGES_KNOWLEDGE: Permissions = { run: ["start"] };
 
 export type SettleLearningPorts = {
 	access: Pick<Access, "openSpace">;
-	folder: Pick<LearningFolder, "bytes" | "append" | "remove">;
+	folder: Pick<LearningFolder, "has" | "bytes" | "append" | "remove">;
+	flows: ScopeFlows;
 	documents: Pick<KnowledgeDocuments, "open">;
 	holds: Pick<KnowledgeReconciler, "startStep">;
 };
@@ -22,15 +28,19 @@ export type SettleLearning = {
 	projectId: string;
 	id: string;
 	decision: "keep" | "delete";
+	/** Keep: the scope every note of it is kept for. Absent: each note for the scope it is proposed for. */
+	scope?: LearningScope;
 };
 
 /**
  * Keeps or deletes one step's proposed learnings, as the review of learnings
- * (`kit:knowledge/review-learnings`) does: keep adds the file to
- * `learnings/accepted/`, where agents read it, and both take it out of
- * `learnings/proposed/`. It holds the folder as a step does, so the change
+ * (`kit:knowledge/review-learnings`) does: keep adds its notes to
+ * `learnings/accepted/`, each in the folder of its scope, where agents
+ * read them, and both take the file out of `learnings/proposed/`. A file
+ * with no scope, kept for the project, goes whole. It holds the folder as a step does, so the change
  * goes to the Space when it ends, and the open screens hear of it. Refuses a name that is no proposed learning, one that no longer
- * waits, and one whose content cannot be fetched now.
+ * waits, one whose content cannot be fetched now, and a scope that names
+ * a flow or a node the project does not have: then nothing is kept.
  *
  * Refuses a Person who may not change knowledge (`access.openSpace`).
  */
@@ -38,7 +48,7 @@ export const settleLearning =
 	(ports: SettleLearningPorts) =>
 	async (
 		actor: Actor,
-		{ spaceId, projectId, id, decision }: SettleLearning,
+		{ spaceId, projectId, id, decision, scope }: SettleLearning,
 	): Promise<void> => {
 		await ports.access.openSpace(actor, { spaceId, need: CHANGES_KNOWLEDGE });
 		if (!proposedLearningOf(id)) throw learningGone();
@@ -50,11 +60,26 @@ export const settleLearning =
 				async () => (await ports.documents.open(projectId)).entries(),
 			);
 			if (decision === "keep") {
-				await ports.folder.append(
-					projectId,
-					`${ACCEPTED_LEARNINGS_DIR}/${id}`,
-					content,
-				);
+				const parts = keptFileParts(new TextDecoder().decode(content), scope);
+				const flows = parts.scopes.some((each) => each.kind !== "project")
+					? await ports.flows.flows(projectId)
+					: {};
+				for (const each of parts.scopes) {
+					if (!scopeExists(each, flows)) throw scopeUnknown(each);
+				}
+				for (const each of parts.scopes) {
+					const kept = `${acceptedLearningDir(each)}/${id}`;
+					if (parts.whole) {
+						await ports.folder.append(projectId, kept, content);
+						continue;
+					}
+					const isNew = !(await ports.folder.has(projectId, kept));
+					await ports.folder.append(
+						projectId,
+						kept,
+						`${isNew ? parts.head : ""}${parts.notesOf(each)}`,
+					);
+				}
 			}
 			await ports.folder.remove(projectId, path);
 		} finally {

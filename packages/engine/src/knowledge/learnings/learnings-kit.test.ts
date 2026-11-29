@@ -19,6 +19,7 @@ import {
 import { kitCommand } from "@nightshift/flows/testing";
 import { Refusal } from "@nightshift/refusal";
 import { NIGHT_SHIFT } from "../../contract";
+import { OF_FLOW, OF_NODE, PROJECT_FLOWS } from "./test-support";
 import { wireLearnings } from "./wire";
 
 /**
@@ -125,6 +126,7 @@ function learningsOver(
 		status: { spaceOf: async () => "space" },
 		holds: { startStep: async () => ({ done: async () => {} }) },
 		notifications: { learningsChanged: async () => {} },
+		flows: { flows: async () => PROJECT_FLOWS },
 	});
 }
 
@@ -132,6 +134,17 @@ const NEW_FILE = formatLearnings(["One.", "Two."], {
 	runId: "run-1",
 	isNew: true,
 });
+
+/** A run's file with a note for the project, for a flow and for a node of it (ADR 47). */
+const SCOPED_FILE = formatLearnings(
+	[
+		"Of the project.",
+		{ text: "Of the flow.", scope: OF_FLOW },
+		{ text: "Of the node.", scope: OF_NODE },
+		{ text: "Of the flow too.", scope: OF_FLOW },
+	],
+	{ runId: "run-1", isNew: true, by: "run" },
+);
 
 /** What each case starts from: the id both are asked to settle, and the folder. */
 const SETTLED: { name: string; id: string; tree: Tree }[] = [
@@ -181,6 +194,20 @@ const SETTLED: { name: string; id: string; tree: Tree }[] = [
 		tree: {
 			"learnings/proposed/run-1.s1.md": "- Later.\n",
 			"learnings/accepted/run-1.s1.md": "- Kept before.",
+		},
+	},
+	{
+		name: "a file with a note for each scope",
+		id: "run-1.md",
+		tree: { "learnings/proposed/run-1.md": SCOPED_FILE },
+	},
+	{
+		name: "a file with scopes, to add to what was kept for them",
+		id: "run-1.md",
+		tree: {
+			"learnings/proposed/run-1.md": SCOPED_FILE,
+			"learnings/accepted/run-1.md": "- Kept before.\n",
+			"learnings/accepted/flows/nightly/run-1.md": "- Kept before.\n",
 		},
 	},
 	{
@@ -297,7 +324,17 @@ describe.each(["keep", "delete"] as const)("%s, in both forms", (decision) => {
 		const path = `learnings/proposed/${id}`;
 		expect(left).not.toHaveProperty([path]);
 		const accepted = `learnings/accepted/${id}`;
-		if (decision === "keep") {
+		if (decision === "keep" && tree[path] === SCOPED_FILE) {
+			// Each note in the folder of its scope, and nothing of a scope in the kept text.
+			expect(left[accepted]).toEndWith("- Of the project.\n");
+			expect(left[`learnings/accepted/flows/nightly/${id}`]).toEndWith(
+				"- Of the flow.\n- Of the flow too.\n",
+			);
+			expect(
+				left[`learnings/accepted/flows/nightly/nodes/review/fix/${id}`],
+			).toEndWith("- Of the node.\n");
+			expect(Object.values(left).join("")).not.toContain("For the ");
+		} else if (decision === "keep") {
 			expect(left[accepted]).toBe(`${tree[accepted] ?? ""}${tree[path]}`);
 		} else {
 			expect(left[accepted]).toBe(tree[accepted] as never);
@@ -513,10 +550,31 @@ done`,
 		expect(gate.text).toBe(NEW_FILE);
 	});
 
+	test("keeps a file with scopes whole, for the project: its copy knows no scope", async () => {
+		const old = await folderOf({ "learnings/proposed/run-1.md": SCOPED_FILE });
+		await inShell(old, OLD.keep, { FILES: "run-1.md" });
+		const left = await treeOf(old);
+		expect(left["learnings/accepted/run-1.md"]).toBe(SCOPED_FILE);
+		expect(Object.keys(left).filter((path) => path.includes("flows"))).toEqual(
+			[],
+		);
+		// Every note of it is read as a note, and the lines of the scopes as none.
+		expect(parseLearnings(left["learnings/accepted/run-1.md"] ?? "")).toEqual([
+			"Of the project.",
+			"Of the flow.",
+			"Of the node.",
+			"Of the flow too.",
+		]);
+	});
+
 	test.each(["keep", "delete"] as const)(
 		"%s leaves the folder as the new form does",
 		async (decision) => {
-			for (const { id, tree } of SETTLED) {
+			// A file with scopes is the one difference: see the next test.
+			const plain = SETTLED.filter(
+				({ tree }) => !Object.values(tree).includes(SCOPED_FILE),
+			);
+			for (const { id, tree } of plain) {
 				const old = await folderOf(tree);
 				await inShell(old, OLD[decision], { FILES: id });
 				const current = await folderOf(tree);

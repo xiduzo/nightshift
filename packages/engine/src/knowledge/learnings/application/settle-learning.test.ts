@@ -4,6 +4,7 @@ import { Refusal } from "@nightshift/refusal";
 import { allowing } from "../../../access/adapters/out/in-memory-access";
 import { NIGHT_SHIFT } from "../../../contract";
 import { inMemoryLearningsPorts } from "../adapters/out/in-memory-neighbours";
+import { OF_FLOW, OF_NODE, PROJECT_FLOWS } from "../test-support";
 import { settleLearning } from "./settle-learning";
 
 /** The use case settleLearning, on in-memory adapters. Twins of "settle" in `learnings.test.ts`. */
@@ -104,5 +105,75 @@ describe("settleLearning", () => {
 				() => ports.sync.holds,
 			),
 		).toEqual(allowing("owner", "admin", "member"));
+	});
+
+	const SCOPED = formatLearnings(
+		[
+			"Of the project.",
+			{ text: "Of the flow.", scope: OF_FLOW },
+			{ text: "Of the node.", scope: OF_NODE },
+			{ text: "Of the flow too.", scope: OF_FLOW },
+		],
+		{ runId: "run-1", isNew: true },
+	);
+	const HEAD =
+		"# Learnings of run run-1\n\nWhat the agents of run run-1 proposed to learn about this project.\n\n";
+
+	test("keep puts each note in the folder of the scope it is proposed for, under the file's header", async () => {
+		const ports = inMemoryLearningsPorts();
+		ports.flows.sources.set("p1", PROJECT_FLOWS);
+		ports.folder.put("p1", PROPOSED, SCOPED);
+		await settleLearning(ports)(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+			id: "run-1.s1.md",
+			decision: "keep",
+		});
+		const kept = (dir: string) =>
+			ports.folder.read("p1", `learnings/accepted/${dir}run-1.s1.md`);
+		expect(kept("")).toBe(`${HEAD}- Of the project.\n`);
+		expect(kept("flows/nightly/")).toBe(
+			`${HEAD}- Of the flow.\n- Of the flow too.\n`,
+		);
+		expect(kept("flows/nightly/nodes/review/fix/")).toBe(
+			`${HEAD}- Of the node.\n`,
+		);
+		expect(ports.folder.read("p1", PROPOSED)).toBeUndefined();
+	});
+
+	test("keep with a scope puts every note there", async () => {
+		const ports = inMemoryLearningsPorts();
+		ports.flows.sources.set("p1", PROJECT_FLOWS);
+		ports.folder.put("p1", PROPOSED, TEXT);
+		await settleLearning(ports)(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+			id: "run-1.s1.md",
+			decision: "keep",
+			scope: OF_FLOW,
+		});
+		expect(
+			ports.folder.read("p1", "learnings/accepted/flows/nightly/run-1.s1.md"),
+		).toBe(`${HEAD}- One.\n- Two.\n`);
+		expect(
+			ports.folder.read("p1", "learnings/accepted/run-1.s1.md"),
+		).toBeUndefined();
+	});
+
+	test("refuses a scope the project does not have: nothing is kept, and the file still waits", async () => {
+		const ports = inMemoryLearningsPorts();
+		ports.folder.put("p1", PROPOSED, SCOPED);
+		const refusal = await refusalOf(
+			settleLearning(ports)(NIGHT_SHIFT, {
+				spaceId: "space-1",
+				projectId: "p1",
+				id: "run-1.s1.md",
+				decision: "keep",
+			}),
+		);
+		expect(refusal).toBeInstanceOf(Refusal);
+		expect((refusal as Refusal).kind).toBe("invalid");
+		expect([...ports.folder.files.keys()]).toEqual([`p1:${PROPOSED}`]);
+		expect(ports.sync.holds).toEqual(["hold p1", "done p1"]);
 	});
 });

@@ -35,13 +35,40 @@ describe("the prompt", () => {
 });
 
 describe("reportedLearnings", () => {
-	test("keeps strings, trimmed, at most five, each cut", () => {
+	test("keeps the notes, trimmed, at most five, each cut, with the scope each names", () => {
 		const long = "x".repeat(400);
 		expect(
 			reportedLearnings({
-				learnings: [" One\n two ", 3, "", "Three.", "4", "5", long, "7"],
+				learnings: [
+					{ note: " One\n two ", scope: "project" },
+					3,
+					"A string alone.",
+					{ note: "", scope: "flow" },
+					{ note: "Three.", scope: "flow" },
+					{ note: "4", scope: "node", node: " fix " },
+					{ note: "5", scope: "everywhere", node: "fix" },
+					{ note: long, scope: "node" },
+					{ note: "7", scope: "flow" },
+				],
 			}),
-		).toEqual(["One two", "Three.", "4", "5", `${"x".repeat(299)}…`]);
+		).toEqual([
+			{ text: "One two", scope: "project" },
+			{ text: "Three.", scope: "flow" },
+			{ text: "4", scope: "node", node: "fix" },
+			// A scope it does not know is none: the caller gives the run's flow.
+			{ text: "5" },
+			{ text: `${"x".repeat(299)}…`, scope: "node" },
+		]);
+	});
+
+	test("the prompt asks for the narrowest scope, and for notes that can be read alone", () => {
+		const prompt = learnFromRunPrompt(EVIDENCE);
+		expect(prompt).toContain("the narrowest scope that is true");
+		expect(prompt).toContain("It can be read alone.");
+		expect(LEARN_OUTPUT.properties.learnings.items.required).toEqual([
+			"note",
+			"scope",
+		]);
 	});
 
 	test("is empty for data of another shape", () => {
@@ -54,13 +81,17 @@ describe("learnFromRun", () => {
 	test("asks once with the evidence and the shape, and gives the learnings with the cost", async () => {
 		const sessions = inMemorySessions([
 			{ type: "usage", usage },
-			end({ learnings: ["Release only from Monday to Thursday."] }),
+			end({
+				learnings: [
+					{ note: "Release only from Monday to Thursday.", scope: "flow" },
+				],
+			}),
 		]);
 		expect(
 			await learnFromRun(sessions)({ evidence: EVIDENCE, via, signal }),
 		).toEqual({
 			kind: "learned",
-			notes: ["Release only from Monday to Thursday."],
+			notes: [{ text: "Release only from Monday to Thursday.", scope: "flow" }],
 			usage,
 		});
 		expect(sessions.asked).toEqual([

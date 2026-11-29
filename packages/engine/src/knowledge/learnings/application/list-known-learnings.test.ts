@@ -24,4 +24,28 @@ describe("listKnownLearnings", () => {
 		]);
 		expect(ports.archive.calls).toEqual([]);
 	});
+
+	test("a note of a flow or a node says its scope in front, waiting or kept", async () => {
+		const ports = inMemoryLearningsPorts();
+		const files: [string, string, number][] = [
+			[
+				"learnings/proposed/run-1.md",
+				"- Waits.\n  For the node review/fix of the flow nightly.\n- Waits too.\n",
+				2,
+			],
+			["learnings/accepted/told-ada.md", "- Kept.\n", 1],
+			["learnings/accepted/flows/nightly/run-0.md", "- Kept for it.\n", 1],
+		];
+		for (const [path, text, at] of files) {
+			await ports.sync.publish("p1", path, text, at, "here");
+		}
+		expect(
+			(await listKnownLearnings(ports)({ projectId: "p1" })).sort(),
+		).toEqual([
+			"Kept.",
+			"Waits too.",
+			"[flow nightly] Kept for it.",
+			"[node review/fix of flow nightly] Waits.",
+		]);
+	});
 });

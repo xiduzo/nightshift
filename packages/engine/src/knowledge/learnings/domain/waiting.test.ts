@@ -78,15 +78,24 @@ describe("noteIn", () => {
 describe("withNearTo", () => {
 	test("puts each list of close notes on its note, and none where none is close", () => {
 		const near = { id: "b.md", note: "B.", kept: true, similarity: 0.9 };
+		const project = { kind: "project" } as const;
 		const learnings = [
 			{
 				id: "a.md",
 				runId: "a",
 				stepId: null,
 				notes: ["A1.", "A2."],
+				scopes: [project, project],
 				proposedAt: 1,
 			},
-			{ id: "c.md", runId: "c", stepId: null, notes: ["C."], proposedAt: 2 },
+			{
+				id: "c.md",
+				runId: "c",
+				stepId: null,
+				notes: ["C."],
+				scopes: [project],
+				proposedAt: 2,
+			},
 		];
 		expect(withNearTo(learnings, [[], [near], []])).toEqual([
 			{ ...learnings[0], nearTo: [[], [near]] } as never,

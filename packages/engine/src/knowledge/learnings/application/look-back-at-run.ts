@@ -9,6 +9,7 @@ import {
 	runBefore,
 	TRANSCRIPT_LINES,
 } from "../domain/look-back";
+import { learnedScope } from "../domain/scope";
 import { type LearningRun, learningSignals } from "../domain/signals";
 import type { AskLearner, RunsToLearnFrom } from "./ports";
 import type { ProposeFromRun } from "./propose-from-run";
@@ -40,8 +41,9 @@ type SpaceRuns = ReturnType<RunsToLearnFrom["space"]>;
  * Looks back at one run that ended (ADR 37), after every look before it.
  * Only a run with a signal is read further: a run without one costs
  * nothing, no evidence and no model. The Learner gets the evidence and
- * gives at most five notes, which wait in the run's own file for a
- * person's Keep or Delete. A test run, a run that did not end and a
+ * gives at most five notes, each for the project, the run's flow or one
+ * node of it (ADR 47). They wait in the run's own file for a person's
+ * Keep or Delete. A test run, a run that did not end and a
  * project that turned it off get nothing.
  */
 export const lookBackAtRun =
@@ -84,13 +86,18 @@ async function look(
 		transcripts,
 		known: await ports.known({ projectId: run.projectId }),
 	});
-	const notes = await ports.learn({
+	const learned = await ports.learn({
 		evidence,
 		spaceId,
 		projectId: run.projectId,
 		runId: run.id,
 		signal,
 	});
+	// Each note for the scope the Learner chose: the run's flow when it chose none.
+	const notes = learned.map((note) => ({
+		text: note.text,
+		scope: learnedScope(run, note),
+	}));
 	await ports.proposeFromRun({
 		projectId: run.projectId,
 		runId: run.id,

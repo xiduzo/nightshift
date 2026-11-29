@@ -4,6 +4,7 @@ import type { Refusal } from "@nightshift/refusal";
 import { allowing } from "../../../access/adapters/out/in-memory-access";
 import { NIGHT_SHIFT } from "../../../contract";
 import { inMemoryLearningsPorts } from "../adapters/out/in-memory-neighbours";
+import { OF_FLOW, OF_NODE, PROJECT_FLOWS } from "../test-support";
 import { settleNote } from "./settle-note";
 
 /** The use case settleNote, on in-memory adapters. Twins of "one note at a time" in `learnings.test.ts`. */
@@ -19,8 +20,11 @@ const refusalOf = (work: Promise<unknown>) =>
 		(error: unknown) => error as Refusal,
 	);
 
-function setup(notes = ["One.", "Two."]) {
+function setup(
+	notes: Parameters<typeof formatLearnings>[0] = ["One.", "Two."],
+) {
 	const ports = inMemoryLearningsPorts();
+	ports.flows.sources.set("p1", PROJECT_FLOWS);
 	ports.folder.put(
 		"p1",
 		PROPOSED,
@@ -130,5 +134,92 @@ describe("settleNote", () => {
 				() => ports.sync.holds,
 			),
 		).toEqual(allowing("owner", "admin", "member"));
+	});
+
+	test("keeps a note for the scope it is proposed for, in that scope's folder", async () => {
+		const ports = setup([
+			{ text: "Of the flow.", scope: OF_FLOW },
+			{ text: "Of the node.", scope: OF_NODE },
+			"Of the project.",
+		]);
+		const keep = (note: string) =>
+			settleNote(ports)(NIGHT_SHIFT, {
+				spaceId: "space-1",
+				projectId: "p1",
+				note: { id: "run-1.s1.md", index: 0, note },
+				decision: "keep",
+				by: ADA,
+			});
+		await keep("Of the node.");
+		await keep("Of the flow.");
+		await keep("Of the project.");
+		const kept = (dir: string) =>
+			ports.folder.read("p1", `learnings/accepted/${dir}run-1.s1.md`) ?? "";
+		expect(kept("flows/nightly/nodes/review/fix/")).toEndWith(
+			"- Of the node.\n  Kept by Ada on 2023-11-14.\n",
+		);
+		expect(kept("flows/nightly/")).toEndWith(
+			"- Of the flow.\n  Kept by Ada on 2023-11-14.\n",
+		);
+		expect(kept("")).toEndWith(
+			"- Of the project.\n  Kept by Ada on 2023-11-14.\n",
+		);
+		// The line of the scope left with its note: the proposed file is gone.
+		expect(ports.folder.read("p1", PROPOSED)).toBeUndefined();
+	});
+
+	test("keeps a note for the scope the person names, whatever it is proposed for", async () => {
+		const ports = setup([{ text: "One.", scope: OF_NODE }]);
+		await settleNote(ports)(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+			note: { id: "run-1.s1.md", index: 0 },
+			decision: "keep",
+			by: ADA,
+			scope: { kind: "project" },
+		});
+		expect(ports.folder.read("p1", ACCEPTED)).toContain("- One.");
+	});
+
+	test("refuses a scope that names a flow or a node the project does not have: the note still waits", async () => {
+		const ports = setup([
+			{ text: "One.", scope: { kind: "flow", flow: "weekly" } },
+		]);
+		const settle = (
+			scope?: Parameters<ReturnType<typeof settleNote>>[1]["scope"],
+		) =>
+			refusalOf(
+				settleNote(ports)(NIGHT_SHIFT, {
+					spaceId: "space-1",
+					projectId: "p1",
+					note: { id: "run-1.s1.md", index: 0 },
+					decision: "keep",
+					by: ADA,
+					...(scope ? { scope } : {}),
+				}),
+			);
+		expect(await settle()).toMatchObject({
+			kind: "invalid",
+			message:
+				'This project has no flow "weekly". Choose a flow of the project, or the project.',
+		});
+		expect(
+			(await settle({ kind: "node", flow: "nightly", node: "deploy" }))?.kind,
+		).toBe("invalid");
+		expect(ports.folder.read("p1", PROPOSED)).toContain("- One.");
+		expect(
+			[...ports.folder.files.keys()].filter((path) =>
+				path.includes("accepted"),
+			),
+		).toEqual([]);
+		// A delete names no scope: it goes.
+		await settleNote(ports)(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+			note: { id: "run-1.s1.md", index: 0 },
+			decision: "delete",
+			by: ADA,
+		});
+		expect(ports.folder.read("p1", PROPOSED)).toBeUndefined();
 	});
 });

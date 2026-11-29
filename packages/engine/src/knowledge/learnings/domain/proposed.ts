@@ -1,12 +1,19 @@
 import {
 	ACCEPTED_LEARNINGS_DIR,
+	acceptedLearningDir,
 	formatPersonNote,
+	type LearningScope,
+	learningPreface,
+	learningScopeAt,
+	PROJECT_SCOPE,
+	parseLearningNotes,
 	parseLearnings,
 	proposedLearningAt,
 	proposedLearningOf,
+	sameLearningScope,
 } from "@nightshift/flows";
 import {
-	type ComparedNote,
+	type KeptNote,
 	learningGone,
 	learningUnavailable,
 	proposedPath,
@@ -46,6 +53,18 @@ export type ListedLearning = Omit<WaitingLearning, "notes" | "nearTo"> & {
 	notes: string[] | null;
 };
 
+/** The notes of a proposed file's text, and the scope each is proposed for. */
+function proposedNotes(text: string): {
+	notes: string[];
+	scopes: LearningScope[];
+} {
+	const notes = parseLearningNotes(text);
+	return {
+		notes: notes.map((note) => note.text),
+		scopes: notes.map((note) => note.scope),
+	};
+}
+
 /**
  * The proposed learnings the document lists, in its order. Notes are null
  * when the content cannot be read now. A Host that fails once is not asked
@@ -76,21 +95,23 @@ export async function listedLearnings(
 		});
 		learnings.push({
 			...learning,
-			notes: content ? parseLearnings(new TextDecoder().decode(content)) : null,
+			...(content
+				? proposedNotes(new TextDecoder().decode(content))
+				: { notes: null, scopes: [] }),
 			proposedAt: entry.changedAt,
 		});
 	}
 	return learnings;
 }
 
-/** The notes kept in the project, as this computer has them: the Host is not asked. */
+/** The notes kept in the project, of every scope, as this computer has them: the Host is not asked. */
 export async function keptNotes(
 	reads: Pick<ListedReads, "documents"> & {
 		status: Pick<ListedReads["status"], "spaceOf">;
 		archive: Pick<ListedReads["archive"], "here">;
 	},
 	projectId: string,
-): Promise<ComparedNote[]> {
+): Promise<KeptNote[]> {
 	const { status, documents, archive } = reads;
 	const spaceId = await status.spaceOf(projectId);
 	if (spaceId === null) return [];
@@ -105,11 +126,13 @@ export async function keptNotes(
 				.read({ kind: "content", spaceId, sha256: entry.sha256 })
 				.catch(() => null);
 			if (!content) return [];
+			const scope = learningScopeAt(path) ?? PROJECT_SCOPE;
 			return parseLearnings(new TextDecoder().decode(content)).map(
-				(text): ComparedNote => ({
+				(text): KeptNote => ({
 					id: path.slice(prefix.length),
 					text,
 					kept: true,
+					scope,
 				}),
 			);
 		}),
@@ -118,9 +141,10 @@ export async function keptNotes(
 }
 
 /**
- * Adds a note a person decided on to a file of `learnings/accepted/`,
- * with who decided and when (`at`). `preface`: the lines before the notes
- * of the file it came from, for a new file.
+ * Adds a note a person decided on to the file of that name in the folder
+ * of its scope under `learnings/accepted/`, with who decided and when
+ * (`at`). `preface`: the lines before the notes of the file it came from,
+ * for a new file.
  */
 export async function acceptNote(
 	folder: {
@@ -129,10 +153,15 @@ export async function acceptNote(
 	},
 	name: string,
 	note: string,
-	mark: { how: "told" | "kept"; by: { name: string }; at: number },
+	mark: {
+		how: "told" | "kept";
+		by: { name: string };
+		at: number;
+		scope: LearningScope;
+	},
 	preface?: string,
 ): Promise<void> {
-	const path = `${ACCEPTED_LEARNINGS_DIR}/${name}`;
+	const path = `${acceptedLearningDir(mark.scope)}/${name}`;
 	const isNew = !(await folder.has(path));
 	const text = formatPersonNote(
 		note,
@@ -159,4 +188,54 @@ export async function proposedFile<T>(
 	// Listed in the Space, but its content did not reach this folder.
 	if (!(await listed()).has(path)) throw learningGone();
 	throw learningUnavailable();
+}
+
+/**
+ * What a whole proposed file adds to `learnings/accepted/` when a person
+ * keeps it: for each scope, the notes to add to the file of that name in
+ * the scope's folder. `scope`: where the person keeps them all. Absent:
+ * each note where it is proposed.
+ *
+ * `whole`: the file goes as it is, with every line of it, to the project.
+ * That is a file with no line of a scope, kept for the project: what a
+ * Command wrote there stays. Else only the notes go, under the lines
+ * before the first note when the file is new (`head`).
+ */
+export function keptFileParts(
+	text: string,
+	scope?: LearningScope,
+):
+	| { whole: true; scopes: [LearningScope] }
+	| {
+			whole: false;
+			head: string;
+			scopes: LearningScope[];
+			notesOf(scope: LearningScope): string;
+	  } {
+	const notes = parseLearningNotes(text).map((note) => ({
+		text: note.text,
+		proposed: note.scope,
+		scope: scope ?? note.scope,
+	}));
+	const moved = notes.some(
+		(note) => note.proposed.kind !== "project" || note.scope.kind !== "project",
+	);
+	if (!moved) return { whole: true, scopes: [PROJECT_SCOPE] };
+	const scopes: LearningScope[] = [];
+	for (const note of notes) {
+		if (!scopes.some((known) => sameLearningScope(known, note.scope))) {
+			scopes.push(note.scope);
+		}
+	}
+	const preface = learningPreface(text);
+	return {
+		whole: false,
+		head: preface ? `${preface}\n\n` : "",
+		scopes,
+		notesOf: (of) =>
+			notes
+				.filter((note) => sameLearningScope(note.scope, of))
+				.map((note) => `- ${note.text}\n`)
+				.join(""),
+	};
 }

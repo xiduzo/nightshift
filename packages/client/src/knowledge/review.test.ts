@@ -51,6 +51,7 @@ describe("a task in one line", () => {
 					id: "one.md",
 					projectId: "p1",
 					notes: [],
+					scopes: [],
 					runId: "r",
 					stepId: null,
 					proposedAt: 1,

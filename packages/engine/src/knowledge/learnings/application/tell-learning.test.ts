@@ -4,6 +4,7 @@ import type { Refusal } from "@nightshift/refusal";
 import { allowing } from "../../../access/adapters/out/in-memory-access";
 import { NIGHT_SHIFT } from "../../../contract";
 import { inMemoryLearningsPorts } from "../adapters/out/in-memory-neighbours";
+import { OF_NODE, PROJECT_FLOWS } from "../test-support";
 import { tellLearning } from "./tell-learning";
 
 /** The use case tellLearning, on in-memory adapters. Twins of the told notes in `learnings.test.ts`. */
@@ -94,5 +95,42 @@ describe("tellLearning", () => {
 				() => ports.sync.holds,
 			),
 		).toEqual(allowing("owner", "admin", "member"));
+	});
+
+	test("a note told for a scope goes to the person's file in that scope's folder", async () => {
+		const ports = inMemoryLearningsPorts();
+		ports.flows.sources.set("p1", PROJECT_FLOWS);
+		await tellLearning(ports)(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+			note: "Ask Bo.",
+			by: ADA,
+			scope: OF_NODE,
+		});
+		expect(
+			ports.folder.read(
+				"p1",
+				"learnings/accepted/flows/nightly/nodes/review/fix/told-person-ada.md",
+			),
+		).toContain("- Ask Bo.\n  Told by Ada on 2023-11-14.\n");
+		expect(ports.folder.read("p1", TOLD)).toBeUndefined();
+	});
+
+	test("refuses a scope the project does not have, before it holds the folder", async () => {
+		const ports = inMemoryLearningsPorts();
+		ports.flows.sources.set("p1", PROJECT_FLOWS);
+		const refusal = await refusalOf(
+			tellLearning(ports)(NIGHT_SHIFT, {
+				spaceId: "space-1",
+				projectId: "p1",
+				note: "Ask Bo.",
+				by: ADA,
+				scope: { kind: "flow", flow: "weekly" },
+			}),
+		);
+		expect(refusal?.kind).toBe("invalid");
+		expect(refusal?.message).toContain('no flow "weekly"');
+		expect([...ports.folder.files.keys()]).toEqual([]);
+		expect(ports.sync.holds).toEqual([]);
 	});
 });

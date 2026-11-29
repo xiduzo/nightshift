@@ -320,6 +320,9 @@ async function makeDaemon(
 		(before) => before.stop(),
 	);
 
+	/** The engine, once `startDevices` made it: a restore or a Keep that asks before then waits for it. */
+	const madeEngine =
+		Promise.withResolvers<Pick<typeof engine, "keptWorkGone" | "flows">>();
 	/** Tells the open screens; set once the notifications below exist. */
 	let learningsChanged: (spaceId: string, projectId: string) => Promise<void> =
 		async () => {};
@@ -336,10 +339,12 @@ async function makeDaemon(
 		secrets: connections,
 		learningsChanged: (spaceId, projectId) =>
 			learningsChanged(spaceId, projectId),
+		// The scope of a kept note names a flow of the project: the engine reads them.
+		flows: {
+			flows: async (projectId) =>
+				(await madeEngine.promise).flows.flows(projectId),
+		},
 	});
-	/** The engine, once `startDevices` made it: a restore that asks before then waits for it. */
-	const madeEngine =
-		Promise.withResolvers<Pick<typeof engine, "keptWorkGone">>();
 	const { harnesses, decider, local } = wireLocalDevice({
 		computerAccess,
 		keptWorkGone: async (run) => (await madeEngine.promise).keptWorkGone(run),

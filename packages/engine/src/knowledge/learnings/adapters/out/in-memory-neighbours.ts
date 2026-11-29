@@ -1,3 +1,4 @@
+import type { FlowSources } from "@nightshift/flows";
 import { inMemoryAccess } from "../../../../access/adapters/out/in-memory-access";
 import type { TranscriptEntry } from "../../../../log";
 import { inMemorySearch } from "../../../search/adapters/out/in-memory-search";
@@ -6,8 +7,10 @@ import type {
 	AskLearner,
 	LearningsNotifications,
 	RunsToLearnFrom,
+	ScopeFlows,
 } from "../../application/ports";
 import type { EndedRun, RecentRun } from "../../domain/look-back";
+import type { LearnedNote } from "../../domain/scope";
 import { inMemoryLearningFolder } from "./in-memory-learning-folder";
 
 /**
@@ -35,6 +38,19 @@ export function inMemoryLearningsNotifications(): InMemoryLearningsNotifications
 			twin.told.push([spaceId, projectId]);
 			if (failure) throw failure.error;
 		},
+	};
+	return twin;
+}
+
+/** The flows of the projects, set by a test: `sources` by project id. */
+export type InMemoryScopeFlows = ScopeFlows & {
+	sources: Map<string, FlowSources>;
+};
+
+export function inMemoryScopeFlows(): InMemoryScopeFlows {
+	const twin: InMemoryScopeFlows = {
+		sources: new Map(),
+		flows: async (projectId) => twin.sources.get(projectId) ?? {},
 	};
 	return twin;
 }
@@ -91,10 +107,10 @@ export function inMemoryRunsToLearnFrom(): InMemoryRunsToLearnFrom {
 export type InMemoryLearner = {
 	learn: AskLearner;
 	asked: Parameters<AskLearner>[0][];
-	answer: string[];
+	answer: LearnedNote[];
 };
 
-export function inMemoryLearner(answer: string[] = []): InMemoryLearner {
+export function inMemoryLearner(answer: LearnedNote[] = []): InMemoryLearner {
 	const twin: InMemoryLearner = {
 		asked: [],
 		answer,
@@ -121,6 +137,7 @@ export function inMemoryLearningsPorts(
 		status: sync.status,
 		holds: sync.reconciler,
 		notifications: inMemoryLearningsNotifications(),
+		flows: inMemoryScopeFlows(),
 		closeNotes: search.closeNotes,
 		runs: inMemoryRunsToLearnFrom(),
 		learner: inMemoryLearner(),

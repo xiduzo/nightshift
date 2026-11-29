@@ -5,6 +5,7 @@ import {
 	inMemoryRunsToLearnFrom,
 } from "../adapters/out/in-memory-neighbours";
 import { createLookQueue, type EndedRun } from "../domain/look-back";
+import type { LearnedNote } from "../domain/scope";
 import type { LearningStep } from "../domain/signals";
 import { lookBackAtRun } from "./look-back-at-run";
 import type { ProposeFromRun } from "./propose-from-run";
@@ -43,7 +44,7 @@ function run(steps: LearningStep[]): EndedRun {
 	};
 }
 
-function setup(answer: string[]) {
+function setup(answer: LearnedNote[]) {
 	const runs = inMemoryRunsToLearnFrom();
 	const learner = inMemoryLearner(answer);
 	const proposed: ProposeFromRun[] = [];
@@ -65,21 +66,50 @@ function setup(answer: string[]) {
 
 describe("lookBackAtRun", () => {
 	test("a run with a signal gives the Learner its evidence, and proposes what it learned in the run's own file", async () => {
-		const { runs, learner, proposed, lookBack } = setup(["Run make first."]);
+		const { runs, learner, proposed, lookBack } = setup([
+			{ text: "Run make first." },
+		]);
 		runs.runs.set("run-1", run([step("s1", "fail"), step("s2", "pass")]));
 		runs.transcripts.set("run-1:s1", []);
 		const found = await lookBack({ spaceId: "s1", runId: "run-1" });
 		expect(found.signals.map((signal) => signal.kind)).toEqual(["fixed"]);
-		expect(found.notes).toEqual(["Run make first."]);
+		// A note with no scope is for the flow of the run.
+		const notes = [
+			{
+				text: "Run make first.",
+				scope: { kind: "flow", flow: "nightly" } as const,
+			},
+		];
+		expect(found.notes).toEqual(notes);
 		expect(learner.asked).toHaveLength(1);
 		expect(learner.asked[0]?.evidence).toContain("- Known.");
-		expect(proposed).toEqual([
-			{ projectId: "p1", runId: "run-1", notes: ["Run make first."] },
+		expect(proposed).toEqual([{ projectId: "p1", runId: "run-1", notes }]);
+	});
+
+	test("each note is proposed for the scope the Learner gives: the project, the flow, or a node of the run", async () => {
+		const { runs, proposed, lookBack } = setup([
+			{ text: "Of the project.", scope: "project" },
+			{ text: "Of the flow.", scope: "flow" },
+			{ text: "Of the node.", scope: "node", node: "build" },
+			{ text: "Of a node the run has not.", scope: "node", node: "deploy" },
+		]);
+		runs.runs.set("run-1", run([step("s1", "fail"), step("s2", "pass")]));
+		runs.transcripts.set("run-1:s1", []);
+		await lookBack({ spaceId: "s1", runId: "run-1" });
+		const flow = { kind: "flow", flow: "nightly" } as const;
+		expect(proposed[0]?.notes).toEqual([
+			{ text: "Of the project.", scope: { kind: "project" } as const },
+			{ text: "Of the flow.", scope: flow },
+			{
+				text: "Of the node.",
+				scope: { kind: "node", flow: "nightly", node: "build" } as const,
+			},
+			{ text: "Of a node the run has not.", scope: flow },
 		]);
 	});
 
 	test("a run without a signal writes nothing, and the Learner is not asked", async () => {
-		const { runs, learner, proposed, lookBack } = setup(["No."]);
+		const { runs, learner, proposed, lookBack } = setup([{ text: "No." }]);
 		runs.runs.set("run-1", run([step("s1", "pass")]));
 		expect(await lookBack({ spaceId: "s1", runId: "run-1" })).toEqual({
 			signals: [],
@@ -90,7 +120,7 @@ describe("lookBackAtRun", () => {
 	});
 
 	test("a project that turned it off gets nothing, whatever the run", async () => {
-		const { runs, learner, on, lookBack } = setup(["No."]);
+		const { runs, learner, on, lookBack } = setup([{ text: "No." }]);
 		on.set("p1", false);
 		runs.runs.set("run-1", run([step("s1", "fail"), step("s2", "pass")]));
 		expect(await lookBack({ spaceId: "s1", runId: "run-1" })).toEqual({

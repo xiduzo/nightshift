@@ -1,3 +1,4 @@
+import type { ProposedNote } from "@nightshift/flows";
 import type { KnowledgeReconciler } from "../../sync";
 import type { ProposeLearnings } from "./propose-learnings";
 
@@ -11,7 +12,7 @@ export type ProposeFromRunPorts = {
 export type ProposeFromRun = {
 	projectId: string;
 	runId: string;
-	notes: readonly string[];
+	notes: readonly (string | ProposedNote)[];
 };
 
 /**

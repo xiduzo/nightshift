@@ -16,6 +16,7 @@ const learning = (id: string): ProjectLearning => ({
 	id,
 	projectId: "p1",
 	notes: ["A note."],
+	scopes: [{ kind: "project" }],
 	runId: "r",
 	stepId: null,
 	proposedAt: 1,

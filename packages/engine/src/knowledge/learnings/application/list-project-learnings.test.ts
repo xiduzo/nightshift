@@ -10,6 +10,7 @@ const learning = (id: string, proposedAt: number): WaitingLearning => ({
 	runId: "run-1",
 	stepId: null,
 	notes: ["A note."],
+	scopes: [{ kind: "project" }],
 	proposedAt,
 });
 

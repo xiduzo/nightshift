@@ -37,6 +37,7 @@ function knowledge() {
 		folderLocks: createKnowledgeFolderLocks(),
 		device: { id: sandbox.deviceId, name: "test" },
 		notifications: { learningsChanged: async () => {} },
+		flows: { flows: async () => ({}) },
 	});
 	return { built, asked };
 }

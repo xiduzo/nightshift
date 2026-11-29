@@ -1,3 +1,4 @@
+import type { ProposedNote } from "@nightshift/flows";
 import type { LearningRun, LearningSignal } from "./signals";
 
 /**
@@ -24,8 +25,8 @@ export type RecentRun = {
 /** What one look at a run found. */
 export type RunLookBack = {
 	signals: LearningSignal[];
-	/** The notes proposed. Empty: none, or the run was not looked at. */
-	notes: string[];
+	/** The notes proposed, each with its scope. Empty: none, or the run was not looked at. */
+	notes: ProposedNote[];
 };
 
 /** Runs of the project the search for the run before reads, newest first. */

@@ -1,7 +1,8 @@
 import {
+	type LearningScope,
 	learningPreface,
 	PROPOSED_LEARNINGS_DIR,
-	parseLearnings,
+	parseLearningNotes,
 	proposedLearningAt,
 	withoutNote,
 } from "@nightshift/flows";
@@ -19,7 +20,7 @@ import { Refusal } from "@nightshift/refusal";
  * two Devices, and the reconcile keeps one change of a path, the later
  * one. Files of their own keep both.
  *
- * The file's text and the path rule are in `flows` (`learning-file.ts`,
+ * The file's text, the path rule and the scopes are in `flows` (`learning-file.ts`, `learning-scope.ts`,
  * `layout.ts`), because the agents' reports, the web app and the shell of
  * `kit:knowledge/review-learnings` need them too. That kit is the second
  * form of `settle`: `learnings-kit.test.ts` runs both.
@@ -37,8 +38,11 @@ export type NearNote = {
 	similarity: number;
 };
 
-/** A note the search compares: one that waits, or one a person kept. */
+/** A note the search compares: one that waits, or one a person kept. `id`: its file, under its folder. */
 export type ComparedNote = { id: string; text: string; kept: boolean };
+
+/** A kept note with the scope its file's folder gives it. */
+export type KeptNote = ComparedNote & { scope: LearningScope };
 
 /** One step's proposed learnings that wait for a person, as the review lists them. */
 export type WaitingLearning = {
@@ -50,6 +54,12 @@ export type WaitingLearning = {
 	stepId: string | null;
 	/** What the agent proposed to learn, one note each. Empty: its text cannot be read now. */
 	notes: string[];
+	/**
+	 * The scope each note is proposed for, one per note of `notes`, in
+	 * their order (ADR 47): the project, a flow or a node. Keep puts the
+	 * note there unless the person names another.
+	 */
+	scopes: LearningScope[];
 	/** Epoch ms: when the step last added to it. */
 	proposedAt: number;
 	/**
@@ -125,22 +135,33 @@ export function byNewest(
 
 /**
  * One note of a proposed file's text: found by its text when the person
- * saw one, else by its place. Gives the note, the file's lines before its
- * notes, and the file without it. Refuses a note the file no longer has.
+ * saw one, else by its place. Gives the note, the scope it is proposed
+ * for, the file's lines before its notes, and the file without it. Refuses
+ * a note the file no longer has.
  */
 export function noteIn(
 	text: string,
 	at: WaitingNote,
-): { note: string; preface: string; rest: { text: string; notes: number } } {
-	const notes = parseLearnings(text);
+): {
+	note: string;
+	scope: LearningScope;
+	preface: string;
+	rest: { text: string; notes: number };
+} {
+	const notes = parseLearningNotes(text);
 	const index =
-		at.note === undefined || notes[at.index] === at.note
+		at.note === undefined || notes[at.index]?.text === at.note
 			? at.index
-			: notes.indexOf(at.note);
+			: notes.findIndex((note) => note.text === at.note);
 	const note = notes[index];
 	const rest = withoutNote(text, index);
 	if (note === undefined || rest === null) throw noteGone();
-	return { note, preface: learningPreface(text), rest };
+	return {
+		note: note.text,
+		scope: note.scope,
+		preface: learningPreface(text),
+		rest,
+	};
 }
 
 /**

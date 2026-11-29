@@ -13,6 +13,7 @@ import type {
 } from "@nightshift/engine";
 import {
 	knowledgeSourceSchema,
+	type LearningScope,
 	pageReaderSettingSchema,
 } from "@nightshift/flows";
 import { z } from "zod";
@@ -106,6 +107,23 @@ export const knowledgeSchema = z.object({
 });
 export type KnowledgePage = z.infer<typeof knowledgeSchema>;
 
+/**
+ * The scope of a learning (ADR 47): the project, one of its flows by name,
+ * or one node of a flow, by its path from that flow through the Subflow
+ * nodes ("review/fix").
+ */
+export const learningScopeSchema = exact<LearningScope>()(
+	z.discriminatedUnion("kind", [
+		z.object({ kind: z.literal("project") }),
+		z.object({ kind: z.literal("flow"), flow: z.string().min(1).max(60) }),
+		z.object({
+			kind: z.literal("node"),
+			flow: z.string().min(1).max(60),
+			node: z.string().min(1).max(1000),
+		}),
+	]),
+);
+
 /** One step's proposed learnings that wait for a person: keep them or delete them. */
 const waitingLearningSchema = exact<WaitingLearning>()(
 	z.object({
@@ -117,6 +135,8 @@ const waitingLearningSchema = exact<WaitingLearning>()(
 		stepId: z.string().nullable(),
 		/** What the agent proposed to learn, one note each. Empty: the text cannot be read now. */
 		notes: z.array(z.string()),
+		/** The scope each note is proposed for, one per note, in their order: the project, a flow or a node (ADR 47). */
+		scopes: z.array(learningScopeSchema),
 		/** Epoch ms: when the step last added to it. */
 		proposedAt: z.number(),
 		/** The notes close to each note, one list per note, in their order. Absent: none. */

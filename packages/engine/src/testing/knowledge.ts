@@ -40,6 +40,8 @@ export function testKnowledge(
 		folderLocks?: KnowledgeFolderLocks;
 		/** The Replica's synced documents, as its Link syncs them. Default: its own over `db`. */
 		synced?: SyncedDocuments;
+		/** The flows of the projects, which a scope of a note names. Default: no project has a flow. */
+		flows?: KnowledgeDeps["flows"];
 	} = {},
 ) {
 	const {
@@ -47,6 +49,7 @@ export function testKnowledge(
 		synced = createSyncedDocuments({ db: sandbox.db }),
 		folderLocks = createKnowledgeFolderLocks(),
 		notifications = { learningsChanged: async () => {} },
+		flows = { flows: async () => ({}) },
 		...rest
 	} = options;
 	const access = wireAccess({
@@ -78,6 +81,7 @@ export function testKnowledge(
 		folderLocks,
 		device: { id: sandbox.deviceId, name: "test" },
 		notifications,
+		flows,
 		...rest,
 	});
 	endsWith(sandbox.db, async () => knowledge.close());

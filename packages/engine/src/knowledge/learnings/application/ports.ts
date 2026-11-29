@@ -1,6 +1,8 @@
+import type { FlowSources } from "@nightshift/flows";
 import type { Actor } from "../../../contract";
 import type { TranscriptEntry } from "../../../log";
 import type { EndedRun } from "../domain/look-back";
+import type { LearnedNote } from "../domain/scope";
 
 /**
  * The driven ports of knowledge/learnings. A port of its own has a real adapter,
@@ -31,6 +33,15 @@ export type LearningFolder = {
 	write(projectId: string, path: string, text: string): Promise<void>;
 	/** Removes the file. No file: nothing happens. */
 	remove(projectId: string, path: string): Promise<void>;
+};
+
+/**
+ * The flows of a project, by name: a scope of a note must name a flow and
+ * a node of them (ADR 47).
+ * @filledBy engine/flows
+ */
+export type ScopeFlows = {
+	flows(projectId: string): Promise<FlowSources>;
 };
 
 /**
@@ -81,7 +92,8 @@ export type RunsToLearnFrom = {
 
 /**
  * What the Learner is asked: the evidence of one run, and where its cost
- * goes. The Learner is a built-in agent of this computer.
+ * goes. It answers the notes, each with how far it holds. The Learner is
+ * a built-in agent of this computer.
  * @filledBy daemon
  */
 export type AskLearner = (input: {
@@ -90,4 +102,4 @@ export type AskLearner = (input: {
 	projectId: string;
 	runId: string;
 	signal: AbortSignal;
-}) => Promise<string[]>;
+}) => Promise<LearnedNote[]>;

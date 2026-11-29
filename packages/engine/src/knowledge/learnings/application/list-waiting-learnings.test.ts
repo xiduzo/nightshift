@@ -30,6 +30,29 @@ async function setup(
 }
 
 describe("listWaitingLearnings", () => {
+	test("each note has the scope it is proposed for, and the project when no line says", async () => {
+		const ports = await setup({
+			"learnings/proposed/run-1.md": {
+				text: "- Of the flow.\n  For the flow nightly.\n- Of the project.\n- Of the node.\n  For the node review/fix of the flow nightly.\n",
+				at: 1,
+			},
+		});
+		const [learning] = await listWaitingLearnings(ports)({
+			projectId: "p1",
+			onlyHere: true,
+		});
+		expect(learning?.notes).toEqual([
+			"Of the flow.",
+			"Of the project.",
+			"Of the node.",
+		]);
+		expect(learning?.scopes).toEqual([
+			{ kind: "flow", flow: "nightly" },
+			{ kind: "project" },
+			{ kind: "node", flow: "nightly", node: "review/fix" },
+		]);
+	});
+
 	test("a file with any other name does not wait, and the newest come first", async () => {
 		const ports = await setup({
 			"learnings/proposed/run-1.s1.md": { text: "- One.\n", at: 1 },
@@ -47,6 +70,7 @@ describe("listWaitingLearnings", () => {
 				runId: "run-2",
 				stepId: "s1",
 				notes: ["Two."],
+				scopes: [{ kind: "project" }],
 				proposedAt: 2,
 			},
 			{
@@ -54,6 +78,7 @@ describe("listWaitingLearnings", () => {
 				runId: "run-1",
 				stepId: "s1",
 				notes: ["One."],
+				scopes: [{ kind: "project" }],
 				proposedAt: 1,
 			},
 		]);

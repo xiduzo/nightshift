@@ -90,6 +90,7 @@ export async function knowledgeDevice(
 				told.push([spaceId, projectId]);
 			},
 		},
+		flows: { flows: async () => ({}) },
 	});
 	/** One more reconciler over this Device's folder and documents. */
 	const newReconciler = (

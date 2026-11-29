@@ -7,6 +7,7 @@
 export type {
 	AskLearner,
 	LearningsNotifications,
+	ScopeFlows,
 } from "./application/ports";
 export type {
 	ProjectLearning,

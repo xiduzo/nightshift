@@ -36,6 +36,8 @@ export async function wireDaemonKnowledge(deps: {
 	secrets: ConfigStores["connections"];
 	/** Tells the open screens; set once the notifications exist. */
 	learningsChanged: (spaceId: string, projectId: string) => Promise<void>;
+	/** The flows of the projects: the scope of a kept note names a flow and a node of them. */
+	flows: KnowledgeDeps["flows"];
 }) {
 	const { env, slots, dataDir, settings, secrets } = deps;
 	/**
@@ -103,6 +105,7 @@ export async function wireDaemonKnowledge(deps: {
 					learningsChanged: (spaceId, projectId) =>
 						deps.learningsChanged(spaceId, projectId),
 				},
+				flows: deps.flows,
 			});
 		},
 		(before) => before.close(),

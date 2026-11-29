@@ -37,7 +37,14 @@ function deps(over: Partial<LearnerDeps> = {}) {
 				kind: "made",
 				data: {
 					summary: "Read the Gate.",
-					data: { learnings: ["Release only from Monday to Thursday."] },
+					data: {
+						learnings: [
+							{
+								note: "Release only from Monday to Thursday.",
+								scope: "flow",
+							},
+						],
+					},
 				},
 				costUsd: 0.001,
 			};
@@ -64,7 +71,7 @@ describe("createLearner", () => {
 	test("the model the person chose answers, and its cost goes to the run's Space", async () => {
 		const { learn, kept, asked } = deps();
 		expect(await learn(input)).toEqual([
-			"Release only from Monday to Thursday.",
+			{ text: "Release only from Monday to Thursday.", scope: "flow" },
 		]);
 		expect(asked[0]).toContain("never on Fridays");
 		expect(kept).toEqual([

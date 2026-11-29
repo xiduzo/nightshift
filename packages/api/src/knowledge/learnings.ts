@@ -4,7 +4,7 @@ import { output } from "../output";
 import { protectedProcedure } from "../procedures";
 import { projectIn } from "../projects";
 import { knowledgeProcedure, MAY, projectInput } from "./access";
-import { listedLearningSchema } from "./schemas";
+import { learningScopeSchema, listedLearningSchema } from "./schemas";
 
 /** One step's proposed learnings that wait, in a project of the Space. */
 const learningInput = projectInput.extend({ id: z.string().min(1).max(300) });
@@ -71,10 +71,12 @@ export const knowledgeLearnings = {
 	 * review of learnings does, it changes the knowledge, so it asks a
 	 * role that may start runs (ADR 4).
 	 */
-	keepLearning: knowledgeProcedure(learningInput)
+	keepLearning: knowledgeProcedure(
+		learningInput.extend({ scope: learningScopeSchema.optional() }),
+	)
 		.route({
 			summary:
-				"Keeps the learnings of one step in the project's knowledge, where agents read them.",
+				"Keeps the learnings of one step in the project's knowledge, where agents read them: each note for the scope it is proposed for, or all for the scope given.",
 		})
 		.output(output(z.void()))
 		.handler(({ context, input }) =>
@@ -83,6 +85,7 @@ export const knowledgeLearnings = {
 				projectId: input.projectId,
 				id: input.id,
 				decision: "keep",
+				...(input.scope ? { scope: input.scope } : {}),
 			}),
 		),
 	/** Deletes one step's proposed learnings. A role that may start runs, as for keep. */
@@ -108,11 +111,13 @@ export const knowledgeLearnings = {
 		projectInput.extend({
 			...waitingNoteSchema.shape,
 			decision: z.enum(["keep", "delete"]),
+			/** Keep: the scope the note is kept for. Absent: the scope it is proposed for. */
+			scope: learningScopeSchema.optional(),
 		}),
 	)
 		.route({
 			summary:
-				"Keeps or deletes one note of the learnings that wait. Agents read a kept note in later runs.",
+				"Keeps or deletes one note of the learnings that wait. Agents read a kept note in later runs: of the project, of one flow or of one node, as its scope says.",
 		})
 		.output(output(z.void()))
 		.handler(({ context, input }) =>
@@ -122,6 +127,7 @@ export const knowledgeLearnings = {
 				note: waitingNote(input),
 				decision: input.decision,
 				by: notePerson(context),
+				...(input.scope ? { scope: input.scope } : {}),
 			}),
 		),
 	/**
@@ -133,15 +139,17 @@ export const knowledgeLearnings = {
 		projectInput.extend({
 			note: z.string().trim().min(1).max(NOTE_MAX_CHARS),
 			replaces: waitingNoteSchema.optional(),
+			/** The scope the note is told for. Absent: the project. */
+			scope: learningScopeSchema.optional(),
 		}),
 	)
 		.route({
 			summary:
-				"Keeps a note a person writes in the project's knowledge, where agents read it, in place of a note that waits if one is given.",
+				"Keeps a note a person writes in the project's knowledge, where agents read it, in place of a note that waits if one is given. With a scope: for the agents of one flow or one node only.",
 		})
 		.output(output(z.void()))
 		.handler(({ context, input }) => {
-			const { projectId, note, replaces } = input;
+			const { projectId, note, replaces, scope } = input;
 			const by = notePerson(context);
 			const { actor, spaceId } = context;
 			return context.knowledge.tellLearning(actor, {
@@ -150,6 +158,7 @@ export const knowledgeLearnings = {
 				note,
 				by,
 				...(replaces ? { replaces: waitingNote(replaces) } : {}),
+				...(scope ? { scope } : {}),
 			});
 		}),
 	/**

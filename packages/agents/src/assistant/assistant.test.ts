@@ -115,7 +115,9 @@ describe("wireAssistant", () => {
 		expect(explains.calls[0]).toMatchObject(limited);
 
 		const learns = fakeHarness(
-			reportingScript("pass", "Read it.", { learnings: ["Migrate first."] }),
+			reportingScript("pass", "Read it.", {
+				learnings: [{ note: "Migrate first.", scope: "project" }],
+			}),
 		);
 		expect(
 			await assistant.learnFromRun({
@@ -123,7 +125,10 @@ describe("wireAssistant", () => {
 				via: via(learns),
 				signal,
 			}),
-		).toMatchObject({ kind: "learned", notes: ["Migrate first."] });
+		).toMatchObject({
+			kind: "learned",
+			notes: [{ text: "Migrate first.", scope: "project" }],
+		});
 		expect(learns.calls[0]?.tools).toBeUndefined();
 
 		const checked = fakeHarness({

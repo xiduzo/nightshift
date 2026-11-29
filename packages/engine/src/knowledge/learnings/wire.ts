@@ -20,6 +20,7 @@ import type {
 	AskLearner,
 	LearningsNotifications,
 	RunsToLearnFrom,
+	ScopeFlows,
 } from "./application/ports";
 import { proposeFromRun } from "./application/propose-from-run";
 import { proposeLearnings } from "./application/propose-learnings";
@@ -49,6 +50,8 @@ export type LearningsDeps = {
 	/** Holds the folder as a step does: `settle` changes it, and the reconcile at `done` publishes that. */
 	holds: Pick<KnowledgeReconciler, "startStep">;
 	notifications: LearningsNotifications;
+	/** The flows of the projects: a scope names a flow and a node of them. */
+	flows: ScopeFlows;
 	/** Which notes are close to others. Absent: the list has no `nearTo`. */
 	closeNotes?: CloseNotes;
 	/** The clock. Default `now`. */
@@ -95,7 +98,7 @@ export type Learnings = {
 
 export function wireLearnings(deps: LearningsDeps): Learnings {
 	const folder = fsLearningFolder(deps.folders);
-	const { documents, archive, status, holds, notifications } = deps;
+	const { documents, archive, status, holds, notifications, flows } = deps;
 	const now = deps.now ?? timeNow;
 
 	const propose = proposeLearnings({ folder });
@@ -121,9 +124,9 @@ export function wireLearnings(deps: LearningsDeps): Learnings {
 		waiting,
 		ofProjects,
 		count,
-		settle: settleLearning({ access, folder, documents, holds }),
-		settleNote: settleNote({ access, folder, documents, holds, now }),
-		tell: tellLearning({ access, folder, documents, holds, now }),
+		settle: settleLearning({ access, folder, flows, documents, holds }),
+		settleNote: settleNote({ access, folder, flows, documents, holds, now }),
+		tell: tellLearning({ access, folder, flows, documents, holds, now }),
 		reconciled: hearReconcile({ notifications, known: new Map() }),
 		setLearnsFromRuns: setLearnsFromRuns({ access, documents }),
 		followRuns(late) {

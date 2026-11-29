@@ -1,6 +1,7 @@
 import {
 	formatLearnings,
 	PROPOSED_LEARNINGS_DIR,
+	type ProposedNote,
 	proposedLearningFileName,
 } from "@nightshift/flows";
 import type { LearningStep } from "../domain/waiting";
@@ -14,7 +15,8 @@ export type ProposeLearningsPorts = {
 export type ProposeLearnings = {
 	projectId: string;
 	step: LearningStep;
-	notes: readonly string[];
+	/** Each note, with the scope it is proposed for. A note alone, or with no scope: for the project. */
+	notes: readonly (string | ProposedNote)[];
 	/** Who proposes: the agents of a step, or the look back at a run. Default: the agents. */
 	by?: "agents" | "run";
 };

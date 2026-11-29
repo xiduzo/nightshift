@@ -33,8 +33,14 @@ describe("keepReportedLearnings", () => {
 			await seenOf(keep({ events: eventsOf(events), projectId: "p1", step })),
 		).toEqual(events);
 		expect(proposed).toEqual([
-			{ projectId: "p1", step, notes: ["Run make first."] },
+			{ projectId: "p1", step, notes: [{ text: "Run make first." }] },
 		]);
+		// With the flow of the run: each note is proposed for it.
+		const scope = { kind: "flow", flow: "nightly" } as const;
+		await seenOf(
+			keep({ events: eventsOf(events), projectId: "p1", step, scope }),
+		);
+		expect(proposed[1]?.notes).toEqual([{ text: "Run make first.", scope }]);
 	});
 
 	test("a note that cannot be kept is left out: the step goes on", async () => {

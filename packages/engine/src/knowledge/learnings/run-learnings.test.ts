@@ -105,7 +105,7 @@ function setup(answer: string[]) {
 		runs: engine,
 		learn: async (input) => {
 			asked.push(input);
-			return answer;
+			return answer.map((text) => ({ text }));
 		},
 		lines: transcriptLines,
 	});

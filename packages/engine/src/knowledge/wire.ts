@@ -19,6 +19,7 @@ import { type KnowledgeListing, type KnowledgeText, wireFiles } from "./files";
 import {
 	type Learnings,
 	type LearningsNotifications,
+	type ScopeFlows,
 	wireLearnings,
 } from "./learnings";
 import { type KnowledgeMaps, wireMap } from "./map";
@@ -176,6 +177,8 @@ export type KnowledgeDeps = {
 	usage?: UsageNotes;
 	/** Tells open screens that waiting learnings changed. */
 	notifications: LearningsNotifications;
+	/** The flows of the projects: the scope of a kept note names a flow and a node of them (ADR 47). */
+	flows: ScopeFlows;
 	/** Other times for the timers of `connect` (`TIMERS` of `sync`). */
 	timers?: Partial<KnowledgeTimes>;
 	/** Whether a page reader may reach the private network. Default: yes. */
@@ -226,6 +229,7 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 		status,
 		holds: reconciler,
 		notifications: deps.notifications,
+		flows: deps.flows,
 		closeNotes: search.closeNotes,
 	});
 	const files = wireFiles({
