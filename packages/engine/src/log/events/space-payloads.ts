@@ -129,15 +129,19 @@ export type SpacePayloads = {
 	/**
 	 * A session of an Agent step got kept notes of the project in its brief,
 	 * before it started (ADR 46). `notes`: the id of each note it got, newest
-	 * first (`noteId` of `knowledge/steps`: the start of the SHA-256 of its
-	 * words). `leftOut`: how many kept notes the limits left out. On the step
-	 * and its session. A session that got no note, and left none out, logs
-	 * nothing.
+	 * first (`noteId` of the contract: the start of the SHA-256 of its
+	 * words). `leftOut`: how many kept notes the limits left out. `flow` and
+	 * `node`: where the step is, the flow the run started from and the
+	 * node's path in it (ADR 48). Absent: a session outside a flow's run. On
+	 * the step and its session. A session that got no note, and left none
+	 * out, logs nothing.
 	 */
 	KnowledgeNotesGiven: {
 		projectId: string;
 		notes: string[];
 		leftOut: number;
+		flow?: string;
+		node?: string;
 	};
 	/**
 	 * A schedule came due and the scheduler started its run (`runId`), or

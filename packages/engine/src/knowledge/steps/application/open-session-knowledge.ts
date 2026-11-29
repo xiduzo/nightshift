@@ -110,7 +110,7 @@ export const openSessionKnowledge =
 				projectId,
 				shown: view.path,
 				step,
-				...(at ? { flow: at.flow } : {}),
+				...(at ? { flow: at.flow, at } : {}),
 				done,
 				notes,
 				only,
@@ -137,7 +137,7 @@ export const openSessionKnowledge =
 			projectId,
 			shown: path,
 			step,
-			...(at ? { flow: at.flow } : {}),
+			...(at ? { flow: at.flow, at } : {}),
 			done: hold.done,
 			notes,
 		});
@@ -254,12 +254,14 @@ function given(
 		step: SessionStep;
 		/** The flow the run started from: what the step proposes to learn is for it. */
 		flow?: string;
+		/** Where the step is: the event of the notes it got says it. */
+		at?: { flow: string; node: string };
 		done: () => Promise<void>;
 		notes: StepNotes;
 		only?: readonly string[];
 	},
 ): SessionKnowledge {
-	const { projectId, shown, step, flow, done, notes, only } = session;
+	const { projectId, shown, step, flow, at, done, notes, only } = session;
 	const proposedFor: LearningScope | undefined =
 		flow !== undefined && isLearningScope({ kind: "flow", flow })
 			? { kind: "flow", flow }
@@ -276,6 +278,7 @@ function given(
 				kind: "notes",
 				notes: notes.notes.map((note) => note.id),
 				leftOut: notes.leftOut,
+				...(at ? { flow: at.flow, node: at.node } : {}),
 			},
 		});
 	}

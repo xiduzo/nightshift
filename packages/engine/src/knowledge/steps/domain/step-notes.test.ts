@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { parseInstant } from "@nightshift/time";
-import { type KeptNoteFile, keptNoteItems, noteId } from "./kept-notes";
+import { noteId } from "../../../contract";
+import { type KeptNoteFile, keptNoteItems } from "./kept-notes";
 import { MAX_STEP_NOTE_CHARS, MAX_STEP_NOTES, stepNotes } from "./step-notes";
 
 const DAY = 86_400_000;

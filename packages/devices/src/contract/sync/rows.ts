@@ -73,14 +73,15 @@ const eventRowSchema = z.object({
 	 * (migration `run_end_codes`, version 3). Version 3 also has the step
 	 * event `AnswerQueued` and the warning kind `answer-dropped`. Version 4
 	 * has the step event `KnowledgeNotesGiven`, and a session item of a
-	 * Device may say which kept notes the session got (ADR 46). The
+	 * Device may say which kept notes the session got (ADR 46) and where
+	 * its step is (ADR 48). The
 	 * description says it, so the hash of the contract sees a change of
 	 * meaning under one shape.
 	 */
 	payload: z
 		.string()
 		.describe(
-			"The event payload as JSON. Every RunEnded has its endReason, and AnswerQueued and the RunWarned kind answer-dropped exist (version 3). KnowledgeNotesGiven exists, and a session item may name the kept notes a session got (version 4).",
+			"The event payload as JSON. Every RunEnded has its endReason, and AnswerQueued and the RunWarned kind answer-dropped exist (version 3). KnowledgeNotesGiven exists, and a session item may name the kept notes a session got and the flow and node of its step (version 4).",
 		),
 	at: z.number(),
 	walkerId: z.string().min(1),

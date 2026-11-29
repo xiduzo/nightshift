@@ -72,12 +72,13 @@ export {
 	startTestInputSchema,
 	type TestRunRequest,
 } from "./start-run";
-export type {
-	CommandKnowledge,
-	KnowledgeRequest,
-	KnowledgeUseEvent,
-	SessionKnowledge,
-	SessionStep,
+export {
+	type CommandKnowledge,
+	type KnowledgeRequest,
+	type KnowledgeUseEvent,
+	noteId,
+	type SessionKnowledge,
+	type SessionStep,
 } from "./step-knowledge";
 export {
 	type FallbackDevice,

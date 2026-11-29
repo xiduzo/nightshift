@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { noteId } from "../../../../contract";
 import type { KeptNotes } from "../../application/ports";
-import { noteId } from "../../domain/kept-notes";
 
 /** One adapter of `KeptNotes` to test, and how a file gets into a project's knowledge folder. */
 export type KeptNotesUnderTest = {

@@ -67,13 +67,17 @@ export type SessionStep = {
 
 /**
  * The kept notes a session got in its brief before it started (ADR 46):
- * the id of each note (`noteId` of `knowledge/steps`), in the order it got them, and how
- * many notes the limits left out.
+ * the id of each note (`noteId`), in the order it got them, and how
+ * many notes the limits left out. `flow` and `node`: where the step is
+ * (`knowledgeAt`), so a reader of the log knows which scopes the session
+ * was in (ADR 48). Absent: a session outside a flow's run.
  */
 type KnowledgeNotesGiven = {
 	kind: "notes";
 	notes: string[];
 	leftOut: number;
+	flow?: string;
+	node?: string;
 };
 
 /**

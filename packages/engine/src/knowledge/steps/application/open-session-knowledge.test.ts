@@ -1,7 +1,7 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import type { AgentEvent } from "@nightshift/agents/types";
+import { noteId } from "../../../contract";
 import { inMemoryStepsPorts } from "../adapters/out/in-memory-neighbours";
-import { noteId } from "../domain/kept-notes";
 import { openSessionKnowledge } from "./open-session-knowledge";
 
 /** The use case openSessionKnowledge, on in-memory adapters. */
@@ -271,6 +271,8 @@ describe("openSessionKnowledge", () => {
 						noteId("Of the project."),
 					],
 					leftOut: 0,
+					flow: "nightly",
+					node: "review/fix",
 				},
 			},
 		]);

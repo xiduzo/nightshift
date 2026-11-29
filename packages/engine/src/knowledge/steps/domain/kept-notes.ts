@@ -1,10 +1,10 @@
-import { createHash } from "node:crypto";
 import {
 	type LearningScope,
 	learningScopeAt,
 	parseLearningNotes,
 } from "@nightshift/flows";
 import { asDate, instant, iso } from "@nightshift/time";
+import { noteId } from "../../../contract";
 
 /**
  * The notes people kept as a LangGraph long-term store names them (ADR
@@ -20,16 +20,6 @@ import { asDate, instant, iso } from "@nightshift/time";
  * So `[projectId]` is before every note of a project, and
  * `[projectId, "flow", <flow>]` before the notes of a flow and of its nodes.
  */
-
-/**
- * A note's id: the start of the SHA-256 of its words, in lower case with
- * single spaces. The same note in two files, or with other spacing, is one
- * note. An edit of its words makes another.
- */
-export function noteId(text: string): string {
-	const words = text.replace(/\s+/g, " ").trim().toLowerCase();
-	return createHash("sha256").update(words).digest("hex").slice(0, 16);
-}
 
 /** What the store keeps of one note. */
 export type KeptNoteValue = {

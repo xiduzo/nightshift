@@ -25,7 +25,7 @@ const SHAPES: Record<string, string> = {
 	1: "d063c69fb6dba609",
 	2: "c082a45aaf2f7d9d",
 	3: "c649dbaccab7940b",
-	4: "1fca37117db7ce9b",
+	4: "acdc819e05408c24",
 };
 
 /** A schema as plain data, with its keys in order. Null: the procedure has none. */

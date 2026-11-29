@@ -33,7 +33,14 @@ export function knowledgeUseEvent(
 		case "notes":
 			return {
 				type: "KnowledgeNotesGiven",
-				payload: { projectId, notes: use.notes, leftOut: use.leftOut },
+				payload: {
+					projectId,
+					notes: use.notes,
+					leftOut: use.leftOut,
+					...(use.flow !== undefined && use.node !== undefined
+						? { flow: use.flow, node: use.node }
+						: {}),
+				},
 			};
 	}
 }

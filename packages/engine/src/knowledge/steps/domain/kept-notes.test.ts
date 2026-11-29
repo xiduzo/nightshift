@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { instant, parseInstant } from "@nightshift/time";
+import { noteId } from "../../../contract";
 import {
 	filesUnder,
 	keptNoteItems,
 	namespaceOfFile,
-	noteId,
 	scopeNamespace,
 	underNamespace,
 } from "./kept-notes";
