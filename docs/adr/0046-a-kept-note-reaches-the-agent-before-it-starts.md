@@ -62,10 +62,12 @@ each use must leave a trace, or nobody can measure what a note changed.
 - A change of a note's words gives it a new id. The count of the old id stops there.
 - A note without a day is as new as its file. A sync that writes the file again makes
   its notes look new.
-- The peer protocol has the same shape, and `PROTOCOL_VERSION` stays. A session item of
-  a Device for a Host's run can now hold the notes it got. An older Host logs that item
-  as a read with no path. An older peer keeps a `KnowledgeNotesGiven` event of the
-  exchange and does not read it.
+- `PROTOCOL_VERSION` is 4 (ADR 45). The shape of the peer protocol did not change, but
+  its meaning did: a session item of a Device for a Host's run can now say which notes
+  the session got, and the exchange carries `KnowledgeNotesGiven`. A Host of version 3
+  would log that item as a read with no path. So a peer of version 3 waits for an
+  update, and the description of the event payload names the change for the version
+  test.
 
 ## Not decided here
 
