@@ -422,6 +422,31 @@ describe("what the Gate lists", () => {
 		).toBe(waiting.length);
 	});
 
+	test("says in words what a note that changes a kept note does, without the id of that note", async () => {
+		const knowledge = await folderOf({
+			"learnings/proposed/run-1.md": [
+				"- The import needs the VPN and the proxy.",
+				"  For the flow nightly.",
+				"  Replaces the kept note 3f2a9c0d1e4b5a67.",
+				"- The last run passed without the staging key.",
+				"  Retires the kept note 0123456789abcdef.",
+				"",
+			].join("\n"),
+		});
+		const { command, env } = rendered("list", "");
+		const { output } = await inShell(knowledge, command, env);
+
+		const gate = JSON.parse(output) as { text: string };
+		expect(gate.text.split("\n")).toEqual([
+			"- The import needs the VPN and the proxy.",
+			"  For the flow nightly.",
+			"  This note replaces a note you kept. Check it on the Knowledge page: Keep here adds it, and the old note stays.",
+			"- The last run passed without the staging key.",
+			"  This is a reason to retire a note you kept. Check it on the Knowledge page: Keep here retires nothing.",
+			"",
+		]);
+	});
+
 	test("keeps backslashes and quotes of a note, as valid JSON", async () => {
 		const note = String.raw`- C:\temp\new says "stop" at \\host`;
 		const knowledge = await folderOf({

@@ -379,11 +379,24 @@ export function formatPersonNote(
 const RUN_ID_AWK = "[A-Za-z0-9_-]+";
 
 /**
+ * What the review kit's Gate says under a note that changes a kept note,
+ * in place of the line with that note's id (ADR 48). The kit changes no
+ * kept note, so the person checks such a note on the Knowledge page. No
+ * quote and no backslash: the words go into the shell and into JSON as
+ * they are.
+ */
+const GATE_REPLACES_LINE =
+	"  This note replaces a note you kept. Check it on the Knowledge page: Keep here adds it, and the old note stays.";
+const GATE_RETIRES_LINE =
+	"  This is a reason to retire a note you kept. Check it on the Knowledge page: Keep here retires nothing.";
+
+/**
  * An awk program for the review kit's Gate: the text of the files as one JSON
  * string, without Night Shift's own header and blank lines. Each other line
  * stays, not only the notes. A Command can write its own file, and Keep adds
  * all of it to what agents read, so the Gate must not hide its text. The
  * header cannot hide any: its lines match only with one word for the run.
+ * A line that names a kept note by its id says in words what the note does.
  *
  * Backslashes and quotes are escaped, tabs are spaces, lines are joined with
  * `\n`: JSON without jq. A backslash doubles through "&&" because what a
@@ -394,4 +407,6 @@ export const LEARNINGS_GATE_TEXT_AWK = String.raw`BEGIN { ORS = "" }
 /^${TITLE_START}${RUN_ID_AWK}\r?$/ { next }
 /^${INTRO_START}${RUN_ID_AWK}${INTRO_END}\.\r?$/ { next }
 /^${RUN_INTRO_START}${RUN_ID_AWK}\.\r?$/ { next }
+/^${REPLACES_START}[0-9a-f]+\.\r?$/ { print "${GATE_REPLACES_LINE}\\n"; next }
+/^${RETIRES_START}[0-9a-f]+\.\r?$/ { print "${GATE_RETIRES_LINE}\\n"; next }
 { gsub(/\\/, "&&"); gsub(/"/, "\\\""); gsub(/\t/, " "); gsub(/\r/, ""); print $0 "\\n" }`;
