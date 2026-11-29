@@ -110,9 +110,11 @@ For scripts: every Command step, and every command that an agent runs, finds the
 
 An agent can propose a short note about the project that helps the next agent, such as "The client writes prices in euros". A proposed note waits for you. No agent reads it until you keep it.
 
+Each agent step that reads the knowledge gets the notes that you kept before it starts, and follows them. A step gets at most the 12 newest notes, so keep each note short. The older notes stay in the knowledge, where an agent can still find them with a search. A step whose **Knowledge** is **Never** gets no notes. A step with **Only some folders** gets them only when you pick the `learnings/accepted` folder.
+
 **Learnings to check** on the Knowledge page shows one note at a time. The bar at the bottom of the page shows how many are left, and the answers:
 
-- **True** keeps the note. Agents read it from their next run.
+- **True** keeps the note. Agents get it from their next step.
 - **Not true** deletes it.
 - **Change it** puts the note in the box. Write it as it should be, and press Enter. Your note takes the place of the old one.
 - **Later** shows the note again after the others.
