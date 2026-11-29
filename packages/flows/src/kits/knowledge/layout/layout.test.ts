@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { $ } from "bun";
 import {
 	ACCEPTED_LEARNINGS_DIR,
 	IS_PROPOSED_LEARNING_SHELL,
@@ -20,6 +21,16 @@ import {
 	QUESTION_SET_FILE,
 	toldLearningFileName,
 } from "./layout";
+import {
+	acceptedLearningDir,
+	isLearningScope,
+	LEARNING_SCOPE_DIR_SHELL,
+	type LearningScope,
+	learningScopeAt,
+	sameLearningScope,
+	scopeLine,
+	scopeOfLine,
+} from "./learning-scope";
 
 describe("the layout of the knowledge folder", () => {
 	// On the disk of every Device, in the Space's document and in copied kits.
@@ -55,6 +66,14 @@ describe("the layout of the knowledge folder", () => {
 		// The one folder where the two answers part.
 		["learnings/accepted", true, false],
 		["learnings/accepted/run-1.s1.md", true, false],
+		// The folders of the scopes are in it: a source fills none, and agents read them.
+		["learnings/accepted/flows", true, false],
+		["learnings/accepted/flows/nightly/run-1.md", true, false],
+		[
+			"learnings/accepted/flows/nightly/nodes/review/fix/told-ada.md",
+			true,
+			false,
+		],
 		["evals", true, true],
 		["evals/questions.json", true, true],
 		["books", false, false],
@@ -213,5 +232,140 @@ describe("the file of the notes one person told", () => {
 		expect(toldLearningFileName("a".repeat(100))).toBe(
 			`told-${"a".repeat(64)}.md`,
 		);
+	});
+});
+
+describe("the scope of a learning", () => {
+	test("the folders of the scopes are folders an Agent node may pick, at each depth", () => {
+		expect(
+			knowledgeFoldersOf([
+				"learnings/accepted/told-ada.md",
+				"learnings/accepted/flows/nightly/nodes/review/fix/run-1.md",
+			]),
+		).toEqual([
+			"learnings",
+			"learnings/accepted",
+			"learnings/accepted/flows",
+			"learnings/accepted/flows/nightly",
+			"learnings/accepted/flows/nightly/nodes",
+			"learnings/accepted/flows/nightly/nodes/review",
+			"learnings/accepted/flows/nightly/nodes/review/fix",
+		]);
+	});
+
+	const project: LearningScope = { kind: "project" };
+	const flow: LearningScope = { kind: "flow", flow: "nightly-check" };
+	const node: LearningScope = {
+		kind: "node",
+		flow: "nightly-check",
+		node: "review/fix_it",
+	};
+
+	// On the disk of every Device, in the Space's document and in copied kits.
+	test("keeps the folders and the lines that are already out there", () => {
+		expect([project, flow, node].map(acceptedLearningDir)).toEqual([
+			"learnings/accepted",
+			"learnings/accepted/flows/nightly-check",
+			"learnings/accepted/flows/nightly-check/nodes/review/fix_it",
+		]);
+		expect([project, flow, node].map(scopeLine)).toEqual([
+			"",
+			"  For the flow nightly-check.",
+			"  For the node review/fix_it of the flow nightly-check.",
+		]);
+	});
+
+	test.each([
+		["learnings/accepted/run-1.s1.md", project],
+		["learnings/accepted/told-ada.md", project],
+		["learnings/accepted/flows/nightly-check/run-1.md", flow],
+		["learnings/accepted/flows/nightly-check/nodes/review/fix_it/a.md", node],
+		[
+			"learnings/accepted/flows/nightly-check/nodes/check/told-ada.md",
+			{ kind: "node", flow: "nightly-check", node: "check" },
+		],
+		// A folder that is no flow's or node's: of the project, as before scopes.
+		["learnings/accepted/old/a.md", project],
+		["learnings/accepted/flows/a.md", project],
+		["learnings/accepted/flows/Not_A_Flow/a.md", project],
+		["learnings/accepted/flows/nightly-check/other/a.md", project],
+		["learnings/accepted/flows/nightly-check/nodes/a.md", project],
+		["learnings/accepted/flows/nightly-check/nodes/Bad/a.md", project],
+	])("%s is of %j", (path, scope) => {
+		expect(learningScopeAt(path)).toEqual(scope as LearningScope);
+	});
+
+	test("a path that is no kept file has no scope", () => {
+		for (const path of [
+			"learnings/accepted",
+			"learnings/accepted/",
+			"learnings/proposed/run-1.md",
+			"learnings/accepted-old/a.md",
+			"learnings/accepted//a.md",
+			"wiki/Home.md",
+		]) {
+			expect(learningScopeAt(path)).toBeNull();
+		}
+	});
+
+	test("reads its line back, and no other line", () => {
+		for (const scope of [flow, node]) {
+			expect(scopeOfLine(scopeLine(scope))).toEqual(scope);
+		}
+		for (const line of [
+			"",
+			"- For the flow nightly-check.",
+			"For the flow nightly-check.",
+			"  For the flow ../x.",
+			"  For the flow nightly-check",
+			"  For the node ../x of the flow nightly-check.",
+			"  For the node a//b of the flow nightly-check.",
+			"  Kept by Ada on 2026-11-16.",
+		]) {
+			expect(scopeOfLine(line)).toBeNull();
+		}
+	});
+
+	test("refuses a flow or a node that could leave the folder", () => {
+		for (const scope of [
+			{ kind: "flow", flow: "../x" },
+			{ kind: "flow", flow: "" },
+			{ kind: "flow", flow: "a/b" },
+			{ kind: "node", flow: "nightly", node: "../x" },
+			{ kind: "node", flow: "nightly", node: "a//b" },
+			{ kind: "node", flow: "nightly", node: "" },
+			{ kind: "node", flow: "nightly", node: "A" },
+		] as LearningScope[]) {
+			expect(isLearningScope(scope)).toBe(false);
+			expect(() => acceptedLearningDir(scope)).toThrow();
+			expect(() => scopeLine(scope)).toThrow();
+		}
+	});
+
+	test("two scopes are the same when they name the same folder", () => {
+		expect(sameLearningScope(node, { ...node })).toBe(true);
+		expect(sameLearningScope(flow, node)).toBe(false);
+		expect(sameLearningScope(project, flow)).toBe(false);
+	});
+
+	test("the shell of the review kit names the same folders, and none for any other line", async () => {
+		const dirOf = async (line: string) =>
+			(
+				await $`sh -c ${`${LEARNING_SCOPE_DIR_SHELL}\nlearning_scope_dir "$1"`} sh ${line}`.text()
+			).trim();
+		const under = (scope: LearningScope) =>
+			acceptedLearningDir(scope).slice("learnings/accepted/".length);
+		expect(await dirOf(scopeLine(flow))).toBe(under(flow));
+		expect(await dirOf(scopeLine(node))).toBe(under(node));
+		for (const line of [
+			"- A note.",
+			"  For the flow ../x.",
+			"  For the node ../x of the flow nightly-check.",
+			"  For the node a/../b of the flow nightly-check.",
+			"  For the flow nightly-check. And more",
+			"  Kept by Ada on 2026-11-16.",
+		]) {
+			expect(await dirOf(line)).toBe("");
+		}
 	});
 });

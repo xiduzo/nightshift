@@ -1,4 +1,4 @@
-/** The layout of a project's knowledge folder and the text of a learning's file. It imports no other part of `flows`, so every layer can use it. */
+/** The layout of a project's knowledge folder, and the scopes of a learning with their folders and lines. It imports no other part of `flows`, so every layer can use it. */
 
 export {
 	ACCEPTED_LEARNINGS_DIR,
@@ -24,12 +24,13 @@ export {
 	toldLearningFileName,
 } from "./layout";
 export {
-	formatLearnings,
-	formatPersonNote,
-	LEARNINGS_GATE_TEXT_AWK,
-	learningNotes,
-	learningPreface,
-	parseDatedLearnings,
-	parseLearnings,
-	withoutNote,
-} from "./learning-file";
+	acceptedLearningDir,
+	isLearningScope,
+	KEEP_LEARNING_FILE_SHELL,
+	type LearningScope,
+	learningScopeAt,
+	PROJECT_SCOPE,
+	sameLearningScope,
+	scopeLine,
+	scopeOfLine,
+} from "./learning-scope";

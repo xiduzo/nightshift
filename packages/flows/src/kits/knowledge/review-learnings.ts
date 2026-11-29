@@ -2,9 +2,10 @@ import type { FlowInput } from "../../flow";
 import {
 	ACCEPTED_LEARNINGS_DIR,
 	IS_PROPOSED_LEARNING_SHELL,
-	LEARNINGS_GATE_TEXT_AWK,
+	KEEP_LEARNING_FILE_SHELL,
 	PROPOSED_LEARNINGS_DIR,
 } from "./layout";
+import { LEARNINGS_GATE_TEXT_AWK } from "./learning-file";
 
 /** The start of each command: the proposed learnings, the accepted ones, and the rule for a name. */
 const LEARNINGS = `set -e
@@ -18,12 +19,12 @@ ${IS_PROPOSED_LEARNING_SHELL}`;
  * form of `settle` of the engine's Learnings module: what it refuses, this
  * skips. `learnings-kit.test.ts` of the engine runs both over the same
  * folders. `set -f`: a name is never a pattern. The names split on spaces,
- * and the rule lets no space through.
+ * and the rule lets no space through. `functions`: what the action calls.
  */
-function eachShown(action: string): string {
+function eachShown(action: string, functions = ""): string {
 	return `${LEARNINGS}
 set -f
-for name in {{list.data.files}}; do
+${functions}for name in {{list.data.files}}; do
 	is_proposed_learning "$name" || continue
 	[ -f "$proposed/$name" ] || continue
 ${action}
@@ -33,7 +34,8 @@ done`;
 /**
  * `kit:knowledge/review-learnings`: a Gate with what agents proposed to
  * learn about the project. Keep moves the proposals into
- * `learnings/accepted/`, where agents read them; delete removes them.
+ * `learnings/accepted/`, each note in the folder of the scope it is
+ * proposed for, where agents read them; delete removes them.
  * Only the files the Gate showed change: a proposal that came in while it
  * waited stays for the next review.
  */
@@ -91,9 +93,11 @@ printf '{"files": "%s", "text": "%s"}' "$files" "$text" > "$NS_OUTPUT"`,
 			type: "command",
 			label: "Keep them",
 			position: { x: 600, y: -60 },
-			command: eachShown(`	mkdir -p "$accepted"
-	cat "$proposed/$name" >> "$accepted/$name"
-	rm -f "$proposed/$name"`),
+			command: eachShown(
+				`	keep_file
+	rm -f "$proposed/$name"`,
+				`${KEEP_LEARNING_FILE_SHELL}\n`,
+			),
 		},
 		{
 			id: "delete",

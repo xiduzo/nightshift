@@ -5,7 +5,7 @@ import {
 	formatPersonNote,
 	learningNotes,
 	learningPreface,
-	parseDatedLearnings,
+	parseLearningNotes,
 	parseLearnings,
 	withoutNote,
 } from "./learning-file";
@@ -123,10 +123,21 @@ describe("a note a person decided on", () => {
 	test("reads back with its day, and a note with no such line has none", () => {
 		const mark = { how: "kept" as const, by: "Ada on call", at };
 		const text = `${formatPersonNote("One.", mark, { isNew: true })}- Two.\n${formatPersonNote("Three.", { ...mark, how: "told", at: at + 86_400_000 }, { isNew: false })}`;
-		expect(parseDatedLearnings(text)).toEqual([
-			{ text: "One.", at: parseInstant("2026-11-16T00:00:00Z") },
-			{ text: "Two.", at: null },
-			{ text: "Three.", at: parseInstant("2026-11-17T00:00:00Z") },
+		const project = { kind: "project" } as const;
+		expect(parseLearningNotes(text)).toEqual([
+			{
+				text: "One.",
+				at: parseInstant("2026-11-16T00:00:00Z"),
+				by: "Ada on call",
+				scope: project,
+			},
+			{ text: "Two.", at: null, by: null, scope: project },
+			{
+				text: "Three.",
+				at: parseInstant("2026-11-17T00:00:00Z"),
+				by: "Ada on call",
+				scope: project,
+			},
 		]);
 	});
 
@@ -150,5 +161,44 @@ describe("a note a person decided on", () => {
 		expect(
 			formatPersonNote(" \n", { how: "told", by: "Ada", at }, { isNew: true }),
 		).toBe("");
+	});
+});
+
+describe("the scope a note is proposed for", () => {
+	const flow = { kind: "flow", flow: "nightly" } as const;
+	const node = { kind: "node", flow: "nightly", node: "review/fix" } as const;
+	const text = formatLearnings(
+		[
+			"Of the project.",
+			{ text: "Of the flow.", scope: flow },
+			{ text: "Of the node.", scope: node },
+		],
+		{ runId: "run-1", isNew: true },
+	);
+
+	test("is a line under the note that no reader counts as a note, and the project has none", () => {
+		expect(text).toBe(
+			"# Learnings of run run-1\n\nWhat the agents of run run-1 proposed to learn about this project.\n\n- Of the project.\n- Of the flow.\n  For the flow nightly.\n- Of the node.\n  For the node review/fix of the flow nightly.\n",
+		);
+		expect(parseLearnings(text)).toEqual([
+			"Of the project.",
+			"Of the flow.",
+			"Of the node.",
+		]);
+		expect(parseLearningNotes(text).map((note) => note.scope)).toEqual([
+			{ kind: "project" },
+			flow,
+			node,
+		]);
+	});
+
+	test("goes with its note when the note leaves the file", () => {
+		const left = withoutNote(text, 1);
+		expect(left?.notes).toBe(2);
+		expect(parseLearningNotes(left?.text ?? "")).toMatchObject([
+			{ text: "Of the project.", scope: { kind: "project" } },
+			{ text: "Of the node.", scope: node },
+		]);
+		expect(left?.text).not.toContain("For the flow nightly.");
 	});
 });

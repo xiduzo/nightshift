@@ -1,4 +1,10 @@
 import { iso, parseInstant } from "@nightshift/time";
+import {
+	type LearningScope,
+	PROJECT_SCOPE,
+	scopeLine,
+	scopeOfLine,
+} from "../layout";
 
 /**
  * The text of a proposed learning's file: Night Shift's header, then one
@@ -36,18 +42,29 @@ export function learningNotes(notes: readonly string[]): string[] {
 		.filter((note) => note !== "");
 }
 
+/** A note someone proposes, and the scope it is proposed for. No scope: the project. */
+export type ProposedNote = { text: string; scope?: LearningScope };
+
 /**
  * What to add to a file for these notes: the header when the file is new,
- * then one line per note. Empty when no note is left to keep. `by`: who
- * proposed them. `agents` (the default): the agents of a run's step, in the
- * step's file. `run`: Night Shift, when it looked back at the run, in the
- * run's own file.
+ * then one line per note, and under it the line of its scope when that is
+ * not the project (`scopeLine`). Empty when no note is left to keep. `by`:
+ * who proposed them. `agents` (the default): the agents of a run's step,
+ * in the step's file. `run`: Night Shift, when it looked back at the run,
+ * in the run's own file.
  */
 export function formatLearnings(
-	notes: readonly string[],
+	notes: readonly (string | ProposedNote)[],
 	file: { runId: string; isNew: boolean; by?: "agents" | "run" },
 ): string {
-	const lines = learningNotes(notes);
+	const lines = notes.flatMap((note) => {
+		const { text, scope = PROJECT_SCOPE } =
+			typeof note === "string" ? { text: note } : note;
+		const [line] = learningNotes([text]);
+		if (line === undefined) return [];
+		const under = scopeLine(scope);
+		return [`${NOTE_START}${line}${under ? `\n${under}` : ""}`];
+	});
 	if (lines.length === 0) return "";
 	const { runId, isNew } = file;
 	const intro =
@@ -57,40 +74,62 @@ export function formatLearnings(
 	const head = isNew
 		? `${TITLE_START}${runId.slice(0, 8)}\n\n${intro}\n\n`
 		: "";
-	return `${head}${lines.map((line) => `${NOTE_START}${line}`).join("\n")}\n`;
+	return `${head}${lines.join("\n")}\n`;
 }
 
 /** The notes of a file, in order: the text of each `- ` line that has any. */
 export function parseLearnings(text: string): string[] {
-	return parseDatedLearnings(text).map((note) => note.text);
+	return parseLearningNotes(text).map((note) => note.text);
 }
 
 /**
  * The line under a note a person decided on (`formatPersonNote`): who, and
  * the day.
  */
-const PERSON_MARK = /^\s+(?:Told|Kept) by .+ on (\d{4}-\d{2}-\d{2})\.\s*$/;
+const PERSON_MARK = /^\s+(?:Told|Kept) by (.+) on (\d{4}-\d{2}-\d{2})\.\s*$/;
+
+/** One note of a file, with what the lines under it say. */
+export type LearningNote = {
+	text: string;
+	/** The day a person told or kept it: epoch ms, the start of that day in UTC. Null: no line says. */
+	at: number | null;
+	/** Who told or kept it. Null: no line says. */
+	by: string | null;
+	/** The scope it is proposed for (`scopeLine`). The project when no line says. */
+	scope: LearningScope;
+};
 
 /**
- * The notes of a file, in order, each with the day a person told or kept it
- * (epoch ms, the start of that day in UTC). Null: the line under the note
- * does not say, as in a file a flow kept whole.
+ * The notes of a file, in order, each with what the lines under it say,
+ * up to the next note: who decided on it and when (`formatPersonNote`),
+ * and the scope it is proposed for (`scopeLine`). A file a flow kept whole
+ * has no such lines.
  */
-export function parseDatedLearnings(
-	text: string,
-): { text: string; at: number | null }[] {
-	const lines = text.split("\n");
-	return lines.flatMap((line, i) => {
-		if (!isNoteLine(line)) return [];
-		const day = PERSON_MARK.exec(lines[i + 1] ?? "")?.[1];
-		const at = day ? parseInstant(`${day}T00:00:00Z`) : Number.NaN;
-		return [
-			{
+export function parseLearningNotes(text: string): LearningNote[] {
+	const notes: LearningNote[] = [];
+	let note: LearningNote | undefined;
+	for (const line of text.split("\n")) {
+		if (isNoteLine(line)) {
+			note = {
 				text: line.slice(NOTE_START.length).trim(),
-				at: Number.isNaN(at) ? null : at,
-			},
-		];
-	});
+				at: null,
+				by: null,
+				scope: PROJECT_SCOPE,
+			};
+			notes.push(note);
+			continue;
+		}
+		if (!note) continue;
+		const mark = PERSON_MARK.exec(line);
+		if (mark?.[1] && mark[2]) {
+			const at = parseInstant(`${mark[2]}T00:00:00Z`);
+			note.by = mark[1];
+			note.at = Number.isNaN(at) ? null : at;
+			continue;
+		}
+		note.scope = scopeOfLine(line) ?? note.scope;
+	}
+	return notes;
 }
 
 /** Whether a line of a file is a note: what `parseLearnings` reads. */
@@ -101,9 +140,10 @@ function isNoteLine(line: string): boolean {
 }
 
 /**
- * The file without its note at `index` (in the order of `parseLearnings`),
- * and how many notes it has left. Every other line stays as it was. Null:
- * the file has no note at that index.
+ * The file without its note at `index` (in the order of `parseLearnings`)
+ * and without the line of that note's scope, and how many notes it has
+ * left. Every other line stays as it was. Null: the file has no note at
+ * that index.
  */
 export function withoutNote(
 	text: string,
@@ -118,7 +158,8 @@ export function withoutNote(
 		if (at === index) line = i;
 	}
 	if (line === -1) return null;
-	lines.splice(line, 1);
+	const under = scopeOfLine(lines[line + 1] ?? "") ? 1 : 0;
+	lines.splice(line, 1 + under);
 	return { text: lines.join("\n"), notes: at };
 }
 
