@@ -12,7 +12,13 @@ When you are done, call the \`report_step\` tool exactly once, as your last acti
 
 To find something in the project knowledge, call \`search_knowledge\` with a few keywords or a question. It finds sections of files by their words, and by their meaning when this computer can. PDF and Word files too. Then read a file it gives with \`read_knowledge\`: give the hit's section, page or line to read from there."
 ,
-  "system": "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.",
+  "system": 
+"Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
+
+People kept these notes about this project. Follow them:
+- Deploys wait for two people.
+- Run make before the tests."
+,
   "tools": [
     "report_step",
     "search_knowledge",
@@ -34,7 +40,13 @@ NIGHTSHIFT-REPORT: {"outcome": "pass", "summary": "One or two sentences about th
 Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something.
 If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. Put it on that same line: "learnings": ["…"]."
 ,
-  "system": "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.",
+  "system": 
+"Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
+
+People kept these notes about this project. Follow them:
+- Deploys wait for two people.
+- Run make before the tests."
+,
   "tools": [],
 }
 `;
@@ -46,6 +58,10 @@ exports[`what an agent is told about the knowledge Codex, auto mode 1`] = `
   },
   "prompt": 
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
+
+People kept these notes about this project. Follow them:
+- Deploys wait for two people.
+- Run make before the tests.
 
 Run the tests
 
@@ -68,6 +84,10 @@ exports[`what an agent is told about the knowledge Codex, plan mode 1`] = `
   },
   "prompt": 
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
+
+People kept these notes about this project. Follow them:
+- Deploys wait for two people.
+- Run make before the tests.
 
 Run the tests
 
@@ -93,6 +113,10 @@ exports[`what an agent is told about the knowledge OpenCode, auto mode 1`] = `
   "prompt": 
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
 
+People kept these notes about this project. Follow them:
+- Deploys wait for two people.
+- Run make before the tests.
+
 Run the tests
 
 When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise.
@@ -117,6 +141,10 @@ exports[`what an agent is told about the knowledge OpenCode, plan mode 1`] = `
   "prompt": 
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
 
+People kept these notes about this project. Follow them:
+- Deploys wait for two people.
+- Run make before the tests.
+
 Run the tests
 
 When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise.
@@ -137,6 +165,10 @@ exports[`what an agent is told about the knowledge Grok Build, auto mode 1`] = `
   "prompt": 
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
 
+People kept these notes about this project. Follow them:
+- Deploys wait for two people.
+- Run make before the tests.
+
 Run the tests
 
 When you are done, end your final message with exactly one line in this format:
@@ -154,6 +186,10 @@ exports[`what an agent is told about the knowledge Grok Build, plan mode 1`] = `
   "prompt": 
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
 
+People kept these notes about this project. Follow them:
+- Deploys wait for two people.
+- Run make before the tests.
+
 Run the tests
 
 When you are done, end your final message with exactly one line in this format:
@@ -170,6 +206,10 @@ exports[`what an agent is told about the knowledge an ACP agent (Copilot), auto 
   "folder": "reads any folder",
   "prompt": 
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
+
+People kept these notes about this project. Follow them:
+- Deploys wait for two people.
+- Run make before the tests.
 
 Run the tests
 
@@ -191,6 +231,10 @@ exports[`what an agent is told about the knowledge an ACP agent (Copilot), plan 
   "prompt": 
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
 
+People kept these notes about this project. Follow them:
+- Deploys wait for two people.
+- Run make before the tests.
+
 Run the tests
 
 When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise.
@@ -211,6 +255,10 @@ exports[`what an agent is told about the knowledge pi, auto mode 1`] = `
   "prompt": 
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
 
+People kept these notes about this project. Follow them:
+- Deploys wait for two people.
+- Run make before the tests.
+
 Run the tests
 
 When you are done, end your final message with exactly one line in this format:
@@ -227,6 +275,10 @@ exports[`what an agent is told about the knowledge pi, plan mode 1`] = `
   "folder": "reads any folder",
   "prompt": 
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
+
+People kept these notes about this project. Follow them:
+- Deploys wait for two people.
+- Run make before the tests.
 
 Run the tests
 

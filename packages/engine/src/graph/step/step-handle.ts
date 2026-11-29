@@ -124,8 +124,9 @@ export type StepHandle = {
 	warn(kind: RunWarningKind, message: string): Promise<void>;
 	/**
 	 * Logs that an agent of the session searched or read the project's
-	 * knowledge (`KnowledgeSearched`, `KnowledgeRead`). A failed write is
-	 * left out: the step goes on.
+	 * knowledge (`KnowledgeSearched`, `KnowledgeRead`), or which kept notes
+	 * the session got (`KnowledgeNotesGiven`). A failed write is left out:
+	 * the step goes on.
 	 */
 	usedKnowledge(sessionId: string, used: KnowledgeUseEvent): Promise<void>;
 	/**

@@ -217,6 +217,35 @@ The agent gets one line next to its prompt, not the files:
 > Project knowledge is in `<folder>`. Read INDEX.md there first, then grep
 > the folder for what you need. Do not change the folder.
 
+When the project has learnings that a person kept, the agent also gets their
+text in the same place, before it starts
+([ADR 46](adr/0046-a-kept-note-reaches-the-agent-before-it-starts.md)):
+
+> People kept these notes about this project. Follow them:
+
+Then one `- ` line for each note. The agent gets the notes only: no line that
+says who kept them, and no file header. The rules:
+
+- At most 12 notes, and at most 2 000 characters of note text for each step
+  (`MAX_STEP_NOTES` and `MAX_STEP_NOTE_CHARS` in
+  `packages/engine/src/knowledge/steps/domain/step-notes.ts`).
+- The newest notes win. A note is as new as the day in the line under it
+  ("Kept by ... on 2026-11-16."). A note with no such line is as new as the
+  last change of its file. A note that does not fit is left out, and an older,
+  shorter note can still fit.
+- The same words in two files are one note.
+- Night Shift reads the notes after the reconcile before the step, from the
+  folder on the computer that runs the step. It reads at most the 500 newest
+  files of `learnings/accepted/`, and at most 1 MB of each.
+- A project with no kept note gets no extra text. A step with
+  `knowledge: false` gets none. A step with a list of folders gets the notes
+  only when the list holds `learnings/accepted`
+  ([Only some folders](#only-some-folders)).
+- The other notes stay in the folder. The agent can still find them with a
+  search.
+
+Each step logs which notes it got (see [Measure the search](#measure-the-search)).
+
 Where the harness takes Night Shift's own tools, the agent also gets
 `search_knowledge` and `read_knowledge` (see [Search](#search)), in the
 run's project only, and one more line after its prompt:
@@ -227,7 +256,7 @@ run's project only, and one more line after its prompt:
 > Then read a file it gives with `read_knowledge`: give the hit's section,
 > page or line to read from there.
 
-| Harness | The folder | The line | Search tools |
+| Harness | The folder | The line and the kept notes | Search tools |
 | --- | --- | --- | --- |
 | Claude Code | `--add-dir` | `--append-system-prompt` | yes, allowed without a prompt; not in plan mode |
 | OpenCode | allowed as an outside folder | before the prompt | yes |
@@ -272,8 +301,10 @@ The rules:
 - A folder that does not exist yet is valid and gives nothing. The editor
   marks it.
 - `learnings/accepted` is a folder like the others: list it to give the
-  learnings you kept. The step still gets the learnings field, and what it
-  proposes still goes to `learnings/proposed/` of the knowledge.
+  learnings you kept. The step then also gets the kept notes before it
+  starts. A list without it gives no kept note. The step still gets the
+  learnings field, and what it proposes still goes to `learnings/proposed/`
+  of the knowledge.
 - The view is a wall for what the agent reads through Night Shift. A
   harness that reads any file on the computer can still find the knowledge
   folder if it looks for it. Keep data that no agent may see out of the
@@ -630,8 +661,9 @@ The `review-learnings` starter flow calls `kit:knowledge/review-learnings`.
 It opens a Gate with the proposed learnings, without the header Night Shift
 writes at the top of each file:
 
-- **Keep** moves them to `learnings/accepted/`. There the index lists them
-  and agents read them.
+- **Keep** moves them to `learnings/accepted/`. There the index lists them,
+  and the next Agent step gets the newest of them before it starts
+  ([What an agent gets](#what-an-agent-gets)).
 - **Delete** removes them.
 
 A proposed learning that arrives while the Gate waits stays for the next
@@ -1044,6 +1076,18 @@ run's metrics count them, and the OpenTelemetry export puts
 `nightshift.knowledge.searches` and `nightshift.knowledge.reads` on the
 step's span.
 
+A third event of the same kind says which kept notes a session got before it
+started: `KnowledgeNotesGiven`. Its payload is `{ projectId, notes, leftOut }`.
+`notes` holds the id of each note, newest first. An id is the first 16 hex
+characters of the SHA-256 of the note's words, in lower case with single
+spaces (`noteId`). So the same note has the same id in each run, and a
+changed note has a new one. `leftOut` is how many kept notes the limits left
+out. The event is on the step and its session, as the other two are, so its
+row names the run, the step and the session. The run names the project and
+the flow, and the step names the node. A session that got no note, and left
+none out, logs nothing. The metrics and the step's sources do not count this
+event. No page reads it yet.
+
 From these events:
 
 - **Sources.** The step console shows the knowledge files an agent used:
@@ -1226,7 +1270,10 @@ reads it.
 - Only the computer that keeps a Space removes content that no entry names. The
   copy in another computer's archive stays. Retention is undecided, as it is for
   run history.
-- A run does not record which version of the knowledge it read.
+- A run does not record which version of the knowledge it read. It records
+  only which kept notes each step got (`KnowledgeNotesGiven`).
+- No page shows yet which notes a step got, or which notes no step got. The
+  events are there to count them.
 - The Review page shows only the `- ` lines of a proposed learning, and Keep
   adds the whole file. A Command can write other text there. The Gate shows it.
 - A screen connected to a computer hears of another computer's change at the

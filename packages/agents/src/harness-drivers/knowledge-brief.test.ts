@@ -33,6 +33,9 @@ import { opencodeHarness } from "./opencode/harness";
 
 const FOLDER = "/data/knowledge/p1";
 
+/** The notes people kept, as the engine picks them for a step. */
+const NOTES = ["Deploys wait for two people.", "Run make before the tests."];
+
 let dir: string;
 let cwd: string;
 let log: string;
@@ -67,7 +70,12 @@ function session(
 		permissionMode,
 		signal: new AbortController().signal,
 		...foldContributions({ prompt: "Run the tests", stepReport: true }, [
-			knowledgeBrief({ folder: FOLDER, tools: tools(), learnings: true }),
+			knowledgeBrief({
+				folder: FOLDER,
+				tools: tools(),
+				learnings: true,
+				notes: NOTES,
+			}),
 		]),
 	};
 }
@@ -220,6 +228,17 @@ describe("what an agent is told about the knowledge", () => {
 		}
 	}
 
+	test("a project with no kept note: the line alone, and no word about notes", () => {
+		const brief = { folder: FOLDER, tools: [], learnings: true };
+		const { instructions } = knowledgeBrief(brief);
+		expect(instructions).toBe(
+			`Project knowledge is in ${FOLDER}. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.`,
+		);
+		expect(knowledgeBrief({ ...brief, notes: [] }).instructions).toBe(
+			instructions,
+		);
+	});
+
 	test("the tools and the report field, as a harness offers them", () => {
 		expect({
 			env: knowledgeEnv(FOLDER),
@@ -251,11 +270,16 @@ describe("docs/knowledge.md", () => {
 				"utf8",
 			),
 		);
-		const { instructions, toolsInstruction } = knowledgeBrief({
-			folder: "<folder>",
-			tools: [],
-			learnings: true,
-		});
+		const brief = { folder: "<folder>", tools: [], learnings: true };
+		const { instructions, toolsInstruction } = knowledgeBrief(brief);
+		const withNotes = knowledgeBrief({ ...brief, notes: NOTES }).instructions;
+		expect(withNotes.startsWith(`${instructions}\n\n`)).toBe(true);
+		const [notesIntro, ...notes] = withNotes
+			.slice(instructions.length)
+			.trim()
+			.split("\n");
+		expect(notes).toEqual(NOTES.map((note) => `- ${note}`));
+		expect(docs).toContain(plain(notesIntro ?? ""));
 		expect(docs).toContain(plain(instructions));
 		expect(docs).toContain(plain(toolsInstruction));
 		expect(docs).toContain(plain(LEARNINGS_RULE));

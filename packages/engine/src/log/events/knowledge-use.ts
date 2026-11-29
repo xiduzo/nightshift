@@ -1,4 +1,4 @@
-import type { KnowledgeUse } from "@nightshift/agents/knowledge";
+import type { KnowledgeUseEvent } from "../../contract";
 import type { EventInput } from "./events";
 import type { KnowledgeVia } from "./space-payloads";
 
@@ -7,15 +7,20 @@ export type { KnowledgeUseEvent } from "../../contract";
 /** The event of one use of the knowledge, without its run, step or session. */
 export function knowledgeUseEvent(
 	projectId: string,
-	use: KnowledgeUse,
+	use: KnowledgeUseEvent["use"],
 	via: KnowledgeVia,
-): EventInput<"KnowledgeSearched"> | EventInput<"KnowledgeRead"> {
-	return use.kind === "search"
-		? {
+):
+	| EventInput<"KnowledgeSearched">
+	| EventInput<"KnowledgeRead">
+	| EventInput<"KnowledgeNotesGiven"> {
+	switch (use.kind) {
+		case "search":
+			return {
 				type: "KnowledgeSearched",
 				payload: { projectId, query: use.query, hits: use.hits, via },
-			}
-		: {
+			};
+		case "read":
+			return {
 				type: "KnowledgeRead",
 				payload: {
 					projectId,
@@ -25,4 +30,10 @@ export function knowledgeUseEvent(
 					...(use.from ? { from: use.from } : {}),
 				},
 			};
+		case "notes":
+			return {
+				type: "KnowledgeNotesGiven",
+				payload: { projectId, notes: use.notes, leftOut: use.leftOut },
+			};
+	}
 }

@@ -127,6 +127,19 @@ export type SpacePayloads = {
 		from?: KnowledgeReadFrom;
 	};
 	/**
+	 * A session of an Agent step got kept notes of the project in its brief,
+	 * before it started (ADR 46). `notes`: the id of each note it got, newest
+	 * first (`noteId` of `knowledge/steps`: the start of the SHA-256 of its
+	 * words). `leftOut`: how many kept notes the limits left out. On the step
+	 * and its session. A session that got no note, and left none out, logs
+	 * nothing.
+	 */
+	KnowledgeNotesGiven: {
+		projectId: string;
+		notes: string[];
+		leftOut: number;
+	};
+	/**
 	 * A schedule came due and the scheduler started its run (`runId`), or
 	 * tried to and could not (`error`). `at` is the cron time, not the
 	 * moment of the tick: no cron time of a schedule fires twice. Logged

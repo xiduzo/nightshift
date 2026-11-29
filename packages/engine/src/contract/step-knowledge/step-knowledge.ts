@@ -56,11 +56,23 @@ export type SessionStep = {
 };
 
 /**
+ * The kept notes a session got in its brief before it started (ADR 46):
+ * the id of each note (`noteId` of `knowledge/steps`), newest first, and how
+ * many notes the limits left out.
+ */
+type KnowledgeNotesGiven = {
+	kind: "notes";
+	notes: string[];
+	leftOut: number;
+};
+
+/**
  * The agent of a session searched or read the project's knowledge, with
- * its tools: the step logs it (`KnowledgeSearched`, `KnowledgeRead`).
+ * its tools, or the session got kept notes in its brief: the step logs it
+ * (`KnowledgeSearched`, `KnowledgeRead`, `KnowledgeNotesGiven`).
  */
 export type KnowledgeUseEvent = {
 	type: "knowledge";
 	projectId: string;
-	use: KnowledgeUse;
+	use: KnowledgeUse | KnowledgeNotesGiven;
 };

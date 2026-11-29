@@ -182,6 +182,60 @@ describe("the Agent node", () => {
 		expect(JSON.stringify(lines)).not.toContain('"knowledge"');
 	});
 
+	test("the notes people kept reach the agent before it starts, and the log names which on its step", async () => {
+		const { knowledge, folder } = testKnowledge(sandbox);
+		const accepted = join(folder("project-1"), "learnings", "accepted");
+		await mkdir(accepted, { recursive: true });
+		await writeFile(
+			join(accepted, "told-ada.md"),
+			"# Learnings people told\n\nWhat a person of this Space told agents about this project.\n\n- Deploys wait for two people.\n  Told by Ada on 2026-11-16.\n- Run make first.\n  Told by Ada on 2026-11-20.\n",
+		);
+		const harness = fakeHarness(reportingScript("pass"));
+		const { h } = await walk(
+			sandbox,
+			flowOf(
+				[
+					agent("reader"),
+					agent("blind", { knowledge: false }),
+					agent("wiki", { knowledge: ["wiki"] }),
+				],
+				[
+					edge("e1", "reader", "pass", "blind"),
+					edge("e2", "blind", "pass", "wiki"),
+				],
+			),
+			{ harness, knowledge },
+		);
+		const [reader, blind, wiki] = harness.calls;
+		expect(reader?.instructions).toEndWith(
+			"\n\nPeople kept these notes about this project. Follow them:\n- Run make first.\n- Deploys wait for two people.",
+		);
+		expect(blind?.instructions).toBeUndefined();
+		expect(wiki?.instructions).not.toContain("People kept these notes");
+		const logged = await h.events();
+		const [started] = logged.filter((e) => e.type === "SessionStarted");
+		const given = logged.filter((e) => e.type === "KnowledgeNotesGiven");
+		expect(given.map((e) => [e.runId, e.stepId, e.sessionId])).toEqual([
+			[
+				started?.runId ?? null,
+				started?.stepId ?? null,
+				started?.sessionId ?? null,
+			],
+		]);
+		expect(payloads(logged, "KnowledgeNotesGiven")).toEqual([
+			{
+				projectId: "project-1",
+				notes: [
+					expect.stringMatching(/^[0-9a-f]{16}$/),
+					expect.stringMatching(/^[0-9a-f]{16}$/),
+				],
+				leftOut: 0,
+			},
+		]);
+		const [step] = deriveSteps(foldRun(logged));
+		expect(step?.knowledge).toEqual([]);
+	});
+
 	test("the spend so far goes to the log, not to the transcript", async () => {
 		const usage = (outputTokens: number) => ({
 			type: "usage" as const,

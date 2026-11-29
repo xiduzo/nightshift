@@ -18,11 +18,17 @@ import {
 import type { Learnings } from "../../learnings";
 import type { KnowledgeSearch } from "../../search";
 import type { KnowledgeReconciler } from "../../sync";
+import {
+	keptNoteFiles,
+	NOTE_FILE_BYTES,
+	type StepNotes,
+	stepNotes,
+} from "../domain/step-notes";
 import type { StepBrief } from "./ports";
 
 export type OpenSessionKnowledgePorts = {
 	holds: Pick<KnowledgeReconciler, "startStep">;
-	folders: Pick<KnowledgeFolders, "folder" | "scan">;
+	folders: Pick<KnowledgeFolders, "folder" | "scan" | "read">;
 	files: Pick<KnowledgeFiles, "writeIndex" | "openView">;
 	reader: Pick<KnowledgeReader, "read">;
 	search: Pick<KnowledgeSearch, "search" | "refresh">;
@@ -46,13 +52,15 @@ const nothing = {
  * An Agent session starts: it holds the folder (a reconcile first) and
  * gives its path in `NS_KNOWLEDGE`. When the folder has files or the node
  * asks for it, the session also gets the folder to read with a fresh
- * `INDEX.md`, the brief with the tools, and for a step of a run its
- * learnings. The index of the search catches up with the folder from now
- * on. It gets nothing when the request asks for nothing.
+ * `INDEX.md`, the brief with the tools and the notes people kept (ADR 46),
+ * and for a step of a run its learnings. The index of the search catches
+ * up with the folder from now on. It gets nothing when the request asks
+ * for nothing.
  *
  * With `knowledgeOnly`: a view of those folders instead, even when it is
- * empty. The view goes when the step ends. A view that cannot be made
- * gives no knowledge, never the whole folder.
+ * empty, and the kept notes only of the files in it. The view goes when
+ * the step ends. A view that cannot be made gives no knowledge, never the
+ * whole folder.
  */
 export const openSessionKnowledge =
 	(ports: OpenSessionKnowledgePorts) =>
@@ -86,7 +94,19 @@ export const openSessionKnowledge =
 					await hold.done();
 				}
 			};
-			return given(ports, { projectId, shown: view.path, step, done, only });
+			const notes = await keptNotes(
+				ports,
+				projectId,
+				snapshot.readable.filter((file) => inFolders(file.path, only)),
+			);
+			return given(ports, {
+				projectId,
+				shown: view.path,
+				step,
+				done,
+				notes,
+				only,
+			});
 		}
 		const plain: SessionKnowledge = {
 			...nothing,
@@ -104,8 +124,41 @@ export const openSessionKnowledge =
 			return plain;
 		}
 		refreshSearch(ports, projectId, snapshot);
-		return given(ports, { projectId, shown: path, step, done: hold.done });
+		const notes = await keptNotes(ports, projectId, snapshot.readable);
+		return given(ports, {
+			projectId,
+			shown: path,
+			step,
+			done: hold.done,
+			notes,
+		});
 	};
+
+/**
+ * The kept notes the session gets (ADR 46): of the kept files among those
+ * it may read, as the reconcile left them in this computer's folder, the
+ * newest first and within the limits of `stepNotes`. A file that went
+ * since the look gives no note. Notes that cannot be read are left out:
+ * the step goes on.
+ */
+async function keptNotes(
+	ports: Pick<OpenSessionKnowledgePorts, "folders">,
+	projectId: string,
+	files: FolderSnapshot["readable"],
+): Promise<StepNotes> {
+	try {
+		const texts = await Promise.all(
+			keptNoteFiles(files).map(async ({ path, changedAt }) => {
+				const file = await ports.folders.read(projectId, path, NOTE_FILE_BYTES);
+				return file ? [{ text: file.text, changedAt }] : [];
+			}),
+		);
+		return stepNotes(texts.flat());
+	} catch (error) {
+		console.warn("The kept notes were left out:", error);
+		return { notes: [], leftOut: 0 };
+	}
+}
 
 /** The index catches up with the folder from now on, not at the first search. */
 function refreshSearch(
@@ -159,8 +212,9 @@ async function* withUses(
 
 /**
  * What a session gets of the knowledge: `shown` in `NS_KNOWLEDGE`, to read
- * and in the line; the tools, in `only` when given; and for a step of a
- * run, the learnings, kept in the project's folder.
+ * and in the line; the kept notes, and the event that says which it got;
+ * the tools, in `only` when given; and for a step of a run, the learnings,
+ * kept in the project's folder.
  */
 function given(
 	ports: Pick<
@@ -172,13 +226,26 @@ function given(
 		shown: string;
 		step: SessionStep;
 		done: () => Promise<void>;
+		notes: StepNotes;
 		only?: readonly string[];
 	},
 ): SessionKnowledge {
-	const { projectId, shown, step, done, only } = session;
+	const { projectId, shown, step, done, notes, only } = session;
 	const { runId, stepId } = step;
 	// The tools answer while the harness waits: their uses go out before its next event.
 	const uses: KnowledgeUseEvent[] = [];
+	// Which kept notes the session got: before its first event.
+	if (notes.notes.length > 0 || notes.leftOut > 0) {
+		uses.push({
+			type: "knowledge",
+			projectId,
+			use: {
+				kind: "notes",
+				notes: notes.notes.map((note) => note.id),
+				leftOut: notes.leftOut,
+			},
+		});
+	}
 	const onUse = (id: string, use: KnowledgeUse) => {
 		uses.push({ type: "knowledge", projectId: id, use });
 	};
@@ -190,6 +257,7 @@ function given(
 			onUse,
 			// An agent of a run that reads the knowledge may propose to add to it.
 			learnings: runId !== undefined,
+			notes: notes.notes.map((note) => note.text),
 		}),
 		events: (events) =>
 			withUses(

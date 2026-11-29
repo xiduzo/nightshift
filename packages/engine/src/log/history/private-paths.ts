@@ -87,6 +87,7 @@ export const PATH_FIELDS = {
 	ScheduleSkipped: [],
 	KnowledgeSearched: [],
 	KnowledgeRead: [],
+	KnowledgeNotesGiven: [],
 	WebhookReceived: [],
 } as const satisfies {
 	[T in EngineEventType]: readonly PathField<T>[];

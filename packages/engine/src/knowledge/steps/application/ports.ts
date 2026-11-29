@@ -18,7 +18,7 @@ export type StepBrief = {
 	 * The session brief for the folder: the line that says where it is, and
 	 * the knowledge tools over `tools` in the project only, which tell
 	 * `onUse` of each search and read. With `learnings`, the agent may
-	 * propose learnings.
+	 * propose learnings. `notes`: the kept notes it gets before it starts.
 	 */
 	session(input: {
 		folder: string;
@@ -26,5 +26,6 @@ export type StepBrief = {
 		tools: KnowledgePort;
 		onUse: (projectId: string, use: KnowledgeUse) => void;
 		learnings: boolean;
+		notes: readonly string[];
 	}): SessionContribution;
 };

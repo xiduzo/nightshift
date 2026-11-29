@@ -112,22 +112,33 @@ export function knowledgeEnv(folder: string): Record<string, string> {
 	return { NS_KNOWLEDGE: folder };
 }
 
+/** What comes before the kept notes an agent gets, one `- ` line each. */
+const KEPT_NOTES_INTRO =
+	"People kept these notes about this project. Follow them:";
+
 /**
  * What an agent gets when it reads the knowledge in `folder`: the folder, one
- * line that says where it is, the tools with what they are for, and the
- * `learnings` of its report when `learnings` is on. `Tool`: the tools as the
- * session takes them (`asBridgedTools` of `tools` makes them).
+ * line that says where it is, the notes people kept (`notes`, when there are
+ * any), the tools with what they are for, and the `learnings` of its report
+ * when `learnings` is on. `Tool`: the tools as the session takes them
+ * (`asBridgedTools` of `tools` makes them).
  */
 export function knowledgeBrief<Tool>(input: {
 	folder: string;
 	tools: readonly Tool[];
 	learnings: boolean;
+	/** The kept notes the agent gets before it starts, each on one line. The caller limits them. */
+	notes?: readonly string[];
 }): KnowledgeBrief<Tool> {
-	const { folder, tools, learnings } = input;
+	const { folder, tools, learnings, notes = [] } = input;
+	const where = `Project knowledge is in ${folder}. Read ${KNOWLEDGE_INDEX_FILE} there first, then grep the folder for what you need. Do not change the folder.`;
 	return {
 		env: knowledgeEnv(folder),
 		addDirs: [folder],
-		instructions: `Project knowledge is in ${folder}. Read ${KNOWLEDGE_INDEX_FILE} there first, then grep the folder for what you need. Do not change the folder.`,
+		instructions:
+			notes.length === 0
+				? where
+				: `${where}\n\n${KEPT_NOTES_INTRO}\n${notes.map((note) => `- ${note}`).join("\n")}`,
 		tools,
 		toolsInstruction: KNOWLEDGE_TOOLS_INSTRUCTION,
 		...(learnings ? { report: { learnings: true } } : {}),

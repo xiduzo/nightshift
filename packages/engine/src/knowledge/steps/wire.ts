@@ -30,7 +30,7 @@ import type { StepBrief } from "./application/ports";
 
 /** What the knowledge gives knowledge/steps: the parts of it a step reads. */
 export type StepsDeps = {
-	folders: Pick<KnowledgeFolders, "folder" | "ensure" | "scan">;
+	folders: Pick<KnowledgeFolders, "folder" | "ensure" | "scan" | "read">;
 	/** The index and the views of the folders. */
 	files: Pick<KnowledgeFiles, "writeIndex" | "openView">;
 	reconciler: Pick<KnowledgeReconciler, "startStep">;
@@ -58,13 +58,14 @@ export type Steps = {
 /** The brief of `@nightshift/agents`: the env, and the tools as a session takes them. */
 const brief: StepBrief = {
 	env: knowledgeEnv,
-	session: ({ folder, projectId, tools, onUse, learnings }) =>
+	session: ({ folder, projectId, tools, onUse, learnings, notes }) =>
 		knowledgeBrief({
 			folder,
 			tools: asBridgedTools(
 				knowledgeTools(tools, { project: { id: projectId } }, { onUse }),
 			),
 			learnings,
+			notes,
 		}),
 };
 

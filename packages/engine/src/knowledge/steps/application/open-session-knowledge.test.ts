@@ -1,6 +1,7 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import type { AgentEvent } from "@nightshift/agents/types";
 import { inMemoryStepsPorts } from "../adapters/out/in-memory-neighbours";
+import { noteId } from "../domain/step-notes";
 import { openSessionKnowledge } from "./open-session-knowledge";
 
 /** The use case openSessionKnowledge, on in-memory adapters. */
@@ -17,6 +18,19 @@ async function collect<T>(events: AsyncIterable<T>): Promise<T[]> {
 	for await (const event of events) all.push(event);
 	return all;
 }
+
+/** Puts a file in the project's folder, as a reconcile leaves it. */
+function put(
+	ports: ReturnType<typeof inMemoryStepsPorts>,
+	path: string,
+	text: string,
+) {
+	ports.folders.put("p1", path, text);
+}
+
+/** A note as a person keeps it, on a day of November 2026. */
+const kept = (text: string, day: number) =>
+	`- ${text}\n  Kept by Ada on 2026-11-${String(day).padStart(2, "0")}.\n`;
 
 describe("openSessionKnowledge", () => {
 	test("a request that asks for nothing gets nothing, and holds no folder", async () => {
@@ -103,6 +117,126 @@ describe("openSessionKnowledge", () => {
 		expect(
 			ports.learnings.folder.read("p1", "learnings/proposed/run-1.s1.md"),
 		).toContain("- Run make first.");
+	});
+
+	test("the notes people kept: in the brief, the newest first, and the event names each one before the first event", async () => {
+		const ports = inMemoryStepsPorts();
+		put(
+			ports,
+			"learnings/accepted/told-ada.md",
+			`# Learnings people told\n\n${kept("Deploys wait for two people.", 16)}`,
+		);
+		put(ports, "learnings/accepted/run-1.s1.md", kept("Run make first.", 20));
+		put(ports, "learnings/proposed/run-2.s1.md", "- Waits for a person.\n");
+		const knowledge = await openSessionKnowledge(ports)({
+			request: { knowledge: { projectId: "p1" } },
+			step: { runId: "run-9", stepId: "s2" },
+		});
+		expect(ports.brief.sessions[0]?.notes).toEqual([
+			"Run make first.",
+			"Deploys wait for two people.",
+		]);
+		expect(await collect(knowledge.events(stream(said("one"))))).toEqual([
+			{
+				type: "knowledge",
+				projectId: "p1",
+				use: {
+					kind: "notes",
+					notes: [
+						noteId("Run make first."),
+						noteId("Deploys wait for two people."),
+					],
+					leftOut: 0,
+				},
+			},
+			said("one"),
+		]);
+	});
+
+	test("more notes than a step gets: the newest 12, and the event counts the rest", async () => {
+		const ports = inMemoryStepsPorts();
+		put(
+			ports,
+			"learnings/accepted/told-ada.md",
+			Array.from({ length: 14 }, (_, i) => kept(`Note ${i + 1}.`, i + 1)).join(
+				"",
+			),
+		);
+		const knowledge = await openSessionKnowledge(ports)({
+			request: { knowledge: { projectId: "p1" } },
+		});
+		const notes = Array.from({ length: 12 }, (_, i) => `Note ${14 - i}.`);
+		expect(ports.brief.sessions[0]?.notes).toEqual(notes);
+		expect(await collect(knowledge.events(stream()))).toEqual([
+			{
+				type: "knowledge",
+				projectId: "p1",
+				use: { kind: "notes", notes: notes.map(noteId), leftOut: 2 },
+			},
+		]);
+	});
+
+	test("no kept note: no note in the brief, and no event", async () => {
+		const ports = inMemoryStepsPorts();
+		put(ports, "wiki/Home.md", "# Home\n\n- A list of the wiki.\n");
+		put(ports, "learnings/proposed/run-2.s1.md", "- Waits for a person.\n");
+		const knowledge = await openSessionKnowledge(ports)({
+			request: { knowledge: { projectId: "p1" } },
+		});
+		expect(ports.brief.sessions[0]?.notes).toEqual([]);
+		expect(await collect(knowledge.events(stream(said("one"))))).toEqual([
+			said("one"),
+		]);
+	});
+
+	test("some folders only: the kept notes when the list has their folder, none when it leaves it out", async () => {
+		const ports = inMemoryStepsPorts();
+		put(ports, "books/a.md", "# A book\n");
+		put(ports, "learnings/accepted/told-ada.md", kept("Run make first.", 20));
+		const without = await openSessionKnowledge(ports)({
+			request: { knowledgeOnly: { projectId: "p1", folders: ["books"] } },
+		});
+		expect(ports.brief.sessions[0]?.notes).toEqual([]);
+		expect(await collect(without.events(stream()))).toEqual([]);
+
+		const withNotes = await openSessionKnowledge(ports)({
+			request: {
+				knowledgeOnly: {
+					projectId: "p1",
+					folders: ["books", "learnings/accepted"],
+				},
+			},
+		});
+		expect(ports.brief.sessions[1]?.notes).toEqual(["Run make first."]);
+		expect(await collect(withNotes.events(stream()))).toEqual([
+			{
+				type: "knowledge",
+				projectId: "p1",
+				use: {
+					kind: "notes",
+					notes: [noteId("Run make first.")],
+					leftOut: 0,
+				},
+			},
+		]);
+	});
+
+	test("kept notes that cannot be read are left out: the step goes on", async () => {
+		const ports = inMemoryStepsPorts();
+		put(ports, "learnings/accepted/told-ada.md", kept("Run make first.", 20));
+		ports.folders.read = async () => {
+			throw new Error("no read");
+		};
+		const warn = spyOn(console, "warn").mockImplementation(() => {});
+		try {
+			const knowledge = await openSessionKnowledge(ports)({
+				request: { knowledge: { projectId: "p1" } },
+			});
+			expect(ports.brief.sessions[0]?.notes).toEqual([]);
+			expect(await collect(knowledge.events(stream()))).toEqual([]);
+		} finally {
+			warn.mockRestore();
+		}
 	});
 
 	test("a folder that cannot be read gives its path alone", async () => {
