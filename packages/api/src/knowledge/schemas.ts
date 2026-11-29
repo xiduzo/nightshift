@@ -102,6 +102,8 @@ export const knowledgeSchema = z.object({
 	}),
 	/** Night Shift proposes learnings from the runs of the project that ended (ADR 37). */
 	learnsFromRuns: z.boolean(),
+	/** A step gets at most this many kept notes before it starts (ADR 46). */
+	notesPerStep: z.number(),
 	/** The page reader of the Web pages source and of the quick look at a link (ADR 39). */
 	reader: pageReaderSettingSchema,
 	/** The secret of that reader is saved where this computer finds it. Always true for Night Shift's own reader. */

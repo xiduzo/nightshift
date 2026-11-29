@@ -109,6 +109,15 @@ describe("knowledge.get", () => {
 		expect(asOwner.can.schedules).toBe(true);
 	});
 
+	test("says how many kept notes a step gets at most, as the engine limits them", async () => {
+		const page = await call(
+			appRouter.knowledge.get,
+			{ projectId },
+			{ context: context("member", "member") },
+		);
+		expect(page.notesPerStep).toBe(12);
+	});
+
 	test("says whether the key of the page reader is saved on this computer", async () => {
 		const ready = async () =>
 			(

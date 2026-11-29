@@ -5,4 +5,5 @@
  * learnings. `wireSteps` binds the use cases to their ports.
  */
 
+export { MAX_STEP_NOTES } from "./domain/step-notes";
 export { wireSteps } from "./wire";

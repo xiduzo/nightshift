@@ -35,7 +35,7 @@ export const knowledgeOverview = {
 			const view = await context.knowledge
 				.sources(context.space)
 				.list({ projectId: input.projectId, can });
-			return { ...view, can };
+			return { ...view, can, notesPerStep: context.knowledge.notesPerStep };
 		}),
 	/**
 	 * What waits for a person on the Knowledge page, in the order a person

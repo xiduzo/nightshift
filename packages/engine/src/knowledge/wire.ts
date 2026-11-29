@@ -36,7 +36,7 @@ import {
 	wireSearch,
 } from "./search";
 import { type Sources, wireSources } from "./sources";
-import { wireSteps } from "./steps";
+import { MAX_STEP_NOTES, wireSteps } from "./steps";
 import {
 	type KnowledgeFolderLocks,
 	type KnowledgeTimes,
@@ -114,6 +114,8 @@ export type Knowledge = {
 	retireNote: Learnings["retire"];
 	restoreNote: Learnings["restore"];
 	moveNote: Learnings["move"];
+	/** A step gets at most this many kept notes before it starts (ADR 46). */
+	notesPerStep: number;
 	setLearnsFromRuns: Learnings["setLearnsFromRuns"];
 	followRuns: Learnings["followRuns"];
 
@@ -381,6 +383,7 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 		retireNote: learnings.retire,
 		restoreNote: learnings.restore,
 		moveNote: learnings.move,
+		notesPerStep: MAX_STEP_NOTES,
 		setLearnsFromRuns: learnings.setLearnsFromRuns,
 		followRuns: learnings.followRuns,
 		// The sources, the Map and the review.
