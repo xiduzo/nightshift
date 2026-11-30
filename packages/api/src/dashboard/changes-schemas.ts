@@ -54,6 +54,7 @@ const noteEffectShape = {
 	...changeComparisonSchema.shape,
 	since: z.number(),
 	flowChanged: z.boolean(),
+	changedAt: z.number().nullable(),
 };
 
 export const noteEffectSchema = exact<NoteEffect>()(

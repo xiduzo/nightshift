@@ -1,6 +1,7 @@
 import { inMemoryKnowledgeFolders } from "../../../files/adapters/out/in-memory-knowledge-folders";
 import { inMemorySync } from "../../../sync/adapters/out/in-memory-sync";
 import { findCloseNotes } from "../../application/find-close-notes";
+import { findNoteCloseTo } from "../../application/find-note-close-to";
 import { prepareVectors } from "../../application/prepare-vectors";
 import { readIndexForMap } from "../../application/read-index-for-map";
 import { readMapStamp } from "../../application/read-map-stamp";
@@ -53,12 +54,17 @@ export function inMemorySearch(
 		notes: createNoteStates(),
 		clock,
 	});
+	const closeTo = findNoteCloseTo({ index, meaning, meaningOn });
 	const bound = {
 		refresh: (projectId, snapshot) =>
 			refresh({ projectId, ...(snapshot ? { snapshot } : {}) }),
 		search: (projectId, text, options = {}) =>
 			search({ projectId, text, ...options }),
-		closeNotes: { among: (projectId, read) => among({ projectId, ...read }) },
+		closeNotes: {
+			among: (projectId, read) => among({ projectId, ...read }),
+			closeTo: (projectId, text, others) =>
+				closeTo({ projectId, text, among: others }),
+		},
 		mapStamp: (projectId) => stamp({ projectId }),
 		forMap: (projectId, limits) => forMap({ projectId, limits }),
 	} satisfies Partial<KnowledgeSearch>;

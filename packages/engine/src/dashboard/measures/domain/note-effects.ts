@@ -25,6 +25,8 @@ export function noteEffect(
 		since: moment.at,
 		...compareRuns(before, after),
 		flowChanged: changes.some((change) => change.at >= from),
+		changedAt:
+			changes.filter((change) => change.at > moment.at).at(-1)?.at ?? null,
 	};
 }
 

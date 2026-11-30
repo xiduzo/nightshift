@@ -46,6 +46,7 @@ export type NoteEffect = ChangeComparison & {
 	flow: string;
 	since: number;
 	flowChanged: boolean;
+	changedAt: number | null;
 };
 
 export type NoteEffects = Record<string, NoteEffect[]>;

@@ -2,6 +2,8 @@ import type {
 	KnowledgeReadFrom,
 	KnowledgeUseHit,
 } from "@nightshift/agents/knowledge";
+import type { LearningScope } from "@nightshift/flows";
+import type { NoteChangeKind, NoteChangeReason } from "../../contract";
 
 export type SpacePayloads = {
 	ProjectAdded: {
@@ -83,6 +85,21 @@ export type SpacePayloads = {
 		wrong: string[];
 		flow?: string;
 		node?: string;
+	};
+	KnowledgeNoteChanged: {
+		projectId: string;
+		note: string;
+		change: NoteChangeKind;
+		noteScope: LearningScope;
+		file: string;
+		reason?: NoteChangeReason;
+	};
+	KnowledgeTidied: {
+		projectId: string;
+		first: boolean;
+		retired: number;
+		tried: number;
+		waits: number;
 	};
 	ScheduleFired: {
 		projectId: string;

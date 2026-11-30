@@ -201,6 +201,21 @@ const samples: { [T in EngineEventType]: EnginePayloads[T] } = {
 		helped: ["0123456789abcdef"],
 		wrong: [],
 	},
+	KnowledgeNoteChanged: {
+		projectId: "p1",
+		note: "0123456789abcdef",
+		change: "retired",
+		noteScope: { kind: "flow", flow: "nightly" },
+		file: "learnings/retired/flows/nightly/r1.md",
+		reason: "wrong-reports",
+	},
+	KnowledgeTidied: {
+		projectId: "p1",
+		first: true,
+		retired: 1,
+		tried: 2,
+		waits: 0,
+	},
 };
 
 describe("person fields", () => {

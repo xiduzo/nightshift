@@ -7,6 +7,10 @@ import { langchainSectionSplitter } from "./adapters/out/langchain-section-split
 import { langchainVectorIndexing } from "./adapters/out/langchain-vector-indexing";
 import { evaluateSearch } from "./application/evaluate-search";
 import { findCloseNotes } from "./application/find-close-notes";
+import {
+	type CloseTo,
+	findNoteCloseTo,
+} from "./application/find-note-close-to";
 import type { MeaningModel } from "./application/ports";
 import { prepareVectors } from "./application/prepare-vectors";
 import {
@@ -57,6 +61,11 @@ export type CloseNotes = {
 			onPrepared: () => void;
 		},
 	): Promise<CloseNote[][] | null>;
+	closeTo(
+		projectId: string,
+		text: string,
+		among: readonly { id: string; text: string }[],
+	): Promise<CloseTo | null>;
 };
 
 export type KnowledgeSearch = {
@@ -150,6 +159,7 @@ export function wireSearch(deps: SearchDeps): KnowledgeSearch {
 		notes,
 		clock,
 	});
+	const closeTo = findNoteCloseTo({ index, meaning: preparing, meaningOn });
 	const evaluate = evaluateSearch({
 		search,
 		meaning: status,
@@ -162,6 +172,8 @@ export function wireSearch(deps: SearchDeps): KnowledgeSearch {
 			search({ projectId, text, ...options }),
 		closeNotes: {
 			among: (projectId, read) => among({ projectId, ...read }),
+			closeTo: (projectId, text, others) =>
+				closeTo({ projectId, text, among: others }),
 		},
 		mapStamp: (projectId) => mapStamp({ projectId }),
 		forMap: (projectId, limits) => forMap({ projectId, limits }),

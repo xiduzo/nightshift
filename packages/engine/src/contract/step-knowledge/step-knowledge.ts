@@ -1,5 +1,6 @@
 import type { KnowledgeUse } from "@nightshift/agents/knowledge";
 import type { AgentEvent, SessionContribution } from "@nightshift/agents/types";
+import type { LearningScope } from "@nightshift/flows";
 
 export type KnowledgeRequest = {
 	knowledge?: { projectId: string; always?: boolean };
@@ -40,8 +41,47 @@ type KnowledgeNotesJudged = {
 	node?: string;
 };
 
+export type NoteChangeKind =
+	| "trial-started"
+	| "kept"
+	| "retired"
+	| "seen-again"
+	| "waits";
+
+export type NoteChangeReason =
+	| "wrong-reports"
+	| "runs-worse"
+	| "not-worse"
+	| "few-runs"
+	| "replaced"
+	| "stranded"
+	| "unused"
+	| "left-out";
+
+export type KnowledgeNoteChanged = {
+	kind: "changed";
+	note: string;
+	change: NoteChangeKind;
+	scope: LearningScope;
+	file: string;
+	reason?: NoteChangeReason;
+};
+
+export type KnowledgeTidied = {
+	kind: "tidied";
+	first: boolean;
+	retired: number;
+	tried: number;
+	waits: number;
+};
+
 export type KnowledgeUseEvent = {
 	type: "knowledge";
 	projectId: string;
-	use: KnowledgeUse | KnowledgeNotesGiven | KnowledgeNotesJudged;
+	use:
+		| KnowledgeUse
+		| KnowledgeNotesGiven
+		| KnowledgeNotesJudged
+		| KnowledgeNoteChanged
+		| KnowledgeTidied;
 };

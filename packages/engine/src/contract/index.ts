@@ -55,8 +55,12 @@ export {
 } from "./start-run";
 export {
 	type CommandKnowledge,
+	type KnowledgeNoteChanged,
 	type KnowledgeRequest,
+	type KnowledgeTidied,
 	type KnowledgeUseEvent,
+	type NoteChangeKind,
+	type NoteChangeReason,
 	noteId,
 	type SessionKnowledge,
 	type SessionStep,

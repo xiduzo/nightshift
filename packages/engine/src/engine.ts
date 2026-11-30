@@ -1,11 +1,17 @@
 import type { AnswerCost } from "./assistant";
-import type { Actor, LeaseHost, MemberChange } from "./contract";
+import type {
+	Actor,
+	KnowledgeUseEvent,
+	LeaseHost,
+	MemberChange,
+} from "./contract";
 import type { Dashboard } from "./dashboard";
 import type { FlowMergePlan, ProjectFlows } from "./flows";
 import type { Runner } from "./graph";
 import type { createLeaseKeeper, createLeaseStore } from "./leases";
 import {
 	type createLandedFeed,
+	knowledgeUseEvent,
 	type LandedScope,
 	logMemberChange,
 	type RunLog,
@@ -41,6 +47,7 @@ export interface Engine {
 		listener: (facts: readonly LandedFact[]) => void,
 		scope?: LandedScope,
 	): () => void;
+	noteKnowledge(runId: string, event: KnowledgeUseEvent): Promise<void>;
 	onScheduleMissed(listener: (missed: ScheduleMissed) => void): () => void;
 	onSchedulesChanged(
 		listener: (spaceId: string, projectId: string) => Promise<void>,
@@ -206,6 +213,13 @@ export function engineOf(parts: EngineParts): Engine {
 
 		onLandedFacts: (listener, scope) =>
 			landed.subscribe((events) => listener(landedFacts(events)), scope),
+		async noteKnowledge(runId, { projectId, use }) {
+			await ready;
+			await runLog.append({
+				...knowledgeUseEvent(projectId, use, "step"),
+				runId,
+			});
+		},
 
 		onScheduleMissed: scheduleNotices.onMissed,
 		onSchedulesChanged: scheduleNotices.onChanged,
