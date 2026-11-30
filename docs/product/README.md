@@ -28,5 +28,6 @@ Older records in `docs/research/` still write "ADR n" for these decisions.
 | 48 | A kept note is retired, never deleted by a model | [knowledge.md](knowledge.md) |
 | 49 | A kept note is measured from the first run that got it | [knowledge.md](knowledge.md) |
 | 50 | The Learner reads the last runs of a flow | [knowledge.md](knowledge.md) |
+| 51 | A learned note goes on trial without a person | [knowledge.md](knowledge.md) |
 
 To add one, take the number after the highest PD number. Add the decision to the page of its area and to this table.

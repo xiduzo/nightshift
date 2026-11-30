@@ -174,7 +174,7 @@ Night Shift also checks a run that needed a fix or your answer. For example, a s
 
 The **Learner** then proposes at most five notes. When a run shows that a note that you kept is wrong, it can propose to replace or retire it. Each note links to its run. A run that went well costs nothing.
 
-To stop these notes for a project, open **Review** and turn off **Learn from runs**. This holds for every computer of the Space. To choose which agent or model writes them, see [Night Shift's agents](Agents-and-profiles.md#night-shifts-agents).
+To choose how a project learns, open **Review** and set **Learn from runs**. **Automatic**: Night Shift tries a note in the next runs, and only the notes that need you wait. **Ask me**: each note waits for you. **Off**: Night Shift learns nothing from runs. This holds for every computer of the Space. To choose which agent or model writes them, see [Night Shift's agents](Agents-and-profiles.md#night-shifts-agents).
 
 ## Search
 
