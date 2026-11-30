@@ -25,6 +25,10 @@ import { PATTERN_RUNS, sameAnswer } from "../../../run-status";
  *   last 30 runs. The rule and its numbers are those of the next changes
  *   to try on the dashboard (`sameAnswer` of `run-status`).
  *
+ * `repeated-failure` and `same-answer` are patterns: they are true for
+ * each run while they hold. `patternHeldBefore` says whether one already
+ * held at the run before, so the look back asks about it once.
+ *
  * A test run (ADR 27) has none: it keeps nothing that lasts.
  *
  * The types here are what the look back reads of a run: the run's detail
@@ -222,20 +226,43 @@ export function answeredGates(run: LearningRun): LearningStep[] {
 	});
 }
 
+/** In how many of `runs` the run failed at the node of `key` (`nodeKey`). */
+function failuresAt(runs: readonly LearningRun[], key: string): number {
+	return runs.filter((each) => {
+		const failed = failedAt(each);
+		return failed !== null && nodeKey(each, failed) === key;
+	}).length;
+}
+
+/** How often a person gave each answer at the Gate of `key` (`nodeKey`) in `runs`. */
+function answersAt(
+	runs: readonly LearningRun[],
+	key: string,
+): Map<string, number> {
+	const answers = new Map<string, number>();
+	for (const each of runs) {
+		for (const step of each.steps) {
+			if (
+				step.gate &&
+				step.outcome &&
+				nodeKey(each, step) === key &&
+				personAnswered(each, step)
+			) {
+				answers.set(step.outcome, (answers.get(step.outcome) ?? 0) + 1);
+			}
+		}
+	}
+	return answers;
+}
+
 /** The node of `step` failed in at least 3 of the last 5 runs: `run` and the 4 before it. */
 function repeatedFailure(
 	run: LearningRun,
 	step: LearningStep,
 	earlier: readonly LearningRun[],
 ): LearningSignal | null {
-	const key = nodeKey(run, step);
 	const before = earlier.slice(0, REPEAT_RUNS - 1);
-	const times =
-		1 +
-		before.filter((each) => {
-			const failed = failedAt(each);
-			return failed !== null && nodeKey(each, failed) === key;
-		}).length;
+	const times = 1 + failuresAt(before, nodeKey(run, step));
 	if (times < REPEAT_FAILURES) return null;
 	return {
 		kind: "repeated-failure",
@@ -253,25 +280,46 @@ function sameAnswers(
 ): LearningSignal[] {
 	const window = [run, ...earlier.slice(0, PATTERN_RUNS - 1)];
 	return answeredGates(run).flatMap((gate): LearningSignal[] => {
-		const key = nodeKey(run, gate);
-		const answers = new Map<string, number>();
-		for (const each of window) {
-			for (const step of each.steps) {
-				if (
-					step.gate &&
-					step.outcome &&
-					nodeKey(each, step) === key &&
-					personAnswered(each, step)
-				) {
-					answers.set(step.outcome, (answers.get(step.outcome) ?? 0) + 1);
-				}
-			}
-		}
-		const same = sameAnswer(answers);
+		const same = sameAnswer(answersAt(window, nodeKey(run, gate)));
 		return same
 			? [{ kind: "same-answer", nodeId: gate.nodeId, stepId: gate.id, ...same }]
 			: [];
 	});
+}
+
+/**
+ * Whether the pattern of a `repeated-failure` or `same-answer` signal of
+ * `run` already held before this run, in the runs the look back reads
+ * (`earlier`, newest first). Then a look at an earlier run already asked
+ * about it.
+ *
+ * - `repeated-failure`: the node failed in at least 3 of the 5 runs that
+ *   end with the run before. A run between them that passed changes
+ *   nothing while 3 of 5 failed.
+ * - `same-answer`: the rule already held at the last run before this one
+ *   in which a person answered that Gate, counted over that run and the
+ *   runs before it that `earlier` has.
+ *
+ * Every other signal is no pattern: false.
+ */
+export function patternHeldBefore(
+	run: LearningRun,
+	signal: LearningSignal,
+	earlier: readonly LearningRun[],
+): boolean {
+	if (signal.kind !== "repeated-failure" && signal.kind !== "same-answer") {
+		return false;
+	}
+	const step = run.steps.find((each) => each.id === signal.stepId);
+	if (!step) return false;
+	const key = nodeKey(run, step);
+	if (signal.kind === "repeated-failure") {
+		return failuresAt(earlier.slice(0, REPEAT_RUNS), key) >= REPEAT_FAILURES;
+	}
+	const last = earlier.findIndex((each) => answersAt([each], key).size > 0);
+	if (last === -1) return false;
+	const window = earlier.slice(last, last + PATTERN_RUNS);
+	return sameAnswer(answersAt(window, key)) !== null;
 }
 
 /**

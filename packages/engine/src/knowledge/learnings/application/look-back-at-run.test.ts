@@ -321,6 +321,98 @@ describe("lookBackAtRun", () => {
 		]);
 	});
 
+	describe("a node that fails run after run", () => {
+		const BUILD = { kind: "node", flow: "nightly", node: "build" } as const;
+		/** `run-1` failed at `build`, after these runs, newest first: `F` failed there too, `P` passed. */
+		async function after(history: string) {
+			const made = await setup([]);
+			made.runs.runs.set("run-1", {
+				...run([step("s2", "fail")]),
+				status: "failed",
+			});
+			for (const [index, how] of [...history].entries()) {
+				before(
+					made.runs,
+					`earlier-${index}`,
+					9 - index,
+					[step("s2", how === "F" ? "fail" : "pass")],
+					{ status: how === "F" ? "failed" : "finished" },
+				);
+			}
+			const look = async () =>
+				(await made.lookBack({ spaceId: "s1", runId: "run-1" })).signals.map(
+					(signal) => signal.kind,
+				);
+			return { ...made, look };
+		}
+
+		test("asks the Learner in the run that makes it 3 of the last 5", async () => {
+			const { look, learner } = await after("FFP");
+			expect(await look()).toEqual(["same-failure", "repeated-failure"]);
+			expect(learner.asked).toHaveLength(1);
+		});
+
+		test("asks nothing more for the next run that fails there, also when the Learner proposed no note", async () => {
+			const { look, learner, proposed } = await after("FFFP");
+			expect(await look()).toEqual([]);
+			expect(learner.asked).toEqual([]);
+			expect(proposed).toEqual([]);
+		});
+
+		test("asks nothing more after a run between them that passed, while 3 of the last 5 still failed", async () => {
+			const { look, learner } = await after("PFFF");
+			expect(await look()).toEqual([]);
+			expect(learner.asked).toEqual([]);
+		});
+
+		test("asks again when the node held for a while and then fails 3 times", async () => {
+			const { look, learner } = await after("FFPPP");
+			expect(await look()).toEqual(["same-failure", "repeated-failure"]);
+			expect(learner.asked).toHaveLength(1);
+		});
+
+		test("is held back by a note for that node, kept or waiting, and no model is called", async () => {
+			const waits = await after("FFP");
+			waits.noted.waiting.push(BUILD);
+			expect(await waits.look()).toEqual([]);
+			expect(waits.learner.asked).toEqual([]);
+
+			const kept = await after("FFP");
+			kept.noted.kept.push({ id: noteId("VPN."), text: "VPN.", scope: BUILD });
+			expect(await kept.look()).toEqual([]);
+			expect(kept.learner.asked).toEqual([]);
+		});
+
+		test("a note for the flow, or for another node, holds nothing back", async () => {
+			const { look, noted } = await after("FFP");
+			noted.waiting.push(
+				{ kind: "flow", flow: "nightly" },
+				{ kind: "node", flow: "nightly", node: "deploy" },
+				{ kind: "node", flow: "weekly", node: "build" },
+			);
+			expect(await look()).toEqual(["same-failure", "repeated-failure"]);
+		});
+
+		test("a failure that came back once still asks: only the pattern is held back", async () => {
+			const { look, learner } = await after("FPP");
+			expect(await look()).toEqual(["same-failure"]);
+			expect(learner.asked).toHaveLength(1);
+		});
+
+		test("every other signal of the run still asks", async () => {
+			const { look, learner, runs } = await after("FFFP");
+			runs.runs.set("run-1", {
+				...run([
+					{ ...step("s0", "needs-input"), nodeId: "plan", startedAt: 0 },
+					step("s2", "fail"),
+				]),
+				status: "failed",
+			});
+			expect(await look()).toEqual(["asked"]);
+			expect(learner.asked).toHaveLength(1);
+		});
+	});
+
 	describe("the same answer of a person at a Gate", () => {
 		const GATE = { kind: "node", flow: "nightly", node: "approve" } as const;
 		/** A run in which a person chose "yes" at the Gate `approve`. */
@@ -378,6 +470,16 @@ describe("lookBackAtRun", () => {
 			noted.kept.length = 0;
 			expect(await look()).toEqual(["same-answer"]);
 			expect(learner.asked).toHaveLength(1);
+		});
+
+		test("asks nothing more for the next run with the pattern, also when the Learner proposed no note", async () => {
+			const { look, learner, runs } = await pattern();
+			const earlier = chose();
+			before(runs, "run-d", 5, [...earlier.steps], {
+				neededYou: earlier.neededYou ?? [],
+			});
+			expect(await look()).toEqual([]);
+			expect(learner.asked).toEqual([]);
 		});
 
 		test("a note for the flow, or for another node, holds nothing back", async () => {

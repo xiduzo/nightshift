@@ -890,13 +890,31 @@ one rule, with the same numbers. For it, the prompt asks for one note for
 the node of that Gate. The note states the rule the person seems to apply,
 with the counts: "When the report has no new source, the answer was skip in
 5 of 5 runs." The prompt forbids a note that tells an agent to skip a Gate
-or to answer for a person. `same-answer` is held back while the project has
-a note for the node of that Gate, kept or waiting (`signalsToLookAt`). So
-the pattern asks the Learner until a note for the Gate is there, and not for
-each later run. A retired note holds nothing back. When it was the only
-signal of the run, no model is asked. For `repeated-failure`, the prompt asks for a
+or to answer for a person. For `repeated-failure`, the prompt asks for a
 note only when the evidence shows a cause. No step can read the runs before
 it: only the Learner does.
+
+`repeated-failure` and `same-answer` are patterns: they stay true for each
+run while they hold. The Learner is asked about a pattern once
+(`signalsToLookAt`). The look back holds such a signal back in two cases:
+
+- The project has a note for that node, kept or waiting: the node that
+  failed, or the node of the Gate. A retired note holds nothing back.
+- The pattern already held before this run (`patternHeldBefore`). For
+  `repeated-failure`: the node failed in at least 3 of the 5 runs that end
+  with the run before. For `same-answer`: the rule already held at the last
+  run before this one in which a person answered that Gate.
+
+So a step that fails each night costs one look, and not one for each night.
+The Learner is not asked again when it proposed no note, nor when a person
+deleted or retired the note. It is asked again when the pattern stopped and
+came back. The `same-failure` signal of a `repeated-failure` that is held
+back is held back with it. When no signal is left, no model is asked.
+
+The look back keeps no record of a look. It reads "already asked" from the
+runs. So a look that failed, or a pattern that began while the project had
+this turned off, is not asked about until the pattern stops and comes back.
+For `same-answer`, the earlier count uses only the 29 runs the look reads.
 
 The run's file uses the old name form `<run id>.md`. The Review page, the
 Gate of the review kit and Keep and Delete already take it, and no step writes

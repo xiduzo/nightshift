@@ -60,8 +60,9 @@ type SpaceRuns = ReturnType<RunsToLearnFrom["space"]>;
  * It reads the last 5 runs of the same flow that ended before it, and the
  * last 30 when a person answered a Gate in it (ADR 50). Only a run with a
  * signal is read further: a run without one costs no evidence and no
- * model. The same answer of a person at a Gate is no signal while a note
- * for that Gate is kept or waits. The Learner gets the evidence and
+ * model. A node that fails run after run, and the same answer of a person
+ * at a Gate, ask once: not again while the pattern holds, and not while a
+ * note for that node is kept or waits. The Learner gets the evidence and
  * gives at most five notes, each for the project, the run's flow or one
  * node of it (ADR 47). A note can also replace or retire a kept note, by
  * the id the evidence gives (ADR 48): one that names a kept note the
@@ -88,12 +89,14 @@ async function look(
 	const previous = earlier[0] ?? null;
 	const found = learningSignals(run, earlier);
 	if (found.length === 0) return NOTHING;
-	// A Gate that has a note, kept or waiting, asks nothing more for its pattern.
+	// A pattern asks once: not again while it holds, and not while its node has a note.
 	const known = await ports.known({ projectId: run.projectId });
-	const signals = signalsToLookAt(run, found, [
-		...known.kept.map((note) => note.scope),
-		...known.waitingScopes,
-	]);
+	const signals = signalsToLookAt(
+		run,
+		found,
+		[...known.kept.map((note) => note.scope), ...known.waitingScopes],
+		earlier,
+	);
 	if (signals.length === 0) return NOTHING;
 
 	const signal = AbortSignal.timeout(ports.timeoutMs);

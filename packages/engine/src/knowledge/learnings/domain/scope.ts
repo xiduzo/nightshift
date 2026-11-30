@@ -5,7 +5,11 @@ import {
 	PROJECT_SCOPE,
 	type ProposedNote,
 } from "@nightshift/flows";
-import type { LearningRun, LearningSignal } from "./signals";
+import {
+	type LearningRun,
+	type LearningSignal,
+	patternHeldBefore,
+} from "./signals";
 
 /**
  * The scope of a learning (ADR 47), as the look back at a run decides it:
@@ -63,31 +67,56 @@ export function learnedScope(
 }
 
 /**
- * The signals of a run that are worth a look, with the notes the project
- * has (ADR 50): a `same-answer` signal is held back when a note is kept or
- * waits for the node of its Gate. So the pattern asks the Learner until a
- * note for that Gate is there, and not for each later run. A retired note
- * is no note: the signal comes back. `noted`: the scope of each note that
- * is kept or that waits. Every other signal stays.
+ * The signals of a run that are worth a look (ADR 50). A pattern asks the
+ * Learner once, and not for each later run while it holds. So a
+ * `repeated-failure` or a `same-answer` signal is held back:
+ *
+ * - when a note is kept or waits for its node: the failing node, or the
+ *   node of the Gate. A retired note is no note.
+ * - when the pattern already held before this run (`patternHeldBefore`):
+ *   an earlier look asked about it. This also holds when the Learner
+ *   proposed no note then, and when a person deleted or retired the note.
+ *
+ * A `same-failure` signal for the step of a `repeated-failure` that is
+ * held back goes with it: it is the same failure. Every other signal
+ * stays. `noted`: the scope of each note that is kept or that waits.
+ * `earlier`: the runs of the same flow before `run`, newest first.
  */
 export function signalsToLookAt(
-	run: Pick<LearningRun, "flowName" | "steps">,
+	run: LearningRun,
 	signals: readonly LearningSignal[],
 	noted: readonly LearningScope[],
+	earlier: readonly LearningRun[],
 ): LearningSignal[] {
-	return signals.filter((signal) => {
-		if (signal.kind !== "same-answer") return true;
-		const gate = learnedScope(run, { scope: "node", node: signal.nodeId });
-		return !(
-			gate.kind === "node" &&
+	const hasNote = (nodeId: string) => {
+		const of = learnedScope(run, { scope: "node", node: nodeId });
+		return (
+			of.kind === "node" &&
 			noted.some(
 				(scope) =>
 					scope.kind === "node" &&
-					scope.flow === gate.flow &&
-					scope.node === gate.node,
+					scope.flow === of.flow &&
+					scope.node === of.node,
 			)
 		);
-	});
+	};
+	const held = new Set(
+		signals.filter(
+			(signal) =>
+				(signal.kind === "repeated-failure" || signal.kind === "same-answer") &&
+				(hasNote(signal.nodeId) || patternHeldBefore(run, signal, earlier)),
+		),
+	);
+	const failing = new Set(
+		[...held].flatMap((signal) =>
+			signal.kind === "repeated-failure" ? [signal.stepId] : [],
+		),
+	);
+	return signals.filter(
+		(signal) =>
+			!held.has(signal) &&
+			!(signal.kind === "same-failure" && failing.has(signal.stepId)),
+	);
 }
 
 /**

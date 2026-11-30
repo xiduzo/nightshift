@@ -1,6 +1,11 @@
 # 50. The Learner reads the last runs of a flow
 
-Status: accepted, 2026-11-29. Built, 2026-11-29.
+Status: accepted, 2026-11-29. Built, 2026-11-29. Amended, 2026-11-30: a
+pattern asks the Learner once. `repeated-failure` is now held back by a note
+for the failing node too, and both `repeated-failure` and `same-answer` are
+held back when the pattern already held before the run. So decision 4 and
+the two consequences on how often they ask no longer hold as written. See
+"Learnings from runs that ended" in `docs/knowledge.md`.
 
 ## Context
 
