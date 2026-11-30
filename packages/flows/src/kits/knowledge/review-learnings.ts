@@ -35,7 +35,9 @@ done`;
  * `kit:knowledge/review-learnings`: a Gate with what agents proposed to
  * learn about the project. Keep moves the proposals into
  * `learnings/accepted/`, each note in the folder of the scope it is
- * proposed for, where agents read them; delete removes them.
+ * proposed for, where agents read them; delete removes them. A note that
+ * replaces or retires a kept note is not kept here: Keep leaves it to
+ * wait, and a person decides it on the Knowledge page (ADR 48).
  * Only the files the Gate showed change: a proposal that came in while it
  * waited stays for the next review.
  */
@@ -93,11 +95,7 @@ printf '{"files": "%s", "text": "%s"}' "$files" "$text" > "$NS_OUTPUT"`,
 			type: "command",
 			label: "Keep them",
 			position: { x: 600, y: -60 },
-			command: eachShown(
-				`	keep_file
-	rm -f "$proposed/$name"`,
-				`${KEEP_LEARNING_FILE_SHELL}\n`,
-			),
+			command: eachShown("	keep_file", `${KEEP_LEARNING_FILE_SHELL}\n`),
 		},
 		{
 			id: "delete",

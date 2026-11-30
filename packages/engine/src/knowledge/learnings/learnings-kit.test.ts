@@ -440,9 +440,9 @@ describe("what the Gate lists", () => {
 		expect(gate.text.split("\n")).toEqual([
 			"- The import needs the VPN and the proxy.",
 			"  For the flow nightly.",
-			"  This note replaces a note you kept. Check it on the Knowledge page: Keep here adds it, and the old note stays.",
+			"  This note replaces a note you kept. Keep here leaves it waiting. Decide it on the Knowledge page.",
 			"- The last run passed without the staging key.",
-			"  This is a reason to retire a note you kept. Check it on the Knowledge page: Keep here retires nothing.",
+			"  This is a reason to retire a note you kept. Keep here leaves it waiting. Decide it on the Knowledge page.",
 			"",
 		]);
 	});
@@ -531,31 +531,90 @@ describe("after one note was settled on its own", () => {
 });
 
 describe("a note that proposes a change to a kept note (ADR 48)", () => {
-	test("the kit changes no kept note: it keeps a note that replaces one as a new note, and no note that retires one", async () => {
-		const id = "0123456789abcdef";
-		const kept = "- Use npm.\n  Told by Ada on 2026-11-01.\n";
+	const id = "0123456789abcdef";
+	const kept = "- Use npm.\n  Told by Ada on 2026-11-01.\n";
+	const REPLACES = {
+		text: "Use bun.",
+		change: { kind: "replaces", id },
+	} as const;
+	const RETIRES = {
+		text: "Nobody uses npm here.",
+		change: { kind: "retires", id },
+	} as const;
+	const from = (notes: Parameters<typeof formatLearnings>[0]) =>
+		formatLearnings(notes, { runId: "run-1", isNew: true, by: "run" });
+
+	/** Keep of the kit over `run-1.md` with these notes, and the folder after it. */
+	async function keepOf(notes: Parameters<typeof formatLearnings>[0]) {
 		const knowledge = await folderOf({
 			"learnings/accepted/told-ada.md": kept,
-			"learnings/proposed/run-1.md": formatLearnings(
-				[
-					{ text: "Use bun.", change: { kind: "replaces", id } },
-					{ text: "Nobody uses npm here.", change: { kind: "retires", id } },
-					{ text: "Of the flow.", scope: OF_FLOW },
-				],
-				{ runId: "run-1", isNew: true, by: "run" },
-			),
+			"learnings/proposed/run-1.md": from(notes),
 		});
 		const keep = rendered("keep", " run-1.md");
 		await inShell(knowledge, keep.command, keep.env);
-		const left = await treeOf(knowledge);
+		return { knowledge, left: await treeOf(knowledge) };
+	}
+
+	test("Keep of the kit keeps the new notes, and a note that changes a kept note waits as it was", async () => {
+		const { left } = await keepOf([
+			"Of the project.",
+			{ ...REPLACES, scope: OF_FLOW },
+			RETIRES,
+			{ text: "Of the flow.", scope: OF_FLOW },
+		]);
+		// The kit changes no kept note, and keeps no half of a change.
 		expect(left["learnings/accepted/told-ada.md"]).toBe(kept);
 		expect(parseLearnings(left["learnings/accepted/run-1.md"] ?? "")).toEqual([
-			"Use bun.",
+			"Of the project.",
 		]);
-		expect(left["learnings/accepted/run-1.md"]).not.toContain("kept note");
 		expect(
 			parseLearnings(left["learnings/accepted/flows/nightly/run-1.md"] ?? ""),
 		).toEqual(["Of the flow."]);
+		expect(
+			Object.keys(left).filter((path) => path.includes("retired")),
+		).toEqual([]);
+		// Both changes still wait, each with its scope and the kept note it names.
+		expect(left["learnings/proposed/run-1.md"]).toBe(
+			from([{ ...REPLACES, scope: OF_FLOW }, RETIRES]),
+		);
+	});
+
+	test("a file with only a reason to retire a kept note stays whole, and a person can still decide it", async () => {
+		const { knowledge, left } = await keepOf([RETIRES]);
+		expect(left["learnings/proposed/run-1.md"]).toBe(from([RETIRES]));
+		expect(left).not.toHaveProperty(["learnings/accepted/run-1.md"]);
+
+		// The next review shows it again, and the Knowledge page lists it with its change.
+		const list = rendered("list", "");
+		const { output } = await inShell(knowledge, list.command, list.env);
+		expect((JSON.parse(output) as { files: string }).files).toBe(" run-1.md");
+		const path = "learnings/proposed/run-1.md";
+		const waiting = await learningsOver(
+			knowledge,
+			new Map([[path, { sha256: path, changedAt: 1 }]]),
+		).waiting({ projectId: "p1" });
+		expect(waiting.map(({ id, notes }) => ({ id, notes }))).toEqual([
+			{ id: "run-1.md", notes: ["Nobody uses npm here."] },
+		]);
+	});
+
+	test("Keep twice changes nothing more", async () => {
+		const { knowledge, left } = await keepOf([REPLACES, "New."]);
+		const keep = rendered("keep", " run-1.md");
+		await inShell(knowledge, keep.command, keep.env);
+		expect(await treeOf(knowledge)).toEqual(left);
+		expect(left["learnings/proposed/run-1.md"]).toBe(from([REPLACES]));
+	});
+
+	test("Delete of the kit deletes it, and changes no kept note", async () => {
+		const knowledge = await folderOf({
+			"learnings/accepted/told-ada.md": kept,
+			"learnings/proposed/run-1.md": from([REPLACES, RETIRES]),
+		});
+		const del = rendered("delete", " run-1.md");
+		await inShell(knowledge, del.command, del.env);
+		const left = await treeOf(knowledge);
+		expect(left["learnings/accepted/told-ada.md"]).toBe(kept);
 		expect(left).not.toHaveProperty(["learnings/proposed/run-1.md"]);
 	});
 });

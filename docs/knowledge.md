@@ -673,7 +673,9 @@ writes at the top of each file:
 
 - **Keep** moves them to `learnings/accepted/`. There the index lists them,
   and the next Agent step gets the newest of them before it starts
-  ([What an agent gets](#what-an-agent-gets)).
+  ([What an agent gets](#what-an-agent-gets)). A note that replaces or
+  retires a kept note is not kept here. It waits, and a person decides it on
+  the Knowledge page ([Retire, restore and move a kept note](#retire-restore-and-move-a-kept-note)).
 - **Delete** removes them.
 
 A proposed learning that arrives while the Gate waits stays for the next
@@ -1057,10 +1059,21 @@ words of the kept note. `note` is `null` when the kept note is gone.
   the note, or tell it as a new note.
 
 `knowledge.settleNote` and `knowledge.keepLearning` both do this. The review
-kit changes no kept note: its Keep keeps a note that replaces one as a new
-note, and keeps no note that retires one. Its Gate does not show the id of
-the kept note. It says in one line what the note does, and sends the person
-to the Knowledge page (`LEARNINGS_GATE_TEXT_AWK`).
+kit changes no kept note, and it loses no change a note proposes. Its Keep
+keeps the new notes of a file. A note that replaces or retires a kept note
+stays in the file in `learnings/proposed/`, with the lines of its scope and
+its change (`KEEP_LEARNING_FILE_SHELL`). The file goes when no such note is
+left. So the note waits on the Knowledge page, and the next review shows it
+again. Delete of the kit deletes it, and changes nothing that is kept. The
+Gate does not show the id of the kept note. It says in one line what the
+note does, that Keep leaves it waiting, and that the person decides it on
+the Knowledge page (`LEARNINGS_GATE_TEXT_AWK`).
+
+A copy of the kit in a project keeps the commands of the day it was copied.
+A copy from before 2026-11-30 does not leave such a note waiting. Its Keep
+keeps a note that replaces one as a new note, and drops a note that retires
+one. A copy from before ADR 48 keeps the file whole. Copy the kit again to
+get the new Keep.
 
 The pages say what Keep does (`noteAsk` and `askWords` of
 `@nightshift/client`). A note that replaces one shows the kept note and the

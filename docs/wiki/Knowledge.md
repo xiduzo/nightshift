@@ -132,7 +132,7 @@ When you tell a note, **Applies to** under the box sets where it holds. It start
 
 Each answer is saved at once. To keep or delete all the notes of one step together, open the **Review** page from the **Knowledge** menu. There the keys are K, D, and S.
 
-The starter flow `review-learnings` asks you the same in a Gate. Schedule it to check the notes once a week.
+The starter flow `review-learnings` asks you the same in a Gate. Schedule it to check the notes once a week. A note that changes a note you kept stays after **Keep** there. Decide it on the Knowledge page.
 
 ### Kept notes
 

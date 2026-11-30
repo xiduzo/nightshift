@@ -1,4 +1,8 @@
-import { ACCEPTED_LEARNINGS_DIR, RETIRED_LEARNINGS_DIR } from "./layout";
+import {
+	ACCEPTED_LEARNINGS_DIR,
+	KNOWLEDGE_STAGING_SUFFIX,
+	RETIRED_LEARNINGS_DIR,
+} from "./layout";
 
 /**
  * The scope of a learning: where a kept note holds (ADR 47). A note of a
@@ -180,13 +184,12 @@ export const LEARNING_SCOPE_DIR_SHELL = `learning_scope_dir() {
 /**
  * The line under a note that proposes a change to a kept note
  * (`changeLine` of the learning file, ADR 48), as the grep of a shell
- * reads it, and the start of the line of a note that retires one, as a
- * `case` pattern. The second form of that rule: `learnings-kit.test.ts` of
- * the engine runs both.
+ * reads it, and the start of such a line as a `case` pattern. The second
+ * form of that rule: `learnings-kit.test.ts` of the engine runs both.
  */
 const CHANGE_LINE_ERE =
 	"^  (Replaces|Retires) the kept note [0-9a-f]{16}\\.[[:space:]]*$";
-const RETIRES_LINE_CASE = '"  Retires the kept note "*';
+const CHANGE_LINES = '"  Replaces the kept note "*|"  Retires the kept note "*';
 
 /** What a scope line starts with, as a shell `case` pattern and a grep read it. */
 const SCOPE_LINE_STARTS: readonly string[] = [FLOW_LINE_START, NODE_LINE_START];
@@ -197,39 +200,52 @@ const SCOPE_LINES = SCOPE_LINE_STARTS.map((start) => `"${start}"*`).join("|");
 /**
  * Keep in the shell of the review kit, for one file the Gate showed
  * (`keep_file`, with the file's name in `$name` and the folders in
- * `$proposed` and `$accepted`). A file with no line of a
- * scope and no line of a change goes whole to `learnings/accepted/`, as it
- * is. Else each note goes to the file of its scope (`learning_scope_dir`),
- * under the lines before the first note when that file is new: the second
- * form of the keep of `settleLearning`. A function, so its variables do
- * not meet the loop's.
+ * `$proposed` and `$accepted`). It keeps the notes and takes the file out
+ * of `learnings/proposed/`. A file with no line of a scope and no line of
+ * a change goes whole to `learnings/accepted/`, as it is. Else each note
+ * goes to the file of its scope (`learning_scope_dir`), under the lines
+ * before the first note when that file is new: the second form of the
+ * keep of `settleLearning`. A function, so its variables do not meet the
+ * loop's.
  *
- * The shell changes no kept note (ADR 48). A note that replaces a kept
- * note is kept as a new note, and the old one stays. A note that retires
- * a kept note is not kept: its text says why, and it is no learning.
+ * The shell changes no kept note (ADR 48), and it loses no change a note
+ * proposes. A note that replaces or retires a kept note is not kept: it
+ * stays in the file in `learnings/proposed/`, with the lines of its scope
+ * and its change and under the lines before the first note. A person
+ * decides it on the Knowledge page. The file is written whole
+ * (`.part`, then a rename), and goes only when no such note is left.
  */
 export const KEEP_LEARNING_FILE_SHELL = `${LEARNING_SCOPE_DIR_SHELL}
 keep_note() {
 	[ -n "$note" ] || return 0
-	mkdir -p "$accepted/$dir"
-	if [ ! -e "$accepted/$dir/$name" ] && [ -n "$preface" ]; then
-		printf '%s\n\n' "$preface" > "$accepted/$dir/$name"
+	if [ -n "$changes" ]; then
+		waits="$waits$note
+$under"
+	else
+		mkdir -p "$accepted/$dir"
+		if [ ! -e "$accepted/$dir/$name" ] && [ -n "$preface" ]; then
+			printf '%s\n\n' "$preface" > "$accepted/$dir/$name"
+		fi
+		printf '%s\n' "$note" >> "$accepted/$dir/$name"
 	fi
-	printf '%s\n' "$note" >> "$accepted/$dir/$name"
-	note=""
+	note=""; under=""; changes=""
 }
 keep_file() {
 	mkdir -p "$accepted"
 	if ! grep -q -E '${FLOW_LINE_ERE}|${NODE_LINE_ERE}|${CHANGE_LINE_ERE}' "$proposed/$name"; then
 		cat "$proposed/$name" >> "$accepted/$name"
+		rm -f "$proposed/$name"
 		return 0
 	fi
-	preface=""; blank=""; note=""; dir="."; started=""
+	preface=""; blank=""; note=""; under=""; changes=""; waits=""; dir="."; started=""
 	while IFS= read -r line || [ -n "$line" ]; do
 		case "$line" in
 			"- "*) keep_note; note="$line"; dir="."; started=1 ;;
-			${RETIRES_LINE_CASE}) note="" ;;
-			${SCOPE_LINES}) scoped=$(learning_scope_dir "$line"); [ -z "$scoped" ] || [ -z "$note" ] || dir="$scoped" ;;
+			${CHANGE_LINES}) [ -z "$note" ] || { changes=1; under="$under$line
+"; } ;;
+			${SCOPE_LINES}) scoped=$(learning_scope_dir "$line"); [ -z "$scoped" ] || [ -z "$note" ] || dir="$scoped"
+				[ -z "$note" ] || under="$under$line
+" ;;
 			*) [ -n "$started" ] && continue
 				case "$line" in
 					*[![:space:]]*) preface="$preface$blank$line"; blank="
@@ -240,4 +256,13 @@ keep_file() {
 		esac
 	done < "$proposed/$name"
 	keep_note
+	if [ -z "$waits" ]; then
+		rm -f "$proposed/$name"
+		return 0
+	fi
+	{
+		[ -z "$preface" ] || printf '%s\n\n' "$preface"
+		printf '%s' "$waits"
+	} > "$proposed/$name${KNOWLEDGE_STAGING_SUFFIX}"
+	mv -f "$proposed/$name${KNOWLEDGE_STAGING_SUFFIX}" "$proposed/$name"
 }`;

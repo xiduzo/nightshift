@@ -381,14 +381,14 @@ const RUN_ID_AWK = "[A-Za-z0-9_-]+";
 /**
  * What the review kit's Gate says under a note that changes a kept note,
  * in place of the line with that note's id (ADR 48). The kit changes no
- * kept note, so the person checks such a note on the Knowledge page. No
- * quote and no backslash: the words go into the shell and into JSON as
- * they are.
+ * kept note: its Keep leaves such a note to wait, and the person decides
+ * it on the Knowledge page. No quote and no backslash: the words go into
+ * the shell and into JSON as they are.
  */
 const GATE_REPLACES_LINE =
-	"  This note replaces a note you kept. Check it on the Knowledge page: Keep here adds it, and the old note stays.";
+	"  This note replaces a note you kept. Keep here leaves it waiting. Decide it on the Knowledge page.";
 const GATE_RETIRES_LINE =
-	"  This is a reason to retire a note you kept. Check it on the Knowledge page: Keep here retires nothing.";
+	"  This is a reason to retire a note you kept. Keep here leaves it waiting. Decide it on the Knowledge page.";
 
 /**
  * An awk program for the review kit's Gate: the text of the files as one JSON

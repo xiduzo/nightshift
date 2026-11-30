@@ -1,6 +1,10 @@
 # 48. A kept note is retired, never deleted by a model
 
 Status: accepted, 2026-11-29. Built, 2026-11-29 (engine and API). The pages come later.
+Amended, 2026-11-30: Keep of the review kit no longer keeps a note that
+replaces a kept note as a new note, and no longer drops a note that retires
+one. It leaves both to wait in `learnings/proposed/`, for the Knowledge
+page. So the consequence on the review kit no longer holds as written.
 
 ## Context
 
