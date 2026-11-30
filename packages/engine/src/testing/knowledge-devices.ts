@@ -69,6 +69,7 @@ export async function knowledgeDevice(
 	const learnings = wireLearnings({
 		access: { openSpace: async () => {} },
 		db: sandbox.db,
+		keeper: { keeps: async () => true },
 		folders,
 		documents,
 		archive,

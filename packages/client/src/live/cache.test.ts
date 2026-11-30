@@ -415,6 +415,8 @@ describe("the live cache follows the Host", () => {
 			[["projects", "list"]],
 			[["knowledge", "learnings"]],
 			[["knowledge", "review"]],
+			[["knowledge", "trialLearnings"]],
+			[["knowledge", "learned"]],
 			[["flows", "kept"]],
 			[["flows", "memory"]],
 		]);

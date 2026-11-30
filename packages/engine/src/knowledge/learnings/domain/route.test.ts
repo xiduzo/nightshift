@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { isOutsideRead, readOutsideText, routeNote } from "./route";
+import {
+	hasOutsideSource,
+	isOutsideRead,
+	readOutsideText,
+	routeNote,
+} from "./route";
 
 const FLOW = { kind: "flow", flow: "nightly" } as const;
 const NODE = { kind: "node", flow: "nightly", node: "fix" } as const;
@@ -50,11 +55,26 @@ describe("routeNote", () => {
 		}
 	});
 
-	test("a retire of a learned note waits, and so does a note for the full project", () => {
+	test("in the mode off, nothing learns", () => {
+		expect(routeNote({ scope: FLOW }, { ...auto, mode: "off" })).toEqual({
+			to: "nowhere",
+		});
+	});
+
+	test("a retire of a learned note is one report that the note is wrong, and is not filed", () => {
 		expect(
 			routeNote(
 				{ scope: PROJECT, change: { kind: "retires", id: OLD } },
 				{ ...auto, target: "learned" },
+			),
+		).toEqual({ to: "wrong", id: OLD });
+	});
+
+	test("a retire of a kept note that is gone waits, and so does a note for the full project", () => {
+		expect(
+			routeNote(
+				{ scope: PROJECT, change: { kind: "retires", id: OLD } },
+				{ ...auto, target: null },
 			),
 		).toEqual({ to: "proposed", waits: "retires" });
 		expect(routeNote({ scope: PROJECT }, auto)).toEqual({
@@ -111,6 +131,54 @@ describe("isOutsideRead", () => {
 		[{ type: "gate-resolved", choice: "ok", note: "curl it" }],
 	])("%j does not", (event) => {
 		expect(isOutsideRead(event)).toBe(false);
+	});
+});
+
+describe("a read of the knowledge", () => {
+	const read = { type: "tool-end", name: "mcp__tanstack__read_knowledge" };
+	const web = {
+		"knowledge-web-pages": {
+			json: { nodes: [{ id: "a", type: "call", flow: "kit:knowledge/web" }] },
+		},
+	};
+	const folder = {
+		notes: {
+			json: {
+				nodes: [{ id: "a", type: "call", flow: "kit:knowledge/folder" }],
+			},
+		},
+		broken: { jsonError: "no JSON" },
+	};
+
+	test("a project has text from outside when a flow of it calls the web or the agent kit", () => {
+		expect(hasOutsideSource(web)).toBe(true);
+		expect(
+			hasOutsideSource({
+				fetch: {
+					json: { nodes: [{ type: "call", flow: "kit:knowledge/agent" }] },
+				},
+			}),
+		).toBe(true);
+		expect(hasOutsideSource(folder)).toBe(false);
+		expect(hasOutsideSource({})).toBe(false);
+	});
+
+	test("reads from outside only in a project with such a source", () => {
+		expect(isOutsideRead(read)).toBe(false);
+		expect(isOutsideRead(read, { outsideKnowledge: true })).toBe(true);
+		expect(
+			isOutsideRead(
+				{ type: "tool-end", name: "read_knowledge" },
+				{ outsideKnowledge: true },
+			),
+		).toBe(true);
+		expect(
+			isOutsideRead(
+				{ type: "tool-end", name: "mcp__tanstack__search_knowledge" },
+				{ outsideKnowledge: true },
+			),
+		).toBe(false);
+		expect(readOutsideText([read], { outsideKnowledge: true })).toBe(true);
 	});
 });
 

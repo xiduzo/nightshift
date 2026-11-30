@@ -1,8 +1,10 @@
 export type { KnowledgeFile, KnowledgeText } from "./files";
 export type {
 	AskLearner,
-	KeptLearning,
-	RetiredLearning,
+	KeptNote,
+	Learned,
+	RetiredNote,
+	TrialLearning,
 	WaitingLearning,
 } from "./learnings";
 export type { KnowledgeMap } from "./map";

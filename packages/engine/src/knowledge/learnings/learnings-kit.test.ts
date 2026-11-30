@@ -103,6 +103,7 @@ function learningsOver(
 	return wireLearnings({
 		access: { openSpace: async () => {} },
 		db: null as never,
+		keeper: { keeps: async () => true },
 		folders: { folder: () => knowledge },
 		documents: {
 			open: async () => ({ entries: () => listed }) as never,

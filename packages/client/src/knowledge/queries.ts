@@ -21,6 +21,18 @@ export function createKnowledgeQueries(orpc: ApiQueryUtils) {
 		}),
 		keptKey: () => orpc.knowledge.keptLearnings.key(),
 		retiredKey: () => orpc.knowledge.retiredLearnings.key(),
+		trialKey: () => orpc.knowledge.trialLearnings.key(),
+		learnedKey: () => orpc.knowledge.learned.key(),
+		trial: (projectId: string) => ({
+			...orpc.knowledge.trialLearnings.queryOptions({ input: { projectId } }),
+			meta: { quietRefetchErrors: true },
+		}),
+		learned: (projectId: string, days?: number) => ({
+			...orpc.knowledge.learned.queryOptions({
+				input: days === undefined ? { projectId } : { projectId, days },
+			}),
+			meta: { quietRefetchErrors: true },
+		}),
 		kept: (projectId: string) => ({
 			...orpc.knowledge.keptLearnings.queryOptions({ input: { projectId } }),
 			meta: { quietRefetchErrors: true },

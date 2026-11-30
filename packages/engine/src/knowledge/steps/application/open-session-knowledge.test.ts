@@ -342,13 +342,61 @@ describe("openSessionKnowledge", () => {
 			outcome: "pass",
 			learnings: ["Run make first."],
 		} as AgentEvent;
-		await collect(knowledge.events(stream(report)));
+		const events = await collect(knowledge.events(stream(report)));
 		expect(
 			ports.learnings.folder.read(
 				"p1",
 				"learnings/trial/flows/nightly/run-1.s1.md",
 			),
 		).toEndWith("- Run make first.\n  On trial since 2023-11-14.\n");
+		expect(events).toEqual([
+			{
+				type: "knowledge",
+				projectId: "p1",
+				use: {
+					kind: "changed",
+					note: noteId("Run make first."),
+					change: "trial-started",
+					scope: { kind: "flow", flow: "nightly" },
+					file: "learnings/trial/flows/nightly/run-1.s1.md",
+				},
+			},
+			report,
+		]);
+	});
+
+	test("the note with the better record comes first, and a record that cannot be read gives the newest first", async () => {
+		const ports = inMemoryStepsPorts();
+		put(
+			ports,
+			"learnings/accepted/told-ada.md",
+			`${kept("Old, and it helped.", 2)}${kept("New.", 20)}`,
+		);
+		ports.records.of.set(noteId("Old, and it helped."), {
+			helped: 2,
+			wrong: 0,
+			given: 3,
+		});
+		const open = () =>
+			openSessionKnowledge(ports)({
+				request: { knowledge: { projectId: "p1" } },
+			});
+		await open();
+		expect(ports.brief.sessions[0]?.notes.map((note) => note.text)).toEqual([
+			"Old, and it helped.",
+			"New.",
+		]);
+		ports.records.fail = new Error("no log");
+		const warn = spyOn(console, "warn").mockImplementation(() => {});
+		try {
+			await open();
+		} finally {
+			warn.mockRestore();
+		}
+		expect(ports.brief.sessions[1]?.notes.map((note) => note.text)).toEqual([
+			"New.",
+			"Old, and it helped.",
+		]);
 	});
 
 	test("kept notes that cannot be read are left out: the step goes on", async () => {

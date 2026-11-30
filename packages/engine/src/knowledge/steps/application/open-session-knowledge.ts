@@ -30,7 +30,7 @@ import {
 	scopeNamespace,
 } from "../domain/kept-notes";
 import { namedNotes, type StepNotes, stepNotes } from "../domain/step-notes";
-import type { KeptNotes, StepBrief } from "./ports";
+import type { KeptNotes, NoteRecords, StepBrief } from "./ports";
 
 export type OpenSessionKnowledgePorts = {
 	holds: Pick<KnowledgeReconciler, "startStep">;
@@ -40,6 +40,7 @@ export type OpenSessionKnowledgePorts = {
 	search: Pick<KnowledgeSearch, "search" | "refresh">;
 	learnings: Pick<Learnings, "keepReported">;
 	notes: KeptNotes;
+	records: NoteRecords;
 	brief: Pick<StepBrief, "env" | "session">;
 };
 
@@ -122,7 +123,7 @@ export const openSessionKnowledge =
 	};
 
 async function keptNotes(
-	ports: Pick<OpenSessionKnowledgePorts, "notes">,
+	ports: Pick<OpenSessionKnowledgePorts, "notes" | "records">,
 	projectId: string,
 	at: KnowledgeRequest["knowledgeAt"],
 	only?: readonly string[],
@@ -150,7 +151,11 @@ async function keptNotes(
 				);
 			}),
 		);
-		return stepNotes(found);
+		const records = await ports.records.records(projectId).catch((error) => {
+			console.warn("The record of the notes was left out:", error);
+			return new Map();
+		});
+		return stepNotes(found, records);
 	} catch (error) {
 		console.warn("The kept notes were left out:", error);
 		return { notes: [], leftOut: 0 };
@@ -271,6 +276,9 @@ function given(
 								projectId,
 								step: { runId, ...(stepId !== undefined ? { stepId } : {}) },
 								...(proposedFor ? { scope: proposedFor } : {}),
+								onChange: (use) => {
+									uses.push({ type: "knowledge", projectId, use });
+								},
 							}),
 					(report) => {
 						const helped = namedNotes(notes.notes, report.helped);

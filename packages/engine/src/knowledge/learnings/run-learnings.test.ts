@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fakeHarness } from "@nightshift/agents/testing";
 import {
@@ -74,7 +74,10 @@ function flowOf(nodes: Flow["nodes"], edges: FlowEdge[] = []): Flow {
 	};
 }
 
-function setup(answer: string[]) {
+function setup(
+	answer: string[],
+	flows: Record<string, { json: unknown }> = {},
+) {
 	const runLog = createRunLog(sandbox.db, {
 		walkerId: sandbox.deviceId,
 		dataDir: sandbox.dataDir,
@@ -89,7 +92,9 @@ function setup(answer: string[]) {
 		}),
 		{ runLog },
 	);
-	const knowledge = testKnowledge(sandbox);
+	const knowledge = testKnowledge(sandbox, {
+		flows: { flows: async () => flows },
+	});
 	stops.push(() => knowledge.close());
 	const asked: Parameters<AskLearner>[0][] = [];
 	const learnings = knowledge.knowledge.followRuns({
@@ -197,5 +202,63 @@ describe("learnings from runs that ended", () => {
 		expect(asked[1]?.evidence).toContain(
 			"- Release only from Monday to Thursday.",
 		);
+	});
+
+	test("in the mode auto, the end of a run tidies the notes: a kept note whose flow is gone is retired, and the run's log says so", async () => {
+		const { engine, knowledge, learnings } = setup([], {
+			nightly: { json: flowOf([command("build", "echo built")]) },
+		});
+		knowledge.knowledge.connect({
+			inStep: async () => {},
+			keeps: async () => true,
+		});
+		const space = engine.space(sandbox.spaceId, NIGHT_SHIFT);
+		const projectId = (await space.addProject({ repoPath: sandbox.repoPath }))
+			.id;
+		const folder = knowledge.folder(projectId);
+		const kept = join(folder, "learnings", "accepted", "flows", "gone");
+		await mkdir(kept, { recursive: true });
+		await writeFile(
+			join(kept, "run-0.md"),
+			"- The import needs the VPN.\n  Kept by Ada on 2026-01-01.\n",
+		);
+		const run = await space.startRun({
+			projectId,
+			flow: flowOf([command("build", "echo built")]),
+		});
+		await ended(engine, run.id);
+		const retired = join(
+			folder,
+			"learnings",
+			"retired",
+			"flows",
+			"gone",
+			"run-0.md",
+		);
+		const text = await waitFor(
+			async () => readFile(retired, "utf8").catch(() => null),
+			{ label: "the retired note" },
+		);
+		expect(text).toContain("  Its flow or its step is gone.\n");
+		await learnings.idle();
+		const learned = await knowledge.knowledge.learned({ projectId });
+		expect(learned).toMatchObject({ learned: 0, proved: 0, waiting: 0 });
+		expect(learned.retired).toMatchObject([
+			{
+				text: "The import needs the VPN.",
+				scope: { kind: "flow", flow: "gone" },
+				file: "learnings/retired/flows/gone/run-0.md",
+				reason: "stranded",
+			},
+		]);
+		expect(
+			(await knowledge.knowledge.retiredLearnings({ projectId }))[0],
+		).toMatchObject({
+			retiredBy: "Night Shift",
+			lastChange: { change: "retired", reason: "stranded", runId: run.id },
+		});
+		expect(
+			await learnings.tidy({ spaceId: sandbox.spaceId, runId: run.id }),
+		).toBeNull();
 	});
 });

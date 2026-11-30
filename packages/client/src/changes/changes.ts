@@ -44,6 +44,8 @@ const STALE: {
 			["projects", "list"],
 			["knowledge", "learnings"],
 			["knowledge", "review"],
+			["knowledge", "trialLearnings"],
+			["knowledge", "learned"],
 			["flows", "kept"],
 			["flows", "memory"],
 		],
@@ -58,6 +60,8 @@ const STALE: {
 			["knowledge", "learnings"],
 			["knowledge", "review"],
 			["knowledge", "get"],
+			["knowledge", "trialLearnings"],
+			["knowledge", "learned"],
 		],
 	},
 	flows: {

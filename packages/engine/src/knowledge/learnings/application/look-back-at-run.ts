@@ -1,5 +1,5 @@
 import type { LearningMode } from "@nightshift/flows";
-import { NIGHT_SHIFT } from "../../../contract";
+import { type KnowledgeUseEvent, NIGHT_SHIFT } from "../../../contract";
 import type { TranscriptEntry } from "../../../log";
 import { PATTERN_RUNS } from "../../../run-status";
 import type { NoteMoment } from "../../kept";
@@ -42,6 +42,8 @@ export type LookBackAtRunPorts = {
 	compareNotes: CompareNotes;
 	holds: Pick<KnowledgeReconciler, "startStep">;
 	file(request: FileLearnedNotes): Promise<FiledLearnedNotes>;
+	outsideKnowledge(request: { projectId: string }): Promise<boolean>;
+	note(runId: string, event: KnowledgeUseEvent): Promise<void>;
 };
 
 export type LookBackAtRun = { spaceId: string; runId: string };
@@ -119,32 +121,50 @@ async function look(
 	});
 	if (notes.length === 0) return { signals, notes };
 	const readOutside =
-		mode === "auto" ? await runReadOutside(space, run, signal) : false;
+		mode === "auto" ? await runReadOutside(ports, space, run, signal) : false;
 	const hold = await ports.holds.startStep(run.projectId);
+	let changes: FiledLearnedNotes["changes"] = [];
 	try {
-		await ports.file({
+		({ changes } = await ports.file({
 			projectId: run.projectId,
 			step: { runId: run.id },
 			notes,
 			by: "run",
 			readOutside,
-		});
+		}));
 	} finally {
 		await hold.done();
+	}
+	for (const use of changes) {
+		await ports
+			.note(run.id, { type: "knowledge", projectId: run.projectId, use })
+			.catch((error: unknown) => {
+				console.warn("A change of a note was not logged:", error);
+			});
 	}
 	return { signals, notes };
 }
 
 async function runReadOutside(
+	ports: Pick<LookBackAtRunPorts, "outsideKnowledge">,
 	space: SpaceRuns,
-	run: Pick<EndedRun, "id" | "steps">,
+	run: Pick<EndedRun, "id" | "steps" | "projectId">,
 	signal: AbortSignal,
 ): Promise<boolean> {
+	const outsideKnowledge = await ports
+		.outsideKnowledge({ projectId: run.projectId })
+		.catch(() => true);
 	for (const step of run.steps) {
 		const read = await space
 			.stepTranscript(run.id, step.id, signal)
 			.catch(() => null);
-		if (!read || readOutsideText(read.entries.map((entry) => entry.event))) {
+		if (
+			!read ||
+			readOutsideText(
+				read.entries.map((entry) => entry.event),
+				{ outsideKnowledge },
+			)
+		) {
 			return true;
 		}
 	}

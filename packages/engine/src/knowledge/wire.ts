@@ -82,6 +82,8 @@ export type Knowledge = {
 	settleNote: Learnings["settleNote"];
 	tellLearning: Learnings["tell"];
 	keptLearnings: Learnings["kept"];
+	trialLearnings: Learnings["trial"];
+	learned: Learnings["learned"];
 	noteMoments: Learnings["noteMoments"];
 	retiredLearnings: Learnings["retired"];
 	retireNote: Learnings["retire"];
@@ -171,6 +173,9 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 		notifications: deps.notifications,
 		flows: deps.flows,
 		closeNotes: search.closeNotes,
+		keeper: {
+			keeps: async (spaceId) => (await late.hosts?.keeps?.(spaceId)) ?? false,
+		},
 	});
 	const files = wireFiles({
 		dataDir: deps.dataDir,
@@ -198,6 +203,9 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 		reader,
 		search,
 		learnings,
+		records: {
+			records: (projectId) => learnings.noteRecords({ projectId }),
+		},
 		readers,
 	});
 	const log = createRunLog(db, { walkerId: device.id, dataDir: deps.dataDir });
@@ -302,6 +310,8 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 		settleNote: learnings.settleNote,
 		tellLearning: learnings.tell,
 		keptLearnings: learnings.kept,
+		trialLearnings: learnings.trial,
+		learned: learnings.learned,
 		noteMoments: learnings.noteMoments,
 		retiredLearnings: learnings.retired,
 		retireNote: learnings.retire,

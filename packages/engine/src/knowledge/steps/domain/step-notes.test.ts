@@ -5,6 +5,7 @@ import { type KeptNoteFile, keptNoteItems } from "./kept-notes";
 import {
 	MAX_STEP_NOTE_CHARS,
 	MAX_STEP_NOTES,
+	MAX_TRIAL_FIRST,
 	namedNotes,
 	stepNotes,
 } from "./step-notes";
@@ -210,5 +211,57 @@ describe("the kept notes a step gets", () => {
 		expect(namedNotes(got.notes, [fresh?.ref ?? "", old.slice(0, 6)])).toEqual([
 			noteId("Use the new port."),
 		]);
+	});
+
+	test("in a scope, the note with the better record comes first, then the note more steps got, then the newest", () => {
+		const items = keptNoteItems("p1", [
+			file(
+				"a.md",
+				`${kept("Newest.", 20)}${kept("Helped.", 2)}${kept("Wrong.", 19)}${kept("Given.", 3)}`,
+			),
+		]);
+		const records = new Map([
+			[noteId("Helped."), { helped: 3, wrong: 1, given: 4 }],
+			[noteId("Wrong."), { helped: 0, wrong: 1, given: 9 }],
+			[noteId("Given."), { helped: 0, wrong: 0, given: 5 }],
+		]);
+		expect(stepNotes([items], records).notes.map((note) => note.text)).toEqual([
+			"Helped.",
+			"Given.",
+			"Newest.",
+			"Wrong.",
+		]);
+		const flow = keptNoteItems("p1", [
+			file("flows/nightly/a.md", kept("Of the flow.", 1)),
+		]);
+		expect(
+			stepNotes([flow, items], records).notes.map((note) => note.text)[0],
+		).toBe("Of the flow.");
+	});
+
+	test("notes on trial get the first places, at most 4, so a trial can be judged", () => {
+		const trial = (n: number) => ({
+			path: `learnings/trial/r${n}.md`,
+			text: `- Trial ${n}.\n  On trial since 2026-11-0${n}.\n`,
+			changedAt: NOV_1 + n * DAY,
+		});
+		const node = keptNoteItems("p1", [
+			file(
+				"flows/nightly/a.md",
+				Array.from({ length: 12 }, (_, n) =>
+					kept(`Kept ${n + 1}.`, n + 1),
+				).join(""),
+			),
+		]);
+		const project = keptNoteItems("p1", [1, 2, 3, 4, 5, 6].map(trial));
+		const got = stepNotes([node, project]);
+		expect(got.notes).toHaveLength(MAX_STEP_NOTES);
+		expect(
+			got.notes.slice(0, MAX_TRIAL_FIRST).map((note) => note.text),
+		).toEqual(["Trial 6.", "Trial 5.", "Trial 4.", "Trial 3."]);
+		expect(got.notes.slice(MAX_TRIAL_FIRST).every((note) => !note.trial)).toBe(
+			true,
+		);
+		expect(got.leftOut).toBe(6);
 	});
 });

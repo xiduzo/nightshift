@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import type { LearningMode, ProposedNote } from "@nightshift/flows";
+import type {
+	LearningMode,
+	LearningScope,
+	ProposedNote,
+} from "@nightshift/flows";
 import { noteId } from "../../../contract";
 import { inMemoryLearningsPorts } from "../adapters/out/in-memory-neighbours";
 import { fileLearnedNotes } from "./file-learned-notes";
@@ -49,7 +53,19 @@ describe("fileLearnedNotes", () => {
 	test("in the mode auto, a note of a flow goes on trial at its scope, with the day", async () => {
 		const { ports, file } = await setup();
 		const note = { text: "Run make first.", scope: FLOW };
-		expect(await file([note])).toEqual({ trial: [note], proposed: [] });
+		expect(await file([note])).toEqual({
+			trial: [note],
+			proposed: [],
+			changes: [
+				{
+					kind: "changed",
+					note: noteId("Run make first."),
+					change: "trial-started",
+					scope: FLOW,
+					file: TRIAL,
+				},
+			],
+		});
 		expect(ports.folder.read("p1", TRIAL)).toBe(
 			"# Learnings of run run-1\n\nWhat Night Shift learned from run run-1.\n\n- Run make first.\n  On trial since 2023-11-14.\n",
 		);
@@ -87,7 +103,7 @@ describe("fileLearnedNotes", () => {
 				scope: FLOW,
 				change: { kind: "replaces", id: TOLD },
 			},
-			{ text: "It is wrong.", change: { kind: "retires", id: OLD } },
+			{ text: "It is gone.", change: { kind: "retires", id: noteId("Gone.") } },
 			{
 				text: "Replaces a note that is gone.",
 				scope: FLOW,
@@ -110,7 +126,7 @@ describe("fileLearnedNotes", () => {
 			`  Replaces the kept note ${TOLD}.\n  Waits for a person: it changes a note that a person told.\n`,
 		);
 		expect(waits).toContain(
-			`  Retires the kept note ${OLD}.\n  Waits for a person: it retires a kept note.\n`,
+			`  Retires the kept note ${noteId("Gone.")}.\n  Waits for a person: it retires a kept note.\n`,
 		);
 	});
 
@@ -127,10 +143,87 @@ describe("fileLearnedNotes", () => {
 	test("in the mode ask, every note waits as before, with no reason", async () => {
 		const { ports, file } = await setup("ask");
 		const note = { text: "Run make first.", scope: FLOW };
-		expect(await file([note])).toEqual({ trial: [], proposed: [note] });
+		expect(await file([note])).toEqual({
+			trial: [],
+			proposed: [note],
+			changes: [],
+		});
 		expect(ports.folder.read("p1", TRIAL)).toBeUndefined();
 		expect(ports.folder.read("p1", WAITS)).toEndWith(
 			"- Run make first.\n  For the flow nightly.\n",
 		);
+	});
+
+	test("in the mode off, nothing learns: no note is filed", async () => {
+		const { ports, file } = await setup("off");
+		expect(await file([{ text: "Run make first.", scope: FLOW }])).toEqual({
+			trial: [],
+			proposed: [],
+			changes: [],
+		});
+		expect(ports.folder.files.size).toBe(0);
+	});
+
+	test("a retire of a note that Night Shift learned is one report that it is wrong, and no note waits", async () => {
+		const { ports, file } = await setup();
+		const filed = await file([
+			{ text: "It is wrong.", change: { kind: "retires", id: OLD } },
+		]);
+		expect(filed).toEqual({
+			trial: [],
+			proposed: [],
+			changes: [{ kind: "judged", helped: [], wrong: [OLD] }],
+		});
+		expect(ports.folder.files.size).toBe(0);
+	});
+
+	test("a note of a step report that is close to a kept note in its scope is not added: it is seen again", async () => {
+		const { ports } = await setup();
+		const asked: string[][] = [];
+		const report = (text: string, scope: LearningScope) =>
+			fileLearnedNotes({
+				...ports,
+				mode: async () => "auto",
+				propose: proposeLearnings(ports),
+				closeTo: async (_projectId, words, among) => {
+					asked.push(among.map((each) => each.text));
+					return /port/.test(words)
+						? (among.find((each) => /old port/.test(each.text)) ?? null)
+						: null;
+				},
+			})({
+				projectId: "p1",
+				step: { runId: "run-1", stepId: "s1" },
+				notes: [{ text, scope }],
+				by: "agents",
+				readOutside: false,
+			});
+		const again = await report("The old port is the one to use.", FLOW);
+		expect(again).toEqual({
+			trial: [],
+			proposed: [],
+			changes: [
+				{
+					kind: "changed",
+					note: OLD,
+					change: "seen-again",
+					scope: FLOW,
+					file: "learnings/accepted/flows/nightly/run-0.md",
+				},
+			],
+		});
+		expect(ports.folder.files.size).toBe(0);
+		expect(asked[0]).toEqual([
+			"Use the old port.",
+			"Deploys wait for two people.",
+		]);
+		await report("The old port is the one to use.", {
+			kind: "flow",
+			flow: "weekly",
+		});
+		expect(asked[1]).toEqual([]);
+		expect((await report("Use the old port.", NODE)).changes).toHaveLength(1);
+		expect(asked).toHaveLength(2);
+		expect((await report("Run make first.", FLOW)).trial).toHaveLength(1);
 	});
 });

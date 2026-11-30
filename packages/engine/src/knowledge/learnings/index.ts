@@ -1,4 +1,10 @@
-export type { KeptLearning, RetiredLearning, ScopeFlows } from "../kept";
+export type {
+	KeptNote,
+	Learned,
+	RetiredNote,
+	TrialLearning,
+} from "../judge";
+export type { ScopeFlows } from "../kept";
 export type {
 	AskLearner,
 	LearningsNotifications,

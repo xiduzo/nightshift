@@ -1,11 +1,13 @@
 import type { AgentEvent } from "@nightshift/agents/types";
 import type { LearningScope } from "@nightshift/flows";
+import type { KnowledgeUseEvent } from "../../../contract";
 import { isOutsideRead } from "../domain/route";
 import type { LearningStep } from "../domain/waiting";
-import type { FileLearnedNotes } from "./file-learned-notes";
+import type { FiledLearnedNotes, FileLearnedNotes } from "./file-learned-notes";
 
 export type KeepReportedLearningsPorts = {
-	file(request: FileLearnedNotes): Promise<unknown>;
+	file(request: FileLearnedNotes): Promise<Pick<FiledLearnedNotes, "changes">>;
+	outsideKnowledge(request: { projectId: string }): Promise<boolean>;
 };
 
 export type KeepReportedLearnings = {
@@ -13,6 +15,7 @@ export type KeepReportedLearnings = {
 	projectId: string;
 	step: LearningStep;
 	scope?: LearningScope;
+	onChange?: (change: KnowledgeUseEvent["use"]) => void;
 };
 
 export const keepReportedLearnings = (ports: KeepReportedLearningsPorts) =>
@@ -21,10 +24,23 @@ export const keepReportedLearnings = (ports: KeepReportedLearningsPorts) =>
 		projectId,
 		step,
 		scope,
+		onChange,
 	}: KeepReportedLearnings): AsyncGenerator<AgentEvent> {
 		let readOutside = false;
+		let facts: Promise<{ outsideKnowledge: boolean }> | undefined;
 		for await (const event of events) {
-			readOutside ||= isOutsideRead(event);
+			if (
+				!readOutside &&
+				(event.type === "tool-start" || event.type === "tool-end")
+			) {
+				facts ??= ports.outsideKnowledge({ projectId }).then(
+					(outsideKnowledge) => ({ outsideKnowledge }),
+					() => ({ outsideKnowledge: true }),
+				);
+				readOutside = isOutsideRead(event, await facts);
+			} else {
+				readOutside ||= isOutsideRead(event);
+			}
 			if (event.type === "report" && event.learnings?.length) {
 				await ports
 					.file({
@@ -36,6 +52,9 @@ export const keepReportedLearnings = (ports: KeepReportedLearningsPorts) =>
 						})),
 						by: "agents",
 						readOutside,
+					})
+					.then(({ changes }) => {
+						for (const change of changes) onChange?.(change);
 					})
 					.catch((error) =>
 						console.warn("The learnings of a step were not kept:", error),

@@ -1,4 +1,5 @@
 import { inMemoryAccess } from "../../../../access/adapters/out/in-memory-access";
+import type { KnowledgeUseEvent } from "../../../../contract";
 import type { TranscriptEntry } from "../../../../log";
 import { inMemoryScopeFlows } from "../../../kept/adapters/out/in-memory-neighbours";
 import { inMemorySearch } from "../../../search/adapters/out/in-memory-search";
@@ -38,6 +39,7 @@ export type InMemoryRunsToLearnFrom = RunsToLearnFrom & {
 	recent: RecentRun[];
 	transcripts: Map<string, TranscriptEntry[]>;
 	walked: Set<string>;
+	noted: { runId: string; use: KnowledgeUseEvent["use"] }[];
 	land(facts: { kind: string; spaceId: string; runId: string }[]): void;
 };
 
@@ -50,6 +52,10 @@ export function inMemoryRunsToLearnFrom(): InMemoryRunsToLearnFrom {
 		recent: [],
 		transcripts: new Map(),
 		walked: new Set(),
+		noted: [],
+		noteKnowledge: async (runId, event) => {
+			twin.noted.push({ runId, use: event.use });
+		},
 		land: (facts) => {
 			for (const listener of listeners) listener(facts);
 		},

@@ -22,7 +22,7 @@ import type { KnowledgeReconciler } from "../sync";
 import { langgraphKeptNotes } from "./adapters/out/langgraph-kept-notes";
 import { openCommandKnowledge } from "./application/open-command-knowledge";
 import { openSessionKnowledge } from "./application/open-session-knowledge";
-import type { StepBrief } from "./application/ports";
+import type { NoteRecords, StepBrief } from "./application/ports";
 
 export type StepsDeps = {
 	folders: Pick<KnowledgeFolders, "folder" | "ensure" | "scan">;
@@ -31,6 +31,7 @@ export type StepsDeps = {
 	reader: Pick<KnowledgeReader, "read">;
 	search: Pick<KnowledgeSearch, "search" | "refresh">;
 	learnings: Pick<Learnings, "keepReported">;
+	records: NoteRecords;
 	readers?: Pick<PageReaders, "forStep">;
 };
 
@@ -67,6 +68,7 @@ export function wireSteps(deps: StepsDeps): Steps {
 		search: deps.search,
 		learnings: deps.learnings,
 		notes: langgraphKeptNotes(deps.folders),
+		records: deps.records,
 		...(deps.readers ? { readers: deps.readers } : {}),
 		brief,
 	};

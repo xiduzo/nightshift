@@ -111,6 +111,7 @@ describe("a step's start", () => {
 			},
 			files: { writeIndex: indexFolder, openView },
 			reader: { read: async () => null },
+			records: { records: async () => new Map() },
 			learnings: {
 				async *keepReported({ events }) {
 					yield* events;

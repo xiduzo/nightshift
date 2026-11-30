@@ -557,6 +557,8 @@ const ROUTES: Route[] = [
 	route("knowledge.tell", { ...project, note: "Two.", replaces: { learningId: "l1", index: 0 } }, START, "knowledge.tellLearning", [ASKING, { spaceId: SPACE, projectId: "p1", note: "Two.", by: like({ id: PERSON }), replaces: { id: "l1", index: 0 } }]),
 	route("knowledge.keptLearnings", project, "session", ["knowledge.keptLearnings", "knowledge.noteMoments", "engine.dashboard.readNoteEffects"], [{ projectId: "p1" }]),
 	route("knowledge.retiredLearnings", project, "session", "knowledge.retiredLearnings", [{ projectId: "p1" }]),
+	route("knowledge.trialLearnings", project, "session", "knowledge.trialLearnings", [{ projectId: "p1" }]),
+	route("knowledge.learned", { ...project, days: 30 }, "session", "knowledge.learned", [{ projectId: "p1", days: 30 }]),
 	route("knowledge.retireNote", { ...project, ...keptNote }, START, "knowledge.retireNote", [ASKING, { spaceId: SPACE, projectId: "p1", note: keptNote, by: like({ id: PERSON }) }]),
 	route("knowledge.restoreNote", { ...project, ...retiredNote }, START, "knowledge.restoreNote", [ASKING, { spaceId: SPACE, projectId: "p1", note: retiredNote }]),
 	route("knowledge.moveNote", { ...project, ...keptNote, scope: { kind: "flow", flow: "night" } }, START, "knowledge.moveNote", [ASKING, { spaceId: SPACE, projectId: "p1", note: keptNote, scope: { kind: "flow", flow: "night" } }]),

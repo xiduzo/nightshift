@@ -1,4 +1,4 @@
-import type { Actor } from "../../../contract";
+import type { Actor, KnowledgeUseEvent } from "../../../contract";
 import type { TranscriptEntry } from "../../../log";
 import type { NoteMoment } from "../../kept";
 import type { NoteComparison } from "../domain/evidence";
@@ -52,6 +52,7 @@ export type RunsToLearnFrom = {
 			signal: AbortSignal,
 		): Promise<{ entries: TranscriptEntry[] }>;
 	};
+	noteKnowledge(runId: string, event: KnowledgeUseEvent): Promise<void>;
 };
 
 /** @filledBy daemon */

@@ -1,6 +1,6 @@
 export type { NoteMoment } from "./application/list-note-moments";
 export type { ScopeFlows } from "./application/ports";
-export { filedNotes } from "./domain/filed";
+export { type FiledNote, filedNotes } from "./domain/filed";
 export {
 	changeTargets,
 	type KeptLearning,

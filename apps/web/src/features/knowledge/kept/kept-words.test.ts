@@ -21,7 +21,7 @@ const flows: ProjectFlowMap = {
 describe("the words of a kept note", () => {
 	test("state the limit of notes for a step once", () => {
 		expect(limitLine(12)).toBe(
-			"Agents get these notes before each step: at most 12, the closest first.",
+			"Agents get these notes before each step: at most 12. The notes for the step come first, then the notes that helped.",
 		);
 	});
 

@@ -3,7 +3,8 @@ import { inMemoryLearnings } from "../../../learnings/adapters/out/in-memory-lea
 import type { PageReaders } from "../../../readers";
 import { inMemorySearch } from "../../../search/adapters/out/in-memory-search";
 import { inMemorySync } from "../../../sync/adapters/out/in-memory-sync";
-import type { StepBrief } from "../../application/ports";
+import type { NoteRecords, StepBrief } from "../../application/ports";
+import type { PickRecord } from "../../domain/step-notes";
 import { inMemoryKeptNotes } from "./in-memory-kept-notes";
 
 function stepPageReaders(events: string[]) {
@@ -33,6 +34,18 @@ export function inMemoryStepBrief() {
 		},
 	};
 	return twin satisfies StepBrief;
+}
+
+export function inMemoryNoteRecords() {
+	const twin = {
+		of: new Map<string, PickRecord>(),
+		fail: null as Error | null,
+		async records() {
+			if (twin.fail) throw twin.fail;
+			return twin.of;
+		},
+	};
+	return twin satisfies NoteRecords;
 }
 
 function noted<
@@ -81,6 +94,7 @@ export function inMemoryStepsPorts() {
 		search,
 		learnings,
 		notes: inMemoryKeptNotes(),
+		records: inMemoryNoteRecords(),
 		readers: stepPageReaders(events),
 		brief: inMemoryStepBrief(),
 	};

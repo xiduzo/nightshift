@@ -11,7 +11,7 @@ const count = (n: number, one: string, many: string) =>
 	`${n} ${n === 1 ? one : many}`;
 
 export function limitLine(notesPerStep: number): string {
-	return `Agents get these notes before each step: at most ${notesPerStep}, the closest first.`;
+	return `Agents get these notes before each step: at most ${notesPerStep}. The notes for the step come first, then the notes that helped.`;
 }
 
 export function keptByLine(note: {

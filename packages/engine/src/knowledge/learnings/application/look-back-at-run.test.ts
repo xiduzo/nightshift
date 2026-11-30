@@ -5,7 +5,7 @@ import type {
 	LearningScope,
 	ProposedNote,
 } from "@nightshift/flows";
-import { noteId } from "../../../contract";
+import { type KnowledgeUseEvent, noteId } from "../../../contract";
 import { inMemorySync } from "../../sync/adapters/out/in-memory-sync";
 import {
 	inMemoryCompareNotes,
@@ -111,6 +111,9 @@ async function setup(answer: LearnedNote[]) {
 		waiting: [] as LearningScope[],
 		kept: [] as { id: string; text: string; scope: LearningScope }[],
 	};
+	const filedChanges: KnowledgeUseEvent["use"][] = [];
+	const logged: { runId: string; use: KnowledgeUseEvent["use"] }[] = [];
+	const outside = { knowledge: false };
 	const lookBack = lookBackAtRun({
 		runs,
 		learn: learner.learn,
@@ -137,7 +140,15 @@ async function setup(answer: LearnedNote[]) {
 		file: async ({ projectId, step, notes, readOutside }) => {
 			sync.holds.push("file");
 			proposed.push({ projectId, runId: step.runId, notes, readOutside });
-			return { trial: [], proposed: [...notes] };
+			return {
+				trial: [],
+				proposed: [...notes],
+				changes: filedChanges.splice(0),
+			};
+		},
+		outsideKnowledge: async () => outside.knowledge,
+		note: async (runId, event) => {
+			logged.push({ runId, use: event.use });
 		},
 	});
 	return {
@@ -148,6 +159,9 @@ async function setup(answer: LearnedNote[]) {
 		on,
 		modes,
 		lookBack,
+		filedChanges,
+		logged,
+		outside,
 		given,
 		compared: comparison.asked,
 		noted,
@@ -199,6 +213,48 @@ describe("lookBackAtRun", () => {
 		runs.transcripts.delete("run-1:s2");
 		await lookBack({ spaceId: "s1", runId: "run-1" });
 		expect(proposed[2]?.readOutside).toBe(true);
+	});
+
+	test("a read of a knowledge file is a read from outside in a project with a source from outside", async () => {
+		const { runs, proposed, modes, outside, lookBack } = await setup([
+			{ text: "Run make first." },
+		]);
+		modes.set("p1", "auto");
+		runs.runs.set("run-1", run([step("s1", "fail"), step("s2", "pass")]));
+		const at = { seq: 1, stepId: "s1", sessionId: null, at: 1 };
+		runs.transcripts.set("run-1:s1", [
+			{
+				...at,
+				event: {
+					type: "tool-end",
+					toolCallId: "t1",
+					name: "mcp__tanstack__read_knowledge",
+					input: { path: "web/a.md" },
+				},
+			},
+		]);
+		runs.transcripts.set("run-1:s2", []);
+		await lookBack({ spaceId: "s1", runId: "run-1" });
+		expect(proposed[0]?.readOutside).toBe(false);
+		outside.knowledge = true;
+		await lookBack({ spaceId: "s1", runId: "run-1" });
+		expect(proposed[1]?.readOutside).toBe(true);
+	});
+
+	test("it logs on the run what Night Shift did with the notes without a person", async () => {
+		const { runs, filedChanges, logged, lookBack } = await setup([
+			{ text: "Run make first." },
+		]);
+		runs.runs.set("run-1", run([step("s1", "fail"), step("s2", "pass")]));
+		runs.transcripts.set("run-1:s1", []);
+		const wrong: KnowledgeUseEvent["use"] = {
+			kind: "judged",
+			helped: [],
+			wrong: [VPN],
+		};
+		filedChanges.push(wrong);
+		await lookBack({ spaceId: "s1", runId: "run-1" });
+		expect(logged).toEqual([{ runId: "run-1", use: wrong }]);
 	});
 
 	test("each note is proposed for the scope the Learner gives: the project, the flow, or a node of the run", async () => {

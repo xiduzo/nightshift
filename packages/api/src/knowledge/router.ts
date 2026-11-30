@@ -15,6 +15,8 @@ export const knowledge = {
 	deleteLearning: knowledgeLearnings.deleteLearning,
 	settleNote: knowledgeLearnings.settleNote,
 	tell: knowledgeLearnings.tell,
+	trialLearnings: knowledgeLearnings.trialLearnings,
+	learned: knowledgeLearnings.learned,
 	keptLearnings: knowledgeLearnings.keptLearnings,
 	retiredLearnings: knowledgeLearnings.retiredLearnings,
 	retireNote: knowledgeLearnings.retireNote,

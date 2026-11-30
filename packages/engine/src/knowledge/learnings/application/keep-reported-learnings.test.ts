@@ -19,7 +19,9 @@ describe("keepReportedLearnings", () => {
 		const keep = keepReportedLearnings({
 			file: async (request) => {
 				proposed.push(request);
+				return { changes: [] };
 			},
+			outsideKnowledge: async () => false,
 		});
 		const events = [
 			{ type: "text", text: "Working." },
@@ -51,6 +53,7 @@ describe("keepReportedLearnings", () => {
 			file: async () => {
 				throw new Error("The disk is full.");
 			},
+			outsideKnowledge: async () => false,
 		});
 		const events = [
 			{ type: "report", outcome: "pass", learnings: ["One."] },
@@ -71,7 +74,9 @@ describe("keepReportedLearnings", () => {
 		const keep = keepReportedLearnings({
 			file: async (request) => {
 				filed.push(request);
+				return { changes: [] };
 			},
+			outsideKnowledge: async () => false,
 		});
 		const report = { type: "report", outcome: "pass", learnings: ["One."] };
 		const events = [
@@ -87,5 +92,43 @@ describe("keepReportedLearnings", () => {
 			}),
 		);
 		expect(filed.map((each) => each.readOutside)).toEqual([false, true]);
+	});
+
+	test("a read of a knowledge file is a read from outside in a project with a source from outside, and the changes go to the session", async () => {
+		const filed: FileLearnedNotes[] = [];
+		const seen = {
+			kind: "tidied",
+			first: false,
+			retired: 0,
+			tried: 0,
+			waits: 0,
+		} as const;
+		const keepIn = (outside: boolean) =>
+			keepReportedLearnings({
+				file: async (request) => {
+					filed.push(request);
+					return { changes: [seen] };
+				},
+				outsideKnowledge: async () => outside,
+			});
+		const events = [
+			{ type: "tool-end", toolCallId: "t1", name: "read_knowledge", input: {} },
+			{ type: "report", outcome: "pass", learnings: ["One."] },
+		] as AgentEvent[];
+		const request = {
+			projectId: "p1",
+			step: { runId: "run-1" },
+		};
+		const changes: unknown[] = [];
+		await seenOf(keepIn(false)({ ...request, events: eventsOf(events) }));
+		await seenOf(
+			keepIn(true)({
+				...request,
+				events: eventsOf(events),
+				onChange: (change) => changes.push(change),
+			}),
+		);
+		expect(filed.map((each) => each.readOutside)).toEqual([false, true]);
+		expect(changes).toEqual([seen]);
 	});
 });

@@ -2,6 +2,12 @@ import type { Database } from "@nightshift/db";
 import { now as timeNow } from "@nightshift/time";
 import type { Access } from "../../access";
 import type { TranscriptEntry } from "../../log";
+import {
+	type CompareTrials,
+	type Judge,
+	type SpaceKeeper,
+	wireJudge,
+} from "../judge";
 import { type Kept, type ScopeFlows, wireKept } from "../kept";
 import type { CloseNotes } from "../search";
 import type {
@@ -32,6 +38,7 @@ import { settleNote } from "./application/settle-note";
 import { tellLearning } from "./application/tell-learning";
 import { createLookQueue, LOOK_TIMEOUT_MS } from "./domain/look-back";
 import type { ListedReads } from "./domain/proposed";
+import { hasOutsideSource } from "./domain/route";
 
 export type LearningsDeps = {
 	access: Pick<Access, "openSpace">;
@@ -44,6 +51,7 @@ export type LearningsDeps = {
 	notifications: LearningsNotifications;
 	flows: ScopeFlows;
 	closeNotes?: CloseNotes;
+	keeper: SpaceKeeper;
 	now?: () => number;
 };
 
@@ -51,12 +59,14 @@ export type FollowRunsDeps = {
 	runs: RunsToLearnFrom;
 	learn: AskLearner;
 	lines: (entries: readonly TranscriptEntry[], max: number) => string[];
-	compareNotes: CompareNotes;
+	compareNotes: CompareNotes & CompareTrials;
 	timeoutMs?: number;
 };
 
 export type RunLearnings = {
 	lookBack: ReturnType<typeof lookBackAtRun>;
+	judge: ReturnType<Judge["judging"]>["judgeRunNotes"];
+	tidy: ReturnType<Judge["judging"]>["tidyNotes"];
 	follow(): () => void;
 	idle(): Promise<void>;
 };
@@ -71,9 +81,12 @@ export type Learnings = {
 	settle: ReturnType<typeof settleLearning>;
 	settleNote: ReturnType<typeof settleNote>;
 	tell: ReturnType<typeof tellLearning>;
-	kept: Kept["listKeptLearnings"];
+	kept: Judge["listKeptNotes"];
+	trial: Judge["listTrialNotes"];
+	learned: Judge["readLearned"];
+	noteRecords: Judge["readNoteRecords"];
 	noteMoments: Kept["listNoteMoments"];
-	retired: Kept["listRetiredLearnings"];
+	retired: Judge["listRetiredNotes"];
 	retire: Kept["retireNote"];
 	restore: Kept["restoreNote"];
 	move: Kept["moveNote"];
@@ -97,10 +110,13 @@ export function wireLearnings(deps: LearningsDeps): Learnings {
 		archive,
 		mode: learningMode,
 		propose,
+		...(deps.closeNotes ? { closeTo: deps.closeNotes.closeTo } : {}),
 		now,
 	});
+	const outsideKnowledge = async ({ projectId }: { projectId: string }) =>
+		hasOutsideSource(await flows.flows(projectId));
 	const known = listKnownLearnings({ status, documents, archive });
-	const keepReported = keepReportedLearnings({ file });
+	const keepReported = keepReportedLearnings({ file, outsideKnowledge });
 	const waiting = listWaitingLearnings({
 		status,
 		documents,
@@ -122,6 +138,19 @@ export function wireLearnings(deps: LearningsDeps): Learnings {
 		flows,
 		now,
 	});
+	const judge = wireJudge({
+		db: deps.db,
+		kept,
+		folder,
+		learned: { mode: learningMode, file, propose, count },
+		keeper: deps.keeper,
+		flows,
+		holds,
+		status,
+		documents,
+		archive,
+		now,
+	});
 
 	return {
 		propose,
@@ -133,9 +162,12 @@ export function wireLearnings(deps: LearningsDeps): Learnings {
 		settle: settleLearning({ access, folder, flows, documents, holds, now }),
 		settleNote: settleNote({ access, folder, flows, documents, holds, now }),
 		tell: tellLearning({ access, folder, flows, documents, holds, now }),
-		kept: kept.listKeptLearnings,
+		kept: judge.listKeptNotes,
+		trial: judge.listTrialNotes,
+		learned: judge.readLearned,
+		noteRecords: judge.readNoteRecords,
 		noteMoments: kept.listNoteMoments,
-		retired: kept.listRetiredLearnings,
+		retired: judge.listRetiredNotes,
 		retire: kept.retireNote,
 		restore: kept.restoreNote,
 		move: kept.moveNote,
@@ -156,10 +188,22 @@ export function wireLearnings(deps: LearningsDeps): Learnings {
 				compareNotes: late.compareNotes,
 				holds,
 				file,
+				outsideKnowledge,
+				note: late.runs.noteKnowledge,
 			});
+			const rules = judge.judging({
+				runs: late.runs,
+				compare: late.compareNotes,
+			});
+			const judgeRun: typeof rules.judgeRunNotes = (request) =>
+				queue.add(() => rules.judgeRunNotes(request));
+			const tidy: typeof rules.tidyNotes = (request) =>
+				queue.add(() => rules.tidyNotes(request));
 			return {
 				lookBack,
-				follow: () => followEndedRuns(late.runs, lookBack),
+				judge: judgeRun,
+				tidy,
+				follow: () => followEndedRuns(late.runs, lookBack, [judgeRun, tidy]),
 				idle: queue.idle,
 			};
 		},

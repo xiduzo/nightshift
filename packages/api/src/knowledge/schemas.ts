@@ -1,6 +1,5 @@
 import type {
 	AskedQuestion,
-	KeptLearning,
 	KnowledgeEvaluation,
 	KnowledgeFile,
 	KnowledgeHit,
@@ -10,7 +9,6 @@ import type {
 	KnowledgeText,
 	KnowledgeUseReport,
 	LinkLook,
-	RetiredLearning,
 	WaitingLearning,
 } from "@nightshift/engine";
 import {
@@ -21,7 +19,6 @@ import {
 } from "@nightshift/flows";
 import { z } from "zod";
 
-import { noteEffectSchema } from "../dashboard";
 import { exact } from "../output";
 import { runStatusSchema } from "../runs";
 
@@ -138,45 +135,6 @@ const projectLearningSchema = waitingLearningSchema.extend({
 });
 
 export const listedLearningSchema = projectLearningSchema.extend({
-	mayDecide: z.boolean(),
-});
-
-const filedNoteShape = {
-	id: z.string(),
-	text: z.string(),
-	scope: learningScopeSchema,
-	by: z.string().nullable(),
-	how: z.enum(["told", "kept"]).nullable(),
-	origin: z.enum(["told", "learned"]),
-	day: z.string().nullable(),
-	file: z.string(),
-};
-
-const keptLearningSchema = exact<KeptLearning>()(
-	z.object({
-		...filedNoteShape,
-		given: z.number(),
-		lastGivenAt: z.number().nullable(),
-		doubt: z.enum(["stranded", "left-out", "unused"]).nullable(),
-	}),
-);
-
-export const listedKeptLearningSchema = keptLearningSchema.extend({
-	effects: z.array(noteEffectSchema),
-	mayDecide: z.boolean(),
-});
-
-const retiredLearningSchema = exact<RetiredLearning>()(
-	z.object({
-		...filedNoteShape,
-		retiredBy: z.string().nullable(),
-		retiredDay: z.string().nullable(),
-		replaced: z.boolean(),
-		reason: z.string().nullable(),
-	}),
-);
-
-export const listedRetiredLearningSchema = retiredLearningSchema.extend({
 	mayDecide: z.boolean(),
 });
 

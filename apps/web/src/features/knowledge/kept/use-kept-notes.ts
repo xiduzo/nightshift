@@ -10,9 +10,12 @@ export function useKeptNotes(projectId: string) {
 	const kept = useQuery(knowledgeQueries.kept(projectId));
 	const readAgain = () =>
 		Promise.all(
-			[knowledgeQueries.keptKey(), knowledgeQueries.retiredKey()].map(
-				(queryKey) => queryClient.invalidateQueries({ queryKey }),
-			),
+			[
+				knowledgeQueries.keptKey(),
+				knowledgeQueries.retiredKey(),
+				knowledgeQueries.trialKey(),
+				knowledgeQueries.learnedKey(),
+			].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
 		);
 	const restore = useMutation(
 		knowledgeMutations.restoreNote({

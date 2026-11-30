@@ -4,11 +4,15 @@ import { protectedProcedure } from "../procedures";
 import { projectIn } from "../projects";
 import { knowledgeProcedure, MAY, projectInput } from "./access";
 import {
+	learnedSchema,
+	listedKeptLearningSchema,
+	listedRetiredLearningSchema,
+	listedTrialLearningSchema,
+} from "./note-schemas";
+import {
 	learningModeSchema,
 	learningScopeSchema,
-	listedKeptLearningSchema,
 	listedLearningSchema,
-	listedRetiredLearningSchema,
 } from "./schemas";
 
 const learningInput = projectInput.extend({ id: z.string().min(1).max(300) });
@@ -137,10 +141,43 @@ export const knowledgeLearnings = {
 				...(scope ? { scope } : {}),
 			});
 		}),
+	trialLearnings: protectedProcedure
+		.route({
+			summary:
+				"Lists the notes Night Shift tries in a project, each with its scope, how many steps got it, what their reports said of it, and how far its trial is.",
+		})
+		.output(output(z.array(listedTrialLearningSchema)))
+		.input(projectInput)
+		.handler(async ({ context, input }) => {
+			const { projectId } = await projectIn(context, input.projectId);
+			const [trial, mayDecide] = await Promise.all([
+				context.knowledge.trialLearnings({ projectId }),
+				context.access.can(MAY.changeKnowledge),
+			]);
+			return trial.map((note) => ({ ...note, mayDecide }));
+		}),
+	learned: protectedProcedure
+		.route({
+			summary:
+				"Says what Night Shift learned in a project in the last days: how many notes it tried and kept, which notes it retired, and how many notes wait for a person.",
+		})
+		.output(output(learnedSchema))
+		.input(
+			projectInput.extend({
+				days: z.number().int().min(1).max(90).optional(),
+			}),
+		)
+		.handler(async ({ context, input }) => {
+			const { projectId } = await projectIn(context, input.projectId);
+			return context.knowledge.learned({
+				projectId,
+				...(input.days !== undefined ? { days: input.days } : {}),
+			});
+		}),
 	keptLearnings: protectedProcedure
 		.route({
 			summary:
-				"Lists the notes people kept in a project, each with its scope, who kept it, how many steps got it in the last 30 days, whether to look at it again, and the runs of each flow before and since the note.",
+				"Lists the notes kept in a project, each with its scope, who kept it, how many steps got it in the last 30 days, what their reports said of it, whether to look at it again, and the runs of each flow before and since the note.",
 		})
 		.output(output(z.array(listedKeptLearningSchema)))
 		.input(projectInput)
@@ -164,7 +201,7 @@ export const knowledgeLearnings = {
 	retiredLearnings: protectedProcedure
 		.route({
 			summary:
-				"Lists the notes a person retired in a project, each with who retired it and whether a newer note took its place.",
+				"Lists the notes retired in a project, each with who retired it, why, and whether a newer note took its place.",
 		})
 		.output(output(z.array(listedRetiredLearningSchema)))
 		.input(projectInput)

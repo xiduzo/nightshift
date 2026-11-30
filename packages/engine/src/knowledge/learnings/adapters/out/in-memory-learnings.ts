@@ -23,6 +23,7 @@ export function inMemoryLearnings(
 				(await ports.documents.open(projectId)).learningMode(),
 			propose: proposeLearnings(ports),
 		}),
+		outsideKnowledge: async () => false,
 	});
 	const bound = { waiting, ofProjects, count, keepReported };
 	return { ...ports, ...bound };
