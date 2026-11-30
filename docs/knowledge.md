@@ -258,10 +258,20 @@ The rules:
   ([The scope of a note](#the-scope-of-a-note)). A step of another flow gets no
   note of this flow. A session outside a run of a flow gets the notes of the
   project only.
-- In each scope the newest notes come first. A note is as new as the day in
-  the line under it ("Kept by ... on 2026-11-16."). A note with no such line
-  is as new as the last change of its file. Night Shift skips a note that does not
-  fit, and a later, shorter note can still fit.
+- In each scope the notes with the better record come first
+  ([PD 52](product/knowledge.md)):
+  the reports of the last 30 days that the note helped minus the reports
+  that it is wrong, then how many steps got it, then the newest. A note
+  with no report counts as 0. A note is as new as the day in the line under
+  it ("Kept by ... on 2026-11-16."). A note with no such line is as new as
+  the last change of its file. Night Shift skips a note that does not fit,
+  and a later, shorter note can still fit. When the log cannot be read, the
+  newest notes come first.
+- Notes on trial get the first places, at most 4 of the 12
+  (`MAX_TRIAL_FIRST`), in the same order. So a trial can be judged also
+  when a scope has many kept notes.
+- No note is picked by its meaning. The knowledge does not have the text of
+  the step's work when it picks, and a model call for each step is too much.
 - The same words in two files are one note: the one of the narrowest scope.
 - Night Shift reads the notes after the reconcile before the step, from the
   folder on the computer that runs the step. For each scope it reads at most
@@ -272,8 +282,7 @@ The rules:
   ([Only some folders](#only-some-folders)).
 - The other notes stay in the folder. The agent can still find them with a
   search.
-- A note on trial is among the notes of its scope, in the same order. A
-  kept note that a note on trial replaces is not given while the trial
+- A kept note that a note on trial replaces is not given while the trial
   runs: the agent gets the new note.
 - No agent gets a note that was retired, and no search finds it
   ([Retire, restore and move a kept note](#retire-restore-and-move-a-kept-note)).
@@ -724,7 +733,7 @@ holds for every computer of the Space.
 
 | Mode | What Night Shift does |
 | --- | --- |
-| `off` | It does not look back at the runs that ended. A note from a step report still waits for you. |
+| `off` | It learns nothing. It does not look back at the runs that ended, and it files no note of a step report. |
 | `ask` | Each note waits for you in `learnings/proposed/`. You keep it or delete it. |
 | `auto` | It tries a note without you. Only the exceptions wait for you. This is the default. |
 
@@ -760,11 +769,27 @@ reason, and the note has it on a line under it (`routeNote` in
 | --- | --- | --- |
 | `outside-text` | Waits for a person: the run read text from outside. | A step of the run read text from outside. For a note of a step report: the session of that step did, before the report. |
 | `told-note` | Waits for a person: it changes a note that a person told. | It replaces or retires a note that a person told or changed. |
-| `retires` | Waits for a person: it retires a kept note. | It retires a kept note. |
+| `retires` | Waits for a person: it retires a kept note. | It retires a kept note that is gone. |
 | `project-scope` | Waits for a person: it is for the full project. | Its scope is the project. A step outside a run of a flow learns for the project. |
 
 A note that replaces a kept note which is gone waits too. `knowledge.learnings`
 gives the reason of each note as `waits`.
+
+Two notes are not filed at all in the mode `auto`
+([PD 52](product/knowledge.md)):
+
+- A note of the Learner that retires a kept note which Night Shift learned.
+  It is one report that the kept note is wrong: the look back logs
+  `KnowledgeNotesJudged` on the run. A second run must say the same before
+  the note is retired.
+- A note of a step report that is close to a kept note or a note on trial
+  of the project, of the flow of the run or of a node of that flow. Close
+  is the rule of [Close notes](#close-notes), and the same words are close
+  with no model. Night Shift asks the embedding model for the new note once,
+  for at most 10 seconds (`findNoteCloseTo`). The other note gets a "seen
+  again" (`KnowledgeNoteChanged`). Without search by meaning, the note is
+  added. Close does not mean the same: a report that contradicts a kept
+  note is not added either.
 
 **Text from outside.** A note can hold words that a stranger wrote for an
 agent. So Night Shift reads the transcript of each step of the run
@@ -779,11 +804,21 @@ counts as a read from outside:
 - A tool of an MCP server that is not Night Shift's own.
 - A shell command of an agent or of a Command step that names `curl`,
   `wget` or a web address.
-- A transcript that cannot be read.
+- A call of `read_knowledge`, in a project that has a web, link or agent
+  source: a flow of the project calls `kit:knowledge/web` or
+  `kit:knowledge/agent` (`hasOutsideSource`). The path of a file does not
+  say its source, so every file of such a project counts.
+- A transcript that cannot be read, and flows that cannot be read.
 
-It does not see a knowledge file that a web, link or agent source wrote: the
-path of a file does not say its source. It does not see a tool call of an
-ACP agent that names its kind `other`, or a program that fetches by itself.
+The known gaps:
+
+- A knowledge file that an agent reads from the folder with its own file
+  tool, or with a shell command.
+- The part of a file that `search_knowledge` gives.
+- The sources of the kinds folder, files, git, GitHub wiki, Jira and
+  Confluence. Their text counts as text of the project.
+- A tool call of an ACP agent that names its kind `other`, and a program
+  that fetches by itself.
 
 **The origin of a note.** A note is `told` or `learned`. A note that a
 person told, or changed with **Change it**, is `told`: it is in the file of
@@ -804,7 +839,8 @@ While the trial runs, a step gets the new note and not the old one. The old
 note stays in its file.
 
 **The end of a trial.** Two use cases of `knowledge/kept` end a trial for
-Night Shift. No rule calls them yet.
+Night Shift. The rules of
+[How Night Shift judges a note](#how-night-shift-judges-a-note) call them.
 
 - `keepTrialNote` moves the note to the same path under
   `learnings/accepted/`, with "Kept by Night Shift on 2026-11-30." When it
@@ -815,6 +851,103 @@ Night Shift. No rule calls them yet.
   Night Shift on 2026-11-30." and one sentence that says why. The kept note
   that a note on trial replaced continues. It refuses a note that a person
   told.
+
+### How Night Shift judges a note
+
+The sub-vertical `packages/engine/src/knowledge/judge` holds the rules
+([PD 52](product/knowledge.md)).
+They run when a run ends, on the computer that walks the run, after the
+look back at that run. They run in the mode `auto` only. A test run starts
+none.
+
+**The verdict on a note on trial** (`judgeRunNotes`, `judgeTrial`). Each
+note on trial of the flow of the run gets a verdict. The first rule that
+holds decides:
+
+| Order | When | What happens |
+| --- | --- | --- |
+| 1 | Reports from 2 runs say that it is wrong | It is retired: "Steps reported it wrong." |
+| 2 | A person changed the flow after the first run that got it | The count starts again from that change |
+| 3 | Fewer than 5 runs got it, and fewer than 14 days went by | The trial goes on |
+| 4 | The runs are too few to compare: fewer than 3 on a side | It is kept |
+| 5 | Fewer runs finish, or a person steps in more often without a plan | It is retired: "Runs were worse with it." |
+| 6 | Else | It is kept |
+
+The runs that count are the flow's own ended runs in which a step got the
+note, without test runs. The comparison is that of
+[Whether a kept note helped](#whether-a-kept-note-helped). Few runs give
+weak numbers, so "not worse" keeps a note: the rules do not ask that a
+note helps. A report counts once for each run, and the last report of a
+session counts.
+
+**A kept note that reports call wrong.** A kept note that the reports of 2
+runs called wrong in the last 30 days is retired, when Night Shift learned
+it. For a note that a person told, Night Shift writes a note that waits in
+`learnings/proposed/<run id>.md`: "Steps of 2 runs reported this note
+wrong.", with "Retires the kept note" and the reason `told-note`. It asks
+once in the 30 days. A rule never retires a told note.
+
+**The tidy** (`tidyNotes`). At most once a day for a project, at the end
+of a run, on the computer that keeps the Space: its Host, or the computer
+of a Space with no Host. Only that computer has the whole log.
+
+1. A note that waits for a person with no reason goes where the mode `auto`
+   sends a new note. Nothing recorded what a run from before read, so it
+   counts as a run that read no text from outside. A note that changes a
+   kept note which is gone still waits.
+2. A kept note that Night Shift learned and that has a doubt is retired
+   with that reason: "Its flow or its step is gone." (`stranded`), "No step
+   ran where it applies for 30 days." (`unused`) or "No step got it for 30
+   days." (`left-out`). While this computer has no flow of the project, no
+   note is retired as `stranded`.
+
+The first tidy of a project is the start of the mode `auto` for it: no
+other step exists. It also writes one line to the log of the daemon, with
+its counts.
+
+**A note that a person decided on stays.** No rule retires a note that a
+person told or changed. No rule retires a note that a person restored
+after a retire of Night Shift: the last thing Night Shift did with it is a
+retire, and it is kept.
+
+**Each change is an event on a run.** `KnowledgeNoteChanged` has
+`{ projectId, note, change, noteScope, file, reason? }`:
+
+| `change` | What happened | `reason` |
+| --- | --- | --- |
+| `trial-started` | A note went on trial | |
+| `kept` | A trial ended well | `not-worse`, `few-runs` |
+| `retired` | A rule retired the note | `wrong-reports`, `runs-worse`, `replaced`, `stranded`, `unused`, `left-out` |
+| `seen-again` | A step reported a note close to this one | |
+| `waits` | A rule asks a person about a told note | `wrong-reports` |
+
+`file` is where the note is after the change, so `knowledge.restoreNote`
+takes it with `note` as the id: that is Undo. A tidy logs `KnowledgeTidied`
+with `{ projectId, first, retired, tried, waits }`. The events are on the
+run whose end started the rule, or on the step whose report did, so the
+exchange carries them to the other computers of the Space. An event with no
+run stays on its computer.
+
+**What the apps read.**
+
+- `knowledge.trialLearnings({ projectId })` lists the notes on trial, the
+  newest trial first. Each has `id`, `text`, `scope`, `origin`, `file`,
+  `day`, `replaces` (`{ id, text }` or `null`), `given`, `helped`, `wrong`,
+  `seenAgain`, `progress` (`{ runs, runsNeeded, days, daysNeeded }`),
+  `lastChange` and `mayDecide`. `progress` is a quick count: the verdict
+  also counts again from a change of the flow.
+- `knowledge.learned({ projectId, days? })` says what Night Shift did in
+  the last days (default 7): `learned` (notes that went on trial), `proved`
+  (notes it kept after their trial), `retired` (the notes it retired that
+  are still retired, each with `id`, `text`, `scope`, `file`, `reason` and
+  `at`) and `waiting` (the notes that wait for a person now).
+- `knowledge.keptLearnings` and `knowledge.retiredLearnings` give
+  `lastChange`: `{ change, reason, at, runId }` or `null`. A kept note also
+  has `helped`, `wrong` and `seenAgain`.
+
+`helped`, `wrong`, `seenAgain` and `given` count the last 30 days of the
+log of the computer that answers. `knowledge.retireNote` also retires a
+note on trial.
 
 ### The scope of a note
 
@@ -1064,7 +1197,9 @@ look that fails, and does not look at the run again.
 
 The look back runs in the modes `ask` and `auto`, and not in the mode `off`
 ([Learn in a mode](#learn-in-a-mode-off-ask-or-auto)). In the mode `auto`,
-its notes go on trial, or wait for you when they are an exception. The
+its notes go on trial, or wait for you when they are an exception. A note
+that retires a kept note which Night Shift learned is one report that the
+kept note is wrong, and is not filed. The
 Learner also reads the notes on trial with the notes that wait, so it does
 not propose them again.
 
@@ -1095,9 +1230,14 @@ Nothing stores the result: each read computes it.
 `Dashboard.readNoteEffects` compares each note in at most 3 flows, the flow
 with the most runs first. `knowledge.keptLearnings` gives the result as the
 `effects` of each note. `dashboard.changes` gives the notes that reached one
-flow in its days as `notes`, for the timeline of the flow. Nothing retires
-a note for its numbers yet: a person decides. An agent can call a note
-wrong in its report ([What an agent gets](#what-an-agent-gets)).
+flow in its days as `notes`, for the timeline of the flow. Each effect also
+has `changedAt`: when a person last changed the flow after the first run
+that got the note, or `null`. A trial counts again from that moment.
+Nothing retires a kept note for its numbers: a person decides. The numbers
+end a trial
+([How Night Shift judges a note](#how-night-shift-judges-a-note)). An agent
+can call a note wrong in its report
+([What an agent gets](#what-an-agent-gets)).
 
 ### Retire, restore and move a kept note
 
@@ -1131,13 +1271,16 @@ give them. The procedures:
 
 - `knowledge.keptLearnings({ projectId })` lists the kept notes, the newest
   first. Each has `id`, `text`, `scope`, `by` and `how` (`kept` or `told`),
-  `day`, `file`, `given`, `lastGivenAt`, `doubt`, `effects` and `mayDecide`.
-  Each of the `effects` has `flow`, `since`, `before`, `after`, `verdict`,
-  `trends` and `flowChanged`.
+  `origin`, `day`, `file`, `given`, `lastGivenAt`, `doubt`, `helped`,
+  `wrong`, `seenAgain`, `lastChange`, `effects` and `mayDecide`. Each of
+  the `effects` has `flow`, `since`, `before`, `after`, `verdict`, `trends`,
+  `flowChanged` and `changedAt`.
 - `knowledge.retiredLearnings({ projectId })` lists the retired notes, the
-  last retired first. Each has `id`, `text`, `scope`, `by`, `how`, `day`,
-  `file`, `retiredBy`, `retiredDay`, `replaced` and `mayDecide`.
-- `knowledge.retireNote({ projectId, file, id })` retires one kept note.
+  last retired first. Each has `id`, `text`, `scope`, `by`, `how`, `origin`,
+  `day`, `file`, `retiredBy`, `retiredDay`, `replaced`, `reason`,
+  `lastChange` and `mayDecide`.
+- `knowledge.retireNote({ projectId, file, id })` retires one note that is
+  kept or on trial.
 - `knowledge.restoreNote({ projectId, file, id })` puts one retired note back
   at the path it had, without the lines of its retire.
 - `knowledge.moveNote({ projectId, file, id, scope })` moves one kept note to
@@ -1166,8 +1309,9 @@ of these, in this order:
 A session is always in the scope of a project's note. It is in the scope of a
 flow's note when its run started from that flow, and of a node's note when its
 step is that node. Each read derives the doubt (`noteDoubt` in
-`packages/engine/src/knowledge/kept/domain/doubt.ts`). Nothing stores it,
-and nothing retires a note for it.
+`packages/engine/src/knowledge/kept/domain/doubt.ts`). Nothing stores it.
+In the mode `auto`, the tidy retires a note that Night Shift learned for
+its doubt ([How Night Shift judges a note](#how-night-shift-judges-a-note)).
 
 A note that waits can propose a change to a kept note. The Learner writes
 one when a run contradicts a kept note, or says it better. The change is a
@@ -1555,7 +1699,15 @@ payload is `{ projectId, helped, wrong, flow?, node? }`. `helped` and `wrong`
 hold the ids of notes that the session got, as `notes` does. The report
 names a note by its short id, and Night Shift leaves out an id of no note
 of that session. A session that reports twice logs it twice: the last one
-counts. A report that names no note logs nothing. No page reads it yet.
+counts. A report that names no note logs nothing. The look back at a run
+logs one on the run, with no step, when the Learner asks to retire a note
+that Night Shift learned.
+
+Two more events say what Night Shift did with a note without a person:
+`KnowledgeNoteChanged` and `KnowledgeTidied`
+([How Night Shift judges a note](#how-night-shift-judges-a-note)). The
+pick of a step's notes, the rules that judge and the lists of the notes
+read these four events.
 
 From these events:
 

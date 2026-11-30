@@ -77,7 +77,7 @@ Not decided:
 
 ## PD 46. A kept note reaches the agent before it starts
 
-Decided 2026-11-29. Built, 2026-11-29.
+Decided 2026-11-29. Built, 2026-11-29. Replaced in part by PD 52.
 
 A person keeps or tells a learning: a short note about the project, in
 `learnings/accepted/`. An Agent step got one line that names the knowledge folder and its
@@ -259,7 +259,7 @@ Not decided:
 Decided 2026-11-29. Built, 2026-11-29 (engine and API). The pages come later. Amended,
 2026-11-30: Keep of the review kit no longer keeps a note that replaces a kept note as a
 new note, and no longer drops a note that retires one. It leaves both to wait in
-`learnings/proposed/`, for the Knowledge page. Replaced in part by PD 51.
+`learnings/proposed/`, for the Knowledge page. Replaced in part by PD 51 and PD 52.
 
 A person keeps a note, and each step of its scope gets it before it starts (PD 46, PD 47).
 Nothing ever left. A note did not expire, and no newer note took its place. A step gets at
@@ -374,7 +374,7 @@ Not decided:
 
 ## PD 49. A kept note is measured from the first run that got it
 
-Decided 2026-11-29. Built, 2026-11-29.
+Decided 2026-11-29. Built, 2026-11-29. Replaced in part by PD 52.
 
 A kept note reaches each step of its scope before the step starts (PD 46, PD 47). A person
 can retire it, and the Learner can propose that (PD 48). But nobody could see whether a
@@ -491,9 +491,10 @@ Consequences:
 
 ## PD 51. A learned note goes on trial without a person
 
-Decided 2026-11-30. Built in part, 2026-11-30: the mode, the
-trial, where a new note goes, and what a step gets and reports. The rules
-that end a trial come with PD 52.
+Decided 2026-11-30. Built, 2026-11-30: the mode, the trial, where
+a new note goes, and what a step gets and reports.
+PD 52 has the
+rules that end a trial.
 
 Night Shift learns notes from runs: the Learner after a run that ended
 (PD 37), and an agent in its step report. Until now each note waited for a
@@ -522,7 +523,7 @@ Decisions:
 
    | Mode | What Night Shift does |
    | --- | --- |
-   | `off` | It does not look back at the runs that ended. |
+   | `off` | It learns nothing: it does not look back at the runs that ended, and it files no note of a step report. |
    | `ask` | Each note waits for a person, as before this decision. |
    | `auto` | It tries a note without a person. Only the exceptions wait. |
 
@@ -555,18 +556,22 @@ Decisions:
    | --- | --- |
    | `outside-text` | The run read text from outside. For a report: the session of that step did, before the report. |
    | `told-note` | It replaces or retires a note that a person told. |
-   | `retires` | It retires a kept note. A trial tries a note. It does not remove one. |
+   | `retires` | It retires a kept note that is gone. |
    | `project-scope` | It is for the full project. |
 
    The note has its reason on a line under it: "Waits for a person: the
    run read text from outside." A note that replaces a kept note which is
-   gone waits too.
+   gone waits too. A note that retires a kept note which Night Shift
+   learned does not wait and is not filed: it is one report that the kept
+   note is wrong (PD 52).
 5. **"Read text from outside" is one rule over the transcripts.** The event
    log names no tool, so the rule reads the transcript of each step
    (`readOutsideText`). It reads as outside: a Web request step, a web
    tool of an agent by its name, a tool of an MCP server that is not Night
    Shift's own, and a shell command that names `curl`, `wget` or a web
-   address. A transcript that cannot be read counts as outside.
+   address. A transcript that cannot be read counts as outside. In a
+   project with a web, link or agent source, a call of `read_knowledge`
+   counts as outside too (PD 52).
 6. **A note that replaces a kept note is tried in its place.** The note on
    trial names the kept note under it: "Replaces the kept note `<id>`."
    While the trial runs, a step gets the new note and not the old one. The
@@ -599,7 +604,8 @@ What this replaces:
   from runs'". The mode replaces the switch.
 - PD 48, decision 6: "The Learner proposes a change, and a person
   decides." A replace of a learned note goes on trial in the mode `auto`.
-  A retire still waits for a person.
+  A retire of a learned note is one report that the note is wrong
+  (PD 52). A change of a note that a person told still waits for a person.
 - PD 48, decision 1: "A person retires a note." Night Shift can retire a
   learned note too. "Nothing deletes one" still holds.
 - PD 46, decision 1: "one `- ` line for each note". Each line now has the
@@ -609,13 +615,12 @@ Consequences:
 
 - A note from a run reaches the agents of the next run of that flow, with
   a warning that nobody checked it.
-- Until PD 52 is built, nothing ends a trial. A note stays on trial, and
-  the steps of its scope get it.
 - A step in a project that reads the web learns nothing without a person.
 - The rule for text from outside does not see everything. It does not see
-  a knowledge file that a web, link or agent source wrote: the path of a
-  file does not say its source. It does not see a tool call of an ACP agent
-  that names its kind `other`, or a program that fetches by itself.
+  a knowledge file that an agent reads from the folder with its own tool:
+  the path of a file does not say its source. It does not see a tool call
+  of an ACP agent that names its kind `other`, or a program that fetches
+  by itself.
 - A step outside a run of a flow learns for the full project. So its notes
   wait for a person in every mode.
 - A change of a note's words gives it a new id (PD 46). So a note on trial
@@ -632,3 +637,171 @@ Not decided:
 - The pages that show what Night Shift learned, tried and retired.
 - A record of where each knowledge file came from, so the rule for text
   from outside can read it.
+
+## PD 52. Night Shift judges a note by what the runs did
+
+Decided 2026-11-30. Built, 2026-11-30. The pages that show it
+come with the next change.
+
+A note that Night Shift learned goes on trial without a person
+(PD 51). PD 51
+did not say when a trial ends. Until it ends, a note stays on trial, and
+the steps of its scope get it with a warning.
+
+Night Shift has three facts about a note:
+
+- Which steps got it (`KnowledgeNotesGiven`, PD 46).
+- What the report of a step said of it: it helped, or it is wrong
+  (`KnowledgeNotesJudged`, PD 51).
+- How the runs of a flow went before and since the first run that got it
+  (PD 49).
+
+A project has few runs. A flow that runs each night has 5 runs in a week.
+Numbers of 5 runs do not prove that a note helps. So the rules below ask
+less: a note is retired when there is a sign that it harms, and it is kept
+when there is none.
+
+Decisions:
+
+1. **The rules run when a run ends.** The computer that walks the run runs
+   them, after the look back at that run (PD 37), one run at a time. They
+   run in the mode `auto` only. In the modes `ask` and `off`, a note on
+   trial stays as it is. A test run starts no rule.
+2. **A note on trial gets a verdict when a run of its flow ends**
+   (`judgeTrial`). The first rule that holds decides:
+
+   | Order | When | Verdict | Reason |
+   | --- | --- | --- | --- |
+   | 1 | Reports from 2 runs say that it is wrong | Retired: "Steps reported it wrong." | `wrong-reports` |
+   | 2 | A person changed the flow after the first run that got it | The count starts again from that change | |
+   | 3 | Fewer than 5 runs got it, and fewer than 14 days went by | The trial goes on | |
+   | 4 | The runs are too few to compare | Kept | `few-runs` |
+   | 5 | Fewer runs finish, or a person steps in more often without a plan | Retired: "Runs were worse with it." | `runs-worse` |
+   | 6 | Else | Kept | `not-worse` |
+
+   The runs that count are the flow's own ended runs in which a step got
+   the note. A test run and a run as a Subflow do not count. The 14 days
+   start at the day of the trial, or at the change of the flow.
+3. **"Worse" is the rule of a change of the flow.** The comparison is that
+   of PD 49: the runs from the first run that got the note, against the 10
+   runs before it. A number moved when it changed by 10 percent or more.
+   With fewer than 3 runs on a side, the runs are too few to compare. Two
+   numbers retire a note: the share of the runs that finish, and the
+   step-ins without a plan for each run. Cost, wait and work time retire
+   none.
+4. **"Not worse" keeps a note.** The rules do not ask that a note helps.
+   The numbers of a few runs are weak: one bad night moves them. A note
+   that is wrong is found by the reports of the steps first, and by a
+   person who retires it.
+5. **A report counts once for each run.** The last report of a session
+   counts. Two sessions of one run that call a note wrong are one run.
+6. **A retire that the Learner asks for is one report.** In the mode
+   `auto`, a note of the Learner that retires a kept note which Night Shift
+   learned is not filed. The look back logs one `KnowledgeNotesJudged` on
+   the run, with the kept note as wrong. So one run does not retire a note:
+   a second run must say the same. A note that retires a note which a
+   person told still waits for a person.
+7. **A kept note is retired after 2 runs call it wrong in 30 days**, when
+   Night Shift learned it. For a note that a person told, Night Shift
+   writes a note that waits: "Steps of 2 runs reported this note wrong."
+   It retires the told note when a person says so. It asks once in the 30
+   days.
+8. **Night Shift tidies once a day at most** (`tidyNotes`), at the end of
+   a run, on the computer that keeps the Space: its Host, or the computer
+   of a Space with no Host. Only that computer has the whole log.
+   - A kept note that Night Shift learned and that has a doubt (PD 48) is
+     retired with that reason: `stranded` ("Its flow or its step is
+     gone."), `unused` ("No step ran where it applies for 30 days.") or
+     `left-out` ("No step got it for 30 days.").
+   - A note that waits for a person with no reason goes where the mode
+     `auto` sends a new note (PD 51). It counts as a note of a run that
+     read no text from outside: nothing recorded what such a run read.
+   - While the computer has no flow of the project, no note is retired as
+     `stranded`.
+9. **The first tidy is the start of the mode `auto` for a project.** It
+   does what each tidy does. It also logs one line with its counts. No
+   other step exists for a project that learned in another way before.
+10. **A rule never retires a note that a person decided on.** A note that a
+    person told or changed stays. A note that a person restored after a
+    retire of Night Shift stays too: the last thing Night Shift did with it
+    is a retire, and it is kept.
+11. **A step report does not add a note twice.** In the mode `auto`, a note
+    of a step report that is close to a kept note or a note on trial is not
+    added. Close is the rule of the close notes (`closeNotesAt` of the
+    embedding model). The notes compared are those of the project, of the
+    flow of the run and of the nodes of that flow. The same words count as
+    close with no model. The other note gets a "seen again". Without search
+    by meaning, the note is added.
+12. **A step gets the notes with the better record first.** The scope
+    still comes first: the node, the flow, then the project (PD 47). In a
+    scope: the reports that a note helped minus the reports that it is
+    wrong, then the steps that got it, then the newest. Of the 12 places,
+    notes on trial get at most 4 first, so that a trial can be judged.
+13. **Each change is an event on a run.** `KnowledgeNoteChanged` has the
+    id of the note, what happened (`trial-started`, `kept`, `retired`,
+    `seen-again`, `waits`), the scope, the file and the reason. A tidy logs
+    `KnowledgeTidied` with its counts. The events are on the run whose end
+    started the rule, or on the step whose report did. So the exchange
+    carries them to the other computers of the Space.
+14. **Nothing is deleted.** A retired note is in `learnings/retired/`
+    (PD 48). Undo is `restoreNote`, with the file and the id that the
+    event has.
+15. **A read of a knowledge file can be text from outside.** In a project
+    with a web, link or agent source, a call of `read_knowledge` by a step
+    counts as a read of text from outside (PD 51, decision 5). A note of
+    that step waits for a person.
+16. **The mode `off` learns nothing.** A note of a step report is not
+    filed in that mode.
+17. **`PROTOCOL_VERSION` is 5** (ADR 45). The shape of the peer protocol
+    did not change, but its meaning did: the knowledge has
+    `learnings/trial/` and a mode, a brief names its notes by short ids,
+    and the exchange carries `KnowledgeNotesJudged`, `KnowledgeNoteChanged`
+    and `KnowledgeTidied`. A peer of version 4 waits for an update.
+
+What this replaces:
+
+- PD 48, decision "Nothing retires a note for a doubt": the tidy does,
+  for a note that Night Shift learned.
+- PD 49, decision 6: "Nothing judges a note." A note on trial is judged.
+  A kept note is still never retired for its numbers.
+- PD 46, decision "the newest first": the better record comes first.
+- PD 51, decision 4: the reason `retires` for a retire of a learned note.
+  That retire is now one report. The reason stays for a retire of a kept
+  note that is gone.
+
+Consequences:
+
+- A project that runs each night ends a trial in about a week. A flow
+  that runs once a week ends it after 14 days, with too few runs: the note
+  is kept.
+- A note that does nothing is kept. Only a report, a doubt or a person
+  retires it later.
+- A flow that a person changes each week never ends a trial by its
+  numbers. The reports still can.
+- The first run that got a note can be weeks after its trial started.
+  Then the 14 days end before the 5 runs.
+- Close does not mean the same. Two notes about one thing that disagree
+  are close too (`docs/knowledge.md`, "Close notes"). So a step report
+  that contradicts a kept note is not added, and counts as "seen again".
+  A "seen again" changes no verdict: it is a count for a person.
+- The record at the pick costs one read of the log for each session that
+  starts.
+- A step does not get the notes closest in meaning to its work. The
+  knowledge does not have the text of the work when it picks, and a model
+  call for each step is too much.
+- A computer that walks a run judges with its own log. A Device that has
+  few events of a flow counts fewer runs, so its trial goes on longer.
+- The rule for text from outside still does not see a knowledge file that
+  an agent reads from the folder with its own tool, or the part of a file
+  that `search_knowledge` gives. The sources of the kinds folder, files,
+  git, GitHub wiki, Jira and Confluence count as text of the project.
+- When a mode changes from `auto` to `ask`, the notes on trial stay on
+  trial and the steps still get them. Nothing ends those trials until the
+  mode is `auto` again.
+
+Not decided:
+
+- The pages that show what Night Shift learned, with Undo.
+- What happens to the notes on trial when a person leaves the mode `auto`.
+- A record of where each knowledge file came from.
+- A way to merge two kept notes that say the same.

@@ -149,7 +149,7 @@ A note also has one line for each flow that got it. The line counts the runs of 
 
 The timeline of a flow on the project page also shows the first run that got each kept note. A second table under **Before and after** compares the runs before and since the note.
 
-A step gets at most 12 notes, the closest first. So retire a note that is no longer true:
+A step gets at most 12 notes. The notes for the step come first, then the notes that helped. So retire a note that is no longer true:
 
 1. Find the note on the **Kept notes** page.
 2. Choose **Retire note**.
@@ -174,7 +174,17 @@ Night Shift also checks a run that needed a fix or your answer. For example, a s
 
 The **Learner** then proposes at most five notes. When a run shows that a note that you kept is wrong, it can propose to replace or retire it. Each note links to its run. A run that went well costs nothing.
 
-To choose how a project learns, open **Review** and set **Learn from runs**. **Automatic**: Night Shift tries a note in the next runs, and only the notes that need you wait. **Ask me**: each note waits for you. **Off**: Night Shift learns nothing from runs. This holds for every computer of the Space. To choose which agent or model writes them, see [Night Shift's agents](Agents-and-profiles.md#night-shifts-agents).
+To choose how a project learns, open **Review** and set **Learn from runs**. **Automatic**: Night Shift tries a note in the next runs, and only the notes that need you wait. **Ask me**: each note waits for you. **Off**: Night Shift learns nothing from runs. This holds for every computer of the Space.
+
+In **Automatic**, Night Shift ends each trial itself:
+
+- It retires a note when the agents of 2 runs report that the note is wrong.
+- It retires a note when the runs of the flow go worse with it: fewer runs finish, or you step in more often.
+- Else it keeps the note after 5 runs that got it, or after 14 days.
+
+Few runs give weak numbers. So Night Shift keeps a note that does no harm, and does not wait for proof that it helps. It also retires a kept note that it learned when 2 runs report it wrong, or when the note has a label from the table above. It does this once a day at most.
+
+Night Shift never retires a note that you told or changed, or a note that you restored. When agents report such a note wrong, it asks you. Nothing is deleted: to get a note back, choose **Retired notes**, then **Restore note**. To choose which agent or model writes them, see [Night Shift's agents](Agents-and-profiles.md#night-shifts-agents).
 
 ## Search
 
