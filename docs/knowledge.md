@@ -771,6 +771,7 @@ reason, and the note has it on a line under it (`routeNote` in
 | `told-note` | Waits for a person: it changes a note that a person told. | It replaces or retires a note that a person told or changed. |
 | `retires` | Waits for a person: it retires a kept note. | It retires a kept note that is gone. |
 | `project-scope` | Waits for a person: it is for the full project. | Its scope is the project. A step outside a run of a flow learns for the project. |
+| `mode-changed` | Waits for a person: the project no longer learns in the mode auto. | You changed the mode from `auto` to `ask` or `off` while the note was on trial (`setLearningMode`). |
 
 A note that replaces a kept note which is gone waits too. `knowledge.learnings`
 gives the reason of each note as `waits`.

@@ -110,7 +110,13 @@ const waitingLearningSchema = exact<WaitingLearning>()(
 		waits: z
 			.array(
 				z
-					.enum(["outside-text", "told-note", "project-scope", "retires"])
+					.enum([
+						"outside-text",
+						"told-note",
+						"project-scope",
+						"retires",
+						"mode-changed",
+					])
 					.nullable(),
 			)
 			.optional(),

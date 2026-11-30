@@ -172,7 +172,13 @@ export function wireLearnings(deps: LearningsDeps): Learnings {
 		restore: kept.restoreNote,
 		move: kept.moveNote,
 		reconciled: hearReconcile({ notifications, known: new Map() }),
-		setLearningMode: setLearningMode({ access, documents }),
+		setLearningMode: setLearningMode({
+			access,
+			documents,
+			folder,
+			holds,
+			propose,
+		}),
 		followRuns(late) {
 			const queue = createLookQueue();
 			const lookBack = lookBackAtRun({

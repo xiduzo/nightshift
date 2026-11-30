@@ -66,6 +66,7 @@ const WAIT_WORDS = {
 	"told-note": "it changes a note that a person told.",
 	"project-scope": "it is for the full project.",
 	retires: "it retires a kept note.",
+	"mode-changed": "the project no longer learns in the mode auto.",
 } as const;
 
 function waitsOfLine(line: string): WaitReason | null {
