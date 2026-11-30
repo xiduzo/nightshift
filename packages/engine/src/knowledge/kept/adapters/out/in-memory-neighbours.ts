@@ -41,6 +41,12 @@ export function inMemoryKeptFolder(): InMemoryKeptFolder {
 		async remove(projectId, path) {
 			files.delete(key(projectId, path));
 		},
+		async paths(projectId, dir) {
+			const start = key(projectId, `${dir}/`);
+			return [...files.keys()]
+				.filter((at) => at.startsWith(start))
+				.map((at) => at.slice(projectId.length + 1));
+		},
 	};
 }
 

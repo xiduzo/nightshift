@@ -126,6 +126,11 @@ describe("learnings from runs that ended", () => {
 		const space = engine.space(sandbox.spaceId, NIGHT_SHIFT);
 		const projectId = (await space.addProject({ repoPath: sandbox.repoPath }))
 			.id;
+		await knowledge.knowledge.setLearningMode(NIGHT_SHIFT, {
+			spaceId: sandbox.spaceId,
+			projectId,
+			mode: "ask",
+		});
 		const run = await space.startRun({
 			projectId,
 			flow: flowOf(

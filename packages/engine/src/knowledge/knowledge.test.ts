@@ -600,6 +600,11 @@ describe("the learnings of a run", () => {
 			runId: "run-1",
 			stepId,
 		});
+		await a.knowledge.setLearningMode(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+			mode: "ask",
+		});
 		for (const [stepId, notes] of [
 			["s1", ["Use bun.", "Tests  run\n with bun test."]],
 			["s2", ["The API is in packages/api."]],

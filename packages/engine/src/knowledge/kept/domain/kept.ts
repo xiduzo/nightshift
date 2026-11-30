@@ -1,13 +1,16 @@
 import {
 	ACCEPTED_LEARNINGS_DIR,
-	keptLearningPath,
+	keptTrialNote,
 	type LearningScope,
+	learningPathIn,
 	learningPreface,
 	learningScopeAt,
 	type NoteChange,
+	type NoteOrigin,
+	parseLearningNotes,
 	parseLearnings,
+	type RetireMark,
 	restoredNote,
-	retiredLearningPath,
 	retiredNote,
 	takeNote,
 } from "@nightshift/flows";
@@ -23,6 +26,7 @@ export type KeptLearning = {
 	scope: LearningScope;
 	by: string | null;
 	how: "told" | "kept" | null;
+	origin: NoteOrigin;
 	day: string | null;
 	file: string;
 	given: number;
@@ -32,12 +36,13 @@ export type KeptLearning = {
 
 export type RetiredLearning = Pick<
 	KeptLearning,
-	"id" | "text" | "scope" | "by" | "how" | "day"
+	"id" | "text" | "scope" | "by" | "how" | "day" | "origin"
 > & {
 	file: string;
 	retiredBy: string | null;
 	retiredDay: string | null;
 	replaced: boolean;
+	reason: string | null;
 };
 
 export const keptNoteGone = () =>
@@ -96,29 +101,60 @@ async function moveNote(
 	return true;
 }
 
-export type RetireMark = { by: string; at: number; replaced: boolean };
+export const trialNoteGone = () =>
+	new Refusal(
+		"not-found",
+		"This note is no longer on trial. It was kept or retired.",
+	);
+
+export const toldNoteStays = () =>
+	new Refusal("invalid", "A person told this note. Only a person retires it.");
 
 export async function retireKept(
 	files: Omit<NoteFiles, "paths">,
 	note: KeptRef,
 	mark: RetireMark,
 ): Promise<boolean> {
-	const to = retiredLearningPath(note.file);
+	const to =
+		learningPathIn(note.file, "accepted", "retired") ??
+		learningPathIn(note.file, "trial", "retired");
 	if (to === null) return false;
 	return moveNote(files, note, to, (lines) => retiredNote(lines, mark));
+}
+
+export async function filedNote(
+	files: Pick<NoteFiles, "text">,
+	note: KeptRef,
+): Promise<ReturnType<typeof parseLearningNotes>[number] | null> {
+	const text = await files.text(note.file);
+	if (text === null) return null;
+	return (
+		parseLearningNotes(text).find((each) => noteId(each.text) === note.id) ??
+		null
+	);
+}
+
+export async function keepTrial(
+	files: Omit<NoteFiles, "paths">,
+	note: KeptRef,
+	mark: { by: string; at: number },
+): Promise<boolean> {
+	const to = learningPathIn(note.file, "trial", "accepted");
+	if (to === null) return false;
+	return moveNote(files, note, to, (lines) => keptTrialNote(lines, mark));
 }
 
 export async function restoreRetired(
 	files: Omit<NoteFiles, "paths">,
 	note: KeptRef,
 ): Promise<boolean> {
-	const to = keptLearningPath(note.file);
+	const to = learningPathIn(note.file, "retired", "accepted");
 	if (to === null) return false;
 	return moveNote(files, note, to, restoredNote);
 }
 
 export function movedPath(file: string, dir: string): string | null {
-	if (retiredLearningPath(file) === null) return null;
+	if (learningPathIn(file, "accepted", "retired") === null) return null;
 	return `${dir}/${file.slice(file.lastIndexOf("/") + 1)}`;
 }
 

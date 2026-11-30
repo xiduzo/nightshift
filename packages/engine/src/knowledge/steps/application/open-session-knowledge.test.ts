@@ -336,8 +336,11 @@ describe("openSessionKnowledge", () => {
 		} as AgentEvent;
 		await collect(knowledge.events(stream(report)));
 		expect(
-			ports.learnings.folder.read("p1", "learnings/proposed/run-1.s1.md"),
-		).toEndWith("- Run make first.\n  For the flow nightly.\n");
+			ports.learnings.folder.read(
+				"p1",
+				"learnings/trial/flows/nightly/run-1.s1.md",
+			),
+		).toEndWith("- Run make first.\n  On trial since 2023-11-14.\n");
 	});
 
 	test("kept notes that cannot be read are left out: the step goes on", async () => {

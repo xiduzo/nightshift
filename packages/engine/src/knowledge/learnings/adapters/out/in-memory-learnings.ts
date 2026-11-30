@@ -1,6 +1,7 @@
 import { inMemorySearch } from "../../../search/adapters/out/in-memory-search";
 import { inMemorySync } from "../../../sync/adapters/out/in-memory-sync";
 import { countWaitingNotes } from "../../application/count-waiting-notes";
+import { fileLearnedNotes } from "../../application/file-learned-notes";
 import { keepReportedLearnings } from "../../application/keep-reported-learnings";
 import { listProjectLearnings } from "../../application/list-project-learnings";
 import { listWaitingLearnings } from "../../application/list-waiting-learnings";
@@ -16,7 +17,12 @@ export function inMemoryLearnings(
 	const ofProjects = listProjectLearnings({ waiting });
 	const count = countWaitingNotes(ports);
 	const keepReported = keepReportedLearnings({
-		propose: proposeLearnings(ports),
+		file: fileLearnedNotes({
+			...ports,
+			mode: async ({ projectId }) =>
+				(await ports.documents.open(projectId)).learningMode(),
+			propose: proposeLearnings(ports),
+		}),
 	});
 	const bound = { waiting, ofProjects, count, keepReported };
 	return { ...ports, ...bound };

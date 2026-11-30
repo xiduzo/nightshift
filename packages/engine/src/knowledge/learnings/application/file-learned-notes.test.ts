@@ -1,0 +1,136 @@
+import { describe, expect, test } from "bun:test";
+import type { LearningMode, ProposedNote } from "@nightshift/flows";
+import { noteId } from "../../../contract";
+import { inMemoryLearningsPorts } from "../adapters/out/in-memory-neighbours";
+import { fileLearnedNotes } from "./file-learned-notes";
+import { proposeLearnings } from "./propose-learnings";
+
+const FLOW = { kind: "flow", flow: "nightly" } as const;
+const NODE = { kind: "node", flow: "nightly", node: "review/fix" } as const;
+const TRIAL = "learnings/trial/flows/nightly/run-1.md";
+const WAITS = "learnings/proposed/run-1.md";
+const OLD = noteId("Use the old port.");
+const TOLD = noteId("Deploys wait for two people.");
+
+async function setup(mode: LearningMode = "auto") {
+	const ports = inMemoryLearningsPorts();
+	await (await ports.documents.open("p1")).setLearningMode(mode);
+	await ports.sync.publish(
+		"p1",
+		"learnings/accepted/flows/nightly/run-0.md",
+		"- Use the old port.\n  Kept by Ada on 2023-11-01.\n",
+		1,
+		"here",
+	);
+	await ports.sync.publish(
+		"p1",
+		"learnings/accepted/flows/nightly/told-ada.md",
+		"- Deploys wait for two people.\n  Told by Ada on 2023-11-01.\n",
+		1,
+		"here",
+	);
+	const file = (notes: ProposedNote[], readOutside = false) =>
+		fileLearnedNotes({
+			...ports,
+			mode: async ({ projectId }) =>
+				(await ports.documents.open(projectId)).learningMode(),
+			propose: proposeLearnings(ports),
+		})({
+			projectId: "p1",
+			step: { runId: "run-1" },
+			notes,
+			by: "run",
+			readOutside,
+		});
+	return { ports, file };
+}
+
+describe("fileLearnedNotes", () => {
+	test("in the mode auto, a note of a flow goes on trial at its scope, with the day", async () => {
+		const { ports, file } = await setup();
+		const note = { text: "Run make first.", scope: FLOW };
+		expect(await file([note])).toEqual({ trial: [note], proposed: [] });
+		expect(ports.folder.read("p1", TRIAL)).toBe(
+			"# Learnings of run run-1\n\nWhat Night Shift learned from run run-1.\n\n- Run make first.\n  On trial since 2023-11-14.\n",
+		);
+		expect(ports.folder.read("p1", WAITS)).toBeUndefined();
+	});
+
+	test("a note of a node goes on trial in the folder of that node, and the same words go once", async () => {
+		const { ports, file } = await setup();
+		const note = { text: "The fix needs the VPN.", scope: NODE };
+		await file([note]);
+		expect((await file([note])).trial).toEqual([]);
+		expect(
+			ports.folder.read(
+				"p1",
+				"learnings/trial/flows/nightly/nodes/review/fix/run-1.md",
+			),
+		).toEndWith("\n\n- The fix needs the VPN.\n  On trial since 2023-11-14.\n");
+	});
+
+	test("a note that replaces a learned note goes on trial and names that note", async () => {
+		const { ports, file } = await setup();
+		const change = { kind: "replaces", id: OLD } as const;
+		await file([{ text: "Use the new port.", scope: FLOW, change }]);
+		expect(ports.folder.read("p1", TRIAL)).toEndWith(
+			`- Use the new port.\n  On trial since 2023-11-14.\n  Replaces the kept note ${OLD}.\n`,
+		);
+	});
+
+	test("the exceptions wait for a person, each with its reason", async () => {
+		const { ports, file } = await setup();
+		const filed = await file([
+			{ text: "For all flows.", scope: { kind: "project" } },
+			{
+				text: "Two people, or the owner.",
+				scope: FLOW,
+				change: { kind: "replaces", id: TOLD },
+			},
+			{ text: "It is wrong.", change: { kind: "retires", id: OLD } },
+			{
+				text: "Replaces a note that is gone.",
+				scope: FLOW,
+				change: { kind: "replaces", id: noteId("Gone.") },
+			},
+		]);
+		expect(filed.trial).toEqual([]);
+		expect(filed.proposed.map((note) => note.waits)).toEqual([
+			"project-scope",
+			"told-note",
+			"retires",
+			undefined,
+		]);
+		expect(ports.folder.read("p1", TRIAL)).toBeUndefined();
+		const waits = ports.folder.read("p1", WAITS) ?? "";
+		expect(waits).toContain(
+			"- For all flows.\n  Waits for a person: it is for the full project.\n",
+		);
+		expect(waits).toContain(
+			`  Replaces the kept note ${TOLD}.\n  Waits for a person: it changes a note that a person told.\n`,
+		);
+		expect(waits).toContain(
+			`  Retires the kept note ${OLD}.\n  Waits for a person: it retires a kept note.\n`,
+		);
+	});
+
+	test("a run that read text from outside puts no note on trial", async () => {
+		const { ports, file } = await setup();
+		const filed = await file([{ text: "Run make first.", scope: FLOW }], true);
+		expect(filed.trial).toEqual([]);
+		expect(ports.folder.read("p1", TRIAL)).toBeUndefined();
+		expect(ports.folder.read("p1", WAITS)).toEndWith(
+			"- Run make first.\n  For the flow nightly.\n  Waits for a person: the run read text from outside.\n",
+		);
+	});
+
+	test("in the mode ask, every note waits as before, with no reason", async () => {
+		const { ports, file } = await setup("ask");
+		const note = { text: "Run make first.", scope: FLOW };
+		expect(await file([note])).toEqual({ trial: [], proposed: [note] });
+		expect(ports.folder.read("p1", TRIAL)).toBeUndefined();
+		expect(ports.folder.read("p1", WAITS)).toEndWith(
+			"- Run make first.\n  For the flow nightly.\n",
+		);
+	});
+});

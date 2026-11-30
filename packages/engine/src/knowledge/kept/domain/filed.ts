@@ -1,10 +1,10 @@
 import {
-	keptLearningPath,
 	type LearningScope,
+	type LearningState,
+	learningPathIn,
 	learningScopeAt,
 	PROJECT_SCOPE,
 	parseLearningNotes,
-	retiredLearningPath,
 } from "@nightshift/flows";
 
 const MAX_KEPT_FILES = 500;
@@ -31,15 +31,15 @@ export type FiledReads = {
 export async function filedNotes(
 	reads: FiledReads,
 	projectId: string,
-	folder: "accepted" | "retired",
+	folder: LearningState,
 ): Promise<FiledNote[]> {
 	const { status, documents, archive } = reads;
 	const spaceId = await status.spaceOf(projectId);
 	if (spaceId === null) return [];
 	const keptPath = (path: string) =>
 		folder === "accepted"
-			? retiredLearningPath(path) && path
-			: keptLearningPath(path);
+			? learningPathIn(path, "accepted", "retired") && path
+			: learningPathIn(path, folder, "accepted");
 	const files = [...(await documents.open(projectId)).entries()]
 		.filter(([path]) => keptPath(path) !== null)
 		.sort(([, a], [, b]) => b.changedAt - a.changedAt)

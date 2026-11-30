@@ -4,13 +4,17 @@ import {
 	formatLearnings,
 	formatPersonNote,
 	isKeptNoteId,
+	keptTrialNote,
+	learningModeOf,
 	learningNotes,
 	learningPreface,
+	noteOrigin,
 	parseLearningNotes,
 	parseLearnings,
 	restoredNote,
 	retiredNote,
 	takeNote,
+	trialNote,
 	withoutNote,
 } from "./learning-file";
 
@@ -128,6 +132,8 @@ describe("a note a person decided on", () => {
 			scope: { kind: "project" } as const,
 			change: null,
 			retired: null,
+			trialSince: null,
+			waits: null,
 		};
 		expect(parseLearningNotes(text)).toEqual([
 			{
@@ -318,5 +324,119 @@ describe("a kept note that a person retires", () => {
 			...taken,
 			"  Retired by Cy on 2026-11-16.",
 		]);
+	});
+});
+
+describe("a note on trial", () => {
+	const at = parseInstant("2026-11-30T10:00:00Z");
+	const old = "0123456789abcdef";
+
+	test("says since when, and the kept note it replaces, and reads back", () => {
+		const text = trialNote(
+			" The import  needs the VPN. ",
+			{ at, replaces: old },
+			{ isNew: true, preface: "# Learnings of run r1" },
+		);
+		expect(text).toBe(
+			`# Learnings of run r1\n\n- The import needs the VPN.\n  On trial since 2026-11-30.\n  Replaces the kept note ${old}.\n`,
+		);
+		expect(parseLearningNotes(text)).toMatchObject([
+			{
+				text: "The import needs the VPN.",
+				trialSince: parseInstant("2026-11-30T00:00:00Z"),
+				change: { kind: "replaces", id: old },
+				how: null,
+			},
+		]);
+		expect(trialNote(" ", { at }, { isNew: true })).toBe("");
+		expect(trialNote("One.", { at }, { isNew: false })).toBe(
+			"- One.\n  On trial since 2026-11-30.\n",
+		);
+	});
+
+	test("kept, it has who kept it and no line of the trial", () => {
+		const text = trialNote("One.", { at, replaces: old }, { isNew: false });
+		const lines = takeNote(text, 0)?.lines ?? [];
+		expect(keptTrialNote(lines, { by: "Night Shift", at })).toEqual([
+			"- One.",
+			"  Kept by Night Shift on 2026-11-30.",
+		]);
+	});
+
+	test("retired, it says why in one sentence, and a restore keeps it without those lines", () => {
+		const text = trialNote("One.", { at, replaces: old }, { isNew: false });
+		const lines = takeNote(text, 0)?.lines ?? [];
+		const retired = retiredNote(lines, {
+			by: "Night Shift",
+			at,
+			replaced: false,
+			reason: "Steps reported it wrong.",
+		});
+		expect(retired).toEqual([
+			"- One.",
+			"  Retired by Night Shift on 2026-11-30.",
+			"  Steps reported it wrong.",
+		]);
+		expect(parseLearningNotes(retired.join("\n"))).toMatchObject([
+			{
+				trialSince: null,
+				change: null,
+				retired: {
+					by: "Night Shift",
+					replaced: false,
+					reason: "Steps reported it wrong.",
+				},
+			},
+		]);
+		expect(restoredNote(retired)).toEqual(["- One."]);
+	});
+});
+
+describe("a note that waits in the mode auto", () => {
+	test("says why on a line under it, and goes with that line", () => {
+		const text = formatLearnings(
+			[
+				{ text: "One.", waits: "outside-text" },
+				{
+					text: "Two.",
+					scope: { kind: "flow", flow: "nightly" },
+					waits: "told-note",
+				},
+				"Three.",
+			],
+			{ runId: "r1", isNew: false },
+		);
+		expect(text).toBe(
+			"- One.\n  Waits for a person: the run read text from outside.\n- Two.\n  For the flow nightly.\n  Waits for a person: it changes a note that a person told.\n- Three.\n",
+		);
+		expect(parseLearningNotes(text).map((note) => note.waits)).toEqual([
+			"outside-text",
+			"told-note",
+			null,
+		]);
+		expect(withoutNote(text, 1)?.text).toBe(
+			"- One.\n  Waits for a person: the run read text from outside.\n- Three.\n",
+		);
+	});
+});
+
+describe("the origin of a note", () => {
+	test("is told in a person's file or with their line, and learned in any other", () => {
+		expect(noteOrigin({ how: "told" }, "learnings/accepted/a.md")).toBe("told");
+		expect(
+			noteOrigin({ how: null }, "learnings/accepted/flows/f/told-ada.md"),
+		).toBe("told");
+		expect(noteOrigin({ how: "kept" }, "learnings/accepted/r1.s1.md")).toBe(
+			"learned",
+		);
+		expect(noteOrigin({ how: null }, "learnings/trial/r1.md")).toBe("learned");
+	});
+});
+
+describe("the mode of a project", () => {
+	test("is auto for a value that is no mode", () => {
+		expect(
+			["off", "ask", "auto", undefined, true, "on"].map(learningModeOf),
+		).toEqual(["off", "ask", "auto", "auto", "auto", "auto"]);
 	});
 });

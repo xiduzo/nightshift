@@ -320,6 +320,23 @@ describe.each(["keep", "delete"] as const)("%s, in both forms", (decision) => {
 		}
 	});
 
+	test("settles a note that waits in the mode auto the same, without the line that says why", async () => {
+		const id = "run-9.md";
+		const { refusal, left } = await both(id, {
+			[`learnings/proposed/${id}`]:
+				"# Learnings of run run-9\n\n- One.\n  Waits for a person: it is for the full project.\n- Two.\n  For the flow nightly.\n  Waits for a person: the run read text from outside.\n",
+		});
+		expect(refusal).toBeNull();
+		expect(Object.values(left).join("")).not.toContain("Waits for a person");
+		expect(left).not.toHaveProperty([`learnings/proposed/${id}`]);
+		if (decision === "keep") {
+			expect(left[`learnings/accepted/${id}`]).toEndWith("\n\n- One.\n");
+			expect(left[`learnings/accepted/flows/nightly/${id}`]).toEndWith(
+				"\n\n- Two.\n",
+			);
+		}
+	});
+
 	test.each(REFUSED)("refuses $name the same", async ({ id, tree = {} }) => {
 		const { refusal, left } = await both(id, tree);
 		expect(refusal).toBeInstanceOf(Refusal);

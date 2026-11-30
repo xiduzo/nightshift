@@ -3,6 +3,7 @@ import { NIGHT_SHIFT } from "../../../contract";
 import type { TranscriptEntry } from "../../../log";
 import { PATTERN_RUNS } from "../../../run-status";
 import type { NoteMoment } from "../../kept";
+import type { KnowledgeReconciler } from "../../sync";
 import {
 	evidenceSteps,
 	learningEvidence,
@@ -18,11 +19,12 @@ import {
 	runsBefore,
 	TRANSCRIPT_LINES,
 } from "../domain/look-back";
+import { readOutsideText } from "../domain/route";
 import { proposedOf, signalsToLookAt } from "../domain/scope";
 import { answeredGates, learningSignals } from "../domain/signals";
+import type { FiledLearnedNotes, FileLearnedNotes } from "./file-learned-notes";
 import type { KnownLearnings } from "./list-known-learnings";
 import type { AskLearner, CompareNotes, RunsToLearnFrom } from "./ports";
-import type { ProposeFromRun } from "./propose-from-run";
 
 export type LookBackAtRunPorts = {
 	runs: Pick<RunsToLearnFrom, "space">;
@@ -38,7 +40,8 @@ export type LookBackAtRunPorts = {
 	): Promise<readonly { notes: readonly string[] }[]>;
 	noteMoments(request: { projectId: string }): Promise<NoteMoment[]>;
 	compareNotes: CompareNotes;
-	proposeFromRun(request: ProposeFromRun): Promise<void>;
+	holds: Pick<KnowledgeReconciler, "startStep">;
+	file(request: FileLearnedNotes): Promise<FiledLearnedNotes>;
 };
 
 export type LookBackAtRun = { spaceId: string; runId: string };
@@ -114,12 +117,38 @@ async function look(
 		const proposed = proposedOf(run, note, known.kept);
 		return proposed ? [proposed] : [];
 	});
-	await ports.proposeFromRun({
-		projectId: run.projectId,
-		runId: run.id,
-		notes,
-	});
+	if (notes.length === 0) return { signals, notes };
+	const readOutside =
+		mode === "auto" ? await runReadOutside(space, run, signal) : false;
+	const hold = await ports.holds.startStep(run.projectId);
+	try {
+		await ports.file({
+			projectId: run.projectId,
+			step: { runId: run.id },
+			notes,
+			by: "run",
+			readOutside,
+		});
+	} finally {
+		await hold.done();
+	}
 	return { signals, notes };
+}
+
+async function runReadOutside(
+	space: SpaceRuns,
+	run: Pick<EndedRun, "id" | "steps">,
+	signal: AbortSignal,
+): Promise<boolean> {
+	for (const step of run.steps) {
+		const read = await space
+			.stepTranscript(run.id, step.id, signal)
+			.catch(() => null);
+		if (!read || readOutsideText(read.entries.map((entry) => entry.event))) {
+			return true;
+		}
+	}
+	return false;
 }
 
 const MAX_RUN_SESSIONS = 500;

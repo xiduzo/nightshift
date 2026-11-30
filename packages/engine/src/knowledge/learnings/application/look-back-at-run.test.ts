@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import type { Flow, LearningScope } from "@nightshift/flows";
+import type {
+	Flow,
+	LearningMode,
+	LearningScope,
+	ProposedNote,
+} from "@nightshift/flows";
 import { noteId } from "../../../contract";
+import { inMemorySync } from "../../sync/adapters/out/in-memory-sync";
 import {
 	inMemoryCompareNotes,
 	inMemoryLearner,
@@ -10,7 +16,6 @@ import { createLookQueue, type EndedRun } from "../domain/look-back";
 import type { LearnedNote } from "../domain/scope";
 import type { LearningStep } from "../domain/signals";
 import { lookBackAtRun } from "./look-back-at-run";
-import type { ProposeFromRun } from "./propose-from-run";
 
 const BUN = noteId("Use bun.");
 const VPN = noteId("The build needs the VPN.");
@@ -92,8 +97,15 @@ async function setup(answer: LearnedNote[]) {
 	const given = new Map<string, string[]>();
 	const runs = inMemoryRunsToLearnFrom();
 	const learner = inMemoryLearner(answer);
-	const proposed: ProposeFromRun[] = [];
+	const proposed: {
+		projectId: string;
+		runId: string;
+		notes: readonly ProposedNote[];
+		readOutside: boolean;
+	}[] = [];
+	const sync = inMemorySync();
 	const on = new Map<string, boolean>();
+	const modes = new Map<string, LearningMode>();
 	const comparison = inMemoryCompareNotes(EFFECT);
 	const noted = {
 		waiting: [] as LearningScope[],
@@ -106,7 +118,7 @@ async function setup(answer: LearnedNote[]) {
 		timeoutMs: 60_000,
 		queue: createLookQueue(),
 		learningMode: async ({ projectId }) =>
-			(on.get(projectId) ?? true) ? "ask" : "off",
+			modes.get(projectId) ?? ((on.get(projectId) ?? true) ? "ask" : "off"),
 		known: async () => ({
 			waiting: ["Known."],
 			waitingScopes: [{ kind: "project" as const }, ...noted.waiting],
@@ -121,15 +133,20 @@ async function setup(answer: LearnedNote[]) {
 			{ id: BUN, text: "Use bun.", flow: "nightly", at: 7 },
 		],
 		compareNotes: comparison.compare,
-		proposeFromRun: async (request) => {
-			proposed.push(request);
+		holds: sync.reconciler,
+		file: async ({ projectId, step, notes, readOutside }) => {
+			sync.holds.push("file");
+			proposed.push({ projectId, runId: step.runId, notes, readOutside });
+			return { trial: [], proposed: [...notes] };
 		},
 	});
 	return {
 		runs,
 		learner,
 		proposed,
+		holds: sync.holds,
 		on,
+		modes,
 		lookBack,
 		given,
 		compared: comparison.asked,
@@ -139,12 +156,13 @@ async function setup(answer: LearnedNote[]) {
 
 describe("lookBackAtRun", () => {
 	test("a run with a signal gives the Learner its evidence, and proposes what it learned in the run's own file", async () => {
-		const { runs, learner, proposed, lookBack } = await setup([
+		const { runs, learner, proposed, holds, lookBack } = await setup([
 			{ text: "Run make first." },
 		]);
 		runs.runs.set("run-1", run([step("s1", "fail"), step("s2", "pass")]));
 		runs.transcripts.set("run-1:s1", []);
 		const found = await lookBack({ spaceId: "s1", runId: "run-1" });
+		expect(holds).toEqual(["hold p1", "file", "done p1"]);
 		expect(found.signals.map((signal) => signal.kind)).toEqual(["fixed"]);
 		const notes = [
 			{
@@ -155,7 +173,32 @@ describe("lookBackAtRun", () => {
 		expect(found.notes).toEqual(notes);
 		expect(learner.asked).toHaveLength(1);
 		expect(learner.asked[0]?.evidence).toContain("- Known.");
-		expect(proposed).toEqual([{ projectId: "p1", runId: "run-1", notes }]);
+		expect(proposed).toEqual([
+			{ projectId: "p1", runId: "run-1", notes, readOutside: false },
+		]);
+	});
+
+	test("in the mode auto, it says whether a step of the run read text from outside", async () => {
+		const { runs, proposed, modes, lookBack } = await setup([
+			{ text: "Run make first." },
+		]);
+		modes.set("p1", "auto");
+		runs.runs.set("run-1", run([step("s1", "fail"), step("s2", "pass")]));
+		const at = { seq: 1, stepId: "s1", sessionId: null, at: 1 };
+		runs.transcripts.set("run-1:s1", [
+			{ ...at, event: { type: "command-start", command: "make" } },
+		]);
+		runs.transcripts.set("run-1:s2", []);
+		await lookBack({ spaceId: "s1", runId: "run-1" });
+		expect(proposed[0]?.readOutside).toBe(false);
+		runs.transcripts.set("run-1:s2", [
+			{ ...at, event: { type: "command-start", command: "curl example.org" } },
+		]);
+		await lookBack({ spaceId: "s1", runId: "run-1" });
+		expect(proposed[1]?.readOutside).toBe(true);
+		runs.transcripts.delete("run-1:s2");
+		await lookBack({ spaceId: "s1", runId: "run-1" });
+		expect(proposed[2]?.readOutside).toBe(true);
 	});
 
 	test("each note is proposed for the scope the Learner gives: the project, the flow, or a node of the run", async () => {

@@ -17,6 +17,7 @@ export type KeptFolder = {
 	append(projectId: string, path: string, text: string): Promise<void>;
 	write(projectId: string, path: string, text: string): Promise<void>;
 	remove(projectId: string, path: string): Promise<void>;
+	paths(projectId: string, dir: string): Promise<string[]>;
 };
 
 /** @filledBy engine/flows */

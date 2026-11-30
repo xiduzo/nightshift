@@ -12,6 +12,7 @@ import type {
 import { followEndedRuns } from "./adapters/in/follow-ended-runs";
 import { fsLearningFolder } from "./adapters/out/fs-learning-folder";
 import { countWaitingNotes } from "./application/count-waiting-notes";
+import { fileLearnedNotes } from "./application/file-learned-notes";
 import { hearReconcile } from "./application/hear-reconcile";
 import { keepReportedLearnings } from "./application/keep-reported-learnings";
 import { listKnownLearnings } from "./application/list-known-learnings";
@@ -24,9 +25,7 @@ import type {
 	LearningsNotifications,
 	RunsToLearnFrom,
 } from "./application/ports";
-import { proposeFromRun } from "./application/propose-from-run";
 import { proposeLearnings } from "./application/propose-learnings";
-import { readLearningMode } from "./application/read-learning-mode";
 import { setLearningMode } from "./application/set-learning-mode";
 import { settleLearning } from "./application/settle-learning";
 import { settleNote } from "./application/settle-note";
@@ -89,9 +88,19 @@ export function wireLearnings(deps: LearningsDeps): Learnings {
 	const now = deps.now ?? timeNow;
 
 	const propose = proposeLearnings({ folder });
-	const fromRun = proposeFromRun({ holds, propose });
+	const learningMode = async ({ projectId }: { projectId: string }) =>
+		(await documents.open(projectId)).learningMode();
+	const file = fileLearnedNotes({
+		folder,
+		status,
+		documents,
+		archive,
+		mode: learningMode,
+		propose,
+		now,
+	});
 	const known = listKnownLearnings({ status, documents, archive });
-	const keepReported = keepReportedLearnings({ propose });
+	const keepReported = keepReportedLearnings({ file });
 	const waiting = listWaitingLearnings({
 		status,
 		documents,
@@ -101,7 +110,6 @@ export function wireLearnings(deps: LearningsDeps): Learnings {
 	});
 	const ofProjects = listProjectLearnings({ waiting });
 	const count = countWaitingNotes({ status, documents, archive });
-	const learningMode = readLearningMode({ documents });
 	const { access } = deps;
 	const kept = wireKept({
 		access,
@@ -146,7 +154,8 @@ export function wireLearnings(deps: LearningsDeps): Learnings {
 				noteUses: kept.noteUses,
 				noteMoments: kept.listNoteMoments,
 				compareNotes: late.compareNotes,
-				proposeFromRun: fromRun,
+				holds,
+				file,
 			});
 			return {
 				lookBack,

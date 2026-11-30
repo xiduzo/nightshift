@@ -110,6 +110,13 @@ const waitingLearningSchema = exact<WaitingLearning>()(
 				})
 				.nullable(),
 		),
+		waits: z
+			.array(
+				z
+					.enum(["outside-text", "told-note", "project-scope", "retires"])
+					.nullable(),
+			)
+			.optional(),
 		proposedAt: z.number(),
 		nearTo: z
 			.array(
@@ -140,6 +147,7 @@ const filedNoteShape = {
 	scope: learningScopeSchema,
 	by: z.string().nullable(),
 	how: z.enum(["told", "kept"]).nullable(),
+	origin: z.enum(["told", "learned"]),
 	day: z.string().nullable(),
 	file: z.string(),
 };
@@ -164,6 +172,7 @@ const retiredLearningSchema = exact<RetiredLearning>()(
 		retiredBy: z.string().nullable(),
 		retiredDay: z.string().nullable(),
 		replaced: z.boolean(),
+		reason: z.string().nullable(),
 	}),
 );
 

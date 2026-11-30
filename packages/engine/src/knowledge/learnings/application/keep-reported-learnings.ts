@@ -1,10 +1,11 @@
 import type { AgentEvent } from "@nightshift/agents/types";
 import type { LearningScope } from "@nightshift/flows";
+import { isOutsideRead } from "../domain/route";
 import type { LearningStep } from "../domain/waiting";
-import type { ProposeLearnings } from "./propose-learnings";
+import type { FileLearnedNotes } from "./file-learned-notes";
 
 export type KeepReportedLearningsPorts = {
-	propose(request: ProposeLearnings): Promise<void>;
+	file(request: FileLearnedNotes): Promise<unknown>;
 };
 
 export type KeepReportedLearnings = {
@@ -21,16 +22,20 @@ export const keepReportedLearnings = (ports: KeepReportedLearningsPorts) =>
 		step,
 		scope,
 	}: KeepReportedLearnings): AsyncGenerator<AgentEvent> {
+		let readOutside = false;
 		for await (const event of events) {
+			readOutside ||= isOutsideRead(event);
 			if (event.type === "report" && event.learnings?.length) {
 				await ports
-					.propose({
+					.file({
 						projectId,
 						step,
 						notes: event.learnings.map((text) => ({
 							text,
 							...(scope ? { scope } : {}),
 						})),
+						by: "agents",
+						readOutside,
 					})
 					.catch((error) =>
 						console.warn("The learnings of a step were not kept:", error),

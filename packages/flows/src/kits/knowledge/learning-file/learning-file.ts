@@ -55,7 +55,39 @@ export type ProposedNote = {
 	text: string;
 	scope?: LearningScope;
 	change?: NoteChange;
+	waits?: WaitReason;
 };
+
+export type WaitReason = keyof typeof WAIT_WORDS;
+
+const WAITS_START = "  Waits for a person: ";
+const WAIT_WORDS = {
+	"outside-text": "the run read text from outside.",
+	"told-note": "it changes a note that a person told.",
+	"project-scope": "it is for the full project.",
+	retires: "it retires a kept note.",
+} as const;
+
+function waitsOfLine(line: string): WaitReason | null {
+	if (!line.startsWith(WAITS_START)) return null;
+	const words = line.slice(WAITS_START.length).trimEnd();
+	const found = Object.entries(WAIT_WORDS).find(([, each]) => each === words);
+	return found ? (found[0] as WaitReason) : null;
+}
+
+const TRIAL_MARK = /^\s+On trial since (\d{4}-\d{2}-\d{2})\.\s*$/;
+
+export const NIGHT_SHIFT_NAME = "Night Shift";
+
+export type NoteOrigin = "told" | "learned";
+
+export function noteOrigin(
+	note: Pick<LearningNote, "how">,
+	file: string,
+): NoteOrigin {
+	const name = file.slice(file.lastIndexOf("/") + 1);
+	return note.how === "told" || name.startsWith("told-") ? "told" : "learned";
+}
 
 export function formatLearnings(
 	notes: readonly (string | ProposedNote)[],
@@ -68,6 +100,7 @@ export function formatLearnings(
 		const under = [
 			scopeLine(of.scope ?? PROJECT_SCOPE),
 			of.change ? changeLine(of.change) : "",
+			of.waits ? `${WAITS_START}${WAIT_WORDS[of.waits]}` : "",
 		].filter((each) => each !== "");
 		return [[`${NOTE_START}${line}`, ...under].join("\n")];
 	});
@@ -106,7 +139,14 @@ export type LearningNote = {
 	how: "told" | "kept" | null;
 	scope: LearningScope;
 	change: NoteChange | null;
-	retired: { by: string; at: number | null; replaced: boolean } | null;
+	retired: {
+		by: string;
+		at: number | null;
+		replaced: boolean;
+		reason: string | null;
+	} | null;
+	trialSince: number | null;
+	waits: WaitReason | null;
 };
 
 export function parseLearningNotes(text: string): LearningNote[] {
@@ -122,6 +162,8 @@ export function parseLearningNotes(text: string): LearningNote[] {
 				scope: PROJECT_SCOPE,
 				change: null,
 				retired: null,
+				trialSince: null,
+				waits: null,
 			};
 			notes.push(note);
 			continue;
@@ -140,15 +182,20 @@ export function parseLearningNotes(text: string): LearningNote[] {
 				by: retired[1],
 				at: dayStart(retired[2]),
 				replaced: false,
+				reason: null,
 			};
 			continue;
 		}
-		if (note.retired && line.trimEnd() === REPLACED_LINE) {
-			note.retired.replaced = true;
+		if (note.retired && isReasonLine(line)) {
+			note.retired.reason = line.trim();
+			note.retired.replaced = line.trimEnd() === REPLACED_LINE;
 			continue;
 		}
+		const trial = TRIAL_MARK.exec(line);
+		if (trial?.[1]) note.trialSince = dayStart(trial[1]);
 		note.scope = scopeOfLine(line) ?? note.scope;
 		note.change = changeOfLine(line) ?? note.change;
+		note.waits = waitsOfLine(line) ?? note.waits;
 	}
 	return notes;
 }
@@ -175,7 +222,7 @@ export function withoutNote(
 	let under = 0;
 	for (;;) {
 		const next = lines[line + 1 + under] ?? "";
-		if (!scopeOfLine(next) && !changeOfLine(next)) break;
+		if (!scopeOfLine(next) && !changeOfLine(next) && !waitsOfLine(next)) break;
 		under++;
 	}
 	lines.splice(line, 1 + under);
@@ -201,23 +248,76 @@ export function takeNote(
 	return { lines: taken, rest: { text: lines.join("\n"), notes: at } };
 }
 
-const isRetiredLine = (line: string) =>
-	RETIRED_MARK.test(line) || line.trimEnd() === REPLACED_LINE;
+const isMarkLine = (line: string) =>
+	PERSON_MARK.test(line) ||
+	RETIRED_MARK.test(line) ||
+	TRIAL_MARK.test(line) ||
+	scopeOfLine(line) !== null ||
+	changeOfLine(line) !== null ||
+	waitsOfLine(line) !== null;
+
+const isReasonLine = (line: string) => /^\s+\S/.test(line) && !isMarkLine(line);
+
+const isTrialLine = (line: string) =>
+	TRIAL_MARK.test(line) || changeOfLine(line) !== null;
+
+export type RetireMark = {
+	by: string;
+	at: number;
+	replaced: boolean;
+	reason?: string;
+};
 
 export function retiredNote(
 	lines: readonly string[],
-	mark: { by: string; at: number; replaced: boolean },
+	mark: RetireMark,
 ): string[] {
 	const day = iso(mark.at).slice(0, 10);
+	const why = mark.replaced
+		? REPLACED_LINE
+		: mark.reason && `  ${mark.reason.replace(/\s+/g, " ").trim()}`;
 	return [
 		...restoredNote(lines),
 		`  Retired by ${nameOf(mark.by)} on ${day}.`,
-		...(mark.replaced ? [REPLACED_LINE] : []),
+		...(why ? [why] : []),
 	];
 }
 
 export function restoredNote(lines: readonly string[]): string[] {
-	return lines.filter((line, i) => i === 0 || !isRetiredLine(line));
+	const kept: string[] = [];
+	let retired = false;
+	for (const [i, line] of lines.entries()) {
+		const wasRetired = retired;
+		retired = i > 0 && RETIRED_MARK.test(line);
+		if (retired || (i > 0 && isTrialLine(line))) continue;
+		if (wasRetired && isReasonLine(line)) continue;
+		kept.push(line);
+	}
+	return kept;
+}
+
+export function trialNote(
+	note: string,
+	mark: { at: number; replaces?: string },
+	file: { isNew: boolean; preface?: string },
+): string {
+	const [line] = learningNotes([note]);
+	if (line === undefined) return "";
+	const head = file.isNew && file.preface ? `${file.preface}\n\n` : "";
+	const replaces = mark.replaces
+		? `${changeLine({ kind: "replaces", id: mark.replaces })}\n`
+		: "";
+	return `${head}${NOTE_START}${line}\n  On trial since ${iso(mark.at).slice(0, 10)}.\n${replaces}`;
+}
+
+export function keptTrialNote(
+	lines: readonly string[],
+	mark: { by: string; at: number },
+): string[] {
+	return [
+		...restoredNote(lines),
+		`  Kept by ${nameOf(mark.by)} on ${iso(mark.at).slice(0, 10)}.`,
+	];
 }
 
 export function learningPreface(text: string): string {

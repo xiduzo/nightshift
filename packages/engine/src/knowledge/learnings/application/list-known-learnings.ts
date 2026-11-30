@@ -35,9 +35,13 @@ export const listKnownLearnings =
 		const kept = (await filedNotes(ports, projectId, "accepted")).map(
 			({ note, scope }) => ({ id: noteId(note.text), text: note.text, scope }),
 		);
+		const tried = (await filedNotes(ports, projectId, "trial")).map(
+			({ note, scope }) => ({ note: note.text, scope }),
+		);
+		const unsettled = [...waiting, ...tried];
 		return {
-			waiting: waiting.map(({ note, scope }) => knownLine(note, scope)),
-			waitingScopes: waiting.map(({ scope }) => scope),
+			waiting: unsettled.map(({ note, scope }) => knownLine(note, scope)),
+			waitingScopes: unsettled.map(({ scope }) => scope),
 			kept,
 		};
 	};

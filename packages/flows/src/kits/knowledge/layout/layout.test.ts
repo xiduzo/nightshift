@@ -20,16 +20,16 @@ import {
 	proposedLearningOf,
 	QUESTION_SET_FILE,
 	RETIRED_LEARNINGS_DIR,
+	TRIAL_LEARNINGS_DIR,
 	toldLearningFileName,
 } from "./layout";
 import {
 	acceptedLearningDir,
 	isLearningScope,
-	keptLearningPath,
 	LEARNING_SCOPE_DIR_SHELL,
 	type LearningScope,
+	learningPathIn,
 	learningScopeAt,
-	retiredLearningPath,
 	sameLearningScope,
 	scopeLine,
 	scopeOfLine,
@@ -41,6 +41,7 @@ describe("the layout of the knowledge folder", () => {
 			PROPOSED_LEARNINGS_DIR,
 			ACCEPTED_LEARNINGS_DIR,
 			RETIRED_LEARNINGS_DIR,
+			TRIAL_LEARNINGS_DIR,
 			NOT_TOPICS_FILE,
 			QUESTION_SET_FILE,
 			KNOWLEDGE_INDEX_FILE,
@@ -52,6 +53,7 @@ describe("the layout of the knowledge folder", () => {
 			PROPOSED_LEARNINGS_DIR: "learnings/proposed",
 			ACCEPTED_LEARNINGS_DIR: "learnings/accepted",
 			RETIRED_LEARNINGS_DIR: "learnings/retired",
+			TRIAL_LEARNINGS_DIR: "learnings/trial",
 			QUESTION_SET_FILE: "evals/questions.json",
 			NOT_TOPICS_FILE: "evals/not-topics.json",
 			KNOWLEDGE_INDEX_FILE: "INDEX.md",
@@ -75,6 +77,9 @@ describe("the layout of the knowledge folder", () => {
 			true,
 			false,
 		],
+		["learnings/trial", true, true],
+		["learnings/trial/flows/nightly/run-1.md", true, true],
+		["learnings/trial-old/a.md", true, false],
 		["learnings/retired", true, true],
 		["learnings/retired/told-ada.md", true, true],
 		["learnings/retired/flows/nightly/nodes/review/fix/run-1.md", true, true],
@@ -313,9 +318,12 @@ describe("the scope of a learning", () => {
 			"learnings/accepted/flows/nightly-check/run-1.md",
 			"learnings/accepted/flows/nightly-check/nodes/review/fix_it/a.md",
 		]) {
-			const retired = retiredLearningPath(kept);
+			const retired = learningPathIn(kept, "accepted", "retired");
 			expect(retired).toBe(kept.replace("/accepted/", "/retired/"));
-			expect(keptLearningPath(retired ?? "")).toBe(kept);
+			const trial = learningPathIn(kept, "accepted", "trial");
+			expect(trial).toBe(kept.replace("/accepted/", "/trial/"));
+			expect(learningPathIn(trial ?? "", "trial", "retired")).toBe(retired);
+			expect(learningPathIn(retired ?? "", "retired", "accepted")).toBe(kept);
 		}
 		for (const path of [
 			"learnings/accepted",
@@ -327,10 +335,14 @@ describe("the scope of a learning", () => {
 			"learnings/proposed/run-1.md",
 			"learnings/retired/a.md",
 		]) {
-			expect(retiredLearningPath(path)).toBeNull();
+			expect(learningPathIn(path, "accepted", "retired")).toBeNull();
 		}
-		expect(keptLearningPath("learnings/accepted/a.md")).toBeNull();
-		expect(keptLearningPath("learnings/retired/../a.md")).toBeNull();
+		expect(
+			learningPathIn("learnings/accepted/a.md", "retired", "accepted"),
+		).toBeNull();
+		expect(
+			learningPathIn("learnings/retired/../a.md", "retired", "accepted"),
+		).toBeNull();
 	});
 
 	test("reads its line back, and no other line", () => {

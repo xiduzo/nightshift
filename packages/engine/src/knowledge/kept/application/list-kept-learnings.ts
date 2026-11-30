@@ -1,4 +1,4 @@
-import { acceptedLearningDir } from "@nightshift/flows";
+import { acceptedLearningDir, noteOrigin } from "@nightshift/flows";
 import { iso } from "@nightshift/time";
 import { noteId } from "../../../contract";
 import type { KnowledgeDocuments, SpaceStatus } from "../../sync";
@@ -47,6 +47,7 @@ export const listKeptLearnings =
 					scope,
 					by: note.by,
 					how: note.how,
+					origin: noteOrigin(note, file),
 					day: note.at === null ? null : iso(note.at).slice(0, 10),
 					file,
 					...noteGets(id, uses),

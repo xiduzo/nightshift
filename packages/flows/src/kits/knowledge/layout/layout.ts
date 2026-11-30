@@ -3,6 +3,7 @@ const EVALS_DIR = "evals";
 
 export const PROPOSED_LEARNINGS_DIR = `${LEARNINGS_DIR}/proposed`;
 export const ACCEPTED_LEARNINGS_DIR = `${LEARNINGS_DIR}/accepted`;
+export const TRIAL_LEARNINGS_DIR = `${LEARNINGS_DIR}/trial`;
 export const RETIRED_LEARNINGS_DIR = `${LEARNINGS_DIR}/retired`;
 export const QUESTION_SET_FILE = `${EVALS_DIR}/questions.json`;
 export const NOT_TOPICS_FILE = `${EVALS_DIR}/not-topics.json`;
@@ -41,6 +42,7 @@ export function isQuestionSetPath(path: string): boolean {
 export function isHiddenFromReaders(path: string): boolean {
 	return (
 		isProposedLearning(path) ||
+		isAt(path, TRIAL_LEARNINGS_DIR) ||
 		isRetiredLearning(path) ||
 		isQuestionSetPath(path)
 	);

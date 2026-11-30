@@ -14,7 +14,7 @@ import {
 afterEach(removeKnowledgeDevices);
 
 describe("keepReported", () => {
-	test("keeps the events as they are, and the learnings of each report", async () => {
+	test("keeps the events as they are, and files the learnings of each report", async () => {
 		const { host } = memoryHost();
 		const a = await device(host);
 		const events: AgentEvent[] = [
@@ -41,7 +41,8 @@ describe("keepReported", () => {
 			join(a.dir, "learnings/proposed/run-1.s1.md"),
 			"utf8",
 		);
-		expect(kept.endsWith("- One.\n- Two.\n")).toBe(true);
+		const waits = "  Waits for a person: it is for the full project.\n";
+		expect(kept.endsWith(`- One.\n${waits}- Two.\n${waits}`)).toBe(true);
 	});
 });
 

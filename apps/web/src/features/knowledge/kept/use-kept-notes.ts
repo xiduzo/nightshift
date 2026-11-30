@@ -1,5 +1,5 @@
 import type { KeptNote, NoteScope, RetiredNote } from "@nightshift/client";
-import { retiredLearningPath } from "@nightshift/flows";
+import { learningPathIn } from "@nightshift/flows";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { toastFailure } from "@/shared/failure";
@@ -24,7 +24,7 @@ export function useKeptNotes(projectId: string) {
 	const retire = useMutation(
 		knowledgeMutations.retireNote({
 			onSuccess: (_, note) => {
-				const file = retiredLearningPath(note.file);
+				const file = learningPathIn(note.file, "accepted", "retired");
 				toast.success(
 					"Retired. Agents no longer get the note.",
 					file

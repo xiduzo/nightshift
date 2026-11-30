@@ -1,3 +1,4 @@
+import { noteOrigin } from "@nightshift/flows";
 import { iso } from "@nightshift/time";
 import { noteId } from "../../../contract";
 import type { KnowledgeDocuments, SpaceStatus } from "../../sync";
@@ -28,11 +29,13 @@ export const listRetiredLearnings =
 					scope,
 					by: note.by,
 					how: note.how,
+					origin: noteOrigin(note, file),
 					day: dayOf(note.at),
 					file,
 					retiredBy: note.retired?.by ?? null,
 					retiredDay: dayOf(note.retired?.at ?? null),
 					replaced: note.retired?.replaced ?? false,
+					reason: note.retired?.reason ?? null,
 				} satisfies RetiredLearning,
 			}))
 			.sort(

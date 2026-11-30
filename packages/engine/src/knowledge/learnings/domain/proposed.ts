@@ -14,7 +14,6 @@ import {
 	learningGone,
 	learningUnavailable,
 	proposedPath,
-	type WaitingChange,
 	type WaitingLearning,
 } from "./waiting";
 
@@ -39,16 +38,17 @@ export type ListedLearning = Omit<WaitingLearning, "notes" | "nearTo"> & {
 	notes: string[] | null;
 };
 
-function proposedNotes(text: string): {
-	notes: string[];
-	scopes: LearningScope[];
-	changes: (WaitingChange | null)[];
-} {
+function proposedNotes(
+	text: string,
+): Pick<WaitingLearning, "notes" | "scopes" | "changes" | "waits"> {
 	const notes = parseLearningNotes(text);
 	return {
 		notes: notes.map((note) => note.text),
 		scopes: notes.map((note) => note.scope),
 		changes: notes.map((note) => note.change && { ...note.change, note: null }),
+		...(notes.some((note) => note.waits !== null)
+			? { waits: notes.map((note) => note.waits) }
+			: {}),
 	};
 }
 
@@ -146,6 +146,7 @@ export function keptFileParts(
 		}));
 	const moved =
 		changes.length > 0 ||
+		parsed.some((note) => note.waits !== null) ||
 		notes.some(
 			(note) =>
 				note.proposed.kind !== "project" || note.scope.kind !== "project",

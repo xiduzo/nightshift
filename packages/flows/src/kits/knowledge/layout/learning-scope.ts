@@ -2,6 +2,7 @@ import {
 	ACCEPTED_LEARNINGS_DIR,
 	KNOWLEDGE_STAGING_SUFFIX,
 	RETIRED_LEARNINGS_DIR,
+	TRIAL_LEARNINGS_DIR,
 } from "./layout";
 
 export type LearningScope =
@@ -64,12 +65,20 @@ function underOther(path: string, from: string, to: string): string | null {
 	return `${to}/${parts.join("/")}`;
 }
 
-export function retiredLearningPath(keptPath: string): string | null {
-	return underOther(keptPath, ACCEPTED_LEARNINGS_DIR, RETIRED_LEARNINGS_DIR);
-}
+export type LearningState = "accepted" | "trial" | "retired";
 
-export function keptLearningPath(retiredPath: string): string | null {
-	return underOther(retiredPath, RETIRED_LEARNINGS_DIR, ACCEPTED_LEARNINGS_DIR);
+const STATE_DIRS: Record<LearningState, string> = {
+	accepted: ACCEPTED_LEARNINGS_DIR,
+	trial: TRIAL_LEARNINGS_DIR,
+	retired: RETIRED_LEARNINGS_DIR,
+};
+
+export function learningPathIn(
+	path: string,
+	from: LearningState,
+	to: LearningState,
+): string | null {
+	return underOther(path, STATE_DIRS[from], STATE_DIRS[to]);
 }
 
 const FLOW_LINE_START = "  For the flow ";
@@ -118,6 +127,8 @@ const CHANGE_LINE_ERE =
 	"^  (Replaces|Retires) the kept note [0-9a-f]{16}\\.[[:space:]]*$";
 const CHANGE_LINES = '"  Replaces the kept note "*|"  Retires the kept note "*';
 
+const WAITS_LINE_START = "  Waits for a person: ";
+
 const SCOPE_LINE_STARTS: readonly string[] = [FLOW_LINE_START, NODE_LINE_START];
 
 const SCOPE_LINES = SCOPE_LINE_STARTS.map((start) => `"${start}"*`).join("|");
@@ -139,7 +150,7 @@ $under"
 }
 keep_file() {
 	mkdir -p "$accepted"
-	if ! grep -q -E '${FLOW_LINE_ERE}|${NODE_LINE_ERE}|${CHANGE_LINE_ERE}' "$proposed/$name"; then
+	if ! grep -q -E '${FLOW_LINE_ERE}|${NODE_LINE_ERE}|${CHANGE_LINE_ERE}|^${WAITS_LINE_START}' "$proposed/$name"; then
 		cat "$proposed/$name" >> "$accepted/$name"
 		rm -f "$proposed/$name"
 		return 0
@@ -150,6 +161,8 @@ keep_file() {
 			"- "*) keep_note; note="$line"; dir="."; started=1 ;;
 			${CHANGE_LINES}) [ -z "$note" ] || { changes=1; under="$under$line
 "; } ;;
+			"${WAITS_LINE_START}"*) [ -z "$note" ] || under="$under$line
+" ;;
 			${SCOPE_LINES}) scoped=$(learning_scope_dir "$line"); [ -z "$scoped" ] || [ -z "$note" ] || dir="$scoped"
 				[ -z "$note" ] || under="$under$line
 " ;;

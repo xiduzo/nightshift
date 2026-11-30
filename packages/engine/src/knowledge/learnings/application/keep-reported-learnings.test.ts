@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentEvent } from "@nightshift/agents/types";
+import type { FileLearnedNotes } from "./file-learned-notes";
 import { keepReportedLearnings } from "./keep-reported-learnings";
-import type { ProposeLearnings } from "./propose-learnings";
 
 async function* eventsOf(events: AgentEvent[]): AsyncGenerator<AgentEvent> {
 	yield* events;
@@ -15,9 +15,9 @@ async function seenOf(events: AsyncGenerator<AgentEvent>) {
 
 describe("keepReportedLearnings", () => {
 	test("keeps the events as they are, and the learnings of each report", async () => {
-		const proposed: ProposeLearnings[] = [];
+		const proposed: FileLearnedNotes[] = [];
 		const keep = keepReportedLearnings({
-			propose: async (request) => {
+			file: async (request) => {
 				proposed.push(request);
 			},
 		});
@@ -31,7 +31,13 @@ describe("keepReportedLearnings", () => {
 			await seenOf(keep({ events: eventsOf(events), projectId: "p1", step })),
 		).toEqual(events);
 		expect(proposed).toEqual([
-			{ projectId: "p1", step, notes: [{ text: "Run make first." }] },
+			{
+				projectId: "p1",
+				step,
+				notes: [{ text: "Run make first." }],
+				by: "agents",
+				readOutside: false,
+			},
 		]);
 		const scope = { kind: "flow", flow: "nightly" } as const;
 		await seenOf(
@@ -42,7 +48,7 @@ describe("keepReportedLearnings", () => {
 
 	test("a note that cannot be kept is left out: the step goes on", async () => {
 		const keep = keepReportedLearnings({
-			propose: async () => {
+			file: async () => {
 				throw new Error("The disk is full.");
 			},
 		});
@@ -58,5 +64,28 @@ describe("keepReportedLearnings", () => {
 				}),
 			),
 		).toEqual(events);
+	});
+
+	test("a session that read text from outside before its report says so", async () => {
+		const filed: FileLearnedNotes[] = [];
+		const keep = keepReportedLearnings({
+			file: async (request) => {
+				filed.push(request);
+			},
+		});
+		const report = { type: "report", outcome: "pass", learnings: ["One."] };
+		const events = [
+			report,
+			{ type: "tool-end", toolCallId: "t1", name: "WebFetch", input: {} },
+			report,
+		] as AgentEvent[];
+		await seenOf(
+			keep({
+				events: eventsOf(events),
+				projectId: "p1",
+				step: { runId: "run-1" },
+			}),
+		);
+		expect(filed.map((each) => each.readOutside)).toEqual([false, true]);
 	});
 });

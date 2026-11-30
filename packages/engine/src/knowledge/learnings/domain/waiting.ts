@@ -5,6 +5,7 @@ import {
 	PROPOSED_LEARNINGS_DIR,
 	parseLearningNotes,
 	proposedLearningAt,
+	type WaitReason,
 	withoutNote,
 } from "@nightshift/flows";
 import { Refusal } from "@nightshift/refusal";
@@ -29,6 +30,7 @@ export type WaitingLearning = {
 	notes: string[];
 	scopes: LearningScope[];
 	changes: (WaitingChange | null)[];
+	waits?: (WaitReason | null)[];
 	proposedAt: number;
 	nearTo?: NearNote[][];
 };
