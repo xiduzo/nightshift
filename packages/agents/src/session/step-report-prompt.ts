@@ -1,6 +1,7 @@
 import type { AgentSessionInput } from "../port";
 import {
 	LEARNINGS_RULE,
+	NOTES_RULE,
 	outcomeList,
 	REPORT_MARKER,
 	REPORT_TOOL_NAME,
@@ -35,6 +36,7 @@ export function toolReportInstruction(rules: ReportRules): string {
 				]
 			: []),
 		...(rules.learnings ? [LEARNINGS_RULE] : []),
+		...(rules.notes ? [NOTES_RULE] : []),
 		...(rules.ask ? [askRule(rules.ask.outcome)] : []),
 	].join(" ");
 }
@@ -59,6 +61,11 @@ export function textReportInstruction(rules: ReportRules): string {
 			: []),
 		...(rules.learnings
 			? [`${LEARNINGS_RULE} Put it on that same line: "learnings": ["…"].`]
+			: []),
+		...(rules.notes
+			? [
+					`${NOTES_RULE} Put them on that same line: "helped": ["…"], "wrong": ["…"].`,
+				]
 			: []),
 	].join("\n");
 }

@@ -81,24 +81,52 @@ export function knowledgeEnv(folder: string): Record<string, string> {
 const KEPT_NOTES_INTRO =
 	"People kept these notes about this project. Follow them:";
 
+const TRIAL_NOTES_INTRO =
+	"Night Shift learned these from earlier runs. Check each one before you use it. If one is wrong, name it in your report.";
+
+export type BriefNote = { id: string; text: string; trial?: boolean };
+
+function notesBlock(intro: string, notes: readonly BriefNote[]): string[] {
+	if (notes.length === 0) return [];
+	return [
+		`${intro}\n${notes.map((note) => `- [${note.id}] ${note.text}`).join("\n")}`,
+	];
+}
+
 export function knowledgeBrief<Tool>(input: {
 	folder: string;
 	tools: readonly Tool[];
 	learnings: boolean;
-	notes?: readonly string[];
+	notes?: readonly BriefNote[];
 }): KnowledgeBrief<Tool> {
 	const { folder, tools, learnings, notes = [] } = input;
 	const where = `Project knowledge is in ${folder}. Read ${KNOWLEDGE_INDEX_FILE} there first, then grep the folder for what you need. Do not change the folder.`;
 	return {
 		env: knowledgeEnv(folder),
 		addDirs: [folder],
-		instructions:
-			notes.length === 0
-				? where
-				: `${where}\n\n${KEPT_NOTES_INTRO}\n${notes.map((note) => `- ${note}`).join("\n")}`,
+		instructions: [
+			where,
+			...notesBlock(
+				KEPT_NOTES_INTRO,
+				notes.filter((note) => !note.trial),
+			),
+			...notesBlock(
+				TRIAL_NOTES_INTRO,
+				notes.filter((note) => note.trial),
+			),
+		].join("\n\n"),
 		tools,
 		toolsInstruction: KNOWLEDGE_TOOLS_INSTRUCTION,
-		...(learnings ? { report: { learnings: true } } : {}),
+		...(learnings || notes.length > 0
+			? {
+					report: {
+						...(learnings ? { learnings: true as const } : {}),
+						...(notes.length > 0
+							? { notes: notes.map((note) => note.id) }
+							: {}),
+					},
+				}
+			: {}),
 	};
 }
 
@@ -108,5 +136,5 @@ export type KnowledgeBrief<Tool> = {
 	instructions: string;
 	tools: readonly Tool[];
 	toolsInstruction: string;
-	report?: { learnings: true };
+	report?: { learnings?: true; notes?: string[] };
 };

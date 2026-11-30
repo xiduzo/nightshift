@@ -80,6 +80,8 @@ const stepEventSchema = z.discriminatedUnion("type", [
 		summary: z.string(),
 		data: z.unknown().optional(),
 		learnings: z.array(z.string()).optional(),
+		helped: z.array(z.string()).optional(),
+		wrong: z.array(z.string()).optional(),
 		ask: z
 			.object({
 				urgency: z.string().optional(),

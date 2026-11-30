@@ -196,6 +196,11 @@ const samples: { [T in EngineEventType]: EnginePayloads[T] } = {
 		notes: ["0123456789abcdef"],
 		leftOut: 2,
 	},
+	KnowledgeNotesJudged: {
+		projectId: "p1",
+		helped: ["0123456789abcdef"],
+		wrong: [],
+	},
 };
 
 describe("person fields", () => {

@@ -606,3 +606,63 @@ describe("the brief of a question for a person (ask)", () => {
 		).toBeUndefined();
 	});
 });
+
+describe("the notes of the brief", () => {
+	const rules = reportRules({ notes: ["a1b2c3", "d4e5f6"] }) as ReportRules;
+
+	test("only a session that got notes is asked which helped and which are wrong", () => {
+		expect(reportRules(true)?.notes).toBeUndefined();
+		expect(reportRules({ notes: [] })?.notes).toBeUndefined();
+		expect(TOOL_REPORT_INSTRUCTION).not.toContain("helped");
+		expect(toolReportInstruction(rules)).toEndWith(
+			" The notes you got have an id in brackets. If a note helped you, add its id to `helped`. If a note is wrong, add its id to `wrong`. Leave both out otherwise.",
+		);
+		expect(textReportInstruction(rules)).toContain(
+			'"helped": ["…"], "wrong": ["…"]',
+		);
+		const schema = reportInputSchema(rules) as {
+			properties: Record<string, { type: string }>;
+			required: string[];
+		};
+		expect(schema.properties.helped?.type).toBe("array");
+		expect(schema.properties.wrong?.type).toBe("array");
+		expect(schema.required).toEqual(["outcome", "summary"]);
+	});
+
+	test("a report keeps the ids of notes the session got, and a note in both lists is wrong", () => {
+		expect(
+			parseStepReport(
+				{
+					outcome: "pass",
+					summary: "Done.",
+					helped: ["[a1b2c3]", "d4e5f6", "000000", 7],
+					wrong: [" d4e5f6 ", "d4e5f6"],
+				},
+				rules,
+			),
+		).toEqual({
+			outcome: "pass",
+			summary: "Done.",
+			helped: ["a1b2c3"],
+			wrong: ["d4e5f6"],
+		});
+		expect(
+			parseStepReport(
+				{ outcome: "pass", summary: "Done.", helped: "a1b2c3", wrong: [] },
+				rules,
+			),
+		).toEqual({ outcome: "pass", summary: "Done." });
+		expect(
+			parseStepReport({ outcome: "pass", summary: "Done.", wrong: ["a1b2c3"] }),
+		).toEqual({ outcome: "pass", summary: "Done." });
+	});
+
+	test("a text report carries them too", () => {
+		expect(
+			parseTextReport(
+				'NIGHTSHIFT-REPORT: {"outcome": "pass", "summary": "Ok.", "wrong": ["a1b2c3"]}',
+				rules,
+			),
+		).toEqual({ outcome: "pass", summary: "Ok.", wrong: ["a1b2c3"] });
+	});
+});

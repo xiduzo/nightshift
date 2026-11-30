@@ -1,8 +1,4 @@
-import type {
-	AgentSessionInput,
-	SessionContribution,
-	StepReportSpec,
-} from "./types";
+import type { AgentSessionInput, SessionContribution } from "./types";
 
 const joined = (texts: readonly (string | undefined)[]) =>
 	texts.filter((text) => text !== undefined).join("\n\n");
@@ -24,7 +20,7 @@ export function foldContributions(
 		{},
 		...contributions.map((added) => added.env),
 	);
-	const report: Pick<StepReportSpec, "learnings"> = Object.assign(
+	const report: NonNullable<SessionContribution["report"]> = Object.assign(
 		{},
 		...contributions.map((added) => added.report),
 	);

@@ -11,7 +11,8 @@ export function knowledgeUseEvent(
 ):
 	| EventInput<"KnowledgeSearched">
 	| EventInput<"KnowledgeRead">
-	| EventInput<"KnowledgeNotesGiven"> {
+	| EventInput<"KnowledgeNotesGiven">
+	| EventInput<"KnowledgeNotesJudged"> {
 	switch (use.kind) {
 		case "search":
 			return {
@@ -36,6 +37,18 @@ export function knowledgeUseEvent(
 					projectId,
 					notes: use.notes,
 					leftOut: use.leftOut,
+					...(use.flow !== undefined && use.node !== undefined
+						? { flow: use.flow, node: use.node }
+						: {}),
+				},
+			};
+		case "judged":
+			return {
+				type: "KnowledgeNotesJudged",
+				payload: {
+					projectId,
+					helped: use.helped,
+					wrong: use.wrong,
 					...(use.flow !== undefined && use.node !== undefined
 						? { flow: use.flow, node: use.node }
 						: {}),

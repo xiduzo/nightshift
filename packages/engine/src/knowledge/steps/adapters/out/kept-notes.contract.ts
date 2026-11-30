@@ -105,6 +105,30 @@ export function keptNotesContract(
 			]);
 		});
 
+		test("a note on trial is in the namespace of its scope, with the kept note it replaces", async () => {
+			const old = noteId("Of the flow.");
+			await under.put(
+				"p1",
+				"learnings/trial/flows/nightly/run-2.md",
+				`- Of the flow, tried.\n  On trial since 2026-11-20.\n  Replaces the kept note ${old}.\n`,
+			);
+			await under.put(
+				"p1",
+				"learnings/retired/flows/nightly/a.md",
+				"- Gone.\n",
+			);
+			const items = await under.notes.search(["p1", "flow", "nightly"], ALL);
+			expect(
+				items
+					.filter((item) => item.namespace.length === 3)
+					.map(({ value }) => [value.text, value.trial, value.replaces])
+					.sort(),
+			).toEqual([
+				["Of the flow, tried.", true, old],
+				["Of the flow.", false, null],
+			]);
+		});
+
 		test("gives at most the limit", async () => {
 			expect(await under.notes.search(["p1"], { limit: 2 })).toHaveLength(2);
 		});

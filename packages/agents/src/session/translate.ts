@@ -2,8 +2,8 @@ import { isRecord } from "@nightshift/flows";
 import type {
 	AgentErrorKind,
 	AgentEvent,
+	AgentSessionInput,
 	AgentUsage,
-	StepReportSpec,
 } from "../port";
 import {
 	type AgUiChunk,
@@ -63,7 +63,7 @@ export type Translator = {
 
 export function createTranslator(options: {
 	fallbackSessionId: string;
-	stepReport?: boolean | StepReportSpec;
+	stepReport?: AgentSessionInput["stepReport"];
 	profile: HarnessProfile;
 	knownSessionId?: string;
 }): Translator {

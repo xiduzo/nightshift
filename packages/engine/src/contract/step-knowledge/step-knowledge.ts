@@ -32,8 +32,16 @@ type KnowledgeNotesGiven = {
 	node?: string;
 };
 
+type KnowledgeNotesJudged = {
+	kind: "judged";
+	helped: string[];
+	wrong: string[];
+	flow?: string;
+	node?: string;
+};
+
 export type KnowledgeUseEvent = {
 	type: "knowledge";
 	projectId: string;
-	use: KnowledgeUse | KnowledgeNotesGiven;
+	use: KnowledgeUse | KnowledgeNotesGiven | KnowledgeNotesJudged;
 };

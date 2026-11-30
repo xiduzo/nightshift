@@ -1,4 +1,8 @@
-import type { AgentAskBrief, StepReportOutcome, StepReportSpec } from "../port";
+import type {
+	AgentAskBrief,
+	AgentSessionInput,
+	StepReportOutcome,
+} from "../port";
 
 export const REPORT_TOOL_NAME = "report_step";
 
@@ -13,6 +17,8 @@ export type StepReport = {
 	summary: string;
 	data?: unknown;
 	learnings?: string[];
+	helped?: string[];
+	wrong?: string[];
 	ask?: AgentAskBrief;
 };
 
@@ -27,6 +33,14 @@ export const LEARNINGS_RULE =
 export const LEARNINGS_FIELD_DESCRIPTION =
 	"Optional. Short notes about this project that would help the next agent. Leave it out when you have none.";
 
+export const NOTES_RULE =
+	"The notes you got have an id in brackets. If a note helped you, add its id to `helped`. If a note is wrong, add its id to `wrong`. Leave both out otherwise.";
+
+export const HELPED_FIELD_DESCRIPTION =
+	"Optional. The ids of the notes you got that helped you in this task.";
+export const WRONG_FIELD_DESCRIPTION =
+	"Optional. The ids of the notes you got that are wrong: what they say does not hold.";
+
 export const MAX_BRIEF_TEXT = 2000;
 export const MAX_BACKGROUND = 20;
 
@@ -36,6 +50,7 @@ export type ReportRules = {
 	defaultOutcomes: boolean;
 	withOutcome: boolean;
 	learnings?: boolean;
+	notes?: string[];
 	ask?: { outcome: string; choices: string[] };
 };
 
@@ -46,7 +61,7 @@ export const DEFAULT_RULES: ReportRules = {
 };
 
 export function reportRules(
-	stepReport: boolean | StepReportSpec | undefined,
+	stepReport: AgentSessionInput["stepReport"],
 ): ReportRules | undefined {
 	if (!stepReport) return undefined;
 	if (stepReport === true) return DEFAULT_RULES;
@@ -58,6 +73,7 @@ export function reportRules(
 		withOutcome: stepReport.outcome !== false,
 		...(stepReport.output ? { output: stepReport.output } : {}),
 		...(stepReport.learnings ? { learnings: true } : {}),
+		...(stepReport.notes?.length ? { notes: stepReport.notes } : {}),
 		...(stepReport.ask ? { ask: stepReport.ask } : {}),
 	};
 }

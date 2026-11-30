@@ -119,10 +119,10 @@ than the index or a file came or went. So a folder that no agent got yet has no
 `INDEX.md`. A sync, a Command step and the Knowledge page do not write it. Each
 computer writes its own, and it never syncs.
 
-`learnings/` belongs to Night Shift. What agents propose to learn waits in
-`learnings/proposed/` until you keep it in `learnings/accepted/`. A note that
-a person retires goes to `learnings/retired/`. The index lists only the
-accepted ones.
+`learnings/` belongs to Night Shift. A note that waits for you is in
+`learnings/proposed/`, until you keep it in `learnings/accepted/`. A note
+that Night Shift tries is in `learnings/trial/`. A retired note goes to
+`learnings/retired/`. The index lists only the accepted ones.
 
 ### The Map
 
@@ -225,7 +225,30 @@ text in the same place, before it starts
 > People kept these notes about this project. Follow them:
 
 Then one `- ` line for each note. The agent gets the notes only: no line that
-says who kept them, and no file header. The rules:
+says who kept them, and no file header. Each note has a short id in brackets
+in front of it: `- [a3f9c2] The import needs the VPN.` The id is the first 6
+characters of the id of the note.
+
+When the project has notes on trial
+([Learn in a mode](#learn-in-a-mode-off-ask-or-auto)), the agent gets them in
+a second block, after the notes that people kept:
+
+> Night Shift learned these from earlier runs. Check each one before you use
+> it. If one is wrong, name it in your report.
+
+The report of the step can name the notes
+([PD 51](product/knowledge.md)). Its
+instructions say so in one sentence, only when the step got notes:
+
+> The notes you got have an id in brackets. If a note helped you, add its id
+> to `helped`. If a note is wrong, add its id to `wrong`. Leave both out
+> otherwise.
+
+Night Shift keeps only the ids of notes that the step got. A note in both
+lists is wrong. The step logs what the report says
+(see [Measure the search](#measure-the-search)).
+
+The rules:
 
 - At most 12 notes, and at most 2 000 characters of note text for each step
   (`MAX_STEP_NOTES` and `MAX_STEP_NOTE_CHARS` in
@@ -249,7 +272,10 @@ says who kept them, and no file header. The rules:
   ([Only some folders](#only-some-folders)).
 - The other notes stay in the folder. The agent can still find them with a
   search.
-- No agent gets a note that a person retired, and no search finds it
+- A note on trial is among the notes of its scope, in the same order. A
+  kept note that a note on trial replaces is not given while the trial
+  runs: the agent gets the new note.
+- No agent gets a note that was retired, and no search finds it
   ([Retire, restore and move a kept note](#retire-restore-and-move-a-kept-note)).
 
 Each step logs which notes it got (see [Measure the search](#measure-the-search)).
@@ -661,11 +687,13 @@ Its report instructions say so in one sentence:
 
 The field is optional, so an agent with nothing to say reports as before.
 
-The computer that ran the step keeps them in
-`learnings/proposed/<run id>.<step id>.md`. Each step has its own file, so
-two steps of one run on two computers keep both. Its reconcile after the
-step puts them in the Space. They wait for you there. The index does not list them, and
-no agent reads them.
+The computer that ran the step keeps them in a file with the name
+`<run id>.<step id>.md`. Each step has its own file, so two steps of one run
+on two computers keep both. Its reconcile after the step puts them in the
+Space. The mode of the project says where the file is
+([Learn in a mode](#learn-in-a-mode-off-ask-or-auto)). In the mode `ask`,
+the notes wait for you in `learnings/proposed/`. The index does not list
+them, and no agent reads them.
 
 The `review-learnings` starter flow calls `kit:knowledge/review-learnings`.
 It opens a Gate with the proposed learnings, without the header Night Shift
@@ -686,6 +714,107 @@ the Space.
 You can also keep or delete proposed learnings on the Review page of Knowledge,
 one step at a time. Each decision acts on all notes of that step. The
 page sends it after 5 seconds, so you can undo it.
+
+### Learn in a mode: off, ask or auto
+
+A project learns from its runs in one of three modes
+([PD 51](product/knowledge.md)). The
+mode is a setting of the project's knowledge document (`learning`), so it
+holds for every computer of the Space.
+
+| Mode | What Night Shift does |
+| --- | --- |
+| `off` | It does not look back at the runs that ended. A note from a step report still waits for you. |
+| `ask` | Each note waits for you in `learnings/proposed/`. You keep it or delete it. |
+| `auto` | It tries a note without you. Only the exceptions wait for you. This is the default. |
+
+The Review page has the choice **Learn from runs**: Off, Ask me or Automatic
+(`knowledge.setLearningMode`). `knowledge.get` says how it stands
+(`learningMode`). A document with the switch from before the modes is
+converted when it opens: off becomes `off`, and on becomes `auto`.
+
+**A note on trial.** In the mode `auto`, a note that Night Shift learned goes
+to `learnings/trial/`, in the folder of its scope, as a kept note is in
+`learnings/accepted/` ([The scope of a note](#the-scope-of-a-note)). So a
+note of the flow `nightly` from the run `r1` is in
+`learnings/trial/flows/nightly/r1.md`. Under the note, a line says since
+when:
+
+```
+- The import needs the VPN.
+  On trial since 2026-11-30.
+```
+
+The steps of that scope get the note before they start, in a second block
+of their brief, with a warning ([What an agent gets](#what-an-agent-gets)).
+No person and no agent reads the folder: the index, the search and
+`read_knowledge` leave it out. The same words are not put on trial twice in
+one file.
+
+**The exceptions.** A note waits for you in `learnings/proposed/`, also in
+the mode `auto`, when one of these holds. The first that holds is the
+reason, and the note has it on a line under it (`routeNote` in
+`packages/engine/src/knowledge/learnings/domain/route.ts`).
+
+| Reason | The line under the note | When |
+| --- | --- | --- |
+| `outside-text` | Waits for a person: the run read text from outside. | A step of the run read text from outside. For a note of a step report: the session of that step did, before the report. |
+| `told-note` | Waits for a person: it changes a note that a person told. | It replaces or retires a note that a person told or changed. |
+| `retires` | Waits for a person: it retires a kept note. | It retires a kept note. |
+| `project-scope` | Waits for a person: it is for the full project. | Its scope is the project. A step outside a run of a flow learns for the project. |
+
+A note that replaces a kept note which is gone waits too. `knowledge.learnings`
+gives the reason of each note as `waits`.
+
+**Text from outside.** A note can hold words that a stranger wrote for an
+agent. So Night Shift reads the transcript of each step of the run
+(`readOutsideText`, in the same file). The event log names no tool. This
+counts as a read from outside:
+
+- A Web request step.
+- A tool of an agent whose name says it reads the web: `WebFetch` and
+  `WebSearch` of Claude Code, `webfetch`, `websearch` and `codesearch` of
+  OpenCode, `web_search` of Codex and Grok Build, and the kind `fetch` of
+  an ACP agent.
+- A tool of an MCP server that is not Night Shift's own.
+- A shell command of an agent or of a Command step that names `curl`,
+  `wget` or a web address.
+- A transcript that cannot be read.
+
+It does not see a knowledge file that a web, link or agent source wrote: the
+path of a file does not say its source. It does not see a tool call of an
+ACP agent that names its kind `other`, or a program that fetches by itself.
+
+**The origin of a note.** A note is `told` or `learned`. A note that a
+person told, or changed with **Change it**, is `told`: it is in the file of
+that person (`told-<person>.md`), with "Told by". Every other note is
+`learned`, also when a person kept it. Nothing stores the origin. The lists
+of the kept and the retired notes give it as `origin`.
+
+**A note that replaces a kept note.** When the kept note is `learned`, the
+new note goes on trial at the scope of the kept note, and names it:
+
+```
+- Use the new port.
+  On trial since 2026-11-30.
+  Replaces the kept note 0123456789abcdef.
+```
+
+While the trial runs, a step gets the new note and not the old one. The old
+note stays in its file.
+
+**The end of a trial.** Two use cases of `knowledge/kept` end a trial for
+Night Shift. No rule calls them yet.
+
+- `keepTrialNote` moves the note to the same path under
+  `learnings/accepted/`, with "Kept by Night Shift on 2026-11-30." When it
+  replaced a kept note, that note is retired with "Replaced by a newer
+  note."
+- `retireNoteByRule` moves a note on trial, or a kept note that is
+  `learned`, to the same path under `learnings/retired/`, with "Retired by
+  Night Shift on 2026-11-30." and one sentence that says why. The kept note
+  that a note on trial replaced continues. It refuses a note that a person
+  told.
 
 ### The scope of a note
 
@@ -830,8 +959,8 @@ it walks. There the transcripts are. `followRuns` of the Knowledge
 For each `run-ended` of a run walked here, it does these steps, one run at a
 time:
 
-1. It stops when the run is a test run, or when the project turned it off
-   (`learnFromRuns: false` in the settings of the knowledge document).
+1. It stops when the run is a test run, or when the project learns in the
+   mode `off` (`learning: "off"` in the settings of the knowledge document).
 2. It reads the run and the last 5 runs of the same flow that ended before
    it ([PD 50](product/knowledge.md)). It
    finds them among the last 50 runs of the project. A test run is not one
@@ -933,9 +1062,11 @@ call. Each answer that spent something keeps an `answer_cost` row in the
 run's Space, in the name of this computer's owner (ADR 36). Night Shift logs a
 look that fails, and does not look at the run again.
 
-The Review page has the switch **Learn from runs**
-(`knowledge.setLearnsFromRuns`). `knowledge.get` says how it stands
-(`learnsFromRuns`).
+The look back runs in the modes `ask` and `auto`, and not in the mode `off`
+([Learn in a mode](#learn-in-a-mode-off-ask-or-auto)). In the mode `auto`,
+its notes go on trial, or wait for you when they are an exception. The
+Learner also reads the notes on trial with the notes that wait, so it does
+not propose them again.
 
 ### Whether a kept note helped
 
@@ -964,13 +1095,16 @@ Nothing stores the result: each read computes it.
 `Dashboard.readNoteEffects` compares each note in at most 3 flows, the flow
 with the most runs first. `knowledge.keptLearnings` gives the result as the
 `effects` of each note. `dashboard.changes` gives the notes that reached one
-flow in its days as `notes`, for the timeline of the flow. Nothing calls a
-note wrong, and nothing retires a note for its numbers: a person decides.
+flow in its days as `notes`, for the timeline of the flow. Nothing retires
+a note for its numbers yet: a person decides. An agent can call a note
+wrong in its report ([What an agent gets](#what-an-agent-gets)).
 
 ### Retire, restore and move a kept note
 
 Nothing deletes a kept note. A person retires it, and can restore it
 ([PD 48](product/knowledge.md)).
+Night Shift can retire a note that it learned
+([Learn in a mode](#learn-in-a-mode-off-ask-or-auto)).
 The sub-vertical `packages/engine/src/knowledge/kept` holds the rules.
 
 A retired note leaves `learnings/accepted/` for the same path under
@@ -1413,6 +1547,15 @@ row names the run, the step and the session. The run names the project and
 the flow, and the step names the node. A session that got no note, and left
 none out, logs nothing. The metrics and the step's sources do not count this
 event. No page reads it yet.
+
+A fourth event says what the report of a session says of the notes it got:
+`KnowledgeNotesJudged`
+([PD 51](product/knowledge.md)). Its
+payload is `{ projectId, helped, wrong, flow?, node? }`. `helped` and `wrong`
+hold the ids of notes that the session got, as `notes` does. The report
+names a note by its short id, and Night Shift leaves out an id of no note
+of that session. A session that reports twice logs it twice: the last one
+counts. A report that names no note logs nothing. No page reads it yet.
 
 From these events:
 

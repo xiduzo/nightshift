@@ -32,7 +32,7 @@ export type AgentSessionInput = {
 	permissionMode: PermissionMode;
 	effort?: Effort;
 	resumeSessionId?: string;
-	stepReport?: boolean | StepReportSpec;
+	stepReport?: boolean | SessionReportSpec;
 	clis?: string[];
 	mcpServers?: Record<string, McpServerConfig>;
 	toolsPath?: string;
@@ -55,7 +55,7 @@ export type SessionContribution = Pick<
 	"env" | "addDirs" | "instructions" | "tools" | "toolsInstruction"
 > & {
 	afterPrompt?: string;
-	report?: Pick<StepReportSpec, "learnings">;
+	report?: Pick<SessionReportSpec, "learnings" | "notes">;
 };
 
 export type CostSource = "reported" | "estimated";
@@ -77,6 +77,10 @@ export type StepReportSpec = {
 	outcome?: boolean;
 	learnings?: boolean;
 	ask?: { outcome: string; choices: string[] };
+};
+
+export type SessionReportSpec = StepReportSpec & {
+	notes?: string[];
 };
 
 export type AgentAskBrief = {
@@ -116,6 +120,8 @@ export type AgentEvent =
 			summary: string;
 			data?: unknown;
 			learnings?: string[];
+			helped?: string[];
+			wrong?: string[];
 			ask?: AgentAskBrief;
 	  }
 	| { type: "usage"; usage: AgentUsage }

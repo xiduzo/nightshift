@@ -6,12 +6,12 @@ import {
 	type Operation,
 	type OperationResults,
 } from "@langchain/langgraph-checkpoint";
-import { ACCEPTED_LEARNINGS_DIR } from "@nightshift/flows";
 import type { KeptNotes } from "../../application/ports";
 import {
 	filesUnder,
 	type KeptNoteItem,
 	keptNoteItems,
+	STEP_NOTE_DIRS,
 	underNamespace,
 } from "../../domain/kept-notes";
 
@@ -75,7 +75,17 @@ class KeptNoteStore extends BaseStore {
 async function keptFiles(
 	root: string,
 ): Promise<{ path: string; changedAt: number }[]> {
-	const dir = join(root, ...ACCEPTED_LEARNINGS_DIR.split("/"));
+	const found = await Promise.all(
+		STEP_NOTE_DIRS.map((folder) => filesIn(root, folder)),
+	);
+	return found.flat();
+}
+
+async function filesIn(
+	root: string,
+	folder: string,
+): Promise<{ path: string; changedAt: number }[]> {
+	const dir = join(root, ...folder.split("/"));
 	const entries = await readdir(dir, {
 		recursive: true,
 		withFileTypes: true,
@@ -90,7 +100,7 @@ async function keptFiles(
 				return at
 					? [
 							{
-								path: [ACCEPTED_LEARNINGS_DIR, ...inside].join("/"),
+								path: [folder, ...inside].join("/"),
 								changedAt: at.mtimeMs,
 							},
 						]

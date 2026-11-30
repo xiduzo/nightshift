@@ -1,8 +1,9 @@
 import { outputDataProblem } from "@nightshift/flows/json-schema";
 import { toolDefinition } from "@tanstack/ai";
-import type { StepReportSpec } from "../port";
+import type { AgentSessionInput } from "../port";
 import {
 	DEFAULT_RULES,
+	HELPED_FIELD_DESCRIPTION,
 	LEARNINGS_FIELD_DESCRIPTION,
 	MAX_BACKGROUND,
 	MAX_LEARNINGS,
@@ -11,6 +12,7 @@ import {
 	REPORT_TOOL_NAME,
 	type ReportRules,
 	reportRules,
+	WRONG_FIELD_DESCRIPTION,
 } from "./step-report";
 import {
 	INVALID_DATA_TEXT,
@@ -98,6 +100,20 @@ export function reportInputSchema(rules: ReportRules): Record<string, unknown> {
 					},
 				}
 			: {}),
+		...(rules.notes
+			? {
+					helped: {
+						type: "array",
+						items: { type: "string" },
+						description: HELPED_FIELD_DESCRIPTION,
+					},
+					wrong: {
+						type: "array",
+						items: { type: "string" },
+						description: WRONG_FIELD_DESCRIPTION,
+					},
+				}
+			: {}),
 		...(rules.ask ? { ask: askInputSchema(rules.ask) } : {}),
 	};
 	const required = rules.withOutcome ? ["outcome", "summary"] : ["summary"];
@@ -128,7 +144,7 @@ export function reportInputSchema(rules: ReportRules): Record<string, unknown> {
 }
 
 export function reportStepTool(
-	stepReport: boolean | StepReportSpec | undefined = true,
+	stepReport: AgentSessionInput["stepReport"] = true,
 ) {
 	const rules = reportRules(stepReport) ?? DEFAULT_RULES;
 	const expected = [
@@ -142,6 +158,7 @@ export function reportStepTool(
 		"summary: string",
 		...(rules.output ? ["data: (see the schema)"] : []),
 		...(rules.learnings ? ["learnings?: string[]"] : []),
+		...(rules.notes ? ["helped?: string[]", "wrong?: string[]"] : []),
 		...(rules.ask
 			? ["ask?: { urgency, situation, background, recommend, impacts }"]
 			: []),

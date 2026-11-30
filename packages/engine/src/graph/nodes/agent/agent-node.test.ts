@@ -13,6 +13,7 @@ import { agentSession, step } from "@nightshift/db/schema";
 import type { AgentNode } from "@nightshift/flows";
 import { now } from "@nightshift/time";
 import { eq } from "drizzle-orm";
+import { noteId } from "../../../contract";
 import { foldRun } from "../../../log";
 import { readTranscriptFile } from "../../../log/transcript/transcripts";
 import { deriveSteps } from "../../../read/run-views";
@@ -197,7 +198,7 @@ describe("the Agent node", () => {
 		);
 		const [reader, blind, wiki] = harness.calls;
 		expect(reader?.instructions).toEndWith(
-			"\n\nPeople kept these notes about this project. Follow them:\n- Run make first.\n- Deploys wait for two people.",
+			`\n\nPeople kept these notes about this project. Follow them:\n- [${noteId("Run make first.").slice(0, 6)}] Run make first.\n- [${noteId("Deploys wait for two people.").slice(0, 6)}] Deploys wait for two people.`,
 		);
 		expect(blind?.instructions).toBeUndefined();
 		expect(wiki?.instructions).not.toContain("People kept these notes");
@@ -264,7 +265,10 @@ describe("the Agent node", () => {
 			},
 		);
 		const notes = (instructions?: string) =>
-			instructions?.split("Follow them:\n")[1]?.split("\n");
+			instructions
+				?.split("Follow them:\n")[1]
+				?.split("\n")
+				.map((line) => line.replace(/^- \[[0-9a-f]+\] /, "- "));
 		const [check, fix] = harness.calls;
 		expect(notes(check?.instructions)).toEqual([
 			"- Of the flow.",

@@ -43,10 +43,8 @@ export function parseStepReport(
 	rules: ReportRules = DEFAULT_RULES,
 ): StepReport | undefined {
 	if (typeof input !== "object" || input === null) return undefined;
-	const { outcome, summary, data, learnings, ask } = input as Record<
-		string,
-		unknown
-	>;
+	const { outcome, summary, data, learnings, ask, helped, wrong } =
+		input as Record<string, unknown>;
 	if (rules.withOutcome) {
 		if (typeof outcome !== "string") return undefined;
 		if (!outcomeNames(rules).includes(outcome)) return undefined;
@@ -54,6 +52,10 @@ export function parseStepReport(
 	if (typeof summary !== "string") return undefined;
 	if (rules.output && data === undefined) return undefined;
 	const notes = rules.learnings ? learningsOf(learnings) : [];
+	const isWrong = noteIdsOf(wrong, rules.notes);
+	const didHelp = noteIdsOf(helped, rules.notes).filter(
+		(id) => !isWrong.includes(id),
+	);
 	const brief =
 		rules.ask && outcome === rules.ask.outcome ? askBriefOf(ask) : undefined;
 	return {
@@ -61,6 +63,8 @@ export function parseStepReport(
 		summary: summary.trim(),
 		...(rules.output ? { data: unwrapJsonText(data, rules.output) } : {}),
 		...(notes.length > 0 ? { learnings: notes } : {}),
+		...(didHelp.length > 0 ? { helped: didHelp } : {}),
+		...(isWrong.length > 0 ? { wrong: isWrong } : {}),
 		...(brief ? { ask: brief } : {}),
 	};
 }
@@ -103,6 +107,14 @@ function askBriefOf(value: unknown): AgentAskBrief | undefined {
 		if (Object.keys(impacts).length > 0) brief.impacts = impacts;
 	}
 	return Object.keys(brief).length > 0 ? brief : undefined;
+}
+
+function noteIdsOf(value: unknown, known: readonly string[] = []): string[] {
+	if (!Array.isArray(value)) return [];
+	const said = value.flatMap((id) =>
+		typeof id === "string" ? [id.trim().replace(/^\[|\]$/g, "")] : [],
+	);
+	return known.filter((id) => said.includes(id));
 }
 
 function learningsOf(value: unknown): string[] {

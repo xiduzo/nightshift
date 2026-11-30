@@ -11,6 +11,7 @@ export function knowledgeUseEvents(
 		| "KnowledgeSearched"
 		| "KnowledgeRead"
 		| "KnowledgeNotesGiven"
+		| "KnowledgeNotesJudged"
 	)[],
 	options: { limit: number; since?: number; runId?: string },
 ) {

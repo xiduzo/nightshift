@@ -1,5 +1,7 @@
 import {
+	ACCEPTED_LEARNINGS_DIR,
 	type LearningScope,
+	learningPathIn,
 	learningScopeAt,
 	parseLearningNotes,
 } from "@nightshift/flows";
@@ -11,7 +13,20 @@ export type KeptNoteValue = {
 	keptOn: string | null;
 	by: string | null;
 	file: string;
+	trial: boolean;
+	replaces: string | null;
 };
+
+export const STEP_NOTE_DIRS: readonly string[] = [
+	ACCEPTED_LEARNINGS_DIR,
+	(
+		learningPathIn(`${ACCEPTED_LEARNINGS_DIR}/a.md`, "accepted", "trial") ?? ""
+	).slice(0, -"/a.md".length),
+];
+
+export function keptPathOf(path: string): string {
+	return learningPathIn(path, "trial", "accepted") ?? path;
+}
 
 export type KeptNoteItem = {
 	namespace: string[];
@@ -43,7 +58,7 @@ export function namespaceOfFile(
 	projectId: string,
 	path: string,
 ): string[] | null {
-	const scope = path.endsWith(".md") ? learningScopeAt(path) : null;
+	const scope = path.endsWith(".md") ? learningScopeAt(keptPathOf(path)) : null;
 	return scope && scopeNamespace(projectId, scope);
 }
 
@@ -81,10 +96,11 @@ export function keptNoteItems(
 	for (const file of files) {
 		const namespace = namespaceOfFile(projectId, file.path);
 		if (namespace === null) continue;
+		const trial = keptPathOf(file.path) !== file.path;
 		for (const note of parseLearningNotes(file.text)) {
 			const key = noteId(note.text);
 			const at = `${namespace.join("\n")}\n${key}`;
-			const createdAt = asDate(note.at ?? file.changedAt);
+			const createdAt = asDate(note.at ?? note.trialSince ?? file.changedAt);
 			const before = items.get(at);
 			if (before && instant(before.createdAt) > instant(createdAt)) continue;
 			items.delete(at);
@@ -96,6 +112,9 @@ export function keptNoteItems(
 					keptOn: note.at === null ? null : iso(note.at).slice(0, 10),
 					by: note.by,
 					file: file.path,
+					trial,
+					replaces:
+						trial && note.change?.kind === "replaces" ? note.change.id : null,
 				},
 				createdAt,
 				updatedAt: asDate(file.changedAt),

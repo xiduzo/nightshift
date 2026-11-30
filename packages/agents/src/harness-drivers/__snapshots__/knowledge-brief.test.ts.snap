@@ -8,7 +8,7 @@ exports[`what an agent is told about the knowledge Claude Code, auto mode 1`] = 
   "prompt": 
 "Run the tests
 
-When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise.
+When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise.
 
 To find something in the project knowledge, call \`search_knowledge\` with a few keywords or a question. It finds sections of files by their words, and by their meaning when this computer can. PDF and Word files too. Then read a file it gives with \`read_knowledge\`: give the hit's section, page or line to read from there."
 ,
@@ -16,8 +16,10 @@ To find something in the project knowledge, call \`search_knowledge\` with a few
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
 
 People kept these notes about this project. Follow them:
-- Deploys wait for two people.
-- Run make before the tests."
+- [a1b2c3] Deploys wait for two people.
+
+Night Shift learned these from earlier runs. Check each one before you use it. If one is wrong, name it in your report.
+- [d4e5f6] Run make before the tests."
 ,
   "tools": [
     "report_step",
@@ -38,14 +40,17 @@ exports[`what an agent is told about the knowledge Claude Code, plan mode 1`] = 
 When you are done, end your final message with exactly one line in this format:
 NIGHTSHIFT-REPORT: {"outcome": "pass", "summary": "One or two sentences about the result."}
 Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something.
-If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. Put it on that same line: "learnings": ["…"]."
+If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. Put it on that same line: "learnings": ["…"].
+The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise. Put them on that same line: "helped": ["…"], "wrong": ["…"]."
 ,
   "system": 
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
 
 People kept these notes about this project. Follow them:
-- Deploys wait for two people.
-- Run make before the tests."
+- [a1b2c3] Deploys wait for two people.
+
+Night Shift learned these from earlier runs. Check each one before you use it. If one is wrong, name it in your report.
+- [d4e5f6] Run make before the tests."
 ,
   "tools": [],
 }
@@ -60,12 +65,14 @@ exports[`what an agent is told about the knowledge Codex, auto mode 1`] = `
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
 
 People kept these notes about this project. Follow them:
-- Deploys wait for two people.
-- Run make before the tests.
+- [a1b2c3] Deploys wait for two people.
+
+Night Shift learned these from earlier runs. Check each one before you use it. If one is wrong, name it in your report.
+- [d4e5f6] Run make before the tests.
 
 Run the tests
 
-When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise.
+When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise.
 
 To find something in the project knowledge, call \`search_knowledge\` with a few keywords or a question. It finds sections of files by their words, and by their meaning when this computer can. PDF and Word files too. Then read a file it gives with \`read_knowledge\`: give the hit's section, page or line to read from there."
 ,
@@ -86,12 +93,14 @@ exports[`what an agent is told about the knowledge Codex, plan mode 1`] = `
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
 
 People kept these notes about this project. Follow them:
-- Deploys wait for two people.
-- Run make before the tests.
+- [a1b2c3] Deploys wait for two people.
+
+Night Shift learned these from earlier runs. Check each one before you use it. If one is wrong, name it in your report.
+- [d4e5f6] Run make before the tests.
 
 Run the tests
 
-When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise.
+When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise.
 
 To find something in the project knowledge, call \`search_knowledge\` with a few keywords or a question. It finds sections of files by their words, and by their meaning when this computer can. PDF and Word files too. Then read a file it gives with \`read_knowledge\`: give the hit's section, page or line to read from there."
 ,
@@ -114,12 +123,14 @@ exports[`what an agent is told about the knowledge OpenCode, auto mode 1`] = `
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
 
 People kept these notes about this project. Follow them:
-- Deploys wait for two people.
-- Run make before the tests.
+- [a1b2c3] Deploys wait for two people.
+
+Night Shift learned these from earlier runs. Check each one before you use it. If one is wrong, name it in your report.
+- [d4e5f6] Run make before the tests.
 
 Run the tests
 
-When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise.
+When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise.
 
 To find something in the project knowledge, call \`search_knowledge\` with a few keywords or a question. It finds sections of files by their words, and by their meaning when this computer can. PDF and Word files too. Then read a file it gives with \`read_knowledge\`: give the hit's section, page or line to read from there."
 ,
@@ -142,12 +153,14 @@ exports[`what an agent is told about the knowledge OpenCode, plan mode 1`] = `
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
 
 People kept these notes about this project. Follow them:
-- Deploys wait for two people.
-- Run make before the tests.
+- [a1b2c3] Deploys wait for two people.
+
+Night Shift learned these from earlier runs. Check each one before you use it. If one is wrong, name it in your report.
+- [d4e5f6] Run make before the tests.
 
 Run the tests
 
-When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise.
+When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise.
 
 To find something in the project knowledge, call \`search_knowledge\` with a few keywords or a question. It finds sections of files by their words, and by their meaning when this computer can. PDF and Word files too. Then read a file it gives with \`read_knowledge\`: give the hit's section, page or line to read from there."
 ,
@@ -166,15 +179,18 @@ exports[`what an agent is told about the knowledge Grok Build, auto mode 1`] = `
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
 
 People kept these notes about this project. Follow them:
-- Deploys wait for two people.
-- Run make before the tests.
+- [a1b2c3] Deploys wait for two people.
+
+Night Shift learned these from earlier runs. Check each one before you use it. If one is wrong, name it in your report.
+- [d4e5f6] Run make before the tests.
 
 Run the tests
 
 When you are done, end your final message with exactly one line in this format:
 NIGHTSHIFT-REPORT: {"outcome": "pass", "summary": "One or two sentences about the result."}
 Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something.
-If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. Put it on that same line: "learnings": ["…"]."
+If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. Put it on that same line: "learnings": ["…"].
+The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise. Put them on that same line: "helped": ["…"], "wrong": ["…"]."
 ,
   "tools": [],
 }
@@ -187,15 +203,18 @@ exports[`what an agent is told about the knowledge Grok Build, plan mode 1`] = `
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
 
 People kept these notes about this project. Follow them:
-- Deploys wait for two people.
-- Run make before the tests.
+- [a1b2c3] Deploys wait for two people.
+
+Night Shift learned these from earlier runs. Check each one before you use it. If one is wrong, name it in your report.
+- [d4e5f6] Run make before the tests.
 
 Run the tests
 
 When you are done, end your final message with exactly one line in this format:
 NIGHTSHIFT-REPORT: {"outcome": "pass", "summary": "One or two sentences about the result."}
 Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something.
-If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. Put it on that same line: "learnings": ["…"]."
+If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. Put it on that same line: "learnings": ["…"].
+The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise. Put them on that same line: "helped": ["…"], "wrong": ["…"]."
 ,
   "tools": [],
 }
@@ -208,12 +227,14 @@ exports[`what an agent is told about the knowledge an ACP agent (Copilot), auto 
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
 
 People kept these notes about this project. Follow them:
-- Deploys wait for two people.
-- Run make before the tests.
+- [a1b2c3] Deploys wait for two people.
+
+Night Shift learned these from earlier runs. Check each one before you use it. If one is wrong, name it in your report.
+- [d4e5f6] Run make before the tests.
 
 Run the tests
 
-When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise.
+When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise.
 
 To find something in the project knowledge, call \`search_knowledge\` with a few keywords or a question. It finds sections of files by their words, and by their meaning when this computer can. PDF and Word files too. Then read a file it gives with \`read_knowledge\`: give the hit's section, page or line to read from there."
 ,
@@ -232,12 +253,14 @@ exports[`what an agent is told about the knowledge an ACP agent (Copilot), plan 
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
 
 People kept these notes about this project. Follow them:
-- Deploys wait for two people.
-- Run make before the tests.
+- [a1b2c3] Deploys wait for two people.
+
+Night Shift learned these from earlier runs. Check each one before you use it. If one is wrong, name it in your report.
+- [d4e5f6] Run make before the tests.
 
 Run the tests
 
-When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise.
+When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise.
 
 To find something in the project knowledge, call \`search_knowledge\` with a few keywords or a question. It finds sections of files by their words, and by their meaning when this computer can. PDF and Word files too. Then read a file it gives with \`read_knowledge\`: give the hit's section, page or line to read from there."
 ,
@@ -256,15 +279,18 @@ exports[`what an agent is told about the knowledge pi, auto mode 1`] = `
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
 
 People kept these notes about this project. Follow them:
-- Deploys wait for two people.
-- Run make before the tests.
+- [a1b2c3] Deploys wait for two people.
+
+Night Shift learned these from earlier runs. Check each one before you use it. If one is wrong, name it in your report.
+- [d4e5f6] Run make before the tests.
 
 Run the tests
 
 When you are done, end your final message with exactly one line in this format:
 NIGHTSHIFT-REPORT: {"outcome": "pass", "summary": "One or two sentences about the result."}
 Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something.
-If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. Put it on that same line: "learnings": ["…"]."
+If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. Put it on that same line: "learnings": ["…"].
+The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise. Put them on that same line: "helped": ["…"], "wrong": ["…"]."
 ,
   "tools": [],
 }
@@ -277,15 +303,18 @@ exports[`what an agent is told about the knowledge pi, plan mode 1`] = `
 "Project knowledge is in /data/knowledge/p1. Read INDEX.md there first, then grep the folder for what you need. Do not change the folder.
 
 People kept these notes about this project. Follow them:
-- Deploys wait for two people.
-- Run make before the tests.
+- [a1b2c3] Deploys wait for two people.
+
+Night Shift learned these from earlier runs. Check each one before you use it. If one is wrong, name it in your report.
+- [d4e5f6] Run make before the tests.
 
 Run the tests
 
 When you are done, end your final message with exactly one line in this format:
 NIGHTSHIFT-REPORT: {"outcome": "pass", "summary": "One or two sentences about the result."}
 Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something.
-If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. Put it on that same line: "learnings": ["…"]."
+If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. Put it on that same line: "learnings": ["…"].
+The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise. Put them on that same line: "helped": ["…"], "wrong": ["…"]."
 ,
   "tools": [],
 }
@@ -300,6 +329,13 @@ exports[`what an agent is told about the knowledge the tools and the report fiel
   "report": {
     "additionalProperties": false,
     "properties": {
+      "helped": {
+        "description": "Optional. The ids of the notes you got that helped you in this task.",
+        "items": {
+          "type": "string",
+        },
+        "type": "array",
+      },
       "learnings": {
         "description": "Optional. Short notes about this project that would help the next agent. Leave it out when you have none.",
         "items": {
@@ -320,6 +356,13 @@ exports[`what an agent is told about the knowledge the tools and the report fiel
       "summary": {
         "description": "One or two sentences about the result.",
         "type": "string",
+      },
+      "wrong": {
+        "description": "Optional. The ids of the notes you got that are wrong: what they say does not hold.",
+        "items": {
+          "type": "string",
+        },
+        "type": "array",
       },
     },
     "required": [

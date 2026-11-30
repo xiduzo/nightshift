@@ -15,7 +15,11 @@ import {
 	foldContributions,
 	type PermissionMode,
 } from "../port";
-import { LEARNINGS_RULE, reportRules } from "../session/step-report";
+import {
+	LEARNINGS_RULE,
+	NOTES_RULE,
+	reportRules,
+} from "../session/step-report";
 import { reportInputSchema } from "../session/step-report-tool";
 import { fakeBin } from "../testing/fixtures/bin";
 import { asBridgedTools } from "../tools";
@@ -27,7 +31,10 @@ import { opencodeHarness } from "./opencode/harness";
 
 const FOLDER = "/data/knowledge/p1";
 
-const NOTES = ["Deploys wait for two people.", "Run make before the tests."];
+const NOTES = [
+	{ id: "a1b2c3", text: "Deploys wait for two people." },
+	{ id: "d4e5f6", text: "Run make before the tests.", trial: true },
+];
 
 let dir: string;
 let cwd: string;
@@ -235,7 +242,7 @@ describe("what an agent is told about the knowledge", () => {
 				inputSchema,
 			})),
 			report: reportInputSchema(
-				reportRules({ learnings: true }) as NonNullable<
+				reportRules({ learnings: true, notes: ["a1b2c3"] }) as NonNullable<
 					ReturnType<typeof reportRules>
 				>,
 			),
@@ -258,12 +265,16 @@ describe("docs/knowledge.md", () => {
 		const { instructions, toolsInstruction } = knowledgeBrief(brief);
 		const withNotes = knowledgeBrief({ ...brief, notes: NOTES }).instructions;
 		expect(withNotes.startsWith(`${instructions}\n\n`)).toBe(true);
-		const [notesIntro, ...notes] = withNotes
+		const [kept, trial] = withNotes
 			.slice(instructions.length)
 			.trim()
-			.split("\n");
-		expect(notes).toEqual(NOTES.map((note) => `- ${note}`));
-		expect(docs).toContain(plain(notesIntro ?? ""));
+			.split("\n\n")
+			.map((block) => block.split("\n"));
+		expect(kept?.slice(1)).toEqual(["- [a1b2c3] Deploys wait for two people."]);
+		expect(trial?.slice(1)).toEqual(["- [d4e5f6] Run make before the tests."]);
+		expect(docs).toContain(plain(kept?.[0] ?? ""));
+		expect(docs).toContain(plain(trial?.[0] ?? ""));
+		expect(docs).toContain(plain(NOTES_RULE));
 		expect(docs).toContain(plain(instructions));
 		expect(docs).toContain(plain(toolsInstruction));
 		expect(docs).toContain(plain(LEARNINGS_RULE));

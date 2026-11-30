@@ -25,10 +25,11 @@ import type { KnowledgeSearch } from "../../search";
 import type { KnowledgeReconciler } from "../../sync";
 import {
 	type KeptNoteItem,
+	keptPathOf,
 	MAX_NOTE_FILES,
 	scopeNamespace,
 } from "../domain/kept-notes";
-import { type StepNotes, stepNotes } from "../domain/step-notes";
+import { namedNotes, type StepNotes, stepNotes } from "../domain/step-notes";
 import type { KeptNotes, StepBrief } from "./ports";
 
 export type OpenSessionKnowledgePorts = {
@@ -145,7 +146,7 @@ async function keptNotes(
 				return items.filter(
 					(item) =>
 						item.namespace.length === namespace.length &&
-						(!only || inFolders(item.value.file, only)),
+						(!only || inFolders(keptPathOf(item.value.file), only)),
 				);
 			}),
 		);
@@ -199,6 +200,16 @@ async function* withUses(
 	yield* uses.splice(0);
 }
 
+async function* judged(
+	events: AsyncIterable<AgentEvent>,
+	onReport: (report: Extract<AgentEvent, { type: "report" }>) => void,
+): AsyncGenerator<AgentEvent> {
+	for await (const event of events) {
+		if (event.type === "report") onReport(event);
+		yield event;
+	}
+}
+
 function given(
 	ports: Pick<
 		OpenSessionKnowledgePorts,
@@ -244,18 +255,39 @@ function given(
 			tools: toolsPort(ports, only),
 			onUse,
 			learnings: runId !== undefined,
-			notes: notes.notes.map((note) => note.text),
+			notes: notes.notes.map(({ ref, text, trial }) => ({
+				id: ref,
+				text,
+				trial,
+			})),
 		}),
 		events: (events) =>
 			withUses(
-				runId === undefined
-					? events
-					: ports.learnings.keepReported({
-							events,
+				judged(
+					runId === undefined
+						? events
+						: ports.learnings.keepReported({
+								events,
+								projectId,
+								step: { runId, ...(stepId !== undefined ? { stepId } : {}) },
+								...(proposedFor ? { scope: proposedFor } : {}),
+							}),
+					(report) => {
+						const helped = namedNotes(notes.notes, report.helped);
+						const wrong = namedNotes(notes.notes, report.wrong);
+						if (helped.length === 0 && wrong.length === 0) return;
+						uses.push({
+							type: "knowledge",
 							projectId,
-							step: { runId, ...(stepId !== undefined ? { stepId } : {}) },
-							...(proposedFor ? { scope: proposedFor } : {}),
-						}),
+							use: {
+								kind: "judged",
+								helped,
+								wrong,
+								...(at ? { flow: at.flow, node: at.node } : {}),
+							},
+						});
+					},
+				),
 				uses,
 			),
 		done,

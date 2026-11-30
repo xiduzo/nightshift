@@ -18,6 +18,6 @@ export type StepBrief = {
 		tools: KnowledgePort;
 		onUse: (projectId: string, use: KnowledgeUse) => void;
 		learnings: boolean;
-		notes: readonly string[];
+		notes: readonly { id: string; text: string; trial: boolean }[];
 	}): SessionContribution;
 };

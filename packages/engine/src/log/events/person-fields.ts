@@ -66,6 +66,7 @@ export const PERSON_FIELDS = {
 	KnowledgeSearched: [],
 	KnowledgeRead: [],
 	KnowledgeNotesGiven: [],
+	KnowledgeNotesJudged: [],
 	WebhookReceived: [],
 } as const satisfies {
 	[T in EngineEventType]: readonly PersonField<T>[];

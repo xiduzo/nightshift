@@ -77,6 +77,13 @@ export type SpacePayloads = {
 		flow?: string;
 		node?: string;
 	};
+	KnowledgeNotesJudged: {
+		projectId: string;
+		helped: string[];
+		wrong: string[];
+		flow?: string;
+		node?: string;
+	};
 	ScheduleFired: {
 		projectId: string;
 		scheduleId: string;

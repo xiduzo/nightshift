@@ -61,7 +61,7 @@ export function learnFromRunPrompt(evidence: string): string {
 		"",
 		"# The notes people kept",
 		"",
-		`The run below lists the notes people kept, each with its id in front. "${GIVEN_MARK}" marks a note that the agents of this run got before they started. A person decides on each change you propose: you change nothing yourself.`,
+		`The run below lists the notes people kept, each with its id in front. "${GIVEN_MARK}" marks a note that the agents of this run got before they started. You change nothing yourself. Night Shift tries a note that you propose in later runs, or a person decides on it. A person always decides on a \`retire\`.`,
 		"",
 		"- `replace`: a kept note is almost right, and this run shows a better one. Give the id of the kept note in `kept` and the full new note in `note`. Prefer this to a new note that says nearly the same.",
 		"- `retire`: this run contradicts a kept note. An agent had the note and the step still failed because the note is wrong, or a person answered against it. Give the id in `kept`, and write in `note` one sentence that says why. Use `project` as its scope.",

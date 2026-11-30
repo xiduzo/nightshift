@@ -5,6 +5,7 @@ import type {
 	DeciderName,
 	DecisionInput,
 	DecisionResult,
+	StepReportSpec,
 	ValueInput,
 	ValueResult,
 } from "@nightshift/agents/types";
@@ -127,9 +128,11 @@ export type SessionInput = Omit<
 	| "addDirs"
 	| "instructions"
 	| "readOnly"
+	| "stepReport"
 > &
 	KnowledgeRequest & {
 		harness: AgentHarnessName;
+		stepReport?: boolean | StepReportSpec;
 		prompt: string;
 		clis?: string[];
 		connections?: string[];

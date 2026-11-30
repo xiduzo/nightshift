@@ -129,7 +129,7 @@ describe("openSessionKnowledge", () => {
 			request: { knowledge: { projectId: "p1" } },
 			step: { runId: "run-9", stepId: "s2" },
 		});
-		expect(ports.brief.sessions[0]?.notes).toEqual([
+		expect(ports.brief.sessions[0]?.notes.map((note) => note.text)).toEqual([
 			"Run make first.",
 			"Deploys wait for two people.",
 		]);
@@ -163,7 +163,9 @@ describe("openSessionKnowledge", () => {
 			request: { knowledge: { projectId: "p1" } },
 		});
 		const notes = Array.from({ length: 12 }, (_, i) => `Note ${14 - i}.`);
-		expect(ports.brief.sessions[0]?.notes).toEqual(notes);
+		expect(ports.brief.sessions[0]?.notes.map((note) => note.text)).toEqual(
+			notes,
+		);
 		expect(await collect(knowledge.events(stream()))).toEqual([
 			{
 				type: "knowledge",
@@ -180,7 +182,7 @@ describe("openSessionKnowledge", () => {
 		const knowledge = await openSessionKnowledge(ports)({
 			request: { knowledge: { projectId: "p1" } },
 		});
-		expect(ports.brief.sessions[0]?.notes).toEqual([]);
+		expect(ports.brief.sessions[0]?.notes.map((note) => note.text)).toEqual([]);
 		expect(await collect(knowledge.events(stream(said("one"))))).toEqual([
 			said("one"),
 		]);
@@ -193,7 +195,7 @@ describe("openSessionKnowledge", () => {
 		const without = await openSessionKnowledge(ports)({
 			request: { knowledgeOnly: { projectId: "p1", folders: ["books"] } },
 		});
-		expect(ports.brief.sessions[0]?.notes).toEqual([]);
+		expect(ports.brief.sessions[0]?.notes.map((note) => note.text)).toEqual([]);
 		expect(await collect(without.events(stream()))).toEqual([]);
 
 		const withNotes = await openSessionKnowledge(ports)({
@@ -204,7 +206,9 @@ describe("openSessionKnowledge", () => {
 				},
 			},
 		});
-		expect(ports.brief.sessions[1]?.notes).toEqual(["Run make first."]);
+		expect(ports.brief.sessions[1]?.notes.map((note) => note.text)).toEqual([
+			"Run make first.",
+		]);
 		expect(await collect(withNotes.events(stream()))).toEqual([
 			{
 				type: "knowledge",
@@ -250,7 +254,7 @@ describe("openSessionKnowledge", () => {
 			});
 
 		const knowledge = await open({ flow: "nightly", node: "review/fix" });
-		expect(ports.brief.sessions[0]?.notes).toEqual([
+		expect(ports.brief.sessions[0]?.notes.map((note) => note.text)).toEqual([
 			"Of the node, in a Subflow.",
 			"Of the flow.",
 			"Of the project.",
@@ -274,14 +278,18 @@ describe("openSessionKnowledge", () => {
 		]);
 
 		await open({ flow: "weekly", node: "fix" });
-		expect(ports.brief.sessions[1]?.notes).toEqual([
+		expect(ports.brief.sessions[1]?.notes.map((note) => note.text)).toEqual([
 			"Of another flow.",
 			"Of the project.",
 		]);
 		await open();
-		expect(ports.brief.sessions[2]?.notes).toEqual(["Of the project."]);
+		expect(ports.brief.sessions[2]?.notes.map((note) => note.text)).toEqual([
+			"Of the project.",
+		]);
 		await open({ flow: "../x", node: "fix" });
-		expect(ports.brief.sessions[3]?.notes).toEqual(["Of the project."]);
+		expect(ports.brief.sessions[3]?.notes.map((note) => note.text)).toEqual([
+			"Of the project.",
+		]);
 	});
 
 	test("some folders only: the notes of the scopes whose folders the list holds", async () => {
@@ -305,18 +313,18 @@ describe("openSessionKnowledge", () => {
 				},
 			});
 		await open(["learnings/accepted"]);
-		expect(ports.brief.sessions[0]?.notes).toEqual([
+		expect(ports.brief.sessions[0]?.notes.map((note) => note.text)).toEqual([
 			"Of the node.",
 			"Of the flow.",
 			"Of the project.",
 		]);
 		await open(["learnings/accepted/flows/nightly"]);
-		expect(ports.brief.sessions[1]?.notes).toEqual([
+		expect(ports.brief.sessions[1]?.notes.map((note) => note.text)).toEqual([
 			"Of the node.",
 			"Of the flow.",
 		]);
 		await open(["books"]);
-		expect(ports.brief.sessions[2]?.notes).toEqual([]);
+		expect(ports.brief.sessions[2]?.notes.map((note) => note.text)).toEqual([]);
 	});
 
 	test("what a step of a flow's run proposes to learn is for that flow", async () => {
@@ -352,7 +360,9 @@ describe("openSessionKnowledge", () => {
 			const knowledge = await openSessionKnowledge(ports)({
 				request: { knowledge: { projectId: "p1" } },
 			});
-			expect(ports.brief.sessions[0]?.notes).toEqual([]);
+			expect(ports.brief.sessions[0]?.notes.map((note) => note.text)).toEqual(
+				[],
+			);
 			expect(await collect(knowledge.events(stream()))).toEqual([]);
 		} finally {
 			warn.mockRestore();
@@ -424,5 +434,62 @@ describe("openSessionKnowledge", () => {
 			"view /knowledge/p1 books",
 			"done p1",
 		]);
+	});
+
+	test("a note on trial: in the brief with its short id, and the kept note it replaces is not", async () => {
+		const ports = inMemoryStepsPorts();
+		const old = noteId("Use the old port.");
+		put(
+			ports,
+			"learnings/accepted/flows/nightly/run-0.md",
+			`${kept("Use the old port.", 10)}${kept("Run make first.", 11)}`,
+		);
+		put(
+			ports,
+			"learnings/trial/flows/nightly/run-1.md",
+			`- Use the new port.\n  On trial since 2026-11-20.\n  Replaces the kept note ${old}.\n`,
+		);
+		const request = {
+			knowledge: { projectId: "p1" },
+			knowledgeAt: { flow: "nightly", node: "fix" },
+		};
+		const knowledge = await openSessionKnowledge(ports)({
+			request,
+			step: { runId: "run-9", stepId: "s2" },
+		});
+		const fresh = noteId("Use the new port.");
+		const make = noteId("Run make first.");
+		expect(ports.brief.sessions[0]?.notes).toEqual([
+			{ id: fresh.slice(0, 6), text: "Use the new port.", trial: true },
+			{ id: make.slice(0, 6), text: "Run make first.", trial: false },
+		]);
+		const report = {
+			type: "report",
+			outcome: "pass",
+			summary: "",
+			helped: [make.slice(0, 6)],
+			wrong: [fresh.slice(0, 6), old.slice(0, 6)],
+		} as AgentEvent;
+		const at = { flow: "nightly", node: "fix" };
+		expect(await collect(knowledge.events(stream(report)))).toEqual([
+			{
+				type: "knowledge",
+				projectId: "p1",
+				use: { kind: "notes", notes: [fresh, make], leftOut: 0, ...at },
+			},
+			{
+				type: "knowledge",
+				projectId: "p1",
+				use: { kind: "judged", helped: [make], wrong: [fresh], ...at },
+			},
+			report,
+		]);
+		await openSessionKnowledge(ports)({
+			request: {
+				knowledgeOnly: { projectId: "p1", folders: ["books"] },
+				knowledgeAt: at,
+			},
+		});
+		expect(ports.brief.sessions[1]?.notes).toEqual([]);
 	});
 });

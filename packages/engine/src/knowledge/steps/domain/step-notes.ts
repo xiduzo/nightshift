@@ -7,7 +7,11 @@ export const MAX_STEP_NOTE_CHARS = 2_000;
 export type StepNote = {
 	id: string;
 	text: string;
+	trial: boolean;
+	ref: string;
 };
+
+const REF_LENGTH = 6;
 
 export type StepNotes = { notes: StepNote[]; leftOut: number };
 
@@ -30,8 +34,14 @@ export function stepNotes(
 	const seen = new Set<string>();
 	let chars = 0;
 	let leftOut = 0;
-	for (const { key, value } of scopes.flatMap(newestFirst)) {
-		if (seen.has(key)) continue;
+	const all = scopes.flatMap(newestFirst);
+	const replaced = new Set(
+		all.flatMap(({ value }) =>
+			value.replaces === null ? [] : [value.replaces],
+		),
+	);
+	for (const { key, value } of all) {
+		if (seen.has(key) || (!value.trial && replaced.has(key))) continue;
 		seen.add(key);
 		if (
 			notes.length >= MAX_STEP_NOTES ||
@@ -40,8 +50,25 @@ export function stepNotes(
 			leftOut++;
 			continue;
 		}
-		notes.push({ id: key, text: value.text });
+		notes.push({ id: key, text: value.text, trial: value.trial, ref: key });
 		chars += value.text.length;
 	}
-	return { notes, leftOut };
+	const refs = notes.map((note) => note.id.slice(0, REF_LENGTH));
+	return {
+		notes: notes.map((note, i) => ({
+			...note,
+			ref:
+				refs.indexOf(refs[i] ?? "") === refs.lastIndexOf(refs[i] ?? "")
+					? (refs[i] ?? note.id)
+					: note.id,
+		})),
+		leftOut,
+	};
+}
+
+export function namedNotes(
+	notes: readonly StepNote[],
+	refs: readonly string[] = [],
+): string[] {
+	return notes.filter((note) => refs.includes(note.ref)).map((note) => note.id);
 }

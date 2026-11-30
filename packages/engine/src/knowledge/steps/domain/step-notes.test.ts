@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { parseInstant } from "@nightshift/time";
 import { noteId } from "../../../contract";
 import { type KeptNoteFile, keptNoteItems } from "./kept-notes";
-import { MAX_STEP_NOTE_CHARS, MAX_STEP_NOTES, stepNotes } from "./step-notes";
+import {
+	MAX_STEP_NOTE_CHARS,
+	MAX_STEP_NOTES,
+	namedNotes,
+	stepNotes,
+} from "./step-notes";
 
 const DAY = 86_400_000;
 const NOV_1 = parseInstant("2026-11-01T00:00:00Z");
@@ -98,8 +103,18 @@ describe("the kept notes a step gets", () => {
 			),
 		).toEqual({
 			notes: [
-				{ id: noteId("run make first."), text: "Run  make first." },
-				{ id: noteId("Ask before a deploy."), text: "Ask before a deploy." },
+				{
+					id: noteId("run make first."),
+					text: "Run  make first.",
+					trial: false,
+					ref: noteId("run make first.").slice(0, 6),
+				},
+				{
+					id: noteId("Ask before a deploy."),
+					text: "Ask before a deploy.",
+					trial: false,
+					ref: noteId("Ask before a deploy.").slice(0, 6),
+				},
 			],
 			leftOut: 0,
 		});
@@ -160,8 +175,40 @@ describe("the kept notes a step gets", () => {
 		const flow = items.filter((item) => item.namespace.length === 3);
 		const project = items.filter((item) => item.namespace.length === 2);
 		expect(stepNotes([flow, project])).toEqual({
-			notes: [{ id: noteId("Run make first."), text: "Run make first." }],
+			notes: [
+				{
+					id: noteId("Run make first."),
+					text: "Run make first.",
+					trial: false,
+					ref: noteId("Run make first.").slice(0, 6),
+				},
+			],
 			leftOut: 0,
 		});
+	});
+
+	test("a note on trial is among the notes of its scope, and the kept note it replaces is not given", () => {
+		const old = noteId("Use the old port.");
+		const items = keptNoteItems("p1", [
+			file(
+				"flows/nightly/a.md",
+				`${kept("Use the old port.", 3)}${kept("Stays.", 2)}`,
+			),
+			{
+				path: "learnings/trial/flows/nightly/run-1.md",
+				text: `- Use the new port.\n  On trial since 2026-11-20.\n  Replaces the kept note ${old}.\n`,
+				changedAt: NOV_1 + 20 * DAY,
+			},
+		]);
+		const got = stepNotes([items]);
+		expect(got.notes.map(({ text, trial }) => [text, trial])).toEqual([
+			["Use the new port.", true],
+			["Stays.", false],
+		]);
+		expect(got.leftOut).toBe(0);
+		const [fresh] = got.notes;
+		expect(namedNotes(got.notes, [fresh?.ref ?? "", old.slice(0, 6)])).toEqual([
+			noteId("Use the new port."),
+		]);
 	});
 });
