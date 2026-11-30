@@ -336,7 +336,7 @@ describe.each([AGENT, SUBFLOW, DECISION, VALUE])(
 );
 
 describe("an Agent's try whose Device is not ready", () => {
-	test("ends with its tier and tries, as every try does (ADR 6.9)", async () => {
+	test("ends with its tier and tries, as every try does (PD 6.9)", async () => {
 		const h = await startRun(
 			sandbox,
 			flowOf({

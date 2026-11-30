@@ -146,7 +146,7 @@ describe("a move of a run this computer walks", () => {
 		keptNothing(ports);
 	});
 
-	test("a test run is refused to a Device of a Night Shift without test runs, and keeps nothing; a run that is no test goes there (ADR 27)", async () => {
+	test("a test run is refused to a Device of a Night Shift without test runs, and keeps nothing; a run that is no test goes there (PD 27)", async () => {
 		const { ports, move } = setup();
 		ports.devices.add({
 			deviceId: "desk",

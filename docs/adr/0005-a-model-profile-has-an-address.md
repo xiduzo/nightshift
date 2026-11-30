@@ -57,7 +57,7 @@ that costs nothing and runs next to the Host makes them worth using.
 - The `ollamaAddress` Device setting stays. It is the default for the
   `ollama` decider and the address of the knowledge embeddings.
 - A decider without a probability (`compatible`, `ollama`) cannot take part
-  in a confidence test ([ADR 6](0006-a-cascade-climbs-tiers.md)).
+  in a confidence test ([PD 6](../product/flows-and-nodes.md)).
 - The secrets of an address stay on the profile's Device, as all secrets
   do ([ADR 1](0001-one-personal-space-per-home-host.md)).
 

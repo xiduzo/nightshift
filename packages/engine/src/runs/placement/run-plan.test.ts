@@ -176,7 +176,7 @@ describe("the node walk of a run's plan", () => {
 		]);
 	});
 
-	test("each tier of a cascade is resolved and placed on its own profile's Device (ADR 6)", async () => {
+	test("each tier of a cascade is resolved and placed on its own profile's Device (PD 6)", async () => {
 		const climbing = {
 			id: "work",
 			type: "agent",
@@ -341,7 +341,7 @@ describe("the node walk of a run's plan", () => {
 		);
 	});
 
-	test("a test run's pinned and skipped nodes, and the flows only they call, are placed nowhere (ADR 27)", async () => {
+	test("a test run's pinned and skipped nodes, and the flows only they call, are placed nowhere (PD 27)", async () => {
 		const sync = {
 			id: "sync",
 			type: "call",

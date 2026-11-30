@@ -184,10 +184,12 @@ the same rules as the UI copy, in STE-flavored mode (`ste-writing` skill).
   records past work. Do not rewrite it. An ADR in `docs/adr/` keeps its decision,
   its date and its number. Its wording may become plainer, and an ADR may take in
   another ADR of the same subject.
-- **`docs/adr/` holds only architecture decisions.** A decision with a one-line
-  reason goes in the table of `docs/steering/TECH.md`. A workaround for a tool
-  goes in its "Known Pain Points". A UI rule goes in `docs/steering/DESIGN.md`,
-  a test technique in `docs/steering/QA.md`.
+- **`docs/adr/` holds only architecture decisions.** An architecture decision sets how the
+  system is built: who owns data, a contract, a security boundary, a library choice. A
+  product decision says how a feature behaves: it goes in `docs/product/`, as PD n on the
+  page of its area. A decision of one module with a short reason goes in the tables of
+  `docs/steering/TECH.md`. A workaround for a tool goes in its "Known Pain Points". A UI
+  rule goes in `docs/steering/DESIGN.md`, a test technique in `docs/steering/QA.md`.
 - **A path in a doc exists.** When you move or rename a file, fix the docs
   that name it in the same change. `bun scripts/check-doc-paths.ts` fails a
   path that the repository does not have. The pre-commit hook and CI run it.

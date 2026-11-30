@@ -220,7 +220,7 @@ The agent gets one line next to its prompt, not the files:
 
 When the project has learnings that a person kept, the agent also gets their
 text in the same place, before it starts
-([ADR 46](adr/0046-a-kept-note-reaches-the-agent-before-it-starts.md)):
+([PD 46](product/knowledge.md)):
 
 > People kept these notes about this project. Follow them:
 
@@ -690,7 +690,7 @@ page sends it after 5 seconds, so you can undo it.
 ### The scope of a note
 
 A kept note belongs to the project, to one flow or to one node
-([ADR 47](adr/0047-a-kept-note-belongs-to-a-project-a-flow-or-a-node.md)).
+([PD 47](product/knowledge.md)).
 A note about one flow is noise for the agents of each other flow.
 
 The scope is the path of the note's file, never its text:
@@ -822,7 +822,7 @@ push goes out for this. The Gate of the review sends its own push.
 
 An agent busy with its task seldom adds `learnings`. One real project had 0
 proposed learnings in about 680 agent steps. So Night Shift also looks back at
-a run when it ends ([ADR 37](adr/0037-night-shift-learns-from-runs-that-ended.md)).
+a run when it ends ([PD 37](product/knowledge.md)).
 
 The Walker of the run does it: a Host for its own runs, a Device for the runs
 it walks. There the transcripts are. `followRuns` of the Knowledge
@@ -833,7 +833,7 @@ time:
 1. It stops when the run is a test run, or when the project turned it off
    (`learnFromRuns: false` in the settings of the knowledge document).
 2. It reads the run and the last 5 runs of the same flow that ended before
-   it ([ADR 50](adr/0050-the-learner-reads-the-last-runs-of-a-flow.md)). It
+   it ([PD 50](product/knowledge.md)). It
    finds them among the last 50 runs of the project. A test run is not one
    of them. When a person answered a Gate in the run, it reads the last 30.
 3. `learningSignals` (`domain/signals.ts`, pure) finds the signals. No signal:
@@ -862,7 +862,7 @@ time:
    leads through the Subflow nodes. A node the run has no step of gives the flow
    (`learnedScope`).
 6. An item can change a kept note
-   ([ADR 48](adr/0048-a-kept-note-is-retired-never-deleted-by-a-model.md)):
+   ([PD 48](product/knowledge.md)):
    `replace` with the id of the kept note and the new note, or `retire` with
    the id and one sentence that says why. The prompt allows a retire only
    when the evidence of this run contradicts the note. It asks for a replace
@@ -940,7 +940,7 @@ The Review page has the switch **Learn from runs**
 ### Whether a kept note helped
 
 Night Shift compares the runs of a flow before and since a kept note
-([ADR 49](adr/0049-a-kept-note-is-measured-from-the-first-run-that-got-it.md)).
+([PD 49](product/knowledge.md)).
 Nothing stores the result: each read computes it.
 
 - **The moment.** A note starts to count in a flow when the first
@@ -970,7 +970,7 @@ note wrong, and nothing retires a note for its numbers: a person decides.
 ### Retire, restore and move a kept note
 
 Nothing deletes a kept note. A person retires it, and can restore it
-([ADR 48](adr/0048-a-kept-note-is-retired-never-deleted-by-a-model.md)).
+([PD 48](product/knowledge.md)).
 The sub-vertical `packages/engine/src/knowledge/kept` holds the rules.
 
 A retired note leaves `learnings/accepted/` for the same path under
@@ -1073,7 +1073,7 @@ the Knowledge page (`LEARNINGS_GATE_TEXT_AWK`).
 A copy of the kit in a project keeps the commands of the day of the copy.
 A copy from before 2026-11-30 does not leave such a note waiting. Its Keep
 keeps a note that replaces one as a new note, and drops a note that retires
-one. A copy from before ADR 48 keeps the file whole. Copy the kit again to
+one. A copy from before PD 48 keeps the file whole. Copy the kit again to
 get the new Keep.
 
 The pages say what Keep does (`noteAsk` and `askWords` of

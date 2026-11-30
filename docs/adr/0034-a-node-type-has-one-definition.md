@@ -2,7 +2,7 @@
 
 Status: accepted, 2026-11-12. Built, 2026-11-12, in architecture series 3, lanes L1
 (57198262, ae6378a3) and L2 (a9be23bb to 7d8bd9a6).
-[ADR 22](0022-a-project-folder-is-optional.md) stays as written. Decision 5 adds one
+[PD 22](../product/flows-and-nodes.md) stays as written. Decision 5 adds one
 fact of the node type beside its `works()`.
 
 ## Context
@@ -19,7 +19,7 @@ a switch that returns nothing. The engine kept copies of two of them (`isChosenE
   request or a model on the Device? A Call runs nothing there itself.
 - The Service placement of `flows`: where does the work of the node land? A Call's flow
   runs where the Call runs, so a Call counts.
-- `works()` of the engine (ADR 22): what does the step need at run time, the run's copy
+- `works()` of the engine (PD 22): what does the step need at run time, the run's copy
   or only the Device?
 
 `offers.ts` called its switch "the Offer's rule, not a fact of each kind" (60f36000). At
@@ -62,7 +62,7 @@ start, ready and stop commands. On 12 November, 8 fix commits touched reads and 
    - The Offer check of `devices` reads it. The policy, what an Offer allows, stays in
      `devices`.
    - Service placement reads it, and counts a Call too.
-   - `works()` stays the engine's, as ADR 22 says. An engine test holds the two together:
+   - `works()` stays the engine's, as PD 22 says. An engine test holds the two together:
      a step that touches its computer needs one at run time.
    - An End that reads a report file, and a Call that gives each item a branch, need only
      the run's folder. They do not touch their computer.

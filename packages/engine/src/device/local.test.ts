@@ -1416,7 +1416,7 @@ describe("worktree", () => {
 });
 
 describe("runFolder", () => {
-	test("makes the run's own empty folder in the data folder once, with no branch and no base (ADR 22)", async () => {
+	test("makes the run's own empty folder in the data folder once, with no branch and no base (PD 22)", async () => {
 		const runFolders = createRunFolders(sandbox.dataDir);
 		const run = { id: "abcdef12-0000-0000-0000-000000000000", projectId: "p" };
 		const here = device({ runFolders });

@@ -56,7 +56,7 @@ describe("a person's answer to a run this computer walks", () => {
 		]);
 	});
 
-	test("of a test run sends no usage note (ADR 27)", async () => {
+	test("of a test run sends no usage note (PD 27)", async () => {
 		const { ports, notes, useful } = setup();
 		ports.put(
 			{ id: "run-1" },

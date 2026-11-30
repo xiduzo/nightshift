@@ -220,7 +220,7 @@ describe("outcomeColor", () => {
 	});
 });
 
-describe("standsIn: what a test run may pin or skip (ADR 27)", () => {
+describe("standsIn: what a test run may pin or skip (PD 27)", () => {
 	test("an End, a Join, a Lease and a Service always run", () => {
 		expect(everyType((type) => standsIn({ type }))).toEqual({
 			agent: true,

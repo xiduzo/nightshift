@@ -645,7 +645,7 @@ describe("replies of a real engine", () => {
 		expect(mismatches).toEqual([]);
 	});
 
-	test("a test run starts with its pins and skips, and its replies say so (ADR 27)", async () => {
+	test("a test run starts with its pins and skips, and its replies say so (PD 27)", async () => {
 		const repoPath = join(sandbox.root, "with-a-test");
 		await mkdir(repoPath, { recursive: true });
 		for (const args of [

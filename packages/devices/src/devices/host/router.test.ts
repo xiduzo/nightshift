@@ -33,7 +33,7 @@ async function errorOf(thrown: Error): Promise<ORPCError<string, unknown>> {
 	return error as ORPCError<string, unknown>;
 }
 
-describe("the Host's start of a test run (ADR 27)", () => {
+describe("the Host's start of a test run (PD 27)", () => {
 	function testHost() {
 		const taken: unknown[] = [];
 		const context = {

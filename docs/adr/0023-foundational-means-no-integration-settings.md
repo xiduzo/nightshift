@@ -82,7 +82,7 @@ that data. Night Shift's edges carry outcomes, and data travels by templates.
    - Filter, Pick fields, Sort, Limit and Remove duplicates are one-click presets
      of a Value by rule, not nodes.
 8. **No Notify node.** A Gate's urgency (now, today or later) decides whether it
-   pushes ([ADR 21](0021-a-gate-has-a-brief-and-an-urgency.md)). The result of a
+   pushes ([PD 21](../product/gates.md)). The result of a
    run goes into its report (Q21), which is never pushed. A message to a chat is
    the Send message kit.
 9. **Typed output is the default.**

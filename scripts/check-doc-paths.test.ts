@@ -167,6 +167,7 @@ describe("the living docs", () => {
 				".github/ISSUE_TEMPLATE/BUG.md",
 				"docs/glossary.md",
 				"docs/steering/TECH.md",
+				"docs/product/gates.md",
 				"docs/deploy/tunnel.md",
 				"docs/adr/0001-x.md",
 				"docs/research/mobile.md",
@@ -182,6 +183,7 @@ describe("the living docs", () => {
 			".github/ISSUE_TEMPLATE/BUG.md",
 			"docs/glossary.md",
 			"docs/steering/TECH.md",
+			"docs/product/gates.md",
 		]);
 	});
 });

@@ -354,7 +354,7 @@ describe("assistant.suggest", () => {
 		expect(scopes).toEqual([{ spaceId: "space", personId: "owner" }]);
 	});
 
-	test("for a project without a folder, works in the assistant's own folder (ADR 22)", async () => {
+	test("for a project without a folder, works in the assistant's own folder (PD 22)", async () => {
 		const harness = fakeHarness({
 			steps: [
 				{
@@ -493,7 +493,7 @@ describe("assistant.chat", () => {
 		expect(input?.tools?.map((t) => t.name)).toContain("propose_flow");
 	});
 
-	test("for a project without a folder, chats in the assistant's own folder (ADR 22)", async () => {
+	test("for a project without a folder, chats in the assistant's own folder (PD 22)", async () => {
 		const harness = fakeHarness({
 			steps: [{ type: "text", text: "Done." }],
 		});

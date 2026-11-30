@@ -1,0 +1,32 @@
+# Product decisions
+
+A product decision says how a feature behaves for the person who uses Night Shift.
+It is not an architecture decision: those are in `docs/adr/`.
+
+Each decision has a number: PD n. PD n was ADR n until 2026-11-30, so the numbers have gaps.
+Older records in `docs/research/` still write "ADR n" for these decisions.
+
+| PD | Decision | Page |
+| --- | --- | --- |
+| 6 | A cascade climbs tiers | [flows-and-nodes.md](flows-and-nodes.md) |
+| 8 | A Wait can end on an outcome | [flows-and-nodes.md](flows-and-nodes.md) |
+| 9 | A service lives for its scope | [flows-and-nodes.md](flows-and-nodes.md) |
+| 10 | A Value can ask a person | [gates.md](gates.md) |
+| 21 | A Gate has a brief and an urgency | [gates.md](gates.md) |
+| 22 | A project folder is optional | [flows-and-nodes.md](flows-and-nodes.md) |
+| 25 | Night Shift installs an agent CLI with the vendor's installer, on this computer, after you confirm | [agents.md](agents.md) |
+| 26 | The report of a run | [runs.md](runs.md) |
+| 27 | A test run carries its pins and skips, the flow does not | [runs.md](runs.md) |
+| 28 | A run's copy goes a day after the run, and its unsaved work stays out of sight | [runs.md](runs.md) |
+| 29 | The Gate queue has one order | [gates.md](gates.md) |
+| 30 | A run counts in one group | [runs.md](runs.md) |
+| 35 | Night Shift has six agents of its own | [agents.md](agents.md) |
+| 37 | Night Shift learns from runs that ended | [knowledge.md](knowledge.md) |
+| 38 | The message box can pick who answers | [agents.md](agents.md) |
+| 46 | A kept note reaches the agent before it starts | [knowledge.md](knowledge.md) |
+| 47 | A kept note belongs to a project, a flow or a node | [knowledge.md](knowledge.md) |
+| 48 | A kept note is retired, never deleted by a model | [knowledge.md](knowledge.md) |
+| 49 | A kept note is measured from the first run that got it | [knowledge.md](knowledge.md) |
+| 50 | The Learner reads the last runs of a flow | [knowledge.md](knowledge.md) |
+
+To add one, take the number after the highest PD number. Add the decision to the page of its area and to this table.

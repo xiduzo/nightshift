@@ -333,7 +333,7 @@ describe("the Call node with each", () => {
 		expect(await mustGit(wt, ["show", "HEAD^:item-1.txt"])).toBe(RUN_BRANCH);
 	});
 
-	test("in a run folder, the elements share the folder: no branch per element (ADR 22)", async () => {
+	test("in a run folder, the elements share the folder: no branch per element (PD 22)", async () => {
 		const build = body([
 			command("write", 'echo "{{run.branch}}" > "item-{{item.id}}.txt" && ls'),
 		]);

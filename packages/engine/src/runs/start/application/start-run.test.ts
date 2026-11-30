@@ -173,7 +173,7 @@ describe("who may start a run", () => {
 	});
 });
 
-describe("a test run's start (ADR 27)", () => {
+describe("a test run's start (PD 27)", () => {
 	const marks = { skipped: { approve: "send" } };
 
 	test("goes to the Host with its pins and skips, as a person starts it", async () => {

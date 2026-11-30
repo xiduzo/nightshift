@@ -21,7 +21,7 @@ export function livingDocs(files: string[]): string[] {
 			ROOT_DOCS.includes(file) ||
 			file === "lefthook.yml" ||
 			file.startsWith(".github/") ||
-			/^docs\/(?:steering\/)?[^/]+\.md$/.test(file),
+			/^docs\/(?:(?:steering|product)\/)?[^/]+\.md$/.test(file),
 	);
 }
 

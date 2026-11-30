@@ -58,7 +58,7 @@ const issues = (node: ValueNode, severity: FlowIssue["severity"] = "error") =>
 		.filter((issue) => issue.severity === severity)
 		.map((issue) => issue.message);
 
-describe("a Value made by a person (an Ask, ADR 10)", () => {
+describe("a Value made by a person (an Ask, PD 10)", () => {
 	test("an Ask with choices from the run, attachments and a deadline is valid", () => {
 		expect(
 			issues(

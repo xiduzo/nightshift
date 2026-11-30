@@ -503,7 +503,7 @@ describe("after one note was settled on its own", () => {
 	});
 });
 
-describe("a note that proposes a change to a kept note (ADR 48)", () => {
+describe("a note that proposes a change to a kept note (PD 48)", () => {
 	const id = "0123456789abcdef";
 	const kept = "- Use npm.\n  Told by Ada on 2026-11-01.\n";
 	const REPLACES = {

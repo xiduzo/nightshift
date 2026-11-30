@@ -227,7 +227,7 @@ describe("the Host walks a run a Device starts", () => {
 		expect(listed?.startedBy).toEqual(expected);
 	});
 
-	test("B starts a test run: A reads the pinned output from its own log, and the run keeps nothing (ADR 27)", async () => {
+	test("B starts a test run: A reads the pinned output from its own log, and the run keeps nothing (PD 27)", async () => {
 		const space = await ownerOnB();
 		const first = await space.startRun({
 			projectId,

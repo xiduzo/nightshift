@@ -789,7 +789,7 @@ describe("knowledge.settleNote and knowledge.tell", () => {
 	});
 });
 
-describe("the kept notes (ADR 48)", () => {
+describe("the kept notes (PD 48)", () => {
 	test("every Member lists them, and a role that may start runs retires, restores and moves one", async () => {
 		const member = { context: context("member", "member") };
 		const viewer = { context: context("viewer", "viewer") };

@@ -622,7 +622,7 @@ describe("the relay, for a Space a Host keeps", () => {
 		expect(host.taken.map((t) => t.procedure)).toEqual(["sync.startRun"]);
 	});
 
-	test("a test run starts on the Host's own procedure, with its pins as refs (ADR 27)", async () => {
+	test("a test run starts on the Host's own procedure, with its pins as refs (PD 27)", async () => {
 		const { relay, host } = relayWith();
 		const marks = {
 			pinned: { fetch: { runId: "run-earlier", stepId: "step-1" } },

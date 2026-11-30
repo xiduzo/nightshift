@@ -112,7 +112,7 @@ const body = (...inputs: string[]): Flow => ({
 	edges: [],
 });
 
-describe("a cascade on a node (ADR 6)", () => {
+describe("a cascade on a node (PD 6)", () => {
 	test("an Agent with tiers and a check is valid", () => {
 		expect(errors(validateFlow(flow([agent()])))).toEqual([]);
 	});

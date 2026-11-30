@@ -945,7 +945,7 @@ describe("the run's worktree", () => {
 		});
 	});
 
-	test("a run folder has no branch: it is there once the event names it (ADR 22)", () => {
+	test("a run folder has no branch: it is there once the event names it (PD 22)", () => {
 		const folder = {
 			worktreePath: "/data/run-folders/r1",
 			branch: "",

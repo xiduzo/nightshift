@@ -680,7 +680,7 @@ describe("a run whose Device is offline at the start", () => {
 });
 
 describe("a run of a project without a folder", () => {
-	test("works in a run folder of its own on each Device of its steps, with no Hand-off (ADR 22)", async () => {
+	test("works in a run folder of its own on each Device of its steps, with no Hand-off (PD 22)", async () => {
 		const research = await space().addProjectWithoutFolder({
 			name: "Research",
 		});
@@ -1455,7 +1455,7 @@ describe("the owner's other Devices in a Space of the home Host", () => {
 		await spaceDocuments.flush();
 	});
 
-	test("a project without a folder: this computer has it too (ADR 22)", async () => {
+	test("a project without a folder: this computer has it too (PD 22)", async () => {
 		const { placement, spaceDocuments } = await deviceInHostSpace({
 			folder: false,
 			devices: async () => [

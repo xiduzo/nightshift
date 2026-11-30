@@ -33,7 +33,7 @@ below it, from the bottom up:
 | `contract/` | What the engine shares with its callers and the Devices: who acts (`Actor`), a change of Members (`MemberChange`), a run start and its schema (`StartRunInput`, `startRunInputSchema`), where a run can be placed (`Placement`, `OwnDevice`, `NodeToPlace`), and the ports a vertical asks of the devices: the Device rows (`DeviceDirectory`), the Hosts (`Relay`) and the Offer rule of a schedule (`OffersPort`). It imports no other vertical. |
 | `run-status/` | A run's status and which actions it allows (`runActions`, `whyNot`), with the refusal they share (`RunRefusal`, one named rule each). It imports nothing: the package entry `@nightshift/engine/run-status` gives it to `@nightshift/client` for the apps. |
 | `settings/` | This computer's Device document: settings, connections and secrets, CLI tools, Agent Profiles, MCP servers. Its barrel (`index.ts`) is the package entry `@nightshift/engine/settings`: what `devices`, the API and the daemon use of it. |
-| `agents/` | The guided setup of an agent CLI on this computer (ADR 25): the vendor's installer (`install.ts`), the CLI's own sign-in (`sign-in.ts`), the spawn port (`spawn.ts`) and the PATH fix (`bin-path.ts`). It ends in `settings`: the harness and a profile. Then the setup of a decider (`decider.ts`): Ollama with its small model through `ollama/`, or a TypeSafe key, each with a Model Profile. Its barrel is the package entry `@nightshift/engine/agents`. |
+| `agents/` | The guided setup of an agent CLI on this computer (PD 25): the vendor's installer (`install.ts`), the CLI's own sign-in (`sign-in.ts`), the spawn port (`spawn.ts`) and the PATH fix (`bin-path.ts`). It ends in `settings`: the harness and a profile. Then the setup of a decider (`decider.ts`): Ollama with its small model through `ollama/`, or a TypeSafe key, each with a Model Profile. Its barrel is the package entry `@nightshift/engine/agents`. |
 | `log/` | The event payloads and append and parse (`events.ts`). Its sub-verticals: the run state (`state/run-state.ts`: one fold of a run's log, the one place that says what an event means for a run) and its cost arithmetic (`state/cost.ts`), the run log in memory (`run-log/run-log.ts`, which keeps the run state per run and applies each append to it), the run and step rows (`run-row/run-row.ts`), the run history that Replicas exchange (`history/`), the member events (`space-facts/`), and the bus, the transcript files and the transcript event types (`transcript/step-events.ts`). |
 | `read/` | The views of the run state (`run-views.ts`), the run trace and the run metrics, the run views (`views.ts`), the read model, the Persons a run names (`people.ts`) and the run bundle. |
 | `projects/` | Projects and their Clones, in rings: the shared ports (`keep/`), a person's requests (`catalog/`), what Night Shift and the Host ask (`clones/`), the setup of a project folder (`setup/`) and the copies from GitHub (`copies/`). The Space document that defines them is in `documents/space/`. Its barrel is the package entry `@nightshift/engine/projects`. |
@@ -453,7 +453,7 @@ packages/engine/src/
    `Command({ resume: { kind: "signal", name } })`, through the same wake
    Turn (`act` with `kind: "signal"`). A signal Wait with rules on its
    outcomes logs them in `WaitStarted.signalRules`: a webhook that matches
-   no rule wakes no run (`runs/recovery/domain/signal-match.ts`, ADR 8).
+   no rule wakes no run (`runs/recovery/domain/signal-match.ts`, PD 8).
    A Lease node that waits for a busy lease sleeps the same way, with the reason `lease` and the
    lease in `WaitStarted.lease`. It asks again every minute, and a lease
    that goes on this Replica wakes it at once
@@ -674,7 +674,7 @@ Decisions taken during the build, from the code and its comments:
   not mark. The refusal says `gate-closed` when the Gate is not open or an
   answer is on its way. It says `needs-app` when the answer needs the app.
   The rule runs inside the Turn of the run
-  (ADR 54).
+  (ADR 52).
 - **The deadline of a Gate counts from before the model writes the brief**
   (`graph/nodes/decide/choosers/person.ts`). A model can write the brief,
   and that takes time. The call of the model does not move the deadline. So
@@ -1142,6 +1142,10 @@ spans many super-steps, or ends in another graph node. They open and close
 the step through the lower seam in the same module: `beginStep` and
 `OpenStep` (`end()`, `leaveOpen()`, `opened`).
 
+A step that only reads the copy of the run goes to the Device that holds the
+copy (`graph/step/begin-step.ts`). A Hand-off would refuse what a step on
+another Device did not commit.
+
 The log is written exactly as before (rule 3). `graph/step/step-runner.test.ts`
 holds the lifecycle as a table: a new or a continued entry, crossed with
 what the run and the body do.
@@ -1181,7 +1185,7 @@ signal. So:
   its waits and checks the step cap with the current numbers. That holds in
   bodies too. Code that reads the policy once and keeps it breaks this.
 
-### The stand-in of a test run (`graph/compile/stand-in.ts`, ADR 27)
+### The stand-in of a test run (`graph/compile/stand-in.ts`, PD 27)
 
 A test run pins or skips nodes of the run's own flow
 (`RunStarted.test`). `compile.ts` wraps each node of the root graph that
@@ -1305,7 +1309,7 @@ the interrupt carries and what the answer does. The interrupt payloads
 ## What a run holds (`graph/runner/holds.ts`, `log/state/holds.ts`, `leases/`, `services/`)
 
 A run can hold something for a scope: a lease (ADR 7) or a service
-(ADR 9). The scope is the run, or a Section of the flow the node is in.
+(PD 9). The scope is the run, or a Section of the flow the node is in.
 The engine, not the flow, lets go of it.
 
 - The log says what a run holds. `LeaseTaken` and `ServiceStarted` (with

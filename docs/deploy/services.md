@@ -6,7 +6,7 @@ Service node starts it, waits until it is ready, and leaves it running.
 Night Shift stops it when the run leaves the node's scope, however the run
 ends. The flow has nothing to clean up.
 
-[ADR 9](../adr/0009-a-service-lives-for-its-scope.md) records the
+[PD 9](../product/flows-and-nodes.md) records the
 decision.
 
 ## What a Service node does

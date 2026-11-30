@@ -1,0 +1,323 @@
+# Runs: product decisions
+
+This page holds the decisions about what a run gives and shows: its report, a test run,
+the cleanup of its copy, and the group it counts in. PD n was ADR n until 2026-11-30.
+
+## PD 26. The report of a run
+
+Decided 2026-11-12. Built, 2026-11-12, in wave 2, lanes E1 to E4
+([the record](../research/any-domain-2026-11.md), Q15, Q21, Q38).
+
+Night Shift now serves any domain. A flow for research or monitoring produces text that
+a person reads. A flow for code produces a pull request, which has a home on GitHub.
+The other flows had no home for their result. The text stayed in the transcript of a
+step or in an artifact on one Device.
+
+An End node ends a run with a result (`done`, `nothing-to-do`, `failed`) and one line
+(`message`). The runs list, the run page and the finished-run push show that line. One
+line is too short for a result.
+
+On 2026-11-11 the owner decided that a run can end with a report. It shows on the run
+page, on the card of the flow and on Home. Night Shift never pushes it, and the digest
+stays removed (Q15, Q21). The urgency of a Gate, not a Notify node, decides what pushes
+(Q38).
+
+1. **The End node writes the report.** It takes an optional
+   `report: { kind: "text", text }`. The text is a template that renders to Markdown.
+   The union stays open: a later kind reads the report from a file that the run wrote.
+2. **The outputs of the End step keep it.** The report is the output `report` of the
+   End step (`StepEnded.outputs`). It replicates as any other output does. There is no
+   new event, no artifact, and no change to `RunEnded`. The flow format stays 9,
+   because the field is additive.
+3. **The cap is 64 KB.** A report keeps at most `MAX_REPORT_BYTES` (64 KB in UTF-8),
+   the same cap as the memory of a Since last run node. A longer report is cut at the
+   last line break within the cap, never inside a character. The step then logs a
+   warning of the kind `report`. The `end` entry of the transcript says
+   `report: { cut: true }`.
+4. **The report of the run is the report of the End that ended the run.** That is when
+   an End node ended the run (`RunEnded.result`). The report is that of the newest End
+   step of the own flow of the run that ended at or before the end of the run. A rerun
+   that ends at another End replaces it. A run that failed, stopped or ended any other
+   way has none.
+5. **A summary carries only a glance.** `RunSummary.report` is the End step, at most
+   600 characters of the Markdown cut at a line break, and whether there is more. The
+   full text stays in the outputs of the step (`RunDetail.steps`). Derived views
+   outlive the logs that the run log drops, so they never hold the full text. The
+   dashboard gives the newest report per flow of the runs that started in a range of
+   days (`NightsRange.reports`). A Flow health row gives the newest report of the flow
+   of any day (`FlowHealthRow.report`).
+6. **A Subflow passes the report on.** A Subflow node without `each` gives the report
+   of the End that its flow ended at as `end_report`, next to `ended` and
+   `end_message`. A Subflow with `each` gives none, to keep its outputs small. Only the
+   report of the own flow of the run counts for the run, the card of the flow and Home.
+7. **Night Shift never pushes a report.** The notifications do not change. The
+   finished-run push stays "A run finished". The MCP `get_run` tool can return the
+   report, because a person or an agent asks for it.
+
+Rejected:
+
+- **An artifact.** An artifact stays on the Device that ran its step and never
+  replicates. A Host or a phone could not show the report of a run that a laptop
+  walked.
+- **A new event (`RunReported`) or a field of `RunEnded`.** A new event type needs a
+  new reader on every Replica. The outputs of the step already replicate, and the rule
+  of decision 4 finds the step without an event change.
+- **The full text in the run summary.** The run list and the dashboard read summaries
+  of hundreds of runs. A 64 KB text in each would make every list heavy. Derived views
+  would also keep it after the log is dropped.
+
+Consequences:
+
+- An End event of up to 64 KB replicates to every Replica of the Space. The
+  `end_report` of a Subflow copies it once more. The idle budget of the run log counts
+  events, not bytes, so the memory it keeps can grow (PLAN, run log).
+- A Walker of an older build drops `report` from the End node without a word: the run
+  ends without a report.
+- The API of an older Host refuses the warning kind `report`. The Host updates first,
+  as for the warning kind `shape`.
+- Every Member who can read the run reads its report, on the web and on the phone.
+  Agents often write it from web content. Thus the screens show raw HTML as text and an
+  image as a link: nothing loads from another server.
+- Every new API field is optional. A screen hides the report when an older Host sends
+  none.
+
+## PD 27. A test run carries its pins and skips, the flow does not
+
+Decided 2026-11-12. Built, 2026-11-12, in wave 3, lanes L1 to L4
+([the record](../research/any-domain-2026-11.md), Q39).
+
+A Builder who tests one part of a flow runs the full flow again. An Agent that worked
+for an hour works again. A Gate asks again. An approval Gate sends, publishes or merges
+for real when a person answers it.
+
+The editor shows the last output of each node already. TouchDesigner has Lock (a node
+keeps its last output) and Bypass (a node lets its input through). On 2026-11-11 the
+owner asked for the same ideas for tests (Q39). The flags could live in the flow
+document, or in the start of one run.
+
+1. **The start carries them.** A test run is the start of a saved flow by a person,
+   with pins and skips (`StartRunInput.test`). A pin names a step of an earlier run
+   (`runId`, `stepId`). A skip names an outcome. The flow document never holds them, so
+   the flow format stays 9. Only `runs.start` of the API takes `test`
+   (`startRunRequestSchema`). The schema of every other start stays without it.
+2. **Only a person starts one.** Run start refuses `test` for a schedule, a webhook and
+   a quick run. A start takes at most 50 pins and skips.
+3. **The Walker resolves each pin from its own log.** The step must be of a run of the
+   same project in the same Space. It must be at the top level, of the same node,
+   ended, and not skipped. A pin of a pinned step pins the output that step gave, and
+   names the step it first came from. A pinned output holds at most 1 MiB of JSON. When
+   the plan has the flow, each node must be in it, have the type of the pinned step,
+   and have the outcome. A refusal ends in what to do, for example "Pin a newer
+   output."
+4. **`RunStarted.test` records the outputs.** It holds each pin as
+   `{runId, stepId, endedAt, outcome, outputs}` and each skip as its outcome. Event
+   payloads travel as text, so every Replica keeps them as written. A Walker that takes
+   the run over reads them from the log.
+5. **A node stands in for itself.** At a visit at the top level, a pinned or skipped
+   node runs a stand-in through the step runner. The step has `StepStarted.test`
+   (`pinned` or `skipped`), and no Device, no timers and no rung. A pinned step gives
+   the pinned outputs with its own visit. A skipped step gives its outcome, and each
+   output field is null. The `set` writes of the node apply, and the normal route
+   follows. A stand-in costs nothing, scores nothing and opens no pull request.
+6. **An End, a Join, a Lease and a Service always run.** An End ends the run. A Join
+   waits for its branches. A Lease and a Service hold something for the steps after
+   them.
+7. **The plan places no stand-in.** The plan of the run leaves the stand-ins out, and
+   the flows that only they call. A pinned Agent needs no harness and no profile.
+8. **A test run keeps nothing that lasts.** Its steps write no kept values, no memory
+   of a Since last run node and no shapes. They still read them. Its cost counts.
+   `RunSummary.test` names the pinned and skipped nodes. `StepSummary.test` and
+   `pinnedFrom` say how a step stood in.
+
+Rejected:
+
+- **Flags in the flow document (format 10).** Each Device and each Host would have to
+  update first, because a Device refuses a flow of a newer format. A pinned output can
+  be large. It would sit in every revision, in "Export as file", in shared flows, and
+  in what agents read of the flow. Every way a run starts would need a rule. A
+  forgotten pin would change the runs of a schedule for days.
+- **A Bypass that passes the input through.** A Night Shift node has no single input. A
+  skip with an outcome says which way the run continues.
+- **Pin a typed value by hand.** A Value node made by a rule does that already.
+
+Consequences:
+
+- A pinned output restores the outputs of a step, not the files it changed. A later
+  step that reads those files does not find them.
+- A skipped approval Gate asks nobody. The steps after it run for real.
+- A pinned node in a loop gives the same output on each visit. The step cap stops the
+  run.
+- A pinned branch always wins a Join that waits for the first branch.
+- The start of a Host drops `test` without a word. Until a Host takes a test run on its
+  own procedure, a start in a Space that a Host keeps refuses a test run. A Walker move
+  of a test run waits for the same check.
+- An older phone or web app shows a stand-in as a step that ended at once.
+
+## PD 28. A run's copy goes a day after the run, and its unsaved work stays out of sight
+
+Decided 2026-11-12. Built, 2026-11-12.
+
+Each run works in its own worktree, `<repo>.nightshift/<short>`, on the branch
+`nightshift/<short>`. The cleanup removed a worktree and its local branches only when
+nothing was lost, and only `cleanUpAfterDays` (90 days) after the run ended. A person
+removed the rest by hand on the Branches page of the project.
+
+Thus clones filled with hundreds of worktrees and branches. Nobody opened the Branches
+page. On 2026-11-12 the owner asked to remove the page. Night Shift must clean worktrees
+and branches on its own, every day.
+
+Two facts made the old rule keep too much:
+
+- A pull request that GitHub merges by a squash or a rebase gives the default branch
+  new commits. `git rev-list` then counts the commits of the run as "only here". A real
+  run (`nightshift/0c34f1b1`, two commits) kept its branch for this reason, although
+  its pull request was merged.
+- An agent can check out a branch of its own in the worktree of the run (a real run was
+  on `tune/1110`). The worktree is of the run, the branch is not.
+
+The owner chose two policies: hide, then expire, and rebuild the copy.
+
+1. **The copy and the branches of a run go a day after the run ended.** The sweep runs
+   every 6 hours, the first a minute after the engine is ready
+   (`packages/engine/src/runs/cleanup/adapters/in/cleanup-timer.ts`). It removes the
+   worktree and deletes the local branches of each run that ended one day ago or more
+   (`RUN_COPY_DAYS`). It never touches a run that runs, waits at a Gate or sleeps. It
+   never touches a branch on origin, and it never pushes.
+2. **Work that is only here goes out of sight first.** Before the removal, the sweep
+   writes kept refs under `refs/nightshift/kept/<short>/` (`keptRefsOf`). `git branch`
+   does not list them.
+   - `copy` holds the state of the worktree when it has work that is only here. Changes
+     that are not committed become one commit on top of HEAD. Night Shift makes that
+     commit through an index of its own, so no branch moves.
+   - `heads/<branch>` holds each run branch, or Item Branch, with commits that are only
+     here.
+3. **The kept refs go `cleanUpAfterDays` after the run ended.** The setting keeps its
+   default of 90 days. It now counts for kept work and for run folders. A kept ref of a
+   run that this computer does not know stays, because nothing tells when that run
+   ended.
+4. **Merged work counts as saved, also after a squash or a rebase.** Git alone tells
+   it, with no `gh` and no service. `git cherry` finds commits whose change the default
+   branch has (a rebase merge). For a squash merge, a throwaway commit with the tree of
+   the branch on the merge base goes to `git cherry`. The default branch counts on
+   origin and locally.
+5. **A branch that the run made itself stays.** Only `nightshift/<short>` and
+   `nightshift/<short>-…` are run branches. The worktree goes when its state is saved,
+   or after the sweep kept it in `copy`. A run branch that another worktree has checked
+   out stays, because a person works on it. A worktree that git does not know stays, as
+   before.
+6. **Resume and Run again make the copy again.** A step that works in the copy asks the
+   Device that has the work (`Device.restoreWorktree`), with the folder that the log of
+   the run names there. When that folder is gone, the Device makes the worktree again
+   at its place, on the branch of the run, from the first of these:
+   1. The branch of the run on this computer. When the kept `copy` descends from it,
+      the kept `copy`, because it has the uncommitted changes too.
+   2. The kept `copy`, else the kept run branch.
+   3. The branch of the run on origin, after a fetch. A Hand-off pushes it too.
+   4. The commit the run started from.
+
+   Each kept run branch becomes a local branch again. A kept ref that a local branch
+   has again goes. The run warns where the copy came from (`RunWarned`, `base-ref`).
+   Each drive asks each Device once. The work relay has the call `restoreWorktree`. A
+   Device of an older version cannot read it, and the step works as before.
+7. **The Branches page goes.** Its API procedures (`projects.runCopies`,
+   `removeRunCopy`, `deleteRunBranches`) and its engine methods go with it.
+   `WorktreeRemoved` stays the record of each removal. It names the kept refs it wrote
+   (`kept`) and the kept refs it deleted (`expired`).
+
+Consequences:
+
+- A clone keeps only the runs of the last day in sight. `git branch` shows no old run
+  branches.
+- Unsaved work stays for `cleanUpAfterDays`. A person gets it back with Resume or Run
+  again, or with `git branch <name> refs/nightshift/kept/<short>/copy`.
+- A copy made again from the commit the run started from does not have the changes of
+  earlier steps. The run warns about it. This occurs only when the work was merged and
+  its branch is gone from origin, or when there was no work.
+- The daemon still does not resume an interrupted run on its own when its copy is gone.
+  A Resume by a person makes the copy again.
+- Kept refs of a run that this computer does not know stay until a person deletes them.
+
+## PD 30. A run counts in one group
+
+Decided 2026-11-12. Built, 2026-11-12, in architecture series 3, lane L3 (391b2482,
+71b424d3, 3fb679e5) and lane F1 (6492a933, aa423265).
+
+Each screen put the status of a run in a group of its own. Six or seven copies decided
+the groups: the Runs chips, the Watch tiles and Running now of the phone, Running now
+of web Home, the web run details and the progress groups of the client. They disagreed
+in two places.
+
+- **Failed.** The Watch tile "Failed" of the phone counted failed and interrupted runs.
+  A tap on it opened the Runs chip "Failed", which showed failed runs only. The
+  interrupted runs showed under the Stopped chip. The Failed lane of web Home, the
+  project page and Flow health count `failed` only, because the dashboard of the engine
+  does.
+- **Running now.** Web Home showed running and asleep runs. Watch on the phone showed
+  running runs and runs at a Gate. Its "Runs" link opened the Running chip, which shows
+  running and asleep runs.
+
+The history of the Failed tile:
+
+1. On 2026-10-23 the first chips put interrupted runs under Failed (f4074560). The tile
+   followed the chip (2d55090b): "as the Failed filter of Runs does".
+2. On 2026-10-31 the night watch added a Stopped chip and a Stopped tile (3d7883d2).
+   The chip moved interrupted runs under Stopped: "An interrupted run stopped before
+   its work was done." The tile kept failed and interrupted runs, with its old comment.
+
+`docs/research/mobile.md` records the state of 2026-10-23: the Failed tile and the
+Failed chip count interrupted runs, and "a stopped run shows only under All". The
+record is older than the Stopped chip. Its second half is false since 3d7883d2.
+
+1. **One table decides the group.** `statusOf` in `@nightshift/client`
+   (`packages/client/src/runs/status/status.ts`) gives the word of a run, its look, its
+   group and whether it ended. `groupStatuses` and `groupCounts` read the same table.
+   Web Home, the web run pages, the Runs chips of the phone, Watch and every list of
+   runs read it. Only the look (icons and colors) stays in each app.
+
+   | Group | Statuses |
+   | --- | --- |
+   | Running | running, sleeping |
+   | Needs you | waiting |
+   | Failed | failed |
+   | Stopped | stopped, interrupted |
+   | Finished | finished |
+
+2. **An interrupted run counts as stopped.** Night Shift stopped during a step, so the
+   run stopped before its work was done. The newest stated intent says so (3d7883d2),
+   and the dashboard of the engine counts `failed` only. On this point,
+   `docs/research/mobile.md` is history.
+3. **Running now is running and asleep, everywhere.** An asleep run is on its way: it
+   waits for a time, a check or a Signal, and then continues. A run at a Gate counts
+   where the person acts: Waiting for you on web Home, Needs you on the phone.
+4. **A tile and the chip it opens count the same runs.** The Failed tile of the phone
+   counts failed runs. Its Stopped tile counts stopped and interrupted runs. The tile
+   hints say so.
+5. **The screen of a run reads one answer.** `runNow(run, live)` in
+   `@nightshift/client` (`packages/client/src/runs/status/run-now.ts`) serves both run
+   screens. It gives the status to show, what the run allows and why not, and its
+   notice as parts. The Gate a run waits at is its oldest open Gate, on every screen.
+
+Rejected:
+
+- **An interrupted run counts as failed.** This follows `docs/research/mobile.md` and
+  the first chips. But Failed on the phone would then differ from the Failed lane of
+  web Home and from Flow health. Night Shift also resumes an interrupted run by itself,
+  so it is not a failure of the flow. To change it, edit one row of `status.ts`, its
+  test and two tile hints.
+- **Running now holds the runs at a Gate too.** This was Watch on the phone. But a run
+  at a Gate already shows where the person answers it. It would count twice on one
+  screen.
+
+Consequences:
+
+- A new status needs one row in the table. The type system then asks each app for its
+  look (`Record<StatusKey, …>`).
+- A run that waits for a Signal is asleep, so it counts in Running now. Its page offers
+  to send the Signal. To count it under Needs you, each row of a list needs the reason
+  of its wait.
+- The fallback count of Watch ("N runs are at work") comes from the dashboard of the
+  engine (`open.running`). It counts running and asleep runs (lane F1, aa423265). A
+  phone of build 6 or older reads the same field, so its hint also counts asleep runs.
+- The lock screen, the Dynamic Island, the Android notification and the widgets read
+  the word from `statusOf`. Thus a run that had nothing to do says "Nothing to do"
+  there too (lane F1, 6492a933).

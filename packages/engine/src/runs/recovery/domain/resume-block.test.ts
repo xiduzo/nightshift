@@ -133,7 +133,7 @@ describe("resumeBlock", () => {
 		).toBeNull();
 	});
 
-	test("a run folder that is gone does not stop it: its next step makes it again (ADR 22)", async () => {
+	test("a run folder that is gone does not stop it: its next step makes it again (PD 22)", async () => {
 		expect(
 			await resumeBlock(
 				facts({

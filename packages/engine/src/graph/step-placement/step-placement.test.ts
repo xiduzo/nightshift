@@ -366,7 +366,7 @@ describe("the move of a step whose Device is offline (ADR 17)", () => {
 		expect((await move(placement, run, command("x"))).to?.id).toBe(A);
 	});
 
-	test("a step in a run folder stays: the folder does not move, also when the run's Device is online (ADR 22)", async () => {
+	test("a step in a run folder stays: the folder does not move, also when the run's Device is online (PD 22)", async () => {
 		const onH = command("x", { device: H });
 		const run = planned({
 			run: [],

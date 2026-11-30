@@ -79,7 +79,7 @@ describe("a Device walks a run there", () => {
 		expect(walksThere({ flowVersion: 8, testRuns: true }, run)).toBe(false);
 	});
 
-	test("a test run only when it walks test runs (ADR 27)", () => {
+	test("a test run only when it walks test runs (PD 27)", () => {
 		const tested = { ...run, test: true };
 		expect(walksThere({ flowVersion: 9, testRuns: true }, tested)).toBe(true);
 		expect(walksThere({ flowVersion: 9, testRuns: false }, tested)).toBe(false);

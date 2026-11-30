@@ -4,7 +4,7 @@ Status: accepted, 2026-11-13. Built, 2026-11-13.
 
 ## Context
 
-ADR 35 keeps one record for each answer of the Builder, the Improver, the Explainer and
+PD 35 keeps one record for each answer of the Builder, the Improver, the Explainer and
 the Field writer (`answer_cost`). The record stayed on the computer that answered. Three
 things followed:
 

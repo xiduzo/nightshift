@@ -404,7 +404,7 @@ describe("the address of a model profile", () => {
 	});
 });
 
-describe("the profiles of a cascade (ADR 6)", () => {
+describe("the profiles of a cascade (PD 6)", () => {
 	const local: ModelProfileSettings = { decider: "ollama", model: "qwen3" };
 
 	function resolveTiers(
