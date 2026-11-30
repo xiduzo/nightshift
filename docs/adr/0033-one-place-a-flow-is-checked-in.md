@@ -38,10 +38,10 @@ issues at each door:
    `proposalIssues(base, proposal, place)` take the place whole. They work out the
    profiles, their permission modes, the Devices whose profiles are not known here, and
    the Device ids. No door picks a derived fact.
-3. **One adapter per runtime fills the place**, from the sources the editor reads: the web
-   editor (`useEditorData`), the daemon for the chat and Suggest (`assistant/place.ts`),
-   and the server for `nightshift mcp`. The docs script gives the flows and the name,
-   because a community flow has no project.
+3. **One adapter per runtime fills the place**, from the sources the editor reads. The
+   adapters are the web editor (`useEditorData`), the daemon for the chat and Suggest
+   (`assistant/place.ts`), and the server for `nightshift mcp`. The docs script gives the
+   flows and the name, because a community flow has no project.
 4. **An agent's check keeps two filters, each with its own reason.**
    - A name that the draft already uses is no error for an agent (ca4a6c9e). The person
      put it there, and the editor shows it. The filter now covers the Device ids of the

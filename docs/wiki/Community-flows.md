@@ -42,4 +42,4 @@ When a flow does its work for you, share it. You can share it in two ways.
 
 A shared flow runs on each computer that has what it needs. It holds no paths of your own, no Keychain, and no content of a client. It names a secret only as `${NAME}`.
 
-To find a flow that nobody has built yet, see [Ideas](Ideas.md).
+To find a flow that nobody built yet, see [Ideas](Ideas.md).

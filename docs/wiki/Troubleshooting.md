@@ -94,7 +94,7 @@ The flow names a computer that left the Space. Open the node, and choose another
 
 ### A flow or a run says "older version of Night Shift"
 
-An older Night Shift made it, and this one does not read it. Nothing is lost:
+An older Night Shift made it, and this one does not read it. You lose nothing:
 
 - **A flow.** You cannot change or run it. Delete it, or make a new flow with another name.
 - **A run.** You can read its steps and costs. Start the flow again to run it.
@@ -106,7 +106,7 @@ Another install of the same computer is online. One computer is one Device, and 
 
 ### A computer or a Host says "Update needed"
 
-A computer and its Host need the same version of Night Shift. Until then they do not connect. Nothing is lost: the computer keeps its access, and its work waits.
+A computer and its Host need the same version of Night Shift. Until then they do not connect. You lose nothing: the computer keeps its access, and its work waits.
 
 1. Read on the **Devices** page which side runs the older version.
 2. Update Night Shift there. When you update both, update the Host first.

@@ -26,8 +26,8 @@ change between the two.
    the Space again, so the record no longer applies, and no schedule is written. To another
    Host, another Person, another Space or another Project, the merge first turns each
    recorded schedule off in the flow document, without its Person. That off stays in the
-   document. A later leave of that Host and a join of the first one brings it there: the
-   schedule is off on the first Host too, until a person turns it on.
+   document. A later leave of that Host and a join of the first one brings it there. The
+   schedule is then off on the first Host too, until a person turns it on.
 4. **A split that moved no row is forgotten when its home Host gave access back.** Only its
    row goes. The copy of the database stays. A guest join forgets nothing.
 5. **A leave ends before a merge starts.** A merge is held while a split is not done.
@@ -45,7 +45,7 @@ change between the two.
 
 ## Consequences
 
-- A rollback: an older build does not know the record, so it fires the paused schedules on
+- A rollback: an older build does not know the record. So it fires the paused schedules on
   both computers, the Host and the one that left.
 - A limit: after a leave, a second Device that pairs with this computer reads the schedules
   as on, and cannot end the pause. This computer does not fire them until a person turns

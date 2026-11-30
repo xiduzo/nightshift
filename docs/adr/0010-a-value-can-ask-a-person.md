@@ -24,9 +24,9 @@ for later. Today a person answers such questions in a chat session.
    Needs-you inbox. The person fills in a form, and the answer is the
    step's `data`.
 2. **The form comes from the output schema.** A string is a text field, an
-   `enum` a choice, an array of `enum` a choice of several, a boolean a
-   switch, a number a number field. The schema's descriptions are the
-   hints. The answer must match the schema.
+   `enum` a choice, and an array of `enum` a choice of several. A boolean
+   is a switch, and a number a number field. The schema's descriptions are
+   the hints. The answer must match the schema.
 3. **Choices can come from the run.** `choices` is a template that renders
    a list. Each item has a `name`, a `label`, and optional `description`
    and `attachments`. The engine adds the names as the `enum` of the field

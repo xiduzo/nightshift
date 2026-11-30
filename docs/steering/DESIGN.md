@@ -62,14 +62,15 @@ The palette is neutral. The web app adds its run status, outcome, metric and fam
 | Menus | `dropdown-menu.tsx` | Per-row actions |
 | Feedback | `sonner.tsx`, `tooltip.tsx`, `skeleton.tsx`, `empty.tsx` | Toasts for events, skeletons while facts load, empty states with a next step |
 | A change to the person's data they did not start (the merge of Personal) | `alert.tsx` banner, `dialog.tsx` | The banner offers it, or says why it cannot run now. The dialog shows what changes, then one confirm button. It never runs by itself |
+| The question of a Gate | `packages/client/src/gates/question/question.ts` | A flow writes one fact per line ("Approver: ...", then "Builder: ..."), and Markdown joins such lines into one paragraph. The client adds a hard break (two spaces) at the end of a line when the next line is plain text. So each fact stays on its own line. Lists, headings and tables keep their Markdown. A line before a block line, a line of a table and a line next to an empty line stay as they are |
 
 ### Overview lists
 
-An overview shows **at most 5 rows** in a list or table: the Failed lane and Latest reports on Home, and the steps of a flow on the Spend page.
+An overview shows **at most 5 rows** in a list or table. This holds for the Failed lane and Latest reports on Home, and for the steps of a flow on the Spend page.
 
 - One number for all of them: `OVERVIEW_ROWS` in `apps/web/src/features/dashboard/overview.ts`. Do not add a limit per list.
 - Show the top 5 for the list's question: newest first, the most runs, the highest cost. Say which in the hint ("The last 5, newest first", "The top 5, the most runs first").
-- The full list is one link away: a section action ("Flows", "All runs") or the dialog footer. Under a cut list in a dialog, `MoreRows` says how many rows it leaves out.
+- The full list is one link away: a section action ("Flows", "All runs") or the dialog footer. Under a cut list in a dialog, `MoreRows` says how many rows it does not show.
 - Pages whose job is the full list (the runs page, the inbox, the flows page) do not use this limit. Neither does Home's Running now lane: what runs now shows in full. A project's runs page shows 15 runs to a page.
 
 ### A project's page
@@ -80,7 +81,7 @@ A project's page shows where each of its flows still needs you (`docs/research/d
 - One number on top: how often a flow needed you without a plan in the range, against the same days just before. That is not a choice. It counts each time you stepped in, not each run.
 - The page has no details dialog. A number that leads to no run and no flow does not go on it.
 - Under it, one card with one row per flow (see Flow health). The flows that needed you most without a plan come first.
-- The page shows no spend of its own. The Spend page is in the sidebar. Cost stays only as evidence of a flow: how steady the cost of a run is, and what a run cost before and after a change.
+- The page shows no spend of its own. The Spend page is in the sidebar. Cost stays only as evidence of a flow. It shows how steady the cost of a run is, and what a run cost before and after a change.
 - A test run counts only in the spend. Every other number leaves it out (`isTestRun`, one rule for every number). So does the sidebar's runs donut. The run page and every run list show a **Test run** badge.
 - Setup does not go on this page. Its other pages sit under the project in the sidebar.
 
@@ -90,11 +91,11 @@ Home is a note over every project that you read top to bottom. It guards the flo
 
 - One narrow column (`max-w-2xl`), sentences before numbers. No range, no cards of numbers, no spend.
 - The heading says how many flows need a look: "3 flows need a look." or "Every flow did its work." When you were here before, it splits the new ones: "1 new flow needs a look. 2 still do." The line above it says when you last looked.
-- Under the heading, one sentence with the number of times your flows needed you without a plan this week, against last week, and one small bar per week for 12 weeks. The number follows the week, not your last look.
+- Under the heading, one sentence gives the number of times your flows needed you without a plan this week, against last week. With it comes one small bar per week for 12 weeks. The number follows the week, not your last look.
 - While this computer has no agent, or there is no project, **Get started** sits under the heading. Its rows: An agent (**Set up**), A model that decides (**Choose**, optional), A check that the agents answer (**Check**), and A project (**Add project**, no folder needed). A row that is done shows a check. Once the card shows, it stays until you leave Home. The setup on Home does not open the new profile. **Later** hides the card until the next session.
-- **Needs a look** holds one row per flow that left its usual range: its last runs failed, its last runs found nothing to do, or its last run cost more or took longer than every run before. Nobody sets a threshold. A row is state, not news: it stays until the flow is back in its range.
-- **Look** opens the flow in a Sheet at the side: what is unusual, the usual range against now, and the links to the run and the flow. For a failed run, **Ask why** reads the run and says what went wrong. It changes nothing.
-- **Looked at it** folds the row to one line ("You looked at … at 08:14"). It comes back as a row when its signal starts again. A flow that left the list since your last look says so once: "… is back to normal."
+- **Needs a look** holds one row per flow that left its usual range. Its last runs failed or found nothing to do, or its last run cost more or took longer than every run before. Nobody sets a threshold. A row is state, not news: it stays until the flow is back in its range.
+- **Look** opens the flow in a Sheet at the side. The Sheet shows what is unusual, the usual range against now, and the links to the run and the flow. For a failed run, **Ask why** reads the run and says what went wrong. It changes nothing.
+- **Looked at it** folds the row to one line ("You looked at … at 08:14"). It returns as a row when its signal starts again. A flow that left the list since your last look says so once: "… is back to normal."
 - Only what is new since your last look gets a **New** badge. Night Shift keeps your last look in this browser.
 - **What came out** lists the newest report of each flow from the last 7 days, the new ones first. The reports from before your last look fold behind one line. A row opens the run page at its report. Night Shift never pushes a report.
 - Home has no list of Gates and no list of runs at work. The inbox holds the Gates. A run that works longer than usual is a Needs a look row.
@@ -111,7 +112,7 @@ Spend is the page for the money of a Space, for the person who pays (`docs/resea
 - The colour of a strip says **Steady**, **Varies** or **Hard to predict**. The legend under the list names each colour, and a row has no label for it. Night Shift reads it from the runs. Nobody sets a threshold. A flow with fewer than 3 such runs has a line of text, not a strip.
 - A row opens in place: what each step costs per run, what stands out on a step, and the ways to save on that flow.
 - The flows that cost nothing share one row. So do the quick runs. The last row is the total.
-- **Ways to save** lists changes that the runs show, the biggest first: runs that did not finish, runs that found nothing to do, and runs that cost over twice a usual run. A run counts under one of them only. The list is as wide as it needs: the flow list gives it room. Each change is an Item, not a Card. It says what the change saves, how many runs show it, and opens the newest of those runs and the flow.
+- **Ways to save** lists changes that the runs show, the biggest first. The kinds are runs that did not finish, runs that found nothing to do, and runs that cost over twice a usual run. A run counts under one of them only. The list is as wide as it needs: the flow list gives it room. Each change is an Item, not a Card. It says what the change saves, how many runs show it, and opens the newest of those runs and the flow.
 - The page never shows a saving that the runs do not show. It does not guess what another model or a removed step saves.
 - A test run counts in the spend. It is not in a usual run or in a way to save.
 
@@ -121,18 +122,18 @@ A project's Knowledge opens on an overview, Ask and tell. Six child pages hold t
 
 - **The toolbar breadcrumb is the way between the pages.** On a child page it reads Home › project › Knowledge › Files. Knowledge leads back to the overview. The current step is a menu of the six pages. On the overview, Knowledge itself is that menu. Do not add tabs, a breadcrumb inside the page, or sidebar items for them.
 - **The overview** is one column, `max-w-3xl`. The heading asks "What should your agents know?". One line under it gives the facts: the files, their sources, and how many questions of agents found an answer. **All knowledge** opens Files. **Kept notes** opens that page, with a Badge that counts the notes to look at again ("2 to check"). The overview has no cards for the child pages.
-- **One box, Ask or Tell.** Ask searches as you type and shows the 5 files an agent who asks the same reads first (see Overview lists). When it finds nothing, **Write the answer** switches to Tell, and **Find it for me** lets an agent look for it once. Tell sends with Enter. A note is saved at once, with who told it. Night Shift answers in a toast: what it saved, what it reads, and what stays out.
-- **Links get a row inside the box**, from a quick look before anything is saved: what the link is, **How much** of its folder to read (just this page, the first 100 pages, or all up to 500), and **How often** to check it (a feed every day, the rest every week, or **Only now**). Only the owner of this computer chooses how often. A link that Night Shift cannot read offers **Let an agent fetch it**, video or audio **Get the transcript** (once). The person turns it on: an agent costs money. A link that does not load says so. Text without links can go to an agent too: **Let an agent fetch this from where it lives**.
-- **Learnings to check** sits under the box, as the inbox shows Gates: one note at a time in a Card, never a conversation. A sticky footer holds the progress bar of this visit, the count of what is left, the question and the answers. **True** keeps the note, **Not true** deletes it, **Change it** puts the note in the box to rewrite, and **Later** puts it after the others. A note close to a kept note shows the kept one and asks "Which is right?": **Both are right**, **Only the kept one** or **Change it**. Each answer goes out at once, with no undo. One that fails comes back with a toast. A search hides the note and the footer until you clear it. Change it hides the footer until you send or cancel.
+- **One box, Ask or Tell.** Ask searches as you type and shows the 5 files an agent who asks the same reads first (see Overview lists). When it finds nothing, **Write the answer** switches to Tell, and **Find it for me** lets an agent look for it once. Tell sends with Enter. Night Shift saves a note at once, with who told it. Night Shift answers in a toast: what it saved, what it reads, and what stays out.
+- **Links get a row inside the box**, from a quick look before Night Shift saves anything. The row says what the link is. **How much** sets how much of its folder to read (just this page, the first 100 pages, or all up to 500). **How often** sets how often to check it (a feed every day, the rest every week, or **Only now**). Only the owner of this computer chooses how often. A link that Night Shift cannot read offers **Let an agent fetch it**, video or audio **Get the transcript** (once). The person turns it on: an agent costs money. A link that does not load says so. Text without links can go to an agent too: **Let an agent fetch this from where it lives**.
+- **Learnings to check** sits under the box, as the inbox shows Gates: one note at a time in a Card, never a conversation. A sticky footer holds the progress bar of this visit, the count of what is left, the question and the answers. **True** keeps the note, **Not true** deletes it, **Change it** puts the note in the box to rewrite, and **Later** puts it after the others. A note close to a kept note shows the kept one and asks "Which is right?": **Both are right**, **Only the kept one** or **Change it**. Each answer goes out at once, with no undo. One that fails returns with a toast. A search hides the note and the footer until you clear it. Change it hides the footer until you send or cancel.
 - **A note says what keeping it does, and where it applies.** A note that replaces a kept note shows both, with **Replace note** and **Keep old note**. A note that retires one shows the kept note and the reason, with **Retire note** and **Keep note**. When the kept note is gone, the only answer is **Delete note**. The button names the change, never a plain Keep. **Applies to** is a row with one or two Native Selects (`ScopePicker`): the whole project or a flow, then every step or one step. The words are "The whole project", "The flow nightly", "The step Fix in nightly": a step has its label, never its id. A flow or a step that is gone shows in the destructive color, and Keep waits for a choice. Tell has the same row inside the box.
 - **Kept notes** lists the notes agents get, in sections by where they apply: the whole project, then each flow with its steps. The heading states the limit once ("at most 12, the closest first"), from `notesPerStep`. A row is an Item: the text, who kept or told it and when, and how many steps got it in 30 days. A note to look at again has a secondary Badge ("Reaches no step", "Left out", "Not used") and one sentence beside it. **Retire note** goes out at once with Undo in the toast. **Move note** opens a Dialog with the Applies to row. **Retired notes** opens a Sheet, each row with **Restore note**.
-- **Review** shows one task at a time, in one column, `max-w-3xl`: a source that fails, a step's learnings, a question that found nothing, files no run used. Keys: K keeps, D deletes, S puts off. A row in "Next" brings that task forward. A step's notes each show what they change and where they apply. One note that changes a kept note names it on the buttons. More notes keep Keep and Delete, and one sentence says what Keep does.
+- **Review** shows one task at a time, in one column, `max-w-3xl`. A task is a source that fails, a step's learnings, a question that found nothing, or files no run used. Keys: K keeps, D deletes, S puts off. A row in "Next" brings that task forward. A step's notes each show what they change and where they apply. One note that changes a kept note names it on the buttons. More notes keep Keep and Delete, and one sentence says what Keep does.
 - Keep and Delete leave the queue at once and go out after 5 seconds. The toast has Undo. Leaving Knowledge sends them. The queue stays while you move between the child pages.
 - A note close to another note shows that note's text under it, with "Close to a kept note", "Close to a note that also waits" or "Close to a note here". The words say "close" and nothing more: only a person can tell whether two notes repeat or disagree. The phone does not show them.
-- "Not important" and "Keep syncing them" are remembered in this browser. A learning is never dismissed: a person keeps or deletes it.
+- Night Shift remembers "Not important" and "Keep syncing them" in this browser. A person never dismisses a learning: they keep or delete it.
 - **Files** has the search on top, then every file by folder: folders on the left, the files of the chosen folder on the right. Each side scrolls on its own. A search replaces the folders until you clear it.
 - **Sources** lists where the files come from. Under the list, the **Page reader** row chooses what reads web pages: Night Shift, Jina Reader or Firecrawl, with an address for a service you host and the secret with its key. When the key is not saved, it names the secret to save on the Secrets page. **Add source** lists the kinds of content first (Web pages, Folder on this computer, Fetched by an agent, Project files) and the sources of one tool after **More sources**. **Questions** lists what agents searched for, with the test of search on top when questions are marked.
-- **Map** shows files, topics, questions and learnings as a graph. Search shows what an agent would find. An item shows what it connects to in the panel beside the map. "Not a topic" on a topic takes it off the Map for the whole Space, and a menu shows it again. "Show on map" on a task opens the Map at that item (`?node=`). "Review it" on a learning goes back to Review with that learning first.
+- **Map** shows files, topics, questions and learnings as a graph. Search shows what an agent would find. An item shows what it connects to in the panel beside the map. "Not a topic" on a topic takes it off the Map for the whole Space, and a menu shows it again. "Show on map" on a task opens the Map at that item (`?node=`). "Review it" on a learning returns to Review with that learning first.
 - **Words.** The page that lists files is "Files". Not "What agents know": a label names what you see. The Map shows "items", because a Node is part of a flow. A person marks questions, so the page says "marked questions", not "question set".
 
 ### Setup pages (Agents, Secrets, Settings)
@@ -142,13 +143,16 @@ What you configure once reads like the Settings page:
 - One column, `max-w-4xl`, a `PageHeading`, then one `PageSection` per kind. A section's add button sits in its header.
 - A list is an `ItemGroup` of outline `Item`s. A row that opens something is a link (`render={<Link />}`), so it hovers and opens in a new tab.
 - A pick opens its detail in place. The breadcrumb leads back ("Agents › builder"). No list beside the detail.
-- What this computer has but does not use yet sits at the end of the list it joins, as a dashed row with one action ("Add profile", "Add tool"). Not in a banner on top.
+- What this computer has but does not use yet sits at the end of the list it joins. It is a dashed row with one action ("Add profile", "Add tool"). Not in a banner on top.
 - Secrets have their own page in the main menu: Command nodes use them too, not only agents.
 - Secrets have two pages. The computer's page (under the computer in the Settings menu) lists the Personal secrets and this computer's. The Space's page (under Space in the Settings menu) lists each project's secrets and the secrets on your other devices.
-- The computer's page leaves out a missing name when each flow that uses it gets it from its project.
+- The computer's page does not list a missing name when each flow that uses it gets it from its project.
 - A project's Secrets are a page under the project in the sidebar, beside Knowledge. They are setup, so they do not go on the project's page.
 - A secret on another of your devices has the same row menu as your own: Move to Personal, Move to a project…, Remove from <device>. That device does the work. When it is offline, the toast says so and when to try again. Its profiles stay read-only here.
 - A move into a project ends with a toast whose action opens that project's Secrets page.
+- The bar of an agent install follows the time, because the vendor's installer (ADR 25) does not say how far it is. `installProgress` is `90 * (1 - exp(-2 * elapsed / 60 000 ms))`, rounded. It is fast at first, then slower, and never past 90 % until the install ends. 60 seconds is about how long an install takes. When an installer reports its progress, the bar can show it and the curve can go (`apps/web/src/features/agents/setup/setup-state.ts`).
+- The profile of an agent that became ready opens when the decider step of the setup dialog closes. To open it at once would leave the page, and so the dialog, in the middle of the path (`apps/web/src/features/agents/setup/agent-setup-dialog.tsx`).
+- The addresses of this computer save themselves 800 ms after the last key, or when the field loses focus. The timer reads the newest draft and the newest saved addresses, so it does not write a half-typed address (`apps/web/src/features/devices/this-computer-settings.tsx`).
 
 ### Devices
 
@@ -166,9 +170,9 @@ The Devices page shows the Space you work in, around its Host:
 Flow health is the card of flows on a project's page, one row per flow. Keep its shape:
 
 - Columns: Flow, Last runs, **Needed you without a plan**, **Predictability**. Under the flow's name: its level (**You decide**, **You check**, **On its own**) and since when. A flow with fewer than 3 ended runs has no level yet. The name opens the flow.
-- The level is measured from the flow's last 10 ended runs: You decide when you stepped in on more than half, On its own when on none, else You check. Nobody sets it.
+- Night Shift measures the level from the flow's last 10 ended runs: You decide when you stepped in on more than half, On its own when on none, else You check. Nobody sets it.
 - Needed you without a plan shows one small bar per week for 12 weeks, and under them the count and the count of the days before. Its tooltip adds the planned times.
-- Predictability holds the time of a run over the cost of a run. Each is the strip of the Spend page (`shared/spread-strip`): the finished runs against a usual run of that flow, with the usual value on its right. The two strips share their scale. The colour says how steady: green for steady, amber for varies, red for hard to predict, grey with fewer than 3 runs. The rule is the same as on the Spend page (`steadinessOf`).
+- Predictability holds the time of a run over the cost of a run. Each is the strip of the Spend page (`shared/spread-strip`). It shows the finished runs against a usual run of that flow, with the usual value on its right. The two strips share their scale. The colour says how steady: green for steady, amber for varies, red for hard to predict, grey with fewer than 3 runs. The rule is the same as on the Spend page (`steadinessOf`).
 - The row has no Needs a look column. A flow that left its usual range shows the icon of each signal after its name, with the signal on hover.
 - A row opens in place (a Collapsible), one at a time, when the flow has a run. A flow without a run has no chevron.
 - An opened row shows what your changes did, and what to change next (`dashboard.changes`, Q17). It uses the full width:
@@ -179,6 +183,22 @@ Flow health is the card of flows on a project's page, one row per flow. Keep its
   - **The next change to try:** at most 4 Items, the most pressing first. Each says what to do, the runs that show why, **Improve with an agent** (a chat in the editor about the newest run that shows it, with a first message for that kind of change) and **Open the run**. Night Shift reads them from the steps of the last 30 runs of the range. It never changes a flow by itself.
 - An opened row has no details dialog. Its numbers come from the runs, never from a guess.
 - A test run is not in a row: not in its last runs, its numbers or its latest report.
+
+### Flow canvas
+
+The canvas of the flow editor keeps these rules:
+
+- **A Section opens and closes by zoom.** A box that fills 90 % of the canvas in either direction opens on the next zoom in (`OPEN_SHARE`). An open Section closes below 40 % of the zoom that fits it (`CLOSE_SHARE`). After it closes, the box shows at 55 % (`CLOSED_SHARE`). The shares are far apart, so a box that just closed does not open again on the next step in, and the other way round. A change of one share must keep the distance to the other two, or a box flickers (`apps/web/src/features/flows/canvas/sections/section-focus.ts`).
+- **After a zoom closes a Section, the wheel does nothing until it is still for 200 ms** (`QUIET_MS`). A trackpad glides on after the gesture. The rest of the gesture must not zoom the whole flow out past the box (`apps/web/src/features/flows/canvas/sections/section-zoom.tsx`).
+- **The text of a node is hidden in the overview, not removed.** The node keeps its size, so the layout and the edges stay where they are. A node that shrinks makes the routes of "Lay out" miss it. The overview text follows the zoom in steps of 0.05 below `OVERVIEW_ZOOM` (0.55). So a node redraws a few times in a zoom gesture, not on every frame (`apps/web/src/features/flows/canvas/nodes/flow-node.tsx`, `apps/web/src/features/flows/canvas/nodes/overview-text.ts`).
+- **A node that a run did not reach, or that the flow lost, keeps an opaque card.** Only its content fades. Edges and nodes behind a transparent card would show through (`apps/web/src/features/flows/canvas/nodes/flow-node.tsx`).
+- **The sample strip of a node has a fixed height, at the bottom of the card.** It shows in one line what the node gave in the newest run of the flow. When the node is pinned or skipped, it shows what the node gives in a test run. No handle moves, so the routes of the last layout hold. A click selects the node (`apps/web/src/features/flows/canvas/nodes/sample-strip.tsx`).
+- **"Lay out" is roomy on purpose.** A label squeezed between two nodes is unreadable. The spacing is 64 px between nodes, 96 px between layers and 24 px between an edge and a node (`apps/web/src/features/flows/canvas/layout/elk-graph.ts`).
+- **The layout makes room only for an edge label at rest.** A label that opens on hover or on selection lies over the nodes, also over a selected node (`apps/web/src/features/flows/canvas/edges/outcome-edge.tsx`).
+
+### Run transcript
+
+- The usage card has no bar for the context window. It shows the tokens used, split into input, output and cache, with the cost. No harness says how large its window is. When a harness reports it, the card can get a bar (`apps/web/src/shared/usage/usage-context.tsx`).
 
 ## Copy
 
@@ -215,7 +235,7 @@ STE but no longer speaks to "you" went too far.
 **Any domain.** Night Shift is domain-neutral. Examples, placeholders and
 empty states span research, monitoring, outreach, operations, content and
 code. They never default to code or pull requests. Say "agent", not "coding
-agent", and "project", not "repository", unless git itself is meant. In an
+agent", and "project", not "repository", unless you mean git itself. In an
 example, a Gate is a fallback or an approval before an act that cannot be
 undone, not a review of every result.
 
@@ -247,6 +267,7 @@ to do, drop it.
 - Color is never the sole means of conveying information. A status always has a label.
 - Every form input has a `<label>` element, not only placeholder text
 - Live regions announce a new gate and a finished run.
+- In a message box, Enter sends and Shift+Enter starts a new line. Enter does not send while an IME composes: there it confirms a composed character (`apps/web/src/features/flows/assistant/prompt-input.tsx`).
 - Light and dark both ship. Every token has a value in both sets.
 
 ## Responsive Behavior
@@ -258,6 +279,8 @@ The product is a desktop app first. The web UI must still work in a narrow windo
 | Narrow | < 768px | Single column. Sidebar collapses to a menu. |
 | Medium | 768–1280px | Sidebar plus one content column. |
 | Wide | > 1280px | Sidebar, content, and a detail pane (transcript or gate). |
+
+- On Android, the run header has no bottom toolbar. The main action of the run is a text button in the top app bar, and Stop has the destructive color. The overflow menu comes after it. The other views of the run (Transcript, Changed files, Share) open from the overflow menu, under its actions, and from their rows in the page. Compose draws these (`apps/mobile/src/features/runs/run-header.android.tsx`). iOS has the default file `apps/mobile/src/features/runs/run-header.tsx`.
 
 <!-- MANUAL ADDITIONS START -->
 <!-- MANUAL ADDITIONS END -->

@@ -6,9 +6,9 @@ Status: accepted, 2026-11-12. Built, 2026-11-12, in architecture series 3, lane 
 ## Context
 
 Each screen put a run's status in a group of its own. Six or seven copies decided the
-groups. They were in the phone's Runs chips, its Watch tiles and Running now, web Home's
-Running now, the web run details and the client's progress groups. They disagreed in two
-places.
+groups. They were in the phone's Runs chips, its Watch tiles and Running now. They were
+also in web Home's Running now, the web run details and the client's progress groups. They
+disagreed in two places.
 
 - **Failed.** The phone's Watch tile "Failed" counted failed and interrupted runs. A tap
   on it opened the Runs chip "Failed", which showed failed runs only. The interrupted
@@ -82,6 +82,6 @@ than the Stopped chip. Its second half is false since 3d7883d2.
 - Watch's fallback count ("N runs are at work") comes from the engine's dashboard
   (`open.running`). It counts running and asleep runs (lane F1, aa423265). A phone of
   build 6 or older reads the same field, so its hint also counts asleep runs.
-- The lock screen, the Dynamic Island, the Android notification and the widgets read
-  the word from `statusOf`, so a run that had nothing to do says "Nothing to do" there
-  too (lane F1, 6492a933).
+- The lock screen, the Dynamic Island, the Android notification and the widgets read the
+  word from `statusOf`. So a run that had nothing to do says "Nothing to do" there too
+  (lane F1, 6492a933).

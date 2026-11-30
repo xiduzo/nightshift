@@ -247,8 +247,8 @@ The commands that a step runs do not see your headers:
 
 - Claude Code 2.1.128 and later keeps its `OTEL_*` variables from the
   commands it runs: Bash, hooks and MCP servers.
-- An older Claude Code would pass them on. Night Shift then leaves the
-  headers out, so its own export goes without them. Update Claude Code.
+- An older Claude Code passes them on. Night Shift then omits the
+  headers, so its own export goes without them. Update Claude Code.
 - A Command step never gets the export's variables.
 
 One gap stays. On Linux, a command of the same user can read the

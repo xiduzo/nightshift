@@ -1,7 +1,7 @@
 # Knowledge
 
 Knowledge is the files your agents read in addition to the code of a
-project: a wiki, web pages, Jira work items, Confluence pages, private notes.
+project. Examples are a wiki, web pages, Jira work items, Confluence pages and private notes.
 Night Shift keeps them per project, outside the repository. They belong
 to the project's Space ([ADR 4](adr/0004-knowledge-belongs-to-the-space.md)),
 so every computer of the Space works on the same files.
@@ -10,7 +10,7 @@ so every computer of the Space works on the same files.
 
 Three parts, like the flows of a project:
 
-- **The knowledge document**, `knowledge:<project id>`: one entry per file,
+- **The knowledge document**, `knowledge:<project id>`. It has one entry per file,
   with its path, the sha256 of its content, its size, when it changed, and
   the computer that changed it. It is a Yjs document that syncs like the
   flow documents. The Space's Host keeps it, and every computer of the Space
@@ -29,15 +29,15 @@ Three parts, like the flows of a project:
 Before and after each step that gets the folder (every Command step and
 every Agent step), the computer that runs the step makes its folder and
 the document match. The Knowledge page also does this when it reads.
-While a step writes the folder, only that step reconciles it: the
+While a step writes the folder, only that step reconciles it. The
 Knowledge page and the retries each minute leave the folder alone until
 the step ends. When steps of one project run at the same time, the first
 reconciles before and the last reconciles after.
 
 - A file the step added, changed or removed goes into the document. Its
   content goes to the Host first.
-- An entry that another computer changed is fetched and written into the
-  folder whole, or its file is removed.
+- The computer fetches an entry that another computer changed and writes it
+  into the folder whole, or removes its file.
 - When both changed one path, the later change wins. A change wins over
   a removal, so nothing is lost.
 
@@ -48,16 +48,16 @@ A file larger than 10 MB stays on the computer that has it. The others list
 it, but do not fetch it.
 
 A file changed when its size or its time of change differ. Then Night Shift
-compares its hash. An edit that keeps both size and time is not seen until
+compares its hash. Night Shift does not see an edit that keeps both size and time until
 one of them changes. The reconcile, `INDEX.md` and the search index share
 this rule (`folder-snapshot/`). A step's start scans the folder twice: the
 reconcile scans it, and after the reconcile one more scan serves `INDEX.md`
 and the search index.
 
 The search index has its own record of the files it read, and neither record
-replaces the other. If you delete the index, no file comes back and no file
+replaces the other. If you delete the index, no file returns and no file
 goes. If you delete `.reconciled.json`, the next reconcile is an import. It
-loses no file, but a file that another computer removed can come back.
+loses no file, but a file that another computer removed can return.
 
 A computer that cannot reach its Host works on its own copy. Content it
 cannot copy waits. Night Shift tries again each minute and at the next
@@ -84,9 +84,9 @@ old document and its search index go.
 Every Member of the Space can read the knowledge, on any computer and on
 the Host. A computer publishes its changes when its Member has a role that
 may start runs. A browser never writes the folder. A person changes knowledge
-through flows (the syncs, the review of learnings), through Keep and Delete on
-the Review page, by checking or telling one note, and by marking a question or
-a word that is not a topic. These need the same role. In a shared Space, the Knowledge page says
+through flows (the syncs, the review of learnings), and through Keep and Delete on
+the Review page. A person also changes it by checking or telling one note, and by
+marking a question or a word that is not a topic. These need the same role. In a shared Space, the Knowledge page says
 that every Member can read what you sync there. Before you sync a client's
 Jira or Confluence into a shared Space, make sure that each Member may see
 it.
@@ -95,7 +95,7 @@ it.
 
 Night Shift writes `INDEX.md` at the top of the folder: one line per file,
 with its path, title, first sentence and the day it changed. Under the line
-of a markdown file comes a second line with its headings, so an agent that
+of a markdown file comes a second line with its headings. So an agent that
 can only grep still sees how a file is built:
 
 ```
@@ -126,9 +126,9 @@ accepted ones.
 
 ### The Map
 
-The Map page of Knowledge shows the files, the topics they share, the links
-between them, the files close in meaning, the questions that found them and the
-learnings that name their topics. `packages/engine/src/knowledge/map/domain/map.ts`
+The Map page of Knowledge shows the files, the topics they share and the links
+between them. It also shows the files close in meaning, the questions that found
+them and the learnings that name their topics. `packages/engine/src/knowledge/map/domain/map.ts`
 draws it, and `topics.ts` beside it finds the topics.
 
 The Map draws what this computer's search index already holds. It reads the
@@ -162,8 +162,8 @@ word in either number. Marking a phrase does not hide its words. If two people
 mark a word at the same moment, the later list wins.
 
 **Files close in meaning.** Two files connect when the middle of their section
-vectors is at the model's line (`closeAt` in `embedding-model.ts`) or above it,
-and each is among the other's three closest. Two files that link do not get this
+vectors is at the model's line (`closeAt` in `embedding-model.ts`) or above it.
+Each must also be among the other's three closest. Two files that link do not get this
 edge too. The middle of the sections says more than the best pair of sections,
 which favours long files.
 
@@ -175,27 +175,27 @@ which favours long files.
 The line for this model is 0.6. On `docs/`, 382 of the 1 485 pairs of files are
 over it, and the mutual rule keeps 38. 25 stay after the pairs that link. The
 share with a subject in common by name is flat from 0.6 to 0.85, between 42% and
-50%, so the mutual rule does the choosing
+50%. So the mutual rule does the choosing
 and the line is a guard. Files of unrelated subjects stay far below it: 0.14 to
 0.36 between a Dutch text and English docs, and between English docs of different
 subjects. Four short Dutch files on one subject sit at 0.41 to 0.60, so they get
-no edge: the line is measured on longer files, and no Dutch corpus was at hand. A
+no edge. The line is measured on longer files, and no Dutch corpus was at hand. A
 model that nobody measured has no line, and its Map has no such edges. With no
 model, with search by meaning off for the project, or before the first vectors,
 the Map stands without them.
 
 **What it costs.** A draw counts on the daemon's one thread. It reads at most
-6 MB of text, 60 KB of each file, and at most 4 000 vectors: the first section of
+6 MB of text, 60 KB of each file, and at most 4 000 vectors. It takes the first section of
 each file, then the second. It compares the first 400 files by path. On a computer
-with a load of 50 to 65, the limits took 600 to 1 150 ms for the text, 160 to
+with a load of 50 to 65, the limits took 600 to 1 150 ms for the text. They took 160 to
 390 ms to read the vectors, and 110 to 240 ms to compare. A project the size of
 `docs/` draws in 150 to 400 ms on that computer. Past the text limit, the page says
 how many files it left out.
 
 So Night Shift keeps the last Map of each project, for the last 8 projects, as
-long as what it drew from stays the same: the hash of each file, the vectors there
-are, the files the Space lists, what agents asked, the learnings that wait and what
-is not a topic. Each draw reads these again, which costs little, and any change
+long as what it drew from stays the same. That is the hash of each file, the vectors
+there are, and the files the Space lists. It is also what agents asked, the learnings
+that wait and what is not a topic. Each draw reads these again, which costs little, and any change
 draws again at once. No part of Night Shift has to say that the Map is old. With
 1 000 files and a load of 4, a draw took 650 ms and the next one 7 to 22 ms.
 
@@ -230,15 +230,15 @@ says who kept them, and no file header. The rules:
 - At most 12 notes, and at most 2 000 characters of note text for each step
   (`MAX_STEP_NOTES` and `MAX_STEP_NOTE_CHARS` in
   `packages/engine/src/knowledge/steps/domain/step-notes.ts`).
-- The notes of the step's node come first, then the notes of the flow that
+- The notes of the step's node come first. Then come the notes of the flow that
   the run started from, then the notes of the project
   ([The scope of a note](#the-scope-of-a-note)). A step of another flow gets no
   note of this flow. A session outside a run of a flow gets the notes of the
   project only.
 - In each scope the newest notes come first. A note is as new as the day in
   the line under it ("Kept by ... on 2026-11-16."). A note with no such line
-  is as new as the last change of its file. A note that does not fit is left
-  out, and a later, shorter note can still fit.
+  is as new as the last change of its file. Night Shift skips a note that does not
+  fit, and a later, shorter note can still fit.
 - The same words in two files are one note: the one of the narrowest scope.
 - Night Shift reads the notes after the reconcile before the step, from the
   folder on the computer that runs the step. For each scope it reads at most
@@ -249,14 +249,14 @@ says who kept them, and no file header. The rules:
   ([Only some folders](#only-some-folders)).
 - The other notes stay in the folder. The agent can still find them with a
   search.
-- A note that a person retired is never given, and no search finds it
+- No agent gets a note that a person retired, and no search finds it
   ([Retire, restore and move a kept note](#retire-restore-and-move-a-kept-note)).
 
 Each step logs which notes it got (see [Measure the search](#measure-the-search)).
 
 Where the harness takes Night Shift's own tools, the agent also gets
 `search_knowledge` and `read_knowledge` (see [Search](#search)), in the
-run's project only, and one more line after its prompt:
+run's project only. It also gets one more line after its prompt:
 
 > To find something in the project knowledge, call `search_knowledge` with
 > a few keywords or a question. It finds sections of files by their words,
@@ -266,7 +266,7 @@ run's project only, and one more line after its prompt:
 
 | Harness | The folder | The line and the kept notes | Search tools |
 | --- | --- | --- | --- |
-| Claude Code | `--add-dir` | `--append-system-prompt` | yes, allowed without a prompt; not in plan mode |
+| Claude Code | `--add-dir` | `--append-system-prompt` | yes, allowed without a prompt. Not in plan mode |
 | OpenCode | allowed as an outside folder | before the prompt | yes |
 | Codex | reads any folder already (`--add-dir` would let it write) | before the prompt | yes |
 | ACP agents (Copilot, Gemini, Cursor, custom agents) | read any folder already | before the prompt | yes |
@@ -387,7 +387,7 @@ Kits do the common syncs. Call one from a Subflow node:
 | `kit:knowledge/folder` | A folder anywhere on the computer (`~/notes` or a full path), with optional patterns, one per line: `*.md`. Hidden files stay out. At most 5 000 files. | Nothing. Runs on the computer that has the folder |
 | `kit:knowledge/github-wiki` | The wiki of a repository (`owner/name`), or any git address. | git, signed in for a private wiki |
 | `kit:knowledge/git` | Some folders or files of any git repository (`owner/name` or any git address), with an optional branch. "Only these paths" takes gitignore-style patterns, one per line: `docs/standaard/**/*.md`, `!docs/standaard/archief/**`. Empty copies the whole repository. The clone is shallow, blobless and sparse, so git fetches only the contents of matching files. | git, signed in for a private repository |
-| `kit:knowledge/web` | Web pages as markdown, through the project's page reader (see Page readers). A page that cannot be read keeps its last copy and does not stop the others. The sync fails only when it reads no page. With `follow`, also the pages they link to (see Web pages that follow links). | curl. A key only for Firecrawl at its default address |
+| `kit:knowledge/web` | Web pages as markdown, through the project's page reader (see Page readers). A page that the reader cannot read keeps its last copy and does not stop the others. The sync fails only when it reads no page. With `follow`, also the pages they link to (see Web pages that follow links). | curl. A key only for Firecrawl at its default address |
 | `kit:knowledge/jira` | Jira work items, one markdown file each. | A CLI tool for `acli`, signed in, and jq |
 | `kit:knowledge/confluence` | Confluence pages by id, one markdown file each. | The secret `CONFLUENCE_API_TOKEN`, curl and jq |
 | `kit:knowledge/agent` | What a person describes in `what`, fetched by an agent with its own tools, as markdown files. See An agent fetches it. | An Agent Profile on the computer that runs it |
@@ -461,7 +461,7 @@ reach.
 A kit cannot name a profile of anyone's computer, so the kit's Agent node names
 no agent. The run's plan gives such a node the first Agent Profile of the
 Device that runs it (`withComputerAgents` in
-`packages/engine/src/runs/placement/domain/run-plan.ts`): the Device the node names, else
+`packages/engine/src/runs/placement/domain/run-plan.ts`). That is the Device the node names, else
 the Device of the nearest Subflow around it, else the run's Device. A schedule
 runs on the Host, so the Host's agent fetches. **Sync now** runs on the
 computer that starts it. A Device with no Agent Profile refuses the start, and
@@ -483,23 +483,23 @@ With `follow` set to `true`, `kit:knowledge/web` treats each address in
 | `depth` | 3 | How many links away from a start page the crawl goes. |
 
 1. The kit reads `robots.txt` of each site. It keeps the `Disallow` lines
-   of the `User-agent: *` group as address prefixes. A `*` ends the prefix
-   and a final `$` is dropped. `Allow` lines do not lift a `Disallow`: the
+   of the `User-agent: *` group as address prefixes. A `*` ends the prefix,
+   and the kit drops a final `$`. `Allow` lines do not lift a `Disallow`: the
    kit reads less, never more.
 2. The kit reads the sitemaps that `robots.txt` names, else
    `<origin>/sitemap.xml`. It follows one level of sitemap index, and reads
-   at most 20 sitemap files. Gzipped sitemaps are not read.
+   at most 20 sitemap files. The kit does not read gzipped sitemaps.
 3. When a sitemap lists pages in scope, the kit reads the start pages and
    those pages, and follows no link.
 4. Otherwise the kit follows the links of each page, breadth first, up to
-   `depth`: every link the page reader saw on the page (`links` of the
+   `depth`. It follows every link the page reader saw on the page (`links` of the
    step's reader), the navigation too.
 
 A page reader with a map of a site (Firecrawl) lists the pages of each
 start page's folder before step 2. A site it mapped needs no sitemap.
 
 A link loses its `#fragment` and its `?query`. Two addresses with the same
-file name are one page, so `/docs` and `/docs/` are read once. A crawl does
+file name are one page, so the kit reads `/docs` and `/docs/` once. A crawl does
 not follow images, media, fonts, archives, CSS, scripts, JSON, XML, feeds
 or PDFs. A PDF can still be a start page. The reader turns it into one
 long file, which is why a crawl does not follow it.
@@ -515,17 +515,17 @@ A crawl removes nothing when:
 
 - the page limit cut it,
 - it read no page (the sync fails),
-- a page that it follows links from could not be read. The pages below
+- it could not read a page that it follows links from. The pages below
   that page are unknown.
 
-A sitemap crawl lists every page. There, a page that cannot be read keeps
-its last copy, and the other removals still happen. Only top-level `*.md`
-files of the folder are removed. Subfolders stay.
+A sitemap crawl lists every page. There, a page that the reader cannot read keeps
+its last copy, and the other removals still happen. A crawl removes only
+top-level `*.md` files of the folder. Subfolders stay.
 
 Each later sync asks for every page again. The page reader tells which
 pages did not change (see Page readers): those keep their file. A sitemap
-`lastmod` could skip pages, but sites set it unreliably. Measured on 2026-11-13 against a public documentation site
-through the real reader: 6 pages in 56 seconds, so about 9 seconds a page
+`lastmod` could skip pages, but sites set it unreliably. A measurement on 2026-11-13 against a public documentation site
+through the real reader took 56 seconds for 6 pages. That is about 9 seconds a page
 with the 3 second pause. 100 pages take about 15 minutes. The shell runs
 on macOS and on the Host's Wolfi image (busybox `sed`, `grep` and `find`).
 
@@ -538,7 +538,7 @@ The code is in `packages/engine/src/knowledge/readers/`.
 
 | Reader | How it reads | Key |
 | --- | --- | --- |
-| Night Shift (`nightshift`, the default) | On the computer that runs the sync: Bun `fetch`, then linkedom and defuddle for HTML, the knowledge's own loaders for PDF and Word, and the 30 newest items of an RSS, Atom or JSON feed. No headless browser. | None |
+| Night Shift (`nightshift`, the default) | On the computer that runs the sync: Bun `fetch`, then linkedom and defuddle for HTML, and the knowledge's own loaders for PDF and Word. It reads the 30 newest items of an RSS, Atom or JSON feed. No headless browser. | None |
 | Jina Reader (`jina`) | `GET <address><url>`. Default address `https://r.jina.ai/`, or a self-hosted Reader. | Optional, secret `JINA_API_KEY` |
 | Firecrawl (`firecrawl`) | `POST <address>/v2/scrape` (markdown and links) and `POST <address>/v2/map`. Default address `https://api.firecrawl.dev`, or a self-hosted Firecrawl. | Needed for the default address, secret `FIRECRAWL_API_KEY` |
 
@@ -548,7 +548,7 @@ syncs to every computer of the Space. `secret` names the secret with the
 key. The computer that reads resolves it through the secret scopes of the
 step (Personal, the Space, the Project, this computer). The key is never in
 the setting, a flow or the kit's shell. `knowledge.setReader` changes it.
-`knowledge.get` shows it, and `readerReady`: whether the reader's secret is
+`knowledge.get` shows it, and `readerReady`. `readerReady` says whether the reader's secret is
 saved where the computer that answers finds it outside a run (always true
 for Night Shift's own). The Sources page uses it to ask for the key.
 
@@ -584,18 +584,18 @@ A Command step of a project with knowledge gets two variables from
 | `GET $NS_READER_URL/map?url=<folder>&limit=<n>` | The pages the reader's map lists, one per line, or 204 when the reader has no map. |
 
 A step that ended gets 410. A wrong token gets 401. The listener is one
-`Bun.serve` per process, like the tool bridge of `@nightshift/agents`: it
-keeps its state on `globalThis` across `bun --hot`, checks itself before
+`Bun.serve` per process, like the tool bridge of `@nightshift/agents`. It
+keeps its state on `globalThis` across `bun --hot`. It checks itself before
 each step and every 2 seconds while steps are open, and opens again on the
-same port. When the route does not open, the step has no `NS_READER_URL`:
-the kit reads nothing, and the step fails with a message that says what to
+same port. When the route does not open, the step has no `NS_READER_URL`.
+The kit then reads nothing, and the step fails with a message that says what to
 do. A reader that does not answer fails the page. The kit reads only through
 the reader that a person chose.
 
 #### Change detection
 
 The computer that reads keeps the last read of each page, per project and
-reader, in `<data folder>/knowledge/.reads/<project id>.json`: its ETag,
+reader, in `<data folder>/knowledge/.reads/<project id>.json`. A read holds its ETag,
 its Last-Modified, a sha256 of its title and Markdown, and its links. It is
 this computer's cache, like the search index. It does not sync, and losing
 it costs one whole read of each page. Night Shift's own reader asks with
@@ -606,7 +606,7 @@ only the sha256 tells.
 #### The quick look
 
 `knowledge.look({ projectId, urls })` looks at up to 20 links before
-anything is saved, for a role that may save a source. One result per link:
+Night Shift saves anything, for a role that may save a source. One result per link:
 
 | Field | What it holds |
 | --- | --- |
@@ -619,7 +619,7 @@ anything is saved, for a role that may save a source. One result per link:
 | `reason` | Why it cannot be read as it is, or null. |
 
 It is one cheap pass: one request for the page, robots.txt, and at most 5
-sitemap files, 8 seconds per link. A look is kept 5 minutes. The kind
+sitemap files, 8 seconds per link. Night Shift keeps a look for 5 minutes. The kind
 comes from the answer: its status, its content type, `og:video`,
 `og:audio` and `og:type`. Never from a list of sites. When this computer
 cannot read a page and the project reads with Jina Reader or Firecrawl,
@@ -638,7 +638,7 @@ Each kit writes into its own folder in the knowledge (`folder`, for
 example `wiki`) and reports how many files it has. `files`, `folder`,
 `github-wiki` and `git` replace the old content of their folder.
 
-`kit:knowledge/git` keeps its clone in the folder: the `.git` folder is
+`kit:knowledge/git` keeps its clone in the folder. The `.git` folder is
 hidden, so it never syncs to the Space and stays out of `INDEX.md` and
 search. Each sync fetches the newest commit with depth 1, applies the
 patterns again with `git sparse-checkout set --no-cone`, and resets to the
@@ -673,8 +673,8 @@ writes at the top of each file:
 
 - **Keep** moves them to `learnings/accepted/`. There the index lists them,
   and the next Agent step gets the newest of them before it starts
-  ([What an agent gets](#what-an-agent-gets)). A note that replaces or
-  retires a kept note is not kept here. It waits, and a person decides it on
+  ([What an agent gets](#what-an-agent-gets)). This Keep does not keep a note that replaces or
+  retires a kept note. It waits, and a person decides it on
   the Knowledge page ([Retire, restore and move a kept note](#retire-restore-and-move-a-kept-note)).
 - **Delete** removes them.
 
@@ -736,7 +736,7 @@ kept note does not change when its flow gets another name: move its folder.
 `kit:knowledge/review-learnings` keeps the proposed scope too. A file with no
 scope line goes whole to `learnings/accepted/`, as before. From a file with
 scope lines, each note goes to the file of that name in the folder of its
-scope, under the file's header, and its other lines do not go. The shell of
+scope, under the file's header. Its other lines do not go. The shell of
 the kit checks no flow: it takes any name that has the form of one. A copy of
 the kit from before the scopes keeps each file whole, for the project.
 
@@ -770,10 +770,10 @@ each note, in the order of `notes`. The Knowledge overview and the Review
 page show where each note applies ("The whole project", "The flow nightly",
 "The step Fix in nightly"), and a person can choose another place before a
 keep. Tell on the overview has the same choice. `scopeWords` and
-`scopePlaces` of `@nightshift/client` hold the words and the choices: a step
-has the labels of its nodes, and the choices list the Agent steps of each
-flow, also those in the flows it runs. A flow or a step that is gone must
-be chosen again before Keep.
+`scopePlaces` of `@nightshift/client` hold the words and the choices. A step
+has the labels of its nodes. The choices list the Agent steps of each
+flow, also those in the flows it runs. When a flow or a step is gone, the
+person must choose again before Keep.
 `knowledge.moveNote` changes the scope of a kept note
 ([Retire, restore and move a kept note](#retire-restore-and-move-a-kept-note)).
 
@@ -796,9 +796,9 @@ of told notes starts with its own header.
 
 The proposed file loses the note, and every other line stays. When no note
 is left, the file goes. With `note`, Night Shift finds a note that moved in
-its file because another note of it was settled first. It refuses a note that
-is gone ("This note no longer waits"), and never settles another one. A told
-note that replaces a gone note is not kept either.
+its file because a person settled another note of it first. It refuses a note that
+is gone ("This note no longer waits"), and never settles another one. Night Shift
+does not keep a told note that replaces a gone note either.
 
 `Learnings.settleNote` and `Learnings.tell` hold the folder as a step does, as
 `settle` does. The reconcile at the end puts the change in the Space, and the
@@ -809,8 +809,8 @@ list per note.
 
 Both apps can use `useCheckNotes` of `@nightshift/client`. The web overview
 does (Learnings to check). It lists the notes
-one at a time with the notes close to each, leaves out a note from the moment
-its decision goes out, and reads the learnings, the page and the review again.
+one at a time with the notes close to each. It omits a note from the moment
+its decision goes out. Then it reads the learnings, the page and the review again.
 
 The open screens of the Members read the proposed learnings again each time a
 reconcile finds that what waits changed. That covers what a step proposes when
@@ -837,10 +837,10 @@ time:
    finds them among the last 50 runs of the project. A test run is not one
    of them. When a person answered a Gate in the run, it reads the last 30.
 3. `learningSignals` (`domain/signals.ts`, pure) finds the signals. No signal:
-   it stops. No evidence is built, and no model is asked.
-4. `learningEvidence` (`domain/evidence.ts`, pure) writes the evidence: the run's
-   facts, its signals, its steps, the last 5 runs before it, the answers of a
-   person with their reason, what went wrong with the last 60 lines of each
+   it stops. It builds no evidence, and asks no model.
+4. `learningEvidence` (`domain/evidence.ts`, pure) writes the evidence. The evidence is the run's
+   facts, its signals, its steps, the last 5 runs before it, and the answers of a
+   person with their reason. It also has what went wrong with the last 60 lines of each
    transcript, what worked, and the notes the project has (this computer
    only): the kept notes, then the notes that wait. Each run before has one
    line: when it started, how it ended, where it failed, and what a person
@@ -858,20 +858,20 @@ time:
    Each has a scope: the project, the flow of the run, or one node of that
    flow by its id. Its prompt asks for the narrowest scope that is true, and
    for a note that can be read alone. A note with no scope is for the flow of
-   the run. A node is found among the steps of the run, so its path leads
-   through the Subflow nodes. A node the run has no step of gives the flow
+   the run. Night Shift finds a node among the steps of the run, so its path
+   leads through the Subflow nodes. A node the run has no step of gives the flow
    (`learnedScope`).
 6. An item can change a kept note
    ([ADR 48](adr/0048-a-kept-note-is-retired-never-deleted-by-a-model.md)):
    `replace` with the id of the kept note and the new note, or `retire` with
    the id and one sentence that says why. The prompt allows a retire only
    when the evidence of this run contradicts the note. It asks for a replace
-   before a new note that says nearly the same. An item that names a kept
-   note the project does not have is dropped. A note that replaces a kept
-   note is proposed for the scope of that note (`proposedOf`).
-7. `Learnings.proposeFromRun` holds the folder as a step does and appends
-   the notes, each with the line of its scope and the line of its change, to
-   `learnings/proposed/<run id>.md`. The reconcile at its end puts
+   before a new note that says nearly the same. Night Shift drops an item that names a kept
+   note the project does not have. The proposed scope of a note that replaces a
+   kept note is the scope of that note (`proposedOf`).
+7. `Learnings.proposeFromRun` holds the folder as a step does. It appends
+   the notes to `learnings/proposed/<run id>.md`, each with the line of its
+   scope and the line of its change. The reconcile at its end puts
    the file in the Space. No note: no file.
 
 The signals:
@@ -884,7 +884,7 @@ The signals:
 | `asked` | An agent ended on `needs-input`, a person answered for an agent, or a person answered after the tries before ran out (not `planned`). |
 | `gate-reason` | A person (not a deadline) answered a Decision's Gate with a note. |
 | `repeated-failure` | The run failed at a node where at least 3 of the last 5 runs failed: this run and the 4 before it. |
-| `same-answer` | A person answered a Gate in this run, and a person gave the same answer at that Gate at least 4 times, and 4 of 5 times or more, in the last 30 runs. |
+| `same-answer` | A person answered a Gate in this run. A person gave the same answer at that Gate at least 4 times, and 4 of 5 times or more, in the last 30 runs. |
 
 `same-answer` uses the rule of the next changes to try on the dashboard
 (`sameAnswer` in `packages/engine/src/run-status/same-answer.ts`):
@@ -897,7 +897,7 @@ note only when the evidence shows a cause. No step can read the runs before
 it: only the Learner does.
 
 `repeated-failure` and `same-answer` are patterns: they stay true for each
-run while they hold. The Learner is asked about a pattern once
+run while they hold. The look back asks the Learner about a pattern once
 (`signalsToLookAt`). The look back holds such a signal back in two cases:
 
 - The project has a note for that node, kept or waiting: the node that
@@ -908,14 +908,15 @@ run while they hold. The Learner is asked about a pattern once
   run before this one in which a person answered that Gate.
 
 So a step that fails each night costs one look, and not one for each night.
-The Learner is not asked again when it proposed no note, nor when a person
-deleted or retired the note. It is asked again when the pattern stopped and
-came back. The `same-failure` signal of a `repeated-failure` that is held
-back is held back with it. When no signal is left, no model is asked.
+The look back does not ask the Learner again when the Learner proposed no note,
+nor when a person deleted or retired the note. It asks again when the pattern
+stopped and returned. It also holds back the `same-failure` signal of a
+`repeated-failure` that it holds back. When no signal is left, it asks no model.
 
 The look back keeps no record of a look. It reads "already asked" from the
-runs. So a look that failed, or a pattern that began while the project had
-this turned off, is not asked about until the pattern stops and comes back.
+runs. So the look back does not ask about a look that failed until the pattern stops
+and returns. The same holds for a pattern that began while the project had
+this turned off.
 For `same-answer`, the earlier count uses only the 29 runs the look reads.
 
 The run's file uses the old name form `<run id>.md`. The Review page, the
@@ -929,8 +930,8 @@ built-in agent `learner`: what the person chose in Settings, else the first
 agent that works here. An agent works in the assistant's own folder, read
 only, with no tools, at most 10 turns and 0.25 USD. A model answers in one
 call. Each answer that spent something keeps an `answer_cost` row in the
-run's Space, in the name of this computer's owner (ADR 36). A look that
-fails is logged, and the run is not looked at again.
+run's Space, in the name of this computer's owner (ADR 36). Night Shift logs a
+look that fails, and does not look at the run again.
 
 The Review page has the switch **Learn from runs**
 (`knowledge.setLearnsFromRuns`). `knowledge.get` says how it stands
@@ -942,8 +943,8 @@ Night Shift compares the runs of a flow before and since a kept note
 ([ADR 49](adr/0049-a-kept-note-is-measured-from-the-first-run-that-got-it.md)).
 Nothing stores the result: each read computes it.
 
-- **The moment.** A note starts to count in a flow at the start of the first
-  run of that flow in which a step got the note (`KnowledgeNotesGiven`).
+- **The moment.** A note starts to count in a flow when the first
+  run of that flow in which a step got the note starts (`KnowledgeNotesGiven`).
   `Knowledge.noteMoments` reads it from the log, for the kept notes only. A
   run counts for its own flow, also when a step of a flow it called got the
   note. A quick run counts for no flow.
@@ -985,8 +986,8 @@ under it and gets one or two more:
 ```
 
 The last line is there only when a newer note took its place. No person and
-no agent reads `learnings/retired/`: the Knowledge page, the index, the
-search and `read_knowledge` leave it out, as they leave out
+no agent reads `learnings/retired/`. The Knowledge page, the index, the
+search and `read_knowledge` omit it, as they omit
 `learnings/proposed/`. No step gets a retired note. The files still sync to
 each computer of the Space.
 
@@ -1028,9 +1029,9 @@ of these, in this order:
 | `left-out` | Sessions in its scope got kept notes in the last 30 days, after the day it was kept, and none of them got this note. The limits left it out each time. |
 | `unused` | It was kept more than 30 days ago, and no session in its scope got kept notes in the last 30 days. |
 
-A session is in the scope of a project's note always, of a flow's note when
-its run started from that flow, and of a node's note when its step is that
-node. The doubt is derived at each read (`noteDoubt` in
+A session is always in the scope of a project's note. It is in the scope of a
+flow's note when its run started from that flow, and of a node's note when its
+step is that node. Each read derives the doubt (`noteDoubt` in
 `packages/engine/src/knowledge/kept/domain/doubt.ts`). Nothing stores it,
 and nothing retires a note for it.
 
@@ -1055,7 +1056,7 @@ words of the kept note. `note` is `null` when the kept note is gone.
   one with "Replaced by a newer note."
 - Keep of a note that retires one retires it, and keeps nothing.
 - Delete changes nothing that is kept.
-- When the kept note is gone, Keep is refused and nothing changes. Delete
+- When the kept note is gone, Night Shift refuses Keep and nothing changes. Delete
   the note, or tell it as a new note.
 
 `knowledge.settleNote` and `knowledge.keepLearning` both do this. The review
@@ -1069,7 +1070,7 @@ Gate does not show the id of the kept note. It says in one line what the
 note does, that Keep leaves it waiting, and that the person decides it on
 the Knowledge page (`LEARNINGS_GATE_TEXT_AWK`).
 
-A copy of the kit in a project keeps the commands of the day it was copied.
+A copy of the kit in a project keeps the commands of the day of the copy.
 A copy from before 2026-11-30 does not leave such a note waiting. Its Keep
 keeps a note that replaces one as a new note, and drops a note that retires
 one. A copy from before ADR 48 keeps the file whole. Copy the kit again to
@@ -1114,15 +1115,15 @@ closest at most. Each has the file `id`, the text in `note`, whether it is `kept
 and the `similarity`. The phone does not show it: comparing notes is work for a computer.
 
 **A page never waits for a model.** The read asks the search index for vectors
-that it already has. It does not ask whether the model is ready. A note with no
-vector yet is not compared. Its vector comes in the background, one project at a
+that it already has. It does not ask whether the model is ready. The read does not
+compare a note with no vector yet. Its vector comes in the background, one project at a
 time, through the same paced embeddings as the sections. When vectors came, the
 open screens read again. After a failed embed, the next try waits a minute.
 
 Vectors of notes are in the search index, in their own table, by the hash of the
 text. So a note embeds once: not at each draw, not after a restart, and not again
-when you keep it. The vectors of notes that went are dropped at the next
-preparation. Another model drops them all, as it does the vectors of sections.
+when you keep it. The next preparation drops the vectors of notes
+that went. Another model drops them all, as it does the vectors of sections.
 Each draw compares again only when a note or a vector changed.
 
 Search by meaning off for the project, no model, or a model with no measured
@@ -1145,7 +1146,7 @@ It does not ask the Host for them.
 Read this table with care:
 
 - One author wrote these notes and their labels. They have the shape of real
-  notes, but they come from no real project. No real notes were measured.
+  notes, but they come from no real project. Nobody measured real notes.
 - The gap is thin: 0.767 to 0.783. A related pair can pass the line in real use.
   That costs one extra comparison for a person, and nothing is lost.
 - 5 of 24 pairs that disagree stay under the line, for example "needs approval
@@ -1160,9 +1161,9 @@ To measure again or try another model, run `close-notes.live.test.ts` with
 ### The Review page
 
 The Review page shows what the engine decides waits (`knowledge.review`,
-`knowledge/review/domain/review-tasks.ts`): a source that needs a look, a step's learnings, a
+`knowledge/review/domain/review-tasks.ts`). That is a source that needs a look, a step's learnings, a
 question that found nothing, and the files no run used. The engine sets the
-order and the id of each task. The screen only remembers what a person put off
+order and the id of each task. The screen only remembers what a person postponed
 or dismissed in this browser. The phone shows only the learnings, of every
 project: it is for acting at night, and the rest needs a computer.
 
@@ -1175,7 +1176,7 @@ that may not decide does not get the buttons.
 The learnings sub-vertical (`packages/engine/src/knowledge/learnings/`) owns this
 protocol. The text of a file and the rule for its name are in
 `packages/flows/src/kits/knowledge/` (`learning-file/learning-file.ts`,
-`layout/layout.ts`, `layout/learning-scope.ts`), because
+`layout/layout.ts`, `layout/learning-scope.ts`). The reason is that
 agent reports, the web app and the kit need them too. The kit stays shell, so
 that it needs no Night Shift command on the `PATH` of a step. Its Keep and Delete
 are the second form of `settle`. `learnings-kit.test.ts` runs both forms
@@ -1187,8 +1188,8 @@ A Command can propose learnings too. It writes a file to
 `$NS_KNOWLEDGE/learnings/proposed/`. The rules:
 
 - The review Gate shows every proposed learning directly in that folder. It
-  shows all of the text, because Keep adds all of it to what agents read. It leaves
-  out only blank lines and the header Night Shift writes. It does not look in
+  shows all of the text, because Keep adds all of it to what agents read. It omits
+  only blank lines and the header Night Shift writes. It does not look in
   subfolders.
 - Write one note per `- ` line. The Knowledge page shows and counts the notes
   by these lines. It does not show other text. Use the Gate to read it.
@@ -1210,10 +1211,10 @@ echo "- The nightly sweep needs 40 minutes." \
 
 ## Search
 
-Each computer keeps a search index of its knowledge: the text files
+Each computer keeps a search index of its knowledge. It holds the text files
 (`.md`, `.markdown`, `.mdx`, `.txt`, `.rst`) and the text of PDF and Word
-files (`.pdf`, `.docx`), not `INDEX.md`, hidden files, the files a sync
-kit still writes or the learnings that wait. A PDF or Word file over 10 MB is found by its path only. The
+files (`.pdf`, `.docx`). It does not hold `INDEX.md`, hidden files, the files a sync
+kit still writes or the learnings that wait. Search finds a PDF or Word file over 10 MB by its path only. The
 Knowledge page has a search field. Every Agent step that gets the folder
 has two tools (where its harness takes them), and so does `nightshift mcp`:
 
@@ -1249,7 +1250,7 @@ hold dozens in memory. A read of one file goes before all that the search index
 and `INDEX.md` queued, so it waits only for the parse that runs.
 
 Night Shift cuts each file into sections of about 1 200 characters, at
-its headings first (`@langchain/textsplitters`). A PDF is cut page by
+its headings first (`@langchain/textsplitters`). It cuts a PDF page by
 page. A hit is a file at its best section, so the result says where to
 look.
 
@@ -1302,7 +1303,7 @@ owner of the computer only. Its row holds:
   until a measurement exists: `harrier-oss-v1-0.6b` and
   `embeddinggemma-2:270m` for a Host with only a CPU.
 - **Ollama address.** Empty: the Ollama on this computer. With another
-  address, your knowledge text goes to that computer to be embedded. The
+  address, your knowledge text goes to that computer, which embeds it. The
   environment variable is `OLLAMA_HOST`, as Ollama's own CLI reads it.
   Decision nodes on Ollama use the same address.
 - **Headers.** For an Ollama behind a proxy: a value is a `${NAME}`
@@ -1314,17 +1315,23 @@ where Ollama is, in this order: the setting, `OLLAMA_HOST`, then
 `http://127.0.0.1:11434`.
 
 Night Shift starts `ollama serve` as its own child only when all of these
-are true: search by meaning is not `off`, no address is set, the computer
-is a Host or its owner chose `on`, an `ollama` program is on `PATH`, and
-nothing answers at `127.0.0.1:11434`. It starts Ollama again when it stops
+are true:
+
+- Search by meaning is not `off`.
+- No address is set.
+- The computer is a Host, or its owner chose `on`.
+- An `ollama` program is on `PATH`.
+- Nothing answers at `127.0.0.1:11434`.
+
+It starts Ollama again when it stops
 (after 1 s, then up to 60 s), and stops it when Night Shift stops. Its
 models go to `<data folder>/ollama`. Its log lines go to Night Shift's log
 with an `[ollama]` prefix, errors only. On a person's own computer it
 starts nothing unless the owner chooses `on`: that computer has its own
 way to run Ollama.
 
-The Knowledge page says whether search by meaning is on, which Ollama it
-uses ("on this computer" or the host name), how far a download or the
+The Knowledge page says whether search by meaning is on, and which Ollama it
+uses ("on this computer" or the host name). It also says how far a download or the
 first preparation is, when Ollama does not answer, and when a preparation
 stopped.
 
@@ -1334,7 +1341,7 @@ model takes about 1 GB of memory). A search never waits for it. It uses
 the vectors there are and finds the rest by words. On an M4 Max the first
 preparation of 1 100 sections takes about one minute. Later ones embed
 only the sections that changed. A section that moves in its file keeps its
-vector: the section's id comes from its path, the file's title, its heading path
+vector. The section's id comes from its path, the file's title, its heading path
 and its text.
 
 A project prepares only when someone looks at it: a search, or the Knowledge
@@ -1345,23 +1352,23 @@ only the rest. Each project has one state in `vector-states.ts`: `idle`,
 
 On a CPU it is much slower. In the Night Shift image under Docker Desktop
 on an M4 Max (16 vCPUs), Ollama embeds about 0.25 sections per second with
-`qwen3-embedding:0.6b`, so 1 156 sections take about 77 minutes. Ollama
+`qwen3-embedding:0.6b`. So 1 156 sections take about 77 minutes. Ollama
 then uses all 16 vCPUs. With 10 threads (`num_thread`) the same sections
 embed at about 2.5 per second, ten times as fast. `nomic-embed-text` is no
 faster there. The container takes about 1.2 GB while it embeds, 380 MB
 when it is idle. A preparation sends Ollama about 1.5 s of work at a time,
-and a query goes first, so a search finds by meaning during a long
+and a query goes first. So a search finds by meaning during a long
 preparation too. A search waits up to 15 s for its query's vector.
 
 The search fuses the two lists by reciprocal rank (each list adds
 1 / (60 + rank) to a file). A file only the meaning found must pass the
 model's floor: a cosine similarity of 0.50 for `qwen3-embedding:0.6b`. So a
 query that nothing answers finds nothing, not the 20 nearest files. A model
-without a record in `embedding-model.ts` has none. How the floor was chosen:
+without a record in `embedding-model.ts` has none. The choice of the floor is in
 [knowledge-vectors.md](research/knowledge-vectors.md) §3.4. Without
 Ollama, search finds by words only, and nothing else changes. On this repository's `docs/` (26 questions),
-search by words found 18 to 20 answers in the top 5, search by words and
-meaning 21 to 22, and search by meaning alone 23.
+search by words found 18 to 20 answers in the top 5. Search by words and
+meaning found 21 to 22, and search by meaning alone 23.
 
 ### The index
 
@@ -1369,7 +1376,7 @@ The index is in `<data folder>/knowledge/.search.sqlite`: SQLite FTS5 with
 BM25 ranking for the words, and float32 vectors scanned in full for the
 meaning. It belongs to the computer. It never syncs, and you can delete
 it. Before each search, Night Shift reads again only the files whose size
-or time of change differ, and splits again only those whose content hash
+or time of change differ. It splits again only those whose content hash
 changed. It drops the removed ones. Thus the index stays correct, whoever
 changes the folder. For 2 000 files the first search takes about half a
 second, and a later one about 20 ms. It reads the first 1 MB of a file.
@@ -1385,7 +1392,7 @@ work in the run's project only.
 
 Every `search_knowledge` and `read_knowledge` call of an agent is an
 event: `KnowledgeSearched` (the query, and each file it returned with its
-section and how it was found) and `KnowledgeRead` (the path, and the spot
+section and how the search found it) and `KnowledgeRead` (the path, and the spot
 it read from). An Agent step logs them on its step. `nightshift mcp` logs
 them with no run. The search box of the Knowledge page logs nothing. The
 run's metrics count them, and the OpenTelemetry export puts
@@ -1409,14 +1416,14 @@ event. No page reads it yet.
 
 From these events:
 
-- **Sources.** The step console shows the knowledge files an agent used:
-  the files it read, then the top 3 hits of its searches that it did not
+- **Sources.** The step console shows the knowledge files an agent used.
+  First come the files it read, then the top 3 hits of its searches that it did not
   read. The agent does nothing extra for it.
 - **Questions agents asked.** The Knowledge page lists recent questions,
   each with what it found. Mark the file that answers a question. Marked
   questions are the project's question set: `evals/questions.json` in the
   knowledge. It syncs like the learnings. `evals/` is Night Shift's own, and it
-  also holds the words that are not topics on the Map: no
+  also holds the words that are not topics on the Map. No
   index, search, read or file list shows it.
 - **Test search.** With one marked question or more, the page tests the
   set against search by words, by meaning, and both. It shows how many it
@@ -1439,9 +1446,9 @@ On this repository's `docs/` with the 26 questions of the vectors spike
 both 22. That is 7.7 points, so the page would offer to turn meaning off.
 With the agents' keyword forms: words 18, meaning 18, both 20.
 
-The heading path was measured the same way on 2026-11-04: this repository's
-`docs/`, 55 files, 1 413 sections, 30 new questions by file and 16 by
-section, `qwen3-embedding:0.6b` on the M4 Max. Few questions, so one or two
+The heading path was measured the same way on 2026-11-04. The measurement used
+this repository's `docs/`, with 55 files and 1 413 sections. It had 30 new questions
+by file and 16 by section, with `qwen3-embedding:0.6b` on the M4 Max. Few questions, so one or two
 of a difference can be chance.
 
 | What the model reads | Both, by file: top 5, MRR | Meaning, by file: top 5, MRR | Right section in top 3 of 16 | Queries with no answer above 0.50 |
@@ -1454,9 +1461,9 @@ So the path does not find more files. It finds the right section more often,
 which is where a hit sends the agent. By meaning alone it loses two questions.
 On a made-up runbook with the same three headings under 8 services (24
 questions, built to need the path), the right section came first for 0 of 24
-without the path and for 19 of 24 with it, and in the top 3 for all 24. The
-floor still holds: with this path, the lowest right file in a top 5 is at
-0.528, and the highest query with no answer just stays under 0.50.
+without the path and for 19 of 24 with it. With the path, it was in the top 3
+for all 24. The floor still holds. With this path, the lowest right file in a
+top 5 is at 0.528. The highest query with no answer just stays under 0.50.
 
 ## Size
 
@@ -1499,9 +1506,9 @@ Measure again when Yjs or Bun changes much.
 
 **The measure.** Once a day each computer sends the size of each knowledge
 document it keeps, as the anonymous usage event
-`nightshift.knowledge.document_measured`: a hash of the project id and the
-size in whole kilobytes. It sends no name and no path. The size comes from
-SQLite without reading the state, so a heavy document is not loaded for it.
+`nightshift.knowledge.document_measured`. The event holds a hash of the project id
+and the size in whole kilobytes. It sends no name and no path. The size comes from
+SQLite without reading the state, so Night Shift does not load a heavy document for it.
 The usage switches stop this event like any other.
 
 **When to compact.** Compact a document when both of these are true:
@@ -1521,7 +1528,7 @@ stays, and there is no second CRDT).
    `knowledge:<project id>`. Generation 2 means `knowledge:<project id>:2`.
    The access rules and `documentKind` must accept the new name.
 2. Deploy the version to the Host. Update every computer of the Space. A
-   computer on an older version keeps writing to the old document, and the
+   computer on an older version still writes to the old document, and the
    Space loses those changes.
 3. Stop the schedules of the project. Wait until no run of the project is
    open.
@@ -1532,7 +1539,7 @@ stays, and there is no second CRDT).
 6. Set the generation of the project to 2 in the Space document. Each
    computer opens the new document at its next reconcile.
 7. Start the schedules again.
-8. When every computer has reconciled, remove the old document on each
+8. After every computer reconciles, remove the old document on each
    Replica.
 
 The content stays in the archive, because the hashes do not change. A
@@ -1550,18 +1557,18 @@ and the daemon use only that interface. The API checks who asks and carries
 the answer.
 
 The daemon makes one `Knowledge` per start. `connect` is its one late
-binding, because the devices runtime is made after it. The timers run from
-`connect` on: every folder after 15 seconds, the retries each minute, the
+binding, because the daemon makes the devices runtime after it. The timers run from
+`connect` on. They cover every folder after 15 seconds, the retries each minute, the
 collection of old content each day, and the size of each knowledge document
 each day. `close` ends them.
 
 A `bun --hot` reload replaces the whole `Knowledge`. What is on disk stays,
-and so do the locks of the folders: a step that started before the reload
+and so do the locks of the folders. A step that started before the reload
 still holds its folder, and the new `Knowledge` leaves that folder alone. `close` stops the timers and the preparation of vectors, and closes
-the index file. The next search opens the file again. Sections that did not
-change are not embedded again. A session that outlives the reload still
+the index file. The next search opens the file again. Night Shift does not embed again
+the sections that did not change. A session that outlives the reload still
 searches, on its own connection to the index, and prepares nothing. The
-listener of the step's page reader stays too: a sync step that started
+listener of the step's page reader stays too. A sync step that started
 before the reload keeps its route, and `close` writes the marks of the page
 reads that wait.
 
@@ -1571,7 +1578,7 @@ The frame of the Knowledge page draws when `knowledge.get` answers. A Host that
 does not answer can cost that read at most 2 seconds each for two things:
 
 1. The reconcile before the list (`pageWaitMs`). It stays, because it puts your
-   own changes to the folder in the list. It goes on after the wait.
+   own changes to the folder in the list. It continues after the wait.
 2. The names of other computers. Night Shift asks the Host only when a source
    names another computer. Too late or not at all: the source says "another
    computer" until the next read.

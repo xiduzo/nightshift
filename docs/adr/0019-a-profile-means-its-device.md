@@ -7,10 +7,10 @@ profile, and the part of its decision 1 where a pick overrules such a node.
 
 ## Context
 
-ADR 3 says that a node names a profile and a Device as one pair, and that Night
-Shift never uses another Device's profile with the same label. ADR 17 let a Device
-take a step when it had "a profile of the same name". On 2026-11-05 this happened
-in a run of `exploratory-testing`:
+ADR 3 says that a node names a profile and a Device as one pair. It also says that
+Night Shift never uses another Device's profile with the same label. ADR 17 let a
+Device take a step when it had "a profile of the same name". On 2026-11-05 this
+happened in a run of `exploratory-testing`:
 
 - The person picked the desktop app. It had no `builder` profile.
 - The node named `builder` of a development install. That install was offline.

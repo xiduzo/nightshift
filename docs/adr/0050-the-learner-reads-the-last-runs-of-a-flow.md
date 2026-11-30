@@ -15,9 +15,9 @@ more. A step that failed 3 nights of 5 looked the same as one that failed
 twice. And a Gate where a person gives the same answer each night gave no
 signal at all, unless the person wrote a reason.
 
-The dashboard already finds that pattern at a Gate for the next changes to
-try: at least 4 answers of a person, and 4 of 5 of them the same, in the
-last 30 runs of a flow.
+The dashboard already finds that pattern at a Gate for the next changes to try. The
+pattern is at least 4 answers of a person in the last 30 runs of a flow. Of those
+answers, 4 of 5 are the same.
 
 ## Decision
 
@@ -29,24 +29,22 @@ last 30 runs of a flow.
    24 000 characters of the evidence.
 2. **`repeated-failure`.** The run failed at a node where at least 3 of the
    last 5 runs failed: this run and the 4 before it.
-3. **`same-answer`.** A person answered a Gate in this run, and a person
-   gave the same answer at that Gate at least 4 times, and 4 of 5 times or
-   more, in the last 30 runs: this run and the 29 before it. The dashboard
-   and the look back ask one function (`sameAnswer` of `run-status`), with
-   one window (`PATTERN_RUNS`). Only for a run in which a person answered a Gate does the
-   look back read more than 5 runs.
+3. **`same-answer`.** A person answered a Gate in this run. In the last 30 runs, a person
+   also gave the same answer at that Gate at least 4 times. That answer came 4 of 5 times
+   or more. Those are this run and the 29 before it. The dashboard and the look back ask
+   one function (`sameAnswer` of `run-status`), with one window (`PATTERN_RUNS`). Only
+   for a run in which a person answered a Gate does the look back read more than 5 runs.
 4. **A Gate with a note asks nothing more.** `same-answer` is held back
    while the project has a note for the node of that Gate, kept or
    waiting. A retired note holds nothing back. The look back decides it
    with the notes it reads for the evidence, before it asks a model.
 5. **No signal, no model.** The signals are pure functions over the runs. A
    run without one builds no evidence and asks no model, as before.
-6. **A rule that can be checked, and never an answer for a person.** For
-   `same-answer`, the prompt asks for one note for the node of the Gate
-   that states the rule the person seems to apply, with the counts. It
-   forbids a note that tells an agent to skip a Gate, to answer a Gate or
-   to decide for a person. For `repeated-failure`, it asks for a note only
-   when the evidence shows a cause. The answer still has at most 5 items.
+6. **A rule that can be checked, and never an answer for a person.** For `same-answer`,
+   the prompt asks for one note for the node of the Gate. The note states the rule the
+   person seems to apply, with the counts. It forbids a note that tells an agent to skip
+   a Gate, to answer a Gate or to decide for a person. For `repeated-failure`, it asks
+   for a note only when the evidence shows a cause. The answer still has at most 5 items.
 7. **No step reads the runs before it.** Only the Learner does. A tool that
    lets a step read earlier runs stays open.
 

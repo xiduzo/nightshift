@@ -23,7 +23,7 @@ It could use: a schedule, a Web request, Convert from HTML to text, a Since last
 
 ## Follow new papers on a topic
 
-A schedule starts the flow each morning. It reads the feed of a search for papers, and keeps only the papers that an earlier run did not see. A decider reads the abstract of each new paper, and picks: on your topic, or not. An agent writes a summary of each paper on your topic, in plain words, into the knowledge. The run's report lists the new papers with a link to each.
+A schedule starts the flow each morning. It reads the feed of a search for papers. It keeps only the papers that an earlier run did not see. A decider reads the abstract of each new paper, and picks: on your topic, or not. An agent writes a summary of each paper on your topic, in plain words, into the knowledge. The run's report lists the new papers with a link to each.
 
 The run only writes files for you to read, so no Gate asks first.
 
@@ -31,7 +31,7 @@ It could use: a schedule, `kit:feeds/read`, a Subflow per paper, a decider, the 
 
 ## Watch prices you care about
 
-A schedule starts the flow each morning. A Web request reads the prices. A Since last run node keeps the prices that changed since the last run, and a rule keeps those below your limit. When there are none, the run ends. A decider looks at each hit, and picks: a real offer, or noise, such as another size or a used item.
+A schedule starts the flow each morning. A Web request reads the prices. A Since last run node keeps the prices that changed since the last run, and a rule keeps those below your limit. When there are none, the run ends. A decider looks at each hit, and picks: a real offer, or noise. Noise is, for example, another size or a used item.
 
 For each real offer, Night Shift sends you a message with the link, through the incoming webhook of your chat app. The message goes only to you, so no Gate asks first. No agent runs at all.
 
@@ -41,7 +41,7 @@ It could use: a schedule, a Web request, a Since last run node, a Value with the
 
 A schedule starts the flow each morning. A Command lists the newest backups, with their time and size. A rule passes when each backup is new, and about as large as the one before. Then the run ends with a short report of each backup, its time and its size. You read it on Home when you want to, and nobody gets a notification.
 
-When the rule fails, a Command starts the backup again. When that fails too, an agent reads the logs and finds the cause. A Gate with the urgency Now then shows you the cause, and asks what to do. This Gate is the fallback: the ladder ran out.
+When the rule fails, a Command starts the backup again. When that fails too, an agent reads the logs and finds the cause. A Gate with the urgency Now then shows you the cause, and asks what to do. This Gate is the fallback: the ladder ended.
 
 It could use: a schedule, a Command, a Branch, an Agent, a Gate with the urgency Now, an End node with a report.
 

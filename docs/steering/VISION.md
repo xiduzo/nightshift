@@ -18,7 +18,7 @@ Night Shift runs on the person's own computers, with their own agent logins. It 
 
 | Actor | Context | Primary goals |
 | --- | --- | --- |
-| Builder | Anyone who hands work to agents, in any domain, technical or not. Owns the agent logins on their own computers. Draws or describes flows, starts runs, and answers Gates, at the desk or on the phone. | Hand over work without watching it. Use the cheapest rung that holds. Be needed less over time. See which flows can need them less, and know that the flows they stopped watching still work. Answer only what needs them. Take over a session when it needs a person. |
+| Builder | Anyone who hands work to agents, in any domain, technical or not. Owns the agent logins on their own computers. Draws or describes flows, starts runs, and answers Gates, at the desk or on the phone. | Hand work to agents without watching it. Use the cheapest rung that holds. Be needed less over time. See which flows can need them less, and know that the flows they stopped watching still work. Answer only what needs them. Take over a session when it needs a person. |
 | Payer | The person who pays for the work of a Space: often the Builder, sometimes a client or a manager. Reads Spend once a month. | Know what Night Shift cost and whether it was worth it. Stay within a budget. |
 | Member | A Person in a Space that a Builder shares. Answers the Gates of the Space in the inbox, as their role allows. | Answer only what needs them, on any screen. Know what an answer does before they send it. |
 
@@ -30,8 +30,8 @@ Night Shift runs on the person's own computers, with their own agent logins. It 
 4. **Durable facts, derived status** — The database stores what happened. Night Shift computes status from facts. Every change appends to an event log. No late hook can overwrite a state.
 5. **A Gate is a fallback or an approval** — An unattended run never blocks on a person mid-session. A Gate has two jobs. As a fallback, it decides when a ladder runs out: the last tier of a cascade, or a decider that is not sure enough. As an approval, it asks before an act that cannot be undone: send, publish, trade, merge. Every other choice climbs from a rule to a decider first.
 6. **The cheapest rung that holds** — Work and choices climb a ladder, and the person is its last rung. A step records what it cost. A person tunes a flow by its cost and its benefit.
-7. **The person leaves the loop** — The person engineers the loop once and then leaves it. Planned attention is a choice: an approval Gate that the Builder drew, or a spot check. Unplanned attention is a signal to improve the flow: a fallback Gate, a resume, a stop, a take-over or a fix. A flow is judged by what a useful result cost and by how often it needed a person without a plan.
-8. **Flows improve from their own runs** — Night Shift measures each flow and suggests the next change with its evidence: a ladder move, a rule, better words or a new structure. A suggestion can also move a flow back toward the person. Night Shift tests a change on recent inputs, and a test never acts on the outside world. A person confirms every change, and Night Shift measures it after. A model never changes a flow on its own.
+7. **The person leaves the loop** — The person engineers the loop once and then leaves it. Planned attention is a choice: an approval Gate that the Builder drew, or a spot check. Unplanned attention is a signal to improve the flow: a fallback Gate, a resume, a stop, a take-over or a fix. A person judges a flow by what a useful result cost and by how often it needed a person without a plan.
+8. **Flows improve from their own runs** — Night Shift measures each flow and suggests the next change with its evidence. A change is a ladder move, a rule, better words or a new structure. A suggestion can also move a flow back toward the person. Night Shift tests a change on recent inputs, and a test never acts on the outside world. A person confirms every change, and Night Shift measures it after. A model never changes a flow on its own.
 
 ## Strategic Goals
 
@@ -39,7 +39,7 @@ Night Shift runs on the person's own computers, with their own agent logins. It 
 - [x] A flow drawn in the editor runs worker → check → retry and stops at its loop limit.
 - [x] The rpgdotexe night runs as a flow for one full Epic, and `night-shift.py` retires.
 - [ ] Night Shift builds Night Shift: its own Epics run through its own flow.
-- [ ] One person runs Night Shift on several computers: a laptop and a server pair with a Host, and a flow's steps run where they are placed.
+- [ ] One person runs Night Shift on several computers. A laptop and a server pair with a Host, and a flow's steps run where they are placed.
 - [ ] From the phone alone, a person follows, stops and unblocks an overnight flow, and pauses or runs a schedule now. Night Shift tells them when a Gate waits, on the screen they use. See `docs/research/mobile.md`.
 - [ ] Another person runs Night Shift for a week on their own agents, with no help from the author.
 - [ ] One flow that is not code runs every day for a month.

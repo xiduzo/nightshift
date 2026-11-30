@@ -77,12 +77,11 @@ personal or shared.
 - On a Home Host that another Person runs, the Host is usable in your
   Personal only through the Host admin's Offer. The start default skips
   it otherwise.
-- A Device that leaves also takes the Projects that it walked a run of
-  without a Clone, so each Run that it walked keeps its Project. A
-  schedule of those Projects that names another Device is paused on the
-  leaving Device, because the Host still fires it on that Device. When
-  the person turns it on, it fires on the leaving Device. (Amended
-  2026-10-28: it fired there at once before, which ran it twice.)
+- A Device that leaves also takes the Projects that it walked a run of without a
+  Clone. So each Run that it walked keeps its Project. A schedule of those Projects
+  that names another Device is paused on the leaving Device, because the Host still
+  fires it on that Device. When the person turns it on, it fires on the leaving
+  Device. (Amended 2026-10-28: it fired there at once before, which ran it twice.)
 - A Device without a Home Host keeps its own personal Space, as today.
 - The merge is a migration of rows between Spaces. Every row carries its
   Space id (TECH constraint), so the migration rewrites Space ids and the
@@ -96,3 +95,18 @@ personal or shared.
 
 See also [ADR 2](0002-flows-are-night-shift-data.md) and
 [ADR 3](0003-a-profile-belongs-to-one-device.md).
+
+## Added 2026-11-30, from the comments of the code
+
+A computer that joined its home Host before the merge existed keeps its own Personal
+beside the Host's.
+
+12. **The merge of the personal Spaces is offered, never done by itself.** A banner
+    offers it. The person reads what moves, and confirms it. No code path may merge
+    the personal Spaces of such a computer without the confirmation.
+13. **A merge that stopped goes on as the person confirmed it.** It shows no new
+    preview. A new preview could differ from what the person confirmed.
+
+Where:
+
+- `apps/web/src/features/devices/merge-personal.tsx`

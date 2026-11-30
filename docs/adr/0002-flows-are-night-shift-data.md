@@ -20,9 +20,9 @@ it. Each Device reads them from its own Clone. This causes problems:
 1. **Flows leave git.** Flows and schedules are Night Shift data. Night
    Shift does not read or write `.nightshift/` in a Clone.
 2. **The Host keeps them.** The flows and schedules of a Project live in
-   the Space that keeps the Project, as Yjs documents, like the Device
-   document and the Space document. A Space without a Host keeps them on
-   its one Device.
+   the Space that keeps the Project. They are Yjs documents, like the
+   Device document and the Space document. A Space without a Host keeps
+   them on its one Device.
 3. **Every Device keeps a copy.** Each Device of a Space holds the flow
    documents of the Space in its Replica. A Device can restore a lost Host.
 4. **Offline edits merge.** A person can edit a flow on a Device that

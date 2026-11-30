@@ -14,7 +14,7 @@ so there is no Intel Mac build. A pull request that changes `apps/desktop`
 runs the same build as a check, without a release.
 
 Release and Nightly build only a commit with a green **CI passed** check. If
-they stop there, wait for CI or fix the commit, then start them again. Delete
+they stop there, wait for CI or fix the commit. Then start them again. Delete
 a tag that you pushed on a commit that did not pass.
 
 ## Release a version
@@ -76,7 +76,7 @@ keeps only the files of the last build.
 - To install, choose **Restart to Install** in the app menu or the menu bar.
 - **Check for Updates…** checks now.
 - **Get Nightly Builds** moves the app to the nightly feed. Turn it off to
-  go back to the latest full release, even when that version is older.
+  return to the latest full release, even when that version is older.
 - A local build (`bun run build:desktop`) follows the stable feed. A dev build
   (`bun run dev:desktop`) never updates.
 
@@ -84,7 +84,7 @@ Each build has a delta patch from the previous build on its feed. An app that
 is one build behind downloads only the patch. Other apps download the full
 bundle.
 
-The choice of feed is saved in `updates.json` in the app data folder, for
+The app saves the choice of feed in `updates.json` in the app data folder, for
 example `~/Library/Application Support/dev.bettertstack.nightshift.desktop/stable/`.
 
 ## Sign the macOS app
@@ -100,8 +100,8 @@ An unsigned build gets an ad-hoc signature (`apps/desktop/scripts/sign-ad-hoc.ts
 Without it, macOS calls the download "damaged" and shows no **Open Anyway**.
 
 To sign and notarize, add these repository secrets. The macOS builds of the
-Release and Nightly workflows then use them. Pull request builds are never
-signed.
+Release and Nightly workflows then use them. The workflows never sign pull
+request builds.
 
 | Secret | Value |
 | --- | --- |

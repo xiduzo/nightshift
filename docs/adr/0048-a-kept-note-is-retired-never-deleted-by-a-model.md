@@ -51,12 +51,12 @@ itself: one wrong edit removes what a person decided, and nobody notices.
    the same name in the folder of the new scope, with who kept it. This
    serves a note whose flow or node got another name, and a scope that was
    wrong. The new scope must name a flow and a node that the project has.
-6. **The Learner proposes a change, and a person decides.** An item of its
-   answer is a new note, a note that replaces a kept note, or a retire of a
-   kept note with one sentence that says why. It names the kept note by its
-   id (ADR 46). At most five items in total. Its prompt allows a retire only
-   when the evidence of this run contradicts the note, and asks for a
-   replace before a new note that says nearly the same.
+6. **The Learner proposes a change, and a person decides.** An item of its answer is a
+   new note, a note that replaces a kept note, or a retire of a kept note. A retire has
+   one sentence that says why. It names the kept note by its id (ADR 46). At most five
+   items in total. Its prompt allows a retire only when the evidence of this run
+   contradicts the note. It asks for a replace before a new note that says nearly the
+   same.
 7. **The change is a line under the note that waits.** "Replaces the kept
    note `<id>`." or "Retires the kept note `<id>`." The line does not start
    with `- `, so every reader that knows only notes still reads the file.
@@ -78,10 +78,9 @@ itself: one wrong edit removes what a person decided, and nobody notices.
     `flow` and `node` for a session of a flow's run. So the log says which
     scopes a session was in. It is part of version 4 of the peer protocol,
     which no install runs yet.
-12. **The apps get a list of the kept notes.** Each note has its id, text,
-    scope, who kept or told it, the day, its file, how many steps got it in
-    the last 30 days and when last, and a doubt. A second list has the
-    retired notes.
+12. **The apps get a list of the kept notes.** Each note has its id, text, scope, who
+    kept or told it, the day and its file. It also has how many steps got it in the
+    last 30 days and when last, and a doubt. A second list has the retired notes.
 13. **Doubt is derived, never stored.** A kept note is doubted for one of
     three reasons, in this order:
 
@@ -98,8 +97,8 @@ itself: one wrong edit removes what a person decided, and nobody notices.
 
 ## Consequences
 
-- A wrong note stops reaching agents as soon as a person retires it, and
-  the file still says what it was, who kept it and who retired it.
+- A wrong note stops reaching agents as soon as a person retires it. The file still
+  says what it was, who kept it and who retired it.
 - A retired note syncs to every computer of the Space, as each file of the
   knowledge does. It takes space until someone removes the file by hand.
 - The doubt reads the log of the computer that answers. A Device that did

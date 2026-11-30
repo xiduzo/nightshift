@@ -54,9 +54,9 @@ Some old code breaks a size or a structure rule. A debt list in `scripts/` names
 Every change follows the steering documents:
 
 - [TECH.md](docs/steering/TECH.md): the stack, the architecture, and the constraints. For example: store facts, never status, and every loop has a maximum count.
-- [STRUCTURE.md](docs/steering/STRUCTURE.md): where code lives. Packages import only downward, and code inside a package is grouped by domain, not by kind.
+- [STRUCTURE.md](docs/steering/STRUCTURE.md): where code lives. Packages import only downward, and a package groups its code by domain, not by kind.
 - [QA.md](docs/steering/QA.md): the test strategy and the definition of done.
-- [DESIGN.md](docs/steering/DESIGN.md) and [AGENTS.md](AGENTS.md): the UI is built from shadcn/ui components only, and UI copy tells the person what happens, not how Night Shift works inside.
+- [DESIGN.md](docs/steering/DESIGN.md) and [AGENTS.md](AGENTS.md): the UI uses shadcn/ui components only. UI copy tells the person what happens, not how Night Shift works inside.
 
 Durable docs use plain, short sentences in the active voice (ASD-STE100 style).
 

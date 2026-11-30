@@ -43,7 +43,7 @@ On Android, touch and hold a run or a schedule for the same actions.
 - **Follow a run.** The run screen shows its steps, transcripts, and changed files, with **Stop**.
 - **A test run** shows a **Test run** badge. A step that did not run says **Pinned output** or **Skipped**. See [Test runs](Runs-and-schedules.md#test-runs).
 - **A Live Activity** follows a run on the lock screen.
-- **A widget** on the home screen shows what needs you now: the Gates marked Now, and the flows that need a look. It never shows what a Gate asks.
+- **A widget** on the home screen shows what needs you now. That is the Gates marked Now, and the flows that need a look. It never shows what a Gate asks.
 
 ## Notifications
 

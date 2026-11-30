@@ -33,7 +33,7 @@ Shift uses it. The rule is in `AGENTS.md`.
   `docs/steering/STRUCTURE.md`): `src/components/` must not exist.
 - **Do not hand-edit** generated files in `packages/ui/src/components`.
   Change the look through tokens, a variant on the call site (`className`), or
-  by composing components. When a component really must change, re-add it
+  by composing components. When a component must change, re-add it
   with `--overwrite` and reapply the change as a small, commented diff.
 
 ## Components
@@ -223,7 +223,7 @@ files into the app. Then adapt the copy. Browse them at
 | A message in the page | Alert |
 | A form | Field, FieldGroup, FieldSet with the matching control |
 | Two or more views of one thing | Tabs, or Toggle Group for a compact switch |
-| A run's story | one thread: every step in full, each after a separator `Marker` (Checkpoint) with its name, time and outcome; a red separator `Marker` for "New since you looked"; then the transcript: the agent's messages in a `Bubble`, marker and the Chain of Thought, Terminal, Test Results, Stack Trace, Tool, Reasoning, Subagent, Checkpoint and Confirmation patterns (trace, code-block, item) inside message-scroller |
+| A run's story | one thread: every step in full, each after a separator `Marker` (Checkpoint) with its name, time and outcome, a red separator `Marker` for "New since you looked", then the transcript: the agent's messages in a `Bubble`, marker and the Chain of Thought, Terminal, Test Results, Stack Trace, Tool, Reasoning, Subagent, Checkpoint and Confirmation patterns (trace, code-block, item) inside message-scroller |
 | Confirm before a destructive step | Alert Dialog |
 | Feedback after an action | Sonner `toast()` |
 | Long content in a fixed box | Scroll Area |

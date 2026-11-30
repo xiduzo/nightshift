@@ -5,11 +5,11 @@ Status: accepted, 2026-10-31
 ## Context
 
 Flows climb from a cheap try to a strong one by hand. The
-`implement-and-check` starter does it with edges: an Agent on Sonnet, a
-check, back to the Agent (max 2), then a rescue Agent on Opus, then a
-check of the rescue. Every flow of a client project repeats the shape. The
-person draws four nodes and four edges for one idea: "try cheap first, and
-climb when it does not hold".
+`implement-and-check` starter does it with edges. They go from an Agent on
+Sonnet to a check, and back to the Agent (max 2). Then they go to a rescue
+Agent on Opus, then to a check of the rescue. Every flow of a client
+project repeats the shape. The person draws four nodes and four edges for
+one idea: "try cheap first, and climb when it does not hold".
 
 Decision models such as Jev give a calibrated probability with each answer.
 Night Shift shows the probability in the note and then ignores it. A small
@@ -70,8 +70,8 @@ the group a flow and give the Call a cascade.
 
 - `implement-and-check` becomes one Agent with a cascade (Sonnet, then
   Opus) and a check (`bun test`). The starter and the docs change with it.
-- A Decision by model gets cheap: a free model on the Host answers what it
-  is sure of, and only the rest goes to a stronger model or the inbox.
+- A Decision by model gets cheap. A free model on the Host answers what it
+  is sure of. Only the rest goes to a stronger model or the inbox.
 - The thresholds need tuning. The run record keeps the tier that held and
   its probability, so a person can read the history and move a threshold.
 - The engine walks a cascade inside the step. The graph does not change,

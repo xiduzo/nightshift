@@ -18,7 +18,7 @@ Night Shift can install Claude Code or Codex for you, and sign you in. Do this o
 
 Night Shift then adds the agent with a profile.
 
-If you have not chosen a decider yet, the setup asks for one: **Local** or **TypeSafe Jev**. Choose **Skip** to keep the default. Then the profile opens. See [Models that decide](#models-that-decide).
+If you have no decider yet, the setup asks for one: **Local** or **TypeSafe Jev**. Choose **Skip** to keep the default. Then the profile opens. See [Models that decide](#models-that-decide).
 
 While this computer has no agent, Home offers the same setup. Choose **Set up** in **Get started**. On Home, the profile does not open, so that you can continue with the next step. See [Get started](Get-started.md#2-follow-get-started-on-home).
 
@@ -30,7 +30,7 @@ Night Shift sets up an agent only on the computer that you use, on macOS and Lin
 
 ## Profiles
 
-A profile holds the setup of an agent under one name: the agent, the model, the effort, and the permission mode. An Agent node names the profile that runs its step.
+A profile holds the setup of an agent under one name. The setup is the agent, the model, the effort, and the permission mode. An Agent node names the profile that runs its step.
 
 To make a profile:
 
@@ -115,7 +115,7 @@ The agent types the name of the tool. A command also uses the name of the tool, 
 
 ## Connections
 
-A connection is an MCP server: a program that gives an agent more tools, such as a browser or a design app. A node lists the connections that its agent gets. A Tool node calls one tool of a connection, with no agent.
+A connection is an MCP server. An MCP server is a program that gives an agent more tools, such as a browser or a design app. A node lists the connections that its agent gets. A Tool node calls one tool of a connection, with no agent.
 
 To add one, open **Settings**, then **Tools**, and choose **Add MCP server**.
 
@@ -147,7 +147,7 @@ To choose who answers:
 
 An agent without a choice uses the first of your agents that works, or the default model. The choice belongs to one computer. A Host has its own.
 
-For one question, you can pick another agent, model, or effort where you ask. The message box of the chat and of each **Suggest …** shows who answers, under the text. **Ask why** shows it beside the button, and on your phone above it. Settings does not change. Choose **Default** to go back. **New chat** starts on the default again.
+For one question, you can pick another agent, model, or effort where you ask. The message box of the chat and of each **Suggest …** shows who answers, under the text. **Ask why** shows it beside the button, and on your phone above it. Settings does not change. Choose **Default** to use the default again. **New chat** starts on the default again.
 
 One answer has a limit. The Builder and the Improver stop after 40 turns or $2.00. Ask again to continue. The Spend page shows what these agents cost, as **Help**. In a Space that a Host keeps, it shows the cost from every computer in the Space.
 

@@ -28,9 +28,9 @@ back. Quick run already has the menus for this under its prompt box.
    Settings does not change. **Default** goes back. **Change the default…** opens the
    agent's page in Settings.
 4. **A pick changes who answers, never the job.** The built-in agent keeps its prompt,
-   its tools, its limits and its kind. The menu offers only what the agent takes: an
-   agent with Night Shift's tools for the Builder and the Improver, an agent or a model
-   for the Field writer and the Explainer.
+   its tools, its limits and its kind. The menu offers only what the agent takes. That is
+   an agent with Night Shift's tools for the Builder and the Improver. It is an agent or
+   a model for the Field writer and the Explainer.
 5. **The request says who answers.** The web sends what the menu shows, the default
    included, so a chat that had another agent comes back to the default. A suggestion
    and an "Ask why" request take a model too (`modelAnswer`). A request that picks

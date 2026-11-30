@@ -10,10 +10,10 @@ never fires. One real project had 0 proposed learnings in about 680 agent steps.
 whole computer had 1 step that ever proposed one. An agent that is busy with its task
 does not reflect.
 
-The facts that teach something are in the run when it ends: a step that failed and a
-later try that worked, a person who answered a Gate and wrote why, an agent that could
-not go on without a person, a failure that the run before had too. Another agent can
-read them after the run, with nothing else to do.
+The facts that teach something are in the run when it ends. A step failed and a later
+try worked. A person answered a Gate and wrote why. An agent could not go on without a
+person. A failure came back that the run before had too. Another agent can read them
+after the run, with nothing else to do.
 
 ## Decision
 
@@ -24,18 +24,20 @@ read them after the run, with nothing else to do.
    are 10 turns and 0.25 USD. It has no tools and reads no files: the evidence is in its
    prompt (`learnFromRun`). Settings lists it, and Spend shows its cost apart.
 2. **Only a run with a signal.** A pure check (`learningSignals`) reads the run and the
-   run of the same flow that ended before it. The signals are: a fix after a failed try,
-   a fix since the run before, the same failure as the run before, a step that needed a
-   person, and a Gate that a person answered with a reason. A run without a signal costs
-   nothing: no evidence is built, and no model is asked. A test run has no signal.
+   run of the same flow that ended before it. The signals are a fix after a failed try,
+   a fix since the run before, and the same failure as the run before. A step that
+   needed a person is a signal too. So is a Gate that a person answered with a reason. A
+   run without a signal costs nothing: no evidence is built, and no model is asked. A
+   test run has no signal.
 3. **The Walker looks back.** The computer that walks the run does it when the run
    ends: a Host for its own runs, a Device for the runs it walks. The transcripts are
    there. It uses that computer's choice for the Learner. The cost goes to the run's
    Space, in the name of that computer's owner (ADR 36). One look at a time.
-4. **Bounded evidence.** The run's facts and steps, the answers with their reasons, the
-   steps that went wrong with the last 60 lines of their transcripts, what worked, and
-   the notes the project has (waiting and kept), so the Learner does not repeat them.
-   24 000 characters at most (`learningEvidence`).
+4. **Bounded evidence.** The evidence holds the run's facts and steps, and the answers
+   with their reasons. It holds the steps that went wrong with the last 60 lines of
+   their transcripts, and what worked. It also holds the notes the project has (waiting
+   and kept), so the Learner does not repeat them. 24 000 characters at most
+   (`learningEvidence`).
 5. **At most five notes, in the run's own file.** `learnings/proposed/<run id>.md`. The
    name cannot clash with a step's `<run id>.<step id>.md`. The Review page, the Gate of
    `kit:knowledge/review-learnings`, Keep and Delete already take it: it was the name

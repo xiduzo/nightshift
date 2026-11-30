@@ -2,7 +2,7 @@
 
 This page is for people who work in a terminal. You do not need it to use Night Shift.
 
-The most common use: let an agent in your terminal, such as Claude Code, read and change your flows, start runs, and answer Gates. The `nightshift` command gives it the tools for that over MCP. You can also read and save flows yourself with `nightshift flows`.
+The most common use is an agent in your terminal, such as Claude Code. It can read and change your flows, start runs, and answer Gates. The `nightshift` command gives it the tools for that over MCP. You can also read and save flows yourself with `nightshift flows`.
 
 Night Shift must run on the same computer.
 
@@ -27,7 +27,7 @@ Other agents, such as Codex, work too. Give them the command `nightshift mcp` as
 | Tool | What it does |
 | --- | --- |
 | `list_projects`, `list_flows`, `get_flow` | Read the projects and their flows. |
-| `list_profiles`, `list_tools`, `list_skills` | Look up the names that a node may use. |
+| `list_profiles`, `list_tools`, `list_skills` | Find the names that a node may use. |
 | `check_flow`, `save_flow` | Check a flow, and save it when it has no errors. |
 | `start_run` | Start a saved flow with its inputs. |
 | `list_runs` | The newest runs, by status and since a time. Each with its cost and pull request. A test run says which nodes it pinned and skipped. |

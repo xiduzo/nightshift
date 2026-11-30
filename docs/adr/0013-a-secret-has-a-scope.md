@@ -69,3 +69,34 @@ a step runs only on a Device that has it. In practice:
 - End-to-end encryption to each Device was rejected for now. Device keys are
   login tokens, not key pairs. A new Device or Member would wait for an
   online Device that has the value to share it.
+
+## Added 2026-11-30, from the comments of the code
+
+The values of a use come from the environment, the keychain of this computer, the Space
+and the Project of the run, then Personal (ADR 18). The Project and the Personal secrets
+live on a Host, which can be away. The keychain of the system cannot list the names it
+holds. The daemon starts the devices after the stores, so the Personal secrets are not
+reachable when the stores are made.
+
+8. **The read fails closed.** When the Project or the Personal secrets cannot be read, a
+   name this computer last knew as one of them has no value. It does not get a value of
+   another scope. Other names still read the scopes that answered. So a step that needs
+   such a secret gets no value while its Host is away. It does not run with the wrong
+   one.
+9. **The Device document keeps the saved names and their times.** It holds each saved
+   name with when it was set, and when each name was last used. It holds names and
+   times, never values.
+10. **The Personal secrets are a function that can return null.** The scopes read it at
+    each use. Null means: not reachable yet. Without the function, the computer has no
+    Personal scope.
+11. **The values to take out of the output of a session cover the wider scopes.** A
+    Project or Space value of a name that a Personal value shadows is one more value to
+    take out.
+12. **No value reaches a log.** The values stay in the answer of the read.
+
+Where:
+
+- `packages/engine/src/secrets/uses/application/resolve-secrets.ts`
+- `packages/engine/src/secrets/uses/application/list-secret-values.ts`
+- `packages/engine/src/secrets/scopes/application/ports.ts`
+- `packages/engine/src/secrets/scopes/wire.ts`

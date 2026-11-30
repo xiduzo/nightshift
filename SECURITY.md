@@ -39,14 +39,14 @@ A Web request node, a Wait for a URL and the page readers of the knowledge (ADR 
 - **Secrets:** a `${NAME}` in the node's own text reads a secret on that computer. A value that a template renders is never filled in. A header with a secret, and `Authorization` and `Cookie`, do not follow a redirect to another server. The answer and every message show the secret values as `•••`.
 - **Size:** a step keeps at most 1 MB of an answer by default, and 10 MB at most. Every Replica of the Space keeps the step's outputs.
 
-DNS rebinding stays a risk. Night Shift resolves the name to check it, and the request resolves it again when it connects. A name that answers with another address the second time gets past the check.
+DNS rebinding stays a risk. Night Shift resolves the name to check it, and the request resolves it again when it connects. A name that answers with another address the second time passes the check.
 
 ## Known dependency findings
 
-`bun audit` on 2026-10-30 lists 30 findings in packages that other packages pull in: 12 high, 15 moderate, 3 low. Night Shift does not pin or override them. Each one goes away when the package that brings it updates. The unattended surface is the daemon and the Host: the API, webhooks, the runs, and the pushes it sends. The high findings:
+`bun audit` on 2026-10-30 lists 30 findings in packages that other packages bring: 12 high, 15 moderate, 3 low. Night Shift does not pin or override them. Each one disappears when the package that brings it updates. The unattended surface is the daemon and the Host: the API, webhooks, the runs, and the pushes it sends. The high findings:
 
 - **zod** (below 4.6.6, high): memory use while validating very large collections. Our own code and Better Auth check every API request and webhook body with zod 4. That is 4.6.7 since 2026-10-30, so this finding does not reach the unattended surface. The finding stays for zod 3.25, which the Expo CLI and `pi-acp` bring. None of them checks a request to Night Shift.
-- **undici 7** (below 7.30.1, four high): `expo-server-sdk` uses it to send the Host's phone pushes. It sends only to Expo's push service, over `fetch` with no cache and no custom TLS options. The DoS findings need a malicious push service. `@dotenvx/dotenvx` also pulls it in, for the shadcn CLI during development.
+- **undici 7** (below 7.30.1, four high): `expo-server-sdk` uses it to send the Host's phone pushes. It sends only to Expo's push service, over `fetch` with no cache and no custom TLS options. The DoS findings need a malicious push service. `@dotenvx/dotenvx` also brings it, for the shadcn CLI during development.
 - **body-parser** (2.0 to 2.3, high): `express`, through `@modelcontextprotocol/sdk`. Night Shift runs MCP over stdio and in memory, and never loads the SDK's Express server.
 - **node-forge** (up to 1.4.0, high): `@expo/cli`, which builds the phone app. Not in the daemon or the app.
 - **systeminformation** (below 5.33.16, high, Windows only): `@dotenvx/dotenvx`, through the shadcn CLI. A development tool, not in a build.

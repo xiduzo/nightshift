@@ -91,14 +91,14 @@ and [blocks](https://ui.shadcn.com/blocks). Lean on them only and heavily.
 `docs/shadcn.md` lists every component and block, what it is for, and where
 Night Shift uses it. Read it before you build UI.
 
-- **Reach for shadcn first.** Before writing any markup, find the component or
+- **Reach for shadcn first.** Before you write any markup, find the component or
   block that does the job (`docs/shadcn.md`, then `bunx --bun shadcn@latest search`).
-  Install missing ones with the CLI from `apps/web`; do not copy code by hand.
-- **Compose, do not invent.** Pages are shadcn components put together: Sidebar
-  for the shell, Card for groups and stats, Item or Table for lists, Badge for
-  status, Empty for nothing-yet, Alert for in-page messages, Field for forms,
-  Tabs or Toggle Group for views, Dialog, Sheet and Alert Dialog for overlays,
-  Sonner for toasts.
+  Install missing ones with the CLI from `apps/web`. Do not copy code by hand.
+- **Compose, do not invent.** Pages are shadcn components put together.
+  Use Sidebar for the shell, Card for groups and stats, Item or Table for lists
+  and Badge for status. Use Empty for nothing-yet, Alert for in-page messages,
+  Field for forms and Tabs or Toggle Group for views. Use Dialog, Sheet and
+  Alert Dialog for overlays, and Sonner for toasts.
 - **No custom components or styles where shadcn has one.** No hand-rolled
   buttons, badges, cards, tabs, menus or form controls, and no parallel CSS
   classes. Style through theme tokens (`packages/ui/src/styles/globals.css`,
@@ -114,7 +114,7 @@ Night Shift uses it. Read it before you build UI.
 **The phone app** (`apps/mobile`) follows the same rules with
 [React Native Reusables](https://github.com/founded-labs/react-native-reusables) (shadcn for React
 Native) on Uniwind. The components live in `packages/ui-native`. Install
-them with its CLI, do not copy code by hand. Compose, do not invent: no
+them with its CLI. Do not copy code by hand. Compose, do not invent: no
 hand-rolled buttons, cards or form controls. Do not use the HeroUI Native
 components of the Better-T-Stack template. Do not edit the generated files
 in `packages/ui-native`. `docs/research/mobile.md` holds the design.
@@ -136,8 +136,8 @@ Use the `ux-copy` and `ste-writing` skills.
   worktree. Saved in the flow document."
   Good: "Choose a flow and when it runs. Night Shift starts it for you at
   those times."
-- **Say instead:** "Night Shift" or "this computer" for the daemon. Leave
-  worktrees out, or say "its own copy of the project" only when the person
+- **Say instead:** "Night Shift" or "this computer" for the daemon. Do not
+  name worktrees. Say "its own copy of the project" only when the person
   must know it. "Schedules are paused" for the scheduler being off. "Not
   valid" for "does not parse". "Check the format of X" for "Fix the JSON of X".
 - **Keep the product words** from `docs/glossary.md`: flow, run, step, node,
@@ -180,8 +180,14 @@ the same rules as the UI copy, in STE-flavored mode (`ste-writing` skill).
 - **Shorter, never weaker.** A steering doc rule keeps its meaning and its
   section number. Use the glossary words and the copy conventions
   ("continues", "the Secrets page").
-- **Records stay as written.** `docs/research/` and `docs/adr/` record past
-  decisions. Do not rewrite them.
+- **Research stays as written, an ADR keeps its decision.** `docs/research/`
+  records past work. Do not rewrite it. An ADR in `docs/adr/` keeps its decision,
+  its date and its number. Its wording may become plainer, and an ADR may take in
+  another ADR of the same subject.
+- **`docs/adr/` holds only architecture decisions.** A decision with a one-line
+  reason goes in the table of `docs/steering/TECH.md`. A workaround for a tool
+  goes in its "Known Pain Points". A UI rule goes in `docs/steering/DESIGN.md`,
+  a test technique in `docs/steering/QA.md`.
 - **A path in a doc exists.** When you move or rename a file, fix the docs
   that name it in the same change. `bun scripts/check-doc-paths.ts` fails a
   path that the repository does not have. The pre-commit hook and CI run it.
@@ -192,7 +198,7 @@ the same rules as the UI copy, in STE-flavored mode (`ste-writing` skill).
   of the repository as a full `https://github.com/xiduzo/nightshift/...` URL.
   No `> [!NOTE]` alerts: the wiki shows them as text.
 - **Generated and checked blocks.** `<!-- generated:NAME -->` blocks come
-  from the code: run `bun run docs:reference`, never edit them by hand. A
+  from the code. Run `bun run docs:reference`. Never edit them by hand. A
   `<!-- checked:NAME -->` table must name every item of the code. When you
   add a node type, a kit, a starter, an agent, a CLI command or an MCP
   tool, update the docs in the same change. CI runs

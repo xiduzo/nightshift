@@ -11,8 +11,8 @@ how many steps got it, and a doubt when none did. A retire rested on one run
 that went wrong.
 
 The dashboard already compares the runs of a flow before and after a change
-of the flow: the runs since the change against the 10 runs before it, with a
-verdict only from 3 runs on each side (Q17 of
+of the flow. It compares the runs since the change against the 10 runs
+before it. It gives a verdict only from 3 runs on each side (Q17 of
 `docs/research/dashboards-2026-11.md`). A kept note is a change of the same
 kind: from one moment on, the agents of a flow know one more thing.
 
@@ -37,13 +37,13 @@ kind: from one moment on, the agents of a flow know one more thing.
 5. **A note has at most 3 flows.** The flow with the most runs comes first.
 6. **Nothing judges a note.** The Kept notes page shows the counts in one
    line for each flow, with no "better" or "worse". The timeline of a flow
-   shows the first run that got a note as a mark of its own kind, and a
-   second table compares the runs. Nothing retires a note for its numbers.
+   shows the first run that got a note as a mark of its own kind. A second
+   table compares the runs. Nothing retires a note for its numbers.
 7. **The Learner sees the comparison.** In its evidence, a kept note that
    the run's agents got has the counts for the flow of the run in one line.
    Its prompt takes them as more evidence for a replace or a retire, never
-   as the only reason, and as no evidence when the runs are too few or the
-   flow changed too.
+   as the only reason. It takes them as no evidence when the runs are too
+   few or the flow changed too.
 8. **The dashboard compares, and the knowledge gives the moments.** The
    knowledge reads the moments of the kept notes (`Knowledge.noteMoments`).
    The dashboard compares (`Dashboard.readNoteEffects`). The API and the
@@ -51,8 +51,8 @@ kind: from one moment on, the agents of a flow know one more thing.
 
 ## Consequences
 
-- A person sees on the Kept notes page whether the runs of a flow went
-  another way since a note, with the counts to judge it.
+- On the Kept notes page, a person sees whether the runs of a flow went
+  another way since a note. The counts are there to judge it.
 - The comparison does not prove a cause. Other things change in the same
   time: the project, the model, a service that is down. The page shows a
   change of the flow, and no other change.

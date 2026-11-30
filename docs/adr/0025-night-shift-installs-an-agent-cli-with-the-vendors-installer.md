@@ -35,10 +35,11 @@ The vendors document a native installer for their CLI:
 1. **The vendor's own installer.** Night Shift runs the command the vendor
    documents, as the person reads it on the screen. It does not use Homebrew for an
    agent: the native install updates itself and needs no administrator.
-2. **Fixed data only.** Each harness record holds its setup: the install script (a
-   fixed https address), the shell, extra variables, the bin folder, the sign-in
-   command, the hosts a sign-in address may point at, and pipes or a terminal. No
-   part of a request goes into what runs. A request names only the harness.
+2. **Fixed data only.** Each harness record holds its setup. That is the install
+   script (a fixed https address), the shell, extra variables, the bin folder and
+   the sign-in command. It also names the hosts a sign-in address may point at, and
+   pipes or a terminal. No part of a request goes into what runs. A request names
+   only the harness.
 3. **After you confirm, on this computer.** The screen shows the exact command and
    its source before it runs. The API refuses a request from another computer. It
    refuses when Night Shift runs in a container, because the install would not

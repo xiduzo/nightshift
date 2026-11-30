@@ -20,7 +20,7 @@ On macOS, the first start needs one extra step, because the app is not signed ye
 1. Open **System Settings > Privacy & Security**.
 2. Choose **Open Anyway**.
 
-The app updates itself. It downloads an update in the background, but it never restarts by itself, because a restart stops the runs in progress. When no run needs it, choose **Restart to Install** in the app menu.
+The app updates itself. It downloads an update in the background. It never restarts by itself, because a restart stops the runs in progress. When no run needs it, choose **Restart to Install** in the app menu.
 
 ## 2. Follow Get started on Home
 

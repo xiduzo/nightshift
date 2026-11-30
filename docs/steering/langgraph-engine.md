@@ -421,7 +421,11 @@ packages/engine/src/
    The stop time is the state's. The start input sets `stopAt`, and a
    resume past it writes it null. A body reads its caller's stop time
    through `configurable.stopAt`. Every invoke sets it, because a resume's
-   update reaches the root namespace only.
+   update reaches the root namespace only. `runBody` puts the stop time of
+   its caller in `configurable.stopAt` on every invoke. So a stop time
+   that a resume cleared at the root reaches a body that resumes from its
+   own checkpoint. The root reads its own state. No graph has a stop time
+   while it wraps the run up after a `stopped` edge.
 8. **Waits.** One module owns every wait (`graph/step/sleep.ts`, below).
    1. A body that hits a usage limit or loses the network returns a wait
       request.
@@ -662,6 +666,41 @@ Decisions taken during the build, from the code and its comments:
   note }`. It returns once the log has the step's `StepEnded`. So the
   run no longer waits when the caller looks again. A full run cap leaves
   the Gate open.
+- **The lock-screen rule refuses with a code**
+  (`gates/domain/lock-screen.ts`). A Gate takes an answer from the lock
+  screen only when its author marked it for the lock screen. The choice must
+  also be one of its own. The push that shows the buttons is not proof of
+  that. So a changed or forged push cannot answer a Gate that its author did
+  not mark. The refusal says `gate-closed` when the Gate is not open or an
+  answer is on its way. It says `needs-app` when the answer needs the app.
+  The rule runs inside the Turn of the run
+  (ADR 54).
+- **The deadline of a Gate counts from before the model writes the brief**
+  (`graph/nodes/decide/choosers/person.ts`). A model can write the brief,
+  and that takes time. The call of the model does not move the deadline. So
+  a slow brief leaves the person less time before the deadline.
+- **The order of two writes follows the crash between them.** Many actions
+  write in two places. The daemon can die between the two writes, and a
+  reader can come between them. The order decides what the reader or the
+  next daemon finds. A change of one of these orders needs a new answer to
+  "what if the daemon dies here".
+  - A transcript entry goes to disk first, then on the bus
+    (`graph/recorders/recorders.ts`). `watchRun` depends on this order.
+  - `GateOpened` goes in the log before the transcript line
+    (`graph/step/gate.ts`). The Gate is open, also when the daemon dies
+    before the transcript line is written. So a Gate can be open with no
+    transcript line, and a reader of the transcript must accept that.
+  - `ServiceStarted` goes in the log as soon as the process runs, before the
+    probe (`graph/nodes/hold/service.ts`). The engine then stops the
+    service, whatever happens next. A service can be in the log and not be
+    ready. A resume does not assume that the old process lives.
+  - The files of an answer to a Gate are saved before the Turn takes the
+    answer (`gates/application/answer-gate.ts`). The session that the answer
+    starts has them. An answer that the Turn refuses leaves the files as
+    artifacts of the run, which no step reads.
+  - The prune of the thread comes before the end of the run is logged
+    (`graph/runner/drive.ts`, rule 10). Once the log says that the run
+    ended, a person may resume it. The slot frees right after the end.
 
 ## The run position (`graph/position/run-position.ts`)
 
@@ -705,15 +744,15 @@ rule of the run position:
    last step of a run that finished: a resume reopens it on purpose
    (rule 10).
 2. **A task whose writes are saved keeps the thread pending.** LangGraph's
-   `next` leaves out a task whose writes are saved before its super-step
+   `next` does not list a task whose writes are saved before its super-step
    was checkpointed. The planner read that thread as ended and jumped.
    LangGraph then refused two writes to `pending` in one step. Now
    `ThreadState` says `pending`, and `invoke(null)` applies the writes and
    continues.
 3. **A loop's cursor catches up.** An element of a Subflow with `each`
    ended, and the commit after it never landed. The re-run started the
-   next element in the same task. So it ran in the namespace of the body
-   that had ended, which returned at once. Now the node commits the cursor
+   next element in the same task. So it ran in the namespace of the ended
+   body, which returned at once. Now the node commits the cursor
    first (`cursorBehind`), and the next element gets a super-step of its
    own.
 4. **A stale hold lets go.** A stop ended an open Gate or a sleep after
@@ -760,7 +799,7 @@ from.
 
 **What the state learned.**
 
-1. `pending` is keyed by node (`Held`, reducer `holds`). Each branch
+1. `pending` uses the node as its key (`Held`, reducer `holds`). Each branch
    keeps its own wait, park or Gate, and `route()` releases only its own
    node. `heldOf` reads an older checkpoint, which holds one `Pending` or
    null.
@@ -777,6 +816,10 @@ from.
    Join that parked, and a restart after a death before `RunEnded` jump
    there. The Join keeps every arrival. A branch keeps the arrivals of the
    other branches. A `first` Join keeps none.
+   Without a new round, the Join sees a round that it closed and does
+   nothing, and the walk stops without an end. A `first` Join keeps no
+   arrival, so it waits for the next arrival. Nothing is written when the
+   round is still open.
 
 **`first`.** The winner is a fact of the log: the first `EdgeTaken` into
 the Join from a branch, since the round began. The round begins at the
@@ -805,7 +848,7 @@ a restart (`outrun` reads the run state, not the checkpoint).
   super-step in which the Subflow began to wait. The body interrupts
   again on each hold, so the branch beside it takes no next step (see
   **Interrupts**: "A Subflow whose body waits ends no task").
-- A Subflow on such a branch stops the steps of its called flow too: they
+- A Subflow on such a branch stops the steps of its called flow too. They
   watch the Subflow step's signal, and a step inside a nested Subflow
   aborts with `cut`. The Subflow step ends `stopped` with the same words,
   and the walk continues. A Subflow that runs past its time budget stops
@@ -814,7 +857,7 @@ a restart (`outrun` reads the run state, not the checkpoint).
   `CallCut` (`parksNoCut` in `compile.ts`). A park in its checkpoint
   would read as a person's stop when a new daemon takes the Subflow up.
   Without one the Subflow decides again: it ends as outrun, or its called
-  flow goes on, and a time budget that runs out again ends it `error`.
+  flow continues, and a time budget that runs out again ends it `error`.
 
 **Interrupts.** A branch that parks, sleeps or opens a Gate interrupts
 its own task. The other tasks of the super-step finish. LangGraph ends a
@@ -824,8 +867,8 @@ interrupt that keeps waiting with a **hold** (`ResumeValue` `hold`,
 `HOLD`). The thread can sit at several interrupts
 (`ThreadState.interrupted.interrupts`).
 
-- A hold is taken by `interruptNode`, for every wait, park and ask node:
-  the node jumps to itself and interrupts again in the next super-step,
+- `interruptNode` takes a hold, for every wait, park and ask node.
+  The node jumps to itself and interrupts again in the next super-step,
   with the same `pending`. Nothing runs before its `interrupt()` (rule 4),
   so a held Gate opens no second time and sends no second push, and a
   held sleep keeps its time. A hold is stored in the checkpoint writes
@@ -840,7 +883,7 @@ interrupt that keeps waiting with a **hold** (`ResumeValue` `hold`,
 - A resume answers each interrupt by its id (`ThreadEntry.each`,
   `resumeEach`), and holds each one it does not answer. Every parked
   branch resumes, and a Gate asks again. An answer or a wake goes to its
-  own step only, and its branch goes on at once.
+  own step only, and its branch continues at once.
 - A Subflow whose body waits ends no task: its body interrupts again. So
   a hold moves the branches inside the body, not the branches beside the
   Subflow. A wake of a sleep beside a Subflow that waits at a Gate would
@@ -853,8 +896,8 @@ interrupt that keeps waiting with a **hold** (`ResumeValue` `hold`,
 - A drive that ends with a parked branch ends the run, also when another
   branch waits.
 - An answer, a wake or a signal that comes while a drive holds the run
-  sets `Walk.yielding`: the drive parks at its next hold instead of
-  holding again, so the Turn waits for the step that runs now on each
+  sets `Walk.yielding`. The drive then parks at its next hold instead of
+  holding again. So the Turn waits for the step that runs now on each
   branch, not for the whole branch. The drive keeps its slot for that
   Turn (`hand-over`, slot "handed"), so a full run cap cannot hold it
   back. A Turn that moved nothing (a refusal, a timer too soon) drives on
@@ -862,7 +905,7 @@ interrupt that keeps waiting with a **hold** (`ResumeValue` `hold`,
   beside its interrupts.
 - Such an answer is a fact first: `AnswerQueued` on the Gate's step. The
   caller's check and a second answer are refused at once ("This Gate has
-  its answer."), the Gate shows the answer as on its way
+  its answer."). The Gate shows the answer as on its way
   (`answerPending`), and its deadline leaves the Gate to it. `take` gives
   `queued`, and the answer comes as its own Turn at the drive's next
   hold. A new daemon passes it on (`runner.restore`). When the Gate no
@@ -895,21 +938,21 @@ once).
   Gate's answer (see "Interrupts").
 
 Two branches may each hold a Gate or an Agent's ask at once, and each
-answer goes to its own step. The other interrupts are held, so the
-answered branch goes on at once: an Agent's ask closes in the log when its
+answer goes to its own step. The resume holds the other interrupts, so the
+answered branch continues at once. An Agent's ask closes in the log when its
 step reopens, in the super-step right after the answer. The thread lists
 no interrupt for an answered task (`ThreadState`,
 `ThreadSnapshot.answered`). That is left only when the daemon died before
-the answer's super-step ended: a second answer then drives the thread on,
-the drive holds what waits beside it, and the Agent goes on with the first
+the answer's super-step ended. A second answer then drives the thread on,
+the drive holds what waits beside it, and the Agent continues with the first
 answer.
 
 An answer to a Gate whose interrupt the thread does not hold (the daemon
 died before it was saved) first drives the thread on to that interrupt.
 Then the answer goes to its own Gate, not to another branch. While another
-Gate is open in the log, the answer goes by the id of its interrupt, so a
-Gate whose interrupt is not saved yet cannot take it. When the thread goes
-on past the Gate without an answer, the person reads "This Gate does not
+Gate is open in the log, the answer goes by the id of its interrupt. So a
+Gate whose interrupt is not saved yet cannot take it. When the thread continues
+past the Gate without an answer, the person reads "This Gate does not
 wait anymore."
 
 `planAnswer` (`graph/runner/answer-plan.ts`, pure) makes these decisions
@@ -958,7 +1001,7 @@ reads the log only:
   session (`HarnessSessionAssigned`) before its first turn. The log cannot
   tell whether a session with no name got its prompt.
 - Then a resume of a step at rest goes again (at-least-once). At rest: its
-  session had ended on its own, because it asked, failed or hit a limit.
+  session ended on its own, because it asked, failed or hit a limit.
 - All else goes once (at-most-once): an answer, a wake, and a resume of a
   step that a stop or a crash cut short at work.
 - Else "Continue where you left off.".
@@ -996,7 +1039,7 @@ is pure. It reads the log and the thread's latest checkpoint
   node again, or jump to a node
 - whether the leftover task is cleared first
 
-It throws the refusals with a message for the person: a run that runs,
+It throws the refusals with a message for the person. It refuses a run that runs,
 waits or sleeps, a node that is not a top-level node of the run's flow,
 and a step that is not that node's.
 
@@ -1019,6 +1062,30 @@ both the payload and the entry. So the engine promises in `RunResumed`
 what the node finds when it re-enters. `graph/runner/reentry.test.ts` holds the
 plans as a table. Its promise rows apply each plan and ask the resume
 point (`resumePoint`, `rerunEntryOf`) what the node then does.
+
+A re-entry builds the state that the walk needs. The thread does not always
+have it: the daemon can die before the first checkpoint, and a harness can
+lose its conversation.
+
+- A thread without a checkpoint is entered again with a state from the log
+  (`reentryUpdate`). The state has the inputs and the stop time. It has the
+  committed visits of every top-level node (`loggedVisits`), the node
+  outputs for templates and the edge counts. Without it, every node with a
+  step in the log looks uncommitted. A Call later in the flow would then
+  open a finished step again, `{{node.output}}` would render empty, and edge
+  `max` counts would start over. Bodies get new namespaces and read their
+  scope from the log. The last visit of the node that is entered again stays
+  uncommitted. A new field of the graph state that a node reads after a
+  re-entry must come from the log in the seed too.
+- Call each clears `pending` when it returns to itself for the next
+  element (`graph/nodes/compose/call-each.ts`). `route()` does the same. A
+  resume through the park node set `pending`, and the next entry must not
+  read it again.
+- A resume of a session that fails before a single turn starts a new session
+  (`graph/nodes/agent/session.ts`). The harness has no conversation to
+  continue: the session ended before its first turn, or another computer
+  keeps it. The new session does not know what the old one said. The prompt
+  of the step is what it gets.
 
 ## The step runner (`graph/step/step-runner.ts`)
 
@@ -1079,6 +1146,41 @@ The log is written exactly as before (rule 3). `graph/step/step-runner.test.ts`
 holds the lifecycle as a table: a new or a continued entry, crossed with
 what the run and the body do.
 
+**A limit holds when a part does not answer.** Timers in the process that
+runs the step hold the limits of a run. A step has a time budget and an idle
+limit. A run has a stop time, a Gate has a deadline and a Wait has a length.
+That is the fast path. A process whose timers stop firing, or that dies,
+takes the timers along. A harness or a decider can also ignore its abort
+signal. So:
+
+- The log keeps the limits of a step (`StepBudget`). The runner can check a
+  running step against them at any time (`findOverdue`,
+  `graph/runner/deadlines.ts`). The periodic sweep of the daemon does that,
+  and so does startup recovery for a step that a dead daemon left open.
+- The idle clock of the sweep reads the last entry of the transcript of the
+  step. Every harness event resets the idle timer and is a transcript entry
+  with its time. That file is on disk already and survives a restart. A log
+  event for each activity would add one database write for each harness
+  event, for this check alone. So a harness event must stay a transcript
+  entry with its time, or the idle clock of the sweep is wrong.
+- The read of a harness stream waits for the cleanup of the stream, up to
+  `graceMs` after an abort (`graph/nodes/agent/consume.ts`). At cleanup, the
+  Device removes the knowledge view of the step and publishes what the step
+  wrote. The step ends after that. A harness that does not end in `graceMs`
+  is abandoned, and so is its cleanup: a stuck harness cannot hold a stop.
+  The knowledge view of that step can then stay.
+- A decider is awaited at most `STOP_GRACE_MS` (5 s,
+  `graph/context/context.ts`) after an abort. Then the call settles with
+  `late()` (`graph/nodes/decide/choosers/model.ts`). A decider that ignores
+  its signal cannot hold the run. The Decision chooser and the Value
+  producer share this. A stop can leave a harness or a decider that still
+  runs, and its late result is dropped.
+- The policy of a run is resolved at each use, as `settings()` is. A
+  compiled thread can stay in memory for days, while a run is at a Gate or
+  asleep. A thread that stays compiled across a change of the settings plans
+  its waits and checks the step cap with the current numbers. That holds in
+  bodies too. Code that reads the policy once and keeps it breaks this.
+
 ### The stand-in of a test run (`graph/compile/stand-in.ts`, ADR 27)
 
 A test run pins or skips nodes of the run's own flow
@@ -1112,7 +1214,7 @@ and run start resolves each pin from the Walker's own log before the plan
 together, because every Replica keeps `RunStarted`. A Device that hands
 the start to its Host (`runs/start/application/start-run-on-host.ts`) checks the pins in its own log
 first, and sends them as refs on `sync.startTest`. The Host resolves them
-again from its own log. A pin whose run has not reached the Host yet says
+again from its own log. A pin whose run did not reach the Host yet says
 to try again in a moment.
 
 ## The sleep module (`graph/step/sleep.ts`, `graph/runner/wake.ts`)
@@ -1155,11 +1257,11 @@ The daemon side is the runner's wake Turn over the three parts of
 
 - `planWake(events, threadState, how, now)` (pure). The log says which
   steps sleep. The thread says only where each task is. So a wake moves
-  each task that the log does not hold asleep: the step it wakes, an
+  each task that the log does not hold asleep. Those are the step it wakes, an
   interrupt whose sleep the log ended, and a task whose interrupt was lost
   in a crash. Every other interrupt, a sleeper or a Gate, gets a hold and
-  keeps its wait, so the run may sleep or wait at a Gate beside it. A wait
-  node with no answer goes on when the log ended its sleep (`holdEnded`).
+  keeps its wait. So the run may sleep or wait at a Gate beside it. A wait
+  node with no answer continues when the log ended its sleep (`holdEnded`).
   It says when a timer fired before its time, and when a Gate in a
   Subflow beside the step holds it back (`blocked`). It gives the resume
   value (`{ kind: "wake" }` or `{ kind: "signal" }`).
@@ -1179,6 +1281,10 @@ The daemon side is the runner's wake Turn over the three parts of
 
 A full run cap queues a timer's wake in the runner's cap queue, and
 refuses a person's.
+
+A wake timer waits at most 2^31 - 1 ms (`graph/runner/wake.ts`), because
+`setTimeout` cannot wait longer. A longer wait checks the clock and waits
+again.
 
 The pending wait has one shape (`PendingWait`): the step, the visit, the
 reason, `until`, the message, the streak, `session` and `signal`.
@@ -1217,12 +1323,43 @@ The engine, not the flow, lets go of it.
   `resuming` runs in `reenter` before `RunResumed`: the run takes back
   what it held at its end and its re-entry node is inside (`holdCovers`),
   or the resume is refused.
+- A hold that fails does not keep another hold. Each part of `combineHolds`
+  runs, also when another part throws. A lease that cannot be released must
+  not keep a service running. The first error is thrown after all parts ran.
+  So a new kind of hold must let go without the help of the other kinds.
+- The order of the parts in `combineHolds` has a meaning: the lease comes
+  before the service. A resume takes the holds again in that order, each
+  after the last. A run that cannot take its lease back does not start its
+  service either. A part that refuses lets the parts before it go again, and
+  the run does not resume.
 - The lease keeper (`leases/keeper.ts`) asks this Replica's store for a
   Space it keeps, else the Space's Host through `Relay.leases`. It renews
   the leases of the runs it walks every minute. A new daemon reads them
   from the logs before recovery (`trackHeldLeases`).
+- The start order of the engine is fixed (`packages/engine/src/wire.ts`):
+  leases tracked, recovery, lease renewal, Space documents, remotes, the
+  owner, the resumes. The engine tracks the held leases before recovery, so
+  recovery lets go of the leases of the runs that do not continue. It renews
+  the other leases at once after recovery, not at the first timer tick. The
+  last daemon renewed them up to a minute before it stopped, and a lease
+  lasts 2 minutes (ADR 7). So a renewal a minute later can come after a
+  lease expired. The renewal comes after recovery so that a run that ended
+  interrupted takes back a lease it lost when it continues. The start does
+  not wait for a Host that answers late. A Host whose link is not up yet
+  gets the renewal when it is (`hostBack`).
+- A run hears once that it lost a lease. Two renewals can run at once: the
+  one of each minute, and one for a Host whose link comes online. Both can
+  learn that the same lease is lost. After the answer of the Host, a renewal
+  counts a lease as lost only when this computer still holds it. It forgets
+  the lease before it tells the run. A renewal that reports every name of
+  the Host's answer, without that check, tells the run twice, and the run
+  reacts twice (`leases/keeper.ts`).
+- A Host that cannot be reached is not `busy` (`graph/nodes/hold/lease.ts`).
+  Nobody knows who holds the lease. The Lease step waits for the Host, also
+  past `waitMinutes`. The time limits of the step still hold. This makes
+  decision 2 of ADR 7 exact.
 - The service keeper (`services/keeper.ts`) starts a service as a long
-  `Device.exec` with `pid`, which the step does not wait for, and writes
+  `Device.exec` with `pid`, which the step does not wait for. It writes
   its output to `logs/<run>/<step>.service.log` on the Walker. It tries
   the ready check until it passes or the time runs out. `ServiceStarted`
   is logged as soon as the process runs, with the Device, the folder, the
@@ -1230,6 +1367,14 @@ The engine, not the flow, lets go of it.
   (`ServiceSpec`). A stop runs the node's `stop`, then ends the process
   group. A service another daemon started is stopped on its Device by its
   pid, only when the start time still matches.
+- The stop script of a service another daemon started (`services/keeper.ts`)
+  runs under `sh` on the Device. It compares the output of `ps -o lstart=`
+  for `NS_SERVICE_PID` with `NS_SERVICE_STARTED`, because after a reboot the
+  id can be the id of another process. When they differ, or when no start
+  time is known, it does nothing. So this script does not stop a service
+  whose start time was never recorded. Else it sends SIGTERM to the process
+  group. It waits up to 20 times 0.25 seconds for the group to end, then
+  sends SIGKILL.
 - `serviceHolds` is the second part of `combineHolds`. A resume starts the
   services again whose scope holds the re-entry node, with the logged
   commands, and waits until they are ready (`ServiceStarted` with
@@ -1247,7 +1392,7 @@ Each node module exports one `NodeKind<N>` next to its factory (`AGENT`,
 `COMMAND`, `TOOL`, `DECISION`, `VALUE`, `WAIT`, `CALL`, `LEASE`, `SERVICE`). `NODE_KINDS` lists
 them by type. `kindOf(node)` or `kindOfType(type)` gives a caller the
 descriptor. The interface is in `context/node-kind.ts`, beside `StepContext`: what
-a node factory gets, and what a node module gives back. `PLAIN_KIND` holds
+a node factory gets, and what a node module returns. `PLAIN_KIND` holds
 the facts most kinds share. A kind spreads it and overrides what differs.
 
 Before the descriptor, a switch spread a kind's facts over the engine.
@@ -1268,9 +1413,9 @@ module. Now the engine asks the descriptor:
 | `requirements` | `graph/fit/fit.ts` `REQUIREMENTS` | the per-kind requirement functions |
 
 The deletion test picked the members. A fact is on the descriptor only
-when it would come back in a caller if you deleted the switch there.
+when it would return in a caller if you deleted the switch there.
 Whether an end is a chosen end of the flow (`endsFlow`) and what a
-Subflow reports in `ended` (`endedLabel`) hold without a run, so they are
+Subflow reports in `ended` (`endedLabel`) hold without a run. So they are
 facts of the node type in `@nightshift/flows` (`NodeDefinition`, one per
 file in `nodes/`). `route()`, the kept shapes and the Subflow node read
 them there, and so does Make subflow. A

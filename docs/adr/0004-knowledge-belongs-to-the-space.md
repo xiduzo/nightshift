@@ -86,3 +86,43 @@ be in the document.
   removed later.
 - A run reads the knowledge as it was when its step started. A run does
   not record which version of the knowledge it read.
+
+## Added 2026-11-30, from the comments of the code
+
+A reconcile brings the knowledge folder of a Device and the document of the Space in
+line (decision 4). A Host keeps the document and the content. A Host can be slow or
+not answer. A new Replica starts with an empty document.
+
+11. **Removals come before writes, never side by side.** A removal also removes the
+    folders it leaves empty, and a write at the same time may need one of them. In
+    parallel, a moved file waits for the next reconcile.
+12. **A document that never had an update is a new Replica.** It is not a document
+    whose entries were removed. The reconcile ignores its saved state, so it
+    publishes the folder's files again and does not delete them. Else a Device that
+    joins a Space can lose its files.
+13. **This Device's changes reach the Host before the step ends.** After a reconcile
+    that set or deleted entries, the step waits for the Host for a bounded time
+    (`IN_STEP_AFTER_MS`). The next step on another Device reads those changes.
+14. **The Knowledge page waits for a reconcile for a bounded time** (`pageWaitMs`).
+    The reconcile goes on when the wait ends. While a step writes the folder, the
+    page lists the document as it is. The count of the waiting notes asks no Host
+    (`WaitingNotes`).
+15. **A Host that fails once is not asked again in the same read of proposed
+    learnings.** Many files do not each wait for it. The notes it could not read are
+    null. With `onlyHere`, the Host is not asked at all.
+16. **Content that any Replica may still fetch stays.** The daily collection lists
+    every hash that the knowledge documents of the Space's Projects name. That
+    includes a removed Project and an entry that no reconcile reads. It reads the
+    documents after the archive's list, so content kept since then is younger than
+    the grace period.
+17. **A read stays bounded with a dead Host.** New code on a read of the Knowledge
+    page or of the proposed learnings must not add a second call to the Host.
+18. **The collection keeps its read order.** Documents read before the archive's
+    list can drop content that was just kept.
+
+Where:
+
+- `packages/engine/src/knowledge/sync/application/reconcile-folder.ts`
+- `packages/engine/src/knowledge/files/application/list-knowledge-files.ts`
+- `packages/engine/src/knowledge/learnings/domain/proposed.ts`
+- `packages/engine/src/knowledge/sync/application/collect-unlisted-content.ts`

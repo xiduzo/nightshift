@@ -14,12 +14,11 @@ proposals from two Devices never touch the same path". That is not true of a
 run whose steps walk on two Devices. Two steps then write one path on two
 computers, the later change wins, and the notes of the other step are lost.
 
-**`@langchain/community`.** The engine used it for its PDF and Word loaders and
-its graph types. The package is deprecated, and its repository has been archived
-since 2026-05-27. It also brings a vendor SDK. Night Shift stays inside the
-shapes of LangChain.js where they are maintained: `Document`,
-`BaseDocumentLoader`, the text splitters, `Embeddings`, `VectorStore`,
-`RecordManagerInterface`, `index()`.
+**`@langchain/community`.** The engine used it for its PDF and Word loaders and its
+graph types. The package is deprecated, and its owner archived its repository on
+2026-05-27. It also brings a vendor SDK. Night Shift stays inside the shapes of
+LangChain.js where they are maintained: `Document`, `BaseDocumentLoader`, the text
+splitters, `Embeddings`, `VectorStore`, `RecordManagerInterface`, `index()`.
 
 **The Map.** It read each file again at each draw, and `LLMGraphTransformer` was
 the obvious way to make it better.

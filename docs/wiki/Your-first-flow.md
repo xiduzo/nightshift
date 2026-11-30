@@ -133,7 +133,7 @@ When nothing is new, the node ends on `same`. That outcome has no edge, so the r
 
 To post the brief in a chat channel, use the kit `kit:message/send`. It sends a message to the incoming webhook of Slack, Discord, or ntfy. See [Send a message](Flows-and-nodes.md#send-a-message).
 
-A sent message cannot come back. When other people read the channel, put a Gate before the send:
+You cannot undo a sent message. When other people read the channel, put a Gate before the send:
 
 1. Add a **Gate** after `summary`, with two options: `send` and `skip`.
 2. Connect `send` to the Subflow that runs `kit:message/send`.
@@ -147,5 +147,5 @@ You can also describe a flow, and let an agent draw it. Open a new flow, and typ
 ## Next
 
 - [Flows and nodes](Flows-and-nodes.md) tells every node type.
-- [Ideas](Ideas.md) lists flows that nobody has built yet.
+- [Ideas](Ideas.md) lists flows that nobody built yet.
 - [Gates and the inbox](Gates-and-the-inbox.md) tells how to answer what waits for you.

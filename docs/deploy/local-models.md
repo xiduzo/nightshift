@@ -2,12 +2,12 @@
 
 A Decision or a Value decided by a model reads a Model Profile. The
 profile can name an address: the server that its decider asks. Use it to
-point a profile at a model that you run yourself, for example
+point a profile at a model that you run yourself. An example is
 [OpenJev](https://github.com/razorback16/openjev) in a container next to
 the Host, or on a Mac. A model on your own server costs nothing per call.
 
-The decision is recorded in
-[ADR 5](../adr/0005-a-model-profile-has-an-address.md).
+[ADR 5](../adr/0005-a-model-profile-has-an-address.md) records the
+decision.
 
 ## Which decider takes an address
 

@@ -124,5 +124,36 @@ that data. Night Shift's edges carry outcomes, and data travels by templates.
   Night Shift refuses the unknown type, the safe side, as for Lease and Service.
 - Flows of today keep running. Their nodes get inferred shapes, and a mismatch
   with an inferred shape is only a warning.
-- Work with a product that has no kit goes through a CLI, HTTP, a webhook, an MCP
-  server the person brings, or the agent's own tools.
+- Work with a product that has no kit goes through a CLI, HTTP or a webhook. It can also
+  go through an MCP server the person brings, or the agent's own tools.
+
+## Added 2026-11-30, from the comments of the code
+
+Decision 9 makes typed output the default. Models and libraries give data in shapes that
+are not quite the promised one. A model sometimes sends an object as JSON text.
+
+10. **A shape is inferred only from a step that passed.** The step has data, and its node
+    type has an output schema that is still empty. A step that ended `fail` gives none.
+    So the 404 page of a Web request never becomes the shape of its body.
+11. **The report data of an Agent is parsed when it is JSON text and the schema does not
+    accept a string.** Anything else stays as it came. An Agent that must return a JSON
+    string needs a schema that accepts a string.
+12. **Data that does not match a schema that a person wrote or confirmed ends the step.**
+    A node of the Do family ends `error`: the work did not give what it promised. A node
+    of the Shape family ends `fail`: a value that does not fit is an outcome that the flow
+    routes. A schema that is not valid ends `error` on any node. A mismatch with an
+    inferred schema only warns. So a flow can route on `fail` of a Shape node. It cannot
+    route a Do node that broke its schema.
+13. **Convert reads XML with fast-xml-parser, and every value stays text.** "007" is not
+    7. An element becomes a record, an attribute a key `@name`, the text of an element
+    with attributes `#text`, and an element that repeats a list. Writing takes the same
+    shape back.
+14. **The limits of the XML parser on entities stay on.** An entity cannot grow the value
+    without end. A change that turns the limits off opens Night Shift to a small file
+    that grows without end.
+
+Where:
+
+- `packages/engine/src/graph/data/kept-shapes.ts`
+- `packages/engine/src/graph/data/output-schema.ts`
+- `packages/engine/src/graph/nodes/shape/convert/xml.ts`

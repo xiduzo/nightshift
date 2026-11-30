@@ -74,7 +74,7 @@ Do not put a Gate on every step. Then you are back to babysitting. See [Gates an
 
 An **agent** is an AI tool that works on its own, such as Claude Code or Codex. Night Shift starts it, gives it a prompt, and reads what it did. The agent uses your own login.
 
-A **profile** is a saved agent setup with a name: the agent, the model, and how much it may do without you. An Agent node names the profile that it runs on. For example, a cheap profile for easy steps, and a strong profile for hard steps.
+A **profile** is a saved agent setup with a name. It holds the agent, the model, and how much it may do without you. An Agent node names the profile that it runs on. For example, a cheap profile for easy steps, and a strong profile for hard steps.
 
 Night Shift also has its own helper agents. They build a flow from a sentence, explain why a run failed, and propose fixes. They never change a flow without you. See [Agents and profiles](Agents-and-profiles.md).
 

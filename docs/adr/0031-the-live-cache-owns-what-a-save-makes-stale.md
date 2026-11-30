@@ -76,3 +76,33 @@ mount or a window focus reads it again.
 - No check refuses a new hand read. A check that allows `invalidateQueries` only in
   listed files would.
 - The 91 mutation entries that only rename oRPC options stay for a later change.
+
+## Added 2026-11-30, from the comments of the code
+
+The web app reads the server through TanStack Query, on one cache. The router can also
+keep loaded data with its own stale time. Each web vertical owns its `queries.ts`, and no
+two verticals may import each other. The devices vertical imports agents, and the runs
+vertical imports gates. A check of one of Night Shift's own agents asks a model a real
+question, so it costs a little.
+
+8. **The router keeps no data.** `defaultPreloadStaleTime` is 0. TanStack Query decides
+   when data is stale. Pointing at a link still loads its page and starts its data. A
+   stale time on the router gives two clocks for one piece of data.
+9. **A vertical builds the query factory that it cannot import.** The agents vertical
+   builds the factory of the Offers (`createOfferQueries`), because devices imports
+   agents. The gates vertical builds the factory of the runs (`createRunQueries`),
+   because runs imports gates. Each factory is on the same cache, so both verticals read
+   the same data. An import of the devices vertical in agents, or of runs in gates, closes
+   a cycle. The check of the verticals refuses it.
+10. **The check of an agent asks only when the person starts it.** The query is not
+    enabled, never goes stale, is never collected and does not retry. The person's start
+    runs it with `fetchQuery`. The result stays while the app is open, so each place that
+    shows it reads the same one. An enabled check query asks a model on each page that
+    shows the check, and costs money.
+
+Where:
+
+- `apps/web/src/router.tsx`
+- `apps/web/src/features/agents/queries.ts`
+- `apps/web/src/features/gates/queries.ts`
+- `apps/web/src/features/settings/builtin/builtin-agents.tsx`

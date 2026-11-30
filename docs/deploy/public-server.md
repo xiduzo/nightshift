@@ -64,7 +64,7 @@ minutes:
 
 The times are in nanoseconds, as Docker takes them. Test with
 `nightshift health`, not with a web request to `/health`. `/health` can
-answer while the timers of Night Shift have stopped. `nightshift health`
+answer while the timers of Night Shift do not run. `nightshift health`
 reads the heartbeat in the database.
 
 ### Updates: stop the old container first
@@ -106,16 +106,18 @@ Night Shift.
 
 ## Sign in
 
-Give the Host admin a sign-in on the server, then sign in at
-`https://nightshift.example.com/login`:
+1. Give the Host admin a sign-in on the server:
 
-```bash
-docker compose -f deploy/docker-compose.yml exec nightshift \
-  nightshift admin --email you@example.com
-```
+   ```bash
+   docker compose -f deploy/docker-compose.yml exec nightshift \
+     nightshift admin --email you@example.com
+   ```
 
-Without Docker, run `nightshift admin --email you@example.com` on the
-server. See [Sign in to a Host without a screen](README.md#sign-in-to-a-host-without-a-screen).
+   Without Docker, run `nightshift admin --email you@example.com` on the
+   server.
+2. Sign in at `https://nightshift.example.com/login`.
+
+See [Sign in to a Host without a screen](README.md#sign-in-to-a-host-without-a-screen).
 
 ## Pair
 

@@ -18,8 +18,7 @@ config files.
 2. **A login with a folder of its own keeps it in `<data dir>/tools/<name>`.** Its sign-in
    command runs there before the first step, and again when a value that it reads changes.
 3. **A login that reads a secret of a Project has a folder for each Project:
-   `<data dir>/tools/<name>@<project id>`.** Two Projects can run at once, each with its own
-   account.
+   `<data dir>/tools/<name>@<project id>`.**
 4. **A tool with a git host makes git ask the tool, through `GIT_CONFIG_COUNT`.** No file
    changes. The `GIT_CONFIG_*` variables come after the ones that the environment of Night
    Shift has.
@@ -32,7 +31,6 @@ config files.
 
 ## Consequences
 
-- An agent that prints its environment shows no token of a tool.
 - The order of the two helpers matters. Without the empty one, a helper of the person can
   answer for the host with another account.
 - The launcher folder must stay first on the PATH of the step.

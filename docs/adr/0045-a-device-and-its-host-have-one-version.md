@@ -5,9 +5,9 @@ this one holds: there is one check, when computers connect. Those ADRs stay as w
 
 ## Context
 
-Each side of the peer protocol reads the current shape only. A peer of another version failed
-at the first field it did not know: an input that the Host refused, a stream that started
-again without end, a message that named the wrong side. No place said "update".
+Each side of the peer protocol reads the current shape only. A peer of another version failed at the
+first field it did not know. The Host refused an input, a stream started again without end, or a
+message named the wrong side. No place said "update".
 
 A check can do harm. A Device that reads UNAUTHORIZED or FORBIDDEN from its Host deletes its
 key, pauses schedules and splits its Personal. A run that asks for a lease and reads any

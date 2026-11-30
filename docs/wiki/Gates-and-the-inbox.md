@@ -26,8 +26,8 @@ You can also answer from your phone. See [Phone app](Phone-app.md).
 
 A Gate has two jobs:
 
-- **Approval.** You say yes before an act that you cannot undo, such as a sent email, a published post, or a merge.
-- **Fallback.** A rule or a model makes the choices that it can. A Gate gets the rest: the ladder ran out, or a model was not sure enough.
+- **Approval.** You say yes before an act that you cannot undo. For example, before the flow sends an email, publishes a post, or merges.
+- **Fallback.** A rule or a model makes the choices that it can. A Gate gets the rest: the ladder ended, or a model was not sure enough.
 
 Give every other choice to a rule or a model. A Gate on every result puts you back in the loop. See [Deciders](Flows-and-nodes.md#deciders).
 
@@ -80,7 +80,7 @@ The phone answers simple Asks too.
 
 ## Questions from an agent
 
-An Agent step can ask you a question while it works. Its question opens a Gate. Your answer goes back to the same agent session, and the agent continues. Asks and questions from an agent have an urgency, a situation, and a background too.
+An Agent step can ask you a question while it works. Its question opens a Gate. Your answer returns to the same agent session, and the agent continues. Asks and questions from an agent have an urgency, a situation, and a background too.
 
 ## The inbox
 
@@ -90,7 +90,7 @@ The Gates and Asks that wait for you, in every project, form one queue:
 2. In each level, the Gates with a deadline come first, the earliest first.
 3. Then the other Gates, the oldest first.
 
-A row of bars at the top shows the queue, one bar for each Gate, in the color of its level. The Gate in focus starts with how soon it needs you: its level, its deadline, and the option that Night Shift picks then.
+A row of bars at the top shows the queue. Each Gate has one bar, in the color of its level. The Gate in focus starts with how soon it needs you. It shows its level, its deadline, and the option that Night Shift picks then.
 
 - **Answered** shows the Gates that closed, by day, for 90 days. Each one shows the option it took, who chose it, and the status of the run now. Open one to see the note, every option it offered, and what it asked.
 - **Sleeping** shows the runs that wait for a usage limit or the network. They continue by themselves.
@@ -111,7 +111,7 @@ A Gate sends a notification only for the levels that you choose. Go to **Setting
 
 In a run with parallel branches, a Gate can open while a step on another branch still works. The inbox then shows that the run is busy. You can send your answer now. It shows as sent, and the Gate takes it when that step ends. If the Gate cannot take it, Night Shift says why on the Gate or on the run page.
 
-While a Gate waits for you, the other branches go on. A Wait on another branch wakes at its time, or when its signal comes. To send that signal, choose **Send signal** on the run page. When you answer one of two Gates, its branch goes on, and the other Gate keeps waiting. One exception: a Wait beside a Subflow that waits at a Gate wakes after you answer that Gate.
+While a Gate waits for you, the other branches continue. A Wait on another branch wakes at its time, or when its signal comes. To send that signal, choose **Send signal** on the run page. When you answer one of two Gates, its branch continues, and the other Gate still waits. One exception: a Wait beside a Subflow that waits at a Gate wakes after you answer that Gate.
 
 ## Advanced: answer from a terminal
 

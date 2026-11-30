@@ -22,7 +22,7 @@ New to Night Shift? Read these pages in this order:
 | [Gates and the inbox](Gates-and-the-inbox.md) | Answer what waits for you, and choose when your phone tells you. |
 | [Knowledge](Knowledge.md) | Give your agents notes, web pages, and documents to read. |
 | [Community flows](Community-flows.md) | Import a flow that another person made, or share yours. |
-| [Ideas](Ideas.md) | Find a flow that nobody has built yet. |
+| [Ideas](Ideas.md) | Find a flow that nobody built yet. |
 | [Phone app](Phone-app.md) | Answer Gates and follow your runs from your phone. |
 | [Troubleshooting](Troubleshooting.md) | Find what a message means, and how to fix it. |
 
@@ -39,7 +39,7 @@ New to Night Shift? Read these pages in this order:
 
 Night Shift is pre-alpha. It changes fast. Expect breaking changes to the flow format and the database.
 
-Night Shift has run a real project every night since 2026-10-16.
+Night Shift runs a real project every night, since 2026-10-16.
 
 ## More docs
 

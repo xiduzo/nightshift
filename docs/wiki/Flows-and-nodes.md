@@ -71,7 +71,7 @@ flowchart LR
 | **Decision** | Picks one of its options. A person picks it in a **Gate**, a rule picks it in a **Branch**, or a model picks it. |
 | **Value** | Makes data that matches a JSON schema, from a rule, a model, or a person. A person gets an **Ask**: a form in the inbox. |
 | **Convert** | Turns CSV, YAML, XML, a feed or a Markdown table into JSON, and JSON back into text. It also turns HTML into plain text. It uses no model. |
-| **Wait** | Waits for a duration, a time, a command that passes, a signal, the first of a signal and a command, or a URL that answers. |
+| **Wait** | Waits for a duration, a time, a command that passes, a signal, or a URL that answers. It can also wait for the first of a signal and a command. |
 | **Subflow** | Runs another flow or a kit, once or once per item in a list. |
 | **Join** | Waits for the branches that run at once: all of them, or the first. The first stops the others. |
 | **Lease** | Lets one run at a time do the next steps, for example one deploy at a time. Runs on other computers of the Space take turns too. |
@@ -89,7 +89,7 @@ An Agent node runs one agent session with a prompt. Example: "Read these support
 - **Skill.** Optional. With a skill, the agent gets `/<skill> <prompt>`.
 - **Outcomes.** By default `pass` and `fail`. You can declare your own outcomes, such as `found` and `noise`. The agent picks one at the end.
 - **Output.** Optional. The shape of the data that the step gives. See [Data shapes](#data-shapes).
-- **Ask a person.** An agent that needs input opens a Gate. Your answer goes back to the same session.
+- **Ask a person.** An agent that needs input opens a Gate. Your answer returns to the same session.
 - **Backups.** Profiles on other computers that take the step when its computer is offline. See [Backups](Agents-and-profiles.md#backups).
 
 Later nodes read `{{<node>.output}}`, the final message of the agent. With an output shape, they read `{{<node>.data}}`.
@@ -105,7 +105,7 @@ A cascade lets a step climb from a cheap helper to a strong one. The step tries 
 
 Example: the `implement-and-check` starter is one Agent with a cascade. Sonnet tries up to 3 times, then Opus. After each try, a check runs. A try holds only when the check passes.
 
-A Decision or a Value that a model decides can have a cascade too. When the model is less sure than the confidence that you set, the choice goes to the next tier: a stronger model, or you.
+A Decision or a Value that a model decides can have a cascade too. When the model is less sure than the confidence that you set, the choice goes to the next tier. That tier is a stronger model, or you.
 
 For scripts: the prompt can read the current try as `{{cascade.tier}}`, `{{cascade.try}}`, and `{{cascade.previous}}`. Nodes and inputs cannot use the name `cascade`.
 
@@ -144,7 +144,7 @@ On a Host, a Web request reaches public addresses only. To let it reach the Host
 For scripts:
 
 - In a JSON body, put each template in quotes: `"{{plan.data.tasks}}"`. A quoted template that is one reference keeps its JSON value.
-- Only the node's own text fills in secrets. A value that a template gives is never filled in, so data from a webhook cannot read your secrets.
+- Only the node's own text fills in secrets. Night Shift does not fill a value that a template gives. So data from a webhook cannot read your secrets.
 
 ### Tool
 
@@ -181,7 +181,7 @@ Each choice makes a Model Profile: `local` or `jev`. You find Model Profiles in 
 
 - A node can name its own decider in a Model Profile.
 - A node that names no decider runs on the [Decider](Agents-and-profiles.md#night-shifts-agents) that you chose in Settings. Without a choice, it runs on TypeSafe Jev.
-- New Decision nodes start on your choice. Until you choose, they start on TypeSafe Jev when its key is saved, else on Ollama.
+- New Decision nodes start on your choice. Until you choose, they start on TypeSafe Jev when it has a key, else on Ollama.
 
 When a step needs an Ollama model that is not on this computer, open its Model Profile and choose **Download**.
 
@@ -277,7 +277,7 @@ A **Lease** lets one run at a time do the next steps. Example: one deploy at a t
 - Runs on other computers of the Space take turns too.
 - The run keeps the lease until it leaves the node's scope or ends.
 
-A **Service** starts a process for the next steps, such as a Docker Compose stack, a dev server, or a model server. It stops the process when the run leaves its scope. It is ready when a command exits 0, or when a URL answers with a 2xx status. See [Services](https://github.com/xiduzo/nightshift/blob/main/docs/deploy/services.md).
+A **Service** starts a process for the next steps. Examples are a Docker Compose stack, a dev server, and a model server. It stops the process when the run leaves its scope. It is ready when a command exits 0, or when a URL answers with a 2xx status. See [Services](https://github.com/xiduzo/nightshift/blob/main/docs/deploy/services.md).
 
 ### End
 
@@ -308,7 +308,7 @@ To keep a value for the next run, give a variable **Keep between runs**. Each ru
 
 ### Data shapes
 
-A shape says what data holds: text, a number, yes or no, a choice, a file, a list, or a record with named fields. With a shape, the editor knows which fields a later node can read.
+A shape says what data holds. Data can be text, a number, yes or no, a choice, a file, a list, or a record with named fields. With a shape, the editor knows which fields a later node can read.
 
 You set the shape in the **Output** of an Agent, a Value, a Command, or a Tool. A Web request has a **Body shape**. A Convert node gives the shape of its format. A flow output can have a type too, so the node that calls the flow knows what it holds.
 
@@ -317,9 +317,9 @@ You do not have to write a shape. When a node has none, Night Shift takes it fro
 - **Confirm** keeps the shape as it is. An edit, or an applied **Suggest**, confirms it too.
 - An inferred shape only warns. The run shows the warning and continues.
 - A shape that you wrote or confirmed holds every run. When the data does not fit, an Agent, a Command, a Tool, or a Web request stops with an error. A Value or a Convert ends on `fail`.
-  An Agent sees the shape when it reports. When its data does not fit, Night Shift tells the agent what is wrong, and the agent fixes it in the same session.
+  An Agent sees the shape when it reports. When its data does not fit, Night Shift tells the agent what is wrong. The agent then fixes it in the same session.
 - When a template reads a field that the shape does not have, such as `{{planner.data.taks}}`, the editor shows a warning. The run still starts.
-- When a flow output does not fit the type that you set, the Subflow node that called the flow stops with an error. A Subflow that runs once per item fails only that item. An empty output fits every type.
+- A flow output can fail to fit the type that you set. Then the Subflow node that called the flow stops with an error. A Subflow that runs once per item fails only that item. An empty output fits every type.
 - A flow output without a type gets one from the first run that calls the flow.
 - A Tool takes the shape that its MCP server gives for the tool's answer, marked as inferred.
 - A kit and a **Quick run** keep no shape.
@@ -336,13 +336,13 @@ An Agent, a Command, or a Value scores the run with `scores` in its data: `{"sco
 
 ## The editor
 
-- **Add a node.** Click the canvas and press **Tab**, or double-click an empty spot. The grid of all nodes opens, by family. Type what you need, such as "http", "approve", or "csv", and press **Enter** for the first match, or click a node. The grid button on the left of the canvas opens it too. Below that button are the nodes you added last.
+- **Add a node.** Click the canvas and press **Tab**, or double-click an empty spot. The grid of all nodes opens, by family. Type what you need, such as "http", "approve", or "csv". Then press **Enter** for the first match, or click a node. The grid button on the left of the canvas opens it too. Below that button are the nodes you added last.
 - **Drag a node.** Drag a node from the grid or from the left of the canvas, and drop it where you want it. Kits and Value presets drag too.
 - **Add a node after another.** Select a node first. Then add a Branch, a Value, a Value preset, a Since last run, or a Convert. It goes after the selected node and reads its output. An edge comes from the first free outcome of that node.
 - **Connect two nodes.** Drag from the dot of an outcome to the next node.
 - **Set the start.** Select a node, and choose ▶ (**Start the run here**) at the top of its panel.
 - **Families.** Each family of nodes has its own color: **Do** (Agent, Command, Tool, Web request), **Decide** (Gate, Branch), **Shape** (Value, the Value presets, Since last run, Convert), **Hold** (Wait, Lease, Service), and **Compose** (Subflow, Join, End).
-- **Kits.** Each family in the grid shows its kits after its nodes. The search finds them too. The kits of Compose include your own: the flows that another flow already runs, also in the other projects of your Space. When you pick a flow of another project, Night Shift copies it into this project first. In a project without a folder, you cannot pick a kit or a flow that needs a folder.
+- **Kits.** Each family in the grid shows its kits after its nodes. The search finds them too. The kits of Compose include your own: the flows that another flow already runs. They include such flows of the other projects of your Space too. When you pick a flow of another project, Night Shift copies it into this project first. In a project without a folder, you cannot pick a kit or a flow that needs a folder.
 - **Last output.** After the first run, each node shows what it gave in the newest run, in one line at its bottom. A node that runs now shows **Running**. A node that the run did not reach shows **Not in the last run**.
 - **Results.** The **Results** tab of a node shows each output field, with its shape. **Open the run** opens that run at the step. The template variables show their values from the newest run too.
 - **Data links.** Select a node to see dotted lines to the nodes that it reads and the nodes that read it. The label on a line names what it reads, such as `data.tasks`.
@@ -372,7 +372,7 @@ Know these limits before you test:
 
 - **A skipped Gate does not ask.** The steps after it run for real, also a send or a publish.
 - **A pinned output is what the step gave, not the files that it changed.** A later step that reads those files does not find them.
-- A test run keeps nothing for the next run: no kept variables, and no memory of a Since last run node.
+- A test run keeps nothing for the next run. It leaves no kept variables, and no memory of a Since last run node.
 - An End, a Join, a Lease, and a Service always run. A test run takes at most 50 pins and skips.
 - Your pins and skips stay in this browser. A schedule, a webhook, and the Flows page never use them.
 
@@ -400,7 +400,7 @@ A kit is a small flow that comes with Night Shift, for a common step. Examples: 
 
 To change a kit, copy it into the project. The copy is a flow of your own.
 
-Night Shift has no app catalog. A flow reaches an app through a command such as `gh`, `acli`, or `curl`, a web request, or a tool of the agent. The kits wrap common steps.
+Night Shift has no app catalog. A flow reaches an app through a command, a web request, or a tool of the agent. Examples of commands are `gh`, `acli`, and `curl`. The kits wrap common steps.
 
 <!-- generated:kits: bun run docs:reference writes this table from the code. Do not edit it here. -->
 | Kit | Family | Does | Inputs |

@@ -1,6 +1,6 @@
 # Runs and schedules
 
-A run is one time that a flow runs, from start to end. This page tells you how to start a run, follow it, and stop it. It also tells you how to run a flow at set times with a schedule, and how to see how your flows do.
+A run is one time that a flow runs, from start to end. This page tells you how to start a run, follow it, and stop it. It also tells you how to run a flow at set times with a schedule. The last part tells you how to see how your flows do.
 
 New to flows? Read [How Night Shift works](How-Night-Shift-works.md) first.
 
@@ -91,7 +91,7 @@ On the same page, you change, pause, or remove a schedule. You can also choose w
 How a schedule behaves:
 
 - **One run at a time.** A schedule does not start while its last run still runs.
-- **A missed time still starts** when Night Shift comes back within **Start late up to**. The default is 15 minutes. You can set up to 7 days. The run gets the time it was due as `{{run.due_at}}`.
+- **A missed time still starts** when Night Shift returns within **Start late up to**. The default is 15 minutes. You can set up to 7 days. The run gets the time it was due as `{{run.due_at}}`.
 - **After that time,** Night Shift skips the run. It tells the people of the Space that the schedule did not start.
 - **Pause tonight** and **Run now** are on the phone too. See [Phone app](Phone-app.md).
 
@@ -117,7 +117,7 @@ curl -X POST "<address>" \
   -d '{"topic": "electric cargo bikes"}'
 ```
 
-A webhook can also wake a Wait node with a signal, for example when a build is done or a reply arrives. That webhook shows with the flow whose Wait listens for the signal.
+A webhook can also wake a Wait node with a signal. For example, when a build is done or a reply arrives. That webhook shows with the flow whose Wait listens for the signal.
 
 [Start a flow from another tool](https://github.com/xiduzo/nightshift/blob/main/docs/deploy/triggers.md) tells how to sign a call, filter calls, and reach a Host from outside.
 
@@ -128,7 +128,7 @@ A test run tries one part of a flow. You start it in the flow editor, with pinne
 - A pinned or skipped step does not run. It takes no time and costs nothing. The other steps run for real.
 - A test run keeps nothing for the next run. It writes no kept variables, and a Since last run node does not remember what it saw.
 - Each list of runs shows a test run with a **Test run** badge. The run page does not ask whether it was useful.
-- A test run counts only in what a project spent. Home, the project page, [Flow health](#flow-health), and the icon of the project in the sidebar leave it out.
+- A test run counts only in what a project spent. Home, the project page, [Flow health](#flow-health), and the icon of the project in the sidebar do not count it.
 
 ## See how your flows do
 
@@ -136,7 +136,7 @@ A test run tries one part of a flow. You start it in the flow editor, with pinne
 
 Home is a short note about all your projects. Read it from top to bottom.
 
-- **The heading** says how many flows need a look. When you come back, it says how many are new since your last look.
+- **The heading** says how many flows need a look. When you return, it says how many are new since your last look.
 - **The line under it** says how often your flows needed you without a plan, this week and last week. See [Needed you, with and without a plan](#needed-you-with-and-without-a-plan).
 - **Needs a look** lists each flow that does not do what it usually does. For example, its last runs failed, or found nothing to do, or cost more or took longer than usual. Night Shift learns what is usual from the runs of the flow. You set no limits.
 - **What came out** lists the latest report of each flow from the last 7 days.
@@ -146,7 +146,7 @@ To look at a flow under **Needs a look**:
 1. Choose **Look**. A panel shows what is unusual, and what is usual for this flow.
 2. If a run failed, choose **Ask why**. An agent reads the run and tells you what went wrong.
 3. Choose **Open the run** or **Open the flow** to fix the cause.
-4. Choose **Looked at it**. The flow folds to one line. It comes back when the problem starts again.
+4. Choose **Looked at it**. The flow folds to one line. It returns when the problem starts again.
 
 A flow stays under **Needs a look** until it does its usual work again. When its last 2 runs failed, your phone and your other screens get one notification. That notification follows **Push for** Now and your quiet hours. Home keeps your last look in this browser. Another browser starts fresh.
 
@@ -173,7 +173,7 @@ A flow with fewer than 3 runs that ended has no level yet.
 
 ### Flow health
 
-The page of a project shows one row for each flow. A row shows the level, the last runs, the times it needed you without a plan, and how steady the runs are. The number at the top compares with the same days before. Choose 7, 30, or 90 days.
+The page of a project shows one row for each flow. A row shows the level, the last runs, and the times it needed you without a plan. It also shows how steady the runs are. The number at the top compares with the same days before. Choose 7, 30, or 90 days.
 
 **Predictability** shows two strips: the time of a run, and the cost of a run. Each strip compares the finished runs with a usual run of that flow. A short strip means that you can predict the next run. The color says how steady the runs are:
 
@@ -189,7 +189,7 @@ An icon after the name of a flow means that the flow needs a look. Point at the 
 A row with an arrow opens. It shows what your changes to the flow did, and what to change next:
 
 - **The timeline** shows the runs over twice the days that you chose. A green dot finished, a red dot did not. A ring means that the run needed you without a plan. A mark shows each change of the flow. Point at a mark to see what changed. Select a dot to open its run.
-- **Before and after** compares the runs since your last change with the 10 runs before it. It also compares the days that you chose with as many days before. An arrow shows a number that moved by 10% or more: green when it got better, red when it got worse.
+- **Before and after** compares the runs since your last change with the 10 runs before it. It also compares the days that you chose with as many days before. An arrow shows a number that moved by 10% or more. It is green when the number got better, and red when it got worse.
 - **The next change to try** lists what the runs show, the most important first. Each line says what to do and why. **Improve with an agent** opens the flow with a chat. The agent reads the run and proposes a change. You decide whether to apply it.
 
 Saves less than 30 minutes apart count as one change. A save that only moves nodes on the canvas is no change. After you change a flow, the table shows the effect when the next runs end. Make one change at a time. Then you can see what each change did.
@@ -224,7 +224,7 @@ Click a row to see what each step costs per run, and the ways to save on that fl
 
 ### Run policy
 
-The run policy keeps a run without you safe. Each flow can set its own limits. A limit that the flow leaves out comes from **Settings → Run policy** of the computer.
+The run policy keeps a run without you safe. Each flow can set its own limits. A limit that the flow does not set comes from **Settings → Run policy** of the computer.
 
 | Limit | What it does |
 | --- | --- |
@@ -249,7 +249,7 @@ A run of a [project without a folder](Get-started.md#a-project-without-a-folder)
 
 An End node can read the report from a file that a step wrote, such as `report.md`.
 
-- When the computer with the file is offline, the End node waits for it as long as the **Network** limit of the [run policy](#run-policy). Then the run ends without a report.
+- When the computer with the file is offline, the End node waits for it. It waits as long as the **Network** limit of the [run policy](#run-policy). Then the run ends without a report.
 - When the steps run on two computers, the End node reads the file on one of them. That is the computer of the last step that worked in the project.
 - In a project without a folder, the End node reads the folder on the computer of the run. A file that a step wrote on another computer is not there.
 
@@ -257,13 +257,13 @@ An End node can read the report from a file that a step wrote, such as `report.m
 
 Night Shift removes old runs for you. **Clean up old runs** in **Settings** turns this on or off. It is on by default.
 
-- A day after a run ends, Night Shift removes the copy of your project for that run, and its branches on this computer.
+- A day after a run ends, Night Shift removes the copy of your project for that run. It also removes the branches of the run on this computer.
 - Work that is saved nowhere else stays hidden first. That is changes that are not committed, and commits that are not on the remote or in your main branch. Your list of branches does not show it. Night Shift keeps this work for 30 days after the run ends. Then it goes too.
 - Work that you merged counts as saved, also with a squash merge or a rebase merge.
 - Branches on the remote stay. Night Shift does not delete or push them.
 - A run that runs, waits at a Gate, or sleeps keeps all of it.
 
-To get the work of a run back, resume it or run it again from a step. When the copy is gone, **Resume** and **Run again from here** make it again first. The run page tells you where the work comes from. That is the branch of the run, the work that Night Shift kept, or the branch on the remote. Without any of them, the copy starts where the run started. When the 30 days of kept work are over, the step fails and tells you that the work is gone. Start a new run to do the work again.
+To restore the work of a run, resume it or run it again from a step. When the copy is gone, **Resume** and **Run again from here** make it again first. The run page tells you where the work comes from. That is the branch of the run, the work that Night Shift kept, or the branch on the remote. Without any of them, the copy starts where the run started. When the 30 days of kept work are over, the step fails and tells you that the work is gone. Start a new run to do the work again.
 
 ### Branches and the remote
 

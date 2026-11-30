@@ -7,31 +7,31 @@ description: Write, change and check Night Shift flows through the `nightshift` 
 
 Night Shift runs flows: graphs of steps (agents, shell commands, tools, decisions) that do a project's work without a person watching. This skill tells you how to write a flow that Night Shift accepts.
 
-Night Shift keeps flows, schedules and profiles as its own data, not as files in the project's folder (ADR 2). You read and save a flow only through Night Shift's tools: `get_flow` and `nightshift flows get` give the flow as Night Shift keeps it, and `save_flow` and `nightshift flows save` save one. Each save is a new revision. Never write or commit a file in a `.nightshift/` folder, and do not take such a file as the flow the person has. You may read a JSON file that the person gives you, such as a starter flow, and save it with `save_flow` or `nightshift flows import`.
+Night Shift keeps flows, schedules and profiles as its own data, not as files in the project's folder (ADR 2). You read and save a flow only through Night Shift's tools. `get_flow` and `nightshift flows get` give the flow as Night Shift keeps it, and `save_flow` and `nightshift flows save` save one. Each save is a new revision. Never write or commit a file in a `.nightshift/` folder, and do not take such a file as the flow the person has. You may read a JSON file that the person gives you, such as a starter flow, and save it with `save_flow` or `nightshift flows import`.
 
 ## How to work
 
 1. **Read before you write.** Read the flows the project has with `list_flows` and `get_flow` of the `nightshift` MCP server. Reuse a flow with a Subflow (`call`) node instead of copying its steps.
 2. **Look names up, do not invent them.** A node may name an Agent Profile, a connection, a CLI tool, a skill or another flow. Use only ones that exist: `list_profiles`, `list_tools` and `list_skills` of the `nightshift` MCP server, or ask the person.
 3. **Draw the whole flow.** Write the complete JSON document, not a patch: it replaces the flow. Keep the ids, positions and Sections of what you do not change, so the person sees a small diff. Place a new node next to the nodes it connects to.
-4. **Keep it tidy in Sections.** Group a flow of more than about six nodes into Sections, one per phase of the work, and put a new node in the Section of its phase. See Sections below.
+4. **Keep it tidy in Sections.** Group a flow of more than about six nodes into Sections, one per phase of the work. Put a new node in the Section of its phase. See Sections below.
 5. **Check it.** Send it to `check_flow` and fix every error, and every warning about a Section. Another warning can stay when it is on purpose (an outcome that ends the run). Without the MCP server, follow the checklist below, then save it with `nightshift flows save`: it prints the flow's problems.
 6. **Hand it over.** In the flow editor, `propose_flow` shows it to the person, who applies or discards it. In a terminal, `save_flow` saves it. A save is an edit of the flow, like a save in the editor. Never save over a flow the person did not ask you to change.
 
 Ask the person when the goal is not clear: what starts the flow, what it must make, and where a person must approve.
 
-In the flow editor, `get_draft` gives the flow as the person has it now, saved or not: base every change on it. To fix a flow after a failed run, call `get_run` first (the run's status, its steps and the end of the failed step's transcript), explain what went wrong, then propose the change that prevents it.
+In the flow editor, `get_draft` gives the flow as the person has it now, saved or not: base every change on it. To fix a flow after a failed run, call `get_run` first (the run's status, its steps and the end of the failed step's transcript). Explain what went wrong. Then propose the change that prevents it.
 
 In a terminal, the `nightshift` MCP server (`nightshift mcp`) has these tools. Night Shift must run on this computer.
 
 - `list_projects`: the projects, with the one of your folder marked `current`. Every other tool works in that project, or in the one you name in `project`.
 - `list_flows`, `get_flow`, `list_profiles`, `list_tools`, `list_skills`, `check_flow`: as in the editor. Give `check_flow` the `name` you will save under.
-- `save_flow` (`name`, `flow`): checks the flow and saves it. A flow with errors is refused.
+- `save_flow` (`name`, `flow`): checks the flow and saves it. Night Shift refuses a flow with errors.
 - `start_run` (`flow`, `inputs`): starts a saved flow on this computer, and gives the link where the person follows it.
 - `list_runs` (`status`, `since`, `limit`), then `get_run` (`run`): what a run did, its cost and pull request, and where it failed.
 - `stop_run` (`run`, `when`: `now` or `after-step`): stops a run. Stop one only when the person asked you to.
 - `needs_me`: the Gates that wait for a person, in every project, with the question and the options.
-- `answer_gate` (`gate`, `option`, `note`): answers one of them, and the run goes on. Answer only with the option the person chose.
+- `answer_gate` (`gate`, `option`, `note`): answers one of them, and the run continues. Answer only with the option the person chose.
 - `search_knowledge` (`query`, `limit`): the files of the project's knowledge (a wiki, web pages, work items) that best match the words, each with its path, title and an excerpt. Every word must match, else some of them. `"a phrase"` keeps words together, `word*` matches a start.
 - `read_knowledge` (`path`): one file of the knowledge, by the path `search_knowledge` gives.
 

@@ -38,7 +38,7 @@ and Walker. An answer is not a run. It has no Walker, no steps and no events.
    its cursors. An older Host has no `sync.answerCosts`: the rows wait on the Device.
 6. **A Space move takes the cost of its Projects along** (`spaceMoveBatch`). A moved row
    takes the Project's id and the Person's id of the new Space. It loses the number and
-   the receipt of the Host it came from, so it reaches the Host of its new Space as a
+   the receipt of the Host it came from. So it reaches the Host of its new Space as a
    new row. A split takes only the answers of the computer that leaves. A cost with no
    Project stays.
 7. **A Space that left takes its records with it** (`forgetSpaceRows`).

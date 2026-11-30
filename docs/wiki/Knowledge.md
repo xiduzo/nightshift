@@ -1,6 +1,6 @@
 # Knowledge
 
-Knowledge is what your agents read besides the project files: notes, web pages, documentation, work items. Use it to give an agent the background that it needs, such as your style guide, a product manual, or the reports of earlier runs.
+Knowledge is what your agents read besides the project files: notes, web pages, documentation, work items. Use it to give an agent the background that it needs. Examples are your style guide, a product manual, and the reports of earlier runs.
 
 Each project has its own knowledge. Night Shift keeps it outside the project folder. Every computer of the project's Space sees the same files.
 
@@ -24,14 +24,14 @@ To give your agents a web page, a feed or a file:
 2. Paste the link. You can paste more than one, and add words around them.
 3. Wait for the row of each link. It shows what Night Shift found there.
 4. For a page in a folder of more pages, choose **How much**: just this page, or the pages of its folder.
-5. Choose **How often** Night Shift checks it for changes, or **Only now**. A feed is checked every day, the rest every week.
+5. Choose **How often** Night Shift checks it for changes, or **Only now**. Night Shift checks a feed every day, and the rest every week.
 6. Press Enter.
 
 Night Shift reads the links now, and adds each one as a source. **All knowledge** shows the files.
 
-Some links Night Shift cannot read: a page that asks you to sign in, a page that shows its text only in a browser, or a video. The row then offers **Let an agent fetch it**, or **Get the transcript** for a video. Turn it on to let an agent fetch it with its own tools. An agent costs money, so it is never on by default.
+Night Shift cannot read every link. It cannot read a video, or a page that asks you to sign in. It also cannot read a page that shows its text only in a browser. The row then offers **Let an agent fetch it**, or **Get the transcript** for a video. Turn it on to let an agent fetch it with its own tools. An agent costs money, so it is never on by default.
 
-To give your agents something that has no link, such as the meeting notes in your shared drive, describe where it is. Then turn on **Let an agent fetch this from where it lives**.
+Some things have no link, such as the meeting notes in your shared drive. To give your agents such a thing, describe where it is. Then turn on **Let an agent fetch this from where it lives**.
 
 ## Add a source
 
@@ -70,7 +70,7 @@ With **Follow links** on, three more fields set how much to copy:
 - **Most pages**: at most 500.
 - **Links away**: how far to go from your pages.
 
-Night Shift reads one page at a time, so 100 pages take about 15 minutes. A page that did not change since the last sync keeps its copy. It skips images, PDFs, and the pages that the site asks readers to skip. A page that cannot be read does not stop the others. A page that left the site leaves the knowledge at the next full sync. When a sync stops at **Most pages**, it removes nothing.
+Night Shift reads one page at a time, so 100 pages take about 15 minutes. A page that did not change since the last sync keeps its copy. It skips images, PDFs, and the pages that the site asks readers to skip. A page that Night Shift cannot read does not stop the others. A page that left the site leaves the knowledge at the next full sync. When a sync stops at **Most pages**, it removes nothing.
 
 ### Page reader
 
@@ -110,7 +110,9 @@ For scripts: every Command step, and every command that an agent runs, finds the
 
 An agent can propose a short note about the project that helps the next agent, such as "The client writes prices in euros". A proposed note waits for you. No agent reads it until you keep it.
 
-Each agent step that reads the knowledge gets the notes that you kept before it starts, and follows them. A note can hold for the whole project, for one flow, or for one step of a flow. A note that an agent proposed in a run holds for the flow of that run when you keep it, so the agents of your other flows do not get it. A note that you write holds for the whole project. A step gets at most 12 notes: first the notes for that step, then the notes for its flow, then the notes for the project, the newest first. So keep each note short. The older notes stay in the knowledge, where an agent can still find them with a search. A step whose **Knowledge** is **Never** gets no notes. A step with **Only some folders** gets them only when you pick the `learnings/accepted` folder.
+Each agent step that reads the knowledge gets the notes that you kept before it starts, and follows them. A note can hold for the whole project, for one flow, or for one step of a flow. An agent proposes a note in a run. When you keep it, the note holds for the flow of that run. So the agents of your other flows do not get it. A note that you write holds for the whole project.
+
+A step gets at most 12 notes. The order is: the notes for that step, then for its flow, then for the project, the newest first. So keep each note short. The older notes stay in the knowledge, where an agent can still find them with a search. A step whose **Knowledge** is **Never** gets no notes. A step with **Only some folders** gets them only when you pick the `learnings/accepted` folder.
 
 **Learnings to check** on the Knowledge page shows one note at a time. **Applies to** on the note shows where it holds. To keep it for another flow, another step or the whole project, choose that there before you answer. The bar at the bottom of the page shows how many are left, and the answers:
 
@@ -130,7 +132,7 @@ When a flow or a step of a note no longer exists, the page says so. Choose where
 
 When you tell a note, **Applies to** under the box sets where it holds. It starts at the whole project.
 
-Each answer is saved at once. To keep or delete all the notes of one step together, open the **Review** page from the **Knowledge** menu. There the keys are K, D, and S.
+Night Shift saves each answer at once. To keep or delete all the notes of one step together, open the **Review** page from the **Knowledge** menu. There the keys are K, D, and S.
 
 The starter flow `review-learnings` asks you the same in a Gate. Schedule it to check the notes once a week. A note that changes a note you kept stays after **Keep** there. Decide it on the Knowledge page.
 
@@ -138,14 +140,14 @@ The starter flow `review-learnings` asks you the same in a Gate. Schedule it to 
 
 To see the notes that your agents get, open the **Knowledge** menu at the top, and choose **Kept notes**. The page groups the notes by where they apply: the whole project, a flow, or a step. Each note shows who kept or told it, and how many steps got it in the last 30 days.
 
-A note also has one line for each flow that got it. The line compares the runs of that flow since the first run that got the note with the 10 runs before it:
+A note also has one line for each flow that got it. The line counts the runs of that flow since the first run that got the note. It compares them with the 10 runs before it:
 
 - "nightly: 8 of 10 runs finished since this note. Before: 5 of 10."
 - "nightly: too few runs to compare. 2 since this note, 10 before." Night Shift compares only when each side has 3 runs or more.
 
 **Flow changed too** means that you also changed the flow in that time. Then the difference can come from your change, not from the note. The numbers do not say that a note is right or wrong. You decide whether to keep it, change it or retire it.
 
-When you open a flow on the project page, the timeline also shows the first run that got each kept note. A second table under **Before and after** compares the runs before and since the note.
+The timeline of a flow on the project page also shows the first run that got each kept note. A second table under **Before and after** compares the runs before and since the note.
 
 A step gets at most 12 notes, the closest first. So retire a note that is no longer true:
 
@@ -168,13 +170,15 @@ The Knowledge page shows how many notes have a label, on the **Kept notes** butt
 
 ### Notes from runs
 
-Night Shift also looks back at a run that needed a fix or your answer. For example, a step failed and a later try worked, or you answered a Gate and wrote why. It also reads the last runs of the same flow. So it sees a step that fails night after night, and a Gate where you give the same answer each time. For such a Gate it proposes a note that states your rule. It never proposes that an agent answers the Gate for you. The **Learner** then proposes at most five notes. It can also propose to replace or retire a note that you kept, when a run shows that the note is wrong. Each note links to its run. A run that went well costs nothing.
+Night Shift also checks a run that needed a fix or your answer. For example, a step failed and a later try worked, or you answered a Gate and wrote why. It also reads the last runs of the same flow. So it sees a step that fails night after night. It also sees a Gate where you give the same answer each time. For such a Gate it proposes a note that states your rule. It never proposes that an agent answers the Gate for you.
+
+The **Learner** then proposes at most five notes. When a run shows that a note that you kept is wrong, it can propose to replace or retire it. Each note links to its run. A run that went well costs nothing.
 
 To stop these notes for a project, open **Review** and turn off **Learn from runs**. This holds for every computer of the Space. To choose which agent or model writes them, see [Night Shift's agents](Agents-and-profiles.md#night-shifts-agents).
 
 ## Search
 
-**Ask** on the Knowledge page and the search on the Files page find a file by its words. When Ollama runs, search also finds a section by its meaning, so a question in other words finds the answer too. Your agents use the same search.
+**Ask** on the Knowledge page and the search on the Files page find a file by its words. When Ollama runs, search also finds a section by its meaning. So a question in other words finds the answer too. Your agents use the same search.
 
 To search by meaning on your own computer:
 
@@ -190,7 +194,7 @@ The Map shows the files, the topics that they share, and the links between them.
 
 ## Advanced
 
-[docs/knowledge.md](https://github.com/xiduzo/nightshift/blob/main/docs/knowledge.md) tells how the knowledge syncs between computers, how search works, and how it is measured.
+[docs/knowledge.md](https://github.com/xiduzo/nightshift/blob/main/docs/knowledge.md) tells how the knowledge syncs between computers, how search works, and how Night Shift measures it.
 
 Each source is a flow that runs a kit. You can run the same kits from your own flows:
 

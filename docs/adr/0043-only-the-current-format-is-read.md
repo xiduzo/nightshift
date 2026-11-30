@@ -52,3 +52,30 @@ ran.
 - A profile that still has the old `tools` setting loses that setting. No install has one.
 - The undo is the build before this one: nothing is rewritten, so it reads all of it again.
   Only an open run that a start ended keeps its end.
+
+## Added 2026-11-30, from the comments of the code
+
+A flow has one version, and a new version is a cost for every install. Some new fields
+change nothing for a Night Shift that does not know them.
+
+4. **An optional field does not raise the flow version.** A field that a Night Shift without
+   it can ignore is optional, and the flow version stays the same. A flow without the field
+   keeps its file as it is. A new field raises the flow version only when a Night Shift
+   without it would run the flow in a different way.
+5. **Four fields follow this rule.**
+   - `devices` of a flow. The Devices that run the steps of the flow, the first one first
+     (ADR 17). Without a list a run goes to the Host.
+   - `sections` of a flow. Frames around nodes, for the editor only.
+   - `variables` of a flow. A flow without variables keeps its file.
+   - `lockScreen` of a Gate. A file without it reads as false.
+6. **`lockScreen` lets a person answer a Gate from the lock screen.** The field is for a
+   Gate `by: "person"` with exactly two options, because the notification has two buttons.
+   Its notification on a phone shows Approve (the first option) and Reject (the second).
+   Without it, the notification opens the app. The app checks it is you before the answer
+   goes. The person makes this choice for each Gate. The default keeps the check of the
+   person.
+
+Where:
+
+- `packages/flows/src/flow/schema/flow.ts`
+- `packages/flows/src/nodes/decide/decision.ts`

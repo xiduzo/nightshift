@@ -24,8 +24,8 @@ slice or another package.
 
 ## Decision
 
-1. **A use case decides.** It decides at least one of these: who may act, a refusal, the
-   order of several effects, or a value that a rule of the domain computes.
+1. **A use case decides.** It decides at least one of these. The choices are who may act, a
+   refusal, the order of several effects, or a value that a rule of the domain computes.
 2. **A forward is no use case.** A function that passes its request to one port call, and
    does nothing else, does not sit in `application/`. The `wire.ts` of the slice gives that
    call. The wire returns a port type or a part of it, never an adapter. The name and the

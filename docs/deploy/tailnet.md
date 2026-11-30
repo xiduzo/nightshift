@@ -12,7 +12,7 @@ because this computer has no `tailscale` CLI.
 
 ## 1. Prepare the tailnet
 
-1. Install Tailscale on the Host and log in
+1. Install Tailscale on the Host and sign in
    ([tailscale.com/download](https://tailscale.com/download)). On Linux:
 
    ```bash

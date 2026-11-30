@@ -26,7 +26,7 @@ once per project.
 3. **A Space has secrets.** Every step of a run in the Space can read them, on any
    Device. This also holds for a personal Space. The Host that keeps the Space keeps
    the values, encrypted with the key of ADR 13. The access rules are those of a
-   Project secret: a Member sees the names, and a Member whose role saves Flows sets,
+   Project secret. A Member sees the names. A Member whose role saves Flows sets,
    moves and removes them.
 4. **The Person's scope wins.** A `${NAME}` reads Personal, then the Space, then the
    Project, then this computer, then the environment.

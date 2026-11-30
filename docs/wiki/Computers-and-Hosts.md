@@ -1,6 +1,6 @@
 # Computers and Hosts
 
-Night Shift runs on your own computer. One computer is enough to start. This page tells you how to save secrets, and when and how to add a Host: Night Shift on a computer that is always on.
+Night Shift runs on your own computer. One computer is enough to start. This page tells you how to save secrets, and when and how to add a Host. A Host is Night Shift on a computer that is always on.
 
 ## Do you need a Host?
 
@@ -11,7 +11,7 @@ You do not need a Host to build and run flows. You need one when:
 - **You use more than one computer.** Each computer syncs its projects and flows with the Host.
 - **You work with other people.** A Host keeps a Space that you share with them.
 
-A Host can be a small server, a computer at home that is always on, or the desktop app on such a computer.
+A Host can be a small server, or a computer at home that is always on. It can also be the desktop app on such a computer.
 
 ## Secrets
 
@@ -45,7 +45,7 @@ Each secret has a scope:
 | **Project** | The **Secrets** page of the project, in its ⋯ menu in the sidebar | Every step of the runs of the project, on any computer. |
 | **Space** | **Secrets** under **Space** in the Settings menu | Every step of the runs of the Space, on any computer. |
 
-When two scopes have the same name, the most specific one wins: Personal, then Space, then Project, then This computer, then the environment.
+When two scopes have the same name, the most specific one wins. The order is Personal, then Space, then Project, then This computer, then the environment.
 
 On a Host, save a secret as Space, Project, or This computer. A Personal secret does not work there.
 
@@ -82,7 +82,7 @@ To connect your phone, see [Phone app](Phone-app.md).
 
 Night Shift calls each computer that runs it a **Device**.
 
-- A reinstall on the same computer gets its Device back, with its profiles, CLI tools, and connections. Secrets that you saved on this computer do not come back.
+- A reinstall on the same computer gets its Device back, with its profiles, CLI tools, and connections. Secrets that you saved on this computer do not return.
 - The Host refuses a pairing while the other install of that Device is online. Quit the other install, then pair again.
 - After a pairing, Night Shift can ask you to restart it.
 

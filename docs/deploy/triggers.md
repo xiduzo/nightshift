@@ -71,7 +71,7 @@ a change:
    suites** to the schedule's address.
 
 The webhook only wakes the kit. The kit then reads the pull request to
-find out how it ends.
+learn how it ends.
 
 ### Score runs by their pull requests
 

@@ -115,7 +115,7 @@ model downloads and while the first sections embed. Ollama takes about
   saved choice wins.
 - `-e OLLAMA_HOST=http://gpu-box:11434` uses an Ollama on another computer.
   Then the container starts no Ollama, and your knowledge text goes to that
-  computer to be embedded.
+  computer, which embeds it.
 - `-e NIGHTSHIFT_OLLAMA=off` starts no Ollama: search finds by words only.
 
 See [knowledge.md](../knowledge.md#by-meaning) for the details.
@@ -290,13 +290,13 @@ A server has no keychain. Night Shift reads secrets from files instead:
   example `/run/secrets` in Docker), else the credentials folder of systemd
   (`LoadCredential=`).
 - A secret you save as **This computer**, and the access to your Hosts,
-  go in the data folder, in files only the Night Shift user can read.
+  go in the data folder. Only the Night Shift user can read those files.
 - Personal, Project and Space secrets go in the database, sealed with the
   secrets key. The key is `NIGHTSHIFT_SECRETS_KEY`, else the file in
   `NIGHTSHIFT_SECRETS_KEY_FILE`, else `NIGHTSHIFT_SECRETS_KEY` in the
   secrets folder. Without any of these, Night Shift makes one in the data
   folder (`secrets-key`). A new key cannot open what the old one sealed.
-  Back up the key, the auth secret and the database together.
+  Make a backup of the key, the auth secret and the database together.
 
 ### Sign in to a Host without a screen
 

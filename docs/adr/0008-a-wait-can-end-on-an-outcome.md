@@ -5,9 +5,9 @@ Status: accepted, 2026-10-31
 ## Context
 
 A Wait ends `done` or `timeout`. A command it polls must exit 0 to end the
-wait. Most waits ask a question with more than one answer: the checks of a
-pull request are green or red, a merge queue merges or ejects a pull
-request, a deploy succeeds or fails. Flows answer it with a polling Wait,
+wait. Most waits ask a question with more than one answer. The checks of a
+pull request are green or red. A merge queue merges or ejects a pull
+request. A deploy succeeds or fails. Flows answer it with a polling Wait,
 then a Command that asks again, then a Branch. Person sessions do it with
 `until gh pr checks` loops, many times a week.
 

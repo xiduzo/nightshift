@@ -37,9 +37,9 @@ each use must leave a trace, or nobody can measure what a note changed.
 6. **The view decides.** A step with `knowledge: false` gets no note. A step with a list
    of folders gets the notes only of the files in its view, so a list without
    `learnings/accepted` gives none. A project with no kept note gets no extra text.
-7. **Every harness gets them the same way.** The notes are part of the instructions of
-   the brief, so they arrive where the one line arrives: in the system prompt of Claude
-   Code, and before the prompt of every other harness.
+7. **Every harness gets them the same way.** The notes are part of the instructions of the
+   brief, so they arrive where the one line arrives. That is in the system prompt of
+   Claude Code, and before the prompt of every other harness.
 8. **Each use leaves a trace.** The session logs one event on its step,
    `KnowledgeNotesGiven`, with the id of each note it got and how many notes the limits
    left out. It is one more event of the family of `KnowledgeSearched` and
@@ -62,12 +62,11 @@ each use must leave a trace, or nobody can measure what a note changed.
 - A change of a note's words gives it a new id. The count of the old id stops there.
 - A note without a day is as new as its file. A sync that writes the file again makes
   its notes look new.
-- `PROTOCOL_VERSION` is 4 (ADR 45). The shape of the peer protocol did not change, but
-  its meaning did: a session item of a Device for a Host's run can now say which notes
-  the session got, and the exchange carries `KnowledgeNotesGiven`. A Host of version 3
-  would log that item as a read with no path. So a peer of version 3 waits for an
-  update, and the description of the event payload names the change for the version
-  test.
+- `PROTOCOL_VERSION` is 4 (ADR 45). The shape of the peer protocol did not change, but its
+  meaning did. A session item of a Device for a Host's run can now say which notes the
+  session got. The exchange carries `KnowledgeNotesGiven`. A Host of version 3 would log
+  that item as a read with no path. So a peer of version 3 waits for an update, and the
+  description of the event payload names the change for the version test.
 
 ## Not decided here
 

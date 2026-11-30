@@ -6,8 +6,8 @@ Service node starts it, waits until it is ready, and leaves it running.
 Night Shift stops it when the run leaves the node's scope, however the run
 ends. The flow has nothing to clean up.
 
-The decision is recorded in
-[ADR 9](../adr/0009-a-service-lives-for-its-scope.md).
+[ADR 9](../adr/0009-a-service-lives-for-its-scope.md) records the
+decision.
 
 ## What a Service node does
 
@@ -17,15 +17,15 @@ The decision is recorded in
    `timeoutMinutes` (default 5). `ready` is a `command` that exits 0, or a
    `url` that answers with a 2xx status.
 3. When the check passes, the step ends `ready`. When the service ends
-   with an error first, or the time runs out, the step ends `failed`, and
+   with an error first, or the time ends, the step ends `failed`, and
    Night Shift stops the service.
 4. When the run leaves the scope, Night Shift runs `stop`. A node without
    `stop` gets its process group ended. The scope is the run (the default),
    or a Section that holds the node (`scope: { section: "tests" }`).
 
-Night Shift also stops the service when a person stops the run, when a
-step fails, and after a restart of Night Shift when the run does not
-continue. A run that resumes inside the scope starts the service again
+Night Shift also stops the service when a person stops the run and when a
+step fails. It does the same after a restart of Night Shift when the run
+does not continue. A run that resumes inside the scope starts the service again
 and waits until it is ready before its next step.
 
 Later steps read two outputs:
@@ -68,7 +68,7 @@ tests against it and asks an agent to explain a failure.
 }
 ```
 
-The node positions and the other fields of a flow are left out. Some
+This example omits the node positions and the other fields of a flow. Some
 notes:
 
 - `docker compose up -d` exits once the containers run. That is fine: the
@@ -93,8 +93,8 @@ A later step reads it as `{{stack.data.url}}`.
 ## Limits
 
 - Every step in the scope runs on the service's computer. The flow check
-  gives an error when a step names another device, and a run does not
-  start when it would place such a step elsewhere.
+  gives an error when a step names another device. A run that places
+  such a step elsewhere does not start.
 - A resumed run starts the service again with the commands it had at the
   first start. Later steps keep the `data` of that first start.
 - A service is not a deploy. A process that must outlive the run belongs

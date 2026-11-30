@@ -4,13 +4,13 @@ Status: accepted, 2026-10-31
 
 ## Context
 
-Some steps need a process that keeps running while other steps work: a
-Docker Compose stack, a dev server, a local cluster, a preview deploy, a
-local model server. Flows start one with a Command that ends with `&`, wait
-for it with a polling Wait, and stop it with a last Command. When a step
-fails or a person stops the run, the last Command never runs. The stack
-stays up, holds its ports, and fills the disk. The next run then fails on
-the ports.
+Some steps need a process that keeps running while other steps work.
+Examples are a Docker Compose stack, a dev server, a local cluster, a
+preview deploy and a local model server. Flows start one with a Command
+that ends with `&`, wait for it with a polling Wait, and stop it with a
+last Command. When a step fails or a person stops the run, the last Command
+never runs. The stack stays up, holds its ports, and fills the disk. The
+next run then fails on the ports.
 
 ## Decision
 
@@ -22,7 +22,7 @@ the ports.
    the URL and the port, which later steps read as `{{stack.data.url}}`.
 3. **It lives for its scope.** The scope is the run (the default) or a
    named Section. When the run leaves the scope, the engine stops the
-   service: with the `stop` command when the node has one, else by ending
+   service. It uses the `stop` command when the node has one. Else it ends
    the process group.
 4. **The engine always stops it.** On done, failed, stopped, a failed step,
    and a daemon restart. The daemon records each running service. After a

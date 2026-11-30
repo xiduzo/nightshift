@@ -9,8 +9,8 @@ reader at `r.jina.ai`. Every address a person added went to a third party, and
 the free reader takes 20 requests a minute. A person could not choose a reader
 they pay for or host, and could not keep the reading on their own computer.
 
-The Knowledge page also needs a quick look at a link before it saves anything:
-is it one page, the start of a section, a feed, a file, or a page that asks to
+The Knowledge page also needs a quick look at a link before it saves anything.
+Is it one page, the start of a section, a feed, a file, or a page that asks to
 sign in? A sync that reads everything again each night also has no way to tell
 that a page did not change.
 
@@ -63,8 +63,8 @@ that a page did not change.
      the header `x-nightshift-read`. A header keeps the shell simple: no `jq`.
      `fresh=1` reads the page whole, for a page whose file is not there.
    - `GET <url>/links?url=…` gives every link the reader saw on that page, one
-     per line, so a crawl follows the page's navigation too, also when the
-     page did not change.
+     per line. So a crawl follows the page's navigation too, also when the page
+     did not change.
    - `GET <url>/map?url=…&limit=…` gives the pages a reader with a map
      lists, or 204. The kit uses it before its sitemap step.
    The kit keeps robots.txt, the sitemap, scope, limit, depth and its removal
@@ -72,27 +72,29 @@ that a page did not change.
    `r.jina.ai` as before. A reader that does not answer fails the page: the
    kit never falls back to a third party on its own.
 5. **Its own listener, not a route of the daemon's server.** The daemon's
-   server listens on every interface on a Host, and a step needs only its
-   own computer. The listener follows the lessons of the tool bridge: one
-   `Bun.serve` on 127.0.0.1 per process, a path and a bearer token per step,
-   a check before each step and every 2 s while steps are open, the same port
-   when it opens again, and its state on `globalThis` across `bun --hot`.
+   server listens on every interface on a Host, and a step needs only its own
+   computer. The listener follows the lessons of the tool bridge. It is one
+   `Bun.serve` on 127.0.0.1 per process, with a path and a bearer token per
+   step. It has a check before each step and every 2 s while steps are open. It
+   takes the same port when it opens again, and keeps its state on `globalThis`
+   across `bun --hot`.
 6. **Change detection on the Device that reads.** The last read of each page
    (its ETag, Last-Modified, a sha256 fingerprint of its title and Markdown,
    and its links) is kept per project and reader in
    `<dataDir>/knowledge/.reads/<project>.json`, next to the search index. Like
-   the index, it is this computer's cache of the knowledge, not part of it: it
+   the index, it is this computer's cache of the knowledge, not part of it. It
    does not sync, and losing it costs one whole read of each page. The local
    reader sends `If-None-Match` and `If-Modified-Since`. A 304, or the same
    fingerprint, is `unchanged`, and the kit keeps the file. A service reads the
    whole page each time, so only its fingerprint can say `unchanged`.
-7. **The quick look decides by the answer.** `knowledge.look({ projectId,
-   urls })` gives one result per link: `page`, `section`, `feed`, `file`,
-   `signin`, `media`, `gone`, `needs-browser`, `blocked` or `failed`, with a
-   title, the section facts (its folder, how many pages, counted from the
+7. **The quick look decides by the answer.**
+   `knowledge.look({ projectId, urls })` gives one result per link: `page`,
+   `section`, `feed`, `file`, `signin`, `media`, `gone`, `needs-browser`,
+   `blocked` or `failed`. A result has a
+   title and the section facts (its folder, how many pages, counted from the
    sitemap, the reader's map or the page's links, and whether the link starts
-   the folder), the feed a page names, a feed's items a week, and a file's
-   type. One cheap pass: one request for the page, robots.txt, at most 5
+   the folder). It also has the feed a page names, a feed's items a week, and a
+   file's type. One cheap pass: one request for the page, robots.txt, at most 5
    sitemap files, 8 s per link, results kept 5 minutes. Media comes from the
    answer (an `audio/` or `video/` type, `og:video`, `og:audio`, `og:type`),
    never from a list of sites. When this computer cannot read a page and the
@@ -132,5 +134,5 @@ that a page did not change.
   and the compiled binary carries them.
 - A self-hosted reader on a Host's private network needs the Host setting
   that allows the private network.
-- The quick look runs outside a run, so it reads the key as a use outside a
-  run does (ADR 13): from the secrets of the computer that answers.
+- The quick look runs outside a run. So it reads the key as a use outside a run
+  does (ADR 13): from the secrets of the computer that answers.

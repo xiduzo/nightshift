@@ -28,9 +28,9 @@ the computer that started it. Runs failed or waited in four ways:
 2. **A flow has an optional list of Devices (`devices`).** Without a list, the
    flow's list is the Host that keeps the Space. The flow format does not change:
    a Night Shift that does not know the list reads the flow the same.
-3. **A Device can take a step** when it is online, has the project, has what the
-   step needs, and has a profile of the same name for a node that names a
-   profile. A profile still belongs to one Device
+3. **A Device can take a step** when it is online, has the project and has what the
+   step needs. For a node that names a profile, it must also have a profile of the
+   same name. A profile still belongs to one Device
    ([ADR 3](0003-a-profile-belongs-to-one-device.md)): the step uses that Device's
    own profile, with the node's own values on top.
 4. **Steps without a Device of their own stay together.** They take one Device
@@ -50,9 +50,9 @@ the computer that started it. Runs failed or waited in four ways:
 9. **The run says what happened.** A Device that a run or a step passes over
    gives a warning on the run, with the reason.
 
-ADR 14, decision 3 changes: a node that names a Device that left the Space no
-longer stops a run when another Device can take the step. The flow check still
-shows the error in the editor.
+ADR 14, decision 3 changes. A node that names a Device that left the Space no longer
+stops a run when another Device can take the step. The flow check still shows the
+error in the editor.
 
 ## Consequences
 

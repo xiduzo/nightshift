@@ -30,7 +30,7 @@ answer do? It also groups the inbox by how soon a Gate needs an answer.
      option is left out.
    - The fields on a node that no person answers are a check error.
 3. **The engine fills what it knows.** The person tier of a cascade without the
-   flow's words gets a background of what each tier picked and how sure it was, and
+   flow's words gets a background of what each tier picked and how sure it was. It
    recommends the pick of the surest tier.
 4. **A model fills the rest.** When `fillBrief` is not `false` and a part is still
    empty, one structured call writes the missing parts as the Gate opens. It reads

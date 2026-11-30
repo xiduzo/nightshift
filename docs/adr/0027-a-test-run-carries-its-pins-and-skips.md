@@ -27,12 +27,12 @@ of one run.
 2. **Only a person starts one.** Run start refuses `test` for a schedule, a
    webhook and a quick run. A start takes at most 50 pins and skips.
 3. **The Walker resolves each pin from its own log.** The step must be of a
-   run of the same project in the same Space, at the top level, of the same
-   node, ended, and not skipped. A pin of a pinned step pins the output that
-   step gave, and names the step it first came from. A pinned output holds at
-   most 1 MiB of JSON. Once the plan has the flow, each node must be in it,
-   have the type of the pinned step, and have the outcome. A refusal ends in
-   what to do, for example "Pin a newer output."
+   run of the same project in the same Space. It must be at the top level, of
+   the same node, ended, and not skipped. A pin of a pinned step pins the
+   output that step gave, and names the step it first came from. A pinned
+   output holds at most 1 MiB of JSON. Once the plan has the flow, each node
+   must be in it, have the type of the pinned step, and have the outcome. A
+   refusal ends in what to do, for example "Pin a newer output."
 4. **`RunStarted.test` records the outputs.** It holds each pin as
    `{runId, stepId, endedAt, outcome, outputs}` and each skip as its outcome.
    Event payloads travel as text, so every Replica keeps them as written. A
