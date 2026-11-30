@@ -8,21 +8,7 @@ import {
 	LeaseHeldError,
 } from "./lease";
 
-/**
- * One daemon per database: take the lease before the engine recovers
- * interrupted work or the scheduler starts. Another live daemon on this
- * database stops this one here (exit code 1). A daemon that loses the lease
- * later (its machine slept past the stale window and another daemon
- * started) fences itself: it exits with code 3 and writes nothing more.
- *
- * Its heartbeat stops when the lease is released. `onHeartbeat` hears each
- * heartbeat the database took: the desktop watchdog listens there, so it
- * never opens the database itself. `bun --hot` evaluates
- * the daemon again on each reload, in the same process: the daemon keeps
- * the lease the process holds (`nightshiftLease`).
- */
 export type HeldLease = Lease & {
-	/** Calls `listener` with the time of each heartbeat the database took. Returns how to stop. */
 	onHeartbeat(listener: (at: number) => void): () => void;
 };
 
@@ -53,7 +39,6 @@ export async function holdLease(db: Database): Promise<HeldLease> {
 				for (const listener of listeners) listener(at);
 			})
 			.catch((error) => {
-				// A failed write is not a lost lease: the next heartbeat tries again.
 				console.error("The lease heartbeat failed:", error);
 			});
 	}, LEASE_HEARTBEAT_MS);

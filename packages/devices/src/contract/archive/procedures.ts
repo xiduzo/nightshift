@@ -9,9 +9,7 @@ import {
 	knowledgeRefSchema,
 } from "./archive";
 
-/** The procedures of `hostContract.archive`. */
 export const archiveProcedures = {
-	/** The Walker keeps a step's transcript or command log, or its run's checkpoints, here. */
 	put: archive
 		.route({
 			summary:
@@ -21,23 +19,16 @@ export const archiveProcedures = {
 			z.object({
 				ref: archiveRefSchema,
 				content: z.string(),
-				// Which end of its step the copy holds. Checkpoints have none.
 				stamp: copyStampSchema.optional(),
 			}),
 		)
 		.output(described(z.void())),
-	/** A file of a run in a Space the Device's owner is in. Null when there is none. */
 	get: archive
 		.route({
 			summary: "Reads a file of a run in the archive. Null when there is none.",
 		})
 		.input(z.object({ ref: archiveRefSchema }))
 		.output(described(z.string().nullable())),
-	/**
-	 * A Device keeps the content of a knowledge file here, by its hash
-	 * (ADR 4), before its entry goes into the knowledge document. Needs
-	 * a role that may start runs in the Space.
-	 */
 	knowledgePut: archive
 		.route({
 			summary:
@@ -45,12 +36,10 @@ export const archiveProcedures = {
 		})
 		.input(
 			knowledgeRefSchema.extend({
-				/** The content, in base64. */
 				content: z.string().max(KNOWLEDGE_CONTENT_MAX),
 			}),
 		)
 		.output(described(z.void())),
-	/** The content of a knowledge file of a Space the Device's owner is in, in base64. Null when there is none. */
 	knowledgeGet: archive
 		.route({
 			summary:
@@ -58,10 +47,6 @@ export const archiveProcedures = {
 		})
 		.input(knowledgeRefSchema)
 		.output(described(z.string().nullable())),
-	/**
-	 * A step's live transcript, for a Member of its run's Space: its
-	 * entries after `afterSeq`, then each new one, until the step ends.
-	 */
 	follow: archive
 		.route({
 			summary:
@@ -75,7 +60,6 @@ export const archiveProcedures = {
 				transcriptEntrySchema,
 			),
 		),
-	/** The Walker's live entries of a step someone follows; `ended`: the step ended. */
 	tail: archive
 		.route({
 			summary:

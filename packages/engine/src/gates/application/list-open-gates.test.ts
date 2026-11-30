@@ -8,7 +8,6 @@ import {
 } from "../adapters/out/in-memory-neighbours";
 import { listOpenGates } from "./list-open-gates";
 
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,
@@ -23,7 +22,6 @@ describe("listOpenGates", () => {
 		ports.gates.setOpen("space-2", [openGate("space-2", "c", 0)]);
 		const list = listOpenGates(ports);
 		expect(await list(ADA, { spaceId: SPACE })).toEqual(gates);
-		// Night Shift (the notifier) reads every Space.
 		expect(await list(NIGHT_SHIFT, { spaceId: "space-2" })).toHaveLength(1);
 	});
 

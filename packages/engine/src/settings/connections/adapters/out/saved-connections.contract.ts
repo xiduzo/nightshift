@@ -2,10 +2,8 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { SavedConnections } from "../../application/ports";
 import type { ConnectionEntry } from "../../domain/saved-connection";
 
-/** One store to test: what an adapter of `SavedConnections` gives the suite. */
 export type SavedConnectionsUnderTest = {
 	saved: SavedConnections;
-	/** Puts a raw entry in, as an older version or another computer wrote it. */
 	put(name: string, value: unknown): Promise<void>;
 	close(): Promise<void>;
 };
@@ -19,11 +17,6 @@ const linear: ConnectionEntry = {
 	updatedAt: 1000,
 };
 
-/**
- * What every adapter of `SavedConnections` does.
- * `saved-connections.contract.test.ts` runs it on the in-memory adapter
- * and on the one over the Device document.
- */
 export function savedConnectionsContract(
 	name: string,
 	open: () => Promise<SavedConnectionsUnderTest>,

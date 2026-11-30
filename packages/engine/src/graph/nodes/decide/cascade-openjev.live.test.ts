@@ -1,13 +1,3 @@
-/**
- * A Decision cascade against a real OpenJev server (ADR 6): the first tier
- * asks for more confidence than any pick has, so the second tier decides.
- * Runs only when `OPENJEV_LIVE_URL` names a server, so the default test
- * run asks nothing:
- *
- *   OPENJEV_LIVE_URL=http://127.0.0.1:18080 OPENJEV_LIVE_MODEL=openjev-latest \
- *     bun test src/graph/nodes/decide/cascade-openjev.live.test.ts
- */
-
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { tanstackDecider } from "@nightshift/agents";
 import type { DecisionNode } from "@nightshift/flows";

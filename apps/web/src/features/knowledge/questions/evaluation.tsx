@@ -36,14 +36,12 @@ import { formatRelative } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
 import { knowledgeMutations, knowledgeQueries } from "../queries";
 
-/** The ways to search, as the page names them. */
 const MODES = [
 	{ mode: "words", label: "Words" },
 	{ mode: "meaning", label: "Meaning" },
 	{ mode: "both", label: "Words and meaning" },
 ] as const;
 
-/** `allFound` is new on the wire: a Night Shift that is not updated yet has none. */
 type Result = {
 	found: number;
 	recall: number;
@@ -53,21 +51,13 @@ type Result = {
 
 const percent = (recall: number) => `${Math.round(recall * 100)}%`;
 
-/**
- * The test of the project's search: its question set against each way to
- * search, on this computer. It says whether search by meaning finds more
- * than words alone, with the numbers, and offers to turn it off when it
- * does not.
- */
 export function SearchEvaluation({
 	projectId,
 	marked,
 	mayChange,
 }: {
 	projectId: string;
-	/** How many questions the set has. */
 	marked: number;
-	/** The person may turn search by meaning on or off. */
 	mayChange: boolean;
 }) {
 	const evaluation = useQuery({
@@ -76,7 +66,6 @@ export function SearchEvaluation({
 		staleTime: Number.POSITIVE_INFINITY,
 	});
 	const result = evaluation.data;
-	// One right file is all there is to find in most sets: then the column says the same.
 	const severalAnswers = result?.rows.some((row) => row.answers.length > 1);
 	return (
 		<Card>
@@ -165,7 +154,6 @@ export function SearchEvaluation({
 
 type Evaluation = KnowledgeEvaluation;
 
-/** What the numbers say about search by meaning, and the switch when it does not help. */
 function Advice({
 	projectId,
 	evaluation,
@@ -267,7 +255,6 @@ function Advice({
 	);
 }
 
-/** Where each way to search ranked each question's first right file. */
 function Ranks({ evaluation }: { evaluation: Evaluation }) {
 	const rank = (value: number | null) =>
 		value === null ? "Not found" : `${value}`;

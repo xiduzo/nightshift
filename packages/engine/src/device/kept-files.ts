@@ -6,28 +6,14 @@ import { messageOf } from "@nightshift/refusal";
 
 import type { ArtifactStore } from "../artifacts";
 
-/** The environment variable that names a Command step's folder of files to keep. */
 export const ARTIFACTS_ENV = "NS_ARTIFACTS";
 
-/**
- * A Command step's folder of files to keep, named in `NS_ARTIFACTS`: what
- * a command puts there becomes an artifact of the run when it exits, as
- * `save_artifact` does for an agent. The folder is new and empty, in a
- * folder of its own under the system's temp folder, and goes afterwards.
- */
 export type KeptFiles = {
 	path: string;
-	/**
-	 * Keeps every file in the folder, sub-folders too, in name order. Each
-	 * file is titled with its path in the folder. Returns one line for each
-	 * file it could not keep, for the command's log.
-	 */
 	keep: () => Promise<string[]>;
-	/** Removes the folder. Safe to call twice. */
 	remove: () => void;
 };
 
-/** A new, empty folder. Throws when it cannot make one. */
 export function openKeptFiles(
 	store: Pick<ArtifactStore, "save">,
 	step: { runId: string; stepId: string },

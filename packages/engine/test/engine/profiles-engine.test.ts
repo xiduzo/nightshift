@@ -23,8 +23,6 @@ import {
 	withDevice,
 } from "../../src/testing/test-support";
 
-/** Profiles of this computer, by id: resolved into the run's copy when a run starts. */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -74,7 +72,6 @@ function agent(id: string, extra: Partial<AgentNode> = {}): AgentNode {
 	};
 }
 
-/** A profile of this computer, by its id. */
 const here = (profile: string) => ({ device: sandbox.deviceId, profile });
 
 function flowOf(
@@ -121,7 +118,6 @@ describe("profiles at the start", () => {
 		});
 		expect((await waitForEnd(engine, run.id)).status).toBe("finished");
 		expect(harness.calls[0]).toMatchObject({
-			// The node's own model wins over the profile's.
 			model: "sonnet",
 			effort: "max",
 			permissionMode: "auto",
@@ -278,7 +274,6 @@ describe("model profiles", () => {
 		});
 		await waitForEnd(engine, run.id);
 		expect(decider.calls[0]?.decider).toBe("ollaya");
-		// The profile's model belongs to its own decider.
 		expect(decider.calls[0]?.model).not.toBe("gpt-6-luna");
 	});
 
@@ -303,7 +298,6 @@ describe("model profiles", () => {
 
 describe("added harnesses", () => {
 	test("a harness that is not added cannot run an Agent node", async () => {
-		// Only OpenCode is added: the profile runs on Claude Code.
 		const engine = makeEngine(
 			{ opencode: fakeHarness() },
 			{ profileFor: () => builder },
@@ -329,7 +323,6 @@ describe("createProfileStore", () => {
 			name: "builder",
 			description: "Builds.",
 		});
-		// After a restart.
 		const again = createProfileStore({
 			document: await sandbox.openDocument(),
 		});

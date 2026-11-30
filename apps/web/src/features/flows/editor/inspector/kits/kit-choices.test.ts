@@ -22,7 +22,6 @@ describe("the kits a Subflow or a cascade tier can run", () => {
 			disabled: true,
 		});
 		expect(choice(false, "", "kit:knowledge/files")?.disabled).toBe(true);
-		// A kit that needs no folder stays as it is.
 		expect(choice(false, "", "kit:feeds/read")).toEqual({
 			name: "kit:feeds/read",
 			label: "kit:feeds/read",

@@ -1,6 +1,5 @@
 import type { DashboardSummary, NightRange, NightsRange } from "./types";
 
-/** The part of the dashboard's numbers a range of days picks. */
 export function daysOf(
 	summary: DashboardSummary,
 	range: NightRange,

@@ -29,7 +29,6 @@ import {
 } from "../../../canvas";
 import { Field, InspectorSection, NumberField } from "../form";
 
-/** An outcome as a small outline Badge in its own colour. */
 export function OutcomePill({
 	outcome,
 	color,
@@ -58,7 +57,6 @@ export function EdgeInspector({
 }: {
 	flow: Flow;
 	edge: FlowEdge;
-	/** Selects another edge of the flow: one that shares this edge's line. */
 	onSelectEdge: (id: string) => void;
 	onChange: (change: (edge: FlowEdge) => FlowEdge) => void;
 	onDelete: () => void;
@@ -66,11 +64,9 @@ export function EdgeInspector({
 	const id = useId();
 	const source = flow.nodes.find((node) => node.id === edge.from);
 	const known = source ? [...new Set(nodeOutcomes(source))] : [];
-	// An edge on an outcome its node no longer has keeps it until changed.
 	const missing = !known.includes(edge.outcome);
 	const outcomes = missing ? [edge.outcome, ...known] : known;
 	const loopsBack = edgeInLoop(flow, edge);
-	// The canvas draws the edges between two nodes as one line.
 	const siblings =
 		groupEdges(flow).find((group) => group.key === pairKey(edge.from, edge.to))
 			?.edges ?? [];

@@ -29,33 +29,8 @@ import {
 	type StepHandle,
 } from "../../step";
 
-/** How often a Lease node that waits asks for its lease again, in minutes. */
 export const LEASE_RETRY_MINUTES = 1;
 
-/**
- * The Lease node (ADR 7): it takes a named lease of the run's Space
- * through the engine's keeper (`ctx.leases`), which asks this Replica's
- * store or the Space's Host.
- *
- * - `held`: the run holds the lease (`LeaseTaken` in the log, with its
- *   Section). The engine lets go of it when the run leaves the Section
- *   (`route.ts`), and when the run ends, whatever ends it (`RunHolds`).
- * - `busy`: another run holds it, and the node does not wait
- *   (`waitMinutes` unset or 0) or waited long enough. `holder` names that
- *   run.
- * - Else the step sleeps through the sleep module (reason `lease`) and
- *   asks again every minute, as a Wait polls its command. A lease that
- *   goes on this computer wakes it at once (`wakeLeaseSleeps`). The
- *   pending wait's streak says when the wait began, so `waitMinutes`
- *   counts from the first ask.
- * - A Host that cannot be reached is not `busy`: nobody knows who holds
- *   the lease. The step waits for the Host, also past `waitMinutes`, as
- *   other work of the Space does.
- *
- * Both outcomes are the node's own. Only `held` ends the flow when no
- * edge leaves on it: a `busy` without an edge fails the run, so a person
- * sees that the lease was busy.
- */
 export function leaseStepNode(node: LeaseNode, ctx: StepContext): NodeAction {
 	return (state, config) => {
 		const pending = pendingWaitOf(heldStep(state, node.id));
@@ -71,7 +46,6 @@ export function leaseStepNode(node: LeaseNode, ctx: StepContext): NodeAction {
 	};
 }
 
-/** The Lease kind: a wait node for its waits; `held` is its chosen end; no step timer. */
 export const LEASE: NodeKind<LeaseNode> = {
 	...PLAIN_KIND,
 	type: "lease",
@@ -82,7 +56,6 @@ export const LEASE: NodeKind<LeaseNode> = {
 	timeBudget: () => ({ timeoutMinutes: undefined, idleMinutes: undefined }),
 };
 
-/** The lease's name, rendered: one line, trimmed. */
 function renderName(node: LeaseNode, step: StepHandle): string {
 	return renderTemplate(node.name, step.tctx).trim();
 }
@@ -91,10 +64,6 @@ function waitedMinutes(ctx: StepContext, pending: PendingWait): number {
 	return Math.round((ctx.now() - pending.streak.since) / ctx.minuteMs);
 }
 
-/**
- * Asks the keeper for the lease, on the first visit and on each wake, and
- * ends the step or sleeps again.
- */
 async function askForLease(
 	ctx: StepContext,
 	node: LeaseNode,
@@ -182,12 +151,6 @@ async function askForLease(
 	});
 }
 
-/**
- * The Section the node holds its lease for, with every node in it, as the
- * run's flow has it: the engine reads it from the log when the run leaves
- * it. Undefined for a lease of the whole run, and for a Section the flow
- * no longer has (the validator refuses such a flow).
- */
 function sectionOf(flow: Flow, node: LeaseNode): HoldSection | undefined {
 	const id = leaseSection(node);
 	if (id === null) return undefined;

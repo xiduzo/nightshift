@@ -15,11 +15,6 @@ import { defaultRunSettings } from "../../../settings/settings";
 import { command, drive, flowOf, held, startRun } from "../../../testing/graph";
 import { createSandbox, type Sandbox } from "../../../testing/test-support";
 
-/**
- * A Decision and a Value by model that climb a cascade (ADR 6), on the
- * compiled graph with a real run log and checkpoint saver.
- */
-
 const at = { x: 0, y: 0 };
 
 function triage(extra: Partial<DecisionNode> = {}): DecisionNode {
@@ -48,7 +43,6 @@ function triage(extra: Partial<DecisionNode> = {}): DecisionNode {
 	};
 }
 
-/** Answers each call in turn with a pick and a probability, or an error. */
 function picks(answers: (Partial<DecisionResult> | "error")[]) {
 	const calls: DecisionInput[] = [];
 	const decider: Decider = {
@@ -116,7 +110,6 @@ describe("a Decision climbs its cascade", () => {
 			[1, "fail"],
 			[2, "feature"],
 		]);
-		// Each try names its rung: the tier, and that no try follows the last.
 		expect(steps.map((step) => step.rung)).toEqual([
 			{ by: "model", tier: 0 },
 			{ by: "model", tier: 1, last: true },
@@ -135,7 +128,6 @@ describe("a Decision climbs its cascade", () => {
 			tries: 2,
 			confidence: 0.9,
 		});
-		// The climb is done: the next visit starts at the first tier.
 		expect(state.cascades?.triage).toBeNull();
 		expect(state.traversals).toEqual({ e2: 1 });
 	});
@@ -275,7 +267,6 @@ describe("a Decision climbs its cascade", () => {
 		const second = await drive(h, new Command({ resume: { kind: "resume" } }));
 		expect(second.parked).toEqual([]);
 		expect(second.state.ended?.nodeId).toBe("features");
-		// The second tier, not the first again.
 		expect(calls.map((c) => c.decider)).toEqual(["typesafe", "openrouter"]);
 	});
 });
@@ -383,7 +374,6 @@ describe("a Value climbs its cascade", () => {
 				deadline: expect.objectContaining({ choose: "answer" }),
 			},
 		]);
-		// The answer of the first tier matched the schema; the second did not.
 		const opened = (await h.events()).find((e) => e.type === "GateOpened");
 		expect(opened?.payload).toMatchObject({
 			form: {

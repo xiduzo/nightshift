@@ -14,22 +14,14 @@ import {
 } from "../adapters/out/in-memory-neighbours";
 import { moveRun } from "./move-run";
 
-/**
- * A move of a run's walk, on in-memory adapters. The walk itself, from
- * one computer to the next, is proven whole in `test/engine/move.test.ts`.
- */
-
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,
 		(error: unknown) => error as Refusal,
 	);
 
-/** The Walker of this computer's runs (`RunFacts.walkerId` of the twin). */
 const HERE = "this-computer";
 
-/** The run's flow, in this build's format. */
 const FLOW = JSON.stringify({ version: FLOW_VERSION });
 
 function setup() {
@@ -47,7 +39,6 @@ function setup() {
 	return { ports, move: moveRun(ports) };
 }
 
-/** Nothing of the walk was kept or logged: the run stays where it is. */
 function keptNothing(ports: ReturnType<typeof setup>["ports"]) {
 	expect(ports.handover.kept).toEqual([]);
 	expect(ports.facts.appended).toEqual([]);

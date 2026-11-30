@@ -1,14 +1,6 @@
 import type { Schedule } from "@nightshift/flows";
 import { stableJson } from "@nightshift/flows";
 
-/**
- * The schedules that a leave of a Host paused on this computer only. The
- * flow document keeps each as the Host has it, so no pause ever reaches
- * the Host. Here it reads as off, and of no Person, until a person turns
- * it on here or this computer joins the Host again.
- */
-
-/** The schedule as it reads here. */
 export function readHere(
 	schedule: Schedule,
 	paused: ReadonlySet<string>,
@@ -16,11 +8,6 @@ export function readHere(
 	return paused.has(schedule.id) ? pausedForm(schedule) : schedule;
 }
 
-/**
- * What a save writes of the schedules a person saved here, and which of
- * them are not paused here any more: turned on, or removed. One that
- * stays off keeps what the document says of it.
- */
 export function savedHere(
 	saved: readonly Schedule[],
 	stored: readonly Schedule[],
@@ -40,7 +27,6 @@ export function savedHere(
 			enabled: true,
 			...(was.person === undefined ? {} : { person: was.person }),
 		};
-		// A save of the list gives a schedule the clock of its saver.
 		if (was.timeZone === undefined) {
 			const { timeZone: _clock, ...rest } = kept;
 			if (stableJson(rest) === stableJson(was)) return was;
@@ -50,7 +36,6 @@ export function savedHere(
 	return { schedules, ended };
 }
 
-/** A schedule that does not run: off, and of no Person. */
 export function pausedForm(schedule: Schedule): Schedule {
 	if (!schedule.enabled) return schedule;
 	const { person: _person, ...rest } = schedule;

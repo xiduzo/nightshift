@@ -1,9 +1,7 @@
-/** The item of a Lease step: it took its lease, or another run holds it. */
 import { LockIcon, LockOpenIcon } from "lucide-react";
 import type { LeaseItem } from "../transcript-items";
 import { ResultCard } from "./parts";
 
-/** The lease the step took, or the run that holds it. */
 export function LeaseCard({ item }: { item: LeaseItem }) {
 	return (
 		<ResultCard

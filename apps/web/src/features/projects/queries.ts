@@ -1,5 +1,3 @@
-/** The query options of projects (`@nightshift/client`, on this app's client), and their mutations. */
-
 import { createProjectQueries } from "@nightshift/client";
 
 import { orpc } from "@/shared/api";

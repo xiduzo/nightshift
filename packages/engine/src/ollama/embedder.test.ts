@@ -21,7 +21,7 @@ describe("paced embeddings", () => {
 		const slow = Object.assign(Object.create(inner), {
 			async embedDocuments(texts: string[]) {
 				sizes.push(texts.length);
-				clock += texts.length * 500; // 500 ms a section
+				clock += texts.length * 500;
 				return inner.embedDocuments(texts);
 			},
 		}) as SynonymEmbeddings;
@@ -30,7 +30,6 @@ describe("paced embeddings", () => {
 		const vectors = await paced.embedDocuments(texts);
 		expect(vectors).toHaveLength(20);
 		expect(vectors[0]).toEqual(inner.vector("car 0"));
-		// Four first, then three a request: 3 × 500 ms is the pace.
 		expect(sizes).toEqual([4, 3, 3, 3, 3, 3, 1]);
 	});
 });

@@ -7,36 +7,25 @@ import {
 } from "../domain/session";
 import type { runSession } from "./run-session";
 
-/** An agent of this computer answers: a read-only session in a folder. */
 export type AgentVia = {
 	kind: "agent";
-	/** The harness that answers, as this computer runs it. */
 	harness: AgentHarness;
 	profile: Pick<AgentProfileSettings, "model" | "effort">;
-	/** The project's Clone on this computer, or a folder of the assistant's own. */
 	cwd: string;
 	limits?: SessionLimits;
 };
 
-/** A model answers: one call that returns the report, with no tools and no files. */
 export type ModelVia = {
 	kind: "model";
 	ask: (input: {
 		prompt: string;
-		/** A JSON Schema the answer is held to. */
 		output: Record<string, unknown>;
 		signal: AbortSignal;
 	}) => Promise<ValueResult>;
 };
 
-/**
- * What answers for a built-in agent that gives one report (the Explainer,
- * the Field writer): one of the person's agents, or one of their models.
- * The prompt and the shape of the answer are the same for both.
- */
 export type AssistantVia = AgentVia | ModelVia;
 
-/** What a model is told on top of the prompt of an agent. */
 const MODEL_NOTE = [
 	"",
 	"---",
@@ -45,7 +34,6 @@ const MODEL_NOTE = [
 	"Answer with one JSON object. `summary` is the summary of your step report. `data`, when asked for, is its data.",
 ].join("\n");
 
-/** The JSON Schema of a step report as one model call returns it. */
 function reportSchema(
 	output: Record<string, unknown> | undefined,
 ): Record<string, unknown> {
@@ -60,11 +48,6 @@ function reportSchema(
 	};
 }
 
-/**
- * One report for one prompt, from an agent session or from one model
- * call, as the events of a session. A model has no session to resume: it
- * ends with an empty `sessionId`. Never throws.
- */
 export const runReport = (ports: {
 	runSession: ReturnType<typeof runSession>;
 }) =>

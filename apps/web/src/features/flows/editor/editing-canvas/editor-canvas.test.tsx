@@ -1,8 +1,3 @@
-// What the editor's canvas hands React Flow, and what it does with what
-// React Flow tells it. React Flow itself is a probe here: it records its
-// props and renders nothing. The test runs in a DOM (happy-dom), so the
-// hooks and their effects run as in the browser.
-
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { NodeSample } from "@nightshift/client";
 import type { Flow, FlowCheck } from "@nightshift/flows";
@@ -11,7 +6,6 @@ import { commandNode } from "@nightshift/flows/testing";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import type { TestMarksApi } from "../../test-run";
 
-// No request leaves the test: every fetch waits for ever.
 const realFetch = globalThis.fetch;
 globalThis.fetch = (() => new Promise(() => {})) as unknown as typeof fetch;
 
@@ -19,7 +13,6 @@ mock.module("@/env", () => ({
 	ENV: { NODE_ENV: "test", VITE_SERVER_URL: "http://127.0.0.1:9" },
 }));
 
-/** What the canvas gave React Flow at its last render. */
 const probe: { props: Record<string, unknown> | null } = { props: null };
 function ReactFlowProbe(props: Record<string, unknown>) {
 	probe.props = props;
@@ -28,7 +21,6 @@ function ReactFlowProbe(props: Record<string, unknown>) {
 const xyflow = await import("@xyflow/react");
 mock.module("@xyflow/react", () => ({ ...xyflow, ReactFlow: ReactFlowProbe }));
 
-/** The toasts the canvas showed, with their options. */
 const toasts: { kind: string; message: unknown; options?: unknown }[] = [];
 const sonner = { ...(await import("sonner")) };
 const record =
@@ -47,7 +39,6 @@ mock.module("sonner", () => ({
 	}),
 }));
 
-// "Lay out" runs ELK in this process: the browser runs it in a worker.
 const elkApi = await import("elkjs/lib/elk-api.js");
 const elkWorkerPath = "elkjs/lib/elk-worker.min.js";
 const { Worker: ElkWorker } = await import(elkWorkerPath);
@@ -64,18 +55,14 @@ const { isValidElement } = await import("react");
 const { ReactFlowProvider } = xyflow;
 const { EditorCanvas } = await import("./editor-canvas");
 
-// The next test file starts with an empty page and the real fetch.
 afterAll(() => {
 	cleanup();
-	// The next test file of this process gets the real toasts.
 	mock.module("sonner", () => sonner);
 	globalThis.fetch = realFetch;
 });
 
 type CanvasProps = ComponentProps<typeof EditorCanvas>;
 
-// Six nodes (the mini map shows), a Section of two, and two edges between
-// one pair of nodes (one drawn line).
 const flow: Flow = {
 	version: FLOW_VERSION,
 	inputs: [],
@@ -99,7 +86,6 @@ const flow: Flow = {
 	sections: [{ id: "s1", label: "Part", nodes: ["c", "d"] }],
 };
 
-// An issue on a node, on an edge and on the Section.
 const check: FlowCheck = {
 	issues: [
 		{ severity: "error", message: "Node issue", nodeId: "b" },
@@ -111,13 +97,11 @@ const check: FlowCheck = {
 	validatorError: null,
 };
 
-/** The objects of the fixture, by name: a snapshot names them, not their fields. */
 const named = new Map<object, string>([
 	[flow, "[the flow]"],
 	...flow.nodes.map((node): [object, string] => [node, `[node ${node.id}]`]),
 ]);
 
-/** The values the canvas hands out, as plain data: functions by name, elements by type. */
 function serial(value: unknown, path: object[] = []): unknown {
 	if (typeof value === "function") return `fn ${value.name || "anonymous"}`;
 	if (value === undefined) return "undefined";
@@ -158,10 +142,6 @@ function typeName(type: unknown): string {
 	);
 }
 
-/**
- * The markup, one tag a line, with React's ids numbered from the first one
- * in the text. An icon keeps its classes, not its drawing.
- */
 function readable(html: string): string {
 	const seen = new Map<string, string>();
 	return html
@@ -174,7 +154,6 @@ function readable(html: string): string {
 		.replaceAll("><", ">\n<");
 }
 
-/** Where each node is, which edges and Sections the flow has. */
 function shape(next: Flow) {
 	return {
 		start: next.start,
@@ -188,7 +167,6 @@ function shape(next: Flow) {
 	};
 }
 
-/** What the canvas called, by the name of the prop: the arguments of each call. */
 type Calls = Record<string, unknown[][]>;
 
 function mount(props: Partial<CanvasProps> = {}) {
@@ -231,7 +209,6 @@ function mount(props: Partial<CanvasProps> = {}) {
 	};
 }
 
-/** Calls a handler React Flow got, as React Flow would. */
 function fire(name: string, ...args: unknown[]): unknown {
 	const handler = probe.props?.[name];
 	if (typeof handler !== "function") throw new Error(`no handler ${name}`);
@@ -242,7 +219,6 @@ function fire(name: string, ...args: unknown[]): unknown {
 	return result;
 }
 
-/** The child of React Flow of this type. */
 function child(name: string): ReactElement<Record<string, unknown>> {
 	const children = [probe.props?.children as ReactNode].flat(2) as ReactElement<
 		Record<string, unknown>
@@ -275,7 +251,6 @@ const testMarks: TestMarksApi = {
 	clear: () => {},
 };
 
-/** What node `a` gave in a run. */
 const sample: NodeSample = {
 	runId: "r1",
 	stepId: "s-a",
@@ -459,7 +434,6 @@ describe("the editor canvas: edge changes", () => {
 describe("the editor canvas: connect, clicks and drops", () => {
 	test("an edge to a box leads to the node its Section starts at", () => {
 		const { calls } = mount();
-		/** A line drawn from an outcome of `source` to `target`. */
 		const line = (source: string, handle: string | null, target: string) => ({
 			source,
 			sourceHandle: handle,

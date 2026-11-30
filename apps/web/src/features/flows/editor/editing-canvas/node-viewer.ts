@@ -4,10 +4,6 @@ import type { FlowNodeData } from "../../canvas";
 import { markedLine, sampleLine } from "../../canvas";
 import { markOf, type TestMarks } from "../../test-run";
 
-/**
- * What a node's card shows of the runs: its pinned output or the outcome
- * it takes in a test run, else what it gave in the newest runs.
- */
 export function viewerOf(
 	node: FlowNode,
 	samples: ReadonlyMap<string, NodeSample> | null | undefined,

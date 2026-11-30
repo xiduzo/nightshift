@@ -11,7 +11,6 @@ const session = {
 	value: { sessionId: "s-1" },
 };
 
-/** A source that yields `chunks`, then hangs until it is closed. */
 function hangingSource(chunks: unknown[]) {
 	const state = { closed: false };
 	const source: AsyncIterable<unknown> = {
@@ -116,7 +115,6 @@ describe("streamSession", () => {
 					signal: new AbortController().signal,
 				}),
 			);
-			// Plain words for the person; the details go to the log.
 			expect(events.at(-1)).toEqual({
 				type: "error",
 				kind: "harness",
@@ -142,7 +140,6 @@ describe("streamSession", () => {
 		})) {
 			events.push(event);
 			if (event.type === "session") {
-				// The Task tool's subagent works; the session agent waits.
 				setTimeout(() =>
 					t.observeSdk({
 						type: "assistant",

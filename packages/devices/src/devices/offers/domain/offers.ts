@@ -8,7 +8,6 @@ import {
 import { z } from "zod";
 import { offerCapsSchema } from "../../../contract";
 
-/** The `offers` map of a Device or Space document, as these rules read it. */
 type OfferMap = {
 	values(): Iterable<unknown>;
 	has(key: string): boolean;
@@ -17,42 +16,11 @@ type OfferMap = {
 	delete(key: string): void;
 };
 
-/** A document whose `offers` map these rules read or write. */
 export type OfferDocument = {
 	offers: OfferMap;
 	change(fn: () => void): Promise<void>;
 };
 
-/**
- * Offers: an Agent Profile of a Device made available to one Space, with
- * two caps: the most permissive permission mode its sessions may run in,
- * and how many of its sessions may run at once. An Offer is the only way a
- * Member runs anything on a Device another Person owns.
- *
- * An Offer lives in two places, each with its own Owner:
- *
- * - The Device document's `offers` (`DeviceOffer`): the Device's own
- *   configuration, private to its owner. The caps the Device enforces
- *   come from here, never from what a Host sends.
- * - The Space document's `offers` (`SpaceOffer`): the publication, for
- *   the Space's Members. Device id and name, profile id and name, caps,
- *   when and by whom: never the profile's settings, tools or secrets. The
- *   Replica that keeps the Space writes it, through the procedures.
- *
- * Both name the profile by its id (`profile`), so an Offer outlives a
- * rename.
- *
- * An Offer is in force when both hold it (`inForce`): withdrawing on
- * either side ends it.
- *
- * Two checks, two code paths. The Walker refuses at run start a flow
- * whose nodes would do on that Device anything but run an offered profile
- * (`offerRefusal`). The Device checks every call again from its own
- * Replica (`admitOfferedCall`): it resolves the profile itself, clamps the
- * permission mode to the cap and queues a session over the session cap.
- */
-
-/** The permission modes from the narrowest to the widest. */
 export const PERMISSION_ORDER = [
 	"plan",
 	"default",
@@ -62,14 +30,11 @@ export const PERMISSION_ORDER = [
 ] as const satisfies readonly z.infer<typeof permissionModeSchema>[];
 export type PermissionMode = (typeof PERMISSION_ORDER)[number];
 
-/** Whether `mode` is no wider than `cap`. */
 export function withinCap(mode: PermissionMode, cap: PermissionMode): boolean {
 	const at = PERMISSION_ORDER.indexOf(mode);
-	// A mode that is none of them is wider than any cap.
 	return at !== -1 && at <= PERMISSION_ORDER.indexOf(cap);
 }
 
-/** `mode`, narrowed to `cap` when it is wider. */
 export function clampToCap(
 	mode: PermissionMode,
 	cap: PermissionMode,
@@ -79,42 +44,26 @@ export function clampToCap(
 
 const deviceOfferSchema = offerCapsSchema.extend({
 	spaceId: z.string().min(1),
-	/** The profile's id. */
 	profile: z.string().min(1),
 	offeredAt: z.number(),
 });
-/** An Offer as the offering Device's own document holds it. */
 export type DeviceOfferEntry = z.infer<typeof deviceOfferSchema>;
-/**
- * One of the Device's own Offers, with the name its profile has now. The
- * Device document keeps no name: a rename reaches the Offer at once.
- */
 export type DeviceOffer = DeviceOfferEntry & { profileName: string };
 
 const spaceOfferSchema = offerCapsSchema.extend({
 	deviceId: z.string().min(1),
 	deviceName: z.string(),
-	/** The profile's id. */
 	profile: z.string().min(1),
-	/** The profile's name. */
 	profileName: nameSchema,
 	offeredAt: z.number(),
-	/** The Person who made it. */
 	by: z.string().nullable(),
 });
-/** An Offer as the Space document publishes it to the Members. */
 export type SpaceOffer = z.output<typeof spaceOfferSchema>;
 
 const deviceKey = (spaceId: string, profile: string) => `${spaceId}/${profile}`;
 const spaceKey = (deviceId: string, profile: string) =>
 	`${deviceId}/${profile}`;
 
-/**
- * The Device's own Offers, every Space, with the name of each profile
- * (`nameOf`, by id). An Offer whose profile `nameOf` does not know is
- * left out: its profile was removed, and another profile may have its
- * name now. An entry this version cannot read is skipped.
- */
 export function deviceOffers(
 	document: { offers: Pick<OfferMap, "values"> },
 	nameOf: (profile: string) => string | null,
@@ -129,7 +78,6 @@ export function deviceOffers(
 	return offers.sort((a, b) => a.offeredAt - b.offeredAt);
 }
 
-/** Makes or changes one of the Device's own Offers. The Owner calls this. */
 export function setDeviceOffer(
 	document: OfferDocument,
 	offer: DeviceOfferEntry,
@@ -139,7 +87,6 @@ export function setDeviceOffer(
 	});
 }
 
-/** Removes one of the Device's own Offers. */
 export function removeDeviceOffer(
 	document: OfferDocument,
 	spaceId: string,
@@ -152,7 +99,6 @@ export function removeDeviceOffer(
 	});
 }
 
-/** The Offers a Space document lists, of one Device or of every Device. */
 export function spaceOffers(
 	document: { offers: Pick<OfferMap, "values"> },
 	deviceId?: string,
@@ -167,7 +113,6 @@ export function spaceOffers(
 	return offers.sort((a, b) => a.offeredAt - b.offeredAt);
 }
 
-/** Publishes an Offer in the Space document, in a change of the Replica that keeps it. */
 export function publishOffer(
 	document: { offers: Pick<OfferMap, "set"> },
 	offer: SpaceOffer,
@@ -175,7 +120,6 @@ export function publishOffer(
 	document.offers.set(spaceKey(offer.deviceId, offer.profile), offer);
 }
 
-/** Takes an Offer off the Space document, in a change. False when it was not there. */
 export function unpublishOffer(
 	document: { offers: Pick<OfferMap, "has" | "delete"> },
 	deviceId: string,
@@ -187,11 +131,6 @@ export function unpublishOffer(
 	return true;
 }
 
-/**
- * The Device's Offers into a Space that are in force: its own document
- * holds them (with the caps it enforces) and the Space document still
- * lists them for this Device.
- */
 export function inForce(
 	own: readonly DeviceOffer[],
 	listed: readonly SpaceOffer[],
@@ -201,12 +140,10 @@ export function inForce(
 	return own.filter((o) => o.spaceId === spaceId && published.has(o.profile));
 }
 
-/** "`a`, `b`" for a message. */
 function names(offers: readonly { profileName: string }[]): string {
 	return offers.map((o) => `"${o.profileName}"`).join(", ");
 }
 
-/** What a Device offers into a Space, for a refusal. */
 export function offersNothingOr(
 	deviceName: string,
 	offers: readonly { profileName: string }[],
@@ -218,7 +155,6 @@ export function offersNothingOr(
 	return `${deviceName} offers ${names(offers)} to this Space${not ? `, not "${not}"` : ""}.`;
 }
 
-/** The fields an Agent node may not set on another Person's Device: the offered profile sets them. */
 const OWN_SETTINGS = [
 	"harness",
 	"model",
@@ -227,7 +163,6 @@ const OWN_SETTINGS = [
 	"connections",
 ] as const satisfies readonly (keyof AgentNode)[];
 
-/** The Offer of a profile, by the profile's id, as a node names it. */
 export function offerFor<O extends { profile: string }>(
 	offers: readonly O[],
 	profile: string,
@@ -235,26 +170,14 @@ export function offerFor<O extends { profile: string }>(
 	return offers.find((o) => o.profile === profile);
 }
 
-/** The refusal of a run on another Person's Device that offers nothing to the Space. */
 export function offersNothing(deviceName: string): string {
 	return `${deviceName} is not your device. It offers nothing to this Space. A run can use your own devices, or a profile another person offers to this Space.`;
 }
 
-/**
- * The refusal of a run in a Person's Personal on their home Host, when
- * the Host is another Person's (the Host admin's) and offers nothing there.
- */
 export function hostOffersNothing(hostName: string, ownerName: string): string {
 	return `The Host ${hostName} belongs to ${ownerName}. Ask them to offer its profiles to your Personal, or pick one of your own devices.`;
 }
 
-/**
- * The Walker's check at run start, for a run placed on a Device another
- * Person owns: every node that touches that Device is an Agent node that
- * names a profile it offers to the Space, sets nothing the profile sets,
- * and asks for no wider permission mode than the cap. Null when the flow
- * passes. The Device checks again, call by call.
- */
 export function offerRefusal(
 	nodes: readonly FlowNode[],
 	placed: {
@@ -268,7 +191,6 @@ export function offerRefusal(
 	},
 ): string | null {
 	const { deviceName, offers } = placed;
-	// A flow that touches nothing there (Gates, rules, waits) needs no Offer.
 	if (!nodes.some(touchesDevice)) return null;
 	if (!placed.mayUse) {
 		return `${deviceName} is not your device, and your role in this Space does not let you use what others offer.`;

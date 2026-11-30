@@ -14,16 +14,8 @@ import { cn } from "@nightshift/ui/lib/utils";
 import { formatCost } from "@/shared/format";
 import { SpreadStrip, STEADINESS_TONE } from "@/shared/spread-strip";
 
-/** Each steadiness, the steadiest first: the order of the legend. */
 const STEADINESS_ORDER: CostSteadiness[] = ["steady", "varies", "unsteady"];
 
-/**
- * What the runs of a flow cost against a usual run of that flow: the box
- * holds the middle half of the runs, the bar marks a usual run (1×), and
- * the dot is the dearest run. Every strip has the same scale, in times a
- * usual run, so a short strip means a steady cost whatever the flow costs.
- * The colour says how steady the cost is.
- */
 export function CostStrip({ flow }: { flow: SpendFlow }) {
 	const { usual, steadiness } = flow;
 	if (!usual || !steadiness) {
@@ -58,7 +50,6 @@ export function CostStrip({ flow }: { flow: SpendFlow }) {
 	);
 }
 
-/** What the colours and the marks of a strip mean. */
 export function CostStripLegend() {
 	return (
 		<div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground">

@@ -1,10 +1,5 @@
-/**
- * Tiny neutral PDF and Word files, made in code: the fixtures of the
- * knowledge's document text. No file of anyone's goes in the repository.
- */
 import { crc32 } from "node:zlib";
 
-/** A one-page PDF with these lines in Helvetica, and its own title if given. */
 export function tinyPdf(
 	lines: string[],
 	options: { title?: string } = {},
@@ -40,7 +35,6 @@ export function tinyPdf(
 	return new TextEncoder().encode(out);
 }
 
-/** A store-only ZIP of these files. */
 function zip(files: Record<string, string>): Uint8Array {
 	const enc = new TextEncoder();
 	const local: Uint8Array[] = [];
@@ -87,7 +81,6 @@ function zip(files: Record<string, string>): Uint8Array {
 	return out;
 }
 
-/** A Word file with a title paragraph and these paragraphs. */
 export function tinyDocx(title: string, paragraphs: string[]): Uint8Array {
 	const esc = (s: string) =>
 		s.replace(

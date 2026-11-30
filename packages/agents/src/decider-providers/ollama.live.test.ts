@@ -1,11 +1,3 @@
-/**
- * Against the real Ollama on this computer: one decision and one value on a
- * small model. Runs only when `OLLAMA_LIVE_MODEL` names a pulled model and
- * Ollama answers, so the default test run never loads a model:
- *
- *   OLLAMA_LIVE_MODEL=qwen2.5:3b bun test src/ollama.live.test.ts
- */
-
 import { describe, expect, test } from "bun:test";
 import { tanstackDecider } from "./decider";
 import { deciderModels } from "./models";
@@ -48,7 +40,6 @@ describe.skipIf(!live)(`Ollama on this computer (${model})`, () => {
 			signal,
 		});
 		expect(result?.kind).toBe("made");
-		// The shape is Ollama's to hold; what a small model puts in it varies.
 		const data = result?.kind === "made" ? result.data : null;
 		console.log(`${model} made`, JSON.stringify(data));
 		expect(data).toEqual({ tests: expect.any(Array) });

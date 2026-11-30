@@ -31,13 +31,6 @@ import {
 	withDevice,
 } from "../../src/testing/test-support";
 
-/**
- * "Move to …" between two computers in one process, each with its own
- * database: A walks a run to its Gate and moves it to B; B takes it over
- * from the archive and walks it on. The peers are those of a computer
- * alone, with an archive both share and each other's Device.
- */
-
 const command = (id: string, cmd: string): CommandNode => ({
 	id,
 	type: "command",
@@ -65,7 +58,6 @@ const flowOf = (nodes: Flow["nodes"], edges: Flow["edges"] = []): Flow => ({
 	edges,
 });
 
-/** build → gate. The answer ends the run: B needs no Clone. */
 const gateFlow = flowOf(
 	[command("build", "echo built"), gate],
 	[{ id: "e1", from: "build", outcome: "pass", to: "gate" }],
@@ -79,9 +71,7 @@ const keyOf = (ref: WalkRef) =>
 	);
 
 let sandboxes: Sandbox[];
-/** The archive both computers keep a Space in. */
 let archive: Map<string, string>;
-/** The stamps of the files in `archive`. */
 let stamps: Map<string, WalkFile["stamp"]>;
 beforeEach(() => {
 	sandboxes = [];
@@ -94,12 +84,7 @@ afterEach(async () => {
 
 type Computer = Awaited<ReturnType<typeof computer>>;
 
-/** A computer whose peers share `archive`, and see the Devices of `others()` as its owner's. */
-async function computer(
-	others: () => OwnDevice[] = () => [],
-	/** A computer's database to start on again: a restart. Default: a new one. */
-	again?: Sandbox,
-) {
+async function computer(others: () => OwnDevice[] = () => [], again?: Sandbox) {
 	const sandbox = again ?? (await createSandbox());
 	if (!again) sandboxes.push(sandbox);
 	let context: PeerContext | undefined;
@@ -110,7 +95,6 @@ async function computer(
 			...alone,
 			placement: {
 				...alone.placement,
-				// The Device a run moves to reads this build's flows.
 				deviceById(id, run, name) {
 					const device = alone.placement.deviceById(id, run, name);
 					return {
@@ -121,8 +105,6 @@ async function computer(
 						}),
 					};
 				},
-				// The planner's answer (`PlacementPort.moveTo`): one of the
-				// others, refused while it is offline.
 				async moveTo(_row, _actor, to) {
 					const target = others().find((d) => d.deviceId === to);
 					if (!target) return null;
@@ -171,7 +153,6 @@ async function computer(
 	return { sandbox, engine, context };
 }
 
-/** `of` as another computer lists it among its owner's Devices. */
 const deviceOf = (of: Computer, online = true): OwnDevice => ({
 	deviceId: of.sandbox.deviceId,
 	name: "laptop",
@@ -180,12 +161,10 @@ const deviceOf = (of: Computer, online = true): OwnDevice => ({
 	hasClone: true,
 });
 
-/** A and B, each listing the other as one of its owner's Devices. */
 async function pair(online = true) {
 	let b: Computer | undefined;
 	const a = await computer(() => (b ? [deviceOf(b, online)] : []));
 	b = await computer(() => [deviceOf(a)]);
-	// The Person acts in A's Space on both: each Replica has their Membership.
 	for (const on of [a, b]) {
 		await joinSpace(on.sandbox.db, a.sandbox.spaceId, actor.personId);
 	}
@@ -195,7 +174,6 @@ async function pair(online = true) {
 const spaceOf = (on: Computer, from: Computer) =>
 	on.engine.space(from.sandbox.spaceId, actor);
 
-/** A starts the flow in its Space and waits until the run waits at the Gate. */
 async function waitingOn(a: Computer, flow = gateFlow) {
 	const space = spaceOf(a, a);
 	const { id: projectId } = await space.addProject({
@@ -208,7 +186,6 @@ async function waitingOn(a: Computer, flow = gateFlow) {
 	return { runId: run.id, projectId };
 }
 
-/** B gets A's run rows in the Space (A's own by default) and the project row (as the Space document brings it), as the exchange does. */
 async function copyRows(
 	a: Computer,
 	b: Computer,
@@ -237,7 +214,6 @@ describe("a run that moves to another Device", () => {
 
 		await spaceOf(a, a).act(runId, { kind: "move", to: b.sandbox.deviceId });
 		const space = a.sandbox.spaceId;
-		// Each step's files, then the Checkpoint.
 		const kept = [...archive.keys()];
 		expect(kept.at(-1)).toBe(`checkpoint/${space}/${runId}/`);
 		expect(kept.slice(0, -1).sort()).toEqual(
@@ -272,7 +248,6 @@ describe("a run that moves to another Device", () => {
 			["build", "pass"],
 			["gate", "approve"],
 		]);
-		// A walks it no more: its walk state is empty there.
 		expect(await a.context.runs.exportWalk(runId)).toEqual([]);
 	});
 
@@ -293,7 +268,6 @@ describe("a run that moves to another Device", () => {
 			opening: 1,
 			ended: true,
 		});
-		// The Gate waits: its copy is of a step that runs.
 		expect(stamps.get(keyOf(transcript(open)))).toEqual({
 			opening: 1,
 			ended: false,
@@ -301,12 +275,10 @@ describe("a run that moves to another Device", () => {
 
 		await copyRows(a, b, projectId);
 		await b.context.runs.takeOver(runId);
-		/** The stamp of a step's transcript as B exports it. */
 		const onB = async (stepId: string) =>
 			(await b.context.runs.exportWalk(runId)).find(
 				(f) => keyOf(f.ref) === keyOf(transcript(stepId)),
 			)?.stamp;
-		// From B's log: the same stamps, wherever the run's events came from.
 		expect(await onB(build)).toEqual(stamps.get(keyOf(transcript(build))));
 		expect(await onB(open)).toEqual(stamps.get(keyOf(transcript(open))));
 
@@ -328,7 +300,6 @@ describe("a run that moves to another Device", () => {
 		const steps = (await spaceOf(a, a).getRun(runId)).steps;
 		const open = steps[1]?.id as string;
 		await spaceOf(a, a).act(runId, { kind: "move", to: b.sandbox.deviceId });
-		// B is another computer: the files A wrote are not on its disk.
 		await rm(join(a.sandbox.dataDir, "transcripts"), {
 			recursive: true,
 			force: true,
@@ -355,7 +326,6 @@ describe("a run that moves to another Device", () => {
 		);
 		const lastOnA = Math.max(...before.map((e) => e.seq));
 		expect(lastOnA).toBeGreaterThan(0);
-		// What B wrote of the Gate's step, its answer, comes after A's part.
 		const fromA = before.filter((e) => e.stepId === open).length;
 		const written = (
 			await readTranscriptFile(transcriptPath(b.sandbox.dataDir, runId, open))
@@ -379,7 +349,6 @@ describe("a run that moves to another Device", () => {
 		};
 		const before = parseTranscript(archive.get(keyOf(ref)) ?? "");
 		expect(before.length).toBeGreaterThan(0);
-		// B is another computer: the files A wrote are not on its disk.
 		await rm(join(a.sandbox.dataDir, "transcripts"), {
 			recursive: true,
 			force: true,
@@ -392,7 +361,6 @@ describe("a run that moves to another Device", () => {
 		await waitFor(async () => (await onB.getRun(runId)).status === "finished", {
 			label: "the run to end on B",
 		});
-		// What B archives of the step once it ended: A's entries, then B's.
 		const [file] = (await b.context.runs.exportWalk(runId)).filter(
 			(f) => f.ref.kind === "transcript" && f.ref.stepId === open,
 		);
@@ -400,7 +368,6 @@ describe("a run that moves to another Device", () => {
 		expect(kept.slice(0, before.length)).toEqual(before);
 		expect(kept.length).toBeGreaterThan(before.length);
 
-		// The run page on B shows the step whole.
 		const controller = new AbortController();
 		const seen: number[] = [];
 		const watching = (async () => {
@@ -436,7 +403,6 @@ describe("a run that moves to another Device", () => {
 		await waitFor(async () => (await onB.getRun(runId)).status === "finished", {
 			label: "the run to end on B",
 		});
-		// The rows B got name A's data folder. B writes in its own.
 		const ownFile = await readTranscriptFile(
 			transcriptPath(b.sandbox.dataDir, runId, open),
 		);
@@ -478,7 +444,6 @@ describe("a run that moves to another Device", () => {
 		await onB.act(runId, { kind: "move", to: a.sandbox.deviceId });
 		await copyRows(b, a, projectId, a.sandbox.spaceId);
 		await a.context.runs.takeOver(runId);
-		// A's own file of the step had only A's part: now it has B's too.
 		expect(
 			await readTranscriptFile(transcriptPath(a.sandbox.dataDir, runId, first)),
 		).toEqual(onBFile);
@@ -517,7 +482,6 @@ describe("a run that moves to another Device", () => {
 		await space.act(runId, { kind: "move", to: b.sandbox.deviceId });
 		await copyRows(a, b, projectId);
 		await b.context.runs.takeOver(runId);
-		// B restarts before the wake: the next engine's recovery sets the timer.
 		await b.engine.dispose();
 		const again = await computer(() => [deviceOf(a)], b.sandbox);
 		await waitFor(
@@ -536,7 +500,6 @@ describe("a run that moves to another Device", () => {
 		const onB = spaceOf(b, a);
 		const before = await b.context.history.events(runId);
 
-		// B walks it now, but has no Checkpoint of it yet.
 		const arriving =
 			"This run is still on its way to this computer. Try again in a moment.";
 		await expect(

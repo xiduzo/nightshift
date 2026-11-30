@@ -1,7 +1,6 @@
 import type { Auth } from "../../../../auth";
 import type { KeyIssuer } from "../../application/ports";
 
-/** `KeyIssuer` over the API key plugin's `createApiKey`. `wireDeviceKeys` builds it. */
 export function betterAuthKeyIssuer(auth: Auth): KeyIssuer {
 	return {
 		async create(key) {

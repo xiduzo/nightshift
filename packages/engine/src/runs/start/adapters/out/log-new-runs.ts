@@ -5,17 +5,11 @@ import { eq } from "drizzle-orm";
 import { planColumns, type RunLog } from "../../../../log";
 import type { NewRuns } from "../../application/ports";
 
-/** What the new runs stand on: the database the run's row goes in, and the run log its events go in. */
 export type LogNewRunsDeps = {
 	db: Database;
 	log: Pick<RunLog, "append" | "row" | "state">;
 };
 
-/**
- * The runs this computer starts, over the run log: the run's row and its
- * `RunStarted` go in as one batch of the log (`append` with the row's
- * insert `before` it), so a reader never sees a row without its event.
- */
 export function logNewRuns(deps: LogNewRunsDeps): NewRuns {
 	const { db, log } = deps;
 	return {
@@ -38,7 +32,6 @@ export function logNewRuns(deps: LogNewRunsDeps): NewRuns {
 							branch: started.branch,
 							baseRef: started.baseRef,
 							walkerId: started.walkerId,
-							// The walk reads the plan, and decides nothing again.
 							...planColumns(started.plan),
 						}),
 					],

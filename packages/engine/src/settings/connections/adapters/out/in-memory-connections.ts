@@ -4,12 +4,6 @@ import type { ConnectionStore } from "../../wire";
 import { inMemoryConnectionSecrets } from "./in-memory-neighbours";
 import { inMemorySavedConnections } from "./in-memory-saved-connections";
 
-/**
- * The connections over in-memory adapters: the real use case behind the
- * store, with the secrets a test sets. The use-case test of every slice that
- * reads or saves a connection takes this one. Test code: production code
- * never imports this file.
- */
 export function inMemoryConnections(names: readonly string[] = []) {
 	const values: Record<string, string> = {};
 	const secrets = inMemoryConnectionSecrets({ values });

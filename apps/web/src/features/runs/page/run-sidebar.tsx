@@ -8,12 +8,6 @@ import { RunArtifacts, RunFilesList, showsRunFiles } from "../files";
 import { type Source, SourceList } from "../story";
 import { RunVariables, ValueItem, variableCount } from "../variables";
 
-/**
- * Beside the run's story, at a fixed width: the inputs the run started
- * with, its variables now, the artifacts its agents kept, the files in its
- * own folder (a project without a folder) and the knowledge they used.
- * Each part shows only when the run has it.
- */
 export function RunSidebar({
 	run,
 	steps,
@@ -23,11 +17,8 @@ export function RunSidebar({
 	className,
 }: {
 	run: RunDetail;
-	/** Every step of the run, for the variables. */
 	steps: StepSummary[];
-	/** The files the run's agents kept. */
 	artifacts: Artifact[];
-	/** The files in the run's own folder. Undefined for a run in a copy of the project. */
 	files?: RunFiles;
 	onShowStep: (stepId: string) => void;
 	className?: string;
@@ -133,7 +124,6 @@ function Section({
 	children,
 }: {
 	title: string;
-	/** Left out when there is nothing to count here. */
 	count?: number;
 	hint?: string;
 	children: ReactNode;
@@ -154,7 +144,6 @@ function Section({
 	);
 }
 
-/** Every knowledge file the run's agents used, once, with the steps that used it. Read beats found. */
 function usedSources(
 	steps: StepSummary[],
 ): { source: Source; steps: StepSummary[] }[] {

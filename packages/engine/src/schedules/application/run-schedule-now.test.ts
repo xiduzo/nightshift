@@ -9,9 +9,6 @@ import { schedulePorts } from "../test-support";
 import { fireDueSchedules } from "./fire-due-schedules";
 import { runScheduleNow } from "./run-schedule-now";
 
-/** Run now, over a database in memory. */
-
-/** Local time on the computer's clock, October 2026 (the 16th is a Friday). */
 function at(day: number, hours: number, minutes = 0, seconds = 0): number {
 	return atLocal(2026, 9, day, hours, minutes, seconds);
 }
@@ -31,7 +28,6 @@ function nightly(extra: Partial<Schedule> = {}): Schedule {
 	};
 }
 
-/** A project in a Space with `schedules`, at `now`. */
 async function project(schedules: Schedule[], now = at(16, 12)) {
 	const ports = await schedulePorts(now);
 	for (const spaceId of [SPACE, "space-2"]) {
@@ -45,7 +41,6 @@ async function project(schedules: Schedule[], now = at(16, 12)) {
 		runNowAs: runNow,
 		runNow: (scheduleId: string) =>
 			runNow(ANN, { spaceId: SPACE, projectId: P, scheduleId }),
-		/** As Night Shift itself: a caller in this process. */
 		runNowAsNightShift: (scheduleId: string) =>
 			runNow(NIGHT_SHIFT, { spaceId: SPACE, projectId: P, scheduleId }),
 		runNowIn: (spaceId: string) =>
@@ -53,7 +48,6 @@ async function project(schedules: Schedule[], now = at(16, 12)) {
 	};
 }
 
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,
@@ -73,10 +67,8 @@ describe("Run now", () => {
 				flowName: "night",
 				inputs: { epic: "42" },
 				baseRef: "main",
-				// The first 07:00 after now.
 				stopAt: at(17, 7),
 			},
-			// It fires as if its time were now.
 			trigger: { kind: "schedule", scheduleId: "nightly", at: at(16, 12) },
 		});
 		expect(run).toBe(ports.runs.started[0]?.run as typeof run);
@@ -154,7 +146,6 @@ describe("Run now", () => {
 		});
 		expect(ports.runs.started).toHaveLength(1);
 
-		// Once it ended, Run now works again.
 		ports.runs.setStatus("run-1", "stopped");
 		await runNow("nightly");
 		expect(ports.runs.started).toHaveLength(2);
@@ -188,7 +179,6 @@ describe("Run now", () => {
 	test("asks who may see the run before it starts it, and shows the run as that says", async () => {
 		const { ports, runNow } = await project([nightly()]);
 		ports.runs.hidePaths();
-		// The start sees that the question came first.
 		const start = ports.runs.start;
 		let askedBeforeStart = 0;
 		ports.runs.start = async (input, trigger) => {
@@ -220,7 +210,6 @@ describe("Run now", () => {
 
 	test("owners, admins and members may, and nobody else", async () => {
 		const { ports, runNowAs } = await project([nightly()]);
-		// `space-2` does not have the project: the role is asked before it.
 		for (const spaceId of [SPACE, "space-2"]) {
 			expect(
 				await ports.access.whoMay(

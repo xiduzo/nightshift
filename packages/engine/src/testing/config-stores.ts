@@ -5,17 +5,13 @@ import { wireConnections } from "../settings/connections";
 import { wireProfiles } from "../settings/profiles";
 import { wireSettings as wireSettingsStore } from "../settings/settings";
 
-/** A computer that every Person owns: for a test that is not about who may act on it. */
 const ANYONES: ComputerAccess = { openComputer: () => {} };
 
-/** Spaces where every Person may do all. */
 const OPEN_SPACES: Pick<Access, "openSpace"> = { openSpace: async () => {} };
 
-/** What a wire of the configuration takes, without who may act: anyone, unless the test says so. */
 type WithoutAccess<T> = Omit<T, "computerAccess" | "access"> &
 	Partial<Pick<T, Extract<keyof T, "computerAccess" | "access">>>;
 
-/** This computer's configuration over a test's Device document, loaded as the daemon loads it. */
 export async function openConfigStores(
 	options: WithoutAccess<Parameters<typeof wireSettings>[0]>,
 ): Promise<DeviceConfig> {

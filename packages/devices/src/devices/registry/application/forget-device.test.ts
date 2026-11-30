@@ -3,8 +3,6 @@ import { Refusal } from "@nightshift/refusal";
 import { registryPorts } from "../test-support";
 import { forgetDevice } from "./forget-device";
 
-/** The use case forgetDevice, over a database in memory. */
-
 describe("forgetDevice", () => {
 	test("forgetting removes a revoked Device for good, the engine's rows of it first", async () => {
 		const p = await registryPorts();

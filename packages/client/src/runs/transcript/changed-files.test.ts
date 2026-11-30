@@ -252,7 +252,6 @@ describe("changedFiles with what the run's copy of the project says", () => {
 			[
 				edit(`${ROOT}/a.ts`, "one", "two"),
 				edit(`${ROOT}/a.ts`, "x", "y"),
-				// Written, then a formatter changed it again: it is still new.
 				{
 					name: "Write",
 					input: { file_path: `${ROOT}/b.ts`, content: "b" },

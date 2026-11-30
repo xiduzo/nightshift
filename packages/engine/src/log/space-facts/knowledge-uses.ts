@@ -4,13 +4,6 @@ import { asDate } from "@nightshift/time";
 import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { parseEventRow } from "../run-log";
 
-/**
- * The knowledge events of a project, newest first, at most `limit`: of one
- * run with `runId`. A use
- * through the nightshift MCP server has no run, so only its payload names the
- * project. This reads that payload in SQL, so it stays here with the log's
- * storage.
- */
 export function knowledgeUseEvents(
 	db: Database,
 	projectId: string,
@@ -41,13 +34,6 @@ export function knowledgeUseEvents(
 		.then((rows) => rows.map(parseEventRow));
 }
 
-/**
- * When the first run of each flow of a project that got each kept note
- * started (`KnowledgeNotesGiven`): one row for each note and flow. A run
- * counts for its own flow, also when a step of a flow it called got the
- * note. A quick run has no flow and counts for none. This reads the notes
- * of the payload in SQL, so it stays here with the log's storage.
- */
 export function firstRunsWithNotes(
 	db: Database,
 	projectId: string,

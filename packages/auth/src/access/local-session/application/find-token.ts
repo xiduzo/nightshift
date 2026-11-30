@@ -7,13 +7,8 @@ export type FindTokenPorts = {
 	now: () => number;
 };
 
-/** Whose session. */
 export type FindToken = { personId: string };
 
-/**
- * The token of the local session: the one in memory while it lives, else
- * the Person's session that expires last, else a new one.
- */
 export const findToken =
 	(ports: FindTokenPorts) =>
 	async (request: FindToken): Promise<string> => {

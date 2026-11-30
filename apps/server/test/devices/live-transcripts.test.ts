@@ -13,15 +13,6 @@ import {
 	waitFor,
 } from "../test-daemons";
 
-/**
- * Live transcripts between two daemons: A is the Host, B pairs with it.
- * B starts a run, A walks it, and its step runs on B (ADR 1). A, the
- * Walker, and B, through A, watch the running step and see its output as
- * it is written, before the step ends. The transport's smoke test: both
- * ways and the resume from a cursor are tested in memory in
- * packages/devices (`device-exchange.test.ts`).
- */
-
 const root = mkdtempSync(join(tmpdir(), "nightshift-live-"));
 const REMOTE = "https://example.com/acme/live.git";
 
@@ -64,7 +55,6 @@ async function repo(name: string): Promise<string> {
 	return path;
 }
 
-/** One command step that prints, waits for `marker`, and prints again. */
 function slowFlow(marker: string): Flow {
 	return {
 		version: FLOW_VERSION,
@@ -84,7 +74,6 @@ function slowFlow(marker: string): Flow {
 	} as Flow;
 }
 
-/** Watches a run on `viewer` in the background: the command output it gets. */
 function watch(viewer: Daemon, runId: string) {
 	const controller = new AbortController();
 	const lines: string[] = [];
@@ -144,7 +133,6 @@ describe("live transcripts across Devices", () => {
 			projectId,
 			flow: slowFlow(marker),
 		});
-		// A has the run, with its step running.
 		await waitFor(
 			() => stepOf(a, started.id).catch(() => undefined),
 			(step) => step !== undefined && step.endedAt === null,
@@ -161,7 +149,6 @@ describe("live transcripts across Devices", () => {
 			() => onB.lines,
 			(lines) => lines.includes("first line"),
 		);
-		// The step still runs: the line came live, not from the archive.
 		expect((await stepOf(b, started.id))?.endedAt).toBeNull();
 		expect((await stepOf(a, started.id))?.endedAt).toBeNull();
 

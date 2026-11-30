@@ -7,8 +7,6 @@ import { hostCallsContract } from "./host-calls.contract";
 import { inMemoryHostCalls } from "./in-memory-host-calls";
 import { linkHostCalls } from "./link-host-calls";
 
-/** The contract of `HostCalls`, on both adapters. The real one runs on links that call a client at once. */
-
 hostCallsContract("in memory", async () => {
 	const hostCalls = inMemoryHostCalls();
 	return {

@@ -8,13 +8,6 @@ export type KeepFlowShapesPorts = {
 	clock: Clock;
 };
 
-/**
- * Keeps the shapes of a run's step on its node, as an output schema marked
- * inferred, with one revision of kind `infer` by Night Shift on this
- * Device. Only while the node has no schema, on a flow of this format:
- * anything else writes nothing. The Walker asks it when a step ends with
- * `shapes`. Returns whether it wrote a revision.
- */
 export const keepFlowShapes =
 	(ports: KeepFlowShapesPorts) =>
 	async (request: {

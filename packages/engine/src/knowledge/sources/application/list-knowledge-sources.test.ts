@@ -4,8 +4,6 @@ import { inMemorySourcesPorts } from "../adapters/out/in-memory-neighbours";
 import { listFillingFlows } from "./list-filling-flows";
 import { listKnowledgeSources } from "./list-knowledge-sources";
 
-/** The use case listKnowledgeSources, on in-memory adapters. */
-
 const all = { save: true, remove: true, startRuns: true, schedules: true };
 const viewer = {
 	save: false,

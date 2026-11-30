@@ -12,25 +12,12 @@ import type { RunStatus } from "../run-status";
 import { type Harness, startRun, testRunner } from "./graph";
 import { type Sandbox, waitFor } from "./test-support";
 
-/**
- * A walk with a fault before one of its writes (`crash.test.ts` and the
- * sweeps beside it). The writes are every write of a drive: each log
- * append, each row with its event (`StepContext.write`), and each
- * checkpoint write. Before the fault's write the daemon dies (a crash), or
- * a person stops the run (a stop). A new daemon ends the open work as
- * startup recovery does and resumes the run (or the person resumes it),
- * until the run finished.
- */
-
-/** What a run did, as a person reads it from the log. */
 export type Story = {
-	/** Each step that ended on its own: node, item, outcome. A cut-short step is left out. */
 	steps: [string, string | null, string][];
 	items: string[];
 	ended: { status: string; reason: string | null } | null;
 };
 
-/** A step a stop or a daemon death ended: work that a resume takes up again. */
 const CUT = new Set(["stopped", "interrupted"]);
 
 export function storyOf(events: readonly LoggedEvent[]): Story {
@@ -62,23 +49,15 @@ export function storyOf(events: readonly LoggedEvent[]): Story {
 	};
 }
 
-/** Where the walk is made to fail: before its `at`-th write, by a crash or a stop. */
 export type Fault = { at: number; kind: "crash" | "stop" };
 
-/**
- * Opens threads whose writes count, and fail at the fault: a crash throws
- * from that write on (the process is gone); a stop asks the runner to stop
- * the run, then lets the write meet the closed fence.
- */
 export function faultyThreads(fault: Fault | null) {
 	const state = {
 		writes: 0,
-		/** What each write was, in order: the failure report names the one a fault came before. */
 		trace: [] as string[],
 		dead: false,
 		runner: null as Runner | null,
 		runId: "",
-		/** True while a person's answer is in its Turn: a stop waits for that Turn, so none comes in between. */
 		answering: false,
 	};
 	async function point(what: string): Promise<void> {
@@ -100,7 +79,6 @@ export function faultyThreads(fault: Fault | null) {
 		const { log } = ctx;
 		ctx.log = {
 			...log,
-			// A row and its event are one batch, counted once.
 			append: async (input, writes) => {
 				await point(input.type);
 				return log.append(input, writes);
@@ -132,7 +110,6 @@ export function faultyThreads(fault: Fault | null) {
 const statusOf = async (h: Harness): Promise<RunStatus> =>
 	foldRun(await h.events()).status;
 
-/** The run once no drive holds it: its status, or "dead" when its daemon died. */
 export async function settled(
 	runner: Runner,
 	h: Harness,
@@ -149,7 +126,6 @@ export async function settled(
 	);
 }
 
-/** A new daemon's startup recovery for the run, then its resume (`runs/recovery/`). */
 export async function recover(runner: Runner, h: Harness): Promise<void> {
 	const events = await h.events();
 	const open = openWork(foldRun(events), { kind: "interrupted" });
@@ -175,22 +151,14 @@ export async function recover(runner: Runner, h: Harness): Promise<void> {
 	}
 }
 
-/** What a walk with a fault did. */
 export type Walked = {
 	story: Story;
 	events: LoggedEvent[];
 	writes: number;
 	trace: string[];
-	/** The top-level nodes the checkpoint and the log disagree on (`run-position.ts`). */
 	uncommitted: string[];
 };
 
-/**
- * Walks `flow` to its end, with `fault` on the way: an open Gate gets
- * "yes", a run that stopped or failed is resumed by a person, a dead
- * daemon is replaced by a new one that recovers the run. The walk ends
- * at a status of `ends` (default: finished).
- */
 export async function walkWithFault(
 	sandbox: Sandbox,
 	fault: Fault | null,

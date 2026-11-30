@@ -1,13 +1,3 @@
-/**
- * Test helpers of `@nightshift/engine`: a migrated database in a temporary
- * folder, a test device, the peers and the Device rows of a computer that is
- * alone, a run log and bus to write events into, and a project's flows
- * (`seedFlows`). Also the engine's own stores and readers that
- * only tests build or read directly: production code reaches them through the
- * `Engine`, `wireSettings` and the daemon's run files. Only tests
- * import this entry.
- */
-
 export { HOST_UNREACHABLE, OLDER_HOST } from "../contract/relay";
 export { spaceDocumentName } from "../documents/space/space-document";
 export { wireStore as createProjectFlows } from "../flows/store/wire";

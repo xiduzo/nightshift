@@ -22,12 +22,6 @@ import {
 } from "../../testing/test-support";
 import { createEngine } from "../../wire";
 
-/**
- * The files of a run of a project without a folder (ADR 22), through the
- * engine: the list the run page shows, one file of it, and the scheduled
- * cleanup of the run folders.
- */
-
 const DAY_MS = 24 * 60 * 60_000;
 
 let sandbox: Sandbox;
@@ -98,7 +92,6 @@ function flowOf(nodes: FlowNode[]): Flow {
 const WRITE =
 	"mkdir -p report && echo notes > notes.md && echo summary > report/summary.md";
 
-/** Starts a quick run of `nodes` and waits until it is no longer running. */
 async function runOf(
 	engine: SpaceEngine,
 	projectId: string,
@@ -195,13 +188,11 @@ describe("the scheduled cleanup of run folders", () => {
 			[command("write", WRITE), gate],
 			(status) => status === "waiting",
 		);
-		// A folder of a run this computer does not know: a step it ran for someone else.
 		const folders = createRunFolders(sandbox.dataDir);
 		const { path: stranger } = await folders.make("stranger-run");
 		await writeFile(join(stranger, "notes.md"), "notes\n");
 		const { path: recent } = await folders.make("recent-run");
 		await writeFile(join(recent, "notes.md"), "notes\n");
-		// The stranger's folder last changed a day ago, the recent one a day from now.
 		const touch = async (folder: string, at: number) => {
 			for (const path of [folder, join(folder, "notes.md")]) {
 				await utimes(path, at / 1000, at / 1000);
@@ -211,8 +202,6 @@ describe("the scheduled cleanup of run folders", () => {
 		await touch(recent, now() + DAY_MS);
 		for (const daemon of daemons) daemon.abort();
 
-		// A restart 90 days later: the first sweep comes once the engine is ready.
-		// The test waits for its end, not for a time: git is slow on a busy computer.
 		const swept = Promise.withResolvers<void>();
 		const later = startDaemon({
 			now: () => now() + 90 * DAY_MS,
@@ -222,11 +211,9 @@ describe("the scheduled cleanup of run folders", () => {
 		await swept.promise;
 
 		expect(existsSync(ended.worktreePath)).toBe(false);
-		// The folder of the run it does not know.
 		expect(existsSync(stranger)).toBe(false);
 		expect(existsSync(open.worktreePath)).toBe(true);
 		expect(existsSync(recent)).toBe(true);
-		// Logged for the run this computer knows only.
 		expect((await removals()).map((e) => e.payload)).toEqual([
 			{
 				projectId: research.id,

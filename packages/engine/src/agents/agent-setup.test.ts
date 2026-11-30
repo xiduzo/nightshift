@@ -25,11 +25,6 @@ import {
 	wireAgents,
 } from "./wire";
 
-/**
- * The guided setup with a fake spawn, a fake check and a temp home folder:
- * no test runs a real installer or a real sign-in.
- */
-
 let sandbox: Sandbox;
 let home: string;
 let stores: ConfigStores;
@@ -58,12 +53,10 @@ afterEach(async () => {
 const HERE = { here: true, actor: COMPUTER_OWNER };
 const ADA = "ada@example.com";
 
-/** A computer with these programs on its PATH. */
 function computer(programs: Record<string, string>) {
 	return (program: string) => programs[program] ?? null;
 }
 
-/** The answers of the sign-in check, in turn. The last one repeats. */
 function checks(...answers: SignInCheck["signIn"][]) {
 	const asked: string[] = [];
 	return {
@@ -107,7 +100,6 @@ const until = (s: AgentSetup, harness: HarnessName, state: string) =>
 		label: `${harness} ${state}`,
 	});
 
-/** What the vendor's installer does: puts the CLI in ~/.local/bin. */
 async function installs(name: string) {
 	const bin = join(home, ".local/bin");
 	await mkdir(bin, { recursive: true });
@@ -286,7 +278,6 @@ describe("signing an agent CLI in", () => {
 		proc?.exit(0);
 		const ready = await until(s, "codex", "ready");
 		expect(ready).toMatchObject({ profileName: "codex", account: ADA });
-		// Checked before and after: each check notes `agent-checked` in the daemon.
 		expect(answers.asked).toEqual(["codex codex", "codex codex"]);
 		expect(stores.settings.current().harnesses).toContain("codex");
 		const profile = stores.profiles.byName("codex");

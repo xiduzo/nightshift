@@ -15,54 +15,23 @@ import { openStepReader } from "./application/open-step-reader";
 import { createLookMemo } from "./domain/link-look";
 import type { ReaderSecret } from "./domain/reader-choice";
 
-/**
- * The wiring of knowledge/readers: the one place that builds its real adapters
- * and binds each use case to its ports.
- *
- * The page readers of this computer's projects (ADR 39), as one module:
- * the reader a project's setting names, built with its key; the step's
- * reader on the loopback listener, for a sync flow's Command step; the
- * marks that tell a page did not change; and the quick look at a link.
- */
-
-/** What the knowledge gives knowledge/readers: the ports another part fills, and what the real adapters stand on. */
 export type ReadersDeps = {
 	access: Pick<Access, "openSpace">;
-	/** Where this computer keeps its data: the marks are in its `knowledge/.reads/`. */
 	dataDir: string;
-	/** The knowledge documents of the projects (`sync`): the reader setting of each is in its own. */
 	documents: Pick<KnowledgeDocuments, "open">;
-	/** Where a reader of this computer may connect now. */
 	rules: () => AddressRules;
-	/** A secret outside a run, for the quick look. */
 	secret?: ReaderSecret;
-	/** The quick look's clock. Default `now`. */
 	clock?: () => number;
 };
 
-/** The page readers of this computer's projects, bound to their ports. */
 export type PageReaders = {
-	/**
-	 * A Command step of the project starts: its reader on the loopback
-	 * listener, in `NS_READER_URL` and `NS_READER_TOKEN`, until `close`. A key
-	 * the reader needs comes from `secret`, the step's scopes
-	 * (`openStepReader`).
-	 */
 	forStep(
 		projectId: string,
 		secret: ReaderSecret,
 	): Promise<{ env: Record<string, string>; close(): Promise<void> }>;
-	/** The quick look at each link, in their order, with the project's reader (`lookAtLinks`). */
 	look: ReturnType<typeof lookAtLinks>;
-	/**
-	 * The secret of the project's reader is saved where this computer finds
-	 * it outside a run. Always true for Night Shift's own reader, which has
-	 * no key (`checkReaderReady`).
-	 */
 	ready: ReturnType<typeof checkReaderReady>;
-	/** Chooses the page reader of the project, for every Device of its Space. Returns it (`chooseReader`). */
 	choose: ReturnType<typeof chooseReader>;
-	/** Writes the marks that wait. */
 	close(): Promise<void>;
 };
 

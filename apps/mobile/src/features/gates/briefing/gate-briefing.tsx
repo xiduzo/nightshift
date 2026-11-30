@@ -67,12 +67,10 @@ import { GateHead, GateUrgent, RunSteps } from "./gate-times";
 import { LINK_WORD, stepsHint } from "./gate-view";
 import { QuestionSections } from "./question-sections";
 
-/** What went out, in words: "Roll back", and "Fix the bug continues at Build." */
 export type GateSent = { choice: string; outcome: string };
 
 export type GateBriefingProps = {
 	gate: OpenGate;
-	/** Every open Gate, for the next one after this answer. */
 	inbox: readonly OpenGate[];
 	onRefresh: () => Promise<unknown>;
 	onSent: (sent: GateSent) => void;
@@ -82,18 +80,9 @@ export type GateBriefingProps = {
 
 const NO_LABELS: ReadonlyMap<string, string> = new Map();
 
-/** Your phone checks that it is you: the hint under the options. */
 const CHECK_HINT =
 	"Your phone checks that it is you before Night Shift sends your answer.";
 
-/**
- * One open Gate in full, to answer it, as a native grouped list: why it
- * is urgent, the head, the brief, the details, what happened in the run,
- * what to check first, and the options in their flow color. In the Needs
- * you queue the bar above the tabs sends the chosen option. On the Gate
- * screen the last row does. A choice that ends the run, or a red one,
- * asks first. An Ask (ADR 10) is answered with a form.
- */
 export function GateBriefing({
 	gate,
 	inbox,
@@ -123,7 +112,6 @@ export function GateBriefing({
 	const brief = briefView(gate);
 
 	const chosen = gate.choices.find((choice) => choice.name === answer.choice);
-	// An agent that asks continues with the note: its answer needs one.
 	const answersAgent = gate.choices.some((choice) => choice.needsNote);
 	const chosenRoute = chosen ? routes.get(chosen.name) : undefined;
 	const answerable = mayAnswer(gate);
@@ -156,7 +144,6 @@ export function GateBriefing({
 					}
 				: null,
 	};
-	// An Ask gives its own bar.
 	useQueueBar(gate.form ? undefined : queue, bar, send);
 
 	const runHref: Href = {
@@ -164,7 +151,6 @@ export function GateBriefing({
 		params: { runId: gate.runId },
 	};
 
-	// An Ask (ADR 10) is answered with a form, not a choice.
 	if (gate.form) {
 		return (
 			<AskScreen
@@ -376,7 +362,6 @@ const LINK_ICON: Record<GateLink["kind"], NativeIcon> = {
 	web: { sf: "globe", lucide: Globe },
 };
 
-/** What to look at before you answer: the question's links, the transcript and the run. */
 function CheckFirst({
 	links,
 	runTitle,
@@ -438,11 +423,6 @@ function CheckFirst({
 	);
 }
 
-/**
- * Before a choice that ends or stops the run, or a red one: are you
- * sure? The system's own alert, so it also shows when you send from the
- * bar above the tabs on another tab.
- */
 function confirmSignOff(
 	choice: GateChoice,
 	route: ChoiceRoute | undefined,

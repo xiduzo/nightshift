@@ -1,5 +1,3 @@
-/** The dashboard: its query, computed on the server, the reader's clock, and its view types. */
-
 export { daysOf } from "./days";
 export {
 	againstBefore,

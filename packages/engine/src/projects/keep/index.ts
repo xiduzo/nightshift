@@ -1,5 +1,3 @@
-/** The ports the requests of the Projects share: the rows, the Space documents, the log, git and the Device directory, with the words and steps they share. `wireKeep` builds the real adapters. */
-
 export type {
 	NewIds,
 	ProjectDirectory,

@@ -11,8 +11,6 @@ import {
 } from "../domain/vector-states";
 import { prepareVectors } from "./prepare-vectors";
 
-/** The use case prepareVectors, on in-memory adapters. */
-
 function preparePorts(on = true) {
 	const ports = inMemorySearchPorts();
 	const events: VectorPreparationEvent[] = [];
@@ -35,7 +33,6 @@ function preparePorts(on = true) {
 			states,
 			clock: () => time.now,
 		}),
-		/** Resolves once the project is in `state`. */
 		async until(projectId: string, state: VectorPreparationState) {
 			while (states.stateOf(projectId) !== state) {
 				await new Promise<void>((resolve) => wake.push(resolve));

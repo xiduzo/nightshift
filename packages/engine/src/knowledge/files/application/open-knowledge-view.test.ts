@@ -4,8 +4,6 @@ import type { KnowledgeFile } from "../domain/paths";
 import { openKnowledgeView } from "./open-knowledge-view";
 import type { WriteKnowledgeIndex } from "./write-knowledge-index";
 
-/** The use case openKnowledgeView, on in-memory adapters. */
-
 const file = (path: string): KnowledgeFile => ({
 	path,
 	size: 3,

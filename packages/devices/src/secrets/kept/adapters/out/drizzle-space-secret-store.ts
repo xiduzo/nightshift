@@ -5,7 +5,6 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import type { SecretsCipher, SpaceSecretStore } from "../../application/ports";
 import { spaceBound } from "../../domain/kept-secret";
 
-/** The Space secrets this computer keeps, in `space_secret`, each value sealed by `cipher`. */
 export function drizzleSpaceSecretStore(deps: {
 	db: Database;
 	cipher: SecretsCipher;

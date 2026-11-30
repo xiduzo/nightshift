@@ -17,7 +17,6 @@ afterEach(async () => {
 
 const SECOND = 1_000;
 
-/** A daemon on this database with the test's clock. Every pid is alive unless the test says otherwise. */
 function daemon(
 	options: {
 		host?: string;
@@ -102,7 +101,6 @@ describe("acquire", () => {
 	});
 
 	test("two daemons racing for a free database: only one wins", async () => {
-		// Two clients on one file, like two processes.
 		const other = createDb({ DATABASE_URL: `file:${sandbox.dbPath}` });
 		const results = await Promise.allSettled([
 			daemon({ pid: 100 }),
@@ -143,7 +141,6 @@ describe("heartbeat", () => {
 	test("keeps the lease after a long gap when nobody took it", async () => {
 		const lost: string[] = [];
 		const lease = await daemon({ onLost: (reason) => lost.push(reason) });
-		// The laptop slept all night.
 		clock += 9 * 60 * 60 * SECOND;
 		expect(await lease.heartbeat()).toBe(true);
 		expect(lost).toEqual([]);
@@ -166,7 +163,6 @@ describe("heartbeat", () => {
 		expect(lost).toHaveLength(1);
 		expect(lost[0]).toContain("epoch 1 lost to pid 200 on mac (epoch 2)");
 		expect(lease.signal.aborted).toBe(true);
-		// The loser wrote nothing: the new holder's row is untouched.
 		expect(await row()).toMatchObject({ owner: next.owner, epoch: 2 });
 		expect(await next.heartbeat()).toBe(true);
 	});
@@ -178,7 +174,6 @@ describe("release", () => {
 		const lease = await daemon({ onLost: (reason) => lost.push(reason) });
 		await lease.release();
 		expect((await row())?.owner).toBeNull();
-		// The released daemon's pid still runs, and its heartbeat is fresh.
 		const next = await daemon({ pid: 200 });
 		expect(next.epoch).toBe(2);
 		expect(lost).toEqual([]);

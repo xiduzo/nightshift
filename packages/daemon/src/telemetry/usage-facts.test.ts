@@ -5,11 +5,6 @@ import { asDate, now } from "@nightshift/time";
 import { eq } from "drizzle-orm";
 import { usageFacts } from "./usage-facts";
 
-/**
- * The counts of the daily usage event, over a migrated database: the agents
- * whose program is here, a phone, a pairing, the Spaces and their people.
- */
-
 let sandbox: Sandbox;
 let ownerId: string;
 beforeEach(async () => {
@@ -24,7 +19,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** A second Space, with the owner and Carol in it. */
 async function teamSpace(): Promise<void> {
 	const at = asDate(now());
 	await sandbox.db

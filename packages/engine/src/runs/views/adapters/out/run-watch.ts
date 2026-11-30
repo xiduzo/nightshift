@@ -15,32 +15,18 @@ import type { RunStatus } from "../../../../run-status";
 import { type DeviceNamer, stepOf, toStepSummary } from "./run-pages";
 import { followRunTranscript, type StepEntries } from "./run-transcript";
 
-/**
- * The two reads of a run that follow its files: a step's saved
- * transcript, and the watch of a run (its status, its steps and its
- * transcript as they change). Both read the run's state through the run
- * log's `derive`, so every reader of a run shares one derivation per
- * append.
- */
-
-/** What the two reads stand on. */
 export type RunWatchPorts = {
-	/** The run log: its derivations, and its events (kept in memory while a run is watched). */
 	log: Pick<RunLog, "derive" | "events">;
 	bus: RunBus;
-	/** A step's transcript, wherever its run is walked (`RunsPort.stepEntries`). */
 	stepEntries: StepEntries;
-	/** The entries of a step's own transcript file on this Replica: none without one. */
 	ownEntries(step: {
 		spaceId: string;
 		runId: string;
 		stepId: string;
 	}): Promise<TranscriptEntry[]>;
-	/** Names the Devices a Space's runs name. */
 	namer(spaceId: string, ids: readonly (string | null)[]): Promise<DeviceNamer>;
 };
 
-/** The run log's derivation of one run. */
 async function one<T>(
 	log: Pick<RunLog, "derive">,
 	runId: string,
@@ -49,13 +35,6 @@ async function one<T>(
 	return (await log.derive([runId], fn)).get(runId) as T;
 }
 
-/**
- * One step's transcript as Night Shift saved it. A step that ended: all
- * of it, wherever the run was walked (`stepEntries` returns once the
- * transcript is whole). A step that still runs: what this computer's file
- * holds so far, which is nothing while another Device walks it. Aborting
- * `signal` ends the read with what came.
- */
 export async function savedTranscript(
 	ports: RunWatchPorts,
 	row: RunRow,
@@ -74,14 +53,6 @@ export async function savedTranscript(
 	return { entries, holds: signal.aborted ? "cut" : "whole" };
 }
 
-/**
- * The run's status, its steps and its transcript so far, then every
- * change as it happens, until `signal` aborts. Transcript entries up to
- * `afterSeq` are skipped. The transcript goes out in `seq` order
- * (`followRunTranscript`), wherever the run is walked. When it cannot
- * be read, the watch ends with that error: the viewer reads again from
- * its cursor.
- */
 export async function* watchRun(
 	ports: RunWatchPorts,
 	runRow: RunRow,
@@ -104,8 +75,6 @@ export async function* watchRun(
 		wakeWatcher = null;
 		resolve?.();
 	};
-	// Subscribe before reading the log: no change of a step is missed.
-	// The transcript has its own reader.
 	const unsubscribe = bus.subscribe(runId, (item) => {
 		if (item.kind === "transcript") return;
 		queue.push(item);
@@ -119,13 +88,10 @@ export async function* watchRun(
 	signal.addEventListener("abort", stopTranscript, { once: true });
 
 	try {
-		// Keeps the run's log in memory while it is open (`logOf`): each
-		// change then derives from it, not from a read of every event.
 		await log.events(runId);
 		let lastStatus: RunStatus = (await one(log, runId, runFacts)).status;
 		yield { kind: "status", status: lastStatus };
 
-		// A copy: the steps the run log keeps are shared.
 		const steps = [...(await one(log, runId, deriveSteps))];
 		let deviceOf = await ports.namer(runRow.spaceId, [
 			runRow.walkerId,

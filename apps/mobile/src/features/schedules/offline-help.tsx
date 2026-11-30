@@ -10,10 +10,6 @@ import type { OfflineNotice } from "./tonight";
 import { useScheduleNudges } from "./use-nudges";
 import type { Tonight } from "./use-tonight";
 
-/**
- * On Computers: each schedule that needs an offline computer tonight, and
- * Pause tonight for it. Nothing when every computer tonight needs is on.
- */
 export function OfflineHelp({ tonight }: { tonight: Tonight }) {
 	if (tonight.notices.length === 0) return null;
 	return (

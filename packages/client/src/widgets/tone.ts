@@ -1,10 +1,5 @@
 import type { RunStatus } from "../runs";
 
-/**
- * The color family of a run status on a widget, a Live Activity or a
- * notification: the same families as the status badges in the app.
- * Interrupted looks like stopped.
- */
 export type GlanceTone =
 	| "running"
 	| "waiting"
@@ -23,7 +18,6 @@ const TONES: Record<RunStatus, GlanceTone> = {
 	interrupted: "stopped",
 };
 
-/** The color family of a run status. */
 export function glanceTone(status: RunStatus): GlanceTone {
 	return TONES[status];
 }

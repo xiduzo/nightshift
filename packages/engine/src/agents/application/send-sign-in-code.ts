@@ -22,10 +22,6 @@ export type SendSignInCodePorts = {
 	jobs: AgentJobs;
 };
 
-/**
- * Gives the waiting sign-in the code the browser shows.
- * Only the owner of this computer may (`computerAccess.openComputer`).
- */
 export const sendSignInCode =
 	(ports: SendSignInCodePorts) =>
 	(

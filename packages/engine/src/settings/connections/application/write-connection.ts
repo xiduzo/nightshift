@@ -13,17 +13,10 @@ export type WriteConnectionPorts = {
 	now: () => number;
 };
 
-/** A connection, with the `${NAME}` references in its env values and headers. */
 export type Connection = SavedConnection & {
 	variables: { name: string; source: SecretSource }[];
 };
 
-/**
- * Creates or replaces a connection, in one write. It checks nothing but
- * the shape: the edits of a person check the name first
- * (`saveConnection` of `edits`). It answers the connection as saved, with
- * where each of its references gets its value.
- */
 export const writeConnection =
 	(ports: WriteConnectionPorts) =>
 	async (input: ConnectionInput): Promise<Connection> => {

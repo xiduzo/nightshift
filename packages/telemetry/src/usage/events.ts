@@ -13,7 +13,6 @@ import { eventOf, known, listed, type UsageEventName } from "./fields";
 const RUN = USAGE_EVENT.runEnded;
 const STEP = USAGE_EVENT.stepEnded;
 
-/** One anonymous event, or null when it does not parse. */
 function draft(
 	name: UsageEventName,
 	fields: Record<string, unknown>,
@@ -50,11 +49,6 @@ function runCost(trace: RunTrace): number {
 	return Math.round(usd * 100) / 100;
 }
 
-/**
- * A run that ended. The flow name and the run id are hashed, never stored.
- * A test run (ADR 27) sends no event: no field tells it apart, and its
- * spend cannot travel without the run.
- */
 export function runEndedEvent(
 	fact: Extract<LandedFact, { kind: "run-ended" }>,
 	trace: RunTrace,
@@ -82,7 +76,6 @@ function stepResult(outcome: string): string {
 	return listed(STEP, "step.result", value, "_OTHER");
 }
 
-/** Dollars rounded to the cent, 0 or more. */
 function cents(usd: number): number {
 	if (!Number.isFinite(usd)) return 0;
 	return Math.round(Math.max(0, usd) * 100) / 100;
@@ -92,11 +85,6 @@ type StepLanding = NonNullable<
 	RunTrace["steps"][number]["ends"][number]["landing"]
 >;
 
-/**
- * Where a climb landed, on the step it landed on: its ladder, rung, tries
- * and cost. The name of its tier stays out: the person chose it. A climb
- * of a Decision also says whether a decider was not sure enough.
- */
 function landingFields(landing: StepLanding | undefined) {
 	if (!landing) return {};
 	return {
@@ -110,10 +98,6 @@ function landingFields(landing: StepLanding | undefined) {
 	};
 }
 
-/**
- * A step that ended. Error text stays out. Only `_OTHER` may name the
- * error. A step of a test run sends no event, as its run does not.
- */
 export function stepEndedEvent(
 	fact: Extract<LandedFact, { kind: "step-ended" }>,
 	trace: RunTrace,
@@ -181,10 +165,6 @@ function bucket(count: number): string {
 	return listed(USAGE_EVENT.installActive, "install.members", value, "0");
 }
 
-/**
- * A noted moment as an anonymous event. `key` hashes ids. A moment that
- * does not parse, or whose provider cannot be proved, is dropped.
- */
 export function momentEvent(
 	moment: UsageMoment,
 	key: string,
@@ -343,7 +323,6 @@ export function momentEvent(
 	}
 }
 
-/** A score's value: 0 or more, rounded to two decimals. */
 function scoreValue(value: number): number {
 	if (!Number.isFinite(value)) return 0;
 	return Math.round(Math.max(0, value) * 100) / 100;

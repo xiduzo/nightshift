@@ -15,11 +15,6 @@ import {
 	webPushKeySchema,
 } from "./schemas";
 
-/**
- * The signed-in Person's notifications: the in-app stream across every
- * Space they are in, their settings, and the screens that get pushes.
- * Each is the Person's own: nobody reads or changes another Person's.
- */
 export const notifications = {
 	watch: protectedProcedure
 		.route({
@@ -29,8 +24,6 @@ export const notifications = {
 		.input(watchInputSchema)
 		.output(stream(notificationItemSchema))
 		.handler(
-			// A page on this computer itself: the desktop notification here
-			// waits while it is open.
 			streamed(({ context, input, signal }) =>
 				context.notifications.watch(context.session.user.id, signal, {
 					here: context.fromThisComputer,

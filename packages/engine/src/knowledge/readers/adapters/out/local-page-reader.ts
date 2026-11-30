@@ -19,38 +19,18 @@ import {
 import { feedPage } from "./feed-page";
 import { type Fetched, fetchGuarded } from "./fetch-guarded";
 
-/**
- * Night Shift's own page reader: it reads on this computer, with no account
- * and no service in between (ADR 39). Bun's `fetch` takes the page, by the
- * address rule of every request of this computer. An HTML page goes through
- * linkedom (a DOM without a browser) and defuddle (the main content, as
- * Markdown). A PDF or Word file goes through the knowledge's own loaders
- * (ADR 16). A feed becomes a page of its newest items. No headless browser:
- * a page that shows its text only with JavaScript is `needs-browser`.
- *
- * A read asks with the last read's `ETag` and `Last-Modified`, so a server
- * that keeps them answers 304 and nothing is read again. A server that
- * does not still sends the page: then the fingerprint of its Markdown tells
- * whether it changed.
- */
-
-/** How long one read may take. */
 const READ_TIMEOUT_MS = 60_000;
 
-/** A page with fewer words than this, and scripts, shows its text only in a browser. */
 const FEW_WORDS = 30;
 
-/** A sign-in form on a page with fewer words than this is a sign-in wall. */
 const SIGNIN_WORDS = 150;
 
-/** An address a server sends a reader to when it must sign in first. */
 const SIGNIN_ADDRESS =
 	/^https?:\/\/(?:(?:login|signin|sso|auth|accounts?|id)\.[^/]+\/|[^/]+\/(?:.*\/)?(?:login|log-in|signin|sign-in|sso|oauth2?|authorize|auth)(?:[/?.#]|$))/i;
 
 const ACCEPT =
 	"text/html,application/xhtml+xml,application/rss+xml,application/atom+xml,application/feed+json,application/xml;q=0.9,application/pdf,text/plain;q=0.8,*/*;q=0.5";
 
-/** The media type of an answer, lower case, without its parameters. */
 function mediaType(headers: Headers): string {
 	return (
 		(headers.get("content-type") ?? "").split(";")[0]?.trim().toLowerCase() ??
@@ -75,7 +55,6 @@ function decode(body: Uint8Array, headers: Headers): string {
 const countWords = (text: string) =>
 	text.split(/\s+/).filter((word) => /\w/.test(word)).length;
 
-/** An HTML page: its main content as Markdown, its links, and the signs of what it is. */
 async function seeHtml(html: string, url: string): Promise<Seen> {
 	const { document } = parseHTML(html);
 	const meta = (name: string) =>
@@ -121,7 +100,6 @@ async function seeHtml(html: string, url: string): Promise<Seen> {
 		url,
 		{
 			markdown: true,
-			// Never ask a third party for what the page does not hold.
 			useAsync: false,
 		},
 	);
@@ -144,7 +122,6 @@ async function seeHtml(html: string, url: string): Promise<Seen> {
 	};
 }
 
-/** A PDF or Word file, by the knowledge's own loaders. */
 async function seeDocument(
 	body: Uint8Array,
 	type: "pdf" | "word",
@@ -162,7 +139,6 @@ async function seeDocument(
 	return { kind: "file", type, title, markdown };
 }
 
-/** What one answer is, as a page, a feed, a file or why it is none. */
 async function see(
 	fetched: Extract<Fetched, { kind: "response" }>,
 ): Promise<Seen> {
@@ -247,14 +223,12 @@ async function see(
 }
 
 export type LocalReader = PageReader & {
-	/** One fetch of the page, and what it is: the quick look reads this. */
 	look(
 		url: string,
 		options: { before?: ReadMark; signal?: AbortSignal; timeoutMs?: number },
 	): Promise<Looked>;
 };
 
-/** Night Shift's own reader, on this computer. `rules`: where it may connect now. */
 export function localReader(deps: {
 	rules: () => AddressRules;
 	timeoutMs?: number;

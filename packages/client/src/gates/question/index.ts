@@ -1,5 +1,3 @@
-/** What a Gate shows: its question as parts, with its links and as plain text, and its brief. */
-
 export {
 	type BriefView,
 	briefView,

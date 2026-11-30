@@ -1,6 +1,3 @@
-// InvitationView, PendingInvitation and SpaceMember are in the API's
-// router type: its declaration must be able to name them.
-
 export {
 	HOST_ADMIN,
 	type InvitationView,

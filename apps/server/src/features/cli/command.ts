@@ -3,12 +3,9 @@ import { DEFAULT_PORT } from "@nightshift/daemon";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 
-/** One command of `nightshift`, as `main` lists and runs it. */
 export type Command = {
 	name: string;
-	/** Its lines in the help. Null: the help does not name it. */
 	help: string | null;
-	/** `program`: how the person started it, for its usage. */
 	run(argv: string[], program: string): Promise<void>;
 };
 
@@ -16,20 +13,12 @@ type Definition<Options> = {
 	name: string;
 	help: string | null;
 	usage(program: string): string;
-	/** Where the usage alone goes. Default: stdout. */
 	usageOn?: "stderr";
-	/** Whether the arguments ask for the usage. */
 	asksUsage?(argv: readonly string[]): boolean;
-	/** The arguments over the environment. Throws when they do not make a command. */
 	options(argv: string[]): Options;
-	/** Its result is the exit code, when it gives one. */
 	run(options: Options, program: string): Promise<number | undefined>;
 };
 
-/**
- * A command: it reads its arguments, shows its usage with exit code 2 when
- * they are wrong, and runs.
- */
 export function command<Options>(definition: Definition<Options>): Command {
 	const read = (argv: string[], program: string): Options => {
 		try {
@@ -57,10 +46,6 @@ export function command<Options>(definition: Definition<Options>): Command {
 	};
 }
 
-/**
- * A command that asks Night Shift on this computer. It ends with exit code
- * 1 when Night Shift does not run, or refuses.
- */
 export function daemonCommand<Options extends { daemon: string }>(
 	definition: Omit<Definition<Options>, "run"> & {
 		run(client: AppRouterClient, options: Options): Promise<number | undefined>;
@@ -80,7 +65,6 @@ export function daemonCommand<Options extends { daemon: string }>(
 	});
 }
 
-/** Night Shift on this computer: plain http on the loopback, also when it serves https:// to others. */
 export function defaultDaemonUrl(
 	env: Record<string, string | undefined> = process.env,
 ): string {
@@ -89,14 +73,12 @@ export function defaultDaemonUrl(
 	);
 }
 
-/** The procedures of Night Shift at this address. It sends nothing yet. */
 export function rpcClient(daemon: string): AppRouterClient {
 	return createORPCClient(
 		new RPCLink({ url: `${daemon.replace(/\/$/, "")}/rpc` }),
 	);
 }
 
-/** The procedures of Night Shift on this computer, once it answers. Exits when it does not. */
 async function daemonClient(daemon: string): Promise<AppRouterClient> {
 	const client = rpcClient(daemon);
 	try {
@@ -110,10 +92,6 @@ async function daemonClient(daemon: string): Promise<AppRouterClient> {
 	return client;
 }
 
-/**
- * Whether the person agrees, or said so with `--yes`. Exits without a
- * terminal to ask in: `needsYes` says what to add.
- */
 export function agrees(
 	yes: boolean,
 	{ question, needsYes }: { question: string; needsYes: string },

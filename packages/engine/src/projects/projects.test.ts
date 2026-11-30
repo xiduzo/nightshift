@@ -33,11 +33,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/**
- * The Projects as the engine wires them (`wire-projects.ts`), with the
- * person's requests of the catalog under the names these tests use: each
- * answers with the project's row, read again after the request.
- */
 function projectsOf(
 	over: SpaceDocuments = documents,
 	more: { directory?: Partial<DeviceDirectory>; relay?: HostRelay } = {},
@@ -56,7 +51,6 @@ function projectsOf(
 		startHolds: () => ({ start: (_spaceId, work) => work() }),
 		runner: () => ({ isActive: () => false }),
 	});
-	/** The project's row, with its folder here. */
 	const here = async (projectId: string, spaceId: string) =>
 		(await projects.find(projectId, spaceId)) as ListedProject & {
 			repoPath: string;
@@ -98,7 +92,6 @@ function projectsOf(
 	};
 }
 
-/** A new git repository under the sandbox, with `origin` set when given. */
 async function repo(name: string, origin?: string): Promise<string> {
 	const path = join(sandbox.root, name);
 	await mkdir(path, { recursive: true });
@@ -180,7 +173,6 @@ describe("a project without a folder", () => {
 			folder: false,
 		});
 
-		// A second one of the same name is another project.
 		const again = await projects.addWithoutFolder(
 			{ name: "Market watch" },
 			sandbox.spaceId,
@@ -191,7 +183,6 @@ describe("a project without a folder", () => {
 });
 
 describe("what the peers ask of the Projects", () => {
-	/** The Space documents of a Replica whose Space `spaceId` a Host keeps. */
 	function keptElsewhere(spaceId: string): SpaceDocuments {
 		return createSpaceDocuments({
 			db: sandbox.db,
@@ -249,10 +240,8 @@ describe("what the peers ask of the Projects", () => {
 			expect((await projects.list(team)).map((p) => p.id)).toEqual([
 				"from-host",
 			]);
-			// This Replica never writes the Host's document.
 			expect((await replica.open(team)).projects.size).toBe(0);
 
-			// A folder without a remote: the Host has nothing to copy.
 			await expect(
 				projects.add({ repoPath: await repo("local") }, team),
 			).rejects.toThrow(HOSTED_NEEDS_REMOTE);
@@ -282,8 +271,6 @@ describe("what the peers ask of the Projects", () => {
 				(c) => c.deviceId,
 			);
 
-		// A lost addClone heals, a Clone the Device no longer has goes, and
-		// a Project the document lacks is left out.
 		expect(
 			await projects.setClones(sandbox.spaceId, {
 				deviceId: "studio",
@@ -308,10 +295,8 @@ describe("what the peers ask of the Projects", () => {
 		).toEqual({ added: [], removed: [] });
 		document.doc.off("update", count);
 		expect(changes).toEqual([]);
-		// Another Device's Clones stay as they are.
 		expect(await deviceIds(app.id)).toEqual([sandbox.deviceId]);
 
-		// A Device that is gone: its Clones and its name go.
 		await projects.forgetDevice("studio");
 		expect(await deviceIds(tools.id)).toEqual([sandbox.deviceId]);
 		expect(document.devices.has("studio")).toBe(false);

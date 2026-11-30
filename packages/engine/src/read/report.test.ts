@@ -4,14 +4,8 @@ import { runEvents as log } from "../testing/run-events";
 import { REPORT_EXCERPT_CHARS, reportExcerpt } from "./report";
 import { runFacts } from "./run-summary";
 
-/*
- * The report of a run: the report of the End step that ended it. Each test
- * builds a log, folds it, and reads the glance the run's summary carries.
- */
-
 type Builder = ReturnType<typeof log>;
 
-/** An End step of the run's own flow (or of a called flow, with `scope`) that wrote `report`. */
 const endStep = (
 	b: Builder,
 	stepId: string,
@@ -102,7 +96,6 @@ describe("the report of a run", () => {
 		b.ended("finished");
 		expect(glance(b)).toBeUndefined();
 
-		// A run that ends at its own End after the Call has that End's report.
 		const own = log().runStarted().stepStarted("c1", "call", 1, {
 			nodeType: "call",
 		});
@@ -128,7 +121,6 @@ describe("reportExcerpt", () => {
 		const line = `${"a".repeat(49)}\n`;
 		const { excerpt, more } = reportExcerpt(line.repeat(20));
 		expect(more).toBe(true);
-		// 12 lines of 50 characters fit in 600, with the last line break.
 		expect(excerpt).toBe(line.repeat(12).trimEnd());
 	});
 
@@ -138,7 +130,6 @@ describe("reportExcerpt", () => {
 		expect(spaced.excerpt.length).toBeLessThanOrEqual(REPORT_EXCERPT_CHARS);
 		expect(spaced.excerpt.endsWith("word")).toBe(true);
 
-		// "😀" is two UTF-16 units: the cap never splits one.
 		const emoji = reportExcerpt(`a${"😀".repeat(400)}`);
 		expect(emoji.more).toBe(true);
 		expect(emoji.excerpt.length).toBe(REPORT_EXCERPT_CHARS - 1);

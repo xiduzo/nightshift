@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { type Flow, moveNodes, newFlow, updateNode } from "@nightshift/flows";
 import { canUndo, undoDraft } from "./draft-undo";
 
-/** The editor's draft as React state: each change runs on the latest draft. */
 function editorDraft(initial: Flow) {
 	let draft = initial;
 	return {
@@ -29,8 +28,6 @@ describe("Apply, then Undo", () => {
 	});
 
 	test("still works after the canvas made a new object of the same flow", () => {
-		// The canvas reports a node "moved" to where it is: a new draft object,
-		// the same flow. An Undo that compared objects only did nothing here.
 		const editor = editorDraft(before);
 		editor.changeFlow(() => after);
 		const node = after.nodes[0];

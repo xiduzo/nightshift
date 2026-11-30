@@ -24,10 +24,6 @@ import { CallDetail } from "./call-detail";
 import { ItemList } from "./item-list";
 import { StepClimb } from "./step-climb";
 
-/**
- * A step of a test run that stood in for its node: where its pinned
- * output comes from, or that the node was skipped.
- */
 function StandIn({
 	step,
 	test,
@@ -69,11 +65,6 @@ function StandIn({
 	);
 }
 
-/**
- * What a step did, without the transcript: that it stood in for its node
- * in a test run, why it failed, what it said it did, its command's last
- * output, the elements a Call step ran, or the flow it called.
- */
 export function StepSummary({
 	run,
 	steps,
@@ -85,10 +76,8 @@ export function StepSummary({
 	run: RunDetail;
 	steps: Step[];
 	step: Step;
-	/** The call in focus, to mark the element or called flow it is. */
 	focus: ItemScope;
 	onSelectItem: (scope: ItemScope) => void;
-	/** Where the step ran, for a step inside a called flow. */
 	context?: ReactNode;
 }) {
 	const prose = stepProse(step);

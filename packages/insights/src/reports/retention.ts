@@ -7,23 +7,13 @@ import { asNumber, asNumberOrNull, ratio } from "./numbers";
 export type Retention = {
 	weeks: {
 		week: string;
-		/** Installs with any event that week. */
 		activeInstalls: number;
-		/** Installs with a run that week. */
 		installsWithRuns: number;
-		/** Install-days with a run. */
 		days: number;
-		/** Days with a run divided by installs that ran. Null when none ran. */
 		daysPerInstall: number | null;
 	}[];
-	/** Mean of `daysPerInstall` across weeks that had a run. Null when none did. */
 	daysPerWeek: number | null;
-	/**
-	 * Installs with a run in week 4, divided by the cohort, across cohorts old
-	 * enough to have a week 4. Null when no cohort is that old.
-	 */
 	week4Retention: number | null;
-	/** Cohorts by the UTC week of the first run. `retainedWeek4` is null until that week has arrived. */
 	cohorts: {
 		week: string;
 		size: number;

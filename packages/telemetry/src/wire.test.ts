@@ -41,16 +41,6 @@ import {
 import { assertConforms } from "./runs";
 import { createTelemetry } from "./wire";
 
-/*
- * The export over in-memory exporters: what a run's facts give as spans
- * and metric points, the spans of an API request, the environment of a
- * Claude Code or Codex session, headers
- * whose secrets stay in the secrets, and nothing at all while the setting
- * is off.
- * The run is shape only.
- */
-
-/** Keeps what it got after a shutdown, so a test reads it after `stop`. */
 class KeptSpans extends InMemorySpanExporter {
 	override async shutdown() {}
 }
@@ -60,13 +50,8 @@ class KeptMetrics extends InMemoryMetricExporter {
 
 const DEVICE = "mac";
 
-/**
- * When the run starts, in epoch ms. The SDK reads a small number as time
- * since this process started, so the run starts at a real date.
- */
 const T = 1_700_000_000_000;
 
-/** A run of a flow: an Agent, a Gate that waited, a Call with a Wait inside, then it finished. */
 function nightRun() {
 	const on = (
 		nodeType: "agent" | "decision" | "call" | "wait",
@@ -127,7 +112,6 @@ function nightRun() {
 		.ended("finished");
 }
 
-/** A run Night Shift stopped during an Agent's session, after a decider priced its answer. */
 function cutShortRun() {
 	return runEvents("run-1")
 		.at(T + 1_000)
@@ -166,10 +150,6 @@ type Monitoring = {
 	telemetryHeaders: Record<string, string>;
 };
 
-/**
- * A telemetry over a fake engine and this computer's real settings and
- * secrets, with the secret values in memory.
- */
 let restoreEnv = () => {};
 afterEach(() => restoreEnv());
 
@@ -261,12 +241,10 @@ async function setup(
 		settings,
 		secrets,
 		targets,
-		/** Whether the export is on now: a Claude Code step gets its telemetry. */
 		on: () => Object.keys(agentEnv().env).length > 0,
 		agentEnv,
 		scope: () => scope,
 		land: (facts: LandedFact[]) => listener?.(facts),
-		/** Lands the run's events in one landing, as the engine tells them. */
 		landRun: () => listener?.(run.facts()),
 		spans: () => spans.getFinishedSpans(),
 		points: () => {
@@ -314,7 +292,6 @@ function instrumentOf(metric: {
 	return String(metric.dataPointType);
 }
 
-/** The in-memory export, in the shape the registry check reads. */
 function exported(
 	spans: ReadableSpan[],
 	resources: ResourceMetrics[],
@@ -422,7 +399,6 @@ describe("the export to monitoring", () => {
 			[ATTR.deviceId]: DEVICE,
 			[ATTR.status]: "finished",
 			[ATTR.trigger]: "schedule",
-			// Nobody answered its Gate: the run ran on its own.
 			[ATTR.neededYou]: false,
 		});
 		expect(run.resource.attributes).toMatchObject({
@@ -462,7 +438,6 @@ describe("the export to monitoring", () => {
 		expect(gate.attributes[ATTR.gateWaitMs]).toBe(3_000);
 		expect(gate.attributes[ATTR.nodeId]).toBe("ship");
 
-		// A step inside a Call hangs under the Call's span, its sleep under it.
 		const wait = byName(spans, `${SPAN.step} pause`);
 		expect(parentOf(wait)).toBe(stepSpanIdOf("s-call"));
 		expect(parentOf(byName(spans, "wait duration"))).toBe(
@@ -509,7 +484,6 @@ describe("the export to monitoring", () => {
 		const agentDuration = points.get(METRIC.agentDuration.name)?.[0]
 			?.value as Histogram;
 		expect(agentDuration.count).toBe(1);
-		// No ids of one run or step on a metric point.
 		for (const list of points.values()) {
 			for (const point of list) {
 				expect(point.attributes[ATTR.runId]).toBeUndefined();
@@ -707,7 +681,6 @@ describe("the export to monitoring", () => {
 	});
 
 	test("a climb that landed adds one rung point, and each try's cost carries its rung", async () => {
-		// A Decision whose first tier was not sure enough, then an Agent without a cascade.
 		const run = runEvents("run-1")
 			.at(T + 1_000)
 			.runStarted({ projectId: "p1", flowName: "triage" })
@@ -842,7 +815,6 @@ describe("the export to monitoring", () => {
 					method: "POST",
 					headers: {
 						"content-type": "application/json",
-						// Propagation is off: a caller's trace starts nothing here.
 						traceparent: `00-${"a".repeat(32)}-${"b".repeat(16)}-01`,
 					},
 					body: JSON.stringify({ json: null }),
@@ -852,7 +824,6 @@ describe("the export to monitoring", () => {
 		const h = await setup();
 		const answer = await ask();
 		expect(answer.matched).toBe(true);
-		// Another library's spans stay out of the export.
 		trace.getTracer("better-auth").startSpan("db findOne session").end();
 		await h.settings.save({ telemetry: false });
 		await waitFor(() => !h.on(), { label: "the export off" });
@@ -862,7 +833,6 @@ describe("the export to monitoring", () => {
 		const spans = h.spans();
 		const call = byName(spans, "call_procedure");
 		const handled = byName(spans, "handler");
-		// One request, one trace, its spans nested under the procedure's.
 		const root = byName(spans, "orpc.ping");
 		expect(parentOf(root)).toBeNull();
 		expect(parentOf(call)).toBe(root.spanContext().spanId);
@@ -884,7 +854,6 @@ describe("the export to monitoring", () => {
 				"X-Scope-OrgID": "night",
 			},
 		});
-		// The export waits for the secret its headers name.
 		expect(h.on()).toBe(false);
 		await h.secrets.setSecret("GRAFANA_TOKEN", "abc 123");
 		await waitFor(h.on, { label: "the export on" });
@@ -893,7 +862,6 @@ describe("the export to monitoring", () => {
 			runId: "run-1",
 			stepId: "s-agent",
 		});
-		// The secret's value comes back as ••• in the session's output.
 		expect(values).toEqual(["abc 123"]);
 		expect(env).toMatchObject({
 			CLAUDE_CODE_ENABLE_TELEMETRY: "1",
@@ -959,7 +927,6 @@ describe("the export to monitoring", () => {
 					'{ otlp-http = { endpoint = "http://collector:4318/v1/metrics", protocol = "json" } }',
 			},
 		});
-		// The secret's value never goes on Codex's command line.
 		expect(JSON.stringify(session.config)).not.toContain("k 1");
 		await h.done();
 	});
@@ -984,7 +951,6 @@ describe("the export to monitoring", () => {
 				headers: { "api-key": "secret-2" },
 			},
 		]);
-		// The setting holds the reference, never the value.
 		expect(h.settings.current().telemetryHeaders).toEqual({
 			"api-key": "${OTLP_KEY}",
 		});
@@ -1001,7 +967,6 @@ describe("the export to monitoring", () => {
 		await waitFor(h.on, { label: "the export on" });
 		expect(h.targets).toHaveLength(2);
 		await h.done();
-		// The landing while it was off made nothing.
 		expect(h.spans()).toEqual([]);
 	});
 

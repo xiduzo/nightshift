@@ -2,7 +2,6 @@ import type { Database } from "@nightshift/db";
 import { type RunLog, worktreeRemovals } from "../../../../log";
 import type { RemovalLog } from "../../application/ports";
 
-/** The read of `RemovalLog`: the log's own query of a project's removals (`worktreeRemovals`). */
 export function drizzleRemovals(db: Database): Pick<RemovalLog, "removals"> {
 	return {
 		async removals(projectId) {
@@ -18,11 +17,6 @@ export function drizzleRemovals(db: Database): Pick<RemovalLog, "removals"> {
 	};
 }
 
-/**
- * `RemovalLog` over the event log: a removal is appended through the run
- * log as `WorktreeRemoved`, a fact of this computer with no run. The read
- * is `drizzleRemovals`. `wireCleanup` builds it.
- */
 export function drizzleRemovalLog(deps: {
 	db: Database;
 	log: Pick<RunLog, "append">;

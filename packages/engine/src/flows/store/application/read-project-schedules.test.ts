@@ -16,7 +16,6 @@ describe("readProjectSchedules", () => {
 		const read = await readProjectSchedules(ports)({ projectId: "project" });
 		expect(read.path).toBe("schedules");
 		expect(read.schedules).toEqual([nightly]);
-		// The flow "build" does not exist: the schedule has a problem.
 		expect(read.issues.length).toBeGreaterThan(0);
 		expect(ports.store.reads).toEqual(["project"]);
 	});

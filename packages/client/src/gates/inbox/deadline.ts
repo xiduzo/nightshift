@@ -2,24 +2,16 @@ import { dayStart, formatTime, formatWeekday } from "../../time";
 import { waitedText } from "./inbox";
 import type { OpenGate } from "./types";
 
-/** A Gate's deadline: when it falls, and the choice Night Shift picks then. */
 type GateDeadline = NonNullable<OpenGate["deadline"]>;
 
 const DAY = 86_400_000;
 
-/** A deadline this close shows in the Gate's row. */
 const SOON_MS = 60 * 60_000;
 
-/** The start of the day of a moment, on this device's clock. */
 function dayOf(epochMs: number): number {
 	return dayStart(epochMs);
 }
 
-/**
- * When a Gate's deadline falls, in words: its time ("07:00") and the day
- * that goes after it (" tomorrow", " on Friday"). Today, or a deadline
- * that has passed, adds no day.
- */
 export function deadlineWhen(
 	at: number,
 	now: number,
@@ -31,10 +23,6 @@ export function deadlineWhen(
 	return { time, day };
 }
 
-/**
- * What happens at an Ask's deadline (ADR 10): it takes its default, or
- * with none its step fails. Null for every other Gate.
- */
 function askTakes(form: OpenGate["form"] | undefined): {
 	full: string;
 	short: string;
@@ -45,11 +33,6 @@ function askTakes(form: OpenGate["form"] | undefined): {
 		: { full: "Night Shift takes the default", short: "Takes the default" };
 }
 
-/**
- * What happens to a Gate when nobody answers in time: "If nobody answers,
- * Night Shift picks keep at 07:00 tomorrow." An Ask takes its default
- * instead.
- */
 export function deadlineText(
 	deadline: GateDeadline,
 	now: number,
@@ -60,11 +43,6 @@ export function deadlineText(
 	return `If nobody answers, ${takes} at ${time}${day}.`;
 }
 
-/**
- * A deadline in the next hour, short, for a Gate's row: "Picks keep in
- * 12 min". Null when the Gate has no deadline, the deadline is further
- * away, or it has passed.
- */
 export function deadlineSoon(
 	deadline: GateDeadline | null,
 	now: number,

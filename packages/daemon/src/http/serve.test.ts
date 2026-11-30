@@ -13,7 +13,6 @@ import {
 	serveDaemon,
 } from "./serve";
 
-/** A self-signed certificate for localhost, made with openssl. */
 function selfSigned() {
 	const dir = mkdtempSync(join(tmpdir(), "nightshift-serve-"));
 	const made = Bun.spawnSync([
@@ -81,7 +80,6 @@ describe("serveDaemon", () => {
 		websocket: { message() {} },
 	};
 
-	/** A server that another program runs, on a port of its own. */
 	function otherProgram() {
 		return Bun.serve({
 			port: 0,
@@ -130,13 +128,11 @@ describe("serveDaemon", () => {
 			spy.mockRestore();
 			other.stop(true);
 		}
-		// The listen failed: only the check of the address made a server.
 		expect(made).toHaveLength(1);
 		expect(stopped).toEqual(made);
 	});
 
 	test("given an address that is not this computer's, when the daemon listens, then it names the address, not the port", () => {
-		// TEST-NET-1 (RFC 5737): never an address of this computer.
 		const listen = () =>
 			serveDaemon({ ...plainDaemon, hostname: "192.0.2.1" }, { port: 0 });
 
@@ -180,7 +176,6 @@ describe("serveDaemon", () => {
 
 				expect(error).toBeInstanceOf(PortTakenError);
 				expect((error as PortTakenError).port).toBe(other.port as number);
-				// The http listener on `port` is gone: the port is free again.
 				const again = Bun.serve({
 					port,
 					hostname: "127.0.0.1",
@@ -239,7 +234,6 @@ describe("where a listener answers, for the log", () => {
 		}
 	});
 
-	// The loopback interface has a link-local address with this name on macOS.
 	test.skipIf(process.platform !== "darwin")(
 		"an IPv6 address with a zone, which Bun's url cannot write",
 		() => {

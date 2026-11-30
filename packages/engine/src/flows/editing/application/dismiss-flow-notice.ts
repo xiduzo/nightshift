@@ -12,11 +12,6 @@ export type DismissFlowNoticePorts = {
 	flows: Pick<ProjectFlows, "dismissNotice">;
 };
 
-/**
- * Removes a notice of the flows of a project of the Space, on every Device
- * of the Space. Refuses a Person whose role does not save flows
- * (`access.openSpace`). The door lets only the owner of this computer ask.
- */
 export const dismissFlowNotice =
 	(ports: DismissFlowNoticePorts) =>
 	async (

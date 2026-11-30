@@ -1,5 +1,3 @@
-/** Kits: flows that ship with Night Shift, read only, run by a Call node. */
-
 export {
 	folderKit,
 	isKitName,

@@ -1,19 +1,5 @@
 import type { EngineEventType, EnginePayloads } from "./events";
 
-/**
- * The fields of each event's payload that name a Person (a Better Auth
- * user id), in one place. A Space that moves to another Replica can take
- * its Person under another id there (a Device's local owner, the same
- * Person on its Home Host): every one of these fields is rewritten then,
- * and no other field is.
- *
- * Every event type is listed, those without a Person too, so a new event
- * type does not compile until it says which of its fields name a Person.
- * A field that cannot hold a Person's id (a fixed set of words, a number)
- * does not compile here either.
- */
-
-/** The fields of `T`'s payload that can hold a Person's id. */
 type PersonField<T extends EngineEventType> = {
 	[K in keyof EnginePayloads[T]]-?: string extends EnginePayloads[T][K]
 		? K
@@ -85,7 +71,6 @@ export const PERSON_FIELDS = {
 	[T in EngineEventType]: readonly PersonField<T>[];
 };
 
-/** Each field that names a Person, with the event types whose payload has it. */
 export function personFieldTypes(): ReadonlyMap<string, EngineEventType[]> {
 	const found = new Map<string, EngineEventType[]>();
 	for (const [type, fields] of Object.entries(PERSON_FIELDS)) {

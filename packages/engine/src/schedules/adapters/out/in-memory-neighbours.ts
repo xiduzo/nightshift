@@ -26,14 +26,6 @@ import {
 	inMemoryScheduleStore,
 } from "./in-memory-schedule-store";
 
-/**
- * The in-memory adapters of the ports that another slice or package
- * fills (`@filledBy` in `application/ports.ts`), and `inMemorySchedulePorts`,
- * which gives a use-case test every port of the slice at once. Test code:
- * production code never imports this file.
- */
-
-/** The schedules paused on this computer, by project. */
 export function inMemoryPausedHere(
 	paused: Record<string, string[]>,
 ): PausedHere & { paused: Record<string, string[]> } {
@@ -48,7 +40,6 @@ export function inMemoryPausedHere(
 	};
 }
 
-/** A clock a test sets. */
 export type InMemoryClock = Clock & { set(at: number): void };
 
 export function inMemoryClock(at: number): InMemoryClock {
@@ -61,26 +52,17 @@ export function inMemoryClock(at: number): InMemoryClock {
 	return clock;
 }
 
-/** The runs a schedule started, and what a test says of them. */
 export type InMemoryScheduledRuns = ScheduledRuns & {
-	/** Every start that worked, in order. */
 	started: { input: StartRunInput; trigger: RunTrigger; run: RunSummary }[];
-	/** Every signal that was sent, in order. */
 	signals: {
 		projectId: string;
 		signal: { name: string; key: string | null; data: JsonValue };
 	}[];
-	/** Who asked to see runs, in order. */
 	shown: { spaceId: string; actor: Actor }[];
-	/** A run's status from now on. A started run is `running` until a test says otherwise. Null: the run is gone. */
 	setStatus(runId: string, status: RunStatus | null): void;
-	/** The next start throws this. */
 	failNextStart(error: unknown): void;
-	/** Every signal throws this. */
 	failSignals(error: unknown): void;
-	/** How many runs each signal wakes from now on. Default 0. */
 	wakes(count: number): void;
-	/** From now on a run is shown without its worktree path, as to an actor who does not own its Device. */
 	hidePaths(): void;
 };
 
@@ -147,9 +129,7 @@ export function inMemoryScheduledRuns(): InMemoryScheduledRuns {
 	return runs;
 }
 
-/** The projects of a test, each in its Space. */
 export type InMemoryScheduledProjects = ScheduledProjects & {
-	/** Adds a project. It has a Clone here and fires here, unless the test says otherwise. */
 	add(project: {
 		id: string;
 		spaceId: string;
@@ -157,7 +137,6 @@ export type InMemoryScheduledProjects = ScheduledProjects & {
 		clonedHere?: boolean;
 		firesHere?: boolean;
 	}): void;
-	/** Removes a project, as a person does. */
 	remove(projectId: string): void;
 };
 
@@ -202,18 +181,14 @@ export function inMemoryScheduledProjects(): InMemoryScheduledProjects {
 	};
 }
 
-/** The Offer rule of a test: it writes the schedules as they are, unless the test says otherwise. */
 export type InMemoryScheduleOffers = ScheduleOffers & {
-	/** Every save that asked, in order. */
 	asked: {
 		projectId: string;
 		spaceId: string;
 		actor: Actor | undefined;
 		schedules: readonly Schedule[];
 	}[];
-	/** From now on each schedule is written for this Person, as one on another Person's Device is. */
 	writeFor(personId: string): void;
-	/** From now on the rule refuses with this. */
 	refuse(error: unknown): void;
 };
 
@@ -239,10 +214,8 @@ export function inMemoryScheduleOffers(): InMemoryScheduleOffers {
 	return offers;
 }
 
-/** The pull request scorer of a test: it counts what it takes. */
 export type InMemoryPullRequestScorer = PullRequestScorer & {
 	taken: { projectId: string; webhook: WebhookEvent }[];
-	/** From now on it throws this. */
 	fail(error: unknown): void;
 };
 
@@ -262,10 +235,8 @@ export function inMemoryPullRequestScorer(): InMemoryPullRequestScorer {
 	return scorer;
 }
 
-/** The secrets of a test, by name. */
 export type InMemoryWebhookSecrets = WebhookSecrets & {
 	set(name: string, value: string): void;
-	/** Every secret that was asked for, in order. */
 	asked: { name: string; projectId: string }[];
 };
 
@@ -284,11 +255,8 @@ export function inMemoryWebhookSecrets(): InMemoryWebhookSecrets {
 	return secrets;
 }
 
-/** The two switches of a test. Both on at first. */
 export type InMemoryScheduleSwitch = ScheduleSwitch & {
-	/** The Settings switch. */
 	turn(on: boolean): void;
-	/** Whether the engine started its scheduler at all. */
 	start(started: boolean): void;
 };
 
@@ -307,15 +275,10 @@ export function inMemoryScheduleSwitch(): InMemoryScheduleSwitch {
 	};
 }
 
-/** What a test hears from the slice. */
 export type InMemoryScheduleNotices = ScheduleNotices & {
-	/** The missed times that were told, in order. */
 	misses: MissedScheduleTime[];
-	/** The changes of schedules that were told, in order. */
 	changes: { spaceId: string; projectId: string }[];
-	/** From now on telling of a miss throws this. */
 	failMissed(error: unknown): void;
-	/** From now on telling of a change throws this. */
 	failChanged(error: unknown): void;
 };
 
@@ -343,7 +306,6 @@ export function inMemoryScheduleNotices(): InMemoryScheduleNotices {
 	return notices;
 }
 
-/** The ports of the slice that are no database, in memory. */
 export type InMemorySchedulePorts = {
 	clock: InMemoryClock;
 	access: InMemoryAccess;
@@ -357,7 +319,6 @@ export type InMemorySchedulePorts = {
 	notices: InMemoryScheduleNotices;
 };
 
-/** The ports of the slice that are no database, in memory, with the clock at `at`. */
 export function inMemorySchedulePorts(at: number): InMemorySchedulePorts {
 	return {
 		clock: inMemoryClock(at),

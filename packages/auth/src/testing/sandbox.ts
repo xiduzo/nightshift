@@ -6,11 +6,8 @@ import { migratedDb } from "@nightshift/db/testing";
 
 import { type Auth, type AuthOptions, createAuth } from "../auth";
 
-/** Test helpers: a migrated temp database with Better Auth on it. */
-
 const PASSWORD = "a-long-password";
 
-/** The session cookies a response sets, as request headers. */
 export function cookiesOf(response: Response): Headers {
 	const cookie = response.headers
 		.getSetCookie()
@@ -22,17 +19,8 @@ export function cookiesOf(response: Response): Headers {
 export type AuthSandbox = {
 	db: Database;
 	auth: Auth;
-	/**
-	 * A new Person with a password account, made as the Host admin makes
-	 * one (the Host is invitation-only), and the headers of their session.
-	 */
 	signUp(name: string): Promise<{ userId: string; headers: Headers }>;
-	/** Signs in with email and password: the headers of the new session. */
 	signIn(email: string, password?: string): Promise<Headers>;
-	/**
-	 * Counts the statements the database runs from now on: one per
-	 * statement, in a batch too. Returns the count so far.
-	 */
 	countStatements(): () => number;
 	cleanup(): void;
 };

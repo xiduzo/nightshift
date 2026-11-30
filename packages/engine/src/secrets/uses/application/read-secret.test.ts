@@ -4,8 +4,6 @@ import { noteSecretUse } from "./note-secret-use";
 import { readSecret } from "./read-secret";
 import { resolveSecrets } from "./resolve-secrets";
 
-/** The use case readSecret, on in-memory adapters. */
-
 function wired() {
 	const ports = inMemorySecretsPorts();
 	const read = readSecret({

@@ -3,7 +3,6 @@ import { FLOW_VERSION, type Flow } from "@nightshift/flows";
 import { offHere } from "./catalog";
 import { myKitEntries } from "./my-kits";
 
-/** A flow that runs each of `calls` with a Subflow, or none. */
 function flow(description: string, ...calls: string[]): Flow {
 	return {
 		version: FLOW_VERSION,
@@ -77,7 +76,6 @@ describe("My kits", () => {
 					projectId: "p-a",
 					project: "Alpha",
 					flows: {
-						// The same as this project's: left out.
 						summarize,
 						fetch: flow("Fetches.", "summarize"),
 						scan: flow("Scans."),

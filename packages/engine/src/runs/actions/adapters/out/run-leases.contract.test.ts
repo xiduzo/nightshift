@@ -4,12 +4,6 @@ import { inMemoryRunLeases } from "./in-memory-run-leases";
 import { keeperRunLeases } from "./keeper-run-leases";
 import { runLeasesContract } from "./run-leases.contract";
 
-/**
- * The contract of `RunLeases`, on both adapters. The real side is the
- * lease keeper over the lease store of a Space this Replica keeps, on
- * libsql in memory.
- */
-
 runLeasesContract("in memory", async () => {
 	const leases = inMemoryRunLeases();
 	return {

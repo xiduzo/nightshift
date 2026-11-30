@@ -9,10 +9,6 @@ import { AppState } from "react-native";
 
 import { setPhoneQueryDefaults } from "./query-defaults";
 
-/**
- * The app in front counts as focus: when the person comes back to it, the
- * screens read again what went stale meanwhile.
- */
 function followAppState() {
 	focusManager.setEventListener((setFocused) => {
 		const subscription = AppState.addEventListener("change", (state) => {
@@ -22,12 +18,6 @@ function followAppState() {
 	});
 }
 
-/**
- * A phone without a network is offline: reads wait instead of failing,
- * and go once the network is back. The phone asks again each time the app
- * comes to the front: iOS can miss the "back online" event while the app
- * sleeps, and the app would stay offline until it restarts.
- */
 function followNetwork() {
 	onlineManager.setEventListener((setOnline) => {
 		const ask = () =>
@@ -49,11 +39,6 @@ function followNetwork() {
 	});
 }
 
-/**
- * The query client of the phone: the shared rules, how long each kind of
- * read stays fresh and kept (`setPhoneQueryDefaults`), the app's focus and
- * the network.
- */
 export function createQueryClient(): QueryClient {
 	followAppState();
 	followNetwork();

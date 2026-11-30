@@ -1,24 +1,16 @@
-/** The prompts of a chat. The flow comes in as text (`flow-text.ts` of `suggestion/`). */
 import { flowAuthoringGuide } from "@nightshift/flows";
 
-/** What the first message of a chat needs. */
 export type ChatPromptInput = {
 	flowName: string;
-	/** The flow in a few lines (`draftSummary`). */
 	summary: string;
 	message: string;
-	/** The chat is about this run of the flow. */
 	runId?: string;
-	/** The chat has the history tools: the runs, the cost and the revisions of the project. */
 	past?: boolean;
-	/** The chat so far, with another agent: its messages and answers, oldest first. */
 	history?: readonly ChatExchange[];
 };
 
-/** One message of the person in a chat, and the answer to it. */
 export type ChatExchange = { message: string; answer: string };
 
-/** The chat so far, for a new session that takes it over. */
 function chatHistory(history: readonly ChatExchange[]): string[] {
 	return [
 		"# The chat so far",
@@ -57,7 +49,6 @@ function runTask(runId: string): string[] {
 	];
 }
 
-/** How to use the history tools, when the chat has them. */
 function pastTask(): string[] {
 	return [
 		"# What happened before",
@@ -76,7 +67,6 @@ function pastTask(): string[] {
 	];
 }
 
-/** The first message of a chat: the role, the rules, the flow, then the person's message. */
 export function chatPrompt(input: ChatPromptInput): string {
 	return [
 		"You help a person build a Night Shift flow in its editor, in a chat beside the canvas. You only read and propose: never change a file. The person sees your proposal on the canvas and applies it or not, then saves.",
@@ -115,10 +105,8 @@ export function chatPrompt(input: ChatPromptInput): string {
 	].join("\n");
 }
 
-/** A later message in the same chat. The draft may have changed since. */
 export function chatFollowUpPrompt(input: {
 	message: string;
-	/** A run this chat was not about before. */
 	newRunId?: string;
 }): string {
 	return [

@@ -1,11 +1,6 @@
 import type { ProjectFlowMap } from "@nightshift/flows";
 import { createContext, useContext } from "react";
 
-/**
- * The project's flow files, by name, for the editor's fields: the flows a
- * Call node can call, their inputs and outputs. Undefined
- * while they load. The flow open in the editor is left out: its draft is newer.
- */
 export const ProjectFlowsContext = createContext<ProjectFlowMap | undefined>(
 	undefined,
 );

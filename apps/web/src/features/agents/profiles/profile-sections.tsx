@@ -1,4 +1,3 @@
-/** The read-only sections of an Agent Profile: where flows use it, and the Spaces it is offered to. */
 import { Badge } from "@nightshift/ui/components/badge";
 import { Button } from "@nightshift/ui/components/button";
 import {
@@ -16,7 +15,6 @@ import type { OfferView, ProfileRow } from "@/shared/api";
 import { DetailSection } from "@/shared/detail";
 import { permissionLabel } from "../catalog";
 
-/** The nodes that use the profile, by flow. */
 export function ProfileUsedIn({ usedBy }: { usedBy: ProfileRow["usedBy"] }) {
 	return (
 		<DetailSection
@@ -61,7 +59,6 @@ export function ProfileUsedIn({ usedBy }: { usedBy: ProfileRow["usedBy"] }) {
 	);
 }
 
-/** The Spaces the profile is offered to, with a way to offer or withdraw it. */
 export function ProfileOffers({
 	offered,
 	onOffer,

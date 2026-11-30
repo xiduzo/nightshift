@@ -7,17 +7,11 @@ import type { Context } from "../context";
 import { appRouter } from "../router";
 import { accessAs, testContext } from "../testing";
 
-/**
- * The guided setup routes over the engine's own setup. Its programs never
- * start here: the spawn throws, and the refusals come before it.
- */
-
 const OWNER = "ada";
 const SPACE = "space-1";
 
 type SetupDeps = Parameters<typeof wireAgents>[0];
 
-/** The engine's setup on a Mac, with no CLI found and nothing it may run. */
 function engineSetup(more: Partial<SetupDeps> = {}) {
 	return wireAgents({
 		computerAccess: wireComputer({ id: () => OWNER }),

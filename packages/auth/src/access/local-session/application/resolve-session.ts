@@ -6,18 +6,11 @@ import type { Sessions } from "./ports";
 export type ResolveSessionPorts<S extends SessionOf> = {
 	sessions: Pick<Sessions<S>, "read" | "hasCookie" | "withCookie">;
 	token: Pick<TokenCell, "keep" | "forget">;
-	/** The token of the local session (`findToken`, bound by the wire). */
 	findToken: (request: FindToken) => Promise<string>;
 };
 
-/** Whose local session, for which request. */
 export type ResolveSession = { personId: string; headers: Headers };
 
-/**
- * The request's own session, else the local Person's, with the headers
- * that carry it. Pass the headers on to Better Auth. A local session that
- * ended (signed out) gives way to a new one, once.
- */
 export const resolveSession =
 	<S extends SessionOf>(ports: ResolveSessionPorts<S>) =>
 	async (

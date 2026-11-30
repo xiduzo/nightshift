@@ -22,11 +22,6 @@ import {
 	NativeTextRow,
 } from "@/shared/native-list";
 
-/**
- * One tap on a finished run: was it useful? After it lands, the section
- * shows the choice and does not ask again. `status` is the one the screen
- * shows, an action on its way too. A test run does not ask.
- */
 export function RunUsefulSection({
 	run,
 	status,
@@ -37,7 +32,6 @@ export function RunUsefulSection({
 	const queries = useHostQueries(createRunQueries);
 	const [sending, setSending] = useState<boolean | null>(null);
 	const [failed, setFailed] = useState(false);
-	// Read again after a save, so the choice shows at once.
 	const [, setSaved] = useState(0);
 	const busy = useRef(false);
 	const mark = useMutation(queries.useful());

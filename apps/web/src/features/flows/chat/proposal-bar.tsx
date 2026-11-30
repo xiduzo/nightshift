@@ -9,11 +9,6 @@ import {
 import { cn } from "@nightshift/ui/lib/utils";
 import type { ReactNode } from "react";
 
-/**
- * Over the canvas while it shows a proposal or a Flow revision: what the
- * marks mean, and the way back to the draft. Apply and Discard stay on the
- * proposal in the chat.
- */
 export function ProposalBar({
 	title = "You see the proposed change",
 	onHide,
@@ -22,7 +17,6 @@ export function ProposalBar({
 }: {
 	title?: string;
 	onHide: () => void;
-	/** More actions, before the way back to the draft. */
 	children?: ReactNode;
 	className?: string;
 }) {

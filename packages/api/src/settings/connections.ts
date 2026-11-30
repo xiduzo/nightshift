@@ -26,7 +26,6 @@ import {
 
 const checkTarget = z.enum(harnessNameSchema.options);
 
-/** The CLIs Night Shift runs (harnesses, gh) and the MCP servers Agent nodes name. */
 export const connections = {
 	list: ownerProcedure
 		.route({
@@ -40,7 +39,6 @@ export const connections = {
 				actor: context.actor,
 			}),
 		),
-	/** Runs `--version` and the login check of one CLI. Read-only. */
 	check: ownerProcedure
 		.route({
 			summary:
@@ -70,7 +68,6 @@ export const connections = {
 		.output(output(connectionSchema))
 		.input(
 			connectionInputSchema.extend({
-				/** The name it had, when the edit renames it. */
 				previousName: z.string().optional(),
 			}),
 		)
@@ -81,7 +78,6 @@ export const connections = {
 				previousName,
 			});
 		}),
-	/** Also takes it off the profiles that name it. */
 	remove: ownerProcedure
 		.route({
 			summary:
@@ -94,7 +90,6 @@ export const connections = {
 				name: input.name,
 			}),
 		),
-	/** Connects to the server, lists its tools, and disconnects. A saved connection or a draft. */
 	test: ownerProcedure
 		.route({
 			summary:
@@ -128,11 +123,6 @@ export const connections = {
 			}
 			return context.checks.mcp(config, values);
 		}),
-	/**
-	 * Saves a secret: in this computer's keychain, or as a Personal secret
-	 * (ADR 13) that the Person's steps on each of their computers can use.
-	 * The value never comes back.
-	 */
 	setSecret: ownerProcedure
 		.route({
 			summary:
@@ -143,7 +133,6 @@ export const connections = {
 			z.object({
 				name: secretNameSchema,
 				value: z.string().min(1),
-				/** Default: this computer. */
 				scope: secretScopeSchema.optional(),
 			}),
 		)
@@ -163,7 +152,6 @@ export const connections = {
 		.input(
 			z.object({
 				name: secretNameSchema,
-				/** Default: this computer. */
 				scope: secretScopeSchema.optional(),
 			}),
 		)
@@ -173,11 +161,6 @@ export const connections = {
 				scope: input.scope,
 			}),
 		),
-	/**
-	 * Moves a saved secret to another scope (ADR 13, decision 7): this
-	 * computer reads the value where it is, saves it in `to`, then removes
-	 * its old copy. The person never types it again.
-	 */
 	moveSecret: ownerProcedure
 		.route({
 			summary:
@@ -191,11 +174,6 @@ export const connections = {
 				to: input.to,
 			}),
 		),
-	/**
-	 * The tools of a saved connection, for a Tool node's inspector: each
-	 * tool's name, description and input schema. Same client as `test`.
-	 * A connection that cannot be reached answers `ok: false` with why.
-	 */
 	tools: ownerProcedure
 		.route({
 			summary:

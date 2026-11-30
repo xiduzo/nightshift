@@ -17,9 +17,7 @@ afterEach(() => cleanup());
 const FROM = "own-personal";
 const TO = "personal-on-host";
 
-/** Moves the entries of `runIds` from FROM to TO, as a Space move's batch does. */
 async function move(runIds: string[], sends: boolean) {
-	// The statements this adapter made, out of the opaque batch it hands on.
 	const [first, ...rest] = (await deliveryMoves(db, async (spaceId) => {
 		expect(spaceId).toBe(TO);
 		return sends;
@@ -32,7 +30,6 @@ async function move(runIds: string[], sends: boolean) {
 	if (first) await db.batch([first, ...rest]);
 }
 
-/** One entry per run and status: `<run>:<status>`. */
 async function seed(runs: string[], spaceId = FROM) {
 	const log = createDeliveryLog(db);
 	const statuses: DeliveryStatus[] = [

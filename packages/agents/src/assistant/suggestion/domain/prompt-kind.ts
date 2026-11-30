@@ -1,4 +1,3 @@
-/** The task of a suggestion for a node's prompt, whole or one selected part. */
 import { type KindPrompt, quoted } from "./kind";
 
 const SELECTION_START = "⟦SELECTION⟧";

@@ -35,7 +35,6 @@ const flow: Flow = flowSchema.parse({
 	edges: [{ id: "e1", from: "build", outcome: "pass", to: "check" }],
 });
 
-/** Renames `check` the way the inspector does: the refusal, and the session after. */
 function rename(next: string) {
 	const session = createEditingSession(flow, { saved: true });
 	const check = flow.nodes[1];

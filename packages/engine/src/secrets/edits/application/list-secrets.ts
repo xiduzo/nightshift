@@ -21,14 +21,8 @@ export type ListSecretsPorts = {
 	env: SecretEnvironment;
 };
 
-/** More names to list: a Command node's. */
 export type ListSecrets = { named?: Iterable<string> };
 
-/**
- * Lists the secrets: the Personal ones, this computer's saved ones, the
- * ones connections reference and `named`, with where each is set and when.
- * Names and times only, never a value. Only the owner of this computer may.
- */
 export const listSecrets =
 	(ports: ListSecretsPorts) =>
 	async (actor: Actor, { named = [] }: ListSecrets): Promise<SecretList> => {

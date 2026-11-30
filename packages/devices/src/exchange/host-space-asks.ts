@@ -5,15 +5,9 @@ import type { HostShared } from "./host-deps";
 import { mergePersonalHere } from "./personal-merge";
 import type { HostExchange } from "./types";
 
-/** What a person reads when the run of an output they pinned has not reached this Host yet. */
 export const pinNotOnHost = (nodeId: string) =>
 	`The output you pinned on "${nodeId}" is not on the computer that keeps this Space yet. Try again in a moment.`;
 
-/**
- * What a Device asks of the Host's Spaces (`sync`): a run to start, the
- * Devices of a project, its Offers, its Projects and Clones, and the
- * merge of its personal Space.
- */
 export function hostSpaceAsks(
 	shared: HostShared,
 ): Pick<
@@ -32,7 +26,6 @@ export function hostSpaceAsks(
 	const { deps, door } = shared;
 	const { db, engine, registry } = deps;
 
-	/** Starts a run placed on another Device, for the Caller's Person: this Host walks it. */
 	async function startFor(
 		caller: Caller,
 		input: StartRunInput & { spaceId: string },
@@ -67,13 +60,11 @@ export function hostSpaceAsks(
 
 		async setClones(caller, input) {
 			await caller.may(input.spaceId, { project: ["add"] });
-			// The Device's own name and kind, as it says them each time it links.
 			await registry.describe(caller.deviceId, {
 				name: input.deviceName,
 				dev: input.dev,
 				machine: input.machine,
 			});
-			// Only the Caller's own Device: never another Device's Clones.
 			return engine.projects.setClones(input.spaceId, {
 				deviceId: caller.deviceId,
 				deviceName: input.deviceName,
@@ -95,7 +86,6 @@ export function hostSpaceAsks(
 		},
 
 		async withdrawOffer(caller, input) {
-			// The Device's owner withdraws its own Offer, whatever their role now.
 			if (!(await caller.member(input.spaceId))) {
 				throw new Refusal("not-found", "That Space does not exist.");
 			}
@@ -109,8 +99,6 @@ export function hostSpaceAsks(
 		startRun: startFor,
 
 		async startTest(caller, input) {
-			// The Device found each pinned output in its own log first: one
-			// that is not here yet is on its way (ADR 27).
 			return startFor(caller, input).catch((error: unknown) => {
 				if (error instanceof PinNotHereError) {
 					throw new Refusal("unavailable", pinNotOnHost(error.nodeId));
@@ -122,7 +110,6 @@ export function hostSpaceAsks(
 		devices: (caller, input) => door.devices(caller, input),
 
 		async mergePersonal(caller, input) {
-			// A Guest Host never merges: it keeps only shared Spaces.
 			if (!caller.device.homeHost) {
 				throw new Refusal(
 					"forbidden",

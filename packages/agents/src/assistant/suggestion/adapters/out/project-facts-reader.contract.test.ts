@@ -5,8 +5,6 @@ import { folderProjectFactsReader } from "./folder-project-facts-reader";
 import { inMemoryProjectFactsReader } from "./in-memory-project-facts-reader";
 import { projectFactsReaderContract } from "./project-facts-reader.contract";
 
-/** The contract of `ProjectFactsReader`, on both adapters. */
-
 projectFactsReaderContract("in memory", async () => ({
 	read: inMemoryProjectFactsReader({
 		"/repo": {
@@ -25,7 +23,6 @@ projectFactsReaderContract("over a folder", async () => {
 	await writeFile(join(folder, "Makefile"), "");
 	await writeFile(
 		join(folder, "package.json"),
-		// A script that is no text is left out.
 		JSON.stringify({ scripts: { lint: "biome check", bad: 1 } }),
 	);
 	return {

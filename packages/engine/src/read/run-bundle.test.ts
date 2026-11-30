@@ -60,7 +60,6 @@ const flow: Flow = {
 	edges: [{ id: "e1", from: "work", outcome: "pass", to: "check" }],
 };
 
-/** A finished run of agent → command. The agent read a file that held a secret. */
 async function finishedRun(): Promise<string> {
 	const script = reportingScript("pass", "Fixed.");
 	const engine = createTestEngine(
@@ -164,7 +163,6 @@ describe("exportRun", () => {
 		);
 		expect(freelist?.freelist_count).toBe(0);
 		file.$client.close();
-		// No settings, connections, secrets or auth tables; no journal left behind.
 		expect(statSync(path).size).toBeLessThan(128 * 1024);
 		expect(existsSync(`${path}-wal`)).toBe(false);
 		expect(existsSync(`${path}-journal`)).toBe(false);
@@ -212,7 +210,6 @@ describe("exportRun", () => {
 				(await liveSteps(runId)).map((s) => s.transcriptPath),
 			),
 		);
-		// Without `redact`, the transcript keeps what the agent read.
 		expect(JSON.stringify(await opened.transcript())).toContain(SECRET);
 		const agentStep = opened.steps.find((s) => s.nodeId === "work");
 		expect(
@@ -244,7 +241,6 @@ describe("exportRun", () => {
 		const gone = steps.find((s) => s.nodeId === "check");
 		if (!gone) throw new Error("no check step");
 		await rm(gone.transcriptPath);
-		// A torn last line is left out too.
 		const kept = steps.find((s) => s.nodeId === "work");
 		if (!kept) throw new Error("no work step");
 		await writeFile(
@@ -272,7 +268,6 @@ describe("exportRun", () => {
 
 	test("reads each transcript in this computer's data folder, also when its row names another (a run moved here)", async () => {
 		const runId = await finishedRun();
-		// The rows a run moved here keeps name its old Walker's folder.
 		for (const s of await liveSteps(runId)) {
 			await sandbox.db
 				.update(step)
@@ -302,7 +297,6 @@ describe("exportRun", () => {
 			runId,
 			spaceId: sandbox.spaceId,
 			path,
-			// Too short to take out safely: left alone.
 			redact: [SECRET, "Fix"],
 		});
 		const bytes = await readFile(path);

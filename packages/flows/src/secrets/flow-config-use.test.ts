@@ -4,7 +4,6 @@ import { flowConfigUse } from "./flow-config-use";
 
 const at = { x: 0, y: 0 };
 
-/** A flow of these nodes, with no edges: the order of the nodes is all that counts here. */
 function flowOf(
 	nodes: Record<string, unknown>[],
 	extra: Partial<Omit<FlowInput, "version" | "nodes">> = {},
@@ -127,8 +126,6 @@ describe("flowConfigUse: the flows and kits it calls", () => {
 			clis: ["curl", "pandoc"],
 			profiles: [mac("jev")],
 		});
-		// Without the project's flows, only kits are known: the walk that
-		// reaches into a kit is `flowSecrets`'s too, and its tests call one.
 		expect(flowConfigUse(main)).toEqual({
 			connections: [],
 			clis: [],

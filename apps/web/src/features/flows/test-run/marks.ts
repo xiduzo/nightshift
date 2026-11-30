@@ -1,9 +1,3 @@
-/**
- * The pins and skips of a test run (ADR 27), as a person marks them on the
- * nodes in the editor. They live in this browser only, per project and
- * flow, never in the flow. The start of a test run carries them
- * (`testRequest`). Pure: the hook passes the storage in.
- */
 import type { PinRef } from "@nightshift/client";
 import {
 	type Flow,
@@ -12,30 +6,23 @@ import {
 	standsIn,
 } from "@nightshift/flows";
 
-/** What a person marked on the nodes of one flow for its next test run. */
 export type TestMarks = {
-	/** The pinned outputs, by node id: a step of an earlier run. */
 	readonly pinned: Readonly<Record<string, PinRef>>;
-	/** The skipped nodes, by node id: the outcome each gives. */
 	readonly skipped: Readonly<Record<string, string>>;
 };
 
-/** The mark on one node. */
 export type TestMark =
 	| { kind: "pinned"; pin: PinRef }
 	| { kind: "skipped"; outcome: string };
 
 export const NO_MARKS: TestMarks = { pinned: {}, skipped: {} };
 
-/** The most pins and skips one test run takes, together (the engine's limit). */
 export const TEST_MARKS_MAX = 50;
 
-/** Where this browser keeps the marks of a flow. */
 export function marksKey(projectId: string, flowName: string): string {
 	return `nightshift:test:${projectId}:${flowName}`;
 }
 
-/** The marks that `raw` holds. Anything that does not fit is left out. */
 export function parseMarks(raw: string | null | undefined): TestMarks {
 	if (!raw) return NO_MARKS;
 	let value: unknown;
@@ -55,7 +42,6 @@ export function parseMarks(raw: string | null | undefined): TestMarks {
 	const skipped: Record<string, string> = {};
 	if (isRecord(value.skipped)) {
 		for (const [nodeId, outcome] of Object.entries(value.skipped)) {
-			// A node is pinned or skipped, never both: the pin stays.
 			if (isId(nodeId) && isId(outcome) && !Object.hasOwn(pinned, nodeId))
 				skipped[nodeId] = outcome;
 		}
@@ -63,7 +49,6 @@ export function parseMarks(raw: string | null | undefined): TestMarks {
 	return { pinned, skipped };
 }
 
-/** The marks `storage` keeps under `key`. Storage can be missing or blocked. */
 export function readMarks(
 	storage: Pick<Storage, "getItem"> | undefined,
 	key: string,
@@ -75,7 +60,6 @@ export function readMarks(
 	}
 }
 
-/** Keeps `marks` under `key`. No marks: nothing is kept. */
 export function writeMarks(
 	storage: Pick<Storage, "setItem" | "removeItem"> | undefined,
 	key: string,
@@ -84,16 +68,9 @@ export function writeMarks(
 	try {
 		if (markCount(marks).total === 0) storage?.removeItem(key);
 		else storage?.setItem(key, JSON.stringify(marks));
-	} catch {
-		// Not kept: the marks last until the page reloads.
-	}
+	} catch {}
 }
 
-/**
- * The marks that still fit `flow`: of nodes it has, that a test run may
- * pin or skip, and for a skip one of the node's outcomes. The same object
- * when all fit.
- */
 export function pruneMarks(
 	marks: TestMarks,
 	flow: Pick<Flow, "nodes">,
@@ -118,7 +95,6 @@ export function pruneMarks(
 	};
 }
 
-/** The mark on a node, or null. */
 export function markOf(marks: TestMarks, nodeId: string): TestMark | null {
 	const pin = Object.hasOwn(marks.pinned, nodeId)
 		? marks.pinned[nodeId]
@@ -130,7 +106,6 @@ export function markOf(marks: TestMarks, nodeId: string): TestMark | null {
 	return outcome === undefined ? null : { kind: "skipped", outcome };
 }
 
-/** `marks` with `mark` on the node, in place of the one it had. Null: no mark. */
 export function markNode(
 	marks: TestMarks,
 	nodeId: string,
@@ -148,7 +123,6 @@ export function markNode(
 	};
 }
 
-/** Whether a new mark on the node would take the run past its limit. */
 export function isFull(marks: TestMarks, nodeId: string): boolean {
 	return (
 		markOf(marks, nodeId) === null && markCount(marks).total >= TEST_MARKS_MAX
@@ -163,7 +137,6 @@ export function markCount(marks: TestMarks): MarkCount {
 	return { pinned, skipped, total: pinned + skipped };
 }
 
-/** The marks in a few words: "2 pinned · 1 skipped". */
 export function marksText({ pinned, skipped }: MarkCount): string {
 	return [
 		pinned > 0 ? `${pinned} pinned` : null,
@@ -173,7 +146,6 @@ export function marksText({ pinned, skipped }: MarkCount): string {
 		.join(" · ");
 }
 
-/** What the start of a test run carries (`runs.start` `test`). No marks: none. */
 export function testRequest(marks: TestMarks):
 	| {
 			pinned?: Record<string, PinRef>;

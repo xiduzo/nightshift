@@ -31,11 +31,6 @@ import { OtherDevicesSecrets } from "./other-device";
 import { UsedBy } from "./secret-parts";
 import { SharedSecrets } from "./shared-secrets";
 
-/**
- * The Secrets page of the Space: its own secrets, those of each project,
- * and the secrets saved on your other devices. This computer's own secrets and
- * the Personal ones are on the Secrets page of this computer.
- */
 export function SpaceSecretsPage() {
 	const projects = useQuery(projectQueries.list());
 	const otherDevices = useQuery(otherDeviceQueries.list());
@@ -97,7 +92,6 @@ export function SpaceSecretsPage() {
 	);
 }
 
-/** One item per project: the names of its secrets, and a link to its Secrets page. */
 function ProjectsSecrets({
 	projects,
 }: {

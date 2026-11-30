@@ -84,7 +84,22 @@ Examples:
 
 The fields of an event that name a path on its Walker's disk are listed once, like those that name a Person (`PATH_FIELDS` beside `PERSON_FIELDS`, engine `log/`).
 
-The schema is in `packages/db/src/schema/`, one file per owner: `auth.ts`, `devices.ts`, `projects.ts`, `runs.ts`, `device-config.ts`, `engine.ts`, `assistant.ts`, `daemon.ts` and `notifications.ts`. A comment above each group of tables names the owning package and vertical. `schema/index.ts` lists every file with its owner. `auth:generate` writes `auth.ts`, so only the index names its owner. Put a new table in the file of its owner. When a table moves to another file, its migrations stay the same: `drizzle-kit generate` must report no changes.
+The schema is in `packages/db/src/schema/`, one file per owner:
+
+| File | Owner |
+| --- | --- |
+| `assistant.ts` | `@nightshift/engine` `assistant/`: what the answers of Night Shift's own agents cost |
+| `auth.ts` | `@nightshift/auth`: the tables of Better Auth. `auth:generate` writes this file. |
+| `devices.ts` | `@nightshift/devices` |
+| `projects.ts` | `@nightshift/engine` `projects/` |
+| `runs.ts` | `@nightshift/engine` `log/`, `runs/`, `graph/` and `read/` |
+| `device-config.ts` | `@nightshift/engine` `device-config/` |
+| `engine.ts` | `@nightshift/engine` `graph/checkpoints/checkpointer.ts` (LangGraph) |
+| `daemon.ts` | `@nightshift/daemon` `runtime/`: the lease |
+| `notifications.ts` | `@nightshift/notifications` `settings/`, `targets/`, `deliveries/` and `channels/` (the Web Push keys) |
+| `telemetry.ts` | `@nightshift/telemetry` `usage/` |
+
+`schema/index.ts` exports every file: drizzle-kit reads it, so each table must be exported from there. It also exports the auth tables as one object, `authSchema`, because the drizzle adapter of Better Auth takes only the tables it owns. Put a new table in the file of its owner. When a table moves to another file, its migrations stay the same: `drizzle-kit generate` must report no changes.
 
 Test fixtures and the fakes of `./testing` may set up and read any table. Example: the engine's `aloneDirectory` reads the `device` rows that a test adds.
 
@@ -203,7 +218,7 @@ The ring folders of section 9 (`domain/`, `application/`, `adapters/`, `adapters
 
 ### Exceptions are listed, not implied
 
-Two exceptions exist, as in yapyap. `scripts/check-verticals.ts` lists each one by name, with a comment that says why.
+Two exceptions exist, as in yapyap. `scripts/check-verticals.ts` lists each one by name.
 
 - **Leaf contract:** a pure-data file (no imports of its own) that a vertical exposes past its barrel. It exists because importing the barrel would close a module-init cycle or load what the importer cannot load. A leaf contract that imports anything fails.
 - **Peer port:** two verticals that depend on each other cross only through one named port file per direction. Every other deep import between them stays banned. Often only one direction closes the cycle. Then only that direction has a port, and the other direction imports the barrel. A port, and every file of its vertical that it imports, imports no other vertical than a shared piece. So the port closes no cycle.
@@ -361,6 +376,7 @@ The pre-commit and the pre-push hook are in `lefthook.yml` (install them with `b
 | Rings (section 9): `bun run check:rings` (`scripts/check-rings.ts`) checks each slice of the server packages. dependency-cruiser runs the import rules of `.dependency-cruiser.mjs`: H1, H2, H3, H5, H8 and the rule for `adapters/in/`. dependency-cruiser 18.8 cannot use the compiler API of TypeScript 7.0, so swc reads the files. But swc does not report a type written as `import("x").Name`. So `scripts/rings/import-types.ts` fails that form where a rule applies. The script adds the one rule that needs the capability map: `application/` imports only types from a mechanism that is not kernel. The script also holds the file rules. They are the shape of a slice, its `wire.ts`, one use case per file with its test (H6), and the files of each port (H7). It keeps the kernel of a package pure. It fails a server package with tsconfig `paths`, because the rules do not read them. `scripts/hexagon-debt.txt` lists the verticals that are not in shape yet (H10). A listed vertical that keeps every rule and has `application/` fails until its line is gone. A listed slice of rules alone that keeps every rule passes: remove its line when its rules are all in `domain/`. Plain `depcruise` reads the same rules, but it reports every vertical, listed or not. | lefthook pre-commit (job `rings`: when a source file, a `package.json`, a `tsconfig.json`, `.dependency-cruiser.mjs`, `biome.json` or a debt list changes), CI (step "Rings") | Active |
 | No `Bun`, `fetch` or `process` in a ring (H4): one override of Biome `style/noRestrictedGlobals` denies them. It covers every `domain/` and `application/` folder of a package, tests included, and the kernel of a package. It does not read the debt list, so it holds from the first file. It does not catch `globalThis.fetch`. `scripts/check-rings.ts` fails when the override does not name exactly those folders and the kernel list (`PACKAGE_KERNEL`). | `biome.json`: lefthook pre-commit (staged files), CI (`biome ci`). The ring check reads the override. | Active |
 | The scripts are type-checked: `bun run check-types:scripts` runs `tsc` on `scripts/tsconfig.json`. So a name on the capability map that is no capability fails `tsc` too. `bun run check-types` starts with it. | lefthook pre-commit (job `script types`: when a file of `scripts/` or the base tsconfig changes), CI (step "Types of the scripts", and again in "Types") | Active |
+| No comments: `scripts/check-comments.ts` fails a comment in a `.ts`, `.tsx`, `.js`, `.mjs` or `.cjs` file. What a tool reads stays: `@ts-expect-error`, `@ts-nocheck`, `biome-ignore`, `/// <reference`, `@__PURE__` and the bare `@filledBy` tag of a port (section 9). It skips generated code: `packages/ui/src/components`, `packages/ui-native/src/components/ui`, the generated registry of `packages/semconv`, `*.gen.ts`, the generated `env.ts` of a workspace and `*.d.ts`. `scripts/comment-debt.txt` lists the files that still have comments, each with its count. A listed file fails above its count. It also fails below it, until `--update` lowers the list. `--update` never adds a file and never raises a count. The `delete-comment` skill (`.claude/skills/delete-comment/SKILL.md`) removes comments: it moves a decision into an ADR and files an issue for code that is not finished. `scripts/check-comments.test.ts` proves the check. | lefthook pre-commit (job `comments`: when a source file or the debt list changes), CI (step "Comments") | Active |
 | The clock: `scripts/check-time.ts` fails a call to `Date`, `Intl.DateTimeFormat`, `Intl.RelativeTimeFormat` or date-fns outside `packages/time`. A type `Date` and `instanceof Date` stay. A number's `toLocaleString` is not a clock. `apps/desktop/.hutch` and `apps/desktop/build` are not scanned. `scripts/time-debt.txt` lists the files that still call them. The check fails a file that is not listed, and fails a listed file once it is clean. | lefthook pre-commit (when a source file or the debt list changes), CI | Active |
 | Doc paths: `scripts/check-doc-paths.ts` fails a path in a living doc that the repository does not have. The living docs are the README, CONTRIBUTING, AGENTS and SECURITY files, the Markdown files directly in `docs/` and in `docs/steering/`, the files of `.github/`, and `lefthook.yml`. It reads a path from the root (`packages/db/src/schema/`) and a TypeScript file below a folder (`graph/step/sleep.ts`). A glob of the hook or of a workflow that matches nothing fails too. A path that git ignores passes. It does not read the records (`docs/adr/`, `docs/research/`) or the user guide. `EXAMPLES` lists the paths a doc names on purpose, each with its reason, and fails an entry that no doc needs any more. | lefthook pre-commit (job `doc paths`: when a Markdown file, a source file, `lefthook.yml` or a file of `.github/` changes), CI (step "Doc paths") | Active |
 | Semantic convention strings: `scripts/check-semconv.ts` fails a `gen_ai.*` or `nightshift.*` telemetry name written as a string literal in a `.ts` or `.tsx` file outside `packages/semconv` and `packages/telemetry/registry`. A comment is not a string literal. `@nightshift/telemetry` and `nightshift` alone do not match. A file name, an email, a host, a bundle id and an app storage key are not telemetry names. | lefthook pre-commit (when a source file changes), CI | Active |
@@ -479,7 +495,7 @@ A database port has a drizzle adapter, `drizzle-<port>.ts`, and that adapter has
 
 For any other port, the contract suite runs on the twin and on the real adapter. A twin takes no code of a real adapter. A twin that only its contract test imports goes: the suite then runs on the real adapter alone. A use-case test runs on the twins of these ports.
 
-A port that another slice or another package implements says so in the comment of its type: `/** The runs a schedule starts. @filledBy engine/runs */`. The name is a package (`@filledBy devices`) or a vertical of one, on disk, and not the slice itself. A port that a sub-vertical fills names its vertical. When the `wire.ts` of a package builds the port from several things, the name is that composition: `@filledBy engine/wire`. The package then has a `src/wire.ts`. Such a port has an in-memory twin and no contract suite. One file `adapters/out/in-memory-*.ts` may hold the twins of several of these ports. When a slice of the same package fills the port and is in shape, import its barrel in the use case and remove the port. The check does not ask for that.
+A port that another slice or another package implements says so in a tag above its type: `/** @filledBy engine/runs */`. The tag is the whole comment. The name is a package (`@filledBy devices`) or a vertical of one, on disk, and not the slice itself. A port that a sub-vertical fills names its vertical. When the `wire.ts` of a package builds the port from several things, the name is that composition: `@filledBy engine/wire`. The package then has a `src/wire.ts`. Such a port has an in-memory twin and no contract suite. One file `adapters/out/in-memory-*.ts` may hold the twins of several of these ports. When a slice of the same package fills the port and is in shape, import its barrel in the use case and remove the port. The check does not ask for that.
 
 Twins and contract suites are test code. Production code never imports them. They do not count for the size, folder and nesting rules of section 4.
 
@@ -518,22 +534,22 @@ A new slice, use case or adapter starts from a generator (H11). The generators a
 To start a slice:
 
 1. Make sure that its capability is in `CAPABILITIES` of `scripts/capabilities.ts`. A slice has the name of its capability.
-2. Run `bun run gen slice --args <package> <capability> "<what it is>" <verb-object> "<what the use case does>"`. For example: `bun run gen slice --args engine spend "what the runs of a Space cost." show-spend "Shows what the runs of a Space cost."`
+2. Run `bun run gen slice --args <package> <capability> <verb-object>`. For example: `bun run gen slice --args engine spend show-spend`
 3. The generator writes `index.ts`, `wire.ts` and `adapters/out/in-memory-neighbours.ts`. A slice of the engine takes `openSpace` from the barrel of `access`, and its tests start from `inMemoryAccess`. In a package above the engine, the generator also writes `application/ports.ts` with the port `<Slice>Access`. It writes the first use case with its test, and the line of the capability map. Biome formats each file.
 4. Call `wire<Slice>` from the `wire.ts` of the package, and give its use cases to the door that calls them. Until then, the vertical check fails rules (b) and (q) on the barrel of the slice.
 
-To start a sub-vertical in a vertical that exists, give `<vertical>/<folder>` as the slice: `bun run gen slice --args engine runs/pauses ...`. The generator writes the same files in the new folder, and no line of the capability map. The names come from the folder: `wirePauses`, `inMemoryPausesPorts`. Call `wirePauses` from the wire of its vertical.
+To start a sub-vertical in a vertical that exists, give `<vertical>/<folder>` as the slice: `bun run gen slice --args engine runs/pauses pause-run`. The generator writes the same files in the new folder, and no line of the capability map. The names come from the folder: `wirePauses`, `inMemoryPausesPorts`. Call `wirePauses` from the wire of its vertical.
 
 To add a use case to a slice:
 
-1. Run `bun run gen use-case --args <package> <slice> <verb-object> "<what it does>"`. The slice may be a sub-vertical (`runs/pauses`).
+1. Run `bun run gen use-case --args <package> <slice> <verb-object>`. The slice may be a sub-vertical (`runs/pauses`).
 2. The generator writes the use case and its test in `application/`, and binds the use case in `wire.ts`.
 3. If the slice asks `access`, the use case checks who may act first (`access.openSpace`). Else it takes the request alone. Replace its body with what it decides. When the door of a person calls it, give it the `Actor` and a check.
 4. Give the use case the ports it needs. Add each one to its `<UseCase>Ports` type with `Pick<>`.
 
 To add a port with its adapters:
 
-1. Run `bun run gen adapter --args <package> <slice> <Port> <tech> "<what the port does>"`. For example: `bun run gen adapter --args engine spend SpendStore drizzle "The spend of each run."`
+1. Run `bun run gen adapter --args <package> <slice> <Port> <tech>`. For example: `bun run gen adapter --args engine spend SpendStore drizzle`
 2. The generator adds the port to `application/ports.ts` with one call, `find(id)`. The first port starts that file. It writes the real adapter and adds it to the ports in `wire.ts`. For `drizzle`, it writes the test of the adapter, and adds the adapter to `<slice>Ports` in `test-support.ts`. For any other `<tech>`, it writes the twin, the contract suite and the test that runs the suite on both, and adds the twin to `inMemory<Slice>Ports`.
 3. Replace `find` with the calls of your port. Change the tests, and the twin if there is one, to match.
 4. For `drizzle`, give the adapter the database. In its test and in `test-support.ts`, use `migratedDb()` of `@nightshift/db/testing`. Start the use-case tests that read the port from `<slice>Ports`.
@@ -549,7 +565,7 @@ A generator refuses, and writes nothing, in these cases:
 1. Read the header of `scripts/check-rings.ts`. It holds the rule text.
 2. Move each rule that needs no I/O into `domain/`. Give it the instant as an argument.
 3. Write `application/ports.ts`: one type for each thing the slice asks of the outside.
-4. If another slice or another package implements a port, write `@filledBy` in its comment.
+4. If another slice or another package implements a port, write the `@filledBy` tag above it.
 5. Write one use case file for each request, in `application/`. Move the check of who may act into it.
 6. Write the test of each use case beside it, on a database in memory and in-memory twins.
 7. Move each call to the database, a folder, a process or the network into a real adapter in `adapters/out/`.

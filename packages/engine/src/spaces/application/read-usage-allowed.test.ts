@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { inMemorySpacesPorts } from "../adapters/out/in-memory-neighbours";
 import { readUsageAllowed } from "./read-usage-allowed";
 
-/** The use case readUsageAllowed, on in-memory adapters. */
-
 describe("readUsageAllowed", () => {
 	test("allowed while no Space turned usage off, missing means on", async () => {
 		const ports = inMemorySpacesPorts();

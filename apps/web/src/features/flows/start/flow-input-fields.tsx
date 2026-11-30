@@ -23,7 +23,6 @@ import { Switch } from "@nightshift/ui/components/switch";
 import { Textarea } from "@nightshift/ui/components/textarea";
 import { LargerTextarea } from "@/shared/larger-window";
 
-/** The label of an input, with "(optional)" when it may stay empty. */
 function InputLabel({
 	htmlFor,
 	input,
@@ -46,13 +45,6 @@ function InputLabel({
 	);
 }
 
-/**
- * One field per input of a flow, by its type: a text field, a number
- * field, a switch, a list to pick from, or JSON. With `templates`, a
- * text, number or JSON value may read a webhook (`{{event.body.number}}`):
- * it is read when the webhook arrives, not here. The text inputs named in
- * `lines` take one value per line.
- */
 export function FlowInputFields({
 	idPrefix,
 	inputs,
@@ -114,7 +106,6 @@ export function FlowInputFields({
 						);
 					}
 
-					// An optional choice without a default can stay empty.
 					const none = isOptional(input) && !input.default;
 					return (
 						<Field

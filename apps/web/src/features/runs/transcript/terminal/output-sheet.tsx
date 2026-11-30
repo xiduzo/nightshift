@@ -9,24 +9,20 @@ import {
 } from "@nightshift/ui/components/sheet";
 import { CodeView } from "@/shared/code";
 
-/** Output longer than this many lines or characters opens in a sheet. */
 export const PREVIEW_LINES = 20;
 export const PREVIEW_CHARS = 1500;
 
-/** Whether the output is too long to show in the transcript itself. */
 export function isLongOutput(content: string): boolean {
 	return (
 		content.length > PREVIEW_CHARS || content.split("\n").length > PREVIEW_LINES
 	);
 }
 
-/** "Show all": the whole output of a call or command, in a sheet beside the transcript. */
 export function OutputSheet({
 	title,
 	content,
 	language,
 }: {
-	/** What made the output: the command, the file, the tool. */
 	title: string;
 	content: string;
 	language: string;

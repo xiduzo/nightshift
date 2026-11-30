@@ -11,24 +11,12 @@ import type { OwnSecrets } from "./ports";
 
 export type MoveOwnSecretPorts = {
 	calls: Pick<HostCalls, "home">;
-	/** This computer's own secrets. Without them, it moves none. */
 	own: OwnSecrets | undefined;
-	/** The Person who owns this computer, as this computer knows them. */
 	ownerId: string;
 };
 
-/** A secret call, and the Host whose link it came over. */
 export type MoveOwnSecret = { request: WorkRequest; hostId: string };
 
-/**
- * This computer as the Device with the value: it serves a secret call
- * that came over its link to a Host. Only its Home Host may ask, and only
- * for this computer's owner as that Host knows them. It saves the value
- * in the new scope first, then removes its copy. Never throws: a refusal
- * or a failure is an `error` reply.
- *
- * Its Home Host asks over the link: the use case takes the request alone.
- */
 export const moveOwnSecret = (ports: MoveOwnSecretPorts) =>
 	async function* (served: MoveOwnSecret): AsyncGenerator<WorkReply> {
 		const { request } = served;

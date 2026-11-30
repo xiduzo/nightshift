@@ -4,8 +4,6 @@ import { NIGHT_SHIFT } from "../../../contract";
 import { inMemoryReadersPorts } from "../adapters/out/in-memory-neighbours";
 import { lookAtLinks } from "./look-at-links";
 
-/** The use case lookAtLinks, on in-memory adapters. The twins of "the quick look" in `readers.test.ts`. */
-
 const SITE = "https://example.com";
 
 const page = (title: string, links: string[] = []) => ({

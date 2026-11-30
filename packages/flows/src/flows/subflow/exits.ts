@@ -15,10 +15,8 @@ import {
 	uniqueList,
 } from "./planner";
 
-/** Where the new flow ends: the ends inside the Section, and a label per exit. */
 export function subflowExits(plan: Planner) {
 	const { flow } = plan;
-	// Ends inside: outcomes without an edge that end the flow as chosen.
 	const ends: { node: FlowNode; outcome: string; label: string }[] = [];
 	for (const node of plan.inner) {
 		for (const outcome of nodeOutcomes(node)) {
@@ -38,7 +36,6 @@ export function subflowExits(plan: Planner) {
 			endOptions.length === 1 &&
 			endOptions[0] !== "pass");
 
-	// A label per exit: its outcome when that tells it apart, else node and outcome.
 	const labelTaken = new Set<string>([...endOptions, ...reservedOutcomes]);
 	const outcomeCount = new Map<string, number>();
 	for (const exit of plan.exits)
@@ -54,10 +51,6 @@ export function subflowExits(plan: Planner) {
 	return { ends, endOptions, decided, exitLabels };
 }
 
-/**
- * Where the nodes of the new flow sit, and its end nodes: one per exit
- * that the Call must tell apart.
- */
 export function subflowEndNodes(
 	plan: Planner,
 	exits: { decided: boolean; exitLabels: readonly string[] },
@@ -65,7 +58,6 @@ export function subflowEndNodes(
 ) {
 	const { flow, members } = plan;
 	const { decided, exitLabels } = exits;
-	// Positions: the Call where the Section's top left corner was.
 	const minX = Math.min(...plan.inner.map((node) => node.position.x));
 	const minY = Math.min(...plan.inner.map((node) => node.position.y));
 	const shift = (position: { x: number; y: number }) => ({
@@ -73,9 +65,6 @@ export function subflowEndNodes(
 		y: position.y - minY,
 	});
 
-	// End nodes of the new flow, where the Call must tell the exit apart.
-	// They go in a column right of every inner node, each level with its
-	// node unless the end above is in the way, so none covers a node.
 	const endNodes = new Map<string, DecisionNode>();
 	const endX =
 		Math.max(...plan.inner.map((node) => node.position.x)) - minX + STEP_X;

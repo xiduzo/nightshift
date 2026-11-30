@@ -1,10 +1,3 @@
-/**
- * The field helpers of the inspector: an agent suggests a prompt, output
- * fields, variables, outcomes, rules, an expression, a command, tool
- * arguments, or the flow's description and inputs.
- * Each is a "Suggest …" button beside or under its field that opens one
- * kind of popover. Each shows nothing outside the editor of one flow.
- */
 import {
 	AGENT_ENTRIES,
 	type AgentNode,
@@ -43,7 +36,6 @@ import {
 } from "./previews";
 import { SuggestPopover } from "./suggest-popover";
 
-/** Cmd+I on a Mac, Ctrl+I elsewhere: opens the prompt helper from the field. */
 export function isSuggestKey(event: KeyboardEvent): boolean {
 	return (
 		(event.metaKey || event.ctrlKey) &&
@@ -53,10 +45,8 @@ export function isSuggestKey(event: KeyboardEvent): boolean {
 	);
 }
 
-/** What the prompt helper works on: the prompt when it opened, and the selected part of it. */
 export type PromptTarget = { base: string; selection?: TextRange };
 
-/** The selected part of a text field, or undefined when nothing is selected. */
 export function selectionOf(
 	field: HTMLTextAreaElement | HTMLInputElement | null,
 ): TextRange | undefined {
@@ -67,25 +57,17 @@ export function selectionOf(
 		: undefined;
 }
 
-/**
- * The one look of every helper: the button of the Field writer with the
- * word of its field, "Suggest prompt", the size of the Add buttons beside
- * it.
- */
 function suggestButton(field: string, title?: string) {
 	return <AgentButton entry="field.suggest" field={field} title={title} />;
 }
 
-/** Nothing can answer for the Field writer now: its Settings page fixes it. */
 function useCannotSuggest(): boolean {
 	return Boolean(
 		useBuiltinAgent(AGENT_ENTRIES["field.suggest"].agent)?.problem,
 	);
 }
 
-/** What one helper says and shows: its button, its popover's words, its preview. */
 type HelperCopy = {
-	/** The word of the field on the button: "outcomes" in "Suggest outcomes". */
 	field: string;
 	title: string;
 	description: string;
@@ -93,10 +75,6 @@ type HelperCopy = {
 	placeholder: string;
 };
 
-/**
- * A helper with its own open state: the button, then the popover for one
- * kind. `preview` draws what the suggestion changes, from the draft.
- */
 function FieldSuggest({
 	kind,
 	nodeId,
@@ -114,7 +92,6 @@ function FieldSuggest({
 	const [open, setOpen] = useState(false);
 	const cannotAnswer = useCannotSuggest();
 	if (!assistant) return null;
-	// Nothing can answer: the button leads to Settings, and opens no popover.
 	if (cannotAnswer) return suggestButton(copy.field);
 	return (
 		<SuggestPopover
@@ -134,11 +111,6 @@ function FieldSuggest({
 	);
 }
 
-/**
- * "Suggest prompt": the prompt helper under the prompt field, also on
- * Cmd/Ctrl+I in the field. It rewrites the selected part, or the whole
- * prompt.
- */
 export function PromptSuggest({
 	nodeId,
 	value,
@@ -148,9 +120,7 @@ export function PromptSuggest({
 	field,
 }: {
 	nodeId: string;
-	/** The prompt now. */
 	value: string;
-	/** Set while the popover is open. */
 	target: PromptTarget | null;
 	onOpen: () => void;
 	onClose: () => void;
@@ -167,7 +137,6 @@ export function PromptSuggest({
 		question ? "question" : "prompt",
 		"Also ⌘I or Ctrl+I in the field",
 	);
-	// Nothing can answer: the button leads to Settings, and opens no popover.
 	if (cannotAnswer)
 		return <div className="flex items-center gap-2">{button}</div>;
 	return (
@@ -224,7 +193,6 @@ export function PromptSuggest({
 	);
 }
 
-/** "Suggest fields": the output data helper, next to Add field. */
 export function OutputSuggest({
 	nodeId,
 	output,
@@ -258,7 +226,6 @@ export function OutputSuggest({
 	);
 }
 
-/** "Suggest variables": the Set variables helper, next to its add button. */
 export function SetSuggest({ node }: { node: FlowNode }) {
 	return (
 		<FieldSuggest
@@ -289,10 +256,6 @@ export function SetSuggest({ node }: { node: FlowNode }) {
 	);
 }
 
-/**
- * "Suggest outcomes" on an Agent node, "Suggest options" on a Decision:
- * names and descriptions from the prompt and from where the flow goes next.
- */
 export function OutcomesSuggest({ node }: { node: AgentNode | DecisionNode }) {
 	const decision = node.type === "decision";
 	const noun = decision ? "option" : "outcome";
@@ -337,7 +300,6 @@ export function OutcomesSuggest({ node }: { node: AgentNode | DecisionNode }) {
 	);
 }
 
-/** "Suggest rules": a rule for each option of a Decision decided by a rule. */
 export function RulesSuggest({ node }: { node: DecisionNode }) {
 	return (
 		<FieldSuggest
@@ -367,7 +329,6 @@ export function RulesSuggest({ node }: { node: DecisionNode }) {
 	);
 }
 
-/** "Suggest expression": a Value node's expression, made to fit its output data. */
 export function ExpressionSuggest({ node }: { node: ValueNode }) {
 	return (
 		<FieldSuggest
@@ -399,10 +360,6 @@ export function ExpressionSuggest({ node }: { node: ValueNode }) {
 	);
 }
 
-/**
- * "Suggest command": a Command node's command, the one a Wait runs, or the
- * one that lists a Call node's items, from the project's scripts and tools.
- */
 export function CommandSuggest({ node }: { node: FlowNode }) {
 	return (
 		<FieldSuggest
@@ -464,13 +421,11 @@ export function CommandSuggest({ node }: { node: FlowNode }) {
 	);
 }
 
-/** "Suggest arguments": a Tool node's arguments, from the tool's input schema. */
 export function ArgumentsSuggest({
 	node,
 	toolSchema,
 }: {
 	node: ToolNode;
-	/** The tool's input schema, when its MCP server listed it. */
 	toolSchema: Record<string, unknown> | null;
 }) {
 	return (
@@ -502,7 +457,6 @@ export function ArgumentsSuggest({
 	);
 }
 
-/** "Suggest description": the flow's description, from its steps. */
 export function DescriptionSuggest({ before }: { before: string }) {
 	return (
 		<FieldSuggest
@@ -533,7 +487,6 @@ export function DescriptionSuggest({ before }: { before: string }) {
 	);
 }
 
-/** "Suggest inputs": the values a run asks for, from what the steps read. */
 export function InputsSuggest() {
 	return (
 		<FieldSuggest

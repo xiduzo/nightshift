@@ -1,8 +1,3 @@
-/**
- * What a command suggestion needs to know of the project before the agent
- * reads anything: its package manager and its scripts. Read from the
- * project's folder, so the agent starts from the real names, not guesses.
- */
 import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -25,7 +20,6 @@ async function exists(path: string): Promise<boolean> {
 	);
 }
 
-/** `ProjectFactsReader` over the folder of the project. */
 export const folderProjectFactsReader: ProjectFactsReader = async (cwd) => {
 	let packageManager: string | null = null;
 	for (const [file, manager] of LOCK_FILES) {
@@ -46,9 +40,7 @@ export const folderProjectFactsReader: ProjectFactsReader = async (cwd) => {
 				),
 			);
 		}
-	} catch {
-		// No package.json, or one that is not valid: no scripts.
-	}
+	} catch {}
 	const taskFiles: string[] = [];
 	for (const file of TASK_FILES) {
 		if (await exists(join(cwd, file))) taskFiles.push(file);

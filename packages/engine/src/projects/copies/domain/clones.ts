@@ -1,27 +1,11 @@
-/**
- * Clones from GitHub into a folder Night Shift manages:
- * `<data dir>/projects/<owner>/<repo>`, in lower case. A clone runs in the
- * background, so no request waits for it: `start` returns at once and
- * `status` says how it goes. A folder that already holds a clone of the
- * same repository is used again. The folder is then added like any other.
- */
-
-/** How one clone from GitHub goes. `repo` is `owner/repo` as the person entered it. */
 export type GitHubClone =
 	| { state: "cloning"; repo: string }
 	| { state: "done"; repo: string; path: string; reused: boolean }
 	| { state: "failed"; repo: string; problem: string };
 
-/**
- * What the clones that run keep across a `bun --hot` reload: the daemon
- * keeps this object, and each new adapter goes on with it.
- */
 export type CloneTracker = {
-	/** How each clone goes, by its key. */
 	states: Map<string, GitHubClone>;
-	/** The clones that run, until they end. */
 	ends: Map<string, Promise<GitHubClone>>;
-	/** The starts that look at the folder now. */
 	starting: Map<string, Promise<GitHubClone>>;
 };
 
@@ -29,23 +13,19 @@ export function createCloneTracker(): CloneTracker {
 	return { states: new Map(), ends: new Map(), starting: new Map() };
 }
 
-/** How long one clone may take before Night Shift stops it. */
 export const CLONE_TIMEOUT_MS = 15 * 60_000;
 
 export const NOT_A_GITHUB_REPO =
 	"Enter a GitHub repository, for example acme/app or https://github.com/acme/app.";
 
-/** A clone that failed for no reason Night Shift knows. */
 export function couldNotClone(label: string): string {
 	return `Night Shift could not copy ${label} from GitHub. Try again.`;
 }
 
-/** The folder of a clone holds other files. */
 export function folderTaken(path: string): string {
 	return `The folder ${path} already holds other files. Move them away, then try again.`;
 }
 
-/** What went wrong with a clone, and how to fix it. */
 export function cloneProblem(
 	result: { timedOut?: boolean; stderr: string },
 	label: string,

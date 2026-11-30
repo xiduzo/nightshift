@@ -24,7 +24,6 @@ const target = (
 	...fields,
 });
 
-/** `true` when each type is assignable to the other, else `false`. */
 type SameKinds<A, B> = [A] extends [B]
 	? [B] extends [A]
 		? true
@@ -33,7 +32,6 @@ type SameKinds<A, B> = [A] extends [B]
 
 describe("what the targets restate", () => {
 	test("the kinds of push target are the channels' kinds", () => {
-		// The type check fails here when the two lists differ.
 		const same: SameKinds<PushKind, (typeof TARGET_KINDS)[number]> = true;
 		expect(same).toBe(true);
 	});

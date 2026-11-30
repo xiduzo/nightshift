@@ -23,15 +23,6 @@ import { SpendFlows } from "./spend-flows";
 import { SpendTiles } from "./spend-tiles";
 import { WaysToSave } from "./ways-to-save";
 
-/**
- * Spend: the money of the Space, for the person who pays. One range for
- * the whole page, in the toolbar. On top, what the runs spent against the days before,
- * how many flows have a steady cost, and what a change could save. Under
- * it, one row per flow with its cost against a usual run of that flow,
- * and beside it the ways to save, the biggest first, then what Night
- * Shift's own agents cost (Help), which is in no run. Home and a project's
- * page keep cost only as evidence of a flow.
- */
 export function SpendPage({
 	range,
 	onRangeChange,

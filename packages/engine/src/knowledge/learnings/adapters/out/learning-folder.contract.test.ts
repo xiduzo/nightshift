@@ -5,8 +5,6 @@ import { fsLearningFolder } from "./fs-learning-folder";
 import { inMemoryLearningFolder } from "./in-memory-learning-folder";
 import { learningFolderContract } from "./learning-folder.contract";
 
-/** The contract of `LearningFolder`, on both adapters. The real side writes in a new folder per project. */
-
 learningFolderContract("in memory", async () => ({
 	folder: inMemoryLearningFolder(),
 	close: async () => {},

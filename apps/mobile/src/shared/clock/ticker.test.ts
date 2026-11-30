@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 
 import { createTicker } from "./ticker";
 
-/** A clock the test moves by hand, and the timers it runs. */
 function fakeClock(start = 1_000_000) {
 	let time = start;
 	const timers = new Set<() => void>();

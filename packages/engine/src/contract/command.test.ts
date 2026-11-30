@@ -13,15 +13,8 @@ import {
 	runCommandSchema,
 } from "./command";
 
-/**
- * The Command module: one home for the kinds the schema stores, the
- * actions that travel as them, the permission each needs and the wire
- * shape. The engine applies them in `runs/actions/` (`act-on-run.test.ts`).
- */
-
 const file = { name: "note.md", mediaType: "text/markdown", content: "aGk=" };
 
-/** One request of each kind, with every field set. */
 const requests: {
 	[K in RunActionKind]: Extract<RunActionRequest, { kind: K }>;
 } = {
@@ -49,7 +42,6 @@ const actions = Object.keys(requests) as RunActionKind[];
 
 describe("the Command", () => {
 	test("names the kinds the schema stores, in its order", () => {
-		// Each list holds only kinds of the other: the type check fails first.
 		const stored: readonly RunCommandKind[] = runCommand.kind.enumValues;
 		const named: readonly (typeof runCommand.kind.enumValues)[number][] =
 			COMMAND_KINDS;
@@ -66,8 +58,6 @@ describe("the Command", () => {
 	});
 
 	test("travels exactly when the status rule relays it", () => {
-		// The status rule names the actions the screens offer. A useful and a
-		// release of a lease are not offered there, and travel.
 		const offered: RunAction[] = [
 			"stop",
 			"answer",
@@ -83,7 +73,6 @@ describe("the Command", () => {
 		}
 		expect(commandOf(requests.useful)).not.toBeNull();
 		expect(commandOf(requests["release-lease"])).not.toBeNull();
-		// A take-over is logged where the run is walked: it never travels.
 		expect(commandOf(requests["take-over"])).toBeNull();
 	});
 
@@ -97,7 +86,6 @@ describe("the Command", () => {
 			}
 			expect(requestOf(command)).toEqual(request);
 		}
-		// A field that is not set stays off the wire.
 		expect(commandOf({ kind: "stop" })).toStrictEqual({
 			kind: "run.stop",
 			payload: {},

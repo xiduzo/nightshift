@@ -1,20 +1,3 @@
-/**
- * The knowledge tools: search over a project's knowledge on this computer,
- * by keyword and by meaning when it can (`search_knowledge`), and reading one file of it
- * (`read_knowledge`). The knowledge is the files besides the code that
- * agents read: a wiki, web pages, work items, PDF and Word files.
- *
- * Two sessions get them, over a `KnowledgePort`:
- * - an agent in a terminal (`nightshift mcp`): the tools take a `project`
- *   and read through the same procedures as the Knowledge page;
- * - an Agent step whose knowledge is on: the tools work in the run's
- *   project only, over this Device's own index, bridged into the session
- *   like `report_step`.
- *
- * This file gives each tool as a spec: its name, description, fields and
- * what it answers. `asBridgedTools` of the `tools` mechanism makes them
- * the tools a session takes.
- */
 import {
 	KNOWLEDGE_TOOLS,
 	kilobytes,
@@ -26,22 +9,16 @@ import {
 	SEARCH_MAX,
 } from "./brief";
 
-/** A file a search found, at its best section. `match` parts of the excerpt are the words found. */
 type KnowledgeToolHit = {
 	path: string;
 	title: string;
-	/** The heading of the section. Null or absent: none. */
 	section?: string | null;
-	/** The line where the section starts, from 1: of the file, or of its page. */
 	line?: number;
-	/** The page of a PDF the section is on. */
 	page?: number | null;
 	snippet: { text: string; match: boolean }[];
-	/** How the search found it. Only by meaning: the excerpt has no bold words. */
 	found?: ("words" | "meaning")[];
 };
 
-/** A file a search returned, as the run's log keeps it: where, not what. */
 export type KnowledgeUseHit = {
 	path: string;
 	section: string | null;
@@ -50,54 +27,36 @@ export type KnowledgeUseHit = {
 	found: ("words" | "meaning")[];
 };
 
-/**
- * What an agent did with the knowledge, for the run's log: a search with
- * the files it returned, or a read of one file (`found`: the file was
- * there).
- */
 export type KnowledgeUse =
 	| { kind: "search"; query: string; hits: KnowledgeUseHit[] }
 	| {
 			kind: "read";
 			path: string;
 			found: boolean;
-			/** The spot the read started from. Absent: the start of the file. */
 			from?: KnowledgeReadFrom;
 	  };
 
-/**
- * Where a read starts: a section's heading, a line, a page, as a search hit
- * names them. A line counts in its page when a page is given. A section starts
- * at its heading, else at the first line with its words. Nothing given, or
- * nothing found: the start of the file.
- */
 export type KnowledgeReadFrom = {
 	section?: string;
 	line?: number;
 	page?: number;
 };
 
-/** One file of the knowledge, its text cut at the size asked for. */
 type KnowledgeToolFile = {
 	path: string;
 	title: string;
 	text: string;
-	/** Bytes of the whole text. */
 	size: number;
 	truncated: boolean;
-	/** Where the text starts, for a read from a spot. Absent: the start of the file. */
 	from?: { line: number; page: number | null };
 };
 
-/** What the knowledge tools read: Night Shift on this computer. */
 export type KnowledgePort = {
-	/** The best files of the project's knowledge for the words, best first. */
 	searchKnowledge(
 		projectId: string,
 		query: string,
 		limit: number,
 	): Promise<KnowledgeToolHit[]>;
-	/** One file of the project's knowledge by its path, from `from` when given. Null: no such file. */
 	readKnowledge(
 		projectId: string,
 		path: string,
@@ -106,31 +65,21 @@ export type KnowledgePort = {
 	): Promise<KnowledgeToolFile | null>;
 };
 
-/** The project a call works in. Without a name, messages say "the project's knowledge". */
 type KnowledgeProject = { id: string; name?: string };
 
-/**
- * Where the tools work:
- * - `project`: in that project only. The tools take no `project`.
- * - `projectOf`: the tools take a `project`, and this finds the project
- *   of a call (an id, a name, or the folder the agent works in).
- */
 type KnowledgeScope =
 	| { project: KnowledgeProject }
 	| { projectOf: (args: unknown) => Promise<KnowledgeProject> };
 
 type ToolFields = Record<string, { type: string; description: string }>;
 
-/** One knowledge tool: what `asBridgedTools` of the `tools` mechanism takes. */
 export type KnowledgeToolSpec = {
 	name: string;
 	description: string;
 	inputSchema: { type: "object"; properties: ToolFields; required: string[] };
-	/** The answer to one call. It throws when the call gives no valid field. */
 	server(args: unknown): Promise<string>;
 };
 
-/** The spot a `read_knowledge` call names, from its `section`, `line` and `page`. Undefined: none. */
 function spotOf(args: unknown): KnowledgeReadFrom | undefined {
 	const section = field(args, "section");
 	const line = field(args, "line");
@@ -149,7 +98,6 @@ function spotOf(args: unknown): KnowledgeReadFrom | undefined {
 	return Object.keys(from).length > 0 ? from : undefined;
 }
 
-/** Where a read started, for its first line. */
 function spotLine(from: { line: number; page: number | null }): string {
 	return from.page !== null
 		? `page ${from.page}, line ${from.line}`
@@ -162,7 +110,6 @@ function field(args: unknown, key: string): unknown {
 		: undefined;
 }
 
-/** An excerpt with the words found in **bold**. */
 function excerpt(hit: KnowledgeToolHit): string {
 	return hit.snippet
 		.map((part) => (part.match ? `**${part.text}**` : part.text))
@@ -175,7 +122,6 @@ function knowledgeOf(project: KnowledgeProject): string {
 		: "the project's knowledge";
 }
 
-/** A search hit as the run's log keeps it. */
 export function useHit(hit: KnowledgeToolHit): KnowledgeUseHit {
 	return {
 		path: hit.path,
@@ -186,10 +132,6 @@ export function useHit(hit: KnowledgeToolHit): KnowledgeUseHit {
 	};
 }
 
-/**
- * The knowledge tools over `port`, in the project(s) of `scope`. `onUse`
- * hears each search and each read once it answered, with its project.
- */
 export function knowledgeTools(
 	port: KnowledgePort,
 	scope: KnowledgeScope,
@@ -199,7 +141,6 @@ export function knowledgeTools(
 		try {
 			options.onUse?.(projectId, use);
 		} catch (error) {
-			// The tool answers the agent all the same.
 			console.warn("A use of the knowledge was not kept:", error);
 		}
 	};

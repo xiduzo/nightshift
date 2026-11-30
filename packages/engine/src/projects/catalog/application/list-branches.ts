@@ -10,15 +10,8 @@ export type ListBranchesPorts = {
 	repos: Pick<Repos, "branches">;
 };
 
-/** The project whose branches to list. */
 export type ListBranches = { spaceId: string; projectId: string };
 
-/**
- * The local and remote branches of the project's folder here, for "Start
- * from". A project without a folder has none (ADR 22). A project not on
- * this computer is refused. Read-only, no fetch. A Member of the Space may,
- * whatever the role (`access.openSpace`).
- */
 export const listBranches =
 	(ports: ListBranchesPorts) =>
 	async (actor: Actor, request: ListBranches): Promise<Branches> => {

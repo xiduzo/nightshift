@@ -1,8 +1,3 @@
-/**
- * The dashboard's numbers: pure rules over the runs (`domain/runs.ts` says
- * which fields they read). One domain: every part shares the days, the
- * spreads and the run shapes, so no part of it can stand alone.
- */
 export { ownEndedRuns, summarizeChanges } from "./domain/changes";
 export {
 	CHANGE_TRENDS,

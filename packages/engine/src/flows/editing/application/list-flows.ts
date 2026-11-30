@@ -10,11 +10,6 @@ export type ListFlowsPorts = {
 	flows: Pick<ProjectFlows, "flows">;
 };
 
-/**
- * The flows of a project of the Space, from its flow document: every
- * Device has them, with or without a Clone.
- * A Member of the Space may, whatever the role (`access.openSpace`).
- */
 export const listFlows =
 	(ports: ListFlowsPorts) =>
 	async (

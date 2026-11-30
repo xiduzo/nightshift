@@ -1,23 +1,15 @@
 import type { FileTexts } from "../../application/ports";
 import type { SectionPage } from "../../domain/sections";
 
-/**
- * `FileTexts` in memory. A test puts a file's text (`put`) or a document's
- * pages (`putPages`) where the real adapter would read them, and reads
- * which files were read (`read`).
- */
 export function inMemoryFileTexts() {
 	const texts = new Map<string, string>();
 	const documents = new Map<string, SectionPage[]>();
 	const key = (dir: string, path: string) => `${dir}\0${path}`;
 	const twin = {
-		/** The files read, as `<path>`, in order. */
 		read: [] as string[],
-		/** Puts a text file in the folder `dir`. */
 		put(dir: string, path: string, text: string) {
 			texts.set(key(dir, path), text);
 		},
-		/** Puts a PDF or Word file with these pages in the folder `dir`. */
 		putPages(dir: string, path: string, pages: SectionPage[]) {
 			documents.set(key(dir, path), pages);
 		},

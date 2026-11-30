@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { registryPorts } from "../test-support";
 import { sweepPresence } from "./sweep-presence";
 
-/** The use case sweepPresence, over a database in memory. */
-
 describe("sweepPresence", () => {
 	test("offline after a silence: DeviceOffline for the silent ones only", async () => {
 		const p = await registryPorts();

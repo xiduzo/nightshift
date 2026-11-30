@@ -14,11 +14,6 @@ export type ListFoundProgramsPorts = {
 	programs: Programs;
 };
 
-/**
- * The programs Night Shift knows how to use, found on this computer and
- * not set up yet: agents first. Only reads. Only the owner of this computer
- * may (`computerAccess.openComputer`).
- */
 export const listFoundPrograms =
 	(ports: ListFoundProgramsPorts) =>
 	(actor: Actor): FoundProgram[] => {

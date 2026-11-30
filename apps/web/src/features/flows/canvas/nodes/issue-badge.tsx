@@ -8,10 +8,6 @@ import {
 import { cn } from "@nightshift/ui/lib/utils";
 import { CircleAlertIcon, TriangleAlertIcon } from "lucide-react";
 
-/**
- * The count of a node's errors, or of its warnings when it has none. Its
- * tooltip lists every issue of the node, errors first.
- */
 export function IssueBadge({
 	errors,
 	warnings,
@@ -47,7 +43,6 @@ export function IssueBadge({
 							issue.severity === "error" ? CircleAlertIcon : TriangleAlertIcon;
 						return (
 							<li
-								// The same message can come twice.
 								key={`${issue.severity}:${issue.message}:${index}`}
 								className="flex items-start gap-1.5"
 							>

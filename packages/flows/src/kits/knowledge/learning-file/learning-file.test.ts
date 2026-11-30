@@ -14,9 +14,6 @@ import {
 	withoutNote,
 } from "./learning-file";
 
-/** The text of a proposed learning's file: what is written reads back the same. */
-
-/** What makes a note hard: whitespace, and text that looks like the format itself. */
 const NOTES = [
 	"Use bun.",
 	"  Tests  run\n with\tbun test.\r\n",
@@ -317,7 +314,6 @@ describe("a kept note that a person retires", () => {
 		const retired = retiredNote(taken, { by: "Ben", at, replaced: false });
 		expect(retired).toHaveLength(3);
 		expect(restoredNote(retired)).toEqual(taken);
-		// Retired twice, it has the lines of the last retire only.
 		expect(retiredNote(retired, { by: "Cy", at, replaced: false })).toEqual([
 			...taken,
 			"  Retired by Cy on 2026-11-16.",

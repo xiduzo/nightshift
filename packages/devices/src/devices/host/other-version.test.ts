@@ -6,11 +6,6 @@ import { ORPCError } from "@orpc/client";
 import { type HostClient, hostContract } from "../../contract";
 import { type HostReplica, hostInMemory } from "../../testing/host-in-memory";
 
-/**
- * A Device of another version at a Host (ADR 45), over the Host's own
- * router: nothing of the link opens, and nothing it has is lost.
- */
-
 let a: Sandbox;
 let host: HostReplica;
 let key: DeviceKeyAccess;
@@ -21,7 +16,6 @@ beforeEach(async () => {
 	a = await createSandbox();
 	host = await hostInMemory(a, {
 		deviceVersion: () => version,
-		// A Device from before the number says no Host either.
 		askedHost: () => null,
 	});
 	key = await host.join("device-b", "B");
@@ -31,7 +25,6 @@ afterEach(() => a.cleanup());
 
 type Call = (input?: unknown) => Promise<unknown>;
 
-/** Every procedure of the contract that needs a key, as the Device calls it. */
 function keyedCalls(client: HostClient): [string, Call][] {
 	const groups = client as unknown as Record<string, Record<string, Call>>;
 	return Object.entries(hostContract)
@@ -41,7 +34,6 @@ function keyedCalls(client: HostClient): [string, Call][] {
 				`${group}.${name}`,
 				async (input) => {
 					const answer = await groups[group]?.[name]?.(input);
-					// A stream answers at its first event.
 					if (typeof answer === "object" && answer !== null) {
 						const events = answer as Partial<AsyncIterable<unknown>>;
 						await events[Symbol.asyncIterator]?.().next();
@@ -76,7 +68,6 @@ describe("a Device of another version", () => {
 					},
 				});
 			}
-			// It is not online, and its access is as it was.
 			expect(await host.host.devices.get("device-b")).toMatchObject({
 				online: false,
 				revokedAt: null,
@@ -98,17 +89,10 @@ describe("a Device of another version", () => {
 	});
 });
 
-/**
- * How a Device of main at bf7ae5821 (2026-11-24, before the number) reads an
- * answer of its Host: `isRefusal` of `links/link.ts` and `fromHost` of
- * `links/from-host.ts`, as they are there.
- */
 const main = {
-	/** True ends its link for good, and deletes its key. */
 	revokes: (error: unknown) =>
 		error instanceof ORPCError &&
 		(error.code === "UNAUTHORIZED" || error.code === "FORBIDDEN"),
-	/** What a run, a lease, a push of rows reads. `unreachable`: it waits. */
 	reads(error: unknown): string {
 		if (!(error instanceof ORPCError)) return "as it is";
 		if (error.code === "HOST_UNREACHABLE") return "unreachable";

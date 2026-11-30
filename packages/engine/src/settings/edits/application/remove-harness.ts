@@ -15,15 +15,9 @@ export type RemoveHarnessPorts = {
 	computerAccess: Pick<ComputerAccess, "openComputer">;
 	settings: Pick<SettingsStore, "current" | "save">;
 	profiles: Pick<ProfileStore, "list">;
-	/** What a person calls each built-in harness. */
 	labels: Readonly<Record<HarnessName, string>>;
 };
 
-/**
- * Removes a harness, or a custom agent for good. Refused while a profile
- * runs on it.
- * Only the owner of this computer may (`computerAccess.openComputer`).
- */
 export const removeHarness =
 	(ports: RemoveHarnessPorts) =>
 	async (

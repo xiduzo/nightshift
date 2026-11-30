@@ -22,14 +22,6 @@ import {
 import type { Runner } from "./runner";
 import { HOLD, inputOf } from "./thread";
 
-/**
- * A Gate or a sleep beside a branch that still works. The working branch
- * walks on while the others wait (`driveGraph` holds them). An answer, a
- * deadline or a signal that comes meanwhile waits only for the step that
- * runs now, not for the whole branch: the drive parks at its next hold
- * (`Walk.yielding`), the Turn comes, and the drive goes on after it.
- */
-
 let sandbox: Sandbox;
 let runners: Runner[];
 beforeEach(async () => {
@@ -62,12 +54,9 @@ const wait = (until: WaitNode["until"]): WaitNode => ({
 	until,
 });
 
-/** Each step of the working branch takes this long. */
 const STEP = "sleep 0.4";
-/** The working branch: four steps in a row. */
 const CHAIN = ["b1", "b2", "b3", "b4"];
 
-/** start → `waiting` (and `also`, if given) and b1 → b2 → b3 → b4 → joined (all). */
 function besideChain(waiting: FlowNode, also?: FlowNode): Flow {
 	const outcome = (node: FlowNode) =>
 		node.type === "decision" ? "keep" : "done";
@@ -100,7 +89,6 @@ const stateOf = async (h: Harness) => foldRun(await h.events());
 const stepOf = async (h: Harness, nodeId: string) =>
 	deriveSteps(await stateOf(h)).find((s) => s.nodeId === nodeId);
 
-/** A run of `flow` on the test's clock, once `ready` holds while b1 works. */
 async function setup(flow: Flow, ready: (h: Harness) => Promise<boolean>) {
 	const clock = { now: T0 };
 	const now = () => clock.now;
@@ -119,11 +107,9 @@ async function setup(flow: Flow, ready: (h: Harness) => Promise<boolean>) {
 	return { h, runner, clock };
 }
 
-/** The Gate is open, and the chain works on b1 or b2. */
 const gateWhileChainWorks = async (h: Harness) =>
 	(await stateOf(h)).gates.length === 1 && (await stepOf(h, "b1")) != null;
 
-/** The Gate's step ended while the chain still had steps to go. */
 async function gateEndedBeforeChain(h: Harness) {
 	await waitFor(async () => (await stepOf(h, "keep"))?.endedAt != null, {
 		timeoutMs: 10_000,
@@ -189,7 +175,6 @@ test("a Turn that moves nothing does not stop the branch it waited for: the driv
 		}),
 		gateWhileChainWorks,
 	);
-	// A timer too soon: the drive parks for it, and it changes nothing.
 	expect(await runner.take(h.runId, { kind: "wake", early: false })).toEqual({
 		kind: "unchanged",
 	});
@@ -231,7 +216,6 @@ test("a drive whose holds move nothing parks after one round", async () => {
 		checkpoints++;
 		return put(...args);
 	};
-	// Each interrupt held: one round, two super-steps, then the drive parks.
 	const held = await Promise.race([
 		drive(
 			h,

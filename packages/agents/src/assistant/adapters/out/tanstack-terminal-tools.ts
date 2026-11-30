@@ -1,19 +1,3 @@
-/**
- * The authoring tools for an agent in a terminal (`nightshift mcp`): the
- * same reads and checks as the chat in the editor, with the same names.
- * In a terminal nobody watches a proposal and no editor holds a draft, so
- * instead of `get_draft` and `propose_flow` the agent saves a checked flow
- * (`save_flow`) and starts a run (`start_run`). The run tools
- * (`terminal-runs.ts`) follow, stop and report on runs and answer Gates.
- * The knowledge tools (`knowledge/domain/tools.ts`) search the project's
- * knowledge and read one file of it.
- * The tools read and write through a `TerminalPort`: Night Shift on this
- * computer, over its API.
- *
- * Every tool but `list_projects` works in one project: the `project`
- * argument (an id, a name or a folder), else the one the server started
- * with, else the project whose Clone holds the folder the agent works in.
- */
 import {
 	type Flow,
 	type FlowIssue,
@@ -43,15 +27,11 @@ import {
 import { terminalRunTools } from "./terminal-run-tools";
 
 export type TerminalToolOptions = {
-	/** The project to work in: an id, a name or a folder. */
 	project?: string | null;
-	/** The folder the agent works in: the project whose Clone holds it is the default. */
 	folder?: string | null;
-	/** The clock a `since` counts back from. */
 	now?: () => number;
 };
 
-/** The names of the tools only the terminal has. */
 export const TERMINAL_TOOLS = {
 	listProjects: "list_projects",
 	saveFlow: "save_flow",
@@ -74,10 +54,6 @@ const projectOnly: Record<string, unknown> = {
 	properties: { project: projectProperty },
 };
 
-/**
- * Checks `flow` as the editor does, in the project's place as it is now:
- * its flows, Devices, connections, CLI tools and folder.
- */
 async function checkIn(
 	port: TerminalPort,
 	project: TerminalProject,
@@ -85,14 +61,10 @@ async function checkIn(
 	name: string | undefined,
 ): Promise<FlowIssue[]> {
 	const place = await port.place(project.id, name);
-	// The saved flow of that name is the base: a profile, a connection or a
-	// Device it names already is no new error. A new flow has no base: no
-	// nodes and no Devices.
 	const parsed = flowSchema.safeParse(flow);
 	const base =
 		(name ? place.flows?.[name] : null) ??
 		(parsed.success ? { ...parsed.data, nodes: [], devices: [] } : null);
-	// Without a base the flow does not parse, and the check stops before it reads one.
 	return proposalIssues(base ?? (flow as Flow), flow, place);
 }
 
@@ -106,12 +78,10 @@ function inputsOf(value: unknown): Record<string, JsonValue> {
 	return value as Record<string, JsonValue>;
 }
 
-/** The terminal's authoring tools over `port`. */
 export function terminalTools(
 	port: TerminalPort,
 	options: TerminalToolOptions = {},
 ): BridgedTool[] {
-	/** The project of a call. Throws in plain words when there is none. */
 	async function projectOf(args: unknown): Promise<TerminalProject> {
 		const given = field(args, "project");
 		const wanted =

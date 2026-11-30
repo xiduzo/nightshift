@@ -24,7 +24,6 @@ const make = async () => {
 	};
 	return {
 		spaceStore: drizzleSpaceStore(db),
-		/** The slug of the Space of that id. */
 		slugOf: async (id: string) =>
 			(
 				await db
@@ -42,7 +41,6 @@ const make = async () => {
 					.values({ ...space, slug: space.id, createdAt: asDate(0) });
 			},
 			membership,
-			/** A membership whose Space is gone. */
 			orphanMembership: async (row: Parameters<typeof membership>[0]) => {
 				await db.run(sql`PRAGMA foreign_keys = OFF`);
 				await membership(row);

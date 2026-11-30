@@ -2,11 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { hostContract } from "./host-contract";
 import { commandBatchSchema } from "./sync/sync";
 
-/**
- * The Host's contract is the wire format between daemons: the paths a
- * Device calls, with the Device key permission of each.
- */
-
 const procedures = Object.entries(hostContract).flatMap(([group, entries]) =>
 	Object.entries(entries).map(
 		([name, procedure]) => [`${group}.${name}`, procedure] as const,

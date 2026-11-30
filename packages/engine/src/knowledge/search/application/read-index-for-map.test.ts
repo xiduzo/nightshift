@@ -5,8 +5,6 @@ import {
 } from "../adapters/out/in-memory-neighbours";
 import { readIndexForMap } from "./read-index-for-map";
 
-/** The use case readIndexForMap, on in-memory adapters. */
-
 const LIMITS = { maxBytes: 1_000, maxBytesPerFile: 1_000, maxVectors: 10 };
 
 function mapPorts(on = true) {

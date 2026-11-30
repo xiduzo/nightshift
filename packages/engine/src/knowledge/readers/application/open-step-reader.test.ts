@@ -3,8 +3,6 @@ import { inMemoryReadersPorts } from "../adapters/out/in-memory-neighbours";
 import { inMemoryReadMarks } from "../adapters/out/in-memory-read-marks";
 import { openStepReader } from "./open-step-reader";
 
-/** The use case openStepReader, on in-memory adapters. The twins of "the step's reader" in `readers.test.ts`. */
-
 const PAGE = "https://example.com/docs/refunds";
 const signal = new AbortController().signal;
 const noSecret = async () => undefined;

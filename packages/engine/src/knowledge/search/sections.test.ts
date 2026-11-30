@@ -136,13 +136,11 @@ describe("sections", () => {
 		const sections = await splitSections("v.md", text);
 		const under = (words: string) =>
 			sections.find((s) => s.pageContent.includes(words))?.metadata;
-		// It starts at the front matter, above the first heading, and that is no heading.
 		expect(under("Intro.")?.headingPath).toBe("");
 		expect(under("Ten points.")?.headingPath).toBe(
 			"Vectors › 4 The plan › 4.3 The threshold",
 		);
 		expect(under("Ten points.")?.heading).toBe("4.3 The threshold");
-		// A heading closes the deeper ones and its own level.
 		expect(under("None.")?.headingPath).toBe("Vectors › 5 Risks");
 	});
 
@@ -151,16 +149,13 @@ describe("sections", () => {
 		expect(embedText("Vectors", "Plan › Limit", "Text.")).toBe(
 			"Vectors › Plan › Limit\n\nText.",
 		);
-		// The first heading is the title.
 		expect(embedText("Vectors", "Vectors › Plan", "Text.")).toBe(
 			"Vectors › Plan\n\nText.",
 		);
 		expect(embedText("Vectors", "Vectors", "Text.")).toBe("Vectors\n\nText.");
-		// The section starts with its own heading.
 		expect(
 			embedText("Vectors", "Vectors › Plan › Limit", "### Limit\nTen."),
 		).toBe("Vectors › Plan\n\n### Limit\nTen.");
-		// Only a whole heading repeats.
 		expect(embedText("Vec", "Vectors › Plan", "Text.")).toBe(
 			"Vec › Vectors › Plan\n\nText.",
 		);

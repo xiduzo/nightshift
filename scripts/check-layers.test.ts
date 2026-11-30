@@ -1,8 +1,3 @@
-/**
- * Each rule of scripts/check-layers.ts, on small repositories written to a
- * temporary folder. A rule is proven by one tree that breaks it and one
- * that keeps it.
- */
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -16,7 +11,6 @@ afterAll(() => {
 	for (const root of roots) rmSync(root, { recursive: true, force: true });
 });
 
-/** Writes `files` (path → source) to a new root. */
 function repo(files: Record<string, string>): string {
 	const root = mkdtempSync(join(tmpdir(), "check-layers-"));
 	roots.push(root);
@@ -28,10 +22,6 @@ function repo(files: Record<string, string>): string {
 	return root;
 }
 
-/**
- * A workspace at `dir`: its package.json with these workspace dependencies
- * and entries, and a source file that imports each dependency.
- */
 function workspace(
 	dir: string,
 	name: string,
@@ -51,7 +41,6 @@ function workspace(
 	};
 }
 
-/** A small layer map: base (0), core (1), and one app. */
 const LAYERS: Record<string, Rule> = {
 	"@demo/base": { layer: 0, mayImport: [] },
 	"@demo/core": { layer: 1, mayImport: "lower" },

@@ -1,5 +1,3 @@
-/** Agents: harnesses, profiles, custom agents, connections, CLI tools and secrets as pages of Settings, a project's secrets too, and the Get started card on Home. */
-
 export { agentsPartOfItem } from "./agents-selection";
 export {
 	EFFORTS,

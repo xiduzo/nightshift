@@ -20,7 +20,6 @@ import type { ReactNode } from "react";
 
 import type { SecretSource } from "@/shared/api";
 
-/** The 40px tile with initials that heads each connection card. */
 export function MonoTile({ children }: { children: string }) {
 	return (
 		<Avatar size="lg" className="rounded-lg after:rounded-lg" aria-hidden>
@@ -31,7 +30,6 @@ export function MonoTile({ children }: { children: string }) {
 	);
 }
 
-/** Two letters for a connection name: `issue_tracker` → IT, `echo` → EC. */
 export function initials(name: string): string {
 	const parts = name.split(/[_\-\s]+/).filter(Boolean);
 	const letters =
@@ -43,7 +41,6 @@ export function initials(name: string): string {
 
 export type Fact = { label: string; value: ReactNode };
 
-/** A label → value list: Path, Version, Account and the like. */
 export function FactList({ facts }: { facts: Fact[] }) {
 	return (
 		<dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
@@ -57,7 +54,6 @@ export function FactList({ facts }: { facts: Fact[] }) {
 	);
 }
 
-/** What leaves this machine when Night Shift uses the connection. */
 export function OffMachineNote({ children }: { children: ReactNode }) {
 	return (
 		<Alert className="border-border bg-muted/40 px-3 py-2.5">
@@ -106,7 +102,6 @@ const CHECK_STATE: Record<
 	},
 };
 
-/** Ready, Problem, Not found or Needs a secret, for a CLI check. */
 export function CheckBadge({ state }: { state: CheckState }) {
 	if (state === "checking") {
 		return (
@@ -124,7 +119,6 @@ export function CheckBadge({ state }: { state: CheckState }) {
 	);
 }
 
-/** Local command or Remote URL. */
 export function KindBadge({ kind }: { kind: "command" | "url" }) {
 	return (
 		<Badge variant="secondary">
@@ -138,7 +132,6 @@ export function KindBadge({ kind }: { kind: "command" | "url" }) {
 	);
 }
 
-/** What "Outside Night Shift" means, for its tooltip. */
 export const OUTSIDE_HINT =
 	"Set where Night Shift starts, for example in Docker or in your shell. A value you save here replaces it.";
 
@@ -149,7 +142,6 @@ const SOURCE_LABEL: Record<SecretSource, string> = {
 	missing: "Missing",
 };
 
-/** A `${NAME}` reference and where its value comes from. */
 export function VariableBadge({
 	name,
 	source,

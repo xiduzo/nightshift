@@ -1,5 +1,3 @@
-/** What a step may touch (`StepShared`, `StepContext`) and what a node kind gives back (`NodeKind`). */
-
 export {
 	DEFAULT_RESUME_PROMPT,
 	emit,

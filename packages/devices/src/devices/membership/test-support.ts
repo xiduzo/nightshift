@@ -19,12 +19,6 @@ import {
 import type { Batches } from "./application/ports";
 import type { MergeRow, SplitRow } from "./domain/membership-rows";
 
-/**
- * What a suite gives the membership: the database and the engine pieces.
- * The ports are filled here as `wireMembership` fills them. The suites do
- * not use `wireMembership`: it takes no waits (`syncWaitMs`, `pollMs`) and
- * goes on with what stopped by itself.
- */
 export type MembershipTestDeps = Omit<
 	HomeMembershipDeps,
 	| "record"
@@ -41,14 +35,12 @@ export type MembershipTestDeps = Omit<
 export function batchesOf(db: Database): Batches {
 	return {
 		async run(batch) {
-			// The adapter that runs an opaque batch reads it back (`RowBatch`).
 			const [first, ...rest] = batch as unknown as BatchItem<"sqlite">[];
 			if (first) await db.batch([first, ...rest]);
 		},
 	};
 }
 
-/** The membership of this computer over `db`, with the waits of the test. */
 export function membershipOver(deps: MembershipTestDeps): HomeMembership {
 	const { db, ...rest } = deps;
 	const spaces = wireSpaces({ db });
@@ -91,26 +83,16 @@ export function membershipOver(deps: MembershipTestDeps): HomeMembership {
 	});
 }
 
-/** The rows of the record, as a test reads and sets them. */
 type HomeRows = {
-	/** Runs a batch of the record. */
 	runBatch: Batches["run"];
-	/** Every merge, in the order they were planned. */
 	merges(): Promise<Pick<MergeRow, "fromSpace" | "state">[]>;
-	/** Sets the state of every merge, and where its Projects go. */
 	setMerges(
 		state: MergeRow["state"],
 		projectMap: MergeRow["projectMap"],
 	): Promise<void>;
-	/** Every split, in the order they were planned. */
 	splits(): Promise<SplitRow[]>;
 };
 
-/**
- * This computer and its home Host in memory (`inMemoryHome`), with the real
- * record over a database in memory. A batch lands as one: its statements in
- * one transaction, then the changes of the others.
- */
 export async function home(): Promise<{
 	deps: HomeMembershipDeps;
 	world: ReturnType<typeof inMemoryHome>["world"] & HomeRows;

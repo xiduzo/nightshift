@@ -8,15 +8,8 @@ export type ReadRunFilePorts = {
 	folders: Pick<RunFolderFiles, "file">;
 };
 
-/** Which file of which run, in which Space when the caller holds one. */
 export type ReadRunFile = { runId: string; spaceId?: string; path: string };
 
-/**
- * One file of the run's folder on this computer, and where it is. Null
- * when there is none at that path. Refuses a path that is not one of a
- * file of the run. A run the actor may not see is not found
- * (`access.openRun`), before anything else.
- */
 export const readRunFile =
 	(ports: ReadRunFilePorts) =>
 	async (

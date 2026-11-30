@@ -7,10 +7,6 @@ import { Button } from "@nightshift/ui-native/components/ui/button";
 import { Text } from "@nightshift/ui-native/components/ui/text";
 import { CircleAlert } from "lucide-react-native";
 
-/**
- * What went wrong, in the page: a title that says what happened, the
- * reason, and how to fix it. With `onRetry`, a "Try again" button.
- */
 export function ErrorAlert({
 	title,
 	message,
@@ -18,9 +14,7 @@ export function ErrorAlert({
 	onRetry,
 }: {
 	title: string;
-	/** The reason, often the Host's own message. */
 	message: string;
-	/** How the person fixes it. */
 	fix?: string;
 	onRetry?: () => void;
 }) {

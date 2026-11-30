@@ -24,20 +24,10 @@ import {
 	waitFor,
 } from "../test-daemons";
 
-/**
- * Run-level Placement between two daemons: A is the Host and walks the
- * run; B paired with it and has the only Clone of the project. Every step
- * runs on B (a command, and an agent on a fake Claude Code), its events
- * land in A's run log, and A writes the transcript. A stop on A ends B's
- * session. A run placed on a Device of another Person is refused.
- */
-
 const root = realpathSync(mkdtempSync(join(tmpdir(), "nightshift-placement-")));
 const REMOTE = "https://example.com/acme/placed.git";
 const FAKE_CLAUDE = fixturePath("fake-claude.ts");
-/** Each fake Claude Code session on B writes its pid here. */
 const PIDS = join(root, "claude-pids");
-/** How long the fake session on B takes, read when it starts. */
 const SLEEP_MS = join(root, "claude-sleep-ms");
 
 let a: Daemon;
@@ -74,7 +64,6 @@ function repo(name: string): string {
 	return path;
 }
 
-/** A flow of the project, saved on A: the Host, which walks the runs. */
 async function saveFlow(name: string, nodes: unknown[], edges: unknown[] = []) {
 	await seedFlows(savesOn(a), projectId, {
 		[name]: {
@@ -120,7 +109,6 @@ async function runOnA(runId: string) {
 }
 
 beforeAll(async () => {
-	// B's Claude Code: the fake, which says where it runs.
 	const claude = join(root, "claude");
 	writeFileSync(
 		claude,
@@ -137,7 +125,6 @@ beforeAll(async () => {
 		(hosts) => hosts[0]?.status === "online",
 	);
 
-	// A's project, in A's personal Space; B's folder of it is a Clone.
 	const folderOnA = repo("on-a");
 	projectId = (await a.client.projects.add({ repoPath: folderOnA })).id;
 	const spaceId = (await a.client.spaces.list()).active as string;
@@ -151,7 +138,6 @@ beforeAll(async () => {
 		() => b.client.projects.add({ repoPath: folderOnB }).catch(() => null),
 		(project) => project?.id === projectId,
 	);
-	// A's own folder goes: only B has the project now.
 	const db = new Database(join(a.dataDir, "nightshift.db"));
 	db.run("delete from clone where project_id = ?", [projectId]);
 	db.close();
@@ -177,7 +163,6 @@ describe("a run placed on another Device", () => {
 				default: true,
 			},
 		]);
-		// B asks its Host: B itself, the only Device with a Clone.
 		expect(await b.client.runs.placements({ projectId })).toEqual([
 			{
 				deviceId: bId,
@@ -201,7 +186,6 @@ describe("a run placed on another Device", () => {
 			],
 			[{ id: "e1", from: "where", outcome: "pass", to: "work" }],
 		);
-		// A reads the flows from its flow document, without a Clone.
 		expect(
 			(await a.client.flows.list({ projectId })).map((f) => f.name),
 		).toEqual(["placed"]);
@@ -233,7 +217,6 @@ describe("a run placed on another Device", () => {
 			started.worktreePath,
 		);
 
-		// The agent's transcript is on A, as its Walker wrote it.
 		const controller = new AbortController();
 		const stream = await a.client.runs.watch(
 			{ runId: started.id },

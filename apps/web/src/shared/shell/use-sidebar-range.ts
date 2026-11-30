@@ -4,14 +4,8 @@ import { PAGE_RANGES } from "@/features/dashboard";
 
 type Range = (typeof PAGE_RANGES)[number];
 
-/** The page with a range row: a project's page. */
 const RANGED_ROUTES = new Set<string>(["/projects/$projectId/"]);
 
-/**
- * The range of days of the project donuts in the sidebar. It follows the
- * range row of a project's page, and keeps the last one on the other
- * pages. 7 days until you choose one.
- */
 export function useSidebarRange(): Range {
 	const onPage = useRouterState({
 		select: (state) => {

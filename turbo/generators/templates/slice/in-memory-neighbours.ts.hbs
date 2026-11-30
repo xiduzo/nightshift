@@ -1,10 +1,5 @@
 import { inMemoryAccess } from "{{{accessFromAdapters}}}/adapters/out/in-memory-access";
 
-/**
- * Every port of {{{slice}}} in memory at once, with access over in-memory
- * Members: where each use-case test starts. Test code: production code
- * never imports this file.
- */
 export function inMemory{{{slicePascal}}}Ports() {
 	return {
 		access: inMemoryAccess(),

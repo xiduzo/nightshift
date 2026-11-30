@@ -3,11 +3,6 @@ import { ATTR, OPERATION } from "@nightshift/semconv";
 import { recordsOf } from "./run-records";
 import type { TracedRun, TracedStepEnd } from "./traced-run";
 
-/**
- * The records of one landed fact, without an export. `wire.test.ts`
- * checks what reaches the export, on the in-memory engine.
- */
-
 const end = (over: Partial<TracedStepEnd> = {}): TracedStepEnd => ({
 	seq: 5,
 	openedAt: 1_000,

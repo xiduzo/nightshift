@@ -1,35 +1,21 @@
-// The routes "Lay out" found, kept per browser so that a reload, or the run
-// page of the same flow, draws them too. A route holds only while both of
-// its nodes stay where the layout put them, and each end is drawn as it
-// was (a node, or the box of its folded Section): move a node, or fold or
-// unfold its Section, and its edges fall back to a plain step path until
-// the next "Lay out".
-
 import type { FlowNode } from "@nightshift/flows";
 import type { EdgeGroup } from "./edge-groups";
 import type { EdgeRoute, Point } from "./edge-route";
 
 export type RouteRecord = {
 	route: EdgeRoute;
-	/** Where the source and the target node were when the layout routed. */
 	from: Point;
 	to: Point;
-	/** The group's outcomes, in order, when the layout routed. */
 	outcomes: string[];
-	/** What the source and the target were drawn as, when not themselves:
-	 *  the id of a folded box. Absent: both were drawn as their nodes. */
 	ends?: [string, string];
 };
 
-/** What a node is drawn as: itself, or the folded Section box it is in. */
 export type EndOf = (nodeId: string) => string;
 
-/** By pair key (`EdgeGroup.key`). */
 export type RouteBook = Record<string, RouteRecord>;
 
 const STORAGE_PREFIX = "nightshift:flow-routes:";
 
-/** The routes of a layout, with the positions they hold for. */
 export function recordRoutes(
 	nodes: readonly Pick<FlowNode, "id" | "position">[],
 	groups: readonly EdgeGroup[],
@@ -61,7 +47,6 @@ function endsOf(group: EdgeGroup, endOf: EndOf | undefined): [string, string] {
 	return [endOf?.(group.from) ?? group.from, endOf?.(group.to) ?? group.to];
 }
 
-/** The group's route, while its nodes, outcomes and ends are as they were. */
 export function routeOf(
 	book: RouteBook,
 	group: EdgeGroup,
@@ -83,7 +68,6 @@ export function routeOf(
 	return record.route;
 }
 
-/** The routes this browser keeps for a flow. Empty when it keeps none. */
 export function readRoutes(key: string): RouteBook {
 	try {
 		const stored = globalThis.localStorage?.getItem(STORAGE_PREFIX + key);
@@ -100,7 +84,5 @@ export function writeRoutes(key: string, book: RouteBook): void {
 			STORAGE_PREFIX + key,
 			JSON.stringify(book),
 		);
-	} catch {
-		// Storage can be full or blocked. The routes still hold until a reload.
-	}
+	} catch {}
 }

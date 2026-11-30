@@ -1,12 +1,3 @@
-/**
- * The query options of runs, and how often each run list polls
- * (`@nightshift/client`, on this app's client), and their mutations.
- *
- * Flows (start a run) sits below runs and uses these too. It imports them
- * through its peer port, `flows-port.ts` (`scripts/check-verticals.ts`),
- * because the runs vertical imports flows.
- */
-
 import { createRunQueries } from "@nightshift/client";
 
 import { orpc } from "@/shared/api";

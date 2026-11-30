@@ -8,11 +8,6 @@ import { cloneOriginsContract } from "./clone-origins.contract";
 import { gitCloneOrigins } from "./git-clone-origins";
 import { inMemoryCloneOrigins } from "./in-memory-clone-origins";
 
-/**
- * The contract of `CloneOrigins`, on both adapters. The real adapter's
- * side runs on clones in a temporary folder.
- */
-
 cloneOriginsContract("in memory", async () => {
 	const cloneOrigins = inMemoryCloneOrigins();
 	cloneOrigins.set("/app", "github.com/acme/app");

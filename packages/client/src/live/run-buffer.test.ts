@@ -7,7 +7,6 @@ import {
 	type Schedule,
 } from "./run-buffer";
 
-/** A schedule the test runs by hand: `due(ms)` runs what waits that long. */
 function handSchedule() {
 	const waiting: { run: () => void; ms: number }[] = [];
 	const schedule: Schedule = (run, ms) => {

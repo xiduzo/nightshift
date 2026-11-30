@@ -1,29 +1,5 @@
-/**
- * The session brief: what an agent is told about the project's knowledge,
- * in one module. `harnesses/knowledge-brief.test.ts` shows the result on
- * each harness.
- *
- * A step gets it from `knowledgeBrief`, as a `SessionContribution` of the
- * `port` that the Device folds like any other. This file declares the
- * shape it gives, and names no type of the `port`. The text the others read:
- * - `tools.ts`: the tools' names, descriptions and fields. It keeps what the
- *   tools answer at a call, next to the code that decides that answer.
- * - the engine's `knowledge/files/domain/index-text.ts`: the first line of `INDEX.md`. It keeps
- *   the format of the lines under it.
- * - `nightshift mcp` in `apps/server`: its sentences about the knowledge. It
- *   keeps the rest of what that server tells an agent in a terminal.
- *
- * Two texts stay out:
- * - By the layer rule: `flows/assistant/guide.ts` says what the `knowledge`
- *   field of a node does, and that package sits below this one. It speaks to
- *   the assistant that writes a flow, not to the agent of a step.
- * - By the direction rule (a mechanism imports no capability): the rule and
- *   the field description of `learnings` are words of the step report. They
- *   sit with the field, its limit and its parse, in `session/step-report.ts`.
- */
 import { KNOWLEDGE_INDEX_FILE } from "@nightshift/flows";
 
-/** The names of the knowledge tools. */
 export const KNOWLEDGE_TOOLS = {
 	searchKnowledge: "search_knowledge",
 	readKnowledge: "read_knowledge",
@@ -31,19 +7,16 @@ export const KNOWLEDGE_TOOLS = {
 
 export const SEARCH_DEFAULT = 10;
 export const SEARCH_MAX = 50;
-/** What `read_knowledge` returns of a file: enough for a page, not a book. */
 export const READ_BYTES = 100 * 1024;
 
 export function kilobytes(bytes: number): string {
 	return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-/** What an Agent step is told when it gets the knowledge tools. */
 const KNOWLEDGE_TOOLS_INSTRUCTION = `To find something in the project knowledge, call \`${KNOWLEDGE_TOOLS.searchKnowledge}\` with a few keywords or a question. It finds sections of files by their words, and by their meaning when this computer can. PDF and Word files too. Then read a file it gives with \`${KNOWLEDGE_TOOLS.readKnowledge}\`: give the hit's section, page or line to read from there.`;
 
 type JsonSchemaProperty = { type: string; description: string };
 
-/** The field a tool has only where it can work in more than one project. */
 export const PROJECT_PROPERTY: JsonSchemaProperty = {
 	type: "string",
 	description:
@@ -95,39 +68,23 @@ export const READ_KNOWLEDGE_TOOL = {
 	required: ["path"],
 };
 
-/**
- * The first line of the index's text: an index without it is written again.
- * Change it when the format of the lines changes, so each computer writes its
- * index again.
- */
 export const KNOWLEDGE_INDEX_INTRO =
 	"Night Shift writes this file. One line per file: its path, title, first sentence and the day it last changed. PDF and Word files too. Under the line of a large markdown file: its headings. Read a file, or grep the folder, for more.";
 
-/** What `nightshift mcp` tells an agent in a terminal about the knowledge. */
 export const KNOWLEDGE_TERMINAL_INSTRUCTION =
 	"search_knowledge finds files in the project's knowledge by keyword, and by meaning when this computer can: the wiki, pages and notes besides the code. read_knowledge reads one of them, and each file is a resource too. The tools work in the project of the folder you work in, or the one you name in `project` (list_projects).";
 
-/** The environment variable with the folder's path: a step of any kind gets it. */
 export function knowledgeEnv(folder: string): Record<string, string> {
 	return { NS_KNOWLEDGE: folder };
 }
 
-/** What comes before the kept notes an agent gets, one `- ` line each. */
 const KEPT_NOTES_INTRO =
 	"People kept these notes about this project. Follow them:";
 
-/**
- * What an agent gets when it reads the knowledge in `folder`: the folder, one
- * line that says where it is, the notes people kept (`notes`, when there are
- * any), the tools with what they are for, and the `learnings` of its report
- * when `learnings` is on. `Tool`: the tools as the session takes them
- * (`asBridgedTools` of `tools` makes them).
- */
 export function knowledgeBrief<Tool>(input: {
 	folder: string;
 	tools: readonly Tool[];
 	learnings: boolean;
-	/** The kept notes the agent gets before it starts, each on one line. The caller limits them. */
 	notes?: readonly string[];
 }): KnowledgeBrief<Tool> {
 	const { folder, tools, learnings, notes = [] } = input;
@@ -145,7 +102,6 @@ export function knowledgeBrief<Tool>(input: {
 	};
 }
 
-/** What the brief gives a session: a `SessionContribution` of the `port`. */
 export type KnowledgeBrief<Tool> = {
 	env: Record<string, string>;
 	addDirs: string[];

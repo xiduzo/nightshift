@@ -1,5 +1,3 @@
-/** The flow draft: what is wrong with it, and what a template can read. */
-
 export {
 	checkFlow,
 	completeTemplate,

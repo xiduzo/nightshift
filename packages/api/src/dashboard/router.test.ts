@@ -29,20 +29,8 @@ import type { Context } from "../context";
 import { appRouter } from "../router";
 import { stub, testContext } from "../testing/context";
 
-/**
- * The dashboard procedures: they read the runs of the session's Space (or
- * of every Space the Person is in) and reply with the numbers the engine
- * computes from them.
- */
-
 const HOUR = 60 * 60 * 1000;
 
-/**
- * The clock of every test here. The router reads the clock, and the runs
- * below start one hour before it. With the real clock, such a run belongs
- * to the day before in the first hour after midnight, and the last night
- * is empty. 15:00 UTC is the same calendar day in UTC and in Amsterdam.
- */
 const NOW = utc(2026, 9, 21, 15);
 
 let sandbox: AuthSandbox;
@@ -102,20 +90,13 @@ function aRun(fields: Partial<RunSummary>): RunSummary {
 	};
 }
 
-/** What each Space holds: its projects and their runs and flows. */
 type SpaceData = {
 	projects: { id: string; name: string }[];
 	runs: RunSummary[];
 	flows: string[];
-	/** What the answers of Night Shift's own agents cost. */
 	help?: AnswerCost[];
 };
 
-/**
- * An engine whose Spaces hold `data`, with its dashboard over them, and
- * the Spaces it was asked for. The dashboard opens a Space once per read,
- * so a test compares the Spaces, each once (`once`).
- */
 function engineOf(data: Record<string, SpaceData>) {
 	const asked: string[] = [];
 	const space: Context["engine"]["space"] = (spaceId: string) => {
@@ -143,7 +124,6 @@ function engineOf(data: Record<string, SpaceData>) {
 	return { engine, asked };
 }
 
-/** Each Space once, in the order of its first ask. */
 const once = (spaces: readonly string[]) => [...new Set(spaces)];
 
 async function contextFor(
@@ -163,7 +143,6 @@ async function contextFor(
 	});
 }
 
-/** Ada with her personal Space and the Space Platform, which she works in. */
 async function ada() {
 	const person = await sandbox.signUp("Ada");
 	const personal =
@@ -286,7 +265,6 @@ describe("dashboard.summary", () => {
 
 	test("counts a day on the clock of the time zone it is asked for", async () => {
 		const { headers, platform } = await ada();
-		// 22:30 UTC the evening before: today in Amsterdam, yesterday in UTC.
 		const eve = now() - 16.5 * HOUR;
 		const { engine } = engineOf({
 			[platform]: {

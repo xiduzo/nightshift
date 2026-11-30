@@ -4,7 +4,6 @@ import { join } from "node:path";
 import type { Database } from "@nightshift/db";
 import { migratedDb } from "@nightshift/db/testing";
 
-/** A migrated database in a new temporary folder, and how to remove it. */
 export async function testDatabase(): Promise<{
 	db: Database;
 	cleanup(): void;

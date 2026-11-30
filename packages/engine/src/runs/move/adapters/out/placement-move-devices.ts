@@ -2,19 +2,11 @@ import { placedRun } from "../../../../log";
 import type { PlacementPort } from "../../..";
 import type { MoveDevices } from "../../application/ports";
 
-/** The planner of the run's Space (`PlacementPort` of the peers), as much of it as a move asks. */
 export type PlacementMoveDevicesDeps = Pick<
 	PlacementPort,
 	"moveTo" | "deviceById" | "devicesFor"
 >;
 
-/**
- * The Person's Devices over the planner of the peers: `devices` in a
- * daemon (its registry, its Links and its Offers), the fake of a computer
- * alone in the engine's tests. The planner decides which Devices are the
- * Person's own and refuses one that is offline. A Device that does not say
- * which flow format it reads does not walk the run.
- */
 export function placementMoveDevices(
 	placement: PlacementMoveDevicesDeps,
 ): MoveDevices {

@@ -9,7 +9,6 @@ import { inMemorySchedulePorts } from "./adapters/out/in-memory-neighbours";
 import type { ScheduleFact } from "./domain/schedule-history";
 import type { WebhookReceivedFact } from "./domain/webhook-delivery";
 
-/** A run that started with a schedule as its trigger. */
 type RunStartedFact = {
 	projectId: string;
 	scheduleId: string;
@@ -17,7 +16,6 @@ type RunStartedFact = {
 	runId: string;
 };
 
-/** A database in memory with the projects of the tests, and what a schedule log stands on. */
 export async function scheduleGround() {
 	const db = await migratedDb();
 	const spaceId = await localSpaceId(db);
@@ -33,7 +31,6 @@ export async function scheduleGround() {
 		append: (input: Parameters<typeof appendEvent>[1]) =>
 			appendEvent(db, input, "here"),
 	};
-	/** The events of these types, in the order they were logged. */
 	async function logged(
 		...types: LoggedEvent["type"][]
 	): Promise<LoggedEvent[]> {
@@ -47,7 +44,6 @@ export async function scheduleGround() {
 	return {
 		deps: { db, log },
 		logged,
-		/** What the start of a scheduled run leaves: its row and its `RunStarted`. */
 		async runStarted(fact: RunStartedFact) {
 			const { projectId, scheduleId, at, runId } = fact;
 			await db.insert(run).values({
@@ -78,16 +74,13 @@ export async function scheduleGround() {
 	};
 }
 
-/** Every port of the schedules, with the clock at `at`: the log over a database in memory, the others in memory. Where each use-case test starts. */
 export async function schedulePorts(at: number) {
 	const { deps, logged, runStarted } = await scheduleGround();
 	return {
 		...inMemorySchedulePorts(at),
 		log: drizzleScheduleLog(deps),
-		/** A new log over the same facts: a daemon that starts again. */
 		openLog: () => drizzleScheduleLog(deps),
 		runStarted,
-		/** The fired and skipped facts and the starts of scheduled runs, in the order they were logged. */
 		async facts(): Promise<ScheduleFact[]> {
 			const events = await logged(
 				"RunStarted",
@@ -121,7 +114,6 @@ export async function schedulePorts(at: number) {
 				];
 			});
 		},
-		/** The webhooks whose secret checked out, in the order they arrived. */
 		async webhooks(): Promise<WebhookReceivedFact[]> {
 			return (await logged("WebhookReceived")).flatMap((e) =>
 				e.type === "WebhookReceived"

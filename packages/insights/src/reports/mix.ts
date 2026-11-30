@@ -15,18 +15,13 @@ import { asNumber, asNumberOrNull, asText } from "./numbers";
 
 export type Mix = {
 	installs: number;
-	/** Highest agent count each install reported. Installs that never reported one are absent. */
 	agentsPerInstall: { agents: number; installs: number }[];
-	/** Installs with two or more agents, divided by all installs. Null when there are no installs. */
 	shareWithTwoOrMoreAgents: number | null;
 	os: { os: string; installs: number }[];
 	arch: { arch: string; installs: number }[];
-	/** Desktop, server, or another entry. The first install event wins. */
 	entry: { entry: string; installs: number }[];
-	/** Whether the install is a Host. The first install event wins. */
 	host: { host: boolean; installs: number }[];
 	versions: { version: string; installs: number }[];
-	/** Starter of the first flow. `starter` is null when that flow was not made from a starter. */
 	firstFlowStarters: {
 		starter: string | null;
 		from: string | null;

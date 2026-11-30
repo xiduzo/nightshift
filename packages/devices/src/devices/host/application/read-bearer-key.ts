@@ -6,7 +6,6 @@ export type ReadBearerKeyPorts = {
 	bearerOf(headers: Headers): string | null;
 };
 
-/** The Device key of a request (`Authorization: Bearer`), resolved. */
 export const readBearerKey =
 	(ports: ReadBearerKeyPorts) =>
 	async (headers: Headers): Promise<DeviceKeyAccess | null> => {

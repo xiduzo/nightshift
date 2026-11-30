@@ -9,7 +9,6 @@ import type { SpaceComputer } from "./space-view";
 export const ONLINE =
 	"border-status-finished/40 bg-status-finished/10 text-status-finished";
 
-/** Online, Offline, Update needed or Access removed. Nothing when this computer cannot tell. */
 export function ComputerStatus({ computer }: { computer: SpaceComputer }) {
 	if (computer.paired?.revokedAt != null)
 		return <Badge variant="outline">Access removed</Badge>;
@@ -27,7 +26,6 @@ export function ComputerStatus({ computer }: { computer: SpaceComputer }) {
 	);
 }
 
-/** How a computer is now, in one sentence. */
 export function computerLine(computer: SpaceComputer, now: number): ReactNode {
 	if (computer.paired?.revokedAt != null)
 		return "It can no longer sync with this computer.";
@@ -71,7 +69,6 @@ export function HostStatus({ status }: { status: LinkedHost["status"] }) {
 	}
 }
 
-/** A green dot for online, grey for offline, an open ring when this computer cannot tell. */
 export function OnlineDot({
 	online,
 	className,

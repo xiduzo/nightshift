@@ -19,12 +19,6 @@ import {
 } from "./history-rows";
 import { withoutPrivatePaths } from "./private-paths";
 
-/**
- * The run history of a Replica, as the exchange copies it between
- * Replicas: A walks a run, B takes A's rows by cursor. Two databases in
- * one process, each with its own Device.
- */
-
 type Replica = { sandbox: Sandbox; log: RunLog; history: RunHistory };
 
 function replicaOf(sandbox: Sandbox): Replica {
@@ -59,7 +53,6 @@ afterEach(async () => {
 	await Promise.all([a.sandbox.cleanup(), b.sandbox.cleanup()]);
 });
 
-/** A run A walks, with one step and one agent session, started and stepped in its log. */
 async function walkOnA(runId: string) {
 	const stepId = `${runId}-s`;
 	const sessionId = `${runId}-x`;
@@ -129,7 +122,6 @@ async function walkOnA(runId: string) {
 	return { stepId, sessionId };
 }
 
-/** B gets the project, as the Space document would bring it. */
 async function projectOnB() {
 	await b.sandbox.db.insert(project).values({ id: "p", spaceId, name: "p" });
 }
@@ -152,7 +144,6 @@ describe("the rows of a Replica by cursor", () => {
 		expect(typeof rows.runs[0]?.createdAt).toBe("number");
 		expect(cursors).toEqual({ [spaceId]: { [a.sandbox.deviceId]: 3 } });
 
-		// After the cursors: nothing.
 		const after = await a.history.rowsAfter({ spaces: [spaceId], cursors });
 		expect(after.rows.events).toEqual([]);
 		expect(after.cursors).toEqual({});
@@ -206,7 +197,6 @@ describe("a batch that lands", () => {
 			walkerId: a.sandbox.deviceId,
 			spaceId,
 		});
-		// The harness id comes from the event, not from A's row.
 		const [session] = await b.sandbox.db
 			.select()
 			.from(agentSession)
@@ -357,7 +347,6 @@ describe("a run's owners and files", () => {
 		});
 		expect(await a.history.stepOwner("nope")).toBeNull();
 		expect(await a.history.runOwner("nope")).toBeNull();
-		// No transcript on disk yet: no files, but the step is A's.
 		expect(
 			await a.history.ownStepFiles(stepId, a.sandbox.deviceId),
 		).toMatchObject({ spaceId, runId: "r1", transcript: null, log: null });
@@ -417,7 +406,6 @@ describe("a Walker's paths", () => {
 		expect(payloads(stripped, "WorktreeCreated")).toEqual([
 			{ worktreePath: "", branch: "b", baseRef: "main" },
 		]);
-		// A step without a command log still says so.
 		expect(payloads(stripped, "StepStarted")).toEqual([
 			expect.objectContaining({ transcriptPath: "", logPath: null }),
 			expect.objectContaining({ transcriptPath: "", logPath: "" }),
@@ -425,7 +413,6 @@ describe("a Walker's paths", () => {
 		expect(stripped.events.map((e) => [e.walkerSeq, e.type])).toEqual(
 			rows.events.map((e) => [e.walkerSeq, e.type]),
 		);
-		// Nothing at all for a Walker whose owner keeps them.
 		expect(withoutPrivatePaths(rows, (w) => w === a.sandbox.deviceId)).toEqual(
 			rows,
 		);

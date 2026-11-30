@@ -4,12 +4,7 @@ import { FlowPage, preloadFlowPage } from "@/features/flows";
 import { useMayChange } from "@/features/projects";
 
 export const Route = createFileRoute("/projects/$projectId/flows/$name")({
-	// The canvas measures nodes in the browser; nothing to render on the server.
 	ssr: false,
-	/**
-	 * `chat`: opens the chat panel ("open"), or a chat about a run ("run:<id>").
-	 * `revision`: opens the flow's revisions with that revision open.
-	 */
 	validateSearch: (
 		search: Record<string, unknown>,
 	): { chat?: string; revision?: string } => ({

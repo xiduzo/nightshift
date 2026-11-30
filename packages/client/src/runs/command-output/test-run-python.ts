@@ -1,9 +1,3 @@
-/**
- * pytest, from its default output (a row of dots per file) and from `-v`
- * (a line per test). The dots give counts only; the names of failed tests
- * come from the failure report and the short summary.
- */
-
 import { durationMs } from "./plain-lines";
 import {
 	countsOf,
@@ -40,15 +34,10 @@ const STATUS: Record<string, TestStatus> = {
 	XFAIL: "skipped",
 };
 
-/** The name of the one failed test of a file that could not be collected. */
 const COLLECTING = "Test file failed to run";
 
 type Block = { name: string; file?: string; lines: string[] };
 
-/**
- * `TestCalc::test_divide` and `TestCalc.test_divide` name the same test. A
- * file that could not be collected has one test, known by its file.
- */
 const key = (file: string | undefined, name: string) =>
 	name === COLLECTING ? `${file}::${name}` : name.replace(/::/g, ".");
 

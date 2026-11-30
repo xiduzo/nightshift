@@ -7,11 +7,6 @@ import { inMemoryProjectFolders } from "./in-memory-project-folders";
 import { nodeProjectFolders } from "./node-project-folders";
 import { projectFoldersContract } from "./project-folders.contract";
 
-/**
- * The contract of `ProjectFolders`, on both adapters. The real adapter's
- * side runs on folders in a temporary folder, with no global git config.
- */
-
 projectFoldersContract("in memory", async () => {
 	const projectFolders = inMemoryProjectFolders();
 	projectFolders.folder("/plain");

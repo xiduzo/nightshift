@@ -3,11 +3,6 @@ import { describe, expect, test } from "bun:test";
 import { ATTR, METRIC, OPERATION, SPAN } from "@nightshift/semconv";
 import { assertConforms } from "./conform";
 
-/**
- * A span or metric the registry does not allow fails the check.
- * The run export is checked in wire.test.ts, on the in-memory engine.
- */
-
 describe("the registry check", () => {
 	test("fails a missing provider, a missing workflow name and a missing error.type", () => {
 		expect(() =>

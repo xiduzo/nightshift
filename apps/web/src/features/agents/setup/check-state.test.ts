@@ -24,7 +24,6 @@ const status = (
 	problem: string | null = null,
 ): BuiltinStatus => ({ id, chosen: false, answers, problem });
 
-/** A computer with one agent and no choice in Settings. */
 const DEFAULT: BuiltinStatus[] = [
 	status("builder", claude),
 	status("improver", claude),

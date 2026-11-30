@@ -25,17 +25,14 @@ export type SweepRunCopiesPorts = {
 	removalLog: RemovalLog;
 };
 
-/** What a sweep did: the runs whose copy and branches went, those whose kept work went, and how many it left. */
 export type SweepResult = {
 	removed: string[];
 	expired: string[];
 	left: number;
 };
 
-/** A run of a project as the sweep reads it. */
 type EndedRun = Awaited<ReturnType<CleanupRuns["listRuns"]>>[number];
 
-/** What one removal took away, as `WorktreeRemoved` says it. */
 type Removed = Pick<
 	WorktreeRemoved,
 	"worktreePath" | "branches" | "kept" | "expired"
@@ -43,36 +40,10 @@ type Removed = Pick<
 
 const shortIdOf = (runId: string) => runId.slice(0, 8);
 
-/**
- * The scheduled cleanup of what runs left in the clones of projects on
- * this computer. A day after a run ended (`RUN_COPY_DAYS`), its worktree
- * and its local branches go. Work that is only here goes out of sight
- * first: changes that are not committed become one commit, and the copy
- * and each branch with commits only here get a kept ref
- * (`refs/nightshift/kept/<short>/…`), which `git branch` does not list.
- * The kept refs go `KEPT_WORK_DAYS` after the run ended (`keptWorkFate`).
- * Until then, a resume or a rerun makes the copy again from them
- * (`restoreWorktree`). After, a copy that would start from the run's base
- * is refused (`keptWorkGone`).
- *
- * A run that is still open (running, waiting at a Gate, asleep) is never
- * touched, nor is one Night Shift cut short whose flow this version cannot
- * read (`keepsWork`), nor is a branch another worktree has checked out, nor a
- * worktree git does not know. Every removal is logged as
- * `WorktreeRemoved`. Remote branches are never touched. The switch
- * `cleanUpRuns` turns all of it off.
- *
- * One round: in every project with a clone here, the copy and branches of
- * each run that ended a day ago, then the kept work of each run that ended
- * `KEPT_WORK_DAYS` ago. One line logs how many runs' kept work went, when any did.
- * Idempotent: a run with nothing left is skipped. An error in one project
- * or run is logged and skipped.
- */
 export const sweepRunCopies =
 	(ports: SweepRunCopiesPorts) => async (): Promise<SweepResult> => {
 		const { branches, runs, ground } = ports;
 
-		/** The run goes on (or started again), or only another version can continue it: nothing removes its work. */
 		async function keeps(runId: string): Promise<boolean> {
 			const status = await runs.runStatus(runId);
 			return (
@@ -93,13 +64,11 @@ export const sweepRunCopies =
 			});
 		}
 
-		/** Removes the worktree (git forgets one whose folder is gone). Returns its path, or null when there was none. */
 		async function removeCopy(
 			repoPath: string,
 			state: RunCopyState,
 		): Promise<string | null> {
 			if (state.exists) {
-				// Its changes are kept by now. Without them, git checks it is clean.
 				await branches.removeWorktree(repoPath, state.worktreePath, {
 					force: (state.changes ?? 0) > 0,
 				});
@@ -112,10 +81,6 @@ export const sweepRunCopies =
 			return null;
 		}
 
-		/**
-		 * Keeps the run's work that is only here, then removes its copy and
-		 * deletes its local branches. False when the run started again.
-		 */
 		async function removeRun(
 			repoPath: string,
 			projectId: string,
@@ -157,7 +122,6 @@ export const sweepRunCopies =
 				}
 				return true;
 			} finally {
-				// What went, also when the rest stayed after an error.
 				if (worktreePath !== null || deleted.length > 0 || kept.length > 0) {
 					await record(projectId, runId, {
 						worktreePath,
@@ -168,12 +132,6 @@ export const sweepRunCopies =
 			}
 		}
 
-		/**
-		 * Deletes the kept refs of each run whose kept work is due
-		 * (`keptWorkFate`): by the run's end and by when the cleanup last kept
-		 * its work (in the log, or in this sweep), or for a run this computer
-		 * does not know, by that keep alone.
-		 */
 		async function expire(
 			project: { id: string; repoPath: string },
 			projectRuns: readonly EndedRun[],
@@ -205,10 +163,7 @@ export const sweepRunCopies =
 						: (keptAt.get(shortId)?.at ?? null),
 					now,
 				};
-				// Only a due run is asked whether it goes on.
 				if (keptWorkFate({ ...facts, open: false }) === "keep") continue;
-				// Also a run the project's runs do not list: a merge or a move can
-				// have moved it, and its log can still have it open.
 				const open = await keeps(runId);
 				if (keptWorkFate({ ...facts, open }) === "keep") continue;
 				const expired: string[] = [];
@@ -216,7 +171,6 @@ export const sweepRunCopies =
 					for (const { ref, commit } of refs) {
 						await branches.deleteRef(project.repoPath, ref);
 						expired.push(ref);
-						// git keeps the commit until it collects it: a person can still get it back.
 						console.log(
 							`[cleanup] freed the kept work of run ${shortId}: ${ref} at ${commit}`,
 						);
@@ -240,7 +194,6 @@ export const sweepRunCopies =
 		}
 
 		const result: SweepResult = { removed: [], expired: [], left: 0 };
-		/** The runs whose work this sweep kept, by short id: it stays at least `KEPT_WORK_DAYS` from now. */
 		const keptNow = new Set<string>();
 		if (!ground.settings().cleanUpRuns) return result;
 		for (const project of await ports.projects.list()) {

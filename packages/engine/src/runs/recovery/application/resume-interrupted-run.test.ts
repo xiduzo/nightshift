@@ -9,12 +9,6 @@ import {
 	resumeInterruptedRun,
 } from "./resume-interrupted-run";
 
-/**
- * The daemon's own resume of a run that startup recovery interrupted, over
- * a database in memory. The resume itself (the re-entry, `RunResumed`, the
- * drive) is the runner's: the whole engine's tests prove it.
- */
-
 const RUN_ID = "run-1";
 const started = {
 	projectId: "project-1",
@@ -23,7 +17,6 @@ const started = {
 	start: "a",
 } as EnginePayloads["RunStarted"];
 
-/** A run that recovery ended interrupted. */
 const interrupted = () =>
 	eventsOf(RUN_ID).push("RunStarted", started).push("RunEnded", {
 		status: "interrupted",
@@ -50,7 +43,6 @@ afterEach(() => {
 	for (const spy of spies) spy.mockRestore();
 });
 
-/** Ports with the interrupted run in `space-1`, and what each part saw. */
 async function setup(
 	overrides: Partial<ResumeInterruptedRunPorts> = {},
 	log = interrupted(),

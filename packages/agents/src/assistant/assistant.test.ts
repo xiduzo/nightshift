@@ -7,11 +7,6 @@ import {
 import { fakeHarness, reportingScript } from "../testing";
 import { wireAssistant } from ".";
 
-/**
- * The assistant as production wires it, over a fake harness: the use cases
- * reach the harness through the real sessions. What each one decides is in
- * the tests of `application/`.
- */
 const assistant = wireAssistant();
 const signal = new AbortController().signal;
 const flow = flowSchema.parse({

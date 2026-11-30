@@ -1,9 +1,3 @@
-// The flow editor as the person meets it: what it shows in each state, and
-// what its keys and effects do. React Flow is a probe here: it records the
-// props the canvas gives it and renders nothing. The test runs in a DOM
-// (happy-dom), so the effects and the window's key listeners run as in the
-// browser. No request leaves the test: every fetch waits for ever.
-
 import {
 	afterAll,
 	beforeAll,
@@ -19,7 +13,6 @@ import { commandNode } from "@nightshift/flows/testing";
 import type { ComponentProps, ReactNode } from "react";
 import type { Selection } from "./session";
 
-/** Each request the editor sent: none gets an answer. */
 const requests: string[] = [];
 const realFetch = globalThis.fetch;
 globalThis.fetch = ((input: RequestInfo | URL) => {
@@ -37,7 +30,6 @@ mock.module("@/env", () => ({
 	ENV: { NODE_ENV: "test", VITE_SERVER_URL: "http://127.0.0.1:9" },
 }));
 
-/** The props of each React Flow on view, by its label. */
 const canvases = new Map<string, Record<string, unknown>>();
 function ReactFlowProbe(props: Record<string, unknown>) {
 	canvases.set(String(props["aria-label"]), props);
@@ -46,7 +38,6 @@ function ReactFlowProbe(props: Record<string, unknown>) {
 const xyflow = await import("@xyflow/react");
 mock.module("@xyflow/react", () => ({ ...xyflow, ReactFlow: ReactFlowProbe }));
 
-/** The toasts the editor showed. */
 const toasts: [string, unknown][] = [];
 const sonner = { ...(await import("sonner")) };
 const record =
@@ -65,7 +56,6 @@ mock.module("sonner", () => ({
 	}),
 }));
 
-/** Where the editor went, and the blocker it set. */
 const navigations: unknown[] = [];
 const blocker: {
 	status: "idle" | "blocked";
@@ -80,7 +70,6 @@ const blocker: {
 	options: null,
 	calls: [],
 };
-/** The props a router link takes that are no attribute of `<a>`. */
 const ROUTER_PROPS = new Set([
 	"activeOptions",
 	"activeProps",
@@ -149,23 +138,19 @@ const { SidebarProvider } = await import("@nightshift/ui/components/sidebar");
 const { spaceQueries } = await import("@/features/spaces");
 const { FlowEditor } = await import("./flow-editor");
 
-// The next test file starts with an empty page and the real fetch.
 afterAll(() => {
 	cleanup();
-	// The next test file of this process gets the real toasts.
 	mock.module("sonner", () => sonner);
 	globalThis.fetch = realFetch;
 });
 
 type EditorProps = ComponentProps<typeof FlowEditor>;
 
-/** A Command node that is ready to run. */
 const command = (id: string, x: number, y: number) => ({
 	...commandNode(id, { x, y }),
 	command: `echo ${id}`,
 });
 
-// Five nodes, a Section of two, a Subflow node that calls the flow "child".
 const flow: Flow = {
 	version: FLOW_VERSION,
 	inputs: [],
@@ -194,10 +179,6 @@ const flow: Flow = {
 	sections: [{ id: "s1", label: "Part", nodes: ["c", "d"] }],
 };
 
-/**
- * The markup, one tag a line, with React's ids numbered from the first one
- * in the text. An icon keeps its classes, not its drawing.
- */
 function readable(html: string): string {
 	const seen = new Map<string, string>();
 	return html
@@ -210,10 +191,8 @@ function readable(html: string): string {
 		.replaceAll("><", ">\n<");
 }
 
-/** The whole page: the editor and what it put in a portal. */
 const page = () => readable(document.body.innerHTML);
 
-/** The page once the timers and frames of this render ran. */
 async function settled(): Promise<string> {
 	await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 	return page();
@@ -248,14 +227,12 @@ function mount(
 	return { ...view, again: () => view.rerender(element()) };
 }
 
-/** The props the editor's canvas gave React Flow at its last render. */
 function canvas(): Record<string, unknown> {
 	const props = canvases.get("Flow canvas");
 	if (!props) throw new Error("no canvas");
 	return props;
 }
 
-/** The flow the canvas shows. */
 function shown(): Flow {
 	const nodes = canvas().nodes as {
 		id: string;
@@ -269,7 +246,6 @@ function shown(): Flow {
 	};
 }
 
-/** Calls a handler the canvas gave React Flow, as React Flow would. */
 function fire(name: string, ...args: unknown[]) {
 	const handler = canvas()[name];
 	if (typeof handler !== "function") throw new Error(`no handler ${name}`);
@@ -278,7 +254,6 @@ function fire(name: string, ...args: unknown[]) {
 	});
 }
 
-/** Selects on the canvas, as a click would. */
 function select(selection: Selection) {
 	const nodes = canvas().nodes as { id: string }[];
 	expect(nodes.length).toBeGreaterThan(0);
@@ -299,14 +274,12 @@ function select(selection: Selection) {
 	}
 }
 
-/** Presses a key where nothing has the focus. */
 function press(key: string, modifiers: Partial<KeyboardEventInit> = {}) {
 	act(() => {
 		fireEvent.keyDown(document.body, { key, ...modifiers });
 	});
 }
 
-/** Moves node `a` as a drop of a drag would. */
 function moveA(x: number) {
 	fire("onNodesChange", [
 		{ type: "position", id: "a", position: { x, y: 0 }, dragging: false },
@@ -318,8 +291,6 @@ const at = (id: string) =>
 
 const insideSubflow = () => document.body.querySelector("[inert]") !== null;
 
-// Shiki loads the grammar of a command once, and slowly. One render waits
-// for it here, so each snapshot shows the command highlighted.
 beforeAll(async () => {
 	mount();
 	select({ kind: "node", id: "b" });
@@ -448,7 +419,6 @@ describe("the flow editor: keys", () => {
 		"Save and Cmd+S, as a %s of the Space: off for a viewer only",
 		async (role) => {
 			mount({}, role);
-			// The reads of the mount leave first: a batch does not name what it holds.
 			await settled();
 			moveA(16);
 			const save = [
@@ -546,8 +516,6 @@ describe("the flow editor: keys", () => {
 		select({ kind: "node", id: "e" });
 		press("i");
 		expect(insideSubflow()).toBe(true);
-		// Both listeners start again in one render: the Subflow stack's
-		// first, as its hook comes first in the editor.
 		fire("onNodesChange", [{ type: "select", id: "e", selected: true }]);
 		press("Escape");
 		expect(insideSubflow()).toBe(false);

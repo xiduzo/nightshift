@@ -12,7 +12,6 @@ import type { RowBatch } from "../contract";
 import { drizzleMoveStore } from "./adapters/out/drizzle-move-store";
 import { inMemorySpaceMovePorts } from "./adapters/out/in-memory-neighbours";
 
-/** Puts rows on a Replica, and reads them as a test compares them. */
 export function moveSeed(db: Database) {
 	let seq = 0;
 	return {
@@ -80,7 +79,6 @@ export function moveSeed(db: Database) {
 	};
 }
 
-/** Every port of the slice: the store over a database, with each call as a step, and the neighbours in memory. */
 export async function spaceMovePorts() {
 	const db = await migratedDb();
 	const ports = inMemorySpaceMovePorts();
@@ -104,7 +102,6 @@ export async function spaceMovePorts() {
 				steps.push(`batch ${move.to}`);
 				return store.batchOf(move);
 			},
-			/** A row of another package is a marker of a test: it is recorded, and not run. */
 			async commit(batches: readonly RowBatch[]) {
 				steps.push("commit");
 				const all = batches.flatMap((b) => [...(b as unknown as unknown[])]);

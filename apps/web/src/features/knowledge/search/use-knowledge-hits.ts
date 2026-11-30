@@ -2,10 +2,8 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { knowledgeQueries } from "../queries";
 
-/** How long the words rest before the search runs, in ms. */
 const TYPING_PAUSE = 250;
 
-/** A search over the project's knowledge, once the typing rests. `enabled: false` keeps the words and does not search. */
 export function useKnowledgeHits(
 	projectId: string,
 	options: { enabled?: boolean } = {},

@@ -18,10 +18,6 @@ export type ReviewPairing = {
 	personId: string;
 };
 
-/**
- * Binds the code to the Person whose session the headers carry, and
- * shows the Device that waits with it.
- */
 export const reviewPairing =
 	(ports: ReviewPairingPorts) =>
 	async (request: ReviewPairing): Promise<PairingReviewView> => {

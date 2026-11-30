@@ -53,53 +53,23 @@ import {
 } from "./domain/offered-sessions";
 import { type DeviceOffer, spaceOffers } from "./domain/offers";
 
-/** This computer's Offers into Spaces, made by its owner. */
 export type Offers = {
-	/** Its Offers, every Space, oldest first. */
 	list(): Promise<OfferView[]>;
-	/** The Spaces it can offer to: the shared ones, then the personal ones, by name. */
 	spaces(): Promise<OfferSpace[]>;
-	/**
-	 * Offers one of its profiles (`profile`: its id) to a Space, or changes
-	 * the caps. Only to a Space of `spaces()`.
-	 */
 	make(
 		input: OfferCaps & { spaceId: string; profile: string },
 		by: string,
 	): Promise<void>;
-	/**
-	 * Shows a profile's new name in the Spaces that list its Offers. Each
-	 * Offer keeps its caps. A Space that cannot be reached keeps the old
-	 * name until the next change of the Offer.
-	 */
 	renamed(profileId: string, by: string): Promise<void>;
-	/**
-	 * Withdraws it: the Space no longer lists it, its running steps end as
-	 * stopped, and this computer takes no more work under it.
-	 */
 	withdraw(
 		input: { spaceId: string; profile: string },
 		by: string,
 	): Promise<void>;
-	/**
-	 * The Devices of a Space as its Members see them, for the Person of
-	 * the session: `mine` marks theirs.
-	 */
 	spaceDevices(spaceId: string, personId: string): Promise<SpaceDeviceView[]>;
 };
 
-/**
- * The Offers as the Space documents publish them. Who may make or
- * withdraw one is the caller's check. The Device's own entry is its
- * owner's.
- */
 export type EngineOffers = {
-	/** The Offers a Space lists, every Device's. */
 	list(spaceId: string): Promise<ReturnType<typeof spaceOffers>>;
-	/**
-	 * Publishes an Offer (or its new caps) in the Space's document and logs
-	 * it there. A Space a Host keeps: through that Host.
-	 */
 	publish(
 		input: OfferCaps & {
 			spaceId: string;
@@ -110,12 +80,6 @@ export type EngineOffers = {
 			by: string | null;
 		},
 	): Promise<void>;
-	/**
-	 * Takes an Offer off the Space's document, logs it, and stops the runs
-	 * walked here whose running step is a session under it. A Space a Host
-	 * keeps: through that Host, and the runs walked here stop also when it
-	 * cannot be reached. Nothing to withdraw is no error.
-	 */
 	withdraw(input: {
 		spaceId: string;
 		deviceId: string;
@@ -126,7 +90,6 @@ export type EngineOffers = {
 
 export type { OfferAdmission, OfferUse };
 
-/** What the owner's door takes. */
 export type OwnerDeps = {
 	db: Database;
 	engine: Engine & {
@@ -143,7 +106,6 @@ export type OwnerDeps = {
 	withdrawn(spaceId: string, profile: string): void;
 };
 
-/** What publishing an Offer in a Space document takes. */
 export type PublicationDeps = {
 	ready: Promise<unknown>;
 	documents: SpaceDocuments;
@@ -155,7 +117,6 @@ export type PublicationDeps = {
 	stopUnder(offer: OfferRef): Promise<void>;
 };
 
-/** What the admission of a call takes. */
 export type AdmissionDeps = {
 	db: Database;
 	selfOwnerId: () => Promise<string | null>;
@@ -169,7 +130,6 @@ export type AdmissionDeps = {
 	use?: OfferUse;
 };
 
-/** What a schedule's Offer check takes. */
 export type ScheduleDeps = {
 	db: Database;
 	documents: SpaceDocuments;
@@ -183,11 +143,6 @@ export type ScheduleDeps = {
 	mayUseOffers?: (spaceId: string, personId: string) => Promise<boolean>;
 };
 
-/**
- * The wiring of offers. One function builds the owner's door, the
- * publication in Space documents, the admission of a call, and the
- * schedule check. Each takes the pieces its caller has.
- */
 export function wireOffers(ground: { now?: () => number } = {}) {
 	const now = ground.now ?? timeNow;
 
@@ -219,12 +174,10 @@ export function wireOffers(ground: { now?: () => number } = {}) {
 	}
 
 	return {
-		/** The offered sessions running now. One per engine. */
 		createOfferedSessions(): OfferedSessions {
 			return openOfferedSessions();
 		},
 
-		/** This computer's Offers, as its owner makes and withdraws them. */
 		createOffers(deps: OwnerDeps): Offers {
 			const { hostOf } = createHostSpaces(deps.db);
 			const hostSpaces: HostSpaces = { hostOf };
@@ -276,7 +229,6 @@ export function wireOffers(ground: { now?: () => number } = {}) {
 			};
 		},
 
-		/** Publishes and withdraws Offers in the Space documents. */
 		createEngineOffers(deps: PublicationDeps): EngineOffers {
 			const unreachable = (): never => {
 				throw new HostUnreachableError();
@@ -334,7 +286,6 @@ export function wireOffers(ground: { now?: () => number } = {}) {
 			};
 		},
 
-		/** Every check of a call of another Person's run, both paths. */
 		createOfferAdmission(deps: AdmissionDeps): OfferAdmission {
 			return admitOfferedCall({
 				selfOwnerId: deps.selfOwnerId,
@@ -358,7 +309,6 @@ export function wireOffers(ground: { now?: () => number } = {}) {
 			});
 		},
 
-		/** The Offer check a schedule passes before its runs start. */
 		createScheduleOffers(deps: ScheduleDeps) {
 			return checkScheduleOffers({
 				documents: deps.documents,

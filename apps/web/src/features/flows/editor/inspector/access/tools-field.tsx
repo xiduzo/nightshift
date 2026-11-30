@@ -33,19 +33,12 @@ import { Note } from "../form";
 import { type DaemonCliTool, missingCliToolMessage } from "./cli-tools";
 import { connectionKind, type DaemonConnection } from "./connections";
 
-/** One tool in the picker: a program (CLI tool) or an MCP server (connection). */
 type ToolKey = `cli:${string}` | `mcp:${string}`;
 
 const cliKey = (name: string): ToolKey => `cli:${name}`;
 const mcpKey = (name: string): ToolKey => `mcp:${name}`;
 const nameOf = (key: string) => key.slice(4);
 
-/**
- * The tools of this computer an Agent node may use, in one list: programs
- * (CLI tools) and MCP servers (connections), both added once under Agents →
- * Tools. A name this computer does not have stays as a destructive chip, so
- * it can be removed.
- */
 export function ToolsField({
 	id,
 	clis,
@@ -57,9 +50,7 @@ export function ToolsField({
 	id: string;
 	clis: readonly string[];
 	connections: readonly string[];
-	/** Undefined while they load. */
 	cliTools: readonly DaemonCliTool[] | undefined;
-	/** Undefined while they load. */
 	daemonConnections: readonly DaemonConnection[] | undefined;
 	onChange: (next: { clis: string[]; connections: string[] }) => void;
 }) {
@@ -231,11 +222,6 @@ export function ToolsField({
 	);
 }
 
-/**
- * Other programs the node may run: names of programs on this computer that
- * are not added under Agents → Tools. One chip per name. They go in the
- * node's one list of CLI tools, with the ones picked above.
- */
 export function NodeProgramsField({
 	id,
 	names,

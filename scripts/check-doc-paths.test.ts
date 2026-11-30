@@ -1,6 +1,3 @@
-/**
- * scripts/check-doc-paths.ts, on small docs and on this repository.
- */
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 

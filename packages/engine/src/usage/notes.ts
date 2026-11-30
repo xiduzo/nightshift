@@ -1,8 +1,3 @@
-/**
- * A moment the rest of the engine already has. Telemetry turns it into an
- * anonymous usage event. The fields here are the raw values. Telemetry
- * closes the lists and hashes the ids before anything is stored.
- */
 export type UsageMoment =
 	| { kind: "flow-created"; from: string; starter?: string }
 	| {
@@ -13,7 +8,6 @@ export type UsageMoment =
 	  }
 	| { kind: "schedule-fired" }
 	| {
-			/** Why the cron time did not start: the code, not the words of the log. */
 			kind: "schedule-skipped";
 			reason: "missed" | "paused" | "still_open";
 	  }
@@ -26,12 +20,6 @@ export type UsageMoment =
 			isForm: boolean;
 	  }
 	| {
-			/**
-			 * A score of a run: a person's useful answer (`useful`, 1 or 0) or
-			 * what became of its pull request (`pr_merged`, `pr_closed`,
-			 * `reverted_within_7d`). `elapsedMs` runs from when the run
-			 * opened the pull request, or started.
-			 */
 			kind: "run-scored";
 			runId: string;
 			score: string;
@@ -63,7 +51,6 @@ export type UsageMoment =
 	| { kind: "knowledge-document-measured"; projectId: string; bytes: number }
 	| { kind: "process-crashed" };
 
-/** Where a moment is noted. Absent means this computer records none. */
 export type UsageNotes = {
 	note(moment: UsageMoment): void;
 };

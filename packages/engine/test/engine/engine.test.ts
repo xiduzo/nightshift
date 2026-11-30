@@ -57,7 +57,6 @@ import {
 } from "../../src/testing/test-support";
 
 let sandbox: Sandbox;
-/** The run log of each engine the test made, oldest first: checked against the database after it. */
 let runLogs: RunLog[];
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -91,7 +90,6 @@ function makeEngine(
 	);
 }
 
-/** The whole engine of a daemon, for what it does outside a Space. */
 function makeDaemon(
 	harness: AgentHarness,
 	options: Parameters<typeof makeEngine>[1] = {},
@@ -106,7 +104,6 @@ function makeDaemon(
 		withDevice({
 			db: sandbox.db,
 			harnesses: { "claude-code": harness },
-			// This computer: the Walker places every step on itself.
 			deviceId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 			...options,
@@ -166,11 +163,9 @@ function flowOf(nodes: Flow["nodes"], edges: FlowEdge[] = []): Flow {
 	};
 }
 
-/** Counts its own runs in the worktree and fails until the given attempt. */
 const passOnAttempt = (attempt: number) =>
 	`n=$(cat .attempts 2>/dev/null || echo 0); n=$((n+1)); echo $n > .attempts; echo "attempt $n"; test $n -ge ${attempt}`;
 
-/** worker → check on pass; check → worker on fail, at most `max` times. */
 function retryFlow(check: string, max: number): Flow {
 	return flowOf(
 		[agent("worker", "Fix it.\n{{check.log_tail}}"), command("check", check)],
@@ -215,10 +210,6 @@ async function waitForEnd(
 	);
 }
 
-/**
- * Runs `fn` while no timer can fire: `setTimeout` and `setInterval` take
- * the callback and drop it, as in a daemon whose timers stopped.
- */
 async function withFrozenTimers<T>(fn: () => Promise<T>): Promise<T> {
 	const { setTimeout: timeout, setInterval: interval } = globalThis;
 	const never = (() => ({
@@ -242,7 +233,6 @@ async function loggedTypes(): Promise<string[]> {
 	return rows.map((r) => r.type);
 }
 
-/** Watches a run until `until` says stop, and returns every item. */
 async function collect(
 	engine: SpaceEngine,
 	runId: string,
@@ -267,11 +257,6 @@ const entriesOf = (items: RunStreamItem[]): TranscriptEntry[] =>
 	items.flatMap((i) => (i.kind === "transcript" ? [i.entry] : []));
 const statusesOf = (items: RunStreamItem[]): RunStatus[] =>
 	items.flatMap((i) => (i.kind === "status" ? [i.status] : []));
-/**
- * Until the run has the status and `whole` says its transcript is in.
- * The transcript has its own reader, so its last entries may come after
- * the status: a watch keeps going after a run ends.
- */
 const endedWith =
 	(status: RunStatus, whole: (entries: TranscriptEntry[]) => boolean) =>
 	(_item: RunStreamItem, items: RunStreamItem[]) =>
@@ -452,7 +437,6 @@ describe("runs", () => {
 			outcome: "finished",
 			costUsd: 0.12,
 		});
-		// The run leaves the prompt out; the step a person opens has it.
 		expect(step?.sessions[0]?.prompt).toBeUndefined();
 		const opened = await engine.getStep(summary.id, step?.id ?? "");
 		expect(opened.sessions.map((s) => s.prompt)).toEqual([`/tdd ${prompt}`]);
@@ -571,14 +555,11 @@ describe("runs", () => {
 					.from(lgWrite)
 					.where(eq(lgWrite.threadId, run.id))
 			).length;
-		// The log is the record; the thread's history goes, its final state stays.
 		await waitFor(async () => (await checkpoints()) === 1, {
 			label: "the checkpoints to be pruned",
 		});
 		expect(await writes()).toBe(0);
 
-		// A resume re-enters the thread on that checkpoint at the last step,
-		// continuing its harness session with the person's prompt.
 		await engine.act(run.id, { kind: "resume", prompt: "Once more." });
 		expect(await waitForEnd(engine, run.id)).toBe("finished");
 		expect(harness.calls).toHaveLength(2);
@@ -625,14 +606,12 @@ describe("runs", () => {
 		});
 		expect(detail.steps[5]?.outputs).toMatchObject({ exit_code: 0 });
 
-		// The template fed the check's log tail into the worker's next prompt.
 		expect(harness.calls.map((c) => c.prompt)).toEqual([
 			"Fix it.\n",
 			"Fix it.\nattempt 1",
 			"Fix it.\nattempt 2",
 		]);
 
-		// The command's output is in its transcript and its log.
 		const check = detail.steps[1];
 		const entries = await readTranscript(
 			join(sandbox.dataDir, "transcripts", run.id, `${check?.id}.ndjson`),
@@ -937,7 +916,6 @@ describe("runs", () => {
 
 describe("stop and resume", () => {
 	test("stop ends a run the log says runs when its drive could not log the end", async () => {
-		// The run log fails the first RunEnded: the drive ends, the run does not.
 		const inner = createRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
@@ -968,7 +946,6 @@ describe("stop and resume", () => {
 
 		await engine.act(run.id, { kind: "stop" });
 		expect(await statusOf(engine, run.id)).toBe("stopped");
-		// It goes on as any stopped run does.
 		await engine.act(run.id, { kind: "resume" });
 		expect(await waitForEnd(engine, run.id)).toBe("finished");
 	});
@@ -995,7 +972,6 @@ describe("stop and resume", () => {
 		expect(detail.steps[0]).toMatchObject({ outcome: "stopped" });
 		expect(detail.steps[0]?.sessions[0]?.outcome).toBe("stopped");
 		expect(await loggedTypes()).toContain("StopRequested");
-		// Stopping a run that does not run is a no-op.
 		await engine.act(run.id, { kind: "stop" });
 
 		await engine.act(run.id, { kind: "resume" });
@@ -1026,7 +1002,6 @@ describe("stop and resume", () => {
 		expect(detail.takeOverCommand).toContain("--resume harness-1");
 		expect(detail.costUsd).toBeCloseTo(0.5);
 
-		// One transcript per step, seq increasing across sessions and steps.
 		const items = await collect(engine, run.id, (_i, all) =>
 			entriesOf(all).some((e) => e.event.type === "command-exit"),
 		);
@@ -1046,7 +1021,6 @@ describe("stop and resume", () => {
 	});
 
 	test("stop ends a step whose harness hangs at once, with no timer, and the late drive writes nothing", async () => {
-		// The session never says a word after it is ready and ignores the abort.
 		const { harness, sessions } = scriptedHarness({ hang: true, silent: true });
 		const engine = makeEngine(harness);
 		const run = await engine.startRun({
@@ -1078,7 +1052,6 @@ describe("stop and resume", () => {
 			"RunEnded",
 		]);
 
-		// The hung drive wakes up much later: the stop took the run from it.
 		hung.emit({ type: "session", sessionId: "late", model: "sonnet" });
 		hung.text("too late");
 		hung.finish(1);
@@ -1100,7 +1073,6 @@ describe("stop and resume", () => {
 		const hung = await waitFor(() => sessions[0]);
 		await withFrozenTimers(() => engine.act(run.id, { kind: "stop" }));
 
-		// The stopped drive holds no slot: the cap of one lets the resume in.
 		await engine.act(run.id, { kind: "resume" });
 		const second = await waitFor(() => sessions[1], { label: "resume" });
 		expect(second.input.signal.aborted).toBe(false);
@@ -1108,8 +1080,6 @@ describe("stop and resume", () => {
 			"still running",
 		);
 
-		// The old drive wakes while the new one runs: it writes nothing, and
-		// it does not touch the new drive's thread.
 		const before = await loggedTypes();
 		hung.emit({ type: "session", sessionId: "late", model: "sonnet" });
 		hung.finish(1);
@@ -1146,8 +1116,6 @@ describe("stop and resume", () => {
 	])(
 		"a stop that comes while %s begins is not lost: it stops the new walk",
 		async (_name, reenter) => {
-			// The log holds `RunResumed` back until the test lets it go: the
-			// re-entry is half done when the stop comes.
 			const inner = createRunLog(sandbox.db, {
 				walkerId: sandbox.deviceId,
 				dataDir: sandbox.dataDir,
@@ -1256,8 +1224,6 @@ describe("stop and resume", () => {
 
 describe("restart a step", () => {
 	test("a session that hangs after its work restarts in one action: the old one is aborted and fenced, the same session continues", async () => {
-		// The incident: the agent is done, but its session never ends and
-		// ignores the abort.
 		const { harness, sessions } = scriptedHarness({ hang: true });
 		const engine = makeEngine(harness, { maxConcurrentRuns: 1 });
 		const run = await engine.startRun({
@@ -1275,7 +1241,6 @@ describe("restart a step", () => {
 				: null,
 		);
 
-		// The run cap of one: the restart keeps the run's slot.
 		await engine.act(run.id, {
 			kind: "restart",
 			prompt: "Report your result now.",
@@ -1297,7 +1262,6 @@ describe("restart a step", () => {
 			"StepReopened",
 		]);
 
-		// The old session ends much later: it writes nothing.
 		const before = await loggedTypes();
 		hung.finish(1);
 		await Bun.sleep(100);
@@ -1323,7 +1287,6 @@ describe("restart a step", () => {
 				action: "restart",
 			},
 		]);
-		// The stop of a restart is its resume: the run needed you once.
 		expect(detail.neededYou?.map((act) => act.reason)).toEqual(["resumed"]);
 		expect(detail.costUsd).toBeCloseTo(0.25);
 	});
@@ -1339,7 +1302,6 @@ describe("restart a step", () => {
 		await engine.act(run.id, { kind: "restart" });
 		expect(hung.input.signal.aborted).toBe(true);
 		const second = await waitFor(() => sessions[1], { label: "restart" });
-		// The harness never named its session: nothing to continue.
 		expect(second.input.resumeSessionId).toBeUndefined();
 		expect(second.input.prompt).toBe("Build it");
 		second.emit({ type: "session", sessionId: "s2", model: "sonnet" });
@@ -1398,8 +1360,6 @@ describe("restart a step", () => {
 				});
 				second.finish(0.25);
 			} else {
-				// The session ended first: its step ended, or the run did too.
-				// Nothing is left to restart.
 				expect(restarted).toMatch(
 					/has ended|ended before it could restart|No step runs right now/,
 				);
@@ -1416,8 +1376,6 @@ describe("restart a step", () => {
 					.where(eq(event.runId, run.id))
 					.orderBy(asc(event.seq))
 			).map((e) => e.type);
-			// Every opening of the step ends once, every session ends once,
-			// and the run ends once per walk.
 			const count = (type: string) => types.filter((t) => t === type).length;
 			expect(count("StepEnded")).toBe(
 				count("StepStarted") + count("StepReopened"),
@@ -1473,11 +1431,9 @@ describe("restart a step", () => {
 			.update(run)
 			.set({ walkerId: "another-device" })
 			.where(eq(run.id, walked.id));
-		// A resume travels to the Walker: without a way there, it is refused.
 		await expect(engine.act(walked.id, { kind: "resume" })).rejects.toThrow(
 			"cannot reach",
 		);
-		// One rule, one refusal: only the Walker restarts or reruns.
 		for (const act of [
 			() => engine.act(walked.id, { kind: "restart" }),
 			() => engine.act(walked.id, { kind: "rerun", nodeId: "worker" }),
@@ -1578,7 +1534,6 @@ describe("run again from a step", () => {
 
 		await engine.act(run.id, { kind: "rerun", nodeId: "prepare" });
 		expect(await waitForEnd(engine, run.id)).toBe("finished");
-		// The agent after it runs as its node says: a fresh session.
 		expect(
 			harness.calls.map((c) => [c.prompt, c.resumeSessionId ?? null]),
 		).toEqual([
@@ -1620,7 +1575,6 @@ describe("run again from a step", () => {
 
 		await engine.act(run.id, { kind: "rerun", nodeId: "prepare" });
 		const second = await waitFor(() => sessions[1], { label: "the rerun" });
-		// A new visit with a fresh session: the stopped one stays stopped.
 		expect(second.input.resumeSessionId).toBeUndefined();
 		second.finish();
 		expect(await waitForEnd(engine, run.id)).toBe("finished");
@@ -1678,7 +1632,6 @@ describe("run again from a step", () => {
 		]);
 	});
 
-	// The other refusals and the payloads are the re-entry planner's rows (`graph/reentry.test.ts`).
 	test("a refused rerun leaves the run as it was", async () => {
 		const { harness, sessions } = scriptedHarness();
 		const engine = makeEngine(harness);
@@ -1750,7 +1703,6 @@ describe("watchRun", () => {
 			label: "21 entries on disk",
 		});
 
-		// Keep emitting while the watcher subscribes and replays.
 		const producer = (async () => {
 			for (let i = 0; i < 50; i++) {
 				session.text(`during-${i}`);
@@ -1772,7 +1724,6 @@ describe("watchRun", () => {
 		});
 		expect(statusesOf(items)).toEqual(["running", "finished"]);
 		const seqs = entriesOf(items).map((e) => e.seq);
-		// 1 session + 20 before + 50 during + 1 finished + 3 command entries
 		expect(seqs).toEqual(Array.from({ length: 75 }, (_, i) => i + 1));
 		const stepItems = items.flatMap((i) => (i.kind === "step" ? [i.step] : []));
 		expect(stepItems.at(-1)).toMatchObject({
@@ -1844,7 +1795,6 @@ describe("watchRun", () => {
 	});
 });
 
-/** The defaults with a change: a daemon's settings, read when they apply. */
 const settingsWith = (patch: Partial<RunSettings>) => (): RunSettings => ({
 	...defaultRunSettings(),
 	...patch,
@@ -1886,7 +1836,6 @@ describe("a Space whose Projects move", () => {
 
 describe("recovery", () => {
 	test("with automatic resume off, work the daemon lost is interrupted and waits for a person", async () => {
-		// The first daemon's harness never ends: the daemon "dies" mid-step.
 		const dying = scriptedHarness({ hang: true });
 		const first = makeEngine(dying.harness);
 		const run = await first.startRun({
@@ -1900,7 +1849,6 @@ describe("recovery", () => {
 		lost.text("partial work");
 		await waitFor(async () => (await readTranscriptCount(run.id)) === 2);
 
-		// A new daemon on the same database and data directory.
 		const { harness, sessions } = scriptedHarness({
 			harnessSessionId: () => "harness-0",
 		});
@@ -1964,16 +1912,13 @@ describe("recovery prunes", () => {
 					.from(lgCheckpoint)
 					.where(eq(lgCheckpoint.threadId, run.id))
 			).length;
-		// The saver keeps the latest checkpoint only, while the run runs.
 		expect(await checkpoints()).toBe(1);
-		// A database from before kept every super-step: one older checkpoint.
 		await sandbox.db.$client.execute({
 			sql: "INSERT INTO lg_checkpoint (thread_id, checkpoint_ns, checkpoint_id, type, checkpoint, metadata) VALUES (?, '', '0', 'json', '{}', '{}')",
 			args: [run.id],
 		});
 		expect(await checkpoints()).toBe(2);
 
-		// A new daemon on the same database: the run is interrupted.
 		const { harness, sessions } = scriptedHarness();
 		const second = makeEngine(
 			harness,
@@ -2011,7 +1956,6 @@ describe("recovery prunes a run that ended", () => {
 				.from(lgCheckpoint)
 				.where(eq(lgCheckpoint.threadId, run.id));
 		const [latest] = await checkpoints();
-		// As a daemon that died before the prune of a stop leaves it.
 		await sandbox.db.$client.batch(
 			[
 				{
@@ -2145,7 +2089,6 @@ describe("recovery of an open run of an older shape", () => {
 		const reason =
 			"This run is from an older version of Night Shift. Start the flow again.";
 		expect(ended.reason).toBe(reason);
-		// A resume by a person refuses with the same words, and changes nothing.
 		await expect(second.act(oldRun, { kind: "resume" })).rejects.toThrow(
 			reason,
 		);
@@ -2166,7 +2109,6 @@ describe("recovery of an open run of an older shape", () => {
 });
 
 describe("automatic resume after a restart", () => {
-	/** A daemon that dies mid-step: its harness never ends. Returns the run. */
 	async function dieMidStep(
 		flow: Flow = flowOf(
 			[agent("worker", "Go"), command("check", "true")],
@@ -2188,7 +2130,6 @@ describe("automatic resume after a restart", () => {
 		return { run, lost, dying };
 	}
 
-	/** A new daemon on the same database, with automatic resume after `resumeGraceMs` 0. */
 	function restart(
 		options: Parameters<typeof makeEngine>[1] = {},
 		internals: EngineInternals = {},
@@ -2203,7 +2144,6 @@ describe("automatic resume after a restart", () => {
 		return { engine, sessions };
 	}
 
-	/** Gives a resume that should not come time to show up, then checks it did not. */
 	async function expectNotResumed(
 		engine: SpaceEngine,
 		runId: string,
@@ -2254,8 +2194,6 @@ describe("automatic resume after a restart", () => {
 	});
 
 	test("a reload in the same process: the old engine lets go of its run, and its late session writes nothing", async () => {
-		// `bun --hot`: a new engine in the same process, while the old
-		// engine's harness still runs and ignores the abort.
 		const old = scriptedHarness({
 			hang: true,
 			harnessSessionId: () => "harness-0",
@@ -2281,7 +2219,6 @@ describe("automatic resume after a restart", () => {
 		const resumed = await waitFor(() => sessions[0]);
 		expect(resumed.input.resumeSessionId).toBe("harness-0");
 
-		// The old session ends late with its own report: none of it counts.
 		lost.emit({ type: "report", outcome: "fail", summary: "Too late." });
 		lost.finish();
 		await Bun.sleep(50);
@@ -2362,7 +2299,6 @@ describe("automatic resume after a restart", () => {
 		const resumed = await waitFor(() => second.sessions[0]);
 		resumed.finish();
 		expect(await waitForEnd(second.engine, on.run.id)).toBe("finished");
-		// The first run stays as it was: off by its own policy.
 		expect((await second.engine.getRun(off.run.id)).status).toBe("interrupted");
 	});
 
@@ -2409,7 +2345,6 @@ describe("automatic resume after a restart", () => {
 
 	test("after three automatic resumes in a row, a run waits for a person", async () => {
 		const { run, dying } = await dieMidStep();
-		// Each new daemon resumes the run, and dies in the same step again.
 		for (let restarts = 1; restarts <= 3; restarts++) {
 			makeEngine(dying.harness, {}, { resumeGraceMs: 0 });
 			await waitFor(() => dying.sessions[restarts], {
@@ -2424,7 +2359,6 @@ describe("automatic resume after a restart", () => {
 			"it continued on its own 3 times in a row, and each time Night Shift stopped again.",
 		);
 
-		// A person's resume counts from zero again.
 		await engine.act(run.id, { kind: "resume" });
 		const resumed = await waitFor(() => sessions[0]);
 		expect(resumed.input.prompt).toBe("Continue where you left off.");
@@ -2468,7 +2402,6 @@ describe("automatic resume after a restart", () => {
 	});
 
 	const HOUR = 60 * 60_000;
-	/** One Agent step with an hour's budget, and a check after it. */
 	const budgeted = (limits: Partial<AgentNode>) =>
 		flowOf(
 			[agent("worker", "Go", limits), command("check", "true")],
@@ -2476,11 +2409,9 @@ describe("automatic resume after a restart", () => {
 		);
 
 	test("a step past its time budget ends as its timer would, and the run does not continue", async () => {
-		// An idle limit past the time budget: the budget is what runs out.
 		const { run } = await dieMidStep(
 			budgeted({ timeoutMinutes: 60, idleMinutes: 600 }),
 		);
-		// The new daemon starts two hours later: the budget ran out meanwhile.
 		const { engine, sessions } = restart({}, { now: () => now() + 2 * HOUR });
 		const detail = await engine.getRun(run.id);
 		expect(detail.status).toBe("failed");
@@ -2530,7 +2461,6 @@ describe("automatic resume after a restart", () => {
 
 	test("a log from before step budgets recovers as before, past any deadline", async () => {
 		const { run } = await dieMidStep(budgeted({ timeoutMinutes: 60 }));
-		// The log of an older Night Shift: StepStarted without the budget.
 		const [started] = await sandbox.db
 			.select()
 			.from(event)
@@ -2557,7 +2487,6 @@ describe("automatic resume after a restart", () => {
 describe("deadlines without timers", () => {
 	test("the sweep ends a running step past its budget whose harness ignores everything", async () => {
 		const { harness, sessions } = scriptedHarness({ hang: true, silent: true });
-		// The sweep looks every 20 ms; its interval is set before the freeze.
 		const daemon = makeDaemon(
 			harness,
 			{},
@@ -2565,7 +2494,6 @@ describe("deadlines without timers", () => {
 		);
 		const engine = daemon.space(sandbox.spaceId, NIGHT_SHIFT);
 		const id = await projectId(engine);
-		// The step's own timers never fire: they are set while timers are frozen.
 		const run = await withFrozenTimers(async () => {
 			const started = await engine.startRun({
 				projectId: id,
@@ -2582,8 +2510,6 @@ describe("deadlines without timers", () => {
 		});
 		const hung = sessions[0] as (typeof sessions)[number];
 
-		// One minute (100 ms) of budget, one minute of grace. The sweep aborts the
-		// session first and writes the end after it, so wait for the end itself.
 		await waitForStatus(engine, run.id, "failed");
 		expect(hung.input.signal.aborted).toBe(true);
 		const detail = await engine.getRun(run.id);
@@ -2595,14 +2521,11 @@ describe("deadlines without timers", () => {
 			["worker", "error", "The step ran past its time budget of 1 min."],
 		]);
 		expect(detail.steps[0]?.sessions[0]?.outcome).toBe("failed");
-		// Within its budget and its grace the sweep left it alone, however long
-		// this computer took to get here.
 		const step = detail.steps[0];
 		expect(
 			(step?.endedAt ?? 0) - (step?.startedAt ?? 0),
 		).toBeGreaterThanOrEqual(200);
 
-		// The hung harness wakes later: its drive writes nothing more.
 		const ended = await loggedTypes();
 		hung.finish(1);
 		await Bun.sleep(100);
@@ -2629,7 +2552,6 @@ function decision(
 	};
 }
 
-/** A Gate: a Decision decided by a person. */
 function gate(
 	id: string,
 	question: string,
@@ -2654,7 +2576,6 @@ const decided = (
 	costUsd: number | null = null,
 ): DecisionResult => ({ kind: "decided", label, notes, costUsd });
 
-/** A decider the test scripts per call (0-based). Never a real session. */
 function scriptedDecider(
 	answer: (
 		input: DecisionInput,
@@ -2672,7 +2593,6 @@ function scriptedDecider(
 	return { decider, calls };
 }
 
-/** Answers with an `aborted` error when its signal fires, never before. */
 const waitForAbort = (input: DecisionInput) =>
 	new Promise<DecisionResult>((resolve) => {
 		input.signal.addEventListener(
@@ -2776,7 +2696,6 @@ describe("decisions", () => {
 			sessions: [],
 		});
 		expect(step?.costUsd).toBeCloseTo(0.02);
-		// The run's cost is its sessions' cost plus the decider's.
 		expect(detail.costUsd).toBeCloseTo(sessionCostOf(detail) + 0.02);
 		expect((await engine.listRuns())[0]?.costUsd).toBeCloseTo(detail.costUsd);
 
@@ -2884,7 +2803,6 @@ describe("decisions", () => {
 	});
 });
 
-/** worker → gate; approve → shipper; reject → worker (max 2). */
 function gateFlow(): Flow {
 	return flowOf(
 		[
@@ -2961,7 +2879,6 @@ describe("gates", () => {
 			detail.steps[1]?.startedAt ?? Number.POSITIVE_INFINITY,
 		);
 
-		// The waiting run holds no slot: another run starts with a cap of 1.
 		const other = await engine.startRun({
 			projectId: id,
 			flow: flowOf([agent("solo", "Go")]),
@@ -2976,8 +2893,6 @@ describe("gates", () => {
 		});
 		expect(await waitForEnd(engine, run.id)).toBe("finished");
 		expect(await engine.listGates()).toEqual([]);
-		// The answered Gate stays in the inbox, with what it asked and took,
-		// the note you sent, and what the run did after.
 		expect(await engine.listAnsweredGates(0)).toMatchObject([
 			{
 				runId: run.id,
@@ -3098,7 +3013,6 @@ describe("gates", () => {
 			stepId: open.stepId,
 			changes: "summary",
 		});
-		// Nothing after the unsubscribe.
 		expect(landed.map((f) => f.kind)).not.toContain("run-ended");
 	});
 
@@ -3193,7 +3107,6 @@ describe("gates", () => {
 			}),
 		).rejects.toThrow('Write a note to choose "answer"');
 
-		// The answer returns once the Gate closed, not when the session ends.
 		await engine.act(run.id, {
 			kind: "answer",
 			stepId: open.stepId,
@@ -3256,7 +3169,6 @@ describe("gates", () => {
 		const run = await first.startRun({ projectId: id, flow: gateFlow() });
 		const open = await openGateOf(first, run.id);
 
-		// A new daemon on the same database and data directory.
 		const harness = fakeHarness();
 		const second = makeEngine(harness);
 		expect(await statusOf(second, run.id)).toBe("waiting");
@@ -3276,7 +3188,6 @@ describe("gates", () => {
 		const again = await openGateOf(second, run.id);
 		expect(again.stepId).not.toBe(open.stepId);
 
-		// The seq keeps counting across the restart.
 		const items = await collect(second, run.id, (_i, all) =>
 			entriesOf(all).some(
 				(e) => e.event.type === "gate-open" && e.stepId === again.stepId,
@@ -3291,7 +3202,6 @@ describe("gates", () => {
 		const id = await projectId(engine);
 		const run = await engine.startRun({ projectId: id, flow: gateFlow() });
 		const open = await openGateOf(engine, run.id);
-		// A new daemon reads the database, with nothing in memory.
 		const fresh = () =>
 			makeEngine(fakeHarness(), {}, { signal: AbortSignal.abort() });
 		expect(await engine.listRuns()).toEqual(await fresh().listRuns());
@@ -3349,7 +3259,6 @@ describe("gates", () => {
 				choice: "approve",
 			}),
 		).rejects.toThrow("does not wait at a Gate");
-		// Stopping again is a no-op.
 		await engine.act(run.id, { kind: "stop" });
 
 		await engine.act(run.id, { kind: "resume" });
@@ -3430,7 +3339,6 @@ describe("a full flow", () => {
 		const second = await openGateOf(engine, run.id);
 		expect(second.question).toBe("attempt 3 (call 3). Ship it?");
 
-		// The rework edge has a max of 1: a second rework fails the run.
 		await engine.act(run.id, {
 			kind: "answer",
 			stepId: second.stepId,
@@ -3441,7 +3349,6 @@ describe("a full flow", () => {
 		expect(detail.reason).toContain('"rework"');
 		expect(detail.reason).toContain("max 1");
 
-		// Resume asks the gate again; this time it ships.
 		await engine.act(run.id, { kind: "resume" });
 		const third = await openGateOf(engine, run.id);
 		await engine.act(run.id, {
@@ -3515,7 +3422,6 @@ describe("wait nodes", () => {
 		});
 		await waitForStatus(engine, run.id, "sleeping");
 		const sleeping = await engine.getRun(run.id);
-		// Two minutes from now on the engine's clock: it stands still meanwhile.
 		expect(sleeping.wakeAt).toBe(clock.now() + 2 * 50);
 		expect(sleeping.signal).toBeNull();
 		const detail = await clock.follow(engine, run.id);
@@ -3563,7 +3469,6 @@ describe("wait nodes", () => {
 		await expect(
 			engine.act(run.id, { kind: "signal", name: "deployed" }),
 		).rejects.toThrow("This run does not wait for that signal.");
-		// The transcript says what woke it.
 		const items = await collect(engine, run.id, (_item, all) =>
 			entriesOf(all).some((e) => e.event.type === "wake"),
 		);
@@ -3585,7 +3490,6 @@ describe("wait nodes", () => {
 
 	test("a new daemon gets the wake timer of a sleeping Wait node back, and a signal wait stays open", async () => {
 		const dying = new AbortController();
-		// The clock stands still: this daemon never reaches the wake time.
 		const clock = sleepClock();
 		const first = makeEngine(
 			fakeHarness(),
@@ -3609,11 +3513,8 @@ describe("wait nodes", () => {
 		});
 		await waitForStatus(first, timed.id, "sleeping");
 		await waitForStatus(first, signalled.id, "sleeping");
-		// The daemon dies: its timers go with it.
 		dying.abort();
 
-		// A new daemon on the same database, with a clock past the wake time:
-		// the timer fires at once.
 		const second = makeEngine(
 			fakeHarness(),
 			{},
@@ -3628,7 +3529,6 @@ describe("wait nodes", () => {
 		]);
 		expect(await loggedTypes()).not.toContain("RunResumed");
 
-		// The signal wait survived the restart and still answers to its signal.
 		expect((await second.getRun(signalled.id)).signal).toBe("deployed");
 		await second.act(signalled.id, { kind: "signal", name: "deployed" });
 		await waitForStatus(second, signalled.id, "finished");

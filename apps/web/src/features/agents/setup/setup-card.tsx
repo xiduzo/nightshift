@@ -54,15 +54,6 @@ function sessionStore(): Storage | undefined {
 	}
 }
 
-/**
- * Get started, on Home: the four steps of the setup (an agent, a model
- * that decides, the check, a project), each with its state and one action.
- * A person who skipped a step continues from its row. It shows while a
- * required step is open: this computer has no Agent Profile, or there is
- * no project (`requiredStepOpen`). Once it shows, it stays while you work
- * through it, so each row turns done. Later hides it until the next
- * session. `always`: Settings shows it whatever is done.
- */
 export function SetupCard({ always = false }: { always?: boolean } = {}) {
 	const profiles = useQuery({
 		...profileQueries.agents(),
@@ -97,7 +88,6 @@ function SetupCardBody({
 	const setup = useAgentSetupStatus();
 	const decider = useDeciderSetupStatus();
 	const projects = useQuery(projectQueries.list());
-	// One setup dialog for the page: each mounted dialog follows the jobs.
 	const [dialog, setDialog] = useState<{ open: boolean; start: SetupPhase }>({
 		open: false,
 		start: "agent",
@@ -107,11 +97,9 @@ function SetupCardBody({
 
 	const agent = agentRow(profiles, setup.isError ? null : setup.data);
 	const choice = deciderRow(decider.isError ? null : decider.data);
-	// Who answers is asked once an agent is connected: before that, nothing can.
 	const checks = useAgentChecks(agent.done);
 	const check = checkRow(agent.done, checks.loading ? null : checks.summary);
 	const project = projectRow(projects.data);
-	// The next required step gets the main button.
 	const next = !agent.done ? "agent" : !project.done ? "project" : null;
 
 	const act = (action: SetupCardAction, main: boolean): ReactNode => {
@@ -237,7 +225,6 @@ function SetupCardBody({
 	);
 }
 
-/** One step of the card: done or not, what it means, and its action. */
 function SetupRow({
 	title,
 	optional = false,

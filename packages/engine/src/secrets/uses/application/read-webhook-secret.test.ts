@@ -4,8 +4,6 @@ import { noteSecretUse } from "./note-secret-use";
 import { readWebhookSecret } from "./read-webhook-secret";
 import { resolveSecrets } from "./resolve-secrets";
 
-/** The use case readWebhookSecret, on in-memory adapters. */
-
 const PROJECT = { spaceId: "space-1", projectId: "app" };
 
 function wired(ports = inMemorySecretsPorts()) {

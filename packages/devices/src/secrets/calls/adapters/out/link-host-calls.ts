@@ -2,10 +2,8 @@ import { HostUnreachableError } from "@nightshift/engine";
 import type { DeviceLinks, HostLinks } from "../../../../links";
 import type { HostCalls } from "../../application/ports";
 
-/** The calls of this computer's Hosts over its links (`HostLinks`, `DeviceLinks`). */
 export function linkHostCalls(deps: {
 	hostLinks: Pick<HostLinks, "home">;
-	/** Lazy: the links are made after this. */
 	links(): Pick<DeviceLinks, "get">;
 }): HostCalls {
 	return {

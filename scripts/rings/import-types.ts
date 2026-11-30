@@ -1,16 +1,3 @@
-/**
- * A type written as `import("x").Name`, where a ring rule applies.
- *
- * dependency-cruiser reads the files with swc (see `.dependency-cruiser.mjs`),
- * and swc does not report that form inside a type declaration. So the form
- * itself fails:
- * - in `domain/`, `application/` and `adapters/in/` of a server package
- * - in a kernel mechanism of a package (PACKAGE_KERNEL), tests apart
- * - anywhere in a server package but a test, when it names a file in an
- *   `adapters/out/` folder
- * Write an `import type` statement there: the ring rules read it.
- */
-
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 
@@ -25,7 +12,6 @@ import { KERNEL_RULE, type RingViolation } from "./imports";
 const IN_RING = /\/src\/.+?\/(?:domain|application|adapters\/in)\//;
 const IN_ADAPTERS_OUT = /\/src\/.+\/adapters\/out\//;
 
-/** The specifiers of the `import("x")` types in `text`. */
 function importTypes(path: string, text: string): string[] {
 	if (!text.includes("import(")) return [];
 	const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
@@ -43,12 +29,6 @@ function importTypes(path: string, text: string): string[] {
 	return found;
 }
 
-/**
- * The `import("x")` types under `root` (the repository root) that a ring
- * rule cannot read. One in a ring belongs to the vertical of its file. One
- * that names a file of `adapters/out/` belongs to the vertical of that file.
- * One in a kernel mechanism has the kernel's rule.
- */
 export function importTypeViolations(root: string): RingViolation[] {
 	const violations: RingViolation[] = [];
 	for (const pkg of SERVER_PACKAGES) {

@@ -318,7 +318,6 @@ describe("the address of a model profile", () => {
 				},
 			}),
 		).toEqual(["OPENJEV_KEY", "TEAM_ID"]);
-		// Without an address, a decider reads its own key: not the profile's.
 		expect(profileSecrets({ decider: "typesafe" })).toEqual([]);
 		expect(
 			profileSecrets({
@@ -408,7 +407,6 @@ describe("the address of a model profile", () => {
 describe("the profiles of a cascade (ADR 6)", () => {
 	const local: ModelProfileSettings = { decider: "ollama", model: "qwen3" };
 
-	/** The node with the profile of each tier filled in. */
 	function resolveTiers(
 		climbing: FlowNode,
 		profileFor: (name: string) => ProfileSettings,

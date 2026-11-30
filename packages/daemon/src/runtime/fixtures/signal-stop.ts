@@ -1,11 +1,3 @@
-/**
- * Run by `signals.test.ts`: a daemon's signal stop over an Ollama. It
- * starts `ollama serve` (the program in OLLAMA, which writes its pid and
- * its runner's in DIR) unless one answers already, then prints "ready".
- * OLLAMA_AT: the address of an Ollama the test started, which answers in
- * place of this computer's; without it none answers. HANG=1: the stop of
- * the other slots never ends.
- */
 import { createOllama, killStartedOllama } from "@nightshift/engine";
 import { lastingStop, stopOnSignals } from "../signals";
 

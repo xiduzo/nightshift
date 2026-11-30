@@ -4,14 +4,8 @@ import type { PausedHere } from "@nightshift/engine";
 import { asDate } from "@nightshift/time";
 import { and, eq, isNotNull, isNull, ne } from "drizzle-orm";
 
-/** A schedule as `space_split.paused` names it. */
 type PausedSchedule = { projectId: string; scheduleId: string };
 
-/**
- * The schedules a split paused on this computer (`space_split.paused`), for
- * the engine. Wherever the Project is now, while no Host keeps its Space:
- * there the Host fires them.
- */
 export function pausedHere(db: Database): PausedHere {
 	const rows = async () =>
 		(
@@ -35,7 +29,6 @@ export function pausedHere(db: Database): PausedHere {
 			const [own] = await db
 				.select({ id: project.id })
 				.from(project)
-				// A Space this computer left is no Host's here.
 				.leftJoin(
 					hostSpace,
 					and(eq(hostSpace.spaceId, project.spaceId), isNull(hostSpace.leftAt)),

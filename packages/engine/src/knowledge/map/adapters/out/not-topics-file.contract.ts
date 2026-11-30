@@ -1,17 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { NotTopicsFile } from "../../application/ports";
 
-/** One adapter of `NotTopicsFile` to test. */
 export type NotTopicsFileUnderTest = {
 	notTopicsFile: NotTopicsFile;
 	close(): Promise<void>;
 };
 
-/**
- * What every adapter of `NotTopicsFile` does.
- * `not-topics-file.contract.test.ts` runs it on the in-memory adapter and
- * on the real one.
- */
 export function notTopicsFileContract(
 	name: string,
 	make: () => Promise<NotTopicsFileUnderTest>,

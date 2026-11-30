@@ -11,11 +11,6 @@ import { createVectorStates } from "../../domain/vector-states";
 import type { KnowledgeSearch } from "../../wire";
 import { inMemorySearchPorts } from "./in-memory-neighbours";
 
-/**
- * The search over in-memory adapters: the real use cases, with the files a
- * test puts in (`put`). The use-case test of every slice that searches
- * takes this one. Test code: production code never imports this file.
- */
 export function inMemorySearch(
 	sync = inMemorySync(),
 	folders = inMemoryKnowledgeFolders(sync.copy.folders),
@@ -70,7 +65,6 @@ export function inMemorySearch(
 	return {
 		...ports,
 		...bound,
-		/** Puts a text file in the project's folder, where a refresh finds it. */
 		put(projectId: string, path: string, text: string, changedAt = 1) {
 			folders.put(projectId, path, text, changedAt);
 			ports.fileTexts.put(folders.folder(projectId), path, text);

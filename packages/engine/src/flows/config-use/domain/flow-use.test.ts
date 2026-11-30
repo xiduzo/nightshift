@@ -10,7 +10,6 @@ import {
 
 const project = (id: string, name: string) => ({ id, name });
 
-/** A flow with these nodes. The rest of the flow does not matter here. */
 const flowOf = (nodes: unknown[], inputs: unknown[] = []) =>
 	({ nodes, inputs, edges: [] }) as never as Flow;
 
@@ -31,7 +30,6 @@ describe("flowUse", () => {
 					connections: ["gh"],
 					profile: { device: "mac", profile: "fast" },
 				},
-				// The same profile id on another Device is another profile.
 				{
 					id: "far",
 					type: "agent",
@@ -61,7 +59,6 @@ describe("flowUse", () => {
 			flows: {
 				map: async (projectId) => {
 					if (projectId === "p2") throw new Error("not on this computer");
-					// A flow that does not load uses nothing.
 					return { ...flows, broken: null };
 				},
 			},
@@ -144,7 +141,6 @@ describe("flowUse", () => {
 			ref("triage"),
 			ref("research"),
 		]);
-		// The Profiles page names the nodes that name a profile: only the flow's own.
 		expect(use.profiles.get(profileUseKey("mac", "fast"))).toEqual([
 			{ ...ref("research"), nodeIds: ["read"] },
 		]);

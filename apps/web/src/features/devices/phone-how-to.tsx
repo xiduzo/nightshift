@@ -15,10 +15,6 @@ import {
 import { Link } from "@tanstack/react-router";
 import { CircleAlertIcon, SettingsIcon } from "lucide-react";
 
-/**
- * How to get Night Shift on a phone: the app signs in to the Host of the
- * Space. Without a Host to sign in to, it leads to Be a Host.
- */
 export function PhoneHowToDialog({
 	open,
 	onOpenChange,
@@ -26,7 +22,6 @@ export function PhoneHowToDialog({
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	/** Where the phone signs in. Undefined when there is no Host to sign in to. */
 	address: string | undefined;
 }) {
 	return (

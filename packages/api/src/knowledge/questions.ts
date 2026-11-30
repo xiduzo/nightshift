@@ -5,16 +5,7 @@ import { projectProcedure } from "../projects";
 import { knowledgeProcedure, projectInput } from "./access";
 import { knowledgeEvaluationSchema, knowledgeQuestionsSchema } from "./schemas";
 
-/**
- * The questions agents asked a project's knowledge, and the question set
- * that measures its search.
- */
 export const knowledgeQuestions = {
-	/**
-	 * The questions agents asked the project's knowledge, newest first, with
-	 * what each last asking found, and the project's question set: the
-	 * questions a person marked with the files that answer them.
-	 */
 	questions: projectProcedure(
 		projectInput.extend({
 			limit: z.number().int().min(1).max(200).optional(),
@@ -31,12 +22,6 @@ export const knowledgeQuestions = {
 				...(input.limit !== undefined ? { limit: input.limit } : {}),
 			}),
 		),
-	/**
-	 * Marks the files that answer a question an agent asked: the question
-	 * joins the project's question set, which syncs with the knowledge.
-	 * No files takes it out. It changes the knowledge, so it asks a role
-	 * that may start runs (ADR 4). Returns the set.
-	 */
 	markQuestion: knowledgeProcedure(
 		projectInput.extend({
 			query: z.string().trim().min(1).max(1000),
@@ -57,12 +42,6 @@ export const knowledgeQuestions = {
 				by: context.session.user.id,
 			}),
 		),
-	/**
-	 * Runs the project's question set against each way to search on this
-	 * computer: by words, by meaning, and both. Recall at 5, the rank of
-	 * each question's first right file, and what that says about search
-	 * by meaning for the project.
-	 */
 	evaluate: projectProcedure(projectInput)
 		.route({
 			summary:

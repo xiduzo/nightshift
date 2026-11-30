@@ -6,11 +6,8 @@ import {
 	underNamespace,
 } from "../../domain/kept-notes";
 
-/** The kept notes in memory: the files a test puts, by project and path. */
 export type InMemoryKeptNotes = KeptNotes & {
-	/** Puts a file in the project's knowledge folder, or writes it again. */
 	put(projectId: string, path: string, text: string, changedAt?: number): void;
-	/** From now on a search fails with this. */
 	fail(error: unknown): void;
 };
 

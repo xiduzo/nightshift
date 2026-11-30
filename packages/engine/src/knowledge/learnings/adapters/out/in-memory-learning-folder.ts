@@ -1,12 +1,8 @@
 import type { LearningFolder } from "../../application/ports";
 
-/** The learning folders in memory: each file's bytes, by project and path. */
 export type InMemoryLearningFolder = LearningFolder & {
-	/** The files, by `<projectId>:<path>`. */
 	files: Map<string, Uint8Array>;
-	/** A file's text, or undefined: no such file. */
 	read(projectId: string, path: string): string | undefined;
-	/** Puts a file there, as a test sets the folder up. */
 	put(projectId: string, path: string, text: string): void;
 };
 

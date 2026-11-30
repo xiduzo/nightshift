@@ -40,7 +40,6 @@ function grouped(
 	`;
 }
 
-/** How many agents an install reported, at the highest count. */
 export const usageAgentCount = pgView("usage_agent_count", {
 	agents: integer("agents").notNull(),
 	installs: integer("installs").notNull(),
@@ -55,7 +54,6 @@ export const usageAgentCount = pgView("usage_agent_count", {
 	GROUP BY 1
 `);
 
-/** All installs, and the share whose highest agent count is two or more. */
 export const usageAgentShare = pgView("usage_agent_share", {
 	installs: integer("installs").notNull(),
 	withTwoOrMore: integer("with_two_or_more").notNull(),
@@ -87,31 +85,26 @@ export const usageAgentShare = pgView("usage_agent_share", {
 	CROSS JOIN multi
 `);
 
-/** Latest operating system of each install. */
 export const usageOs = pgView("usage_os", {
 	os: text("os").notNull(),
 	installs: integer("installs").notNull(),
 }).as(grouped("os_type", "os", sql`TRUE`, "DESC"));
 
-/** Latest architecture of each install. */
 export const usageArch = pgView("usage_arch", {
 	arch: text("arch").notNull(),
 	installs: integer("installs").notNull(),
 }).as(grouped("host_arch", "arch", sql`TRUE`, "DESC"));
 
-/** Latest version of each install. */
 export const usageVersion = pgView("usage_version", {
 	version: text("version").notNull(),
 	installs: integer("installs").notNull(),
 }).as(grouped("service_version", "version", sql`TRUE`, "DESC"));
 
-/** How the install started: desktop, server, or another entry. The first event wins. */
 export const usageEntry = pgView("usage_entry", {
 	entry: text("entry").notNull(),
 	installs: integer("installs").notNull(),
 }).as(grouped("install_entry", "entry", eventIs(STARTED), "ASC"));
 
-/** Whether the install is a Host. The first install event wins. */
 export const usageHost = pgView("usage_host", {
 	host: boolean("host").notNull(),
 	installs: integer("installs").notNull(),
@@ -128,7 +121,6 @@ export const usageHost = pgView("usage_host", {
 	GROUP BY 1
 `);
 
-/** Starter of the first flow each install created. */
 export const usageStarter = pgView("usage_starter", {
 	starter: text("starter"),
 	fromSource: text("from_source"),
@@ -144,7 +136,6 @@ export const usageStarter = pgView("usage_starter", {
 	GROUP BY 1, 2
 `);
 
-/** Runs on each UTC day. */
 export const usageRunDay = pgView("usage_run_day", {
 	day: text("day").notNull(),
 	runs: integer("runs").notNull(),
@@ -157,7 +148,6 @@ export const usageRunDay = pgView("usage_run_day", {
 	GROUP BY 1
 `);
 
-/** How runs end. */
 export const usageRunEnding = pgView("usage_run_ending", {
 	endReason: text("end_reason"),
 	runs: integer("runs").notNull(),
@@ -172,7 +162,6 @@ const KNOWN_GUARDS = members(RUN, "end_reason").filter((value) =>
 	value.startsWith("guard."),
 );
 
-/** Every known guard, including those that stopped no run, plus any other guard that did. */
 export const usageGuard = pgView("usage_guard", {
 	guard: text("guard").notNull(),
 	runs: integer("runs").notNull(),

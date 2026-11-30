@@ -37,7 +37,6 @@ const THEMES = [
 export function AppearanceCard() {
 	const id = useId();
 	const { theme, setTheme } = useTheme();
-	// next-themes knows the theme only after it mounts in the browser.
 	const [mounted, setMounted] = useState(false);
 	useEffect(() => setMounted(true), []);
 

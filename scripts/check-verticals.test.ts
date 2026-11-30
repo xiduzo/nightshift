@@ -1,8 +1,3 @@
-/**
- * Each rule of scripts/check-verticals.ts, on small workspaces written to a
- * temporary folder. A rule is proven by one tree that breaks it and one
- * that keeps it.
- */
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -22,10 +17,6 @@ afterAll(() => {
 	for (const root of roots) rmSync(root, { recursive: true, force: true });
 });
 
-/**
- * Writes `files` (path → source) to a new root and checks one workspace.
- * An app has `routes/` as its entry folder, like the web app.
- */
 function check(
 	workspace: string,
 	files: Record<string, string>,
@@ -44,7 +35,6 @@ function check(
 const APP = "apps/demo";
 const PKG = "packages/demo";
 
-/** An app with one vertical whose barrel exports one name. */
 const runs = {
 	"src/features/runs/index.ts": 'export { RunList } from "./run-list";\n',
 	"src/features/runs/run-list.ts":
@@ -74,7 +64,6 @@ describe("deep imports (a)", () => {
 		expect(problems[0]).toContain("apps/demo/src/routes/runs.ts");
 		expect(problems[0]).toContain("past the barrel of features/runs");
 		expect(problems[0]).toContain('Import "../features/runs" instead');
-		// The barrel export lost its only importer.
 		expect(problems[1]).toContain('"RunList"');
 	});
 
@@ -129,7 +118,6 @@ describe("deep imports (a)", () => {
 	});
 
 	test("inside a vertical, relative imports may reach any file", () => {
-		// run-list.ts imports ./text/format: no problem.
 		expect(
 			check(APP, {
 				...runs,
@@ -183,7 +171,6 @@ describe("deep imports (a)", () => {
 		};
 		const ports = { peerPorts: { a: { b: "port" } } };
 		const problems = check(PKG, files, ports);
-		// a → b through the port passes. b → a/private still fails.
 		expect(problems).toEqual([
 			'packages/demo/src/b/other.ts: imports "../a/private" past the barrel of a. Import "../a" instead.',
 		]);
@@ -346,7 +333,6 @@ describe("top-level layout (c)", () => {
 		]);
 	});
 
-	// A kind folder inside a vertical: scripts/verticals/folder-names.test.ts.
 	test("a folder named for a sub-domain inside a vertical is fine", () => {
 		expect(
 			check(APP, {
@@ -805,7 +791,6 @@ describe("catch-all names (k)", () => {
 });
 
 describe("no cycle between verticals (l)", () => {
-	/** Three verticals: runs and gates import each other, log is below. */
 	const files = {
 		"src/runs/index.ts":
 			'export { run } from "./run";\nexport type { Run } from "./run";\n',
@@ -869,10 +854,6 @@ describe("no cycle between verticals (l)", () => {
 });
 
 describe("every value name on an entry has an importer (m)", () => {
-	/**
-	 * Writes `files` (path → source) to a new root and checks the entries of
-	 * packages/demo. It exports a root and the barrel of migrate.
-	 */
 	const entries = (
 		files: Record<string, string>,
 		options: Parameters<typeof checkEntries>[2] = {},
@@ -936,7 +917,6 @@ describe("every value name on an entry has an importer (m)", () => {
 			"packages/demo/src/index.ts":
 				'export { run, walk, type Run, type Step } from "./runs";\nexport { migrate } from "./migrate";\n',
 		});
-		// run writes Run, Run writes Step: both stay.
 		expect(
 			entries(
 				root(
@@ -946,8 +926,6 @@ describe("every value name on an entry has an importer (m)", () => {
 		).toEqual([
 			'packages/demo/src/index.ts: no other workspace imports "migrate" from "@demo/pkg". Take it off the entry.',
 		]);
-		// Without a return type the body gives the type, so it counts. With
-		// one, only the signature does.
 		expect(
 			entries(
 				root(
@@ -1095,8 +1073,6 @@ describe("barrels hold only imports and exports (j)", () => {
 });
 
 describe("the command", () => {
-	// The two runs on the whole repository get the time a busy computer
-	// needs: the default 5 s is wall time, and other processes count there.
 	test("it passes on this repository", () => {
 		const result = Bun.spawnSync([
 			process.execPath,
@@ -1107,12 +1083,6 @@ describe("the command", () => {
 	}, 120_000);
 
 	test("it stays fast on this repository", () => {
-		// This guards against an accidental O(n²) (for example a parse per
-		// import), not against a slow computer. So it measures the CPU time
-		// of the check itself, in this process: other processes on a busy
-		// computer (a build, other tests) do not count. The check takes
-		// about 2 s of CPU on a laptop. A slip into O(n²) costs many
-		// times that, so the bound is generous.
 		const root = join(import.meta.dir, "..");
 		const before = process.cpuUsage();
 		expect(checkWorkspaces(root, workspacesOf(root))).toEqual([]);
@@ -1148,7 +1118,6 @@ describe("the command", () => {
 			mkdirSync(join(root, workspace), { recursive: true });
 			writeFileSync(join(root, workspace, "package.json"), "{}");
 		}
-		// A folder without a package.json is not a workspace.
 		mkdirSync(join(root, "packages/notes"), { recursive: true });
 		expect(workspacesOf(root)).toEqual(["apps/new", "packages/new"]);
 		expect(checkWorkspaces(root, ["packages/missing"])).toEqual([

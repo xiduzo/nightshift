@@ -41,21 +41,12 @@ export type TellPeoplePorts = {
 	targets: Pick<PushTargets, "of" | "forget">;
 	pushes: Pushes;
 	deliveries: Pick<DeliveryLog, "claim" | "update">;
-	/** What the engine said of each open Gate: its lock-screen mark and options. */
 	gates: Pick<GateTracker, "factsOf">;
 	mayAnswer: MayAnswer;
 	now(): number;
-	/** Where a push or a withdraw that did not go out is told. */
 	onError(message: string, error: unknown): void;
 };
 
-/**
- * One event to tell. `inApp` false: pushes only, for a Gate found open at
- * start (the open pages read everything again when they connect).
- * `people`: only these of the Space's audience. `words`: what it says to
- * each Person, when it says more than the sentence of its kind. `urgency`:
- * a Gate's urgency, only the urgencies the Person chose push.
- */
 export type TellPeople = {
 	kind: NoticeKind;
 	key: string;
@@ -66,11 +57,6 @@ export type TellPeople = {
 	urgency?: GateUrgency | undefined;
 };
 
-/**
- * Tells every screen of the people about one event: the Space's
- * audience, unless `people` names some of them. Each open page hears of
- * it at once. A push goes out, or waits, once per key.
- */
 export const tellPeople =
 	(ports: TellPeoplePorts) =>
 	async (notice: TellPeople): Promise<void> => {
@@ -82,7 +68,6 @@ export const tellPeople =
 			const settings = await ports.settings.get(personId);
 			const wanted = wants(settings, kind);
 			const words = notice.words?.(settings);
-			// Quiet hours hold the alert of an open page too: it only updates.
 			const alert =
 				inApp && sends && wanted && !inQuietHours(settings, ports.now());
 			if (inApp) {
@@ -91,7 +76,6 @@ export const tellPeople =
 					noticeMessage(kind, key, ids, alert, ports.now(), words),
 				);
 			}
-			// A Gate of an urgency the Person does not push for: the inbox only.
 			const pushes =
 				wanted &&
 				(notice.urgency === undefined ||
@@ -114,11 +98,6 @@ export const tellPeople =
 		}
 	};
 
-/**
- * Pushes one event to one Person, or holds it: once per key. `sends`:
- * this daemon sends the Space's pushes. Else only this computer's own
- * screens get it. The claim goes in the log before the push goes out.
- */
 async function push(
 	ports: TellPeoplePorts,
 	claim: Claim,
@@ -150,7 +129,6 @@ async function push(
 	const held = heldTargets(targets, holding);
 	const immediate = targets.filter((t) => !held.includes(t));
 	const ids = targets.map((t) => t.id);
-	// Every target until the push went out (`sendHeldPushes` checks them).
 	const sending = sendingClaim(ids, held.length > 0, at, settings.holdMinutes);
 	if (!(await ports.deliveries.claim(claim, sending, at))) return;
 	const sentTo = await sendToEach(

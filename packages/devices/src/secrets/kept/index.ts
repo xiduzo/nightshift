@@ -1,5 +1,3 @@
-/** The secrets this computer keeps, sealed at rest: the Personal, Project and Space stores. */
-
 export type {
 	PersonalSecretStore,
 	ProjectSecretStore,

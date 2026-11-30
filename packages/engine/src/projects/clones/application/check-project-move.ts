@@ -14,14 +14,8 @@ export type CheckProjectMovePorts = {
 	knownSpaces: KnownSpaces;
 };
 
-/** The project, the Space it is in, and the Space it would go to. */
 export type CheckProjectMove = { projectId: string; from: string; to: string };
 
-/**
- * Refuses a move of the project from `from` to `to`: a Space a Host keeps
- * changes its projects there, `to` must exist, and the project must be in
- * `from`. The move itself is a Space move (`Engine.moveProjects`).
- */
 export const checkProjectMove =
 	(ports: CheckProjectMovePorts) =>
 	async (request: CheckProjectMove): Promise<void> => {

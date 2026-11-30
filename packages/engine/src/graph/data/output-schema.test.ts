@@ -33,7 +33,6 @@ describe("outputVerdict", () => {
 		expect(outputVerdict(node("command"), { tests: "three" })).toEqual({
 			kind: "holds",
 		});
-		// A node type without an output schema has nothing to check.
 		expect(outputVerdict(node("end", { output: schema }), 1)).toEqual({
 			kind: "holds",
 		});
@@ -95,7 +94,6 @@ describe("outputVerdict", () => {
 		expect(outputVerdict(node("command", { output: closed }), data)).toEqual({
 			kind: "holds",
 		});
-		// A schema that names one holds it to its own shape.
 		const named = {
 			...closed,
 			properties: { ...schema.properties, outcome: { type: "integer" } },
@@ -139,7 +137,6 @@ describe("flowOutputsVerdict", () => {
 				},
 			),
 		).toEqual({
-			// An inferred type gives the value as it came.
 			values: {
 				count: 12,
 				plan: { tasks: [] },

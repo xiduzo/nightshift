@@ -1,8 +1,3 @@
-/**
- * The task of a suggestion for a command: of a Command node, of a Wait
- * node, or the command that prints the list of a Call node. Its context is
- * the project's scripts.
- */
 import {
 	type CallEachNode,
 	githubSubIssuesCommand,
@@ -30,11 +25,6 @@ function factsLines(facts: ProjectFacts | null): string[] {
 	].filter(Boolean);
 }
 
-/**
- * The task of a Call node's source command: a JSON array of items, the
- * item fields the engine reads, and the fields the called flow reads.
- * Two examples on GitHub show the item shape on a real tracker.
- */
 function listCommandTask(
 	node: CallEachNode,
 	facts: ProjectFacts | null,

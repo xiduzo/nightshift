@@ -14,13 +14,6 @@ import type {
 	KnowledgeUseRow,
 } from "./domain/use";
 
-/**
- * The reads of the event log, bound over the real log as `wireReview`
- * binds them, with the arguments of the old functions: for the tests that
- * moved with them.
- */
-
-/** The questions agents asked a project's knowledge, newest first, at most `limit` (`listAskedQuestions`). */
 export function askedQuestions(
 	db: Database,
 	projectId: string,
@@ -32,7 +25,6 @@ export function askedQuestions(
 	});
 }
 
-/** How agents used each file of a project's knowledge at `now`, and which `listed` ones are not used (`readKnowledgeUse`). */
 export async function knowledgeFileUse(
 	db: Database,
 	projectId: string,
@@ -47,11 +39,6 @@ export async function knowledgeFileUse(
 	return (await read({ projectId })).use;
 }
 
-/**
- * Every port of review: the log of uses over a database in memory, with
- * each read it was asked, and the others in memory. Where each use-case
- * test starts.
- */
 export async function reviewPorts() {
 	const db = await migratedDb();
 	const spaceId = await localSpaceId(db);
@@ -60,7 +47,6 @@ export async function reviewPorts() {
 	let seq = 0;
 	return {
 		...inMemoryReviewPorts(),
-		/** Each read asked of the log, in order. */
 		reads,
 		log: {
 			async events(projectId, types, options) {
@@ -68,7 +54,6 @@ export async function reviewPorts() {
 				return log.events(projectId, types, options);
 			},
 		} satisfies KnowledgeUseLog,
-		/** Logs a use of a project's knowledge, after the ones before. */
 		async logUse(projectId: string, use: KnowledgeUseRow) {
 			const { runId, stepId, at } = use;
 			await db.insert(event).values({

@@ -1,14 +1,3 @@
-/**
- * The clock lives in `@nightshift/time`. This fails a call to `Date`,
- * `Intl.DateTimeFormat`, `Intl.RelativeTimeFormat` or date-fns anywhere
- * else. A type `Date` and `instanceof Date` stay: a library's `Date` is
- * a value to hand back, not a calendar.
- *
- * `scripts/time-debt.txt` lists the files that still call them. The check
- * fails a file that is not on the list, and fails a listed file once it
- * is clean. Remove the line in the change that moves the file.
- */
-
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "@typescript/typescript6";
@@ -67,7 +56,6 @@ const SKIP_DIR = new Set([
 	".claude",
 ]);
 
-/** What in `source` calls a clock outside `@nightshift/time`. */
 export function timeProblems(source: string, file: string): string[] {
 	const found: string[] = [];
 	const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
@@ -139,10 +127,6 @@ const LOCALE_CLOCK = new Set([
 	"dayPeriod",
 ]);
 
-/**
- * `toLocaleString` on a number groups digits. It is a clock only when the
- * receiver is built here (`new Date()`, a call) or the options name a date.
- */
 function isClockLocaleString(node: ts.CallExpression): boolean {
 	if (!ts.isPropertyAccessExpression(node.expression)) return false;
 	if (node.expression.name.text !== "toLocaleString") return false;
@@ -161,10 +145,6 @@ function isClockLocaleString(node: ts.CallExpression): boolean {
 	);
 }
 
-/**
- * `@langchain` `RecordManager.getTime` returns a promise. `Date#getTime`
- * does not, so an awaited call is that method, not the clock.
- */
 function isRecordManagerClock(node: ts.CallExpression): boolean {
 	return (
 		ts.isPropertyAccessExpression(node.expression) &&
@@ -184,7 +164,6 @@ function bannedModule(specifier: string): boolean {
 	);
 }
 
-/** Source files under `root`, except the time package, installs and generated files. */
 export function sourceFiles(root: string): string[] {
 	const files: string[] = [];
 	const walk = (dir: string) => {
@@ -210,7 +189,6 @@ export function sourceFiles(root: string): string[] {
 	return files;
 }
 
-/** The debt list: one repo-relative path per line. `#` starts a comment. */
 export function debtOf(text: string): string[] {
 	return text
 		.split("\n")
@@ -218,11 +196,6 @@ export function debtOf(text: string): string[] {
 		.filter((line) => line.length > 0);
 }
 
-/**
- * Problems in `root`. `debt` is the text of the allow-list. A listed file
- * that is clean, or missing, is a problem. A file that is not listed and
- * calls a clock is a problem.
- */
 export function checkTime(root: string, debt: string): string[] {
 	const listed = debtOf(debt);
 	const dirty = new Set<string>();

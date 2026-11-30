@@ -1,21 +1,14 @@
 import type { StepSummary } from "../types";
 import type { KnownCost } from "../words";
 
-/** The tokens a run's or a step's agents used (`metrics.tokens`). */
 export type TokenCounts = NonNullable<StepSummary["metrics"]>["tokens"];
 
-/** What every visit of one node took, used and cost, together. */
 export type NodeMetrics = {
 	nodeId: string;
-	/** Its steps: every visit, also inside called flows. */
 	visits: number;
-	/** The time of its visits that ended, added up. */
 	wallMs: number;
-	/** A visit has not ended yet: `wallMs` leaves it out. */
 	open: boolean;
-	/** How long its agent sessions worked. */
 	agentMs: number;
-	/** How long its Gates waited for a person. */
 	gateWaitMs: number;
 	tokens: TokenCounts;
 	cost: KnownCost;
@@ -28,10 +21,6 @@ const NO_TOKENS: TokenCounts = {
 	cacheWrite: 0,
 };
 
-/**
- * The metrics of a run's steps per node, in the order the nodes first
- * ran: what the run's per-node rows show.
- */
 export function metricsByNode(
 	steps: readonly Pick<
 		StepSummary,

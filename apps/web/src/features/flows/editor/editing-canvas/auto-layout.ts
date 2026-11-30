@@ -1,5 +1,3 @@
-// "Lay out": every node of the flow moves to a place ELK picks, and Undo puts them back.
-
 import type { Flow } from "@nightshift/flows";
 import { moveNodes, sectionLevel } from "@nightshift/flows";
 import { type useReactFlow, useStoreApi } from "@xyflow/react";
@@ -22,10 +20,6 @@ import {
 import type { CanvasEdge } from "./canvas-edges";
 import { measuredHandles } from "./measured-handles";
 
-/**
- * "Lay out" for the canvas: it moves every node, keeps the routes of the
- * layout in this browser, and offers Undo in its toast.
- */
 export function useAutoLayout({
 	flow,
 	routes,
@@ -45,10 +39,6 @@ export function useAutoLayout({
 	fitView: ReturnType<typeof useReactFlow>["fitView"];
 	fit: ReturnType<typeof fitViewOptions>;
 }) {
-	// Every node moves at once, so the toast offers the old places back. Fit
-	// after React Flow has the new positions: a layout you cannot see looks
-	// like nothing happened. The layout picks the direction that shows the
-	// nodes biggest in the canvas the fit will show, less its padding.
 	const store = useStoreApi<CanvasNode, CanvasEdge>();
 	const laying = useRef(false);
 	const autoLayout = useCallback(async () => {
@@ -59,8 +49,6 @@ export function useAutoLayout({
 		const { width, height, nodeLookup } = store.getState();
 		const viewport = { width: width / 1.15, height: height / 1.15 };
 		try {
-			// A Section is one box: the layout lays its nodes out inside, and
-			// their top-left corner lands where it put the box.
 			const folded = sectionIds(flow);
 			const laid = await layoutFlow(flow, {
 				layout: await loadElk(),
@@ -73,12 +61,9 @@ export function useAutoLayout({
 				laid.flow.nodes.map((node) => [node.id, node.position]),
 			);
 			const laidGroups = groupEdges(laid.flow);
-			// Each route with the ends of the level that draws it: the boxes
-			// of the Sections it shows, also while another level is open.
 			const endsOf = (level: Flow) => sectionEnds(level, sectionIds(level));
 			const book = Object.assign(
 				{},
-				// Inside a Section, the routes hold once it opens.
 				...laid.inside.map((level) =>
 					recordRoutes(
 						laid.flow.nodes,

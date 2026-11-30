@@ -45,11 +45,6 @@ import type { PairingReview } from "@/shared/api";
 import { formatUserCode } from "./platform";
 import { deviceMutations } from "./queries";
 
-/**
- * "Pair a device": the Person enters the code their other computer shows,
- * sees which computer asks, and allows or declines it. Entering the code
- * holds it for this Person: nobody else can answer it after that.
- */
 export function PairDeviceDialog({
 	open,
 	onOpenChange,
@@ -57,7 +52,6 @@ export function PairDeviceDialog({
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	/** A code from the link the device printed. */
 	initialCode?: string;
 }) {
 	return (
@@ -103,7 +97,6 @@ function PairDeviceSteps({
 		}),
 	);
 
-	// A link with the whole code opens on the device to allow, not the form.
 	const linked = useRef(false);
 	useEffect(() => {
 		if (linked.current) return;
@@ -245,10 +238,8 @@ function PairDeviceSteps({
 	);
 }
 
-/** What a code slot takes: a letter or a digit. */
 const CODE_PATTERN = "^[a-zA-Z0-9]+$";
 
-/** Letters and digits only, in upper case, at most eight. */
 function cleanCode(value: string): string {
 	return value
 		.replace(/[^a-zA-Z0-9]/g, "")

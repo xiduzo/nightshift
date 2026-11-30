@@ -3,12 +3,6 @@ import { directorySpaceKeeper } from "./directory-space-keeper";
 import { inMemorySpaceKeeper } from "./in-memory-space-keeper";
 import { spaceKeeperContract } from "./space-keeper.contract";
 
-/**
- * The contract of `SpaceKeeper`, on both adapters. The real side runs
- * over a Device directory that knows one Host, and Links whose state the
- * test sets (the real directory and Links are `@nightshift/devices`).
- */
-
 spaceKeeperContract("in memory", async () => {
 	const keeper = inMemorySpaceKeeper();
 	keeper.hostedBy("space-host", "host-h");
@@ -28,7 +22,6 @@ spaceKeeperContract("over the Device directory and the Links", async () => {
 				hostedElsewhere: async (spaceId) => hosts.has(spaceId),
 				hostOf: async (spaceId) => hosts.get(spaceId) ?? null,
 			},
-			// A Link answers for a Space a Host keeps: false for this Replica's own.
 			relay: { reachable: async (spaceId) => up && hosts.has(spaceId) },
 		}),
 		link: (next) => {

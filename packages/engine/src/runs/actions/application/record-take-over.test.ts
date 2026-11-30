@@ -12,16 +12,12 @@ import {
 } from "../adapters/out/in-memory-neighbours";
 import { recordTakeOver } from "./record-take-over";
 
-/** A take-over by hand, on in-memory adapters. */
-
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,
 		(error: unknown) => error,
 	);
 
-/** A run that waits at a Gate after an agent session on `step-1`, in a walk that began at seq 0. */
 function afterAgent(takeOvers: RunState["takeOvers"] = []): RunState {
 	const session = {
 		harness: "claude-code",
@@ -57,7 +53,6 @@ describe("a take-over", () => {
 			},
 		]);
 
-		// A second copy of the command adds nothing. Night Shift is another hand.
 		ports.put(
 			{ id: "run-1" },
 			afterAgent(logged as unknown as RunState["takeOvers"]),

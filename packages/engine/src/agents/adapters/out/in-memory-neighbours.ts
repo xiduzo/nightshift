@@ -78,7 +78,6 @@ export function inMemorySignInChecks(
 	return twin;
 }
 
-/** This computer's configuration: its real edits over the in-memory stores. */
 function inMemoryStores() {
 	return {
 		settings: inMemorySettings(),
@@ -156,7 +155,6 @@ export function inMemorySetupHere(over: Partial<SetupHere> = {}): SetupHere {
 	};
 }
 
-/** Every twin a use-case test of the guided setup starts from. */
 export function inMemoryAgentSetupPorts(
 	over: {
 		programs?: Record<string, string>;

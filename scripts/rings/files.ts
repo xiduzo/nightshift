@@ -1,8 +1,3 @@
-/**
- * The file rules of a slice: its `wire.ts`, one use case per file with its
- * test (H6), and the adapters of every port with their tests (H7). `scripts/check-rings.ts` writes the naming conventions out.
- */
-
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 
@@ -15,22 +10,15 @@ import { assertsOutcome, readPorts } from "./decides";
 import type { Slice } from "./slices";
 import { camel, exportedFunctions, kebab, treeOf } from "./syntax";
 
-/** `run-status` is `RunStatus`. */
 const pascal = (name: string): string =>
 	camel(name).replace(/^[a-z]/, (letter) => letter.toUpperCase());
 
 const KEBAB = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 
-/** Who fills a port from outside: `devices`, `engine/run`, or `engine/wire`. */
 const FILLER = /^[a-z0-9-]+(?:\/[a-z0-9-]+)*$/;
 
-/**
- * `<package>/wire` names the composition of a package: its `src/wire.ts`,
- * which builds the port from several things.
- */
 const COMPOSITION = "wire";
 
-/** `filledBy` names a package, a top-level vertical of one, or the composition of one. */
 function fillerExists(
 	root: string,
 	filledBy: string,
@@ -55,11 +43,9 @@ const list = (names: Iterable<string>) =>
 		.map((name) => `"${name}"`)
 		.join(", ");
 
-/** Each in-memory adapter of `files`, with the files that import it. */
 export function twinReadersOf(files: Iterable<string>): Map<string, string[]> {
 	const readers = new Map<string, string[]>();
 	for (const file of files) {
-		// A parse of every file costs a second: few name a twin.
 		if (!readFileSync(file, "utf8").includes("/in-memory-")) continue;
 		for (const { specifier } of parse(file).imports) {
 			if (!/^\..*\/in-memory-[^/]*$/.test(specifier)) continue;
@@ -70,7 +56,6 @@ export function twinReadersOf(files: Iterable<string>): Map<string, string[]> {
 	return readers;
 }
 
-/** The `.ts` files directly in `dir`, in name order. */
 function tsFiles(dir: string): string[] {
 	if (!existsSync(dir)) return [];
 	return readdirSync(dir, { withFileTypes: true })
@@ -79,7 +64,6 @@ function tsFiles(dir: string): string[] {
 		.sort();
 }
 
-/** `from` imports `name` (or every name) of the file `target`. */
 function importsFrom(from: string, target: string, name?: string): boolean {
 	return parse(from).imports.some((imported) => {
 		if (!imported.specifier.startsWith(".")) return false;
@@ -89,10 +73,6 @@ function importsFrom(from: string, target: string, name?: string): boolean {
 	});
 }
 
-/**
- * H6: what breaks "one use case per file, with its test" in the
- * `application/` of one slice (not of its sub-verticals), as messages.
- */
 export function useCaseProblems(root: string, slice: Slice): string[] {
 	const rel = (path: string) => relative(root, path).split(sep).join("/");
 	const dir = join(slice.dir, "application");
@@ -147,11 +127,6 @@ export function useCaseProblems(root: string, slice: Slice): string[] {
 	return problems;
 }
 
-/**
- * What is wrong with the `wire.ts` of one slice (not of its sub-verticals),
- * as messages. A slice with use cases has one. It exports one function,
- * `wire<Slice>`, and types.
- */
 export function wireProblems(root: string, slice: Slice): string[] {
 	const rel = (path: string) => relative(root, path).split(sep).join("/");
 	const wire = join(slice.dir, "wire.ts");
@@ -177,17 +152,9 @@ export function wireProblems(root: string, slice: Slice): string[] {
 
 export type Port = {
 	name: string;
-	/**
-	 * Who implements it, when that is another slice or another package:
-	 * the word after `@filledBy` in the comment of the type.
-	 */
 	filledBy?: string;
 };
 
-/**
- * The ports of a slice: the types its `application/ports.ts` exports, each
- * with its `@filledBy` tag.
- */
 export function portsOf(slice: Slice): Port[] {
 	const path = join(slice.dir, "application", "ports.ts");
 	if (!existsSync(path)) return [];
@@ -202,7 +169,7 @@ export function portsOf(slice: Slice): Port[] {
 		for (const tag of ts.getJSDocTags(statement)) {
 			if (tag.tagName.text !== "filledBy") continue;
 			const words = (ts.getTextOfJSDocComment(tag.comment) ?? "").trim();
-			// The name ends at a space or at punctuation: "@filledBy auth: why".
+			/** @filledBy auth */
 			fillers.set(statement.name.text, /^[^\s:;,.]*/.exec(words)?.[0] ?? "");
 		}
 	}
@@ -213,7 +180,6 @@ export function portsOf(slice: Slice): Port[] {
 		.map((name) => ({ name, filledBy: fillers.get(name) }));
 }
 
-/** What the test of each drizzle adapter of a port lacks, as messages. */
 function databasePortProblems(
 	rel: (path: string) => string,
 	out: string,
@@ -237,14 +203,6 @@ function databasePortProblems(
 	});
 }
 
-/**
- * H7: what each port of one slice (not of its sub-verticals) lacks, as
- * messages. A port of the database has its drizzle adapter with a test, and
- * no twin. Any other port has its real adapter, its contract suite and the test
- * that runs the suite. It has its in-memory adapter when something reads
- * it, and the suite runs on both then. A port with `@filledBy` has an
- * in-memory adapter only. `twinReaders` gives the files that import a twin.
- */
 export function portProblems(
 	root: string,
 	slice: Slice,

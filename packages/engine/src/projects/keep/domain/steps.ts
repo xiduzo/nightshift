@@ -10,19 +10,8 @@ import {
 	toProject,
 } from "./project";
 
-/**
- * The steps several requests of the Projects share, as pure functions of
- * the steps they take (decision 25 of the hexagon series): each gets the
- * port calls it needs.
- */
-
-/** A change of a Project's entry, as `SpaceProjects.define` takes it. */
 type EntryChange = { name?: string; remote?: string | null; removed?: boolean };
 
-/**
- * Changes the Project's entry in its Space document. A Space a Host keeps
- * is refused: its Projects change on the Host only.
- */
 export async function defineProject(
 	define: (row: ProjectRecord, change: EntryChange) => Promise<boolean>,
 	row: ProjectRecord,
@@ -33,27 +22,20 @@ export async function defineProject(
 	}
 }
 
-/** Where a Clone of this computer is, or goes. */
 type ClonePlace = {
 	spaceId: string;
 	projectId: string;
 	deviceId: string;
 };
 
-/** What recording a Clone of this computer takes. */
 type RecordCloneSteps = {
 	names(deviceIds: readonly string[]): Promise<Map<string, string>>;
 	recordCloneHere(spaceId: string, clone: CloneRecord): Promise<boolean>;
-	/** The Host that keeps a Space, when this computer has one. */
 	relay:
 		| { addClone(input: { spaceId: string } & CloneRecord): Promise<void> }
 		| undefined;
 };
 
-/**
- * Records this Device's Clone of the Project in its Space document. In a
- * Space a Host keeps, the Host records it.
- */
 export async function recordCloneHere(
 	steps: RecordCloneSteps,
 	place: ClonePlace,
@@ -70,12 +52,6 @@ export async function recordCloneHere(
 	await steps.relay.addClone({ spaceId, ...clone });
 }
 
-/**
- * Makes `path` the folder of the Project's Clone on this computer: a new
- * Clone, or the one here moved (`moved`). The Space knows of it first,
- * through its Host when a Host keeps it. The row and its fact are one
- * batch.
- */
 export async function cloneHere(
 	steps: RecordCloneSteps & {
 		cloneRow(clone: ClonePlace & { path: string; moved: boolean }): RowBatch;
@@ -98,10 +74,6 @@ export async function cloneHere(
 	);
 }
 
-/**
- * Defines a new Project in its Space document, and gives its row, which
- * follows the document. A Space a Host keeps is refused with `onHost`.
- */
 export async function createProject(
 	steps: {
 		create(
@@ -115,7 +87,6 @@ export async function createProject(
 		spaceId: string;
 		projectId: string;
 		entry: { name: string; remote: string | null; folder: boolean };
-		/** The words of the refusal in a Space a Host keeps. */
 		onHost: string;
 	},
 ): Promise<ProjectRecord> {
@@ -128,7 +99,6 @@ export async function createProject(
 	return row;
 }
 
-/** Rows as the engine's Projects, with their Clones from the Space document. */
 export async function asProjects(
 	steps: {
 		clones(
@@ -148,7 +118,6 @@ export async function asProjects(
 	return rows.map((row) => toProject(row, clones.get(row.id) ?? [], deviceId));
 }
 
-/** A removed Project comes back: in its Space document, then as a fact. */
 export async function restoreProject<T extends ProjectRecord>(
 	row: T,
 	steps: {

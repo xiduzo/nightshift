@@ -2,13 +2,10 @@ import type { DesktopNotice, DesktopNotifier } from "../desktop";
 import type { Programs, RunningProgram } from "../desktop/programs";
 
 export type FakeDesktopNotifier = DesktopNotifier & {
-	/** The notices shown, in order. */
 	shown: DesktopNotice[];
-	/** The ids withdrawn, in order. */
 	withdrawn: string[];
 };
 
-/** A desktop notifier that records what it shows and takes back. */
 export function fakeDesktopNotifier(): FakeDesktopNotifier {
 	const shown: DesktopNotice[] = [];
 	const withdrawn: string[] = [];
@@ -24,7 +21,6 @@ export function fakeDesktopNotifier(): FakeDesktopNotifier {
 	};
 }
 
-/** A program the fake started: the test prints its lines and ends it. */
 export type FakeProgram = RunningProgram & {
 	command: readonly string[];
 	killed: boolean;
@@ -33,13 +29,10 @@ export type FakeProgram = RunningProgram & {
 };
 
 export type FakePrograms = Programs & {
-	/** Every program started, in order. */
 	started: FakeProgram[];
-	/** The commands started, in order. */
 	commands(): string[][];
 };
 
-/** Programs that run nothing: `installed` names the ones on PATH (at `/bin/<name>`). */
 export function fakePrograms(installed: readonly string[]): FakePrograms {
 	const started: FakeProgram[] = [];
 	return {

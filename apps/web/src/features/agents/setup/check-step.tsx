@@ -32,21 +32,13 @@ import {
 import { useAnsweredBy } from "./try-agent-button";
 import { type CheckedRow, useAgentChecks } from "./use-agent-checks";
 
-/**
- * The check step of the setup: one small question to what answers for each
- * of Night Shift's agents. Each row shows its result. A row that failed
- * says what happened and offers its fix. Like the other steps, it draws
- * the header, the body and the footer of the setup dialog.
- */
 export function CheckStep({
 	onFix,
 	onSkip,
 	onContinue,
 }: {
-	/** Opens the step that fixes a failed row: the agent, or the model. */
 	onFix: (step: "agent" | "model") => void;
 	onSkip: () => void;
-	/** After a check: the next step. */
 	onContinue: () => void;
 }) {
 	const { loading, rows, summary, asking, run } = useAgentChecks();
@@ -92,7 +84,6 @@ export function CheckStep({
 	);
 }
 
-/** The button of a fix: a step of the setup, or the agent's page in Settings. */
 function FixButton({
 	fix,
 	onFix,
@@ -124,7 +115,6 @@ function FixButton({
 	);
 }
 
-/** One question: the agents it covers, what answers, and how it went. */
 function CheckItem({
 	row: { row, result, asking, error },
 	onFix,

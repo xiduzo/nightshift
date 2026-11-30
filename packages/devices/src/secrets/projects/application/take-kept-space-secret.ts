@@ -9,15 +9,8 @@ export type TakeKeptSpaceSecretPorts = {
 	spaceStore: Pick<SpaceSecretStore, "values">;
 };
 
-/** The Space, and the secret. */
 export type TakeKeptSpaceSecret = { spaceId: string; name: string };
 
-/**
- * Reads a Space secret this Host keeps (ADR 18), for a move only: the Device saves it elsewhere, then removes it. Null: none of that name. It keeps the Space, and the Caller's Person is a Member there
- * whose role saves Flows.
- *
- * A paired Device asks: the use case takes the Caller.
- */
 export const takeKeptSpaceSecret =
 	(ports: TakeKeptSpaceSecretPorts) =>
 	async (

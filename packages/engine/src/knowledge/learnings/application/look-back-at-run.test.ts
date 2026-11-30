@@ -12,9 +12,6 @@ import type { LearningStep } from "../domain/signals";
 import { lookBackAtRun } from "./look-back-at-run";
 import type { ProposeFromRun } from "./propose-from-run";
 
-/** The use case lookBackAtRun, on in-memory adapters. Twins of `run-learnings.test.ts`. */
-
-/** The notes people kept in the project: one for the whole project, one for the flow. */
 const BUN = noteId("Use bun.");
 const VPN = noteId("The build needs the VPN.");
 const KEPT = [
@@ -46,7 +43,6 @@ function step(id: string, outcome: string): LearningStep {
 	};
 }
 
-/** A run that ended: its build failed once, and a later try worked. */
 function run(steps: LearningStep[]): EndedRun {
 	return {
 		id: "run-1",
@@ -62,7 +58,6 @@ function run(steps: LearningStep[]): EndedRun {
 	};
 }
 
-/** 8 of 10 runs finished since a note, 5 of 10 before, and the flow changed too. */
 const EFFECT = {
 	before: { runs: 10, finished: 5 },
 	after: { runs: 10, finished: 8 },
@@ -70,7 +65,6 @@ const EFFECT = {
 	flowChanged: true,
 };
 
-/** A run of `nightly` before `run-1`, as the list of recent runs and the read of one give it. */
 function before(
 	runs: Awaited<ReturnType<typeof setup>>["runs"],
 	id: string,
@@ -95,14 +89,12 @@ function before(
 }
 
 async function setup(answer: LearnedNote[]) {
-	/** The notes the sessions of each run got, by the run's id. */
 	const given = new Map<string, string[]>();
 	const runs = inMemoryRunsToLearnFrom();
 	const learner = inMemoryLearner(answer);
 	const proposed: ProposeFromRun[] = [];
 	const on = new Map<string, boolean>();
 	const comparison = inMemoryCompareNotes(EFFECT);
-	/** More notes of the project, as a test adds them: those that wait, by their scope, and those kept. */
 	const noted = {
 		waiting: [] as LearningScope[],
 		kept: [] as { id: string; text: string; scope: LearningScope }[],
@@ -153,7 +145,6 @@ describe("lookBackAtRun", () => {
 		runs.transcripts.set("run-1:s1", []);
 		const found = await lookBack({ spaceId: "s1", runId: "run-1" });
 		expect(found.signals.map((signal) => signal.kind)).toEqual(["fixed"]);
-		// A note with no scope is for the flow of the run.
 		const notes = [
 			{
 				text: "Run make first.",
@@ -250,7 +241,6 @@ describe("lookBackAtRun", () => {
 		before(runs, "run-a", 9, [step("s1", "pass")]);
 		before(runs, "run-b", 8, [step("s2", "fail")], { status: "failed" });
 		before(runs, "run-c", 7, [step("s2", "fail")], { status: "failed" });
-		// A test run and a run of another flow are not read.
 		runs.recent.push(
 			{ id: "run-t", flowName: "nightly", createdAt: 6, endedAt: 7, test: {} },
 			{ id: "run-w", flowName: "weekly", createdAt: 5, endedAt: 6 },
@@ -308,7 +298,6 @@ describe("lookBackAtRun", () => {
 		runs.runs.set("run-1", run([step("s1", "fail"), step("s2", "pass")]));
 		await lookBack({ spaceId: "s1", runId: "run-1" });
 		expect(proposed[0]?.notes).toEqual([
-			// It has the scope of the note it replaces, not the one the Learner gave.
 			{
 				text: "The build needs the VPN and the proxy.",
 				scope: { kind: "flow", flow: "nightly" },
@@ -323,7 +312,6 @@ describe("lookBackAtRun", () => {
 
 	describe("a node that fails run after run", () => {
 		const BUILD = { kind: "node", flow: "nightly", node: "build" } as const;
-		/** `run-1` failed at `build`, after these runs, newest first: `F` failed there too, `P` passed. */
 		async function after(history: string) {
 			const made = await setup([]);
 			made.runs.runs.set("run-1", {
@@ -415,7 +403,6 @@ describe("lookBackAtRun", () => {
 
 	describe("the same answer of a person at a Gate", () => {
 		const GATE = { kind: "node", flow: "nightly", node: "approve" } as const;
-		/** A run in which a person chose "yes" at the Gate `approve`. */
 		const chose = (): EndedRun => {
 			const gate: LearningStep = {
 				...step("g1", "yes"),
@@ -430,7 +417,6 @@ describe("lookBackAtRun", () => {
 				],
 			};
 		};
-		/** `run-1`, after 3 runs in which a person gave the same answer. */
 		async function pattern() {
 			const made = await setup([]);
 			made.runs.runs.set("run-1", chose());
@@ -466,7 +452,6 @@ describe("lookBackAtRun", () => {
 			noted.kept.push({ id: noteId("Yes."), text: "Yes.", scope: GATE });
 			expect(await look()).toEqual([]);
 			expect(learner.asked).toEqual([]);
-			// A retired note is no longer among the kept notes.
 			noted.kept.length = 0;
 			expect(await look()).toEqual(["same-answer"]);
 			expect(learner.asked).toHaveLength(1);

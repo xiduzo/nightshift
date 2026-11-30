@@ -6,12 +6,6 @@ export type ReadLastKnownProfilesPorts = {
 	documents: Pick<DeviceDocuments<unknown>, "readKept" | "readStoredCopy">;
 };
 
-/**
- * The profiles of another Device as its document last said, by id, with
- * their names: from the document a Host keeps for it, else this Replica's
- * copy. What a run starts from while that Device is offline (ADR 1,
- * decision 11). Null when this Replica has neither.
- */
 export const readLastKnownProfiles =
 	(ports: ReadLastKnownProfilesPorts) =>
 	async (request: {

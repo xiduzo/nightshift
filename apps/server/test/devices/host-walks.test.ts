@@ -14,15 +14,6 @@ import {
 	waitFor,
 } from "../test-daemons";
 
-/**
- * Who walks a run B starts, between two daemons (ADR 1, decisions 9 and
- * 10): A is the Host, B pairs with it and has a Clone. A walks the run,
- * and its unplaced steps run on B. While A is away, B walks the run
- * itself; A gets it, and the value it kept, when it is back. A run
- * started on A (a phone or a browser there) runs its steps on A, or, when
- * A has no copy of the project, where the project's last run ran.
- */
-
 const root = mkdtempSync(join(tmpdir(), "nightshift-host-walks-"));
 const REMOTE = "https://example.com/acme/walks.git";
 
@@ -93,7 +84,6 @@ beforeAll(async () => {
 		() => b.client.projects.add({ repoPath: folder }).catch(() => null),
 		(project) => project !== null,
 	);
-	// One command that counts the runs of the flow in a kept variable.
 	await seedFlows(savesOn(a), projectId, {
 		count: {
 			version: FLOW_VERSION,
@@ -216,7 +206,6 @@ describe("a run started on the Host, from a phone or a browser", () => {
 			(r) => r?.status === "finished",
 			30_000,
 		);
-		// A's own folder goes: only B has the project now.
 		const db = new Database(join(a.dataDir, "nightshift.db"));
 		db.run("delete from clone where project_id = ? and device_id = ?", [
 			projectId,

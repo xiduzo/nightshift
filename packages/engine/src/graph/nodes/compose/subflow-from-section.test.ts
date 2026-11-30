@@ -5,13 +5,6 @@ import { deriveSteps } from "../../../read/run-views";
 import { command, drive, edge, flowOf, startRun } from "../../../testing/graph";
 import { createSandbox, type Sandbox } from "../../../testing/test-support";
 
-/**
- * "Make subflow from section" (`planSubflowFromSection` in flows) keeps
- * what a flow does: the engine runs the flow with the Section and the
- * caller with its Subflow to the same end, with the same variables and
- * the same values read after the Section.
- */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -20,12 +13,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/**
- * prep → [a → b] → one | two, and two → a again (max 3). `a` counts and
- * collects in variables; `b` exits `other` until the count reaches 2.
- * The commands read an input, a node before the Section, a run field
- * that differs inside a Call, and the variables.
- */
 const withSection: Flow = flowOf(
 	[
 		command("prep", "printf hello"),
@@ -62,7 +49,6 @@ const withSection: Flow = flowOf(
 	},
 );
 
-/** How a run ended, the variables it left and what each node outside printed last. */
 async function runOf(flow: Flow, flows: Record<string, Flow> = {}) {
 	const h = await startRun(sandbox, flow, { flows });
 	const { parked, state } = await drive(h, { inputs: { who: "bob" } });
@@ -95,9 +81,7 @@ describe("a Section made into a Subflow", () => {
 		expect(before).toMatchObject({
 			parked: [],
 			ended: { status: "finished", nodeId: "one", outcome: "pass" },
-			// Each write sees the ones before it.
 			vars: { count: 2, seen: [1, 2] },
-			// The caller's flow name, not the Subflow's.
 			one: "one hello bob test 2 [1,2]",
 			two: "two hello bob test 1",
 			visitsOfTwo: 1,
@@ -106,7 +90,6 @@ describe("a Section made into a Subflow", () => {
 	});
 
 	test("an end inside ends the caller at the Decision, on the same label", async () => {
-		// b ends the flow on `ok` now: no edge leaves it there.
 		const ends: Flow = {
 			...withSection,
 			nodes: withSection.nodes.map((node) =>

@@ -20,7 +20,6 @@ import {
 // biome-ignore lint/suspicious/noTemplateCurlyInString: a secret reference, as a person writes it.
 const HOOK_SECRET = "${HOOK_SECRET}";
 
-/** Local time, the daemon's clock. */
 const at = (day: number, hours: number, minutes = 0) =>
 	atLocal(2026, 9, day, hours, minutes);
 
@@ -99,12 +98,10 @@ describe("cron helpers", () => {
 		expect(cronError("61 22 * * *")).toContain("minute");
 		expect(cronError("0 22 * *")).not.toBeNull();
 		expect(cronError("0 0 5L * *")).toContain("L");
-		// Five fields only: no seconds.
 		expect(cronError("0 0 22 * * *")).not.toBeNull();
 	});
 
 	test("nextCronTimes lists times strictly after the moment", () => {
-		// 16 October 2026 is a Friday.
 		expect(nextCronTimes("0 22 * * 1-5", at(16, 22), 3)).toEqual([
 			at(19, 22),
 			at(20, 22),
@@ -129,7 +126,6 @@ describe("cron helpers", () => {
 	});
 
 	test("a time zone sets the clock of the cron line and the stop time", () => {
-		// Amsterdam is UTC+2 until 25 October 2026, then UTC+1.
 		const amsterdam = "Europe/Amsterdam";
 		expect(
 			nextCronTimes("0 22 * * *", utc(2026, 9, 24, 12), 2, amsterdam),
@@ -275,7 +271,6 @@ describe("validateSchedules", () => {
 						},
 						signal: { name: "issue-opened", key: "event.body.issue.number" },
 					}),
-					// A signal alone starts no flow.
 					{
 						id: "ci",
 						inputs: {},
@@ -283,7 +278,6 @@ describe("validateSchedules", () => {
 						webhook: { secret: HOOK_SECRET },
 						signal: { name: "ci-done" },
 					},
-					// Pull request scores alone start no flow either.
 					{
 						id: "scores",
 						inputs: {},

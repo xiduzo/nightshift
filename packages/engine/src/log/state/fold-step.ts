@@ -21,26 +21,18 @@ import {
 import { closeLast, type Draft, logged } from "./draft";
 import { type DerivedStep, type StepOpening, visitKey } from "./run-state";
 
-/**
- * What an event of a step means for the run state (`fold-run.ts`): its
- * openings and ends, its sleeps, its Gate, its items and its clock.
- */
-
-/** A logged node type. One this build does not know reads as a Call step: no reader of a step meets it. */
 function nodeTypeOf(logged: string): FlowNodeType {
 	return Object.hasOwn(NODE_TYPE_LABEL, logged)
 		? (logged as FlowNodeType)
 		: "call";
 }
 
-/** Why an item that was still running ended with its Call step. */
 const cutShort: Record<string, string> = {
 	stopped: "The run stopped during this item.",
 	interrupted: "Night Shift stopped during this item.",
 	error: "The step failed during this item.",
 };
 
-/** The brief of a Gate that nobody wrote: what an older log reads as (ADR 21). */
 function emptyGateBrief(): GateBrief {
 	return {
 		urgencyBy: "default",
@@ -51,7 +43,6 @@ function emptyGateBrief(): GateBrief {
 	};
 }
 
-/** The step with its derived fields set again from its openings, sessions and items. */
 export function settle(step: DerivedStep): DerivedStep {
 	const current = step.openings.at(-1);
 	const end = current?.end ?? null;
@@ -70,14 +61,11 @@ export function settle(step: DerivedStep): DerivedStep {
 	}
 	for (const session of step.sessions)
 		cost = addCost(cost, sessionCost(session));
-	// The model that wrote a Gate's brief (ADR 21).
 	for (const wait of step.gateWaits) {
 		if (wait.briefCost) cost = addCost(cost, wait.briefCost);
 	}
 	const endedAt = end?.at ?? null;
 	const outcome = end?.payload.outcome ?? null;
-	// While the step stays open, an open item is already running. A reopen
-	// is the case that puts one back: the step still carries its old end.
 	const items =
 		endedAt === null && step.endedAt === null
 			? step.items
@@ -106,7 +94,6 @@ export function settle(step: DerivedStep): DerivedStep {
 	};
 }
 
-/** Appends to a list this fold already owns. A published state gets a copy first. */
 function appendOwned<T>(
 	owned: WeakSet<readonly unknown[]>,
 	list: readonly T[],
@@ -122,7 +109,6 @@ function appendOwned<T>(
 	return next;
 }
 
-/** Writes one entry of a list this fold already owns. A published state gets a copy first. */
 function writeOwned<T>(
 	owned: WeakSet<readonly unknown[]>,
 	list: readonly T[],
@@ -197,9 +183,6 @@ export function applyStepEvent(
 		}
 		case "WaitStarted": {
 			const sleep = step.sleeps.at(-1);
-			// A wait logged again in the same sleep (a new daemon) goes on
-			// with it. One after the step's end is the late write of a daemon
-			// that died: the step does not sleep.
 			if (step.endedAt === null && (!sleep || sleep.to !== null)) {
 				step = {
 					...step,
@@ -246,7 +229,6 @@ export function applyStepEvent(
 				e.payload.briefCostUsd === undefined
 					? undefined
 					: deciderCost(e.payload.briefCostUsd, e.payload.briefCostSource);
-			// Asked again while the Gate waits (a new daemon): the same wait.
 			const again = wait !== undefined && wait.to === null;
 			if (!again) {
 				step = {
@@ -292,7 +274,6 @@ export function applyStepEvent(
 					openedSeq: e.seq,
 					deadline: e.payload.deadline ?? null,
 					form: e.payload.form ?? null,
-					// The same wait keeps the answer that waits for it.
 					queued: again ? (step.gate?.queued ?? null) : null,
 					dropped: again ? (step.gate?.dropped ?? null) : null,
 				},
@@ -329,7 +310,6 @@ export function applyStepEvent(
 							end: null,
 						},
 					],
-					// A Gate the step asked is closed: an Agent goes on with the answer.
 					gate: null,
 					clock: clockOf(e.payload, step.clock.since),
 				},
@@ -337,7 +317,6 @@ export function applyStepEvent(
 			);
 			break;
 		case "StepEnded":
-			// The first end after an opening counts: a late duplicate changes nothing.
 			if (!current || current.end) break;
 			step = {
 				...step,
@@ -419,7 +398,6 @@ function enteredAt(step: DerivedStep, at: number): DerivedStep {
 		: step;
 }
 
-/** The step's node entered at `at`: its clock counts from there. */
 function enter(run: Draft, stepId: string, at: number): void {
 	const step = run.steps.get(stepId);
 	if (!step) return;
@@ -427,7 +405,6 @@ function enter(run: Draft, stepId: string, at: number): void {
 	if (entered !== step) run.steps.set(stepId, entered);
 }
 
-/** An event inside a Call step (of a step it calls, at any depth) enters each Call step around it. */
 export function enterCallers(run: Draft, e: LoggedEvent): void {
 	const seen = new Set<string>();
 	let caller =
@@ -452,7 +429,6 @@ function startStep(
 	const scope = e.payload.scope ?? null;
 	const rung = e.payload.rung ?? known?.rung;
 	const test = e.payload.test;
-	// A pinned step names the earlier step its output comes from.
 	const pin =
 		test === "pinned" ? run.test?.pinned[e.payload.nodeId] : undefined;
 	const opening: StepOpening = {
@@ -492,7 +468,6 @@ function startStep(
 			startedAt: e.at,
 			startSeq: e.seq,
 			openedSeq: e.seq,
-			// A second start of the step is a new opening: what it had stays.
 			openings: [...(known?.openings ?? []), opening],
 			endedAt: null,
 			outcome: null,
@@ -511,7 +486,6 @@ function startStep(
 	);
 }
 
-/** What a step's end (the first after an opening) writes beyond the step: its outputs and variables. */
 function endedStep(
 	run: Draft,
 	step: DerivedStep,

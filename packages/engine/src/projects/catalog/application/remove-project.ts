@@ -12,7 +12,6 @@ import {
 import { noActiveRun, SLEEPS, WAITS_AT_GATE } from "../domain/words";
 import type { ProjectRuns } from "./ports";
 
-/** What a role must allow for this request. */
 const REMOVE_PROJECTS: Permissions = { project: ["remove"] };
 
 export type RemoveProjectPorts = {
@@ -23,14 +22,8 @@ export type RemoveProjectPorts = {
 	runs: ProjectRuns;
 };
 
-/** The project to remove. */
 export type RemoveProject = { spaceId: string; projectId: string };
 
-/**
- * Marks a project of the Space removed. Its runs, events, worktrees and
- * Clones stay: a person may still need them. Refused while a run of it
- * runs a step here, waits at a Gate or sleeps. Refuses a Person who may not act (`access.openSpace`).
- */
 export const removeProject =
 	(ports: RemoveProjectPorts) =>
 	async (actor: Actor, request: RemoveProject): Promise<void> => {

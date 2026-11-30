@@ -2,11 +2,6 @@ import { type Permissions, roleAllows } from "@nightshift/auth";
 import type { PersonActor } from "../../../contract";
 import type { MemberSpaces } from "../../application/ports";
 
-/**
- * The Spaces of Persons in memory, with the roles of `@nightshift/auth`
- * (`roleAllows`). A test adds a Space (`space`) and a Member (`join`). It
- * records who asked (`asked`).
- */
 export function inMemoryMemberSpaces() {
 	const spaces = new Map<
 		string,
@@ -14,13 +9,10 @@ export function inMemoryMemberSpaces() {
 	>();
 
 	const twin = {
-		/** Every Person whose Spaces were read, in order. */
 		asked: [] as string[],
-		/** A Space of that id and name. */
 		space(id: string, name = id) {
 			spaces.set(id, { name, roles: spaces.get(id)?.roles ?? new Map() });
 		},
-		/** Makes the Person a Member of the Space with `role`. */
 		join(spaceId: string, personId: string, role: string) {
 			const space = spaces.get(spaceId);
 			if (!space) throw new Error(`No Space ${spaceId} in this test.`);

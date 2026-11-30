@@ -32,7 +32,6 @@ const warnings = (draft: Flow) =>
 		.filter((issue) => issue.severity === "warning")
 		.map((issue) => issue.message);
 
-/** The draft after `owner` takes `name`. */
 function renamed(owner: NameOwner, name: string): Flow {
 	if ("node" in owner) return renameNode(flow, owner.node, name);
 	if ("input" in owner) return renameInput(flow, owner.input, name);
@@ -79,8 +78,6 @@ describe("a name in the flow's one namespace", () => {
 		}
 	});
 
-	// A Since last run rule reads `previous` and `current` as its own
-	// values: a node or an input of that name is out of its reach.
 	test("a name a rule reads as its own: refused for a node or an input, warned about in a flow", () => {
 		for (const name of ["previous", "current"]) {
 			expect(nameClash(flow, name, { node: "check" })).toBe("rule");
@@ -117,8 +114,6 @@ describe("a name in the flow's one namespace", () => {
 		expect(uniqueNodeId(flow, "current")).toBe("current_2");
 	});
 
-	// A node with a cascade reads `{{cascade.tier}}`, after the inputs and
-	// the nodes: a node or an input named `cascade` hides its cascade.
 	test("the name a template reads as its own: refused for a node or an input, warned about in a flow", () => {
 		expect(nameClash(flow, "cascade", { node: "check" })).toBe("template");
 		expect(nameClash(flow, "cascade", { input: 0 })).toBe("template");

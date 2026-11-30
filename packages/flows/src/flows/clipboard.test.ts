@@ -9,7 +9,6 @@ const command = (id: string, command = "true") => ({
 	command,
 });
 
-/** a → b → c, with b reading a and c in a Section of its own. */
 const chain: Flow = flowSchema.parse({
 	version: FLOW_VERSION,
 	start: "a",
@@ -109,7 +108,6 @@ describe("pasteNodes", () => {
 		const empty: Flow = { ...chain, nodes: [], edges: [], sections: [] };
 		const { flow, ids } = pasteNodes(empty, clip);
 		expect(ids).toEqual(["current_2", "moved"]);
-		// The rule's own `current` stays: it is the value, not the node.
 		expect(flow.nodes.at(-1)).toMatchObject({
 			value: "{{current_2.stdout}}",
 			when: "current != previous and current.stdout != ''",
@@ -181,7 +179,6 @@ describe("Sections inside Sections", () => {
 			{ id: "end", label: "End", nodes: ["c"] },
 			{ id: "tail", label: "Tail", nodes: ["b"], sections: ["end"] },
 		]);
-		// Only the inner one is whole.
 		expect(copyNodes(nested, ["c"])?.sections).toEqual([
 			{ id: "end", label: "End", nodes: ["c"] },
 		]);

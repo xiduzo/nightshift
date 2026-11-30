@@ -1,33 +1,3 @@
-/**
- * Rules (o) and (p) of `scripts/check-verticals.ts`: sub-verticals.
- *
- * A folder inside a vertical that has its own `index.ts` is a sub-vertical,
- * at every depth. The barrel rules of a vertical hold for it too (o):
- * - code outside the sub-vertical imports it only through its `index.ts`.
- *   Inside it, files reach each other freely. From another vertical, rule
- *   (a) decides: that import goes through the barrel of the vertical
- * - its barrel holds only import and export statements
- * - every name on its barrel has an importer outside the sub-vertical.
- *   A barrel that `package.json` `exports` names is a public entry
- * Tests may deep-import, and they do not count as importers.
- *
- * A vertical or a sub-vertical that holds more than MAX_FILES source files
- * or more than MAX_LINES lines, tests apart and everything below it
- * counted, must consist of sub-verticals (p):
- * - each folder directly in it that holds a source file has an `index.ts`
- * - its own code is within the same two limits. Its own code is the files
- *   directly in it and in its ring folders
- *
- * The ring folders of the hexagon (`domain/`, `application/`, `adapters/`,
- * `adapters/in/` and `adapters/out/`, directly in a vertical or a
- * sub-vertical) are not sub-verticals. They need no barrel, an `index.ts`
- * in one makes no barrel, and a folder in one counts as a folder directly
- * in the vertical. The ring checks decide what a ring may import.
- *
- * What is a test comes from `isTest` of check-layers, through the `test`
- * mark of each file. So the counts follow that one definition.
- */
-
 import { readdirSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 
@@ -36,46 +6,32 @@ import { resolveFile } from "./resolve";
 import { type SourceFile, skipped } from "./source-file";
 import type { Vertical } from "./vertical";
 
-/** A vertical or a sub-vertical over one of these must split (p). */
 export const MAX_FILES = 25;
 export const MAX_LINES = 5000;
 
-/** The ring folders directly in a vertical or a sub-vertical. */
 const RINGS = new Set(["domain", "application", "adapters"]);
-/** The ring folders directly in `adapters/`. */
 const ADAPTER_RINGS = new Set(["in", "out"]);
 const NO_RINGS = new Set<string>();
 
 type Size = { files: number; lines: number };
 
-/** A vertical, or a sub-vertical of it. */
 type Unit = {
-	/** Its path in `src/`: `features/flows`, `features/flows/editor`. */
 	name: string;
 	dir: string;
 	barrel?: string;
-	/** The vertical or sub-vertical that holds it. A vertical has none. */
 	parent?: Unit;
-	/** Its ring folders. */
 	rings: Set<string>;
-	/** The folders directly in it, or in a ring folder, with no barrel. */
 	plain: string[];
-	/** Its source files, tests apart, with everything below it. */
 	total: Size;
-	/** The same, for the files directly in it and in its ring folders. */
 	own: Size;
 };
 
 export type Workspace = {
 	verticals: Vertical[];
-	/** Every file of the workspace, each marked as a test or not. */
 	files: Map<string, SourceFile>;
-	/** The files that `package.json` `exports` names. */
 	entries: Set<string>;
 	resolveImport: (from: string, specifier: string) => string | undefined;
-	/** The names a barrel exports, through its `export *` too. */
 	exportsOf: (path: string) => string[];
-	/** A path from the repository root, for a message. */
 	rel: (path: string) => string;
 };
 
@@ -84,7 +40,6 @@ const over = (size: Size) => size.files > MAX_FILES || size.lines > MAX_LINES;
 const count = (size: Size) =>
 	`${size.files} source files and ${size.lines} lines`;
 
-/** The vertical and its sub-verticals, each before the ones it holds. */
 function unitsOf(vertical: Vertical, files: Workspace["files"]): Unit[] {
 	const units: Unit[] = [];
 	const folders = (dir: string) =>
@@ -92,7 +47,6 @@ function unitsOf(vertical: Vertical, files: Workspace["files"]): Unit[] {
 			.filter((entry) => entry.isDirectory() && !skipped(entry.name))
 			.map((entry) => entry.name)
 			.sort();
-	/** The barrel of a folder. A test helper (`testing/index.ts`) is none. */
 	const barrelOf = (dir: string) => {
 		const barrel = resolveFile(join(dir, "index"));
 		return barrel && files.get(barrel)?.test === false ? barrel : undefined;
@@ -112,7 +66,6 @@ function unitsOf(vertical: Vertical, files: Workspace["files"]): Unit[] {
 		units.push(unit);
 		direct(dir, unit, RINGS);
 	};
-	/** The folders directly in a unit, or in one of its ring folders. */
 	const direct = (dir: string, unit: Unit, rings: Set<string>): void => {
 		for (const name of folders(dir)) {
 			const path = join(dir, name);
@@ -129,7 +82,6 @@ function unitsOf(vertical: Vertical, files: Workspace["files"]): Unit[] {
 			}
 		}
 	};
-	/** Below a folder with no barrel, a folder with a barrel is a sub-vertical. */
 	const below = (dir: string, unit: Unit): void => {
 		for (const name of folders(dir)) {
 			const path = join(dir, name);
@@ -142,23 +94,12 @@ function unitsOf(vertical: Vertical, files: Workspace["files"]): Unit[] {
 	return units;
 }
 
-/**
- * (o) and (p) What breaks the sub-vertical rules in one workspace, each
- * with its line for `scripts/nesting-debt.txt`:
- * - `<file> -> <sub-vertical>`: the file imports past that barrel
- * - `<barrel> holds code`: a statement that is not an import or an export
- * - `<barrel> exports <name>`: a name with no importer outside
- * - `<folder>`: a folder with no `index.ts` in a vertical or sub-vertical
- *   that must split, or a vertical or sub-vertical whose own code is over
- *   the limits
- */
 export function nestingFindings(workspace: Workspace): Finding[] {
 	const { files, resolveImport, rel } = workspace;
 	const units = [...workspace.verticals]
 		.sort((a, b) => (a.dir < b.dir ? -1 : 1))
 		.flatMap((vertical) => unitsOf(vertical, files));
 
-	/** The innermost vertical or sub-vertical that holds a file. */
 	const homes = new Map<string, Unit | undefined>();
 	const homeOf = (path: string): Unit | undefined => {
 		const dir = dirname(path);
@@ -202,13 +143,10 @@ export function nestingFindings(workspace: Workspace): Finding[] {
 			home.own.lines += file.lines;
 		}
 
-		// (o) An import past the barrel of a sub-vertical of its own vertical.
 		for (const imported of file.imports) {
 			const target = resolveImport(file.path, imported.specifier);
 			const to = target ? homeOf(target) : undefined;
 			if (!target || !to) continue;
-			// The outermost sub-vertical of the target that does not hold the
-			// file. A vertical is none: rule (a) guards its barrel.
 			let gate: Unit | undefined;
 			let vertical = to;
 			for (; vertical.parent; vertical = vertical.parent)
@@ -232,8 +170,6 @@ export function nestingFindings(workspace: Workspace): Finding[] {
 	}
 
 	for (const unit of units) {
-		// (o) The barrel of a sub-vertical: only imports and exports, and
-		// every name has an importer outside the sub-vertical.
 		if (unit.parent && unit.barrel) {
 			const barrel = rel(unit.barrel);
 			if (files.get(unit.barrel)?.onlyImportsAndExports === false) {
@@ -254,8 +190,6 @@ export function nestingFindings(workspace: Workspace): Finding[] {
 			}
 		}
 
-		// (p) A vertical or a sub-vertical over the limits consists of
-		// sub-verticals.
 		if (!over(unit.total)) continue;
 		const kind = unit.parent ? "sub-vertical" : "vertical";
 		if (over(unit.own)) {

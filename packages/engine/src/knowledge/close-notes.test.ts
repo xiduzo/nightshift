@@ -9,12 +9,6 @@ import { testKnowledge } from "../testing/knowledge";
 import type { KnowledgeMeaning } from "./search";
 import type { KnowledgeMeaningReady } from "./search/domain/meaning";
 
-/**
- * Which notes that wait are close to another, through the door's `learnings`,
- * as the Review page and the phone read them. The fake model knows that car
- * and vehicle mean the same, and that kitten means something else.
- */
-
 const sandboxes: Sandbox[] = [];
 const closes: (() => void)[] = [];
 afterEach(async () => {
@@ -22,7 +16,6 @@ afterEach(async () => {
 	await Promise.all(sandboxes.splice(0).map((s) => s.cleanup()));
 });
 
-/** Embeddings that hold each call until the test lets it go, and count the calls. */
 class HeldEmbeddings extends SynonymEmbeddings {
 	calls = 0;
 	release = () => {};
@@ -81,9 +74,7 @@ async function device(meaning?: KnowledgeMeaning) {
 	return {
 		...built,
 		told,
-		/** A later process over the same files: the index stays, what is in memory does not. */
 		restarted: open,
-		/** Writes files and puts them in the Space, as a step's end does. From here `told` holds only what came after. */
 		publish: async (files: Record<string, string>) => {
 			for (const [path, text] of Object.entries(files)) {
 				await mkdir(dirname(join(dir, path)), { recursive: true });
@@ -190,7 +181,6 @@ describe("a page's read", () => {
 			"learnings/proposed/run-2.s1.md": `- ${VEHICLE}\n`,
 		});
 
-		// The model does not answer until `release`, and the reads still end.
 		const first = await a.read();
 		expect(first.get("run-1.s1.md")?.nearTo).toBeUndefined();
 		await waitFor(() => embeddings.calls > 0, { label: "the background" });

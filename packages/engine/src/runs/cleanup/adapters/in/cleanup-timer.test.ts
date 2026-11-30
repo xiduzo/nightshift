@@ -21,9 +21,7 @@ test("sweeps after the delay and then on its interval, survives a failed sweep, 
 		delayMs: 5,
 		everyMs: 10,
 	});
-	// The first sweep fails; the interval still brings the next two.
 	await waitFor(() => sweeps >= 3, { label: "three sweeps" });
-	// The run copies failed once: the run folders were swept all the same.
 	expect(folders).toBeGreaterThanOrEqual(2);
 	controller.abort();
 	const stopped = sweeps;
@@ -57,7 +55,6 @@ test("tells when a round ended, also after a failed sweep, and not when the sign
 	controller.abort();
 	expect(order).toEqual(["run copies", "run folders", "swept"]);
 
-	// The engine stops between the two sweeps: the round did not end.
 	const stopping = new AbortController();
 	const stopped = Promise.withResolvers<void>();
 	let told = false;
@@ -80,7 +77,6 @@ test("tells when a round ended, also after a failed sweep, and not when the sign
 		},
 	});
 	await stopped.promise;
-	// A timer comes after every pending promise job of the round.
 	await Bun.sleep(1);
 	expect(folders).toBe(false);
 	expect(told).toBe(false);
@@ -117,7 +113,6 @@ test("never sweeps twice at once, nor when the engine did not start", async () =
 		signal: controller.signal,
 		delayMs: 0,
 	});
-	// Each sweep outlasts several intervals: the next waits for it.
 	await waitFor(() => started >= 2, { label: "two sweeps" });
 	controller.abort();
 	expect(most).toBe(1);

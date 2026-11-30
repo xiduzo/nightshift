@@ -21,33 +21,25 @@ import { KNOWLEDGE_PAGES } from "./knowledge-nav";
 import { type EditedSource, SourceDialog } from "./source-dialog";
 import { type Review, useReview } from "./use-review";
 
-/** How often the page reads the knowledge again while a source syncs. */
 const SYNCING_POLL_MS = 3_000;
 
 type KnowledgeShared = {
 	projectId: string;
 	knowledge: Knowledge;
-	/** The review queue. It stays while a person moves between the pages. */
 	review: Review;
 	openFile: (path: string) => void;
-	/** Unset: the person may not add a source. */
 	addSource: (() => void) | undefined;
 	editSource: (source: EditedSource) => void;
 };
 
 const KnowledgeContext = createContext<KnowledgeShared | null>(null);
 
-/** What every page of a project's Knowledge shares. */
 export function useKnowledge(): KnowledgeShared {
 	const shared = useContext(KnowledgeContext);
 	if (!shared) throw new Error("useKnowledge needs a KnowledgeLayout");
 	return shared;
 }
 
-/**
- * The frame of a project's Knowledge: the toolbar breadcrumb, where a child
- * page opens the others, and what the pages share.
- */
 export function KnowledgeLayout({
 	projectId,
 	children,
@@ -83,7 +75,6 @@ export function KnowledgeLayout({
 					: [
 							{
 								label: "Knowledge",
-								// The overview has no cards for the pages: its crumb opens them.
 								menu: KNOWLEDGE_PAGES.map((page) => ({
 									label: page.label,
 									icon: page.icon,
@@ -110,7 +101,6 @@ function KnowledgeLoader({
 }) {
 	const knowledge = useQuery({
 		...knowledgeQueries.get(projectId),
-		// While a source syncs: its files and its last sync come in.
 		refetchInterval: (query) =>
 			query.state.data?.syncs.some(
 				(sync) => sync.lastRun !== null && !hasEnded(sync.lastRun.status),
@@ -149,7 +139,6 @@ function KnowledgeProvider({
 }) {
 	const review = useReview(projectId);
 	const [open, setOpen] = useState<string | null>(null);
-	// Null: closed. "new": a new source. Else the source to edit.
 	const [dialog, setDialog] = useState<EditedSource | "new" | null>(null);
 	const [shown, setShown] = useState<EditedSource | null>(null);
 	const openDialog = (source: EditedSource | "new") => {
@@ -188,7 +177,6 @@ function KnowledgeProvider({
 	);
 }
 
-/** The Add source button of a page heading, for a person who may save flows. */
 export function AddSourceButton() {
 	const { addSource } = useKnowledge();
 	if (!addSource) return null;
@@ -200,7 +188,6 @@ export function AddSourceButton() {
 	);
 }
 
-/** One Knowledge page: its heading, what it must say first, and its content. */
 export function KnowledgeSection({
 	title,
 	description,

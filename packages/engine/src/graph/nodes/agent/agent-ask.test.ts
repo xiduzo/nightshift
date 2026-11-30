@@ -16,18 +16,10 @@ import { waitFor } from "../../../testing/test-support";
 import type { Runner } from "../../runner/runner";
 import { openThread } from "../../runner/thread";
 
-/**
- * An Agent asks, and a person stops the run after the log has its Gate and
- * before the thread has it. The thread makes three writes there: the step's
- * jump to the ask node, the checkpoint at the ask node, and the interrupt.
- * A real runner takes the stop before one of them.
- */
-
 const sandbox = sandboxPerTest();
 
 const WRITES = ["the jump", "the checkpoint", "the interrupt"] as const;
 
-/** A run whose Agent asked and that a person stopped before `write`, and its runner. */
 async function stoppedBefore(write: (typeof WRITES)[number]) {
 	const harness = fakeHarness((_input, call) =>
 		call === 0
@@ -75,7 +67,6 @@ async function stoppedBefore(write: (typeof WRITES)[number]) {
 
 const statusOf = async (h: Harness) => foldRun(await h.events()).status;
 
-/** The status of the run once no drive holds it. */
 const settled = (h: Harness, runner: Runner) =>
 	waitFor(async () => {
 		if (runner.isActive(h.runId)) return null;
@@ -83,7 +74,6 @@ const settled = (h: Harness, runner: Runner) =>
 		return status === "running" ? null : status;
 	});
 
-/** The run as a stop left it: the step ended stopped, no Gate is open. */
 async function expectStopped(h: Harness) {
 	const state = foldRun(await h.events());
 	expect(state.status).toBe("stopped");
@@ -94,7 +84,6 @@ async function expectStopped(h: Harness) {
 	]);
 }
 
-/** Resumes the run once, with the person's prompt, until it is done. */
 async function resumeOnce(h: Harness, runner: Runner) {
 	await runner.take(h.runId, {
 		kind: "resume",

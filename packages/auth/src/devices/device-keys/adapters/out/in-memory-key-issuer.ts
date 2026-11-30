@@ -1,18 +1,12 @@
 import type { KeyIssuer } from "../../application/ports";
 import type { StoredKey } from "../../domain/device-keys";
 
-/**
- * `KeyIssuer` in memory. A new key goes into `store` under the
- * hash `hash-<key>`, as the plugin stores its hash. `now` is the twin's
- * clock for the expiry.
- */
 export function inMemoryKeyIssuer(
 	store: { add(hash: string, key: StoredKey): Promise<void> },
 	now: () => number,
 ) {
 	let next = 0;
 	const twin = {
-		/** Every key made, in order. */
 		made: [] as StoredKey[],
 		async create(key: {
 			personId: string;

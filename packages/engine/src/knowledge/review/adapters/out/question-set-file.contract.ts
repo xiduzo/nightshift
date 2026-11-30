@@ -1,17 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { QuestionSetFile } from "../../application/ports";
 
-/** One adapter of `QuestionSetFile` to test. */
 export type QuestionSetFileUnderTest = {
 	questionSetFile: QuestionSetFile;
 	close(): Promise<void>;
 };
 
-/**
- * What every adapter of `QuestionSetFile` does.
- * `question-set-file.contract.test.ts` runs it on the in-memory adapter and
- * on the real one.
- */
 export function questionSetFileContract(
 	name: string,
 	make: () => Promise<QuestionSetFileUnderTest>,

@@ -16,15 +16,12 @@ import type { RunViews } from "../../application/ports";
 import type { RunEvent, ViewNeighbours } from "../../test-support";
 import { drizzleRunViews } from "./drizzle-run-views";
 
-/** What the peers and this computer's files hold of each step, by step id. */
 type Saved = {
 	whole: Map<string, TranscriptEntry[]>;
 	own: Map<string, TranscriptEntry[]>;
-	/** Steps whose read goes on until it is stopped: a Host that is away. */
 	away: Set<string>;
 };
 
-/** The neighbours the views read: every Walker is this computer, and `saved` holds the transcripts. */
 function neighbours(saved: Saved): ViewNeighbours {
 	return {
 		walkers: async (_spaceId, ids) =>
@@ -300,7 +297,6 @@ describe("RunViews over the database and the run log", () => {
 	});
 
 	test("a run list pages by limit and cursor, newest first", async () => {
-		// r1 is the oldest; r2 and r3 start at the same time, so the id orders them.
 		await under.startedAt("r1", 1_000);
 		for (const id of ["r2", "r3", "r4"]) {
 			await under.addRun({ id, createdAt: id === "r4" ? 3_000 : 2_000 });
@@ -321,7 +317,6 @@ describe("RunViews over the database and the run log", () => {
 		expect(ids(second)).toEqual(["r2", "r1"]);
 		expect(second[1]?.status).toBe("running");
 
-		// Only r1 has events of a running run.
 		const running = await views.listRuns(under.spaceId, undefined, {
 			limit: 1,
 			statuses: ["running"],
@@ -330,8 +325,6 @@ describe("RunViews over the database and the run log", () => {
 	});
 
 	test("a run list by activity puts the run that last did something first", async () => {
-		// r1 started first, and its log has the only event. The others have
-		// no event yet: their start stands in.
 		await under.startedAt("r1", 1_000);
 		for (const id of ["r2", "r3", "r4"]) {
 			await under.addRun({ id, createdAt: id === "r4" ? 3_000 : 2_000 });
@@ -362,7 +355,6 @@ describe("RunViews over the database and the run log", () => {
 		});
 		expect(ids(second)).toEqual(["r3", "r2"]);
 
-		// Feedback is no work of the run: a rating leaves it where it is.
 		await under.append({
 			type: "Scored",
 			runId: "r2",
@@ -372,11 +364,9 @@ describe("RunViews over the database and the run log", () => {
 		expect(ids(rated)).toEqual(["r1", "r4", "r3", "r2"]);
 		expect(rated[3]?.lastActivityAt).toBe(2_000);
 
-		// The run does something: it goes to the top.
 		await under.append(runStarted("r2"));
 		const moved = await views.listRuns(under.spaceId, undefined, byActivity);
 		expect(ids(moved)[0]).toBe("r2");
-		// By start, nothing moved.
 		expect(ids(await views.listRuns(under.spaceId))).toEqual([
 			"r4",
 			"r3",
@@ -405,7 +395,6 @@ describe("RunViews over the database and the run log", () => {
 			last: { id: "r2", title: "Second" },
 			nextWakeAt: null,
 		});
-		// Both runs started today: every range of days counts them.
 		expect(counts.get("p")?.nights).toEqual(
 			([7, 30, 90] as const).map((nights) => ({
 				nights,
@@ -413,7 +402,6 @@ describe("RunViews over the database and the run log", () => {
 				statuses: { running: 1, finished: 1 },
 			})),
 		);
-		// A project without runs is not in it.
 		expect(counts.has("q")).toBe(false);
 	});
 
@@ -440,14 +428,12 @@ describe("RunViews over the database and the run log", () => {
 			payload: { status: "failed", reason: "It broke.", endReason: "_OTHER" },
 		});
 		const counted = (await views.projectRuns(under.spaceId)).get("p");
-		// The run list shows it: the total and the statuses count it.
 		expect(counted).toMatchObject({
 			total: 2,
 			statuses: { running: 1, failed: 1 },
 			tests: { failed: 1 },
 			last: { id: "r2" },
 		});
-		// The days count as the dashboard does: without it.
 		expect(counted?.nights).toEqual(
 			([7, 30, 90] as const).map((nights) => ({
 				nights,
@@ -458,9 +444,7 @@ describe("RunViews over the database and the run log", () => {
 	});
 
 	test("a project's last days start at midnight on the reader's clock", async () => {
-		// 23:30 UTC on 3 November is 00:30 on 4 November in Amsterdam (UTC+1).
 		await under.startedAt("r1", parseInstant("2026-11-03T23:30:00Z"));
-		// The last 7 days end on 10 November: they start on 4 November.
 		const at = parseInstant("2026-11-10T12:00:00Z");
 		const week = async (timeZone: string) =>
 			(await views.projectRuns(under.spaceId, { now: at, timeZone }))
@@ -622,7 +606,6 @@ describe("RunViews over the database and the run log", () => {
 
 		test("a step that still runs: what this computer keeps of it so far", async () => {
 			await under.append(stepStarted("s1"));
-			// Its live read never ends while it runs: it is not asked.
 			saved.whole.set("s1", [entry(1, "s1"), entry(2, "s1")]);
 			saved.away.add("s1");
 			saved.own.set("s1", [entry(1, "s1")]);

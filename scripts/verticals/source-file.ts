@@ -1,59 +1,33 @@
-/**
- * The source files of a workspace and what each one imports and exports.
- * `scripts/check-verticals.ts` and the checks beside it read every rule
- * from this one parse.
- */
-
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import ts from "@typescript/typescript6";
 
-/** Folders that hold no source, anywhere: installs and build output. */
 const SKIP_DIRS = new Set(["node_modules", "dist"]);
 
-/**
- * Folders at the top of a workspace that hold no source of its own: build
- * output, and the native projects that Expo makes.
- */
 const SKIP_TOP_DIRS = new Set(["build", "ios", "android"]);
 
-/** A folder the walk skips: an install, build output, or a dot folder. */
 export const skipped = (name: string) =>
 	SKIP_DIRS.has(name) || name.startsWith(".");
 
 export type Import = {
 	specifier: string;
-	/** The names it uses, or "all" (namespace, `export *`, plain `import()`). */
 	names: string[] | "all";
 };
 
 export type SourceFile = {
 	path: string;
 	test: boolean;
-	/** The lines it holds: its line ends, as `wc -l` counts them. */
 	lines: number;
 	imports: Import[];
 	exports: { names: string[]; stars: string[] };
-	/** Every statement is an import or an export of names (rule j). */
 	onlyImportsAndExports: boolean;
-	/**
-	 * The names it exports as values (m). `verbatimModuleSyntax` makes a
-	 * type export say `type`, so the syntax tells them apart.
-	 */
 	values: Set<string>;
-	/** `export { imported as exported } from "specifier"`. */
 	reexports: { specifier: string; imported: string; exported: string }[];
-	/** `export { local as exported }` of a name it imports. */
 	localExports: { local: string; exported: string }[];
-	/** Each imported name by its local name (`*` for a namespace). */
 	bindings: Map<string, { specifier: string; imported: string }>;
 };
 
-/**
- * The files to check under `dir` (a workspace when `top`), in name order on
- * every file system.
- */
 export function walk(dir: string, out: string[], top = false): void {
 	if (!existsSync(dir)) return;
 	const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
@@ -86,7 +60,6 @@ function bindingNames(clause: ts.ImportClause | undefined): string[] | "all" {
 	return names;
 }
 
-/** `const { a, b: c } = await import("x")`: the names a and b. */
 function destructured(call: ts.CallExpression): string[] | "all" {
 	let node: ts.Node = call.parent;
 	while (
@@ -111,7 +84,6 @@ function destructured(call: ts.CallExpression): string[] | "all" {
 	return "all";
 }
 
-/** `import("x").A.B`: the name A. A plain `import("x")` uses every name. */
 function typeReference(node: ts.ImportTypeNode): string[] | "all" {
 	let qualifier = node.qualifier;
 	if (!qualifier) return "all";
@@ -119,7 +91,6 @@ function typeReference(node: ts.ImportTypeNode): string[] | "all" {
 	return [qualifier.text];
 }
 
-/** An import or an export of names: what a barrel may hold (rule j). */
 function importOrExport(statement: ts.Statement): boolean {
 	return (
 		ts.isImportDeclaration(statement) ||
@@ -128,7 +99,6 @@ function importOrExport(statement: ts.Statement): boolean {
 	);
 }
 
-/** Each file parsed once, for every rule and every workspace. */
 const parsed = new Map<string, SourceFile>();
 
 export function parse(path: string): SourceFile {

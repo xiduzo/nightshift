@@ -7,8 +7,6 @@ import { NIGHT_SHIFT } from "../../../contract";
 import { inMemorySecretsPorts } from "../../scopes/adapters/out/in-memory-neighbours";
 import { moveSecret } from "./move-secret";
 
-/** The use case moveSecret, on in-memory adapters. */
-
 describe("moveSecret", () => {
 	test("to Personal: saved there first, then this computer's copy goes", async () => {
 		const ports = inMemorySecretsPorts();
@@ -58,7 +56,6 @@ describe("moveSecret", () => {
 
 test("only the owner of this computer may, and nothing happens before the check", async () => {
 	const computerAccess = inMemoryComputer();
-	// The other ports are not there: a use of one before the check fails.
 	const act = moveSecret({ computerAccess } as never);
 	expect(
 		await computerAccess.whoMay((actor) => act(actor, {} as never)),

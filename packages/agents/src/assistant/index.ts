@@ -1,8 +1,3 @@
-/**
- * The assistant: design-time sessions on an Agent Profile in a project's
- * Clone. `wireAssistant` binds the use cases to their adapters.
- */
-
 export type { TerminalPort } from "./application/terminal-resources";
 export type { ChatExchange } from "./catalog";
 export { chatCanUseTools, resumesOnAnotherModel } from "./catalog";

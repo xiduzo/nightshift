@@ -1,14 +1,3 @@
-/**
- * A LangGraph checkpoint saver on `@libsql/client`, so a run's checkpoints
- * live in Night Shift's own database next to its events. A port of
- * `@langchain/langgraph-checkpoint-sqlite`'s SqliteSaver to an async client
- * (Bun cannot load the official one, which needs better-sqlite3).
- *
- * The tables `lg_checkpoint` and `lg_write` are drizzle schema
- * (`@nightshift/db/schema`, in `engine.ts`) and a migration owns them; the
- * saver never creates them.
- */
-
 import type { RunnableConfig } from "@langchain/core/runnables";
 import {
 	BaseCheckpointSaver,
@@ -64,15 +53,10 @@ SELECT
   ) AS pending_writes
 FROM lg_checkpoint`;
 
-/** The saver over the engine's database: drizzle exposes its libsql client as `db.$client`. */
 export function saverFor(db: Database): LibsqlSaver {
 	return new LibsqlSaver(db.$client);
 }
 
-/**
- * Prunes every run's thread to what a resume reads (`pruneAll`): startup
- * recovery's sweep over what a run's end could not prune.
- */
 export function pruneCheckpoints(db: Database): Promise<void> {
 	return saverFor(db).pruneAll();
 }
@@ -173,7 +157,6 @@ export class LibsqlSaver extends BaseCheckpointSaver {
 		}
 		for (const [key, value] of Object.entries(options?.filter ?? {})) {
 			if (value === undefined) continue;
-			// `->` gives the JSON text of the value, so it compares with JSON.stringify.
 			where.push("CAST(metadata AS TEXT) -> ? = ?");
 			args.push(`$.${key}`, JSON.stringify(value));
 		}
@@ -189,7 +172,6 @@ export class LibsqlSaver extends BaseCheckpointSaver {
 		config: RunnableConfig,
 		checkpoint: Checkpoint,
 		metadata: CheckpointMetadata,
-		// The new channel versions are inside the checkpoint; this saver stores it whole.
 		_newVersions?: ChannelVersions,
 	): Promise<RunnableConfig> {
 		const threadId = config.configurable?.thread_id;
@@ -204,9 +186,6 @@ export class LibsqlSaver extends BaseCheckpointSaver {
 		if (type1 !== type2) {
 			throw new Error("Checkpoint and metadata serialized to different types.");
 		}
-		// The new checkpoint replaces the older ones of its namespace, and
-		// the namespaces below it that hang from an older one go (`pruneThread`
-		// says why that is safe).
 		await this.client.batch(
 			[
 				{
@@ -274,25 +253,6 @@ export class LibsqlSaver extends BaseCheckpointSaver {
 		if (statements.length > 0) await this.client.batch(statements, "write");
 	}
 
-	/**
-	 * Keeps what a resume of the thread reads and deletes the rest: the
-	 * latest checkpoint of each namespace that LangGraph can still enter,
-	 * with its pending writes. Safe while a drive writes to the thread.
-	 *
-	 * LangGraph reads only the latest checkpoint of a namespace (no
-	 * checkpoint id is asked for: Night Shift has no time travel and no
-	 * history) and the writes of that checkpoint. A namespace below the
-	 * root is `<parent>|<node>:<task id>` (LangGraph adds `|<n>` for a
-	 * second subgraph of one task), and the task id comes from the parent's
-	 * checkpoint id. So a namespace is never entered again once its parent
-	 * has a newer checkpoint (its metadata names the parent's checkpoint it
-	 * began under), once its task's writes are saved (the task is done and
-	 * does not run again), or once its parent is gone. Those go whole, and
-	 * so do the older checkpoints and writes of every namespace that stays.
-	 *
-	 * Delta channels would need the older checkpoints. The run state has
-	 * none (`state.ts`).
-	 */
 	async pruneThread(threadId: string): Promise<void> {
 		const [heads, done] = await this.client.batch(
 			[
@@ -342,7 +302,6 @@ export class LibsqlSaver extends BaseCheckpointSaver {
 							args: [threadId, ...gone],
 						}))
 					: []),
-				// Writes of an older checkpoint, or of a namespace with none.
 				{
 					sql: `DELETE FROM lg_write WHERE thread_id = ? AND (checkpoint_id < ${latestOf("lg_write")}
             OR NOT EXISTS (SELECT 1 FROM lg_checkpoint AS c
@@ -358,13 +317,6 @@ export class LibsqlSaver extends BaseCheckpointSaver {
 		);
 	}
 
-	/**
-	 * Prunes every thread with more than it needs (`pruneThread`). The end
-	 * of a run prunes its own. A daemon that dies before it, or a prune that
-	 * fails, leaves the rows, and an ended run has no other prune. Cheap
-	 * once clean: it reads no thread that holds one checkpoint and no stray
-	 * write.
-	 */
 	async pruneAll(): Promise<void> {
 		const { rows } = await this.client.execute(`
       SELECT thread_id FROM lg_checkpoint GROUP BY thread_id HAVING count(*) > 1
@@ -389,16 +341,11 @@ export class LibsqlSaver extends BaseCheckpointSaver {
 	}
 }
 
-/** The id of the latest checkpoint in the namespace of the row `alias` (one `?`: the thread id). */
 const latestOf = (
 	alias: string,
 ) => `(SELECT MAX(c.checkpoint_id) FROM lg_checkpoint AS c
   WHERE c.thread_id = ? AND c.checkpoint_ns = ${alias}.checkpoint_ns)`;
 
-/**
- * The channels of a write that does not finish its task: a failed or
- * interrupted task runs again (LangGraph's `_reapplyWritesToSucceededNodes`).
- */
 const UNFINISHED = [
 	"__error__",
 	"__error_source_node__",
@@ -406,16 +353,11 @@ const UNFINISHED = [
 	"__resume__",
 ];
 
-/** A namespace's latest checkpoint, and the checkpoints of the namespaces above it that it began under. */
 type Head = { id: string; parents: Record<string, string> };
 
 const key = (ns: string, checkpointId: string, taskId: string) =>
 	`${ns}\u0000${checkpointId}\u0000${taskId}`;
 
-/**
- * The namespace above `ns` and the id of the task that entered it, or null
- * for the root. `|<n>` parts (a task's second subgraph) belong to the task.
- */
 function taskOf(ns: string): { parent: string; taskId: string } | null {
 	const parts = ns.split("|");
 	for (let i = parts.length - 1; i >= 0; i--) {
@@ -430,7 +372,6 @@ function taskOf(ns: string): { parent: string; taskId: string } | null {
 	return null;
 }
 
-/** Whether LangGraph can never enter `ns` again (`pruneThread`). */
 function isGone(
 	ns: string,
 	namespaces: ReadonlyMap<string, Head>,
@@ -446,13 +387,6 @@ function isGone(
 	return isGone(task.parent, namespaces, finished);
 }
 
-/**
- * Deletes what a new checkpoint `checkpointId` in `ns` makes useless: the
- * older checkpoints and writes of `ns`, and every namespace below it that
- * began under an older checkpoint of `ns`. Its task ids came from that
- * checkpoint, so LangGraph never enters it again. A namespace whose name
- * JSON cannot address is left to `pruneThread`.
- */
 function olderThan(
 	threadId: string,
 	ns: string,
@@ -480,7 +414,6 @@ function olderThan(
 	return statements;
 }
 
-/** A BLOB column as bytes, whichever shape the driver returns. */
 function blob(value: unknown): Uint8Array {
 	if (value instanceof Uint8Array) return value;
 	if (value instanceof ArrayBuffer) return new Uint8Array(value);

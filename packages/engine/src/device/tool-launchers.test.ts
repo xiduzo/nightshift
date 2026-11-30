@@ -28,8 +28,6 @@ beforeEach(async () => {
 	for (const dir of [bin, dataDir, temp]) {
 		await Bun.write(join(dir, ".keep"), "");
 	}
-	// A fake gh: prints its token, HOME and arguments. As git's credential
-	// helper, it answers with its token.
 	await writeFile(
 		join(bin, "gh"),
 		[
@@ -43,7 +41,6 @@ beforeEach(async () => {
 		].join("\n"),
 		{ mode: 0o755 },
 	);
-	// A fake acli: its sign-in keeps the token from stdin in its HOME.
 	await writeFile(
 		join(bin, "acli"),
 		[
@@ -131,7 +128,6 @@ describe("prepare", () => {
 		expect(run(join(folder, "gh-work"), ["pr", "list"])).toBe(
 			"tok-work||pr list",
 		);
-		// The launcher named gh runs the real gh, not itself.
 		expect(
 			run(join(folder, "gh"), ["api"], { PATH: `${folder}:/usr/bin:/bin` }),
 		).toBe("tok-me||api");
@@ -192,7 +188,6 @@ describe("a login with a folder of its own", () => {
 		expect(await set.signedInAt("acli-work")).toBe(1_000);
 		await first.cleanup();
 
-		// The same values: no new sign-in.
 		await writeFile(join(folder, "token"), "kept");
 		const second = await set.prepare(["acli-work"]);
 		if (!second.ok) throw new Error(second.message);
@@ -254,7 +249,6 @@ describe("git", () => {
 			{ GH_WORK: "tok-work" },
 		).prepare(["gh-work"]);
 		if (!prepared.ok) throw new Error(prepared.message);
-		// A helper in git's own settings that must not answer.
 		const global = join(root, "gitconfig");
 		await writeFile(
 			global,
@@ -325,14 +319,12 @@ test("guarded: the secrets that logins read", () => {
 	expect(set.guarded()).toEqual(["ACLI_TOKEN", "GH_ME"]);
 });
 
-/** A login that keeps its sign-in in its folder, and reads `${TOKEN}`. */
 const acliLogin = {
 	env: {},
 	folder: "HOME",
 	signIn: { command: "acli login", input: "${TOKEN}" },
 };
 
-/** Launchers whose `TOKEN` is the run's Project's: one per project in `tokens`. */
 function projectLaunchers(list: CliTool[], tokens: Record<string, string>) {
 	return createToolLaunchers({
 		tools: {

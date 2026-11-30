@@ -44,23 +44,13 @@ import { LookSheet } from "./look-sheet";
 import { dashboardQueries } from "./queries";
 import { SignalIcon, WeekBars } from "./watch-parts";
 
-/** The days of the reports Home shows. */
 const REPORT_DAYS = 7;
 
-/**
- * Home: a note over every project, read top to bottom. It guards the
- * flows that nobody watches. First the flows that left their usual range
- * (Needs a look), then what came out. A flow stays under Needs a look
- * until it is back in its range, or until you say you looked at it. What
- * is new since your last look says so. Before an agent is ready, Get
- * started sits on top.
- */
 export function HomePage() {
 	const now = useNow(60_000);
 	const summary = useQuery(dashboardQueries.summary());
 	const projects = useQuery(projectQueries.list());
 	const watch = summary.data?.watch;
-	// The flow stays while the Sheet closes, so its body does not go blank.
 	const [sheet, setSheet] = useState<{ key: string; open: boolean }>();
 
 	const showing = useMemo(
@@ -80,7 +70,6 @@ export function HomePage() {
 		projects.data?.find((project) => project.id === projectId)?.name;
 	const idsOf = (flow: WatchedFlow) =>
 		flow.signals.map((signal) => signalId(flow.key, signal));
-	// A flow is looked at when you looked at each of its signals.
 	const isLooked = (flow: WatchedFlow) =>
 		idsOf(flow).every((id) => looked[id] !== undefined);
 	const isNew = (flow: WatchedFlow) =>
@@ -89,7 +78,6 @@ export function HomePage() {
 	const open = watch?.flows.filter((flow) => !isLooked(flow)) ?? [];
 	const lookedAt = watch?.flows.filter(isLooked) ?? [];
 	const fresh = open.filter(isNew).length;
-	// The flows that showed at your last look and show no more.
 	const back = [
 		...new Map(
 			(before?.shown ?? [])
@@ -325,7 +313,6 @@ export function HomePage() {
 	);
 }
 
-/** The heading: how many flows need a look, and how many of them are new. */
 function headline(open: number, fresh: number, cameBack: boolean): string {
 	if (open === 0) return "Every flow did its work.";
 	const need = (count: number) => (count === 1 ? "flow needs" : "flows need");
@@ -336,7 +323,6 @@ function headline(open: number, fresh: number, cameBack: boolean): string {
 	return `${fresh === 0 ? "No" : fresh} new ${need(fresh)} a look. ${still} still ${still === 1 ? "does" : "do"}.`;
 }
 
-/** The project of a report: over all projects its group is the project's name. */
 function projectNameOf(
 	report: FlowReport,
 	projectName: (projectId: string) => string | undefined,
@@ -344,7 +330,6 @@ function projectNameOf(
 	return projectName(report.key.split("/")[0] ?? "") ?? report.group;
 }
 
-/** One report: its flow, when its run ended, and the start of its text. It opens the run at the report. */
 function ReportItem({
 	report,
 	now,

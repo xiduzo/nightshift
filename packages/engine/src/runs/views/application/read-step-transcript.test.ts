@@ -5,8 +5,6 @@ import type { TranscriptEntry } from "../../../log";
 import { viewsPorts } from "../test-support";
 import { readStepTranscript } from "./read-step-transcript";
 
-/** A step's saved transcript for an actor, over a database in memory. */
-
 const SPACE = "space-1";
 const ADA = { personId: "person-ada", door: "session" as const };
 
@@ -18,7 +16,6 @@ const entry = (seq: number): TranscriptEntry => ({
 	event: { type: "command-output", stream: "stdout", text: `${seq}` },
 });
 
-/** A run with one step that ended. The peers hold two entries of it, this computer one. */
 async function setup() {
 	const asked: string[] = [];
 	const ports = await viewsPorts({

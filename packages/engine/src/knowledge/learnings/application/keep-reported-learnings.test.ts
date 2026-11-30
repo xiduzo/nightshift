@@ -3,8 +3,6 @@ import type { AgentEvent } from "@nightshift/agents/types";
 import { keepReportedLearnings } from "./keep-reported-learnings";
 import type { ProposeLearnings } from "./propose-learnings";
 
-/** The use case keepReportedLearnings, on in-memory adapters. Twin of "keepReported" in `learnings.test.ts`. */
-
 async function* eventsOf(events: AgentEvent[]): AsyncGenerator<AgentEvent> {
 	yield* events;
 }
@@ -35,7 +33,6 @@ describe("keepReportedLearnings", () => {
 		expect(proposed).toEqual([
 			{ projectId: "p1", step, notes: [{ text: "Run make first." }] },
 		]);
-		// With the flow of the run: each note is proposed for it.
 		const scope = { kind: "flow", flow: "nightly" } as const;
 		await seenOf(
 			keep({ events: eventsOf(events), projectId: "p1", step, scope }),

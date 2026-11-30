@@ -17,13 +17,6 @@ import { removeProject } from "./application/remove-project";
 import { renameProject } from "./application/rename-project";
 import { useProjectFolder } from "./application/use-project-folder";
 
-/**
- * The wiring of a person's requests about the Projects: it binds each
- * use case to the shared ports (`keep`) and to the ports other verticals
- * fill. It builds no adapter of its own.
- */
-
-/** What the engine gives the catalog. */
 export type CatalogDeps = Keep & {
 	access: Pick<Access, "openSpace">;
 	projectLog: ProjectLog;
@@ -31,27 +24,18 @@ export type CatalogDeps = Keep & {
 	repos: Repos;
 	directory: ProjectDirectory;
 	spaceHolds: SpaceHolds;
-	/** The relay to the Hosts, when this computer has one. */
 	relay?: HostRelay;
 	ids: NewIds;
 	runs: ProjectRuns;
 };
 
-/** The use cases of the catalog, bound to their ports. */
 export type Catalog = {
-	/** The projects of the Space, with their Clones. */
 	listProjects: ReturnType<typeof listProjects>;
-	/** Adds a folder on this computer as a project of the Space. */
 	addProject: ReturnType<typeof addProject>;
-	/** Adds a project without a folder to the Space. */
 	addProjectWithoutFolder: ReturnType<typeof addProjectWithoutFolder>;
-	/** Makes a folder on this computer the folder of a project. */
 	useProjectFolder: ReturnType<typeof useProjectFolder>;
-	/** Gives a project a new name. */
 	renameProject: ReturnType<typeof renameProject>;
-	/** Removes a project from the Space. */
 	removeProject: ReturnType<typeof removeProject>;
-	/** The branches of a project's folder here. */
 	listBranches: ReturnType<typeof listBranches>;
 };
 

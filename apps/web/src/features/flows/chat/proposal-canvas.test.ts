@@ -32,7 +32,6 @@ const draft: Flow = flowSchema.parse({
 	],
 });
 
-/** The draft with a change, on a deep copy. */
 function proposed(change: (flow: Flow) => void): Flow {
 	const copy = structuredClone(draft);
 	change(copy);
@@ -64,7 +63,6 @@ describe("proposalCanvas", () => {
 			e2: "removed",
 			e3: "added",
 		});
-		// The ghosts come after the proposal's own nodes and edges.
 		expect(canvas.flow.nodes.map((node) => node.id)).toEqual([
 			"build",
 			"check",

@@ -25,11 +25,6 @@ import { FileIcon, PaperclipIcon, XIcon } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { formatSize } from "@/shared/format";
 
-/**
- * The files a person adds to an answer: picked or dropped, shown as tiles,
- * each with a remove button. `problem` says when they are too many or too
- * large to send. `read` gives them as the answer takes them.
- */
 export function useAnswerFiles() {
 	const [files, setFiles] = useState<File[]>([]);
 	const bytes = files.reduce((sum, file) => sum + file.size, 0);
@@ -45,7 +40,6 @@ export function useAnswerFiles() {
 		add: (more: readonly File[]) =>
 			setFiles((current) => [
 				...current,
-				// The same file twice is one file.
 				...more.filter(
 					(file) =>
 						!current.some(
@@ -59,7 +53,6 @@ export function useAnswerFiles() {
 		remove: (file: File) =>
 			setFiles((current) => current.filter((one) => one !== file)),
 		clear: () => setFiles([]),
-		/** The files as the answer takes them, or undefined when there are none. */
 		read: async (): Promise<AnswerFile[] | undefined> =>
 			files.length === 0 ? undefined : Promise.all(files.map(answerFileOf)),
 	};
@@ -67,7 +60,6 @@ export function useAnswerFiles() {
 
 export type AnswerFiles = ReturnType<typeof useAnswerFiles>;
 
-/** One file as base64, without the `data:` prefix. */
 function answerFileOf(file: File): Promise<AnswerFile> {
 	return new Promise((resolve, reject) => {
 		const reader = new FileReader();
@@ -85,10 +77,6 @@ function answerFileOf(file: File): Promise<AnswerFile> {
 	});
 }
 
-/**
- * The Files field of an answer: a button that picks files, a drop on the
- * field, and a tile per file. An image shows inline.
- */
 export function AnswerFilesField({
 	files,
 	disabled,
@@ -145,7 +133,6 @@ export function AnswerFilesField({
 				aria-describedby={`${id}-hint`}
 				onChange={(event) => {
 					files.add([...(event.target.files ?? [])]);
-					// The same file may be picked again after a remove.
 					event.target.value = "";
 				}}
 			/>
@@ -169,7 +156,6 @@ export function AnswerFilesField({
 	);
 }
 
-/** One picked file: its preview or kind, its name and size, and a remove button. */
 function PickedFile({
 	file,
 	disabled,

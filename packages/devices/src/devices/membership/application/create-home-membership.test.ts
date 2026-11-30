@@ -5,13 +5,10 @@ import { MERGE_WORDS, SPLIT_WORDS } from "../domain/words";
 import { home } from "../test-support";
 import { createHomeMembership } from "./create-home-membership";
 
-/** The membership of a home Host, with the record over a database in memory. */
-
 async function setUp() {
 	const { deps, world } = await home();
 	const membership = createHomeMembership(deps);
 	const merges = async () => (await world.merges()).map((row) => row.state);
-	/** A merge into the Host that stopped at `planned`. */
 	async function planned(hostId = "host") {
 		await world.record.merges.plan({
 			fromSpace: "own",
@@ -21,13 +18,11 @@ async function setUp() {
 			backup: "/b",
 		});
 	}
-	/** What a join shows. */
 	async function steps(signal?: AbortSignal, hostId = "host") {
 		const seen: unknown[] = [];
 		for await (const step of membership.joined(hostId, signal)) seen.push(step);
 		return seen;
 	}
-	/** Lets `keepFinishing` run: a while, or until `done`. */
 	async function finishing(done?: () => boolean | Promise<boolean>) {
 		const stop = new AbortController();
 		membership.keepFinishing(stop.signal, 5);
@@ -37,7 +32,6 @@ async function setUp() {
 	return { deps, world, membership, merges, planned, steps, finishing };
 }
 
-/** Runs `work` without its lines on the console. */
 async function quietly<T>(work: () => Promise<T>): Promise<T> {
 	const error = console.error;
 	console.error = () => {};
@@ -48,13 +42,11 @@ async function quietly<T>(work: () => Promise<T>): Promise<T> {
 	}
 }
 
-/** Waits a while, or until `done`: the test fails when it never comes. */
 async function pass(done?: () => boolean | Promise<boolean>) {
 	const end = performance.now() + (done ? 2_000 : 40);
 	while (performance.now() < end && !(await done?.())) await tick();
 	if (done) expect(await done()).toBe(true);
 }
-/** Lets what waits for nothing go on. */
 const tick = () => new Promise((resolve) => setTimeout(resolve, 1));
 
 describe("one step at a time", () => {
@@ -160,7 +152,6 @@ describe("the merge on join", () => {
 			state: "pushed",
 		});
 		expect(await world.merges()).toHaveLength(1);
-		// What the person chose when it started stays.
 		expect(world.asked[0]?.join).toEqual([]);
 	});
 });
@@ -278,7 +269,6 @@ describe("leaving", () => {
 		expect(world.hosts[0]?.revokedAt).not.toBeNull();
 		expect(await world.personalSpaces.personalId("ada")).toBe("theirs");
 
-		// It is done by itself once the run is.
 		const stop = new AbortController();
 		membership.keepFinishing(stop.signal, 5);
 		await pass();
@@ -346,7 +336,6 @@ describe("when a Host removes this computer's access", () => {
 		expect(await membership.revoked({ role: "home" })).toBeNull();
 		expect(await merges()).toEqual([]);
 
-		// Its Host is not on record any more: another is the home Host now.
 		world.hosts = world.hosts.map((h) => ({ ...h, revokedAt: null }));
 		await planned("unknown");
 		expect(await membership.revoked({ role: "home" })).toBeNull();
@@ -356,7 +345,6 @@ describe("when a Host removes this computer's access", () => {
 });
 
 describe("a split that waits", () => {
-	/** A leave whose batch failed: the split is planned. */
 	async function waiting() {
 		const at = await setUp();
 		const { world, membership } = at;
@@ -411,7 +399,6 @@ describe("a split that waits", () => {
 		expect(seen).toMatchObject([{ kind: "merge-preview" }, { kind: "merged" }]);
 		expect((await world.splits()).map((s) => s.state)).toEqual(["done"]);
 		expect(world.projects.map((p) => p.spaceId)).toEqual(["there"]);
-		// Its Projects left the first Host's Space for its own, then for the second's.
 		expect((await world.merges()).map((m) => m.fromSpace)).toEqual(["fresh"]);
 	});
 
@@ -516,7 +503,6 @@ describe("going on with what stopped", () => {
 		await merging;
 		await tick();
 
-		// The merge's own reads: no attempt waited behind it.
 		const alone = await setUp();
 		let own = 0;
 		const unfinishedAlone = alone.world.record.unfinished;

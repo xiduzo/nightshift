@@ -1,82 +1,46 @@
 import { personalSpaceName } from "@nightshift/auth";
 import type { ListedSpace } from "../contract";
 
-/**
- * What a Host's list of Spaces means for this Replica: the rule of
- * `HostSpaces.update`, without the database. `update` reads the state
- * once, and applies the changes in their order.
- */
-
-/** A Space as this Replica keeps it for a Host (a `host_space` row). */
 export type KeptHostSpace = {
 	spaceId: string;
 	hostId: string;
 	name: string;
 	role: string;
 	personal: boolean;
-	/**
-	 * This computer's Person left the Space: the Host stopped listing it.
-	 * Only the Host of the row may bring it back.
-	 */
 	left: boolean;
 };
 
-/** The membership of this computer's Person in a Space here. */
 export type HostSpaceMembership = {
-	/** Null for a membership that an earlier change of the same list adds. */
 	id: string | null;
 	role: string;
 };
 
-/** The state that one list of a Host is read against. */
 export type HostSpaceState = {
 	host: { id: string; name: string };
-	/** The Spaces the Host lists, in its order. */
 	listed: readonly ListedSpace[];
-	/** The kept rows of the listed Spaces, and every kept row of this Host. */
 	kept: readonly KeptHostSpace[];
-	/** The listed Spaces that this Replica has a Space row for. */
 	own: ReadonlySet<string>;
-	/** The memberships of this computer's Person in the listed Spaces, by Space. */
 	memberships: ReadonlyMap<string, HostSpaceMembership>;
-	/** This computer's personal Space here, if any. */
 	ownPersonal: string | null;
 };
 
-/** What a membership of a listed Space needs. */
 export type MembershipChange =
 	| { kind: "add"; role: string }
 	| { kind: "role"; membershipId: string | null; role: string };
 
-/** One change to this Replica's copy of a Host's Spaces. */
 export type HostSpaceChange =
 	| {
-			/** Keep the listed Space as the Host's: its row, its name here, the membership. */
 			kind: "take";
 			space: KeptHostSpace;
 			membership: MembershipChange | null;
 	  }
 	| {
-			/** The Host no longer lists these Spaces: the membership ends, the rows stay, marked left. */
 			kind: "leave";
 			spaceIds: string[];
 	  };
 
-/**
- * The changes that a Host's list makes here, in order. A Space of this
- * Replica's own, or one another Host keeps or kept, is never taken. A
- * Space this computer left comes back only through its own Host. A
- * listed Space with no row here is taken as new only when this Replica
- * has no Space of that id. So a Space left before its Host was known
- * stays out. A personal
- * Space is "Personal" when it is this computer's own, else named after
- * its Host. A Space listed as before changes nothing. A Space of this
- * Host that the list leaves out loses the membership, and its row is
- * marked left.
- */
 export function hostSpaceChanges(state: HostSpaceState): HostSpaceChange[] {
 	const { host } = state;
-	// The state as the changes before leave it, for a Space listed twice.
 	const kept = new Map(state.kept.map((row) => [row.spaceId, row]));
 	const memberships = new Map(state.memberships);
 	const changes: HostSpaceChange[] = [];

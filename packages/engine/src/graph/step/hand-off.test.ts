@@ -18,12 +18,6 @@ import {
 	testDevice,
 } from "../../testing/test-support";
 
-/**
- * A Hand-off that fails is a fact of the step it fails: `StepEnded`
- * says which side failed (`handOffFailed`). The error keeps its words for
- * a person, and no reader looks in them.
- */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -32,10 +26,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/**
- * one (on the run's Device) → two (on Device b). The run's work moves to
- * b before two: `fails` names the side of the Hand-off that refuses.
- */
 async function handOff(fails: HandOffFailure) {
 	const h = await startRun(
 		sandbox,

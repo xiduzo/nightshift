@@ -2,7 +2,6 @@ import * as SecureStore from "expo-secure-store";
 
 import type { FollowedRun, FollowedRunStore } from "./follow";
 
-/** The SecureStore key of the runs this phone follows on the lock screen. */
 const KEY = "nightshift.glance.followed";
 
 let runs: readonly FollowedRun[] = [];
@@ -25,10 +24,6 @@ function isFollowedRun(value: unknown): value is FollowedRun {
 	);
 }
 
-/**
- * Reads the followed runs from the phone once, so the app takes up the
- * Live Activities and notifications it showed before it closed.
- */
 export function loadFollowedRuns(): Promise<void> {
 	loaded ??= SecureStore.getItemAsync(KEY)
 		.then((text) => {
@@ -42,7 +37,6 @@ export function loadFollowedRuns(): Promise<void> {
 	return loaded;
 }
 
-/** The followed runs of this phone, kept in SecureStore. */
 export const followedRuns: FollowedRunStore & {
 	subscribe(listener: () => void): () => void;
 } = {

@@ -3,14 +3,12 @@ import { join } from "node:path";
 
 const fixture = join(import.meta.dir, "fixtures", "timers-after-error.ts");
 
-/** Runs the fixture under `bun --hot`, as `bun run dev` runs the daemon. */
 async function run(env: { GUARD?: "log" | "exit"; ERROR: string }) {
 	const child = Bun.spawn([process.execPath, "--hot", fixture], {
 		env: { ...process.env, ...env },
 		stdout: "pipe",
 		stderr: "pipe",
 	});
-	// Dead timers never end the fixture: stop it after a while.
 	const stop = setTimeout(() => child.kill("SIGKILL"), 5_000);
 	const [stdout, stderr, code] = await Promise.all([
 		new Response(child.stdout).text(),

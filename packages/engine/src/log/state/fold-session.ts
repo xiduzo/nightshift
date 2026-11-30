@@ -3,8 +3,6 @@ import type { Draft } from "./draft";
 import { settle } from "./fold-step";
 import type { DerivedSession } from "./run-state";
 
-/** What an event of a session means for the run state (`fold-run.ts`). */
-
 export function applySessionEvent(
 	run: Draft,
 	e: LoggedEvent,
@@ -56,7 +54,6 @@ export function applySessionEvent(
 	run.steps.set(step.id, settle({ ...step, sessions }));
 }
 
-/** The index of the step's latest opening, or null when the log has no such step. */
 function openingOf(run: Draft, stepId: string | null): number | null {
 	const step = stepId ? run.steps.get(stepId) : undefined;
 	return step ? step.openings.length - 1 : null;

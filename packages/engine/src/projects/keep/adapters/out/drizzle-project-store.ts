@@ -7,12 +7,6 @@ import type { ProjectStore } from "../../application/ports";
 import type { ProjectRecord, ProjectsHere } from "../../domain/project";
 import { projectRowsOf, spaceProjectRows } from "./drizzle-project-rows";
 
-/**
- * The folder of a project's Clone on this computer (the Replica's own
- * Device, `selfId`), or null: what `localDevice` works in. With a Space, a
- * project of another Space has none. Null too when this computer has no
- * Device yet.
- */
 export function clonePathOf(
 	db: Database,
 	selfId: () => Promise<string | null>,
@@ -36,11 +30,6 @@ export function clonePathOf(
 	};
 }
 
-/**
- * Whether a project has no folder (ADR 22): no Device has a Clone of it,
- * so what works for it here works in a folder of its own. False for a
- * project this Replica does not know, or that a person removed.
- */
 export function withoutFolderOf(
 	db: Database,
 ): (projectId: string) => Promise<boolean> {
@@ -53,11 +42,9 @@ export function withoutFolderOf(
 	};
 }
 
-/** Only the Space's projects; every Space's without one (background work). */
 const inSpace = (spaceId: string | undefined) =>
 	spaceId === undefined ? undefined : eq(project.spaceId, spaceId);
 
-/** The condition of `ProjectStore.here`: every part given must hold. */
 function hereWhere(filter: ProjectsHere): SQL | undefined {
 	const parts: SQL[] = [];
 	if (filter.path !== undefined) parts.push(eq(clone.path, filter.path));
@@ -72,20 +59,14 @@ function hereWhere(filter: ProjectsHere): SQL | undefined {
 	return parts.length === 1 ? parts[0] : and(...parts);
 }
 
-/** The statements leave as the opaque batch the ports name (G2). */
 const batchOf = (...statements: unknown[]) => statements as unknown as RowBatch;
 
-/**
- * `ProjectStore` over drizzle: the `project` and `clone` rows. `deviceId`
- * is this computer's Device: the Clone "here" is its Clone.
- */
 export function drizzleProjectStore(deps: {
 	db: Database;
 	deviceId(): Promise<string>;
 }): ProjectStore {
 	const { db } = deps;
 
-	/** Projects with a Clone on this computer, with its path, removed ones too. */
 	async function withClone(where: SQL | undefined) {
 		const deviceId = await deps.deviceId();
 		return db

@@ -18,18 +18,13 @@ import { CopyIcon } from "lucide-react";
 import { toast } from "sonner";
 import { SERVER_URL } from "@/shared/api";
 
-/** What the webhook part of the schedule form edits. */
 export type WebhookForm = {
-	/** The secret's name, without `${…}`. */
 	secret: string;
-	/** The JSONata rule, or "" for every webhook. */
 	when: string;
 	signal: { on: boolean; name: string; key: string };
-	/** GitHub's pull request and push events score the runs that opened those pull requests. */
 	scorePullRequests: boolean;
 };
 
-/** The address a schedule's webhook goes to, on the Night Shift this page talks to. */
 export function webhookAddress(projectId: string, scheduleId: string): string {
 	return `${SERVER_URL}${webhookPath(projectId, scheduleId)}`;
 }
@@ -43,7 +38,6 @@ async function copyAddress(address: string) {
 	}
 }
 
-/** The address to paste into the sender, with a copy button. */
 export function WebhookAddress({
 	id,
 	address,
@@ -79,11 +73,6 @@ export function WebhookAddress({
 	);
 }
 
-/**
- * The webhook of a schedule: its address, the secret the sender proves it
- * knows, an optional rule, the signal it sends to waiting runs, and
- * whether it scores runs by their pull requests.
- */
 export function WebhookFields({
 	idPrefix,
 	address,

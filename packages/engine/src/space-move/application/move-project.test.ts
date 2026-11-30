@@ -6,9 +6,6 @@ import { STILL_RUNNING } from "../domain/move";
 import { spaceMovePorts } from "../test-support";
 import { moveProject } from "./move-project";
 
-/** The use case moveProject, over a database in memory. */
-
-/** `app` in Space `from`, with run r1. Spaces `from` and `to`. */
 async function seeded() {
 	const ports = await spaceMovePorts();
 	for (const id of ["from", "to"]) {

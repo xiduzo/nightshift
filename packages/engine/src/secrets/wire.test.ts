@@ -13,12 +13,6 @@ import {
 } from "./scopes/adapters/out/in-memory-neighbours";
 import { wireSecrets } from "./wire";
 
-/**
- * The stop rules of the secrets slice, through the wire over a real
- * Device document: a value never reaches the document, the log or a
- * reply, and a read fails closed.
- */
-
 const ADA: PersonActor = { personId: "ada", door: "session" };
 const VALUE = "v4lue-that-must-not-leak";
 const RUN = { spaceId: "space-1", projectId: "app", runId: "run-1" };
@@ -44,7 +38,6 @@ async function wired() {
 	return { document, computer, personal, projects, secrets };
 }
 
-/** Every byte of the document, as text. */
 const documentText = (document: { doc: Y.Doc }) =>
 	new TextDecoder().decode(Y.encodeStateAsUpdate(document.doc));
 
@@ -123,7 +116,6 @@ describe("a read fails closed", () => {
 		personal.secrets.set("TOKEN", { value: VALUE, setAt: 1 });
 		expect(await secrets.readSecret({ name: "TOKEN" })).toBe(VALUE);
 		personal.fail(new Error("offline"));
-		// The environment has TOKEN, and the read still gives nothing.
 		expect(await secrets.readSecret({ name: "TOKEN" })).toBeUndefined();
 		expect(await secrets.readSecretEnv({ names: ["TOKEN"] })).toEqual({
 			ok: false,

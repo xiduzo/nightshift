@@ -3,8 +3,6 @@ import type { WaitingLearning } from "../domain/waiting";
 import { listProjectLearnings } from "./list-project-learnings";
 import type { ListWaitingLearnings } from "./list-waiting-learnings";
 
-/** The use case listProjectLearnings, with the bound `listWaitingLearnings` in memory. */
-
 const learning = (id: string, proposedAt: number): WaitingLearning => ({
 	id,
 	runId: "run-1",
@@ -35,7 +33,6 @@ describe("listProjectLearnings", () => {
 			["b", "p1"],
 			["old", "p1"],
 		]);
-		// Each project once, with no `onlyHere`: the Host may be asked.
 		expect(asked).toEqual([
 			{ projectId: "p1" },
 			{ projectId: "p2" },

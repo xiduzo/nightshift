@@ -6,8 +6,6 @@ import {
 	START_TOO_LONG,
 } from "./start-deadline";
 
-/** The deadline of a start: a start that hangs gives up, and says so. */
-
 describe("beforeDeadline", () => {
 	test("gives what the work gives when it settles in time", async () => {
 		expect(await beforeDeadline(1_000, async () => "started")).toBe("started");

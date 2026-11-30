@@ -33,47 +33,6 @@ import {
 import type { Parked, RunStateValues } from "../../state";
 import { CallCut, type OpenStep } from "../../step";
 
-/**
- * What a Call node does, once and per element: running a called flow as a
- * subgraph of the node and reading how it ended (design rule 6).
- *
- * The body is compiled once per node (`bodyGraph`) and invoked with the
- * node's config passed through, so it checkpoints under the node's task
- * namespace and an interrupt inside it resumes inside it. The body's own
- * `StepContext` is the caller's with `flow` and `flowName` replaced,
- * `signal` the Call step's own, and `placement.deviceFor` when the Subflow
- * names a computer.
- *
- * How a body ends, in the walk's terms (`ScopeEnd` in engine.ts):
- *
- * - `finished`: the body reached a chosen end (`state.ended`). An End node
- *   gives its `result` and its message as `reason`: a `failed` End fails
- *   the Call step (`fail`) or the element (`ItemEnded failed`).
- * - `failed`: a body step ended `fail`/`needs-input` with no edge, errored,
- *   or exhausted its edge: the body parked at that step (rule 2), with
- *   the code of its park (`_OTHER` for a checkpoint without one). The park
- *   is swallowed here, because today a failed body fails the Call step
- *   (`fail`) or the element (`ItemEnded failed`) and the walk goes on; the
- *   body's namespace is left parked and is never invoked again (the next
- *   invoke of the node is a new task, so a new namespace).
- * - `stopped`: a person stopped the run, or the stop time or a stop after
- *   the step fired inside the body. The caller ends its step `stopped` and
- *   rethrows the interrupt, so the run parks; a resume lands back inside.
- * - `cut`: the Call step's own signal stopped the body (`callStopped`):
- *   another branch won a `first` Join, or the Call ran past its time
- *   budget. The body's steps watch that signal, not only the run's, so
- *   they end `stopped` at once, and the body parks nothing: its node
- *   throws `CallCut` (`compileFlow`). The caller ends its step as
- *   `abortEnd` says and the walk goes on. The run does not end as a
- *   person's stop, also when the daemon dies before the Call's end: the
- *   Call taken up again runs its body on.
- * - `aborted`: the body parked `failed` before a step started (the step
- *   cap). The caller ends its step `error` and rethrows.
- * - `paused`: a wait or a Gate inside the body. The caller leaves its step
- *   open and rethrows.
- */
-
-/** The caller's run fields a body reads differently, and `due_at`, which a body's own state lacks. */
 export type BodyRun = {
 	branch: string;
 	base_branch: string;
@@ -86,22 +45,16 @@ export type BodyEnd =
 			kind: "finished";
 			node: FlowNode;
 			outcome: Outcome;
-			/** The result of the End node the body ended at, else undefined. */
 			result?: RunResult;
-			/** The reason of the chosen end: an End node's message. */
 			reason: string | null;
-			/** The report of the End node the body ended at, when it gave one. */
 			report?: string;
-			/** The body's node outputs, from its final state. */
 			nodes: NodeOutputs;
-			/** The body's variables, from its final state. */
 			vars: Record<string, JsonValue>;
 	  }
 	| { kind: "failed"; reason: string; endReason: RunEndReason }
 	| {
 			kind: "stopped";
 			reason: string | null;
-			/** The stop time stopped the body, not a person. */
 			atStopTime: boolean;
 			interrupt: GraphInterrupt;
 	  }
@@ -111,22 +64,8 @@ export type BodyEnd =
 
 export type BodyGraph = ReturnType<ReturnType<typeof compileFlow>["compile"]>;
 
-/** The signal the steps of each compiled body watch: that of the Call step that runs it now (`runBody`). */
 const watched = new WeakMap<BodyGraph, { signal: AbortSignal }>();
 
-/**
- * The called flow compiled for the caller's run, with its own `flow` and
- * `flowName`. A Subflow that names a computer (`device`) runs its steps
- * there: a body node that does not say where it runs (`placesItself`)
- * gets the Call node's Device, as the run's plan placed it. A Subflow
- * inside it asks the same `placement`, so the nearest one that names a
- * computer wins. The run's plan grouped the body's nodes on that Device,
- * so run start checked it has what they need (`planNodes`). Nothing else
- * is new: a step placed on another Device runs there as any placed
- * Command or Agent does, through the work relay, with the run's work
- * moved by a Hand-off (`readyDevice`), and it waits while that Device is
- * offline. Its knowledge is that Device's working copy, reconciled there.
- */
 export function bodyGraph(
 	ctx: StepContext,
 	caller: CallNode,
@@ -137,7 +76,6 @@ export function bodyGraph(
 			? ctx.placement
 			: {
 					...ctx.placement,
-					// A body step that moved goes on where it moved to, by its own fallbacks.
 					deviceFor: (node, run, movedTo) =>
 						movedTo
 							? ctx.placement.deviceFor(node, run, movedTo)
@@ -153,19 +91,12 @@ export function bodyGraph(
 		flowName: caller.flow,
 		callPath: [...ctx.callPath, caller.id],
 		placement,
-		// The body's steps stop with the Call step: a stop of the run, a
-		// branch that lost a `first` Join, or the Call's time budget.
 		signal: () => watch.signal,
 	}).compile();
 	watched.set(graph, watch);
 	return graph;
 }
 
-/**
- * Runs the body for the given inputs under the caller's config, with the
- * scope and the element's `run` fields in `configurable`. The body's steps
- * watch `signal`, the Call step's own.
- */
 export async function runBody(input: {
 	graph: BodyGraph;
 	called: Flow;
@@ -174,9 +105,7 @@ export async function runBody(input: {
 	config: LangGraphRunnableConfig;
 	scope: Scope;
 	run: BodyRun;
-	/** The caller's stop time, as `stopAtOf` reads it: the body checks the same one. */
 	stopAt: number | null;
-	/** The Call step's signal. */
 	signal: AbortSignal;
 }): Promise<BodyEnd> {
 	const watch = watched.get(input.graph);
@@ -245,11 +174,6 @@ export async function runBody(input: {
 	};
 }
 
-/**
- * The called flow's declared outputs, rendered in the body's own context:
- * from the node outputs and variables of a finished body's state, or from
- * the log for a body that failed (its state was never returned).
- */
 export async function bodyOutputs(
 	ctx: StepContext,
 	input: {
@@ -277,19 +201,6 @@ export async function bodyOutputs(
 	});
 }
 
-/**
- * What the outputs of a finished body promise (Q42): a body that finished
- * at a chosen end (not a `failed` End) gives the outputs of its flow held
- * to their types (`flowOutputsVerdict`).
- *
- * - An output that does not fit a type a person wrote or confirmed breaks
- *   the promise: `broken`, and the caller fails the step or the element.
- * - An output that does not fit a type Night Shift inferred lands a
- *   `shape` warning on the step, once per output and step (`seen`).
- * - An output without a type gets one from its value, which the Walker
- *   keeps on the called flow (`keepOutputTypes`), once per step. Not in a
- *   test run (ADR 27).
- */
 export async function typedOutputs(
 	ctx: StepContext,
 	step: Pick<OpenStep, "runState" | "warn">,
@@ -316,24 +227,18 @@ export async function typedOutputs(
 	return { kind: "holds", outputs: verdict.values };
 }
 
-/** What a step already did about its called flow's outputs: the outputs it warned about, whether it kept types. */
 export type OutputsSeen = { warned: Set<string>; kept: boolean };
 
 export function newOutputsSeen(): OutputsSeen {
 	return { warned: new Set(), kept: false };
 }
 
-/**
- * Why a body that ended at a `failed` End node failed: its message, else
- * which End node chose it.
- */
 export function failedEndReason(
 	ended: Extract<BodyEnd, { kind: "finished" }>,
 ): string {
 	return ended.reason ?? `The flow ended as failed at node "${ended.node.id}".`;
 }
 
-/** Whether the Call node has an edge on `stopped`: it wraps the run up after the stop time. */
 export function hasStoppedEdge(flow: Flow, node: FlowNode): boolean {
 	return flow.edges.some((e) => e.from === node.id && e.outcome === "stopped");
 }

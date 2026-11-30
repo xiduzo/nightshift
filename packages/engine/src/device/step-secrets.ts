@@ -8,35 +8,22 @@ import type { ExecEvent, SessionEvent, ToolResult } from "./types";
 import type { WebRequestResult } from "./web-request";
 import { unreachableNote } from "./words";
 
-/**
- * The secrets of one use on this computer: each job of a step (a session,
- * a command, a tool call, a web request) reads them here, and hides here
- * what comes back. Every value it read is hidden, so a job has no list of
- * its own. Which scopes a read asks is the Secret scope rule's
- * (`secretScopes`, ADR 13, ADR 18): this passes the facts of the use on.
- */
 export type StepSecrets = {
-	/** The facts of the use, for what reads its secrets itself (launchers, harnesses). */
 	readonly use: SecretUse;
-	/** The secrets by name, or why `subject` does not start: one is not saved here. */
 	env(
 		names: readonly string[],
 		subject: string,
 	): Promise<
 		{ ok: true; env: Record<string, string> } | { ok: false; message: string }
 	>;
-	/** One secret, or nothing when it is not saved here. */
 	one(name: string): Promise<string | undefined>;
-	/** The MCP servers of these connections, with their `${NAME}` filled in. */
 	servers(
 		connections: string[] | undefined,
 	): Promise<
 		| { ok: true; servers: Record<string, McpServerConfig> }
 		| { ok: false; message: string }
 	>;
-	/** Values that something else read for this use: hidden too. */
 	add(values: readonly string[] | undefined): void;
-	/** What comes back of the job, with every value as `•••`. */
 	hideText(text: string): string;
 	hideSession(events: AsyncIterable<SessionEvent>): AsyncIterable<SessionEvent>;
 	hideExec(events: AsyncIterable<ExecEvent>): AsyncIterable<ExecEvent>;
@@ -44,7 +31,6 @@ export type StepSecrets = {
 	hideRequest(result: WebRequestResult): WebRequestResult;
 };
 
-/** The secrets of one use, read from this computer's connections and secrets. */
 export function stepSecrets(
 	connections: DeviceConnectionsPort,
 	run: StepRun | undefined,
@@ -99,10 +85,6 @@ export function stepSecrets(
 	};
 }
 
-/**
- * Why a job does not start: secrets it names that this computer does not
- * have, and why when the Personal secrets could not be read.
- */
 function missingSecretsMessage(
 	missing: readonly string[],
 	found: Parameters<typeof unreachableNote>[0],
@@ -115,7 +97,6 @@ function missingSecretsMessage(
 	return `${subject} needs the ${noun} ${missing.join(", ")}, but ${isNot} not saved. Save ${it} on the Secrets page, or remove ${it} from the node.${unreachableNote(found)}`;
 }
 
-/** A tool call's result with the values masked: its message, its text, its data and the arguments. */
 function hiddenTool(result: ToolResult, mask: SecretMask): ToolResult {
 	if (result.kind === "refused") {
 		return { ...result, message: mask.text(result.message) };
@@ -139,13 +120,11 @@ function hiddenTool(result: ToolResult, mask: SecretMask): ToolResult {
 	};
 }
 
-/** An object with the values masked; nothing when it is a value as a whole. */
 function hiddenFields<T extends object>(fields: T, mask: SecretMask): T | null {
 	const hidden = mask.json(fields);
 	return typeof hidden === "object" ? (hidden as T) : null;
 }
 
-/** A request's result with the values masked: its messages, headers and body. */
 function hiddenRequest(
 	result: WebRequestResult,
 	mask: SecretMask,
@@ -159,7 +138,6 @@ function hiddenRequest(
 		response: {
 			...response,
 			statusText: mask.text(response.statusText),
-			// A header keeps its name: the step reads it by that.
 			headers: mask.json(response.headers, "values") as Record<string, string>,
 			body: mask.json(response.body) as JsonValue,
 		},

@@ -7,18 +7,15 @@ import { MAX_STEP_NOTE_CHARS, MAX_STEP_NOTES, stepNotes } from "./step-notes";
 const DAY = 86_400_000;
 const NOV_1 = parseInstant("2026-11-01T00:00:00Z");
 
-/** A kept note as `formatPersonNote` writes it, on a day of November 2026. */
 const kept = (text: string, day: number) =>
 	`- ${text}\n  Kept by Ada on 2026-11-${String(day).padStart(2, "0")}.\n`;
 
-/** A kept file of the project, by its name. */
 const file = (name: string, text: string, changedAt = NOV_1): KeptNoteFile => ({
 	path: `learnings/accepted/${name}`,
 	text,
 	changedAt,
 });
 
-/** The notes a step gets of one scope with these files. */
 const picked = (...files: KeptNoteFile[]) =>
 	stepNotes([keptNoteItems("p1", files)]);
 const texts = (...files: KeptNoteFile[]) =>

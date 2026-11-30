@@ -9,12 +9,6 @@ import { inMemoryStarters } from "./in-memory-starters";
 import { readStarters } from "./read-starters";
 import { startersContract } from "./starters.contract";
 
-/**
- * The contract of `Starters`, on both adapters. The real side runs on
- * libsql in memory: the Persons in `user`, a run's row and its
- * `RunStarted` in the run log.
- */
-
 startersContract("in memory", async () => {
 	const starters = inMemoryStarters("Mac mini");
 	return {

@@ -5,15 +5,8 @@ import { inMemoryStartPorts } from "../adapters/out/in-memory-start-ports";
 import { PinNotHereError } from "../domain/test-run";
 import { startRunOnHost } from "./start-run-on-host";
 
-/**
- * The start of a run on the Host that keeps the Space, on in-memory
- * adapters. A test run's pins go as refs (ADR 27): this computer reads
- * them in its own log first, and the Host reads them again in its own.
- */
-
 const NOT_ARRIVED = "The run started. It shows in the run list in a moment.";
 
-/** This computer's log has a run of `project-1` in `space-team` whose `fetch` step ended. */
 function onHost() {
 	const ports = inMemoryStartPorts();
 	ports.runs.seed("run-earlier", {
@@ -53,7 +46,6 @@ describe("a start on the Host", () => {
 				input: { projectId: "project-1", flowName: "watch", test: marks },
 			}),
 		).rejects.toThrow(NOT_ARRIVED);
-		// The outputs stay here: the Host reads them in its own log.
 		expect(ports.hosts.started).toEqual([
 			{
 				projectId: "project-1",
@@ -78,7 +70,6 @@ describe("a start on the Host", () => {
 		await expect(lost).rejects.toThrow(
 			'Night Shift cannot find the output you pinned on "fetch". Pin a newer output.',
 		);
-		// A run of another Space is as good as gone.
 		await expect(
 			start({
 				spaceId: "space-other",

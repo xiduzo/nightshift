@@ -36,18 +36,12 @@ async function migrated(url: string): Promise<Database> {
 	return db;
 }
 
-/**
- * Every object in the order of their making. Not the counters of
- * AUTOINCREMENT, which SQLite makes with the first table that asks one:
- * `contents` has their rows.
- */
 const objects = (db: Database) =>
 	rows(
 		db,
 		"SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name <> 'sqlite_sequence' ORDER BY rowid",
 	);
 
-/** Every row of every table, SQLite's own too. */
 async function contents(db: Database) {
 	const all: Record<string, Record<string, unknown>[]> = {};
 	const tables = await rows<{ name: string }>(
@@ -62,7 +56,6 @@ async function contents(db: Database) {
 
 const UUID = /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
 
-/** The instants and the ids, which differ per database: an id by its first place. */
 function comparable(value: unknown): unknown {
 	const ids: string[] = [];
 	const text = JSON.stringify(value, (key, item: unknown) =>
@@ -79,11 +72,9 @@ function comparable(value: unknown): unknown {
 	);
 }
 
-/** The time of this test run, not the day that names a migration. */
 const isNow = (item: unknown) =>
 	typeof item === "number" && Math.abs(now() - item) < 10 * 60_000;
 
-/** Each setting of the connection and the file that SQLite names. */
 async function pragmas(db: Database) {
 	const names = await rows<{ name: string }>(
 		db,
@@ -91,8 +82,6 @@ async function pragmas(db: Database) {
 	);
 	const all: Record<string, unknown> = {};
 	for (const { name } of names) all[name] = await rows(db, `PRAGMA ${name}`);
-	// Counts of the edits and pages of the making, the path of the file, and
-	// the tables in no order: `objects` has them.
 	for (const name of [
 		"data_version",
 		"schema_version",

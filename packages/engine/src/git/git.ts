@@ -1,72 +1,37 @@
 import { findProgram } from "@nightshift/agents/types";
 import { Refusal } from "@nightshift/refusal";
 
-/**
- * The git port. Every `git` and `xcode-select` process the engine starts
- * goes through a `Git`: run worktrees, the git setup of a project folder,
- * a project's remote and the branches of a clone. `systemGit()` is the
- * adapter over the programs on this computer (`Bun.spawn`). A test passes
- * its own `Git` where it does not want a real git.
- */
-
-/** What one git command gave back. The output is trimmed. */
 export type GitResult = {
 	exitCode: number;
 	stdout: string;
 	stderr: string;
-	/** The command ran past its `timeoutMs` and was stopped. */
 	timedOut?: boolean;
-	/** The output reached `maxOutputBytes`: `stdout` ends there, and the command was stopped. */
 	cut?: boolean;
 };
 
-/** How to run one git command. */
 export type GitRunOptions = {
-	/** Variables on top of this computer's environment. */
 	env?: Record<string, string>;
-	/** Stops the command after this many milliseconds. Default: no limit. */
 	timeoutMs?: number;
-	/** Keeps at most this many bytes of the output, then stops the command. Default: no limit. */
 	maxOutputBytes?: number;
-	/** What the command reads. Default: nothing. */
 	input?: string;
 };
 
-/**
- * What starting the git installer did.
- * - `started`: the system's installer window is open (macOS).
- * - `command`: run this in a terminal. Night Shift never runs `sudo`.
- * - `manual`: no installer found; the download page.
- */
 export type GitInstall =
 	| { kind: "started" }
 	| { kind: "command"; command: string }
 	| { kind: "manual"; url: string };
 
 export type Git = {
-	/**
-	 * Runs git in `cwd`. Throws `GitNotInstalledError` when git cannot
-	 * start, so that a missing git does not read as "not a repository".
-	 */
 	run(cwd: string, args: string[], options?: GitRunOptions): Promise<GitResult>;
-	/** The git version, or null when git is not on this computer. */
 	probe(): Promise<string | null>;
-	/** The `install-git` fix. Never installs anything without the system's own prompt. */
 	install(): Promise<GitInstall>;
 };
 
-/** The `install-git` fix alone (`Git.install`). */
 export type GitInstaller = Pick<Git, "install">;
 
-/** What a person reads when a git command fails. The command and its output go to the log. */
 const GIT_FAILED =
 	"A git command failed in the project folder. Night Shift saved the details.";
 
-/**
- * A git command failed. A failure, not a refusal: its message is plain
- * words, and the command, its exit code and its error output stay on the
- * error for the log.
- */
 export class GitError extends Error {
 	constructor(
 		readonly args: readonly string[],
@@ -78,7 +43,6 @@ export class GitError extends Error {
 	}
 }
 
-/** Git is not on this computer: the `git` program cannot start. */
 export class GitNotInstalledError extends Refusal {
 	constructor() {
 		super(
@@ -89,7 +53,6 @@ export class GitNotInstalledError extends Refusal {
 	}
 }
 
-/** Runs git in `cwd` and returns its output. Throws `GitError` when git fails. */
 export async function gitOrThrow(
 	git: Git,
 	cwd: string,
@@ -102,7 +65,6 @@ export async function gitOrThrow(
 	return result.stdout;
 }
 
-/** Variables a git hook sets that would point git at the wrong repository. */
 const leakingGitVariables = [
 	"GIT_DIR",
 	"GIT_WORK_TREE",
@@ -113,7 +75,6 @@ const leakingGitVariables = [
 	"GIT_ALTERNATE_OBJECT_DIRECTORIES",
 ];
 
-/** This computer's environment without the variables of a git hook. */
 function gitEnv(): Record<string, string> {
 	const env: Record<string, string> = {};
 	for (const [key, value] of Object.entries(process.env)) {
@@ -132,12 +93,6 @@ async function runGit(
 	return runProcess(["git", ...args], cwd, options);
 }
 
-/**
- * Runs a program (an argv array, never a shell) in `cwd` and gives back its
- * output. `timeoutMs` stops it, and then `timedOut` is true.
- * `maxOutputBytes` stops it once its output reaches that size, and then
- * `cut` is true.
- */
 export async function runProcess(
 	argv: string[],
 	cwd: string,
@@ -167,7 +122,6 @@ export async function runProcess(
 	};
 }
 
-/** A stream as text, up to `max` bytes; `stop` runs once when it reaches them. */
 async function readUpTo(
 	stream: ReadableStream<Uint8Array>,
 	max: number | undefined,
@@ -197,14 +151,8 @@ async function readUpTo(
 	return { text: new TextDecoder().decode(Buffer.concat(chunks)), cut: false };
 }
 
-/** The pauses between the tries of `git --version` in the probe. Null: the last try. */
 const PROBE_RETRY_MS = [200, 1_000, null] as const;
 
-/**
- * Finds git without starting Apple's installer by accident: on macOS,
- * `/usr/bin/git` is a stub that opens the install dialog when the command
- * line tools are missing, so ask `xcode-select -p` first.
- */
 async function probeGit(): Promise<string | null> {
 	const path = findProgram("git");
 	if (path === null) return null;
@@ -216,9 +164,6 @@ async function probeGit(): Promise<string | null> {
 		});
 		if (tools.exitCode !== 0) return null;
 	}
-	// Git is on the PATH. A `git --version` that fails now is most often a
-	// busy computer (the process could not start), not a missing git: ask
-	// again before calling it missing. A git that never answers stays null.
 	for (const pause of PROBE_RETRY_MS) {
 		const version = await runGit(process.cwd(), ["--version"]).catch(
 			() => null,
@@ -235,7 +180,6 @@ export const GIT_DOWNLOAD_URL = "https://git-scm.com/downloads";
 type InstallerDeps = {
 	platform: NodeJS.Platform;
 	which: (name: string) => string | null;
-	/** Runs a program and resolves with its exit code and error output. */
 	run: (argv: string[]) => Promise<{ exitCode: number; stderr: string }>;
 };
 
@@ -255,7 +199,6 @@ async function runProgram(
 	return { exitCode, stderr: stderr.trim() };
 }
 
-/** Package managers by platform, first found wins. */
 const INSTALL_COMMANDS: Partial<
 	Record<NodeJS.Platform, { program: string; command: string }[]>
 > = {
@@ -275,7 +218,6 @@ const INSTALL_COMMANDS: Partial<
 	],
 };
 
-/** The system's git installer: Apple's dialog on macOS, else a package manager's command. */
 export function systemGitInstaller(
 	deps: InstallerDeps = {
 		platform: process.platform,
@@ -294,7 +236,6 @@ export function systemGitInstaller(
 	return {
 		async install() {
 			if (deps.platform === "darwin" && deps.which("xcode-select") !== null) {
-				// Opens Apple's dialog for the command line tools, which hold git.
 				const result = await deps.run(["xcode-select", "--install"]);
 				if (result.exitCode === 0) return { kind: "started" };
 			}
@@ -303,7 +244,6 @@ export function systemGitInstaller(
 	};
 }
 
-/** The git programs on this computer. */
 export function systemGit(): Git {
 	return {
 		run: runGit,

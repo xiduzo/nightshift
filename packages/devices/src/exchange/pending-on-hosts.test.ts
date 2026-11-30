@@ -3,11 +3,6 @@ import type { PendingElsewhere } from "../contract";
 import type { CommandsChange } from "./commands";
 import { createPendingOnHosts } from "./pending-on-hosts";
 
-/**
- * What a Device knows of the Commands that wait on its Hosts, with a
- * schedule the test runs by hand: no real wait.
- */
-
 const answer = (id: string): PendingElsewhere => ({
 	id,
 	spaceId: "space-1",
@@ -36,8 +31,6 @@ function known() {
 describe("an action this Device sent", () => {
 	test("goes by itself when the Host's sets came before it, and says so", async () => {
 		const { pending, scheduled, changes } = known();
-		// The Host's sets with the answer and without it both came first:
-		// the Walker applied it fast. No set comes after it.
 		pending.set("host-1", [answer("on-host")]);
 		pending.set("host-1", []);
 		changes.length = 0;

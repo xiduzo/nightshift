@@ -16,12 +16,6 @@ import {
 	inMemoryStorePorts,
 } from "./in-memory-neighbours";
 
-/**
- * The flows of the projects over in-memory adapters: the real use cases, on
- * the Device `laptop` at 1000, with the projects a test puts in their
- * Spaces. The use-case test of every slice that reads or saves a flow takes
- * this one. Test code: production code never imports this file.
- */
 export function inMemoryFlows(
 	spaces: Record<string, string> = { project: "space" },
 ) {
@@ -37,7 +31,6 @@ export function inMemoryFlows(
 	const saveSchedules = saveProjectSchedules(ports);
 	const notices = listProjectFlowNotices(ports);
 	const dismissNotice = dismissProjectFlowNotice(ports);
-	/** Every flow saved, in order. */
 	const saves: ({
 		projectId: string;
 		name: string;

@@ -118,7 +118,6 @@ describe("runTrace", () => {
 				visit: 1,
 				parentStepId: null,
 				deviceId: "mac",
-				// An Agent without a cascade, from a Walker that named no rung.
 				rung: "first",
 				startedAt: 1010,
 				ends: [
@@ -208,7 +207,6 @@ describe("runTrace", () => {
 				},
 				{ stepId: "s1", sessionId: "x1" },
 			)
-			// Night Shift stopped: the step ends, the session never says it did.
 			.stepEnded("s1", "interrupted")
 			.stepStarted("d1", "decide")
 			.push(
@@ -292,7 +290,6 @@ describe("runTrace", () => {
 			{ seq: 4, openedAt: 1010, at: 1100, first: true, outcome: "stopped" },
 			{ seq: 8, openedAt: 2001, at: 2500, first: false, outcome: "yes" },
 		]);
-		// The wait belongs to the part it began in.
 		expect(gate?.ends.map((end) => end.gateWaits)).toEqual([
 			[{ from: 1011, to: 1100 }],
 			[],

@@ -1,8 +1,3 @@
-/**
- * What one decider call connects with: the secrets of the call, the API
- * key, and the address of the node's Model Profile with its secrets read.
- */
-
 import {
 	addressRoot,
 	deciderAddress,
@@ -17,17 +12,12 @@ import type {
 } from "./decider-record";
 
 export type TanstackDeciderOptions = DeciderContext & {
-	/**
-	 * A secret's value: the run's Project (with `run`), Personal, the
-	 * keychain, then the environment.
-	 */
 	secret: (
 		name: string,
 		run?: DecisionInput["run"],
 	) => Promise<string | undefined>;
 };
 
-/** The secrets of one call: the run's, when the call names one. */
 export function secretsOf(
 	options: TanstackDeciderOptions,
 	run: DecisionInput["run"],
@@ -37,14 +27,8 @@ export function secretsOf(
 		: (name) => options.secret(name);
 }
 
-/** `${NAME}`: a secret, as a header value reads it. */
 const SECRET_REFERENCE = /\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g;
 
-/**
- * The key and the address an adapter connects with, or why it cannot: a
- * missing secret. With an address, its own key and headers, and no vendor
- * key (ADR 5); a vendor API without a key fails as before.
- */
 export async function accessFor(
 	spec: DeciderAdapter,
 	address: ModelAddress | undefined,
@@ -71,11 +55,6 @@ export async function accessFor(
 	return { apiKey, address: reachedAt };
 }
 
-/**
- * A Model Profile's address with its secrets read: the API key's value and
- * the headers with `${NAME}` filled in, or which secret is missing. The
- * secrets are this Device's own (ADR 1).
- */
 export async function reachAddress(
 	address: ModelAddress,
 	secret: (name: string) => Promise<string | undefined>,

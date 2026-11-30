@@ -1,12 +1,6 @@
 import { nodeLadderLabel } from "../health";
 import type { SpendFlow, SpendSaving } from "../types";
 
-/**
- * The Spend page in words both apps can share: how steady the cost of a
- * flow is, and what each way to save asks you to do, and why.
- */
-
-/** How steady the cost of a flow's runs is. */
 export type CostSteadiness = NonNullable<SpendFlow["steadiness"]>;
 
 const STEADINESS: Record<CostSteadiness, { label: string; hint: string }> = {
@@ -24,17 +18,14 @@ const STEADINESS: Record<CostSteadiness, { label: string; hint: string }> = {
 	},
 };
 
-/** "Steady", "Varies" or "Hard to predict". */
 export function steadinessLabel(steadiness: CostSteadiness): string {
 	return STEADINESS[steadiness].label;
 }
 
-/** What the label says about the runs, in one sentence. */
 export function steadinessHint(steadiness: CostSteadiness): string {
 	return STEADINESS[steadiness].hint;
 }
 
-/** How many times a usual run the dearest run cost: "6×", "1.4×". */
 export function timesUsual(usd: number, usual: number): string {
 	if (usual <= 0) return "—";
 	const times = usd / usual;
@@ -47,15 +38,10 @@ const SAVING_TITLE: Record<SpendSaving["kind"], string> = {
 	costly: "Keep the costly runs near a usual run",
 };
 
-/** What a way to save asks you to do. */
 export function savingTitle(saving: Pick<SpendSaving, "kind">): string {
 	return SAVING_TITLE[saving.kind];
 }
 
-/**
- * Why a way to save is one, from the runs: "3 of 30 runs did not finish."
- * `cost` formats the money.
- */
 export function savingWhy(
 	saving: SpendSaving,
 	cost: (usd: number) => string,
@@ -76,7 +62,6 @@ export function savingWhy(
 	}
 }
 
-/** The way to save `value` names, or undefined when it names none. */
 export function savingKindOf(value: string): SpendSaving["kind"] | undefined {
 	return Object.hasOwn(SAVING_TITLE, value)
 		? (value as SpendSaving["kind"])

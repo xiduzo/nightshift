@@ -10,19 +10,11 @@ export type SaveProjectFlowPorts = {
 	clock: Clock;
 };
 
-/** How a save records its revision. */
 export type SaveFlowOptions = {
-	/** Why the revision exists. Default `save`. */
 	kind?: RevisionKind;
-	/** The Person who saves. None for Night Shift's own saves. */
 	personId?: string | undefined;
 };
 
-/**
- * Saves a flow, a draft with errors too, as a new revision on this Device.
- * Refuses (`invalid`) a name no flow may have, and (`not-found`) a Project
- * this Replica does not have. Returns the issues of the saved flow.
- */
 export const saveProjectFlow =
 	(ports: SaveProjectFlowPorts) =>
 	async (

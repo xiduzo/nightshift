@@ -1,13 +1,6 @@
-/** Free names for new nodes, inputs, outputs and edges, and the clash of a new name. */
 import type { Flow } from "../../flow";
 import { reservedNames, ruleOwnNames, templateOwnNames } from "../../nodes";
 
-/**
- * The names a new node, input or variable does not get: node ids, inputs
- * and variables share one namespace, `run` and `vars` are reserved, a
- * rule reads `previous` and `current` as its own (`ruleOwnNames`), and a
- * node with a cascade reads `cascade` (`templateOwnNames`).
- */
 export function takenNames(flow: Flow): Set<string> {
 	return new Set([
 		...reservedNames,
@@ -19,12 +12,6 @@ export function takenNames(flow: Flow): Set<string> {
 	]);
 }
 
-/**
- * What a name clashes with in the one namespace of a flow. `rule`: a
- * name a rule reads as its own (`ruleOwnNames`), for a node or an input.
- * `template`: a name a template reads as its own (`templateOwnNames`),
- * for a node or an input.
- */
 export type NameClash =
 	| "reserved"
 	| "rule"
@@ -33,20 +20,11 @@ export type NameClash =
 	| "input"
 	| "variable";
 
-/** The thing that takes the name: it may keep its own name. */
 export type NameOwner =
 	| { node: string }
 	| { input: number }
 	| { variable: number };
 
-/**
- * What `name` clashes with when `owner` takes it: a reserved name (`run`,
- * `vars`), another node, input or variable. Null when the name is free.
- * Validation refuses a flow with a clash, so an edit checks here first.
- * A node or an input does not take a name a rule or a template reads as
- * its own (`previous`, `cascade`). The check only warns about a flow that
- * has one already, so a node or an input that has it may keep it.
- */
 export function nameClash(
 	flow: Flow,
 	name: string,
@@ -86,14 +64,12 @@ export function nameClash(
 	return null;
 }
 
-/** Whether `owner` is a variable, or a node or an input that has `name` already. */
 function keepsName(flow: Flow, name: string, owner: NameOwner): boolean {
 	if ("variable" in owner) return true;
 	if ("node" in owner) return owner.node === name;
 	return flow.inputs[owner.input]?.name === name;
 }
 
-/** `base`, else `base_2`, `base_3`, … whichever no node or input uses yet. */
 export function uniqueName(flow: Flow, base: string): string {
 	const taken = takenNames(flow);
 	if (!taken.has(base)) return base;
@@ -103,7 +79,6 @@ export function uniqueName(flow: Flow, base: string): string {
 	}
 }
 
-/** `base`, else `base_2`, … among the flow's outputs. */
 export function uniqueOutputName(flow: Flow, base: string): string {
 	const taken = new Set(flow.outputs.map((output) => output.name));
 	if (!taken.has(base)) return base;
@@ -113,7 +88,6 @@ export function uniqueOutputName(flow: Flow, base: string): string {
 	}
 }
 
-/** `base`, else `base_2`, `base_3`, … whichever is free. */
 export function uniqueNodeId(flow: Flow, base: string): string {
 	return uniqueName(flow, base);
 }

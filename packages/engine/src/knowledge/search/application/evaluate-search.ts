@@ -13,20 +13,16 @@ import type { KnowledgeHit, KnowledgeSearchMode } from "../domain/ranking";
 import type { SearchKnowledge } from "./search-knowledge";
 
 export type EvaluateSearchPorts = {
-	/** The search the agents get (`searchKnowledge`). */
 	search(request: SearchKnowledge): Promise<KnowledgeHit[]>;
-	/** Whether search by meaning works for the project now (`readMeaningStatus`). */
 	meaning(request: { projectId: string }): Promise<KnowledgeMeaningStatus>;
 	now: () => number;
 };
 
-/** The project, and its question set. */
 export type EvaluateSearch = {
 	projectId: string;
 	questions: readonly EvaluatedQuestion[];
 };
 
-/** Runs a project's question set against each way to search. */
 export const evaluateSearch =
 	(ports: EvaluateSearchPorts) =>
 	async ({

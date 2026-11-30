@@ -16,15 +16,8 @@ import { toastFailure } from "@/shared/failure";
 import { runMutations, runQueries } from "../queries";
 import { ActionText } from "./action-text";
 
-/**
- * "Move to…": another of your devices walks the run from here on. Its
- * steps still run where they are placed. Offered when you have another
- * device online, for a run that has not ended for good. It lives above the
- * menu, which unmounts when it closes, so a move on its way stays visible.
- */
 export function useMoveRun(run: RunDetail, now: RunNow) {
 	const runActed = useRunActed({ orpc });
-	// Your own devices that are online, from the run's own Space.
 	const moveTargets = useQuery({
 		...runQueries.moveTargets(run.id),
 		meta: { quietErrors: true },
@@ -41,7 +34,6 @@ export function useMoveRun(run: RunDetail, now: RunNow) {
 		}),
 	);
 	return {
-		// A run that ended for good has nothing to move.
 		offered: targets.length > 0 && (now.allows.move || !now.ended),
 		targets,
 		blocked: now.whyNot.move,
@@ -50,7 +42,6 @@ export function useMoveRun(run: RunDetail, now: RunNow) {
 	};
 }
 
-/** The "Move to…" entry of the run's menu, with the devices it can go to. */
 export function MoveSubmenu({ move }: { move: ReturnType<typeof useMoveRun> }) {
 	return (
 		<DropdownMenuSub>

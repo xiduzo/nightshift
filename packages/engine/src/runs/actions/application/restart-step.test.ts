@@ -12,9 +12,6 @@ import {
 } from "../adapters/out/in-memory-neighbours";
 import { restartStep } from "./restart-step";
 
-/** A restart of the running step, on in-memory adapters. */
-
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,
@@ -26,7 +23,6 @@ function setup() {
 	return { ports, restart: restartStep(ports) };
 }
 
-/** A run that runs `step-2`; `step-1` ended. */
 const running = stateOf({
 	status: "running",
 	steps: new Map(

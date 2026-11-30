@@ -23,11 +23,6 @@ import { dayWord, formatTime, hoverTime } from "@/shared/format";
 import { RunStatusBadge } from "@/shared/run-status";
 import { CostText, TestRunBadge, useWorkTime } from "../status";
 
-/**
- * The run on one line: its title, and how long it ran and what it cost.
- * Its state sits in `RunBadges`, the rest of its facts in `RunDetails`
- * (`run-details.tsx`).
- */
 export function RunTitle({
 	run,
 	steps,
@@ -80,12 +75,6 @@ export function RunTitle({
 	);
 }
 
-/**
- * The run's state as badges, in a fixed order: what every run has first,
- * then what comes and goes. The flow, a test run, the device that runs
- * it, its status, then an answer on its way, the stop plans and a lost
- * connection.
- */
 export function RunBadges({
 	run,
 	now,

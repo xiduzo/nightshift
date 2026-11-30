@@ -4,9 +4,7 @@ import { useEffect } from "react";
 
 import { openPhoneRoute } from "./open-route";
 
-/** Opens the screen of a tapped notification: the Gate, the run or the inbox. */
 function open(response: Notifications.NotificationResponse): boolean {
-	// A button answers in the background (`startPushHandling`).
 	if (response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) {
 		return false;
 	}
@@ -16,11 +14,6 @@ function open(response: Notifications.NotificationResponse): boolean {
 	return true;
 }
 
-/**
- * A tap on a notification opens its screen, also when the tap started the
- * app. Use it once, in the root layout. Signed out, the screen sends the
- * person to sign in first.
- */
 export function useNotificationTaps(): void {
 	useEffect(() => {
 		const last = Notifications.getLastNotificationResponse();

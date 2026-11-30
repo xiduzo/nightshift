@@ -1,8 +1,3 @@
-/**
- * The flow draft in the editor's words: summaries, picker labels, template
- * chips and the messages of a check. The edits themselves live in
- * `@nightshift/flows` (the draft vertical).
- */
 import type { NodeSample } from "@nightshift/client";
 import {
 	BRANCH_RUN_FIELDS,
@@ -27,7 +22,6 @@ import {
 } from "@nightshift/flows";
 import { gist } from "../../canvas";
 
-/** How each kind of wait reads in a picker. */
 export const WAIT_KINDS: Record<WaitUntil["kind"], string> = {
 	duration: "A duration",
 	time: "A time",
@@ -37,39 +31,29 @@ export const WAIT_KINDS: Record<WaitUntil["kind"], string> = {
 	url: "A URL",
 };
 
-/** How each kind of list source reads in a picker. */
 export const SOURCE_KINDS: Record<ListSource["kind"], string> = {
 	json: "A JSON value",
 	command: "A command",
 };
 
-/** What an option is called on its node: an option, an outcome, or an exit. */
 export function optionNoun(node: FlowNode): "option" | "outcome" | "exit" {
 	if (node.type === "decision") return "option";
 	return node.type === "command" ? "exit" : "outcome";
 }
 
-/** What the editor says about a connection the daemon does not have. */
 export function missingConnectionMessage(name: string): string {
 	return `No connection named ${name}. The flow cannot run until you add it under Tools in Settings.`;
 }
 
-/** What the editor says about a profile that its device does not have. */
 export function missingProfileMessage(_profile: ProfileRef): string {
 	return "Its device no longer has this profile. The flow cannot run until you pick another profile.";
 }
 
-/**
- * What the editor says about a node that names a device you cannot use,
- * or one that left the Space: the run does not start. A Subflow names a
- * computer.
- */
 export function missingDeviceMessage(node: Pick<FlowNode, "type">): string {
 	const what = node.type === "call" ? "computer" : "device";
 	return `This ${what} is no longer in this Space, or you cannot use it. Choose another ${what}.`;
 }
 
-/** What the editor says about a command that calls a program without the login of its CLI tool. */
 export function programWithoutLoginMessage(
 	program: string,
 	tools: readonly string[],
@@ -78,10 +62,6 @@ export function programWithoutLoginMessage(
 	return `${program} runs without a login in a command. Use ${tools.join(" or ")} instead: ${each} ${program} signed in.`;
 }
 
-/**
- * What the editor says about an Agent node whose permission mode refuses
- * commands: with nobody there to approve them, `git commit` fails.
- */
 export function refusesCommandsMessage(
 	_node: Pick<FlowNode, "id">,
 	mode: "acceptEdits" | "default",
@@ -90,11 +70,6 @@ export function refusesCommandsMessage(
 	return `${name} runs no commands without you, such as git commit, except its CLI tools. Pick Auto for this node or its profile.`;
 }
 
-/**
- * What the editor says about a node that needs the project's folder, in a
- * project without one: the step fails, or reads nothing, when a run
- * reaches it.
- */
 export function needsFolderMessage(need: FolderNeed): string {
 	switch (need.kind) {
 		case "kit":
@@ -108,39 +83,21 @@ export function needsFolderMessage(need: FolderNeed): string {
 	}
 }
 
-/** One `{{…}}` a template can use. */
 export type TemplateVariable = {
-	/** The full reference, `{{planner.data}}`. */
 	text: string;
-	/** What the chip shows, `data`. */
 	label: string;
-	/** Holds JSON: a path can go below it, `{{planner.data.tasks}}`. */
 	json: boolean;
-	/** Shown as the chip's tooltip. */
 	description?: string;
-	/** What it held in the flow's newest run, in one line (`gist`). */
 	sample?: string;
 };
 
 export type VariableGroup = {
-	/** A node id, `inputs`, `vars`, or `run`. */
 	scope: string;
 	variables: TemplateVariable[];
 };
 
-/** The samples of the nodes of a flow, by node id (`useNodeSamples`). */
 type Samples = ReadonlyMap<string, NodeSample>;
 
-/**
- * The `{{…}}` variables a field can use, in groups: the template scope of
- * `@nightshift/flows` (what the checks accept), in the editor's words. The
- * node `nodeId` is left out (null: every node counts). `flows` adds the
- * outputs of the flows that Subflow nodes call. `initialValue`: a
- * variable's initial value, which reads the inputs and run only.
- * `samples`: each input and node output gets what it held in the newest
- * run that has it. `folder` false: a project without a folder, where the
- * run fields of a branch are always empty, so they are left out.
- */
 export function templateVariables(
 	flow: Flow,
 	nodeId: string | null,
@@ -197,7 +154,6 @@ export function templateVariables(
 	return groups;
 }
 
-/** A node's fields, then the keys its output schema names below `data`. */
 function nodeVariables(
 	node: TemplateNode,
 	own: FlowNode | undefined,
@@ -243,17 +199,8 @@ function variableOf(
 	};
 }
 
-/**
- * The editor knows the fields of no run: a `{{run.…}}` reference gets no
- * sample, and none asks for one.
- */
 const NO_RUN = {} as TemplateContext["run"];
 
-/**
- * What a template reads in the newest runs: each node's outputs from its
- * sample, and the input values of the newest sample's run. A step that
- * runs counts as the newest.
- */
 function sampleContext(samples: Samples): TemplateContext {
 	const nodes: TemplateContext["nodes"] = {};
 	let newest: NodeSample | undefined;
@@ -269,7 +216,6 @@ function sampleContext(samples: Samples): TemplateContext {
 	return { nodes, inputs: newest?.inputs ?? {}, run: NO_RUN };
 }
 
-/** What the field held, in one line, or null when the runs do not say. */
 function sampleOf(
 	context: TemplateContext,
 	field: TemplateField,
@@ -277,7 +223,6 @@ function sampleOf(
 	const [name = "", ...path] = field.ref.split(".");
 	return gist(lookupRef(context, { name, path }), {
 		shape: field.schema,
-		// A log reads from its end.
 		lastLine: path.length === 1 && path[0] === "log_tail",
 	});
 }
@@ -329,7 +274,6 @@ const POLICY_MESSAGES: Record<string, string> = {
 	idleMinutes: "Run policy: the idle timeout must be above 0.",
 };
 
-/** The words of a draft check: what the editor says about each issue. */
 const MESSAGES: DraftMessages = {
 	schemaIssue: (flow, issue) => {
 		const [scope, index, ...rest] = issue.path;
@@ -356,14 +300,8 @@ const MESSAGES: DraftMessages = {
 	needsFolder: needsFolderMessage,
 };
 
-/** A `{{` the cursor is in: where it starts, and the name typed after it so far. */
 export type OpenTemplate = { start: number; query: string };
 
-/**
- * The `{{` just before the cursor that is not closed yet, or null. `{{plan`
- * gives `plan`. Its own pattern: `TEMPLATE_REF` of `@nightshift/flows` only
- * matches a reference with its closing braces.
- */
 export function openTemplate(
 	text: string,
 	cursor: number,
@@ -372,7 +310,6 @@ export function openTemplate(
 	return match ? { start: match.index, query: match[1] ?? "" } : null;
 }
 
-/** The groups again, with only the variables whose reference holds the query. */
 export function matchVariables(
 	groups: readonly VariableGroup[],
 	query: string,
@@ -388,11 +325,6 @@ export function matchVariables(
 		.filter((group) => group.variables.length > 0);
 }
 
-/**
- * Puts the variable in place of the open `{{` and the name after it, up to a
- * `}}` that is already there. A JSON value leaves the cursor before the
- * closing braces, ready for a path: `{{planner.data|}}`.
- */
 export function completeTemplate(
 	text: string,
 	cursor: number,
@@ -409,16 +341,10 @@ export function completeTemplate(
 	};
 }
 
-/**
- * Checks the draft in its place (`checkDraft`), in the editor's words.
- * The place is what the project offers the flow, as the editor reads it:
- * leave a fact out while it loads.
- */
 export function checkFlow(flow: Flow, place: FlowPlace): FlowCheck {
 	return checkDraft(flow, MESSAGES, place);
 }
 
-/** A bad label, choice or outcome name: `labels.1.name` reads as `Label "Yes": …`. */
 function optionMessage(
 	flow: Flow,
 	index: PropertyKey | undefined,
@@ -440,7 +366,6 @@ function optionMessage(
 		: `${kind} "${name}": use lowercase letters, digits and -, starting with a letter.`;
 }
 
-/** A bad input or output of the flow: `inputs.0.name` reads as `Input "Epic": …`. */
 function ioMessage(
 	flow: Flow,
 	scope: PropertyKey | undefined,
@@ -469,7 +394,6 @@ function ioMessage(
 		: `${kind} "${name}": use lowercase letters, digits and _, starting with a letter.`;
 }
 
-/** A bad variable write of a node: `set.0.variable` reads as `Set variables: …`. */
 function writeMessage(
 	flow: Flow,
 	scope: PropertyKey | undefined,
@@ -491,7 +415,6 @@ function writeMessage(
 	return `Set variables: ${rest.slice(2).map(String).join(".")} is not valid.`;
 }
 
-/** A binding to a name that cannot be an input of the called flow. */
 function bindingMessage(
 	scope: PropertyKey | undefined,
 	index: PropertyKey | undefined,
@@ -503,7 +426,6 @@ function bindingMessage(
 	return `The binding "${String(key)}" is not a valid input name.`;
 }
 
-/** A bad halt-on label: `each.haltOn.0` reads as `Halt-on label "Stop": …`. */
 function haltOnMessage(
 	flow: Flow,
 	index: PropertyKey | undefined,
@@ -519,7 +441,6 @@ function haltOnMessage(
 		: `Halt-on label "${name}": use lowercase letters, digits and -, starting with a letter.`;
 }
 
-/** The first line of a decision's prompt. */
 export function firstLine(text: string): string {
 	return text.trim().split("\n")[0] ?? "";
 }

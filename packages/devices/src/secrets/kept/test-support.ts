@@ -6,7 +6,6 @@ import { drizzleProjectSecretStore } from "./adapters/out/drizzle-project-secret
 import { drizzleSpaceSecretStore } from "./adapters/out/drizzle-space-secret-store";
 import { webcryptoSecretsCipher } from "./adapters/out/webcrypto-secrets-cipher";
 
-/** A database in memory, and the real cipher with a key of a test: what the stores stand on. */
 export async function keptGround() {
 	return {
 		db: await migratedDb(),
@@ -14,7 +13,6 @@ export async function keptGround() {
 	};
 }
 
-/** The three stores over one database in memory, on a clock at 7. */
 export async function keptStores() {
 	const ground = { ...(await keptGround()), now: () => 7 };
 	const { db } = ground;
@@ -23,7 +21,6 @@ export async function keptStores() {
 		personal,
 		project: drizzleProjectSecretStore(ground),
 		space: drizzleSpaceSecretStore(ground),
-		/** What is kept of each Personal secret, with its opened value. */
 		async personalRows() {
 			const rows = await db.select().from(personalSecret);
 			return Promise.all(

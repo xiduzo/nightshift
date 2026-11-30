@@ -1,9 +1,7 @@
 import { type FlowNode, typedOutput } from "@nightshift/flows";
 
-/** What a run saw of a step's data: the shape of each field, by field. */
 export type StepShapes = Record<string, Record<string, unknown>>;
 
-/** The type a run gave the value of a flow output. */
 export type OutputType = {
 	name: string;
 	value: string;
@@ -11,12 +9,6 @@ export type OutputType = {
 	schema?: Record<string, unknown>;
 };
 
-/**
- * The node as it keeps the shape a run's step saw: its `output` becomes the
- * shape of the field it types, marked inferred (`outputInferred`). Null
- * when the stored node is gone, of another type, or has a schema already:
- * a person's schema always wins.
- */
 export function nodeWithShape(
 	stored: unknown,
 	type: string,
@@ -32,12 +24,6 @@ export function nodeWithShape(
 	return { ...node, output: shape, outputInferred: true };
 }
 
-/**
- * The outputs of a flow as they keep the types a run gave them: each output
- * named in `types` that has no type yet and still has the template the run
- * read gets its `type` (and `schema`), marked `inferred`. Null when no
- * output takes a type: a person's type always wins.
- */
 export function outputsWithTypes(
 	stored: unknown,
 	types: readonly OutputType[],

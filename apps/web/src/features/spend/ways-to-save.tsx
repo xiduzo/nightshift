@@ -23,20 +23,13 @@ import { AgentButton } from "@/shared/agent-button";
 import { formatCost } from "@/shared/format";
 import { PageSection } from "@/shared/page";
 
-/** The ways to save the list shows. The rest are in the rows of their flows. */
 const SHOWN = 5;
 
-/**
- * The ways to save over the page's range, the most saved first: what they
- * add up to against the spend, then one item per change with the runs
- * that show it. Each is read from the runs, never a guess.
- */
 export function WaysToSave({
 	days,
 	projectName,
 }: {
 	days: SpendDays;
-	/** Undefined for a project that is gone: its flow has no link. */
 	projectName: (projectId: string) => string | undefined;
 }) {
 	const shown = days.savings.slice(0, SHOWN);
@@ -100,7 +93,6 @@ export function WaysToSave({
 	);
 }
 
-/** One way to save: what to do, on which flow, what it saves, and the runs that show it. */
 function SavingItem({
 	saving,
 	rank,
@@ -153,18 +145,12 @@ function SavingItem({
 	);
 }
 
-/**
- * Where a way to save leads: the newest run that shows it, the flow to
- * change, and a chat in that flow where an agent reads the run and
- * proposes the change.
- */
 export function SavingActions({
 	saving,
 	linked,
 	primary = false,
 }: {
 	saving: SpendSaving;
-	/** The project of the flow is still there. */
 	linked: boolean;
 	primary?: boolean;
 }) {

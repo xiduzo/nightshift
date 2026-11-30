@@ -10,10 +10,6 @@ export type RemoveConnectionPorts = {
 	profiles: Pick<ProfileStore, "list" | "save">;
 };
 
-/**
- * Removes a connection, and takes it off the profiles that name it. Only the
- * owner of this computer may (`computerAccess.openComputer`).
- */
 export const removeConnection =
 	(ports: RemoveConnectionPorts) =>
 	async (actor: Actor, request: { name: string }): Promise<void> => {

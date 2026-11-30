@@ -41,19 +41,10 @@ import { GitHubCopyStatus, GitHubRepoField } from "./github-repo-field";
 import { ProjectReadiness } from "./project-readiness";
 import { projectMutations, projectQueries } from "./queries";
 
-/**
- * Where a new project comes from: a folder on this computer, a GitHub
- * repository, or nothing (a project without a folder, ADR 22).
- */
 type Source = "folder" | "github" | "none";
 
-/** The agents the starter flows name: you choose a profile for each. */
 const STARTER_AGENTS = starterAgents();
 
-/**
- * Adds a folder or a GitHub repository as a project, in a dialog, after its
- * readiness check. Or a project without a folder, by its name only.
- */
 export function AddProjectDialog({
 	open,
 	onOpenChange,
@@ -73,10 +64,8 @@ export function AddProjectDialog({
 export function AddProjectForm({ onAdded }: { onAdded?: () => void }) {
 	const id = useId();
 	const sources = useQuery(projectQueries.sources());
-	// Until the server answers, assume the folder picker: most computers are Macs.
 	const folderPicker = sources.data?.folderPicker ?? true;
 	const [chosen, setChosen] = useState<Source | null>(null);
-	// Without a folder picker, a folder cannot be chosen: GitHub comes first.
 	const source: Source =
 		chosen === "none" || chosen === "github"
 			? chosen
@@ -89,10 +78,8 @@ export function AddProjectForm({ onAdded }: { onAdded?: () => void }) {
 	const [name, setName] = useState("");
 	const [starters, setStarters] = useState(true);
 	const agents = useFlowAgents(STARTER_AGENTS);
-	/** The person asked to add the GitHub repository: add it once its copy is ready. */
 	const [addWhenReady, setAddWhenReady] = useState(false);
 
-	// The server opens the folder picker on its own computer.
 	const chooseFolder = useMutation(
 		projectMutations.chooseFolder({
 			onSuccess: (path) => {
@@ -101,7 +88,6 @@ export function AddProjectForm({ onAdded }: { onAdded?: () => void }) {
 		}),
 	);
 
-	// The copy from GitHub runs on the server. Its status is polled while it copies.
 	const startCopy = useMutation(projectMutations.cloneFromGitHub());
 	const copyRepo = startCopy.data?.repo ?? "";
 	const copyStatus = useQuery({
@@ -139,7 +125,6 @@ export function AddProjectForm({ onAdded }: { onAdded?: () => void }) {
 		}),
 	);
 
-	// A project without a folder: a name, and nothing to check or copy.
 	const addWithoutFolder = useMutation(
 		projectMutations.addWithoutFolder({
 			onSuccess: (project) => {
@@ -155,11 +140,9 @@ export function AddProjectForm({ onAdded }: { onAdded?: () => void }) {
 		enabled: repoPath !== "",
 	});
 	const ready = readiness.data?.ready === true;
-	// The tools of some knowledge sources: the project can be added without them.
 	const missesTools = readiness.data?.toolsInstall != null;
 
 	const folderName = folderPath.split("/").at(-1) || folderPath;
-	// The folder of a copy is in lower case: the repository keeps its own name.
 	const repoName = (copy?.repo ?? repo).split("/").at(-1)?.trim() ?? "";
 	const defaultName = source === "folder" ? folderName : repoName;
 
@@ -171,7 +154,6 @@ export function AddProjectForm({ onAdded }: { onAdded?: () => void }) {
 			agents: starters ? agents.choices : undefined,
 		});
 
-	// Add the repository as soon as its copy is ready, when the person asked for it.
 	useEffect(() => {
 		if (!addWhenReady || source !== "github") return;
 		if (copy?.state === "failed" || startCopy.error) setAddWhenReady(false);
@@ -301,7 +283,6 @@ export function AddProjectForm({ onAdded }: { onAdded?: () => void }) {
 							value={repo}
 							onChange={(next) => {
 								setRepo(next);
-								// Another repository: its copy starts again.
 								if (startCopy.data || startCopy.error) startCopy.reset();
 								setAddWhenReady(false);
 							}}
@@ -393,7 +374,6 @@ export function AddProjectForm({ onAdded }: { onAdded?: () => void }) {
 	);
 }
 
-/** The starter flows to add with a project, and the agent for each of them. */
 function StartersField({
 	id,
 	starters,

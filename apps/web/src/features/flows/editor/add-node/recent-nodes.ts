@@ -1,14 +1,9 @@
-// The nodes a person added last, for the node dock. This browser keeps
-// them: a convenience, never shared, so a lost list starts over.
-
 import { useState } from "react";
 import type { PaletteItem } from "../../canvas";
 import { isPaletteItem } from "./catalog";
 
-/** The most the dock keeps, and shows when the screen has room. */
 export const RECENT_MAX = 8;
 
-/** What the dock shows before a person adds a node. */
 export const RECENT_START: readonly PaletteItem[] = [
 	"agent",
 	"command",
@@ -19,7 +14,6 @@ export const RECENT_START: readonly PaletteItem[] = [
 
 const STORAGE_KEY = "nightshift:recent-nodes";
 
-/** The list with `item` first, once, and at most `RECENT_MAX` long. */
 export function withRecent(
 	list: readonly PaletteItem[],
 	item: PaletteItem,
@@ -27,10 +21,6 @@ export function withRecent(
 	return [item, ...list.filter((other) => other !== item)].slice(0, RECENT_MAX);
 }
 
-/**
- * The list a browser kept: only the node types that still exist, each
- * once. Nothing kept, or nothing valid, gives `RECENT_START`.
- */
 export function readRecent(raw: string | null): PaletteItem[] {
 	try {
 		const parsed: unknown = raw ? JSON.parse(raw) : null;
@@ -42,7 +32,6 @@ export function readRecent(raw: string | null): PaletteItem[] {
 	}
 }
 
-/** The recent nodes of this browser, and how to add one to the front. */
 export function useRecentNodes() {
 	const [items, setItems] = useState<PaletteItem[]>(() => {
 		try {
@@ -56,9 +45,7 @@ export function useRecentNodes() {
 			const next = withRecent(list, item);
 			try {
 				localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-			} catch {
-				// A browser that keeps nothing still has the list until a reload.
-			}
+			} catch {}
 			return next;
 		});
 	};

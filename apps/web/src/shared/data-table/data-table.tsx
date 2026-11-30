@@ -35,13 +35,10 @@ import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
 import { type ComponentProps, type ReactNode, useEffect } from "react";
 
 type DataTableColumnMeta = {
-	/** Classes for the header cell: width, alignment, responsive hiding. */
 	headClassName?: string;
-	/** Classes for each body cell of the column. */
 	cellClassName?: string;
 };
 
-/** What every table can do: sort on the columns that opt in, and show its rows in pages. */
 const features = tableFeatures({
 	rowSortingFeature,
 	sortedRowModel: createSortedRowModel(),
@@ -52,19 +49,10 @@ const features = tableFeatures({
 
 type Features = typeof features;
 
-/** Typed column definitions for a `DataTable` of `TData` rows. */
 export function dataTableColumns<TData extends RowData>() {
 	return createColumnHelper<Features, TData>();
 }
 
-/**
- * A shadcn Table driven by TanStack Table, after the shadcn Data Table guide.
- * Columns set their classes through `meta`. A column sorts only when it sets
- * `enableSorting: true`; its header then becomes a button. With
- * `onRowClick` a click anywhere on a row calls it. That row still needs a
- * button of its own for the keyboard, and other controls in it stop the click.
- * With `pageSize` it shows that many rows at a time, with page links below.
- */
 export function DataTable<TData extends RowData>({
 	columns,
 	data,
@@ -82,7 +70,6 @@ export function DataTable<TData extends RowData>({
 	initialSorting?: SortingState;
 	rowClassName?: (row: TData) => string | undefined;
 	onRowClick?: (row: TData) => void;
-	/** Rows per page. Without it, every row shows. */
 	pageSize?: number;
 } & Omit<ComponentProps<typeof Table>, "children">) {
 	const table = useTable({
@@ -92,7 +79,6 @@ export function DataTable<TData extends RowData>({
 		getRowId: (row) => getRowId(row),
 		defaultColumn: { enableSorting: false },
 		enableSortingRemoval: false,
-		// A live list refetches often. Stay on the page the person chose.
 		autoResetPageIndex: false,
 		initialState: {
 			...(initialSorting ? { sorting: initialSorting } : {}),
@@ -103,7 +89,6 @@ export function DataTable<TData extends RowData>({
 		},
 	});
 
-	// When rows go away, the page can end past the last one. Go to the last.
 	const pageCount = table.getPageCount();
 	const { pageIndex } = table.state.pagination;
 	useEffect(() => {
@@ -180,10 +165,6 @@ export function DataTable<TData extends RowData>({
 	);
 }
 
-/**
- * The shadcn Pagination under a table: previous, the page numbers, next.
- * Many pages keep the first, the last and the ones around the current page.
- */
 function Pages({
 	pageIndex,
 	pageCount,
@@ -242,10 +223,6 @@ function Pages({
 	);
 }
 
-/**
- * The page indexes to link, with `null` for a gap: all of them up to 7,
- * else the first, the last and the current one with its neighbours.
- */
 function pageLinks(pageIndex: number, pageCount: number): (number | null)[] {
 	if (pageCount <= 7) return Array.from({ length: pageCount }, (_, i) => i);
 	const near = new Set([
@@ -263,7 +240,6 @@ function pageLinks(pageIndex: number, pageCount: number): (number | null)[] {
 	);
 }
 
-/** A column header that sorts its column, with the direction as an arrow. */
 function SortButton<TData extends RowData>({
 	header,
 	children,

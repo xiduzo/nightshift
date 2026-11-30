@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { DatabaseCopy } from "../../application/ports";
 
-/**
- * What every adapter of `DatabaseCopy` does.
- * `database-copy.contract.test.ts` runs it on both adapters.
- */
 export function databaseCopyContract(
 	name: string,
 	make: () => Promise<DatabaseCopy> | DatabaseCopy,

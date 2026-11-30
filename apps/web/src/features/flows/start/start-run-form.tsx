@@ -67,10 +67,8 @@ import {
 	writeStoredStop,
 } from "./stored-start";
 
-/** The Device field's choice for no device: the flow says where the run goes. */
 const AUTOMATIC = "__automatic__";
 
-/** Only what was filled in, as typed, to remember for the next start. */
 function typedInputs(inputs: FlowInputDef[], values: InputValues): InputValues {
 	const typed: InputValues = {};
 	for (const { name } of inputs) {
@@ -80,12 +78,9 @@ function typedInputs(inputs: FlowInputDef[], values: InputValues): InputValues {
 	return typed;
 }
 
-/** The pins and skips of a test run, from the editor (ADR 27). */
 export type StartTest = {
 	marks: TestMarks;
-	/** The skipped nodes that are Gates: nobody answers them. */
 	skippedGates: readonly string[];
-	/** The test run started: the editor shows what it gives. */
 	onStarted: (runId: string) => void;
 };
 
@@ -101,7 +96,6 @@ export function StartRunForm({
 	flowName: string;
 	inputs: FlowInputDef[];
 	onStarted: () => void;
-	/** A field that chooses the flow. With it, the form has no header of its own. */
 	picker?: ReactNode;
 	test?: StartTest;
 }) {
@@ -109,7 +103,6 @@ export function StartRunForm({
 	const navigate = useNavigate();
 	const runActed = useRunActed({ orpc });
 	const [stop, setStop] = useState(readStoredStop);
-	// Fields start empty. The values of the last start wait behind a button.
 	const [lastValues] = useState(() =>
 		readStoredInputs(projectId, flowName, inputs),
 	);
@@ -122,15 +115,11 @@ export function StartRunForm({
 	const [baseRef, setBaseRef] = useState("");
 	const [usesMarks, setUsesMarks] = useState(true);
 	const testing = test !== undefined && usesMarks;
-	// A project without a folder has no branches: nothing to start from.
 	const withFolder = useHasFolder(projectId);
-	// Where the steps run: Automatic lets the flow decide. A device the person
-	// picks goes first, and the flow's devices are its backups.
 	const placements = useQuery(runQueries.placements(projectId));
 	const [chosenDevice, setChosenDevice] = useState<string>(AUTOMATIC);
 	const devices = placements.data ?? [];
 	const device = devices.find((d) => d.deviceId === chosenDevice);
-	// One choice that is this computer: nothing to ask.
 	const askDevice = devices.length > 1 || devices[0]?.thisDevice === false;
 	const noDevice = placements.isSuccess && devices.length === 0;
 	const now = useNow(15_000);
@@ -151,7 +140,6 @@ export function StartRunForm({
 				runActed(run.id);
 				const open = () =>
 					void navigate({ to: "/runs/$runId", params: { runId: run.id } });
-				// A test run keeps you in the editor, which shows what it gives.
 				if ("test" in start && start.test !== undefined) {
 					test?.onStarted(run.id);
 					toast.success("Test run started", {
@@ -172,7 +160,6 @@ export function StartRunForm({
 		if (inputs.length > 0)
 			writeStoredInputs(projectId, flowName, typedInputs(inputs, values));
 		const ref = withFolder ? baseRef.trim() : "";
-		// Computed at the click, so a dialog left open does not start with a stale time.
 		const at = stop.on ? nextOccurrence(stop.time) : null;
 		const marks = testing ? testRequest(test.marks) : undefined;
 		startRun.mutate({
@@ -403,10 +390,6 @@ export function StartRunForm({
 	);
 }
 
-/**
- * The fields of a start. Split: what to run on the left, how it runs on the
- * right, as in the quick run. Without anything on the left: one column.
- */
 function SplitFields({
 	split,
 	main,
@@ -429,10 +412,6 @@ function SplitFields({
 	);
 }
 
-/**
- * What a test run pins and skips, and what still runs for real: the steps
- * after a skipped Gate, such as a send, run without anyone's answer.
- */
 function TestAlert({ test }: { test: StartTest }) {
 	const pinned = Object.keys(test.marks.pinned);
 	const skipped = Object.entries(test.marks.skipped);
@@ -476,7 +455,6 @@ function TestAlert({ test }: { test: StartTest }) {
 	);
 }
 
-/** A Device in the list: this computer, or another person's with what it offers. */
 function placementLabel(d: {
 	name: string;
 	thisDevice: boolean;

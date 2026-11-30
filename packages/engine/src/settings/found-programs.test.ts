@@ -19,7 +19,6 @@ const noSecrets: SecretBackend = {
 	delete: async () => {},
 };
 
-/** The programs this computer has: each call below sets them. */
 let which: (program: string) => string | null = () => null;
 
 async function makeStores(
@@ -43,7 +42,6 @@ function setUp(stores: DeviceConfig, program: string, on: typeof which) {
 	return stores.deviceConfig.setUpProgram(NIGHT_SHIFT, { program });
 }
 
-/** A computer with these programs, and no other. */
 const computerWith =
 	(...programs: string[]) =>
 	(program: string) =>
@@ -54,7 +52,6 @@ describe("the programs found on this computer", () => {
 		const stores = await makeStores();
 		const which = computerWith("claude", "codex", "gh", "acli");
 		await setUp(stores, "claude", which);
-		// A second account of gh counts: it runs gh.
 		await stores.cliTools.save({ name: "gh-work", program: "gh" });
 		expect(found(stores, which).map((found) => found.program)).toEqual([
 			"codex",

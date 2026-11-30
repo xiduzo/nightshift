@@ -1,13 +1,3 @@
-/**
- * The engine's door: the Engine and the Space engine with their ports, what
- * `@nightshift/devices` exchanges with them, and the views the API and the
- * daemon read. This computer's Device document has its own entry
- * (`./settings`), and so do the Projects and their Clones
- * (`./projects`). Test helpers are on `./testing`. A type is also here when
- * the API's router type names it, because the router declaration must be
- * able to name it. Remove a name that no other workspace's code imports.
- */
-
 export { RunNotFound, SpaceNotFound, wireAccess, wireComputer } from "./access";
 export {
 	type ArchiveHost,

@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { syncPorts } from "../test-support";
 import { reconcileAllFolders } from "./reconcile-all-folders";
 
-/** The use case reconcileAllFolders, over a database in memory. */
-
 describe("reconcileAllFolders", () => {
 	test("reconciles every folder one after the other, but not one a step holds", async () => {
 		const ports = await syncPorts();

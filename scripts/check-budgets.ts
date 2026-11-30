@@ -1,55 +1,3 @@
-/**
- * Checks the budgets of the code: four sizes that may only shrink.
- *
- * - File size (V6): a source file has at most 600 lines. The count is the
- *   count of `wc -l`: the newline characters in the file.
- * - Folder size (V6): a folder holds at most 25 source files directly in it.
- *   The files of its sub-folders do not count.
- * - Barrel width (V4): the `index.ts` barrel of a vertical holds at most 30
- *   names of its own. So does an `index.ts` in a folder below it, at any
- *   depth. A name is a barrel's own when it comes from a file of its folder,
- *   its ring folders (`domain/`, `application/`, `adapters/`) included. A
- *   name that a barrel passes on from the `index.ts` of a sub-vertical (a
- *   folder below it, at any depth, with its own `index.ts`) counts on that
- *   barrel, and not again on the parent. So a wide vertical is a set of
- *   sub-verticals, each a door of at most 30 names. A name from a file
- *   inside a sub-vertical that is not its `index.ts` counts on the parent.
- *   A type and a value both count. A namespace (`export * as x from`) counts
- *   as one name. `export * from` counts every name it passes on. A package's
- *   root `index.ts` and the entries that its `exports` names are not in
- *   scope: they compose verticals.
- * - Peer ports (V8): `PEER_PORTS` of `scripts/check-verticals.ts` gets no
- *   new pair of verticals.
- *
- * A source file is a `.ts` or `.tsx` file in the `src/` or the `scripts/`
- * folder of a workspace, or in the `scripts/` folder of the repository. A
- * test (`*.test.ts`, `*.test.tsx`), a declaration file (`*.d.ts`) and a
- * generated file (GENERATED below) do not count. A fake or a fixture is not
- * a test here: it counts. The test code of a slice's driven adapters does
- * not count (`adapters/out/in-memory-*.ts`, `adapters/out/*.contract.ts`:
- * `isAdapterTestCode` of `scripts/check-layers.ts`).
- *
- * It checks the workspaces that `scripts/check-verticals.ts` checks (not
- * `ui`, `ui-native` and `config`), and it finds the verticals the same way.
- *
- * Each rule is a ratchet with a debt list beside this script:
- * `size-debt.txt`, `folder-debt.txt`, `barrel-debt.txt` (a path and its
- * number on the day it was listed) and `peer-port-debt.txt` (a workspace and
- * the two verticals). The check fails on:
- * - an offender that is not on the list
- * - a listed entry whose number is above the listed number
- * - a listed entry that is within the limit, or that is gone: remove its
- *   line, so the list only gets shorter
- * A debt list gets no new line. Fix the offender.
- *
- *   bun scripts/check-budgets.ts                  every workspace, and scripts/
- *   bun scripts/check-budgets.ts packages/engine  only that workspace
- *   bun scripts/check-budgets.ts --tighten        lower the listed numbers to
- *                                                 today's, drop the clean lines
- *
- * Exits 1 and names each problem.
- */
-
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 
@@ -64,11 +12,6 @@ import {
 	workspacesOf,
 } from "./check-verticals";
 
-/**
- * The generated files. A tool writes them, so their size is not ours to
- * split. One entry per file, with the tool that writes it. No pattern: a
- * new generated file gets its own entry.
- */
 export const GENERATED: { file: string; why: string }[] = [
 	{
 		file: "apps/web/src/routeTree.gen.ts",
@@ -104,31 +47,22 @@ export const GENERATED: { file: string; why: string }[] = [
 	},
 ];
 
-/** The scripts of the repository: a scope of its own, beside the workspaces. */
 export const ROOT_SCRIPTS = "scripts";
 
-/** Folders that hold no source: installs, build output and dot folders. */
 const skipped = (name: string) =>
 	name === "node_modules" || name === "dist" || name.startsWith(".");
 
-/** A source file by its name: not a test, not a declaration file. */
 const isSource = (name: string) =>
 	/\.tsx?$/.test(name) &&
 	!name.endsWith(".d.ts") &&
 	!/\.test\.tsx?$/.test(name);
 
-/** One rule with a number: its limit, its debt list and its words. */
 export type Budget = {
-	/** The rule, as a message names it. */
 	rule: string;
 	limit: number;
-	/** What the number counts. */
 	unit: string;
-	/** The debt list, by its path in the repository. */
 	list: string;
-	/** What a listed path names. */
 	kind: string;
-	/** What to do with an offender. */
 	fix: string;
 };
 
@@ -159,26 +93,16 @@ export const BARREL_WIDTH: Budget = {
 	fix: "Split the vertical into sub-verticals by sub-domain (a name counts on the barrel of its sub-vertical), or take names off the barrel.",
 };
 
-/**
- * The ring folders of a slice. An `index.ts` in one, or below one, is no
- * barrel of a sub-vertical: its names are the slice's own.
- */
 const RING_FOLDERS = new Set(["domain", "application", "adapters"]);
 
-/** The debt list of the peer ports, by its path in the repository. */
 export const PEER_PORT_LIST = "scripts/peer-port-debt.txt";
 
-/**
- * What the check covers: every workspace that the vertical check covers,
- * and the scripts of the repository.
- */
 export function scopesOf(root: string): string[] {
 	const scopes = workspacesOf(root);
 	if (existsSync(join(root, ROOT_SCRIPTS))) scopes.push(ROOT_SCRIPTS);
 	return scopes;
 }
 
-/** The lines of a file as `wc -l` counts them: its newline characters. */
 export function linesOf(bytes: Uint8Array): number {
 	let lines = 0;
 	for (const byte of bytes) if (byte === 10) lines++;
@@ -186,18 +110,11 @@ export function linesOf(bytes: Uint8Array): number {
 }
 
 export type Sizes = {
-	/** The lines of each source file. */
 	files: Map<string, number>;
-	/** The source files directly in each folder. */
 	folders: Map<string, number>;
-	/** The names of its own on each barrel in a vertical. */
 	barrels: Map<string, number>;
 };
 
-/**
- * The sizes of `scopes` in `root`, by path from the root with `/`.
- * `generated` are the files that do not count.
- */
 export function measure(
 	root: string,
 	scopes: string[],
@@ -250,11 +167,6 @@ export function measure(
 			return names;
 		};
 		const entries = entryFiles(wsDir);
-		/**
-		 * `target` is the barrel of a sub-vertical of `dir`: an `index.ts`
-		 * in a folder below it. Not one in a ring folder, and not an entry
-		 * of the package, which this check does not measure.
-		 */
 		const subBarrel = (dir: string, target: string | undefined) =>
 			target !== undefined &&
 			/^index\.tsx?$/.test(basename(target)) &&
@@ -263,7 +175,6 @@ export function measure(
 			!relative(dir, dirname(target))
 				.split(sep)
 				.some((folder) => RING_FOLDERS.has(folder));
-		/** The names of its own on a barrel: not the ones it passes on. */
 		const ownNames = (barrel: string): Set<string> => {
 			const dir = dirname(barrel);
 			const file = parse(barrel);
@@ -285,7 +196,6 @@ export function measure(
 			}
 			return names;
 		};
-		// The barrel of a vertical, and each index.ts in a folder below it.
 		const barrelsIn = (dir: string): void => {
 			const barrel = resolveFile(join(dir, "index"));
 			if (barrel && !entries.has(barrel))
@@ -300,13 +210,8 @@ export function measure(
 	return sizes;
 }
 
-/** A line of a debt list that holds an entry: not blank, not a comment. */
 const entryOf = (line: string) => line.replace(/#.*/, "").trim();
 
-/**
- * A debt list: `path number` per line. `#` starts a comment. A line that is
- * not an entry, and a path that is listed twice, are problems.
- */
 export function debtOf(
 	text: string,
 	list: string,
@@ -330,11 +235,6 @@ export function debtOf(
 	return { entries, problems };
 }
 
-/**
- * The problems of one budget. `sizes` are today's numbers, `debt` is the
- * text of the debt list, and `mine` says which listed paths this run
- * measured (a run for one workspace does not judge the lines of another).
- */
 export function overBudget(
 	budget: Budget,
 	sizes: Map<string, number>,
@@ -374,11 +274,6 @@ export function overBudget(
 	return problems;
 }
 
-/**
- * A debt list with each number lowered to today's size, and without the
- * lines that are within the limit or gone. It adds no line and raises no
- * number. Comments stay.
- */
 export function tightened(
 	budget: Budget,
 	sizes: Map<string, number>,
@@ -398,7 +293,6 @@ export function tightened(
 	return kept.join("\n");
 }
 
-/** Each peer port as `workspace from to`, sorted. */
 export function peerPortPairs(ports: typeof PEER_PORTS = PEER_PORTS): string[] {
 	const pairs: string[] = [];
 	for (const [workspace, verticals] of Object.entries(ports))
@@ -408,12 +302,6 @@ export function peerPortPairs(ports: typeof PEER_PORTS = PEER_PORTS): string[] {
 	return pairs.sort();
 }
 
-/**
- * The problems of the peer ports. `pairs` are today's (`peerPortPairs`),
- * `debt` is the text of the frozen list: `workspace from to` per line.
- * A pair that is not on the list is new. A listed pair that is gone is a
- * line to remove. `mine` says which workspaces this run checks.
- */
 export function newPeerPorts(
 	pairs: string[],
 	debt: string,
@@ -447,7 +335,6 @@ export function newPeerPorts(
 	return problems;
 }
 
-/** The text of each debt list. */
 export type Lists = {
 	size: string;
 	folder: string;
@@ -455,10 +342,6 @@ export type Lists = {
 	peerPorts: string;
 };
 
-/**
- * The budget problems of `scopes` (workspaces, or `scripts`), as messages.
- * `root` is the repository root. A name that is not a scope is a problem.
- */
 export function checkBudgets(
 	root: string,
 	scopes: string[],
@@ -474,7 +357,6 @@ export function checkBudgets(
 	});
 	const under = (scope: string, path: string) =>
 		path === scope || path.startsWith(`${scope}/`);
-	// A listed path of no scope at all is a line to remove, in every run.
 	const mine = (path: string) =>
 		checked.some((scope) => under(scope, path)) ||
 		!all.some((scope) => under(scope, path));

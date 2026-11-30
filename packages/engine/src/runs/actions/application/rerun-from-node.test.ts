@@ -11,16 +11,12 @@ import {
 } from "../adapters/out/in-memory-neighbours";
 import { rerunFromNode } from "./rerun-from-node";
 
-/** A run again from a node, on in-memory adapters. */
-
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,
 		(error: unknown) => error,
 	);
 
-/** A run of a flow with one node, `build`, that ended. */
 const flow = JSON.stringify({
 	version: 9,
 	inputs: [],

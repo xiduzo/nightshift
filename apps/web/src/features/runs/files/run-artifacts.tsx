@@ -55,7 +55,6 @@ import { Markdown } from "@/shared/markdown";
 import { LocalTime } from "@/shared/time";
 import { SetBy } from "../variables";
 
-/** Where the daemon serves one artifact's file. */
 function artifactUrl(runId: string, artifact: Artifact, download = false) {
 	const url = `${SERVER_URL}/api/runs/${encodeURIComponent(runId)}/artifacts/${encodeURIComponent(artifact.id)}`;
 	return download ? `${url}?download` : url;
@@ -87,10 +86,6 @@ const KIND_ICON = {
 	file: FileIcon,
 } as const;
 
-/**
- * The files the run's agents kept for the person: screenshots, recordings,
- * reports. An image or a video opens large; every file downloads.
- */
 export function RunArtifacts({
 	run,
 	steps,
@@ -103,9 +98,7 @@ export function RunArtifacts({
 	steps: StepSummary[];
 	artifacts: Artifact[];
 	onShowStep: (stepId: string) => void;
-	/** Tiles with previews, or a compact table of one row per file. */
 	layout?: "grid" | "table";
-	/** The grid's classes, to drop its padding inside a step of the story. */
 	className?: string;
 }) {
 	const [openId, setOpenId] = useState<string | null>(null);
@@ -179,7 +172,6 @@ export function RunArtifacts({
 	);
 }
 
-/** One row per artifact: its kind, and its title, which opens it large. */
 function ArtifactTable({
 	runId,
 	artifacts,
@@ -240,7 +232,6 @@ function ArtifactTable({
 	);
 }
 
-/** One artifact: a preview of an image or a video, else its kind, with its title. */
 function ArtifactTile({
 	runId,
 	artifact,
@@ -301,7 +292,6 @@ function ArtifactTile({
 	);
 }
 
-/** One artifact large: the image, the video, or the file to download. */
 function ArtifactView({
 	runId,
 	artifact,
@@ -384,7 +374,6 @@ function ArtifactView({
 	);
 }
 
-/** A Markdown file an agent kept, rendered for reading. */
 function MarkdownArtifact({ url }: { url: string }) {
 	const text = useQuery({
 		queryKey: ["artifact-text", url],

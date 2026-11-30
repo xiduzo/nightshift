@@ -3,12 +3,9 @@ import type { SectionToEmbed } from "../../../../search-index";
 import type { VectorIndexing } from "../../application/ports";
 import type { KnowledgeMeaning } from "../../domain/meaning";
 
-/** One adapter of `VectorIndexing` to test. */
 export type VectorIndexingUnderTest = {
 	vectorIndexing: VectorIndexing;
-	/** The model it embeds with. */
 	model: Pick<KnowledgeMeaning, "model" | "embeddings">;
-	/** How many sections of the project have a vector now. */
 	count(projectId: string): number;
 	close(): Promise<void>;
 };
@@ -21,11 +18,6 @@ const section = (path: string, text: string): SectionToEmbed => ({
 	section_id: `${path}:${text}`,
 });
 
-/**
- * What every adapter of `VectorIndexing` does.
- * `vector-indexing.contract.test.ts` runs it on the in-memory adapter and on
- * the real one.
- */
 export function vectorIndexingContract(
 	name: string,
 	make: () => Promise<VectorIndexingUnderTest>,

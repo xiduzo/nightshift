@@ -21,19 +21,9 @@ import { NodeGrid } from "./node-grid";
 import { RECENT_MAX } from "./recent-nodes";
 import type { NodeAdder } from "./use-node-adder";
 
-/** One dock item and the gap after it, in pixels: `size-8` and `gap-1`. */
 const ITEM_SLOT = 36;
-/**
- * The room the dock leaves above and below it, in pixels: the flow's title
- * card sits above it. The dock is in the middle, so both sides count.
- */
 const CLEARANCE = 96;
 
-/**
- * One dock item, after the Magic UI Dock, in CSS only: the item you point at
- * grows most, its neighbours a little, the next ones a touch. The dock keeps
- * its width, so the bigger icons reach out over the canvas.
- */
 const DOCK_ITEM = cn(
 	"size-8 shrink-0 rounded-full bg-background p-0 dark:bg-background",
 	"transition-[width,height] duration-200 ease-out motion-reduce:transition-none",
@@ -42,33 +32,23 @@ const DOCK_ITEM = cn(
 	"[&:has(+*+*:hover)]:size-9 [*:hover+*+&]:size-9",
 );
 
-/** How many recent nodes fit beside the canvas, `height` pixels high. */
 function recentRoom(height: number): number {
 	const room = height - 2 * CLEARANCE - ITEM_SLOT;
 	return Math.max(0, Math.min(RECENT_MAX, Math.floor(room / ITEM_SLOT)));
 }
 
-/**
- * The node dock on the left edge of the canvas. Its first button opens the
- * node grid: every node and kit, by family, with a search. Below it, the
- * nodes added last, as many as the canvas has room for. The dock keeps its
- * size as nodes and kits grow. Click a node to add it, or drag it onto the
- * canvas to place it.
- */
 export function NodeDock({
 	adder,
 	onDragChange,
 	className,
 }: {
 	adder: NodeAdder;
-	/** The entry being dragged, and null when the drag ends. */
 	onDragChange: (entry: CatalogEntry | null) => void;
 	className?: string;
 }) {
 	const dock = useRef<HTMLDivElement>(null);
 	const search = useRef<HTMLInputElement>(null);
 	const [fits, setFits] = useState(RECENT_MAX);
-	// The grid hides while a tile is dragged from it, so the canvas under it takes the drop.
 	const [dragging, setDragging] = useState(false);
 
 	useEffect(() => {

@@ -5,10 +5,8 @@ import { FLOW_VERSION, type Flow, flowSchema } from "../flow";
 import { validateFlow } from "./flow";
 import { canonicalFlowJson } from "./sources";
 
-/** The example projects of the repo: `examples/<project>/flows/*.json`, files to import. */
 const examplesDir = join(import.meta.dir, "..", "..", "..", "..", "examples");
 
-/** The flow folder of each project: the examples, and the starters Night Shift ships. */
 const folders: Record<string, string> = {
 	...Object.fromEntries(
 		readdirSync(examplesDir, { withFileTypes: true })
@@ -55,13 +53,11 @@ describe("example flows", () => {
 
 			for (const { name, flow, issues } of parsed) {
 				test(`${name}.json parses against the schema`, () => {
-					// The schema errors, when there are any.
 					expect(issues).toEqual([]);
 				});
 
 				test(`${name}.json has no validation errors`, () => {
 					if (flow === null) throw new Error(`${name}.json does not parse.`);
-					// Warnings (an outcome without an edge, for one) are allowed.
 					const errors = validateFlow(flow, { flows: all, name }).filter(
 						(issue) => issue.severity === "error",
 					);
@@ -102,7 +98,6 @@ describe("flow files of the repository", () => {
 	for (const { path, json } of files) {
 		test(`${path} is in the current format, as a save writes it`, () => {
 			expect((json as { version: unknown }).version).toBe(FLOW_VERSION);
-			// A field that the format does not have does not survive the read.
 			expect(json).toEqual(
 				JSON.parse(canonicalFlowJson(flowSchema.parse(json))),
 			);

@@ -2,10 +2,6 @@ import type { Database } from "@nightshift/db";
 import { createDeliveryLog } from "../../../../deliveries";
 import type { DeliveryLog } from "../../application/ports";
 
-/**
- * The delivery log on the database: the statements of `deliveries/`, one
- * row per (Person, event key) in `notification_delivery`.
- */
 export function drizzleDeliveryLog(db: Database): DeliveryLog {
 	const log = createDeliveryLog(db);
 	return {

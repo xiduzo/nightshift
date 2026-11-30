@@ -1,5 +1,3 @@
-/** Rules: JSONata expressions over the values templates see. */
-
 export {
 	acceptsValue,
 	chooseByRule,

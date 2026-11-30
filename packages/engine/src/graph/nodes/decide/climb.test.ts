@@ -42,34 +42,20 @@ import type { StepContext } from "../../context/context";
 import type { RunStateValues } from "../../state/state";
 import { climbing } from "./climb";
 
-/**
- * The climb (ADR 6, `climb.ts`) across the four node types with a
- * cascade, on the compiled graph with a real run log and checkpoint
- * saver. Each kind runs the same climb: two tiers, `small` then `big`,
- * and in some tests a person tier. Only what a try does differs.
- */
-
-/** What each try reads of the climb. */
 const READS =
 	"Try {{cascade.try}} on {{cascade.tier}} after {{cascade.previous.outcome}}.";
 
-/** The person tier: its situation reads the climb (`{{cascade.*}}`). */
 const PERSON: PersonTier = {
 	person: true,
 	fillBrief: false,
 	situation: "{{cascade.previous.tier}} did not hold.",
 };
 
-/** One node type with a cascade, as this test runs it. */
 type Kind = {
 	label: string;
-	/** The node with the cascade, its id `work`; with the person tier last when `person`. */
 	node(person: boolean): CascadeNode;
-	/** Who tries a tier that is not a person (`StepStarted.rung`). */
 	by: RungBy;
-	/** The outcome of a try that holds. */
 	holds: string;
-	/** The run's Device and flows, when the tries hold as `holds` says, in order. */
 	setup(holds: boolean[]): {
 		options: StartOptions;
 		reads(h: Harness): Promise<string[]>;
@@ -99,7 +85,6 @@ const AGENT: Kind = {
 		);
 		return {
 			options: { harness },
-			// The next try's prompt starts with the task, then the failure.
 			reads: async () =>
 				harness.calls.map((call) => call.prompt.split("\n")[0] ?? ""),
 		};
@@ -233,7 +218,6 @@ const VALUE: Kind = {
 	},
 };
 
-/** The steps of the node with the cascade, in the run's own flow, oldest first. */
 async function steps(h: Harness) {
 	return deriveSteps(foldRun(await h.events()))
 		.filter((step) => step.nodeId === "work" && step.scope === null)
@@ -287,7 +271,6 @@ describe.each([AGENT, SUBFLOW, DECISION, VALUE])(
 				{ by: kind.by, tier: 1, last: true },
 			]);
 			expect(state.nodes.work).toMatchObject({ tier: "big", tries: 2 });
-			// The climb is done: the next visit starts at the first tier.
 			expect(state.cascades?.work).toBeNull();
 		});
 
@@ -354,8 +337,6 @@ describe.each([AGENT, SUBFLOW, DECISION, VALUE])(
 
 describe("an Agent's try whose Device is not ready", () => {
 	test("ends with its tier and tries, as every try does (ADR 6.9)", async () => {
-		// A run without a folder, on a Device that makes no run folder: each
-		// try ends `error` before its agent starts.
 		const h = await startRun(
 			sandbox,
 			flowOf({

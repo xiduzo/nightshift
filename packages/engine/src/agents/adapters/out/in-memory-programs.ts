@@ -2,7 +2,6 @@ import { join } from "node:path";
 
 import type { Programs } from "../../application/ports";
 
-/** Programs in memory: a map of names, optional paths, and PATH edits. */
 export function inMemoryPrograms(
 	input: {
 		programs?: Record<string, string>;
@@ -26,9 +25,7 @@ export function inMemoryPrograms(
 			return pathPuts.length === 1;
 		},
 		pathInHome: (...parts: string[]) => join(home, ...parts),
-		/** Every PATH fix, in order. */
 		pathPuts,
-		/** Adds a program on this computer. */
 		set: (program: string, path: string) => {
 			programs[program] = path;
 		},

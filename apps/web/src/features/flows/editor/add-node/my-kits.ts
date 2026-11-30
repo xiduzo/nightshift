@@ -1,6 +1,3 @@
-// "My kits" in the node grid: the flows of the Space that another
-// flow already runs, this project's first. A person made them to reuse.
-
 import {
 	callersOf,
 	type Flow,
@@ -9,14 +6,12 @@ import {
 } from "@nightshift/flows";
 import { type CatalogEntry, firstSentence, SUBFLOW_ICON } from "./catalog";
 
-/** The flows of another project of the Space, by name. */
 export type OtherProject = {
 	projectId: string;
 	project: string;
 	flows: ProjectFlowMap;
 };
 
-/** The valid flows of `flows` that another of them runs, by name. */
 function reused(flows: ProjectFlowMap): [string, Flow][] {
 	return Object.entries(flows)
 		.filter(
@@ -26,10 +21,6 @@ function reused(flows: ProjectFlowMap): [string, Flow][] {
 		.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
-/**
- * The entry of the flow `name` of `flows`. It needs the project's folder
- * when one of its steps, or of the flows it runs, does.
- */
 function entry(
 	name: string,
 	flow: Flow,
@@ -57,24 +48,14 @@ function entry(
 	};
 }
 
-/**
- * The entries of "My kits". First this project's flows that another flow
- * runs, the open draft included as a caller, but not the open flow
- * itself. Then the same for each other project, which a pick copies here.
- * A flow this project has already, the same in every part, is left out
- * there. A flow that is not valid is no kit. Until this project's flows
- * are read, there are none.
- */
 export function myKitEntries({
 	flowName,
 	draft,
 	flows,
 	others,
 }: {
-	/** The flow open in the editor. */
 	flowName: string;
 	draft: Flow;
-	/** This project's other flows. Undefined while they load. */
 	flows: ProjectFlowMap | undefined;
 	others: readonly OtherProject[];
 }): CatalogEntry[] {

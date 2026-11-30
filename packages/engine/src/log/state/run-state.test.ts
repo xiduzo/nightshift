@@ -3,14 +3,6 @@ import { runEvents as log } from "../../testing/run-events";
 import { foldRun, nextState } from "./fold-run";
 import type { RunState } from "./run-state";
 
-/*
- * The folded facts of the run state: its status, its end, the Gates it
- * waits at and the wait it sleeps in. A test here proves what the fold
- * decides once, so no reader derives it again. The views of the state are
- * tested in `read/run-state.test.ts`.
- */
-
-/** The folded facts of a state, as a reader sees them. */
 function facts(state: RunState) {
 	return {
 		status: state.status,
@@ -22,7 +14,6 @@ function facts(state: RunState) {
 	};
 }
 
-/** A log that passes through every status, with two branches at Gates and a step that sleeps. */
 function eventfulLog() {
 	return log()
 		.runStarted()
@@ -72,7 +63,6 @@ describe("the folded facts", () => {
 			.waitStarted("a", { until: 400 })
 			.stepStarted("b", "wait")
 			.stepEnded("b", "interrupted")
-			// A daemon that died still wrote it.
 			.waitStarted("b", { until: 800 });
 		const state = b.state();
 		expect(state).toMatchObject({
@@ -139,7 +129,6 @@ describe("the folded facts", () => {
 			gate: null,
 		});
 		b.resumed("gate");
-		// The Gate opened before the resume: the step must ask again.
 		expect(b.state()).toMatchObject({ status: "running", gate: null });
 	});
 

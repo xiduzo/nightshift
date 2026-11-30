@@ -1,5 +1,3 @@
-/** The scopes of the secrets: where values live, the Secret scope rule, the words a person reads, and what this computer remembers of the names. `wireScopes` builds the ports the use cases share. */
-
 export type {
 	ComputerSecrets,
 	PersonalSecrets,

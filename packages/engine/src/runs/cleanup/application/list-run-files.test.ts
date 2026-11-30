@@ -4,13 +4,10 @@ import { runRecord } from "../../../access/adapters/out/in-memory-run-records";
 import { cleanupPorts } from "../test-support";
 import { listRunFiles } from "./list-run-files";
 
-/** The files of a run's folder for an actor, over a database in memory. The clock is at day 10, `cleanUpAfterDays` is 7. */
-
 const ADA = { personId: "person-ada", door: "session" as const };
 const DAY_MS = 24 * 60 * 60_000;
 const REPORT = { path: "report.md", size: 3, modifiedAt: 1 };
 
-/** Every port, with the run `run-1` of `space-1` in access, and `ADA` a viewer there. */
 async function seeded() {
 	const ports = await cleanupPorts();
 	ports.access.members.join("space-1", ADA.personId, "viewer");

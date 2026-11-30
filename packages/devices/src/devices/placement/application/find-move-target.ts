@@ -3,12 +3,6 @@ import { Refusal } from "@nightshift/refusal";
 import { listedThroughOffers } from "../domain/through-offers";
 import { type ListOwnDevicesPorts, listOwnDevices } from "./list-own-devices";
 
-/**
- * Finds the Device a run's walk moves to: one of the Person's own Devices
- * (as the Host of the run's Space knows them), not this computer, and
- * online. A run moves only to a Device of its own Person: a Device the
- * Host lists with its Offers is another Person's, and takes steps only.
- */
 export function findMoveTarget(ports: ListOwnDevicesPorts) {
 	const ownDevices = listOwnDevices(ports);
 	return async (

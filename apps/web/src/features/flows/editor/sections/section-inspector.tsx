@@ -1,8 +1,3 @@
-/**
- * The inspector of the selected Section: its name, colour and description,
- * its warnings, its nodes, and open and remove. Removing a Section keeps its
- * nodes. "Make subflow" moves them to a flow of their own (the dialog).
- */
 import {
 	type Flow,
 	type FlowIssue,
@@ -37,7 +32,6 @@ import { PanelHeader } from "@/shared/panel";
 import { OUTCOME_COLOR_STYLE } from "../../canvas";
 import { Field, InspectorSection, Note } from "../inspector";
 
-/** No colour: the box takes a neutral grey. */
 const NO_COLOR = "none";
 
 export function SectionInspector({
@@ -53,22 +47,16 @@ export function SectionInspector({
 }: {
 	flow: Flow;
 	section: FlowSection;
-	/** The Section's validation warnings. */
 	issues: readonly FlowIssue[];
-	/** Puts the cursor in the name: the Section was just made. */
 	autoFocus?: boolean;
 	onChange: (change: (section: FlowSection) => FlowSection) => void;
-	/** Shows only the Section's nodes on the canvas. */
 	onOpen: () => void;
 	onRemove: () => void;
-	/** Selects one of its nodes on the canvas. */
 	onSelectNode: (nodeId: string) => void;
-	/** Opens "Make subflow from section". */
 	onMakeSubflow: () => void;
 }) {
 	const mayChange = useMayChange();
 	const id = useId();
-	// With the nodes of the Sections inside it.
 	const members = nodesWithin(flow, section);
 	const { entry } = sectionBoundary(flow, members);
 	const name = section.label.trim() || section.id;
@@ -112,7 +100,6 @@ export function SectionInspector({
 						<AlertDescription>
 							<ul className="flex flex-col gap-1">
 								{issues.map((issue, index) => (
-									// The same message can come twice.
 									<li key={`${issue.message}:${index}`}>{issue.message}</li>
 								))}
 							</ul>
@@ -148,7 +135,6 @@ export function SectionInspector({
 						value={[section.color ?? NO_COLOR]}
 						onValueChange={(value) => {
 							const picked = value[0];
-							// Clicking the picked colour again keeps it.
 							if (picked === undefined) return;
 							onChange(({ color: _, ...current }) =>
 								picked === NO_COLOR

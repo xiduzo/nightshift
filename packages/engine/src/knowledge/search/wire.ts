@@ -40,44 +40,15 @@ import {
 	type VectorPreparationEvent,
 } from "./domain/vector-states";
 
-/**
- * The wiring of knowledge/search: the one place that builds its real adapters
- * and binds each use case to its ports.
- *
- * The index is derived data, never synced (ADR 4, decision 7): an SQLite
- * file of its own, `<dataDir>/knowledge/.search.sqlite`, next to the
- * projects' folders (`search-index`). It is not in the Replica: nothing else
- * reads it, it must not travel with the Replica's data, and a search that
- * writes it never waits on the Replica's writers. Delete the file and the
- * next search builds it again.
- */
-
-/** What the knowledge gives knowledge/search: the ports another part fills, and what the real adapters stand on. */
 export type SearchDeps = {
-	/** Where this computer keeps its data: the index is in its `knowledge/`. */
 	dataDir: string;
-	/** The look at a project's folder (`files`). */
 	folders: Pick<KnowledgeFolders, "scan">;
-	/**
-	 * The embedding model for search by meaning, or a function that gives the
-	 * one to use now (the model or Ollama's address can change while Night
-	 * Shift runs: another model builds the vectors again). Without it, or when
-	 * it gives null, search finds by words only.
-	 */
 	meaning?: KnowledgeMeaning | (() => KnowledgeMeaning | null);
-	/**
-	 * Whether a person left search by meaning on for a project (the project's
-	 * setting, `sync/domain/entry.ts`). Off: the project is searched by words
-	 * only, and its vectors are not prepared. Default: on.
-	 */
 	meaningOn?: (projectId: string) => Promise<boolean>;
-	/** The vector preparation's clock. Default `now`. */
 	clock?: () => number;
-	/** What hears each change of a project's vector preparation. */
 	onPreparation?: (event: VectorPreparationEvent) => void;
 };
 
-/** Which notes of a project's learnings are close in meaning (`findCloseNotes`). */
 export type CloseNotes = {
 	among(
 		projectId: string,
@@ -88,18 +59,11 @@ export type CloseNotes = {
 	): Promise<CloseNote[][] | null>;
 };
 
-/** Search over the projects' knowledge folders on this computer, bound to its ports. */
 export type KnowledgeSearch = {
-	/**
-	 * The project's index brought up to date with its folder, then its
-	 * vectors in the background (`refreshSearchIndex`). `snapshot`: the look
-	 * at the folder the caller took just now.
-	 */
 	refresh(
 		projectId: string,
 		snapshot?: FolderSnapshot,
 	): Promise<KnowledgeRefresh>;
-	/** The files that best match `text`, best first (`searchKnowledge`). */
 	search(
 		projectId: string,
 		text: string,
@@ -110,25 +74,16 @@ export type KnowledgeSearch = {
 		},
 	): Promise<KnowledgeHit[]>;
 	closeNotes: CloseNotes;
-	/** A text that changes when `forMap` would give something else (`readMapStamp`). */
 	mapStamp(projectId: string): Promise<string>;
-	/** What the index holds for the Map (`readIndexForMap`). */
 	forMap(
 		projectId: string,
 		limits: { maxBytes: number; maxBytesPerFile: number; maxVectors: number },
 	): Promise<IndexForMap>;
-	/** Whether search by meaning works for the project (`readMeaningStatus`). */
 	meaning(projectId: string): Promise<KnowledgeMeaningStatus>;
-	/** The question set against each way to search (`evaluateSearch`). */
 	evaluate(
 		projectId: string,
 		questions: readonly EvaluatedQuestion[],
 	): Promise<KnowledgeEvaluation>;
-	/**
-	 * Closes the index file and ends the preparations for good. A later
-	 * search opens the file again, for a session that outlives this
-	 * index, and prepares nothing.
-	 */
 	close(): void;
 };
 
@@ -144,11 +99,9 @@ export function wireSearch(deps: SearchDeps): KnowledgeSearch {
 			notes.vectorsGone();
 		},
 	});
-	/** The embedding model now. Null: search by meaning is off. */
 	const meaning: MeaningModel = {
 		current: () => (typeof given === "function" ? given() : (given ?? null)),
 	};
-	/** Closed for good: a later search still answers, and nothing prepares. */
 	let closed = false;
 	const preparing: MeaningModel = {
 		current: () => (closed ? null : meaning.current()),

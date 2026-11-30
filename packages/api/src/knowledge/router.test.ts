@@ -18,18 +18,10 @@ import { call, ORPCError } from "@orpc/server";
 import { appRouter } from "../router";
 import { accessAs, testContext } from "../testing/context";
 
-/**
- * The Knowledge page's procedures over a real Space on this computer: who
- * may ask what (ADR 4), and that each procedure carries its input to the
- * one door and its answer back. What the door does is the engine's
- * (`knowledge.test.ts`, `sources.test.ts`).
- */
-
 let sandbox: Sandbox;
 let engine: Engine;
 let built: ReturnType<typeof testKnowledge>;
 let projectId: string;
-/** What the door told the open screens: the Space and the project. */
 let told: [string, string][];
 
 beforeEach(async () => {
@@ -54,7 +46,6 @@ beforeEach(async () => {
 	({ id: projectId } = await engine
 		.space(sandbox.spaceId, NIGHT_SHIFT)
 		.addProject({ repoPath: sandbox.repoPath }));
-	// The Persons who ask are Members of the Space: the engine checks that too.
 	for (const role of ["owner", "member", "viewer"] as const) {
 		await joinSpace(sandbox.db, sandbox.spaceId, role, role);
 	}
@@ -65,7 +56,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** A request of `personId` in the sandbox's Space; "owner" owns this computer. */
 function context(personId: string, role: Role = "member") {
 	return testContext({
 		access: accessAs({ personId, spaceId: sandbox.spaceId, role }),
@@ -133,7 +123,6 @@ describe("knowledge.get", () => {
 			{ projectId, reader: { kind: "firecrawl" } },
 			{ context: context("member") },
 		);
-		// No secret store here: FIRECRAWL_API_KEY is not saved.
 		expect(await ready()).toBe(false);
 	});
 
@@ -529,7 +518,6 @@ describe("knowledge.learnings, keepLearning and deleteLearning", () => {
 					heard++;
 				},
 			},
-			// Every note is the same to this model.
 			meaning: {
 				model: "fake",
 				embeddings: {
@@ -603,14 +591,12 @@ describe("knowledge.learnings, keepLearning and deleteLearning", () => {
 			"learnings/proposed/run-2.md",
 			"- The API is in packages/api.\n",
 		);
-		// The page's read publishes this computer's folder to the Space.
 		await call(
 			appRouter.knowledge.get,
 			{ projectId },
 			{ context: context("viewer", "viewer") },
 		);
 		const asked = (personId: string, role: Role) => context(personId, role);
-		// The read above published what waits: the screens heard that.
 		expect(told).toEqual([[sandbox.spaceId, projectId]]);
 		told.length = 0;
 
@@ -632,7 +618,6 @@ describe("knowledge.learnings, keepLearning and deleteLearning", () => {
 			]),
 		);
 		expect(waiting).toHaveLength(2);
-		// What the screen offers follows what the server allows below.
 		expect(waiting.map((w) => w.mayDecide)).toEqual([false, false]);
 		const forMember = await call(appRouter.knowledge.learnings, undefined, {
 			context: asked("member", "member"),
@@ -753,7 +738,6 @@ describe("knowledge.settleNote and knowledge.tell", () => {
 			{ ...note, index: 0, note: "Use bun.", decision: "keep" },
 			{ context: context("member", "member") },
 		);
-		// Seen at 2 before the first went: found by its text.
 		await call(
 			appRouter.knowledge.tell,
 			{
@@ -847,7 +831,6 @@ describe("the kept notes (ADR 48)", () => {
 		expect(
 			await call(appRouter.knowledge.keptLearnings, { projectId }, viewer),
 		).toEqual([]);
-		// A second retire finds no such note.
 		await expect(
 			call(appRouter.knowledge.retireNote, note, member),
 		).rejects.toMatchObject({ code: "NOT_FOUND" });

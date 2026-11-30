@@ -7,12 +7,6 @@ import { createSandbox, type Sandbox } from "../testing";
 import { testKnowledge } from "../testing/knowledge";
 import { PROJECT_FLOWS } from "./learnings/test-support";
 
-/**
- * A kept note that a person retires, restores or moves (ADR 48), through
- * the one door the daemon hands out: what the next step gets, and what a
- * person and an agent can read.
- */
-
 const sandboxes: Sandbox[] = [];
 const closes: (() => void)[] = [];
 afterEach(async () => {
@@ -23,7 +17,6 @@ afterEach(async () => {
 const ADA = { id: "person-ada", name: "Ada" };
 const NOTE = "Zebras need the VPN.";
 
-/** A Device with project p1, its flows `nightly` and `fixes`, and one note told for `nightly`. */
 async function device() {
 	const sandbox = await createSandbox();
 	sandboxes.push(sandbox);
@@ -51,7 +44,6 @@ async function device() {
 		knowledge,
 		dir,
 		space,
-		/** What a step at this place is told before it starts. */
 		async brief(flow: string, node: string) {
 			const session = await knowledge.forSession({
 				knowledge: { projectId: "p1" },
@@ -60,7 +52,6 @@ async function device() {
 			await session.done();
 			return session.contribution.instructions ?? "";
 		},
-		/** The paths a search for the note's word finds. */
 		async found() {
 			return (await knowledge.search("p1", "zebras")).map((hit) => hit.path);
 		},
@@ -101,7 +92,6 @@ test("a retired note leaves the brief, the page, the index and the search, and a
 		await a.knowledge.read("p1", retired, { maxBytes: 10_000 }),
 	).toBeNull();
 	expect(await a.knowledge.keptLearnings({ projectId: "p1" })).toEqual([]);
-	// It is not deleted: the file says who retired it.
 	expect(await readFile(join(a.dir, retired), "utf8")).toContain(
 		`- ${NOTE}\n  Told by Ada on `,
 	);
@@ -119,7 +109,6 @@ test("a retired note leaves the brief, the page, the index and the search, and a
 		note: { file: retired, id: gone?.id ?? "" },
 	});
 	expect(await a.brief("nightly", "check")).toContain(`- ${NOTE}`);
-	// It is back at its scope: a step of another flow does not get it.
 	expect(await a.brief("fixes", "fix")).not.toContain(NOTE);
 	expect(await a.found()).toEqual([kept]);
 	expect(await a.knowledge.retiredLearnings({ projectId: "p1" })).toEqual([]);

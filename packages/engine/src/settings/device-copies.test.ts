@@ -6,12 +6,6 @@ import { createSandbox, type Sandbox } from "../testing";
 import { wireCopies } from "./copies";
 import { wireProfiles as createProfileStore } from "./profiles";
 
-/**
- * The copies of the owner's other Devices' documents: kept for the Devices
- * the home Host lists, dropped for the rest, and read for their names,
- * profiles and secret names.
- */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -20,7 +14,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** Another Device's own document, as its Owner writes it. */
 async function laptopDocument() {
 	const other = await createSandbox();
 	const document = await other.openDocument();
@@ -44,7 +37,6 @@ async function laptopDocument() {
 	return { other, update: Y.encodeStateAsUpdate(document.doc), document };
 }
 
-/** The copies over a Replica's synced documents, and the documents, to close as a restart does. */
 function copiesOf(replica: Sandbox) {
 	const documents = createSyncedDocuments({ db: replica.db });
 	return Object.assign(

@@ -6,9 +6,6 @@ import { createScheduleWatch } from "../domain/schedule-watch";
 import { schedulePorts } from "../test-support";
 import { pauseScheduleTonight } from "./pause-schedule-tonight";
 
-/** Pause tonight, over a database in memory. */
-
-/** Local time on the computer's clock, October 2026 (the 16th is a Friday). */
 function at(day: number, hours: number, minutes = 0, seconds = 0): number {
 	return atLocal(2026, 9, day, hours, minutes, seconds);
 }
@@ -30,7 +27,6 @@ function nightly(extra: Partial<Schedule> = {}): Schedule {
 	};
 }
 
-/** A project in a Space with `schedules`, at `now`. */
 async function project(schedules: Schedule[], now = at(16, 12)) {
 	const ports = await schedulePorts(now);
 	for (const spaceId of [SPACE, "space-2"]) {
@@ -52,7 +48,6 @@ async function project(schedules: Schedule[], now = at(16, 12)) {
 	};
 }
 
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,
@@ -67,7 +62,6 @@ describe("Pause tonight", () => {
 			pausedUntil: at(17, 6),
 			nextAt: at(17, 22),
 		});
-		// The pause is in the schedule. The other schedules and the order stay.
 		expect(await saved()).toEqual([
 			morning,
 			nightly({ pausedUntil: at(17, 6) }),
@@ -138,7 +132,6 @@ describe("Pause tonight", () => {
 
 	test("tells the open screens of the Space after the save, and waits for it", async () => {
 		const { ports, pause } = await project([nightly()]);
-		// The screens hear of it when the pause is saved.
 		let savedWhenTold: number | undefined;
 		const changed = ports.notices.changed;
 		ports.notices.changed = async (spaceId, projectId) => {
@@ -177,7 +170,6 @@ describe("Pause tonight", () => {
 
 	test("owners, admins and members may, and nobody else", async () => {
 		const { ports, pauseAs } = await project([nightly()]);
-		// `space-2` does not have the project: the role is asked before it.
 		for (const spaceId of [SPACE, "space-2"]) {
 			expect(
 				await ports.access.whoMay(

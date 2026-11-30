@@ -3,7 +3,6 @@ import { FLOW_VERSION, type Flow } from "@nightshift/flows";
 import featureFactory from "../layout/fixtures/feature-factory.json";
 import { outsideLinks, placeOutside } from "./outside-links";
 
-/** The feature-factory flow, with Build and Review inside Work. */
 const factory = {
 	version: FLOW_VERSION,
 	inputs: [],
@@ -35,14 +34,12 @@ describe("outsideLinks", () => {
 		}));
 		expect(ends).toEqual(
 			expect.arrayContaining([
-				// Spec is a box of the whole flow.
 				{
 					id: "outside:in:section:spec",
 					side: "in",
 					label: "Spec",
 					level: null,
 				},
-				// Review is a box inside Work, next to Build.
 				{
 					id: "outside:in:section:review",
 					side: "in",
@@ -55,7 +52,6 @@ describe("outsideLinks", () => {
 					label: "Review",
 					level: "work",
 				},
-				// A node in no Section shows as itself.
 				{ id: "outside:out:human", side: "out", label: "human", level: null },
 			]),
 		);
@@ -72,12 +68,10 @@ describe("outsideLinks", () => {
 		expect(toReview?.edges.map((edge) => edge.id)).toEqual(
 			expect.arrayContaining(["scope-frontend-ux", "scope-backend-security"]),
 		);
-		// An end that leads in has a handle for each node and outcome.
 		const spec = ends.find((end) => end.id === "outside:in:section:spec");
 		expect(spec?.exits.map((exit) => `${exit.from}.${exit.outcome}`)).toEqual([
 			"validate.valid",
 		]);
-		// No edge inside Build crosses.
 		expect(keys.some((key) => key === "build->stack")).toBe(false);
 	});
 });

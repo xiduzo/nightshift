@@ -15,23 +15,11 @@ import type { NightRange } from "./measure-types";
 import type { RevisionIn, RunIn } from "./runs";
 import { hasEnded } from "./stats";
 
-/**
- * Before and after for one flow (Q17, docs/research/dashboards-2026-11.md):
- * did your last change help, and how do the days compare with the days
- * before? Only the flow's own ended runs count: a run as a subflow counts
- * in the run that called it, and a test run does not count.
- */
-
-/** Saves closer than this are one change. */
 const CHANGE_GAP_MS = 30 * 60_000;
-/** The runs before a change that its runs after are measured against. */
 export const BEFORE_RUNS = 10;
-/** Fewer runs on a side: too few to tell. */
 const VERDICT_MIN_RUNS = 3;
-/** A number that moved by less than this share stayed the same. */
 const SAME_SHARE = 0.1;
 
-/** Revisions that change nothing a run does: Night Shift's own. */
 const NOT_A_CHANGE: ReadonlySet<RevisionIn["kind"]> = new Set([
 	"upgrade",
 	"infer",
@@ -43,7 +31,6 @@ function median(values: readonly number[]): number | null {
 	return sorted[Math.floor(sorted.length / 2)] ?? null;
 }
 
-/** How long a run worked: its span without Gate waits and sleeps. */
 function workMs(run: RunIn): number | null {
 	if (run.endedAt === null) return null;
 	const idle = [
@@ -73,7 +60,6 @@ function gateWaitMs(run: RunIn): number {
 	);
 }
 
-/** The numbers of one column of the table. */
 export function measureRuns(runs: readonly RunIn[]): ChangeMeasure {
 	const finished = runs.filter((run) => run.status === "finished");
 	let unplanned = 0;
@@ -115,7 +101,6 @@ export function measureRuns(runs: readonly RunIn[]): ChangeMeasure {
 	};
 }
 
-/** How `after` moved from `before`. Null on either side: the same. */
 export function trendOf(
 	after: number | null,
 	before: number | null,
@@ -133,7 +118,6 @@ function share(measure: ChangeMeasure): number | null {
 	return measure.runs > 0 ? measure.finished / measure.runs : null;
 }
 
-/** Two sets of runs side by side, with how each number moved and a verdict. */
 export function compareRuns(
 	before: readonly RunIn[],
 	after: readonly RunIn[],
@@ -150,11 +134,6 @@ export function compareRuns(
 	return { before: b, after: a, verdict: verdictOf(a, b, trends), trends };
 }
 
-/**
- * The runs a comparison at one moment reads (a change of the flow, or the
- * first run that got a kept note): the runs from `from` on, up to `until`,
- * against the {@link BEFORE_RUNS} runs before `before`. `runs`: oldest first.
- */
 export function runsAround(
 	runs: readonly RunIn[],
 	at: { before: number; from: number; until?: number },
@@ -169,7 +148,6 @@ export function runsAround(
 	};
 }
 
-/** On the whole: on the finished share, the unplanned step-ins and the cost. */
 function verdictOf(
 	after: ChangeMeasure,
 	before: ChangeMeasure,
@@ -186,11 +164,6 @@ function verdictOf(
 	return "same";
 }
 
-/**
- * The revisions of a flow as changes, oldest first. Saves closer than 30
- * minutes are one change. Night Shift's own revisions, and saves that
- * only move steps on the canvas, are none.
- */
 export function changesOf(revisions: readonly RevisionIn[]): FlowChange[] {
 	const saves = revisions
 		.filter(
@@ -227,7 +200,6 @@ export function changesOf(revisions: readonly RevisionIn[]): FlowChange[] {
 	return changes;
 }
 
-/** The flow's own ended runs that are no test, oldest first. */
 export function ownEndedRuns(
 	flowName: string,
 	runs: readonly RunIn[],
@@ -249,12 +221,6 @@ function changeRun(run: RunIn): ChangeRun {
 	};
 }
 
-/**
- * Before and after for one flow over the last `nights` days, from its
- * runs (`runs` holds the flow's own ended runs, oldest first, as
- * {@link ownEndedRuns} gives them) and its revisions. `moves` and `read`
- * come from {@link nextMoves}, `notes` from `notesOfFlow`.
- */
 export function summarizeChanges(
 	runs: readonly RunIn[],
 	revisions: readonly RevisionIn[],
@@ -264,7 +230,6 @@ export function summarizeChanges(
 		timeZone: string;
 		moves: FlowMove[];
 		read: number;
-		/** The kept notes that reached the flow, as `notesOfFlow` gives them. */
 		notes: readonly FlowNote[];
 	},
 ): FlowChanges {
@@ -286,7 +251,6 @@ export function summarizeChanges(
 		const change = changes[index];
 		if (!change) continue;
 		const next = changes[index + 1];
-		// The runs after the last save of the change, up to the next change.
 		const { before, after } = runsAround(runs, {
 			before: change.firstAt,
 			from: change.at + 1,

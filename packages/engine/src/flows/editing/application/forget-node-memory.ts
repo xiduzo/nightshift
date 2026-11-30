@@ -11,12 +11,6 @@ export type ForgetNodeMemoryPorts = {
 	memory: Pick<NodeMemory, "forget">;
 };
 
-/**
- * Forgets what a Since last run node of a flow saw, in every scope or in
- * one: its next run is a first run. Refuses a Person whose role does not
- * save flows (`access.openSpace`). The door lets only the owner of this
- * computer ask.
- */
 export const forgetNodeMemory =
 	(ports: ForgetNodeMemoryPorts) =>
 	async (

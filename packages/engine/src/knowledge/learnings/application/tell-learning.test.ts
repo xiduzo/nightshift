@@ -7,13 +7,10 @@ import { inMemoryLearningsPorts } from "../adapters/out/in-memory-neighbours";
 import { OF_NODE, PROJECT_FLOWS } from "../test-support";
 import { tellLearning } from "./tell-learning";
 
-/** The use case tellLearning, on in-memory adapters. Twins of the told notes in `learnings.test.ts`. */
-
 const PROPOSED = "learnings/proposed/run-1.s1.md";
 const TOLD = "learnings/accepted/told-person-ada.md";
 const ADA = { id: "person-ada", name: "Ada" };
 
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,

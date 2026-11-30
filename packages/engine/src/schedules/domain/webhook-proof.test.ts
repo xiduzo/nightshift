@@ -7,7 +7,6 @@ const SECRET = "s3cret";
 const body = (value: unknown) =>
 	new TextEncoder().encode(JSON.stringify(value));
 
-/** A request as GitHub signs it, or with other headers. */
 function signed(
 	payload: Uint8Array,
 	headers: Record<string, string> = {},
@@ -42,7 +41,6 @@ describe("webhookAuthentic", () => {
 	});
 
 	test("takes the signature of the curl example in docs/deploy/triggers.md", () => {
-		// `printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$SECRET"` gives this hex.
 		const sent = new TextEncoder().encode(
 			'{"event":"workflow_dispatch","ref":"main"}',
 		);

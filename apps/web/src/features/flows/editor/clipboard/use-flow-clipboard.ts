@@ -1,6 +1,3 @@
-// Copy, cut and paste of the selected nodes. The copied nodes stay in this
-// tab, so they paste into another flow too.
-
 import {
 	copyNodes,
 	type Flow,
@@ -14,14 +11,11 @@ import { toast } from "sonner";
 import type { EditingSession } from "../session";
 import { type Selection, selectedNodeIds } from "../session";
 
-/** Each paste on the same spot lands this far down and right of the one before. */
 const PASTE_STEP = 32;
-/** The canvas grid: pasted nodes keep to it. */
 const GRID = 8;
 
 let copied: FlowClip | null = null;
 
-/** The nodes a copy takes: the selected nodes, or all nodes of the selected Section. */
 function nodesToCopy(flow: Flow, selection: Selection): string[] {
 	if (selection?.kind === "section")
 		return (
@@ -32,15 +26,10 @@ function nodesToCopy(flow: Flow, selection: Selection): string[] {
 
 const snap = (value: number) => Math.round(value / GRID) * GRID;
 
-/**
- * Copy, cut and paste on the session's draft and selection. Pasted nodes
- * join the open Section.
- */
 export function useFlowClipboard(session: EditingSession) {
 	const { screenToFlowPosition } = useReactFlow();
 	const store = useStoreApi();
 
-	// Where the pointer is: a paste lands there while it is over the canvas.
 	const pointer = useRef<{ x: number; y: number } | null>(null);
 	useEffect(() => {
 		const onMove = (event: PointerEvent) => {
@@ -51,7 +40,6 @@ export function useFlowClipboard(session: EditingSession) {
 	}, []);
 	const lastPaste = useRef({ at: "", times: 0 });
 
-	/** Returns false when nothing is selected to copy. */
 	const copy = (): boolean => {
 		const { draft, selection } = session.get();
 		const clip = copyNodes(draft, nodesToCopy(draft, selection));
@@ -77,7 +65,6 @@ export function useFlowClipboard(session: EditingSession) {
 		return true;
 	};
 
-	/** Returns false when nothing was copied yet. */
 	const paste = (): boolean => {
 		const clip = copied;
 		if (!clip) return false;
@@ -92,7 +79,6 @@ export function useFlowClipboard(session: EditingSession) {
 			at.x <= rect.right &&
 			at.y >= rect.top &&
 			at.y <= rect.bottom;
-		// Over the canvas: at the pointer. Else just below the copied nodes.
 		const anchor = over
 			? screenToFlowPosition(at)
 			: { x: left + PASTE_STEP, y: top + PASTE_STEP };

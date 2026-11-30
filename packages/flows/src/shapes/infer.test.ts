@@ -42,7 +42,6 @@ describe("inferSchema", () => {
 				},
 			},
 		});
-		// The shape model shows it, and a template path reads into it.
 		expect(fromJsonSchema(schema)).not.toBeNull();
 		expect(schemaAt(schema, ["tasks", "0", "done"])).toEqual({
 			kind: "found",

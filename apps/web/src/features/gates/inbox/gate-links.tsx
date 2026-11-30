@@ -17,10 +17,6 @@ const ICONS: Record<GateLink["kind"], LucideIcon> = {
 	web: GlobeIcon,
 };
 
-/**
- * The links of a Gate's question as a row of small buttons, right above
- * the answer: what you check before you decide. Each opens in a new tab.
- */
 export function GateLinks({
 	links,
 	className,

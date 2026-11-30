@@ -1,7 +1,3 @@
-/**
- * Rule (r) of scripts/check-verticals.ts: a relative or aliased import that
- * names no file.
- */
 import { afterAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 

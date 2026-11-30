@@ -7,11 +7,6 @@ import { profilesInOrder } from "../../domain/profile-entries";
 import type { ProfileStore } from "../../wire";
 import { inMemorySavedProfiles } from "./in-memory-saved-profiles";
 
-/**
- * The profiles over in-memory adapters: the real use cases, with ids from a
- * counter. The use-case test of every slice that reads or saves a profile
- * takes this one. Test code: production code never imports this file.
- */
 export function inMemoryProfiles() {
 	const saved = inMemorySavedProfiles();
 	let next = 1;

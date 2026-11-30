@@ -1,6 +1,5 @@
 import { open } from "node:fs/promises";
 
-/** The first `bytes` of a file as text, and its size. Null when it is no file. */
 export async function readStart(
 	abs: string,
 	bytes: number,

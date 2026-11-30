@@ -10,10 +10,6 @@ import { cn } from "@nightshift/ui/lib/utils";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-/**
- * The top of a side panel: what it shows, as a shadcn Item with an icon, a
- * small kicker, the name (in mono when it is an id), and the actions on it.
- */
 export function PanelHeader({
 	icon: Icon,
 	kicker,
@@ -28,7 +24,6 @@ export function PanelHeader({
 	title: ReactNode;
 	badges?: ReactNode;
 	actions?: ReactNode;
-	/** The title is an id, such as a flow or node name. */
 	mono?: boolean;
 	className?: string;
 }) {

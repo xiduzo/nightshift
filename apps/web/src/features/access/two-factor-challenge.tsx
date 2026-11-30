@@ -17,18 +17,11 @@ import { CODE_LENGTH, CodeInput } from "./code-input";
 import { accountQueries } from "./queries";
 import { authErrorMessage } from "./two-factor";
 
-/**
- * The second step of signing in, after a right password: the code from
- * the authenticator app, or a backup code. The browser can skip it for
- * a while when the person trusts it.
- */
 export function TwoFactorChallenge({
 	onDone,
 	onStartOver,
 }: {
-	/** Signed in: the session cookie is set. */
 	onDone: () => Promise<void> | void;
-	/** Back to the email and the password. */
 	onStartOver: () => void;
 }) {
 	const id = useId();
@@ -37,7 +30,6 @@ export function TwoFactorChallenge({
 	const [trust, setTrust] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
-	// How long a trusted browser skips the code: the Host's rule.
 	const trustDays = useQuery(accountQueries.status()).data?.twoFactor
 		.trustedBrowserDays;
 

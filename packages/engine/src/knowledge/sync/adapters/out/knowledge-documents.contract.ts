@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { KnowledgeDocuments } from "../../application/ports";
 import type { KnowledgeEntry } from "../../domain/entry";
 
-/** One adapter of `KnowledgeDocuments` to test. */
 export type KnowledgeDocumentsUnderTest = {
 	knowledgeDocuments: KnowledgeDocuments;
 	close(): Promise<void>;
@@ -15,11 +14,6 @@ const entry = (char: string): KnowledgeEntry => ({
 	deviceId: "d1",
 });
 
-/**
- * What every adapter of `KnowledgeDocuments` does.
- * `knowledge-documents.contract.test.ts` runs it on the in-memory adapter and
- * on the real one.
- */
 export function knowledgeDocumentsContract(
 	name: string,
 	make: () => Promise<KnowledgeDocumentsUnderTest>,

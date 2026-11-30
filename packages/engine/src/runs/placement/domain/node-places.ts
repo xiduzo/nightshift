@@ -15,24 +15,10 @@ import { Refusal } from "@nightshift/refusal";
 import type { PlacedOn, PlanLookups, PlanRules } from "./plan-shapes";
 import { checkAddresses } from "./start-addresses";
 
-/**
- * Where each node of a run's flows runs, and its profile: the node walk of
- * the plan (`run-plan.ts`), after the order chose the Devices
- * (`device-order.ts`).
- */
-
-/** The Device a node names by its id, if its kind runs on one. */
 export function namedDevice(node: FlowNode): string | undefined {
 	return "device" in node ? node.device : undefined;
 }
 
-/**
- * Where each node runs, and its profile. Returns the flows with their
- * profiles resolved, the Devices the nodes name (`named`), and the Devices
- * of the profiles (`byId`), each by its id: a node with a profile runs on
- * its profile's Device, so two Devices of one name never take each
- * other's steps.
- */
 export async function placeNodes<D>(
 	flows: readonly Flow[],
 	runDevice: PlacedOn<D>,
@@ -46,7 +32,6 @@ export async function placeNodes<D>(
 	named: Map<string, PlacedOn<D>>;
 	byId: Map<string, PlacedOn<D>>;
 }> {
-	// A cascade's tiers each name their own profile.
 	const nodes = flows.flatMap((f) => f.nodes.flatMap(runsAs));
 	const named = new Map<string, PlacedOn<D>>();
 	const byId = new Map<string, PlacedOn<D>>();
@@ -83,7 +68,6 @@ export async function placeNodes<D>(
 		throw new Refusal("invalid", words.join(" "));
 	}
 
-	// The Device of each profile, by its id: null when the Space has none.
 	const owners = new Map<string, PlacedOn<D> | null>();
 	for (const node of nodes) {
 		const ref = profileOf(node);
@@ -102,7 +86,6 @@ export async function placeNodes<D>(
 		const ref = profileOf(node);
 		if (ref === undefined) continue;
 		const at = owners.get(ref.device);
-		// Another Person's Device resolves its offered profiles itself.
 		if (!at || at.offered) continue;
 		const set = wanted.get(at) ?? new Set();
 		set.add(ref.profile);
@@ -126,7 +109,6 @@ export async function placeNodes<D>(
 	};
 	for (const [at, ids] of wanted) {
 		if (at.offline) {
-			// Its profiles as its document last said: its steps wait for it.
 			const known = await lastKnown(at.id);
 			found.set(
 				at,
@@ -152,7 +134,6 @@ export async function placeNodes<D>(
 		);
 	}
 
-	// What a refusal calls a profile: its name as its Device last said.
 	const labels = new Map<string, string | null>();
 	for (const node of nodes) {
 		const ref = profileOf(node);
@@ -181,8 +162,6 @@ export async function placeNodes<D>(
 		if (at === null)
 			gone.set(deviceId, (await devices.deviceName?.(deviceId)) ?? null);
 	}
-	// A profile that does not fit its node: an Agent on a Model Profile, a
-	// Decision on an Agent Profile, a Value on a decider that cannot make one.
 	const misfits: string[] = [];
 	const placeOne = (node: FlowNode): FlowNode => {
 		const ref = profileOf(node);
@@ -200,7 +179,6 @@ export async function placeNodes<D>(
 			);
 			return node;
 		}
-		// Offered: the run's copy never holds the profile's settings.
 		if (at.offered) {
 			byId.set(at.id, at);
 			return node;

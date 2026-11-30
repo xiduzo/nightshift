@@ -1,17 +1,5 @@
 import { KNOWLEDGE_SOURCE_KINDS } from "@nightshift/flows";
 
-/**
- * Project readiness: what a folder needs before runs can start in it, in
- * order: git on this computer, the folder at the top of a git repository, a
- * first commit (each run's worktree starts from one), and a name and email
- * for git when Night Shift must make that commit. Each failed step names the
- * fix the UI offers. A fix runs only when a person asks for it.
- *
- * Then the programs the built-in knowledge sources run (`tools`: jq and
- * curl), with the command that installs them. Runs start without them:
- * that step never makes a folder not ready.
- */
-
 export type ReadinessStepId =
 	| "git"
 	| "folder"
@@ -19,19 +7,12 @@ export type ReadinessStepId =
 	| "identity"
 	| "tools";
 export type ReadinessStatus = "ok" | "failed" | "skipped";
-/**
- * - `install-git`: start the system's git installer (`Git.install`).
- * - `use-top-folder`: add `topLevel` instead of the chosen subfolder.
- * - `set-up-git`: `setUpGit`, with a name and email when `needsIdentity`.
- * - `install-tools`: the person runs `toolsInstall` themselves.
- */
 export type ReadinessFix =
 	| "install-git"
 	| "use-top-folder"
 	| "set-up-git"
 	| "install-tools";
 
-/** How a person installs missing programs: a command to run in a terminal, or a download page. */
 export type ToolsInstall =
 	| { kind: "command"; command: string }
 	| { kind: "manual"; url: string };
@@ -39,27 +20,19 @@ export type ToolsInstall =
 export type ReadinessStep = {
 	id: ReadinessStepId;
 	status: ReadinessStatus;
-	/** What is wrong, for the person. Null unless the step failed. */
 	problem: string | null;
 	fix: ReadinessFix | null;
 };
 
 export type ProjectReadiness = {
-	/** The folder as given. */
 	path: string;
-	/** Runs can start: git, the folder and the first commit are in place. */
 	ready: boolean;
-	/** The top folder of the repository, when the folder is in one. */
 	topLevel: string | null;
-	/** `set-up-git` needs a name and email: git has none for this folder. */
 	needsIdentity: boolean;
-	/** The identity step is there only when a first commit is needed. */
 	steps: ReadinessStep[];
-	/** How to install the programs the `tools` step misses. Null: none is missing. */
 	toolsInstall: ToolsInstall | null;
 };
 
-/** Where the readiness check looks for programs, and on which system. */
 export type ToolsDeps = {
 	which(name: string): string | null;
 	platform: string;
@@ -73,12 +46,10 @@ export const NO_COMMIT =
 export const NO_IDENTITY =
 	"Git needs your name and email for the first commit.";
 
-/** A subfolder of a repository: its top folder is the project. */
 export function insideProject(topLevel: string): string {
 	return `This folder is inside the project at ${topLevel}. Add that folder instead.`;
 }
 
-/** Written only when the folder has no `.gitignore`. */
 export const STARTER_GITIGNORE = `.DS_Store
 node_modules/
 .env
@@ -86,7 +57,6 @@ node_modules/
 .env.*.local
 `;
 
-/** The package managers that install programs, by platform: the first found wins. */
 const TOOL_INSTALLERS: Partial<
 	Record<string, { program: string; command: (names: string[]) => string }[]>
 > = {
@@ -116,13 +86,11 @@ const WINGET_IDS: Record<string, string> = {
 	jq: "jqlang.jq",
 	curl: "cURL.cURL",
 };
-/** Each program's own download page, when no package manager is found. */
 const DOWNLOADS: Record<string, string> = {
 	jq: "https://jqlang.org/download/",
 	curl: "https://curl.se/download.html",
 };
 
-/** "A", "A and B", "A, B and C". */
 function listed(names: readonly string[]): string {
 	if (names.length <= 1) return names.join("");
 	return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
@@ -146,11 +114,6 @@ export const failed = (
 	fix: ReadinessFix | null,
 ): ReadinessStep => ({ id, status: "failed", problem, fix });
 
-/**
- * The `tools` step: the programs the built-in knowledge sources run that
- * this computer misses, the sources that need them, and how to install
- * them.
- */
 export function checkTools(deps: ToolsDeps): {
 	step: ReadinessStep;
 	install: ToolsInstall | null;
@@ -175,7 +138,6 @@ export function checkTools(deps: ToolsDeps): {
 	return { step: failed("tools", problem, "install-tools"), install };
 }
 
-/** The readiness of the folder from its steps, with the `tools` step last. */
 export function readinessOf(
 	path: string,
 	steps: ReadinessStep[],
@@ -184,7 +146,6 @@ export function readinessOf(
 ): ProjectReadiness {
 	return {
 		path,
-		// Runs start without the programs of the knowledge sources.
 		ready: steps.every((step) => step.status === "ok"),
 		topLevel,
 		needsIdentity: steps.some(
@@ -195,7 +156,6 @@ export function readinessOf(
 	};
 }
 
-/** The failed step a `set-up-git` cannot fix, or none. */
 export function setUpBlocker(
 	readiness: ProjectReadiness,
 ): ReadinessStep | undefined {

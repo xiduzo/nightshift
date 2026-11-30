@@ -11,27 +11,15 @@ import type { ExpoClient } from "../channels";
 type ExpoError = NonNullable<ExpoPushErrorReceipt["details"]>["error"];
 
 export type FakeExpoClient = ExpoClient & {
-	/** The options the channel made its client with. */
 	options: Partial<ExpoClientOptions> | null;
-	/** Give this as the channel's `createClient`. */
 	create(options: Partial<ExpoClientOptions>): ExpoClient;
-	/** The pushes sent, in order. */
 	sent: ExpoPushMessage[];
-	/** The receipt ids of each receipt request, in order. */
 	receiptRequests: string[][];
-	/** The receipt id of each push sent to the token, in order. */
 	ticketsOf(token: string): string[];
-	/** From now on, a send to the token answers with an error ticket. */
 	refuse(token: string, error: ExpoError): void;
-	/** The receipt Expo gives for the ticket from now on. */
 	setReceipt(id: string, receipt: ExpoPushReceipt): void;
 };
 
-/**
- * Expo's push service, faked: it records each push, answers with a ticket,
- * and gives the receipts a test sets. Receipt ids go in chunks of
- * `chunkSize` (Expo: 300).
- */
 export function fakeExpoClient(
 	options: { chunkSize?: number } = {},
 ): FakeExpoClient {

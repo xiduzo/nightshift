@@ -7,13 +7,8 @@ export type CountWaitingNotesPorts = {
 	archive: ListedReads["archive"];
 };
 
-/** The project whose notes to count. */
 export type CountWaitingNotes = { projectId: string };
 
-/**
- * How many notes wait. A file whose content is not here holds one at
- * least, and no Host is asked: the Knowledge page draws from this.
- */
 export const countWaitingNotes =
 	(ports: CountWaitingNotesPorts) =>
 	async ({ projectId }: CountWaitingNotes): Promise<number> => {

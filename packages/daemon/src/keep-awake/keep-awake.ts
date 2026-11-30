@@ -3,23 +3,6 @@ import { NIGHT_SHIFT } from "@nightshift/engine";
 import { now as timeNow } from "@nightshift/time";
 import type { SleepHold, SleepLock } from "./sleep-lock";
 
-/**
- * "Keep this computer awake": while the setting is
- * on and a run needs this computer, the daemon holds the OS's sleep lock.
- * It lets go when the last such run ends, or when the setting goes off.
- *
- * A run needs this computer while it runs, or sleeps until a timer (a
- * usage limit, a network failure, a Wait with a timeout), and this
- * computer walks it or runs its steps. A run that waits for a person at a
- * Gate, for a signal with no timeout, or for another Device that is
- * offline, does not keep it awake: the Device that comes back wakes the
- * step, and a computer that sleeps meanwhile wakes for nothing.
- *
- * It follows the runs only while the setting is on (and the OS has a
- * sleep lock): with it off, a landed event costs nothing here.
- */
-
-/** What decides whether a run needs this computer. */
 export type RunFacts = Pick<
 	RunHere,
 	"id" | "status" | "wakeAt" | "waitReason"
@@ -28,13 +11,9 @@ export type RunFacts = Pick<
 	device: { thisDevice: boolean };
 };
 
-/** The runs of this Replica, as the keep-awake reads them. */
 export type RunSource = {
-	/** Calls `listener` with the ids of the runs whose events landed. Returns the unsubscribe. */
 	subscribe(listener: (runIds: readonly string[]) => void): () => void;
-	/** The run now. Null when this Replica has no such run. */
 	run(runId: string): Promise<RunFacts | null>;
-	/** The runs that have not ended, at the start. */
 	openRuns(): Promise<RunFacts[]>;
 };
 
@@ -49,7 +28,6 @@ export function needsThisComputer(run: RunFacts): boolean {
 	);
 }
 
-/** One run, from one row and the facts the run log keeps, not the run page. */
 async function runFactsOf(
 	engine: Pick<Engine, "runHere">,
 	runId: string,
@@ -66,7 +44,6 @@ async function runFactsOf(
 	};
 }
 
-/** The engine's runs, in every Space of this Replica. */
 export function engineRunSource(
 	engine: Pick<Engine, "onLandedFacts" | "runHere" | "space">,
 	spaces: () => Promise<string[]>,
@@ -74,7 +51,6 @@ export function engineRunSource(
 	return {
 		subscribe: (listener) =>
 			engine.onLandedFacts((facts) => {
-				// A spend so far changes no run's status.
 				const runIds = new Set(
 					facts.filter((f) => f.changes !== "spend").map((f) => f.runId),
 				);
@@ -87,7 +63,6 @@ export function engineRunSource(
 				const runs = await engine.space(spaceId, NIGHT_SHIFT).listRuns();
 				for (const run of runs) {
 					if (run.endedAt !== null) continue;
-					// The summary does not say what a sleeping run waits for.
 					const facts = await runFactsOf(engine, run.id);
 					if (facts) out.push(facts);
 				}
@@ -98,29 +73,20 @@ export function engineRunSource(
 }
 
 export type KeepAwakeOptions = {
-	/** The setting, read on each check: a change applies within `checkMs`. */
 	enabled(): boolean;
 	runs: RunSource;
-	/** Null: this OS has no sleep lock. The setting then does nothing. */
 	lock: SleepLock | null;
-	/** How often the setting is read again. Default 5 s. */
 	checkMs?: number;
-	/** How long to wait before a new hold after one ended on its own. Default 60 s. */
 	retryMs?: number;
 	now?: () => number;
 	onError?: (message: string, error: unknown) => void;
 };
 
 export type KeepAwake = {
-	/** While the setting is on: reads the runs that need this computer, then follows their events. */
 	start(): Promise<void>;
-	/** Lets go of the lock and stops following. */
 	stop(): void;
-	/** Whether the lock is held now. */
 	holding(): boolean;
-	/** Applies the setting and the runs now: follows the runs or stops. For tests. */
 	check(): void;
-	/** Resolves once every run read so far is done. For tests. */
 	idle(): Promise<void>;
 };
 
@@ -131,15 +97,11 @@ export function createKeepAwake(options: KeepAwakeOptions): KeepAwake {
 		options.onError ??
 		((message: string, error: unknown) =>
 			console.error(`[keep-awake] ${message}`, error));
-	/** The runs that need this computer now. */
 	const active = new Set<string>();
 	let hold: SleepHold | null = null;
-	/** When a hold last ended on its own. */
 	let brokeAt: number | null = null;
 	let queue: Promise<void> = Promise.resolve();
-	/** Set while the runs are followed. */
 	let unsubscribe: (() => void) | null = null;
-	/** Counts the follows, so a read of an earlier one changes nothing. */
 	let follows = 0;
 	let timer: ReturnType<typeof setInterval> | null = null;
 	let stopped = false;
@@ -156,7 +118,6 @@ export function createKeepAwake(options: KeepAwakeOptions): KeepAwake {
 		current?.release();
 	}
 
-	/** Reads the runs that need this computer, then follows their events. */
 	function follow(): void {
 		const current = ++follows;
 		const read = async (runIds: readonly string[]) => {
@@ -203,7 +164,6 @@ export function createKeepAwake(options: KeepAwakeOptions): KeepAwake {
 		hold = current;
 		void current.ended.then(() => {
 			if (hold !== current) return;
-			// The program ended on its own: try again later, not in a loop.
 			hold = null;
 			brokeAt = now();
 			onError(

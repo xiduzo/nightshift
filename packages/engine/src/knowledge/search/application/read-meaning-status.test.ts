@@ -6,8 +6,6 @@ import {
 import { createVectorStates } from "../domain/vector-states";
 import { readMeaningStatus } from "./read-meaning-status";
 
-/** The use case readMeaningStatus, on in-memory adapters. */
-
 function statusPorts(on = true) {
 	const ports = inMemorySearchPorts();
 	const states = createVectorStates();

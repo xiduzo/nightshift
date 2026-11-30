@@ -2,15 +2,9 @@ import type { RunRow } from "../../../../log";
 import type { RunSummary } from "../../../../read";
 import type { Starters } from "../../application/ports";
 
-/**
- * The starters in memory: a Person commits as the git identity a test
- * gives them (`author`), else as none. A summary names the run, the Person
- * who started it, this computer as its Walker, and its Device.
- */
 export function inMemoryStarters(selfName = "This computer") {
 	const authors = new Map<string, { name: string; email: string }>();
 	const twin = {
-		/** The Person commits as this identity. */
 		author(personId: string, identity: { name: string; email: string }) {
 			authors.set(personId, identity);
 		},

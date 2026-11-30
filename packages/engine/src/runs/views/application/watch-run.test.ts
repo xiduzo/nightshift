@@ -5,8 +5,6 @@ import type { RunStreamItem } from "../../../read";
 import { viewsPorts } from "../test-support";
 import { watchRun } from "./watch-run";
 
-/** The watch of a run for an actor, over a database in memory. */
-
 const SPACE = "space-1";
 const ADA = { personId: "person-ada", door: "session" as const };
 
@@ -21,7 +19,6 @@ async function setup() {
 	return { ports, watch: watchRun(ports) };
 }
 
-/** The first item of a watch, then the watch stops. */
 async function firstOf(stream: AsyncGenerator<RunStreamItem>) {
 	const first = await stream.next();
 	await stream.return(undefined);

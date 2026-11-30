@@ -3,17 +3,9 @@ import type { LoggedEvent } from "../events/events";
 import { type CopyStamp, copyStamps, stampHolds } from "./copy-stamp";
 import { foldRun } from "./fold-run";
 
-/**
- * The stamp of a copy of a step's file: which opening of the step, and
- * whether it had ended. A reader keeps a copy only when its stamp holds
- * the step as the reader's log says.
- */
-
-/** The stamp of one step of a run's events. */
 const copyStampOf = (events: readonly LoggedEvent[], stepId: string) =>
 	copyStamps(foldRun(events)).get(stepId) ?? null;
 
-/** A step's lifecycle events, in `seq` order from 1. */
 function events(
 	...types: readonly (
 		| "StepStarted"
@@ -56,7 +48,6 @@ describe("the stamp of a step", () => {
 				"step-1",
 			),
 		).toEqual(at(2, true));
-		// A second start of the step is a new opening, as a reopen is.
 		expect(
 			copyStampOf(events("StepStarted", "StepEnded", "StepStarted"), "step-1"),
 		).toEqual(at(2, false));
@@ -92,7 +83,6 @@ describe("a copy", () => {
 	test("of an earlier end, or taken while the step ran, does not hold a step that ended", () => {
 		expect(stampHolds(at(1, true), at(2, true))).toBe(false);
 		expect(stampHolds(at(2, false), at(2, true))).toBe(false);
-		// Nor one of a later opening: the reader learns of the reopen first.
 		expect(stampHolds(at(2, true), at(1, true))).toBe(false);
 	});
 

@@ -1,8 +1,3 @@
-/**
- * One harness session behind every TanStack AI adapter: the sandbox, the
- * `chat()` call, the stream contract, the translator, the step report and
- * the shared tool bridge. A harness gives a `HarnessSpec` and an adapter.
- */
 export {
 	type AdapterSetup,
 	type HarnessSpec,

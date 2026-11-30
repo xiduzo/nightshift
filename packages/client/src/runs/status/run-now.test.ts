@@ -21,7 +21,6 @@ const run = (over: Partial<Run> = {}): Run => ({
 	...over,
 });
 
-/** A step of a Gate node: open until it ends. */
 const gateStep = (
 	id: string,
 	startedAt: number,
@@ -74,7 +73,6 @@ describe("the status a run shows", () => {
 	test("an action on its way shows its result at once", () => {
 		const stop = { action: "stop", settled: false } as const;
 		expect(runNow(run(), { acting: stop }).status).toBe("stopped");
-		// What the run allows still follows its own status.
 		expect(runNow(run(), { acting: stop }).allows.stop).toBe(true);
 	});
 
@@ -197,7 +195,6 @@ describe("the Gate a run waits at", () => {
 			gateStep("newer", 9),
 		];
 		expect(runNow(run({ status: "waiting", steps })).gate?.id).toBe("inner");
-		// The live steps win over the run as read.
 		expect(
 			runNow(run({ status: "waiting", steps }), {
 				steps: [gateStep("live", 3)],
@@ -266,7 +263,6 @@ describe("what a waiting run needs", () => {
 		expect(notice("waiting", { steps, commands, walker: unnamed })?.gist).toBe(
 			"It applies when another device is online.",
 		);
-		// This computer walks it: the answer applies at once.
 		expect(notice("waiting", { steps, commands })?.kind).toBe("gate");
 	});
 
@@ -499,7 +495,6 @@ describe("why a run ended", () => {
 		expect(notice("stopped", {}, { report: true })?.actions).toEqual([
 			"read-report",
 		]);
-		// Only a finished run speaks through its report alone.
 		expect(notice("running", {}, { report: true })).toBeNull();
 	});
 });

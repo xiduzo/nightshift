@@ -23,13 +23,6 @@ import type { Context } from "../context";
 import { appRouter } from "../router";
 import { testContext } from "../testing";
 
-/**
- * A Person's phones belong to a Host: the phone app signs in to a Host
- * only. The Devices page of a Space shows the phones on its Host: this
- * computer's own, or a joined Host's, asked over the link of this
- * computer's owner.
- */
-
 let sandbox: AuthSandbox;
 let notifications: Notifications;
 beforeEach(async () => {
@@ -60,7 +53,6 @@ const hostPhone: PhoneView = {
 	lastSeenAt: null,
 };
 
-/** The Host each Space is kept by (absent: this computer), and the calls to it. */
 function fakeDevices(hosts: Record<string, string>) {
 	const removed: [string, string][] = [];
 	return {
@@ -121,7 +113,6 @@ async function errorOf(promise: Promise<unknown>): Promise<string> {
 	throw new Error("The call did not fail.");
 }
 
-/** A phone and a browser of the Person, as they register for notifications. */
 async function registerScreens(personId: string, name: string) {
 	const actor = { personId, door: "session" } as const;
 	const phone = await notifications.targets.register(actor, {
@@ -257,8 +248,6 @@ describe("a Host's phones over a Device's link", () => {
 
 		const phones = await call(appRouter.link.phones, undefined, { context });
 		expect(phones.map((p) => p.id)).toEqual([adaPhone.id]);
-		// A refusal goes to a Device with its kind, never as a NOT_FOUND: that
-		// says a Host of an older version, which does not know the procedure.
 		expect(
 			await errorOf(
 				call(appRouter.link.removePhone, { id: bobPhone.id }, { context }),

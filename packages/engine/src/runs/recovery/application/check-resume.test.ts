@@ -8,12 +8,6 @@ import {
 } from "../adapters/out/in-memory-neighbours";
 import { type CheckResumePorts, checkResume } from "./check-resume";
 
-/**
- * Where the facts of `resumeBlock` come from: the run's record as Night
- * Shift reads it, its flow's own switch, and the folder of its worktree as
- * its row and its log say. The rule itself is `resume-block.test.ts`.
- */
-
 const RUN_ID = "run-1";
 const started = {
 	projectId: "project-1",
@@ -22,10 +16,8 @@ const started = {
 	start: "a",
 } as EnginePayloads["RunStarted"];
 
-/** A run that started, and nothing else. */
 const justStarted = () => eventsOf(RUN_ID).push("RunStarted", started).state();
 
-/** Ports with the run's row (unless null) and its worktree folder `/work/run-1` there. */
 function setup(
 	row: Partial<RunRow> | null = {},
 	overrides: Partial<CheckResumePorts> = {},

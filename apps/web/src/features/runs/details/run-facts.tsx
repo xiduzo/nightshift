@@ -1,4 +1,3 @@
-/** The rows of facts in a run's details: a label, a value, a copy button. */
 import { Badge } from "@nightshift/ui/components/badge";
 import { Button } from "@nightshift/ui/components/button";
 import {
@@ -27,7 +26,6 @@ export function Time({
 	);
 }
 
-/** The number of things in a section, beside its heading. */
 export function Count({ n }: { n: number }) {
 	return (
 		<Badge variant="secondary" className="tabular-nums">
@@ -36,7 +34,6 @@ export function Count({ n }: { n: number }) {
 	);
 }
 
-/** One fact of the run: a small muted label above its value. */
 export function Fact({
 	label,
 	mono,
@@ -44,7 +41,6 @@ export function Fact({
 	children,
 }: {
 	label: string;
-	/** The label is a name from the flow, such as an input. */
 	mono?: boolean;
 	className?: string;
 	children: ReactNode;
@@ -66,7 +62,6 @@ export function Fact({
 	);
 }
 
-/** A mono value that may be cut short, with its full text in a tooltip and a copy button. */
 export function CopyValue({
 	label,
 	value,
@@ -74,7 +69,6 @@ export function CopyValue({
 }: {
 	label: string;
 	value: string;
-	/** A shorter form to show, such as the start of a hash. */
 	short?: string;
 }) {
 	const copy = async () => {

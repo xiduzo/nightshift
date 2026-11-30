@@ -11,24 +11,14 @@ import {
 import { missingDeviceMessage } from "../../draft";
 import { Field } from "../form";
 
-/**
- * A device a node can name, as the Host lists it: one of yours, or
- * another person's with the profiles it offers to the Space (`offers`).
- * A node keeps its id; the name is only what the list shows.
- */
 export type DeviceChoice = {
 	deviceId: string;
 	name: string;
 	thisDevice: boolean;
 	offers?: string[];
-	/** A development install: it shows only on itself, or when the node names it. */
 	dev?: boolean;
 };
 
-/**
- * The node types whose step runs on a device; a Decision and a Value only
- * when a model decides. A Subflow names where the steps of its flow run.
- */
 export function runsOnDevice(node: FlowNode): boolean {
 	switch (node.type) {
 		case "agent":
@@ -46,7 +36,6 @@ export function runsOnDevice(node: FlowNode): boolean {
 	}
 }
 
-/** The node with its step on the device of that id, or on the run's device when undefined. */
 export function withDevice(
 	node: FlowNode,
 	device: string | undefined,
@@ -60,13 +49,10 @@ export function withDevice(
 
 const RUN_DEVICE = "__run__";
 
-/** The words of a `DeviceField`: a step's device, or where a Subflow runs. */
 export type DeviceFieldCopy = {
 	label: string;
 	hint: string;
-	/** The choice for no device of its own. */
 	run: string;
-	/** The error for a device the list does not have. */
 	unknown: () => string;
 };
 
@@ -77,7 +63,6 @@ const STEP_COPY: DeviceFieldCopy = {
 	unknown: () => missingDeviceMessage({ type: "command" }),
 };
 
-/** A Subflow's words: its steps run on the computer it names. */
 export const SUBFLOW_DEVICE_COPY: DeviceFieldCopy = {
 	label: "Runs on",
 	hint: "The steps of this Subflow run on the computer you pick, wherever the run runs. Pick one with the folder or tools they need.",
@@ -85,14 +70,6 @@ export const SUBFLOW_DEVICE_COPY: DeviceFieldCopy = {
 	unknown: () => missingDeviceMessage({ type: "call" }),
 };
 
-/**
- * Where a step runs: one of your devices, or the device the run starts
- * on. The node keeps the device's id, and the list shows its name. The
- * list is what the Host says this node may name: yours, and other
- * people's that offer the node's profile to the Space. A device that is
- * not one of them stays, marked as an error, so a flow from a colleague
- * keeps its choice until you pick another.
- */
 export function DeviceField({
 	id,
 	value: chosen,
@@ -102,7 +79,6 @@ export function DeviceField({
 }: {
 	id: string;
 	value: string | undefined;
-	/** The devices this node may name (`runs.devices` with `ownOnly`); undefined while they load. */
 	devices: readonly DeviceChoice[] | undefined;
 	copy?: DeviceFieldCopy;
 	onChange: (device: string | undefined) => void;
@@ -133,14 +109,7 @@ export function DeviceField({
 	];
 	const error = unknown && devices !== undefined ? copy.unknown() : null;
 	return (
-		<Field
-			id={id}
-			label={copy.label}
-			optional
-			hint={copy.hint}
-			// Only once the list is in: a device it lacks does not run.
-			error={error}
-		>
+		<Field id={id} label={copy.label} optional hint={copy.hint} error={error}>
 			<Select
 				items={items}
 				value={chosen ?? RUN_DEVICE}

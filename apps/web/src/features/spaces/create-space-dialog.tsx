@@ -25,10 +25,6 @@ import { toast } from "sonner";
 import { spaceMutations } from "./queries";
 import { useSpaceChanged } from "./space-tabs";
 
-/**
- * Creates a Space with you as its owner, then switches to it. Your
- * personal Space stays as it is.
- */
 export function CreateSpaceDialog({
 	open,
 	onOpenChange,
@@ -57,7 +53,6 @@ function CreateSpaceForm({ onCreated }: { onCreated: () => void }) {
 			onSuccess: async () => {
 				toast.success(`Created ${name.trim()}`);
 				onCreated();
-				// You work in the new Space now: every page shows it.
 				await navigate({ to: "/" });
 				await spaceChanged();
 			},

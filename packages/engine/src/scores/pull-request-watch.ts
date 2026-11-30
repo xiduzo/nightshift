@@ -9,31 +9,18 @@ import {
 	recordPullRequestScore,
 } from "./pull-request-scores";
 
-/**
- * Each morning, until a run's pull request is merged or closed, asks
- * `gh pr view` and writes the same scores a webhook would. No webhook
- * and no `scorePullRequests` schedule are required.
- */
-
-/** What `gh pr view` says about a pull request. */
 export type PullRequestView = {
 	state: "open" | "merged" | "closed";
 	mergeSha: string | null;
 	mergedAt: string | null;
 	closedAt: string | null;
-	/** A revert found within the commits `gh` lists. Null when none shows. */
 	reverted: { label: string } | null;
 };
 
-/**
- * The morning check asks this. The GitHub port of `projects` (`GitHubCli`)
- * answers it. A test passes its own.
- */
 export type PullRequestReader = {
 	viewPullRequest(url: string): Promise<PullRequestView | null>;
 };
 
-/** How long until the next local 07:00. At least a minute, at most a day. */
 function msUntilMorning(at: number): number {
 	let wait = nextClockTime(at, 7, 0) - at;
 	if (wait < 60_000) wait = nextClockTime(at + 60_000, 7, 0) - at;
@@ -107,7 +94,6 @@ export function createPullRequestWatch(deps: {
 		);
 	}
 
-	/** Scores every open pull request this computer walks. */
 	async function score(): Promise<void> {
 		const walkerId = await log.walkerId();
 		const rows = await db
@@ -121,13 +107,10 @@ export function createPullRequestWatch(deps: {
 			if (!row.runId) continue;
 			try {
 				await scoreOne(row.runId, await log.state(row.runId));
-			} catch {
-				// The next morning tries this run again.
-			}
+			} catch {}
 		}
 	}
 
-	/** Scores them each morning (`msUntilMorning`), until `signal` aborts. A morning that fails is tried again the next. */
 	function everyMorning(signal: AbortSignal): void {
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const arm = () => {

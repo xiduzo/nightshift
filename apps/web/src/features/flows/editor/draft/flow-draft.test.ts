@@ -231,14 +231,12 @@ describe("checkFlow and an agent's check: one place, the same issues", () => {
 					{ id: "day", permissionMode: "auto" },
 				],
 			},
-			// A Device whose profiles this computer cannot tell.
 			{ deviceId: "studio" },
 		],
 		connections: ["github"],
 		cliTools: [{ name: "acli-work", program: "acli", signsIn: true }],
 		folder: false,
 	};
-	/** A flow of one node, with the flow's own fields on top. */
 	const flowOf = (node: object, fields: object = {}): Flow =>
 		flowSchema.parse({
 			version: FLOW_VERSION,
@@ -312,7 +310,6 @@ describe("checkFlow and an agent's check: one place, the same issues", () => {
 
 	test.each(rows)("%s", (_row, flow, expected) => {
 		const editor = where(checkFlow(flow, place).issues);
-		// A new flow: the agent names everything itself.
 		const base: Flow = { ...flow, nodes: [], devices: [] };
 		const agent = where(proposalIssues(base, flow, place));
 		expect(editor).toEqual(expected);

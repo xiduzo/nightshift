@@ -74,7 +74,6 @@ describe("claudeCodeHarness thinking, subagent text and OTLP headers", () => {
 		for await (const _ of claudeCodeHarness({
 			claudeExecutable: claude,
 		}).run(input(env ? { env } : {}))) {
-			// Drain the session.
 		}
 		return JSON.parse((await readFile(claudeLog, "utf8")).trim());
 	}
@@ -176,7 +175,6 @@ describe("claudeCodeHarness with knowledge", () => {
 		for await (const _ of claudeCodeHarness({ claudeExecutable: claude }).run(
 			input(),
 		)) {
-			// Drain the session.
 		}
 		const run = JSON.parse((await readFile(claudeLog, "utf8")).trim());
 		expect(run.argv).not.toContain("--add-dir");
@@ -233,7 +231,6 @@ describe("claudeCodeHarness with MCP servers", () => {
 		const argv: string[] = run.argv;
 		const allowed = argv[argv.indexOf("--allowedTools") + 1]?.split(",");
 		expect(allowed).toEqual([REPORT_TOOL_ID, "mcp__docs"]);
-		// The config file lived outside the worktree and is gone.
 		const path = argv[argv.indexOf("--mcp-config") + 1] ?? "";
 		expect(path.startsWith(cwd)).toBe(false);
 		expect(
@@ -296,12 +293,10 @@ describe("claudeCodeHarness read only", () => {
 		expect(argv[argv.indexOf("--permission-mode") + 1]).toBe("default");
 		expect(argv).toContain("--strict-mcp-config");
 		const list = (flag: string) => argv[argv.indexOf(flag) + 1]?.split(",");
-		// The read-only list names the web tools too: no doubles.
 		expect(list("--disallowedTools")).toEqual([
 			...new Set(["WebSearch", ...READ_ONLY_DISALLOWED]),
 		]);
 		expect(READ_ONLY_DISALLOWED).toContain("WebFetch");
-		// No CLI tool, no artifact tool: only Night Shift's report and its own tool.
 		expect(list("--allowedTools")).toEqual([
 			REPORT_TOOL_ID,
 			"mcp__tanstack__get_draft",
@@ -407,7 +402,6 @@ describe("claudeCodeHarness with limits", () => {
 		for await (const _ of claudeCodeHarness({
 			claudeExecutable: claude,
 		}).run(input({ maxTurns: 12, maxBudgetUsd: 2.5 }))) {
-			// Drain the session.
 		}
 		const run = JSON.parse((await readFile(claudeLog, "utf8")).trim());
 		const argv: string[] = run.argv;
@@ -423,7 +417,6 @@ describe("claudeCodeHarness with limits", () => {
 		for await (const _ of claudeCodeHarness({
 			claudeExecutable: claude,
 		}).run(input())) {
-			// Drain the session.
 		}
 		const run = JSON.parse((await readFile(claudeLog, "utf8")).trim());
 		expect(run.argv).not.toContain("--max-turns");
@@ -468,7 +461,6 @@ describe("claudeCodeHarness with a step report spec", () => {
 			{},
 			{
 				FAKE_CLAUDE_CALLS: JSON.stringify([
-					// Rejected by the tool: not one of the spec's outcomes.
 					{
 						name: "report_step",
 						arguments: { outcome: "pass", summary: "x", data: { issues: [] } },
@@ -533,7 +525,6 @@ describe("claudeCodeHarness with a step report spec", () => {
 });
 
 describe("claudeCodeHarness with thinking and a subagent", () => {
-	/** Recorded stream-json shapes of Claude Code 2.x, cut down. */
 	const assistant = (
 		parent: string | null,
 		id: string,

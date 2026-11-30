@@ -11,7 +11,6 @@ export type ListDeviceCopiesPorts = {
 	named: ReadonlyMap<string, string>;
 };
 
-/** Every copy this computer keeps, by Device name. */
 export const listDeviceCopies =
 	(ports: ListDeviceCopiesPorts) => async (): Promise<DeviceCopy[]> => {
 		const ids = (await ports.documents.copyIds()).filter(

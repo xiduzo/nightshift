@@ -54,21 +54,12 @@ import {
 	type Sync,
 } from "./sync";
 
-/**
- * Hocuspocus 4 under Bun 1.3, in-process: Bun.serve accepts the socket and
- * hands it to Hocuspocus's `handleConnection`; a `HocuspocusProvider`
- * syncs the Device document through it.
- */
-
 let sandbox: Sandbox;
 let people: AuthSandbox;
-/** A session of a Person who does not own this computer. */
 let stranger: Headers;
 let document: DeviceDocument;
-/** Every document this Host syncs, by name: the views below are over them. */
 let synced: SyncedDocuments;
 let spaces: SpaceDocuments;
-/** The flow documents of this Host's Projects. */
 let flows: FlowDocuments;
 let sync: Sync;
 let server: Server<SocketData>;
@@ -76,11 +67,8 @@ const providers: HocuspocusProvider[] = [];
 
 const ORIGIN = "http://localhost:3001";
 
-/** The Person who owns this computer. */
 let ownerId: string;
-/** Device keys this test's Host knows: token → the key, resolved. */
 let deviceKeys: Map<string, SyncDeviceKey>;
-/** Documents this test's Host keeps for paired Devices: name → owner. */
 let keptOwners: Map<string, string>;
 let keptRows: Map<string, Uint8Array>;
 
@@ -101,7 +89,6 @@ beforeEach(async () => {
 		directory: deviceDirectory(people.db),
 		documents: synced,
 	});
-	// This computer's Device document, among the documents the relay serves.
 	document = await openDeviceDocument({
 		db: people.db,
 		deviceId: sandbox.deviceId,
@@ -154,20 +141,17 @@ afterEach(async () => {
 	people.cleanup();
 });
 
-/** A client of the relay, as a UI or another Device opens one. */
 function connect(
 	name = document.name,
 	options: {
 		origin?: string;
 		cookie?: string;
 		token?: string;
-		/** The client's own copy: a Device's document. Default: a new one. */
 		doc?: Y.Doc;
 	} = {},
 ) {
 	const doc = options.doc ?? new Y.Doc();
 	const failed: string[] = [];
-	// A browser sends its page's origin and cookies; Bun's WebSocket takes headers.
 	const headers: Record<string, string> = {};
 	if (options.origin) headers.origin = options.origin;
 	if (options.cookie) headers.cookie = options.cookie;
@@ -188,7 +172,6 @@ function connect(
 			failed.push(reason);
 		},
 	});
-	// A provider on a socket of its own making attaches itself; on one it is given, it waits.
 	provider.attach();
 	providers.push(provider);
 	return { doc, provider, failed };
@@ -205,7 +188,6 @@ describe("Hocuspocus on Bun", () => {
 			description: "GitHub",
 		});
 
-		// The client edits: the Owner's stores see it.
 		client.doc.getMap("cliTools").set("jq", {
 			description: "JSON",
 			program: null,
@@ -215,7 +197,6 @@ describe("Hocuspocus on Bun", () => {
 		});
 		await waitFor(() => tools.get("jq") !== null);
 
-		// The Owner edits: the client sees it.
 		await tools.remove("gh");
 		await waitFor(() => !client.doc.getMap("cliTools").has("gh"));
 	});
@@ -276,12 +257,6 @@ describe("Hocuspocus on Bun", () => {
 	});
 });
 
-/**
- * Platform: Ada owns it, Bob is a member, Cy a viewer. With `projectId`,
- * it has that Project, and Bob and Cy each have a Device with a key of
- * this Host. Who may open what is `documentAccess`'s, tested in
- * `@nightshift/auth`: these tests check that the relay honours it.
- */
 async function platform(projectId?: string) {
 	const ada = await people.signUp("Ada");
 	const bob = await people.signUp("Bob");
@@ -347,7 +322,6 @@ describe("a read-only connection", () => {
 
 		member.doc.getMap("projects").set("p-bob", entry("From Bob"));
 		viewer.doc.getMap("projects").set("p-cy", entry("From Cy"));
-		// The Owner's own write (through a procedure) reaches both.
 		await opened.change(() => {
 			opened.projects.set("p-owner", entry("From the engine"));
 		});
@@ -367,7 +341,6 @@ describe("Device keys on the relay", () => {
 	const KEY = "nsd_the-key-of-device-b";
 	const B = "device:device-b";
 
-	/** Device B, paired with this Host as its home, of this computer's Person. */
 	function pairB(home = true) {
 		keptOwners.set(B, ownerId);
 		deviceKeys.set(KEY, { deviceId: "device-b", personId: ownerId, home });
@@ -379,12 +352,10 @@ describe("Device keys on the relay", () => {
 		await waitFor(() => device.provider.isSynced);
 		device.doc.getMap("facts").set("platform", "darwin");
 
-		// The owner's UI on the Host sees it, and the Host stores it.
 		const ui = connect(B, { origin: ORIGIN });
 		await waitFor(() => ui.doc.getMap("facts").get("platform") === "darwin");
 		await waitFor(() => keptRows.has(B), { timeoutMs: 15_000 });
 
-		// Not for another Person.
 		const page = connect(B, {
 			origin: ORIGIN,
 			cookie: stranger.get("cookie") ?? "",
@@ -392,7 +363,6 @@ describe("Device keys on the relay", () => {
 		await waitFor(() => page.failed.length > 0);
 	}, 20_000);
 
-	/** C is another home Device of the owner. */
 	const C = "device:device-c";
 
 	test("a home Device reads another Device of its owner, and writes nothing to it", async () => {
@@ -423,7 +393,6 @@ describe("Device keys on the relay", () => {
 		deviceKeys.delete(KEY);
 		sync.disconnect((context) => context.deviceId === "device-b");
 		await waitFor(() => device.failed.length > 0);
-		// The owner's own client stays.
 		expect(ui.provider.isSynced).toBe(true);
 		expect(ui.failed).toEqual([]);
 	});
@@ -431,12 +400,10 @@ describe("Device keys on the relay", () => {
 
 describe("the relay across a bun --hot reload", () => {
 	test("the next daemon keeps it with its connections, and it answers with that daemon's closures", async () => {
-		// The first daemon made the relay of `beforeEach`.
 		const kept: KeptSync = { nightshiftSync: sync };
 		const client = connect();
 		await waitFor(() => client.provider.isSynced);
 
-		// The next daemon: its own documents, kept documents and access check.
 		const fresh = new Y.Doc();
 		fresh.getMap("facts").set("from", "the next daemon");
 		const keptState = new Y.Doc();
@@ -458,13 +425,11 @@ describe("the relay across a bun --hot reload", () => {
 		expect(next).toBe(sync);
 		expect(kept.nightshiftSync).toBe(sync);
 
-		// The client from before the reload stays, and still syncs.
 		const tools = createCliToolStore({ document });
 		await tools.save({ name: "gh", description: "GitHub" });
 		await waitFor(() => client.doc.getMap("cliTools").has("gh"));
 		expect(client.failed).toEqual([]);
 
-		// A client after it: the next daemon's documents and check answer.
 		const later = connect("fresh");
 		const keptHere = connect("device:kept-by-next");
 		await waitFor(() => later.provider.isSynced && keptHere.provider.isSynced);
@@ -480,7 +445,6 @@ describe("a flow document a Device keeps a copy of", () => {
 	const historyName = `flows-history:${PROJECT}`;
 	const of = PROJECT;
 
-	/** A flow with two Agent nodes, `a` and `b`. */
 	const twoNodes = (prompts: { a?: string; b?: string } = {}): Flow => {
 		const quick = flowSchema.parse(
 			singleAgentFlow({
@@ -509,7 +473,6 @@ describe("a flow document a Device keeps a copy of", () => {
 			]),
 		);
 
-	/** The flows on this Host, as its engine saves them. */
 	const onHost = () =>
 		createProjectFlows({
 			documents: flows,
@@ -517,7 +480,6 @@ describe("a flow document a Device keeps a copy of", () => {
 			deviceId: "host",
 		});
 
-	/** A Device's own copy of the Project's flows, on its own Replica. */
 	async function deviceCopy() {
 		await sandbox.db.insert(project).values({
 			id: PROJECT,
@@ -535,7 +497,6 @@ describe("a flow document a Device keeps a copy of", () => {
 				project: async () => ({ spaceId: sandbox.spaceId }),
 				deviceId: "device-bob",
 			}),
-			/** Its Link to this Host: both documents. */
 			link(token: string) {
 				return [
 					connect(name, { token, doc: opened.current.doc }),

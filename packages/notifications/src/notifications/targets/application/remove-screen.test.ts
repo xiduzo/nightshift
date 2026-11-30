@@ -4,8 +4,6 @@ import type { NewTarget } from "../domain/push-targets";
 import { targetsPorts } from "../test-support";
 import { removeScreen } from "./remove-screen";
 
-/** The use case removeScreen, over a database in memory. */
-
 const ADA: PersonActor = { personId: "ada", door: "session" };
 const BOB: PersonActor = { personId: "bob", door: "session" };
 

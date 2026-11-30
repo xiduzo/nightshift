@@ -35,17 +35,6 @@ import { createSleeps, planWake, recordWake, type Wake } from "../runner/wake";
 import type { Pending, ResumeValue } from "../state/state";
 import { pendingWaitOf } from "./sleep";
 
-/**
- * The sleep module end to end, for both kinds of wait: a usage limit of an
- * Agent step (the run policy plans it) and a Wait node's own wait. Plan,
- * persist, interrupt, then the daemon side: `planWake` and `recordWake` as
- * the runner's wake Turn calls them, over the compiled graph. A wake by the
- * timer, a signal, a person's early resume, a wake past the stop time, and
- * a new daemon that restores the timer from the log. The slot, the run cap
- * and the queue are the runner's (`runner.test.ts`). The clock is
- * `ctx.now`, moved by hand.
- */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -54,7 +43,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** A clock the test moves. */
 function clock(start = timeNow()) {
 	let now = start;
 	return {
@@ -77,13 +65,6 @@ const wait = (
 	...extra,
 });
 
-/**
- * The daemon side of the module as the runner's wake Turn uses it:
- * `planWake`, then `recordWake` and the resume into the wait node, driven
- * on a new compile over the same saver (a new daemon). The timers hand a
- * fired run to the same wake. The test reads what the wake sent and what
- * the drive gave.
- */
 function daemon(h: Harness, time: { now(): number }) {
 	const resumed: ResumeValue[] = [];
 	const drives: Promise<Driven>[] = [];
@@ -116,7 +97,6 @@ function daemon(h: Harness, time: { now(): number }) {
 		wake,
 		sleeps,
 		resumed,
-		/** The drive the latest wake started. */
 		driven: () => drives[drives.length - 1] as Promise<Driven>,
 		drives,
 	};
@@ -131,7 +111,6 @@ const transcriptOf = async (h: Harness, stepId: string) =>
 	).map((e) => e.event);
 
 describe("the sleep module: an Agent step's usage-limit wait", () => {
-	/** A worker that hits the limit once, then passes. */
 	function limited(resetAt: number) {
 		return fakeHarness((_input: AgentSessionInput, call: number) =>
 			call === 0 ? usageLimitScript(resetAt) : reportingScript("pass", "Done"),
@@ -148,7 +127,6 @@ describe("the sleep module: an Agent step's usage-limit wait", () => {
 		const first = await drive(h, { inputs: {} });
 		const stepId = deriveSteps(foldRun(await h.events()))[0]?.id as string;
 
-		// Persisted: the log, the transcript, the interrupt and the one pending shape.
 		expect(first.next).toEqual(["wait__worker"]);
 		expect(first.parked).toEqual([
 			{
@@ -168,7 +146,6 @@ describe("the sleep module: an Agent step's usage-limit wait", () => {
 				message:
 					"Usage limit: You've hit your limit. The step continues a minute after the reset.",
 				since: time.now(),
-				// A usage limit is the harness login's on the step's Device.
 				deviceId: "test-device",
 			},
 		]);
@@ -191,13 +168,11 @@ describe("the sleep module: an Agent step's usage-limit wait", () => {
 		});
 		expect(foldRun(await h.events()).status).toBe("sleeping");
 
-		// A timer that fires before its time wakes nothing.
 		const d = daemon(h, time);
 		await d.wake({ early: false });
 		expect(d.resumed).toEqual([]);
 		expect(payloads(await h.events(), "WaitEnded")).toEqual([]);
 
-		// The wake: WaitEnded, the transcript wake, the resume into the wait node.
 		time.advance(31);
 		await d.wake({ early: false });
 		expect(d.resumed).toEqual([{ kind: "wake", early: false }]);
@@ -221,12 +196,10 @@ describe("the sleep module: an Agent step's usage-limit wait", () => {
 		expect((await transcriptOf(h, stepId)).map((e) => e.type)).toContain(
 			"wake",
 		);
-		// The same step and harness session continue after the wake.
 		expect(payloads(await h.events(), "SessionStarted")[1]).toMatchObject({
 			prompt: DEFAULT_RESUME_PROMPT,
 			resumeSessionId: "fake-session-1",
 		});
-		// A second wake finds no sleeping run and does nothing.
 		await d.wake({ early: false });
 		expect(d.resumed).toHaveLength(1);
 	});
@@ -242,7 +215,6 @@ describe("the sleep module: an Agent step's usage-limit wait", () => {
 		time.advance(1);
 		await d.wake({ early: true, prompt: "Hurry up.", by: "person" });
 		expect(d.resumed).toEqual([{ kind: "wake", early: true }]);
-		// Who woke it is logged: a person's early wake counts as Needed you.
 		expect(payloads(await h.events(), "WaitEnded")).toEqual([
 			{ early: true, by: "person", prompt: "Hurry up." },
 		]);
@@ -311,8 +283,6 @@ describe("the sleep module: an Agent step's usage-limit wait", () => {
 				error: null,
 			},
 		]);
-		// The body did not run again, and the park keeps the harness session
-		// for a resume.
 		expect(harness.calls).toHaveLength(1);
 		expect(held(woken.state)).toMatchObject({
 			kind: "parked",
@@ -358,8 +328,6 @@ describe("the sleep module: an Agent step's usage-limit wait", () => {
 		).toEqual({
 			kind: "not-sleeping",
 		});
-		// The log says the step sleeps: the thread does not hold its wait, so
-		// its task runs again.
 		const elsewhere = { kind: "gate", stepId: "x", nodeId: "x" } as never;
 		expect(
 			planWake(
@@ -377,7 +345,6 @@ describe("the sleep module: an Agent step's usage-limit wait", () => {
 			step: expect.anything(),
 			entry: { kind: "continue" },
 		});
-		// The log says the run stopped: the thread still sits at its wait.
 		expect(
 			planWake(
 				foldRun([
@@ -408,7 +375,6 @@ describe("the sleep module: an Agent step's usage-limit wait", () => {
 		h.ctx.now = time.now;
 		await drive(h, { inputs: {} });
 		const stepId = deriveSteps(foldRun(await h.events()))[0]?.id as string;
-		// The runner's closeOpenWork, then the engine's RunResumed.
 		await h.log.append({
 			type: "StepEnded",
 			runId: h.runId,
@@ -434,7 +400,6 @@ describe("the sleep module: an Agent step's usage-limit wait", () => {
 			payload: { nodeId: "worker", stepId, prompt: "Go on.", by: "person" },
 		});
 		const d = daemon(h, time);
-		// A stopped run does not sleep: the wake does nothing.
 		await d.wake({ early: true });
 		expect(d.resumed).toEqual([]);
 		const resumed = await drive(
@@ -467,7 +432,6 @@ describe("the sleep module: an Agent step's usage-limit wait", () => {
 		expect(payloads(await h.events(), "WaitEnded")).toEqual([{ early: false }]);
 		const woken = await next.driven();
 		expect(woken.state.ended).toMatchObject({ status: "finished" });
-		// A run that stopped meanwhile gets no timer.
 		const other = daemon(h, time);
 		other.sleeps.restore(h.runId, foldRun(await h.events()));
 		await Bun.sleep(10);
@@ -526,7 +490,6 @@ describe("the sleep module: a Wait node's own wait", () => {
 			type: "wait",
 			reason: "duration",
 		});
-		// The step is open, and the log alone says the run sleeps and until when.
 		expect(deriveSteps(foldRun(await h.events()))[0]?.endedAt).toBeNull();
 		expect(foldRun(await h.events()).status).toBe("sleeping");
 		expect(foldRun(await h.events()).sleep).toMatchObject({
@@ -588,7 +551,6 @@ describe("the sleep module: a Wait node's own wait", () => {
 		h.ctx.now = time.now;
 		const first = await drive(h, { inputs: {} });
 		const stepId = deriveSteps(foldRun(await h.events()))[0]?.id as string;
-		// The deadline is the only wake time: the sleep module cut it in.
 		expect(first.parked[0]).toMatchObject({
 			kind: "wait",
 			reason: "signal",

@@ -10,11 +10,6 @@ import { and, eq } from "drizzle-orm";
 import type { PersonalSpaceStore } from "../../application/ports";
 import type { RowBatch } from "../../domain/personal-space";
 
-/**
- * `PersonalSpaceStore` over the organization plugin's tables. Its row
- * batches are drizzle statements for the caller's `db.batch`.
- * `wirePersonal` builds it.
- */
 export function drizzlePersonalSpaceStore(db: Database): PersonalSpaceStore {
 	return {
 		async personalSpaceId(personId) {

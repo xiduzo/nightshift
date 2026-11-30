@@ -3,16 +3,13 @@ import { HARNESS_CATALOG } from "@nightshift/flows";
 import type { HarnessName } from "../../port";
 import type { HarnessFacts } from "../harness-record";
 
-/** The harnesses that speak ACP and run through `@tanstack/ai-acp`. */
 export type AcpAgentName = Extract<
 	HarnessName,
 	"copilot" | "gemini" | "cursor" | "pi"
 >;
 
-/** The model name that leaves the choice to the agent's own setting. */
 export const ACP_DEFAULT_MODEL = "default";
 
-/** The ACP agents in the harness registry, as pure data. */
 export const ACP_FACTS: Record<AcpAgentName, HarnessFacts> = {
 	copilot: {
 		...HARNESS_CATALOG.copilot,
@@ -43,7 +40,6 @@ export const ACP_FACTS: Record<AcpAgentName, HarnessFacts> = {
 		pkg: "@tanstack/ai-acp",
 		bin: "pi",
 		listing: ["--list-models"],
-		// pi-acp's session id is pi's own: `--session` takes it.
 		takeOver: (id) => `pi --session ${id}`,
 		skillDirs: [".pi/agent/skills", ".agents/skills"],
 	},

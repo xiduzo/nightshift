@@ -14,49 +14,18 @@ import { deriveWorktrees } from "../../read";
 import type { StepMove, StepPlacement } from "../context";
 import { capabilitiesFor, unfit } from "../fit";
 
-/**
- * Placement, while a run walks: where each step runs, as the run's plan
- * says, and nothing decided again. The plan was made once at the start
- * (`planNodes` over `PlacementPort.plan`) and kept on the run's row;
- * this module is the one reader of it. The step runner asks it one
- * question per step (`deviceFor`), the Hand-off and the services ask for
- * a Device by id (`deviceById`), and a step whose Device went offline asks
- * it to move (`moveStep`, ADR 17). Recovery asks whether the run's
- * worktree is here (`placedHere`).
- *
- * - A node's profile names its Device (ADR 3, ADR 19), else the node's
- *   `device`, else the run's Device.
- * - Every Device it returns works for the run: each session, command,
- *   tool call and decider call names the run, so the Device reads that
- *   run's Project secrets for it (ADR 13).
- * - A step that moved goes on where it moved to, with the values of the
- *   fallback's profile, whether or not its first Device is back.
- * - A fallback takes a step when it is online and has what the step needs
- *   (`fit/`: the same check as at the start). The plan lists only
- *   fallbacks with a Clone where the node needs one.
- *
- * Who the Devices are is the port's: this computer, or another Device
- * over the Host (`PlacementPort.deviceById`). The placed Device checks
- * every call again itself.
- */
-
 export type PlacementDeps = {
-	/** This computer: a run names it by this id, or by its Walker's. */
 	device: Pick<Device, "id">;
-	/** The Devices of a run, by id (`PlacementPort.deviceById`). */
 	devices: {
 		deviceById(id: string, run: PlacedRun, name?: string): Device;
 	};
-	/** What the warning of a move says about the secrets where the step goes (`takenOverSecrets`). */
 	takenOverSecrets(at: { host: boolean }): string;
 };
 
-/** The Device a node names, by its id. */
 function nodeDevice(node: FlowNode): string | undefined {
 	return "device" in node ? node.device : undefined;
 }
 
-/** Where a step of `node` can go when its Device cannot take it, as the plan says: a node that names a Device goes by its own list, even an empty one. */
 function fallbackList(
 	node: FlowNode,
 	plan: RunPlan,
@@ -70,12 +39,10 @@ function fallbackList(
 		: fallbacks.run;
 }
 
-/** The run a step's calls name (ADR 13). */
 function stepRun(row: RunRow): StepRun {
 	return { spaceId: row.spaceId, projectId: row.projectId, runId: row.id };
 }
 
-/** A Device working for one run: each session, command, tool call, web request and decider call names the run. Everything else is the Device as is. */
 function forRun(device: Device, run: StepRun): Device {
 	return {
 		...device,
@@ -83,13 +50,11 @@ function forRun(device: Device, run: StepRun): Device {
 		exec: (input) => device.exec({ ...input, run }),
 		callTool: (input) => device.callTool({ ...input, run }),
 		request: (input) => device.request({ ...input, run }),
-		// A decision or a value: the overloads take either input.
 		decide: ((input: Parameters<Device["decide"]>[0]) =>
 			device.decide({ ...input, run } as never)) as Device["decide"],
 	};
 }
 
-/** A Device on which a step runs with the values of its own profile there (ADR 19), as the plan resolved them (`NodeFields`). The node's own values came from the Device it left. */
 function withProfileValues(device: Device, fields: object): Device {
 	return {
 		...device,
@@ -101,12 +66,10 @@ function withProfileValues(device: Device, fields: object): Device {
 }
 
 export function createPlacement(deps: PlacementDeps) {
-	/** A Device of the run as the port reaches it, named as the plan names it, else as `name` says. */
 	function deviceOf(id: string, run: PlacedRun, name?: string): Device {
 		return deps.devices.deviceById(id, run, run.plan.devices[id]?.name ?? name);
 	}
 
-	/** A fallback as a step runs on it: with its profile's values, for the run. */
 	function onFallback(to: FallbackDevice, run: PlacedRun, row: RunRow): Device {
 		const device = deviceOf(to.id, run, to.name ?? undefined);
 		return forRun(
@@ -134,12 +97,10 @@ export function createPlacement(deps: PlacementDeps) {
 		return forRun(deviceOf(id, placedRun(row)), stepRun(row));
 	}
 
-	/** Whether a Device id the log names is `device`: this computer has two ids, its own and the Walker's. */
 	function isDevice(id: string, device: Device, run: PlacedRun): boolean {
 		return deviceOf(id, run).id === device.id;
 	}
 
-	/** The fallbacks that can take a step of `node` now, in the plan's order, each working for the run. */
 	async function fallbacksFor(node: FlowNode, row: RunRow): Promise<Device[]> {
 		const run = placedRun(row);
 		const fit: Device[] = [];
@@ -150,7 +111,6 @@ export function createPlacement(deps: PlacementDeps) {
 				{
 					name: device.name,
 					offline: !(await device.state()).online,
-					// The plan lists a fallback with a Clone where the node needs one.
 					hasClone: true,
 				},
 				[asThere],
@@ -164,14 +124,11 @@ export function createPlacement(deps: PlacementDeps) {
 
 	async function moveStep(input: StepMove): Promise<Device | null> {
 		const { log, node, run: row, stepId, from } = input;
-		// A session lives on its Device.
 		if (input.hasSession) return null;
 		const run = placedRun(row);
 		const state = await log.state(row.id);
-		// A run folder does not move (ADR 22): a step that works in it waits for its Device.
 		if (input.inWorktree && state.runFolder) return null;
 		const { holder } = deriveWorktrees(state, row);
-		// The run's work is only on an offline Device: the step would go on without it.
 		const holderOnline =
 			!input.inWorktree || (await deviceOf(holder, run).state()).online;
 		for (const to of await fallbacksFor(node, row)) {
@@ -196,7 +153,6 @@ export function createPlacement(deps: PlacementDeps) {
 		return null;
 	}
 
-	/** Whether a run's own worktree is on this computer, as its plan says. */
 	function placedHere(row: RunRow): boolean {
 		const at = planOf(row).device.id;
 		return at === deps.device.id || at === row.walkerId;

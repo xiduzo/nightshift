@@ -8,28 +8,19 @@ import type { ReactNode } from "react";
 
 import { formatTokens } from "@/shared/format";
 
-/** The tokens an agent used. `inputTokens` counts the cached ones too. */
 export type TokenUsage = {
 	inputTokens: number;
 	outputTokens: number;
-	/** The part of `inputTokens` read from the prompt cache. */
 	cacheReadTokens?: number;
-	/** The part of `inputTokens` written to the prompt cache. */
 	cacheWriteTokens?: number;
 };
 
-/**
- * The AI Elements Context: a small button with the tokens used, and a
- * hover card that splits them into input, output and cache, with the cost.
- * There is no bar for the context window: no harness says how large it is.
- */
 export function UsageContext({
 	usage,
 	cost,
 	size = "sm",
 }: {
 	usage: TokenUsage;
-	/** What the tokens cost, as it should read (a `CostText`, `formatCost(…)`). */
 	cost?: ReactNode;
 	size?: "xs" | "sm";
 }) {

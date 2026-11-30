@@ -1,9 +1,3 @@
-/**
- * `@nightshift/agents`: the package API, composed from the barrels of its
- * verticals. This root brings every harness and decider; their TanStack
- * packages load on first use. The engine uses the light entries
- * (`./types`, `./harness-facts`, `./pricing`, `./tools`) instead.
- */
 export {
 	type AssistantVia,
 	type AuthoringPort,

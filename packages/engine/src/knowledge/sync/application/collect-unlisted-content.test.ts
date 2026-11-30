@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { syncPorts } from "../test-support";
 import { collectUnlistedContent } from "./collect-unlisted-content";
 
-/** The use case collectUnlistedContent, over a database in memory. */
-
 const DAY = 24 * 60 * 60_000;
 const NOW = 100 * DAY;
 

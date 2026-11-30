@@ -17,17 +17,6 @@ import {
 import type { AssistantDeps } from "./assistant-deps";
 import type { ThreadAgent } from "./threads";
 
-/**
- * Who answers for the assistant: the agent a request picks, else what the
- * person chose in Settings, else the first agent that works on this
- * computer. With the words for the person when there is none.
- */
-
-/**
- * The agent that answers: a profile's harness, model and effort with the
- * request's overrides on top, or the harness and model the request picks.
- * `profile` is null for the second.
- */
 export type PickedAgent = { profile: string | null; settings: ThreadAgent };
 
 export const NO_PROFILE =
@@ -45,7 +34,6 @@ export const NO_EXPLAIN_PROFILE =
 export const NO_MODEL_HERE =
 	"This computer cannot ask a model. Choose an agent in Settings.";
 
-/** Whether the request picks an agent itself, rather than the settings' profile. */
 export function picksAgent(agent: AssistantAgent): boolean {
 	return (
 		agent.profile !== undefined ||
@@ -55,7 +43,6 @@ export function picksAgent(agent: AssistantAgent): boolean {
 	);
 }
 
-/** Why a chat cannot run on this agent, or null. */
 export function chatRefusal(picked: PickedAgent): string | null {
 	const { harness } = picked.settings;
 	if (chatCanUseTools(harness)) return null;
@@ -64,16 +51,6 @@ export function chatRefusal(picked: PickedAgent): string | null {
 		: `The chat cannot use ${harnessLabel(harness)}. It cannot read your flow or propose changes. Choose Claude Code, Codex or OpenCode in Settings.`;
 }
 
-/**
- * The agent the assistant runs on, as an Agent node picks its agent: the
- * request's profile with its overrides, else the request's own harness and
- * model. A request that picks nothing gets the profile in the settings
- * ("Profile for help"), else the first profile whose harness is added and
- * installed here. With `fits`, the setting and the first profile count
- * only when their harness fits; an agent the request picks always counts,
- * so the caller can say why it does not fit. A message for the person when
- * there is none.
- */
 export function pickAgent(
 	requested: AssistantAgent,
 	deps: Pick<
@@ -83,15 +60,9 @@ export function pickAgent(
 	fallback: {
 		fits?: (harness: AgentHarnessName) => boolean;
 		none?: string;
-		/**
-		 * The built-in agent that answers. A request that picks nothing gets
-		 * the agent the person chose for it in Settings, when that one still
-		 * works here. Then the profile for help, then the first that works.
-		 */
 		builtin?: BuiltinAgentId;
 	} = {},
 ): PickedAgent | { error: string } {
-	// The assistant runs on an Agent Profile only.
 	const all = deps.profiles.list().filter(isAgentProfile);
 	const named = (name: string): PickedAgent | null => {
 		const found = all.find((profile) => profile.name === name);
@@ -110,7 +81,6 @@ export function pickAgent(
 				error: `There is no profile "${requested.profile}" on this computer. Pick another one, or add it in Settings.`,
 			};
 		}
-		// The request's own fields win over the profile, as on an Agent node.
 		return { profile: picked.profile, settings: overrides(picked, requested) };
 	}
 	if (requested.harness !== undefined && requested.model !== undefined) {
@@ -129,15 +99,11 @@ export function pickAgent(
 		: undefined;
 	if (answer?.kind === "agent") {
 		const { kind: _kind, ...own } = answer;
-		// The agent the person chose, as a request would pick it. One that is
-		// gone falls back, as the profile for help does.
 		const picked = pickAgent(own, deps);
 		if (!("error" in picked)) return picked;
 	}
 	const chosen = deps.settings.current().assistantProfile.trim();
 	const fits = (harness: AgentHarnessName) => fallback.fits?.(harness) ?? true;
-	// A profile in the settings that is gone, or does not fit, falls back to
-	// the first that works.
 	const fromSettings = chosen ? named(chosen) : null;
 	if (fromSettings && fits(fromSettings.settings.harness)) return fromSettings;
 	const ready = all.find(
@@ -151,7 +117,6 @@ export function pickAgent(
 		: { error: fallback.none ?? NO_PROFILE };
 }
 
-/** A profile's settings with the request's own harness, model and effort on top. */
 function overrides(
 	picked: PickedAgent,
 	requested: AssistantAgent,
@@ -165,11 +130,6 @@ function overrides(
 	return settings;
 }
 
-/**
- * The harness the agent runs on, or a message for the person. A harness
- * the person picked must also be installed here; a profile's own harness
- * fails later with the harness's own words, as in a run.
- */
 export function harnessOf(
 	picked: PickedAgent,
 	requested: AssistantAgent,
@@ -194,7 +154,6 @@ export function harnessOf(
 	return harness;
 }
 
-/** The agent the person chose in Settings for `id`, as a request names an agent. Empty: none. */
 export function chosenAgent(
 	id: BuiltinAgentId,
 	deps: Pick<AssistantDeps, "settings">,
@@ -205,25 +164,17 @@ export function chosenAgent(
 	return agent;
 }
 
-/** Whether two agents are the same: a session on one resumes on the other. */
 export function sameAgent(a: ThreadAgent, b: ThreadAgent): boolean {
 	return (
 		a.harness === b.harness && a.model === b.model && a.effort === b.effort
 	);
 }
 
-/** The built-in agents that give one report: an agent or a model answers. */
 export type ReportAgent = "explainer" | "field-writer" | "learner";
 
 export const NO_LEARNER =
 	"No agent can look back at runs on this computer. Add an agent in Settings, or choose a model for the Learner.";
 
-/**
- * What answers for a built-in agent that gives one report: the model or
- * the agent the request picks, else what the person chose for it in
- * Settings (an agent or a model), else the first agent that works.
- * `folder`: where an agent reads, asked only when an agent answers.
- */
 export async function reportAgentVia(
 	deps: Pick<
 		AssistantDeps,

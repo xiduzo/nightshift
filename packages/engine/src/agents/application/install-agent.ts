@@ -32,10 +32,6 @@ export type InstallAgentPorts = {
 	jobs: AgentJobs;
 };
 
-/**
- * Starts the vendor's installer. The job tells how it goes.
- * Only the owner of this computer may (`computerAccess.openComputer`).
- */
 export const installAgent =
 	(ports: InstallAgentPorts) =>
 	(

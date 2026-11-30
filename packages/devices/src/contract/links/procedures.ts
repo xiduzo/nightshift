@@ -14,7 +14,6 @@ import {
 	phoneSchema,
 } from "./links";
 
-/** The procedures of `hostContract.link`. */
 export const linkProcedures = {
 	hello: sync
 		.route({
@@ -27,13 +26,11 @@ export const linkProcedures = {
 			summary: "Keeps a paired Device online, with the Host's facts now.",
 		})
 		.output(described(hostHelloSchema)),
-	/** The phones of the key's Person here, for the Devices page of their computer. */
 	phones: sync
 		.route({
 			summary: "Lists the phones of a paired Device's Person on this Host.",
 		})
 		.output(described(z.array(phoneSchema))),
-	/** Signs out one of them, from their computer. */
 	removePhone: sync
 		.route({
 			summary: "Signs out one phone of a paired Device's Person on this Host.",
@@ -41,10 +38,6 @@ export const linkProcedures = {
 		.errors({ NOT_FOUND: { status: 404 } })
 		.input(z.object({ id: z.string().min(1) }))
 		.output(described(z.void())),
-	/**
-	 * The Device leaves this Host (`nightshift leave`): its access here
-	 * ends, as when its owner removes it.
-	 */
 	leave: sync
 		.route({
 			summary:
@@ -53,7 +46,6 @@ export const linkProcedures = {
 		.output(described(z.void())),
 };
 
-/** The procedures of `hostContract.pairing`. */
 export const pairingProcedures = {
 	start: procedure
 		.route({
@@ -65,9 +57,7 @@ export const pairingProcedures = {
 				deviceId,
 				name: deviceName,
 				platform: z.string().trim().min(1).max(32),
-				/** The fingerprint of its computer (ADR 20). Only to a home Host. */
 				machine: machineFingerprintSchema.optional(),
-				/** The Device asks this Host to be its home Host. */
 				home: z.boolean(),
 			}),
 		)
@@ -81,9 +71,7 @@ export const pairingProcedures = {
 			z.object({
 				deviceCode: z.string().min(1).max(256),
 				deviceId,
-				/** This Host is to be the Device's home Host. */
 				home: z.boolean(),
-				/** The address the Device joined by. */
 				address: z.string().url().max(512),
 			}),
 		)

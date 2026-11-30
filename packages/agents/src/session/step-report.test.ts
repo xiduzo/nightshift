@@ -24,18 +24,15 @@ import {
 	reportStepTool,
 } from "./step-report-tool";
 
-/** What the prompt says when the session reports with the tool. */
 const TOOL_REPORT_INSTRUCTION =
 	'When you are done, call the `report_step` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in `summary`.';
 
-/** What the prompt says when the session reports with text (plan mode). */
 const TEXT_REPORT_INSTRUCTION = [
 	"When you are done, end your final message with exactly one line in this format:",
 	'NIGHTSHIFT-REPORT: {"outcome": "pass", "summary": "One or two sentences about the result."}',
 	'Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something.',
 ].join("\n");
 
-/** A harness's own name for the report tool, as Claude Code has one. */
 const REPORT_TOOL_ID = "mcp__tanstack__report_step";
 
 describe("stepReportSetup", () => {
@@ -164,7 +161,6 @@ describe("reportStepTool", () => {
 		} catch (error) {
 			message = (error as Error).message;
 		}
-		// The bridge wraps the error before the agent sees it.
 		expect(isRefusedReport(`Tool execution failed: ${message}`)).toBe(true);
 	});
 });
@@ -288,7 +284,6 @@ describe("a spec with its own outcomes and an output schema", () => {
 			},
 			required: ["outcome", "summary", "data"],
 			additionalProperties: false,
-			// Moved to the root, so the reference still resolves.
 			$defs: { issue: { type: "string" } },
 		});
 	});
@@ -303,7 +298,6 @@ describe("a spec with its own outcomes and an output schema", () => {
 				data: { issues: ["a"] },
 			}),
 		).toBe(REPORT_ACK);
-		// JSON text of the object is read as the object, as the engine does.
 		expect(
 			await execute({
 				outcome: "approved",
@@ -314,7 +308,6 @@ describe("a spec with its own outcomes and an output schema", () => {
 		expect(() =>
 			execute({ outcome: "approved", summary: "x", data: "anything" }),
 		).toThrow(INVALID_DATA_TEXT);
-		// The error says what is wrong, by the engine's words, and to call again.
 		expect(() =>
 			execute({
 				outcome: "approved",
@@ -324,7 +317,6 @@ describe("a spec with its own outcomes and an output schema", () => {
 		).toThrow(
 			`${INVALID_DATA_TEXT} data/issues must be array. Fix \`data\` so it matches the schema, then call report_step again.`,
 		);
-		// A $ref into the schema's $defs resolves.
 		expect(() =>
 			execute({ outcome: "approved", summary: "x", data: { issues: [3] } }),
 		).toThrow("data/issues/0 must be string");
@@ -367,17 +359,14 @@ describe("a spec with its own outcomes and an output schema", () => {
 			{ outcome: "approved", summary: " ok ", data: { issues: [] } },
 			{ outcome: "approved", summary: "ok", data: { issues: [] } },
 		],
-		// Null is data: the engine decides whether the schema allows it.
 		[
 			{ outcome: "changes-requested", summary: "x", data: null },
 			{ outcome: "changes-requested", summary: "x", data: null },
 		],
-		// An object sent as JSON text is read as the object.
 		[
 			{ outcome: "approved", summary: "x", data: '{"issues": ["a"]}' },
 			{ outcome: "approved", summary: "x", data: { issues: ["a"] } },
 		],
-		// Text that is not JSON stays text: the engine reports the mismatch.
 		[
 			{ outcome: "approved", summary: "x", data: "no issues" },
 			{ outcome: "approved", summary: "x", data: "no issues" },
@@ -462,7 +451,6 @@ describe("a spec without an outcome (something else picks it)", () => {
 			summary: "done",
 			data: { pr: "1" },
 		});
-		// An outcome the agent sends anyway is ignored.
 		expect(
 			parseStepReport({ outcome: "nope", summary: "x", data: {} }, rules)
 				?.outcome,
@@ -544,7 +532,6 @@ describe("learnings", () => {
 				rules,
 			),
 		).toEqual({ outcome: "pass", summary: "Done." });
-		// Without the rule, notes are not read.
 		expect(
 			parseStepReport({ outcome: "pass", summary: "Done.", learnings: ["x"] }),
 		).toEqual({ outcome: "pass", summary: "Done." });

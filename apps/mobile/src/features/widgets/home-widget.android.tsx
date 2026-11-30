@@ -12,15 +12,6 @@ import {
 
 import type { HomeWidgetProps } from "./glance-props";
 
-/**
- * The home screen widget on Android: what needs you now. The Gates marked
- * Now and the flows that need a look, each with its flow and why. expo-widgets 58 cannot open a link from
- * an Android widget, so a tap does not open the inbox there yet.
- *
- * A `'widget'` function runs in the widget's own runtime: it may use only
- * its props, its environment and `@expo/ui` components, nothing else from
- * this file. Its name must match `widgets[].name` in app.json.
- */
 const layout = (props: HomeWidgetProps, environment: WidgetEnvironment) => {
 	"widget";
 	const dark = environment.colorScheme === "dark";
@@ -66,11 +57,6 @@ const layout = (props: HomeWidgetProps, environment: WidgetEnvironment) => {
 
 let glance: Widget<HomeWidgetProps> | null = null;
 
-/**
- * Shows new props on the widget now. The widget is made on the first
- * call: a build without the widget's native code throws here, not when
- * the app starts.
- */
 export function showOnHomeScreen(props: HomeWidgetProps): void {
 	glance ??= createWidget("NightShiftGlance", layout);
 	glance.updateSnapshot(props);

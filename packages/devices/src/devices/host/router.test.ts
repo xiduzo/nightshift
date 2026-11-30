@@ -7,14 +7,6 @@ import { createRouterClient, ORPCError } from "@orpc/server";
 import { admitEvery } from "../../testing";
 import { type HostPeerContext, hostRouter } from "./adapters/in/host-router";
 
-/**
- * The errors a Device gets from its Host keep the codes older Devices
- * know: a refusal is a BAD_REQUEST with its words, an UNAUTHORIZED only
- * ever means the Device key, and a FORBIDDEN its permission or a role. A failure is plain words,
- * and its details stay in the Host's log.
- */
-
-/** What `devices.reachable` ends in on a Host whose exchange throws `thrown`. */
 async function errorOf(thrown: Error): Promise<ORPCError<string, unknown>> {
 	const context = {
 		deviceKey: {
@@ -42,7 +34,6 @@ async function errorOf(thrown: Error): Promise<ORPCError<string, unknown>> {
 }
 
 describe("the Host's start of a test run (ADR 27)", () => {
-	/** A Host whose exchange takes each test start, and the starts it took. */
 	function testHost() {
 		const taken: unknown[] = [];
 		const context = {
@@ -106,7 +97,6 @@ describe("the Host's errors on the wire", () => {
 	test("a refusal is a BAD_REQUEST with its words, whatever its kind, and its kind beside them", async () => {
 		for (const kind of ["forbidden", "not-found", "conflict"] as const) {
 			const error = await errorOf(new Refusal(kind, "Words for people."));
-			// An older Device reads the code and the words, a Device of this version the kind too.
 			expect(error).toMatchObject({
 				code: "BAD_REQUEST",
 				message: "Words for people.",
@@ -116,9 +106,6 @@ describe("the Host's errors on the wire", () => {
 	});
 
 	test("a refusal of kind not-found never travels as NOT_FOUND: that code means an older Host", async () => {
-		// The Device side reads a NOT_FOUND (404) as a Host too old to serve
-		// the procedure (`links/from-host.ts`), so a Host that cannot find
-		// what a Device names says so as a BAD_REQUEST with the kind.
 		const error = await errorOf(new Refusal("not-found", "No such run."));
 		expect(error.code).toBe("BAD_REQUEST");
 		expect(error.status).toBe(400);

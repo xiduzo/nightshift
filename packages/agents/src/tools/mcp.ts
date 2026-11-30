@@ -7,23 +7,8 @@ import type {
 import { isRecord } from "@nightshift/flows";
 import type { McpServerConfig } from "../port";
 
-/**
- * One MCP client for one server: the Connections page's test, the
- * inspector's tool list and the Tool node all open a client here, do one
- * thing, and close it. A command server starts in the home directory, with
- * the daemon's default environment under the server's own. Secret values
- * are in the config already (`${NAME}` expanded by the engine): nothing here
- * logs the config. The MCP SDK loads with the first client, not when Night
- * Shift starts.
- */
-
 export const MCP_TIMEOUT_MS = 20_000;
 
-/**
- * A tool as the server lists it. `inputSchema` is a JSON Schema object.
- * `outputSchema`, when the server gives one, is the shape of the tool's
- * structured content.
- */
 export type McpToolInfo = {
 	name: string;
 	description: string | null;
@@ -32,7 +17,6 @@ export type McpToolInfo = {
 };
 
 export type McpToolCall = {
-	/** The result as the server sent it: text content joined, and structured content when present. */
 	text: string;
 	structuredContent: Record<string, unknown> | null;
 	isError: boolean;
@@ -59,12 +43,6 @@ async function transportFor(config: McpServerConfig) {
 	});
 }
 
-/**
- * Runs `work` against a connected client and closes the client after.
- * `timeoutMs` bounds the connect and, unless `timeout` is `"connect"`, the
- * work too (a Tool node bounds its call with its own signal instead). An
- * aborted `signal` rejects with its reason and closes the client too.
- */
 export async function withMcpClient<T>(
 	config: McpServerConfig,
 	work: (client: Client) => Promise<T>,
@@ -99,7 +77,6 @@ export async function withMcpClient<T>(
 		if (signal.aborted) onAbort();
 		else signal.addEventListener("abort", onAbort, { once: true });
 	});
-	// Nobody awaits `stop` alone: a rejection after the work is done is expected.
 	stop.catch(() => {});
 	try {
 		await Promise.race([client.connect(transport), stop]);
@@ -131,15 +108,10 @@ export function toolInfo(tool: {
 	};
 }
 
-/**
- * What `callTool` may answer: a result with `content`, or the shape of
- * servers from before the 2025 protocol (`toolResult`).
- */
 type AnyToolResult = Partial<
 	Pick<CallToolResult, "content" | "structuredContent" | "isError">
 > & { toolResult?: unknown };
 
-/** The text content of a result, joined by newlines. */
 export function toolResultText(result: AnyToolResult): string {
 	if (!result.content) {
 		return result.toolResult === undefined
@@ -153,10 +125,6 @@ export function toolResultText(result: AnyToolResult): string {
 		.join("\n");
 }
 
-/**
- * `tools/call` on an open client, in Night Shift's shape. An unknown tool
- * or a transport failure throws; a tool that answers `isError` does not.
- */
 export async function callMcpTool(
 	client: Client,
 	name: string,
@@ -167,7 +135,6 @@ export async function callMcpTool(
 	return toolCallOf(result);
 }
 
-/** A `tools/call` result in Night Shift's shape. */
 export function toolCallOf(result: AnyToolResult): McpToolCall {
 	const structured = result.structuredContent;
 	return {

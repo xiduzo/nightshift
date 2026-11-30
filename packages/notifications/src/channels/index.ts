@@ -1,5 +1,3 @@
-/** The channels: the port every way to reach a screen implements, the in-app stream, the push slots, and Web Push with its VAPID keys. */
-
 export type {
 	InAppTarget,
 	NotificationChannel,

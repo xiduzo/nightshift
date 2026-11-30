@@ -41,7 +41,6 @@ describe("calledFlows", () => {
 		expect(once.calls(steps[0] as Call)).toBe("feature");
 		expect(reads).toBe(0);
 
-		// A Call with `each` has no logged name: its node in the flow above.
 		const each = [call("c1", "build", null, "other"), call("c2", "each", "c1")];
 		const walk = calledFlows(each, read, (step) => step.logged);
 		expect(walk.calls(each[1] as Call)).toBe("lint");

@@ -1,16 +1,8 @@
 import type { TranscriptEntry } from "../log";
 
-/**
- * A step's transcript as plain lines, for an agent that reads a run: the
- * Improver's tools, the Explainer, and the Learner's evidence (ADR 37).
- * Text comes whole, a tool call as one line, a command's output as it
- * was. Only the last `maxLines` stay.
- */
-
 const cut = (text: string, max: number) =>
 	text.length > max ? `${text.slice(0, max - 1)}…` : text;
 
-/** The last `maxLines` lines of a transcript, in plain text, oldest first. */
 export function transcriptLines(
 	entries: readonly TranscriptEntry[],
 	maxLines: number,
@@ -35,7 +27,6 @@ export function transcriptLines(
 	return lines.slice(-maxLines);
 }
 
-/** One transcript event as a line. Empty: not worth a line. */
 function lineOf(event: TranscriptEntry["event"]): string {
 	switch (event.type) {
 		case "tool-end":
@@ -88,8 +79,6 @@ function lineOf(event: TranscriptEntry["event"]): string {
 			return event.status === null
 				? `Web response: none. ${event.text}`
 				: `Web response: ${event.status} ${event.text}`.trim();
-		// Not worth a line: the text and the thinking come as deltas, the
-		// rest is the start of what a line above shows, or bookkeeping.
 		case "text":
 		case "thinking":
 		case "session":
@@ -112,11 +101,6 @@ function lineOf(event: TranscriptEntry["event"]): string {
 	}
 }
 
-/**
- * An event kind this build does not know, from a newer Night Shift: no
- * line. Its type is `never`, so a kind added to `StepEvent` fails to
- * compile until `lineOf` gives it words or none.
- */
 function unknownKind(_event: never): string {
 	return "";
 }

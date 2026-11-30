@@ -2,12 +2,6 @@ import { type McpServer, mcpServerSchema, nameSchema } from "@nightshift/flows";
 import { z } from "zod";
 import { REFERENCE } from "./mcp-expansion";
 
-/**
- * Connections: MCP servers defined once in this Device's document, named
- * by Agent nodes. Secrets stay `${NAME}` references: a value never reaches
- * the document.
- */
-
 export const connectionInputSchema = z.object({
 	name: nameSchema,
 	description: z.string().trim().max(500).optional(),
@@ -15,7 +9,6 @@ export const connectionInputSchema = z.object({
 });
 export type ConnectionInput = z.input<typeof connectionInputSchema>;
 
-/** A connection as this computer saved it. */
 export type SavedConnection = {
 	name: string;
 	description: string | null;
@@ -23,17 +16,14 @@ export type SavedConnection = {
 	updatedAt: number;
 };
 
-/** A connection as the Device document holds it, under its name. */
 export type ConnectionEntry = Omit<SavedConnection, "name">;
 
-/** A connection as the Device document holds it. */
 const entrySchema = z.object({
 	description: z.string().nullable(),
 	server: z.unknown(),
 	updatedAt: z.number(),
 });
 
-/** The connections of a Device document's `connections` map, by name. An entry this version cannot read is left out. */
 export function readConnections(
 	entries: Iterable<[string, unknown]>,
 ): Map<string, SavedConnection> {
@@ -53,10 +43,6 @@ export function readConnections(
 	return out;
 }
 
-/**
- * The connection a save of `input` makes. An empty description is saved
- * as none. It reads the clock after the input parses.
- */
 export function connectionSave(
 	input: ConnectionInput,
 	now: () => number,
@@ -70,7 +56,6 @@ export function connectionSave(
 	};
 }
 
-/** The `${NAME}` references of a server's env values and headers, once each, in the order they come. */
 export function referencedVariables(server: McpServer): string[] {
 	const values = Object.values(
 		"command" in server ? (server.env ?? {}) : (server.headers ?? {}),
@@ -84,7 +69,6 @@ export function referencedVariables(server: McpServer): string[] {
 	return [...names];
 }
 
-/** A connection with each `${NAME}` it references, and where that name gets its value. */
 export function withVariables<Source>(
 	connection: SavedConnection,
 	sourceOf: (name: string) => Source,
@@ -98,7 +82,6 @@ export function withVariables<Source>(
 	};
 }
 
-/** The connections that reference each `${NAME}`, in the order of the connections. */
 export function referencesByName(
 	connections: Iterable<SavedConnection>,
 ): Map<string, string[]> {

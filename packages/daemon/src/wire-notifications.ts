@@ -11,10 +11,6 @@ import {
 type NotificationsWiring = Parameters<typeof wireNotifications>[0];
 type DevicesEngine = Awaited<ReturnType<typeof startDevices>>["engine"];
 
-/**
- * A Space move takes the notifier's log of the moved runs along. Their new
- * Space's sender notifies for them from then on.
- */
 export function notificationMoves(
 	db: Database,
 	settings: NotificationsWiring["settings"],
@@ -23,12 +19,6 @@ export function notificationMoves(
 	return deliveryMoves(db, sendsPushesFor(db, settings, owner));
 }
 
-/**
- * The notifications block of the daemon's composition (`daemon.ts`): the
- * notifier of this daemon, and what tells the open screens of a run, a
- * project, a document and the learnings. The lanes of `notifications`
- * edit this file, not `daemon.ts`.
- */
 export async function wireDaemonNotifications(
 	deps: NotificationsWiring & {
 		engine: NotificationsWiring["engine"] & Pick<DevicesEngine, "exchange">;
@@ -47,9 +37,6 @@ export async function wireDaemonNotifications(
 		desktop: deps.desktop,
 		slots: deps.slots,
 	});
-	// An action that travels to another Device as a command logs nothing
-	// here until that Device applies it: the open screens hear of it now,
-	// so an answered Gate leaves every screen at once.
 	engine.exchange.commands.onChanged(({ spaceId, runId }) => {
 		notifications.runChanged(spaceId, runId).catch((error: unknown) => {
 			console.error("Could not tell the open screens of a run:", error);
@@ -60,8 +47,6 @@ export async function wireDaemonNotifications(
 			console.error("Could not tell the open screens of new projects:", error);
 		});
 	};
-	// The same for an action that waits on a Host for another Device: this
-	// computer's own answer, or one from the phone.
 	engine.exchange.pendingOnHosts.onChanged(({ spaceId, runId }) => {
 		notifications.runChanged(spaceId, runId).catch((error: unknown) => {
 			console.error("Could not tell the open screens of a run:", error);
@@ -80,7 +65,6 @@ export async function wireDaemonNotifications(
 				console.error("Could not tell the open screens of a document:", error);
 			});
 	};
-	// A reload binds the kept documents to this daemon's notifications.
 	documents.watchStored((document) => tellDocument(document.name));
 	return {
 		notifications,

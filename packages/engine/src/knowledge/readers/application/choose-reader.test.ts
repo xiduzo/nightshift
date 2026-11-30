@@ -7,8 +7,6 @@ import { NIGHT_SHIFT } from "../../../contract";
 import { inMemoryKnowledgeDocuments } from "../../sync/adapters/out/in-memory-knowledge-documents";
 import { chooseReader } from "./choose-reader";
 
-/** The use case chooseReader, on in-memory adapters. */
-
 describe("chooseReader", () => {
 	test("saves the project's reader and gives it back as saved", async () => {
 		const documents = inMemoryKnowledgeDocuments();

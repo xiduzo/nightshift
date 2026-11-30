@@ -1,7 +1,3 @@
-/**
- * The tasks of the suggestions for a node's data: its output schema, its
- * variable writes, and the arguments of a tool call.
- */
 import { nodeOutcomes, typedOutput } from "@nightshift/flows";
 import { dataReaders } from "./flow-text";
 import { json, type KindPrompt, quoted } from "./kind";

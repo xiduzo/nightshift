@@ -15,32 +15,21 @@ export type OpenStepReaderPorts = {
 	marks: ReadMarks;
 };
 
-/** The project of the Command step, and the secrets of the step's scopes: a key the reader needs comes from them. */
 export type OpenStepReader = { projectId: string; secret: ReaderSecret };
 
-/** The project's reader for one Command step: what the step asks of it, until `close`. */
 export type StepReader = {
-	/** One page: its file, or why it was not read. `fresh`: read it whole, as if no read came before. */
 	read(
 		url: string,
 		options: { fresh: boolean; signal: AbortSignal },
 	): Promise<StepRead>;
-	/** The links of a page the step read, else the ones its last read kept. */
 	links(url: string): Promise<string[]>;
-	/** The addresses of a site, from a reader that finds them itself. Null: this reader does not, or `start` is no web address. */
 	map(
 		start: string,
 		options: { limit: string | null; signal: AbortSignal },
 	): Promise<string[] | null>;
-	/** Writes the marks that wait. */
 	close(): Promise<void>;
 };
 
-/**
- * Opens the project's page reader for one Command step (ADR 39). A read
- * asks with the mark of the last read, so a page that did not change
- * answers `unchanged`. The marks outlive the step.
- */
 export const openStepReader =
 	(ports: OpenStepReaderPorts) =>
 	async ({ projectId, secret }: OpenStepReader): Promise<StepReader> => {
@@ -50,7 +39,6 @@ export const openStepReader =
 			secret,
 			ports.services,
 		);
-		/** The links of each page this step read, for `links`. */
 		const links = new Map<string, string[]>();
 		return {
 			async read(url, { fresh, signal }) {

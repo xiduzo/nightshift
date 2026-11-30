@@ -19,7 +19,6 @@ export type MarkQuestionPorts = {
 	now: () => number;
 };
 
-/** The question, the files that answer it, and who marks it. */
 export type MarkQuestion = {
 	spaceId: string;
 	projectId: string;
@@ -28,15 +27,6 @@ export type MarkQuestion = {
 	by: string | null;
 };
 
-/**
- * Marks the files that answer a question an agent asked, or with no files
- * (or none an agent reads) takes it out of the set. It holds the folder as
- * a step does: the set goes to the Space when the hold ends. Returns the
- * set, newest mark first.
- *
- * Refuses a Person who may not change knowledge (`access.openSpace`), and
- * a set it cannot read (`conflict`).
- */
 export const markQuestion =
 	(ports: MarkQuestionPorts) =>
 	async (
@@ -48,7 +38,6 @@ export const markQuestion =
 		try {
 			const next = marked(await ports.questions.read(projectId), {
 				...mark,
-				// Only a file an agent reads can answer.
 				answers: mark.answers.filter(isReadable),
 				at: ports.now(),
 			});

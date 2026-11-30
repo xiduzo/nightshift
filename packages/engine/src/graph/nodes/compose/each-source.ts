@@ -9,11 +9,6 @@ import type { StepContext } from "../../context";
 import { jsonSourceItems, parseCommandItems } from "../../data";
 import type { StepHandle } from "../../step";
 
-/**
- * Reads the source as list items: a JSON value, or the JSON a command
- * prints in the worktree. Throws with a readable
- * message. Ported from `readSource` in engine.ts.
- */
 export async function readSource(
 	ctx: StepContext,
 	node: CallEachNode,

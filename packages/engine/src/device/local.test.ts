@@ -33,15 +33,6 @@ import {
 import { localDevice } from "./local";
 import type { Device, ExecEvent, SessionEvent, SessionInput } from "./types";
 
-/**
- * This computer as a Device, through the port only: what it reports, and
- * each call a step body makes, over fakes (harnesses, a decider, the MCP
- * fixture server), this computer's own configuration stores (connections
- * and secrets, CLI tools) over the sandbox's Device document, and a real
- * `sh` and git.
- */
-
-/** A `${NAME}` reference, as a connection's env holds it. */
 const ref = (name: string) => `\${${name}}`;
 
 const fakeMcp: McpServerConfig = {
@@ -54,7 +45,6 @@ let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
 });
-/** The knowledge search indexes a test opened. */
 const closes: (() => void)[] = [];
 afterEach(async () => {
 	for (const close of closes.splice(0)) close();
@@ -73,7 +63,6 @@ function device({
 	});
 }
 
-/** Secrets saved on this computer, in memory. */
 function memorySecrets(): SecretBackend {
 	const values = new Map<string, string>();
 	return {
@@ -87,11 +76,6 @@ function memorySecrets(): SecretBackend {
 	};
 }
 
-/**
- * This computer's connections and secrets, as a daemon start opens them:
- * over the sandbox's Device document, with `secrets` saved on this
- * computer and `connections` saved on the Connections page.
- */
 async function connectionsHere(
 	input: {
 		secrets?: Record<string, string>;
@@ -117,7 +101,6 @@ async function connectionsHere(
 	return store;
 }
 
-/** This computer's CLI tools, as a daemon start opens them; `help` is each program's own help. */
 async function cliToolsHere(
 	names: readonly string[],
 	help: (program: string) => Promise<string | null> = async () => null,
@@ -131,7 +114,6 @@ async function cliToolsHere(
 	return store;
 }
 
-/** A Personal or Project secrets port that cannot be reached now. */
 const offline = () => {
 	throw new Error("offline");
 };
@@ -141,7 +123,6 @@ const personalOffline = (): PersonalSecrets => ({
 	set: offline,
 	remove: offline,
 });
-/** The Projects' secrets, as a Host answers them: `values` for each run's Project; the rest is not asked here. */
 const projectsOf = (
 	values: ProjectSecrets["values"] = offline,
 ): ProjectSecrets => ({
@@ -241,7 +222,6 @@ describe("what the Device reports", () => {
 describe("session", () => {
 	test("refuses a harness that is not added, before it starts anything", async () => {
 		const harness = fakeHarness();
-		// Another harness is added: the session asks for Claude Code.
 		const d = device({ harnesses: { codex: harness } });
 		expect(await collect(d.session(sessionInput()))).toEqual([
 			{
@@ -326,7 +306,6 @@ describe("session", () => {
 		uses.length = 0;
 		await run({});
 		expect(uses.every(([, use]) => JSON.stringify(use) === "{}")).toBe(true);
-		// A step of a run reads its Project's secrets first, under an Offer too (ADR 13).
 		const step = { spaceId: "space-1", projectId: "app", runId: "run-1" };
 		uses.length = 0;
 		await run({ underOffer: true, run: step });
@@ -550,7 +529,6 @@ describe("session", () => {
 				}),
 			),
 		);
-		// Without the step, the Device has nowhere to keep them.
 		await collect(d.session(sessionInput({ files })));
 		const [forStep, plain] = harness.calls;
 		expect(written).toEqual([{ runId: "r1", names: ["spec.md", "shot.png"] }]);
@@ -592,7 +570,6 @@ describe("session", () => {
 		expect(asked).toEqual([
 			{ harness: "claude-code", runId: "r1", stepId: "s1" },
 		]);
-		// A session of no step (the assistant's) gets nothing.
 		expect(plain?.env).toBeUndefined();
 		expect(plain?.harnessConfig).toBeUndefined();
 	});
@@ -611,7 +588,6 @@ describe("session", () => {
 					{ type: "text", text: "The key is glc-otlp-key." },
 				],
 			}),
-			// A custom agent's env, expanded from the environment.
 			secretValues: async () => ["agent-env-789"],
 		};
 		const d = device({
@@ -622,7 +598,6 @@ describe("session", () => {
 				},
 				values: ["glc-otlp-key"],
 			}),
-			// The connection's `${MCP_KEY}` reads the secret saved here.
 			connections: await connectionsHere({
 				secrets: { MCP_KEY: "mcp-key-123" },
 				connections: [
@@ -678,7 +653,6 @@ describe("the project's knowledge", () => {
 		expect(filled?.instructions).toStartWith(
 			`Project knowledge is in ${folder}.`,
 		);
-		// The step's own prompt stays as it is.
 		expect(filled?.prompt).toBe("Work.");
 		expect(existsSync(join(folder, "INDEX.md"))).toBe(true);
 		expect(off?.env).toBeUndefined();
@@ -706,7 +680,6 @@ describe("the project's knowledge", () => {
 		expect(only?.addDirs).toEqual([view]);
 		expect(JSON.stringify(only)).not.toContain(folder);
 		expect(only && "knowledgeOnly" in only).toBe(false);
-		// The view went with the session.
 		expect(existsSync(view)).toBe(false);
 	});
 
@@ -727,7 +700,6 @@ describe("the project's knowledge", () => {
 			const events = await collect(
 				d.session(sessionInput({ knowledge: { projectId: "p1" } })),
 			);
-			// Without the knowledge, no knowledge tools.
 			await collect(d.session(sessionInput()));
 			const [on, off] = harness.calls;
 			expect(on?.tools?.map((tool) => tool.name)).toEqual([
@@ -735,7 +707,6 @@ describe("the project's knowledge", () => {
 				"read_knowledge",
 			]);
 			expect(on?.toolsInstruction).toContain("search_knowledge");
-			// The tools work in the run's project only: they take no project.
 			const schema = on?.tools?.[0]?.inputSchema as {
 				properties: Record<string, unknown>;
 			};
@@ -775,7 +746,6 @@ describe("the project's knowledge", () => {
 		};
 		await collect(d.session(sessionInput(forStep)));
 		await collect(d.session(sessionInput(forStep)));
-		// Without the knowledge, no learnings are asked for or kept.
 		await collect(
 			d.session(sessionInput({ ...forStep, knowledge: undefined })),
 		);
@@ -789,7 +759,6 @@ describe("the project's knowledge", () => {
 		expect(
 			proposed.split("\n").filter((line) => line.startsWith("- ")),
 		).toEqual(["- The tests need a database.", "- The tests need a database."]);
-		// The index lists accepted learnings only.
 		expect(await Bun.file(join(folder("p1"), "INDEX.md")).text()).not.toContain(
 			"learnings/proposed",
 		);
@@ -1042,7 +1011,6 @@ describe("exec", () => {
 		});
 	});
 
-	/** This computer's connections, with these secrets saved on it. */
 	const secrets = async (
 		values: Record<string, string>,
 	): Promise<Partial<TestDeviceDeps>> => ({
@@ -1248,7 +1216,6 @@ describe("exec", () => {
 		const asked: unknown[] = [];
 		const events = await collect(
 			device({
-				// Only the run's Project has DB_URL (ADR 13).
 				connections: await connectionsHere({
 					projects: () =>
 						projectsOf(async (step): Promise<Record<string, string>> => {
@@ -1296,7 +1263,6 @@ describe("exec", () => {
 });
 
 describe("callTool", () => {
-	/** This computer with the connection "tracker": the MCP fixture server. */
 	const tracker = async (): Promise<Partial<TestDeviceDeps>> => ({
 		connections: await connectionsHere({
 			connections: [{ name: "tracker", server: fakeMcp }],
@@ -1462,7 +1428,6 @@ describe("runFolder", () => {
 		});
 		expect(existsSync(runFolders.path(run.id))).toBe(true);
 		expect((await here.runFolder?.(run))?.made).toBe(false);
-		// Without the run folders, this computer cannot run such a project.
 		expect(device().runFolder).toBeUndefined();
 	});
 });

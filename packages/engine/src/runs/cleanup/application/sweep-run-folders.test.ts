@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { cleanupPorts } from "../test-support";
 import { sweepRunFolders } from "./sweep-run-folders";
 
-/** The sweep of run folders, over a database in memory. The clock is at day 10, `cleanUpAfterDays` is 7. */
-
 const DAY_MS = 24 * 60 * 60_000;
 
 async function setup() {

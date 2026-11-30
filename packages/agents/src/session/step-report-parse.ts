@@ -1,8 +1,3 @@
-/**
- * How Night Shift reads a step report an agent sent: the input of a
- * `report_step` call, a `NIGHTSHIFT-REPORT:` line, and what a failed
- * result says about a report that was refused. See `step-report.ts`.
- */
 import { learningNotes } from "@nightshift/flows";
 import type { AgentAskBrief } from "../port";
 import {
@@ -17,33 +12,11 @@ import {
 	type StepReport,
 } from "./step-report";
 
-/** The start of the error `reportStepTool` gives an invalid report. */
 export const INVALID_REPORT_TEXT = "Invalid report. Expected";
 
-/**
- * The start of the error `reportStepTool` gives a report whose `data` does
- * not match the output schema. Such a report still counts (see
- * `isRefusedReport`): a later report replaces it, and when none comes the
- * engine ends the step with what is wrong with the data.
- */
 export const INVALID_DATA_TEXT =
 	"The report was not recorded: `data` does not match its schema.";
 
-/**
- * What a failed `report_step` result says when the report itself was
- * refused, not lost on the way:
- * - Night Shift's own check (`reportStepTool`). It runs `parseStepReport`
- *   with the same rules as the translator, so a valid input never gets it;
- *   matching it is a guard.
- * - The harness rejected the input before the call: Claude Code's
- *   `InputValidationError`, or the MCP "invalid params" error (-32602).
- * - A permission denial: a deny rule, a hook, or a person said no. Night
- *   Shift allows the tool in every harness, so this is rare.
- * Each harness words a denial its own way and none marks it apart from
- * other failures, so this reads the words. A failure that says none of
- * this (the bridge cannot be reached, it rejects the session's credentials,
- * a timeout) is a lost delivery.
- */
 const REFUSED_REPORT = new RegExp(
 	[
 		INVALID_REPORT_TEXT.replaceAll(".", "\\."),
@@ -60,24 +33,11 @@ const REFUSED_REPORT = new RegExp(
 	"i",
 );
 
-/**
- * True when the text of a failed `report_step` result says the report was
- * refused: by Night Shift's own check, by the harness's input check, or by
- * a permission denial. False for a report that was lost on the way, and
- * for one whose `data` did not match (`INVALID_DATA_TEXT`): the engine
- * judges that data, so the step ends with what is wrong with it.
- */
 export function isRefusedReport(text: string): boolean {
 	if (text.includes(INVALID_DATA_TEXT)) return false;
 	return REFUSED_REPORT.test(text);
 }
 
-/**
- * Check a report: an outcome of the rules, a string summary, and `data`
- * when the rules have an output schema. Returns undefined when it is not a
- * valid report. `data` is passed on as is (the tool and the engine check it), except
- * an object or array sent as JSON text, which models do now and then.
- */
 export function parseStepReport(
 	input: unknown,
 	rules: ReportRules = DEFAULT_RULES,
@@ -105,11 +65,6 @@ export function parseStepReport(
 	};
 }
 
-/**
- * The brief of an agent's question, as far as it is valid: each part that
- * is text of the right shape is kept, the rest is left out. Undefined
- * when nothing is left. A report never fails over its brief.
- */
 function askBriefOf(value: unknown): AgentAskBrief | undefined {
 	if (typeof value !== "object" || value === null) return undefined;
 	const raw = value as Record<string, unknown>;
@@ -150,11 +105,6 @@ function askBriefOf(value: unknown): AgentAskBrief | undefined {
 	return Object.keys(brief).length > 0 ? brief : undefined;
 }
 
-/**
- * The notes of `learnings`, as they are kept (`learningNotes`), and what one
- * report may carry: at most `MAX_LEARNINGS` of `MAX_LEARNING_LENGTH`
- * characters. Anything else is none: a report never fails over its learnings.
- */
 function learningsOf(value: unknown): string[] {
 	if (!Array.isArray(value)) return [];
 	return learningNotes(
@@ -168,10 +118,6 @@ function learningsOf(value: unknown): string[] {
 		);
 }
 
-/**
- * `data` as the object or array it encodes, when it is JSON text and the
- * schema does not ask for a string. Anything else is returned as is.
- */
 function unwrapJsonText(
 	data: unknown,
 	schema: Record<string, unknown>,
@@ -189,10 +135,6 @@ function unwrapJsonText(
 	}
 }
 
-/**
- * Read a text report: the last `NIGHTSHIFT-REPORT: {...}` line of the text.
- * Returns undefined when there is none or it is not a valid report.
- */
 export function parseTextReport(
 	text: string,
 	rules: ReportRules = DEFAULT_RULES,

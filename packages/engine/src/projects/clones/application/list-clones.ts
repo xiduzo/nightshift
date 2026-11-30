@@ -4,13 +4,8 @@ export type ListClonesPorts = {
 	spaceProjects: Pick<SpaceProjects, "clones">;
 };
 
-/** The project, in its Space. */
 export type ListClones = { spaceId: string; projectId: string };
 
-/**
- * The Devices with a Clone of the project, as its Space document says,
- * oldest Clone first.
- */
 export const listClones =
 	(ports: ListClonesPorts) =>
 	async (

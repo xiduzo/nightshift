@@ -16,18 +16,6 @@ import { localSpaceId } from "../../../../testing/test-support";
 import type { RunViews } from "../../application/ports";
 import { drizzleRunViews } from "./drizzle-run-views";
 
-/*
- * What only the views over the run log do: the reads of a run share the
- * run log's derivations. Every watcher of a run, and the run page, derive
- * the run's steps once per append between them. What the views read is in
- * `drizzle-run-views.test.ts`.
- */
-
-/**
- * The run of this file. `bun test` keeps one module for every file of a
- * process, so the spy also sees the runs that earlier files left at work:
- * only the derivations of this run count.
- */
 const RUN = "run-of-the-shared-derivation";
 
 let db: Database;
@@ -77,7 +65,6 @@ afterEach(() => {
 	for (const controller of controllers.splice(0)) controller.abort();
 });
 
-/** Watches the run in the background, keeping what it sends. */
 async function watcher() {
 	const controller = new AbortController();
 	controllers.push(controller);
@@ -127,7 +114,6 @@ describe("the views over the run log", () => {
 				});
 				bus.publish(RUN, { kind: "step-changed", stepId });
 				await until(() => watchers.every((items) => sentStep(items, stepId)));
-				// Each watcher's transcript reader reads the steps too.
 				await Bun.sleep(20);
 				const own = derive.mock.calls.filter(([run]) => run.runId === RUN);
 				expect(own).toHaveLength(1);

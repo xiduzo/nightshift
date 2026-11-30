@@ -2,23 +2,17 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { Refusal } from "@nightshift/refusal";
 import type { Turns } from "../../application/ports";
 
-/** What a released runner says to a Turn (`RELEASED` of `graph/runner/turn.ts`). */
 const RELEASED = "Night Shift is restarting. Try again in a moment.";
 
-/** One adapter of `Turns` to test, over one run this computer walks, with no drive. */
 export type TurnsUnderTest = {
 	turns: Turns;
 	runId: string;
-	/** The run's status now. */
 	status(): Promise<string>;
-	/** What the run has been handed so far: its events, or the intents taken. */
 	handedOn(): Promise<number>;
-	/** Lets go of every run, as a daemon that stops. */
 	release(): Promise<void>;
 	close(): Promise<void>;
 };
 
-/** A promise and the function that settles it. */
 function latch() {
 	let open = () => {};
 	const opened = new Promise<void>((resolve) => {
@@ -27,13 +21,6 @@ function latch() {
 	return { opened, open };
 }
 
-/**
- * What every adapter of `Turns` does. The twin walks nothing, so the
- * suite holds only what both do: the order of the Turns, the check, what
- * `hold` gives, and the refusals. What a drive does to the log stays in
- * the tests of `graph`. `turns.contract.test.ts` runs it on the in-memory
- * adapter and on the runner.
- */
 export function turnsContract(
 	name: string,
 	make: () => Promise<TurnsUnderTest>,
@@ -103,7 +90,6 @@ export function turnsContract(
 			await expect(
 				under.turns.hold(R, () => under.turns.hold(R, async () => "inner")),
 			).rejects.toThrow("cannot wait for another Turn of the same run");
-			// The run takes Turns again after it.
 			expect(await under.turns.hold(R, async () => "after")).toBe("after");
 		});
 

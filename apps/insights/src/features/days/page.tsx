@@ -4,7 +4,6 @@ import { orpc } from "@/shared/api";
 import { count, percent } from "@/shared/format";
 import { Columns, EmptyNote, LoadState, Page, Section } from "@/shared/page";
 
-/** Runs per day, how runs end, and which guards stop them. */
 export function DaysPage() {
 	const query = useQuery(orpc.days.queryOptions({ input: {} }));
 	const data = query.data;

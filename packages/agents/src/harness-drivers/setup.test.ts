@@ -3,10 +3,6 @@ import { harnessNameSchema } from "@nightshift/flows";
 
 import { harnessSetup } from "./facts";
 
-/**
- * The guided setup runs the vendor's script with a shell, so its address
- * is fixed data that a shell cannot read as anything else (ADR 25).
- */
 describe("the guided setup of a harness", () => {
 	test("Claude Code and Codex have one, the others are installed by the person", () => {
 		const withSetup = harnessNameSchema.options.filter(

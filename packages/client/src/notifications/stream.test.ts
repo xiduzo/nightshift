@@ -4,10 +4,8 @@ import type { RunStreamConnection } from "../runs";
 import { followNotifications, type NotificationWatchClient } from "./stream";
 import type { NotificationItem } from "./types";
 
-/** One connection of the fake: what it sends, then how it ends. */
 type Connection = {
 	items: NotificationItem[];
-	/** "drop": the stream throws after its items. "end": it ends. "refuse": the call fails. */
 	ending: "drop" | "end" | "refuse";
 };
 
@@ -30,10 +28,6 @@ const closed = (stepId: string): NotificationItem => ({
 	at: 2,
 });
 
-/**
- * A fake `notifications.watch` that plays one connection per call. After
- * the last one it stops the stream, as a person who closes the page.
- */
 async function follow(connections: Connection[]) {
 	const controller = new AbortController();
 	let calls = 0;

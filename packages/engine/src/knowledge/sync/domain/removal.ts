@@ -4,11 +4,6 @@ import {
 } from "@nightshift/flows";
 import { Refusal } from "@nightshift/refusal";
 
-/**
- * The paths a removal of a source's folder takes: every path under the
- * folder. Refuses a folder outside the knowledge and one of Night
- * Shift's own. `isKnowledgePath` says which paths are the knowledge.
- */
 export function folderPrefix(
 	folder: string,
 	isKnowledgePath: (path: string) => boolean,
@@ -24,7 +19,6 @@ export function folderPrefix(
 	return prefix;
 }
 
-/** A removal while a step writes the folder. */
 export function heldNow(): Refusal {
 	return new Refusal(
 		"conflict",

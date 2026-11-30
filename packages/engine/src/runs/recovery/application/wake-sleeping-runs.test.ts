@@ -4,8 +4,6 @@ import { eventsOf } from "../adapters/out/in-memory-neighbours";
 import { recoveryPorts } from "../test-support";
 import { wakeSleepingRuns } from "./wake-sleeping-runs";
 
-/** The wakes of sleeping runs, over a database in memory. */
-
 const started = {
 	projectId: "project-1",
 	flowName: "f",
@@ -13,7 +11,6 @@ const started = {
 	start: "a",
 } as EnginePayloads["RunStarted"];
 
-/** A run whose step `s1` sleeps for `reason`, or runs when `reason` is null. */
 function sleepingFor(runId: string, reason: WaitReason | null) {
 	const log = eventsOf(runId).push("RunStarted", started).push(
 		"StepStarted",

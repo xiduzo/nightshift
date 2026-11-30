@@ -34,12 +34,6 @@ import { ErrorAlert } from "@/shared/failure";
 import { MergePreviewList } from "./merge-preview";
 import { mergeQueries } from "./queries";
 
-/**
- * A computer that joined its home Host before Night Shift merged the
- * personal Spaces keeps its own Personal beside the Host's. This banner
- * offers the merge. It never merges by itself: the person reads what
- * moves, and confirms it.
- */
 export function MergePersonalAlert() {
 	const pending = useQuery(mergeQueries.pending());
 	const [open, setOpen] = useState(false);
@@ -84,7 +78,6 @@ export function MergePersonalAlert() {
 	);
 }
 
-/** What moves, the projects a shared Space could take, and the confirmation. */
 function MergeSteps({
 	host,
 	resume,
@@ -97,7 +90,6 @@ function MergeSteps({
 	const id = useId();
 	const queryClient = useQueryClient();
 	const [join, setJoin] = useState<string[]>([]);
-	// A merge that stopped goes on as it was confirmed: no new preview.
 	const preview = useQuery({
 		...mergeQueries.preview(join),
 		enabled: !resume,
@@ -106,7 +98,6 @@ function MergeSteps({
 	const merge = useMutation({
 		...mergeQueries.run(),
 		onSuccess: (result) => {
-			// Personal is one Space now: every list reads again.
 			void queryClient.invalidateQueries();
 			toast.success(
 				result.state === "pushed"

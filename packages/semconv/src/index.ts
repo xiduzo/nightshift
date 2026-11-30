@@ -1,5 +1,3 @@
-/** Semantic convention names. Telemetry imports them. Nothing else writes a name. */
-
 export {
 	ATTR,
 	ERROR_TYPE,

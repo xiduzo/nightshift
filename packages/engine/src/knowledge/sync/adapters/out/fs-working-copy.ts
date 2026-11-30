@@ -18,11 +18,6 @@ import {
 } from "../../../files";
 import type { WorkingCopy } from "../../application/ports";
 
-/**
- * The working copy of a project's knowledge on the disk: its folder, as
- * `KnowledgeFolders` of `files` names and looks at it, and the state of
- * the last reconcile in `.reconciled.json` there.
- */
 export function fsWorkingCopy(
 	folders: Pick<KnowledgeFolders, "folder" | "known" | "scan">,
 ): WorkingCopy {
@@ -60,11 +55,6 @@ export function fsWorkingCopy(
 	};
 }
 
-/**
- * Moves a knowledge folder to another place. When that place has a
- * folder already, each file goes into it, unless the file there is
- * newer. The old folder goes.
- */
 async function moveFolder(from: string, to: string): Promise<void> {
 	if ((await stat(to).catch(() => null)) === null) {
 		await mkdir(dirname(to), { recursive: true });
@@ -86,10 +76,6 @@ async function moveFolder(from: string, to: string): Promise<void> {
 	await rm(from, { recursive: true, force: true });
 }
 
-/**
- * Whether the folders of a path are real folders inside the knowledge
- * folder: a link among them could lead a write or a removal out of it.
- */
 async function inFolder(root: string, path: string): Promise<boolean> {
 	const parts = path.split("/");
 	for (let depth = 1; depth < parts.length; depth++) {
@@ -102,7 +88,6 @@ async function inFolder(root: string, path: string): Promise<boolean> {
 	return true;
 }
 
-/** Removes a file and the folders it leaves empty, up to the knowledge folder. */
 async function removeFile(root: string, path: string): Promise<void> {
 	const parts = path.split("/");
 	await rm(join(root, ...parts), { force: true });

@@ -11,25 +11,14 @@ export type ListKnownLearningsPorts = {
 	archive: ListedReads["archive"];
 };
 
-/** The project whose notes to list. */
 export type ListKnownLearnings = { projectId: string };
 
-/** The notes a project has, as the look back at a run reads them. */
 export type KnownLearnings = {
-	/** The notes that wait, newest first, each with its scope in front when that is not the project (`knownLine`). */
 	waiting: string[];
-	/** The scope of each note that waits, in the order of `waiting`. */
 	waitingScopes: LearningScope[];
-	/** The notes people kept, each with its id and its scope. */
 	kept: KnownKept[];
 };
 
-/**
- * The notes the project has, as this computer has them: the waiting
- * ones, and the kept ones with their ids. No Host is asked. The look back
- * at a run reads them, so it does not propose them again, at any scope,
- * and so it can propose a change to a kept note by its id (ADR 48).
- */
 export const listKnownLearnings =
 	(ports: ListKnownLearningsPorts) =>
 	async ({ projectId }: ListKnownLearnings): Promise<KnownLearnings> => {

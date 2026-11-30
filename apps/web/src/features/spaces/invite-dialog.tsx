@@ -38,12 +38,10 @@ import { toast } from "sonner";
 import { spaceMutations } from "./queries";
 import { INVITE_ROLES, roleLabel } from "./roles";
 
-/** The link that opens an invitation: its id is the secret. */
 export function invitationLink(invitationId: string): string {
 	return `${window.location.origin}/invite/${invitationId}`;
 }
 
-/** Copies an invitation's link, with a toast that says so. */
 export async function copyInvitationLink(invitationId: string) {
 	try {
 		await navigator.clipboard.writeText(invitationLink(invitationId));
@@ -53,10 +51,6 @@ export async function copyInvitationLink(invitationId: string) {
 	}
 }
 
-/**
- * Invites a person to the Space by email, with a role. Night Shift sends
- * no email: the dialog then shows the link to send them.
- */
 export function InviteDialog({
 	open,
 	onOpenChange,

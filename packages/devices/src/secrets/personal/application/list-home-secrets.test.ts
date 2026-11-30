@@ -4,7 +4,6 @@ import type { Caller } from "../../../contract";
 import { personalSecrets } from "../test-support";
 import { listHomeSecrets } from "./list-home-secrets";
 
-/** A calling Device of Ada: paired here as home, or as a guest. */
 const callerOf = (homeHost: string | null) =>
 	({
 		personId: "person-ada",

@@ -32,14 +32,6 @@ import { KeyValueRows } from "../key-values";
 import { cliToolMutations } from "../queries";
 import { type LoginDraft, loginPreset } from "./tool-login-draft";
 
-/**
- * A CLI tool's login: how its program signs in. Several tools can run one
- * program as several accounts (`gh` and `gh-work`), each with its own
- * variables, and its own folder for a program that keeps its sign-in in a
- * file (acli).
- */
-
-/** The login and git fields of the tool dialog. */
 export function LoginFields({
 	draft,
 	onChange,
@@ -48,9 +40,7 @@ export function LoginFields({
 }: {
 	draft: LoginDraft;
 	onChange: (draft: LoginDraft) => void;
-	/** The program the tool runs, for its usual login. */
 	program: string;
-	/** The tool's name, for the names of the secrets in the usual login. */
 	name: string;
 }) {
 	const id = useId();
@@ -189,7 +179,6 @@ export function LoginFields({
 	);
 }
 
-/** The login of a CLI tool on its page: what it reads, its folder, and Sign in. */
 export function LoginSection({ tool }: { tool: CliTool }) {
 	const now = useNow(60_000);
 	const signIn = useMutation(

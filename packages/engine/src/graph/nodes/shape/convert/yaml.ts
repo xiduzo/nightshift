@@ -3,12 +3,6 @@ import { messageOf } from "@nightshift/refusal";
 
 import { ConvertProblem } from "./problem";
 
-/**
- * YAML with Bun's own reader and writer (`Bun.YAML`). A file of several
- * documents (`---` between them) reads as a list of them. What YAML holds
- * beyond JSON (a date, infinity) comes out as JSON would write it.
- */
-
 export function readYaml(text: string): JsonValue {
 	let parsed: unknown;
 	try {

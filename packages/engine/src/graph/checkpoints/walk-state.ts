@@ -14,52 +14,16 @@ import {
 	stepIdsOfRun,
 } from "../../log";
 
-/*
- * A run's walk state as files: its latest Checkpoint and each step's
- * transcript and command log. A run that moves takes them to its new
- * Walker, and the readers of a run walked elsewhere open them. The engine
- * writes and reads them. The Space archive keeps and carries them, and
- * never sees the checkpoint tables.
- */
-
-/** What the peers read of the walk state of the runs this computer walks. */
 export type WalkFiles = {
-	/**
-	 * The walk state of a run this computer walks: the transcript and the
-	 * command log of each of `steps` (default: every step of the run) that
-	 * it has, each with its stamp, then the latest Checkpoint. Empty for a
-	 * run walked elsewhere.
-	 */
 	exportWalk(
 		runId: string,
 		options?: { steps?: readonly string[] },
 	): Promise<WalkFile[]>;
-	/**
-	 * One file of a run this computer walks. Null when it has none, when
-	 * another Device walks the run, or when the step is not of the run.
-	 */
 	ownFile(ref: WalkRef): Promise<string | null>;
 };
 
-/** The walk state of this computer's runs: what the peers read (`WalkFiles`), and the import of a run moved here. */
 export type RunWalks = WalkFiles & {
-	/**
-	 * Writes the Checkpoint of a run another Device moved here (the content
-	 * of its `checkpoint` file) into the checkpoint tables: what this
-	 * computer resumes the run from. Rows it has already are kept, so a
-	 * second import changes nothing. A Checkpoint with a row of another run
-	 * is refused whole (`ForeignRowsError`).
-	 */
 	importWalk(runId: string, checkpoint: string): Promise<void>;
-	/**
-	 * Writes the transcript a step's old Walker wrote (the content of its
-	 * `transcript` file) into the step's own file in this computer's data
-	 * folder, unless that file goes as far already (a second import, or
-	 * the step went on here):
-	 * the entries this computer writes of the step come after it. So a
-	 * step that waited through a move keeps its first part, on the run
-	 * page and in what this computer archives of it.
-	 */
 	importTranscript(
 		runId: string,
 		stepId: string,
@@ -69,13 +33,11 @@ export type RunWalks = WalkFiles & {
 
 export function createRunWalks(deps: {
 	db: Database;
-	/** Also names the files of a run's steps on this computer (`files`). */
 	log: Pick<RunLog, "walkerId" | "derive" | "files">;
 	history: Pick<RunHistory, "runOwner" | "ownStepFiles">;
 }): RunWalks {
 	const { db, log, history } = deps;
 
-	/** The run's Space when this computer walks it, else null. */
 	async function ownSpace(runId: string): Promise<string | null> {
 		const owner = await history.runOwner(runId);
 		if (!owner || owner.walkerId !== (await log.walkerId())) return null;
@@ -90,8 +52,6 @@ export function createRunWalks(deps: {
 		if (spaceId === null) return [];
 		const self = await log.walkerId();
 		const { steps } = options;
-		// The stamps before the files: a file read after a reopen holds more
-		// than its stamp says, never less.
 		const stamps = (await log.derive([runId], copyStamps)).get(runId);
 		const files: WalkFile[] = [];
 		for (const stepId of await stepIdsOfRun(db, runId)) {
@@ -177,9 +137,7 @@ export function createRunWalks(deps: {
 			.from(step)
 			.where(eq(step.id, stepId));
 		if (!row || row.runId !== runId) return;
-		// Not the row's path: that names the old Walker's data folder.
 		const path = log.files(runId).transcript(stepId);
-		// A run moved back finds its own older part here: the copy goes further.
 		const lastOf = (entries: readonly { seq: number }[]) =>
 			entries.at(-1)?.seq ?? 0;
 		if (
@@ -194,11 +152,6 @@ export function createRunWalks(deps: {
 	return { exportWalk, ownFile, importWalk, importTranscript };
 }
 
-/**
- * The run's latest checkpoint per namespace and their pending writes, as
- * JSON (the blobs in base64): what a resume elsewhere needs. Another
- * Replica reads it.
- */
 async function checkpointSnapshot(
 	db: Database,
 	runId: string,
@@ -240,7 +193,6 @@ async function checkpointSnapshot(
 	});
 }
 
-/** The `checkpoint` file of a run: its rows, the blobs in base64. */
 type CheckpointFile = {
 	runId: string;
 	checkpoints: (Omit<

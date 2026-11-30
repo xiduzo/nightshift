@@ -4,39 +4,20 @@ import {
 	isCustomHarness,
 } from "../../nodes";
 
-/**
- * What a person sees of each built-in harness, as pure data: the web app's
- * pickers, the canvas and new nodes read it before the API answers, and
- * the harness records of `@nightshift/agents` start from it. A harness's
- * name is `harnessNameSchema` (in `nodes/harness/harness.ts`).
- */
 export type HarnessCatalogEntry = {
 	name: HarnessName;
-	/** The display name, for example "Claude Code". */
 	label: string;
-	/** Two letters for its tile. */
 	initials: string;
-	/** One line under the picker: what this harness needs. */
 	note: string;
-	/** A new node, or a switch to this harness, starts with this model. */
 	defaultModel: string;
-	/**
-	 * The short list of models the editor suggests. Any other model the CLI
-	 * knows works too. The adapter's full list is in `@nightshift/agents`.
-	 */
 	suggestedModels: readonly string[];
-	/** Where prompts and project files go. */
 	offMachine: string;
-	/** The setting of this computer that holds the path of its CLI. */
 	binSetting: `${string}Bin`;
-	/** Takes Night Shift's own tools in a session (`harnessTakesTools`). */
 	tools: boolean;
 };
 
-/** The model name that leaves the choice to the agent's own setting. */
 const AGENT_DEFAULT = "default";
 
-/** Every built-in harness, by name, in the order of `harnessNameSchema`. */
 export const HARNESS_CATALOG = {
 	"claude-code": {
 		name: "claude-code",
@@ -147,12 +128,6 @@ export const HARNESS_CATALOG = {
 	},
 } as const satisfies { [K in HarnessName]: HarnessCatalogEntry & { name: K } };
 
-/**
- * Whether a harness takes Night Shift's own tools in a session. The chat
- * of the assistant needs them to read the draft and propose a flow: pi
- * drops MCP, and Grok Build reports in text. A custom agent speaks ACP
- * with MCP, so it takes them.
- */
 export function harnessTakesTools(name: AgentHarnessName): boolean {
 	return isCustomHarness(name) || HARNESS_CATALOG[name].tools;
 }

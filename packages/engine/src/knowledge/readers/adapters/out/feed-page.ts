@@ -2,23 +2,14 @@ import { iso, parseInstant } from "@nightshift/time";
 import { type AnyFeed, type AtomFeed, parseFeed } from "feedsmith";
 import { parseHTML } from "linkedom";
 
-/**
- * An RSS, Atom, RDF or JSON feed as a page of the knowledge: its newest
- * items, each with its title, date, link and summary, as Markdown. The
- * Feeds kit reads a feed for a flow. This is the page an agent reads.
- */
-
-/** How many items the page keeps, newest first. */
 const FEED_ITEMS = 30;
 
-/** How much of an item's summary the page keeps. */
 const SUMMARY_CHARS = 600;
 
 type FeedItem = {
 	title: string;
 	link: string;
 	summary: string;
-	/** Epoch ms, or null when the feed gives no date that reads as one. */
 	at: number | null;
 };
 
@@ -26,7 +17,6 @@ export type FeedPage = {
 	title: string;
 	markdown: string;
 	links: string[];
-	/** Every item's date, newest first: how often the feed has news. */
 	dates: number[];
 	items: number;
 };
@@ -44,7 +34,6 @@ function atomLink(links: readonly AtomFeed.Link<string>[] | undefined): string {
 	return alternate?.href ?? links?.[0]?.href ?? "";
 }
 
-/** The feed's title and items, whatever its kind. */
 function partsOf(parsed: AnyFeed): { title: string; items: FeedItem[] } {
 	switch (parsed.format) {
 		case "rss":
@@ -90,7 +79,6 @@ function partsOf(parsed: AnyFeed): { title: string; items: FeedItem[] } {
 	}
 }
 
-/** The text of a summary that may hold HTML, on one line, cut short. */
 function plainSummary(summary: string): string {
 	const text = summary.includes("<")
 		? (parseHTML(`<html><body>${summary}</body></html>`).document.body
@@ -102,7 +90,6 @@ function plainSummary(summary: string): string {
 		: line;
 }
 
-/** The feed as a page, or null when the text is no feed. */
 export function feedPage(text: string, fallbackTitle: string): FeedPage | null {
 	let parsed: AnyFeed;
 	try {

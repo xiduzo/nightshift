@@ -28,31 +28,6 @@ import {
 	type StepHandle,
 } from "../../step";
 
-/**
- * The Since last run node: what is new or changed since the last run of
- * the flow. It reads what it remembers for its scope (`ctx.remembered`),
- * compares, and ends `new`, `changed` or `same`. What it saw new or
- * changed goes on its `StepEnded` (`memory`), which saves it in the same
- * batch: a step never ends without its memory, or the reverse.
- *
- * - A list: each item's key (`key`, a path; unset: the item itself) and a
- *   hash of its compared fields (`compare`; unset: the whole item). A key
- *   it never saw is new, a key whose hash differs is changed. A key that
- *   comes twice counts once, the first time.
- * - A value: the value of the last run is `previous`, this one `current`.
- *   `when` says whether it changed; unset: any change. The value is saved
- *   only when it differs.
- *
- * The first run (nothing remembered for the scope) gives `new`, or `same`
- * with `firstRun: "same"`, and remembers all it saw. A run of a flow that
- * is not saved (a quick run) remembers nothing: each of its runs is a
- * first run.
- *
- * Every visit is new (`RESUME_RULES.fresh`): it is pure until its end, so
- * a step the daemon left open runs again on the same memory. A mistake of
- * the flow (no list, an item without its key, a rule that fails) ends the
- * step `error`, so the run parks and a person can fix the flow.
- */
 export function sinceLastRunStepNode(
 	node: SinceLastRunNode,
 	ctx: StepContext,
@@ -64,7 +39,6 @@ export function sinceLastRunStepNode(
 		});
 }
 
-/** The Since last run kind: no computer, and each of its outcomes is a chosen end. */
 export const SINCE_LAST_RUN: NodeKind<SinceLastRunNode> = {
 	...PLAIN_KIND,
 	type: "since-last-run",
@@ -73,14 +47,10 @@ export const SINCE_LAST_RUN: NodeKind<SinceLastRunNode> = {
 	endSentence: (node, outcome) => endedAtReason(node, outcome),
 };
 
-/** The longest scope a node remembers under. */
 const MAX_SCOPE = 500;
-/** The longest key kept as it is: a longer one is kept as its hash. */
 const MAX_KEY = 200;
-/** The largest value a node remembers, as JSON. */
 const MAX_VALUE_BYTES = 64 * 1024;
 
-/** A flow mistake: the step ends `error` with these words. */
 class FlowMistake extends Error {}
 
 async function compare(
@@ -128,11 +98,6 @@ async function compare(
 	}
 }
 
-/**
- * Where the node remembers: the run's project and top flow, the node's
- * path through the Subflow nodes, and its rendered scope. Null in a run of
- * a flow that is not saved: it remembers nothing.
- */
 function memoryAt(
 	ctx: StepContext,
 	node: SinceLastRunNode,
@@ -162,7 +127,6 @@ type Seen = {
 	outcome: Outcome;
 	data: JsonValue;
 	counts: { new: number; changed: number; same: number };
-	/** What to remember, or null when nothing is new or changed. */
 	memory: Pick<StepMemory, "items" | "value"> | null;
 };
 
@@ -214,7 +178,6 @@ function seeItems(
 	};
 }
 
-/** The node's list: one reference keeps it as it is, other text is read as JSON. */
 function listOf(node: SinceLastRunNode, tctx: TemplateContext): JsonValue[] {
 	const rendered = renderValue(node.items ?? "", tctx);
 	let list: JsonValue = rendered;
@@ -238,7 +201,6 @@ function listOf(node: SinceLastRunNode, tctx: TemplateContext): JsonValue[] {
 	return list;
 }
 
-/** An item's key as text: its key's value, or the item itself. A long key is kept as its hash. */
 function keyOf(
 	node: SinceLastRunNode,
 	item: JsonValue,
@@ -304,7 +266,6 @@ async function seeValue(
 	};
 }
 
-/** The value at a path of an item: a key of an object, or an index of a list. */
 function valueAt(
 	item: JsonValue,
 	path: readonly string[],
@@ -318,7 +279,6 @@ function valueAt(
 	return value;
 }
 
-/** A short hash of a value's stable JSON: two equal values give one hash. */
 function hashOf(value: unknown): string {
 	return createHash("sha256")
 		.update(stableJson(value))
@@ -326,7 +286,6 @@ function hashOf(value: unknown): string {
 		.slice(0, 22);
 }
 
-/** JSONata throws plain objects with a `message`, not Errors. */
 function ruleMessage(error: unknown): string {
 	if (
 		typeof error === "object" &&

@@ -1,17 +1,10 @@
 import { METRIC } from "@nightshift/semconv";
 
-/** What the rules of the run export write: spans of a run's trace, and metric points. */
-
-/** The attributes of a span or a point. */
 export type RecordAttributes = Record<
 	string,
 	string | number | boolean | undefined
 >;
 
-/**
- * The instruments of the run export, in the order they are made: each with
- * its registry metric, its kind and its description.
- */
 export const INSTRUMENTS = {
 	workflowDuration: {
 		metric: METRIC.workflowDuration,
@@ -96,31 +89,22 @@ export const INSTRUMENTS = {
 
 export type InstrumentName = keyof typeof INSTRUMENTS;
 
-/**
- * A span of a run, named by the ids it is worked out from: the run's first
- * walk, a step's first part, a later part of a run or a step (`seq` is the
- * event that ended it), or something inside a step (a Gate's wait, a sleep).
- */
 export type SpanKey =
 	| { of: "run"; runId: string }
 	| { of: "step"; stepId: string }
 	| { of: "later"; id: string; seq: number }
 	| { of: "inner"; stepId: string; what: "gate" | "wait"; from: number };
 
-/** What one landed fact writes, in order: spans of the run's trace, and points. */
 export type RunRecord =
 	| {
 			kind: "span";
 			name: string;
-			/** The run whose trace it is in. */
 			runId: string;
 			span: SpanKey;
-			/** Null: the trace's root. */
 			parent: SpanKey | null;
 			from: number;
 			to: number;
 			attributes: RecordAttributes;
-			/** Marks the span failed, with this message. Absent: not said. */
 			error?: string | null;
 	  }
 	| {

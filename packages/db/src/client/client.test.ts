@@ -38,7 +38,6 @@ describe("createDb", () => {
 	test("a database file writes ahead to a log, synced at checkpoints, and waits for locks", async () => {
 		const db = fileDb();
 		expect(await pragma(db, "journal_mode")).toBe("wal");
-		// 1 is NORMAL.
 		expect(await pragma(db, "synchronous")).toBe(1);
 		expect(await pragma(db, "busy_timeout")).toBe(5000);
 	});

@@ -1,5 +1,3 @@
-// The dialogs of the editor: Start run, Make subflow, the revisions, Copy and Leave.
-
 import type { Flow } from "@nightshift/flows";
 import type { useBlocker } from "@tanstack/react-router";
 import type { Dispatch, SetStateAction } from "react";
@@ -15,7 +13,6 @@ import { MakeSubflowDialog, type sectionEdits } from "./sections";
 import type { EditingSession } from "./session";
 import type { useEditorData } from "./use-editor-data";
 
-/** The editor's dialogs and sheet: Start run, Make subflow, Revisions, Copy into project and Leave. */
 export function EditorDialogs({
 	starting,
 	setStarting,

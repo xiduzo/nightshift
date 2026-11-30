@@ -5,8 +5,6 @@ import { folderIndexContract } from "./folder-index.contract";
 import { fsFolderIndex } from "./fs-folder-index";
 import { inMemoryFolderIndex } from "./in-memory-folder-index";
 
-/** The contract of `FolderIndex`, on both adapters. The real side runs on a new folder. */
-
 folderIndexContract("in memory", async () => {
 	const index = inMemoryFolderIndex();
 	return {

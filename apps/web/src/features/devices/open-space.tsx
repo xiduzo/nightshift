@@ -11,15 +11,8 @@ import type { ReactNode } from "react";
 import { useSwitchSpace } from "@/features/spaces";
 import type { ThisComputer } from "@/shared/api";
 
-/**
- * A Space a Host keeps is not this computer's own: joining a Host adds it
- * beside this computer's Spaces, in the Space switcher. These lead into it.
- */
-
-/** A Space a Host keeps. Its name says the Host when it is personal. */
 export type HostKeptSpace = { id: string; name: string };
 
-/** The Spaces the Hosts this computer joined keep for it, revoked Hosts left out. */
 export function hostKeptSpaces(hosts: ThisComputer["hosts"]): HostKeptSpace[] {
 	return hosts
 		.filter((host) => host.status !== "revoked")
@@ -28,7 +21,6 @@ export function hostKeptSpaces(hosts: ThisComputer["hosts"]): HostKeptSpace[] {
 		);
 }
 
-/** Switches to the Space and opens its Devices page. */
 function useOpenSpace() {
 	const switchSpace = useSwitchSpace();
 	const navigate = useNavigate();
@@ -37,7 +29,6 @@ function useOpenSpace() {
 			try {
 				await switchSpace.mutateAsync({ spaceId });
 			} catch {
-				// useSwitchSpace shows the error.
 				return;
 			}
 			await navigate({ to: "/devices" });
@@ -46,7 +37,6 @@ function useOpenSpace() {
 	};
 }
 
-/** Opens a Space a Host keeps: it becomes the Space you work in. */
 export function OpenSpaceButton({
 	spaceId,
 	children = "Open",
@@ -69,10 +59,6 @@ export function OpenSpaceButton({
 	);
 }
 
-/**
- * On the Devices page of a Space this computer keeps: the Spaces your Hosts
- * keep are elsewhere, with a button to open each.
- */
 export function HostSpacesAlert({ spaces }: { spaces: HostKeptSpace[] }) {
 	if (spaces.length === 0) return null;
 	return (

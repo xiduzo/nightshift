@@ -1,11 +1,3 @@
-/**
- * Notes of no real project, to measure the line of close notes on a model
- * (`close-notes.live.test.ts`). The pairs have labels by hand. The first part of
- * each list set the line. The second part, on other subjects and in longer
- * notes, was written after that to test it.
- */
-
-/** Two notes that say one thing in other words. */
 export const SAME_NOTES: [string, string][] = [
 	[
 		"Run the database migrations before you start the test suite.",
@@ -171,7 +163,6 @@ export const SAME_NOTES: [string, string][] = [
 	],
 ];
 
-/** Nearly the same words: what a second agent writes in a later run. */
 export const ALMOST_THE_SAME_NOTES: [string, string][] = [
 	[
 		"The nightly backtest takes about 40 minutes.",
@@ -201,7 +192,6 @@ export const ALMOST_THE_SAME_NOTES: [string, string][] = [
 	["Tests are slow.", "Tests are very slow."],
 ];
 
-/** One subject, and the facts disagree. */
 export const DISAGREEING_NOTES: [string, string][] = [
 	[
 		"The nightly backtest takes about 40 minutes.",
@@ -295,7 +285,6 @@ export const DISAGREEING_NOTES: [string, string][] = [
 	],
 ];
 
-/** One subject or area, other facts. A person gains nothing from seeing these as close. */
 export const RELATED_NOTES: [string, string][] = [
 	[
 		"The nightly backtest takes about 40 minutes.",
@@ -490,7 +479,6 @@ export const RELATED_NOTES: [string, string][] = [
 	],
 ];
 
-/** Notes on subjects of their own. */
 export const OTHER_NOTES: string[] = [
 	"The admin page needs the `reports:read` role.",
 	"Sentry drops events that hold a stack trace over 200 frames.",

@@ -59,6 +59,12 @@ pre-commit:
         - "*.{ts,tsx}"
         - "scripts/time-debt.txt"
       run: bun scripts/check-time.ts
+    # A source file has no comment. The debt list only gets shorter.
+    - name: comments
+      glob:
+        - "*.{ts,tsx,js,mjs,cjs}"
+        - "scripts/comment-debt.txt"
+      run: bun scripts/check-comments.ts
     # File size, folder size, barrel width and the peer ports. Each has a
     # debt list, and each may only shrink.
     - name: budgets
@@ -119,6 +125,8 @@ pre-commit:
       glob:
         - "scripts/check-*.ts"
         - "scripts/verticals/**"
+        - "scripts/comments/**"
+        - "scripts/comment-debt.txt"
         - "scripts/rings/**"
         - ".dependency-cruiser.mjs"
         - "scripts/hexagon-debt.txt"

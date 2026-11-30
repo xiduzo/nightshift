@@ -1,4 +1,3 @@
-/** A Gate's deadline: when Night Shift stops waiting, and what it picks then. */
 import type { DecisionNode, Flow, GateDeadline } from "@nightshift/flows";
 import {
 	NativeSelect,
@@ -20,12 +19,10 @@ const DEADLINE_KINDS = [
 	{ value: "minutes", label: "After minutes" },
 ] as const;
 
-/** A new deadline: 07:00, taking the last option (often the safe one). */
 function newDeadline(node: DecisionNode): GateDeadline {
 	return { at: "07:00", choose: node.options.at(-1)?.name ?? "" };
 }
 
-/** The deadline with `at` or `minutes` as its time, the other one gone. */
 function withTime(
 	deadline: GateDeadline,
 	time: { at: string } | { minutes: number | undefined },

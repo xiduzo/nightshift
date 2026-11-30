@@ -13,12 +13,10 @@ import { toast } from "sonner";
 import { PageSection } from "@/shared/page";
 import { spaceMutations, spaceQueries } from "./queries";
 
-/** An owner can do everything an admin can: the Space settings, and the move and remove of a project. */
 export function isSpaceAdmin(role: string | null | undefined): boolean {
 	return role === "owner" || role === "admin";
 }
 
-/** The saved value on the Space, when the list carries it. Missing means on. */
 function usageFrom(space: object | undefined): boolean | undefined {
 	if (space && "usage" in space && typeof space.usage === "boolean") {
 		return space.usage;
@@ -26,11 +24,6 @@ function usageFrom(space: object | undefined): boolean | undefined {
 	return undefined;
 }
 
-/**
- * "Send anonymous usage" for the active Space. Only an owner or an admin
- * sees it. The list may not carry `usage` until that field lands: a change
- * stays for this visit, and the list wins once it has the value.
- */
 export function SpaceUsageSection() {
 	const id = useId();
 	const queryClient = useQueryClient();

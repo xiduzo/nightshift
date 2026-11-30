@@ -1,14 +1,6 @@
 import { chmod, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-/**
- * Where this computer keeps values it must not show: the system keychain
- * (`Bun.secrets`) where it works, else a file per value in a folder only
- * this user can read. A headless computer has no keychain (no login
- * session to unlock one), so it uses the files. Device keys and the
- * secrets of the Connections page both live here.
- */
-
 export type KeyStoreKind = "keychain" | "file";
 
 export type ValueStore = {
@@ -18,7 +10,6 @@ export type ValueStore = {
 	delete(name: string): Promise<void>;
 };
 
-/** The keychain under `service`, else files in `dir`. `prefer: "file"` skips the keychain. */
 export async function valueStore(options: {
 	service: string;
 	dir: string;
@@ -40,7 +31,6 @@ export function keychainValues(service: string): ValueStore {
 	};
 }
 
-/** One file per value in `dir`: the folder 0700, each file 0600. */
 export function fileValues(dir: string): ValueStore {
 	const file = (name: string) => join(dir, name.replace(/[^\w.-]/g, "_"));
 	return {

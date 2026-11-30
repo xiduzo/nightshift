@@ -18,7 +18,6 @@ import {
 } from "../../keep";
 import type { HostRelay } from "./ports";
 
-/** What a role must allow for this request. */
 const ADD_PROJECTS: Permissions = { project: ["add"] };
 
 export type AddProjectWithoutFolderPorts = {
@@ -33,16 +32,8 @@ export type AddProjectWithoutFolderPorts = {
 	ids: NewIds;
 };
 
-/** The Space, and the name of the new project. */
 export type AddProjectWithoutFolder = { spaceId: string; name: string };
 
-/**
- * A new project without a folder in the Space (ADR 22): no remote and no
- * Clone, on any Device. In a Space a Host keeps, the Host adds it, and its
- * row is kept here at once: the Space document brings the same entry a
- * moment later. Each call adds another project: a name may repeat. The
- * door checks the person's role (`access.openSpace`).
- */
 export const addProjectWithoutFolder =
 	(ports: AddProjectWithoutFolderPorts) =>
 	async (actor: Actor, request: AddProjectWithoutFolder): Promise<Project> => {

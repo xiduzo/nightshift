@@ -1,5 +1,3 @@
-/** What a Gate shows and takes: its brief (ADR 21) and the files of an answer. */
-
 export {
 	type AnswerFile,
 	answerFilesProblem,

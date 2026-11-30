@@ -34,12 +34,10 @@ import { isSpaceAdmin, spaceQueries } from "@/features/spaces";
 import type { Project } from "@/shared/api";
 import { projectMutations } from "./queries";
 
-/** Renames a project for everyone in its Space. */
 export function RenameProjectDialog({
 	project,
 	onOpenChange,
 }: {
-	/** The project to rename. None: the dialog is closed. */
 	project: Project | null;
 	onOpenChange: (open: boolean) => void;
 }) {
@@ -119,12 +117,10 @@ function RenameProjectForm({
 	);
 }
 
-/** Moves a project, with its runs and their history, to another Space. */
 export function MoveProjectDialog({
 	project,
 	onOpenChange,
 }: {
-	/** The project to move. None: the dialog is closed. */
 	project: Project | null;
 	onOpenChange: (open: boolean) => void;
 }) {
@@ -142,7 +138,6 @@ export function MoveProjectDialog({
 	);
 }
 
-/** The personal Space always reads "Personal", whatever it is called. */
 const spaceName = (space: { name: string; personal: boolean }) =>
 	space.personal ? "Personal" : space.name;
 
@@ -157,7 +152,6 @@ function MoveProjectForm({
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const spaces = useQuery(spaceQueries.list());
-	// Only an owner or an admin of a Space may move projects into it.
 	const targets = (spaces.data?.spaces ?? [])
 		.filter(
 			(space) => space.id !== spaces.data?.active && isSpaceAdmin(space.role),
@@ -173,7 +167,6 @@ function MoveProjectForm({
 					`Moved ${project.name} to ${target?.label ?? "the Space"}`,
 				);
 				onDone();
-				// The project is no longer in this Space.
 				await navigate({ to: "/" });
 				await queryClient.invalidateQueries();
 			},

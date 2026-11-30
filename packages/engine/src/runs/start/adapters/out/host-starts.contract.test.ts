@@ -12,13 +12,6 @@ import { hostStartsContract } from "./host-starts.contract";
 import { inMemoryHostStarts } from "./in-memory-host-starts";
 import { relayHostStarts } from "./relay-host-starts";
 
-/**
- * The contract of `HostStarts`, on both adapters. The real side runs on
- * libsql in memory: the rows the exchange brings are written by the test,
- * a Link to the Host is a recording one (the real Link is
- * `@nightshift/devices`), and it waits 300 ms for a run, not 30 s.
- */
-
 hostStartsContract(
 	"in memory",
 	async () => {
@@ -50,7 +43,6 @@ hostStartsContract(
 			.values({ id: "project-1", spaceId, name: "one", folder: false });
 		const log = createRunLog(db, { walkerId, dataDir: "/nowhere" });
 		const started: (StartRunInput & { spaceId: string })[] = [];
-		/** The runs whose first event arrived: the run list shows them. */
 		const listed = new Set<string>();
 		return {
 			hosts: relayHostStarts({
@@ -95,7 +87,6 @@ hostStartsContract(
 					},
 					"host-h",
 				);
-				// The exchange lands rows under the run log: it reads them again.
 				log.forget([runId]);
 				listed.add(runId);
 			},

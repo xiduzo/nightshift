@@ -24,37 +24,22 @@ import { createOfferedSessions } from "./domain/offered-sessions";
 import type { DeviceOffer } from "./domain/offers";
 import { wireOffers } from "./wire";
 
-/**
- * The offering Device's one admission, run against both paths a call of
- * another Person's run takes: in process, when this computer walks the
- * run itself (`deviceFor`), and after the wire, when a Walker elsewhere
- * sends it through the Host (`serve`). The same calls get the same
- * answers, and one slot map per Offer counts the sessions of both.
- */
-
 const HOST = "host-1";
 const SPACE = "space-team";
-/** This computer's owner, as the Host knows them. */
 const ME = "person-on-host";
 const RUN = "abcdef12-0000-0000-0000-000000000000";
 const DEVICE = { id: "device-b", name: "hetzner-1" };
-/** A project of the Space without a folder (ADR 22): its runs work in a run folder. */
 const NO_FOLDER = "p-no-folder";
 
 let sandbox: Sandbox;
 let documents: SpaceDocuments;
 let admission: OfferAdmission;
 let worktree: string;
-/** The run's own run folder here, for a run of `NO_FOLDER`. */
 let runFolder: string;
-/** This computer's own Offers (its Device document), per test. */
 let own: DeviceOffer[];
-/** The calls this computer's Device ran. */
 let ran: { kind: string; input?: unknown }[];
-/** The sessions that wait to be ended, and how to end each. */
 let waiting: { input: SessionInput; end: () => void }[];
 
-/** This computer as a Device: it records each call. A session whose prompt says "wait" runs until it is ended. */
 const device = {
 	...DEVICE,
 	state: async () => ({ online: true }),
@@ -131,7 +116,6 @@ const device = {
 	},
 } as unknown as Device;
 
-/** A report file the run wrote, read in `cwd`. */
 const readFile = (cwd: string): WorkRequest["call"] => ({
 	kind: "readFile",
 	input: { cwd, path: "report.md", maxBytes: 65_536 },
@@ -146,7 +130,6 @@ beforeEach(async () => {
 		db: sandbox.db,
 		directory: deviceDirectory(sandbox.db),
 	});
-	// This computer takes part in the Host's Space "Team", as a member.
 	await sandbox.db.insert(hostLink).values({
 		hostId: HOST,
 		name: "studio",
@@ -175,7 +158,6 @@ beforeEach(async () => {
 		selfOwnerId: () => wireRegistry({ db: sandbox.db }).readSelfOwner(),
 		device,
 		documents,
-		// Its Clone of the Space's project, and a project without a folder.
 		projects: {
 			clonePath: async (projectId, spaceId) =>
 				projectId === "p1" && spaceId === SPACE ? sandbox.repoPath : null,
@@ -194,7 +176,6 @@ beforeEach(async () => {
 		},
 		runFolders,
 		ownOffers: () => own,
-		// "coder", and "builder" that a test renames to "coder": by id.
 		profileFor: (id) =>
 			id === "coder" || id === "builder"
 				? {
@@ -213,7 +194,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** The Space's Members, as its document mirrors them. */
 async function mirror(roles: Record<string, string>) {
 	const document = await documents.open(SPACE);
 	document.doc.transact(() => {
@@ -223,7 +203,6 @@ async function mirror(roles: Record<string, string>) {
 	});
 }
 
-/** This computer offers "coder" to the Space: its own entry, and the Space lists it. */
 async function offer(sessionCap = 1) {
 	own = [
 		{
@@ -254,7 +233,6 @@ async function listed(profile: string, sessionCap = 1) {
 	});
 }
 
-/** A run's plan as the walk reads it: only its Person counts here. */
 function planBy(personId: string | null): PlacedRun["plan"] {
 	const device = { id: DEVICE.id, name: DEVICE.name };
 	return { device, devices: { [device.id]: device }, personId };
@@ -296,7 +274,6 @@ type Path = (
 	signal: AbortSignal,
 ) => AsyncIterable<WorkReply>;
 
-/** In process: this computer walks the run, and makes the call on its Device for the run. */
 const walkedHere: Path = (request, signal) =>
 	serveWork(
 		admission.deviceFor({
@@ -309,21 +286,14 @@ const walkedHere: Path = (request, signal) =>
 		signal,
 	);
 
-/** After the wire: a Walker elsewhere sends the call through the Host. */
 const sentThroughHost: Path = (request, signal) =>
 	admission.serve(request, { hostId: HOST }, signal);
 
-/** The two paths of a call of another Person's run to this computer. */
 const paths = {
 	"walked here": walkedHere,
 	"sent through the Host": sentThroughHost,
 };
 
-/**
- * What a call comes to: "served", or the refusal, as each Device call
- * shows it (an error, a refused session, a command that did not start, a
- * tool that failed).
- */
 function outcomeOf(replies: WorkReply[]): string {
 	for (const reply of replies) {
 		if (reply.kind === "error") return reply.message;
@@ -345,7 +315,6 @@ function outcomeOf(replies: WorkReply[]): string {
 }
 
 for (const [path, call] of Object.entries(paths)) {
-	/** Makes one call by this path, to its end. */
 	async function outcome(
 		r: WorkRequest,
 		signal = new AbortController().signal,
@@ -357,7 +326,6 @@ for (const [path, call] of Object.entries(paths)) {
 
 	describe(`Offer admission, a run ${path}`, () => {
 		test("a renamed profile stays offered by its id, and its name names no profile", async () => {
-			// The profile "builder" is now named "coder".
 			own = [
 				{
 					spaceId: SPACE,
@@ -387,7 +355,6 @@ for (const [path, call] of Object.entries(paths)) {
 			expect(await outcome(request({ call: offered() }))).toBe(
 				"hetzner-1 offers nothing to this Space. Its owner can offer a profile in Settings.",
 			);
-			// Its own entry alone, or the Space's alone, is no Offer in force.
 			await offer();
 			const document = await documents.open(SPACE);
 			document.doc.transact(() => document.offers.clear());
@@ -409,7 +376,6 @@ for (const [path, call] of Object.entries(paths)) {
 					}),
 				),
 			).toBe("served");
-			// What a step changed in the run's folder: its own folder work too.
 			expect(
 				await outcome(
 					request({ call: { kind: "snapshotWorktree", cwd: worktree } }),
@@ -422,7 +388,6 @@ for (const [path, call] of Object.entries(paths)) {
 					}),
 				),
 			).toBe("served");
-			// The report file the run wrote there: its own folder work too.
 			expect(await outcome(request({ call: readFile(worktree) }))).toBe(
 				"served",
 			);
@@ -478,11 +443,9 @@ for (const [path, call] of Object.entries(paths)) {
 				clis: ["gh"],
 				cwd: worktree,
 				prompt: "Do the work.",
-				// Another Person's step: no Personal secret of this computer's owner (ADR 13).
 				underOffer: true,
 			});
 			expect("offered" in (first ?? {})).toBe(false);
-			// A node may ask for less than the cap; never more.
 			expect(second?.permissionMode).toBe("plan");
 		});
 
@@ -517,7 +480,6 @@ for (const [path, call] of Object.entries(paths)) {
 					'hetzner-1 runs only the profiles its owner offers to this Space. hetzner-1 offers "coder" to this Space.',
 				);
 			}
-			// Its folder rules hold under an Offer too.
 			expect(
 				await outcome(
 					request({ call: offered("Go.", { cwd: sandbox.repoPath }) }),
@@ -545,7 +507,6 @@ for (const [path, call] of Object.entries(paths)) {
 				await outcome(request({ personId: "viewer", call: offered() })),
 			).toBe("Your role in this Space does not let you use what others offer.");
 			expect(await outcome(request({ call: offered() }))).toBe("served");
-			// The colleague's role changes while the run walks: the next call is refused.
 			await mirror({ colleague: "viewer" });
 			expect(
 				await outcome(
@@ -602,13 +563,11 @@ for (const [path, call] of Object.entries(paths)) {
 			await offer(1);
 			const running = outcome(request({ call: offered("wait") }));
 			await until(() => waiting.length === 1);
-			// One more waits for the Offer's one session.
 			const queued = outcome(request({ call: offered("queued") }));
 			admission.withdrawn(SPACE, "other-profile");
 			await Bun.sleep(20);
 			expect(waiting[0]?.input.signal.aborted).toBe(false);
 			admission.withdrawn(SPACE, "coder");
-			// Not a Device that went quiet, which a run waits for: a step that fails.
 			const withdrawn =
 				'hetzner-1 no longer offers "coder" to this Space. Choose another device for this step.';
 			expect(await running).toBe(withdrawn);
@@ -640,7 +599,6 @@ describe("Offer admission, one slot map per Offer", () => {
 			),
 		);
 		await Bun.sleep(50);
-		// The cap is 1: the session sent through the Host waits for the one walked here.
 		expect(waiting).toHaveLength(1);
 		waiting[0]?.end();
 		await until(() => waiting.length === 2);
@@ -697,7 +655,6 @@ describe("Offer admission, its owner's run", () => {
 		expect(await serve(mine(), { hostId: "another-host" })).toBe(
 			"This device does not take part in that Space through this Host.",
 		);
-		// On a Host, a Walker elsewhere: only in a Space this Host keeps.
 		expect(await serve(mine(), { keptHere: true })).toBe(
 			"This device does not take part in that Space through this Host.",
 		);
@@ -780,7 +737,6 @@ describe("Offer admission, its owner's run", () => {
 				"This project has no folder. Its runs work in a folder of their own, without git.",
 			);
 		}
-		// A project with a folder works in its own copy instead.
 		expect(
 			await serve(
 				mine({

@@ -13,17 +13,8 @@ export type ReadKnowledgeUsePorts = {
 	now: () => number;
 };
 
-/** Which project's use. */
 export type ReadKnowledgeUse = { projectId: string };
 
-/**
- * How agents used the project's knowledge in the last 90 days, file by
- * file, and which of the files the document lists no run used lately. The
- * listed files come first, then the clock, then the log. The files come
- * back too: the review lists the unused ones.
- *
- * It checks no role: the `Knowledge` door has no actor yet (E-doors adds it).
- */
 export const readKnowledgeUse =
 	(ports: ReadKnowledgeUsePorts) =>
 	async ({

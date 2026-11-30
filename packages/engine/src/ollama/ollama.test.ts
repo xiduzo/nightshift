@@ -17,19 +17,12 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** `${NAME}`: a reference to a secret. */
 const ref = (name: string) => `\${${name}}`;
 
-/**
- * A fake Ollama behind `fetch`: it answers while `up`, has `models`, and
- * streams a download in three parts.
- */
 function fakeOllama() {
 	const state = {
 		up: true,
-		/** Its version request answers only when the request is aborted. */
 		hangs: false,
-		/** How long each part of a download takes. */
 		partMs: 5,
 		models: [] as { name: string; capabilities?: string[] }[],
 		requests: [] as { url: string; headers: Headers }[],
@@ -80,7 +73,6 @@ function fakeOllama() {
 				new ReadableStream({
 					async start(controller) {
 						for (const line of lines) {
-							// Ollama has the model when it says success.
 							if (line.status === "success")
 								state.models.push({ name: model, capabilities: ["embedding"] });
 							controller.enqueue(encoder.encode(`${JSON.stringify(line)}\n`));
@@ -100,9 +92,7 @@ async function harness(
 	options: {
 		env?: Record<string, string | undefined>;
 		binary?: string | null;
-		/** Whether an Ollama answers on this computer at the start. */
 		up?: boolean;
-		/** Whether its version request answers only when it is aborted. */
 		hangs?: boolean;
 	} = {},
 ) {
@@ -132,7 +122,6 @@ async function harness(
 	ollama.state.up = options.up ?? true;
 	ollama.state.hangs = options.hangs ?? false;
 	const spawned: string[][] = [];
-	// The `ollama` program on PATH: a test installs it later by setting it.
 	const found = {
 		binary: options.binary === undefined ? "/usr/bin/ollama" : options.binary,
 	};
@@ -208,7 +197,6 @@ describe("where Ollama is", () => {
 			secretValues: ["s3cret"],
 			missing: [],
 		});
-		// The search's requests carry them.
 		h.ollama.state.models = [{ name: "qwen3-embedding:0.6b" }];
 		expect(await h.service.meaning()?.ready()).toBe("ready");
 		const tags = h.ollama.state.requests.findLast((r) =>
@@ -228,7 +216,6 @@ describe("where Ollama is", () => {
 		});
 		expect((await h.service.status()).missingSecrets).toEqual(["GONE"]);
 
-		// A saved secret applies at once.
 		await h.connections.setSecret("GONE", "back");
 		await until(() => h.service.endpoint().missing.length === 0);
 		expect(h.service.endpoint().headers).toEqual({
@@ -243,7 +230,6 @@ describe("starting Ollama", () => {
 		await until(() => h.spawned.length === 1);
 		expect(h.spawned[0]).toEqual(["/usr/bin/ollama", "serve"]);
 
-		// The model downloads: search says how far, then it is ready.
 		const seen = new Set<string>();
 		await until(async () => {
 			const meaning = h.service.meaning();
@@ -360,7 +346,6 @@ describe("a model of a decider", () => {
 			hasModel: false,
 			download: null,
 		});
-		// The embedding model stays the default question.
 		expect(await h.service.status()).toMatchObject({
 			model: "qwen3-embedding:0.6b",
 			hasModel: true,

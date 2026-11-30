@@ -24,7 +24,6 @@ const step = (
 		...end,
 	}) as Step;
 
-/** A run whose `build` Calls `feature`, which Calls `trace` once per item. */
 const nested = (steps: Step[]): Detail => ({
 	flow: flow(node("plan"), node("build", "feature")),
 	calledFlows: {
@@ -53,8 +52,6 @@ describe("runReading", () => {
 	});
 
 	test("a Call whose own Call is not known names no flow below it", () => {
-		// `s3` sits under a step the detail lacks: its node is not looked up
-		// in the run's own flow, where a node of that id calls `feature`.
 		const { flowOf } = runReading({
 			...nested([step("s3", "build", "gone"), step("s4", "check", "s3")]),
 		});
@@ -79,7 +76,6 @@ describe("runReading", () => {
 				step("s4", "check", "s3", { outcome: "error" }),
 			]),
 		);
-		// Not the Subflow steps that failed because `s4` did.
 		expect(failedStep?.id).toBe("s4");
 	});
 

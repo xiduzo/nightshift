@@ -6,12 +6,6 @@ import { inMemoryTurns } from "./in-memory-turns";
 import { runnerTurns } from "./runner-turns";
 import { turnsContract } from "./turns.contract";
 
-/**
- * The contract of `Turns`, on both adapters. The real side is the runner
- * over a sandbox (a database file, a folder and a git repository), with
- * one run that started and that no drive holds.
- */
-
 turnsContract("in memory", async () => {
 	const turns = inMemoryTurns();
 	const log = runEvents("run-1").push("RunStarted", {

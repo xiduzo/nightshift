@@ -4,17 +4,9 @@ import { type ComponentProps, Fragment, type ReactNode, useRef } from "react";
 
 import { useHighlightedCode } from "./use-highlighted-code";
 
-// The textarea and the code behind it must lay out the text the same way.
 const TEXT =
 	"whitespace-pre-wrap px-2.5 py-2 text-base [overflow-wrap:break-word] [scrollbar-gutter:stable] md:text-sm";
 
-/**
- * A shadcn Textarea that highlights its code with Shiki. The text sits in a
- * layer behind a transparent textarea, so typing, selecting, undo and every
- * key handler work as in a plain textarea. `marks` puts a soft background
- * behind each match, such as `{{templates}}`. Without a `language` only the
- * marks show.
- */
 export function CodeTextarea({
 	value,
 	language = "text",
@@ -25,12 +17,10 @@ export function CodeTextarea({
 }: Omit<ComponentProps<typeof Textarea>, "value"> & {
 	value: string;
 	language?: string;
-	/** A global pattern; each match gets a background. */
 	marks?: RegExp;
 }) {
 	const behind = useRef<HTMLDivElement>(null);
 	const lines = useHighlightedCode(value, language);
-	// A last empty line still takes a line in the textarea.
 	const end = value.endsWith("\n") ? "\n​" : null;
 
 	return (
@@ -50,7 +40,6 @@ export function CodeTextarea({
 						{end}
 					</div>
 				) : null}
-				{/* Bold or italic text would no longer line up with the textarea. */}
 				<div className="[&_span]:[font-weight:inherit]! [&_span]:[font-style:inherit]!">
 					{lines.map((line, index) => (
 						<Fragment key={index}>

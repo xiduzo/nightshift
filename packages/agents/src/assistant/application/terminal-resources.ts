@@ -24,32 +24,26 @@ import {
 
 const READ_BYTES = 1024 * 1024;
 
-/** What the terminal tools read and write: Night Shift on this computer. */
 export type TerminalPort = TerminalRunPort &
 	KnowledgePort & {
-		/** The files of the project's knowledge, as its Space lists them: its MCP resources. */
 		knowledgeFiles(
 			projectId: string,
 		): Promise<{ path: string; size: number }[]>;
 		projects(): Promise<TerminalProject[]>;
 		flows(projectId: string): Promise<ProjectFlowMap>;
-		/** The profiles a node of the project may name, each on its Device. */
 		profiles(projectId: string): Promise<AuthoringProfile[]>;
 		tools(): Promise<{
 			clis: AuthoringCliTool[];
 			connections: AuthoringToolInfo[];
 		}>;
 		skills(projectId: string): Promise<AuthoringSkill[]>;
-		/** The place the project's flow `name` is checked in, as the editor checks it. */
 		place(projectId: string, name?: string): Promise<FlowPlace>;
-		/** Saves the flow as a new revision. Returns its issues as saved. */
 		saveFlow(projectId: string, name: string, flow: Flow): Promise<FlowIssue[]>;
 		startRun(
 			projectId: string,
 			flowName: string,
 			inputs: Record<string, JsonValue>,
 		): Promise<{ id: string; status: string }>;
-		/** Where a person opens the flow in Night Shift. */
 		flowLink(projectId: string, name: string): string;
 	};
 
@@ -58,10 +52,8 @@ export type KnowledgeResourcePort = Pick<KnowledgePort, "readKnowledge"> & {
 	knowledgeFiles(projectId: string): Promise<{ path: string; size: number }[]>;
 };
 
-/** The resources of a tool server: a list, and the text of one by its URI. */
 type KnowledgeResources = {
 	list(): Promise<KnowledgeResource[]>;
-	/** The resource's text. Null: no such resource. */
 	read(uri: string): Promise<{ text: string; mimeType: string } | null>;
 };
 

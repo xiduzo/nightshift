@@ -1,22 +1,15 @@
 import type { StepSummary } from "../types";
 
-/** How long a run took: open from start to end, and how much of that it waited for a person or slept. */
 export type RunTime = {
-	/** From the run's start to the last step's end, or to now while a step runs. */
 	open: number;
-	/** The time a Gate was open and no other step ran. */
 	waited: number;
-	/** The time a step slept and no other step ran or waited for a person. */
 	slept: number;
-	/** `open` without `waited` and `slept`: the time the run worked. */
 	active: number;
-	/** A step still runs, waits or sleeps: the times grow with `now`. */
 	going: boolean;
 };
 
 type Span = [number, number];
 
-/** `[from, to]` without the parts that `holes` cover. `holes` are in order and do not overlap. */
 function without([from, to]: Span, holes: Span[]): Span[] {
 	const left: Span[] = [];
 	let at = from;
@@ -29,12 +22,6 @@ function without([from, to]: Span, holes: Span[]): Span[] {
 	return left;
 }
 
-/**
- * How long the run took, with the time it waited for a person at a Gate
- * and the time it slept set apart. A Gate that is open, or a step that
- * sleeps, while another step runs does not count: the run still works.
- * A Call step that called other steps does not count as working on its own.
- */
 export function runTime(
 	steps: readonly Pick<
 		StepSummary,

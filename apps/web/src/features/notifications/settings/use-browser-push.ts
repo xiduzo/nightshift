@@ -14,14 +14,6 @@ import {
 } from "../browser";
 import { notificationMutations, notificationQueries } from "../queries";
 
-/**
- * Whether this browser gets your notifications while no Night Shift page is
- * open:
- * - `home-screen`: an iPhone or iPad can, once Night Shift is on its Home Screen.
- * - `unsupported`: this browser, or this address, cannot.
- * - `denied`: the browser blocks notifications for this site.
- * - `off`, `on`.
- */
 export type BrowserPushState =
 	| "loading"
 	| "home-screen"
@@ -30,11 +22,6 @@ export type BrowserPushState =
 	| "off"
 	| "on";
 
-/**
- * Turns notifications in this browser on and off. On: the browser allows
- * them, subscribes with Night Shift's public key, and registers itself as
- * one of your screens. Off: it unsubscribes and leaves your screens.
- */
 export function useBrowserPush() {
 	const queryClient = useQueryClient();
 	const screens = useQuery(notificationQueries.screens());

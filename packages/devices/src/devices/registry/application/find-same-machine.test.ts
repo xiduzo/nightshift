@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { registryPorts } from "../test-support";
 import { findSameMachine } from "./find-same-machine";
 
-/** The use case findSameMachine, over a database in memory. */
-
 const ada = "person-ada";
 
 async function ports() {

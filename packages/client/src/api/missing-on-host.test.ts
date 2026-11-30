@@ -4,7 +4,6 @@ import { ORPCError } from "@orpc/client";
 import { createApiClient } from "./client";
 import { isMissingOnHost } from "./refusals";
 
-/** The error a client gets when the Host answers each call with `respond`. */
 async function errorOf(
 	respond: (request: Request) => Response | Promise<Response>,
 ): Promise<unknown> {
@@ -22,7 +21,6 @@ async function errorOf(
 
 describe("a Host of an older version", () => {
 	test("answers a procedure it does not have with a plain 404", async () => {
-		// Hono's own answer when no route matches.
 		const error = await errorOf(
 			() =>
 				new Response("404 Not Found", {

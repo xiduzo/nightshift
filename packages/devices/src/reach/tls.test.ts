@@ -9,12 +9,6 @@ import {
 	pinnedWebSocket,
 } from "./tls";
 
-/**
- * Pinning a Host's self-signed certificate: the Device trusts exactly the
- * certificate it saw at pairing. Two self-signed certificates for the same
- * name, made with openssl, stand in for "the Host's" and "another one".
- */
-
 const openssl = Bun.which("openssl");
 const dir = mkdtempSync(join(tmpdir(), "nightshift-tls-"));
 
@@ -90,7 +84,6 @@ describe.skipIf(!openssl)("a pinned self-signed certificate", () => {
 			"studio",
 		);
 		await expect(send(`https://127.0.0.1:${impostor.port}/`)).rejects.toThrow();
-		// Without the pin, a self-signed certificate is refused.
 		await expect(fetch(`https://127.0.0.1:${host.port}/`)).rejects.toThrow();
 	});
 

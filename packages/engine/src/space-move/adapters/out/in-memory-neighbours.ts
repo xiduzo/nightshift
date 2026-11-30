@@ -15,15 +15,6 @@ import type {
 import type { MovedRuns, ProjectsMoved } from "../../domain/move";
 import { entryRecords, inMemorySpaceEntries } from "./in-memory-space-entries";
 
-/**
- * The in-memory adapters of the ports other verticals fill, and
- * `inMemorySpaceMovePorts`, which gives a use-case test every port of the
- * slice at once. Every call lands in one list, `steps`, in its order, so
- * a test reads the order of a move. Test code: production code never
- * imports this file.
- */
-
-/** The holds of a move: each call and each release is a step. */
 export function inMemoryMoveHolds(
 	steps: string[],
 ): MoveHolds & { held: Set<string> } {
@@ -57,7 +48,6 @@ export function inMemoryThisWalker(
 	};
 }
 
-/** The flows of the Projects, with each read and save of a schedule as a step. */
 function movedSchedules(steps: string[], spaces: Record<string, string>) {
 	const flows = inMemoryFlows(spaces);
 	return {
@@ -73,7 +63,6 @@ function movedSchedules(steps: string[], spaces: Record<string, string>) {
 	};
 }
 
-/** The rows of a package above the engine: a batch of one marker per call. */
 export function inMemoryMoveRows(
 	steps: string[],
 	name: string,
@@ -95,7 +84,6 @@ export function inMemoryReread(steps: string[]): Reread {
 	};
 }
 
-/** What follows the moved Projects. `fail` makes the next call throw. */
 export function inMemoryProjectsMovedHook(steps: string[]) {
 	const followed: ProjectsMoved[] = [];
 	let fail = false;
@@ -118,7 +106,6 @@ export function inMemoryProjectsMovedHook(steps: string[]) {
 	};
 }
 
-/** The Projects of each Space, by id. A move to a Space it lacks is refused. */
 export function inMemoryProjectLookup(steps: string[]) {
 	const projects = new Map<string, string>();
 	const spaces = new Set<string>();
@@ -140,7 +127,6 @@ export function inMemoryProjectLookup(steps: string[]) {
 	return { ...lookup, projects, spaces };
 }
 
-/** The runs of each Project, and the runs that run a step now. */
 export function inMemoryProjectRuns(steps: string[]) {
 	const runs = new Map<string, string[]>();
 	const active = new Set<string>();
@@ -161,8 +147,6 @@ export function inMemoryMoveLog(steps: string[]): MoveLog {
 		},
 	};
 }
-
-/** Every port of the Space move in memory at once: where each use-case test starts. */
 
 export function inMemorySpaceMovePorts() {
 	const access = inMemoryAccess();

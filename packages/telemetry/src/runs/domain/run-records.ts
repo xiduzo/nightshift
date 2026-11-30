@@ -21,64 +21,21 @@ import type {
 	TracedStepEnd,
 } from "./traced-run";
 
-/**
- * The runs of this computer as spans and metric points: a projection of
- * the landed facts, never a second record. Each fact that ends something
- * (a step, a run) reads the run as the engine derives it (`runTrace`) and
- * writes the part that ended, with the ids any process can work out. A
- * landing is told once per process, so nothing is counted twice: a step
- * that ends again after a reopen writes only its new part.
- *
- * The trace tells which sessions, waits and sleeps belong to a part and
- * what they cost: this module only names them. The cost of a part is what
- * the run's spend (the Spend tab) counts for it, sessions cut short
- * included, each with how sure it is.
- *
- * - `step-ended`: `invoke_agent {node}` for an Agent. A Command step, a
- *   Tool step and every other step the flow runs is `nightshift.step {node}`.
- *   That is not `execute_tool`. `execute_tool` is a tool an agent calls.
- *   A Gate wait is `gate {node}`. A sleep is `wait {reason}`.
- * - `run-ended`: the run's span (`invoke_workflow {flow}`), the trace's
- *   root; a resumed run's later end is a span under it.
- * - `scored`: a score of Night Shift's own (a Gate's answer, a useful
- *   answer, what became of a pull request) is a `nightshift.score` point.
- *   A number the flow reports is a `nightshift.flow.metric` point.
- *
- * Where the work landed: the step a climb landed on adds one
- * `nightshift.ladder.rung` point, with its ladder, rung and tier. The cost
- * of a try on a ladder carries the rung that try stands on.
- *
- * A test run (ADR 27) counts only in the spend, as in the app's numbers:
- * it writes the cost and token points of its steps, and no span and no
- * other point. The registry has no attribute that tells a test run apart.
- *
- * This is the rule alone (`recordsOf`). The composition (`wire.ts`) reads
- * the run, works out the ids of the spans (`conventions/ids.ts`) and
- * writes the records to the export.
- */
-
 type Step = TracedStep;
 type StepEnd = TracedStepEnd;
 type Landing = NonNullable<StepEnd["landing"]>;
 
-/**
- * The scores Night Shift writes itself: the closed list of
- * `nightshift.score.name`, but for its other value. Any other name is a
- * number a flow reports.
- */
 const OWN_SCORES: ReadonlySet<string> = new Set(
 	REGISTRY.attributes[ATTR.score].members.filter((name) => name !== "_OTHER"),
 );
 
 const ERROR_CLASSES = new Set<string>(Object.values(ERROR_TYPE));
 
-/** A closed class when the message is one, else the registry's other value. */
 function errorTypeOf(message: string | null | undefined): string {
 	if (message && ERROR_CLASSES.has(message)) return message;
 	return ERROR_TYPE.other;
 }
 
-/** The provider name for a harness. Anything else is the custom value. */
 function providerOf(harness: string | undefined): string {
 	switch (harness) {
 		case "claude-code":
@@ -98,7 +55,6 @@ function workflowName(run: TracedRun): string {
 	return run.flowName ?? "quick run";
 }
 
-/** What every span and point of a run carries. */
 function runAttributes(run: TracedRun): RecordAttributes {
 	return {
 		[ATTR.runId]: run.runId,
@@ -108,7 +64,6 @@ function runAttributes(run: TracedRun): RecordAttributes {
 	};
 }
 
-/** What a metric point of a run carries: no ids of one run or step. */
 function runMetricAttributes(run: TracedRun): RecordAttributes {
 	return {
 		...(run.projectId ? { [ATTR.projectId]: run.projectId } : {}),
@@ -116,10 +71,6 @@ function runMetricAttributes(run: TracedRun): RecordAttributes {
 	};
 }
 
-/**
- * A landing as a point: its ladder, rung and tier. A climb of a Decision
- * also says whether a decider was not sure enough.
- */
 function landingAttributes(landing: Landing): RecordAttributes {
 	return {
 		[ATTR.ladderKind]: landing.ladder,
@@ -131,7 +82,6 @@ function landingAttributes(landing: Landing): RecordAttributes {
 	};
 }
 
-/** The span name of a step. An Agent is invoke_agent. Every other step is nightshift.step. */
 function stepName(step: Step): { name: string; agent: boolean } {
 	if (step.nodeType === "agent") {
 		return { name: `${OPERATION.agent} ${step.nodeId}`, agent: true };
@@ -139,7 +89,6 @@ function stepName(step: Step): { name: string; agent: boolean } {
 	return { name: `${SPAN.step} ${step.nodeId}`, agent: false };
 }
 
-/** Adds a point to `records`. */
 function point(
 	records: RunRecord[],
 	instrument: InstrumentName,
@@ -288,7 +237,6 @@ function stepEnded(
 		});
 	}
 	if (end.first && step.visit > 1) point(records, "retries", 1, labels);
-	// A step a person reopens lands again when it ends again: a counter only adds.
 	if (end.landing) {
 		point(records, "ladderRung", 1, {
 			...labels,
@@ -298,10 +246,6 @@ function stepEnded(
 	spent(records, run, step, end, deviceId);
 }
 
-/**
- * What a step spent: its cost and its sessions' tokens. The only points
- * a test run writes.
- */
 function spent(
 	records: RunRecord[],
 	run: TracedRun,
@@ -422,11 +366,6 @@ function scored(
 	});
 }
 
-/**
- * What one landed fact of `run` writes, in order. `deviceId` is this
- * computer's Device: the Walker of the runs, and where a step without one
- * ran. A fact whose step or end the run does not have writes nothing.
- */
 export function recordsOf(
 	run: TracedRun,
 	fact: RecordedFact,
@@ -437,7 +376,6 @@ export function recordsOf(
 		const step = run.steps.find((s) => s.id === fact.stepId);
 		const end = step?.ends.find((e) => e.seq === fact.seq);
 		if (!step || !end) return records;
-		// A test run counts only in the spend (ADR 27): no span, no other point.
 		if (run.test) spent(records, run, step, end, deviceId);
 		else stepEnded(records, run, step, end, deviceId);
 	} else if (run.test) {

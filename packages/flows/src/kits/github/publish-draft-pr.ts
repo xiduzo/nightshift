@@ -1,10 +1,6 @@
 import type { FlowInput } from "../../flow";
 import { JSON_STRING_FUNCTION } from "../shell";
 
-/**
- * `kit:github/publish-draft-pr`: pushes the current branch and opens a
- * draft pull request for it, or finds the one that is open. git and `gh`.
- */
 export const publishDraftPrKit: FlowInput = {
 	version: 9,
 	description:

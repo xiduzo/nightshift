@@ -6,12 +6,6 @@ import { contentHash } from "../../domain/entry";
 import { lateProjectSpaces } from "../../test-support";
 import { inMemorySyncPorts } from "./in-memory-neighbours";
 
-/**
- * The sync over in-memory adapters, and the Spaces of a database in memory:
- * the real use cases, with the documents and the content a test puts in. The use-case test of every
- * slice that reads the documents or holds a folder takes this one. Test
- * code: production code never imports this file.
- */
 export function inMemorySync() {
 	const ports = { ...inMemorySyncPorts(), spaces: lateProjectSpaces() };
 	const reconcileOne = reconcileFolder(ports);
@@ -23,15 +17,10 @@ export function inMemorySync() {
 	const unlessHeld = reconcileUnlessHeld(bound);
 	const removeFolder = removeSourceFolder(bound);
 	const { spaces } = ports;
-	/** Each hold of a folder, its start and its end, in order. */
 	const holds: string[] = [];
 	return {
 		...ports,
 		holds,
-		/**
-		 * Lists a file in the project's document, as another Device published
-		 * it. Its content is on this computer, at the Host, or nowhere.
-		 */
 		async publish(
 			projectId: string,
 			path: string,

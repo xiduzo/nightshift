@@ -1,5 +1,3 @@
-/** The names of a draft: free names and the clash of a new name, renames in templates and rules, and what the texts of a flow read. */
-
 export {
 	type NameClash,
 	type NameOwner,

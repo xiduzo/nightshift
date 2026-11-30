@@ -1,12 +1,6 @@
 import type { LoggedEvent } from "../events";
 import type { RunState, StepSleep } from "./run-state";
 
-/**
- * The state while the fold changes it (`fold-run.ts`): a draft with lists
- * and maps of its own, and the two small steps every part of the fold uses.
- */
-
-/** The state of a run whose log is empty. */
 export function emptyState(): Draft {
 	return {
 		runId: null,
@@ -51,11 +45,6 @@ export function emptyState(): Draft {
 	};
 }
 
-/**
- * A state being folded. Its lists and maps are its own, so `apply` may
- * change them. The records in them (a step, a session) are never changed:
- * a change replaces the record, so a state handed out stays as it was.
- */
 export type Draft = {
 	-readonly [K in keyof RunState]: RunState[K] extends ReadonlyMap<
 		infer Key,
@@ -67,7 +56,6 @@ export type Draft = {
 			: RunState[K];
 };
 
-/** A draft with lists and maps of its own, over the records of `state`. */
 export function draftOf(state: RunState): Draft {
 	return {
 		...state,
@@ -99,7 +87,6 @@ export function logged<E extends LoggedEvent>(
 	return { seq: e.seq, at: e.at, stepId: e.stepId, payload: e.payload };
 }
 
-/** Closes the open span at the end of `spans` at `at`, or gives `spans` back. */
 export function closeLast<T extends StepSleep>(
 	spans: readonly T[],
 	at: number,

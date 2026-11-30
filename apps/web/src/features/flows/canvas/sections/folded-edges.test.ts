@@ -6,7 +6,6 @@ import { recordRoutes } from "../edges/route-cache";
 import featureFactory from "../layout/fixtures/feature-factory.json";
 import { foldEdgeGroups, foldedMembers, sectionEnds } from "./folded-edges";
 
-/** The feature-factory flow with the Sections of the research sketch. */
 const factory = {
 	version: FLOW_VERSION,
 	inputs: [],
@@ -40,7 +39,6 @@ describe("foldEdgeGroups", () => {
 	test("a folded Section is one box: edges in lead to it, edges out leave it, edges inside go", () => {
 		const groups = fold("build");
 		const keys = groups.map((group) => group.key);
-		// Inside: build → stack, stack → scope, stack → build.
 		expect(keys).not.toContain("build->stack");
 		expect(keys.some((key) => key.startsWith("stack"))).toBe(false);
 		expect(
@@ -66,7 +64,6 @@ describe("foldEdgeGroups", () => {
 	});
 
 	test("exits of a box that lead to one node merge, in the box's handle order", () => {
-		// verdict.changes → publish; approver is outside too.
 		const groups = fold("review");
 		expect(
 			pairs(groups).filter(([key]) => String(key).startsWith("section:review")),

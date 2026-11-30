@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { inMemorySecretsPorts } from "../../scopes/adapters/out/in-memory-neighbours";
 import { resolveSecrets } from "./resolve-secrets";
 
-/** The use case resolveSecrets, on in-memory adapters. */
-
 const RUN = { spaceId: "space-1", projectId: "app", runId: "run-1" };
 
 describe("resolveSecrets", () => {
@@ -61,7 +59,6 @@ describe("resolveSecrets", () => {
 		const closed = await resolve({ names: ["TOKEN", "OTHER"] });
 		expect(closed.vars.TOKEN).toBeUndefined();
 		expect(closed.unreachable).toBe(true);
-		// A name the Personal secrets never had still reads the other scopes.
 		ports.env.OTHER = "other";
 		expect((await resolve({ names: ["OTHER"] })).vars.OTHER).toBe("other");
 	});

@@ -1,9 +1,3 @@
-/**
- * The assistant's contract (suggestions for a field, and a chat about a
- * flow), and the pure logic both sides share: the authoring guide, the
- * check of a proposal, and the diff the canvas shows.
- */
-
 export {
 	AGENT_ENTRIES,
 	type AgentEntry,

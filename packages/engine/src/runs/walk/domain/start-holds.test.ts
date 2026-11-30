@@ -2,10 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { Refusal } from "@nightshift/refusal";
 import { createStartHolds, START_HOLD_WORDS } from "./start-holds";
 
-/** Lets the timers and promises that wait now run first. */
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-/** A promise and the function that resolves it. */
 function deferred<T>() {
 	let resolve: (value: T) => void = () => {};
 	const promise = new Promise<T>((done) => {
@@ -81,7 +79,6 @@ describe("the start holds", () => {
 			},
 			"wait",
 		);
-		// A second hold does not wait for a start that has not begun.
 		const second = await holds.hold("space-a");
 		first();
 		await tick();

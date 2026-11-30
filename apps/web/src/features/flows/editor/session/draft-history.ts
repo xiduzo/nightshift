@@ -1,35 +1,20 @@
-// The undo history of the editor's draft. Every change is a step, except
-// that changes of one gesture merge into one: a drag of nodes, or typing
-// in one field. Undo and Redo walk the steps.
-
 import type { Flow } from "@nightshift/flows";
 
-/** The most steps Undo goes back. */
 const MAX_STEPS = 100;
 
 export type DraftHistory = {
 	past: Flow[];
 	present: Flow;
 	future: Flow[];
-	/** The gesture of the last change, and when it came. */
 	last?: { key: string; at: number };
 };
 
-/**
- * A change that merges into the step before when that step has the same
- * key and came less than `within` ms ago. A drag of nodes is one key; the
- * fields of one node in the inspector are another.
- */
 export type Merge = { key: string; at: number; within: number };
 
 export function startHistory(flow: Flow): DraftHistory {
 	return { past: [], present: flow, future: [] };
 }
 
-/**
- * The history after the draft became `next`. A change to the same flow,
- * as when a node "moves" to where it is, is no step.
- */
 export function record(
 	history: DraftHistory,
 	next: Flow,

@@ -26,13 +26,11 @@ export type MoveProjectsPorts = {
 	>;
 	movedSchedules: Pick<ProjectFlows, "schedules" | "saveSchedules">;
 	spaceEntries: Pick<SpaceEntries, "move">;
-	/** The rows of the packages above the engine, in this order. */
 	moveRows: readonly MoveRows[];
 	reread: Reread;
 	projectsMoved: ProjectsMovedHook;
 };
 
-/** Changes the schedules of the Projects. Returns how many changed. */
 async function editSchedules(
 	schedules: Pick<ProjectFlows, "schedules" | "saveSchedules">,
 	projectIds: readonly string[],
@@ -43,7 +41,6 @@ async function editSchedules(
 		const read = await schedules
 			.schedules(projectId, { validate: false })
 			.catch((error: unknown) => {
-				// A removed Project has no schedules that fire.
 				if (error instanceof Refusal && error.kind === "not-found") {
 					return null;
 				}
@@ -59,31 +56,6 @@ async function editSchedules(
 	return changed;
 }
 
-/**
- * Moves Projects from one Space to others, as one operation. Devices, the
- * merge, the split and a person's move ask. In this order:
- *
- * 1. No schedule of this computer fires, and no run becomes active in
- *    `from`, from the caller's last check through the batch. The starts
- *    under way end first. A schedule that came due meanwhile fires after
- *    the release, within its grace.
- * 2. `plan`: the caller's checks and what moves, under the hold.
- * 3. The schedules of the moved Projects change (`plan.schedule`), before
- *    any row moves: a move that stops here goes on from its last state,
- *    and a schedule changes once.
- * 4. One batch: every row of the moved Projects, the rows of the packages
- *    above the engine (`MoveRows`: the Commands of the moved runs, the
- *    notifier's deliveries), and the caller's own rows (`statements`: the
- *    Spaces of auth, the state of a merge). Every row lands in its new
- *    Space, or none does.
- * 5. The run log reads the moved runs again, and so does the landed feed.
- * 6. The Space documents this Replica writes follow the rows, then the
- *    data outside the rows (`moved`: the knowledge of each Project). Its
- *    failure is logged: the move is done.
- *
- * The flow documents of a Project that joins another one are the
- * caller's to merge: they may first have to come from a Host.
- */
 export const moveProjects =
 	(ports: MoveProjectsPorts) =>
 	async (request: ProjectsMove): Promise<MovedProjects> => {

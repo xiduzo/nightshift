@@ -9,7 +9,6 @@ const make = async () => {
 	return {
 		projectId: "project-1",
 		otherProjectId: "project-2",
-		/** A new log over the same facts: a daemon that starts again. */
 		open: () => drizzleScheduleLog(ground.deps),
 		runStarted: ground.runStarted,
 	};
@@ -41,7 +40,6 @@ describe("ScheduleLog over drizzle", () => {
 			runId: "run-1",
 			error: null,
 		});
-		// The view read before the fact is live.
 		expect(histories.of(P, S)).toEqual({
 			lastAt: 100,
 			last: { kind: "fired", at: 100, runId: "run-1" },
@@ -247,7 +245,6 @@ describe("ScheduleLog over drizzle", () => {
 		expect(
 			(await log.deliveries(P, "review", 2)).map((delivery) => delivery.at),
 		).toEqual([500, 400]);
-		// A webhook is no cron time: it is not in the histories.
 		expect((await log.histories()).of(P, "review")).toBeUndefined();
 	});
 });

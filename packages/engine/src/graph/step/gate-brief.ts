@@ -22,63 +22,33 @@ import type { StepContext } from "../context";
 import { deciderCostSource } from "./cost";
 import type { StepHandle } from "./step-handle";
 
-/**
- * The brief of a Gate (ADR 21), written as the Gate opens: how urgent it
- * is, why a person must decide, what is already done, which option the
- * flow recommends, and what each option does. The author's fields come
- * first (rendered). What the author left empty, the engine fills from
- * what it knows (a cascade's tiers), and then one model call writes the
- * rest, unless the node says `fillBrief: false`.
- *
- * The model call never blocks or fails the Gate: no decider, an error, or
- * no answer within a minute, and the Gate opens with what it has. Its
- * cost goes on the Gate's step (`GateOpened.briefCostUsd`).
- */
-
-/** The parts of a Gate's brief, as one source gives them: text already rendered. */
 export type BriefParts = {
 	urgency?: string;
 	situation?: string;
-	/** Text (`- ` lines are items) or items. */
 	background?: string | readonly (string | GateBackgroundItem)[];
 	recommend?: { option?: string; reason?: string };
-	/** What each option does, by its name. */
 	impacts?: Readonly<Record<string, string | undefined>>;
 };
 
-/** What a Gate's node says about its brief, before the Gate renders it. */
 export type BriefSpec = {
-	/** The author's fields, with templates. */
 	fields: GateBriefFields;
-	/** The author's impact of each option, with templates, by option name. */
 	impacts?: Readonly<Record<string, string | undefined>>;
-	/** The Gate's choices are options a person may be recommended: a Decision's. */
 	recommends: boolean;
-	/**
-	 * What the engine knows besides the author (a cascade's tiers): it
-	 * fills a part the author left empty, before a model does.
-	 */
 	known?: Pick<BriefParts, "background" | "recommend">;
 };
 
-/** The brief a Gate opens with. */
 export type WrittenBrief = {
 	urgency: GateUrgency;
 	brief: GateBrief;
-	/** The choices, with their impacts. */
 	choices: GateChoice[];
-	/** What the model call cost. Null: no model was asked. */
 	cost: {
 		costUsd: number | null;
-		/** As `StepEnded.costSource`: absent when the call failed before it spent. */
 		costSource?: CostSource | null;
 	} | null;
 };
 
-/** A source chip at the end of an item: `The tests pass (source: CI)`. */
 const SOURCE = /\s*\(source:\s*([^)]+)\)\s*$/i;
 
-/** One item of a background, with its source chip read off its end. */
 function backgroundItem(text: string): GateBackgroundItem | null {
 	const match = SOURCE.exec(text);
 	const body = (match ? text.slice(0, match.index) : text).trim();
@@ -86,11 +56,6 @@ function backgroundItem(text: string): GateBackgroundItem | null {
 	return { text: body, source: match?.[1]?.trim() || null };
 }
 
-/**
- * The items of a background text: each line that starts with `- ` is an
- * item (the lines under it belong to it); without such a line the whole
- * text is one item.
- */
 export function backgroundItems(text: string): GateBackgroundItem[] {
 	const lines = text.split(/\r?\n/);
 	if (!lines.some((line) => line.trimStart().startsWith("- "))) {
@@ -125,12 +90,6 @@ function itemsOf(background: BriefParts["background"]): GateBackgroundItem[] {
 	);
 }
 
-/**
- * A brief from parts that are already text: the urgency when it is one of
- * the three, the background as items, a recommendation of one of the
- * choices (a recommendation of anything else is left out), and the
- * impacts on the choices. `recommends` false: no recommendation.
- */
 export function briefOf(
 	parts: BriefParts,
 	choices: readonly GateChoice[],
@@ -159,7 +118,6 @@ export function briefOf(
 	};
 }
 
-/** The author's parts rendered, with what the engine knows where the author wrote nothing. */
 function renderedParts(spec: BriefSpec, tctx: TemplateContext): BriefParts {
 	const render = (text: string | undefined) =>
 		text === undefined ? undefined : renderTemplate(text, tctx);
@@ -186,7 +144,6 @@ function renderedParts(spec: BriefSpec, tctx: TemplateContext): BriefParts {
 	};
 }
 
-/** The parts still empty that a model may write. */
 export function missingParts(
 	written: Omit<WrittenBrief, "cost">,
 	recommends: boolean,
@@ -205,15 +162,12 @@ export function missingParts(
 	];
 }
 
-/** At most this many characters of the run so far in the model's prompt. */
 const DIGEST_CHARS = 12_000;
-/** At most this many characters of one step in it. */
 const STEP_CHARS = 1_500;
 
 const clip = (text: string, max: number) =>
 	text.length > max ? `${text.slice(0, max - 1)}…` : text;
 
-/** What one step that ended said: its summary, note or output, else its outputs. */
 function stepLine(step: DerivedStep): string {
 	const outputs: StepOutputs = step.outputs;
 	const said = ["summary", "note", "ended", "end_message", "output"]
@@ -228,11 +182,6 @@ function stepLine(step: DerivedStep): string {
 	return clip(body === "" ? `${head}.` : `${head}: ${body}`, STEP_CHARS);
 }
 
-/**
- * The run so far for the model: the steps that ended, oldest first, each
- * with what it said. The newest steps win when the run says more than
- * `DIGEST_CHARS`.
- */
 export function runDigest(steps: Iterable<DerivedStep>): string {
 	const ended = [...steps]
 		.filter((step) => step.endedAt !== null && step.outcome !== null)
@@ -248,7 +197,6 @@ export function runDigest(steps: Iterable<DerivedStep>): string {
 	return lines.reverse().join("\n");
 }
 
-/** The JSON Schema the model answers with: only the parts it writes. */
 function briefSchema(
 	missing: readonly GateBriefPart[],
 	choices: readonly GateChoice[],
@@ -295,7 +243,6 @@ function briefSchema(
 	};
 }
 
-/** What the model is told about each part it writes. */
 const PART_RULES: Record<GateBriefPart, string> = {
 	urgency:
 		'urgency: "now" when work is blocked or something breaks until the person answers, or a deadline is close. "today" when the run waits but nothing breaks. "later" when nothing waits on the answer.',
@@ -309,7 +256,6 @@ const PART_RULES: Record<GateBriefPart, string> = {
 		"impacts: for each option named in the schema, one sentence on what happens when the person picks it.",
 };
 
-/** The prompt of the model that writes the missing parts. */
 export function briefPrompt(input: {
 	question: string;
 	choices: readonly GateChoice[];
@@ -352,7 +298,6 @@ export function briefPrompt(input: {
 		.join("\n\n");
 }
 
-/** The parts the model wrote, as parts a brief takes, and which it wrote. */
 function modelParts(
 	data: unknown,
 	missing: readonly GateBriefPart[],
@@ -415,7 +360,6 @@ function modelParts(
 	return { parts, wrote };
 }
 
-/** The brief with the model's parts in the empty places: the author's parts stay. */
 function withModelParts(
 	written: Omit<WrittenBrief, "cost">,
 	parts: BriefParts,
@@ -456,14 +400,8 @@ function withModelParts(
 	};
 }
 
-/** How long the model may take. A Gate opens without its parts after that. */
 export const BRIEF_MINUTES = 1;
 
-/**
- * Asks the model for the missing parts within `BRIEF_MINUTES`. Null when
- * the Device has no decider that makes values, or the call failed or ran
- * out of time: the Gate opens without them.
- */
 async function askModel(
 	ctx: Pick<StepContext, "minuteMs">,
 	step: Pick<StepHandle, "device" | "signal">,
@@ -482,7 +420,6 @@ async function askModel(
 	const ask = async (): Promise<ValueResult | null> => {
 		const decider = (await step.device.capabilities()).decider;
 		if (!decider?.values) return null;
-		// Night Shift's Brief writer of this Device, when its person chose one.
 		const own = decider.builtin?.briefWriter;
 		const maker = own?.decider ?? valueDecider({});
 		return step.device.decide({
@@ -501,11 +438,6 @@ async function askModel(
 	}
 }
 
-/**
- * Writes a Gate's brief as it opens: the author's parts rendered, what the
- * engine knows, then a model for the rest (`fillBrief` unset or true).
- * Never throws for the model: the Gate opens with what it has.
- */
 export async function writeBrief(
 	ctx: Pick<StepContext, "minuteMs">,
 	step: Pick<StepHandle, "device" | "signal" | "tctx" | "runState" | "stepId">,
@@ -551,7 +483,6 @@ export async function writeBrief(
 	};
 }
 
-/** Whether a brief says anything: a Gate without one logs none (`GateOpened`). */
 export function saysAnything(
 	written: Pick<WrittenBrief, "brief" | "choices">,
 ): boolean {

@@ -11,7 +11,6 @@ afterEach(() => {
 
 describe("deciderViews", () => {
 	test("lists every decider, with where its API key comes from", async () => {
-		// Ollama lists its models over HTTP: it does not run here.
 		globalThis.fetch = (async () => {
 			throw new Error("Unable to connect.");
 		}) as unknown as typeof fetch;

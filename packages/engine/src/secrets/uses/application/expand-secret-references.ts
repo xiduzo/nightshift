@@ -9,22 +9,15 @@ export type ExpandSecretReferencesPorts = {
 	noteUse: ReturnType<typeof noteSecretUse>;
 };
 
-/** Values that may hold `${NAME}` references, and the facts of their use. */
 export type ExpandSecretReferences = {
 	values: Record<string, string>;
 	use?: SecretUse;
 };
 
-/** Values with `${NAME}` expanded, and the values read for them, or the names that have none. */
 export type ExpandedEnv =
 	| { ok: true; env: Record<string, string>; values: string[] }
 	| ({ ok: false; missing: string[] } & NotRead);
 
-/**
- * Environment values with `${NAME}` expanded from the secrets, then the
- * environment: a custom agent's env. `missing` names the references with
- * no value: then nothing is expanded, and nothing is a use.
- */
 export const expandSecretReferences =
 	(ports: ExpandSecretReferencesPorts) =>
 	async ({ values, use }: ExpandSecretReferences): Promise<ExpandedEnv> => {

@@ -3,27 +3,12 @@ import type { Capabilities, Device } from "../../../../device";
 import type { PlanInput, PlannedRun } from "../../application/plan-nodes";
 import type { DeviceFit, PlacementPort } from "../../application/ports";
 
-/**
- * The twins of the ports another module fills: the fit check and what a
- * Device has (`DeviceFit`, the engine's wire), and the devices' planner
- * (`PlacementPort`, `@nightshift/devices`). Each records what it was asked.
- */
-
-/** What a test sets of a Device, by its id. */
 export type FitAnswers = {
-	/** Why the Device cannot take the nodes. Absent: it can. */
 	unfit?: string;
-	/** Its profiles, by id. */
 	profiles?: Record<string, ProfileSettings>;
-	/** Whether each address answers, by its key. */
 	addresses?: Record<string, string | null>;
 };
 
-/**
- * The fit check over answers a test sets per Device (`setDevice`). A
- * Device is known by its `id`. A node of type `agent` or `command` works
- * in the worktree, as the real kinds say.
- */
 export function inMemoryDeviceFit(): DeviceFit & {
 	setDevice(id: string, answers: FitAnswers): void;
 	asked: { kind: string; device: string }[];
@@ -64,10 +49,6 @@ export function inMemoryDeviceFit(): DeviceFit & {
 	};
 }
 
-/**
- * The devices' planner over a plan a test sets (`setPlan`): it records
- * each request, and refuses what it is not given.
- */
 export function inMemoryPlacementPort(): PlacementPort & {
 	setPlan(plan: PlannedRun): void;
 	setDevice(device: Device): void;

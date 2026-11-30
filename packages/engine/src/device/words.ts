@@ -1,19 +1,12 @@
-/**
- * Words and pure helpers the Device uses for CLI tools and missing secrets.
- * Kept here so the device mechanism does not import the settings capability.
- */
 import type { Login } from "@nightshift/flows";
 import type { NotRead } from "../contract";
 
-/** What a person reads when a step needs Project secrets that cannot be read now. */
 const PROJECT_UNREACHABLE =
 	"Night Shift could not read this project's secrets now. Check that this computer is online, then try again.";
 
-/** What a person reads when a use needs Personal secrets that cannot be read now. */
 const PERSONAL_UNREACHABLE =
 	"Night Shift could not read your Personal secrets now. Check that this computer is online, then try again.";
 
-/** Personal secrets do not work on the Host. */
 const PERSONAL_ON_HOST =
 	"Personal secrets do not work on the Host. Move it to the Space or the project.";
 
@@ -34,15 +27,10 @@ export type DeviceCliToolGuide = {
 	help: string | null;
 };
 
-/** The program a CLI tool runs. */
 export const programOf = (
 	tool: Pick<DeviceCliTool, "name" | "program">,
 ): string => tool.program ?? tool.name;
 
-/**
- * What an agent learns about the CLI tools of this computer when its
- * session starts.
- */
 export function cliToolsInstruction(
 	tools: readonly DeviceCliToolGuide[],
 ): string {
@@ -82,10 +70,6 @@ export function cliToolsInstruction(
 	].join("\n");
 }
 
-/**
- * The sentences a missing-secret message ends with when the Project or
- * the Personal secrets could not be read.
- */
 export function unreachableNote(found: NotRead): string {
 	return [
 		found.projectUnreachable ? ` ${PROJECT_UNREACHABLE}` : "",

@@ -1,39 +1,15 @@
 import { isDeepStrictEqual } from "node:util";
 
-/** What a secret value becomes in a command's output, as in an exported run. */
 export const SECRET_MASK = "•••";
 
-/** Hides one set of secret values. Made once for what comes back of a job. */
 export type SecretMask = {
-	/** `text` with every value as `•••`. */
 	text(text: string): string;
-	/**
-	 * A JSON value with every value as `•••`, in each string it holds. A
-	 * value that is itself a JSON document goes as a whole, also where it is
-	 * written as data. A number stays. `all`: the names of the fields go too.
-	 * `values`: the names stay, for an object whose fields a reader knows by
-	 * name.
-	 */
 	json(value: unknown, where?: "all" | "values"): unknown;
-	/**
-	 * `text` with every value as `•••`, for a reader that takes it as JSON
-	 * when it is JSON. Text that is no object, list or string as JSON, so also
-	 * JSON that is not valid, is hidden as plain text. Plain hiding is also
-	 * enough when the JSON then reads as the hidden data does: the text keeps
-	 * its layout. Else the text is the hidden data, written again: without its
-	 * layout, and each number as JavaScript reads it, so a very big integer
-	 * loses digits (as it does in `data`). A value of digits and the marks of
-	 * JSON then stays where it is no string. A value that runs over several
-	 * parts of the JSON still goes. JSON too deep to write again is hidden as
-	 * plain text.
-	 */
 	jsonText(text: string): string;
 };
 
-/** A value that is JSON: its data, and the strings a text must hold to hold it. */
 type Document = { data: object | string; strings: readonly string[] };
 
-/** Every value as it is, and as it appears inside a JSON string: the longest first. */
 export function secretForms(values: readonly string[]): string[] {
 	return [
 		...new Set(
@@ -51,7 +27,6 @@ export function secretMask(values: readonly string[]): SecretMask {
 			? []
 			: [{ data, strings: stringsOf(JSON.stringify(data)) }];
 	});
-	/** Only what `written` (JSON with the escapes of `JSON.stringify`) can hold. */
 	const within = (written: string) => ({
 		forms: forms.filter((form) => written.includes(inJson(form))),
 		documents: documents.filter(({ strings }) =>
@@ -62,9 +37,7 @@ export function secretMask(values: readonly string[]): SecretMask {
 		let found = { forms, documents };
 		try {
 			found = within(JSON.stringify(value) ?? "");
-		} catch {
-			// Too deep to write: every value is looked for.
-		}
+		} catch {}
 		return found.forms.length + found.documents.length === 0
 			? value
 			: hideJson(value, found, where);
@@ -87,7 +60,6 @@ export function secretMask(values: readonly string[]): SecretMask {
 				if (read !== undefined && isDeepStrictEqual(read, hidden)) return plain;
 				return replaced(JSON.stringify(hidden), across);
 			} catch {
-				// Too deep to compare or to write.
 				return found.documents.length > 0
 					? SECRET_MASK
 					: replaced(written, forms);
@@ -96,7 +68,6 @@ export function secretMask(values: readonly string[]): SecretMask {
 	};
 }
 
-/** `text` with every secret value in `values` as `•••`. */
 export function redactText(text: string, values: readonly string[]): string {
 	return replaced(text, secretForms(values));
 }
@@ -109,10 +80,6 @@ function replaced(text: string, forms: readonly string[]): string {
 	return out;
 }
 
-/**
- * The data with the values hidden. A list of work, not a recursion: any
- * depth passes, and data that holds itself ends.
- */
 function hideJson(
 	value: unknown,
 	found: { forms: readonly string[]; documents: readonly Document[] },
@@ -173,7 +140,6 @@ function isSame(document: object, item: object): boolean {
 	);
 }
 
-/** The object, list or string a text holds as JSON, else nothing. */
 function jsonIn(text: string): object | string | undefined {
 	try {
 		const value: unknown = JSON.parse(text);
@@ -186,17 +152,14 @@ function jsonIn(text: string): object | string | undefined {
 	}
 }
 
-/** The strings of a JSON text, with their quotes. */
 function stringsOf(json: string): readonly string[] {
 	return json.match(/"(?:[^"\\]|\\.)*"/g) ?? [];
 }
 
-/** A text as it appears inside a JSON string. */
 function inJson(text: string): string {
 	return JSON.stringify(text).slice(1, -1);
 }
 
-/** JSON text with each escape as `JSON.stringify` writes it. */
 function withPlainEscapes(text: string): string {
 	if (!/\\[u/]/.test(text)) return text;
 	return text.replace(/(?:\\u[0-9a-fA-F]{4})+|\\[^u]/g, (part) => {
@@ -205,10 +168,6 @@ function withPlainEscapes(text: string): string {
 	});
 }
 
-/**
- * Whether a value can run from one part of a JSON text into the next: it
- * has a quote, and more than digits, words and the marks of JSON around it.
- */
 function runsAcross(value: string): boolean {
 	return (
 		value.includes('"') &&

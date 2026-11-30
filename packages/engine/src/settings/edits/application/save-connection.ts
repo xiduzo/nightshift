@@ -15,12 +15,6 @@ export type SaveConnectionPorts = {
 	profiles: Pick<ProfileStore, "list" | "save">;
 };
 
-/**
- * Adds a connection, or changes or renames one (`previousName`). A rename
- * moves the profiles that name the old name to the new one. Refused when
- * another connection has the name.
- * Only the owner of this computer may (`computerAccess.openComputer`).
- */
 export const saveConnection =
 	(ports: SaveConnectionPorts) =>
 	async (

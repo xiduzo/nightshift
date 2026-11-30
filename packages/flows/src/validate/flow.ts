@@ -36,32 +36,6 @@ import {
 	checkWrites,
 } from "./values";
 
-/**
- * Checks what the schema cannot: unique names (node ids and inputs share one
- * namespace, `run` is reserved, a name a rule or a template reads as its
- * own is a warning), a known start node, edges between known
- * nodes with outcomes the source node can produce, an Agent node with a
- * prompt or a skill, outcomes and options that are unique and not reserved,
- * a Decision's rules (`when`) that parse and read known names, an Agent
- * output schema that describes an object, a Value node with an expression
- * (a rule) or a prompt and a decider that can make a value (a model) and an
- * output schema that describes an object, template references to known
- * names and fields, outputs, and no cycle without an edge that has a `max`
- * (a Gate in a cycle too: a person could loop forever).
- * Parallel branches (a fan-out: several edges without a max on one
- * outcome) each reach the same Join (`checkBranches`).
- * Warns about unreachable nodes and about outcomes without an edge, since
- * ending on one ends the run as failed. Warns about Sections that are not
- * one connected part with one entry, share a node, or name unknown nodes.
- *
- * With `options.flows`, a Call node must call a flow that exists and
- * parses, bind only inputs it declares and every required input it has no
- * default for, and a flow may not call itself through Call nodes. Issues
- * inside a called flow are not repeated: a called flow with errors gives
- * one error on the calling node. A Call node that runs a kit gets the same
- * checks of its inputs, with or without `options.flows`: Night Shift
- * always knows its kits.
- */
 export function validateFlow(
 	flow: Flow,
 	options: ValidateOptions = {},
@@ -69,7 +43,6 @@ export function validateFlow(
 	return validateIn(flow, options, []);
 }
 
-/** `ancestors`: the flows whose calls led here, outermost first. */
 function validateIn(
 	flow: Flow,
 	options: ValidateOptions,
@@ -88,7 +61,6 @@ function validateIn(
 				? options.flows
 				: { ...options.flows, [options.name]: flow };
 
-	// Nodes: first occurrence of each id wins.
 	const nodes = new Map<string, FlowNode>();
 	const reserved: readonly string[] = reservedNames;
 	const ruleOwn: readonly string[] = ruleOwnNames;
@@ -155,7 +127,6 @@ function validateIn(
 		);
 	}
 
-	// Edges.
 	const edgeIds = new Set<string>();
 	for (const edge of flow.edges) {
 		if (edgeIds.has(edge.id)) {
@@ -206,9 +177,6 @@ function validateIn(
 		}
 	}
 
-	// Edges that can never be taken: an earlier edge on the same node and
-	// outcome has no max, so the engine always picks that one. Two or more
-	// without a max are a fan-out instead (`checkBranches`).
 	const unbounded = new Map<string, string>();
 	const fannedOut = new Set(
 		fanOutsOf(flow).map((fanOut) => `${fanOut.from}\u0000${fanOut.outcome}`),
@@ -227,7 +195,6 @@ function validateIn(
 		}
 	}
 
-	// Node content.
 	for (const node of nodes.values()) {
 		checkNode(node, scope, error, warning);
 		checkWrites(node, scope, error);
@@ -238,12 +205,10 @@ function validateIn(
 	checkUnusedVariables(scope, warning);
 	checkBranches(flow, nodes, error, warning);
 
-	// Called flows: a kit always, a flow of the project when they are known.
 	const chain =
 		options.name === undefined ? ancestors : [...ancestors, options.name];
 	for (const node of nodes.values()) {
 		if (node.type !== "call") continue;
-		// Each tier of a cascade that binds otherwise is a call of its own.
 		const calls = [
 			node,
 			...(node.cascade ?? []).flatMap((tier, index) => {
@@ -261,7 +226,6 @@ function validateIn(
 		}
 	}
 
-	// Cycles without a max: drop every edge with a max, the rest must be acyclic.
 	const bounded = flow.edges.filter(
 		(edge) =>
 			edge.max === undefined && nodes.has(edge.from) && nodes.has(edge.to),
@@ -273,7 +237,6 @@ function validateIn(
 		});
 	}
 
-	// Reachability.
 	if (nodes.has(flow.start)) {
 		const next = new Map<string, string[]>();
 		for (const edge of flow.edges) {
@@ -307,15 +270,10 @@ function validateIn(
 	return issues;
 }
 
-/** The errors of a called flow, for the one error on the node that calls it. */
 const errorsOf: ErrorsOf = (flow, options, chain) =>
 	validateIn(flow, options, chain).filter((issue) => issue.severity === "error")
 		.length;
 
-/**
- * Reads (`readFlow`) and validates unknown JSON. Why it does not read comes
- * back as `why`, and in words as issues.
- */
 export function parseFlow(
 	json: unknown,
 	options: ValidateOptions = {},

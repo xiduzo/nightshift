@@ -28,11 +28,8 @@ import type { Asker, SecretOwner } from "./domain/secret-users";
 
 export type { Asker } from "./domain/secret-users";
 
-/** What the slice reads: this computer's Device and configuration, and a Space's flows. */
 export type ConfigUseDeps = {
-	/** This computer's Device id: the profiles flows name with it are this computer's. */
 	deviceId: string;
-	/** A Space as `at` sees it: its projects, their flows and schedules. */
 	space(at: Asker): SpaceFlowReader;
 	connections: Pick<
 		ConnectionStore,
@@ -43,39 +40,20 @@ export type ConfigUseDeps = {
 	toolLaunchers: ToolSignIns;
 };
 
-/** What uses this computer's configuration and the Space's secrets, for a Person in a Space. */
 export type ConfigUse = {
-	/**
-	 * This computer's connections, and the secrets of this computer and of
-	 * its Person (Personal), with what uses each. `personal` says whether
-	 * the Personal secrets could be read now.
-	 */
 	connections(at: Asker): Promise<{
 		connections: ConnectionInUse[];
 		secrets: SecretInUse[];
 		personal: SecretList["personal"];
 	}>;
-	/** This computer's CLI tools, with what uses each and where each login finds its secrets. */
 	cliTools(at: Asker): Promise<CliToolInUse[]>;
-	/** This computer's profiles, with the nodes that name each. */
 	profiles(at: Asker): Promise<ProfileInUse[]>;
-	/**
-	 * The secrets of a project or of the Space, with what uses each. Null:
-	 * the Host that keeps the Space cannot be reached now, or is older.
-	 */
 	sharedSecrets(
 		at: Asker,
 		owner: SecretOwner,
 	): Promise<SharedSecretInUse[] | null>;
 };
 
-/**
- * What uses a name of this computer's configuration, in the flows of a
- * Space: a secret, a Connection, a CLI tool or a profile. The "Used by" of
- * this computer's Secrets, Connections, CLI tools and profiles, and of the
- * Secrets of a project and of the Space. The four use cases of
- * `application/`, bound to this computer.
- */
 export function wireConfigUse(deps: ConfigUseDeps): ConfigUse {
 	const ports = {
 		device: { id: deps.deviceId },

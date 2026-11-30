@@ -1,9 +1,3 @@
-/**
- * The slices of the server packages, and the shape of a slice.
- * `scripts/check-rings.ts` says what "in shape" means. This module finds
- * the slices from the file system and names what breaks the shape.
- */
-
 import { existsSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
@@ -12,28 +6,21 @@ import { isTest } from "../check-layers";
 import { parse, skipped, walk } from "../verticals/source-file";
 import { verticalsOf } from "../verticals/vertical";
 
-/** The folders of a slice that are rings. */
 export const RINGS = new Set(["domain", "application", "adapters"]);
 
-/** The files of a slice's own folder, besides its tests. */
 const ROOT_FILES = new Set(["index.ts", "wire.ts"]);
 
-/** The folders of `adapters/`: the driving and the driven side. */
 const ADAPTER_SIDES = new Set(["in", "out"]);
 
 export type Slice = {
-	/** Its package: `engine`. */
 	pkg: string;
-	/** Its path in `src/`: `schedules`, or `flows/editing` for a sub-vertical. */
 	path: string;
 	dir: string;
-	/** Its sub-verticals: the folders in it with their own `index.ts`. */
 	subs: Slice[];
 };
 
 type Entry = { name: string; file: boolean; dir: boolean };
 
-/** What a folder holds, in name order, without dot files and installs. */
 function entriesOf(dir: string): Entry[] {
 	if (!existsSync(dir)) return [];
 	return readdirSync(dir, { withFileTypes: true })
@@ -61,11 +48,6 @@ function sliceAt(pkg: string, path: string, dir: string): Slice {
 	return { pkg, path, dir, subs };
 }
 
-/**
- * Every vertical of the server packages under `root`, as a slice with its
- * sub-verticals, in name order. A vertical is a folder directly in `src/`,
- * except `testing/` (as in `scripts/check-verticals.ts`).
- */
 export function slicesOf(root: string): Slice[] {
 	const found: Slice[] = [];
 	for (const pkg of [...SERVER_PACKAGES].sort()) {
@@ -80,24 +62,20 @@ export function slicesOf(root: string): Slice[] {
 	return found;
 }
 
-/** A slice and its sub-verticals, at every depth. */
 export function withSubs(slice: Slice): Slice[] {
 	return [slice, ...slice.subs.flatMap(withSubs)];
 }
 
-/** Every source file of a vertical, its sub-verticals included. */
 export function filesOf(slice: Slice): string[] {
 	const files: string[] = [];
 	walk(slice.dir, files);
 	return files;
 }
 
-/** The slice, or one of its sub-verticals, has an `application/` folder. */
 export function hasApplication(slice: Slice): boolean {
 	return withSubs(slice).some((s) => existsSync(join(s.dir, "application")));
 }
 
-/** The folders named like a ring below `dir`, at any depth. */
 function ringNamesBelow(dir: string): string[] {
 	const found: string[] = [];
 	for (const folder of foldersOf(dir)) {
@@ -108,10 +86,6 @@ function ringNamesBelow(dir: string): string[] {
 	return found;
 }
 
-/**
- * What keeps a slice out of shape, its sub-verticals included, as messages.
- * `root` is the repository root.
- */
 export function shapeProblems(root: string, slice: Slice): string[] {
 	const rel = (path: string) => relative(root, path).split(sep).join("/");
 	const here = rel(slice.dir);
@@ -145,7 +119,6 @@ export function shapeProblems(root: string, slice: Slice): string[] {
 		);
 	}
 
-	// A slice of rules alone: `domain/` and its barrel, nothing more.
 	if (!has("application")) {
 		if (has("adapters")) {
 			problems.push(

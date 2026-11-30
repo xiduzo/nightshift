@@ -6,18 +6,10 @@ import {
 	sitemapLocs,
 } from "../../domain/site";
 
-/**
- * `SiteFacts` in memory. A test serves the text of a site's files
- * (`serve`): its robots.txt and its sitemaps. They read by the same rules
- * as the real adapter: the sitemaps robots.txt names, else
- * `<origin>/sitemap.xml`, one level of sitemap index, at most 5 files.
- */
 export function inMemorySiteFacts() {
 	const files = new Map<string, string>();
 	const twin = {
-		/** Every file asked for, in order. */
 		asked: [] as string[],
-		/** Serves `text` at the address `url`. */
 		serve(url: string, text: string) {
 			files.set(url, text);
 		},

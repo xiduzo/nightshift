@@ -10,9 +10,6 @@ export type RevokeDevicePorts = {
 
 export type RevokeDevice = { personId: string; deviceId: string };
 
-/**
- * The Person's own Device only. Its key goes, then its connections.
- */
 export const revokeDevice =
 	(ports: RevokeDevicePorts) =>
 	async (request: RevokeDevice): Promise<void> => {

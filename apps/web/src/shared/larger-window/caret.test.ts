@@ -12,7 +12,6 @@ describe("scrollTopNear", () => {
 		const text = Array.from({ length: 10 }, (_, line) => `line ${line}`).join(
 			"\n",
 		);
-		// The cursor on the eighth line of ten.
 		const start = text.indexOf("line 7");
 		expect(scrollTopNear(text, start, 1000, 200)).toBe(700);
 	});

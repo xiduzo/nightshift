@@ -46,10 +46,6 @@ export const TYPE_LABEL = {
 	json: "JSON",
 } as const;
 
-/**
- * The run's variables: per flow it ran, each variable's value now and the
- * step that set it. A variable opens every value it had.
- */
 export function RunVariables({
 	run,
 	steps,
@@ -59,11 +55,9 @@ export function RunVariables({
 	run: RunDetail;
 	steps: StepSummary[];
 	onShowStep: (stepId: string) => void;
-	/** The lists' wrapper, to drop its padding in the run's sidebar. */
 	className?: string;
 }) {
 	const groups = useMemo(() => variableGroups(run, steps), [run, steps]);
-	/** The open variable: its group's key and its name. */
 	const [open, setOpen] = useState<{ key: string; name: string } | null>(null);
 	if (groups.length === 0) {
 		return (
@@ -125,7 +119,6 @@ export function RunVariables({
 	);
 }
 
-/** How many variables the run has, over every flow it ran. */
 export function variableCount(run: RunDetail, steps: StepSummary[]): number {
 	return variableGroups(run, steps).reduce(
 		(count, group) => count + group.rows.length,
@@ -133,7 +126,6 @@ export function variableCount(run: RunDetail, steps: StepSummary[]): number {
 	);
 }
 
-/** The variables of one flow the run ran. With more than one, it names the flow. */
 function VariableTable({
 	run,
 	steps,
@@ -186,7 +178,6 @@ function VariableTable({
 	);
 }
 
-/** A called flow's name: its Call step's node, the item, and the flow. */
 export function ScopeTitle({
 	run,
 	steps,
@@ -206,10 +197,6 @@ export function ScopeTitle({
 	);
 }
 
-/**
- * One named value in a narrow column: the name, its type and what set it
- * on one line, the value under it at full width.
- */
 export function ValueItem({
 	name,
 	type,
@@ -219,7 +206,6 @@ export function ValueItem({
 	name: ReactNode;
 	type?: string | undefined;
 	value: unknown;
-	/** What set the value, at the end of the name's line. */
 	aside?: ReactNode;
 }) {
 	return (
@@ -249,10 +235,6 @@ export function ValuePreview({ value }: { value: unknown }) {
 	return <span title={previewValue(value, 400)}>{previewValue(value)}</span>;
 }
 
-/**
- * The step a change came from, with a way to show it; "Start value" for
- * the first value, "Kept from an earlier run" for a kept one.
- */
 export function SetBy({
 	change,
 	steps,
@@ -287,7 +269,6 @@ export function SetBy({
 	);
 }
 
-/** Every value one variable had, oldest first, with the step that set it and when. */
 function VariableHistory({
 	row,
 	steps,
@@ -310,7 +291,6 @@ function VariableHistory({
 				<ItemGroup className="gap-2 px-4 pb-6">
 					{row.history.map((change, index) => (
 						<Item
-							// A step can write the same variable once only; the start value has no step.
 							key={`${change.stepId ?? "start"}-${index}`}
 							variant="outline"
 							size="sm"

@@ -1,4 +1,3 @@
-/** Renames in templates, rules and expressions. */
 import { type Flow, type FlowNode, mapNodeTexts } from "../../flow";
 import { mapTexts, type NodeText, type TextRewrite } from "../../nodes";
 import {
@@ -8,15 +7,9 @@ import {
 	templateRefs,
 } from "../../template";
 
-/** A name a template can reference: a node id, an input, `run` or `vars`. */
 const REF_NAME = /^[a-z][a-z0-9_]*$/;
-/** A key of a reference's path. */
 const REF_KEY = /^[A-Za-z0-9_-]+$/;
 
-/**
- * Rewrites the references in a template that `rename` gives a new text for.
- * Everything else stays as it is.
- */
 export function rewriteRefs(
 	text: string,
 	rename: (ref: TemplateRef) => string | undefined,
@@ -24,7 +17,6 @@ export function rewriteRefs(
 	let out = "";
 	let cursor = 0;
 	for (const ref of templateRefs(text)) {
-		// The references come in order and do not overlap.
 		const at = text.indexOf(ref.raw, cursor);
 		out += text.slice(cursor, at) + (rename(ref) ?? ref.raw);
 		cursor = at + ref.raw.length;
@@ -32,11 +24,6 @@ export function rewriteRefs(
 	return out + text.slice(cursor);
 }
 
-/**
- * The rewrite for a name that no template can reference. The editor passes
- * only valid names. For any other name, the result stays as it was before
- * the rewrite used `templateRefs`: `from` goes into the pattern as it is.
- */
 function rewriteByPattern(
 	text: string,
 	prefix: string,
@@ -50,10 +37,6 @@ function rewriteByPattern(
 	return text.replace(reference, `$1${to}`);
 }
 
-/**
- * Rewrites the references to `from` in a template: `{{from}}`,
- * `{{ from.path.to }}`. Other names that start the same stay.
- */
 export function renameRefs(text: string, from: string, to: string): string {
 	if (!REF_NAME.test(from)) return rewriteByPattern(text, "", from, to);
 	return rewriteRefs(text, (ref) => {
@@ -63,10 +46,6 @@ export function renameRefs(text: string, from: string, to: string): string {
 	});
 }
 
-/**
- * Rewrites the references to the variable `from` in a template:
- * `{{vars.from}}`, `{{ vars.from.path }}`.
- */
 export function renameVarRefs(text: string, from: string, to: string): string {
 	if (!REF_KEY.test(from)) return rewriteByPattern(text, "vars\\.", from, to);
 	return rewriteRefs(text, (ref) => {
@@ -76,14 +55,6 @@ export function renameVarRefs(text: string, from: string, to: string): string {
 	});
 }
 
-/**
- * Rewrites the name `from` where a rule or an expression reads it at the
- * top: `from.data.x`, `` `from`.data ``. A string, a `$` variable, a key
- * below another name and the rule's own names (`also`: `previous`,
- * `current`) stay. A rule that is not valid stays as it is. So does a
- * rule whose own name `to` is: it would read its own value, not the
- * node, so the old name stays for the check to show.
- */
 function renameInRule(
 	text: string,
 	from: string,
@@ -94,11 +65,6 @@ function renameInRule(
 	return rewriteRuleNames(text, (name) => (name === from ? to : undefined));
 }
 
-/**
- * Renames `from` in every template and rule of the flow
- * (`rewriteFlowTexts`): `{{from…}}` in a template, `from` at the top of a
- * rule.
- */
 export function renameInFlow(flow: Flow, from: string, to: string): Flow {
 	return rewriteFlowTexts(flow, (text, field) =>
 		field.kind === "rule"
@@ -107,12 +73,6 @@ export function renameInFlow(flow: Flow, from: string, to: string): Flow {
 	);
 }
 
-/**
- * Rewrites `vars.from` where a rule or an expression reads the variable
- * (`rewriteRuleVariables`): `vars.from`, `$$.vars.from`. A string, a name
- * that only starts the same (`vars.from_2`) and a key below another value
- * (`$x.vars.from`) stay. A rule that is not valid stays as it is.
- */
 export function renameVarInRule(
 	text: string,
 	from: string,
@@ -121,10 +81,6 @@ export function renameVarInRule(
 	return rewriteRuleVariables(text, (name) => (name === from ? to : undefined));
 }
 
-/**
- * Renames a variable, its `{{vars.old…}}` references in this flow's
- * templates, `vars.old` in its rules and expressions, and the writes to it.
- */
 export function renameVariable(flow: Flow, index: number, to: string): Flow {
 	const from = flow.variables?.[index]?.name;
 	if (from === undefined || from === to) return flow;
@@ -151,11 +107,6 @@ export function renameVariable(flow: Flow, index: number, to: string): Flow {
 	};
 }
 
-/**
- * Renames an input, the `{{old…}}` references in this flow's nodes and
- * outputs, and `old` where its rules read it. Flows that call this one
- * keep binding the old name.
- */
 export function renameInput(flow: Flow, index: number, to: string): Flow {
 	const from = flow.inputs[index]?.name;
 	if (from === undefined || from === to) return flow;
@@ -168,7 +119,6 @@ export function renameInput(flow: Flow, index: number, to: string): Flow {
 	};
 }
 
-/** Applies `rewrite` to every template of the node, not its rules (`mapNodeTexts`). */
 export function rewriteTemplates(
 	node: FlowNode,
 	rewrite: (text: string) => string,
@@ -178,17 +128,11 @@ export function rewriteTemplates(
 	);
 }
 
-/** The texts of the flow outside its nodes: its outputs and the initial values of its variables. */
 const FLOW_TEXTS: readonly NodeText[] = [
 	{ at: "outputs[].value" },
 	{ at: "variables[].initial" },
 ];
 
-/**
- * Applies `rewrite` to every text of the flow that can read a name: its
- * nodes' (`mapNodeTexts`), its outputs, and the initial values of its
- * variables.
- */
 export function rewriteFlowTexts(flow: Flow, rewrite: TextRewrite): Flow {
 	const nodes = flow.nodes.map((node) => mapNodeTexts(node, rewrite));
 	return mapTexts({ ...flow, nodes }, FLOW_TEXTS, rewrite);

@@ -12,9 +12,6 @@ export type RemoveFlowPorts = {
 	flows: Pick<ProjectFlows, "remove">;
 };
 
-/**
- * Removes a flow of a project of the Space. Its revisions stay.
- */
 export const removeFlow =
 	(ports: RemoveFlowPorts) =>
 	async (

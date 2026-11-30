@@ -5,11 +5,6 @@ import { toast } from "sonner";
 import { toastFailure } from "@/shared/failure";
 import { knowledgeMutations, knowledgeQueries } from "../queries";
 
-/**
- * The notes people kept in a project, and what a person does with one:
- * retire it, move it, or restore a retired one. Each goes out at once. A
- * retire has Undo in its toast: that restores the note.
- */
 export function useKeptNotes(projectId: string) {
 	const queryClient = useQueryClient();
 	const kept = useQuery(knowledgeQueries.kept(projectId));
@@ -64,9 +59,7 @@ export function useKeptNotes(projectId: string) {
 		loading: kept.isLoading,
 		error: kept.error,
 		retire: (note: KeptNote) => retire.mutate(named(note)),
-		/** The note a retire is on its way for, by its file and id. */
 		retiring: retire.isPending ? retire.variables : null,
-		/** Resolves once the note moved. Rejects when it did not: the toast says why. */
 		move: (note: KeptNote, scope: NoteScope) =>
 			move.mutateAsync({ ...named(note), scope }),
 		moving: move.isPending,

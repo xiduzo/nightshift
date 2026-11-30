@@ -17,7 +17,6 @@ import type {
 } from "./types";
 import { cliToolsInstruction } from "./words";
 
-/** What an agent learns about the files a person added to the run's answers. */
 function answerFilesInstruction(paths: readonly string[]): string {
 	return [
 		"The person added files to their answers in this run. Read the ones your task needs:",
@@ -25,7 +24,6 @@ function answerFilesInstruction(paths: readonly string[]): string {
 	].join("\n");
 }
 
-/** The session's `saveArtifact`: copies the file and tells the agent it is kept. */
 function keepArtifact(
 	store: Pick<ArtifactStore, "save">,
 	step: { runId: string; stepId: string },
@@ -37,7 +35,6 @@ function keepArtifact(
 	};
 }
 
-/** One harness session on this computer. */
 export function localSession(
 	deps: LocalDeviceDeps,
 	connections: DeviceConnections,
@@ -49,7 +46,6 @@ export function localSession(
 		input: SessionInput | OfferedSessionInput,
 	): AsyncGenerator<SessionEvent> {
 		if ("offered" in input) {
-			// Resolved by the Offer's guard before it reaches this computer.
 			yield {
 				type: "refused",
 				message: `This device runs the profile "${input.offered.profile}" only through an Offer.`,
@@ -68,8 +64,6 @@ export function localSession(
 			run,
 			...rest
 		} = input;
-		// Where this session happens: the Secret scope rule decides what its
-		// `${NAME}` references read (ADR 13, ADR 18).
 		const secrets = stepSecrets(connections, run, underOffer);
 		const { use } = secrets;
 		const harness = harnesses.get(name, use);
@@ -80,18 +74,13 @@ export function localSession(
 			};
 			return;
 		}
-		// `${NAME}` in env values and headers reads the scopes of `use`. The
-		// values go to the harness only, never into the log.
 		const mcp = await secrets.servers(input.connections);
 		if (!mcp.ok) {
 			yield { type: "refused", message: mcp.message };
 			return;
 		}
-		// Plan mode runs no command: no CLI tools, no logins.
 		const runsCommands = input.permissionMode !== "plan";
 		const withClis = runsCommands && clis !== undefined && clis.length > 0;
-		// Each CLI tool with a login runs through a launcher of this session.
-		// The secrets the logins read go to the launchers only.
 		const tools =
 			withClis && deps.toolLaunchers
 				? await deps.toolLaunchers.prepare(clis, use)
@@ -102,14 +91,11 @@ export function localSession(
 		}
 		let known: Awaited<ReturnType<StepKnowledge["forSession"]>> | null = null;
 		try {
-			// A new session learns its CLI tools after the prompt. A resumed
-			// session has them already.
 			const guide =
 				!input.resumeSessionId && withClis && cliTools
 					? cliToolsInstruction(await cliTools.guides(clis))
 					: "";
 			const guarded = deps.toolLaunchers?.guarded() ?? [];
-			// The knowledge as the Space has it now, before the agent reads it.
 			known = deps.knowledge
 				? await deps.knowledge.forSession(
 						input,
@@ -121,12 +107,10 @@ export function localSession(
 			const added = artifacts
 				? deps.sessionEnv?.({ harness: name, ...artifacts })
 				: undefined;
-			// The files of the run's answers, in a folder the agent may read.
 			const answers =
 				artifacts && deps.artifacts && files && files.length > 0
 					? await deps.artifacts.answerFolder(artifacts.runId, files)
 					: null;
-			// What each part adds to the session, in this order.
 			const contributions: SessionContribution[] = [
 				...(added ? [{ env: added.env }] : []),
 				...(known ? [known.contribution] : []),
@@ -161,7 +145,6 @@ export function localSession(
 				scrubEnv: [...guarded, ...PAGE_READER_NAMES],
 			});
 			const events = known ? known.events(run) : run;
-			// Every secret value the session could see comes back as `•••`.
 			secrets.add(tools?.values);
 			secrets.add(added?.values);
 			secrets.add(
@@ -179,7 +162,6 @@ export function localSession(
 			yield* secrets.hideSession(events);
 		} finally {
 			await tools?.cleanup();
-			// What the step changed, and the learnings it proposed, go to the Space.
 			await known?.done();
 		}
 	}

@@ -7,7 +7,6 @@ import {
 } from "@/features/dashboard";
 
 export const Route = createFileRoute("/projects/$projectId/")({
-	// The page's range, so a link or a reload keeps it: `?range=30`.
 	validateSearch: (
 		search: Record<string, unknown>,
 	): { range?: (typeof PAGE_RANGES)[number] } => ({

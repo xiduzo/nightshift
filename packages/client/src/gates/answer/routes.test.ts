@@ -11,7 +11,6 @@ import {
 	sentText,
 } from "./routes";
 
-/** A run whose flow has a Gate `review`: approve goes to `build`, reject ends, retry loops back once. */
 function run(fields: Partial<RunDetail> = {}): RunDetail {
 	return {
 		flow: {

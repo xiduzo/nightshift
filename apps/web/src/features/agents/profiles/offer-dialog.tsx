@@ -46,7 +46,6 @@ import { toastFailure } from "@/shared/failure";
 import { PERMISSION_MODES } from "../catalog";
 import { offerMutations, offerQueries } from "../queries";
 
-/** The permission modes from the narrowest to the widest, as an Offer caps them. */
 const CAPS: PermissionMode[] = [
 	"plan",
 	"default",
@@ -55,13 +54,6 @@ const CAPS: PermissionMode[] = [
 	"bypassPermissions",
 ];
 
-/**
- * "Offer to a Space…" on a profile: people in a shared Space may run
- * this profile on this computer, within the caps. On a Host, the Host
- * admin also offers it to the Personal of a person whose Host it is
- * ("Personal of Ada"). It says plainly what an Offer cannot hide: the
- * agent runs with your login and your tools.
- */
 export function OfferDialog({
 	profile,
 	open,
@@ -246,12 +238,10 @@ function spaceOption(space: { id: string; name: string }) {
 	);
 }
 
-/** Asks before an Offer ends: its running steps stop. */
 export function WithdrawOfferDialog({
 	offer,
 	onOpenChange,
 }: {
-	/** The Offer to withdraw; null: closed. */
 	offer: {
 		spaceId: string;
 		spaceName: string;

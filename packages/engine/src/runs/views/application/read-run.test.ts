@@ -4,8 +4,6 @@ import { NIGHT_SHIFT } from "../../../contract";
 import { viewsPorts } from "../test-support";
 import { readRun } from "./read-run";
 
-/** The run page for an actor, over a database in memory. */
-
 const SPACE = "space-1";
 const OTHER = "space-2";
 const ADA = { personId: "person-ada", door: "session" as const };
@@ -14,7 +12,6 @@ const NOT_FOUND = {
 	message: "Night Shift cannot find this run.",
 };
 
-/** One run of `SPACE` on a Device of Ada's, with one step, and one run of `OTHER`. */
 async function setup() {
 	const ports = await viewsPorts();
 	await ports.addRun(

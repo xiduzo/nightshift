@@ -3,8 +3,6 @@ import { DAY_MS } from "@nightshift/time";
 import { deviceKeysPorts } from "../test-support";
 import { issueKey } from "./issue-key";
 
-/** The use case issueKey, over a database in memory. */
-
 const B = { personId: "ada", deviceId: "device-b", deviceName: "MacBook" };
 
 describe("issueKey", () => {

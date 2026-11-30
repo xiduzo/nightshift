@@ -19,12 +19,6 @@ import {
 } from "../../../testing/graph";
 import { createSandbox, type Sandbox } from "../../../testing/test-support";
 
-/**
- * The Decision node on the compiled graph, driven by scripted deciders with
- * a real run log and checkpoint saver. The event log and the transcript are
- * compared with what the engine writes today (engine.test.ts "decisions").
- */
-
 const decision = (
 	id: string,
 	labels: { name: string; description?: string }[],
@@ -41,7 +35,6 @@ const decision = (
 	...extra,
 });
 
-/** A decider the test scripts per call (0-based). */
 function scriptedDecider(
 	answer: (
 		input: DecisionInput,
@@ -59,7 +52,6 @@ function scriptedDecider(
 	return { decider, calls };
 }
 
-/** Answers with an `aborted` error when its signal fires, never before. */
 const waitForAbort = (input: DecisionInput) =>
 	new Promise<DecisionResult>((resolve) => {
 		input.signal.addEventListener(
@@ -116,7 +108,6 @@ describe("the Decision node", () => {
 			labels: [{ name: "ship", description: "Good enough" }, { name: "redo" }],
 			model: "jev-1.13.0",
 		});
-		// It names the run: the decider reads the key of the run's Project first (ADR 13).
 		expect(decider.calls[0]?.run?.runId).toBe(h.runId);
 
 		expect(await h.types()).toEqual([
@@ -434,8 +425,6 @@ describe("the Decision node", () => {
 			payload: { early: false },
 		});
 
-		// The wake re-entered the node, and the daemon died before the decider
-		// answered: the checkpoint is after the wait node, the step is open.
 		const { recorders } = h.ctx;
 		h.ctx.recorders = {
 			...recorders,
@@ -451,8 +440,6 @@ describe("the Decision node", () => {
 		expect(dead.next).toEqual(["decide"]);
 		expect(calls).toHaveLength(1);
 
-		// Recovery ended the step `interrupted`; the engine appended RunResumed
-		// and re-runs the node with invoke(null).
 		await h.log.append({
 			type: "StepEnded",
 			runId: h.runId,
@@ -499,8 +486,6 @@ describe("the Decision node", () => {
 			"StepReopened",
 			"StepEnded",
 		]);
-		// The read model takes the end after the reopening: the label, not
-		// `interrupted`, and the decider's cost.
 		const steps = deriveSteps(foldRun(await h.events()));
 		expect(steps).toHaveLength(1);
 		expect(steps[0]).toMatchObject({
@@ -512,7 +497,6 @@ describe("the Decision node", () => {
 	});
 });
 
-/** A Decision decided by a rule: `[name, when]` per option; no `when` is the default. */
 const ruled = (
 	id: string,
 	options: [string, string?][],
@@ -726,8 +710,6 @@ describe("the Decision node decided by a rule", () => {
 		const [first] = deriveSteps(foldRun(await h.events()));
 		expect(first).toMatchObject({ nodeId: "pick", visit: 1, endedAt: null });
 
-		// Recovery ended the step `interrupted`; the engine appended RunResumed
-		// and re-runs the node with invoke(null).
 		await h.log.append({
 			type: "StepEnded",
 			runId: h.runId,

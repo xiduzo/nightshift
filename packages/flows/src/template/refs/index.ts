@@ -1,5 +1,3 @@
-/** Templates: the `{{name.path}}` references of a text, what they read, how they render, and where a shell leaves them as they are. */
-
 export {
 	type NodeOutputs,
 	type RunField,

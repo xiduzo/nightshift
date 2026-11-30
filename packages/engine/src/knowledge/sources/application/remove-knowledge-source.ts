@@ -21,25 +21,14 @@ export type RemoveKnowledgeSourcePorts = {
 	reconciler: Pick<KnowledgeReconciler, "removeFolder">;
 };
 
-/** The source to remove, by its flow's name, and what the person may do. */
 export type RemoveKnowledgeSource = {
 	spaceId: string;
 	projectId: string;
 	name: string;
-	/** Remove the files of its folders too. */
 	files: boolean;
 	may: SourceRights;
 };
 
-/**
- * Removes a source the page added: with `files`, the files of its folders
- * that no other flow fills, for every Device of the Space; then its
- * schedules (cron and webhook); then its flow. Every check comes first,
- * and the files go first: a step that fails leaves the source in place,
- * so the person can try again. Returns how many files it removed.
- *
- * Refuses a Person who may not remove the source (`access.openSpace`).
- */
 export const removeKnowledgeSource =
 	(ports: RemoveKnowledgeSourcePorts) =>
 	async (

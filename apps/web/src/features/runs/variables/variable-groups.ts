@@ -10,34 +10,22 @@ import {
 	scopeKey,
 } from "../steps";
 
-/** One value a variable took: from the run's log, oldest first. */
 export type VariableChange = RunDetail["variables"][number];
 
-/** One variable of one flow in the run: its value now and every value it had. */
 export type VariableRow = {
 	name: string;
-	/** From the flow's declaration; undefined when the run's copy of the flow lacks it. */
 	type: VariableType | undefined;
 	description: string | undefined;
-	/** The change that set the value it has now. */
 	last: VariableChange;
-	/** Every value, oldest first. */
 	history: VariableChange[];
 };
 
-/** The variables of one flow the run ran: the run's own flow, or one call of a flow. */
 export type VariableGroup = {
 	scope: ItemScope;
 	key: string;
 	rows: VariableRow[];
 };
 
-/**
- * The run's variables per flow it ran: the run's own flow first, then each
- * called flow in the order its first value came. Within a flow, the
- * variables keep the order the flow declares them in; one it does not
- * declare (an older copy) comes after, in the order its first value came.
- */
 export function variableGroups(
 	run: RunFlows & Pick<RunDetail, "variables">,
 	steps: readonly StepSummary[],
@@ -63,14 +51,12 @@ export function variableGroups(
 		key,
 		rows: rowsOf(changes, declaredIn(run, steps, scope)),
 	}));
-	// The run's own flow first; the rest keep the order their first value came.
 	return [
 		...groups.filter((group) => group.scope === null),
 		...groups.filter((group) => group.scope !== null),
 	];
 }
 
-/** The variables the flow of `scope` declares: the run's flow, or the called flow of its Call step. */
 function declaredIn(
 	run: RunFlows,
 	steps: readonly StepSummary[],
@@ -115,7 +101,6 @@ function rowsOf(
 	});
 }
 
-/** What a call scope shows as its name: the Call step's node, the item, and the flow it called. */
 export function scopeLabel(
 	run: RunFlows,
 	steps: readonly StepSummary[],
@@ -135,7 +120,6 @@ export function scopeLabel(
 	};
 }
 
-/** A value on one line: text as it is, anything else as compact JSON, cut short. */
 export function previewValue(value: unknown, max = 80): string {
 	const text =
 		typeof value === "string" ? value : (JSON.stringify(value) ?? "");

@@ -29,7 +29,6 @@ function run(id: string, endedAt = 100): NeedsItem {
 	};
 }
 
-/** Shows the queue once, and keeps what the screen keeps. */
 function settle(state: FocusState, items: readonly NeedsItem[]) {
 	const view = focusView(state, items);
 	return { view, state: view.settled ?? state };
@@ -58,7 +57,6 @@ describe("focusView", () => {
 		expect(view.current?.key).toBe("gate:a:s1");
 		expect([view.position, view.total]).toEqual([2, 3]);
 		expect(view.settled).toBeNull();
-		// Answered: the first of the queue shows, the new Gate.
 		state = handle(state, gate("a"));
 		expect(
 			settle(state, [gate("new"), gate("a"), run("x")]).view.current?.key,
@@ -137,7 +135,6 @@ describe("release", () => {
 		const left = settle(state, [run("y")]);
 		expect(left.view.current?.key).toBe("run:y");
 		expect(left.view.vanished).toBeNull();
-		// Back in the queue: the run is in its place, the one on screen stays.
 		expect(focusView(left.state, items).current?.key).toBe("run:y");
 	});
 });

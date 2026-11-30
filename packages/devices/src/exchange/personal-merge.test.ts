@@ -14,15 +14,9 @@ import { eq } from "drizzle-orm";
 import type { PersonalMergeInput } from "../contract";
 import { type PairedReplicas, pairedReplicas } from "../testing";
 
-/**
- * `sync.mergePersonal`: the home Host takes the Projects of a Device's own
- * personal Space into its Person's personal Space, one Project per remote.
- */
-
 let a: Sandbox;
 let b: Sandbox;
 let paired: PairedReplicas;
-/** The Device's own Person: not the Person of its key on the Host. */
 let localPerson: string;
 beforeEach(async () => {
 	[a, b] = await Promise.all([createSandbox(), createSandbox()]);
@@ -38,7 +32,6 @@ type PersonalProject = PersonalMergeInput["projects"][number];
 
 const call = () => paired.memory.client(paired.key).sync;
 
-/** A git repository in the sandbox with `origin` at `remote`. */
 async function repoWithRemote(sandbox: Sandbox, name: string, remote: string) {
 	const path = join(sandbox.root, name);
 	await mkdir(path, { recursive: true });
@@ -62,7 +55,6 @@ const local = (
 	...extra,
 });
 
-/** A shared Space on the Host with the Device's Person on the Host as a Member. */
 async function sharedSpace(role: string) {
 	await a.db.insert(organization).values({
 		id: "shared",

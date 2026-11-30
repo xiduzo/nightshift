@@ -57,7 +57,6 @@ describe("routes", () => {
 		expect(boxed["a->b"]?.ends).toEqual(["a", "section:late"]);
 		expect(routeOf(boxed, group, at(), folded)).toEqual(route);
 		expect(routeOf(boxed, group, at())).toBeUndefined();
-		// Drawn as their nodes: nothing extra in the book.
 		expect(book["a->b"]?.ends).toBeUndefined();
 		expect(routeOf(book, group, at(), (id) => id)).toEqual(route);
 	});

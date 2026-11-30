@@ -12,8 +12,6 @@ import { inMemorySecretsPorts } from "../../secrets/scopes/adapters/out/in-memor
 import { createSandbox, type Sandbox } from "../../testing/test-support";
 import { wireConnections } from "./wire";
 
-/** The reads of a person reach the secrets as the Person who asks, and as nobody else. */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();

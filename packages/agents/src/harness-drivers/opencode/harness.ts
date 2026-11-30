@@ -1,45 +1,3 @@
-/**
- * The OpenCode harness: one `opencode serve` per session, driven through
- * `@tanstack/ai-opencode` on the shared harness session
- * (`session/adapter-session.ts`).
- *
- * The adapter starts `opencode serve` with a fixed command (`opencode` on the
- * PATH, port 4096, all interfaces) and puts its own tool bridge in
- * `OPENCODE_CONFIG_CONTENT`. The harness wraps the sandbox so that command
- * runs the configured executable, and merges the session's config into that
- * variable: the permission rules of the permission mode, the node's MCP
- * servers, no auto-update, no sharing. `OPENCODE_CONFIG_CONTENT` is the
- * highest config tier, so it wins over the user's and the project's config,
- * and it lives only in the server's environment: no config file is written.
- *
- * Permissions. The adapter answers OpenCode's legacy `permission.updated`
- * events only, so a rule that resolves to `ask` could leave an unattended
- * session waiting. Every mode therefore sets each permission to `allow` or
- * `deny` (see `opencodePermission` in `permissions.ts`); nothing asks.
- *
- * Tools. The adapter bridges `chat()` tools over MCP, so `report_step` works
- * as in Claude Code (OpenCode names it `tanstack_report_step`; the adapter
- * maps it back). It is allowed in every mode, plan mode too, so the report
- * always uses the tool.
- *
- * Versions. `@tanstack/ai-opencode` 1.0 speaks the OpenCode 1.x server API
- * (`@opencode-ai/sdk` 1.x). OpenCode 2.x serves a different API (`/api/…`,
- * password auth) and prints another ready line, so each session first asks
- * the executable for its version: 2.x runs over ACP instead (`acp.ts`), 1.x
- * (or a version it cannot tell) as described here. A 1.x server refuses a
- * data directory that a 2.x server already migrated.
- *
- * Lifecycle quirks of the adapter, handled here:
- * - It opens a tool call on OpenCode's first, empty update, so the input
- *   comes from the raw events (`toolInputFromSignals`).
- * - OpenCode echoes the prompt as a text part; the raw events tell it apart.
- * - It holds RUN_FINISHED until its event subscription sees one more server
- *   event (a heartbeat, every ~10 s). The raw `done` settles the session at
- *   once and the adapter's teardown finishes in the background.
- * - An abort reaches the server as a session abort; the server process is
- *   killed only if it is still alive 10 s later (see `withSpawnRewrite`).
- */
-
 import { isRecord } from "@nightshift/flows";
 import { parseInstant, now as timeNow } from "@nightshift/time";
 import type {
@@ -63,23 +21,14 @@ import { adapterPermissionMode, opencodePermission } from "./permissions";
 import { mergeConfig, rewriteServe, withSpawnRewrite } from "./serve";
 
 export type OpencodeHarnessOptions = {
-	/** Path or name of the `opencode` executable. Defaults to `opencode`. */
 	opencodeExecutable?: string;
-	/** Extra environment variables for the `opencode serve` process. */
 	env?: Record<string, string>;
-	/**
-	 * Extra OpenCode config for every session, under the harness's own
-	 * settings (permissions and MCP servers win).
-	 */
 	config?: Record<string, unknown>;
-	/** How long to wait for the server to stop after an abort. Default 5 s. */
 	abortGraceMs?: number;
 };
 
-/** The adapter's CUSTOM event with the session id. */
 export const OPENCODE_SESSION_EVENT = "opencode.session-id";
 
-/** OpenCode's `mcp` config for the session's MCP servers. */
 export function opencodeMcpConfig(
 	servers: Record<string, McpServerConfig>,
 ): Record<string, unknown> {
@@ -103,7 +52,6 @@ export function opencodeMcpConfig(
 	return mcp;
 }
 
-/** The session's own OpenCode config, before the adapter's bridge. */
 export function opencodeSessionConfig(
 	input: Pick<
 		AgentSessionInput,
@@ -130,7 +78,6 @@ function num(value: unknown): number {
 	return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
 
-/** `retry-after` in seconds or as an HTTP date, as epoch ms. */
 function retryAfter(headers: unknown, now: number): number | undefined {
 	if (!isRecord(headers)) return undefined;
 	const entry = Object.entries(headers).find(
@@ -144,11 +91,6 @@ function retryAfter(headers: unknown, now: number): number | undefined {
 	return Number.isNaN(date) ? undefined : date;
 }
 
-/**
- * Fold an OpenCode message error (`{ name, data: { message, statusCode } }`)
- * into the signals: an HTTP 429 is a usage limit, a 5xx the network; the
- * text decides the rest (see `failureKind`).
- */
 export function opencodeErrorSignals(
 	signals: SdkSignals,
 	error: unknown,
@@ -186,21 +128,12 @@ function stepOf(info: Record<string, unknown>): Step {
 	};
 }
 
-/**
- * Read the raw OpenCode stream (`{ kind: 'event' | 'session' | 'done' }`):
- * the last assistant text part (for a text report), the usage and cost
- * summed over every assistant message of the turn (OpenCode makes one per
- * step), the errors of the messages and the session, the tool inputs (the
- * adapter opens a call on its first update, before it has its input), the
- * echoed user text (hidden), and the end of the turn (`done`).
- */
 export function createOpencodeObserver(): (
 	signals: SdkSignals,
 	raw: unknown,
 ) => SdkSignals {
 	const texts = new Map<string, string>();
 	const steps = new Map<string, Step>();
-	/** Message ids of the user's messages, and their text part ids. */
 	const userMessages = new Set<string>();
 	const hiddenTextIds = new Set<string>();
 	const toolInputs: Record<string, unknown> = {};
@@ -220,7 +153,6 @@ export function createOpencodeObserver(): (
 			outputTokens,
 			...(cost !== undefined ? { costUsd: cost } : {}),
 		};
-		// The total of the steps so far is also the usage so far.
 		return { ...signals, resultUsage: usage, liveUsage: usage };
 	};
 
@@ -238,7 +170,6 @@ export function createOpencodeObserver(): (
 			: opencodeErrorSignals(next, info.error);
 	};
 
-	/** A tool part's input, once it has one (the first update is empty). */
 	const tool = (
 		signals: SdkSignals,
 		part: Record<string, unknown>,
@@ -315,34 +246,20 @@ export const OPENCODE_PROFILE: HarnessProfile = {
 	toolInputFromSignals: true,
 };
 
-/**
- * OpenCode's session knobs. The bridged tools are allowed in every mode
- * (see `opencodePermission` in `permissions.ts`), so plan mode reports
- * with the tool too. The adapter maps `reasoning` for the models it knows; any level type-checks
- * against an unknown model as `never`.
- */
 export const OPENCODE_SPEC: HarnessSpec = {
 	profile: OPENCODE_PROFILE,
 	report: "tool",
 	reasoningFor: () => true,
 };
 
-/**
- * The `opencode` adapter of one session: a server on a loopback port it
- * chooses itself, whose spawn is rewritten to the configured executable and
- * config.
- */
 async function opencodeAdapter(
 	input: AgentSessionInput,
 	options: OpencodeHarnessOptions,
 ): Promise<AdapterSetup> {
-	// The adapter package loads on the first session, not when Night Shift starts.
 	const { opencodeText } = await import("@tanstack/ai-opencode");
 	const executable = options.opencodeExecutable ?? "opencode";
 	const config = opencodeSessionConfig(input, options.config);
 	const adapter = opencodeText(input.model, {
-		// One port per session, on the loopback interface only. The server
-		// chooses it (`withSpawnRewrite` reads it back).
 		port: 0,
 		hostname: "127.0.0.1",
 		permissionMode: adapterPermissionMode(input.permissionMode),
@@ -360,11 +277,6 @@ async function opencodeAdapter(
 	};
 }
 
-/**
- * The OpenCode 2.x config of one session, in `OPENCODE_CONFIG_CONTENT`: the
- * permission rules of the mode (2.x asks nothing by default), no updates,
- * no sharing. `extra` goes under it, as for 1.x.
- */
 export function opencodeAcpConfig(
 	input: Pick<
 		AgentSessionInput,
@@ -386,7 +298,6 @@ export function opencodeAcpConfig(
 	});
 }
 
-/** One session on OpenCode 2.x, over ACP (see `acp.ts`). */
 function opencodeAcpSession(
 	input: AgentSessionInput,
 	options: OpencodeHarnessOptions,
@@ -406,7 +317,6 @@ function opencodeAcpSession(
 	}).run(input);
 }
 
-/** One session: over ACP on OpenCode 2.x, through the 1.x server API otherwise. */
 async function* opencodeSession(
 	input: AgentSessionInput,
 	options: OpencodeHarnessOptions,
@@ -427,11 +337,6 @@ async function* opencodeSession(
 	});
 }
 
-/**
- * Runs OpenCode sessions through TanStack AI, on the host, in `input.cwd`.
- * `model` is OpenCode's `provider/model`, for example
- * `anthropic/claude-sonnet-4-5` or `ollama/qwen3:8b`.
- */
 export function opencodeHarness(
 	options: OpencodeHarnessOptions = {},
 ): AgentHarness {

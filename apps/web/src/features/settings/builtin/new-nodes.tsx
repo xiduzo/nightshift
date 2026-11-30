@@ -1,8 +1,3 @@
-/**
- * What a new node starts with: the agent of a new Agent node and the
- * decider of a new Decision node. Each is a row with the agent picker,
- * and a pick saves at once. This is the one place of these settings.
- */
 import { isCustomHarness } from "@nightshift/flows";
 import {
 	DropdownMenu,
@@ -37,7 +32,6 @@ import {
 import { deciderOfValue, deciderValue } from "./builtin-answer";
 import { PERMISSION_MODES } from "./permission-modes";
 
-/** The settings of the New nodes table. */
 export const NEW_NODE_KEYS = [
 	"agentHarness",
 	"agentModel",
@@ -45,7 +39,6 @@ export const NEW_NODE_KEYS = [
 	"decisionDecider",
 ] as const satisfies readonly SettingKey[];
 
-/** What a new Agent node starts with: the harness and the model of the settings. */
 function NewAgentPicker({
 	data,
 	agentPicker,
@@ -59,14 +52,12 @@ function NewAgentPicker({
 		<PickerFrame>
 			{agentPicker({
 				purpose: "run",
-				// A new node keeps a harness and a model, no effort.
 				effort: false,
 				choice: {
 					harness: data.values.agentHarness,
 					model: data.values.agentModel,
 				},
 				onChoiceChange: (choice) => {
-					// A profile gives the harness and the model it has now.
 					const profile = profiles.data?.find((p) => p.name === choice.profile);
 					const harness = choice.harness ?? profile?.harness;
 					if (!harness) return;
@@ -90,7 +81,6 @@ function NewAgentPicker({
 	);
 }
 
-/** What a new Agent node may do without you: its permission mode, a second menu. */
 function NewAgentPermission({ data }: { data: SettingsView }) {
 	const saveNow = useSaveNow();
 	const value = data.values.agentPermissionMode;
@@ -144,7 +134,6 @@ function NewAgentPermission({ data }: { data: SettingsView }) {
 	);
 }
 
-/** Whether a new Agent node can run: its harness is one of yours. */
 function NewAgentState({ data }: { data: SettingsView }) {
 	const harnesses = useQuery(harnessQueries.list());
 	if (!harnesses.data) return <Skeleton className="ml-auto h-5 w-16" />;
@@ -158,7 +147,6 @@ function NewAgentState({ data }: { data: SettingsView }) {
 	);
 }
 
-/** The model a new Decision node uses to choose: a decider of this computer. */
 function NewDecisionPicker({
 	data,
 	agentPicker,
@@ -191,7 +179,6 @@ function NewDecisionPicker({
 	);
 }
 
-/** Whether the decider of a new Decision node can answer: its secret is saved. */
 function NewDecisionState({ data }: { data: SettingsView }) {
 	const deciders = useQuery(deciderQueries.list());
 	if (!deciders.data) return <Skeleton className="ml-auto h-5 w-16" />;
@@ -209,10 +196,6 @@ function NewDecisionState({ data }: { data: SettingsView }) {
 	);
 }
 
-/**
- * What the Decision row says. Until the person chooses a decider, the
- * default follows the TypeSafe key: TypeSafe Jev with it, Ollama without it.
- */
 function deciderNote(data: SettingsView): string {
 	const what = "The model a new Decision uses to choose.";
 	if (data.fields.decisionDecider.source === "saved") return what;
@@ -221,7 +204,6 @@ function deciderNote(data: SettingsView): string {
 		: `${what} Without a TypeSafe key, the default is Ollama on this computer.`;
 }
 
-/** What a new node starts with. Existing nodes keep their values. */
 export function NewNodesTable({
 	data,
 	agentPicker,

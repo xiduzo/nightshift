@@ -28,7 +28,6 @@ describe("readSyncKey", () => {
 			personId: "ada",
 			home: true,
 		});
-		// A Device that says no version, or another one.
 		for (const token of ["tok", "tok@", "tok@x", "tok@0", "tok@999"]) {
 			expect(await readSyncKey(p)(token)).toBeNull();
 		}
@@ -45,7 +44,6 @@ describe("readSyncKey", () => {
 			permissions: { sync: ["pull"] },
 		});
 		const read = () => readSyncKey(p)(documentToken("tok"));
-		// Not paired here.
 		expect(await read()).toBeNull();
 		const paired = {
 			id: "laptop",

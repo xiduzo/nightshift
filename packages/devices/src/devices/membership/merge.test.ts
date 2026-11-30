@@ -48,21 +48,10 @@ const personalSpaceId = (
 	personId: string,
 ) => testSpaces(db).personal.findPersonalSpace({ personId });
 
-/**
- * The merge of a Device's own Personal into its Person's Personal on its
- * home Host, through its membership (`HomeMembership`), end to end in one
- * process: B (the Device) merges into A
- * (the Host), over a real link to A in memory, with B's real exchange
- * pushing the moved runs. A and B have their own Persons and Spaces, as
- * the author's laptop and Host do.
- */
-
 let a: Sandbox;
 let b: Sandbox;
 let paired: PairedReplicas;
-/** B's own Person. A knows them as `paired.personId`. */
 let localPerson: string;
-/** The links still open: closed after each test. */
 let periods: { stop(): Promise<void> }[];
 
 beforeEach(async () => {
@@ -77,7 +66,6 @@ afterEach(async () => {
 	await Promise.all([a.cleanup(), b.cleanup()]);
 });
 
-/** One command step: a run that ends on its own. */
 const quickFlow = {
 	version: FLOW_VERSION,
 	inputs: [],
@@ -111,7 +99,6 @@ const gateFlow = {
 	],
 } as Flow;
 
-/** B's link to A in memory, with B's exchange: it pushes what B walks. */
 function online(options: { push?: boolean; synced?: () => boolean } = {}) {
 	const client: HostClient = paired.memory.client(paired.key);
 	const link = httpsLink({
@@ -144,7 +131,6 @@ function online(options: { push?: boolean; synced?: () => boolean } = {}) {
 					idleMs: 100,
 				}).attach(link);
 	const synced = options.synced ?? (() => true);
-	// The flow documents are in step with the Host when the test says so.
 	const merged: Link = { ...link, inStep: async () => synced() };
 	const period = {
 		link: merged,
@@ -180,7 +166,6 @@ function merger(link: Link, extra: Partial<MembershipTestDeps> = {}) {
 	});
 }
 
-/** B's engine, with `before` called as a Space move puts its batch together. */
 function beforeBatch(before: () => void): MembershipTestDeps["engine"] {
 	return {
 		...paired.device,
@@ -195,7 +180,6 @@ function beforeBatch(before: () => void): MembershipTestDeps["engine"] {
 	};
 }
 
-/** Waits until the link answers. */
 async function ready(link: Link) {
 	await waitFor(async () => link.state().status === "online", {
 		label: "B's link online",
@@ -203,7 +187,6 @@ async function ready(link: Link) {
 	});
 }
 
-/** A git repository in B's sandbox with `origin` at `remote`. */
 async function repoWithRemote(sandbox: Sandbox, name: string, remote: string) {
 	const path = join(sandbox.root, name);
 	await mkdir(path, { recursive: true });
@@ -226,7 +209,6 @@ async function repoWithRemote(sandbox: Sandbox, name: string, remote: string) {
 	return path;
 }
 
-/** A project in B's own Personal with one run that finished. */
 async function projectWithRun(repoPath: string = b.repoPath) {
 	const space = paired.device.space(b.spaceId, NIGHT_SHIFT);
 	const added = await space.addProject({ repoPath });
@@ -239,7 +221,6 @@ async function projectWithRun(repoPath: string = b.repoPath) {
 	return { projectId: added.id, runId: run.id };
 }
 
-/** Brings A's flow documents of a project to B, as the link's document sync does. */
 async function syncFlows(projectId: string) {
 	const onA = createFlowDocuments({ db: a.db });
 	const theirs = await onA.open(projectId);
@@ -267,17 +248,14 @@ describe("the merge of Personal", () => {
 
 		expect(result).toMatchObject({ state: "pushed", projects: 1, runs: 1 });
 		expect(existsSync(result.backup)).toBe(true);
-		// One personal Space on B: the Host's, named Personal.
 		expect(await personalSpaceId(b.db, localPerson)).toBe(a.spaceId);
 		const spaces = await b.db.select().from(organization);
 		expect(spaces.map((s) => s.id)).not.toContain(b.spaceId);
 		expect(spaces.find((s) => s.id === a.spaceId)?.name).toBe("Personal");
-		// The run is in it, started by B's Person as A knows them.
 		expect(await spaceOfRun(b, runId)).toEqual({
 			spaceId: a.spaceId,
 			startedBy: paired.personId,
 		});
-		// A has the project, and the run, as B walked it.
 		expect(await spaceOfRun(a, runId)).toEqual({
 			spaceId: a.spaceId,
 			startedBy: paired.personId,
@@ -405,7 +383,6 @@ describe("the merge of Personal", () => {
 				startedBy: paired.personId,
 			});
 		}
-		// The next answer of the Host keeps the name: "Personal on A" is gone.
 		const hello = await paired.memory.client(paired.key).link.hello();
 		await paired.device.hostSpaces.update(
 			{ id: paired.hostId, name: "A" },
@@ -455,7 +432,6 @@ describe("the merge of Personal", () => {
 		const result = await merger(link).merge();
 
 		expect(result.state).toBe("pushed");
-		// One project on B, with A's id: B's runs are under it.
 		const projects = await b.db
 			.select({ id: project.id, remote: project.remote })
 			.from(project)
@@ -467,7 +443,6 @@ describe("the merge of Personal", () => {
 		expect(runs.map((r) => r.id).sort()).toEqual(
 			[hostRun.id, mine.runId].sort(),
 		);
-		// Both flows, both histories.
 		const flows = await paired.device
 			.space(a.spaceId, NIGHT_SHIFT)
 			.flows.list(onA.id);
@@ -504,7 +479,6 @@ describe("the merge of Personal", () => {
 		const { runId } = await projectWithRun();
 		const { link } = online();
 		await ready(link);
-		/** The copies of the database when the batch is put together. */
 		const seen: string[][] = [];
 
 		await merger(link, {
@@ -517,7 +491,6 @@ describe("the merge of Personal", () => {
 		expect(seen).toEqual([backups]);
 		expect(backups).toHaveLength(1);
 		expect(backups[0]).toStartWith("before-personal-merge-");
-		// The copy holds the run where it was before.
 		const { createDb } = await import("@nightshift/db");
 		const copy = createDb({
 			DATABASE_URL: `file:${join(b.dataDir, "backups", backups[0] as string)}`,
@@ -532,7 +505,6 @@ describe("the merge of Personal", () => {
 
 	test("a merge stopped after each state goes on to the same end", async () => {
 		const { runId } = await projectWithRun();
-		// planned: the Host does not answer the first ask.
 		const { link } = online({ push: false });
 		await ready(link);
 		let refuse = true;
@@ -551,7 +523,6 @@ describe("the merge of Personal", () => {
 			(await b.db.select().from(spaceMerge))[0]?.state ?? null;
 		expect(await state()).toBe("planned");
 
-		// mapped: the batch is never made.
 		await expect(
 			merger(flaky, {
 				engine: beforeBatch(() => {
@@ -562,20 +533,17 @@ describe("the merge of Personal", () => {
 		expect(await state()).toBe("mapped");
 		expect(await spaceOfRun(b, runId)).toMatchObject({ spaceId: b.spaceId });
 
-		// moved: the runs do not reach the Host yet (no push).
 		const moved = await merger(flaky, { pushWaitMs: 100 }).merge();
 		expect(moved.state).toBe("moved");
 		expect(await state()).toBe("moved");
 		expect(await spaceOfRun(b, runId)).toMatchObject({ spaceId: a.spaceId });
 		expect(await spaceOfRun(a, runId)).toBeNull();
 
-		// The exchange is back: the merge ends.
 		const pushing = online();
 		await ready(pushing.link);
 		const done = await merger(pushing.link).merge();
 		expect(done.state).toBe("pushed");
 		expect(await spaceOfRun(a, runId)).toMatchObject({ spaceId: a.spaceId });
-		// One copy of the database: the merge made it once.
 		expect(await readdir(join(b.dataDir, "backups"))).toHaveLength(1);
 	});
 
@@ -643,7 +611,6 @@ describe("the merge of Personal", () => {
 		const { link } = online();
 		await ready(link);
 		await merger(link).merge();
-		// What a merge of an older version left.
 		await b.db.insert(event).values({
 			spaceId: b.spaceId,
 			type: "MemberJoined",
@@ -724,7 +691,6 @@ describe("the merge of Personal", () => {
 
 	test("an interrupted run has ended: it moves along and holds nothing back", async () => {
 		const { runId } = await projectWithRun();
-		// A restart that did not continue the run, as recovery ends it.
 		await b.db.insert(event).values({
 			spaceId: b.spaceId,
 			runId,
@@ -750,7 +716,6 @@ describe("the merge of Personal", () => {
 	test("an older Host without the merge refuses it politely", async () => {
 		const { link } = online({ push: false });
 		await ready(link);
-		// The Link says so for a Host that does not know the procedure.
 		const older: Link = {
 			...link,
 			call: () => Promise.reject(new OlderHostError()),
@@ -814,7 +779,6 @@ describe("the merge of Personal", () => {
 });
 
 describe("a Project that comes after the Host's answer", () => {
-	/** A merge whose batch fails: it stopped at `mapped`. */
 	async function stoppedAtMapped() {
 		const { link } = online();
 		await ready(link);
@@ -828,7 +792,6 @@ describe("a Project that comes after the Host's answer", () => {
 		expect((await b.db.select().from(spaceMerge))[0]?.state).toBe("mapped");
 		return link;
 	}
-	/** A project without a folder in B's old Personal, with one finished run. */
 	async function lateProject() {
 		const space = paired.device.space(b.spaceId, NIGHT_SHIFT);
 		const late = await space.addProjectWithoutFolder({ name: "Late" });
@@ -844,7 +807,6 @@ describe("a Project that comes after the Host's answer", () => {
 		Object.fromEntries(
 			(await b.db.select().from(project)).map((p) => [p.id, p.spaceId]),
 		);
-	/** Lets `keepFinishing` run until `done`. */
 	async function finishing(
 		membership: ReturnType<typeof merger>,
 		done: () => Promise<boolean>,
@@ -975,7 +937,6 @@ describe("a Project that comes after the Host's answer", () => {
 		expect((await flows.list(late.projectId)).map((f) => f.name)).toEqual([
 			"hello",
 		]);
-		// What the old Space left goes too, and a later look finds nothing.
 		expect(await paired.device.forgetSpace(b.spaceId)).toBe(true);
 		const [notice] = notices;
 		await flows.dismissNotice(late.projectId, notice?.id as string);
@@ -1113,7 +1074,6 @@ describe("one step of the membership at a time", () => {
 });
 
 describe("the merge on join", () => {
-	/** What the join shows after B joined A as its home Host. */
 	async function joinSteps(link: Link): Promise<JoinProgress[]> {
 		const seen: JoinProgress[] = [];
 		for await (const step of merger(link, { listedWaitMs: 100 }).joined(

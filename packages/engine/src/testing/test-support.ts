@@ -44,19 +44,10 @@ import type { SpaceEngine } from "../space-engine";
 import { aloneDirectory, ownDevice } from "./alone-directory";
 import { alonePeers } from "./alone-peers";
 
-/** Test helpers: a temp git repo, a migrated temp database, scripted harnesses. */
-
-/** The id of the Device tests run on. */
 export const TEST_DEVICE_ID = "test-device";
 
-/** A test's harnesses by name. A custom agent goes under its `acp:<slug>`. */
 export type HarnessRecord = Partial<Record<AgentHarnessName, AgentHarness>>;
 
-/**
- * The harnesses of a test's Device, read from `record` at each question:
- * every harness in it is added, a custom agent too. A harness that is not
- * added is one the record leaves out.
- */
 export function harnessesOf(record: HarnessRecord): Harnesses {
 	return {
 		get: (name) => record[name],
@@ -67,7 +58,6 @@ export function harnessesOf(record: HarnessRecord): Harnesses {
 	};
 }
 
-/** What a test's Device is made of: this computer's deps, over fakes, with its harnesses by name. */
 export type TestDeviceDeps = Omit<
 	LocalDeviceDeps,
 	"id" | "name" | "harnesses"
@@ -75,7 +65,6 @@ export type TestDeviceDeps = Omit<
 	harnesses: HarnessRecord;
 };
 
-/** This computer as a Device, over the test's fakes. */
 export function testDevice(
 	{ harnesses, ...deps }: TestDeviceDeps,
 	id: string = TEST_DEVICE_ID,
@@ -89,21 +78,16 @@ export function testDevice(
 	});
 }
 
-/** The engine's options with the Device's deps beside them, as a test writes them. */
 export type TestEngineOptions = Omit<
 	EngineOptions,
 	"device" | "peers" | "directory"
 > &
 	TestDeviceDeps & {
-		/** The test Device's id. Default `TEST_DEVICE_ID`. */
 		deviceId?: string;
-		/** The other Devices and Hosts. Default: none (`alonePeers`). */
 		peers?: PeersFactory;
-		/** The Device rows. Default: those of a computer alone (`aloneDirectory`). */
 		directory?: DeviceDirectory;
 	};
 
-/** Engine options whose Device is `testDevice` over the Device deps among them. */
 export function withDevice(options: TestEngineOptions): EngineOptions {
 	const {
 		harnesses,
@@ -131,19 +115,14 @@ export function withDevice(options: TestEngineOptions): EngineOptions {
 				decider,
 				connections,
 				cliTools,
-				// The engine's profiles are this Device's too, as on the daemon.
 				...(engine.profiles ? { profiles: engine.profiles } : {}),
 				which,
-				// The Clones of the database's own Device, as the daemon wires it.
 				clonePath: clonePath ?? clonePathOf(engine.db, directory.selfId),
-				// A run whose kept work the cleanup freed, as on the daemon.
 				keptWorkGone: keptWorkGone({
 					removalLog: drizzleRemovals(engine.db),
 				}),
-				// The runs' own folders in the engine's data folder, as on the daemon.
 				runFolders: runFolders ?? createRunFolders(engine.dataDir),
 				git,
-				// A project that is not ready stops a run, as on the daemon.
 				checkProject: wireSetup({ computerAccess: inMemoryComputer(), git }),
 				...(knowledge ? { knowledge } : {}),
 			},
@@ -152,12 +131,6 @@ export function withDevice(options: TestEngineOptions): EngineOptions {
 	};
 }
 
-/**
- * This computer's connections for a test, by name: each name in `servers`
- * expands to its server, a name the node asks for and the test did not
- * give is left out. A command's secrets come from `secrets`; without
- * them, from the environment, as on a computer with no saved secret.
- */
 export function connectionsOf(
 	input: {
 		names?: readonly string[];
@@ -197,12 +170,6 @@ export function connectionsOf(
 	};
 }
 
-/**
- * This computer's CLI tools for a test: by name, each running the program
- * of its name unless `program` says another. An agent learns about a tool
- * only when the test gives its `description` or `help`: a tool named
- * alone adds nothing to a session's prompt.
- */
 export function cliToolsOf(
 	tools:
 		| readonly string[]
@@ -237,11 +204,6 @@ export function cliToolsOf(
 
 const lifetimes = new WeakMap<Database, AbortController>();
 
-/**
- * The lifetime of the engines a test makes over this database
- * (`createTestEngine`): the sandbox's cleanup ends it. An engine left alive
- * sweeps its gone folder a minute later, in the middle of another file.
- */
 export function lifetimeOf(db: Database): AbortController {
 	const lifetime = lifetimes.get(db) ?? new AbortController();
 	lifetimes.set(db, lifetime);
@@ -250,7 +212,6 @@ export function lifetimeOf(db: Database): AbortController {
 
 const endings = new WeakMap<Database, (() => Promise<void>)[]>();
 
-/** The sandbox of this database does `end` first when it is cleaned up. */
 export function endsWith(db: Database, end: () => Promise<void>): void {
 	endings.set(db, [...(endings.get(db) ?? []), end]);
 }
@@ -261,11 +222,8 @@ export type Sandbox = {
 	dataDir: string;
 	dbPath: string;
 	db: Database;
-	/** The database's own Device: the Walker of its runs. */
 	deviceId: string;
-	/** The personal Space of the Device's owner: where the migration puts everything. */
 	spaceId: string;
-	/** Opens the Device document from the database, as a daemon start does. */
 	openDocument(): Promise<DeviceDocument>;
 	cleanup(): Promise<void>;
 };
@@ -279,7 +237,6 @@ const gitIdentity = [
 	"commit.gpgsign=false",
 ];
 
-/** The personal Space of this computer's Person, as the migration made it. */
 export async function localSpaceId(db: Database): Promise<string> {
 	const [row] = await db
 		.select({ id: organization.id })
@@ -293,7 +250,6 @@ export async function localSpaceId(db: Database): Promise<string> {
 	return row.id;
 }
 
-/** Another Space with a member, as the organization plugin stores it. */
 export async function otherSpace(
 	db: Database,
 	name = "Other",
@@ -349,7 +305,6 @@ export async function mustGit(cwd: string, args: string[]): Promise<string> {
 	return result.stdout;
 }
 
-/** An async queue that a test feeds by hand. */
 class Channel<T> {
 	private items: T[] = [];
 	private closed = false;
@@ -395,18 +350,10 @@ export type ScriptedSession = {
 	fail(message: string): void;
 };
 
-/**
- * A harness the test drives by hand. Each `run` call opens a session the
- * test reaches through `sessions`. Aborting ends the stream with an `error`
- * of kind `aborted`, as the real contract says.
- */
 export function scriptedHarness(
 	options: {
-		/** Emitted at once when a session starts. */
 		harnessSessionId?: (index: number) => string;
-		/** Ignore the abort signal and never end (a daemon that died). */
 		hang?: boolean;
-		/** Emit nothing when a session starts: it hangs in its setup until the test speaks. */
 		silent?: boolean;
 	} = {},
 ) {
@@ -476,18 +423,10 @@ export async function waitFor<T>(
 	throw new Error(`Timed out waiting for ${label}`);
 }
 
-/**
- * The clock of a run policy test (`EngineInternals.now`). It stands still
- * while a run works, and `follow` moves it to the run's wake time once the
- * run sleeps. A wait so lasts exactly its minutes on the engine's clock,
- * however late a busy machine fires the timer, and the work between two
- * waits takes no time on it.
- */
 export function sleepClock(start = now()) {
 	let at = start;
 	return {
 		now: () => at,
-		/** Moves the clock to each wake time of the run, until it no longer runs or sleeps. */
 		follow(engine: Pick<SpaceEngine, "getRun">, runId: string) {
 			return waitFor(
 				async (): Promise<RunDetail | null> => {
@@ -505,14 +444,6 @@ export function sleepClock(start = now()) {
 	};
 }
 
-/**
- * How far the database's clock is ahead of this process's clock, in ms.
- * The database stamps the time of each event (`unixepoch()`), and the
- * engine's `now` reads the process's clock. On one computer they are one
- * clock, but a test that moves the process's clock moves only the engine's.
- * A test that compares an event's time with its engine's `now` adds this
- * to that `now`. The error is half the time the query takes.
- */
 export async function databaseClockAhead(db: Database): Promise<number> {
 	const before = now();
 	const [row] = await db.all<{ at: number }>(
@@ -523,14 +454,6 @@ export async function databaseClockAhead(db: Database): Promise<number> {
 	return row.at - (before + after) / 2;
 }
 
-/**
- * Every run log keeps in memory exactly what a fresh read of the database
- * gives. The run logs are the engines of one test, oldest first. A run that
- * a later engine read is left out of the earlier ones: that engine is a
- * daemon that a restart replaced, and the next one wrote behind its back
- * (the lease rules this out for real daemons). Waits a little for appends
- * still on their way.
- */
 export async function expectRunLogsInSync(
 	db: Database,
 	runLogs: readonly RunLog[],
@@ -564,11 +487,6 @@ export async function expectRunLogsInSync(
 	}
 }
 
-/**
- * Holds the Space as a Space move does from its plan through its batch:
- * a move of no Projects whose plan waits. Resolves once the hold is in
- * place, with the release, which resolves once the move is done.
- */
 export async function holdSpace(
 	engine: Pick<Engine, "moveProjects">,
 	spaceId: string,

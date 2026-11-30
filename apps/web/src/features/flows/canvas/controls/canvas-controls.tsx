@@ -15,13 +15,8 @@ import {
 import { MaximizeIcon, MinusIcon, PlusIcon, WorkflowIcon } from "lucide-react";
 import { FIT_VIEW } from "./fit-view";
 
-// Adding a node, and the zoom, fit and layout buttons: the parts of a flow
-// canvas around its nodes and edges.
-
-/** Below the node a new one lands on, so repeated adds do not stack exactly. */
 const ADD_OFFSET = 32;
 
-/** `position`, nudged down and right past nodes that already sit on that spot. */
 export function freeSpot(flow: Flow, position: Position): Position {
 	let spot = { x: Math.round(position.x), y: Math.round(position.y) };
 	while (
@@ -36,11 +31,6 @@ export function freeSpot(flow: Flow, position: Position): Position {
 	return spot;
 }
 
-/**
- * Where a new node lands on the canvas: at a point on the screen (`at`),
- * or else in the middle of the visible canvas, a third from the top. Its
- * middle sits there. Nudged past nodes already on that spot.
- */
 export function useNewNodeSpot() {
 	const { screenToFlowPosition } = useReactFlow();
 	const store = useStoreApi();
@@ -58,16 +48,11 @@ export function useNewNodeSpot() {
 	};
 }
 
-/**
- * Zoom in, zoom out, fit and auto layout, as a vertical shadcn button group.
- * Without `onAutoLayout`, as on a read-only canvas, there is no Lay out.
- */
 export function CanvasControls({
 	onAutoLayout,
 	fit = FIT_VIEW,
 }: {
 	onAutoLayout?: () => void;
-	/** How Fit view fits the flow: beside a panel that covers the canvas, for example. */
 	fit?: FitViewOptions;
 }) {
 	const { zoomIn, zoomOut, fitView } = useReactFlow();

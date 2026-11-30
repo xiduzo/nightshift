@@ -4,11 +4,6 @@ import { inMemorySavedProfiles } from "./in-memory-saved-profiles";
 import { savedProfilesContract } from "./saved-profiles.contract";
 import { yjsSavedProfiles } from "./yjs-saved-profiles";
 
-/**
- * The contract of `SavedProfiles`, on both adapters. The real side runs
- * on libsql in memory: the Device document of a migrated database.
- */
-
 savedProfilesContract("in memory", async () => {
 	const saved = inMemorySavedProfiles();
 	return {

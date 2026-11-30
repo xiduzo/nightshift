@@ -10,7 +10,6 @@ import { LocalTime } from "@/shared/time";
 const LINK =
 	"underline-offset-3 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50";
 
-/** A project's name: a link when its page is in the Space you work in. */
 function ProjectName({
 	projectId,
 	projectName,
@@ -19,7 +18,6 @@ function ProjectName({
 	projectName: string;
 }) {
 	const projects = useQuery(projectQueries.list());
-	// A project page shows the projects of the Space you work in only.
 	const projectHere = projects.data?.some((p) => p.id === projectId);
 	return projectHere ? (
 		<Link
@@ -34,7 +32,6 @@ function ProjectName({
 	);
 }
 
-/** Where a Gate is: its Space, its project and its run, each a link where it can be. */
 export function GateWhere({
 	gate,
 }: {
@@ -68,7 +65,6 @@ export function GateWhere({
 	);
 }
 
-/** Who hands a Gate over: its flow, its project in its Space, and when it asked. */
 export function GateFrom({
 	gate,
 }: {
@@ -112,7 +108,6 @@ export function GateFrom({
 	);
 }
 
-/** "14:05" for a moment today, "Thu 16 Oct, 07:00" for another day. */
 function askedAt(at: number): string {
 	const today = formatDay(at) === formatDay(now());
 	return today ? formatTime(at) : formatDayTime(at);

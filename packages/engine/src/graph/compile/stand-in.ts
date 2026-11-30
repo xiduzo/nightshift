@@ -11,31 +11,10 @@ import { scopeOf } from "../route";
 import type { RunStateValues } from "../state";
 import { RESUME_RULES, runStep } from "../step";
 
-/**
- * The stand-in of a test run (ADR 27): a node the run's start pinned or
- * skipped gives an output without its work. A pinned node gives the
- * output of a step of an earlier run, a skipped node its outcome with
- * every output field null. Either way the step runner opens and ends a
- * step as for any node (`runStep`, `RESUME_RULES.fresh`), with
- * `StepStarted.test` set: the node's `set` writes apply and the normal
- * route follows, so Joins, Sections and branches work. The step asks no
- * Device, has no timers and no rung, costs nothing, scores nothing, and
- * opens no pull request.
- *
- * Only a node of the run's own flow stands in, at the top level: a
- * called flow runs as it is. `compile.ts` wraps each node of the root
- * graph that can stand in (`standsIn`, in `@nightshift/flows` with
- * `standInOutcomes`, so the editor reads the same rule) with
- * `withStandIn`, which reads the run's pins and skips from its
- * `RunStarted` at each visit.
- */
-
-/** How a node of the run's own flow stands in, or null when it runs. */
 type StandInOf =
 	| { kind: "pinned"; pin: PinnedOutput }
 	| { kind: "skipped"; outcome: Outcome };
 
-/** The run's stand-in for a node of its own flow, from its `RunStarted`. */
 function standInOf(run: RunState, nodeId: string): StandInOf | null {
 	const { test } = run;
 	if (test === null) return null;
@@ -49,10 +28,6 @@ function standInOf(run: RunState, nodeId: string): StandInOf | null {
 	return outcome === undefined ? null : { kind: "skipped", outcome };
 }
 
-/**
- * The outputs of a skipped step: each field a later node can read of it
- * null (a Call's called-flow outputs too), its outcome and its visit.
- */
 export function skippedOutputs(
 	node: FlowNode,
 	called: Flow | null,
@@ -64,11 +39,6 @@ export function skippedOutputs(
 	return { ...outputs, outcome, visit };
 }
 
-/**
- * The graph node of `node` at the top level of a test run: a stand-in
- * where the run's start pinned or skipped it, else the node's own
- * `action`. Any other run, and a called flow, always runs `action`.
- */
 export function withStandIn(
 	node: FlowNode,
 	ctx: StepContext,

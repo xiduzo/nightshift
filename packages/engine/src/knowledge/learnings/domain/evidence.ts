@@ -10,47 +10,20 @@ import {
 	type LearningStep,
 } from "./signals";
 
-/**
- * What the Learner reads of a run (ADR 37): Markdown, bounded in size.
- * The run's facts (its flow, status and steps), why it is worth a look
- * (its signals), what went wrong and the end of those steps' transcripts,
- * what fixed it, what a person answered and why, the run before when a
- * signal names it, the last 5 runs of the flow before it in one line each
- * (ADR 50), and the learnings the project has, so the Learner does not
- * propose them again: the kept notes with their ids, which of them the
- * agents of this run got (ADR 48) and how the runs of the flow went before
- * and since each of those (ADR 49), then the notes that wait. Pure: the
- * caller reads the transcripts.
- */
-
-/** The most characters of the whole evidence. */
 export const MAX_EVIDENCE_CHARS = 24_000;
 
-/** The parts' limits, so no part crowds out the others. */
 const LIMITS = {
-	/** Steps the list of steps names. The rest are counted. */
 	steps: 40,
-	/** Steps that went wrong with their transcript: the signals' first. */
 	failures: 3,
-	/** Characters of an error, a note, a summary or a reason. */
 	text: 600,
-	/** Lines and characters of the end of one transcript. */
 	transcriptLines: 60,
 	transcriptChars: 4_000,
-	/** Characters of one line of the runs before, and of all of them. */
 	historyLine: 400,
 	history: 2_400,
-	/** Characters of the notes people kept. */
 	kept: 4_000,
-	/** Characters of the notes that wait. */
 	known: 2_000,
 };
 
-/**
- * The runs of a flow before and since a kept note (ADR 49), as the
- * evidence reads them: the counts of each side, whether they are too few
- * to compare (`few`), and whether the flow changed in that time too.
- */
 export type NoteComparison = {
 	flow: string;
 	verdict: string;
@@ -59,30 +32,17 @@ export type NoteComparison = {
 	after: { runs: number; finished: number };
 };
 
-/** The last lines of each step's transcript, by the step's id: what the caller read. */
 export type StepTranscripts = ReadonlyMap<string, readonly string[]>;
 
 export type LearningEvidenceInput = {
 	run: LearningRun;
-	/**
-	 * The runs of the same flow that ended before it, newest first. The
-	 * first is the run before, which a signal can name. The evidence lists
-	 * the first 5.
-	 */
 	earlier: readonly (LearningRun & { createdAt: number })[];
 	signals: readonly LearningSignal[];
-	/** The ends of the transcripts of the steps the signals name, of both runs. */
 	transcripts: StepTranscripts;
-	/** The notes that wait for a person, newest first, each with its scope in front. */
 	known: readonly string[];
-	/**
-	 * The notes people kept. `given`: a session of this run got the note in
-	 * its brief. `effect`: the runs of this flow before and since the note.
-	 */
 	kept: readonly (KnownKept & { given: boolean; effect?: NoteComparison })[];
 };
 
-/** What the evidence writes after the id of a kept note that the agents of the run got. */
 const GIVEN_MARK = "given to this run";
 
 const cut = (text: string, max: number) => {
@@ -90,7 +50,6 @@ const cut = (text: string, max: number) => {
 	return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat;
 };
 
-/** The node's label in the flows of the run, else its id. */
 function labelOf(run: LearningRun, nodeId: string): string {
 	const flows: Flow[] = [run.flow, ...Object.values(run.calledFlows)];
 	for (const flow of flows) {
@@ -100,7 +59,6 @@ function labelOf(run: LearningRun, nodeId: string): string {
 	return nodeId;
 }
 
-/** What a step reported in words: its summary, note or log tail. */
 function saidOf(step: LearningStep): string | null {
 	for (const field of ["summary", "note", "log_tail"]) {
 		const value = step.outputs[field];
@@ -109,7 +67,6 @@ function saidOf(step: LearningStep): string | null {
 	return null;
 }
 
-/** One line of the list of steps. */
 function stepLine(run: LearningRun, step: LearningStep): string {
 	const parts = [
 		`- ${labelOf(run, step.nodeId)}, ${step.nodeType}, try ${step.visit}: ${step.outcome ?? "did not end"}.`,
@@ -118,7 +75,6 @@ function stepLine(run: LearningRun, step: LearningStep): string {
 	return parts.join(" ");
 }
 
-/** The steps, at most `LIMITS.steps`: the first and the last when there are more. */
 function stepList(run: LearningRun): string[] {
 	const { steps } = run;
 	if (steps.length <= LIMITS.steps) {
@@ -133,7 +89,6 @@ function stepList(run: LearningRun): string[] {
 	];
 }
 
-/** Why the run is worth a look, in words. */
 function signalLine(
 	run: LearningRun,
 	previous: LearningRun | null,
@@ -158,10 +113,8 @@ function signalLine(
 	}
 }
 
-/** When a run started, to the minute, in UTC. */
 const when = (at: number) => `${iso(at).slice(0, 16).replace("T", " ")} UTC`;
 
-/** One run before in one line: when, how it ended, where it failed, who answered what. */
 function historyLine(run: LearningRun & { createdAt: number }): string {
 	const parts = [`- ${when(run.createdAt)}: ${run.status}.`];
 	const failed = failedAt(run);
@@ -182,7 +135,6 @@ function historyLine(run: LearningRun & { createdAt: number }): string {
 	return cut(parts.join(" "), LIMITS.historyLine);
 }
 
-/** The runs before, newest first: at most 5 lines, and at most `LIMITS.history` characters. */
 function historyLines(earlier: LearningEvidenceInput["earlier"]): string[] {
 	const lines: string[] = [];
 	let size = 0;
@@ -195,7 +147,6 @@ function historyLines(earlier: LearningEvidenceInput["earlier"]): string[] {
 	return lines;
 }
 
-/** How the runs of the flow went before and since a kept note, in a few words (ADR 49). */
 function effectWords(effect: NoteComparison): string {
 	const { before, after } = effect;
 	const counts =
@@ -205,7 +156,6 @@ function effectWords(effect: NoteComparison): string {
 	return effect.flowChanged ? `${counts}, and the flow changed too` : counts;
 }
 
-/** One step that went wrong or that fixed it: its words, its error and its transcript's end. */
 function stepBlock(
 	run: LearningRun,
 	step: LearningStep,
@@ -235,9 +185,7 @@ function stepBlock(
 const stepOf = (run: LearningRun, id: string) =>
 	run.steps.find((step) => step.id === id) ?? null;
 
-/** The notes people kept, one line each: its id, whether this run got it, its scope and its words. */
 function keptLines(kept: LearningEvidenceInput["kept"]): string[] {
-	// What the run got comes first: the limit never cuts it before the rest.
 	return [...kept]
 		.sort((a, b) => Number(b.given) - Number(a.given))
 		.map((note) => {
@@ -249,7 +197,6 @@ function keptLines(kept: LearningEvidenceInput["kept"]): string[] {
 		});
 }
 
-/** A list of notes, at most `max` characters. */
 function knownList(known: readonly string[], max: number): string[] {
 	const lines: string[] = [];
 	let size = 0;
@@ -265,7 +212,6 @@ function knownList(known: readonly string[], max: number): string[] {
 	return lines;
 }
 
-/** The evidence of one run, at most `MAX_EVIDENCE_CHARS` characters. */
 export function learningEvidence(input: LearningEvidenceInput): string {
 	const { run, earlier, signals, transcripts, known, kept } = input;
 	const previous = earlier[0] ?? null;
@@ -383,7 +329,6 @@ export function learningEvidence(input: LearningEvidenceInput): string {
 		: text;
 }
 
-/** The steps whose transcript the evidence shows: those that went wrong, of both runs. */
 export function evidenceSteps(signals: readonly LearningSignal[]): {
 	run: string[];
 	previous: string[];

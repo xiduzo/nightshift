@@ -2,19 +2,12 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { SessionReader } from "../../application/ports";
 import type { SessionOf } from "../../domain/space-access";
 
-/** One adapter of `SessionReader` to test. */
 export type SessionReaderUnderTest<S> = {
 	sessionReader: SessionReader<S>;
-	/** A Person signed in: their id, and the headers of their session. */
 	signIn(): Promise<{ personId: string; headers: Headers }>;
 	close(): Promise<void>;
 };
 
-/**
- * What every adapter of `SessionReader` does.
- * `session-reader.contract.test.ts` runs it on the in-memory adapter and
- * on the real one.
- */
 export function sessionReaderContract<S extends SessionOf>(
 	name: string,
 	make: () => Promise<SessionReaderUnderTest<S>>,

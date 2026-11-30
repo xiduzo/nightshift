@@ -164,7 +164,6 @@ export function MembersPage() {
 	);
 }
 
-/** The Members with their roles: change a role, or remove a Member. */
 function MemberList({ overview }: { overview: MembersOverview }) {
 	const [toRemove, setToRemove] = useState<SpaceMember | null>(null);
 	const setRole = useMutation(
@@ -315,7 +314,6 @@ function RoleSelect({
 	);
 }
 
-/** Invitations nobody accepted yet: copy the link again, or cancel it. */
 function Invitations({
 	overview,
 	onInvite,

@@ -1,15 +1,3 @@
-/**
- * The devices domain of Night Shift: this computer among other Devices and
- * Hosts. It implements the engine's `Peers` port (`createPeerEngine`),
- * this computer as a Host, its Links to the Hosts it paired with, the
- * exchange of run history, Offers, and the work of runs placed on another
- * Device. The API serves it (`Devices`, `HostExchange`, `Offers`). The
- * daemon starts it with one call (`startDevices`): the engine and every
- * devices piece, handed over on a `bun --hot` reload. The peer protocol
- * is here too: the Host's procedures as one oRPC contract, implemented
- * once (`hostRouter`), which the API mounts at its paths.
- */
-
 export {
 	type ArchiveRef,
 	askedHostOf,

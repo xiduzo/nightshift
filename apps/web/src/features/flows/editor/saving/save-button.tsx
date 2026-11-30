@@ -9,7 +9,6 @@ import {
 import { cn } from "@nightshift/ui/lib/utils";
 import { CheckIcon, CircleAlertIcon, SaveIcon } from "lucide-react";
 
-/** Where the draft stands against the saved flow. */
 type SaveState = "saved" | "unsaved" | "saving" | "failed" | "blocked";
 
 const saveLooks: Record<
@@ -31,14 +30,12 @@ const saveLooks: Record<
 	},
 };
 
-/** The Save button shows whether the flow has changes that wait to be saved. */
 export function SaveButton({
 	state,
 	mayChange,
 	onClick,
 }: {
 	state: SaveState;
-	/** Whether the role of the person lets them save the flow. */
 	mayChange: boolean;
 	onClick: () => void;
 }) {

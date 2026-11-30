@@ -25,21 +25,12 @@ export type ListSharedSecretUsePorts = {
 	logins: ToolLogins;
 };
 
-/** A secret of a project or of the Space, with what uses it, by name. */
 export type SharedSecretInUse = ProjectSecretName & {
-	/** The flows that use it (`secretUsers`): of the project, for a project's secret. */
 	flows: string[];
-	/** The CLI tools of this computer whose logins read it. */
 	tools: string[];
-	/** The flows a webhook schedule with this secret starts. */
 	webhooks: string[];
 };
 
-/**
- * The secrets of a project or of the Space, with what uses each, as the
- * Person who asks may see them. Null: the Host that keeps the Space
- * cannot be reached now, or is older.
- */
 export const listSharedSecretUse =
 	(ports: ListSharedSecretUsePorts) =>
 	async (request: {
@@ -75,7 +66,6 @@ export const listSharedSecretUse =
 			},
 			use,
 		);
-		/** The names of the flows, each once and sorted: of the project, for a project's secret. */
 		const names = (flows: readonly FlowRef[]) =>
 			[
 				...new Set(

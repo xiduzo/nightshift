@@ -14,12 +14,6 @@ import {
 } from "./prepared-run";
 import type { Works } from "./service-devices";
 
-/**
- * What a planned run starts with, and the checks of the start before
- * anything is written: the base of a run folder, each Device, the stop
- * time, the inputs and the title.
- */
-
 const node = (fields: Record<string, unknown>): FlowNode =>
 	fields as unknown as FlowNode;
 
@@ -35,7 +29,6 @@ const flowOf = (nodes: FlowNode[], inputs: Flow["inputs"] = []): Flow =>
 		inputs,
 	}) as unknown as Flow;
 
-/** An Agent works in the worktree, a Gate on no computer. */
 const works: Works = (n) => (n.type === "agent" ? "worktree" : null);
 
 describe("quickRunTitle", () => {

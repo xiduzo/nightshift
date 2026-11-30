@@ -5,7 +5,6 @@ import { Alert } from "react-native";
 import type { Host } from "./host";
 import { useHost } from "./host-provider";
 
-/** The Host this phone is signed in to has another version: says so, once per start. */
 export function VersionNotice() {
 	const { state } = useHost();
 	return state.status === "signed-in" ? <Notice host={state.host} /> : null;

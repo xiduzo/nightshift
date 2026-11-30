@@ -1,16 +1,8 @@
-/**
- * The package runs in a browser, in React Native and in Bun's tests, so its
- * source may use none of their own APIs. This test reads every source file
- * (tests excluded) and fails on an import or a global that only one
- * platform has, and on any package outside the short list below.
- */
-
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "@typescript/typescript6";
 
-/** The packages the source may import, and whether only `import type` may. */
 const ALLOWED: Record<string, "types" | "values"> = {
 	"@nightshift/api/client": "types",
 	"@nightshift/engine/run-status": "values",
@@ -31,7 +23,6 @@ const ALLOWED: Record<string, "types" | "values"> = {
 	react: "values",
 };
 
-/** Globals of one platform: the DOM, Node, Bun, Deno. */
 const PLATFORM_GLOBALS = new Set([
 	"window",
 	"document",
@@ -50,10 +41,6 @@ const PLATFORM_GLOBALS = new Set([
 	"Deno",
 ]);
 
-/**
- * What in `source` breaks the rules, one line per problem. `allowed`: the
- * packages it may import. `parent`: whether it may import from `../`.
- */
 function violations(
 	file: string,
 	source: string,

@@ -4,12 +4,6 @@ import type { NotificationMessage } from "./channel";
 import type { PushTarget } from "./push-target";
 import { createWebPushChannel, topicOf } from "./web-push";
 
-/**
- * The Web Push adapter, on a fake sender: what a browser gets (ids and one
- * sentence, no content), that a withdraw sends nothing, and what a push service's
- * answer means.
- */
-
 const keys = {
 	get: async () => ({ publicKey: "public", privateKey: "private" }),
 };
@@ -103,7 +97,6 @@ test("a browser the push service no longer knows is gone", async () => {
 	expect(await channel.send(browser, gate)).toBe("gone");
 	sender.answer(browser.endpoint, 404);
 	expect(await channel.send(browser, gate)).toBe("gone");
-	// A withdraw to it closes nothing, and does not fail.
 	await channel.withdraw(browser, "run-1:review");
 
 	sender.answer(browser.endpoint, 500);

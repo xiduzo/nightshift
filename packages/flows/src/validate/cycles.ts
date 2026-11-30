@@ -1,9 +1,3 @@
-/** Loops in the graph of a flow. */
-
-/**
- * One cycle per strongly connected component that loops (Tarjan), as the
- * node ids along a simple cycle in that component.
- */
 export function findCycles(
 	ids: readonly string[],
 	edges: readonly { from: string; to: string }[],
@@ -46,8 +40,6 @@ export function findCycles(
 	};
 	for (const id of ids) if (!index.has(id)) connect(id);
 
-	// A chain is one component per node. Scanning the file to place each
-	// one would read the node list once per node.
 	const order = new Map<string, number>();
 	for (let at = 0; at < ids.length; at++) {
 		const id = ids[at];
@@ -57,7 +49,6 @@ export function findCycles(
 	for (const component of components) {
 		const only = component.length === 1 ? component[0] : undefined;
 		if (only !== undefined && !next.get(only)?.includes(only)) continue;
-		// Start at the member that comes first in the file.
 		let start: string | undefined;
 		let best = Number.POSITIVE_INFINITY;
 		for (const id of component) {
@@ -75,7 +66,6 @@ export function findCycles(
 	);
 }
 
-/** A shortest path from `start` back to itself, inside one component. */
 function cycleThrough(
 	start: string,
 	members: ReadonlySet<string>,

@@ -4,9 +4,6 @@ import { asDate } from "@nightshift/time";
 import { and, eq, gt, inArray } from "drizzle-orm";
 import type { SessionStore } from "../../application/ports";
 
-/**
- * `SessionStore` over the `session` table. `wireLogin` builds it.
- */
 export function drizzleSessionStore(db: Database): SessionStore {
 	return {
 		async end(personId, sessionId) {

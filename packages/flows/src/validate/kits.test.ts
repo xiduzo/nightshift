@@ -4,7 +4,6 @@ import { kitList } from "../kits";
 import { NODE_FAMILIES } from "../nodes";
 import { parseFlow, validateFlow } from "./flow";
 
-/** A flow that calls `flow` once with `inputs`, then ends and echoes `{{pr.url}}`. */
 function caller(flow: string, inputs: Record<string, string>): FlowInput {
 	return {
 		version: FLOW_VERSION,

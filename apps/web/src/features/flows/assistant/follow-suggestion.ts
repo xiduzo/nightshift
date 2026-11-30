@@ -5,12 +5,10 @@ import type {
 } from "@nightshift/flows";
 import { followStream } from "../stream";
 
-/** What one suggestion request gave: the suggestion, or why there is none. */
 export type SuggestionResult =
 	| { ok: true; suggestion: Suggestion }
 	| { ok: false; message: string };
 
-/** The one procedure a suggestion needs. The app's client has it, a test passes a fake. */
 export type SuggestClient = {
 	assistant: {
 		suggest: (
@@ -23,13 +21,6 @@ export type SuggestClient = {
 export const NO_SUGGESTION =
 	"The agent stopped without a suggestion. Try again, or say more about what you want.";
 
-/**
- * Asks for one suggestion and reads its stream to the end: each `activity`
- * line goes to `onActivity`, the last `suggestion` wins, and an `error`
- * ends it with the server's own words. A stream that ends without a
- * suggestion is an error too. Aborting `signal` stops the stream; the
- * result then does not matter to the caller.
- */
 export async function followSuggestion({
 	client,
 	request,

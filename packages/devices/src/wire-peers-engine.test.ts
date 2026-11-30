@@ -23,18 +23,8 @@ import type { HostRelay } from "./contract";
 import { withPeers } from "./testing";
 import { createPeerEngine, type PeerEngine } from "./wire-peers-engine";
 
-/**
- * The engine of a Device among its peers (`createPeerEngine`): the
- * engine, wired to this package's Device rows, with the devices' half
- * beside it. What the wiring decides: a Space a Host keeps is not this
- * computer's to change, a Space move takes the Commands of its runs
- * along, the Members of a Space come from its document, and a disposed
- * engine takes over no run that still moves here.
- */
-
 let a: Sandbox;
 let b: Sandbox;
-/** The engines a test made: disposed after it. */
 let engines: PeerEngine[];
 
 beforeEach(async () => {
@@ -46,7 +36,6 @@ afterEach(async () => {
 	await Promise.all([a.cleanup(), b.cleanup()]);
 });
 
-/** A command, then a Gate: the run waits with a step that has a transcript. */
 const gateFlow: Flow = {
 	version: FLOW_VERSION,
 	inputs: [],
@@ -100,7 +89,6 @@ function engineOf(
 	return engine;
 }
 
-/** A's run of `gateFlow` in its own Space, waiting at its Gate. */
 async function waitingRun(engine: PeerEngine, projectId: string) {
 	const space = engine.space(a.spaceId, NIGHT_SHIFT);
 	const { id } = await space.startRun({ projectId, flow: gateFlow });
@@ -110,7 +98,6 @@ async function waitingRun(engine: PeerEngine, projectId: string) {
 	return id;
 }
 
-/** Another Space on the Replica, as the organization plugin stores it. */
 async function otherSpace(sandbox: Sandbox, name: string): Promise<string> {
 	const id = `space-${name.toLowerCase()}`;
 	await sandbox.db
@@ -159,7 +146,6 @@ describe("a Device's engine among its peers", () => {
 		const runId = await waitingRun(engine, app.id);
 		await engine.space(a.spaceId, NIGHT_SHIFT).act(runId, { kind: "stop" });
 		const { commands } = engine.exchange;
-		// A Command for the run that moves, and one for a run that stays.
 		const moving = await commands.enqueue({
 			kind: "signal.send",
 			payload: { name: "go" },
@@ -185,8 +171,6 @@ describe("a Device's engine among its peers", () => {
 			}),
 		});
 
-		// The Walker applies a Command in the Space it names: the run's new one,
-		// as the Person who asked is named there.
 		expect(await commands.pendingFor("device-b")).toEqual([
 			{ ...moving, spaceId: platform, personId: "person-there" },
 			staying,
@@ -266,7 +250,6 @@ describe("a schedule in a Space a Host keeps", () => {
 });
 
 describe("a disposed engine", () => {
-	/** A relay whose archive answers from `files`. */
 	function relayOf(files: () => Map<string, string>): HostRelay {
 		return {
 			command: async () => {},
@@ -290,7 +273,6 @@ describe("a disposed engine", () => {
 	const fileKey = (ref: WalkRef) =>
 		ref.kind === "checkpoint" ? ref.kind : `${ref.kind}:${ref.stepId}`;
 
-	/** The types of the run's events on B, as `walker:type`. */
 	async function typesOnB(runId: string) {
 		return (
 			await b.db
@@ -320,8 +302,6 @@ describe("a disposed engine", () => {
 		await b.db.insert(project).values(row as typeof project.$inferSelect);
 		const runId = await waitingRun(engineA, projectId);
 
-		// A moves its run to B, as a move does: its walk state into the
-		// archive, then `WalkerMoved` as its last event (a fixture, past A's engine).
 		const files = new Map<string, string>();
 		const refs: WalkRef[] = [
 			{ kind: "checkpoint", spaceId: a.spaceId, runId },
@@ -360,8 +340,6 @@ describe("a disposed engine", () => {
 			cursors: {},
 			except: b.deviceId,
 		});
-		// The archive does not have the run's walk state yet: B says so, and
-		// tries again later.
 		const said = spyOn(console, "error").mockImplementation(() => {});
 		const tries = () =>
 			said.mock.calls.filter((call) =>
@@ -372,8 +350,6 @@ describe("a disposed engine", () => {
 			await waitFor(async () => tries() === 1, { label: "the first try" });
 			await before.dispose();
 
-			// Past the first wait before the next try, the disposed engine
-			// tried nothing more, though the archive has the run now.
 			archive = files;
 			await Bun.sleep(2_500);
 			expect(tries()).toBe(1);

@@ -8,23 +8,6 @@ import {
 } from "@nightshift/client";
 import { CONVERT_FORMAT_LABEL } from "@nightshift/flows";
 
-/**
- * A run's transcript as lines to read on a phone: what each agent said,
- * what its tools did, the commands and what they wrote, and what Night
- * Shift did. Pure: the
- * transcript sheet follows the run and draws these.
- */
-
-/**
- * Who a line is from:
- * - `step`: a step starts. Its text is the step's name.
- * - `agent`: what an agent said, or its report.
- * - `tools`: the tool calls an agent made in a row, in one line: "Ran 6
- *   commands · read 3 files".
- * - `command`: a command line.
- * - `output`: what a command wrote.
- * - `night-shift`: what Night Shift did: a choice, a wait, an answer.
- */
 export type TranscriptLineKind =
 	| "step"
 	| "agent"
@@ -39,17 +22,9 @@ export type TranscriptLine = {
 	text: string;
 };
 
-/** The most lines the sheet keeps: the newest ones. */
 export const MAX_LINES = 300;
-/** The most characters of one command's output: its end. */
 const MAX_OUTPUT = 2000;
 
-/**
- * Folds transcript entries, in seq order, into lines. A step's lines open
- * with its name. Text deltas of one message join into one line, the tool
- * calls in a row into one summary line, and the output of one command into
- * one line (its end, when it is long).
- */
 export function transcriptLines(
 	entries: readonly TranscriptEntry[],
 	stepLabel: (stepId: string) => string,
@@ -73,8 +48,6 @@ export function transcriptLines(
 
 	for (const entry of entries) {
 		const { event, seq, stepId } = entry;
-		// A subagent's work stays on the computer's screen; the phone shows the
-		// call that started it. Thinking stays out too: it has no case below.
 		if ("parentToolCallId" in event && event.parentToolCallId) continue;
 		if (stepId !== step) {
 			step = stepId;
@@ -86,7 +59,6 @@ export function transcriptLines(
 				break;
 			case "tool-start":
 			case "tool-end": {
-				// One line per call for now: a run of calls folds into one below.
 				const key = `tool:${stepId}:${event.toolCallId}`;
 				if (!at.has(key)) push({ key, kind: "tools", text: event.name });
 				break;
@@ -250,7 +222,6 @@ export function transcriptLines(
 				? { ...line, text: markdownPreview(line.text, 1200) }
 				: line,
 		);
-	// A step line with nothing after it says nothing.
 	const kept = shown.filter(
 		(line, index) => line.kind !== "step" || shown[index + 1]?.kind !== "step",
 	);
@@ -258,7 +229,6 @@ export function transcriptLines(
 	return kept.slice(-MAX_LINES);
 }
 
-/** A Convert step's format as a person reads it, from the id the step logged. */
 function formatLabel(format: string): string {
 	return Object.hasOwn(CONVERT_FORMAT_LABEL, format)
 		? CONVERT_FORMAT_LABEL[format as keyof typeof CONVERT_FORMAT_LABEL]

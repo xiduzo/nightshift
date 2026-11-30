@@ -1,12 +1,3 @@
-/**
- * Writes `packages/semconv` from the Weaver registry.
- *
- *   bun scripts/generate-semconv.ts
- *
- * The Weaver version is `packages/telemetry/registry/weaver-version.txt`.
- * The binary is cached under `node_modules/.cache` and is not committed.
- */
-
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { arch, platform } from "node:os";

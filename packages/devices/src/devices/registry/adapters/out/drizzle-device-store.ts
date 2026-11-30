@@ -34,7 +34,6 @@ function toRow(row: Row): DeviceRow {
 	};
 }
 
-/** The drizzle row of a `DeviceRow`: every column, with its times as dates. */
 function fromRow(row: DeviceRow): Row {
 	return {
 		...row,
@@ -44,15 +43,10 @@ function fromRow(row: DeviceRow): Row {
 	};
 }
 
-/** The engine's statements of a batch, as drizzle runs them. */
 function itemsOf(rows: RowBatch): BatchItem<"sqlite">[] {
 	return rows as unknown as BatchItem<"sqlite">[];
 }
 
-/**
- * `DeviceStore` over the `device` table (and the `run_command` rows an
- * adoption renames). `wireRegistry` builds it.
- */
 export function drizzleDeviceStore(db: Database): DeviceStore {
 	const isSelf = eq(device.self, true);
 

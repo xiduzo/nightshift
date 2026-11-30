@@ -36,7 +36,6 @@ import { formatDayTime } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
 import { WebhookAddress, webhookAddress } from "./webhook-fields";
 
-/** One webhook a schedule received. */
 export type WebhookDelivery = ScheduleSummary["deliveries"][number];
 
 const RESULT_WORDS: Record<WebhookDelivery["result"], string> = {
@@ -45,7 +44,6 @@ const RESULT_WORDS: Record<WebhookDelivery["result"], string> = {
 	refused: "Refused",
 };
 
-/** What a webhook did, in a few words: the run it started, the runs it woke. */
 function outcomeOf(delivery: WebhookDelivery): string | null {
 	const parts: string[] = [];
 	if (delivery.woke > 0) {
@@ -57,16 +55,13 @@ function outcomeOf(delivery: WebhookDelivery): string | null {
 	return parts.length > 0 ? parts.join(" ") : null;
 }
 
-/** The latest webhook, as one line of the schedule list. */
 export function LastDelivery({
 	delivery,
 	zone,
 	device,
 }: {
 	delivery: WebhookDelivery;
-	/** The schedule's clock, when it is not this computer's. */
 	zone?: string;
-	/** The computer the schedule runs on. */
 	device?: string | null;
 }) {
 	return (
@@ -92,10 +87,6 @@ export function LastDelivery({
 	);
 }
 
-/**
- * A webhook schedule's address, its secret and its latest webhooks:
- * accepted, filtered out by its rule, or refused.
- */
 export function WebhookDialog({
 	open,
 	onOpenChange,
@@ -107,7 +98,6 @@ export function WebhookDialog({
 	onOpenChange: (open: boolean) => void;
 	projectId: string;
 	schedule: ScheduleSummary | null;
-	/** The name of the computer the schedule runs on, when it names one. */
 	device?: string | undefined;
 }) {
 	const id = useId();

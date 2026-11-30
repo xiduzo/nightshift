@@ -7,12 +7,7 @@ import {
 import { Refusal } from "@nightshift/refusal";
 import type { ScheduleStore } from "../../application/ports";
 
-/** The in-memory adapter of `ScheduleStore`, with what a test seeds. */
 export type InMemoryScheduleStore = ScheduleStore & {
-	/**
-	 * Adds a project, or replaces what it has: its flows by name, and its
-	 * schedules. A project that was never added cannot be read.
-	 */
 	seed(
 		projectId: string,
 		project?: { flows?: FlowSources; schedules?: readonly Schedule[] },

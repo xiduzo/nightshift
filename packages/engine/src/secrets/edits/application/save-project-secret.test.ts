@@ -9,8 +9,6 @@ import { saveProjectSecret } from "./save-project-secret";
 
 const ADA: PersonActor = { personId: "ada", door: "session" };
 
-/** The use case saveProjectSecret, on in-memory adapters. */
-
 const PROJECT = { spaceId: "space-1", projectId: "app" };
 
 describe("saveProjectSecret", () => {
@@ -45,7 +43,6 @@ describe("saveProjectSecret", () => {
 
 test("asks flow:save of the Person, before anything else: owners, admins and members may", async () => {
 	const access = inMemoryAccess();
-	// The other ports are not there: a use of one before the check fails.
 	const act = saveProjectSecret({ access } as never);
 	expect(
 		await access.whoMay("space-1", (actor) =>

@@ -2,8 +2,6 @@ import { inMemory{{{port}}} } from "./in-memory-{{{portKebab}}}";
 import { {{{real}}} } from "./{{{realFile}}}";
 import { {{{portCamel}}}Contract } from "./{{{portKebab}}}.contract";
 
-/** The contract of `{{{port}}}`, on both adapters. */
-
 {{{portCamel}}}Contract("in memory", async () => ({
 	{{{portCamel}}}: inMemory{{{port}}}(),
 	close: async () => {},

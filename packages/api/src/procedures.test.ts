@@ -61,26 +61,8 @@ const personalSpaceId = (
 	personId: string,
 ) => testSpaces(db).personal.findPersonalSpace({ personId });
 
-/**
- * The procedures as a table: each route needs a permission, forwards to
- * one member of the daemon's services with the arguments its input gives,
- * and every error ends in the one rule at the API seam (`readable`). The
- * fake services record every call and answer anything: these tests check
- * sessions, roles and the member each route calls, not replies.
- * `contract.test.ts` checks the replies against a real engine.
- */
-
-// ---------------------------------------------------------------------------
-// The fake services: every member records its call and answers `anything`.
-
-/** One call of a service: the Space for a call of the Space view, the member, its arguments. */
 type Call = { space?: string; method: string; args: unknown[] };
 
-/**
- * A value that stands for any reply: it has every member, each a function
- * that gives it again, it iterates as nothing, spreads as nothing and
- * awaits as itself. A handler that reads a reply reads it without a throw.
- */
 const anything: unknown = new Proxy(() => {}, {
 	get(_, key) {
 		if (key === "then") return undefined;
@@ -95,13 +77,8 @@ const anything: unknown = new Proxy(() => {}, {
 	getOwnPropertyDescriptor: () => undefined,
 });
 
-/** What a fake answers for a member, when not `anything`. `undefined`: anything. */
 type Reply = (method: string, args: unknown[]) => unknown;
 
-/**
- * A service whose every member records its call under `path` and answers
- * `reply` or `anything`. A member in `given` is the test's own.
- */
 function recorder(
 	path: string[],
 	record: (method: string, args: unknown[]) => void,
@@ -123,7 +100,6 @@ function recorder(
 	});
 }
 
-/** Every service the Context has: each gets a recorder. */
 const SERVICES: Record<keyof Services, true> = {
 	devices: true,
 	exchange: true,
@@ -149,34 +125,18 @@ const SERVICES: Record<keyof Services, true> = {
 	daemon: true,
 };
 
-/** The members a test gives itself, per service, and of the Space view. */
 type Given = {
 	[K in keyof Services | "space"]?: Record<string, unknown>;
 } & { fromThisComputer?: boolean };
 
-/** The Space each run is in, for the engine's open of a run. */
 let runSpaces: Map<string, string>;
-/** The open Gates the views of each Space list, for the engine's inbox. */
 let gatesIn: Map<string, OpenGate[]>;
-/** What the fake engine's answer to a Gate (`gates.answer`) does after it records the call. */
 let onResolve: () => void;
-/** Every call of a fake service, in order. */
 let calls: Call[];
-/**
- * The knowledge door's role check, set for each request. A source route
- * checks here, before its call is recorded: the save, the
- * remove and the sync each need a different role.
- */
 let openTheSpace: (spaceId: string, need?: Permissions) => Promise<void> =
 	async () => {};
 let theSpace: string | null = null;
 
-/**
- * `knowledge.sources`, with members that answer after the role `need` allows it. The call is
- * recorded when a member (`save`, `remove`, `sync`) runs, so a refusal
- * records nothing. The object comes back at once: the handler calls the
- * member on it.
- */
 function sourcesOf(need: Permissions) {
 	return () => {
 		const allowed = (async () => {
@@ -195,7 +155,6 @@ function sourcesOf(need: Permissions) {
 	};
 }
 
-/** The fake daemon's facts: this computer is `OWNER`'s. */
 const OWNER = "ada";
 const daemonOf = (ownerId: string): Services["daemon"] => ({
 	dataDir: "/tmp",
@@ -203,10 +162,6 @@ const daemonOf = (ownerId: string): Services["daemon"] => ({
 	lease: { host: "test", pid: 1, epoch: 1, since: 0 },
 });
 
-/**
- * What each run use case of the engine needs the Person's role to allow
- * (`permissionOf`). A read and the move targets need a Member only.
- */
 const RUN_NEEDS: Record<string, Permissions> = {
 	stop: permissionOf("stop"),
 	markUseful: permissionOf("useful"),
@@ -219,13 +174,6 @@ const RUN_NEEDS: Record<string, Permissions> = {
 	signal: permissionOf("signal"),
 };
 
-/**
- * The engine's check of who may act, as the engine makes it for a
- * session: the Person's role in the run's Space, or in the Space of the
- * Space view. A run they may not see is `RunNotFound`, a role that does
- * not allow it `RoleRefusal`. The fake reads the role in the memberships
- * the request read (`access.roleIn`): the rows the engine reads.
- */
 function engineChecks(access: Context["access"]) {
 	async function may(spaceId: string, need?: Permissions) {
 		const role = await access.roleIn(spaceId);
@@ -233,7 +181,6 @@ function engineChecks(access: Context["access"]) {
 		return !need || roleAllows(role, need) ? ("yes" as const) : ("no" as const);
 	}
 	return {
-		/** The Space of the run, for a Person whose role there allows `need`. */
 		async openRun(runId: string, need?: Permissions): Promise<string> {
 			const spaceId = runSpaces.get(runId);
 			const allowed = spaceId ? await may(spaceId, need) : "not-a-member";
@@ -241,7 +188,6 @@ function engineChecks(access: Context["access"]) {
 			if (allowed === "no") throw new RoleRefusal();
 			return spaceId;
 		},
-		/** Refuses a Person whose role in the Space does not allow `need`. */
 		async openSpace(spaceId: string, need?: Permissions): Promise<void> {
 			const allowed = await may(spaceId, need);
 			if (allowed === "not-a-member") throw new SpaceNotFound();
@@ -250,20 +196,6 @@ function engineChecks(access: Context["access"]) {
 	};
 }
 
-/**
- * The context of a request with `access`, on a computer `ownerId` owns,
- * over recording services. The Space view of each Space records its
- * calls with the Space. Its starts (`startRun`, `runScheduleNow`) and the
- * pause of a schedule (`pauseScheduleTonight`, `resumeScheduleTonight`), its
- * kept values, its node memory, a project's folder and a save of schedules
- * check the Person's role first (`engineChecks`). The engine's run use cases (`Engine.runs`) check
- * who may first (`engineChecks`), then record the call as `runs.<name>`
- * with the run's Space. The engine's inbox is its own use case over the
- * database, and records each Space's list of open Gates as `listGates`.
- * Its answer to a Gate checks who may, then records the call as
- * `gates.answer`, with the run's Space. The database is real: the
- * procedures that read the Person's Spaces or Members read it.
- */
 function recording(
 	db: Context["db"],
 	access: Context["access"],
@@ -281,7 +213,6 @@ function recording(
 		const record = (method: string, args: unknown[]) => {
 			calls.push({ space: spaceId, method, args });
 		};
-		/** A member of the Space view that checks the Person's role in the Space first. */
 		const checked =
 			(method: string, need: Permissions) =>
 			async (...args: unknown[]) => {
@@ -343,7 +274,6 @@ function recording(
 				if (typeof name !== "string" || name === "then") return undefined;
 				const own = (givenRuns as Record<string, unknown> | undefined)?.[name];
 				if (own) return own;
-				// The open of a run reads it: no call to record.
 				if (name === "open") {
 					return async (
 						_actor: unknown,
@@ -407,10 +337,6 @@ function recording(
 	};
 }
 
-// ---------------------------------------------------------------------------
-// The route table.
-
-/** Who may call a route. */
 type Need =
 	| "public"
 	| "session"
@@ -418,18 +344,13 @@ type Need =
 	| Permissions
 	| { owner: true; role: Permissions };
 
-/** One route: its path, an input, who may call it, the member it calls with which arguments. */
 type Route = {
 	path: string;
 	input?: unknown;
 	needs: Need;
-	/** The members it must call (`space.flows.list`, `devices.others`). */
 	calls?: string | string[];
-	/** The arguments of the first of `calls`. */
 	args?: unknown[];
-	/** The members the route needs beyond the recorders. */
 	given?: Given;
-	/** The code the call ends in with the fakes, when not a reply. */
 	ends?: string;
 };
 
@@ -444,12 +365,10 @@ const run = { runId: "r" };
 const project = { projectId: "p1" };
 const flowRef = { ...project, name: "night" };
 const at = { spaceId: SPACE, ...project };
-/** Who asks, in which Space: the session's Person in the session's Space. */
 const ASKER = {
 	spaceId: SPACE,
 	actor: { personId: PERSON, door: "session" },
 };
-/** Who asks the engine: the session's Person, through the session's door. */
 const ASKING = { personId: PERSON, door: "session" };
 const secret = { name: "GH_TOKEN" };
 const schedule = { id: "nightly", flow: "night", cron: "0 22 * * 1-5" };
@@ -463,7 +382,6 @@ const screen = {
 	keys: { p256dh: "key", auth: "secret" },
 };
 const inEditor = { ...project, flowName: "fix", flow };
-/** One kept note and one retired note, by file and id (ADR 48). */
 const keptNote = {
 	file: "learnings/accepted/told-ada.md",
 	id: "0123456789abcdef",
@@ -477,10 +395,6 @@ const START: Permissions = { run: ["start"] };
 const ADD: Permissions = { project: ["add"] };
 const SAVE_SCHEDULES: Permissions = { schedule: ["save"] };
 
-/**
- * What a knowledge change needs the Person's role to allow. The fake
- * checks it before it records the call, as the engine's use case does.
- */
 const KNOWLEDGE_NEEDS: Record<string, Permissions> = {
 	settleLearning: START,
 	settleNote: START,
@@ -496,7 +410,6 @@ const KNOWLEDGE_NEEDS: Record<string, Permissions> = {
 	look: SAVE,
 };
 
-/** The flows of a Space view: a change checks the role, then records `flows.<name>`. */
 function flowsChecked(
 	spaceId: string,
 	checks: ReturnType<typeof engineChecks>,
@@ -529,7 +442,6 @@ function flowsChecked(
 	});
 }
 
-/** The knowledge service: a change checks the role, then records the call. */
 function knowledgeDoor(
 	given: Record<string, unknown> | undefined,
 	openSpace: (spaceId: string, need?: Permissions) => Promise<void>,
@@ -540,7 +452,6 @@ function knowledgeDoor(
 			if (typeof key !== "string" || key === "then") return undefined;
 			if (given && key in given) return given[key];
 			const need = KNOWLEDGE_NEEDS[key];
-			// A read answers at once, as the recorder does. A change checks the role first.
 			if (!need) {
 				return (...args: unknown[]) => {
 					calls.push({ method: `knowledge.${key}`, args });
@@ -559,7 +470,6 @@ const STOP: Permissions = { run: ["stop"] };
 const RESUME: Permissions = { run: ["resume"] };
 const OWNER_SAVING = { owner: true as const, role: SAVE };
 const any = expect.anything();
-/** The route's input after its schema: the fields given, and more. */
 const like = (fields: Record<string, unknown>) =>
 	expect.objectContaining(fields);
 const settingsOf = () => ({ harnesses: [], customAgents: [] });
@@ -568,7 +478,6 @@ const webSource = {
 	kit: "kit:knowledge/web" as const,
 	inputs: { urls: "https://example.org" },
 };
-/** A connection that names one server, as a test of it reads it. */
 const expandForTest = async () => ({
 	expansion: { ok: true as const, servers: { gh: server } },
 	values: [] as string[],
@@ -583,7 +492,6 @@ const agentProfile = {
 };
 const offer = { spaceId: SPACE, profile: "p-1" };
 
-/** One row: the route's path, its input, who may call it, the member it calls with which arguments, and what more it needs. */
 function route(
 	path: string,
 	input: unknown,
@@ -598,7 +506,6 @@ function route(
 // biome-ignore format: a table reads one route per line.
 const ROUTES: Route[] = [
 	route("healthCheck", undefined, "public"),
-	// Spaces and Members.
 	route("spaces.list", undefined, "session"),
 	route("spaces.switch", { spaceId: SPACE }, "session", "access.setActiveSpace", [SPACE]),
 	route("spaces.create", { name: " Platform " }, "session", "access.createSpace", ["Platform"]),
@@ -610,7 +517,6 @@ const ROUTES: Route[] = [
 	route("members.remove", { memberId: "m" }, { member: ["remove"] }, "access.members.remove", ["m"]),
 	route("invitations.get", { invitationId: "i" }, "public", undefined, undefined, { ends: "NOT_FOUND" }),
 	route("invitations.accept", { invitationId: "i" }, "session", "access.members.accept", ["i"]),
-	// Projects.
 	route("projects.list", undefined, "session", ["space.listProjects", "space.projectRuns"]),
 	route("projects.add", { repoPath: "/repo" }, { project: ["add"] }, ["space.addProject", "usage.note"], [{ repoPath: "/repo", name: undefined }]),
 	route("projects.addWithoutFolder", { name: " Leads " }, { project: ["add"] }, ["space.addProjectWithoutFolder", "usage.note"], [{ name: "Leads" }]),
@@ -629,7 +535,6 @@ const ROUTES: Route[] = [
 	route("projects.remove", project, { project: ["remove"] }, "space.removeProject", ["p1"]),
 	route("projects.rename", { ...project, name: " App " }, { project: ["add"] }, "space.renameProject", ["p1", "App"]),
 	route("projects.move", { ...project, spaceId: SPACE }, { project: ["move"] }, "space.moveProject", ["p1", SPACE]),
-	// A project's secrets, and the Space's (ADR 13, 18).
 	route("projects.secrets", project, "session", "configUse.sharedSecrets", [ASKER, project]),
 	route("projects.setSecret", { ...project, ...secret, value: "v" }, SAVE, "deviceConfig.saveProjectSecret", [ASKING, { project: at, name: "GH_TOKEN", value: "v" }]),
 	route("projects.removeSecret", { ...project, ...secret }, SAVE, "deviceConfig.removeProjectSecret", [ASKING, { project: at, name: "GH_TOKEN" }]),
@@ -641,7 +546,6 @@ const ROUTES: Route[] = [
 	route("projects.moveSecretToSpace", { ...secret, from: "personal" }, OWNER_SAVING, "deviceConfig.moveSecretToSpace", [ASKING, { name: "GH_TOKEN", from: "personal", spaceId: SPACE }]),
 	route("projects.moveSecretFromSpace", { ...secret, to: "personal" }, OWNER_SAVING, "deviceConfig.moveSecretFromSpace", [ASKING, { spaceId: SPACE, name: "GH_TOKEN", to: "personal" }]),
 	route("projects.moveSecretFromDevice", { ...project, ...secret, deviceId: "laptop" }, OWNER_SAVING, "devices.moveSecretOn", ["laptop", "GH_TOKEN", { to: "project", ...at }]),
-	// Knowledge (ADR 4).
 	route("knowledge.get", project, "session", ["space.listProjects", "knowledge.sources"]),
 	route("knowledge.review", project, "session", "knowledge.review", [{ projectId: "p1", space: any }]),
 	route("knowledge.files", project, "session", "knowledge.listing", ["p1"]),
@@ -672,7 +576,6 @@ const ROUTES: Route[] = [
 	route("knowledge.setReader", { ...project, reader: { kind: "jina" } }, START, "knowledge.setReader", [ASKING, { spaceId: SPACE, projectId: "p1", setting: { kind: "jina" } }]),
 	route("knowledge.look", { ...project, urls: ["https://example.com/docs/"] }, SAVE, "knowledge.look", [ASKING, { spaceId: SPACE, projectId: "p1", urls: ["https://example.com/docs/"] }]),
 	route("knowledge.use", project, "session", "knowledge.use", ["p1"]),
-	// Flows.
 	route("flows.list", project, "session", "space.flows.list", ["p1"]),
 	route("flows.get", flowRef, "session", "space.flows.get", ["p1", "night"]),
 	route("flows.map", project, "session", "space.flows.map", ["p1"]),
@@ -690,24 +593,20 @@ const ROUTES: Route[] = [
 	route("flows.export", flowRef, "session", "space.flows.export", ["p1", "night"]),
 	route("flows.import", { ...flowRef, json: "{}" }, SAVE, "space.flows.import", ["p1", "night", "{}", { agents: [] }]),
 	route("flows.copy", { ...flowRef, toProjectId: "p2", as: "copy" }, SAVE, "space.flows.copy", ["p1", "night", { projectId: "p2", name: "copy" }]),
-	// Gates: the Needs-you inbox.
 	route("gates.list", undefined, "session"),
 	route("gates.answered", undefined, "session"),
 	route("gates.resolve", { ...run, stepId: "s", choice: "yes" }, { gate: ["resolve"] }, "space.gates.answer", [ASKING, { runId: "r", stepId: "s", choice: "yes", via: "_OTHER" }]),
-	// The assistant.
 	route("assistant.agents", undefined, "owner", undefined, undefined, { given: { assistant: { agents: () => [] } } }),
 	route("assistant.check", { agent: "builder" }, "owner", undefined, undefined, { given: { assistant: { check: async () => ({ id: "builder", ok: true, ms: 1, answers: null, problem: null }) } } }),
 	route("assistant.suggest", { ...inEditor, kind: "prompt", nodeId: "agent" }, "owner", "assistant.suggest", [like({ kind: "prompt", nodeId: "agent" }), any, { spaceId: SPACE, personId: PERSON }]),
 	route("assistant.chat", { ...inEditor, message: "Hi." }, "owner", "assistant.chat", [like({ message: "Hi." }), any, { spaceId: SPACE, personId: PERSON }]),
 	route("assistant.explain", run, RESUME, "assistant.explain", [{ runId: "r" }, any, { spaceId: SPACE, personId: PERSON }]),
-	// Schedules.
 	route("schedules.list", project, "session", "space.listSchedules", ["p1"]),
 	route("schedules.save", { ...project, schedules: [schedule] }, { owner: true, role: SAVE_SCHEDULES }, "space.saveSchedules", ["p1", [like(schedule)], undefined]),
 	route("schedules.pauseTonight", one, STOP, "space.pauseScheduleTonight", ["p1", "nightly"]),
 	route("schedules.resumeTonight", one, STOP, "space.resumeScheduleTonight", ["p1", "nightly"]),
 	route("schedules.runNow", one, START, "space.runScheduleNow", ["p1", "nightly"]),
 	route("schedules.preview", { cron: "0 22 * * 1-5" }, "session", "space.previewCron", [{ cron: "0 22 * * 1-5" }]),
-	// Runs. A procedure keyed by a run id goes to the run's own Space.
 	route("runs.placements", project, "session", "space.listPlacements", ["p1"]),
 	route("runs.list", { projectId: "p1", limit: 10 }, "session", "space.listRuns", [{ projectId: "p1", limit: 10 }]),
 	route("runs.get", run, "session", "space.runs.get", [ASKING, run]),
@@ -730,7 +629,6 @@ const ROUTES: Route[] = [
 	route("runs.watch", run, "session", "space.runs.watch", [ASKING, { ...run, signal: any }]),
 	route("runs.signal", { ...run, name: "go" }, { signal: ["send"] }, "space.runs.signal", [ASKING, { ...run, name: "go" }]),
 	route("runs.takeOver", run, RESUME, "space.runs.takeOver", [ASKING, run]),
-	// Notifications: the Person's own.
 	route("notifications.watch", undefined, "session", "notifications.watch", [PERSON, any, { here: false, phone: false }]),
 	route("notifications.settings.get", undefined, "session", "notifications.settings.get", [ASKING]),
 	route("notifications.settings.save", { holdMinutes: 5 }, "session", "notifications.settings.save", [ASKING, { holdMinutes: 5 }]),
@@ -738,12 +636,9 @@ const ROUTES: Route[] = [
 	route("notifications.targets.register", screen, "session", "notifications.targets.register", [ASKING, like(screen), `session-${PERSON}`]),
 	route("notifications.targets.remove", { id: "t1" }, "session", "notifications.targets.remove", [ASKING, "t1"]),
 	route("notifications.webPush.key", undefined, "session", "notifications.webPush.publicKey", []),
-	// The dashboard.
 	route("dashboard.summary", { everySpace: false }, "session", "engine.dashboard.readSpacesDashboard", [ASKING, like({ spaceIds: [SPACE], timeZone: "UTC" })]),
 	route("dashboard.changes", { ...project, flowName: "night", nights: 7, timeZone: "UTC" }, "session", ["engine.dashboard.readFlowChanges", "knowledge.noteMoments"], [ASKING, like({ spaceId: SPACE, projectId: "p1", name: "night", nights: 7, timeZone: "UTC" })]),
 	route("dashboard.spend", { timeZone: "UTC" }, "session", "engine.dashboard.readSpaceSpend", [ASKING, like({ spaceId: SPACE, timeZone: "UTC" })]),
-	// This computer's own configuration: its owner's.
-	// The decider of new nodes shows its effective default: the TypeSafe key decides it.
 	route("settings.get", undefined, "owner", ["deviceConfig.viewSettings", "connections.secretSource"], [ASKING]),
 	route("settings.save", {}, "owner", ["deviceConfig.saveSettings", "connections.secretSource"], [ASKING, {}]),
 	route("usage.outbox", undefined, "owner", "usage.outbox", []),
@@ -791,7 +686,6 @@ const ROUTES: Route[] = [
 	route("profiles.list", undefined, "owner", "configUse.profiles", [ASKER]),
 	route("profiles.save", agentProfile, "owner", "deviceConfig.saveProfile", [ASKING, { profile: like({ name: "fast" }) }]),
 	route("profiles.remove", { id: "p-1" }, "owner", "deviceConfig.removeProfile", [ASKING, { id: "p-1" }]),
-	// Devices, Offers, the owner's sign-in.
 	route("offers.list", undefined, "owner", ["offers.list", "offers.spaces"], []),
 	route("offers.make", { ...offer, permissionCap: "acceptEdits", sessionCap: 1 }, "owner", "offers.make", [{ ...offer, permissionCap: "acceptEdits", sessionCap: 1 }, PERSON]),
 	route("offers.withdraw", offer, "owner", "offers.withdraw", [offer, PERSON]),
@@ -815,7 +709,6 @@ const ROUTES: Route[] = [
 	route("account.setLogin", { email: "ada@example.com", password: "a-long-password" }, "owner", "setLogin", [PERSON, like({ email: "ada@example.com" })], { given: { fromThisComputer: true } }),
 ];
 
-/** The procedure at `path` of the router. */
 function procedureAt(path: string): AnyProcedure {
 	const found = path
 		.split(".")
@@ -827,7 +720,6 @@ function procedureAt(path: string): AnyProcedure {
 	return found;
 }
 
-/** Every procedure of the router, by its path, the peer protocol left out: `@nightshift/devices` tests it. */
 function screenProcedures(
 	router: Record<string, unknown>,
 	prefix: string[] = [],
@@ -850,7 +742,6 @@ function screenProcedures(
 	});
 }
 
-/** The record a route's `calls` entry names. */
 function expected(member: string, args?: unknown[]): Call {
 	const record: Call = member.startsWith("space.")
 		? { space: SPACE, method: member.slice("space.".length), args: any }
@@ -858,7 +749,6 @@ function expected(member: string, args?: unknown[]): Call {
 	return args ? { ...record, args } : record;
 }
 
-/** Who calls: nobody, a Device, or a Person with a role in the Space who owns this computer or not. */
 type Caller =
 	| { kind: "signed-out" }
 	| { kind: "device-key" }
@@ -878,7 +768,6 @@ const CALLERS: { name: string; caller: Caller }[] = [
 	{ name: "the owner", caller: { kind: "person", role: "owner", owner: true } },
 ];
 
-/** Whether `caller` may call a route that needs `need`. */
 function allowed(need: Need, caller: Caller): boolean {
 	if (need === "public") return true;
 	if (caller.kind !== "person") return false;
@@ -890,12 +779,10 @@ function allowed(need: Need, caller: Caller): boolean {
 	return roleAllows(caller.role, need as Permissions);
 }
 
-/** The refusal `caller` gets from a route it may not call. */
 function refusalFor(caller: Caller): string {
 	return caller.kind === "person" ? "FORBIDDEN" : "UNAUTHORIZED";
 }
 
-/** The request of `caller`, over recording services, with the route's own fakes. */
 function contextOf(db: Context["db"], caller: Caller, given?: Given): Context {
 	const signedOut = {
 		...accessAs({ personId: "nobody", spaceId: SPACE, role: "viewer" }),
@@ -935,18 +822,14 @@ function contextOf(db: Context["db"], caller: Caller, given?: Given): Context {
 	);
 }
 
-/** Calls the route and drains a stream it returns, so a streaming body runs. */
 async function callRoute(route: Route, context: Context): Promise<unknown> {
 	const result = await call(procedureAt(route.path), route.input, { context });
 	if (result && typeof result === "object" && Symbol.asyncIterator in result) {
 		for await (const _ of result as AsyncIterable<unknown>) {
-			// The fake stream has no items.
 		}
 	}
 	return result;
 }
-
-// ---------------------------------------------------------------------------
 
 let sandbox: AuthSandbox;
 beforeEach(async () => {
@@ -958,8 +841,6 @@ beforeEach(async () => {
 });
 afterEach(() => sandbox.cleanup());
 
-// The fake services answer anything: these tests check sessions, roles and
-// the member each route calls, not replies. contract.test.ts checks the replies.
 let quiet: () => void;
 beforeAll(() => {
 	quiet = onOutputMismatch(() => {});
@@ -976,7 +857,6 @@ async function errorOf(promise: Promise<unknown>): Promise<string> {
 	throw new Error("The call did not fail.");
 }
 
-/** The refusal a call ends in: its code, whether the procedure declares it, and its message. */
 async function refusalOf(
 	promise: Promise<unknown>,
 ): Promise<{ code: string; defined: boolean; message: string }> {
@@ -1024,7 +904,6 @@ describe("every route", () => {
 							`${route.path} should refuse ${name} with ${refusalFor(caller)}, ended in ${outcome}.`,
 						);
 					}
-					// A refused call reaches no service. A project's procedure reads the Space's projects first.
 					expect(
 						calls.filter((call) => call.method !== "listProjects"),
 						route.path,
@@ -1034,7 +913,6 @@ describe("every route", () => {
 					expect(outcome, route.path).toBe(route.ends ?? "ok");
 				}
 			}
-			// The table is not all one way: a caller is let in somewhere and refused somewhere.
 			if (caller.kind === "person") expect(passed.length).toBeGreaterThan(0);
 			if (caller.kind !== "person" || !caller.owner) {
 				expect(refused.length).toBeGreaterThan(0);
@@ -1085,7 +963,6 @@ describe("every route", () => {
 		for (const route of forwarding) {
 			calls = [];
 			await callRoute(route, contextOf(sandbox.db, owner));
-			// The one call. A project's procedure reads the Space's projects first.
 			const made = calls.filter((c) => c.method !== "listProjects");
 			if (made.length !== 1) {
 				extra.push(`${route.path}: ${made.map((c) => c.method).join(", ")}`);
@@ -1136,7 +1013,6 @@ describe("a procedure keyed by a project", () => {
 
 	test("the engine refuses a role after the project is known", async () => {
 		const context = contextOf(sandbox.db, viewer, { space: projects });
-		// A project the Space does not have is not found, before the role.
 		expect(
 			await errorOf(
 				call(
@@ -1146,7 +1022,6 @@ describe("a procedure keyed by a project", () => {
 				),
 			),
 		).toBe("NOT_FOUND");
-		// The project is known. The engine then refuses, and the change is not made.
 		expect(
 			await errorOf(
 				call(
@@ -1174,15 +1049,6 @@ describe("a procedure keyed by a project", () => {
 	});
 });
 
-// ---------------------------------------------------------------------------
-// With real sessions: what the table cannot say. A Space of Ada's with Bob as
-// member and Cy as viewer; each session is in it.
-
-/**
- * A request from another computer, with these headers (none: signed out),
- * on a Host with `policy`, on a computer `ownerId` owns, with the recording
- * services and the test's own `given`.
- */
 async function contextFor(
 	headers: Headers | null,
 	options: {
@@ -1233,7 +1099,6 @@ async function platform() {
 	return { ada, bob, cy, spaceId: space.id };
 }
 
-/** The Space and member of each call of a Space view, in order. */
 const seen = () =>
 	calls.filter((c) => c.space).map(({ space, method }) => ({ space, method }));
 
@@ -1246,12 +1111,8 @@ describe("sessions", () => {
 		const member = await contextFor(bob.headers);
 		await call(appRouter.runs.start, start, { context: member });
 		expect(seen().at(-1)).toEqual({ space: spaceId, method: "startRun" });
-		// The run is started by Bob: commits in it are in his name.
 		expect(calls.at(-1)?.args).toEqual([{ ...start, startedBy: bob.userId }]);
-		// The session and its Person, then the memberships. It was 7.
 		expect(statements()).toBe(3);
-		// The inbox of every Space: the roles come with the Spaces, not 4
-		// statements more per Space.
 		await call(appRouter.gates.list, undefined, { context: member });
 		expect(statements()).toBe(4);
 	});
@@ -1260,7 +1121,6 @@ describe("sessions", () => {
 		const { spaceId } = await platform();
 		const dee = await sandbox.signUp("Dee");
 		const own = (await personalSpaceId(sandbox.db, dee.userId)) ?? "";
-		// A session that names a Space of others.
 		await sandbox.db.$client.execute({
 			sql: "UPDATE session SET active_organization_id = ? WHERE user_id = ?",
 			args: [spaceId, dee.userId],
@@ -1289,7 +1149,6 @@ describe("sessions", () => {
 		context = await contextFor(ada.headers);
 		expect(context.access.spaceId).toBe(personal);
 
-		// Not a Space of Dee's.
 		const theirs = await contextFor(dee.headers);
 		await expect(
 			call(appRouter.spaces.switch, { spaceId }, { context: theirs }),
@@ -1320,7 +1179,6 @@ describe("sessions", () => {
 		const { ada, bob, spaceId } = await platform();
 		const move = { projectId: "p1", spaceId };
 
-		// Ada owns her personal Space and Platform: she may.
 		const personal = (await personalSpaceId(sandbox.db, ada.userId)) ?? "";
 		const owner = await contextFor(ada.headers);
 		await call(
@@ -1333,7 +1191,6 @@ describe("sessions", () => {
 		});
 		expect(seen().at(-1)).toEqual({ space: personal, method: "moveProject" });
 
-		// Bob is only a member of Platform: moving into it from his own Space is refused.
 		const bobsOwn = (await personalSpaceId(sandbox.db, bob.userId)) ?? "";
 		const member = await contextFor(bob.headers);
 		await call(
@@ -1348,7 +1205,6 @@ describe("sessions", () => {
 				}),
 			),
 		).toBe("FORBIDDEN");
-		// And out of Platform too: a member may not move.
 		await call(appRouter.spaces.switch, { spaceId }, { context: member });
 		expect(
 			await errorOf(
@@ -1365,7 +1221,6 @@ describe("sessions", () => {
 	test("the engine's refusals of a schedule's pause keep the words the API gave", async () => {
 		const { bob, cy, spaceId } = await platform();
 		const nightly = { projectId: "p1", scheduleId: "nightly" };
-		// Cy is a viewer: her role does not allow stopping runs.
 		const viewer = await contextFor(cy.headers);
 		for (const pause of [
 			appRouter.schedules.pauseTonight,
@@ -1382,14 +1237,12 @@ describe("sessions", () => {
 		}
 		expect(seen()).toEqual([]);
 
-		// Bob is a member: he may.
 		const member = await contextFor(bob.headers);
 		await call(appRouter.schedules.pauseTonight, nightly, { context: member });
 		expect(seen()).toEqual([
 			{ space: spaceId, method: "pauseScheduleTonight" },
 		]);
 
-		// A Space the Person is no longer a Member of is not found.
 		const gone = await contextFor(bob.headers, {
 			given: {
 				space: {
@@ -1447,7 +1300,6 @@ describe("Members", () => {
 			["carol@example.com", "member"],
 		]);
 
-		// The link's page, before anyone signs in.
 		const anonymous = await contextFor(null);
 		expect(
 			await call(
@@ -1566,11 +1418,9 @@ describe("a Host that requires two-factor sign-in", () => {
 		).toEqual({
 			signedIn: true,
 			person: { name: "Ada", email: "ada@example.com" },
-			// Nothing about this Night Shift before the second factor.
 			version: null,
 			thisComputer: false,
 			hasPassword: true,
-			// How long a trusted browser skips the code: the rule of auth, not a copy.
 			twoFactor: {
 				enabled: false,
 				required: true,
@@ -1641,7 +1491,6 @@ describe("a Host that requires two-factor sign-in", () => {
 });
 
 describe("a streaming procedure", () => {
-	/** The error `devices.join` ends in after its code, when the join throws `thrown`. */
 	async function joinEndsIn(
 		thrown: Error,
 	): Promise<ORPCError<string, unknown>> {
@@ -1728,13 +1577,10 @@ describe("a streaming procedure", () => {
 			},
 		});
 		const input = { url: "https://studio.example.com", role: "guest" as const };
-		// The stream ends: its signal ends with it.
 		const ended = await call(appRouter.devices.join, input, { context });
 		for await (const _ of ended) {
-			// One item.
 		}
 		expect(signals[0]?.aborted).toBe(true);
-		// The client goes away: the signal ends before the stream does.
 		const client = new AbortController();
 		const left = await call(appRouter.devices.join, input, {
 			context,
@@ -1783,7 +1629,6 @@ describe("the owner's own sign-in", () => {
 });
 
 describe("a run opened by its id", () => {
-	/** Platform's run, and Bob, Cy and Dee each in their personal Space. */
 	async function aRunOfPlatform() {
 		const people = await platform();
 		const dee = await sandbox.signUp("Dee");
@@ -1798,12 +1643,10 @@ describe("a run opened by its id", () => {
 		return { ...people, dee };
 	}
 
-	/** Reads the run, follows it to its end and stops it: one call each. */
 	async function readFollowStop(context: Context, runId: string) {
 		await call(appRouter.runs.get, { runId }, { context });
 		const followed = await call(appRouter.runs.watch, { runId }, { context });
 		for await (const _ of followed) {
-			// The fake run has no items.
 		}
 		await call(appRouter.runs.stop, { runId, when: "now" }, { context });
 	}
@@ -1815,7 +1658,6 @@ describe("a run opened by its id", () => {
 		expect(own).not.toBe(spaceId);
 
 		await readFollowStop(context, "platform-run");
-		// "Move to…" lists the Devices as the run's own Space sees them.
 		await call(
 			appRouter.runs.moveTargets,
 			{ runId: "platform-run" },
@@ -1827,7 +1669,6 @@ describe("a run opened by its id", () => {
 			{ space: spaceId, method: "runs.stop" },
 			{ space: spaceId, method: "runs.moveTargets" },
 		]);
-		// The session still works in its own Space, and lists stay there.
 		expect((await contextFor(bob.headers)).access.spaceId).toBe(own);
 		await call(appRouter.runs.list, undefined, { context });
 		expect(seen().at(-1)).toEqual({ space: own, method: "listRuns" });
@@ -1838,7 +1679,6 @@ describe("a run opened by its id", () => {
 		const context = await contextFor(bob.headers);
 		const statements = sandbox.countStatements();
 		await readFollowStop(context, "platform-run");
-		// The fake engine reads nothing: no statement for the role either.
 		expect(statements()).toBe(0);
 	});
 
@@ -1868,7 +1708,6 @@ describe("a run opened by its id", () => {
 	test("reads a step's transcript until the caller goes away, and refuses a step it cannot find in its own words", async () => {
 		const owner: Caller = { kind: "person", role: "owner", owner: true };
 		const wanted = { runId: "r", stepId: "s" };
-		// A read that waits, as for a Host that is away: what came, cut.
 		let started = () => {};
 		const reading = new Promise<void>((resolve) => {
 			started = resolve;
@@ -1899,7 +1738,6 @@ describe("a run opened by its id", () => {
 		await reading;
 		away.abort();
 		expect(await read).toEqual({ entries: [], holds: "cut" });
-		// Not a missing route: the declared NOT_FOUND, in the words of the step.
 		const words = "Night Shift cannot find this step of the run.";
 		const unknown = contextOf(sandbox.db, owner, {
 			engine: {
@@ -1944,7 +1782,6 @@ describe("a run opened by its id", () => {
 
 	test("outside a procedure (a run's file), refuses with the same code, status and words", async () => {
 		const { bob, cy, dee, spaceId } = await aRunOfPlatform();
-		/** The run's export for a request with these headers, on a Host with `policy`. */
 		const exportFor = async (headers: Headers | null, policy = OPEN_HOST) => {
 			const context = await contextFor(headers, { policy });
 			return runAccess(
@@ -1953,7 +1790,6 @@ describe("a run opened by its id", () => {
 				{ run: ["export"] },
 			);
 		};
-		// The words of a procedure's refusal in the same case.
 		const procedureSays = async (headers: Headers) =>
 			(
 				await refusalOf(
@@ -1993,7 +1829,6 @@ describe("a run opened by its id", () => {
 	});
 });
 
-/** An open Gate of a run in a Space, opened at `openedAt`. */
 function openGate(spaceId: string, runId: string, openedAt: number): OpenGate {
 	return {
 		spaceId,
@@ -2026,15 +1861,12 @@ function openGate(spaceId: string, runId: string, openedAt: number): OpenGate {
 }
 
 describe("the Needs-you inbox", () => {
-	// The inbox rule (which Spaces, the order, who may answer) is the
-	// engine's `listInbox`, tested there. This is the session's Person.
 	test("lists the inbox of the session's Person, not only their active Space", async () => {
 		const { ada, spaceId } = await platform();
 		const personal = (await personalSpaceId(sandbox.db, ada.userId)) ?? "";
 		gatesIn.set(spaceId, [openGate(spaceId, "platform-run", 20)]);
 		gatesIn.set(personal, [openGate(personal, "ada-run", 10)]);
 
-		// Ada works in Platform; her inbox has her personal Space's Gate too.
 		const context = await contextFor(ada.headers);
 		expect(context.access.spaceId).toBe(spaceId);
 		const listed = await call(appRouter.gates.list, undefined, { context });
@@ -2056,12 +1888,10 @@ describe("the Needs-you inbox", () => {
 		const answer = { runId: "ada-run", stepId: "step-1", choice: "yes" };
 		await call(appRouter.gates.resolve, answer, { context });
 		expect(seen()).toEqual([{ space: personal, method: "gates.answer" }]);
-		// Bound to its run and step, as the session's Person.
 		expect(calls.at(-1)?.args).toEqual([
 			{ personId: ada.userId, door: "session" },
 			{ ...answer, via: "_OTHER" },
 		]);
-		// The session still works in Platform.
 		expect((await contextFor(ada.headers)).access.spaceId).toBe(spaceId);
 	});
 
@@ -2071,7 +1901,6 @@ describe("the Needs-you inbox", () => {
 		runSpaces.set("platform-run", spaceId);
 		const answer = { runId: "platform-run", stepId: "s", choice: "yes" };
 
-		// Not a member: the same answer as a run that does not exist.
 		const outsider = await contextFor(dee.headers);
 		expect(
 			await errorOf(
@@ -2088,7 +1917,6 @@ describe("the Needs-you inbox", () => {
 			),
 		).toBe("NOT_FOUND");
 
-		// A viewer of the Space.
 		const viewer = await contextFor(cy.headers);
 		expect(
 			await errorOf(call(appRouter.gates.resolve, answer, { context: viewer })),
@@ -2101,9 +1929,6 @@ describe("the Needs-you inbox", () => {
 		for (const runId of ["marked-run", "plain-run", "closed-run"]) {
 			runSpaces.set(runId, spaceId);
 		}
-		// The rule is the engine's (`answerGate`, tested there): a Gate not
-		// marked for the lock screen needs the app, a Gate that is not open
-		// is closed.
 		onResolve = () => {
 			const request = calls.at(-1)?.args[1] as { runId: string } | undefined;
 			if (request?.runId === "plain-run") throw new NeedsApp();
@@ -2156,7 +1981,6 @@ describe("the Needs-you inbox", () => {
 			message: "This Gate does not wait anymore.",
 		});
 
-		// From the app, the answer goes without a place.
 		const { via: _via, ...inApp } = fromLockScreen("marked-run");
 		await call(appRouter.gates.resolve, inApp, { context });
 		expect(calls.at(-1)?.args).toEqual([
@@ -2347,9 +2171,6 @@ describe("the error rule at the API seam", () => {
 		expect(readable(declared, ["gates", "resolve"])).toBe(declared);
 	});
 
-	// What a procedure does not find is a refusal of kind not-found. The
-	// answer that goes over the wire is the plain NOT_FOUND (404) with the
-	// procedure's own words, not a declared error: a screen reads the same.
 	const owner: Caller = { kind: "person", role: "owner", owner: true };
 	const notFound: {
 		path: string;

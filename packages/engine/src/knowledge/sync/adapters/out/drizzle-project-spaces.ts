@@ -3,7 +3,6 @@ import { organization, project } from "@nightshift/db/schema";
 import { eq } from "drizzle-orm";
 import type { ProjectSpaces } from "../../application/ports";
 
-/** The Spaces of the Projects over the database: the `project` and `organization` rows. */
 export function drizzleProjectSpaces(db: Database): ProjectSpaces {
 	return {
 		async spaceOf(projectId) {

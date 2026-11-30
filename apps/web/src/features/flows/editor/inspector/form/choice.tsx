@@ -12,7 +12,6 @@ export type Choice<T extends string> = {
 	disabled?: boolean;
 };
 
-/** One of a few choices, side by side. A click on the chosen one keeps it. */
 export function ChoiceToggle<T extends string>({
 	label,
 	describedBy,
@@ -21,13 +20,11 @@ export function ChoiceToggle<T extends string>({
 	choices,
 	onChange,
 }: {
-	/** What a screen reader calls the group. */
 	label: string;
 	describedBy?: string;
 	className?: string;
 	value: T;
 	choices: readonly Choice<T>[];
-	/** Not called for the chosen one. */
 	onChange: (value: T) => void;
 }) {
 	return (
@@ -58,7 +55,6 @@ export function ChoiceToggle<T extends string>({
 	);
 }
 
-/** A labelled `ChoiceToggle`. A screen reader reads its hint or its error with it. */
 export function ChoiceField<T extends string>({
 	id,
 	label,

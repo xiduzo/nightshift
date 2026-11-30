@@ -11,8 +11,6 @@ import {
 	testLocalSession,
 } from "../testing/wires";
 
-/** The access of one request: read once, decided in memory. */
-
 let sandbox: AuthSandbox;
 beforeEach(async () => {
 	sandbox = await createAuthSandbox();
@@ -23,7 +21,6 @@ describe("requestAccess", () => {
 	test("a request from this computer reads the session and the memberships once, and decides in memory", async () => {
 		const person = await testLocalPerson(sandbox.db);
 		const local = testLocalSession(sandbox.auth, sandbox.db, person.userId);
-		// The first request finds the local session.
 		await testRequestAccess(sandbox.auth, sandbox.db, new Headers(), local);
 
 		const statements = sandbox.countStatements();
@@ -36,7 +33,6 @@ describe("requestAccess", () => {
 		expect(access.spaceId).toBe(person.spaceId);
 		expect(await access.can({ run: ["start"] })).toBe(true);
 		expect(await access.can({ gate: ["resolve"] }, person.spaceId)).toBe(true);
-		// The session and its Person, then the memberships. It was 13.
 		expect(statements()).toBe(3);
 	});
 });

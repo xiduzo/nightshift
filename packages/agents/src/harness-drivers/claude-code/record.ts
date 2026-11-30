@@ -3,7 +3,6 @@ import { baseCheck, type CliCheck, probe } from "../../doctor";
 import { CLAUDE_CODE_FACTS } from "../facts-table";
 import type { HarnessAdapter } from "../harness-record";
 
-/** The version, and whose Claude login it uses (`claude auth status --json`). */
 async function claudeCheck(bin: string): Promise<CliCheck> {
 	const { resolved, ...check } = await baseCheck(bin, "Claude Code");
 	if (!resolved || check.problem) return check;
@@ -38,15 +37,10 @@ async function claudeCheck(bin: string): Promise<CliCheck> {
 			facts,
 		};
 	} catch {
-		// An older Claude Code without `auth status --json`: the version is enough.
 		return check;
 	}
 }
 
-/**
- * The models `@tanstack/ai-claude-code` knows. A copy, so the registry does
- * not load the adapter: the type fails when the package's list changes.
- */
 const MODELS = [
 	"claude-opus-4-8",
 	"claude-opus-4-7",
@@ -58,7 +52,6 @@ const MODELS = [
 	"haiku",
 ] as const satisfies typeof CLAUDE_CODE_MODELS;
 
-/** Claude Code in the harness registry. */
 export const CLAUDE_CODE_ADAPTER: HarnessAdapter = {
 	...CLAUDE_CODE_FACTS,
 	models: MODELS,

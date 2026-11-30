@@ -2,15 +2,8 @@ import { type Permissions, roleAllows } from "@nightshift/auth";
 import type { PersonActor } from "../../../contract";
 import type { SpaceMembers } from "../../application/ports";
 
-/** Where a Member is written: the `member` rows of this Replica, or the Members of the Space document. */
 export type MemberSource = "replica" | "document";
 
-/**
- * The Members of Spaces in memory, with the roles of `@nightshift/auth`
- * (`roleAllows`). The rows of the Replica and the Space document are two
- * lists, so a test can make the doors differ. A test adds a Member
- * (`join`).
- */
 export function inMemorySpaceMembers() {
 	const lists: Record<MemberSource, Map<string, Map<string, string>>> = {
 		replica: new Map(),
@@ -20,7 +13,6 @@ export function inMemorySpaceMembers() {
 		Object.keys(need).length === 0 || roleAllows(role, need);
 
 	const twin = {
-		/** Makes the Person a Member of the Space with `role`, in the rows, the document or both. */
 		join(
 			spaceId: string,
 			personId: string,

@@ -3,8 +3,6 @@ import { Refusal } from "@nightshift/refusal";
 import { registryPorts } from "../test-support";
 import { joinDevice } from "./join-device";
 
-/** The use case joinDevice, over a database in memory. */
-
 const macbook = {
 	id: "device-b",
 	name: "MacBook",

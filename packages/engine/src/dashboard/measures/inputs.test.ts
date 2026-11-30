@@ -33,13 +33,6 @@ import {
 } from "./domain/runs";
 import { type AnswerCostIn, HELP_AGENTS } from "./domain/spend-types";
 
-/*
- * The dashboard's rules declare the shapes and the few values they read
- * of the runs (G1 of the hexagon series). This holds both sides to one
- * meaning: the same values, the same answers, and types that fit.
- */
-
-/** True only when A and B are the same type. */
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 const same = <T extends true>(_proof?: T) => true;
 

@@ -16,19 +16,11 @@ export type CloseNoticePorts = {
 	targets: Pick<PushTargets, "byIds">;
 	pushes: Pushes;
 	now(): number;
-	/** Where a push or a withdraw that did not go out is told. */
 	onError(message: string, error: unknown): void;
 };
 
-/** The event of the key, in its Space. */
 export type CloseNotice = { spaceId: string; key: string };
 
-/**
- * A Gate closed, or a device wait is over: withdraw it everywhere, and
- * drop what still waits. The open pages of the Space's audience first,
- * then each push that went out or waits, then each "N Gates wait for you"
- * push whose last Gate just closed.
- */
 export const closeNotice =
 	(ports: CloseNoticePorts) =>
 	async ({ spaceId, key }: CloseNotice): Promise<void> => {
@@ -45,7 +37,6 @@ export const closeNotice =
 		}
 	};
 
-/** Takes the push of the key back from each target of the ids. */
 async function withdrawFrom(
 	ports: CloseNoticePorts,
 	ids: string[],

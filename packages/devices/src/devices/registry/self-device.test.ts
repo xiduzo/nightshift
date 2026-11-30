@@ -19,11 +19,9 @@ afterEach(async () => {
 
 const host = { name: "studio", platform: "linux" };
 
-/** This computer's Device, as a start of Night Shift finds it. */
 const selfDevice = () =>
 	wireRegistry({ db: sandbox.db }).ensureSelfDevice({ host });
 
-/** This install becomes the Device its home Host knows, without a log of Devices. */
 const adopt = (deviceId: string, lastSeq?: number) =>
 	wireRegistry({ db: sandbox.db })
 		.paired({

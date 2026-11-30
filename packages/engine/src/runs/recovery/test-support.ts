@@ -18,12 +18,9 @@ import { drizzleWaits } from "./adapters/out/drizzle-waits";
 import { inMemoryRecoveryPorts } from "./adapters/out/in-memory-neighbours";
 import type { OpenWork } from "./application/ports";
 
-/** The Walker of the runs of this computer. */
 export const HERE = "this-computer";
-/** The Device that walks the runs a test puts elsewhere. */
 export const FAR = "device-far";
 
-/** The flow of each run: one agent node, the step `s1` of a test. */
 const FLOW = JSON.stringify({
 	version: FLOW_VERSION,
 	start: "a",
@@ -31,7 +28,6 @@ const FLOW = JSON.stringify({
 	edges: [],
 });
 
-/** One event of a run's log, as a test writes it. */
 export type EventSpec = {
 	type: EngineEventType;
 	payload: unknown;
@@ -39,7 +35,6 @@ export type EventSpec = {
 	sessionId?: string | null;
 };
 
-/** Appends one event to a run's log, as its Walker. */
 function put(db: Database, runId: string, e: EventSpec, walkerId: string) {
 	return appendEvent(
 		db,
@@ -54,7 +49,6 @@ function put(db: Database, runId: string, e: EventSpec, walkerId: string) {
 	);
 }
 
-/** A database in memory with two projects, and the run log of this computer: what recovery's stores stand on. */
 export async function recoveryGround() {
 	const db = await migratedDb();
 	const spaceId = await localSpaceId(db);
@@ -63,15 +57,12 @@ export async function recoveryGround() {
 		{ id: "project-2", spaceId, name: "two", folder: false },
 	]);
 	const log = createRunLog(db, { walkerId: HERE, dataDir: "/nowhere" });
-	/** The runs that let go of what they hold, in order. */
 	const letGone: string[] = [];
 	return {
-		/** What the two stores stand on. */
 		deps: {
 			db,
 			log,
 			bus: createRunBus(),
-			// The snapshot as stored. The engine reads it with `parseRunFlow`.
 			flowOf: (row) => JSON.parse(row.flow),
 			calledFlowsOf: (row) => JSON.parse(row.bodyFlows),
 			runHolds: {
@@ -83,7 +74,6 @@ export async function recoveryGround() {
 			},
 		} satisfies DrizzleOpenWorkDeps,
 		letGone,
-		/** A run of a project. By default this computer walks it, and wrote its log. */
 		async addRun(
 			id: string,
 			events: readonly EventSpec[],
@@ -104,7 +94,6 @@ export async function recoveryGround() {
 			});
 			for (const e of events) await put(db, id, e, given.writer ?? walkerId);
 		},
-		/** The run's Walker of before writes the move to this computer: the run has not arrived. */
 		moveHere: (runId: string) =>
 			put(
 				db,
@@ -115,15 +104,12 @@ export async function recoveryGround() {
 	};
 }
 
-/** Every port of recovery: its stores over a database in memory, which record what they did, and the others in memory. Where each use-case test starts. */
 export async function recoveryPorts() {
 	const { deps, letGone, addRun } = await recoveryGround();
 	const store = drizzleOpenWork(deps);
 	const openWork = {
 		...store,
-		/** How often the checkpoints were pruned. */
 		pruned: 0,
-		/** Each cut, in order. */
 		closed: [] as { runId: string; reason: string }[],
 		letGone,
 		async pruneCheckpoints() {

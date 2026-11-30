@@ -36,11 +36,6 @@ const served = (
 	...fields,
 });
 
-/**
- * The contract of `AnswerCostShare`, with the store of the same Replica, on
- * libsql in memory. No use case reads the port, so it has no twin.
- */
-
 const make = async () => {
 	const db = await migratedDb();
 	return {
@@ -189,7 +184,6 @@ describe("AnswerCostShare over drizzle", () => {
 				.then((rows) => rows.map((r) => r.key));
 		expect(await after({ "space-a": seqOf("a1") })).toEqual(["a2"]);
 		expect(await after({}, 2)).toEqual(["mine", "a1"]);
-		// A Space without a cursor is read from its start.
 		expect(
 			await after({ "space-a": seqOf("a2") }, 10, ["space-a", "space-b"]),
 		).toEqual(["b1"]);

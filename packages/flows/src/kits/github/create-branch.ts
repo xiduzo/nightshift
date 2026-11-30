@@ -1,10 +1,6 @@
 import type { FlowInput } from "../../flow";
 import { JSON_STRING_FUNCTION } from "../shell";
 
-/**
- * `kit:github/create-branch`: switches the run's copy of the project to a
- * new branch with a name a person reads. Plain git, so it needs no login.
- */
 export const createBranchKit: FlowInput = {
 	version: 9,
 	description:

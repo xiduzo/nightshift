@@ -19,18 +19,12 @@ export type MoveSecretFromSpacePorts = ScopePorts & {
 	projects: Reach<Pick<ProjectSecrets, "space">>;
 };
 
-/** The Space, the secret, and the scope it moves to. */
 export type MoveSecretFromSpace = {
 	spaceId: string;
 	name: string;
 	to: SecretScope;
 };
 
-/**
- * Moves a Space's secret to this computer, or to its owner's Personal
- * secrets. The Space's copy goes only after the new one is saved. Only the
- * owner of this computer may, with a role that saves Flows.
- */
 export const moveSecretFromSpace =
 	(ports: MoveSecretFromSpacePorts) =>
 	async (
@@ -52,7 +46,6 @@ export const moveSecretFromSpace =
 			"space",
 			name,
 		);
-		// Saved in its new scope first: a failure there keeps the Space's.
 		await saveIn(ports, to, name, value);
 		await reachProjects(ports.projects).space.remove(
 			spaceId,

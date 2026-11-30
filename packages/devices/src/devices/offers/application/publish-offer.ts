@@ -5,35 +5,26 @@ import {
 	publishOffer as writeOffer,
 } from "../domain/offers";
 
-/** An Offer as the Space document receives it, before `offeredAt`. */
 export type PublishOfferInput = OfferCaps & {
 	spaceId: string;
 	deviceId: string;
 	deviceName: string;
-	/** The profile's id. */
 	profile: string;
 	profileName: string;
 	by: string | null;
 };
 
 export type PublishOfferPorts = {
-	/** Every method waits for the engine to be ready. */
 	ready: Promise<unknown>;
 	open(spaceId: string): Promise<OfferDocument>;
-	/** The Host that keeps the Space, or null for a Space of this Replica's own. */
 	hostOf(spaceId: string): Promise<string | null>;
 	deviceId: string;
 	now(): number;
 	relay?: Pick<HostRelay, "offer">;
 	logMade(spaceId: string, offer: SpaceOffer): Promise<void>;
-	/** The Host cannot publish this Offer. */
 	unreachable(): never;
 };
 
-/**
- * Publishes an Offer (or its new caps) in the Space's document and logs
- * it there. A Space a Host keeps: through that Host.
- */
 export const publishOffer =
 	(ports: PublishOfferPorts) =>
 	async (input: PublishOfferInput): Promise<void> => {

@@ -8,11 +8,6 @@ import { bunSetupProcesses } from "./bun-setup-processes";
 import { inMemorySetupProcesses } from "./in-memory-setup-processes";
 import { setupProcessesContract } from "./setup-processes.contract";
 
-/**
- * The real side starts a tiny program of a temp folder, never an installer
- * or a sign-in: it prints the file `go.say`, waits for the file
- * `go`, and exits with its content.
- */
 let dir: string;
 let program: string;
 beforeAll(async () => {

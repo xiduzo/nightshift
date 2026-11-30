@@ -50,6 +50,5 @@ test("one that a person turns on or removes is not paused any more", () => {
 		ended: ["night"],
 	});
 	expect(savedHere([here], [on, off], paused).ended).toEqual(["off"]);
-	// Off after that is the person's own.
 	expect(savedHere([here], [turnedOn], new Set()).schedules).toEqual([here]);
 });

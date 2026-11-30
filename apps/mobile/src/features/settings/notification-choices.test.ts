@@ -37,7 +37,6 @@ describe("Push for", () => {
 		expect(isLastPushUrgency(["now"], "now")).toBe(true);
 		expect(isLastPushUrgency(["now"], "today")).toBe(false);
 		expect(isLastPushUrgency(["now", "today"], "now")).toBe(false);
-		// A list a Host saved empty leaves every switch free to turn on.
 		expect(isLastPushUrgency([], "now")).toBe(false);
 	});
 });

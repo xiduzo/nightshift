@@ -6,10 +6,8 @@ export type RevokeKeysPorts = {
 	verified: Pick<VerifiedKeys, "dropDevice">;
 };
 
-/** Whose keys. */
 export type RevokeKeys = { deviceId: string };
 
-/** Deletes every key of the Device, from memory at once. Its next call is refused. */
 export const revokeKeys =
 	(ports: RevokeKeysPorts) =>
 	async (request: RevokeKeys): Promise<void> => {

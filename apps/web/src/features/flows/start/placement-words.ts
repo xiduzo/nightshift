@@ -1,6 +1,5 @@
 import { hostOwnerHint, type PlacementChoice } from "@nightshift/client";
 
-/** The line under the Device field of Start run: where the steps run, for the place chosen. */
 export function placementDescription(
 	device:
 		| Pick<PlacementChoice, "thisDevice" | "offers" | "ownerName">

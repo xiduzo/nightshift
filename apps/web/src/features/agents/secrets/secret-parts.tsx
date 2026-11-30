@@ -8,13 +8,10 @@ import type { SecretView } from "@/shared/api";
 import { formatRelative } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
 
-/** A `${NAME}`: a letter or _, then letters, digits and _. */
 export const SECRET_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
 
-/** Where a saved secret of this computer's owner lives (ADR 13). */
 export type SecretScope = SecretView["scope"];
 
-/** What each scope is called, and what it means for the person. */
 export const SCOPE: Record<
 	SecretScope,
 	{ label: string; hint: string; icon: typeof UserIcon }
@@ -31,10 +28,8 @@ export const SCOPE: Record<
 	},
 };
 
-/** How many users the Used by column names before "+N more". */
 const USERS_SHOWN = 2;
 
-/** The first users of a secret, and "+N more" with the rest on hover. */
 export function UsedBy({ users }: { users: readonly string[] }) {
 	if (users.length === 0) return "—";
 	const shown = users.slice(0, USERS_SHOWN);
@@ -65,7 +60,6 @@ export function UsedBy({ users }: { users: readonly string[] }) {
 	);
 }
 
-/** A moment as "3 minutes ago", with the UTC time on hover. */
 export function Ago({ at, now }: { at: number; now: number }) {
 	return <LocalTime at={at}>{formatRelative(at, now)}</LocalTime>;
 }

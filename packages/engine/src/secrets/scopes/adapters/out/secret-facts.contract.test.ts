@@ -5,11 +5,6 @@ import { inMemorySecretFacts } from "./in-memory-secret-facts";
 import { secretFactsContract } from "./secret-facts.contract";
 import { yjsSecretFacts } from "./yjs-secret-facts";
 
-/**
- * The contract of `SecretFacts`, on both adapters. The real side runs on
- * libsql in memory: the Device document of a migrated database.
- */
-
 secretFactsContract("in memory", async () => ({
 	facts: inMemorySecretFacts(),
 	close: async () => {},

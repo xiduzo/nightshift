@@ -5,8 +5,6 @@ import { validateFlow } from "../../validate";
 import { valueNode } from "../shape/value";
 import type { DecisionNode } from "./decision";
 
-/** The Decision node's lock-screen flag: a Gate the author lets a person answer from a phone's lock screen. */
-
 function gate(extra: Partial<DecisionNode> = {}): DecisionNode {
 	return {
 		id: "ship",

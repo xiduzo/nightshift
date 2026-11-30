@@ -13,14 +13,8 @@ import { DownloadIcon } from "lucide-react";
 import { toastFailure } from "@/shared/failure";
 import { ollamaMutations, ollamaQueries } from "../queries";
 
-/** How often the status is asked again while the model downloads. */
 const DOWNLOAD_POLL_MS = 1_500;
 
-/**
- * The model of a Model Profile on Ollama on this computer: its Download
- * button while Ollama lacks it, then how far the download is. Nothing when
- * Ollama has it, or does not answer: a step says so when it runs.
- */
 export function OllamaModelLine({ model }: { model: string }) {
 	const status = useQuery({
 		...ollamaQueries.status(model),

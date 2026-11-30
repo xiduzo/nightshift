@@ -30,15 +30,6 @@ import {
 import { secretsOf } from "./test-support";
 import { wireSecrets } from "./wire";
 
-/**
- * A secret saved on another of the Person's Devices moves without anyone
- * typing it again (ADR 13, decision 7): the Device that asks goes through
- * its Home Host, which sends the Device with the value a secret call over
- * that Device's own work stream. That Device reads its keychain, saves the
- * value in the new scope, then removes its copy and its Device document's
- * name.
- */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -49,7 +40,6 @@ afterEach(async () => {
 
 const HOST = "home-host";
 
-/** A Device as the Home Host's registry has it: Ann's laptop, by default. */
 function paired(fields: Partial<PairedDevice> = {}): PairedDevice {
 	return {
 		id: "laptop",
@@ -65,7 +55,6 @@ function paired(fields: Partial<PairedDevice> = {}): PairedDevice {
 	};
 }
 
-/** Ann's Mac, which asks; her laptop, which has the value; Bob's PC; Ann's Mac on a guest Host. */
 const DEVICES = [
 	paired({ id: "mac", name: "Mac" }),
 	paired(),
@@ -83,7 +72,6 @@ const keyOf = (deviceId: string, personId: string): DeviceKeyAccess => ({
 	permissions: { sync: ["pull", "push"] },
 });
 
-/** A link of a Device to its Host, as it stores it. */
 function linkTo(hostId: string, personId = "ann"): HostLink {
 	return {
 		hostId,
@@ -99,7 +87,6 @@ function linkTo(hostId: string, personId = "ann"): HostLink {
 	};
 }
 
-/** The keychain of the laptop, in memory. */
 function memorySecrets(initial: Record<string, string>) {
 	const values = new Map(Object.entries(initial));
 	return {
@@ -116,7 +103,6 @@ function memorySecrets(initial: Record<string, string>) {
 	};
 }
 
-/** The Personal secrets as the laptop reaches them: at its Home Host, here a map. */
 function personalAt(fail?: () => Error) {
 	const kept = new Map<string, string>();
 	const port: PersonalSecrets = {
@@ -136,7 +122,6 @@ function personalAt(fail?: () => Error) {
 	return { kept, port };
 }
 
-/** The Project secrets as the laptop reaches them: what it saved, and as whom. */
 function projectsAt() {
 	const saved: { project: unknown; name: string; value: string; by: string }[] =
 		[];
@@ -148,10 +133,6 @@ function projectsAt() {
 	return { saved, port };
 }
 
-/**
- * The laptop: its own connection store over its Device document, with
- * GH_TOKEN saved in its keychain, and the secret calls it serves.
- */
 async function laptop(options: { fail?: () => Error; personId?: string } = {}) {
 	const keychain = memorySecrets({});
 	const personal = personalAt(options.fail);
@@ -170,7 +151,6 @@ async function laptop(options: { fail?: () => Error; personId?: string } = {}) {
 		own: store,
 		ownerId: "local-ann",
 	});
-	/** The secret names its Device document lists. */
 	const names = () =>
 		(
 			(document.facts.get("secrets") as { name: string }[] | undefined) ?? []
@@ -178,7 +158,6 @@ async function laptop(options: { fail?: () => Error; personId?: string } = {}) {
 	return { keychain, personal, projects, serve, names, store };
 }
 
-/** The laptop takes its work from the Home Host's hub over its own stream, as its work server does. */
 function attach(
 	hub: WorkHub,
 	serve: (request: WorkRequest) => AsyncIterable<WorkReply>,
@@ -205,7 +184,6 @@ async function until(check: () => boolean): Promise<void> {
 	expect(check()).toBe(true);
 }
 
-/** Ann's Mac, which asks through its Home Host with its own key. */
 function macThrough(client: HostClient) {
 	return secretsOf({
 		db: sandbox.db,
@@ -215,13 +193,11 @@ function macThrough(client: HostClient) {
 	}).ofDevices.moves;
 }
 
-/** The Home Host, with its hub and its router in memory. It is Ann's, and keeps secrets of its own (`own`). */
 function homeHost(own?: OwnSecrets) {
 	const hub = createWorkHub();
 	const host = inMemoryHost({
 		exchange: {} as HostExchange,
 		hello: () => Promise.reject(new Error("No hello in this test.")),
-		// The Host admits each key's Device as its registry has it.
 		admit: admitEvery((key) => {
 			const device = DEVICES.find((d) => d.id === key.deviceId);
 			return device
@@ -265,7 +241,6 @@ describe("moving a secret saved on another device", () => {
 				{ to: "personal" },
 			);
 			expect(device.personal.kept.get("GH_TOKEN")).toBe("ghp_laptop");
-			// Its own copy went after the save, and its document says so.
 			expect(device.keychain.values.has("GH_TOKEN")).toBe(false);
 			expect(device.names()).toEqual([]);
 		} finally {
@@ -315,11 +290,8 @@ describe("moving a secret saved on another device", () => {
 						{ to: "personal" },
 					),
 				);
-			// Bob's PC, for Ann's laptop.
 			expect(await ask("pc", "bob")).toBe(NOT_YOUR_OTHER_DEVICE);
-			// Ann's Mac that joined this Host as a guest.
 			expect(await ask("guest-mac", "ann")).toBe(NOT_HOME_FOR_MOVES);
-			// Nothing reached the laptop.
 			expect(device.keychain.values.get("GH_TOKEN")).toBe("ghp_laptop");
 			expect(device.personal.kept.size).toBe(0);
 		} finally {
@@ -351,12 +323,10 @@ describe("moving a secret saved on another device", () => {
 			await replies({ ...request, personId: "bob" }, { hostId: HOST }),
 		).toEqual([{ kind: "error", message: ONLY_FOR_OWNER }]);
 		expect(device.keychain.values.get("GH_TOKEN")).toBe("ghp_laptop");
-		// A Walker's call of a run cannot carry one.
 		expect(workRequestSchema.safeParse(request).success).toBe(false);
 	});
 
 	test("a secret on the Home Host computer moves there, for its owner only", async () => {
-		// The Host is Ann's computer too: her Mac lists it among her other devices.
 		const studio = await laptop();
 		const { host } = homeHost(studio.store);
 		expect(

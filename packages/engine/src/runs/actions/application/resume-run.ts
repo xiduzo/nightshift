@@ -10,25 +10,12 @@ export type ResumeRunPorts = {
 	facts: Pick<RunFacts, "state">;
 	turns: Pick<Turns, "take">;
 	walkers: Pick<Walkers, "send" | "pending">;
-	/** A resume makes the run active: refused while its Space's Projects move. */
 	holds: Pick<StartHolds, "start">;
 	takesPrompt: typeof takesPrompt;
 };
 
-/** Which run, in which Space when the caller holds one, and what an Agent node continues with. */
 export type ResumeRun = { runId: string; spaceId?: string; prompt?: string };
 
-/**
- * Continues a stopped, failed or interrupted run at its last step, or
- * wakes a sleeping one. The actor's role must allow `run.resume` in the
- * run's Space. A run another Device walks: the resume travels to its
- * Walker as a Command, once the status rule allows it and no other
- * resume is on its way. A run this computer walks: a Turn of the runner
- * (`RunResumed` before the thread moves), refused while the Space's
- * Projects move. A prompt that no session takes is refused, so the run stays
- * as it was and the person still has their text. A Command that came here
- * with one is not refused: nobody reads its refusal, so the run continues.
- */
 export const resumeRun =
 	(ports: ResumeRunPorts) =>
 	async (actor: Actor, request: ResumeRun): Promise<void> => {
@@ -58,7 +45,6 @@ export const resumeRun =
 		}
 		const { prompt } = request;
 		const byCommand = "door" in actor && actor.door === "command";
-		// `RunResumed` before the thread moves; a sleeping run wakes.
 		await ports.holds.start(run.spaceId, () =>
 			turns.take(
 				run.id,

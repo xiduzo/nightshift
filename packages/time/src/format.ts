@@ -1,9 +1,3 @@
-/**
- * How a person reads an instant. The text on screen uses the viewer's
- * zone, through date-fns `intlFormat` (the viewer's locale). The hover
- * text is the same instant in UTC, so two computers agree.
- */
-
 import { tz } from "@date-fns/tz";
 import { format, intlFormat, intlFormatDistance } from "date-fns";
 import { enGB } from "date-fns/locale/en-GB";
@@ -25,7 +19,6 @@ function zoned(
 	return intlFormat(at, { ...options, timeZone });
 }
 
-/** "7:12 AM": the time of day on the viewer's clock. */
 export function formatTime(
 	at: Instant,
 	timeZone: string = localZone(),
@@ -33,7 +26,6 @@ export function formatTime(
 	return zoned(at, { timeStyle: "short" }, timeZone);
 }
 
-/** "Oct 31, 2026, 7:12 AM": the date and the time on the viewer's clock. */
 export function formatDateTime(
 	at: Instant,
 	timeZone: string = localZone(),
@@ -41,7 +33,6 @@ export function formatDateTime(
 	return zoned(at, { dateStyle: "medium", timeStyle: "short" }, timeZone);
 }
 
-/** "Sat, Oct 31, 07:12 AM": a moment in the next days, with its weekday. */
 export function formatDayTime(
 	at: Instant,
 	timeZone: string = localZone(),
@@ -59,12 +50,10 @@ export function formatDayTime(
 	);
 }
 
-/** "31 Oct": the day and the month on the viewer's clock. */
 export function formatDay(at: Instant, timeZone: string = localZone()): string {
 	return zoned(at, { day: "numeric", month: "short" }, timeZone);
 }
 
-/** "Wed 15 Oct": the weekday, the day and the month on the viewer's clock. */
 export function formatWeekdayDate(
 	at: Instant,
 	timeZone: string = localZone(),
@@ -76,7 +65,6 @@ export function formatWeekdayDate(
 	);
 }
 
-/** "Friday": the weekday on the viewer's clock. */
 export function formatWeekday(
 	at: Instant,
 	timeZone: string = localZone(),
@@ -84,7 +72,6 @@ export function formatWeekday(
 	return zoned(at, { weekday: "long" }, timeZone);
 }
 
-/** "Saturday, October 31": the day on the viewer's clock, with its weekday. */
 export function formatLongDay(
 	at: Instant,
 	timeZone: string = localZone(),
@@ -96,10 +83,6 @@ export function formatLongDay(
 	);
 }
 
-/**
- * "3 minutes ago", "yesterday", "just now". A minute or less is "just now".
- * Longer spans use the same units the screens already show.
- */
 export function formatRelative(at: Instant, now: Instant): string {
 	const abs = Math.abs(at - now);
 	if (abs < MINUTE_MS) return "just now";
@@ -116,9 +99,6 @@ export function formatRelative(at: Instant, now: Instant): string {
 	return intlFormatDistance(at, now, { unit, locale: "en", numeric: "auto" });
 }
 
-/**
- * The standardized instant, the same on every computer: "1 Nov 2026, 18:31 UTC".
- */
 export function formatUtc(at: Instant): string {
 	const text = format(at, "d MMM yyyy, HH:mm", {
 		in: tz("UTC"),
@@ -127,10 +107,6 @@ export function formatUtc(at: Instant): string {
 	return `${text} UTC`;
 }
 
-/**
- * "06:00" when `at` is within a day of `now`, else "Tue 28 Oct at 06:00".
- * English, in `timeZone`, so every computer writes the same words.
- */
 export function formatClock(
 	at: Instant,
 	now: Instant,
@@ -142,10 +118,6 @@ export function formatClock(
 	return `${format(at, "EEE d MMM", options)} at ${time}`;
 }
 
-/**
- * The hover for an instant. The UTC time, the wall time in `zone` when
- * that zone is not the viewer's, and the Device when a schedule names one.
- */
 export function hoverTime(
 	at: Instant,
 	options?: { zone?: string; device?: string | null },

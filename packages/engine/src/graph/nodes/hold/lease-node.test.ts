@@ -16,12 +16,6 @@ import {
 import { sandboxPerTest } from "../../../testing/sandbox-per-test";
 import type { LeaseTaker } from "../../context/context";
 
-/**
- * The Lease node on the compiled graph, with a real lease store on the
- * sandbox's database. The clock is moved by hand, and a wake is what the
- * runner sends: `Command({ resume: { kind: "wake" } })`.
- */
-
 const lease = (extra: Partial<LeaseNode> = {}): LeaseNode => ({
 	id: "own",
 	type: "lease",
@@ -36,7 +30,6 @@ beforeEach(async () => {
 	now = 1_000_000;
 });
 
-/** The keeper of the engine, over the sandbox's store: this Replica keeps the Space. */
 function keeper() {
 	return createLeaseKeeper({
 		db: sandbox.db,
@@ -47,7 +40,6 @@ function keeper() {
 	});
 }
 
-/** A run of one Lease node, with the input `branch`. */
 async function leaseRun(
 	node: LeaseNode,
 	leases: LeaseTaker = keeper(),
@@ -95,7 +87,6 @@ describe("the Lease node", () => {
 		);
 		const h = await leaseRun(lease(), leases);
 		const driven = await drive(h, { inputs: { branch: "feature/x" } });
-		// No `busy` edge: the run fails, so a person sees why.
 		expect(driven.outcome.kind).toBe("parked");
 		const [step] = deriveSteps(foldRun(await h.events()));
 		expect(step).toMatchObject({
@@ -156,7 +147,6 @@ describe("the Lease node", () => {
 		await drive(h, { inputs: { branch: "feature/x" } });
 		now += MINUTE;
 		const second = await resume(h, { kind: "wake", early: false }, h.graph());
-		// The next ask is at the end of the wait.
 		expect(second.parked[0]).toMatchObject({
 			reason: "lease",
 			until: 1_000_000 + 2 * MINUTE,

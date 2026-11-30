@@ -1,8 +1,3 @@
-/**
- * Rule (n) of scripts/check-verticals.ts: no kind folder inside a vertical,
- * at any depth. One tree breaks it and one keeps it. The debt list lets a
- * listed folder pass, and fails a line once its folder is gone.
- */
 import { afterAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 
@@ -20,7 +15,6 @@ afterAll(removeTrees);
 
 const APP = "apps/demo";
 
-/** An app with one vertical. `folders` each get one file that it imports. */
 const app = (folders: string[]): Record<string, string> => ({
 	"src/main.ts":
 		'import { RunList } from "./features/runs";\nexport default RunList;\n',
@@ -110,7 +104,6 @@ describe("no kind folder inside a vertical (n)", () => {
 	});
 
 	test("a kind folder outside a vertical is not this rule's", () => {
-		// In the entry folder, and outside src/: no vertical holds them.
 		expect(
 			check({
 				...app([]),
@@ -147,7 +140,6 @@ describe("the debt list of kind folders", () => {
 	});
 
 	test("the command reads scripts/kind-folder-debt.txt, for each workspace its own lines", () => {
-		// The command also runs rule (q), so each file has an importer here.
 		const list = (folder: string) => ({
 			"src/features/runs/run-list.ts": `import { part } from "./${folder}/part";\nexport const RunList = part;\n`,
 		});
@@ -167,7 +159,6 @@ describe("the debt list of kind folders", () => {
 			});
 		const both = `# Why.\n${listed}\napps/other/src/features/runs/lib # Until the move.\n`;
 		expect(checkWorkspaces(tree(both), [APP, "apps/other"])).toEqual([]);
-		// The line of another workspace is not this workspace's to judge.
 		expect(checkWorkspaces(tree(both), [APP])).toEqual([]);
 		expect(checkWorkspaces(tree(`${listed}\n`), [APP, "apps/other"])).toEqual([
 			'apps/other/src/features/runs/lib/: "lib" is a kind folder inside the vertical features/runs. Name a folder for its sub-domain, and move each file into the sub-domain that uses it.',
@@ -195,7 +186,6 @@ describe("the debt list of kind folders", () => {
 				nestingDebt: linesOf(debtList(root, NESTING_DEBT), "apps/web"),
 				kindFolderDebt,
 			});
-		// The web app holds every kind folder of today. An empty list passes.
 		const lines = linesOf(debtList(root, KIND_FOLDER_DEBT), "apps/web");
 		expect(web(lines)).toEqual([]);
 		expect(web([])).toHaveLength(lines.length);

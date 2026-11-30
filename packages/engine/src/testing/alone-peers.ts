@@ -4,13 +4,6 @@ import type { PeerContext, Peers, PeersFactory } from "../peers";
 import type { PlacedDevice } from "../runs/placement";
 import { planNodes } from "../wire-start";
 
-/**
- * The peers of a computer that is alone: no other Device, no Host, no
- * Offers. Every step runs here, and every Space is this Replica's own:
- * a run's plan has this computer only, and its starter's Person as is.
- * The engine's own tests walk with it. The real peers are
- * `@nightshift/devices`, whose tests cover the engine among other Devices.
- */
 export const alonePeers: PeersFactory = (context: PeerContext): Peers => {
 	const { device } = context;
 
@@ -21,7 +14,6 @@ export const alonePeers: PeersFactory = (context: PeerContext): Peers => {
 			name: device.name,
 			thisDevice: true,
 			online: true,
-			// A project without a folder needs no Clone (ADR 22).
 			hasClone: project.repoPath !== null || project.folder === false,
 		};
 	}
@@ -43,7 +35,6 @@ export const alonePeers: PeersFactory = (context: PeerContext): Peers => {
 					hasClone: project.repoPath !== null || project.folder === false,
 				};
 				const self = await context.walkerId();
-				// No other Device: the node walk refuses every other one.
 				return planNodes(
 					start,
 					{
@@ -61,7 +52,6 @@ export const alonePeers: PeersFactory = (context: PeerContext): Peers => {
 				);
 			},
 			deviceById: () => device,
-			// No Device of the Person's but this computer.
 			moveTo: async () => null,
 			devicesFor: ownDevices,
 			async placements(spaceId, personId, projectId) {
@@ -76,7 +66,6 @@ export const alonePeers: PeersFactory = (context: PeerContext): Peers => {
 		},
 		offers: {
 			async schedulesWithOffers(_project, _spaceId, actor, schedules) {
-				// Night Shift saves the schedules as they are, as `devices` does.
 				if (!actor || personOf(actor) === null) return [...schedules];
 				return schedules.map(({ person: _old, ...rest }) => rest);
 			},
@@ -95,7 +84,6 @@ export const alonePeers: PeersFactory = (context: PeerContext): Peers => {
 				);
 			},
 			pendingCommands: async () => new Map(),
-			// Every run is walked here: its own file, then live.
 			stepEntries: (step, afterSeq, signal) =>
 				followOwnStep(
 					{

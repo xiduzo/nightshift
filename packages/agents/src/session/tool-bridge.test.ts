@@ -132,7 +132,6 @@ describe("shared tool bridge", () => {
 		toolBridgeState().server?.stop(true);
 		expect(await call(a, "echo").catch(() => "down")).toBe("down");
 
-		// The next session checks the listener first.
 		const b = await provision();
 		expect(new URL(b.url).port).toBe(port);
 		const response = await call(a, "echo");

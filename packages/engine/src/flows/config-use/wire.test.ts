@@ -10,18 +10,14 @@ import {
 	wireConfigUse as createConfigUse,
 } from "./wire";
 
-/** This computer's id: its profiles are the ones flows name with it. */
 const HERE = "d1";
-/** Who asks, in which Space. */
 const AT: Asker = {
 	spaceId: "s1",
 	actor: { personId: "ada", door: "session" },
 };
 
-/** A secret reference, as a person writes it. */
 const ref = (name: string) => `\${${name}}`;
 
-/** A flow with these nodes. The rest of the flow does not matter here. */
 const flowOf = (...nodes: unknown[]) =>
 	({ nodes, inputs: [], edges: [] }) as never as Flow;
 
@@ -31,7 +27,6 @@ const command = (id: string, ...secrets: string[]) => ({
 	secrets,
 });
 
-/** An Agent node that names these connections, CLI tools and a profile of a Device. */
 const agent = (
 	id: string,
 	fields: {
@@ -50,7 +45,6 @@ const agent = (
 		: {}),
 });
 
-/** A Decision a Model Profile of this computer decides. */
 const decision = (id: string, profile: string) => ({
 	id,
 	type: "decision",
@@ -60,7 +54,6 @@ const decision = (id: string, profile: string) => ({
 	profile: { device: HERE, profile },
 });
 
-/** A project of the Space: its flows, and the secret of each webhook schedule. */
 type Project = {
 	id: string;
 	name: string;
@@ -79,14 +72,12 @@ const project = (
 	...(webhooks ? { webhooks } : {}),
 });
 
-/** A flow of a project, as the lists name it. */
 const flow = (projectId: string, flowName: string): FlowRef => ({
 	projectId,
 	projectName: projectId.toUpperCase(),
 	flowName,
 });
 
-/** A connection whose server reads these secrets. */
 const connection = (name: string, ...secrets: string[]): Connection =>
 	({
 		name,
@@ -95,7 +86,6 @@ const connection = (name: string, ...secrets: string[]): Connection =>
 		updatedAt: 0,
 	}) as never;
 
-/** A CLI tool, with a login that reads these secrets. */
 const tool = (name: string, ...secrets: string[]): CliTool => ({
 	name,
 	program: null,
@@ -108,7 +98,6 @@ const tool = (name: string, ...secrets: string[]): CliTool => ({
 	updatedAt: 0,
 });
 
-/** An Agent Profile that names these connections and CLI tools. */
 const agentProfile = (
 	id: string,
 	fields: { connections?: string[]; clis?: string[] } = {},
@@ -121,7 +110,6 @@ const agentProfile = (
 		clis: fields.clis ?? [],
 	}) as never;
 
-/** A Model Profile whose address reads these secrets: its API key, and a header. */
 const modelProfile = (
 	id: string,
 	secrets: { apiKey?: string; header?: string },
@@ -139,18 +127,12 @@ const modelProfile = (
 		},
 	}) as never;
 
-/** A secret of a project or of the Space, as Members see it. */
 const shared = (name: string): ProjectSecretName => ({
 	name,
 	setAt: 1,
 	setBy: null,
 });
 
-/**
- * This computer over a Space of `projects`. `kept` gives the names of the
- * secrets of each project and of the Space (`space`): a Refusal or an
- * error is what reading them throws. `saved`: the names saved here.
- */
 function configUse(
 	options: {
 		projects?: Project[];
@@ -165,7 +147,6 @@ function configUse(
 ) {
 	const projects = options.projects ?? [];
 	const connections = options.connections ?? [];
-	/** Each project's and the Space's names it is asked for, in order. */
 	const asked: string[] = [];
 	const keptOf = async (key: string) => {
 		asked.push(key);
@@ -196,7 +177,6 @@ function configUse(
 		},
 		connections: {
 			list: () => connections,
-			// The store's view: the names asked for and those connections read, none saved but `saved`.
 			secrets: async (actor, named = []) => {
 				expect(actor).toEqual(AT.actor);
 				const usedBy = new Map<string, string[]>();
@@ -241,7 +221,6 @@ function configUse(
 	return { use: createConfigUse(deps), asked };
 }
 
-/** This computer's secrets: each name with what the list says uses it. */
 async function computerList(
 	options: Parameters<typeof configUse>[0],
 ): Promise<
@@ -257,8 +236,6 @@ async function computerList(
 }
 
 describe("what uses a secret: one rule for every Secrets list", () => {
-	// A flow uses a secret in four ways: it names it, or names a profile,
-	// a Connection or a CLI tool of this computer that reads it.
 	const space = {
 		projects: [
 			project("p1", {
@@ -267,11 +244,9 @@ describe("what uses a secret: one rule for every Secrets list", () => {
 				read: flowOf(agent("look", { connections: ["tracker"] })),
 				work: flowOf(agent("do", { profile: "worker" })),
 				ship: flowOf(agent("push", { clis: ["acli"] })),
-				// Another Device's profile of the same id is another profile.
 				far: flowOf(agent("away", { profile: "worker", device: "le2316" })),
 			}),
 			project("p2", {
-				// A flow that calls one that uses it uses it too.
 				night: flowOf({ id: "run", type: "call", flow: "login", inputs: {} }),
 				login: flowOf(command("call", "TOKEN")),
 			}),
@@ -356,7 +331,6 @@ describe("this computer's Secrets list: the scopes of ADR 13 and 18", () => {
 		expect(listed.secrets.map((s) => [s.name, s.flows])).toEqual([
 			["LAB_DB_URL", [flow("p2", "rebalance")]],
 		]);
-		// The Space's names are read once.
 		expect(asked.sort()).toEqual(["p1", "p2", "space"]);
 	});
 
@@ -459,7 +433,6 @@ describe("this computer's Secrets list: the scopes of ADR 13 and 18", () => {
 				projects: [project("p1", { sort: flowOf(decision("pick", "jev")) })],
 				profiles: [
 					modelProfile("jev", { apiKey: "JEV_KEY", header: "TEAM_ID" }),
-					// No flow uses it: its key is not asked for.
 					modelProfile("idle", { apiKey: "IDLE_KEY" }),
 				],
 			}),
@@ -482,7 +455,6 @@ describe("this computer's connections, CLI tools and profiles", () => {
 			profiles: [
 				agentProfile("fast", { connections: ["github"] }),
 				agentProfile("slow", { connections: ["linear", "github"] }),
-				// A Model Profile names no connections.
 				modelProfile("decider", {}),
 			],
 		}).use.connections(AT);
@@ -523,7 +495,6 @@ describe("this computer's connections, CLI tools and profiles", () => {
 			["jq", [flow("p1", "night")], ["fast"], null],
 			["gh-work", [], [], 42],
 		]);
-		// Only a tool with a sign-in has a time to read.
 		expect(signedIn).toEqual(["gh-work"]);
 	});
 });

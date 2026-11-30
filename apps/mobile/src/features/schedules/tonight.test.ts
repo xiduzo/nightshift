@@ -14,7 +14,6 @@ import {
 } from "./tonight";
 
 const HOUR = 60 * 60 * 1000;
-// Saturday morning on this clock.
 const NOW = atLocal(2026, 9, 31, 7, 12);
 const TONIGHT_3 = atLocal(2026, 10, 1, 3, 0);
 
@@ -49,7 +48,6 @@ const known: KnownComputer[] = [
 
 const none = new Map<string, "pause" | "resume">();
 
-/** The computers each flow names: lighthouse has a step on the MacBook. */
 const flowDevices = (_project: string, flow: string) =>
 	flow === "lighthouse" || flow === "paused"
 		? ["m"]

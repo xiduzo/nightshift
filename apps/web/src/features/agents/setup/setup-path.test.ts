@@ -25,7 +25,6 @@ describe("which steps are done", () => {
 
 	test("nothing yet", () => {
 		expect(pathDone(facts)).toEqual(done());
-		// What did not load counts as open.
 		expect(
 			pathDone({ ...facts, decider: undefined, projects: undefined }),
 		).toEqual(done());
@@ -97,7 +96,6 @@ describe("the next step", () => {
 	});
 
 	test("a skipped step stays open, and the path moves on", () => {
-		// Skip on the model step: it is not done, the check comes next.
 		const now = done({ agent: true });
 		expect(nextPhase("decider", now)).toBe("check");
 		expect(pathSteps("check", now)[1]).toMatchObject({

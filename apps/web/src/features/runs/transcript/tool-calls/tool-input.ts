@@ -1,6 +1,5 @@
 import { projectPath } from "@nightshift/client";
 
-/** The fields of a tool's input that hold a file or folder path. */
 const PATH_FIELDS = new Set([
 	"file_path",
 	"filePath",
@@ -9,11 +8,6 @@ const PATH_FIELDS = new Set([
 	"absolute_path",
 ]);
 
-/**
- * A one-line summary of a tool's input: the command, path, or pattern it
- * acts on. A path inside the project shows relative to `root`, the
- * project's folder. A search of the whole project names its pattern.
- */
 export function summarizeToolInput(input: unknown, root?: string): string {
 	if (input == null) return "";
 	if (typeof input === "string") return input;
@@ -40,7 +34,6 @@ export function summarizeToolInput(input: unknown, root?: string): string {
 		if (path !== "") return path;
 		atRoot = true;
 	}
-	// The input names the project's folder and nothing else.
 	if (atRoot) return ".";
 	try {
 		return JSON.stringify(input);

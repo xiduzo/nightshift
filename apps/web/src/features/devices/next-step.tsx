@@ -20,20 +20,11 @@ import {
 import { type ReactNode, useState } from "react";
 import type { SpaceComputer, SpaceView } from "./space-view";
 
-/**
- * The steps that make a Space work across devices, and the card that leads
- * to the first one left. In your personal Space: Be a Host, another
- * computer, your phone. In a shared Space: a member, an Offer, your phone.
- */
-
-/** What the steps need to know of the page. */
 export type StepsInput = {
 	space: { name: string; personal: boolean };
 	view: SpaceView;
 	phones: number;
-	/** This computer's Be a Host. Null for another Person's computer. */
 	beAHost: boolean | null;
-	/** "Pair a device", where this computer keeps the Space as a Host. */
 	onPair: (() => void) | undefined;
 	onPhone: () => void;
 	onJoinHost: () => void;
@@ -46,7 +37,6 @@ type Step = {
 	description: string;
 	done: boolean;
 	action: ReactNode;
-	/** A second way, such as "I already have a Host". */
 	alternative?: ReactNode;
 };
 
@@ -138,7 +128,6 @@ function deviceSteps(input: StepsInput): Step[] {
 	];
 }
 
-/** Opens Settings → This computer, where Be a Host is. */
 function BeAHostButton({ size }: { size: "sm" | "xs" }) {
 	return (
 		<Button
@@ -153,11 +142,6 @@ function BeAHostButton({ size }: { size: "sm" | "xs" }) {
 	);
 }
 
-/**
- * The first step left, in a card on top of the page. "Not now" moves on
- * to the step after it, until the page opens again. Nothing shows once
- * every step is done.
- */
 export function NextStepCard(input: StepsInput) {
 	const [skipped, setSkipped] = useState<string[]>([]);
 	const steps = deviceSteps(input);
@@ -197,7 +181,6 @@ export function NextStepCard(input: StepsInput) {
 	);
 }
 
-/** The one action a computer's own card offers, when it has one. */
 export function ComputerNudge({
 	computer,
 	input,

@@ -14,28 +14,6 @@ import {
 import { agent, edge, flowOf, startRun, testRunner } from "../../testing/graph";
 import { createSandbox, type Sandbox } from "../../testing/test-support";
 
-/**
- * A crash at every write. One representative flow runs once to its end.
- * Then it runs again once per write its walk makes, and just before that
- * write the daemon dies, or a person stops the run. A new daemon ends the
- * open work as startup recovery does and resumes the run (or the person
- * resumes it), and the run must end exactly as the run that never crashed:
- * the same steps with the same outcomes, the same items, the same end, and
- * no step done twice. At the end the checkpoint and the log agree: no
- * top-level step is left uncommitted (`run-position.ts`).
- *
- * The writes are every write of a drive: each log append, each row with its
- * event (`StepContext.write`), and each checkpoint write. A crash anywhere
- * else is the same as a crash before the next write. A stop is a Turn, and
- * it waits for the Turn of a person's answer (until the Gate's step ended),
- * so no stop comes before the writes of that stretch. The flow has an Agent,
- * a Decision by a rule, a Call with `each` over two items, and a Gate, so it
- * crosses a harness session, a step with no session, a loop that commits
- * its visit while its step is open, a body in its own namespace, and a step
- * held open across an interrupt. No real harness and no process: the Agent
- * is the fake harness, and the rules are pure.
- */
-
 const ruled = (id: string, option: string) => ({
 	id,
 	type: "decision" as const,
@@ -90,13 +68,6 @@ const FLOW: Flow = flowOf(
 	],
 );
 
-/**
- * The same walk with parallel branches: the agent fans out to a second
- * Agent and a Command, which run side by side and meet at a Join, then a
- * rule decides. Two steps run at once, so a crash comes while both run,
- * between their ends, between the arrivals and the Join, and between the
- * edges of the fan-out.
- */
 const FANOUT: Flow = flowOf(
 	[
 		agent("build", "Build it"),
@@ -114,10 +85,6 @@ const FANOUT: Flow = flowOf(
 	],
 );
 
-/**
- * The fan-out again, with the Join as its last node: the crash before
- * `RunEnded` leaves a thread that reached its end and a log without it.
- */
 const JOIN_LAST: Flow = flowOf(
 	FANOUT.nodes.filter((node) => node.id !== "decide"),
 	FANOUT.edges.filter((e) => e.to !== "decide"),
@@ -127,7 +94,6 @@ let sandbox: Sandbox;
 let quiet: ReturnType<typeof spyOn>;
 beforeAll(async () => {
 	sandbox = await createSandbox();
-	// A dying daemon logs what it could not write; that is the point here.
 	quiet = spyOn(console, "error").mockImplementation(() => {});
 });
 afterAll(async () => {
@@ -137,7 +103,6 @@ afterAll(async () => {
 
 const harness = () => fakeHarness({ ...reportingScript("pass"), delayMs: 0 });
 
-/** Walks the flow to its end, with `fault` on the way. */
 const walk = (fault: Fault | null, flow: Flow = FLOW) =>
 	walkWithFault(sandbox, fault, flow, {
 		harness: harness(),
@@ -206,7 +171,6 @@ describe("a crash at every write of a walk", () => {
 
 test("the daemon dies before the end of a run that failed: the run fails as it would have, and nothing runs again", async () => {
 	const flow = flowOf([agent("build", "Build it")]);
-	/** The walk to its end, with the daemon dead before write `at`; null: no death. */
 	async function failed(at: number | null) {
 		const harness = fakeHarness(reportingScript("fail", "No."));
 		const h = await startRun(sandbox, flow, { harness });
@@ -279,7 +243,6 @@ for (const shape of PARALLEL) {
 			writes = clean.writes;
 		}, 60_000);
 
-		/** The branches end in any order: compare the steps as a set. */
 		const unordered = (story: Story) => ({
 			...story,
 			steps: [...story.steps].sort((a, b) =>

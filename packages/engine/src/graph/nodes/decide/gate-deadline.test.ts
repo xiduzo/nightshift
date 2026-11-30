@@ -23,15 +23,6 @@ import {
 } from "../../../testing/test-support";
 import type { Runner } from "../../runner/runner";
 
-/**
- * A Gate's deadline. The Gate works out when it is due as it opens and
- * logs it with `GateOpened`; the runner sets a timer from the interrupt,
- * and from the log after a restart (`restore`). When the timer fires past
- * the deadline, the Gate takes the deadline's option with a note that
- * says the deadline chose it. The clock is the test's, so a test fires the
- * timer by hand (`take` with a wake) or lets `restore` fire it at once.
- */
-
 let sandbox: Sandbox;
 let runners: Runner[];
 beforeEach(async () => {
@@ -56,7 +47,6 @@ const gate = (deadline: DecisionNode["deadline"]): DecisionNode => ({
 	deadline,
 });
 
-/** keep (keep → kept; drop → dropped). */
 const keepFlow = (deadline: DecisionNode["deadline"]): Flow =>
 	flowOf(
 		[
@@ -67,7 +57,6 @@ const keepFlow = (deadline: DecisionNode["deadline"]): Flow =>
 		[edge("e1", "keep", "keep", "kept"), edge("e2", "keep", "drop", "dropped")],
 	);
 
-/** A run of `flow` on a clock the test moves, and a runner over it. */
 async function setup(flow: Flow) {
 	const clock = { now: T0 };
 	const now = () => clock.now;
@@ -119,7 +108,6 @@ describe("a Gate with a deadline", () => {
 		);
 		const stepId = foldRun(await h.events()).gate?.stepId as string;
 
-		// A timer before the deadline changes nothing.
 		clock.now = T0 + 29 * MINUTE;
 		expect(await runner.take(h.runId, { kind: "wake", early: false })).toEqual({
 			kind: "unchanged",
@@ -155,7 +143,6 @@ describe("a Gate with a deadline", () => {
 			},
 			{ type: "gate-resolved", choice: "keep", note, byDeadline: true },
 		]);
-		// The score says the deadline chose, not a person.
 		const scored = events.find((e) => e.type === "Scored");
 		expect(scored?.stepId).toBe(stepId);
 		expect(scored?.payload).toEqual({
@@ -264,7 +251,6 @@ describe("Gates with deadlines on parallel branches", () => {
 			deriveSteps(foldRun(await h.events())).find((s) => s.nodeId === nodeId)
 				?.outcome;
 
-		// The first deadline is due: only its Gate takes its option.
 		clock.now = T0 + 30 * MINUTE;
 		expect(await runner.take(h.runId, { kind: "wake", early: false })).toEqual({
 			kind: "driving",
@@ -276,7 +262,6 @@ describe("Gates with deadlines on parallel branches", () => {
 		expect(await outcomeOf("late")).toBeNull();
 		expect(await statusOf(h)).toBe("waiting");
 
-		// Before the second deadline the timer changes nothing.
 		clock.now = T0 + 45 * MINUTE;
 		expect(await runner.take(h.runId, { kind: "wake", early: false })).toEqual({
 			kind: "unchanged",

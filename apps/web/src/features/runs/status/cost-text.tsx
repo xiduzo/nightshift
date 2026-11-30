@@ -7,10 +7,6 @@ import { cn } from "@nightshift/ui/lib/utils";
 
 import { costNote, formatKnownCost, type KnownCost } from "@/shared/format";
 
-/**
- * A cost as text. When part of it is estimated or not known, a dotted
- * underline says there is more, and the tooltip says what.
- */
 export function CostText({
 	cost,
 	className,

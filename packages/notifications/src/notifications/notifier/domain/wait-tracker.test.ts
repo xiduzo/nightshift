@@ -6,7 +6,6 @@ import { createWaitTracker } from "./wait-tracker";
 const SPACE = "space-1";
 let seq = 0;
 
-/** What a landed fact of run-1 says beyond its run. */
 type What<F = LandedFact> = F extends unknown
 	? Omit<F, "spaceId" | "runId" | "seq" | "changes">
 	: never;

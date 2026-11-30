@@ -2,10 +2,6 @@ import { useEffect, useState } from "react";
 
 import { now } from "../../time";
 
-/**
- * The time now, again every `everyMs`, for labels such as "waiting 5 min"
- * (`agoLabel`). `null` stops the updates.
- */
 export function useNow(everyMs: number | null = 30_000): number {
 	const [current, setNow] = useState(now);
 	useEffect(() => {

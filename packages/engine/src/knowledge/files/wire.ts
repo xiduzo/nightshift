@@ -26,40 +26,21 @@ import type { KnowledgeListing } from "./domain/listing";
 import type { KnowledgeFile } from "./domain/paths";
 import type { KnowledgeText, ReadFrom } from "./domain/text";
 
-/**
- * The wiring of knowledge/files: the one place that builds its real adapters
- * and binds each use case to its ports.
- */
-
-/** What the knowledge gives knowledge/files: the ports another part fills, and what the real adapters stand on. */
 export type FilesDeps = {
-	/** Where this computer keeps its data: the folders are in its `knowledge/`. */
 	dataDir: string;
-	/** This Device: a file larger than 10 MB can be read only on the Device that has it. */
 	deviceId: string;
-	/** How long a page read waits for its reconcile. Default 2 s. */
 	pageWaitMs?: number;
-	/** What the Space lists: the knowledge documents of `sync`. */
 	documents: KnowledgeEntries;
-	/** A Project's Space and its Host (`sync`). */
 	status: SpaceStatus;
-	/** The content by hash: here, and at the Space's Host. */
 	archive: ContentArchive;
-	/** How many notes wait: the page shows the number. */
 	notes: WaitingNotes;
-	/** The reconcile of a folder (`sync`). */
 	sync: FolderSync;
-	/** Which files are markdown, and their headings (`search`): `INDEX.md` lists them. */
 	markdown: MarkdownRules;
 };
 
-/** The read side of a Project's knowledge: what the document lists, and one file's text. It never changes the document or the folder. */
 export type KnowledgeReader = {
-	/** The files the document lists now, by path: no reconcile, no Host. */
 	files(projectId: string): Promise<KnowledgeFile[]>;
-	/** The Knowledge page's list, after a reconcile for a while (`listKnowledgeFiles`). */
 	listing(projectId: string): Promise<KnowledgeListing>;
-	/** One file of the project's knowledge (`readKnowledgeFile`). */
 	read(
 		projectId: string,
 		path: string,
@@ -68,16 +49,12 @@ export type KnowledgeReader = {
 	): Promise<KnowledgeText | null>;
 };
 
-/** The files of the projects' knowledge on this computer, and their use cases, bound to their ports. */
 export type KnowledgeFiles = {
-	/** The knowledge folders on this computer. */
 	folders: KnowledgeFolders;
 	reader: KnowledgeReader;
-	/** Writes `INDEX.md` of the snapshot's folder again when it is stale. */
 	writeIndex(
 		snapshot: Pick<FolderSnapshot, "dir" | "readable" | "newestReadable">,
 	): Promise<void>;
-	/** A view of some folders of the knowledge `source` (`openKnowledgeView`). */
 	openView(
 		source: string,
 		files: readonly KnowledgeFile[],

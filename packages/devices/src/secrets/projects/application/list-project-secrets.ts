@@ -17,24 +17,12 @@ export type ListProjectSecretsPorts = {
 	rules: RoleRules;
 	store: Pick<ProjectSecretStore, "list">;
 	calls: Pick<HostCalls, "ask">;
-	/** The Person who owns this computer: the only one who acts through its key. */
 	ownerId: string;
-	/** How long one call of the Host may take. */
 	deadlineMs: number;
 };
 
-/** The Project, the Person who asks, and the secret. */
 export type ListProjectSecrets = { project: ProjectAt; personId: string };
 
-/**
- * Lists the names of a Project's secrets for a person, with who set each and when, never a value.
- *
- * In a Space this computer keeps (as its Host, or without one): here,
- * after the checks, from its own records. In a Space a Host keeps: at
- * that Host, with this Device's key, for this computer's owner only.
- *
- * Night Shift asks for a person: the use case takes the request alone.
- */
 export const listProjectSecrets =
 	(ports: ListProjectSecretsPorts) =>
 	async (request: ListProjectSecrets): Promise<NamedSecret[]> => {

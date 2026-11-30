@@ -3,22 +3,8 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/**
- * Where a daemon keeps what happened on this computer: the database, the
- * transcripts and the command logs, together in one data directory, never
- * in a project.
- *
- * - `NIGHTSHIFT_DATA_DIR` wins. `~/` is expanded; a relative path resolves
- *   against the working directory.
- * - `NIGHTSHIFT_DEV=true` (set by `bun run dev`): `.nightshift-dev/` in this
- *   checkout, so a dev daemon never shares a database with the night daemon
- *   and each checkout has its own.
- * - Else the OS's app data directory (`appDataDir`).
- */
-
 export const DATABASE_FILE = "nightshift.db";
 
-/** The checkout of Night Shift this module runs from. Only dev mode uses it. */
 const checkoutRoot = fileURLToPath(new URL("../../../../", import.meta.url));
 
 export type DataDirSystem = {
@@ -33,7 +19,6 @@ const currentSystem = (): DataDirSystem => ({
 	env: process.env,
 });
 
-/** The per-user app data directory of the OS. */
 export function appDataDir(system: DataDirSystem = currentSystem()): string {
 	const { platform, home, env } = system;
 	if (platform === "darwin") {
@@ -65,7 +50,6 @@ export function resolveDataDir(
 	return appDataDir(system);
 }
 
-/** `DATABASE_URL` when it is set (a remote libsql server, say), else the data directory's file. */
 export function databaseUrl(
 	config: { DATABASE_URL?: string },
 	dataDir: string,
@@ -73,7 +57,6 @@ export function databaseUrl(
 	return config.DATABASE_URL?.trim() || `file:${join(dataDir, DATABASE_FILE)}`;
 }
 
-/** Creates the data directory when it is missing. */
 export function ensureDataDir(dataDir: string): string {
 	mkdirSync(dataDir, { recursive: true });
 	return dataDir;

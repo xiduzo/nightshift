@@ -6,11 +6,6 @@ import type { HeaderItem } from "@/shared/header";
 import { spaceMenu } from "./space-menu";
 import { useSwitchSpace } from "./use-switch-space";
 
-/**
- * The Space this phone works in, as a menu in a screen's header. Runs,
- * projects and starting a flow are per Space. Needs you shows every
- * Space and does not need it. Null until the Spaces load.
- */
 export function useSpaceMenu(): HeaderItem | null {
 	const spaceQueries = useHostQueries(createSpaceQueries);
 	const spaces = useQuery(spaceQueries.list());

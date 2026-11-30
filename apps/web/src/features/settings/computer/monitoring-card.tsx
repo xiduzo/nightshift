@@ -33,7 +33,6 @@ const FORMATS = [
 	{ value: "http/json", label: "JSON" },
 ] as const;
 
-/** "Send runs to your monitoring", and anonymous usage for this computer. */
 export function MonitoringCard({ data }: { data: SettingsView }) {
 	const form = useSettingsForm(data, MONITORING_KEYS, { title: "Monitoring" });
 	const toggle = useToggleSetting("Monitoring");
@@ -113,7 +112,6 @@ export function MonitoringCard({ data }: { data: SettingsView }) {
 						</SettingNote>
 					</SettingRows>
 				</CardForm>
-				{/* A new saved value, from here or another screen, starts a new draft. */}
 				<HeadersCard
 					key={JSON.stringify(data.values.telemetryHeaders)}
 					settingKey="telemetryHeaders"

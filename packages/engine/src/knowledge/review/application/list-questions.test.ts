@@ -3,8 +3,6 @@ import { reviewPorts } from "../test-support";
 import { listAskedQuestions } from "./list-asked-questions";
 import { listQuestions } from "./list-questions";
 
-/** The use case listQuestions, over a database in memory. */
-
 describe("listQuestions", () => {
 	test("each question asked with the files a person marked, or null outside the set, and the set", async () => {
 		const ports = await reviewPorts();

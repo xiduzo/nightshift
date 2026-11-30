@@ -3,11 +3,6 @@ import { describe, expect, test } from "bun:test";
 import type { EnginePayloads, LandedRunEvent } from "../log";
 import { landedFacts } from "./landed-facts";
 
-/*
- * What each landed run event means to a reader of the landed feed: the
- * notifier, keep this computer awake, the exchange's wait for new rows.
- */
-
 let seq = 0;
 
 function landed<T extends keyof EnginePayloads>(

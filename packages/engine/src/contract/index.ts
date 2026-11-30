@@ -1,22 +1,3 @@
-/**
- * What the engine shares with its callers and the Devices, in words every
- * vertical may name: who acts (`Actor`), a change of Members
- * (`MemberChange`), a run start and its schema (`StartRunInput`,
- * `startRunInputSchema`), the Command (`command.ts`: what a person asks of
- * a run, the kinds that travel to its Walker, the permission each needs
- * and its wire schema), where a run can be placed (`Placement`,
- * `OwnDevice`), and the ports a vertical asks of the
- * devices: the Device rows (`DeviceDirectory`), the Hosts (`Relay`, and
- * `HostUnreachableError` when one cannot be reached), the refusal of a
- * project that is not on this computer (`NotOnThisComputer`), the leases a Host
- * keeps (`LeaseHost`, ADR 7), the Offer rule of a schedule (`OffersPort`), the name of the branch of one item of a Call (`itemBranchName`, in `branches/`) and whether a host names this computer (`isLoopbackHost`).
- * The words of the ports of more than one vertical are in sub-verticals:
- * what the walk reads (`walk/`: the run's plan, `WalkSettings`), one use of
- * a secret (`secrets/`), what a step gets of the knowledge
- * (`step-knowledge/`) and the statements of one database batch that
- * slices hand on (`rows/`: `RowBatch`). It imports no other vertical.
- */
-
 export {
 	type Actor,
 	type MemberChange,

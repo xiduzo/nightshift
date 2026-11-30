@@ -1,25 +1,16 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { PageReader } from "../../application/ports";
 
-/** One adapter of `PageReader` to test, over a site the test fills. */
 export type PageReaderUnderTest = {
 	reader: PageReader;
-	/** The web address of a page of the site, by its path. */
 	url(path: string): string;
-	/** Puts a page at `path` with this title and text, or changes it. */
 	publish(path: string, page: { title: string; text: string }): void;
 	close(): Promise<void>;
 };
 
-/** A text long enough to read as a page's main content. */
 const TEXT =
 	"Refunds take fourteen days after we receive the item back. ".repeat(8);
 
-/**
- * What every adapter of `PageReader` does.
- * `page-reader.contract.test.ts` runs it on the in-memory adapter and on
- * the real ones.
- */
 export function pageReaderContract(
 	name: string,
 	make: () => Promise<PageReaderUnderTest>,

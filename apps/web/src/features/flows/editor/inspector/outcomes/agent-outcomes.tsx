@@ -1,4 +1,3 @@
-/** The outcomes of an Agent node, and what it does when it needs input. */
 import {
 	type AgentNode,
 	type Flow,
@@ -13,19 +12,11 @@ import { ChoiceField, InspectorSection, Note, withOptional } from "../form";
 import { OutcomePill } from "./edge-inspector";
 import { NodeOptionsField } from "./node-options-field";
 
-/** What an Agent does when it needs input, in the order the toggle shows them. */
 const ON_NEEDS_INPUT = [
 	{ value: "edge", label: "Take an edge", icon: <RouteIcon /> },
 	{ value: "person", label: "Ask a person", icon: <DECIDED_BY_ICON.person /> },
 ] as const;
 
-/**
- * An Agent node ends on pass, fail or needs-input, or on one of its own
- * outcomes. The agent picks one in its report. When it needs input it
- * takes the needs-input edge, or asks a person (`ask`) and goes on with the
- * answer. Each own outcome has a handle; renaming one moves its edges,
- * removing one drops them (with an undo).
- */
 export function AgentOutcomeSection({
 	id,
 	node,
@@ -75,7 +66,6 @@ export function AgentOutcomeSection({
 	);
 
 	if (!node.outcomes) {
-		// Keep the edges the node has: seed with the standard outcomes they use.
 		const used = new Set(
 			flow.edges
 				.filter((edge) => edge.from === node.id)

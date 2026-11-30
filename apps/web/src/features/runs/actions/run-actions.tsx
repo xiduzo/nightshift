@@ -49,14 +49,6 @@ const STOP_NOW_TEXT: Partial<Record<RunStatus, string>> = {
 	running: "This cancels the running step and stops the run.",
 };
 
-/**
- * All that you can do with the run, for the page header: one button for what
- * matters most now, and a menu with every action, the same one on top. Stop
- * goes first while the run can stop, then Take over, then Details.
- *
- * Mount one per run (`key`), so a dialog or sheet does not stay open for the
- * next run.
- */
 export function RunActions({
 	run,
 	now,
@@ -65,12 +57,9 @@ export function RunActions({
 	onShowFlow,
 }: {
 	run: RunDetail;
-	/** Where the run is now and what it allows (`runNow`). */
 	now: RunNow;
-	/** The run's steps as they stand, live. */
 	steps: StepSummary[];
 	onShowStep: (stepId: string) => void;
-	/** Opens the run on its flow. */
 	onShowFlow: () => void;
 }) {
 	const [confirmingStop, setConfirmingStop] = useState(false);
@@ -78,7 +67,6 @@ export function RunActions({
 	const [detailsOpen, setDetailsOpen] = useState(false);
 
 	const { allows, status } = now;
-	// A run of another device: its session and its files are there.
 	const here = run.walker.thisDevice;
 	const running = here && allows.restart ? runningStep(steps) : undefined;
 	const takeOverCommand =
@@ -97,7 +85,6 @@ export function RunActions({
 				),
 		}),
 	);
-	// Needed you counts a take-over. Nothing waits for it.
 	const tookOver = useMutation(runMutations.takeOver());
 	const stopPending = stopRun.isPending
 		? (stopRun.variables?.when ?? "now")

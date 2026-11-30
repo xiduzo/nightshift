@@ -2,10 +2,8 @@ import { useSyncExternalStore } from "react";
 
 import { keptStore } from "@/shared/api";
 
-/** The runs you left: "Leave it" takes a run that stopped off Needs you. */
 const KEY = "nightshift.left-runs";
 
-/** The newest ones only: a run ends up out of the queue after a day anyway. */
 const KEEP = 100;
 
 let left: readonly string[] = read();
@@ -28,7 +26,6 @@ function write(next: readonly string[]): void {
 	void keptStore.setItemAsync(KEY, JSON.stringify(next)).catch(() => {});
 }
 
-/** Takes a run off Needs you on this phone. It stays in Runs. */
 export function leaveRun(runId: string): void {
 	if (left.includes(runId)) return;
 	write([runId, ...left].slice(0, KEEP));
@@ -43,7 +40,6 @@ function snapshot(): readonly string[] {
 	return left;
 }
 
-/** The ids of the runs you left, kept on this phone. */
 export function useLeftRuns(): readonly string[] {
 	return useSyncExternalStore(subscribe, snapshot);
 }

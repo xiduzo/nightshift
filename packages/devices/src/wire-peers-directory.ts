@@ -3,12 +3,6 @@ import type { DeviceDirectory } from "@nightshift/engine";
 import { wireRegistry } from "./devices";
 import { createHostSpaces } from "./links";
 
-/**
- * The engine's `DeviceDirectory`, over the Device rows this package owns:
- * this computer's Device (`ensureSelfDevice`), the names of Devices, and the
- * Spaces a Host keeps (`host_space`). The daemon gives it to the Space
- * documents, and `createPeerEngine` to the engine.
- */
 export function deviceDirectory(db: Database): DeviceDirectory {
 	const hostSpaces = createHostSpaces(db);
 	const registry = wireRegistry({ db });

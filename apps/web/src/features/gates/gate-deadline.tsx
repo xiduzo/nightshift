@@ -5,11 +5,6 @@ import { outcomeLabel } from "@/features/flows";
 import type { OpenGate } from "@/shared/api";
 import { LocalTime } from "@/shared/time";
 
-/**
- * A Gate's deadline, and what happens when nobody answers: "Answer before
- * 07:00 tomorrow. Then Night Shift picks keep". The time and day read as on the phone
- * (deadlineWhen of @nightshift/client). Nothing for a Gate without one.
- */
 export function GateDeadline({
 	deadline,
 	className,

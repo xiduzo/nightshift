@@ -24,17 +24,12 @@ export function recordFrom(rows: KeyValueRow[]): Record<string, string> {
 	);
 }
 
-/**
- * A value that looks like a pasted token: long, one word, and no `${NAME}`.
- * `Bearer abc…` counts too. A hint, never a block.
- */
 export function looksLikeToken(value: string): boolean {
 	if (value.includes("${")) return false;
 	const word = value.trim().replace(/^(bearer|token|basic)\s+/i, "");
 	return word.length >= 20 && !/\s/.test(word) && /\d/.test(word);
 }
 
-/** Name = value pairs: a command server's environment or a URL server's headers. */
 export function KeyValueRows({
 	rows,
 	onChange,

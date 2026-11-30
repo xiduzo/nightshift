@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { registryPorts } from "../test-support";
 import { setSelfOwner } from "./set-self-owner";
 
-/** The use case setSelfOwner, over a database in memory. */
-
 describe("setSelfOwner", () => {
 	test("names the owner of this computer's Device", async () => {
 		const p = await registryPorts();

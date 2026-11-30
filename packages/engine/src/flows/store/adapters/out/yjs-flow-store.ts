@@ -11,11 +11,6 @@ import {
 import { dismissNotice, flowNotices, noteOnce } from "./yjs-notices";
 import { readSchedules, saveSchedules } from "./yjs-schedules";
 
-/**
- * The flow documents of this Replica's Projects as the `FlowStore`. Each
- * call opens the Project's document and does what the `yjs-*.ts` files of
- * this folder do with it.
- */
 export function yjsFlowStore(deps: {
 	documents: Pick<FlowDocuments, "open">;
 }): FlowStore {

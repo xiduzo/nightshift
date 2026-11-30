@@ -41,16 +41,6 @@ import type {
 	SubflowRun,
 } from "../views";
 
-/**
- * A run's summary, derived from its row and its event log (design rule:
- * the log is the read model). Pure: rows and run states in, the `views.ts`
- * shapes out. The start of a run, the scores, the walk and the reads of
- * `runs/views` all make a run's summary here, so its shape changes in one
- * file. The flow snapshot parsers are here too: the summary of a run with
- * Call nodes reads them.
- */
-
-/** What a run page shows in place of a flow that does not read: no steps on a canvas. */
 const NO_FLOW: Flow = flowSchema.parse({
 	version: FLOW_VERSION,
 	start: "none",
@@ -58,7 +48,6 @@ const NO_FLOW: Flow = flowSchema.parse({
 	edges: [],
 });
 
-/** What a person reads when a run cannot go on, by why its flow does not read. */
 const CANNOT_WALK = {
 	older:
 		"This run is from an older version of Night Shift. Start the flow again.",
@@ -68,7 +57,6 @@ const CANNOT_WALK = {
 		"Night Shift cannot read the flow of this run. Start the flow again.",
 } as const;
 
-/** A column of a run's snapshots. Null when it is not JSON. */
 function jsonOf(text: string): unknown {
 	try {
 		return JSON.parse(text);
@@ -77,13 +65,8 @@ function jsonOf(text: string): unknown {
 	}
 }
 
-/** Why a run's flows do not read. */
 export type RunUnread = "older" | "newer" | "invalid";
 
-/**
- * Why this version cannot walk the run: its flow, or one it calls, does
- * not read (`readFlow`). Null: it can. `reason` is what a person reads.
- */
 export function runUnread(
 	row: Pick<RunRow, "flow" | "bodyFlows">,
 ): { why: RunUnread; reason: string } | null {
@@ -97,20 +80,12 @@ export function runUnread(
 	return null;
 }
 
-/**
- * The flow the run started from, from the run's own snapshot, to walk it.
- * Refuses a run whose flows do not all read (`runUnread`).
- */
 export function parseRunFlow(row: Pick<RunRow, "flow" | "bodyFlows">): Flow {
 	const unread = runUnread(row);
 	if (unread) throw new Refusal("invalid", unread.reason);
 	return flowSchema.parse(jsonOf(row.flow));
 }
 
-/**
- * The flow of a run to show. A snapshot that does not read shows as a flow
- * without nodes, with why (`flowUnread`): the steps come from the log.
- */
 export function shownRunFlow(
 	row: Pick<RunRow, "flow">,
 ): Pick<RunDetail, "flow" | "flowUnread"> {
@@ -120,10 +95,6 @@ export function shownRunFlow(
 		: { flow: read.flow };
 }
 
-/**
- * The flows of the run's Call nodes, by name (the `body_flows` column).
- * One that does not read is left out.
- */
 export function parseCalledFlows(
 	row: Pick<RunRow, "bodyFlows">,
 ): Record<string, Flow> {
@@ -135,10 +106,6 @@ export function parseCalledFlows(
 	return flows;
 }
 
-/**
- * What a run summary reads from the run state. The run log keeps it per
- * run until the next append.
- */
 export function runFacts(run: RunState) {
 	const steps = deriveSteps(run);
 	const { status, end, sleep } = run;
@@ -152,17 +119,14 @@ export function runFacts(run: RunState) {
 		endReason: end?.endReason ?? null,
 		result: end?.result ?? null,
 		wakeAt: sleep?.until ?? null,
-		// A Wait for a signal may sleep beside a Gate or beside another sleep.
 		signal: end
 			? null
 			: (run.waits.find((wait) => wait.payload.signal !== undefined)?.payload
 					.signal ?? null),
-		/** What the run sleeps for. Only `RunHere` carries it, not the summary. */
 		waitReason: sleep?.reason ?? null,
 		inputs: deriveInputs(run),
 		stopAt: run.stopAt,
 		stopAfterStep: open && run.stopAfterStep,
-		/** When the run last did something. Null for an empty log: the summary has its start. */
 		lastAt: run.lastAt,
 		...costFields(cost),
 		warnings: runWarnings(run),
@@ -178,14 +142,11 @@ export function runFacts(run: RunState) {
 				})),
 			)
 			.sort((a, b) => a.openedAt - b.openedAt),
-		/** Each time a person stepped in, oldest first (`neededYouOf`). */
 		neededYou: neededYouOf(run),
-		/** The start of the run's report (`reportOf`): never its full text. */
 		...(report ? { report } : {}),
 		sleeps: steps
 			.flatMap((step) => step.sleeps.map(({ from, to }) => ({ from, to })))
 			.sort((a, b) => a.from - b.from),
-		/** The worktree the log names: a run row has none when its Device was offline at the start. */
 		worktree: run.worktree,
 		...(run.runFolder ? { runFolder: true } : {}),
 		...(isTestRun(run) ? { test: testOf(run.test) } : {}),
@@ -205,7 +166,6 @@ export function runFacts(run: RunState) {
 
 export type RunFacts = ReturnType<typeof runFacts>;
 
-/** A test run's pinned and skipped nodes, by id, as its summary names them. */
 function testOf(test: TestRun): { pinned: string[]; skipped: string[] } {
 	return {
 		pinned: Object.keys(test.pinned).sort(),
@@ -213,7 +173,6 @@ function testOf(test: TestRun): { pinned: string[]; skipped: string[] } {
 	};
 }
 
-/** A cost tally as the summaries carry it. */
 export function costFields(cost: CostTally) {
 	return {
 		costUsd: cost.usd,
@@ -223,7 +182,6 @@ export function costFields(cost: CostTally) {
 	};
 }
 
-/** The run's warnings in the order they were logged, each with the node of its step. */
 function runWarnings(run: RunState): RunWarning[] {
 	return run.warnings.map((e) => ({
 		kind: e.payload.kind,
@@ -234,16 +192,10 @@ function runWarnings(run: RunState): RunWarning[] {
 	}));
 }
 
-/** The Device a run's steps run on: its own, else (a run from before Placement) its Walker. */
 export function runDeviceId(row: Pick<RunRow, "deviceId" | "walkerId">) {
 	return row.deviceId ?? row.walkerId;
 }
 
-/**
- * A run's summary. `names`: the names of the Persons it names (`namesOf`).
- * `walker`: the Device that walks it; `device`: the one its steps run on
- * (default: the Walker).
- */
 export function toSummary(
 	row: RunRow,
 	facts: RunFacts,
@@ -271,21 +223,12 @@ export function toSummary(
 	};
 }
 
-/**
- * A Call step and its runs of the called flow, as the log has them. The
- * log names the flow of a Call once (`FlowCalled`), not the flow of a Call
- * with `each`: `subflowRuns` reads that from the run's flow snapshots.
- */
 type CallFact = {
-	/** The Call step's id. */
 	id: string;
 	nodeId: string;
-	/** The Call step and item this step runs in. Null at the top level. */
 	scope: Scope | null;
-	/** Once: the flow it called. Null with `each`, or before it called. */
 	flow: string | null;
 	runs: {
-		/** Null while the call or the item is open. */
 		status: RunStatus | null;
 		costUsd: number;
 		costEstimated: boolean;
@@ -296,7 +239,6 @@ type CallFact = {
 	}[];
 };
 
-/** How a Call step (once) ended, as the status of the flow it ran. */
 const callStatus: Partial<Record<StepOutcome, RunStatus>> = {
 	fail: "failed",
 	error: "failed",
@@ -304,9 +246,7 @@ const callStatus: Partial<Record<StepOutcome, RunStatus>> = {
 	interrupted: "interrupted",
 };
 
-/** The Call steps of a run, with what each run of a called flow spent and how it ended. */
 function deriveCalls(steps: readonly DerivedStep[]): CallFact[] {
-	// The cost of each run of a called flow, with the flows it called, by scope key.
 	const cost = calledCosts(steps, scopeKey);
 	const calls: CallFact[] = [];
 	for (const step of steps) {
@@ -314,7 +254,6 @@ function deriveCalls(steps: readonly DerivedStep[]): CallFact[] {
 		const ended =
 			step.outcome === null ? null : (callStatus[step.outcome] ?? "finished");
 		const once = { parentStepId: step.id, itemId: null };
-		// Items run one at a time: a stop or a daemon death cuts the last one.
 		const last = step.items.findLast((item) => item.state !== "blocked");
 		calls.push({
 			id: step.id,
@@ -331,7 +270,6 @@ function deriveCalls(steps: readonly DerivedStep[]): CallFact[] {
 						},
 					]
 				: step.items
-						// A blocked item never ran its flow.
 						.filter((item) => item.state !== "blocked")
 						.map((item) => ({
 							status:
@@ -355,18 +293,12 @@ function deriveCalls(steps: readonly DerivedStep[]): CallFact[] {
 	return calls;
 }
 
-/**
- * The runs of called flows inside a run, by flow name. The flow of a Call
- * with `each` comes from the node in the flow that holds it: the run's flow
- * at the top level, else the flow its parent Call step ran.
- */
 function subflowRuns(
 	row: RunRow,
 	calls: readonly CallFact[],
 	runStatus: RunStatus,
 ): SubflowRun[] {
 	if (calls.length === 0) return [];
-	// Parsed only when a Call with `each` needs them.
 	let parsed: { flow: Flow; calledFlows: Record<string, Flow> } | null = null;
 	const { calls: nameOf } = calledFlows(
 		calls,

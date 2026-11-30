@@ -9,12 +9,6 @@ import type { KnowledgeFiles } from "../../wire";
 import { inMemoryKnowledgeFolders } from "./in-memory-knowledge-folders";
 import { inMemoryFilesPorts } from "./in-memory-neighbours";
 
-/**
- * The files over in-memory adapters: the real use cases, with what a test
- * publishes in the sync and puts in the folders. The use-case test of every
- * slice that lists or reads the files takes this one. Test code: production
- * code never imports this file.
- */
 export function inMemoryFiles(
 	sync = inMemorySync(),
 	folders = inMemoryKnowledgeFolders(sync.copy.folders),

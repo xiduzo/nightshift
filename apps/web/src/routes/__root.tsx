@@ -29,8 +29,6 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 			{
 				title: "Night Shift",
 			},
-			// Added to an iPhone or iPad Home Screen, it opens like an app
-			// and can get notifications (manifest.webmanifest).
 			{
 				name: "apple-mobile-web-app-title",
 				content: "Night Shift",

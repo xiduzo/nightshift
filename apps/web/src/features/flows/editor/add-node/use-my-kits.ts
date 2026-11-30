@@ -15,15 +15,8 @@ import { projectQueries } from "@/features/projects";
 import { flowMutations, flowQueries } from "../../queries";
 import { myKitEntries, type OtherProject } from "./my-kits";
 
-/** The other projects' flows change rarely while the grid is open. */
 const STALE_MS = 30_000;
 
-/**
- * "My kits" of the node grid (`myKitEntries`). The other projects'
- * flows are read only while the grid is open. A viewer cannot copy a
- * flow into this project, so a viewer sees this project's flows only.
- * The route passes `canCopy` from the Space role (wiring).
- */
 export function useMyKits({
 	projectId,
 	flowName,
@@ -34,11 +27,9 @@ export function useMyKits({
 }: {
 	projectId: string;
 	flowName: string;
-	/** This project's other flows. Undefined while they load. */
 	flows: ProjectFlowMap | undefined;
 	draft: Flow;
 	open: boolean;
-	/** False for a Space viewer: only this project's flows show. */
 	canCopy: boolean;
 }) {
 	const queryClient = useQueryClient();
@@ -71,11 +62,6 @@ export function useMyKits({
 			})
 		: [];
 
-	/**
-	 * Copies `flow` of another project into this one, under its own name or
-	 * the first free one after it. Gives the name here, or null when it
-	 * could not.
-	 */
 	const copyHere = async (
 		flow: string,
 		from: { projectId: string; project: string },
@@ -89,7 +75,6 @@ export function useMyKits({
 				toProjectId: projectId,
 				as,
 			});
-			// The new flow must be in the map before the node names it.
 			await queryClient.invalidateQueries({
 				queryKey: flowQueries.map(projectId).queryKey,
 			});

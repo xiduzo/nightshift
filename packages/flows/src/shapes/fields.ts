@@ -15,13 +15,6 @@ import type {
 } from "../nodes";
 import { convertDataShape } from "./convert";
 
-/**
- * The shape of each output field a later node reads (`{{check.exit_code}}`),
- * as JSON Schema. `{}` is any JSON value: a template may take any path
- * below it. A node's own `output` schema types one of its fields
- * (`NodeDefinition.typedOutputField`).
- */
-
 type Schema = Record<string, unknown>;
 
 const text: Schema = { type: "string" };
@@ -34,7 +27,6 @@ type FieldShapes<T extends FlowNodeType> = Record<
 	Schema
 >;
 
-/** The shape of each output field, per node type, before a node's own `output` schema. */
 export const OUTPUT_FIELD_SHAPES: { [T in FlowNodeType]: FieldShapes<T> } = {
 	agent: {
 		outcome: text,
@@ -91,7 +83,6 @@ export const OUTPUT_FIELD_SHAPES: { [T in FlowNodeType]: FieldShapes<T> } = {
 	},
 };
 
-/** The data of a Since last run node: the new and changed items, and with a value also `previous` and `current`. */
 function sinceData(value: boolean): Schema {
 	const properties: Record<string, Schema> = {
 		new: { type: "array" },
@@ -106,7 +97,6 @@ function sinceData(value: boolean): Schema {
 	return { type: "object", properties };
 }
 
-/** The fields of a Call node with `each`. */
 const CALL_EACH_FIELD_SHAPES: Record<
 	(typeof callEachOutputFields)[number],
 	Schema
@@ -133,43 +123,25 @@ const CALL_EACH_FIELD_SHAPES: Record<
 	visit: whole,
 };
 
-/** The fields a cascade adds to its node's step (ADR 6). */
 const CASCADE_FIELD_SHAPES: Record<
 	(typeof cascadeOutputFields)[number] | typeof confidenceField,
 	Schema
 > = { tier: text, tries: whole, confidence: number };
 
-/**
- * Keys that a node's data may hold whatever its schema says: a command
- * writes `outcome` to pick an exit, and a command, an agent or a value
- * writes `scores` to score the run. A path that starts with one never warns.
- */
 export const RESERVED_DATA_KEYS = ["outcome", "scores"] as const;
 
-/** A node's own `output` schema, and the output field it types (`typedOutput`). */
 export type TypedOutput = {
-	/** The output field the schema types: `data`. */
 	field: string;
-	/** Undefined: the node has no schema yet. */
 	schema: Schema | undefined;
-	/** Night Shift inferred the schema from a run, and no person confirmed it. */
 	inferred: boolean;
 };
 
-/**
- * The `output` schema of `node`, for a node that has one
- * (`NodeDefinition.typedOutputField`), else null. A schema that a person
- * wrote or confirmed holds a run to it. An inferred one only warns.
- */
 export function typedOutput(node: FlowNode): TypedOutput | null {
 	const field = definitionOf(node).typedOutputField(node);
 	if (field === null) return null;
 	const own = node as { output?: Schema; outputInferred?: true };
 	return {
 		field,
-		// To JSON, a Convert node's format gives the shape when the node
-		// names none: Night Shift wrote it, so it counts as written, and
-		// Night Shift infers nothing for a Convert node.
 		schema:
 			own.output ??
 			(node.type === "convert" ? convertDataShape(node) : undefined),
@@ -177,23 +149,10 @@ export function typedOutput(node: FlowNode): TypedOutput | null {
 	};
 }
 
-/**
- * The output field that holds what a node made or found: the field a new
- * node that takes a value reads (`addNodeAfter`). The field its own
- * `output` schema types, when the node has data. Else the field that says
- * the most: an Agent's final message, a command's last lines, a Gate's
- * note, the holder of a Lease (`NodeDefinition.mainOutputField`).
- */
 export function mainOutputField(node: FlowNode): string {
 	return definitionOf(node).mainOutputField(node);
 }
 
-/**
- * The shape of one output field of `node`, by its name: the node's own
- * `output` schema for its typed field, else the field's shape. A field of
- * the flow a Call node calls takes that output's shape (`flowOutputShape`).
- * Undefined for a name the node does not have.
- */
 export function outputFieldShape(
 	node: FlowNode,
 	field: string,
@@ -210,7 +169,6 @@ export function outputFieldShape(
 	if (typed?.field === field && typed.schema !== undefined) {
 		return typed.schema;
 	}
-	// A Convert node's data has the shape of the format it reads.
 	if (node.type === "convert" && field === "data") {
 		return convertDataShape(node);
 	}
@@ -222,10 +180,6 @@ export function outputFieldShape(
 	return output === undefined ? undefined : flowOutputShape(output);
 }
 
-/**
- * The `results` of a Call with `each`: each element's `outputs` holds the
- * outputs of the flow it calls, each with its shape.
- */
 function eachResultsShape(called: Flow): Schema {
 	const { results } = CALL_EACH_FIELD_SHAPES;
 	const items = results.items as Schema;
@@ -250,21 +204,15 @@ function eachResultsShape(called: Flow): Schema {
 	};
 }
 
-/**
- * The shape of a flow output: its `schema` when its type is `json`, else
- * its type. An output without a type holds any JSON value.
- */
 export function flowOutputShape(output: FlowOutputDef): Schema {
 	if (output.type === undefined) return anything;
 	return typeShape(output.type, output.schema);
 }
 
-/** The shape of a variable: its type, and its `schema` when it is `json`. */
 export function variableShape(variable: FlowVariableDef): Schema {
 	return typeShape(variable.type, variable.schema);
 }
 
-/** The shape of a flow input: its type, the options of a choice. */
 export function inputShape(input: FlowInputDef): Schema {
 	switch (input.type) {
 		case "choice":

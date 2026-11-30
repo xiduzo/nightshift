@@ -18,12 +18,10 @@ export type ListRunDevicesPorts = ListOwnDevicesPorts & {
 	registry: Pick<DeviceRegistry, "get">;
 };
 
-/** Lists the Devices a Person may place a run's steps on: their own (this computer first), then other Persons' that offer profiles to the Space. With `ownOnly`, none that takes the Person through its Offers. */
 export function listRunDevices(ports: ListRunDevicesPorts) {
 	const { here, spaces, people, registry, projects } = ports;
 	const ownDevices = listOwnDevices(ports);
 
-	/** Other Persons' Devices with Offers into the Space, from its document (the keeping Replica's, or the copy a Host syncs here). */
 	async function offering(
 		spaceId: string,
 		personId: string,
@@ -53,13 +51,11 @@ export function listRunDevices(ports: ListRunDevicesPorts) {
 		return others;
 	}
 
-	/** This computer, as its Offers show it to a Person who does not own it. */
 	async function hereFor(
 		self: OwnDevice,
 		spaceId: string,
 		personId: string,
 	): Promise<OwnDevice> {
-		// In a Host's Space, this computer's Person is the one who asks here.
 		const owner = await people.ownerIn(spaceId);
 		const asking = await people.personInSpace(spaceId, personId);
 		if (!throughOffers(asking, owner)) return self;

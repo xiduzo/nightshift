@@ -11,7 +11,6 @@ import {
 } from "../domain/session";
 import { type AssistantSessionInput, runSession } from "./run-session";
 
-/** A harness that plays `events`, and keeps what it was asked. */
 function harness(...events: AgentEvent[]) {
 	const calls: AgentSessionInput[] = [];
 	const it: AgentHarness = {
@@ -112,9 +111,7 @@ describe("runSession", () => {
 			{ type: "session", sessionId: "s-1" },
 			{ type: "text", delta: "Look" },
 			{ type: "text", delta: "ing." },
-			// The same line twice in a row shows once.
 			{ type: "activity", text: "Does Read" },
-			// A new message starts a new paragraph. A subagent's text is no answer.
 			{ type: "text", delta: "\n\nDone." },
 			{ type: "usage", usage: usage(10, 2, 0.5) },
 			{
@@ -130,7 +127,6 @@ describe("runSession", () => {
 		const events = await ask({
 			harness: harness(
 				{ type: "usage", usage: usage(900, 90, 0.035) },
-				// Only the last model call.
 				{ type: "finished", usage: usage(200, 20, 0.007) },
 			),
 		});
@@ -242,7 +238,6 @@ describe("runSession", () => {
 		});
 	});
 
-	/** A harness that does not know limits: it ends when its signal fires. */
 	const endless = (event: (turn: number) => AgentEvent) => {
 		const it = harness();
 		it.run = async function* (input) {

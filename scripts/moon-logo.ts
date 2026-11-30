@@ -1,10 +1,3 @@
-/**
- * Writes the moon of now to `<folder>/moon.svg`, for the logo of the README.
- * `.github/workflows/moon.yml` runs it each day and keeps the file on the
- * `moon` branch. It copies the icon of `bun run icons` for the phase of now.
- *
- *   bun scripts/moon-logo.ts <folder>
- */
 import { copyFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 

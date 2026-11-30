@@ -8,12 +8,6 @@ import type {
 	Tone,
 } from "@/shared/tone";
 
-/**
- * A status as the native list draws it: an SF Symbol on iOS and the same
- * lucide icon as before on Android, in the tone's color as a value (the
- * native rows take a color, not a class).
- */
-
 type Colors = (typeof THEME)[ThemeName];
 
 const SF: Record<StatusIconName | StepKindIconName, NativeIcon["sf"]> = {
@@ -44,14 +38,12 @@ const SF: Record<StatusIconName | StepKindIconName, NativeIcon["sf"]> = {
 	globe: "globe",
 };
 
-/** The icon of a status or a step kind, on both platforms. */
 export function nativeIconOf(
 	name: StatusIconName | StepKindIconName,
 ): NativeIcon {
 	return { sf: SF[name], lucide: iconOf(name) };
 }
 
-/** The color of a tone, as a value of the theme. */
 export function toneColor(tone: Tone, colors: Colors): string {
 	switch (tone) {
 		case "running":
@@ -77,7 +69,6 @@ export function toneColor(tone: Tone, colors: Colors): string {
 	}
 }
 
-/** A look's icon and color, for a NativeRow. */
 export function nativeLook(
 	look: Look,
 	colors: Colors,

@@ -4,7 +4,6 @@ import {
 	timeAndDaysToCron,
 } from "@nightshift/flows";
 
-/** How late a run may still start, in minutes. "" is the default, 15 minutes. */
 export const LATE_CHOICES: readonly { minutes: string; label: string }[] = [
 	{ minutes: "", label: "15 minutes" },
 	{ minutes: "60", label: "1 hour" },
@@ -14,7 +13,6 @@ export const LATE_CHOICES: readonly { minutes: string; label: string }[] = [
 	{ minutes: "10080", label: "7 days" },
 ];
 
-/** Monday first, the way a week reads. Day numbers as cron counts them: 0 is Sunday. */
 export const WEEK = [
 	{ day: 1, short: "Mon", long: "Monday" },
 	{ day: 2, short: "Tue", long: "Tuesday" },

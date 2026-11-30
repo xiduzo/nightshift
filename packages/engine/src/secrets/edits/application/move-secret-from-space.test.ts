@@ -13,8 +13,6 @@ import { moveSecretFromSpace } from "./move-secret-from-space";
 
 const ADA: PersonActor = { personId: "ada", door: "session" };
 
-/** The use case moveSecretFromSpace, on in-memory adapters. */
-
 describe("moveSecretFromSpace", () => {
 	test("saved as Personal first, then the Space's copy goes", async () => {
 		const ports = inMemorySecretsPorts();
@@ -32,7 +30,6 @@ describe("moveSecretFromSpace", () => {
 			"space.take",
 			"space.remove",
 		]);
-		// The keeper gets the Person who asks.
 		expect(ports.projectTwin.calls.map((c) => c.args.at(-1))).toEqual(
 			ports.projectTwin.calls.map(() => "ada"),
 		);
@@ -53,7 +50,6 @@ describe("moveSecretFromSpace", () => {
 
 test("only the owner of this computer may, and nothing happens before the check", async () => {
 	const computerAccess = inMemoryComputer();
-	// The other ports are not there: a use of one before the check fails.
 	const act = moveSecretFromSpace({ computerAccess } as never);
 	expect(
 		await computerAccess.whoMay((actor) => act(actor, {} as never)),
@@ -62,7 +58,6 @@ test("only the owner of this computer may, and nothing happens before the check"
 
 test("asks flow:save of the Person, before anything else: owners, admins and members may", async () => {
 	const access = inMemoryAccess();
-	// The other ports are not there: a use of one before the check fails.
 	const act = moveSecretFromSpace({
 		computerAccess: { openComputer: () => {} },
 		access,

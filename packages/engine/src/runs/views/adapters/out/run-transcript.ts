@@ -8,55 +8,23 @@ import {
 } from "../../../../log";
 import { deriveSteps, type FeedStep } from "../../../../read";
 
-/*
- * A run's transcript, as the run page reads it: the entries of all its
- * steps in `seq` order, each once. The steps and the run-wide seq are the
- * engine's. Where each step's entries come from (this computer's files,
- * the archive, a live feed) is the peers' (`RunsPort.stepEntries`).
- */
-
-/** A step's entries after `afterSeq`, then live, until its transcript is whole. */
 export type StepEntries = (
 	step: FeedStep,
 	afterSeq: number,
 	signal: AbortSignal,
 ) => AsyncIterable<TranscriptEntry>;
 
-/** What a run's transcript reads: the steps from the log, each step's entries from the peers. */
 export type RunTranscriptPorts = {
-	/** The run's steps, derived once per append for every reader (`RunLog.derive`). */
 	log: Pick<RunLog, "derive">;
 	bus: RunBus;
 	stepEntries: StepEntries;
-	/** How long an entry waits for a lower seq that another step still owes. Default five seconds. */
 	holdMs?: number;
-	/** How many ended steps are read at once. Default four. */
 	window?: number;
 };
 
 const DEFAULT_HOLD_MS = 5_000;
 const DEFAULT_WINDOW = 4;
 
-/**
- * A run's transcript after `afterSeq`: the entries of all its steps, in
- * `seq` order, each once, then each new one as it is written, until
- * `signal` aborts. The seq grows by one per entry in the run, so the next
- * entry goes out when it is the one after the last.
- *
- * Every opening of a step is followed once, in the order they opened: an
- * open step at once, an ended one at most `window` at a time. A step's
- * entries can come before a lower seq of another step (the Call step of a
- * For Each and its body steps write in turns). Such an entry waits until
- * the lower seq comes, until no step that is followed could still bring
- * it (a line cut short by a crash), or for `holdMs`. That clock starts once
- * the steps that had ended at the start are read, so a slow archive does
- * not cut the replay short.
- *
- * An entry that comes after its hold ran out is dropped in this read only:
- * a new read shows it. That happens only when the copy of a step walked
- * elsewhere is late by more than `holdMs`. An error of `stepEntries` ends
- * the read with that error.
- */
 export async function* followRunTranscript(
 	ports: RunTranscriptPorts,
 	run: { id: string; spaceId: string },
@@ -72,25 +40,16 @@ export async function* followRunTranscript(
 	const wakeUp = waker(stop.signal);
 
 	let last = afterSeq;
-	/** Entries above `last + 1`, by seq, with the time each came. */
 	const held = new Map<number, { entry: TranscriptEntry; came: number }>();
-	/** Entries in order, for the caller. */
 	const out: TranscriptEntry[] = [];
-	/** The error of a step's read: it ends this read. */
 	const failures: unknown[] = [];
-	/** Openings followed, by step id and opening. */
 	const followed = new Set<string>();
-	/** Ended steps that wait for a slot of the window. */
 	const queued: { step: DerivedStep; initial: boolean }[] = [];
 	let reading = 0;
-	/** Step streams that have not returned. */
 	let streams = 0;
-	/** Steps that had ended at the start, not read yet. Null before the first look. */
 	let replaying: number | null = null;
-	/** When the hold clock started: once the replay is read. */
 	let clockFrom = Number.POSITIVE_INFINITY;
 	let timer: ReturnType<typeof setTimeout> | null = null;
-	/** The steps may have changed: derive them again. */
 	let changed = true;
 	let deriving = false;
 
@@ -99,7 +58,6 @@ export async function* followRunTranscript(
 		out.push(entry);
 	};
 
-	/** Sends out the held entries up to `upTo`, in seq order. */
 	function release(upTo: number) {
 		const seqs = [...held.keys()]
 			.filter((s) => s <= upTo)
@@ -120,7 +78,6 @@ export async function* followRunTranscript(
 			timer = null;
 		}
 		if (held.size === 0) return;
-		// Nothing still followed can bring the missing seq: a cut line.
 		if (streams === 0 && queued.length === 0 && !changed && !deriving) {
 			release(Number.POSITIVE_INFINITY);
 			return;
@@ -185,7 +142,6 @@ export async function* followRunTranscript(
 		})();
 	}
 
-	/** Starts the ended steps that wait, while the window has room. */
 	function next() {
 		while (reading < window && queued.length > 0 && !stop.signal.aborted) {
 			const { step, initial } = queued.shift() as (typeof queued)[number];
@@ -222,7 +178,6 @@ export async function* followRunTranscript(
 		flush();
 	}
 
-	// Subscribe before the first look at the log: no step is missed.
 	const off = ports.bus.subscribe(run.id, (item) => {
 		if (item.kind === "transcript") return;
 		changed = true;

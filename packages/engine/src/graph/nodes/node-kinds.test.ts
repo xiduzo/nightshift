@@ -25,16 +25,6 @@ import { testDevice } from "../../testing/test-support";
 import { RESUME_RULES } from "../step/resume-point";
 import { kindOf, kindOfType, NODE_KINDS } from "./node-kinds";
 
-/**
- * The node-kind descriptors as a table: one fact, every kind. Each table
- * pins what the switches said before the descriptor took them over
- * (`compile.ts`, `route.ts`, the step runner, `closeOpenWork`,
- * `graph/fit/fit.ts` `REQUIREMENTS`), so a new kind shows up here first and
- * an old one cannot drift. Whether an end is a chosen end (`endsFlow`) and
- * a Call's `ended` label (`endedLabel`) are facts of the node type in
- * `@nightshift/flows`, pinned in its table test.
- */
-
 const node = <N extends FlowNode>(fields: Record<string, unknown>): N =>
 	({ id: "n", position: { x: 0, y: 0 }, ...fields }) as unknown as N;
 
@@ -487,7 +477,6 @@ describe("cutShortOutputs: what a cut ends an open step with", () => {
 });
 
 describe("connections and requirements: what run start asks", () => {
-	/** A Device with nothing: no harness, connection, CLI tool, program or decider. */
 	const has = () =>
 		testDevice({ harnesses: {}, which: () => null }).capabilities({
 			programs: ["gh"],
@@ -595,8 +584,6 @@ describe("works: what a step needs of its Device", () => {
 			expect(touchesDevice(n), n.type).toBe(true);
 			expect(works(n), n.type).not.toBeNull();
 		}
-		// The run's folder only: an End that reads its report, and a Call
-		// whose items each get a branch.
 		for (const n of [reportFile(), callEach()]) {
 			expect(touchesDevice(n), n.type).toBe(false);
 			expect(works(n), n.type).toBe("worktree");

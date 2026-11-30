@@ -3,7 +3,6 @@ import { FLOW_VERSION, type Flow } from "@nightshift/flows";
 import { commandNode } from "@nightshift/flows/testing";
 import { withNodeChanges } from "./node-moves";
 
-// a → b → c → d → e. Outer holds b and Inner. Inner holds c and d.
 const flow: Flow = {
 	version: FLOW_VERSION,
 	inputs: [],
@@ -30,7 +29,6 @@ const flow: Flow = {
 
 const NONE = new Map<string, { x: number; y: number }>();
 
-/** Where each node of `next` is. */
 const places = (next: Flow) =>
 	Object.fromEntries(next.nodes.map((node) => [node.id, node.position]));
 
@@ -52,7 +50,6 @@ describe("the flow after one change on the canvas", () => {
 	});
 
 	test("a dragged box carries its nodes and those of the Sections inside it", () => {
-		// The box of Outer has its top-left corner at b: (320, 0).
 		const next = withNodeChanges(flow, {
 			sectionMoves: new Map([["outer", { x: 360, y: 20 }]]),
 			moves: [],

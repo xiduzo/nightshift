@@ -6,7 +6,6 @@ import {
 	type WaitUntil,
 } from "@nightshift/flows";
 
-/** The descriptions of a node's options, by name, to show beside their handles. */
 export function optionDescriptions(
 	node: FlowNode,
 ): Map<string, string | undefined> {
@@ -123,7 +122,6 @@ export function optionDescriptions(
 	return new Map(options.map((option) => [option.name, option.description]));
 }
 
-/** What ends a Wait node as done, by what it waits for. */
 const WAIT_DONE: Record<WaitUntil["kind"], string> = {
 	duration: "The time is up",
 	time: "The time came",

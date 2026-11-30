@@ -58,10 +58,6 @@ const STEP_OK: Record<Step["id"], string> = {
 	tools: "The tools are installed.",
 };
 
-/**
- * What a folder needs before runs can start in it, with a fix button per
- * problem. A fix that changes something asks first.
- */
 export function ProjectReadiness({
 	readiness,
 	checking,
@@ -92,9 +88,7 @@ export function ProjectReadiness({
 		}),
 	);
 
-	// One set-up button does all of its steps: show it on the first one.
 	const setUpStep = readiness.steps.find((step) => step.fix === "set-up-git");
-	// The tools step shows only when a tool is missing: runs start without it.
 	const visible = readiness.steps.filter(
 		(step) =>
 			step.status !== "skipped" &&

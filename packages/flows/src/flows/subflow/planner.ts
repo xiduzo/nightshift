@@ -4,20 +4,12 @@ import { templateRefs } from "../../template";
 import { type NodeRead, readsOf } from "../names";
 import type { SubflowBlocker, SubflowOptions, SubflowReader } from "./plan";
 
-/**
- * The plan's analysis of one Section, and what the steps of the plan
- * share: the names they claim, the fields of a Call, the space between
- * the nodes they place.
- */
-
-/** Run fields that read differently inside a Call: they become inputs. */
 const CALL_RUN_FIELDS = ["flow", "base_branch", "index"] as const;
 type CallRunField = (typeof CALL_RUN_FIELDS)[number];
 export const isCallRunField = (
 	field: string | undefined,
 ): field is CallRunField =>
 	(CALL_RUN_FIELDS as readonly (string | undefined)[]).includes(field);
-/** The fields a Call node has besides its flow's outputs. */
 export const CALL_FIELDS = [
 	"outcome",
 	"ended",
@@ -25,23 +17,15 @@ export const CALL_FIELDS = [
 	"end_report",
 	"visit",
 ];
-/** The space between nodes the plan places. */
 export const STEP_X = 384;
 export const STEP_Y = 144;
 
-/** One reference of a template or a rule: a node's (`readsOf`) or a flow output's. */
 export type Read = Omit<NodeRead, "reader"> & { reader: SubflowReader };
 
-/**
- * Whether the node ending with `outcome` and no edge ends its flow as
- * chosen (`finished`), not as a failure: the definition's, which the
- * engine's walk reads too. A stop never ends a flow: the walk parks it.
- */
 export function endsFlowOn(node: FlowNode, outcome: string): boolean {
 	return outcome !== "stopped" && endsFlow(node, outcome);
 }
 
-/** `base`, else `base<sep>2`, … not in `taken`, at most `max` long. Adds the result to `taken`. */
 export function claim(
 	taken: Set<string>,
 	base: string,
@@ -58,7 +42,6 @@ export function claim(
 	return name;
 }
 
-/** A name a template reads (`[a-z][a-z0-9_]*`, at most 40) from any text. */
 export function nameFrom(text: string): string {
 	const name = text.toLowerCase().replace(/[^a-z0-9_]+/g, "_");
 	return /^[a-z]/.test(name) ? name : `flow_${name}`;
@@ -72,7 +55,6 @@ export function groupKey(exit: Pick<SectionExit, "from" | "outcome">): string {
 	return `${exit.from}\u0000${exit.outcome}`;
 }
 
-/** The plan's analysis of one Section: what crosses its frame, and what that needs. */
 export class Planner {
 	readonly byId: Map<string, FlowNode>;
 	readonly members: Set<string>;
@@ -114,7 +96,6 @@ export class Planner {
 		return this.byId.has(name) && !this.members.has(name);
 	}
 
-	/** Everything that keeps the Section from becoming a Subflow, before the plan is built. */
 	blockers(): SubflowBlocker[] {
 		const blockers: SubflowBlocker[] = [];
 		const edges = this.flow.edges;
@@ -173,7 +154,6 @@ export class Planner {
 				if (!rule) continue;
 				if (inside ? this.isOuterNode(name) : this.members.has(name))
 					names.add(name);
-				// These run fields read differently inside a Call.
 				const [field] = path;
 				if (inside && name === "run" && isCallRunField(field))
 					names.add(`run.${field}`);

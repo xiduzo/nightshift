@@ -10,75 +10,33 @@ import {
 } from "./synced-documents";
 import type { PersistedDocument } from "./ydoc";
 
-/**
- * The Device document: one Yjs document per Device, named `device:<id>`,
- * that holds the Device's configuration (Agent Profiles, CLI Tools,
- * Connections, settings) and its facts. Its Owner is that Device: the
- * daemon holds the document, applies what its owner's UIs edit (they sync
- * through the relay), and writes it to the Replica after every change.
- * Secret values never enter it. Secret names are facts, private to the
- * owner like the rest.
- *
- * Every map holds plain JSON values. A store parses an entry when it reads
- * it, so an entry this version cannot read (a newer build's, or a bad
- * edit) is skipped and stays in the document.
- */
 export type DeviceDocument = PersistedDocument & {
-	/** Name → `{ description, settings, updatedAt }`. */
 	readonly profiles: Y.Map<unknown>;
-	/** Name → `{ description, program, login, git, updatedAt }`. */
 	readonly cliTools: Y.Map<unknown>;
-	/** Name → `{ description, server, updatedAt }`. `${NAME}` references, never values. */
 	readonly connections: Y.Map<unknown>;
-	/** Setting key → its saved value. A key without an entry falls back to the environment. */
 	readonly settings: Y.Map<unknown>;
-	/** What the Device reports about itself (`DeviceFacts`). Written by the Owner only. */
 	readonly facts: Y.Map<unknown>;
-	/** The profiles this Device offers into Spaces (slice 6). Empty until then. */
 	readonly offers: Y.Map<unknown>;
 };
 
-/**
- * The facts a Device reports in its document. Its owner sees them; nobody
- * else does (an Offer exposes a profile's name, not these).
- */
 export type DeviceFacts = {
-	/** What its owner calls it: its Device name. */
 	name: string;
 	platform: string;
-	/** Each added harness, and where its CLI is (null: not found). */
 	harnesses: Record<string, string | null>;
-	/** The programs it can run by name. */
 	programs: string[];
-	/**
-	 * The secrets saved in its keychain, and when each was last set (null:
-	 * not known). Never their values.
-	 */
 	secrets: { name: string; setAt: number | null }[];
-	/**
-	 * When Night Shift last read each secret to use it (epoch ms): saved
-	 * ones, and ones from the daemon's environment. Not a list of the saved.
-	 */
 	secretsUsedAt: Record<string, number>;
-	/** Its Clones: which Project, at which path. */
 	clones: { projectId: string; path: string }[];
-	/** When the Owner last looked (epoch ms). */
 	checkedAt: number;
 };
 
-/** The name of a Device's document. */
 export function deviceDocumentName(deviceId: string): string {
 	return documentName("device", deviceId);
 }
 
-/**
- * Opens this computer's Device document from the Replica. A document of a
- * new install records its Device's id.
- */
 export async function openDeviceDocument(options: {
 	db: Database;
 	deviceId: string;
-	/** This Replica's synced documents. Default: its own over `db`. */
 	documents?: SyncedDocuments;
 }): Promise<DeviceDocument> {
 	const { db, deviceId } = options;
@@ -104,7 +62,6 @@ export async function openDeviceDocument(options: {
 	return document;
 }
 
-/** Sets the facts that changed. Facts are the Owner's: only it calls this. */
 export function setDeviceFacts(
 	document: DeviceDocument,
 	facts: Partial<DeviceFacts>,
@@ -121,19 +78,11 @@ export function setDeviceFacts(
 	});
 }
 
-/**
- * Looks at this computer again and writes the facts that changed: its
- * name, the platform, the added harnesses' CLIs, the programs, and its
- * Clones. The secret names are written by the connection store when they
- * change.
- */
 export async function refreshDeviceFacts(options: {
 	db: Database;
 	document: DeviceDocument;
 	deviceId: string;
-	/** This computer's Device name. */
 	name: string;
-	/** Each added harness, and where its CLI is. */
 	harnesses: () => Record<string, string | null>;
 	programs: () => Promise<string[]>;
 }): Promise<void> {
@@ -153,11 +102,6 @@ export async function refreshDeviceFacts(options: {
 	});
 }
 
-/**
- * A value read from one of the document's maps, read again only after the
- * map changes. It registers nothing on the document, so a view made again
- * (a store built again on `bun --hot`) leaves nothing behind.
- */
 export function mapView<T>(
 	document: Pick<PersistedDocument, "revision">,
 	map: Y.Map<unknown>,

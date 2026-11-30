@@ -3,21 +3,13 @@ import { asDate } from "@nightshift/time";
 import type { SpaceEntries } from "../../application/ports";
 import type { ProjectRow } from "../../domain/move";
 
-/**
- * The contract of `SpaceEntries`: one suite that the in-memory adapter and
- * the real one both pass. `make` gives the Space documents of the Spaces
- * `from`, `to` and `other`, all of them this Replica's to write.
- */
-
 export type SpaceEntriesSubject = {
 	spaceEntries: SpaceEntries;
 	seed: {
 		entry(spaceId: string, projectId: string, name: string): Promise<void>;
 		clone(spaceId: string, projectId: string, deviceId: string): Promise<void>;
 	};
-	/** Removes the Space's own row, as the merge does before it forgets the Space. */
 	dropSpace(spaceId: string): Promise<void>;
-	/** A document as it is now: its entries by name, and its Clones. */
 	read(spaceId: string): Promise<{
 		projects: Record<string, string>;
 		clones: string[];
@@ -46,7 +38,6 @@ export function spaceEntriesContract(
 			subject = undefined;
 		});
 
-		/** In `from`: `app` with Clones on `a` and `b`, and `site`. */
 		async function seeded() {
 			subject = await make();
 			await subject.seed.entry("from", "app", "App");

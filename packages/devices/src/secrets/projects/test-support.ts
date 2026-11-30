@@ -9,10 +9,6 @@ import {
 	inMemorySpaceOffers,
 } from "./adapters/out/in-memory-neighbours";
 
-/**
- * Every port of the Project and Space secrets, over a database in memory,
- * for a computer of Ada that keeps `space-1` with `project-1` in it, where Ada is an owner.
- */
 export async function projectsPorts() {
 	const { project, space } = await keptStores();
 	const places = inMemoryEnginePlaces();

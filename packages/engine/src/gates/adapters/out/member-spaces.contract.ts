@@ -1,28 +1,19 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { MemberSpaces } from "../../application/ports";
 
-/** One adapter of `MemberSpaces` to test, over two Spaces. */
 export type MemberSpacesUnderTest = {
 	spaces: MemberSpaces;
-	/** Two Spaces, with their names. */
 	space: { id: string; name: string };
 	otherSpace: { id: string; name: string };
-	/** Makes the Person a Member of the Space with `role`. */
 	join(spaceId: string, personId: string, role: string): Promise<void>;
 	close(): Promise<void>;
 };
 
 const ANSWER = { gate: ["resolve" as const] };
 
-/** The Spaces in one order, so two adapters compare. */
 const byId = <T extends { id: string }>(list: readonly T[]) =>
 	[...list].sort((a, b) => a.id.localeCompare(b.id));
 
-/**
- * What every adapter of `MemberSpaces` does.
- * `member-spaces.contract.test.ts` runs it on the in-memory adapter and on
- * the one over `@nightshift/auth`.
- */
 export function memberSpacesContract(
 	name: string,
 	make: () => Promise<MemberSpacesUnderTest>,

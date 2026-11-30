@@ -78,7 +78,6 @@ describe("isSubflowCycle", () => {
 	});
 
 	test("the same flow on two levels apart from the deepest is not checked again", () => {
-		// Only the deepest level counts: the levels above it were fine when you opened them.
 		expect(
 			isSubflowCycle("root", [
 				{ nodeId: "a", flow: "one" },

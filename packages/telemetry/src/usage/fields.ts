@@ -2,7 +2,6 @@ import { usageEventSchema } from "@nightshift/semconv";
 
 import { parseUsageEvent } from "./parse";
 
-/** A usage event name, as the generated schema keys it. */
 export type UsageEventName = keyof typeof usageEventSchema;
 
 type SchemaField = {
@@ -15,7 +14,6 @@ const schemas = usageEventSchema as unknown as Record<
 	{ shape: Record<string, SchemaField> }
 >;
 
-/** The attribute whose name is `tail` or ends with `.tail`. */
 export function attr(name: UsageEventName, tail: string): string {
 	const keys = Object.keys(schemas[name].shape).filter(
 		(key) => key === tail || key.endsWith(`.${tail}`),
@@ -40,7 +38,6 @@ function enumOptions(field: SchemaField | undefined): readonly string[] | null {
 	return null;
 }
 
-/** `value` when the attribute's closed list contains it. */
 export function known(
 	name: UsageEventName,
 	tail: string,
@@ -50,7 +47,6 @@ export function known(
 	return options?.includes(value) ? value : undefined;
 }
 
-/** `value` when the list contains it, otherwise `fallback` when that is listed. */
 export function listed(
 	name: UsageEventName,
 	tail: string,
@@ -60,10 +56,6 @@ export function listed(
 	return known(name, tail, value) ?? known(name, tail, fallback) ?? fallback;
 }
 
-/**
- * One event. Unknown attributes and values outside a closed list never
- * get here: `parseUsageEvent` is the allowlist, and a failure stores nothing.
- */
 export function eventOf(
 	name: UsageEventName,
 	fields: Record<string, unknown>,

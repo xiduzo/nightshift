@@ -166,7 +166,6 @@ describe("admitKeyedCall", () => {
 			code: "FORBIDDEN",
 			message: "Not for a viewer.",
 		});
-		// Not a Member: refused the same.
 		await expect(
 			caller.may("space-none", { run: ["start"] }),
 		).rejects.toMatchObject({ code: "FORBIDDEN" });

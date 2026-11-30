@@ -3,18 +3,8 @@ import { messageOf } from "@nightshift/refusal";
 import { type AddressRules, checkHost } from "../../web-access";
 import type { WebRequestResult, WebResponse } from "./types";
 
-/**
- * One HTTP request as the Device sends it, with every secret filled in:
- * the core of a Web request step and of a Wait for a URL. It checks every
- * address before it connects (`web-access/addresses.ts`), follows at most
- * `MAX_REDIRECTS` redirects itself, and reads at most `maxBytes` of the
- * answer. Never throws.
- */
-
-/** How many redirects a request follows. */
 export const MAX_REDIRECTS = 5;
 
-/** A header as it goes out. `secret`: its value holds a secret, so it never follows a redirect to another server. */
 export type OutgoingHeader = { name: string; value: string; secret: boolean };
 
 export type OutgoingRequest = {
@@ -24,15 +14,10 @@ export type OutgoingRequest = {
 	body?: { contentType: string; text: string };
 	timeoutMs: number;
 	maxBytes: number;
-	/**
-	 * Whether a message may name the URL's server. False when the URL came
-	 * from a secret: the address of a webhook is its key.
-	 */
 	showHost: boolean;
 	signal: AbortSignal;
 };
 
-/** Headers a request never sends to another server after a redirect. */
 const CREDENTIAL_HEADERS = new Set([
 	"authorization",
 	"cookie",
@@ -41,24 +26,20 @@ const CREDENTIAL_HEADERS = new Set([
 
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 
-/** A size for a message: "1 MB", "2.5 MB", "300 KB". */
 export function sizeText(bytes: number): string {
 	const mb = bytes / (1024 * 1024);
 	if (mb >= 1) return `${Number.isInteger(mb) ? mb : mb.toFixed(1)} MB`;
 	return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-/** The server as a message names it, or a plain word when it must stay hidden. */
 function serverOf(url: URL, show: boolean): string {
 	return show ? url.host : "the server";
 }
 
-/** A message that starts with the server's name or with "the server". */
 function capital(text: string): string {
 	return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** Sends the request. Every outcome is a result: nothing throws. */
 export async function sendRequest(
 	request: OutgoingRequest,
 	rules: AddressRules,
@@ -171,15 +152,12 @@ export async function sendRequest(
 					network: false,
 				};
 			}
-			// A redirect to another server never takes the credentials along.
-			// That server is not the secret's: a message may name it.
 			if (next.origin !== url.origin) {
 				headers = headers.filter(
 					(h) => !h.secret && !CREDENTIAL_HEADERS.has(h.name.toLowerCase()),
 				);
 				show = true;
 			}
-			// As a browser does: a 303, or a 301 or 302 after a POST, asks again with GET.
 			if (
 				(response.status === 303 && method !== "HEAD") ||
 				((response.status === 301 || response.status === 302) &&
@@ -195,7 +173,6 @@ export async function sendRequest(
 	}
 }
 
-/** Reads the answer's body, up to `maxBytes`, as JSON when the server says so. */
 async function readAnswer(
 	response: Response,
 	request: OutgoingRequest,
@@ -235,7 +212,6 @@ async function readAnswer(
 	return { kind: "answered", response: answer };
 }
 
-/** The body: its JSON when the content type says JSON and it reads as JSON, else its text. */
 function bodyOf(text: string, contentType: string): JsonValue {
 	if (!/\bjson\b|\+json/i.test(contentType) || text.trim() === "") return text;
 	try {
@@ -245,7 +221,6 @@ function bodyOf(text: string, contentType: string): JsonValue {
 	}
 }
 
-/** The bytes of a stream, or `too-large` past `max`, or `cut` when it broke off. */
 async function readCapped(
 	stream: ReadableStream<Uint8Array>,
 	max: number,

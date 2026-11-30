@@ -194,7 +194,6 @@ test("a test run and its steps send no event", async () => {
 		await usage.take(facts, async () => ({ ...trace(), test: true }));
 		await usage.settled();
 		expect((await usage.outbox()).waiting).toEqual([]);
-		// The same run, not a test: both events wait to go.
 		await usage.take(facts, async () => trace());
 		await usage.settled();
 		expect((await usage.outbox()).waiting).toHaveLength(2);
@@ -411,7 +410,6 @@ test("a step that did not land, or landed on the work ladder, sends no unsure", 
 		expect(landed?.[attr(name, "ladder.kind")]).toBe("work");
 		expect(landed?.[attr(name, "ladder.rung")]).toBe("first");
 		expect(landed?.[attr(name, "ladder.tries")]).toBe(1);
-		// Part of its cost is not known: no cost, never a part of it.
 		expect(landed?.[attr(name, "ladder.cost_usd")]).toBeUndefined();
 		expect(landed?.[attr(name, "ladder.unsure")]).toBeUndefined();
 		await usage.stop();

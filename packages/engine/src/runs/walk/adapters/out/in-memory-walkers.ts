@@ -8,7 +8,6 @@ import type { RunRow } from "../../../../log";
 import { RunRefusal } from "../../../../run-status";
 import type { Walkers } from "../../application/ports";
 
-/** A Command as the twin keeps it: what the Host would carry to the Walker. */
 export type SentCommand = RunCommandInput & {
 	spaceId: string;
 	runId: string;
@@ -16,20 +15,12 @@ export type SentCommand = RunCommandInput & {
 	personId: string;
 };
 
-/**
- * The Walkers of runs in memory. It records each Command it was handed,
- * and a Command waits for its Walker until the test says it was applied
- * (`done`). Without a Host to reach (`reachable: false`) it refuses as
- * the real one does.
- */
 export function inMemoryWalkers(options: { reachable?: boolean } = {}) {
 	const reachable = options.reachable ?? true;
 	const waiting: SentCommand[] = [];
 
 	const twin = {
-		/** Every Command sent, in order. */
 		sent: [] as SentCommand[],
-		/** The Walker applied the run's Commands: they wait no more. */
 		done(runId: string) {
 			for (let i = waiting.length - 1; i >= 0; i--) {
 				if (waiting[i]?.runId === runId) waiting.splice(i, 1);

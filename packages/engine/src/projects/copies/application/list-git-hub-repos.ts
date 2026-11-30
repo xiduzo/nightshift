@@ -8,10 +8,6 @@ export type ListGitHubReposPorts = {
 	gitHub: Pick<GitHubClones, "repos">;
 };
 
-/**
- * The person's GitHub repositories, when the GitHub CLI is signed in. Else none.
- * Only the owner of this computer may (`computerAccess.openComputer`).
- */
 export const listGitHubRepos =
 	(ports: ListGitHubReposPorts) =>
 	async (actor: Actor): Promise<GitHubRepo[]> => {

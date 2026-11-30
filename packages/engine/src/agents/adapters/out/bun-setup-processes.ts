@@ -17,33 +17,17 @@ import type {
 	SignInSight,
 } from "../../domain/setup-runs";
 
-/**
- * How the guided setup starts a program: the vendor's installer, or the
- * CLI's sign-in. A port, so a test gives a fake and never runs a real
- * installer or a real sign-in. `systemSpawn` is the adapter over Bun.
- */
-
-/** One program the setup started. */
 export type SetupProcess = {
-	/** Writes to its input (a sign-in code). Nothing happens when its input is closed. */
 	write(text: string): void;
-	/** Stops it, and every program it started. */
 	stop(): void;
-	/** Its exit code, once it ended and its output is read. */
 	exited: Promise<number>;
 };
 
 export type SetupSpawnOptions = {
 	cwd: string;
 	env: Readonly<Record<string, string | undefined>>;
-	/**
-	 * Plain pipes, or a terminal of its own (Bun's `terminal`) for a CLI
-	 * that refuses to sign in without one.
-	 */
 	io: "pipes" | "terminal";
-	/** The program reads input (a sign-in code). False: its input is closed. */
 	input: boolean;
-	/** Each piece of its output as it comes, the error output too. */
 	onOutput(text: string): void;
 };
 
@@ -52,29 +36,15 @@ export type SetupSpawn = (
 	options: SetupSpawnOptions,
 ) => SetupProcess;
 
-/** How long the output may still come after the program ended. */
 const DRAIN_MS = 1_000;
-/** How long a stopped program has before it is killed. */
 const KILL_AFTER_MS = 3_000;
-/** How long an install may take before Night Shift stops it. */
 export const INSTALL_TIMEOUT_MS = 10 * 60_000;
-/** How long a sign-in may take before Night Shift stops it. */
 export const SIGN_IN_TIMEOUT_MS = 10 * 60_000;
-/** How much of the installer's output a failed install keeps for the person. */
 const OUTPUT_TAIL_CHARS = 2_000;
-/** How much output the install keeps while it runs: the tail comes from it. */
 const OUTPUT_KEPT_CHARS = 32_000;
-/** How much output the reader keeps to find an address or a question in. */
 const READ_CHARS = 16_000;
-/** After the CLI says it signed in, how long it may wait for a key before it is stopped. */
 const AFTER_SUCCESS_MS = 5_000;
 
-/**
- * Bun's spawn. With pipes, the program starts in a session of its own
- * (`detached`): it has no terminal to ask a question on, and `stop` ends
- * its whole process group. A terminal (`io: "terminal"`) is a session of
- * its own too. Its width keeps a long sign-in address on one line.
- */
 export const systemSpawn: SetupSpawn = (argv, options) => {
 	const decoder = new TextDecoder();
 	const env = { ...options.env };
@@ -130,9 +100,7 @@ export const systemSpawn: SetupSpawn = (argv, options) => {
 				try {
 					proc.stdin.write(text);
 					proc.stdin.flush();
-				} catch {
-					// Its input is closed: it ended, or stopped reading.
-				}
+				} catch {}
 			},
 			stop: () => stopGroup(proc),
 			exited: finish(proc),
@@ -153,7 +121,6 @@ export const systemSpawn: SetupSpawn = (argv, options) => {
 	};
 };
 
-/** Ends the process group the program leads, then kills what is left of it. */
 function stopGroup(proc: Subprocess): void {
 	const signal = (name: "SIGTERM" | "SIGKILL") => {
 		try {
@@ -168,10 +135,6 @@ function stopGroup(proc: Subprocess): void {
 	setTimeout(() => signal("SIGKILL"), KILL_AFTER_MS).unref();
 }
 
-/**
- * Starts an install in the home folder: `command`, the exact text the
- * person read, with `extraEnv` on top of `env`. Throws when it cannot start.
- */
 export function startInstall(input: {
 	command: string;
 	extraEnv?: Readonly<Record<string, string>>;
@@ -221,11 +184,6 @@ export function startInstall(input: {
 	};
 }
 
-/**
- * Starts the CLI's sign-in in the home folder, with pipes or in a terminal
- * of its own (`setup.signInIo`). `onSight` hears each change of what it
- * shows. Throws when the CLI cannot start.
- */
 export function startSignIn(input: {
 	program: string;
 	setup: SetupFacts;
@@ -307,7 +265,6 @@ export function startSignIn(input: {
 	};
 }
 
-/** Setup processes over a spawn: Bun in production, a fake in a test. */
 export function setupProcessesOver(
 	spawn: SetupSpawn,
 	timeouts: { installTimeoutMs?: number; signInTimeoutMs?: number } = {},

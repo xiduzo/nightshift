@@ -20,7 +20,6 @@ const make = async () => {
 	return {
 		deviceStore: drizzleDeviceStore(db),
 		run: (batch: RowBatch) => runBatch(db, batch),
-		/** The engine's statements of a batch: none here. */
 		engine: [] as unknown as RowBatch,
 		addCommand: async (id: string, walkerId: string) => {
 			await db.insert(runCommand).values({
@@ -77,7 +76,6 @@ describe("DeviceStore over drizzle", () => {
 		const batch = store.joinRows({ ...pairing, machine: "m-1" });
 		expect(await store.paired(pairing.id)).toBeNull();
 		await under.run(batch);
-		// The owner of a paired Device is not the owner of this computer.
 		expect(await store.selfOwnerId()).toBeNull();
 		expect(await store.paired(pairing.id)).toMatchObject({
 			...pairing,
@@ -136,7 +134,6 @@ describe("DeviceStore over drizzle", () => {
 		expect((await store.sameMachine(ada, "m", "d-1"))?.id).toBe("d-2");
 		expect(await store.sameMachine("person-bo", "m", "d-1")).toBeNull();
 		expect(await store.sameMachine(ada, "another", "d-3")).toBeNull();
-		// This computer's own row never counts.
 		await store.addSelf({ id: "self-1", name: "s", platform: "linux" });
 		await store.setOwner("self-1", ada);
 		await store.describe("self-1", {

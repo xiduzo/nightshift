@@ -11,7 +11,6 @@ import {
 } from "./actions";
 import type { RunStatus } from "./status";
 
-/** The actions a run allows, as a list, in the order of `RunAction`. */
 const allowed = (status: RunStatus, walkedHere: boolean): RunAction[] =>
 	Object.entries(runActions(status, walkedHere))
 		.filter(([, yes]) => yes)
@@ -20,7 +19,6 @@ const allowed = (status: RunStatus, walkedHere: boolean): RunAction[] =>
 describe("the actions a run allows", () => {
 	test("on the computer that walks it", () => {
 		expect(allowed("running", true)).toEqual(["stop", "restart"]);
-		// A Wait beside the Gate takes its signal (`refuseSignal` says which).
 		expect(allowed("waiting", true)).toEqual([
 			"stop",
 			"answer",
@@ -95,7 +93,6 @@ describe("why a run does not allow an action", () => {
 		for (const action of ["restart", "rerun"] as const) {
 			expect(whyNot(action, "stopped", false)).toBe(WALKED_ELSEWHERE);
 		}
-		// What travels to the Walker is refused for its status only.
 		expect(whyNot("answer", "running", false)).toBe(
 			"This run does not wait at a Gate.",
 		);

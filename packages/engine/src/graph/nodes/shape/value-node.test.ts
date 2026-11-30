@@ -15,13 +15,6 @@ import {
 } from "../../../testing/graph";
 import { createSandbox, type Sandbox } from "../../../testing/test-support";
 
-/**
- * The Value node on the compiled graph: a rule (JSONata) or a scripted
- * decider makes the data, with a real run log and checkpoint saver. Mirrors
- * decision-node.test.ts: the log, the transcript, the cost and the edges
- * are checked as the engine writes them.
- */
-
 const OUTPUT = {
 	type: "object",
 	properties: { small: { type: "array", items: { type: "string" } } },
@@ -54,7 +47,6 @@ const byModel = (id: string, extra: Partial<ValueNode> = {}): ValueNode => ({
 	...extra,
 });
 
-/** A flow: the Value node, then `done` on pass and `again` on fail. */
 const around = (node: ValueNode) =>
 	flowOf({
 		inputs: [{ name: "tasks", type: "json" }],

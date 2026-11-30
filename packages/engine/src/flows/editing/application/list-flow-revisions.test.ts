@@ -28,7 +28,6 @@ describe("listFlowRevisions", () => {
 			[null, "Laptop", true],
 			[{ id: "ada", name: "Ada" }, "Laptop", false],
 		]);
-		// The newer one changed the prompt of the older one.
 		expect(list[0]?.changes).not.toBeNull();
 		expect(list[1]?.changes).toBeNull();
 	});

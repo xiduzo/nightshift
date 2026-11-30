@@ -4,26 +4,11 @@ import { holdCovers, type RunLog, type ServiceHold } from "../log";
 import { RunRefusal } from "../run-status";
 import type { ServiceKeeper } from "./keeper";
 
-/**
- * The services of a run as the engine stops them (`RunHolds`):
- *
- * - On every end of the run they stop. An interrupted run keeps them for
- *   startup recovery: it continues the run, or tells `notContinuing`,
- *   and then they stop.
- * - A run that resumes after the daemon died stops what still runs of its
- *   services. It does not assume that the old process still lives. Then it starts again each
- *   service whose scope holds the node it resumes at, with the commands
- *   the log has, and waits until the service is ready. It logs each again
- *   (`ServiceStarted` with `again`, on no step). A service that does not
- *   get ready refuses the resume: the ones it started stop again.
- */
 export function serviceHolds(deps: {
 	keeper: Pick<ServiceKeeper, "stop" | "bringUp">;
 	log: Pick<RunLog, "state" | "append">;
-	/** The Device a service runs on, as a step of its run reaches it. Null: it cannot be reached. */
 	deviceOf(runId: string, deviceId: string): Promise<Device | null>;
 }): RunHolds {
-	/** The services the run held when it ended. */
 	async function endedServices(runId: string): Promise<ServiceHold[]> {
 		const state = await deps.log.state(runId);
 		return state.endedHolding.filter(
@@ -58,7 +43,6 @@ export function serviceHolds(deps: {
 			const services = run.endedHolding.filter(
 				(hold): hold is ServiceHold => hold.kind === "service",
 			);
-			// Only an interrupted run did not stop them when it ended.
 			if (run.end?.status === "interrupted") {
 				await stopAll(row.id, services);
 			}
@@ -116,7 +100,6 @@ export function serviceHolds(deps: {
 					},
 				});
 				if (up.kind !== "ready") {
-					// The keeper stopped it already.
 					const at = started.indexOf(now);
 					if (at >= 0) started.splice(at, 1);
 					await refuse(up.kind === "failed" ? up.reason : "");

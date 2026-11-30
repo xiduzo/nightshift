@@ -7,10 +7,6 @@ import {
 import { SearchIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
-/**
- * A search on the name and description of the flows. Returns the flows it
- * leaves and the field that sets it, for the page heading.
- */
 export function useFlowFilter(overviews: FlowOverview[] | undefined): {
 	shown: FlowOverview[];
 	search: ReactNode;
@@ -42,7 +38,6 @@ export function useFlowFilter(overviews: FlowOverview[] | undefined): {
 	return { shown, search };
 }
 
-/** "6 flows. 2 start on a schedule, 1 on a webhook." */
 export function flowsSummary(overviews: readonly FlowOverview[]): string {
 	const on = (kind: "schedule" | "webhook") =>
 		overviews.filter((overview) =>

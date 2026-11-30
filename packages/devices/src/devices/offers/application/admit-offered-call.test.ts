@@ -26,7 +26,6 @@ const offer = {
 	by: "ada",
 };
 
-/** This computer is Ada's. It offers "coder" to Bob's Space, and notes the calls it serves. */
 function setUp(
 	profile: object = {},
 	branchOf = (shortId: string) => `nightshift/${shortId}`,
@@ -107,7 +106,6 @@ const exec = (extra: object = {}): WorkCall => ({
 	input: { command: "true", cwd: WORKTREE, ...extra },
 });
 
-/** Every call that names a folder, in `cwd`. */
 const inFolder = (cwd: string): WorkCall[] => [
 	session({ cwd }),
 	{ kind: "readFile", input: { cwd, path: "report.md", maxBytes: 10 } },
@@ -118,7 +116,6 @@ const inFolder = (cwd: string): WorkCall[] => [
 	{ kind: "restoreWorktree", run: { id: RUN, projectId: "app" }, cwd },
 ];
 
-/** An owner's run over the wire takes a command too. */
 const callers = {
 	"its owner's run": "ada",
 	"another Person's run": "bob",
@@ -229,7 +226,6 @@ for (const [name, personId] of Object.entries(callers)) {
 				}
 			}
 			expect(served).toEqual([]);
-			// A hand-off and the copy of its own run stay.
 			for (const call of [
 				{ kind: "worktree", run: { id: RUN, projectId: "app" } },
 				{
@@ -247,7 +243,6 @@ for (const [name, personId] of Object.entries(callers)) {
 			const { ask, served } = setUp();
 			for (const run of [
 				{ id: "another-run", projectId: "app" },
-				// The whole id, not its short form.
 				{ id: "abcdef12-0000-0000-0000-000000000001", projectId: "app" },
 				{ id: "abcdef12", projectId: "app" },
 				{ id: RUN, projectId: "another" },
@@ -295,7 +290,6 @@ for (const [name, personId] of Object.entries(callers)) {
 			expect(await ask(handOff("nightshift/abcdef12"), { personId })).toBe(
 				"served",
 			);
-			// Its worktree says which branch that is.
 			const renamed = setUp({}, (shortId) => `work/${shortId}`);
 			expect(await renamed.ask(handOff("work/abcdef12"), { personId })).toBe(
 				"served",
@@ -317,7 +311,6 @@ for (const [name, personId] of Object.entries(callers)) {
 				{ knowledge: { projectId: "another" } },
 				{ knowledge: {} },
 				{ knowledgeOnly: { projectId: "another", folders: ["notes"] } },
-				// Beside the own project's.
 				{
 					knowledge: { projectId: "app" },
 					knowledgeOnly: { projectId: "another", folders: [] },
@@ -364,7 +357,6 @@ test("a session under an Offer runs with its own folder and ids as they came", a
 	});
 });
 
-/** Fields that no call declares, and those of a profile. */
 const undeclared = {
 	mcpServers: { x: { command: "x" } },
 	addDirs: ["/"],
@@ -377,7 +369,6 @@ const undeclared = {
 	readOnly: false,
 	another: 1,
 };
-/** What the Walker decides of a session. */
 const step = {
 	cwd: WORKTREE,
 	prompt: "Do the work.",

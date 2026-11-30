@@ -10,7 +10,6 @@ import type { SettingKey } from "../domain/setting-defs";
 import { SCHEDULER_LOCK, USAGE_LOCK } from "../domain/setting-fields";
 import { viewSettings } from "./view-settings";
 
-/** The view of a computer with these saved values and this environment. */
 function view(
 	saved: [SettingKey, unknown][] = [],
 	env: Record<string, string | undefined> = {},
@@ -33,7 +32,6 @@ describe("precedence", () => {
 			default: 2,
 			env: "NIGHTSHIFT_MAX_CONCURRENT_RUNS",
 		});
-		// A setting with no environment variable says so by leaving `env` out.
 		expect(fields.networkGraceMinutes).toEqual({
 			source: "default",
 			default: 240,
@@ -225,7 +223,6 @@ describe("load", () => {
 
 test("only the owner of this computer may, and nothing happens before the check", async () => {
 	const computerAccess = inMemoryComputer();
-	// The other ports are not there: a use of one before the check fails.
 	const act = viewSettings({ computerAccess } as never);
 	expect(await computerAccess.whoMay((actor) => act(actor))).toEqual(
 		ONLY_THE_OWNER,

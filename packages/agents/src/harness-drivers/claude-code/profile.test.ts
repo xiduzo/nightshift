@@ -112,7 +112,6 @@ describe("the Claude Code subagent reader", () => {
 			}),
 		).toEqual([]);
 		expect(read({ type: "result", subtype: "success" })).toEqual([]);
-		// The subagent's prompt, forwarded as a user message, is the call's input.
 		expect(
 			read({
 				type: "user",

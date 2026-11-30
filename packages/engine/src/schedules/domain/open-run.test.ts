@@ -8,13 +8,11 @@ import {
 } from "./open-run";
 import type { ScheduleHistory } from "./schedule-history";
 
-/** A schedule that started these runs, oldest first. */
 function started(...runIds: string[]): ScheduleHistory {
 	const last = runIds.at(-1) ?? "none";
 	return { lastAt: 100, last: { kind: "fired", at: 100, runId: last }, runIds };
 }
 
-/** The statuses by run id, and the runs that were asked for. */
 function statuses(known: Record<string, RunStatus | null>) {
 	const asked: string[] = [];
 	return {

@@ -11,11 +11,6 @@ import {
 } from "@nightshift/flows";
 import { recordingAssistant } from "./recording";
 
-/*
- * The wrapper that keeps what each answer cost: one record per answer
- * that spent something, with the built-in agent that answered.
- */
-
 const SCOPE = { spaceId: "space-a", personId: "ada" };
 const NOW = 1_700_000_000_000;
 
@@ -41,7 +36,6 @@ async function* streamOf<Event>(events: readonly Event[]) {
 	for (const event of events) yield event;
 }
 
-/** A wrapped assistant whose streams give `events`, and the records it kept. */
 function recording(
 	events: {
 		suggest?: SuggestionEvent[];
@@ -192,7 +186,6 @@ describe("one record per answer", () => {
 			],
 		});
 		for await (const event of assistant.chat(message(), signal, SCOPE)) {
-			// The person stops the answer after its first text.
 			if (event.type === "text") break;
 		}
 		expect(kept).toMatchObject([
@@ -248,11 +241,6 @@ describe("one record per answer", () => {
 });
 
 describe("which agent a chat answered as", () => {
-	/**
-	 * An assistant that keeps its threads as the real one does: it continues
-	 * the thread a request names while it knows it, else it starts a new one
-	 * (`t1`, `t2`, ...). `forget` drops every thread.
-	 */
 	const chats = () => {
 		const known = new Set<string>();
 		let started = 0;
@@ -337,7 +325,6 @@ describe("which agent a chat answered as", () => {
 			assistant.chat(message({ entry: "flow.improve" }), signal, SCOPE),
 		);
 		forget();
-		// The assistant does not know "t1" any more: it answers on a new thread.
 		await all(assistant.chat(message({ threadId: "t1" }), signal, SCOPE));
 		expect(kept.map(({ agent }) => agent)).toEqual(["improver", "builder"]);
 	});

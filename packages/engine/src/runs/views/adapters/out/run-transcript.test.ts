@@ -12,22 +12,13 @@ import {
 import type { FeedStep } from "../../../../read";
 import { followRunTranscript, type RunTranscriptPorts } from "./run-transcript";
 
-/**
- * A run's transcript through its interface: the steps come from a fake
- * log, each step's entries from a fake source that a test writes into,
- * ends, or leaves hanging.
- */
-
 const RUN = { id: "run-1", spaceId: "space-1" };
 
-/** One step's source: the entries written so far, and whether it is whole. */
 type Source = {
 	entries: TranscriptEntry[];
 	whole: boolean;
 	wake: Set<() => void>;
-	/** Each read of this step: from which seq, and its signal. */
 	reads: { afterSeq: number; signal: AbortSignal }[];
-	/** Reads that have not returned. */
 	open: number;
 };
 
@@ -56,7 +47,6 @@ function source(stepId: string): Source {
 	return found;
 }
 
-/** The step's entries with these seqs. */
 function write(stepId: string, ...seqs: number[]) {
 	const s = source(stepId);
 	for (const seq of seqs) {
@@ -71,7 +61,6 @@ function write(stepId: string, ...seqs: number[]) {
 	for (const wake of [...s.wake]) wake();
 }
 
-/** The step's transcript is whole: a read returns after its last entry. */
 function whole(stepId: string) {
 	source(stepId).whole = true;
 	for (const wake of [...source(stepId).wake]) wake();
@@ -90,7 +79,6 @@ function logged(type: string, stepId: string, payload: object) {
 	} as LoggedEvent);
 }
 
-/** A step starts: logged, then the bus says so. */
 function start(stepId: string) {
 	logged("StepStarted", stepId, {
 		nodeId: stepId,
@@ -154,7 +142,6 @@ function ports(extra: Partial<RunTranscriptPorts> = {}): RunTranscriptPorts {
 	};
 }
 
-/** Reads the run's transcript in the background. */
 function read(extra: Partial<RunTranscriptPorts> = {}, afterSeq = 0) {
 	const controller = new AbortController();
 	controllers.push(controller);
@@ -187,7 +174,6 @@ async function until(check: () => boolean, ms = 2_000) {
 const range = (from: number, to: number) =>
 	Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
-/** An ended step with these seqs. */
 function endedStep(stepId: string, seqs: number[]) {
 	start(stepId);
 	write(stepId, ...seqs);
@@ -224,7 +210,6 @@ describe("a run's transcript", () => {
 		const r = read();
 		await until(() => r.state.got.length === 3);
 		expect(r.state.got).toEqual([1, 2, 3]);
-		// The Call step's 5 comes before the body's 4.
 		write("call", 5);
 		await Bun.sleep(20);
 		expect(r.state.got).toEqual([1, 2, 3]);
@@ -234,7 +219,6 @@ describe("a run's transcript", () => {
 	});
 
 	test("a gap nothing can fill, in a finished run, goes out at once", async () => {
-		// A crash cut seq 3 short.
 		endedStep("a", [1, 2]);
 		endedStep("b", [4, 5]);
 		const r = read({ holdMs: 60_000 });
@@ -271,7 +255,6 @@ describe("a run's transcript", () => {
 		whole("b");
 		await until(() => r.state.got.length === 4);
 
-		// b reopens: read again, from the cursor.
 		source("b").whole = false;
 		reopen("b");
 		await until(() => source("b").reads.length === 2);
@@ -295,7 +278,6 @@ describe("a run's transcript", () => {
 			const reading = [...sources.values()].filter((s) => s.open > 0).length;
 			most = Math.max(most, reading);
 		}, 1);
-		// Each step's read hangs until the test makes it whole.
 		for (let i = 0; i < 10; i++) {
 			await until(() => source(`s${i}`).reads.length === 1);
 			await Bun.sleep(5);

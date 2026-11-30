@@ -1,17 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { SecretFacts } from "../../application/ports";
 
-/** One store to test: what an adapter of `SecretFacts` gives the suite. */
 export type SecretFactsUnderTest = {
 	facts: SecretFacts;
 	close(): Promise<void>;
 };
 
-/**
- * What every adapter of `SecretFacts` does.
- * `secret-facts.contract.test.ts` runs it on the in-memory adapter and on
- * the one over the Device document.
- */
 export function secretFactsContract(
 	name: string,
 	open: () => Promise<SecretFactsUnderTest>,
@@ -73,7 +67,6 @@ export function secretFactsContract(
 			});
 			await under.facts.writeSaved(new Map([["TOKEN", 1]]));
 			expect(heard).toBe(1);
-			// A use time is no change of the saved names.
 			await under.facts.writeUsed(new Map([["TOKEN", 2]]));
 			expect(heard).toBe(1);
 			stop();

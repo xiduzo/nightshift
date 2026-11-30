@@ -1,11 +1,3 @@
-/**
- * The peer protocol of `@nightshift/devices`: the Host's procedures as one
- * oRPC contract (`hostContract`, its client `HostClient`), the wire schemas
- * and types a Device and its Host exchange, and what this Device asks of
- * its Hosts (`HostRelay`). It imports no other vertical, so every vertical
- * may name these types without a cycle.
- */
-
 export type { ArchiveRef, KnowledgeRef } from "./archive";
 export type { Caller } from "./caller";
 export { type HostClient, hostContract } from "./host-contract";

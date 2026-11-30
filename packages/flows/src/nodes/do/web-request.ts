@@ -16,13 +16,6 @@ import {
 import { secretNameSchema, secretNamesIn } from "../names";
 import { placed, placedPlain, requestHeadersSchema } from "../profile";
 
-/**
- * The Web request node: one HTTP request from the step's computer, with no
- * shell and no project folder. Its answer is typed data: `status`,
- * `headers` and `body`. A secret reaches the request only as `${NAME}` in
- * the node's own text, never through a value a template renders.
- */
-
 export const WEB_REQUEST_METHODS = [
 	"GET",
 	"POST",
@@ -33,20 +26,10 @@ export const WEB_REQUEST_METHODS = [
 ] as const;
 export type WebRequestMethod = (typeof WEB_REQUEST_METHODS)[number];
 
-/** How much of an answer a step keeps by default: 1 MiB. */
 export const DEFAULT_WEB_REQUEST_MAX_BYTES = 1024 * 1024;
-/** The most a node may ask to keep: 10 MiB. Every Replica of the Space keeps the answer. */
 export const MAX_WEB_REQUEST_BYTES = 10 * 1024 * 1024;
-/** How long one request may take by default. */
 export const DEFAULT_WEB_REQUEST_TIMEOUT_SECONDS = 30;
 
-/**
- * What the request sends. `json`: a JSON text whose strings are templates;
- * a string that is one reference keeps its JSON value
- * (`{ "items": "{{plan.data.tasks}}" }` sends the list). `text`: a template,
- * sent as `contentType` (default `text/plain; charset=utf-8`). `form`: one
- * template per field, sent as a form.
- */
 export const webRequestBodySchema = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("json"), value: z.string() }),
 	z.object({
@@ -66,44 +49,18 @@ export const webRequestNodeSchema = z.object({
 	...placed,
 	type: z.literal("web-request"),
 	method: z.enum(WEB_REQUEST_METHODS).default("GET"),
-	/**
-	 * Where it goes: an `http://` or `https://` URL, a template. `${NAME}`
-	 * in it reads a secret on the step's computer. Exactly one of `url` and
-	 * `urlSecret`.
-	 */
 	url: z.string().optional(),
-	/**
-	 * A secret that holds the whole URL, by name: a template that renders
-	 * the name (`SLACK_WEBHOOK_URL`, or `{{channel}}`). For an incoming
-	 * webhook, whose address is its key: Night Shift never shows it.
-	 */
 	urlSecret: z.string().optional(),
-	/** Added to the URL's query, one template per name. `${NAME}` reads a secret. */
 	query: z.record(z.string().min(1), z.string()).optional(),
-	/** One template per header. `${NAME}` reads a secret: `Bearer ${API_TOKEN}`. */
 	headers: requestHeadersSchema.optional(),
 	body: webRequestBodySchema.optional(),
-	/** How long the request may take. Default 30 seconds. */
 	timeoutSeconds: z.number().int().positive().max(600).optional(),
-	/**
-	 * The most of the answer the step keeps, in bytes: a larger answer
-	 * ends the step `fail`. Default 1 MiB, at most 10 MiB.
-	 */
 	maxBytes: z.number().int().positive().max(MAX_WEB_REQUEST_BYTES).optional(),
-	/**
-	 * A JSON Schema for the answer's `body`, as `output` on an Agent node.
-	 * Later nodes read its fields (`{{fetch.body.items}}`).
-	 */
 	output: jsonSchemaSchema.optional(),
-	/** Night Shift inferred `output` from a real output (`outputInferredSchema`). */
 	outputInferred: outputInferredSchema,
 });
 export type WebRequestNode = z.infer<typeof webRequestNodeSchema>;
 
-/**
- * status: the HTTP status. headers: the answer's headers, by lower-case
- * name. body: the JSON the server sent when it says JSON, else its text.
- */
 export const webRequestOutputFields = [
 	"outcome",
 	"status",
@@ -112,15 +69,8 @@ export const webRequestOutputFields = [
 	"visit",
 ] as const;
 
-/** `pass` on a 2xx answer, `fail` on any other answer or a request that went wrong. */
 export const webRequestOutcomes = ["pass", "fail"] as const;
 
-/**
- * The secrets a Web request reads: the one that holds its URL, and each
- * `${NAME}` of its own text. `urlSecret` is a template: `known` gives the
- * text it renders before a run, or null when only a run knows it
- * (`{{webhook}}` reads an input that the run gets).
- */
 export function webRequestSecrets(
 	node: WebRequestNode,
 	known: (template: string) => string | null,
@@ -133,7 +83,6 @@ export function webRequestSecrets(
 	];
 }
 
-/** The texts of a Web request node that may hold `${NAME}`, by what the person calls them. */
 function ownTexts(node: WebRequestNode): { where: string; text: string }[] {
 	const body = node.body;
 	return [
@@ -157,11 +106,6 @@ function ownTexts(node: WebRequestNode): { where: string; text: string }[] {
 	];
 }
 
-/**
- * The checks of a Web request node: one place it goes (`url` or
- * `urlSecret`), an address that can work, no body on a GET or a HEAD, a
- * JSON body that is valid, and templates that read known names.
- */
 export function checkWebRequestNode(
 	node: WebRequestNode,
 	check: NodeCheck,
@@ -200,7 +144,6 @@ export function checkWebRequestNode(
 	if (body?.kind === "json") checkJsonBody(body.value, title, check);
 }
 
-/** A URL without templates or secrets must be a valid `http://` or `https://` address. */
 function checkUrl(url: string, title: string, check: NodeCheck): void {
 	if (url.includes("{{") || url.includes("${")) {
 		if (!/^(https?:\/\/|\{\{|\$\{)/i.test(url)) {
@@ -226,11 +169,6 @@ function checkUrl(url: string, title: string, check: NodeCheck): void {
 	}
 }
 
-/**
- * A JSON body is valid JSON, or one reference that renders the whole
- * body. A template goes in quotes: a quoted template that is one
- * reference keeps its JSON value.
- */
 function checkJsonBody(value: string, title: string, check: NodeCheck): void {
 	const text = value.trim();
 	if (text === "" || /^\{\{[^}]*\}\}$/.test(text)) return;
@@ -243,12 +181,10 @@ function checkJsonBody(value: string, title: string, check: NodeCheck): void {
 	}
 }
 
-/** A new Web request node: a GET to a URL that starts empty. The issues panel asks for it. */
 export function webRequestNode(id: string, position: Position): WebRequestNode {
 	return { id, type: "web-request", position, method: "GET", url: "" };
 }
 
-/** The Web request node type. */
 export const webRequestDefinition = {
 	type: "web-request",
 	label: "Web request",

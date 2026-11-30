@@ -2,18 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { utc } from "@nightshift/time/testing";
 import { notifier } from "../test-support";
 
-/**
- * The use case endQuietHours, over a database in memory: what quiet hours
- * held goes out when they end. The twins of the tests of the same names in
- * `notifier.test.ts`.
- */
-
 const SPACE = "space-1";
 const OTHER_SPACE = "space-2";
 const NIGHT = utc(2026, 9, 21, 23, 0);
 const MORNING = utc(2026, 9, 22, 7, 0);
 
-/** ada's quiet hours are 22:00 to 07:00, and it is 23:00. */
 async function setup() {
 	const n = await notifier();
 	n.ports.time = NIGHT;
@@ -42,12 +35,10 @@ describe("quiet hours", () => {
 
 		await morning(n);
 		expect(n.ports.pushes.web.sentTo()).toEqual([`${ada.id}:run-1:step-1`]);
-		// The run that ended meanwhile goes without a push.
 		expect(
 			await n.ports.deliveries.entry("ada", `run-2:end:${n.seq()}`),
 		).toMatchObject({ status: "dropped", heldFor: [] });
 
-		// It went out once: the next check sends nothing more.
 		await morning(n);
 		expect(n.ports.pushes.web.calls).toHaveLength(1);
 	});
@@ -74,7 +65,6 @@ describe("quiet hours", () => {
 
 	test("when they end, each screen hears only of the Gates it held", async () => {
 		const n = await setup();
-		// Another Host sends for OTHER_SPACE: only this computer's desktop held its Gate.
 		n.ports.members[OTHER_SPACE] = ["ada"];
 		n.ports.sendsFor.senders.delete(OTHER_SPACE);
 		const phone = n.ports.targets.add("ada", "expo");
@@ -94,7 +84,6 @@ describe("quiet hours", () => {
 			`${own.id}:waiting:${at}`,
 		]);
 
-		// The phone got the Gate itself: its answer withdraws it there.
 		await n.answerGate("run-1", "step-1");
 		expect(n.ports.pushes.expo.withdrawn()).toEqual([
 			`${phone.id}:run-1:step-1`,

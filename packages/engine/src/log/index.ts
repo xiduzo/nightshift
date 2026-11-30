@@ -1,5 +1,3 @@
-/** The event log of each run: the event payloads, append and parse, the run state (one fold of a run's log) and its cost arithmetic, the run log in memory, the landed feed, the run bus, the run row, the transcript files, the run history the exchange copies between Replicas, the stamps of the copies of a step's files, the worktrees removed on this computer, the fields of each event that name a Person, and those that name a path on the Walker's disk. */
-
 export {
 	type AnsweredBy,
 	type EngineEventType,

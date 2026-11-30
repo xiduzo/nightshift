@@ -1,27 +1,17 @@
 import { FLOW_VERSION, stableJson } from "@nightshift/flows";
 import { z } from "zod";
 
-/** The same JSON, whatever the order of the keys. */
 export function same(a: unknown, b: unknown): boolean {
 	return stableJson(a) === stableJson(b);
 }
 
-/** A format next to this Night Shift's. Only a `current` flow is read and changed. */
 export type FlowFormat = "older" | "current" | "newer";
 
-/** What the format of a stored flow is next to this Night Shift's. */
 export function formatOf(version: number): FlowFormat {
 	if (version === FLOW_VERSION) return "current";
 	return version < FLOW_VERSION ? "older" : "newer";
 }
 
-/**
- * Why a revision exists. `upgrade`: Night Shift brought the flow to a newer
- * format, nobody changed it. Nothing writes it now, and the history keeps
- * it. `infer`: Night Shift kept the
- * shape of a run's data on a node that had no output schema (`keepShapes`),
- * or the type of a value on a flow output that had none (`keepOutputTypes`).
- */
 export const revisionKinds = [
 	"save",
 	"restore",
@@ -41,14 +31,8 @@ const flowRevisionSchema = z.object({
 	kind: z.enum(revisionKinds),
 	flow: z.looseObject({ version: z.number() }),
 });
-/** One save of a flow: who, when, on which Device, why, and the whole flow. */
 export type FlowRevision = z.infer<typeof flowRevisionSchema>;
 
-/**
- * A stored revision as this Night Shift lists it, or null: one that does
- * not read as a revision, and one from a newer Night Shift, stay for the
- * history only. The flow of one in an older format does not read.
- */
 export function readableRevision(value: unknown): FlowRevision | null {
 	const parsed = flowRevisionSchema.safeParse(value);
 	return parsed.success && parsed.data.flow.version <= FLOW_VERSION

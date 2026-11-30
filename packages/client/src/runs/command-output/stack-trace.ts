@@ -1,28 +1,15 @@
-/**
- * The first stack trace in a command's output, as an error and its frames:
- * V8 (Node, Bun, Deno, browsers), Python tracebacks, the JVM (Java, Kotlin,
- * Scala, with `Caused by:`) and Go panics. Frames come innermost first, the
- * order V8 and the JVM print them, so a Python traceback is read backwards.
- * `internal` marks frames of the runtime and of dependencies, which a person
- * rarely needs to read first.
- */
-
 import { plainLines } from "./plain-lines";
 
 export type StackFrame = {
-	/** The function or method: `getUser`, `com.example.App.load`, `main.lookup`. */
 	fn?: string;
 	file?: string;
 	line?: number;
 	column?: number;
-	/** A frame of the runtime or of a dependency, not of the project. */
 	internal: boolean;
-	/** The frame as printed, trimmed. */
 	text: string;
 };
 
 export type StackError = {
-	/** `TypeError`, `java.lang.IllegalStateException`, `ValueError`, `panic`. */
 	type?: string;
 	message: string;
 };
@@ -31,13 +18,10 @@ export type StackTrace = {
 	language: "javascript" | "python" | "jvm" | "go";
 	error: StackError;
 	frames: StackFrame[];
-	/** What caused the error, the direct cause first (`Caused by:`, chained Python exceptions). */
 	causes?: { error: StackError; frames: StackFrame[] }[];
 };
 
-/** A crash prints its trace last, so a long output is read mostly from its end. */
 const SCAN = { head: 64_000, tail: 192_000 };
-/** A deep recursion prints thousands of frames; nobody reads past these. */
 const MAX_FRAMES = 200;
 
 export function parseStackTrace(text: string): StackTrace | null {
@@ -61,14 +45,10 @@ export function parseStackTrace(text: string): StackTrace | null {
 	return null;
 }
 
-// V8 ------------------------------------------------------------------------
-
 const JS_CALL = /^\s*at (?:async )?(.+?) \((.+)\)\s*$/;
 const JS_BARE = /^\s*at (?:async )?(\S+)\s*$/;
 const JS_LOCATION = /^(.*?):(\d+)(?::(\d+))?$/;
-/** A file part that looks like a path, a URL or a runtime module, not `8` from `(8:30)`. */
 const JS_FILE = /[/\\.]|^(?:node|bun|native|file|https?|webpack|<)/;
-/** `TypeError: …`, `Error [ERR_X]: …`, Bun's `error: …`; then any `Name: …`. */
 const JS_ERRORS = [
 	/^\s*(?:Uncaught )?((?:[\w$]+\.)*[\w$]*(?:Error|Exception)|error)(?: \[[\w-]+\])?: (.*)$/,
 	/^\s*(?:Uncaught )?([A-Z][\w$]*)(?: \[[\w-]+\])?: (.*)$/,
@@ -118,7 +98,6 @@ function isJsInternal(file: string): boolean {
 	);
 }
 
-/** `1 | code` and the `^` under it: the code Node and Bun quote above an error. */
 const CODE_FRAME = /^\s*>?\s*\d+\s*\|/;
 const CARET = /^\s*\^+\s*$/;
 
@@ -136,11 +115,6 @@ function parseJs(lines: string[], first: number): StackTrace | null {
 	};
 }
 
-/**
- * The error printed above the first frame: the nearest line that matches the
- * first pattern that any line matches, with the lines between it and the
- * frames as the rest of the message; else the nearest line of text.
- */
 function errorAbove(
 	lines: string[],
 	first: number,
@@ -168,8 +142,6 @@ function errorAbove(
 	}
 	return { message: "" };
 }
-
-// JVM -----------------------------------------------------------------------
 
 const JVM_FRAME =
 	/^\s*at (?:([\w.-]+(?:@[^/\s]*)?)\/\/?)?([^\s(/][^(]*[^\s(])\(([^()]*)\)\s*$/;
@@ -236,8 +208,6 @@ function parseJvm(lines: string[], first: number): StackTrace | null {
 	return trace;
 }
 
-// Python --------------------------------------------------------------------
-
 const PY_START = /^\s*Traceback \(most recent call last\):\s*$/;
 const PY_FRAME = /^\s*File "(.+)", line (\d+)(?:, in (.+))?\s*$/;
 const PY_CHAIN =
@@ -252,7 +222,6 @@ function isPyInternal(file: string): boolean {
 	);
 }
 
-/** One traceback block: its frames innermost first, its error, and the line after it. */
 function pythonBlock(lines: string[], start: number) {
 	const frames: StackFrame[] = [];
 	let i = start + 1;
@@ -270,7 +239,6 @@ function pythonBlock(lines: string[], start: number) {
 			});
 			continue;
 		}
-		// The quoted code and the `^^^^` markers under a frame are indented.
 		if (/^\s/.test(line) || !line) continue;
 		break;
 	}
@@ -321,8 +289,6 @@ function parsePython(lines: string[], first: number): StackTrace | null {
 			.map(({ error, frames }) => ({ error, frames }));
 	return trace;
 }
-
-// Go ------------------------------------------------------------------------
 
 const GO_PANIC = /^(panic|fatal error): (.*)$/;
 const GO_GOROUTINE = /^goroutine \d+ \[.*\]:\s*$/;

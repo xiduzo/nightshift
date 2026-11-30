@@ -9,13 +9,6 @@ import type {
 	SpaceOffers,
 } from "../../application/ports";
 
-/**
- * The in-memory adapters of the ports that another vertical or package
- * fills (`@filledBy` in `application/ports.ts`).
- * Test code: production code never imports this file.
- */
-
-/** The Projects and runs the engine of a test knows. */
 export function inMemoryEnginePlaces() {
 	const projects = new Map<string, string>();
 	const runs = new Map<
@@ -35,7 +28,6 @@ export function inMemoryEnginePlaces() {
 	return twin satisfies EnginePlaces;
 }
 
-/** The Spaces that other Hosts keep in a test: every other Space is kept here. */
 export function inMemoryKeeperSpaces() {
 	const hosts = new Map<string, string>();
 	const asked: string[] = [];
@@ -50,14 +42,12 @@ export function inMemoryKeeperSpaces() {
 	return twin satisfies KeeperSpaces;
 }
 
-/** The Members of a test's Spaces, and the names of its Persons. */
 export function inMemoryMembers() {
 	const roles = new Map<string, Role>();
 	const names = new Map<string, string>();
 	const twin = {
 		roles,
 		personNames: names,
-		/** Gives the Person a role in the Space. */
 		join(personId: string, spaceId: string, role: Role) {
 			roles.set(`${personId} ${spaceId}`, role);
 		},
@@ -76,7 +66,6 @@ export function inMemoryMembers() {
 	return twin satisfies Members;
 }
 
-/** The role rules of a test: a viewer does not save Flows. */
 export function inMemoryRoleRules() {
 	const twin = {
 		savesFlows: (role: Role) => role !== "viewer",
@@ -85,7 +74,6 @@ export function inMemoryRoleRules() {
 	return twin satisfies RoleRules;
 }
 
-/** The steps a test's work hub has out to each Device: `deviceId runId`. */
 export function inMemoryPlacedSteps() {
 	const placedRuns = new Set<string>();
 	const twin = {
@@ -97,7 +85,6 @@ export function inMemoryPlacedSteps() {
 	return twin satisfies PlacedSteps;
 }
 
-/** The Offers of a test: `deviceId spaceId`. */
 export function inMemorySpaceOffers() {
 	const offered = new Set<string>();
 	const twin = {
@@ -109,7 +96,6 @@ export function inMemorySpaceOffers() {
 	return twin satisfies SpaceOffers;
 }
 
-/** A calling Device of a Person, with their roles from `members`. */
 export function callerOf(
 	members: ReturnType<typeof inMemoryMembers>,
 	personId = "person-ada",

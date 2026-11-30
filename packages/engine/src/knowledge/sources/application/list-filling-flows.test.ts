@@ -3,8 +3,6 @@ import { FLOW_VERSION, type Flow, flowSchema } from "@nightshift/flows";
 import { inMemorySourcesPorts } from "../adapters/out/in-memory-neighbours";
 import { listFillingFlows } from "./list-filling-flows";
 
-/** The use case listFillingFlows, on in-memory adapters. */
-
 const DAY = 24 * 60 * 60_000;
 
 const callFlow = (
@@ -63,7 +61,6 @@ describe("listFillingFlows", () => {
 				health: "stale",
 			},
 		]);
-		// The flows first, then the rest at once. No computer named: no Host asked.
 		expect(ports.space.calls).toEqual([
 			"flows.map",
 			"listSchedules",

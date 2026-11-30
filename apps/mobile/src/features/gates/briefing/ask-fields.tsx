@@ -23,12 +23,6 @@ import { Pressable, View } from "react-native";
 
 import { AskFiles } from "./ask-files";
 
-/**
- * The fields of an Ask's form on the phone (ADR 10): a text field, a
- * choice as cards, a choice of several as cards with a checkbox, a switch
- * and a number field. The phone draws only these (`phoneCanAnswer`); any
- * other form opens the web page.
- */
 export function AskFields({
 	form,
 	values,
@@ -40,7 +34,6 @@ export function AskFields({
 	values: AskValues;
 	onChange: (name: string, value: AskValue) => void;
 	disabled: boolean;
-	/** Where a choice's images load from, or null when the phone shows only their names. */
 	files: { runId: string; address: string; walkedHere: boolean };
 }) {
 	return (
@@ -194,7 +187,6 @@ function AskFieldInput({
 	}
 }
 
-/** One option as a card: its label, description and images, with its radio or checkbox. */
 function OptionCard({
 	option,
 	selected,

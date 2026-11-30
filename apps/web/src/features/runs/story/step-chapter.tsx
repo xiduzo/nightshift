@@ -27,32 +27,19 @@ type ChapterProps = {
 	step: StepSummary;
 	runStatus: RunStatus;
 	transcript: TranscriptState;
-	/** The files this step kept. */
 	artifacts: Artifact[];
-	/** The first replay has not arrived yet. */
 	connecting: boolean;
-	/** An answer to this run's Gate is on its way to the device that runs it. */
 	answerPending: boolean;
 	outcomeColor?: OutcomeColor;
-	/** The step's node: its outcomes keep their colours. */
 	node?: FlowNode;
-	/** The run warned about this step. */
 	warned: boolean;
 	focus: ItemScope;
 	onSelectItem: (scope: ItemScope) => void;
 	onShowStep: (stepId: string) => void;
-	/** Where the step ran, for a step inside a called flow. */
 	context?: ReactNode;
-	/** A button for the step's actions. */
 	action?: ReactNode;
 };
 
-/**
- * One step of the run's story, told in full: a checkpoint with its name,
- * time and outcome, then the agent's plan, the sources it used, its
- * transcript, and what it left: an End step's report, its summary,
- * learnings, changed files and artifacts.
- */
 export function StepChapter(props: ChapterProps) {
 	const { step, runStatus, outcomeColor, warned, action } = props;
 	const Icon = step.gate !== null ? HandIcon : NODE_TYPE[step.nodeType].icon;
@@ -106,7 +93,6 @@ function ChapterBody({
 	context,
 }: ChapterProps) {
 	const items = transcript.items;
-	// A subagent's calls change files too: they sit inside the call that started it.
 	const calls = useMemo(
 		() =>
 			items.flatMap((item) =>
@@ -126,7 +112,6 @@ function ChapterBody({
 		[calls, run.worktreePath, transcript.changes],
 	);
 	const ended = step.outcome !== null;
-	// From the step's outputs: it shows when the transcript is out of reach too.
 	const report = stepReport(step, run.warnings);
 
 	return (
@@ -138,7 +123,6 @@ function ChapterBody({
 			{step.sources && step.sources.length > 0 ? (
 				<StepSources sources={step.sources} />
 			) : null}
-			{/* A step that stood in for its node in a test run has no transcript. */}
 			{step.test ? null : (
 				<StepTranscript
 					runId={run.id}

@@ -21,13 +21,6 @@ export type SetUpProgramPorts = {
 	programs: Programs;
 };
 
-/**
- * Sets up one found program. An agent CLI: its harness is added, and an
- * Agent Profile on it, named after the program, with the harness's default
- * model and the night's permission mode. A CLI tool: a tool of its name.
- * Refused for a program that is not found, or is set up already.
- * Only the owner of this computer may (`computerAccess.openComputer`).
- */
 export const setUpProgram =
 	(ports: SetUpProgramPorts) =>
 	async (actor: Actor, request: { program: string }): Promise<SetUpProgram> => {

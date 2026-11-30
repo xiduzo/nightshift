@@ -6,18 +6,10 @@ import { RunNotFound, SpaceNotFound } from "../../domain/refusals";
 import { inMemoryRunRecords } from "./in-memory-run-records";
 import { inMemorySpaceMembers } from "./in-memory-space-members";
 
-/** The roles a Space has by default. */
 type SpaceRole = "owner" | "admin" | "member" | "viewer";
 
-/** What access answered an actor. */
 type AccessAnswer = "yes" | "no" | "not-found" | "too-late";
 
-/**
- * Access over in-memory adapters: the real `openRun` and `openSpace`, with
- * the runs and the Members a test puts in. The use-case test of every slice
- * that asks who may act takes this one. Nobody is a Member until the test
- * says so (`as`, `members.join`).
- */
 export function inMemoryAccess(walkerId?: string) {
 	const ports = {
 		runs: inMemoryRunRecords(walkerId),
@@ -29,19 +21,12 @@ export function inMemoryAccess(walkerId?: string) {
 		openRun: openRun(ports),
 		openSpace: openSpace(ports),
 
-		/** A Person with `role` in the Space. */
 		as(role: SpaceRole, spaceId: string): PersonActor {
 			const personId = `the-${role}`;
 			ports.members.join(spaceId, personId, role);
 			return { personId, door: "session" };
 		},
 
-		/**
-		 * Who may act in the Space: asks `act` as a Person of another Space,
-		 * as each role, and as Night Shift. A refusal that is not one of access
-		 * says that the actor got in. `effects` reads what `act` may change: a
-		 * refused ask that changed it was refused too late.
-		 */
 		async whoMay(
 			spaceId: string,
 			act: (actor: Actor) => Promise<unknown>,
@@ -77,7 +62,6 @@ export function inMemoryAccess(walkerId?: string) {
 
 export type InMemoryAccess = ReturnType<typeof inMemoryAccess>;
 
-/** What `whoMay` gives when only the Members with those roles may act. */
 export function allowing(
 	...roles: readonly SpaceRole[]
 ): Awaited<ReturnType<InMemoryAccess["whoMay"]>> {

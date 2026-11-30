@@ -1,8 +1,3 @@
-/**
- * The assistant in the editor: who answers, the message box, and Suggest on a
- * field.
- */
-
 export { type AgentChoice, requestAgent } from "./agent-choice";
 export { AgentMenus, type AgentMenusProps } from "./agent-picker";
 export {

@@ -17,35 +17,17 @@ import { inMemoryRunPlanner } from "./in-memory-run-planner";
 import { inMemorySpaceKeeper } from "./in-memory-space-keeper";
 import { inMemoryStarters } from "./in-memory-starters";
 
-/**
- * What a use-case test of the start starts from: every port of the start
- * in memory, with the twins of its neighbours (the projects, the Members of
- * a Space, the walk's facts and start holds) and a start's Turn that
- * prepares the run with its slot held. Test code: production code never
- * imports this file.
- */
-
-/** This computer, as the twins name it: the Walker of the runs it starts. */
 export const HERE = "this-computer";
 
-/** The run cap's words, as the twin of the start's Turn says them. */
 export const CAP_FULL =
 	"Night Shift runs as many runs as it may. Try again later.";
 
-/**
- * The start's Turn in memory: it holds a slot, runs `prepare` and keeps
- * what it gave. A full run cap (`fill`) refuses a start before `prepare`.
- */
 export function inMemoryStartTurns() {
 	let full = false;
 	const twin = {
-		/** Each start's run id, once its slot was held, in order. */
 		taken: [] as string[],
-		/** What each start's `prepare` gave, in order. */
 		prepared: [] as unknown[],
-		/** How many starts let go of their slot, after `prepare` settled. */
 		settled: 0,
-		/** From now on the run cap is full. */
 		fill() {
 			full = true;
 		},
@@ -66,11 +48,9 @@ export function inMemoryStartTurns() {
 	return twin;
 }
 
-/** The projects of a test, each in its Space. */
 export function inMemoryProjects() {
 	const projects = new Map<string, ListedProject>();
 	return {
-		/** Adds a project with a Clone here, unless it has no folder. */
 		add(project: { id: string; spaceId: string; folder?: boolean }) {
 			const folder = project.folder ?? true;
 			projects.set(project.id, {
@@ -91,7 +71,6 @@ export function inMemoryProjects() {
 	};
 }
 
-/** A Device of a test: it makes worktrees and run folders, and records each. */
 export function fakeDevice(id = HERE, name = "This computer") {
 	const made: RunRef[] = [];
 	let warning: string | undefined;
@@ -99,7 +78,6 @@ export function fakeDevice(id = HERE, name = "This computer") {
 		id,
 		name,
 		made,
-		/** The next worktree comes with this warning about its base. */
 		warn(words: string) {
 			warning = words;
 		},
@@ -128,16 +106,11 @@ export function fakeDevice(id = HERE, name = "This computer") {
 
 export type FakeDevice = ReturnType<typeof fakeDevice>;
 
-/** Where each node works, as the walk says it: an Agent or a Command in the worktree, a Gate and an End nowhere. */
 export const works: Works = (node: FlowNode) =>
 	node.type === "agent" || node.type === "command" || node.type === "service"
 		? "worktree"
 		: null;
 
-/**
- * A run's plan on one Device: the flow, the Person it runs for, and every
- * node on `device`. `at` overrides what the plan says of the Device.
- */
 export function plannedOn(
 	device: FakeDevice,
 	flow: Flow,
@@ -177,7 +150,6 @@ export function plannedOn(
 	};
 }
 
-/** Every port of the start in memory, and the twins a test reads. */
 export function inMemoryStartPorts() {
 	const access = inMemoryAccess(HERE);
 	const projects = inMemoryProjects();
@@ -193,7 +165,6 @@ export function inMemoryStartPorts() {
 	let ids = 0;
 	const rules: StartRunHerePorts["rules"] = {
 		works,
-		// The flow's inputs as given, else "".
 		resolveInputs: (declared, given) =>
 			Object.fromEntries(
 				declared.map((input) => [input.name, given?.[input.name] ?? ""]),
@@ -221,7 +192,6 @@ export function inMemoryStartPorts() {
 		newRunId: () => `run-${++ids}-00000000`,
 		deadlineMs: 60_000,
 		rules,
-		/** The time from now on. */
 		at(time: number) {
 			now = time;
 		},

@@ -10,40 +10,16 @@ import type { HostExchange } from "../../../../exchange";
 import type { Devices } from "./page-types";
 import { readable } from "./readable";
 
-/**
- * This computer as a Host, as its paired Devices call it: `hostContract`,
- * implemented once. The API mounts this router at the contract's paths
- * (`/rpc/sync/push`), and a test runs the same router in memory
- * (`inMemoryHost`), so a Device's tests cross the code that serves it.
- *
- * The router is a table: one line per procedure, from the contract's
- * name to the call it makes. What every keyed call crosses sits before
- * it, once (`keyed-call.ts`): the admission of the key as a `Caller`,
- * with the permission the procedure's meta names, and every error in the
- * contract's codes (`readable`). Pairing needs no key. The
- * contract's input schemas check every input, with their defaults and
- * their transforms. Its output schemas describe a reply and never change
- * it.
- */
-
-/** The phones of a Person on this Host, as the API reads them from their push targets. */
 export type HostPhones = {
 	list(personId: string): Promise<PhoneView[]>;
-	/** Signs one of them out. Refuses (`not-found`) a phone that is not the Person's. */
 	remove(personId: string, id: string): Promise<void>;
 };
 
-/** What the router needs for one call. The API's context has it; the in-memory Host makes it. */
 export type HostPeerContext = {
-	/** The Device key the call carries, resolved. Null: none, or a key this Host does not know. */
 	deviceKey: DeviceKeyAccess | null;
-	/** The version the call says (`VERSION_HEADER`). Null: none. */
 	deviceVersion: number | null;
-	/** The id of the Host the call means (`HOST_HEADER`). Null: none. */
 	askedHost: string | null;
-	/** This computer as the Host of run history. */
 	exchange: HostExchange;
-	/** This computer as a Host: the admission of a keyed call, pairing, and the answer to a link. */
 	devices: Pick<
 		Devices,
 		| "admit"
@@ -60,7 +36,6 @@ export type HostPeerContext = {
 
 const os = implement(hostContract).$context<HostPeerContext>();
 
-/** The procedures that pass a refusal on to the Device, and keep the details of a failure here. */
 const peer = os.use(async ({ next, path }) => {
 	try {
 		return await next();
@@ -72,7 +47,6 @@ const peer = os.use(async ({ next, path }) => {
 	}
 });
 
-/** The procedures that need a Device key: the call's key, admitted once, as `caller`. */
 const keyed = peer.use(async ({ context, procedure, next }) => {
 	const caller = await context.devices.admit(
 		context.deviceKey,
@@ -110,8 +84,6 @@ export const hostRouter = os.router({
 		),
 	},
 	sync: {
-		// A stream's handler yields: the web client reads that shape to keep a
-		// stream out of a batch.
 		stream: keyed.sync.stream.handler(async function* ({
 			context,
 			input,
@@ -206,7 +178,6 @@ export const hostRouter = os.router({
 		tail: keyed.archive.tail.handler(({ context, input }) =>
 			context.exchange.archiveTail(context.caller, {
 				...input,
-				// The Walker's own events, which the wire describes loosely.
 				entries: input.entries as TranscriptEntry[],
 			}),
 		),
@@ -276,7 +247,6 @@ export const hostRouter = os.router({
 				context.caller,
 				{
 					deviceId: input.deviceId,
-					// The call's input as the Device port types it: the placed Device checks it.
 					request: input.request as unknown as WorkRequest,
 					...(input.stopId === undefined ? {} : { stopId: input.stopId }),
 				},

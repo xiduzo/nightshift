@@ -17,19 +17,12 @@ import { z } from "zod";
 import { exact } from "../output";
 import { runStatusSchema } from "../runs";
 
-/** A project of the Space, and the Devices with a Clone of it. */
 export const projectSchema = exact<Project>()(
 	z.object({
 		id: z.string(),
 		name: z.string(),
-		/** The folder of its Clone on this computer. Null: it is not on this computer. */
 		repoPath: z.string().nullable(),
-		/** The normalised `origin`, for example `github.com/acme/app`. */
 		remote: z.string().nullable(),
-		/**
-		 * False: the project has no folder (ADR 22). Each of its runs gets an
-		 * empty folder of its own.
-		 */
 		folder: z.boolean(),
 		createdAt: z.number(),
 		clones: z.array(
@@ -42,12 +35,10 @@ export const projectSchema = exact<Project>()(
 	}),
 );
 
-/** How the runs of a project stand. */
 const projectRunsSchema = exact<ProjectRuns>()(
 	z.object({
 		total: z.number(),
 		statuses: z.partialRecord(runStatusSchema, z.number()),
-		/** The test runs among `statuses`. Absent: none. */
 		tests: z.partialRecord(runStatusSchema, z.number()).optional(),
 		last: z
 			.object({ id: z.string(), title: z.string(), createdAt: z.number() })
@@ -63,12 +54,10 @@ const projectRunsSchema = exact<ProjectRuns>()(
 	}),
 );
 
-/** A project in the list, with how its runs stand. */
 export const listedProjectSchema = exact<Project & { runs: ProjectRuns }>()(
 	projectSchema.extend({ runs: projectRunsSchema }),
 );
 
-/** The branches of a clone, newest commit first. */
 export const branchesSchema = exact<Branches>()(
 	z.object({
 		current: z.string().nullable(),
@@ -77,7 +66,6 @@ export const branchesSchema = exact<Branches>()(
 	}),
 );
 
-/** What a folder needs before runs can start in it, step by step. */
 export const projectReadinessSchema = exact<ProjectReadiness>()(
 	z.object({
 		path: z.string(),
@@ -99,7 +87,6 @@ export const projectReadinessSchema = exact<ProjectReadiness>()(
 					.nullable(),
 			}),
 		),
-		/** How to install the programs of the knowledge sources that are missing. */
 		toolsInstall: z
 			.union([
 				z.object({ kind: z.literal("command"), command: z.string() }),
@@ -109,20 +96,16 @@ export const projectReadinessSchema = exact<ProjectReadiness>()(
 	}),
 );
 
-/** How a project can be added on this computer. */
 export const projectSourcesSchema = exact<{
 	folderPicker: boolean;
 	gitHub: GitHubAccess;
 }>()(
 	z.object({
-		/** This computer can open a folder picker. */
 		folderPicker: z.boolean(),
-		/** The GitHub CLI on this computer. */
 		gitHub: z.enum(["missing", "signed-out", "signed-in"]),
 	}),
 );
 
-/** A repository the person can open on GitHub. */
 export const gitHubRepoSchema = exact<GitHubRepo>()(
 	z.object({
 		name: z.string(),
@@ -131,7 +114,6 @@ export const gitHubRepoSchema = exact<GitHubRepo>()(
 	}),
 );
 
-/** How one clone from GitHub goes. */
 export const gitHubCloneSchema = exact<GitHubClone>()(
 	z.discriminatedUnion("state", [
 		z.object({ state: z.literal("cloning"), repo: z.string() }),
@@ -149,7 +131,6 @@ export const gitHubCloneSchema = exact<GitHubClone>()(
 	]),
 );
 
-/** A copy of a project to this computer that runs or failed. */
 export const projectCopySchema = exact<ProjectCopy>()(
 	z.object({
 		projectId: z.string(),
@@ -158,7 +139,6 @@ export const projectCopySchema = exact<ProjectCopy>()(
 	}),
 );
 
-/** What starting the git installer did. */
 export const gitInstallSchema = exact<GitInstall>()(
 	z.discriminatedUnion("kind", [
 		z.object({ kind: z.literal("started") }),
@@ -167,30 +147,22 @@ export const gitInstallSchema = exact<GitInstall>()(
 	]),
 );
 
-/** A Project secret as Members see it (ADR 13): never its value. */
 const projectSecretSchema = exact<ProjectSecretName>()(
 	z.object({
 		name: z.string(),
 		setAt: z.number(),
-		/** The Person who set it last. Null: not known. */
 		setBy: z.object({ id: z.string(), name: z.string() }).nullable(),
 	}),
 );
 
-/** The secrets of a project, and what the person may do with them. */
 export const projectSecretListSchema = z.object({
 	secrets: z.array(
 		projectSecretSchema.extend({
-			/** The flows of the project that use it, by name. */
 			flows: z.array(z.string()),
-			/** The CLI tools of this computer whose logins read it, by name. */
 			tools: z.array(z.string()),
-			/** The flows a webhook schedule with this secret starts, by name. */
 			webhooks: z.array(z.string()),
 		}),
 	),
-	/** False: the Host of the Space could not be reached now, and the list is empty. */
 	available: z.boolean(),
-	/** The person's role saves Flows: they may set, move and remove these. */
 	canChange: z.boolean(),
 });

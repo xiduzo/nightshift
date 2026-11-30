@@ -2,12 +2,6 @@ import { kitFlow } from "../kits";
 import type { JsonValue } from "../nodes";
 import { renderCommand, runFields } from "../template";
 
-/**
- * The command of a kit's Command node, as a step renders it: with these
- * outputs of earlier steps and these inputs as environment variables. A
- * test runs it with `env`, never with a command it changed by hand. An input
- * the test leaves out has the kit's default.
- */
 export function kitCommand(
 	kit: string,
 	nodeId: string,

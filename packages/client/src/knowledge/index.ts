@@ -1,5 +1,3 @@
-/** Knowledge: the query options of a project's knowledge, Keep and Delete of a learning or of one note, what keeping a note does and where it applies, what a told link becomes, and the rules both apps follow for what waits. */
-
 export {
 	ASK_A_MEMBER,
 	askWords,

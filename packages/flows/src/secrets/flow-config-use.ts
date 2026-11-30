@@ -3,28 +3,12 @@ import type { Flow } from "../flow";
 import { type ProfileRef, sameProfileRef } from "../nodes";
 import { type CalledFlowsOptions, walkCalledFlows } from "./called-flows";
 
-/**
- * What a flow names of a Device's configuration: connections, CLI tools
- * and profiles. Their secrets live on that Device, so the Secrets pages
- * count the flows that name them too.
- */
 export type FlowConfigUse = {
-	/** The connections its Agent and Tool nodes name. */
 	connections: string[];
-	/** The CLI tools its Agent nodes name. */
 	clis: string[];
-	/** The profiles its nodes name: their own, each tier's, and each backup. */
 	profiles: ProfileRef[];
 };
 
-/**
- * The connections, CLI tools and profiles a flow names, each once: those
- * of its own nodes (each tier of a cascade adds its own), and those of
- * every flow and kit it calls (`walkCalledFlows`).
- *
- * `flows`: the project's flow files, for the flows it calls. `name`: the
- * flow's own file name, so that a call back to it adds nothing.
- */
 export function flowConfigUse(
 	flow: Flow,
 	options: CalledFlowsOptions = {},

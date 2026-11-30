@@ -4,13 +4,10 @@ import { splitEdges } from "./elk-graph";
 import type { Box, LayoutGraph } from "./layout-graph";
 
 export type Laid = {
-	/** By node id, and by `sectionNodeId` for frames and folded Sections. */
 	boxes: Map<string, Box>;
-	/** By edge id. */
 	routes: Map<string, EdgeRoute>;
 };
 
-/** The points without repeats, and without the middle of three in line. */
 function tidy(points: Point[]): Point[] {
 	const out: Point[] = [];
 	for (const point of points) {
@@ -31,12 +28,6 @@ function tidy(points: Point[]): Point[] {
 	return out;
 }
 
-/**
- * ELK's answer as boxes and routes, moved so the top-left box is at 0, 0.
- * Loops come back the right way round, and the pieces of an edge that
- * crosses a frame join into one route. An edge whose route misses its
- * handles gets none.
- */
 export function readLayout(result: ElkNode, graph: LayoutGraph): Laid {
 	const { pieces, joins } = splitEdges(graph);
 	const back = new Set(
@@ -86,7 +77,6 @@ export function readLayout(result: ElkNode, graph: LayoutGraph): Laid {
 		});
 	}
 
-	// Where each handle landed, to check the routes against.
 	const handleAt = new Map<string, Point>();
 	for (const node of graph.nodes) {
 		const box = boxes.get(node.id);
@@ -109,8 +99,6 @@ export function readLayout(result: ElkNode, graph: LayoutGraph): Laid {
 			continue;
 		}
 		const lines = found.map((part) => part?.points ?? []);
-		// ELK's wrapping can leave a loop's route short of its handles. A
-		// plain step path draws such an edge better.
 		const whole =
 			meets(lines[0]?.[0], handle(edge.sourcePort)) &&
 			meets(lines.at(-1)?.at(-1), handle(edge.targetPort)) &&

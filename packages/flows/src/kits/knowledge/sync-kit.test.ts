@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { flowSchema } from "../../flow";
 import { defineSyncKit, KNOWLEDGE_FOLDER_INPUT } from "./sync-kit";
 
-/** A source only this test knows: what one declaration must say. */
 const source = {
 	name: "notes",
 	label: "Notes",
@@ -144,7 +143,6 @@ describe("defineSyncKit", () => {
 	});
 
 	test("main and lines can name only the source's own inputs", () => {
-		// The compiler refuses a kind that drifts from its kit: `check-types` fails.
 		// @ts-expect-error "nope" is not an input of this source.
 		defineSyncKit({ ...source, main: "nope" });
 		// @ts-expect-error "nope" is not an input of this source.

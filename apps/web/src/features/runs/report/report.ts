@@ -1,9 +1,5 @@
 import type { RunDetail, StepSummary } from "@/shared/api";
 
-/**
- * Where a report opens: the page of its run, at the End step that wrote
- * it. Spread it on a `Link`.
- */
 export function reportLink(report: { runId: string; stepId: string }) {
 	return {
 		to: "/runs/$runId",
@@ -12,12 +8,6 @@ export function reportLink(report: { runId: string; stepId: string }) {
 	} as const;
 }
 
-/**
- * The report an End step wrote, from its outputs: the run page shows it in
- * the step even when the transcript is out of reach. `cut`: Night Shift
- * kept only the first 64 KB. Null for any other step, and for an End step
- * that wrote none.
- */
 export function stepReport(
 	step: Pick<StepSummary, "id" | "nodeType" | "outputs">,
 	warnings: RunDetail["warnings"],
@@ -33,7 +23,6 @@ export function stepReport(
 	};
 }
 
-/** The name a report downloads as: `<flow>-report.md`, safe for any disk. */
 export function reportFileName(flowName: string | null): string {
 	const base = (flowName ?? "")
 		.normalize("NFKD")

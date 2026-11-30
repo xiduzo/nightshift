@@ -4,7 +4,6 @@ import {
 	readConnections,
 } from "../../domain/saved-connection";
 
-/** The saved connections in memory, for the use-case tests. It reads its entries as the document's adapter does. */
 export function inMemorySavedConnections(
 	initial: Iterable<[string, unknown]> = [],
 ) {
@@ -20,11 +19,9 @@ export function inMemorySavedConnections(
 			writes.push({ name, entry: null });
 			entries.delete(name);
 		},
-		/** Puts a raw entry in, as an older version or another computer wrote it. */
 		put(name: string, value: unknown) {
 			entries.set(name, value);
 		},
-		/** Every write, in order: null for a removal. */
 		writes,
 	};
 	return twin satisfies SavedConnections;

@@ -7,7 +7,6 @@ import {
 } from "../adapters/out/in-memory-neighbours";
 import { listAnsweredGates } from "./list-answered-gates";
 
-/** An answered Gate of a run in `SPACE`, closed at `closedAt`. */
 const answered = (runId: string, closedAt: number) =>
 	({ spaceId: SPACE, runId, stepId: "s", closedAt }) as AnsweredGate;
 

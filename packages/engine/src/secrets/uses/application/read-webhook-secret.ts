@@ -15,14 +15,8 @@ export type ReadWebhookSecretPorts = {
 	noteUse: ReturnType<typeof noteSecretUse>;
 };
 
-/** The webhook's secret name, and the Project of its schedule. */
 export type ReadWebhookSecret = { name: string; project: ProjectRef };
 
-/**
- * A webhook's secret: the Project's when this computer keeps it, then as
- * `readSecret`. No step asks for it, so no value comes from another Host.
- * Undefined while the Project's secrets cannot be read here.
- */
 export const readWebhookSecret =
 	(ports: ReadWebhookSecretPorts) =>
 	async ({ name, project }: ReadWebhookSecret): Promise<string | undefined> => {

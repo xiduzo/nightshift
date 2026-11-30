@@ -7,7 +7,6 @@ import { createSandbox, otherSpace } from "../testing/test-support";
 import { wireEngineProjects } from "../wire-projects";
 import { PROJECT_NOT_FOUND } from "./keep";
 
-/** A project moves from the Space it is in, and to the other one. */
 test("refuseMove reads the Space the project leaves and the Space it goes to in that order", async () => {
 	const sandbox = await createSandbox();
 	const documents = createSpaceDocuments({

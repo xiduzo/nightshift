@@ -12,7 +12,6 @@ describe("a cost that may be partly unknown", () => {
 		expect(formatKnownCost({ costUsd: 2.93 })).toBe("$2.93");
 		expect(formatKnownCost({ costUsd: 2.93, costMissing: 1 })).toBe("$2.93+");
 		expect(formatKnownCost({ costUsd: 0, costMissing: 2 })).toBe("—");
-		// A known zero is free, not unknown.
 		expect(formatKnownCost({ costUsd: 0, costMissing: 0 })).toBe("$0.00");
 	});
 
@@ -38,7 +37,6 @@ describe("a cost that may be partly unknown", () => {
 		expect(formatStepUsage({ ...running, costUsd: 0.12, costCalls: 1 })).toBe(
 			"$0.12",
 		);
-		// An ended step that never asked a model cost nothing.
 		expect(formatStepUsage({ ...running, endedAt: 1 })).toBe("$0.00");
 	});
 });

@@ -26,27 +26,16 @@ import type {
 	StepSummary,
 } from "@/shared/api";
 
-/**
- * A step that has not ended yet has no outcome: it is running, or, for a
- * Gate, waiting for a person.
- */
 export type StepState = StepOutcome | "running" | "waiting" | "sleeping";
 
 type Style = {
 	label: string;
 	icon: LucideIcon;
-	/** Badge classes: border, tint, text. */
 	badge: string;
-	/** Text color only, for icons and labels. */
 	text: string;
-	/** CSS color for SVG strokes and inline styles. */
 	color: string;
 };
 
-/**
- * The states with a fixed look. Any other outcome is a Decision label or a
- * Gate choice. The words come from `@nightshift/client`.
- */
 const KNOWN_STATES = {
 	pass: {
 		icon: CircleCheckIcon,
@@ -112,7 +101,6 @@ type Look = Omit<Style, "label">;
 
 type ColorStyle = Pick<Style, "badge" | "text" | "color">;
 
-/** The look of each outcome colour. Literal classes, so Tailwind finds them. */
 export const OUTCOME_COLOR_STYLE: Record<OutcomeColor, ColorStyle> = {
 	red: {
 		badge: "border-outcome-red/40 bg-outcome-red/10 text-outcome-red",
@@ -186,11 +174,6 @@ export const OUTCOME_COLOR_STYLE: Record<OutcomeColor, ColorStyle> = {
 	},
 };
 
-/**
- * The colour an outcome takes when its node sets none, from words in its
- * name: `failed` and `tests-failed` are red, `busy` amber, `none` gray.
- * The first list with a match wins.
- */
 const NAMED_COLORS: [OutcomeColor, readonly string[]][] = [
 	[
 		"red",
@@ -252,7 +235,6 @@ export function defaultOutcomeColor(outcome: Outcome): OutcomeColor {
 	return "cyan";
 }
 
-/** The colour an outcome shows: its own, else one from its name. */
 export function resolveOutcomeColor(
 	outcome: Outcome,
 	color?: OutcomeColor,
@@ -270,11 +252,6 @@ function isKnown(state: string): state is keyof typeof KNOWN_STATES {
 	return Object.hasOwn(KNOWN_STATES, state);
 }
 
-/**
- * The look of a step state or an outcome. A Decision label or Gate choice
- * shows its own name. An outcome takes the colour its node gives it, so the
- * badge matches the output it left by.
- */
 export function stepStateStyle(state: StepState, color?: OutcomeColor): Style {
 	const label = stepStateLabel(state);
 	if (isKnown(state)) {
@@ -286,17 +263,12 @@ export function stepStateStyle(state: StepState, color?: OutcomeColor): Style {
 	return { ...outcomeStyle(state, color), label };
 }
 
-/** A step state in words: a run status word while it has not ended, else its outcome's. */
 function stepStateLabel(state: StepState): string {
 	return state === "running" || state === "waiting" || state === "sleeping"
 		? runStatusLabel(state)
 		: stepOutcomeLabel(state);
 }
 
-/**
- * The look of an outcome, for handles, edges and arrowheads: the colour its
- * node gives it, else one from its name.
- */
 export function outcomeStyle(outcome: Outcome, color?: OutcomeColor): Look {
 	return {
 		icon: outcomeIcon(outcome),
@@ -304,11 +276,6 @@ export function outcomeStyle(outcome: Outcome, color?: OutcomeColor): Look {
 	};
 }
 
-/**
- * What a step shows: its outcome, else running, or waiting for an open Gate.
- * In a sleeping run, the step that has not ended sleeps with it (a Call
- * step keeps running: one of the steps it called sleeps).
- */
 export function stepState(
 	step: Pick<StepSummary, "outcome" | "nodeType" | "gate">,
 	runStatus?: RunStatus,
@@ -321,7 +288,6 @@ export function stepState(
 	return "running";
 }
 
-/** The outcome of an edge, shown as its label. */
 export function outcomeLabel(outcome: Outcome): string {
 	return stepOutcomeLabel(outcome).toLowerCase();
 }
@@ -332,7 +298,6 @@ export function OutcomeBadge({
 	className,
 }: {
 	state: StepState;
-	/** The colour the node gives this outcome. */
 	color?: OutcomeColor;
 	className?: string;
 }) {
@@ -365,7 +330,6 @@ const ITEM_STATES: Record<
 	running: { ...KNOWN_STATES.running, label: runStatusLabel("running") },
 };
 
-/** The state of one item of a Call step. */
 export function ItemStateBadge({
 	state,
 	className,

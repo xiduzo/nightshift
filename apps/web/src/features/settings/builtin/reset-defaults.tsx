@@ -1,5 +1,3 @@
-/** "Reset to defaults" for one table of the settings that new work starts with. */
-
 import { Button } from "@nightshift/ui/components/button";
 import { Spinner } from "@nightshift/ui/components/spinner";
 import { RotateCcwIcon } from "lucide-react";
@@ -8,10 +6,6 @@ import type { SettingsView } from "@/shared/api";
 import { toastFailure } from "@/shared/failure";
 import { type SettingKey, type SettingsPatch, useSaveSettings } from "../form";
 
-/**
- * "Reset to defaults" for one table, beside its title. It shows when a
- * setting of `keys` differs from its default.
- */
 export function ResetDefaults({
 	data,
 	keys,
@@ -19,7 +13,6 @@ export function ResetDefaults({
 }: {
 	data: SettingsView;
 	keys: readonly SettingKey[];
-	/** The table's name, in the toast. */
 	title: string;
 }) {
 	const reset = useSaveSettings();

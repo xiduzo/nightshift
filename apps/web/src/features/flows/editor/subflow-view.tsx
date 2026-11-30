@@ -75,10 +75,6 @@ import {
 
 const FIT = { maxZoom: 1, padding: 0.15 } as const;
 
-/**
- * The flow a Subflow runs, shown in place of the editor's canvas, read only.
- * A breadcrumb leads back up, and a button opens the flow's own editor.
- */
 export function SubflowView({
 	rootFlow,
 	stack,
@@ -88,16 +84,11 @@ export function SubflowView({
 	onEdit,
 	className,
 }: {
-	/** The flow open in the editor. */
 	rootFlow: string;
-	/** At least one level. */
 	stack: SubflowStack;
-	/** The project's other flow files, by name. Null for a file that is not valid. */
 	flows: Readonly<Record<string, Flow | null>> | undefined;
 	onEnter: (nodeId: string, flow: string, viewport: SubflowViewport) => void;
-	/** Back up to this many levels below the editor's flow. */
 	onGoTo: (depth: number) => void;
-	/** Opens the editor of this flow. */
 	onEdit: (flow: string) => void;
 	className?: string;
 }) {
@@ -110,7 +101,6 @@ export function SubflowView({
 	const goUp = () => onGoTo(depth - 1);
 
 	return (
-		// Opaque, so the editor's canvas under it does not show through.
 		<div className={cn("absolute inset-0 bg-background", className)}>
 			<div className="absolute inset-0 bg-muted/40 dark:bg-muted/20">
 				{content.kind === "flow" ? (
@@ -177,7 +167,6 @@ export function SubflowView({
 	);
 }
 
-/** From the editor's flow down to the one on the canvas, like the run page shows calls. */
 function SubflowBreadcrumb({
 	rootFlow,
 	stack,
@@ -258,7 +247,6 @@ const PROBLEM = {
 	},
 } as const;
 
-/** In place of the canvas: why the flow does not show, and the way out. */
 function SubflowProblem({
 	kind,
 	flow,
@@ -313,12 +301,6 @@ function SubflowProblem({
 	);
 }
 
-/**
- * One flow, read only: no drag, no connect, no delete. The same nodes,
- * edges and Section boxes as the editor. A Section opens as in the editor:
- * zoom far into its box, or double-click it. A Subflow in it opens deeper:
- * click its flow name, double-click the node, or select it and press `i`.
- */
 function ReadOnlyCanvas({
 	flow,
 	name,
@@ -327,7 +309,6 @@ function ReadOnlyCanvas({
 }: {
 	flow: Flow;
 	name: string;
-	/** Where this canvas looked before: restored instead of a fit. */
 	viewport: SubflowViewport | undefined;
 	onEnter: (nodeId: string, flow: string, viewport: SubflowViewport) => void;
 }) {
@@ -343,8 +324,6 @@ function ReadOnlyCanvas({
 		[onEnter, getViewport],
 	);
 
-	// Fit once more when every node has its size, as the editor does. Not
-	// when coming back up: then the canvas looks where it looked before.
 	const initialized = useNodesInitialized();
 	const [fitted, setFitted] = useState(viewport !== undefined);
 	useEffect(() => {
@@ -400,8 +379,6 @@ function ReadOnlyCanvas({
 		[view.nodes, view.start, measured, selectedId, sections],
 	);
 
-	// The called flow draws its edges as plain step paths: its layout routes
-	// belong to its own editor.
 	const edges = useMemo<FlowCanvasEdge[]>(
 		() =>
 			canvasEdges(flow, sections.groups, {

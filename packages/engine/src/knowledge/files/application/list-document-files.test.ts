@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { inMemoryFilesPorts } from "../adapters/out/in-memory-neighbours";
 import { listDocumentFiles } from "./list-document-files";
 
-/** The use case listDocumentFiles, on in-memory adapters. */
-
 const entry = { sha256: "a".repeat(64), size: 1, changedAt: 1, deviceId: "d" };
 
 describe("listDocumentFiles", () => {

@@ -8,10 +8,6 @@ import { TriangleAlertIcon } from "lucide-react";
 
 import type { RunDetail } from "@/shared/api";
 
-/**
- * What went wrong in a run without failing a step, such as a step whose
- * cost is not known. Each warning names its step and can show it.
- */
 export function RunWarnings({
 	warnings,
 	onShowStep,
@@ -30,7 +26,6 @@ export function RunWarnings({
 				<ul className="flex w-full flex-col gap-2">
 					{warnings.map((warning, index) => (
 						<li
-							// A step can warn twice with the same message.
 							key={`${warning.stepId}-${warning.at}-${index}`}
 							className="flex items-start gap-2"
 						>

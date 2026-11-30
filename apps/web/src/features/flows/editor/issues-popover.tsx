@@ -22,11 +22,6 @@ import {
 	TriangleAlertIcon,
 } from "lucide-react";
 
-/**
- * The validator's findings, as one button over the canvas that shows the
- * counts. It opens the list, errors first; a click on an issue selects its
- * node, edge or Section.
- */
 export function IssuesPopover({
 	check,
 	onSelect,
@@ -38,7 +33,6 @@ export function IssuesPopover({
 }) {
 	const errors = check.issues.filter((issue) => issue.severity === "error");
 	const warnings = check.issues.filter((issue) => issue.severity === "warning");
-	// Errors first, each group in the validator's order.
 	const sorted = [...errors, ...warnings];
 
 	return (

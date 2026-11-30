@@ -2,20 +2,13 @@ import { markdownPreview } from "@nightshift/client";
 import { cn } from "@nightshift/ui/lib/utils";
 import { Markdown } from "@/shared/markdown";
 
-/**
- * The start of a report, where it opens on its run's page: its Markdown
- * in a few lines' height (a hover card), or `plain` lines without marks
- * for a tight place (a flow's card). Images show as links.
- */
 export function ReportPreview({
 	text,
 	more = false,
 	plain = false,
 	className,
 }: {
-	/** The excerpt of the report. */
 	text: string;
-	/** The report goes on after `text`. */
 	more?: boolean;
 	plain?: boolean;
 	className?: string;

@@ -10,7 +10,6 @@ const quick = (prompt: string) =>
 		singleAgentFlow({ prompt, model: "sonnet", permissionMode: "acceptEdits" }),
 	);
 
-/** Two revisions of `build`: `One`, then `Two`. */
 async function twoRevisions() {
 	const ports = inMemoryEditingPorts();
 	await ports.flows.save("project", "build", quick("One"));

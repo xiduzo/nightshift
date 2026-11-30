@@ -201,13 +201,10 @@ describe("treeChanges", () => {
 		);
 
 		const [a, b, c] = files;
-		// Cut at a whole line within 40 bytes.
 		expect(a?.patch).toBe("@@ -1 +1,4 @@\n a.txt\n+line one");
 		expect(a?.truncated).toBe(true);
-		// Whole, and the step has 60 - 30 bytes left.
 		expect(b).toMatchObject({ patch: "@@ -1 +1,2 @@\n b.txt\n+short" });
 		expect(b?.truncated).toBeUndefined();
-		// No room left: counts only.
 		expect(c).toEqual({
 			path: "c.txt",
 			status: "added",

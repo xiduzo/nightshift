@@ -16,7 +16,6 @@ afterEach(() => sandbox.cleanup());
 
 const PASSWORD = "a-long-password";
 
-/** Email and password: the answer, and the cookies it sets. */
 async function signInStart(email: string) {
 	const response = await sandbox.auth.api.signInEmail({
 		body: { email, password: PASSWORD },
@@ -128,7 +127,6 @@ describe("two-factor sign-in", () => {
 });
 
 describe("rate limits, whatever NODE_ENV says", () => {
-	/** A sign-in through Better Auth's handler, from that client address. */
 	function signInFrom(
 		headers: Record<string, string>,
 		password = "wrong-password",
@@ -153,11 +151,9 @@ describe("rate limits, whatever NODE_ENV says", () => {
 			expect((await signInFrom(client)).status).toBe(401);
 		}
 		expect((await signInFrom(client)).status).toBe(429);
-		// Another client is not limited by the first.
 		expect(
 			(await signInFrom({ "cf-connecting-ip": "203.0.113.8" })).status,
 		).toBe(401);
-		// cf-connecting-ip comes before x-forwarded-for.
 		expect(
 			(
 				await signInFrom({

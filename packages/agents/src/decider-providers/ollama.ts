@@ -1,16 +1,3 @@
-/**
- * Ollama on this computer, as a decider: Decision nodes and Value nodes on
- * any chat model the person has pulled.
- *
- * `@tanstack/ai-ollama` ships a text adapter only, and Ollama's own
- * `/v1/systemone` answers only its llama.cpp decision models, not a chat
- * model. So a Decision asks the chat model (`ChatEvaluateAdapter`).
- *
- * Where Ollama is, and the headers it needs, is the engine's to decide
- * (one resolver for Decision nodes and search by meaning): the daemon
- * passes it in as an `OllamaAddress`. Without one, Ollama's own default.
- */
-
 import { messageOf } from "@nightshift/refusal";
 import type { AnyTextAdapter } from "@tanstack/ai";
 import { createOllamaChat, OllamaTextModels } from "@tanstack/ai-ollama";
@@ -18,16 +5,13 @@ import { Ollama } from "ollama";
 import { AddressError } from "./address";
 import { ChatEvaluateAdapter } from "./chat-evaluate";
 
-/** Where Ollama is: its address, and the headers of a proxy in front of it. */
 export type OllamaAddress = {
 	host: string;
 	headers?: Record<string, string>;
 };
 
-/** Ollama's own default address. */
 const OLLAMA_DEFAULT: OllamaAddress = { host: "http://127.0.0.1:11434" };
 
-/** An Ollama chat adapter for `model` at `at`. */
 export function ollamaChat(
 	model: string,
 	at: OllamaAddress = OLLAMA_DEFAULT,
@@ -40,26 +24,15 @@ export function ollamaChat(
 	});
 }
 
-/** The models `@tanstack/ai-ollama` knows. Any model the person pulled works too. */
 export const OLLAMA_MODELS: readonly string[] = [...new Set(OllamaTextModels)];
 
-/**
- * A small model from the adapter's list that follows a JSON Schema well.
- * The person picks the model they pulled; this is only the placeholder.
- */
 export const OLLAMA_DEFAULT_MODEL = "llama3.2:latest";
 
-/**
- * The model the guided setup downloads for a decider on this computer
- * (Q22), and about how big its download is: 2.0 GB, as ollama.com lists
- * it. The person sees the size before the download starts.
- */
 export const LOCAL_DECIDER_MODEL = {
 	name: OLLAMA_DEFAULT_MODEL,
 	bytes: 2_000_000_000,
 } as const;
 
-/** Decides on an Ollama chat model, at `at` or Ollama's default address. */
 export function ollamaDecider(
 	model: string,
 	at: OllamaAddress = OLLAMA_DEFAULT,
@@ -69,14 +42,8 @@ export function ollamaDecider(
 	);
 }
 
-/** How long a model listing waits for Ollama before it gives up. */
 const LISTING_TIMEOUT_MS = 2_000;
 
-/**
- * The models pulled on this computer (`GET /api/tags`), by name. Throws when
- * Ollama does not answer (an `AddressError` of reason `silent`), with a
- * message for the person.
- */
 export async function ollamaModels(
 	at: OllamaAddress = OLLAMA_DEFAULT,
 ): Promise<string[]> {
@@ -104,7 +71,6 @@ export async function ollamaModels(
 	}
 }
 
-/** "on this computer", or "at" the host name of an Ollama elsewhere. */
 function placeOf(at: OllamaAddress): string {
 	try {
 		const { hostname } = new URL(at.host);
@@ -116,17 +82,11 @@ function placeOf(at: OllamaAddress): string {
 	}
 }
 
-/** Ollama's answer for a model it does not have: `model "x" not found`. */
 const MODEL_NOT_FOUND = /model ['"]?([^'"\s]+)['"]? not found/i;
 
-/** No server answers at the host. */
 const NOT_RUNNING =
 	/unable to connect|fetch failed|ECONNREFUSED|ConnectionRefused|connection refused/i;
 
-/**
- * What an Ollama failure means for the person, and how to fix it. Undefined
- * for any other failure: the caller keeps the raw message.
- */
 export function ollamaProblem(
 	message: string,
 	model: string,

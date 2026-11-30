@@ -11,11 +11,6 @@ import { validateFlow } from "../../validate";
 import type { SubflowChange, SubflowOptions, SubflowPlan } from "./plan";
 import { planSubflowFromSection } from "./subflow";
 
-/**
- * The fixture has the shape of a real build flow (ids, types, outcomes,
- * edges, positions) with neutral prompts: Intake, Spec, Build, Review and
- * Ship Sections, variables the reviewers append to, and loops back.
- */
 const factory: Flow = flowSchema.parse(
 	JSON.parse(
 		readFileSync(join(import.meta.dir, "fixtures", "factory.json"), "utf8"),
@@ -44,7 +39,6 @@ const change = <C extends SubflowChange["code"]>(
 		{ code: C }
 	>[];
 
-/** The errors of both files, checked together as the project would. */
 function errorsOf(plan: Extract<SubflowPlan, { ok: true }>, name: string) {
 	const flows = { [name]: plan.subflow };
 	return [
@@ -79,7 +73,6 @@ describe("planSubflowFromSection on the build flow", () => {
 		expect(plan.callNode).toBe("build_part");
 		expect(plan.decisionNode).toBe("build_part_ended");
 
-		// The new flow: the Section's nodes from its entry, an end node per exit.
 		expect(subflow.start).toBe("build");
 		expect(subflow.nodes.map((n) => n.id)).toEqual([
 			"build",
@@ -124,14 +117,11 @@ describe("planSubflowFromSection on the build flow", () => {
 			{ name: "approved", value: "{{vars.approved}}" },
 			{ name: "round", value: "{{vars.round}}" },
 		]);
-		// Templates inside read the inputs; variables keep their names.
 		expect(nodeOf(subflow, "build")).toMatchObject({
 			prompt:
 				"Build {{spec_data.name}} on {{vars.spec_commit}}. Fix: {{vars.findings}}. Note: {{human_note}}. Last check: {{stack.log_tail}}",
 		});
-		// Positions start at the Section's corner.
 		expect(nodeOf(subflow, "build").position).toEqual({ x: 0, y: 0 });
-		// End nodes stand in their own column, so none covers a node.
 		const ends = subflow.nodes.filter((n) => n.id.startsWith("end_"));
 		const innerRight = Math.max(
 			...subflow.nodes
@@ -145,7 +135,6 @@ describe("planSubflowFromSection on the build flow", () => {
 		const endYs = ends.map((n) => n.position.y);
 		expect(new Set(endYs).size).toBe(endYs.length);
 
-		// The caller: the Call where the Section was, its bindings and writes.
 		expect(nodeOf(caller, "build_part")).toEqual({
 			id: "build_part",
 			type: "call",
@@ -177,7 +166,6 @@ describe("planSubflowFromSection on the build flow", () => {
 		});
 		for (const id of ["build", "stack", "scope"])
 			expect(caller.nodes.some((n) => n.id === id)).toBe(false);
-		// Edges in keep their ids and max; edges out leave the Decision.
 		const edge = (id: string) => caller.edges.find((e) => e.id === id);
 		expect(edge("validate-valid-build")?.to).toBe("build_part");
 		expect(edge("verdict-changes-build")).toMatchObject({
@@ -199,7 +187,6 @@ describe("planSubflowFromSection on the build flow", () => {
 			to: "security",
 		});
 		expect(caller.edges.some((e) => e.id === "stack-mixed-build")).toBe(false);
-		// Templates outside read the Call's outputs.
 		expect(nodeOf(caller, "publish")).toMatchObject({
 			command: 'publish "{{build_part.build_data.layers}}"',
 		});
@@ -213,7 +200,6 @@ describe("planSubflowFromSection on the build flow", () => {
 			"ship",
 		]);
 
-		// The flow comes back into Build: what works differently is listed.
 		expect(codes(plan.changes)).toEqual([
 			"nodes-moved",
 			"call-added",
@@ -293,7 +279,6 @@ describe("planSubflowFromSection on the build flow", () => {
 			{ node: "spec", outcome: "out-of-scope", option: "out-of-scope" },
 			{ node: "clarify", outcome: "stop", option: "stop" },
 		]);
-		// The caller's inputs keep their names; spec_commit goes back.
 		expect(plan.subflow.inputs.map((i) => i.name)).toEqual([
 			"branch_data",
 			"notes",
@@ -304,7 +289,6 @@ describe("planSubflowFromSection on the build flow", () => {
 			inputs: { notes: "{{notes}}", branch_data: "{{branch.data}}" },
 			set: [{ variable: "spec_commit", value: "{{spec_part.spec_commit}}" }],
 		});
-		// Its loops stay inside, and the flow does not come back into it.
 		expect(plan.subflow.edges.filter((e) => e.max !== undefined)).toHaveLength(
 			2,
 		);
@@ -326,7 +310,6 @@ describe("planSubflowFromSection on the build flow", () => {
 		expect(change(plan.changes, "start-moved")).toEqual([
 			{ kind: "info", code: "start-moved", from: "branch", to: "intake" },
 		]);
-		// `rest` ends the run: the Decision ends the caller on `pass`.
 		expect(change(plan.changes, "ends-inside")[0]?.ends).toEqual([
 			{ node: "rest", outcome: "pass", option: "pass" },
 		]);
@@ -389,7 +372,6 @@ describe("planSubflowFromSection on the build flow", () => {
 				{ name: "pass" },
 			],
 		});
-		// Both `changes` edges keep their order and max on the Decision.
 		expect(plan.caller.edges.filter((e) => e.from === "review_ended")).toEqual([
 			{
 				id: "verdict-changes-build",
@@ -411,7 +393,6 @@ describe("planSubflowFromSection on the build flow", () => {
 				to: "approver",
 			},
 		]);
-		// The approver reads the reviewers through the Call.
 		expect(nodeOf(plan.caller, "approver")).toMatchObject({
 			prompt: expect.stringContaining(
 				"{{review.security_summary}} {{review.code_summary}}",
@@ -424,7 +405,6 @@ describe("planSubflowFromSection on the build flow", () => {
 });
 
 describe("planSubflowFromSection, small flows", () => {
-	/** a → b → c → d, with b and c in a Section. */
 	const chain = (extra: Partial<Omit<FlowInput, "version">> = {}) =>
 		flowOf({
 			start: "a",
@@ -497,7 +477,6 @@ describe("planSubflowFromSection, small flows", () => {
 		});
 		const plan = planned(planSubflowFromSection(flow, "middle", plain));
 		expect(errorsOf(plan, "middle")).toEqual([]);
-		// `gone` and `done` end the flow inside; `gone` is its own label.
 		expect(change(plan.changes, "ends-inside")[0]?.ends).toEqual([
 			{ node: "c", outcome: "gone", option: "gone" },
 			{ node: "c", outcome: "done", option: "pass" },
@@ -530,7 +509,6 @@ describe("planSubflowFromSection, small flows", () => {
 		});
 		const plan = planned(planSubflowFromSection(flow, "middle", plain));
 		expect(errorsOf(plan, "middle")).toEqual([]);
-		// Every outcome ends the flow, each with its own label.
 		expect(change(plan.changes, "ends-inside")[0]?.ends).toEqual([
 			{ node: "c", outcome: "new", option: "new" },
 			{ node: "c", outcome: "changed", option: "changed" },
@@ -540,7 +518,6 @@ describe("planSubflowFromSection, small flows", () => {
 			options: [
 				{ name: "new", when: 'middle.ended = "new"' },
 				{ name: "changed", when: 'middle.ended = "changed"' },
-				// The last option takes what is left.
 				{ name: "same" },
 			],
 		});
@@ -554,7 +531,6 @@ describe("planSubflowFromSection, small flows", () => {
 			prompt: "Is it ready?",
 			by: "model" as const,
 			options: [{ name: "ready" }, { name: "gone" }],
-			// No person tier: when no tier holds, the step ends `fail`.
 			cascade: [
 				{ decider: "typesafe" as const, minConfidence: 0.8 },
 				{ decider: "openrouter" as const, minConfidence: 0.6 },
@@ -608,7 +584,6 @@ describe("planSubflowFromSection, small flows", () => {
 	});
 
 	test("one exit on a failure: an end node turns it into an end the Call passes on", () => {
-		// c has one exit, a catch-all: it never ends the flow as chosen.
 		const flow = chain({
 			nodes: [
 				command("a"),
@@ -661,7 +636,6 @@ describe("planSubflowFromSection, small flows", () => {
 			"b-fail",
 			"c-fail",
 		]);
-		// c ends on pass with no edge: the caller ends there too.
 		expect(change(plan.changes, "decision-added")[0]?.options).toEqual([
 			"b-fail",
 			"c-fail",
@@ -803,7 +777,6 @@ describe("planSubflowFromSection, small flows", () => {
 		const plan = planned(planSubflowFromSection(flow, "s", plain));
 		expect(plan.changes.filter((c) => c.kind === "differs")).toEqual([
 			{ kind: "differs", code: "restarts-on-resume" },
-			// After b fails, d reads c of an earlier pass.
 			{
 				kind: "differs",
 				code: "reads-earlier-pass",

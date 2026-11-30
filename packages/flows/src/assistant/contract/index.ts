@@ -1,5 +1,3 @@
-/** The assistant's contract: a suggestion for a field, a chat about a flow, an explanation, and how the assistant cites a step. */
-
 export {
 	type AssistantAgent,
 	type AssistantScope,

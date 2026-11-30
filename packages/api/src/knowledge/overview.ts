@@ -9,16 +9,7 @@ import {
 	reviewTaskSchema,
 } from "./schemas";
 
-/**
- * The Knowledge page of a project: what its knowledge holds, and what
- * waits for a person.
- */
 export const knowledgeOverview = {
-	/**
-	 * The files of the project's knowledge, as its Space lists them (after
-	 * a reconcile of this computer's folder), the flows that fill it, and
-	 * the learnings that wait for a person.
-	 */
 	get: projectProcedure(projectInput)
 		.route({
 			summary:
@@ -37,11 +28,6 @@ export const knowledgeOverview = {
 				.list({ projectId: input.projectId, can });
 			return { ...view, can, notesPerStep: context.knowledge.notesPerStep };
 		}),
-	/**
-	 * What waits for a person on the Knowledge page, in the order a person
-	 * meets it: sources that need a look, learnings, questions that found
-	 * nothing and files no run used.
-	 */
 	review: projectProcedure(projectInput)
 		.route({
 			summary:

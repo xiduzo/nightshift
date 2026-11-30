@@ -95,7 +95,6 @@ describe("the Spaces a Host keeps", () => {
 		await hostSpaces.update(studio, listed, personId);
 		const own = await personalSpaceId(sandbox.db, personId);
 
-		// No link, as after a new home Host replaced it.
 		expect(await hostSpaces.keeper("space-team")).toEqual({
 			hostId: studio.id,
 			link: null,
@@ -116,7 +115,6 @@ describe("the Spaces a Host keeps", () => {
 			(await hostSpaces.keeper("space-team"))?.link?.revokedAt,
 		).toBeNumber();
 		expect(await hostSpaces.hostOf("space-team")).toBe(studio.id);
-		// A Space of this Replica's own has no keeper.
 		expect(own).not.toBeNull();
 		expect(await hostSpaces.keeper(own ?? "")).toBeNull();
 		expect(await hostSpaces.hostOf(own ?? "")).toBeNull();
@@ -170,7 +168,6 @@ describe("the Spaces a Host keeps", () => {
 	test("this computer's personal Space, kept by its Host, is named as its own", async () => {
 		const hostSpaces = createHostSpaces(sandbox.db);
 		const own = (await personalSpaceId(sandbox.db, personId)) ?? "";
-		// As after a merge (ADR 1): the Host keeps this computer's personal Space.
 		await sandbox.db.insert(hostSpace).values({
 			spaceId: own,
 			hostId: studio.id,
@@ -223,7 +220,6 @@ describe("the Spaces a Host keeps", () => {
 	test("a Space the Host stops listing ends the membership before its row is marked left", async () => {
 		const hostSpaces = createHostSpaces(sandbox.db);
 		await hostSpaces.update(studio, listed, personId);
-		// The row cannot be marked left: what was written before it stays.
 		await sandbox.db.run(
 			sql.raw(
 				"CREATE TRIGGER keep_row BEFORE UPDATE OF left_at ON host_space WHEN NEW.left_at IS NOT NULL BEGIN SELECT RAISE(ABORT, 'kept'); END",
@@ -274,7 +270,6 @@ describe("the Spaces a Host keeps", () => {
 
 		expect(await hostSpaces.ofHost(studio.id)).toEqual(["space-personal-a"]);
 		expect(await roleOf("space-team")).toBeNull();
-		// The Space itself stays.
 		expect(await nameOf("space-team")).toBe("Team");
 		expect(await hostSpaces.ofHost(attic.id)).toEqual(["space-attic"]);
 		expect(await roleOf("space-attic")).toBe("member");
@@ -334,7 +329,6 @@ describe("the Spaces a Host keeps", () => {
 		expect(await personInSpace(sandbox.db, "space-team", personId)).toBe(
 			personId,
 		);
-		// The row stays, to tell which Host may bring the Space back.
 		const [row] = await sandbox.db
 			.select({ hostId: hostSpace.hostId, leftAt: hostSpace.leftAt })
 			.from(hostSpace)
@@ -347,8 +341,6 @@ describe("the Spaces a Host keeps", () => {
 		const hostSpaces = createHostSpaces(sandbox.db);
 		await hostSpaces.update(studio, listed, personId);
 		await hostSpaces.update(studio, [], personId);
-		// As migration host_space_no_host leaves such a Space: its Space row
-		// stays here, its host_space row is gone.
 		await sandbox.db
 			.delete(hostSpace)
 			.where(eq(hostSpace.spaceId, "space-team"));

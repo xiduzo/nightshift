@@ -36,7 +36,6 @@ function project(id: string, remote: string | null, folder = true): Project {
 	};
 }
 
-/** A Space whose `addProject` gives the project with that remote a Clone here. */
 function fakeSpace(projects: Project[]): CopySpace & { added: string[] } {
 	const added: string[] = [];
 	return {
@@ -58,7 +57,6 @@ function fakeSpace(projects: Project[]): CopySpace & { added: string[] } {
 	};
 }
 
-/** A folder like a clone from GitHub, with `origin` set to `url`. */
 async function cloneAt(name: string, url: string): Promise<string> {
 	const path = join(root, name);
 	await mkdir(path);
@@ -73,7 +71,6 @@ function copies(
 	options: { enabled?: () => boolean; now?: () => number } = {},
 ) {
 	const asked: string[] = [];
-	// The copies as the wire binds them, over git on this computer.
 	const ports = {
 		gitHub: {
 			copy: (repo: string) => {
@@ -123,7 +120,6 @@ describe("sweep", () => {
 		expect(space.added).toEqual([path]);
 		expect(service.list()).toEqual([]);
 
-		// A project with a Clone here is not copied again.
 		await service.sweep();
 		expect(asked).toHaveLength(1);
 	});
@@ -154,7 +150,6 @@ describe("sweep", () => {
 	});
 
 	test("skips a project without a folder: it has nothing to copy", async () => {
-		// Even with a remote, as a Space document of a newer version may say.
 		const space = fakeSpace([project("feeds", "github.com/acme/feeds", false)]);
 		const { service, asked } = copies(space, async () => {
 			throw new Error("not called");
@@ -171,7 +166,6 @@ describe("sweep", () => {
 
 describe("copy", () => {
 	test("names the repository in the case of the project's remote", async () => {
-		// GitHub's own case, from the clone; the project's remote, from a person's clone.
 		const path = await cloneAt("app", "git@github.com:Acme/App.git");
 		const space = fakeSpace([project("app", "github.com/acme/app")]);
 		const { service } = copies(space, async (repo) => ({

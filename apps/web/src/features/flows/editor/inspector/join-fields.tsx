@@ -19,10 +19,6 @@ const WAIT_HINT: Record<JoinWait, string> = {
 		"The run continues with the first result. Night Shift stops the other branches.",
 };
 
-/**
- * When a Join goes on. Its branches are the edges that leave one node on
- * one outcome without a max: the canvas marks them "at once".
- */
 export function JoinFields({
 	node,
 	onChange,

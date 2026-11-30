@@ -1,5 +1,3 @@
-/** Where a node or a flow runs: the Device fields. */
-
 export {
 	DeviceField,
 	runsOnDevice,

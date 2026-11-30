@@ -1,13 +1,3 @@
-/**
- * The flow authoring guide: what an agent needs to know to write a valid
- * flow file of the current `FLOW_VERSION`. It goes into every prompt of the
- * assistant and into the `nightshift-flows` skill, so it stays short.
- *
- * The lists in it (node types, outcomes, output fields, reserved names,
- * deciders, colours) come from the schemas and catalogs, and the examples
- * are checked against `flowSchema` and `validateFlow` in the tests, so the
- * guide cannot drift from what the validator accepts.
- */
 import {
 	FLOW_VERSION,
 	type FlowInput,
@@ -44,10 +34,8 @@ import {
 import { FEED_ITEM_KEYS } from "../shapes";
 import { runFields } from "../template";
 
-/** A node as a flow file holds it, before defaults apply. */
 type NodeInput = FlowInput["nodes"][number];
 
-/** A sample node as the schema reads it, defaults filled in. */
 function parsed(node: NodeInput): FlowNode {
 	const flow = flowSchema.parse({
 		version: FLOW_VERSION,
@@ -58,12 +46,10 @@ function parsed(node: NodeInput): FlowNode {
 	return flow.nodes[0] as FlowNode;
 }
 
-/** The sample node of a type (`NodeDefinition.sample`): the guide shows it, and reads the type's fixed outcomes from it. */
 function sampleOf(type: FlowNodeType): NodeInput {
 	return NODE_DEFINITIONS[type].sample;
 }
 
-/** What each node type is for, and the fields it adds to the common ones. */
 const nodeText: Record<FlowNodeType, string> = {
 	agent: `An agent session. \`prompt\` (template) or \`skill\` (runs \`/<skill> <prompt>\`). Name a \`profile\`, or set \`harness\` (${harnessNameSchema.options.join(", ")}, or \`acp:<slug>\`), \`model\` and \`permissionMode\` (${permissionModeSchema.options.join(", ")}) yourself. A profile is better: it names one computer, and the step runs there. Optional: \`fallbacks\` (profiles as \`{ device, profile }\`, first one first, that take the step when the profile's computer cannot; without them the step waits for that computer), \`effort\`, \`session\` (\`fresh\`, or \`resume\` to continue its last session on a later visit), \`clis\` (programs it may run, for example \`gh\`), \`connections\`, \`idleMinutes\`, \`maxTurns\`, \`knowledge\` (the project's knowledge folder: unset gives it when it has files, \`false\` never, a list of its folders such as \`["books", "${ACCEPTED_LEARNINGS_DIR}"]\` gives a copy of those only, search included), \`output\` (a JSON Schema for an object: the agent must report \`data\` that matches it), \`outcomes\` (its own outcomes, each \`{ name, description }\`; replaces the default ones), \`ask: "person"\`. With \`ask: "person"\`, an agent that needs input asks a person in a Gate and takes no edge: "answer" sends the person's note to the same session, "stop" ends the step \`fail\`. Do not draw a \`needs-input\` edge then, and do not build that loop with a Gate yourself. To score the run, the agent reports \`data\` with \`scores\`, as a Command writes them.`,
 	command: `A shell command in the project. Output is the log. To hand on data, it writes JSON to the file named by \`$NS_OUTPUT\`, which becomes \`data\`: \`echo '{"count": 3}' > "$NS_OUTPUT"\`. Data with an \`outcome\` that names one of its exits ends the step on that exit, whatever the exit code; else the exit code picks the outcome. \`exits\` lists \`{ name, code }\`; an exit with \`"code": "data"\` is picked by the data only; one exit without \`code\` catches every other code and goes last. Without \`exits\`: \`pass\` on 0, \`fail\` on any other code. Data with \`scores\` (names to numbers of 0 or more, \`{"scores": {"replicated": 1}}\`) scores the run, and Flow health shows each name. \`stdout: "json"\` reads the JSON printed on stdout instead, when \`$NS_OUTPUT\` stays empty. \`output\` is an optional JSON Schema for \`data\`. Named \`secrets\` reach the command as environment variables. \`$NS_KNOWLEDGE\` is the project's knowledge folder: a sync writes markdown there. The run keeps files in \`$NS_ARTIFACTS\`: \`cp shot.png "$NS_ARTIFACTS/"\`. A template value reaches the shell as an environment variable, never as shell text, so quote it: \`echo "{{build.summary}}"\`. Use double quotes or a heredoc without quotes (\`<<EOF\`). Single quotes and a quoted heredoc (\`<<'EOF'\`) stop the shell from filling in the value: the command gets the variable's name. Call a CLI tool with a login (\`signsIn\` in list_tools) by its name to run its program signed in: \`acli-work jira\`, not \`acli jira\`.`,
@@ -117,7 +103,6 @@ function nodeSection(type: FlowNodeType): string {
 	].join("\n\n");
 }
 
-/** The first example: build, test, fix at most three times, then ask. */
 export const fixLoopExample: FlowInput = {
 	version: FLOW_VERSION,
 	description: "Builds a task, runs the tests, fixes failures, then asks.",
@@ -191,7 +176,6 @@ export const fixLoopExample: FlowInput = {
 	],
 };
 
-/** The second example: find sources, then summarize each one in a subflow. */
 export const findEachExample: FlowInput = {
 	version: FLOW_VERSION,
 	description: "Finds sources on a topic, then summarizes each one.",
@@ -291,10 +275,6 @@ export const findEachExample: FlowInput = {
 
 const types = Object.keys(outputFieldsByType) as FlowNodeType[];
 
-/**
- * One kit in the guide, on one line: its name, its inputs (* required),
- * its outputs, and the first sentence of what it does.
- */
 function kitLine({ name, flow }: Kit): string {
 	const inputs = flow.inputs
 		.map((input) => `${input.name}${input.required ? "*" : ""}`)
@@ -304,10 +284,6 @@ function kitLine({ name, flow }: Kit): string {
 	return `- \`${name}\` (${inputs})${outputs ? ` → ${outputs}` : ""}: ${what}.`;
 }
 
-/**
- * The kits under their families, in the order of the add-node dialog: a
- * family heading, then its kits. A family without a kit is left out.
- */
 function kitsByFamily(): string {
 	const kits = kitList();
 	return NODE_FAMILIES.flatMap((family) => {
@@ -318,7 +294,6 @@ function kitsByFamily(): string {
 	}).join("\n\n");
 }
 
-/** The guide, as Markdown. */
 export function flowAuthoringGuide(): string {
 	return `# Writing Night Shift flows
 

@@ -185,10 +185,6 @@ export function HarnessDetail({
 	);
 }
 
-/**
- * "Add a harness": every TanStack AI harness adapter, with what this machine
- * has, then a custom agent: any agent that speaks ACP.
- */
 export function HarnessPicker({
 	open,
 	onOpenChange,
@@ -200,7 +196,6 @@ export function HarnessPicker({
 	onOpenChange: (open: boolean) => void;
 	harnesses: HarnessRow[] | undefined;
 	onAdded: (name: HarnessRowName) => void;
-	/** Opens the custom agent form. */
 	onAddCustom: () => void;
 }) {
 	const add = useMutation(

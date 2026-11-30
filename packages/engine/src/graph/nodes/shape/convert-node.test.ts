@@ -16,13 +16,6 @@ import {
 } from "../../../testing/graph";
 import { createSandbox, type Sandbox } from "../../../testing/test-support";
 
-/**
- * The Convert node on the compiled graph, with a real run log: it reads
- * its value, converts it with no Device and no shell, and ends `pass` with
- * `data` or `text`, or `fail` with why in `note`. A Value preset after it
- * reads the rows it made.
- */
-
 const convert = (extra: Partial<ConvertNode> = {}): ConvertNode => ({
 	id: "rows",
 	type: "convert",
@@ -33,7 +26,6 @@ const convert = (extra: Partial<ConvertNode> = {}): ConvertNode => ({
 	...extra,
 });
 
-/** A flow: the Convert node, then `done` on pass and `again` on fail. */
 const around = (node: ConvertNode, inputType: "text" | "json" = "text") =>
 	flowOf({
 		inputs: [{ name: "sheet", type: inputType }],

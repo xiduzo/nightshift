@@ -4,8 +4,6 @@ import { listExportValues } from "./list-export-values";
 import { listSecretValues } from "./list-secret-values";
 import { resolveSecrets } from "./resolve-secrets";
 
-/** The use case listExportValues, on in-memory adapters. */
-
 const PROJECT = { spaceId: "space-1", projectId: "app" };
 
 function wired(ports = inMemorySecretsPorts()) {

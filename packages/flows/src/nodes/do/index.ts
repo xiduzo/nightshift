@@ -1,5 +1,3 @@
-/** The Do family: Agent, Command, Tool and Web request. */
-
 export {
 	type AgentNode,
 	type AgentTier,

@@ -109,7 +109,6 @@ describe("programsWithoutLogin", () => {
 		]) {
 			expect(programsWithoutLogin(service(fields), [work])).toHaveLength(1);
 		}
-		// A program in two commands of one node counts once.
 		expect(
 			programsWithoutLogin(
 				service({ start: "acli jira serve", stop: "acli jira stop" }),

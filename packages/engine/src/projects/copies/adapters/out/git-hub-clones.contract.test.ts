@@ -9,12 +9,6 @@ import { gitHubClonesContract } from "./git-hub-clones.contract";
 import { inMemoryGitHubClones } from "./in-memory-git-hub-clones";
 import { nodeGitHubClones } from "./node-git-hub-clones";
 
-/**
- * The contract of `GitHubClones`, on both adapters. The real adapter's
- * side clones a repository in a temporary folder that stands in for the
- * one on GitHub.
- */
-
 gitHubClonesContract("in memory", async () => {
 	const gitHubClones = inMemoryGitHubClones({ instant: true });
 	return {
@@ -30,7 +24,6 @@ gitHubClonesContract("over git and gh", async () => {
 	await mkdir(upstream);
 	await mustGit(upstream, ["init", "-q", "-b", "main"]);
 	await commitFile(upstream, "README.md");
-	/** Clones `upstream` where a clone from GitHub would go, with GitHub as its origin. */
 	async function fakeClone(into: string, cwd: string, url: string) {
 		const target = resolve(cwd, into);
 		await mustGit(cwd, ["clone", "-q", upstream, target]);

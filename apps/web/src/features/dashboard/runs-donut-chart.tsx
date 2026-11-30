@@ -8,7 +8,6 @@ import {
 	type RunStatusCounts,
 } from "./run-statuses";
 
-/** Without runs the donut is one gray ring. */
 const NO_RUNS = [
 	{
 		status: "none",
@@ -17,7 +16,6 @@ const NO_RUNS = [
 	},
 ];
 
-/** A donut of run statuses, after the shadcn `chart-pie-donut` block. Small enough for a sidebar badge. */
 export function RunsDonutChart({
 	runs,
 	className,
@@ -33,7 +31,6 @@ export function RunsDonutChart({
 			className={cn("aspect-square size-4", className)}
 			aria-hidden="true"
 		>
-			{/* Recharts keeps a 5px margin by default; at 16px that leaves a dot. */}
 			<PieChart margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
 				<Pie
 					data={counts.length > 0 ? counts : NO_RUNS}

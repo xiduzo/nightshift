@@ -46,7 +46,6 @@ function flowOf(...nodes: FlowNode[]): Flow {
 	};
 }
 
-/** A cascade like the starter implement-and-check: Sonnet, then Opus, then a person. */
 const climbing = agent("implement", {
 	harness: undefined,
 	model: undefined,

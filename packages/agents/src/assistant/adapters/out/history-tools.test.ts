@@ -62,7 +62,6 @@ describe("the history tools", () => {
 		expect(JSON.parse(text)[0]).toMatchObject({ id: "r1", cost: "$3.00" });
 		await call(history, "list_runs", { flow: "*", limit: 500 });
 		expect(asked).toEqual([{ flow: "fix", limit: 20 }, { limit: 100 }]);
-		// Started before `since`: not in the list.
 		expect(
 			await call(history, "list_runs", { since: "1970-01-01T00:00:05Z" }),
 		).toBe("No runs like that in this project.");
@@ -126,7 +125,6 @@ describe("the history tools", () => {
 		const text = await call(history, "get_run");
 		expect(text).toContain("Cost: $3.00");
 		expect(text).toContain("Flow revision: v2");
-		// The dearest step first.
 		expect(text.indexOf("`build`")).toBeLessThan(text.indexOf("`plan`"));
 		expect(text).toContain(
 			"`build` (visit 2): about $2.50, took 10 min, 3 agent sessions, step id s2",

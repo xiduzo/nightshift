@@ -9,12 +9,6 @@ import {
 import type { NewRuns } from "../../application/ports";
 import type { NewRun } from "../../application/start-run-here";
 
-/**
- * The runs of this computer in memory: each started run's row and its
- * `RunStarted`, written together. A second start of one id fails, as the
- * row's key does, and writes nothing. A test puts the run a pin names
- * (`seed`) as the run log has it.
- */
 export function inMemoryNewRuns() {
 	const rows = new Map<string, RunRow>();
 	const logs = new Map<string, LoggedEvent[]>();
@@ -25,13 +19,10 @@ export function inMemoryNewRuns() {
 	let seq = 0;
 
 	const twin = {
-		/** The row of each run started here, by id. */
 		rows,
-		/** The events of a run started here, in order. */
 		events(runId: string): LoggedEvent[] {
 			return [...(logs.get(runId) ?? [])];
 		},
-		/** A run a pin may name: its project and Space, and its state. */
 		seed(
 			runId: string,
 			run: { run: Pick<RunRow, "projectId" | "spaceId">; state: RunState },

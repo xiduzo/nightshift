@@ -9,12 +9,10 @@ import { z } from "zod";
 
 import { exact } from "../output";
 
-/** A Person's notification settings: which events, quiet hours, which screens, the phone delay. */
 export const settingsSchema = exact<NotificationSettings>()(
 	notificationSettingsSchema,
 );
 
-/** A screen that gets pushes, as its Person sees it in Settings. */
 export const pushTargetSchema = exact<PushTargetView>()(
 	z.object({
 		id: z.string(),
@@ -33,24 +31,16 @@ const noticeKindSchema = z.enum([
 	"device-wait",
 ]);
 
-/** One item of the in-app stream: what happened in a Space, with ids and one short sentence. */
 export const notificationItemSchema = exact<InAppItem>()(
 	z.discriminatedUnion("kind", [
 		z.object({
 			kind: noticeKindSchema,
-			/**
-			 * `runId:stepId` for a Gate, `runId:end:<seq>` for a run that
-			 * ended, `runId:wait:<stepId>` for a step that waits for a Device.
-			 */
 			key: z.string(),
 			spaceId: z.string(),
 			runId: z.string(),
-			/** The Gate's step, or the step that waits. Null for a run. */
 			stepId: z.string().nullable(),
 			title: z.string(),
-			/** The second line of a device wait: when the run stops waiting. */
 			body: z.string().optional(),
-			/** Show it as a notification. False: only update what the screen shows. */
 			alert: z.boolean(),
 			at: z.number(),
 		}),
@@ -61,7 +51,6 @@ export const notificationItemSchema = exact<InAppItem>()(
 			stepId: z.string(),
 			at: z.number(),
 		}),
-		/** A step no longer waits for its Device. */
 		z.object({
 			kind: z.literal("wait-ended"),
 			key: z.string(),
@@ -69,51 +58,31 @@ export const notificationItemSchema = exact<InAppItem>()(
 			stepId: z.string(),
 			at: z.number(),
 		}),
-		/**
-		 * A run started, slept or woke, moved, stopped or ended, or a step
-		 * started or ended. No key and no `alert`.
-		 */
 		z.object({
 			kind: z.literal("run-changed"),
 			spaceId: z.string(),
 			runId: z.string(),
 			at: z.number(),
 		}),
-		/**
-		 * A project's schedules changed without a run: a pause tonight began
-		 * or ended. Quiet.
-		 */
 		z.object({
 			kind: z.literal("schedules-changed"),
 			spaceId: z.string(),
 			projectId: z.string(),
 			at: z.number(),
 		}),
-		/**
-		 * A person kept or deleted learnings that waited in a project. No
-		 * key and no `alert`.
-		 */
 		z.object({
 			kind: z.literal("learnings-changed"),
 			spaceId: z.string(),
 			projectId: z.string(),
 			at: z.number(),
 		}),
-		/**
-		 * The projects of a Space changed: its Host added, renamed or
-		 * removed one. Quiet.
-		 */
 		z.object({
 			kind: z.literal("projects-changed"),
 			spaceId: z.string(),
 			at: z.number(),
 		}),
-		/**
-		 * A synced document was written. Quiet. `spaceId` is null for this computer's document.
-		 */
 		z.object({
 			kind: z.literal("document-changed"),
-			/** `flows:<project>`, `knowledge:<project>`, `space:<space>`, `device:<device>`. */
 			name: z.string(),
 			spaceId: z.string().nullable(),
 			at: z.number(),
@@ -121,16 +90,12 @@ export const notificationItemSchema = exact<InAppItem>()(
 	]),
 );
 
-/** Who follows the stream. Absent: a browser. */
 export const watchInputSchema = z
 	.object({
-		/** The phone app: it counts as closed once it leaves the front. */
 		phone: z.boolean().optional(),
 	})
 	.optional();
 
-/** The public VAPID key of this Night Shift. Null: it sends no browser notifications. */
 export const webPushKeySchema = z.object({
-	/** URL-safe base64, as `PushManager.subscribe` takes it. */
 	publicKey: z.string().nullable(),
 });

@@ -5,13 +5,7 @@ import { projectProcedure } from "../projects";
 import { knowledgeProcedure, projectInput } from "./access";
 import { knowledgeMapSchema } from "./schemas";
 
-/** The Map of a project's knowledge, and the words a person takes off it. */
 export const knowledgeMap = {
-	/**
-	 * The Map of the project's knowledge: its files, the topics they share,
-	 * the questions that found them and the learnings that name their topics.
-	 * The procedure keeps the older name: it is on the wire.
-	 */
 	graph: projectProcedure(projectInput)
 		.route({
 			summary:
@@ -21,12 +15,6 @@ export const knowledgeMap = {
 		.handler(({ context, input }) =>
 			context.knowledge.map({ projectId: input.projectId }),
 		),
-	/**
-	 * Marks a word as not a topic on the Map, or puts it back. The list syncs
-	 * with the knowledge, so every computer of the Space draws the same Map.
-	 * It changes the knowledge, so it asks a role that may start runs (ADR 4).
-	 * Returns the list.
-	 */
 	markNotTopic: knowledgeProcedure(
 		projectInput.extend({
 			word: z.string().trim().min(1).max(200),

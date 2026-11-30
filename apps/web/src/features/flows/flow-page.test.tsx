@@ -1,7 +1,3 @@
-// A flow that cannot be opened: the page says why from the fact the reply
-// gives (`flowUnread`), never from the words of its problems. No request
-// leaves the test: every fetch waits for ever.
-
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import type { ReactNode } from "react";
 
@@ -30,7 +26,6 @@ afterAll(() => {
 	globalThis.fetch = realFetch;
 });
 
-/** The page of the flow `night`, with the reply of its read in the cache. */
 function pageWith(
 	why: "older" | "newer" | "invalid",
 	message: string,

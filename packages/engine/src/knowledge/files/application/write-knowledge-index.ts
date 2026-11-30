@@ -15,21 +15,13 @@ import type { FolderIndex } from "./ports";
 export type WriteKnowledgeIndexPorts = {
 	index: FolderIndex;
 	markdown: MarkdownRules;
-	/** The first line under the title (`KNOWLEDGE_INDEX_INTRO` of `agents`): an index without it is of another version. */
 	intro: string;
 };
 
-/** The folder whose index to write, as a look at it found it. */
 export type WriteKnowledgeIndex = {
 	snapshot: Pick<FolderSnapshot, "dir" | "readable" | "newestReadable">;
 };
 
-/**
- * Writes `INDEX.md` at the top of the snapshot's folder again when it is
- * stale, over the files a person or an agent reads there. A folder that is
- * not there is made. Night Shift asks it: when an agent gets the folder,
- * and for a view.
- */
 export const writeKnowledgeIndex =
 	(ports: WriteKnowledgeIndexPorts) =>
 	async ({ snapshot }: WriteKnowledgeIndex): Promise<void> => {
@@ -51,7 +43,6 @@ export const writeKnowledgeIndex =
 		);
 		await ports.index.write(dir, indexText(lines, ports.intro));
 
-		/** The headings of a markdown file on one line. Empty: it has none, or it went. */
 		async function readOutline(
 			dir: string,
 			path: string,

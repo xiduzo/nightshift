@@ -50,7 +50,6 @@ async function stateOf(shortId: string) {
 	return inspected.get(shortId);
 }
 
-/** A run's worktree with two commits on its branch. */
 async function runWithWork() {
 	const worktree = await createWorktree({
 		repoPath: sandbox.repoPath,
@@ -114,7 +113,6 @@ describe("inspect", () => {
 
 	test("work squash-merged into the default branch is saved", async () => {
 		await runWithWork();
-		// Someone else's work lands first, as on a busy main.
 		await commitFile(sandbox.repoPath, "other.txt");
 		await mustGit(sandbox.repoPath, [
 			"merge",
@@ -232,7 +230,6 @@ describe("keeping the work of a run", () => {
 		expect(await mustGit(worktreePath, ["show", `${commit}:one.txt`])).toBe(
 			"changed",
 		);
-		// Nothing was staged for the person.
 		expect(
 			await mustGit(worktreePath, ["diff", "--cached", "--name-only"]),
 		).toBe("");

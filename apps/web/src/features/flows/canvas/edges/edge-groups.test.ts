@@ -33,7 +33,6 @@ function flowOf(edges: FlowEdge[]): Flow {
 
 describe("groupEdges", () => {
 	test("draws one edge per node pair, its outcomes in handle order", () => {
-		// Command nodes show success, failure, other.
 		const groups = groupEdges(
 			flowOf([
 				edge("a", "other", "b"),
@@ -91,7 +90,6 @@ describe("labels", () => {
 	test("hides a label the node row already shows", () => {
 		expect(labelAtRest([segment({})])).toBe(false);
 		expect(labelAtRest([segment({ traversals: 0 })])).toBe(false);
-		// Each outcome of a merged edge draws its own line from its row.
 		expect(labelAtRest([segment({}), segment({ outcome: "fail" })])).toBe(
 			false,
 		);

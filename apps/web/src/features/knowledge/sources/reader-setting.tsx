@@ -38,7 +38,6 @@ const READERS: { kind: ReaderKind; label: string }[] = [
 	{ kind: "firecrawl", label: "Firecrawl" },
 ];
 
-/** The setting as the form edits it: empty text is the default. */
 type Draft = { kind: ReaderKind; address: string; secret: string };
 
 function draftOf(reader: PageReaderSetting): Draft {
@@ -66,12 +65,6 @@ const same = (a: PageReaderSetting, b: PageReaderSetting) =>
 	JSON.stringify(settingOf(draftOf(a))) ===
 	JSON.stringify(settingOf(draftOf(b)));
 
-/**
- * What reads the web pages of the project's knowledge: Night Shift on the
- * computer that syncs, or Jina Reader or Firecrawl, at their own address or
- * one you host, with the secret that holds the key. It holds for every
- * computer of the Space.
- */
 export function ReaderSetting() {
 	const { projectId, knowledge } = useKnowledge();
 	const id = useId();
@@ -92,7 +85,6 @@ export function ReaderSetting() {
 		saved.kind === "nightshift"
 			? null
 			: (saved.secret ?? PAGE_READER_DEFAULTS[saved.kind].secret);
-	// Firecrawl's own service reads nothing without a key. Jina Reader reads slower.
 	const needsKey =
 		saved.kind === "firecrawl" &&
 		saved.address === undefined &&

@@ -8,8 +8,6 @@ import {
 	noteGets,
 } from "./doubt";
 
-/** Doubt about a kept note: derived from the flows and the log, never stored. */
-
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = 100 * DAY;
 const ID = "0123456789abcdef";
@@ -51,7 +49,6 @@ describe("the doubt about a kept note", () => {
 
 	test("none: it is new, and no step ran in its scope yet", () => {
 		expect(doubt({ keptDaysAgo: 3 }, [])).toBeNull();
-		// A session from before it was kept, or on that day, says nothing.
 		expect(doubt({ keptDaysAgo: 3 }, [use(5, [OTHER])])).toBeNull();
 		expect(doubt({ keptDaysAgo: 3 }, [use(2.5, [OTHER])])).toBeNull();
 	});
@@ -64,7 +61,6 @@ describe("the doubt about a kept note", () => {
 
 	test("left-out: steps in its scope got notes, and never this one", () => {
 		expect(doubt({}, [use(2, [OTHER]), use(1, [])])).toBe("left-out");
-		// Only the sessions in its scope count.
 		const elsewhere = use(1, [OTHER], { flow: "weekly", node: "check" });
 		expect(doubt({ scope: FLOW }, [elsewhere])).toBeNull();
 		const here = use(1, [OTHER], { flow: "nightly", node: "check" });
@@ -75,7 +71,6 @@ describe("the doubt about a kept note", () => {
 	test("unused: kept more than 30 days ago, and no step in its scope since", () => {
 		expect(doubt({ keptDaysAgo: 40 }, [])).toBe("unused");
 		expect(doubt({ keptDaysAgo: 30 }, [])).toBeNull();
-		// A session older than the 30 days is not read.
 		const old: NoteUse = { ...use(0, [ID]), at: NOW - NOTE_USE_MS - 1 };
 		expect(doubt({ keptDaysAgo: 40 }, [old])).toBe("unused");
 		const elsewhere = use(1, [OTHER], { flow: "weekly", node: "check" });

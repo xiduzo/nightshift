@@ -26,11 +26,6 @@ import {
 import { LocalTime } from "@/shared/time";
 import { LevelBadge, SignalIcon, UsualRange } from "./watch-parts";
 
-/**
- * One flow that needs a look, beside Home: what is unusual against its
- * usual range, an agent that reads the run, and where to go. **Looked at
- * it** folds the flow on Home until it changes.
- */
 export function LookSheet({
 	flow,
 	projectName,
@@ -38,7 +33,6 @@ export function LookSheet({
 	onOpenChange,
 	onLooked,
 }: {
-	/** Stays while the Sheet closes, so its body does not go blank. */
 	flow: WatchedFlow | undefined;
 	projectName: string | undefined;
 	open: boolean;
@@ -96,7 +90,6 @@ export function LookSheet({
 	);
 }
 
-/** One signal: what is unusual, its usual range, and an agent for a failed run. */
 function SignalCard({ signal }: { signal: FlowSignal }) {
 	const now = useNow(60_000);
 	const facts = signalFacts(signal, {
@@ -141,7 +134,6 @@ function SignalCard({ signal }: { signal: FlowSignal }) {
 	);
 }
 
-/** An agent reads the failed run and says what went wrong. It changes nothing. */
 function AskWhy({ runId }: { runId: string }) {
 	const agent = useAgentAsk(runId);
 	return (

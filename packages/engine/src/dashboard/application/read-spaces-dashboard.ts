@@ -8,10 +8,6 @@ export type ReadSpacesDashboardPorts = {
 	projects: DashboardProjects;
 };
 
-/**
- * The dashboard of every project of these Spaces: all their runs, grouped
- * by project. The door says which Spaces the actor is in.
- */
 export const readSpacesDashboard =
 	(ports: ReadSpacesDashboardPorts) =>
 	async (

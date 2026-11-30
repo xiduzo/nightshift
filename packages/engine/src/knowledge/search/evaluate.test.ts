@@ -12,11 +12,6 @@ import type { KnowledgeHit } from "./domain/ranking";
 import { createKnowledgeSearch, evaluateKnowledge } from "./test-support";
 import type { KnowledgeSearch } from "./wire";
 
-/**
- * The evaluation over a real index with fake embeddings that know a few
- * synonyms, and the project's setting that turns search by meaning off.
- */
-
 let dataDir: string;
 let embeddings: SynonymEmbeddings;
 let on: boolean;
@@ -114,10 +109,8 @@ describe("evaluateKnowledge", () => {
 			meaning: null,
 			both: null,
 		});
-		// Its vectors are not prepared either.
 		expect(await watch.settled("p1")).toBe("idle");
 		expect(embeddings.embedded).toBe(0);
-		// On again: it gets ready, and finds by meaning.
 		on = true;
 		await prepared();
 		expect((await search.search("p1", "vehicle"))[0]?.path).toBe("cars.md");
@@ -125,7 +118,6 @@ describe("evaluateKnowledge", () => {
 });
 
 describe("a question with several right files", () => {
-	/** A search that ranks these paths, whatever the query or the way to search. */
 	const ranking = (ranked: Record<string, string[]>) => ({
 		meaning: search.meaning,
 		search: async (_projectId: string, query: string) =>
@@ -150,7 +142,6 @@ describe("a question with several right files", () => {
 		const words = result.modes.words;
 		expect(words?.found).toBe(2);
 		expect(words?.recall).toBe(1);
-		// The second question has its other right file at rank 8.
 		expect(words?.allFound).toBe(1);
 		const gain = (rank: number) => 1 / Math.log2(rank + 1);
 		const ideal = gain(1) + gain(2);

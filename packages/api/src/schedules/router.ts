@@ -13,17 +13,10 @@ import {
 	schedulePauseSchema,
 } from "./schemas";
 
-/** The clock of the person who saves or reads a schedule, such as `Europe/Amsterdam`. */
 const timeZoneSchema = z.string().refine(isTimeZone, {
 	message: "Choose a time zone such as Europe/Amsterdam.",
 });
 
-/**
- * A procedure on the schedules of the session's Space. The engine checks
- * the Person's role there, in the use case. This says its refusals as the
- * API said them before: a role that does not allow the request is
- * `ROLE_REFUSAL` (403), a Space they are not a Member of is not found.
- */
 const scheduleProcedure = protectedProcedure.use(async ({ next }) => {
 	try {
 		return await next();
@@ -39,13 +32,11 @@ const scheduleProcedure = protectedProcedure.use(async ({ next }) => {
 	}
 });
 
-/** One schedule of a project. */
 const oneScheduleSchema = z.object({
 	projectId: z.string(),
 	scheduleId: z.string(),
 });
 
-/** A project's schedules: runs Night Shift starts at a cron time or on a webhook. */
 export const schedules = {
 	list: scheduleProcedure
 		.route({
@@ -57,11 +48,6 @@ export const schedules = {
 		.handler(({ context, input }) =>
 			context.space.listSchedules(input.projectId),
 		),
-	/**
-	 * Replaces the whole file. Saves schedules with problems too. Returns the
-	 * issues. Writes this computer's Clone: its owner's. `timeZone` is the
-	 * saver's clock: a schedule with a time and no time zone gets it.
-	 */
 	save: scheduleProcedure
 		.use(ownerOnly)
 		.route({
@@ -83,13 +69,6 @@ export const schedules = {
 				input.timeZone,
 			),
 		),
-	/**
-	 * Pause tonight, a nudge and not an edit: the schedule's next start
-	 * and every start until 06:00 after it, on the schedule's clock, start
-	 * no run. Then it starts as before. A person who may stop runs may do
-	 * it: the engine checks their role. The pause is in the schedule, so
-	 * every Device and the Host see it.
-	 */
 	pauseTonight: scheduleProcedure
 		.route({
 			summary:
@@ -100,10 +79,6 @@ export const schedules = {
 		.handler(({ context, input }) =>
 			context.space.pauseScheduleTonight(input.projectId, input.scheduleId),
 		),
-	/**
-	 * Ends a pause tonight: the schedule starts at its next time again. A
-	 * person who may stop runs may do it: the engine checks their role.
-	 */
 	resumeTonight: scheduleProcedure
 		.route({
 			summary:
@@ -114,13 +89,6 @@ export const schedules = {
 		.handler(({ context, input }) =>
 			context.space.resumeScheduleTonight(input.projectId, input.scheduleId),
 		),
-	/**
-	 * Run now, a nudge and not an edit: starts the schedule's run at once,
-	 * as if it fired now, with the schedule as its trigger. A person who
-	 * may start runs may do it. The run is the schedule's Person's, else
-	 * the person's who asks. A pause tonight stays. The engine checks that
-	 * the person's role allows starting runs.
-	 */
 	runNow: scheduleProcedure
 		.route({
 			summary:
@@ -131,7 +99,6 @@ export const schedules = {
 		.handler(({ context, input }) =>
 			context.space.runScheduleNow(input.projectId, input.scheduleId),
 		),
-	/** The next times of a cron line on the clock of `timeZone` (default: this computer's), and how it reads. */
 	preview: protectedProcedure
 		.route({
 			summary:

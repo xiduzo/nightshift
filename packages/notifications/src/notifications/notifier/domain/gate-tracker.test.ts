@@ -5,7 +5,6 @@ import { createGateTracker } from "./gate-tracker";
 
 const SPACE = "space-1";
 
-/** The engine's open Gates, which a test changes, and how often they were read. */
 function engine(initial: OpenGateRef[] = []) {
 	let gates = initial;
 	let reads = 0;
@@ -52,7 +51,6 @@ describe("the gate tracker", () => {
 		});
 		expect(tracker.isOpen(SPACE, "r1:review")).toBe(true);
 		expect(tracker.factsOf(SPACE, "r1:review")).toEqual(review);
-		// The same fact again opens nothing new.
 		expect(
 			(await tracker.apply(SPACE, [gateOpened("r1", "review")])).opened,
 		).toEqual([]);
@@ -136,7 +134,6 @@ describe("a Gate with an answer on its way", () => {
 		});
 		expect(tracker.isOpen(SPACE, "r1:review")).toBe(true);
 
-		// Its real close closes it again.
 		set([]);
 		expect((await tracker.apply(SPACE, [stepEnded("r1")])).closed).toEqual([
 			"r1:review",
@@ -154,7 +151,6 @@ describe("a Gate with an answer on its way", () => {
 			opened: [],
 			closed: [],
 		});
-		// Gone: a later recheck of its run reads nothing.
 		set([review]);
 		expect(await tracker.recheck(SPACE, "r1")).toEqual({
 			opened: [],

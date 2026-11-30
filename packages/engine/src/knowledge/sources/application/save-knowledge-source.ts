@@ -16,33 +16,19 @@ const SAVES_FLOWS: Permissions = { flow: ["save"] };
 export type SaveKnowledgeSourcePorts = {
 	access: Pick<Access, "openSpace">;
 	space: Pick<SourcesSpace, "flows" | "listSchedules" | "saveSchedules">;
-	/** This computer: a source that reads a folder here syncs here. */
 	device: { id: string };
 };
 
-/** The source to save, in which project, and what the person may do. */
 export type SaveKnowledgeSource = {
 	spaceId: string;
 	projectId: string;
-	/** The flow's name of a source the page added. Unset: a new source. */
 	name?: string;
 	source: KnowledgeSource;
-	/** Its schedule: null removes it, unset leaves it. */
 	keepUpToDate?: { cron: string } | null;
 	timeZone?: string;
 	may: SourceRights;
 };
 
-/**
- * Adds a source, or changes one the page added (`name`): its flow, which
- * calls the kit with the values given, and with `keepUpToDate` its
- * schedule (null removes it, unset leaves it). Returns the flow's name and
- * its problems. A source that reads a folder names the computer it reads
- * it on, on its Subflow (`savedSource`). The checks come first, then the
- * flow, then the schedule.
- *
- * Refuses a Person who may not save a flow (`access.openSpace`).
- */
 export const saveKnowledgeSource =
 	(ports: SaveKnowledgeSourcePorts) =>
 	async (
@@ -73,8 +59,6 @@ export const saveKnowledgeSource =
 		});
 		const issues = await space.flows.save(projectId, saved.name, saved.flow);
 		if (changesSchedule) {
-			// Its Subflow names the computer: the schedule runs on the Host,
-			// and hands that step to the computer.
 			await space.saveSchedules(
 				projectId,
 				withSourceSchedule(

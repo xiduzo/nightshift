@@ -21,12 +21,6 @@ import {
 } from "../../../testing/test-support";
 import type { Runner } from "../../runner/runner";
 
-/**
- * An Ask's deadline (ADR 10): it is a Gate's deadline, so the runner sets
- * the same timer. When it fires, the Ask takes the node's `default` as its
- * data; an Ask with no default ends `fail`.
- */
-
 let sandbox: Sandbox;
 let runners: Runner[];
 beforeEach(async () => {
@@ -55,7 +49,6 @@ const ask = (extra: Partial<ValueNode>): ValueNode => ({
 	...extra,
 });
 
-/** pick (pass → used; fail → missed). */
 const askFlow = (node: ValueNode): Flow =>
 	flowOf(
 		[

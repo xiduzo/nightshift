@@ -11,7 +11,6 @@ async function subjectOf() {
 describe("MoveStore over drizzle", () => {
 	let subject: Awaited<ReturnType<typeof subjectOf>> | undefined;
 
-	/** Spaces `from` and `to`. In `from`: `app` with two runs, one of them walked by `b`. */
 	async function twoSpaces() {
 		subject = await subjectOf();
 		const { seed } = subject;

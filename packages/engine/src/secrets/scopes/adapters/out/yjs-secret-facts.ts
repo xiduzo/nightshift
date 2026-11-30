@@ -3,14 +3,6 @@ import { type DeviceDocument, mapView } from "../../../../documents";
 import type { SecretFacts } from "../../application/ports";
 import { savedSecretSchema } from "../../domain/secret-views";
 
-/**
- * The facts of this computer's secrets in its Device document: the key
- * `secrets` of its facts (the saved names with when each was set) and the
- * key `secretsUsedAt` (when each name was last used). A read parses the
- * facts again only after they changed. A write is one change of the
- * document. An entry it cannot read stays as it is, in its place. Values
- * never enter it.
- */
 export function yjsSecretFacts(
 	document: Pick<DeviceDocument, "facts" | "revision" | "change">,
 ): SecretFacts {
@@ -72,10 +64,6 @@ export function yjsSecretFacts(
 	};
 }
 
-/**
- * The list to store for the saved names `next`, sorted. What is stored and
- * did not change stays as it is. What does not read keeps its place.
- */
 function savedEntries(
 	stored: readonly unknown[],
 	next: ReadonlyMap<string, number | null>,

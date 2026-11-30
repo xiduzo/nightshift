@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { inMemoryLocalSessionPorts } from "../adapters/out/in-memory-neighbours";
 import { resolveSession } from "./resolve-session";
 
-/** The use case resolveSession, on in-memory adapters. */
-
 describe("resolveSession", () => {
 	test("a request with a live session of its own keeps it", async () => {
 		const ports = inMemoryLocalSessionPorts();
@@ -38,7 +36,6 @@ describe("resolveSession", () => {
 		const ports = inMemoryLocalSessionPorts();
 		const resolve = resolveSession(ports);
 		const first = await resolve({ personId: "ada", headers: new Headers() });
-		// Signed out everywhere.
 		ports.sessions.sessions.clear();
 		const after = await resolve({ personId: "ada", headers: new Headers() });
 		expect(after.session?.user.id).toBe("ada");

@@ -3,8 +3,6 @@ import { targetsPorts } from "../test-support";
 import { registerScreen } from "./register-screen";
 import { registerTarget } from "./register-target";
 
-/** The use case registerScreen, over a database in memory. */
-
 describe("registerScreen", () => {
 	test("the screen is of the Person who asks, with their session", async () => {
 		const ports = await targetsPorts();

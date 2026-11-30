@@ -24,13 +24,6 @@ import { GateDeadline } from "./gate-deadline";
 import { ContextList } from "./gate-question";
 import { useResolveGate } from "./use-resolve-gate";
 
-/**
- * An open Gate where it opened, in a run's transcript: its question with
- * one button per choice, to answer it right there. A Gate with two choices
- * shows them beside the question. A Gate with more shows them as a list
- * under it. A note is optional, unless a choice needs one: the answer an
- * agent asked for.
- */
 export function GateConfirmation({
 	runId,
 	stepId,
@@ -44,17 +37,14 @@ export function GateConfirmation({
 	stepId: string;
 	question: string;
 	choices: GateChoice[];
-	/** What Night Shift picks when nobody answers in time. */
 	deadline?: OpenGate["deadline"];
 	openedAt: number;
-	/** The device that runs the run, when it is not this computer: the answer goes to it. */
 	walkerName?: string;
 }) {
 	const id = useId();
 	const [note, setNote] = useState("");
 	const resolve = useResolveGate(walkerName ? { walkerName } : {});
 	const { headline, context } = parseGateQuestion(question);
-	// An agent that asks goes on with the note: its answer needs one.
 	const answersAgent = choices.some((choice) => choice.needsNote);
 	const beside = choices.length <= 2;
 	const empty = note.trim() === "";

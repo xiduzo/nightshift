@@ -13,15 +13,8 @@ export type ListExportValuesPorts = {
 	secretValues: ReturnType<typeof listSecretValues>;
 };
 
-/** The Project of the exported run. */
 export type ListExportValues = { project: ProjectRef };
 
-/**
- * What an exported run of the Project takes out: the secret values
- * (`listSecretValues`), and the Project's values when this computer keeps
- * them. Where another Host keeps them, the steps' output has them as
- * `•••` already.
- */
 export const listExportValues =
 	(ports: ListExportValuesPorts) =>
 	async ({ project }: ListExportValues): Promise<string[]> => {

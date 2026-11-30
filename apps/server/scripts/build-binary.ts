@@ -1,21 +1,3 @@
-/**
- * Builds `nightshift`, Night Shift in one file per platform: the daemon,
- * its web UI, the database migrations and libsql's native module, in a
- * Bun executable. Nothing to install next to it.
- *
- *   bun scripts/build-binary.ts                 # this computer's platform
- *   bun scripts/build-binary.ts --target all    # linux-x64, linux-arm64, darwin-arm64
- *   bun scripts/build-binary.ts --target linux-x64 --skip-web
- *
- * Out: `dist/bin/nightshift-<target>`. `--skip-web` reuses the web build in
- * `apps/web/dist/client`. libsql's native module of another platform is
- * downloaded from npm once, checked against its published integrity, and
- * kept in `.cache/`.
- *
- * The binary embeds `NIGHTSHIFT_VERSION` from the build, else 0.1.0, the
- * same fallback as the desktop build. A running process sees it when the
- * operator does not set it again.
- */
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -66,7 +48,6 @@ function parse(argv: string[]) {
 	return { targets, skipWeb };
 }
 
-/** Every file under `dir`, as paths relative to it. */
 function filesIn(dir: string): string[] {
 	return readdirSync(dir, { recursive: true, encoding: "utf8" })
 		.filter((path) => statSync(join(dir, path)).isFile())
@@ -77,8 +58,6 @@ async function buildWeb() {
 	console.log("Building the web UI…");
 	const build = Bun.spawn(["bun", "run", "build"], {
 		cwd: webDir,
-		// The address the UI was built for. Night Shift marks the pages it
-		// serves, and the UI calls the address it came from instead.
 		env: {
 			...process.env,
 			VITE_SERVER_URL:
@@ -90,11 +69,6 @@ async function buildWeb() {
 	if ((await build.exited) !== 0) throw new Error("The web UI did not build.");
 }
 
-/**
- * The entry of the binary: embeds the web UI and the migrations (each file
- * imported as a file), sets the build version, hands the files to the CLI,
- * then starts it. The CLI loads after the version is set.
- */
 async function writeEntry(): Promise<string> {
 	const dir = join(cache, "entry");
 	mkdirSync(dir, { recursive: true });
@@ -132,17 +106,11 @@ async function writeEntry(): Promise<string> {
 	return entry;
 }
 
-/** libsql's version, from the copy `@nightshift/db` resolves. */
 function libsqlPackage(): { dir: string; version: string } {
 	const pkg = Bun.resolveSync("libsql/package.json", join(root, "packages/db"));
 	return { dir: dirname(pkg), version: require(pkg).version as string };
 }
 
-/**
- * libsql's native module for a target: the installed one when it is this
- * computer's platform, else the npm package, checked against the
- * registry's integrity and kept in `.cache/`.
- */
 async function libsqlNative(target: Target): Promise<string> {
 	const libsql = libsqlPackage();
 	const pkg = `@libsql/${TARGETS[target].libsql}`;
@@ -151,9 +119,7 @@ async function libsqlNative(target: Target): Promise<string> {
 			dirname(Bun.resolveSync(`${pkg}/package.json`, libsql.dir)),
 			"index.node",
 		);
-	} catch {
-		// Not installed: another platform.
-	}
+	} catch {}
 	const dir = join(
 		cache,
 		"libsql",
@@ -185,11 +151,6 @@ async function libsqlNative(target: Target): Promise<string> {
 	return file;
 }
 
-/**
- * The bundle's swaps: varlock's loader for `process.env` (the binary has
- * no varlock CLI and no `.env` files), and libsql's run-time pick of its
- * native module for a fixed path, which the executable then embeds.
- */
 function plugins(native: string): BunPlugin[] {
 	return [
 		{
@@ -212,7 +173,6 @@ function plugins(native: string): BunPlugin[] {
 					{ filter: /[\\/]node_modules[\\/]libsql[\\/]index\.js$/ },
 					async ({ path }) => {
 						const source = await Bun.file(path).text();
-						// libsql's own line. Split, so it is plain text here, not a template.
 						const pick = ["return require(`@libsql/$", "{target}`);"].join("");
 						if (!source.includes(pick)) {
 							throw new Error(
@@ -245,10 +205,8 @@ async function compile(target: Target, entry: string) {
 			autoloadDotenv: false,
 			autoloadBunfig: false,
 		},
-		// Names stay, so a stack trace from the binary still reads.
 		minify: { whitespace: true, syntax: true, identifiers: false },
 		plugins: plugins(native),
-		// An optional peer of @tanstack/ai-sandbox, imported only when used.
 		external: ["@tanstack/ai-persistence"],
 	});
 	if (!result.success) {

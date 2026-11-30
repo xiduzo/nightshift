@@ -6,11 +6,6 @@ import { exact } from "../output";
 import { scopeSchema, stepSummarySchema } from "./step-schemas";
 import { runSummarySchema, runWalkerSchema } from "./summary-schemas";
 
-/**
- * A run in full: its flow, its steps and what happened to it. The output
- * mirrors the engine's view type exactly (`exact`).
- */
-
 export const runDetailSchema = exact<RunDetail>()(
 	runSummarySchema.extend({
 		flow: flowSchema,
@@ -79,7 +74,6 @@ export const runDetailSchema = exact<RunDetail>()(
 				name: z.string(),
 				value: z.json(),
 				stepId: z.string().nullable(),
-				/** A start value an earlier run kept (`keep`), not `initial`. */
 				kept: z.literal(true).optional(),
 				at: z.number(),
 			}),

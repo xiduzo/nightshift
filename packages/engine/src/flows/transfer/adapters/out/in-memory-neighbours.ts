@@ -5,14 +5,6 @@ import type { FlowMergePlan, FlowMerges } from "../../../store";
 import { inMemoryFlows } from "../../../store/adapters/out/in-memory-flows";
 import type { Clock, FlowUsage, SpaceProjects } from "../../application/ports";
 
-/**
- * The in-memory adapters of the ports that another slice or package fills
- * (`@filledBy` in `application/ports.ts`), and `inMemoryTransferPorts`,
- * which gives a use-case test every port at once. Test code: production
- * code never imports this file.
- */
-
-/** The merges of a test: each call, and the plan every call gives back. */
 export type InMemoryDocumentMerges = FlowMerges & {
 	plan: FlowMergePlan;
 	calls: { verb: string; source: string; destination: string; with: unknown }[];
@@ -38,7 +30,6 @@ export function inMemoryClock(at: number): Clock {
 	return () => at;
 }
 
-/** The projects of a test, by their Space. One of another Space is "not found". */
 export type InMemorySpaceProjects = SpaceProjects & {
 	checked: { projectId: string; spaceId: string }[];
 };
@@ -70,11 +61,6 @@ export function inMemoryFlowUsage(): InMemoryFlowUsage {
 	return usage;
 }
 
-/**
- * Every port of `flows/transfer` at once: the projects `project` and
- * `other` in the Space `space`, at 1000. `ada` is a member of the Spaces
- * `space` and `elsewhere`.
- */
 export function inMemoryTransferPorts() {
 	const access = inMemoryAccess();
 	access.members.join("space", "ada", "member");

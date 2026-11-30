@@ -1,8 +1,3 @@
-/**
- * The flow canvas, in the editor and on a run: its nodes, edges and Sections,
- * the layout, the Subflows you look inside, and the controls.
- */
-
 export {
 	CanvasControls,
 	fitViewOptions,

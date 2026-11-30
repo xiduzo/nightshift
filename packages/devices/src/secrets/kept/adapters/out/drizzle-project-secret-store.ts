@@ -8,7 +8,6 @@ import type {
 } from "../../application/ports";
 import { projectBound } from "../../domain/kept-secret";
 
-/** The Project secrets this computer keeps, in `project_secret`, each value sealed by `cipher`. */
 export function drizzleProjectSecretStore(deps: {
 	db: Database;
 	cipher: SecretsCipher;

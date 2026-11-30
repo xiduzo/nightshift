@@ -1,11 +1,3 @@
-/**
- * One string for every URL of one repository: `host/path`, without the
- * scheme, the user or password, the port, and `.git`. So
- * `git@github.com:acme/app.git`, `ssh://git@github.com/acme/app` and
- * `https://github.com/acme/app.git` are all `github.com/acme/app`. The
- * host is lower case; the path keeps its case. Null for a path or a
- * `file:` URL: a repository on this computer is no other Device's.
- */
 export function normaliseRemote(url: string): string | null {
 	const trimmed = url.trim();
 	if (trimmed === "" || /^[a-z]:[\\/]/i.test(trimmed)) return null;
@@ -20,7 +12,6 @@ export function normaliseRemote(url: string): string | null {
 		path = slash === -1 ? "" : rest.slice(slash + 1);
 		host = authority.slice(authority.lastIndexOf("@") + 1).replace(/:\d*$/, "");
 	} else {
-		// scp-like: `[user@]host:path`. Anything else is a path.
 		const scp = /^(?:[^@/]+@)?([^:/]+):(.*)$/.exec(trimmed);
 		if (!scp) return null;
 		host = scp[1] ?? "";

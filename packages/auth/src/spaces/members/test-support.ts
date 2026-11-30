@@ -6,12 +6,6 @@ import { drizzleInvitationStore } from "./adapters/out/drizzle-invitation-store"
 import { drizzleMemberStore } from "./adapters/out/drizzle-member-store";
 import { drizzlePersonStore } from "./adapters/out/drizzle-person-store";
 
-/**
- * The ports of members over a database in memory, and the rows a test puts
- * on it before it asks a store.
- */
-
-/** What a test puts on a Replica before it asks a store. A time is an instant. */
 export type MembersSeed = {
 	person(person: {
 		id: string;
@@ -39,7 +33,6 @@ export type MembersSeed = {
 	}): Promise<void>;
 };
 
-/** Puts rows on the database. */
 export function drizzleMembersSeed(db: Database): MembersSeed {
 	return {
 		async person(person) {
@@ -82,7 +75,6 @@ export function drizzleMembersSeed(db: Database): MembersSeed {
 	};
 }
 
-/** Every port of members over one database: where each use-case test starts. */
 export async function membersPorts() {
 	const db = await memoryDb();
 	let ids = 0;

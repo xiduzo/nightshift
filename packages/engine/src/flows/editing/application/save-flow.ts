@@ -14,11 +14,6 @@ export type SaveFlowPorts = {
 	usage?: FlowUsage;
 };
 
-/**
- * Saves a flow of a project of the Space, a draft with errors too, as a
- * new revision by the actor. A new flow is noted for anonymous usage.
- * Returns the issues of the saved flow.
- */
 export const saveFlow =
 	(ports: SaveFlowPorts) =>
 	async (

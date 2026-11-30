@@ -4,11 +4,6 @@ import { saveCliTool } from "../../application/save-cli-tool";
 import type { CliToolStore } from "../../wire";
 import { inMemorySavedCliTools } from "./in-memory-saved-cli-tools";
 
-/**
- * The CLI tools over in-memory adapters: the real use case behind the store.
- * The use-case test of every slice that reads or saves a CLI tool takes this
- * one. Test code: production code never imports this file.
- */
 export function inMemoryCliTools() {
 	const saved = inMemorySavedCliTools();
 	const save = saveCliTool({

@@ -1,11 +1,3 @@
-/**
- * The guided setup of an agent CLI on this computer (ADR 25): the vendor's
- * installer, the CLI's own sign-in, and the harness with a profile. Then
- * the setup of a decider (Q22): Ollama with its small model, or a TypeSafe
- * key. The daemon runs them, the API's `agentSetup` and `deciderSetup`
- * routes call them.
- */
-
 export type {
 	AgentSetupCaller,
 	AgentSetupStatus,

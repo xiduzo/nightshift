@@ -10,18 +10,6 @@ import type { RunFolders } from "./run-folders";
 import type { Views } from "./runs";
 import { type Cleanup, wireCleanup } from "./runs";
 
-/**
- * The cleanup block of the engine's composition (`wire.ts`): what ended
- * runs left on this computer (`cleanup/`, a slice with rings). It fills
- * the ports of the cleanup from the engine's pieces: the runs from the
- * views, the log and the runner, the projects, the clock and the
- * settings. `wireCleanup` starts the scheduled sweep of the worktrees,
- * branches and run folders.
- *
- * It gives `runFiles`: the Space view lists and reads the files of a run
- * folder. And `keptWorkGone`: the engine tells this computer as a Device
- * whose kept work the cleanup freed.
- */
 export function wireEngineCleanup(deps: {
 	db: Database;
 	log: RunLog;

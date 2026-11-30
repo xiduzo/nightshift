@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { ContentTexts } from "../../application/ports";
 
-/** One adapter of `ContentTexts` to test. */
 export type ContentTextsUnderTest = {
 	contentTexts: ContentTexts;
 	close(): Promise<void>;
@@ -9,11 +8,6 @@ export type ContentTextsUnderTest = {
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 
-/**
- * What every adapter of `ContentTexts` does.
- * `content-texts.contract.test.ts` runs it on the in-memory adapter and
- * on the real one.
- */
 export function contentTextsContract(
 	name: string,
 	make: () => Promise<ContentTextsUnderTest>,

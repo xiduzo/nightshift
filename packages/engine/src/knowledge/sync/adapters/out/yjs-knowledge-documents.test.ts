@@ -4,8 +4,6 @@ import { createSandbox, type Sandbox } from "../../../../testing";
 import type { KnowledgeEntry } from "../../domain/entry";
 import { yjsKnowledgeDocuments as createKnowledgeDocuments } from "./yjs-knowledge-documents";
 
-/** The knowledge document at its interface. A raw Yjs value here is what another version of Night Shift wrote. */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -35,7 +33,6 @@ describe("the knowledge document", () => {
 		expect(document.isNew()).toBe(true);
 		await document.apply({ set: [["a.md", entry("a")]] });
 		expect(document.isNew()).toBe(false);
-		// A removal leaves its history: the document is not new again.
 		await document.apply({ delete: ["a.md"] });
 		expect(document.isNew()).toBe(false);
 		expect(document.entries()).toEqual(new Map());
@@ -100,7 +97,6 @@ describe("the knowledge document", () => {
 		const growing = size?.bytes ?? 0;
 		expect(growing).toBeGreaterThan(0);
 
-		// A replaced entry leaves a deleted one behind: the size grows.
 		await document.apply({ set: [["a.md", entry("b")]] });
 		await synced.flush();
 		const [after] = await documents.sizes();

@@ -13,27 +13,6 @@ import { ORPCError } from "@orpc/client";
 import { projectArgument, readArgs, required } from "./args";
 import { command, defaultDaemonUrl, rpcClient } from "./command";
 
-/**
- * `nightshift mcp [--project <id, name or folder>]`: an MCP server on
- * stdio for an agent in a terminal (Claude Code, Codex, …), with the
- * authoring tools of the chat in the flow editor (draw, check and save a
- * flow, start a run) and the run side of a night: list, read and stop
- * runs, and the Gates that wait and their answers; and search and read
- * the project's knowledge on this computer. Add it to
- * Claude Code with
- * `claude mcp add nightshift -- nightshift mcp`.
- *
- * It talks to Night Shift that runs on this computer, over its API, as
- * this computer's owner (a request from this computer gets the local
- * session). It starts no Night Shift of its own and opens no database.
- * When Night Shift does not run, each tool says so.
- *
- * `--daemon <address>`: where Night Shift runs (NIGHTSHIFT_DAEMON_URL,
- * default http://localhost:$PORT). `--ui <address>`: where the links of
- * runs and flows open (NIGHTSHIFT_UI_URL, default the daemon's address,
- * which serves the web UI in the binary).
- */
-
 const NOT_RUNNING =
 	"Night Shift is not running on this computer. Start it, then try again.";
 
@@ -46,7 +25,6 @@ export type McpOptions = {
 	folder: string;
 };
 
-/** `mcp`'s flags over the environment. */
 export function mcpOptions(
 	argv: string[],
 	env: Record<string, string | undefined>,
@@ -77,7 +55,6 @@ export function mcpOptions(
 	};
 }
 
-/** A daemon that does not answer, in plain words; any other error as it is. */
 async function guard<T>(
 	client: AppRouterClient,
 	call: () => Promise<T>,
@@ -95,7 +72,6 @@ async function guard<T>(
 	}
 }
 
-/** The terminal tools' port over the API of Night Shift on this computer. */
 export function apiPort(
 	client: AppRouterClient,
 	options: Pick<McpOptions, "ui">,
@@ -115,7 +91,6 @@ export function apiPort(
 				})),
 			),
 		flows: (projectId) => g(() => client.flows.map({ projectId })),
-		// Each Device's profiles a node may name, with this computer's settings.
 		profiles: (projectId) =>
 			g(async () => {
 				const [devices, mine] = await Promise.all([
@@ -140,7 +115,6 @@ export function apiPort(
 								...listed,
 								decider: p.decider,
 								...(p.model ? { model: p.model } : {}),
-								// The server only: the secrets of an address stay names.
 								...(p.address ? { address: p.address.baseUrl } : {}),
 								description,
 							};
@@ -173,7 +147,6 @@ export function apiPort(
 					})),
 				};
 			}),
-		// The skills of every harness the profiles use: one name once.
 		skills: (projectId) =>
 			g(async () => {
 				const profiles = await client.profiles.list();
@@ -198,7 +171,6 @@ export function apiPort(
 						Number(a.source !== "project") - Number(b.source !== "project"),
 				);
 			}),
-		// The place a flow is checked in, from the sources the editor reads.
 		place: (projectId, name) =>
 			g(async () => {
 				const [flows, devices, clis, connections, projects] = await Promise.all(
@@ -291,7 +263,6 @@ export function apiPort(
 	};
 }
 
-/** A run's cost fields, as the run tools read them. */
 function costOf(run: {
 	costUsd: number;
 	costEstimated: boolean;
@@ -324,7 +295,6 @@ export const mcpCommand = command({
                                             Claude Code: claude mcp add nightshift -- nightshift mcp`,
 	usage: (program) =>
 		`Usage: ${program} [--project <id, name or folder>] [--daemon <address>] [--ui <address>]\nServes Night Shift's flow and run tools to an agent in a terminal, over MCP on stdio.\nAdd it to Claude Code: claude mcp add nightshift -- ${program}`,
-	// On stdout an agent reads MCP only.
 	usageOn: "stderr",
 	options: (argv) => mcpOptions(argv, process.env, process.cwd()),
 	run: async (options) => {
@@ -334,7 +304,6 @@ export const mcpCommand = command({
 			name: "nightshift",
 			version: "1",
 			instructions: INSTRUCTIONS,
-			// The knowledge files, read as read_knowledge reads them.
 			resources: terminalResources(port, scope),
 		});
 	},

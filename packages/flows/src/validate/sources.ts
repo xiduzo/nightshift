@@ -15,25 +15,12 @@ import type {
 	ProjectFlowMap,
 } from "./issues";
 
-/**
- * The flows of a project as plain data: what a Clone's flow files hold,
- * read anywhere, and what the list, the editor and a run make of them.
- * Pure: reading them is the caller's.
- */
-
-/**
- * What one flow holds, as plain data that can cross a wire: its parsed
- * JSON, or why it is not JSON. `revision`: the Flow revision this JSON
- * is, when Night Shift keeps the flow and it is a saved revision.
- */
 export type FlowSource =
 	| { json: unknown; revision?: string }
 	| { jsonError: string };
 
-/** Every flow of a project by name (valid names only, sorted). */
 export type FlowSources = Record<string, FlowSource>;
 
-/** Every flow of the sources, with its errors and the flows that call it, sorted by name. */
 export function listFlowSources(sources: FlowSources): FlowListItem[] {
 	const files = sorted(sources);
 	const flows = flowsOf(files);
@@ -56,11 +43,6 @@ export function listFlowSources(sources: FlowSources): FlowListItem[] {
 	return items;
 }
 
-/**
- * One flow of the sources. A flow that is not valid JSON loads with flow
- * null. Called flows are checked against the other sources. Fails when
- * there is no such flow.
- */
 export function loadFlowSource(sources: FlowSources, name: string): LoadedFlow {
 	const files = sorted(sources);
 	const file = files.get(name);
@@ -70,12 +52,10 @@ export function loadFlowSource(sources: FlowSources, name: string): LoadedFlow {
 	return loadedFlow(name, file, flowsOf(files));
 }
 
-/** Every source as a flow, null when it does not parse (`ValidateOptions.flows`). */
 export function parsedFlows(sources: FlowSources): Record<string, Flow | null> {
 	return flowsOf(sorted(sources));
 }
 
-/** The flows of the project that call `name` through a Call node. */
 export function callersOf(name: string, flows: ProjectFlowMap): string[] {
 	return Object.entries(flows)
 		.filter(
@@ -90,7 +70,6 @@ export function callersOf(name: string, flows: ProjectFlowMap): string[] {
 		.sort();
 }
 
-/** A flow's nodes by type, the most first, without End nodes, its Gates, and the signals its Waits wait for. */
 function nodesOf(
 	flow: Flow | null,
 ): Pick<FlowListItem, "nodeTypes" | "gateCount" | "signals"> {
@@ -113,11 +92,6 @@ function nodesOf(
 	return { nodeTypes, gateCount, signals: [...signals].sort() };
 }
 
-/**
- * The Devices `name` and the flows it calls run on, as run start places
- * their nodes: a node's profile names its Device, else the node's
- * `device`, each by the Device's id. Each called flow counts once.
- */
 export function devicesOf(name: string, flows: ProjectFlowMap): FlowDevices {
 	const ids = new Set<string>();
 	const seen = new Set<string>();
@@ -137,24 +111,13 @@ export function devicesOf(name: string, flows: ProjectFlowMap): FlowDevices {
 	return { ids: [...ids].sort() };
 }
 
-/**
- * A flow as Night Shift saves it: the current version, as pretty JSON
- * with a trailing newline.
- */
 export function canonicalFlowJson(flow: Flow): string {
 	const current: Flow = { ...flow, version: FLOW_VERSION };
 	return `${JSON.stringify(current, null, "\t")}\n`;
 }
 
-/** The longest flow name (`flowNameSchema`). */
 const MAX_FLOW_NAME = 60;
 
-/**
- * `name` when no flow has it, else the first free `name-2`, `name-3`, …
- * A long name is cut to make room, so the result stays a flow name
- * (`flowNameSchema`). What two flows with one name become: the second
- * gets the suffix.
- */
 export function suffixedName(name: string, taken: ReadonlySet<string>): string {
 	if (!taken.has(name)) return name;
 	for (let n = 2; ; n++) {
@@ -167,13 +130,8 @@ export function suffixedName(name: string, taken: ReadonlySet<string>): string {
 	}
 }
 
-/** The name an imported flow gets when its file name is no flow name. */
 const FALLBACK_NAME = "imported-flow";
 
-/**
- * The flow name a file suggests: `Build Check.json` → `build-check`. A
- * name the project has already gets a suffix when Night Shift saves it.
- */
 export function flowNameOfFile(fileName: string): string {
 	const name = fileName
 		.replace(/\.json$/i, "")
@@ -201,7 +159,6 @@ function flowsOf(
 	return flows;
 }
 
-/** A flow is no file (ADR 2): where it is, `path`, is its name. */
 function loadedFlow(
 	name: string,
 	file: FlowSource,

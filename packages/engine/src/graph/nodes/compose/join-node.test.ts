@@ -28,14 +28,6 @@ import {
 } from "../../../testing/test-support";
 import { heldOf } from "../../state/state";
 
-/**
- * Parallel branches and the Join (`branches/branches.ts`, `nodes/compose/join.ts`): a
- * fan-out runs its branches in one super-step, the Join goes on once its
- * rule holds and holds each branch's data, a `first` Join stops the other
- * branches, a failing branch parks the run and a resume runs that branch
- * again. The crash at every write of a fan-out is in `crash.test.ts`.
- */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -56,7 +48,6 @@ const findings = {
 	properties: { findings: { type: "array", items: { type: "string" } } },
 };
 
-/** start → [review (Agent), check (Command)] → joined → after. */
 function fanOut(
 	branches: FlowInput["nodes"],
 	wait: JoinNode["wait"] = "all",
@@ -108,7 +99,6 @@ describe("a fan-out into a Join that waits for all", () => {
 
 		expect(driven.outcome.kind).toBe("ended");
 		expect(driven.state.ended).toMatchObject({ nodeId: "after" });
-		// Side by side: both steps started before either ended.
 		const events = await h.events();
 		const steps = deriveSteps(foldRun(events));
 		const seqOf = (type: string, nodeId: string) => {
@@ -150,7 +140,6 @@ describe("a fan-out into a Join that waits for all", () => {
 		expect(Object.keys(driven.state.nodes.joined?.data as object)).toHaveLength(
 			2,
 		);
-		// One Join step, and the round is closed.
 		expect(steps.filter((s) => s.nodeId === "joined")).toHaveLength(1);
 		expect(driven.state.joins.joined).toMatchObject({
 			round: 1,
@@ -275,7 +264,6 @@ describe("a Join that waits for the first", () => {
 				(e) => e.outcome === "stopped" && e.error === OUTRUN_ERROR,
 			),
 		).toBeDefined();
-		// The stopped branch took no edge and parked nothing.
 		expect(payloads(events, "EdgeTaken").some((e) => e.from === "slow")).toBe(
 			false,
 		);
@@ -304,7 +292,6 @@ describe("a failing branch", () => {
 		expect(before).toContainEqual(["good", "pass"]);
 		expect(before).toContainEqual(["bad", "fail"]);
 		expect(before.some(([id]) => id === "joined")).toBe(false);
-		// The good branch arrived and waits in the round.
 		expect(first.state.joins.joined?.arrived.map((a) => a.from)).toEqual([
 			"good",
 		]);
@@ -318,7 +305,6 @@ describe("a failing branch", () => {
 		);
 		expect(second.outcome.kind).toBe("ended");
 		const after = await ended(h);
-		// The good branch ran once; the bad one again.
 		expect(after.filter(([id]) => id === "good")).toEqual([["good", "pass"]]);
 		expect(after.filter(([id]) => id === "bad")).toEqual([
 			["bad", "fail"],
@@ -372,7 +358,6 @@ describe("a failing branch", () => {
 
 describe("an Agent that asks a person, on each of two branches", () => {
 	test("both ask at once; each answer goes on in its own session at once, and the Join goes on after both", async () => {
-		// Each session asks first, then passes once it has the answer.
 		const harness = fakeHarness((input) =>
 			input.resumeSessionId
 				? reportingScript("pass", `Done with ${input.prompt}`)
@@ -416,8 +401,6 @@ describe("an Agent that asks a person, on each of two branches", () => {
 			]);
 			await answer("right", "the red one");
 			await settle(runner, h, "waiting");
-			// The right session goes on at once: the left Gate is held, so it
-			// holds back no branch, and it stays open.
 			expect(
 				harness.calls
 					.filter((call) => call.resumeSessionId)
@@ -553,7 +536,6 @@ describe("a Gate on a branch", () => {
 });
 
 describe("a jump to a Join that went on", () => {
-	/** start → [one, two] → joined: the Join ends the flow. */
 	const lastJoin = () =>
 		flowOf(
 			[
@@ -569,7 +551,6 @@ describe("a jump to a Join that went on", () => {
 				edge("j2", "two", "pass", "joined"),
 			],
 		);
-	/** Runs the flow to its end, then asks `again` of it, and returns the steps that ended. */
 	async function after(
 		again: Parameters<ReturnType<typeof testRunner>["take"]>[1],
 	) {
@@ -611,7 +592,6 @@ describe("a jump to a Join that went on", () => {
 
 	test("a Join that went on and then parked: a resume runs it again, and the run fails as before", async () => {
 		const flow = lastJoin();
-		// Its one way on is spent after the first round: the Join parks.
 		flow.edges.push({ ...edge("back", "joined", "done", "start"), max: 1 });
 		const h = await startRun(sandbox, flow);
 		const runner = testRunner(h, { overdueSweepMs: 3_600_000 });
@@ -682,7 +662,6 @@ describe("a jump to a Join that went on", () => {
 	});
 });
 
-/** Waits until no drive holds the run and its status is `status`. */
 async function settle(
 	runner: ReturnType<typeof testRunner>,
 	h: Harness,

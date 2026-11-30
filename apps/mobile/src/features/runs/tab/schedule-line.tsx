@@ -14,13 +14,6 @@ const PAUSE_ICON = { sf: "moon.zzz", lucide: Moon } as const;
 const UNDO_ICON = { sf: "arrow.uturn.backward", lucide: RotateCcw } as const;
 const RUN_ICON = { sf: "play.fill", lucide: Play } as const;
 
-/**
- * A schedule of tonight. Its actions are swipes on iOS (left: Pause
- * tonight, or Undo pause for a paused one; right: Run now) and a
- * long-press menu on Android. Run now asks first. A tap opens the run its
- * start began. When a nudge does not work, the reason shows in a row
- * under the line.
- */
 export const ScheduleLine = memo(function ScheduleLine({
 	line,
 }: {

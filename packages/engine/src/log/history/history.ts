@@ -23,46 +23,8 @@ import {
 } from "./history-rows";
 import { createLandedFeed, type LandedFeed } from "./landed";
 
-/**
- * The run history of this Replica, as the exchange of `@nightshift/devices`
- * copies it between Replicas by cursor. The engine owns the rows of runs,
- * steps, agent sessions and events: the exchange reads and adds them only
- * here. The wire (its schemas, the cursors kept per Host, the transport)
- * is the exchange's.
- *
- * Every row of a run has one Owner, its Walker, so the merge is a union: a
- * row a Replica has already is skipped, and nothing is updated across
- * Devices but the run's Walker, which follows its `WalkerMoved` on every
- * Replica. A moved run's rows are each of its Walkers' to send. The cursor
- * is "this Walker's events in this Space after `walker_seq` N".
- *
- * - What moves: runs, steps, agent sessions and the events of runs. Facts
- *   of no run (a project's, a schedule's, a Device's) stay on the Replica
- *   that wrote them: the Space document carries the Space's definitions.
- * - A batch carries its events in the order they landed in the Replica
- *   that serves it (its `seq`), so each Walker's in its own order, and a
- *   moved run's events of its old Walker before those of its new one. It
- *   carries the run, step and session rows they name, so a receiver
- *   inserts parents first and foreign keys hold.
- * - A batch lands in one transaction: its rows, its events, and the
- *   columns that follow from the log (the run's Walker, a session's
- *   harness id). Each of those is read from the log, so a batch that comes
- *   again after a crash repeats them, and an older Replica that lost one
- *   gets it back.
- * - One column changes after its insert: `agent_session.harness_session_id`.
- *   It is the Walker's copy of its `HarnessSessionAssigned` event, so a
- *   receiver fills it from that event, never from another Replica's row.
- * - A run's project must be in the receiver's Replica first: it comes with
- *   the Space document. Until it has, the batch is refused as not yet
- *   (`MissingProjectError`), and comes again.
- */
-
 export type RunHistory = ReturnType<typeof createRunHistory>;
 
-/**
- * A run's Walker, Space and Project, or null for a run this Replica
- * lacks: what a keeper of secrets checks a step's run against.
- */
 export async function runPlaceOf(
 	db: Database,
 	runId: string,
@@ -83,23 +45,11 @@ export function createRunHistory(deps: {
 	dataDir: string;
 	log: RunLog;
 	bus: RunBus;
-	/** Every run event as it lands here (the engine's own). Default: a new one on `log`. */
 	landed?: LandedFeed;
 }) {
 	const { db, dataDir, log, bus } = deps;
 	const landed: LandedFeed = deps.landed ?? createLandedFeed({ db, log });
 
-	/**
-	 * The run rows of `spaces` after `cursors`, in the order their events
-	 * landed here: every Walker's but `except`, or only `only`'s. At most
-	 * `limit` events. Returns the cursors moved past them.
-	 *
-	 * This Replica's order keeps each Walker's order per Space (its events
-	 * land here in that order), and it is the only order that knows a
-	 * moved run's Walkers apart: the new Walker wrote nothing before the
-	 * move landed. A receiver that adds the batch in this order stores the
-	 * run as it happened.
-	 */
 	async function rowsAfter(input: {
 		spaces: readonly string[];
 		cursors: HistoryCursors;
@@ -114,19 +64,14 @@ export function createRunHistory(deps: {
 			...(input.only !== undefined ? { only: input.only } : {}),
 			...(input.except !== undefined ? { except: input.except } : {}),
 		};
-		// Nothing new for these cursors: no query at all.
 		if (!landed.hasAfter(input.spaces, input.cursors, scope)) {
 			return { rows: NO_ROWS, cursors };
 		}
-		// Only the Walkers with events after their cursor are read.
 		const walkers = await landed.walkersAfter(
 			input.spaces,
 			input.cursors,
 			scope,
 		);
-		// Each Walker's first `limit` in a Space hold all of its events among
-		// the first `limit` of them all: the merge by `seq` takes those.
-		/** Each event's place in its Walker's order, in this batch. */
 		const next = new Map<(typeof found)[number], number>();
 		for (const { spaceId, walkerId, after } of walkers) {
 			const list = await db
@@ -145,9 +90,6 @@ export function createRunHistory(deps: {
 			for (const [i, e] of list.entries()) next.set(e, i);
 			found.push(...list);
 		}
-		// A cursor counts in the Walker's order, so each Walker's events go
-		// in that order: one that landed here out of it waits for the next
-		// batch, with every later one of its Walker.
 		const taken = new Map<string, number>();
 		const events: typeof found = [];
 		for (const e of found.sort((x, y) => x.seq - y.seq)) {
@@ -161,7 +103,6 @@ export function createRunHistory(deps: {
 		return { rows: await withParents(events), cursors };
 	}
 
-	/** The events as the exchange carries them, with the rows they name. */
 	async function withParents(
 		events: (typeof event.$inferSelect)[],
 	): Promise<HistoryRows> {
@@ -205,10 +146,8 @@ export function createRunHistory(deps: {
 		};
 	}
 
-	/** Adds a batch to this Replica (`history-ingest.ts`). */
 	const ingest = createHistoryIngest({ db, log, bus });
 
-	/** A run's Walker and Space, or null for a run this Replica lacks. */
 	async function runOwner(
 		runId: string,
 	): Promise<{ walkerId: string; spaceId: string } | null> {
@@ -219,10 +158,8 @@ export function createRunHistory(deps: {
 		return row ?? null;
 	}
 
-	/** A run's Walker, Space and Project, or null (`runPlaceOf`). */
 	const runPlace = (runId: string) => runPlaceOf(db, runId);
 
-	/** The last event count this Replica has of a Walker: 0 for none (ADR 20). */
 	async function lastWalkerSeq(walkerId: string): Promise<number> {
 		const [row] = await db
 			.select({ last: max(event.walkerSeq) })
@@ -231,7 +168,6 @@ export function createRunHistory(deps: {
 		return row?.last ?? 0;
 	}
 
-	/** A step's run, Walker and Space, or null. */
 	async function stepOwner(
 		stepId: string,
 	): Promise<{ runId: string; walkerId: string; spaceId: string } | null> {
@@ -247,11 +183,6 @@ export function createRunHistory(deps: {
 		return row ?? null;
 	}
 
-	/**
-	 * A step this Replica walked, as files: its transcript and its command
-	 * log (null when it has none). Null for a step of a run walked
-	 * elsewhere: one whose run's Walker is not `walkerId`.
-	 */
 	async function ownStepFiles(
 		stepId: string,
 		walkerId: string,
@@ -279,7 +210,6 @@ export function createRunHistory(deps: {
 		};
 	}
 
-	/** The entries of a step's own transcript file on this Replica: none when it has no file. */
 	async function ownTranscript(at: {
 		runId: string;
 		stepId: string;
@@ -294,10 +224,6 @@ export function createRunHistory(deps: {
 		);
 	}
 
-	/**
-	 * Whether this Replica's log has an event the Command wrote: it was
-	 * applied here, also before a restart (`command-stamp.ts`).
-	 */
 	async function applied(command: {
 		id: string;
 		runId: string;
@@ -315,16 +241,10 @@ export function createRunHistory(deps: {
 		return row !== undefined;
 	}
 
-	/**
-	 * The runs that moved to one of `here` and have not arrived
-	 * (`runsArriving`). Read from the log, so a take-over that failed, or
-	 * that a restart cut short, is found again.
-	 */
 	function arriving(here: readonly string[]): Promise<string[]> {
 		return runsArriving(db, here);
 	}
 
-	/** The latest presence event of each Device (`DeviceOnline` or `DeviceOffline`), by Device id. */
 	async function devicePresence(): Promise<Map<string, string>> {
 		const presence = await db
 			.select({
@@ -348,15 +268,11 @@ export function createRunHistory(deps: {
 		ownTranscript,
 		devicePresence,
 		applied,
-		/** Runs `fn` as the Command: the first event it writes to the Command's run carries its id (`command-stamp.ts`). */
 		applying: asCommand,
 		arriving,
-		/** A run's events as this Replica's log has them, in their order. */
 		events: (runId: string) => log.events(runId),
-		/** Calls `listener` with each change of the run as it happens here, until the returned function is called. */
 		watch: (runId: string, listener: (item: BusItem) => void) =>
 			bus.subscribe(runId, listener),
-		/** Tells the run's watchers that a step's files changed: a copy of its transcript came. */
 		stepChanged(runId: string, stepId: string): void {
 			bus.publish(runId, { kind: "step-changed", stepId });
 		},

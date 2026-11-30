@@ -10,34 +10,20 @@ export type RerunFromNodePorts = {
 	facts: Pick<RunFacts, "state">;
 	turns: Pick<Turns, "take">;
 	walkers: Pick<Walkers, "send">;
-	/** A run again makes the run active: refused while its Space's Projects move. */
 	holds: Pick<StartHolds, "start">;
-	/** The run's flow, from its snapshot (`read/`). */
 	flowOf: typeof parseRunFlow;
-	/** Why a run cannot walk again from a node of its flow, or null (`graph/`). */
 	rerunNodeRefusal: typeof rerunNodeRefusal;
 };
 
-/** Which run, in which Space when the caller holds one, and where it walks again from. */
 export type RerunFromNode = {
 	runId: string;
 	spaceId?: string;
-	/** A node of the run's own flow. */
 	nodeId: string;
-	/** The step of that node whose Agent session continues. Absent: its latest. */
 	stepId?: string;
 	prompt?: string;
-	/** An Agent node starts a new session with its own prompt. */
 	fresh?: boolean;
 };
 
-/**
- * Walks a run that is not going again from a node of its own flow, with
- * a new visit of it. The actor's role must allow `run.resume` in the run's
- * Space. Only the Walker runs it again: a run another Device walks is
- * refused (`walked-elsewhere`). A node the flow does not have is refused
- * before the run's Turn. Refused while the Space's Projects move.
- */
 export const rerunFromNode =
 	(ports: RerunFromNodePorts) =>
 	async (actor: Actor, request: RerunFromNode): Promise<void> => {
@@ -50,7 +36,6 @@ export const rerunFromNode =
 		});
 		if (!walkedHere) {
 			const runState = await facts.state(run.id);
-			// Only the Walker runs it again: the status rule says so.
 			refuseUnless(
 				"rerun",
 				runState.status,
@@ -61,7 +46,6 @@ export const rerunFromNode =
 			if (command) await ports.walkers.send(run, actor, command);
 			return;
 		}
-		// Before the slot: a node the flow does not have is refused first.
 		const refusal = ports.rerunNodeRefusal(ports.flowOf(run), rerun.nodeId);
 		if (refusal) throw new RunRefusal("unknown-node", refusal);
 		await ports.holds.start(run.spaceId, () =>

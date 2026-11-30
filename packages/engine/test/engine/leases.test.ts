@@ -39,12 +39,6 @@ import {
 	withDevice,
 } from "../../src/testing/test-support";
 
-/**
- * Leases through the engine's public seam (ADR 7): two runs that contend
- * for one name, and the engine letting go of a lease on every end of a
- * run. A minute lasts 20 ms here.
- */
-
 const MINUTE_MS = 20;
 
 let sandbox: Sandbox;
@@ -112,7 +106,6 @@ const flowOf = (nodes: FlowNode[], edges: FlowEdge[]): Flow => ({
 	edges,
 });
 
-/** An Agent step whose harness the test drives. */
 const work: AgentNode = {
 	id: "work",
 	type: "agent",
@@ -124,11 +117,9 @@ const work: AgentNode = {
 	session: "fresh",
 };
 
-/** Takes the lease, then holds it until the run gets the signal `go`. */
 const holdingFlow = (extra: Partial<LeaseNode> = {}) =>
 	flowOf([lease(extra), waitFor_("go")], [edge("own", "held", "hold")]);
 
-/** Takes the lease, and ends `nothing-to-do` when another run holds it. */
 const politeFlow = (extra: Partial<LeaseNode> = {}) =>
 	flowOf(
 		[
@@ -177,7 +168,6 @@ async function endOf(engine: SpaceEngine, runId: string): Promise<RunDetail> {
 	);
 }
 
-/** The run that holds each lease of the Space at `at`: now, or the engine's clock. */
 async function holders(at = now()): Promise<Record<string, string>> {
 	const rows = await sandbox.db.select().from(runLease);
 	return Object.fromEntries(
@@ -187,14 +177,12 @@ async function holders(at = now()): Promise<Record<string, string>> {
 	);
 }
 
-/** When the lease expires unless its run renews it. 0 when no run holds it. */
 async function expiryOf(name = "docker-stack"): Promise<number> {
 	const rows = await sandbox.db.select().from(runLease);
 	const row = rows.find((lease) => lease.name === name);
 	return row ? instant(row.expiresAt) : 0;
 }
 
-/** Starts a run that takes the lease and sleeps holding it. */
 async function holdingRun(
 	engine: SpaceEngine,
 	flow = holdingFlow(),
@@ -327,7 +315,6 @@ describe("the engine lets go of a lease on every end", () => {
 
 	test("given a run the daemon died in, when its lease expired before a new daemon started, then the run takes the lease back when it continues", async () => {
 		let at = now();
-		// Real minutes: no renewal timer fires while the test runs.
 		const clock = { now: () => at, minuteMs: 60_000 };
 		const dying = scriptedHarness({ hang: true });
 		const dies = new AbortController();
@@ -345,7 +332,6 @@ describe("the engine lets go of a lease on every end", () => {
 		});
 		await waitFor(() => dying.sessions[0], { label: "the session" });
 		dies.abort();
-		// No daemon runs for three minutes: the lease expires.
 		at += 3 * 60_000;
 		expect(await holders(at)).toEqual({});
 
@@ -458,7 +444,6 @@ describe("a run that resumes takes its leases again", () => {
 		expect((await endOf(engine, first.id)).status).toBe("finished");
 		const events = await (runLogs[0] as RunLog).events(first.id);
 		const types = events.map((e) => e.type);
-		// Taken again before the resume, then the step ran.
 		expect(types.lastIndexOf("LeaseTaken")).toBeLessThan(
 			types.lastIndexOf("RunResumed"),
 		);
@@ -478,15 +463,9 @@ describe("a run that resumes takes its leases again", () => {
 	});
 });
 
-/**
- * The engines of these tests run on a clock that moves only when the test
- * moves it. A lease expires on that clock, so a busy machine that fires a
- * renewal late cannot let it expire.
- */
 describe("after a restart", () => {
 	test("given a run that sleeps holding a lease of 2 minutes, when a new daemon starts, then it renews the lease at once, not a minute later", async () => {
 		let at = now();
-		// Real minutes: no renewal timer fires while the test runs.
 		const clock = { now: () => at, minuteMs: 60_000 };
 		const dies = new AbortController();
 		const first = makeEngine(undefined, {}, { ...clock, signal: dies.signal });
@@ -496,7 +475,6 @@ describe("after a restart", () => {
 			clock.now,
 		);
 		const firstExpiry = await expiryOf();
-		// The first daemon dies a minute and a half after its last renewal.
 		dies.abort();
 		at += 90_000;
 		const ends = new AbortController();
@@ -506,7 +484,6 @@ describe("after a restart", () => {
 			await waitFor(async () => (await expiryOf()) > firstExpiry, {
 				label: "the new daemon to renew the lease",
 			});
-			// Past the first ttl, before the new daemon's first minute is up.
 			at += 60_000;
 			expect(await holders(at)).toEqual({ "docker-stack": run.id });
 		} finally {
@@ -524,7 +501,6 @@ describe("after a restart", () => {
 			{ now: clock, signal: dies.signal },
 		);
 		const run = await holdingRun(first, holdingFlow({ ttlMinutes: 2 }), clock);
-		// The first daemon dies: its renewals go with it.
 		dies.abort();
 		const ends = new AbortController();
 		const second = makeEngine(
@@ -534,8 +510,6 @@ describe("after a restart", () => {
 		);
 		try {
 			expect((await second.getRun(run.id)).status).toBe("sleeping");
-			// Five ttls later the lease is still the run's: the new daemon
-			// renewed it each minute.
 			for (let minute = 1; minute <= 10; minute++) {
 				at += MINUTE_MS;
 				await waitFor(async () => (await expiryOf()) >= at + 2 * MINUTE_MS, {
@@ -549,13 +523,6 @@ describe("after a restart", () => {
 	});
 });
 
-/**
- * A Host that keeps the Space and its leases, behind a link the test
- * takes down and brings up. Its leases are a store over this database, on
- * the engine's clock, so `holders` and `expiryOf` read them. It walks no
- * run: a start asks whether it reaches the Host, and every run of the test
- * is walked here.
- */
 function hostKeeping(clock: () => number) {
 	const store = createLeaseStore({ db: sandbox.db, now: clock });
 	const link = { up: true, renewals: 0 };
@@ -581,7 +548,6 @@ function hostKeeping(clock: () => number) {
 	const peers: PeersFactory = (context) => ({ ...alonePeers(context), relay });
 	return {
 		link,
-		/** From now on the Host keeps the Space: its project is added before. */
 		keep() {
 			keeps = true;
 		},
@@ -594,7 +560,6 @@ function hostKeeping(clock: () => number) {
 	};
 }
 
-/** An engine whose Space a Host keeps: the whole engine, not one Space's view. */
 function engineWith(
 	host: ReturnType<typeof hostKeeping>,
 	internals: EngineInternals,
@@ -620,7 +585,6 @@ function engineWith(
 describe("after a restart, in a Space a Host keeps", () => {
 	test("given a run that sleeps holding a lease of 2 minutes, when the link to the Host comes up after the new daemon started, then it renews the lease at once, not a minute later", async () => {
 		let at = now();
-		// Real minutes: no renewal timer fires while the test runs.
 		const clock = { now: () => at, minuteMs: 60_000 };
 		const host = hostKeeping(clock.now);
 		const dies = new AbortController();
@@ -637,10 +601,8 @@ describe("after a restart, in a Space a Host keeps", () => {
 		);
 		expect(await holders(at)).toEqual({ "docker-stack": run.id });
 		const firstExpiry = await expiryOf();
-		// The first daemon dies a minute and a half after its last renewal.
 		dies.abort();
 		at += 90_000;
-		// The new daemon starts while its link to the Host is down.
 		host.link.up = false;
 		const before = host.link.renewals;
 		const ends = new AbortController();
@@ -648,16 +610,13 @@ describe("after a restart, in a Space a Host keeps", () => {
 		try {
 			const space = second.space(sandbox.spaceId, NIGHT_SHIFT);
 			expect((await space.getRun(run.id)).status).toBe("sleeping");
-			// The renewal at the start does not reach the Host.
 			await waitFor(() => host.link.renewals > before, {
 				label: "the renewal at the start",
 			});
 			expect(await expiryOf()).toBe(firstExpiry);
-			// The link comes up: the Device tells the engine.
 			host.link.up = true;
 			await second.hostBack();
 			expect(await expiryOf()).toBeGreaterThan(firstExpiry);
-			// Past the first ttl, before the new daemon's first minute is up.
 			at += 60_000;
 			expect(await holders(at)).toEqual({ "docker-stack": run.id });
 		} finally {

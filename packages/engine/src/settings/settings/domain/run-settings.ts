@@ -1,7 +1,6 @@
 import type { ResolvedPolicy } from "@nightshift/flows";
 import { DEFS, type Settings } from "./setting-defs";
 
-/** The settings the engine reads when they apply. */
 export type RunSettings = Pick<
 	Settings,
 	| "scheduler"
@@ -19,7 +18,6 @@ export type RunSettings = Pick<
 	>;
 };
 
-/** The engine's part of the current values. */
 export function runSettingsOf(s: Settings): RunSettings {
 	return {
 		scheduler: s.scheduler,
@@ -39,7 +37,6 @@ export function runSettingsOf(s: Settings): RunSettings {
 	};
 }
 
-/** The built-in defaults, for an engine without a settings store. */
 export function defaultRunSettings(): RunSettings {
 	return {
 		scheduler: DEFS.scheduler.default,

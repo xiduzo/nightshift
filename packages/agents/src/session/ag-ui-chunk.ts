@@ -1,15 +1,7 @@
-/**
- * The AG-UI chunks that `chat()` yields, and what the translator reads in
- * one: its usage, and the name, the input and the error state of a tool
- * call. The adapters put some of these on the chunk and some in its
- * `metadata.tanstack`, so each read checks both.
- */
-
 import { isRecord } from "@nightshift/flows";
 import type { AgentUsage } from "../port";
 import { asNumber, asString } from "./raw-value";
 
-/** The AG-UI chunk shape this module reads. Every field is checked at runtime. */
 export type AgUiChunk = { type: string; [key: string]: unknown };
 
 export function usageFromChunk(chunk: AgUiChunk): AgentUsage | undefined {

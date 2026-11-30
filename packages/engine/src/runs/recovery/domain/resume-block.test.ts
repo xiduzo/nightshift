@@ -9,13 +9,6 @@ import {
 	resumeBlock,
 } from "./resume-block";
 
-/**
- * `resumeBlock`: why a daemon leaves an interrupted run to a person. The
- * run's record and the folder of its worktree are facts here. How the
- * facts come from the run's row and its log is `check-resume.test.ts`.
- */
-
-/** A record with nothing in the way: the flow has no switch, the worktree is there on this computer. */
 function record(overrides: Partial<ResumeRecord> = {}): ResumeRecord {
 	return {
 		ownResume: () => undefined,
@@ -26,7 +19,6 @@ function record(overrides: Partial<ResumeRecord> = {}): ResumeRecord {
 	};
 }
 
-/** The facts of a run that started at 1 000 ms, with no stop time, read at 10 000 ms. */
 function facts(
 	overrides: Partial<Omit<ResumeFacts, "run" | "record">> & {
 		run?: Partial<ResumeFacts["run"]>;
@@ -97,7 +89,6 @@ describe("resumeBlock", () => {
 		).toBe(
 			"it continued on its own 3 times in a row, and each time Night Shift stopped again.",
 		);
-		// A person's resume starts the count over: the fold says so.
 		expect(await resumeBlock(facts({ run: { daemonResumes: 1 } }))).toBeNull();
 	});
 
@@ -165,7 +156,6 @@ describe("resumeBlock", () => {
 				}),
 			),
 		).toBe("Night Shift could not check it: bad snapshot");
-		// A refusal says it all.
 		expect(
 			await resumeBlock(
 				facts({

@@ -24,12 +24,6 @@ import { testKnowledge } from "../../../testing/knowledge";
 import { sandboxPerTest } from "../../../testing/sandbox-per-test";
 import { connectionsOf, TEST_DEVICE_ID } from "../../../testing/test-support";
 
-/**
- * The Command node on the compiled graph, with a real shell, run log and
- * checkpoint saver. The event log, the transcript and the log file are compared
- * with what the engine writes today (engine.test.ts "a command step").
- */
-
 const sandbox = sandboxPerTest();
 
 describe("the Command node", () => {
@@ -78,7 +72,6 @@ describe("the Command node", () => {
 			},
 		]);
 
-		// The value went in as an environment variable, never as shell text.
 		const env = "NS_TASK";
 		const transcript = await readTranscriptFile(
 			derived?.transcriptPath as string,
@@ -96,7 +89,6 @@ describe("the Command node", () => {
 		expect(transcript.map((e) => e.seq)).toEqual([1, 2, 3]);
 		expect(await readFile(logPath, "utf8")).toBe("shipped: the thing\n");
 
-		// The row, the state and the custom stream.
 		const [row] = await sandbox.db
 			.select()
 			.from(step)
@@ -224,7 +216,6 @@ describe("the Command node", () => {
 				endReason: "stopped_by_person",
 			},
 		]);
-		// Killed: no exit code, only the tail.
 		expect(payloads(await h.events(), "StepEnded")).toEqual([
 			{
 				outcome: "stopped",
@@ -258,7 +249,6 @@ describe("the Command node", () => {
 			runId: h.runId,
 			payload: { nodeId: "check", stepId: null, prompt: null, by: "person" },
 		});
-		// A new compile over the same saver: a new daemon.
 		const resumed = await resume(h, { kind: "resume" }, h.graph());
 		expect(resumed.state.ended?.status).toBe("finished");
 		expect(
@@ -300,7 +290,6 @@ describe("the Command node", () => {
 			},
 			error: null,
 		});
-		// One reference keeps the JSON value; a path reads into it.
 		expect(state.nodes.check?.data).toEqual({ tests: 3, names: ["a", "b"] });
 		expect(payloads(logged, "StepEnded")[1]?.outputs.log_tail).toBe("3:b");
 	});
@@ -392,7 +381,6 @@ describe("the Command node", () => {
 						nodes: [
 							command(
 								"login",
-								// The command checks the value it got; the output prints it.
 								`[ "$API_PASSWORD" = "s3cr3t-pw" ] && printf '{"user": "%s", "token": "%s"}\\n' "$API_USER" "$API_PASSWORD" && echo "$API_PASSWORD" >&2`,
 								{ stdout: "json", secrets: ["API_USER", "API_PASSWORD"] },
 							),
@@ -421,7 +409,6 @@ describe("the Command node", () => {
 							? [`${e.event.stream}: ${e.event.text}`]
 							: [],
 					)
-					// The two streams may arrive in either order.
 					.sort(),
 			).toEqual(["stderr: •••\n", 'stdout: {"user": "•••", "token": "•••"}\n']);
 			const log = await readFile(derived?.logPath as string, "utf8");
@@ -640,7 +627,6 @@ describe("the Command node", () => {
 			expect(parked).toEqual([]);
 			const logged = await h.events();
 			const [derived] = deriveSteps(foldRun(logged));
-			// Scores it cannot keep never fail the step.
 			expect(derived?.outcome).toBe("pass");
 			expect(await h.types()).toEqual([
 				"RunStarted",
@@ -906,7 +892,6 @@ describe("the Command node", () => {
 			expect(warned?.message).toStartWith(
 				"The command's data does not match the output schema: data/tests must be integer.",
 			);
-			// On the step, so the run page can show it.
 			const stepId = logged.find((e) => e.type === "StepEnded")?.stepId;
 			expect(stepId).toBeString();
 			expect(logged.find((e) => e.type === "RunWarned")?.stepId).toBe(stepId);

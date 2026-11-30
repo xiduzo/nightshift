@@ -39,13 +39,6 @@ import {
 	withDevice,
 } from "../../src/testing/test-support";
 
-/**
- * Services through the engine's public seam (ADR 9), with a real Bun web
- * server: a Service node starts it, a later step reads its address and
- * its log, and the engine stops it on every end of the run. A minute lasts
- * 20 ms and a second of a probe 20 ms here.
- */
-
 const MINUTE_MS = 20;
 const SECOND_MS = 20;
 const BUN = process.execPath;
@@ -68,7 +61,6 @@ afterEach(async () => {
 	}
 });
 
-/** Listens on any free port, writes the port to `<dir>/port`, says so on stdout. */
 function server(at: string): string {
 	return `
 const server = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response("hello from the stack") });
@@ -102,7 +94,6 @@ function makeEngine(
 
 const at = { x: 0, y: 0 };
 
-/** The web server, ready when it answers; its address is the step's data. */
 const stack = (extra: Partial<ServiceNode> = {}): ServiceNode => ({
 	id: "stack",
 	type: "service",
@@ -124,7 +115,6 @@ const command = (id: string, text: string): CommandNode => ({
 	stdout: "text",
 });
 
-/** Reads the stack's address and its log, as a test against the stack does. */
 const useStack = () =>
 	command(
 		"test",
@@ -317,7 +307,6 @@ describe("the engine stops a service on every end", () => {
 	});
 });
 
-/** An Agent step whose harness the test drives. */
 const work: AgentNode = {
 	id: "work",
 	type: "agent",

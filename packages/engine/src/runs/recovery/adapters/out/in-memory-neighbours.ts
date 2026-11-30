@@ -13,13 +13,6 @@ import { inMemoryRunFacts } from "../../../walk/adapters/out/in-memory-run-facts
 import { inMemoryTurns } from "../../../walk/adapters/out/in-memory-turns";
 import { inMemoryWorkplaces } from "./in-memory-workplaces";
 
-/**
- * The ports of recovery that are no database, for a use-case test: the
- * folders, the walk's run facts and Turns, the runs of access with a Night
- * Shift `openRun` over them, start holds that record each Space, and the
- * pure functions of the mechanisms. Test code: production code never
- * imports this file.
- */
 export function inMemoryRecoveryPorts() {
 	const runs = inMemoryRunRecords();
 	const openRun: Access["openRun"] = async (_actor, { runId }) => {
@@ -29,7 +22,6 @@ export function inMemoryRecoveryPorts() {
 		return { run, walkedHere: await runs.walkedHere(run) };
 	};
 	const holds = {
-		/** The Spaces whose start hold a start waited in, and how it would wait when held. */
 		started: [] as { spaceId: string; when: string | undefined }[],
 		start<T>(
 			spaceId: string,
@@ -54,10 +46,6 @@ export function inMemoryRecoveryPorts() {
 	};
 }
 
-/**
- * A run's log for a test: each `push` appends one event with the next
- * seq. `state` folds it as the run log does.
- */
 export function eventsOf(runId: string) {
 	const events: LoggedEvent[] = [];
 	const builder = {

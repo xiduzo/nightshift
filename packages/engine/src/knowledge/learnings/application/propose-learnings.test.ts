@@ -3,8 +3,6 @@ import { formatLearnings } from "@nightshift/flows";
 import { inMemoryLearningsPorts } from "../adapters/out/in-memory-neighbours";
 import { proposeLearnings } from "./propose-learnings";
 
-/** The use case proposeLearnings, on in-memory adapters. Twin of "propose" in `learnings.test.ts`. */
-
 const FILE = "learnings/proposed/run-1.s1.md";
 
 describe("proposeLearnings", () => {

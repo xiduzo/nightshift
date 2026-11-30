@@ -9,11 +9,9 @@ import {
 	subflowKey,
 } from "./subflow-stack";
 
-/** Where a key press belongs to a field, a menu, a list or a dialog, not the canvas. */
 const FIELD_SELECTOR =
 	"input, textarea, select, [contenteditable='true'], [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [data-slot$='-content']";
 
-/** Reads a key press for the Subflow keys: `i` goes in, `u` or Escape goes up. */
 export function readSubflowKey(event: KeyboardEvent): "in" | "up" | null {
 	const target = event.target as HTMLElement | null;
 	return subflowKey({
@@ -26,12 +24,6 @@ export function readSubflowKey(event: KeyboardEvent): "in" | "up" | null {
 	});
 }
 
-/**
- * The Subflows you look inside from the editor's flow (`flow`). `i` looks
- * inside the selected Call node (`selectedNodeId`), `u` or Escape goes one
- * level up. `beforeEnter` runs before each step in, for example to clear the
- * editor's selection so no key edits the flow under the read-only view.
- */
 export function useSubflowStack({
 	flow,
 	selectedNodeId,
@@ -60,7 +52,6 @@ export function useSubflowStack({
 		[],
 	);
 
-	/** The node of the editor's flow, when it is a Subflow that names a flow. */
 	const callOf = useCallback(
 		(nodeId: string | null) => {
 			const node = flow.nodes.find((candidate) => candidate.id === nodeId);

@@ -10,10 +10,6 @@ import { output } from "../output";
 import { ownerProcedure } from "../procedures";
 import { settingsViewSchema } from "./schemas";
 
-/**
- * The settings as the screens read them: an unsaved decider of new
- * Decision nodes is TypeSafe Jev with its key, else Ollama (Q22).
- */
 function shown(
 	view: ReturnType<SettingsStore["view"]>,
 	context: Pick<Context, "connections" | "daemon">,
@@ -26,7 +22,6 @@ function shown(
 	};
 }
 
-/** Daemon settings: saved in the database, else the environment, else the default. */
 export const settings = {
 	get: ownerProcedure
 		.route({
@@ -37,10 +32,6 @@ export const settings = {
 		.handler(({ context }) =>
 			shown(context.deviceConfig.viewSettings(context.actor), context),
 		),
-	/**
-	 * A value saves it; null forgets it (back to the environment, then the
-	 * default).
-	 */
 	save: ownerProcedure
 		.route({
 			summary:

@@ -30,34 +30,10 @@ import {
 } from "../contract";
 import { pause } from "../links";
 
-/**
- * Another Device as a Device: `remoteDevice(relay, device, forRun)` makes
- * the port's calls through the Host to that Device's daemon, which serves
- * them with its own `localDevice` (`serveWork`). The Walker's step runner
- * cannot tell the two apart.
- *
- * The wire is plain data. A call is a `WorkRequest`: who asks and for which
- * run (`WorkFor`, what the placed Device checks before it starts anything),
- * and the call with its input, without the signal. The answer is a stream
- * of `WorkReply`: the items of a streaming call (`session`, `exec`), or one
- * result, or an error. Aborting the caller's signal cancels the call on
- * the placed Device: its session or command ends there.
- *
- * The transport is a `WorkRelay`. On a Host it is the hub the placed
- * Device pulls its work from over its own Link (`devices.work`): the Host
- * never dials a Device.
- */
-
-/** A placed Device that went quiet in the middle of a call. */
 function stopped(name: string): string {
 	return `${name} stopped answering before the step ended.`;
 }
 
-/**
- * The error of a reply, as a refusal: the serving Device sent words for
- * people (its refusal, or its plain words for a failure it logged), and
- * the code of a refusal found by its class.
- */
 function refusalOf(
 	reply: Pick<
 		Extract<WorkReply, { kind: "error" }>,
@@ -70,56 +46,36 @@ function refusalOf(
 	});
 }
 
-/** The words a step shows for a call that failed: a refusal's own, else plain words, and the details go to the log. */
 function failureWords(error: unknown, call: string): string {
 	if (!(error instanceof Refusal))
 		console.error(`[work] ${call} failed:`, error);
 	return wordsFor(error);
 }
 
-/** A placed Device that did not answer a call within its deadline. */
 function noAnswer(name: string): string {
 	return `${name} did not answer in time. Check that it is online, then try again.`;
 }
 
-/**
- * How long a call that answers once may take. A call lost on the way, or
- * a Device that hangs, then ends with a refusal and frees what waits for
- * it, such as a run's start. Calls a step runs (`decide`, `callTool`,
- * `request`) have
- * their own limits through the step's signal.
- */
 export const CALL_DEADLINES_MS: Partial<Record<WorkCall["kind"], number>> = {
 	capabilities: 60_000,
 	itemBranch: 2 * 60_000,
 	snapshotWorktree: 2 * 60_000,
 	worktreeChanges: 2 * 60_000,
 	runFolder: 60_000,
-	// A report file is at most 64 KB.
 	readFile: 30_000,
-	// Git work on a large project can take minutes.
 	worktree: 3 * 60_000,
 	restoreWorktree: 3 * 60_000,
 	handOff: 3 * 60_000,
 	receiveHandOff: 3 * 60_000,
 };
 
-/**
- * How long a session or a command waits after its last event for the
- * placed Device to end its call. The Device ends it after its cleanup:
- * the harness's files and the CLI tool launchers go, and what the step
- * changed in the knowledge reaches the Host (it waits up to 10 s for
- * that). A Device that went away, or hangs, holds the step no longer.
- */
 export const CLEANUP_WAIT_MS = 30_000;
 
-/** Another Device, reached through `relay`, working for one run (or its start). */
 export function remoteDevice(
 	relay: WorkRelay,
 	device: { id: string; name: string },
 	forRun: WorkFor,
 	options: {
-		/** Waits out `CLEANUP_WAIT_MS`, or less when `signal` aborts. Default a timer. */
 		pause?: (ms: number, signal: AbortSignal) => Promise<void>;
 	} = {},
 ): Device {
@@ -127,22 +83,8 @@ export function remoteDevice(
 	const ask = (call: WorkCall, signal?: AbortSignal) =>
 		relay.call(device.id, { ...forRun, call }, signal);
 
-	/**
-	 * The replies of a streaming call (`session`, `exec`). A placed Device
-	 * ends a call only after its cleanup there (`createWorkServer`): the end of the call is its "cleaned up". So
-	 * once the call's last event came, `close` reads on until the call
-	 * ends, and the step ends after the cleanup, as it does on this
-	 * computer. It waits `CLEANUP_WAIT_MS` at most, then cancels the call
-	 * there. A call closed before its last event is cancelled there.
-	 *
-	 * A stop cancels the call there. Through a relay that takes a stop
-	 * (`WorkRelay.stops`), the stream goes on until the Device ended the
-	 * call after its cleanup: `CLEANUP_WAIT_MS` after the stop at most, then
-	 * it closes. Else the stream ends at the stop.
-	 */
 	function streamed(call: WorkCall, signal: AbortSignal) {
 		const giveUp = new AbortController();
-		/** The call ended here: no wait goes on. */
 		const over = new AbortController();
 		const request = { ...forRun, call };
 		const replies = (
@@ -154,7 +96,6 @@ export function remoteDevice(
 						AbortSignal.any([signal, giveUp.signal]),
 					)
 		)[Symbol.asyncIterator]();
-		/** A Device that does not end a stopped call holds the step no longer. */
 		const afterStop = () => {
 			void wait(CLEANUP_WAIT_MS, over.signal).then(() => {
 				if (!over.signal.aborted) giveUp.abort();
@@ -171,7 +112,6 @@ export function remoteDevice(
 		};
 		return {
 			next: () => replies.next(),
-			/** The call's last event came: `close` waits for the Device to end the call. */
 			lastCame() {
 				last = true;
 			},
@@ -197,7 +137,6 @@ export function remoteDevice(
 						if (next.done) return;
 					}
 				} catch {
-					// The Device went away during its cleanup: the step goes on.
 				} finally {
 					end();
 				}
@@ -205,7 +144,6 @@ export function remoteDevice(
 		};
 	}
 
-	/** The one result of a call; throws its error as a refusal (`refusalOf`). */
 	async function once<T>(call: WorkCall, signal?: AbortSignal): Promise<T> {
 		const limit = CALL_DEADLINES_MS[call.kind];
 		const deadline =
@@ -238,8 +176,6 @@ export function remoteDevice(
 				const reply = next.value;
 				if (reply.kind === "error") {
 					replies.lastCame();
-					// A Device that went away mid-session: a network kind lets the
-					// run's policy wait for it and continue the harness session.
 					yield started
 						? {
 								type: "error",
@@ -266,8 +202,6 @@ export function remoteDevice(
 			await replies.close();
 		}
 		if (ended) return;
-		// The stream ended without its last event: cancelled here, or the
-		// Device went away. A network kind lets the run's policy wait for it.
 		const message = signal.aborted
 			? "The session was stopped."
 			: stopped(device.name);
@@ -304,7 +238,6 @@ export function remoteDevice(
 		} finally {
 			await replies.close();
 		}
-		// Killed by a stop here, or the Device went away.
 		yield {
 			type: "exit",
 			exitCode: null,
@@ -357,7 +290,6 @@ export function remoteDevice(
 				};
 			}
 		},
-		/** A web request on that Device. One that went away is a network failure: the step waits for it. */
 		async request(input): Promise<WebRequestResult> {
 			const { signal, ...rest } = input;
 			try {
@@ -373,18 +305,11 @@ export function remoteDevice(
 				};
 			}
 		},
-		/** A file the run wrote in its folder on that Device. One that went away throws an `unavailable` refusal. */
 		readFile({ signal, ...input }) {
 			return once<ReadFileResult>({ kind: "readFile", input }, signal);
 		},
 		decide,
 		worktree: (run) => once<Worktree>({ kind: "worktree", run }),
-		/**
-		 * The run's copy there, made again when it is gone. A call that did
-		 * not reach the Device leaves the copy as it is, and the step works.
-		 * The Device's own answer (git could not make the copy, a `conflict`)
-		 * fails the step.
-		 */
 		async restoreWorktree(input) {
 			try {
 				return await once<RestoredWorktree | null>({

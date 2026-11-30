@@ -8,16 +8,7 @@ import { nightRangeSchema, timeZoneSchema } from "./measure-schemas";
 import { spaceSpendSchema } from "./spend-schemas";
 import { dashboardSummarySchema } from "./summary-schemas";
 
-/**
- * The dashboard's numbers, computed from the runs here, so the web app and
- * the phone show the same ones without loading every run.
- */
 export const dashboard = {
-	/**
-	 * Over the session's Space, over one project in it (`projectId`), or over
-	 * every Space the Person is in (`everySpace`). One project is in one
-	 * Space, so `everySpace` does nothing with `projectId`.
-	 */
 	summary: protectedProcedure
 		.route({
 			summary:
@@ -56,12 +47,6 @@ export const dashboard = {
 				...read,
 			});
 		}),
-	/**
-	 * Before and after for one flow of a project over the last `nights`
-	 * days: the effect of its last change, the days against the days
-	 * before, the kept notes that reached the flow in those days, and the
-	 * next changes to try.
-	 */
 	changes: protectedProcedure
 		.route({
 			summary:
@@ -78,8 +63,6 @@ export const dashboard = {
 		)
 		.handler(async ({ context, input }) => {
 			const { projectId } = input;
-			// The kept notes of a project of this Space only: the knowledge
-			// checks no Space itself.
 			const here = (await context.space.listProjects()).some(
 				(project) => project.id === projectId,
 			);
@@ -93,7 +76,6 @@ export const dashboard = {
 				notes: here ? await context.knowledge.noteMoments({ projectId }) : [],
 			});
 		}),
-	/** The Spend page of the session's Space. */
 	spend: protectedProcedure
 		.route({
 			summary:

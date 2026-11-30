@@ -14,16 +14,9 @@ import { spawnCommand } from "../device/command";
 import type { ServiceHold, ServiceSpec } from "../log";
 import { createServiceKeeper, type ServiceKeeper } from "./keeper";
 
-/**
- * The service keeper with real processes: a small Bun web server that
- * runs in the background, a probe that waits for it, and the stops. A
- * second lasts 20 ms here, so `timeoutMinutes: 1` is 1.2 s.
- */
-
 const SECOND_MS = 20;
 const BUN = process.execPath;
 
-/** This computer as a Device that only runs commands. */
 const device = {
 	id: "this",
 	name: "This computer",
@@ -31,7 +24,6 @@ const device = {
 } as unknown as Device;
 
 let dir: string;
-/** The process groups the test started. A test that fails before its stop leaves its server running. */
 let groups: number[];
 beforeEach(() => {
 	dir = mkdtempSync(join(tmpdir(), "nightshift-service-"));
@@ -42,17 +34,11 @@ afterEach(async () => {
 	for (const group of groups) {
 		try {
 			process.kill(-group, "SIGKILL");
-		} catch {
-			// It stopped already.
-		}
+		} catch {}
 	}
 	rmSync(dir, { recursive: true, force: true });
 });
 
-/**
- * Listens on `$PORT` (0: any free port), writes the port to `port` and
- * says so on stdout. Stops on SIGTERM and writes `stopped` then.
- */
 const SERVER = `
 const server = Bun.serve({ port: Number(process.env.PORT ?? 0), hostname: "127.0.0.1", fetch: () => new Response("ok") });
 require("node:fs").writeFileSync("port", String(server.port));
@@ -61,7 +47,6 @@ process.on("SIGTERM", () => { require("node:fs").writeFileSync("stopped", "yes")
 setInterval(() => {}, 1000);
 `;
 
-/** Ready when the server answers; writes its address to `$NS_OUTPUT`. */
 const READY_COMMAND = `"${BUN}" -e 'const p = require("node:fs").readFileSync("port", "utf8"); const r = await fetch("http://127.0.0.1:" + p); if (!r.ok) process.exit(1); require("node:fs").writeFileSync(process.env.NS_OUTPUT, JSON.stringify({ url: "http://127.0.0.1:" + p }));'`;
 
 function keeper(): ServiceKeeper {
@@ -78,7 +63,6 @@ const spec = (extra: Partial<ServiceSpec> = {}): ServiceSpec => ({
 	...extra,
 });
 
-/** A free port on this computer, for a server that listens on a known one. */
 function freePort(): number {
 	const probe = Bun.serve({
 		port: 0,
@@ -146,9 +130,6 @@ const hold = (
 describe("bringUp", () => {
 	test("given a server that starts, when its ready command answers, then the service is ready with the command's data and its log", async () => {
 		const services = keeper();
-		// The server answers before its line is in the log: the two come to
-		// the keeper on their own paths. The tail of "ready" is the log at
-		// that moment. So this probe is ready only once the log has the line.
 		const { result, started, logPath } = bringUp(
 			services,
 			spec({
@@ -274,7 +255,6 @@ describe("stop", () => {
 		await result;
 		const port = readFileSync(join(dir, "port"), "utf8");
 
-		// The daemon restarted: this keeper knows the service from the log only.
 		await keeper().stop("run-1", [
 			{ service: hold(spec(), started[0] as Started, logPath), device },
 		]);

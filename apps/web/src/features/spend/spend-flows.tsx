@@ -23,20 +23,11 @@ import { SavingActions } from "./ways-to-save";
 const GRID =
 	"grid grid-cols-[1.25rem_minmax(9rem,1fr)_minmax(9rem,13.75rem)_4.5rem_5.5rem] items-center gap-4 px-3";
 
-/**
- * Each flow that cost money over the page's range, the most spend first:
- * what its runs cost against a usual run of that flow, what it spent and
- * what a change could save. The colour of a strip says how steady the
- * cost is, and the legend under the list names each colour. A row opens in place:
- * what each step costs, and the ways to save on that flow. The flows that
- * cost nothing share one row, and so do the quick runs.
- */
 export function SpendFlows({
 	days,
 	projectName,
 }: {
 	days: SpendDays;
-	/** Undefined for a project that is gone. */
 	projectName: (projectId: string) => string | undefined;
 }) {
 	const [openKey, setOpenKey] = useState<string>();
@@ -171,7 +162,6 @@ function Saves({ usd }: { usd: number }) {
 	);
 }
 
-/** A row that does not open: the quick runs, or the flows that cost nothing. */
 function PlainRow({
 	title,
 	sub,
@@ -194,10 +184,6 @@ function PlainRow({
 	);
 }
 
-/**
- * The opened row: what each step of the flow costs per run, the dearest
- * first, then the ways to save on this flow, and the way to the flow.
- */
 function FlowDetail({
 	flow,
 	savings,
@@ -289,7 +275,6 @@ function FlowDetail({
 	);
 }
 
-/** What stands out on a step: it worked more than once a run, or one run cost far more. */
 function stepNote(step: SpendFlow["steps"][number]): string | null {
 	const notes = [
 		step.timesPerRun >= 1.5

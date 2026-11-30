@@ -17,27 +17,16 @@ import type { Projects } from "./projects";
 import { namesOf } from "./read";
 import { listKeptValues, resetKeptValue } from "./variables";
 
-/**
- * The flows block of the engine's composition (`wire.ts`): the flows and
- * schedules of every project in its flow document (`flows/store/`),
- * and the moves of flows (`flows/transfer/`): a Person's export, import and
- * copy. It comes after the projects block
- * (`wire-projects.ts`), whose `projects` it takes.
- *
- * It gives `projectFlows` (with the merge of Personal) and `transfer`.
- */
 export function wireEngineFlows(deps: {
 	log: RunLog;
 	flowDocuments: FlowDocuments;
 	projects: Pick<Projects, "find">;
-	/** The engine is ready: a Person's verb waits for it. Made after this block. */
 	ready: () => Promise<unknown>;
 	options: Pick<EngineOptions, "usage">;
 	now(): number;
 	access: Pick<Access, "openSpace">;
 }) {
 	const { log: runLog, flowDocuments, projects, now } = deps;
-	/** The flows and schedules of every project: its flow document (ADR 2). */
 	const { merges, ...stored } = wireStore({
 		documents: flowDocuments,
 		project: (projectId) => projects.find(projectId),
@@ -58,7 +47,6 @@ export function wireEngineFlows(deps: {
 		flows: stored,
 		...(usage ? { usage } : {}),
 	});
-	/** The flows of every project, and the merge of one Project's flows into another's (the merge of Personal). */
 	const projectFlows = {
 		...stored,
 		planMerge: (
@@ -89,16 +77,6 @@ export function wireEngineFlows(deps: {
 	return { projectFlows, transfer };
 }
 
-/**
- * The flows part of the Space view (`space.ts`): what a Person does with
- * the flows of a Space (`flows/editing/`, bound here once), and the
- * `SpaceFlows` of each Space over it and the moves (`transfer`). It comes
- * after `ready`, which each use case waits for before it checks the
- * project's Space.
- *
- * It gives `flows` (the `SpaceFlows` of a Space for an actor) and
- * `editing` (the kept values and the node memory).
- */
 export function wireEngineSpaceFlows(deps: {
 	db: Database;
 	ready: Promise<unknown>;

@@ -5,11 +5,6 @@ import { AppearanceSection } from "./appearance-section";
 import { NotificationSections } from "./notification-sections";
 import { ThisPhoneSection } from "./this-phone-section";
 
-/**
- * Settings, as a native grouped list (the Settings app of the phone): who
- * is signed in to which Host, notifications on this phone, what Night
- * Shift tells you about, quiet hours, the appearance, and this phone.
- */
 export function SettingsScreen() {
 	return (
 		<NativeList>

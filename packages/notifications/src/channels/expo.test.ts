@@ -9,12 +9,6 @@ import {
 } from "./expo";
 import type { PushTarget } from "./push-target";
 
-/**
- * The Expo Push channel against a fake Expo service: what each kind of
- * message looks like, the lock-screen category, the withdraw push, and
- * the receipts that make a target gone.
- */
-
 const TOKEN = "ExponentPushToken[phone-1]";
 const OTHER = "ExponentPushToken[phone-2]";
 const MINUTE = 60_000;
@@ -304,7 +298,6 @@ describe("gone", () => {
 			["ticket-1", "ticket-2"],
 			["ticket-3"],
 		]);
-		// No receipt yet: the tickets wait for the next check.
 		expect(channel.pendingReceipts()).toBe(4);
 	});
 

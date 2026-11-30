@@ -23,13 +23,6 @@ import {
 	spaceDeviceViewSchema,
 } from "./schemas";
 
-/**
- * Devices: this computer's own (its Hosts, "Be a Host"), and on a Host the
- * Person's paired Devices. A Person sees and removes their own Devices
- * only; approving a code binds it to the Person who entered it. The work
- * relay that a paired Device calls under `devices` is the Host's router
- * (`hostPeer`).
- */
 const mergeInput = z
 	.object({ join: z.array(z.string().min(1).max(64)).max(1_000).optional() })
 	.default({});
@@ -47,11 +40,6 @@ export const devices = {
 				owner: ownsThisComputer(context),
 			}),
 		),
-	/**
-	 * The owner's other Devices, as this computer knows them from their
-	 * documents: their profiles and secret names, read-only. Change them
-	 * on that Device.
-	 */
 	others: ownerProcedure
 		.route({
 			summary:
@@ -59,12 +47,6 @@ export const devices = {
 		})
 		.output(output(z.array(otherDeviceViewSchema)))
 		.handler(({ context }) => context.devices.others(context.session.user.id)),
-	/**
-	 * Asks another of the owner's devices to move a secret saved there to
-	 * their Personal secrets, or to remove it (ADR 13, decision 7). That
-	 * device does it with its own value: the value never passes through
-	 * this computer. Refused while that device is offline.
-	 */
 	moveSecret: ownerProcedure
 		.route({
 			summary:
@@ -83,10 +65,6 @@ export const devices = {
 				to: input.to,
 			}),
 		),
-	/**
-	 * The Devices of the session's Space, as every Member sees them: name,
-	 * online, Clones of its Projects, offered profiles. Nothing else.
-	 */
 	space: protectedProcedure
 		.route({
 			summary:
@@ -96,7 +74,6 @@ export const devices = {
 		.handler(({ context }) =>
 			context.offers.spaceDevices(context.spaceId, context.session.user.id),
 		),
-	/** Shows the device that waits with this code, and holds the code for the Person. */
 	review: protectedProcedure
 		.route({
 			summary:
@@ -127,7 +104,6 @@ export const devices = {
 		.handler(({ context, input }) =>
 			context.devices.deny(context.access.headers, input.userCode),
 		),
-	/** Removes a Device's access to this computer. */
 	revoke: protectedProcedure
 		.route({
 			summary:
@@ -138,7 +114,6 @@ export const devices = {
 		.handler(({ context, input }) =>
 			context.devices.revoke(context.session.user.id, input.deviceId),
 		),
-	/** Removes a Device whose access is gone from this computer's list, for good. */
 	forget: protectedProcedure
 		.route({
 			summary:
@@ -149,11 +124,6 @@ export const devices = {
 		.handler(({ context, input }) =>
 			context.devices.forget(context.session.user.id, input.deviceId),
 		),
-	/**
-	 * Your phones on the Host of the session's Space: this computer's own
-	 * when it keeps the Space, else the Host's, asked over this computer's
-	 * link. The link is its owner's: another Person gets none through it.
-	 */
 	phones: protectedProcedure
 		.route({ summary: "Lists your phones on the Host of the Space." })
 		.output(output(z.array(phoneSchema)))
@@ -166,7 +136,6 @@ export const devices = {
 			}
 			return ownsThisComputer(context) ? context.devices.phonesAt(hostId) : [];
 		}),
-	/** Signs out one of your phones on the Host of the session's Space. */
 	removePhone: protectedProcedure
 		.route({
 			summary: "Signs out one of your phones on the Host of the Space.",
@@ -187,17 +156,7 @@ export const devices = {
 			}
 			await context.devices.removePhoneAt(hostId, input.id);
 		}),
-	/**
-	 * The merge of this computer's Personal into its home Host's (ADR 1):
-	 * one Space named "Personal", which the Host keeps. `join`: the
-	 * projects to move into the project of a shared Space with their
-	 * remote. Without it, they stay apart in Personal.
-	 */
 	merge: {
-		/**
-		 * A Device that joined before the merge existed, or a merge that
-		 * stopped: Personal waits for the person to merge it.
-		 */
 		pending: ownerProcedure
 			.route({
 				summary:
@@ -222,12 +181,6 @@ export const devices = {
 			.output(output(mergeResultSchema))
 			.handler(({ context, input }) => context.devices.merge(input)),
 	},
-	/**
-	 * This computer leaves its home Host (`nightshift leave`, ADR 1): the
-	 * Host removes its access, and Personal splits off the Host's with the
-	 * projects this computer has and the runs it walked. The Host keeps
-	 * everything.
-	 */
 	leave: ownerProcedure
 		.route({
 			summary:
@@ -235,11 +188,6 @@ export const devices = {
 		})
 		.output(output(leaveResultSchema))
 		.handler(({ context }) => context.devices.leave()),
-	/**
-	 * Pairs this computer with a Host (`nightshift join`): yields the code to
-	 * approve there, then the Host once it is approved. After a home Host,
-	 * this computer's Personal merges into the Host's, and it yields how.
-	 */
 	join: ownerProcedure
 		.route({
 			summary:

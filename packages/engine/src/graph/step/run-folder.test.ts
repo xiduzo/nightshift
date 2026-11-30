@@ -21,13 +21,6 @@ import {
 	testDevice,
 } from "../../testing/test-support";
 
-/**
- * The step runner in a run of a project without a folder (ADR 22): a step
- * that works in a folder works in the run folder of its own Device. The
- * run's Device logs its folder, no Device hands its work on, and no step
- * takes a snapshot: a run folder has no git.
- */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -80,7 +73,6 @@ describe("a step in a run folder", () => {
 				[edge("e1", "here", "pass", "there")],
 			);
 			const h = await startRun(sandbox, flow, { runFolder: true });
-			// The plan names B, by its id.
 			const deviceNames = JSON.stringify({ b: "studio-b" });
 			await sandbox.db
 				.update(run)
@@ -116,7 +108,6 @@ describe("a step in a run folder", () => {
 			).toEqual([folderOf(sandbox.dataDir, h.runId), folderOf(other, h.runId)]);
 			expect(handOffs).toEqual([]);
 			expect(events.map((e) => e.type)).not.toContain("HandedOff");
-			// Only the run's Device logs its folder.
 			expect(payloads(events, "WorktreeCreated")).toHaveLength(1);
 		} finally {
 			await rm(other, { recursive: true, force: true });

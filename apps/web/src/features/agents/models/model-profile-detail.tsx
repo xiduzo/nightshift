@@ -1,5 +1,3 @@
-/** A Model Profile on the Agents page: the decider and the model that Decisions and Values decided by a model use. */
-
 import type { DeciderName } from "@nightshift/flows";
 import { Alert, AlertDescription } from "@nightshift/ui/components/alert";
 import {
@@ -53,9 +51,7 @@ type Draft = {
 	name: string;
 	description: string;
 	decider: DeciderName;
-	/** Empty: each node uses the decider's default model. */
 	model: string;
-	/** Where its server is (ADR 5). An empty base URL: the decider's default. */
 	address: AddressDraft;
 };
 
@@ -69,7 +65,6 @@ function draftFrom(profile: ModelProfileRow): Draft {
 	};
 }
 
-/** A new Model Profile: the decider new Decision nodes start on, its default model. */
 export function newModelProfileDraft(decider: DeciderName): Draft {
 	return {
 		name: "",
@@ -96,23 +91,18 @@ export function ModelProfileDetail({
 	onCancelNew,
 	onDirtyChange,
 }: {
-	/** The saved profile; null while adding one. */
 	profile: ModelProfileRow | null;
-	/** What a new profile starts as. */
 	initial: Draft;
 	profiles: ProfileRow[];
-	/** Gets the saved profile's id. */
 	onSaved: (id: string) => void;
 	onDeleted: () => void;
 	onCancelNew: () => void;
-	/** Unsaved changes, so the page can ask before it shows something else. */
 	onDirtyChange: (dirty: boolean) => void;
 }) {
 	const id = useId();
 	const saved = profile ? draftFrom(profile) : initial;
 	const [draft, setDraft] = useState<Draft>(saved);
 	const [deleting, setDeleting] = useState(false);
-	/** The models the address listed in its last test. */
 	const [listedAt, setListedAt] = useState<string[]>([]);
 	const deciders = useQuery(deciderQueries.list());
 	const decider = deciders.data?.find((d) => d.name === draft.decider);
@@ -162,10 +152,6 @@ export function ModelProfileDetail({
 			? `${decider.defaultModel} to decide, ${decider.value.defaultModel} to make a value`
 			: decider.defaultModel
 		: "";
-	/**
-	 * The saved model of a profile on Ollama on this computer: the page
-	 * offers its download. A draft that changes waits for its save.
-	 */
 	const localModel =
 		profile?.decider === "ollama" && !profile.address && !dirty
 			? profile.model?.trim() || decider?.defaultModel
@@ -281,7 +267,6 @@ export function ModelProfileDetail({
 						value={draft.decider}
 						onValueChange={(next) => {
 							const to = next as DeciderName;
-							// A model belongs to its decider: the new one starts on its default.
 							if (to !== draft.decider) {
 								set({ decider: to, model: "" });
 								setListedAt([]);

@@ -14,12 +14,6 @@ import { formatDateTime, formatSize } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
 import { runFilePath } from "./run-file-path";
 
-/**
- * The files a run of a project without a folder wrote, by path. Each opens
- * in a new tab or downloads. Under them: when Night Shift removes them.
- * When they are not here: when they were removed, or which computer has
- * them.
- */
 export function RunFilesList({
 	run,
 	files,

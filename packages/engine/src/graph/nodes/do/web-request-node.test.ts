@@ -28,17 +28,7 @@ import {
 } from "../../../testing/test-support";
 import { jsonBody, retryAfterOf } from "./web-request";
 
-/**
- * The Web request node and the Wait for a URL on the compiled graph,
- * against a real local server: the answer as outputs, a 404 as `fail`, a
- * 429 that waits until its Retry-After and asks again, the secrets that
- * only the node's own text fills, and a Wait that asks a URL until it
- * answers.
- */
-
-/** What the server answers, per path; a test sets them. */
 let answers: Record<string, Response[]> = {};
-/** What the server got, per path. */
 let got: { path: string; headers: Headers; body: string }[] = [];
 let server: ReturnType<typeof Bun.serve>;
 
@@ -324,7 +314,6 @@ describe("the Web request node", () => {
 		expect(got[0]?.headers.get("authorization")).toBe("Bearer tok-123");
 		expect(JSON.parse(got[0]?.body ?? "")).toEqual({
 			token: "tok-123",
-			// The rendered value stays as it was: it is never filled.
 			// biome-ignore lint/suspicious/noTemplateCurlyInString: the text the server got.
 			note: "${API_TOKEN}",
 		});

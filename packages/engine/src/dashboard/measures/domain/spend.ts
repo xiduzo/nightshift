@@ -16,45 +16,18 @@ import {
 } from "./spend-types";
 import { hasEnded, spreadOf } from "./stats";
 
-/**
- * The Spend page (docs/research/dashboards-2026-11.md, Q9): what the runs
- * of a Space cost, how steady the cost of each flow is, and where a
- * change saves money. All of it is read from the runs. Nobody sets a
- * threshold: a flow's usual run is the median of its own finished runs.
- *
- * A run counts under its own flow. What a Subflow cost is in the run that
- * called it, so the flows add up to the total. A test run counts in the
- * spend only: not in a usual run, and not in a way to save.
- *
- * What Night Shift's own agents cost for their answers is its own line
- * (`help`): it is in no run, so it is in no total of the runs.
- */
-
-/** Fewer finished runs with a known cost: the flow has no steadiness yet. */
 const STEADINESS_MIN_RUNS = 3;
-/** Steady: the middle half of the runs stay this share around a usual run. */
 const STEADY_SHARE = 0.2;
-/** Steady: no run costs over this many times a usual run. */
 const STEADY_MAX = 2;
-/** Unsteady: a quarter of the runs cost over this many times a usual run. */
 const UNSTEADY_Q3 = 2;
-/** Unsteady: one run costs over this many times a usual run. */
 const UNSTEADY_MAX = 4;
-/** A run is costly when it cost over this many times a usual run. */
 const COSTLY_FACTOR = 2;
-/** Fewer finished runs with a known cost: no run is costly yet. */
 const COSTLY_MIN_RUNS = 5;
-/** Fewer runs with nothing to do: bad luck, not a way to save. */
 const NOTHING_MIN_RUNS = 2;
-/** The steps a flow's row carries. */
 const STEP_ROWS = 8;
 
 type Placed = { run: RunIn; day: number };
 
-/**
- * How steady the runs in `usual` are against a usual one: what they cost,
- * or how long they work. Null with too few of them.
- */
 export function steadinessOf(usual: Spread | null): CostSteadiness | null {
 	if (!usual || usual.count < STEADINESS_MIN_RUNS || usual.median <= 0) {
 		return null;
@@ -70,7 +43,6 @@ export function steadinessOf(usual: Spread | null): CostSteadiness | null {
 		: "varies";
 }
 
-/** What each node of a run cost and how often its work landed, by `<via>/<nodeId>`. */
 function nodeCosts(
 	run: RunIn,
 ): Map<string, { nodeId: string; via?: string; cost: number; landed: number }> {
@@ -95,7 +67,6 @@ function nodeCosts(
 
 type StepTally = SpendStep & { total: number; landed: number };
 
-/** What each step cost over `runs`, per run: the same shape as a flow's row carries. */
 function stepTallies(runs: readonly RunIn[]): Map<string, StepTally> {
 	const steps = new Map<string, StepTally>();
 	for (const run of runs) {
@@ -123,7 +94,6 @@ function stepTallies(runs: readonly RunIn[]): Map<string, StepTally> {
 	return steps;
 }
 
-/** The steps that cost money, the most per run first. */
 function stepRows(runs: readonly RunIn[]): SpendStep[] {
 	return [...stepTallies(runs).values()]
 		.filter((step) => step.most > 0)
@@ -132,10 +102,6 @@ function stepRows(runs: readonly RunIn[]): SpendStep[] {
 		.map(({ total: _total, landed: _landed, ...step }) => step);
 }
 
-/**
- * The step of the costly runs that cost the most above what it costs in
- * the other runs. Undefined when no step explains it.
- */
 function costlyStep(
 	costly: readonly RunIn[],
 	others: readonly RunIn[],
@@ -153,7 +119,6 @@ function costlyStep(
 	return { nodeId, ...(via !== undefined ? { via } : {}) };
 }
 
-/** One flow over the days, its ways to save, and what each run of them saves. */
 function flowSpend(
 	projectId: string,
 	flow: string,
@@ -238,7 +203,6 @@ function flowSpend(
 	};
 }
 
-/** What the answers cost together, and per agent that answered, the most cost first. */
 export function helpSpend(answers: readonly AnswerCostIn[]): HelpSpend {
 	const agents = HELP_AGENTS.map((agent) => {
 		const own = answers.filter((answer) => answer.agent === agent);
@@ -252,12 +216,10 @@ export function helpSpend(answers: readonly AnswerCostIn[]): HelpSpend {
 		total: agents.reduce((sum, agent) => sum + agent.costUsd, 0),
 		answers: answers.length,
 		unknown: answers.filter((answer) => answer.costUsd === null).length,
-		// A stable sort: agents with the same cost keep the order of the list.
 		agents: agents.sort((a, b) => b.costUsd - a.costUsd),
 	};
 }
 
-/** The Spend page over the last `range` days. */
 function spendDays(
 	range: NightRange,
 	runs: readonly Placed[],
@@ -322,10 +284,6 @@ function spendDays(
 	};
 }
 
-/**
- * The Spend page of `runs`, for each day range. `help`: what the answers
- * of Night Shift's own agents cost. Without it, help cost nothing.
- */
 export function summarizeSpend(
 	runs: readonly RunIn[],
 	options: { now: number; timeZone: string; help?: readonly AnswerCostIn[] },
@@ -335,7 +293,6 @@ export function summarizeSpend(
 		run,
 		day: dayStart(run.createdAt, timeZone),
 	}));
-	// The first day of this month on the reader's clock.
 	const month = lastDays(wall(now, timeZone).day, now, timeZone)[0] ?? now;
 	return {
 		at: now,

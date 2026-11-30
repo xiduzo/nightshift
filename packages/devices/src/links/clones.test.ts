@@ -20,7 +20,6 @@ afterEach(async () => {
 	await Promise.all([a.cleanup(), b.cleanup()]);
 });
 
-/** Tells the Host once, as a link that comes online and drops again does. */
 async function tellOnce(client: HostClient = paired.memory.client(paired.key)) {
 	const online = new AbortController();
 	const told = tellClones({
@@ -28,7 +27,6 @@ async function tellOnce(client: HostClient = paired.memory.client(paired.key)) {
 		projects: paired.device.projects,
 		deviceName: async () => "B",
 	})(client, online.signal);
-	// It says it, then waits while the link is online.
 	await Bun.sleep(50);
 	online.abort();
 	await told;
@@ -46,26 +44,22 @@ test("a Clone the Host missed heals when the link comes online, and one the Devi
 	await paired.projectOnDevice(projectId, { clone: true });
 	expect(await devicesWithClone(projectId)).toContain(b.deviceId);
 
-	// The Host lost it (an addClone that never landed).
 	await paired.host.projects.forgetDevice(b.deviceId);
 	expect(await devicesWithClone(projectId)).not.toContain(b.deviceId);
 	await tellOnce();
 	expect(await devicesWithClone(projectId)).toContain(b.deviceId);
 
-	// Again: nothing changes.
 	await tellOnce();
 	expect(
 		(await devicesWithClone(projectId)).filter((id) => id === b.deviceId),
 	).toHaveLength(1);
 
-	// The Device no longer has its folder.
 	await b.db.delete(clone).where(eq(clone.deviceId, b.deviceId));
 	await tellOnce();
 	expect(await devicesWithClone(projectId)).not.toContain(b.deviceId);
 });
 
 test("a Space where the person may not add projects is left alone; another failure throws, for the link to try again", async () => {
-	// The Host's answers come as the link hands them out: in this computer's words.
 	const forbidden = partialHostClient({
 		sync: {
 			setClones: () =>

@@ -60,13 +60,10 @@ import { cliToolMutations, cliToolQueries } from "../queries";
 import { LoginFields, LoginSection } from "./tool-login";
 import { gitOf, loginDraftOf, loginOf, loginProblem } from "./tool-login-draft";
 
-/** The program name only: what a shell types to run it. */
 const PROGRAM = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/;
 
-/** At most this many programs show in the list; typing narrows it. */
 const SHOWN = 50;
 
-/** Where the program is and its version, asked once and kept a while. */
 export function useCliToolCheck(name: string) {
 	return useQuery({
 		...cliToolQueries.check(name),
@@ -75,7 +72,6 @@ export function useCliToolCheck(name: string) {
 	});
 }
 
-/** The badge of a CLI tool: ready, not found, needs a secret, or checking. */
 export function CliToolCheckBadge({ tool }: { tool: CliTool }) {
 	const check = useCliToolCheck(tool.name);
 	if (check.error && !check.data) return <CheckBadge state="problem" />;
@@ -91,7 +87,6 @@ export function CliToolCheckBadge({ tool }: { tool: CliTool }) {
 	);
 }
 
-/** A CLI tool: a program on this computer that the agents may run. */
 export function CliToolDetail({
 	tool,
 	onEdit,
@@ -264,7 +259,6 @@ export function CliToolDetail({
 	);
 }
 
-/** Add a CLI tool (pick a program), or change the description of one. */
 export function CliToolDialog({
 	open,
 	onOpenChange,
@@ -274,9 +268,7 @@ export function CliToolDialog({
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	/** The tool to edit; null to add one. */
 	tool: CliTool | null;
-	/** The CLI tools that exist, which the list leaves out. */
 	taken: string[];
 	onSaved: (name: string) => void;
 }) {
@@ -309,7 +301,6 @@ function CliToolForm({
 }) {
 	const id = useId();
 	const [program, setProgram] = useState(tool?.program ?? tool?.name ?? "");
-	// A new tool is named after its program until the person names it.
 	const [name, setName] = useState(tool?.name ?? "");
 	const [named, setNamed] = useState(tool !== null);
 	const [description, setDescription] = useState(tool?.description ?? "");
@@ -333,7 +324,6 @@ function CliToolForm({
 	const available = programs.data ?? [];
 	const query = trimmedProgram.toLowerCase();
 	const matches = available.filter((p) => p.toLowerCase().includes(query));
-	// The names that start with what was typed come first.
 	matches.sort(
 		(a, b) =>
 			Number(!a.toLowerCase().startsWith(query)) -

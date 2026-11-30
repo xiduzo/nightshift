@@ -16,16 +16,6 @@ import { AgentMenus, type AgentMenusProps } from "./agent-picker";
 
 const SEND_TITLE = "Send (Enter). Shift + Enter starts a new line.";
 
-/**
- * The message box of every place you prompt an agent: the chat, each
- * Suggest popover and Quick run (the AI Elements Prompt Input). A text box
- * over a row with Send. Enter sends, Shift+Enter starts a new line. While
- * the agent answers, Send becomes Stop. Send waits until there is
- * something to send. Each box says who answers in its row (the Model
- * Selector): a run its own agent, and the chat and Suggest one of Night
- * Shift's own agents, its default from Settings until the person picks
- * another one.
- */
 export function PromptInput({
 	value,
 	onValueChange,
@@ -47,23 +37,15 @@ export function PromptInput({
 	value: string;
 	onValueChange: (value: string) => void;
 	onSubmit: (value: string) => void;
-	/** The text box's name for a screen reader. */
 	label: string;
 	placeholder?: string;
-	/** A line under the box. `blockedBy` takes its place. */
 	hint?: string;
-	/** Why the person cannot send now, or null when they can. */
 	blockedBy?: string | null;
-	/** The agent answers now: Send becomes Stop. */
 	answering?: boolean;
 	onStop?: () => void;
-	/** An empty message sends too: the agent chooses. */
 	allowEmpty?: boolean;
-	/** Words on Send. Without them, Send is an arrow. */
 	submitLabel?: string;
-	/** Which agent does the work, as profile, model and effort menus, first in the row under the text. */
 	agent?: AgentMenusProps;
-	/** More menus in that row, after the agent's and before Send. */
 	tools?: ReactNode;
 	autoFocus?: boolean;
 	className?: string;
@@ -97,7 +79,6 @@ export function PromptInput({
 						className={cn("max-h-40 min-h-16 text-sm", textareaClassName)}
 						onChange={(event) => onValueChange(event.target.value)}
 						onKeyDown={(event) => {
-							// Enter sends, Shift+Enter starts a new line. Not while an IME composes.
 							if (
 								event.key !== "Enter" ||
 								event.shiftKey ||

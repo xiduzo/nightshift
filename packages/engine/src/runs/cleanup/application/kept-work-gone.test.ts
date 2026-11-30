@@ -50,7 +50,6 @@ describe("keptWorkGone", () => {
 			expired: ["refs/nightshift/kept/back-run/copy"],
 		});
 		expect(await keptWorkGone(ports)(run)).toBe(KEPT_WORK_GONE);
-		// A rerun made the copy from origin, and its work was merged: nothing to keep.
 		await ports.removalLog.removed({
 			...removal,
 			runId: run.id,

@@ -29,27 +29,16 @@ import { startPairing } from "./application/start-pairing";
 import { createDeviceVersions } from "./domain/host";
 import { createPendingPairings, type PendingPairings } from "./domain/pending";
 
-/**
- * The wiring of host: the one place that binds pairing, Device keys,
- * presence and keyed-call admission to their ports.
- */
-
-/** What the package gives host: auth, the registry, this computer, the relay. */
 export type HostDeps = {
 	auth: Auth;
 	db: Database;
 	registry: DeviceRegistry;
 	settings: SettingsStore;
 	self: { id: string; name: string };
-	/** The UI's Devices page, where a Person enters a code. */
 	devicesPage: string;
-	/** The SHA-256 fingerprint of the certificate this daemon serves itself. */
 	fingerprint: string | null;
-	/** Ends the Device's open connections to the relay. */
 	disconnect(deviceId: string): void;
-	/** Removes a Device's Clones from the Space documents this Host keeps. */
 	forgetClones(deviceId: string): Promise<void>;
-	/** The pairings in progress of the Host before a reload. Default: none. */
 	pending?: PendingPairings;
 	now?: () => number;
 };
@@ -79,10 +68,6 @@ const refusal = (
 	named: { hostId: string } | null,
 ) => new ORPCError(code, { message, ...(named ? { data: named } : {}) });
 
-/**
- * This computer as a Host: pairing, Device keys, presence, and the
- * admission of a keyed call.
- */
 export type Host = ReturnType<typeof wireHost>;
 
 export function wireHost(deps: HostDeps) {
@@ -149,13 +134,10 @@ export function wireHost(deps: HostDeps) {
 				roles,
 				codes: keyedCallCodes(
 					deps.self.id,
-					// Its own id, and only to a call that means this Host: a Host
-					// tells no one else which Host it is.
 					askedHost === deps.self.id ? { hostId: deps.self.id } : null,
 				),
 				versions,
 			})({ key, need, version }),
-		/** How the version of a Device's last call compares with this Host's. Null: the same, or it did not call. */
 		versionOf: (deviceId: string) => versions.of(deviceId),
 		keyOf: readBearerKey({ keys, bearerOf: bearerDeviceKey }),
 		syncKey: readSyncKey({

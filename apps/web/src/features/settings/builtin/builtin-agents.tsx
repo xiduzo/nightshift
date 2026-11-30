@@ -1,8 +1,3 @@
-/**
- * Night Shift's agents: a table with who answers for each, and the page of
- * one agent. A pick saves at once in the settings of this computer. An
- * agent with nothing saved shows what this computer uses now.
- */
 import {
 	BUILTIN_AGENTS,
 	type BuiltinAgent,
@@ -40,11 +35,6 @@ import {
 	TAKES_LABEL,
 } from "./builtin-answer";
 
-/**
- * The saved answers of Night Shift's agents, who answers for each now, and
- * the save of one answer. The record is saved whole: an agent without an
- * entry follows this computer.
- */
 function useBuiltinAnswers() {
 	const queryClient = useQueryClient();
 	const settings = useQuery(settingsQueries.get());
@@ -52,13 +42,10 @@ function useBuiltinAnswers() {
 	const saveNow = useSaveNow();
 	return {
 		ready: settings.data !== undefined && !status.isPending,
-		/** Who answers now did not load. */
 		failed: status.isError && status.data === undefined,
 		saved: (id: BuiltinAgentId) => settings.data?.values.builtinAgents[id],
 		status: (id: BuiltinAgentId) => status.data?.find((item) => item.id === id),
-		/** Saves who answers for `id`. Null: back to this computer's choice. */
 		set: (id: BuiltinAgentId, answer: BuiltinAnswer | null) => {
-			// The newest record: a pick right after another keeps the first.
 			const now =
 				queryClient.getQueryData<SettingsView>(settingsQueries.get().queryKey)
 					?.values.builtinAgents ?? {};
@@ -73,7 +60,6 @@ function useBuiltinAnswers() {
 
 type BuiltinAnswers = ReturnType<typeof useBuiltinAnswers>;
 
-/** Who answers for one of Night Shift's agents, and the way back to this computer's choice. */
 function BuiltinAnswerPicker({
 	agent,
 	answers,
@@ -91,7 +77,6 @@ function BuiltinAnswerPicker({
 		<>
 			<PickerFrame>
 				{agentPicker({
-					// An agent that works in turns needs a harness that takes Night Shift's tools, as the chat does.
 					purpose: agent.takes === "agent-with-tools" ? "chat" : "suggest",
 					choice: shown.agent,
 					onChoiceChange: (choice) => {
@@ -116,7 +101,6 @@ function BuiltinAnswerPicker({
 									label: "Models",
 									options: modelOptions,
 									value: shown.model,
-									// The picker clears the model before it gives an agent: the agent saves then.
 									onPick: (value) => {
 										const answer = value ? answerOfModel(value) : null;
 										if (answer) answers.set(agent.id, answer);
@@ -145,13 +129,11 @@ function BuiltinAnswerPicker({
 	);
 }
 
-/** Whether something answers for the agent now. */
 function BuiltinState({
 	status,
 	failed,
 }: {
 	status: BuiltinStatus | undefined;
-	/** The state did not load. */
 	failed: boolean;
 }) {
 	if (failed) {
@@ -171,7 +153,6 @@ function BuiltinState({
 	);
 }
 
-/** Night Shift's agents: who answers for each, and whether it can. A name opens the page of its agent. */
 export function BuiltinAgentsTable({
 	agentPicker,
 }: {
@@ -211,7 +192,6 @@ export function BuiltinAgentsTable({
 	);
 }
 
-/** The page of one of Night Shift's agents: who answers, the most it spends, and what it does. */
 export function BuiltinAgentDetail({
 	agent,
 	agentPicker,

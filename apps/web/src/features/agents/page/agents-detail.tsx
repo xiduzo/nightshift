@@ -1,4 +1,3 @@
-/** The detail of a page of the agents: the profile, harness, tool or device you picked. */
 import type { CustomAgent } from "@nightshift/flows";
 import {
 	Empty,
@@ -31,7 +30,6 @@ type PageData = {
 	connections: ConnectionList["connections"];
 	cliTools: CliTool[];
 	settings: SettingsView | undefined;
-	/** Your other devices, read-only here. */
 	otherDevices: OtherDevice[];
 };
 
@@ -47,9 +45,7 @@ export function Detail({
 	data,
 }: {
 	selection: Selection;
-	/** Asks first when the profile form has unsaved changes. */
 	onSelect: (selection: Selection | null) => void;
-	/** Goes at once: after a save, a delete or a cancel. */
 	onGo: (selection: Selection | null) => void;
 	onDirtyChange: (dirty: boolean) => void;
 	onEditTool: (connection: Connection) => void;
@@ -59,7 +55,6 @@ export function Detail({
 	data: PageData;
 }) {
 	const added = data.harnesses.filter((h) => h.added);
-	// The tools and harnesses list the profiles that use them by name.
 	const openProfile = (name: string) => {
 		const found = data.profiles.find((p) => p.name === name);
 		if (found) onSelect({ kind: "profile", id: found.id });

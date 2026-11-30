@@ -11,33 +11,17 @@ import {
 } from "@nightshift/flows";
 import { Refusal } from "@nightshift/refusal";
 
-/** A saved profile, as the profiles give it: its id never changes. */
 export type ProfileView = Profile & { id: string; updatedAt: number };
 
-/**
- * The edits of this computer's configuration that touch more than one of
- * its parts: a profile names connections and CLI tools, a rename or a
- * removal changes the profiles that name it, and the harnesses are
- * settings. Here is what two of them share. Each step checks, then writes, in
- * one fixed order. Each takes the parts it reads and writes as functions:
- * the use cases give their ports, and the guided setups give the stores.
- */
-
-/** The profiles, as an edit reads and saves them. */
 export type ProfileBook = {
 	get(id: string): ProfileView | null;
-	/** The profile with that name, as a flow names it. */
 	byName(name: string): ProfileView | null;
-	/** By name, then by id. */
 	list(): ProfileView[];
-	/** Adds a profile, or replaces the one of `id`. A rename keeps the id. */
 	save(input: Profile, id?: string): Promise<ProfileView>;
 };
 
-/** The connections or the CLI tools, as an edit asks whether one exists. */
 export type NamedTools = { get(name: string): unknown };
 
-/** The settings an edit of the harnesses reads and saves. */
 export type HarnessBook = {
 	current(): {
 		harnesses: HarnessName[];
@@ -74,7 +58,6 @@ export function harnessInUse(using: readonly string[], label: string): string {
 	return `The ${using.length === 1 ? "profile" : "profiles"} ${using.join(", ")} run on ${label}. Move ${using.length === 1 ? "it" : "them"} to another harness first.`;
 }
 
-/** The custom agent of that flow name on this computer, or undefined. */
 export function customAgentOf(
 	agents: readonly CustomAgent[],
 	name: string,
@@ -84,13 +67,6 @@ export function customAgentOf(
 		: undefined;
 }
 
-/**
- * Adds a profile, or changes or renames the one of `id`. A rename changes
- * the name only: the id stays. Refused when the name is taken, when the
- * profile of `id` is gone, when flows use the old name of a rename, or
- * when an Agent Profile names a connection or a CLI tool that does not
- * exist.
- */
 export async function saveProfile(
 	stores: {
 		connections: NamedTools;
@@ -128,7 +104,6 @@ export async function saveProfile(
 	return stores.profiles.save(profile, id);
 }
 
-/** Saves every Agent Profile that `pick` changes, in the order of the list. */
 export async function rewriteProfiles(
 	profiles: Pick<ProfileBook, "list" | "save">,
 	pick: (profile: AgentProfile) => Partial<AgentProfile> | null,
@@ -142,7 +117,6 @@ export async function rewriteProfiles(
 	}
 }
 
-/** Adds a built-in harness. Nothing changes when it is added already. */
 export async function addHarness(
 	stores: { settings: HarnessBook },
 	harness: HarnessName,
@@ -152,12 +126,6 @@ export async function addHarness(
 	await stores.settings.save({ harnesses: [...added, harness] });
 }
 
-/**
- * Adds the harness, and an Agent Profile on it named after its program,
- * with the harness's default model and the night's permission mode. A
- * harness that has a profile keeps it: no second one is made. Setting up a
- * found program and the guided setup of an agent (ADR 25) both end here.
- */
 export async function agentProfileOn(
 	stores: {
 		settings: HarnessBook;
@@ -188,7 +156,6 @@ export function everyNameTaken(base: string): string {
 	return `Every profile name for ${base} is taken. Add the profile yourself.`;
 }
 
-/** A profile name from the program's file name (`claude`), with a number when it is taken. */
 export function freeProfileName(
 	profiles: Pick<ProfileBook, "byName">,
 	program: string,

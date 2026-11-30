@@ -55,7 +55,6 @@ describe("reportedLearnings", () => {
 			{ text: "One two", scope: "project" },
 			{ text: "Three.", scope: "flow" },
 			{ text: "4", scope: "node", node: "fix" },
-			// A scope it does not know is none: the caller gives the run's flow.
 			{ text: "5" },
 			{ text: `${"x".repeat(299)}…`, scope: "node" },
 		]);
@@ -79,7 +78,6 @@ describe("reportedLearnings", () => {
 					{ note: "Better.", scope: "flow", action: "replace", kept: id },
 					{ note: "It moved.", scope: "project", action: "retire", kept: id },
 					{ note: "New.", scope: "flow", action: "add", kept: id },
-					// With no id of a kept note: a new note, and no reason alone.
 					{ note: "Also new.", scope: "flow", action: "replace", kept: "x" },
 					{ note: "A reason.", scope: "project", action: "retire" },
 				],

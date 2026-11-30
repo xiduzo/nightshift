@@ -1,5 +1,3 @@
-/** Names and schemas generated from the Weaver registry. */
-
 export {
 	ATTR,
 	ERROR_TYPE,

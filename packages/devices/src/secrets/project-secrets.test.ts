@@ -30,13 +30,11 @@ import {
 import { KEY, secretsOf } from "./test-support";
 
 let sandbox: Sandbox;
-/** The Person who owns the sandbox's computer: an owner of its Space. */
 let ownerId: string;
 beforeEach(async () => {
 	sandbox = await createSandbox();
 	const [owner] = await sandbox.db.select().from(user);
 	ownerId = owner?.id as string;
-	// Ann may save Flows; Viv only reads; Olga and the stranger are no Members.
 	for (const [id, name, role] of [
 		["ann", "Ann", "member"],
 		["viv", "Viv", "viewer"],
@@ -86,7 +84,6 @@ afterEach(async () => {
 const kept = () =>
 	wireKept({ db: sandbox.db, secretsKey: KEY, now: () => 1_000 });
 
-/** A Device key of `deviceId`, for `personId`. */
 const keyOf = (deviceId: string, personId: string): DeviceKeyAccess => ({
 	keyId: `key-${deviceId}`,
 	deviceId,
@@ -94,7 +91,6 @@ const keyOf = (deviceId: string, personId: string): DeviceKeyAccess => ({
 	permissions: { sync: ["pull", "push"] },
 });
 
-/** A step of a run, as a Device asks for its Project's secrets. */
 const stepOf = (runId: string, projectId = "app") => ({
 	spaceId: sandbox.spaceId,
 	projectId,
@@ -125,7 +121,6 @@ describe("the store", () => {
 		});
 		const rows = await sandbox.db.select().from(projectSecret);
 		expect(JSON.stringify(rows)).not.toContain("postgres://");
-		// A row copied to another Project does not open there.
 		const [row] = rows.filter((r) => r.projectId === "app");
 		await sandbox.db.delete(projectSecret);
 		await sandbox.db.insert(projectSecret).values({
@@ -155,7 +150,6 @@ describe("the work hub knows which Device runs a step of which run now", () => {
 		const hub = createWorkHub();
 		const stop = new AbortController();
 		const taken = hub.take("laptop", stop.signal, [])[Symbol.asyncIterator]();
-		// The Device takes work: its stream is open before the call.
 		const next = taken.next();
 		const request: WorkRequest = {
 			...stepOf("run-app"),
@@ -202,7 +196,6 @@ describe("the placed Device takes the run from the request, never from the call"
 					input: {
 						command: "true",
 						cwd: "/wt",
-						// A Walker that names another run is not believed.
 						run: stepOf("run-site", "site"),
 					},
 				},
@@ -210,7 +203,6 @@ describe("the placed Device takes the run from the request, never from the call"
 			new AbortController().signal,
 		);
 		for await (const _ of replies) {
-			// Drained.
 		}
 		const before = serveWork(
 			device,
@@ -229,7 +221,6 @@ describe("the placed Device takes the run from the request, never from the call"
 			new AbortController().signal,
 		);
 		for await (const _ of before) {
-			// Drained.
 		}
 		expect(seen).toEqual([stepOf("run-app"), undefined]);
 	});
@@ -254,7 +245,6 @@ describe("the Device's half", () => {
 		expect(await projects.values(stepOf("run-app"), ["DB_URL"])).toEqual({
 			DB_URL: "postgres://x",
 		});
-		// A run of another Project gets none of these.
 		await expect(
 			projects.values(stepOf("run-site"), ["DB_URL"]),
 		).rejects.toThrow(NOT_YOUR_STEP);
@@ -272,7 +262,6 @@ describe("the Device's half", () => {
 		const host = inMemoryHost({
 			exchange: {} as HostExchange,
 			hello: () => Promise.reject(new Error("No hello in this test.")),
-			// The Host admits the laptop as paired here, of a Member of the Space.
 			admit: admitEvery({ roles: { [sandbox.spaceId]: "member" } }),
 			projectSecrets: secretsOf({
 				db: hostSandbox.db,
@@ -285,7 +274,6 @@ describe("the Device's half", () => {
 		});
 		const client = host.client(keyOf("laptop", "ann"));
 		const projects = secretsOf({
-			// This Device's own records: the Host keeps the Space.
 			db: hostSandbox.db,
 			places: placesOn(hostSandbox.db),
 			hostOf: async () => "host",
@@ -295,16 +283,13 @@ describe("the Device's half", () => {
 		const app = { spaceId: sandbox.spaceId, projectId: "app" };
 		await projects.set(app, "DB_URL", "postgres://x", "local-ann");
 		expect(await hostStore.values("app")).toEqual({ DB_URL: "postgres://x" });
-		// Set by the key's Person, as the Host knows them.
 		expect((await projects.list(app, "local-ann"))[0]?.setBy).toEqual({
 			id: "ann",
 			name: "Ann",
 		});
-		// Someone else on this computer does not act through its key.
 		await expect(projects.set(app, "DB_URL", "y", "viv")).rejects.toThrow(
 			OWNER_ONLY,
 		);
-		// A step gets values only while it runs here, as the Host sees it.
 		await expect(projects.values(stepOf("run-app"))).rejects.toThrow(
 			NOT_YOUR_STEP,
 		);
@@ -312,9 +297,7 @@ describe("the Device's half", () => {
 		expect(await projects.values(stepOf("run-app"))).toEqual({
 			DB_URL: "postgres://x",
 		});
-		// This computer keeps none of them: the kept values are the Host's.
 		expect(await projects.kept(app)).toEqual([]);
-		// A Space's secrets go the same way, and a step reads them with the Project's.
 		const spaceId = sandbox.spaceId;
 		await projects.space.set(spaceId, "TOKEN", "space-token", "local-ann");
 		expect(await hostSpaceStore.values(spaceId)).toEqual({

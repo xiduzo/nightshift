@@ -42,24 +42,14 @@ import { PageSection } from "@/shared/page";
 import { knowledgeQueries } from "../queries";
 import { ScopePicker, useScopeFlows } from "../scope";
 
-/** A note's key: its file and its text. */
 const noteKey = (note: Pick<NoteToCheck, "learningId" | "note">) =>
 	`${note.learningId}:${note.note}`;
 
-/**
- * The learnings that wait in a project, one note at a time, as the inbox
- * shows Gates: the count, the progress of this visit, and what comes next.
- * True keeps a note, Not true deletes it, Change it tells one in its place.
- * Later puts a note after the others for this visit. Each answer goes out at
- * once. One that fails comes back, with a toast that says why. A note says
- * where it applies, and a person can choose another place before a keep.
- */
 export function useNotesToCheck(projectId: string) {
 	const learnings = useQuery(knowledgeQueries.learnings(projectId));
 	const [later, setLater] = useState<string[]>([]);
 	const [checked, setChecked] = useState(0);
 	const scopeFlows = useScopeFlows(projectId);
-	// Where the person chose to keep a note, by its key. No entry: where it was proposed for.
 	const [chosen, setChosen] = useState<ReadonlyMap<string, NoteScope>>(
 		new Map(),
 	);
@@ -74,7 +64,6 @@ export function useNotesToCheck(projectId: string) {
 			note: NoteToCheck | null;
 		}) => {
 			toast.error(`${title}: ${message}`);
-			// The note comes back: it no longer counts as checked.
 			if (note) setChecked((now) => Math.max(0, now - 1));
 		},
 		[],
@@ -104,20 +93,13 @@ export function useNotesToCheck(projectId: string) {
 		loading: learnings.isLoading,
 		error: learnings.error,
 		queue,
-		/** Answered this visit. */
 		checked,
-		/** This visit's notes: those answered and those that wait. */
 		total: checked + waiting.length,
 		laterCount: later.filter((key) =>
 			waiting.some((note) => noteKey(note) === key),
 		).length,
 		runOf: (note: NoteToCheck) => runOf.get(note.learningId) ?? null,
 		scopeFlows,
-		/**
-		 * Where a keep puts the note: what the person chose, else where it
-		 * was proposed for. Null: the project no longer has that flow or
-		 * step, so the person must choose.
-		 */
 		scopeOf: (note: NoteToCheck): NoteScope | null =>
 			chosen.get(noteKey(note)) ??
 			(scopeKnown(note.scope, scopeFlows.flows) ? note.scope : null),
@@ -132,13 +114,11 @@ export function useNotesToCheck(projectId: string) {
 			setChecked((now) => now + 1);
 			check.settle(note, decision, chosen.get(noteKey(note)));
 		},
-		/** Keeps the person's note where `scope` says, in place of `replaces` when given. */
 		tell: (input: {
 			note: string;
 			replaces?: NoteToCheck;
 			scope?: NoteScope;
 		}) => {
-			// A change checks the note it replaces. A failure takes it back.
 			if (input.replaces) setChecked((now) => now + 1);
 			return check.tell({ projectId, ...input });
 		},
@@ -153,11 +133,6 @@ export function useNotesToCheck(projectId: string) {
 
 export type NotesToCheck = ReturnType<typeof useNotesToCheck>;
 
-/**
- * Learnings to check: the one note that waits, as a card. The answers and
- * the progress of this visit sit in the footer of the page
- * (`LearningsFooter`), so they stay in reach under a long note.
- */
 export function LearningsToCheck({ notes }: { notes: NotesToCheck }) {
 	const current = notes.queue[0];
 	return (
@@ -194,7 +169,6 @@ export function LearningsToCheck({ notes }: { notes: NotesToCheck }) {
 	);
 }
 
-/** A text of a note in a box, under a line that says what it is. */
 function NoteBox({ label, text }: { label: string; text: string }) {
 	return (
 		<div className="flex flex-col gap-1 rounded-lg border bg-muted/40 p-3 text-sm">
@@ -204,7 +178,6 @@ function NoteBox({ label, text }: { label: string; text: string }) {
 	);
 }
 
-/** Where the note applies when it is kept, with the choice of another place. */
 function AppliesTo({
 	note,
 	notes,
@@ -318,10 +291,6 @@ function NoteCard({
 	);
 }
 
-/**
- * The sticky footer of the Knowledge overview while a note waits: the
- * progress of this visit, the question, and the answers.
- */
 export function LearningsFooter({
 	notes,
 	onAnswer,
@@ -329,14 +298,12 @@ export function LearningsFooter({
 }: {
 	notes: NotesToCheck;
 	onAnswer: (note: NoteToCheck, decision: "keep" | "delete") => void;
-	/** Change it: the person writes the note in the box. */
 	onChange: (note: NoteToCheck) => void;
 }) {
 	const note = notes.queue[0];
 	if (!note) return null;
 	const kept = note.nearTo.some((near) => near.kept);
 	const words = askWords(note.ask);
-	// A new note and a note that replaces one are kept somewhere: that place must be chosen.
 	const noPlace = note.ask.kind !== "retires" && notes.scopeOf(note) === null;
 	const left = notes.queue.length;
 	const later = (

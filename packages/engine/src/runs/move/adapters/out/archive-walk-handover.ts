@@ -11,19 +11,11 @@ import type { WalkHandover } from "../../application/ports";
 
 export type ArchiveWalkHandoverDeps = {
 	db: Database;
-	/** This computer's id as the Walker of its runs. */
 	walkerId(): Promise<string>;
-	/** The archive of the Replica that keeps the run's Space: this one, or its Host (`RunsPort`). */
 	archive: Pick<RunsPort, "keepWalk" | "archived">;
-	/** The walk state of this computer's runs as files (`graph/checkpoints/walk-state.ts`). */
 	walks: Pick<RunWalks, "exportWalk" | "importWalk" | "importTranscript">;
 };
 
-/**
- * The hand-over of a run's walk state over the Space archive of the peers
- * and this computer's walk files: the Checkpoint tables, the steps'
- * transcripts in the data folder, and the run rows of the run log.
- */
 export function archiveWalkHandover(
 	deps: ArchiveWalkHandoverDeps,
 ): WalkHandover {

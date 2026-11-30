@@ -9,14 +9,12 @@ import {
 	AlertDialogTitle,
 } from "@nightshift/ui/components/alert-dialog";
 
-/** Asks before you leave the editor with changes that are not saved. */
 export function LeaveDialog({
 	blocked,
 	name,
 	onStay,
 	onLeave,
 }: {
-	/** True while a navigation waits for the answer. */
 	blocked: boolean;
 	name: string;
 	onStay: () => void;

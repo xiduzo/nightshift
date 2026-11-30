@@ -144,7 +144,6 @@ const flow: Flow = flowSchema.parse({
 const nodeOf = (next: Flow, id: string) =>
 	next.nodes.find((node) => node.id === id);
 
-/** The kinds of a node's own field that node `id` takes. */
 const takes = (id: string) =>
 	(["outcomes", "rules", "expression", "command", "arguments"] as const).filter(
 		(kind) => takesKind(id, kind),
@@ -175,7 +174,6 @@ describe("takesSuggestion", () => {
 		expect(takes("issue")).toEqual(["arguments"]);
 		expect(takes("traces")).toEqual(["command"]);
 		expect(takes("listed")).toEqual([]);
-		// Suggest writes no Agent check and no Service command.
 		expect(takes("app")).toEqual([]);
 	});
 

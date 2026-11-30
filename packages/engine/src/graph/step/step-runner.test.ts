@@ -29,19 +29,7 @@ import { RESUME_RULES, type StepEntry } from "./resume-point";
 import type { BodyResult, StepHandle } from "./step-handle";
 import { runStep } from "./step-runner";
 
-/**
- * The step runner's lifecycle as a table: how a step enters (a new visit,
- * or a step continued after a wait) crossed with what the run and the body
- * do (a stop, a stop after the step, the stop time, the step cap, the node's
- * time budget, an abort mid-body, a body that throws, a body that asks for a
- * wait, a body that ends). The body is a fake that returns what the row
- * says; the node and the flow are the same for every row. The expectations
- * are the log that `runStep` writes and the `Command` it returns, so the
- * node tests need not re-test this skeleton.
- */
-
 const NODE = command("n", "true", { timeoutMinutes: 1 });
-/** One minute of the node's time budget, in the rows that run out of it. */
 const SHORT_MINUTE = 20;
 const FLOW = flowOf(
 	[NODE, command("after", "true")],
@@ -83,10 +71,8 @@ type Row = {
 	entry: "new" | "continued";
 	situation: Situation;
 	body: Behaviour;
-	/** The event types the run of this row appends, after what the entry setup wrote. */
 	appends: EngineEventType[];
 	goto: string;
-	/** The body was called. */
 	ran: boolean;
 	pending?: Partial<Record<string, unknown>>;
 };
@@ -99,7 +85,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** Runs the body of a row through the runner and says what it did. */
 async function runRow(row: Row) {
 	const controller = new AbortController();
 	const h: Harness = await startRun(sandbox, FLOW, {
@@ -110,8 +95,6 @@ async function runRow(row: Row) {
 	const config = { configurable: { thread_id: h.runId } };
 	const seen: StepEntry[] = [];
 
-	// A continued entry: a first visit waited, so the log has an open step
-	// and `pending` names it (what the wait node hands back on a wake).
 	if (row.entry === "continued") {
 		const first = await runStep(ctx, NODE, state, config, {
 			rules: RESUME_RULES.model,
@@ -171,11 +154,9 @@ async function runRow(row: Row) {
 				expect(step.signal.aborted).toBe(true);
 				return { kind: "aborted", outputs: { visit: step.visit } };
 			case "stop-requested-ends":
-				// The run was stopped before the body: it sees the aborted signal.
 				expect(step.signal.aborted).toBe(true);
 				return { kind: "aborted", outputs: { visit: step.visit } };
 			case "runs-until-aborted":
-				// A body that works until its signal fires (the time budget).
 				await new Promise<void>((resolve) =>
 					step.signal.addEventListener("abort", () => resolve(), {
 						once: true,
@@ -212,7 +193,6 @@ async function runRow(row: Row) {
 }
 
 const rows: Row[] = [
-	// A new visit: the entry checks run before the step, in this order.
 	{
 		entry: "new",
 		situation: "stop-requested",
@@ -266,7 +246,6 @@ const rows: Row[] = [
 				'The run reached the limit of 0 steps before node "n". Resume it to continue.',
 		},
 	},
-	// A new visit: what the body does decides the end.
 	{
 		entry: "new",
 		situation: "none",
@@ -306,8 +285,6 @@ const rows: Row[] = [
 		ran: true,
 		pending: { kind: "wait", nodeId: "n", reason: "usage-limit", visit: 1 },
 	},
-	// The node's time budget: the step timer aborts the body, and the step
-	// ends `error` with why, for a new and a continued step alike.
 	{
 		entry: "new",
 		situation: "time-budget",
@@ -335,8 +312,6 @@ const rows: Row[] = [
 			visit: 1,
 		},
 	},
-	// A continued step: no entry check parks before it, and nothing is
-	// appended before the body; only the stop time ends it at entry.
 	{
 		entry: "continued",
 		situation: "stop-requested",
@@ -428,11 +403,9 @@ describe("the step runner", () => {
 			if (row.pending) {
 				expect(update.pending).toMatchObject(row.pending);
 			} else {
-				// Routed on: the step's visit and outputs are in the state, nothing pends.
 				expect(update.pending).toEqual({ n: null });
 				expect(update.visits).toEqual({ n: 1 });
 			}
-			// One step at most, and the log is consistent with the state.
 			const steps = deriveSteps(foldRun(events));
 			expect(steps.length).toBeLessThanOrEqual(1);
 			if (row.goto === "wait__n") {
@@ -486,8 +459,6 @@ describe("the step runner", () => {
 				goto: "",
 				ran: true,
 			});
-			// A thrown body ends with the node's empty outputs (`spec.outputs`).
-			// A failure shows plain words: its details go to the log.
 			expect(payloads(thrown.events, "StepEnded")).toEqual([
 				{
 					outcome: "error",
@@ -503,7 +474,6 @@ describe("the step runner", () => {
 			logged.mockRestore();
 		}
 
-		// A refusal keeps its words: they are written for the person.
 		const refused = await runRow({
 			entry: "new",
 			situation: "none",
@@ -520,8 +490,6 @@ describe("the step runner", () => {
 			},
 		]);
 
-		// The time budget: the abort's reason is the node's timer, so the
-		// step ends `error` with the budget, keeping the outputs the body had.
 		const late = await runRow({
 			entry: "new",
 			situation: "time-budget",
@@ -551,7 +519,6 @@ describe("the step runner", () => {
 		const [step] = deriveSteps(foldRun(events));
 		expect(step?.visit).toBe(1);
 		expect(step?.endedAt).toBeNull();
-		// The second wait of the same step grows the streak.
 		const pending = (result as Command).update as { pending: PendingWait };
 		expect(pending.pending.stepId).toBe(step?.id as string);
 		expect(pending.pending.streak.count).toBe(2);
@@ -570,7 +537,6 @@ describe("the step's Device", () => {
 		const h = await startRun(sandbox, FLOW);
 		const asked: string[] = [];
 		const ran: string[] = [];
-		// Every Device of the plan is studio: the run's work is there, no Hand-off.
 		h.ctx.placement = placementOn((id, run): Device => {
 			asked.push(`${id}@${run.id}`);
 			const device = testDevice({ harnesses: {} });
@@ -585,7 +551,6 @@ describe("the step's Device", () => {
 		});
 		const { state } = await drive(h, { inputs: {} });
 		expect(state.ended?.status).toBe("finished");
-		// Once per step for its Device, once more each for the run's worktree holder.
 		expect(
 			asked.filter((a) => a === `${h.ctx.run.walkerId}@${h.runId}`),
 		).toHaveLength(asked.length);
@@ -594,7 +559,6 @@ describe("the step's Device", () => {
 		expect(
 			payloads(await h.events(), "StepStarted").map((p) => p.deviceId),
 		).toEqual(["studio", "studio"]);
-		// The step row names the placed Device too, not the run's Walker.
 		const rows = await sandbox.db
 			.select({ deviceId: stepTable.deviceId })
 			.from(stepTable)

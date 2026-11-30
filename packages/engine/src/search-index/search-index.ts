@@ -15,36 +15,17 @@ import {
 } from "./tables";
 import { BunSqliteRecordManager, BunSqliteVectorStore } from "./vectors";
 
-/**
- * The search index on disk: `<dataDir>/knowledge/.search.sqlite`, and the
- * one module that reads and writes its tables (`tables.ts`). The file is a
- * rebuildable cache: a version that differs, or a file that does not open,
- * builds a new one.
- *
- * Whatever needs the tables crosses this interface: the refresh writes files
- * and sections, the query reads them, and the vector preparation reads
- * sections and gets the vector store and record manager of a project. The
- * knowledge search decides what goes in and how it ranks.
- */
-
-/** Words around a match in an excerpt. */
 const SNIPPET_TOKENS = 16;
 
-/** Marks a match in a section's excerpt: never in a text file. */
 export const MATCH_OPEN = "\u0002";
 export const MATCH_CLOSE = "\u0003";
 
-/** A file of the folder as a refresh found it. */
 type IndexedFileStamp = {
-	/** Relative to the folder, with `/` between its parts. */
 	path: string;
-	/** Bytes. */
 	size: number;
-	/** Epoch ms: the file's time of change. */
 	changedAt: number;
 };
 
-/** A section of a file, as the index keeps it. `id` is the caller's: what a vector knows of the section. */
 export type IndexedSection = {
 	id: string;
 	heading: string | null;
@@ -54,10 +35,8 @@ export type IndexedSection = {
 	text: string;
 };
 
-/** The embedding model the vectors belong to. */
 type VectorModel = { model: string; embeddings: EmbeddingsInterface };
 
-/** A file as the index has it. */
 export type IndexedFile = {
 	id: number;
 	path: string;
@@ -66,7 +45,6 @@ export type IndexedFile = {
 	sha256: string;
 };
 
-/** What a refresh found of a file: its content did not change, or it did. */
 export type IndexedFileWrite =
 	| { file: IndexedFileStamp; row: IndexedFile; same: true }
 	| {
@@ -78,7 +56,6 @@ export type IndexedFileWrite =
 			sections: readonly IndexedSection[];
 	  };
 
-/** A section the words found. `snippet` has its matches between the marks. */
 export type WordSection = {
 	path: string;
 	title: string;
@@ -88,7 +65,6 @@ export type WordSection = {
 	snippet: string;
 };
 
-/** A section as the embedding model reads it. */
 export type SectionToEmbed = {
 	path: string;
 	title: string;
@@ -97,13 +73,8 @@ export type SectionToEmbed = {
 	section_id: string;
 };
 
-/** The search index of the projects' knowledge on this computer. */
 export type SearchStore = ReturnType<typeof createSearchStore>;
 
-/**
- * `onVectorsGone`: what is known of the vectors no longer holds. The index
- * opened, closed or was built again, or the vectors of another model went.
- */
 export function createSearchStore(
 	dataDir: string,
 	options: { onVectorsGone?: () => void } = {},
@@ -111,11 +82,8 @@ export function createSearchStore(
 	const root = join(dataDir, "knowledge");
 	const file = join(root, KNOWLEDGE_SEARCH_FILE);
 	let db: Database | null = null;
-	/** The model the open index's vectors belong to. */
 	let vectorModel: string | null = null;
-	/** Counts each time the open index file was let go: what holds a handle of an older one holds a closed one. */
 	let opening = 0;
-	/** The vector store of each project, on the open index file. It keeps the project's vectors in memory. */
 	const vectorStores = new Map<
 		string,
 		{ embeddings: EmbeddingsInterface; store: BunSqliteVectorStore }
@@ -136,7 +104,6 @@ export function createSearchStore(
 		return sqlite;
 	}
 
-	/** Forgets what belongs to the open index file. */
 	function forget(): void {
 		opening += 1;
 		vectorStores.clear();
@@ -144,7 +111,6 @@ export function createSearchStore(
 		options.onVectorsGone?.();
 	}
 
-	/** Throws the index away: it is derived, the next call builds it again. */
 	function discard(): void {
 		try {
 			db?.close();
@@ -161,11 +127,6 @@ export function createSearchStore(
 		return db;
 	}
 
-	/**
-	 * The model is part of the index: the vectors of another model go, and
-	 * every project prepares again. Runs when the index opens and when the
-	 * model changes while Night Shift runs.
-	 */
 	function align(sqlite: Database, model: string, force = false): void {
 		if (vectorModel === model && !force) return;
 		const kept = modelOfVectors(sqlite);
@@ -181,7 +142,6 @@ export function createSearchStore(
 		options.onVectorsGone?.();
 	}
 
-	/** The statements that drop the sections of a file and what the words know of them. */
 	function sectionDroppers(sqlite: Database) {
 		const texts = sqlite.prepare(
 			"DELETE FROM texts WHERE rowid IN (SELECT id FROM sections WHERE file_id = ?)",
@@ -194,7 +154,6 @@ export function createSearchStore(
 	}
 
 	return {
-		/** The index, opened once. A file that does not open is derived data: it goes, and a new one is built. */
 		async open(): Promise<void> {
 			if (db) return;
 			await mkdir(root, { recursive: true });
@@ -207,15 +166,12 @@ export function createSearchStore(
 			}
 		},
 		isOpen: () => db !== null,
-		/** Which opening of the index this is: another number means the file closed in between. */
 		opening: () => opening,
-		/** Closes the index file. A later `open` opens it again. */
 		close(): void {
 			db?.close();
 			db = null;
 			forget();
 		},
-		/** `work`, and once more on a new index when the file is broken. */
 		async healing<T>(work: () => Promise<T>): Promise<T> {
 			try {
 				return await work();
@@ -232,7 +188,6 @@ export function createSearchStore(
 			}
 		},
 
-		/** The files the index has of the project, by path. */
 		files(projectId: string): Map<string, IndexedFile> {
 			return new Map(
 				opened()
@@ -243,7 +198,6 @@ export function createSearchStore(
 					.map((row) => [row.path, row]),
 			);
 		},
-		/** Drops files and their sections. Their vectors wait for the next preparation. */
 		removeFiles(rows: readonly IndexedFile[]): void {
 			const sqlite = opened();
 			const dropSections = sectionDroppers(sqlite);
@@ -255,7 +209,6 @@ export function createSearchStore(
 				}
 			})();
 		},
-		/** Writes what a refresh read. True when the sections of a file changed. */
 		writeFiles(projectId: string, batch: readonly IndexedFileWrite[]): boolean {
 			const sqlite = opened();
 			const dropSections = sectionDroppers(sqlite);
@@ -333,11 +286,6 @@ export function createSearchStore(
 			return moved;
 		},
 
-		/**
-		 * The sections whose words match, best first, at most `limit`. With
-		 * `folders`: in those folders only, in the query, so other files take
-		 * no place among the candidates.
-		 */
 		sectionsWithWords(
 			projectId: string,
 			match: string,
@@ -345,7 +293,6 @@ export function createSearchStore(
 			folders?: readonly string[],
 		): WordSection[] {
 			const within = folders ? folderClause(folders) : null;
-			// Columns: path, title, heading, body. A word in the title counts most, then the path, then a heading.
 			return opened()
 				.query<WordSection, (string | number)[]>(
 					`SELECT f.path AS path, f.title AS title, s.heading AS heading, s.line AS line, s.page AS page,
@@ -356,7 +303,6 @@ export function createSearchStore(
 				)
 				.all(match, projectId, ...(within?.params ?? []), limit);
 		},
-		/** The file at `path`. Null: it went. */
 		fileAt(projectId: string, path: string) {
 			return opened()
 				.query<{ id: number; title: string }, [string, string]>(
@@ -364,7 +310,6 @@ export function createSearchStore(
 				)
 				.get(projectId, path);
 		},
-		/** The first section of the file with this id. Null: the file has none. */
 		section(fileId: number, id: string) {
 			return opened()
 				.query<
@@ -380,7 +325,6 @@ export function createSearchStore(
 				)
 				.get(fileId, id);
 		},
-		/** The sections that get a vector: the ones with text. */
 		sectionsToEmbed(projectId: string): SectionToEmbed[] {
 			return opened()
 				.query<SectionToEmbed, [string]>(
@@ -391,7 +335,6 @@ export function createSearchStore(
 				)
 				.all(projectId);
 		},
-		/** How many sections get a vector. */
 		sectionCount(projectId: string): number {
 			return (
 				opened()
@@ -402,7 +345,6 @@ export function createSearchStore(
 			);
 		},
 
-		/** The Map's reads (`map-reads.ts`). */
 		sectionTexts: (
 			projectId: string,
 			limits: { maxBytes: number; maxBytesPerFile: number },
@@ -411,7 +353,6 @@ export function createSearchStore(
 		storedVectors: (projectId: string, model: string, limit: number) =>
 			storedVectors(opened(), projectId, model, limit),
 
-		/** The vectors of the project's notes, by the hash of their text. It reads no model. Another model's vectors: none. */
 		noteVectors(projectId: string, model: string): Map<string, Float32Array> {
 			const sqlite = opened();
 			if (modelOfVectors(sqlite) !== model) return new Map();
@@ -424,7 +365,6 @@ export function createSearchStore(
 					.map(({ hash, vec }) => [hash, new Float32Array(vec.slice().buffer)]),
 			);
 		},
-		/** Which notes of the project have a vector of this model. */
 		noteHashes(projectId: string, model: string): Set<string> {
 			const sqlite = opened();
 			if (modelOfVectors(sqlite) !== model) return new Set();
@@ -437,7 +377,6 @@ export function createSearchStore(
 					.map(({ hash }) => hash),
 			);
 		},
-		/** Stores vectors of the project's notes. The vectors of another model go first. */
 		writeNoteVectors(
 			projectId: string,
 			model: string,
@@ -458,7 +397,6 @@ export function createSearchStore(
 				}
 			})();
 		},
-		/** Drops the vectors of the project's notes that are not these. */
 		keepNoteVectors(projectId: string, hashes: readonly string[]): void {
 			const sqlite = opened();
 			const keep = new Set(hashes);
@@ -476,7 +414,6 @@ export function createSearchStore(
 			})();
 		},
 
-		/** The project's vector store for this model. The vectors of another model go first. */
 		vectorsFor(projectId: string, model: VectorModel): BunSqliteVectorStore {
 			const sqlite = opened();
 			align(sqlite, model.model);
@@ -490,12 +427,9 @@ export function createSearchStore(
 			vectorStores.set(projectId, { embeddings: model.embeddings, store });
 			return store;
 		},
-		/** The record manager of the project's vectors. */
 		recordsOf: (projectId: string) =>
 			new BunSqliteRecordManager(opened(), `knowledge:${projectId}`),
-		/** The model the vectors belong to now. Null: closed, or no model asked yet. */
 		vectorModel: () => vectorModel,
-		/** Drops every vector: a model embedded while this one took over, so its vectors may be mixed in. */
 		resetVectors(model: string): void {
 			align(opened(), model, true);
 		},

@@ -2,24 +2,16 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { KeyIssuer } from "../../application/ports";
 import type { StoredKey } from "../../domain/device-keys";
 
-/** Two days (s): the plugin takes no key that expires in less than a day. */
 const TWO_DAYS = 2 * 24 * 3600;
 
-/** One adapter of `KeyIssuer` to test, with a Person to give keys to. */
 export type KeyIssuerUnderTest = {
 	keyIssuer: KeyIssuer;
 	personId: string;
-	/** The key as the Host keeps it, found by the key in the clear. */
 	stored(key: string): Promise<StoredKey | null>;
-	/** The adapter's time now (ms). */
 	now(): number;
 	close(): Promise<void>;
 };
 
-/**
- * What every adapter of `KeyIssuer` does. `key-issuer.contract.test.ts`
- * runs it on the in-memory adapter and on the real one.
- */
 export function keyIssuerContract(
 	name: string,
 	make: () => Promise<KeyIssuerUnderTest>,

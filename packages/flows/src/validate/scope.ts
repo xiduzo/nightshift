@@ -16,36 +16,17 @@ import {
 	type TemplateScope,
 } from "./template-scope";
 
-/** The references of templates and rules: what they may read, and the checks of each one. */
-
-/** What a template may refer to. */
 export type Scope = {
 	flow: Flow;
 	nodes: ReadonlyMap<string, FlowNode>;
-	/** Undefined when the project's flows are not known. */
 	flows: ProjectFlowMap | undefined;
-	/** What a template may read (`templateScope`). */
 	template: TemplateScope;
-	/** The variables a template or a rule read so far, for the unused-variable warning. */
 	readVars: Set<string>;
-	/**
-	 * Edges that exist, as `from` and outcome. A node asks once per outcome
-	 * whether one leaves it, and this answers without reading the edge list.
-	 */
 	routed: ReadonlySet<string>;
-	/** The node whose templates are checked has a cascade: it reads `{{cascade.*}}` (ADR 6). */
 	cascade?: boolean;
-	/**
-	 * Reports a warning: a path below a JSON field that its shape lacks
-	 * (`checkShapePath`). A flow with warnings still runs.
-	 */
 	warning: Report;
 };
 
-/**
- * A rule (a JSONata expression) must be valid, and read only known names
- * (`checkRuleReads`), or a name of `also`. `subject` starts each message.
- */
 export function checkRule(
 	expr: string,
 	subject: string,
@@ -62,11 +43,6 @@ export function checkRule(
 	checkRuleReads(expr, subject, at, scope, error, also);
 }
 
-/**
- * A rule over a signal's data must be valid and read only `event`, the
- * name the data has (`event.body.check_suite.conclusion = "success"`), as
- * in the rules of a webhook schedule.
- */
 export function checkEventRule(
 	expr: string,
 	subject: string,
@@ -88,10 +64,6 @@ export function checkEventRule(
 	}
 }
 
-/**
- * A rule over the value a model made must be valid and read only `data`
- * (`$count(data.tasks) > 0`): the `accept` rule of a cascade tier (ADR 6).
- */
 export function checkDataRule(
 	expr: string,
 	subject: string,
@@ -113,10 +85,6 @@ export function checkDataRule(
 	}
 }
 
-/**
- * The names a rule reads: `run`, `vars`, an input or a node at the top,
- * and a variable the flow has below `vars`.
- */
 function checkRuleReads(
 	expr: string,
 	subject: string,
@@ -146,14 +114,6 @@ function checkRuleReads(
 	checkItemReads(expr, subject, at, scope, also);
 }
 
-/**
- * A name the rule could read (`vars`, `run`, a node, an input or a name of
- * `also`) inside a filter reads a key of each item instead, silently:
- * `tasks[p > vars.limit]` compares with nothing. A warning names the form
- * that reads the flow's value (`$$.vars.limit`). A node or an input may
- * share its name with a key of the items: `$.status` reads the key and
- * ends the warning.
- */
 function checkItemReads(
 	expr: string,
 	subject: string,
@@ -177,12 +137,6 @@ function checkItemReads(
 	}
 }
 
-/**
- * Each reference names `run`, an input, `vars` or a node, and reads what
- * the template scope (`templateScope`) lists: one of its fields first, and
- * deeper keys only below a JSON field. Deeper keys that the field's shape
- * lacks are a warning (`checkShapePath`).
- */
 export function checkTemplate(
 	text: string,
 	subject: string,
@@ -195,7 +149,6 @@ export function checkTemplate(
 	}
 }
 
-/** One reference of a template. `uses` starts each message. */
 export function checkRef(
 	ref: TemplateRef,
 	uses: string,
@@ -263,7 +216,6 @@ export function checkRef(
 		error(`${uses}, but there is no node or input "${ref.name}".`, at);
 		return;
 	}
-	// A Subflow node whose flow is not known yet: the call reports that.
 	if (node.open) return;
 	const fields = node.fields.map((candidate) => candidate.name);
 	const read = node.fields.find((candidate) => candidate.name === field);
@@ -286,13 +238,6 @@ export function checkRef(
 	}
 }
 
-/**
- * A path below a JSON field that its shape lacks is a warning: the value
- * may still hold it, and a node's shape can be inferred from one run. A
- * shape that does not say (`{}`, no properties, `anyOf`) takes any path.
- * Below a node's `data`, the keys a command writes for Night Shift
- * (`RESERVED_DATA_KEYS`) never warn.
- */
 function checkShapePath(
 	field: TemplateField,
 	deeper: readonly string[],
@@ -316,10 +261,6 @@ function checkShapePath(
 	);
 }
 
-/**
- * `{{cascade.tier}}`, `{{cascade.try}}` and `{{cascade.previous}}`: only a
- * node with a cascade reads them, and only `previous` takes a path.
- */
 function checkCascadeRef(
 	ref: TemplateRef,
 	uses: string,

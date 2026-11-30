@@ -8,8 +8,6 @@ import {
 	takenOverSecrets,
 } from "./secret-scopes";
 
-/** The rule as one table: each use at each place, and what it reads (ADR 13, ADR 18). */
-
 const step = { spaceId: "space-1", projectId: "app", runId: "run-1" };
 const own: SecretPlace = { host: false };
 const host: SecretPlace = { host: true };

@@ -1,5 +1,3 @@
-/** The variables of a run: per flow it ran, each value now and every value it had. */
-
 export {
 	RunVariables,
 	ScopeTitle,

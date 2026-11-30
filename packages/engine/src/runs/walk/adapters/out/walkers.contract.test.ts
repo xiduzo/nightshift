@@ -3,14 +3,6 @@ import { inMemoryWalkers } from "./in-memory-walkers";
 import { relayWalkers } from "./relay-walkers";
 import { type CarriedCommand, walkersContract } from "./walkers.contract";
 
-/**
- * The contract of `Walkers`, on both adapters. The real side is the
- * adapter over a Host's relay (`Relay.command`) and the Commands that
- * wait (`RunsPort.pendingCommands`). `devices` gives both in a daemon:
- * here a Host in memory keeps the Commands it took until their Walker
- * applies them.
- */
-
 walkersContract("in memory", async (reachable) => {
 	const walkers = inMemoryWalkers({ reachable });
 	return {

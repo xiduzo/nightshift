@@ -66,13 +66,6 @@ import {
 	signInAccount,
 } from "./setup-state";
 
-/**
- * The steps of the guided setup, one component each. Each draws the header,
- * the body and the footer of the setup dialog, so a new step (a decider,
- * say) is one more component and one more case in the dialog.
- */
-
-/** Whether the agent is signed in, from its check. Null until the check answers. */
 function useSignedIn(agent: AgentSetupView): boolean | null {
 	const check = useQuery({
 		...connectionQueries.check(agent.harness),
@@ -83,7 +76,6 @@ function useSignedIn(agent: AgentSetupView): boolean | null {
 	return check.data.path !== null && check.data.signIn === "signed_in";
 }
 
-/** Choose an agent, then install it or sign in. Shows how the last try ended. */
 export function ChooseAgentStep({
 	agents,
 	agent,
@@ -95,13 +87,10 @@ export function ChooseAgentStep({
 	error,
 }: {
 	agents: readonly AgentSetupView[];
-	/** The agent that is picked. */
 	agent: AgentSetupView;
 	step: Extract<SetupStep, { kind: "choose" }>;
-	/** Why setup cannot act here, for the person. */
 	blocked: string | null;
 	onPick: (harness: HarnessRowName) => void;
-	/** Installs the agent (after a question) or signs it in, as `step.action` says. */
 	onAct: () => void;
 	acting: boolean;
 	error: string | null;
@@ -162,7 +151,6 @@ export function ChooseAgentStep({
 	);
 }
 
-/** How the last try ended: done, or the problem with what the installer printed. */
 function SetupNoteAlert({ note }: { note: SetupNote }) {
 	if (note.tone === "done") {
 		return (
@@ -187,7 +175,6 @@ function SetupNoteAlert({ note }: { note: SetupNote }) {
 	);
 }
 
-/** A "Details" section that opens: exact technical text, each with a copy button. */
 export function SetupDetails({
 	facts,
 }: {
@@ -231,10 +218,6 @@ export function SetupDetails({
 	);
 }
 
-/**
- * The question before an install: what Night Shift does, in plain words
- * first. Details holds the exact command and where it downloads from.
- */
 export function InstallConfirmDialog({
 	agent,
 	open,
@@ -283,7 +266,6 @@ export function InstallConfirmDialog({
 	);
 }
 
-/** The install runs: a spinner and a bar that follows the time. */
 export function InstallingStep({
 	agent,
 	since,
@@ -315,7 +297,6 @@ export function InstallingStep({
 	);
 }
 
-/** Night Shift checks the sign-in, before or after the browser. */
 export function CheckingStep({
 	agent,
 	onCancel,
@@ -341,11 +322,6 @@ export function CheckingStep({
 	);
 }
 
-/**
- * The person finishes the sign-in in the browser. The agent opens the page
- * itself, and the button opens it again. A code field shows only when the
- * agent waits for a code.
- */
 export function BrowserStep({
 	agent,
 	url,
@@ -359,7 +335,6 @@ export function BrowserStep({
 	agent: AgentSetupView;
 	url: string | null;
 	codeNeeded: boolean;
-	/** Gives the agent the code. `sent` empties the field once the agent took it. */
 	onSendCode: (code: string, sent: () => void) => void;
 	sending: boolean;
 	codeError: string | null;
@@ -430,7 +405,6 @@ export function BrowserStep({
 	);
 }
 
-/** Stops the install, the sign-in or the download that runs. */
 export function CancelButton({
 	onCancel,
 	cancelling,

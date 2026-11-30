@@ -1,21 +1,7 @@
-/**
- * What each of Night Shift's own agents may call. Every tool has one
- * tier, and every agent has a list of tool names. A session gets exactly
- * the tools its agent lists: a tool that is not on the list is not handed
- * to the agent at all, so no wording can call it.
- *
- * - `read`: reads in one project. Runs without a question.
- * - `propose`: makes something the person looks at. Nothing changes until
- *   the person applies it.
- * - `act`: changes something (saves a flow, starts or stops a run, answers
- *   a Gate). No built-in agent has one: only an agent in the person's own
- *   terminal does, with the person's rights.
- */
 import type { BuiltinAgentId } from "@nightshift/flows";
 
 export type ToolTier = "read" | "propose" | "act";
 
-/** The tier of every tool Night Shift hands to an agent, by its name. */
 export const TOOL_TIERS: Record<string, ToolTier> = {
 	get_draft: "read",
 	list_projects: "read",
@@ -53,12 +39,6 @@ const BUILD = [
 	"propose_flow",
 ] as const;
 
-/**
- * The tools of each built-in agent. The Builder reads the draft and the
- * names a node may use. The Improver also reads what happened: the runs,
- * their cost and the changes of the flow. The other five get none: what
- * they need is in their prompt.
- */
 export const BUILTIN_TOOLS: Record<BuiltinAgentId, readonly string[]> = {
 	builder: BUILD,
 	improver: [
@@ -78,7 +58,6 @@ export const BUILTIN_TOOLS: Record<BuiltinAgentId, readonly string[]> = {
 	"brief-writer": [],
 };
 
-/** The tools of `tools` that the agent `id` lists, in the order of `tools`. */
 export function toolsOf<T extends { name: string }>(
 	id: BuiltinAgentId,
 	tools: readonly T[],
@@ -87,11 +66,6 @@ export function toolsOf<T extends { name: string }>(
 	return tools.filter((tool) => listed.includes(tool.name));
 }
 
-/**
- * The MCP annotations of a tool, from its tier: hints for the client of an
- * agent in a terminal, so it can ask before a write. A tool with no tier
- * counts as one that acts.
- */
 export function toolAnnotations(name: string): {
 	readOnlyHint: boolean;
 	destructiveHint: boolean;

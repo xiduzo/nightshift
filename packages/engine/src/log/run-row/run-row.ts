@@ -6,14 +6,8 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { PlannedDevice, RunFallbacks, RunPlan } from "../../contract";
 import type { LoggedEvent } from "../events";
 
-/**
- * The run's row: what a run is beside its event log (its project, flow
- * snapshot, worktree and Device), and the rows of its steps.
- */
-
 export type RunRow = typeof run.$inferSelect;
 
-/** A JSON object of strings from a column, or an empty one. */
 function stringsOf(text: string | null): Record<string, string> {
 	if (!text) return {};
 	try {
@@ -31,11 +25,6 @@ function stringsOf(text: string | null): Record<string, string> {
 	}
 }
 
-/**
- * The run's plan, from the columns of its row that keep it: `device_id`
- * (null before Placement: the Walker), `device_names` and `started_by`. A run from before the plan, or from a Device of a version
- * before it, has no names: the walk names its Devices as the nodes do.
- */
 export function planOf(
 	row: Pick<RunRow, "deviceId" | "walkerId" | "deviceNames" | "startedBy"> &
 		Partial<Pick<RunRow, "fallbacks">>,
@@ -55,10 +44,6 @@ export function planOf(
 	};
 }
 
-/**
- * A run as the peers place its steps (`PlacementPort`): its ids, its
- * Walker, and its plan, read from its row.
- */
 export type PlacedRun = {
 	id: string;
 	spaceId: string;
@@ -67,7 +52,6 @@ export type PlacedRun = {
 	plan: RunPlan;
 };
 
-/** The run's row as the peers place its steps. */
 export function placedRun(row: RunRow): PlacedRun {
 	return {
 		id: row.id,
@@ -78,9 +62,6 @@ export function placedRun(row: RunRow): PlacedRun {
 	};
 }
 
-/**
- * The columns of a run's row that keep its plan. `device_names` keeps the name of every Device of the plan, by its id.
- */
 export function planColumns(
 	plan: RunPlan,
 ): Pick<RunRow, "deviceId" | "deviceNames" | "startedBy" | "fallbacks"> {
@@ -97,17 +78,14 @@ export function planColumns(
 	};
 }
 
-/** What a person reads for a run that is not here, or not in their Space. */
 export const RUN_NOT_FOUND = "Night Shift cannot find this run.";
 
-/** The run's row. Refuses (`not-found`) a run that is not here. */
 export async function getRunRow(db: Database, runId: string): Promise<RunRow> {
 	const [row] = await db.select().from(run).where(eq(run.id, runId));
 	if (!row) throw new Refusal("not-found", RUN_NOT_FOUND);
 	return row;
 }
 
-/** The Space of the run, or null when this Replica has no run of that id. */
 export async function spaceOfRun(
 	db: Database,
 	runId: string,
@@ -119,7 +97,6 @@ export async function spaceOfRun(
 	return row?.spaceId ?? null;
 }
 
-/** Whether this Replica has the run's row. */
 export async function hasRunRow(db: Database, runId: string): Promise<boolean> {
 	const [row] = await db
 		.select({ id: run.id })
@@ -128,11 +105,6 @@ export async function hasRunRow(db: Database, runId: string): Promise<boolean> {
 	return row !== undefined;
 }
 
-/**
- * Applies `WalkerMoved` to the run rows: the run's Walker is the latest
- * `to`. A run from before Placement keeps its steps' Device: the Walker it
- * had.
- */
 export async function applyWalkerMoves(
 	db: Database,
 	events: readonly LoggedEvent[],
@@ -143,13 +115,6 @@ export async function applyWalkerMoves(
 	if (runIds.length > 0) await followWalkerMoves(db, runIds);
 }
 
-/**
- * The statement that gives each of the runs the Walker its log names: the
- * `to` of its latest `WalkerMoved`. It reads the log, not the events that
- * just came, so it repeats safely: a run whose Walker already follows its
- * log is not touched. A run from before Placement keeps its steps'
- * Device: the Walker it had.
- */
 export function followWalkerMoves(db: Database, runIds: readonly string[]) {
 	const latestTo = sql<string>`(select json_extract(${event.payload}, '$.to') from ${event} where ${event.runId} = ${run.id} and ${event.type} = 'WalkerMoved' order by ${event.seq} desc limit 1)`;
 	return db
@@ -167,12 +132,6 @@ export function followWalkerMoves(db: Database, runIds: readonly string[]) {
 		);
 }
 
-/**
- * The runs that moved to one of `here` and have not arrived: their latest
- * `WalkerMoved` names one of them, and none of them wrote to the run
- * since. The new Walker's first event there is `WalkerArrived`, once it
- * has the run's Walk state. With `among`, only those runs are looked at.
- */
 export async function runsArriving(
 	db: Database,
 	here: readonly string[],
@@ -194,7 +153,6 @@ export async function runsArriving(
 	return rows.map((r) => r.id);
 }
 
-/** The ids of the project's runs. */
 export async function runIdsOfProject(
 	db: Database,
 	projectId: string,
@@ -206,10 +164,6 @@ export async function runIdsOfProject(
 	return rows.map((r) => r.id);
 }
 
-/**
- * The Device the project's latest run ran on: its run's Device, else its
- * Walker. Null for a project without runs.
- */
 export async function lastRunDevice(
 	db: Database,
 	projectId: string,
@@ -223,7 +177,6 @@ export async function lastRunDevice(
 	return row ? (row.deviceId ?? row.walkerId) : null;
 }
 
-/** The ids of the runs a Device walks. */
 export async function runIdsWalkedBy(
 	db: Database,
 	walkerId: string,
@@ -235,7 +188,6 @@ export async function runIdsWalkedBy(
 	return rows.map((r) => r.id);
 }
 
-/** The ids of the run's steps. */
 export async function stepIdsOfRun(
 	db: Database,
 	runId: string,

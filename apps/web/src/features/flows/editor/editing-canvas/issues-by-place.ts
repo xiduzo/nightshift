@@ -1,9 +1,5 @@
-// The issues of a check by where they show on the canvas: on a node, on a
-// Section's frame or box, and on an edge (errors only).
-
 import type { FlowCheck, FlowIssue } from "@nightshift/flows";
 
-/** The issues of `check` by node and by Section, and the edges that have an error. */
 export function issuesByPlace(check: FlowCheck) {
 	const byNode = new Map<string, FlowIssue[]>();
 	const bySection = new Map<string, FlowIssue[]>();

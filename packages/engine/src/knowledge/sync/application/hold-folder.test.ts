@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { syncPorts } from "../test-support";
 import { holdFolder } from "./hold-folder";
 
-/** The use case holdFolder, over a database in memory. */
-
 async function holdPorts() {
 	const ports = await syncPorts();
 	const reconciled: string[] = [];

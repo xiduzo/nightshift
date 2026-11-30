@@ -35,12 +35,6 @@ import { shareAnswerCosts } from "./answer-costs";
 import { createHostExchange } from "./host-exchange";
 import type { HostExchange } from "./types";
 
-/**
- * The Host's privacy rule, in one process: a Walker's paths reach the
- * Replicas of its own owner's Devices, never another Person's, whether the
- * Host serves the rows or takes them.
- */
-
 let sandbox: Sandbox;
 let runLog: ReturnType<typeof createRunLog>;
 let engine: PeerEngine;
@@ -70,7 +64,6 @@ beforeEach(async () => {
 	);
 	const [owner] = await sandbox.db.select().from(user);
 	ownerId = owner?.id as string;
-	// A colleague: a Member of the owner's Space, as their Caller says.
 	await sandbox.db
 		.insert(user)
 		.values({ id: "colleague", name: "Colleague", email: "c@example.invalid" });
@@ -82,14 +75,12 @@ beforeEach(async () => {
 });
 afterEach(() => sandbox.cleanup());
 
-/** The owner of each Device paired here. The stranger's Person is in none of the owner's Spaces. */
 const owners = (): Record<string, string> => ({
 	"device-mine": ownerId,
 	"device-colleague": "colleague",
 	"device-stranger": "stranger",
 });
 
-/** The Devices paired here, as the Host reads the owners of the Walkers it serves. */
 const registry: Pick<DeviceRegistry, "get" | "describe"> = {
 	async get(id: string): Promise<PairedDevice | null> {
 		const ownerId = owners()[id];
@@ -109,11 +100,9 @@ const registry: Pick<DeviceRegistry, "get" | "describe"> = {
 	describe: async () => {},
 };
 
-/** The role each Person has in the owner's Space: the owner owns it, the colleague is a Member, the stranger nothing. */
 const roleOf = (personId: string): Role | null =>
 	personId === ownerId ? "owner" : personId === "colleague" ? "member" : null;
 
-/** A Device's call, admitted: its key, and its Person's role in the owner's Space (`role` overrides). */
 function keyOf(deviceId: string, personId: string, role?: Role): Caller {
 	const found = role ?? roleOf(personId);
 	return callerOf(
@@ -155,7 +144,6 @@ const commandFlow = {
 	edges: [],
 } as never;
 
-/** The first batch of the Device's stream: the rows it lacks and the steps it must send. Empty: none came. */
 async function batchFor(
 	exchange: HostExchange,
 	caller: Caller,
@@ -298,7 +286,6 @@ describe("a Walker's paths", () => {
 });
 
 describe("live transcripts", () => {
-	/** A run the colleague's Device walks here, with one running step. */
 	async function colleagueRun() {
 		const now = timeNow();
 		await host().push(keyOf("device-colleague", "colleague"), {
@@ -388,7 +375,6 @@ describe("live transcripts", () => {
 				got.push(e.seq);
 			}
 		})();
-		// The Walker's stream now names the step.
 		await waitFor(
 			async () => (await batchFor(exchange, walker)).follows.length === 1,
 		);
@@ -396,7 +382,6 @@ describe("live transcripts", () => {
 			{ ...step, afterSeq: 0 },
 		]);
 
-		// Only the Walker may send its entries.
 		await expect(
 			exchange.archiveTail(keyOf("device-mine", ownerId), {
 				step,
@@ -422,7 +407,6 @@ describe("live transcripts", () => {
 		controller.abort();
 	});
 
-	/** The colleague's Device logs a step event of the live run, as its `walkerSeq`th. */
 	async function logged(type: "StepEnded" | "StepReopened", walkerSeq: number) {
 		await host().push(keyOf("device-colleague", "colleague"), {
 			runs: [],
@@ -463,7 +447,6 @@ describe("live transcripts", () => {
 		});
 		expect(await exchange.archiveGet(reader, { ref })).toBe("first end");
 
-		// Reopened and ended again: its rows are here, its copy not yet.
 		await logged("StepReopened", 3);
 		await logged("StepEnded", 4);
 		expect(await exchange.archiveGet(reader, { ref })).toBeNull();
@@ -474,7 +457,6 @@ describe("live transcripts", () => {
 		});
 		expect(await exchange.archiveGet(reader, { ref })).toBe("second end");
 
-		// A Walker of an older version puts no stamp: its copy is served.
 		await exchange.archivePut(walker, { ref, content: "unstamped" });
 		expect(await exchange.archiveGet(reader, { ref })).toBe("unstamped");
 	});
@@ -487,7 +469,6 @@ describe("live transcripts", () => {
 				{ step, afterSeq: 0 },
 				new AbortController().signal,
 			)) {
-				// Nothing reaches a stranger.
 			}
 		};
 		await expect(follow()).rejects.toThrow("not a member");
@@ -497,7 +478,6 @@ describe("live transcripts", () => {
 	});
 });
 
-/** A command, then a Gate a person answers, marked for the lock screen when `lockScreen`. */
 const gateFlow = (lockScreen: boolean) =>
 	({
 		version: FLOW_VERSION,
@@ -527,7 +507,6 @@ const gateFlow = (lockScreen: boolean) =>
 	}) as never;
 
 describe("a Command for a run this Host walks (the Host door)", () => {
-	/** A run of the owner's Space that waits at its Gate here, and the Gate. */
 	async function waitingRun(lockScreen: boolean) {
 		const view = engine.space(sandbox.spaceId, NIGHT_SHIFT);
 		const started = await view.startRun({
@@ -540,8 +519,6 @@ describe("a Command for a run this Host walks (the Host door)", () => {
 		return { runId: started.id, stepId: gate.stepId };
 	}
 
-	// Decision 77 of the hexagon series: the lock-screen rule holds at every
-	// door. A Device that applied it first sends only what it lets through.
 	test("refuses an answer from the lock screen to a Gate not marked for it, which the Device did not check", async () => {
 		const { runId, stepId } = await waitingRun(false);
 		const refused = await host()
@@ -554,8 +531,6 @@ describe("a Command for a run this Host walks (the Host door)", () => {
 				() => null,
 				(error: unknown) => error,
 			);
-		// A plain refusal of kind forbidden: the Device gets BAD_REQUEST with
-		// the kind beside it, a code every version knows (`readable`).
 		expect(refused).toBeInstanceOf(NeedsApp);
 		expect(refused).toMatchObject({
 			kind: "forbidden",
@@ -624,9 +599,7 @@ describe("the Commands that wait for other Devices", () => {
 				walkerId,
 				personId: ownerId,
 			});
-		// The owner's laptop walks a run: the colleague's Device hears it waits.
 		const forLaptop = await keep(sandbox.spaceId, "device-mine");
-		// Its own: it takes those on `commands`. Another Space's: not its business.
 		await keep(sandbox.spaceId, "device-colleague");
 		await keep("space-other", "device-mine");
 		const stop = new AbortController();
@@ -649,7 +622,6 @@ describe("the Commands that wait for other Devices", () => {
 			await engine.exchange.commands.done(forLaptop.id, "device-mine", null);
 			expect((await next).value).toEqual({ commands: [] });
 
-			// A Person in none of the Spaces hears of none.
 			const stranger = host()
 				.pending(keyOf("device-stranger", "stranger"), stop.signal)
 				[Symbol.asyncIterator]();
@@ -661,7 +633,6 @@ describe("the Commands that wait for other Devices", () => {
 });
 
 describe("a push the Host refuses", () => {
-	/** A run of `walkerId` in the owner's Space, of `project`, with one event. */
 	const rowsOf = (walkerId: string, project = projectId) => ({
 		runs: [
 			{
@@ -703,7 +674,6 @@ describe("a push the Host refuses", () => {
 		],
 	});
 
-	/** The code of the ORPCError a call ends in. */
 	async function codeOf(promise: Promise<unknown>) {
 		const error = await promise.then(
 			() => null,
@@ -722,7 +692,6 @@ describe("a push the Host refuses", () => {
 			await codeOf(host().push(mine, rowsOf("device-mine", "project-later"))),
 		).toBe("CONFLICT");
 		expect(await sandbox.db.select().from(runTable)).toEqual([]);
-		// The same batch from its own Walker is taken.
 		expect(await host().push(mine, rowsOf("device-mine"))).toEqual({
 			events: 1,
 		});
@@ -761,7 +730,6 @@ describe("a Project a Device asks for", () => {
 					() => null,
 					(error: unknown) => error,
 				);
-		// The colleague as a viewer now, and a Person who is no Member.
 		expect(
 			await refused(keyOf("device-colleague", "colleague", "viewer")),
 		).toBeInstanceOf(ORPCError);
@@ -781,7 +749,6 @@ describe("a Project a Device asks for", () => {
 			remote: null,
 			folder: false,
 		});
-		// Each call adds another one.
 		const again = await host().addWithoutFolder(colleague, {
 			spaceId: sandbox.spaceId,
 			name: "Leads",
@@ -799,14 +766,12 @@ describe("a Project a Device asks for", () => {
 			);
 		expect(error).toBeInstanceOf(ORPCError);
 		expect((error as ORPCError<string, unknown>).code).toBe("FORBIDDEN");
-		// The project of the setup, and the two.
 		expect(document.projects.size).toBe(3);
 	});
 });
 
 describe("a Device's stream of rows", () => {
 	test("wakes for another Walker's rows of its Person's Spaces only", async () => {
-		// A Space the colleague is not a Member of, with a run.
 		await sandbox.db.insert(organization).values({
 			id: "space-other",
 			name: "Other",
@@ -838,7 +803,6 @@ describe("a Device's stream of rows", () => {
 			runId,
 			payload: { edgeId: "e", from: "a", to: "b", outcome: "pass" },
 		});
-		// The colleague's Device has its own rows: they never wake its stream.
 		const own = (walkerSeq: number) => ({
 			spaceId: sandbox.spaceId,
 			runId: "run-shared",
@@ -871,7 +835,6 @@ describe("a Device's stream of rows", () => {
 
 			await runLog.append(edge("run-other"));
 			await runLog.ingest([own(1)]);
-			// A spend so far goes with the next row that wakes it.
 			await runLog.append({
 				type: "SessionUsage",
 				runId: "run-shared",
@@ -917,7 +880,6 @@ describe("what Night Shift's agents cost", () => {
 			cursors: {},
 		});
 		expect(first.taken).toEqual(["answer-01"]);
-		// Its own row comes back too: its cursor is the Host's order.
 		expect(first.rows.map((row) => [row.key, row.deviceId])).toEqual([
 			["answer-01", "device-mine"],
 		]);
@@ -987,7 +949,6 @@ describe("what Night Shift's agents cost", () => {
 	test("a Device's loop gives its own answers and takes the others', and a second turn changes nothing", async () => {
 		const device = await createSandbox();
 		try {
-			// The Host answered once itself, and the colleague's Device once.
 			await sandbox.db.insert(answerCost).values({
 				key: "answer-host",
 				spaceId: sandbox.spaceId,

@@ -2,7 +2,6 @@ import type { Caller } from "../contract";
 import { forbidden, type HostExchangeDeps, STARTS_RUNS } from "./host-deps";
 import type { HostExchange } from "./types";
 
-/** The leases of the Spaces this Host keeps (`leases`), for the runs a Device walks. */
 export function hostLeases(
 	deps: Pick<HostExchangeDeps, "engine">,
 ): Pick<HostExchange, "leaseTake" | "leaseRenew" | "leaseRelease"> {
@@ -24,10 +23,6 @@ export function hostLeases(
 		},
 	};
 
-	/**
-	 * Refuses a lease call for a Space another Host keeps (its leases are
-	 * that Host's), and for a Person whose role there does not start runs.
-	 */
 	async function mayLease(caller: Caller, spaceId: string) {
 		if ((await engine.hostSpaces.hostOf(spaceId)) !== null) {
 			forbidden("Another computer keeps the leases of this Space.");

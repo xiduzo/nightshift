@@ -11,15 +11,8 @@ export type ListTargetsPorts = {
 	clock: () => number;
 };
 
-/** Whose push targets. */
 export type ListTargets = { personId: string };
 
-/**
- * The Person's push targets, oldest first. A phone whose session ended is
- * forgotten here, not only left out: the phone may hold another Person's
- * session by now. Night Shift asks before it pushes, and a list for the
- * Person starts here.
- */
 export const listTargets =
 	(ports: ListTargetsPorts) =>
 	async (request: ListTargets): Promise<PushTarget[]> => {

@@ -11,12 +11,6 @@ import { useHostQueries } from "@/features/access";
 import { formatTime } from "@/shared/format";
 import { updateGlance } from "./update-glance";
 
-/**
- * Keeps the home screen widget up to date while the app runs: each time
- * the Gates or the watch over the flows refresh, the widget shows what
- * needs you now. The flows wait for nothing: without them the widget
- * shows the Gates.
- */
 export function useHomeWidget(): void {
 	const gateQueries = useHostQueries(createGateQueries);
 	const dashboard = useHostQueries(createDashboardQueries);

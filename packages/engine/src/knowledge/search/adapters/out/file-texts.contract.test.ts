@@ -5,8 +5,6 @@ import { fileTextsContract } from "./file-texts.contract";
 import { fsFileTexts } from "./fs-file-texts";
 import { inMemoryFileTexts } from "./in-memory-file-texts";
 
-/** The contract of `FileTexts`, on both adapters. The real side reads a new folder. */
-
 fileTextsContract("in memory", async () => {
 	const fileTexts = inMemoryFileTexts();
 	const dir = "/knowledge/p1";

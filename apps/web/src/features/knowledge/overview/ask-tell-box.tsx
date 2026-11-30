@@ -13,7 +13,6 @@ import {
 import { ArrowUpIcon } from "lucide-react";
 import { type ReactNode, useId, useRef } from "react";
 
-/** Ask searches what agents would find. Tell adds to it. */
 export type BoxMode = "ask" | "tell";
 
 const PLACEHOLDER: Record<BoxMode, string> = {
@@ -21,11 +20,6 @@ const PLACEHOLDER: Record<BoxMode, string> = {
 	tell: "Tell a fact, paste a link, or say where something lives",
 };
 
-/**
- * The one box of the Knowledge overview: Ask searches as you type, Tell
- * sends with Enter or the arrow. Shift+Enter starts a new line. What the
- * box found in the text (its links) shows inside it, under the text.
- */
 export function AskTellBox({
 	mode,
 	onMode,
@@ -42,12 +36,9 @@ export function AskTellBox({
 	text: string;
 	onText: (text: string) => void;
 	onSend: () => void;
-	/** The person may tell: without it, the box only asks. */
 	tells: boolean;
 	sending: boolean;
-	/** Why Tell cannot send now, or null. */
 	blockedBy: string | null;
-	/** What the box shows under the text, such as the links it found. */
 	inside?: ReactNode;
 }) {
 	const id = useId();
@@ -74,7 +65,6 @@ export function AskTellBox({
 						className="max-h-60 min-h-20 text-base"
 						onChange={(event) => onText(event.target.value)}
 						onKeyDown={(event) => {
-							// Enter tells, Shift+Enter starts a new line. Not while an IME composes.
 							if (
 								mode !== "tell" ||
 								event.key !== "Enter" ||

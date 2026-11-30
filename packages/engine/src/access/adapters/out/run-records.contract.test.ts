@@ -10,12 +10,6 @@ import { inMemoryRunRecords, runRecord } from "./in-memory-run-records";
 import { logRunRecords } from "./log-run-records";
 import { runRecordsContract } from "./run-records.contract";
 
-/**
- * The contract of `RunRecords`, on both adapters. The real side runs on
- * libsql in memory: a migrated database with a project in each of two
- * Spaces, and no folder and no git.
- */
-
 runRecordsContract("in memory", async () => {
 	const records = inMemoryRunRecords();
 	return {
@@ -56,7 +50,6 @@ runRecordsContract("over the run log, on libsql in memory", async () => {
 			});
 		},
 		async moveAway(runId, to) {
-			// What a move leaves: its `WalkerMoved`, and the row following it.
 			const moved = await appendEvent(
 				db,
 				{

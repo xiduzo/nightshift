@@ -16,16 +16,11 @@ export type RemoveProjectSecretPorts = {
 	known: Pick<KnownSecrets, "projectNamesOf">;
 };
 
-/** The Project and the secret. */
 export type RemoveProjectSecret = {
 	project: ProjectRef;
 	name: string;
 };
 
-/**
- * Removes a Project secret, as the Person who asks. Their role must save
- * Flows. The keeper checks it too.
- */
 export const removeProjectSecret =
 	(ports: RemoveProjectSecretPorts) =>
 	async (

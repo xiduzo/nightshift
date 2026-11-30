@@ -6,8 +6,6 @@ import { createWebhookRefusals } from "../domain/webhook-delivery";
 import { schedulePorts } from "../test-support";
 import { receiveWebhook } from "./receive-webhook";
 
-/** A webhook for a schedule, over a database in memory: no HTTP server, no database. */
-
 const P = "project-1";
 const SECRET = "s3cret";
 const NO_SECRET = "a-key-that-no-secret-is";
@@ -49,7 +47,6 @@ function hook(extra: Partial<Schedule> = {}): Schedule {
 	};
 }
 
-/** A signal-only webhook schedule: it starts no flow. */
 function ciHook(extra: Partial<Schedule> = {}): Schedule {
 	return {
 		id: "ci",
@@ -64,7 +61,6 @@ function ciHook(extra: Partial<Schedule> = {}): Schedule {
 const body = (value: unknown) =>
 	new TextEncoder().encode(JSON.stringify(value));
 
-/** A request as GitHub signs it, or with other headers. */
 function signed(
 	payload: Uint8Array,
 	headers: Record<string, string> = {},
@@ -78,7 +74,6 @@ function signed(
 	});
 }
 
-/** A project with `schedules` and the flow `echo`, and the secret `HOOK_SECRET`. */
 async function project(schedules: Schedule[]) {
 	const ports = await schedulePorts(NOW);
 	ports.projects.add({ id: P, spaceId: "space-1" });
@@ -90,7 +85,6 @@ async function project(schedules: Schedule[]) {
 		ports,
 		refusals,
 		receive,
-		/** Sends one webhook and waits for the work after its answer. */
 		async send(
 			payload: Uint8Array,
 			headers: Headers,
@@ -105,7 +99,6 @@ async function project(schedules: Schedule[]) {
 			await done;
 			return answer;
 		},
-		/** The reasons of the refusals this engine remembers of a schedule, newest first. */
 		refused: (scheduleId = "review") =>
 			refusals.of(P, scheduleId).map((delivery) => delivery.reason),
 	};
@@ -122,7 +115,6 @@ describe("a webhook for a schedule", () => {
 			input: {
 				projectId: P,
 				flowName: "echo",
-				// A text input renders as text, a json input keeps its shape.
 				inputs: {
 					pr: "7",
 					body: { action: "opened", pull_request: { number: 7 } },
@@ -162,7 +154,6 @@ describe("a webhook for a schedule", () => {
 		expect(
 			await send(payload, signed(payload), { scheduleId: "missing" }),
 		).toEqual(notFound);
-		// A schedule without a webhook is no address.
 		expect(
 			await send(payload, signed(payload), { scheduleId: "cron" }),
 		).toEqual(notFound);
@@ -173,12 +164,10 @@ describe("a webhook for a schedule", () => {
 
 		expect(ports.runs.started).toEqual([]);
 		expect(await ports.webhooks()).toEqual([]);
-		// The person sees why the schedule's own webhooks did nothing.
 		expect(refused()).toEqual([
 			"The request had no secret.",
 			"The secret did not match.",
 		]);
-		// Nothing is kept of an address that is none.
 		expect(refused("missing")).toEqual([]);
 		expect(refused("cron")).toEqual([]);
 	});
@@ -285,7 +274,6 @@ describe("a webhook for a schedule", () => {
 			change(ports);
 			const answer = await send(payload, signed(payload));
 			expect(ports.runs.started).toEqual([]);
-			// A refusal is told and remembered, and never logged.
 			expect(await ports.webhooks()).toEqual([]);
 			expect(refused()).toEqual([
 				answer.kind === "refused" ? answer.reason : answer.kind,
@@ -300,7 +288,6 @@ describe("a webhook for a schedule", () => {
 		expect(
 			await refusedWith(hook(), (ports) => ports.switch.turn(false)),
 		).toEqual({ kind: "refused", reason: "Schedules are paused." });
-		// An engine that never started its scheduler takes no webhook either.
 		expect(
 			await refusedWith(hook(), (ports) => ports.switch.start(false)),
 		).toEqual({ kind: "refused", reason: "Schedules are paused." });
@@ -312,7 +299,6 @@ describe("a webhook for a schedule", () => {
 			kind: "refused",
 			reason: "The Host of this Space takes this webhook. Send it there.",
 		});
-		// The schedule that is off counts first.
 		expect(
 			await refusedWith(hook({ enabled: false }), (ports) => {
 				ports.switch.turn(false);
@@ -336,7 +322,6 @@ describe("a webhook for a schedule", () => {
 					key: "7",
 					data: {
 						body: { number: 7, conclusion: "success" },
-						// The headers that carry a secret are left out.
 						headers: {
 							"content-type": "application/json",
 							"x-github-event": "pull_request",
@@ -391,7 +376,6 @@ describe("a webhook for a schedule", () => {
 			expect(await send(payload, signed(payload))).toEqual({
 				kind: "accepted",
 			});
-			// A refusal of the start is for the person. The other two go to the daemon's log.
 			expect(logged.mock.calls.map((call) => call[0])).toEqual([
 				"[webhooks] review could not send its signal",
 				"[webhooks] review could not score pull requests",
@@ -452,7 +436,6 @@ describe("a webhook for a schedule", () => {
 		expect(answer).toEqual({ kind: "accepted" });
 		expect(await ports.webhooks()).toEqual([]);
 
-		// `done` ends after the log has the webhook.
 		let ended = false;
 		const finished = done.then(() => {
 			ended = true;

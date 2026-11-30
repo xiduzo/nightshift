@@ -3,8 +3,6 @@ import { defaultSettings } from "../domain/notification-settings";
 import { settingsPorts } from "../test-support";
 import { findSettings } from "./find-settings";
 
-/** The use case findSettings, over a database in memory. */
-
 describe("findSettings", () => {
 	test("a Person without settings has the defaults, in the zone of this computer", async () => {
 		const ports = { ...(await settingsPorts()), timeZone: "Europe/Amsterdam" };

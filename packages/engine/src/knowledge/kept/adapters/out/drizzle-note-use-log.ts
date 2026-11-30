@@ -3,11 +3,6 @@ import { firstRunsWithNotes, knowledgeUseEvents } from "../../../../log";
 import type { NoteUseLog } from "../../application/ports";
 import type { NoteUse } from "../../domain/doubt";
 
-/**
- * `NoteUseLog` over the event log in the database: the log's own read of
- * a project's knowledge events (`knowledgeUseEvents`), for the events of
- * the kept notes a session got. `wireLearnings` builds it.
- */
 export function drizzleNoteUseLog(db: Database): NoteUseLog {
 	return {
 		firstRuns: (projectId) => firstRunsWithNotes(db, projectId),

@@ -1,8 +1,3 @@
-/**
- * The query options of Spaces, their Members and invitations
- * (`@nightshift/client`, on this app's client), and their mutations.
- */
-
 import { createSpaceQueries } from "@nightshift/client";
 
 import { orpc } from "@/shared/api";

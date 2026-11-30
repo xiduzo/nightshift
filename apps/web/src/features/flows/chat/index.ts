@@ -1,5 +1,3 @@
-/** The chat about a flow: the thread, its proposals and the panel. */
-
 export {
 	type ChatLink,
 	chatAboutMove,

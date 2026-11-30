@@ -1,7 +1,5 @@
 import { throughOffers } from "./through-offers";
 
-/** The Devices that other Persons offer to a Space. */
-
 type Offer = {
 	deviceId: string;
 	deviceName: string;
@@ -9,13 +7,10 @@ type Offer = {
 	profileName: string;
 };
 
-/** A profile as a Person picks it. */
 type Choice = { id: string; name: string; kind: "agent" };
 
-/** The profiles of a Device that its Offers let a Person use: their names, as a flow names them, and each as a Person picks it. */
 export type Offered = { offers: string[]; profiles: Choice[] };
 
-/** What these Offers of one Device let a Person use. Only an Agent Profile is offered. */
 export function offered(
 	offers: readonly Pick<Offer, "profile" | "profileName">[],
 ): Offered {
@@ -29,7 +24,6 @@ export function offered(
 	};
 }
 
-/** The Devices of a Space's Offers, each once and in the order of their first Offer, without the ones `known`. */
 export function offeringDevices(
 	offers: readonly Offer[],
 	known: ReadonlySet<string>,
@@ -48,7 +42,6 @@ export function offeringDevices(
 	}));
 }
 
-/** Whether a Person may see an offering Device as another Person's: its access stands and it is not their own. One that never paired here counts. */
 export function standsOffered(
 	paired: { ownerId: string; revokedAt: number | null } | null,
 	personId: string,

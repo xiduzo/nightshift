@@ -3,14 +3,7 @@ import type { LandedFact } from "@nightshift/engine";
 import { utc } from "@nightshift/time/testing";
 import { notifier } from "../test-support";
 
-/**
- * The use case tellLandedFacts, over a database in memory: the open screens
- * hear when a run changes, a Gate that closes is withdrawn everywhere.
- * The twins of the tests of the same names in `notifier.test.ts`.
- */
-
 const SPACE = "space-1";
-/** 12:00 UTC on a weekday. */
 const NOON = utc(2026, 9, 21, 12, 0);
 
 async function setup() {
@@ -26,7 +19,6 @@ describe("the open screens hear when a run changes", () => {
 		const n = await setup();
 		n.ports.targets.add("ada", "web");
 
-		// It starts, a step starts, sleeps, wakes, moves, a stop waits, the step ends.
 		for (const what of [
 			{ kind: "other" },
 			{ kind: "other" },
@@ -48,9 +40,7 @@ describe("the open screens hear when a run changes", () => {
 			runId: "run-1",
 		});
 		expect(new Set(ada.map((c) => c.call))).toEqual(new Set(["run-changed"]));
-		// Not a Member of the run's Space.
 		expect(n.ports.inApp.of("cy")).toEqual([]);
-		// Quiet: no push.
 		expect(n.ports.pushes.web.calls).toEqual([]);
 	});
 
@@ -163,7 +153,6 @@ describe("answer once, clear everywhere", () => {
 });
 
 describe("a step that waits for a device", () => {
-	/** 06:00 UTC the next morning: the run's stop time. */
 	const STOP = utc(2026, 9, 22, 6, 0);
 
 	async function waiting() {
@@ -177,7 +166,6 @@ describe("a step that waits for a device", () => {
 		return n;
 	}
 
-	/** The step sleeps because its Device is offline: the first sleep, or a look again a minute later. */
 	const sleepFor = (
 		n: Awaited<ReturnType<typeof setup>>,
 		stepId = "step-1",
@@ -218,7 +206,6 @@ describe("a step that waits for a device", () => {
 			title: "Nightly triage waits for studio-mac",
 			alert: true,
 		});
-		// Bob's screens only read the run again.
 		expect(n.ports.inApp.of("bob").map((c) => c.call)).toEqual(["run-changed"]);
 	});
 
@@ -318,7 +305,6 @@ describe("a flow that turns severe under Needs a look", () => {
 		},
 	});
 	const keyOf = (runId: string) => `look:project-1:triage:${runId}`;
-	/** What the phones got about Needs a look. */
 	const looks = (
 		n: Awaited<ReturnType<typeof setup>>,
 		kind: "web" | "expo" = "expo",
@@ -385,9 +371,7 @@ describe("a flow that turns severe under Needs a look", () => {
 		const ada = n.ports.targets.add("ada", "expo");
 		n.ports.events.setSevere("run-2", turn("run-2"));
 		await n.endRun("run-2", "failed");
-		// The run ends again after a resume: the same turn, told once.
 		await n.endRun("run-2", "failed");
-		// The next failure keeps it severe: the watch reads no turn.
 		await n.endRun("run-3", "failed");
 		expect(looks(n)).toEqual([`${ada.id}:${keyOf("run-2")}`]);
 

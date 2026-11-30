@@ -13,15 +13,8 @@ import { authClient } from "@/shared/api";
 import { authErrorMessage } from "./two-factor";
 import { TwoFactorChallenge } from "./two-factor-challenge";
 
-/** The shortest password Better Auth takes. */
 const PASSWORD_MIN = 8;
 
-/**
- * Sign in, or make an account from an invitation. With `email` the email
- * is fixed: the invitation's. A new account names its invitation, because
- * Night Shift takes new people by invitation only. A Person with
- * two-factor on enters a code after the password (`TwoFactorChallenge`).
- */
 export function AccountForm({
 	mode,
 	email: fixedEmail,
@@ -34,7 +27,6 @@ export function AccountForm({
 	email?: string;
 	invitationId?: string;
 	submitLabel: string;
-	/** Signed in: the session cookie is set. */
 	onDone: () => Promise<void> | void;
 	footer?: ReactNode;
 }) {
@@ -44,7 +36,6 @@ export function AccountForm({
 	const [password, setPassword] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
-	/** The password was right: the second factor is next. */
 	const [challenge, setChallenge] = useState(false);
 
 	const ready =

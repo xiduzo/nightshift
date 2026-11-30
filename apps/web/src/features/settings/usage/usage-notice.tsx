@@ -17,11 +17,6 @@ import { UsageSendsButton, UsageSendsSheet } from "./usage-sends-sheet";
 import { readUsage, usagePatch } from "./usage-setting";
 import { UsageSwitch } from "./usage-switch";
 
-/**
- * The first start: Night Shift sends anonymous usage, and you can turn it
- * off before anything leaves. Closing the dialog, or the switch, saves
- * `usageSeen` so it does not show again.
- */
 export function UsageNotice() {
 	const settings = useQuery(settingsQueries.get());
 	const toggle = useToggleSetting("Monitoring");

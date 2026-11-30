@@ -26,7 +26,6 @@ import {
 import { alreadyHere, folderName, HOSTED_NEEDS_REMOTE } from "../domain/words";
 import type { HostRelay } from "./ports";
 
-/** What a role must allow for this request. */
 const ADD_PROJECTS: Permissions = { project: ["add"] };
 
 export type AddProjectPorts = {
@@ -48,15 +47,8 @@ export type AddProjectPorts = {
 	ids: NewIds;
 };
 
-/** The folder to add, in which Space, and the name a new project gets. */
 export type AddProject = { spaceId: string; repoPath: string; name?: string };
 
-/**
- * Adds the git repository at `repoPath` as a project of the Space: the one
- * with a Clone there, else the one with its remote, else a new one. A
- * removed project comes back. A project of another Space is refused.
- * Refuses a Person who may not act (`access.openSpace`).
- */
 export const addProject =
 	(ports: AddProjectPorts) =>
 	async (actor: Actor, request: AddProject): Promise<Project> => {
@@ -64,7 +56,6 @@ export const addProject =
 			spaceId: request.spaceId,
 			need: ADD_PROJECTS,
 		});
-		// git reads the folder before the hold: a Space move waits for none of it.
 		const folder = await readFolder(ports, request.repoPath);
 		const add = () => addFolder(ports, request, folder);
 		const row = (await ports.directory.hostedElsewhere(request.spaceId))
@@ -82,14 +73,12 @@ export const addProject =
 		return added;
 	};
 
-/** The top of the repository at a path, and its remote. */
 async function readFolder(ports: AddProjectPorts, repoPath: string) {
 	const path = await ports.repos.topLevel(repoPath);
 	const url = await ports.repos.origin(path);
 	return { path, remote: url === null ? null : normaliseRemote(url) };
 }
 
-/** The project of the folder, with the folder as its Clone here. */
 async function addFolder(
 	ports: AddProjectPorts,
 	request: AddProject,
@@ -114,8 +103,6 @@ async function addFolder(
 
 	const found = remote ? await store.byRemote(remote) : null;
 	if (found) ownSpace(found, spaceId);
-	// A Space a Host keeps: the Host adds a new Project, or restores a
-	// removed one, and this folder becomes its Clone.
 	const onHost =
 		remote !== null &&
 		(!found || found.removedAt !== null) &&
@@ -129,7 +116,6 @@ async function addFolder(
 	if (known) {
 		ownSpace(known, spaceId);
 		const [elsewhere] = await store.here({ projectId: known.id });
-		// A removed project's Clone may move: its Host restored it just now.
 		if (
 			elsewhere &&
 			(found?.removedAt ?? null) === null &&
@@ -149,7 +135,6 @@ async function addFolder(
 		return restore({ ...known, repoPath: path });
 	}
 
-	// The Space document defines the Project; its row follows.
 	const id = ports.ids.projectId();
 	const name = folderName(path, request.name);
 	const row = await createProject(
@@ -170,11 +155,6 @@ async function addFolder(
 	return { ...row, repoPath: path };
 }
 
-/**
- * Asks the Host that keeps the Space to add the Project, and keeps its
- * row here at once: the Space document brings the same entry a moment
- * later, and its projection finds the row in step.
- */
 async function addOnHost(
 	ports: AddProjectPorts,
 	spaceId: string,

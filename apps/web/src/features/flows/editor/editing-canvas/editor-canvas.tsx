@@ -44,7 +44,6 @@ import { useConnect, useEdgeChanges, useNodeChanges } from "./canvas-changes";
 import { type CanvasEdge, useCanvasEdges } from "./canvas-edges";
 import { type CanvasPreview, useCanvasNodes } from "./canvas-nodes";
 
-/** The keys that delete what is selected. */
 const DELETE_KEYS = ["Backspace", "Delete"];
 
 const EDGE_TYPES: EdgeTypes = { ...edgeTypes, data: DataEdge };
@@ -72,43 +71,21 @@ export function EditorCanvas({
 	test,
 }: {
 	flow: Flow;
-	/** Names the flow for the routes this browser keeps of its last layout. */
 	routesKey: string;
 	check: FlowCheck;
 	selection: Selection;
-	/** A change, with the gesture it is part of: a drag is one step for Undo. */
 	onFlowChange: (change: (flow: Flow) => Flow, gesture?: string) => void;
 	onSelect: SelectionSetter;
-	/** "Make section" from the selected nodes. */
 	onMakeSection: (nodeIds: string[], sectionIds: string[]) => void;
-	/** A node, kit or preset dragged from the dock or the grid was dropped at this point of the screen, by its catalog key. */
 	onDropNode: (key: string, at: { x: number; y: number }) => void;
-	/** A node was double-clicked, for example a Subflow to look inside. */
 	onNodeDoubleClick?: (nodeId: string) => void;
-	/** The empty canvas was double-clicked at this point of the screen: add a node there. */
 	onPaneDoubleClick?: (at: { x: number; y: number }) => void;
-	/** The Section whose nodes alone show, or null for the whole flow. */
 	openSection: string | null;
 	onOpenSection: (sectionId: string | null) => void;
-	/** What the whole flow is called while a Section is open. */
 	flowLabel: string;
-	/**
-	 * A proposed change on view: `flow` is the proposal, read only, and
-	 * these mark how its nodes and edges differ from the draft.
-	 */
 	preview?: CanvasPreview;
-	/** Pixels of the canvas's right side a panel covers: a fit keeps the flow beside it. */
 	coveredRight?: number;
-	/**
-	 * What each node gave in the flow's newest runs (`useNodeSamples`): each
-	 * node shows it in its viewer. Null or absent: no viewers. A proposal
-	 * shows none.
-	 */
 	samples?: ReadonlyMap<string, NodeSample> | null;
-	/**
-	 * The pins and skips of a test run: the cards show them, and a node's
-	 * menu changes them. A proposal and a revision show none.
-	 */
 	test?: TestMarksApi;
 }) {
 	const [measured, applyDimensions] = useMeasured();
@@ -119,8 +96,6 @@ export function EditorCanvas({
 		[canvasWidth, coveredRight],
 	);
 
-	// Fit once more when every node has its size: the first fit runs before
-	// the nodes are measured and the panels have their final size.
 	const initialized = useNodesInitialized();
 	const fitted = useRef(false);
 	useEffect(() => {
@@ -141,7 +116,6 @@ export function EditorCanvas({
 		test,
 	});
 
-	// The routes of the last "Lay out". Each holds while its nodes stay put.
 	const [routes, setRoutes] = useState<RouteBook>(() => readRoutes(routesKey));
 	const { allEdges, groupOf } = useCanvasEdges({
 		flow,
@@ -218,8 +192,6 @@ export function EditorCanvas({
 							if (sectionId === undefined) onNodeDoubleClick?.(node.id);
 							else onOpenSection(sectionId);
 						}}
-						// A double-click on the empty canvas adds a node there. It
-						// does not zoom. A Section box still opens on one.
 						zoomOnDoubleClick={false}
 						onDoubleClick={(event) => {
 							if (preview) return;
@@ -317,7 +289,6 @@ export function EditorCanvas({
 			</SelectEdgeContext.Provider>
 		</div>
 	);
-	// The node menu: not on a proposal or a revision.
 	return test && !preview ? (
 		<NodeMenu flow={flow} samples={samples} test={test}>
 			{canvas}

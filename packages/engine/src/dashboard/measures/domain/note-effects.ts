@@ -8,22 +8,8 @@ import type {
 } from "./changes-types";
 import type { RevisionIn, RunIn } from "./runs";
 
-/**
- * Whether a kept note helped (ADR 49): the runs of a flow from the first
- * run that got the note on, against the runs before it. The numbers and
- * the window are those of a change of the flow (`runsAround` and
- * `compareRuns`). Nothing here judges a note: under 3 runs on a side the
- * verdict is `few`, and a person decides what a difference means.
- */
-
-/** The most flows one note is compared in. */
 const NOTE_FLOWS = 3;
 
-/**
- * Before and after one note in one flow. `runs`: the flow's own ended
- * runs, oldest first. `changes`: the changes of the flow, as `changesOf`
- * gives them.
- */
 export function noteEffect(
 	runs: readonly RunIn[],
 	changes: readonly FlowChange[],
@@ -42,10 +28,6 @@ export function noteEffect(
 	};
 }
 
-/**
- * The kept notes that reached one flow, oldest first, each with its
- * before and after. `runs`: the flow's own ended runs, oldest first.
- */
 export function notesOfFlow(
 	flow: string,
 	runs: readonly RunIn[],
@@ -62,7 +44,6 @@ export function notesOfFlow(
 		});
 }
 
-/** The flows of a project's runs, each with its own ended runs, read once. */
 export function runsByFlow(all: readonly RunIn[]): (flow: string) => RunIn[] {
 	const byFlow = new Map<string, RunIn[]>();
 	return (flow) => {
@@ -72,10 +53,6 @@ export function runsByFlow(all: readonly RunIn[]): (flow: string) => RunIn[] {
 	};
 }
 
-/**
- * The moments to compare: of each note, the {@link NOTE_FLOWS} flows with
- * the most runs, the flow with the most first.
- */
 export function momentsToCompare(
 	moments: readonly NoteMoment[],
 	runsOf: (flow: string) => readonly RunIn[],
@@ -95,10 +72,6 @@ export function momentsToCompare(
 	);
 }
 
-/**
- * The effects of the notes, by the id of the note, in the order of
- * `moments`. `revisionsOf`: the revisions of each flow the moments name.
- */
 export function noteEffects(
 	moments: readonly NoteMoment[],
 	runsOf: (flow: string) => readonly RunIn[],

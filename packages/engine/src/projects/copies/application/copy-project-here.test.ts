@@ -7,7 +7,6 @@ import {
 import { NOTHING_TO_COPY } from "../domain/copies";
 import { copyProjectHere } from "./copy-project-here";
 
-/** A Space with `app` on GitHub, `lab` elsewhere and `feeds` without a folder; the clone of `app` holds it. */
 function seeded() {
 	const ports = inMemoryCopiesPorts();
 	ports.origins.set("/data/projects/acme/app", "github.com/acme/app");
@@ -49,7 +48,6 @@ describe("copyProjectHere", () => {
 		).toBeNull();
 		expect(space.added).toEqual(["/data/projects/acme/app"]);
 		expect(ports.ground.notes).toBe(1);
-		// It has a Clone now: nothing more to copy.
 		expect(
 			await copyProjectHere(ports)({ space, projectId: "app" }),
 		).toBeNull();

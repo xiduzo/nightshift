@@ -1,12 +1,7 @@
 import type { ApiOutputs } from "../api";
 
-/** One thing that waits for a person on the Knowledge page, as the engine decides it. */
 export type ReviewTask = ApiOutputs["knowledge"]["review"][number];
 
-/**
- * The tasks in the order they come up. Those gone leave. Those put off go to
- * the end, in the order they were put off. The one brought forward comes first.
- */
 export function arrangeTasks<T extends { id: string }>(
 	tasks: readonly T[],
 	state: {
@@ -26,7 +21,6 @@ export function arrangeTasks<T extends { id: string }>(
 	];
 }
 
-/** A task in one line, for the list of what comes next. */
 export function taskLine(task: ReviewTask): string {
 	switch (task.kind) {
 		case "source":

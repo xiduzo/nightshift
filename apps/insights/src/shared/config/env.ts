@@ -30,7 +30,6 @@ const schema = z.object({
 
 export type Env = z.infer<typeof schema>;
 
-/** Reads the process environment. A missing database or secret stops startup. */
 export function readEnv(source: NodeJS.ProcessEnv): Env {
 	const parsed = schema.safeParse(source);
 	if (parsed.success) return parsed.data;

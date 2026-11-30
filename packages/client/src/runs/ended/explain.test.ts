@@ -9,7 +9,6 @@ import {
 	NO_EXPLANATION,
 } from "./explain";
 
-/** A client whose `assistant.explain` streams `events`, and remembers what it was asked. */
 function fakeClient(events: ExplanationEvent[]) {
 	const asked: string[] = [];
 	const client: ExplainClient = {

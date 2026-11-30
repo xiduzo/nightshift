@@ -12,38 +12,27 @@ import type { CheckFailure } from "./answer-check";
 import { phoneGateAnswer } from "./gate-via";
 import { checkBeforeAnswer } from "./person-check";
 
-/** What went wrong with the last answer. */
 export type Problem =
 	| { kind: "check"; failure: CheckFailure }
 	| { kind: "refused"; refusal: GateRefusal }
-	/** The Host of the Space cannot be reached now: the Gate still waits. */
 	| { kind: "unreachable"; text: { title: string; description: string } }
 	| { kind: "failed"; message: string };
 
-/** The answer that went out: the choice and the note, or the data of an Ask's form. */
 export type SentAnswer = {
 	choice: string;
 	note: string | null;
 	data?: JsonValue;
 };
 
-/** Why the Gate left: it closed in the meantime, or it is not in your Spaces. */
 export type GoneRefusal = Extract<GateRefusal, "closed" | "not-found">;
 
-/**
- * The answer to one Gate: the chosen option, the note, the check that it
- * is you, and the send. Whether the Gate leaves the inbox, and its
- * notification goes, is the live cache's rule (`useAnswerGate`).
- */
 export function useGateAnswer(
 	gate: OpenGate,
 	{
 		onSent,
 		onGone,
 	}: {
-		/** The Host took the answer: keep the Gate on screen while the inbox drops it, or move on. */
 		onSent: (answer: SentAnswer) => void;
-		/** Night Shift refused the answer: the Gate closed in the meantime, or is not in your Spaces. */
 		onGone: (refusal: GoneRefusal) => void;
 	},
 ) {
@@ -91,7 +80,6 @@ export function useGateAnswer(
 		setChoice(name);
 	}
 
-	/** Checks that it is you (unless the Gate is for the lock screen). */
 	async function checked(): Promise<boolean> {
 		setProblem(null);
 		setChecking(true);
@@ -102,7 +90,6 @@ export function useGateAnswer(
 		return failure === null;
 	}
 
-	/** Checks that it is you, then sends the choice and the note. */
 	async function send() {
 		if (busy || choice === null) return;
 		if (!(await checked())) return;
@@ -117,7 +104,6 @@ export function useGateAnswer(
 		);
 	}
 
-	/** Checks that it is you, then sends the data of an Ask's form (ADR 10). */
 	async function sendForm(data: JsonValue) {
 		if (busy) return;
 		if (!(await checked())) return;

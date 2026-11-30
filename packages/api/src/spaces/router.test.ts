@@ -17,7 +17,6 @@ beforeEach(async () => {
 });
 afterEach(() => sandbox.cleanup());
 
-/** An invitation of carol to Ada's Space, and Ada's headers. */
 async function invited() {
 	const ada = await sandbox.signUp("Ada");
 	const space = await sandbox.auth.api.createOrganization({
@@ -40,7 +39,6 @@ async function invited() {
 	return { id, headers: ada.headers };
 }
 
-/** The one invitation of the test is past its time. */
 const expire = () =>
 	sandbox.db.update(invitation).set({ expiresAt: asDate(now() - HOUR_MS) });
 

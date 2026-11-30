@@ -1,37 +1,25 @@
 import type { ApiQueryUtils } from "../api";
 import { readerTimeZone } from "../dashboard";
 
-/** The query options of projects. */
 export function createProjectQueries(orpc: ApiQueryUtils) {
 	return {
-		/** Every projects query. Invalidate it after a project changes. */
 		all: () => orpc.projects.key(),
-		/** The projects of the active Space, each with the counts of its runs, per range of days on the reader's clock. */
 		list: () =>
 			orpc.projects.list.queryOptions({
 				input: { timeZone: readerTimeZone() },
 			}),
-		/** Whether the folder at `path` can be a project: git, a repository, a commit. */
 		check: (path: string) =>
 			orpc.projects.check.queryOptions({ input: { path } }),
-		/** The branches of a project. */
 		branches: (projectId: string) =>
 			orpc.projects.branches.queryOptions({ input: { projectId } }),
-		/** How a project can be added on this computer: a folder picker, GitHub. */
 		sources: () => orpc.projects.sources.queryOptions(),
-		/** The person's GitHub repositories, when GitHub is signed in on this computer. */
 		gitHubRepos: () => orpc.projects.gitHubRepos.queryOptions(),
-		/** How copying a GitHub repository goes. Polls while it copies. */
 		gitHubClone: (repo: string) => ({
 			...orpc.projects.gitHubClone.queryOptions({ input: { repo } }),
 			refetchInterval: (query: {
 				state: { data?: { state: string } | null };
 			}) => (query.state.data?.state === "cloning" ? CLONE_POLL_MS : false),
 		}),
-		/**
-		 * The copies of the Space's projects to this computer that run or
-		 * failed. A Host starts them on its own, so it is asked about now and then.
-		 */
 		copies: () => ({
 			...orpc.projects.copies.queryOptions(),
 			refetchInterval: (query: { state: { data?: { state: string }[] } }) =>
@@ -42,8 +30,6 @@ export function createProjectQueries(orpc: ApiQueryUtils) {
 	};
 }
 
-/** How often a clone from GitHub is asked about while it copies. */
 const CLONE_POLL_MS = 1_000;
-/** How often the copies of projects are asked about while one runs, and else. */
 const COPY_POLL_MS = 2_000;
 const COPIES_POLL_MS = 30_000;

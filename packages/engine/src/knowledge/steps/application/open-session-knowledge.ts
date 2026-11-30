@@ -42,36 +42,16 @@ export type OpenSessionKnowledgePorts = {
 	brief: Pick<StepBrief, "env" | "session">;
 };
 
-/** What the session asks of the knowledge, and the step of the run it is for. */
 export type OpenSessionKnowledge = {
 	request: KnowledgeRequest;
 	step?: SessionStep;
 };
 
-/** A session that gets none of the knowledge. */
 const nothing = {
 	contribution: {},
 	events: (events: AsyncIterable<AgentEvent>) => events,
 } satisfies Omit<SessionKnowledge, "done">;
 
-/**
- * An Agent session starts: it holds the folder (a reconcile first) and
- * gives its path in `NS_KNOWLEDGE`. When the folder has files or the node
- * asks for it, the session also gets the folder to read with a fresh
- * `INDEX.md`, the brief with the tools and the notes people kept (ADR 46),
- * and for a step of a run its learnings. The index of the search catches
- * up with the folder from now on. It gets nothing when the request asks
- * for nothing.
- *
- * The kept notes are those of the step's node, then of the run's top flow,
- * then of the project (`knowledgeAt`, ADR 47). A session outside a flow's
- * run gets the project's only.
- *
- * With `knowledgeOnly`: a view of those folders instead, even when it is
- * empty, and the kept notes only of the files in it. The view goes when
- * the step ends. A view that cannot be made gives no knowledge, never the
- * whole folder.
- */
 export const openSessionKnowledge =
 	(ports: OpenSessionKnowledgePorts) =>
 	async ({
@@ -89,7 +69,6 @@ export const openSessionKnowledge =
 			let view: KnowledgeView;
 			let snapshot: FolderSnapshot;
 			try {
-				// After the reconcile, which writes the folder.
 				snapshot = await ports.folders.scan(projectId);
 				view = await ports.files.openView(path, snapshot.readable, only);
 			} catch (error) {
@@ -104,7 +83,6 @@ export const openSessionKnowledge =
 					await hold.done();
 				}
 			};
-			// After the reconcile, which writes the kept files.
 			const notes = await keptNotes(ports, projectId, at, only);
 			return given(ports, {
 				projectId,
@@ -123,7 +101,6 @@ export const openSessionKnowledge =
 		};
 		let snapshot: FolderSnapshot;
 		try {
-			// After the reconcile, which writes the folder.
 			snapshot = await ports.folders.scan(projectId);
 			if (snapshot.readable.length === 0 && !knowledge?.always) return plain;
 			await ports.files.writeIndex(snapshot);
@@ -143,13 +120,6 @@ export const openSessionKnowledge =
 		});
 	};
 
-/**
- * The kept notes the session gets (ADR 46, ADR 47), read from the store
- * of the kept files as the reconcile left them: those of the step's node,
- * then of the run's top flow, then of the project, within the limits of
- * `stepNotes`. With `only`: the notes of the files in those folders.
- * Notes that cannot be read are left out: the step goes on.
- */
 async function keptNotes(
 	ports: Pick<OpenSessionKnowledgePorts, "notes">,
 	projectId: string,
@@ -172,7 +142,6 @@ async function keptNotes(
 				const items = await ports.notes.search(namespace, {
 					limit: MAX_NOTE_FILES * MAX_NOTE_FILES,
 				});
-				// A flow's namespace is before its nodes' too: only its own notes.
 				return items.filter(
 					(item) =>
 						item.namespace.length === namespace.length &&
@@ -187,7 +156,6 @@ async function keptNotes(
 	}
 }
 
-/** The index catches up with the folder from now on, not at the first search. */
 function refreshSearch(
 	ports: Pick<OpenSessionKnowledgePorts, "search">,
 	projectId: string,
@@ -201,10 +169,6 @@ function refreshSearch(
 	});
 }
 
-/**
- * The knowledge tools' port in the run's project only, and in `only` when
- * given: a file outside those folders is not there for this agent.
- */
 function toolsPort(
 	ports: Pick<OpenSessionKnowledgePorts, "search" | "reader">,
 	only?: readonly string[],
@@ -217,7 +181,6 @@ function toolsPort(
 			}),
 		readKnowledge: async (id, path, maxBytes, from) => {
 			if (!only) return ports.reader.read(id, path, maxBytes, from);
-			// A file outside the folders is not there for this agent.
 			const clean = knowledgeFolderPath(path);
 			if (clean === null || !inFolders(clean, only)) return null;
 			return ports.reader.read(id, clean, maxBytes, from);
@@ -225,7 +188,6 @@ function toolsPort(
 	};
 }
 
-/** The session's events, each with the uses of the knowledge that came before it in front. */
 async function* withUses(
 	events: AsyncIterable<AgentEvent>,
 	uses: KnowledgeUseEvent[],
@@ -237,12 +199,6 @@ async function* withUses(
 	yield* uses.splice(0);
 }
 
-/**
- * What a session gets of the knowledge: `shown` in `NS_KNOWLEDGE`, to read
- * and in the line; the kept notes, and the event that says which it got;
- * the tools, in `only` when given; and for a step of a run, the learnings,
- * kept in the project's folder as proposed for the run's flow.
- */
 function given(
 	ports: Pick<
 		OpenSessionKnowledgePorts,
@@ -252,9 +208,7 @@ function given(
 		projectId: string;
 		shown: string;
 		step: SessionStep;
-		/** The flow the run started from: what the step proposes to learn is for it. */
 		flow?: string;
-		/** Where the step is: the event of the notes it got says it. */
 		at?: { flow: string; node: string };
 		done: () => Promise<void>;
 		notes: StepNotes;
@@ -267,9 +221,7 @@ function given(
 			? { kind: "flow", flow }
 			: undefined;
 	const { runId, stepId } = step;
-	// The tools answer while the harness waits: their uses go out before its next event.
 	const uses: KnowledgeUseEvent[] = [];
-	// Which kept notes the session got: before its first event.
 	if (notes.notes.length > 0 || notes.leftOut > 0) {
 		uses.push({
 			type: "knowledge",
@@ -291,7 +243,6 @@ function given(
 			projectId,
 			tools: toolsPort(ports, only),
 			onUse,
-			// An agent of a run that reads the knowledge may propose to add to it.
 			learnings: runId !== undefined,
 			notes: notes.notes.map((note) => note.text),
 		}),

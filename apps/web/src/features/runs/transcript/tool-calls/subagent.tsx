@@ -1,4 +1,3 @@
-/** A subagent the agent started: the Subagent pattern of AI Elements, on Trace. */
 import { isLaunchNotice, subagentTask } from "@nightshift/client";
 import { Badge } from "@nightshift/ui/components/badge";
 import {
@@ -19,17 +18,10 @@ import type { MessageItem, ToolItem } from "../transcript-items";
 import { Reasoning } from "./reasoning";
 import { ToolCallRow } from "./tool-call-row";
 
-/** A call that started a subagent: Claude Code's Agent (or Task) tool. */
 export function isSubagentCall(item: ToolItem): boolean {
 	return item.hasInput && subagentTask(item.name, item.input) !== null;
 }
 
-/**
- * The subagent's answer and whether it still works. Once the call has a
- * result, the subagent's last message is its answer. A subagent that runs
- * in the background answers only with that message. Any other answers with
- * the call's result when it sent no message of its own.
- */
 function subagentState(item: ToolItem, running: boolean) {
 	const steps = item.steps ?? [];
 	const last = steps.at(-1);
@@ -43,25 +35,17 @@ function subagentState(item: ToolItem, running: boolean) {
 	return {
 		working,
 		result,
-		// The answer is shown as the result, not as a step.
 		steps: answer ? steps.slice(0, -1) : steps,
 	};
 }
 
-/**
- * "Ran the Explore agent", with how long it took. It opens on the task,
- * the model when the call named one, the subagent's tool calls and
- * thoughts, and its answer. It is open while the subagent works.
- */
 export const SubagentRun = memo(function SubagentRun({
 	item,
 	running,
 	projectRoot,
 }: {
 	item: ToolItem;
-	/** The step still runs. */
 	running: boolean;
-	/** The project's folder of the run, to show paths relative to it. */
 	projectRoot?: string | undefined;
 }) {
 	const [open, setOpen] = useState<boolean>();

@@ -54,15 +54,11 @@ import { EMPTY_DRAFT, typing } from "./focus-answer";
 import { FocusGate } from "./focus-gate";
 import { SleepingRuns } from "./sleeping-runs";
 
-/** What the inbox shows: the Gates that wait, the ones answered, or the sleeping runs. */
 export type InboxView = "todo" | "answered" | "sleeping";
 
-/** Where you are in the inbox. The route keeps it in the URL. */
 export type InboxPlace = {
 	view: InboxView;
-	/** The step id of the open Gate in focus. The first one in the queue when unset or gone. */
 	gate?: string;
-	/** The answered Gate the Sheet shows (`answeredKey`). */
 	answered?: string;
 };
 
@@ -72,16 +68,6 @@ const SEGMENT: Record<OpenGate["urgency"], string> = {
 	later: "bg-muted-foreground/40",
 };
 
-/**
- * The inbox: one Gate at a time, in focus. The Gates of every Space you
- * are in form a queue (`gateOrder`): Now, then Today, then When you have
- * time. In each, the first deadline first, then the oldest. You answer
- * the Gate in focus, skip it to the end of the queue, or step back and
- * forth. Once you answer, the next one takes its place. A second view
- * lists what was answered, a third the runs that sleep.
- *
- * Keys: ← → (or K J) step, S skips. The answer takes 1–9, Enter and Esc.
- */
 export function InboxPage({
 	place,
 	onPlace,
@@ -99,9 +85,7 @@ export function InboxPage({
 		.filter((run) => run.status === "sleeping")
 		.sort((a, b) => (a.wakeAt ?? 0) - (b.wakeAt ?? 0));
 
-	// What you skipped goes to the end of the queue, for as long as the page is open.
 	const [skipped, setSkipped] = useState<string[]>([]);
-	// What you picked and wrote, per Gate, while you step around.
 	const [drafts, setDrafts] = useState<Record<string, AnswerDraft>>({});
 
 	const ordered = gateOrder(gates.data ?? []);
@@ -112,7 +96,6 @@ export function InboxPage({
 			.filter((g): g is OpenGate => g !== undefined),
 	];
 
-	// The Gate in focus closed (you answered it): the next one takes its place.
 	const lastIndex = useRef(0);
 	const found = queue.findIndex((g) => g.stepId === place.gate);
 	const index =
@@ -269,7 +252,6 @@ export function InboxPage({
 									<Kbd>⏎</Kbd> send
 								</span>
 							</div>
-							{/* The queue at a glance: one segment per Gate, in the colour of its urgency. */}
 							<div className="flex gap-1">
 								{queue.map((g, i) => {
 									const headline = gateParts(g.question).headline;

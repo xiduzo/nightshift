@@ -1,5 +1,3 @@
-/** This computer's configuration in its Device document: settings, connections and secrets, CLI tools, Agent Profiles, the edits that touch more than one of them, and the copies of the owner's other Devices. `wireSettings` binds them. */
-
 export {
 	type CliTool,
 	type CliToolStore,

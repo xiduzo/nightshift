@@ -1,11 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { SectionSplitter } from "../../application/ports";
 
-/**
- * What every adapter of `SectionSplitter` does.
- * `section-splitter.contract.test.ts` runs it on the in-memory adapter and
- * on the real one.
- */
 export function sectionSplitterContract(
 	name: string,
 	make: () => SectionSplitter,

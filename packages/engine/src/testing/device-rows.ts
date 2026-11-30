@@ -5,10 +5,6 @@ import { runPlaceOf } from "../log/history/history";
 import { drizzleProjectStore } from "../projects/keep/adapters/out/drizzle-project-store";
 import { deviceRowsOf } from "../wire-peers";
 
-/**
- * The engine's rows of a Device on this database, as `PeerContext.deviceRows`
- * gives them: for a test that has a database and no engine.
- */
 export function deviceRowsOn(db: Database) {
 	const store = drizzleProjectStore({
 		db,
@@ -22,10 +18,6 @@ export function deviceRowsOn(db: Database) {
 	}));
 }
 
-/**
- * Where the engine has a Project and a run on this database, as the peers
- * read them (`PeerProjects.spaceOf`, `RunHistory.runPlace`).
- */
 export function placesOn(db: Database) {
 	return {
 		async spaceOf(projectId: string) {

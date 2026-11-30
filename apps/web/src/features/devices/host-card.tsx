@@ -31,11 +31,6 @@ import { LocalTime } from "@/shared/time";
 import type { SpaceHost } from "./space-view";
 import { HostStatus, ONLINE } from "./status-badges";
 
-/**
- * The Host that keeps the Space, on top of the Devices page, with your
- * phones on it. When this computer cannot reach it, the card says so and
- * leads to the connection settings.
- */
 export function HostCard({
 	host,
 	phones,
@@ -44,11 +39,9 @@ export function HostCard({
 	onPhone,
 }: {
 	host: SpaceHost;
-	/** Undefined while they load. */
 	phones: Phone[] | undefined;
 	phonesError: boolean;
 	now: number;
-	/** Opens "Get Night Shift on your phone". */
 	onPhone: () => void;
 }) {
 	const linked = host.kind === "linked" ? host.host : null;

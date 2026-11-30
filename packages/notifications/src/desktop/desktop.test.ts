@@ -184,7 +184,6 @@ describe("the desktop channel", () => {
 	});
 
 	test("an open page that only updated does not count: the desktop shows it", async () => {
-		// A Space another Host sends for, or quiet hours: the page shows no notification.
 		const page = channel({ window: null, streamHere: true });
 		await page.desktop.send(target(), { ...gate, toldInApp: false });
 		await page.desktop.send(target(), failed);

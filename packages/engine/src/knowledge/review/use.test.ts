@@ -9,8 +9,6 @@ import { createSandbox, type Sandbox } from "../../testing";
 import { stepSources, unusedFiles } from "./domain/use";
 import { askedQuestions, knowledgeFileUse } from "./test-support";
 
-/** How agents used a project's knowledge, read back from the event log. */
-
 const sandboxes: Sandbox[] = [];
 afterEach(async () => {
 	await Promise.all(sandboxes.splice(0).map((s) => s.cleanup()));
@@ -31,7 +29,6 @@ async function setup() {
 	return { db: sandbox.db, log, sandbox };
 }
 
-/** A use through the nightshift MCP server: a fact of the project, with no run. */
 const logKnowledgeUse = (log: RunLog, projectId: string, use: KnowledgeUse) =>
 	log.append(knowledgeUseEvent(projectId, use, "mcp"));
 
@@ -148,7 +145,6 @@ describe("knowledgeFileUse", () => {
 		const now = timeNow() + 1000;
 		const report = await knowledgeFileUse(db, "p1", [], now);
 		expect(report.unusedDays).toBe(30);
-		// Only the MCP server used it: no run did.
 		expect(report.runsUsedIt).toBe(false);
 		expect(report.unused).toEqual([]);
 		expect(
@@ -160,7 +156,6 @@ describe("knowledgeFileUse", () => {
 			["d.md", 1, 0, null],
 			["e.md", 1, 0, null],
 		]);
-		// Past the window, nothing counts.
 		expect(
 			(await knowledgeFileUse(db, "p1", [], now + 91 * 86_400_000)).files,
 		).toEqual([]);
@@ -196,7 +191,6 @@ describe("knowledgeFileUse", () => {
 		]);
 		expect(report.runsUsedIt).toBe(true);
 		expect(report.unused).toEqual(["never.md"]);
-		// The report lists only what agents used: `unused` is what tells of the rest.
 		expect(report.files.map((f) => f.path)).toEqual(["used.md"]);
 	});
 });

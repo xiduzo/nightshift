@@ -1,4 +1,3 @@
-/** The items of an agent session: its start, the messages, the step report, the end. */
 import { type FlowNode, outcomeColor } from "@nightshift/flows";
 import {
 	Alert,
@@ -37,11 +36,6 @@ import type {
 } from "../transcript-items";
 import { PromptBubble, ResultCard } from "./parts";
 
-/**
- * Where a session starts: its prompt, with when it started and its model.
- * The step's checkpoint marks the first session. A resumed session gets a
- * checkpoint of its own.
- */
 export function SessionBoundary({
 	number,
 	at,
@@ -84,7 +78,6 @@ export function SessionBoundary({
 	);
 }
 
-/** The agent's own words, as Markdown in a bubble. */
 export function MessageBlock({ item }: { item: MessageItem }) {
 	return (
 		<Message>
@@ -99,7 +92,6 @@ export function MessageBlock({ item }: { item: MessageItem }) {
 	);
 }
 
-/** The agent's step report: the outcome the flow follows, and its summary. */
 export function ReportCard({
 	item,
 	node,

@@ -27,13 +27,6 @@ import { serveWork } from "./serve-work";
 import { createWorkServer } from "./work";
 import { createWorkHub } from "./work-hub";
 
-/**
- * The snapshots that tell what a step changed, as a Walker asks another
- * Device for them: the call crosses the relay as plain data, and the placed
- * Device answers with its own git. A Device that takes none answers with an
- * error, which the Walker's step runner skips.
- */
-
 const FOR_RUN: WorkFor = {
 	spaceId: "space-1",
 	projectId: "project-1",
@@ -41,7 +34,6 @@ const FOR_RUN: WorkFor = {
 	runId: "run-1",
 };
 
-/** A relay straight to `device`, as the placed Device serves a call. */
 function relayTo(device: Device): WorkRelay {
 	return {
 		call: (_id, request, signal) =>
@@ -101,15 +93,10 @@ describe("the snapshots of a remote Device", () => {
 	});
 });
 
-/**
- * A relay that sends each call and reply as JSON, as the Host's hub does,
- * and checks the call as the placed Device reads it.
- */
 function wireTo(device: Device): WorkRelay {
 	return {
 		async *call(_id, request, signal) {
 			const sent = JSON.parse(JSON.stringify(request)) as WorkRequest;
-			// What the placed Device reads first: a call of a kind it knows.
 			const checked = workRequestSchema.safeParse(sent);
 			if (!checked.success) throw new Error(checked.error.message);
 			for await (const reply of serveWork(
@@ -199,7 +186,6 @@ describe("a call to a remote Device that never answers", () => {
 		const before = CALL_DEADLINES_MS.capabilities;
 		CALL_DEADLINES_MS.capabilities = 30;
 		let cancelled = false;
-		// The call went to a stream nobody reads: no reply ever comes.
 		const lost: WorkRelay = {
 			async *call(_id, _request, signal) {
 				await new Promise<void>((resolve) =>
@@ -299,7 +285,6 @@ describe("the run folder of a remote Device", () => {
 
 	test("on a Device that makes none says so", async () => {
 		const run = { id: "run-1", projectId: "project-1" };
-		// The placed Device names itself: the test's is "test".
 		const none = remoteDevice(
 			relayTo(testDevice({ harnesses: {} })),
 			{ id: "test", name: "test" },
@@ -366,15 +351,8 @@ describe("a run's copy made again on another Device", () => {
 	});
 });
 
-/** One turn of the event loop, as a cleanup that removes files takes. */
 const turn = () => new Promise<void>((resolve) => setImmediate(resolve));
 
-/**
- * A Host's hub, and a placed Device that serves `device` through it as the
- * daemon does: its work server takes the calls over its link and sends the
- * replies back, a batch at a time. `cancelled`: the calls the Host
- * cancelled there.
- */
 async function placedOn(device: Device) {
 	const back = Promise.withResolvers<void>();
 	const hub = createWorkHub({ onBack: () => back.resolve() });
@@ -404,12 +382,10 @@ async function placedOn(device: Device) {
 	return { hub, cancelled, detach };
 }
 
-/** The Walker's cleanup wait, which ends when the test says. */
 function heldPause() {
 	const asked = Promise.withResolvers<number>();
 	let end = () => {};
 	return {
-		/** How long the Walker would wait. */
 		asked: asked.promise,
 		end: () => end(),
 		pause: (ms: number, signal?: AbortSignal) =>
@@ -421,12 +397,10 @@ function heldPause() {
 	};
 }
 
-/** The Walker's waits, each until the test ends them all. */
 function heldPauses() {
 	const asked: number[] = [];
 	const ends: (() => void)[] = [];
 	return {
-		/** How long each wait would be. */
 		asked,
 		endAll: () => {
 			for (const end of ends.splice(0)) end();
@@ -453,7 +427,6 @@ const SESSION = {
 	permissionMode: "acceptEdits",
 } as const;
 
-/** A placed Device whose session ends, then cleans up as `cleanup` says. */
 function sessionDevice(cleanup: () => Promise<void>): Device {
 	return {
 		id: "laptop",
@@ -469,7 +442,6 @@ function sessionDevice(cleanup: () => Promise<void>): Device {
 	} as unknown as Device;
 }
 
-/** A step's read of a session: up to its last event. */
 async function readSession(
 	device: Device,
 	signal: AbortSignal,
@@ -487,7 +459,6 @@ describe("a session or a command on a remote Device", () => {
 		const order: string[] = [];
 		const placed = await placedOn(
 			sessionDevice(async () => {
-				// The knowledge goes to the Space, the harness's files go.
 				await turn();
 				order.push("cleanup");
 			}),
@@ -513,7 +484,6 @@ describe("a session or a command on a remote Device", () => {
 					yield { type: "output", stream: "stdout", text: "synced\n" };
 					yield { type: "exit", exitCode: 0, spawnError: null };
 				} finally {
-					// A sync's files go to the Space.
 					await turn();
 					order.push("cleanup");
 				}
@@ -525,7 +495,6 @@ describe("a session or a command on a remote Device", () => {
 			{ id: "laptop", name: "laptop" },
 			FOR_RUN,
 		);
-		// As `runCommand` reads it: up to its exit.
 		for await (const event of walker.exec({
 			command: "sync",
 			cwd: "/work",
@@ -542,7 +511,6 @@ describe("a session or a command on a remote Device", () => {
 
 	test("a Device that does not end its call holds the step for the cleanup wait only, then the call stops there", async () => {
 		const order: string[] = [];
-		// A cleanup that hangs, or a Device that went away during it.
 		const placed = await placedOn(sessionDevice(() => new Promise(() => {})));
 		const held = heldPause();
 		const walker = remoteDevice(
@@ -557,7 +525,6 @@ describe("a session or a command on a remote Device", () => {
 		held.end();
 		await reading;
 		expect(order).toEqual(["ready", "finished", "step ended"]);
-		// As without the wait: the call is cancelled there.
 		expect(placed.cancelled).toEqual(["session"]);
 		placed.detach();
 	});
@@ -591,10 +558,6 @@ describe("a session or a command on a remote Device", () => {
 	});
 });
 
-/**
- * A placed Device whose session or command runs until its stop, says so,
- * then cleans up as `cleanup` says.
- */
 function stoppableDevice(cleanup: () => Promise<void>): Device {
 	const stopped = (signal: AbortSignal) =>
 		new Promise<void>((resolve) =>
@@ -628,7 +591,6 @@ function stoppableDevice(cleanup: () => Promise<void>): Device {
 	} as unknown as Device;
 }
 
-/** A step's read of a session that a person stops once it is ready. */
 async function readStopped(device: Device, order: string[]) {
 	const stop = new AbortController();
 	for await (const event of device.session({
@@ -647,7 +609,6 @@ describe("a stop of a step on a remote Device", () => {
 		const order: string[] = [];
 		const placed = await placedOn(
 			stoppableDevice(async () => {
-				// The knowledge view goes, and what the step wrote reaches the Space.
 				await turn();
 				order.push("cleanup");
 			}),
@@ -677,7 +638,6 @@ describe("a stop of a step on a remote Device", () => {
 			FOR_RUN,
 		);
 		const stop = new AbortController();
-		// As `runCommand` reads it: up to its exit.
 		for await (const event of walker.exec({
 			command: "sync",
 			cwd: "/work",
@@ -704,7 +664,6 @@ describe("a stop of a step on a remote Device", () => {
 			{ pause: held.pause },
 		);
 		const reading = readStopped(walker, order);
-		// The wait after the stop, and the one after the last event.
 		await until(() => held.asked.length === 2);
 		expect(held.asked).toEqual([CLEANUP_WAIT_MS, CLEANUP_WAIT_MS]);
 		expect(order).toEqual(["ready", "error"]);

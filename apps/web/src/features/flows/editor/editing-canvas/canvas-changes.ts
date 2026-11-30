@@ -1,5 +1,3 @@
-// What the canvas does with the changes React Flow reports: moves, removes, selects and new edges.
-
 import type { Flow, Outcome } from "@nightshift/flows";
 import {
 	addEdge,
@@ -29,10 +27,6 @@ import {
 import type { CanvasEdge, useCanvasEdges } from "./canvas-edges";
 import { withNodeChanges } from "./node-moves";
 
-/**
- * Moves, removes and selects of nodes and Section boxes, as edits of the
- * flow and of the selection. A drag is one gesture for Undo.
- */
 export function useNodeChanges({
 	applyDimensions,
 	onFlowChange,
@@ -42,7 +36,6 @@ export function useNodeChanges({
 	onFlowChange: (change: (flow: Flow) => Flow, gesture?: string) => void;
 	onSelect: SelectionSetter;
 }) {
-	// Each drag is one gesture, from its first move to the drop.
 	const drags = useRef({ count: 0, active: false });
 
 	const onNodesChange = useCallback(
@@ -65,7 +58,6 @@ export function useNodeChanges({
 					? [change.id]
 					: [],
 			);
-			// A drag is one gesture, and so are moves with the arrow keys.
 			let gesture: string | undefined;
 			if (dragging !== undefined && removed.length === 0) {
 				if (dragging && !drags.current.active)
@@ -100,10 +92,6 @@ export function useNodeChanges({
 	return { onNodesChange };
 }
 
-/**
- * Removes and selects of edges. A drawn line stands for every edge of its
- * node pair. While a box is drawn with Shift, edges are not selected.
- */
 export function useEdgeChanges({
 	groupOf,
 	selection,
@@ -115,21 +103,16 @@ export function useEdgeChanges({
 	onFlowChange: (change: (flow: Flow) => Flow, gesture?: string) => void;
 	onSelect: SelectionSetter;
 }) {
-	// A box drawn with Shift selects the nodes in it. React Flow selects
-	// their edges too: the selection stays the nodes.
 	const boxSelecting = useRef(false);
 
 	const onEdgesChange = useCallback(
 		(all: EdgeChange<CanvasEdge>[]) => {
-			// A dotted line is no edge of the flow.
 			const changes = all.filter(
 				(change) => !("id" in change && isDataEdgeId(change.id)),
 			);
 			const ids = (id: string) =>
 				groupOf.get(id)?.edges.map((edge) => edge.id) ?? [id];
 			const selected = selection?.kind === "edge" ? selection.id : undefined;
-			// Delete removes the edge you selected in a drawn edge, or all of
-			// them when none is selected (its node went).
 			const removed = changes.flatMap((change) => {
 				if (change.type !== "remove") return [];
 				const inGroup = ids(change.id);
@@ -162,7 +145,6 @@ export function useEdgeChanges({
 	return { boxSelecting, onEdgesChange };
 }
 
-/** A new edge from an outcome, and which ends a new edge may join. */
 export function useConnect({
 	flow,
 	onFlowChange,
@@ -172,7 +154,6 @@ export function useConnect({
 	onFlowChange: (change: (flow: Flow) => Flow, gesture?: string) => void;
 	onSelect: SelectionSetter;
 }) {
-	/** An edge dropped on a box leads to the node the Section starts at. */
 	const targetOf = useCallback(
 		(target: string): string | null => {
 			const sectionId = sectionIdOf(target);

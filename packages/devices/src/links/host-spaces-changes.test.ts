@@ -30,7 +30,6 @@ const keptTeam: Row = {
 	personal: false,
 };
 
-/** A kept row, still kept unless it says it was left. */
 type Row = Omit<KeptHostSpace, "left"> & { left?: boolean };
 
 type World = Partial<Omit<HostSpaceState, "kept">> & { kept?: Row[] };

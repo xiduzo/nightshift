@@ -3,8 +3,6 @@ import type { AgentNode, DecisionNode, ValueNode } from "@nightshift/flows";
 import { agent, command } from "../../testing/graph";
 import { stepRung } from "./cascade";
 
-/** The rung a new step names (`StepStarted.rung`), from its node and its place on the cascade. */
-
 const at = { x: 0, y: 0 };
 
 const decision = (extra: Partial<DecisionNode>): DecisionNode => ({
@@ -48,7 +46,6 @@ describe("stepRung", () => {
 			tier: 2,
 			last: true,
 		});
-		// One more try on the last model tier, after a person chose try-again.
 		expect(stepRung(worker, position(1, 2))).toEqual({ by: "agent", tier: 1 });
 	});
 

@@ -11,11 +11,6 @@ import { z } from "zod";
 import { exact } from "../output";
 import { nightRangeSchema } from "./measure-schemas";
 
-/**
- * The changes of a flow: its runs before and after a change, and the next
- * changes to try. The output mirrors the engine's type exactly (`exact`).
- */
-
 const flowChangeSchema = z.object({
 	firstAt: z.number(),
 	at: z.number(),
@@ -55,16 +50,12 @@ const changeComparisonSchema = z.object({
 	}),
 });
 
-/** What the runs of a flow did before and since the first run that got a kept note (ADR 49). */
 const noteEffectShape = {
 	...changeComparisonSchema.shape,
-	/** Epoch ms: when the first run of the flow that got the note started. */
 	since: z.number(),
-	/** A person changed the flow in the time of the runs compared: the difference is not the note's alone. */
 	flowChanged: z.boolean(),
 };
 
-/** Before and after one kept note in one flow. */
 export const noteEffectSchema = exact<NoteEffect>()(
 	z.object({ ...noteEffectShape, flow: z.string() }),
 );
@@ -72,7 +63,6 @@ export const noteEffectSchema = exact<NoteEffect>()(
 const moveRun = { runId: z.string() };
 const moveAt = { ...moveRun, nodeId: z.string() };
 
-/** One next change to try on a flow (`FlowMove`). */
 const flowMoveSchema = z.discriminatedUnion("kind", [
 	z.object({
 		...moveAt,
@@ -173,7 +163,6 @@ const flowMoveSchema = z.discriminatedUnion("kind", [
 	}),
 ]);
 
-/** Before and after for one flow over some days, and the next changes to try. */
 export const flowChangesSchema = exact<FlowChanges>()(
 	z.object({
 		nights: nightRangeSchema,

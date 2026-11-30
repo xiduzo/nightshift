@@ -10,24 +10,12 @@ export type StopRunPorts = {
 	walkers: Pick<Walkers, "send">;
 };
 
-/** Which run, in which Space when the caller holds one, and when it stops. */
 export type StopRun = {
 	runId: string;
 	spaceId?: string;
-	/**
-	 * `now` (default): the run stops at once. `after-step`: after its
-	 * running step. `cancel-after-step`: withdraws an `after-step` stop.
-	 */
 	when?: "now" | "after-step" | "cancel-after-step";
 };
 
-/**
- * Stops a run, now or after its running step. The actor's role must allow
- * `run.stop` in the run's Space. A run another Device walks: the stop
- * travels to its Walker as a Command, unless the run ended (nothing to
- * stop). A run this computer walks: a stop now is a Turn of the runner,
- * a stop after the step is logged in a Turn that drives nothing.
- */
 export const stopRun =
 	(ports: StopRunPorts) =>
 	async (actor: Actor, request: StopRun): Promise<void> => {
@@ -39,7 +27,6 @@ export const stopRun =
 			need: permissionOf("stop"),
 		});
 		if (!walkedHere) {
-			// A run that has ended has nothing to stop.
 			if (!stopTravels(await facts.state(run.id))) return;
 			const command = commandOf({ kind: "stop", ...fields });
 			if (command) await ports.walkers.send(run, actor, command);

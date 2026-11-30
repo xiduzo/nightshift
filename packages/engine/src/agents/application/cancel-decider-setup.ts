@@ -15,10 +15,6 @@ export type CancelDeciderSetupPorts = UseLocalDeciderPorts & {
 	localModel: { name: string };
 };
 
-/**
- * Stops the install, the start or the download that runs.
- * Only the owner of this computer may (`computerAccess.openComputer`).
- */
 export const cancelDeciderSetup =
 	(ports: CancelDeciderSetupPorts) =>
 	async (

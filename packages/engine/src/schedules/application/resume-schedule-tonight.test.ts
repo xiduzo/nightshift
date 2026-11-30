@@ -6,9 +6,6 @@ import { createScheduleWatch } from "../domain/schedule-watch";
 import { schedulePorts } from "../test-support";
 import { resumeScheduleTonight } from "./resume-schedule-tonight";
 
-/** The end of a pause tonight, over a database in memory. */
-
-/** Local time on the computer's clock, October 2026 (the 16th is a Friday). */
 function at(day: number, hours: number, minutes = 0, seconds = 0): number {
 	return atLocal(2026, 9, day, hours, minutes, seconds);
 }
@@ -28,7 +25,6 @@ function nightly(extra: Partial<Schedule> = {}): Schedule {
 	};
 }
 
-/** A project in a Space with `schedules`, at `now`. */
 async function project(schedules: Schedule[], now = at(16, 12)) {
 	const ports = await schedulePorts(now);
 	for (const spaceId of [SPACE, "space-2"]) {
@@ -50,7 +46,6 @@ async function project(schedules: Schedule[], now = at(16, 12)) {
 	};
 }
 
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,
@@ -85,7 +80,6 @@ describe("Resume tonight", () => {
 			[nightly({ pausedUntil: at(17, 6) })],
 			at(16, 21, 59),
 		);
-		// The save takes until after tonight's time, and too long for it to start.
 		const save = ports.store.save;
 		ports.store.save = async (projectId, schedules) => {
 			const issues = await save(projectId, schedules);
@@ -143,7 +137,6 @@ describe("Resume tonight", () => {
 		const { ports, resumeAs } = await project([
 			nightly({ pausedUntil: at(17, 6) }),
 		]);
-		// `space-2` does not have the project: the role is asked before it.
 		for (const spaceId of [SPACE, "space-2"]) {
 			expect(
 				await ports.access.whoMay(

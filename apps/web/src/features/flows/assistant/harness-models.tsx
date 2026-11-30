@@ -21,7 +21,6 @@ import {
 	useHarnessModels,
 } from "@/features/agents";
 
-/** The models of one harness, the one in use checked, and a way to name another. */
 export function HarnessModels({
 	harness,
 	current,
@@ -29,7 +28,6 @@ export function HarnessModels({
 	onOther,
 }: {
 	harness: HarnessName;
-	/** The model in use, when this harness answers. */
 	current: string | null;
 	onPick: (model: string) => void;
 	onOther: () => void;
@@ -52,7 +50,6 @@ export function HarnessModels({
 	);
 }
 
-/** A model the list does not hold: the harness takes any model its CLI knows. */
 export function OtherModelDialog({
 	harness,
 	label,

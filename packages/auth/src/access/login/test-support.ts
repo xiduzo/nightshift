@@ -5,7 +5,6 @@ import { asDate } from "@nightshift/time";
 import { drizzleSessionStore } from "./adapters/out/drizzle-session-store";
 import { inMemoryLoginPorts } from "./adapters/out/in-memory-neighbours";
 
-/** Puts sessions on the database, each with its Person. */
 export function sessionSeed(db: Database) {
 	return async (record: {
 		id: string;
@@ -27,7 +26,6 @@ export function sessionSeed(db: Database) {
 	};
 }
 
-/** Every port of login: the sessions over a database in memory, the credentials in memory. */
 export async function loginPorts() {
 	const db = await migratedDb();
 	return {

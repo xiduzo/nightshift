@@ -167,7 +167,6 @@ test("a step end accepts where its climb landed and refuses free text on a ladde
 		}));
 	const read = readLogs(
 		logs([
-			// An older build: no ladder fields.
 			{ name: STEP, attributes: fields({}) },
 			{
 				name: STEP,
@@ -179,7 +178,6 @@ test("a step end accepts where its climb landed and refuses free text on a ladde
 					[COST]: { doubleValue: 0.03 },
 				}),
 			},
-			// The name of a tier is the person's own text: never a rung.
 			{
 				name: STEP,
 				attributes: fields({
@@ -187,7 +185,6 @@ test("a step end accepts where its climb landed and refuses free text on a ladde
 					[RUNG]: { stringValue: "Strong agent" },
 				}),
 			},
-			// The name of a tier goes to monitoring only, never to usage.
 			{
 				name: STEP,
 				attributes: fields({

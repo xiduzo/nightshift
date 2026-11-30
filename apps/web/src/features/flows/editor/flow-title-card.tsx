@@ -6,11 +6,6 @@ import { cn } from "@nightshift/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { SettingsIcon } from "lucide-react";
 
-/**
- * The flow over the top left of the canvas, like a page title: its name,
- * its description, what it gets and gives, the flows that call it, and the
- * button that opens its settings.
- */
 export function FlowTitleCard({
 	projectId,
 	name,

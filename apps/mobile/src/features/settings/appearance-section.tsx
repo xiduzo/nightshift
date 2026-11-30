@@ -1,7 +1,6 @@
 import { NativePickerRow, NativeSection } from "@/shared/native-list";
 import { APPEARANCES, useAppearance } from "@/shared/theme";
 
-/** Dark, light, or as the phone is set. The choice stays on this phone. */
 export function AppearanceSection() {
 	const [appearance, setAppearance] = useAppearance();
 	return (

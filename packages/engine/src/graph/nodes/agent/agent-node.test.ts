@@ -34,20 +34,9 @@ import { cliToolsOf } from "../../../testing/test-support";
 import { DEFAULT_RESUME_PROMPT } from "../../context/context";
 import { ASK_CHOICES } from "./agent-ask";
 
-/**
- * The Agent node on the compiled graph, driven by the fake harness with a
- * real run log and checkpoint saver: what the Agent's body makes of a session
- * (the prompt, the step report, a question to a person, the CLI tools, the sessions it
- * continues), plus one wait and one crash re-entry through the whole graph.
- * The shared rules (the entry checks, the stop time, the sleep, the resume
- * point) are tested once in step-runner.test.ts, sleep.test.ts and
- * resume-point.test.ts.
- */
-
 const agent = (id: string, extra: Record<string, unknown> = {}) =>
 	agentNode(id, `Work on ${id}: {{task}}`, extra as Partial<AgentNode>);
 
-/** Some turns of the event loop. */
 async function turns(count: number) {
 	for (let i = 0; i < count; i++) {
 		await new Promise<void>((resolve) => setImmediate(resolve));
@@ -296,7 +285,6 @@ describe("the Agent node", () => {
 		const harness = fakeHarness({
 			...reportingScript("pass"),
 			model: "claude-sonnet-4-6",
-			// The first usage goes out at once, the next two within 5 s: only the last of them.
 			steps: [
 				usage(0),
 				{ type: "text", text: "Working." },
@@ -312,7 +300,6 @@ describe("the Agent node", () => {
 		expect(spent).toHaveLength(1);
 		expect(spent[0]?.costSource).toBe("estimated");
 		expect(spent[0]?.costUsd).toBeCloseTo(3, 6);
-		// The end has the final cost, and it wins.
 		const [ended] = payloads(logged, "SessionEnded");
 		expect(deriveSteps(foldRun(logged))[0]?.cost.usd).toBe(
 			ended?.costUsd as number,
@@ -393,7 +380,6 @@ describe("the Agent node", () => {
 		const { h, parked } = await walk(sandbox, flowOf([agent("worker")]), {
 			harness,
 		});
-		// A warning, not a failure: the step passes.
 		expect(parked).toEqual([]);
 		const logged = await h.events();
 		expect(payloads(logged, "SessionEnded")[0]).toMatchObject({
@@ -483,13 +469,11 @@ describe("the Agent node", () => {
 			},
 		]);
 
-		// The state carries the same outputs, the visit and the chosen end.
 		const [derived] = deriveSteps(foldRun(logged));
 		expect(state.nodes.worker).toEqual(
 			payloads(logged, "StepEnded")[0]?.outputs as Record<string, unknown>,
 		);
 		expect(state.visits).toEqual({ worker: 1 });
-		// The log has the step list; the state does not keep it twice.
 		expect(derived?.outcome).toBe("pass");
 		expect("steps" in state).toBe(false);
 		expect(held(state)).toBeNull();
@@ -500,7 +484,6 @@ describe("the Agent node", () => {
 			reason: null,
 		});
 
-		// The rows and the transcript.
 		const [row] = await sandbox.db
 			.select()
 			.from(step)
@@ -532,7 +515,6 @@ describe("the Agent node", () => {
 		expect(transcript[0]?.event.type).toBe("session");
 		expect(transcript.at(-1)?.event.type).toBe("finished");
 
-		// The custom stream: the step, every transcript entry, the end.
 		expect(events[0]).toEqual({
 			type: "step-started",
 			stepId: derived?.id as string,
@@ -652,7 +634,6 @@ describe("the Agent node", () => {
 		);
 		expect(good.calls[0]?.stepReport).toEqual(spec);
 		expect(parked).toEqual([]);
-		// An own outcome with no edge is a chosen end, with the walk's reason.
 		expect(state.ended).toEqual({
 			status: "finished",
 			nodeId: "worker",
@@ -681,7 +662,6 @@ describe("the Agent node", () => {
 		const [ended] = payloads(await h2.events(), "StepEnded");
 		expect(ended).toMatchObject({ outcome: "error" });
 
-		// The object sent as JSON text counts as the object.
 		const asText = fakeHarness(
 			reportingScript("ship", "Shipped", JSON.stringify({ n: 2 })),
 		);
@@ -788,7 +768,6 @@ describe("the Agent node", () => {
 			errorKind: "usage-limit",
 			resetAt,
 		});
-		// The step is open in the log, and its transcript says it waits.
 		expect(stepRow?.endedAt).toBeNull();
 		const transcript = await readTranscriptFile(
 			stepRow?.transcriptPath as string,
@@ -800,7 +779,6 @@ describe("the Agent node", () => {
 			message: wait?.message as string,
 		});
 
-		// The runner's wake: WaitEnded, then the resume value on a new compile.
 		await h.log.append({
 			type: "WaitEnded",
 			runId: h.runId,
@@ -920,9 +898,6 @@ describe("the Agent node", () => {
 		expect(first.next).toEqual(["wait__worker"]);
 		const stepId = deriveSteps(foldRun(await h.events()))[0]?.id as string;
 
-		// The runner's wake appended WaitEnded; a person pressed Stop in the
-		// moment before the Agent node's entry. The step is in the log, so it
-		// must end there, not stay open under a stopped run.
 		await h.log.append({
 			type: "WaitEnded",
 			runId: h.runId,
@@ -949,7 +924,6 @@ describe("the Agent node", () => {
 			visit: 1,
 			harnessSessionId: "fake-session-1",
 		});
-		// No harness call: the session was aborted as it was recorded.
 		expect(harness.calls).toHaveLength(1);
 		expect((await h.types()).slice(-3)).toEqual([
 			"SessionStarted",
@@ -968,7 +942,6 @@ describe("the Agent node", () => {
 		expect(deriveSteps(foldRun(logged))).toHaveLength(1);
 		expect(deriveSteps(foldRun(logged))[0]?.outcome).toBe("stopped");
 
-		// The person resumes: the same step and harness session go on.
 		options.signal = new AbortController().signal;
 		await h.log.append({
 			type: "RunResumed",
@@ -1019,7 +992,6 @@ describe("the Agent node", () => {
 			error: "boom",
 		});
 
-		// The engine appends RunResumed, then resumes the thread with the prompt.
 		await h.log.append({
 			type: "RunResumed",
 			runId: h.runId,
@@ -1055,7 +1027,6 @@ describe("the Agent node", () => {
 		]);
 		const logged = await h.events();
 		expect(payloads(logged, "StepReopened")).toEqual([
-			// Every Agent step has the run policy's idle limit.
 			{ prompt: "Also add tests", idleMs: 15 * MINUTE },
 		]);
 		expect(logged.find((e) => e.type === "StepReopened")?.stepId).toBe(stepId);
@@ -1078,8 +1049,6 @@ describe("the Agent node", () => {
 	});
 
 	test("a resume the harness cannot go on with starts a new session with the node's prompt", async () => {
-		// The first session fails before its first turn; Claude Code then has
-		// no conversation for its id, and the resume fails at once too.
 		const noTurn = (message: string) => ({
 			steps: [],
 			outcome: { type: "error" as const, kind: "harness" as const, message },
@@ -1242,7 +1211,6 @@ describe("the Agent node", () => {
 		await writeFile(join(folder("project-1"), "books", "a.md"), "# A\n");
 		const order: string[] = [];
 		const stop = new AbortController();
-		/** The step ended its session: it logged `SessionEnded`. */
 		const sessionEnded = Promise.withResolvers<void>();
 		let view: string | undefined;
 		const harness = fakeHarness(reportingScript("pass"));
@@ -1257,13 +1225,10 @@ describe("the Agent node", () => {
 					async forSession(request, at) {
 						const known = await knowledge.forSession(request, at);
 						view = known.contribution.env?.NS_KNOWLEDGE;
-						// The stop comes before the step has recorded its session.
 						stop.abort();
 						return {
 							...known,
 							async done() {
-								// A cleanup that takes a while: until the step logged its
-								// end, or for some turns of the event loop.
 								await Promise.race([sessionEnded.promise, turns(50)]);
 								await known.done();
 								order.push("cleanup");
@@ -1296,9 +1261,6 @@ describe("the Agent node", () => {
 	test("after a daemon death, the node re-runs and continues the step the log has, with the resume's prompt", async () => {
 		const harness = fakeHarness(reportingScript("pass", "Recovered"));
 		const h = await startRun(sandbox, flowOf([agent("worker")]), { harness });
-		// The last daemon started the step and its session, then died before
-		// the node committed; recovery closed both as interrupted, and the
-		// engine appended RunResumed with the daemon's prompt before invoke(null).
 		const stepId = "dead-step";
 		await sandbox.db.insert(step).values({
 			id: stepId,
@@ -1401,7 +1363,6 @@ describe("the Agent node", () => {
 });
 
 describe("an Agent that asks a person", () => {
-	/** Asks first, then passes with the answer. */
 	const asking = () =>
 		fakeHarness((_input, call) =>
 			call === 0
@@ -1430,7 +1391,6 @@ describe("an Agent that asks a person", () => {
 				choices: [...ASK_CHOICES],
 			},
 		]);
-		// The agent may report needs-input, and learns where its questions go.
 		expect(harness.calls[0]?.stepReport).toEqual({
 			outcomes: [
 				{ name: "pass", description: "The task is done." },
@@ -1468,7 +1428,6 @@ describe("an Agent that asks a person", () => {
 		const after = await h.events();
 		expect(deriveSteps(foldRun(after))).toHaveLength(1);
 		expect(payloads(after, "StepReopened")).toEqual([
-			// Every Agent step has the run policy's idle limit.
 			{ prompt: "Use Postgres.", idleMs: 15 * MINUTE },
 		]);
 		expect(foldRun(after).gate).toBeNull();
@@ -1552,7 +1511,6 @@ describe("an Agent that asks a person", () => {
 		});
 		const [own] = deriveSteps(foldRun(await h.events()));
 		const stepId = own?.id as string;
-		// What the runner and the engine append for a stop and a resume.
 		await h.log.append({ type: "StopRequested", runId: h.runId, payload: {} });
 		await h.log.append({
 			type: "StepEnded",
@@ -1590,7 +1548,6 @@ describe("an Agent that asks a person", () => {
 			resumeSessionId: "fake-session-1",
 		});
 		expect(payloads(await h.events(), "StepReopened")).toEqual([
-			// Every Agent step has the run policy's idle limit.
 			{ prompt: "Pick one yourself.", idleMs: 15 * MINUTE },
 		]);
 	});

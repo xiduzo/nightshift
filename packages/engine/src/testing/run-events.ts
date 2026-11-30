@@ -13,11 +13,6 @@ import {
 import { type LandedFact, landedFacts } from "../read/landed-facts";
 import { type RunTrace, runTrace } from "../read/run-trace";
 
-/**
- * Builds the event log of one run, shape only, for a test of what the log
- * says. Each event gets the next seq. It happens at the time `at` gave,
- * else one ms after the event before it (the first at 1000).
- */
 export function runEvents(runId = "run-1") {
 	const events: LoggedEvent[] = [];
 	let next = 1000;
@@ -41,11 +36,8 @@ export function runEvents(runId = "run-1") {
 	const builder = {
 		events,
 		push,
-		/** The run state of the events so far. */
 		state: (): RunState => foldRun(events),
-		/** The run trace of the events so far, as monitoring reads it. */
 		trace: (): RunTrace | null => runTrace(foldRun(events)),
-		/** The landed facts of the events so far, walked by `walkerId` in `spaceId`. */
 		facts: (spaceId = "space-1", walkerId = "mac"): LandedFact[] =>
 			landedFacts(
 				events.map((e) => ({
@@ -56,7 +48,6 @@ export function runEvents(runId = "run-1") {
 					runId,
 				})),
 			),
-		/** The next event happens at `time`. */
 		at(time: number) {
 			next = time;
 			return builder;
@@ -191,7 +182,6 @@ export function runEvents(runId = "run-1") {
 				outcome: "pass",
 				...(scope ? { scope } : {}),
 			}),
-		/** The code is `finished`, `stopped_by_person` or `_OTHER` by its status, unless a test gives one. */
 		ended: (
 			status: EnginePayloads["RunEnded"]["status"],
 			reason: string | null = null,
@@ -212,7 +202,6 @@ export function runEvents(runId = "run-1") {
 	return builder;
 }
 
-/** The node type a test's node id suggests: `check` runs a command, `gate` and `decide` decide, the rest are agents. */
 function nodeTypeFor(nodeId: string): FlowNodeType {
 	if (nodeId === "check") return "command";
 	if (nodeId === "gate" || nodeId === "decide") return "decision";

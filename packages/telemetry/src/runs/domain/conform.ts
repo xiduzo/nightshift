@@ -1,17 +1,9 @@
 import { REGISTRY } from "@nightshift/semconv";
 
-/**
- * Checks exported spans and metrics against the resolved registry.
- * A name, a type or a unit the registry does not define fails.
- * A required attribute that is missing fails. `error.type` is required
- * on a failed span when that span's registry entry lists it.
- */
-
 type Attributes = Record<string, unknown>;
 
 export type ConformanceSpan = {
 	name: string;
-	/** The span status is Error. */
 	failed: boolean;
 	attributes: Attributes;
 };
@@ -89,7 +81,6 @@ function checkAttributes(
 	}
 }
 
-/** What is wrong with this export. Empty when it matches the registry. */
 export function conformanceProblems(input: {
 	spans: readonly ConformanceSpan[];
 	metrics: readonly ConformanceMetric[];
@@ -143,7 +134,6 @@ export function conformanceProblems(input: {
 	return problems;
 }
 
-/** Throws when the export does not match the registry. */
 export function assertConforms(input: {
 	spans: readonly ConformanceSpan[];
 	metrics: readonly ConformanceMetric[];

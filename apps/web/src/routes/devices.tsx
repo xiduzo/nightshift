@@ -3,12 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { DevicesPage } from "@/features/devices";
 
 export const Route = createFileRoute("/devices")({
-	// Polls from the browser; nothing to render on the server.
 	ssr: false,
-	/**
-	 * `device`: the device whose detail is open: "host", "phone:<id>" or a computer's id.
-	 * `pair`: a code from the link a device printed; opens "Pair a device" with it.
-	 */
 	validateSearch: (
 		search: Record<string, unknown>,
 	): { device?: string; pair?: string } => ({

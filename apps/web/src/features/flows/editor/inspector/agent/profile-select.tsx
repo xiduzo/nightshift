@@ -1,10 +1,3 @@
-/**
- * The profile a node names: a profile of one Device (ADR 3), shown as
- * "builder on LE2316". The list is the Devices a run of the project may
- * use, each with its profiles of the node's kind: this computer's, the
- * person's other Devices', and what other people offer to the Space. The
- * settings of a profile are known for this computer's profiles only.
- */
 import type { Profile, ProfileRef } from "@nightshift/flows";
 import { Button } from "@nightshift/ui/components/button";
 import {
@@ -18,21 +11,17 @@ import { profileQueries } from "@/features/agents";
 import { runQueries } from "@/features/runs/flows-port";
 import { Field } from "../form";
 
-/** A profile a node can name: the pair, its name, and its Device. */
 export type ProfileChoice<P extends Profile> = {
 	ref: ProfileRef;
 	name: string;
 	deviceName: string;
 	thisDevice: boolean;
-	/** A development install: not offered as a backup, except on itself. */
 	dev: boolean;
-	/** Its settings: known for this computer's profiles only. */
 	profile?: P;
 };
 
 const quiet = { staleTime: 30_000, meta: { quietErrors: true } } as const;
 
-/** "builder on LE2316": how a person reads a profile of a Device. */
 export function profileOnDevice(choice: {
 	name: string;
 	deviceName: string;
@@ -42,7 +31,6 @@ export function profileOnDevice(choice: {
 
 const keyOf = (ref: ProfileRef) => `${ref.device}\u001f${ref.profile}`;
 
-/** The profiles of one kind a node can name, the one it names, and what is wrong with it. */
 function useProfileChoices<P extends Profile & { id: string }>(
 	projectId: string,
 	kind: "agent" | "model",
@@ -72,20 +60,16 @@ function useProfileChoices<P extends Profile & { id: string }>(
 			? undefined
 			: choices.find((choice) => keyOf(choice.ref) === keyOf(value));
 	const device = devices.data?.find((d) => d.deviceId === value?.device);
-	// A Device whose profiles this computer cannot tell: its node is not marked.
 	const untold = device !== undefined && device.profiles === undefined;
 	return {
 		choices,
 		chosen,
-		/** The node names a profile its Device does not have, or a Device the Space does not. */
 		unknown:
 			value !== undefined && devices.data !== undefined && !chosen && !untold,
-		/** The Device the node's profile names, by its name, when the list has it. */
 		deviceName: device?.name,
 	};
 }
 
-/** The Agent Profiles an Agent node can name, and the one it names. */
 export function useAgentProfiles(
 	projectId: string,
 	value: ProfileRef | undefined,
@@ -94,7 +78,6 @@ export function useAgentProfiles(
 	return useProfileChoices(projectId, "agent", own.data, value);
 }
 
-/** The Model Profiles a Decision or a Value by a model can name, and the one it names. */
 export function useModelProfiles(
 	projectId: string,
 	value: ProfileRef | undefined,
@@ -103,7 +86,6 @@ export function useModelProfiles(
 	return useProfileChoices(projectId, "model", own.data, value);
 }
 
-/** Why the node's profile does not run, or null: its Device does not have it. */
 export function profileProblem(found: {
 	unknown: boolean;
 	deviceName: string | undefined;
@@ -114,7 +96,6 @@ export function profileProblem(found: {
 		: "The computer of this profile is no longer in this Space. The flow cannot run until you pick another profile.";
 }
 
-/** A picker of profiles: none, then each Device's, this computer first. */
 export function ProfileSelect<P extends Profile>({
 	id,
 	value,
@@ -127,11 +108,8 @@ export function ProfileSelect<P extends Profile>({
 	id: string;
 	value: ProfileRef | undefined;
 	choices: ProfileChoice<P>[];
-	/** The node's profile does not run: `profileProblem` says why. */
 	invalid: boolean;
-	/** The option for no profile. */
 	none: string;
-	/** How a profile of this computer reads in the list, after its name. */
 	label: (profile: P) => string;
 	onPick: (choice: ProfileChoice<P> | undefined) => void;
 }) {
@@ -190,10 +168,6 @@ export function ProfileSelect<P extends Profile>({
 	);
 }
 
-/**
- * The profiles that take a node's step when its own profile's computer
- * cannot, first one first (ADR 19). Each row is a profile on one computer.
- */
 export function ProfileBackupsField<P extends Profile>({
 	id,
 	profile,

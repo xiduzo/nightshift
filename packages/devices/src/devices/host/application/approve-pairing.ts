@@ -8,7 +8,6 @@ export type ApprovePairingPorts = {
 
 export type ApprovePairing = { headers: Headers; userCode: string };
 
-/** Approves a pairing code: the Device joins as the Person's. */
 export const approvePairing =
 	(ports: ApprovePairingPorts) =>
 	async (request: ApprovePairing): Promise<void> => {

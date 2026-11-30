@@ -6,17 +6,11 @@ export type CheckSignUpPorts = {
 	invitationStore: Pick<InvitationStore, "isOpen">;
 };
 
-/** The body of the sign-up, as the client sent it, and the time. */
 export type CheckSignUp = {
 	body: { email?: unknown; invitationId?: unknown };
 	now: number;
 };
 
-/**
- * Why an email and password sign-up is refused, or null when it may go
- * ahead: the Host's first Person always may. Anyone else needs a pending,
- * unexpired invitation of that email, named by `invitationId`.
- */
 export const checkSignUp =
 	(ports: CheckSignUpPorts) =>
 	async (request: CheckSignUp): Promise<string | null> => {

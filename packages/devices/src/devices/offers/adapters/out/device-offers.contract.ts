@@ -1,11 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { DeviceOffers } from "../../application/ports";
 
-/**
- * What every adapter of `DeviceOffers` does.
- * `device-offers.contract.test.ts` runs it on the in-memory adapter and
- * on the Device document.
- */
 export function deviceOffersContract(
 	name: string,
 	make: () => Promise<DeviceOffers> | DeviceOffers,

@@ -1,5 +1,3 @@
-/** The value a kept variable carries to the next run, with a way to reset it. */
-
 import { Button } from "@nightshift/ui/components/button";
 import { Skeleton } from "@nightshift/ui/components/skeleton";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -9,10 +7,8 @@ import { useMayChange } from "@/features/projects";
 import { toastFailure } from "@/shared/failure";
 import { flowMutations, flowQueries } from "../../../queries";
 
-/** Which flow's kept values the editor shows: the saved flow file. */
 export type KeptFlow = { projectId: string; flowName: string };
 
-/** A value on one line: text as it is, anything else as compact JSON, cut short. */
 function preview(value: unknown, max = 60): string {
 	const text =
 		typeof value === "string" ? value : (JSON.stringify(value) ?? "");
@@ -20,11 +16,6 @@ function preview(value: unknown, max = 60): string {
 	return line.length > max ? `${line.slice(0, max - 1)}…` : line;
 }
 
-/**
- * The value the variable keeps for the next run of this flow on this
- * computer, or that it has none yet. Reset forgets it: the next run starts
- * from the initial value.
- */
 export function KeptValue({
 	kept,
 	name,

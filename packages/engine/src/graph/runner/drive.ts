@@ -19,12 +19,6 @@ import type { createSleeps } from "./wake";
 
 export type Drives = ReturnType<typeof createDrives>;
 
-/**
- * The drives of one runner (`runner.ts`): a run's thread, streamed in the
- * background on the slot its Turn reserved (I4), how a drive ended
- * (`RunEnded`), and how a Turn takes a run from its drive (I6), ends its
- * open work, waits for a Gate to close and moves its thread to re-enter.
- */
 export function createDrives(
 	state: RunnerState,
 	parts: {
@@ -42,7 +36,6 @@ export function createDrives(
 	const { log, bus } = shared;
 	const { threads, slots } = state;
 
-	/** The run's open thread; opened once per run, from its snapshot. */
 	function threadOf(row: RunRow): Thread {
 		const cached = threads.get(row.id);
 		if (cached) return cached;
@@ -51,7 +44,6 @@ export function createDrives(
 		return thread;
 	}
 
-	/** Appends `RunEnded` through `writer`: a drive's own fenced log, or the runner's. */
 	async function endRun(
 		writer: RunLog,
 		runId: string,
@@ -74,18 +66,11 @@ export function createDrives(
 			});
 			await letGo(holds, runId, status);
 		} catch (error) {
-			// A stop took the run from the drive and wrote its end.
 			if (error instanceof FencedError) return;
-			// The next start marks the run interrupted.
 			console.error(`[engine] could not record the end of run ${runId}`, error);
 		}
 	}
 
-	/**
-	 * Takes over the Turn's reserved slot and drives the thread in the
-	 * background (I4). The slot is released when the drive ends, however it
-	 * ends. A released runner begins no drive (I7).
-	 */
 	function drive(row: RunRow, input: StreamInput): void {
 		if (state.released) throw new Refusal("unavailable", RELEASED);
 		const runId = row.id;
@@ -97,11 +82,8 @@ export function createDrives(
 		};
 		slots.set(runId, walk);
 		bus.publish(runId, { kind: "status-changed" });
-		// The drive outlives the Turn that began it: it is not part of it.
 		walk.done = outside(() =>
 			driveThread(row, walk, input).finally(() => {
-				// A Turn waits for this slot: it keeps it, and no other run
-				// takes it from the cap queue in between.
 				if (
 					walk.yielding === "hand-over" &&
 					slots.get(runId) === walk &&
@@ -117,10 +99,6 @@ export function createDrives(
 		);
 	}
 
-	/**
-	 * Drives the thread and records how the drive ended. A drive whose
-	 * fence a stop closed records nothing: the stop wrote the run's end.
-	 */
 	async function driveThread(
 		row: RunRow,
 		walk: Walk,
@@ -129,7 +107,6 @@ export function createDrives(
 		const runId = row.id;
 		let thread: Thread | undefined;
 		try {
-			// Before the first await: a stop that comes in later finds the thread.
 			thread = threadOf(row);
 			walk.thread = thread;
 			const outcome = await thread.drive(input, {
@@ -137,22 +114,15 @@ export function createDrives(
 				onEvent: (event) => onCustom(runId, event),
 				shouldYield: () => walk.yielding !== false,
 			});
-			// The run waits or sleeps: its timer comes from the log, the first
-			// of its sleeps and its Gates' deadlines (`nextTimer`).
 			if (outcome.kind === "parked") {
 				sleeps.restore(runId, await log.state(runId));
 			}
 			const ending = endingOf(outcome);
 			if (!ending) {
-				// A run that waits or holds a Gate keeps only what its resume
-				// reads. The prune does not hold the slot, so an answer that
-				// comes at once is not refused: it is safe beside a drive.
 				if (outcome.kind === "parked") void pruneThread(thread, runId);
 				return;
 			}
 			dropThread(runId, thread);
-			// The prune comes first: once the log says the run ended, a
-			// person may resume it, and the slot frees right after the end.
 			await pruneThread(thread, runId);
 			await endRun(
 				thread.ctx.log,
@@ -166,7 +136,6 @@ export function createDrives(
 				},
 			);
 		} catch (error) {
-			// A stop took the run from this drive: it writes nothing more.
 			if (thread?.fence.closed) return;
 			console.error(`[engine] the walk of run ${runId} failed`, error);
 			if (thread) await pruneThread(thread, runId);
@@ -180,20 +149,10 @@ export function createDrives(
 		}
 	}
 
-	/** Drops the run's compiled thread from the cache, when it is still `thread`. */
 	function dropThread(runId: string, thread: Thread): void {
 		if (threads.get(runId) === thread) threads.delete(runId);
 	}
 
-	/**
-	 * Drops what the run's thread no longer needs (`Thread.prune`): it keeps
-	 * the latest root checkpoint and the namespaces of the tasks that are
-	 * not done. The event log is the record. What is kept is all a resume,
-	 * a restart, a rerun or a wake reads (`planReentry`, `planWake`): a
-	 * finished run's final state, or the interrupt or cut-short node of a
-	 * run that failed, stopped, waits or holds a Gate, with the body it
-	 * parked in.
-	 */
 	async function pruneThread(
 		thread: Thread | (() => Thread),
 		runId: string,
@@ -209,21 +168,12 @@ export function createDrives(
 		}
 	}
 
-	/** A step started or ended: the run's status may have changed with it. */
 	function onCustom(runId: string, event: RunEvent): void {
 		if (event.type === "step-started" || event.type === "step-ended") {
 			bus.publish(runId, { kind: "status-changed" });
 		}
 	}
 
-	/**
-	 * Takes the run from its drive at once, without waiting for it: closes
-	 * the drive's fence (it writes nothing more, `fence.ts`), frees its slot
-	 * and its compiled thread (a resume drives a new thread while the old
-	 * drive unwinds, or hangs), and aborts it (the harness process is
-	 * signalled and killed). Resolves once the drive's writes in flight
-	 * settled; it waits on no timer (I6).
-	 */
 	async function takeFromDrive(
 		runId: string,
 		walk: Walk,
@@ -231,8 +181,6 @@ export function createDrives(
 	): Promise<void> {
 		const settled = walk.thread?.fence.close() ?? Promise.resolve();
 		if (slots.get(runId) === walk) {
-			// A restart keeps the slot for the drive that continues the run,
-			// so no other run takes it in between.
 			if (options.keepSlot) slots.set(runId, "starting");
 			else slots.delete(runId);
 		}
@@ -241,27 +189,12 @@ export function createDrives(
 		await settled;
 	}
 
-	/**
-	 * Ends the run's open work as `cut` says (`graph/runner/open-work.ts`): its
-	 * open sessions, then its open steps from the inside out, then the run.
-	 * The run's wake timer goes first. The thread stays where it is: a
-	 * resume re-enters it (design rule 7), at its interrupt or at the node
-	 * the drive was in.
-	 */
 	async function halt(row: RunRow, cut: CutShort): Promise<void> {
 		sleeps.forget(row.id);
 		await closeOpenWork(closeDeps, row.id, cut);
-		// The drive's thread is fenced off: the run's open thread prunes.
 		await pruneThread(() => threadOf(row), row.id);
 	}
 
-	/**
-	 * Resolves once the run's log says the Gate of step `stepId` that was
-	 * asked at `askedSeq` closed, or no drive holds the run. A Gate closes
-	 * when its step ends, or when its step opens again (an Agent goes on
-	 * with the answer, and may ask again later). Subscribes before the first
-	 * look, so an append between the two is not missed.
-	 */
 	function untilGateClosed(
 		runId: string,
 		stepId: string,
@@ -287,13 +220,6 @@ export function createDrives(
 		});
 	}
 
-	/**
-	 * Plans a re-entry from the log and the thread's latest checkpoint
-	 * (`planReentry`, which refuses a run that runs, waits or sleeps),
-	 * appends the plan's `RunResumed`, and moves the thread as the plan
-	 * says, on the slot the Turn holds (I5). A thread that cannot move ends
-	 * the run `failed`, so the log does not say it runs.
-	 */
 	async function reenter(row: RunRow, request: ReentryRequest): Promise<void> {
 		const runId = row.id;
 		const thread = threadOf(row);
@@ -305,7 +231,6 @@ export function createDrives(
 			now: shared.now(),
 		});
 		if (state.released) throw new Refusal("unavailable", RELEASED);
-		// What it held, it takes again before its next step, or it stays where it is.
 		await holds.resuming(row, await log.state(runId), {
 			nodeId: plan.resumed.nodeId,
 			scope: plan.resumed.scope ?? null,
@@ -315,7 +240,6 @@ export function createDrives(
 			if (plan.clearTasks) await thread.clearTasks();
 			drive(row, inputOf(plan.entry));
 		} catch (error) {
-			// The next engine's recovery takes the run from here.
 			if (state.released) throw error;
 			if (!(error instanceof Refusal)) {
 				console.error(`[engine] run ${runId} could not start again`, error);

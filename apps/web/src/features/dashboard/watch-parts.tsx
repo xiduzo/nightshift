@@ -21,8 +21,6 @@ import {
 	WavesIcon,
 } from "lucide-react";
 
-/** The pieces that show the watch over a flow: its level, its weeks, a signal. */
-
 const LEVEL_ICON = { decide: UserRoundIcon, check: EyeIcon, own: MoonStarIcon };
 
 const LEVEL_TEXT: Record<FlowLevel, string> = {
@@ -31,7 +29,6 @@ const LEVEL_TEXT: Record<FlowLevel, string> = {
 	own: "text-status-finished",
 };
 
-/** The level of a flow, with what it says about the last runs on hover. */
 export function LevelBadge({ level }: { level: FlowLevel }) {
 	const Icon = LEVEL_ICON[level];
 	return (
@@ -45,7 +42,6 @@ export function LevelBadge({ level }: { level: FlowLevel }) {
 	);
 }
 
-/** One small bar per week, oldest first. The last one is the week until now. */
 export function WeekBars({
 	weeks,
 	className,
@@ -98,7 +94,6 @@ export function SignalIcon({ signal }: { signal: FlowSignal }) {
 	);
 }
 
-/** Where the value now sits against the usual range. Nothing for a signal without numbers. */
 export function UsualRange({ signal }: { signal: FlowSignal }) {
 	const scale = signalScale(signal);
 	if (!scale) return null;

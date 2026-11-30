@@ -21,10 +21,6 @@ import { LeaveHostButton } from "./leave-host";
 import type { SpaceHost } from "./space-view";
 import { HostStatus, OnlineDot } from "./status-badges";
 
-/**
- * The Host that keeps the Space: what it does for the Space, and how this
- * computer reaches it. Every Space has one.
- */
 export function HostDetail({
 	host,
 	space,
@@ -32,7 +28,6 @@ export function HostDetail({
 }: {
 	host: SpaceHost;
 	space: { name: string; personal: boolean };
-	/** Opens "Pair a device", where this computer is the Host and pairing is on. */
 	onPair?: () => void;
 }) {
 	return host.kind === "linked" ? (

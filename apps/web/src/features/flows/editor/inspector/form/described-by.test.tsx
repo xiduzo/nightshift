@@ -11,7 +11,6 @@ const choice = { id: "c", label: "Watch", value: "a", onChange: none };
 const choices = [{ value: "a", label: "A" }];
 const number = { id: "n", label: "Minutes", value: 1, onChange: none };
 
-/** The text a screen reader reads with the control. */
 function described(element: Element | null): string | null | undefined {
 	const id = element?.getAttribute("aria-describedby");
 	return id ? document.getElementById(id)?.textContent : null;

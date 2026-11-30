@@ -35,13 +35,6 @@ import type { ChatProposal } from "./chat-thread";
 import type { ProposalCanvas } from "./proposal-canvas";
 import { summaryLabels } from "./proposal-canvas";
 
-/**
- * A new version of the flow the agent proposes, as an AI Elements
- * Confirmation: what it changes, the issues it still has, and the
- * person's choice. Apply asks first when the
- * draft changed since the agent got it: the proposal does not hold those
- * changes.
- */
 export function ProposalCard({
 	proposal,
 	canvas,
@@ -52,11 +45,8 @@ export function ProposalCard({
 	onDiscard,
 }: {
 	proposal: ChatProposal;
-	/** The proposal against the draft as it is now. */
 	canvas: ProposalCanvas;
-	/** The canvas shows this proposal now. */
 	shown: boolean;
-	/** The draft changed since the agent got it. */
 	stale: boolean;
 	onToggleShown: () => void;
 	onApply: () => void;
@@ -86,7 +76,6 @@ export function ProposalCard({
 					) : null}
 				</ItemTitle>
 				<Markdown text={summary} className="text-sm text-muted-foreground" />
-				{/* The counts compare with the draft as it is now: only while the choice is open. */}
 				{open ? (
 					<div className="flex flex-wrap gap-1.5">
 						{labels.length > 0 ? (

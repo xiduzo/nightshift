@@ -25,14 +25,6 @@ import { stoppedFacts, stoppedOptions } from "./stopped-view";
 
 const NO_ROUTES = new Map();
 
-/**
- * A run that stopped, in full, as Needs you shows it: its title, where
- * it is from and when it stopped, why it stopped, the run to check
- * first, then what you can do as options in their color (Retry or
- * Resume, Leave it). The bar above the tabs confirms the choice in its
- * color. Once Night Shift takes a Retry or Resume, `onRetried` moves the
- * queue on.
- */
 export function RunBriefing({
 	run,
 	projectName,
@@ -45,13 +37,11 @@ export function RunBriefing({
 }: {
 	run: RunSummary;
 	projectName: string | null;
-	/** A tap on Retry or Resume is on its way, or Night Shift took it (`retryState`). */
 	retry: "sending" | "sent" | null;
 	onRetry: (run: RunSummary) => void;
 	onRetried: (run: RunSummary, label: string) => void;
 	onLeave: (run: RunSummary) => void;
 	onRefresh: () => Promise<unknown>;
-	/** What shows at the top, in the header and in the bar above the tabs. */
 	queue: GateQueue;
 }) {
 	const prefetch = useRunPrefetch(useSignedIn().host.orpc);

@@ -24,10 +24,8 @@ import {
 	syncBatchSchema,
 } from "./sync";
 
-/** The rendered name of a lease. */
 const leaseName = z.string().min(1).max(500);
 
-/** A Host's answer to a take: the run holds the lease, or another run does. */
 const leaseAnswerSchema = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("held") }),
 	z.object({
@@ -41,23 +39,18 @@ const leaseAnswerSchema = z.discriminatedUnion("kind", [
 	}),
 ]);
 
-/** Where a Host put the Project a Device asked it to add. */
 export const addedProjectSchema = z.object({ projectId: z.string().min(1) });
 
-/** A run start, as a Device asks its Host for its Person: the Host walks it (ADR 17 says where its steps run). */
 const runStartInput = startRunInputSchema.and(
 	z.object({ spaceId: z.string().min(1) }),
 );
 
-/** A test run's start (ADR 27), as a Device asks its Host: a saved flow, with its pins as refs and its skips. */
 const testStartInput = startTestInputSchema.extend({
 	spaceId: z.string().min(1),
 });
 
-/** A person's action on a run another Device walks, as a Device sends it: the Command, with its run. */
 const runCommandInput = runCommandSchema({ runId: z.string().min(1) });
 
-/** One of the Person's Devices, with whether it is online and has a Clone. */
 const ownDeviceSchema = exact<OwnDevice>()(
 	z.object({
 		deviceId: z.string(),
@@ -81,7 +74,6 @@ const ownDeviceSchema = exact<OwnDevice>()(
 	}),
 );
 
-/** The procedures of `hostContract.sync`. */
 export const syncProcedures = {
 	stream: sync
 		.route({
@@ -90,12 +82,10 @@ export const syncProcedures = {
 		})
 		.input(z.object({ cursors: syncCursorsSchema }))
 		.output(describedStream(syncBatchSchema)),
-	/** The Device's own rows: runs it walks, in Spaces its owner is in. */
 	push: sync
 		.route({ summary: "Takes the rows of the runs a paired Device walks." })
 		.input(runRowsSchema)
 		.output(described(z.object({ events: z.number() }))),
-	/** A person's action on a run walked elsewhere, in the name of the key's Person. */
 	command: sync
 		.route({
 			summary:
@@ -103,7 +93,6 @@ export const syncProcedures = {
 		})
 		.input(runCommandInput)
 		.output(described(z.void())),
-	/** The Walker applied a command, or says why not. */
 	commandDone: sync
 		.route({
 			summary: "Takes a Walker's report that it applied a command, or why not.",
@@ -115,11 +104,6 @@ export const syncProcedures = {
 			}),
 		)
 		.output(described(z.void())),
-	/**
-	 * The Commands for the runs the Device walks, on their own stream:
-	 * the whole set, then again each time it changes. They never wait
-	 * behind rows.
-	 */
 	commands: sync
 		.route({
 			summary:
@@ -127,11 +111,6 @@ export const syncProcedures = {
 		})
 		.input(z.object({}).default({}))
 		.output(describedStream(commandBatchSchema)),
-	/**
-	 * The Commands that wait for other Devices, in the Spaces of the
-	 * key's Person: the whole set, then again each time it changes. The
-	 * Device shows an action on its way until its Walker applies it.
-	 */
 	pending: sync
 		.route({
 			summary:
@@ -139,18 +118,12 @@ export const syncProcedures = {
 		})
 		.input(z.object({}).default({}))
 		.output(describedStream(pendingBatchSchema)),
-	/** Starts a run placed on another Device, for the key's Person: this Host walks it. */
 	startRun: sync
 		.route({
 			summary: "Starts a run placed on another Device. This Host walks it.",
 		})
 		.input(runStartInput)
 		.output(described(z.object({ runId: z.string() }))),
-	/**
-	 * Starts a test run (ADR 27) placed on another Device, for the key's
-	 * Person: this Host walks it, and reads the pinned outputs from its
-	 * own log.
-	 */
 	startTest: sync
 		.route({
 			summary:
@@ -158,7 +131,6 @@ export const syncProcedures = {
 		})
 		.input(testStartInput)
 		.output(described(z.object({ runId: z.string() }))),
-	/** The key's Person's Devices for a project: online, with a Clone or not. */
 	devices: sync
 		.route({
 			summary:
@@ -166,7 +138,6 @@ export const syncProcedures = {
 		})
 		.input(z.object({ spaceId: z.string().min(1), projectId: z.string() }))
 		.output(described(z.array(ownDeviceSchema))),
-	/** The Device offers one of its profiles to a Space here (or changes its caps). */
 	offer: sync
 		.route({
 			summary:
@@ -180,18 +151,12 @@ export const syncProcedures = {
 			}),
 		)
 		.output(described(z.void())),
-	/** The Device withdraws its Offer from a Space here. */
 	withdrawOffer: sync
 		.route({
 			summary: "Withdraws a paired Device's Offer from a Space here.",
 		})
 		.input(offerRefSchema)
 		.output(described(z.void())),
-	/**
-	 * A Person on the Device adds a Project to a Space here, by its
-	 * remote: this Host defines it and copies it from GitHub. The
-	 * Project of that remote comes back when the Space has one.
-	 */
 	addProject: sync
 		.route({
 			summary:
@@ -201,7 +166,6 @@ export const syncProcedures = {
 			z.object({
 				spaceId: z.string().min(1),
 				name: z.string().trim().min(1).max(200),
-				/** Normalised: `github.com/acme/app`. */
 				remote: z
 					.string()
 					.min(3)
@@ -210,11 +174,6 @@ export const syncProcedures = {
 			}),
 		)
 		.output(described(addedProjectSchema)),
-	/**
-	 * A Person on the Device adds a Project without a folder to a Space
-	 * here (ADR 22): this Host defines it. Each call adds another
-	 * Project.
-	 */
 	addWithoutFolder: sync
 		.route({
 			summary:
@@ -227,7 +186,6 @@ export const syncProcedures = {
 			}),
 		)
 		.output(described(addedProjectSchema)),
-	/** The Device has a Clone of a Project of a Space here. */
 	addClone: sync
 		.route({
 			summary:
@@ -241,12 +199,6 @@ export const syncProcedures = {
 			}),
 		)
 		.output(described(z.void())),
-	/**
-	 * The Device's Clones in a Space here are exactly these Projects: a
-	 * Clone the Host missed is added, one the Device no longer has goes.
-	 * The Device says it each time its link comes online; saying it again
-	 * changes nothing.
-	 */
 	setClones: sync
 		.route({
 			summary:
@@ -257,9 +209,7 @@ export const syncProcedures = {
 				spaceId: z.string().min(1),
 				projectIds: z.array(z.string().min(1)).max(1000),
 				deviceName,
-				/** It is a development install (ADR 17). */
 				dev: z.boolean(),
-				/** The fingerprint of its computer (ADR 20). Only to a home Host. */
 				machine: machineFingerprintSchema.optional(),
 			}),
 		)
@@ -271,12 +221,6 @@ export const syncProcedures = {
 				}),
 			),
 		),
-	/**
-	 * Takes the Projects of a home Device's own personal Space into the
-	 * key's Person's personal Space here (ADR 1): each by its remote, a
-	 * Project here with the same remote takes its place. Runs again
-	 * with the same answer. `dryRun` changes nothing.
-	 */
 	mergePersonal: sync
 		.route({
 			summary:
@@ -284,12 +228,6 @@ export const syncProcedures = {
 		})
 		.input(personalMergeInputSchema)
 		.output(described(personalMergeSchema)),
-	/**
-	 * What the answers of Night Shift's own agents cost in the Spaces
-	 * this Host keeps: the Device gives its own rows the Host lacks, and
-	 * gets the rows of its Person's Spaces after its cursors. A row is
-	 * one answer by its key, so a call that comes again changes nothing.
-	 */
 	answerCosts: sync
 		.route({
 			summary:
@@ -299,9 +237,7 @@ export const syncProcedures = {
 		.output(described(answerCostsBatchSchema)),
 };
 
-/** The procedures of `hostContract.leases`. */
 export const leaseProcedures = {
-	/** Takes a lease for a run the key's Device walks, unless another run holds it. */
 	take: sync
 		.route({
 			summary:
@@ -317,7 +253,6 @@ export const leaseProcedures = {
 			}),
 		)
 		.output(described(leaseAnswerSchema)),
-	/** Renews the leases of a run the key's Device walks. Answers the names it no longer holds. */
 	renew: sync
 		.route({
 			summary:
@@ -331,7 +266,6 @@ export const leaseProcedures = {
 			}),
 		)
 		.output(described(z.array(z.string()))),
-	/** Lets go of the leases of a run the key's Device walks: by name, or all. */
 	release: sync
 		.route({
 			summary:

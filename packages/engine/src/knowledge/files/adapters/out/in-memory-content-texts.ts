@@ -2,10 +2,8 @@ import type { ContentTexts } from "../../application/ports";
 import { cleanPath } from "../../domain/paths";
 import { textResult } from "../../domain/text";
 
-/** `ContentTexts` in memory: every content is plain text. It keeps each path it is asked for. */
 export function inMemoryContentTexts() {
 	const twin = {
-		/** The paths asked for, in order. */
 		asked: [] as string[],
 		async text(path: string, content: Uint8Array, maxBytes: number) {
 			twin.asked.push(path);

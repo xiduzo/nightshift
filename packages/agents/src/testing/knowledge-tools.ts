@@ -1,11 +1,6 @@
 import { knowledgeBrief, knowledgeTools } from "../knowledge";
 import { asBridgedTools } from "../tools";
 
-/**
- * The knowledge tools of an Agent step over a fake index: one file,
- * `wiki/deploy.md`, found by any word. For the harness tests: each
- * harness must hand them to its agent, or leave them out with their word.
- */
 export function fakeKnowledgeTools() {
 	const { tools, toolsInstruction } = knowledgeBrief({
 		folder: "/data/knowledge/p1",

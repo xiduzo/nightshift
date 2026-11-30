@@ -17,16 +17,8 @@ export type ListRunFilesPorts = {
 	ground: Pick<CleanupGround, "settings">;
 };
 
-/** Which run, in which Space when the caller holds one. */
 export type ListRunFiles = { runId: string; spaceId?: string };
 
-/**
- * The files of a run in its run folder on this computer, and when the
- * scheduled cleanup removes them. Empty for a run that works in a copy of
- * the project. A folder that went says when, and who removed it. A run
- * the actor may not see is not found (`access.openRun`), before anything
- * else.
- */
 export const listRunFiles =
 	(ports: ListRunFilesPorts) =>
 	async (actor: Actor, request: ListRunFiles): Promise<RunFiles> => {

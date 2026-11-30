@@ -43,12 +43,7 @@ describe("the origins Better Auth trusts", () => {
 	});
 });
 
-/**
- * The origins Better Auth trusts for a request: its own list, with what
- * its plugins add when it starts.
- */
 async function requestOrigins(sandbox: AuthSandbox): Promise<unknown[]> {
-	// After it starts, the list is a function (plugins add to it).
 	const trustedOrigins = (await sandbox.auth.$context).options
 		.trustedOrigins as unknown as
 		| readonly unknown[]
@@ -58,10 +53,6 @@ async function requestOrigins(sandbox: AuthSandbox): Promise<unknown[]> {
 		: [...trustedOrigins];
 }
 
-/**
- * Better Auth skips its origin check under `bun test`, so these ask its
- * matcher and the expo plugin directly, as a sign-in request would.
- */
 describe("a sign-in from the phone app", () => {
 	let sandbox: AuthSandbox;
 	beforeAll(async () => {
@@ -69,7 +60,6 @@ describe("a sign-in from the phone app", () => {
 	});
 	afterAll(() => sandbox.cleanup());
 
-	/** The origin Better Auth checks for a request with these headers. */
 	async function originOf(headers: Record<string, string>) {
 		const context = await sandbox.auth.$context;
 		const plugin = context.options.plugins?.find((p) => p.id === "expo");
@@ -77,7 +67,6 @@ describe("a sign-in from the phone app", () => {
 			method: "POST",
 			headers,
 		});
-		// The plugin reads no field of the context that this one lacks.
 		const changed = await plugin?.onRequest?.(
 			request,
 			context as unknown as Parameters<
@@ -127,7 +116,6 @@ describe("a sign-in from Expo Go", () => {
 	let sandbox: AuthSandbox;
 	const nodeEnv = process.env.NODE_ENV;
 	beforeAll(async () => {
-		// The expo plugin reads NODE_ENV when Better Auth starts.
 		process.env.NODE_ENV = "development";
 		sandbox = await createAuthSandbox({ trustedOrigins: () => phoneOrigins });
 		await sandbox.auth.$context;

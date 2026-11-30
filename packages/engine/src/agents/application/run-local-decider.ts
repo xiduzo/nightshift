@@ -25,7 +25,6 @@ export type RunLocalDeciderPorts = {
 	localModel: { name: string; bytes: number };
 };
 
-/** The job of both local setups: Ollama answers, has the model, and is the decider of new nodes. */
 export const runLocalDecider =
 	(ports: RunLocalDeciderPorts) =>
 	async (run: DeciderRun): Promise<void> => {

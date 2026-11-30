@@ -62,21 +62,6 @@ import { useProjectFlowMap, useProjectFolder } from "../../project";
 import type { DaemonCliTool } from "../access";
 import { Field, Note, Optional } from "../form";
 
-/**
- * A text field that takes `{{name.path}}` templates, with the variables it
- * can use below it: the flow's inputs, other nodes' outputs, and `run`.
- * Clicking one inserts it at the cursor. Typing `{{` lists the variables that
- * match what follows it, to pick with the arrow keys and Enter or Tab. A JSON value (an Agent's `data`, a
- * Call's `results`, a JSON input) leaves the cursor before the closing
- * braces, ready for a path: `{{planner.data.tasks}}`. A prompt (`assist`)
- * gets the prompt helper: "Suggest prompt" under the field, or Cmd/Ctrl+I.
- * A multi-line field marks its templates and highlights its `language`, or
- * the language its text looks like. It stays below a set height and opens
- * in a larger window, where the person can pick another language. A command
- * also lists the CLI tools it can call (`tools`): a click inserts the name.
- * Once the flow has a run, a variable shows what it held in it
- * (`NodeSamplesContext`).
- */
 export function TemplateField({
 	id,
 	label,
@@ -101,28 +86,19 @@ export function TemplateField({
 	label: ReactNode;
 	hint?: ReactNode;
 	flow: Flow;
-	/** The node the field belongs to: its own outputs are left out. Null for the flow's outputs. */
 	nodeId: string | null;
 	value: string;
 	onChange: (value: string) => void;
 	placeholder?: string;
 	invalid?: boolean;
 	className?: string;
-	/** False: a one-line input, for a binding or a list source. */
 	multiline?: boolean;
-	/** A variable's initial value: it reads the inputs and run only. */
 	initialValue?: boolean;
 	required?: boolean;
-	/** `prompt`: the node's prompt, with the prompt helper under the field. */
 	assist?: "prompt";
-	/** Under the field, such as another helper ("Suggest command"). */
 	action?: ReactNode;
-	/** The code in a multi-line field, such as `bash`, to highlight. */
-	/** The language of the field, such as `bash`. Without it, a guess. */
 	language?: CodeLanguage;
-	/** A problem with the value, under the field. */
 	error?: string | null;
-	/** For a command: the CLI tools it can call by name. */
 	tools?: readonly DaemonCliTool[];
 }) {
 	const {
@@ -165,7 +141,6 @@ export function TemplateField({
 		onChange(value.slice(0, start) + text + value.slice(end));
 		moveCursor(field, start + text.length - back);
 	};
-	// A JSON value: the cursor waits before `}}` for a `.path`.
 	const insert = (variable: TemplateVariable) =>
 		insertText(variable.text, variable.json ? 2 : 0);
 
@@ -238,7 +213,6 @@ export function TemplateField({
 			onKeyDown={(event) => suggest.onKeyDown(event, complete)}
 		/>
 	);
-	// Under the field: the helpers, the variables, and the list for `{{`.
 	const helpers = (
 		<>
 			{helperNode !== null ? (
@@ -291,7 +265,6 @@ export function TemplateField({
 				)}
 			</Field>
 			{large ? null : extras}
-			{/* The same field, larger. Only one of the two is on the page. */}
 			<LargerWindow
 				open={large}
 				onOpenChange={showLarge}
@@ -329,10 +302,6 @@ function labelOf(language: CodeLanguage): string {
 	return CODE_LANGUAGES.find((entry) => entry.value === language)?.label ?? "";
 }
 
-/**
- * The variables a field can use, grouped by name, and the CLI tools a
- * command can call; a click inserts one.
- */
 function TemplateVariables({
 	groups,
 	tools,
@@ -438,11 +407,6 @@ function TemplateVariables({
 
 type Suggestions = ReturnType<typeof useTemplateSuggestions>;
 
-/**
- * The variables to offer while the cursor is in an open `{{`: what matches
- * the name typed so far, and which one the arrow keys point at. Escape
- * hides them until the next `{{`.
- */
 function useTemplateSuggestions(
 	value: string,
 	groups: readonly VariableGroup[],
@@ -450,14 +414,12 @@ function useTemplateSuggestions(
 	const listId = useId();
 	const [cursor, setCursor] = useState<number | null>(null);
 	const [dismissed, setDismissed] = useState<number | null>(null);
-	// The option the arrow keys point at, for the name it was picked for.
 	const [active, setActive] = useState({ query: "", index: 0 });
 
 	const open = cursor === null ? null : openTemplate(value, cursor);
 	const matches = open ? matchVariables(groups, open.query) : [];
 	const options = matches.flatMap((group) => group.variables);
 	const shown = open !== null && options.length > 0 && dismissed !== open.start;
-	// A new name typed: point at the first match again.
 	const query = open?.query ?? "";
 	const index = active.query === query ? active.index : 0;
 	const highlighted = options[Math.min(index, options.length - 1)];
@@ -521,7 +483,6 @@ function useTemplateSuggestions(
 	};
 }
 
-/** The matching variables, in a list below the field. */
 function TemplateSuggestions({
 	anchor,
 	suggest,
@@ -552,7 +513,6 @@ function TemplateSuggestions({
 				align="start"
 				initialFocus={false}
 				finalFocus={false}
-				// Keep the cursor in the field while you pick with the mouse.
 				onMouseDown={(event) => event.preventDefault()}
 				className="w-(--anchor-width) min-w-64 gap-0 p-0"
 			>
@@ -573,7 +533,6 @@ function TemplateSuggestions({
 										className="font-mono text-xs"
 									>
 										<span className="truncate">{variable.text}</span>
-										{/* What it held in the last run, else what it holds. */}
 										{variable.sample || variable.description ? (
 											<span
 												className="ml-auto max-w-[50%] truncate font-sans text-muted-foreground"

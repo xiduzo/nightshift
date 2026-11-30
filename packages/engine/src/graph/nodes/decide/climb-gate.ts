@@ -20,16 +20,6 @@ import type {
 } from "../../state";
 import { type GateAsk, resolve } from "./choosers/person";
 
-/**
- * The person tier of an Agent's or a Call's cascade (ADR 6): a Gate on a
- * step of its own, after the last tier did not hold. It shows what each
- * try did and offers "try-again" (one more try on the last tier, with the
- * person's note) and "stop" (the step ends `fail` and routes). The Gate is
- * a Gate like any other: the inbox, the phone, a deadline and a restart
- * treat it the same. Its step has no timers.
- */
-
-/** The choices of the person tier of an Agent or a Call. */
 const RETRY_GATE_CHOICES: readonly GateChoice[] = [
 	{
 		name: "try-again",
@@ -43,10 +33,6 @@ const RETRY_GATE_CHOICES: readonly GateChoice[] = [
 	},
 ];
 
-/**
- * What the person tier asks: what each try did. Its outputs keep the last
- * try's summary and log tail, which "stop" ends the step with.
- */
 export function retryAsk({ at, tier }: Climb<PersonTier>): GateAsk {
 	const last = at.trail.at(-1);
 	return {
@@ -66,12 +52,6 @@ export function retryAsk({ at, tier }: Climb<PersonTier>): GateAsk {
 	};
 }
 
-/**
- * The answer at the person tier: "try-again" ends the step `try-again` and
- * climbs back to the last tier with the note; "stop" ends it `fail` and
- * routes on. A reopen (the run was stopped at the Gate and resumed) asks
- * again in a new visit.
- */
 export async function answerRetryGate(
 	ctx: StepContext,
 	node: CascadeNode,
@@ -100,7 +80,6 @@ export async function answerRetryGate(
 	return climbCommand(node, end, tryAgain(node, climbAt(state, node), note));
 }
 
-/** The ask node of a Call whose cascade ends with a person (`ask__<id>`). */
 export function climbAskNode(node: CascadeNode, ctx: StepContext): NodeAction {
 	return gateNode(node, ctx, {
 		answer: (pending, answer, state, config) =>
@@ -108,10 +87,6 @@ export function climbAskNode(node: CascadeNode, ctx: StepContext): NodeAction {
 	});
 }
 
-/**
- * What an Agent's next try is told of the try before (ADR 6.6): how it
- * ended, what it said, the check's log tail, and the person's note.
- */
 export function previousFailure(
 	previous: CascadeTry,
 	check: string | undefined,

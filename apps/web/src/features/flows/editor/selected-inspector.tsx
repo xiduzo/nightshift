@@ -1,5 +1,3 @@
-// The inspector of what is selected: a node, an edge, a Section, or the flow's settings.
-
 import type { Flow } from "@nightshift/flows";
 import {
 	removeEdge,
@@ -17,11 +15,6 @@ import type { EditingSession } from "./session";
 import type { useCalledFlows } from "./use-called-flows";
 import type { useEditorData } from "./use-editor-data";
 
-/**
- * The inspector of the selected node, edge or Section, or of the flow's
- * settings while they are open and nothing is selected. Null when none
- * shows: a function, not a component, so the editor can ask.
- */
 export function selectedInspector({
 	selectedNode,
 	selectedEdge,

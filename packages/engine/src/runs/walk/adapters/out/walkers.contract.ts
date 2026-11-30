@@ -3,7 +3,6 @@ import { NIGHT_SHIFT } from "../../../../contract";
 import { RunRefusal } from "../../../../run-status";
 import type { Walkers } from "../../application/ports";
 
-/** A Command as a Host carries it to the Walker. */
 export type CarriedCommand = {
 	kind: string;
 	payload: unknown;
@@ -13,12 +12,9 @@ export type CarriedCommand = {
 	personId: string;
 };
 
-/** One adapter of `Walkers` to test. */
 export type WalkersUnderTest = {
 	walkers: Walkers;
-	/** The Commands the Host took, in order. */
 	carried(): CarriedCommand[];
-	/** The Walker applied the run's Commands. */
 	done(runId: string): Promise<void>;
 	close(): Promise<void>;
 };
@@ -26,18 +22,12 @@ export type WalkersUnderTest = {
 const RUN = { id: "run-1", spaceId: "space-1", walkerId: "device-far" };
 const ADA = { personId: "person-ada", door: "session" as const };
 
-/** What a refused promise threw. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,
 		(error: unknown) => error,
 	);
 
-/**
- * What every adapter of `Walkers` does. `walkers.contract.test.ts` runs
- * it on the in-memory adapter and on the one over a Host's relay.
- * `make(false)` gives one that reaches no Host.
- */
 export function walkersContract(
 	name: string,
 	make: (reachable: boolean) => Promise<WalkersUnderTest>,

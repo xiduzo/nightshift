@@ -41,13 +41,6 @@ import { MoveNoteDialog } from "./move-note-dialog";
 import { RetiredSheet } from "./retired-sheet";
 import { type KeptNotes, useKeptNotes } from "./use-kept-notes";
 
-/**
- * The notes agents get before each step, grouped by where they apply: the
- * whole project, a flow, or a step. A person retires a note or moves it,
- * and restores a retired note from the sheet. A Badge marks a note to look
- * at again, with one sentence that says why. Under a note, one line for
- * each flow that got it: how many runs finished since the note, and before.
- */
 export function KnowledgeKeptNotesPage() {
 	const { projectId, knowledge } = useKnowledge();
 	const scopeFlows = useScopeFlows(projectId);

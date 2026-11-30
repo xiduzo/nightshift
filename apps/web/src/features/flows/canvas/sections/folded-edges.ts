@@ -1,17 +1,8 @@
-// A folded Section is one box. The edges into it lead to the box, the
-// edges out of it leave the box from one handle per node and outcome, and
-// the edges inside it do not show. One drawn edge per pair of canvas nodes
-// still holds: two outside edges into the box from one node are one line.
-
 import { type Flow, type FlowEdge, nodeOutcomes } from "@nightshift/flows";
 import type { EndOf } from "../edges";
 import { type EdgeGroup, pairKey } from "../edges";
 import { sectionNodeId } from "./section-ids";
 
-/**
- * The folded Section that holds each node, by node id, as the canvas id
- * of its box. A node in no folded Section is not in the map.
- */
 export function foldedMembers(
 	flow: Pick<Flow, "sections">,
 	folded: ReadonlySet<string>,
@@ -20,14 +11,12 @@ export function foldedMembers(
 	for (const section of flow.sections ?? []) {
 		if (!folded.has(section.id)) continue;
 		for (const node of section.nodes) {
-			// A node two Sections hold stays with the first (as validation says).
 			if (!boxOf.has(node)) boxOf.set(node, sectionNodeId(section.id));
 		}
 	}
 	return boxOf;
 }
 
-/** What each node is drawn as, for kept routes: itself, or its folded box. */
 export function sectionEnds(
 	flow: Pick<Flow, "sections">,
 	folded: ReadonlySet<string>,
@@ -36,12 +25,6 @@ export function sectionEnds(
 	return (nodeId) => boxOf.get(nodeId) ?? nodeId;
 }
 
-/**
- * The drawn edges with the folded Sections as boxes. A group whose source
- * is a box holds edges of several nodes: they come in the order the box
- * shows its handles, by node in the flow and then by the node's outcomes.
- * Without folded Sections, the groups come back as they are.
- */
 export function foldEdgeGroups(
 	flow: Pick<Flow, "nodes" | "sections">,
 	groups: readonly EdgeGroup[],
@@ -63,7 +46,6 @@ export function foldEdgeGroups(
 		for (const edge of group.edges) {
 			const from = end(edge.from);
 			const to = end(edge.to);
-			// Inside one folded Section: hidden with its nodes.
 			if (from === to && boxOf.has(edge.from)) continue;
 			const key = pairKey(from, to);
 			const pair = pairs.get(key);
@@ -81,7 +63,6 @@ export function foldEdgeGroups(
 		const node = flow.nodes[index.get(edge.from) ?? -1];
 		const outcomes = node ? nodeOutcomes(node) : [];
 		const at = outcomes.indexOf(edge.outcome);
-		// Unknown outcomes last within their node.
 		const value =
 			(index.get(edge.from) ?? flow.nodes.length) * 1000 +
 			(at === -1 ? 999 : at);

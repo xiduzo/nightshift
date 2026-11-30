@@ -5,14 +5,6 @@ import { forgetMemory, listMemory } from "../../../memory";
 import { drive, flowOf, payloads, startRun } from "../../../testing/graph";
 import { createSandbox, type Sandbox } from "../../../testing/test-support";
 
-/**
- * The Since last run node on the compiled graph: what it remembers between
- * runs of a saved flow (`node_memory`), what it saves with each step
- * (`StepEnded.memory`, only what is new or changed), how it compares a
- * list and a value, and where its memory is split: by scope, by Subflow
- * node, and not at all in a quick run.
- */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -25,7 +17,6 @@ type SinceNode = Omit<SinceLastRunNode, "id" | "type" | "position">;
 
 const at = { x: 0, y: 0 };
 
-/** One Since last run node over the input `items` (or `value`). */
 function watching(extra: Partial<SinceNode> = {}): Flow {
 	return flowOf(
 		[
@@ -50,7 +41,6 @@ function watching(extra: Partial<SinceNode> = {}): Flow {
 	);
 }
 
-/** Runs `flow` once with these inputs; returns its step's outcome, data and memory. */
 async function runOnce(
 	flow: Flow,
 	inputs: Record<string, JsonValue>,
@@ -111,7 +101,6 @@ describe("the Since last run node", () => {
 			same_count: 1,
 			first_run: false,
 		});
-		// Only what is new or changed goes on the event.
 		expect(Object.keys(second.last?.memory?.items ?? {})).toEqual(["2", "3"]);
 		expect(second.last?.memory).toMatchObject({
 			rootFlow: "feeds",
@@ -155,7 +144,6 @@ describe("the Since last run node", () => {
 		});
 		const second = await runOnce(flow, { items: ["a", "b", "c", "c"] });
 		expect(second.last?.outcome).toBe("new");
-		// A key that comes twice counts once.
 		expect(second.last?.outputs.data).toMatchObject({
 			new: ["c"],
 			same_count: 2,
@@ -183,7 +171,6 @@ describe("the Since last run node", () => {
 			current: 101,
 			first_run: false,
 		});
-		// An unchanged value saves nothing.
 		expect(again.last?.memory).toBeUndefined();
 		expect(await memory()).toMatchObject([
 			{ node: "fresh", keys: 1, value: 101 },
@@ -273,7 +260,6 @@ describe("the Since last run node", () => {
 				flow: "watch",
 				inputs: { items: "{{items}}" },
 			}) as const;
-		// "left_2" starts with "left" but is another node.
 		const caller = flowOf(
 			[call("left"), call("left_2")],
 			[{ id: "on", from: "left", outcome: "pass", to: "left_2" }],

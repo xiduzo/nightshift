@@ -1,10 +1,5 @@
 import type { ProfileRef } from "@nightshift/flows";
 
-/**
- * The profile a person picked by its name in the agent menus, as a flow
- * names it: this computer's, by its id. Null when this computer has none
- * of that name.
- */
 export function profileHere(
 	name: string,
 	devices: readonly {

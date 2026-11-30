@@ -24,10 +24,6 @@ export type MakeOfferPorts = {
 
 export type MakeOffer = OfferCaps & { spaceId: string; profile: string };
 
-/**
- * Offers one of this computer's profiles to a Space, or changes the caps.
- * Publishes in the Space first, then keeps its own entry.
- */
 export const makeOffer =
 	(ports: MakeOfferPorts) =>
 	async (input: MakeOffer, by: string): Promise<void> => {

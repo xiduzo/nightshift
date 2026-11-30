@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { registryPorts } from "../test-support";
 import { markDeviceSeen } from "./mark-device-seen";
 
-/** The use case markDeviceSeen, over a database in memory. */
-
 async function ports() {
 	const ports = await registryPorts();
 	ports.spaces.add("person-ada");

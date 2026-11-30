@@ -1,14 +1,3 @@
-/**
- * The history tools of the chat in the editor: what an agent reads to
- * answer a question about cost, failures or change over time. The runs of
- * the chat's project with what each run and each step cost, what a step
- * did, a usual run of each flow and where a change saves, how a flow
- * changed, and what a model costs.
- *
- * Every tool only reads, and only the chat's project: the `HistoryPort`
- * is made for one project and takes no project from the agent. What a
- * tool returns is data from runs and people. The prompt says so.
- */
 import type { FlowDiff } from "@nightshift/flows";
 import { iso, now as timeNow } from "@nightshift/time";
 import { toolDefinition } from "@tanstack/ai";
@@ -29,7 +18,6 @@ import {
 } from "../../domain/terminal-runs";
 import { flowJson } from "../../suggestion";
 
-/** The tool names. `get_run` takes the place of the authoring tool of that name. */
 export const HISTORY_TOOLS = {
 	listRuns: "list_runs",
 	getRun: "get_run",
@@ -67,7 +55,6 @@ function seconds(ms: number | null): string {
 	return s >= 120 ? `${Math.round(s / 60)} min` : `${s} s`;
 }
 
-/** What each step of a run cost, the dearest first, as a section of `get_run`. */
 function costSection(found: HistoryRunDetail): string[] {
 	const lines = ["", "## Cost by step, the most first"];
 	const steps = [...found.steps]
@@ -104,7 +91,6 @@ function costSection(found: HistoryRunDetail): string[] {
 	return lines;
 }
 
-/** `diff` without the nodes that only moved: a place on the canvas is no change. */
 function diffText(diff: FlowDiff): string {
 	const { moved: _moved, ...nodes } = diff.nodes;
 	return cut(
@@ -123,10 +109,6 @@ function diffText(diff: FlowDiff): string {
 	);
 }
 
-/**
- * The history tools over `port`. `draft` gives the flow as the person has
- * it now, which `get_run` compares a run with.
- */
 export function historyTools(
 	port: HistoryPort,
 	draft: () => Promise<{ name: string; flow: AuthoringRun["flow"] }>,
@@ -452,7 +434,6 @@ export function historyTools(
 	];
 }
 
-/** The activity line of a call of a history tool, in plain words. */
 export function describeHistoryTool(name: string): string | undefined {
 	switch (name) {
 		case HISTORY_TOOLS.listRuns:

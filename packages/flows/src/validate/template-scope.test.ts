@@ -11,7 +11,6 @@ import {
 
 const at = { x: 0, y: 0 };
 
-/** A flow that `main` calls once: its output holds JSON. */
 const review: Flow = flowSchema.parse({
 	version: FLOW_VERSION,
 	outputs: [
@@ -26,7 +25,6 @@ const review: Flow = flowSchema.parse({
 	edges: [],
 });
 
-/** A flow that `main` runs per element. */
 const task: Flow = flowSchema.parse({
 	version: FLOW_VERSION,
 	inputs: [{ name: "item", type: "json", required: true }],
@@ -37,7 +35,6 @@ const task: Flow = flowSchema.parse({
 	edges: [],
 });
 
-/** Every node type that adds a rule to the scope, and `use`, whose command reads them. */
 function mainFlow(use = "true"): Flow {
 	const input: FlowInput = {
 		version: FLOW_VERSION,
@@ -121,14 +118,12 @@ function mainFlow(use = "true"): Flow {
 
 const flows: ProjectFlowMap = { review, task };
 
-/** The errors of `main` when `use` runs `command`. `known`: the project's flows. */
 function errorsOf(command: string, known?: ProjectFlowMap): string[] {
 	return validateFlow(mainFlow(command), { flows: known, name: "main" })
 		.filter((issue) => issue.severity === "error")
 		.map((issue) => issue.message);
 }
 
-/** Every reference the scope lists, the keys below a field too. */
 function refsOf(scope: TemplateScope): string[] {
 	const all = (fields: readonly TemplateField[]): string[] =>
 		fields.flatMap((field) => [field.ref, ...all(field.keys ?? [])]);
@@ -225,7 +220,6 @@ describe("the template scope", () => {
 				},
 			],
 		});
-		// Not known yet: any field passes until the flows load.
 		expect(sub(undefined)?.open).toBe(true);
 		expect(errorsOf("echo {{sub.anything}}")).toEqual([]);
 	});
@@ -311,7 +305,6 @@ describe("the checks accept what the scope lists", () => {
 });
 
 describe("shape warnings", () => {
-	/** The issues of `flow` about a path its shape lacks, by severity. */
 	function shapeIssues(flow: Flow): string[] {
 		return validateFlow(flow, { flows, name: "main" })
 			.filter((issue) => issue.message.includes("has no field"))
@@ -441,7 +434,6 @@ describe("shape warnings", () => {
 			'The command of "use" uses {{each.results.0.outputs.sumary}}, but each.results.0.outputs has no field "sumary". Use one of: summary.',
 			'The command of "use" uses {{each.results.0.outputs.summary.ok}}, but each.results.0.outputs.summary has no field "ok". Use one of: pass.',
 		]);
-		// While the flows load, the results take any path below their outputs.
 		expect(warned("echo {{each.results.0.outputs.sumary}}", {})).toEqual([]);
 	});
 

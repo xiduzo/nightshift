@@ -15,10 +15,6 @@ import type { GoneRefusal } from "../answer";
 import { useInbox } from "../inbox";
 import { GateBriefing } from "./gate-briefing";
 
-/**
- * One open Gate, to answer it: `gates/<runId>/<stepId>`, also the link
- * that a notification opens. Signed out, the person signs in first.
- */
 export function GateAnswerScreen() {
 	const { state } = useHost();
 	if (state.status === "loading") return <Screen>{null}</Screen>;
@@ -32,9 +28,7 @@ function GateAnswer() {
 		stepId: string;
 	}>();
 	const inbox = useInbox(useWhileFocused().subscribed);
-	/** Night Shift refused the answer: the Gate does not wait for you anymore. */
 	const [gone, setGone] = useState<GoneRefusal | null>(null);
-	/** The answer went: the screen keeps the Gate while the inbox drops it. */
 	const [sent, setSent] = useState<OpenGate | null>(null);
 	const gate =
 		inbox.data?.find(

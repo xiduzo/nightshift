@@ -2,14 +2,6 @@ import { Stack } from "expo-router";
 
 import type { HeaderToolbarProps } from "./header-items";
 
-/**
- * The actions of a screen in its native header, through `Stack.Toolbar`.
- * Render it anywhere in the screen. On iOS a button is a system bar
- * button and a menu a system menu, with a check on the chosen option. A
- * view goes without the glass pill of iOS 26: it draws its own shape (the
- * avatar is a circle).
- * Android has its own file (`header-toolbar.android.tsx`).
- */
 export function HeaderToolbar({ placement, items }: HeaderToolbarProps) {
 	return (
 		<Stack.Toolbar placement={placement}>

@@ -18,7 +18,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** A store over the Device document as a daemon start opens it. */
 async function store(
 	env: Record<string, string | undefined> = {},
 	document?: DeviceDocument,
@@ -35,7 +34,6 @@ async function store(
 describe("the decider of new Decision nodes", () => {
 	test("never saved: Ollama without a TypeSafe key, TypeSafe with one", async () => {
 		const s = await store();
-		// The store itself keeps the built-in default.
 		expect(s.current().decisionDecider).toBe("typesafe");
 		const withoutKey = withEffectiveDecider(s.view(), false);
 		expect(withoutKey.values.decisionDecider).toBe("ollama");
@@ -47,7 +45,6 @@ describe("the decider of new Decision nodes", () => {
 		const withKey = withEffectiveDecider(s.view(), true);
 		expect(withKey.values.decisionDecider).toBe("typesafe");
 		expect(withKey.fields.decisionDecider.default).toBe("typesafe");
-		// The other settings stay as they are.
 		expect(withoutKey.values.maxConcurrentRuns).toBe(2);
 	});
 
@@ -99,7 +96,6 @@ describe("save", () => {
 		const view = await second.save({ maxStepsPerRun: null });
 		expect(view.values.maxStepsPerRun).toBe(800);
 		expect(view.fields.maxStepsPerRun.source).toBe("env");
-		// Keys the patch leaves out stay as they were.
 		expect(view.values.agentModel).toBe("opus");
 
 		const third = await store(env);
@@ -143,7 +139,6 @@ describe("load", () => {
 test("run() is the engine's part of the current values", async () => {
 	const fresh = await store();
 	expect(fresh.run()).toEqual(defaultRunSettings());
-	// The wiring gives the default model of the knowledge.
 	expect(fresh.current().embeddingModel).toBe("qwen3-embedding:0.6b");
 	const s = await store({ NIGHTSHIFT_MAX_CONCURRENT_RUNS: "3" });
 	await s.save({
@@ -169,7 +164,6 @@ test("run() is the engine's part of the current values", async () => {
 			idleMinutes: 20,
 		},
 	});
-	// Null forgets the budget: back to none.
 	await s.save({ budgetUsd: null });
 	expect(s.run().budgetUsd).toBeNull();
 });

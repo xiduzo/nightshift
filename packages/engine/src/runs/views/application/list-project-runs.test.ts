@@ -5,8 +5,6 @@ import { NIGHT_SHIFT } from "../../../contract";
 import { viewsPorts } from "../test-support";
 import { listProjectRuns } from "./list-project-runs";
 
-/** How the runs of each project stand, for an actor, over a database in memory. */
-
 const SPACE = "space-1";
 const ADA = { personId: "person-ada", door: "session" as const };
 const AT = 10 * 86_400_000;

@@ -13,11 +13,6 @@ import {
 } from "@/shared/native-list";
 import { goToConnect } from "./to-connect";
 
-/**
- * This phone, as the Host lists it. "Remove this phone" removes it from the
- * Host's list (the Host then signs it out, as "Remove" in Settings on the
- * web does) and forgets the Host here. The phone asks first.
- */
 export function ThisPhoneSection() {
 	const { host } = useSignedIn();
 	const { forget } = useHost();

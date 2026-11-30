@@ -10,11 +10,6 @@ export type ReadCliToolGuidesPorts = {
 	programs: ProgramHelp;
 };
 
-/**
- * What an agent learns about the tools of these names when its session
- * starts: each description, and the program's own help. A name no tool
- * has is a program. The helps are read at the same time.
- */
 export const readCliToolGuides =
 	(ports: ReadCliToolGuidesPorts) =>
 	(request: { names: readonly string[] }): Promise<CliToolGuide[]> =>

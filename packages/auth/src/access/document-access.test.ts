@@ -9,22 +9,11 @@ import {
 } from "../testing/wires";
 import type { DocumentOf, SyncDeviceKey } from "./domain/sync-access";
 
-/**
- * Who may open which synced document, through the wire: real sessions,
- * roles and two-factor on a database. The rules themselves are in
- * `application/authorize-document.test.ts`. The transport that honours
- * the answer is tested in the daemon (`sync.test.ts`).
- */
-
 let people: AuthSandbox;
-/** The Person who owns this computer. */
 let ownerId: string;
-/** What each document name is, as this Host's documents say. */
 let documents: Map<string, DocumentOf>;
-/** Device keys this Host knows: token → the key, resolved. */
 let deviceKeys: Map<string, SyncDeviceKey>;
 
-/** This computer's own Device document. */
 const OWN = "device:this-computer";
 
 beforeEach(async () => {
@@ -35,12 +24,10 @@ beforeEach(async () => {
 });
 afterEach(() => people.cleanup());
 
-/** The policy as the daemon wires it, with the Host's options. */
 function policy(options: { requireTwoFactor?: boolean } = {}) {
 	return testDocumentAccess(people.auth, people.db, {
 		localSession: testLocalSession(people.auth, people.db, ownerId),
 		ownerId,
-		// This computer's own requests come from this address.
 		isThisComputer: (peer) => peer === "this-computer",
 		documentOf: async (name) => documents.get(name) ?? null,
 		...(options.requireTwoFactor ? { policy: { requireTwoFactor: true } } : {}),
@@ -48,13 +35,11 @@ function policy(options: { requireTwoFactor?: boolean } = {}) {
 	});
 }
 
-/** What the policy answers to a client. Without a cookie or a token: this computer's UI. */
 async function access(
 	documentName: string,
 	from: {
 		cookie?: Headers;
 		token?: string;
-		/** Another computer. Default: this one. */
 		remote?: boolean;
 		requireTwoFactor?: boolean;
 	} = {},
@@ -70,11 +55,6 @@ async function access(
 	return typeof granted === "object" ? granted.access : granted;
 }
 
-/**
- * Platform: Ada owns it, Bob is a member, Cy a viewer. Its Space document,
- * and the flow documents of its Project `shop`. Bob and Cy each have a
- * Device with a key of this Host.
- */
 async function platform() {
 	const ada = await people.signUp("Ada");
 	const bob = await people.signUp("Bob");

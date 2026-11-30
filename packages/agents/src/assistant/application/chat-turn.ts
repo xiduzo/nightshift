@@ -13,7 +13,6 @@ import type { HistoryPort } from "../domain/history-port";
 import type { Sessions } from "../sessions";
 import { draftSummary } from "../suggestion";
 
-/** What the tools of one turn stand on. They push each proposal on `proposals`. */
 export type TurnTools = {
 	agent: "builder" | "improver";
 	port: Omit<AuthoringPort, "propose">;
@@ -22,9 +21,7 @@ export type TurnTools = {
 };
 
 export type ChatTurnPorts = Pick<Sessions, "runSession"> & {
-	/** The tools of one turn. They do no I/O of their own. */
 	toolsFor(turn: TurnTools): readonly BridgedTool[];
-	/** The line of one tool call in plain words. */
 	describeTool(name: string): string | undefined;
 };
 
@@ -51,8 +48,6 @@ export const chatTurn = (ports: ChatTurnPorts) =>
 		const { request, harness, signal } = input;
 		const message = chatMessage(request) ?? "";
 		const proposals: FlowProposal[] = [];
-		// The history tools are the Improver's: their `get_run` reads any run
-		// of the project. The prompt names them only when it has them.
 		const past = input.agent === "improver" ? input.past : undefined;
 		const aboutRun = input.agent === "improver" ? request.runId : undefined;
 		const prompt = input.resumeSessionId

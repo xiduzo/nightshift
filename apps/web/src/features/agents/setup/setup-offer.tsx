@@ -9,11 +9,6 @@ import { setupOffer, setupStep } from "./setup-state";
 import { InstallConfirmDialog } from "./setup-steps";
 import { useAgentSetupActions, useAgentSetupStatus } from "./use-agent-setup";
 
-/**
- * What an agent's panel offers from the guided setup: Install for a
- * missing agent, Sign in for one that is signed out, or the setup that
- * runs. Install asks first. Each opens the setup dialog on that agent.
- */
 export function AgentSetupButton({
 	target,
 	check,
@@ -94,11 +89,6 @@ export function AgentSetupButton({
 	);
 }
 
-/**
- * Where to set up an agent when Night Shift cannot do it here: on another
- * computer, in a container, or on a system it does not support. Shows only
- * for an agent that is missing or signed out.
- */
 export function AgentSetupHint({
 	target,
 	check,

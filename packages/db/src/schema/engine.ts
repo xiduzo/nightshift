@@ -6,22 +6,10 @@ import {
 	text,
 } from "drizzle-orm/sqlite-core";
 
-// Owner: `@nightshift/engine`, `graph/checkpoints/checkpointer.ts`: LangGraph's
-// checkpoints and pending writes. `graph/checkpoints/walk-state.ts` puts a run's latest
-// in one file of its walk state, which `@nightshift/devices` archives with a
-// moved run.
-
-/**
- * A LangGraph checkpoint: the state of one run (the thread id is the run id)
- * after one super-step. Written by the engine's `LibsqlSaver`, read back on
- * resume. Only the latest of each namespace is kept. The blobs are what LangGraph's serializer produced; `type` names
- * the encoding.
- */
 export const lgCheckpoint = sqliteTable(
 	"lg_checkpoint",
 	{
 		threadId: text("thread_id").notNull(),
-		/** Empty for the root graph; a subgraph (the body of a Call node) checkpoints under its own namespace. */
 		checkpointNs: text("checkpoint_ns").notNull().default(""),
 		checkpointId: text("checkpoint_id").notNull(),
 		parentCheckpointId: text("parent_checkpoint_id"),
@@ -36,11 +24,6 @@ export const lgCheckpoint = sqliteTable(
 	],
 );
 
-/**
- * A pending write: what one task of a super-step wrote to a channel before
- * the next checkpoint was taken, so a run that died mid-step keeps the work
- * of the tasks that finished.
- */
 export const lgWrite = sqliteTable(
 	"lg_write",
 	{

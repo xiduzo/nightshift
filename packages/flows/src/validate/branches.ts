@@ -1,16 +1,6 @@
 import { type FanOut, type Flow, type FlowNode, fanOutsOf } from "../flow";
 import type { Report } from "./issues";
 
-/**
- * The checks of parallel branches (`flow/walk/branches.ts`): every fan-out
- * has edges without a max only, its branches each reach the same one Join
- * and share no node, no branch leads back to the node that fans out or
- * fans out again, and only the branches of one fan-out reach a Join. A
- * Join that no fan-out reaches has nothing to wait for.
- *
- * Branches share the run's copy of the project. A warning names the Agents
- * of two or more branches that may edit files at the same time.
- */
 export function checkBranches(
 	flow: Flow,
 	nodes: ReadonlyMap<string, FlowNode>,
@@ -23,7 +13,6 @@ export function checkBranches(
 			fanOut.edges.every((edge) => nodes.has(edge.to)),
 	);
 	const sources = new Set(fanOuts.map((fanOut) => fanOut.from));
-	/** Each Join, with the fan-outs whose branches reach it. */
 	const intoJoin = new Map<string, FanOut[]>();
 
 	for (const fanOut of fanOuts) {
@@ -120,7 +109,7 @@ export function checkBranches(
 		const onBranch = new Set(fanOut.branches.flatMap((branch) => branch.nodes));
 		for (const edge of flow.edges) {
 			if (edge.to !== node.id || onBranch.has(edge.from)) continue;
-			if (fanOut.edges.includes(edge)) continue; // reported above
+			if (fanOut.edges.includes(edge)) continue;
 			error(
 				`Edge "${edge.id}" reaches Join "${node.id}" from "${edge.from}", which is not on a branch of "${fanOut.from}". Only the branches of one fan-out reach a Join.`,
 				{ edgeId: edge.id },
@@ -129,11 +118,6 @@ export function checkBranches(
 	}
 }
 
-/**
- * Agents on two or more branches whose permission mode lets them edit
- * files: they work in one copy of the project at the same time. A
- * Command is left to its author.
- */
 function checkSharedFiles(
 	fanOut: FanOut,
 	nodes: ReadonlyMap<string, FlowNode>,
@@ -153,7 +137,6 @@ function checkSharedFiles(
 	);
 }
 
-/** Whether an Agent with this permission mode edits files without asking. Unset (the profile's) is not known here. */
 function editsFiles(mode: string | undefined): boolean {
 	return (
 		mode === "acceptEdits" || mode === "auto" || mode === "bypassPermissions"

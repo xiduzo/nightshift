@@ -6,13 +6,6 @@ import { sql } from "drizzle-orm";
 
 import type { Database } from "./client";
 
-/**
- * Copies the whole database to `<folder>/before-<before>-<at>.db` in one
- * statement (`VACUUM INTO`), through the client of this process: never a
- * second connection to the file. Returns the path of the copy. Only a
- * database of this computer (a file, or memory) can be copied: any other
- * refuses before it writes. A copy that fails leaves no part of itself.
- */
 export async function copyDatabase(
 	db: Database,
 	folder: string,

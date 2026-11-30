@@ -1,24 +1,9 @@
 import type { NeedsItem } from "./queue";
 
-/**
- * Needs you shows one thing at a time. This is the order you go through
- * the queue, without React Native:
- * - The thing on screen is pinned. A new Gate that comes first does not
- *   take its place while you read it. It stays until you answer it, skip
- *   it or it leaves the queue. Then the first of the queue shows.
- * - Skip moves the thing to the end of the queue.
- * - A thing you answered or retried on this phone stays out of the queue
- *   while the live data still holds it. When it comes back changed (the
- *   run stopped again), it shows again.
- */
-
-/** One thing you answered or retried, and the version you saw then. */
 type Handled = { key: string; version: string };
 
 export type FocusState = {
-	/** The thing on screen. Null before the first one shows. */
 	pinned: { key: string; kind: NeedsItem["kind"] } | null;
-	/** The things you skipped, the first skipped first. They wait at the end. */
 	skipped: readonly string[];
 	handled: readonly Handled[];
 };
@@ -29,7 +14,6 @@ export const FOCUS_START: FocusState = {
 	handled: [],
 };
 
-/** What makes a thing new again: a Gate opens once, a run can stop again. */
 export function versionOf(item: NeedsItem): string {
 	return item.kind === "gate"
 		? String(item.gate.openedAt)
@@ -43,11 +27,6 @@ function isHandled(state: FocusState, item: NeedsItem): boolean {
 	);
 }
 
-/**
- * The queue in the order you go through it: the things you did not skip
- * in queue order, then the things you skipped, the first skipped first.
- * The things you handled stay out.
- */
 export function focusOrder(
 	state: FocusState,
 	items: readonly NeedsItem[],
@@ -65,22 +44,13 @@ export function focusOrder(
 }
 
 export type FocusView = {
-	/** The thing on screen. Null when nothing waits. */
 	current: NeedsItem | null;
-	/** Where it is in the queue, from 1. */
 	position: number;
 	total: number;
-	/**
-	 * The thing you read left the queue, and not by your hand on this
-	 * screen: someone else answered it, or its run ended. Its kind, for
-	 * the notice.
-	 */
 	vanished: NeedsItem["kind"] | null;
-	/** The state to keep from now on. Null when it does not change. */
 	settled: FocusState | null;
 };
 
-/** The thing to show now, where it is in the queue, and what changed. */
 export function focusView(
 	state: FocusState,
 	items: readonly NeedsItem[],
@@ -119,7 +89,6 @@ export function focusView(
 	};
 }
 
-/** Skip: the thing goes to the end of the queue, and the first of the queue shows. */
 export function skip(state: FocusState, key: string): FocusState {
 	return {
 		...state,
@@ -128,7 +97,6 @@ export function skip(state: FocusState, key: string): FocusState {
 	};
 }
 
-/** You answered or retried the thing: it leaves the queue, and the first of the queue shows. */
 export function handle(state: FocusState, item: NeedsItem): FocusState {
 	return {
 		pinned: null,
@@ -140,10 +108,6 @@ export function handle(state: FocusState, item: NeedsItem): FocusState {
 	};
 }
 
-/**
- * You let the thing go another way (you left a run): the first of the
- * queue shows. The thing comes back if it returns to the queue.
- */
 export function release(state: FocusState): FocusState {
 	return { ...state, pinned: null };
 }

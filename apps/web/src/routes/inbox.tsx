@@ -4,16 +4,12 @@ import { useCallback } from "react";
 import { InboxPage, type InboxPlace, preloadInboxPage } from "@/features/gates";
 
 type InboxSearch = {
-	/** The step id of the open Gate in focus. */
 	gate?: string;
-	/** `answered` or `sleeping`. Absent: the Gates that wait. */
 	view?: "answered" | "sleeping";
-	/** The answered Gate the Sheet shows. */
 	answered?: string;
 };
 
 export const Route = createFileRoute("/inbox")({
-	// Polls from the browser; nothing to render on the server.
 	ssr: false,
 	validateSearch: (search: Record<string, unknown>): InboxSearch => ({
 		...(typeof search.gate === "string" ? { gate: search.gate } : {}),

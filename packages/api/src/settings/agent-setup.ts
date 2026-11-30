@@ -6,17 +6,8 @@ import { output } from "../output";
 import { ownerProcedure } from "../procedures";
 import { agentSetupStatusSchema, agentSetupViewSchema } from "./schemas";
 
-/**
- * The guided setup of an agent CLI (ADR 25): install it with the vendor's
- * installer, sign it in with its own sign-in, and add it with a profile.
- * Only the owner, only from this computer, and never when Night Shift runs
- * in a container: the engine refuses everything else. The screen polls
- * `status` while a job runs.
- */
-
 const harnessInput = z.object({ harness: harnessNameSchema });
 
-/** Who asks, and where the request comes from: setup acts only on this computer itself. */
 const callerOf = (context: {
 	actor: PersonActor;
 	fromThisComputer: boolean;

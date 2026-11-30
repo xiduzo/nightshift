@@ -20,20 +20,13 @@ const BAR: Record<StatusKey, string> = {
 	"nothing-to-do": "bg-muted-foreground/30",
 };
 
-/** One run in a `RunBars` row. */
 export type RunBar = {
 	runId: string;
 	status: RunStatus;
 	result?: RunSummary["result"];
-	/** Goes after the status on hover, such as when it ran. */
 	hint?: string;
 };
 
-/**
- * The last runs as a row of small bars, one per run, in the status
- * colour. Each bar opens its run. The status shows on hover and reaches
- * screen readers.
- */
 export function RunBars({
 	runs,
 	className,
@@ -47,16 +40,12 @@ export function RunBars({
 				const { key, word } = statusOf(run);
 				const hover = [word, run.hint].filter(Boolean).join(" · ");
 				return (
-					<Tooltip
-						// A run that calls the flow twice shows twice.
-						key={`${run.runId}-${index}`}
-					>
+					<Tooltip key={`${run.runId}-${index}`}>
 						<TooltipTrigger
 							render={
 								<Link
 									to="/runs/$runId"
 									params={{ runId: run.runId }}
-									// Inside a row or card that opens something else, a bar opens only its run.
 									onClick={(event) => event.stopPropagation()}
 									className={cn(
 										"h-4 w-2 rounded-[2px] transition-opacity outline-none hover:opacity-70 focus-visible:ring-2 focus-visible:ring-ring/50",

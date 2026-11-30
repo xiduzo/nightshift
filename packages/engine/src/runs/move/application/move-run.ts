@@ -25,28 +25,12 @@ export type MoveRunPorts = {
 	walkers: Pick<Walkers, "send">;
 	devices: Pick<MoveDevices, "target" | "capabilities">;
 	handover: Pick<WalkHandover, "keep" | "moved">;
-	/** This computer as a Device. */
 	device: { id: string };
-	/** Why a Device of an older Night Shift cannot take the run's walk (`placement/`). */
 	olderNightShift(name: string): string;
 };
 
-/** Which run, in which Space when the caller holds one, and the Device it moves to. */
 export type MoveRun = { runId: string; spaceId?: string; to: string };
 
-/**
- * Moves the run's walk to another of the actor's Devices. The actor's role
- * must allow `run.move` in the run's Space, and a move needs a Person. A
- * run another Device walks: the move travels to its Walker as a Command,
- * once the status rule allows it.
- *
- * A run this computer walks moves while it waits, sleeps or has stopped:
- * this computer keeps the run's walk state (its Checkpoint and its steps'
- * files) in the archive and logs `WalkerMoved`, in a Turn that drives
- * nothing, so no answer, wake or resume comes in between. The run's plan
- * stays: its steps run on the Devices it planned, for the same Person.
- * The new Walker takes it over from there (`arriveRun`).
- */
 export const moveRun =
 	(ports: MoveRunPorts) =>
 	async (actor: Actor, request: MoveRun): Promise<void> => {
@@ -72,7 +56,6 @@ export const moveRun =
 		await moveHere(ports, run, actor, fields.to);
 	};
 
-/** The move of a run this computer walks, in a Turn. */
 async function moveHere(
 	ports: MoveRunPorts,
 	run: RunRow,
@@ -84,19 +67,14 @@ async function moveHere(
 	const self = await facts.walkerId();
 	refuseMoveHere(to, { walkerId: self, deviceId: ports.device.id });
 	await turns.hold(runId, async ({ runState, active }) => {
-		// A Turn that holds a slot is in the middle of a step too.
 		refuseUnless(
 			"move",
 			active ? "running" : runState.status,
 			true,
 			runState.end?.result,
 		);
-		// The plan stays: only the Walker changes. A Device that is
-		// offline is the planner's refusal.
 		const target = await ports.devices.target(run, actor, to);
 		if (!target) throw notYourDevice();
-		// The new Walker reads the run's flows: an older Night Shift may not.
-		// Nor may it walk a test run: it would run every node for real.
 		const has = await ports.devices.capabilities(target, run);
 		const walked = {
 			flowVersion: snapshotVersion(run),

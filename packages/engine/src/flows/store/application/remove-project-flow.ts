@@ -5,7 +5,6 @@ export type RemoveProjectFlowPorts = {
 	projects: ProjectSpaces;
 };
 
-/** Removes a flow. Its revisions stay. Refuses (`not-found`) a flow or a Project that does not exist. */
 export const removeProjectFlow =
 	(ports: RemoveProjectFlowPorts) =>
 	async (request: { projectId: string; name: string }): Promise<void> => {

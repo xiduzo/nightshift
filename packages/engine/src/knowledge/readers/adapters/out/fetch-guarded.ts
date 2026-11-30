@@ -1,20 +1,10 @@
 import { messageOf } from "@nightshift/refusal";
 import { type AddressRules, checkHost } from "../../../../web-access";
 
-/**
- * One request of a page reader, by the rule of every request of this
- * computer (`web-access`): each address of each hop is checked before
- * it connects, so a Host reads its private network only when its Settings
- * allow it. It follows at most `MAX_REDIRECTS` redirects itself, never
- * takes a key to another server, and reads at most `maxBytes` of the
- * answer. Never throws.
- */
-
 const MAX_REDIRECTS = 5;
 
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 
-/** Headers that never follow a redirect to another server. */
 const CREDENTIALS = new Set(["authorization", "cookie", "proxy-authorization"]);
 
 export type Fetched =
@@ -22,12 +12,9 @@ export type Fetched =
 			kind: "response";
 			status: number;
 			headers: Headers;
-			/** Where the answer came from, after redirects. */
 			url: string;
-			/** Every address the request went through, the first one too. */
 			hops: string[];
 			body: Uint8Array;
-			/** The answer was larger than `maxBytes`: `body` is its start. */
 			cut: boolean;
 	  }
 	| { kind: "refused"; message: string }
@@ -38,13 +25,11 @@ export type FetchOptions = {
 	headers?: Record<string, string>;
 	body?: string;
 	signal?: AbortSignal;
-	/** How long the whole request may take. */
 	timeoutMs: number;
 	maxBytes: number;
 	rules: AddressRules;
 };
 
-/** The start of a body, at most `maxBytes`. */
 async function readBody(
 	response: Response,
 	maxBytes: number,
@@ -161,7 +146,6 @@ export async function fetchGuarded(
 					),
 				);
 			}
-			// As a browser does: a 303, or a 301 or 302 after a POST, asks again with GET.
 			if (
 				response.status === 303 ||
 				((response.status === 301 || response.status === 302) &&

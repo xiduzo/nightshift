@@ -2,11 +2,6 @@ import type { TemplateContext } from "@nightshift/flows";
 import { type Hold, type Scope, scopeKey } from "../../log";
 import type { StepContext } from "../context";
 
-/**
- * `{{stack.log_tail}}` of a service that runs: the end of its log as it is
- * now, not as it was when the service got ready. Only the services of this
- * flow's scope, by their node.
- */
 export function withServiceTails(
 	ctx: StepContext,
 	tctx: TemplateContext,

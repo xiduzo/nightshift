@@ -16,7 +16,6 @@ const MINUTE = 1_000;
 const dir = await mkdtemp(join(tmpdir(), "deadlines-"));
 afterAll(() => rm(dir, { recursive: true, force: true }));
 
-/** A run's log, each event at the time given. */
 function log() {
 	const events: LoggedEvent[] = [];
 	const push = <T extends EngineEventType>(
@@ -101,7 +100,6 @@ describe("findOverdue", () => {
 		const { events } = log()
 			.started()
 			.step(100, "talker", { idleMs: 3 * MINUTE });
-		// No transcript yet: the clock counts from the start.
 		expect((await check(events, 100 + 3 * MINUTE))?.reason).toBe("idle");
 		await writeFile(
 			join(dir, "talker.ndjson"),
@@ -146,7 +144,6 @@ describe("findOverdue", () => {
 				},
 				"worker",
 			);
-		// Asleep: no limit applies.
 		expect(await check(b.events, 50 * MINUTE)).toBeNull();
 		b.push(100 * MINUTE, "WaitEnded", { early: false }, "worker");
 		expect(await check(b.events, 104 * MINUTE)).toBeNull();

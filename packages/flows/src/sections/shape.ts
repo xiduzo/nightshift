@@ -1,29 +1,7 @@
-/**
- * The shape of a Section in its flow: which nodes it holds, where the flow
- * enters it, and the edges that cross its edge. A Section is one connected
- * part of the flow with one entry (decision 2 of the canvas research), so
- * it shows as one box with one way in.
- */
 import type { Flow, FlowEdge, FlowSection } from "../flow";
 import { nodeOutcomes } from "../flow";
 import { nodesWithin, sectionPath } from "./tree";
 
-/**
- * Why a set of nodes cannot be a Section. Codes, not words: the editor
- * writes the words, `validateFlow` writes its own.
- * - `empty`: no nodes.
- * - `unknown-nodes`: ids that are not nodes of the flow.
- * - `in-other-section`: nodes that another Section holds already.
- * - `unknown-sections`: ids that are not Sections of the flow.
- * - `section-in-other-section`: Sections that another Section holds already.
- * - `holds-itself`: the Section itself, or a Section around it.
- * - `not-together`: the nodes and Sections are not all in the same
- *   Section, or not all outside every Section.
- * - `not-connected`: the nodes fall apart in `parts` (edges between them,
- *   in either direction, connect them).
- * - `no-entry`: no edge from outside leads in, and the start is not in it.
- * - `several-entries`: the flow enters it at more than one node.
- */
 export type SectionProblem =
 	| { code: "empty" }
 	| { code: "unknown-nodes"; nodes: string[] }
@@ -47,32 +25,12 @@ export type SectionCheck =
 	| { ok: false; problems: SectionProblem[] };
 
 export type SectionCheckOptions = {
-	/**
-	 * The id of the Section the nodes are for, when it exists already: its
-	 * own nodes do not count as "in another Section".
-	 */
 	section?: string;
-	/** The ids of the Sections that go inside it. */
 	sections?: readonly string[];
-	/**
-	 * The Section the nodes and Sections move out of, to be inside the new
-	 * one: holding them there does not count as "in another Section".
-	 */
 	from?: string;
-	/**
-	 * The Sections and edges of the flow, read once. The check of every
-	 * Section passes the same one.
-	 */
 	index?: GraphIndex;
 };
 
-/**
- * Whether `nodeIds`, with the Sections `options.sections` inside, can be a
- * Section of `flow`: known nodes and Sections, none in another Section,
- * no Section inside itself, and all their nodes one connected part with
- * one entry. Returns the entry, else every problem found. Unknown ids are
- * left out of the other checks.
- */
 export function canMakeSection(
 	flow: Flow,
 	nodeIds: readonly string[],
@@ -92,7 +50,6 @@ export function canMakeSection(
 	);
 	if (unknownSections.length > 0)
 		problems.push({ code: "unknown-sections", sections: unknownSections });
-	// The Section and those around it cannot be inside it.
 	const around = new Set(
 		options.section === undefined
 			? []
@@ -149,41 +106,21 @@ export function canMakeSection(
 	return { ok: true, entry };
 }
 
-/**
- * The edges that leave a Section on one outcome of one node. A Section's
- * box shows one handle for each, labelled "verdict · pass".
- */
 export type SectionExit = {
 	from: string;
 	outcome: string;
-	/** "<node> · <outcome>". */
 	label: string;
-	/** In file order. Several when the outcome has edges with a `max`. */
 	edges: FlowEdge[];
 };
 
-/** The edges that cross a Section's frame. */
 export type SectionBoundary = {
-	/** Where the flow enters the Section. Null when it has no or several entries. */
 	entry: string | null;
-	/** Every node where the flow enters, in file order. */
 	entries: string[];
-	/** Whether the flow starts inside the Section. */
 	start: boolean;
-	/** The edges from outside into the Section, in file order. */
 	incoming: FlowEdge[];
-	/**
-	 * The edges from inside to outside, one group per (node, outcome): in
-	 * the order of the nodes in the flow, then of the node's outcomes.
-	 */
 	outgoing: SectionExit[];
 };
 
-/**
- * The boundary of the Section that holds `nodeIds`: its entry, the edges
- * that lead in, and the edges that leave, grouped by (node, outcome).
- * Unknown ids and edges to unknown nodes are left out.
- */
 export function sectionBoundary(
 	flow: Flow,
 	nodeIds: readonly string[],
@@ -235,21 +172,12 @@ export function sectionBoundary(
 	};
 }
 
-/**
- * The Section that holds the node, if any: the first one that lists it.
- * That is the lowest Section around the node; `sectionPath` gives the
- * ones around it.
- */
 export function sectionOf(flow: Flow, nodeId: string): FlowSection | undefined {
 	return (flow.sections ?? []).find((section) =>
 		section.nodes.includes(nodeId),
 	);
 }
 
-/**
- * Which Section lists a node or a Section first, in file order. A Section
- * that lists itself is not its own parent.
- */
 function sectionHolders(flow: Pick<Flow, "sections">) {
 	const byId = new Map<string, FlowSection>();
 	const nodeHolders = new Map<string, string[]>();
@@ -287,12 +215,10 @@ function sectionHolders(flow: Pick<Flow, "sections">) {
 	};
 }
 
-/** The edges and Sections of a flow, read once for every Section check. */
 type GraphIndex = {
 	holders: ReturnType<typeof sectionHolders>;
 	incoming: Map<string, FlowEdge[]>;
 	outgoing: Map<string, FlowEdge[]>;
-	/** Where each node sits in the file, so an entry list keeps that order. */
 	order: Map<string, number>;
 };
 
@@ -317,10 +243,6 @@ function graphIndex(flow: Flow): GraphIndex {
 	};
 }
 
-/**
- * The check of every Section, each against one read of the flow. The
- * warnings of a flow (`checkSections`) use this on every change.
- */
 export function sectionChecks(flow: Flow): {
 	section: FlowSection;
 	index: number;
@@ -338,10 +260,6 @@ export function sectionChecks(flow: Flow): {
 	}));
 }
 
-/**
- * The nodes where the flow enters `members`: the start, and each target of
- * an edge from a node outside. In the order of the nodes in the flow.
- */
 function entriesOf(
 	flow: Flow,
 	members: ReadonlySet<string>,
@@ -362,16 +280,10 @@ function entriesOf(
 	return [...entries].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
 }
 
-/** Edges between known nodes, by their target. */
 function edgesInto(flow: Flow): Map<string, FlowEdge[]> {
 	return graphIndex(flow).incoming;
 }
 
-/**
- * The connected parts of `members`, counting edges between members in
- * either direction. Each part in the order of `members`, the parts by
- * their first member.
- */
 function connectedParts(
 	members: readonly string[],
 	index: GraphIndex,

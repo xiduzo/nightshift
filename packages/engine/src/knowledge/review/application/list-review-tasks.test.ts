@@ -5,8 +5,6 @@ import { listAskedQuestions } from "./list-asked-questions";
 import { listReviewTasks } from "./list-review-tasks";
 import { readKnowledgeUse } from "./read-knowledge-use";
 
-/** The use case listReviewTasks, over a database in memory. */
-
 const DAY = 24 * 60 * 60 * 1000;
 const webFlow = flowSchema.parse({
 	version: FLOW_VERSION,

@@ -1,12 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { ReaderServices } from "../../application/ports";
 
-/** One adapter of `ReaderServices` to test, over a site the test fills. */
 export type ReaderServicesUnderTest = {
 	services: ReaderServices;
-	/** The web address of a page of the site, by its path. */
 	url(path: string): string;
-	/** Puts a page at `path` with this title and text. */
 	publish(path: string, page: { title: string; text: string }): void;
 	close(): Promise<void>;
 };
@@ -14,11 +11,6 @@ export type ReaderServicesUnderTest = {
 const TEXT =
 	"Refunds take fourteen days after we receive the item back. ".repeat(8);
 
-/**
- * What every adapter of `ReaderServices` does.
- * `reader-services.contract.test.ts` runs it on the in-memory adapter and
- * on the real one.
- */
 export function readerServicesContract(
 	name: string,
 	make: () => Promise<ReaderServicesUnderTest>,

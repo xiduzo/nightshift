@@ -17,19 +17,13 @@ import { Screen } from "@/shared/page";
 import { useWhileFocused } from "@/shared/refresh";
 import { type Computer, computersOf, onlineSummary } from "./computers";
 
-/**
- * Your computers and whether each can run a flow now, and Pause tonight
- * for a schedule whose computer is offline. A sheet from Watch.
- */
 export function ComputersScreen() {
 	const tonight = useTonight(useClock(60_000));
 	const devices = useHostQueries(createDeviceQueries);
-	// Online changes by the minute: it follows the Host while the sheet is open.
 	const overview = useQuery({
 		...devices.overviewLive(),
 		...useWhileFocused(),
 	});
-	// A failed poll keeps the last list: then the Host does not answer.
 	const computers = overview.data
 		? computersOf(overview.data, !overview.isRefetchError)
 		: undefined;
@@ -75,7 +69,6 @@ export function ComputersScreen() {
 	);
 }
 
-/** One computer: its name, system and whether it is online, or when it was last seen. */
 function ComputerRow({ computer, now }: { computer: Computer; now: number }) {
 	const seen = computer.isHost
 		? "The Host this phone uses"

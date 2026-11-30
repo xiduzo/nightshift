@@ -13,17 +13,11 @@ import {
 } from "../../../../documents";
 import type { SpaceProjects } from "../../application/ports";
 
-/**
- * `SpaceProjects` over the Space documents (Yjs). Each write is one
- * `change` of one document, as before the rings: the order of the
- * projection and of the observers does not change.
- */
 export function yjsSpaceProjects(
 	documents: Pick<SpaceDocuments, "open" | "openAll">,
 ): SpaceProjects {
 	return {
 		async define(row, { removed, ...change }) {
-			// A removal is stamped when it is asked, as before the rings.
 			const removedAt =
 				removed === undefined ? {} : { removedAt: removed ? timeNow() : null };
 			const document = await documents.open(row.spaceId);
@@ -75,7 +69,6 @@ export function yjsSpaceProjects(
 			) {
 				return "unknown";
 			}
-			// A Device may give a folder to a project without one.
 			if (withoutFolder(document, record.projectId)) return "without-folder";
 			await document.change(() => recordClone(document, record));
 			return "recorded";
@@ -123,7 +116,6 @@ export function yjsSpaceProjects(
 				for (const id of taken.restore ?? []) {
 					const entry = document.projects.get(id);
 					if (!entry || typeof entry !== "object") continue;
-					// A field of a newer version stays as it is.
 					document.projects.set(id, {
 						...(entry as Record<string, unknown>),
 						removedAt: null,

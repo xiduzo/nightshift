@@ -4,15 +4,6 @@ import { type AnyProcedure, isProcedure } from "@orpc/server";
 
 import { appRouter } from "./router";
 
-/**
- * A Device calls its Host through the peer protocol that
- * `@nightshift/devices` writes as a contract and implements once
- * (`hostRouter`, with the contract's shape, schemas and Device key
- * permissions). The API mounts that router: each procedure is served at
- * the contract's path, with the contract's schemas and Device key
- * permission. Older Devices call these paths: a move or a rename breaks
- * their link.
- */
 describe("the peer protocol", () => {
 	test("is served at the contract's paths, with its schemas and key permissions", () => {
 		const groups = appRouter as unknown as Record<

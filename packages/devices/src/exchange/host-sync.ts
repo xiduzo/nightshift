@@ -11,13 +11,8 @@ import {
 } from "./rows";
 import type { HostExchange } from "./types";
 
-/** How long a stream with nothing new waits before it looks again. */
 const STREAM_IDLE_MS = 20_000;
 
-/**
- * The run history of the `sync` procedures: rows in and out by cursor,
- * live, and the Commands for the runs a Device walks.
- */
 export function hostSync(
 	shared: HostShared,
 ): Pick<
@@ -28,13 +23,11 @@ export function hostSync(
 	const { engine, registry } = deps;
 	const { exchange } = engine;
 
-	/** The Person who owns a Walker, as this Host knows it. */
 	async function ownerOf(walkerId: string): Promise<string | null> {
 		if (walkerId === deps.selfId) return deps.ownerId;
 		return (await registry.get(walkerId))?.ownerId ?? null;
 	}
 
-	/** The rows of `spaces` after `cursors`, every Walker's but the Device's own. */
 	async function batch(
 		caller: Caller,
 		cursors: SyncCursors,
@@ -59,11 +52,6 @@ export function hostSync(
 		};
 	}
 
-	/**
-	 * Resolves when what `on` names changes, the time is up, or the signal
-	 * aborts. The rows: those the Device lacks (of these Spaces, another
-	 * Walker's), and the steps someone follows of the Device's runs.
-	 */
 	function change(
 		signal: AbortSignal,
 		deviceId: string,
@@ -81,7 +69,6 @@ export function hostSync(
 					? exchange.commands.onChanged(done)
 					: exchange.feeds.onWanted(deviceId, done);
 			const timer = setTimeout(done, STREAM_IDLE_MS);
-			// Not the rows this Device pushed: it has them.
 			if (on !== "commands") {
 				void exchange
 					.landed(signal, STREAM_IDLE_MS, {
@@ -95,7 +82,6 @@ export function hostSync(
 		});
 	}
 
-	/** The steps of the batch's follows, as one string to compare. */
 	const followsOf = (batch: SyncBatch) =>
 		batch.follows
 			.map((f) => f.stepId)
@@ -107,11 +93,9 @@ export function hostSync(
 			let at = input.cursors;
 			let sentFollows = "";
 			while (!signal?.aborted) {
-				// Read again each cycle: a long stream follows a change of Membership.
 				const spaces = await caller.spaces();
 				const cycle = new AbortController();
 				const signals = signal ? [signal, cycle.signal] : [cycle.signal];
-				// Listen before reading, so nothing lands unseen between the two.
 				const changed = change(AbortSignal.any(signals), caller.deviceId, {
 					rows: spaces,
 				});
@@ -136,7 +120,6 @@ export function hostSync(
 			while (!signal?.aborted) {
 				const cycle = new AbortController();
 				const signals = signal ? [signal, cycle.signal] : [cycle.signal];
-				// Listen before reading, so no Command is kept unseen between the two.
 				const changed = change(
 					AbortSignal.any(signals),
 					caller.deviceId,
@@ -162,19 +145,16 @@ export function hostSync(
 			while (!signal?.aborted) {
 				const cycle = new AbortController();
 				const signals = signal ? [signal, cycle.signal] : [cycle.signal];
-				// Listen before reading, so no Command is kept unseen between the two.
 				const changed = change(
 					AbortSignal.any(signals),
 					caller.deviceId,
 					"commands",
 				);
 				try {
-					// Read again each cycle: a long stream follows a change of Membership.
 					const kept = await exchange.commands.pendingIn(
 						await caller.spaces(),
 						caller.deviceId,
 					);
-					// What it carries stays with its Walker: the others know it waits.
 					const commands = kept.map(
 						({ id, spaceId, runId, kind, createdAt }) => ({
 							id,
@@ -199,7 +179,6 @@ export function hostSync(
 
 		async push(caller, rows) {
 			try {
-				// Another Person's Device: its paths never land in this Replica.
 				const kept =
 					caller.personId === deps.ownerId ? rows : withoutPrivatePaths(rows);
 				const added = await exchange.ingest(kept, {
@@ -208,8 +187,6 @@ export function hostSync(
 				});
 				return { events: added.length };
 			} catch (error) {
-				// A row of another Walker or Space: never taken. A project the
-				// Space document has not brought yet: not yet.
 				if (error instanceof ForeignRowsError) forbidden(error.message);
 				if (error instanceof MissingProjectError) {
 					throw new ORPCError("CONFLICT", { message: error.message });
@@ -219,12 +196,10 @@ export function hostSync(
 		},
 
 		async command(caller, input) {
-			// Not a Member of the run's Space: not found. Their role: checked.
 			await door.open(caller, input);
 			const owner = await exchange.runOwner(input.runId);
 			if (!owner) throw new Refusal("not-found", RUN_NOT_FOUND);
 			if (owner.walkerId === deps.selfId) {
-				// This Host walks the run: the action is a local one.
 				await door.act(caller, owner.spaceId, input);
 				return;
 			}

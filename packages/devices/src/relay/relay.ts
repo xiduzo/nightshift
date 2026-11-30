@@ -18,25 +18,7 @@ import type { PendingOnHosts, RunCommands } from "../exchange";
 import type { DeviceLinks, HostSpaces } from "../links";
 import { createSpaceRoutes } from "./route";
 
-/**
- * The engine's `Relay`: the actions on rows another Device owns, carried
- * to the right place (`createSpaceRoutes`).
- *
- * - A Space this Replica keeps (it is that Space's Host): a command waits
- *   here for its Walker, a paired Device, which takes it over its link.
- *   A read answers with nothing: the caller read its own rows first.
- * - A Space a Host keeps: the call goes to that Host over its link, with
- *   this Device's key; the Host checks the role of the key's Person.
- * - A Host that cannot be reached: every call throws
- *   `HostUnreachableError`. The person tries again later.
- *
- * The Host's errors come back in this computer's words: the Link's. Its
- * refusals keep their words and their kind, and a key the Host no longer
- * knows asks the person to pair this computer again.
- */
-
 export function createRelay(deps: {
-	/** Lazy: the engine is made with this relay. */
 	engine(): {
 		hostSpaces: Pick<HostSpaces, "hostOf">;
 		exchange: {
@@ -44,14 +26,11 @@ export function createRelay(deps: {
 			pendingOnHosts: Pick<PendingOnHosts, "add">;
 		};
 	};
-	/** A Device row by id: whether its access is gone. Null: none (`DeviceRegistry.get` of `registry`). */
 	registry(): {
 		get(deviceId: string): Promise<{ revokedAt: number | null } | null>;
 	};
 	links(): Pick<DeviceLinks, "get">;
-	/** The flow documents of this Replica: a run starts on the Host from its copy. */
 	flows: Pick<FlowDocuments, "open">;
-	/** How long a run start waits for the project's flows to reach the Host. Default 10 s. */
 	flowSyncMs?: number;
 }): HostRelay {
 	const { route, onHost } = createSpaceRoutes({
@@ -71,11 +50,6 @@ export function createRelay(deps: {
 		return (await link.inStep(names, options)) ? "in step" : "timed out";
 	}
 
-	/**
-	 * A lease call to the Host that keeps the Space (ADR 7). A call the network cuts, or that does not
-	 * settle in time, is a Host that cannot be reached, so the run waits
-	 * for it, as it does without a Link.
-	 */
 	async function leaseCall<T>(
 		spaceId: string,
 		use: (client: HostClient) => Promise<T>,
@@ -95,11 +69,7 @@ export function createRelay(deps: {
 			const to = await route(command.spaceId);
 			if (to.at === "unreachable") throw to.because;
 			if (to.at === "host") {
-				// The Host acts in the name of the key's Person, never a Person the call names.
 				await to.ask((client) => client.sync.command(command));
-				// A run the Host walks takes it at once. Any other waits on the
-				// Host now: this computer shows it at once, and the Host's next
-				// set replaces it.
 				if (command.walkerId === to.hostId) return;
 				deps.engine().exchange.pendingOnHosts.add(to.hostId, {
 					id: `sent-${randomUUID()}`,
@@ -121,7 +91,6 @@ export function createRelay(deps: {
 		},
 
 		async addProject({ spaceId, name, remote }) {
-			// The Host adds it in the name of the key's Person.
 			return hostAnswer(
 				addedProjectSchema,
 				await onHost(spaceId, (client) =>
@@ -131,7 +100,6 @@ export function createRelay(deps: {
 		},
 
 		async addWithoutFolder({ spaceId, name }) {
-			// The Host adds it in the name of the key's Person.
 			return hostAnswer(
 				addedProjectSchema,
 				await onHost(spaceId, (client) =>
@@ -147,7 +115,6 @@ export function createRelay(deps: {
 		},
 
 		async offer(input) {
-			// The Host publishes it for the key's Device, in its Person's name.
 			await onHost(input.spaceId, (client) => client.sync.offer(input));
 		},
 
@@ -162,7 +129,6 @@ export function createRelay(deps: {
 			if (ref.kind !== "content") {
 				return to.ask((client) => client.archive.get({ ref }));
 			}
-			// Knowledge content travels in base64.
 			const { spaceId, sha256 } = ref;
 			const content = await to.ask((client) =>
 				client.archive.knowledgeGet({ spaceId, sha256 }),
@@ -206,13 +172,10 @@ export function createRelay(deps: {
 		},
 
 		async startRun(input) {
-			// The Host starts it in the name of the key's Person.
 			const { startedBy: _person, ...start } = input;
 			const to = await route(input.spaceId);
 			if (to.at === "unreachable") throw to.because;
 			if (to.at === "here") throw new HostUnreachableError();
-			// A run of a saved flow starts from the Host's copy of it, so a flow
-			// saved here a moment ago must reach it first. A quick run carries its flow.
 			if ("flowName" in input) {
 				const { current, history } = await deps.flows.open(input.projectId);
 				const flows = await inStep(
@@ -230,8 +193,6 @@ export function createRelay(deps: {
 					);
 				}
 			}
-			// A test run goes on its own procedure (ADR 27).
-			// Longer than the Host's own limit on a start, so its refusal comes first.
 			return to.ask(
 				(client, signal) =>
 					start.test === undefined
@@ -250,7 +211,6 @@ export function createRelay(deps: {
 
 		leases: {
 			async take({ walkerId: _walker, ...take }) {
-				// The Host takes it for the key's Device, its Walker.
 				return leaseCall(take.spaceId, (client) => client.leases.take(take));
 			},
 			async renew({ spaceId, runId, names }) {

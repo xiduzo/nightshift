@@ -21,13 +21,6 @@ import {
 } from "../../testing/test-support";
 import { joinUnreachable } from "./reentry";
 
-/**
- * A run again while a Join's round is open (`planReentry`): a branch
- * failed, the run ended failed, and the Join waits for that branch. A run
- * again that cannot bring the Join every branch is refused before
- * anything is written. A run again that can still goes on.
- */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -43,7 +36,6 @@ const joinNode = (id: string, wait: JoinNode["wait"] = "all"): JoinNode => ({
 	wait,
 });
 
-/** start → [good, bad] → joined → after. `bad` passes once the flag file is there. */
 function failingBranch(flag: string) {
 	return flowOf(
 		[
@@ -63,10 +55,6 @@ function failingBranch(flag: string) {
 	);
 }
 
-/**
- * start → [a1 → a2 → a3, bad] → joined → after. `bad` fails at once, while
- * a1 still runs: the run fails with a2 ended and a3 still to come.
- */
 function longBranch(flag: string) {
 	return flowOf(
 		[
@@ -90,7 +78,6 @@ function longBranch(flag: string) {
 	);
 }
 
-/** Waits until no drive holds the run and its status is `status`. */
 async function settle(
 	runner: ReturnType<typeof testRunner>,
 	h: Harness,
@@ -103,7 +90,6 @@ async function settle(
 	);
 }
 
-/** Starts the flow with a failing branch and waits until the run failed. */
 async function failedRun(shape = failingBranch) {
 	const flag = joinPath(sandbox.repoPath, "fixed");
 	const h = await startRun(sandbox, shape(flag));
@@ -147,7 +133,6 @@ describe("a run again while a branch failed and its Join waits", () => {
 				expect((refused as RunRefusal).message).toBe(joinUnreachable("joined"));
 				await settle(runner, h, "failed");
 				expect(await h.events()).toEqual(before);
-				// The words offer a resume: it works.
 				await runner.take(h.runId, { kind: "resume", by: "person" });
 				await settle(runner, h, "finished");
 			} finally {

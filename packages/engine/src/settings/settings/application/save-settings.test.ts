@@ -9,7 +9,6 @@ import type { SettingKey, SettingsPatch } from "../domain/setting-defs";
 import { FIRST_WAIT_TOO_LONG } from "../domain/settings-patch";
 import { saveSettings } from "./save-settings";
 
-/** A save over the in-memory saved settings, with this environment. */
 function saving(
 	initial: [SettingKey, unknown][] = [],
 	env: Record<string, string | undefined> = {},
@@ -26,7 +25,6 @@ function saving(
 	};
 }
 
-/** What the save throws, or null. */
 async function refusalOf(work: Promise<unknown>): Promise<unknown> {
 	try {
 		await work;
@@ -46,7 +44,6 @@ describe("save", () => {
 		const view = await save({ maxStepsPerRun: null });
 		expect(view.values.maxStepsPerRun).toBe(800);
 		expect(view.fields.maxStepsPerRun.source).toBe("env");
-		// Keys the patch leaves out stay as they were.
 		expect(view.values.agentModel).toBe("opus");
 		expect(saved.writes.at(-1)).toEqual({
 			set: [],
@@ -118,7 +115,6 @@ describe("save", () => {
 		const refusal = await refusalOf(save({ usageLimitFirstWaitMinutes: 90 }));
 		expect((refusal as Error).message).toBe(FIRST_WAIT_TOO_LONG);
 		expect(saved.writes).toEqual([]);
-		// Both at once is fine when they fit together.
 		await save({
 			usageLimitFirstWaitMinutes: 90,
 			usageLimitMaxWaitMinutes: 120,
@@ -161,7 +157,6 @@ describe("anonymous usage", () => {
 
 test("only the owner of this computer may, and nothing happens before the check", async () => {
 	const computerAccess = inMemoryComputer();
-	// The other ports are not there: a use of one before the check fails.
 	const act = saveSettings({ computerAccess } as never);
 	expect(
 		await computerAccess.whoMay((actor) => act(actor, {} as never)),

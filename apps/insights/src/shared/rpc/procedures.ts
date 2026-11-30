@@ -12,7 +12,6 @@ type Context = {
 
 const o = os.$context<Context>();
 
-/** A signed-in person. Anyone else is refused. */
 export const signedIn = o.use(async ({ context, next }) => {
 	if (!context.session) {
 		throw new ORPCError("UNAUTHORIZED", {

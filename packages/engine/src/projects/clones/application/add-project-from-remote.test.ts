@@ -4,7 +4,6 @@ import { HOSTED_ELSEWHERE } from "../../keep";
 import { clonesPorts } from "../test-support";
 import { addProjectFromRemote } from "./add-project-from-remote";
 
-/** `app` in `s1` with a Clone here, `lib` in `s1` without one, `old` removed, `team` in `s2`. */
 async function seeded() {
 	const ports = await clonesPorts();
 	await ports.addProject({

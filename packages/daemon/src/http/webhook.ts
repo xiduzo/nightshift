@@ -1,17 +1,7 @@
 import type { Engine, WebhookAnswer } from "@nightshift/engine";
 
-/**
- * A webhook for a schedule: `POST /hooks/<project id>/<schedule id>`. The
- * one address of the daemon anyone may call without a session, so it does
- * little before the engine decides: it caps the body and hands the request
- * over (`Engine.webhook`). It answers at once (202), and the run starts
- * after. It never logs the body or a header: they may hold the secret.
- */
-
-/** The most a webhook's body may hold. GitHub's are far smaller. */
 export const WEBHOOK_MAX_BYTES = 1024 * 1024;
 
-/** The body, or null when it holds more than `max` bytes. */
 async function cappedBody(
 	request: Request,
 	max: number,
@@ -26,7 +16,6 @@ async function cappedBody(
 		const { done, value } = await reader.read();
 		if (done) break;
 		total += value.byteLength;
-		// The rest is left unread: the answer goes out now.
 		if (total > max) return null;
 		chunks.push(value);
 	}
@@ -42,7 +31,6 @@ async function cappedBody(
 const json = (body: unknown, status: number) =>
 	Response.json(body, { status, headers: { "cache-control": "no-store" } });
 
-/** What the sender reads. A refusal before the secret checked out never says whether the schedule exists. */
 function answerResponse(answer: WebhookAnswer): Response {
 	switch (answer.kind) {
 		case "accepted":
@@ -55,11 +43,6 @@ function answerResponse(answer: WebhookAnswer): Response {
 	}
 }
 
-/**
- * Answers one webhook. The work after the answer (the run's start, the
- * signal) goes on in the background; its failure is logged without the
- * request.
- */
 export async function webhookResponse(
 	engine: Pick<Engine, "webhook">,
 	request: Request,

@@ -89,11 +89,9 @@ const SCREENS: {
 	},
 ];
 
-/** Quiet hours when you turn them on. */
 const DEFAULT_QUIET = { start: "22:00", end: "07:00" };
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-/** The time zones this browser knows, with the one of the settings in it. */
 function timeZones(current: string): string[] {
 	let zones: string[] = [];
 	try {
@@ -104,11 +102,6 @@ function timeZones(current: string): string[] {
 	return zones.includes(current) ? zones : [current, ...zones];
 }
 
-/**
- * Your notification settings, on every screen: which events, quiet hours,
- * which kinds of screen, and how long a phone waits. Each change saves at
- * once. Then the phones and browsers that can notify you.
- */
 export function NotificationSettingsCard() {
 	const settings = useQuery(notificationQueries.settings());
 
@@ -287,11 +280,6 @@ function SettingsForm({ data }: { data: NotificationSettings }) {
 	);
 }
 
-/**
- * The Gate urgencies that send a notification. A Gate of another level
- * waits in the inbox only. One level at least stays on: to stop them all,
- * turn off "A Gate waits for you".
- */
 function PushForField({
 	value,
 	onSave,
@@ -334,7 +322,6 @@ function PushForField({
 	);
 }
 
-/** Your time zone: quiet hours are in it. */
 function TimeZoneField({
 	value,
 	onSave,
@@ -373,7 +360,6 @@ function TimeZoneField({
 	);
 }
 
-/** A time of day. It saves when you leave the field or press Enter. */
 function TimeField({
 	label,
 	value,
@@ -403,7 +389,6 @@ function TimeField({
 	);
 }
 
-/** This browser: on or off, and what stops it. */
 function BrowserField() {
 	const id = useId();
 	const push = useBrowserPush();

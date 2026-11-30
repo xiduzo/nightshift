@@ -9,13 +9,7 @@ import type { EditingSession } from "../session";
 import type { SubflowMade } from "./make-subflow";
 import { sectionName, sectionProblemText } from "./section-problems";
 
-/**
- * The edits of Sections that reach past one field, with what they say:
- * make one from the selected nodes, remove one (with an undo), and put a
- * Subflow in its place (with an undo).
- */
 export function sectionEdits(session: EditingSession) {
-	/** A Section of the nodes and the Sections `sectionIds`, or why not. */
 	const makeSection = (
 		nodeIds: readonly string[],
 		sectionIds: readonly string[] = [],
@@ -50,11 +44,6 @@ export function sectionEdits(session: EditingSession) {
 		});
 	};
 
-	/**
-	 * The new flow file of "Make subflow" is saved: the Subflow takes the
-	 * Section's place in the draft and is selected. Undo puts the draft back
-	 * while nothing else changed it. The new flow file stays.
-	 */
 	const applySubflow = (sectionId: string, made: SubflowMade) => {
 		const before = session.get().draft;
 		session.edit(made.caller);
@@ -87,10 +76,6 @@ export function sectionEdits(session: EditingSession) {
 	return { makeSection, removeWithUndo, applySubflow };
 }
 
-/**
- * The draft before "Make subflow", while the draft is still the one the
- * action made. Null when something changed it since: undo would lose that.
- */
 export function undoSubflow(
 	current: Flow,
 	made: Pick<SubflowMade, "caller">,
@@ -99,12 +84,6 @@ export function undoSubflow(
 	return current === made.caller ? before : null;
 }
 
-/**
- * Puts a removed Section back where it was, inside the Section `around` if
- * it still exists. It takes back the nodes and Sections it held that are
- * still in the flow and in no other Section, or in `around`, where the
- * removal put them.
- */
 export function restoreSection(
 	flow: Flow,
 	section: FlowSection,

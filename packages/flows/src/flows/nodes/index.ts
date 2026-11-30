@@ -1,5 +1,3 @@
-/** New nodes and flows, edits of one node, and its options, outcomes and exits. */
-
 export {
 	defaultEach,
 	emptySource,

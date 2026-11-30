@@ -13,7 +13,6 @@ export type SaveSchedulesPorts = {
 	projects: Pick<ScheduledProjects, "inSpace">;
 	offers: ScheduleOffers;
 	store: Pick<ScheduleStore, "flows" | "save">;
-	/** Anonymous usage, when this computer records it. */
 	usage?: UsageNotes;
 };
 
@@ -21,23 +20,9 @@ export type SaveSchedules = {
 	spaceId: string;
 	projectId: string;
 	schedules: readonly Schedule[];
-	/** The saver's clock: each schedule with a time and no time zone of its own gets it. */
 	timeZone?: string;
 };
 
-/**
- * Saves the schedules of a project, those with problems too, and returns
- * the issues. A schedule on another Person's Device gets the saver as its
- * Person, when that Device's Offers cover what its flow runs there.
- *
- * Refuses a Person whose role does not save schedules, before anything
- * else (`access.openSpace`). The API lets only the owner of this computer
- * save, because the save writes its Clone. Refuses (`not-found`) a project that is not in the Space, and
- * (`conflict`) a project with a folder that has no Clone on this
- * computer, before the Offers are asked. A project without a folder needs
- * no Clone (ADR 22). It tells no screen: the change of the flow document
- * does.
- */
 export const saveSchedules =
 	(ports: SaveSchedulesPorts) =>
 	async (actor: Actor, request: SaveSchedules): Promise<ScheduleIssue[]> => {

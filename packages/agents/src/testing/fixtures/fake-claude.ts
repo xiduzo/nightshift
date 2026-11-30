@@ -1,22 +1,3 @@
-/**
- * A fake `claude` for tests. Never talks to Anthropic.
- *
- * `--version` prints `$FAKE_CLAUDE_VERSION` (default `2.1.314 (Claude Code)`)
- * and nothing else. Any other call appends `{ argv, prompt, tools,
- * mcpConfigs, forwardSubagentText, otlpHeaders }` as one JSON line to
- * `$FAKE_CLAUDE_LOG` (`tools`: the bridge's `tools/list`, when there
- * is a bridge; `mcpConfigs`: every `--mcp-config` file, parsed;
- * `forwardSubagentText`: `$CLAUDE_CODE_FORWARD_SUBAGENT_TEXT`;
- * `otlpHeaders`: `$OTEL_EXPORTER_OTLP_HEADERS`), then
- * prints a stream-json session: an init message; each message of the JSON
- * array `$FAKE_CLAUDE_MESSAGES` as it is; for each entry of the JSON
- * array `$FAKE_CLAUDE_CALLS`, a call of that bridged tool over the real MCP
- * bridge from `--mcp-config` (as an assistant `tool_use` plus a user
- * `tool_result`); an optional pause of `$FAKE_CLAUDE_SLEEP_MS`; and a
- * result that costs `$FAKE_CLAUDE_COST_USD` (default 0.0012): successful, or
- * a failure with the text `$FAKE_CLAUDE_RESULT_ERROR` when that is set. A
- * successful result's text is `$FAKE_CLAUDE_RESULT` (default `Done.`).
- */
 import { appendFileSync, readFileSync } from "node:fs";
 
 type Call = { name: string; arguments: unknown };
@@ -43,7 +24,6 @@ print({
 	mcp_servers: [],
 });
 
-/** Every `--mcp-config` value (the flag is variadic and may repeat), parsed. */
 function mcpConfigs(): { mcpServers: Record<string, unknown> }[] {
 	const configs: { mcpServers: Record<string, unknown> }[] = [];
 	for (let i = 0; i < argv.length; i++) {
@@ -64,7 +44,6 @@ function bridge(): { url: string; headers: Record<string, string> } {
 	throw new Error("fake claude: no tanstack bridge in --mcp-config");
 }
 
-/** One JSON-RPC request to the bridge; returns the response message. */
 async function rpc(
 	method: string,
 	params: unknown,
@@ -88,7 +67,6 @@ async function rpc(
 		body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
 	});
 	const body = await response.text();
-	// A bridge answers with JSON or with an SSE stream: the content type says.
 	const sse = response.headers
 		.get("content-type")
 		?.includes("text/event-stream");
@@ -138,7 +116,6 @@ async function callTool(
 	return { text, isError: message.result?.isError === true };
 }
 
-// Recorded stream-json messages (thinking, a subagent's work), printed as they are.
 const messages: unknown[] = JSON.parse(
 	process.env.FAKE_CLAUDE_MESSAGES ?? "[]",
 );

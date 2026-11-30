@@ -4,22 +4,12 @@ import { and, eq } from "drizzle-orm";
 import type { Hold, RunLog, RunState } from "../log";
 import type { LeaseKeeper } from "./keeper";
 
-/**
- * What a run holds at its keeper now, as its log says: the leases of a
- * living run, and those an interrupted run keeps for its resume. An ended
- * run holds none.
- */
 function heldLeases(state: RunState): readonly Hold[] {
 	const { end } = state;
 	if (!end) return state.holds;
 	return end.status === "interrupted" ? state.endedHolding : [];
 }
 
-/**
- * Tells the keeper which leases the runs this computer walks hold, from
- * their logs, when the engine starts: it renews them from then on. Only
- * the runs that ever took a lease are read.
- */
 export async function trackHeldLeases(deps: {
 	db: Database;
 	log: Pick<RunLog, "walkerId" | "derive">;
@@ -47,13 +37,6 @@ export async function trackHeldLeases(deps: {
 	}
 }
 
-/**
- * A renewal found that the run lost these leases while it lived: the
- * Host did not hear from this Device for their ttl. The log of a living
- * run says so (`LeaseReleased` with `expired`) for each one it still
- * holds. An interrupted run hears it when it resumes: it takes the lease
- * back, or waits for a person.
- */
 export async function leasesLost(
 	deps: { log: Pick<RunLog, "state" | "append"> },
 	runId: string,

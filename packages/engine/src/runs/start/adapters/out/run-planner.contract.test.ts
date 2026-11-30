@@ -9,13 +9,6 @@ import { inMemoryRunPlanner } from "./in-memory-run-planner";
 import { placementRunPlanner } from "./placement-run-planner";
 import { runPlannerContract } from "./run-planner.contract";
 
-/**
- * The contract of `RunPlanner`, on both adapters. The real side runs on
- * libsql in memory (the runs of a project), with the fit check of
- * Placement over Devices that answer their capabilities, and peers that
- * offer two Devices.
- */
-
 const offered: { placements: Placement[]; devices: OwnDevice[] } = {
 	placements: [{ deviceId: "laptop", name: "Laptop", thisDevice: false }],
 	devices: [
@@ -29,7 +22,6 @@ const offered: { placements: Placement[]; devices: OwnDevice[] } = {
 	],
 };
 
-/** A Device that answers its capabilities: of this Night Shift, or of an older one. */
 function deviceOf(name: string, flowVersion: number): Device {
 	const capabilities: Capabilities = {
 		elsewhere: name,

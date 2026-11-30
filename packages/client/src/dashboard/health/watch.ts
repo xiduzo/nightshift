@@ -1,22 +1,11 @@
 import type { DashboardSummary, FlowHealthRow } from "../types";
 
-/** What is unusual, as a row says it: the push of a flow that turns severe says it too. */
 export { signalTitle } from "@nightshift/notifications/contract";
 
-/**
- * The watch over a flow, in words: its level, why it needed you, and how
- * it left its usual range. Both apps say it the same way.
- */
-
-/** The watch over one flow. */
 export type FlowWatch = NonNullable<FlowHealthRow["watch"]>;
-/** The level of a flow. */
 export type FlowLevel = NonNullable<FlowWatch["level"]>["level"];
-/** One way a flow left its usual range. */
 export type FlowSignal = FlowWatch["signals"][number];
-/** The watch over every flow of a dashboard. */
 export type SpaceWatch = NonNullable<DashboardSummary["watch"]>;
-/** A flow that needs a look. */
 export type WatchedFlow = SpaceWatch["flows"][number];
 
 const LEVEL: Record<FlowLevel, { label: string; hint: string }> = {
@@ -38,12 +27,10 @@ export function flowLevelLabel(level: FlowLevel): string {
 	return LEVEL[level].label;
 }
 
-/** What the level says about the last runs. */
 export function flowLevelHint(level: FlowLevel): string {
 	return LEVEL[level].hint;
 }
 
-/** The usual range and the value now, in words. Null for a signal without numbers. */
 export function signalFacts(
 	signal: FlowSignal,
 	format: { cost: (usd: number) => string; time: (ms: number) => string },
@@ -60,10 +47,6 @@ export function signalFacts(
 	};
 }
 
-/**
- * Where the value now sits against the usual range, each as a share of
- * the larger of the two ends, 0 to 100. Null for a signal without numbers.
- */
 export function signalScale(
 	signal: FlowSignal,
 ): { low: number; high: number; now: number } | null {
@@ -78,12 +61,10 @@ export function signalScale(
 	};
 }
 
-/** One signal of one flow, as an app remembers that you looked at it. */
 export function signalId(flowKey: string, signal: FlowSignal): string {
 	return `${flowKey}\n${signal.kind}\n${signal.since}`;
 }
 
-/** "3 fewer than the 30 days before", "the same as the 30 days before". */
 export function againstBefore(
 	now: number,
 	before: number,

@@ -8,9 +8,6 @@ import { createWebhookRefusals } from "../domain/webhook-delivery";
 import { schedulePorts } from "../test-support";
 import { listSchedules } from "./list-schedules";
 
-/** The schedules of a project as a person reads them, over a database in memory. */
-
-/** Local time on the computer's clock, October 2026 (the 16th is a Friday). */
 function at(day: number, hours: number, minutes = 0, seconds = 0): number {
 	return atLocal(2026, 9, day, hours, minutes, seconds);
 }
@@ -48,7 +45,6 @@ function nightly(extra: Partial<Schedule> = {}): Schedule {
 	};
 }
 
-/** A project in a Space with `schedules`, at `now`, and the list of it. */
 async function project(schedules: Schedule[], now = at(16, 21, 59)) {
 	const ports = await schedulePorts(now);
 	for (const spaceId of [SPACE, "space-2"]) {
@@ -209,7 +205,6 @@ describe("the schedules of a project", () => {
 	});
 
 	test("the next start is on the schedule's clock, not this computer's", async () => {
-		// 22:00 in Tokyo on the 16th is 13:00 UTC.
 		const { list } = await project(
 			[nightly({ timeZone: "Asia/Tokyo" })],
 			utc(2026, 9, 16, 12, 59),
@@ -276,7 +271,6 @@ describe("the schedules of a project", () => {
 			nextAt: at(17, 22),
 		});
 
-		// After the morning the pause means nothing.
 		ports.clock.set(at(17, 9));
 		const [after] = (await list()).schedules;
 		expect(after?.pausedUntil).toBeUndefined();
@@ -326,7 +320,6 @@ describe("the schedules of a project", () => {
 			{ at: 200, result: "accepted", reason: null, runId: "run-1", woke: 0 },
 			{ at: 100, result: "filtered", reason: null, runId: null, woke: 0 },
 		]);
-		// A cron line lists none.
 		expect(cron?.deliveries).toEqual([]);
 	});
 
@@ -360,7 +353,6 @@ describe("the schedules of a project", () => {
 			expect(refused).toBeInstanceOf(Refusal);
 			expect(refused).toMatchObject({ kind: "not-found" });
 		}
-		// It is refused before anything is read.
 		expect(await ports.facts()).toEqual([]);
 	});
 

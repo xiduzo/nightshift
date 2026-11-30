@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { WorkingCopy } from "../../application/ports";
 
-/** One adapter of `WorkingCopy` to test. */
 export type WorkingCopyUnderTest = {
 	workingCopy: WorkingCopy;
 	close(): Promise<void>;
@@ -11,11 +10,6 @@ const bytes = (text: string) => new TextEncoder().encode(text);
 const text = (content: Uint8Array | null) =>
 	content === null ? null : new TextDecoder().decode(content);
 
-/**
- * What every adapter of `WorkingCopy` does.
- * `working-copy.contract.test.ts` runs it on the in-memory adapter and
- * on the real one.
- */
 export function workingCopyContract(
 	name: string,
 	make: () => Promise<WorkingCopyUnderTest>,

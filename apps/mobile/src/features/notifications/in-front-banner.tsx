@@ -24,17 +24,14 @@ import { hideBanner, setInFrontPlace, useBanner } from "./in-front";
 import { openPhoneRoute } from "./open-route";
 import { showInFront } from "./push-data";
 
-/** How long the banner stays when the person does not tap it. */
 const SHOWN_MS = 6000;
 
-/** What the banner says a tap does, by where it goes. */
 const TAP = {
 	gate: { hint: "Opens the Gate", text: "Tap to answer it." },
 	run: { hint: "Opens the run", text: "Tap to open the run." },
 	inbox: { hint: "Opens Needs you", text: "Tap to see what needs you." },
 } as const;
 
-/** The icon and tone of each kind of message, as the app's rows show them. */
 const LOOK: Record<PushData["kind"], { icon: LucideIcon; tone: Tone | null }> =
 	{
 		"gate-opened": { icon: Hand, tone: "waiting" },
@@ -46,14 +43,6 @@ const LOOK: Record<PushData["kind"], { icon: LucideIcon; tone: Tone | null }> =
 		"flow-needs-a-look": { icon: TriangleAlert, tone: "failed" },
 	};
 
-/**
- * A Gate that opened, a step that waits for a device, or a flow that needs
- * a look, while the app is
- * in front, as a banner at the top of the app: the live cache shows it
- * from the stream at once, and a push that comes in front shows it too.
- * The phone shows no banner of its own then. A tap opens the Gate or the
- * run. It also tells the push handling which screen is in front.
- */
 export function InFrontBanner() {
 	const pathname = usePathname();
 	const banner = useBanner();
@@ -61,7 +50,6 @@ export function InFrontBanner() {
 
 	useEffect(() => {
 		setInFrontPlace({ pathname });
-		// The person went to the inbox or to the Gate: the banner is done.
 		if (banner && !showInFront(banner.data, { pathname })) hideBanner(banner);
 	}, [pathname, banner]);
 

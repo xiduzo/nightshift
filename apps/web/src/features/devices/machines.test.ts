@@ -94,7 +94,6 @@ describe("spaceMachines", () => {
 			online: true,
 			projectIds: ["acme"],
 		});
-		// A flow that names the Host sees its link's status too.
 		expect(machines.byId("host-1")?.online).toBe(true);
 	});
 

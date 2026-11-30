@@ -10,16 +10,11 @@ export type RemoveSpaceSecretPorts = {
 	projects: Reach<Pick<ProjectSecrets, "space">>;
 };
 
-/** The Space and the secret. */
 export type RemoveSpaceSecret = {
 	spaceId: string;
 	name: string;
 };
 
-/**
- * Removes a Space secret, as the Person who asks. Their role must save
- * Flows. The keeper checks it too.
- */
 export const removeSpaceSecret =
 	(ports: RemoveSpaceSecretPorts) =>
 	async (

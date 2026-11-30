@@ -2,13 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { utc } from "@nightshift/time/testing";
 import { notifier } from "../test-support";
 
-/**
- * The use case tellMissedSchedule, over a database in memory. The twins of the
- * tests of the same names in `notifier.test.ts`.
- */
-
 const SPACE = "space-1";
-/** 12:00 UTC on a weekday. */
 const NOON = utc(2026, 9, 21, 12, 0);
 
 async function setup() {
@@ -43,7 +37,6 @@ describe("a missed schedule", () => {
 			body: "rebalance was due at 10:30. Night Shift was off at that time.",
 		});
 
-		// Told once, also when it is said again.
 		await n.tellMissed(missed);
 		expect(n.ports.pushes.web.calls).toHaveLength(1);
 	});

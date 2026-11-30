@@ -5,8 +5,6 @@ import { validateFlow } from "../../validate";
 import type { DecisionNode } from "../decide/decision";
 import type { ValueNode } from "../shape/value";
 
-/** The brief of a Gate (ADR 21): urgency, situation, background, recommendation, impacts. */
-
 function gate(extra: Partial<DecisionNode> = {}): DecisionNode {
 	return {
 		id: "ship",

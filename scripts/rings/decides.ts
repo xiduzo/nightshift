@@ -1,10 +1,3 @@
-/**
- * A use case decides (ADR 41): it is no forward of one port call, it reads
- * its `Actor`, its ports come from `ports.ts`, and its test asserts an
- * outcome and names no database (H6, H8). A contract suite asserts, and a
- * twin takes no code of a real adapter (H7). These rules read the body of a file.
- */
-
 import { existsSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
@@ -25,7 +18,6 @@ import {
 	valueImports,
 } from "./syntax";
 
-/** The names a parameter binds. */
 function bound(name: ts.BindingName): string[] {
 	if (ts.isIdentifier(name)) return [name.text];
 	return name.elements.flatMap((element) =>
@@ -33,7 +25,6 @@ function bound(name: ts.BindingName): string[] {
 	);
 }
 
-/** The one expression a function gives: its body, or the one statement of it. */
 function resultOf(fn: FunctionNode): ts.Expression | undefined {
 	const { body } = fn;
 	if (!body) return undefined;
@@ -45,7 +36,6 @@ function resultOf(fn: FunctionNode): ts.Expression | undefined {
 			return first.expression && unwrapped(first.expression);
 		return undefined;
 	}
-	// `const found = await ports.x.y(id); return found;`
 	if (!ts.isVariableStatement(first) || !ts.isReturnStatement(second))
 		return undefined;
 	const [only, ...others] = first.declarationList.declarations;
@@ -60,14 +50,12 @@ function resultOf(fn: FunctionNode): ts.Expression | undefined {
 		: undefined;
 }
 
-/** `node` is one of `names`, or a field of one. */
 function isFieldOf(node: ts.Expression, names: ReadonlySet<string>): boolean {
 	let root = unwrapped(node);
 	while (ts.isPropertyAccessExpression(root)) root = unwrapped(root.expression);
 	return ts.isIdentifier(root) && names.has(root.text);
 }
 
-/** `node` is of the request as it is: a parameter, a field of one, or an object or a list of those. */
 function isOfRequest(node: ts.Expression, names: ReadonlySet<string>): boolean {
 	const value = unwrapped(node);
 	if (ts.isArrayLiteralExpression(value))
@@ -94,10 +82,6 @@ function isOfRequest(node: ts.Expression, names: ReadonlySet<string>): boolean {
 	}
 }
 
-/**
- * The use case hands its request to one port call and does nothing else.
- * An `actor` in the call is no request: the port then decides who may act.
- */
 function isForward(useCase: FunctionNode): boolean {
 	const [portsParameter] = useCase.parameters;
 	if (!portsParameter) return false;
@@ -117,7 +101,6 @@ function isForward(useCase: FunctionNode): boolean {
 		inner = asFunction(result);
 	}
 	if (!result) return false;
-	// `(ports) => ports.store.find`: the call itself.
 	if (ts.isPropertyAccessExpression(result)) return isFieldOf(result, ports);
 	return (
 		ts.isCallExpression(result) &&
@@ -131,7 +114,6 @@ function isForward(useCase: FunctionNode): boolean {
 	);
 }
 
-/** A parameter of type `Actor`, or of that name. */
 function isActor(parameter: ts.ParameterDeclaration): boolean {
 	const { name, type } = parameter;
 	return (
@@ -142,7 +124,6 @@ function isActor(parameter: ts.ParameterDeclaration): boolean {
 	);
 }
 
-/** The names of the `Actor` parameters in a file that nothing reads. */
 function unreadActors(path: string): string[] {
 	const found: string[] = [];
 	eachNode(treeOf(path), (node) => {
@@ -170,14 +151,12 @@ function unreadActors(path: string): string[] {
 	return found;
 }
 
-/** `value` is a `typeof`, or compares one. */
 function isTypeOf(value: ts.Expression): boolean {
 	if (ts.isBinaryExpression(value))
 		return isTypeOf(unwrapped(value.left)) || isTypeOf(unwrapped(value.right));
 	return ts.isTypeOfExpression(value);
 }
 
-/** A test file asserts an outcome: an `expect` of more than a `typeof` or of the function `named` itself. */
 export function assertsOutcome(test: string, named?: string): boolean {
 	return expected(test).some((argument) => {
 		if (!argument) return false;
@@ -188,7 +167,6 @@ export function assertsOutcome(test: string, named?: string): boolean {
 	});
 }
 
-/** A text that names a member: `ports["db"]`, or `{ "db": rows }` of a binding. */
 function isMemberName(node: ts.Node): node is ts.StringLiteralLike {
 	const { parent } = node;
 	return (
@@ -200,7 +178,6 @@ function isMemberName(node: ts.Node): node is ts.StringLiteralLike {
 	);
 }
 
-/** A test names the handle of a database: `db` or `database`. */
 function namesDatabase(test: string): boolean {
 	let found = false;
 	eachNode(treeOf(test), (node) => {
@@ -210,7 +187,6 @@ function namesDatabase(test: string): boolean {
 	return found;
 }
 
-/** A type holds a function or a method. */
 function holdsFunction(type: ts.Node): boolean {
 	let found = false;
 	eachNode(type, (node) => {
@@ -219,7 +195,6 @@ function holdsFunction(type: ts.Node): boolean {
 	return found;
 }
 
-/** The types a file declares, by name. */
 function declaredTypes(
 	path: string,
 ): Map<string, ts.TypeAliasDeclaration | ts.InterfaceDeclaration> {
@@ -236,7 +211,6 @@ function declaredTypes(
 	return declared;
 }
 
-/** A request of the use case has the property `actor`: in its type there, or in a type of the same file. */
 function requestHasActor(path: string, useCase: FunctionNode): boolean {
 	const declared = declaredTypes(path);
 	const seen = new Set<string>();
@@ -265,10 +239,6 @@ function requestHasActor(path: string, useCase: FunctionNode): boolean {
 	return found;
 }
 
-/**
- * The ports a use case file declares itself: each type of the file that a
- * member of the use case's first argument names, and that holds a function.
- */
 function ownPorts(path: string, useCase: FunctionNode): string[] {
 	const declared = declaredTypes(path);
 	const found = new Set<string>();
@@ -291,7 +261,6 @@ function ownPorts(path: string, useCase: FunctionNode): string[] {
 	return [...found].sort();
 }
 
-/** What breaks "a use case decides" in the `application/` of one slice. */
 export function decisionOffences(root: string, slice: Slice): string[] {
 	const rel = (path: string) => relative(root, path).split(sep).join("/");
 	const offences: string[] = [];
@@ -341,7 +310,6 @@ export function decisionOffences(root: string, slice: Slice): string[] {
 	return offences;
 }
 
-/** A file of `adapters/out/` that is not test code (H5). */
 const isRealAdapter = (path: string): boolean => {
 	const file = path.split(sep).join("/");
 	return file.includes("/adapters/out/") && !isTest(file);
@@ -349,7 +317,6 @@ const isRealAdapter = (path: string): boolean => {
 
 type UseCase = { path: string; name: string; fn: FunctionNode };
 
-/** The use cases of one slice (not of its sub-verticals) that are written as a function. */
 function useCasesOf(slice: Slice): UseCase[] {
 	const dir = join(slice.dir, "application");
 	if (!existsSync(dir)) return [];
@@ -364,7 +331,6 @@ function useCasesOf(slice: Slice): UseCase[] {
 		});
 }
 
-/** The ports of one slice that a use case of it reads and decides on: no forward counts. */
 export function readPorts(slice: Slice): Set<string> {
 	return new Set(
 		useCasesOf(slice).flatMap(({ path, fn }) =>

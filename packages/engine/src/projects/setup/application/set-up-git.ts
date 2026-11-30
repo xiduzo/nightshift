@@ -20,20 +20,11 @@ export type SetUpGitPorts = {
 		| "hasCommit"
 		| "commitAll"
 	>;
-	/** The check of the folder (`checkProjectFolder`), before and after. */
 	check(request: CheckProjectFolder): Promise<ProjectReadiness>;
 };
 
-/** The folder, and a name and email for its own git config. */
 export type SetUpGit = { path: string; name?: string; email?: string };
 
-/**
- * The `set-up-git` fix. Makes the folder a repository when it is not one,
- * sets a name and email in the repository's own config when given (never the
- * global config), writes a starter `.gitignore` when there is none, and makes
- * a first commit of every file when there is no commit. Returns the folder's
- * readiness after. The door checks the owner of this computer.
- */
 export const setUpGit =
 	(ports: SetUpGitPorts) =>
 	async (request: SetUpGit): Promise<ProjectReadiness> => {

@@ -42,7 +42,6 @@ import { orpc } from "@/shared/api";
 import { LargerTextarea } from "@/shared/larger-window";
 import { runMutations } from "../queries";
 
-/** An Agent step whose conversation can go on: its harness named a session. */
 function continuesSession(step: StepSummary): boolean {
 	return (
 		step.nodeType === "agent" &&
@@ -50,7 +49,6 @@ function continuesSession(step: StepSummary): boolean {
 	);
 }
 
-/** The optional message an agent gets when it goes on. */
 function FollowUpField({
 	value,
 	onChange,
@@ -92,11 +90,6 @@ function ErrorAlert({ title, error }: { title: string; error: Error | null }) {
 	);
 }
 
-/**
- * Stops the running step and starts it again at once, for a step that
- * looks stuck. An agent goes on with its conversation and an optional
- * follow-up prompt.
- */
 export function RestartStepDialog({
 	runId,
 	step,
@@ -104,7 +97,6 @@ export function RestartStepDialog({
 	onOpenChange,
 }: {
 	runId: string;
-	/** The step that runs now. */
 	step: StepSummary;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -182,10 +174,6 @@ export function RestartStepDialog({
 	);
 }
 
-/**
- * The actions of one step row in a run that is not going: run the flow
- * again from this step. A step inside a called flow cannot be the start.
- */
 export function StepRowMenu({
 	runId,
 	step,
@@ -239,7 +227,6 @@ export function StepRowMenu({
 	);
 }
 
-/** Runs the flow again from one step, with an optional follow-up for an agent. */
 function RerunDialog({
 	runId,
 	step,

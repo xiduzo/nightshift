@@ -8,13 +8,10 @@ import { cn } from "@nightshift/ui-native/lib/utils";
 import { initialsOf } from "./initials";
 
 const SIZE = {
-	/** A list row. */
 	sm: { box: "size-8", text: "text-xs" },
-	/** A header button: 44 pt. */
 	md: { box: "size-11", text: "text-sm" },
 } as const;
 
-/** A person or a project as their initials on a muted circle. A screen reader hears the name. */
 export function InitialsAvatar({
 	name,
 	size = "sm",

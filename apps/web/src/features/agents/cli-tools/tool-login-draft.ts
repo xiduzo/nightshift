@@ -1,15 +1,9 @@
 import type { CliTool } from "@/shared/api";
 import { type KeyValueRow, newRow, recordFrom, rowsFrom } from "../key-values";
 
-/**
- * The login fields of the CLI tool dialog: what the person types, what
- * is saved, and the usual login of the programs Night Shift knows.
- */
-
 type Login = NonNullable<CliTool["login"]>;
 type Git = NonNullable<CliTool["git"]>;
 
-/** The login fields of the tool dialog, as the person types them. */
 export type LoginDraft = {
 	env: KeyValueRow[];
 	ownFolder: boolean;
@@ -30,7 +24,6 @@ export function loginDraftOf(tool: CliTool | null): LoginDraft {
 	};
 }
 
-/** The login to save. Undefined: the tool has none. */
 export function loginOf(draft: LoginDraft): Login | undefined {
 	const env = recordFrom(draft.env);
 	const folder = draft.ownFolder ? draft.folder.trim() : "";
@@ -52,16 +45,13 @@ export function loginOf(draft: LoginDraft): Login | undefined {
 	};
 }
 
-/** The git host to save. Undefined: none. */
 export function gitOf(draft: LoginDraft): Pick<Git, "host"> | undefined {
 	const host = draft.gitHost.trim();
 	return host ? { host } : undefined;
 }
 
-/** A variable name: what a shell reads. */
 const VARIABLE = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
 
-/** What is wrong with the login, for the dialog. Null: nothing. */
 export function loginProblem(draft: LoginDraft): string | null {
 	const bad = draft.env.find(
 		(row) => row.key.trim() !== "" && !VARIABLE.test(row.key.trim()),
@@ -75,13 +65,11 @@ export function loginProblem(draft: LoginDraft): string | null {
 	return null;
 }
 
-/** A secret name for a tool: `gh-work` gives `GH_WORK_TOKEN`. */
 function secretFor(tool: string, suffix = "TOKEN"): string {
 	const base = tool.toUpperCase().replace(/[^A-Z0-9]+/g, "_");
 	return `${/^[A-Z_]/.test(base) ? base : `TOOL_${base}`}_${suffix}`;
 }
 
-/** The usual login of the programs Night Shift knows. */
 export function loginPreset(
 	program: string,
 	name: string,

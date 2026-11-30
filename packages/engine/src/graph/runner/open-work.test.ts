@@ -16,14 +16,6 @@ import {
 	type RunFlows,
 } from "./open-work";
 
-/**
- * How cut-short work ends, as a table: each row is a cut and a situation,
- * and asserts every event `closingEvents` gives, in order. The log is built
- * in memory (the module only reads it); the engine tests stop, time out
- * and recover real runs.
- */
-
-/** One run's log. Each helper appends one event with the next seq. */
 function log() {
 	const events: LoggedEvent[] = [];
 	const push = <T extends EngineEventType>(
@@ -110,7 +102,6 @@ function log() {
 	return b;
 }
 
-/** A flow with every kind a cut treats on its own: an Agent, a Decision, a Call once and a Call with each. */
 const FLOWS: RunFlows = {
 	flow: {
 		version: FLOW_VERSION,
@@ -308,7 +299,6 @@ describe("closingEvents: a missed deadline", () => {
 			}),
 			stepEnded("w", { visit: 1 }, "error", cut.error),
 			stepEnded("c", { ended: "", visit: 1 }, "error", reason),
-			// The run's end names the overdue step's node: no reader finds it in the reason.
 			runEnded("failed", reason, "_OTHER", "w"),
 		]);
 	});

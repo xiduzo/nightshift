@@ -8,13 +8,6 @@ import {
 	type TranscriptFeeds,
 } from "./feeds";
 
-/**
- * Live transcripts through the feed's interface, three Replicas in one
- * process: W walks the run, H is the Host that keeps its Space, V views
- * it through H. The link is a fake: W's pumps push straight into H, and
- * H's demand reaches W's pumps the way the sync stream carries it.
- */
-
 const SPACE = "space-1";
 const RUN = "run-1";
 const STEP: { spaceId: string; runId: string; stepId: string } = {
@@ -24,14 +17,10 @@ const STEP: { spaceId: string; runId: string; stepId: string } = {
 };
 
 let wBus: RunBus;
-/** W's transcript files, by step. */
 let files: Map<string, TranscriptEntry[]>;
-/** Steps that ended on W. */
 let endedOnW: Set<string>;
-/** Steps whose end reached H's log, and H's archive copies. */
 let endedOnH: Set<string>;
 let archiveOnH: Map<string, TranscriptEntry[]>;
-/** Every push W made to H. */
 let pushes: { stepId: string; seqs: number[]; ended: boolean }[];
 let seq: number;
 
@@ -82,7 +71,6 @@ beforeEach(() => {
 		archived: async () => null,
 		upstream: (step, afterSeq, signal) => h.follow(step, afterSeq, signal),
 	});
-	// The link: W pushes into H; H's demand rides to W as on the sync stream.
 	pumps = w.pumps(async (step, entries, ended) => {
 		pushes.push({
 			stepId: step.stepId,
@@ -102,7 +90,6 @@ afterEach(() => {
 	pumps.close();
 });
 
-/** W's step writes an entry: on disk first, then on the bus. */
 function write(stepId = STEP.stepId): TranscriptEntry {
 	seq += 1;
 	const entry: TranscriptEntry = {
@@ -117,13 +104,11 @@ function write(stepId = STEP.stepId): TranscriptEntry {
 	return entry;
 }
 
-/** W's step ends: logged, then the bus says so. */
 function end(stepId = STEP.stepId) {
 	endedOnW.add(stepId);
 	wBus.publish(RUN, { kind: "step-changed", stepId });
 }
 
-/** Follows a feed in the background: what it got, and whether it ended. */
 function follow(feeds: TranscriptFeeds, afterSeq = 0, step = STEP) {
 	const controller = new AbortController();
 	controllers.push(controller);
@@ -154,7 +139,6 @@ async function until(check: () => boolean, ms = 2_000) {
 	}
 }
 
-/** Lets pending microtasks and timers run. */
 const settle = () => Bun.sleep(20);
 
 describe("a step's feed", () => {
@@ -183,7 +167,6 @@ describe("a step's feed", () => {
 		await f.done;
 		expect(f.got).toEqual([1, 2, 3, 4]);
 		expect(f.state.ended).toBe(true);
-		// The end went to H with the last entries.
 		expect(pushes.at(-1)?.ended).toBe(true);
 	});
 
@@ -196,7 +179,6 @@ describe("a step's feed", () => {
 		await until(() => first.got.length === 2 && second.got.length === 2);
 		expect(first.got).toEqual([1, 2]);
 		expect(second.got).toEqual([1, 2]);
-		// Each entry crossed the link once.
 		expect(pushes.flatMap((p) => p.seqs)).toEqual([1, 2]);
 		expect(h.wanted("w")).toEqual([{ ...STEP, afterSeq: 2 }]);
 	});
@@ -236,7 +218,6 @@ describe("a step's feed", () => {
 		await until(() => first.got.length === 2);
 		first.stop();
 		await first.done;
-		// Written while nobody watched: not sent.
 		write();
 		write();
 		await settle();
@@ -247,7 +228,6 @@ describe("a step's feed", () => {
 		write();
 		await until(() => again.got.length === 3);
 		expect([...first.got, ...again.got]).toEqual([1, 2, 3, 4, 5]);
-		// The Walker sent from where the Host's tail stopped.
 		expect(pushes.flatMap((p) => p.seqs)).toEqual([1, 2, 3, 4, 5]);
 	});
 
@@ -330,14 +310,10 @@ describe("a step's feed", () => {
 });
 
 describe("a viewer's transcript of a step (entries)", () => {
-	/** Steps whose end reached V's log, and V's archive copies. */
 	let endedOnV: Set<string>;
 	let archiveOnV: Map<string, TranscriptEntry[]>;
-	/** How often V asked for an archive copy, by step. */
 	let asked: string[];
-	/** The cursor of each call to V's upstream. */
 	let follows: number[];
-	/** How many of the next calls fail at once, and after how many entries the next one drops. */
 	let failNext: number;
 	let dropAfter: number | null;
 
@@ -350,7 +326,6 @@ describe("a viewer's transcript of a step (entries)", () => {
 		dropAfter = null;
 	});
 
-	/** V, a viewer through H, with its own log and archive. */
 	function viewer(upstream = true) {
 		return createTranscriptFeeds({
 			watch: createRunBus().subscribe,
@@ -388,7 +363,6 @@ describe("a viewer's transcript of a step (entries)", () => {
 		});
 	}
 
-	/** Reads `entries` in the background, as `follow` above does. */
 	function read(feeds: TranscriptFeeds, afterSeq = 0, step = STEP) {
 		const controller = new AbortController();
 		controllers.push(controller);
@@ -440,7 +414,6 @@ describe("a viewer's transcript of a step (entries)", () => {
 		write();
 		write();
 		write();
-		// The Host is away twice, then the link drops after two entries.
 		failNext = 2;
 		dropAfter = 2;
 		const r = read(viewer());
@@ -454,7 +427,6 @@ describe("a viewer's transcript of a step (entries)", () => {
 
 	test("an ended step whose feed stays silent is read from the archive once its copy lands", async () => {
 		const written = [write(), write()];
-		// The Walker is of an older version: it sends nothing.
 		stopDemand();
 		pumps.close();
 		end();
@@ -466,7 +438,6 @@ describe("a viewer's transcript of a step (entries)", () => {
 		await r.done;
 		expect(r.state.got).toEqual([1, 2]);
 		expect(r.state.ended).toBe(true);
-		// It looked in the archive, waited out the silence, and looked again.
 		expect(asked.length).toBeGreaterThan(1);
 	});
 

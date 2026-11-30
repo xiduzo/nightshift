@@ -7,7 +7,6 @@ import { setPhoneQueryDefaults } from "./query-defaults";
 
 const MINUTE_MS = 60 * 1000;
 
-/** The options a read of `path` gets on the phone, keyed the way oRPC keys it. */
 function defaultsOf(path: string[], type = "query") {
 	const client = new QueryClient();
 	setPhoneQueryDefaults(client);
@@ -71,7 +70,6 @@ describe("a write on the phone", () => {
 		setPhoneQueryDefaults(client);
 		const { mutations } = client.getDefaultOptions();
 		expect(mutations?.networkMode).toBe("always");
-		// The defaults it had stay.
 		expect(mutations?.retry).toBe(2);
 	});
 

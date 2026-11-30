@@ -1,36 +1,3 @@
-/**
- * Keeps the reference parts of the docs equal to the code, so a list in a
- * doc cannot drift from the product.
- *
- *   bun run docs:reference          # write the generated blocks
- *   bun run docs:reference --check  # exit 1 when a doc is out of date
- *
- * Two kinds of markers, in any tracked or new markdown file:
- *
- * - A generated block. This script writes everything between the markers.
- *
- *     <!-- generated:kits: bun run docs:reference writes this. -->
- *     ...
- *     <!-- /generated:kits -->
- *
- * - A checked table. A person writes the table. This script checks that its
- *   first column names exactly the items of the code: `name` or **Name**.
- *
- *     <!-- checked:nodes: every node type has one row. -->
- *     | Node | Does |
- *     ...
- *     <!-- /checked:nodes -->
- *
- * A generator gets the path of the file it fills: the `needs` block of
- * `community/<name>/README.md` reads the `flow.json` next to it.
- *
- * It also checks each flow of `community/`: the flow must load as an import
- * loads it and pass the check of a save, with no user path and no Keychain.
- *
- * CI runs it with --check (.github/workflows/ci.yml). The wiki workflow
- * publishes docs/wiki/ (.github/workflows/wiki.yml).
- */
-
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -69,12 +36,10 @@ const COMMUNITY = join(ROOT, "community");
 const COMMUNITY_URL =
 	"https://github.com/xiduzo/nightshift/tree/main/community";
 
-/** Escapes a value for one cell of a markdown table. */
 export function cell(value: string): string {
 	return value.replace(/\s+/g, " ").replace(/\|/g, "\\|").trim();
 }
 
-/** A markdown table from a header and rows of cells. */
 export function table(header: string[], rows: string[][]): string {
 	return [
 		`| ${header.join(" | ")} |`,
@@ -98,7 +63,6 @@ function kitsTable(knowledge: boolean): string {
 type StarterInput = { name: string; default?: unknown };
 type StarterSource = { description?: string; inputs?: StarterInput[] };
 
-/** The starters a person sees. A helper (`partOf`) installs with its parent. */
 function listedStarters() {
 	return starterList().filter((starter) => starter.partOf === undefined);
 }
@@ -118,7 +82,6 @@ function startersTable(): string {
 			.map((helper) => `\`${helper.name}\``);
 		const comesWith =
 			helpers.length > 0 ? ` It comes with ${helpers.join(" and ")}.` : "";
-		// A default may hold a `|` (a regular expression): `cell` escapes it.
 		return [
 			`\`${starter.name}\``,
 			cell(`${source.description ?? ""}${comesWith}`),
@@ -146,7 +109,6 @@ function harnessesTable(): string {
 	);
 }
 
-/** The output of the `nightshift` command, from the source. */
 function cliHelp(args: string[]): string {
 	const result = spawnSync("bun", [CLI, ...args], {
 		cwd: ROOT,
@@ -161,15 +123,12 @@ function cliHelp(args: string[]): string {
 	return ["```text", text, "```"].join("\n");
 }
 
-/** The MCP tools of `nightshift mcp`. Their handlers never run here. */
 function mcpToolNames(): string[] {
 	return terminalTools({} as TerminalPort).map((tool) => tool.name);
 }
 
-/** One kind of thing a flow needs, and the names of what it needs of that kind. */
 export type Need = { kind: string; names: string[] };
 
-/** Every node of a flow as it runs: a node with a cascade once per tier. */
 function runningNodes(flow: Flow): FlowNode[] {
 	return flow.nodes.flatMap((node) => {
 		const tiers = (cascadeOf(node) ?? [])
@@ -201,12 +160,6 @@ function modelOf(node: {
 const code = (names: Iterable<string>) =>
 	[...names].map((name) => `\`${name}\``);
 
-/**
- * What a flow needs on the computer that runs it: its agents and models,
- * CLI tools, secrets and connections (MCP servers) (`flowConfigUse`,
- * `flowSecrets`: the kits it calls add theirs), kits, the flows it calls,
- * and skills. Only the kinds it needs, each name once.
- */
 export function flowNeeds(flow: Flow): Need[] {
 	const agents = new Set<string>();
 	const models = new Set<string>();
@@ -250,7 +203,6 @@ export function flowNeeds(flow: Flow): Need[] {
 	return needs.filter((need) => need.names.length > 0);
 }
 
-/** The `needs` block: one line per kind. */
 export function needsList(needs: readonly Need[]): string {
 	if (needs.length === 0) return "- Night Shift only.";
 	return needs
@@ -258,17 +210,12 @@ export function needsList(needs: readonly Need[]): string {
 		.join("\n");
 }
 
-/** One flow of `community/`: the flow, or null when it does not load, and its problems. */
 export type CommunityFlow = {
 	name: string;
 	flow: Flow | null;
 	problems: string[];
 };
 
-/**
- * Text that ties a flow to one computer: a user's own folder or the macOS
- * Keychain. A shared flow names a secret instead.
- */
 const BREACHES: readonly { pattern: RegExp; message: string }[] = [
 	{
 		pattern: /\/Users\/|\/home\//,
@@ -286,12 +233,6 @@ const BREACHES: readonly { pattern: RegExp; message: string }[] = [
 	},
 ];
 
-/**
- * One flow of `community/` from the text of its `flow.json`. It loads as an
- * import loads a file (JSON, then `readFlow`) and must pass the check a
- * save makes (`proposalIssues`, which `check_flow` calls). `flows` are the
- * flows it may call, by name.
- */
 export function loadCommunityFlow(
 	name: string,
 	text: string,
@@ -314,9 +255,6 @@ export function loadCommunityFlow(
 		);
 		return { name, flow: null, problems };
 	}
-	// A community flow has no project: its place holds only the flows it may
-	// call. No Devices or connections to check against, so the base is never
-	// read: the flow stands in for it, as `check_flow` does for a new flow.
 	const errors = proposalIssues(json as Flow, json, { flows, name })
 		.filter((issue) => issue.severity === "error")
 		.map((issue) => issue.message);
@@ -325,7 +263,6 @@ export function loadCommunityFlow(
 	return { name, flow, problems };
 }
 
-/** The folders of `dir` that hold a `flow.json`, by name. */
 function communityNames(dir: string): string[] {
 	if (!existsSync(dir)) return [];
 	return readdirSync(dir, { withFileTypes: true })
@@ -337,10 +274,6 @@ function communityNames(dir: string): string[] {
 		.sort();
 }
 
-/**
- * Every flow of `community/`, checked. A flow may call a starter or another
- * community flow, as a project that imported them would have it.
- */
 export function communityFlows(dir: string = COMMUNITY): CommunityFlow[] {
 	const files = communityNames(dir).map((name) => ({
 		name,
@@ -359,18 +292,15 @@ export function communityFlows(dir: string = COMMUNITY): CommunityFlow[] {
 	return files.map(({ name, text }) => loadCommunityFlow(name, text, callable));
 }
 
-/** The `needs` block of `community/<name>/README.md`, from the `flow.json` next to it. */
 function needsOf(file: string): string {
 	const dir = dirname(file);
 	const path = join(dir, "flow.json");
 	if (!existsSync(path)) throw new Error("needs a flow.json next to it.");
 	const { flow } = loadCommunityFlow(basename(dir), readFileSync(path, "utf8"));
-	// The check of the community flows names why: `main` prints it.
 	if (flow === null) throw new Error("reads a flow.json that does not load.");
 	return needsList(flowNeeds(flow));
 }
 
-/** The community flows for the wiki: each links to its folder. */
 export function communityTable(flows: readonly CommunityFlow[]): string {
 	const rows = flows.flatMap(({ name, flow }) => {
 		if (flow === null) return [];
@@ -392,10 +322,6 @@ export function communityTable(flows: readonly CommunityFlow[]): string {
 	return table(["Flow", "Does", "Needs"], rows);
 }
 
-/**
- * What each generated block holds, by its name. A generator gets the path
- * of the file it fills.
- */
 export const GENERATED: Record<string, (file: string) => string> = {
 	kits: () => kitsTable(false),
 	"knowledge-kits": () => kitsTable(true),
@@ -407,7 +333,6 @@ export const GENERATED: Record<string, (file: string) => string> = {
 	community: () => communityTable(communityFlows()),
 };
 
-/** What each checked table must name, by its name. */
 export const CHECKED: Record<string, () => string[]> = {
 	nodes: () => Object.values(NODE_TYPE_LABEL),
 	starters: () => listedStarters().map((starter) => starter.name),
@@ -415,19 +340,11 @@ export const CHECKED: Record<string, () => string[]> = {
 	community: () => communityNames(COMMUNITY),
 };
 
-/** A block: its kind, name and note, and the body between its markers (may be empty). */
 const BLOCK =
 	/<!-- (generated|checked):([a-z-]+)((?::[^>]*)?) -->\n(?:([\s\S]*?)\n)?<!-- \/\1:\2 -->/g;
 
 export type Problem = { block: string; message: string };
 
-/**
- * Writes every generated block of `text` and checks every checked table.
- * Pure but for the sources: it takes them as arguments. `file` is the path
- * of the file that holds `text`, for a generator that reads next to it. A
- * generator that throws leaves its block as it is, and its message is a
- * problem.
- */
 export function fill(
 	text: string,
 	generated: Record<string, (file: string) => string>,
@@ -478,7 +395,6 @@ export function fill(
 	return { text: filled, problems };
 }
 
-/** The names in the first column of each body row of a table. */
 export function firstColumnNames(body: string): string[] {
 	const rows = body
 		.split("\n")
@@ -510,7 +426,6 @@ function coverage(block: string, body: string, expected: string[]): Problem[] {
 	return problems;
 }
 
-/** Every markdown file of the repository, tracked or new. */
 function markdownFiles(): string[] {
 	const result = spawnSync(
 		"git",

@@ -1,10 +1,3 @@
-/**
- * The flow format: the schema that puts the node types together, the
- * flow's own parts, the one reader of it, and the walk from node to
- * node. Not the flow document: that is how the engine keeps a
- * Project's flows (ADR 2).
- */
-
 export {
 	type CascadeNode,
 	cascadeOf,

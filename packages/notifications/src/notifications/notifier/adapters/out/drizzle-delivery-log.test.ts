@@ -15,7 +15,6 @@ const gate = (personId: string, key = "run-1:step-1"): Claim => ({
 	stepId: "step-1",
 });
 
-/** The entries by Person and key, so the order of a read does not count. */
 const sorted = (rows: Delivery[]) =>
 	[...rows].sort((a, b) =>
 		`${a.personId}:${a.key}`.localeCompare(`${b.personId}:${b.key}`),

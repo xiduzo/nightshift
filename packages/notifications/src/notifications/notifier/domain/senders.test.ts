@@ -1,8 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { oneSenderPerSpace } from "./senders";
 
-/** One sender per Space. The twins of the tests of the same names in `notifier.test.ts`. */
-
 const facts = (isHost: boolean, elsewhere: string[], personal: string | null) =>
 	oneSenderPerSpace({
 		isHost: () => isHost,

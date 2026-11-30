@@ -1,13 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { type WorkRequest, workDeliverySchema } from "./work";
 
-/**
- * The output schema of the work relay checks every call it carries, whole.
- * `exact<WorkRequest>()` keeps it equal to the type when the code compiles.
- * These calls, one of each kind, check the parts a type cannot: the
- * harness names, the MCP servers, the JSON values.
- */
-
 const forRun = {
 	spaceId: "space-1",
 	projectId: "project-1",

@@ -5,8 +5,6 @@ import { fsNotTopicsFile } from "./fs-not-topics-file";
 import { inMemoryNotTopicsFile } from "./in-memory-not-topics-file";
 import { notTopicsFileContract } from "./not-topics-file.contract";
 
-/** The contract of `NotTopicsFile`, on both adapters. The real side writes in a new folder per run. */
-
 notTopicsFileContract("in memory", async () => ({
 	notTopicsFile: inMemoryNotTopicsFile(),
 	close: async () => {},

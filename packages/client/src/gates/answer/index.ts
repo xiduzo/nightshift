@@ -1,5 +1,3 @@
-/** The answer to a Gate: the draft and when it may go, the form of an Ask, where each choice leads, what a refusal says, and what an answer does. */
-
 export {
 	type AnswerDraft,
 	answerGate,

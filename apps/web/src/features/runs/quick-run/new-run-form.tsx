@@ -36,11 +36,6 @@ import { DEFAULT_PERMISSION, QuickRunPrompt } from "./quick-run-prompt";
 
 type QuickRunMode = "flow" | "prompt";
 
-/**
- * A quick run, in a dialog with two tabs: one of the project's flows, or
- * one Agent node with a prompt and no flow file. The fields live here,
- * outside the dialog's content, so a closed dialog keeps what was typed.
- */
 export function QuickRunDialog({
 	projectId,
 	open,
@@ -53,7 +48,6 @@ export function QuickRunDialog({
 	const navigate = useNavigate();
 	const runActed = useRunActed({ orpc });
 	const [prompt, setPrompt] = useState("");
-	// No profile at first: the quick run's harness and its default model.
 	const [agent, setAgent] = useState<AgentChoice>({
 		harness: QUICK_RUN_HARNESS,
 		model: HARNESS_CATALOG[QUICK_RUN_HARNESS].defaultModel,
@@ -62,7 +56,6 @@ export function QuickRunDialog({
 		null,
 	);
 	const [baseRef, setBaseRef] = useState("");
-	// A project without a folder has no branches: nothing to start from.
 	const withFolder = useHasFolder(projectId);
 	const [flowError, setFlowError] = useState<string | null>(null);
 	const [mode, setMode] = useState<QuickRunMode>("flow");
@@ -108,7 +101,6 @@ export function QuickRunDialog({
 				prompt: prompt.trim(),
 				...chosen,
 				profile,
-				// A profile brings its own mode unless the person picked one.
 				permissionMode:
 					permissionMode ??
 					(profile === undefined ? DEFAULT_PERMISSION : undefined),

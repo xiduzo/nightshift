@@ -3,21 +3,8 @@ import type { Database } from "@nightshift/db";
 
 import type { RunPerson } from "./views";
 
-/**
- * The Persons runs name, read from the Replica's accounts
- * (`@nightshift/auth`): who started a run, and the git identity commits in
- * its worktree get.
- */
-
-/** The name of a Person as the Members of a Space name them, or null. */
 export type MemberName = (personId: string) => Promise<string | null>;
 
-/**
- * The names of these Persons, by id: from the Replica's accounts, else
- * from `member` (the Members the Space document mirrors). A Device has no
- * account of a Person its Host knows, such as the one who started a run
- * on the Host. A Person neither knows is missing.
- */
 export async function namesOf(
 	db: Database,
 	ids: readonly (string | null)[],
@@ -36,7 +23,6 @@ export async function namesOf(
 	return names;
 }
 
-/** The Person of `id` as a run names them, with their name when known. */
 export function runPerson(
 	id: string | null,
 	names: ReadonlyMap<string, string>,
@@ -44,11 +30,6 @@ export function runPerson(
 	return id === null ? null : { id, name: names.get(id) ?? null };
 }
 
-/**
- * The git identity of a Person: their name and email. Null for a Person
- * with no real email (this computer's own Person, `…@nightshift.invalid`)
- * or one this Replica does not know: the repository keeps its own.
- */
 export async function gitAuthorOf(
 	db: Database,
 	personId: string,

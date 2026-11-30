@@ -10,17 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { AccountForm } from "./account-form";
 
-/**
- * Signing in from another computer. New people join by invitation only:
- * the invitation link makes their account (`/invite/$invitationId`).
- * After it, back to the page that sent you here (`redirect`), else home.
- */
-export function LoginPage({
-	redirect,
-}: {
-	/** The page to go back to after signing in, from the route's search. */
-	redirect: string | undefined;
-}) {
+export function LoginPage({ redirect }: { redirect: string | undefined }) {
 	const navigate = useNavigate();
 	const router = useRouter();
 	const queryClient = useQueryClient();

@@ -11,7 +11,6 @@ import { type ReactNode, useMemo } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-/** A link in the text: it opens in a new tab. */
 function TextLink({ href, children }: { href?: string; children?: ReactNode }) {
 	return (
 		<a
@@ -25,16 +24,11 @@ function TextLink({ href, children }: { href?: string; children?: ReactNode }) {
 	);
 }
 
-/**
- * How a caller shows some links itself: its own node for the link, or
- * undefined to show it as a link that opens in a new tab.
- */
 export type LinkView = (link: {
 	href: string | undefined;
 	children: ReactNode;
 }) => ReactNode | undefined;
 
-/** Every heading in the text sits below the title of the block that shows it. */
 function Heading({ children }: { children?: React.ReactNode }) {
 	return <h3 className="pt-1 text-sm font-semibold">{children}</h3>;
 }
@@ -78,11 +72,6 @@ const COMPONENTS: Components = {
 	img: ImageLink,
 };
 
-/**
- * A picture as a link to it, with its words: the page loads nothing from
- * the server the picture is on (ADR 26). A picture without a web address
- * shows only its words.
- */
 function ImageLink({ src, alt }: { src?: string | Blob; alt?: string }) {
 	const href = typeof src === "string" && src !== "" ? src : undefined;
 	const words = alt?.trim();
@@ -90,17 +79,12 @@ function ImageLink({ src, alt }: { src?: string | Blob; alt?: string }) {
 	return <TextLink href={href}>{words || href}</TextLink>;
 }
 
-/**
- * Text an agent or a flow wrote, as Markdown: headings, lists, code and links.
- * Raw HTML in it shows as text. A picture shows as a link to it.
- */
 export function Markdown({
 	text,
 	link,
 	className,
 }: {
 	text: string;
-	/** Shows some links in another way, such as a citation. */
 	link?: LinkView;
 	className?: string;
 }) {
@@ -133,11 +117,6 @@ export function Markdown({
 
 const INLINE_ELEMENTS = ["p", "strong", "em", "del", "code", "a"];
 
-/**
- * One line an agent or a flow wrote, such as a Gate's question: bold,
- * italic, code and links only. Put it inside a heading or a span. Without
- * `links`, a link shows as its text, for a line inside a link or a button.
- */
 export function InlineMarkdown({
 	text,
 	links = true,

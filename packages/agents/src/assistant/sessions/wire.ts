@@ -5,7 +5,6 @@ import { runSession } from "./application/run-session";
 
 export type Sessions = ReturnType<typeof wireSessions>;
 
-/** The wiring of sessions: the price list and the activity lines. */
 export function wireSessions() {
 	const run = runSession({
 		activityOf,

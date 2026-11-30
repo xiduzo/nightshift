@@ -3,7 +3,6 @@ import type { EnginePayloads } from "../../../../log";
 import { type EventSpec, FAR, HERE, recoveryGround } from "../../test-support";
 import { drizzleWaits } from "./drizzle-waits";
 
-/** A run a test adds: with the wait its step `s1` started, and whether that wait ended. */
 type Added = {
 	id: string;
 	projectId: "project-1" | "project-2";
@@ -12,7 +11,6 @@ type Added = {
 	woke?: boolean;
 };
 
-/** The log of an added run: started, its step `s1` started, and then its wait and its wake. */
 function logOf(added: Added): EventSpec[] {
 	const events: EventSpec[] = [
 		{

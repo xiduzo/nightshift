@@ -6,15 +6,8 @@ export type ReadHomeSecretValuesPorts = {
 	store: Pick<PersonalSecretStore, "values">;
 };
 
-/** The names whose values the Device asks for. */
 export type ReadHomeSecretValues = { names: readonly string[] };
 
-/**
- * Gives the values of these names of the calling Device's Person, as
- * their Home Host.
- *
- * A paired Device asks: the use case takes the Caller.
- */
 export const readHomeSecretValues =
 	(ports: ReadHomeSecretValuesPorts) =>
 	async (

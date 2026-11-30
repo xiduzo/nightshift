@@ -15,13 +15,6 @@ import { runQueries } from "@/features/runs/flows-port";
 import { missingDeviceMessage } from "../../draft";
 import { Field } from "../form";
 
-/**
- * The devices that run a flow's steps without a profile, first one first.
- * Each next device is a backup for one that is offline or cannot run a step.
- * A step with a profile runs on that profile's device, then on its backups. An empty list means
- * the Host. A development install shows only on itself, or when the flow
- * names it already.
- */
 export function FlowDevicesField({
 	flow,
 	projectId,

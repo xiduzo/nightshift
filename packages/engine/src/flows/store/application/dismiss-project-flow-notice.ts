@@ -5,7 +5,6 @@ export type DismissProjectFlowNoticePorts = {
 	projects: ProjectSpaces;
 };
 
-/** Removes a notice, on every Device of the Space. One that is gone already is no error. */
 export const dismissProjectFlowNotice =
 	(ports: DismissProjectFlowNoticePorts) =>
 	async (request: { projectId: string; noticeId: string }): Promise<void> => {

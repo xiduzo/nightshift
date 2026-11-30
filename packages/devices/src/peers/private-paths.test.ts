@@ -3,12 +3,6 @@ import { NIGHT_SHIFT } from "@nightshift/engine";
 import { createSandbox, type Sandbox } from "@nightshift/engine/testing";
 import { createPrivatePaths } from "./private-paths";
 
-/**
- * A run's worktree path shows only to the owner of the Device it is on.
- * The Space is kept here, so a Person is who they are; the registry is a
- * fake: `ada-laptop` is Ada's, `kim-pc` Kim's, `gone` unknown.
- */
-
 let sandbox: Sandbox;
 
 beforeEach(async () => {
@@ -60,7 +54,6 @@ describe("a run's worktree path", () => {
 			takeOverCommand: null,
 		});
 		expect(await shown(run("kim-pc"))).toEqual(run("kim-pc"));
-		// A summary without a take-over command gets none.
 		const { takeOverCommand: _, ...list } = run("ada-laptop");
 		expect(await shown(list)).toEqual({ ...list, worktreePath: "" });
 	});

@@ -37,15 +37,10 @@ export function FlowPage({
 }: {
 	projectId: string;
 	name: string;
-	/** The `chat` search value: opens the chat panel, or a chat about a run. */
 	chat?: string;
-	/** Drops `chat` from the address once the editor used it. */
 	onChatLinkUsed?: () => void;
-	/** The `revision` search value: opens the revisions with that one open. */
 	revision?: string;
-	/** Drops `revision` from the address once the editor used it. */
 	onRevisionLinkUsed?: () => void;
-	/** False for a Space viewer: My kits show this project only. */
 	canCopyKits?: boolean;
 }) {
 	const validName = flowNameSchema.safeParse(name).success;
@@ -53,7 +48,6 @@ export function FlowPage({
 	const loaded = useQuery({
 		...flowQueries.get(projectId, name),
 		enabled: validName,
-		// The editor owns the draft once it opens; a refetch must not reset it.
 		staleTime: Number.POSITIVE_INFINITY,
 		refetchOnWindowFocus: false,
 	});
@@ -107,7 +101,6 @@ export function FlowPage({
 	}
 
 	if (!loaded.data.flow && !startOver) {
-		// A save over it is refused: it stays for the Night Shift that made it.
 		const older = loaded.data.flowUnread === "older";
 		return (
 			<Shell crumbs={crumbs}>
@@ -189,7 +182,6 @@ export function FlowPage({
 	);
 }
 
-/** The page frame around a message: the header, then centred content. */
 function Shell({ crumbs, children }: { crumbs: Crumb[]; children: ReactNode }) {
 	return (
 		<>

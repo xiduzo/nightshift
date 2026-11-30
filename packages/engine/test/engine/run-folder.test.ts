@@ -19,13 +19,6 @@ import {
 	withDevice,
 } from "../../src/testing/test-support";
 
-/**
- * A run of a project without a folder (ADR 22), through the engine's
- * public interface: it works in a run folder of its own in the data
- * folder, empty at the start, with no branch and no base. Its steps on
- * other Devices are `@nightshift/devices`' tests (`placement.test.ts`).
- */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -34,7 +27,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** The folders the agent's sessions worked in. */
 let cwds: string[];
 
 function makeEngine(): SpaceEngine {
@@ -131,14 +123,12 @@ describe("a run of a project without a folder", () => {
 		});
 		const run = await finished(engine, started.id);
 		expect(run.status).toBe("finished");
-		// It started empty: `ls` printed nothing.
 		expect(String(run.steps[0]?.outputs.log_tail).trim().split("\n")).toEqual([
 			folder,
 			`${folder}||`,
 		]);
 		expect(existsSync(join(folder, "notes.txt"))).toBe(true);
 		expect(cwds).toEqual([folder]);
-		// The folder is logged once, on the run's Device, and nothing moves.
 		const types = (
 			await sandbox.db.select().from(event).orderBy(asc(event.seq))
 		).map((e) => e.type);
@@ -185,7 +175,6 @@ describe("a run of a project without a folder", () => {
 			},
 			{ label: "the Gate" },
 		);
-		// Someone removed the folder while the run waited.
 		await rm(started.worktreePath, { recursive: true });
 		const stepId = waiting.steps.find((s) => s.nodeId === "gate")?.id ?? "";
 		await engine.act(started.id, { kind: "answer", stepId, choice: "pass" });

@@ -10,9 +10,6 @@ import {
 } from "../adapters/out/in-memory-neighbours";
 import { markRunUseful } from "./mark-run-useful";
 
-/** Whether a run was useful, on in-memory adapters. */
-
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,

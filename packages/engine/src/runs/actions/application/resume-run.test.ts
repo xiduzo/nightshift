@@ -13,9 +13,6 @@ import {
 } from "../adapters/out/in-memory-neighbours";
 import { resumeRun } from "./resume-run";
 
-/** A resume, on in-memory adapters. */
-
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,
@@ -28,7 +25,6 @@ function setup() {
 }
 
 const stopped = endedIn("agent");
-/** A run that stopped in a Command: no agent waits. */
 const inCommand = endedIn("command");
 const NO_AGENT =
 	"No agent waits for a prompt in this run now. To continue the run, remove the prompt.";
@@ -84,7 +80,6 @@ describe("a prompt that no agent waits for", () => {
 		expect((refused as RunRefusal).rule).toBe("not-now");
 		expect((refused as RunRefusal).message).toBe(NO_AGENT);
 		expect(ports.turns.taken).toEqual([]);
-		// Without a prompt, the run continues.
 		await resume(ADA, { runId: "run-1" });
 		expect(ports.turns.taken).toHaveLength(1);
 	});
@@ -137,7 +132,6 @@ describe("a resume of a run another Device walks", () => {
 				personId: ADA.personId,
 			},
 		]);
-		// One is on its way: a second is refused before it travels.
 		const refused = await refusalOf(resume(ADA, { runId: "run-1" }));
 		expect((refused as RunRefusal).rule).toBe("not-now");
 		expect((refused as RunRefusal).message).toBe(

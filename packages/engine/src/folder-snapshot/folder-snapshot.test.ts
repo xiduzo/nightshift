@@ -12,13 +12,6 @@ import { dirname, join } from "node:path";
 import { sha256Of } from "../archive/space-archive";
 import { type FileStamp, snapshotFolder } from "./folder-snapshot";
 
-/**
- * One look at a folder: what it counts, what differs from a caller's own
- * record, and a file's hash. Which paths the knowledge counts is in
- * `knowledge/knowledge-paths.test.ts`.
- */
-
-/** Every path counts, and a person or an agent reads each one. */
 const every = { counts: () => true, readable: () => true };
 
 let dir: string;
@@ -36,7 +29,6 @@ const put = async (path: string, text: string, at?: number) => {
 };
 const paths = (files: readonly { path: string }[]) => files.map((f) => f.path);
 
-/** A caller's record of the files as the snapshot has them now. */
 const recordOf = (
 	files: readonly { path: string; size: number; changedAt: number }[],
 ) =>
@@ -79,7 +71,6 @@ describe("what changed since a caller's record", () => {
 		await put("went.md", "went", at);
 		const base = recordOf((await snapshotFolder(dir, every)).files);
 
-		// Another size at the same time is a change too.
 		await put("size.md", "12345", at);
 		await put("time.md", "time", at + 1000);
 		await put("new.md", "new", at);
@@ -128,7 +119,6 @@ describe("a file's hash", () => {
 		expect(await snapshot.sha256("a.md")).toBe(expected);
 		await put("a.md", "second");
 		expect(await snapshot.sha256("a.md")).toBe(expected);
-		// A new look reads it again.
 		expect(await (await snapshotFolder(dir, every)).sha256("a.md")).toBe(
 			sha256Of(new TextEncoder().encode("second")),
 		);

@@ -1,13 +1,8 @@
 import type { TranscriptEntry, WorktreeChangesEvent } from "../types";
 import { type ChangedFile, changedFiles } from "./changed-files";
 
-/**
- * What each step of a run changed in the run's copy of the project, by
- * step id: its last `worktree-changes`, as its transcript carries it.
- */
 export type StepChanges = ReadonlyMap<string, WorktreeChangesEvent>;
 
-/** The last `worktree-changes` of `entries`: what the step changed, the latest count. */
 export function lastWorktreeChanges(
 	entries: readonly Pick<TranscriptEntry, "event">[],
 ): WorktreeChangesEvent | undefined {
@@ -18,11 +13,6 @@ export function lastWorktreeChanges(
 	return undefined;
 }
 
-/**
- * Lays transcript entries over what each step changed: a newer
- * `worktree-changes` of a step takes the place of the one before. Returns
- * the same map when nothing changed.
- */
 export function applyStepChanges(
 	kept: StepChanges,
 	entries: readonly Pick<TranscriptEntry, "stepId" | "event">[],
@@ -36,22 +26,15 @@ export function applyStepChanges(
 	return next ?? kept;
 }
 
-/** The files one step changed, with the lines added and removed over all of them. */
 export type StepChangedFiles = {
 	stepId: string;
 	files: ChangedFile[];
 	added: number;
 	removed: number;
-	/** Files left out of the list because it was too long. */
 	omitted: number;
-	/** Other steps ran at the same time: the list can hold their changes. */
 	overlapped: boolean;
 };
 
-/**
- * The files each step changed, in the order of `stepIds`. A step that
- * changed nothing is left out. No diffs: a glance, with line counts.
- */
 export function stepChangedFiles(
 	changes: StepChanges,
 	stepIds: readonly string[],
@@ -75,7 +58,6 @@ export function stepChangedFiles(
 	return groups;
 }
 
-/** "+12 −3": the lines of a change. Nothing for a file without line counts (a binary file). */
 export function linesLabel(
 	lines: { added: number; removed: number } | undefined,
 ): string | null {

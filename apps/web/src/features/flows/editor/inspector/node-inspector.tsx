@@ -1,8 +1,3 @@
-/**
- * The inspector of the selected node. It shows what every node has (id,
- * label, device, limits) and hands the rest to the fields of the node's type,
- * one file per type in this folder.
- */
 import {
 	type CallEach,
 	type Flow,
@@ -65,28 +60,19 @@ export function NodeInspector({
 	projectId: string;
 	flow: Flow;
 	node: FlowNode;
-	/** The daemon's connections, for an Agent or Tool node; undefined while they load. */
 	connections?: readonly DaemonConnection[];
-	/** Subflow nodes: the project's flows and the actions on them. */
 	calledFlows: CalledFlowSupport;
 	onChange: (change: (node: FlowNode) => FlowNode) => void;
-	/** Returns an error message when the new id is taken. */
 	onRename: (id: string) => string | null;
-	/** Renames a Decision option, Agent outcome or Command exit and moves its edges along. */
 	onRenameOutcome: (index: number, name: string) => string | null;
-	/** Removes a Decision option, Agent outcome or Command exit and drops its edges. */
 	onRemoveOutcome: (index: number) => void;
-	/** Gives an Agent node its own outcomes, or back the standard ones; drops edges that no longer fit. */
 	onSetAgentOutcomes: (outcomes: NodeOption[] | undefined) => void;
-	/** Makes a Call node run once per item (`each`) or once; drops edges that no longer fit. */
 	onSetCallEach: (each: CallEach | undefined) => void;
 	onSetStart: () => void;
 	onDelete: () => void;
 }) {
 	const id = useId();
 	const isStart = flow.start === node.id;
-	// The devices this node may name, as the Host says. A node with a
-	// profile runs on the profile's device and names none of its own.
 	const named = "profile" in node ? node.profile : undefined;
 	const onDevice = runsOnDevice(node) && named === undefined;
 	const nodeDevices = useQuery({
@@ -163,7 +149,6 @@ export function NodeInspector({
 			</div>
 
 			<InspectorTabs>
-				{/* First on the Results tab: what the node gave in the last run. */}
 				<LastOutputSection node={node} />
 
 				{node.type === "agent" ? (
@@ -390,7 +375,6 @@ export function NodeInspector({
 					</InspectorSection>
 				) : null}
 
-				{/* A Gate (a Decision decided by you) has a deadline instead of limits; an End, a Join, a Since last run and a Convert take no time (a Convert has its own size limit); a Lease waits as long as it says, and a Service as its ready check says. */}
 				{(node.type === "decision" && node.by === "person") ||
 				node.type === "end" ||
 				node.type === "convert" ||
@@ -459,10 +443,6 @@ export function NodeInspector({
 	);
 }
 
-/**
- * The node's id, in the header. Commits on blur or Enter, so the edges
- * follow one rename and not every keystroke.
- */
 function IdField({
 	id,
 	nodeId,

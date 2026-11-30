@@ -6,17 +6,11 @@ import type {
 import type { registerTarget } from "./register-target";
 
 export type RegisterScreenPorts = {
-	/** The slice's own registration of a target: it checks the screen. */
 	registerTarget: ReturnType<typeof registerTarget>;
 };
 
-/** The screen, and the session that registers it (null: none). */
 export type RegisterScreen = { screen: TargetInput; sessionId: string | null };
 
-/**
- * Registers a screen for the Person who asks. No role applies, and nobody
- * registers a screen for another Person.
- */
 export const registerScreen =
 	(ports: RegisterScreenPorts) =>
 	async (

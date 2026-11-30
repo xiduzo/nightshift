@@ -1,14 +1,3 @@
-/**
- * A fake MCP server on stdio, for the MCP client and Tool node tests. It
- * speaks the real protocol through `@modelcontextprotocol/server`. Its tools
- * cover what a Tool node must handle: structured content, text that is
- * JSON, plain text, an `isError` result, typed arguments echoed back with
- * their types, and a slow answer.
- *
- * `FAKE_MCP_TOKEN`: when set, the `whoami` tool returns it, so a test can
- * see that a `${NAME}` secret reached the server's environment.
- */
-
 import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";

@@ -8,7 +8,6 @@ import { AddSourceButton, KnowledgeSection, useKnowledge } from "../layout";
 import { KnowledgeSearch } from "../search";
 import { FolderBrowser } from "./folder-browser";
 
-/** Every file agents can read: the search on top, then the files by folder. */
 export function KnowledgeFilesPage() {
 	const { projectId, knowledge, openFile } = useKnowledge();
 	const { files, tooLarge } = knowledge;

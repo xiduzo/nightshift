@@ -12,23 +12,11 @@ function icon(Icon: LucideIcon) {
 	);
 }
 
-/**
- * The two tabs on Android: the JavaScript tab bar with lucide icons. The
- * native tabs of Android need `expo-symbols` or drawables for their icons,
- * which this app does not ship. Each tab is a stack with its own native
- * header (`TabStack`), which keeps the page below the status bar.
- */
-/** The tab bar without the system inset, in dp. */
 const BAR_HEIGHT = 64;
 
-/**
- * The accessory (what waits, and Send) floats 12 dp above the tab bar,
- * as a Material floating toolbar.
- */
 export function TabBar({ waiting, needsLabel, accessory }: TabBarProps) {
 	const { colors } = useThemeColors();
 	const insets = useSafeAreaInsets();
-	// A known height, so the accessory can float just above the bar.
 	const barHeight = BAR_HEIGHT + insets.bottom;
 	return (
 		<View style={{ flex: 1 }}>

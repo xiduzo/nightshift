@@ -15,11 +15,6 @@ import { LargerTextarea } from "@/shared/larger-window";
 import { GateDeadline } from "./gate-deadline";
 import { useResolveGate } from "./use-resolve-gate";
 
-/**
- * Answers an open Gate: an optional note, then one button per choice. A click
- * on a choice sends it, and the run walks on along that choice's edge. The
- * Gate of an agent that asks has a choice that needs the note: its answer.
- */
 export function GateAnswer({
 	runId,
 	stepId,
@@ -34,11 +29,8 @@ export function GateAnswer({
 	stepId: string;
 	nodeId: string;
 	choices: GateChoice[];
-	/** What Night Shift picks when nobody answers in time. */
 	deadline?: OpenGate["deadline"];
-	/** Named in the confirmation toast. */
 	runTitle?: string;
-	/** The device that runs the run, when it is not this computer: the answer goes to it. */
 	walkerName?: string;
 	className?: string;
 }) {
@@ -50,7 +42,6 @@ export function GateAnswer({
 	});
 
 	const empty = note.trim() === "";
-	// An agent that asks goes on with the note: its answer needs one.
 	const answersAgent = choices.some((choice) => choice.needsNote);
 
 	const answer = (choice: string) => {

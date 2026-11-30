@@ -2,18 +2,10 @@ import type { DeviceDocuments } from "./ports";
 
 export type KeepDeviceCopiesPorts<Doc> = {
 	documents: DeviceDocuments<Doc>;
-	/** This computer's Device id: its own document is never a copy. */
 	selfId: string;
-	/** The names the Host gave, for a Device that reports none itself. Shared with the reads of the copies. */
 	named: Map<string, string>;
 };
 
-/**
- * Keeps a copy of each of these Devices' documents, and drops the copies
- * of every other Device: what the home Host lists, with the name it knows
- * each by. Answers the documents to sync, under their Device document
- * names, by Device id.
- */
 export const keepDeviceCopies =
 	<Doc>(ports: KeepDeviceCopiesPorts<Doc>) =>
 	async (

@@ -16,14 +16,8 @@ export type DefineProjectWithoutFolderPorts = {
 	ids: NewIds;
 };
 
-/** The Space, and the name of the new project. */
 export type DefineProjectWithoutFolder = { spaceId: string; name: string };
 
-/**
- * Defines a new project without a folder in the Space's document, which
- * this Replica keeps: on a Host, for a Device that asks it. Each call adds
- * another project: a name may repeat.
- */
 export const defineProjectWithoutFolder =
 	(ports: DefineProjectWithoutFolderPorts) =>
 	async (

@@ -5,10 +5,6 @@ import {
 	inMemoryProjectRuns,
 } from "./adapters/out/in-memory-neighbours";
 
-/**
- * Every port of the catalog, with the shared ones of `keep` over a database
- * in memory: where each use-case test starts. `person-ada` is an admin of the Spaces `s1`, `s2` and `team`.
- */
 export async function catalogPorts() {
 	const access = inMemoryAccess();
 	for (const spaceId of ["s1", "s2", "team"]) {

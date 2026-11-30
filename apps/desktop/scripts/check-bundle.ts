@@ -1,28 +1,8 @@
-/**
- * Checks the main-process bundle in each built app archive
- * (`artifacts/*.tar.zst`) before the release workflow uploads it.
- *
- * Code that Night Shift loads later (`await import(...)`) is a namespace
- * object in the bundle: `__export(exports_x, { name: () => binding })`. The
- * 2026-11-17 nightly left modules out of such a namespace: its getters
- * named bindings that the bundle did not declare. The app started, but
- * every agent session ended with `ReferenceError: withSandbox is not
- * defined`. This check fails the build when a getter of a lazily loaded
- * namespace names a binding that the bundle does not declare.
- *
- * Usage: bun scripts/check-bundle.ts [artifacts folder]
- */
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const folder = process.argv[2] ?? join(import.meta.dir, "../artifacts");
 
-/**
- * Exports known to dangle in every build, by export name. Bun renames these
- * bindings of better-auth's organization plugin, which `@better-auth/api-key`
- * loads only to check a key that an organization owns. Device keys belong
- * to a user, so Night Shift never runs that path.
- */
 const KNOWN_DANGLING = new Set([
 	"parseRoles",
 	"hasPermission",
@@ -45,7 +25,6 @@ function regexName(name: string): string {
 	return name.replace(/\$/g, "\\$");
 }
 
-/** The getters of lazily loaded namespaces whose binding is not declared. */
 function danglingGetters(bundle: string): string[] {
 	const lazy = new Set(
 		[

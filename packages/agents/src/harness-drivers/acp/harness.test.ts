@@ -95,11 +95,9 @@ describe("acpHarness", () => {
 			"--model",
 			"gpt-5",
 		]);
-		// The user's own login: no ACP authenticate.
 		expect(entry(lines, "authenticate")).toBeUndefined();
 		expect(entry(lines, "session")?.mcp).toEqual(["tanstack"]);
 		expect(entry(lines, "report")).toEqual({ type: "report", isError: false });
-		// The sandbox marker does not stay in the worktree.
 		expect(await readdir(cwd)).toEqual([]);
 	});
 
@@ -209,7 +207,6 @@ describe("acpHarness", () => {
 				content: { type: "text", text },
 			},
 		});
-		// Copilot's words, from a live session.
 		expect(
 			observeAcpEvent(
 				{},
@@ -295,7 +292,6 @@ describe("observeAcpEvent", () => {
 	});
 });
 
-/** An agent that takes its model over ACP, as pi does (pi-acp) and OpenCode 2.x. */
 const bySession: AcpAgent = {
 	label: "Fake agent",
 	args: () => ["--stdio"],
@@ -383,7 +379,6 @@ describe("an agent that takes its model over ACP", () => {
 		});
 		expect(entry(await logged(), "session")?.mcp).toEqual([]);
 
-		// pi and other agents without MCP: no knowledge tools, and no word of them.
 		await rm(log, { force: true });
 		await runAgent(noMcp, "options", {
 			model: "default",
@@ -438,7 +433,6 @@ describe("customAcpHarness", () => {
 	});
 
 	test("an env that cannot be read ends the session with its reason", async () => {
-		// The daemon refuses with words for the person (a secret that is not saved).
 		const harness = await custom(async () => {
 			throw new Refusal("invalid", "Goose needs the secret GOOSE_API_KEY.");
 		});

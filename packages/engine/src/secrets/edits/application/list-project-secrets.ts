@@ -14,15 +14,8 @@ export type ListProjectSecretsPorts = {
 	known: Pick<KnownSecrets, "projectNamesOf">;
 };
 
-/** The Project. */
 export type ListProjectSecrets = { project: ProjectRef };
 
-/**
- * The secrets of a Project, as the Person who asks may see them: names,
- * when each was set and by whom. This computer remembers the names, to fail
- * closed while they cannot be read. Throws when they cannot be read now. A
- * Member of the Space may, whatever the role.
- */
 export const listProjectSecrets =
 	(ports: ListProjectSecretsPorts) =>
 	async (

@@ -1,9 +1,3 @@
-/**
- * The Space archive: what a Replica keeps of each Space for the other
- * Replicas, run walk files and knowledge content by hash, here and at the
- * Space's Host.
- */
-
 export {
 	type ArchiveHost,
 	type ArchiveRef,

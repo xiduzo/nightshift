@@ -34,28 +34,6 @@ import {
 	type StepHandle,
 } from "../../step";
 
-/**
- * The Web request node: one HTTP request from the step's Device
- * (`Device.request`), with no shell and no project folder. The engine
- * renders the node's text into parts: each `${NAME}` of the node's own
- * text is a secret part, which the Device fills in; every other piece has
- * its templates rendered and stays text, so a `${NAME}` that a template
- * renders is never filled. The Device checks the addresses, follows
- * redirects, keeps at most `maxBytes` and masks the secrets in the answer.
- *
- * `pass` on 2xx, `fail` on any other answer, on an answer that is too
- * large or on a redirect that goes wrong. A 429 waits as a usage limit
- * does, until the `Retry-After` the server sends. A 5xx, a server that
- * cannot be reached or does not answer in time waits as the network does;
- * the run policy's grace bounds both. Outputs: `status`, `headers`, `body`
- * (JSON when the server says JSON, else text) and `visit`. The body of a
- * 2xx answer that does not match the node's `output` schema errors the
- * step when a person wrote or confirmed the schema, and warns when Night
- * Shift inferred it (`outputVerdict`).
- *
- * Every visit is new (`RESUME_RULES.fresh`); a step that waits continues
- * and asks again.
- */
 export function webRequestNode(
 	node: WebRequestNode,
 	ctx: StepContext,
@@ -67,10 +45,6 @@ export function webRequestNode(
 		});
 }
 
-/**
- * The Web request kind. A wait node for its policy waits (a 429, a server
- * that is down), the Device only, and a Device that sends web requests.
- */
 export const WEB_REQUEST: NodeKind<WebRequestNode> = {
 	...PLAIN_KIND,
 	type: "web-request",
@@ -80,7 +54,6 @@ export const WEB_REQUEST: NodeKind<WebRequestNode> = {
 	resumeRules: () => RESUME_RULES.fresh,
 };
 
-/** A node's own text as parts: `${NAME}` a secret, every other piece with its templates rendered. */
 export function requestText(
 	text: string,
 	tctx: TemplateContext,
@@ -100,7 +73,6 @@ function fieldsOf(
 	}));
 }
 
-/** The request of a node, rendered. Throws for a JSON body that is not valid. */
 export function webRequestOf(
 	node: WebRequestNode,
 	tctx: TemplateContext,
@@ -144,7 +116,6 @@ export function webRequestOf(
 	};
 }
 
-/** The GET of a Wait for a URL, rendered. */
 export function urlWaitRequest(
 	url: string,
 	headers: Record<string, string> | undefined,
@@ -161,12 +132,6 @@ export function urlWaitRequest(
 	};
 }
 
-/**
- * A JSON body as parts. Its strings are templates: one that is a single
- * reference keeps its JSON value, any other renders as text. A string
- * with a `${NAME}` stays a string, the secret escaped inside it. A body
- * that is one reference sends that value.
- */
 export function jsonBody(value: string, tctx: TemplateContext): RequestPart[] {
 	const text = value.trim();
 	let parsed: JsonValue;
@@ -232,14 +197,12 @@ export function jsonBody(value: string, tctx: TemplateContext): RequestPart[] {
 	return parts;
 }
 
-/** A request text as a person may see it: each secret as `${NAME}`, never its value. */
 export function shownText(text: RequestText): string {
 	return text
 		.map((part) => ("text" in part ? part.text : `\${${part.secret}}`))
 		.join("");
 }
 
-/** The URL of a request as the transcript shows it, with its query. */
 export function shownUrl(input: WebRequestInput): string {
 	const query = (input.query ?? [])
 		.map(
@@ -253,10 +216,6 @@ export function shownUrl(input: WebRequestInput): string {
 	return whole.length > 2000 ? `${whole.slice(0, 1999)}…` : whole;
 }
 
-/**
- * When a 429 says to ask again: `Retry-After` in seconds or as a date.
- * Null when it says neither.
- */
 export function retryAfterOf(
 	value: string | undefined,
 	now: number,
@@ -268,7 +227,6 @@ export function retryAfterOf(
 	return Number.isNaN(at) ? null : at;
 }
 
-/** The status line of an answer: "404 Not Found". */
 export function statusLine(
 	response: Pick<WebResponse, "status" | "statusText">,
 ): string {
@@ -352,9 +310,6 @@ async function sendWebRequest(
 		body: response.body,
 	};
 	const ok = response.status >= 200 && response.status < 300;
-	// The `output` schema types the body of a 2xx answer: one a person
-	// wrote or confirmed errors the step on a mismatch, an inferred one
-	// warns. Another answer is not checked.
 	if (ok) {
 		const verdict = outputVerdict(node, response.body);
 		if (verdict.kind === "broken") {

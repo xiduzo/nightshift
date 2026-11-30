@@ -6,12 +6,6 @@ import { drizzleLocalPersonStore } from "./adapters/out/drizzle-local-person-sto
 import { drizzlePersonalSpaceStore } from "./adapters/out/drizzle-personal-space-store";
 import type { RowBatch } from "./domain/personal-space";
 
-/**
- * The ports of personal over a database in memory, the rows a test puts on
- * it, and how a row batch runs on it.
- */
-
-/** What a test puts on a Replica before it asks a store. */
 export type PersonalSeed = {
 	person(person: {
 		id: string;
@@ -33,7 +27,6 @@ export type PersonalSeed = {
 	}): Promise<void>;
 };
 
-/** Puts rows on the database. */
 export function drizzlePersonalSeed(db: Database): PersonalSeed {
 	return {
 		async person(person) {
@@ -54,15 +47,10 @@ export function drizzlePersonalSeed(db: Database): PersonalSeed {
 	};
 }
 
-/** Runs a row batch of the drizzle adapter as one `db.batch`. */
 export async function runBatch(db: Database, rows: RowBatch): Promise<void> {
 	await db.batch(rows as unknown as Parameters<Database["batch"]>[0]);
 }
 
-/**
- * Every port of the slice: the stores over one database in memory, and the
- * two use cases of other slices it calls, which record what they were asked.
- */
 export async function personalPorts() {
 	const db = await memoryDb();
 	const claimed: string[] = [];
@@ -70,7 +58,6 @@ export async function personalPorts() {
 	return {
 		...drizzlePersonalSeed(db),
 		run: (rows: RowBatch) => runBatch(db, rows),
-		/** The rows of this Replica, as a test compares them. */
 		persons: () =>
 			db
 				.select({
@@ -99,7 +86,6 @@ export async function personalPorts() {
 					role: member.role,
 				})
 				.from(member),
-		/** The Persons `claimHostAdmin` was asked for, in order. */
 		claimed,
 		newId: () => `id-${++ids}`,
 		accountName: () => "ada",

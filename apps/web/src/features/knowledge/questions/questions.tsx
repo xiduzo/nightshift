@@ -35,10 +35,8 @@ import { KnowledgeSection, useKnowledge } from "../layout";
 import { knowledgeMutations, knowledgeQueries } from "../queries";
 import { SearchEvaluation } from "./evaluation";
 
-/** The files a search found that the table shows, best first. */
 const SHOWN_HITS = 3;
 
-/** What agents searched for, and the mark that tests search. */
 export function KnowledgeQuestionsPage() {
 	const { projectId, knowledge } = useKnowledge();
 	const mayChange = knowledge.can.startRuns;
@@ -60,21 +58,13 @@ export function KnowledgeQuestionsPage() {
 	);
 }
 
-/**
- * "Questions agents asked": what agents searched for in the knowledge,
- * and what they found. A person marks the file that answers a question:
- * the question joins the project's question set, which the evaluation
- * runs.
- */
 function AskedQuestions({
 	projectId,
 	files,
 	mayChange,
 }: {
 	projectId: string;
-	/** Every file of the knowledge, by path: what can answer. */
 	files: string[];
-	/** The person may mark questions and turn search by meaning on or off. */
 	mayChange: boolean;
 }) {
 	const questions = useQuery(knowledgeQueries.questions(projectId));
@@ -160,13 +150,11 @@ function AskedQuestions({
 
 type Hit = { path: string; found: ("words" | "meaning")[] };
 
-/** The files a question found first, then every other file. */
 function choicesFor(hits: readonly Hit[], files: readonly string[]): string[] {
 	const found = hits.map((hit) => hit.path).filter((p) => files.includes(p));
 	return [...new Set([...found, ...files])];
 }
 
-/** The first files a search found, and which it found only by meaning. */
 function FoundFiles({ hits }: { hits: readonly Hit[] }) {
 	if (hits.length === 0) {
 		return <span className="text-sm text-muted-foreground">Nothing</span>;
@@ -189,7 +177,6 @@ function FoundFiles({ hits }: { hits: readonly Hit[] }) {
 	);
 }
 
-/** The file that answers a question: a choice, or the marked file and a way to take it out. */
 function Answer({
 	projectId,
 	query,

@@ -12,12 +12,10 @@ import { inMemoryDatabaseCopy } from "./in-memory-database-copy";
 
 export { inMemoryDatabaseCopy };
 
-/** A batch of a twin: its changes land when it runs, as rows do. */
 export function inMemoryBatch(...changes: (() => void)[]): RowBatch {
 	return changes as unknown as RowBatch;
 }
 
-/** Splits a batch: the changes of the twins, and the statements of the database. */
 export function splitBatch(batch: RowBatch) {
 	const items = batch as unknown as unknown[];
 	const isChange = (item: unknown): item is () => void =>
@@ -28,7 +26,6 @@ export function splitBatch(batch: RowBatch) {
 	};
 }
 
-/** The Person's personal Space, and the Space rows that exist. */
 export function inMemoryPersonalSpaces(
 	state: { personalId?: string | null; existing?: Set<string> } = {},
 ): PersonalSpaces & {

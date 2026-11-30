@@ -30,16 +30,9 @@ import { CreateSpaceDialog } from "./create-space-dialog";
 import { spaceMutations, spaceQueries } from "./queries";
 import { useSpaceChanged } from "./space-tabs";
 
-/** The personal Space always reads "Personal", whatever it is called. */
 const spaceName = (space: { name: string; personal: boolean }) =>
 	space.personal ? "Personal" : space.name;
 
-/**
- * The Space switcher, after the team switcher of the shadcn `sidebar-07`
- * block: the Space you work in, and the others you are a member of, the
- * personal one first. Switching shows that Space's projects, runs and Gates.
- * "Create Space" makes a new one, with you as its owner.
- */
 export function SpaceSwitcher() {
 	const { isMobile } = useSidebar();
 	const navigate = useNavigate();
@@ -52,7 +45,6 @@ export function SpaceSwitcher() {
 	const switchSpace = useMutation(
 		spaceMutations.switch({
 			onSuccess: async () => {
-				// Every page shows the new Space: its projects, runs and Gates.
 				await navigate({ to: "/" });
 				await spaceChanged();
 			},
@@ -75,7 +67,6 @@ export function SpaceSwitcher() {
 							/>
 						}
 					>
-						{/* `!` beats the menu button's `[&_svg]:size-4`. */}
 						<Logo className="size-8!" />
 						<div className="grid flex-1 text-left text-sm leading-tight">
 							<span className="truncate font-semibold">

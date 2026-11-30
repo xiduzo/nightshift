@@ -1,5 +1,3 @@
-/** Profiles: an Agent Profile (a harness, a model and its tools) or a Model Profile (a decider and its model) under one name, on a computer. */
-
 export {
 	type AgentChoice,
 	agentKey,

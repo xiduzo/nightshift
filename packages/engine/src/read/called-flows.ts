@@ -1,36 +1,18 @@
 import type { Flow } from "@nightshift/flows";
 
-/** What the walk reads of a step: its node, and the Call step it ran under. */
 type ScopedStep = {
 	id: string;
 	nodeId: string;
 	scope: { parentStepId: string } | null;
 };
 
-/** The run's copies of its flows: its own, and each flow it can call, by name. */
 type FlowCopies = { flow: Flow; calledFlows: Record<string, Flow> };
 
-/** The called flows of a run's steps (`calledFlows`). */
 type CalledFlows<S> = {
-	/**
-	 * The called flow the step ran in: the flow its Call step calls. Null
-	 * for a step of the run's own flow, and for one whose Call is unknown.
-	 */
 	ranIn(step: S): string | null;
-	/**
-	 * The flow a Call step calls: the one its node names, in the flow the
-	 * step ran in. Null for any other step, or a node the copy lacks.
-	 */
 	calls(step: S): string | null;
 };
 
-/**
- * The called flows of a run's steps, from the run's copies of its flows.
- * `logged`: the name the log gave a Call step (`FlowCalled`), read before
- * the copies. `copies` is read only when a name is not logged, so a caller
- * may parse them on the first call. Each answer is kept, and a loop of
- * scopes ends with null.
- */
 export function calledFlows<S extends ScopedStep>(
 	steps: readonly S[],
 	copies: () => FlowCopies,
@@ -42,7 +24,6 @@ export function calledFlows<S extends ScopedStep>(
 	const parentOf = (step: S) =>
 		step.scope ? byId.get(step.scope.parentStepId) : undefined;
 
-	/** The copy of the flow the step's node is in. Undefined when it is not known. */
 	const holder = (step: S): Flow | undefined => {
 		if (step.scope === null) return copies().flow;
 		const parent = parentOf(step);

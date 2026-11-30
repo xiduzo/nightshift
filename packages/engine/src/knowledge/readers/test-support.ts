@@ -4,11 +4,6 @@ import { inMemoryKnowledgeDocuments } from "../sync/adapters/out/in-memory-knowl
 import type { ReaderSecret } from "./domain/reader-choice";
 import { type PageReaders, wireReaders } from "./wire";
 
-/**
- * The page readers as the tests of a whole module build them: a setting per
- * project, and no person who chooses one. Bound as `wireReaders` binds them.
- * Test code.
- */
 export function createPageReaders(deps: {
 	dataDir: string;
 	setting(projectId: string): Promise<PageReaderSetting>;

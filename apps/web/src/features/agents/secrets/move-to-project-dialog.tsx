@@ -33,22 +33,12 @@ import { projectQueries } from "@/features/projects";
 import { projectSecretMutations } from "../queries";
 import type { SecretScope } from "./secret-parts";
 
-/**
- * Where a secret moves into a project from: a scope of this computer's
- * owner, or another of their devices, which moves its own value.
- */
 export type MoveSource =
 	| { scope: SecretScope }
 	| { deviceId: string; deviceName: string };
 
-/** A saved secret to move, and where it is now. */
 export type MoveTarget = { name: string; from: MoveSource };
 
-/**
- * Moves a saved secret into a project of the Space you work in (ADR 13):
- * Night Shift saves it as the project's, then removes the old copy. You
- * never type it again. The success toast opens the project's Secrets page.
- */
 export function MoveToProjectDialog({
 	target,
 	onOpenChange,
@@ -56,7 +46,6 @@ export function MoveToProjectDialog({
 }: {
 	target: MoveTarget | null;
 	onOpenChange: (open: boolean) => void;
-	/** After the move, beside the lists this dialog refreshes. */
 	onMoved?: (target: MoveTarget) => void;
 }) {
 	return (

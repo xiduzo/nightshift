@@ -138,7 +138,6 @@ describe("nightshift flows' arguments", () => {
 	});
 });
 
-/** A flow file with an Agent on Claude Code with Sonnet, then one with Opus. */
 const FILE = JSON.stringify({
 	version: FLOW_VERSION,
 	start: "plan",
@@ -160,7 +159,6 @@ const PROFILES = [
 	{ id: "p3", name: "triage", decider: "ollama" },
 ];
 
-/** `nightshift flows import fix.json` with these arguments, against a fake Night Shift. */
 async function importWith(args: string[], profiles: unknown[] = PROFILES) {
 	const options = flowsOptions(["import", "fix.json", ...args], {}, "/w");
 	const imports: unknown[] = [];

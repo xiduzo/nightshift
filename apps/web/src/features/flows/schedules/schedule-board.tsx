@@ -52,7 +52,6 @@ import { ScheduleDialog } from "./schedule-dialog";
 import { ScheduleItem } from "./schedule-item";
 import { WebhookDialog } from "./webhook-deliveries";
 
-/** The schedule as the file holds it, without what the engine derived. */
 function plain(summary: ScheduleSummary): Schedule {
 	const {
 		nextAt: _next,
@@ -64,33 +63,20 @@ function plain(summary: ScheduleSummary): Schedule {
 	return schedule;
 }
 
-/** How many runs of each schedule its item shows. */
 const LAST_RUNS = 10;
-/** The project's newest runs, to find each schedule's last runs in. */
 const RECENT_RUNS = 200;
 
-/** The schedules of a project, as the Flows page shows and changes them. */
 export type ScheduleBoard = {
-	/** Whether the role of the person lets them change the schedules. */
 	mayChange: boolean;
-	/** Every schedule of the project. Empty while they load. */
 	schedules: ScheduleSummary[];
-	/** An item for each of `schedules`. `describe` says what one does, where the flow around it does not. */
 	items: (
 		schedules: readonly ScheduleSummary[],
 		describe?: (schedule: ScheduleSummary) => ReactNode,
 	) => ReactNode;
-	/** Opens the dialog for a new schedule of `flow`. */
 	add: (flow?: string) => void;
-	/** The dialogs to add, edit and remove one, and a webhook's address. */
 	dialogs: ReactNode;
 };
 
-/**
- * Reads and changes the project's schedules. All of them save as one
- * list, so pausing one also sends the others as they are. `showRuns`
- * reads the runs the items need, only while one shows.
- */
 export function useScheduleBoard(
 	projectId: string,
 	showRuns: boolean,
@@ -111,7 +97,6 @@ export function useScheduleBoard(
 		...runQueries.ofProject(projectId, RECENT_RUNS),
 		enabled: showRuns,
 	});
-	/** The computers each schedule's run needs. Empty while they load. */
 	const needs = (schedule: ScheduleSummary): Machine[] =>
 		machines
 			? neededMachines(
@@ -139,7 +124,6 @@ export function useScheduleBoard(
 
 	const saveAll = (next: Schedule[], onDone?: () => void) =>
 		save.mutate(
-			// A schedule's times are on the clock of the person who saves it.
 			{ projectId, schedules: next, timeZone: readerTimeZone() },
 			{ onSuccess: onDone },
 		);
@@ -253,10 +237,6 @@ export function useScheduleBoard(
 	};
 }
 
-/**
- * The schedules of one flow in a side panel: what starts it, and the
- * webhooks that wake its waiting runs. Add one at the bottom.
- */
 export function FlowSchedulesSheet({
 	flowName,
 	open,
@@ -303,7 +283,6 @@ export function FlowSchedulesSheet({
 						Add schedule
 					</Button>
 				</SheetFooter>
-				{/* Inside the panel, so its dialogs open on top of it. */}
 				{open ? board.dialogs : null}
 			</SheetContent>
 		</Sheet>

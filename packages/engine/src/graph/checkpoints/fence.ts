@@ -11,32 +11,6 @@ import type { Database } from "@nightshift/db";
 import type { RunLog } from "../../log";
 import { LibsqlSaver } from "./checkpointer";
 
-/**
- * The fence of one drive: the one check that keeps a drive a stop took the
- * run from out of the run's data.
- *
- * A stop does not wait for the drive to unwind (a harness that hangs, or a
- * process whose timers stopped, would hold it forever). It closes the
- * drive's fence and writes the run's end itself. A drive writes the run
- * only through its thread: the log (`StepContext.log`, which writes the
- * `step` and `agent_session` rows in one batch with the events that name
- * them) and the checkpoint saver (the thread's graph and every body graph
- * in it). All go through the fence, so
- * a drive that wakes later, or never, writes nothing more: no `StepEnded`,
- * no `RunEnded`, no edge, no step, no session row, no checkpoint. Its first
- * write throws `FencedError`, and the runner drops the drive quietly.
- *
- * A write that started before the fence closed is in flight: `close`
- * resolves once those settled, so the stop reads the log after them and
- * never ends a step twice. A write made inside another write of the same
- * fence is part of it. A row and the event that names it are one batch,
- * so a stop never lands between them.
- *
- * Transcript entries are not fenced: they are the harness's last words,
- * not facts of the run, and the harness was told to stop.
- */
-
-/** A write of a drive whose fence is closed. */
 export class FencedError extends Error {
 	constructor(runId: string) {
 		super(`The run ${runId} was stopped: this drive writes nothing more.`);
@@ -46,20 +20,13 @@ export class FencedError extends Error {
 
 export type Fence = {
 	readonly closed: boolean;
-	/**
-	 * Runs one write, or throws `FencedError` once the fence is closed. A
-	 * write inside `fn` is part of it: it runs even when the fence closed
-	 * meanwhile, and `close` waits for the whole.
-	 */
 	write<T>(fn: () => Promise<T>): Promise<T>;
-	/** Closes the fence. Resolves once the writes in flight settled. */
 	close(): Promise<void>;
 };
 
 export function createFence(runId: string): Fence {
 	let closed = false;
 	const inFlight = new Set<Promise<unknown>>();
-	/** Set inside a write of this fence. */
 	const writing = new AsyncLocalStorage<true>();
 	return {
 		get closed() {
@@ -81,7 +48,6 @@ export function createFence(runId: string): Fence {
 	};
 }
 
-/** The run log as one drive writes it: `append` goes through the fence. */
 export function fencedLog(log: RunLog, fence: Fence): RunLog {
 	return {
 		...log,
@@ -89,7 +55,6 @@ export function fencedLog(log: RunLog, fence: Fence): RunLog {
 	};
 }
 
-/** The checkpoint saver of one drive: every write goes through the fence. */
 export class FencedSaver extends LibsqlSaver {
 	constructor(
 		db: Database,

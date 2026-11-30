@@ -7,12 +7,6 @@ import type { RowBatch } from "../../../contract";
 import type { MoveStore } from "../../application/ports";
 import { spaceMoveBatch } from "./drizzle-move-batch";
 
-/**
- * The rows of a move over drizzle. `wireSpaceMove` builds it. The
- * statements that move the rows are `spaceMoveBatch`
- * (`drizzle-move-batch.ts`), and one `db.batch` runs them with the rows
- * of the packages above the engine and the caller's own.
- */
 export function drizzleMoveStore(db: Database): MoveStore {
 	return {
 		async runIds(spaceId, projectIds, walkerId) {
@@ -40,12 +34,10 @@ export function drizzleMoveStore(db: Database): MoveStore {
 		},
 
 		async batchOf(move) {
-			// The statements leave as the opaque batch the port names (G2).
 			return (await spaceMoveBatch(db, move)) as unknown as RowBatch;
 		},
 
 		emptied(spaceId) {
-			// `space_id` takes no null: a row that is left fails the batch.
 			return [
 				db
 					.update(project)

@@ -18,7 +18,6 @@ import { wireStore as createProjectFlows, type ProjectFlows } from "./store";
 import { mergeFlows } from "./transfer/application/merge-flows";
 import { planFlowMerge } from "./transfer/application/plan-flow-merge";
 
-/** The flows of the projects with the merge of Personal, as `wire-flows.ts` binds it. */
 type MergingFlows = ProjectFlows & {
 	planMerge(
 		source: string,
@@ -35,10 +34,8 @@ type MergingFlows = ProjectFlows & {
 let sandbox: Sandbox;
 let documents: FlowDocuments;
 let flows: MergingFlows;
-/** Whether the next change of the Host's current flows fails: what a crash in the middle leaves. */
 let crashNext = false;
 
-/** The flows over the documents, with a clock and a Project that is always there. */
 function flowsOn(over: FlowDocuments): MergingFlows {
 	const { merges, ...stored } = createProjectFlows({
 		documents: {
@@ -145,10 +142,8 @@ describe("the flows and schedules of a project", () => {
 	});
 });
 
-/** The Project of the Device's own Space, and the Project with its remote in the Host's. */
 const LOCAL_PROJECT = "p-local";
 const HOSTED = "p-hosted";
-/** A Person's id in the Device's own Space, and in the Host's. */
 const LOCAL = "ada-local";
 const HOSTED_PERSON = "ada-hosted";
 
@@ -175,7 +170,6 @@ async function promptOf(projectId: string, name: string) {
 	return node?.type === "agent" ? node.prompt : null;
 }
 
-/** The Host's Project has `triage`; the Device's has `triage` too, and `review`. */
 async function seed() {
 	await save(HOSTED, "triage", "Hosted triage", HOSTED_PERSON);
 	await save(LOCAL_PROJECT, "triage", "Local triage", LOCAL);
@@ -195,7 +189,6 @@ async function seed() {
 const merge = () =>
 	flows.merge(LOCAL_PROJECT, HOSTED, { persons: { [LOCAL]: HOSTED_PERSON } });
 
-/** The state of both of the Host's documents: what changed nothing leaves as it is. */
 async function stateOf(projectId: string) {
 	const { current, history } = await documents.open(projectId);
 	return [Y.encodeStateVector(current.doc), Y.encodeStateVector(history.doc)];
@@ -215,7 +208,6 @@ describe("the merge of one project's flows into another's", () => {
 		expect(await promptOf(HOSTED, "triage")).toBe("Hosted triage");
 		expect(await promptOf(HOSTED, "triage-2")).toBe("Local triage, again");
 		expect(await promptOf(HOSTED, "review")).toBe("Local review");
-		// The name is stored: it stays when the other flow goes.
 		await flows.remove(HOSTED, "triage");
 		expect(Object.keys(await flows.flows(HOSTED))).toEqual([
 			"review",
@@ -235,7 +227,6 @@ describe("the merge of one project's flows into another's", () => {
 			HOSTED_PERSON,
 		]);
 		expect(await flows.revisions(HOSTED, "triage")).toHaveLength(1);
-		// The flow reads with the revision it was saved as.
 		const source = (await flows.flows(HOSTED))["triage-2"];
 		expect(source && "json" in source ? source.revision : null).toBe(
 			before.at(-1)?.id,
@@ -265,7 +256,6 @@ describe("the merge of one project's flows into another's", () => {
 
 		expect(plan.flows).toEqual({});
 		expect(Object.keys(await flows.flows(HOSTED))).toEqual(["triage"]);
-		// The older reads: the Host's, with its one revision.
 		expect(await flows.revisions(HOSTED, "triage")).toEqual([
 			expect.objectContaining({ personId: HOSTED_PERSON }),
 		]);
@@ -300,7 +290,6 @@ describe("the merge of one project's flows into another's", () => {
 		await seed();
 		crashNext = true;
 		await expect(merge()).rejects.toThrow("Night Shift stopped.");
-		// The history merged, the flows did not.
 		expect(Object.keys(await flows.flows(HOSTED))).toEqual(["triage"]);
 
 		await merge();
@@ -359,7 +348,6 @@ describe("a merge apart", () => {
 	});
 
 	test("a copy that does not read goes along hidden, and takes no name of what comes later", async () => {
-		// Two Devices that made the same flow before they synced.
 		await flows.save("from", "build", called("Build"));
 		await flows.save("twin", "build", called("Build"));
 		const from = await documents.open("from");

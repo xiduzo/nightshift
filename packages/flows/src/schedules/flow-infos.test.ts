@@ -19,7 +19,6 @@ const unbounded = (): Flow => ({
 	edges: [{ id: "again", from: "agent", outcome: "fail", to: "agent" }],
 });
 
-/** A flow whose one node calls `quick`. */
 const caller = (): Flow =>
 	flowSchema.parse({
 		version: FLOW_VERSION,

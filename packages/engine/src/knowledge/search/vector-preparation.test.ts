@@ -9,19 +9,15 @@ import type { KnowledgeMeaning, KnowledgeMeaningReady } from "./domain/meaning";
 import { sectionId } from "./domain/sections";
 import { createVectorPreparation } from "./test-support";
 
-/** After a failed preparation, how long until the next try. */
 const RETRY_MS = 60_000;
 
-/** Embeddings a test holds and fails at will, to stand in a transition. */
 class HeldEmbeddings extends SynonymEmbeddings {
-	/** Calls to `embedDocuments` that throw before they embed, from the next on. */
 	failing: ((call: number) => boolean) | null = null;
 	calls = 0;
 	private held: Promise<void> | null = null;
 	private entered: (() => void) | null = null;
 	private release: (() => void) | null = null;
 
-	/** The next call to `embedDocuments` waits. Resolves when it arrives. */
 	hold(): { arrived: Promise<void>; release: () => void } {
 		const arrived = new Promise<void>((resolve) => {
 			this.entered = resolve;
@@ -67,7 +63,6 @@ const named = (name: string, with_ = embeddings): KnowledgeMeaning => ({
 	ready: async () => ready,
 });
 
-/** Puts a file of these sections in the store, as a refresh does. */
 function write(projectId: string, path: string, texts: string[], id = 1) {
 	const known = store.files(projectId).get(path);
 	store.writeFiles(projectId, [
@@ -210,7 +205,6 @@ describe("a project's state", () => {
 
 describe("a failed preparation", () => {
 	test("is kept and said, tries again only after the wait, and keeps what it embedded", async () => {
-		// More sections than one call to `index()` takes: the second call fails.
 		const sections = Array.from(
 			{ length: 40 },
 			(_, i) => `A car, number ${i}.`,
@@ -225,12 +219,10 @@ describe("a failed preparation", () => {
 		expect(kept).toBe(32);
 		expect(vectorsOf("p1").count()).toBe(32);
 
-		// Not yet: a request does nothing during the wait.
 		clock += RETRY_MS - 1;
 		preparation.request("p1");
 		expect(preparation.stateOf("p1")).toBe("failed");
 
-		// Changed sections do not skip the wait.
 		preparation.sectionsChanged("p1");
 		preparation.request("p1");
 		expect(preparation.stateOf("p1")).toBe("failed");
@@ -239,7 +231,6 @@ describe("a failed preparation", () => {
 		preparation.request("p1");
 		expect(preparation.stateOf("p1")).toBe("queued");
 		expect(await watch.settled("p1")).toBe("ready");
-		// Only what the failure left: the rest is not embedded twice.
 		expect(embeddings.embedded).toBe(40);
 		expect(vectorsOf("p1").count()).toBe(40);
 	});
@@ -309,7 +300,6 @@ describe("a model change during a preparation", () => {
 		preparation.request("p1");
 		await held.arrived;
 
-		// A search asks for the other model while the first one embeds.
 		const other = new HeldEmbeddings();
 		model = named("other-model", other);
 		vectorsOf("p1");
@@ -338,7 +328,6 @@ describe("a model change during a preparation", () => {
 		expect(preparation.stateOf("p2")).toBe("idle");
 		preparation.request("p1");
 		await watch.settled("p1");
-		// The other project costs nothing until someone looks at it.
 		expect(embeddings.embedded).toBe(1);
 		expect(preparation.stateOf("p2")).toBe("idle");
 	});
@@ -352,7 +341,6 @@ describe("the setting", () => {
 		preparation.request("p1");
 		preparation.request("p2");
 		await held.arrived;
-		// Turned off while it waits behind the other project.
 		setting = false;
 		held.release();
 		expect(await watch.settled("p2")).toBe("idle");

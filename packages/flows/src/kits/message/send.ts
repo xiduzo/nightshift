@@ -1,13 +1,5 @@
 import type { FlowInput } from "../../flow";
 
-/**
- * `kit:message/send`: sends one message to an incoming webhook, whose
- * address a secret holds: a chat, or any other service that takes one. No
- * shell and no CLI: a Value by rule builds the body, and a Web request
- * sends it. The format names no service: `json` puts the message in one
- * field of a JSON object (`field`), `plain` sends it as plain text. The
- * user guide gives the settings of common services.
- */
 export const messageSendKit: FlowInput = {
 	version: 9,
 	description:

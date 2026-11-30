@@ -15,8 +15,6 @@ const context: SubflowCopyContext = {
 	},
 };
 
-// One sample per code. The mapped types fail the type check when the
-// planner gains a code that has no sample here.
 const changes: {
 	[C in SubflowChange["code"]]: Extract<SubflowChange, { code: C }>;
 } = {
@@ -150,7 +148,6 @@ const blockers: {
 	},
 };
 
-/** Things the person must not see: internals, contractions, semicolons. */
 const NOT_SHOWN = [
 	/undefined/,
 	/\bnull\b/,
@@ -167,7 +164,6 @@ function expectPlain(text: { title: string; description: string }) {
 		expect(text.title).not.toMatch(pattern);
 		expect(text.description).not.toMatch(pattern);
 	}
-	// One idea per sentence, at most 20 words (with one-item lists).
 	for (const sentence of text.description.split(/(?<=[.!?])\s+/)) {
 		expect(sentence.split(/\s+/).length).toBeLessThanOrEqual(20);
 	}

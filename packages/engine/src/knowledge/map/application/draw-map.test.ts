@@ -2,8 +2,6 @@ import { describe, expect, spyOn, test } from "bun:test";
 import { inMemoryMapPorts } from "../adapters/out/in-memory-neighbours";
 import { drawMap } from "./draw-map";
 
-/** The use case drawMap, on in-memory adapters. */
-
 describe("drawMap", () => {
 	test("the files the Space lists and the index holds, the questions and the learnings that name a topic", async () => {
 		const ports = inMemoryMapPorts();
@@ -32,7 +30,6 @@ describe("drawMap", () => {
 			target: "file:a.md",
 			kind: "found",
 		});
-		// Only the learnings that wait on this computer: drawing never asks the Host.
 		expect(ports.sync.archive.calls).toEqual([]);
 	});
 

@@ -49,17 +49,14 @@ import { useNeedsYou } from "./use-needs";
 import { needsBar } from "./use-needs-accessory";
 import { useRetryRuns } from "./use-retry";
 
-/** How long a notice stays: what went, or what left the queue. */
 const NOTICE_MS = 10_000;
 
-/** What just happened, at the top: what you sent, or what left the queue. */
 type Notice = {
 	kind: "sent" | "info" | "left";
 	title: string;
 	description: string;
 };
 
-/** Why the thing you read left the queue without you. */
 const VANISHED: Record<NeedsItem["kind"], Omit<Notice, "kind">> = {
 	gate: {
 		title: "The Gate you read does not wait anymore",
@@ -82,20 +79,10 @@ const ONLINE_FIX =
 
 function nothing() {}
 
-/** Where the thing is from, for the bar above the tabs: the flow of a Gate, the title of a run. */
 function fromOf(item: NeedsItem): string {
 	return item.kind === "gate" ? gateRun(item.gate).flow : item.run.title;
 }
 
-/**
- * The Needs you tab: one thing that waits for you at a time, in full,
- * so you know all of it before you decide, as a native grouped list.
- * The Gates you may answer in queue order, then the runs that stopped in
- * the last day. Skip sits in the header. The bar above the tabs shows
- * where you are in the queue and sends the option you chose. The thing
- * you read stays while new Gates arrive. After you answer, the next one
- * shows with a short notice of what went.
- */
 export function NeedsScreen() {
 	const { person } = useSignedIn();
 	const { subscribed } = useWhileFocused();
@@ -109,7 +96,6 @@ export function NeedsScreen() {
 
 	const view = focusView(focus, needs.items);
 	if (view.settled) {
-		// Keep the thing on screen pinned. Set while rendering: React renders again at once.
 		setFocus(view.settled);
 		if (view.vanished) setNotice({ kind: "info", ...VANISHED[view.vanished] });
 	}
@@ -121,7 +107,6 @@ export function NeedsScreen() {
 		return () => clearTimeout(timer);
 	}, [notice]);
 
-	// Nothing on screen: the bar above the tabs shows only the count.
 	useEffect(() => {
 		if (!current) needsBar.set(null, nothing);
 	}, [current]);
@@ -302,7 +287,6 @@ export function NeedsScreen() {
 	);
 }
 
-/** What just happened: what went, or what left the queue. */
 function NoticeSection({ notice }: { notice: Notice }) {
 	const { colors } = useThemeColors();
 	return (

@@ -5,8 +5,6 @@ import { join } from "node:path";
 import { type CliAnswer, fakeCli as fakeCliIn } from "../testing/fixtures/cli";
 import { HARNESS_ADAPTERS, harnessModels } from "./registry";
 
-/** Every CLI here is a tiny fake script: the checks never run a real one. */
-
 let dir: string;
 beforeEach(async () => {
 	dir = await mkdtemp(join(tmpdir(), "nightshift-models-"));
@@ -39,7 +37,6 @@ describe("harnessModels", () => {
 	});
 
 	test("pi's model table becomes provider/model ids", async () => {
-		// pi 0.73 prints the table to stderr.
 		const bin = await fakeCli("pi", {
 			"--list-models": {
 				stderr:

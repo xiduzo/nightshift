@@ -20,7 +20,6 @@ import { branchHasOtherWork, branchInUse, notOnRemote } from "./hand-off";
 import { createRunBranches } from "./run-branches";
 import { keptRefsOf, worktreeLocation } from "./worktree-places";
 
-// Each case runs real git in two copies; on a busy computer one takes over 5 s.
 setDefaultTimeout(30_000);
 
 import {
@@ -44,7 +43,6 @@ afterEach(async () => {
 describe("a hand-off of a branch the run made", () => {
 	const shortId = "abcdef12";
 	const own = `nightshift/${shortId}`;
-	/** Two computers with a clone each of one remote, and the run's copy on the first. */
 	let a: string;
 	let b: string;
 	let copyA: string;
@@ -92,7 +90,6 @@ describe("a hand-off of a branch the run made", () => {
 		run = shortId,
 	) => pullRunBranch({ repoPath, shortId: run, ...sent });
 
-	/** The run makes `feat` in its copy on the first computer, and hands it on. */
 	async function handFeat() {
 		await mustGit(copyA, ["checkout", "-q", "-b", "feat"]);
 		await commit(copyA);
@@ -105,7 +102,6 @@ describe("a hand-off of a branch the run made", () => {
 		const sent = await handFeat();
 		expect(await currentBranch(copyB)).toBe("feat");
 		expect(await tip(b, "feat")).toBe(sent.commit);
-		// Rewritten on the second computer, and back.
 		await commit(copyB, "--amend");
 		await commit(copyB);
 		const back = await pushRunBranch(copyB, own);
@@ -113,17 +109,14 @@ describe("a hand-off of a branch the run made", () => {
 		expect(await tip(a, "feat")).toBe(back.commit);
 		expect(await currentBranch(copyA)).toBe("feat");
 		expect(await uncommittedChanges(copyA)).toEqual([]);
-		// Rewritten on the first computer, and on again.
 		await commit(copyA, "--amend");
 		const again = await pushRunBranch(copyA, own);
 		await take(b, again);
 		expect(await tip(b, "feat")).toBe(again.commit);
-		// Rewritten in turns.
 		await commit(copyB, "--amend");
 		await take(a, await pushRunBranch(copyB, own));
 		await commit(copyA, "--amend");
 		await take(b, await pushRunBranch(copyA, own));
-		// Once more, after the copy there went.
 		await mustGit(b, ["worktree", "remove", copyB]);
 		await commit(copyA, "--amend");
 		const last = await pushRunBranch(copyA, own);
@@ -196,7 +189,6 @@ describe("a hand-off of a branch the run made", () => {
 	});
 
 	describe("the logs git keeps in the copy", () => {
-		/** A branch of a person on the first computer, with a commit of theirs, handed on from the copy. */
 		async function theirFeat(before: () => Promise<unknown>) {
 			await mustGit(a, ["checkout", "-q", "-b", "feat"]);
 			await commit(a);
@@ -206,7 +198,6 @@ describe("a hand-off of a branch the run made", () => {
 			await mustGit(copyA, ["checkout", "-q", "feat"]);
 			await commit(copyA);
 			await take(b, await pushRunBranch(copyA, own));
-			// The other computer leaves their commit out.
 			await mustGit(copyB, ["reset", "-q", "--hard", `${theirs}~1`]);
 			await commit(copyB);
 			const back = await pushRunBranch(copyB, own);
@@ -243,7 +234,6 @@ describe("a hand-off of a branch the run made", () => {
 		const file = async (cwd: string, name: string) => {
 			await commitFile(cwd, name);
 		};
-		/** Someone pushes to main of the remote. */
 		async function mainMoves() {
 			const other = join(sandbox.root, "other");
 			await mustGit(sandbox.root, [
@@ -292,7 +282,6 @@ describe("a hand-off of a branch the run made", () => {
 			});
 		}
 
-		/** Pulls into the branch, hands it on, and takes it back without what it pulled. */
 		async function withoutPulled(pull: () => Promise<unknown>) {
 			await mustGit(copyA, ["checkout", "-q", "-b", "feat"]);
 			await file(copyA, "one.txt");
@@ -307,7 +296,6 @@ describe("a hand-off of a branch the run made", () => {
 			await expect(take(a, back)).rejects.toThrow(branchHasOtherWork("feat"));
 			expect(await tip(a, "feat")).toBe(tipA);
 		}
-		/** A clone of someone else, with a commit of theirs on `branch`. */
 		async function someone(branch: string) {
 			const there = join(sandbox.root, "someone");
 			const origin = join(sandbox.root, "origin.git");
@@ -367,7 +355,6 @@ describe("a hand-off of a branch the run made", () => {
 				await take(a, await pushRunBranch(copyB, own));
 				await mustGit(copyA, ["checkout", "-q", "-b", "feat"]);
 				await commit(copyA);
-				// The remote still has it.
 				if (gone) await mustGit(a, ["branch", "-D", own]);
 				else
 					await mustGit(a, ["update-ref", "-d", `refs/remotes/origin/${own}`]);
@@ -379,7 +366,6 @@ describe("a hand-off of a branch the run made", () => {
 			});
 		}
 
-		/** The remote's `pr` with a commit of someone else. */
 		async function pr() {
 			const there = await someone("main");
 			await mustGit(there, ["checkout", "-q", "-b", "pr"]);
@@ -387,7 +373,6 @@ describe("a hand-off of a branch the run made", () => {
 			await mustGit(there, ["push", "-q", "origin", "pr"]);
 			return { there, theirs: await mustGit(there, ["rev-parse", "HEAD"]) };
 		}
-		/** Hands `branch` on, rewritten there, and back. */
 		async function rewritten(branch: string) {
 			await file(copyA, "mine.txt");
 			await take(b, await pushRunBranch(copyA, own));
@@ -431,7 +416,6 @@ describe("a hand-off of a branch the run made", () => {
 			]);
 			const copy = (await createWorktree({ repoPath: clone, shortId }))
 				.worktreePath;
-			// The run's own branch goes there and back first.
 			await commit(copy);
 			await take(b, await pushRunBranch(copy, own));
 			await commit(copyB);
@@ -481,7 +465,6 @@ describe("a hand-off of a branch the run made", () => {
 				await file(a, `theirs-${kept}.txt`);
 				const theirs = await tip(a, "x");
 				await mustGit(a, ["checkout", "-q", "main"]);
-				// The person moves feat on, from another folder.
 				await mustGit(a, ["branch", "-f", "feat", theirs]);
 				if (!kept) await mustGit(a, ["branch", "-D", "x"]);
 				await mustGit(copyA, ["checkout", "-q", "feat"]);
@@ -606,7 +589,6 @@ describe("a hand-off of a branch the run made", () => {
 			await git(copyB, "reset", "-q", "--hard", "HEAD~1");
 			await take(a, await pushRunBranch(copyB, own));
 			expect(await tip(a, "theirs")).toBe(theirs);
-			// Nor does it become the run's.
 			await mustGit(copyA, ["checkout", "-q", "theirs"]);
 			await git(copyA, "pull", "-q", "--ff", ".", "feat").catch(() => {});
 			await commit(copyA);
@@ -646,7 +628,6 @@ describe("a hand-off of a branch the run made", () => {
 			);
 			expect([await refs(b), await copies(b)]).toEqual(before);
 		}
-		// What the remote's branch had before is on it too.
 		await commit(copyA);
 		await pushRunBranch(copyA, own);
 		await take(b, sent);
@@ -660,7 +641,6 @@ describe("a hand-off of a branch the run made", () => {
 		await mustGit(a, ["push", "-q", "-f", "origin", "main:feat"]);
 		await expect(take(b, sent)).rejects.toThrow(notOnRemote("feat"));
 		expect([await refs(b), await copies(b)]).toEqual(before);
-		// Handed on again, it comes.
 		await take(b, await pushRunBranch(copyA, own));
 		expect(await tip(b, "feat")).toBe(sent.commit);
 	});
@@ -811,7 +791,6 @@ describe("a hand-off of a branch the run made", () => {
 		await expect(take(b, sent)).rejects.toThrow(branchHasOtherWork("feat"));
 		expect([await refs(b), await copies(b)]).toEqual(before);
 		expect(existsSync(copyB)).toBe(false);
-		// Also when the run's copy is there.
 		await take(b, { branch: own, commit: await tip(a, own) });
 		const then = [await refs(b), await copies(b)];
 		await expect(take(b, sent)).rejects.toThrow(branchHasOtherWork("feat"));
@@ -821,7 +800,6 @@ describe("a hand-off of a branch the run made", () => {
 
 	test("a branch there that got other commits since stays as it is", async () => {
 		const sent = await handFeat();
-		// A person's commit on the branch, from another folder.
 		const theirs = await mustGit(b, [
 			"-c",
 			"user.name=Test",
@@ -840,7 +818,6 @@ describe("a hand-off of a branch the run made", () => {
 		const again = await pushRunBranch(copyA, own);
 		await expect(take(b, again)).rejects.toThrow(branchHasOtherWork("feat"));
 		expect(await tip(b, "feat")).toBe(theirs);
-		// Handing it on does not make that commit the run's.
 		await mustGit(copyB, ["checkout", "-q", "feat"]);
 		await commit(copyB);
 		const mixed = await pushRunBranch(copyB, own);
@@ -864,7 +841,6 @@ describe("a hand-off of a branch the run made", () => {
 		await mustGit(b, ["checkout", "-q", "-"]);
 		const theirs = await tip(b, "feat");
 		const other = await tip(a, own);
-		// The tip it has, also under a name of the run and a new one.
 		await mustGit(a, ["fetch", "-q", "origin"]);
 		await mustGit(b, ["branch", "copy", theirs]);
 		await mustGit(b, ["push", "-q", "origin", "copy", `copy:${own}`]);
@@ -910,7 +886,6 @@ describe("a hand-off of a branch the run made", () => {
 		expect(await uncommittedChanges(b)).toEqual([]);
 	});
 
-	/** Git as it is, with something that happens right before one command. */
 	function gitWith(
 		before: (args: string[], input: string) => Promise<void> | undefined,
 	) {
@@ -987,13 +962,11 @@ describe("a hand-off of a branch the run made", () => {
 		await mustGit(copyA, ["checkout", "-q", "-b", "feat"]);
 		await commit(copyA);
 		const sent = await pushRunBranch(copyA, own);
-		// Its branch is new, and so is the copy.
 		let before = [await refs(b), await copies(b)];
 		await expect(
 			fails.pullRunBranch({ repoPath: b, shortId, ...sent }),
 		).rejects.toThrow("no checkout");
 		expect([await refs(b), await copies(b)]).toEqual(before);
-		// Its branch and the copy were there.
 		await mustGit(b, ["branch", "feat"]);
 		await take(b, { branch: own, commit: await tip(a, own) });
 		before = [await refs(b), await copies(b)];
@@ -1002,7 +975,6 @@ describe("a hand-off of a branch the run made", () => {
 		).rejects.toThrow("no checkout");
 		expect([await refs(b), await copies(b)]).toEqual(before);
 		expect(await currentBranch(copyB)).toBe(own);
-		// The copy was on a commit, not on a branch.
 		await mustGit(copyB, ["checkout", "-q", "--detach"]);
 		await expect(
 			fails.pullRunBranch({ repoPath: b, shortId, ...sent }),

@@ -18,12 +18,6 @@ import {
 import type { UsageMoment } from "../../src/usage";
 import { createEngine } from "../../src/wire";
 
-/**
- * A test run's start through a whole engine (ADR 27): a pinned Agent
- * stands in on a computer without its harness, and its output reaches the
- * next step. The rules of the start are `runs/start/` (on twins).
- */
-
 describe("a test run that pins an Agent", () => {
 	let sandbox: Sandbox;
 	let engines: Engine[];
@@ -37,10 +31,8 @@ describe("a test run that pins an Agent", () => {
 		await sandbox.cleanup();
 	});
 
-	/** The usage moments the daemons noted. */
 	let noted: UsageMoment[] = [];
 
-	/** This computer as a daemon, with these harnesses. */
 	function daemon(harnesses: Parameters<typeof withDevice>[0]["harnesses"]) {
 		const engine = createEngine(
 			withDevice({
@@ -83,7 +75,6 @@ describe("a test run that pins an Agent", () => {
 	};
 
 	test("starts on a computer without the Agent's harness, and the run says it is a test", async () => {
-		// An earlier run, on a computer that has the harness.
 		const before = daemon({
 			"claude-code": fakeHarness({
 				...reportingScript("pass", "Found 3 leads."),
@@ -103,7 +94,6 @@ describe("a test run that pins an Agent", () => {
 		const source = ended.steps.find((s) => s.nodeId === "research");
 		await engines[0]?.dispose();
 
-		// This computer has no harness: a run of the flow is refused.
 		const now = daemon({});
 		await expect(
 			now.startRun({ projectId, flowName: "watch" }),
@@ -134,7 +124,6 @@ describe("a test run that pins an Agent", () => {
 		});
 		expect(after?.outputs.log_tail).toBe("Found 3 leads.");
 
-		// A useful answer counts for a real run only: a test run sends no usage.
 		await now.act(started.id, { kind: "useful", useful: true });
 		await now.act(earlier.id, { kind: "useful", useful: true });
 		expect(noted.filter((moment) => moment.kind === "run-scored")).toEqual([

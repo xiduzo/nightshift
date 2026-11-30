@@ -3,9 +3,6 @@ import { now as timeNow } from "@nightshift/time";
 import type { Auth } from "../auth";
 import { cookiesOf } from "./sandbox";
 
-/** Test helpers for two-factor sign-in: the authenticator app's side. */
-
-/** The secret an authenticator app reads from the setup link (base32, RFC 4648). */
 export function secretOf(totpURI: string): string {
 	const encoded = new URL(totpURI).searchParams.get("secret") ?? "";
 	const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -22,7 +19,6 @@ export function secretOf(totpURI: string): string {
 	return new TextDecoder().decode(bytes);
 }
 
-/** The code the authenticator app shows now (RFC 6238: SHA-1, 6 digits, 30 seconds). */
 export function codeNow(secret: string, now = timeNow()): string {
 	const counter = Buffer.alloc(8);
 	counter.writeBigUInt64BE(BigInt(Math.floor(now / 30_000)));
@@ -32,15 +28,10 @@ export function codeNow(secret: string, now = timeNow()): string {
 	return String(value % 1_000_000).padStart(6, "0");
 }
 
-/** The code the authenticator app shows now, as the two-factor plugin makes it. */
 export async function codeFor(auth: Auth, secret: string): Promise<string> {
 	return (await auth.api.generateTOTP({ body: { secret } })).code;
 }
 
-/**
- * Turns two-factor on for the session's Person, as the setup page does:
- * the password, then the first code from the app.
- */
 export async function turnOnTwoFactor(
 	auth: Auth,
 	headers: Headers,
@@ -60,7 +51,6 @@ export async function turnOnTwoFactor(
 		asResponse: true,
 	});
 	if (!verified.ok) throw new Error(`Not verified: ${verified.status}`);
-	// The session is replaced by one that knows two-factor is on.
 	return {
 		secret,
 		backupCodes: enabled.backupCodes,

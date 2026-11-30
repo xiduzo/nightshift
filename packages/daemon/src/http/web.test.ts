@@ -20,7 +20,6 @@ function files(paths: Record<string, string>): WebFiles {
 	};
 }
 
-/** An asset worth compressing. */
 const BIG = `console.log(${JSON.stringify("night shift ".repeat(500))});`;
 
 const ui = webHandler(
@@ -110,7 +109,6 @@ describe("the web UI the daemon serves", () => {
 		const plain = await asset("identity");
 		expect(plain?.headers.get("content-encoding")).toBeNull();
 		expect(await plain?.text()).toBe(BIG);
-		// A small file goes as it is.
 		const small = await ui(
 			new Request("http://localhost:3000/assets/app-1234.js", {
 				headers: { "accept-encoding": "br" },

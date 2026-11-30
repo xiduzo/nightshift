@@ -7,7 +7,6 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("starting a page's data early", () => {
 	const browser = globalThis as { window?: unknown };
-	// The tests run in a DOM (`test/happy-dom.ts`): each test puts its window back.
 	const page = browser.window;
 	let calls = 0;
 	const runQuery = (fail = false) => ({

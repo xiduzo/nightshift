@@ -26,14 +26,6 @@ import {
 } from "../../testing/test-support";
 import { activeBetween } from "./step-changes";
 
-/**
- * What a step changed in the run's worktree (`step-changes.ts`), on the
- * compiled graph with a real git: the snapshot before the body, the
- * changes before the step ends or pauses, the first snapshot kept across
- * a reopen, a snapshot that fails, and parallel branches that share the
- * worktree.
- */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -42,7 +34,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** The run's Device takes snapshots: as the daemon's does. */
 async function withSnapshots(h: Harness): Promise<Harness> {
 	h.local.snapshots = true;
 	return h;
@@ -141,7 +132,6 @@ describe("what a step changed in the worktree", () => {
 
 	test("an Agent that asks a person records what it changed so far; after the answer, its changes count from its first snapshot", async () => {
 		const repo = sandbox.repoPath;
-		// Each session changes a file as a shell command would, outside any edit tool.
 		const harness = fakeHarness((_input, call) => {
 			if (call === 0) {
 				writeFileSync(join(repo, "asked.txt"), "first\n");
@@ -194,9 +184,6 @@ describe("what a step changed in the worktree", () => {
 			position: { x: 0, y: 0 },
 			wait: "all",
 		};
-		// The two wait for each other's file, not for a time. The slow step
-		// says it began (its snapshot is taken by then), the quick one then
-		// writes, and the slow one ends after that. Each gives up after 20 s.
 		const began = join(sandbox.root, "slow-began");
 		const until = (file: string) =>
 			`i=0; until [ -f '${file}' ] || [ $i -ge 400 ]; do sleep 0.05; i=$((i+1)); done`;
@@ -226,7 +213,6 @@ describe("what a step changed in the worktree", () => {
 
 		const [slow] = changesIn(await transcriptOf(h, "slow"));
 		const [quick] = changesIn(await transcriptOf(h, "quick"));
-		// The slow step's list holds the quick one's file too.
 		expect(slow?.files.map((f) => f.path)).toEqual(["quick.txt", "slow.txt"]);
 		expect(slow?.overlapped).toBe(true);
 		expect(quick?.overlapped).toBe(true);

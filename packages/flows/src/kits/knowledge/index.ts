@@ -1,5 +1,3 @@
-/** The knowledge kits: the layout of a project's knowledge folder, the page reader setting, the Knowledge sources and the kits that fill and review the folder. */
-
 export {
 	ACCEPTED_LEARNINGS_DIR,
 	acceptedLearningDir,

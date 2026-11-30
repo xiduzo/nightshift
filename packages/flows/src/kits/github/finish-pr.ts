@@ -1,12 +1,7 @@
 import type { FlowInput } from "../../flow";
 
-/** The data the finish commands write: the pull request as it is now. */
 const VIEW = `gh pr view "$pr" --json number,url,state,isDraft --jq '{number, url, state: (.state | ascii_downcase), draft: .isDraft}' > "$NS_OUTPUT"`;
 
-/**
- * `kit:github/finish-pr`: marks a draft pull request ready for review, or
- * closes it with a comment. `gh` only.
- */
 export const finishPrKit: FlowInput = {
 	version: 9,
 	description:

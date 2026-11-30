@@ -4,7 +4,6 @@ import { formatTime, formatWeekday } from "@nightshift/time";
 import { atLocal } from "@nightshift/time/testing";
 import { deadlineSoon, deadlineText, deadlineWhen } from "./deadline";
 
-/** A moment on this machine's clock, in October 2026 (the 29th is a Thursday). */
 function at(day: number, hour: number): number {
 	return atLocal(2026, 9, day, hour, 0);
 }

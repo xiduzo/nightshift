@@ -23,7 +23,6 @@ describe("opensOnZoomIn", () => {
 describe("closesOnZoomOut", () => {
 	test("closes well below the zoom that fits the nodes", () => {
 		const content = { width: 600, height: 200 };
-		// A fit shows these nodes at 1 (the cap).
 		expect(closesOnZoomOut({ content, canvas, zoom: 0.9, minZoom: 0.2 })).toBe(
 			false,
 		);
@@ -48,7 +47,6 @@ describe("zoomAfterClose", () => {
 		const zoom = zoomAfterClose({ box, canvas, minZoom: 0.2, maxZoom: 4 });
 		expect(zoom).toBeCloseTo((1200 * 0.55) / 256);
 		expect(opensOnZoomIn({ box, canvas, zoom, maxZoom: 4 })).toBe(false);
-		// Never at the zoom where every box opens.
 		const capped = zoomAfterClose({ box, canvas, minZoom: 0.2, maxZoom: 2 });
 		expect(capped).toBeCloseTo(1.6);
 		expect(opensOnZoomIn({ box, canvas, zoom: capped, maxZoom: 2 })).toBe(
@@ -67,14 +65,12 @@ describe("handOver", () => {
 		const box = { x: 0, y: 0, width: 200, height: 100 };
 		const nodes = { x: 0, y: 0, width: 800, height: 200 };
 		const view = handOver(box, nodes, now);
-		// The box shows 400 x 200 at 100, 50: the nodes fill its width.
 		expect(view.zoom).toBe(0.5);
 		const left = nodes.x * view.zoom + view.x;
 		const top = nodes.y * view.zoom + view.y;
 		expect(left).toBe(100);
 		expect(top).toBe(100);
 		expect(nodes.width * view.zoom).toBe(400);
-		// And back: the box where the nodes are.
 		const back = handOver(nodes, box, view);
 		expect(back.zoom).toBe(1);
 		expect(box.x * back.zoom + back.x).toBe(100 + 100);

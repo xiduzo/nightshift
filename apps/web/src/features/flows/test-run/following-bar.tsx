@@ -9,10 +9,6 @@ import { cn } from "@nightshift/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRightIcon } from "lucide-react";
 
-/**
- * Over the canvas after a test run starts: the nodes show what that run
- * gives, until you go back to the newest runs.
- */
 export function FollowingBar({
 	runId,
 	onShowNewest,

@@ -1,9 +1,3 @@
-/**
- * Rule (o) of scripts/check-verticals.ts: the barrel of a sub-vertical.
- * Each rule has one tree that breaks it and one that keeps it. The debt
- * list of (o) and (p) lets a listed offender pass, and fails a line once
- * it is clean. Rule (p) itself: nesting-size.test.ts.
- */
 import { afterAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 
@@ -28,10 +22,6 @@ const PKG = "packages/demo";
 const check = (files: Record<string, string>, options: Options = {}) =>
 	checkWorkspace(writeTree(inWorkspace(PKG, files)), PKG, options);
 
-/**
- * A package with the vertical `flows`. It holds the sub-vertical `editor`,
- * and that one holds the sub-vertical `inspector`.
- */
 const flows = {
 	"src/index.ts": 'export { page } from "./flows";\n',
 	"src/flows/index.ts": 'export { page } from "./page";\n',
@@ -85,10 +75,8 @@ describe("a sub-vertical is imported through its barrel (o)", () => {
 		expect(
 			check({
 				...flows,
-				// The barrel of inspector is still past the barrel of editor.
 				"src/flows/page.ts":
 					'import { Editor } from "./editor";\nimport { Inspector } from "./editor/inspector";\nexport const page = [Editor, Inspector];\n',
-				// Inside editor, inspector opens only through its own barrel.
 				"src/flows/editor/canvas.ts":
 					'import { field } from "./inspector/field";\nexport const canvas = field;\n',
 			}),
@@ -109,7 +97,6 @@ describe("a sub-vertical is imported through its barrel (o)", () => {
 			"src/flows/page.ts":
 				'import { Chat } from "./chat";\nimport { Editor } from "./editor";\nexport const page = [Chat, Editor];\nexport const title = "Flows";\n',
 			"src/flows/chat/index.ts": 'export { Chat } from "./chat";\n',
-			// A file of the vertical, and a file of the sub-vertical that holds it.
 			"src/flows/editor/inspector/field.ts":
 				'import { canvas } from "../canvas";\nimport { title } from "../../page";\nexport const field = [canvas, title];\n',
 		};
@@ -246,7 +233,6 @@ describe("the barrel of a sub-vertical (o)", () => {
 	});
 
 	test("an importer in the sub-vertical that holds it counts", () => {
-		// editor.ts imports Inspector from ./inspector: it is outside inspector.
 		expect(check(flows)).toEqual([]);
 		expect(
 			check({
@@ -274,7 +260,6 @@ describe("the barrel of a sub-vertical (o)", () => {
 });
 
 describe("the ring folders are not sub-verticals", () => {
-	/** A slice: the rings of the hexagon directly in the vertical. */
 	const slice = {
 		"src/index.ts": 'export { answer } from "./gates";\n',
 		"src/gates/index.ts": 'export { answer } from "./application/answer";\n',
@@ -306,7 +291,6 @@ describe("the ring folders are not sub-verticals", () => {
 			"src/gates/briefs/domain/rule.ts": "export const rule = 1;\n",
 			"src/gates/briefs/domain/index.ts": 'export { rule } from "./rule";\n',
 		};
-		// briefs has no barrel, so briefs/domain is a folder with a barrel.
 		expect(check(nested)).toEqual([
 			past(
 				"gates/application/answer.ts",
@@ -316,7 +300,6 @@ describe("the ring folders are not sub-verticals", () => {
 			),
 			'packages/demo/src/gates/briefs/domain/index.ts: nothing outside gates/briefs/domain imports "rule". Take it off the barrel.',
 		]);
-		// With a barrel, briefs is a sub-vertical and briefs/domain is its ring.
 		expect(
 			check({
 				...nested,
@@ -426,7 +409,6 @@ describe("the debt list of sub-verticals", () => {
 	test("this repository passes with its list, and every line of it is needed", () => {
 		const repository = join(import.meta.dir, "../..");
 		const debt = debtList(repository, NESTING_DEBT);
-		// The harnesses of packages/agents hold every line of rule (o) of today.
 		for (const workspace of ["packages/agents", "packages/engine"]) {
 			const lines = linesOf(debt, workspace);
 			const problems = (nestingDebt: string[]) =>

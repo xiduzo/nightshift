@@ -2,25 +2,13 @@ import { keep, readArgs, required, turnOn } from "./args";
 import { agrees, daemonCommand, defaultDaemonUrl } from "./command";
 import { previewLines, resultLines } from "./merge-words";
 
-/**
- * `nightshift merge [--dry-run] [--join <project>]... [--yes]`: merges this
- * computer's Personal into the Personal of its home Host (ADR 1), for a
- * computer that joined before the merge existed, or a merge that stopped.
- * It shows what the merge does first and asks before it changes
- * anything. `--dry-run` only shows it. `--join <project>` moves a
- * project into the project of a shared Space with its repository, where
- * that Space's members see its runs. `--yes` skips the question.
- */
-
 export type MergeOptions = {
 	dryRun: boolean;
 	yes: boolean;
-	/** The projects to move into the project of a shared Space, by name or id. */
 	join: string[];
 	daemon: string;
 };
 
-/** The options of `nightshift merge`. */
 export function mergeOptions(
 	argv: readonly string[],
 	env: Record<string, string | undefined> = process.env,

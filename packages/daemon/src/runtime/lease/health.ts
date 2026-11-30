@@ -6,31 +6,14 @@ import { instant, now as timeNow } from "@nightshift/time";
 import { type Heartbeat, readHeartbeatFile } from "./heartbeat";
 import { pidAlive } from "./lease";
 
-/**
- * Whether the daemon is alive, from its lease heartbeat (every 10 s, from a
- * timer). A heartbeat older than three periods means the daemon hangs or
- * its timers stopped, even when HTTP still answers. `GET /health`,
- * `nightshift health` and the watchdogs all read this. Reading it needs
- * `now()` and the database, never a timer, so it answers truthfully
- * when the daemon's timers are dead.
- */
-
-/** Three missed heartbeats. */
 export const HEALTH_STALE_AFTER_MS = 30_000;
 
 export type Health = {
 	healthy: boolean;
-	/**
-	 * running: a fresh heartbeat. stale: an old one. stopped: the lease was
-	 * given up. none: no daemon ever ran on this database. other: another
-	 * daemon holds the lease.
-	 */
 	status: "running" | "stale" | "stopped" | "none" | "other";
-	/** How old the last heartbeat is, when there is one. */
 	heartbeatAgeMs: number | null;
 };
 
-/** `owner`: the lease this daemon holds, to tell another daemon's apart. */
 export function leaseHealth(
 	heartbeat: Heartbeat | null,
 	options: { now?: number; owner?: string; staleAfterMs?: number } = {},
@@ -49,9 +32,7 @@ export function leaseHealth(
 	return { healthy: status === "running", status, heartbeatAgeMs };
 }
 
-/** The lease row of the daemon's own database. */
 export async function readHeartbeat(db: Database): Promise<Heartbeat | null> {
-	// The table has one row.
 	const [row] = await db.select().from(daemonLease).limit(1);
 	if (!row) return null;
 	return {
@@ -63,7 +44,6 @@ export async function readHeartbeat(db: Database): Promise<Heartbeat | null> {
 	};
 }
 
-/** `ps`'s elapsed time (`[[dd-]hh:]mm:ss`) in seconds. */
 export function elapsedSeconds(etime: string): number | null {
 	const match = /^(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)$/.exec(etime.trim());
 	if (!match) return null;
@@ -71,7 +51,6 @@ export function elapsedSeconds(etime: string): number | null {
 	return ((+days * 24 + +hours) * 60 + +minutes) * 60 + +seconds;
 }
 
-/** When the process with this pid started, from `ps`. Null when unknown. */
 export function processStartedAt(pid: number, now = timeNow()): number | null {
 	try {
 		const ps = Bun.spawnSync(["ps", "-o", "etime=", "-p", String(pid)]);
@@ -79,25 +58,16 @@ export function processStartedAt(pid: number, now = timeNow()): number | null {
 		const seconds = elapsedSeconds(ps.stdout.toString());
 		return seconds === null ? null : now - seconds * 1_000;
 	} catch {
-		// No `ps` here.
 		return null;
 	}
 }
 
 export type StopOptions = {
-	/** How long SIGTERM gets before SIGKILL. */
 	graceMs?: number;
 	log?: (message: string) => void;
-	/** This computer's name, as the lease says it. */
 	host?: string;
 };
 
-/**
- * Stops the daemon that holds a stale lease: SIGTERM, then SIGKILL. Only a
- * daemon on this computer, and only the process that took the lease: a pid
- * the system gave to another process since is left alone. The service
- * manager starts Night Shift again. True when a process was stopped.
- */
 export async function stopHolder(
 	holder: Heartbeat,
 	options: StopOptions = {},
@@ -112,7 +82,6 @@ export async function stopHolder(
 		log("Night Shift has stopped already.");
 		return false;
 	}
-	// `ps` counts in whole seconds.
 	const started = processStartedAt(pid);
 	if (started === null || started > holder.acquiredAt + 2_000) {
 		log(`Process ${pid} is not the Night Shift that stopped. It stays.`);
@@ -131,17 +100,9 @@ export async function stopHolder(
 	return true;
 }
 
-/*
- * The check of `nightshift health`. The CLI parses its flags. With
- * `restart`, it checks twice, 15 s apart. A computer that just woke from
- * sleep gets one heartbeat to catch up.
- */
-
-/** Longer than one heartbeat period (10 s). */
 const RECHECK_MS = 15_000;
 
 export type HealthCheck = {
-	/** The database URL: a file in the data folder, or a libsql server. */
 	url: string;
 	restart: boolean;
 	recheckMs?: number;
@@ -150,7 +111,6 @@ export type HealthCheck = {
 	host?: string;
 };
 
-/** Checks, prints the result, and gives the exit code. */
 export async function checkHealth(check: HealthCheck): Promise<0 | 1> {
 	const log = check.log ?? console.log;
 	const read = async () => {
@@ -176,7 +136,6 @@ export async function checkHealth(check: HealthCheck): Promise<0 | 1> {
 
 async function readLease(url: string): Promise<Heartbeat | null> {
 	if (url.startsWith("file:")) return readHeartbeatFile(url.slice(5));
-	// A libsql server (DATABASE_URL).
 	const db = createDb({ DATABASE_URL: url });
 	try {
 		return await readHeartbeat(db);

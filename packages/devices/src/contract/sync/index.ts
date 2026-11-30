@@ -1,5 +1,3 @@
-/** The exchange of run history between a Device and its Host: the rows, the Commands, the answer costs, and their procedures. */
-
 export {
 	ANSWER_COSTS_MAX,
 	type AnswerCostsBatch,

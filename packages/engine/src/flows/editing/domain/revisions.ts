@@ -11,7 +11,6 @@ import {
 } from "@nightshift/flows";
 import { Refusal } from "@nightshift/refusal";
 
-/** A revision as the history of a flow reads it: who saved it, when, on which Device, why, and the flow. */
 export type StoredRevision = {
 	id: string;
 	at: number;
@@ -21,37 +20,26 @@ export type StoredRevision = {
 	flow: unknown;
 };
 
-/** Who or what a revision names, with its name when known. */
 export type RevisionName = { id: string; name: string | null };
 
-/** One revision of a flow, as a Person lists it. */
 export type RevisionItem<Kind extends string = string> = {
 	id: string;
 	at: number;
 	kind: Kind;
-	/** Who saved it. Null for one that no Person saved (an upgrade, a merge). */
 	person: RevisionName | null;
-	/** The Device it was saved on. */
 	device: RevisionName;
-	/** The flow is this revision now. */
 	current: boolean;
-	/** What it changed from the revision before. Null for the first, and when either does not read as a flow. */
 	changes: FlowDiffSummary | null;
 };
 
-/** One revision with its flow, and how it differs from another flow. */
 export type RevisionView<Kind extends string = string> = {
 	revision: RevisionItem<Kind> & {
-		/** Null when it does not read as a flow. */
 		flow: Flow | null;
 	};
-	/** What the revision is compared with: another revision, or the flow as it is now (`revisionId` null). */
 	against: { revisionId: string | null; flow: Flow | null };
-	/** From `against` to the revision. Null when either does not read as a flow. */
 	diff: FlowDiff | null;
 };
 
-/** The refusal of a revision that a flow does not have. */
 export function revisionNotFound(): Refusal {
 	return new Refusal(
 		"not-found",
@@ -59,7 +47,6 @@ export function revisionNotFound(): Refusal {
 	);
 }
 
-/** The flow to restore from a revision, or the refusal that says why there is none. */
 export function restorableFlow(revision: { flow: unknown }): Flow {
 	const read = readFlow(revision.flow);
 	if (read.flow !== null) return read.flow;
@@ -71,21 +58,14 @@ export function restorableFlow(revision: { flow: unknown }): Flow {
 	);
 }
 
-/** What a read of a flow's history asks for, as functions. */
 export type HistoryReads<R extends StoredRevision> = {
 	sources(): Promise<FlowSources>;
 	revisions(): Promise<R[]>;
 	persons(ids: readonly string[]): Promise<ReadonlyMap<string, string>>;
 	devices(ids: readonly string[]): Promise<ReadonlyMap<string, string>>;
-	/** The refusal of a flow that does not exist. */
 	notFound(): Error;
 };
 
-/**
- * The history of the flow of that name, oldest first: each revision as a
- * Person lists it, its flow (null when it does not read as one), and the
- * flow as it is now. Refuses a flow that does not exist.
- */
 export async function flowHistory<R extends StoredRevision>(
 	name: string,
 	read: HistoryReads<R>,
@@ -137,11 +117,6 @@ export async function flowHistory<R extends StoredRevision>(
 	return { items, flows: parsed, currentFlow };
 }
 
-/**
- * One revision of a history with its flow, and the diff to it from
- * `against`: another revision, or the flow as it is now. Refuses a
- * revision the history does not have.
- */
 export function revisionView<Kind extends string>(
 	history: {
 		items: RevisionItem<Kind>[];

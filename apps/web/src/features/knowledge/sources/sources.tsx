@@ -76,17 +76,14 @@ import {
 
 type Sync = Knowledge["syncs"][number];
 
-/** A kit's name for a person, for a sync flow someone drew on the canvas. */
 function kitLabel(kit: string): string {
 	return knowledgeSourceKind(kit)?.label ?? kit;
 }
 
-/** A source's name for a person: its kind, or the name of the flow someone drew. */
 export function sourceLabel(sync: Sync): string {
 	return sync.source ? sourceTitle(sync.source, sync.computer) : sync.flow;
 }
 
-/** Where the files come from, one source per row. */
 export function KnowledgeSourcesPage() {
 	const { projectId, knowledge, editSource } = useKnowledge();
 	return (
@@ -119,12 +116,6 @@ export function KnowledgeSourcesPage() {
 	);
 }
 
-/**
- * Where the knowledge comes from: each source with what it copies, its
- * last sync and Sync now. A source the page added has Edit and Remove. A
- * sync flow someone drew opens in the editor. Each action shows only to a
- * person who may use it.
- */
 function Sources({
 	projectId,
 	syncs,
@@ -175,10 +166,6 @@ function Sources({
 	);
 }
 
-/**
- * The sources whose last sync failed, in one Alert: what failed, and how
- * to see why. One source links to its last run.
- */
 function FailedSyncs({ syncs }: { syncs: Knowledge["syncs"] }) {
 	const failed = syncs.filter((sync) => sync.health === "failed");
 	const [only] = failed;
@@ -336,12 +323,6 @@ function SourceItem({
 	);
 }
 
-/**
- * Runs a source now. A source the page added starts at once: Night Shift
- * runs it where its schedule runs it. A drawn flow asks for its inputs
- * first.
- */
-/** Sync now, which asks first when the source's flow needs inputs. */
 export function SyncNowButton({
 	projectId,
 	sync,
@@ -408,7 +389,6 @@ export function SyncNowButton({
 	);
 }
 
-/** Confirms the removal of a source, and asks whether its files go too. */
 function RemoveSourceDialog({
 	projectId,
 	sync,
@@ -417,7 +397,6 @@ function RemoveSourceDialog({
 }: {
 	projectId: string;
 	sync: Sync | null;
-	/** The person may remove the files too. */
 	removesFiles: boolean;
 	onClose: () => void;
 }) {

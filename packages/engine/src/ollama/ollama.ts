@@ -12,56 +12,24 @@ import type { OllamaSecretsPort, OllamaSettingsPort } from "./ports";
 import { createOllamaPulls } from "./pulls";
 import { bunSpawn, createOllamaStarter, type SpawnOllama } from "./starter";
 
-/**
- * The Ollama Night Shift uses, for search by meaning and for Decision
- * nodes on Ollama. One place decides where it is (`resolveOllamaEndpoint`)
- * and which embedding model search uses (`knowledgeModel`).
- *
- * Night Shift starts `ollama serve` itself (`starter.ts`) when all hold:
- * - search by meaning is not off (`NIGHTSHIFT_OLLAMA=off`),
- * - no Ollama address is set (the owner's setting, or `OLLAMA_HOST`),
- * - this computer is a Host, or its owner turned the start on
- *   (`NIGHTSHIFT_OLLAMA=on`): a Host in a container has nobody to start
- *   Ollama, a person's computer already has its own way to run it,
- * - an `ollama` program is on PATH and nothing answers at 127.0.0.1:11434.
- *
- * Its models go in the data folder (`<dataDir>/ollama`). An Ollama Night
- * Shift started gets the embedding model on its first start, in the
- * background: search finds by words meanwhile.
- */
-
-/** What the Settings page shows of the Ollama Night Shift uses. */
 export type OllamaStatus = {
-	/** Null: on this computer. Else the host name of its address. */
 	where: string | null;
-	/** Who chose the address: the owner's setting, the environment, or neither (this computer). */
 	from: OllamaEndpoint["from"];
-	/** Whether Night Shift runs this Ollama itself. */
 	started: boolean;
-	/** Whether Night Shift can start one: an `ollama` program is on this computer. */
 	installed: boolean;
-	/** Whether Ollama answers now. */
 	answers: boolean;
-	/** The model asked about: the embedding model of search by meaning, unless another is named. */
 	model: string;
-	/** Whether this Ollama has that model. */
 	hasModel: boolean;
-	/** The download of the model, while it runs or when it failed. Null: none. */
 	download: { percent: number; running: boolean; error: string | null } | null;
-	/** The secrets the headers name that have no value. */
 	missingSecrets: string[];
 };
 
-/** A model the Ollama has. */
 export type OllamaModel = {
 	name: string;
-	/** Bytes on disk. */
 	size: number;
-	/** Whether it makes embeddings. Null: this Ollama does not say. */
 	embedding: boolean | null;
 };
 
-/** How long a question to Ollama waits for an answer. */
 const ASK_TIMEOUT_MS = 3_000;
 
 export type OllamaService = Awaited<ReturnType<typeof createOllama>>;
@@ -70,11 +38,8 @@ export async function createOllama(deps: {
 	dataDir: string;
 	settings: Pick<OllamaSettingsPort, "current" | "view" | "onChange">;
 	secrets: Pick<OllamaSecretsPort, "expandEnv" | "onSecretsChange">;
-	/** The environment of a started `ollama serve`. */
 	env: Record<string, string | undefined>;
-	/** Starts `ollama serve`: `Bun.spawn` by default. */
 	spawn?: SpawnOllama;
-	/** Finds a program on PATH: `findProgram` by default. */
 	which?: (name: string) => string | null;
 	fetch?: typeof fetch;
 	log?: (line: string) => void;
@@ -95,7 +60,6 @@ export async function createOllama(deps: {
 		secrets,
 	});
 
-	/** A client for `at`, each request bounded by `timeoutMs` when it is given. */
 	function clientFor(
 		at: OllamaEndpoint,
 		timeoutMs?: number,
@@ -146,7 +110,6 @@ export async function createOllama(deps: {
 	const has = (models: OllamaModel[], model: string) =>
 		models.some((m) => m.name === model || m.name === `${model}:latest`);
 
-	/** Counts up when a download ends: search asks Ollama again at once. */
 	let downloads = 0;
 
 	const pulls = createOllamaPulls({
@@ -166,7 +129,6 @@ export async function createOllama(deps: {
 		from: "local",
 	};
 
-	/** Gets the embedding model into the Ollama Night Shift started, when it lacks it. */
 	async function ensureModel(): Promise<void> {
 		if (!starter.up() || endpoint.from !== "local") return;
 		const model = knowledgeModel(settings);
@@ -186,7 +148,6 @@ export async function createOllama(deps: {
 		log: (line) => console.error(line),
 	});
 
-	/** Whether Night Shift should run an Ollama of its own now. */
 	function shouldStart(): boolean {
 		const s = settings.current();
 		if (s.ollama === "off") return false;
@@ -195,7 +156,6 @@ export async function createOllama(deps: {
 	}
 
 	let stopped = false;
-	/** Brings the started Ollama, and its model, in line with the settings. */
 	async function apply(): Promise<void> {
 		if (stopped) return;
 		endpoint = await resolveOllamaEndpoint({ settings, secrets });
@@ -217,15 +177,12 @@ export async function createOllama(deps: {
 	const offSecrets = secrets.onSecretsChange(reapply);
 	await apply();
 
-	/** The embedding model for the endpoint and model now, made again when one changes. */
 	let made: { key: string; meaning: OllamaEmbedder } | null = null;
 
 	return {
-		/** Where Ollama is now, with its headers: for Decision nodes and the API. */
 		endpoint(): OllamaEndpoint {
 			return endpoint;
 		},
-		/** The embedding model of search by meaning now. Null: it is off. */
 		meaning(): OllamaEmbedder | null {
 			if (settings.current().ollama === "off") return null;
 			const model = knowledgeModel(settings);
@@ -250,11 +207,6 @@ export async function createOllama(deps: {
 			}
 			return made.meaning;
 		},
-		/**
-		 * The Ollama Night Shift uses, and whether it has `model`: the
-		 * embedding model by default, or any other, such as a decider's.
-		 * Never throws.
-		 */
 		async status(model = knowledgeModel(settings)): Promise<OllamaStatus> {
 			const at = endpoint;
 			let answers = false;
@@ -283,10 +235,6 @@ export async function createOllama(deps: {
 				missingSecrets: at.missing,
 			};
 		},
-		/**
-		 * The models this Ollama has that make embeddings, and the ones it
-		 * does not say about. Empty when it does not answer.
-		 */
 		async models(): Promise<OllamaModel[]> {
 			try {
 				return (await listAt(endpoint)).filter((m) => m.embedding !== false);
@@ -294,23 +242,16 @@ export async function createOllama(deps: {
 				return [];
 			}
 		},
-		/** Starts a download of `model` into this Ollama, in the background. */
 		pull(model: string): void {
 			pulls.pull(model);
 		},
-		/** Stops the download of `model`. The next one goes on where it stopped. */
 		cancelPull(model: string): Promise<void> {
 			return pulls.cancel(model);
 		},
-		/**
-		 * Brings the started Ollama in line with the settings again: after an
-		 * install, a start that found no `ollama` program looks again.
-		 */
 		refresh(): Promise<void> {
 			reapply();
 			return applying;
 		},
-		/** Stops the downloads and the Ollama Night Shift started. */
 		async stop(): Promise<void> {
 			stopped = true;
 			offSettings();

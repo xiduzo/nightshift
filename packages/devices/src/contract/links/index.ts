@@ -1,5 +1,3 @@
-/** A Device's link to its Host and pairing: what they exchange, and their procedures. */
-
 export {
 	type HostHello,
 	hostHelloSchema,

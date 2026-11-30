@@ -5,7 +5,6 @@ import { flowNotFound, type RevisionKind } from "../../store";
 import { flowHistory, type RevisionItem } from "../domain/revisions";
 import type { Names, SpaceProjects } from "./ports";
 
-/** One revision of a flow, as a Person lists it. */
 export type FlowRevisionItem = RevisionItem<RevisionKind>;
 
 export type ListFlowRevisionsPorts = {
@@ -15,12 +14,6 @@ export type ListFlowRevisionsPorts = {
 	names: Names;
 };
 
-/**
- * The revisions of a flow of a project of the Space, newest first: who
- * saved each, when, on which Device, and what it changed from the one
- * before. Refuses (`not-found`) a flow that does not exist.
- * A Member of the Space may, whatever the role (`access.openSpace`).
- */
 export const listFlowRevisions =
 	(ports: ListFlowRevisionsPorts) =>
 	async (

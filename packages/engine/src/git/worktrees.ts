@@ -13,34 +13,17 @@ import {
 } from "./worktree-places";
 import { createWorktreeRestore } from "./worktree-restore";
 
-/**
- * Clones and run worktrees over the git port (`git.ts`). A run's worktree
- * lives in a sibling directory of the user's clone
- * (`worktree-places.ts`). Nothing here deletes a worktree:
- * `run-branches.ts` removes them, when `cleanup/` says so. A run whose
- * copy went gets it back at its place (`worktree-restore.ts`), from its
- * branch, the work the cleanup kept (`keptRefsOf`), origin, or its base.
- */
-
-/** The run's warning when the fetch of its base branch failed. */
 export function baseNotFetched(branch: string): string {
 	return `Night Shift could not get the newest ${branch}. This run starts from the ${branch} on the run's computer.`;
 }
 
-/** The run's warning when its base branch and the remote's went apart. */
 export function baseDiverged(branch: string): string {
 	return `The newest ${branch} and the ${branch} on the run's computer have different commits. This run starts from the one on the run's computer.`;
 }
 
-/** The clones that get per-worktree config now: runs that start at once turn it on once. */
 const turningOn = new Map<string, Promise<void>>();
 
-/** The git operations on clones and run worktrees, over the git port. */
 export function createWorktrees(git: Git) {
-	/**
-	 * Returns the canonical path of the repository when `path` is the top level
-	 * of a git working tree. Throws otherwise.
-	 */
 	async function resolveRepoTopLevel(path: string): Promise<string> {
 		let real: string;
 		try {
@@ -65,13 +48,11 @@ export function createWorktrees(git: Git) {
 		return topLevel;
 	}
 
-	/** The URL of the repository's `origin` remote as git gives it, or null without one. */
 	async function originUrl(repoPath: string): Promise<string | null> {
 		const result = await git.run(repoPath, ["remote", "get-url", "origin"]);
 		return result.exitCode === 0 && result.stdout ? result.stdout : null;
 	}
 
-	/** Resolves a ref (default `HEAD`) to a full commit id. */
 	async function resolveCommit(
 		repoPath: string,
 		ref = "HEAD",
@@ -91,7 +72,6 @@ export function createWorktrees(git: Git) {
 		return result.stdout;
 	}
 
-	/** Whether the full ref `ref` exists (`refs/heads/main`, `refs/remotes/origin/main`). */
 	async function refExists(cwd: string, ref: string): Promise<boolean> {
 		const result = await git.run(cwd, [
 			"rev-parse",
@@ -102,19 +82,11 @@ export function createWorktrees(git: Git) {
 		return result.exitCode === 0;
 	}
 
-	/** A git config value of the clone, or null when it has none. */
 	async function configValue(cwd: string, key: string): Promise<string | null> {
 		const result = await git.run(cwd, ["config", "--get", key]);
 		return result.exitCode === 0 && result.stdout ? result.stdout : null;
 	}
 
-	/**
-	 * Where the newest commit of a base ref is, when the ref is a branch that
-	 * a remote has too: `remote` and its `branch`. A local branch fetches
-	 * from its upstream, else from `origin` when `origin/<name>` is known. A
-	 * remote-tracking branch (`origin/main`) fetches itself. Null for
-	 * anything else: a commit, a tag, `HEAD~1`, a branch only this clone has.
-	 */
 	async function remoteOfBase(
 		repoPath: string,
 		ref: string,
@@ -144,7 +116,6 @@ export function createWorktrees(git: Git) {
 		return null;
 	}
 
-	/** Whether `ancestor` is `commit` or comes before it. */
 	async function isAncestor(
 		cwd: string,
 		ancestor: string,
@@ -159,17 +130,6 @@ export function createWorktrees(git: Git) {
 		return result.exitCode === 0;
 	}
 
-	/**
-	 * The commit a run starts from, for `ref`. A branch that a remote has
-	 * too is fetched first (`BASE_FETCH_TIMEOUT_MS`, never a prompt), so a
-	 * merge on the remote reaches the next run: it starts at the newest
-	 * commit, unless the clone's branch has commits the remote lacks. Then
-	 * the clone's branch wins (a person's work that is not pushed), with a
-	 * warning when the two went apart. A fetch that fails starts from the
-	 * clone's branch, with a warning; it never stops the run. The fetch
-	 * writes only a ref of its own, removed after: the person's branches,
-	 * their remote-tracking branches and their checkout stay as they are.
-	 */
 	async function startCommit(
 		repoPath: string,
 		ref: string,
@@ -187,8 +147,6 @@ export function createWorktrees(git: Git) {
 					"--quiet",
 					"--no-tags",
 					"--no-write-fetch-head",
-					// No update of `origin/<branch>` on the side: two starts at once
-					// would race for its lock, and the person's refs stay theirs.
 					"--refmap=",
 					source.remote,
 					`+refs/heads/${source.branch}:${fetched}`,
@@ -222,7 +180,6 @@ export function createWorktrees(git: Git) {
 			}
 			return { commit: local, warning: baseDiverged(source.label) };
 		} catch (error) {
-			// Git could not start: the worktree below says so.
 			console.warn(`[projects] fetching a run's base failed: ${error}`);
 			return { commit: local, warning: baseNotFetched(source.label) };
 		} finally {
@@ -230,13 +187,6 @@ export function createWorktrees(git: Git) {
 		}
 	}
 
-	/**
-	 * Adds a worktree on a new branch `nightshift/<shortId>` from `baseRef`
-	 * (default: the clone's current HEAD). Returns the resolved base commit.
-	 * A branch base ref starts at its newest commit (`startCommit`), and
-	 * `warning` says when it could not. With `author`, the worktree gets that
-	 * git identity in its own config.
-	 */
 	async function createWorktree(input: {
 		repoPath: string;
 		shortId: string;
@@ -279,13 +229,6 @@ export function createWorktrees(git: Git) {
 		};
 	}
 
-	/**
-	 * Gives one worktree its own `user.name` and `user.email`: commits in it
-	 * are in that Person's name, and the clone and its other worktrees keep
-	 * theirs. Per-worktree config needs `extensions.worktreeConfig`, which this
-	 * turns on in the clone (as `git sparse-checkout` does); git ignores the
-	 * worktree's own file without it.
-	 */
 	async function setWorktreeAuthor(
 		repoPath: string,
 		worktreePath: string,
@@ -313,10 +256,6 @@ export function createWorktrees(git: Git) {
 		]);
 	}
 
-	/**
-	 * Lets the worktrees of a clone have their own config. Writes the clone's
-	 * config only once: git refuses a write while another one holds its lock.
-	 */
 	async function turnOnWorktreeConfig(repoPath: string): Promise<void> {
 		const key = "extensions.worktreeConfig";
 		const current = await git.run(repoPath, [
@@ -330,7 +269,6 @@ export function createWorktrees(git: Git) {
 		await gitOrThrow(git, repoPath, ["config", key, "true"]);
 	}
 
-	/** The checked-out branch of a worktree, or null when HEAD is detached. */
 	async function currentBranch(cwd: string): Promise<string | null> {
 		const result = await git.run(cwd, [
 			"symbolic-ref",
@@ -341,7 +279,6 @@ export function createWorktrees(git: Git) {
 		return result.exitCode === 0 && result.stdout ? result.stdout : null;
 	}
 
-	/** The local and remote-tracking branches of a clone, as git knows them now (no fetch). */
 	async function listBranches(cwd: string): Promise<Branches> {
 		const refs = await gitOrThrow(git, cwd, [
 			"for-each-ref",
@@ -370,16 +307,11 @@ export function createWorktrees(git: Git) {
 		return result.exitCode === 0;
 	}
 
-	/**
-	 * What `git status --porcelain` lists: changed, staged and untracked files.
-	 * Empty when the worktree is clean.
-	 */
 	async function uncommittedChanges(cwd: string): Promise<string[]> {
 		const out = await gitOrThrow(git, cwd, ["status", "--porcelain"]);
 		return out ? out.split("\n").filter(Boolean) : [];
 	}
 
-	/** `name`, or `name-2`, `name-3`, … when a branch of that name exists. */
 	async function freeBranchName(cwd: string, name: string): Promise<string> {
 		branchName(name);
 		if (!(await branchExists(cwd, name))) return name;
@@ -389,10 +321,6 @@ export function createWorktrees(git: Git) {
 		}
 	}
 
-	/**
-	 * Creates `branch` at `base` and checks it out. Refuses a worktree with
-	 * uncommitted changes: nothing is committed or stashed on the user's behalf.
-	 */
 	async function createAndCheckoutBranch(
 		cwd: string,
 		branch: string,
@@ -408,7 +336,6 @@ export function createWorktrees(git: Git) {
 		]);
 	}
 
-	/** Checks out an existing branch. Refuses a worktree with uncommitted changes. */
 	async function checkoutBranch(cwd: string, branch: string): Promise<void> {
 		if ((await currentBranch(cwd)) === branch) return;
 		await refuseDirty(cwd);
@@ -464,10 +391,6 @@ export function createWorktrees(git: Git) {
 	};
 }
 
-/**
- * The same operations over the git programs on this computer. Tests use
- * them; production code gets its git port injected.
- */
 export const {
 	resolveRepoTopLevel,
 	originUrl,
@@ -486,5 +409,4 @@ export const {
 	restoreWorktree,
 } = createWorktrees(systemGit());
 
-/** Runs git in `cwd` on this computer (`systemGit().run`). For tests. */
 export const git = systemGit().run;

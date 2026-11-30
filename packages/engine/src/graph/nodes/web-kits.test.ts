@@ -15,17 +15,7 @@ import {
 	type Sandbox,
 } from "../../testing/test-support";
 
-/**
- * The kits that need no shell, run end to end as a Subflow runs them,
- * against a real local server: `kit:message/send` posts a message to the
- * webhook URL that a secret holds, and `kit:feeds/read` reads a feed and
- * gives the items that are new since the last run. Together they prove the
- * Web request, the Convert and the Since last run compose.
- */
-
-/** What the server answers, per path; a test sets them. */
 let answers: Record<string, Response[]> = {};
-/** What the server got. */
 let got: { method: string; path: string; type: string; body: string }[] = [];
 let server: ReturnType<typeof Bun.serve>;
 
@@ -69,17 +59,12 @@ function kit(name: string): Flow {
 	return flow;
 }
 
-/** A flow with one Subflow node, `call`, that runs `name` with `inputs`. */
 function calling(name: string, inputs: Record<string, string>): Flow {
 	return flowOf([
 		{ id: "call", type: "call", position: { x: 0, y: 0 }, flow: name, inputs },
 	]);
 }
 
-/**
- * Runs the flow once as the saved flow `flowName`; the Subflow step's end.
- * A Subflow that ends `fail` has no edge here, so that run stops there.
- */
 async function runOnce(
 	flow: Flow,
 	name: string,
@@ -169,7 +154,6 @@ describe("kit:message/send", () => {
 });
 
 describe("kit:feeds/read", () => {
-	/** An RSS feed with these items, by id and title. */
 	const rss = (...items: [string, string][]) =>
 		new Response(
 			`<?xml version="1.0"?><rss version="2.0"><channel><title>News</title><link>https://example.com</link><description>All of it</description>${items

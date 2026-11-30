@@ -28,7 +28,6 @@ describe("the report of an End step", () => {
 			text: "## What is new\n\n- One",
 			cut: true,
 		});
-		// A cut of another step, or another warning of this one, is not this cut.
 		expect(
 			stepReport(step, [warning("report", "s1"), warning("shape", "s9")])?.cut,
 		).toBe(false);

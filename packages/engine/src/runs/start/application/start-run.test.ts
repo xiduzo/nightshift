@@ -14,20 +14,11 @@ import { startRun } from "./start-run";
 import { startRunHere } from "./start-run-here";
 import { startRunOnHost } from "./start-run-on-host";
 
-/**
- * A start by a person, or by Night Shift in this process, on in-memory
- * adapters: who may start runs in the Space, and who walks the run (ADR 1,
- * decisions 9 and 10). `space-own` is kept here, `space-host` by a Host
- * (`host-h`).
- */
-
 const ADA: Actor = { personId: "person-ada", door: "session" };
 
-/** What access says of a Space the Person is not a Member of. */
 const NO_SPACE = { kind: "not-found", message: "That Space does not exist." };
 const SUMMARY = { id: "run-1" } as unknown as RunSummary;
 
-/** The start with fakes for its two halves: each records where the start went. */
 function places(options: { reachable?: boolean } = {}) {
 	const ports = inMemoryStartPorts();
 	ports.access.members.join("space-own", "person-ada", "member");
@@ -36,7 +27,6 @@ function places(options: { reachable?: boolean } = {}) {
 	ports.projects.add({ id: "project-hosted", spaceId: "space-host" });
 	ports.keeper.hostedBy("space-host", "host-h");
 	ports.keeper.link("space-host", options.reachable ?? true);
-	/** Each start, where it went and what it carried. */
 	const started: {
 		where: "host" | "here";
 		spaceId: string;
@@ -210,7 +200,6 @@ describe("a test run's start (ADR 27)", () => {
 				p.start(ADA, {
 					projectId: spaceId === "space-host" ? "project-hosted" : "project-1",
 					flow: { version: FLOW_VERSION } as Flow,
-					// A quick run takes no pins: only a request can carry them.
 					test: marks,
 					spaceId,
 				} as unknown as StartRunInput & { spaceId: string }),

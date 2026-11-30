@@ -4,7 +4,6 @@ import { parseInstant } from "@nightshift/time";
 import { sessionSeed } from "../../test-support";
 import { drizzleSessionStore } from "./drizzle-session-store";
 
-/** The time of the questions. */
 const NOW = parseInstant("2026-11-21T12:00:00Z");
 
 const make = async () => {

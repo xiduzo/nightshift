@@ -14,12 +14,6 @@ import {
 	runStatusSchema,
 } from "./summary-schemas";
 
-/**
- * The transcript of a step: each thing that happened in it, and what a
- * watched run sends. Each output mirrors the engine's view type exactly
- * (`exact`).
- */
-
 const agentUsageSchema = z.object({
 	inputTokens: z.number(),
 	outputTokens: z.number(),
@@ -29,10 +23,8 @@ const agentUsageSchema = z.object({
 	costUsd: z.number().optional(),
 });
 
-/** The tool call that started the subagent an event comes from. Absent for the session's own agent. */
 const parentToolCallId = z.string().optional();
 
-/** One file a step changed in the run's copy of the project, as git sees it. */
 const worktreeFileChangeSchema = z.object({
 	path: z.string(),
 	oldPath: z.string().optional(),
@@ -44,7 +36,6 @@ const worktreeFileChangeSchema = z.object({
 	truncated: z.literal(true).optional(),
 });
 
-/** What happened in a step: one line of its transcript. */
 const stepEventSchema = z.discriminatedUnion("type", [
 	z.object({
 		type: z.literal("session"),
@@ -88,9 +79,7 @@ const stepEventSchema = z.discriminatedUnion("type", [
 		outcome: z.string(),
 		summary: z.string(),
 		data: z.unknown().optional(),
-		/** What the agent proposed to learn about the project. */
 		learnings: z.array(z.string()).optional(),
-		/** The brief the agent gave with its question for a person. */
 		ask: z
 			.object({
 				urgency: z.string().optional(),
@@ -225,7 +214,6 @@ const stepEventSchema = z.discriminatedUnion("type", [
 		type: z.literal("end"),
 		status: runResultSchema,
 		message: z.string().nullable(),
-		/** The End wrote a report. `cut`: Night Shift kept only its start. Absent: no report. */
 		report: z.object({ cut: z.boolean() }).optional(),
 	}),
 	z.object({
@@ -271,7 +259,6 @@ const stepEventSchema = z.discriminatedUnion("type", [
 	}),
 ]);
 
-/** One line of a step's transcript. `seq` grows by one per run. */
 export const transcriptEntryViewSchema = exact<TranscriptEntry>()(
 	z.object({
 		seq: z.number(),
@@ -282,11 +269,6 @@ export const transcriptEntryViewSchema = exact<TranscriptEntry>()(
 	}),
 );
 
-/**
- * One step's transcript as Night Shift saved it, and how much of it the
- * entries are: `whole` (the step ended), `so-far` (it still runs) or
- * `cut` (the read stopped before the end).
- */
 export const stepTranscriptSchema = exact<StepTranscript>()(
 	z.object({
 		entries: z.array(transcriptEntryViewSchema),

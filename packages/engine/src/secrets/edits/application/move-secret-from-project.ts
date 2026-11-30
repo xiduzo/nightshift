@@ -19,18 +19,12 @@ export type MoveSecretFromProjectPorts = ScopePorts & {
 	projects: Reach<Pick<ProjectSecrets, "take" | "remove">>;
 };
 
-/** The Project, the secret, and the scope it moves to. */
 export type MoveSecretFromProject = {
 	project: ProjectRef;
 	name: string;
 	to: SecretScope;
 };
 
-/**
- * Moves a Project secret to this computer or to the Person's Personal
- * secrets. The Project's copy goes only after the new one is saved. Only
- * the owner of this computer may, with a role that saves Flows.
- */
 export const moveSecretFromProject =
 	(ports: MoveSecretFromProjectPorts) =>
 	async (
@@ -48,7 +42,6 @@ export const moveSecretFromProject =
 			"project",
 			name,
 		);
-		// Saved in its new scope first: a failure there keeps the Project's.
 		await saveIn(ports, to, name, value);
 		await reachProjects(ports.projects).remove(project, name, actor.personId);
 		ports.known.projectNamesOf(project.projectId).delete(name);

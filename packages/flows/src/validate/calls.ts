@@ -3,25 +3,12 @@ import { isKitName, kitFlow } from "../kits";
 import { type CallNode, calledFlowNames } from "../nodes";
 import type { ProjectFlowMap, Report, ValidateOptions } from "./issues";
 
-/** The checks of a Call node that need the flow it calls. */
-
-/**
- * The number of errors of a called flow, checked with the calls that led
- * to it (`chain`). The flow check passes itself, so this file does not
- * import it.
- */
 export type ErrorsOf = (
 	flow: Flow,
 	options: ValidateOptions,
 	chain: readonly string[],
 ) => number;
 
-/**
- * The called flow must exist and parse, take every binding, and get every
- * required input without a default. It may not lead back to the flow being
- * checked (the last of `chain`). Cycles through an outer flow are left to
- * that flow, so each is reported once.
- */
 export function checkCall(
 	node: CallNode,
 	flows: ProjectFlowMap,
@@ -98,7 +85,6 @@ export function checkCall(
 		}
 	}
 
-	// A kit calls no flow of the project, and its own checks are Night Shift's.
 	if (kit) return;
 
 	const self = chain.at(-1);
@@ -122,10 +108,6 @@ export function checkCall(
 	}
 }
 
-/**
- * The shortest chain of calls (Call nodes) from `start` to `target`, both
- * included, or null. Does not pass through `skip`.
- */
 function pathBack(
 	start: string,
 	target: string,

@@ -2,12 +2,6 @@ import { describe, expect, test } from "bun:test";
 
 import { hotSlots, oneStartAtATime } from "./hot";
 
-/**
- * `bun --hot` makes the daemon again on each reload, in the same process:
- * each daemon names its slots again over the one registry. A test's
- * registry is a plain object in place of `globalThis`.
- */
-
 type Worker = { id: number; stopped: boolean };
 type Registry = {
 	document?: { id: number; flushed: number };
@@ -15,7 +9,6 @@ type Registry = {
 	handover?: { released: number };
 };
 
-/** One daemon's start: a kept document, a replaced worker, a handover. */
 async function start(registry: Registry, id: number, log: string[] = []) {
 	const slots = hotSlots(registry);
 	const document = await slots.keep(
@@ -54,7 +47,6 @@ describe("the slots of a daemon across reloads", () => {
 		expect(first.worker.stopped).toBe(true);
 		expect(reloaded.worker).toMatchObject({ id: 2, stopped: false });
 		expect(registry.worker).toBe(reloaded.worker);
-		// A reload neither flushes nor releases: that is the next start's work.
 		expect(log).toEqual(["stop 1"]);
 	});
 
@@ -77,7 +69,6 @@ describe("the slots of a daemon across reloads", () => {
 			handover: undefined,
 		});
 
-		// The next start in this process begins fresh.
 		const again = await start(registry, 3);
 		expect(again.document).not.toBe(document);
 		expect(again.document.id).toBe(3);
@@ -115,7 +106,6 @@ describe("the slots of a daemon across reloads", () => {
 		const registry: Registry = {};
 		const slots = hotSlots(registry);
 		let released = 0;
-		// The module that fills it never started.
 		slots.handOver("handover", () => {
 			released += 1;
 		});
@@ -125,7 +115,6 @@ describe("the slots of a daemon across reloads", () => {
 });
 
 describe("a replaced slot that is still made (a make that is not awaited)", () => {
-	/** A worker whose make ends when the test says so, or when its signal aborts. */
 	function slowWorker(id: number) {
 		let done = () => {};
 		let signal: AbortSignal | undefined;
@@ -231,7 +220,6 @@ describe("a replaced slot that is still made (a make that is not awaited)", () =
 describe("two reloads at once (two saves in a row)", () => {
 	type Starts = Registry & { nightshiftDaemonStart?: Promise<void> };
 
-	/** A start whose stop and make take a while, as the daemon's do. */
 	function slowStart(registry: Starts, id: number, made: Worker[]) {
 		return oneStartAtATime(registry, async () => {
 			const slots = hotSlots(registry);

@@ -7,8 +7,6 @@ import {
 	type Works,
 } from "./service-devices";
 
-/** One Device per service, with the Devices a plan placed the steps on. */
-
 const at = { x: 0, y: 0 };
 const stack = (extra: Partial<ServiceNode> = {}): ServiceNode => ({
 	id: "stack",
@@ -33,7 +31,6 @@ const done: FlowNode = {
 	status: "done",
 };
 
-/** An Agent works in the worktree, a Service on its Device, an End on no computer (as the walk says). */
 const works: Works = (node) =>
 	node.type === "agent"
 		? "worktree"

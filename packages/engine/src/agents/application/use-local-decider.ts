@@ -21,10 +21,6 @@ export type UseLocalDeciderPorts = RunLocalDeciderPorts & {
 	typesafeKey: string;
 };
 
-/**
- * Starts Ollama when it does not answer, downloads the model, and makes it the decider.
- * Only the owner of this computer may (`computerAccess.openComputer`).
- */
 export const useLocalDecider =
 	(ports: UseLocalDeciderPorts) =>
 	async (

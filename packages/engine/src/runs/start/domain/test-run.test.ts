@@ -22,17 +22,9 @@ import {
 	TEST_RUN_MAX_BYTES,
 } from "./test-run";
 
-/**
- * A test run's pins and skips before it starts (ADR 27): each pin
- * resolves from this Walker's log to the output it gives, and each mark
- * holds against the flow. Every refusal says what to do. The runs a pin
- * names are states as the run log folds them.
- */
-
 const at = { x: 0, y: 0 };
 const PROJECT = { id: "project-1", spaceId: "space-1" };
 
-/** A step of an earlier run: `fetch` gave "fresh" and ended. */
 function step(id: string, nodeId: string, fields: Partial<PinStep> = {}) {
 	return {
 		id,
@@ -47,7 +39,6 @@ function step(id: string, nodeId: string, fields: Partial<PinStep> = {}) {
 	} satisfies PinStep;
 }
 
-/** A run of the project with these steps, as this Walker's log has it. */
 function runOf(
 	steps: PinStep[],
 	options: {
@@ -64,13 +55,11 @@ function runOf(
 	};
 }
 
-/** The runs this Walker's log has, by id. */
 const logOf =
 	(runs: Record<string, PinSource>) =>
 	async (runId: string): Promise<PinSource | null> =>
 		runs[runId] ?? null;
 
-/** An earlier run that ended: `fetch` gave "fresh", then `note` ran. */
 const EARLIER = runOf([step("step-1", "fetch"), step("step-2", "note")]);
 
 const resolve = (
@@ -219,7 +208,6 @@ describe("resolvePins", () => {
 			outcome: "pass",
 			outputs: { outcome: "pass", log_tail: "fresh", visit: 1 },
 		};
-		// The test run's step is a stand-in with the earlier output.
 		const standIn = runOf(
 			[step("step-9", "fetch", { test: "pinned", outcome: "pass" })],
 			{ test: { pinned: { fetch: first } } },
@@ -250,7 +238,6 @@ describe("resolvePins", () => {
 
 	test("refuses pinned outputs larger than 4 MiB together: every Replica keeps them", async () => {
 		const ids = ["a", "b", "c", "d", "e"];
-		// Each fits on its own: 0.9 MiB.
 		const near = {
 			outcome: "pass",
 			log_tail: "x".repeat(Math.floor(PIN_MAX_BYTES * 0.9)),
@@ -267,7 +254,6 @@ describe("resolvePins", () => {
 			),
 		});
 		expect(TEST_RUN_MAX_BYTES).toBe(4 * PIN_MAX_BYTES);
-		// Four of them hold 3.6 MiB.
 		const four = await resolve(pins(4), { "run-many": many });
 		expect(Object.keys(four?.test.pinned ?? {})).toEqual(ids.slice(0, 4));
 		await expect(resolve(pins(5), { "run-many": many })).rejects.toThrow(

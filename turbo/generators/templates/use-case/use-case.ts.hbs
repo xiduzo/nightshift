@@ -5,15 +5,8 @@ export type {{{useCasePascal}}}Ports = {
 	access: {{{accessType}}};
 };
 
-/** Which Space the request is for. */
 export type {{{useCasePascal}}} = { spaceId: string };
 
-/**
- * {{{useCaseAbout}}}
- *
- * Refuses an actor who may not act in the Space, before anything else
- * (`access.openSpace` throws the `Refusal`).
- */
 export const {{{useCaseCamel}}} =
 	(ports: {{{useCasePascal}}}Ports) =>
 	async (actor: Actor, request: {{{useCasePascal}}}): Promise<void> => {

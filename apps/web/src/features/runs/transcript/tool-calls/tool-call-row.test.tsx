@@ -1,9 +1,3 @@
-/**
- * What the input of a tool call says when the call has none.
- *
- * Importing `@testing-library/react` from `src` registers happy-dom first
- * (`test/happy-dom.ts`), so `document` exists before the first query.
- */
 import { afterEach, describe, expect, test } from "bun:test";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 

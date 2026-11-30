@@ -37,7 +37,6 @@ import { LocalTime } from "@/shared/time";
 import { ResumeComposer } from "../actions";
 import { runMutations } from "../queries";
 
-/** The icon and colour of each notice. */
 const LOOK: Record<RunNotice["kind"], { icon: LucideIcon; tone: string }> = {
 	"answer-sent": { icon: SendIcon, tone: "text-status-waiting" },
 	gate: { icon: HandIcon, tone: "text-status-waiting" },
@@ -52,14 +51,6 @@ const LOOK: Record<RunNotice["kind"], { icon: LucideIcon; tone: string }> = {
 	stopped: { icon: CircleStopIcon, tone: "text-status-stopped" },
 };
 
-/**
- * What the run needs from you, under the flow like the flow editor's issues:
- * why it failed or stopped (with the composer that resumes it), the gate it
- * waits at, or why it sleeps, or the line an End node left and its report.
- * A Collapsible whose header always shows what happened. Nothing shows
- * while the run walks, or once it finished without a word or a report
- * from an End node. The words come from `runNow`: this draws them.
- */
 export function RunStatusPanel({
 	run,
 	now,
@@ -74,15 +65,10 @@ export function RunStatusPanel({
 	run: RunDetail;
 	now: RunNow;
 	onShowGate: () => void;
-	/** Scrolls to the run's report. Unset: the run has none. */
 	onShowReport?: () => void;
-	/** The last step that started. */
 	lastStep: StepSummary | undefined;
-	/** The Agent step whose session gets the prompt of a resume. Unset: no session waits. */
 	sessionStep: StepSummary | undefined;
-	/** "Ask why" and "Improve this flow", beside the reason the run ended. */
 	askWhy?: ReactNode;
-	/** The answer of "Ask why", below the buttons. */
 	agentAnswer?: ReactNode;
 	className?: string;
 }) {
@@ -91,7 +77,6 @@ export function RunStatusPanel({
 	const notice = now.notice;
 	if (!notice) return null;
 	const { icon: Icon, tone } = LOOK[notice.kind];
-	// The button of each action a notice can offer. Only those it offers show.
 	const button: Record<RunNotice["actions"][number], ReactNode> = {
 		answer: (
 			<Button size="sm" onClick={onShowGate}>
@@ -188,7 +173,6 @@ export function RunStatusPanel({
 	);
 }
 
-/** A notice's words: a name from the flow in code type, a time of day on the reader's clock. */
 function Parts({ parts, code }: { parts: RunNotice["body"]; code: string }) {
 	return parts.map((part, index) => (
 		<Fragment key={index}>
@@ -208,7 +192,6 @@ function Parts({ parts, code }: { parts: RunNotice["body"]; code: string }) {
 	));
 }
 
-/** How long until the run wakes, ticking. */
 function Countdown({
 	until,
 	className,
@@ -228,7 +211,6 @@ function Countdown({
 	);
 }
 
-/** Sends the signal a run waits for, so its Wait step ends. */
 function SignalButton({ runId, name }: { runId: string; name: string }) {
 	const runActed = useRunActed({ orpc });
 	const send = useMutation(
@@ -256,7 +238,6 @@ function SignalButton({ runId, name }: { runId: string; name: string }) {
 	);
 }
 
-/** Wakes a sleeping run now instead of at its wake time. */
 function WakeButton({ runId }: { runId: string }) {
 	const runActed = useRunActed({ orpc });
 	const wake = useMutation(

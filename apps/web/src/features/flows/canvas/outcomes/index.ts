@@ -1,5 +1,3 @@
-/** Outcomes and step states as badges, with their colours and words. */
-
 export {
 	defaultOutcomeColor,
 	ItemStateBadge,

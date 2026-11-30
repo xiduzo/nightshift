@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { LearningFolder } from "../../application/ports";
 
-/** One adapter of `LearningFolder` to test. */
 export type LearningFolderUnderTest = {
 	folder: LearningFolder;
 	close(): Promise<void>;
@@ -9,11 +8,6 @@ export type LearningFolderUnderTest = {
 
 const FILE = "learnings/proposed/run-1.s1.md";
 
-/**
- * What every adapter of `LearningFolder` does.
- * `learning-folder.contract.test.ts` runs it on the in-memory adapter and
- * on the real one.
- */
 export function learningFolderContract(
 	name: string,
 	make: () => Promise<LearningFolderUnderTest>,
@@ -56,7 +50,6 @@ export function learningFolderContract(
 			expect(await under.folder.text("p1", FILE)).toBe("- Two.\n");
 			await under.folder.remove("p1", FILE);
 			expect(await under.folder.has("p1", FILE)).toBe(false);
-			// Removing a file that is not there does nothing.
 			await under.folder.remove("p1", FILE);
 		});
 

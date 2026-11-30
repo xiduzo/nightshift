@@ -15,10 +15,6 @@ export type InstallOllamaPorts = UseLocalDeciderPorts & {
 	processes: Pick<SetupProcesses, "startInstall">;
 };
 
-/**
- * Installs Ollama with Homebrew, then sets up the local decider.
- * Only the owner of this computer may (`computerAccess.openComputer`).
- */
 export const installOllama =
 	(ports: InstallOllamaPorts) =>
 	async (

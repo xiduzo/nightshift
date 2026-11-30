@@ -13,27 +13,17 @@ import {
 	waitedText,
 } from "@nightshift/client";
 
-/**
- * The run screen without React Native: its status line, its verdict, its
- * one main action and the others, what it cost and what it changed.
- * Which actions a run allows is the engine's rule (`runActions`).
- */
-
-/** One fact row: "Cost / $0.42". "—" when it is not known. */
 export type RunFact = { label: string; value: string; sub?: string };
 
-/** What a fact says when it is not known. */
 const UNKNOWN = "—";
 
 type Computer = Pick<RunDetail["device"], "name" | "thisDevice">;
 
-/** The computer a run runs on, by its name. The Host when it has no name. */
 export function computerName(device: Computer): string {
 	if (device.name) return device.name;
 	return device.thisDevice ? "your Host" : "another computer";
 }
 
-/** The cost row: its value, and why it may be lower than the real cost. */
 function costFact(
 	run: Pick<
 		RunDetail,
@@ -59,10 +49,6 @@ function costFact(
 	};
 }
 
-/**
- * What the run cost: its cost, the tokens its agents used, and how long
- * it ran. A run on its way counts to `now`.
- */
 export function runFacts(
 	run: Pick<
 		RunDetail,
@@ -101,11 +87,6 @@ export function runFacts(
 	];
 }
 
-/**
- * The part of the status line after the status word: "started 04:20"
- * while the run is on its way, "ended 01:22 · ran 22 min" once it ended.
- * `time` writes a time of day.
- */
 export function runTimeLine(
 	run: Pick<RunDetail, "createdAt" | "endedAt">,
 	status: RunStatus,
@@ -117,12 +98,10 @@ export function runTimeLine(
 	return `ended ${time(run.endedAt)} · ran ${waitedText(run.endedAt - run.createdAt)}`;
 }
 
-/** A link a step's item points to: a pull request, a ticket. */
 export type RunLink = Pick<ItemSummary, "id" | "title" | "state" | "branch"> & {
 	url: string;
 };
 
-/** The links of the run's items, once each, in the order the run made them. */
 export function runLinks(
 	steps: readonly Pick<StepSummary, "items">[],
 ): RunLink[] {
@@ -142,12 +121,9 @@ export function runLinks(
 	return [...links.values()];
 }
 
-/** What a link is: a pull request ("#415") or another page, and the site it opens on. */
 export type LinkLook = {
 	pullRequest: boolean;
-	/** "#415": the number of a pull request. */
 	number: string | null;
-	/** "GitHub", "example.com". */
 	site: string | null;
 };
 
@@ -157,7 +133,6 @@ const SITES: Record<string, string> = {
 	"bitbucket.org": "Bitbucket",
 };
 
-/** What a link is, from its URL: "https://github.com/a/b/pull/415" is pull request #415 on GitHub. */
 export function linkLook(url: string): LinkLook {
 	const host = /^https?:\/\/(?:www\.)?([^/:?#]+)/i
 		.exec(url)?.[1]
@@ -170,7 +145,6 @@ export function linkLook(url: string): LinkLook {
 	};
 }
 
-/** The caption of a link row: "Pull request · opens on GitHub". */
 export function linkCaption(look: LinkLook): string[] {
 	return [
 		look.pullRequest ? "Pull request" : "Link",
@@ -178,11 +152,6 @@ export function linkCaption(look: LinkLook): string[] {
 	];
 }
 
-/**
- * The one sentence under the status line: the open Gate's question, where
- * the run is now, why it ended, or the pull requests it made. None for a
- * finished run without an End message or a pull request: the status says it.
- */
 export function runVerdict({
 	status,
 	gateQuestion,
@@ -192,14 +161,10 @@ export function runVerdict({
 	pullRequests,
 }: {
 	status: RunStatus;
-	/** The question of the Gate that waits, as plain text. */
 	gateQuestion: string | null;
-	/** The name of the step that runs now. */
 	step: string | null;
 	computer: string;
-	/** What the run needs or why it ended (`runNow`), for its gist. */
 	notice: { gist: string } | null;
-	/** How many pull requests the run made. */
 	pullRequests: number;
 }): string | null {
 	switch (status) {
@@ -222,10 +187,8 @@ export function runVerdict({
 	}
 }
 
-/** The action a run offers besides its main one. */
 export type RunActionKind = "stop" | "resume" | "restart" | "rerun";
 
-/** The one main action of a run: in the header of the run screen. */
 export type PrimaryAction =
 	| { kind: "answer"; stepId: string }
 	| { kind: "stop" }
@@ -236,23 +199,13 @@ export type PrimaryAction =
 type ActionInput = {
 	status: RunStatus;
 	allows: Pick<RunActions, RunActionKind>;
-	/** The open Gate of the run, when one waits. */
 	gate: { stepId: string } | null;
-	/** The step the run continues at: the last one that started. */
 	resumeAt: string | null;
-	/** A step that a restart starts again runs now. */
 	canRestart: boolean;
-	/** The run has a step to run again from. */
 	canRerun: boolean;
 	links: readonly RunLink[];
 };
 
-/**
- * The main action: answer the Gate that waits, stop a run on its way,
- * retry a run that failed, resume one that stopped, run one again that
- * cannot resume, or open the pull request a finished run made. None when
- * the run offers nothing.
- */
 export function primaryAction({
 	status,
 	allows,
@@ -290,10 +243,6 @@ export function primaryAction({
 	return null;
 }
 
-/**
- * The actions the run allows besides its main one, in this order: resume,
- * run again, restart the step, stop.
- */
 export function moreActions(
 	input: ActionInput,
 	primary: PrimaryAction | null,
@@ -309,7 +258,6 @@ export function moreActions(
 	return more;
 }
 
-/** What a run changed, over all its steps: "6 files · +73 −31". */
 export function changesSummary(
 	groups: readonly Pick<
 		StepChangedFiles,
@@ -324,7 +272,6 @@ export function changesSummary(
 	return `${count === 1 ? "1 file" : `${count} files`} · +${added} −${removed}`;
 }
 
-/** "12 KB", "1.4 MB": the size of a file the run made. */
 export function sizeLabel(bytes: number): string {
 	if (bytes < 1024) return `${bytes} B`;
 	if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;

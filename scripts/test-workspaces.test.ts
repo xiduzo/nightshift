@@ -1,7 +1,3 @@
-/**
- * The list of workspaces that CI tests (scripts/test-workspaces.ts), on
- * small trees written to a temporary folder, and on this repository.
- */
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,7 +11,6 @@ afterAll(() => {
 	for (const root of roots) rmSync(root, { recursive: true, force: true });
 });
 
-/** Writes `files` (path → source) to a new root and lists its workspaces. */
 function list(files: Record<string, string>): string[] {
 	const root = mkdtempSync(join(tmpdir(), "test-workspaces-"));
 	roots.push(root);

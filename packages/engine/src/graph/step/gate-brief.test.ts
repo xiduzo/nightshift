@@ -27,12 +27,6 @@ import { runEvents } from "../../testing/run-events";
 import { createSandbox, type Sandbox } from "../../testing/test-support";
 import { backgroundItems } from "./gate-brief";
 
-/**
- * The brief of a Gate (ADR 21) as the Gate opens, on the compiled graph
- * with a real run log: the author's fields first, then one model call for
- * the parts still empty. The model never blocks the Gate.
- */
-
 const at = { x: 0, y: 0 };
 
 function gate(extra: Partial<DecisionNode> = {}): DecisionNode {
@@ -47,7 +41,6 @@ function gate(extra: Partial<DecisionNode> = {}): DecisionNode {
 	};
 }
 
-/** A step before the Gate, so the model reads the run so far. */
 const flowWith = (node: DecisionNode) =>
 	flowOf({
 		start: "build",
@@ -55,7 +48,6 @@ const flowWith = (node: DecisionNode) =>
 		edges: [{ id: "e1", from: "build", outcome: "pass", to: node.id }],
 	});
 
-/** Everything the model writes, when it is asked for every part. */
 const MODEL_BRIEF = {
 	urgency: "now",
 	situation: "The release waits for you.",
@@ -64,7 +56,6 @@ const MODEL_BRIEF = {
 	impacts: { approve: "It ships tonight.", reject: "Nothing ships." },
 };
 
-/** A decider that makes values with `answer`, and records each ask. */
 function valueDecider(
 	answer: (input: ValueInput) => Promise<ValueResult> | ValueResult,
 ) {
@@ -105,7 +96,6 @@ describe("a model fills the brief", () => {
 		expect(calls).toHaveLength(1);
 		expect(calls[0]?.decider).toBe("openrouter");
 		expect(calls[0]?.prompt).toContain("Ship it?");
-		// The run so far: the step before, with what it said.
 		expect(calls[0]?.prompt).toContain("- build (command) ended pass");
 		expect(calls[0]?.output.required).toEqual([
 			"urgency",
@@ -201,7 +191,6 @@ describe("a model fills the brief", () => {
 		const h = await startRun(sandbox, flowWith(node), {});
 		await drive(h, { inputs: {} });
 		const [opened] = payloads(await h.events(), "GateOpened");
-		// Nothing to say: the Gate logs no brief, and reads as today.
 		expect(opened).toEqual({
 			question: "Ship it?",
 			choices: [{ name: "approve" }, { name: "reject" }],
@@ -248,7 +237,6 @@ describe("the model never blocks the Gate", () => {
 		const { decider, calls } = valueDecider(
 			(input) =>
 				new Promise<ValueResult>((resolve) => {
-					// Answers late, long after the minute.
 					setTimeout(() => resolve(made(MODEL_BRIEF)), 20 * MINUTE);
 					input.signal.addEventListener("abort", () => {});
 				}),

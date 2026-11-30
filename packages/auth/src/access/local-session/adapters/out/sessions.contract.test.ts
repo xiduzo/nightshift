@@ -5,11 +5,6 @@ import { betterAuthSessions } from "./better-auth-sessions";
 import { inMemorySessions } from "./in-memory-sessions";
 import { sessionsContract } from "./sessions.contract";
 
-/**
- * The contract of `Sessions`, on both adapters. The real side runs on
- * Better Auth over a fresh database, with this computer's Person.
- */
-
 sessionsContract("in memory", async () => {
 	const sessions = inMemorySessions();
 	sessions.now = 1_000;

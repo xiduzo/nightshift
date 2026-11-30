@@ -37,7 +37,6 @@ describe("opencodeRules", () => {
 
 	test("a read-only mode denies edits and commands, and allows the bridged tools", () => {
 		const rules = opencodeRules(opencodePermission("default"));
-		/** The effect of the last rule that matches, as OpenCode 2.x reads them. */
 		const effect = (action: string) =>
 			rules.findLast(
 				(rule) =>

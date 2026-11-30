@@ -4,28 +4,20 @@ import type {
 	SevereTurn,
 } from "@nightshift/engine";
 import type { VapidKeys, WebPushSender } from "../channels";
-// What a push service gets: only the fake reads it, past the barrel.
 import type { WebPushPayload, WebPushRequest } from "../channels/web-push";
 import type { RunEventSource } from "../notifications/notifier";
-// The shapes the notifier reads of a run and a Gate: only the fakes set them, past the barrel.
 import type { RunRef } from "../notifications/notifier/domain/facts";
 import type { OpenGateRef } from "../notifications/notifier/domain/gate-tracker";
 
 export type FakeRunEvents = {
 	source: RunEventSource;
-	/** Sets the open Gates of a Space, as the engine would read them now. */
 	setOpen(spaceId: string, gates: OpenGateRef[]): void;
-	/** Sets a run, as the engine would read it now. */
 	setRun(runId: string, run: RunRef): void;
-	/** Lands the facts of run events, as the engine's landed feed would. */
 	land(facts: readonly LandedFact[]): void;
-	/** A schedule of the Replica skips a missed cron time, as the engine would say it. */
 	miss(missed: ScheduleMissed): void;
-	/** The end of this run turns its flow severe, as the watch would read it. Null: it does not. */
 	setSevere(runId: string, turn: SevereTurn | null): void;
 };
 
-/** Run events and open Gates that a test sets. */
 export function fakeRunEvents(): FakeRunEvents {
 	const open = new Map<string, OpenGateRef[]>();
 	const runs = new Map<string, RunRef>();
@@ -63,15 +55,11 @@ export function fakeRunEvents(): FakeRunEvents {
 
 export type FakeWebPushSender = {
 	send: WebPushSender;
-	/** Each request, in order. */
 	requests: WebPushRequest[];
-	/** The payload of each request, parsed, in order. */
 	payloads(): WebPushPayload[];
-	/** From now on, the push service answers this status for the endpoint. */
 	answer(endpoint: string, statusCode: number): void;
 };
 
-/** A Web Push sender that records each request and answers 201. */
 export function fakeWebPushSender(): FakeWebPushSender {
 	const requests: WebPushRequest[] = [];
 	const answers = new Map<string, number>();
@@ -89,7 +77,6 @@ export function fakeWebPushSender(): FakeWebPushSender {
 	};
 }
 
-/** Makes VAPID key pairs that a test can tell apart, and counts them. */
 export function fakeVapidKeys(): { generate(): VapidKeys; made: number } {
 	const counter = {
 		made: 0,

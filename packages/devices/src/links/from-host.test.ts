@@ -18,15 +18,6 @@ import {
 	translated,
 } from "./from-host";
 
-/**
- * A Host answers a call of this computer about its Device key, not about
- * the person's session here. So its errors reach the person in this
- * computer's words: never a 401 that sends them to sign in, the kind of a
- * refusal as the Host meant it, and a Host that does not know the
- * procedure says it runs an older version. The Link does this once, for
- * every procedure it hands out.
- */
-
 describe("the error a person gets for a Host's error", () => {
 	test("a key the Host no longer knows asks to pair this computer again", () => {
 		for (const error of [
@@ -63,7 +54,6 @@ describe("the error a person gets for a Host's error", () => {
 			message: "Other words.",
 		});
 		const sent = readable(reworded, ["sync", "startRun"]);
-		// What the Device's client reads of the answer.
 		const refusal = fromHost(
 			new ORPCError(sent.code, { message: sent.message, data: sent.data }),
 		);
@@ -98,7 +88,6 @@ describe("the error a person gets for a Host's error", () => {
 	test("a procedure the Host does not know is a Host of an older version: the one sentence", () => {
 		for (const error of [
 			new ORPCError("NOT_FOUND", { message: "Not found" }),
-			// A route the Host does not serve: its server's own 404, no code.
 			new ORPCError("INTERNAL_SERVER_ERROR", { status: 404 }),
 		]) {
 			const older = fromHost(error);
@@ -140,7 +129,6 @@ describe("the error a person gets for a Host's error", () => {
 });
 
 describe("the Host's procedures in this computer's words", () => {
-	/** A Host whose `sync.addProject` and `archive.follow` answer as given. */
 	function host(answers: {
 		addProject?: () => Promise<{ projectId: string }>;
 		follow?: () => Promise<AsyncIterable<unknown>>;
@@ -169,7 +157,6 @@ describe("the Host's procedures in this computer's words", () => {
 				}),
 			),
 		).rejects.toBeInstanceOf(NotPairedError);
-		// The procedure is read at the call: a Host that changes it later is called as it is then.
 		const raw = {
 			sync: {
 				addProject: (): Promise<{ projectId: string }> =>

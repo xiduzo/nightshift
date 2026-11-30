@@ -29,14 +29,6 @@ import type { RunStatus, StepSummary } from "@/shared/api";
 
 const FIT = { maxZoom: 1, padding: 0.2 } as const;
 
-/**
- * The run's copy of its flow, read-only. Each node shows its latest step's
- * outcome and how often the run visited it; each edge how often it was taken.
- * Sections show as boxes, as in the editor: each shows what its nodes do
- * and which one runs now. Zoom far into one, or double-click it, to see
- * only its nodes.
- * The same view shows a called flow with one item's steps.
- */
 export function RunGraph({
 	flow,
 	steps,
@@ -50,18 +42,14 @@ export function RunGraph({
 	flowLabel = "Flow",
 }: {
 	flow: Flow;
-	/** The steps of this flow only, in the order they started. */
 	steps: StepSummary[];
 	runStatus: RunStatus;
 	traversals: Record<string, number>;
 	selectedNodeId: string | null;
 	onSelectNode: (nodeId: string) => void;
-	/** Shown over the canvas, top left: where in the run this graph is. */
 	breadcrumb?: ReactNode;
-	/** Names the flow for the routes this browser keeps of its last layout. */
 	routesKey?: string;
 	label?: string;
-	/** What the whole flow is called while a Section is open. */
 	flowLabel?: string;
 }) {
 	const [measured, applyDimensions] = useMeasured();
@@ -69,7 +57,6 @@ export function RunGraph({
 	const open = useOpenSection(flow, openId);
 	const view = open.view;
 
-	// A step picked outside the open Section shows the whole flow again.
 	const pickedBefore = useRef(selectedNodeId);
 	useEffect(() => {
 		if (pickedBefore.current === selectedNodeId) return;
@@ -135,8 +122,6 @@ export function RunGraph({
 		[view, measured, selectedNodeId, runStates, sections],
 	);
 
-	// The run's copy of the flow draws the routes of the flow's last layout,
-	// as long as its nodes stand where that layout put them.
 	const routes = useMemo(
 		() => (routesKey ? readRoutes(routesKey) : {}),
 		[routesKey],
@@ -163,7 +148,6 @@ export function RunGraph({
 					edgeTypes={edgeTypes}
 					onNodesChange={applyDimensions}
 					onNodeClick={(_, node) => {
-						// A box shows the node in it that runs now.
 						if (node.type === "sectionBox") {
 							const now = node.data.run?.now;
 							if (now) onSelectNode(now.nodeId);

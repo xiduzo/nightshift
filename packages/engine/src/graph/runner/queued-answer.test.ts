@@ -24,14 +24,6 @@ import {
 } from "../../testing/test-support";
 import type { Runner } from "./runner";
 
-/**
- * An answer that comes while a drive walks a branch beside its Gate waits
- * for the drive's next hold (`AnswerQueued`). It is a fact: the Gate shows
- * it as on its way and takes no second answer, a new daemon passes it on,
- * a full run cap does not hold it back, and when the Gate no longer takes
- * it a warning on the Gate's step says why.
- */
-
 let sandbox: Sandbox;
 let runners: Runner[];
 let quiet: ReturnType<typeof spyOn> | null = null;
@@ -60,7 +52,6 @@ const gate = (deadline?: DecisionNode["deadline"]): DecisionNode => ({
 	...(deadline ? { deadline } : {}),
 });
 
-/** start → keep (a Gate) and b1 → b2 → b3 → joined (all). */
 const besideChain = (keep: DecisionNode = gate()): Flow =>
 	flowOf(
 		[
@@ -87,7 +78,6 @@ const stepOf = async (h: Harness, nodeId: string) =>
 	deriveSteps(await stateOf(h)).find((s) => s.nodeId === nodeId);
 const typesOf = async (h: Harness) => (await h.events()).map((e) => e.type);
 
-/** A runner over `h` on the test's clock, with a run cap of `cap`. */
 function runnerOf(h: Harness, clock: { now: number }, cap = 4): Runner {
 	const runner = testRunner(h, {
 		overdueSweepMs: 3_600_000,
@@ -100,10 +90,6 @@ function runnerOf(h: Harness, clock: { now: number }, cap = 4): Runner {
 	return runner;
 }
 
-/**
- * Another run that waits for a slot in the cap queue: a stopped run that
- * a person resumes on a full cap.
- */
 async function waitsForSlot(h: Harness, runner: Runner): Promise<void> {
 	const other = (await startRun(sandbox, flowOf([command("x", "true")]))).runId;
 	await h.log.append({
@@ -134,7 +120,6 @@ const start = (runner: Runner, runId: string) =>
 		}),
 	});
 
-/** A run beside a working branch, its Gate open while b1 works. */
 async function setup(options: { cap?: number; keep?: DecisionNode } = {}) {
 	const clock = { now: T0 };
 	const h = await startRun(sandbox, besideChain(options.keep), {
@@ -206,7 +191,6 @@ test("a full run cap does not stop the branch after a Turn that moved nothing", 
 		keep: gate({ minutes: 300, choose: "keep" }),
 	});
 	await waitsForSlot(h, runner);
-	// A timer before the deadline: it moves nothing.
 	expect(await runner.take(h.runId, { kind: "wake", early: false })).toEqual({
 		kind: "unchanged",
 	});
@@ -221,7 +205,6 @@ test("an answer that waits when Night Shift stops is passed on by the next one's
 	const { h, runner, clock, answer } = await setup();
 	await answer("First.");
 	await runner.release();
-	// The next daemon: its startup recovery, over a runner of its own.
 	const next = runnerOf(h, clock);
 	const recovery = wireRecovery({
 		openWork: {
@@ -282,7 +265,6 @@ test("a deadline that comes while an answer waits leaves the Gate to that answer
 test("an answer that waits and that the Gate then refuses: a warning on the Gate's step says why", async () => {
 	const { h, runner, stepId } = await setup();
 	let looks = 0;
-	// The caller's check takes the answer now, and refuses it in its Turn.
 	const check = () => {
 		if (looks++ > 0)
 			throw new RunRefusal("gate-closed", "Someone else answered it.");
@@ -308,7 +290,6 @@ test("an answer that waits and that the Gate then refuses: a warning on the Gate
 		"Your answer did not reach the Gate. Someone else answered it.",
 	);
 	expect(warning?.stepId).toBe(stepId);
-	// The Gate waits again, and takes the next answer.
 	await waitFor(async () => !runner.isActive(h.runId), { timeoutMs: 10_000 });
 	expect((await stateOf(h)).gate?.answerQueued).toBe(false);
 });
@@ -340,7 +321,6 @@ test("a deadline that left the Gate to an answer counts again once that answer d
 		{ kind: "answer", stepId, choice: "keep", note: "Mine." },
 		{ check },
 	);
-	// The deadline comes while the answer waits: it leaves the Gate to it.
 	clock.now = T0 + 10 * MINUTE;
 	await runner.take(h.runId, { kind: "wake", early: false });
 	await waitFor(async () => (await stepOf(h, "keep"))?.endedAt != null, {
@@ -393,7 +373,6 @@ test("on a full run cap, a timer of the same run does not push out an answer tha
 			run.waits.length === 1
 		);
 	});
-	// Another run holds the one slot for a while.
 	cap = 1;
 	const other = (
 		await startRun(sandbox, flowOf([command("x", "sleep 1")]), {
@@ -401,7 +380,6 @@ test("on a full run cap, a timer of the same run does not push out an answer tha
 		})
 	).runId;
 	await start(runner, other);
-	// An answer waits (as a new daemon finds it), and its Turn waits for a slot.
 	const stepId = (await stateOf(h)).gate?.stepId as string;
 	await h.log.append({
 		type: "AnswerQueued",
@@ -411,7 +389,6 @@ test("on a full run cap, a timer of the same run does not push out an answer tha
 	});
 	runner.restore(h.runId, await stateOf(h));
 	await Bun.sleep(200);
-	// The sleep is due: its timer waits for a slot too.
 	clock.now = T0 + 100 * MINUTE;
 	expect(
 		await runner.take(

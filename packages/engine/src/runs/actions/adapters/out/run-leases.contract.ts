@@ -1,18 +1,12 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import type { RunLeases } from "../../application/ports";
 
-/** One adapter of `RunLeases` to test. */
 export type RunLeasesUnderTest = {
 	leases: RunLeases;
-	/** The run takes the lease `name`: true when it holds it now. */
 	take(runId: string, name: string): Promise<boolean>;
 	close(): Promise<void>;
 };
 
-/**
- * What every adapter of `RunLeases` does. `run-leases.contract.test.ts`
- * runs it on the in-memory adapter and on the one over the lease keeper.
- */
 export function runLeasesContract(
 	name: string,
 	make: () => Promise<RunLeasesUnderTest>,

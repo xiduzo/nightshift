@@ -6,11 +6,6 @@ import { View } from "react-native";
 import { type Look, TONE_CLASS } from "@/shared/tone";
 import { iconOf } from "./icons";
 
-/**
- * A status as an outline Badge: its icon and its word in the tone's color,
- * on a light tint of it. The web's run status badge. A neutral look is a
- * plain outline Badge.
- */
 export function StatusBadge({
 	look,
 	className,
@@ -29,10 +24,6 @@ export function StatusBadge({
 	);
 }
 
-/**
- * A status as an icon and a word in the tone's color, without a badge:
- * for a line of text ("Running · website · build") or a fact tile.
- */
 export function StatusText({
 	look,
 	className,

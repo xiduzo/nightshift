@@ -3,7 +3,6 @@ import { describe, expect, test } from "bun:test";
 import { createKeepAwake, type RunFacts, type RunSource } from "./keep-awake";
 import { type LockPrograms, systemSleepLock } from "./sleep-lock";
 
-/** Run facts that a test sets, and run events it lands. */
 function fakeRuns(open: RunFacts[] = []) {
 	const runs = new Map(open.map((run) => [run.id, run]));
 	const listeners = new Set<(runIds: readonly string[]) => void>();
@@ -28,9 +27,7 @@ function fakeRuns(open: RunFacts[] = []) {
 			runs.set(run.id, run);
 			for (const listener of listeners) listener([run.id]);
 		},
-		/** Whether the keep-awake follows the runs now. */
 		followed: () => listeners.size > 0,
-		/** How many times the runs were read. */
 		reads: () => reads,
 	};
 }
@@ -53,7 +50,6 @@ const run = (
 	device: { thisDevice: where.device ?? where.walker ?? true },
 });
 
-/** A sleep lock that counts its holds. */
 function fakeLock() {
 	const holds: { released: boolean; end(): void }[] = [];
 	return {
@@ -122,7 +118,6 @@ describe("keep this computer awake", () => {
 		});
 		await awake.start();
 		expect(awake.holding()).toBe(false);
-		// Off: it does not follow the runs, nor read them.
 		expect(runs.followed()).toBe(false);
 		runs.set(run("run-2", "running"));
 		await awake.idle();
@@ -139,7 +134,6 @@ describe("keep this computer awake", () => {
 		expect(lock.live()).toBe(0);
 		expect(runs.followed()).toBe(false);
 
-		// On again: it reads the runs again and follows them.
 		enabled = true;
 		awake.check();
 		await awake.idle();
@@ -167,7 +161,6 @@ describe("keep this computer awake", () => {
 		await awake.start();
 		expect(awake.holding()).toBe(false);
 
-		// A step of a run walked elsewhere runs here.
 		runs.set(run("placed", "running", { walker: false, device: true }));
 		await awake.idle();
 		expect(awake.holding()).toBe(true);
@@ -197,12 +190,10 @@ describe("keep this computer awake", () => {
 		await awake.start();
 		expect(awake.holding()).toBe(false);
 
-		// The Device is back: the step runs here.
 		runs.set(run("waits", "running"));
 		await awake.idle();
 		expect(awake.holding()).toBe(true);
 
-		// It went away again.
 		runs.set(
 			run("waits", "sleeping", {
 				wakeAt: 60_000,

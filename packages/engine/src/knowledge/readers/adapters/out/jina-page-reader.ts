@@ -8,22 +8,8 @@ import {
 } from "../../domain/page-read";
 import { fetchGuarded } from "./fetch-guarded";
 
-/**
- * Jina Reader as a page reader (ADR 39): `GET <address><url>`, at
- * `https://r.jina.ai/` or a self-hosted Reader. A key is optional: it
- * goes as a Bearer token and lifts the rate limit.
- *
- * The Reader answers in its text format: `Title:`, `URL Source:`, then
- * `Markdown Content:` and the page. It answers 200 for a page that is gone
- * or behind a bot check too, and says so in a `Warning:` line above the
- * content: `Target URL returned error 404: Not Found`, or `This page maybe
- * requiring CAPTCHA`. The Web pages kit read those lines the same way
- * before it had readers.
- */
-
 const READ_TIMEOUT_MS = 120_000;
 
-/** What a page of the Reader's text format says above its content. */
 type Head = { title: string; source: string; warnings: string[] };
 
 function headOf(text: string): { head: Head; markdown: string } {

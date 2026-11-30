@@ -1,6 +1,5 @@
 import type { RunDetail } from "../types";
 
-/** What a run page says when it has no flow to show. */
 const WORDS = {
 	older: {
 		title: "This run is from an older version of Night Shift",
@@ -16,7 +15,6 @@ const WORDS = {
 	},
 } as const;
 
-/** Why the run has no flow to show, for a person. Null: it has one. */
 export function flowUnreadWords(
 	run: Pick<RunDetail, "flowUnread">,
 ): { title: string; body: string } | null {

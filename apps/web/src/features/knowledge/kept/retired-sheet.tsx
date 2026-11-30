@@ -31,7 +31,6 @@ import type { ScopeFlows } from "../scope";
 import { keptByLine, retiredLine } from "./kept-words";
 import type { KeptNotes } from "./use-kept-notes";
 
-/** The notes a person retired, in a sheet beside the kept ones, each with Restore. */
 export function RetiredSheet({
 	projectId,
 	open,

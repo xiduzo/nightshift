@@ -4,11 +4,6 @@ import { and, eq } from "drizzle-orm";
 import type { Auth } from "../../../../auth";
 import type { Credentials } from "../../application/ports";
 
-/**
- * `Credentials` over Better Auth: its internal adapter keeps the Person,
- * the second factor and the password account. Whether a Person has a
- * password is one read of the `account` table. `wireLogin` builds it.
- */
 export function betterAuthCredentials(auth: Auth, db: Database): Credentials {
 	return {
 		async hasPassword(personId) {

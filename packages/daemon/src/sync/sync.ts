@@ -3,44 +3,12 @@ import type { ServedDocuments } from "@nightshift/devices";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import * as Y from "yjs";
 
-/**
- * The relay's document half: Hocuspocus over Bun's own WebSockets, in the
- * daemon's process. A client (a UI, or another Device over its Link)
- * opens a document by name and Yjs keeps both sides in step. It serves
- * two kinds of document:
- *
- * - Owned documents: this Device's document, every Space document and
- *   the flow documents of the Projects this Replica has.
- *   The engine holds each one (a `PersistedDocument`) and writes it to
- *   the Replica on every update. Hocuspocus only carries their updates:
- *   when it loads one it takes the engine's state, and from then on every
- *   update goes both ways (the `BRIDGE` origin) until it unloads it.
- * - Kept documents: on a Host, the Device documents of
- *   the Devices whose home Host it is. The engine never opens them.
- *   Hocuspocus loads them from the Replica's `ydoc` rows (`documentRows`)
- *   and stores them back after changes, with its own debounce.
- *
- * This is the transport only. Who may open which document is the policy
- * of `@nightshift/auth` (`documentAccess`).
- *
- * One per process: a client's connection outlives a `bun --hot` reload.
- * The next daemon keeps it and binds it to its own closures (`keepSync`).
- */
-
 export type Sync = {
-	/**
-	 * Reads `options` from now on: the closures of the next daemon after a
-	 * reload. The connections stay.
-	 */
 	rebind(options: ServedDocuments): void;
-	/** For the daemon's fetch handler: upgrades a request for the sync path. */
 	upgrade(request: Request, server: Server<SocketData>): Response | undefined;
-	/** Bun's WebSocket handlers for the upgraded sockets. */
 	websocket: WebSocketHandler<SocketData>;
 	hocuspocus: Hocuspocus;
-	/** Ends the connections whose context matches: a Device whose access was removed. */
 	disconnect(match: (context: Record<string, unknown>) => boolean): void;
-	/** Closes every connection. */
 	close(): Promise<void>;
 };
 
@@ -52,13 +20,10 @@ export type SocketData = {
 	connection?: ClientConnection;
 };
 
-/** Updates the bridge applies, so it does not send them back. */
 const BRIDGE = Symbol("sync-bridge");
 
-/** What `bun --hot` keeps of the relay. */
 export type KeptSync = { nightshiftSync?: Sync };
 
-/** The daemon's kept slot of the relay (`hotSlots` of `runtime/hot.ts`). */
 export type SyncSlot = {
 	keep(
 		name: "nightshiftSync",
@@ -67,12 +32,6 @@ export type SyncSlot = {
 	): Promise<Sync>;
 };
 
-/**
- * The relay of this process: the one the daemon before kept, bound to
- * `options` now, else a new one. A client's connection outlives the
- * reload, and each new request meets the newest daemon's database, auth,
- * Device keys and registry. The daemon's stop closes the connections.
- */
 export async function keepSync(
 	slots: SyncSlot,
 	options: ServedDocuments,
@@ -145,7 +104,6 @@ export function createSync(first: ServedDocuments): Sync {
 		},
 		async onStoreDocument({ documentName, document }) {
 			const { kept } = options;
-			// The Owner writes its own documents; this stores the kept ones.
 			if (kept && (await isKept(documentName))) {
 				await kept.store(documentName, Y.encodeStateAsUpdate(document));
 			}
@@ -163,7 +121,6 @@ export function createSync(first: ServedDocuments): Sync {
 		},
 		upgrade(request, server) {
 			const peer = server.requestIP(request)?.address ?? null;
-			// Bun empties the request's headers once it upgrades: keep a copy.
 			const copy = new Request(request.url, { headers: request.headers });
 			if (server.upgrade(request, { data: { request: copy, peer } })) return;
 			return new Response("Expected a WebSocket.", { status: 426 });
@@ -184,7 +141,6 @@ export function createSync(first: ServedDocuments): Sync {
 			close(ws, code, reason) {
 				ws.data.connection?.handleClose({ code, reason });
 			},
-			// Bun answers the pings itself; a pong is activity, like a message.
 			pong(ws) {
 				ws.data.connection?.touch();
 			},

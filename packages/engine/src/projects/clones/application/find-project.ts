@@ -9,14 +9,8 @@ export type FindProjectPorts = {
 	store: Pick<ProjectStore, "find">;
 };
 
-/** The project, and the Space it must be in. Without one, any Space. */
 export type FindProject = { projectId: string; spaceId?: string };
 
-/**
- * A project a person has not removed, with its folder here or null: what
- * a Space-level change and a run placed on another Device need. With a
- * Space, a project of another Space is not found.
- */
 export const findProject =
 	(ports: FindProjectPorts) =>
 	async (request: FindProject): Promise<ListedProject> => {

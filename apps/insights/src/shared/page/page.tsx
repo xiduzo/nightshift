@@ -24,7 +24,6 @@ import {
 } from "@nightshift/ui/components/table";
 import type { ReactNode } from "react";
 
-/** The page title and the one line under it. */
 export function Page({
 	title,
 	detail,
@@ -45,14 +44,12 @@ export function Page({
 	);
 }
 
-/** A group of stat cards. */
 export function Stats({ children }: { children: ReactNode }) {
 	return (
 		<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{children}</div>
 	);
 }
 
-/** One number and its caption. */
 export function Stat({ label, value }: { label: string; value: string }) {
 	return (
 		<Card>
@@ -64,7 +61,6 @@ export function Stat({ label, value }: { label: string; value: string }) {
 	);
 }
 
-/** A titled block under the page title. */
 export function Section({
 	title,
 	children,
@@ -80,7 +76,6 @@ export function Section({
 	);
 }
 
-/** A list of columns, built from the Table component. */
 export function Columns({
 	headers,
 	rows,
@@ -117,7 +112,6 @@ export function Columns({
 	);
 }
 
-/** Nothing in this list yet. */
 export function EmptyNote({ title }: { title: string }) {
 	return (
 		<Empty>
@@ -128,7 +122,6 @@ export function EmptyNote({ title }: { title: string }) {
 	);
 }
 
-/** The numbers are still loading, or the load failed. */
 export function LoadState({
 	pending,
 	error,

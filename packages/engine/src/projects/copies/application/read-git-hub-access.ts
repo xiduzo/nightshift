@@ -8,10 +8,6 @@ export type ReadGitHubAccessPorts = {
 	gitHub: Pick<GitHubClones, "access">;
 };
 
-/**
- * The GitHub CLI on this computer: missing, signed out or signed in.
- * Only the owner of this computer may (`computerAccess.openComputer`).
- */
 export const readGitHubAccess =
 	(ports: ReadGitHubAccessPorts) =>
 	async (actor: Actor): Promise<GitHubAccess> => {

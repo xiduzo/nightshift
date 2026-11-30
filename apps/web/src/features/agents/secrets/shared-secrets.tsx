@@ -60,13 +60,9 @@ import type { SharedSecretActions } from "../queries";
 import { SecretForm } from "./secret-form";
 import { Ago, SCOPE, UsedBy } from "./secret-parts";
 
-/** What a list of shared secrets says: for a project, or for the Space. */
 export type SharedSecretWords = {
-	/** The section's title. */
 	title: string;
-	/** Who the secrets belong to, in a title: "Acme", "this Space". */
 	owner: string;
-	/** What a person who can change the flows can do with it: they read it before they save one. */
 	trust: string;
 	notShown: string;
 	emptyTitle: string;
@@ -75,7 +71,6 @@ export type SharedSecretWords = {
 	nothingUses: string;
 };
 
-/** The list a person sees: from `projects.secrets` or `projects.spaceSecrets`. */
 type SecretList = {
 	secrets: ProjectSecretRow[];
 	available: boolean;
@@ -92,7 +87,6 @@ function projectSecretColumns({
 	onRemove,
 }: {
 	now: number;
-	/** The person's role saves flows: the row menu shows. */
 	canChange: boolean;
 	onSet: (name: string) => void;
 	onMove: (name: string, to: "personal" | "computer") => void;
@@ -191,11 +185,6 @@ function projectSecretColumns({
 	]);
 }
 
-/**
- * The secrets every step can use on any computer: a project's or the
- * Space's. Members see the names, who set each and when. A Member whose role
- * saves flows adds, changes, moves and removes them. Nobody sees a value again.
- */
 export function SharedSecrets({
 	query,
 	actions,
@@ -206,12 +195,10 @@ export function SharedSecrets({
 	words: SharedSecretWords;
 }) {
 	const list = useQuery(query);
-	/** The secret whose value is set; "" adds a new one. */
 	const [setting, setSetting] = useState<string | null>(null);
 	const [removing, setRemoving] = useState<ProjectSecretRow | null>(null);
 	const now = useNow(60_000);
 	const changed = useChanged({ orpc });
-	// The actions call the client: the live cache does not see them.
 	const refresh = () => changed("secrets");
 	const move = useMutation({
 		mutationFn: actions.moveOut,
@@ -324,7 +311,6 @@ export function SharedSecrets({
 	);
 }
 
-/** Saves a value. `name` "" asks for the name too; null is closed. */
 function SharedSecretDialog({
 	actions,
 	words,
@@ -336,7 +322,6 @@ function SharedSecretDialog({
 	actions: SharedSecretActions;
 	words: SharedSecretWords;
 	name: string | null;
-	/** It has a value now: the new one replaces it. */
 	saved: boolean;
 	onDone: () => void;
 	onOpenChange: (open: boolean) => void;

@@ -10,14 +10,8 @@ import type { CliTool } from "@/shared/api";
 
 import { programWithoutLoginMessage } from "../../draft";
 
-/** A CLI tool on this computer, as `cliTools.list` returns it. */
 export type DaemonCliTool = CliTool;
 
-/**
- * The CLI tools as the flow check reads them (`refs`), and the ones a
- * command can call by name (`forCommands`): those with a login. Both are
- * undefined while they load.
- */
 export function useCommandTools(): {
 	refs: CliToolRef[] | undefined;
 	forCommands: DaemonCliTool[] | undefined;
@@ -40,10 +34,6 @@ export function useCommandTools(): {
 	);
 }
 
-/**
- * For the field of a node's command: the CLI tools to insert, and what to
- * fix when the command calls a program without the login of its tool.
- */
 export function useCommandToolField(node: FlowNode): {
 	tools: DaemonCliTool[] | undefined;
 	error: string | null;
@@ -63,7 +53,6 @@ export function useCommandToolField(node: FlowNode): {
 	};
 }
 
-/** What the editor says about a CLI tool Night Shift does not have. */
 export function missingCliToolMessage(name: string): string {
 	return `There is no CLI tool named ${name}. The run does not start. Add it under Settings → Tools, or remove it here.`;
 }

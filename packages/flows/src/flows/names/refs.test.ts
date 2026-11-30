@@ -170,9 +170,6 @@ describe("renaming references", () => {
 		).toBe("{{ vars.z.x }} {{vars.a-b}} {{vars.b.a}} {{a}} {{vars}}");
 	});
 
-	// A name outside the template grammar keeps the result of the old
-	// pattern rewrite: the name goes into the pattern as it is. The editor
-	// passes only valid names, so this does not happen there.
 	test("a name outside the grammar keeps the old pattern rewrite", () => {
 		expect(renameRefs("{{Foo}} {{Foo.bar}} {{foo}}", "Foo", "x")).toBe(
 			"{{x}} {{x.bar}} {{foo}}",
@@ -185,7 +182,6 @@ describe("renaming references", () => {
 	});
 });
 
-/** A node that reads `{{scout.data.topic}}` in one field, and the path to that field. */
 type FieldCase = {
 	field: string;
 	node: Record<string, unknown>;
@@ -205,7 +201,6 @@ const ask = (fields: Record<string, unknown>) => ({
 	...fields,
 });
 
-/** Every field a template can sit in, one case each: the older node types and the new ones. */
 const FIELD_CASES: FieldCase[] = [
 	{
 		field: "the check of an Agent",
@@ -390,7 +385,6 @@ function fieldAt(value: unknown, path: readonly (string | number)[]): unknown {
 	return at;
 }
 
-/** A flow of the node `scout` and a node that reads it. */
 const scoutAndReader = (node: Record<string, unknown>, id = "scout"): Flow =>
 	flowSchema.parse({
 		version: FLOW_VERSION,
@@ -417,7 +411,6 @@ describe("renameNode follows every template", () => {
 	});
 });
 
-/** A node whose rule reads `scout`, the path to the rule, and the rule after `scout` is `finder`. */
 type RuleCase = FieldCase & { after: string };
 
 const decideBy = (when: string) => ({
@@ -427,7 +420,6 @@ const decideBy = (when: string) => ({
 	options: [{ name: "go", when }, { name: "stop" }],
 });
 
-/** Every kind of rule that can read a node, one case each. */
 const RULE_CASES: RuleCase[] = [
 	{
 		field: "the rule of a Decision option",
@@ -541,8 +533,6 @@ describe("renameNode follows every rule", () => {
 		);
 	});
 
-	// `previous` and `current`, `data` and `event` are the rule's own
-	// values: a node of the same name is not what the rule reads.
 	test.each([
 		{
 			field: "the values of Since last run",
@@ -587,8 +577,6 @@ describe("renameNode follows every rule", () => {
 		},
 	);
 
-	// The rule would read its own value under that name: the old name
-	// stays, so the check shows the rule to fix.
 	test("a rule keeps the old name when the new name is one of its own", () => {
 		const when = "current - previous > scout.data.limit";
 		const flow = scoutAndReader({

@@ -89,7 +89,6 @@ export function RunPolicyCard({ data }: { data: SettingsView }) {
 	);
 }
 
-/** Whether a run the daemon stopped mid-step continues on its own. Saves at once. */
 function ResumeSetting({ data }: { data: SettingsView }) {
 	const toggle = useToggleSetting("Run policy");
 	return (

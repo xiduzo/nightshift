@@ -7,16 +7,6 @@ import { saveKeptOfStep } from "../../variables";
 import type { EngineEventType, EnginePayloads, EventInput } from "../events";
 import type { EventWrites } from "./append";
 
-/**
- * The rows an event of this Walker implies, written in the batch of its
- * append (`RunLog.append`): the step row of `StepStarted`, the session row
- * of `SessionStarted`, the harness id of `HarnessSessionAssigned`, and the
- * kept values and the memory a `StepEnded` names. The step runner appends the event and
- * never touches the rows, as for the events another Walker wrote
- * (`history.ts`: its rows come with the batch, its harness ids and kept
- * values from the events). A row that is there already stays: a test
- * writes one before its event. Any other event implies no row.
- */
 export function withImpliedRows<T extends EngineEventType>(
 	db: Database,
 	input: EventInput<T>,
@@ -35,7 +25,6 @@ function impliedRows(
 ): { before: BatchItem<"sqlite">[]; after: BatchItem<"sqlite">[] } {
 	const { runId, stepId, sessionId } = input;
 	if (!runId) return { before: [], after: [] };
-	/** The run's Space, read in the same statement as the event's. */
 	const spaceId = sql<string>`(select ${run.spaceId} from ${run} where ${run.id} = ${runId})`;
 	switch (input.type) {
 		case "StepStarted": {
@@ -53,7 +42,6 @@ function impliedRows(
 							nodeType: payload.nodeType,
 							visit: payload.visit,
 							transcriptPath: payload.transcriptPath,
-							// The Device the step runs on (its Placement), not the Walker.
 							...(payload.deviceId !== undefined
 								? { deviceId: payload.deviceId }
 								: {}),

@@ -1,4 +1,3 @@
-/** How far a run is, and what it cost, in its details. */
 import {
 	metricsByNode,
 	type NodeMetrics,
@@ -21,7 +20,6 @@ import { RunStatusBadge } from "@/shared/run-status";
 import { CostText } from "../status";
 import { Fact } from "./run-facts";
 
-/** How far the run got: its steps, its Gates, and the flows it called. */
 export function ProgressSection({
 	run,
 	steps,
@@ -87,7 +85,6 @@ export function ProgressSection({
 	);
 }
 
-/** What the run cost and used, and per node: its visits, time, tokens, cost and Gate wait. */
 export function CostSection({
 	run,
 	steps,
@@ -159,7 +156,6 @@ export function CostSection({
 	);
 }
 
-/** One node of the run: every visit of it together. */
 function NodeRow({ node, waited }: { node: NodeMetrics; waited: boolean }) {
 	const tokens = node.tokens.input + node.tokens.output;
 	return (
@@ -200,7 +196,6 @@ function NodeRow({ node, waited }: { node: NodeMetrics; waited: boolean }) {
 	);
 }
 
-/** "acme/app#7" for a GitHub pull request's address. */
 function pullRequestName(url: string): string {
 	const match = /github\.com\/([^/]+\/[^/]+)\/pull\/(\d+)/.exec(url);
 	return match ? `${match[1]}#${match[2]}` : url;

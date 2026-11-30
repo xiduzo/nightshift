@@ -3,7 +3,6 @@ import { user } from "@nightshift/db/schema";
 import { eq, inArray, sql } from "drizzle-orm";
 import type { PersonStore } from "../../application/ports";
 
-/** `PersonStore` over the `user` table. `wireMembers` builds it. */
 export function drizzlePersonStore(db: Database): PersonStore {
 	return {
 		async hasAnyone() {

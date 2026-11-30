@@ -3,12 +3,6 @@ import { nextEdge } from "@nightshift/flows";
 import type { RunDetail } from "../../runs";
 import type { GateChoice } from "../inbox";
 
-/**
- * Where a choice leads, from the run's flow:
- * - `node`: the run goes on at that node.
- * - `end`: no edge leaves the Gate on it. The run ends.
- * - `limit`: the run took that path its most times. The run stops.
- */
 export type ChoiceRoute =
 	| { kind: "node"; nodeId: string; label: string }
 	| { kind: "end" }
@@ -16,13 +10,6 @@ export type ChoiceRoute =
 
 type FlowOfRun = Pick<RunDetail, "flow" | "traversals" | "steps">;
 
-/**
- * Where each choice of a Gate leads, by choice name, by the engine's own
- * edge rule (`nextEdge`). Empty when the run is not loaded, or when the
- * Gate is in a flow that a Call step started: its end goes back to that
- * step, not out of the run. The Gate of an Agent that asks a person: the
- * answer goes back to the agent (no route), and stop ends the step `fail`.
- */
 export function choiceRoutes(
 	run: FlowOfRun | undefined,
 	gate: { stepId: string; nodeId: string },
@@ -51,7 +38,6 @@ export function choiceRoutes(
 				? { kind: "node", nodeId: next.edge.to, label: label(next.edge.to) }
 				: next.kind === "fan-out"
 					? {
-							// Several branches at once: the first names the route, the label all.
 							kind: "node",
 							nodeId: next.edges[0]?.to ?? "",
 							label: next.edges.map((edge) => label(edge.to)).join(" and "),
@@ -64,11 +50,6 @@ export function choiceRoutes(
 	return routes;
 }
 
-/**
- * Where a choice leads, in a few words: "Goes to Build", "Ends the run"
- * (the run finishes), "Stops the run" (the path reached its limit: the
- * run stops, and you can resume it).
- */
 export function routeText(route: ChoiceRoute | undefined): string | null {
 	switch (route?.kind) {
 		case "node":
@@ -82,17 +63,14 @@ export function routeText(route: ChoiceRoute | undefined): string | null {
 	}
 }
 
-/** Why a choice stops the run, under its card. */
 export function routeNote(route: ChoiceRoute | undefined): string | null {
 	return route?.kind === "limit" ? "This path reached its limit." : null;
 }
 
-/** A choice the flow author colored red: it stops work. */
 export function isDestructive(choice: Pick<GateChoice, "color">): boolean {
 	return choice.color === "red";
 }
 
-/** The person confirms first: a red choice, or one that ends or stops the run. */
 export function needsConfirm(
 	choice: Pick<GateChoice, "color">,
 	route: ChoiceRoute | undefined,
@@ -102,7 +80,6 @@ export function needsConfirm(
 	);
 }
 
-/** The words of the confirm before a red choice, or one that ends or stops the run. */
 export function confirmText(
 	route: ChoiceRoute | undefined,
 	choiceName: string,
@@ -132,7 +109,6 @@ export function confirmText(
 	}
 }
 
-/** What happens once the answer went: "Fix the bug continues at Build". */
 export function sentText(
 	route: ChoiceRoute | undefined,
 	runTitle: string,
@@ -145,6 +121,5 @@ export function sentText(
 			? `${runTitle} continues at ${route.label}`
 			: `${runTitle} continues`;
 	if (walkerElsewhere) return `${goesOn} when ${walkerElsewhere} is online.`;
-	// A step label may end in its own mark: "Announce it?".
 	return /[.?!]$/.test(goesOn) ? goesOn : `${goesOn}.`;
 }

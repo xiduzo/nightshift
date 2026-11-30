@@ -6,7 +6,6 @@ import { OUTRUN_ERROR, waitingSession, wakesNext } from "./waiting-session";
 
 type Log = ReturnType<typeof runEvents>;
 
-/** An Agent step whose harness named its session, unless `named` is false. */
 const agentStep = (
 	log: Log,
 	id: string,
@@ -89,7 +88,6 @@ describe("the session that gets the prompt of a resume", () => {
 			return waits(ended(log, reason ? "failed" : "stopped", reason, node));
 		};
 		expect(failed(NO_EDGE, "a")).toBe("a");
-		// The node is the fact, not the words of the reason.
 		expect(failed("It broke.", "a")).toBe("a");
 		expect(failed(NO_EDGE, "b")).toBeNull();
 		expect(failed("The engine failed.")).toBeNull();
@@ -241,7 +239,6 @@ describe("the wait that a wake ends", () => {
 	});
 });
 
-/** A log with the events of `log` so far. */
 function copy(log: Log): Log {
 	const next = runEvents();
 	for (const e of log.events) {

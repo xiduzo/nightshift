@@ -1,18 +1,8 @@
 import { isRecord } from "../json";
 import type { TemplateField, TemplateScope } from "../validate";
 
-/**
- * Value presets: a Value by rule that a person starts from instead of
- * writing JSONata. Each preset turns a list (`source`), a few fields and
- * the shape of the list's items into an `expression` and an `output`
- * schema. The result is a plain Value by rule: the flow file holds no
- * preset, so a person can change the expression afterwards. The data is
- * always `{ items: [...] }`, read later as `{{<node>.data.items}}`.
- */
-
 type Schema = Record<string, unknown>;
 
-/** The presets, in the order the editor shows them. */
 export const VALUE_PRESETS = [
 	{
 		name: "filter",
@@ -38,7 +28,6 @@ export const VALUE_PRESETS = [
 ] as const;
 export type ValuePresetName = (typeof VALUE_PRESETS)[number]["name"];
 
-/** How a Filter compares the field of an item with its value. */
 export const FILTER_COMPARES = [
 	{ compare: "equals", label: "is" },
 	{ compare: "differs", label: "is not" },
@@ -49,11 +38,6 @@ export const FILTER_COMPARES = [
 ] as const;
 export type FilterCompare = (typeof FILTER_COMPARES)[number]["compare"];
 
-/**
- * What a person fills in for a preset. `source` is a reference without
- * braces (`news.data.items`). An empty `field` is the item itself, for a
- * list of plain values.
- */
 export type ValuePresetInput =
 	| {
 			preset: "filter";
@@ -72,17 +56,10 @@ export type ValuePresetInput =
 	| { preset: "limit"; source: string; count: number }
 	| { preset: "unique"; source: string; field: string };
 
-/** A list a preset can start from: its reference and the shape of one item (`{}` when not known). */
 export type PresetSource = { ref: string; item: Schema };
 
-/** What a preset gives a Value by rule. */
 export type ValuePresetResult = { expression: string; output: Schema };
 
-/**
- * The lists a preset in node `nodeId` can start from: every input,
- * variable and output field of another node whose shape is a list, and
- * every list one level below one (`news.data.items`).
- */
 export function presetSources(
 	scope: TemplateScope,
 	nodeId: string,
@@ -102,18 +79,12 @@ export function presetSources(
 	return sources;
 }
 
-/** The fields of an item shape that a preset can name, in order. */
 export function itemFields(item: Schema): string[] {
 	const properties = item.properties;
 	if (properties === null || typeof properties !== "object") return [];
 	return Object.keys(properties);
 }
 
-/**
- * The expression and output schema of a preset. `item` is the shape of
- * one item of the source (`PresetSource.item`): it types the output, and
- * it says whether a field holds numbers or a list.
- */
 export function valuePreset(
 	input: ValuePresetInput,
 	item: Schema = {},
@@ -156,7 +127,6 @@ export function valuePreset(
 	}
 }
 
-/** `{ "items": [...] }`, always a list: one item or none stays a list. */
 function result(list: string, item: Schema): ValuePresetResult {
 	const items: Schema =
 		Object.keys(item).length === 0
@@ -172,7 +142,6 @@ function result(list: string, item: Schema): ValuePresetResult {
 	};
 }
 
-/** The test of a Filter on one item `$v`. */
 function condition(
 	input: Extract<ValuePresetInput, { preset: "filter" }>,
 	item: Schema,
@@ -193,7 +162,6 @@ function condition(
 			const sign = input.compare === "above" ? ">" : "<";
 			const number = Number(input.value.trim());
 			if (input.value.trim() === "" || !Number.isFinite(number)) {
-				// Text compares as text: an ISO date is later when it is more.
 				return `$string(${field}) ${sign} ${JSON.stringify(input.value)}`;
 			}
 			const numeric = shape.type === "number" || shape.type === "integer";
@@ -204,11 +172,6 @@ function condition(
 	}
 }
 
-/**
- * The value a Filter compares with, as JSONata: text for a text field, a
- * number or true or false when the field holds one, and when the shape
- * does not say, whatever the text reads as.
- */
 function literal(value: string, shape: Schema): string {
 	const text = value.trim();
 	const number = Number(text);
@@ -229,7 +192,6 @@ function literal(value: string, shape: Schema): string {
 	}
 }
 
-/** The item shape with only the picked fields, none of them required. */
 function picked(item: Schema, fields: readonly string[]): Schema {
 	return {
 		type: "object",
@@ -239,7 +201,6 @@ function picked(item: Schema, fields: readonly string[]): Schema {
 	};
 }
 
-/** The shape of one field of an item; `{}` when the shape does not say. The item itself for "". */
 function fieldShape(item: Schema, field: string): Schema {
 	if (field === "") return item;
 	const properties = item.properties;
@@ -248,29 +209,24 @@ function fieldShape(item: Schema, field: string): Schema {
 	return shape !== null && typeof shape === "object" ? (shape as Schema) : {};
 }
 
-/** The item shape of a list shape: `{}` when it does not say. */
 function itemShape(list: Schema): Schema {
 	const items = list.items;
 	return isRecord(items) ? items : {};
 }
 
-/** The item shape when `schema` is a list, else null. */
 function listItem(schema: Schema | undefined): Schema | null {
 	if (schema?.type !== "array") return null;
 	return itemShape(schema);
 }
 
-/** `$v.title`, `` $v.`first name` ``, or `$v` itself for "". */
 function fieldOf(variable: string, field: string): string {
 	return field === "" ? variable : `${variable}.${jsonataName(field)}`;
 }
 
-/** A reference as a JSONata path: each name that JSONata cannot take bare goes in backticks. */
 export function jsonataPath(ref: string): string {
 	return ref.split(".").map(jsonataName).join(".");
 }
 
-/** Words JSONata reads as its own, so a name that is one goes in backticks. */
 const JSONATA_WORDS = new Set([
 	"and",
 	"or",

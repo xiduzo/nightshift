@@ -1,7 +1,3 @@
-/**
- * The tasks of the suggestions whose answer is a JSONata expression: the
- * rules of a Decision's options, and the expression of a Value node.
- */
 import { json, type KindPrompt } from "./kind";
 
 const RULE_SYNTAX = [

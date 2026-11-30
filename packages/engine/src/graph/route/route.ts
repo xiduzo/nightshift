@@ -27,57 +27,27 @@ import type { PendingParked, RunStateUpdate, RunStateValues } from "../state";
 import { interruptNode } from "./interrupt";
 import { scopeOf } from "./scope";
 
-/**
- * Where a node goes after its step: the edge the outcome picks, a chosen
- * end, or the node's park node. Ported from `walkScope` in engine.ts. Which
- * ends are chosen is a fact of the node type (`endsFlow` of
- * `@nightshift/flows`), and what `RunEnded` says is the node kind's
- * (`ctx.kindOf(node).endSentence`): this module switches on no node type.
- *
- * Node naming in the compiled graph: the step node is the flow node's id;
- * its park node is `park__<id>`; the wait node of an Agent node or a
- * Decision decided by a model is `wait__<id>`; the ask node of a Decision
- * decided by a person (a Gate) is `ask__<id>`.
- */
-
 export const parkNodeId = (nodeId: string) => `park__${nodeId}`;
 export const waitNodeId = (nodeId: string) => `wait__${nodeId}`;
 export const askNodeId = (nodeId: string) => `ask__${nodeId}`;
 
-/** Whether a graph node is one of the interrupting nodes: a park, wait or ask node. */
 export const isInterruptNode = (name: string) =>
 	name.startsWith("park__") ||
 	name.startsWith("wait__") ||
 	name.startsWith("ask__");
 
-/** How a step ended: what `StepEnded` recorded, plus what a park needs to continue it. */
 export type StepEnd = {
 	stepId: string;
 	visit: number;
 	outcome: StepOutcome;
 	outputs: StepOutputs;
 	error: string | null;
-	/** The guard that stopped the step, when one did. */
 	guard?: StepGuard;
-	/**
-	 * Why a park of the step ends the run, when its end knows a cause that
-	 * is not a guard: the network past its grace, or the cause of the end of
-	 * a Call's flow (`StepEnded.endReason`).
-	 */
 	endReason?: RunEndReason;
-	/** Agent steps: the harness session the step has, for a reopen. */
 	harnessSessionId?: string | null;
-	/** The variables the step's writes changed (`StepEnded.variables`). */
 	variables?: Record<string, JsonValue>;
 };
 
-/**
- * Parks the run at the node's park node (design rule 2): `pending` keeps
- * the step so a resume reopens it, and the park node interrupts with the
- * status, reason and code `RunEnded` records. `step` is null when the run
- * parks before the node's step started (stop after step, stop time, step
- * cap). The caller knows the cause: it gives the code (`endReason`).
- */
 export function parkCommand(input: {
 	node: FlowNode;
 	status: "failed" | "stopped";
@@ -85,7 +55,6 @@ export function parkCommand(input: {
 	endReason: RunEndReason;
 	step: StepEnd | null;
 	update?: RunStateUpdate;
-	/** The stop time stopped the run (`PendingParked.atStopTime`). */
 	atStopTime?: boolean;
 }): Command {
 	const { node, step } = input;
@@ -106,11 +75,6 @@ export function parkCommand(input: {
 	});
 }
 
-/**
- * Parks the run as stopped on a step that ended `stopped`, with the step's
- * outputs and visit in the state: the stop time came while it was open.
- * `why` says so, or why a wait would have passed it.
- */
 export function parkStopped(
 	node: FlowNode,
 	end: StepEnd,
@@ -131,11 +95,6 @@ export function parkStopped(
 	});
 }
 
-/**
- * Parks the run as failed on a step that a guard of the run policy ended
- * (the budget, `end.guard`), with the step's outputs and visit in the
- * state: a resume reopens the step.
- */
 export function parkFailed(
 	node: FlowNode,
 	end: StepEnd & { guard: StepGuard },
@@ -156,29 +115,6 @@ export function parkFailed(
 	});
 }
 
-/**
- * Records the ended step's outputs in the state, commits its visit
- * (`commitVisit`) and jumps along
- * the edge the outcome picks, with `EdgeTaken` in the log; or ends the flow
- * on a chosen end; or parks the run. Exactly `walkScope`'s rules:
- *
- * - `stopped` parks as stopped with no reason, except a step that ends
- *   `stopped` with `wrappingUp` in `extra` (a Call node the stop time
- *   ended, with a `stopped` edge): it takes the edge.
- * - `error` and `interrupted` park as failed: `Node "x" failed: <error>`.
- * - no edge: a chosen end of the kind (`pass`, a Decision option, an
- *   Agent's own outcome, a Command's exit on code 0, a Wait's `done`, the
- *   outcome of a Call with `each`, every End) ends the flow (`ended` set,
- *   with the End's result, goto END); `fail`, `needs-input` and the rest
- *   park as failed.
- * - every edge on the outcome at its max parks as failed.
- *
- * Parallel branches (`branches.ts`): a fan-out takes every edge at once and
- * opens a round of its Join; a branch that reaches its Join arrives in
- * that round; a step of a branch its Join left behind goes no further; and
- * an outcome with no edge on a branch parks as failed, since a branch ends
- * at its Join, never at the end of the flow.
- */
 export function route(
 	ctx: StepContext,
 	state: RunStateValues,
@@ -190,13 +126,6 @@ export function route(
 	return routeOn(ctx, state, node, end, config, extra, null);
 }
 
-/**
- * Goes on from a step that is done (`Position.done`): it ended on its own,
- * and the commit after its end never landed. The route is the one its end
- * took: the same state update, and the edge the log took, if it took one.
- * Nothing is appended twice: an `EdgeTaken` the log has is taken in the
- * state only.
- */
 export function routeDone(
 	ctx: StepContext,
 	state: RunStateValues,
@@ -236,8 +165,6 @@ async function routeOn(
 		...commitVisit(node, visit),
 		pending: { [node.id]: null },
 	};
-	// A park keeps the node's cascade (ADR 6): a resume climbs on where it
-	// stopped. Every other way on ends it.
 	const kept = { ...update };
 	const park = (status: "failed" | "stopped", reason: string | null) =>
 		parkCommand({
@@ -251,15 +178,10 @@ async function routeOn(
 	if (state.cascades?.[node.id]) {
 		update.cascades = { [node.id]: null };
 	}
-	// A branch another branch outran goes no further, whatever its end:
-	// its Join went on without it (`branches.ts`).
 	const run = await ctx.log.state(ctx.run.id);
 	if (outrun(ctx.flow, run, node.id, scopeOf(config))) {
 		return new Command({ update });
 	}
-	// A stop parks. The one exception: a Call node the stop time ended
-	// follows its `stopped` edge to the nodes that wrap the run up. Only a
-	// Call node passes `wrappingUp` (`hasStoppedEdge` in nodes/compose/body.ts).
 	if (outcome === "stopped" && !extra?.wrappingUp) {
 		return park("stopped", null);
 	}
@@ -277,7 +199,6 @@ async function routeOn(
 	});
 	const [first] = taken ?? [];
 	if (first && choice.kind !== "fan-out") {
-		// The walk took this edge before the commit was lost.
 		await leaveScopes(ctx, end, [{ from: node.id, to: first.to }], config);
 		return new Command({
 			update: {
@@ -299,8 +220,6 @@ async function routeOn(
 			);
 		}
 		if (endsFlow(node, outcome)) {
-			// The end of a called flow goes on in its caller: a Call step that
-			// ends here ends the Sections of its own flow.
 			await leaveScopes(ctx, end, [], config);
 			const result = kind.endResult(node, outcome);
 			const report = kind.endReport(node, end.outputs);
@@ -337,8 +256,6 @@ async function routeOn(
 		);
 	}
 	if (choice.kind === "fan-out") {
-		// Every branch at once. An edge the log has already (the commit
-		// after it was lost) is not appended again.
 		const logged = new Set((taken ?? []).map((e) => e.edgeId));
 		const traversals: Record<string, number> = {};
 		for (const edge of choice.edges) {
@@ -369,18 +286,12 @@ async function routeOn(
 	});
 }
 
-/**
- * Why a park on the step's own end ends the run: the guard that stopped
- * the step, else the cause its end knows. A stop with neither is a
- * person's stop. A failure with neither has no code of its own.
- */
 function parkedFor(end: StepEnd, status: "failed" | "stopped"): RunEndReason {
 	if (end.guard) return guardEndReason(end.guard);
 	if (end.endReason) return end.endReason;
 	return status === "stopped" ? "stopped_by_person" : "_OTHER";
 }
 
-/** `EdgeTaken` in the log, in the flow's scope. */
 async function takeEdge(
 	ctx: StepContext,
 	edge: FlowEdge,
@@ -400,16 +311,6 @@ async function takeEdge(
 	});
 }
 
-/**
- * Lets go of what the run holds for a Section the step leaves
- * (`leavingHolds`): it takes an edge out of the Section, or it is the Call
- * step whose flow the hold was taken in. `LeaseReleased` and
- * `ServiceStopped` go in the log first, so a resume does not take the
- * lease again or start the service again. A lease that cannot be released
- * at its keeper expires after its ttl, and a service that does not stop
- * is logged: the walk goes on. A hold the log already let go of (an end
- * whose commit was lost) is not let go of twice.
- */
 async function leaveScopes(
 	ctx: StepContext,
 	end: StepEnd,
@@ -457,7 +358,6 @@ async function leaveScopes(
 	}
 }
 
-/** The Device a service runs on, as a step of the run reaches it, or null. */
 function deviceOfService(
 	ctx: StepContext,
 	hold: { deviceId: string },
@@ -469,7 +369,6 @@ function deviceOfService(
 	}
 }
 
-/** A branch's arrival when the edge leads to a Join, else nothing (`arrive`). */
 function arrivalAt(
 	ctx: StepContext,
 	state: RunStateValues,
@@ -482,13 +381,6 @@ function arrivalAt(
 	return arrive(ctx, state, node.id, target, ctx.now(), config);
 }
 
-/**
- * The park node of every flow node (`interruptNode`). It interrupts with the
- * parked step (the runner appends `RunEnded`), after nothing else (design
- * rule 4). A resume jumps back to the node, which reopens the parked step
- * when it can, else starts a new visit (`takenUp`). A Join that parked
- * after it went on gets its next round (`reopenRound`).
- */
 export function parkNode(
 	node: FlowNode,
 	ctx: Pick<StepContext, "log" | "run" | "flow">,
@@ -513,7 +405,6 @@ export function parkNode(
 			return new Command({
 				update: {
 					pending: takenUp(run, pending),
-					// A Join that parked after it went on goes on again.
 					...reopenRound(ctx.flow, state, node.id),
 				},
 				goto: node.id,

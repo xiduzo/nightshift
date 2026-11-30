@@ -1,15 +1,8 @@
 import { inspect } from "node:util";
 import { SECRET_MASK, type SecretMask } from "./secret-mask";
 
-/** The fields of an error that its class may hold. */
 const WORDS = ["message", "stack", "name", "cause"];
 
-/**
- * What a stream threw, with the secret values in it as `•••`: the words,
- * the cause, the errors and the own fields of an error. It stays the same
- * error. One that cannot change becomes a new one of its class, else a
- * plain error with the hidden words. Never throws.
- */
 export function redactError(error: unknown, mask: SecretMask): unknown {
 	try {
 		return holds(error, mask) ? hide(error, mask, new Map()) : error;
@@ -18,7 +11,6 @@ export function redactError(error: unknown, mask: SecretMask): unknown {
 	}
 }
 
-/** `made`: what each object became, so one that is met again is the same one. */
 function hide(
 	value: unknown,
 	mask: SecretMask,
@@ -64,7 +56,6 @@ function hide(
 	return plain;
 }
 
-/** Whether a value is anywhere in it. A list of work: it ends at any depth, and on a cycle. */
 function holds(value: unknown, mask: SecretMask): boolean {
 	const seen = new Set<unknown>();
 	const work = [value];
@@ -84,7 +75,6 @@ function holds(value: unknown, mask: SecretMask): boolean {
 	return false;
 }
 
-/** The fields of an object, and what an error's class holds. One that cannot be read shows nothing. */
 function fieldsOf(value: object): [string | symbol, unknown][] {
 	const names = new Set([
 		...Reflect.ownKeys(value),
@@ -99,7 +89,6 @@ function fieldsOf(value: object): [string | symbol, unknown][] {
 	});
 }
 
-/** An object of another class (a Response, a Map, a Buffer) as words. */
 function wordsOf(value: object): string {
 	if (ArrayBuffer.isView(value)) {
 		return Buffer.from(
@@ -128,7 +117,6 @@ function put(
 	value: unknown,
 	enumerable: boolean,
 ): void {
-	// A DOMException has no setter for its message.
 	Object.defineProperty(target, name, {
 		value,
 		enumerable,
@@ -137,7 +125,6 @@ function put(
 	});
 }
 
-/** Whether each field with a value can be another one. */
 function canChange(error: Error, mask: SecretMask): boolean {
 	return fieldsOf(error).every(
 		([name, field]) =>
@@ -147,14 +134,12 @@ function canChange(error: Error, mask: SecretMask): boolean {
 	);
 }
 
-/** A new error of the same class, without its fields yet. */
 function shellOf(error: Error, mask: SecretMask): Error {
 	return error instanceof DOMException
 		? new DOMException(mask.text(error.message), mask.text(error.name))
 		: Object.setPrototypeOf(new Error(), Object.getPrototypeOf(error));
 }
 
-/** Whether its words read without a throw: a class may keep them in private fields. */
 function readsAsError(error: Error): boolean {
 	try {
 		return typeof error.name === "string" && typeof `${error}` === "string";
@@ -163,7 +148,6 @@ function readsAsError(error: Error): boolean {
 	}
 }
 
-/** An error of no class, with the hidden words and the name: an abort stays an abort. */
 function plainError(error: unknown, mask: SecretMask): Error {
 	const word = (name: string) => {
 		try {

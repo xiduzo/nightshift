@@ -14,7 +14,6 @@ export type MarkNotTopicPorts = {
 	now: () => number;
 };
 
-/** The word, whether it is not a topic, and who marks it. */
 export type MarkNotTopic = {
 	spaceId: string;
 	projectId: string;
@@ -23,14 +22,6 @@ export type MarkNotTopic = {
 	by: string | null;
 };
 
-/**
- * Marks a word as not a topic, so no Map of the Space shows it, or puts
- * it back. It holds the folder as a step does: the list goes to the Space
- * when the hold ends. Returns the list, newest mark first.
- *
- * Refuses a Person who may not change knowledge (`access.openSpace`), and
- * a list it cannot read (`conflict`).
- */
 export const markNotTopic =
 	(ports: MarkNotTopicPorts) =>
 	async (

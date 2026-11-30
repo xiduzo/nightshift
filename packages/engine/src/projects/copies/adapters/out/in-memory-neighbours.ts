@@ -7,14 +7,6 @@ import {
 import { inMemoryCloneOrigins } from "./in-memory-clone-origins";
 import { inMemoryGitHubClones } from "./in-memory-git-hub-clones";
 
-/**
- * The in-memory adapters of the ports that another vertical fills
- * (`@filledBy` in `application/ports.ts`), and `inMemoryCopiesPorts`, which
- * gives a use-case test every port of the copies at once. Test code:
- * production code never imports this file.
- */
-
-/** A Space whose `addProject` makes the folder the Clone here of the project with its remote. */
 export function inMemoryCopySpace(
 	projects: CopyProject[],
 	originOf: (path: string) => string | undefined,
@@ -38,7 +30,6 @@ export function inMemoryCopySpace(
 	return space satisfies CopySpace;
 }
 
-/** The Spaces of this computer, with the switch of the sweep. */
 export function inMemoryCopySpaces(spaces: Record<string, CopySpace> = {}) {
 	const twin = {
 		on: true,
@@ -52,7 +43,6 @@ export function inMemoryCopySpaces(spaces: Record<string, CopySpace> = {}) {
 	return twin satisfies CopySpaces;
 }
 
-/** The clock (a test sets `at`), the GitHub names, and the usage notes. */
 export function inMemoryCopyGround() {
 	const twin = {
 		at: 0,
@@ -66,7 +56,6 @@ export function inMemoryCopyGround() {
 	return twin satisfies CopyGround;
 }
 
-/** Every port of the copies in memory at once: where each use-case test starts. */
 export function inMemoryCopiesPorts() {
 	return {
 		gitHub: inMemoryGitHubClones({ instant: true }),

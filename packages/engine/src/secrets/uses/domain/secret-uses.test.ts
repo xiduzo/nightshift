@@ -1,8 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { dueUses, notRead } from "./secret-uses";
 
-/** When a use is written, and which scopes a use could not read. */
-
 describe("dueUses", () => {
 	test("a name is due when never used or not in the last minute", () => {
 		const used = new Map([

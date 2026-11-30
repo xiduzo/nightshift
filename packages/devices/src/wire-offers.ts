@@ -4,15 +4,6 @@ import { wireOffers as bindOffers, deviceOffers } from "./devices";
 import type { DevicesDeps } from "./devices-runtime";
 import type { PeerEngine } from "./wire-peers-engine";
 
-/**
- * The Offers block of the devices runtime (`startDevices`): what the
- * engine reads of this computer's Offers, and the Offers its owner makes.
- */
-
-/**
- * This computer's own Offers (its Device document), and who may use
- * Offers in a Space: the engine's options of the Offers.
- */
 export function engineOffersOf(
 	deps: Pick<DevicesDeps, "document" | "profiles" | "spaces">,
 ) {
@@ -29,7 +20,6 @@ export function engineOffersOf(
 	};
 }
 
-/** This computer's Offers into Spaces, as its owner makes and withdraws them. */
 export function wireOffers(
 	deps: Pick<DevicesDeps, "db" | "document" | "profiles" | "self" | "ownerId">,
 	engine: PeerEngine,

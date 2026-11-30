@@ -37,21 +37,8 @@ import { deviceQueries, runQueries } from "./queries";
 import { spaceView } from "./space-view";
 
 const ON_THEIR_WAY = new Set(["running", "waiting", "sleeping"]);
-/** The `device` of a phone in the address: `phone:<id>`. */
 const PHONE = "phone:";
 
-/**
- * The Devices page shows the Space you work in: the Host that keeps it
- * with your phones on it, then the computers of the Space as cards, with
- * what runs on each now. A card on top leads to the next step that makes
- * the Space work across devices. This computer's own settings are on the
- * Settings page.
- *
- * `selected` is "host", "phone:<id>" or a computer's id: it opens that
- * device's detail in a sheet over the page. `pair` is a code from the link
- * a device printed: it opens "Pair a device" with it. `onPairClosed` takes
- * the code out of the address.
- */
 export function DevicesPage({
 	selected,
 	onSelect,
@@ -66,7 +53,6 @@ export function DevicesPage({
 	const overview = useQuery(deviceQueries.overviewLive());
 	const spaceDevices = useQuery(deviceQueries.spaceLive());
 	const spaces = useQuery(spaceQueries.list());
-	// Only the runs on their way: Night Shift filters them, not every run of the Space.
 	const runs = useQuery(runQueries.open());
 	const projects = useQuery(projectQueries.list());
 	const phones = useQuery(deviceQueries.phonesLive());
@@ -115,19 +101,16 @@ export function DevicesPage({
 		: view.host.kind === "linked"
 			? view.host.host.name
 			: (view.host.computer?.name ?? "this computer");
-	// Where a phone signs in: the Space's Host, while it is one.
 	const phoneAddress =
 		view?.host.kind === "linked"
 			? (view.host.host.address ?? view.host.host.addresses[0])
 			: computer?.host.enabled
 				? computer.host.addresses[0]
 				: undefined;
-	// A Space this computer keeps: point to the Spaces its Hosts keep.
 	const elsewhere =
 		view?.host.kind === "this-computer" && computer
 			? hostKeptSpaces(computer.hosts)
 			: [];
-	// Pairing joins this computer as a Host: only where it keeps the Space.
 	const canPair =
 		view?.host.kind === "this-computer" &&
 		computer?.host.enabled === true &&
@@ -304,7 +287,6 @@ export function DevicesPage({
 	);
 }
 
-/** The page's shape while it loads: the heading, the Host, three computers. */
 function DevicesSkeleton() {
 	return (
 		<div className="flex flex-col gap-8" aria-hidden>

@@ -14,13 +14,10 @@ export type SaveProjectSecretPorts = {
 	rules: RoleRules;
 	store: Pick<ProjectSecretStore, "set">;
 	calls: Pick<HostCalls, "ask">;
-	/** The Person who owns this computer: the only one who acts through its key. */
 	ownerId: string;
-	/** How long one call of the Host may take. */
 	deadlineMs: number;
 };
 
-/** The Project, the Person who asks, and the secret. */
 export type SaveProjectSecret = {
 	project: ProjectAt;
 	name: string;
@@ -28,15 +25,6 @@ export type SaveProjectSecret = {
 	personId: string;
 };
 
-/**
- * Saves or replaces a Project secret for a person whose role saves Flows.
- *
- * In a Space this computer keeps (as its Host, or without one): here,
- * after the checks, from its own records. In a Space a Host keeps: at
- * that Host, with this Device's key, for this computer's owner only.
- *
- * Night Shift asks for a person: the use case takes the request alone.
- */
 export const saveProjectSecret =
 	(ports: SaveProjectSecretPorts) =>
 	async (request: SaveProjectSecret): Promise<void> => {

@@ -1,8 +1,3 @@
-/**
- * The memory of Since last run nodes: what each node saw, kept between
- * runs, saved with the step that saw it and moved with its project.
- */
-
 export {
 	forgetMemory,
 	listMemory,

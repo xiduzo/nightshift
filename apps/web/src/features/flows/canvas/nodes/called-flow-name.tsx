@@ -1,4 +1,3 @@
-/** The flow a Subflow node calls, on its card. */
 import { Button } from "@nightshift/ui/components/button";
 import { Kbd } from "@nightshift/ui/components/kbd";
 import {
@@ -10,10 +9,6 @@ import { SquarePenIcon, WorkflowIcon } from "lucide-react";
 import { useContext } from "react";
 import { EnterSubflowContext, OpenFlowContext } from "./open-flow-context";
 
-/**
- * The called flow's name. In the editor a click looks inside it, and a
- * button beside it opens its own editor. Plain text elsewhere.
- */
 export function CalledFlowName({
 	nodeId,
 	name,

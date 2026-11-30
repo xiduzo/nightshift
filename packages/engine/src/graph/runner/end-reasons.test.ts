@@ -33,17 +33,8 @@ import { waitFor } from "../../testing/test-support";
 import { closeOpenWork } from "./open-work";
 import { endingOf, openThread } from "./thread";
 
-/**
- * Why a run ended is a fact its writer gives, never words found in a
- * sentence. Each cause, through the real graph and the runner's
- * `endingOf`, on its own, inside a Call and inside a Call with each. A
- * message, a node id or a harness error with the words of a cause does not
- * give that cause's code.
- */
-
 const sandbox = sandboxPerTest();
 
-/** The words the old reader looked for, in sentences that are not those causes. */
 const PHRASES = [
 	"Usage limit: 5 users",
 	"The network is down: the old router",
@@ -93,7 +84,6 @@ describe("a sentence is not a cause", () => {
 		});
 
 		test(`a Command whose error says "${phrase}" ends _OTHER`, async () => {
-			// Its data lacks a property of its schema: the error names it.
 			const look = command("look", "echo '{}'", {
 				stdout: "json",
 				output: { type: "object", required: [phrase] },
@@ -111,7 +101,6 @@ describe("a sentence is not a cause", () => {
 	}
 });
 
-/** How a row's flow runs: on its own, called once, or called for one element. */
 type Wrap = "own" | "call" | "each";
 
 const callNode = (flow: string) =>
@@ -159,7 +148,6 @@ type Row = {
 	cause: string;
 	inner: () => Flow;
 	options?: () => StartOptions;
-	/** The stop time, from now; null: none. */
 	stopIn?: number;
 	code: Record<Wrap, RunEndReason>;
 };
@@ -175,7 +163,6 @@ const ROWS: Row[] = [
 	{
 		cause: "a failed End",
 		inner: () => flowOf([end("broke", "failed", "It broke.")]),
-		// A failed element fails only its item: the loop is done.
 		code: { own: "_OTHER", call: "_OTHER", each: "finished" },
 	},
 	{
@@ -259,7 +246,6 @@ const ROWS: Row[] = [
 				),
 				{ budgetUsd: 2 },
 			),
-		// The first step spends $3 and ends on its own: the second never starts.
 		options: () => ({
 			harness: fakeHarness({
 				...reportingScript("pass"),
@@ -357,10 +343,6 @@ describe("the node whose step failed the run", () => {
 });
 
 describe("a stop between the elements of a Call with each", () => {
-	/**
-	 * A loop over two elements whose body is one Command. Right after the
-	 * first element ends, `between` runs: it stops the run before the second.
-	 */
 	async function stopBetween(
 		between: () => void,
 		options: StartOptions & { stopAt?: number; wrapUp?: true } = {},
@@ -409,7 +391,6 @@ describe("a stop between the elements of a Call with each", () => {
 		expect(stopped.code).toBe("stopped_by_person");
 	});
 
-	/** A clock that jumps past the stop time when `between` runs. */
 	const lateClock = () => {
 		const stopAt = now() + 60 * MINUTE;
 		let late = false;
@@ -448,22 +429,15 @@ describe("a stop between the elements of a Call with each", () => {
 describe("a step whose route the daemon lost", () => {
 	let quiet: ReturnType<typeof spyOn>;
 	beforeEach(() => {
-		// A dying daemon logs what it could not write; that is the point here.
 		quiet = spyOn(console, "error").mockImplementation(() => {});
 	});
 	afterEach(() => quiet.mockRestore());
 
-	/**
-	 * Runs the flow on a daemon that dies right after the step's `StepEnded`,
-	 * before the commit after it. Recovery closes the run, and a resume
-	 * routes the step from the log. Gives the run's log.
-	 */
 	async function afterLostCommit(
 		flow: Flow,
 		harness: StartOptions["harness"],
 		options: {
 			flows?: StartOptions["flows"];
-			/** The `StepEnded` after which the daemon dies. Default: the first. */
 			diesAfter?: (ended: EnginePayloads["StepEnded"]) => boolean;
 		} = {},
 	) {
@@ -473,7 +447,6 @@ describe("a step whose route the daemon lost", () => {
 		});
 		let ended = false;
 		let dead = false;
-		/** Every write after that `StepEnded` fails: the daemon died before the commit. */
 		const point = (write: string, payload?: unknown) => {
 			if (dead) throw new Error("the daemon died");
 			if (
@@ -567,9 +540,6 @@ describe("a step whose route the daemon lost", () => {
 	});
 
 	test("an Agent that gave up on the network runs again when the commit after it never landed, and keeps the network code", async () => {
-		// A step that ended `error` is cut short: the resume reopens it and
-		// runs it again. The log has no code for its first end, so the code
-		// comes from the run again, never from a guess at the first end.
 		const events = await afterLostCommit(
 			withPolicy(flowOf([agent("worker")]), { networkGraceMinutes: 0.5 }),
 			fakeHarness({
@@ -590,9 +560,6 @@ describe("a step whose route the daemon lost", () => {
 	});
 
 	test("a Call whose Agent gave up on the network keeps the network code when the commit after the Call's end never landed", async () => {
-		// The Call ends `fail` on its own: a resume routes it from the log.
-		// The log keeps the cause of its end, so the resume reads the code.
-		// The run's policy is the policy of its own flow.
 		const events = await afterLostCommit(
 			withPolicy(flowOf([callNode("inner")]), { networkGraceMinutes: 0.5 }),
 			fakeHarness({

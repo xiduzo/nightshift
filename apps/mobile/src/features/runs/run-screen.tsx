@@ -99,14 +99,6 @@ import {
 import { RunUsefulSection } from "./run-useful-section";
 import { type PhoneLiveRun, usePhoneLiveRun } from "./use-live-run";
 
-/**
- * One run, live, as a native grouped list: where it is from, its status
- * and one sentence about it, its open Gates, what it cost and changed,
- * its steps and how to take it over. Its one main action sits in the
- * header, the rarer ones in the ⋯ menu, and on iOS its other views in
- * the bottom toolbar. Opened from the Runs tab, after a start, or from a
- * notification.
- */
 export function RunScreen({ runId }: { runId: string }) {
 	const { state } = useHost();
 	if (state.status === "loading") return null;
@@ -119,7 +111,6 @@ function SignedInRun({ runId }: { runId: string }) {
 	const gateQueries = useHostQueries(createGateQueries);
 	const projectQueries = useHostQueries(createProjectQueries);
 	const queryClient = useQueryClient();
-	// The run shows at once from a list in the cache. The steps follow.
 	const run = useQuery({
 		...runQueries.get(runId, queryClient),
 		...useWhileFocused(),
@@ -128,7 +119,6 @@ function SignedInRun({ runId }: { runId: string }) {
 	const projects = useQuery({ ...projectQueries.list(), ...useWhileFocused() });
 	const live = usePhoneLiveRun(runId);
 
-	// A pull reads this run and the open Gates again, not every run.
 	const refresh = useCallback(
 		() =>
 			Promise.all(
@@ -179,7 +169,6 @@ function SignedInRun({ runId }: { runId: string }) {
 	);
 }
 
-/** The icon of each run action, in the header and the ⋯ menu. */
 const ACTION_ICON: Record<RunActionKind, NativeIcon> = {
 	stop: { sf: "stop.circle", lucide: CircleStop },
 	resume: { sf: "play", lucide: Play },
@@ -187,7 +176,6 @@ const ACTION_ICON: Record<RunActionKind, NativeIcon> = {
 	rerun: { sf: "arrow.clockwise", lucide: RotateCcw },
 };
 
-/** The words of each run action in the ⋯ menu. */
 const ACTION_LABEL: Record<RunActionKind, string> = {
 	stop: "Stop run",
 	resume: "Resume run",
@@ -195,7 +183,6 @@ const ACTION_LABEL: Record<RunActionKind, string> = {
 	rerun: "Run again",
 };
 
-/** What following shows, on this phone. */
 const FOLLOW_HINT =
 	Platform.OS === "android"
 		? "Shows the step and status of this run in a notification until it ends."
@@ -210,7 +197,6 @@ function RunBody({
 	refresh,
 }: {
 	run: RunDetail;
-	/** Only what a list knows of the run: its steps load still. */
 	partial: boolean;
 	live: PhoneLiveRun;
 	gates: OpenGate[];
@@ -219,9 +205,7 @@ function RunBody({
 }) {
 	const { colors } = useThemeColors();
 	const steps = mergeSteps(run.steps, live.steps);
-	// The run's own status, live: an action lets go once the run gets there.
 	const act = useRunAct(run.id, runNow(run, { status: live.status }).status);
-	// A stop or resume on its way shows its result at once.
 	const shown = runNow(run, { status: live.status, steps, acting: act.acting });
 	const { status, ended, allows } = shown;
 	const follow = useLockScreenFollow(run.id);
@@ -229,7 +213,6 @@ function RunBody({
 	const ownSteps = steps.filter((step) => step.scope === null);
 	const labels = nodeLabels(run);
 	const unread = flowUnreadWords(run);
-	// Parallel branches run several steps at once: each that talks shows.
 	const talking = ended
 		? []
 		: runningSteps(steps).filter(
@@ -281,7 +264,6 @@ function RunBody({
 	const reconnecting = live.connection === "reconnecting" && !ended;
 	const canFollow = follow.available && !ended;
 
-	/** A run action that asks first. `label` is what the button says. */
 	const runAction = (
 		kind: RunActionKind,
 		label: string,
@@ -302,7 +284,6 @@ function RunBody({
 		primary: primary ? primaryItem(primary, run.id, runAction) : null,
 		menu: [
 			...more.map((kind) => runAction(kind, ACTION_LABEL[kind])),
-			// A Wait of the run sleeps for a signal: also beside a Gate.
 			...(signal !== null
 				? [
 						{
@@ -364,7 +345,6 @@ function RunBody({
 		],
 	};
 
-	// Following on the lock screen: that it is on, or why it did not start.
 	const followLine = !canFollow
 		? undefined
 		: (follow.problem ??
@@ -461,7 +441,6 @@ function RunBody({
 	);
 }
 
-/** The run's one main action as a header button. */
 function primaryItem(
 	primary: PrimaryAction,
 	runId: string,

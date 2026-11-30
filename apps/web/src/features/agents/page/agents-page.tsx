@@ -48,13 +48,6 @@ import {
 import { Detail } from "./agents-detail";
 import { AgentsOverview, type AgentsPart } from "./agents-overview";
 
-/**
- * One list of the agents of this computer, as a page of Settings: your
- * profiles, your model profiles, your harnesses or your tools. With
- * nothing picked it shows the list. A pick opens its detail in place, and
- * the breadcrumb leads back. Leaving a profile with unsaved changes asks
- * first.
- */
 export function AgentsPage({
 	item,
 	onSelect,
@@ -62,15 +55,10 @@ export function AgentsPage({
 	partCrumbs,
 	heading,
 }: {
-	/** Which list the page shows, and the Settings link of each of its items. */
 	part: AgentsPart;
-	/** The breadcrumb of the list. With an item open, its last step links back to the list. */
 	partCrumbs: Crumb[];
-	/** The heading of the list. */
 	heading: ReactNode;
-	/** What is open in detail, for example `harness:claude-code`. None: the list. */
 	item: string | undefined;
-	/** Opens an item, or goes back to the list. */
 	onSelect: (item: string | undefined) => void;
 }) {
 	const profiles = useQuery(profileQueries.list());
@@ -96,7 +84,6 @@ export function AgentsPage({
 		agent: CustomAgent | null;
 	}>({ open: false, agent: null });
 
-	// Unsaved changes in a profile form: any way out asks first.
 	const dirty = useRef(false);
 	const setDirty = useCallback((next: boolean) => {
 		dirty.current = next;
@@ -108,7 +95,6 @@ export function AgentsPage({
 	});
 	const select = (selection: Selection | null) =>
 		onSelect(selection ? itemOf(selection) : undefined);
-	/** Goes without asking: after a save, a delete or a cancel. */
 	const go = useCallback(
 		(selection: Selection | null) => {
 			dirty.current = false;
@@ -297,7 +283,6 @@ export function AgentsPage({
 	);
 }
 
-/** The last crumb: the name of what is open. */
 function selectionLabel(
 	selection: Selection,
 	data: {

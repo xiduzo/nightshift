@@ -21,17 +21,8 @@ import {
 } from "./scope";
 import { readsName, templateScope } from "./template-scope";
 
-/** The values of a flow: its inputs, outputs and variables, and the writes of its nodes. */
-
-/** `${NAME}` reads a secret: its value must never land in a variable. */
 const SECRET_REF = /\$\{[A-Za-z_][A-Za-z0-9_]*\}/;
 
-/**
- * Variables: unique names, valid and not reserved, not an input or a node
- * id, a schema on `json` only, and an initial value that reads only what
- * its template scope holds (the inputs and `run`), holds no secret, and
- * (as plain text) fits the type.
- */
 export function checkVariables(scope: Scope, error: Report): void {
 	const { flow, nodes } = scope;
 	const initialScope: Scope = {
@@ -102,11 +93,6 @@ export function checkVariables(scope: Scope, error: Report): void {
 	}
 }
 
-/**
- * A node's writes (`set`): a known variable, exactly one of a value and an
- * expression, a template or a rule that reads known names, outcomes the
- * node can end with, no secret, and (as plain text) a value that fits.
- */
 export function checkWrites(node: FlowNode, scope: Scope, error: Report): void {
 	const at = { nodeId: node.id };
 	const variables = new Map(
@@ -162,11 +148,6 @@ export function checkWrites(node: FlowNode, scope: Scope, error: Report): void {
 	}
 }
 
-/**
- * A variable that no node writes and nothing reads does nothing. A kept
- * variable that no node writes keeps nothing: every run starts from its
- * initial value.
- */
 export function checkUnusedVariables(scope: Scope, warning: Report): void {
 	const written = new Set<string>();
 	for (const node of scope.nodes.values()) {
@@ -190,12 +171,6 @@ export function checkUnusedVariables(scope: Scope, warning: Report): void {
 	}
 }
 
-/**
- * Inputs: unique names, valid and not reserved, not the id of a node, and a
- * default that fits the type. A `choice` input has options. A name a rule
- * or a template reads as its own (`previous`, `cascade`) is a warning: an
- * older flow may have one.
- */
 export function checkInputs(
 	flow: Flow,
 	nodes: ReadonlyMap<string, FlowNode>,
@@ -270,7 +245,6 @@ export function checkInputs(
 	}
 }
 
-/** Outputs: unique, valid names that every caller can read, and known templates. */
 export function checkOutputs(scope: Scope, error: Report): void {
 	const seen = new Set<string>();
 	const builtIn: readonly string[] = outputFieldsByType.call;

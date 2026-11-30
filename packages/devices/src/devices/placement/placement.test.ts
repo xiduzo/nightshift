@@ -64,13 +64,11 @@ import { serveWork } from "../../work/serve-work";
 import { wireRegistry } from "../registry";
 import { wirePlacement } from "./wire";
 
-/** No profile of this computer, and no Device document kept here. */
 const NO_PROFILES: Pick<PeerProfiles, "here" | "lastKnown"> = {
 	here: () => null,
 	lastKnown: async () => null,
 };
 
-/** What a computer alone gives Placement beside its own facts. */
 const ALONE: Pick<
 	Parameters<typeof wirePlacement>[0],
 	"work" | "relay" | "copies" | "mayUseOffers"
@@ -81,7 +79,6 @@ const ALONE: Pick<
 	mayUseOffers: async () => false,
 };
 
-/** This computer, as its owner's runs reach it. */
 function here(deviceId: string) {
 	const device = testDevice({ harnesses: {} }, deviceId);
 	return {
@@ -94,7 +91,6 @@ function here(deviceId: string) {
 	};
 }
 
-/** No project here: a module that reads only the plan never asks. */
 const NO_PROJECTS = {
 	find: async () => {
 		throw new Error("No project here.");
@@ -102,31 +98,20 @@ const NO_PROJECTS = {
 	clones: async () => [],
 };
 
-/**
- * Run-level Placement in one process: A walks a run whose steps run on
- * Device B. A has no Clone of the project; B has. The work relay is
- * in-memory here (`serveWork` on B's local Device, after B reads the
- * request as its work server does), the Host's hub in the daemon.
- */
-
 let a: Sandbox;
 let b: Sandbox;
 let engine: PeerEngine;
-/** A's engine's lifetime. */
 let lifetime: AbortController;
 let work: WorkRelay;
 let documents: SpaceDocuments;
 let online: Set<string>;
 let requests: WorkRequest[];
-/** B's calls that are still running there. */
 let running: number;
-/** Runs when a call of that kind reaches B, before B serves it. */
 let onCall: { kind: WorkRequest["call"]["kind"]; do(): Promise<void> } | null;
 let personId: string;
 let projectId: string;
 const B = "device-b";
 
-/** An Agent Profile on Claude Code. */
 const PROFILE = {
 	harness: "claude-code" as const,
 	model: "sonnet",
@@ -141,14 +126,11 @@ const bDevice = (projectOf: () => string) =>
 			harnesses: { "claude-code": fakeHarness(reportingScript("pass")) },
 			clonePath: async (id) => (id === projectOf() ? b.repoPath : null),
 			which: (name) => (name === "git" ? "/usr/bin/git" : null),
-			// B has the profile "everywhere"; only A has "here_only".
 			profiles: {
 				settingsFor: (name) =>
 					name === "everywhere" || name === "b_only" ? PROFILE : null,
 			},
-			// Only B has the secret B_TOKEN.
 			connections: connectionsOf({ secrets: { B_TOKEN: "b-only-token" } }),
-			// B's own run folders, in its data folder (ADR 22).
 			runFolders: createRunFolders(b.dataDir),
 		},
 		B,
@@ -178,8 +160,6 @@ beforeEach(async () => {
 				return;
 			}
 			const controller = new AbortController();
-			// An abort that came before the call began ends it too, as every
-			// relay does: no listener hears that abort.
 			if (signal?.aborted) controller.abort();
 			signal?.addEventListener("abort", () => controller.abort(), {
 				once: true,
@@ -203,7 +183,6 @@ beforeEach(async () => {
 		.from(deviceTable)
 		.where(eq(deviceTable.self, true));
 	personId = self?.ownerId as string;
-	// A's project, then its folder on A goes: only B has a Clone.
 	projectId = (
 		await engine
 			.space(a.spaceId, NIGHT_SHIFT)
@@ -229,13 +208,11 @@ afterEach(async () => {
 	await Promise.all([a.cleanup(), b.cleanup()]);
 });
 
-/** A's own profiles. */
 const A_PROFILES = [
 	{ id: "everywhere", name: "everywhere", kind: "agent" as const },
 	{ id: "p-model", name: "judge", kind: "model" as const },
 ];
 
-/** A's engine. Without `internals`, it fires no schedules. */
 function peerEngine(
 	internals?: Parameters<typeof createPeerEngine>[1],
 	given: Pick<
@@ -305,7 +282,6 @@ async function until(runId: string, status: RunStatus) {
 
 const space = () => engine.space(a.spaceId, { personId, door: "session" });
 
-/** The call of a Command step is the newest one, and it runs on B now. */
 const commandRuns = () => running > 0 && requests.at(-1)?.call.kind === "exec";
 
 describe("a run placed on another Device", () => {
@@ -325,7 +301,6 @@ describe("a run placed on another Device", () => {
 			name: "studio-b",
 			thisDevice: false,
 		});
-		// The worktree is B's, beside B's Clone.
 		expect(started.worktreePath.startsWith(b.root)).toBe(true);
 		expect(existsSync(started.worktreePath)).toBe(true);
 
@@ -338,7 +313,6 @@ describe("a run placed on another Device", () => {
 			started.worktreePath,
 		);
 		expect(run.takeOverCommand).toBeNull();
-		// Every call named the run and its starter: what B checks.
 		expect(requests.length).toBeGreaterThan(0);
 		for (const request of requests) {
 			expect(request).toMatchObject({
@@ -347,7 +321,6 @@ describe("a run placed on another Device", () => {
 				personId,
 			});
 		}
-		// The flows come from this Replica's flow document: B is not asked for them.
 		expect(requests.map((r) => r.call.kind)).not.toContain("flows");
 		expect(requests.map((r) => r.call.kind)).toEqual(
 			expect.arrayContaining(["capabilities", "worktree", "exec", "session"]),
@@ -376,7 +349,6 @@ describe("a run placed on another Device", () => {
 	});
 
 	test("started here without a Device, on a computer without the project, it goes where the project's last run ran", async () => {
-		// C, a third Device of the Person, has the project too.
 		const C = "device-c";
 		await engine.devices.join({
 			id: C,
@@ -392,7 +364,6 @@ describe("a run placed on another Device", () => {
 		});
 		online.add(C);
 		const hello = flow([command("hello", "echo hello")]);
-		// The last run goes to the Device that is not first in the list.
 		const listed = (await space().listPlacements(projectId)).map(
 			(p) => p.deviceId,
 		);
@@ -441,7 +412,6 @@ describe("a run placed on another Device", () => {
 			startedBy: personId,
 			deviceId: B,
 		});
-		// The command's own call, not one of the calls before it.
 		await waitFor(() => commandRuns(), { label: "the command on B" });
 		await space().act(started.id, { kind: "stop" });
 		await until(started.id, "stopped");
@@ -449,7 +419,6 @@ describe("a run placed on another Device", () => {
 	});
 
 	test("a stop during the call before the command leaves no command there", async () => {
-		// B takes the call before the command, and the stop comes then.
 		let reached = () => {};
 		const atSnapshot = new Promise<void>((resolve) => {
 			reached = resolve;
@@ -475,7 +444,6 @@ describe("a run placed on another Device", () => {
 		await space().act(started.id, { kind: "stop" });
 		await until(started.id, "stopped");
 		goOn();
-		// The command sleeps 30 s: only its end at the stop lets this pass.
 		await waitFor(() => running === 0, { label: "B's calls to end" });
 	});
 
@@ -567,7 +535,6 @@ describe("a run placed on another Device", () => {
 		});
 		online.add("device-d");
 		expect(await engine.space(a.spaceId, NIGHT_SHIFT).listRuns()).toEqual([]);
-		// A pick without the project moves on to a Device that has it (ADR 17).
 		const moved = await space().startRun({
 			projectId,
 			flow: flow([command("hi", "echo hi")]),
@@ -580,7 +547,6 @@ describe("a run placed on another Device", () => {
 });
 
 describe("a run whose Device is offline at the start", () => {
-	/** The events of the run, by type, in the order they were logged. */
 	async function typesOf(runId: string): Promise<string[]> {
 		return (await a.db.select().from(event).where(eq(event.runId, runId)))
 			.sort((x, y) => x.seq - y.seq)
@@ -617,14 +583,12 @@ describe("a run whose Device is offline at the start", () => {
 		online.add(B);
 		await engine.deviceBack(B);
 		const run = await until(started.id, "finished");
-		// The worktree is B's, beside B's Clone, and the step ran in it.
 		expect(run.branch).toStartWith("nightshift/");
 		expect(run.worktreePath.startsWith(b.root)).toBe(true);
 		expect(existsSync(run.worktreePath)).toBe(true);
 		expect(String(run.steps[0]?.outputs.log_tail).trim()).toBe(
 			run.worktreePath,
 		);
-		// The row keeps no worktree: the event is the fact.
 		const [row] = await a.db
 			.select()
 			.from(runTable)
@@ -720,7 +684,6 @@ describe("a run of a project without a folder", () => {
 		const research = await space().addProjectWithoutFolder({
 			name: "Research",
 		});
-		// Every Device has the project: no Clone is needed.
 		expect(
 			(await space().listPlacements(research.id)).map((p) => p.deviceId),
 		).toContain(B);
@@ -735,8 +698,6 @@ describe("a run of a project without a folder", () => {
 			),
 			startedBy: personId,
 		});
-		// The run's folder is on its Device, in that Device's data folder,
-		// with no branch and no base. B makes its own.
 		const onA = createRunFolders(a.dataDir).path(started.id);
 		const onB = createRunFolders(b.dataDir).path(started.id);
 		expect(started).toMatchObject({ runFolder: true, branch: "", baseRef: "" });
@@ -752,7 +713,6 @@ describe("a run of a project without a folder", () => {
 			["read", run.device.id],
 		]);
 		expect(String(run.steps[0]?.outputs.log_tail).trim()).toBe(onB);
-		// A has a folder of its own: B's file is not there.
 		expect(String(run.steps[1]?.outputs.log_tail).trim()).toBe(onA);
 		expect(existsSync(join(onB, "notes.txt"))).toBe(true);
 		expect(existsSync(join(onA, "notes.txt"))).toBe(false);
@@ -763,7 +723,6 @@ describe("a run of a project without a folder", () => {
 		expect(kinds).toContain("runFolder");
 		expect(kinds).not.toContain("worktree");
 		expect(kinds).not.toContain("snapshotWorktree");
-		// The run says from the start that each Device has its own folder.
 		expect(run.warnings.map((w) => w.message)).toContain(
 			"The steps of this run work in folders on studio-b and test. Each device has its own folder, so the files of one are not on the other.",
 		);
@@ -771,14 +730,12 @@ describe("a run of a project without a folder", () => {
 });
 
 describe("nodes placed on Devices, with the Hand-off", () => {
-	/** A git line with a test identity. */
 	const git = (line: string) =>
 		line.replace(
 			/^git /,
 			"git -c user.name=Test -c user.email=test@nightshift.invalid -c commit.gpgsign=false ",
 		);
 
-	/** A has its Clone back, and A and B share one remote. */
 	async function shareRemote(): Promise<void> {
 		await a.db.insert(clone).values({
 			id: "clone-a",
@@ -831,7 +788,6 @@ describe("nodes placed on Devices, with the Hand-off", () => {
 			["two", B],
 			["three", run.device.id],
 		]);
-		// B saw A's commit, and A saw B's.
 		expect(String(run.steps[1]?.outputs.log_tail)).toContain("one.txt");
 		expect(String(run.steps[2]?.outputs.log_tail)).toContain("two.txt");
 		const handed = (await a.db.select().from(event)).filter(
@@ -891,7 +847,6 @@ describe("nodes placed on Devices, with the Hand-off", () => {
 			),
 			startedBy: personId,
 		});
-		// It goes away after the start.
 		online.delete(B);
 		const run = await until(started.id, "finished");
 		expect(run.steps[1]?.nodeId).toBe("ask");
@@ -1039,7 +994,6 @@ describe("nodes placed on Devices, with the Hand-off", () => {
 		);
 		await known.close();
 		online.delete(B);
-		// Two retries a minute apart, then the stop time half a minute later.
 		const stopAt = clock.now() + 125;
 		const started = await space().startRun({
 			projectId,
@@ -1067,7 +1021,6 @@ describe("nodes placed on Devices, with the Hand-off", () => {
 
 	test("a profile on a node's Device that is offline: the run starts from its last known settings, and the step waits there", async () => {
 		await shareRemote();
-		// A keeps B's document, as a home Host does: B's profiles as B last said.
 		const documentOfB = await openDeviceDocument({ db: a.db, deviceId: B });
 		await createProfileStore({ document: documentOfB }).save(
 			{
@@ -1175,7 +1128,6 @@ describe("nodes placed on Devices, with the Hand-off", () => {
 });
 
 describe("a run's plan", () => {
-	/** A has its Clone back, and A and B share one remote. */
 	async function shareRemote(): Promise<void> {
 		await a.db.insert(clone).values({
 			id: "clone-a",
@@ -1200,7 +1152,6 @@ describe("a run's plan", () => {
 		decider: "typesafe",
 	} as Flow["nodes"][number];
 
-	/** gate → a command on studio-b. */
 	const gateThenB = flow(
 		[gate, { ...command("there", "echo from B"), device: B }] as Flow["nodes"],
 		[{ id: "e1", from: "gate", outcome: "yes", to: "there" }],
@@ -1278,8 +1229,6 @@ describe("a run's plan", () => {
 			deviceId: B,
 		});
 		const stepId = await openGate(started.id);
-		// This computer forgets the Device (as a Device in a Host's Space
-		// never lists it), and starts again.
 		await a.db.delete(deviceTable).where(eq(deviceTable.id, B));
 		lifetime.abort();
 		await engine.dispose();
@@ -1345,7 +1294,6 @@ describe("a run's plan", () => {
 describe("the Space's profiles", () => {
 	test("this computer lists its own profiles, another of the Person's Devices those of its document copy, and another Person's its offered ones", async () => {
 		const devices = () => space().listDevices(projectId);
-		// No copy of B's Device document here: its profiles are unknown.
 		expect((await devices()).map((d) => [d.name, d.profiles])).toEqual([
 			[expect.any(String), A_PROFILES],
 			["studio-b", undefined],
@@ -1392,17 +1340,14 @@ describe("the Space's profiles", () => {
 describe("the owner's other Devices in a Space of the home Host", () => {
 	const SPACE = "space-on-h";
 	const HOST = "host-h";
-	/** This computer's Person, as the home Host knows them. */
 	const ON_HOST = "person-on-h";
 	const LAPTOP_PROFILES = [
 		{ id: "p-l", name: "builder", kind: "agent" as const },
 	];
 
-	/** B in a Space its Host keeps, with a copy of its owner's laptop's document. */
 	async function deviceInHostSpace(options: {
 		role?: "home" | "guest";
 		devices?: () => Promise<OwnDevice[]>;
-		/** The project has a folder. Default: yes. */
 		folder?: boolean;
 	}) {
 		await b.db.insert(hostLink).values({
@@ -1433,7 +1378,6 @@ describe("the owner's other Devices in a Space of the home Host", () => {
 			} as never,
 			documents: spaceDocuments,
 			hostSpaces: createHostSpaces(b.db),
-			// The laptop has a Clone, as the Space document B keeps says.
 			projects: {
 				find: async () =>
 					({ repoPath: null, folder: options.folder ?? true }) as ListedProject,
@@ -1551,7 +1495,6 @@ describe("the owner's other Devices in a Space of the home Host", () => {
 });
 
 describe("a Device of the plan, by id", () => {
-	/** A's placement module, with no registry and no names it learned. */
 	const placementOfA = () =>
 		wirePlacement({
 			db: a.db,
@@ -1609,7 +1552,6 @@ describe("a run with no starter", () => {
 			flows: async () => ({}),
 			work,
 		});
-		// A run from before every run had a starter, moved here.
 		const there = placement.deviceById(
 			B,
 			placedRun({
@@ -1638,13 +1580,11 @@ describe("a run with no starter", () => {
 
 describe("a scheduled run with a node on another of the Person's Devices", () => {
 	const TICK_MS = 5;
-	/** Local time, October 2026. */
 	const at = (day: number, hours: number, minutes = 0, seconds = 0) =>
 		atLocal(2026, 9, day, hours, minutes, seconds);
 	let clock: number;
 
 	beforeEach(() => {
-		// A fires the project's schedules, on its own clock.
 		lifetime.abort();
 		clock = at(16, 21, 59);
 		engine = peerEngine({ now: () => clock, scheduleTickMs: TICK_MS });
@@ -1663,7 +1603,6 @@ describe("a scheduled run with a node on another of the Person's Devices", () =>
 		await mustGit(a.root, ["init", "-q", "--bare", remote]);
 		await mustGit(a.repoPath, ["remote", "add", "origin", remote]);
 		await mustGit(b.repoPath, ["remote", "add", "origin", remote]);
-		// The schedule names no Person: it fires here, for A's owner.
 		await seedFlows(
 			engine.space(a.spaceId, NIGHT_SHIFT),
 			projectId,
@@ -1696,13 +1635,11 @@ describe("a scheduled run with a node on another of the Person's Devices", () =>
 			["there", "pass", B],
 		]);
 		expect(String(run.steps[0]?.outputs.log_tail).trim()).toBe("from B");
-		// Every call B took named the run's starter.
 		expect(requests.length).toBeGreaterThan(0);
 		for (const request of requests) expect(request.personId).toBe(personId);
 	}, 30_000);
 
 	test("a schedule never moves to another Device: on A without a Clone it does not start", async () => {
-		// A Device saved the schedule; A's own folder of the project went since.
 		await a.db.insert(clone).values({
 			id: "clone-a",
 			spaceId: a.spaceId,
@@ -1744,12 +1681,9 @@ describe("a scheduled run with a node on another of the Person's Devices", () =>
 describe("a run in the Personal of another Person whose home Host this is", () => {
 	const ADA = "ada";
 	const ADA_SPACE = "personal-ada";
-	/** This computer's Offers, as its Device document keeps them. */
 	let offered: DeviceOffer[];
 	let adaProject: string;
-	/** Ada's role in her Space uses Offers. */
 	let mayUse: boolean;
-	/** The name of this computer's owner: the Host admin. */
 	let adminName: string;
 
 	beforeEach(async () => {
@@ -1782,7 +1716,6 @@ describe("a run in the Personal of another Person whose home Host this is", () =
 			.update(user)
 			.set({ name: adminName })
 			.where(eq(user.id, personId));
-		// The Host's engine, with its own Offers.
 		lifetime.abort();
 		offered = [];
 		mayUse = true;
@@ -1791,7 +1724,6 @@ describe("a run in the Personal of another Person whose home Host this is", () =
 			ownOffers: () => offered,
 			mayUseOffers: async () => mayUse,
 		});
-		// Ada's project, with a Clone on the Host.
 		adaProject = (
 			await engine
 				.space(ADA_SPACE, NIGHT_SHIFT)
@@ -1911,7 +1843,6 @@ describe("a run in the Personal of another Person whose home Host this is", () =
 			deviceName: "ada-laptop",
 		});
 		online.add("ada-laptop");
-		// B's fake serves the laptop's calls, from Ada's folder.
 		projectId = adaProject;
 		const hello = flow([command("hello", "echo hello")]);
 		const ada = engine.space(ADA_SPACE, { personId: ADA, door: "session" });
@@ -1928,7 +1859,6 @@ describe("a run in the Personal of another Person whose home Host this is", () =
 			},
 			{ label: "run finished", timeoutMs: 10_000 },
 		);
-		// Through an Offer the Host is hers to use: it stays the default.
 		await offer();
 		const onHostToo = await ada.startRun({
 			projectId: adaProject,

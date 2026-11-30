@@ -14,7 +14,6 @@ import { fileNameOf, folderOf } from "./folder-tree";
 
 const column = dataTableColumns<KnowledgeFile>();
 
-/** How agents used each file, by path, for the rows of a list. */
 export function fileUse(report: KnowledgeUse | undefined) {
 	return {
 		byPath: new Map((report?.files ?? []).map((file) => [file.path, file])),
@@ -23,10 +22,6 @@ export function fileUse(report: KnowledgeUse | undefined) {
 	};
 }
 
-/**
- * The columns of a list of files. A file's name opens it. A file in a folder
- * below `folder` says which one.
- */
 export function fileColumns(
 	open: (path: string) => void,
 	use: ReturnType<typeof fileUse>,

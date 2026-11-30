@@ -103,7 +103,6 @@ describe("initialVariables", () => {
 			},
 			{ nodes: {}, inputs: {}, run },
 			undefined,
-			// `tries` is not kept, so its old value does not count.
 			{ skipped: [12, 14], tries: 5 },
 		);
 		expect(result).toEqual({

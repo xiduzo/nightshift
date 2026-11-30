@@ -1,5 +1,3 @@
-/** A command that ran, as a terminal: the agent's shell calls and a Command step look the same. */
-
 import { type TestRun, testCountsText } from "@nightshift/client";
 import {
 	Trace,
@@ -18,29 +16,14 @@ import { truncate } from "@/shared/format";
 import { useTestRun } from "./parsed-output";
 import { TerminalOutput } from "./terminal-output";
 
-/**
- * Where a command is:
- * - `running`: it runs now.
- * - `done`: it ended well.
- * - `failed`: it ended with an error, with its exit code when known.
- * - `unfinished`: the step ended before the command did.
- */
 export type TerminalState =
 	| { kind: "running" }
 	| { kind: "done" }
 	| { kind: "failed"; exitCode?: number }
 	| { kind: "unfinished" };
 
-/** A command longer than this shows in full under the line. */
 const TITLE_CHARS = 120;
 
-/**
- * One command as a terminal line: the command as its title, and under it
- * the full command (when the title cuts it) and the output. The line opens
- * while the command runs once output arrives, and stays as you leave it.
- * A test run says how it went in the title ("Ran the tests · 2 failed"),
- * and the command moves under it.
- */
 export function Terminal({
 	command,
 	description,
@@ -50,14 +33,10 @@ export function Terminal({
 	outputClassName,
 }: {
 	command: string;
-	/** What the agent said the command is for. */
 	description?: string;
 	state: TerminalState;
-	/** What the command wrote. Undefined while nothing came yet. */
 	output: string | undefined;
-	/** Open from the start, for a step that is only this command. */
 	defaultOpen?: boolean;
-	/** Classes for the scrolling output, such as a max height. */
 	outputClassName?: string;
 }) {
 	const [open, setOpen] = useState<boolean>();
@@ -121,7 +100,6 @@ export function Terminal({
 	);
 }
 
-/** "Running npm test", "Ran npm test", "npm test exited with code 1". */
 function TitleWords({
 	state,
 	command,
@@ -155,7 +133,6 @@ function TitleWords({
 	}
 }
 
-/** "Running the tests · 3 passed", "Ran the tests · 2 failed". */
 function TestRunWords({ state, run }: { state: TerminalState; run: TestRun }) {
 	const { summary } = run;
 	const counts = testCountsText(summary);

@@ -39,7 +39,6 @@ const KIND_HINT: Record<WaitUntil["kind"], string> = {
 	url: "The step asks the URL now and then until it answers 2xx, then continues.",
 };
 
-/** Who picks a Wait's outcome, by what it waits for. Unset: nothing can. */
 const OUTCOMES_HINT: Partial<Record<WaitUntil["kind"], string>> = {
 	command:
 		'The command picks one when it writes {"outcome": "name"} to "$NS_OUTPUT". Each outcome gets its own edge.',
@@ -49,7 +48,6 @@ const OUTCOMES_HINT: Partial<Record<WaitUntil["kind"], string>> = {
 	url: "The answer ends the wait on the first outcome whose rule holds. An answer that matches no rule asks again later.",
 };
 
-/** What a Wait node waits for, the fields of that kind, and its outcomes. */
 export function WaitFields({
 	flow,
 	node,
@@ -64,7 +62,6 @@ export function WaitFields({
 	onRemoveOutcome: (index: number) => void;
 }) {
 	const id = useId();
-	// Switching the kind back and forth keeps what was typed.
 	const lastUntil = useRef<Partial<Record<WaitUntil["kind"], WaitUntil>>>({});
 	const setUntil = (until: WaitUntil) =>
 		onChange((current) => ({ ...current, until }));
@@ -260,7 +257,6 @@ export function WaitFields({
 	);
 }
 
-/** The signal a Wait waits for: its name and its key. */
 function SignalFields({
 	id,
 	flow,
@@ -314,7 +310,6 @@ function SignalFields({
 	);
 }
 
-/** The command a Wait runs, and how often. */
 function CommandFields({
 	id,
 	flow,

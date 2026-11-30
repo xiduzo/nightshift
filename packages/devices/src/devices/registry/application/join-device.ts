@@ -13,20 +13,11 @@ export type JoinDevicePorts = {
 	store: Pick<DeviceStore, "selfId" | "joinRows" | "paired">;
 	facts: DeviceFacts;
 	spaces: PersonalSpaces;
-	/** The Devices online now (`DevicePresence`). */
 	online: ReadonlyMap<string, number>;
 };
 
-/** What the request asks for: the Device that paired. */
 export type JoinDevice = JoinRow;
 
-/**
- * Records a Device that paired with this Host, or paired again: its row
- * (access back on), and `DeviceJoined` in its owner's personal Space, in
- * one batch. A Device id that is this Host's own is refused.
- *
- * The Host asks it for a pairing it approved: the use case takes the request alone.
- */
 export const joinDevice =
 	(ports: JoinDevicePorts) =>
 	async (request: JoinDevice): Promise<PairedDevice> => {
@@ -34,7 +25,6 @@ export const joinDevice =
 		if ((await store.selfId()) === request.id) {
 			throw new Refusal("invalid", PAIR_WITH_ITSELF);
 		}
-		// The row and its event are one batch.
 		await ports.facts.log(
 			{
 				type: "DeviceJoined",

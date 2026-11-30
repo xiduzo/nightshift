@@ -5,10 +5,6 @@ import {
 } from "../../../documents";
 import type { SpacePolicies } from "../../application/ports";
 
-/**
- * `SpacePolicies` over the Space documents: the policy is the `policy` map
- * of each Space's document. `wireSpaces` builds it.
- */
 export function yjsSpacePolicies(
 	documents: Pick<SpaceDocuments, "open" | "openAll">,
 ): SpacePolicies {

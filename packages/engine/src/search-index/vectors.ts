@@ -9,33 +9,6 @@ import type {
 import { VectorStore } from "@langchain/core/vectorstores";
 import { now as timeNow } from "@nightshift/time";
 
-/**
- * The two pieces that `index()` from `@langchain/core/indexing` needs to
- * keep the knowledge's vectors current, on the search index's own
- * bun:sqlite file: a record manager and a vector store.
- *
- * LangChain has both, but not for Bun (`docs/research/knowledge-vectors.md`
- * §2.3): its `SQLiteRecordManager` loads `better-sqlite3`, a native addon
- * that crashes Bun on load and does not go into `bun build --compile`, and
- * its `LibSQLVectorStore` ignores the ids `index()` gives it, so old
- * sections are never deleted. These small classes implement the same
- * LangChain interfaces on bun:sqlite instead.
- *
- * The vectors are float32 BLOBs, searched by an exact scan in JS: no
- * extension and no native addon. It stays fast for a project's knowledge
- * (about 50 ms over 20 000 sections of 1 024 dimensions). Their tables are
- * the search index's (`tables.ts`).
- */
-
-/**
- * A LangChain record manager on bun:sqlite, one namespace per project.
- *
- * Its clock strictly increases. `index()` deletes the records of a
- * source that are older than the time it started, so two runs in one
- * tick of the clock must not share a time: then the old sections stay.
- * LangChain's `SQLiteRecordManager` counts in whole seconds and has that
- * bug.
- */
 export class BunSqliteRecordManager implements RecordManagerInterface {
 	lc_namespace = ["nightshift", "knowledge", "recordmanagers"];
 	private last: number | null = null;
@@ -45,12 +18,10 @@ export class BunSqliteRecordManager implements RecordManagerInterface {
 		private readonly namespace: string,
 	) {}
 
-	/** Nothing to do: the search index creates every table (`tables.ts`). */
 	async createSchema(): Promise<void> {}
 
 	async getTime(): Promise<number> {
 		if (this.last === null) {
-			// After a restart too: never before a time already written.
 			const row = this.db
 				.query<{ at: number | null }, [string]>(
 					"SELECT max(updated_at) AS at FROM records WHERE namespace = ?",
@@ -71,7 +42,6 @@ export class BunSqliteRecordManager implements RecordManagerInterface {
 		if (timeAtLeast !== undefined && now < timeAtLeast) {
 			throw new Error(`The clock went back: ${now} < ${timeAtLeast}.`);
 		}
-		// Without group ids, a key keeps the group it had.
 		const put = this.db.prepare(
 			"INSERT INTO records (namespace, key, updated_at, group_id) VALUES (?, ?, ?, ?) ON CONFLICT (namespace, key) DO UPDATE SET updated_at = excluded.updated_at, group_id = coalesce(excluded.group_id, records.group_id)",
 		);
@@ -133,19 +103,12 @@ export class BunSqliteRecordManager implements RecordManagerInterface {
 	}
 }
 
-/** The vectors of a project in memory, each scaled to length 1. */
 type Matrix = {
 	dim: number;
 	data: Float32Array;
 	rows: { id: string; text: string; metadata: string }[];
 };
 
-/**
- * A LangChain vector store on bun:sqlite, for one project. It keeps the
- * ids `index()` gives it and deletes by them. A search scans every vector
- * of the project by cosine similarity. The project's vectors stay in
- * memory between searches, until a change.
- */
 export class BunSqliteVectorStore extends VectorStore {
 	declare FilterType: (doc: DocumentInterface) => boolean;
 	private matrix: Matrix | null = null;
@@ -211,7 +174,6 @@ export class BunSqliteVectorStore extends VectorStore {
 		this.matrix = null;
 	}
 
-	/** How many sections of the project have a vector. */
 	count(): number {
 		return (
 			this.db
@@ -233,7 +195,6 @@ export class BunSqliteVectorStore extends VectorStore {
 			)
 			.all(this.projectId);
 		const dim = rows[0] ? rows[0].vec.byteLength / 4 : 0;
-		// A row of another length is from another model: it is left out.
 		const kept = rows.filter((row) => row.vec.byteLength === dim * 4);
 		const data = new Float32Array(kept.length * dim);
 		for (const [i, row] of kept.entries()) {

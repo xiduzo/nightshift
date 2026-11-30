@@ -3,13 +3,8 @@ import { asDate } from "@nightshift/time";
 import type { SpaceProjects } from "../../application/ports";
 import type { ProjectRecord } from "../../domain/project";
 
-/**
- * One adapter of `SpaceProjects` to test. This Replica keeps the Space
- * `mine`; a Host keeps `hosted`.
- */
 export type SpaceProjectsUnderTest = {
 	spaceProjects: SpaceProjects;
-	/** A document as it is now: each entry's name and whether it is removed, and the Clones. */
 	read(spaceId: string): Promise<{
 		projects: Record<string, { name: string; removed: boolean }>;
 		clones: string[];
@@ -33,11 +28,6 @@ const studio = (projectId: string) => ({
 	deviceName: "Studio",
 });
 
-/**
- * What every adapter of `SpaceProjects` does.
- * `space-projects.contract.test.ts` runs it on the in-memory adapter and
- * on the real one.
- */
 export function spaceProjectsContract(
 	name: string,
 	make: () => Promise<SpaceProjectsUnderTest>,

@@ -1,8 +1,3 @@
-/**
- * The clock both apps show. An instant is UTC milliseconds. The text is
- * the viewer's clock. `hoverTime` is the same instant in UTC.
- */
-
 export {
 	asDate,
 	dayStart,

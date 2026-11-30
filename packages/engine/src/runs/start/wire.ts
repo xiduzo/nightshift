@@ -29,43 +29,26 @@ import { startRunOnHost } from "./application/start-run-on-host";
 import { startScheduledRun } from "./application/start-scheduled-run";
 import { START_DEADLINE_MS } from "./domain/start-deadline";
 
-/**
- * The wiring of the start: the one place that builds its real adapters
- * (the plan over Placement, who keeps a Space, the starts on a Host, the
- * new runs over the run log, the starters over the Persons of this
- * Replica) and binds each use case to its ports.
- */
-
-/** The walk's ports, as `wireWalk` builds them. */
 type Walk = ReturnType<typeof wireWalk>;
 
-/** What the engine gives the start: what its real adapters stand on, and what it takes of its neighbours. */
 export type StartDeps = {
 	planner: PlacementRunPlannerDeps;
 	keeper: DirectorySpaceKeeperDeps;
 	hosts: RelayHostStartsDeps;
 	runs: LogNewRunsDeps;
 	starters: ReadStartersDeps;
-	/** The projects of this Replica (`projects/`). */
 	projects: Pick<Projects, "find">;
-	/** Who may act in a Space (`access`). */
 	openSpace: Access["openSpace"];
-	/** The walk: the start's Turn, the run's facts, and the start holds of a Space move. */
 	turns: Pick<Walk["turns"], "take">;
 	facts: Pick<Walk["facts"], "append" | "walkerId">;
 	holds: Pick<StartHolds, "start">;
 	now(): number;
 };
 
-/** The use cases of the start, bound to their ports. */
 export type Start = {
-	/** A start by a person, or by Night Shift in this process. */
 	startRun: ReturnType<typeof startRun>;
-	/** A schedule's or a webhook's start. */
 	startScheduledRun: ReturnType<typeof startScheduledRun>;
-	/** The Devices a person chooses from to start a run. */
 	listPlacements: ReturnType<typeof listPlacements>;
-	/** The Devices a person may place a run's steps on. */
 	listDevices: ReturnType<typeof listDevices>;
 };
 

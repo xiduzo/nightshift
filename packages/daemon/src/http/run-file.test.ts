@@ -10,7 +10,6 @@ import { runFileResponse } from "./run-file";
 describe("GET /api/runs/:id/files/<path>", () => {
 	let root: string;
 	let space: Parameters<typeof runFileResponse>[0];
-	/** The route as the daemon has it: the run's Space is checked before. */
 	let app: Hono;
 	beforeEach(async () => {
 		root = await mkdtemp(join(tmpdir(), "nightshift-run-file-"));

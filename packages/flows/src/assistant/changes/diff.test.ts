@@ -38,7 +38,6 @@ const base: FlowInput = {
 
 const parse = (flow: FlowInput): Flow => flowSchema.parse(flow);
 
-/** `base` with a change, made on a deep copy. */
 function edit(change: (flow: FlowInput) => void): Flow {
 	const copy = structuredClone(base);
 	change(copy);

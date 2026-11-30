@@ -1,11 +1,5 @@
-/** A field's selection: where it starts and where it ends. */
 export type Caret = readonly [start: number, end: number];
 
-/**
- * How far to scroll a field so the line with the cursor shows near the
- * middle, a little above it: that line's share of all lines. It stays
- * within what the field can scroll.
- */
 export function scrollTopNear(
 	text: string,
 	start: number,

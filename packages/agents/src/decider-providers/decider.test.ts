@@ -15,7 +15,6 @@ afterEach(() => {
 
 type Sent = { url: string; auth: string | null; body: Record<string, unknown> };
 
-/** Answers TypeSafe's `/v1/systemone` with `respond`, and records each request. */
 function stubTypesafe(respond: () => Response): Sent[] {
 	const sent: Sent[] = [];
 	globalThis.fetch = (async (url: string, init: RequestInit) => {
@@ -67,7 +66,6 @@ describe("tanstackDecider", () => {
 			label: "ship",
 			notes: "TypeSafe Jev picked it with 87% probability.",
 			probability: 0.87,
-			// The stub's tokens, priced from the price list.
 			costUsd: expect.any(Number),
 			costSource: "estimated",
 		});
@@ -134,7 +132,6 @@ describe("tanstackDecider", () => {
 	test("every decider has a default model and says whether it needs a key", () => {
 		for (const spec of Object.values(DECIDER_ADAPTERS)) {
 			expect(spec.defaultModel).not.toBe("");
-			// A server at an address lists its own models: it knows none of them.
 			if (spec.models.length > 0) {
 				expect(spec.models).toContain(spec.defaultModel);
 			}
@@ -144,14 +141,12 @@ describe("tanstackDecider", () => {
 	});
 });
 
-/** Answers OpenRouter's `/chat/completions` with `respond`, and records each request. */
 function stubOpenRouter(respond: () => Response): Sent[] {
 	const sent: Sent[] = [];
 	globalThis.fetch = (async (
 		url: string | URL | Request,
 		init?: RequestInit,
 	) => {
-		// The SDK sends a Request object; a plain fetch sends url and init.
 		const request =
 			url instanceof Request ? url : new Request(String(url), init);
 		sent.push({
@@ -213,8 +208,6 @@ describe("tanstackDecider: values", () => {
 	});
 
 	test("asks one chat completion held to the schema, and hands back its JSON", async () => {
-		// OpenRouter holds a chat completion to the schema on the wire
-		// (`response_format`), so TanStack streams the answer and parses its text.
 		const chunk = (delta: Record<string, unknown>, finish: string | null) =>
 			`data: ${JSON.stringify({
 				id: "gen-1",
@@ -243,7 +236,6 @@ describe("tanstackDecider: values", () => {
 		expect(result).toEqual({
 			kind: "made",
 			data: { tests: ["a.test.ts", "b.test.ts"] },
-			// The stub reports no usage.
 			costUsd: null,
 			costSource: null,
 		});
@@ -275,7 +267,6 @@ describe("tanstackDecider: values", () => {
 
 type OllamaSent = { url: string; body: Record<string, unknown> | null };
 
-/** Answers Ollama's HTTP API with `respond`, and records each request. */
 function stubOllama(respond: (url: string) => Response): OllamaSent[] {
 	const sent: OllamaSent[] = [];
 	globalThis.fetch = (async (
@@ -292,7 +283,6 @@ function stubOllama(respond: (url: string) => Response): OllamaSent[] {
 	return sent;
 }
 
-/** One non-streamed `/api/chat` answer whose message is `content`. */
 const ollamaChat = (content: string) =>
 	Response.json({
 		model: "llama3.2:latest",
@@ -318,7 +308,6 @@ describe("tanstackDecider: Ollama", () => {
 			costSource: "estimated",
 		});
 		expect(sent).toHaveLength(1);
-		// Ollama's own default host.
 		expect(sent[0]?.url).toBe("http://127.0.0.1:11434/api/chat");
 		expect(sent[0]?.body).toMatchObject({
 			model: "llama3.2:latest",
@@ -467,7 +456,6 @@ describe("tanstackDecider: Ollama", () => {
 });
 
 describe("tanstackDecider: the address of a Model Profile", () => {
-	/** Records each request's URL and headers, and answers with `respond`. */
 	function stubAddress(respond: (url: string) => Response) {
 		const sent: { url: string; headers: Headers }[] = [];
 		globalThis.fetch = (async (
@@ -612,7 +600,6 @@ describe("tanstackDecider: OpenJev and an OpenAI-compatible server", () => {
 	});
 	const openjev = { baseUrl: "http://openjev:8080", apiKey: "OPENJEV_KEY" };
 	const lmStudio = { baseUrl: "http://127.0.0.1:1234/v1" };
-	/** One streamed chat completion whose text is `content`: TanStack streams a held answer. */
 	const chatAnswer = (content: string) => {
 		const chunk = (delta: Record<string, unknown>, finish: string | null) =>
 			`data: ${JSON.stringify({

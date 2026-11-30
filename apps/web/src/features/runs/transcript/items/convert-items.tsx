@@ -1,11 +1,9 @@
-/** The item of a Convert step: what it converted, or why it could not. */
 import { CONVERT_FORMAT_LABEL } from "@nightshift/flows";
 import { ArrowRightLeftIcon } from "lucide-react";
 import { formatSize } from "@/shared/format";
 import type { ConvertItem } from "../transcript-items";
 import { ResultCard } from "./parts";
 
-/** A format's name as a person reads it, from the id the step logged. */
 export function convertFormatLabel(format: string): string {
 	return Object.hasOwn(CONVERT_FORMAT_LABEL, format)
 		? CONVERT_FORMAT_LABEL[format as keyof typeof CONVERT_FORMAT_LABEL]

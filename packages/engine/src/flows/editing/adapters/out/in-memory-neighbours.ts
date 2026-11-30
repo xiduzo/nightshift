@@ -12,16 +12,7 @@ import type {
 	SpaceProjects,
 } from "../../application/ports";
 
-/**
- * The in-memory adapters of the ports that another slice fills (every
- * port of `application/ports.ts`), and `inMemoryEditingPorts`, which
- * gives a use-case test every port at once. Test code: production code
- * never imports this file.
- */
-
-/** The projects of a test, by their Space. One of another Space is "not found". */
 export type InMemorySpaceProjects = SpaceProjects & {
-	/** Every check, in order. */
 	checked: { projectId: string; spaceId: string }[];
 };
 
@@ -52,7 +43,6 @@ export function inMemoryNames(
 	};
 }
 
-/** The kept values of a test, with every reset. */
 export type InMemoryKeptValues = KeptValues & {
 	values: KeptValue[];
 	resets: { flow: KeptFlow; name: string }[];
@@ -72,7 +62,6 @@ export function inMemoryKeptValues(
 	return kept;
 }
 
-/** What the nodes of a test remember, with every forget. */
 export type InMemoryNodeMemory = NodeMemory & {
 	remembered: Remembered[];
 	forgets: { flow: MemoryFlow; node: string; scope?: string }[];
@@ -96,7 +85,6 @@ export function inMemoryNodeMemory(
 	return memory;
 }
 
-/** The usage notes of a test. */
 export type InMemoryFlowUsage = FlowUsage & { notes: UsageMoment[] };
 
 export function inMemoryFlowUsage(): InMemoryFlowUsage {
@@ -109,9 +97,6 @@ export function inMemoryFlowUsage(): InMemoryFlowUsage {
 	return usage;
 }
 
-/** Every port: the projects `project` and `other` in the Space `space`, `elsewhere` in another Space. */
-
-/** Every port in memory at once. `ada` is a member of the Spaces `space` and `elsewhere`. */
 export function inMemoryEditingPorts() {
 	const access = inMemoryAccess();
 	access.members.join("space", "ada", "member");

@@ -10,18 +10,11 @@ export type CollectUnlistedContentPorts = {
 	archive: Pick<ContentArchive, "here">;
 	documents: Pick<KnowledgeDocuments, "open">;
 	spaces: Pick<ProjectSpaces, "projectsIn">;
-	/** Whether this Replica keeps the Space: it is its Host, or it has no Host. */
 	hosts: Required<Pick<SpaceHosts, "keeps">>;
 	now: () => number;
-	/** Default `CONTENT_GRACE_MS`. */
 	graceMs?: number;
 };
 
-/**
- * Removes the knowledge content of the Spaces this Replica keeps that no
- * document lists (`domain/collect.ts`). The timer of Night Shift asks it
- * once a day.
- */
 export const collectUnlistedContent =
 	(ports: CollectUnlistedContentPorts) => async (): Promise<CollectResult> => {
 		const now = ports.now();
@@ -51,13 +44,6 @@ export const collectUnlistedContent =
 		return result;
 	};
 
-/**
- * Every hash the knowledge documents of the Space's Projects name, a
- * removed Project's too, and an entry no reconcile reads (a path that is
- * no knowledge, a value of another version): what any Replica may still
- * fetch stays. Read after the archive's list: content kept since is
- * younger than the grace period.
- */
 async function listedIn(
 	ports: Pick<CollectUnlistedContentPorts, "spaces" | "documents">,
 	spaceId: string,

@@ -6,10 +6,6 @@ export type ListProjectFlowRevisionsPorts = {
 	projects: ProjectSpaces;
 };
 
-/**
- * The revisions of the flow of that name, oldest first. Empty for a flow
- * that does not exist. The flow of a revision is as it was saved.
- */
 export const listProjectFlowRevisions =
 	(ports: ListProjectFlowRevisionsPorts) =>
 	async (request: {

@@ -123,7 +123,6 @@ function otlpValue(field: Value): Record<string, unknown> {
 	return { doubleValue: field };
 }
 
-/** One install's events, one minute apart from `start`, in order. */
 function events(
 	installId: string,
 	start: number,
@@ -187,7 +186,6 @@ test("reports over stored rows with a name the registry lacks count the registry
 		},
 	});
 	const start = now() - 60 * 60_000;
-	// Rows the ingest stored before these names left the registry.
 	await db.insert(usageEvent).values([
 		{
 			eventName: `${OLD}.useful`,
@@ -214,7 +212,6 @@ test("reports over stored rows with a name the registry lacks count the registry
 			},
 			ended(1),
 			ended(2, true),
-			// The answer of run-a changes to no: the latest one counts.
 			scored("run-a", "useful", 1),
 			scored("run-a", "useful", 0),
 			scored("run-b", "useful", 1),
@@ -242,7 +239,6 @@ test("reports over stored rows with a name the registry lacks count the registry
 		revertedRate: 1,
 	});
 	expect(said.pullRequests.byInstallWeek.length).toBeGreaterThan(0);
-	// The first yes, three minutes after the install, is the first useful run.
 	const steps = await funnel(db);
 	expect(steps.medianSecondsToFirstUsefulRun).toBe(180);
 	expect(steps.medianSecondsToFirstFinishedRun).toBe(60);
@@ -292,11 +288,9 @@ test("ladders count the landings of newer builds and leave older step ends out",
 	const one = await ingestLogs(
 		db,
 		events("install-1", start, [
-			// An older build: step ends without a rung.
 			ended("agent"),
 			ended("decision"),
 			ended("command"),
-			// A newer build. A person's answer has no known cost here.
 			work("first", 0.1),
 			work("first", 0.2),
 			work("later", 0.9),

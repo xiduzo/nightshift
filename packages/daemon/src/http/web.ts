@@ -4,26 +4,16 @@ import { extname, join, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { brotliCompress, constants, gzip } from "node:zlib";
 
-/**
- * The web UI, served by the daemon itself: the `nightshift` binary carries
- * it, so a headless Host needs nothing else to show Night Shift in a
- * browser. The UI's own routes and files only: the procedures, the API, the
- * relay and the health check stay the daemon's.
- */
-
-/** The built UI (`apps/web/dist/client`): a file by its URL path. */
 export type WebFiles = {
 	file(path: string): Blob | null;
 };
 
-/** The files the binary embeds (`setEmbedded`). */
 export function embeddedWeb(files: Record<string, string>): WebFiles {
 	return {
 		file: (path) => (files[path] ? Bun.file(files[path]) : null),
 	};
 }
 
-/** A built UI in a folder (NIGHTSHIFT_WEB_DIR). */
 export function directoryWeb(dir: string): WebFiles {
 	const root = resolve(dir);
 	return {
@@ -37,27 +27,11 @@ export function directoryWeb(dir: string): WebFiles {
 	};
 }
 
-/**
- * Marks a page the daemon served: the UI then calls the daemon at the
- * page's own address, whatever address it was built for.
- */
 export const DAEMON_META =
 	'<meta name="nightshift-daemon" content="same-origin"/>';
 
-/** Paths the daemon answers itself, never the UI. */
 const DAEMON_PATHS = ["/rpc", "/api", "/sync", "/health"];
 
-/**
- * The UI's answer to a request, or null when the daemon answers it. A
- * page's path gets its prerendered page (`/devices` → `/devices/index.html`),
- * else the app's first page, which routes in the browser. `/` is the UI for
- * a browser only: a probe without `Accept: text/html` gets the daemon's "OK".
- *
- * Each file is read and compressed once (brotli and gzip), then answered
- * from memory in the encoding the browser takes. A file that is not
- * named by its content has an ETag: the browser asks again and gets 304
- * while it is the same.
- */
 export function webHandler(
 	files: WebFiles,
 ): (request: Request) => Promise<Response | null> {
@@ -65,7 +39,6 @@ export function webHandler(
 		string,
 		{ version: string; file: Promise<Prepared> }
 	>();
-	/** The file at `path`, read and compressed once per version of it. */
 	function prepare(path: string, file: Blob): Promise<Prepared> {
 		const version = `${file.size}:${(file as Partial<File>).lastModified ?? 0}`;
 		const known = prepared.get(path);
@@ -102,7 +75,6 @@ export function webHandler(
 			const file = files.file(candidate);
 			if (file) return respond(candidate, file, request);
 		}
-		// A route of the app that was not prerendered (a run, a project).
 		if (page && extname(path) === "") {
 			const index = files.file("/index.html");
 			if (index) return respond("/index.html", index, request);
@@ -111,7 +83,6 @@ export function webHandler(
 	};
 }
 
-/** A file as the daemon answers it: its bytes, compressed copies, and its ETag. */
 type Prepared = {
 	type: string;
 	body: Uint8Array<ArrayBuffer>;
@@ -120,11 +91,9 @@ type Prepared = {
 	etag: string;
 };
 
-/** The UI's text files, worth compressing. Images and fonts are compressed already. */
 const COMPRESSIBLE =
 	/\.(?:html|js|mjs|css|svg|json|txt|xml|map|webmanifest|wasm)$/;
 
-/** A file smaller than this goes as it is. */
 const COMPRESS_FROM_BYTES = 1024;
 
 const brotliAsync = promisify(brotliCompress);
@@ -141,7 +110,6 @@ async function prepareFile(path: string, file: Blob): Promise<Prepared> {
 		COMPRESSIBLE.test(path) && body.byteLength >= COMPRESS_FROM_BYTES;
 	const [br, gz] = compress
 		? await Promise.all([
-				// Quality 9: near the best size, in a fraction of the time of 11.
 				brotliAsync(body, {
 					params: { [constants.BROTLI_PARAM_QUALITY]: 9 },
 				}),
@@ -160,7 +128,6 @@ async function prepareFile(path: string, file: Blob): Promise<Prepared> {
 }
 
 function answer(path: string, file: Prepared, request: Request): Response {
-	// Vite names the built assets by their content.
 	const immutable = path.startsWith("/assets/");
 	const headers = new Headers({
 		"content-type": file.type,

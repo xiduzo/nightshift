@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { syncPorts } from "../test-support";
 import { removeSourceFolder } from "./remove-source-folder";
 
-/** The use case removeSourceFolder, over a database in memory. */
-
 const entry = (char: string) => ({
 	sha256: char.repeat(64),
 	size: 1,

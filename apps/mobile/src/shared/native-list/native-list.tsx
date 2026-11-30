@@ -62,13 +62,6 @@ import type {
 	RowAction,
 } from "./types";
 
-/**
- * iOS: the page is a SwiftUI List in the inset grouped style, the look of
- * the Settings app. The system draws the rows, the section heads and
- * footers, the swipe actions, pull to refresh and Dynamic Type. Android
- * has its own file (`native-list.android.tsx`), with the same names.
- */
-
 const SECONDARY = foregroundStyle({
 	type: "hierarchical",
 	style: "secondary",
@@ -157,7 +150,6 @@ export function NativeRow({
 			spacing={12}
 			modifiers={[
 				...(muted ? [opacity(0.5)] : []),
-				// One element for VoiceOver, in the words the screen gives.
 				...(label
 					? [accessibilityElement("combine"), accessibilityLabelModifier(label)]
 					: []),
@@ -421,11 +413,6 @@ export function NativeCustomRow({ children }: NativeCustomRowProps) {
 	);
 }
 
-/**
- * The field's text as native state that follows `value`: what the person
- * types goes out through `onChange`, a new value from the screen (a
- * scanned address, a cleared code) goes into the field.
- */
 function useFieldText(value: string, onChange: (value: string) => void) {
 	const text = useNativeState(value);
 	const last = useRef(value);
@@ -443,7 +430,6 @@ function useFieldText(value: string, onChange: (value: string) => void) {
 	};
 }
 
-/** The keyboard and the autofill hint of each kind of field. */
 const FIELD_INPUT = {
 	url: { keyboard: "url", content: "URL" },
 	email: { keyboard: "email-address", content: "emailAddress" },
@@ -458,11 +444,6 @@ const FIELD_INPUT = {
 	}
 >;
 
-/**
- * The label at the start of the row and the field after it, the form rows
- * of the Settings app. A password is a SecureField. The keychain offers
- * the saved email and password.
- */
 export function NativeTextFieldRow({
 	label,
 	value,

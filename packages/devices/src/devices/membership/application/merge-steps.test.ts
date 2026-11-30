@@ -5,13 +5,10 @@ import { MERGE_WORDS } from "../domain/words";
 import { home } from "../test-support";
 import { mergeSteps } from "./merge-steps";
 
-/** The steps of a merge, with the record over a database in memory. */
-
 async function setUp() {
 	const { deps, world } = await home();
 	const steps = mergeSteps(deps);
 	const state = async () => (await world.merges())[0]?.state ?? null;
-	/** Goes on with the merge its row says. */
 	async function goOn() {
 		const row = await world.record.merges.latest();
 		if (!row) throw new Error("No merge started.");
@@ -20,7 +17,6 @@ async function setUp() {
 	return { deps, world, steps, state, goOn };
 }
 
-/** The Host's answer: where each Project goes, and the shared ones. */
 const answers =
 	(
 		projectMap: Record<string, string>,
@@ -91,7 +87,6 @@ describe("what holds a merge", () => {
 		expect(world.asked).toEqual([]);
 		expect(await state()).toBe("planned");
 
-		// What holds a new merge does not hold one that started.
 		world.online.add("host");
 		world.pairedDevices.setHasPaired(true);
 		expect(await goOn()).toMatchObject({ state: "pushed" });
@@ -217,7 +212,6 @@ describe("where the Projects go", () => {
 		expect(world.personalSpaces.adopted).toEqual([
 			{ personId: "ada", from: "own", to: "theirs" },
 		]);
-		// The Host has the runs of both Spaces before the merge is done.
 		expect(world.pushedAsked).toEqual([["host", ["team", "theirs"], "me"]]);
 	});
 
@@ -266,7 +260,6 @@ describe("Projects that change on the way", () => {
 		world.projects.push(moving("late", { clone: false }));
 		await expect(goOn()).rejects.toThrow("disk full");
 		expect(world.asked).toHaveLength(2);
-		// The second answer is kept: a stop here asks no third time.
 		world.batchFails = null;
 		expect(await goOn()).toMatchObject({ state: "pushed", projects: 2 });
 		expect(world.asked).toHaveLength(2);
@@ -391,7 +384,6 @@ describe("a merge that stops", () => {
 
 		world.online.add("host");
 		expect(await goOn()).toMatchObject({ state: "pushed" });
-		// The batch that stopped, and the one that landed.
 		expect(world.plans).toHaveLength(2);
 	});
 

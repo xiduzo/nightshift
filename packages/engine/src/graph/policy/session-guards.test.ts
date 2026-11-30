@@ -8,7 +8,6 @@ const text = (delta = "Thinking."): AgentEvent => ({
 	messageId: `m${++ids}`,
 	delta,
 });
-/** One tool call with its result: start, end, result. */
 const call = (name: string, input: unknown): AgentEvent[] => {
 	const toolCallId = `t${++ids}`;
 	return [
@@ -18,7 +17,6 @@ const call = (name: string, input: unknown): AgentEvent[] => {
 	];
 };
 
-/** Feeds the events and returns every trip, with the index of the event that tripped. */
 function trips(
 	events: AgentEvent[],
 	maxTurns: number | null = null,
@@ -96,9 +94,9 @@ describe("the turn limit", () => {
 			{ type: "tool-result", toolCallId: "b", content: "" },
 		];
 		const events = [
-			...parallel, // turn 1
-			...call("Bash", { command: "ls" }), // turn 2
-			text("Done."), // turn 3
+			...parallel,
+			...call("Bash", { command: "ls" }),
+			text("Done."),
 		];
 		expect(trips(events, 3)).toEqual([]);
 		expect(trips(events, 2)).toEqual([

@@ -11,12 +11,6 @@ import {
 	trendOf,
 } from "./domain/changes";
 
-/*
- * Before and after for one flow: the changes of the flow, the effect of
- * the last one, and the days against the days before. The clock is UTC
- * and stands at 15:00.
- */
-
 const HOUR = 60 * 60 * 1000;
 const NOW = parseInstant("2026-10-21T15:00:00Z");
 
@@ -63,7 +57,6 @@ function aRun(fields: Partial<RunSummary> = {}): RunSummary {
 	};
 }
 
-/** A run `hoursAgo` hours ago that took 10 minutes. */
 const at = (hoursAgo: number, more: Partial<RunSummary> = {}) => {
 	const createdAt = NOW - hoursAgo * HOUR;
 	return aRun({ createdAt, endedAt: createdAt + 10 * 60_000, ...more });
@@ -216,7 +209,6 @@ describe("the days against the days before", () => {
 		]);
 		expect(changes.days.after.unplanned).toBe(0.5);
 		expect(changes.days.after.waitMs).toBe(30 * 60_000);
-		// The hour it waited is not work.
 		expect(changes.days.after.workMs).toBe(10 * 60_000);
 	});
 });

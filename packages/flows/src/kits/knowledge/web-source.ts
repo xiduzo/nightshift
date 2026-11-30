@@ -2,68 +2,15 @@ import { KNOWLEDGE_STAGING_SUFFIX } from "./layout";
 import { PAGE_READ_HEADER, PAGE_READER_ENV } from "./readers";
 import { defineSyncKit } from "./sync-kit";
 
-/**
- * The Web pages source: pages as markdown. The project's page reader reads
- * each page (ADR 39): Night Shift's own on this computer, Jina Reader or
- * Firecrawl, as a person chose. The step asks it at `NS_READER_URL`, with
- * its token in `NS_READER_TOKEN`, and gets the page's file, or why the
- * page was not read. A page that did not change since the last sync keeps
- * its file. A step without `NS_READER_URL` stops and says so: no other
- * reader reads in its place. A page that cannot be read keeps its last copy
- * and does not stop the others: the sync fails only when it reads no page at
- * all.
- *
- * With `follow`, the given pages are where a crawl starts:
- *
- * - Scope: only addresses that start with a line of `scope`, else with the
- *   folder of a given page (`https://example.com/docs/`).
- * - Sitemap first: the `Sitemap:` lines of the site's robots.txt, else
- *   `<origin>/sitemap.xml` (one level of sitemap index, at most
- *   {@link WEB_MAX_SITEMAPS} files). When it lists pages in scope, the sync
- *   reads those and follows no link. Otherwise it follows every link the
- *   page reader saw on the page, breadth first, to `depth` links away. A page
- *   reader that maps a site itself (Firecrawl) lists the pages first, in
- *   place of the sitemap.
- * - A link loses its `#fragment` and its `?query`, and two addresses with
- *   the same file name are one page. Images, media, fonts, archives, code,
- *   feeds and PDFs are not pages: a PDF can be a start page, but a crawl
- *   does not follow it (the reader turns it into one long file).
- * - robots.txt: the `Disallow` lines of the `User-agent: *` group, read as
- *   address prefixes (a `*` ends the prefix, a final `$` is dropped).
- *   `Allow` lines do not lift them: the sync reads less, never more.
- * - One page at a time, `NS_WEB_PAUSE` seconds apart (default 3: Jina
- *   Reader takes 20 requests a minute without a key, and a site deserves a
- *   polite reader), with a User-Agent that names Night Shift, not the person.
- * - At most `limit` pages (default 100, never more than
- *   {@link WEB_MAX_PAGES}).
- * - A page that left the crawl leaves the folder, but only after a whole
- *   crawl: not when the page limit cut it, not when it read no page, and
- *   not when a page it followed links from could not be read (the pages
- *   below it are unknown). A sitemap crawl lists every page, so a page that
- *   could not be read there keeps its copy and removes nothing else.
- * - Every later sync asks for every page again. The page reader asks the
- *   site whether the page changed (its ETag and Last-Modified), else
- *   compares the text with the last read's: an unchanged page keeps its
- *   file, and its links come from the last read.
- */
-
-/** The most pages one sync of a crawl reads, whatever the source says. */
 export const WEB_MAX_PAGES = 500;
 
-/** The most sitemap files one crawl reads, sitemap indexes included. */
 const WEB_MAX_SITEMAPS = 20;
 
-/** The most addresses a page reader that maps sites lists for one start page. */
 const WEB_MAX_MAP = 5_000;
 
-/** The User-Agent of every request: it names the product, never the person. */
 const WEB_USER_AGENT =
 	"NightShift-knowledge/1 (+https://github.com/xiduzo/nightshift)";
 
-/**
- * Addresses that are no page: a crawl does not follow them. Lower case,
- * as a `case` pattern.
- */
 const NOT_PAGES = [
 	"png",
 	"jpg",
@@ -112,10 +59,6 @@ const NOT_PAGES = [
 	.map((extension) => `*.${extension}`)
 	.join("|");
 
-/**
- * The shell of the sync. No `$` followed by `{` in it: that would be a
- * template of this string.
- */
 const WEB_SCRIPT = String.raw`urls="{{urls}}"
 follow="{{follow}}"
 scope="{{scope}}"
@@ -365,7 +308,6 @@ if [ "$cut" -eq 1 ]; then skipped=". Stopped at $limit pages"; fi
 if [ "$missed" -gt 0 ]; then skipped="$skipped. Could not read $missed pages"; fi
 fi`;
 
-/** The Web pages source. */
 export const WEB_SOURCE = defineSyncKit({
 	name: "web",
 	label: "Web pages",

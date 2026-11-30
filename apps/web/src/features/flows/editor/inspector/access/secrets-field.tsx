@@ -24,21 +24,14 @@ import type { SecretView } from "@/shared/api";
 
 import { Note } from "../form";
 
-/** Whether the secret has a value: saved as Personal or on this computer, or set outside Night Shift. */
 function hasSecretValue(secret: SecretView | undefined): boolean {
 	return secret !== undefined && (secret.saved || secret.inEnv);
 }
 
-/** What the editor says about a secret this computer has no value for. */
 function missingSecretMessage(name: string): string {
 	return `The secret ${name} is not saved. The step stops before the command runs. Save it on the Secrets page or for the project, or remove it here.`;
 }
 
-/**
- * The secrets a Command node reads: names from the Secrets page. A
- * multiple Combobox with a chip per name; a name without a value on this
- * computer stays as a destructive chip, so it can be removed.
- */
 export function SecretsField({
 	id,
 	names,
@@ -48,9 +41,7 @@ export function SecretsField({
 }: {
 	id: string;
 	names: readonly string[];
-	/** The secrets of this computer; undefined while they load. */
 	secrets: readonly SecretView[] | undefined;
-	/** The names of the project's secrets (ADR 13): each step of its runs has them. */
 	projectSecrets?: readonly string[];
 	onChange: (names: string[]) => void;
 }) {
@@ -65,14 +56,12 @@ export function SecretsField({
 		);
 	}
 
-	// One row per scope: a name has a value when any of its rows has one.
 	const byName = new Map<string, SecretView>();
 	for (const secret of secrets) {
 		if (!hasSecretValue(byName.get(secret.name))) {
 			byName.set(secret.name, secret);
 		}
 	}
-	// A name saved for the project, this computer and as Personal is listed once.
 	const inProject = new Set(projectSecrets);
 	const known = [
 		...new Set([

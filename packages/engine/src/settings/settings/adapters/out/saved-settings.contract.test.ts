@@ -4,11 +4,6 @@ import { inMemorySavedSettings } from "./in-memory-saved-settings";
 import { savedSettingsContract } from "./saved-settings.contract";
 import { yjsSavedSettings } from "./yjs-saved-settings";
 
-/**
- * The contract of `SavedSettings`, on both adapters. The real side runs
- * on libsql in memory: the Device document of a migrated database.
- */
-
 savedSettingsContract("in memory", async () => ({
 	saved: inMemorySavedSettings(),
 	close: async () => {},

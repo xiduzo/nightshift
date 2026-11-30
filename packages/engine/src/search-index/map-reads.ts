@@ -1,16 +1,6 @@
 import type { Database } from "bun:sqlite";
 import { modelOfVectors } from "./tables";
 
-/**
- * What the Map reads of the search index: the text of the sections, the
- * vectors, and a stamp that changes when either would read something else.
- */
-
-/**
- * The sections of the project's files with text, by path and in order,
- * up to `maxBytes` in all and `maxBytesPerFile` of a file, and how many
- * files that left out. Whole sections: the Map counts their words.
- */
 export function sectionTexts(
 	sqlite: Database,
 	projectId: string,
@@ -22,8 +12,6 @@ export function sectionTexts(
 	const read: { path: string; sections: string[] }[] = [];
 	let left = limits.maxBytes;
 	let inFile = 0;
-	// Its own statement: this stops halfway, and a kept statement that
-	// stopped halfway cannot run again.
 	const sections = sqlite.prepare<{ path: string; text: string }, [string]>(
 		`SELECT f.path AS path, s.text AS text
 		FROM sections s JOIN files f ON f.id = s.file_id
@@ -33,7 +21,6 @@ export function sectionTexts(
 	try {
 		for (const row of sections.iterate(projectId)) {
 			if (read.at(-1)?.path !== row.path) {
-				// The next file does not fit: the rest stays out.
 				if (left <= 0) break;
 				read.push({ path: row.path, sections: [] });
 				inFile = 0;
@@ -57,12 +44,6 @@ export function sectionTexts(
 			.get(projectId)?.n ?? 0;
 	return { read, filesLeftOut: Math.max(0, all - read.length) };
 }
-/**
- * What changes when `sectionTexts` or `storedVectors` would read something
- * else: each file by its content, and which vectors there are. A section's
- * vector never changes while its file stays, so the vectors' count and
- * newest row are enough. It reads no section and no vector.
- */
 export function mapStamp(sqlite: Database, projectId: string): string {
 	return JSON.stringify([
 		sqlite
@@ -83,12 +64,6 @@ export function mapStamp(sqlite: Database, projectId: string): string {
 			.get()?.value ?? null,
 	]);
 }
-/**
- * The vectors of this model that still belong to a section of a file, at
- * most `limit`: the first section of each file, then the second of each,
- * so a cut leaves no file out. By path, from the store's own table: it
- * reads no model, and it changes nothing. Another model's vectors: none.
- */
 export function storedVectors(
 	sqlite: Database,
 	projectId: string,

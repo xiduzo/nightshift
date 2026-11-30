@@ -1,12 +1,6 @@
 import { isTimeZone } from "@nightshift/engine";
 import { z } from "zod";
 
-/**
- * What every dashboard schema measures with: the reader's time zone, the
- * ranges of days, a spread and the first rows of a list.
- */
-
-/** The reader's time zone: where a day's midnight falls. Default UTC. */
 export const timeZoneSchema = z
 	.string()
 	.refine(isTimeZone, {

@@ -4,11 +4,6 @@ import { inMemorySavedCliTools } from "./in-memory-saved-cli-tools";
 import { savedCliToolsContract } from "./saved-cli-tools.contract";
 import { yjsSavedCliTools } from "./yjs-saved-cli-tools";
 
-/**
- * The contract of `SavedCliTools`, on both adapters. The real side runs
- * on libsql in memory: the Device document of a migrated database.
- */
-
 savedCliToolsContract("in memory", async () => {
 	const saved = inMemorySavedCliTools();
 	return {

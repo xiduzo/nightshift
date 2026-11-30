@@ -45,7 +45,6 @@ const counter: Flow = {
 	edges: [],
 };
 
-/** Only the fields the helpers read. */
 const step = (id: string, nodeId: string, extra: Partial<StepSummary> = {}) =>
 	({
 		id,

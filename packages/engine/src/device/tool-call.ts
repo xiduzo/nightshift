@@ -11,15 +11,8 @@ import { messageOf } from "@nightshift/refusal";
 
 import type { ToolCallInput, ToolResult } from "./types";
 
-/** The call could not be made: the server has no such tool. */
 class UnknownTool extends Error {}
 
-/**
- * One `tools/call` on an expanded MCP server: connect, list the tools (an
- * unknown tool fails, and the tool's input schema types the arguments),
- * call, disconnect. The signal bounds the whole call and closes the client.
- * Never throws.
- */
 export async function callServerTool(
 	server: McpServerConfig,
 	input: ToolCallInput,
@@ -40,8 +33,6 @@ export async function callServerTool(
 					);
 				}
 				sent = coerceArguments(input.arguments, toolInfo(tool).inputSchema);
-				// The signal bounds the call; the SDK's own request timeout (a
-				// minute) is too short for a tool that works.
 				return callMcpTool(client, name, sent, {
 					signal,
 					timeout: 2_147_483_647,
@@ -69,13 +60,6 @@ export async function callServerTool(
 	};
 }
 
-/**
- * Reads each text argument as the tool's input schema says: a number,
- * integer, boolean, object or array property takes the text as that value
- * when it reads as one, else the text stays and the server says what is
- * wrong. A value that is not text, or a property the schema does not type,
- * is left as it is.
- */
 export function coerceArguments(
 	args: Record<string, JsonValue>,
 	inputSchema: Record<string, unknown>,
@@ -93,8 +77,7 @@ export function coerceArguments(
 		out[name] =
 			typeof value === "string"
 				? coerce(value, types)
-				: // A number or a boolean from a reference, for a text property.
-					(typeof value === "number" || typeof value === "boolean") &&
+				: (typeof value === "number" || typeof value === "boolean") &&
 						types.length === 1 &&
 						types[0] === "string"
 					? String(value)
@@ -103,7 +86,6 @@ export function coerceArguments(
 	return out;
 }
 
-/** The `type` of a property: one name, a list, or none. */
 function schemaTypes(property: Record<string, unknown>): string[] {
 	const type = property.type;
 	if (typeof type === "string") return [type];
@@ -149,9 +131,7 @@ function coerce(text: string, types: readonly string[]): JsonValue {
 			) {
 				return parsed;
 			}
-		} catch {
-			// Not JSON: the text stays, and the server says what is wrong.
-		}
+		} catch {}
 	}
 	return text;
 }

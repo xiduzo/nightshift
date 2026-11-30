@@ -1,17 +1,3 @@
-/**
- * The texts a node holds, as its type declares them
- * (`NodeDefinition.texts`), against the two other places that know them:
- *
- * - the flow schema: each string field that can hold a template is a
- *   declared text or a declared plain field, once, and nothing else is;
- * - the check: each text it reads as a template, a command or a rule is a
- *   declared text of that kind, with the same own names. The check reads
- *   only the texts in use, so it may read fewer.
- *
- * A rename, the reads, Make subflow, a paste and the command checks visit
- * the declared texts (`nodeTexts`), so a new field is one line in its node
- * file, and these tests fail until it is there.
- */
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
 import {
@@ -32,7 +18,6 @@ type Json = { [key: string]: unknown };
 
 const TYPES = Object.keys(NODE_DEFINITIONS) as FlowNodeType[];
 
-/** A string field that is not one fixed word, and whose pattern takes a template. */
 function holdsTemplate(schema: Json): boolean {
 	return (
 		schema.type === "string" &&
@@ -43,10 +28,6 @@ function holdsTemplate(schema: Json): boolean {
 	);
 }
 
-/**
- * Per node type, every field of the schema that can hold a template, in
- * the notation of `NodeText.at`: `cascade[].inputs{}`.
- */
 function schemaPositions(): Map<string, string[]> {
 	const root = z.toJSONSchema(flowNodeSchema, {
 		unrepresentable: "any",
@@ -87,7 +68,6 @@ function schemaPositions(): Map<string, string[]> {
 	return byType;
 }
 
-/** Every position a type declares: its texts and plain fields, and those of every node. */
 function declared(type: FlowNodeType): string[] {
 	const definition = NODE_DEFINITIONS[type];
 	return [
@@ -98,10 +78,6 @@ function declared(type: FlowNodeType): string[] {
 	];
 }
 
-/**
- * Plain text in every type that has the field: names, models, places.
- * The fixtures need not set them.
- */
 const SHARED_PLAIN = new Set([
 	"label",
 	"device",
@@ -121,11 +97,8 @@ const SHARED_PLAIN = new Set([
 ]);
 
 let count = 0;
-/** A template no other field of the fixtures holds. */
 const template = (before = "") => `${before}{{n${++count}.data}}`;
-/** A rule no other field of the fixtures holds. */
 const rule = () => `n${++count}.data = 1`;
-/** Plain text no other field of the fixtures holds. */
 const plain = () => `p${++count}`;
 
 const personTier = (choose: string) => ({
@@ -138,7 +111,6 @@ const personTier = (choose: string) => ({
 	recommend: { option: template(), reason: template() },
 });
 
-/** Each node type set up in each way, every field that holds text set. */
 const FIXTURES: FlowNode[] = [
 	{
 		type: "agent",
@@ -326,10 +298,8 @@ const FIXTURES: FlowNode[] = [
 	}),
 );
 
-/** A text as the check reads it. */
 type CheckedText = { text: string; kind: TextKind; also: readonly string[] };
 
-/** The texts the check of the node reads as templates, commands and rules. */
 function checkedTexts(node: FlowNode): CheckedText[] {
 	const texts: CheckedText[] = [];
 	const read =
@@ -346,7 +316,6 @@ function checkedTexts(node: FlowNode): CheckedText[] {
 		rule: (text, _subject, also = []) => {
 			texts.push({ text, kind: "rule", also });
 		},
-		// These read only `event` or `data`: plain text.
 		eventRule: skip,
 		dataRule: skip,
 		routed: () => true,
@@ -356,7 +325,6 @@ function checkedTexts(node: FlowNode): CheckedText[] {
 	return texts;
 }
 
-/** The positions of a node that hold a text that is not empty: its texts and its plain fields. */
 function setPositions(node: FlowNode): string[] {
 	const plain: NodeText[] = [
 		...NODE_DEFINITIONS[node.type].plain,

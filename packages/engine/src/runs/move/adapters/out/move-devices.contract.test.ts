@@ -8,13 +8,6 @@ import {
 	placementMoveDevices,
 } from "./placement-move-devices";
 
-/**
- * The contract of `MoveDevices`, on both adapters. The real side is the
- * adapter over the planner of the peers (`PlacementPort`). `devices`
- * gives it in a daemon: here a planner in memory answers as that one does
- * (`devices/src/placement/placement.ts`), from a list of Devices.
- */
-
 moveDevicesContract("in memory", async () => {
 	const devices = inMemoryMoveDevices();
 	return {
@@ -46,7 +39,6 @@ moveDevicesContract("over the planner of the peers", async () => {
 		},
 		deviceById(id) {
 			const d = known.find((k) => k.deviceId === id);
-			// Only what a move asks of a Device: what it says it walks.
 			return {
 				capabilities: async () => ({
 					...(d?.flowVersion !== undefined

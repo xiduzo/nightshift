@@ -20,8 +20,6 @@ import {
 } from "../../src/testing/test-support";
 import { createEngine } from "../../src/wire";
 
-/** A Run records the Flow revision it runs, and those of the flows it calls (ADR 2). */
-
 const flowOf = (nodes: Flow["nodes"]): Flow => ({
 	version: FLOW_VERSION,
 	inputs: [],
@@ -63,7 +61,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** An engine over its own flow documents, which a test also syncs with another Device's. */
 function engineWith(flowDocuments: FlowDocuments) {
 	return createEngine(
 		withDevice({
@@ -77,7 +74,6 @@ function engineWith(flowDocuments: FlowDocuments) {
 	).space(sandbox.spaceId, NIGHT_SHIFT);
 }
 
-/** The id of the revision the flow of that name is now. */
 async function lastRevision(
 	engine: ReturnType<typeof engineWith>,
 	projectId: string,
@@ -88,7 +84,6 @@ async function lastRevision(
 	return revision.id;
 }
 
-/** What a Link does: each side gets what the other has of the project's flow documents. */
 async function sync(a: FlowDocuments, b: FlowDocuments, projectId: string) {
 	const [left, right] = [await a.open(projectId), await b.open(projectId)];
 	for (const [x, y] of [
@@ -132,7 +127,6 @@ describe("a Run and its Flow revision", () => {
 		});
 		await waitFor(async () => (await startedPayload(started.id)).projectId);
 		expect((await startedPayload(started.id)).flowRevision).toBe(revision);
-		// The run details show the revision the run ran.
 		expect((await engine.getRun(started.id)).flowRevision).toBe(revision);
 	});
 
@@ -143,8 +137,6 @@ describe("a Run and its Flow revision", () => {
 			repoPath: sandbox.repoPath,
 		});
 		await seedFlows(engine, projectId, { build, helper });
-		// Another Device edits the description, this one a node, at the
-		// same time: the Link merges both, which no revision records.
 		const other = await createSandbox();
 		const desktop = createFlowDocuments({ db: other.db });
 		try {

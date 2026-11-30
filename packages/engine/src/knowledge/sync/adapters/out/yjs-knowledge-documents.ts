@@ -20,13 +20,6 @@ import {
 	type KnowledgeEntry,
 } from "../../domain/entry";
 
-/**
- * The knowledge documents over Yjs (ADR 4): one document per Project,
- * `knowledge:<projectId>`, with a map `files` (path → entry) and a map
- * `settings` (`domain/entry.ts` says what they hold). Only this file
- * knows it is Yjs.
- */
-
 function knowledgeDocument(document: PersistedDocument): KnowledgeDocument {
 	const files = document.doc.getMap<unknown>("files");
 	const settings = document.doc.getMap<unknown>("settings");
@@ -93,7 +86,6 @@ function knowledgeDocument(document: PersistedDocument): KnowledgeDocument {
 	};
 }
 
-/** The knowledge documents of this Replica's Projects: views of its synced documents (`documents`, default its own over `db`). */
 export function yjsKnowledgeDocuments(options: {
 	db: Database;
 	documents?: SyncedDocuments;

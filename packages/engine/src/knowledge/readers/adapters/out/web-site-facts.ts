@@ -9,13 +9,6 @@ import {
 } from "../../domain/site";
 import { fetchGuarded } from "./fetch-guarded";
 
-/**
- * What a site says about itself to readers, over the web: its robots.txt and
- * its sitemaps, read as the Web pages kit reads them (`web-source.ts` of
- * `@nightshift/flows`), for the quick look at a link.
- */
-
-/** The most sitemap files one look reads, sitemap indexes included. */
 const MAX_SITEMAPS = 5;
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -36,10 +29,8 @@ async function text(
 	return new TextDecoder().decode(fetched.body);
 }
 
-/** `rules`: where a reader of this computer may connect now, read at each call. */
 export function webSiteFacts(deps: { rules: () => AddressRules }): SiteFacts {
 	return {
-		/** The site's robots.txt. None, or one that does not load: nothing blocked, no sitemap named. */
 		async robots(origin, signal) {
 			const found = await text(
 				`${origin}/robots.txt`,
@@ -50,11 +41,6 @@ export function webSiteFacts(deps: { rules: () => AddressRules }): SiteFacts {
 				? { blocked: [], sitemaps: [] }
 				: parseRobots(origin, found);
 		},
-		/**
-		 * The pages the sitemaps list, cleaned and once each: the sitemaps
-		 * robots.txt names, else `<origin>/sitemap.xml`, one level of sitemap
-		 * index, at most `MAX_SITEMAPS` files.
-		 */
 		async sitemapPages(origin: string, robots: Robots, signal: AbortSignal) {
 			const rules = deps.rules();
 			const todo =

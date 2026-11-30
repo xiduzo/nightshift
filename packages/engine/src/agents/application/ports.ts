@@ -8,10 +8,6 @@ import type {
 	SignInSight,
 } from "../domain/setup-runs";
 
-/**
- * How the guided setup starts a program: the vendor's installer, or the
- * CLI's sign-in.
- */
 export type SetupProcesses = {
 	startInstall(input: {
 		command: string;
@@ -30,39 +26,22 @@ export type SetupProcesses = {
 	}): RunningSignIn;
 };
 
-/**
- * Where a program is on this computer, and the PATH the setup fixes.
- */
 export type Programs = {
-	/** The path of the program, or null when this computer does not have it. */
 	where(program: string): string | null;
-	/**
-	 * The CLI as a setting names it: a name on the PATH, or a path. Null
-	 * when this computer does not have it.
-	 */
 	found(bin: string): string | null;
-	/** Puts the vendors' bin folders on PATH when they exist. */
 	putBinsOnPath(): boolean;
-	/** A path in the home folder (`~/.local/bin/claude`). */
 	pathInHome(...parts: string[]): string;
 };
 
-/**
- * The harnesses the guided setup knows, as their vendors document them.
- * @filledBy engine/wire
- */
+/** @filledBy engine/wire */
 export type AgentCatalog = {
 	all(): { harness: HarnessName; label: string; setup: SetupFacts }[];
 	of(harness: HarnessName): SetupFacts | null;
 	label(harness: HarnessName): string;
-	/** The exact sign-in command the person reads (`claude auth login`). */
 	signInCommand(bin: string, setup: SetupFacts): string;
 };
 
-/**
- * Checks a harness's CLI. The daemon's check notes `agent-checked`.
- * @filledBy engine/wire
- */
+/** @filledBy engine/wire */
 export type SignInChecks = {
 	check(
 		harness: HarnessName,
@@ -73,10 +52,7 @@ export type SignInChecks = {
 	}>;
 };
 
-/**
- * Ollama on this computer, or the one Night Shift uses elsewhere.
- * @filledBy engine/ollama
- */
+/** @filledBy engine/ollama */
 export type LocalOllama = {
 	status(model: string): Promise<{
 		where: string | null;
@@ -95,10 +71,7 @@ export type LocalOllama = {
 	refresh(): Promise<void>;
 };
 
-/**
- * Where Night Shift runs, and the environment a setup uses.
- * @filledBy engine/wire
- */
+/** @filledBy engine/wire */
 export type SetupHere = SetupPlace & {
 	home: string;
 	env: Record<string, string | undefined>;
@@ -107,10 +80,7 @@ export type SetupHere = SetupPlace & {
 	startTimeoutMs?: number;
 };
 
-/**
- * How long a job waits between asks.
- * @filledBy engine/wire
- */
+/** @filledBy engine/wire */
 export type Wait = {
 	pause(): Promise<void>;
 	now(): number;

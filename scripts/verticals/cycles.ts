@@ -1,11 +1,5 @@
-/** The cycles in the imports between the verticals of a workspace (rule l). */
-
 export type Edges = Map<string, Map<string, string>>;
 
-/**
- * The groups of verticals that import each other (the strongly connected
- * components with more than one vertical, by Tarjan), each sorted.
- */
 export function cyclicGroups(edges: Edges): string[][] {
 	const index = new Map<string, number>();
 	const low = new Map<string, number>();
@@ -46,7 +40,6 @@ export function cyclicGroups(edges: Edges): string[][] {
 	return groups.sort((a, b) => ((a[0] as string) < (b[0] as string) ? -1 : 1));
 }
 
-/** The shortest cycle through the first vertical of `group`: [a, b, …, a]. */
 export function shortestCycle(edges: Edges, group: string[]): string[] {
 	const start = group[0] as string;
 	const members = new Set(group);

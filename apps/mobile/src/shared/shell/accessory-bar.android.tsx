@@ -11,20 +11,12 @@ import { router } from "expo-router";
 import { useThemeColors } from "@/shared/theme";
 import type { AccessoryBarProps } from "./tabs";
 
-/** The toolbar's height, in dp. */
 const BAR_HEIGHT = 64;
 
-/** A tap on what waits opens Needs you. */
 function openNeeds() {
 	router.navigate("/");
 }
 
-/**
- * The bar above the tabs on Android: a Material 3 floating toolbar,
- * 12 dp above the tab bar (`TabBar` places it). What waits, the option
- * you chose in its flow color, and Send in that color. iOS has the
- * default file (`accessory-bar.tsx`).
- */
 export function AccessoryBar({
 	caption,
 	label,
@@ -34,8 +26,6 @@ export function AccessoryBar({
 }: AccessoryBarProps) {
 	const { scheme, colors } = useThemeColors();
 	return (
-		// A fixed height: measured from its content, the toolbar grows
-		// into a tall oval.
 		<Host
 			matchContents={{ horizontal: true }}
 			style={{ height: BAR_HEIGHT }}

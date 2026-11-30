@@ -4,8 +4,6 @@ import { issueKey } from "./issue-key";
 import { revokeKeys } from "./revoke-keys";
 import { verifyKey } from "./verify-key";
 
-/** The use case revokeKeys, over a database in memory. */
-
 describe("revokeKeys", () => {
 	test("a revoked key is refused at once, even while it is in memory", async () => {
 		const ports = await deviceKeysPorts();

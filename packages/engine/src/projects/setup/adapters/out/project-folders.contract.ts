@@ -1,22 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { ProjectFolders } from "../../application/ports";
 
-/**
- * One adapter of `ProjectFolders` to test, over three folders it made:
- * `plain` (no repository), `repo` (a repository without a commit, with a
- * subfolder `repo/sub`), and the path `missing`.
- */
 export type ProjectFoldersUnderTest = {
 	projectFolders: ProjectFolders;
 	paths: { plain: string; repo: string; sub: string; missing: string };
 	close(): Promise<void>;
 };
 
-/**
- * What every adapter of `ProjectFolders` does.
- * `project-folders.contract.test.ts` runs it on the in-memory adapter and
- * on the real one.
- */
 export function projectFoldersContract(
 	name: string,
 	make: () => Promise<ProjectFoldersUnderTest>,

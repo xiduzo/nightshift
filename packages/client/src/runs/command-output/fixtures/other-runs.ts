@@ -1,5 +1,3 @@
-/** Invented outputs of pytest, Gradle, Maven, go test and cargo test, shaped as they print them. */
-
 export const PYTEST_RUN = `============================= test session starts ==============================
 platform linux -- Python 3.12.1, pytest-8.3.2, pluggy-1.5.0
 rootdir: /work/shop
@@ -119,7 +117,6 @@ org.opentest4j.AssertionFailedError: expected: <0> but was: <1>
 [INFO] Total time:  01:05 min
 `;
 
-/** Surefire 2 names a failed test `method(Class)`. */
 export const MAVEN_OLD = `-------------------------------------------------------
  T E S T S
 -------------------------------------------------------

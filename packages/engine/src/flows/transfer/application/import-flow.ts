@@ -19,13 +19,6 @@ export type ImportFlowPorts = {
 	usage?: FlowUsage | undefined;
 };
 
-/**
- * Saves the flow of a JSON file as a new flow of a project of the Space,
- * a revision of kind `import` by the actor. A file of an older format is
- * refused. A name the project has already gets a suffix (`-2`).
- * `agents` puts the person's own profiles in place of the agents the flow
- * names.
- */
 export const importFlow =
 	(ports: ImportFlowPorts) =>
 	async (

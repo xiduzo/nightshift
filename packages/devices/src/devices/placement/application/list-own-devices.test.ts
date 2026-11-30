@@ -121,7 +121,6 @@ describe("in a Space a Host keeps", () => {
 	test("copies count for this computer's Person only, and only at the home Host", async () => {
 		expect(await list(away, GUEST)).toHaveLength(1);
 		expect(await list({ ...away, keptByHome: false })).toHaveLength(1);
-		// The Host knows the owner by another id.
 		const known = { [OWNER]: "on-host" };
 		expect(await list({ ...away, known }, "on-host")).toHaveLength(2);
 	});

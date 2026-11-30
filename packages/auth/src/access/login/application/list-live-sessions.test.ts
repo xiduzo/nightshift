@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { loginPorts } from "../test-support";
 import { listLiveSessions } from "./list-live-sessions";
 
-/** The use case listLiveSessions, over a database in memory. */
-
 describe("listLiveSessions", () => {
 	test("keeps the sessions that exist and have not expired", async () => {
 		const ports = await loginPorts();

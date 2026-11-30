@@ -2,12 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { FLOW_VERSION, type Flow, type FlowInput, flowSchema } from "../flow";
 import { flowSecrets } from "./flow-secrets";
 
-/** `${NAME}`, as a person writes a secret reference. */
 const ref = (name: string) => `\${${name}}`;
 
 const at = { x: 0, y: 0 };
 
-/** A flow of these nodes, with no edges: the order of the nodes is all that counts here. */
 function flowOf(
 	nodes: Record<string, unknown>[],
 	extra: Partial<Omit<FlowInput, "version" | "nodes">> = {},
@@ -173,7 +171,6 @@ describe("flowSecrets: the flows and kits it calls", () => {
 			}),
 		]);
 		expect(flowSecrets(viaOutput)).toEqual([]);
-		// A binding that renders empty text takes the default, as a run does.
 		const empty = flowOf(
 			[call("tell", "kit:message/send", { inputs: { webhook: "{{hook}}" } })],
 			{ inputs: [{ name: "hook", type: "text", default: " " }] },
@@ -204,7 +201,6 @@ describe("flowSecrets: the flows and kits it calls", () => {
 			"FETCH_TOKEN",
 			"BACKUP_URL",
 		]);
-		// Without the project's flows, only kits are known.
 		expect(flowSecrets(main)).toEqual([]);
 	});
 

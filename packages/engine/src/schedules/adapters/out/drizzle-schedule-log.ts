@@ -17,16 +17,8 @@ import {
 	type WebhookDelivery,
 } from "../../domain/webhook-delivery";
 
-/**
- * The schedule facts in the event log (`event` rows): `ScheduleFired`,
- * `ScheduleSkipped`, the trigger of `RunStarted`, and `WebhookReceived`.
- * It keeps the histories in memory and reads only the rows the log gained
- * since its last read. A new one over the same database reads them all
- * again: that is a restart.
- */
 export type DrizzleScheduleLogDeps = {
 	db: Database;
-	/** Appends `ScheduleFired`, `ScheduleSkipped` and `WebhookReceived`. */
 	log: Pick<RunLog, "append">;
 };
 
@@ -36,7 +28,6 @@ const SCHEDULE_EVENT_TYPES = [
 	"ScheduleSkipped",
 ] as const satisfies readonly EngineEventType[];
 
-/** What a logged event tells of a schedule, or null: a run that no schedule started. */
 function factOf(e: LoggedEvent): ScheduleFact | null {
 	if (e.type === "RunStarted") {
 		const trigger = e.payload.trigger;

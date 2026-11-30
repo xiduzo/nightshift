@@ -11,14 +11,6 @@ import { isMarkdown, markdownHeadings } from "../knowledge/search";
 import { createKnowledgeFolderLocks, wireSync } from "../knowledge/sync";
 import { createSandbox, type Sandbox } from "./test-support";
 
-/**
- * Devices with a project's knowledge, and a Host in memory between them,
- * for the tests of the merge and the reader. The documents sync by hand,
- * as a Link does. A sandbox's database is real, and so is each Yjs
- * document: they are fast enough, so the document needs no second adapter.
- */
-
-/** A Host's archive in memory: content by hash. `down` is the network gone. */
 export function memoryHost() {
 	const kept = new Map<string, Uint8Array>();
 	const state = { down: false };
@@ -40,12 +32,10 @@ export function memoryHost() {
 
 const sandboxes: Sandbox[] = [];
 
-/** Removes the sandboxes of the devices so far: for `afterEach`. */
 export async function removeKnowledgeDevices(): Promise<void> {
 	await Promise.all(sandboxes.splice(0).map((s) => s.cleanup()));
 }
 
-/** A Device with project p1 and its knowledge, reaching `host`. */
 export async function knowledgeDevice(
 	host: ArchiveHost | null,
 	options: { pageWaitMs?: number } = {},
@@ -60,7 +50,6 @@ export async function knowledgeDevice(
 	const archive = createSpaceArchive(sandbox.dataDir);
 	if (host) archive.connect(host);
 	const locks = createKnowledgeFolderLocks();
-	/** One more instance over this Device's folder and documents. */
 	const newSync = (
 		options: { locks?: typeof locks; inStep?(): Promise<unknown> } = {},
 	) =>
@@ -76,7 +65,6 @@ export async function knowledgeDevice(
 		});
 	const sync = newSync();
 	const { documents, status } = sync;
-	/** Each time the open screens heard that what waits changed: the Space and the project. */
 	const told: [string, string][] = [];
 	const learnings = wireLearnings({
 		access: { openSpace: async () => {} },
@@ -93,7 +81,6 @@ export async function knowledgeDevice(
 		},
 		flows: { flows: async () => ({}) },
 	});
-	/** One more reconciler over this Device's folder and documents. */
 	const newReconciler = (
 		options: { locks?: typeof locks; inStep?(): Promise<unknown> } = {},
 	) => newSync(options).reconciler;
@@ -141,7 +128,6 @@ export async function knowledgeDevice(
 }
 type KnowledgeDevice = Awaited<ReturnType<typeof knowledgeDevice>>;
 
-/** The documents of the Devices in step, as their Links leave them. */
 export async function syncKnowledgeDocuments(...devices: KnowledgeDevice[]) {
 	const docs = await Promise.all(
 		devices.map(

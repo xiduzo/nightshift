@@ -28,15 +28,8 @@ import { useNow } from "@/shared/format";
 import { flowQueries } from "../queries";
 import { StartRunForm } from "./start-run-form";
 
-/** Enough recent runs to count which flows were used lately. */
 const USE_RUNS = 200;
 
-/**
- * Starts one of the project's flows, chosen in a searchable list: the flow
- * half of a quick run. Only flows without errors are in the list, the ones
- * you started most in the last 30 days first. The parent keeps the choice,
- * so it stays when the person switches tabs.
- */
 export function PickFlowRunForm({
 	projectId,
 	flowName,
@@ -66,7 +59,6 @@ export function PickFlowRunForm({
 		flowName !== null && byName.has(flowName) ? flowName : names[0];
 	const chosen = chosenName === undefined ? null : byName.get(chosenName);
 
-	// The whole list on open; filter only once the person types.
 	const [typed, setTyped] = useState<string | null>(null);
 	const query = typed?.trim().toLowerCase() ?? "";
 	const shown =
@@ -162,7 +154,6 @@ export function PickFlowRunForm({
 	);
 }
 
-/** How often a flow ran in the last 30 days, at the end of its row. */
 function FlowUseText({ use }: { use: FlowUse | undefined }) {
 	if (!use || use.runs === 0) return null;
 	const runs = use.runs === 1 ? "1 run" : `${use.runs} runs`;

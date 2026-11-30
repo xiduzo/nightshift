@@ -13,11 +13,6 @@ import { outcomeLabel } from "../canvas";
 import { marksText } from "./marks";
 import type { TestMarksApi } from "./use-test-marks";
 
-/**
- * "2 pinned · 1 skipped" beside Run: the nodes a test run pins or skips.
- * Its menu selects one of them, or clears them all. Nothing shows without
- * a mark.
- */
 export function TestBadge({
 	test,
 	onSelectNode,

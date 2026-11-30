@@ -1,32 +1,17 @@
-/**
- * The output of a command as plain lines a parser can read: no terminal
- * escapes, no progress redraws, and no more than a fixed length. Outputs can
- * be megabytes, so a parser reads the head and the tail of a long one: a test
- * run names its files at the start and sums up at the end, and a crash prints
- * its trace last.
- */
-
 const ESC = String.fromCharCode(27);
 const BEL = String.fromCharCode(7);
 
-/** CSI sequences (colours, cursor moves), OSC sequences (links, titles) and two-byte escapes. */
 const ESCAPES = new RegExp(
 	`${ESC}\\[[0-?]*[ -/]*[@-~]|${ESC}\\][^${BEL}${ESC}]*(?:${BEL}|${ESC}\\\\)|${ESC}[@-Z\\\\-_]`,
 	"g",
 );
 
-/** The text without terminal escapes. */
 export function stripAnsi(text: string): string {
 	return text.includes(ESC) ? text.replace(ESCAPES, "") : text;
 }
 
-/** How much of a long output a parser reads: characters from its start and from its end. */
 export type ScanSize = { head: number; tail: number };
 
-/**
- * The part of `text` a parser reads: all of it when it is short, else its
- * first `head` and last `tail` characters, each cut at a line break.
- */
 export function headAndTail(text: string, { head, tail }: ScanSize): string {
 	if (text.length <= head + tail) return text;
 	const headEnd = text.lastIndexOf("\n", head);
@@ -36,11 +21,6 @@ export function headAndTail(text: string, { head, tail }: ScanSize): string {
 	return `${first}\n${last}`;
 }
 
-/**
- * The lines of a command's output as a person saw them: escapes gone, CRLF
- * as LF, of a line a progress bar redrew (`\r`) only its last state, and
- * without the `package:task: ` a task runner like Turborepo puts first.
- */
 export function plainLines(text: string, size: ScanSize): string[] {
 	const lines = stripAnsi(headAndTail(text, size)).split("\n");
 	for (let i = 0; i < lines.length; i++) {
@@ -53,13 +33,8 @@ export function plainLines(text: string, size: ScanSize): string[] {
 	return withoutTaskPrefix(lines);
 }
 
-/** `@shop/web:test: ` before a line of a task's output. */
 const TASK_PREFIX = /^@?[\w.-]+(?:\/[\w.-]+)?:[\w.-]+(?::[\w.-]+)*: ?/;
 
-/**
- * The lines without a task runner's prefix, when most lines have one. Only
- * then: `tests/test_math.py:12: ` looks the same, on a line or two.
- */
 function withoutTaskPrefix(lines: string[]): string[] {
 	let filled = 0;
 	let prefixed = 0;
@@ -75,7 +50,6 @@ function withoutTaskPrefix(lines: string[]): string[] {
 const DURATION =
 	/^\s*(?:(\d+)\s*h\s*)?(?:(\d+)\s*m(?!s)\s*)?(?:(\d+(?:\.\d+)?)\s*(ms|s|secs?|seconds?)?)?\s*$/i;
 
-/** `12ms`, `1.5s`, `0.012s`, `1m 3s`, `2.345 s`, `3 sec` as milliseconds. */
 export function durationMs(text: string): number | undefined {
 	const match = DURATION.exec(text);
 	if (!match) return undefined;

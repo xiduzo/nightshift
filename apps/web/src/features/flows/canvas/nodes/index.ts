@@ -1,8 +1,3 @@
-/**
- * The nodes of the canvas: how each node type shows, the node itself, and the
- * sizes React Flow measured.
- */
-
 export { DeviceNamesContext } from "./device-names-context";
 export {
 	type DiffMark,

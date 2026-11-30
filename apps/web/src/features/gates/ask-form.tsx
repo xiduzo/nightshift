@@ -38,15 +38,6 @@ import { AnswerFilesField, useAnswerFiles } from "./answer-files";
 import { AskAttachments } from "./ask-attachments";
 import { useResolveGate } from "./use-resolve-gate";
 
-/**
- * Answers an Ask (ADR 10): a form drawn from the node's output schema. A
- * string is a text field, an enum a choice, an array of enum a choice of
- * several, a boolean a switch, a number a number field, and any other
- * field takes JSON. The run's choices show their labels, descriptions and
- * files. The form starts with the best answer of the models, if there is
- * one. Files may go with the answer. Nothing goes out before the send,
- * and Night Shift checks the answer again.
- */
 export function AskForm({
 	runId,
 	stepId,
@@ -62,9 +53,7 @@ export function AskForm({
 	form: Form;
 	deadline: { at: number; choose: string } | null;
 	runTitle?: string;
-	/** The device that runs the run, when it is not this computer: the answer goes to it. */
 	walkerName?: string;
-	/** The run's files are on this computer, so its images show. */
 	filesHere: boolean;
 	className?: string;
 }) {
@@ -140,7 +129,6 @@ export function AskForm({
 	);
 }
 
-/** One field of the form, drawn by its kind. */
 function AskFieldInput({
 	id,
 	runId,
@@ -294,7 +282,6 @@ function AskFieldInput({
 	}
 }
 
-/** One option of a choice: its label, description and files, with its radio or checkbox. */
 function OptionCard({
 	id,
 	runId,

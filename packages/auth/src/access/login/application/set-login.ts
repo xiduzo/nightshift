@@ -8,13 +8,8 @@ export type SetLoginPorts = {
 	>;
 };
 
-/** Whose login, and what it becomes. */
 export type SetLogin = { personId: string; input: LoginInput };
 
-/**
- * Sets the Person's email (and name), and their password: a new one, or
- * in place of the old. Refuses an email that another Person signs in with.
- */
 export const setLogin =
 	(ports: SetLoginPorts) =>
 	async (request: SetLogin): Promise<{ email: string }> => {

@@ -23,7 +23,6 @@ const command = (id: string, cmd = "true", extra: object = {}) => ({
 	...extra,
 });
 
-/** The dotted lines of the canvas: which node reads which. */
 describe("dataLinks", () => {
 	test("a Subflow's bindings and the list it runs for each element read nodes", () => {
 		const flow = flowOf({
@@ -180,7 +179,6 @@ describe("dataLinks", () => {
 				),
 			],
 		});
-		// `{{scout}}` reads the node without a field: a link with nothing to name.
 		expect(dataLinks(flow)).toEqual([{ from: "scout", to: "say", refs: [] }]);
 	});
 });
@@ -201,7 +199,6 @@ describe("flowReads and readsOf", () => {
 				by: "model",
 				prompt: "Pick one of {{scout.data.items}}.",
 				output: { type: "object" },
-				// A person picks from choices: a Value a model makes does not use them.
 				choices: { from: "{{stale.data.items}}", field: "pick" },
 				set: [{ variable: "seen", expression: "pick.data.id & $$.vars.seen" }],
 			},

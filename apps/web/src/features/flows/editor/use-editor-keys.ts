@@ -1,16 +1,9 @@
-// The keys of the whole flow: Cmd+S, the edit keys, Cmd+G, and Escape.
-
 import { useEffect, useRef } from "react";
 import { type EditKeys, editKeyOf, leavesKeyToPage } from "./edit-keys";
 import type { sectionEdits } from "./sections";
 import type { EditingSession } from "./session";
 import { selectedNodeIds, selectedSectionIds } from "./session";
 
-/**
- * Cmd+S saves, and Cmd+G makes a Section of what is selected. The edit
- * keys (undo, redo, copy, cut and paste) go to `editKeysRef`: the editor
- * sets it on each render: null while a proposal or a Subflow is on view.
- */
 export function useEditorKeys({
 	save,
 	session,
@@ -20,8 +13,6 @@ export function useEditorKeys({
 	session: EditingSession;
 	sections: ReturnType<typeof sectionEdits>;
 }) {
-	// The keys that edit the canvas: undo, redo, copy, cut and paste. Not
-	// while a proposal or a Subflow is on view.
 	const editKeysRef = useRef<EditKeys | null>(null);
 
 	useEffect(() => {
@@ -38,7 +29,6 @@ export function useEditorKeys({
 				if (edits[edit]()) event.preventDefault();
 				return;
 			}
-			// Cmd/Ctrl+G: make a Section of the selected nodes and boxes.
 			if (key === "g" && mod && !event.shiftKey && !event.altKey) {
 				const target = event.target as HTMLElement | null;
 				if (target?.closest("input, textarea, [contenteditable='true']"))
@@ -57,7 +47,6 @@ export function useEditorKeys({
 	return { editKeysRef };
 }
 
-/** Escape closes the inspector (`closeInspector`) while it is open and no run starts. */
 export function useEscapeCloses({
 	inspectorOpen,
 	starting,
@@ -67,8 +56,6 @@ export function useEscapeCloses({
 	starting: boolean;
 	closeInspector: () => void;
 }) {
-	// Escape closes the inspector, but not while you type in a field or a
-	// menu, a list or a dialog has the focus: Escape closes those first.
 	useEffect(() => {
 		if (!inspectorOpen || starting) return;
 		const onKeyDown = (event: KeyboardEvent) => {

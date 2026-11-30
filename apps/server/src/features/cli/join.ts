@@ -4,20 +4,6 @@ import { BadArguments, keep, readArgs, turnOn } from "./args";
 import { agrees, daemonCommand, defaultDaemonUrl } from "./command";
 import { previewLines, resultLines } from "./merge-words";
 
-/**
- * `nightshift join <host-url> [--guest]` (from source: `bun run join`):
- * pairs this computer with a Host. Night Shift must run on this computer:
- * it does the pairing and keeps the link (`devices.join`). This prints the
- * code to approve on the Host and waits until the Host answers.
- *
- * `--guest`: the Host gets this computer's shared Spaces only, never its
- * own settings. `--daemon <url>`: where Night Shift runs on this computer
- * (default http://localhost:$PORT, else the default port).
- *
- * `nightshift pair <code>`: approves a code on this computer, when it is
- * the Host: for a Host without a screen (a server, a container).
- */
-
 function joinOptions(argv: readonly string[]) {
 	const options: { url: string; role: "home" | "guest"; daemon: string } = {
 		url: "",
@@ -127,7 +113,6 @@ export const joinCommand = daemonCommand({
 function pairOptions(argv: readonly string[]) {
 	const options = { code: "", yes: false, daemon: defaultDaemonUrl() };
 	const allow = turnOn(options, "yes");
-	// Without a code, `--help` shows the usage as any mistake does.
 	const usage = () => {};
 	readArgs(argv, {
 		flags: { "--yes": allow, "-y": allow, "--help": usage, "-h": usage },
@@ -178,13 +163,6 @@ export const pairCommand = daemonCommand({
 	},
 });
 
-/**
- * `nightshift admin --email <email>`: gives this computer's owner, the Host
- * admin, an email and a password, to sign in from a browser on another
- * computer and invite others. Run it on the Host (over SSH, or with
- * `docker exec`). The password comes from a prompt that does not show it,
- * or from standard input with `--password-stdin`.
- */
 function adminOptions(argv: readonly string[]) {
 	const options: {
 		email: string;
@@ -245,7 +223,6 @@ export const adminCommand = daemonCommand({
 	},
 });
 
-/** Reads a line from the terminal without showing it. */
 async function hiddenPrompt(question: string): Promise<string> {
 	const stdin = process.stdin;
 	if (!stdin.isTTY) {

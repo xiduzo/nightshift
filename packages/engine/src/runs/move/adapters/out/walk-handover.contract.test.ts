@@ -26,18 +26,8 @@ import { archiveWalkHandover } from "./archive-walk-handover";
 import { inMemoryWalkHandover } from "./in-memory-walk-handover";
 import { walkHandoverContract } from "./walk-handover.contract";
 
-/**
- * The contract of `WalkHandover`, on both adapters. The real side runs on
- * libsql in memory with a data folder of its own: a migrated database with
- * one project, the run log and the run history of this computer, its walk
- * files, and a Space archive in memory (the peers' `RunsPort` keeps it in
- * a daemon).
- */
-
-/** The step of each run of the suite. */
 const STEP = "s1";
 
-/** A transcript with entries of these seqs, as a step's file holds it. */
 const transcriptOf = (seqs: readonly number[]) =>
 	seqs.map((seq) => `${JSON.stringify({ seq, stepId: STEP })}\n`).join("");
 

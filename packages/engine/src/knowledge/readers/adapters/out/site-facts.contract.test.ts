@@ -3,8 +3,6 @@ import { inMemorySiteFacts } from "./in-memory-site-facts";
 import { siteFactsContract } from "./site-facts.contract";
 import { webSiteFacts } from "./web-site-facts";
 
-/** The contract of `SiteFacts`, on both adapters. The real side reads a small site on this computer. */
-
 let files = new Map<string, string>();
 let server: ReturnType<typeof Bun.serve>;
 let base = "";

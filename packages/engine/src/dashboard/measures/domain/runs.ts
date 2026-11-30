@@ -1,13 +1,6 @@
 import type { Flow, FlowNodeType } from "@nightshift/flows";
 import type { RunResult, RunStatus } from "../../../run-status";
 
-/**
- * The runs as the dashboard reads them: the fields of a run's summary and
- * its detail that its numbers use, and no more. The read model (`read/`)
- * writes them. `dashboard/inputs.test.ts` holds both sides to one meaning.
- */
-
-/** Why a run needed you. */
 export const NEEDED_YOU_REASONS = [
 	"gate",
 	"ask",
@@ -17,7 +10,6 @@ export const NEEDED_YOU_REASONS = [
 ] as const;
 export type NeededYouReason = (typeof NEEDED_YOU_REASONS)[number];
 
-/** One time a person stepped in. `planned`: the flow draws this Gate or Ask for a person. */
 export type NeededYou = {
 	reason: NeededYouReason;
 	at: number;
@@ -26,12 +18,10 @@ export type NeededYou = {
 	question?: string;
 };
 
-/** The two ladders, where a climb landed, and who landed it (`read/ladder.ts`). */
 export type Ladder = "work" | "choice";
 export type Rung = "rule" | "first" | "later" | "person" | "deadline" | "none";
 export type RungBy = "rule" | "model" | "agent" | "flow" | "person";
 
-/** The landings of a run per node, rung and tier. */
 export type RunRung = {
 	ladder: Ladder;
 	nodeId: string;
@@ -47,7 +37,6 @@ export type RunRung = {
 	unsure?: number;
 };
 
-/** One score of a run. `by`: who chose a Gate's option. */
 export type RunScore = {
 	score: string;
 	value: number;
@@ -57,7 +46,6 @@ export type RunScore = {
 	by: "person" | "deadline" | null;
 };
 
-/** A run as the dashboard reads it. */
 export type RunIn = {
 	id: string;
 	projectId: string;
@@ -115,10 +103,8 @@ export type RunIn = {
 	test?: { pinned: string[]; skipped: string[] };
 };
 
-/** A run with its steps, as the next changes to try read it. */
 export type RunDetailIn = RunIn & { flow: Flow; steps: StepIn[] };
 
-/** One step of a run, as the next changes to try read it. `outcome`: a node's outcome, or a reserved end. */
 export type StepIn = {
 	nodeId: string;
 	nodeType: FlowNodeType;
@@ -130,11 +116,9 @@ export type StepIn = {
 	scope: { parentStepId: string; itemId: string | null } | null;
 	costUsd: number;
 	gate: { openedAt: number; deadline: unknown } | null;
-	/** The run's work could not move to the step's Device: it could not be sent, or not be taken. */
 	handOffFailed?: "send" | "receive";
 };
 
-/** One revision of a flow, as its changes read it (`flows/store/`). */
 export type RevisionIn = {
 	at: number;
 	kind: "save" | "restore" | "import" | "merge" | "copy" | "upgrade" | "infer";

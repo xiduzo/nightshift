@@ -69,12 +69,10 @@ import {
 
 const KINDS: NodeKind[] = ["file", "topic", "question", "learning"];
 
-/** About how wide a node is, before it is measured, in px. */
 function nodeWidth(label: string): number {
 	return Math.min(208, 40 + label.length * 6.5);
 }
 
-/** Where each node goes: a stress layout keeps connected nodes close. */
 async function layoutOf(
 	nodes: KnowledgeNode[],
 	edges: KnowledgeMap["edges"],
@@ -106,7 +104,6 @@ async function layoutOf(
 	);
 }
 
-/** The nodes in a circle, for when the layout does not load. */
 function circleOf(
 	nodes: KnowledgeNode[],
 ): Map<string, { x: number; y: number }> {
@@ -122,11 +119,6 @@ function circleOf(
 	);
 }
 
-/**
- * The knowledge as a map: its files, the topics they share, the questions that
- * found them and the learnings that name their topics. Search shows what an
- * agent would find. A node shows what it connects to.
- */
 export function KnowledgeMapPage({ node }: { node: string | undefined }) {
 	return (
 		<KnowledgeSection
@@ -180,7 +172,6 @@ function MapLoader({ focus }: { focus: string | null }) {
 	);
 }
 
-/** Marks a word as not a topic, with a way back, or puts one back. */
 function useNotTopic(projectId: string) {
 	const { mutate, isPending } = useMutation(
 		knowledgeMutations.markNotTopic({
@@ -272,7 +263,6 @@ function MapView({
 		return near;
 	}, [selected, visible.edges]);
 
-	// The view follows a new layout and the node to start from, once placed.
 	useEffect(() => {
 		if (!positions) return;
 		const around =
@@ -459,7 +449,6 @@ function MapView({
 	);
 }
 
-/** One node: what it is, what to do with it, and what connects to it. */
 function NodeDetail({
 	node,
 	map,
@@ -473,7 +462,6 @@ function NodeDetail({
 	onSelect: (id: string) => void;
 	onOpenFile: (path: string) => void;
 	onReview: (node: string) => void;
-	/** Unset: the person may not change the topics, or this is no topic. */
 	onNotTopic: (() => void) | undefined;
 }) {
 	const Icon = KIND_ICON[node.kind];

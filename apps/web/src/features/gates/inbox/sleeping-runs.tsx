@@ -25,7 +25,6 @@ import { formatCountdown, formatTime, useNow } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
 import { runMutations } from "../queries";
 
-/** How long until a sleeping run wakes, again each second. Only this text updates. */
 function WakeCountdown({ at }: { at: number }) {
 	const now = useNow(1000);
 	return (
@@ -35,10 +34,6 @@ function WakeCountdown({ at }: { at: number }) {
 	);
 }
 
-/**
- * Runs that wait on a usage limit or the network. Each one continues on
- * its own. The device that runs one can wake it now.
- */
 export function SleepingRuns({
 	runs,
 	projectNames,
@@ -93,7 +88,6 @@ export function SleepingRuns({
 									) : null}
 								</ItemDescription>
 							</ItemContent>
-							{/* Only the device that runs it wakes it. */}
 							{runNow(run).allows.resume ? (
 								<ItemActions>
 									<Tooltip>

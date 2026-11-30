@@ -39,29 +39,18 @@ import { CliToolCheckBadge } from "../cli-tools";
 import { CliCheckBadge, useFoundPrograms } from "../harnesses";
 import { AgentSetupDialog, useAgentSetupStatus } from "../setup";
 
-/** One list of the agents, as a page of Settings. */
 export type AgentsPart = {
-	/** The list the page shows. */
 	only: AgentsPartName;
-	/** The search of the Settings link that opens `item`. No item: the list. */
 	search: (item: string | undefined) => { section?: string; item?: string };
 };
 const PartContext = createContext<AgentsPart | null>(null);
 
-/** The part of the page a row or a button sits in. */
 function usePart(): AgentsPart {
 	const part = useContext(PartContext);
 	if (!part) throw new Error("A list of the agents needs its part.");
 	return part;
 }
 
-/**
- * One list of the agents with nothing picked: the profiles (with your
- * other devices), the model profiles, the harnesses or the tools. Each row
- * opens its detail. The programs found on this computer wait at the end of
- * the list they join. On this computer, "Set up an agent" installs one and
- * signs it in.
- */
 export function AgentsOverview({
 	agentProfiles,
 	modelProfiles,
@@ -77,11 +66,9 @@ export function AgentsOverview({
 	heading,
 }: {
 	part: AgentsPart;
-	/** The heading of the page. */
 	heading: ReactNode;
 	agentProfiles: AgentProfileRow[];
 	modelProfiles: ModelProfileRow[];
-	/** The harnesses that are added. */
 	harnesses: HarnessRow[];
 	cliTools: CliTool[];
 	connections: Connection[];
@@ -279,10 +266,6 @@ export function AgentsOverview({
 	);
 }
 
-/**
- * The list of the page. The page heading is its title, and its actions go
- * to the site header.
- */
 function Part({
 	actions,
 	children,
@@ -305,7 +288,6 @@ function AddButton({
 	onClick: () => void;
 	children: ReactNode;
 }) {
-	// In the site header it is the main action of the page.
 	return (
 		<Button size="sm" onClick={onClick}>
 			<PlusIcon data-icon="inline-start" />
@@ -314,7 +296,6 @@ function AddButton({
 	);
 }
 
-/** The frame of a list: the same table as Night Shift's agents. */
 function ListTable({
 	first,
 	second,
@@ -340,7 +321,6 @@ function ListTable({
 	);
 }
 
-/** A row that opens its detail: its name is a link, so it opens in a new tab too. */
 function OpenRow({
 	to,
 	title,
@@ -350,7 +330,6 @@ function OpenRow({
 }: {
 	to: Selection;
 	title: ReactNode;
-	/** One line under the name. */
 	line?: ReactNode;
 	middle?: ReactNode;
 	aside?: ReactNode;
@@ -378,7 +357,6 @@ function OpenRow({
 	);
 }
 
-/** How many flows use a profile, with their names on hover. */
 function UsedIn({ usedBy }: { usedBy: ProfileRow["usedBy"] }) {
 	return (
 		<span
@@ -392,7 +370,6 @@ function UsedIn({ usedBy }: { usedBy: ProfileRow["usedBy"] }) {
 	);
 }
 
-/** A mode other than auto, short, so two profiles that differ only in it do not look the same. */
 const MODE_NOTES: Partial<
 	Record<NonNullable<AgentProfileRow["permissionMode"]>, string>
 > = {
@@ -413,7 +390,6 @@ function profileSummary(profile: AgentProfileRow): string {
 		.join(" · ");
 }
 
-/** What a row says of another device: how many profiles and secrets it has. */
 function deviceSummary(device: OtherDevice): string {
 	const profiles = device.profiles.length;
 	const secrets = device.secrets.length;

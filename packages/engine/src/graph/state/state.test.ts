@@ -20,13 +20,6 @@ import { createSandbox, type Sandbox } from "../../testing/test-support";
 import { STOP_TIME_REASON } from "../context/context";
 import type { PendingWait } from "./state";
 
-/**
- * The facts the walk reads from its own state rather than the log: the
- * run's stop time (`stopAt`, set by the start input and cleared by a
- * resume's `Command` update) and a waiting step's streak
- * (`pending.streak`).
- */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -48,7 +41,6 @@ describe("the stop time in the state", () => {
 	test("the start input sets it, the next step parks on it, and a resume's update clears it", async () => {
 		let clock = now();
 		const stopAt = clock + 60_000;
-		// The agent's session takes the run past its stop time.
 		const harness = fakeHarness(() => {
 			clock = stopAt + 1;
 			return reportingScript("pass");
@@ -77,7 +69,6 @@ describe("the stop time in the state", () => {
 			},
 		]);
 
-		// The engine clears the stop time with the resume (`RunResumed.clearStopAt`).
 		const second = await drive(
 			h,
 			new Command({
@@ -110,8 +101,6 @@ describe("the stop time in the state", () => {
 		h.ctx.now = () => clock;
 
 		const first = await drive(h, { inputs: {}, stopAt });
-		// The body's second step parked on the stop time; the Subflow step
-		// ended `stopped` and the run parked inside the body.
 		expect(first.parked[0]).toMatchObject({
 			kind: "parked",
 			nodeId: "check",
@@ -142,8 +131,6 @@ describe("the stop time in the state", () => {
 		});
 		h.ctx.now = () => clock;
 
-		// The daemon dies as the step opens: the thread is pending at the
-		// node, the log has the step, and the checkpoint has the stop time.
 		const { recorders } = h.ctx;
 		h.ctx.recorders = {
 			...recorders,
@@ -159,8 +146,6 @@ describe("the stop time in the state", () => {
 		expect(dead.next).toEqual(["worker"]);
 		expect(dead.values.stopAt).toBe(stopAt);
 
-		// Past the stop time, a person resumes: the engine clears it in the
-		// state and re-runs the node.
 		clock = stopAt + 1;
 		const third = await drive(
 			h,

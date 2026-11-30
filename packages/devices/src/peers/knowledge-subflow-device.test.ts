@@ -17,19 +17,10 @@ import type { WorkRelay } from "../contract";
 import { type PairedReplicas, pairedReplicas } from "../testing";
 import { serveWork } from "../work";
 
-/**
- * A Subflow that names a computer, across Replicas: A is the Host and
- * walks the run, B is a Device of its owner with a folder only it has.
- * The Subflow calls `kit:knowledge/folder` on B: its Command runs on B
- * (A's work goes there by a Hand-off), B's reconcile after the step
- * publishes the files to the Space, and A's working copy gets them.
- */
-
 let a: Sandbox;
 let b: Sandbox;
 let paired: PairedReplicas;
 let projectId: string;
-/** B as a Device that runs the steps A sends it: made once B is paired. */
 let onB: Device | null = null;
 const closes: (() => void)[] = [];
 
@@ -57,7 +48,6 @@ beforeEach(async () => {
 		projectId,
 		deviceName: "B",
 	});
-	// One remote both copies reach, for the Hand-off.
 	const remote = join(a.root, "remote.git");
 	await mustGit(a.root, ["init", "-q", "--bare", remote]);
 	await mustGit(a.repoPath, ["remote", "set-url", "origin", remote]);
@@ -134,7 +124,6 @@ describe("a Subflow that names a computer", () => {
 			["synced", "done", b.deviceId],
 		]);
 
-		// A's working copy, in step with the Space, has the folder of B.
 		const onA = testKnowledge(a, {
 			pageWaitMs: 10_000,
 			archive: paired.host.archive,

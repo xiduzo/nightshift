@@ -13,15 +13,10 @@ import {
 import { goToConnect } from "./to-connect";
 import { useNotificationSettings } from "./use-notification-settings";
 
-/**
- * Who is signed in, at which Host, and whether it answers. Sign out: this
- * phone gets no more notifications. The phone asks first.
- */
 export function AccountSection() {
 	const { person, host } = useSignedIn();
 	const { signOut } = useHost();
 	const [busy, setBusy] = useState(false);
-	// The settings read is the Host's answer: it answered, or it did not.
 	const reach = useNotificationSettings();
 	const where = `Signed in to ${hostLabel(host.address)}`;
 	const caption = reach.isError

@@ -8,10 +8,8 @@ import {
 } from "@nightshift/flows";
 import { Refusal } from "@nightshift/refusal";
 
-/** Where a node works: in the run's worktree, on a Device, or on no computer (`NodeKind.works` of the walk). */
 export type Works = (node: FlowNode) => "worktree" | "device" | null;
 
-/** A run's plan as the rules of the start read it: the flows, and each Device with the nodes placed on it. */
 export type PlannedNodes = {
 	flow: Flow;
 	calledFlows: Record<string, Flow>;
@@ -21,17 +19,6 @@ export type PlannedNodes = {
 	}[];
 };
 
-/**
- * One Device per service (ADR 9), with the Devices the plan placed each
- * step on: every step in a Service node's scope that needs a computer runs
- * on the service's Device. The validator catches what the flow alone
- * shows (a step that names another Device). This catches the rest: a
- * profile on another computer, a Subflow placed elsewhere. Throws the
- * refusal. `works` says which nodes need a computer.
- *
- * The scope of a service for the run is every node of the run's flows. A
- * Section scope is the Section's nodes, with the flows its Subflows call.
- */
 export function checkServiceDevices(planned: PlannedNodes, works: Works): void {
 	const placedOn = new Map<FlowNode, Map<string, string>>();
 	for (const { at, nodes } of planned.groups) {
@@ -67,7 +54,6 @@ export function checkServiceDevices(planned: PlannedNodes, works: Works): void {
 	}
 }
 
-/** The nodes of the service's Section, and of the flows its Subflows call, at any depth. */
 function sectionNodes(
 	flow: Flow,
 	service: ServiceNode,

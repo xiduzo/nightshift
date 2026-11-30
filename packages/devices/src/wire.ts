@@ -14,32 +14,9 @@ import { createPeerEngine } from "./wire-peers-engine";
 import { wireSecretCalls, wireSecrets } from "./wire-secrets";
 import { servedCalls } from "./work";
 
-/**
- * This computer among Devices: its engine with its peers, the Host it may
- * be (pairing, Device keys, presence, the exchange of run history), its
- * Offers, and its Links to the Hosts it paired with, each with the
- * exchange and the work server over it. Secure by default: the daemon
- * answers this computer only, until it is a Host with an https:// address
- * (`reach`, read at start).
- *
- * It owns its reload, as `Engine.dispose` does for runs. `bun --hot` calls
- * it again in the same process. The runtime before lets go first: its
- * Links and presence sweep stop, the commands it is applying end, and its
- * engine lets go of its runs. Then this one takes over what must outlive
- * the reload (the work hub, the applied commands, the calls served as a
- * placed Device, the Offers in use, the Devices online and the pairings
- * in progress) and binds them to its own engine.
- *
- * One start at a time: two saves in a row reload twice, and the second
- * start waits until the first one ends. Else both take over the same
- * runtime, and the one that sets its `release` first is never released:
- * its Links pull from the Host beside the next runtime's, and its
- * engine's copy of the runs takes the rows first.
- */
 export function startDevices(deps: DevicesDeps): Promise<DevicesRuntime> {
 	const before = deps.kept.nightshiftDevicesStart;
 	const start = (before ?? Promise.resolve()).then(() => startNow(deps));
-	// A start that failed ends the turn too: the next one takes over.
 	deps.kept.nightshiftDevicesStart = start.then(
 		() => {},
 		() => {},
@@ -49,9 +26,7 @@ export function startDevices(deps: DevicesDeps): Promise<DevicesRuntime> {
 
 async function startNow(deps: DevicesDeps): Promise<DevicesRuntime> {
 	const { db, self, local } = deps;
-	// What can fail comes first: then the runtime before keeps running.
 	const reach = reachFor(deps.settings.current());
-	// Checked even when this computer is no Host: a typo stops the start.
 	const listen = parseListen(deps.env.NIGHTSHIFT_LISTEN);
 	const certificate = ownCertificate(deps.env);
 	const fingerprint = certificate?.fingerprint ?? null;
@@ -65,7 +40,6 @@ async function startNow(deps: DevicesDeps): Promise<DevicesRuntime> {
 
 	const handover = await takeOver(deps.kept);
 
-	/** Per Host: what outlives a reload. */
 	function keptFor(hostId: string) {
 		let kept = handover.hosts.get(hostId);
 		if (!kept) {
@@ -75,17 +49,10 @@ async function startNow(deps: DevicesDeps): Promise<DevicesRuntime> {
 		return kept;
 	}
 
-	/**
-	 * Read-only copies of the documents of this computer's owner's other
-	 * Devices, from the home Host: their names, profiles and secret names.
-	 */
 	const copies = wireCopies({ db, documents: deps.documents }).forDevice(
 		self.id,
 	);
 
-	// The actions on rows another Device owns, carried over the Links. The
-	// relays reach the engine and the Links: they read both when they are
-	// called, after this function.
 	const relay = createRelay({
 		engine: () => engine,
 		registry: () => engine.devices,
@@ -111,18 +78,14 @@ async function startNow(deps: DevicesDeps): Promise<DevicesRuntime> {
 			...(deps.secret ? { secret: deps.secret } : {}),
 			...(deps.moveRows ? { moveRows: deps.moveRows } : {}),
 			...(deps.projectsMoved ? { projectsMoved: deps.projectsMoved } : {}),
-			// The hub for the Spaces this computer keeps; its Hosts for the others.
 			work: createWorkRelay({
 				hub: handover.hub,
 				engine: () => engine,
 				links: () => links,
 			}),
 			relay,
-			// This computer's own Offers, the sessions and calls under them,
-			// and who may use Offers in a Space.
 			ownOffers,
 			ownProfiles: () => deps.profiles.list().map(profileChoice),
-			// Made below: asked while a run starts.
 			isHost: () => host.isHost(),
 			copies,
 			offerUse: handover.offerUse,
@@ -160,7 +123,6 @@ async function startNow(deps: DevicesDeps): Promise<DevicesRuntime> {
 	}, deps.internals?.presenceMs ?? 5_000);
 	presence.unref();
 
-	// From here the next runtime takes over from this one.
 	handover.wake = (deviceId) => {
 		engine.deviceBack(deviceId).catch((error) => {
 			console.error("Steps that waited for a device were not woken:", error);
@@ -170,8 +132,6 @@ async function startNow(deps: DevicesDeps): Promise<DevicesRuntime> {
 		finishing.abort();
 		clearInterval(presence);
 		await links.close();
-		// A command this engine is applying ends here: the next runtime
-		// reports its result, and does not apply it again.
 		await Promise.allSettled(
 			[...handover.hosts.values()].flatMap(({ applied }) => [
 				...applied.values(),

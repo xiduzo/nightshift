@@ -10,7 +10,6 @@ const command = (id: string) => ({
 	command: "true",
 });
 
-/** a → b → c → d. */
 const chain: Flow = flowSchema.parse({
 	version: FLOW_VERSION,
 	start: "a",

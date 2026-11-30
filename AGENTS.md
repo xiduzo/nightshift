@@ -43,8 +43,16 @@ Read `docs/steering/STRUCTURE.md` before you add a file, a folder or a package.
   first day, with the yes of the owner. After that, never add a line to a
   `scripts/*-debt.txt` file, and never raise a number in one. Fix the new offender. A listed file may not grow: split it
   first.
+- **No comments.** A source file has no comment. Say it with a name, a type or a test.
+  Record a decision in an ADR (`docs/adr/`). File an issue for what is not finished. Only
+  what a tool reads stays: `@ts-expect-error`, `biome-ignore`, `/// <reference`,
+  `@__PURE__` and the bare `@filledBy` tag of a port. `bun scripts/check-comments.ts`
+  fails a comment. `scripts/comment-debt.txt` lists the files that still have some: lower
+  it with `--update`. To clean a part of the code, use the `delete-comment` skill
+  (`.claude/skills/delete-comment/SKILL.md`).
 - **Run the checks.** `bun scripts/check-layers.ts`, `bun scripts/check-verticals.ts`,
-  `bun scripts/check-capabilities.ts`, `bun scripts/check-budgets.ts` and
+  `bun scripts/check-capabilities.ts`, `bun scripts/check-budgets.ts`,
+  `bun scripts/check-comments.ts` and
   `bun run check:rings` check these rules in every workspace. The pre-commit hook and CI
   run them too. The pre-push hook runs the types and Biome. `main` takes only a commit
   that passed CI: push it to `arch/**` or a pull request first.

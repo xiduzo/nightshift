@@ -10,20 +10,16 @@ import type { ApiQueryUtils } from "../api";
 import { learningKey, type NoteScope } from "./learnings";
 import { createKnowledgeQueries } from "./queries";
 
-/** The learning a keep or a delete is for. */
 type Settled = { projectId: string; id: string };
 
-/** What did not work, in words for a person, and for which learning. */
 export type SettleFailure = {
 	title: string;
 	message: string;
 	learning: Settled;
 };
 
-/** A keep or a delete. */
 type SettleDecision = "keep" | "delete";
 
-/** The learning a keep or a delete is for, while it is on its way or once it worked. */
 function settledKey(
 	mutation: Mutation<unknown, Error, unknown>,
 ): string | null {
@@ -32,19 +28,6 @@ function settledKey(
 	return variables ? learningKey(variables as Settled) : null;
 }
 
-/**
- * Keep and Delete of the learnings that wait, for both apps, with what each
- * reads again. `settled` holds the key (`learningKey`) of each learning from
- * the moment it goes out: a list leaves it out at once (`stillWaiting`), and it
- * stays out until the list reads again without it, also when the screen that
- * sent it is closed by then. A keep or delete that fails comes back, and
- * `onFailed` says why. A keep with a `scope` puts every note of the learning
- * there, and not where each was proposed for.
- *
- * When a keep or a delete goes out is each app's own: the phone sends it at the
- * tap and asks first for a delete, the web app gives a few seconds to take it
- * back. A phone has no such moment to hold.
- */
 export function useSettleLearnings(
 	orpc: ApiQueryUtils,
 	options: { onFailed?: (failure: SettleFailure) => void } = {},

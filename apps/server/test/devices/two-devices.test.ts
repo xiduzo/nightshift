@@ -17,14 +17,6 @@ import {
 	waitFor,
 } from "../test-daemons";
 
-/**
- * Two Devices, two daemons: A is a Host, B joins it. Each runs as its own
- * process (the daemon's services are one per process), with its own data
- * directory and port, on this computer. The test calls each daemon as this
- * computer's Person (a loopback request without a session gets the local
- * session), so on A it is A's Person who approves.
- */
-
 const root = mkdtempSync(join(tmpdir(), "nightshift-two-devices-"));
 
 let a: Daemon;
@@ -51,7 +43,6 @@ describe("two Devices", () => {
 	});
 
 	test("B joins A, A's Person approves, B syncs its document with A, revoking ends B's link", async () => {
-		// B asks to join, from the command line: it prints the code.
 		const cli = Bun.spawn(
 			["bun", "src/join-cli.ts", a.url, "--daemon", b.url],
 			{ cwd: SERVER_DIR, stdout: "pipe", stderr: "pipe" },
@@ -70,7 +61,6 @@ describe("two Devices", () => {
 			`${new URL("http://localhost:3001/devices").toString()}?pair=${userCode}`,
 		);
 
-		// A's Person enters the code: it names the device; then approves.
 		const bId = (await b.client.devices.list()).thisComputer?.id as string;
 		const review = await a.client.devices.review({ userCode });
 		expect(review.device).toMatchObject({
@@ -83,7 +73,6 @@ describe("two Devices", () => {
 		await reader;
 		expect(output.join("")).toContain("Paired with");
 
-		// B has its home Host; A shows B online.
 		const hostOfB = await waitFor(
 			async () => (await b.client.devices.list()).thisComputer?.hosts ?? [],
 			(hosts) => hosts[0]?.status === "online",
@@ -95,7 +84,6 @@ describe("two Devices", () => {
 		);
 		expect(onA[0]).toMatchObject({ id: bId, homeHost: a.url, revokedAt: null });
 
-		// B's Device document reached A: A's Person opens it there.
 		const copy = new Y.Doc();
 		const provider = new HocuspocusProvider({
 			websocketProvider: new HocuspocusProviderWebsocket({
@@ -115,21 +103,17 @@ describe("two Devices", () => {
 			provider.destroy();
 		}
 
-		// A is a Device of the same Person: B keeps a read-only copy of A's
-		// document.
 		const aId = (await a.client.devices.list()).thisComputer?.id as string;
 		await waitFor(
 			() => copyOn(b, aId),
 			(copied) => copied,
 		);
-		// Each shows the other among its owner's other devices, read-only.
 		const aName = (await a.client.devices.list()).thisComputer?.name;
 		const othersOnB = await waitFor(
 			() => b.client.devices.others(),
 			(others) => others.some((d) => d.id === aId && d.name === aName),
 		);
 		expect(othersOnB.map((d) => d.id)).toEqual([aId]);
-		// A stores B's document a moment after it changes.
 		const othersOnA = await waitFor(
 			() => a.client.devices.others(),
 			(others) => others.length > 0,
@@ -138,7 +122,6 @@ describe("two Devices", () => {
 			expect.objectContaining({ id: bId, online: true, secrets: [] }),
 		]);
 
-		// A's Person removes B's access: B's link ends, and B's copy goes.
 		await a.client.devices.revoke({ deviceId: bId });
 		const after = await waitFor(
 			async () => (await b.client.devices.list()).thisComputer?.hosts ?? [],
@@ -154,7 +137,6 @@ describe("two Devices", () => {
 			revokedAt: expect.any(Number),
 		});
 
-		// A's log tells it.
 		const log = new Database(join(a.dataDir, "nightshift.db"), {
 			readonly: true,
 		});
@@ -174,7 +156,6 @@ describe("two Devices", () => {
 	}, 60_000);
 });
 
-/** Whether a daemon keeps a copy of another Device's document. */
 function copyOn(daemon: Daemon, deviceId: string): boolean {
 	const db = new Database(join(daemon.dataDir, "nightshift.db"), {
 		readonly: true,

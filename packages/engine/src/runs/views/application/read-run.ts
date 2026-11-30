@@ -9,14 +9,8 @@ export type ReadRunPorts = {
 	openRun: Access["openRun"];
 };
 
-/** Which run, in which Space when the caller holds one. */
 export type ReadRun = { runId: string; spaceId?: string };
 
-/**
- * The run page, as the actor may see it: a run they may not see is not
- * found (`openRun`). The worktree path of a run on another Person's
- * Device is hidden.
- */
 export const readRun =
 	(ports: ReadRunPorts) =>
 	async (actor: Actor, request: ReadRun): Promise<RunDetail> => {

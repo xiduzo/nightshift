@@ -10,22 +10,16 @@ const FIRST_CHECK_AFTER_MS = 30_000;
 const CHECK_EVERY_MS = 4 * 60 * 60 * 1000;
 
 export type Updates = {
-	/** False in dev builds: they never update. */
 	enabled: boolean;
 	feed(): UpdateFeed;
-	/** The version that is downloaded and waits for a restart, if any. */
 	readyVersion(): string | null;
 	setFeed(feed: UpdateFeed): void;
-	/** Checks now and tells the person the result. */
 	checkNow(): void;
-	/** Asks, then restarts into the downloaded version. */
 	restart(): Promise<void>;
 };
 
 type Options = {
-	/** The menus show the feed and a ready update: rebuild them. */
 	onChange(): void;
-	/** Stops the daemon. The update quits the app without the usual before-quit. */
 	beforeRestart(): Promise<void>;
 };
 
@@ -52,11 +46,6 @@ async function tell(message: string, detail = ""): Promise<void> {
 	await Utils.showMessageBox({ title: APP_NAME, message, detail });
 }
 
-/**
- * Checks the chosen feed at start and every few hours, and downloads a new
- * version in the background. It never restarts on its own: runs in progress
- * would stop. The person restarts from the menu when it suits them.
- */
 export async function startUpdates(options: Options): Promise<Updates> {
 	const info = await Updater.getLocalInfo();
 	const enabled = info.channel !== "dev" && info.baseUrl !== "";
@@ -64,8 +53,6 @@ export async function startUpdates(options: Options): Promise<Updates> {
 	let ready: string | null = null;
 	let checking = false;
 
-	// Updater reads the feed from the bundled version.json once and keeps that
-	// object. Point it at the feed the person chose.
 	const useFeed = () => {
 		info.baseUrl = UPDATE_FEEDS[feed];
 	};
@@ -158,7 +145,6 @@ export async function startUpdates(options: Options): Promise<Updates> {
 			if (response !== 0) return;
 			await options.beforeRestart();
 			await Updater.applyUpdate();
-			// Still here: the update did not start, and the daemon is stopped.
 			console.error(Updater.updateInfo().error);
 			await tell(
 				`${APP_NAME} cannot install the update.`,

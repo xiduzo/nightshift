@@ -3,19 +3,12 @@ import { event, run, step } from "@nightshift/db/schema";
 import { eq, sql } from "drizzle-orm";
 import type { EnginePayloads } from "../events";
 
-/** A fact of no run that an adoption logs at the count it takes over. */
 export type AdoptedFact = {
 	type: "DeviceJoined";
 	spaceId: string;
 	payload: EnginePayloads["DeviceJoined"];
 };
 
-/**
- * The statements that make `to` the Walker of every run, step and event
- * of `from` (ADR 20), for the batch of a Device's adoption. The events
- * count on from `lastSeq`, the last the Host has of `to`. `joined` holds
- * the place at that count. They read nothing.
- */
 export function adoptWalkerRows(
 	db: Database,
 	move: {

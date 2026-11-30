@@ -32,7 +32,6 @@ describe("secure by default", () => {
 			"127.0.0.1",
 		);
 		expect(listenHostname("network", parseListen(" "))).toBe("0.0.0.0");
-		// Not a Host: the loopback, whatever NIGHTSHIFT_LISTEN says.
 		expect(listenHostname("this-computer", parseListen("0.0.0.0"))).toBe(
 			"127.0.0.1",
 		);
@@ -72,7 +71,6 @@ describe("where a Host may listen (NIGHTSHIFT_LISTEN, --listen)", () => {
 			"nightshift.example.com.",
 			"127.1",
 			`${"a".repeat(63)}.example.com`,
-			// 253 characters: the longest a host name may be.
 			`${"a".repeat(63)}.${"b".repeat(63)}.${"c".repeat(63)}.${"d".repeat(61)}`,
 		]) {
 			expect<string | null>(parseListen(listen)).toBe(listen);
@@ -124,7 +122,6 @@ describe("where a Host may listen (NIGHTSHIFT_LISTEN, --listen)", () => {
 	});
 });
 
-// The loopback interface has a link-local address with this name on macOS.
 test.skipIf(process.platform !== "darwin")(
 	"an IPv6 address with a zone binds, as written",
 	() => {

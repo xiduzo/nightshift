@@ -1,5 +1,3 @@
-/** What the assistant's work changes: a suggestion applied to a draft with its preview, and the diff between a draft and a proposal. */
-
 export {
 	applySuggestion,
 	argumentChanges,

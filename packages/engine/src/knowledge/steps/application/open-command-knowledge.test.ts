@@ -2,8 +2,6 @@ import { describe, expect, spyOn, test } from "bun:test";
 import { inMemoryStepsPorts } from "../adapters/out/in-memory-neighbours";
 import { openCommandKnowledge } from "./open-command-knowledge";
 
-/** The use case openCommandKnowledge, on in-memory adapters. */
-
 describe("openCommandKnowledge", () => {
 	test("holds the folder, makes it, and gives it with the page reader; done closes the reader, then ends the hold", async () => {
 		const ports = inMemoryStepsPorts();

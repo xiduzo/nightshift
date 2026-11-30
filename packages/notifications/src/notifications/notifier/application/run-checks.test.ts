@@ -1,8 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { runChecks } from "./run-checks";
 
-/** The use case runChecks: what the timer checks, at one instant, in order. */
-
 describe("runChecks", () => {
 	test("ends the device waits, sends the held pushes, ends quiet hours and prunes, at one instant", async () => {
 		const done: string[] = [];

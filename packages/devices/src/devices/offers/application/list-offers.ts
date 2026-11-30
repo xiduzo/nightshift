@@ -11,27 +11,21 @@ import type {
 	SpaceReads,
 } from "./ports";
 
-/** A run of another Person that ran (or runs) on this computer through an Offer. */
 export type OfferRun = {
 	id: string;
 	title: string;
 	status: RunSummary["status"];
-	/** The Person who started it, as this computer knows them. */
 	startedBy: string | null;
 	createdAt: number;
 };
 
-/** One of this computer's Offers, for its owner. */
 export type OfferView = OfferCaps & {
 	spaceId: string;
 	spaceName: string;
-	/** The profile's id. */
 	profile: string;
 	profileName: string;
 	offeredAt: number;
-	/** The Space still lists it. False: it was withdrawn there, and runs no longer use it. */
 	listed: boolean;
-	/** "Runs for <Space>": the runs of other Persons on this computer in that Space, newest first. */
 	runs: OfferRun[];
 };
 
@@ -47,7 +41,6 @@ export type ListOffersPorts = {
 	ownerId: string;
 };
 
-/** This computer's Offers, every Space, oldest first. */
 export const listOffers =
 	(ports: ListOffersPorts) => async (): Promise<OfferView[]> => {
 		const nameOrId = (profile: string) =>

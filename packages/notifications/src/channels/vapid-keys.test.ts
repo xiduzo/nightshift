@@ -5,8 +5,6 @@ import { fakeVapidKeys } from "../testing";
 import { testDatabase } from "../testing/database";
 import { createVapidKeyStore } from "./vapid-keys";
 
-/** The VAPID keys are made once and kept: a browser's subscription depends on them. */
-
 let db: Database;
 let cleanup: () => void;
 beforeEach(async () => {
@@ -23,7 +21,6 @@ test("makes the key pair once, and keeps it", async () => {
 	expect(second).toEqual(first);
 	expect(keys.made).toBe(1);
 
-	// A daemon that starts again reads the same pair.
 	const again = createVapidKeyStore(db, keys.generate);
 	expect(await again.get()).toEqual(first);
 	expect(keys.made).toBe(1);
@@ -40,7 +37,6 @@ test("two daemons on one database keep the pair saved first", async () => {
 
 test("makes a real P-256 key pair by default", async () => {
 	const { publicKey, privateKey } = await createVapidKeyStore(db).get();
-	// 65 bytes uncompressed and 32 bytes, URL-safe base64.
 	expect(Buffer.from(publicKey, "base64url")).toHaveLength(65);
 	expect(Buffer.from(privateKey, "base64url")).toHaveLength(32);
 });

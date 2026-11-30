@@ -1,4 +1,3 @@
-/** The fields of a Lease node: the lease's name, how long it waits, and until when the run holds it. */
 import {
 	DEFAULT_LEASE_TTL_MINUTES,
 	type Flow,
@@ -20,7 +19,6 @@ import {
 } from "./form";
 import { TemplateField } from "./template";
 
-/** The value of the scope select for the whole run: a Section id is never empty. */
 const WHOLE_RUN = "";
 
 export function LeaseFields({
@@ -33,7 +31,6 @@ export function LeaseFields({
 	onChange: (change: (node: LeaseNode) => LeaseNode) => void;
 }) {
 	const id = useId();
-	// The Sections the node is in: the lease can hold until the run leaves one.
 	const sections = (flow.sections ?? []).filter((section) =>
 		nodesWithin(flow, section).includes(node.id),
 	);
@@ -108,7 +105,6 @@ export function LeaseFields({
 				value={node.ttlMinutes}
 				placeholder={String(DEFAULT_LEASE_TTL_MINUTES)}
 				onChange={(ttlMinutes) =>
-					// The run renews the lease every minute: 2 is the least.
 					onChange((current) =>
 						withOptional(
 							current,

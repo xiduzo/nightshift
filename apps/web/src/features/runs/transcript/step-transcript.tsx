@@ -1,8 +1,3 @@
-/**
- * The transcript of one step: its items in order.
- * Each kind of item has its view in `items/`, one file per group of kinds.
- * An agent's thoughts, tool calls and subagents have theirs in `tool-calls/`.
- */
 import { walkerName } from "@nightshift/client";
 import type { FlowNode } from "@nightshift/flows";
 import {
@@ -65,14 +60,6 @@ import { type TranscriptRow, transcriptRows } from "./transcript-rows";
 import type { TranscriptState } from "./transcript-state";
 import { useOpenedStep } from "./use-opened-step";
 
-/**
- * The transcript of one step, inline in the run's story: the story scrolls,
- * not the transcript. An agent step reads as a conversation: session
- * boundaries with their prompt, messages, tool calls, and the step report. A
- * command step reads as a terminal log. A decision step shows what the model
- * was asked and what it picked, or which rule held. A gate step shows its
- * question, and while it is open, the options to answer it with.
- */
 export function StepTranscript({
 	runId,
 	step: summary,
@@ -86,32 +73,22 @@ export function StepTranscript({
 	runId: string;
 	step: StepSummary;
 	transcript: TranscriptState;
-	/** The project's folder of the run, to show paths relative to it. */
 	projectRoot?: string | undefined;
-	/** The first replay has not arrived yet. */
 	connecting: boolean;
-	/** The device that runs the run. */
 	walker?: RunSummary["walker"];
-	/** An answer to this run's Gate is on its way to that device. */
 	answerPending?: boolean;
-	/** The step's node: its outcomes keep their colours. */
 	node?: FlowNode;
 }) {
-	// The prompts load when the step opens.
 	const step = useOpenedStep(runId, summary);
 	const running = step.outcome === null;
-	// A gate step without an outcome waits for a person: it gets the answer form.
 	const gateOpen = step.gate !== null && running;
 	const elsewhere = walker && !walker.thisDevice ? walkerName(walker) : null;
-	// The transcript of a run of another device follows it live, but its
-	// gate entry may not be here yet: the open Gate comes from the step itself.
 	const openGate =
 		gateOpen &&
 		step.gate &&
 		!transcript.items.some((i) => i.kind === "gate-open")
 			? step.gate
 			: null;
-	// The Gate that waits now is the last one this step opened.
 	const openGateKey = gateOpen
 		? transcript.items.filter((item) => item.kind === "gate-open").at(-1)?.key
 		: undefined;
@@ -121,8 +98,6 @@ export function StepTranscript({
 	const sessionsById = new Map(
 		step.sessions.map((session) => [session.id, session]),
 	);
-	// Sessions the engine knows about but that have no transcript entries yet,
-	// for example one that was resumed a moment ago.
 	const seen = new Set(
 		transcript.items.flatMap((item) =>
 			item.kind === "session" ? [item.sessionId] : [],
@@ -132,8 +107,6 @@ export function StepTranscript({
 		(session) => !seen.has(session.id),
 	);
 	const isEmpty = transcript.items.length === 0 && pendingSessions.length === 0;
-	// An item's end only names its id; its start has the title.
-	// A blocked item never starts: its title comes from the step's item list.
 	const itemTitles = new Map([
 		...step.items.map((item) => [item.id, item.title] as const),
 		...transcript.items.flatMap((item) =>
@@ -300,7 +273,6 @@ export function StepTranscript({
 	);
 }
 
-/** A row's key: its first item's, which stays while calls join a group. */
 function rowKey(row: TranscriptRow): string {
 	return row.kind === "item"
 		? row.item.key
@@ -336,9 +308,7 @@ const TranscriptItemView = memo(function TranscriptItemView({
 	projectRoot,
 }: {
 	item: TranscriptItem;
-	/** The project's folder of the run, to show paths relative to it. */
 	projectRoot?: string | undefined;
-	/** For an item's end: the title from its start. */
 	itemTitle?: string;
 	running: boolean;
 	session: SessionSummary | undefined;

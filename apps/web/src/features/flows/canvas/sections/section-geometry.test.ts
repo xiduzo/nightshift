@@ -62,7 +62,6 @@ describe("dragging a Section", () => {
 			{ x: 440, y: 64 },
 			{ x: 1000, y: 1000 },
 		]);
-		// The box lands where it was dropped.
 		expect(boxPosition(moved, section)).toEqual({ x: 40, y: -16 });
 	});
 

@@ -23,15 +23,10 @@ export const user = sqliteTable("user", {
 		.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
 		.$onUpdate(() => /* @__PURE__ */ asDate())
 		.notNull(),
-	/**
-	 * The Person's role on this Host (admin plugin): `admin` for the Host
-	 * admin, the first Person, else `user`. Not a role in a Space.
-	 */
 	role: text("role"),
 	banned: integer("banned", { mode: "boolean" }).default(false),
 	banReason: text("ban_reason"),
 	banExpires: integer("ban_expires", { mode: "timestamp_ms" }),
-	/** The Person signs in with a second factor: a code from an app, or a backup code (two-factor plugin). */
 	twoFactorEnabled: integer("two_factor_enabled", { mode: "boolean" }).default(
 		false,
 	),
@@ -54,9 +49,7 @@ export const session = sqliteTable(
 		userId: text("user_id")
 			.notNull()
 			.references(() => user.id, { onDelete: "cascade" }),
-		/** The session's active Space (organization plugin). Defaults to the Person's personal Space. */
 		activeOrganizationId: text("active_organization_id"),
-		/** The Host admin who acts as this Person (admin plugin). */
 		impersonatedBy: text("impersonated_by"),
 	},
 	(table) => [index("session_userId_idx").on(table.userId)],
@@ -110,10 +103,6 @@ export const verification = sqliteTable(
 	(table) => [index("verification_identifier_idx").on(table.identifier)],
 );
 
-/**
- * A Space: the unit of sharing (organization plugin). Every Person has one
- * personal Space, made with their account, that nobody can be invited to.
- */
 export const organization = sqliteTable(
 	"organization",
 	{
@@ -123,13 +112,11 @@ export const organization = sqliteTable(
 		logo: text("logo"),
 		createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 		metadata: text("metadata"),
-		/** The Person's personal Space: one member, no invitations. */
 		personal: integer("personal", { mode: "boolean" }).default(false).notNull(),
 	},
 	(table) => [uniqueIndex("organization_slug_uidx").on(table.slug)],
 );
 
-/** A Person in a Space, with a role: owner, admin, member or viewer. */
 export const member = sqliteTable(
 	"member",
 	{
@@ -173,11 +160,6 @@ export const invitation = sqliteTable(
 	],
 );
 
-/**
- * A pending pairing (device authorization plugin, RFC 8628): the code a
- * Device shows and a Person approves on the Host. `clientId` is the
- * joining Device's id. Consumed when the Device takes its key.
- */
 export const deviceCode = sqliteTable(
 	"device_code",
 	{
@@ -198,12 +180,6 @@ export const deviceCode = sqliteTable(
 	],
 );
 
-/**
- * A Device key (API key plugin): what a paired Device signs in with on
- * this Host. Hashed at rest. `referenceId` is the Person who approved the
- * pairing; `metadata` holds the Device id; `permissions` are the key's
- * own (`sync`, `relay`, `archive`), narrower than its Person's.
- */
 export const apikey = sqliteTable(
 	"apikey",
 	{
@@ -239,12 +215,6 @@ export const apikey = sqliteTable(
 	],
 );
 
-/**
- * A Person's second factor (two-factor plugin): the secret of their
- * authenticator app and their unused backup codes, both encrypted with the
- * auth secret. `verified` is false until the first code from the app is
- * right. Failed codes count toward a lock of the account for a while.
- */
 export const twoFactor = sqliteTable(
 	"two_factor",
 	{

@@ -3,7 +3,6 @@ import { describe, expect, test } from "bun:test";
 
 import { targetKeyOf, withRetry } from "./retry";
 
-/** A wait that records how long it would wait, and waits for nothing. */
 function fakeWait() {
 	const waits: number[] = [];
 	return {

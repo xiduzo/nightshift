@@ -6,28 +6,17 @@ import {
 	type ProjectFlowMap,
 } from "@nightshift/flows";
 
-/**
- * Where a note applies, in words for a person: the whole project, one flow,
- * or one step of a flow. The flows of the project give the names: a step is
- * named by the labels of its nodes, never by their ids when a label is there.
- */
-
-/** One step of a flow that a note can apply to: its path from the flow, and its name. */
 export type ScopeStep = { node: string; label: string };
 
-/** One flow of the project, with the steps of it that get notes. */
 export type ScopePlace = { flow: string; steps: ScopeStep[] };
 
-/** How deep the steps of a flow are listed through its Subflow nodes. */
 const MAX_DEPTH = 4;
 
-/** Between the names of the nodes on the way to a step. */
 const WAY = " › ";
 
 const nameOf = (node: { id: string; label?: string | undefined }) =>
 	node.label?.trim() || node.id;
 
-/** The Agent steps of a flow, also those in the flows it runs, each with its path. */
 function agentSteps(
 	flows: ProjectFlowMap,
 	flow: Flow,
@@ -51,7 +40,6 @@ function agentSteps(
 	});
 }
 
-/** The flows of a project by name, each with the steps a note can apply to. */
 export function scopePlaces(flows: ProjectFlowMap): ScopePlace[] {
 	return Object.keys(flows)
 		.sort((a, b) => a.localeCompare(b))
@@ -68,7 +56,6 @@ export function scopePlaces(flows: ProjectFlowMap): ScopePlace[] {
 		});
 }
 
-/** The names of the nodes on the way from `flow` along `path`. Null: the path leads to no node. */
 function namesAlong(
 	flows: ProjectFlowMap,
 	flow: Flow,
@@ -87,7 +74,6 @@ function namesAlong(
 	return null;
 }
 
-/** The name of the step a scope names, or null when its flow has no such step. */
 function stepName(
 	scope: Extract<LearningScope, { kind: "node" }>,
 	flows: ProjectFlowMap,
@@ -97,10 +83,6 @@ function stepName(
 	return names ? names.join(WAY) : null;
 }
 
-/**
- * Whether the project has the flow, and the step, that a scope names. A
- * note for one that is gone reaches no step. True while the flows load.
- */
 export function scopeKnown(
 	scope: LearningScope,
 	flows: ProjectFlowMap | undefined,
@@ -110,7 +92,6 @@ export function scopeKnown(
 	return scope.kind === "flow" || stepName(scope, flows) !== null;
 }
 
-/** Where a note applies: "The whole project", "The flow nightly", "The step Fix in nightly". */
 export function scopeWords(
 	scope: LearningScope,
 	flows: ProjectFlowMap | undefined,
@@ -128,10 +109,6 @@ export function scopeWords(
 	}
 }
 
-/**
- * What to say when a scope names a flow or a step that is gone, or null
- * when the project has it.
- */
 export function scopeGoneWords(
 	scope: LearningScope,
 	flows: ProjectFlowMap | undefined,
@@ -142,7 +119,6 @@ export function scopeGoneWords(
 		: `The flow ${scope.flow} no longer has this step.`;
 }
 
-/** One key for one scope: for a list, a group or a choice. */
 export function scopeKey(scope: LearningScope): string {
 	switch (scope.kind) {
 		case "project":

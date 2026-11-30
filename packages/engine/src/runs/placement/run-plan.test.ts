@@ -10,14 +10,6 @@ import { planNodes } from "../../wire-start";
 import type { PlacedDevice, PlanDevices } from "./application/plan-nodes";
 import { UNREACHABLE_DEVICE } from "./domain/device-order";
 
-/**
- * The node walk of a run's plan, over Devices a test gives it: the
- * Placement rule (a node's profile's Device, else its `device`, else the
- * run's) and the refusals of a Device nobody has. Who the Devices are is
- * the caller's: the devices' planner, or the engine's fake of a computer
- * alone, which therefore words no refusal of its own.
- */
-
 const PROFILE = {
 	harness: "claude-code" as const,
 	model: "sonnet",
@@ -26,7 +18,6 @@ const PROFILE = {
 	connections: [],
 };
 
-/** A Device with the profiles it has, and a Clone of the project or not. */
 function at(
 	id: string,
 	options: {
@@ -99,7 +90,6 @@ const profiled = (id: string, profile: ProfileRef) =>
 		profile,
 	}) as FlowNode;
 
-/** This computer, `studio`, and `hetzner-1`: the Person's Devices. */
 function devices(walkerProfiles: string[] = []): PlanDevices {
 	const walker = at("this", { thisDevice: true, profiles: walkerProfiles });
 	const others = [at("studio", { profiles: ["everywhere"] }), at("hetzner-1")];
@@ -180,7 +170,6 @@ describe("the node walk of a run's plan", () => {
 		expect(
 			planned.groups.map((g) => [g.at.id, g.nodes.map((n) => n.id)]),
 		).toEqual([
-			// The leaf runs where the run runs from "plain", and on hetzner-1 inside "sync".
 			["this", ["first", "elsewhere", "far", "plain", "deep"]],
 			["hetzner-1", ["sync", "copy", "inner", "deep"]],
 			["studio", ["own"]],
@@ -371,7 +360,6 @@ describe("the node walk of a run's plan", () => {
 			body: { json: flow([command("far", "gone")]) },
 		};
 		const at = { ...devices(), flows: async () => sources };
-		// Every node runs: the profile of a gone Device refuses the run.
 		await expect(
 			planNodes({ projectId: "p", flowName: "watch" }, at, "the-person"),
 		).rejects.toThrow("Pick another profile.");
@@ -391,7 +379,6 @@ describe("the node walk of a run's plan", () => {
 		expect(
 			planned.groups.map((g) => [g.at.id, g.nodes.map((n) => n.id)]),
 		).toEqual([["this", ["after"]]]);
-		// The run's flows still have them, as the flow has them.
 		expect(planned.flow.nodes.map((n) => n.id)).toEqual([
 			"deliver",
 			"after",
@@ -559,7 +546,6 @@ describe("which Device takes a run's steps (ADR 17)", () => {
 		expect(planned.notes).toEqual([
 			"sleeping is offline. laptop takes over the run. Space and project secrets work there. Secrets saved only on another computer do not.",
 		]);
-		// It can still take a step when the run's Device goes away.
 		expect(planned.plan.fallbacks?.run.map((d) => d.id)).toContain("sleeping");
 	});
 
@@ -576,7 +562,6 @@ describe("which Device takes a run's steps (ADR 17)", () => {
 			"me",
 			false,
 		);
-		// A schedule's run stays on the Device its start names (ADR 15).
 		expect(planned.run.id).toBe("this");
 	});
 
@@ -830,10 +815,8 @@ describe("the addresses of a run's Model Profiles", () => {
 			profile,
 		}) as FlowNode;
 
-	/** Decisions without edges: each option ends the run. */
 	const unlinked = (nodes: FlowNode[]): Flow => ({ ...flow(nodes), edges: [] });
 
-	/** A Device with the profile `jev`, whose address answers `answer`. */
 	function modelDevice(
 		id: string,
 		answer: string | null,

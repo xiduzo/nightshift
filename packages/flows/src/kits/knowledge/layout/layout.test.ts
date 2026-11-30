@@ -36,7 +36,6 @@ import {
 } from "./learning-scope";
 
 describe("the layout of the knowledge folder", () => {
-	// On the disk of every Device, in the Space's document and in copied kits.
 	test("keeps the names that are already out there", () => {
 		expect({
 			PROPOSED_LEARNINGS_DIR,
@@ -64,14 +63,11 @@ describe("the layout of the knowledge folder", () => {
 	});
 
 	test.each([
-		// Path, a source may not fill it, nobody reads it.
 		["learnings", true, false],
 		["learnings/proposed", true, true],
 		["learnings/proposed/run-1.s1.md", true, true],
-		// The one folder where the two answers part.
 		["learnings/accepted", true, false],
 		["learnings/accepted/run-1.s1.md", true, false],
-		// The folders of the scopes are in it: a source fills none, and agents read them.
 		["learnings/accepted/flows", true, false],
 		["learnings/accepted/flows/nightly/run-1.md", true, false],
 		[
@@ -79,7 +75,6 @@ describe("the layout of the knowledge folder", () => {
 			true,
 			false,
 		],
-		// What a person retired: no source fills it, and nobody reads it.
 		["learnings/retired", true, true],
 		["learnings/retired/told-ada.md", true, true],
 		["learnings/retired/flows/nightly/nodes/review/fix/run-1.md", true, true],
@@ -87,7 +82,6 @@ describe("the layout of the knowledge folder", () => {
 		["evals", true, true],
 		["evals/questions.json", true, true],
 		["books", false, false],
-		// A name that only starts like one of them is not in it.
 		["learnings-old", false, false],
 		["evalsuite/a.md", false, false],
 		["learnings/proposed-old/a.md", true, false],
@@ -179,7 +173,6 @@ describe("the layout of the knowledge folder", () => {
 			}
 		}
 		const all = [...names];
-		/** The shell's answer for each name, in order. */
 		const answers = async (some: string[]): Promise<string[]> => {
 			const proc = Bun.spawn(
 				[
@@ -198,7 +191,6 @@ done`,
 			expect(await proc.exited).toBe(0);
 			return out.trim().split("\n");
 		};
-		// In parts: a shell function call copies all the arguments of its caller.
 		const lines: string[] = [];
 		for (let at = 0; at < all.length; at += 500) {
 			lines.push(...(await answers(all.slice(at, at + 500))));
@@ -208,7 +200,6 @@ done`,
 			(name, i) => (lines[i] === "yes") !== (proposedLearningOf(name) !== null),
 		);
 		expect(differ).toEqual([]);
-		// The test proves something only when both answers occur.
 		expect(lines).toContain("yes");
 		expect(lines).toContain("no");
 	});
@@ -271,7 +262,6 @@ describe("the scope of a learning", () => {
 		node: "review/fix_it",
 	};
 
-	// On the disk of every Device, in the Space's document and in copied kits.
 	test("keeps the folders and the lines that are already out there", () => {
 		expect([project, flow, node].map(acceptedLearningDir)).toEqual([
 			"learnings/accepted",
@@ -294,7 +284,6 @@ describe("the scope of a learning", () => {
 			"learnings/accepted/flows/nightly-check/nodes/check/told-ada.md",
 			{ kind: "node", flow: "nightly-check", node: "check" },
 		],
-		// A folder that is no flow's or node's: of the project, as before scopes.
 		["learnings/accepted/old/a.md", project],
 		["learnings/accepted/flows/a.md", project],
 		["learnings/accepted/flows/Not_A_Flow/a.md", project],

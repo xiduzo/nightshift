@@ -18,10 +18,6 @@ import type { ReactNode } from "react";
 import { formatJson } from "./format-json";
 import { useHighlightedCode } from "./use-highlighted-code";
 
-/**
- * Code in a shadcn code block, highlighted by Shiki once its language loads.
- * A language Shiki does not know (such as "text") shows the plain lines.
- */
 export function CodeView({
 	code,
 	language,
@@ -33,11 +29,9 @@ export function CodeView({
 }: {
 	code: string;
 	language: string;
-	/** Shown in a header row above the code, next to the copy button. */
 	title?: ReactNode;
 	copy?: boolean;
 	className?: string;
-	/** Classes for the scrolling `pre`, such as a max height. */
 	contentClassName?: string;
 	variant?: "default" | "destructive";
 }) {
@@ -59,7 +53,6 @@ export function CodeView({
 			)}
 			<CodeBlockContent wrap className={cn("max-h-80", contentClassName)}>
 				{lines.map((line, index) => (
-					// Lines only grow at the end while the code streams.
 					<CodeBlockLine key={index} className="wrap-anywhere">
 						{line}
 					</CodeBlockLine>
@@ -69,13 +62,11 @@ export function CodeView({
 	);
 }
 
-/** A JSON value, pretty-printed and highlighted in a scrollable code block. */
 export function JsonBlock({
 	value,
 	className,
 }: {
 	value: unknown;
-	/** Classes for the scrolling content, such as a max height. */
 	className?: string;
 }) {
 	return (
@@ -87,7 +78,6 @@ export function JsonBlock({
 	);
 }
 
-/** A JSON value behind a summary line that opens it. */
 export function JsonDetails({
 	summary,
 	value,

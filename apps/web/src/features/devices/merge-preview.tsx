@@ -12,7 +12,6 @@ import type { MergePreview } from "@/shared/api";
 const plural = (count: number, one: string, many = `${one}s`) =>
 	`${count} ${count === 1 ? one : many}`;
 
-/** Where one project of this computer's Personal goes, in the person's words. */
 function whereItGoes(
 	project: MergePreview["projects"][number],
 	hostName: string,
@@ -29,11 +28,6 @@ function whereItGoes(
 	}
 }
 
-/**
- * The projects of this computer's Personal and where each one goes when
- * it merges into the home Host's Personal: what the person reads before
- * the merge, in the join dialog and the Devices page.
- */
 export function MergePreviewList({ preview }: { preview: MergePreview }) {
 	if (preview.projects.length === 0) {
 		return (

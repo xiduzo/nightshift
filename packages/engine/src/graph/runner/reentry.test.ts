@@ -26,14 +26,6 @@ import {
 } from "./reentry";
 import type { ThreadSnapshot, ThreadState } from "./thread";
 
-/**
- * The daemon side of a resume as a table: what `RunResumed` records and how
- * the thread moves, from the log and where the thread is. The log is built
- * in memory (the module only reads). Where a row says what a node will
- * find, it asks the node side (`resumePoint`) too, so the two sides agree.
- */
-
-/** An in-memory log: events get their seq in order. */
 function logOf(
 	...entries: {
 		[T in EngineEventType]: {
@@ -126,7 +118,6 @@ const stateOf = (
 	...over,
 });
 
-/** The point without the step object. */
 function summary(point: ResumePoint) {
 	if (point.kind === "new") return { kind: "new" };
 	if (point.kind === "done") return { kind: "done", stepId: point.step.id };
@@ -138,7 +129,6 @@ function summary(point: ResumePoint) {
 	};
 }
 
-/** The run failed on the end of `nodeId`, which no edge leaves. */
 const runFailed = (nodeId: string, seq: number): LoggedEvent => ({
 	...(logOf({
 		type: "RunEnded",
@@ -152,7 +142,6 @@ const runFailed = (nodeId: string, seq: number): LoggedEvent => ({
 	seq,
 });
 
-/** What `RunResumed` names, for a thread that never ran. */
 const targetOf = (events: LoggedEvent[]) => {
 	const { nodeId, stepId, scope } = plan(events, threadAt(FRESH)).resumed;
 	return { nodeId, stepId, scope };
@@ -181,7 +170,6 @@ describe("the daemon side agrees with the node side", () => {
 		} as unknown as Parameters<typeof reentryUpdate>[0];
 		const seed = reentryUpdate(flow, foldRun(events));
 		expect(seed.visits).toEqual({ a: 1 });
-		// With that seed, node b finds its step uncommitted and the Agent rule reopens it.
 		const point = resumePoint(
 			{ id: "b" },
 			stateOf({ visits: seed.visits ?? {} }),
@@ -275,7 +263,6 @@ describe("the daemon side agrees with the node side", () => {
 	});
 });
 
-/** A flow of three top-level nodes: two Agents and a Call. */
 const FLOW = {
 	version: FLOW_VERSION,
 	start: "a",
@@ -287,7 +274,6 @@ const FLOW = {
 	edges: [],
 } as unknown as Parameters<typeof planReentry>[0]["flow"];
 
-/** The thread as the runner reads it from the latest checkpoint. */
 function threadAt(
 	state: ThreadState,
 	over: Partial<Omit<ThreadSnapshot, "state">> = {},
@@ -326,7 +312,6 @@ const FRESH: ThreadState = { kind: "fresh" };
 
 const BY_PERSON: ReentryRequest = { kind: "resume", by: "person" };
 
-/** A walk that ran `a`, then `b` with a harness session, and was stopped there. */
 const stoppedInB = (stopAt: number | null = null) =>
 	logOf(
 		runStarted(stopAt),
@@ -450,7 +435,6 @@ describe("planReentry: a resume", () => {
 			entry: { kind: "continue" },
 			clearTasks: false,
 		});
-		// The stop time stays: the thread, which parks again, keeps it too.
 		const past = plan(
 			parked(5_000),
 			threadAt(parkedAt("s1", "a")),
@@ -459,7 +443,6 @@ describe("planReentry: a resume", () => {
 		);
 		expect(past.entry).toEqual({ kind: "continue" });
 		expect(past.resumed).not.toHaveProperty("clearStopAt");
-		// A person who resumes it asks for the step again.
 		expect(plan(events, threadAt(parkedAt("s1", "a"))).entry).toEqual({
 			kind: "resume",
 			value: { kind: "resume" },
@@ -473,7 +456,6 @@ describe("planReentry: a resume", () => {
 		const late = plan(stoppedInB(5_000), threadAt(PENDING), BY_PERSON, 5_000);
 		expect(late.resumed.clearStopAt).toBe(true);
 		expect(late.entry).toEqual({ kind: "continue", update: { stopAt: null } });
-		// Before the stop time: nothing to clear.
 		expect(
 			plan(stoppedInB(5_000), threadAt(PENDING), BY_PERSON, 4_999).resumed,
 		).not.toHaveProperty("clearStopAt");
@@ -487,7 +469,6 @@ describe("planReentry: a resume", () => {
 			nodeId: "b",
 			update: { ended: null, pending: null, visits: { b: 0 } },
 		});
-		// The walk moved on from its last step: no visit to take back.
 		const movedOn = logOf(
 			runStarted(),
 			started("s1", "a", 1),
@@ -538,7 +519,6 @@ describe("planReentry: a resume", () => {
 	describe("the one session that gets the prompt", () => {
 		const scope: Scope = { parentStepId: "c1", itemId: null };
 		const pending = (...next: string[]) => threadAt({ kind: "pending", next });
-		/** `caller` runs an Agent `w` that a stop ended, beside `b`, which passed. */
 		const beside = (callEnd: "stopped" | "pass") =>
 			logOf(
 				runStarted(),
@@ -780,7 +760,6 @@ describe("planReentry: a rerun", () => {
 });
 
 describe("planReentry keeps its promise: the node finds what RunResumed records", () => {
-	/** The log after the plan's RunResumed. */
 	const after = (events: LoggedEvent[], resumed: object) =>
 		logOf(
 			...(events.map(({ type, payload, stepId, sessionId }) => ({

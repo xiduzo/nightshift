@@ -1,14 +1,3 @@
-/**
- * Electrobun `postWrap` hook: seals an unsigned macOS app with an ad-hoc
- * signature.
- *
- * Without Apple credentials, Electrobun leaves only the linker's signature on
- * the launcher. The bundle itself has no seal. macOS then calls a downloaded
- * copy "damaged" and offers no way to open it. An ad-hoc seal turns that into
- * the usual "Open Anyway" step in Privacy & Security (docs/releasing.md).
- *
- * A build with a Developer ID skips this: Electrobun signs it.
- */
 const bundle = process.env.ELECTROBUN_WRAPPER_BUNDLE_PATH;
 
 if (

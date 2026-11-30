@@ -1,8 +1,3 @@
-/**
- * Rule (q) of scripts/check-verticals.ts: a source file of a vertical that
- * no production file of its workspace imports. One tree keeps the rule,
- * and one tree per case breaks it or shows what counts as an import.
- */
 import { afterAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 
@@ -15,7 +10,6 @@ afterAll(removeTrees);
 const APP = "apps/demo";
 const PKG = "packages/demo";
 
-/** An app with one vertical whose every file has an importer. */
 const app = (more: Record<string, string> = {}): Record<string, string> => ({
 	"src/main.ts":
 		'import { RunList } from "./features/runs";\nexport default RunList;\n',
@@ -95,7 +89,6 @@ describe("a source file has a production importer (q)", () => {
 			"src/features/runs/run-header.ios.tsx": "export const Header = 3;\n",
 		};
 		expect(check(app(header))).toEqual([]);
-		// Without the import, each of them fails.
 		expect(
 			check(
 				app({

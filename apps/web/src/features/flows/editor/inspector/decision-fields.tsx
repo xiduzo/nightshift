@@ -1,4 +1,3 @@
-/** The fields of a Decision node: who decides, the prompt, the options, and for a Gate the lock screen. */
 import {
 	type DecisionNode,
 	type Flow,
@@ -29,18 +28,12 @@ import {
 import { NodeOptionsField } from "./outcomes";
 import { TemplateField } from "./template";
 
-/** Who decides, in the order the toggle shows them. */
 const DECIDED_BY: Choice<DecisionNode["by"]>[] = [
 	{ value: "person", label: "You", icon: <DECIDED_BY_ICON.person /> },
 	{ value: "rule", label: "A rule", icon: <DECIDED_BY_ICON.rule /> },
 	{ value: "model", label: "A model", icon: <DECIDED_BY_ICON.model /> },
 ];
 
-/**
- * One Decision node, three ways to decide. The prompt is the question for
- * you, a note for a rule, or the brief for a model. The options are the
- * outcomes; with a rule, each option carries the rule that picks it.
- */
 export function DecisionFields({
 	projectId,
 	flow,
@@ -86,12 +79,10 @@ export function DecisionFields({
 				? "The model picks one. Each option gets its own edge. Describe when to pick it."
 				: "Night Shift picks the first option from the top whose rule holds. Leave the last option without a rule. Night Shift picks it when no rule holds.";
 
-	// A person reads the impacts: on a Gate, or when the cascade ends with one.
 	const personReads =
 		by === "person" ||
 		(by === "model" && (node.cascade ?? []).some((tier) => isPersonTier(tier)));
 
-	// Settings → New nodes: the decider a node starts on when a model decides it.
 	const settings = useQuery(settingsQueries.get());
 	return (
 		<>
@@ -136,7 +127,6 @@ export function DecisionFields({
 					invalid={prompt.invalid}
 					className={by === "person" ? "font-sans text-sm" : undefined}
 					placeholder={prompt.placeholder}
-					// A note for the rules: nothing reads it, so no helper.
 					assist={by === "rule" ? undefined : "prompt"}
 					onChange={(text) =>
 						onChange((current) => ({ ...current, prompt: text }))

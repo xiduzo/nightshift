@@ -19,7 +19,6 @@ export function asNumberOrNull(value: unknown): number | null {
 	return null;
 }
 
-/** `part / whole`. Null when the whole is 0. */
 export function ratio(part: number, whole: number): number | null {
 	if (whole === 0) return null;
 	return part / whole;

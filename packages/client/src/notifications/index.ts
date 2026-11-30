@@ -1,9 +1,3 @@
-/**
- * Notifications: the stream of what happens in every Space the person is
- * in, their settings and screens, the words of a notice, and the push
- * contract (keys, push data, where a tap goes).
- */
-
 export { PHONE_DELAYS, phoneDelayLabel } from "./phone-delay";
 export {
 	gateKey,

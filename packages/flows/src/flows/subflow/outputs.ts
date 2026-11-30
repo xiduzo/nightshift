@@ -3,10 +3,6 @@ import type { VariableWrite } from "../../nodes";
 import type { SubflowChange, SubflowReader } from "./plan";
 import { CALL_FIELDS, claim, type Planner } from "./planner";
 
-/**
- * What the new flow gives back: the fields that templates outside read,
- * and the variables written inside. It adds both to `changes`.
- */
 export function subflowOutputs(
 	plan: Planner,
 	used: { usedVars: readonly string[]; writers: ReadonlyMap<string, string[]> },
@@ -15,7 +11,6 @@ export function subflowOutputs(
 ) {
 	const { members } = plan;
 	const { usedVars, writers } = used;
-	// Outputs: fields of nodes inside that templates outside read.
 	const outputs: FlowOutputDef[] = [];
 	const outTaken = new Set<string>(CALL_FIELDS);
 	const outputOf = new Map<
@@ -46,7 +41,6 @@ export function subflowOutputs(
 	}
 	changes.push(...outputOf.values());
 
-	// Variables written inside go back to the caller through the Call's writes.
 	const writeBack: VariableWrite[] = [];
 	for (const variable of usedVars) {
 		const by = writers.get(variable);

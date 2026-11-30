@@ -80,7 +80,6 @@ function isUrl(value: string): boolean {
 	}
 }
 
-/** The server a draft describes, or null while it is not complete. */
 function serverFrom(draft: Draft): McpServer | null {
 	if (draft.kind === "command") {
 		const command = draft.command.trim();
@@ -99,7 +98,6 @@ function serverFrom(draft: Draft): McpServer | null {
 	return { url, headers: recordFrom(draft.headers) };
 }
 
-/** Adds an MCP server, or edits one. `connection` null adds. */
 export function ConnectionDialog({
 	open,
 	onOpenChange,
@@ -111,11 +109,8 @@ export function ConnectionDialog({
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	connection: Connection | null;
-	/** Names already in use, to warn before the server does. */
 	taken: string[];
-	/** What a new server starts as. */
 	kind?: Kind;
-	/** After a save, with the name it has now. */
 	onSaved?: (name: string) => void;
 }) {
 	return (
@@ -146,7 +141,6 @@ function ConnectionForm({
 	connection: Connection | null;
 	taken: string[];
 	kind?: Kind;
-	/** `name`: what it was saved as. Undefined when nothing was saved. */
 	onDone: (name?: string) => void;
 }) {
 	const id = useId();
@@ -155,7 +149,6 @@ function ConnectionForm({
 		setDraft((current) => ({ ...current, ...patch }));
 
 	const test = useMutation(connectionMutations.test());
-	// The result sits under the form; bring it into view in a scrolled dialog.
 	const resultRef = useRef<HTMLDivElement>(null);
 	const tested = test.data ?? test.error;
 	useEffect(() => {

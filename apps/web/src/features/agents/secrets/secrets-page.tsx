@@ -12,12 +12,6 @@ import { PageHeading, SiteHeader } from "@/shared/page";
 import { connectionQueries } from "../queries";
 import { SecretsCard } from "./secrets-card";
 
-/**
- * The Secrets page of this computer: the `${NAME}` values tools and
- * Command nodes read here, the Personal ones and this computer's. A name
- * that a project's own secret covers for every flow that uses it is not
- * listed. The Space's Secrets page has the projects and your other devices.
- */
 export function SecretsPage() {
 	const tools = useQuery(connectionQueries.list());
 

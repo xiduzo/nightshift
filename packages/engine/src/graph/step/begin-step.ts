@@ -55,26 +55,12 @@ import type {
 	StepStart,
 } from "./step-handle";
 
-/**
- * The open and the close of a step (`beginStep`): the entry checks of a
- * new visit, `StepStarted` or `StepReopened`, the transcript and the
- * timers, and the `OpenStep` whose `end` writes `StepEnded` with the
- * writes of the node, its kept values, its shapes and its scores.
- */
-
-/** The node types whose data may hold `scores`: the flow's own metrics (Q32). */
 const SCORED_TYPES: ReadonlySet<FlowNode["type"]> = new Set([
 	"command",
 	"agent",
 	"value",
 ]);
 
-/**
- * The scores in the data of a Command, an Agent or a Value step
- * (`flowScores`), as `{"scores": {"found": 12}}`: one `Scored` each on the
- * step, after its `StepEnded`. One the step cannot keep is a warning
- * (`score`), never a failed step. The data of any other node is never read.
- */
 async function dataScores(
 	step: StepHandle,
 	node: FlowNode,
@@ -86,29 +72,6 @@ async function dataScores(
 	return scores;
 }
 
-/**
- * Opens a step of `node` and returns what the node needs. A step of a
- * branch that lost its `first` Join (`outrun`) does not open: a new visit
- * starts nothing, and a step the log has ends as outrun (`endOutrun`), with
- * the open steps of its called flows. For a new visit
- * it first runs the walk's entry checks, in this order, and parks the run
- * when one fires: a stop of the run (stopped, no reason), a stop after the
- * running step, the stop time (both stopped, with today's reasons), and the
- * step cap and the run's budget (failed, with why; the budget also lands a
- * `budget` warning). A continued or reopened step skips
- * them all: it is already in the log, and a stop must end it there (the old
- * walk had no entry check for one). It then writes the `step` row and
- * `StepStarted` (with the transcript path, the command log path, the
- * scope and the time budget), or `StepReopened` for a reopen (with the
- * time budget), and opens the transcript and the timers. Exactly
- * `runStep`'s scaffolding in the old engine. It asks
- * `ctx.placement.deviceFor` for the step's Device first, or, for a step
- * that follows the work (`NodeKind.followsWork`), takes the Device that
- * has the run's work now; `StepStarted` names it.
- *
- * `runState` is the run state as the caller read it on entry; without it
- * it is read here.
- */
 export async function beginStep(
 	ctx: StepContext,
 	node: FlowNode,
@@ -119,23 +82,12 @@ export async function beginStep(
 ): Promise<BeginStep> {
 	const runId = ctx.run.id;
 	const scope = scopeOf(config);
-	// Asked once per step: the body works on this Device, and a new step
-	// records it. It works for the run: its calls read the run's Project
-	// secrets (ADR 13).
 	let device = ctx.placement.deviceFor(node, ctx.run);
 	const logged = runState ?? (await ctx.log.state(runId));
-	// A step that only reads the run's copy goes where the copy is: a
-	// Hand-off would refuse what a step there did not commit.
 	if (ctx.kindOf(node).followsWork(node) && !logged.runFolder) {
 		const { holder } = deriveWorktrees(logged, ctx.run);
 		device = ctx.placement.deviceById(holder, ctx.run);
 	}
-	// The kind says which timers a step has: a Gate waits as long as it
-	// must, a Wait node keeps its own deadline across its sleeps, and only an
-	// Agent step has an idle clock (its own, else the policy's). The log
-	// keeps the same limits, so they hold when the timers do not
-	// (`deriveStepClocks`).
-	// A stand-in of a test run gives its output at once: it has no timers.
 	const standIn = start.kind === "new" ? start.standIn : undefined;
 	const { timeoutMinutes, idleMinutes } =
 		start.kind === "new" && (start.untimed || standIn)
@@ -167,8 +119,6 @@ export async function beginStep(
 	let path: string;
 	let visit: number;
 	let existing: DerivedStep | null = null;
-	// A branch another branch outran starts nothing more, and takes nothing
-	// up again: the winner is in the log, also after a restart.
 	const lost = outrun(ctx.flow, logged, node.id, scope);
 	if (start.kind === "new") {
 		if (lost) {
@@ -177,9 +127,6 @@ export async function beginStep(
 				command: new Command({ update: { pending: { [node.id]: null } } }),
 			};
 		}
-		// Only a new visit parks before its step: a continued or reopened step
-		// enters the node body with the aborted signal, so it ends `stopped`
-		// with its session and a later resume can reopen it.
 		if (ctx.signal().aborted) {
 			return parked("stopped", null, "stopped_by_person");
 		}
@@ -218,12 +165,7 @@ export async function beginStep(
 			!standIn && ctx.kindOf(node).logsCommandOutput(node)
 				? ctx.log.files(runId).commandLog(stepId)
 				: null;
-		// Its rung, from the node with the cascade: a tier's node has none.
-		// A stand-in is on no rung: nobody worked or decided.
 		const rung = standIn ? null : stepRung(start.climb?.root ?? node, state);
-		// The log writes the step's row with its event, in one batch: a stop
-		// lands before or after both. `deviceId` is the Device the step runs
-		// on (its Placement), not the Walker. A stand-in runs on none.
 		await ctx.log.append({
 			type: "StepStarted",
 			runId,
@@ -251,8 +193,6 @@ export async function beginStep(
 		}
 		stepId = existing.id;
 		visit = existing.visit;
-		// A step that moved goes on where it moved to: its session and its
-		// work are there.
 		if (existing.moved && existing.deviceId) {
 			device = ctx.placement.deviceFor(node, ctx.run, existing.deviceId);
 		}
@@ -280,12 +220,8 @@ export async function beginStep(
 
 	const recorder = await ctx.recorders.open(runId, stepId);
 
-	// The step's own signal: a stop of the run, the node's time budget, or
-	// no activity for too long.
 	const stepController = new AbortController();
 	const runSignal = ctx.signal();
-	// A stop of the run is a person's. In a called flow whose Call step
-	// stopped on its own, the step is cut with it.
 	const onStop = () =>
 		stepController.abort(
 			(callStopped(runSignal) ? "cut" : "stopped") satisfies AbortReason,
@@ -308,14 +244,12 @@ export async function beginStep(
 		);
 	};
 	touch();
-	// A step of a branch stops when another branch wins a `first` Join.
 	const unrace = placeOf(ctx.flow, node.id)
 		? ctx.races.running(scopeKey(scope), node.id, () =>
 				stepController.abort("outrun" satisfies AbortReason),
 			)
 		: () => {};
 
-	// A try of a cascade: what its templates read, and what every end adds.
 	const { climb } = start;
 	const climbed = climb ? climbOutputs(climb.root, climb.at) : null;
 
@@ -334,7 +268,6 @@ export async function beginStep(
 		stepId,
 		visit,
 		device,
-		// The run's worktree on this Device; a Hand-off sets it again.
 		worktree: worktreeOn(ctx, logged, device) ?? ctx.run.worktreePath,
 		existing,
 		runState: logged,
@@ -382,7 +315,6 @@ export async function beginStep(
 		},
 		async session(started) {
 			const sessionId = randomUUID();
-			// The log writes the session's row with its event.
 			await ctx.log.append({
 				type: "SessionStarted",
 				runId,
@@ -426,9 +358,6 @@ export async function beginStep(
 		},
 		async end(ended, endOutputs, endError, extra) {
 			leaveOpen();
-			// The node's writes, before `StepEnded`: a write that does not fit
-			// ends the step `error` instead, so the run parks and a person
-			// can fix the flow and resume.
 			let outcome = ended;
 			let outputs = climbed ? { ...endOutputs, ...climbed } : endOutputs;
 			let error = endError;
@@ -444,11 +373,7 @@ export async function beginStep(
 				written.ok && Object.keys(written.values).length > 0
 					? written.values
 					: undefined;
-			// A test run keeps nothing that lasts (ADR 27): no kept values, no
-			// memory and no shapes. Its steps still read them.
 			const lasting = !isTestRun(logged);
-			// A write of a kept variable saves it for the next run: the log
-			// writes the values `kept` names, in the batch of the step's end.
 			const keptFlow = variables && lasting ? keptFlowOf(ctx, scope) : null;
 			const keptWritten =
 				variables && keptFlow
@@ -456,13 +381,10 @@ export async function beginStep(
 							keptNames(ctx.flow).has(name),
 						)
 					: [];
-			// The shapes of the step's data, for a node with no schema yet:
-			// the Walker keeps them on the node after the end (`kept-shapes.ts`).
 			const shapes =
 				extra?.skipWrites || !lasting
 					? undefined
 					: stepShapes(ctx, node, scope, outcome, outputs);
-			// A stand-in's outputs are an earlier step's: it opened nothing.
 			const opened = standIn ? null : pullRequestOf(outputs);
 			if (opened) {
 				await ctx.log.append({
@@ -490,15 +412,12 @@ export async function beginStep(
 						? { costSource: extra.costSource }
 						: {}),
 					...(written.ok && extra?.guard ? { guard: extra.guard } : {}),
-					// The cause a resume reads when it routes the step from the log.
 					...(written.ok && extra?.endReason
 						? { endReason: extra.endReason }
 						: {}),
-					// No `written.ok` here: a failed hand-off has no writes to fail.
 					...(extra?.handOffFailed
 						? { handOffFailed: extra.handOffFailed }
 						: {}),
-					// A step that ends `error` instead runs again: it saw nothing yet.
 					...(written.ok && lasting && extra?.memory
 						? { memory: extra.memory }
 						: {}),
@@ -521,7 +440,6 @@ export async function beginStep(
 				outputs,
 				error,
 				...(written.ok && extra?.guard ? { guard: extra.guard } : {}),
-				// A write that did not fit is the error now: the cause goes with it.
 				...(written.ok && extra?.endReason
 					? { endReason: extra.endReason }
 					: {}),
@@ -536,15 +454,12 @@ export async function beginStep(
 			const next = climb
 				? climbNext(climb, { outcome, outputs, error }, trail)
 				: null;
-			// A climbing try scores nothing: only the try that lands. A
-			// stand-in scores nothing either: its data is an earlier step's.
 			const scores =
 				next || standIn ? [] : await dataScores(handle, node, outputs);
 			const end = await handle.end(outcome, outputs, error, {
 				...extra,
 				...(next ? { skipWrites: true } : {}),
 			});
-			// After the end, as a Gate's answer: every reader sees the step ended first.
 			for (const { score, value } of scores) {
 				await ctx.log.append({
 					type: "Scored",
@@ -561,12 +476,6 @@ export async function beginStep(
 	return { kind: "step", step: handle };
 }
 
-/**
- * The node's writes to its flow's variables for a step that ends with
- * `outcome` (`applyVariableWrites`): over the step's template context, with
- * the node's own outputs this step's, and a `json` variable held to its
- * schema.
- */
 function writeVariables(
 	ctx: StepContext,
 	node: FlowNode,

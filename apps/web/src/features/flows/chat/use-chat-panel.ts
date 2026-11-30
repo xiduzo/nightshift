@@ -24,14 +24,6 @@ import { useFlowChat } from "./use-flow-chat";
 
 const SEND_BLOCKED = "Fix the fields marked in the issues first.";
 
-/**
- * The editor's side of the chat: whether the panel is open, the proposal
- * the canvas shows, and Apply, Undo, Discard and Restore on the draft. A new, blank
- * flow opens with the panel. A `link` opens the panel too. A link of an
- * entry starts a new chat of that entry: about its run, with the first
- * message of the entry sent when it has one.
- * `onLinkUsed` then drops the link, so a reload does not ask again.
- */
 export function useChatPanel(
 	assistant: FlowAssistant,
 	{
@@ -51,8 +43,6 @@ export function useChatPanel(
 	);
 	const [shownId, setShownId] = useState<string | null>(null);
 
-	// The link acts once, after the first render. A timer, not the effect
-	// itself: a strict-mode remount clears it, and the message goes once.
 	const start = useRef({ link, onLinkUsed, chat, assistant });
 	start.current = { link, onLinkUsed, chat, assistant };
 	useEffect(() => {
@@ -61,7 +51,6 @@ export function useChatPanel(
 			if (!link) return;
 			const entry = linkEntry(link);
 			const runId = link.kind === "run" ? link.runId : undefined;
-			// The same chat after a reload: it asked already.
 			const asked =
 				chat.thread.entry === entry &&
 				chat.thread.runId === runId &&
@@ -75,7 +64,6 @@ export function useChatPanel(
 							: {}),
 						...(link.kind === "run" && link.move ? { move: link.move } : {}),
 					}),
-					// A draft that cannot be sent waits: the person fixes it and asks.
 					isSavable(assistant.flow) ? assistant.flow : undefined,
 				);
 			}
@@ -90,7 +78,6 @@ export function useChatPanel(
 		enabled: runId !== undefined,
 	});
 
-	// Only an open proposal shows: Apply or Discard ends the view.
 	const shown = useMemo(() => {
 		if (!open || shownId === null) return null;
 		const message = chat.thread.messages.find(
@@ -108,7 +95,6 @@ export function useChatPanel(
 
 	const agent = chatAgent(chat.thread);
 	const pick = useBuiltinPick(agent);
-	// The Builder and the Improver take an agent, never a model.
 	const { modelAnswer: _, ...picked } = pick.request;
 
 	const send = (text: string) => {
@@ -157,7 +143,6 @@ export function useChatPanel(
 				assistant,
 				proposal.proposal.flow,
 				"Change applied. Save the flow to keep it.",
-				// Undo gives the choice back: the proposal is open again.
 				() => chat.markProposal(id, "open"),
 			);
 		},
@@ -176,9 +161,7 @@ export function useChatPanel(
 				return;
 			}
 			setShownId(null);
-			// The proposals leave the flow: their choice is open again.
 			for (const applied of point.applied) chat.markProposal(applied, "open");
-			// The same path as Apply: one step of the editor's undo history.
 			replaceDraft(
 				assistant,
 				before,

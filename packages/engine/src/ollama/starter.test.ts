@@ -9,7 +9,6 @@ import {
 	type OllamaChild,
 } from "./starter";
 
-/** A fake `ollama serve`: it ends when it is killed or when the test ends it. */
 function fakeChild(output: string[] = []) {
 	let end!: (code: number | null) => void;
 	const exited = new Promise<number | null>((resolve) => {
@@ -46,7 +45,6 @@ function harness(options: { binary?: string | null; answers?: boolean } = {}) {
 			spawned.push({ argv, env });
 			const made = fakeChild(state.output);
 			children.push(made);
-			// The child answers once it runs.
 			state.answers = true;
 			void made.child.exited.then(() => {
 				state.answers = false;
@@ -95,7 +93,6 @@ describe("the Ollama starter", () => {
 			OLLAMA_MODELS: "/data/ollama",
 		});
 		expect(h.up()).toBe(1);
-		// A second start while it runs starts nothing.
 		h.starter.start();
 		await Bun.sleep(20);
 		expect(h.spawned).toHaveLength(1);
@@ -135,7 +132,6 @@ describe("the Ollama starter", () => {
 		h.starter.start();
 		await Bun.sleep(30);
 		expect(h.spawned).toHaveLength(0);
-		// It went away: Night Shift starts its own.
 		h.state.answers = false;
 		await until(() => h.spawned.length === 1);
 		await h.starter.stop();
@@ -169,7 +165,6 @@ describe("the Ollama starter", () => {
 });
 
 describe("a stop while the starter asks whether an Ollama answers", () => {
-	/** A starter whose question takes `ms`, and ends early on an abort when `hears` says so. */
 	function asking(ms: number, hears: boolean) {
 		const asked: AbortSignal[] = [];
 		const starter = createOllamaStarter({
@@ -262,7 +257,6 @@ test("a child that does not end on SIGTERM is killed within the 2 s a daemon's s
 }, 10_000);
 
 describe("`ollama serve` as Bun starts it", () => {
-	// A server that ignores SIGTERM, and a runner of its own that does too.
 	const SERVER = `trap "" TERM; (trap "" TERM; sleep 10) & echo $! > "$RUNNER"; wait`;
 
 	test("a kill ends its runners too: none stays behind", async () => {
@@ -303,9 +297,7 @@ describe("`ollama serve` as Bun starts it", () => {
 });
 
 describe("a stop at once, when Night Shift must end now", () => {
-	// A server with a runner of its own, both until they are killed.
 	const SERVER = `(sleep 30) & echo $! > "$RUNNER"; wait`;
-	/** The started servers, until they end, and the runners, until a test saw them end. */
 	let servers: { kill(signal: NodeJS.Signals): void; ended: boolean }[] = [];
 	let runners = new Set<number>();
 	let others: Bun.Subprocess[] = [];
@@ -387,7 +379,6 @@ describe("a stop at once, when Night Shift must end now", () => {
 			child.kill("SIGKILL");
 			await child.exited;
 			expect(await gone(runner)).toBe(true);
-			// A program of someone else, in a group of its own.
 			const other = Bun.spawn(["sleep", "30"], { detached: true });
 			others.push(other);
 			const killed = spyOn(process, "kill");

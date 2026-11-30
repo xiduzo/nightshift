@@ -1,12 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { type KnowledgeUse, knowledgeTools, useHit } from "./tools";
 
-/**
- * The knowledge tools as specs: their fields and their answers, over a port
- * a test fills. How a session takes them is in `tools/bridged-tools.test.ts`
- * and on every harness in `harnesses/knowledge-brief.test.ts`.
- */
-
 const HIT = {
 	path: "wiki/deploy.md",
 	title: "Deploy",

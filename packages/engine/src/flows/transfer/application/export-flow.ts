@@ -11,11 +11,6 @@ export type ExportFlowPorts = {
 	flows: Pick<ProjectFlows, "flows">;
 };
 
-/**
- * The flow of a project of the Space as a JSON file, in the form Night
- * Shift saves it. Refuses a flow that is not valid.
- * A Member of the Space may, whatever the role (`access.openSpace`).
- */
 export const exportFlow =
 	(ports: ExportFlowPorts) =>
 	async (

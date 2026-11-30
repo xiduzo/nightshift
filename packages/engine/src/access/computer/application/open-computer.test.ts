@@ -4,8 +4,6 @@ import { NIGHT_SHIFT } from "../../../contract";
 import { NotComputerOwner } from "../domain/refusals";
 import { openComputer } from "./open-computer";
 
-/** Opening this computer for an actor. */
-
 const open = openComputer({ owner: { id: () => "person-ada" } });
 
 describe("openComputer", () => {

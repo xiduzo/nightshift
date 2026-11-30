@@ -4,8 +4,6 @@ import { OlderHostError } from "../../../contract";
 import { inMemoryFilesPorts } from "../adapters/out/in-memory-neighbours";
 import { readKnowledgeFile } from "./read-knowledge-file";
 
-/** The use case readKnowledgeFile, on in-memory adapters. */
-
 const sha256 = "b".repeat(64);
 const listed = (deviceId = "desktop", local?: true) => ({
 	sha256,

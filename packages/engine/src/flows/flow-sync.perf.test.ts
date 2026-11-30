@@ -6,12 +6,6 @@ import type { FlowDocument } from "../documents";
 import type { PersistedDocument } from "../documents/ydoc";
 import { saveFlow } from "./store/adapters/out/yjs-flow-saves";
 
-/**
- * Scale of the flow document a run writes into, and of the sync that
- * carries it. A Link sends the update since the other side, not the
- * whole history.
- */
-
 function chain(count: number): Flow {
 	const nodes = [];
 	const edges = [];

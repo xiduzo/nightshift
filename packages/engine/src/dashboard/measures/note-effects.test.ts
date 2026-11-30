@@ -10,14 +10,8 @@ import {
 	runsByFlow,
 } from "./domain/note-effects";
 
-/*
- * Before and after one kept note in one flow (ADR 49): the runs from the
- * first run that got the note on, against the 10 runs before it.
- */
-
 const HOUR = 60 * 60 * 1000;
 
-/** A run of `night` that started at hour `hour`: it finished, or it failed. */
 const ran = (hour: number, finished = true, flowName = "night"): RunSummary =>
 	runSummaryOf({
 		flowName,
@@ -26,7 +20,6 @@ const ran = (hour: number, finished = true, flowName = "night"): RunSummary =>
 		status: finished ? "finished" : "failed",
 	});
 
-/** A save at hour `hour` that changed one step. */
 const save = (hour: number): FlowRevisionItem => ({
 	id: `rev-${hour}`,
 	at: hour * HOUR,
@@ -45,7 +38,6 @@ const save = (hour: number): FlowRevisionItem => ({
 	},
 });
 
-/** The effect of a note whose first run started at hour `hour`. */
 const effect = (
 	runs: RunSummary[],
 	hour: number,
@@ -59,14 +51,11 @@ const effect = (
 describe("before and after one kept note", () => {
 	test("counts the runs from the first run that got the note on, against the 10 runs before it", () => {
 		const runs = [
-			// 12 runs before: only the last 10 count, and 5 of those finished.
 			...Array.from({ length: 12 }, (_, index) => ran(index, index >= 7)),
-			// The first run that got the note, and 3 more: 3 of 4 finished.
 			ran(20),
 			ran(21, false),
 			ran(22),
 			ran(23),
-			// A run of another flow, a test run and a run that still goes do not count.
 			ran(24, false, "week"),
 			{ ...ran(25, false), test: { pinned: [], skipped: [] } },
 			{ ...ran(26), status: "running" as const, endedAt: null },
@@ -93,7 +82,6 @@ describe("before and after one kept note", () => {
 			after: { runs: 3 },
 			verdict: "few",
 		});
-		// 3 on each side is enough.
 		expect(effect([...before, ran(10), ran(11), ran(12)], 10).verdict).not.toBe(
 			"few",
 		);
@@ -101,12 +89,9 @@ describe("before and after one kept note", () => {
 
 	test("says when a person changed the flow in the time of the runs it compares", () => {
 		const runs = [ran(5), ran(6), ran(7), ran(10), ran(11), ran(12)];
-		// Before the first run it compares: not in the window.
 		expect(effect(runs, 10, [save(4)]).flowChanged).toBe(false);
-		// Between the runs before, and since the note.
 		expect(effect(runs, 10, [save(6.5)]).flowChanged).toBe(true);
 		expect(effect(runs, 10, [save(11.5)]).flowChanged).toBe(true);
-		// A save that only moves steps on the canvas is no change.
 		const moved = {
 			...save(11.5),
 			changes: { ...save(1).changes, empty: true },

@@ -1,15 +1,7 @@
 import type { FlowInputDef, JsonValue } from "@nightshift/flows";
 
-/**
- * What the person entered per input of a flow, as text: JSON text for a
- * `json` input, `true` or `false` for a `boolean` one.
- */
 export type InputTexts = Record<string, string>;
 
-/**
- * Why the text of a `json` or `number` input is not valid, as a message
- * for the person, or null. Empty is fine: it takes the default.
- */
 export function inputProblem(
 	input: Pick<FlowInputDef, "type">,
 	text: string | undefined,
@@ -30,10 +22,6 @@ export function inputProblem(
 	}
 }
 
-/**
- * Whether the person may leave the input empty: it is not required, or it
- * has a default. A `boolean` input always has a value.
- */
 export function isOptional(
 	input: Pick<FlowInputDef, "type" | "required" | "default">,
 ): boolean {
@@ -42,7 +30,6 @@ export function isOptional(
 	);
 }
 
-/** Required inputs without a value and without a default. */
 export function missingInputs<T extends FlowInputDef>(
 	inputs: readonly T[],
 	values: InputTexts,
@@ -56,11 +43,6 @@ export function missingInputs<T extends FlowInputDef>(
 	);
 }
 
-/**
- * The inputs to start a run with, only the ones filled in: text as typed
- * (trimmed), a number, true or false, or parsed JSON. An empty one takes
- * its default. Check `inputProblem` first: JSON that is not valid throws.
- */
 export function filledInputs(
 	inputs: readonly FlowInputDef[],
 	values: InputTexts,

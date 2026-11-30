@@ -9,7 +9,6 @@ import {
 	scopeWords,
 } from "./scope";
 
-/** A flow with only what the scope words read: the nodes, their type, label and called flow. */
 function flow(
 	nodes: { id: string; type: string; label?: string; flow?: string }[],
 ): Flow {

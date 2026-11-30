@@ -1,5 +1,3 @@
-/** The words both apps show for a run: its cost, its tokens, how long ago, a step's outcome, and the time now that keeps them current. */
-
 export {
 	agoLabel,
 	compactCount,

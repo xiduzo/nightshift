@@ -18,7 +18,6 @@ import type { Env } from "@/shared/config";
 
 const DIST = join(import.meta.dir, "../dist");
 
-/** Starts the admin listener and the internal ingest listener. */
 export async function start(env: Env): Promise<void> {
 	const db = createInsights(env.DATABASE_URL);
 	await migrateInsights(db);

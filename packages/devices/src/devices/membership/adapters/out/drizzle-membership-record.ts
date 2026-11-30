@@ -51,10 +51,6 @@ function asBatch(item: BatchItem<"sqlite">): RowBatch {
 	return [item] as unknown as RowBatch;
 }
 
-/**
- * The record of this computer's membership of its home Host: one row
- * per merge (`space_merge`) and one per split (`space_split`).
- */
 export function drizzleMembershipRecord(db: Database): MembershipRecord {
 	async function unfinishedSplit(): Promise<SplitRow | null> {
 		const [row] = await db

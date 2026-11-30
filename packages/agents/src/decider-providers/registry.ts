@@ -1,9 +1,3 @@
-/**
- * The decider registry: one record per decider, every TanStack AI decider
- * adapter. A provider's package loads on its first call, not when Night
- * Shift starts: the model lists here are copies.
- */
-
 import { valueDeciderNameSchema } from "@nightshift/flows";
 import type { OLLAYA_EVALUATE_MODELS } from "@tanstack/ai-ollaya";
 import type { OPENAI_EVALUATE_MODELS } from "@tanstack/ai-openai";
@@ -33,10 +27,6 @@ import {
 	ollamaProblem,
 } from "./ollama";
 
-/*
- * The decision models each package knows. Copies, so the registry does not
- * load the packages: the types fail when a package's list changes.
- */
 const TYPESAFE_MODELS = [
 	"jev-latest",
 	"jev-1.13.0",
@@ -55,11 +45,6 @@ const OLLAYA_MODELS = [
 	"laya:multilingual",
 ] as const satisfies typeof OLLAYA_EVALUATE_MODELS;
 
-/**
- * The key and options of an OpenAI client: the vendor's API, or the
- * profile's address (an OpenJev `/v1/decisions`, for example). The SDK
- * wants a key, so an address without one gets a placeholder.
- */
 function openaiClient(
 	access: DeciderAccess,
 ): [string, { baseURL: string; defaultHeaders: Record<string, string> }?] {
@@ -71,7 +56,6 @@ function openaiClient(
 	];
 }
 
-/** The profile's Ollama, else the Device's (`ollamaAddress`), else Ollama's default. */
 function ollamaAt(
 	access: DeciderAccess,
 	context: DeciderContext,
@@ -81,28 +65,20 @@ function ollamaAt(
 	return { host: address.root, headers: withBearer(address.headers, apiKey) };
 }
 
-/** OpenJev's decision models. Any other id its server serves works too. */
 const OPENJEV_MODELS = ["openjev-latest", "laya-1.0", "verdict-1.4"] as const;
 
-/** The address an adapter needs: a decider without a default has one by now (`accessFor`). */
 function reached(access: DeciderAccess, label: string): AddressAccess {
 	if (!access.address) throw new Error(`${label} needs an address.`);
 	return { ...access.address, apiKey: access.apiKey };
 }
 
-/** The secret that holds the TypeSafe Jev key: the guided setup saves it there. */
 export const TYPESAFE_API_KEY = "TYPESAFE_API_KEY";
 
-/**
- * What the guided setup of a decider needs (Q22): the secret of the
- * TypeSafe Jev key, and the model a decider on this computer downloads.
- */
 export const DECIDER_SETUP = {
 	typesafeKey: TYPESAFE_API_KEY,
 	localModel: LOCAL_DECIDER_MODEL,
 } as const;
 
-/** Every TanStack AI decider adapter (the `evaluate` activity). */
 export const DECIDER_ADAPTERS: Record<DeciderName, DeciderAdapter> = {
 	typesafe: {
 		label: "TypeSafe Jev",
@@ -209,7 +185,6 @@ export const DECIDER_ADAPTERS: Record<DeciderName, DeciderAdapter> = {
 		models: OPENJEV_MODELS,
 		defaultModel: "openjev-latest",
 		apiKey: null,
-		// The Jev wire API at the profile's address: TypeSafe's own adapter.
 		create: async (model, access) => {
 			const { createTypesafeDecider } = await import("@tanstack/ai-typesafe");
 			const at = reached(access, "OpenJev");
@@ -226,7 +201,6 @@ export const DECIDER_ADAPTERS: Record<DeciderName, DeciderAdapter> = {
 		label: "OpenAI-compatible server",
 		pkg: "@tanstack/ai-openai",
 		models: [],
-		// Most servers answer with the model they run; name it on the profile.
 		defaultModel: "default",
 		apiKey: null,
 		create: (model, access) => {
@@ -249,7 +223,6 @@ export const DECIDER_ADAPTERS: Record<DeciderName, DeciderAdapter> = {
 	},
 };
 
-/** The flows package and this table must agree on who can make a value. */
 for (const name of valueDeciderNameSchema.options) {
 	if (DECIDER_ADAPTERS[name].value === undefined) {
 		throw new Error(
@@ -258,7 +231,6 @@ for (const name of valueDeciderNameSchema.options) {
 	}
 }
 
-/** What a decider without a text adapter answers a Value node. */
 export function cannotMakeValueMessage(name: DeciderName): string {
 	const labels = valueDeciderNameSchema.options.map(
 		(other) => DECIDER_ADAPTERS[other].label,
@@ -270,11 +242,6 @@ export function cannotMakeValueMessage(name: DeciderName): string {
 	return `${DECIDER_ADAPTERS[name].label} cannot make a value. Choose ${able}.`;
 }
 
-/**
- * The model a decider starts a node on when the node names none, from the
- * registry: what `Decider.defaultModel` answers for the TanStack decider and
- * the fake alike, so both sit at the same seam with the same values.
- */
 export function defaultDeciderModel(
 	name: DeciderName,
 	makes: "decision" | "value",

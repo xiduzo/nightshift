@@ -3,49 +3,28 @@ import { hasEnded } from "../runs";
 import type { ScheduleSummary } from "../schedules";
 import type { FlowListItem } from "./types";
 
-/**
- * One way a flow starts or continues besides a person: a schedule, a
- * webhook, a webhook that wakes its waiting runs (`signal`), or a
- * Subflow node in another flow.
- */
 export type FlowStart =
 	| { kind: "schedule"; schedule: ScheduleSummary }
 	| { kind: "webhook"; schedule: ScheduleSummary }
 	| { kind: "signal"; schedule: ScheduleSummary }
 	| { kind: "subflow"; caller: string };
 
-/** Why a flow needs a look, or null. */
 export type FlowProblem =
 	| { kind: "does-not-load" }
 	| { kind: "errors"; count: number }
 	| { kind: "last-run-failed" };
 
-/** A flow on the Flows page: what it is, what starts it, how its last runs went. */
 export type FlowOverview = {
 	flow: FlowListItem;
-	/**
-	 * Every way it starts besides you: its schedules and webhooks that are
-	 * on (the next start first), the paused ones, the webhooks that wake
-	 * its waiting runs, then the flows that run it.
-	 */
 	starts: FlowStart[];
-	/** Its schedules, in the order of `starts`: the ones that start it, then the ones that wake it. */
 	schedules: ScheduleSummary[];
-	/** Its last runs, newest first, and how many of the ended ones finished. */
 	lastRuns: FlowHealthRow["lastRuns"];
 	ended: number;
 	finished: number;
-	/** The newest report of its own runs, of any day. Null when none wrote one. */
 	report: NonNullable<FlowHealthRow["report"]> | null;
 	problem: FlowProblem | null;
 };
 
-/**
- * The project's flows for the Flows page, in the list's order, each with
- * its schedules, the flows that call it, its last runs and its newest
- * report (`flowHealth` of the dashboard). A flow without a health row
- * never ran.
- */
 export function flowOverviews(
 	flows: readonly FlowListItem[],
 	schedules: readonly ScheduleSummary[],
@@ -88,7 +67,6 @@ export function flowOverviews(
 	});
 }
 
-/** A webhook that starts no flow and sends a signal one of the flow's Waits waits for. */
 function wakes(schedule: ScheduleSummary, flow: FlowListItem): boolean {
 	return (
 		schedule.flow === undefined &&
@@ -97,11 +75,6 @@ function wakes(schedule: ScheduleSummary, flow: FlowListItem): boolean {
 	);
 }
 
-/**
- * The schedules no flow holds: one that names a flow the project lacks,
- * and a webhook whose signal no Wait waits for. The Flows page lists them
- * apart, so you can fix or remove them.
- */
 export function looseSchedules(
 	flows: readonly FlowListItem[],
 	schedules: readonly ScheduleSummary[],

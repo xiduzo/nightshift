@@ -15,13 +15,6 @@ import {
 	type WalkRef,
 } from "./space-archive";
 
-/**
- * The Space archive keeps and carries what a Replica keeps of a Space for
- * the others: in this Replica's own Space here, in a Space a Host keeps
- * through that Host. Run walk files keep their stamps. Knowledge content
- * goes by its hash.
- */
-
 const OWN = "own-space";
 const HOSTED = "hosted-space";
 
@@ -35,7 +28,6 @@ afterEach(async () => {
 
 const keyOf = (ref: ArchiveRef) => JSON.stringify(ref);
 
-/** The Host that keeps HOSTED, as the relay reaches it. OWN is this Replica's. */
 function memoryHost() {
 	const files = new Map<string, string | Uint8Array>();
 	const stamps = new Map<string, CopyStamp | undefined>();
@@ -112,7 +104,6 @@ describe("a run's walk files", () => {
 		for (const { ref, content, stamp } of walkOf(HOSTED)) {
 			expect(host.stampOf(ref)).toEqual(stamp);
 			expect(await archive.here.read(ref, known(ref))).toBeNull();
-			// Not here: the Host's copy.
 			expect(await archive.read(ref, known(ref))).toBe(content);
 		}
 	});
@@ -188,7 +179,6 @@ describe("a copy of a step's file", () => {
 	test("without a stamp, from a peer of an older version, is read as before", async () => {
 		const archive = createSpaceArchive(dataDir);
 		await archive.here.write({ ref: transcript, content: "s", stamp: ENDED });
-		// An older Walker puts the step again: its copy has no stamp.
 		await archive.here.write({ ref: transcript, content: "unstamped" });
 		expect(
 			await archive.here.read(transcript, { opening: 3, ended: true }),
@@ -214,8 +204,6 @@ describe("a copy of a step's file", () => {
 	});
 
 	test("written twice at once, in one process, is one of the two whole, with its own stamp", async () => {
-		// Two puts of the same step on a Host: a Walker's push, and the push
-		// again after its link came back.
 		const archive = createSpaceArchive(dataDir);
 		const big = (end: number) => `entry of end ${end}\n`.repeat(20_000);
 		for (let round = 0; round < 5; round++) {
@@ -233,7 +221,6 @@ describe("a copy of a step's file", () => {
 					archive.here.read(transcript, { opening: end, ended: true }),
 				),
 			);
-			// Exactly one end holds, whole.
 			expect([one, two].filter((c) => c !== null)).toHaveLength(1);
 			expect([big(1), big(2)]).toContain((one ?? two) as string);
 		}

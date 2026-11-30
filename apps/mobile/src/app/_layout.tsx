@@ -7,8 +7,6 @@ import { Platform } from "react-native";
 import { startPushHandling } from "@/features/notifications";
 import { AppShell } from "@/shared/shell";
 
-// Before any screen: iOS and Android start the app for a push in the
-// background, and its task must be defined by then.
 startPushHandling();
 
 export const unstable_settings = {
@@ -17,11 +15,6 @@ export const unstable_settings = {
 
 type Options = NonNullable<ComponentProps<typeof Stack.Screen>["options"]>;
 
-/**
- * A secondary view with its title in the native header. On iOS a sheet:
- * half the screen, or all of it. Android shows no header in a sheet, so
- * there it is a modal with a top app bar and a back arrow.
- */
 function sheet(title: string, detents: number[] = [0.6, 1]): Options {
 	return Platform.OS === "ios"
 		? {

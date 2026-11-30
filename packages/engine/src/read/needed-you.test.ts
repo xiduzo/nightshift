@@ -4,11 +4,6 @@ import { runEvents as log } from "../testing/run-events";
 import { neededYouOf } from "./needed-you";
 import { runFacts } from "./run-summary";
 
-/*
- * Needed you: only what a person did to a run counts. Each test builds a
- * log, folds it, and reads why the run needed a person.
- */
-
 const reasons = (b: ReturnType<typeof log>) =>
 	neededYouOf(b.state()).map(({ reason }) => reason);
 

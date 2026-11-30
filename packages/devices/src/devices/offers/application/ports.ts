@@ -7,23 +7,13 @@ import type {
 	SpaceOffer,
 } from "../domain/offers";
 
-/**
- * The driven ports of offers. Another slice or package fills each one
- * (`@filledBy`). Twins live in `adapters/out/in-memory-neighbours.ts`.
- * DeviceOffers is this slice's own: its adapters are in `adapters/out/`.
- */
-
-/** This computer's own Offers in its Device document. */
 export type DeviceOffers = {
 	list(nameOf: (profile: string) => string | null): DeviceOffer[];
 	set(entry: DeviceOfferEntry): Promise<void>;
 	remove(spaceId: string, profile: string): Promise<void>;
 };
 
-/**
- * The Offers published in Space documents, and the runs they stop.
- * @filledBy engine/wire
- */
+/** @filledBy engine/wire */
 export type SpaceOffers = {
 	list(spaceId: string): Promise<SpaceOffer[]>;
 	publish(
@@ -44,10 +34,7 @@ export type SpaceOffers = {
 	}): Promise<void>;
 };
 
-/**
- * Spaces, roles and names a Person sees when making Offers.
- * @filledBy auth
- */
+/** @filledBy auth */
 export type Memberships = {
 	spacesOf(
 		personId: string,
@@ -58,23 +45,13 @@ export type Memberships = {
 	personInSpace(spaceId: string, personId: string): Promise<string | null>;
 };
 
-/**
- * Agent Profiles on this computer.
- * @filledBy engine/settings
- */
+/** @filledBy engine/settings */
 export type Profiles = {
 	get(id: string): { id: string; name: string } | null;
-	/**
-	 * The profile when it is an agent profile, else null. Non-agent
-	 * profiles (Decision / Value) cannot be offered.
-	 */
 	agent(id: string): { id: string; name: string } | null;
 };
 
-/**
- * Paired Devices and home Persons, as Offers list Space Devices.
- * @filledBy devices/devices
- */
+/** @filledBy devices/devices */
 export type Registry = {
 	get(id: string): Promise<{
 		id: string;
@@ -87,18 +64,12 @@ export type Registry = {
 	homePersons(): Promise<string[]>;
 };
 
-/**
- * Which Host keeps a Space (null when this computer keeps it).
- * @filledBy devices/links
- */
+/** @filledBy devices/links */
 export type HostSpaces = {
 	hostOf(spaceId: string): Promise<string | null>;
 };
 
-/**
- * Runs and projects of a Space, as the Offers page lists them.
- * @filledBy engine/wire
- */
+/** @filledBy engine/wire */
 export type SpaceReads = {
 	listRuns(spaceId: string): Promise<
 		{
@@ -124,10 +95,7 @@ export type SpaceReads = {
 	memberName(spaceId: string, personId: string): Promise<string | null>;
 };
 
-/**
- * Aborts calls running here under a withdrawn Offer.
- * @filledBy devices/wire
- */
+/** @filledBy devices/wire */
 export type OfferAbort = {
 	withdrawn(spaceId: string, profile: string): void;
 };

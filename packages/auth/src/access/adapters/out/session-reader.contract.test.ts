@@ -3,11 +3,6 @@ import { betterAuthSessionReader } from "./better-auth-session-reader";
 import { inMemorySessionReader } from "./in-memory-session-reader";
 import { sessionReaderContract } from "./session-reader.contract";
 
-/**
- * The contract of `SessionReader`, on both adapters. The real side runs on
- * Better Auth over a fresh database.
- */
-
 sessionReaderContract("in memory", async () => {
 	const sessionReader = inMemorySessionReader();
 	return {

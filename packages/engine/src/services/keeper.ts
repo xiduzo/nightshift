@@ -18,48 +18,20 @@ import {
 } from "../log";
 import { readServiceLog } from "./log";
 
-/**
- * The services of the runs this computer walks (ADR 9): a process that a
- * Service node starts on its step's Device and that runs on in the
- * background while later steps work.
- *
- * - `bringUp` starts the service (`Device.exec` with `pid`, which the
- *   engine does not wait for) and tries its probe every `everySeconds`
- *   until it says ready, up to `timeoutMinutes`. A service that ends with
- *   a code other than 0 before it is ready failed. One that ends with 0
- *   (`docker compose up -d`) leaves the rest to the probe. What the
- *   service prints goes to its log file, on the computer that walks the
- *   run.
- * - `stop` stops services: with the node's `stop` command when it has
- *   one, then by ending the process group. A service this keeper did not
- *   start (the daemon restarted since) is stopped on its Device by its
- *   process id, only when the process there started when the log says
- *   (`startedAt`): an id the system gave again is left alone.
- *
- * The keeper writes no log events: its callers do (`ServiceStarted`,
- * `ServiceStopped`).
- */
 export type ServiceKeeper = ServiceRunner;
 
-/** How long a `stop` command may take before the engine ends the group. */
 const STOP_COMMAND_MS = 2 * 60_000;
-/** After the stop: how long the stream of the process may take to close. */
 const STOP_WAIT_MS = 5_000;
-/** One probe may take this long. */
 const PROBE_MS = 10_000;
-/** Where the output goes that nobody reads. */
 const DEV_NULL = "/dev/null";
 
-/** A process this keeper started, by run, scope and node. */
 type Running = {
 	device: Device;
 	cwd: string;
 	spec: ServiceSpec;
 	logPath: string;
 	controller: AbortController;
-	/** Set once the process ended: its code, or null when it did not exit normally. */
 	exit: { code: number | null; reason: string | null } | null;
-	/** The stream of the process ended. */
 	closed: Promise<void>;
 };
 
@@ -68,7 +40,6 @@ const keyOf = (runId: string, scope: Scope | null, nodeId: string) =>
 
 export function createServiceKeeper(deps: {
 	now(): number;
-	/** How long one second of `everySeconds` and `timeoutMinutes` lasts. 1 000 in production. */
 	secondMs?: number;
 	fetch?: typeof fetch;
 }): ServiceKeeper {
@@ -79,7 +50,6 @@ export function createServiceKeeper(deps: {
 	async function bringUp(input: BringUp): Promise<BroughtUp> {
 		const key = keyOf(input.runId, input.scope, input.nodeId);
 		const before = running.get(key);
-		// A loop visits the node again: the old process goes first.
 		if (before) await stopRunning(key, before);
 		const started = launch(input);
 		running.set(key, started.process);
@@ -135,7 +105,6 @@ export function createServiceKeeper(deps: {
 		}
 	}
 
-	/** Starts the process; `pid` settles when it runs or when it could not start. */
 	function launch(input: BringUp): {
 		process: Running;
 		pid: Promise<number | null>;
@@ -195,14 +164,12 @@ export function createServiceKeeper(deps: {
 			} finally {
 				closeSync(log);
 				process.exit ??= { code: null, reason: null };
-				// A Device that does not say the id: no process to stop by id.
 				settlePid(null);
 			}
 		})();
 		return { process, pid };
 	}
 
-	/** One try of the probe. */
 	async function probe(
 		input: BringUp,
 	): Promise<
@@ -244,7 +211,6 @@ export function createServiceKeeper(deps: {
 				? { secrets: input.spec.secrets }
 				: {}),
 			outputFile: true,
-			// The probe's output is not the service's: only its last line counts.
 			logPath: DEV_NULL,
 			signal,
 			onOutput: () => {},
@@ -273,7 +239,6 @@ export function createServiceKeeper(deps: {
 		}
 	}
 
-	/** The stop command, when the node has one, then the process group. */
 	async function stopRunning(key: string, process: Running): Promise<void> {
 		if (running.get(key) === process) running.delete(key);
 		try {
@@ -286,7 +251,6 @@ export function createServiceKeeper(deps: {
 		}
 	}
 
-	/** Runs the node's `stop` command on the service's Device; its output goes to the service's log. */
 	async function stopCommand(
 		device: Device,
 		at: { cwd: string; spec: ServiceSpec; logPath: string },
@@ -305,7 +269,6 @@ export function createServiceKeeper(deps: {
 		});
 	}
 
-	/** A service another daemon started: its stop command, then its process group by id. */
 	async function stopRecorded(
 		service: ServiceHold,
 		device: Device,
@@ -358,13 +321,6 @@ export function createServiceKeeper(deps: {
 	};
 }
 
-/**
- * Ends the process group `NS_SERVICE_PID` on its Device: SIGTERM, then
- * SIGKILL. Only when the process with that id started at
- * `NS_SERVICE_STARTED` (`ps -o lstart=`): after a reboot the id may be
- * another process's. With no start time known it does nothing. No `--`
- * before the group: dash, the `sh` of Debian and Ubuntu, refuses it.
- */
 const KILL_GROUP = [
 	'p="$NS_SERVICE_PID"',
 	'[ -n "$NS_SERVICE_STARTED" ] || exit 0',
@@ -377,7 +333,6 @@ const KILL_GROUP = [
 	"exit 0",
 ].join("\n");
 
-/** When the process `pid` started on the Device, as `ps -o lstart=` says, or null. */
 async function processStart(
 	device: Device,
 	cwd: string,
@@ -406,7 +361,6 @@ function delay(ms: number): Promise<void> {
 	return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Waits `ms`, or less when the signal aborts. */
 function pause(ms: number, signal: AbortSignal): Promise<void> {
 	return new Promise((resolve) => {
 		if (signal.aborted) return resolve();

@@ -1,11 +1,5 @@
 import type { WorkRelay } from "../../../contract";
 
-/**
- * The work relays of a step that no Device can take: each call answers
- * with why. The starter words match `NO_STARTER` of offers.
- */
-
-/** A work relay that reaches nobody. */
 export const UNREACHABLE: WorkRelay = {
 	async *call() {
 		yield {
@@ -17,7 +11,6 @@ export const UNREACHABLE: WorkRelay = {
 	online: () => false,
 };
 
-/** A run with no starter: nothing is sent, and every call is refused here. */
 export const NO_STARTER_RELAY: WorkRelay = {
 	async *call() {
 		yield {

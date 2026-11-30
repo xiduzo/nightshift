@@ -1,19 +1,11 @@
 import type { RunStatus, RunSummary } from "@nightshift/client";
 
-/** One tap on Retry or Resume, as the mutation cache keeps it. */
 export type RetrySend = {
 	runId: string;
 	status: "idle" | "pending" | "success" | "error";
-	/** When the tap went, epoch ms. */
 	submittedAt: number;
 };
 
-/**
- * What the row of a run that stopped shows after a tap on Retry or
- * Resume: on its way ("sending"), taken by Night Shift ("sent"), or its
- * buttons again (null). The buttons come back when the tap failed, or
- * when the run stopped again after it.
- */
 export function retryState(
 	run: Pick<RunSummary, "id" | "endedAt">,
 	sends: readonly RetrySend[],
@@ -30,7 +22,6 @@ export function retryState(
 	return null;
 }
 
-/** The button of a run that stopped: Retry a run that failed, Resume one that stopped. */
 export function retryLabel(status: RunStatus): "Retry" | "Resume" {
 	return status === "failed" ? "Retry" : "Resume";
 }

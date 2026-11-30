@@ -9,8 +9,6 @@ import { listProjectSecrets } from "./list-project-secrets";
 
 const ADA: PersonActor = { personId: "ada", door: "session" };
 
-/** The use case listProjectSecrets, on in-memory adapters. */
-
 const PROJECT = { spaceId: "space-1", projectId: "app" };
 
 describe("listProjectSecrets", () => {
@@ -45,7 +43,6 @@ describe("listProjectSecrets", () => {
 
 test("every Member of the Space may, whatever the role, and nobody else", async () => {
 	const access = inMemoryAccess();
-	// The other ports are not there: a use of one before the check fails.
 	const act = listProjectSecrets({ access } as never);
 	expect(
 		await access.whoMay("space-1", (actor) =>

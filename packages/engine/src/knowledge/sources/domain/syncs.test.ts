@@ -7,8 +7,6 @@ import {
 	sourceNamed,
 } from "./syncs";
 
-/** The pure rules of the sources: the sentences a person reads, and what a role allows. */
-
 describe("the sentences", () => {
 	test("a schedule is this computer's owner's to change", () => {
 		expect(OWNER_ONLY).toBe(

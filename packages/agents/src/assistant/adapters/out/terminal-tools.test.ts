@@ -34,7 +34,6 @@ const flow: Flow = flowSchema.parse({
 	edges: [],
 });
 
-/** Night Shift in memory: two projects, flows saved in a map. */
 function fakePort(
 	overrides: Partial<TerminalPort> = {},
 ): TerminalPort & { saved: Record<string, ProjectFlowMap> } {
@@ -549,7 +548,6 @@ describe("the run tools of nightshift mcp", () => {
 		expect(text).toContain("## The report of the run");
 		expect(text).not.toContain("Only the start");
 
-		// A long report: the start, and the link to the End step.
 		const long = await connect(
 			reportOf({ text: `${"word ".repeat(2_000)}\nthe end`, cut: true }),
 			{ project: "p1" },
@@ -563,7 +561,6 @@ describe("the run tools of nightshift mcp", () => {
 			"(Night Shift kept the first 64 KB of this report.)",
 		);
 
-		// Only the excerpt was at hand.
 		const partial = await connect(
 			reportOf({ text: "## What is new", partial: true }),
 			{ project: "p1" },

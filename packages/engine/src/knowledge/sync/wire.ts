@@ -31,73 +31,38 @@ import { removeSourceFolder } from "./application/remove-source-folder";
 import { retryPendingFolders } from "./application/retry-pending-folders";
 import type { KnowledgeFolderLocks } from "./domain/folder-locks";
 
-/**
- * The wiring of knowledge/sync: the one place that builds its real adapters
- * and binds each use case to its ports.
- */
-
-/** What the knowledge gives knowledge/sync: the ports another part fills, and what the real adapters stand on. */
 export type SyncDeps = {
 	db: Database;
-	/** This Replica's synced documents: the knowledge documents are some of them. Default: its own over `db`. */
 	documents?: SyncedDocuments;
-	/** The knowledge folders on this computer (`files`). */
 	folders: Pick<KnowledgeFolders, "folder" | "known" | "scan">;
-	/** The content by hash: here, and at the Space's Host. */
 	archive: ContentArchive;
-	/** The turns and the holds of each folder. One set per process: they must outlive a reload. */
 	locks: KnowledgeFolderLocks;
-	/** This Device: it signs the entries it writes. */
 	deviceId: string;
-	/** The Hosts of the Spaces. Without it, a reconcile waits for no Host. */
 	hosts?: SpaceHosts;
-	/** What hears of each reconcile. */
 	listener?: ReconcileListener;
-	/** Where the size of each knowledge document goes, once a day. */
 	usage?: MeasureNotes;
-	/** The clock. Default `now`. */
 	now?: () => number;
 };
 
-/**
- * What the knowledge knows about a Project's Space. The merge, the reader
- * and the learnings ask the same questions.
- */
 export type SpaceStatus = {
-	/** The Space of a Project. Null for a Project this Replica does not have. */
 	spaceOf(projectId: string): Promise<string | null>;
-	/** Whether a Space has Members besides one Person: it is not a personal Space. */
 	isShared(spaceId: string): Promise<boolean>;
 };
 
-/** A project's knowledge, as each Device keeps it in step with the Space. */
 export type KnowledgeReconciler = {
-	/** Brings the folder and the document in step (`reconcileFolder`). */
 	reconcile(projectId: string): Promise<void>;
-	/** A step that gets the folder starts (`holdFolder`). */
 	startStep(projectId: string): Promise<KnowledgeStepHold>;
-	/** A reconcile that never fails, and none while a step writes the folder. */
 	reconcileUnlessHeld(projectId: string): Promise<unknown>;
-	/** Removes a folder of the knowledge for every Device (`removeSourceFolder`). Returns how many files. */
 	removeFolder(projectId: string, folder: string): Promise<number>;
-	/** Moves a Project's knowledge after a Space move (`moveProjectKnowledge`). */
 	move(project: MoveProjectKnowledge): Promise<void>;
-	/** Reconciles every folder on this computer. */
 	reconcileAll(): Promise<void>;
-	/** Reconciles the folders whose content waits for the Host. */
 	retryPending(): Promise<void>;
 };
 
-/** The sync of the projects' knowledge with the Space, bound to its ports. */
 export type KnowledgeSync = {
 	documents: KnowledgeDocuments;
 	status: SpaceStatus;
 	reconciler: KnowledgeReconciler;
-	/**
-	 * Starts the timers: every folder a moment after this, each minute the
-	 * ones whose content waits, once a day the collection (only with
-	 * `keeps`) and the measure. Returns what stops them.
-	 */
 	startTimers(options: {
 		keeps?: (spaceId: string) => Promise<boolean>;
 		times?: Partial<KnowledgeTimes>;
@@ -113,7 +78,6 @@ export function wireSync(deps: SyncDeps): KnowledgeSync {
 	});
 	const spaces = drizzleProjectSpaces(deps.db);
 	const { archive, locks } = deps;
-	/** The projects whose content waits for the Host. */
 	const pending = new Set<string>();
 
 	const reconcileOne = reconcileFolder({

@@ -3,8 +3,6 @@ import { noteId } from "../../../contract";
 import { inMemoryLearningsPorts } from "../adapters/out/in-memory-neighbours";
 import { listKnownLearnings } from "./list-known-learnings";
 
-/** The use case listKnownLearnings, on in-memory adapters. */
-
 describe("listKnownLearnings", () => {
 	test("gives the waiting notes newest first, and the kept ones with their ids, and asks no Host", async () => {
 		const ports = inMemoryLearningsPorts();

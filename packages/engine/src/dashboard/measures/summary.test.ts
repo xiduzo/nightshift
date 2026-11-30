@@ -4,11 +4,6 @@ import type { RunSummary } from "../../read";
 import { NO_METRICS } from "../adapters/out/in-memory-neighbours";
 import { type DashboardScope, summarizeDashboard } from "./domain/summary";
 
-/**
- * The dashboard's numbers, from runs built for each test. The clock is UTC
- * and stands at 15:00, so today started fifteen hours ago.
- */
-
 const HOUR = 60 * 60 * 1000;
 const NOW = parseInstant("2026-10-21T15:00:00Z");
 const TODAY = parseInstant("2026-10-21T00:00:00Z");
@@ -109,13 +104,11 @@ describe("what a Flow health row counts", () => {
 					createdAt: NOW - 2 * HOUR,
 					endedAt: NOW - HOUR,
 				}),
-				// Asked no agent, or with a cost that is not known: not in the cost.
 				aRun({ status: "finished", costCalls: 0, endedAt: NOW }),
 				aRun({ status: "finished", costUsd: 70, costMissing: 2, endedAt: NOW }),
 				aRun({ status: "failed", costUsd: 5 }),
 				aRun({ status: "interrupted", costUsd: 0 }),
 				aRun({ status: "stopped", costUsd: 0.5 }),
-				// Not ended: in the runs only.
 				aRun({ status: "running", costUsd: 8 }),
 				aRun({ status: "sleeping", costUsd: 8 }),
 				aRun({ flowName: "other", costUsd: 100 }),
@@ -158,7 +151,6 @@ describe("what a Flow health row counts", () => {
 		).flowHealth?.rows[0];
 		expect(row?.tokenUse).toMatchObject({ min: 101, max: 12_345, count: 2 });
 		expect(row?.unfinished.tokens).toBe(99);
-		// A run as a subflow reports no tokens of its own: the spreads would differ.
 		const called = summarize(
 			[
 				aRun({ costUsd: 1, ...tokens(100, 1) }),
@@ -199,7 +191,6 @@ describe("what a Flow health row counts", () => {
 		const runs = [
 			aRun({ createdAt: start }),
 			aRun({ createdAt: start - HOUR }),
-			// Its own start counts, not that of the run that called it.
 			aRun({
 				flowName: "deploy",
 				createdAt: start - HOUR / 2,
@@ -257,7 +248,6 @@ describe("what a Flow health row counts", () => {
 
 describe("the latest day", () => {
 	test("is a day from midnight to midnight on the reader's clock", () => {
-		// 23:30 and 00:30 UTC, the night into 21 October.
 		const runs = [
 			aRun({ id: "late", createdAt: TODAY - HOUR / 2 }),
 			aRun({ id: "early", createdAt: TODAY + HOUR / 2 }),
@@ -265,7 +255,6 @@ describe("the latest day", () => {
 		expect(summarize(runs).lastNight?.latest.map((run) => run.id)).toEqual([
 			"early",
 		]);
-		// In Amsterdam (UTC+2) both are on 21 October, which began at 22:00 UTC.
 		const inAmsterdam = summarizeDashboard(runs, {
 			now: NOW,
 			timeZone: "Europe/Amsterdam",
@@ -385,7 +374,6 @@ describe("the project dashboard", () => {
 					id: `r${index}`,
 					flowName: "night",
 					status: index % 2 === 0 ? "finished" : "failed",
-					// One a day, the newest first; most older than 7 days.
 					createdAt: NOW - HOUR - index * DAY,
 				}),
 			),
@@ -401,7 +389,6 @@ describe("the project dashboard", () => {
 });
 
 describe("the latest reports", () => {
-	/** A run that ended at an End node that wrote a report. */
 	const reported = (
 		id: string,
 		fields: Partial<RunSummary> & { endedAt: number },
@@ -480,7 +467,6 @@ describe("the latest reports", () => {
 	test("the first day of a range counts whole, on the reader's clock", () => {
 		const onDay = (id: string, createdAt: number) =>
 			reported(id, { flowName: id, createdAt, endedAt: TODAY + HOUR });
-		// 22:30 UTC, half past midnight in Amsterdam: the first of 7 days there.
 		const runs = [
 			onDay("eve", TODAY - 6 * DAY - HOUR - HOUR / 2),
 			onDay("first", TODAY - 6 * DAY),
@@ -501,8 +487,6 @@ describe("the latest reports", () => {
 	});
 
 	test("the days of a range reach over a clock change, a day of 25 hours", () => {
-		// Amsterdam leaves summer time on 25 October 2026. Seven days before
-		// the end of the 27th begin at midnight of the 21st, in summer time.
 		const now = parseInstant("2026-10-27T10:00:00Z");
 		const started = (id: string, at: string) =>
 			reported(id, {
@@ -650,7 +634,6 @@ describe("the latest reports", () => {
 });
 
 describe("test runs", () => {
-	/** A run started from the editor with a pinned node (ADR 27). */
 	const tried = (fields: Partial<RunSummary> = {}): RunSummary =>
 		aRun({ test: { pinned: ["fetch"], skipped: [] }, ...fields });
 	const gate = {
@@ -743,7 +726,6 @@ describe("test runs", () => {
 			tried({ id: "eve", costUsd: 2, createdAt: TODAY - DAY + 2 * HOUR }),
 			tried({ id: "try", costUsd: 4, createdAt: TODAY + HOUR }),
 		]).lastNight;
-		// That day keeps its own test runs in the list.
 		expect(day?.latest.map((run) => run.id)).toEqual(["eve", "work"]);
 	});
 
@@ -777,7 +759,6 @@ describe("the watch over the flows", () => {
 				failed(2, { projectId: "p2", flowName: "sweep" }),
 				failed(3, { projectId: "p2", flowName: "sweep" }),
 				finished(4, { projectId: "p2", flowName: "quiet" }),
-				// A quick run has no flow, and a test run is a try.
 				failed(1, { flowName: null }),
 				failed(1, { flowName: "tried", test: { pinned: [], skipped: [] } }),
 			],

@@ -112,7 +112,6 @@ describe("the suggestion prompts", () => {
 					by: "model",
 					prompt: "Pick from {{plan.data.choices}}.",
 					output: { type: "object" },
-					// A person picks from choices: a model does not use them.
 					choices: { from: "{{plan.data.stale}}", field: "pick" },
 				},
 			],
@@ -135,7 +134,6 @@ describe("the suggestion prompts", () => {
 	});
 
 	test("leave out what only the canvas needs: one field needs no layout", () => {
-		// The guide's examples after the task have positions of their own.
 		const full = suggestionPrompt(request());
 		const prompt = full.slice(0, full.indexOf("# Your task"));
 		expect(prompt).not.toContain('"position"');
@@ -233,7 +231,6 @@ describe("checkSuggestion", () => {
 		const report = { summary: "x", data: { text: "Plan {{sub.sumary}}." } };
 		const checked = (place: FlowPlace) =>
 			checkSuggestion(request({ flow: calling }), report, place);
-		// While the project's flows are not known, a Call's outputs are not either.
 		expect("suggestion" in checked({})).toBe(true);
 		const result = checked({ flows: { child }, name: "fix" });
 		expect("problems" in result && result.problems.join(" ")).toContain(
@@ -293,7 +290,6 @@ describe("checkSuggestion", () => {
 					],
 					variables: [
 						{ name: "plan_text", type: "text" },
-						// Declared already: left out.
 						{ name: "tries", type: "number" },
 					],
 				},

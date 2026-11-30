@@ -11,12 +11,6 @@ import { router } from "expo-router";
 import { useHostQueries, useSignedIn } from "@/features/access";
 import { type Nudge, problemCopy } from "./schedule-words";
 
-/**
- * Pause tonight, Resume tonight and Run now of one schedule. A pause
- * shows at once in the schedule list. Run now opens the run it started,
- * after it closes the sheet it was in. `copy` says what happened when a
- * nudge did not work.
- */
 export function useScheduleNudges(
 	projectId: string,
 	schedule: ScheduleSummary,
@@ -43,7 +37,6 @@ export function useScheduleNudges(
 		host.orpc.schedules.runNow.mutationOptions({
 			onSuccess: (run) => {
 				runActed(run.id);
-				// Close a sheet, then follow the run on the main screens.
 				if (router.canDismiss()) router.dismiss();
 				router.push({ pathname: "/runs/[runId]", params: { runId: run.id } });
 			},
@@ -51,7 +44,6 @@ export function useScheduleNudges(
 	);
 
 	const input = { projectId, scheduleId: schedule.id };
-	// One message at a time: a new nudge clears the error of another.
 	const only = (nudge: Nudge) => {
 		if (nudge !== "pause") pause.reset();
 		if (nudge !== "resume") resume.reset();

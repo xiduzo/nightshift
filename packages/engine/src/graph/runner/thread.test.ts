@@ -26,12 +26,6 @@ import {
 	type RunGraph,
 } from "./thread";
 
-/**
- * The Thread module: the stream loop the runner and the node tests share
- * (`driveGraph`), how a drive's outcome maps to `RunEnded` (`endingOf`),
- * the fence around a drive, and where a thread is (`state`).
- */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -131,8 +125,6 @@ describe("driveGraph", () => {
 		const h = await startRun(sandbox, flowOf([agent("worker", "Build it")]), {
 			harness: scripted.harness,
 		});
-		// The drive waits in the step's opening, after StepStarted; the stop
-		// comes then, and the step goes on to start its session.
 		const opening = Promise.withResolvers<void>();
 		let waiting = false;
 		const { recorders } = h.ctx;
@@ -223,11 +215,9 @@ describe("endingOf", () => {
 				},
 				interrupts: [],
 			},
-			// A step of the node failed the run: its end names the node.
 			{ status: "failed", reason: "boom", endReason: "_OTHER", node: "a" },
 		],
 		[
-			// A checkpoint parked without a code: no cause, and no throw.
 			"a park without a code, whatever its words",
 			{
 				kind: "parked",

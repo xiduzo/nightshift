@@ -1,5 +1,3 @@
-// The panels that float over the canvas: the title card, the bars, the dock, the issues, the chat and the inspector.
-
 import type { callersOf, Flow, FlowIssue } from "@nightshift/flows";
 import { Button } from "@nightshift/ui/components/button";
 import { cn } from "@nightshift/ui/lib/utils";
@@ -24,11 +22,6 @@ import type { selectedInspector } from "./selected-inspector";
 import type { EditingSession, Selection } from "./session";
 import type { useNodeSamples } from "./use-node-samples";
 
-/**
- * What floats over the canvas: the title card, the proposal, revision or
- * test run bar, the dock, the issues, the drop frame, the chat and the
- * inspector. Hidden while a Subflow is on view.
- */
 export function EditorPanels({
 	subflows,
 	projectId,
@@ -100,7 +93,6 @@ export function EditorPanels({
 				callers={callers}
 				settingsOpen={settingsOpen && selection === null}
 				onToggleSettings={() => {
-					// With a node selected, the button shows the settings.
 					setSettingsOpen((open) => selection !== null || !open);
 					session.select(null);
 				}}
@@ -176,12 +168,10 @@ export function EditorPanels({
 					onClose={closeInspector}
 					className={cn(
 						"absolute top-3 right-3 bottom-3 w-[min(400px,calc(100%-1.5rem))]",
-						// Beside the chat on a wide screen, over it on a narrow one.
 						chat.open && "lg:right-[calc(380px+1.5rem)]",
 					)}
 				>
 					<FlowAssistantContext.Provider value={assistant}>
-						{/* An undo or a redo starts the fields again from the draft. */}
 						<div key={`${selectionKey(selection)}#${revision}`}>
 							<NodeSamplesContext.Provider value={samples}>
 								<TestMarksContext.Provider value={testMarks}>

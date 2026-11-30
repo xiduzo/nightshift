@@ -9,13 +9,6 @@ import {
 	timestamp,
 } from "drizzle-orm/pg-core";
 
-/**
- * One accepted usage event. `country` comes from the caller
- * (CF-IPCountry). This table has no IP column.
- *
- * The typed columns are the fields every event shares. `attributes`
- * holds the rest, already checked against the usage-event schema.
- */
 export const usageEvent = pgTable(
 	"usage_event",
 	{

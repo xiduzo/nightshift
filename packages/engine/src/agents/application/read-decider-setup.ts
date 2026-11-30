@@ -23,10 +23,6 @@ export type ReadDeciderSetupPorts = {
 	typesafeKey: string;
 };
 
-/**
- * Says which decider new Decision nodes start on, and how a setup goes.
- * Only the owner of this computer may (`computerAccess.openComputer`).
- */
 export const readDeciderSetup =
 	(ports: ReadDeciderSetupPorts) =>
 	async (

@@ -13,7 +13,6 @@ import type {
 } from "./transcript-items";
 import type { TranscriptState } from "./transcript-state";
 
-/** The Gate that opened last: the one a gate-resolved entry answers. */
 function lastGateOpen(items: TranscriptItem[]): GateOpenItem | undefined {
 	for (let at = items.length - 1; at >= 0; at--) {
 		const item = items[at];
@@ -22,11 +21,6 @@ function lastGateOpen(items: TranscriptItem[]): GateOpenItem | undefined {
 	return undefined;
 }
 
-/**
- * Folds the entries of one step into its items, in the order they came.
- * `applyEntries` (`transcript.ts`) calls it per step. The comment there
- * says what each kind of step gets.
- */
 export function applyStepEntries(
 	state: TranscriptState,
 	entries: TranscriptEntry[],
@@ -79,7 +73,6 @@ export function applyStepEntries(
 	const changes = lastWorktreeChanges(entries) ?? state.changes;
 	for (const entry of entries) {
 		const event = entry.event;
-		// Not part of what the step said or ran: it changes no item.
 		if (
 			event.type === "worktree-snapshot" ||
 			event.type === "worktree-changes"
@@ -92,7 +85,6 @@ export function applyStepEntries(
 		const startedAt = lastAt ?? entry.at;
 		lastAt = entry.at;
 
-		// Anything after a thought ends it.
 		const thoughtKey =
 			event.type === "thinking"
 				? `thinking:${entry.sessionId}:${event.messageId}`
@@ -102,7 +94,6 @@ export function applyStepEntries(
 		}
 		openThought = thoughtKey;
 
-		// A subagent's work goes inside the call that started it.
 		if (
 			"parentToolCallId" in event &&
 			event.parentToolCallId &&
@@ -174,7 +165,6 @@ export function applyStepEntries(
 					...item,
 					result: event.content,
 					endedAt: entry.at,
-					// Older transcripts have no flag: their calls show as done.
 					...(event.isError ? { failed: true } : {}),
 				}));
 				break;
@@ -453,7 +443,6 @@ export function applyStepEntries(
 				});
 				break;
 			case "tool-call":
-				// A Tool node's call reads as one tool row, like an agent's.
 				push({
 					...base,
 					kind: "tool",

@@ -12,7 +12,6 @@ import {
 	takenSecretSchema,
 } from "./secrets";
 
-/** The procedures of `hostContract.secrets`. */
 export const personalSecretProcedures = {
 	list: sync
 		.route({
@@ -45,13 +44,6 @@ export const personalSecretProcedures = {
 		})
 		.input(z.object({ name: secretNameSchema }))
 		.output(described(z.void())),
-	/**
-	 * Asks another Device of the key's Person, paired here as its Home
-	 * Host, to move a secret saved there (ADR 13, decision 7). That
-	 * Device reads its own value and moves it: the value never passes
-	 * through the Device that asks. Refused while that Device is offline,
-	 * or when its version cannot do it.
-	 */
 	moveOnDevice: sync
 		.route({
 			summary:
@@ -67,7 +59,6 @@ export const personalSecretProcedures = {
 		.output(described(z.void())),
 };
 
-/** The procedures of `hostContract.projectSecrets`. */
 export const projectSecretProcedures = {
 	list: sync
 		.route({
@@ -83,7 +74,6 @@ export const projectSecretProcedures = {
 		})
 		.input(
 			stepRunSchema.extend({
-				/** Without: every value of the project, to take out of the step's output. */
 				names: z.array(secretNameSchema).max(200).optional(),
 			}),
 		)
@@ -110,7 +100,6 @@ export const projectSecretProcedures = {
 		.output(described(takenSecretSchema)),
 };
 
-/** The procedures of `hostContract.spaceSecrets`. */
 export const spaceSecretProcedures = {
 	list: sync
 		.route({

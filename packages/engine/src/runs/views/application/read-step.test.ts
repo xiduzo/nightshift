@@ -4,8 +4,6 @@ import { NIGHT_SHIFT } from "../../../contract";
 import { viewsPorts } from "../test-support";
 import { readStep } from "./read-step";
 
-/** One step of a run for an actor, over a database in memory. */
-
 const SPACE = "space-1";
 const ADA = { personId: "person-ada", door: "session" as const };
 

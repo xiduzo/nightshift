@@ -2,11 +2,6 @@ import { describe, expect, test } from "bun:test";
 import type { Placement } from "../../../contract";
 import { defaultOf, markDefault, placeOf, usable } from "./start-place";
 
-/**
- * Who walks a run and its Run's Device, for every start (ADR 1,
- * decisions 9 and 10), and the default a screen preselects.
- */
-
 const HERE = "this-computer";
 const here: Placement = { deviceId: HERE, name: "Here", thisDevice: true };
 const laptop: Placement = {
@@ -79,7 +74,6 @@ describe("the Devices a person chooses from", () => {
 			{ ...hostOfKim, thisDevice: true, lastRun: true },
 			{ ...laptop, default: true },
 		]);
-		// When it is all there is, it is the first.
 		expect(defaultOf([hostOfKim])).toEqual(hostOfKim);
 		expect(defaultOf([])).toBeNull();
 	});

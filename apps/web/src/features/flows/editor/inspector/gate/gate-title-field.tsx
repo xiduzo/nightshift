@@ -1,11 +1,6 @@
 import { type Flow, GATE_TITLE_MAX } from "@nightshift/flows";
 import { TemplateField } from "../template";
 
-/**
- * The short title of a Gate or an Ask: one line, the heading in the
- * inbox. Empty: the field goes, and the question's first paragraph is
- * the heading.
- */
 export function GateTitleField({
 	id,
 	flow,

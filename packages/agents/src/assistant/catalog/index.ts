@@ -1,7 +1,3 @@
-/**
- * Prompt catalog and pure assistant rules shared by chat and tools.
- */
-
 export { bareToolName } from "./domain/activity";
 export {
 	toolAnnotations,

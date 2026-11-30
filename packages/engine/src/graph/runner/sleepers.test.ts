@@ -25,12 +25,6 @@ import { closeOpenWork, openWork } from "./open-work";
 import { openThread, type ThreadState } from "./thread";
 import { createSleeps, planWake } from "./wake";
 
-/**
- * Steps sleep, alone or on two branches. The daemon dies before a write, in the
- * sleep or in a wake, so the log and the thread disagree. The run goes on by
- * itself, and each step ends well once. The clock is the test's.
- */
-
 const at = { x: 0, y: 0 };
 const T0 = 1_800_000_000_000;
 const RESET: Record<string, number> = { a: T0 + 100_000, b: T0 + 200_000 };
@@ -39,7 +33,6 @@ let sandbox: Sandbox;
 let quiet: ReturnType<typeof spyOn>;
 beforeAll(async () => {
 	sandbox = await createSandbox();
-	// A dying daemon logs what it could not write; that is the point here.
 	quiet = spyOn(console, "error").mockImplementation(() => {});
 });
 afterAll(async () => {
@@ -75,7 +68,6 @@ const SHAPES = {
 	"one Agent": flowOf([a]),
 };
 
-/** Walks a flow, and kills the daemon before the `crash`-th write. Returns the number of writes. */
 async function walk(name: keyof typeof SHAPES, crash: number) {
 	let now = T0;
 	const owners = new Map<string, string>();
@@ -134,7 +126,6 @@ async function walk(name: keyof typeof SHAPES, crash: number) {
 	}
 	let runner = daemon();
 	const state = async () => foldRun(await h.events());
-	/** The run once no drive holds it. A new daemon takes it when its daemon died. */
 	const still = async () => {
 		await waitFor(() => !runner.isActive(h.runId));
 		if (!died) return;
@@ -178,7 +169,6 @@ async function walk(name: keyof typeof SHAPES, crash: number) {
 	const steps = deriveSteps(run);
 	return {
 		status: run.status,
-		// Each node of a branch ends well once, and no step stays open.
 		passed: steps
 			.filter((s) => s.outcome === "pass" || s.outcome === "done")
 			.map((s) => s.nodeId)
@@ -189,7 +179,6 @@ async function walk(name: keyof typeof SHAPES, crash: number) {
 	};
 }
 
-/** Each shape, its first write in a sleep, and the number of its writes. The last one is `RunEnded`. */
 const WALKS = [
 	["two Agents", 16, 62],
 	["an Agent and a Wait", 11, 56],
@@ -257,8 +246,6 @@ test("a Gate beside a sleeper: the answer goes on at once while the sleeper slee
 			});
 		await answer();
 		await still();
-		// The Agent goes on with the answer at once: the sleeper beside it
-		// is held, and sleeps on.
 		expect(
 			harness.calls.filter((call) => call.prompt === "The red one."),
 		).toHaveLength(1);
@@ -266,7 +253,6 @@ test("a Gate beside a sleeper: the answer goes on at once while the sleeper slee
 		await expect(answer()).rejects.toThrow(
 			"This Gate has its answer. The run continues with it.",
 		);
-		// A new daemon: recovery keeps the sleeper.
 		await runner.release();
 		runner = testRunner(h, { overdueSweepMs: 3_600_000 });
 		const open = openWork(await state(), { kind: "interrupted" });
@@ -311,7 +297,6 @@ for (const [where, before] of [
 				thread.ctx.log = {
 					...log,
 					append: async (input, rows) => {
-						// The Agent that was answered opens its step again: dead.
 						if (died || input.type === before) {
 							died = true;
 							throw new Error("the daemon died");
@@ -321,7 +306,6 @@ for (const [where, before] of [
 				};
 				const put = thread.saver.put.bind(thread.saver);
 				thread.saver.put = async (...args) => {
-					// The first checkpoint after the answer: its writes are saved.
 					if (died || (before === "checkpoint" && answered)) {
 						died = true;
 						throw new Error("the daemon died");
@@ -367,9 +351,7 @@ for (const [where, before] of [
 				{ kind: "interrupted", reason: "Night Shift stopped." },
 			);
 			runner.restore(h.runId, await state());
-			// The log still waits at the Gate, beside the sleeper.
 			expect((await state()).status).toBe("waiting");
-			// The thread had the first answer: it goes on with it.
 			await answer("The blue one.").catch((error: Error) => {
 				expect(error.message).toBe(
 					"This Gate has its answer. The run continues with it.",
@@ -437,7 +419,6 @@ test("a second answer to an answered ask, while another branch waits at its Gate
 		await still();
 		await answer("a", "For a.");
 		await still();
-		// a went on at once with its answer: its Gate is gone.
 		await expect(answer("a", "Again for a.")).rejects.toThrow(
 			"This Gate does not wait anymore.",
 		);
@@ -521,7 +502,6 @@ for (const [saved, order] of [
 				};
 				const putWrites = thread.saver.putWrites.bind(thread.saver);
 				thread.saver.putWrites = async (...args) => {
-					// The writes after both asked: `saved` of them land.
 					if (died || (gates === 2 && writes++ >= saved)) {
 						died = true;
 						throw new Error("the daemon died");
@@ -623,7 +603,6 @@ test("two branches ask, the daemon dies as b's Gate opens, and b is answered fir
 				append: async (input, rows) => {
 					if (died) throw new Error("the daemon died");
 					const written = await log.append(input, rows);
-					// b's Gate is in the log; its task saves nothing more.
 					const b = [...(await log.state(h.runId)).steps.values()].find(
 						(step) => step.nodeId === "b",
 					);
@@ -675,8 +654,6 @@ test("two branches ask, the daemon dies as b's Gate opens, and b is answered fir
 			"a",
 			"b",
 		]);
-		// The thread goes on to b's Gate first, and b's Agent continues its
-		// session instead: its Gate closes with no answer.
 		await expect(answer("b", "For b.")).rejects.toThrow(
 			"This Gate does not wait anymore.",
 		);
@@ -691,7 +668,6 @@ test("two branches ask, the daemon dies as b's Gate opens, and b is answered fir
 	}
 });
 
-/** A log where `a` sleeps until 400 and `b`, which slept later, until 800. */
 const both = () =>
 	runEvents()
 		.runStarted()
@@ -717,7 +693,6 @@ const WOKEN = { kind: "wake", early: false };
 test("a wake moves the step that wakes, and each interrupt whose step the log does not hold asleep", () => {
 	const plan = (log: ReturnType<typeof both>, thread: ThreadState) =>
 		planWake(log.state(), thread, { early: false }, 900);
-	// The other sleeper keeps its wait.
 	expect(plan(both(), sits("a", "b"))).toMatchObject({
 		step: { id: "a" },
 		entry: { kind: "resume", each: { "i-a": WOKEN } },
@@ -726,7 +701,6 @@ test("a wake moves the step that wakes, and each interrupt whose step the log do
 		step: { id: "b" },
 		entry: { each: { "i-a": WOKEN, "i-b": WOKEN } },
 	});
-	// The thread does not hold the wait: its task runs again.
 	expect(plan(both(), sits("b"))).toMatchObject({
 		step: { id: "a" },
 		entry: { kind: "continue" },

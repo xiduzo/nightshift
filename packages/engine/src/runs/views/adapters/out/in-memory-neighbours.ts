@@ -1,18 +1,10 @@
 import { type Actor, personOf } from "../../../../contract";
 import type { PrivatePaths } from "../../application/ports";
 
-/**
- * The private paths in memory: a test says which Person owns which Device
- * (`own`). A Person sees the worktree path of a run only on a Device they
- * own. Night Shift sees every path. It records each Space and actor it
- * was asked for.
- */
 export function inMemoryPrivatePaths() {
 	const owners = new Map<string, string>();
 	const twin = {
-		/** Each ask, in order. */
 		asked: [] as { spaceId: string; actor: Actor }[],
-		/** The Person who owns the Device. */
 		own(deviceId: string, personId: string) {
 			owners.set(deviceId, personId);
 		},

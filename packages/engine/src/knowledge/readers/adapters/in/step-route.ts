@@ -1,14 +1,6 @@
 import { PAGE_READ_HEADER } from "@nightshift/flows";
 import type { ReaderRoute } from "./reader-endpoint";
 
-/**
- * The step's reader as a route of the listener (`reader-endpoint.ts`): each
- * request of the step under its path (`read`, `links`, `map`) becomes one
- * call of the step's reader, and its answer becomes the response the Web
- * pages kit reads. The wire hands it the reader that `openStepReader` gave.
- */
-
-/** The step's reader, as `openStepReader` gives it. */
 type StepReader = {
 	read(
 		url: string,

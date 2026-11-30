@@ -23,11 +23,6 @@ import { formatRelative, useNow } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
 import { deviceMutations } from "./queries";
 
-/**
- * One of your phones on the Host of the Space: the Night Shift app signed
- * in there as you. It reads and answers. It runs nothing, so it is the
- * Host's, not a computer of the Space.
- */
 export function PhoneDetail({
 	phone,
 	hostName,

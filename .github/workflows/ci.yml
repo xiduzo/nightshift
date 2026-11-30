@@ -86,6 +86,11 @@ jobs:
       - name: Clock
         run: bun scripts/check-time.ts
 
+      # A source file has no comment (scripts/check-comments.ts). The debt
+      # list only gets shorter.
+      - name: Comments
+        run: bun scripts/check-comments.ts
+
       # File size, folder size, barrel width and the peer ports: each has a
       # debt list that only gets shorter (scripts/check-budgets.ts).
       - name: Budgets

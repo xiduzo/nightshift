@@ -10,12 +10,10 @@ import type { ProjectFlowMap } from "@nightshift/flows";
 const count = (n: number, one: string, many: string) =>
 	`${n} ${n === 1 ? one : many}`;
 
-/** The line under the heading of the page: what the notes are for, and the limit. */
 export function limitLine(notesPerStep: number): string {
 	return `Agents get these notes before each step: at most ${notesPerStep}, the closest first.`;
 }
 
-/** Who kept or told a note, and on which day: "Told by Ada on 2026-11-16". Empty when its file says neither. */
 export function keptByLine(note: {
 	by: string | null;
 	how: "told" | "kept" | null;
@@ -28,10 +26,6 @@ export function keptByLine(note: {
 		.join(" ");
 }
 
-/**
- * How many steps got a note in the last 30 days. Empty for a doubted note
- * that no step got: its doubt says why.
- */
 export function givenLine(note: Pick<KeptNote, "given" | "doubt">): string {
 	if (note.given === 0) {
 		return note.doubt === null ? "No step got it in the last 30 days" : "";
@@ -39,10 +33,6 @@ export function givenLine(note: Pick<KeptNote, "given" | "doubt">): string {
 	return `${count(note.given, "step", "steps")} got it in the last 30 days`;
 }
 
-/**
- * What the runs of one flow did before and since a kept note: counts, and
- * no verdict. With fewer than 3 runs on a side it says so.
- */
 export function effectLine(effect: KeptNote["effects"][number]): string {
 	const { flow, before, after } = effect;
 	return effect.verdict === "few"
@@ -50,14 +40,12 @@ export function effectLine(effect: KeptNote["effects"][number]): string {
 		: `${flow}: ${after.finished} of ${after.runs} runs finished since this note. Before: ${before.finished} of ${before.runs}.`;
 }
 
-/** The mark on a comparison when a person also changed the flow in its time, and why it matters. */
 export const FLOW_CHANGED = {
 	badge: "Flow changed too",
 	reason:
 		"You changed this flow in the same time. The difference can come from that change.",
 };
 
-/** Why to look at a kept note again: a short name for a Badge, and one sentence. */
 export function doubtWords(
 	note: Pick<KeptNote, "doubt" | "scope">,
 	flows: ProjectFlowMap | undefined,
@@ -83,7 +71,6 @@ export function doubtWords(
 	}
 }
 
-/** Who retired a note, on which day, and whether a newer note took its place. */
 export function retiredLine(note: {
 	retiredBy: string | null;
 	retiredDay: string | null;
@@ -99,10 +86,8 @@ export function retiredLine(note: {
 	return note.replaced ? `${retired} · A newer note took its place` : retired;
 }
 
-/** The notes that apply to one place, under the words for that place. */
 export type KeptGroup<T> = { key: string; title: string; notes: T[] };
 
-/** The project first, then each flow before its steps, the flows by name. */
 function placeOrder(scope: NoteScope): [number, string, number, string] {
 	switch (scope.kind) {
 		case "project":
@@ -114,10 +99,6 @@ function placeOrder(scope: NoteScope): [number, string, number, string] {
 	}
 }
 
-/**
- * The notes grouped by where they apply: the whole project first, then
- * each flow with its steps after it. The notes keep their order in a group.
- */
 export function keptGroups<T extends { scope: NoteScope }>(
 	notes: readonly T[],
 	flows: ProjectFlowMap | undefined,

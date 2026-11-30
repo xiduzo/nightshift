@@ -29,52 +29,8 @@ import { type AnySQLiteColumn, alias } from "drizzle-orm/sqlite-core";
 import { personFieldTypes } from "../../../log";
 import type { RowMove } from "../../domain/move";
 
-/**
- * The rows of Projects that move from one Space to another, as the
- * statements of one `db.batch`: every row lands in the new Space, or none
- * does. A caller adds what it owns of the same move (the Space's members,
- * the notifications) to the same batch.
- *
- * What moves with a Project: its row, its Clones, its runs with their
- * steps, Agent sessions and events, the facts of no run that name it
- * (`ProjectAdded`, a schedule's `ScheduleFired`, a webhook), its kept
- * variables, what its Since last run nodes saw (`node_memory`), and what
- * the answers of Night Shift's own agents about it cost (`answer_cost`).
- * A moved answer cost goes to the Host of its new Space as a new row
- * there: it loses the number and the receipt of the Host it came from.
- * The Space document and the flow documents are Yjs documents, not rows:
- * the caller changes those after the batch.
- *
- * - `projectMap` names each Project to move, by its id in `from`, with
- *   its id in `to`: its own, or the id of the Project of `to` with the
- *   same remote (`project_remote_idx` holds one Project per remote on a
- *   Replica). A Project that maps onto another one gives it its Clones,
- *   runs, events, kept variables and memory, and its own row goes. A kept
- *   variable or a remembered key that both have keeps the latest write. The Project of `to`
- *   gets a row when this Replica has none yet.
- * - `personMap` gives a Person of `from` their id in `to`: the runs'
- *   `started_by`, and each field of a moved event that names a Person
- *   (`PERSON_FIELDS`), take it.
- * - `walkerId`: this computer. Its moved events take the numbers after
- *   its latest event that does not move, in their order. A cursor of the
- *   exchange counts a Walker's events per Space, so the events then come
- *   after every cursor of `to` and reach its Host. Without it, the numbers
- *   stay: a move between two Spaces this Replica keeps.
- * - `runsOf`: only the runs this Walker walks move, with their steps,
- *   Agent sessions and events. The others stay in `from` as they are: a
- *   Device that leaves its Home Host takes the runs it walked, and the
- *   Host keeps all. Every Project then keeps its id (`projectMap` maps
- *   each one onto itself), so the runs that stay still name it. Of the
- *   answer costs, only this computer's own answers move.
- */
-/** The statements of one move, in the order they must run. */
 export type SpaceMoveBatch = [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]];
 
-/**
- * The statements that move the Projects' rows from `from` to `to`. Reads
- * the Projects first, and throws when one is not in `from`, or maps onto
- * a Project of another Space or of another remote.
- */
 export async function spaceMoveBatch(
 	db: Database,
 	move: RowMove,
@@ -91,7 +47,6 @@ export async function spaceMoveBatch(
 	if (move.runsOf !== undefined && merged.length > 0) {
 		throw new Error("A move of one Walker's runs keeps every Project's id.");
 	}
-	/** The runs of the moved Projects in `from` that move. */
 	const ofMovedProjects = and(
 		eq(run.spaceId, from),
 		inArray(run.projectId, sources),
@@ -138,7 +93,6 @@ export async function spaceMoveBatch(
 	}
 
 	const movedRuns = db.select({ id: run.id }).from(run).where(ofMovedProjects);
-	/** The events that move, of `e`: never null, also for a row without a run. */
 	const moving = (e: {
 		spaceId: AnySQLiteColumn;
 		runId: AnySQLiteColumn;
@@ -158,8 +112,6 @@ export async function spaceMoveBatch(
 
 	const statements: BatchItem<"sqlite">[] = [];
 
-	// A Project of `to` this Replica lacks gets its row first, without the
-	// remote its source still holds: the moved rows point at it.
 	const added = new Set<string>();
 	for (const [source, target] of merged) {
 		const row = rows.get(source);
@@ -183,9 +135,6 @@ export async function spaceMoveBatch(
 
 	if (move.walkerId !== undefined) {
 		const walker = move.walkerId;
-		// First each moved event its place among them, below zero, so no
-		// number meets one in use; then the numbers after the latest one
-		// that stays.
 		statements.push(
 			db
 				.update(event)
@@ -278,7 +227,6 @@ export async function spaceMoveBatch(
 
 	const otherClone = alias(clone, "other_clone");
 	const otherKept = alias(keptVariable, "other_kept");
-	/** Another kept variable of `projectId` with the same flow and name as the row being changed. */
 	const sameKept = (projectId: string, newer: boolean) =>
 		exists(
 			db
@@ -296,7 +244,6 @@ export async function spaceMoveBatch(
 				),
 		);
 	const otherMemory = alias(nodeMemory, "other_memory");
-	/** Another remembered key of `projectId` with the same flow, node, scope and key as the row being changed. */
 	const sameMemory = (projectId: string, newer: boolean) =>
 		exists(
 			db
@@ -317,7 +264,6 @@ export async function spaceMoveBatch(
 		);
 	for (const [source, target] of merged) {
 		statements.push(
-			// A Device keeps one Clone of a Project: the one `to` knows stays.
 			db
 				.delete(clone)
 				.where(
@@ -336,7 +282,6 @@ export async function spaceMoveBatch(
 				.update(clone)
 				.set({ spaceId: to, projectId: target })
 				.where(eq(clone.projectId, source)),
-			// The latest write of a kept variable wins; on a tie, `to`'s.
 			db
 				.delete(keptVariable)
 				.where(and(eq(keptVariable.projectId, target), sameKept(source, true))),
@@ -349,7 +294,6 @@ export async function spaceMoveBatch(
 				.update(keptVariable)
 				.set({ spaceId: to, projectId: target })
 				.where(eq(keptVariable.projectId, source)),
-			// The same for what a Since last run node saw, key by key.
 			db
 				.delete(nodeMemory)
 				.where(and(eq(nodeMemory.projectId, target), sameMemory(source, true))),
@@ -386,8 +330,6 @@ export async function spaceMoveBatch(
 				),
 		);
 	}
-	// What the answers about a moved Project cost. A Person of `from` takes
-	// their id in `to`. The Host of `to` has none of them yet.
 	statements.push(
 		db
 			.update(answerCost)

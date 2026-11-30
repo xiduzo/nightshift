@@ -1,12 +1,6 @@
 import { type AgentHarnessName, isCustomHarness } from "@nightshift/flows";
 import { UNREADABLE_REQUEST, type WorkCall } from "../../../contract";
 
-/**
- * The input of a call as this computer takes it from a Walker: only the
- * fields the call declares. Each list below names every field of its
- * type, so a new field has a place here before the types allow it.
- */
-
 type Session = Extract<WorkCall, { kind: "session" }>["input"];
 export type OfferedInput = Extract<Session, { offered: unknown }>;
 type Resolved = Exclude<Session, { offered: unknown }>;
@@ -15,14 +9,8 @@ type Input<K extends WorkCall["kind"]> = Extract<
 	{ kind: K; input: unknown }
 >["input"];
 
-/** Every field of `T`: the Walker decides it, or this computer does. */
 type Fields<T> = Record<keyof Required<T>, "walker" | "device">;
 
-/**
- * A session under an Offer. The step is the Walker's: its folder, prompt,
- * report, files, knowledge and limits. The profile is its owner's
- * (`offeredSession`), so no field of a profile is here.
- */
 const OFFERED_FIELDS = {
 	cwd: "walker",
 	prompt: "walker",
@@ -35,14 +23,11 @@ const OFFERED_FIELDS = {
 	knowledgeAt: "walker",
 	maxTurns: "walker",
 	maxBudgetUsd: "walker",
-	// The profile it names, read by the admission.
 	offered: "device",
-	// Set by the admission, and by `serveWork`.
 	underOffer: "device",
 	run: "device",
 } as const satisfies Fields<OfferedInput>;
 
-/** A session of the owner's own run: the Walker resolved the profile. */
 const SESSION_FIELDS = {
 	cwd: "walker",
 	prompt: "walker",
@@ -61,7 +46,6 @@ const SESSION_FIELDS = {
 	effort: "walker",
 	clis: "walker",
 	connections: "walker",
-	// A Walker's only narrows.
 	underOffer: "walker",
 	run: "device",
 } as const satisfies Fields<Resolved>;
@@ -96,7 +80,6 @@ const REQUEST_FIELDS = {
 	run: "device",
 } as const satisfies Fields<Input<"request">>;
 
-/** The fields a Walker decides in `F`. */
 type WalkerField<F> = {
 	[K in keyof F]: F[K] extends "walker" ? K : never;
 }[keyof F];
@@ -114,12 +97,10 @@ function fromWalker<T extends object, F extends Fields<T>>(
 	return taken as Pick<T, WalkerField<F> & keyof T>;
 }
 
-/** What the Walker decides of a session under an Offer. */
 export function offeredInput(input: OfferedInput) {
 	return fromWalker(input, OFFERED_FIELDS);
 }
 
-/** The call of the owner's own run with only the fields it declares. */
 export function declaredCall(call: WorkCall): WorkCall {
 	switch (call.kind) {
 		case "session":
@@ -137,13 +118,6 @@ export function declaredCall(call: WorkCall): WorkCall {
 	}
 }
 
-/**
- * Why a session on `harness` cannot start from this input, or null when
- * it can. The session it continues is named by its id, which is text. A
- * built-in harness takes it as an argument, so it is never an option: a
- * custom agent makes its own ids, and gets them as data. The turn
- * limit is a positive whole number, and the budget is not negative.
- */
 export function sessionRefusal(
 	input: Pick<OfferedInput, "resumeSessionId" | "maxTurns" | "maxBudgetUsd">,
 	harness: AgentHarnessName,

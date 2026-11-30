@@ -4,7 +4,6 @@ import { atLocal } from "@nightshift/client/testing";
 import { problemCopy, shownPaused } from "./schedule-words";
 
 const HOUR = 60 * 60 * 1000;
-// Noon on a weekday, on this clock: the next hours stay on the same day.
 const NOW = atLocal(2026, 9, 28, 12, 0);
 
 const schedule = (

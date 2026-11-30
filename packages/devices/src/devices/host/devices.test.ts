@@ -5,7 +5,6 @@ import { RPCHandler } from "@orpc/server/fetch";
 import { type HostClient, hostContract, type PhoneView } from "../../contract";
 import { createDevices } from "./adapters/in/devices-page";
 
-/** This computer's Devices, with a link to one Host that lists `phones`, and a clock. */
 function devicesWith(listed: PhoneView[]) {
 	let phones = listed;
 	const calls = { phones: 0, removes: 0 };

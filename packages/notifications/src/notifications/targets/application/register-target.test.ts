@@ -3,8 +3,6 @@ import type { RegisterTarget } from "../domain/push-targets";
 import { targetsPorts } from "../test-support";
 import { registerTarget } from "./register-target";
 
-/** The use case registerTarget, over a database in memory. */
-
 const phone = (endpoint = "ExponentPushToken[shared]"): RegisterTarget => ({
 	kind: "expo",
 	name: "Team phone",
@@ -54,7 +52,6 @@ describe("registerTarget", () => {
 			screen: phone(),
 			sessionId: "ada-phone",
 		});
-		// Ada signed out while the phone was offline; Bob signs in on it.
 		const bobs = await register({
 			personId: "bob",
 			screen: phone(),

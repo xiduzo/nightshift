@@ -2,9 +2,6 @@ import { type Git, systemGit } from "../../../../git";
 import { normaliseRemote } from "../../../keep";
 import type { CloneOrigins } from "../../application/ports";
 
-/**
- * `CloneOrigins` over git on this computer. `wireCopies` builds it.
- */
 export function gitCloneOrigins(git: Git = systemGit()): CloneOrigins {
 	return {
 		async match(path, remote) {

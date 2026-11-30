@@ -26,16 +26,10 @@ import { TemplateField } from "../template";
 
 type Source = "value" | "expression";
 
-/** Whether the write reads a template (`value`) or a JSONata expression. */
 function sourceOf(write: VariableWrite): Source {
 	return write.expression !== undefined ? "expression" : "value";
 }
 
-/**
- * Set variables: the node's writes to the flow's variables, applied in
- * order when its step ends. Each takes a template or an expression, and
- * the outcomes it writes on (none picked: every outcome).
- */
 export function VariableWritesSection({
 	flow,
 	node,
@@ -96,7 +90,6 @@ export function VariableWritesSection({
 						>
 							{writes.map((write, index) => (
 								<WriteRow
-									// Writes have no ids; the row follows its place in the list.
 									key={index}
 									id={`${id}-${index}`}
 									flow={flow}
@@ -160,7 +153,6 @@ function WriteRow({
 	const outcomes = nodeOutcomes(node);
 	const position = `write ${index + 1}`;
 
-	/** Moves the text to the other source, so switching keeps what you wrote. */
 	const switchTo = (next: Source) =>
 		onChange(({ value: _value, expression: _expression, ...rest }) =>
 			next === "expression"

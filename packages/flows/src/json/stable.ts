@@ -1,6 +1,5 @@
 import { isRecord } from "./record";
 
-/** JSON with the keys of every object sorted: two equal values give one text. */
 export function stableJson(value: unknown): string {
 	return (
 		JSON.stringify(value, (_key, inner: unknown) =>

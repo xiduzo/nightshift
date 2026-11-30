@@ -8,7 +8,6 @@ import {
 	offersNothingOr,
 } from "./offers";
 
-/** The refusal of a call whose run names no starter. */
 export const NO_STARTER =
 	"Night Shift does not know who started this run. Start it again to run its steps.";
 
@@ -16,17 +15,6 @@ type Named = { name: string };
 
 type RunNamed = { id: string; projectId: string };
 
-/**
- * What the admission asks of one call of another Person's run: whether an
- * Offer allows it, where it works, and an offered session as this computer
- * runs it. Pure: `admitOfferedCall` holds the checks
- * that read this computer.
- */
-
-/**
- * The snapshot calls of a Device. `deviceFor` has them only when this
- * computer has them, and its admitted path always does.
- */
 export function snapshotsOf<S, C>(
 	device: Named & { snapshotWorktree?: S; worktreeChanges?: C },
 ): { snapshotWorktree: S; worktreeChanges: C } {
@@ -37,10 +25,6 @@ export function snapshotsOf<S, C>(
 	return { snapshotWorktree, worktreeChanges };
 }
 
-/**
- * The run folder call of a Device. `deviceFor` has it only when this
- * computer has it, and its admitted path always does.
- */
 export function runFoldersOf<R>(device: Named & { runFolder?: R }): {
 	runFolder: R;
 } {
@@ -49,7 +33,6 @@ export function runFoldersOf<R>(device: Named & { runFolder?: R }): {
 	return { runFolder };
 }
 
-/** The calls that work in the project's Clone, or its run folder; a model or a tool needs none. */
 export const NEEDS_CLONE: ReadonlySet<WorkCall["kind"]> = new Set([
 	"worktree",
 	"restoreWorktree",
@@ -64,7 +47,6 @@ export const NEEDS_CLONE: ReadonlySet<WorkCall["kind"]> = new Set([
 	"readFile",
 ]);
 
-/** The calls that work with git: a project without a folder has none (ADR 22). */
 export const GIT_CALLS: ReadonlySet<WorkCall["kind"]> = new Set([
 	"worktree",
 	"restoreWorktree",
@@ -75,11 +57,6 @@ export const GIT_CALLS: ReadonlySet<WorkCall["kind"]> = new Set([
 	"worktreeChanges",
 ]);
 
-/**
- * The folder a call works in, or null for a call that names none. A new
- * kind of call says here which it is. The folder is as the Walker sent
- * it: `worksIn` says whether it is one.
- */
 export function folderNamed(call: WorkCall): { cwd: unknown } | null {
 	switch (call.kind) {
 		case "session":
@@ -104,20 +81,16 @@ export function folderNamed(call: WorkCall): { cwd: unknown } | null {
 	}
 }
 
-/** Whether `cwd` is the run's own folder. */
 export function worksIn(folder: string | null, cwd: unknown): boolean {
 	return folder !== null && cwd === folder;
 }
 
-/** A run's id as its start makes it: a UUID in lower case. */
 const RUN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-/** Whether this is the id of a run: its folders here get their names from it. */
 export function isRunId(runId: string): boolean {
 	return RUN_ID.test(runId);
 }
 
-/** The run and the project a call names, beside those of its request. */
 function idsNamed(call: WorkCall): {
 	run?: RunNamed;
 	branch?: { name: string };
@@ -142,7 +115,6 @@ function idsNamed(call: WorkCall): {
 				files: call.input.artifacts,
 				knowledge: [call.input.knowledge],
 			};
-		// A step's own `run` is the request's: `serveWork` sets it.
 		case "capabilities":
 		case "itemBranch":
 		case "snapshotWorktree":
@@ -156,11 +128,6 @@ function idsNamed(call: WorkCall): {
 	}
 }
 
-/**
- * Why a call does not work for the run and the project of its request, or
- * null when it does: the run it adds a folder for, the run whose branch it
- * hands on, the run it keeps files of, the project whose knowledge it reads.
- */
 export function foreignIds(
 	call: WorkCall,
 	own: Pick<WorkRequest, "runId" | "projectId"> & { branch: string | null },
@@ -180,17 +147,6 @@ export function foreignIds(
 	return null;
 }
 
-/**
- * The check of one call of another Person's run, given this computer's
- * Offers in force into the run's Space: an offered session of one of
- * them, or the run's own folder work (its worktree, its item
- * branches, the Hand-off of its work to and from it, the snapshots that
- * tell what a step changed in it, the report file the run wrote there).
- * Anything
- * else is refused: a command, a tool, the decider, a session it did not
- * offer, and its capabilities (private to its owner). Null when it serves
- * the call.
- */
 export function offeredCallRefusal(
 	call: WorkCall,
 	deviceName: string,
@@ -221,13 +177,6 @@ export function offeredCallRefusal(
 	}
 }
 
-/**
- * An offered session as this computer runs it: its profile as its owner
- * set it (harness, model, effort, CLI tools, connections), and the
- * permission mode the node asks for, else the profile's, never wider than
- * the Offer's cap. From the Walker it takes only what the step declares
- * (`OFFERED_FIELDS`).
- */
 export function offeredSession(
 	input: OfferedInput,
 	profile: AgentProfileSettings,
@@ -235,8 +184,6 @@ export function offeredSession(
 ) {
 	return {
 		...offeredInput(input),
-		// Another Person's step: the engine's Secret scope rule reads it
-		// (ADR 13, decision 5).
 		underOffer: true as const,
 		harness: profile.harness,
 		model: profile.model,

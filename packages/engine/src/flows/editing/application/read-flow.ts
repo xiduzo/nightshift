@@ -10,10 +10,6 @@ export type ReadFlowPorts = {
 	flows: Pick<ProjectFlows, "flows">;
 };
 
-/**
- * One flow of a project of the Space, with its problems.
- * A Member of the Space may, whatever the role (`access.openSpace`).
- */
 export const readFlow =
 	(ports: ReadFlowPorts) =>
 	async (

@@ -4,21 +4,12 @@ import type { Database } from "@nightshift/db";
 import { type DeviceDocument, refreshDeviceFacts } from "@nightshift/engine";
 import { HARNESS_BIN, type SettingsStore } from "@nightshift/engine/settings";
 
-/** How often this computer reports its facts again. */
 const FACTS_EVERY_MS = 10 * 60_000;
 
-/**
- * The facts this computer reports in its document (its name, where each
- * harness CLI and each program is): written at start and every ten
- * minutes after, in the background (listing the programs reads every PATH
- * directory). Returns the timer: the daemon replaces it on a `bun --hot`
- * reload.
- */
 export function reportDeviceFacts(deps: {
 	db: Database;
 	document: DeviceDocument;
 	deviceId: string;
-	/** This computer's Device name. */
 	name: string;
 	settings: Pick<SettingsStore, "current">;
 }): Timer {

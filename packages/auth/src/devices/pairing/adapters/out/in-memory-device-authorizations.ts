@@ -2,13 +2,11 @@ import { Refusal } from "@nightshift/refusal";
 import type { DeviceAuthorizations } from "../../application/ports";
 import { NOT_YOURS } from "../../domain/pairing";
 
-/** A pairing code as the twin keeps it. */
 type CodeRecord = {
 	deviceCode: string;
 	userCode: string;
 	deviceId: string;
 	status: "pending" | "approved" | "denied" | "used";
-	/** The Person who reviewed it first. */
 	heldBy: string | null;
 };
 
@@ -17,11 +15,6 @@ const NO_DEVICE = new Refusal(
 	"No device waits with this code. Check the code and try again.",
 );
 
-/**
- * `DeviceAuthorizations` in memory. `personOf` tells who the headers carry
- * (null: no session). The codes are in `codes`, the plugin's session
- * tokens in `tokens`.
- */
 export function inMemoryDeviceAuthorizations(
 	personOf: (headers: Headers) => string | null = (headers) =>
 		headers.get("x-person"),

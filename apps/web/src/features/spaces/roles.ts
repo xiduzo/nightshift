@@ -1,6 +1,5 @@
 import type { SpaceRole } from "@/shared/api";
 
-/** What each role in a Space may do, in the words the Members page uses. */
 const ROLES: Record<SpaceRole, { label: string; description: string }> = {
 	owner: {
 		label: "Owner",
@@ -20,10 +19,8 @@ const ROLES: Record<SpaceRole, { label: string; description: string }> = {
 	},
 };
 
-/** The roles a person can invite with, most rights first. */
 export const INVITE_ROLES = ["admin", "member", "viewer"] as const;
 
-/** Every role, most rights first. */
 export const ALL_ROLES = ["owner", ...INVITE_ROLES] as const;
 
 export function roleLabel(

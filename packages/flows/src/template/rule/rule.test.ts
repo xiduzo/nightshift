@@ -55,7 +55,6 @@ describe("ruleContext", () => {
 	});
 });
 
-/** The same values, without an input that shadows the node `check`. */
 const plain: TemplateContext = {
 	...context,
 	inputs: { mode: "fast", limits: { max: 3 } },
@@ -235,7 +234,6 @@ describe("ruleProblem and ruleNames", () => {
 
 describe("a rule that reads through its root", () => {
 	test("$$ is the rule's values everywhere, $ only at the top", async () => {
-		// What the walk below must follow: JSONata's own reading.
 		expect(await evaluateRule("$$.build.data.tests_passed", context)).toBe(
 			true,
 		);
@@ -243,7 +241,6 @@ describe("a rule that reads through its root", () => {
 		expect(
 			await evaluateRule('[1, 2][$$.build.outcome = "pass"]', context),
 		).toEqual([1, 2]);
-		// In a filter, `$` is the value it tests.
 		expect(await evaluateRule('[{ "mode": 1 }][$.mode = 1]', context)).toEqual({
 			mode: 1,
 		});
@@ -300,7 +297,6 @@ describe("a name a rule reads inside a filter", () => {
 	};
 
 	test("JSONata reads it as a key of each item: only $$ reads the rule's value", async () => {
-		// What ruleItemRefs must find: the form that silently reads nothing.
 		expect(
 			await evaluateRule("scout.data.tasks[p > vars.limit]", listed),
 		).toBeUndefined();
@@ -310,7 +306,6 @@ describe("a name a rule reads inside a filter", () => {
 		expect(
 			await evaluateRule("scout.data.tasks[p > $$.vars.limit]", listed),
 		).toEqual({ p: 3 });
-		// A function's body reads the rule's values where it was written.
 		expect(
 			await evaluateRule(
 				"$filter(scout.data.tasks, function($t) { $t.p > vars.limit })",

@@ -6,12 +6,6 @@ import { command, edge, flowOf, startRun, walk } from "../../testing/graph";
 import { sandboxPerTest } from "../../testing/sandbox-per-test";
 import { compileFlow } from "./compile";
 
-/**
- * Sections are for the editor only: the LangGraph compile and the run do
- * not read them. A flow with Sections compiles to the same graph and runs
- * the same steps as the flow without.
- */
-
 const sandbox = sandboxPerTest();
 
 const plain = flowOf(
@@ -22,12 +16,10 @@ const sectioned: Flow = {
 	...plain,
 	sections: [
 		{ id: "make", label: "Make", color: "blue", nodes: ["build", "check"] },
-		// A Section that is not valid changes nothing either.
 		{ id: "odd", label: "Odd", nodes: ["fix", "nowhere"] },
 	],
 };
 
-/** The compiled graph's nodes and edges, as LangGraph draws them. */
 async function shape(flow: Flow, ctx: Parameters<typeof compileFlow>[1]) {
 	const graph = await compileFlow(flow, ctx).compile().getGraphAsync();
 	return {

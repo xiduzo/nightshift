@@ -54,7 +54,6 @@ describe("a request from this computer", () => {
 			true,
 		);
 		expect(await local("::1", { url: "http://[::1]:3000/" })).toBe(true);
-		// A tunnel that passes the bytes on (frp, rathole): the public name.
 		expect(
 			await local("127.0.0.1", { url: "https://nightshift.example.com/" }),
 		).toBe(false);

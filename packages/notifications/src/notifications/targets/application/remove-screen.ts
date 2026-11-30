@@ -7,15 +7,8 @@ export type RemoveScreenPorts = {
 	sessions: Pick<Sessions, "end">;
 };
 
-/** The id of one of the Person's screens. */
 export type RemoveScreen = { id: string };
 
-/**
- * Removes a screen of the Person who asks: it gets no more notifications. A
- * phone is a push target plus its session, so removing it signs it out.
- * Null when the Person has no target of that id: the door says what that
- * means. No role applies, and nobody removes another's.
- */
 export const removeScreen =
 	(ports: RemoveScreenPorts) =>
 	async (

@@ -7,10 +7,8 @@ export type ReadSecretPorts = {
 	noteUse: ReturnType<typeof noteSecretUse>;
 };
 
-/** The name to read, and the facts of its use. */
 export type ReadSecret = { name: string; use?: SecretUse };
 
-/** A secret's value, to use: the scopes of `use` in their order (`secretScopes`). A value read is a use. */
 export const readSecret =
 	(ports: ReadSecretPorts) =>
 	async ({ name, use }: ReadSecret): Promise<string | undefined> => {

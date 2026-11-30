@@ -6,7 +6,6 @@ const DEFAULT_TIME = "07:00";
 
 type StoredStop = { on: boolean; time: string };
 
-/** The stop time of the last start. Storage can be missing or blocked. */
 export function readStoredStop(): StoredStop {
 	try {
 		const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -16,18 +15,14 @@ export function readStoredStop(): StoredStop {
 				return { on: parsed.on, time: parsed.time };
 			}
 		}
-	} catch {
-		// Fall through to the default.
-	}
+	} catch {}
 	return { on: false, time: DEFAULT_TIME };
 }
 
 export function writeStoredStop(stop: StoredStop) {
 	try {
 		window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stop));
-	} catch {
-		// Not remembered; the dialog still works.
-	}
+	} catch {}
 }
 
 export type InputValues = InputTexts;
@@ -36,7 +31,6 @@ function inputsKey(projectId: string, flowName: string) {
 	return `nightshift:inputs:${projectId}:${flowName}`;
 }
 
-/** The values of the last start of this flow, for the names it still declares. */
 export function readStoredInputs(
 	projectId: string,
 	flowName: string,
@@ -52,9 +46,7 @@ export function readStoredInputs(
 				if (typeof value === "string") values[name] = value;
 			}
 		}
-	} catch {
-		// Start with empty fields.
-	}
+	} catch {}
 	return values;
 }
 
@@ -68,7 +60,5 @@ export function writeStoredInputs(
 			inputsKey(projectId, flowName),
 			JSON.stringify(values),
 		);
-	} catch {
-		// Not remembered; the dialog still works.
-	}
+	} catch {}
 }

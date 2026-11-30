@@ -1,7 +1,3 @@
-/**
- * The tasks of the suggestions for a field of the flow, not of a node: its
- * description and its inputs.
- */
 import {
 	type Flow,
 	type FlowNode,
@@ -11,7 +7,6 @@ import {
 import { draftSummary, nodesReading } from "./flow-text";
 import { json, type KindPrompt, quoted } from "./kind";
 
-/** A node in one line: its id, type and label, and the start of its prompt or command. */
 function nodeLine(node: FlowNode): string {
 	const text =
 		"prompt" in node && typeof node.prompt === "string"
@@ -23,12 +18,6 @@ function nodeLine(node: FlowNode): string {
 	return `- \`${node.id}\` (${node.type}${node.label ? `, "${node.label}"` : ""})${short ? `: ${short}` : ""}`;
 }
 
-/**
- * Names that templates of the flow read but that are no input, node, `run`
- * or `vars`. A node with a cascade reads its try as `cascade` in its own
- * templates (`{{cascade.tier}}`, ADR 6), as the check allows: no input
- * declares it.
- */
 function undeclaredNames(flow: Flow): { name: string; readers: string[] }[] {
 	const known = new Set([
 		"run",
@@ -53,7 +42,6 @@ function undeclaredNames(flow: Flow): { name: string; readers: string[] }[] {
 	}));
 }
 
-/** Where each input is read: the nodes whose templates or rules read it. */
 function inputReaders(flow: Flow, name: string): string[] {
 	return nodesReading(flow, (read) => read.name === name);
 }

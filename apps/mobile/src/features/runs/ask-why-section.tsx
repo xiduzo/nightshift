@@ -32,22 +32,12 @@ import {
 	takesEffort,
 } from "./ask-why-pick";
 
-/** The last ask about one run, as the mutation cache keeps it. */
 type LastAsk = {
 	status: "idle" | "pending" | "success" | "error";
 	answer: string | undefined;
 	error: Error | null;
 };
 
-/**
- * "Ask why" for a run that ended early: a section with one button row,
- * and above it who answers: the Explainer's default on the Host, or
- * another agent or model of the Host with an effort, for this ask. Its
- * one answer, about what went wrong and what you can do, shows in its
- * place. No thread: "Ask again" asks anew. The answer stays in the
- * mutation cache, so it shows again when the run opens again. Nothing for
- * a run that finished.
- */
 export const AskWhySection = memo(function AskWhySection({
 	runId,
 	status,
@@ -77,7 +67,6 @@ function AskWhy({ runId, failed }: { runId: string; failed: boolean }) {
 			});
 		},
 	});
-	// Every ask about this run, also one from before the screen opened again.
 	const asks = useMutationState({
 		filters: { mutationKey: options.mutationKey },
 		select: (mutation): LastAsk => ({
@@ -89,7 +78,6 @@ function AskWhy({ runId, failed }: { runId: string; failed: boolean }) {
 	const last = asks.at(-1);
 	const asked = () => ask.mutate();
 	const title = failed ? "Why it failed" : "Why it stopped";
-	// Only an owner of the Host gets its lists: anyone else asks with the default.
 	const choose =
 		pickers.answers.length > 1 ? (
 			<>
@@ -162,11 +150,6 @@ function AskWhy({ runId, failed }: { runId: string; failed: boolean }) {
 	);
 }
 
-/**
- * Who can answer "Ask why" on the Host: the Explainer's default, and the
- * Host's agents, models and deciders. Empty lists when the Host does not
- * give them, to a Person who does not own it.
- */
 function useAnswerPickers() {
 	const { host } = useSignedIn();
 	const quiet = {

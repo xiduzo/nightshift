@@ -9,16 +9,11 @@ import {
 } from "@nightshift/ui/components/table";
 import type { ReactNode } from "react";
 
-/**
- * A list of settings as a table: what a setting is on the left, its control
- * on the right. The same frame holds every list of the Settings pages.
- */
 export function SettingRows({
 	first = "Setting",
 	second = "Value",
 	children,
 }: {
-	/** The head of the first column. */
 	first?: string;
 	second?: string;
 	children: ReactNode;
@@ -38,7 +33,6 @@ export function SettingRows({
 	);
 }
 
-/** One setting: its name and one line, then its control. */
 export function SettingRow({
 	label,
 	htmlFor,
@@ -47,7 +41,6 @@ export function SettingRow({
 	children,
 }: {
 	label: ReactNode;
-	/** The id of the control, so the name is its label. */
 	htmlFor?: string;
 	description?: ReactNode;
 	error?: ReactNode;
@@ -83,7 +76,6 @@ export function SettingRow({
 	);
 }
 
-/** A message between the rows, over the full width: a lock, an error. */
 export function SettingNote({ children }: { children: ReactNode }) {
 	return (
 		<TableRow className="hover:bg-transparent">

@@ -3,7 +3,6 @@ import { type Permissions, type Role, roleAllows } from "../../../spaces";
 import type { Organizations } from "../../application/ports";
 import { ROLE_REFUSAL } from "../../domain/space-access";
 
-/** A Member as the in-memory `Organizations` keeps them. */
 export type MemberRecord = {
 	id: string;
 	spaceId: string;
@@ -11,7 +10,6 @@ export type MemberRecord = {
 	role: Role;
 };
 
-/** An invitation as the in-memory `Organizations` keeps it. */
 export type InvitationRecord = {
 	id: string;
 	spaceId: string;
@@ -23,7 +21,6 @@ export type InvitationRecord = {
 const refusal = (kind: RefusalKind, message: string) =>
 	new Refusal(kind, message);
 
-/** The refusals of the organization plugin, in the words `refuse` gives them. */
 const REFUSED = {
 	notMember: () => refusal("forbidden", "You are not a member of that Space."),
 	role: () => refusal("forbidden", ROLE_REFUSAL.message),
@@ -45,12 +42,6 @@ const REFUSED = {
 		refusal("not-found", "This person is not a member of this Space anymore."),
 };
 
-/**
- * `Organizations` in memory. `personOf` tells who the headers carry (the
- * session twin knows), and `emailOf` the email of a Person. The Spaces,
- * Members and invitations are in `spaces`, `members` and `invitations`,
- * and the active Space of each Person is in `active`.
- */
 export function inMemoryOrganizations(who: {
 	personOf(headers: Headers): string | null;
 	emailOf(personId: string): string;
@@ -69,7 +60,6 @@ export function inMemoryOrganizations(who: {
 	};
 	const memberIn = (spaceId: string, personId: string) =>
 		members.find((m) => m.spaceId === spaceId && m.personId === personId);
-	/** The actor's membership of the Space, when their role allows `permissions`. */
 	const allowed = (
 		headers: Headers,
 		spaceId: string,

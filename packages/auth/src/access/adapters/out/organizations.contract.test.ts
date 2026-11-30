@@ -6,11 +6,6 @@ import { inMemoryOrganizations } from "./in-memory-organizations";
 import { inMemorySessionReader, tokenOf } from "./in-memory-session-reader";
 import { organizationsContract } from "./organizations.contract";
 
-/**
- * The contract of `Organizations`, on both adapters. The real side runs on
- * Better Auth over a fresh database, with its hooks.
- */
-
 organizationsContract("in memory", async () => {
 	const sessions = inMemorySessionReader();
 	const emails = new Map<string, string>();

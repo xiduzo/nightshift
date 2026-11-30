@@ -1,14 +1,3 @@
-/**
- * What changes between two versions of a flow: the editor's draft and an
- * assistant's proposal. Pure data, so the canvas can mark new, removed and
- * changed nodes and edges, and a badge can count them.
- *
- * Nodes and Sections match by id; inputs, outputs and variables by name.
- * Edges match by id, then by `from`, `outcome` and `to`: an agent that
- * writes the whole flow again often gives the same edge a new id, and that
- * is not a change. A node that only moved on the canvas is in `moved`, not
- * in `changed`, so the canvas does not mark it.
- */
 import type {
 	Flow,
 	FlowEdge,
@@ -19,31 +8,22 @@ import type {
 	FlowVariableDef,
 } from "../../flow";
 
-/** A node that is in both versions with other fields. */
 export type NodeChange = {
 	id: string;
 	before: FlowNode;
 	after: FlowNode;
-	/**
-	 * The fields that differ, by their name in the file (`prompt`, `label`,
-	 * `outcomes`, `output`, `set`, `type`...), sorted. Never `position`:
-	 * `moved` says whether it moved too.
-	 */
 	fields: string[];
 	moved: boolean;
 };
 
-/** A node that only moved on the canvas. */
 export type NodeMove = {
 	id: string;
 	before: FlowNode["position"];
 	after: FlowNode["position"];
 };
 
-/** An item of a list in both versions, with the fields that differ, sorted. */
 export type ItemChange<T> = { before: T; after: T; fields: string[] };
 
-/** What was added, removed and changed in one list of the flow. */
 export type ListDiff<T> = {
 	added: T[];
 	removed: T[];
@@ -57,20 +37,14 @@ export type FlowDiff = {
 		changed: NodeChange[];
 		moved: NodeMove[];
 	};
-	/** A changed edge keeps the id it has in each version (`before.id`, `after.id`). */
 	edges: ListDiff<FlowEdge>;
 	inputs: ListDiff<FlowInputDef>;
 	outputs: ListDiff<FlowOutputDef>;
 	variables: ListDiff<FlowVariableDef>;
 	sections: ListDiff<FlowSection>;
-	/**
-	 * The flow's own fields that differ (`start`, `description`, `policy`,
-	 * `version`), sorted. Lists are in their own part above.
-	 */
 	flow: string[];
 };
 
-/** The fields of a flow that are lists of their own part of the diff. */
 const listFields = new Set([
 	"nodes",
 	"edges",
@@ -80,7 +54,6 @@ const listFields = new Set([
 	"sections",
 ]);
 
-/** The changes from `before` to `after`. Both are flows as the schema reads them. */
 export function diffFlows(before: Flow, after: Flow): FlowDiff {
 	return {
 		nodes: diffNodes(before.nodes, after.nodes),
@@ -101,19 +74,13 @@ export function diffFlows(before: Flow, after: Flow): FlowDiff {
 	};
 }
 
-/** Counts of a diff, for a badge such as "3 new steps, 1 changed". */
 export type FlowDiffSummary = {
-	/** Steps (nodes) added, removed and changed. A node that only moved is not changed. */
 	added: number;
 	removed: number;
 	changed: number;
-	/** Nodes that only moved. */
 	moved: number;
-	/** Edges added, removed or changed. */
 	edges: number;
-	/** Inputs, outputs, variables, Sections and the flow's own fields that changed. */
 	other: number;
-	/** Whether anything but the position of nodes changed. */
 	empty: boolean;
 };
 
@@ -168,11 +135,6 @@ function diffNodes(before: FlowNode[], after: FlowNode[]): FlowDiff["nodes"] {
 	return { added, removed, changed, moved };
 }
 
-/**
- * Edges by id first. An edge left over on each side with the same `from`,
- * `outcome` and `to` is the same edge under a new id: changed only when
- * another field (`max`) differs.
- */
 function diffEdges(before: FlowEdge[], after: FlowEdge[]): ListDiff<FlowEdge> {
 	const byId = diffList(before, after, (e) => e.id);
 	const ends = (e: FlowEdge) => JSON.stringify([e.from, e.outcome, e.to]);
@@ -199,10 +161,6 @@ function diffList<T extends object>(
 	return { added, removed, changed };
 }
 
-/**
- * Pairs the items of both lists by key, in the order of `after`. The first
- * item of a key wins: a list with a key twice is the validator's issue.
- */
 function match<T>(
 	before: T[],
 	after: T[],
@@ -225,7 +183,6 @@ function match<T>(
 	return { added, removed, pairs };
 }
 
-/** The keys whose values differ, sorted. A key set to undefined counts as left out. */
 function changedFields(before: object, after: object): string[] {
 	const a = before as Record<string, unknown>;
 	const b = after as Record<string, unknown>;
@@ -233,7 +190,6 @@ function changedFields(before: object, after: object): string[] {
 	return [...keys].filter((key) => !same(a[key], b[key])).sort();
 }
 
-/** Deep equality of JSON values: key order does not count, array order does. */
 function same(a: unknown, b: unknown): boolean {
 	if (a === b) return true;
 	if (typeof a !== "object" || typeof b !== "object" || !a || !b) return false;

@@ -1,9 +1,3 @@
-// The Sections of a flow as canvas nodes, shared by the editor, the run
-// page and a Subflow seen in place: a box for each Section, the nodes the
-// boxes hide, and the drawn edges with the boxes as their ends. A Section's
-// nodes show when you open it (`section-focus.ts`), with what lies outside
-// it at the ends of the edges that cross its border (`outside-links.ts`).
-
 import {
 	type Flow,
 	type FlowIssue,
@@ -22,28 +16,20 @@ import type { OutsideNode, SectionBoxNode } from "./section-nodes";
 import { type SectionRunSummary, sectionRunSummary } from "./section-run";
 
 const NO_ISSUES: FlowIssue[] = [];
-/** A box or an outside end React Flow has not measured yet. */
 const FALLBACK_SIZE = { width: 256, height: 160 };
 
-/** The ids of every Section of the flow: each shows as one box. */
 export function sectionIds(flow: Pick<Flow, "sections">): ReadonlySet<string> {
 	return new Set((flow.sections ?? []).map((section) => section.id));
 }
 
 export type SectionCanvas = {
-	/** The drawn edges, with Sections as boxes, also those to the outside ends. */
 	groups: readonly EdgeGroup[];
-	/** The nodes the boxes hide. Leave them out of the canvas. */
 	hidden: ReadonlySet<string>;
-	/** The boxes, and what lies outside an open Section. */
 	boxes: (SectionBoxNode | OutsideNode)[];
-	/** Where each box and outside end is, by its canvas id, for edge routes. */
 	boxPositions: ReadonlyMap<string, Point>;
-	/** What each node is drawn as: itself, or its Section's box. */
 	endOf: EndOf;
 };
 
-/** The Sections of `flow` as canvas nodes. */
 export function useSectionCanvas(
 	flow: Flow,
 	{
@@ -55,21 +41,12 @@ export function useSectionCanvas(
 		selectedNode,
 		run,
 	}: {
-		/**
-		 * `flow` is the open Section `open` of this flow (`sectionLevel`):
-		 * its edges that cross the border then show too.
-		 */
 		outside?: { flow: Flow; open: string };
 		measured: Measured;
-		/** Boxes can be selected and dragged. */
 		editable: boolean;
-		/** Validation issues by Section id. */
 		issues?: ReadonlyMap<string, FlowIssue[]>;
-		/** The Sections whose boxes show selected. */
 		selectedSections?: readonly string[];
-		/** A box shows selected when it hides this node (run view). */
 		selectedNode?: string | null;
-		/** Run view: each node's latest step, and the node of every step in order. */
 		run?: {
 			states: ReadonlyMap<string, NodeRunState>;
 			order: readonly string[];
@@ -109,7 +86,6 @@ export function useSectionCanvas(
 		);
 		const boxes: (SectionBoxNode | OutsideNode)[] = [];
 		const boxPositions = new Map<string, Point>();
-		// The run state of a Section's nodes, its latest step in its node's colour.
 		const runOf = (
 			members: readonly string[],
 		): SectionRunSummary | undefined => {
@@ -132,7 +108,6 @@ export function useSectionCanvas(
 			const position = boxPosition(flow, section);
 			if (!position) continue;
 			boxPositions.set(id, position);
-			// Edges that leave the open Section leave the box too.
 			const boundary = sectionBoundary(whole, section.nodes);
 			const nodeOf = (nodeId: string) =>
 				whole.nodes.find((node) => node.id === nodeId);

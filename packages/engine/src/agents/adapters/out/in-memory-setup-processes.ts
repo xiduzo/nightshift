@@ -7,7 +7,6 @@ import {
 import type { SignInSight } from "../../domain/setup-runs";
 import type { SetupSpawn } from "./bun-setup-processes";
 
-/** One program a test's fake spawn started: what it got, and its controls. */
 export type FakeProcess = {
 	argv: string[];
 	options: {
@@ -23,10 +22,6 @@ export type FakeProcess = {
 	exit(code: number): void;
 };
 
-/**
- * A spawn that starts nothing: each call is a `FakeProcess` the test
- * drives. No real installer and no real sign-in ever runs in a test.
- */
 export function fakeSpawn(onStart: (proc: FakeProcess) => void = () => {}) {
 	const started: FakeProcess[] = [];
 	const spawn: SetupSpawn = (argv, options) => {
@@ -58,10 +53,8 @@ export function fakeSpawn(onStart: (proc: FakeProcess) => void = () => {}) {
 	return { spawn, started };
 }
 
-/** An exit code, or why the program was stopped before it ended. */
 type End = number | "stopped" | "timed-out";
 
-/** Runs a fake program until it exits, `stop` is called or its time is over. */
 function running(
 	proc: FakeProcess,
 	exited: Promise<number>,
@@ -81,10 +74,6 @@ function running(
 	return { stop: () => stop("stopped"), ended };
 }
 
-/**
- * The setup processes in memory: each start is a `FakeProcess` that a test
- * prints in and ends. It starts no program.
- */
 export function inMemorySetupProcesses() {
 	const started: FakeProcess[] = [];
 	const start = (

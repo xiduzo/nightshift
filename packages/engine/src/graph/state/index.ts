@@ -1,5 +1,3 @@
-/** The state of the compiled graph: what a walk keeps between its nodes and in its Checkpoints. */
-
 export {
 	type CascadePosition,
 	type CascadeTry,

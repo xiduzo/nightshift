@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { reviewPorts } from "../test-support";
 import { readKnowledgeUse } from "./read-knowledge-use";
 
-/** The use case readKnowledgeUse, over a database in memory. */
-
 const DAY = 24 * 60 * 60 * 1000;
 
 describe("readKnowledgeUse", () => {

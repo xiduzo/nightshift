@@ -7,7 +7,6 @@ export type ReachDevicePorts = {
 	others: Pick<OtherDevices, "at" | "withoutStarter">;
 };
 
-/** Gives a Device of a run by id, as the run reaches it: this computer, or another Device of its plan over the work relay, named as the caller says, else as the plan does. A run with no starter reaches none. */
 export function reachDevice({ here, others }: ReachDevicePorts) {
 	return (id: string, run: PlacedRun, name?: string): Device => {
 		if (id === here.device.id || id === run.walkerId) {

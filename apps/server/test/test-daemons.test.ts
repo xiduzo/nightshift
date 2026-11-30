@@ -4,11 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startDaemon } from "./test-daemons";
 
-/**
- * `startDaemon` returns only a daemon that answers. A daemon that cannot
- * start fails the start, and the error says why, with what it wrote.
- */
-
 const root = mkdtempSync(join(tmpdir(), "nightshift-test-daemons-"));
 
 afterAll(() => {
@@ -17,7 +12,6 @@ afterAll(() => {
 
 describe("startDaemon", () => {
 	test("given a port that another process has, when the daemon cannot listen, then the start fails at once with its output", async () => {
-		// The other process answers too: the start must not take it for the daemon.
 		const other = Bun.serve({
 			port: 0,
 			hostname: "127.0.0.1",

@@ -1,11 +1,3 @@
-// The flow editor: the canvas, the floating panels, the inspector of what
-// is selected, saving, and the keys that act on the whole flow. `Editor`
-// wires each of them to the one draft: a hook or a component beside this
-// file holds each. The draft, its history, the selection and the open
-// Section live in the editing session (`session/editing-session.ts`).
-// The edits themselves live in `node-edits.ts`, `sections/section-edits.ts`
-// and `@nightshift/flows`.
-
 import type { Flow, FlowIssue } from "@nightshift/flows";
 import { callersOf, isSavable } from "@nightshift/flows";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -47,21 +39,14 @@ type Props = {
 	projectName: string | undefined;
 	name: string;
 	initialFlow: Flow;
-	/** False when the editor starts from a draft that is not on disk yet. */
 	initiallySaved: boolean;
-	/** Opens the chat panel at the start: as it is, or a chat about a run. */
 	chatLink?: ChatLink;
-	/** The chat link did its work: drop it from the address. */
 	onChatLinkUsed?: () => void;
-	/** Opens the revisions at the start, with this revision open. */
 	revisionLink?: string;
-	/** The revision link did its work: drop it from the address. */
 	onRevisionLinkUsed?: () => void;
-	/** False for a Space viewer: My kits show this project only. Default true. */
 	canCopyKits?: boolean;
 };
 
-/** What the chat panel covers of the canvas on a wide screen: its width (`w-[min(380px,…)]`) and its gap. */
 const CHAT_PANEL_COVERS_PX = 380 + 12;
 
 export function FlowEditor(props: Props) {
@@ -88,8 +73,6 @@ function Editor({
 	const queryClient = useQueryClient();
 	const { fitView } = useReactFlow();
 
-	// The draft, its undo history, what was saved last, what is selected
-	// and which Section is open.
 	const [session] = useState(() =>
 		createEditingSession(initialFlow, { saved: initiallySaved }),
 	);
@@ -113,7 +96,6 @@ function Editor({
 		setShownRevision,
 	} = useRevisionView({ revisionLink, onRevisionLinkUsed });
 	const [copying, setCopying] = useState(false);
-	// The Section "Make subflow" works on, while its dialog is open.
 	const [subflowOf, setSubflowOf] = useState<string | null>(null);
 
 	const {
@@ -125,11 +107,8 @@ function Editor({
 		deviceNames,
 		folder,
 	} = useEditorData(projectId, name);
-	// The pins and skips of a test run, kept in this browser.
 	const testMarks = useTestMarks({ projectId, flowName: name, flow: draft });
-	// The test run started here: the viewers show it until you leave it.
 	const [testRunId, setTestRunId] = useState<string | null>(null);
-	// What each node gave in the flow's newest runs, or in that test run: the viewers.
 	const samples = useNodeSamples({
 		projectId,
 		flowName: name,
@@ -139,7 +118,6 @@ function Editor({
 	const check = useMemo(() => checkFlow(draft, place), [draft, place]);
 	const [starting, setStarting] = useState(false);
 	const savable = useMemo(() => isSavable(draft), [draft]);
-	// The flow's settings show in the inspector while nothing is selected.
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [dragging, setDragging] = useState<CatalogEntry | null>(null);
 	const errorCount = check.issues.filter(
@@ -175,7 +153,6 @@ function Editor({
 	const clipboard = useFlowClipboard(session);
 	const { editKeysRef } = useEditorKeys({ save, session, sections });
 
-	// Leaving with unsaved changes asks first, in the app and on reload.
 	const blocker = useBlocker({
 		shouldBlockFn: () => session.get().dirty,
 		enableBeforeUnload: () => session.get().dirty,
@@ -190,7 +167,6 @@ function Editor({
 	const callers = projectFlows.flows ? callersOf(name, projectFlows.flows) : [];
 
 	const selectNode = (nodeId: string) => {
-		// A node inside a Section shows in its open Section.
 		if (session.selectNode(nodeId))
 			void fitView({ nodes: [{ id: nodeId }], duration: 300, maxZoom: 1 });
 	};
@@ -236,8 +212,6 @@ function Editor({
 			? draft.sections?.find((section) => section.id === selection.id)
 			: undefined;
 
-	// Looking inside a Subflow: the canvas shows its flow, read only. Nothing
-	// stays selected here, so no key edits this flow under that view.
 	const subflows = useSubflowStack({
 		flow: draft,
 		selectedNodeId: selectedNode?.id ?? null,
@@ -247,7 +221,6 @@ function Editor({
 		},
 	});
 
-	// The field helpers of the inspector: they read the draft and change it.
 	const assistant = {
 		projectId,
 		flowName: name,
@@ -255,11 +228,9 @@ function Editor({
 		readFlow: () => session.get().draft,
 		changeFlow: session.edit,
 	};
-	// The agent reads the project's folder: without one here, it says how to get it.
 	const project = useQuery(projectQueries.list()).data?.find(
 		(p) => p.id === projectId,
 	);
-	// The chat beside the canvas, and the proposal the canvas shows instead of the draft.
 	const chat = useChatPanel(assistant, {
 		openAtStart: !initiallySaved,
 		link: chatLink,
@@ -273,8 +244,6 @@ function Editor({
 		[shownRevision],
 	);
 	const preview = revisionPreview ?? chat.preview;
-	// Once a render shows a change, something picked outside the open
-	// Section shows the whole flow again. Not while a proposal is on view.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs after each render that changed the draft, the selection or the open Section.
 	useEffect(() => {
 		if (!preview) session.settle();
@@ -288,7 +257,6 @@ function Editor({
 					...clipboard,
 				};
 
-	// The node grid, the dock's recent nodes and a drop: Tab, a double-click on the canvas, or the dock.
 	const nodeAdder = useNodeAdder({
 		session,
 		projectId,
@@ -365,8 +333,6 @@ function Editor({
 								<OpenFlowContext.Provider value={openFlow}>
 									<EnterSubflowContext.Provider value={subflows.enter}>
 										<EditorCanvas
-											// A proposal is its own canvas: it fits the view anew,
-											// and keeps no routes of the draft.
 											key={
 												revisionPreview
 													? `revision:${shownRevision?.revisionId}`
@@ -380,7 +346,6 @@ function Editor({
 											selection={preview ? null : selection}
 											onFlowChange={preview ? ignoreChange : session.edit}
 											preview={preview ?? undefined}
-											// A fit keeps the flow beside the chat, not under it.
 											coveredRight={chat.open ? CHAT_PANEL_COVERS_PX : 0}
 											onSelect={session.select}
 											onMakeSection={sections.makeSection}
@@ -397,8 +362,6 @@ function Editor({
 								</OpenFlowContext.Provider>
 							</div>
 
-							{/* The panels float over the canvas; the gaps between them pass
-					    clicks and drops through to it. */}
 							<EditorPanels
 								subflows={subflows}
 								projectId={projectId}
@@ -476,5 +439,4 @@ function Editor({
 	);
 }
 
-/** The canvas of a proposal is read only. */
 function ignoreChange() {}

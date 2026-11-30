@@ -7,14 +7,8 @@ import {
 	placedSection,
 } from "../../domain/sections";
 
-/**
- * `SectionSplitter` in memory: one section per page, its whole text, under
- * the headings open at its first line. It records the paths it split
- * (`split`).
- */
 export function inMemorySectionSplitter() {
 	const twin = {
-		/** The paths split, in order. */
 		paths: [] as string[],
 		async split(...[path, content]: Parameters<SectionSplitter["split"]>) {
 			twin.paths.push(path);

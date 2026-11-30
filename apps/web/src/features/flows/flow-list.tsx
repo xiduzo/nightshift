@@ -69,17 +69,9 @@ import {
 } from "./schedules";
 import { StartRunDialog } from "./start";
 
-/**
- * The project's flows as a grid of cards (`FlowCard`): what each is, what
- * starts it and how its last runs went. A search in the heading. Run one,
- * open it in the editor, add or delete one. A flow's schedules open in a
- * side panel. Schedules that no flow holds show below the flows.
- */
 export function FlowList({ projectId }: { projectId: string }) {
 	const mayChange = useMayChange();
-	// Each flow with its inputs, and which flows call it.
 	const flows = useQuery(flowQueries.list(projectId));
-	// What starts each flow, and its last runs. The cards show without them while they load.
 	const schedules = useQuery(scheduleQueries.listLive(projectId));
 	const summary = useQuery(flowHealthQueries.summary({ projectId }));
 	const overviews = flows.data
@@ -94,7 +86,6 @@ export function FlowList({ projectId }: { projectId: string }) {
 		flows.data && schedules.data
 			? looseSchedules(flows.data, schedules.data.schedules)
 			: [];
-	// The flow whose schedules show in the side panel.
 	const [schedulesOf, setSchedulesOf] = useState<{
 		name: string;
 		open: boolean;
@@ -103,13 +94,11 @@ export function FlowList({ projectId }: { projectId: string }) {
 		projectId,
 		schedulesOf?.open === true || loose.length > 0,
 	);
-	// Settings → Runs can turn the scheduler off; then no schedule starts.
 	const settings = useQuery(settingsQueries.get());
 	const schedulerOff = settings.data ? !settings.data.values.scheduler : false;
 	const schedulerLock = settings.data?.fields.scheduler.locked;
 	const [creating, setCreating] = useState(false);
 	const [toDelete, setToDelete] = useState<FlowListItem | null>(null);
-	// The flow to start. Kept after the dialog closes, so it does not empty while it fades.
 	const [starting, setStarting] = useState<{
 		name: string;
 		open: boolean;
@@ -272,7 +261,6 @@ export function FlowList({ projectId }: { projectId: string }) {
 					board={board}
 				/>
 			) : null}
-			{/* The panel holds the dialogs while it is open. */}
 			{schedulesOf?.open ? null : board.dialogs}
 
 			<NewFlowDialog
@@ -372,11 +360,9 @@ function NewFlowForm({
 					? "A flow with this name exists."
 					: null;
 
-	// Writes the starter flow to disk first, so the editor always opens a real file.
 	const createFlow = useMutation(
 		flowMutations.save({
 			onSuccess: (_, input) => {
-				// The new flow opens with the chat, to build it with an agent.
 				void navigate({
 					to: "/projects/$projectId/flows/$name",
 					params: { projectId, name: input.name },
@@ -386,7 +372,6 @@ function NewFlowForm({
 		}),
 	);
 
-	// The first Agent node starts with the daemon's defaults (Settings → New Agent nodes).
 	const settings = useQuery(settingsQueries.get());
 	const canCreate = trimmed !== "" && error === null && !createFlow.isPending;
 	const problem = error ?? createFlow.error?.message ?? null;

@@ -1,23 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { CloneOrigins } from "../../application/ports";
 
-/**
- * One adapter of `CloneOrigins` to test, over two clones: `app` with the
- * origin `github.com/acme/app`, `other` with `github.com/acme/other`.
- */
 export type CloneOriginsUnderTest = {
 	cloneOrigins: CloneOrigins;
 	paths: { app: string; other: string; none: string };
-	/** The origin of the clone now, as `host/path`. */
 	originOf(path: string): Promise<string | null>;
 	close(): Promise<void>;
 };
 
-/**
- * What every adapter of `CloneOrigins` does.
- * `clone-origins.contract.test.ts` runs it on the in-memory adapter and
- * on the real one.
- */
 export function cloneOriginsContract(
 	name: string,
 	make: () => Promise<CloneOriginsUnderTest>,

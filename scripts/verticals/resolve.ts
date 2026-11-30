@@ -1,15 +1,8 @@
-/**
- * Where an import of a workspace points: the path aliases of its
- * `tsconfig.json`, the file that a specifier names, and the entries that
- * its `package.json` exports.
- */
-
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 import ts from "@typescript/typescript6";
 
-/** `"@/*": ["./src/*"]` style aliases of the workspace tsconfig. */
 export function aliases(
 	workspace: string,
 ): { prefix: string; target: string }[] {
@@ -51,10 +44,6 @@ export function resolveFile(base: string): string | undefined {
 	return candidates.find((c) => existsSync(c) && statSync(c).isFile());
 }
 
-/**
- * The file that a relative or aliased import of the workspace names, or
- * nothing for a package import.
- */
 export function resolverFor(
 	wsDir: string,
 ): (from: string, specifier: string) => string | undefined {
@@ -74,7 +63,6 @@ export function resolverFor(
 	};
 }
 
-/** The workspace's `package.json`, or nothing. */
 export function packageJson(workspace: string): {
 	name?: string;
 	exports?: unknown;
@@ -84,7 +72,6 @@ export function packageJson(workspace: string): {
 	return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
 }
 
-/** The files that the workspace's `package.json` `exports` names. */
 export function entryFiles(workspace: string): Set<string> {
 	const targets: string[] = [];
 	const collect = (value: unknown): void => {

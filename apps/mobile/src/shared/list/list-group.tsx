@@ -9,10 +9,6 @@ import {
 	type ReactNode,
 } from "react";
 
-/**
- * Rows in one Card, split by Separators: the shadcn list in a card. Put
- * ListRows in it. Empty children (null, false) leave no gap.
- */
 export function ListGroup({
 	children,
 	className,

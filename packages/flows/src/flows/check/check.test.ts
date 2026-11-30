@@ -107,7 +107,6 @@ describe("checkDraft", () => {
 				},
 			],
 		});
-		/** The warnings, with the Device "mac" that has the profile "night" in `mode`. */
 		const warnings = (
 			draft: Flow,
 			mode?: NonNullable<AgentNode["permissionMode"]>,

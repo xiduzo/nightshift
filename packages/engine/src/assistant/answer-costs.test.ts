@@ -8,12 +8,6 @@ import { NIGHT_SHIFT } from "../contract";
 import type { AnswerCost } from "./domain/answer-costs";
 import { type Assistant, wireAssistant } from "./wire";
 
-/**
- * The answer costs of the slice as `wireAssistant` binds them, on libsql
- * in memory: one database per Replica. The exchange between a Host and its
- * Devices runs as the Device's loop runs it.
- */
-
 type Replica = { db: Database; cases: Assistant };
 
 async function replica(): Promise<Replica> {
@@ -41,7 +35,6 @@ const listOf = (on: Replica, spaceId: string, since?: number) =>
 	});
 
 describe("shared answer costs", () => {
-	/** One exchange of `device` with `host`, as the Device's loop does it. */
 	async function exchange(
 		device: Replica,
 		host: Replica,
@@ -75,7 +68,6 @@ describe("shared answer costs", () => {
 		expect(first.served.map((row) => [row.deviceId, row.personId])).toEqual([
 			["laptop", "ada-there"],
 		]);
-		// The Host has it: nothing goes again, and the Device keeps one row of it, its own.
 		const second = await exchange(device, host, "laptop", "ada-there");
 		expect(second).toEqual({ rows: [], served: [] });
 		expect(await listOf(host, "space-a")).toHaveLength(1);
@@ -88,7 +80,6 @@ describe("shared answer costs", () => {
 				instantOrNull(row.sentAt),
 			]),
 		).toEqual([
-			// Sent at the first time the Host had it.
 			["space-a", null, "ada-here", 9_000],
 			["space-b", null, "ada", null],
 		]);

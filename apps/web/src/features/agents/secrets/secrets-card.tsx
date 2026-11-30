@@ -28,19 +28,13 @@ import { rowId, type SecretRef, secretColumns } from "./secret-columns";
 import { SecretDialog } from "./secret-dialog";
 import { SCOPE } from "./secret-parts";
 
-/**
- * The `${NAME}` values connections and Command nodes read: Personal ones,
- * for the person's steps on all their computers, and this computer's own.
- */
 export function SecretsCard({
 	secrets,
 	personal,
 }: {
 	secrets: SecretView[];
-	/** Whether the Personal secrets could be read now. */
 	personal: "available" | "unavailable";
 }) {
-	/** The secret being set; `{ name: "" }` adds a new one. */
 	const [setting, setSetting] = useState<SecretRef | null>(null);
 	const [removing, setRemoving] = useState<SecretRef | null>(null);
 	const [toProject, setToProject] = useState<SecretRef | null>(null);

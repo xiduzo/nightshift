@@ -5,30 +5,14 @@ type StepSummary = RunDetailIn["steps"][number];
 
 import type { FlowMove, MoveGuard, MoveSetupCause } from "./changes-types";
 
-/**
- * The next changes to try on a flow (Q15, docs/research/dashboards-2026-11.md),
- * read from the steps of its recent runs: where runs stop or loop, where a
- * person answers the same way or sends the work back, where runs wait for
- * a person, and what the setup broke. Each move names the newest run that
- * shows it. Nothing here changes a flow: a person picks a move, and an
- * agent proposes the change.
- */
-
-/** How many of the newest runs of the days the moves read. */
 export const MOVE_RUNS = PATTERN_RUNS;
 
-/** Runs waited for a person this share of their time or more. */
 const WAIT_SHARE = 0.4;
-/** A step ran this many rounds per run or more. */
 const LOOP_ROUNDS = 1.5;
-/** A model was unsure on this share of its choices or more. */
 const UNSURE_SHARE = 0.5;
-/** A scheduled run that started this much after its time started late. */
 const LATE_MS = 15 * 60_000;
-/** Fewer runs: no pattern over the runs (rate, nothing). */
 const MIN_RUNS = 5;
 
-/** The ends of a run that no change of the flow fixes: the setup. */
 const SETUP_ENDS = {
 	"agent.usage_limit": "usageLimit",
 	"agent.network": "network",
@@ -57,7 +41,6 @@ function bump(map: Map<string, number>, key: string) {
 	map.set(key, (map.get(key) ?? 0) + 1);
 }
 
-/** Counts by key, and the newest run that shows each. */
 class Tally {
 	readonly counts = new Map<string, { n: number; runId: string }>();
 	add(key: string, runId: string) {
@@ -68,7 +51,6 @@ class Tally {
 	}
 }
 
-/** How the runs ended: on an outcome no path leaves, at a loop's end, or in the setup. */
 function endMoves(runs: readonly RunDetailIn[]): Weighted[] {
 	const edges = new Tally();
 	const limits = new Tally();
@@ -88,7 +70,6 @@ function endMoves(runs: readonly RunDetailIn[]): Weighted[] {
 		if (guard) guards.add(guard, run.id);
 		if (run.status !== "failed") continue;
 		const last = topLevel(run).at(-1);
-		// An End node ends the run on purpose: no edge leaves it.
 		if (!last?.outcome || last.error || last.nodeType === "end") continue;
 		const leaving = run.flow.edges.filter(
 			(edge) => edge.from === last.nodeId && edge.outcome === last.outcome,
@@ -140,14 +121,12 @@ type GateTally = {
 	answers: Map<string, number>;
 	open: number;
 	notes: string[];
-	/** How long it waited for a person, over all the times it asked: answered or not. */
 	waited: number;
 	deadline: boolean;
 	step: string | null;
 	runId: string;
 };
 
-/** What happened at each Gate: the answers of a person, the notes, the waits. */
 function gateTallies(runs: readonly RunDetailIn[]): GateTally[] {
 	const gates = new Map<string, GateTally>();
 	for (const run of runs) {
@@ -243,7 +222,6 @@ function gateMoves(runs: readonly RunDetailIn[]): Weighted[] {
 	}
 	if (wall > 0 && wait / wall >= WAIT_SHARE) {
 		const longest = [...gates].sort((a, b) => b.waited - a.waited)[0];
-		// A Gate is named only when it holds most of the wait.
 		const named = longest && longest.waited * 2 >= wait ? longest : null;
 		out.push({
 			weight: 50,
@@ -260,7 +238,6 @@ function gateMoves(runs: readonly RunDetailIn[]): Weighted[] {
 	return out;
 }
 
-/** The steps that loop or end runs, and the agents that stalled. */
 function stepMoves(runs: readonly RunDetailIn[]): Weighted[] {
 	type StepTally = {
 		nodeType: string;
@@ -297,10 +274,7 @@ function stepMoves(runs: readonly RunDetailIn[]): Weighted[] {
 			tally.visits++;
 			tally.costUsd += step.costUsd;
 			tally.runId = run.id;
-			// An outcome on a path is a branch the flow draws: only an error fails.
 			if (step.error) tally.failed++;
-			// A loop back: the step before started after this one first did, or
-			// is this one. A step that only follows a loop is no loop of its own.
 			const before = walked[index - 1];
 			if (
 				step.visit > 1 &&
@@ -378,7 +352,6 @@ function stepMoves(runs: readonly RunDetailIn[]): Weighted[] {
 	return out;
 }
 
-/** The choices a model made, and how sure it was. */
 function deciderMoves(runs: readonly RunDetailIn[]): Weighted[] {
 	const models = new Map<
 		string,
@@ -412,7 +385,6 @@ function deciderMoves(runs: readonly RunDetailIn[]): Weighted[] {
 	return out;
 }
 
-/** Over all the runs: when they started, whether people rate them, whether they find work. */
 function runMoves(runs: readonly RunDetailIn[]): Weighted[] {
 	const out: Weighted[] = [];
 	const newest = runs.at(-1)?.id ?? "";
@@ -467,15 +439,9 @@ function runMoves(runs: readonly RunDetailIn[]): Weighted[] {
 	return out;
 }
 
-/**
- * The next changes to try, the most pressing first, from the steps of a
- * flow's own ended runs (oldest first, at most {@link MOVE_RUNS}).
- */
 export function nextMoves(runs: readonly RunDetailIn[]): FlowMove[] {
 	if (runs.length === 0) return [];
 	const ends = endMoves(runs);
-	// A step whose outcome has no path, or whose loop ran out, says why it
-	// ended runs: no second move for it.
 	const explained = new Set(
 		ends.flatMap(({ move }) =>
 			move.kind === "edge" || move.kind === "loopLimit" ? [move.nodeId] : [],

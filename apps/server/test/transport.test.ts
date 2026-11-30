@@ -10,12 +10,6 @@ import { BatchLinkPlugin } from "@orpc/client/plugins";
 
 import { type Daemon, startDaemon, stopDaemon } from "./test-daemons";
 
-/**
- * How the procedures travel, end to end on a real daemon: a batch of
- * calls, compressed replies, a compressed request body, and the header
- * that tells a caller what this daemon reads.
- */
-
 const root = mkdtempSync(join(tmpdir(), "nightshift-transport-"));
 let daemon: Daemon;
 

@@ -15,7 +15,6 @@ import type { StepSummary } from "@/shared/api";
 
 export type Source = NonNullable<StepSummary["sources"]>[number];
 
-/** Where in the file: its section, and the page of a PDF. */
 function spotOf(source: Source): string | null {
 	const parts = [
 		source.section,
@@ -24,12 +23,6 @@ function spotOf(source: Source): string | null {
 	return parts.length > 0 ? parts.join(", ") : null;
 }
 
-/**
- * The knowledge files the step's agent used, as the AI Elements Sources:
- * a title that counts them, opening on each file and the part of it, the
- * ones it read first. Night Shift takes them from the agent's searches and
- * reads: the agent cites nothing itself.
- */
 export function StepSources({ sources }: { sources: Source[] }) {
 	const read = sources.filter((source) => source.read).length;
 	return (
@@ -59,13 +52,11 @@ export function StepSources({ sources }: { sources: Source[] }) {
 	);
 }
 
-/** Each source file once: its path, whether the agent read it or only found it, and where in it. */
 export function SourceList({
 	sources,
 	note,
 }: {
 	sources: Source[];
-	/** A line under a file, such as the steps that used it. */
 	note?: (source: Source) => ReactNode;
 }) {
 	return (

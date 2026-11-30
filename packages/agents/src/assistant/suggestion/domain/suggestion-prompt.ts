@@ -1,12 +1,3 @@
-/**
- * The prompt of a field suggestion: one shared frame (the role, the draft,
- * the person's instruction, the guide to flows) around one task per kind.
- * Each kind brings its own instruction and its own context: exactly what
- * that field needs, such as the outgoing edges for outcomes or the
- * project's scripts for a command. The kinds are in the files beside this
- * one, by what they fill: `prompt-kind.ts`, `outcomes-kind.ts`,
- * `data-kinds.ts`, `jsonata-kinds.ts`, `command-kind.ts`, `flow-kinds.ts`.
- */
 import {
 	type Flow,
 	type FlowNode,
@@ -25,7 +16,6 @@ import { outcomesKind } from "./outcomes-kind";
 import type { ProjectFacts } from "./project-facts";
 import { promptKind } from "./prompt-kind";
 
-/** The prompt of each kind of a node: its own instruction and its own context. */
 const NODE_KINDS: Record<Exclude<SuggestionKind, FlowKind>, KindPrompt> = {
 	prompt: promptKind,
 	output: outputKind,
@@ -37,13 +27,11 @@ const NODE_KINDS: Record<Exclude<SuggestionKind, FlowKind>, KindPrompt> = {
 	arguments: argumentsKind,
 };
 
-/** The prompt of each kind of the flow. */
 const FLOW_KINDS: Record<FlowKind, KindPrompt<{ flow: Flow }>> = {
 	description: descriptionKind,
 	inputs: inputsKind,
 };
 
-/** The kind's own lines: what it suggests, and its task with its context. */
 function kindPrompt(
 	request: SuggestionRequest,
 	facts: ProjectFacts | null,
@@ -63,7 +51,6 @@ function kindPrompt(
 	};
 }
 
-/** The prompt of one suggestion. `facts`: the project's scripts, for a command. */
 export function suggestionPrompt(
 	request: SuggestionRequest,
 	facts: ProjectFacts | null = null,

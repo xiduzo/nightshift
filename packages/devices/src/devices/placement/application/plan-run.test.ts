@@ -22,7 +22,6 @@ type More = Partial<PlanInput> & {
 	ports?: Partial<ReturnType<typeof inMemoryPlacement>["ports"]>;
 };
 
-/** Plans a run, and gives what its nodes are planned over. */
 async function plan(
 	world: PlacementWorld = {},
 	startedBy: string | null = OWNER,
@@ -49,7 +48,6 @@ async function plan(
 const LAPTOP = pairedDevice("laptop", { name: "Laptop" });
 const THEIRS = pairedDevice("theirs", { name: "Theirs", ownerId: GUEST });
 
-/** One Device of a plan. */
 const byId = async (
 	world: PlacementWorld,
 	id: string,
@@ -174,7 +172,6 @@ describe("another Device, in a Space kept here", () => {
 		).rejects.toThrow("Laptop is not your device.");
 	});
 
-	/** A plan of nobody, on a computer whose owner is known from the second read on. */
 	const ownerAppears = (world: PlacementWorld) => {
 		const { people } = inMemoryPlacement(world).ports;
 		let reads = 0;

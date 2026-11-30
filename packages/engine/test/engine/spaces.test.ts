@@ -36,11 +36,6 @@ import {
 } from "../../src/testing/test-support";
 import { createEngine } from "../../src/wire";
 
-/**
- * Spaces: every row carries its Space, and a Space's view of the engine
- * never reads, returns or changes another Space's rows.
- */
-
 let sandbox: Sandbox;
 let runLogs: RunLog[];
 let signal: AbortController;
@@ -93,7 +88,6 @@ const gate: DecisionNode = {
 	decider: "typesafe",
 };
 
-/** An Agent step, then a Gate: the run waits with a step, a session and events. */
 const flow: Flow = {
 	version: FLOW_VERSION,
 	inputs: [],
@@ -166,12 +160,10 @@ describe("Spaces", () => {
 		await expect(other.startRun({ projectId: added.id, flow })).rejects.toThrow(
 			projectGone,
 		);
-		// The same folder is not a second project in another Space.
 		await expect(
 			other.addProject({ repoPath: sandbox.repoPath }),
 		).rejects.toThrow("This folder is a project in another Space.");
 
-		// The run still waits in its own Space.
 		expect((await mine.getRun(started.id)).status).toBe("waiting");
 		await mine.act(started.id, { kind: "stop" });
 	});
@@ -205,7 +197,6 @@ describe("Spaces", () => {
 		expect(await spaceOfRun(sandbox.db, second.id)).toBe(platform);
 		expect(await spaceOfRun(sandbox.db, "no-such-run")).toBeNull();
 
-		// The answer is bound to its run and step, and refused once the Gate is closed.
 		const [open] = await theirs.listGates();
 		if (!open) throw new Error("no Gate");
 		await theirs.act(second.id, {
@@ -281,7 +272,6 @@ describe("Spaces", () => {
 			);
 			expect(spaces).toEqual(new Set([platform]));
 		}
-		// The new Space has it, Gate and all; the old one does not.
 		expect(await mine.listProjects()).toEqual([]);
 		await expect(mine.getRun(started.id)).rejects.toThrow(
 			"Night Shift cannot find this run.",
@@ -298,7 +288,6 @@ describe("Spaces", () => {
 			to: platform,
 		});
 
-		// Both documents follow.
 		const before = await documents.open(sandbox.spaceId);
 		const after = await documents.open(platform);
 		expect(spaceProjects(before).has(added.id)).toBe(false);

@@ -1,5 +1,3 @@
-/** Secrets: the values a step reads by `${NAME}`, from this computer, the Person's Personal secrets and a run's Space and Project, by the Secret scope rule. Values never reach a document, a log or a reply. `wireSecrets` binds the use cases to their ports. */
-
 export {
 	type ComputerSecrets,
 	type PersonalSecrets,

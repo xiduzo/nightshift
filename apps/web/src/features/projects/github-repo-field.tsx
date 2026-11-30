@@ -28,7 +28,6 @@ import { projectQueries } from "./queries";
 
 type GitHubAccess = "missing" | "signed-out" | "signed-in";
 
-/** How the description under the field guides the person, by the GitHub sign-in of this computer. */
 const HINT: Record<GitHubAccess, string> = {
 	"signed-in": "Choose one of your repositories, or enter one.",
 	"signed-out":
@@ -37,10 +36,6 @@ const HINT: Record<GitHubAccess, string> = {
 		"Enter a public repository or its GitHub link. For a private repository, install the GitHub CLI and run gh auth login.",
 };
 
-/**
- * The GitHub repository to add: a searchable list of the person's own
- * repositories when GitHub is signed in on this computer, else a text field.
- */
 export function GitHubRepoField({
 	id,
 	access,
@@ -65,7 +60,6 @@ export function GitHubRepoField({
 	});
 	const list = repos.data ?? [];
 	const names = list.map((repo) => repo.name);
-	// The whole list on open; filter only once the person types.
 	const [typed, setTyped] = useState(false);
 	const query = value.trim().toLowerCase();
 	const shown = typed
@@ -161,7 +155,6 @@ export function GitHubRepoField({
 	);
 }
 
-/** The copy of a GitHub repository on this computer: on its way, or there. */
 export function GitHubCopyStatus({
 	repo,
 	copying,

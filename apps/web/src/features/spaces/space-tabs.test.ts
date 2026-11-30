@@ -3,23 +3,19 @@ import { QueryClient } from "@tanstack/react-query";
 
 import { createSpaceTabs } from "./space-tabs";
 
-/** The projects of the active Space, keyed like a procedure of the Host. */
 const PROJECTS = [["projects", "list"], { type: "query" }];
 
-/** Two tabs of one browser: each its own cache and its own channel, one session. */
 function twoTabs() {
 	const name = `space-tabs-${crypto.randomUUID()}`;
 	const tab = () => {
 		const channel = new BroadcastChannel(name);
 		const queryClient = new QueryClient();
-		// Each tab shows the projects of the Space it works in.
 		queryClient.setQueryData(PROJECTS, ["Space A's project"]);
 		return { channel, queryClient, tabs: createSpaceTabs(() => channel) };
 	};
 	return [tab(), tab()] as const;
 }
 
-/** Whether a tab still holds the projects of the Space before. */
 const holdsOldSpace = (queryClient: QueryClient) =>
 	queryClient.getQueryData(PROJECTS) !== undefined;
 
@@ -37,7 +33,6 @@ describe("the tabs of one browser", () => {
 
 		await here.tabs.changed(here.queryClient);
 		expect(holdsOldSpace(here.queryClient)).toBe(false);
-		// The other tab hears it on its own channel, a moment later.
 		for (let i = 0; i < 50 && holdsOldSpace(there.queryClient); i++) {
 			await Bun.sleep(10);
 		}

@@ -8,14 +8,8 @@ export type ReadSecretEnvPorts = {
 	noteUse: ReturnType<typeof noteSecretUse>;
 };
 
-/** The names a Command node's step reads, and the facts of the use. */
 export type ReadSecretEnv = { names: readonly string[]; use?: SecretUse };
 
-/**
- * Secrets by name, each as an environment variable of that name, from the
- * scopes of `use`. `missing` names the ones with no value: then `env` is
- * not given, and nothing is a use.
- */
 export const readSecretEnv =
 	(ports: ReadSecretEnvPorts) =>
 	async ({ names, use }: ReadSecretEnv): Promise<SecretEnv> => {

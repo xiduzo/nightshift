@@ -1,4 +1,3 @@
-/** The parts the rows of inputs, outputs and variables share: the name, the row buttons, the move. */
 import { type Flow, nameSchema } from "@nightshift/flows";
 import { Button } from "@nightshift/ui/components/button";
 import { FieldError } from "@nightshift/ui/components/field";
@@ -8,7 +7,6 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 export type Change = (change: (flow: Flow) => Flow) => void;
 
-/** The list with the element at `from` moved to `to`. */
 export function move<T>(list: T[], from: number, to: number): T[] {
 	const next = [...list];
 	const [moved] = next.splice(from, 1);
@@ -16,7 +14,6 @@ export function move<T>(list: T[], from: number, to: number): T[] {
 	return next;
 }
 
-/** A name that commits on blur or Enter, and goes back on Escape. */
 export function NameInput({
 	id,
 	name,
@@ -29,16 +26,13 @@ export function NameInput({
 	name: string;
 	label: string;
 	autoFocus: boolean;
-	/** Returns an error when the name cannot be used. */
 	onCommit: (name: string) => string | null;
-	/** Buttons beside the name. */
 	children: ReactNode;
 }) {
 	const [text, setText] = useState(name);
 	const [error, setError] = useState<string | null>(null);
 	const ref = useRef<HTMLInputElement>(null);
 
-	// Follow outside changes: a reorder, a removal above, an undo.
 	useEffect(() => {
 		setText(name);
 		setError(null);

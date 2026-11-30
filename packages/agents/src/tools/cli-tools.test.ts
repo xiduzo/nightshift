@@ -12,8 +12,6 @@ import {
 	plainHelp,
 } from "./cli-tools";
 
-/** Every CLI here is a tiny fake script: the checks never run a real one. */
-
 let dir: string;
 beforeEach(async () => {
 	dir = await mkdtemp(join(tmpdir(), "nightshift-cli-tools-"));

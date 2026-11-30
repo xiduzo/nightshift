@@ -2,7 +2,6 @@ import type { SavedSettings } from "../../application/ports";
 import type { SettingKey } from "../../domain/setting-defs";
 import type { SettingsWrite } from "../../domain/settings-patch";
 
-/** The saved settings in memory, for the use-case tests. */
 export function inMemorySavedSettings(
 	initial: Iterable<[SettingKey, unknown]> = [],
 ) {
@@ -23,7 +22,6 @@ export function inMemorySavedSettings(
 				listeners.delete(listener);
 			};
 		},
-		/** Every write, in order. */
 		writes,
 	};
 	return twin satisfies SavedSettings;

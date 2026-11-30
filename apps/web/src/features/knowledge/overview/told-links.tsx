@@ -37,32 +37,21 @@ import {
 import { type ReactNode, useEffect, useState } from "react";
 import { knowledgeQueries } from "../queries";
 
-/** How long the typing rests before Night Shift looks at the links, in ms. */
 const TYPING_PAUSE = 600;
 
-/** The most links one Tell looks at: the quick look takes 20. */
 const MOST_LINKS = 20;
 
-/** What the person chose for one link. Unset: the default of its plan. */
 type LinkChoice = { much?: HowMuch; often?: HowOften; agent?: boolean };
 
-/** One link of the box, with its look once it is there. */
 export type ToldLink = {
 	url: string;
-	/** Undefined while Night Shift looks. Null: the look did not work. */
 	look: LinkLook | null | undefined;
 	plan: LinkPlan | null;
 	much: HowMuch | null;
 	often: HowOften;
-	/** For a link Night Shift cannot read: the person lets an agent fetch it. */
 	agent: boolean;
 };
 
-/**
- * The links of a told text, once the typing rests, each with Night Shift's
- * quick look and what the person chose for it. A link the person leaves out
- * stays out until the box is cleared.
- */
 export function useToldLinks(
 	projectId: string,
 	text: string,
@@ -112,7 +101,6 @@ export function useToldLinks(
 
 	return {
 		links,
-		/** Night Shift still looks at a link, or the typing has not rested. */
 		looking:
 			links.some((link) => link.look === undefined) ||
 			(options.enabled &&
@@ -129,7 +117,6 @@ export function useToldLinks(
 
 export type ToldLinks = ReturnType<typeof useToldLinks>;
 
-/** An address as a person reads it: without the scheme, `www.` and the last slash. */
 export function shortLink(url: string): string {
 	return url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 }
@@ -141,7 +128,6 @@ const OFTEN: { value: HowOften; label: string }[] = [
 	{ value: "once", label: "Only now" },
 ];
 
-/** How often Night Shift checks a told source for changes. */
 export function OftenSelect({
 	value,
 	onChange,
@@ -149,7 +135,6 @@ export function OftenSelect({
 }: {
 	value: HowOften;
 	onChange: (often: HowOften) => void;
-	/** The person may add a schedule: this computer's owner. */
 	schedules: boolean;
 }) {
 	return (
@@ -186,7 +171,6 @@ const FILE_TYPE = {
 	text: "A text file",
 };
 
-/** What a look says of a link, in one line. */
 function lookLine(look: LinkLook): { icon: ReactNode; detail: string } {
 	switch (look.kind) {
 		case "page":
@@ -235,17 +219,11 @@ function lookLine(look: LinkLook): { icon: ReactNode; detail: string } {
 	}
 }
 
-/**
- * The links of the box, one row each: what Night Shift found, how much of
- * it to read and how often to check it for changes. A link Night Shift
- * cannot read offers an agent instead.
- */
 export function ToldLinkRows({
 	told,
 	schedules,
 }: {
 	told: ToldLinks;
-	/** The person may add a schedule: this computer's owner. */
 	schedules: boolean;
 }) {
 	if (told.links.length === 0) return null;

@@ -1,5 +1,3 @@
-/** The form of a settings card: it reads the settings, saves each change, and has the fields the cards share. */
-
 export {
 	CardForm,
 	HeadersCard,

@@ -6,42 +6,28 @@ import type { RunIn } from "./runs";
 import type { DashboardSummaryOf, NightOutput } from "./summary-types";
 import { spaceWatch } from "./watch";
 
-/**
- * What the dashboard covers: one project, whose runs group by flow, or
- * every project, whose runs group by project.
- */
 export type DashboardScope =
 	| {
 			kind: "project";
-			/** The project's flows, for Flow health. */
 			flows: readonly string[];
 	  }
 	| {
 			kind: "all";
-			/** Each project's name by its id. A run of a project not in it is of a removed one. */
 			projectNames: ReadonlyMap<string, string>;
 	  };
 
 export type DashboardOptions = {
 	now: number;
-	/** The reader's time zone (IANA): where a day's midnight falls. */
 	timeZone: string;
 	scope: DashboardScope;
 };
 
-/** The group a run counts in: its flow in a project, its project over all of them. */
 function groupOf(scope: DashboardScope): (run: RunIn) => string {
 	return scope.kind === "project"
 		? (run) => run.flowName ?? "Quick runs"
 		: (run) => scope.projectNames.get(run.projectId) ?? "Removed";
 }
 
-/**
- * The latest day with a real run, its newest runs first, its test runs
- * among them. A day of only test runs was a try, not a day of work: the
- * day before it shows. Without any real run, the latest day with runs, so
- * the test runs still show.
- */
 function lastDayOf<Run extends RunIn>(
 	runs: readonly PlacedRun<Run>[],
 ): NightOutput<Run> | null {
@@ -57,7 +43,6 @@ function lastDayOf<Run extends RunIn>(
 	};
 }
 
-/** The run that started last. */
 function newestOf<Run extends RunIn>(
 	runs: readonly PlacedRun<Run>[],
 ): PlacedRun<Run> | undefined {
@@ -70,12 +55,6 @@ function newestOf<Run extends RunIn>(
 	);
 }
 
-/**
- * The dashboard of `runs`: the latest reports of every range a toggle
- * offers, the runs of the latest day, the watch over the flows, and (for
- * one project) the health of its flows. A test run shows in the latest
- * day. The reports, Flow health and the watch leave it out (`isTestRun`).
- */
 export function summarizeDashboard<Run extends RunIn>(
 	runs: readonly Run[],
 	options: DashboardOptions,

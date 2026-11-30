@@ -1,4 +1,3 @@
-/** The fields of an End node: how it ends the run, the line it leaves for you, and its report. */
 import type { EndNode, EndStatus, Flow } from "@nightshift/flows";
 import { useId } from "react";
 import { END_STATUS_LABEL } from "../../canvas";
@@ -11,7 +10,6 @@ import {
 } from "./form";
 import { TemplateField } from "./template";
 
-/** The results, in the order the toggle shows them. */
 const STATUSES = (["done", "nothing-to-do", "failed"] as const).map(
 	(value) => ({ value, label: END_STATUS_LABEL[value] }),
 );
@@ -22,7 +20,6 @@ const STATUS_HINT: Record<EndStatus, string> = {
 	failed: "The run fails here on purpose. You can run it again from a step.",
 };
 
-/** Whether the node writes a report, or reads one, in the order the toggle shows them. */
 type ReportKind = "none" | NonNullable<EndNode["report"]>["kind"];
 
 const REPORT_KINDS: Choice<ReportKind>[] = [

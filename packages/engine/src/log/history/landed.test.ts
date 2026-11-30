@@ -65,7 +65,6 @@ function feedOf(db: Database = sandbox.db): LandedFeed {
 	return feed;
 }
 
-/** Counts the statements `db` runs from now on. */
 function countStatements(db: Database): () => number {
 	const client = db.$client;
 	let count = 0;
@@ -88,7 +87,6 @@ const edge = (runId: string, n: number): EventInput<"EdgeTaken"> => ({
 	payload: { edgeId: `e${n}`, from: "a", to: "b", outcome: "pass" },
 });
 
-/** Another Walker's event of run `b`, as the exchange brings it. */
 const foreign = (walkerSeq: number): ForeignEvent => ({
 	spaceId: other,
 	runId: "b",
@@ -147,7 +145,6 @@ describe("landed feed", () => {
 		expect(feed.hasAfter([other], { [other]: { "walker-elsewhere": 7 } })).toBe(
 			true,
 		);
-		// Only the Walkers it allows.
 		expect(feed.hasAfter([other], {}, { except: "walker-elsewhere" })).toBe(
 			false,
 		);
@@ -196,7 +193,6 @@ describe("landed feed", () => {
 		const feed = feedOf();
 		await feed.walkersAfter([], {});
 
-		// What `projects.move` does: the rows take the new Space, then the fact.
 		await sandbox.db
 			.update(event)
 			.set({ spaceId: other })

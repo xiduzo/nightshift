@@ -7,11 +7,6 @@ export type RemoveProfilePorts = {
 	saved: Pick<SavedProfiles, "remove">;
 };
 
-/**
- * Removes a profile. Flows that name it do not start until they name
- * another. Only the owner of this computer may remove it
- * (`computerAccess.openComputer`).
- */
 export const removeProfile =
 	(ports: RemoveProfilePorts) =>
 	async (actor: Actor, request: { id: string }): Promise<void> => {

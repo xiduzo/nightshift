@@ -7,12 +7,6 @@ import { iconOf, StatusBadge } from "@/shared/status";
 import { TONE_CLASS } from "@/shared/tone";
 import { type TrailItem, trailItemLabel } from "./trail-items";
 
-/**
- * The steps of a run as a timeline: per step its kind's icon on a muted
- * circle, a line to the next step, the node's name in mono, its badge,
- * what happened and "4 min · $0.12". Each step is one element for a
- * screen reader. Build the items with `trailItemOf`.
- */
 export function StepTrail({ items }: { items: readonly TrailItem[] }) {
 	return (
 		<View>

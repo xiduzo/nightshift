@@ -6,20 +6,13 @@ import { asNumber } from "./numbers";
 import { runNumbers } from "./runs";
 
 export type Overview = {
-	/** Distinct installs with an event in the current UTC week. */
 	activeInstallsThisWeek: number;
-	/** Install-days with a run in the current UTC week. */
 	daysWithRunsThisWeek: number;
 	finishedRuns: number;
-	/** Runs a person found useful. The latest answer of each run counts. */
 	usefulRuns: number;
-	/** Useful runs divided by answered runs. Null when no run has an answer. */
 	usefulRate: number | null;
-	/** Every run's cost in USD divided by useful runs. Null when none was useful. */
 	costPerUsefulResult: number | null;
-	/** Run ends where a person stepped in. Null when no run end says. */
 	neededYouRate: number | null;
-	/** Installs whose daily event count is more than 10 times the median. */
 	flaggedInstallIds: string[];
 };
 

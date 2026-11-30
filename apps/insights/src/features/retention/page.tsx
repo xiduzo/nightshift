@@ -12,7 +12,6 @@ import {
 	Stats,
 } from "@/shared/page";
 
-/** Weekly cohorts by the week of the first run. */
 export function RetentionPage() {
 	const query = useQuery(orpc.retention.queryOptions({ input: {} }));
 	const data = query.data;

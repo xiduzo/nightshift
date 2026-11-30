@@ -16,14 +16,6 @@ import {
 import { indexFolder, openView } from "./files/test-support";
 import { wireSteps as createStepKnowledge } from "./steps";
 
-/**
- * One look at a knowledge folder: which files count and which are read, and
- * that a step's start takes one look after its reconcile. What a look is
- * (`snapshotFolder`) is in `folder-snapshot/folder-snapshot.test.ts`. The
- * merge's and the search index's use of it are in `reconcile.test.ts` and
- * `search.test.ts`.
- */
-
 let dir: string;
 beforeEach(async () => {
 	dir = await mkdtemp(join(tmpdir(), "nightshift-snapshot-"));
@@ -87,7 +79,6 @@ describe("a scan", () => {
 		await utimes(join(dir, "wiki"), old / 1000, old / 1000);
 		expect((await scanFolder(dir)).newestReadable).toBe(old);
 
-		// What waits for a person changes nothing a reader sees.
 		await put("learnings/proposed/r1.md", "- waits");
 		await utimes(join(dir, "learnings"), old / 1000, old / 1000);
 		expect((await scanFolder(dir)).newestReadable).toBe(old);
@@ -114,7 +105,6 @@ describe("a step's start", () => {
 			reconciler: {
 				startStep: async () => {
 					order.push("reconcile");
-					// The reconcile brings a file of another Device in.
 					await writeFile(join(folder, "from-the-space.md"), "# In step\n");
 					return { done: async () => {} };
 				},

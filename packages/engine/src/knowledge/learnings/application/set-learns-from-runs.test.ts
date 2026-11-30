@@ -7,8 +7,6 @@ import { NIGHT_SHIFT } from "../../../contract";
 import { inMemoryKnowledgeDocuments } from "../../sync/adapters/out/in-memory-knowledge-documents";
 import { setLearnsFromRuns } from "./set-learns-from-runs";
 
-/** The use case setLearnsFromRuns, on in-memory adapters. */
-
 describe("setLearnsFromRuns", () => {
 	test("turns the learnings from runs off and on for the project", async () => {
 		const documents = inMemoryKnowledgeDocuments();

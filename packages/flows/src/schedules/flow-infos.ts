@@ -1,7 +1,6 @@
 import { type FlowSources, parsedFlows, parseFlow } from "../validate";
 import type { ScheduleFlowInfo } from "./schedules";
 
-/** The inputs and the error count of every flow of the sources, for `validateSchedules`. */
 export function scheduleFlowInfos(
 	sources: FlowSources,
 ): Record<string, ScheduleFlowInfo | null> {

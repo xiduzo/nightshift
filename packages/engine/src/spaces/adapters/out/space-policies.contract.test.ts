@@ -6,11 +6,6 @@ import { inMemorySpacePolicies } from "./in-memory-space-policies";
 import { spacePoliciesContract } from "./space-policies.contract";
 import { yjsSpacePolicies } from "./yjs-space-policies";
 
-/**
- * The contract of `SpacePolicies`, on both adapters. The real adapter's
- * side runs on the Space documents over libsql in memory.
- */
-
 spacePoliciesContract("in memory", async () => {
 	const spacePolicies = inMemorySpacePolicies();
 	spacePolicies.add("mine");

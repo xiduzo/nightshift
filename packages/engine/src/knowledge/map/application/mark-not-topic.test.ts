@@ -5,8 +5,6 @@ import { inMemoryMapPorts } from "../adapters/out/in-memory-neighbours";
 import { parseNotTopics } from "../domain/not-topics";
 import { markNotTopic } from "./mark-not-topic";
 
-/** The use case markNotTopic, on in-memory adapters. */
-
 describe("markNotTopic", () => {
 	test("marks a word under a hold of the folder, newest first, and puts it back", async () => {
 		const ports = inMemoryMapPorts();

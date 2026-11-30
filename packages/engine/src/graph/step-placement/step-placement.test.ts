@@ -18,24 +18,14 @@ type Appended = EventInput<EngineEventType>;
 
 import { createPlacement } from "./step-placement";
 
-/**
- * Placement while a run walks, over a fake port: the plan read from the
- * row (a node's profile's Device, else its `device`, else the run's, by
- * id and with the plan's names), the Device working for the run (ADR 13),
- * where a moved step goes on, and the move itself (ADR 17): to the first
- * fallback that can take the step now, with `StepMoved` and the warning.
- */
-
 const A = "device-a";
 const B = "device-b";
 const H = "device-h";
 const SPACE = "space-1";
 const PROJECT = "project-1";
 
-/** What each Device was asked, with the run the call named. */
 type Call = { at: string; kind: string; input: Record<string, unknown> };
 
-/** A Device of the port: online or not, with what it has, and it records what it is asked. */
 function fakeDevice(
 	id: string,
 	name: string,
@@ -61,7 +51,6 @@ function fakeDevice(
 	};
 }
 
-/** The port over `devices`: a Device by id, named as the plan says or as asked. */
 function portOf(devices: Record<string, Device>) {
 	return {
 		deviceById: (id: string, _run: unknown, name?: string): Device => {
@@ -72,7 +61,6 @@ function portOf(devices: Record<string, Device>) {
 	};
 }
 
-/** A run row as its plan keeps it: on B, with H named by a node. */
 function row(fields: Partial<RunRow> = {}): RunRow {
 	return {
 		id: "run-1",
@@ -207,9 +195,7 @@ describe("a Device works for the run", () => {
 		for (const ask of asks) {
 			try {
 				await ask();
-			} catch {
-				// The fakes record the call and run nothing.
-			}
+			} catch {}
 		}
 		expect(calls.map((c) => [c.at, c.kind, c.input.run])).toEqual([
 			[B, "exec", RUN],
@@ -271,7 +257,6 @@ describe("a step that moved", () => {
 });
 
 describe("the move of a step whose Device is offline (ADR 17)", () => {
-	/** A log that keeps what is appended; the run has no events. */
 	function logOf() {
 		const appended: Appended[] = [];
 		const log = {
@@ -333,7 +318,6 @@ describe("the move of a step whose Device is offline (ADR 17)", () => {
 			],
 		);
 
-		// Nobody has a Codex harness: the step waits for B.
 		const codex = agentOn(B, "builder", { harness: "codex" });
 		const noFit = await move(
 			placementOver([], { [B]: false }),
@@ -376,11 +360,9 @@ describe("the move of a step whose Device is offline (ADR 17)", () => {
 		expect(
 			(await move(placement, run, command("x"), { hasSession: true })).to,
 		).toBeNull();
-		// The run's work is on B, which is offline: a step in the worktree stays.
 		expect(
 			(await move(placement, run, command("x"), { inWorktree: true })).to,
 		).toBeNull();
-		// A step that needs a computer, not the worktree, moves.
 		expect((await move(placement, run, command("x"))).to?.id).toBe(A);
 	});
 
@@ -427,7 +409,6 @@ describe("the move of a step whose Device is offline (ADR 17)", () => {
 			});
 		expect(await moveIn(inRunFolder, true)).toBeNull();
 		expect(appended).toEqual([]);
-		// A step that needs no folder moves, and so does one in a copy of the project.
 		expect((await moveIn(inRunFolder, false))?.id).toBe(A);
 		expect((await moveIn(foldRun([]), true))?.id).toBe(A);
 	});

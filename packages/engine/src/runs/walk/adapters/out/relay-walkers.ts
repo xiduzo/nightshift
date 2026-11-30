@@ -7,20 +7,12 @@ import { RunRefusal } from "../../../../run-status";
 import type { Walkers } from "../../application/ports";
 
 export type RelayWalkersDeps = {
-	/** The Hosts this computer reaches (`Peers.relay`). Absent: none. */
 	relay?: Pick<Relay, "command">;
-	/** The Commands that wait for the Walkers of runs (`RunsPort.pendingCommands`). */
 	pendingCommands(
 		runIds: readonly string[],
 	): Promise<Map<string, readonly { kind: RunCommandKind }[]>>;
 };
 
-/**
- * The Walkers of the runs another Device walks. The Walker is the only
- * writer of its run's events, so an action on such a run travels to it
- * as a Command through the Host (`Relay.command`), and the Walker applies
- * it.
- */
 export function relayWalkers(deps: RelayWalkersDeps): Walkers {
 	const { relay } = deps;
 	return {

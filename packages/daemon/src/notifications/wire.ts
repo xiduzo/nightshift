@@ -23,10 +23,8 @@ import {
 	webPushSubject,
 } from "../runtime";
 
-/** This computer's desktop, as the app that runs the daemon shows it. */
 export type DesktopScreen = {
 	notifier: DesktopNotifier;
-	/** The app's window, when the daemon runs inside the app. */
 	window?: DesktopWindow;
 };
 
@@ -36,24 +34,13 @@ export type NotificationsWiring = {
 	env: DaemonEnv;
 	engine: Parameters<typeof engineRunEvents>[0] &
 		Pick<Engine, "onSchedulesChanged">;
-	/** This computer's settings: whether it is a Host. */
 	settings: SettingsStore;
-	/** This computer's Device. */
 	device: { id: string; name: string };
-	/** The Person who owns this computer, and their personal Space. */
 	owner: { userId: string; spaceId: string };
-	/** How this computer shows its desktop notifications (`DaemonOptions.desktop`). */
 	desktop: DesktopScreen | "system" | undefined;
-	/** The daemon's slots: the in-app channel is kept across reloads, the notifier replaced. */
 	slots: Pick<HotSlots<HotRegistry>, "keep" | "replace">;
 };
 
-/**
- * Whether this daemon sends the pushes of a Space (`oneSenderPerSpace`):
- * of the Spaces it keeps as a Host, else of its owner's personal Space
- * only. The notifier asks it, and so does a Space move about the Space
- * its runs go to.
- */
 export function sendsPushesFor(
 	db: Database,
 	settings: SettingsStore,
@@ -67,14 +54,6 @@ export function sendsPushesFor(
 	});
 }
 
-/**
- * The notifier of one daemon, started: it reads the run events and tells
- * each Member of a Space about a new Gate, a finished run and a failed
- * run, on every screen. It sends for the Spaces this computer keeps as a
- * Host, else for its owner's personal Space only. The in-app channel
- * outlives a `bun --hot` reload, so the open pages keep their stream. Web
- * Push signs with the VAPID keys this daemon makes once and keeps.
- */
 export async function wireNotifications(
 	wiring: NotificationsWiring,
 ): Promise<Notifications> {
@@ -102,9 +81,6 @@ export async function wireNotifications(
 				webPush: { subject: webPushSubject(env) },
 				push: {
 					...(desktopChannel ? { desktop: desktopChannel } : {}),
-					// The phone app registers with a Host, so only a Host has phones
-					// to reach; `sendsFor` keeps every push to the Spaces this
-					// computer sends for. EXPO_ACCESS_TOKEN is optional.
 					expo: createExpoChannel({
 						...(env.EXPO_ACCESS_TOKEN?.trim()
 							? { accessToken: env.EXPO_ACCESS_TOKEN.trim() }
@@ -114,18 +90,10 @@ export async function wireNotifications(
 			}),
 		(before) => before.stop(),
 	);
-	// Listens at once: the engine already recovers runs and wakes timers,
-	// and an event that lands before the notifier listens is lost. Not
-	// awaited: it reads every Space's open Gates first, and pushes the ones
-	// that opened while no notifier listened.
 	void notifications.start();
-	// A pause tonight changes a project's schedules without a run: the
-	// engine says so, and the open screens of the Space read them again.
 	wiring.engine.onSchedulesChanged((spaceId, projectId) =>
 		notifications.schedulesChanged(spaceId, projectId),
 	);
-	// This computer's desktop is its owner's screen: registered at each
-	// start, so it keeps the computer's name.
 	if (desktopChannel) {
 		await notifications.targets.registerDesktop(owner.userId, {
 			kind: "desktop",
@@ -137,11 +105,6 @@ export async function wireNotifications(
 	return notifications;
 }
 
-/**
- * The desktop of this computer: the one the app passes, the OS programs
- * for "system", or none (also with NIGHTSHIFT_DESKTOP_NOTIFICATIONS=off,
- * and on a computer with no desktop).
- */
 function desktopScreen(
 	option: DesktopScreen | "system" | undefined,
 	env: DaemonEnv,

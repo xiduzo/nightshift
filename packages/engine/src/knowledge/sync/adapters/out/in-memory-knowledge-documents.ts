@@ -11,11 +11,6 @@ import {
 	type KnowledgeEntry,
 } from "../../domain/entry";
 
-/**
- * `KnowledgeDocuments` in memory: one map of values per project, as the
- * Yjs document holds them. A test lists a raw value (`listRaw`) as another
- * version would write it, and reads each change in order (`changes`).
- */
 export function inMemoryKnowledgeDocuments() {
 	const documents = new Map<
 		string,
@@ -36,9 +31,7 @@ export function inMemoryKnowledgeDocuments() {
 		twin.changes.push(projectId);
 	};
 	const twin = {
-		/** Each change, by its project, in order. */
 		changes: [] as string[],
-		/** Puts a value in the document's files, as another version would. */
 		listRaw(projectId: string, path: string, value: unknown) {
 			change(projectId, () => of(projectId).files.set(path, value));
 		},

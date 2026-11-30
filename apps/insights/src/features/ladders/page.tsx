@@ -12,11 +12,6 @@ import {
 	Stats,
 } from "@/shared/page";
 
-/**
- * The registry's rungs in plain words, as Flow health says them. A person
- * is "A person" here, not "You": these are other people's runs. Any other
- * value shows as sent.
- */
 const RUNG_LABEL: Record<string, string> = {
 	rule: "Rule",
 	first: "First tier",
@@ -40,7 +35,6 @@ type Totals = {
 	}[];
 };
 
-/** Where work and choices landed, what a landing cost, and how often a decider was not sure enough. */
 export function LaddersPage() {
 	const query = useQuery(orpc.ladders.queryOptions({ input: {} }));
 	const data = query.data;

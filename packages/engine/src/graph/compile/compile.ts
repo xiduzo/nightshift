@@ -26,29 +26,6 @@ import { RunState } from "../state";
 import { CallCut, callStopped, waitNode } from "../step";
 import { withStandIn } from "./stand-in";
 
-/**
- * Compiles a Night Shift flow (the run's snapshot) into a LangGraph
- * StateGraph. Every flow node is one graph node named by its id, made by
- * its kind's factory (`ctx.kindOf(node).make`), with a park node `park__<id>`
- * (design rule 2: a failed or stopped step parks the run there, and only a
- * chosen end reaches END) and the auxiliary graph nodes its kind asks for
- * (`ctx.kindOf(node).aux`): a wait node `wait__<id>` (rule 8), the sleep
- * module's `waitNode`, or an ask node `ask__<id>` that interrupts and
- * routes on the answer (the Gate). This module knows no node type: adding a
- * kind is adding its descriptor to the registry (`node-kinds.ts`). No
- * static edges besides START → `flow.start`: every node returns `new
- * Command({ update, goto })`, built by `route()`. A flow with variables
- * starts at `vars__init` instead (`variablesNode`), which sets them and
- * goes on to `flow.start`.
- *
- * The runner compiles once per run (`compileFlow(flow, ctx).compile({
- * checkpointer })`) with the thread id set to the run id. A Call node
- * compiles its called flow the same way, with `ctx.flow` and `ctx.flowName`
- * replaced, and invokes it with the config passed through (rule 6). A node
- * of a called flow parks nothing once its Call step stopped on its own
- * (`parksNoCut`).
- */
-
 export function compileFlow(flow: Flow, ctx: StepContext) {
 	const nodeIds = flow.nodes.map((n) => n.id);
 	const ends = [...nodeIds, END];
@@ -64,15 +41,12 @@ export function compileFlow(flow: Flow, ctx: StepContext) {
 				case "wait": {
 					const wait = waitNodeId(node.id);
 					own.push(wait);
-					// A hold sends each interrupting node to itself (`interruptNode`).
 					graph.addNode(wait, cut(waitNode(node.id, ctx)), {
 						ends: [node.id, wait],
 					});
 					break;
 				}
 				case "ask": {
-					// The ask node interrupts and, on the answer, routes like the
-					// node itself; a reopen sends it back to the node.
 					const ask = askNodeId(node.id);
 					own.push(ask);
 					graph.addNode(ask, cut(aux.make(node, ctx)), {
@@ -82,8 +56,6 @@ export function compileFlow(flow: Flow, ctx: StepContext) {
 				}
 			}
 		}
-		// A node of the run's own flow stands in where a test run pins or
-		// skips it (`stand-in.ts`, ADR 27). A called flow runs as it is.
 		const made = kind.make(node, ctx);
 		graph.addNode(
 			node.id,
@@ -105,12 +77,6 @@ export function compileFlow(flow: Flow, ctx: StepContext) {
 	return graph;
 }
 
-/**
- * A node of a called flow parks nothing once its Call step stopped on its
- * own (`callStopped`): it throws `CallCut`, and `runBody` reads the cut.
- * At the top level the run's signal stops only for a person: the node is
- * as it is.
- */
 function parksNoCut(
 	ctx: StepContext,
 	park: string,
@@ -126,23 +92,14 @@ function parksNoCut(
 	};
 }
 
-/** The graph node that sets a flow's variables before its first step. */
 export const VARIABLES_NODE = "vars__init";
 
-/**
- * Sets the flow's variables to their initial values (each `initial`
- * rendered over the inputs and `run`, or for a kept variable the value an
- * earlier run left), logs them (`VariablesSet`, in the flow's scope) and
- * goes on to the start node. An initial value that does
- * not fit parks the run as failed at the start node, before its step.
- */
 function variablesNode(flow: Flow, ctx: StepContext) {
 	return async (
 		state: Parameters<typeof templateContext>[1],
 		config: LangGraphRunnableConfig,
 	): Promise<Command> => {
 		const scope = scopeOf(config);
-		// A kept variable starts from the value an earlier run left.
 		const kept = keptFlowOf(ctx, scope);
 		const result = initialVariables(
 			flow,

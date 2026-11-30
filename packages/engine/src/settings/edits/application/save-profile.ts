@@ -16,13 +16,6 @@ export type SaveProfilePorts = {
 	profiles: Pick<ProfileStore, "get" | "byName" | "list" | "save">;
 };
 
-/**
- * Adds a profile, or changes or renames the one of `id`. A rename keeps
- * the id. Refused when the name is taken, when the profile of `id` is
- * gone, or when an Agent Profile names a connection or a CLI tool that
- * does not exist.
- * Only the owner of this computer may (`computerAccess.openComputer`).
- */
 export const saveProfile =
 	(ports: SaveProfilePorts) =>
 	async (

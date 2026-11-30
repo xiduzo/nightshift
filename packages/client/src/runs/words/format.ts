@@ -7,12 +7,6 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/**
- * How long ago, short: "just now", "5 min ago", "3 h ago", "yesterday",
- * "4 days ago", or the date. Written out because Hermes has no
- * `Intl.RelativeTimeFormat` on every platform. A time in the future reads
- * as "just now".
- */
 export function agoLabel(at: number, atNow = now()): string {
 	const ago = atNow - at;
 	if (ago < MINUTE) return "just now";
@@ -24,7 +18,6 @@ export function agoLabel(at: number, atNow = now()): string {
 	return formatDay(at);
 }
 
-/** A countdown: "4:05", "1:02:09". Zero when the moment has passed. */
 export function formatCountdown(ms: number): string {
 	const total = Math.max(0, Math.ceil(ms / 1000));
 	const hours = Math.floor(total / 3600);
@@ -35,16 +28,12 @@ export function formatCountdown(ms: number): string {
 		: `${minutes}:${seconds}`;
 }
 
-/** A cost and how sure it is, as runs, steps, subflow runs and the dashboard carry it. */
 export type KnownCost = {
 	costUsd: number;
-	/** Part of it is estimated from tokens. */
 	costEstimated?: boolean;
-	/** Parts that ended without a cost: not in `costUsd`. */
 	costMissing?: number;
 };
 
-/** "$2.93", "$0.0412" below a dollar, "—" when there is no cost. */
 export function formatCost(usd: number | null | undefined): string {
 	if (usd == null) return "—";
 	return new Intl.NumberFormat("en-US", {
@@ -55,14 +44,12 @@ export function formatCost(usd: number | null | undefined): string {
 	}).format(usd);
 }
 
-/** "$2.93"; "$2.93+" when part of the cost is not known; "—" when none of it is. */
 export function formatKnownCost(cost: KnownCost): string {
 	const missing = cost.costMissing ?? 0;
 	if (missing === 0) return formatCost(cost.costUsd);
 	return cost.costUsd > 0 ? `${formatCost(cost.costUsd)}+` : "—";
 }
 
-/** A run's cost when Night Shift knows it, as `formatKnownCost` writes it: "$0.4231", "$1.20+" when a step did not report its cost. Null when nothing is known yet. */
 export function costLabel(
 	run: Pick<RunSummary, "costUsd" | "costMissing" | "costCalls">,
 ): string | null {
@@ -71,7 +58,6 @@ export function costLabel(
 	return formatKnownCost(run);
 }
 
-/** The flow of a run: its name, or "Quick run" for a flow that is not a file. */
 export function flowLabel(run: Pick<RunSummary, "flowName">): string {
 	return run.flowName ?? "Quick run";
 }
@@ -88,11 +74,6 @@ const OUTCOME_LABELS: Record<BuiltInOutcome, string> = {
 	interrupted: "Interrupted",
 };
 
-/**
- * The outcome a step ended on, in words, as every screen shows it: "Pass",
- * "Needs input", "Error". An outcome the flow names itself (an agent
- * outcome, a command exit, a Gate choice) shows its own name: "approve".
- */
 export function stepOutcomeLabel(outcome: StepOutcome): string {
 	return Object.hasOwn(OUTCOME_LABELS, outcome)
 		? OUTCOME_LABELS[outcome as BuiltInOutcome]
@@ -105,11 +86,6 @@ const RESULT_LABELS: Record<RunResult, string> = {
 	failed: "Failed",
 };
 
-/**
- * How a run that an End node ended came out, in words, with the End's
- * message: "Nothing to do: No open issues". Null for a run no End node
- * ended.
- */
 export function runEndLine(
 	run: Pick<RunSummary, "result" | "reason">,
 ): string | null {
@@ -118,10 +94,6 @@ export function runEndLine(
 	return run.reason ? `${label}: ${run.reason}` : label;
 }
 
-/**
- * A count, short: "950", "12.3K", "123K", "1.2M". Written out because
- * Hermes does not format compact numbers on every platform.
- */
 export function compactCount(count: number): string {
 	const round = (value: number) =>
 		value < 100
@@ -132,10 +104,8 @@ export function compactCount(count: number): string {
 	return `${round(count / 1_000_000)}M`;
 }
 
-/** The tokens a run's or a step's agents used, as its metrics carry them. */
 export type UsageTokens = { input: number; output: number };
 
-/** A token total, or the split. A number is the total. Null when none are known. */
 function asTokens(
 	tokens: UsageTokens | number | null | undefined,
 ): UsageTokens | null {
@@ -145,7 +115,6 @@ function asTokens(
 	return tokens ?? null;
 }
 
-/** "12.3K tokens": the tokens in and out. Null when none are known. */
 export function tokensLabel(
 	tokens: UsageTokens | number | null | undefined,
 ): string | null {
@@ -154,11 +123,6 @@ export function tokensLabel(
 	return used > 0 ? `${compactCount(used)} tokens` : null;
 }
 
-/**
- * Tokens and cost together, as every screen shows them: "12.3K tokens ·
- * $0.0412". The tokens come first. Either part drops when it is not known.
- * "—" is not a cost. Null when neither is known. A number is a token total.
- */
 export function usageLabel(
 	tokens: UsageTokens | number | null | undefined,
 	cost: string | null | undefined,
@@ -170,7 +134,6 @@ export function usageLabel(
 	return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-/** "12K in, 300 out": what the tokens of `tokensLabel` are made of. Null when none are known. */
 export function tokensSplit(
 	tokens: UsageTokens | null | undefined,
 ): string | null {

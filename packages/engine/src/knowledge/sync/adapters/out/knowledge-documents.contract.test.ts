@@ -3,11 +3,6 @@ import { inMemoryKnowledgeDocuments } from "./in-memory-knowledge-documents";
 import { knowledgeDocumentsContract } from "./knowledge-documents.contract";
 import { yjsKnowledgeDocuments } from "./yjs-knowledge-documents";
 
-/**
- * The contract of `KnowledgeDocuments`, on both adapters. The real side
- * runs on libsql in memory: `migratedDb()`.
- */
-
 knowledgeDocumentsContract("in memory", async () => ({
 	knowledgeDocuments: inMemoryKnowledgeDocuments(),
 	close: async () => {},

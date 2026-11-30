@@ -14,10 +14,8 @@ import {
 } from "@nightshift/client";
 import { nextTimeOfDay } from "@nightshift/flows";
 
-// One way to write a cost on every screen: the phone uses the same two.
 export { formatCost, formatKnownCost, type KnownCost };
 
-/** "3 minutes ago", "yesterday", "just now". */
 export function formatRelative(epochMs: number, at = now()): string {
 	return relativeOf(epochMs, at);
 }
@@ -30,7 +28,6 @@ export function formatTime(epochMs: number): string {
 	return timeOf(epochMs);
 }
 
-/** A step that runs and has not reported any spend yet: its cost is not known. */
 function noCostYet(step: {
 	endedAt: number | null;
 	costCalls: number;
@@ -38,10 +35,6 @@ function noCostYet(step: {
 	return step.endedAt === null && step.costCalls === 0;
 }
 
-/**
- * A step's tokens and cost together: "12.3K tokens · $0.0412". "—" while
- * it runs and has reported neither yet.
- */
 export function formatStepUsage(
 	step: KnownCost & {
 		endedAt: number | null;
@@ -54,7 +47,6 @@ export function formatStepUsage(
 	return usageLabel(tokens, formatKnownCost(step)) ?? "—";
 }
 
-/** A dollar amount with its tokens, when any were used. */
 export function costWithTokens(
 	cost: string,
 	tokens: UsageTokens | number | null | undefined,
@@ -62,7 +54,6 @@ export function costWithTokens(
 	return usageLabel(tokens, cost) ?? cost;
 }
 
-/** "A finished run typically costs $0.42 and uses 12K tokens." */
 export function typicalCostSentence(
 	medianUsd: number,
 	tokenUse: { median: number } | null,
@@ -76,7 +67,6 @@ export function typicalCostSentence(
 		: `A finished run typically costs ${money}.`;
 }
 
-/** "Half of them cost $0.10 to $0.40. Half use 8K to 20K tokens." */
 export function costHalfSentence(
 	cost: { q1: number; q3: number },
 	tokenUse: { q1: number; q3: number } | null,
@@ -86,7 +76,6 @@ export function costHalfSentence(
 	return `${money} Half use ${compactCount(tokenUse.q1)} to ${compactCount(tokenUse.q3)} tokens.`;
 }
 
-/** "The cheapest cost $0.10, the most $0.40. They used 1K to 80K tokens." */
 export function costEndsSentence(
 	cost: { min: number; max: number },
 	tokenUse: { min: number; max: number } | null,
@@ -96,7 +85,6 @@ export function costEndsSentence(
 	return `${money} They used ${compactCount(tokenUse.min)} to ${compactCount(tokenUse.max)} tokens.`;
 }
 
-/** The costs of several runs or steps together. */
 export function sumKnownCost(costs: readonly KnownCost[]): KnownCost {
 	return {
 		costUsd: costs.reduce((sum, cost) => sum + cost.costUsd, 0),
@@ -105,7 +93,6 @@ export function sumKnownCost(costs: readonly KnownCost[]): KnownCost {
 	};
 }
 
-/** What a person should know about a cost, for its tooltip; undefined when nothing. */
 export function costNote(cost: KnownCost): string | undefined {
 	const missing = cost.costMissing ?? 0;
 	const notes = [
@@ -131,7 +118,6 @@ export function truncate(text: string, max: number): string {
 	return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
-/** "42s", "3m 05s", "1h 02m". */
 export function formatDuration(ms: number): string {
 	const seconds = Math.max(0, Math.round(ms / 1000));
 	if (seconds < 60) return `${seconds}s`;
@@ -143,15 +129,10 @@ export function formatDuration(ms: number): string {
 	return `${hours}h ${String(minutes % 60).padStart(2, "0")}m`;
 }
 
-/** "Thu 16 Oct, 07:00": a moment within the next days, with its weekday. */
 export function formatDayTime(epochMs: number): string {
 	return dayTimeOf(epochMs);
 }
 
-/**
- * The next time the clock shows `hhmm` ("07:00"): later today, else tomorrow.
- * Null when the text is not a time.
- */
 export function nextOccurrence(hhmm: string, at = now()): number | null {
 	const match = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
 	if (!match) return null;
@@ -162,7 +143,6 @@ export function nextOccurrence(hhmm: string, at = now()): number | null {
 	return nextTimeOfDay(text, at);
 }
 
-/** A file size in bytes, as a person reads it: `512 B`, `12 KB`, `3.4 MB`. */
 export function formatSize(bytes: number): string {
 	if (bytes < 1024) return `${bytes} B`;
 	if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;

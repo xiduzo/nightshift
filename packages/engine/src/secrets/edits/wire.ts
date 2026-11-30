@@ -15,20 +15,11 @@ import { saveProjectSecret } from "./application/save-project-secret";
 import { saveSecret } from "./application/save-secret";
 import { saveSpaceSecret } from "./application/save-space-secret";
 
-/**
- * The wiring of the edits: what a person lists, saves, removes and moves
- * of the secrets of this computer, the Personal ones, a Project's and a
- * Space's. It binds each use case to the ports of the scopes. It builds
- * no adapter of its own.
- */
-
-/** Who may edit: the owner of this computer, and a role in the Space. */
 export type EditAccess = {
 	computerAccess: Pick<ComputerAccess, "openComputer">;
 	access: Pick<Access, "openSpace">;
 };
 
-/** The use cases of the edits, bound to their ports. */
 export type Edits = {
 	listSecrets: ReturnType<typeof listSecrets>;
 	saveSecret: ReturnType<typeof saveSecret>;

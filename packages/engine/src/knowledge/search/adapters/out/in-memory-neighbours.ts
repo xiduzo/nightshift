@@ -5,18 +5,9 @@ import { inMemoryFileTexts } from "./in-memory-file-texts";
 import { inMemorySectionSplitter } from "./in-memory-section-splitter";
 import { inMemoryVectorIndexing } from "./in-memory-vector-indexing";
 
-/**
- * The in-memory adapters of the ports that another slice or package
- * fills (`@filledBy` in `application/ports.ts`), and
- * `inMemorySearchPorts`, which gives a use-case test every port of
- * the slice at once. Test code: production code never imports this file.
- */
-
-/** The embedding model of a test: none until the test sets one. */
 export function inMemoryMeaningModel(meaning: KnowledgeMeaning | null = null) {
 	let now = meaning;
 	const twin = {
-		/** The model from now on. Null: search by meaning is off. */
 		set(next: KnowledgeMeaning | null) {
 			now = next;
 		},
@@ -25,7 +16,6 @@ export function inMemoryMeaningModel(meaning: KnowledgeMeaning | null = null) {
 	return twin satisfies MeaningModel;
 }
 
-/** A section as the twin index keeps it. */
 type TwinSection = {
 	id: string;
 	heading: string | null;
@@ -48,11 +38,6 @@ type TwinFile = {
 
 type TwinHit = { pageContent: string; metadata: Record<string, unknown> };
 
-/**
- * The search index of a test. Words match when the text, the title, the
- * heading or the path holds them, in the order written. A test sets the
- * vectors a search finds (`setNearest`) and the Map's vectors (`setStored`).
- */
 export function inMemorySearchIndex() {
 	const files = new Map<number, TwinFile>();
 	const nearest = new Map<string, [TwinHit, number][]>();
@@ -73,7 +58,6 @@ export function inMemorySearchIndex() {
 		}
 		model = next;
 	};
-	/** The word queries asked, in order. */
 	const matches: string[] = [];
 	const sectionsToEmbed = (projectId: string) =>
 		ofProject(projectId).flatMap((f) =>
@@ -113,7 +97,6 @@ export function inMemorySearchIndex() {
 	};
 	const twin = {
 		matches,
-		/** Puts a file and its sections in the index, as a refresh writes them. */
 		seed(
 			projectId: string,
 			file: { path: string; title: string; texts: string[]; sha256?: string },
@@ -137,11 +120,9 @@ export function inMemorySearchIndex() {
 				},
 			]);
 		},
-		/** The vectors a search by meaning finds in the project, closest first. */
 		setNearest(projectId: string, hits: [TwinHit, number][]) {
 			nearest.set(projectId, hits);
 		},
-		/** The vectors the Map reads. */
 		setStored(vectors: { path: string; vector: Float32Array }[]) {
 			stored = vectors;
 		},
@@ -264,7 +245,6 @@ export function inMemorySearchIndex() {
 	return twin;
 }
 
-/** An embedding model of a test: every text is the same vector, and it is ready. */
 export function fakeMeaning(
 	overrides: Partial<KnowledgeMeaning> = {},
 ): KnowledgeMeaning {
@@ -280,7 +260,6 @@ export function fakeMeaning(
 	};
 }
 
-/** Every port of knowledge/search in memory at once: where each use-case test starts. */
 export function inMemorySearchPorts() {
 	return {
 		index: inMemorySearchIndex(),

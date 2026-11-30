@@ -55,18 +55,7 @@ import { OpenSpaceButton } from "./open-space";
 import { deviceQueries, settingsMutations, settingsQueries } from "./queries";
 import { HostStatus } from "./status-badges";
 
-/**
- * This computer on the Settings page: what belongs to the computer and not
- * to a Space. Its name, "Be a Host" with the addresses other computers use,
- * the Hosts it joined with the Spaces each keeps, and where its data is.
- * Its owner's only: nothing for another Person.
- */
-export function ThisComputerSettings({
-	titled = true,
-}: {
-	/** False on a page that has "This computer" as its heading. */
-	titled?: boolean;
-}) {
+export function ThisComputerSettings({ titled = true }: { titled?: boolean }) {
 	const overview = useQuery(deviceQueries.overviewLive());
 	const computer = overview.data?.thisComputer;
 	if (overview.data && !computer) return null;
@@ -80,7 +69,6 @@ export function ThisComputerSettings({
 			<Skeleton className="h-64 w-full rounded-xl" />
 		);
 	}
-	// The Devices page links here.
 	return (
 		<PageSection
 			className="scroll-mt-4"
@@ -203,7 +191,6 @@ function ThisComputerCard({ computer }: { computer: ThisComputer }) {
 	);
 }
 
-/** "Be a Host", its addresses, "Copy every project", and whom this computer answers. */
 function HostSettings({ computer }: { computer: ThisComputer }) {
 	const id = useId();
 	const queryClient = useQueryClient();
@@ -211,7 +198,6 @@ function HostSettings({ computer }: { computer: ThisComputer }) {
 	const { host } = computer;
 	const saved = host.addresses.join("\n");
 	const [draft, setDraft] = useState(saved);
-	// A save, or an edit in another window, replaces the draft.
 	useEffect(() => setDraft(saved), [saved]);
 
 	const save = useMutation(
@@ -235,8 +221,6 @@ function HostSettings({ computer }: { computer: ThisComputer }) {
 	};
 	const { wrong } = parse(draft);
 
-	// The addresses save themselves after a short pause, or when the field
-	// loses focus. The timer reads the newest draft and saved addresses.
 	const latest = useRef({ draft, saved });
 	latest.current = { draft, saved };
 	const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -390,7 +374,6 @@ function HostSettings({ computer }: { computer: ThisComputer }) {
 	);
 }
 
-/** An https:// address, or an http:// one on this computer. */
 function isHostAddress(value: string): boolean {
 	try {
 		const url = new URL(value);
@@ -404,7 +387,6 @@ function isHostAddress(value: string): boolean {
 	}
 }
 
-/** The Hosts this computer joined, each with the Spaces it keeps for it, and Join a Host. */
 function Hosts({ hosts }: { hosts: ThisComputer["hosts"] }) {
 	const [joining, setJoining] = useState(false);
 	const activeSpace = useQuery(spaceQueries.list()).data?.active;

@@ -18,18 +18,12 @@ export type AddProjectFromRemotePorts = {
 	ids: NewIds;
 };
 
-/** The Space, and the project a Device asks for: its remote, normalised by the Device. */
 export type AddProjectFromRemote = {
 	spaceId: string;
 	name: string;
 	remote: string;
 };
 
-/**
- * The project of a remote in the Space, for a Device that asks its Host:
- * the one with this remote, restored when a person removed it, else a new
- * one without a Clone here. The Host copies it from GitHub on its own.
- */
 export const addProjectFromRemote =
 	(ports: AddProjectFromRemotePorts) =>
 	async (request: AddProjectFromRemote): Promise<{ projectId: string }> => {

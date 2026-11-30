@@ -11,11 +11,6 @@ import {
 import { askPermission, usePushPermission } from "./permission";
 import { canGetPushToken } from "./registration";
 
-/**
- * A development build without an EAS project id gets no push token, so
- * turning on notifications registers nothing. Says so, in development
- * builds only: a release build always has the id.
- */
 function NoPushInThisBuild() {
 	if (!__DEV__ || canGetPushToken()) return null;
 	return (
@@ -28,12 +23,6 @@ function NoPushInThisBuild() {
 	);
 }
 
-/**
- * The PushCard of a native grouped list (Settings): it asks for
- * notifications when the person taps, or shows the way to the Settings
- * app when they are off. Nothing when they are on, except in a
- * development build that cannot get notifications.
- */
 export function PushSection() {
 	const permission = usePushPermission();
 	const [asking, setAsking] = useState(false);
@@ -67,7 +56,6 @@ export function PushSection() {
 		try {
 			await askPermission();
 		} catch {
-			// The phone did not ask: the row stays, the person can tap again.
 		} finally {
 			setAsking(false);
 		}

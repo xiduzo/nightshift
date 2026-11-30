@@ -1,6 +1,3 @@
-/**
- * The check of an agent: one small question in a read-only session.
- */
 import type { AgentProfileSettings } from "@nightshift/flows";
 import type { AgentHarness } from "../../port";
 import type { AgentCheck } from "../catalog";
@@ -28,7 +25,6 @@ export const checkAgent =
 					: { answered: false, why: "The agent stopped without an answer." };
 			}
 			if (event.type === "error") {
-				// An answer that came before the limit is still an answer.
 				if (event.code === "limit" && text.trim() !== "") {
 					return { answered: true };
 				}

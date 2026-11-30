@@ -10,9 +10,6 @@ import {
 	takenOverBefore,
 } from "./action-rules";
 
-/** The rules of what a person does to a run, past its status. */
-
-/** What a rule throws, or null. */
 function refusalOf(rule: () => void): RunRefusal | null {
 	try {
 		rule();
@@ -24,7 +21,6 @@ function refusalOf(rule: () => void): RunRefusal | null {
 }
 
 describe("a Signal", () => {
-	/** The waits of a run: one per name, `{}` for a wait on no signal. */
 	const waits = (...signals: (string | undefined)[]) =>
 		signals.map((signal) => ({
 			payload: signal === undefined ? {} : { signal },

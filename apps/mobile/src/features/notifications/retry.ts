@@ -1,11 +1,5 @@
 import { retryDelay, type Wait, waitFor } from "@nightshift/client";
 
-/**
- * Tries `attempt` until it works, with a growing wait between tries: the
- * Host may be offline at the moment the app starts. Null when the signal
- * stops it or after `tries` tries. Pure apart from the wait, which a test
- * replaces.
- */
 export async function withRetry<T>(
 	attempt: () => Promise<T>,
 	options: {
@@ -32,10 +26,6 @@ export async function withRetry<T>(
 	return null;
 }
 
-/**
- * The SecureStore key of this phone's push target at one Host. A key holds
- * only letters, digits, ".", "-" and "_".
- */
 export function targetKeyOf(address: string): string {
 	return `nightshift.push-target.${address.replace(/[^A-Za-z0-9]/g, "_")}`;
 }

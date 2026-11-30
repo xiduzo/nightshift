@@ -41,26 +41,14 @@ import {
 	type DeviceExchange,
 } from "./device-exchange";
 
-/**
- * The Device's exchange with its Host, in one process: B (the Device)
- * runs its real exchange over a real Link to A (the Host) in memory.
- * `memory.down()` is the network gone: the link goes offline, and comes
- * back by itself after `memory.up()`. Every reply of the Host matches
- * its schema in the contract.
- */
-
 let a: Sandbox;
 let b: Sandbox;
 let paired: PairedReplicas;
-/** The agent of both Replicas: a first session that writes, then waits; then one that ends. */
 let agent: FakeHarness;
 let projectId: string;
 let exchange: DeviceExchange;
-/** The links still open: closed after each test. */
 let periods: { stop(): Promise<void> }[];
-/** More Replicas a test paired with A: removed after its links. */
 let others: Sandbox[];
-/** The Host's replies that did not match their schemas. */
 let mismatches: ReplyMismatch[];
 let restoreReplies: () => void;
 
@@ -79,7 +67,6 @@ beforeEach(async () => {
 	paired = await pairedReplicas(a, b, {
 		harnesses: { "claude-code": agent },
 	});
-	// The tests act on B as A's owner: B has their Membership of A's Space.
 	await joinSpace(b.db, a.spaceId, paired.personId, "owner");
 	projectId = (
 		await paired.host
@@ -112,7 +99,6 @@ function deviceExchange(
 	});
 }
 
-/** B's link to A over `client`, with the exchange attached (B's by default), until `stop`. */
 function online(
 	client: HostClient = paired.memory.client(paired.key),
 	on: DeviceExchange = exchange,
@@ -152,7 +138,6 @@ function online(
 
 const status = (period: { link: Link }) => period.link.state().status;
 
-/** A command, then a Gate. */
 const gateFlow = {
 	version: FLOW_VERSION,
 	inputs: [],
@@ -179,7 +164,6 @@ const gateFlow = {
 	edges: [{ id: "e1", from: "hello", outcome: "pass", to: "ship" }],
 } as Flow;
 
-/** One Agent step. */
 const agentFlow = {
 	version: FLOW_VERSION,
 	inputs: [],
@@ -200,7 +184,6 @@ const agentFlow = {
 	edges: [],
 } as Flow;
 
-/** One command step: a run that ends on its own. */
 const quickFlow = {
 	version: FLOW_VERSION,
 	inputs: [],
@@ -218,7 +201,6 @@ const quickFlow = {
 	edges: [],
 } as Flow;
 
-/** The body of `forEachFlow`: it prints the item. */
 const sayFlow = {
 	version: FLOW_VERSION,
 	inputs: [{ name: "item", type: "json", required: true }],
@@ -236,7 +218,6 @@ const sayFlow = {
 	edges: [],
 };
 
-/** A For Each over three items; its body is `say` (`sayFlow`). */
 function forEachFlow(): Flow {
 	return {
 		version: FLOW_VERSION,
@@ -265,7 +246,6 @@ function forEachFlow(): Flow {
 	} as Flow;
 }
 
-/** One command that prints, waits for a file, and prints again. */
 function slowFlow(marker: string): Flow {
 	return {
 		version: FLOW_VERSION,
@@ -300,14 +280,12 @@ function untilStatus(engine: PeerEngine, runId: string, status: RunStatus) {
 	});
 }
 
-/** The run's events on a Replica, in its Walker's order. */
 async function eventsOf(sandbox: Sandbox, runId: string) {
 	return (await sandbox.db.select().from(event).where(eq(event.runId, runId)))
 		.map((e) => [e.walkerId, e.walkerSeq, e.type] as const)
 		.sort((x, y) => (x[1] ?? 0) - (y[1] ?? 0));
 }
 
-/** B walks a run of A's project in A's Space. */
 async function walkOnB(flow: Flow, flows: Record<string, unknown> = {}) {
 	await paired.projectOnDevice(projectId, { clone: true });
 	await seedFlows(
@@ -320,7 +298,6 @@ async function walkOnB(flow: Flow, flows: Record<string, unknown> = {}) {
 		.startRun({ projectId, flow });
 }
 
-/** What A recorded of a command: done, and why not. */
 async function commandOnA(id: string) {
 	const [row] = await a.db
 		.select()
@@ -329,7 +306,6 @@ async function commandOnA(id: string) {
 	return { done: row?.doneAt != null, error: row?.error ?? null };
 }
 
-/** A client whose calls go through `wrap` first. */
 function withSync(
 	client: HostClient,
 	sync: Partial<HostClient["sync"]>,
@@ -344,7 +320,6 @@ const outputOf = (items: RunStreamItem[]) =>
 			: [],
 	);
 
-/** The text of a step's transcript entries in `items`. */
 const textOf = (items: RunStreamItem[], stepId: string) =>
 	items
 		.flatMap((item) =>
@@ -354,7 +329,6 @@ const textOf = (items: RunStreamItem[], stepId: string) =>
 		)
 		.join("\n");
 
-/** Watches a run on `engine` in the background: every item it streams. */
 function watchItems(engine: PeerEngine, runId: string) {
 	const controller = new AbortController();
 	const items: RunStreamItem[] = [];
@@ -374,7 +348,6 @@ function watchItems(engine: PeerEngine, runId: string) {
 	};
 }
 
-/** Watches a run on `engine` in the background: its transcript entries. */
 function watch(engine: PeerEngine, runId: string, afterSeq?: number) {
 	const controller = new AbortController();
 	const items: RunStreamItem[] = [];
@@ -402,12 +375,6 @@ function watch(engine: PeerEngine, runId: string, afterSeq?: number) {
 	};
 }
 
-/**
- * B walks a run to its Gate and takes no Command until `release`. C, a
- * desktop of the same Person, follows A over its own Link (`wrap` changes
- * C's client): it has the run at its Gate, and A's first answer of what
- * waits there (or its refusal). `changes`: the runs C's screens heard of.
- */
 async function desktopBesideB(
 	wrap: (client: HostClient) => HostClient = (c) => c,
 ) {
@@ -418,7 +385,6 @@ async function desktopBesideB(
 	await desktop.projectOnDevice(projectId);
 	const run = await walkOnB(gateFlow);
 
-	// B's Commands wait at the Host's door until `release`.
 	const held = Promise.withResolvers<void>();
 	const client = paired.memory.client(paired.key);
 	online(
@@ -535,12 +501,10 @@ describe("the Device's exchange with its Host", () => {
 				},
 			}),
 		);
-		// Past the wait: the stream starts again, the cursor did not move.
 		await waitFor(() => streams >= 3, { label: "a stream again" });
 		expect(await paired.device.exchange.cursorsWith(paired.hostId)).toEqual({});
 		expect(await statusOn(paired.device, run.id)).toBeNull();
 
-		// The Space document brings the project: the run lands.
 		await paired.projectOnDevice(projectId);
 		await untilStatus(paired.device, run.id, "waiting");
 		expect(await eventsOf(b, run.id)).toEqual(await eventsOf(a, run.id));
@@ -760,7 +724,6 @@ describe("the Device's exchange with its Host", () => {
 
 	test("a Command applied just before the link dropped is not applied again when it is back", async () => {
 		const run = await walkOnB(gateFlow);
-		// The link drops after B applied the answer, before A heard so.
 		const client = paired.memory.client(paired.key);
 		const reported: (string | null)[] = [];
 		let dropped = false;
@@ -795,7 +758,6 @@ describe("the Device's exchange with its Host", () => {
 		await untilStatus(paired.device, run.id, "finished");
 		expect((await commandOnA(command?.id as string)).done).toBe(false);
 
-		// Back online: A sends the Command again; B reports its first result.
 		paired.memory.up();
 		await waitFor(async () => (await commandOnA(command?.id as string)).done, {
 			label: "the Command done on A",
@@ -810,8 +772,6 @@ describe("the Device's exchange with its Host", () => {
 
 	test("a Command two streams take at once is applied once, and both report its one result", async () => {
 		const run = await walkOnB(gateFlow);
-		// Two exchanges share what B applies, as a reload hands it over. B's
-		// checks wait until both streams hold the Command.
 		const applied: AppliedCommands = new Map();
 		const both = Promise.withResolvers<void>();
 		let holding = 0;
@@ -850,7 +810,6 @@ describe("the Device's exchange with its Host", () => {
 				return client.sync.commandDone(input, options);
 			},
 		});
-		// The second pushes nothing: B's rows reach A once, over the first.
 		const pullOnly = withSync(reporting, {
 			push: (_batch, options) =>
 				new Promise((_, reject) =>
@@ -889,7 +848,6 @@ describe("the Device's exchange with its Host", () => {
 			label: "the Command done on A",
 		});
 		await waitFor(() => reported.length === 2, { label: "both reports" });
-		// The Host sends it no more: nothing holds it here.
 		await waitFor(() => applied.size === 0, { label: "nothing held" });
 		expect(applies).toBe(1);
 		expect(reported).toEqual([null, null]);
@@ -936,7 +894,6 @@ describe("the Device's exchange with its Host", () => {
 			error: "The person who asked may not do this in this Space.",
 		});
 		expect(await statusOn(paired.device, run.id)).toBe("waiting");
-		// A says B walks it, so its rows are on their way: never lost.
 		await Bun.sleep(1_500);
 		expect(await commandOnA(elsewhere.id)).toEqual({
 			done: false,
@@ -944,8 +901,6 @@ describe("the Device's exchange with its Host", () => {
 		});
 	});
 
-	// Decision 77 of the hexagon series: the lock-screen rule holds at every
-	// door. A Device that applied it first sends only what it lets through.
 	test("B refuses an answer from the lock screen that skipped the rule, to a Gate not marked for it, and A records why", async () => {
 		const run = await walkOnB(gateFlow);
 		online();
@@ -953,7 +908,6 @@ describe("the Device's exchange with its Host", () => {
 		const gate = (
 			await paired.host.space(a.spaceId, NIGHT_SHIFT).listGates()
 		)[0];
-		// Kept on the Host as it came, with no check on the way.
 		const command = await paired.host.exchange.commands.enqueue({
 			kind: "gate.resolve",
 			payload: {
@@ -979,7 +933,6 @@ describe("the Device's exchange with its Host", () => {
 
 	test("a Command applied before a restart is not applied again: its id is in the event it wrote", async () => {
 		const run = await walkOnB(gateFlow);
-		// A never hears that B applied it: the link to A breaks at the report.
 		const client = paired.memory.client(paired.key);
 		const lost = withSync(client, {
 			commandDone: async () => {
@@ -1011,7 +964,6 @@ describe("the Device's exchange with its Host", () => {
 			expect.objectContaining({ commandId: command?.id }),
 		]);
 
-		// B restarts: a fresh engine over the same Replica, nothing in memory.
 		let applies = 0;
 		const fresh = createPeerEngine(
 			withPeers({
@@ -1051,7 +1003,6 @@ describe("the Device's exchange with its Host", () => {
 
 	test("a Command does not wait behind rows: it comes on its own stream", async () => {
 		const run = await walkOnB(gateFlow);
-		// The rows from A never come: B's pull stream hangs.
 		const client = paired.memory.client(paired.key);
 		online(
 			withSync(client, {
@@ -1080,8 +1031,6 @@ describe("the Device's exchange with its Host", () => {
 
 	test("a Command for a run still on its way here holds up no other run's Command, and is applied once that run arrived", async () => {
 		const run = await walkOnB(gateFlow);
-		// Another run moved to B and has not arrived: until it has, B cannot
-		// tell about its Command (`RunHistoryExchange.apply` throws).
 		let arrived = false;
 		const applied: string[] = [];
 		const arriving: PeerEngine = {
@@ -1103,7 +1052,6 @@ describe("the Device's exchange with its Host", () => {
 		online(paired.memory.client(paired.key), deviceExchange(arriving));
 		await untilStatus(paired.host, run.id, "waiting");
 		const { commands } = paired.host.exchange;
-		// In the Host's order, the arriving run's Command comes first.
 		const early = await commands.enqueue({
 			kind: "signal.send",
 			payload: { name: "go" },
@@ -1159,8 +1107,6 @@ describe("the Device's exchange with its Host", () => {
 				},
 			},
 		};
-		// The link waits a minute before it starts a stream again, and the
-		// lane looks again by itself only after a minute.
 		const slow = createDeviceExchange({
 			engine: arriving,
 			hostId: paired.hostId,
@@ -1182,7 +1128,6 @@ describe("the Device's exchange with its Host", () => {
 		await Bun.sleep(500);
 		expect(await commandOnA(early.id)).toEqual({ done: false, error: null });
 
-		// The run arrives, and a row lands on B: the Command goes now.
 		arrived = true;
 		await walkOnB(quickFlow);
 		await waitFor(async () => (await commandOnA(early.id)).done, {
@@ -1193,7 +1138,6 @@ describe("the Device's exchange with its Host", () => {
 	});
 
 	test("an answer C sends shows on C as on its way at once, and stays so until B applies it", async () => {
-		// A's sets after the first wait until `late`: only C itself can know.
 		const late = Promise.withResolvers<void>();
 		const { run, desktop, onC, changes, release } = await desktopBesideB(
 			(client) =>
@@ -1219,11 +1163,9 @@ describe("the Device's exchange with its Host", () => {
 			stepId: gate?.stepId as string,
 			choice: "approve",
 		});
-		// At once: C never shows the Gate open again in between.
 		expect((await onC.listGates())[0]?.answerPending).toBe(true);
 		expect(changes).toContainEqual({ spaceId: a.spaceId, runId: run.id });
 
-		// A's set takes its place. B takes no Command: it stays on its way.
 		late.resolve();
 		const [kept] = await paired.host.exchange.commands.pendingOf([run.id]);
 		await waitFor(
@@ -1264,7 +1206,6 @@ describe("the Device's exchange with its Host", () => {
 			async () => (await onC.listGates())[0]?.answerPending === true,
 			{ label: "the answer on its way on C" },
 		);
-		// C's screens hear of it.
 		expect(changes).toContainEqual({ spaceId: a.spaceId, runId: run.id });
 		await expect(
 			onC.act(run.id, {
@@ -1279,7 +1220,6 @@ describe("the Device's exchange with its Host", () => {
 			await paired.host.exchange.commands.pendingOf([run.id]),
 		).toHaveLength(1);
 
-		// B applies it: it leaves C's set, and C's screens hear of that too.
 		changes.length = 0;
 		release();
 		await untilStatus(paired.device, run.id, "finished");
@@ -1317,7 +1257,6 @@ describe("the Device's exchange with its Host", () => {
 				(await eventsOf(a, away.id)).length ===
 				(await eventsOf(b, away.id)).length,
 		);
-		// Every event once, on both runs.
 		for (const id of [before.id, away.id]) {
 			expect(await eventsOf(a, id)).toEqual(await eventsOf(b, id));
 		}
@@ -1362,7 +1301,6 @@ describe("the Device's exchange with its Host", () => {
 		const before = await walkOnB(quickFlow);
 		await untilStatus(paired.host, before.id, "finished");
 
-		// A's owner removes B's access.
 		removed = true;
 		await waitFor(() => status(period) === "revoked", { label: "revoked" });
 		const after = await paired.device
@@ -1374,7 +1312,6 @@ describe("the Device's exchange with its Host", () => {
 	});
 
 	test("a Space B's owner is not a Member of never reaches B", async () => {
-		// Another Person's Space on A, with a run of A's own.
 		const now = timeNow();
 		await a.db.insert(user).values({
 			id: "stranger",
@@ -1420,7 +1357,6 @@ describe("the Device's exchange with its Host", () => {
 			walkerId: a.deviceId,
 			walkerSeq: 1_000_000,
 		});
-		// A run in A's Space that B does take part in.
 		await paired.projectOnDevice(projectId);
 		const shared = await paired.host
 			.space(a.spaceId, NIGHT_SHIFT)
@@ -1436,7 +1372,6 @@ describe("the Device's exchange with its Host", () => {
 		expect(
 			Object.keys(await paired.device.exchange.cursorsWith(paired.hostId)),
 		).not.toContain("space-private");
-		// And not by the archive either.
 		expect(
 			await paired.memory.client(paired.key).archive.get({
 				ref: {
@@ -1481,7 +1416,6 @@ describe("live transcripts over the exchange", () => {
 		await waitFor(() => watching.lines().includes("first"), {
 			label: "the first line on A",
 		});
-		// Still running: the line came live, not from the archive.
 		expect(
 			(await paired.host.space(a.spaceId, NIGHT_SHIFT).getRun(run.id)).steps[0]
 				?.endedAt,
@@ -1528,7 +1462,6 @@ describe("live transcripts over the exchange", () => {
 		).toBeNull();
 		await first.stop();
 
-		// Back from its last entry: what follows, nothing twice.
 		const again = watch(paired.device, run.id, first.seqs().at(-1));
 		await Bun.write(marker, "");
 		await waitFor(() => again.lines().includes("second"), {
@@ -1567,7 +1500,6 @@ describe("live transcripts over the exchange", () => {
 		online();
 		await untilStatus(paired.device, run.id, "stopped");
 
-		// B reads the ended step from A, and keeps the copy.
 		const first = watchItems(paired.device, run.id);
 		await waitFor(() => textOf(first.items, step).includes("first part"), {
 			label: "the step on B",
@@ -1581,7 +1513,6 @@ describe("live transcripts over the exchange", () => {
 		};
 		expect(await paired.device.exchange.archive.read(ref)).not.toBeNull();
 
-		// A resume reopens the step: its session goes on, and the run ends.
 		await onA.act(run.id, { kind: "resume" });
 		await untilStatus(paired.host, run.id, "finished");
 		await untilStatus(paired.device, run.id, "finished");
@@ -1603,7 +1534,6 @@ describe("live transcripts over the exchange", () => {
 		await joinSpace(c.db, a.spaceId, paired.personId, "owner");
 		await viewer.projectOnDevice(projectId);
 
-		// B's copies of the transcript wait at the Host's door while `held`.
 		let held = false;
 		let release = () => {};
 		const gate = new Promise<void>((resolve) => {
@@ -1655,10 +1585,8 @@ describe("live transcripts over the exchange", () => {
 			{ label: "the copy of the first end on A" },
 		);
 
-		// The step ends again. Its rows reach A, its copy does not yet.
 		held = true;
 		await onB.act(run.id, { kind: "resume" });
-		/** The step ended after its reopen, as `engine` knows it. */
 		const endedAgain = (engine: PeerEngine) =>
 			waitFor(
 				async () => {
@@ -1678,7 +1606,6 @@ describe("live transcripts over the exchange", () => {
 		);
 		await endedAgain(viewer.engine);
 
-		// C reads the step now: never the copy of the first end as the whole step.
 		const between = watchItems(viewer.engine, run.id);
 		await waitFor(() => textOf(between.items, step).includes("second part"), {
 			label: "the second end on C, before the copy",
@@ -1687,7 +1614,6 @@ describe("live transcripts over the exchange", () => {
 		await between.stop();
 		expect(await viewer.engine.exchange.archive.read(ref)).toBeNull();
 
-		// The copy lands. C reads the step again.
 		release();
 		await waitFor(
 			async () =>
@@ -1711,14 +1637,12 @@ describe("live transcripts over the exchange", () => {
 		const run = await walkOnB(forEachFlow(), { say: sayFlow });
 		await untilStatus(paired.device, run.id, "finished");
 		const client = paired.memory.client(paired.key);
-		/** The walk states B put, in order. */
 		const puts: string[] = [];
 		const small = createDeviceExchange({
 			engine: paired.device,
 			hostId: paired.hostId,
 			selfId: b.deviceId,
 			idleMs: 1_000,
-			// A batch of a few rows: each with a step's end, of the finished run.
 			batchRows: 5,
 		});
 		online(
@@ -1745,7 +1669,6 @@ describe("live transcripts over the exchange", () => {
 				(await paired.host.exchange.archive.read(checkpoint)) !== null,
 			{ label: "the walk state in A's archive" },
 		);
-		// The run finished before the link was up: one walk state, put once.
 		expect(puts).toHaveLength(1);
 		expect(await paired.host.exchange.archive.read(checkpoint)).toBe(
 			puts[0] ?? "",
@@ -1757,7 +1680,6 @@ describe("live transcripts over the exchange", () => {
 		await untilStatus(paired.device, run.id, "finished");
 		online();
 		await untilStatus(paired.host, run.id, "finished");
-		// B's ended steps' files reach A's archive after their rows.
 		const steps = (
 			await paired.host.space(a.spaceId, NIGHT_SHIFT).getRun(run.id)
 		).steps;

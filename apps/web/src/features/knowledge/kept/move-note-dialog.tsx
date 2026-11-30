@@ -18,7 +18,6 @@ import { Spinner } from "@nightshift/ui/components/spinner";
 import { useState } from "react";
 import { type ScopeFlows, ScopePicker } from "../scope";
 
-/** Moves one kept note to another place: the whole project, a flow or a step. */
 export function MoveNoteDialog({
 	note,
 	scopeFlows,
@@ -26,7 +25,6 @@ export function MoveNoteDialog({
 	onMove,
 	onClose,
 }: {
-	/** The note to move. Null: closed. */
 	note: KeptNote | null;
 	scopeFlows: ScopeFlows;
 	moving: boolean;
@@ -63,7 +61,6 @@ function MoveNoteForm({
 	onMove: (note: KeptNote, scope: NoteScope) => Promise<unknown>;
 	onClose: () => void;
 }) {
-	// A note whose flow or step is gone starts with nothing chosen.
 	const [scope, setScope] = useState<NoteScope | null>(
 		scopeKnown(note.scope, scopeFlows.flows) ? note.scope : null,
 	);
@@ -92,7 +89,6 @@ function MoveNoteForm({
 					disabled={scope === null || same || moving}
 					onClick={() => {
 						if (scope === null) return;
-						// A failed move keeps the dialog open: its toast says why.
 						void onMove(note, scope).then(onClose, () => {});
 					}}
 				>

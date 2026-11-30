@@ -17,28 +17,12 @@ import {
 } from "@nightshift/flows";
 import { Refusal } from "@nightshift/refusal";
 
-/**
- * A source's flow and schedule, as pure rules over a project's flows: a
- * source IS a flow (ADR 4, decision 6), one Subflow node that calls a
- * `kit:knowledge/*` kit with the person's values. The use cases of
- * `sources` apply them to the Space.
- */
-
-/** The project's flows by name, null for one that is not valid. */
 export type FlowMap = Readonly<Record<string, Flow | null>>;
 
-/**
- * Whether a source's schedule is this one: the source's own cron schedule.
- * Its webhook schedules are the flow's, not the source's.
- */
 export function isSourceSchedule(schedule: Schedule, name: string): boolean {
 	return schedule.flow === name && schedule.cron !== undefined;
 }
 
-/**
- * What the kits write their folders inside: the knowledge (`$NS_KNOWLEDGE`).
- * The kits refuse the same folders (`KNOWLEDGE_DEST`).
- */
 function folderProblem(folder: string): string | null {
 	const parts = folder.split("/");
 	if (
@@ -52,12 +36,6 @@ function folderProblem(folder: string): string | null {
 	return null;
 }
 
-/**
- * The source's values the kit takes: trimmed, the empty ones left out (so
- * they take the kit's default). Refuses a name the kit does not take, a
- * required value that is missing, a value with `{{` (its flow would not
- * be a source any more) and a folder outside the knowledge.
- */
 function checkedInputs(source: KnowledgeSource): Record<string, string> {
 	const declared = knowledgeKitInputs(source.kit);
 	const braces = knowledgeSourceBracesProblem(source);
@@ -85,10 +63,6 @@ function checkedInputs(source: KnowledgeSource): Record<string, string> {
 	return inputs;
 }
 
-/**
- * The flow of a source: one Subflow node that calls its kit with its
- * values, on the computer `device` names (by its id) when it has one.
- */
 function sourceFlow(
 	kit: KnowledgeSourceKit,
 	inputs: Record<string, string>,
@@ -114,12 +88,6 @@ function sourceFlow(
 	});
 }
 
-/**
- * The source a flow is, when it is one the Knowledge page made: one
- * Subflow node that calls a source kit with plain values, nothing else.
- * Null for any other flow, also one that calls a knowledge kit among
- * other nodes: the page opens that one in the editor instead.
- */
 export function sourceOf(flow: Flow): KnowledgeSource | null {
 	const [node, ...others] = flow.nodes;
 	if (!node || others.length > 0 || flow.edges.length > 0) return null;
@@ -132,11 +100,6 @@ export function sourceOf(flow: Flow): KnowledgeSource | null {
 	return { kit: kit.data, inputs: { ...node.inputs } };
 }
 
-/**
- * The folders in the knowledge that a flow's knowledge kits fill: a
- * plain value of the `folder` input, else the kit's default. A folder a
- * template picks at run time is unknown, and left out.
- */
 export function foldersOf(flow: Flow): string[] {
 	const folders = new Set<string>();
 	for (const node of flow.nodes) {
@@ -155,7 +118,6 @@ export function foldersOf(flow: Flow): string[] {
 	return [...folders].sort();
 }
 
-/** The folders the project's flows but `name` fill: a source never shares one. */
 export function foldersOthersFill(flows: FlowMap, name?: string): Set<string> {
 	return new Set(
 		Object.entries(flows).flatMap(([other, flow]) =>
@@ -164,7 +126,6 @@ export function foldersOthersFill(flows: FlowMap, name?: string): Set<string> {
 	);
 }
 
-/** `base`, else `base-2`, `base-3`…, whichever `taken` does not have. */
 function free(base: string, taken: ReadonlySet<string>): string {
 	if (!taken.has(base)) return base;
 	for (let n = 2; ; n++) {
@@ -173,19 +134,6 @@ function free(base: string, taken: ReadonlySet<string>): string {
 	}
 }
 
-/**
- * The flow to save for a source, and its name: a new one (`name` unset)
- * gets a free name after its kind ("knowledge-web-pages", then "-2"). Its
- * folder in the knowledge is its own: a new source without one gets the
- * kit's folder, else a free one beside it, and an edited one keeps its
- * own. A folder another flow fills is refused, because each sync replaces
- * its folder.
- *
- * A source that reads a folder of one computer (`local`) names that
- * computer on its Subflow (`device`), so its steps run there whoever
- * starts the run, the Host included: the computer it already names, else
- * `here.device` (where the person adds it). Each by the computer's id.
- */
 export function savedSource(input: {
 	source: KnowledgeSource;
 	name?: string;
@@ -241,11 +189,6 @@ export function savedSource(input: {
 	return { name: saved, flow: sourceFlow(source.kit, inputs, device) };
 }
 
-/**
- * The project's schedules with the source's own (`isSourceSchedule`) set
- * to `times` (added when it has none, with a free id), or removed with
- * `null`. Its webhook schedules and the other flows' stay as they are.
- */
 export function withSourceSchedule(
 	schedules: readonly Schedule[],
 	name: string,

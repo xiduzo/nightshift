@@ -3,9 +3,6 @@ import { inMemorySetupPorts } from "../adapters/out/in-memory-neighbours";
 import type { ProjectReadiness } from "../domain/readiness";
 import { checkProjectFolder } from "./check-project-folder";
 
-/** The use case checkProjectFolder, on in-memory adapters. */
-
-/** The steps a run needs: the tools step has tests of its own. */
 const statuses = (readiness: ProjectReadiness) =>
 	readiness.steps
 		.filter((step) => step.id !== "tools")

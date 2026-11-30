@@ -19,7 +19,6 @@ import {
 	Stats,
 } from "@/shared/page";
 
-/** Active installs, days with runs, useful runs, cost, and flagged installs. */
 export function OverviewPage() {
 	const query = useQuery(orpc.overview.queryOptions({ input: {} }));
 	const data = query.data;

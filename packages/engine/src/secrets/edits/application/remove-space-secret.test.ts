@@ -9,8 +9,6 @@ import { removeSpaceSecret } from "./remove-space-secret";
 
 const ADA: PersonActor = { personId: "ada", door: "session" };
 
-/** The use case removeSpaceSecret, on in-memory adapters. */
-
 describe("removeSpaceSecret", () => {
 	test("the keeper removes it as the Person", async () => {
 		const ports = inMemorySecretsPorts();
@@ -31,7 +29,6 @@ describe("removeSpaceSecret", () => {
 
 test("asks flow:save of the Person, before anything else: owners, admins and members may", async () => {
 	const access = inMemoryAccess();
-	// The other ports are not there: a use of one before the check fails.
 	const act = removeSpaceSecret({ access } as never);
 	expect(
 		await access.whoMay("space-1", (actor) =>

@@ -25,22 +25,10 @@ import { lockScreenAnswer } from "./lock-answer";
 import { answerOfAction, showInFront, taskDataOf } from "./push-data";
 import { dismissKey, dismissOne, dismissStale } from "./shown";
 
-/** The background task that gets the Host's pushes while the app is not in front. */
 const TASK = "nightshift-push";
 
-/** The responses this run of the app handled already: a response can come twice. */
 const handled = new Set<string>();
 
-/**
- * Answers a Gate from a button on its notification, with the app in the
- * background or not running. The answer is bound to the run and the step
- * of the push. The Host alone checks it: only a Gate its author marked for
- * the lock screen, with one of its choices, takes the answer. The push is
- * no proof of that, because anyone with the phone's push token can send
- * one. A Gate that closed in the meantime takes no answer: the phone does
- * nothing more. Any other Gate gets a notification that opens it in the
- * app. Then the notification goes away.
- */
 async function answerFromButton(
 	response: Notifications.NotificationResponse,
 ): Promise<void> {
@@ -77,11 +65,6 @@ async function answerFromButton(
 	}
 }
 
-/**
- * The Host did not take the answer (no Host, no connection, or a refusal
- * such as the person's role): a notification says so, and a tap opens the
- * Gate to answer it there. Same key, so a withdraw clears it.
- */
 function tellNotSent(data: PushData): Promise<void> {
 	return tellOpenGate(data, {
 		title: "Your answer was not sent",
@@ -89,13 +72,11 @@ function tellNotSent(data: PushData): Promise<void> {
 	});
 }
 
-/** The Gate needs the app: a tap opens it there. */
 function tellAnswerInApp(data: PushData): Promise<void> {
 	const { title, description } = gateRefusalText("needs-app");
 	return tellOpenGate(data, { title, body: description });
 }
 
-/** A notification without buttons: a tap opens the Gate. */
 async function tellOpenGate(
 	data: PushData,
 	text: { title: string; body: string },
@@ -114,12 +95,6 @@ async function tellOpenGate(
 	}).catch(() => undefined);
 }
 
-/**
- * Reads the open Gates and the flows that need a look again for the home
- * screen widget, so it is right while the app is not in front. Without a Host the
- * widget shows nothing. A failed read keeps what the widget shows.
- * Returns the open Gates it read. Null: no Host.
- */
 async function refreshGlance(): Promise<readonly ReadGate[] | null> {
 	const host = await savedHost();
 	if (!host) {
@@ -128,7 +103,6 @@ async function refreshGlance(): Promise<readonly ReadGate[] | null> {
 	}
 	const [gates, summary] = await Promise.all([
 		host.client.gates.list(),
-		// The widget shows the Gates even when the flows do not load.
 		host.client.dashboard.summary({ everySpace: true }).catch(() => undefined),
 	]);
 	updateGlance(
@@ -141,13 +115,6 @@ async function refreshGlance(): Promise<readonly ReadGate[] | null> {
 	return gates;
 }
 
-/**
- * The background task: a withdraw push takes away the notification of its
- * key. The read of the open Gates for the widget then takes away "N Gates
- * wait for you" once no Gate waits. On Android a button on a notification
- * also comes here when the app does not run. Either way the home screen
- * widget reads the Gates and runs again.
- */
 async function onTask({
 	data,
 }: TaskManager.TaskManagerTaskBody<Notifications.NotificationTaskPayload>) {
@@ -164,12 +131,6 @@ async function onTask({
 	return Notifications.BackgroundNotificationTaskResult.NewData;
 }
 
-/**
- * How a push shows while the app is in front: never as the phone's own
- * banner. A Gate shows as a banner in the app instead, unless the person
- * already looks at the inbox or at that Gate. In the background the phone
- * shows the push as it came.
- */
 function handleInFront(
 	notification: Notifications.Notification,
 ): Notifications.NotificationBehavior {
@@ -192,7 +153,6 @@ function handleInFront(
 	}
 	return {
 		shouldShowBanner: false,
-		// A Gate the person looks at stays out of the list too.
 		shouldShowList: isGate ? shows : true,
 		shouldPlaySound: false,
 		shouldSetBadge: false,
@@ -201,11 +161,6 @@ function handleInFront(
 
 let started = false;
 
-/**
- * Starts the push handling of the app. Call it once, in the module scope
- * of the root layout: the background task must be defined when iOS or
- * Android starts the app for a push, before any screen renders.
- */
 export function startPushHandling(): void {
 	if (started) return;
 	started = true;
@@ -215,14 +170,11 @@ export function startPushHandling(): void {
 	Notifications.setNotificationHandler({
 		handleNotification: async (notification) => handleInFront(notification),
 	});
-	// A button on a notification. Taps open a screen: `useNotificationTaps`.
 	Notifications.addNotificationResponseReceivedListener((response) => {
 		void answerFromButton(response);
 	});
-	// iOS keeps the response that started the app before this listener.
 	const last = Notifications.getLastNotificationResponse();
 	if (last) void answerFromButton(last);
-	// A withdraw push that comes while the app is in front.
 	Notifications.addNotificationReceivedListener((notification) => {
 		const key = withdrawKeyOf(notification.request.content.data);
 		if (key) void dismissKey(key).catch(() => undefined);

@@ -6,7 +6,6 @@ import { isDocument, loadDocument, readStart } from "../../../../file-loaders";
 import type { FolderIndex } from "../../application/ports";
 import { HEAD_BYTES, isText } from "../../domain/describe";
 
-/** The index of a folder on the disk: `INDEX.md` at its top. */
 export function fsFolderIndex(): FolderIndex {
 	const abs = (dir: string, path: string) => join(dir, ...path.split("/"));
 	return {

@@ -9,10 +9,6 @@ import { Screen } from "@/shared/page";
 import { useWhileFocused } from "@/shared/refresh";
 import { useShareTakeOver } from "./use-share-take-over";
 
-/**
- * The "More" sheet of a Gate: open its run, read the transcript, or share
- * the command that takes the run over on a computer.
- */
 export function GateActionsScreen() {
 	const { runId } = useLocalSearchParams<{ runId: string; stepId: string }>();
 	const runQueries = useHostQueries(createRunQueries);

@@ -18,13 +18,6 @@ import { useThemeColors } from "@/shared/theme";
 import { StepTrail, trailItemOf } from "@/shared/trail";
 import { urgentText } from "./gate-view";
 
-/*
- * The parts of the Gate screen that show a time. Each keeps its time
- * current itself, on the shared clock, so the screen does not re-render
- * on a tick.
- */
-
-/** "Needs you · 12 min", "Answered" or "Waiting 12 min". */
 function statusText(
 	{ sent, answerable }: { sent: boolean; answerable: boolean },
 	waited: string,
@@ -33,11 +26,6 @@ function statusText(
 	return answerable ? `Needs you · ${waited}` : `Waiting ${waited}`;
 }
 
-/**
- * The head of a Gate as the first row of the page: where it is from
- * ("Acme › website › Fix the login bug"), the headline, then its status
- * and how long it waited, the flow and the step.
- */
 export function GateHead({
 	gate,
 	manySpaces,
@@ -49,7 +37,6 @@ export function GateHead({
 	manySpaces: boolean;
 	sent: boolean;
 	answerable: boolean;
-	/** Shows the flow and the step in the status line. */
 	flowAndStep?: boolean;
 }) {
 	const now = useClock();
@@ -76,7 +63,6 @@ export function GateHead({
 	);
 }
 
-/** The steps of the run so far, with how long the running one takes. */
 export function RunSteps({
 	run,
 	labels,
@@ -96,11 +82,6 @@ export function RunSteps({
 	);
 }
 
-/**
- * Why the Gate is urgent, at its top: when you must answer and what
- * Night Shift picks when you do not (`urgentText`). Nothing for a Gate
- * without a deadline that is not for now.
- */
 export function GateUrgent({
 	gate,
 }: {

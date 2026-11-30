@@ -5,8 +5,6 @@ import { parseQuestions } from "../domain/questions";
 import { reviewPorts } from "../test-support";
 import { markQuestion } from "./mark-question";
 
-/** The use case markQuestion, over a database in memory. */
-
 describe("markQuestion", () => {
 	test("marks the files an agent reads under a hold, newest first, and with none takes the question out", async () => {
 		const ports = await reviewPorts();

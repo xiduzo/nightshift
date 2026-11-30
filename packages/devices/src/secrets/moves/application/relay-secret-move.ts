@@ -11,11 +11,9 @@ import type { MoveWork, OtherDevices } from "./ports";
 export type RelaySecretMovePorts = {
 	devices: OtherDevices;
 	work: MoveWork;
-	/** How long the Home Host waits for the Device to move its secret. */
 	deadlineMs: number;
 };
 
-/** The Person, their other Device, and the move of a secret saved there. */
 export type RelaySecretMove = {
 	personId: string;
 	deviceId: string;
@@ -23,14 +21,6 @@ export type RelaySecretMove = {
 	move: SecretMove;
 };
 
-/**
- * Sends one secret call to another Device of the Person that calls this
- * Host home, and waits for its answer. A Device that is offline is
- * refused at once: nothing waits. Every failure is a refusal in words
- * for people, with the Device's name.
- *
- * The Home Host asks, for a Person it checked: the use case takes the request alone.
- */
 export const relaySecretMove =
 	(ports: RelaySecretMovePorts) =>
 	async (relayed: RelaySecretMove): Promise<void> => {

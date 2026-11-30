@@ -16,15 +16,6 @@ import {
 import { browserNotifications } from "./browser-notifications";
 import { notificationMutations, notificationQueries } from "./queries";
 
-/**
- * Follows what happens in every Space you are in, in place of polling. The
- * live cache of `@nightshift/client` does the work: it reads again what
- * each item changes (the inbox, the tab badge, the runs, the dashboard),
- * shows an item that alerts (a toast while this tab has focus, else a
- * notification of this computer), and closes the notifications of Gates
- * that no longer wait. This page also renews its Web Push subscription and
- * opens the page of a notification you click. Mount it once.
- */
 export function useNotificationStream() {
 	const queryClient = useQueryClient();
 	const router = useRouter();
@@ -40,17 +31,11 @@ export function useNotificationStream() {
 	}, [queryClient, router]);
 }
 
-/** Mounts the notifications stream. Renders nothing. */
 export function NotificationStream() {
 	useNotificationStream();
 	return null;
 }
 
-/**
- * This browser registers its subscription again on each start: the push
- * service may have renewed it, and Night Shift sees the browser is in use.
- * A browser you removed on another screen stops its subscription instead.
- */
 async function renewOwnScreen(queryClient: QueryClient): Promise<void> {
 	try {
 		const own = ownScreenId();
@@ -63,7 +48,6 @@ async function renewOwnScreen(queryClient: QueryClient): Promise<void> {
 			setOwnScreenId(null);
 			return;
 		}
-		// The same mutation as the Settings card, run outside a component.
 		const screen = await queryClient
 			.getMutationCache()
 			.build(queryClient, notificationMutations.registerScreen())
@@ -73,7 +57,5 @@ async function renewOwnScreen(queryClient: QueryClient): Promise<void> {
 				...subscriptionParts(subscription),
 			});
 		setOwnScreenId(screen.id);
-	} catch {
-		// It tries again on the next start.
-	}
+	} catch {}
 }

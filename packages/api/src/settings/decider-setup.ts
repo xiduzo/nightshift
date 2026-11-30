@@ -5,15 +5,6 @@ import { output } from "../output";
 import { ownerProcedure } from "../procedures";
 import { deciderSetupStatusSchema } from "./schemas";
 
-/**
- * The guided setup of a decider (Q22), after an agent: Local (Ollama on
- * this computer, no account) or TypeSafe Jev (a key). Only the owner, only
- * from this computer, and never when Night Shift runs in a container: the
- * engine refuses everything else. Each route answers with the status, and
- * the screen polls `status` while a job runs. No reply holds the key.
- */
-
-/** Who asks, and where the request comes from: the setup acts only on this computer itself. */
 const callerOf = (context: {
 	actor: PersonActor;
 	fromThisComputer: boolean;
@@ -46,7 +37,6 @@ export const deciderSetup = {
 		})
 		.output(output(deciderSetupStatusSchema))
 		.handler(({ context }) => context.deciderSetup.useLocal(callerOf(context))),
-	/** Without a key, the key saved already stays. */
 	useTypesafe: ownerProcedure
 		.route({
 			summary:

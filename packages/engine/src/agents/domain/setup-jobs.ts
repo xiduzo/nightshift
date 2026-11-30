@@ -3,21 +3,15 @@ import { Refusal } from "@nightshift/refusal";
 
 import type { RunningInstall, RunningSignIn } from "./setup-runs";
 
-/** The state of the setup of one agent. The screen polls it. */
 export type AgentSetupJob =
 	| { state: "idle" }
 	| { state: "installing"; since: number }
 	| { state: "installed"; path: string; at: number }
-	/** `output`: the end of what the installer printed, for the details. */
 	| { state: "install-failed"; problem: string; output: string; at: number }
-	/** Night Shift checks whether the CLI is signed in, before or after a sign-in. */
 	| { state: "checking"; since: number }
-	/** The person finishes in the browser. `url`: the sign-in page, once the CLI printed it. */
 	| { state: "signing-in"; url: string | null; since: number }
-	/** The CLI asks for the code the browser shows (`sendCode`). */
 	| { state: "code-needed"; url: string | null; since: number }
 	| { state: "sign-in-failed"; problem: string; at: number }
-	/** Signed in, with the harness added and a profile on it. */
 	| {
 			state: "ready";
 			profileId: string;
@@ -41,7 +35,6 @@ export type AgentRun = {
 	hold(handle: { install?: RunningInstall; signIn?: RunningSignIn }): void;
 };
 
-/** Jobs of the guided setup of agent CLIs: one per harness, in memory. */
 export type AgentJobs = {
 	jobOf(harness: HarnessName): AgentSetupJob;
 	busy(harness: HarnessName): boolean;
@@ -116,19 +109,13 @@ export function refuseAgentBusy(busy: boolean, label: string): void {
 	}
 }
 
-/** The state of the setup of a decider. The screen polls it. */
 export type DeciderSetupJob =
 	| { state: "idle" }
-	/** Homebrew installs Ollama. */
 	| { state: "installing"; since: number }
-	/** `output`: the end of what Homebrew printed, for the details. */
 	| { state: "install-failed"; problem: string; output: string; at: number }
-	/** Night Shift waits for Ollama to answer, and starts it when it does not. */
 	| { state: "starting"; since: number }
-	/** The model downloads. `percent`: from 0 to 100. */
 	| { state: "downloading"; percent: number; since: number }
 	| { state: "failed"; problem: string; at: number }
-	/** New Decision nodes start on `decider`, with the Model Profile it made. */
 	| {
 			state: "ready";
 			decider: DeciderName;
@@ -149,7 +136,6 @@ export type DeciderRun = {
 	set(next: DeciderSetupJob): void;
 };
 
-/** The one job of the guided setup of a decider, in memory. */
 export type DeciderJob = {
 	read(): DeciderSetupJob;
 	busy(): boolean;

@@ -31,12 +31,6 @@ import { useId, useRef, useState } from "react";
 import type { RunDetail, RunStatus } from "@/shared/api";
 import { runMutations } from "../queries";
 
-/**
- * One tap on a finished run: was it useful? It sits at the end of the
- * run's story. After it lands, it shows the choice and does not ask again.
- * `status` is the one the page shows, the live one too. A test run does
- * not ask.
- */
 export function RunUseful({
 	run,
 	status,
@@ -47,7 +41,6 @@ export function RunUseful({
 	const id = useId();
 	const [sending, setSending] = useState<boolean | null>(null);
 	const [failed, setFailed] = useState(false);
-	// Read again after a save, so the choice shows at once.
 	const [, setSaved] = useState(0);
 	const busy = useRef(false);
 	const mark = useMutation(runMutations.useful());

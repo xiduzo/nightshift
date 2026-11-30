@@ -1,6 +1,3 @@
-/**
- * Data shapes and pure helpers for authoring tools: runs, profiles and flow rows.
- */
 import {
 	diffFlows,
 	type Flow,
@@ -13,14 +10,10 @@ import {
 } from "@nightshift/flows";
 
 export type AuthoringProfile = {
-	/** The id of its Device. */
 	device: string;
-	/** Its id on that Device. */
 	profile: string;
 	name: string;
-	/** Its Device's name: "builder on LE2316". */
 	deviceName: string;
-	/** `agent` for an Agent node, `model` for a Decision or a Value decided by a model. */
 	kind: "agent" | "model";
 	description?: string | null;
 	harness?: string;
@@ -28,10 +21,8 @@ export type AuthoringProfile = {
 	decider?: string;
 };
 
-/** A CLI tool or a connection, by name. */
 export type AuthoringToolInfo = { name: string; description: string | null };
 
-/** A CLI tool: the program it runs (null: the one of its name), and whether it has a login. */
 export type AuthoringCliTool = AuthoringToolInfo & {
 	program: string | null;
 	signsIn: boolean;
@@ -40,82 +31,49 @@ export type AuthoringCliTool = AuthoringToolInfo & {
 export type AuthoringSkill = {
 	name: string;
 	description: string | null;
-	/** The project's own skill, or one for every project on this computer. */
 	source: "project" | "computer";
 };
 
-/** One step of a run, as `get_run` shows it. */
 export type AuthoringRunStep = {
 	id: string;
-	/** The called flow the step ran in (through a Subflow node). Null: the run's own flow. */
 	flow: string | null;
 	nodeId: string;
 	nodeType: string;
 	visit: number;
-	/** Null while the step runs. */
 	outcome: string | null;
 	error: string | null;
-	/** The step's note or summary, when it has one. */
 	note: string | null;
-	/** In a test run: the step stood in for its node, and the node did not run. */
 	test?: "pinned" | "skipped";
 };
 
-/** A run of the flow, for the chat about it. */
 export type AuthoringRun = {
 	id: string;
 	status: string;
-	/** Why the run failed, or which label ended it. */
 	reason: string | null;
-	/** A test run (ADR 27): the nodes its start pinned and skipped, by id. */
 	test?: { pinned: string[]; skipped: string[] };
 	inputs: Record<string, unknown>;
-	/** The copy of the flow the run started from. */
 	flow: Flow;
-	/** Why that copy does not read: then `flow` has no nodes. Absent: it reads. */
 	flowUnread?: string;
-	/** In the order they started. */
 	steps: AuthoringRunStep[];
-	/** The step the run failed or stopped at, or null. Inside a called flow: that step, not its Subflow step. */
 	failedStepId: string | null;
-	/** The last lines of that step's transcript, oldest first. */
 	transcript: string[];
-	/**
-	 * `so-far`: the step still runs, and `transcript` is what it saved
-	 * until now. `cut`: Night Shift could not read all of it. Absent: all
-	 * of it.
-	 */
 	transcriptHolds?: "so-far" | "cut";
 };
 
-/**
- * What the authoring tools read and where a proposal goes. The daemon
- * implements it for the chat in the editor; a terminal server can implement
- * it over the project's files.
- */
 export type AuthoringPort = {
-	/** The flow being edited: its file name and the draft the person sees now. */
 	draft(): Promise<{ name: string; flow: Flow }>;
-	/** The project's flow files by name: null for a file that does not load. */
 	flows(): Promise<ProjectFlowMap>;
-	/** This computer's Agent Profiles. */
 	profiles(): Promise<AuthoringProfile[]>;
-	/** The CLI tools and connections an Agent node may name. */
 	tools(): Promise<{
 		clis: AuthoringCliTool[];
 		connections: AuthoringToolInfo[];
 	}>;
-	/** The skills an Agent node may run. */
 	skills(): Promise<AuthoringSkill[]>;
-	/** The place the draft is checked in, as the editor checks it: what its project offers it. */
 	place(): Promise<FlowPlace>;
-	/** The run the chat is about. Unset: no `get_run` tool. Null: no such run of this flow. */
 	run?: () => Promise<AuthoringRun | null>;
-	/** Shows a checked proposal to the person. */
 	propose(proposal: FlowProposal): void | Promise<void>;
 };
 
-/** The tool names, as the skill names them. */
 export const AUTHORING_TOOLS = {
 	getDraft: "get_draft",
 	listFlows: "list_flows",
@@ -128,10 +86,8 @@ export const AUTHORING_TOOLS = {
 	getRun: "get_run",
 } as const;
 
-/** How many times `propose_flow` refuses a flow with errors before it passes it on. */
 export const PROPOSAL_REFUSALS = 2;
 
-/** At most this many characters of one run's report for the agent. */
 export const RUN_REPORT_LIMIT = 12_000;
 const TRANSCRIPT_LIMIT = 6_000;
 const STEP_LIMIT = 40;
@@ -141,7 +97,6 @@ export function cut(text: string, max: number): string {
 	return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
-/** The tail of `text`, at most `max` characters. */
 function tail(text: string, max: number): string {
 	return text.length > max ? `…${text.slice(text.length - max + 1)}` : text;
 }
@@ -162,7 +117,6 @@ export function field(args: unknown, key: string): unknown {
 		: undefined;
 }
 
-/** The project's flows in short, for `list_flows`: all but `skip`. */
 export function flowRows(flows: ProjectFlowMap, skip?: string) {
 	return Object.entries(flows)
 		.filter(([name]) => name !== skip)
@@ -179,10 +133,6 @@ export function flowRows(flows: ProjectFlowMap, skip?: string) {
 		);
 }
 
-/**
- * What a test run (ADR 27) is, for the agent: which nodes stood in and how.
- * The numbers of Night Shift count only its spend.
- */
 function testRunLine(test: { pinned: string[]; skipped: string[] }): string {
 	const ids = (nodes: string[]) => nodes.map((id) => `\`${id}\``).join(", ");
 	return [
@@ -201,11 +151,6 @@ function testRunLine(test: { pinned: string[]; skipped: string[] }): string {
 	].join(". ");
 }
 
-/**
- * One run as Markdown for the agent, at most `RUN_REPORT_LIMIT` characters.
- * `draft` is the flow as it is now, which `what` names. With `cite`, each
- * step is the link the chat shows as a citation of it (`stepCitation`).
- */
 export function runReport(
 	run: AuthoringRun,
 	draft: Flow,
@@ -281,8 +226,3 @@ export function runReport(
 	}
 	return cut(lines.join("\n"), RUN_REPORT_LIMIT);
 }
-
-/**
- * The authoring tools over `port`. Each call of this function counts its
- * own refusals of `propose_flow`: make one set per turn of a chat.
- */

@@ -1,5 +1,3 @@
-/** Checks a draft in its place: the schema, the connections, profiles, Devices and CLI programs it names, what needs the project's folder, and `validateFlow`. */
-
 import { messageOf } from "@nightshift/refusal";
 import { everyProfileOf, runsAs } from "../../agents";
 import { type Flow, type FlowNode, flowSchema, profileOf } from "../../flow";
@@ -15,97 +13,46 @@ import { type FolderNeed, folderNeeds } from "./folder";
 
 export type FlowCheck = {
 	issues: FlowIssue[];
-	/** Set when the validator itself failed, so the issues are only the schema's. */
 	validatorError: string | null;
 };
 
-/** One issue of the schema: where in the flow, and what the schema says. */
 export type DraftSchemaIssue = {
 	readonly path: readonly PropertyKey[];
 	readonly message: string;
 };
 
-/** The words of a check. The app that shows the issues writes them. */
 export type DraftMessages = {
-	/** The message for one schema issue of the draft. */
 	schemaIssue: (flow: Flow, issue: DraftSchemaIssue) => string;
-	/** A connection the node names that this computer does not have. */
 	missingConnection: (name: string) => string;
-	/** A profile the node names that its Device does not have, as far as this computer knows. */
 	missingProfile: (profile: ProfileRef) => string;
-	/** A Device the node names (`device`) by an id that no Device of the list has. */
 	missingDevice: (deviceId: string, node: FlowNode) => string;
-	/** A Device in the flow's "Runs on" list by an id that no Device of the list has. */
 	missingFlowDevice: () => string;
-	/** A program a command calls by its own name, such as `acli`, that only `tools` sign in to. */
 	programWithoutLogin: (program: string, tools: readonly string[]) => string;
-	/**
-	 * An Agent node that runs in a mode that refuses shell commands
-	 * (`acceptEdits`, `default`): with nobody there to approve, it can only
-	 * edit files and run its CLI tools. `git commit` fails.
-	 */
 	refusesCommands: (node: AgentNode, mode: CommandlessMode) => string;
-	/** A node that needs the project's folder, in a project without one (`folderNeeds`). */
 	needsFolder: (need: FolderNeed, node: FlowNode) => string;
 };
 
-/** The permission modes that refuse every shell command but the node's CLI tools in a run nobody watches. */
 export type CommandlessMode = "acceptEdits" | "default";
 
-/** A profile of a Device, with its permission mode when it is an Agent Profile and its Device tells it. */
 export type PlaceProfile = {
 	id: string;
 	permissionMode?: AgentNode["permissionMode"];
 };
 
-/**
- * A Device a run of the project may use, with the profiles a node may
- * name on it. `profiles` is absent when this computer cannot tell them:
- * a profile on that Device is not checked.
- */
 export type PlaceDevice = {
 	deviceId: string;
 	profiles?: readonly PlaceProfile[];
 };
 
-/**
- * The place a flow is checked in: what its project offers it. Each
- * runtime reads it its own way (the editor, the chat, `nightshift mcp`,
- * Suggest), and every check of a flow takes it whole, so one flow gets
- * the same issues at every door. Leave a fact out while it loads: the
- * checks that need it wait.
- */
 export type FlowPlace = {
-	/** The project's flow files by name, so Call nodes can check the flows they call. */
 	flows?: ProjectFlowMap;
-	/** The flow's own file name. The checked flow stands in for that file. */
 	name?: string;
-	/**
-	 * The Devices a run of the project may use, as `SpaceEngine.listDevices`
-	 * lists them: the person's own and those that offer profiles to the
-	 * Space. A node that names another Device, or a profile none of them
-	 * has, does not start.
-	 */
 	devices?: readonly PlaceDevice[];
-	/** The names of the connections. */
 	connections?: readonly string[];
-	/** The CLI tools, to find a command that calls a program without its login. */
 	cliTools?: readonly CliToolRef[];
-	/**
-	 * Whether the project has a folder (ADR 22). False: each step that
-	 * needs one warns (`folderNeeds`).
-	 */
 	folder?: boolean;
 };
 
-/**
- * Checks the draft in its place: the schema first (what the API would
- * refuse to save), then what the place offers it (connections, profiles,
- * Devices, CLI tools, the folder), then `validateFlow` for meaning. Schema
- * issues point at their node or edge. With `flows`, Call nodes check the
- * flows they call, and a flow that reaches itself is reported with the
- * chain.
- */
 export function checkDraft(
 	flow: Flow,
 	messages: DraftMessages,
@@ -191,7 +138,6 @@ export function checkDraft(
 	}
 
 	if (cliTools) {
-		// A warning: the program may be signed in on its own on this computer.
 		for (const node of flow.nodes) {
 			for (const { program, tools } of programsWithoutLogin(node, cliTools)) {
 				issues.push({
@@ -214,11 +160,6 @@ export function checkDraft(
 	return { issues, validatorError };
 }
 
-/**
- * The profile `ref` names, as the place's Devices tell it: `"untold"`
- * when its Device does not tell its profiles, undefined when no Device
- * has it.
- */
 function profileIn(
 	devices: readonly PlaceDevice[],
 	ref: ProfileRef,
@@ -228,10 +169,6 @@ function profileIn(
 	return device?.profiles?.find((profile) => profile.id === ref.profile);
 }
 
-/**
- * A warning on each node that needs the project's folder (`folderNeeds`):
- * the step fails, or reads nothing, only when a run reaches it.
- */
 function folderIssues(
 	flow: Flow,
 	messages: DraftMessages,
@@ -253,12 +190,6 @@ function folderIssues(
 	});
 }
 
-/**
- * The mode that refuses commands that the Agent node, or one of its
- * cascade's tiers, runs in: its own permission mode, else its profile's
- * as its Device tells it. Null when it runs in another mode, or when the
- * profile's mode is not known.
- */
 function commandlessMode(
 	node: AgentNode,
 	devices: readonly PlaceDevice[] | undefined,
@@ -279,7 +210,6 @@ function commandlessMode(
 	return null;
 }
 
-/** Whether the draft passes the schema, so `flows.save` accepts it. */
 export function isSavable(flow: Flow): boolean {
 	return flowSchema.safeParse(flow).success;
 }

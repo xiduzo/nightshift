@@ -9,21 +9,11 @@ import { outcomeLabel } from "@/features/flows";
 import { orpc } from "@/shared/api";
 import { webGateAnswer } from "./gate-via";
 
-/**
- * Answers an open Gate, in whichever of your Spaces it is: the Space you
- * work in stays as it is. An answer that went toasts. An answer to a Gate
- * that closed, or that is not in your Spaces, says so. A role that does
- * not allow an answer, an answer the Host of the Space cannot take now, or
- * an answer that was not sent, toasts an error. Whether the Gate leaves
- * the inbox is the live cache's rule (`useAnswerGate`). Every answer from
- * the web app says it came from the web.
- */
 export function useResolveGate({
 	runTitle,
 	walkerName,
 }: {
 	runTitle?: string;
-	/** The device that runs the run, when it is not this computer: the answer goes to it. */
 	walkerName?: string;
 } = {}) {
 	const resolve = useAnswerGate(
@@ -39,7 +29,6 @@ export function useResolveGate({
 					}
 					return;
 				}
-				// An Ask's answer is its form, not a choice.
 				const said =
 					input.data === undefined
 						? `Answered ${outcomeLabel(input.choice)}`

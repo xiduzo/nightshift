@@ -27,23 +27,12 @@ import { createWorkHub } from "../../work";
 import { wireRegistry } from "../registry";
 import { type DeviceOffer, offerRefusal, spaceOffers } from "./domain/offers";
 
-/**
- * Offers on the engine's side: the run start's rule (`offerRefusal`), and
- * a run of another Person on the computer that walks it: placed through
- * this computer's Offers, its profile resolved here and never in the
- * run's copy, its Offer's session cap shared with the calls of Walkers
- * elsewhere, stopped when the Offer is withdrawn, the Offer's facts in
- * the Space's log. The offering Device's checks of each call are in
- * `admission.test.ts`.
- */
-
 const node = (n: Partial<FlowNode> & { id: string; type: string }) =>
 	({ position: { x: 0, y: 0 }, ...n }) as FlowNode;
 
 const agent = (extra: Record<string, unknown> = {}) =>
 	node({ id: "work", type: "agent", prompt: "Do the work.", ...extra });
 
-/** The offered profile "coder" of hetzner-1, as a node names it. */
 const offeredCoder = { device: "hetzner", profile: "p-coder" };
 
 const placed = {
@@ -252,11 +241,8 @@ describe("another Person's run on the computer that walks it", () => {
 					.space(sandbox.spaceId, { personId, door: "session" })
 					.listDevices(projectId, ownOnly)
 			).map((d) => [d.name, d.offers]);
-		// A node that runs no offered profile (a Command): not here.
 		expect(await names(carol, true)).toEqual([]);
-		// Every Device of the Person's, for Move to.
 		expect(await names(carol)).toEqual([["test", ["coder"]]]);
-		// Its owner's own computer takes every node.
 		const owner = (await wireRegistry({
 			db: sandbox.db,
 		}).readSelfOwner()) as string;
@@ -355,18 +341,15 @@ describe("another Person's run on the computer that walks it", () => {
 			label: "the session walked here",
 		});
 
-		// Carol's other Device walks another run, with a step here.
 		const [owner] = await sandbox.db.select().from(user);
 		const host = createHostExchange({
 			db: sandbox.db,
 			engine,
-			// The Host reads only the owners of the Walkers it serves: none here.
 			registry: { get: async () => null, describe: async () => {} },
 			selfId: sandbox.deviceId,
 			ownerId: owner?.id as string,
 			work: createWorkHub(),
 		});
-		// Carol's Device, admitted: a Member of the Space.
 		const carolsDevice = callerOf(
 			{
 				keyId: "key-carol",
@@ -405,7 +388,6 @@ describe("another Person's run on the computer that walks it", () => {
 			}
 		})();
 		await Bun.sleep(200);
-		// The cap is 1: the session sent here waits for the one walked here.
 		expect(harness.calls).toHaveLength(before + 1);
 		expect(replies).toEqual([]);
 		await engine.offers.withdraw({
@@ -437,7 +419,6 @@ describe("another Person's run on the computer that walks it", () => {
 describe("a schedule that runs on another Person's computer", () => {
 	const TICK_MS = 5;
 	const carol = "person-carol";
-	/** Local time, October 2026. */
 	const at = (day: number, hours: number, minutes = 0, seconds = 0) =>
 		atLocal(2026, 9, day, hours, minutes, seconds);
 	let sandbox: Sandbox;
@@ -503,7 +484,6 @@ describe("a schedule that runs on another Person's computer", () => {
 			],
 			edges: [],
 		});
-		// Carol saves a schedule. It runs on this computer, which she does not own.
 		const space = engine.space(sandbox.spaceId, {
 			personId: carol,
 			door: "session",

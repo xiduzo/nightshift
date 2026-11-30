@@ -10,8 +10,6 @@ import {
 	MAX_CONVERT_BYTES,
 } from "./convert";
 
-/** The Convert node: text of a format to JSON and back, and HTML to text. */
-
 function convert(id: string, extra: Partial<ConvertNode> = {}): ConvertNode {
 	return {
 		id,
@@ -45,7 +43,6 @@ function flowOf(nodes: Flow["nodes"], edges: Flow["edges"] = []): Flow {
 	};
 }
 
-/** The messages of `flow`'s issues on `nodeId`, as `severity: message`. */
 function issuesOf(flow: Flow, nodeId: string): string[] {
 	return validateFlow(flow)
 		.filter((issue) => issue.nodeId === nodeId)

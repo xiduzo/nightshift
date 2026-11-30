@@ -6,38 +6,13 @@ import type { WorktreeChanges, WorktreeFileChange } from "../log";
 import { type Git, GitError, type GitRunOptions, gitOrThrow } from "./git";
 import { objectId } from "./git-names";
 
-/**
- * What a step changed in a worktree, over the git port: a snapshot of every
- * file before and after (`snapshotTree`), and the files that differ between
- * two snapshots with their diffs (`treeChanges`). Shell commands, formatters,
- * codegen and lockfiles show up as well as an agent's own edits.
- *
- * A snapshot is a git tree: the worktree's index copied to a file of its
- * own, every change added to that copy (`git add -A`: staged, unstaged and
- * untracked files, the ignored ones left out), and the tree written. The
- * worktree, its index and its branch do not change. The tree is an object
- * nothing refers to: git keeps it for weeks before a `gc` may prune it.
- *
- * The limits keep the cost small: a worktree with too many new files (a
- * folder git does not ignore) has no snapshot, and the diffs of one step
- * stop at a size.
- */
-
-/** The limits of what a snapshot and a step's changes hold. */
 export type ChangeLimits = {
-	/** New files git does not ignore: more than this, and there is no snapshot. */
 	untrackedFiles: number;
-	/** Their size in bytes: more than this, and there is no snapshot. */
 	untrackedBytes: number;
-	/** Files listed per step; the rest are counted (`omitted`). */
 	files: number;
-	/** Bytes of one file's diff; a longer one is cut short. */
 	filePatchBytes: number;
-	/** Bytes of all diffs of one step; past them, files keep their counts only. */
 	stepPatchBytes: number;
-	/** Lines added and removed of one file past which it keeps its counts only. */
 	patchLines: number;
-	/** How long one git command may take. */
 	timeoutMs: number;
 };
 
@@ -51,10 +26,6 @@ export const CHANGE_LIMITS: ChangeLimits = {
 	timeoutMs: 60_000,
 };
 
-/**
- * Files whose diff nobody reads: lockfiles and the like keep their counts
- * only. By file name, in any folder.
- */
 const COUNTS_ONLY = new Set([
 	"bun.lock",
 	"bun.lockb",
@@ -80,7 +51,6 @@ const COUNTS_ONLY = new Set([
 	"gradle.lockfile",
 ]);
 
-/** A worktree with more new files than a snapshot takes (`ChangeLimits`). */
 export class WorktreeTooLargeError extends Error {
 	constructor(cwd: string, what: string) {
 		super(`${cwd} has ${what}: no snapshot of its files.`);
@@ -88,7 +58,6 @@ export class WorktreeTooLargeError extends Error {
 	}
 }
 
-/** The snapshots and changes of worktrees, over the git port. */
 export function createWorktreeSnapshots(
 	git: Git,
 	limits: ChangeLimits = CHANGE_LIMITS,
@@ -107,12 +76,10 @@ export function createWorktreeSnapshots(
 		return result;
 	};
 
-	/** Throws when the new files git does not ignore pass the limits. */
 	async function checkUntracked(cwd: string): Promise<void> {
 		const listed = await must(
 			cwd,
 			["ls-files", "-z", "--others", "--exclude-standard"],
-			// A path is rarely longer: past this, there are too many anyway.
 			{ maxOutputBytes: limits.untrackedFiles * 512 },
 		);
 		const paths = listed.stdout.split("\0").filter(Boolean);
@@ -125,7 +92,6 @@ export function createWorktreeSnapshots(
 				paths.slice(at, at + 256).map((path) =>
 					lstat(join(cwd, path)).then(
 						(found) => found.size,
-						// Gone since git listed it.
 						() => 0,
 					),
 				),
@@ -137,11 +103,6 @@ export function createWorktreeSnapshots(
 		}
 	}
 
-	/**
-	 * A snapshot of every file in the worktree at `cwd` (its top folder):
-	 * the id of a git tree with what is staged, what is not, and the new
-	 * files git does not ignore. Nothing in the worktree changes.
-	 */
 	async function snapshotTree(cwd: string): Promise<string> {
 		await checkUntracked(cwd);
 		const index = resolve(
@@ -153,7 +114,6 @@ export function createWorktreeSnapshots(
 		const copy = join(folder, "index");
 		try {
 			await copyFile(index, copy).catch((error: NodeJS.ErrnoException) => {
-				// A repository with no index yet: `add` makes one.
 				if (error.code !== "ENOENT") throw error;
 			});
 			const env = { GIT_INDEX_FILE: copy };
@@ -164,11 +124,6 @@ export function createWorktreeSnapshots(
 		}
 	}
 
-	/**
-	 * The files that differ between the snapshots `from` and `to` of the
-	 * worktree at `cwd`, by path, with renames found, and the diff of each
-	 * up to the limits.
-	 */
 	async function treeChanges(
 		cwd: string,
 		from: string,
@@ -197,7 +152,6 @@ export function createWorktreeSnapshots(
 		};
 	}
 
-	/** Each file's diff, as far as the limits allow. Changes `files` in place. */
 	async function addPatches(
 		cwd: string,
 		from: string,
@@ -220,7 +174,6 @@ export function createWorktreeSnapshots(
 		const paths = wanted.flatMap((file) =>
 			file.oldPath ? [file.oldPath, file.path] : [file.path],
 		);
-		// Each file's lines before its hunks name its paths about four times.
 		const headers = paths.reduce(
 			(sum, path) => sum + 4 * byteLength(path) + 160,
 			0,
@@ -246,25 +199,20 @@ export function createWorktreeSnapshots(
 				...paths,
 			],
 			{
-				// A path in a pathspec is the path, not a pattern.
 				env: { GIT_LITERAL_PATHSPECS: "1" },
-				// Twice the step's limit, for the hunks a file cuts short, and the headers.
 				maxOutputBytes: limits.stepPatchBytes * 2 + headers,
 			},
 		);
 		const blocks = splitPatch(out.stdout);
 		const byPath = new Map(blocks.map((block) => [block.path, block.hunks]));
-		// The output stops inside its last file's diff.
 		const cutPath = out.cut ? blocks.at(-1)?.path : undefined;
 		let budget = limits.stepPatchBytes;
 		for (const file of wanted) {
 			const found = byPath.get(file.path);
 			if (found === undefined) {
-				// Past the end of a cut output: the diff is not known.
 				if (out.cut) file.truncated = true;
 				continue;
 			}
-			// A rename alone, or a mode change, has no hunks.
 			if (found === null) continue;
 			let patch = file.path === cutPath ? withoutLastLine(found) : found;
 			let cut = file.path === cutPath;
@@ -297,7 +245,6 @@ const STATUS: Record<string, WorktreeFileChange["status"]> = {
 	X: "modified",
 };
 
-/** `git diff-tree -z --name-status`: a status, then one path, or two for a rename or a copy. */
 function parseNameStatus(
 	text: string,
 ): Pick<WorktreeFileChange, "path" | "oldPath" | "status">[] {
@@ -327,10 +274,6 @@ function parseNameStatus(
 
 type Counts = { added: number; removed: number; binary: boolean };
 
-/**
- * `git diff-tree -z --numstat`: `added<TAB>removed<TAB>path`, or with an
- * empty path for a rename, then its two paths. `-` counts a binary file.
- */
 function parseNumstat(text: string): Map<string, Counts> {
 	const tokens = text.split("\0");
 	const counts = new Map<string, Counts>();
@@ -370,11 +313,6 @@ function joinCounts(
 	});
 }
 
-/**
- * A patch of many files as the diff of each, in order, by its new path. A
- * file's hunks start at its first `@@` line: null for a file without one
- * (a rename alone, a mode change).
- */
 export function splitPatch(
 	text: string,
 ): { path: string; hunks: string | null }[] {
@@ -398,21 +336,18 @@ export function splitPatch(
 	return files;
 }
 
-/** The new path of a `diff --git a/<old> b/<new>` header, when its two paths are the same. */
 function headerPath(rest: string): string | null {
 	if (rest.startsWith('"')) {
 		const [, second] = quotedPair(rest);
 		return second?.startsWith("b/") ? second.slice(2) : null;
 	}
 	if (!rest.startsWith("a/")) return null;
-	// "a/" + P + " b/" + P
 	const size = (rest.length - 5) / 2;
 	if (!Number.isInteger(size) || size < 1) return null;
 	const path = rest.slice(2, 2 + size);
 	return rest.slice(2 + size) === ` b/${path}` ? path : null;
 }
 
-/** The two paths of a header whose first one is quoted. */
 function quotedPair(rest: string): [string, string | undefined] {
 	const end = closingQuote(rest);
 	const first = unquote(rest.slice(0, end + 1));
@@ -440,7 +375,6 @@ const ESCAPES: Record<string, string> = {
 	"\\": "\\",
 };
 
-/** A path as git quotes one with odd characters (C style, octal bytes), else as it is. */
 function unquote(text: string): string {
 	if (!text.startsWith('"') || !text.endsWith('"') || text.length < 2) {
 		return text;
@@ -470,7 +404,6 @@ function byteLength(text: string): number {
 	return Buffer.byteLength(text, "utf8");
 }
 
-/** The first `bytes` bytes of `text`; a character they cut is dropped. */
 function cutToBytes(text: string, bytes: number): string {
 	return Buffer.from(text, "utf8")
 		.subarray(0, bytes)
@@ -478,7 +411,6 @@ function cutToBytes(text: string, bytes: number): string {
 		.replace(/�$/, "");
 }
 
-/** `text` without its last line, which a cut left partial. */
 function withoutLastLine(text: string): string {
 	const end = text.lastIndexOf("\n");
 	return end < 0 ? "" : text.slice(0, end);

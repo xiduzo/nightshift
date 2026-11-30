@@ -27,28 +27,13 @@ import type { ComponentProps } from "react";
 import { type RunActivityProps, runActivityProps } from "./glance-props";
 import type { LockScreenPort } from "./lock-screen-port";
 
-/** After this long without an update, iOS shows the activity as out of date. */
 const STALE_MS = 10 * 60_000;
-/** How long an ended run stays on the lock screen. */
 const ENDED_STAYS_MS = 30 * 60_000;
 
-/** An SF Symbol name, as `Image` takes it. The props carry it as a plain string. */
 type SymbolName = NonNullable<ComponentProps<typeof Image>["systemName"]>;
 
-/** A week: the far end of the timer that counts a run's time at work. */
 const WEEK_MS = 7 * 24 * 60 * 60_000;
 
-/**
- * A followed run as a Live Activity, in the app's own words and colors.
- * The lock screen shows the status with its symbol ("Needs you · Answer
- * by 07:30", "Running · Step 2 of 4"), the flow, the step and a progress
- * bar. A clock counts by itself, also while the app sleeps: down to the
- * moment a Gate chooses for you, or up for the time the run is at work
- * (it stops when the run ends). The Dynamic Island shows the status
- * symbol, and "2/4", the time left at a Gate, or the end word. A
- * `'widget'` function runs in the widget's own runtime: it may use only
- * its props, its environment and `@expo/ui` components.
- */
 const layout = (
 	props: RunActivityProps,
 	environment: LiveActivityEnvironment,
@@ -197,13 +182,11 @@ const layout = (
 
 let factory: LiveActivityFactory<RunActivityProps> | null = null;
 
-/** The Live Activities of followed runs, made on first use (not when the app starts). */
 function runActivity(): LiveActivityFactory<RunActivityProps> {
 	factory ??= createLiveActivity("RunProgress", layout);
 	return factory;
 }
 
-/** The Live Activity with this id, when it still runs. */
 function activityOf(key: string): LiveActivity<RunActivityProps> | null {
 	return (
 		runActivity()
@@ -214,12 +197,6 @@ function activityOf(key: string): LiveActivity<RunActivityProps> | null {
 
 const staleDate = () => asDate(now() + STALE_MS);
 
-/**
- * iOS: a Live Activity per followed run, started and updated from the app
- * while it runs. Night Shift's push goes through Expo, which cannot send
- * Live Activity updates, so the activity shows "out of date" after a
- * while in the background and catches up when the app opens again.
- */
 export const lockScreen: LockScreenPort = {
 	available: true,
 	refusedText:

@@ -1,5 +1,3 @@
-/** This computer as a Host: pairing, Device keys, presence, the Devices page, and the procedures its paired Devices call. */
-
 export { createDevices } from "./adapters/in/devices-page";
 export {
 	type HostPeerContext,

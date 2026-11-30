@@ -5,8 +5,6 @@ import { memorySnapshot } from "../adapters/out/in-memory-knowledge-folders";
 import { inMemoryFilesPorts } from "../adapters/out/in-memory-neighbours";
 import { writeKnowledgeIndex } from "./write-knowledge-index";
 
-/** The use case writeKnowledgeIndex, on in-memory adapters. */
-
 const DIR = "/knowledge/p1";
 const DAY = parseInstant("2026-11-02T00:00:00Z");
 

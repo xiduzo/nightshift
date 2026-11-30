@@ -2,12 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { runEvents } from "../../testing/run-events";
 import { foldRun, nextState } from "./fold-run";
 
-/**
- * Scale of folding a run's items. The batch fold reads each item a
- * constant number of times. One event at a time still copies the list it
- * publishes, so that path has its own ceiling.
- */
-
 function itemLog(count: number) {
 	const log = runEvents().runStarted().stepStarted("s1", "each");
 	for (let i = 0; i < count; i++) {
@@ -25,10 +19,6 @@ function itemLog(count: number) {
 	return log.events;
 }
 
-/**
- * The time this thread worked so far, in ms. The time that the machine
- * gives to other work does not count, so a busy machine does not change it.
- */
 function workedMs(): number {
 	const { user, system } = process.threadCpuUsage();
 	return (user + system) / 1_000;
@@ -40,14 +30,8 @@ function cost(run: () => void, times: number): number {
 	return workedMs() - started;
 }
 
-/** A measurement of `small` below this many ms is too small to mean something. */
 const FLOOR_MS = 8;
 
-/**
- * The lowest of five rounds of `calls` calls of `small` and of `large`,
- * measured in turns. A disturbance only adds to a measurement, so the
- * lowest one is the nearest to the cost.
- */
 function lowest(
 	small: () => void,
 	large: () => void,
@@ -62,11 +46,6 @@ function lowest(
 	return { smallMs, largeMs };
 }
 
-/**
- * What the same number of calls of `small` and of `large` cost. It starts
- * at `times` calls and doubles them until `small` costs twice the floor. A
- * fast machine does more calls, so the measurement always means something.
- */
 function costs(
 	small: () => void,
 	large: () => void,
@@ -83,10 +62,6 @@ function costs(
 	return measured;
 }
 
-/**
- * `large` did `factor` times the work. Twice a linear step is the line.
- * A cost that reads the list once per node lands past it.
- */
 function expectLinear(
 	{ smallMs, largeMs }: { smallMs: number; largeMs: number },
 	factor: number,
@@ -119,7 +94,6 @@ describe("folding a run stays linear", () => {
 				state = next;
 			}
 		};
-		// The lowest of five rounds: other work on the machine does not count.
 		const rounds = [0, 1, 2, 3, 4].map(() => cost(oneAtATime, 1));
 		expect(Math.min(...rounds)).toBeLessThan(200);
 		expect(state.steps.get("s1")?.items).toHaveLength(1_500);

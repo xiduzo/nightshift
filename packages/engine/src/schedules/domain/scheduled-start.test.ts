@@ -3,12 +3,6 @@ import type { Schedule } from "@nightshift/flows";
 import { utc } from "@nightshift/time/testing";
 import { scheduledStart } from "./scheduled-start";
 
-/**
- * What a schedule starts, as the scheduler's tick, Run now and a webhook
- * start it: the same run, apart from a webhook's inputs and Run now's
- * starter.
- */
-
 const nightly = (extra: Partial<Schedule> = {}): Schedule => ({
 	id: "nightly",
 	flow: "night",
@@ -20,7 +14,6 @@ const nightly = (extra: Partial<Schedule> = {}): Schedule => ({
 
 describe("what a schedule starts", () => {
 	test("its flow, inputs and base ref, the first stop time after the start on its clock, and its Person", () => {
-		// 22:00 in Tokyo is 13:00 UTC; 07:00 there the next day is 22:00 UTC.
 		const at = utc(2026, 9, 16, 13);
 		expect(
 			scheduledStart(

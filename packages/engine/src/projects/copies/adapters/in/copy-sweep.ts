@@ -1,8 +1,3 @@
-/**
- * The timer of the copies: it sweeps now, then every `intervalMs`, until
- * it stops. It imports nothing of the slice: the wire hands it the bound
- * sweep.
- */
 export function createCopySweep(deps: {
 	sweep(): Promise<void>;
 	intervalMs: number;

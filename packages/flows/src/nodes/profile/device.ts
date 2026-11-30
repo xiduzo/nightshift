@@ -1,16 +1,6 @@
 import { z } from "zod";
 import type { NodeCheck } from "../base";
 
-/**
- * Where a step runs: a Device by its id, and a profile of a Device as a
- * node names it, with its backups and their checks.
- */
-
-/**
- * A Device by its id, as a node names it. The Device's name
- * is only a label: Night Shift looks it up by the id, so a rename changes
- * no flow, and two Devices of one name never take each other's steps.
- */
 export const deviceIdSchema = z
 	.string({
 		error: "A device is named by its id. Choose the device again.",
@@ -19,24 +9,11 @@ export const deviceIdSchema = z
 	.min(1)
 	.max(128);
 
-/**
- * Where the node's step runs, by the Device's id. Unset: the profile's
- * Device, else the Device of the Subflow it runs in (a Call node's
- * `device`), else the run's. On a Call node: where the steps of its flow
- * run.
- */
 export const placed = { device: deviceIdSchema.optional() };
 
-/**
- * A profile as a node names it (ADR 3): the Device it belongs to, by the
- * Device's id, and the profile's id on that Device. The profile's name is a
- * label, so a rename changes no flow. The profile's Device runs the step.
- */
 export const profileRefSchema = z.object(
 	{
-		/** The Device's id. */
 		device: z.string().trim().min(1).max(128),
-		/** The profile's id. */
 		profile: z.string().trim().min(1).max(128),
 	},
 	{
@@ -46,23 +23,12 @@ export const profileRefSchema = z.object(
 );
 export type ProfileRef = z.infer<typeof profileRefSchema>;
 
-/**
- * The profiles that take a node's step when its own profile's Device cannot
- * (ADR 19), first one first. Each is a pair, so a person reads exactly what
- * runs. Empty or unset: the step waits for its Device.
- */
 export const profileFallbacksSchema = z.array(profileRefSchema).max(5);
 
-/** The same profile on the same Device. */
 export function sameProfileRef(a: ProfileRef, b: ProfileRef): boolean {
 	return a.device === b.device && a.profile === b.profile;
 }
 
-/**
- * The checks of a node's profile: a node that names a profile names no
- * Device of its own, because the profile's Device runs it. `title` starts
- * each message: "Agent".
- */
 export function checkNodeProfile(
 	node: {
 		id: string;
@@ -83,7 +49,6 @@ export function checkNodeProfile(
 	}
 }
 
-/** A backup needs a profile to back up, and each is another profile. */
 function checkProfileFallbacks(
 	node: {
 		id: string;
@@ -121,10 +86,8 @@ function checkProfileFallbacks(
 	}
 }
 
-/** The plain text of `placed`: the Device's id. */
 export const placedPlain: readonly string[] = ["device"];
 
-/** The plain text of a node's profile and its backups (`profileRefSchema`). */
 export const nodeProfilePlain: readonly string[] = [
 	"profile.device",
 	"profile.profile",

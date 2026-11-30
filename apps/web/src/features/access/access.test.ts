@@ -24,7 +24,6 @@ describe("who may see the app in this browser", () => {
 	test("signing in and an invitation's link stay open when signed out", () => {
 		expect(accessRedirect(remote, at("/login"))).toBeNull();
 		expect(accessRedirect(remote, at("/invite/inv-1"))).toBeNull();
-		// The setup page sends a signed-out browser to sign in itself.
 		expect(accessRedirect(remote, at("/two-factor"))).toBeNull();
 	});
 

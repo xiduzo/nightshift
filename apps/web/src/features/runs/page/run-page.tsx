@@ -65,22 +65,7 @@ import { useLastSeen } from "./use-last-seen";
 
 const DESKTOP = "(min-width: 1024px)";
 
-/**
- * A run as a story: every step in the order it ran, told like a chat, ending
- * on what the run does now. Beside it, at a fixed width: the visits, the
- * inputs and the variables. The flow opens on request. "Follow latest"
- * keeps the newest step in view.
- */
-export function RunPage({
-	runId,
-	stepId,
-}: {
-	runId: string;
-	/** The step to open the run at. */
-	stepId?: string;
-}) {
-	// The story keeps the newest step in view while you are at its end.
-	// A link to a step opens the run there instead.
+export function RunPage({ runId, stepId }: { runId: string; stepId?: string }) {
 	return (
 		<MessageScrollerProvider
 			autoScroll
@@ -94,14 +79,12 @@ export function RunPage({
 function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 	const run = useQuery(runQueries.get(runId));
 	const projects = useQuery(projectQueries.list());
-	// This computer, for its owner only: the assistant is the owner's.
 	const devices = useQuery(deviceQueries.overview());
 	const stream = useRunStream(runId);
 	const agent = useAgentAsk(runId);
 	const desktop = useMediaQuery(DESKTOP);
 	const seen = useLastSeen(runId);
 	const [pick, setPick] = useState<StepPick | null>(null);
-	/** The call in focus (a Call step, or one of its elements): the story and the graph narrow to it. */
 	const [focus, setFocus] = useState<ItemScope>(null);
 	const [flowOpen, setFlowOpen] = useState(false);
 
@@ -110,7 +93,6 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 		[run.data?.steps, stream.steps],
 	);
 
-	// The End step that wrote what the run produced, once it is in the story.
 	const report = run.data
 		? runReport({
 				report: run.data.report,
@@ -122,7 +104,6 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 		report && steps.some((step) => step.id === report.stepId)
 			? report.stepId
 			: null;
-	// Where the run is and what it needs, with what came live: one answer for the whole page.
 	const now = run.data
 		? runNow(run.data, {
 				status: stream.status,
@@ -132,24 +113,18 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 			})
 		: null;
 	const running = now?.status === "running";
-	// It needs only the run's id, so it loads beside the run, not after it.
 	const artifacts = useQuery(runQueries.artifacts(runId, running));
-	// Only a run of a project without a folder has a folder of its own.
 	const files = useQuery({
 		...runQueries.files(runId, running),
 		enabled: run.data?.runFolder === true,
 	});
 
-	/** Scrolls the story to a step, and narrows it to the call the step is in. */
 	const showStep = (id: string) => {
 		const step = steps.find((candidate) => candidate.id === id);
 		if (step && !sameScope(step.scope, focus)) setFocus(step.scope);
 		setPick((current) => ({ stepId: id, seq: (current?.seq ?? 0) + 1 }));
 	};
 
-	// A link to a step of this run (`?step=`) scrolls to it, also when the
-	// page is open already. Only a new link does: the person's own picks
-	// after it stay. It waits for the steps, to know the call it is in.
 	const openLinkedStep = useEffectEvent((id: string) => {
 		if (steps.some((step) => step.id === id)) showStep(id);
 	});
@@ -158,8 +133,6 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 		if (stepId !== undefined && loaded) openLinkedStep(stepId);
 	}, [stepId, loaded]);
 
-	// Without a link, a run that ended with a report opens at it. Only as
-	// the page opens: a run that ends while you watch stays where you are.
 	const openReport = useEffectEvent(() => {
 		if (stepId === undefined && reportStepId !== null) showStep(reportStepId);
 	});
@@ -225,7 +198,6 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 		);
 	}
 
-	// The stream reports a status change before the refetched run arrives: `now` shows it.
 	const status = now.status;
 	const runData = run.data;
 	const project = projects.data?.find((p) => p.id === runData.projectId);
@@ -237,7 +209,6 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 	});
 	const story = stepsIn(steps, focus);
 	const artifactList = artifacts.data ?? [];
-	// A run that is not going runs again from a step, on the device that runs it.
 	const rerunnable = now.allows.rerun;
 	const warnedStepIds = new Set(
 		runData.warnings.flatMap((warning) =>
@@ -250,7 +221,6 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 	const lastStep = steps[steps.length - 1];
 	const openGate = now.gate;
 
-	// The graph: the top-level flow, or the called flow of the call in focus.
 	const focusStep = focus
 		? steps.find((step) => step.id === focus.parentStepId)
 		: undefined;
@@ -261,7 +231,6 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 	const graphScope: ItemScope = focus && focusFlow ? focus : null;
 	const graphSteps = stepsIn(steps, graphScope);
 	const graphTraversals = traversalsIn(runData, graphScope);
-	// The name of the flow on the graph.
 	const graphFlowName = focusStep
 		? calledFlowName(runData, steps, focusStep)
 		: runData.flowName;
@@ -284,8 +253,6 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 		setPick(null);
 	};
 
-	// A run of another of your Spaces opens here too. Its project page
-	// shows only in the Space you work in, so its crumbs show only there.
 	const projectCrumbs: Crumb[] = project
 		? [
 				{
@@ -310,11 +277,9 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 		{ label: runData.title },
 	];
 
-	/** What the run does now, and what went wrong along the way: the end of the story. */
 	const ending = (
 		<>
 			<RunStatusPanel
-				// Opens again when the status changes.
 				key={status}
 				run={runData}
 				now={now}
@@ -451,7 +416,6 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 						reconnecting={stream.connection === "reconnecting"}
 					/>
 					{focus ? (
-						// Inside a call: the way back up to the run's own flow.
 						<FocusBreadcrumb
 							run={runData}
 							steps={steps}

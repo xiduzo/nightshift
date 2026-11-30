@@ -4,8 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readFolderFile } from "./read-file";
 
-/** One text file the run wrote, read on this computer: only inside the folder, never through a link. */
-
 let root: string;
 let folder: string;
 beforeEach(async () => {
@@ -99,7 +97,6 @@ describe("readFolderFile", () => {
 			text: "one\ntwo",
 			cut: true,
 		});
-		// A line break right after the cap still ends a whole line.
 		await writeFile(join(folder, "edge.md"), "one\ntwo\nmore");
 		expect(await read("edge.md", 7)).toEqual({
 			kind: "text",
@@ -114,7 +111,6 @@ describe("readFolderFile", () => {
 	});
 
 	test("one long line is cut before the character the cap falls in", async () => {
-		// "é" is 2 bytes: a cap of 4 falls inside the second one.
 		await writeFile(join(folder, "line.md"), "aéééé");
 		expect(await read("line.md", 4)).toEqual({
 			kind: "text",

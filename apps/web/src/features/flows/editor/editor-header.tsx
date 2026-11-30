@@ -1,5 +1,3 @@
-// The header of the editor: where the flow is, Save, the More menu, the chat, the test marks and Run.
-
 import { Button } from "@nightshift/ui/components/button";
 import {
 	DropdownMenu,
@@ -30,7 +28,6 @@ import type { useFlowSave } from "./saving";
 import { SaveButton } from "./saving";
 import type { EditingSession } from "./session";
 
-/** The editor's header: the breadcrumb, Save, the More menu, the chat button, the test marks and Run. */
 export function EditorHeader({
 	projectName,
 	projectId,

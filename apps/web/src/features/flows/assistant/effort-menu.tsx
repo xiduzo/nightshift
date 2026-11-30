@@ -15,7 +15,6 @@ import type { Effort } from "@/shared/api";
 import type { AgentChoice } from "./agent-choice";
 import type { resolve } from "./agent-options";
 
-/** The effort radio's value for "no effort set here". */
 const NO_EFFORT = ":default";
 
 export function EffortMenu({
@@ -50,7 +49,6 @@ export function EffortMenu({
 						value={choice.effort ?? NO_EFFORT}
 						onValueChange={(next: string) => {
 							const effort = next === NO_EFFORT ? undefined : (next as Effort);
-							// A change on the profile for help pins that profile.
 							const base: AgentChoice = now.usesHelp
 								? now.profile
 									? { profile: now.profile.name }

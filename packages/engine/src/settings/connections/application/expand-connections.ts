@@ -11,18 +11,11 @@ export type ExpandConnectionsPorts = {
 	secrets: Pick<ConnectionSecrets, "resolveSecrets" | "noteSecretUse">;
 };
 
-/** An Agent node's connections, and the facts of the use. */
 export type ExpandConnections = {
 	node: Pick<AgentNode, "connections">;
 	use?: SecretUse;
 };
 
-/**
- * An Agent node's MCP servers: its connections, with `${NAME}` expanded
- * from the scopes of the use. A name this computer has no connection of
- * refuses the set. An expansion that works notes the use of its secrets.
- * One that misses a secret says which scopes could not be read.
- */
 export const expandConnections =
 	(ports: ExpandConnectionsPorts) =>
 	async (request: ExpandConnections): Promise<McpExpansion> => {

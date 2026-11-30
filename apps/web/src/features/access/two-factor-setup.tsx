@@ -29,20 +29,12 @@ type Step =
 	| { kind: "scan"; totpURI: string; backupCodes: string[] }
 	| { kind: "backup-codes"; backupCodes: string[] };
 
-/**
- * Turns two-factor sign-in on, step by step: the password, then the QR
- * code (or its setup key) and the first code from the app, then the
- * backup codes, shown once. Better Auth's two-factor endpoints do the
- * work, for a session from another computer and for this computer alike.
- */
 export function TwoFactorSetup({
 	email,
 	onDone,
 	submitLabel = "Done",
 }: {
-	/** The Person's email: the app shows it beside Night Shift. */
 	email: string;
-	/** Two-factor is on, and the person saved the backup codes. */
 	onDone: () => Promise<void> | void;
 	submitLabel?: string;
 }) {
@@ -77,7 +69,6 @@ export function TwoFactorSetup({
 	);
 }
 
-/** Confirms the password: the answer is the setup link and the backup codes. */
 function PasswordStep({
 	onEnabled,
 }: {
@@ -140,7 +131,6 @@ function PasswordStep({
 	);
 }
 
-/** The QR code and its setup key, then the first code: right, and two-factor is on. */
 function ScanStep({
 	totpURI,
 	onVerified,
@@ -186,8 +176,6 @@ function ScanStep({
 			<FieldGroup>
 				<Field>
 					<FieldLabel>Scan this QR code with your authenticator app</FieldLabel>
-					{/* Field stretches its children (`*:w-full`): the outer row takes
-					    the width and centers the white box, which hugs the code. */}
 					<div className="flex justify-center">
 						<div className="rounded-md bg-white p-3">
 							<QRCodeSVG
@@ -255,7 +243,6 @@ function ScanStep({
 	);
 }
 
-/** The backup codes, once. Done waits until the person says they saved them. */
 function SaveCodesStep({
 	codes,
 	email,
@@ -273,7 +260,6 @@ function SaveCodesStep({
 
 	async function finish() {
 		setPending(true);
-		// Browsers that signed in with the password alone sign in again.
 		await authClient.revokeOtherSessions().catch(() => undefined);
 		try {
 			await onDone();

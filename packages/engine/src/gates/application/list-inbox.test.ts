@@ -31,7 +31,6 @@ describe("listInbox", () => {
 			["docs-early", "Docs", false],
 			["platform-late", "Platform", true],
 		]);
-		// Each of her Spaces is read; a Space she is not in is not read.
 		expect([...ports.gates.asked].sort()).toEqual(["docs", "platform"]);
 		expect(ports.spaces.asked).toEqual(["u-ada"]);
 	});

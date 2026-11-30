@@ -1,23 +1,6 @@
-/**
- * The generators of Night Shift (`turbo gen`). A new slice, use case or
- * adapter of a server package starts from one of them (H11 of the hexagon
- * series). What they make keeps the ring check from the first commit:
- * docs/steering/STRUCTURE.md, section 9, says how to run them.
- *
- *   bun run gen slice    --args <package> <slice> "<what it is>" <verb-object> "<what it does>"
- *   bun run gen use-case --args <package> <slice> <verb-object> "<what it does>"
- *   bun run gen adapter  --args <package> <slice> <Port> <tech> "<what the port does>"
- *
- * `<slice>` is a capability (`spend`) or a sub-vertical in one
- * (`runs/start`). Without `--args`, each asks its questions. No question
- * has the name of a template value (`about`): plop renders an answer over
- * a value of the same name. `steps.ts` holds what each
- * generator does, `templates/` the files it writes.
- */
-
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import type { PlopTypes } from "@turbo/gen";
 
 import { SERVER_PACKAGES } from "../../.dependency-cruiser.mjs";
@@ -28,14 +11,12 @@ type Question = PlopTypes.PromptQuestion;
 
 const KEBAB = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 
-/** A question whose answer must match `pattern`. */
-const ask = (name: string, message: string, pattern?: RegExp): Question => ({
+const ask = (name: string, message: string, pattern: RegExp): Question => ({
 	type: "input",
 	name,
 	message,
 	validate: (answer: string) =>
-		(pattern ? pattern.test(answer) : answer.trim().length > 0) ||
-		`Not valid: "${answer}". ${message}`,
+		pattern.test(answer) || `Not valid: "${answer}". ${message}`,
 });
 
 const PACKAGE: Question = {
@@ -51,15 +32,10 @@ const SLICE = ask(
 	/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:\/[a-z][a-z0-9]*(?:-[a-z0-9]+)*)?$/,
 );
 
-/**
- * The actions of one run: the steps of `make`, or one action that fails
- * with the reason when the answers are not valid.
- */
 function actionsOf(
 	plop: PlopTypes.NodePlopAPI,
 	make: (root: string, answers: PlopTypes.Answers) => Step[],
 ): PlopTypes.DynamicActionsFunction {
-	// This file is turbo/generators/config.ts: the repository is two up.
 	const root = resolve(plop.getPlopfilePath(), "..", "..");
 	const templates = join(plop.getPlopfilePath(), "templates");
 	return (answers = {}) => {
@@ -98,11 +74,9 @@ function actionOf(
 			return () => {
 				const path = join(root, step.path);
 				const template = readFileSync(join(templates, step.template), "utf8");
-				const text = readFileSync(path, "utf8");
-				writeFileSync(
-					path,
-					`${text}\n${plop.renderString(template, step.data)}`,
-				);
+				const text = existsSync(path) ? `${readFileSync(path, "utf8")}\n` : "";
+				mkdirSync(dirname(path), { recursive: true });
+				writeFileSync(path, `${text}${plop.renderString(template, step.data)}`);
 				return `${step.path} (append)`;
 			};
 		case "edit":
@@ -116,7 +90,6 @@ function actionOf(
 	}
 }
 
-/** Biome formats the files and sorts their imports, as the pre-commit hook does. */
 function format(root: string, paths: string[]): string {
 	const biome = join(root, "node_modules", ".bin", "biome");
 	if (!existsSync(biome)) {
@@ -139,17 +112,13 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
 		prompts: [
 			PACKAGE,
 			SLICE,
-			ask("what", "What is the slice, in one sentence?"),
 			ask("useCase", "Its first use case (<verb>-<object>)?", KEBAB),
-			ask("useCaseWhat", "What does the use case do, in one sentence?"),
 		],
 		actions: actionsOf(plop, (root, answers) =>
 			sliceSteps(root, {
 				package: answers.package,
 				slice: answers.slice,
-				about: answers.what,
 				useCase: answers.useCase,
-				useCaseAbout: answers.useCaseWhat,
 			}),
 		),
 	});
@@ -160,14 +129,12 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
 			PACKAGE,
 			SLICE,
 			ask("useCase", "Which use case (<verb>-<object>)?", KEBAB),
-			ask("what", "What does it do, in one sentence?"),
 		],
 		actions: actionsOf(plop, (root, answers) =>
 			useCaseSteps(root, {
 				package: answers.package,
 				slice: answers.slice,
 				useCase: answers.useCase,
-				about: answers.what,
 			}),
 		),
 	});
@@ -184,7 +151,6 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
 				"What does the real adapter use (drizzle, node, git)?",
 				KEBAB,
 			),
-			ask("what", "What does the port do, in one sentence?"),
 		],
 		actions: actionsOf(plop, (root, answers) =>
 			adapterSteps(root, {
@@ -192,7 +158,6 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
 				slice: answers.slice,
 				port: answers.port,
 				tech: answers.tech,
-				about: answers.what,
 			}),
 		),
 	});

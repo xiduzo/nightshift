@@ -118,7 +118,6 @@ describe("nightshift serve", () => {
 						resolve(import.meta.dir, "../../cli.ts"),
 						...["serve", "--data-dir", dataDir, flag, value],
 					],
-					// A daemon that starts all the same takes no real data and no port.
 					{
 						cwd: root,
 						env: { PATH: process.env.PATH, HOME: root, PORT: "9" },

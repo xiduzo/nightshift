@@ -1,21 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { DeviceDocuments } from "../../application/ports";
 
-/** One store to test: what an adapter of `DeviceDocuments` gives the suite. */
 export type DeviceDocumentsUnderTest = {
 	documents: DeviceDocuments<unknown>;
-	/** Writes the document a Host keeps for one of its Devices, with the name it reports. */
 	writeKept(deviceId: string, name: string): Promise<void>;
-	/** Writes what the sync of a copy brings: the name its Device reports. */
 	writeCopy(deviceId: string, name: string): Promise<void>;
 	close(): Promise<void>;
 };
 
-/**
- * What every adapter of `DeviceDocuments` does.
- * `device-documents.contract.test.ts` runs it on the in-memory adapter and
- * on the one over the `ydoc` rows.
- */
 export function deviceDocumentsContract(
 	name: string,
 	open: () => Promise<DeviceDocumentsUnderTest>,

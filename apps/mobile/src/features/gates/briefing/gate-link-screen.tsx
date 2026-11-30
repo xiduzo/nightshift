@@ -13,10 +13,6 @@ import { LINK_WORD, openLinkText } from "./gate-view";
 
 const KINDS: readonly GateLink["kind"][] = ["pull", "issue", "ticket", "web"];
 
-/**
- * One link of a Gate's question, as a sheet: what it is, where it lives,
- * the run it comes from, and the button that opens it in the browser.
- */
 export function GateLinkScreen() {
 	const params = useLocalSearchParams<{
 		url: string;

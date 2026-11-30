@@ -3,12 +3,6 @@ import type { Role } from "../../spaces";
 import { inMemoryAccessPorts } from "../adapters/out/in-memory-neighbours";
 import { authorizeDocument } from "./authorize-document";
 
-/**
- * The use case authorizeDocument, on in-memory adapters: who may open
- * which synced document. `document-access.test.ts` runs the wire.
- */
-
-/** This computer's own Device document. */
 const OWN = "device:this-computer";
 
 function setUp() {
@@ -18,7 +12,6 @@ function setUp() {
 		deviceId: "this-computer",
 	});
 	const authorize = authorizeDocument(ports);
-	/** What a client gets. Without a cookie or a token: this computer's UI. */
 	const access = async (
 		documentName: string,
 		from: { cookie?: Headers; token?: string; remote?: boolean } = {},
@@ -36,7 +29,6 @@ function setUp() {
 	return { ports, authorize, access };
 }
 
-/** Platform: Bob is a member, Cy a viewer. Each has a Device key; Dee too, outside it. */
 function platform(ports: ReturnType<typeof inMemoryAccessPorts>) {
 	const join = (personId: string, role: Role) =>
 		ports.members.join(personId, {
@@ -181,7 +173,6 @@ describe("Device keys", () => {
 		const dee = ports.sessionReader.signIn("dee");
 		expect(await access(B)).toBe("write");
 		expect(await access(B, { cookie: dee })).toBe(false);
-		// Kept for a Device of Dee: hers, and not this computer's owner's.
 		ports.documents.keptOwners.set(B, "dee");
 		expect(await access(B)).toBe(false);
 		expect(await access(B, { cookie: dee })).toBe("write");
@@ -200,7 +191,6 @@ describe("Device keys", () => {
 		}
 		ports.documents.keptOwners.set(C, "dee");
 		expect(await access(C, { token: KEY })).toBe(false);
-		// A key of this Device, of a Person who does not own its document.
 		ports.documents.deviceKeys.set(KEY, {
 			deviceId: "device-b",
 			personId: "someone",

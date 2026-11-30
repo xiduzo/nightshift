@@ -2,7 +2,6 @@ import { LoaderCircleIcon, PinIcon, SkipForwardIcon } from "lucide-react";
 import { outcomeLabel } from "../outcomes";
 import type { SampleLine } from "../viewer";
 
-/** The strip's title: what it shows, in full. */
 function stripTitle(line: SampleLine): string | undefined {
 	switch (line.kind) {
 		case "output":
@@ -18,12 +17,6 @@ function stripTitle(line: SampleLine): string | undefined {
 	}
 }
 
-/**
- * The node's viewer: what it gave in the flow's newest run, in one line,
- * or what it gives in a test run when it is pinned or skipped. It sits at
- * the bottom of the card with a fixed height, so no handle moves and the
- * routes of the last layout hold. A click selects the node.
- */
 export function SampleStrip({ line }: { line: SampleLine }) {
 	return (
 		<div

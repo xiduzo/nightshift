@@ -3,9 +3,6 @@ import { atLocal, utc } from "@nightshift/time/testing";
 import { inMemoryClock } from "../adapters/out/in-memory-neighbours";
 import { previewCron } from "./preview-cron";
 
-/** How a cron line reads, on a clock the test sets. */
-
-/** Local time on the computer's clock, October 2026 (the 16th is a Friday). */
 function at(day: number, hours: number, minutes = 0): number {
 	return atLocal(2026, 9, day, hours, minutes);
 }
@@ -16,7 +13,6 @@ describe("the preview of a cron line", () => {
 		expect(await preview({ cron: "0 22 * * 1-5" })).toEqual({
 			error: null,
 			description: "weekdays at 22:00",
-			// Friday, then Monday and Tuesday.
 			times: [at(16, 22), at(19, 22), at(20, 22)],
 		});
 	});
@@ -45,7 +41,6 @@ describe("the preview of a cron line", () => {
 			count: 1,
 			timeZone: "Asia/Tokyo",
 		});
-		// 22:00 in Tokyo is 13:00 UTC.
 		expect(times).toEqual([utc(2026, 9, 16, 13)]);
 	});
 

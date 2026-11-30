@@ -1,6 +1,5 @@
 import type { DatabaseCopy } from "../../application/ports";
 
-/** `DatabaseCopy` in memory for use-case and contract tests. */
 export function inMemoryDatabaseCopy(
 	base = "/tmp",
 ): DatabaseCopy & { copies: string[] } {

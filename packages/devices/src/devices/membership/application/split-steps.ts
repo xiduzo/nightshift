@@ -19,12 +19,6 @@ import type {
 	PersonalSpaces,
 } from "./ports";
 
-/**
- * The split of a personal Space off the one this computer's home Host
- * keeps, when this computer leaves that Host (ADR 1: leaving keeps a
- * copy).
- */
-
 export type SplitDeps = {
 	engine: Pick<Engine, "space" | "moveProjects"> & {
 		flows: Pick<Engine["flows"], "merge" | "schedules">;
@@ -37,15 +31,12 @@ export type SplitDeps = {
 	databaseCopy: DatabaseCopy;
 	ids: Ids;
 	engineKernel: EngineKernel;
-	/** This computer's Device. */
 	self: { id: string; name: string };
-	/** The Person who owns this computer. */
 	ownerId: string;
 	dataDir: string;
 	now?: () => number;
 };
 
-/** The personal Space a Host keeps that this computer left, and who the Person is there. */
 type Left = {
 	from: string;
 	hostId: string;
@@ -53,18 +44,12 @@ type Left = {
 	hostPersonId: string;
 };
 
-/** The steps of a split, for the membership: it runs one at a time. */
 export function splitSteps(deps: SplitDeps & { record: MembershipRecord }) {
 	const { engine, self } = deps;
 	const now = deps.now ?? timeNow;
 	const rows = deps.record.splits;
 	const merges = deps.record.merges;
 
-	/**
-	 * The Person's personal Space when a Host keeps it and this computer
-	 * has no link with access to that Host. Null when it is this
-	 * computer's own, or the Host still has this computer.
-	 */
 	async function left(): Promise<Left | null> {
 		const from = await deps.personalSpaces.personalId(deps.ownerId);
 		if (from === null) return null;
@@ -83,7 +68,6 @@ export function splitSteps(deps: SplitDeps & { record: MembershipRecord }) {
 		};
 	}
 
-	/** Refuses while a run this computer walks in the Space is not done. */
 	async function noRunsNotDone(spaceId: string): Promise<void> {
 		const runs = await engine
 			.space(spaceId, deps.engineKernel.nightShift)
@@ -92,21 +76,12 @@ export function splitSteps(deps: SplitDeps & { record: MembershipRecord }) {
 		if (here > 0) throw new Refusal("conflict", SPLIT_WORDS.notDone(here));
 	}
 
-	/**
-	 * The Projects that come along: a Clone here, a run this computer
-	 * walked, or no folder: every Device has a project without one (ADR 22).
-	 */
 	async function projectsHere(from: string): Promise<string[]> {
 		return (await engine.projects.ofSpace(from))
 			.filter((p) => p.clone || p.walked || !p.folder)
 			.map((p) => p.id);
 	}
 
-	/**
-	 * The Projects of a merge whose rows moved, and whose flows still wait for
-	 * the Host, by their id before the merge: only the row of that merge says
-	 * which Project each became, and the batch of the split ends that merge.
-	 */
 	async function waitingFlows(): Promise<Record<string, string>> {
 		const merge = await merges.latest();
 		if (merge?.state !== "moved") return {};
@@ -117,7 +92,6 @@ export function splitSteps(deps: SplitDeps & { record: MembershipRecord }) {
 		);
 	}
 
-	/** The schedules of the Projects. A Project that is gone has none. */
 	async function schedulesOf(projectIds: readonly string[]) {
 		const found: (PausedSchedule & { on: boolean })[] = [];
 		for (const projectId of projectIds) {
@@ -136,7 +110,6 @@ export function splitSteps(deps: SplitDeps & { record: MembershipRecord }) {
 		return found;
 	}
 
-	/** Goes on from the split's state, to its end. */
 	async function resume(row: SplitRow): Promise<SplitResult> {
 		const { fromSpace: from, toSpace: to } = row;
 		let state: SplitState = row.state;
@@ -146,7 +119,6 @@ export function splitSteps(deps: SplitDeps & { record: MembershipRecord }) {
 		let waiting = row.waiting;
 
 		if (state === "planned") {
-			// No document changes: the Host's schedules are the Host's.
 			let paused: PausedSchedule[] = [];
 			const flows = await waitingFlows();
 			const moved = await engine.moveProjects({
@@ -214,10 +186,6 @@ export function splitSteps(deps: SplitDeps & { record: MembershipRecord }) {
 		};
 	}
 
-	/**
-	 * Splits Personal off when this computer left its Host, or goes on
-	 * with the split that stopped (`started`). Null: nothing to split.
-	 */
 	async function splitOff(
 		started: SplitRow | null,
 	): Promise<SplitResult | null> {
@@ -245,11 +213,6 @@ export function splitSteps(deps: SplitDeps & { record: MembershipRecord }) {
 	return {
 		splitOff,
 
-		/**
-		 * Forgets a split that moved no row: the Host gave access back first,
-		 * and Personal stays there (ADR 1: one Personal per home Host). It
-		 * changed nothing but its row. The copy of the database stays.
-		 */
 		async forget(row: SplitRow): Promise<void> {
 			await rows.forget(row.toSpace);
 			console.warn(
@@ -257,10 +220,6 @@ export function splitSteps(deps: SplitDeps & { record: MembershipRecord }) {
 			);
 		},
 
-		/**
-		 * The Space that splits off when this computer leaves its home Host
-		 * now: its personal Space when a Host keeps it, else null.
-		 */
 		async check(): Promise<string | null> {
 			const from = await deps.personalSpaces.personalId(deps.ownerId);
 			if (from === null || (await engine.hostSpaces.hostOf(from)) === null) {
@@ -270,7 +229,6 @@ export function splitSteps(deps: SplitDeps & { record: MembershipRecord }) {
 			return from;
 		},
 
-		/** The latest split of that Space, whoever ran it, if any. */
 		async of(fromSpace: string): Promise<SplitResult | null> {
 			const row = await rows.of(fromSpace);
 			return row

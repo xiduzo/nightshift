@@ -4,13 +4,8 @@ import {
 } from "@nightshift/ui/components/toggle-group";
 import type { NightRange } from "@/shared/api";
 
-/** The ranges of a project's page, as the dashboard numbers have them. */
 export const PAGE_RANGES = [7, 30, 90] as const satisfies NightRange[];
 
-/**
- * The range of a whole project page, after the range row of Search
- * Console: one row of presets on top, and every number under it follows.
- */
 export function RangeBar({
 	value,
 	onValueChange,

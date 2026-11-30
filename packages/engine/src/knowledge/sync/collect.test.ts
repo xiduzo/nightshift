@@ -11,14 +11,7 @@ import { yjsKnowledgeDocuments } from "./adapters/out/yjs-knowledge-documents";
 import { collectUnlistedContent } from "./application/collect-unlisted-content";
 import type { KnowledgeDocuments } from "./application/ports";
 
-/** How long content stays after a computer last copied it. */
 const CONTENT_GRACE_MS = 7 * 24 * 60 * 60_000;
-
-/**
- * The collection of knowledge content on the Replica that keeps a Space:
- * content no document lists goes once its grace period is over, and
- * nothing else does.
- */
 
 let sandbox: Sandbox;
 let archive: SpaceArchive;
@@ -42,7 +35,6 @@ afterEach(() => sandbox.cleanup());
 
 const DAY = 24 * 60 * 60_000;
 
-/** Content kept in the archive here, `ageMs` ago. */
 async function kept(spaceId: string, text: string, ageMs: number) {
 	const content = new TextEncoder().encode(text);
 	const sha256 = sha256Of(content);
@@ -87,13 +79,11 @@ describe("the collection of knowledge content", () => {
 		for (const stays of [listed, ofRemoved, fresh]) {
 			expect(await archive.here.read(stays.ref)).toEqual(stays.content);
 		}
-		// A second collection finds nothing more to do.
 		expect(await collect()).toEqual({ removed: 0, waiting: 1 });
 	});
 
 	test("keeps content that a Device copies again: its grace period starts again", async () => {
 		const old = await kept(sandbox.spaceId, "# Back again\n", 30 * DAY);
-		// A Device copies it again, before its entry reaches the document.
 		await archive.here.write({ ref: old.ref, content: old.content });
 		expect(await collect()).toEqual({ removed: 0, waiting: 1 });
 		expect(await archive.here.read(old.ref)).toEqual(old.content);

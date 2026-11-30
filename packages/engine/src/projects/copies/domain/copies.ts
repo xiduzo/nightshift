@@ -1,25 +1,11 @@
 import { Refusal } from "@nightshift/refusal";
 
-/**
- * Copies projects to this computer from GitHub. A Host copies every
- * project of its Spaces that has a folder, a GitHub remote and no Clone
- * here (the sweep), so its schedules and chats can use the project without
- * a person adding a folder there. A person can copy one project here too.
- * A copy is a clone in Night Shift's projects folder, added as a Clone of
- * the project: its `origin` is the project's remote. A copy that fails is
- * tried again by the sweep, each time after a longer wait. A person's copy
- * tries at once.
- */
-
-/** A copy to this computer that runs or failed. A copy that is done is a Clone. */
 export type ProjectCopy = {
 	projectId: string;
 	state: "copying" | "failed";
-	/** What went wrong, and how to fix it. Null while it copies. */
 	problem: string | null;
 };
 
-/** A project as a copy reads it. */
 export type CopyProject = {
 	id: string;
 	name: string;
@@ -28,7 +14,6 @@ export type CopyProject = {
 	folder: boolean;
 };
 
-/** The projects of one Space, as a copy needs them (`SpaceEngine`). */
 export type CopySpace = {
 	listProjects(): Promise<CopyProject[]>;
 	addProject(input: { repoPath: string }): Promise<unknown>;
@@ -40,32 +25,25 @@ export const NOT_ON_GITHUB =
 export const NO_REMOTE =
 	"This project has no remote repository. Add its folder on this computer instead.";
 
-/** A project without a folder (ADR 22): its runs need no copy. */
 export const NOTHING_TO_COPY =
 	"This project has no folder, so there is nothing to copy to this computer.";
 
-/** A copy that failed for no reason Night Shift knows. */
 export function couldNotCopy(name: string): string {
 	return `Night Shift could not copy ${name}. Try again.`;
 }
 
-/** The folder of a copy holds another repository. */
 export function holdsAnother(path: string): string {
 	return `The folder ${path} holds another repository. Move it away, then try again.`;
 }
 
-/** How often a Host looks for projects it has no Clone of. */
 export const SWEEP_INTERVAL_MS = 60_000;
 
-/** The wait after the first failed try. It doubles after each one. */
 const FIRST_RETRY_MS = 5 * 60_000;
 const MAX_RETRY_MS = 6 * 60 * 60_000;
 
-/** The copies that run and the ones that failed: one object for the life of the copies. */
 export type CopyState = {
 	copying: Map<string, Promise<ProjectCopy | null>>;
 	failed: Map<string, { problem: string; tries: number; retryAt: number }>;
-	/** The sweep that runs: a second one joins it. */
 	sweeping: Promise<void> | null;
 };
 
@@ -73,7 +51,6 @@ export function createCopyState(): CopyState {
 	return { copying: new Map(), failed: new Map(), sweeping: null };
 }
 
-/** A failed try: the next one waits longer. */
 export function failCopy(
 	state: CopyState,
 	projectId: string,
@@ -86,7 +63,6 @@ export function failCopy(
 	return { projectId, state: "failed", problem };
 }
 
-/** The copies that run, then the ones that failed. */
 export function copiesOf(state: CopyState): ProjectCopy[] {
 	const out: ProjectCopy[] = [...state.copying.keys()].map((projectId) => ({
 		projectId,
@@ -100,12 +76,10 @@ export function copiesOf(state: CopyState): ProjectCopy[] {
 	return out;
 }
 
-/** What the sweep copies: a project with a folder and a remote, and no Clone here. */
 export function wantsCopy(project: CopyProject): boolean {
 	return project.folder && project.repoPath === null && project.remote !== null;
 }
 
-/** What a copy takes: the clone, its origin, and the add of the folder. */
 export type CopySteps = {
 	isGitHub(remote: string): boolean;
 	clone(
@@ -116,7 +90,6 @@ export type CopySteps = {
 		| { state: "failed"; problem: string }
 	>;
 	matchOrigin(path: string, remote: string): Promise<boolean>;
-	/** The folder became a Clone of the project. */
 	added(): void;
 	now(): number;
 };
@@ -144,7 +117,6 @@ async function copyProject(
 	return null;
 }
 
-/** Copies the project, or joins its copy that runs. */
 export function beginCopy(
 	steps: CopySteps,
 	state: CopyState,

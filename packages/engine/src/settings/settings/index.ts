@@ -1,5 +1,3 @@
-/** This computer's settings: saved in its Device document, else read from the environment, else their default (`wireSettings`). */
-
 export {
 	effectiveDecider,
 	withEffectiveDecider,

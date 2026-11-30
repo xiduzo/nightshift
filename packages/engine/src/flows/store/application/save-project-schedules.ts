@@ -11,10 +11,6 @@ export type SaveProjectSchedulesPorts = {
 	projects: ProjectSpaces;
 };
 
-/**
- * Saves the project's schedules, those with problems too. Returns their
- * issues against the project's flows as a read gives them.
- */
 export const saveProjectSchedules =
 	(ports: SaveProjectSchedulesPorts) =>
 	async (request: {

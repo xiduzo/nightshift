@@ -7,7 +7,6 @@ import { afterStops } from "./signals";
 
 const fixture = join(import.meta.dir, "fixtures", "signal-stop.ts");
 
-/** A fake `ollama serve`: it writes its pid, starts a runner, and waits. */
 const SERVE = `#!/bin/sh
 (sleep 30) & echo $! > "$DIR/runner"
 echo $$ > "$DIR/serve"
@@ -15,9 +14,7 @@ wait
 `;
 
 let dir = "";
-/** Processes the tests started, until they end. Only these are killed after a test. */
 let procs: Bun.Subprocess[] = [];
-/** The fake Ollama's server and runner, until a test saw them end. */
 let grandchildren = new Set<number>();
 beforeEach(async () => {
 	dir = await mkdtemp(join(tmpdir(), "nightshift-signals-"));
@@ -69,7 +66,6 @@ async function readPid(name: string): Promise<number> {
 	throw new Error(`no ${name} pid`);
 }
 
-/** The daemon of the fixture, once it is ready. */
 async function daemon(env: Record<string, string>) {
 	const proc = Bun.spawn(["bun", fixture], {
 		env: { ...process.env, DIR: dir, OLLAMA: join(dir, "ollama"), ...env },
@@ -88,7 +84,6 @@ async function daemon(env: Record<string, string>) {
 	return proc;
 }
 
-/** The started Ollama's server and runner, once both run. */
 async function started(): Promise<number[]> {
 	const serve = await readPid("serve");
 	const runner = await readPid("runner");
@@ -96,7 +91,6 @@ async function started(): Promise<number[]> {
 	return [serve, runner];
 }
 
-/** The exit code of `proc`, or null when it still runs after `ms`. */
 async function exitWithin(
 	proc: ReturnType<typeof Bun.spawn>,
 	ms: number,
@@ -131,7 +125,6 @@ test("a stop that gives up at its bound still ends the started Ollama", async ()
 	for (const pid of children) expect(await gone(pid)).toBe(true);
 }, 15_000);
 
-/** An Ollama that answers, started by the test, at the address it prints. */
 const ANSWERING_OLLAMA = `const server = Bun.serve({ port: 0, fetch: () => Response.json({ version: "0.13.0" }) });
 console.log(server.url.origin);`;
 
@@ -155,7 +148,6 @@ test("an Ollama found running, which Night Shift did not start, survives both si
 	await Bun.sleep(200);
 	proc.kill("SIGINT");
 	expect(await exitWithin(proc, 1_000)).toBe(130);
-	// Night Shift found it and started none of its own.
 	expect(await Bun.file(join(dir, "serve")).exists()).toBe(false);
 	await Bun.sleep(100);
 	expect(other.exitCode).toBeNull();
@@ -168,7 +160,6 @@ test("a start that waits a short time for a stop says nothing", async () => {
 	const said = spyOn(console, "log");
 	try {
 		await afterStops();
-		// Past the moment it would have said it waits.
 		await Bun.sleep(3_200);
 		expect(said).not.toHaveBeenCalled();
 	} finally {

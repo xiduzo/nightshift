@@ -1,16 +1,7 @@
 import type { ConnectionStore } from "@nightshift/engine/settings";
 import type { WorkRelay } from "../../../contract";
 
-/**
- * The driven ports of the moves. Each is filled from outside the slice
- * (`@filledBy`): the composition passes it to `wireMoves`.
- */
-
-/**
- * The Devices paired with this Host, as a move reads them: only what it
- * asks of one.
- * @filledBy devices/devices
- */
+/** @filledBy devices/devices */
 export type OtherDevices = {
 	get(id: string): Promise<{
 		id: string;
@@ -21,18 +12,10 @@ export type OtherDevices = {
 	} | null>;
 };
 
-/**
- * The Home Host's work hub: the Device with the value takes the secret
- * call over its own work stream.
- * @filledBy devices/work
- */
+/** @filledBy devices/work */
 export type MoveWork = Pick<WorkRelay, "call" | "online">;
 
-/**
- * This computer's own secrets, in its keychain: the moves it makes of a
- * value it has.
- * @filledBy engine/settings
- */
+/** @filledBy engine/settings */
 export type OwnSecrets = Pick<
 	ConnectionStore,
 	"moveSecret" | "moveToProject" | "removeSecret"

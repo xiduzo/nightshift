@@ -11,11 +11,6 @@ export type ResetKeptValuePorts = {
 	kept: Pick<KeptValues, "reset">;
 };
 
-/**
- * Forgets the kept value of one variable of a flow: its next run starts
- * from the initial value. Refuses a Person whose role does not save flows
- * (`access.openSpace`). The door lets only the owner of this computer ask.
- */
 export const resetKeptValue =
 	(ports: ResetKeptValuePorts) =>
 	async (

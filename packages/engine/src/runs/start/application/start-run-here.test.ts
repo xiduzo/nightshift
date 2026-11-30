@@ -16,17 +16,9 @@ import { START_TOO_LONG } from "../domain/start-deadline";
 import { TEST_RUN_FROM_EDITOR } from "../domain/test-run";
 import { startRunHere } from "./start-run-here";
 
-/**
- * The start of a run this computer walks, on in-memory adapters: the
- * whole start is its Turn, and the run's row and its `RunStarted` are one
- * batch. The walk itself is the runner's (`graph`), and a whole engine
- * proves it (`test/engine/`).
- */
-
 const SPACE = "space-1";
 const MANUAL: RunTrigger = { kind: "manual" };
 
-/** A Gate and an Agent: the Agent works in the worktree. */
 const flow: Flow = {
 	version: FLOW_VERSION,
 	inputs: [{ name: "topic", type: "text" }],
@@ -52,7 +44,6 @@ const flow: Flow = {
 	edges: [],
 } as Flow;
 
-/** The start's ports with project `p1` in the Space, planned on this computer. */
 function setUp(
 	plan: (
 		device: ReturnType<typeof fakeDevice>,
@@ -64,7 +55,6 @@ function setUp(
 	ports.projects.add({ id: "p1", spaceId: SPACE, ...project });
 	ports.planner.planWith(async (input) =>
 		plannedOn(device, flow, {
-			// The plan names the start's Person, else this computer's owner.
 			personId: input.start.startedBy ?? "person-owner",
 			...plan(device),
 		}),
@@ -82,7 +72,6 @@ function setUp(
 	return { ports, device, start };
 }
 
-/** The events of the run, by type, with their payloads. */
 const typesOf = (events: readonly LoggedEvent[]) => events.map((e) => e.type);
 
 describe("a start here", () => {
@@ -115,10 +104,8 @@ describe("a start here", () => {
 			trigger: MANUAL,
 			startedBy: "person-owner",
 		});
-		// The rest of the start's facts follow the batch, in the run's own log.
 		expect(typesOf(ports.facts.appended)).toEqual(["WorktreeCreated"]);
 		expect(device.made).toEqual([{ id: runId as string, projectId: "p1" }]);
-		// The Turn hands the walk the row, the inputs and the stop time.
 		expect(ports.turns.prepared).toEqual([
 			{ row, inputs: { topic: "bikes" }, stopAt: null, dueAt: "" },
 		]);
@@ -144,7 +131,6 @@ describe("a start here", () => {
 			startedBy: "person-carol",
 		});
 		expect(device.made[0]).toMatchObject({ author: carol });
-		// A Person without a real email commits as the repository does.
 		await start({ startedBy: "person-dan" });
 		expect(device.made[1]).not.toHaveProperty("author");
 	});
@@ -165,7 +151,6 @@ describe("a start here", () => {
 		const ports = inMemoryStartPorts();
 		ports.projects.add({ id: "p1", spaceId: SPACE });
 		let release = () => {};
-		// The Device never answers: the plan waits until the test ends it.
 		ports.planner.planWith(
 			() =>
 				new Promise<PlannedRun>((_, reject) => {
@@ -178,7 +163,6 @@ describe("a start here", () => {
 			trigger: MANUAL,
 		});
 		await expect(start).rejects.toThrow(START_TOO_LONG);
-		// The runner frees the start's slot when its prepare settles.
 		expect(ports.turns.settled).toBe(1);
 		release();
 		expect(ports.runs.rows.size).toBe(0);

@@ -41,15 +41,6 @@ import { RunStatusIcon } from "@/shared/run-status";
 import { LocalTime } from "@/shared/time";
 import { TestRunBadge } from "../status";
 
-/**
- * Runs as a table: the run that last did something comes first. Each row:
- * a status icon, the title (a link to the run) and its outcome under it;
- * icons for the trigger, the device, the cost and the branch, with how long
- * ago it last did something under them, or the time with `clockTimes`, and
- * how long an ended run took. What every run shares (one project) does not repeat
- * on each row. Narrow screens drop the icons. With `pageSize`, the runs show
- * in pages. With `more`, a button under the list loads the next runs.
- */
 export function RunList({
 	runs,
 	projects,
@@ -61,17 +52,12 @@ export function RunList({
 	clockTimes = false,
 }: {
 	runs: RunSummary[] | undefined;
-	/** Pass to show the project of each run. */
 	projects?: Project[];
 	isLoading: boolean;
 	emptyDescription: string;
-	/** A next step for the empty state, such as a button. */
 	emptyAction?: ReactNode;
-	/** Runs per page. Without it, every run shows. */
 	pageSize?: number;
-	/** There are more runs than the list holds: load them. */
 	more?: { load: () => void; loading: boolean };
-	/** Show when each run last did something as a time ("10:37 PM"), for the runs of one day. */
 	clockTimes?: boolean;
 }) {
 	if (isLoading) {
@@ -99,7 +85,6 @@ export function RunList({
 		);
 	}
 
-	// One project in the list: its name says nothing new on each row.
 	const projectNames =
 		projects && new Set(runs.map((run) => run.projectId)).size > 1
 			? new Map(projects.map((p) => [p.id, p.name]))
@@ -134,10 +119,6 @@ export function RunList({
 
 const column = dataTableColumns<RunSummary>();
 
-/**
- * The columns of a run list; with `projectNames`, each title names its
- * project. With `clockTimes`, a run's last activity shows as a time of day.
- */
 function runColumns(
 	projectNames: Map<string, string> | undefined,
 	clockTimes: boolean,
@@ -152,13 +133,11 @@ function runColumns(
 			cell: ({ row }) => (
 				<RunTitle run={row.original} projectName={projectOf(row.original)} />
 			),
-			// w-full + max-w-0 lets the title take the free width and truncate.
 			meta: {
 				headClassName: "pl-6",
 				cellClassName: "w-full max-w-0 py-2.5 pl-6",
 			},
 		}),
-		// Sorted by, never sortable: the run that last did something stays on top.
 		column.accessor("lastActivityAt", {
 			id: "activity",
 			header: () => <span className="sr-only">Details</span>,
@@ -179,11 +158,6 @@ function runColumns(
 	]);
 }
 
-/**
- * The status icon and the title as a link over the whole row, then what
- * the icons do not say: the project, the flow when the title hides it,
- * and a test run. The outcome goes under it.
- */
 function RunTitle({
 	run,
 	projectName,
@@ -203,7 +177,6 @@ function RunTitle({
 		<>
 			<div className="flex min-w-0 items-center gap-2">
 				<RunStatusIcon status={run.status} result={run.result} />
-				{/* The link covers the whole row, so the row is one target. */}
 				<Link
 					to="/runs/$runId"
 					params={{ runId: run.id }}
@@ -236,11 +209,6 @@ function RunTitle({
 	);
 }
 
-/**
- * How the run started, where it runs, what it cost and its branch, as
- * icons with the details on hover. Nothing for a manual start, a run on
- * this computer, or a run that cost nothing.
- */
 function RunFacts({ run }: { run: RunSummary }) {
 	const { trigger } = run;
 	const note = costNote(run);
@@ -292,7 +260,6 @@ function RunFacts({ run }: { run: RunSummary }) {
 					</span>
 				</Fact>
 			) : null}
-			{/* No branch yet (its computer was offline), or none at all (a project without a folder). */}
 			{run.branch ? (
 				<Fact
 					label={`Branch ${run.branch}`}
@@ -305,11 +272,6 @@ function RunFacts({ run }: { run: RunSummary }) {
 	);
 }
 
-/**
- * One fact of RunFacts: its words on hover and for screen readers. A click
- * copies its value, which the copy cursor hints. It sits above the row's
- * link, so the click stays here.
- */
 function Fact({
 	label,
 	copy,
@@ -348,7 +310,6 @@ function Fact({
 	);
 }
 
-/** When the run last did something: how long ago, or the time of day with `clock`. */
 function LastActive({ run, clock }: { run: RunSummary; clock: boolean }) {
 	const at = run.lastActivityAt;
 	return (
@@ -356,7 +317,6 @@ function LastActive({ run, clock }: { run: RunSummary; clock: boolean }) {
 	);
 }
 
-/** How long an ended run took, after its start. Nothing while it is open. */
 function Took({ run }: { run: RunSummary }) {
 	const length =
 		run.metrics.wallMs ??

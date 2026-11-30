@@ -4,20 +4,6 @@ import { isTestRun } from "../../run-status";
 import type { StepContext } from "../context";
 import { saysAnything, type WrittenBrief } from "./gate-brief";
 
-/**
- * Opens a Gate on a step that stays open: a person answers it. Two nodes
- * ask a person: a Decision decided by a person (`choosers/person.ts`), and
- * an Agent that asks a person when it needs input (`ask`, the step runner).
- * Both open the Gate the same way, so the inbox, the notifications and the
- * phone show it the same way.
- *
- * The fact goes in the log first, so the Gate is open even when the daemon
- * dies before the transcript line is written. A Gate with a `deadline` (a
- * Decision's, worked out as it opens) logs it with the Gate: the runner
- * sets its timer from there. An Ask (a Value made by a person, ADR 10)
- * logs its form with the Gate. Its brief (ADR 21) goes with it when it
- * says anything, with the cost of the model that wrote part of it.
- */
 export async function openGate(
 	ctx: Pick<StepContext, "log" | "bus" | "run">,
 	step: {
@@ -64,11 +50,6 @@ export async function openGate(
 	ctx.bus.publish(ctx.run.id, { kind: "step-changed", stepId });
 }
 
-/**
- * Scores a Gate's answer (`Scored`, `gate_decision`, on the Gate's step):
- * the option it took, and whether a person or the deadline chose it. Both
- * nodes that ask a person score it the same way.
- */
 export async function scoreGate(
 	ctx: Pick<StepContext, "log" | "run" | "usage">,
 	stepId: string,
@@ -89,7 +70,6 @@ export async function scoreGate(
 	});
 	if (!ctx.usage) return;
 	const state = await ctx.log.state(ctx.run.id);
-	// A test run sends no usage event (ADR 27): its Gates count nowhere but in the run.
 	if (isTestRun(state)) return;
 	const step = state.steps.get(stepId);
 	const waits = step?.gateWaits ?? [];

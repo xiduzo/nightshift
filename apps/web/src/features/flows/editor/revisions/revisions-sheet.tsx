@@ -52,7 +52,6 @@ import {
 	revisionAuthor,
 } from "./revision-words";
 
-/** A revision to show on the canvas: its flow, and the flow before it. */
 export type RevisionOnCanvas = {
 	revisionId: string;
 	at: number;
@@ -60,11 +59,6 @@ export type RevisionOnCanvas = {
 	after: Flow;
 };
 
-/**
- * The revisions of a flow in a Sheet, newest first: who saved each, when,
- * on which computer, and what it changed. One opens to list its changes,
- * to show them on the canvas, or to restore it.
- */
 export function RevisionsSheet({
 	projectId,
 	name,
@@ -80,10 +74,8 @@ export function RevisionsSheet({
 	name: string;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	/** The revision open in the list. */
 	selectedId: string | null;
 	onSelect: (revisionId: string | null) => void;
-	/** The draft has changes that are not saved. A restore replaces them. */
 	dirty: boolean;
 	onShow: (revision: RevisionOnCanvas) => void;
 	onRestored: (flow: Flow, issues: FlowIssue[]) => void;
@@ -166,7 +158,6 @@ function RevisionRow({
 	projectId: string;
 	name: string;
 	item: FlowRevisionItem;
-	/** The revision before this one, or null for the first. */
 	previous: FlowRevisionItem | null;
 	selected: boolean;
 	dirty: boolean;
@@ -217,7 +208,6 @@ function RevisionRow({
 	);
 }
 
-/** What a revision changed from the one before, and what a person can do with it. */
 function RevisionDetail({
 	projectId,
 	name,
@@ -317,7 +307,6 @@ function RevisionDetail({
 	);
 }
 
-/** Asks before a restore, with what it changes in the flow as it is now. */
 function RestoreDialog({
 	projectId,
 	name,

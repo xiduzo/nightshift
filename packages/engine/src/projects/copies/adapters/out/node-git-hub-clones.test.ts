@@ -24,7 +24,6 @@ import { gitHubClonePath, nodeGitHubClones } from "./node-git-hub-clones";
 
 let root: string;
 let dataDir: string;
-/** The repository that stands in for the one on GitHub. */
 let upstream: string;
 
 beforeEach(async () => {
@@ -39,7 +38,6 @@ afterEach(async () => {
 	await rm(root, { recursive: true, force: true });
 });
 
-/** Clones `upstream` where a clone from GitHub would go, with GitHub as its origin. */
 async function fakeClone(into: string, cwd: string, url: string) {
 	const target = resolve(cwd, into);
 	await mustGit(cwd, ["clone", "-q", upstream, target]);
@@ -124,7 +122,6 @@ describe("createGitHubClones", () => {
 			],
 		]);
 		expect(existsSync(join(path, "README.md"))).toBe(true);
-		// Nothing half done is left next to it.
 		expect(await readdir(join(dataDir, "projects", "acme"))).toEqual(["app"]);
 	});
 

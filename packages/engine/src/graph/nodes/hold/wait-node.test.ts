@@ -21,14 +21,6 @@ import {
 import { sandboxPerTest } from "../../../testing/sandbox-per-test";
 import { parseTime } from "./wait";
 
-/**
- * The Wait node on the compiled graph, with a real shell, run log and
- * checkpoint saver. The clock is the harness's `ctx.now`, moved by hand as the
- * other wait tests do; a wake is what the runner sends: `WaitEnded` in the
- * log, then `Command({ resume: { kind: "wake" } })`, on a new compile over
- * the same saver (a new daemon).
- */
-
 const wait = (
 	id: string,
 	until: WaitNode["until"],
@@ -43,7 +35,6 @@ const wait = (
 
 const sandbox = sandboxPerTest();
 
-/** A clock the test moves. */
 function clock(start = timeNow()) {
 	let now = start;
 	return {
@@ -85,7 +76,6 @@ describe("the Wait node", () => {
 		expect(parseTime("", start)).toBeNull();
 		expect(parseTime("25:00", start)).toBeNull();
 
-		// A time in the past: the wake time is that time, and the runner's timer fires at once.
 		const past = await startRun(
 			sandbox,
 			flowOf([wait("at", { kind: "time", at: "2026-10-17T20:00" })]),
@@ -160,7 +150,6 @@ describe("the Wait node", () => {
 			join(sandbox.dataDir, "logs", h.runId, `${stepId}.log`),
 		);
 
-		// Still red on the second try.
 		time.advance(5);
 		await h.log.append({
 			type: "WaitEnded",
@@ -178,7 +167,6 @@ describe("the Wait node", () => {
 			streak: { count: 2, since: time.now() - 5 * MINUTE },
 		});
 
-		// Green on the third.
 		await Bun.write(join(sandbox.repoPath, "green"), "");
 		time.advance(5);
 		await h.log.append({
@@ -208,7 +196,6 @@ describe("the Wait node", () => {
 		const transcript = await readTranscriptFile(
 			stepRow?.transcriptPath as string,
 		);
-		// The runner writes the `wake` entries, not the graph.
 		expect(transcript.map((e) => e.event.type)).toEqual([
 			"command-start",
 			"command-output",
@@ -222,7 +209,6 @@ describe("the Wait node", () => {
 			"command-output",
 			"command-exit",
 		]);
-		// One log file, every try appended.
 		expect(
 			await Bun.file(
 				join(sandbox.dataDir, "logs", h.runId, `${stepId}.log`),
@@ -342,13 +328,11 @@ describe("the Wait node", () => {
 			since: time.now(),
 			signal: "deployed",
 		});
-		// The engine refuses a signal of another name from the log alone.
 		expect(foldRun(await h.events()).sleep).toMatchObject({
 			signal: "deployed",
 			until: null,
 		});
 
-		// A person's "wake now" is not the signal: the step sleeps on.
 		time.advance(3);
 		await h.log.append({
 			type: "WaitEnded",
@@ -366,7 +350,6 @@ describe("the Wait node", () => {
 		expect(held(woken.state)).toMatchObject({ streak: { count: 2 } });
 		expect(held(woken.state)).not.toHaveProperty("signal");
 
-		// The signal arrives.
 		time.advance(4);
 		await h.log.append({
 			type: "WaitEnded",
@@ -535,7 +518,6 @@ describe("the Wait node", () => {
 			],
 		});
 
-		// A signal that matches no rule: the next try stays where it was.
 		time.advance(4);
 		await h.log.append({
 			type: "WaitEnded",
@@ -559,7 +541,6 @@ describe("the Wait node", () => {
 				'Waits for the signal "ci-done" with the key "7". The command did not pass yet. Tries again in 6 min.',
 		});
 
-		// The timer: the command picks merged.
 		await Bun.write(join(sandbox.repoPath, "merged"), "");
 		time.advance(6);
 		await h.log.append({
@@ -659,7 +640,6 @@ describe("the Wait node", () => {
 			visit: 1,
 		});
 
-		// A command past its deadline: the poll is not run again.
 		const poll = await startRun(
 			sandbox,
 			flowOf([
@@ -686,7 +666,6 @@ describe("the Wait node", () => {
 			{ kind: "wake", early: false },
 			poll.graph(),
 		);
-		// Cut to the deadline: 5 minutes, not 10.
 		expect(again.parked[0]).toMatchObject({ until: time.now() + 5 * MINUTE });
 		time.advance(5);
 		await poll.log.append({
@@ -700,14 +679,12 @@ describe("the Wait node", () => {
 			{ kind: "wake", early: false },
 			poll.graph(),
 		);
-		// No edge on timeout: the run parks as failed.
 		expect(out.parked[0]).toMatchObject({
 			kind: "parked",
 			status: "failed",
 			reason:
 				'Node "ci" ended with "timeout" and no edge leaves it on that outcome.',
 		});
-		// The last output the command gave, from the step's log file.
 		expect(out.state.nodes.ci).toEqual({
 			outcome: "timeout",
 			waited_minutes: 15,

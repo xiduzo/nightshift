@@ -1,71 +1,20 @@
-/**
- * A path that a living doc names exists. This fails a doc that names a
- * file or a folder the repository does not have.
- *
- * The living docs are the README, CONTRIBUTING, AGENTS and SECURITY files,
- * the Markdown files directly in `docs/` and in `docs/steering/`, every
- * file in `.github/`, and `lefthook.yml`. The check does not read the
- * records (`docs/adr/`, `docs/research/`): they stay as written. It does
- * not read the user guide (`docs/wiki/`): it names no path.
- *
- * Two kinds of mention are paths:
- * (a) A path from the root. Its first part is a folder at the top of the
- *     repository: `apps/web/src/router.tsx`, `packages/flows/src/kits/**`.
- *     It names a file or a folder of the repository. A link from the
- *     doc's own folder passes too (`deploy/monitoring.md` in a file of
- *     `docs/`).
- * (b) A TypeScript file below a folder: `graph/step/sleep.ts`,
- *     `features/runs/list/run-list.tsx`. A file of the repository ends
- *     with it.
- *
- * A file of the repository is a file that git tracks, or a new file that
- * git does not ignore.
- *
- * `*`, `**`, `{a,b}` and `<name>` in a path match as in a glob. So a glob
- * of the pre-commit hook or of a workflow that matches nothing fails.
- *
- * A path that git ignores passes: an `.env` file and build output are not
- * in the repository on purpose. Other mentions are not paths for this
- * check: a file name alone (`context.ts`), a folder below another
- * (`adapters/out/`), a package entry (`@nightshift/engine/run-status`), a
- * URL.
- *
- * EXAMPLES lists the paths a doc names on purpose though the repository
- * does not have them, each with its reason. An entry that no doc needs
- * any more fails: its path exists now, or no doc names it.
- *
- *   bun scripts/check-doc-paths.ts
- */
-
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-/**
- * Paths a doc names on purpose, with the reason. A key covers the path and
- * everything below it.
- */
 export const EXAMPLES: Record<string, string> = {
-	// The desktop build writes them. Git does not ignore them by name.
 	"apps/desktop/artifacts": "build output of the desktop app",
 	"apps/desktop/.hutch": "the build cache of the desktop app",
-	// docs/shadcn.md: where the shadcn CLI puts a file, which then moves.
 	"apps/web/src/hooks": "a folder that must not exist",
 	"apps/web/src/components": "a folder that must not exist",
-	// docs/knowledge.md: the folders of a person's own project.
 	"docs/private": "a folder of an example project",
 	"docs/standaard": "a folder of an example project",
-	// docs/PLAN.md: the name the starters had before.
 	"examples/starters": "an old name, named as history",
-	// AGENTS.md: the block that turbo writes names a file of its package.
 	"docs/README.md": "a file of the turbo package",
-	// The same block: `require.resolve('turbo/package.json')`. The folder
-	// `turbo/` of the repository holds the generators, so the check reads it.
 	"turbo/package.json": "a file of the turbo package",
 };
 
 const ROOT_DOCS = ["README.md", "CONTRIBUTING.md", "AGENTS.md", "SECURITY.md"];
 
-/** The living docs among the `files` of the repository. */
 export function livingDocs(files: string[]): string[] {
 	return files.filter(
 		(file) =>
@@ -85,7 +34,6 @@ const MENTION = new RegExp(
 	"g",
 );
 
-/** Every mention in `text` that has the form of a path: `a/b`, `a/b/c.ts`. */
 export function pathMentions(text: string): Mention[] {
 	const found: Mention[] = [];
 	text.split("\n").forEach((raw, index) => {
@@ -103,7 +51,6 @@ export function pathMentions(text: string): Mention[] {
 
 const isPattern = (path: string) => /[*<{]/.test(path);
 
-/** The glob `path` as the source of a regular expression. */
 function patternOf(path: string): string {
 	const within = (text: string) =>
 		text
@@ -114,14 +61,12 @@ function patternOf(path: string): string {
 			)
 			.replace(/\*/g, "[^/]*")
 			.replace(/<[^>]+>/g, "[^/]+");
-	// `**` crosses folders. The other wildcards stay in one.
 	return path
 		.split(/\*\*\/?/)
 		.map(within)
 		.join(".*");
 }
 
-/** The part of a glob before its first wildcard, as a folder. */
 function fixedPart(path: string): string {
 	const at = path.search(/[*<{]/);
 	if (at < 0) return path;
@@ -129,16 +74,12 @@ function fixedPart(path: string): string {
 }
 
 export type DocPathInput = {
-	/** The text of each living doc, by its path from the root. */
 	docs: Record<string, string>;
-	/** Every file of the repository, by its path from the root. */
 	files: string[];
-	/** Whether git ignores a path. */
 	ignored?: (path: string) => boolean;
 	examples?: Record<string, string>;
 };
 
-/** The paths the `docs` name that the repository does not have. */
 export function docPathProblems(input: DocPathInput): string[] {
 	const { docs, files } = input;
 	const examples = input.examples ?? EXAMPLES;
@@ -208,16 +149,13 @@ export function docPathProblems(input: DocPathInput): string[] {
 	return problems;
 }
 
-/** The output lines of a git command in `root`. */
 function git(root: string, args: string[]): { ok: boolean; lines: string[] } {
 	const result = Bun.spawnSync(["git", ...args], { cwd: root });
 	const lines = result.stdout.toString().split("\n").filter(Boolean);
 	return { ok: result.exitCode === 0, lines };
 }
 
-/** Problems in the repository at `root`. Git says which files it has. */
 export function checkDocPaths(root: string): string[] {
-	// The files git tracks, and the new ones it does not ignore.
 	const files = git(root, [
 		"ls-files",
 		"--cached",

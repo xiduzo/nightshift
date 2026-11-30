@@ -20,7 +20,6 @@ const source = (name: string): StarterSource =>
 	starterList().find((starter) => starter.name === name)
 		?.source as StarterSource;
 
-/** The flows of this folder that a starter's nodes call, kits apart. */
 function calls(flow: StarterSource): string[] {
 	return flow.nodes
 		.filter((node) => node.type === "call" && node.flow)

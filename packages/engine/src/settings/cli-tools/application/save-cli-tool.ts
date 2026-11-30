@@ -13,11 +13,6 @@ export type SaveCliToolPorts = {
 	now: () => number;
 };
 
-/**
- * Adds a CLI tool, or changes its program, description, login or git
- * host, in one write. It answers the tool as saved. Only the owner of
- * this computer may save it (`computerAccess.openComputer`).
- */
 export const saveCliTool =
 	(ports: SaveCliToolPorts) =>
 	async (actor: Actor, input: CliToolInput): Promise<CliTool> => {

@@ -7,21 +7,13 @@ import {
 
 import { retryLabel } from "./retry";
 
-/** What you can do with a run that stopped: continue it, or leave it. */
 export type StoppedOption = GateChoice & {
-	/** What the bar's button does: "Retry run". */
 	act: string;
 	do: "retry" | "leave";
 };
 
-/** The option that leaves a run: it goes off Needs you. */
 const LEAVE_IT = "Leave it";
 
-/**
- * The options of a run that stopped, as cards in their color: Retry (a
- * run that failed) or Resume (one that stopped) in green, when the run
- * allows it, then Leave it in gray.
- */
 export function stoppedOptions(run: RunSummary): StoppedOption[] {
 	const label = retryLabel(run.status);
 	const go: StoppedOption = {
@@ -44,10 +36,6 @@ export function stoppedOptions(run: RunSummary): StoppedOption[] {
 	return runNow(run).allows.resume ? [go, leave] : [leave];
 }
 
-/**
- * Where the run is from and when it stopped: "Research · Daily digest ·
- * Failed at 01:22 · Ran for 14 min". A part that is not known stays out.
- */
 export function stoppedFacts(
 	run: Pick<RunSummary, "flowName" | "createdAt" | "endedAt">,
 	{
@@ -56,7 +44,6 @@ export function stoppedFacts(
 		time,
 	}: {
 		projectName: string | null;
-		/** The word of the run's status: "Failed". */
 		statusLabel: string;
 		time: (epochMs: number) => string;
 	},

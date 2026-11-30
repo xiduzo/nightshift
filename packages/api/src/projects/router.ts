@@ -29,7 +29,6 @@ import {
 } from "./schemas";
 import { projectSecrets } from "./secrets";
 
-/** How the runs of a project without runs stand. */
 const NO_RUNS: ProjectRuns = {
 	total: 0,
 	statuses: {},
@@ -38,12 +37,6 @@ const NO_RUNS: ProjectRuns = {
 	nights: [],
 };
 
-/**
- * A procedure on the projects of the session's Space. The engine checks
- * the Person's role there. This says its refusals as the API said them
- * before: a role that does not allow the request is ROLE_REFUSAL (403), a
- * Space they are not a Member of is not found.
- */
 const projectRoleProcedure = protectedProcedure.use(async ({ next }) => {
 	try {
 		return await next();
@@ -69,7 +62,6 @@ export const projects = {
 		.input(
 			z
 				.object({
-					/** The reader's time zone: the days of a project's runs fall on its clock. */
 					timeZone: timeZoneSchema,
 				})
 				.default({ timeZone: "UTC" }),
@@ -94,14 +86,11 @@ export const projects = {
 			z.object({
 				repoPath: z.string().min(1),
 				name: z.string().min(1).optional(),
-				/** Also save the starter flows into the project. A flow it has already stays. */
 				starters: z.boolean().optional(),
-				/** Your profiles in place of the agents the starters name. */
 				agents: agentChoicesSchema.optional(),
 			}),
 		)
 		.handler(async ({ context, input }) => {
-			// A choice that does not fit refuses before the project is added.
 			const agents = input.starters ? agentChoices(context, input.agents) : [];
 			const project = await context.space.addProject({
 				repoPath: input.repoPath,
@@ -109,7 +98,6 @@ export const projects = {
 			});
 			let starters = 0;
 			if (input.starters) {
-				// The project is added: a failed import leaves it, without the starters.
 				try {
 					const imported = await context.space.flows.importStarters(
 						project.id,
@@ -130,10 +118,6 @@ export const projects = {
 			});
 			return project;
 		}),
-	/**
-	 * A project without a folder (ADR 22): no remote and no Clone, so no
-	 * computer needs a copy of it. In a Space a Host keeps, the Host adds it.
-	 */
 	addWithoutFolder: projectRoleProcedure
 		.route({
 			summary:
@@ -153,7 +137,6 @@ export const projects = {
 			});
 			return project;
 		}),
-	/** The local and remote branches of the clone, for "Start from". Read-only, no fetch. */
 	branches: protectedProcedure
 		.route({
 			summary: "Lists the local and remote branches of a project's clone.",
@@ -163,7 +146,6 @@ export const projects = {
 		.handler(({ context, input }) =>
 			context.space.listBranches(input.projectId),
 		),
-	/** What the folder needs before runs can start in it. Read-only. */
 	check: ownerProcedure
 		.route({
 			summary: "Checks what a folder needs before runs can start in it.",
@@ -175,10 +157,6 @@ export const projects = {
 			noteChecked(context, readiness.steps);
 			return readiness;
 		}),
-	/**
-	 * The `set-up-git` fix: a repository, a starter `.gitignore` and a first
-	 * commit. A name and email go into the repository's own git config.
-	 */
 	setUpGit: ownerProcedure
 		.route({ summary: "Makes a folder a git repository with a first commit." })
 		.output(output(projectReadinessSchema))
@@ -194,7 +172,6 @@ export const projects = {
 			noteChecked(context, readiness.steps);
 			return readiness;
 		}),
-	/** The `install-git` fix: starts the system's installer, or says what to run. */
 	installGit: ownerProcedure
 		.route({
 			summary:
@@ -202,7 +179,6 @@ export const projects = {
 		})
 		.output(output(gitInstallSchema))
 		.handler(({ context }) => context.projectSetup.installGit(context.actor)),
-	/** Opens the native folder picker on this computer (macOS only, see `sources`). Null when cancelled. */
 	chooseFolder: ownerProcedure
 		.route({
 			summary:
@@ -212,7 +188,6 @@ export const projects = {
 		.input(
 			z
 				.object({
-					/** `use`: the folder of a project the Space has (`useFolder`). Default `add`. */
 					purpose: z.enum(["add", "use"]).optional(),
 				})
 				.optional(),
@@ -224,7 +199,6 @@ export const projects = {
 					: "Choose a project folder to add to Night Shift",
 			),
 		),
-	/** How a project can be added on this computer: a folder picker, the GitHub CLI. */
 	sources: ownerProcedure
 		.route({
 			summary:
@@ -235,7 +209,6 @@ export const projects = {
 			folderPicker: context.projectSetup.folderPicker,
 			gitHub: await context.projectSetup.gitHub.access(context.actor),
 		})),
-	/** The person's GitHub repositories, through the GitHub CLI on this computer. */
 	gitHubRepos: ownerProcedure
 		.route({
 			summary:
@@ -243,11 +216,6 @@ export const projects = {
 		})
 		.output(output(z.array(gitHubRepoSchema)))
 		.handler(({ context }) => context.projectSetup.gitHub.repos(context.actor)),
-	/**
-	 * Starts a clone of a GitHub repository into Night Shift's projects
-	 * folder, or uses the clone that is there. Returns at once: poll
-	 * `gitHubClone`. Add the folder with `check` and `add` when it is done.
-	 */
 	cloneFromGitHub: ownerProcedure
 		.route({
 			summary:
@@ -258,7 +226,6 @@ export const projects = {
 		.handler(({ context, input }) =>
 			context.projectSetup.gitHub.start(context.actor, { repo: input.repo }),
 		),
-	/** How the clone of a GitHub repository goes. Null: none started. */
 	gitHubClone: ownerProcedure
 		.route({
 			summary: "Says how copying a GitHub repository to this computer goes.",
@@ -268,7 +235,6 @@ export const projects = {
 		.handler(({ context, input }) =>
 			context.projectSetup.gitHub.status(context.actor, { repo: input.repo }),
 		),
-	/** The copies of the Space's projects to this computer that run or failed. */
 	copies: protectedProcedure
 		.route({
 			summary:
@@ -283,11 +249,6 @@ export const projects = {
 				.list()
 				.filter((copy) => ids.has(copy.projectId));
 		}),
-	/**
-	 * Copies a project of the Space to this computer from GitHub, and adds
-	 * it as its Clone here. The owner's: it is this computer's disk. Returns
-	 * at once: poll `copies`.
-	 */
 	copyHere: projectProcedure(
 		z.object({ projectId: z.string() }),
 		ownerProcedure,
@@ -298,16 +259,10 @@ export const projects = {
 		})
 		.output(output(z.void()))
 		.handler(({ context, input }) => {
-			// Not awaited: a copy may take minutes. `copies` says how it goes.
 			void context.projectSetup.copies
 				.copy(context.space, input.projectId)
 				.catch(() => null);
 		}),
-	/**
-	 * Makes a folder on this computer the project's folder here: a copy a
-	 * person already has, or a new place for the one it has. The owner's:
-	 * it is this computer's disk, with a role that adds projects.
-	 */
 	useFolder: projectRoleProcedure
 		.use(ownerOnly)
 		.route({
@@ -328,7 +283,6 @@ export const projects = {
 		.handler(({ context, input }) =>
 			context.space.removeProject(input.projectId),
 		),
-	/** A new name, for every Member of the Space. Whoever may add projects may rename them. */
 	rename: projectRoleProcedure
 		.route({
 			summary: "Gives a project a new name for every Member of the Space.",
@@ -343,7 +297,6 @@ export const projects = {
 		.handler(({ context, input }) =>
 			context.space.renameProject(input.projectId, input.name),
 		),
-	/** Moves the project, its runs and their history to another Space: `project.move` in both. */
 	move: projectRoleProcedure
 		.route({
 			summary: "Moves a project, its runs and their history to another Space.",
@@ -356,7 +309,6 @@ export const projects = {
 	...projectSecrets,
 };
 
-/** A clone under Night Shift's projects folder came from GitHub. Any other folder is a folder. */
 function addedFrom(dataDir: string, repoPath: string): "folder" | "github" {
 	const fromRoot = relative(join(dataDir, "projects"), repoPath);
 	const inside =

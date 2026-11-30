@@ -4,21 +4,12 @@ import type { PersonalSecretStore } from "../../kept";
 export type ReadPersonalSecretValuesPorts = {
 	store: Pick<PersonalSecretStore, "values">;
 	calls: Pick<HostCalls, "home" | "ask">;
-	/** The Person who owns this computer: whose secrets it keeps without a Home Host. */
 	ownerId: string;
 	deadlineMs: number;
 };
 
-/** The names a use asks for. */
 export type ReadPersonalSecretValues = { names: readonly string[] };
 
-/**
- * Gives the values of the owner's Personal secrets of these names: at
- * their Home Host when this computer has one, else from its own store.
- * No name asks nothing.
- *
- * Night Shift asks for a use: the use case takes the request alone.
- */
 export const readPersonalSecretValues =
 	(ports: ReadPersonalSecretValuesPorts) =>
 	async (

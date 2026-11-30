@@ -3,11 +3,6 @@ import { DAY_MS } from "./domain/clock";
 import type { NeededYou } from "./domain/runs";
 import { flowWatch, turnedSevere, type WatchRun } from "./domain/watch";
 
-/*
- * The watch over a flow: its level, how often it needed a person, and the
- * ways it left its usual range. Each test builds the runs of one flow.
- */
-
 const NOW = 100 * DAY_MS;
 const FIRST = NOW - 30 * DAY_MS;
 
@@ -19,7 +14,6 @@ const gate = (at: number, planned: boolean): NeededYou => ({
 	question: "Send it?",
 });
 
-/** A run that started `daysAgo` days ago, finished and done unless told. */
 function run(daysAgo: number, more: Partial<WatchRun> = {}): WatchRun {
 	const createdAt = NOW - daysAgo * DAY_MS;
 	return {
@@ -66,13 +60,11 @@ describe("the level of a flow", () => {
 	});
 
 	test("the level counts from the first run that gave it", () => {
-		// Days 1 to 12 ran alone. Before that a person answered every run.
 		const runs = days(20, (day) => ({
 			acts: day > 12 ? [gate(NOW - day * DAY_MS, true)] : [],
 		}));
 		const level = flowWatch(runs, NOW, FIRST).level;
 		expect(level?.level).toBe("own");
-		// The window of ten runs is free of a person from day 3 back to day 12.
 		expect(level?.since).toBe(NOW - 3 * DAY_MS);
 	});
 });
@@ -195,7 +187,6 @@ describe("the signals of a flow", () => {
 
 describe("a flow that turns severe", () => {
 	const failed = { status: "failed" as const, result: null };
-	/** Runs newest first: `f` failed, `d` done. The newest is run-1. */
 	const history = (marks: string) =>
 		[...marks].map((mark, index) => run(index + 1, mark === "f" ? failed : {}));
 

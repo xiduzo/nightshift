@@ -61,7 +61,6 @@ function show(schema: Schema | undefined): string {
 	return schema === undefined ? "" : JSON.stringify(schema, null, 2);
 }
 
-/** Parses the text: undefined for empty, a schema object, or an error. */
 function parse(
 	text: string,
 ): { schema: Schema | undefined } | { error: string } {
@@ -82,7 +81,6 @@ function parse(
 	return { schema: value };
 }
 
-/** The shape the fields view can show for `schema`, or null. */
 function shapeOf(
 	schema: Schema | undefined,
 	rootObject: boolean,
@@ -93,16 +91,11 @@ function shapeOf(
 	return shape;
 }
 
-/**
- * A shape Night Shift inferred from a run, until a person confirms it:
- * the mark, what it means, and Confirm and Edit. Editing confirms too.
- */
 export function InferredShape({
 	onConfirm,
 	onEdit,
 }: {
 	onConfirm: () => void;
-	/** Shows the editor. Absent: the shape is edited beside it. */
 	onEdit?: () => void;
 }) {
 	return (
@@ -132,14 +125,6 @@ export function InferredShape({
 	);
 }
 
-/**
- * The shape of the `data` of an Agent's step report, of the value a Value
- * node makes (`required`, with its own `description`), or of a command's or
- * a tool's data. Two views of one JSON Schema: fields to fill in, like a
- * zod object, or the JSON itself for what the fields cannot show. Commits
- * only a complete schema. A schema Night Shift inferred (`inferred`) shows
- * as such, with Confirm and Edit, until a person confirms or edits it.
- */
 export function OutputSchemaField({
 	id,
 	nodeId,
@@ -157,25 +142,16 @@ export function OutputSchemaField({
 }: {
 	id: string;
 	nodeId: string;
-	/** The field's label. */
 	label?: string;
-	/** What later nodes read, without braces. Default: `<nodeId>.data`. */
 	reference?: string;
 	output: Schema | undefined;
 	onChange: (output: Schema | undefined) => void;
-	/** The node cannot do without a schema: no "(optional)" on the label. */
 	required?: boolean;
-	/** The data must be an object (an Agent's report): no other root type. */
 	rootObject?: boolean;
-	/** What the schema is for, shown until the node has one. */
 	description?: string;
-	/** Shown above the fields, such as a field the node always has. */
 	children?: ReactNode;
-	/** The node's own output: "Suggest fields" asks an agent for them. */
 	assist?: boolean;
-	/** Night Shift inferred the schema from a run, and no person confirmed it. */
 	inferred?: boolean;
-	/** Confirms an inferred schema as it is. */
 	onConfirm?: () => void;
 }) {
 	const [editing, setEditing] = useState(false);
@@ -186,7 +162,6 @@ export function OutputSchemaField({
 		() => shapeOf(output, rootObject) ?? EMPTY_OBJECT,
 	);
 	const [text, setText] = useState(() => show(output));
-	/** The schema this field sent last, to tell its own changes from outside ones. */
 	const sent = useRef(show(output));
 
 	const result = parse(text);
@@ -194,7 +169,6 @@ export function OutputSchemaField({
 	const textShape =
 		"schema" in result ? shapeOf(result.schema, rootObject) : null;
 
-	// Follow outside changes (an undo, a preset), but keep drafts that mean the same.
 	useEffect(() => {
 		const next = show(output);
 		if (next === sent.current) return;
@@ -240,7 +214,6 @@ export function OutputSchemaField({
 		);
 	const unconfirmed = inferred && onConfirm !== undefined;
 
-	// An inferred shape shows what later nodes read, until Edit opens it.
 	if (unconfirmed && !editing) {
 		return (
 			<Field className="gap-2">

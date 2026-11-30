@@ -14,20 +14,10 @@ import { HeaderActions, PageHeading, PageSection } from "@/shared/page";
 
 const InPage = createContext(false);
 
-/**
- * A detail that is a page of its own, under the site header: it takes the
- * heading and the width of a page, and its actions go to the site header.
- */
 export function DetailInPage({ children }: { children: ReactNode }) {
 	return <InPage value={true}>{children}</InPage>;
 }
 
-/**
- * The detail of one thing (an Agents item, a device in the Devices sheet):
- * a header, settings-style sections (what it is on the left, the fields on
- * the right), and a save bar that shows only while there are unsaved
- * changes.
- */
 export function DetailShell({
 	icon,
 	kicker,
@@ -42,10 +32,8 @@ export function DetailShell({
 	icon: ReactNode;
 	kicker: ReactNode;
 	title: string;
-	/** A name a flow refers to: shown as code. */
 	mono?: boolean;
 	subtitle?: ReactNode;
-	/** The ⋯ menu: Delete and the like. */
 	actions?: { label: string; destructive?: boolean; onSelect: () => void }[];
 	save?: {
 		isNew: boolean;
@@ -55,7 +43,6 @@ export function DetailShell({
 		onSave: () => void;
 		onDiscard: () => void;
 	};
-	/** A bar at the bottom that stays in view, such as a sheet's actions. */
 	footer?: ReactNode;
 	children: ReactNode;
 }) {
@@ -168,7 +155,6 @@ export function DetailShell({
 	);
 }
 
-/** One group of a detail pane: its title and a line on the left, its fields on the right. */
 export function DetailSection({
 	title,
 	description,

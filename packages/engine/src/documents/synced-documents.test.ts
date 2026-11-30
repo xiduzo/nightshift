@@ -10,8 +10,6 @@ import {
 	type SyncedDocuments,
 } from "./synced-documents";
 
-/** The documents a Replica syncs, by name: one module over its `ydoc` rows. */
-
 let sandbox: Sandbox;
 let documents: SyncedDocuments;
 

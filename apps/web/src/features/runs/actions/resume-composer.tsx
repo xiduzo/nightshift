@@ -17,11 +17,6 @@ import type { StepSummary } from "@/shared/api";
 import { orpc } from "@/shared/api";
 import { runMutations } from "../queries";
 
-/**
- * Continues a stopped, failed or interrupted run. A prompt goes to the
- * session of `sessionStep`. When no session waits, there is nothing to type,
- * and a text that is there already stays for the person to copy.
- */
 export function ResumeComposer({
 	runId,
 	lastStep,
@@ -30,7 +25,6 @@ export function ResumeComposer({
 }: {
 	runId: string;
 	lastStep: StepSummary | undefined;
-	/** The Agent step whose session gets the prompt. Unset: no session waits. */
 	sessionStep: StepSummary | undefined;
 	className?: string;
 }) {

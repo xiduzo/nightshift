@@ -5,11 +5,6 @@ import type { Project } from "@/shared/api";
 import { useProjectCopy } from "./copy-project-here";
 import { projectFolder } from "./projects";
 
-/**
- * Under a project's name: its folder on this computer, else how its copy
- * from GitHub goes, so a person sees it without looking for it. A project
- * without a folder says so.
- */
 export function ProjectFolderLine({
 	project,
 	className,

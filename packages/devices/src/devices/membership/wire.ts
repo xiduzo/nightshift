@@ -64,7 +64,6 @@ function pairedDevicesOf(db: Database): PairedDevices {
 function batchesOf(db: Database): Batches {
 	return {
 		async run(batch) {
-			// The adapter that runs an opaque batch reads it back (`RowBatch`).
 			const [first, ...rest] = batch as unknown as BatchItem<"sqlite">[];
 			if (first) await db.batch([first, ...rest]);
 		},
@@ -88,11 +87,6 @@ const engineKernel: EngineKernel = {
 	isHostUnreachable: (error) => error instanceof HostUnreachableError,
 };
 
-/**
- * The wiring of membership: this computer's membership of its home Host
- * (ADR 1), the merge of its Personal into the Host's, and the split when
- * it leaves. Same call shape as the old package `wire-membership`.
- */
 export function wireMembership(
 	deps: Pick<
 		DevicesDeps,

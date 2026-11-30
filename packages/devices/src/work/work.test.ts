@@ -22,16 +22,8 @@ import { createPeerEngine, type PeerEngine } from "../wire-peers-engine";
 import { createWorkServer } from "./work";
 import { createWorkHub } from "./work-hub";
 
-/**
- * The placed Device's work server, which takes its Host's calls over its
- * Link and serves each through its Offer admission (`admission.test.ts`
- * has the checks); and the Host's hub, which carries calls, replies and
- * cancels between a Walker and the Device that pulls its work.
- */
-
 const HOST = "host-1";
 const SPACE = "space-team";
-/** This computer's owner, as the Host knows them. */
 const ME = "person-on-host";
 const RUN = "abcdef12-0000-0000-0000-000000000000";
 
@@ -57,7 +49,6 @@ beforeEach(async () => {
 			spaceDocuments: documents,
 		}),
 	);
-	// This computer takes part in the Host's Space "Team", as a member.
 	await sandbox.db.insert(hostLink).values({
 		hostId: HOST,
 		name: "studio",
@@ -78,7 +69,6 @@ beforeEach(async () => {
 		document.members.set("viewer", { name: "Viewer", role: "viewer" });
 		document.members.set("colleague", { name: "Colleague", role: "member" });
 	});
-	// Its Clone of the Space's project.
 	await sandbox.db
 		.insert(project)
 		.values({ id: "p1", spaceId: SPACE, name: "app" });
@@ -109,11 +99,9 @@ function request(overrides: Partial<WorkRequest> = {}): WorkRequest {
 	};
 }
 
-/** This computer's own Offers (its Device document), per test. */
 let own: DeviceOffer[] = [];
 const DEVICE = { id: "device-b", name: "hetzner-1" };
 
-/** The Host lists an Offer of this computer in the Space's document. */
 async function listed(profile: string) {
 	const document = await documents.open(SPACE);
 	document.doc.transact(() => {
@@ -135,13 +123,8 @@ const offered = (profile: string, cwd = worktree): WorkRequest["call"] => ({
 	input: { cwd, prompt: "Do the work.", offered: { profile } },
 });
 
-/**
- * A Host's side of the work stream: a real work hub behind the two
- * procedures a placed Device calls, and this computer's link to it.
- */
 function hubHost() {
 	const hub = createWorkHub();
-	/** What the Device said each time it opened its work stream. */
 	const opened: unknown[] = [];
 	const link = httpsLink({
 		link: {
@@ -187,7 +170,6 @@ function hubHost() {
 		hub,
 		link,
 		opened,
-		/** A call of the Host's Walker: its replies, until the call ends. */
 		call(request: WorkRequest) {
 			const replies: WorkReply[] = [];
 			let done = false;
@@ -245,7 +227,6 @@ describe("the work server", () => {
 			},
 		];
 		await listed("coder");
-		/** The sessions this computer ran, and how to end each. */
 		const sessions: { input: SessionInput; end: () => void }[] = [];
 		const device = {
 			...DEVICE,
@@ -305,7 +286,6 @@ describe("the work server", () => {
 		});
 		expect("offered" in (sessions[0]?.input ?? {})).toBe(false);
 		await Bun.sleep(50);
-		// The session cap is 1: the second waits for the first.
 		expect(sessions).toHaveLength(1);
 		sessions[0]?.end();
 		await waitUntil(() => sessions.length === 2);
@@ -358,7 +338,6 @@ describe("the work hub", () => {
 		const answered = replies.next();
 		const call = (await first).value;
 		expect(call).toMatchObject({ kind: "call", request: request() });
-		// Another Device cannot answer it.
 		hub.reply("c", {
 			id: call.id,
 			replies: [{ kind: "result", value: "forged" }],
@@ -386,7 +365,6 @@ describe("the work hub", () => {
 		const taking = new AbortController();
 		const deliveries = hub.take("b", taking.signal, [])[Symbol.asyncIterator]();
 		const delivered = deliveries.next().then(() => "delivered" as const);
-		// The run stopped while the call before this one ran.
 		const caller = new AbortController();
 		caller.abort();
 		const replies: WorkReply[] = [];
@@ -395,7 +373,6 @@ describe("the work hub", () => {
 				replies.push(reply);
 			return "ended" as const;
 		})();
-		// One of the two happens, never both: no wait on a time.
 		expect(await Promise.race([ended, delivered])).toBe("ended");
 		expect(replies).toEqual([]);
 		taking.abort();
@@ -409,11 +386,9 @@ describe("the work hub", () => {
 		const replies = hub.call("b", request())[Symbol.asyncIterator]();
 		const answered = replies.next();
 		const call = (await delivered).value;
-		// It acked the call: the call began there.
 		hub.reply("b", { id: call.id, replies: [], done: false });
 		first.abort();
 		await before.next();
-		// It restarted: it serves nothing now.
 		const again = new AbortController();
 		const after = hub.take("b", again.signal, [])[Symbol.asyncIterator]();
 		const next = after.next();
@@ -428,14 +403,12 @@ describe("the work hub", () => {
 
 	test("a call a dead stream took that the Device never answered goes to its new stream", async () => {
 		const hub = createWorkHub();
-		// The stream of before: its connection died, nobody reads it, and it never closed.
 		const dead = new AbortController();
 		const before = hub.take("b", dead.signal, [])[Symbol.asyncIterator]();
 		const lost = before.next();
 		const replies = hub.call("b", request())[Symbol.asyncIterator]();
 		const answered = replies.next();
 		const call = (await lost).value;
-		// The Device restarted and opens a new stream: the newest wins.
 		const taking = new AbortController();
 		const after = hub.take("b", taking.signal, [])[Symbol.asyncIterator]();
 		expect((await after.next()).value).toEqual(call);
@@ -455,7 +428,6 @@ describe("the work hub", () => {
 		const first = new AbortController();
 		const before = hub.take("b", first.signal, [])[Symbol.asyncIterator]();
 		const taken = before.next();
-		// An earlier call tells the hub this Device acks.
 		const earlier = hub.call("b", request())[Symbol.asyncIterator]();
 		const earlierAnswer = earlier.next();
 		const one = (await taken).value;
@@ -467,11 +439,9 @@ describe("the work hub", () => {
 		});
 		expect((await earlierAnswer).value).toEqual({ kind: "result", value: 1 });
 
-		// The next call goes into a stream that died: no ack comes.
 		const replies = hub.call("b", request())[Symbol.asyncIterator]();
 		const answered = replies.next();
 		const call = (await before.next()).value;
-		// The hub ends that stream.
 		expect((await before.next()).done).toBe(true);
 		const again = new AbortController();
 		const after = hub.take("b", again.signal, [])[Symbol.asyncIterator]();
@@ -520,7 +490,6 @@ describe("the work hub", () => {
 });
 
 describe("a stop of a call in the work hub", () => {
-	/** A Device's stream on the hub, its call of a Walker, and the call's stop. */
 	async function stopped() {
 		const hub = createWorkHub();
 		const taking = new AbortController();
@@ -552,7 +521,6 @@ describe("a stop of a call in the work hub", () => {
 		const { hub, call, replies, ended, taking } = await stopped();
 		await Bun.sleep(20);
 		expect(ended()).toBe(false);
-		// Its session ends there, and its cleanup runs, then it ends the call.
 		expect(
 			hub.reply("b", {
 				id: call.id,
@@ -570,7 +538,6 @@ describe("a stop of a call in the work hub", () => {
 
 	test("a call no Device took yet never goes", async () => {
 		const hub = createWorkHub();
-		// A Device that is away for a moment: its calls wait for it.
 		const away = new AbortController();
 		const gone = hub.take("b", away.signal, [])[Symbol.asyncIterator]();
 		const opened = gone.next();
@@ -594,7 +561,6 @@ describe("a stop of a call in the work hub", () => {
 		const gone = await stopped();
 		gone.taking.abort();
 		await gone.deliveries.next();
-		// It restarted: it serves nothing now.
 		const again = new AbortController();
 		const after = gone.hub.take("b", again.signal, [])[Symbol.asyncIterator]();
 		const next = after.next();
@@ -612,7 +578,6 @@ describe("a stop of a call in the work hub", () => {
 		const still = await stopped();
 		still.taking.abort();
 		await still.deliveries.next();
-		// Its link came back, and the call still runs there.
 		const back = new AbortController();
 		const deliveries = still.hub
 			.take("b", back.signal, [still.call.id])
@@ -633,7 +598,6 @@ describe("a stop of a call in the work hub", () => {
 		const first = new AbortController();
 		const before = hub.take("b", first.signal, [])[Symbol.asyncIterator]();
 		const taken = before.next();
-		// An earlier call tells the hub this Device acks.
 		const earlier = hub.call("b", request())[Symbol.asyncIterator]();
 		const earlierAnswer = earlier.next();
 		const one = (await taken).value;
@@ -645,7 +609,6 @@ describe("a stop of a call in the work hub", () => {
 		});
 		await earlierAnswer;
 
-		// The next call goes into a stream that died, and a stop comes.
 		const stop = new AbortController();
 		let ended = false;
 		void (async () => {
@@ -655,12 +618,10 @@ describe("a stop of a call in the work hub", () => {
 		})();
 		const call = (await before.next()).value;
 		stop.abort();
-		// No ack: the hub ends that stream, and the stopped call with it.
 		await waitUntil(() => ended);
 		const again = new AbortController();
 		const after = hub.take("b", again.signal, [])[Symbol.asyncIterator]();
 		const next = after.next();
-		// Only its cancel goes, in case the call reached the Device after all.
 		expect((await next).value).toEqual({ kind: "cancel", id: call.id });
 		again.abort();
 		await after.next();
@@ -668,10 +629,6 @@ describe("a stop of a call in the work hub", () => {
 });
 
 describe("a Device that cannot reach its Host", () => {
-	/**
-	 * A link to a Host that hands one call to this computer and takes its
-	 * replies while `online` says so. Its waits move the fake clock.
-	 */
 	function offlineHost(online: () => boolean) {
 		const sent: WorkReply[] = [];
 		const client = partialHostClient({
@@ -701,7 +658,6 @@ describe("a Device that cannot reach its Host", () => {
 		return { link, sent };
 	}
 
-	/** A session that runs until its call is aborted, and says so. */
 	function sessionUntilAborted() {
 		const signals: AbortSignal[] = [];
 		return {
@@ -786,7 +742,6 @@ describe("a Device that cannot reach its Host", () => {
 			now: () => clock,
 			pause: async (ms) => {
 				clock += ms;
-				// The person sets 2 minutes while this computer is away.
 				if (clock >= 60_000) minutes = 2;
 				await Bun.sleep(0);
 			},

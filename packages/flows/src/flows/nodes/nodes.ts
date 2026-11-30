@@ -1,5 +1,3 @@
-/** New nodes and flows, and edits of one node. */
-
 import { FLOW_VERSION, type Flow, type FlowNode } from "../../flow";
 import {
 	type AgentNode,
@@ -21,14 +19,6 @@ import {
 } from "../../nodes";
 import { typedOutput } from "../../shapes";
 
-/**
- * Changes who decides. A rule's `when` fields go, and `title`,
- * `lockScreen`, `deadline`, the brief and the options' impacts go when a
- * person no longer decides. Switched to a model, the
- * node starts on the decider from Settings and that decider's default
- * model; switched away, the profile, the decider and the model go, as
- * only a model reads them.
- */
 export function withDecidedBy(
 	node: DecisionNode,
 	by: DecidedBy,
@@ -43,7 +33,6 @@ export function withDecidedBy(
 	const {
 		lockScreen,
 		deadline,
-		// Only a person reads the brief.
 		urgency,
 		situation,
 		background,
@@ -52,9 +41,7 @@ export function withDecidedBy(
 		decider: _decider,
 		model: _model,
 		profile: _profile,
-		// Only a model climbs a cascade: a switch drops it.
 		cascade: _cascade,
-		// Only a person sees a title.
 		title: _title,
 		...rest
 	} = node;
@@ -84,7 +71,6 @@ export function withDecidedBy(
 	};
 }
 
-/** The fields that are set. */
 function withoutUndefined<T extends Record<string, unknown>>(
 	fields: T,
 ): Partial<T> {
@@ -93,11 +79,6 @@ function withoutUndefined<T extends Record<string, unknown>>(
 	) as Partial<T>;
 }
 
-/**
- * What a Call node loops over when "once per item" is switched on: a JSON
- * list by default, often another node's output. The list starts empty; the
- * issues panel asks for it.
- */
 export function defaultEach(): CallEach {
 	return {
 		source: emptySource("json"),
@@ -107,19 +88,9 @@ export function defaultEach(): CallEach {
 	};
 }
 
-/** The first decider that can make a value. */
-// The enum is not empty.
 const FIRST_VALUE_DECIDER = valueDeciderNameSchema
 	.options[0] as ValueDeciderName;
 
-/**
- * Changes who makes the value. The expression and the prompt both stay, for
- * when their mode comes back. A model starts on the first decider that can
- * make a value; a rule or a person drops the profile, the decider and the
- * model, as only a model reads them. Only a person reads the choices, the
- * attachments, the deadline, the default and the brief: another maker
- * drops them.
- */
 export function withValueBy(node: ValueNode, by: ValueBy): ValueNode {
 	if (by === node.by) return node;
 	const {
@@ -131,7 +102,6 @@ export function withValueBy(node: ValueNode, by: ValueBy): ValueNode {
 		attachments: _attachments,
 		deadline: _deadline,
 		default: _default,
-		// Only a person sees a title and the brief.
 		title: _title,
 		urgency: _urgency,
 		situation: _situation,
@@ -153,7 +123,6 @@ export function withValueBy(node: ValueNode, by: ValueBy): ValueNode {
 	};
 }
 
-/** What a Wait node of each kind starts with when the person switches to it. */
 export function emptyUntil(kind: WaitUntil["kind"]): WaitUntil {
 	switch (kind) {
 		case "duration":
@@ -184,7 +153,6 @@ export function emptySource(kind: ListSource["kind"]): ListSource {
 	}
 }
 
-/** Replaces a node's variable writes. None: the node has no `set` at all. */
 export function withWrites<T extends FlowNode>(
 	node: T,
 	set: VariableWrite[],
@@ -193,13 +161,6 @@ export function withWrites<T extends FlowNode>(
 	return (set.length > 0 ? { ...rest, set } : rest) as T;
 }
 
-/**
- * The node with the output schema a person set: it counts as confirmed,
- * so a schema Night Shift inferred loses its mark (`outputInferred`).
- * Pass the node's own schema to confirm it as it is. Undefined removes the
- * schema, except on a Value node, which keeps the one it has. A node type
- * without an output schema (`typedOutput`) stays as it is.
- */
 export function withOutputSchema<T extends FlowNode>(
 	node: T,
 	output: Record<string, unknown> | undefined,
@@ -214,12 +175,6 @@ export function withOutputSchema<T extends FlowNode>(
 	return (schema === undefined ? rest : { ...rest, output: schema }) as T;
 }
 
-/**
- * The Tool node with the tool of that name. The shape the server gives
- * for the tool's answer (`outputSchema`) becomes the node's output schema,
- * marked inferred: no person wrote it. A schema a person wrote or
- * confirmed stays. An inferred one of another tool goes.
- */
 export function withTool(
 	node: ToolNode,
 	tool: string,
@@ -234,7 +189,6 @@ export function withTool(
 		: { ...rest, tool, output: outputSchema, outputInferred: true };
 }
 
-/** A new flow: one Agent node named `worker`. */
 export function newFlow(defaults?: NodeDefaults): Flow {
 	return {
 		version: FLOW_VERSION,
@@ -246,10 +200,6 @@ export function newFlow(defaults?: NodeDefaults): Flow {
 	};
 }
 
-/**
- * A new flow for a Call that runs once per item: one JSON input (named
- * `as`) that takes the element, and one Agent node that works on it.
- */
 export function newElementFlow(as: string, defaults?: NodeDefaults): Flow {
 	return {
 		version: FLOW_VERSION,
@@ -266,10 +216,6 @@ export function newElementFlow(as: string, defaults?: NodeDefaults): Flow {
 	};
 }
 
-/**
- * The Agent node naming these connections, in the order given and without
- * repeats. None left drops the field, so the file stays minimal.
- */
 export function withConnections(
 	node: AgentNode,
 	names: readonly string[],
@@ -279,7 +225,6 @@ export function withConnections(
 	return unique.length > 0 ? { ...rest, connections: unique } : rest;
 }
 
-/** The connections an Agent or Tool node names that the daemon does not have. */
 export function missingConnections(
 	node: FlowNode,
 	known: readonly string[],

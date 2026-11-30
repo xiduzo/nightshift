@@ -12,7 +12,6 @@ import {
 	tooLarge,
 } from "../../domain/text";
 
-/** The text of a file from its content, over the loaders of PDF and Word files. */
 export function fileLoadersContentTexts(): ContentTexts {
 	return {
 		async text(path, content, maxBytes, from) {

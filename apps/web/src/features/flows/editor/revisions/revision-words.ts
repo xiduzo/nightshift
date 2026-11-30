@@ -1,7 +1,6 @@
 import type { Flow, FlowDiff, FlowEdge, FlowNode } from "@nightshift/flows";
 import type { FlowRevisionItem } from "@/shared/api";
 
-/** What made a revision, as its badge says it. */
 export const REVISION_KIND_LABEL: Record<FlowRevisionItem["kind"], string> = {
 	save: "Saved",
 	restore: "Restored",
@@ -12,7 +11,6 @@ export const REVISION_KIND_LABEL: Record<FlowRevisionItem["kind"], string> = {
 	infer: "Shape from a run",
 };
 
-/** Who made a revision and on which computer: "Ada on MacBook". */
 export function revisionAuthor(
 	item: Pick<FlowRevisionItem, "person" | "device">,
 ): string {
@@ -30,12 +28,6 @@ function edgeName(edge: FlowEdge, nodes: ReadonlyMap<string, FlowNode>) {
 	return `${end(edge.from)} (${edge.outcome}) to ${end(edge.to)}`;
 }
 
-/**
- * The changes of a diff as short lines, the nodes first: "Added node
- * Review", "Changed node Build: prompt". A node that only moved counts in
- * one line at the end. `after`, the flow the diff ends at, names the nodes
- * of an edge that did not change themselves.
- */
 export function diffLines(diff: FlowDiff, after?: Flow): string[] {
 	const nodes = new Map<string, FlowNode>();
 	for (const node of [

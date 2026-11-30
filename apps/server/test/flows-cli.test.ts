@@ -29,13 +29,6 @@ import {
 	stopDaemon,
 } from "./test-daemons";
 
-/**
- * `nightshift flows` end to end: the command runs in a project's folder
- * and reads and saves that project's flows in Night Shift on this computer.
- */
-
-// A test starts the command up to five times, at more than a second each on a
-// busy runner. At the default 5 seconds Bun also stops the daemon of this file.
 setDefaultTimeout(60_000);
 
 const root = mkdtempSync(join(tmpdir(), "nightshift-flows-cli-"));
@@ -48,7 +41,6 @@ const flow = singleAgentFlow({
 	permissionMode: "acceptEdits",
 });
 
-/** The flow as Night Shift gives it back: parsed, as canonical JSON. */
 const asSaved = (saved: Flow) => canonicalFlowJson(flowSchema.parse(saved));
 
 async function nightshift(

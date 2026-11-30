@@ -51,14 +51,12 @@ function host(url: string): string {
 	}
 }
 
-/** The command line as one string, quoting the arguments that need it. */
 function commandLine(command: string, args: string[]): string {
 	return [command, ...args]
 		.map((part) => (/[\s"']/.test(part) ? JSON.stringify(part) : part))
 		.join(" ");
 }
 
-/** An MCP server defined on this daemon (a connection). */
 export function ToolDetail({
 	connection,
 	onEdit,
@@ -311,7 +309,6 @@ export function UsedBySection({
 	);
 }
 
-/** "Add a tool": a program on this computer, or an MCP server. */
 export function ToolPicker({
 	open,
 	onOpenChange,

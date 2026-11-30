@@ -17,7 +17,6 @@ type Call =
 	| ["end", string, string]
 	| ["remove", string];
 
-/** A lock screen that records what it was asked to show. */
 function fakeLockScreen(
 	options: { allow?: boolean; refuse?: boolean; gone?: boolean } = {},
 ) {

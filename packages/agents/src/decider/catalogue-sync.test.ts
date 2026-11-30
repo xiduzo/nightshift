@@ -9,7 +9,6 @@ import {
 	defaultDeciderModel,
 } from "./domain/catalogue";
 
-/** The catalogue matches the adapters in `decider-providers` (same seam). */
 describe("the catalogue matches decider-providers", () => {
 	test("DECIDER_SETUP matches the registry", () => {
 		expect(DECIDER_SETUP.typesafeKey).toBe("TYPESAFE_API_KEY");

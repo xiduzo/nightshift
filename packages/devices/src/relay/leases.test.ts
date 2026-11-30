@@ -10,12 +10,6 @@ import type { Flow, FlowEdge, FlowNode, LeaseNode } from "@nightshift/flows";
 import { FLOW_VERSION } from "@nightshift/flows";
 import { type PairedReplicas, pairedReplicas } from "../testing";
 
-/**
- * Leases across the Devices of one Space (ADR 7): A is the Host that
- * keeps the Space and its leases, B a paired Device that walks its own
- * runs of A's Space. B takes, keeps and lets go of its leases at A.
- */
-
 let a: Sandbox;
 let b: Sandbox;
 let paired: PairedReplicas;
@@ -57,7 +51,6 @@ const flowOf = (nodes: FlowNode[], edges: FlowEdge[]): Flow => ({
 	edges,
 });
 
-/** Takes the lease, then sleeps holding it until the signal `go`. */
 const holding = flowOf(
 	[
 		lease,
@@ -71,7 +64,6 @@ const holding = flowOf(
 	[edge("own", "held", "hold")],
 );
 
-/** Takes the lease, and ends `nothing-to-do` when another run holds it. */
 const polite = flowOf(
 	[
 		lease,
@@ -81,7 +73,6 @@ const polite = flowOf(
 	[edge("own", "held", "done"), edge("own", "busy", "skip")],
 );
 
-/** The leases A keeps: name, run and the Device that renews it. */
 async function leasesOnA() {
 	return (await a.db.select().from(runLease)).map((row) => ({
 		name: row.name,
@@ -127,7 +118,6 @@ describe("leases across Devices", () => {
 		expect(await leasesOnA()).toEqual([
 			{ name: "docker-stack", runId: run.id, walkerId: b.deviceId },
 		]);
-		// B has no lease of its own for A's Space.
 		expect(await b.db.select().from(runLease)).toEqual([]);
 
 		await paired.device
@@ -168,7 +158,6 @@ describe("leases across Devices", () => {
 			.space(a.spaceId, NIGHT_SHIFT)
 			.startRun({ projectId, flow: holding });
 		await statusOn(paired.device, run.id, "sleeping");
-		// As the Walker applies it: the Command as it came.
 		await paired.device.space(a.spaceId, NIGHT_SHIFT).act(run.id, {
 			kind: "lease.release",
 			payload: { name: "docker-stack" },

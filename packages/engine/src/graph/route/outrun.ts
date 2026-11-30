@@ -5,16 +5,6 @@ import type { StepContext } from "../context";
 import { commitVisit } from "../position";
 import type { RunStateValues } from "../state";
 
-/**
- * The end of a step whose branch lost its `first` Join (`outrun` in
- * `branches.ts`), when that step is in the log already: a held Gate or
- * sleep, or a step that a resume or a new daemon takes up again. It ends
- * `stopped` with the outrun words, and so does each open step of its
- * called flows: a Gate in a Subflow closes, and a sleep there ends. The
- * branch goes no further.
- */
-
-/** Ends `step` of `node` and the open steps of its called flows as outrun. The node goes nowhere. */
 export async function endOutrun(
 	ctx: Pick<StepContext, "log" | "run" | "bus" | "flow" | "kindOf">,
 	nodeId: string,
@@ -42,7 +32,6 @@ export async function endOutrun(
 			stepId: open.id,
 			payload: { outcome: "stopped", outputs, error: OUTRUN_ERROR },
 		});
-		// An answer that waited for the drive goes with the Gate.
 		if (open.gate?.queued) {
 			await ctx.log.append({
 				type: "RunWarned",
@@ -65,7 +54,6 @@ export async function endOutrun(
 	});
 }
 
-/** The open steps of the flows `stepId` calls, at any depth, innermost first. */
 function openInside(run: RunState, stepId: string): DerivedStep[] {
 	const inside = (step: DerivedStep): boolean => {
 		let parent = step.scope?.parentStepId ?? null;

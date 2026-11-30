@@ -1,4 +1,3 @@
-/** The flow's outputs: what a run gives back when it ends. */
 import {
 	type Flow,
 	type FlowOutputDef,
@@ -22,10 +21,8 @@ import { withOptional } from "../form";
 import { TemplateField } from "../template";
 import { type Change, move, NameInput, RowButtons } from "./io-rows";
 
-/** Fields a Subflow node has on its own; an output may not shadow them. */
 const RESERVED_OUTPUTS: readonly string[] = outputFieldsByType.call;
 
-/** What each type of an output holds, for its select. No type: any value. */
 const OUTPUT_TYPES: Record<VariableType, string> = {
 	text: "text",
 	number: "number",
@@ -33,10 +30,6 @@ const OUTPUT_TYPES: Record<VariableType, string> = {
 	json: "json",
 };
 
-/**
- * The output with this type and, for `json`, this schema. A person set
- * them: an inferred type counts as confirmed (no `inferred`).
- */
 function withType(
 	output: FlowOutputDef,
 	type: VariableType | undefined,
@@ -49,18 +42,11 @@ function withType(
 		: { ...rest, type };
 }
 
-/** The output with its type as it is, confirmed by a person. */
 function confirmed(output: FlowOutputDef): FlowOutputDef {
 	const { inferred: _, ...rest } = output;
 	return rest;
 }
 
-/**
- * The flow's outputs: values it returns to the Call node that calls
- * it, rendered from templates when the flow ends. A type Night Shift
- * took from a run shows as such, with Confirm, until a person confirms
- * or changes it.
- */
 export function OutputsEditor({
 	flow,
 	describedBy,
@@ -97,7 +83,6 @@ export function OutputsEditor({
 						return (
 							<Item
 								render={<li />}
-								// Outputs have no ids; the row follows its place in the list.
 								key={index}
 								variant="outline"
 								size="xs"

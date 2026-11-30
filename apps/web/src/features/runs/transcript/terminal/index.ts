@@ -1,5 +1,3 @@
-/** A command as a terminal, with its output: plain, as test results, or as an error with its trace. */
-
 export {
 	isLongOutput,
 	OutputSheet,

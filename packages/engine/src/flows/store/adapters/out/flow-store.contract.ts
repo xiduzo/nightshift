@@ -11,12 +11,9 @@ import { Refusal } from "@nightshift/refusal";
 import type { FlowStore } from "../../application/ports";
 import type { FlowSave } from "../../domain/flow-save";
 
-/** A store to test, with two Projects that have a flow document. */
 export type FlowStoreSetup = {
 	store: FlowStore;
-	/** Two Projects this Replica knows. */
 	projects: [string, string];
-	/** Makes the stored flow of that name one of the format before this one. */
 	putOlder(projectId: string, name: string): Promise<void>;
 	close(): Promise<void>;
 };
@@ -38,7 +35,6 @@ const saving = (name: string, flow: Flow, at: number): FlowSave => ({
 const nightly = (flow: string, id = "nightly"): Schedule =>
 	scheduleSchema.parse({ id, flow, cron: "0 3 * * *" });
 
-/** What a `FlowStore` does, whatever keeps the flows. */
 export function flowStoreContract(
 	name: string,
 	setup: () => Promise<FlowStoreSetup>,
@@ -201,7 +197,6 @@ export function flowStoreContract(
 				for (let i = 0; i < 2; i++) {
 					await store.merge(source, destination, { at: 9, apart: "abcdef12" });
 				}
-				// What the other side has comes later.
 				await store.save(destination, saving("build", quick("Theirs"), 0));
 
 				const read = await store.read(destination);
@@ -223,7 +218,6 @@ export function flowStoreContract(
 				expect(calls).toContain('"flow":"build-abcdef12"');
 				expect(calls).toContain(`"flow":"${schedules[1]?.flow}"`);
 				expect(calls).toContain('"flow":"kit:github/create-branch"');
-				// The source stays as it was.
 				expect((await store.schedules(source)).schedules).toEqual(all);
 				expect(JSON.stringify((await store.read(source)).caller)).toContain(
 					'"flow":"build"',
@@ -292,7 +286,6 @@ export function flowStoreContract(
 				});
 				expect(await store.read(project)).toEqual(stored);
 				expect(await store.revisions(project, "build")).toHaveLength(1);
-				// A person may still delete it.
 				await store.remove(project, "build");
 				expect(await store.read(project)).toEqual({});
 			}));
@@ -313,7 +306,6 @@ export function flowStoreContract(
 					nightly("build-2"),
 				]);
 				expect((await store.revisions(destination, "build-2")).length).toBe(1);
-				// Again: nothing more.
 				await store.merge(source, destination, { at: 4 });
 				expect(Object.keys(await store.read(destination)).sort()).toEqual([
 					"build",

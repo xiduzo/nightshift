@@ -46,7 +46,6 @@ export type {
 } from "./local-deps";
 export type { Harnesses } from "./ports";
 
-/** The run's own folder here, as the Device port answers it: no branch, no base. */
 function runFolderOf(
 	runFolders: Pick<RunFolders, "make">,
 ): NonNullable<Device["runFolder"]> {
@@ -56,7 +55,6 @@ function runFolderOf(
 	};
 }
 
-/** What `decide` answers on a Device without a decider (or one that makes no values). */
 function noDecider(
 	makes: "decision" | "value",
 ): Extract<DecisionResult, { kind: "error" }> {
@@ -68,7 +66,6 @@ function noDecider(
 	};
 }
 
-/** Asks each address once, from this computer: null when its server answers. */
 async function checkAddresses(
 	checks: readonly AddressCheck[],
 	ask: NonNullable<Decider["checkAddress"]>,
@@ -81,7 +78,6 @@ async function checkAddresses(
 	);
 }
 
-/** This computer as a Device. */
 export function localDevice(deps: LocalDeviceDeps): Device {
 	const { harnesses, decider } = deps;
 	const git = deps.git ?? systemGit();
@@ -97,7 +93,6 @@ export function localDevice(deps: LocalDeviceDeps): Device {
 	const snapshots = deps.snapshots ? createWorktreeSnapshots(git) : null;
 	const which = deps.which ?? ((program: string) => findProgram(program));
 	const { cliTools } = deps;
-	/** Where the program of a CLI tool is: the tool's program, else the program of its name. */
 	const findCli = (name: string) => which(cliTools?.program(name) ?? name);
 	const connections: DeviceConnections = deps.connections ?? NO_CONNECTIONS;
 
@@ -130,7 +125,6 @@ export function localDevice(deps: LocalDeviceDeps): Device {
 		return decider ? decider.decide(input) : noDecider("decision");
 	}
 
-	/** The folder of the project's Clone here; throws without one. */
 	async function cloneOf(projectId: string): Promise<string> {
 		const path = (await deps.clonePath?.(projectId)) ?? null;
 		if (path === null) throw new NotOnThisComputer();
@@ -187,12 +181,6 @@ export function localDevice(deps: LocalDeviceDeps): Device {
 			}
 			return secrets.hideTool(await callServerTool(server, call));
 		},
-		/**
-		 * A web request from here. Its secrets come from the scopes of its
-		 * use, as a command's do: one this computer does not have refuses it
-		 * before anything is sent. Their values go to the request only, and
-		 * come back masked in the answer and in every message.
-		 */
 		async request(input): Promise<WebRequestResult> {
 			const { run, ...call } = input;
 			const secrets = stepSecrets(connections, run);
@@ -204,7 +192,6 @@ export function localDevice(deps: LocalDeviceDeps): Device {
 			});
 			return secrets.hideRequest(result);
 		},
-		// A file is small and local: the signal is not needed here.
 		readFile: ({ cwd, path, maxBytes }) =>
 			readFolderFile({ cwd, path, maxBytes }),
 		decide,
@@ -213,7 +200,6 @@ export function localDevice(deps: LocalDeviceDeps): Device {
 			const readiness = deps.checkProject
 				? await deps.checkProject.check(repoPath)
 				: { steps: [] as const };
-			// A missing name for git or program of a knowledge source does not stop a run.
 			const notReady = readiness.steps.find(
 				(step) =>
 					step.status === "failed" &&
@@ -238,7 +224,6 @@ export function localDevice(deps: LocalDeviceDeps): Device {
 			});
 		},
 		async restoreWorktree({ run, cwd }) {
-			// The copy is there: nothing to ask of the project's Clone.
 			if ((await stat(cwd).catch(() => null))?.isDirectory()) return null;
 			return restoreWorktree({
 				repoPath: await cloneOf(run.projectId),
@@ -266,7 +251,6 @@ export function localDevice(deps: LocalDeviceDeps): Device {
 			await createAndCheckoutBranch(cwd, branch, from);
 			return { branch, base: from };
 		},
-		// Each git command has its own time limit (`CHANGE_LIMITS`): the signal is not needed here.
 		...(snapshots
 			? {
 					snapshotWorktree: async ({ cwd }) => ({

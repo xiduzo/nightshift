@@ -31,7 +31,6 @@ const put = async (dir: string, path: string, text: string) => {
 	await writeFile(join(dir, path), text);
 };
 
-/** Writes the index of p1 when it is stale, from a new look at its folder. */
 const writeIndex = async () =>
 	indexFolder(await createKnowledgeFolders(dataDir).scan("p1"));
 
@@ -48,7 +47,6 @@ describe("the knowledge folder", () => {
 		const dir = await folders.ensure("p1");
 		await put(dir, "wiki/Home.md", "# Home\n");
 		await put(dir, ".git/HEAD", "x");
-		// A git source keeps its clone in its folder: it stays out too.
 		await put(dir, "repo/.git/objects/pack/a.pack", "x");
 		await put(dir, "INDEX.md", "old");
 		await put(dir, "learnings/proposed/r1.md", "- a note");
@@ -84,7 +82,6 @@ describe("the knowledge folder", () => {
 		);
 		expect(first).toContain(`- \`diagram.png\`: diagram.png (changed ${day})`);
 
-		// Not stale: the index stays as it is.
 		await writeFile(index, `${first}<!-- kept -->\n`);
 		const past = asDate(now() - 60_000);
 		await utimes(join(dir, "wiki/Home.md"), past, past);
@@ -94,14 +91,12 @@ describe("the knowledge folder", () => {
 		await writeIndex();
 		expect(await readFile(index, "utf8")).toContain("<!-- kept -->");
 
-		// A file that went: written again.
 		await rm(join(dir, "diagram.png"));
 		await writeIndex();
 		const second = await readFile(index, "utf8");
 		expect(second).not.toContain("<!-- kept -->");
 		expect(second).not.toContain("diagram.png");
 
-		// A file that changed: written again.
 		await writeFile(index, `${second}<!-- kept -->\n`);
 		const old = asDate(now() - 30_000);
 		await utimes(index, old, old);
@@ -129,7 +124,6 @@ describe("the headings in the index", () => {
 		await writeIndex();
 		return (await readFile(join(dir, "INDEX.md"), "utf8")).split("\n");
 	};
-	/** The line under the line of a file: its headings. Undefined: it has none. */
 	const under = (lines: string[], path: string) => {
 		const next = lines[lines.findIndex((l) => l.includes(`\`${path}\``)) + 1];
 		return next?.startsWith("  ") ? next.trim() : undefined;
@@ -197,7 +191,6 @@ describe("the headings in the index", () => {
 	test("show for the largest files only, so a folder of thousands stays short", async () => {
 		const files: Record<string, string> = {};
 		for (let i = 0; i < 150; i++) {
-			// The larger the number, the larger the file.
 			const name = String(i).padStart(3, "0");
 			files[`f${name}.md`] =
 				`# F${name}\n\n## Part\n\n${"word ".repeat(10 + i)}\n`;
@@ -208,7 +201,6 @@ describe("the headings in the index", () => {
 		expect(under(lines, "f149.md")).toBe("Part");
 		expect(under(lines, "f050.md")).toBe("Part");
 		expect(under(lines, "f049.md")).toBeUndefined();
-		// Still one listed path per file: the headings are not read as files.
 		const stale = lines.filter((line) => line.startsWith("- `"));
 		expect(stale).toHaveLength(150);
 	});
@@ -253,7 +245,6 @@ describe("PDF and Word files in the index", () => {
 		expect(index).toContain(
 			"- `guide.docx`: Onboarding guide. Every new teammate meets the wombat",
 		);
-		// No headings: nothing more to parse at a step's start.
 		expect(index.split("\n").filter((l) => l.startsWith("  "))).toEqual([]);
 		expect(index).toContain(
 			"- `release.pdf`: Release checklist. We ship on Fridays (",
@@ -383,7 +374,6 @@ describe("a read from a spot", () => {
 			(await folders.read("p1", "wiki/guide.md", 1024, { section: "night" }))
 				?.from,
 		).toEqual({ line: 11, page: null });
-		// A section it does not have: the start, without a spot.
 		const missing = await folders.read("p1", "wiki/guide.md", 7, {
 			section: "Releases",
 		});

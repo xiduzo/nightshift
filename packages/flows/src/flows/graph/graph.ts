@@ -1,4 +1,3 @@
-/** Edits of the flow graph: nodes, edges, the start, inputs, outputs, variables and the run policy. */
 import {
 	definitionOf,
 	type Flow,
@@ -19,11 +18,6 @@ import { mainOutputField, outputFieldShape } from "../../shapes";
 import { renameInFlow, takenNames, uniqueEdgeId, uniqueNodeId } from "../names";
 import { sectionsWithoutNode, sectionsWithRenamedNode } from "./sections";
 
-/**
- * Sets one value of the run policy, or clears it (back to the daemon's
- * setting). A policy with no values left is dropped, so the file stays
- * minimal.
- */
 export function setPolicyValue<K extends keyof Policy>(
 	flow: Flow,
 	key: K,
@@ -35,39 +29,29 @@ export function setPolicyValue<K extends keyof Policy>(
 	return { ...flow, policy: empty ? undefined : next };
 }
 
-/** Replaces the flow's inputs. */
 export function setInputs(flow: Flow, inputs: FlowInputDef[]): Flow {
 	return { ...flow, inputs };
 }
 
-/** Replaces the flow's outputs. */
 export function setOutputs(flow: Flow, outputs: FlowOutputDef[]): Flow {
 	return { ...flow, outputs };
 }
 
-/** Replaces the flow's variables. None: the file has no `variables` at all. */
 export function setVariables(flow: Flow, variables: FlowVariableDef[]): Flow {
 	const { variables: _, ...rest } = flow;
 	return variables.length > 0 ? { ...rest, variables } : rest;
 }
 
-/**
- * What the palette adds: a node of a type, or a Decision by who decides it
- * (`NodeDefinition.newNodes`). A Gate is a Decision you decide, a Branch
- * one a rule decides.
- */
 export type NewNodeKind = {
 	[T in FlowNodeType]: keyof (typeof NODE_DEFINITIONS)[T]["newNodes"];
 }[FlowNodeType];
 
-/** Every kind of the palette, with its new node. */
 const NEW_NODE = Object.fromEntries(
 	Object.values(NODE_DEFINITIONS).flatMap((definition) =>
 		Object.entries(definition.newNodes),
 	),
 ) as Record<NewNodeKind, NewNode<FlowNode>>;
 
-/** Adds a node of `type`; a new Agent node starts with `defaults`. */
 export function addNode(
 	flow: Flow,
 	type: NewNodeKind,
@@ -79,20 +63,13 @@ export function addNode(
 	const next: Flow = {
 		...flow,
 		nodes: [...flow.nodes, node],
-		// A flow without nodes has no valid start; the first node becomes it.
 		start: flow.nodes.length === 0 ? id : flow.start,
 	};
 	return { flow: next, id };
 }
 
-/** The longest node id (`nodeIdSchema`). */
 const MAX_NODE_ID = 40;
 
-/**
- * Adds a Subflow node that runs `flowName`: a flow of the project or a kit.
- * Its id comes from the name, `publish_draft_pr` for
- * `kit:github/publish-draft-pr`, with `_2`, `_3`, … when it is taken.
- */
 export function addCalledNode(
 	flow: Flow,
 	flowName: string,
@@ -108,7 +85,6 @@ export function addCalledNode(
 	return { flow: next, id };
 }
 
-/** A free node id from the last part of a flow's name: `kit:feeds/read` gives `read`. */
 function calledNodeId(flow: Flow, flowName: string): string {
 	const last = flowName.slice(flowName.lastIndexOf("/") + 1);
 	const words = last
@@ -128,24 +104,10 @@ function calledNodeId(flow: Flow, flowName: string): string {
 	return id;
 }
 
-/**
- * Whether a new node of each kind starts from nothing or takes a value:
- * the main output of the node before it (`mainOutputField`). A Branch
- * tests it, a Value shapes it, Since last run compares it, and Convert
- * converts it.
- */
 export const NEW_NODE_TAKES = Object.fromEntries(
 	Object.entries(NEW_NODE).map(([kind, node]) => [kind, node.takes]),
 ) as Record<NewNodeKind, NewNode<FlowNode>["takes"]>;
 
-/**
- * Adds a node of `kind` after node `fromId`. A kind that takes a value
- * (`NEW_NODE_TAKES`) reads the main output of `fromId`: a Convert converts
- * it, a Since last run compares it (the one list in it, if it holds one),
- * and a Value or a Branch reads it in its rule. An edge leads from the
- * first outcome of `fromId`, but only when no edge leaves on that outcome
- * yet. Without a node `fromId`, it adds the node as `addNode` does.
- */
 export function addNodeAfter(
 	flow: Flow,
 	kind: NewNodeKind,
@@ -169,10 +131,6 @@ export function addNodeAfter(
 	return { flow: next, id: added.id };
 }
 
-/**
- * A new node that reads the main output of `from`, for a kind that takes a
- * value (`NodeDefinition.takeValue`).
- */
 function readingFrom(node: FlowNode, from: FlowNode): FlowNode {
 	const field = mainOutputField(from);
 	const ref = `${from.id}.${field}`;
@@ -183,10 +141,6 @@ function readingFrom(node: FlowNode, from: FlowNode): FlowNode {
 	});
 }
 
-/**
- * The reference of the list in a field: the field when it is a list, or
- * its one list one level below (`news.data.items`). Else the field.
- */
 function listIn(from: FlowNode, field: string): string {
 	const ref = `${from.id}.${field}`;
 	const shape = outputFieldShape(from, field);
@@ -213,11 +167,6 @@ export function updateNode(
 	};
 }
 
-/**
- * Moves every listed node, once. A drag, of one node or many, and "Lay out"
- * use this, so the flow is copied once however many nodes move. A node
- * that is listed is a new object, also when it stays at the same place.
- */
 export function moveNodes(
 	flow: Flow,
 	positions: ReadonlyMap<string, Position>,
@@ -236,10 +185,6 @@ export function moveNodes(
 	return moved ? { ...flow, nodes } : flow;
 }
 
-/**
- * Removes the node and its edges, and takes it out of its Section. A
- * removed start node hands start to the first node left.
- */
 export function removeNode(flow: Flow, id: string): Flow {
 	const nodes = flow.nodes.filter((node) => node.id !== id);
 	return sectionsWithoutNode(
@@ -253,11 +198,6 @@ export function removeNode(flow: Flow, id: string): Flow {
 	);
 }
 
-/**
- * Renames a node everywhere: its edges, the start, its Section,
- * `{{old…}}` references in the flow's templates and outputs, and `old`
- * where its rules and expressions read it.
- */
 export function renameNode(flow: Flow, from: string, to: string): Flow {
 	if (from === to) return flow;
 	const renamed = renameInFlow(
@@ -317,7 +257,6 @@ export function removeEdge(flow: Flow, id: string): Flow {
 	return { ...flow, edges: flow.edges.filter((edge) => edge.id !== id) };
 }
 
-/** Whether the edge closes a loop: its source is reachable again from its target. */
 export function edgeInLoop(flow: Flow, edge: FlowEdge): boolean {
 	const outgoing = new Map<string, string[]>();
 	for (const next of flow.edges) {

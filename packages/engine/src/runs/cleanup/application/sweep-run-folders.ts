@@ -14,22 +14,12 @@ export type SweepRunFoldersPorts = {
 	removalLog: Pick<RemovalLog, "removed">;
 };
 
-/** What the sweep did: the runs whose folders went, and how many stayed after an error. */
 export type RunFilesSweep = { removed: string[]; kept: number };
 
-/**
- * The scheduled cleanup of the run folders on this computer: each one
- * that is due goes, with its files. The folder of a run this computer
- * knows is due `cleanUpAfterDays` after the run ended, never while it is
- * open or only another version can continue it. The folder of a run it does not know is due `cleanUpAfterDays`
- * after its last change. Each removal of a run it knows is logged as
- * `WorktreeRemoved`. An error with one folder is logged and skipped.
- */
 export const sweepRunFolders =
 	(ports: SweepRunFoldersPorts) => async (): Promise<RunFilesSweep> => {
 		const { folders } = ports;
 
-		/** Whether the folder of `runId` is due: never while its run keeps it. */
 		async function due(
 			runId: string,
 			run: KnownRun | null,

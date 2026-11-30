@@ -68,50 +68,8 @@ import {
 } from "./body";
 import { readSource } from "./each-source";
 
-/**
- * A Call node with `each`: the per-element loop of `callNode`, ported from
- * `runForEachStep` in engine.ts (design rule 13). One element per
- * super-step: the node reads its source again,
- * marks the elements a failed or blocked one blocks, starts the next free
- * element (`ItemStarted`, on its own branch on top of the last element
- * that finished with `branch: "per-item"`), runs the body as a subgraph in
- * the scope `{ parentStepId: stepId, itemId }` with the element's
- * `{{run.*}}` fields, ends the element (`ItemEnded`) and jumps back to
- * itself with the cursor in `state.loops[node.id]`. The step stays open
- * across the elements (`beginStep` continues it, appending nothing) and
- * ends `done` when no element is left to start, `halted` when a body ended
- * on a `haltOn` label, `error` when the source or a binding refused.
- *
- * A failed element does not fail the step: the body's park is swallowed
- * (`runBody`), the element ends `failed` with the reason, and the loop goes
- * on with free work. An element whose outputs do not fit a type a person
- * gave them fails the same way (`typedOutputs`, Q42). A stop inside the
- * body ends the step `stopped` and propagates the park; when the step's
- * own signal stops it (another branch won a `first` Join, or its time
- * budget ran out), the step ends as `abortEnd` says and the walk
- * continues; a wait or a Gate inside the body propagates with the step
- * open. Between two elements, and when a hold or a resume takes the step
- * up once the winner reached the Join, `beginStep` ends it (`endOutrun`). Everything before the body runs again on the resume
- * and after a daemon death (rule 4), so the node continues the open element it
- * finds in the log (no `ItemStarted` or branch twice) and the body resumes
- * under the same namespace; an ended step (stopped, or `interrupted` by
- * recovery) is reopened first (`StepReopened`), as `openCallStep` does.
- *
- * How the node enters is the one resume point (`resumePoint`,
- * `RESUME_RULES.callEach`): a run parked at this node's own park node (a
- * stop between elements, or the step ended `error`) reopens the step and
- * goes on with the loop; an ended visit with an exhausted edge starts a new
- * one. Mid-loop (`state.loops` set) the open step continues. Else the step
- * the log has that the graph never committed (the first element was
- * running) is continued or reopened; else a new visit.
- *
- * The node opens its step through the step runner's lower seam
- * (`beginStep`, `OpenStep`), not `runStep`: one step spans many
- * super-steps, and the entry checks between elements are the loop's own.
- */
 export function callEachNode(node: CallEachNode, ctx: StepContext): NodeAction {
 	let graph: BodyGraph | null = null;
-	// One step spans the elements: it warns about an output and keeps types once.
 	const seen = new Map<string, OutputsSeen>();
 	const seenOf = (stepId: string): OutputsSeen => {
 		let known = seen.get(stepId);
@@ -151,7 +109,6 @@ export function callEachNode(node: CallEachNode, ctx: StepContext): NodeAction {
 		const changed = () =>
 			ctx.bus.publish(runId, { kind: "step-changed", stepId });
 
-		/** The read of the source in this super-step, for `waiting_count`. */
 		let lastRead: ListItem[] = [];
 
 		const current = async (): Promise<DerivedStep> => {
@@ -190,8 +147,6 @@ export function callEachNode(node: CallEachNode, ctx: StepContext): NodeAction {
 				loops: { [node.id]: null },
 			});
 		};
-		// Its item branches and its source work in the worktree: the run's
-		// work moves to this step's Device first.
 		const ready = await readyDevice(ctx, node, step);
 		if (ready?.kind === "end") {
 			return finish("error", ready.error, ready.handOffFailed);
@@ -202,7 +157,6 @@ export function callEachNode(node: CallEachNode, ctx: StepContext): NodeAction {
 				`${ready.name} is offline. Resume the run when it is back.`,
 			);
 		}
-		/** The step ends `stopped` and the run parks here with the stop's reason (null for a person's stop). */
 		const parkStopped = async (stop: Stop) => {
 			const end = await endStep("stopped", null);
 			return parkCommand({
@@ -218,18 +172,12 @@ export function callEachNode(node: CallEachNode, ctx: StepContext): NodeAction {
 				},
 			});
 		};
-		/**
-		 * The stop time ended the loop, and the node has a `stopped` edge: the
-		 * step ends `stopped` and the run goes on along the edge, past the
-		 * stop time, to the nodes that wrap it up.
-		 */
 		const wrapUp = async () =>
 			route(ctx, state, node, await endStep("stopped", null), config, {
 				loops: { [node.id]: null },
 				wrappingUp: true,
 			});
 		const wrapsUp = hasStoppedEdge(ctx.flow, node);
-		/** The step's own signal stopped it: it ends as any aborted step does, and the walk continues. */
 		const cut = () => {
 			const ended = abortEnd(ctx, node, step.signal, {});
 			return finish(ended.outcome, ended.error);
@@ -249,13 +197,6 @@ export function callEachNode(node: CallEachNode, ctx: StepContext): NodeAction {
 			step.record(null, { type: "item-end", itemId, state: itemState, reason });
 			changed();
 		};
-		/**
-		 * Back to this node for the next element, with the cursor checkpointed
-		 * (the list and the element's result are in the log) and the visit
-		 * committed while the step stays open (`commitVisit`). `pending` is
-		 * cleared as `route()` does: a resume through the park node set it,
-		 * and the next entry must not read it again.
-		 */
 		const next = (index: number) => {
 			step.leaveOpen();
 			const cursor: Loop = { index };
@@ -279,7 +220,6 @@ export function callEachNode(node: CallEachNode, ctx: StepContext): NodeAction {
 		const { each } = node;
 		const as = each.as ?? "item";
 		const haltOn = each.haltOn ?? ["halt"];
-		// A run folder has no git, so no item branches: the items share it (ADR 22).
 		const perItem =
 			(each.branch ?? "per-item") === "per-item" && !runState.runFolder;
 		const worktree = step.worktree;
@@ -289,19 +229,14 @@ export function callEachNode(node: CallEachNode, ctx: StepContext): NodeAction {
 			(i) => i.open && i.index !== null,
 		);
 		if (open && open.index !== null) {
-			// A resume, or a re-run after a daemon death: the element goes on.
 			element = {
 				facts: open.facts,
 				index: open.index,
 				branch: open.branch,
 				baseBranch: open.baseBranch,
-				// Before flow format 2 the element was the only input.
 				inputs: open.inputs ?? { [as]: open.facts.value },
 			};
 		} else {
-			// An element of this step ended and the commit after it never
-			// landed: the cursor catches up first, so the next element runs in
-			// a super-step, and a body namespace, of its own.
 			const behind =
 				step.opened === "new"
 					? null
@@ -396,7 +331,6 @@ export function callEachNode(node: CallEachNode, ctx: StepContext): NodeAction {
 			let failure: string | null = null;
 			if (perItem) {
 				try {
-					// The worktree is on the step's Device: so is the git work.
 					const made = await step.device.itemBranch({
 						cwd: worktree,
 						name: itemBranchName(runId.slice(0, 8), facts),
@@ -458,7 +392,6 @@ export function callEachNode(node: CallEachNode, ctx: StepContext): NodeAction {
 			case "cut":
 				return cut();
 			case "paused":
-				// The step stays open: the element continues after the wait.
 				step.leaveOpen();
 				throw ended.interrupt;
 			case "stopped": {
@@ -485,7 +418,6 @@ export function callEachNode(node: CallEachNode, ctx: StepContext): NodeAction {
 			}
 			case "finished": {
 				let outputs = await bodyOutputs(ctx, body, ended);
-				// A failed End node fails the element, as a failed body does.
 				if (ended.result === "failed") {
 					await endItem(
 						element.facts.id,
@@ -495,7 +427,6 @@ export function callEachNode(node: CallEachNode, ctx: StepContext): NodeAction {
 					);
 					return next(element.index);
 				}
-				// So does an output that does not fit a type a person gave it (Q42).
 				const typed = await typedOutputs(
 					ctx,
 					step,
@@ -524,7 +455,6 @@ export function callEachNode(node: CallEachNode, ctx: StepContext): NodeAction {
 	};
 }
 
-/** One element the node runs: what `ItemStarted` recorded. */
 type Element = {
 	facts: ItemFacts;
 	index: number;
@@ -533,13 +463,10 @@ type Element = {
 	inputs: InputValues;
 };
 
-/** Why the loop stops and the run parks: the sentence and its code. */
 type Stop = { reason: string | null; endReason: RunEndReason };
 
-/** A person stopped the run: no sentence. */
 const PERSON_STOP: Stop = { reason: null, endReason: "stopped_by_person" };
 
-/** Why the loop must stop before the next element, or null. */
 function stopBeforeNext(
 	ctx: StepContext,
 	stopAt: number | null,

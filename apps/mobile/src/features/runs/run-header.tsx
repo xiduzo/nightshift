@@ -4,12 +4,6 @@ import type { RunHeaderProps } from "./run-header-types";
 
 const DESTRUCTIVE = "#dc2626";
 
-/**
- * iOS: the run's main action is a system button on the right of the
- * header (Stop in red), next to a ⋯ menu with the rarer actions. The run
- * is pushed over the tabs, so the bottom toolbar holds its other views.
- * Android has its own file (`run-header.android.tsx`).
- */
 export function RunHeader({ primary, menu, views }: RunHeaderProps) {
 	return (
 		<>
@@ -43,7 +37,6 @@ export function RunHeader({ primary, menu, views }: RunHeaderProps) {
 			</Stack.Toolbar>
 			{views.length > 0 ? (
 				<Stack.Toolbar>
-					{/* The toolbar reads its items as direct children: no Fragments. */}
 					{views.flatMap((item, index) => [
 						...(index > 0
 							? [<Stack.Toolbar.Spacer key={`${item.key}-gap`} />]

@@ -6,10 +6,6 @@ export type ReadProjectFlowsPorts = {
 	projects: ProjectSpaces;
 };
 
-/**
- * Every flow of the project by name, as it is stored, with its Flow
- * revision. Refuses (`not-found`) a Project this Replica does not have.
- */
 export const readProjectFlows =
 	(ports: ReadProjectFlowsPorts) =>
 	async (request: { projectId: string }): Promise<FlowSources> => {

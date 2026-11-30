@@ -8,13 +8,6 @@ import { authSpaceMembers } from "./auth-space-members";
 import { inMemorySpaceMembers } from "./in-memory-space-members";
 import { spaceMembersContract } from "./space-members.contract";
 
-/**
- * The contract of `SpaceMembers`, on both adapters. The real side runs on
- * libsql in memory: a migrated database with two Spaces, and their Space
- * documents, opened before any Member joins. So a `member` row a test
- * writes stays out of the document's mirror, and the doors can differ.
- */
-
 spaceMembersContract("in memory", async () => {
 	const members = inMemorySpaceMembers();
 	return {
@@ -65,7 +58,6 @@ spaceMembersContract("over @nightshift/auth, on libsql in memory", async () => {
 				});
 			}
 			if (where.includes("document")) {
-				// What the mirror of the Space's Members holds, as a Host sent it.
 				const document = await documents.open(spaceId);
 				document.members.set(personId, { name: personId, role });
 			}

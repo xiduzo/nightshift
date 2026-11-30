@@ -9,12 +9,6 @@ import type { Reach } from "./reach";
 import type { PeerEngine } from "./wire-peers-engine";
 import type { SecretsOfDevices } from "./wire-secrets";
 
-/**
- * The Host block of the devices runtime (`startDevices`): this computer
- * as a Host, the Host of run history, and the Devices page it serves.
- */
-
-/** This computer as a Host: pairing, Device keys, presence. */
 export function wireHost(
 	deps: Pick<DevicesDeps, "auth" | "db" | "settings" | "self" | "disconnect">,
 	engine: PeerEngine,
@@ -38,7 +32,6 @@ export function wireHost(
 	});
 }
 
-/** This computer as the Host of run history: what paired Devices pull, push and archive. */
 export function wireHostExchange(
 	deps: Pick<DevicesDeps, "db" | "self" | "ownerId">,
 	engine: PeerEngine,
@@ -54,7 +47,6 @@ export function wireHostExchange(
 	});
 }
 
-/** The Devices page: this computer as a Host, its Links, its secrets, its identity. */
 export function wireDevices(
 	deps: Pick<DevicesDeps, "db" | "settings" | "self">,
 	engine: PeerEngine,

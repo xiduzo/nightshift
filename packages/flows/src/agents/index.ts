@@ -1,6 +1,3 @@
-/**
- * Agent Profiles, Model Profiles, and the built-in harnesses a person sees.
- */
 export {
 	HARNESS_CATALOG,
 	type HarnessCatalogEntry,

@@ -16,40 +16,29 @@ import { flowNotFound, foreignFlow } from "../../domain/flow-save";
 import { nodeWithShape, outputsWithTypes } from "../../domain/inferred";
 import type { FlowNotice } from "../../domain/notices";
 
-/** One flow of the twin's document. */
 type StoredFlow = {
 	flowId: string;
 	name: string;
 	json: Record<string, unknown>;
 };
 
-/** The twin's flow document of one Project. */
 type StoredDocument = {
 	flows: StoredFlow[];
 	revisions: Map<string, FlowRevision[]>;
 	schedules: Schedule[];
 	notices: FlowNotice[];
 	merged: Set<string>;
-	/** The notices that were added once (`note`). */
 	marks: Set<string>;
 };
 
-/** The in-memory `FlowStore`, with what a test sets and reads. */
 export type InMemoryFlowStore = FlowStore & {
-	/** Gives a Project a document. */
 	seed(projectId: string, notices?: FlowNotice[]): void;
-	/** Makes the stored flow of that name one of the format before this one. */
 	putOlder(projectId: string, name: string): void;
-	/** Every Project read, in order. */
 	reads: string[];
 };
 
-/** As JSON: without `undefined` fields, and shared with nothing. */
 const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
-/**
- * The flows of each Project in memory. Ids count up from 1 (`flow-1`, `revision-1`, `notice-1`).
- */
 export function inMemoryFlowStore(): InMemoryFlowStore {
 	const documents = new Map<string, StoredDocument>();
 	let notes = 0;
@@ -96,7 +85,6 @@ export function inMemoryFlowStore(): InMemoryFlowStore {
 		document.revisions.set(flowId, list);
 	}
 
-	/** The flow of that name, of this format, or null. */
 	const current = (document: StoredDocument, name: string) => {
 		const flow = document.flows.find((candidate) => candidate.name === name);
 		return flow && flow.json.version === FLOW_VERSION ? flow : null;

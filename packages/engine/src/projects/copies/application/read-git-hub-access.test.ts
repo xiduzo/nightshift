@@ -26,7 +26,6 @@ describe("readGitHubAccess", () => {
 
 test("only the owner of this computer may, and nothing happens before the check", async () => {
 	const computerAccess = inMemoryComputer();
-	// The other ports are not there: a use of one before the check fails.
 	const act = readGitHubAccess({ computerAccess } as never);
 	expect(await computerAccess.whoMay((actor) => act(actor))).toEqual(
 		ONLY_THE_OWNER,

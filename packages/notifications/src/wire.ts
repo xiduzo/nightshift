@@ -23,53 +23,30 @@ import {
 	wireTargets,
 } from "./notifications";
 
-/**
- * The notifications of one daemon, wired: the stores on the database, the
- * notifier on the run events, and what the API's procedures call. The
- * daemon makes one per engine and keeps the in-app channel across
- * `bun --hot` reloads, so an open stream outlives a reload.
- */
-
 export type NotificationsOptions = {
 	db: Database;
-	/** Better Auth: session end and live checks for push targets. */
 	auth: Auth;
 	events: RunEventSource;
-	/** Whether this daemon sends the pushes of the Space (`oneSenderPerSpace`). */
 	sendsFor(spaceId: string): Promise<boolean>;
 	inApp: InAppChannel;
-	/** The push channels this daemon has. Default: none, the in-app stream only. `stop` stops them too. */
 	push?: PushChannels;
-	/**
-	 * Web Push from this daemon, with the VAPID keys it keeps (made once).
-	 * `subject`: an `https:` URL or a `mailto:` address that push services
-	 * may contact. Without it, browsers get no pushes from this daemon.
-	 */
 	webPush?: {
 		subject: string;
 		sender?: WebPushSender;
-		/** Makes a new VAPID key pair. Default: `web-push`'s. */
 		generateKeys?: () => VapidKeys;
 	};
 	now?: () => number;
 	tickMs?: number;
-	/** The time zone of a Person without settings. Default: this computer's. */
 	timeZone?: string;
 };
 
 export type Notifications = {
-	/**
-	 * The Person's in-app stream: every event of every Space they are in,
-	 * until `signal` aborts. `here`: the screen is on this computer.
-	 * `phone`: the phone app, which counts as closed once it leaves the front.
-	 */
 	watch(
 		personId: string,
 		signal: AbortSignal,
 		options?: WatchOptions,
 	): AsyncGenerator<InAppItem>;
 	settings: {
-		/** The settings of the Person who asks. */
 		get(actor: PersonActor): Promise<NotificationSettings>;
 		save(
 			actor: PersonActor,
@@ -77,67 +54,31 @@ export type Notifications = {
 		): Promise<NotificationSettings>;
 	};
 	targets: {
-		/** The screens of the Person who asks. */
 		list(actor: PersonActor): Promise<PushTargetView[]>;
-		/** Registers a screen of the Person who asks. */
 		register(
 			actor: PersonActor,
 			input: RegisterTarget,
 			sessionId?: string | null,
 		): Promise<PushTargetView>;
-		/** Registers this computer's desktop app, as a screen of its owner. Night Shift asks. */
 		registerDesktop(
 			ownerId: string,
 			input: RegisterTarget,
 		): Promise<PushTargetView>;
-		/** The kinds of screens a Person has. Night Shift asks, to count its use. */
 		kindsOf(personId: string): Promise<{ kind: PushTargetView["kind"] }[]>;
-		/**
-		 * Removes a screen of the Person who asks. A phone is also signed out:
-		 * its session ends. Null when the Person has no target of that id.
-		 */
 		remove(actor: PersonActor, id: string): Promise<PushTargetView | null>;
 	};
 	webPush: {
-		/** The public VAPID key a browser subscribes with. Null: this daemon sends no Web Push. */
 		publicKey(): Promise<string | null>;
 	};
-	/**
-	 * Tells the open screens of every Member of the Space that a run
-	 * changed without an event of its own: an answer, a stop or a resume is
-	 * on its way to the Device that walks it, or that Device applied or
-	 * refused it. Quiet: no push. A screen reads the run and its Gate again.
-	 * A Gate with an answer on its way closes everywhere: its in-app item
-	 * and its pushes are withdrawn, as if it closed.
-	 */
 	runChanged(spaceId: string, runId: string): Promise<void>;
-	/**
-	 * Tells the open screens of every Member of the Space that a project's
-	 * schedules changed without a run (a pause tonight). Quiet: no push.
-	 */
 	schedulesChanged(spaceId: string, projectId: string): Promise<void>;
-	/**
-	 * Tells the open screens of the Space's Members that the learnings that
-	 * wait in a project changed: a step proposed some, or a person kept or
-	 * deleted some, on any Device of the Space. Quiet: no push. A push says
-	 * what waits, and the Gate that reviews them already does.
-	 */
 	learningsChanged(spaceId: string, projectId: string): Promise<void>;
-	/**
-	 * Tells the open screens of the Space's Members that its projects
-	 * changed: its Host added, renamed or removed one. Quiet: no push.
-	 */
 	projectsChanged(spaceId: string): Promise<void>;
-	/**
-	 * Tells open screens that a synced document was written. The Members of
-	 * `spaceId`, or `personId` for this computer's own document. Quiet: no push.
-	 */
 	documentChanged(change: {
 		name: string;
 		spaceId?: string;
 		personId?: string;
 	}): Promise<void>;
-	/** Reads the open Gates, then listens to the run events. */
 	start(): Promise<void>;
 	stop(): void;
 };
@@ -174,10 +115,6 @@ export function createNotifications(
 			...(options.webPush.sender ? { sender: options.webPush.sender } : {}),
 		});
 	}
-	/**
-	 * Who may see the runs of a Space: its Members, in every role. A viewer
-	 * sees a Gate too, without its options.
-	 */
 	const audience = async (spaceId: string) =>
 		(await spaces.members.listRoster({ spaceId })).map((member) => member.id);
 	const notifier = wireNotifier({
@@ -279,7 +216,6 @@ export function createNotifications(
 	};
 }
 
-/** The engine's run events, missed schedules, open Gates and flows that turn severe. */
 export function engineRunEvents(
 	engine: Pick<
 		Engine,

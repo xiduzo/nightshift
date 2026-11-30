@@ -61,29 +61,6 @@ import {
 	useSetupEnd,
 } from "./use-agent-setup";
 
-/**
- * The guided setup of an agent on this computer (ADR 25): choose Claude
- * Code or Codex, install it after a question, sign in in the browser.
- * Night Shift then adds the agent with a profile, and the profile opens.
- * Then, while no decider was chosen, the decider step (Q22): Local or
- * TypeSafe Jev, or Skip.
- *
- * On Home it is one path of four steps (`setup-path.ts`): connect an
- * agent, choose a model that decides, check that Night Shift's agents
- * answer, add a project. A line on top shows the steps and which are done.
- */
-
-/**
- * The setup dialog. `harness` picks the agent it opens on, `start` the
- * step: the decider opens the choice of a decider at once. It follows a
- * job that runs, also while it is closed. When the agent is ready, it
- * offers the decider step, or closes. Then the new profile opens, unless
- * `openProfile` is false: Home keeps its Get started card in view.
- *
- * With `onAddProject` it is the whole path of four steps: after each step
- * it opens the next one that is still open, and the last step calls
- * `onAddProject`. A step that is skipped stays open for later.
- */
 export function AgentSetupDialog({
 	open,
 	onOpenChange,
@@ -97,7 +74,6 @@ export function AgentSetupDialog({
 	harness?: HarnessRowName;
 	start?: SetupPhase;
 	openProfile?: boolean;
-	/** Opens the form of a new project. Given: the dialog is the path of four steps. */
 	onAddProject?: () => void;
 }) {
 	const guided = onAddProject !== undefined;
@@ -106,14 +82,11 @@ export function AgentSetupDialog({
 	const decider = useDeciderSetupStatus();
 	const navigate = useNavigate();
 	const [phase, setPhase] = useState<SetupPhase>(start);
-	// Each time the dialog opens, it starts on the step it was asked for.
 	const [wasOpen, setWasOpen] = useState(open);
 	if (open !== wasOpen) {
 		setWasOpen(open);
 		if (open) setPhase(start);
 	}
-	// The profile of an agent that became ready. It opens when the decider
-	// step closes: opening it at once would leave this page, and the dialog.
 	const [profile, setProfile] = useState<string | null>(null);
 	const showProfile = (id: string) => {
 		if (!openProfile) return;
@@ -137,7 +110,6 @@ export function AgentSetupDialog({
 		if (next) onOpenChange(true);
 		else close();
 	};
-	/** Opens the next step that is still open after `after`, or closes. */
 	const advance = (after: SetupPhase, now: PathDone = done) => {
 		const next = nextPhase(after, now);
 		if (next === null) close();
@@ -145,7 +117,6 @@ export function AgentSetupDialog({
 	};
 	useSetupEnd(status.data, (ready) => {
 		if (open && guided) {
-			// Without the decider's status, its step cannot show: the check is next.
 			advance("agent", {
 				...done,
 				agent: true,
@@ -167,8 +138,6 @@ export function AgentSetupDialog({
 		if (guided) advance("decider", { ...done, decider: true });
 		else close();
 	};
-	// The step the dialog shows. Without the decider's status, the agent's
-	// step shows. Only the path has a check and a project step.
 	const shown: SetupPhase =
 		phase === "decider"
 			? decider.data
@@ -218,7 +187,6 @@ export function AgentSetupDialog({
 	);
 }
 
-/** The line on top of the path: its four steps, which are done, and where the person is. */
 function StepLine({ at, done }: { at: SetupPhase; done: PathDone }) {
 	return (
 		<Breadcrumb aria-label={stepLine(at)} className="pr-8">
@@ -249,13 +217,11 @@ function StepLine({ at, done }: { at: SetupPhase; done: PathDone }) {
 	);
 }
 
-/** The last step of the path: a project for the flows. */
 function ProjectStep({
 	done,
 	onLater,
 	onAdd,
 }: {
-	/** There is a project already. */
 	done: boolean;
 	onLater: () => void;
 	onAdd: () => void;
@@ -286,7 +252,6 @@ function ProjectStep({
 	);
 }
 
-/** The decider step, with its actions: each puts the status it answers in the cache. */
 function DeciderBody({
 	status,
 	onCheckAgain,
@@ -297,7 +262,6 @@ function DeciderBody({
 	status: DeciderSetupStatus;
 	onCheckAgain: () => void;
 	checking: boolean;
-	/** TypeSafe Jev is ready at once: no job to follow. */
 	onChosen: (decider: string) => void;
 	onSkip: () => void;
 }) {
@@ -351,7 +315,6 @@ function DeciderBody({
 	);
 }
 
-/** The step of the picked agent: the choice, the install, or the sign-in. */
 function SetupBody({
 	status,
 	loading,

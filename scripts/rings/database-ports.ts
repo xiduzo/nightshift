@@ -1,13 +1,3 @@
-/**
- * A port of the database has one adapter, over drizzle (H7, ADR 44). A twin
- * of it is found by the port it implements, in whatever file it sits: a
- * value typed by the port that is no drizzle adapter and passes to none.
- *
- * The rule reads syntax. A value with no type of its own (an object written
- * straight in a call) is out of its reach: that needs the type checker, which
- * takes 25 seconds for the server packages.
- */
-
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 
@@ -25,13 +15,10 @@ import {
 	unwrapped,
 } from "./syntax";
 
-/** A port of the database, with the file of its types and its adapter. */
 export type DatabasePort = {
 	name: string;
 	slice: Slice;
-	/** Its `application/ports.ts`. */
 	types: string;
-	/** The file name of its adapter: `drizzle-schedule-log.ts`. */
 	adapter: string;
 };
 
@@ -41,7 +28,6 @@ const isDrizzleAdapter = (path: string) => {
 	return DRIZZLE.test(file) && !isTest(file);
 };
 
-/** The ports of the database of a slice (not of its sub-verticals): what its drizzle adapters give back. */
 export function databasePortsOf(slice: Slice): DatabasePort[] {
 	const out = join(slice.dir, "adapters", "out");
 	const types = join(slice.dir, "application", "ports.ts");
@@ -61,7 +47,6 @@ export function databasePortsOf(slice: Slice): DatabasePort[] {
 		});
 }
 
-/** The names `path` imports of the files that `wanted` takes, by their local name. */
 function importedNames(
 	path: string,
 	wanted: (file: string, name: string) => boolean,
@@ -87,18 +72,15 @@ function importedNames(
 	return found;
 }
 
-/** `file` gives the types of the port: its `ports.ts`, or a barrel above that. */
 const givesPort = (file: string, port: DatabasePort) =>
 	file === port.types ||
 	(/[\\/]index\.ts$/.test(file) &&
 		port.types.startsWith(dirname(file) + sep)) ||
 	file === `@nightshift/${port.slice.pkg}`;
 
-/** A type made of its first argument: the value has the members of that. */
 const OF_ITS_ARGUMENT =
 	/^(?:Awaited|Omit|Partial|Pick|Promise|Readonly|Required|ReturnType)$/;
 
-/** The value is typed by one of `names`: a port, or an adapter whose `typeof` it has. */
 function typedBy(
 	type: ts.Node | undefined,
 	names: ReadonlyMap<string, DatabasePort>,
@@ -126,7 +108,6 @@ function typedBy(
 	return names.get(name);
 }
 
-/** What a function gives back: its expression body, and its own `return`s. */
 function resultsOf({ body }: { body?: ts.Node }): ts.Expression[] {
 	if (!body) return [];
 	if (!ts.isBlock(body)) return [body as ts.Expression];
@@ -146,7 +127,6 @@ const isFunction = (node: ts.Node): node is FunctionNode =>
 	ts.isFunctionExpression(node) ||
 	ts.isArrowFunction(node);
 
-/** The declaration of `name` that `from` sees, in its own file. */
 function declarationOf(
 	name: string,
 	from: ts.Node,
@@ -166,7 +146,6 @@ function declarationOf(
 
 type Made = ts.ObjectLiteralExpression | ts.ClassLikeDeclaration;
 
-/** The objects an expression gives, as far as its own file says: written there, by name, or by a call of a function there. */
 function madeBy(value: ts.Node, seen = new Set<ts.Node>()): Made[] {
 	if (seen.has(value)) return [];
 	seen.add(value);
@@ -185,7 +164,6 @@ function madeBy(value: ts.Node, seen = new Set<ts.Node>()): Made[] {
 	return declaration.initializer ? by(declaration.initializer) : [];
 }
 
-/** Each object of a file that a type of it names, with that type. */
 function typedObjects(tree: ts.SourceFile): { made: Made; type: ts.Node }[] {
 	const found: { made: Made; type: ts.Node }[] = [];
 	const add = (type: ts.Node | undefined, value: ts.Node | undefined) => {
@@ -218,10 +196,6 @@ function typedObjects(tree: ts.SourceFile): { made: Made; type: ts.Node }[] {
 	return found;
 }
 
-/**
- * The names of a file that reach a drizzle adapter: an import of one or of a
- * `test-support.ts`, a parameter typed by the port, and what is made of those.
- */
 function realNames(
 	tree: ts.SourceFile,
 	isPort: (type: ts.Node | undefined) => boolean,
@@ -252,7 +226,6 @@ function realNames(
 	return real;
 }
 
-/** `node` names one of `real`: not as a member of another thing. */
 function names(node: ts.Node, real: ReadonlySet<string>): boolean {
 	let found = false;
 	eachNode(node, (inner) => {
@@ -270,7 +243,6 @@ function names(node: ts.Node, real: ReadonlySet<string>): boolean {
 	return found;
 }
 
-/** The object passes to a drizzle adapter: it extends one, spreads a thing that is no object of this file, or each member names one. */
 function passes(made: Made, real: ReadonlySet<string>): boolean {
 	if (ts.isClassLike(made))
 		return (
@@ -294,10 +266,6 @@ function passes(made: Made, real: ReadonlySet<string>): boolean {
 	);
 }
 
-/**
- * The twins of `ports` in `files`, as messages: a value typed by a port of
- * the database that is no drizzle adapter, and passes to none.
- */
 export function databaseTwins(
 	root: string,
 	ports: readonly DatabasePort[],
@@ -309,7 +277,6 @@ export function databaseTwins(
 	);
 	for (const path of files) {
 		if (isDrizzleAdapter(path)) continue;
-		// A parse of every file costs seconds: few name a port.
 		if (!anyPort.test(readFileSync(path, "utf8"))) continue;
 		const named = new Map<string, DatabasePort>();
 		const found = new Map<string, DatabasePort>();
@@ -350,7 +317,6 @@ export function databaseTwins(
 	return problems;
 }
 
-/** The contract suites in `adapters/out/` that have the name of a port of the database or import its type, as messages. */
 export function databaseSuites(
 	root: string,
 	ports: readonly DatabasePort[],

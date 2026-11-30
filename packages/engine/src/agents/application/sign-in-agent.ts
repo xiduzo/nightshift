@@ -43,10 +43,6 @@ export type SignInAgentPorts = {
 	jobs: AgentJobs;
 };
 
-/**
- * Checks the sign-in, and starts the CLI's own sign-in when it is needed.
- * Only the owner of this computer may (`computerAccess.openComputer`).
- */
 export const signInAgent =
 	(ports: SignInAgentPorts) =>
 	(

@@ -7,9 +7,6 @@ import { createNoteStates, type NoteToCompare } from "../domain/close-notes";
 import type { MeaningEmbeddings } from "../domain/meaning";
 import { findCloseNotes } from "./find-close-notes";
 
-/** The use case findCloseNotes, on in-memory adapters. */
-
-/** Car and vehicle are one thing, kitten another. */
 const embeddings: MeaningEmbeddings & { calls: number } = {
 	calls: 0,
 	async embedDocuments(texts) {
@@ -40,7 +37,6 @@ const NOTES: NoteToCompare[] = [
 	{ id: "c.md", text: "A kitten sleeps.", kept: false },
 ];
 
-/** Reads the notes until their vectors came in the background. */
 async function prepared(find: ReturnType<typeof findCloseNotes>) {
 	let told!: () => void;
 	const came = new Promise<void>((resolve) => {
@@ -78,7 +74,6 @@ describe("findCloseNotes", () => {
 	test("embeds the notes in the background, then shows each note the close ones", async () => {
 		const t = notesPorts();
 		t.meaning.set(fakeMeaning({ embeddings, closeNotesAt: 0.9 }));
-		// The first read has no vectors yet: nothing is close.
 		expect(await prepared(t.find)).toEqual([[], [], []]);
 		const close = await t.find({
 			projectId: "p1",

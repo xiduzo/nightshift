@@ -3,10 +3,6 @@ import { join } from "node:path";
 
 const quote = (value: string) => `'${value.replace(/'/g, `'\\''`)}'`;
 
-/**
- * Write an executable wrapper `<dir>/<name>` that runs one fixture script
- * with Bun and the given environment. Returns its path.
- */
 export async function fakeBin(
 	dir: string,
 	name: string,

@@ -1,12 +1,7 @@
-/**
- * The task of a suggestion for a node's outcomes: a Decision's options, or
- * an Agent's own outcomes. Its context is the edges that leave the node.
- */
 import { type Flow, type FlowNode, nodeOutcomes } from "@nightshift/flows";
 import { nodesReading } from "./flow-text";
 import { json, type KindPrompt, quoted } from "./kind";
 
-/** The edges that leave `node`: each outcome and where it goes. */
 function outgoing(flow: Flow, node: FlowNode): string[] {
 	const edges = flow.edges.filter((edge) => edge.from === node.id);
 	if (edges.length === 0) return ["No edge leaves this node yet."];
@@ -19,7 +14,6 @@ function outgoing(flow: Flow, node: FlowNode): string[] {
 	});
 }
 
-/** The other nodes whose templates or rules read `{{<id>.outcome}}`. */
 function outcomeReaders(flow: Flow, nodeId: string): string[] {
 	return nodesReading(
 		flow,

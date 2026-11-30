@@ -47,20 +47,13 @@ import {
 import { type EndOf, type RouteBook, routeOf } from "./route-cache";
 
 export type OutcomeEdgeData = {
-	/** One per edge of the flow this drawn edge carries, in handle order. */
 	segments: EdgeSegment[];
-	/** The segment that is selected, when the drawn edge is. */
 	selectedSegment?: string;
-	/** The route the last "Lay out" found, while its nodes stay put. */
 	route?: EdgeRoute;
 };
 
 export type FlowCanvasEdge = Edge<OutcomeEdgeData, "outcome">;
 
-/**
- * The drawn edges of a flow: one per node pair (`groups`), with its route
- * when the book has one that still holds.
- */
 export function canvasEdges(
 	flow: Pick<Flow, "nodes" | "edges">,
 	groups: readonly EdgeGroup[],
@@ -74,17 +67,11 @@ export function canvasEdges(
 		changes,
 	}: {
 		routes?: RouteBook;
-		/** Ids of edges with an error. */
 		errors?: ReadonlySet<string>;
-		/** Run view only: how often the run took each edge, by edge id. */
 		traversals?: Readonly<Record<string, number>>;
-		/** The id of the selected edge of the flow. */
 		selected?: string;
-		/** Where each folded Section's box is, by its canvas id. */
 		boxes?: ReadonlyMap<string, Point>;
-		/** What each node is drawn as: itself, or its folded Section's box. */
 		endOf?: EndOf;
-		/** A proposed change on view: the new and removed edges, by edge id. */
 		changes?: ReadonlyMap<string, "added" | "removed">;
 	} = {},
 ): FlowCanvasEdge[] {
@@ -114,22 +101,16 @@ export function canvasEdges(
 			data: {
 				segments,
 				selectedSegment,
-				// Routes are kept per node pair, with what each end was drawn as.
 				route: routeOf(routes, group.routedAs ?? group, at, endOf),
 			},
 		};
 	});
 }
 
-/** The handle an edge leaves from: its outcome's, or a folded Section's exit. */
 function handleOf(segment: EdgeSegment): string {
 	return segment.handle ?? segment.outcome;
 }
 
-/**
- * The segments that lead a drawn edge: the ones a run took, else the selected
- * one. The line leaves from the first one's handle and takes their colour.
- */
 function leadSegments(
 	segments: readonly EdgeSegment[],
 	selected: string | undefined,
@@ -139,17 +120,14 @@ function leadSegments(
 	return segments.filter((segment) => segment.id === selected);
 }
 
-/** Lets an edge label select one edge of the flow. Absent in read-only canvases. */
 export const SelectEdgeContext = createContext<((id: string) => void) | null>(
 	null,
 );
 
-/** An edge whose outcomes have different colours draws in this one. */
 const MIXED_COLOR = "var(--muted-foreground)";
 
 const markerId = (color: OutcomeColor | "mixed") => `ns-arrow-${color}`;
 
-/** Arrowheads, one per outcome colour. Render once inside each canvas. */
 export function OutcomeMarkers() {
 	return (
 		<svg className="absolute size-0" aria-hidden="true">
@@ -182,15 +160,10 @@ export function OutcomeMarkers() {
 	);
 }
 
-/** How far an edge runs out of its handle before it turns. */
 const STEP_OFFSET = 28;
 
 const NO_STEMS: (Point | null)[] = [];
 
-/**
- * Where the handles of an edge's other outcomes are: a drawn edge that
- * carries several outcomes starts at the first handle and joins the others.
- */
 function useStemStarts(source: string, handles: string[]): (Point | null)[] {
 	const key = handles.join("\u0000");
 	return useStore(
@@ -204,7 +177,6 @@ function useStemStarts(source: string, handles: string[]): (Point | null)[] {
 				const { x, y } = node.internals.positionAbsolute;
 				return rest.map((id) => {
 					const handle = bounds.find((bound) => bound.id === id);
-					// As React Flow ends an edge on a handle on the right.
 					return handle
 						? {
 								x: x + handle.x + handle.width,
@@ -231,7 +203,6 @@ function samePoints(a: (Point | null)[], b: (Point | null)[]): boolean {
 	);
 }
 
-/** Hovered, with a short grace so the pointer can move onto the label. */
 function useHover() {
 	const [hovered, setHovered] = useState(false);
 	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -272,7 +243,6 @@ function stepPaths(
 	targetPosition: Position,
 	stems: (Point | null)[],
 ): Paths {
-	// Every outcome turns at the same x, so they share one vertical run.
 	const centerX = (source.x + target.x) / 2;
 	const step = (from: Point) =>
 		getSmoothStepPath({
@@ -309,7 +279,6 @@ const OutcomeEdge = memo(function OutcomeEdge({
 	const selectEdge = useContext(SelectEdgeContext);
 	const segments = data?.segments ?? [];
 	const lead = leadSegments(segments, data?.selectedSegment);
-	// The line leaves from the lead's handle, the others join it.
 	const main = lead[0] ?? segments[0];
 	const others = segments.filter((segment) => segment !== main);
 	const stemStarts = useStemStarts(
@@ -328,8 +297,6 @@ const OutcomeEdge = memo(function OutcomeEdge({
 		? routedPaths(data.route, from, to, stemStarts)
 		: stepPaths(from, to, sourcePosition, targetPosition, stemStarts);
 
-	// In a run, the label names only the outcomes it took. At rest it names
-	// only what the node's rows do not show.
 	const taken = segments.some((segment) => (segment.traversals ?? 0) > 0);
 	const open = hover.hovered || Boolean(selected);
 	const shown = (taken ? lead : segments).filter(
@@ -343,8 +310,6 @@ const OutcomeEdge = memo(function OutcomeEdge({
 		);
 		return colors.size === 1 ? [...colors][0] : undefined;
 	};
-	// Each line keeps the colour of the whole edge, but a lead outcome (the
-	// selected one, or one a run took) draws in its own.
 	const single = colorOf(segments);
 	const toneOf = (segment: EdgeSegment | undefined) =>
 		segment && lead.includes(segment) ? colorOf([segment]) : single;
@@ -358,11 +323,9 @@ const OutcomeEdge = memo(function OutcomeEdge({
 		: MIXED_COLOR;
 	const untaken = (segment: EdgeSegment) => segment.traversals === 0;
 	const hasError = segments.some((segment) => segment.hasError);
-	// A proposed change on view: new edges in the success colour, removed ones faded.
 	const added = segments.some((segment) => segment.change === "added");
 	const removed = (segment: EdgeSegment) => segment.change === "removed";
 	const merged = shown.length > 1;
-	// Many outcomes stack, one per row, so the label stays narrow.
 	const stacked = shown.length > 2;
 	const only = shown[0] ?? first;
 	const showLabel = shown.length > 0;
@@ -422,8 +385,6 @@ const OutcomeEdge = memo(function OutcomeEdge({
 						onPointerLeave={hover.leave}
 						className={cn(
 							"nodrag nopan pointer-events-auto absolute h-5 bg-card font-mono text-[11px] shadow-xs disabled:cursor-default",
-							// The layout makes room only for a label at rest: a label that
-							// opens on hover or selection lies over the nodes, even a selected one.
 							open && "z-[1001]",
 							stacked && "h-auto flex-col items-start gap-0.5 rounded-md py-1",
 							!merged && outcomeStyle(only.outcome, only.color).text,

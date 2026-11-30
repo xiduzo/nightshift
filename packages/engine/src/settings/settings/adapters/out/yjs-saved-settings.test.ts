@@ -4,16 +4,8 @@ import { SETTING_KEYS, type SettingsPatch } from "../../domain/setting-defs";
 import { planSettingsSave } from "../../domain/settings-patch";
 import { yjsSavedSettings } from "./yjs-saved-settings";
 
-/**
- * A save is one change of the document: what to forget, then what to
- * save. Before, one loop saved and forgot in the order of the settings.
- * A forget writes no item, so both give the same bytes: a Device of
- * either version reads the same document.
- */
-
 const CLIENT = 7;
 
-/** A document with some saved values, as the same client wrote them. */
 function documentWithValues(): Y.Doc {
 	const doc = new Y.Doc();
 	doc.clientID = CLIENT;
@@ -26,7 +18,6 @@ function documentWithValues(): Y.Doc {
 	return doc;
 }
 
-/** The save of the version before: one loop over the settings, in their order. */
 function interleavedSave(doc: Y.Doc, patch: Record<string, unknown>) {
 	doc.transact(() => {
 		const settings = doc.getMap("settings");

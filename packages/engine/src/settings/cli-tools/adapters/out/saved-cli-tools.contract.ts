@@ -2,10 +2,8 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { SavedCliTools } from "../../application/ports";
 import type { CliToolEntry } from "../../domain/cli-tool";
 
-/** One store to test: what an adapter of `SavedCliTools` gives the suite. */
 export type SavedCliToolsUnderTest = {
 	saved: SavedCliTools;
-	/** Puts a raw entry in, as an older version or another computer wrote it. */
 	put(name: string, value: unknown): Promise<void>;
 	close(): Promise<void>;
 };
@@ -18,11 +16,6 @@ const gh: CliToolEntry = {
 	updatedAt: 1000,
 };
 
-/**
- * What every adapter of `SavedCliTools` does.
- * `saved-cli-tools.contract.test.ts` runs it on the in-memory adapter and
- * on the one over the Device document.
- */
 export function savedCliToolsContract(
 	name: string,
 	open: () => Promise<SavedCliToolsUnderTest>,

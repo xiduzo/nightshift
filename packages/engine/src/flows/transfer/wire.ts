@@ -8,19 +8,11 @@ import { mergeFlows } from "./application/merge-flows";
 import { planFlowMerge } from "./application/plan-flow-merge";
 import type { Clock, FlowUsage, SpaceProjects } from "./application/ports";
 
-/** The moves of flows into and between projects, each use case bound to its ports. */
 export type FlowTransfer = ReturnType<typeof wireTransfer>;
 
-/**
- * The moves of flows: a Person's export, import, import of the starters
- * and copy into another project, each after the check that the project
- * is in the Space, and the merge of one Project's flows into another's
- * (the merge of Personal).
- */
 export function wireTransfer(deps: {
 	access: Pick<Access, "openSpace">;
 	clock: Clock;
-	/** The merge of the flow documents. */
 	merges: FlowMerges;
 	projects: SpaceProjects;
 	flows: Pick<ProjectFlows, "flows" | "save">;

@@ -1,9 +1,3 @@
-/**
- * Search by meaning: its model, when it runs, and the Ollama that does
- * it. Each is a row with the agent picker, and a pick saves at once.
- * This is the one place of these settings.
- */
-
 import { Button } from "@nightshift/ui/components/button";
 import {
 	Dialog,
@@ -54,14 +48,12 @@ import {
 } from "./answers-table";
 import { ollamaModes, SHORTLIST, useOllamaStatus } from "./meaning-search";
 
-/** The settings of the Search table. */
 export const SEARCH_KEYS = [
 	"ollama",
 	"embeddingModel",
 	"ollamaAddress",
 ] as const satisfies readonly SettingKey[];
 
-/** The models that search by meaning: the ones that work well, and the ones Ollama has. */
 function useSearchOptions(current: string): ModelOption[] {
 	const models = useQuery({
 		...ollamaQueries.models(),
@@ -99,11 +91,6 @@ function isHttpAddress(value: string): boolean {
 	}
 }
 
-/**
- * When Night Shift searches by meaning, and which Ollama does it: a second
- * menu, like the effort of an agent. The settings are `ollama` and
- * `ollamaAddress`. An empty address is the Ollama on this computer.
- */
 function SearchRunsOn({ data }: { data: SettingsView }) {
 	const id = useId();
 	const saveNow = useSaveNow();
@@ -251,10 +238,6 @@ function SearchRunsOn({ data }: { data: SettingsView }) {
 	);
 }
 
-/**
- * The headers Night Shift sends to an Ollama on another computer, for a
- * proxy that asks for a key. A value names a secret as `${NAME}`.
- */
 function OllamaHeadersDialog({
 	saved,
 	onClose,
@@ -325,7 +308,6 @@ function OllamaHeadersDialog({
 	);
 }
 
-/** How search by meaning is now: off, ready, or what its Ollama lacks. */
 function SearchState({ data }: { data: SettingsView }) {
 	const status = useOllamaStatus();
 	const pull = useMutation(
@@ -401,7 +383,6 @@ function SearchState({ data }: { data: SettingsView }) {
 	return <State problem={null} />;
 }
 
-/** Meaning search: its model, when it runs, and which Ollama does it. */
 export function SearchTable({
 	data,
 	agentPicker,
@@ -459,7 +440,6 @@ export function SearchTable({
 	);
 }
 
-/** A model for search that the list does not hold: Ollama takes any embedding model it can download. */
 function OtherSearchModelDialog({
 	initial,
 	onClose,

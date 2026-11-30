@@ -10,7 +10,6 @@ import { scheduleName, scheduleWhen } from "./words";
 const HOUR = 60 * 60 * 1000;
 const NOW = 1_000 * HOUR;
 
-/** A cron schedule that is on. Its other fields do not matter here. */
 const schedule = (
 	id: string,
 	fields: Partial<ScheduleSummary> = {},
@@ -129,7 +128,6 @@ describe("nudgeProblem", () => {
 	});
 
 	test("an older Host's answer on the wire is an outdated Host", async () => {
-		// Hono's own answer when no route matches: a plain 404, no oRPC error.
 		const client = createApiClient({
 			baseUrl: "http://localhost:3000",
 			fetch: async () =>

@@ -1,8 +1,3 @@
-// The words of "Make subflow from section": one title and one description
-// for each change and each blocker that `planSubflowFromSection` in
-// @nightshift/flows returns. The planner decides; this file only words it.
-// Every switch is exhaustive: a new code fails the type check here.
-
 import type {
 	Flow,
 	SubflowBlocker,
@@ -18,17 +13,14 @@ import {
 
 export type SubflowText = { title: string; description: string };
 
-/** What the words need besides the change: the flow as it is now. */
 export type SubflowCopyContext = { flow: Pick<Flow, "sections" | "edges"> };
 
-/** `a`, `a or b`, `a, b or c`: items already worded. */
 function joined(items: readonly string[], word: "and" | "or"): string {
 	const rest = [...items];
 	const last = rest.pop() ?? "";
 	return rest.length === 0 ? last : `${rest.join(", ")} ${word} ${last}`;
 }
 
-/** The verb for one subject or several: `reads` or `read`. */
 function verb(count: number, one: string, many: string): string {
 	return count === 1 ? one : many;
 }
@@ -56,7 +48,6 @@ function readerText(reader: SubflowReader): string {
 		: `the output "${reader.output}"`;
 }
 
-/** `from "a" to "b"`, or the edge's id when the flow no longer has it. */
 function edgeText(flow: Pick<Flow, "edges">, id: string): string {
 	const edge = flow.edges.find((candidate) => candidate.id === id);
 	return edge ? `from "${edge.from}" to "${edge.to}"` : `"${id}"`;
@@ -67,7 +58,6 @@ function sectionText(flow: Pick<Flow, "sections">, id: string): string {
 	return section ? sectionName(section) : `"${id}"`;
 }
 
-/** The words for one change of the plan. */
 export function subflowChangeText(
 	change: SubflowChange,
 	{ flow }: SubflowCopyContext,
@@ -177,7 +167,6 @@ export function subflowChangeText(
 	}
 }
 
-/** The words for one blocker: what keeps the change from working, and what to change. */
 export function subflowBlockerText(
 	blocker: SubflowBlocker,
 	{ flow }: SubflowCopyContext,

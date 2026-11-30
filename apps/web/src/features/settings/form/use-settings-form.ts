@@ -10,15 +10,11 @@ export type SettingKey = keyof Settings;
 export type SettingField = SettingsView["fields"][SettingKey];
 export type SettingsPatch = { [K in SettingKey]?: Settings[K] | null };
 
-/** How a draft string becomes a value, and what is wrong with it. */
 type Kind =
-	/** `optional`: empty means none (null), such as no turn limit. */
 	| { type: "int"; min: number; max: number; optional?: true }
 	| { type: "minutes" }
-	/** An amount in US dollars above 0. Empty means none (null): no budget. */
 	| { type: "dollars" }
 	| { type: "text" }
-	/** An `http://` or `https://` address. Empty means none. */
 	| { type: "address" }
 	| { type: "choice" };
 
@@ -94,27 +90,19 @@ function parseDraft(
 	}
 }
 
-/** How long a field waits after the last keystroke before it saves. */
 const SAVE_DELAY_MS = 800;
 
-/**
- * The patch that puts `keys` back as `view` has them: a saved value comes
- * back, a default or outside value is forgotten again.
- */
 function restorePatch(
 	view: SettingsView,
 	keys: readonly SettingKey[],
 ): SettingsPatch {
 	const patch: Record<string, unknown> = {};
 	for (const key of keys) {
-		// A key the view does not know yet (the usage export, until it lands)
-		// resets to the default instead of throwing.
 		patch[key] = view.fields[key]?.source === "saved" ? view.values[key] : null;
 	}
 	return patch as SettingsPatch;
 }
 
-/** Saves a patch and puts the answer in the cache, so every reader sees it. */
 export function useSaveSettings() {
 	const queryClient = useQueryClient();
 	return useMutation(
@@ -126,10 +114,6 @@ export function useSaveSettings() {
 	);
 }
 
-/**
- * A toast that says what was saved, with Undo. Undo saves `undo`, the
- * values from before the change.
- */
 function useUndoToast() {
 	const undo = useSaveSettings();
 	return (message: string, patch: SettingsPatch) =>
@@ -145,11 +129,6 @@ function useUndoToast() {
 		});
 }
 
-/**
- * An on/off setting that saves at once. The switch moves before the daemon
- * answers, and moves back when the save fails. A toast names the section
- * `title` and offers Undo.
- */
 export function useToggleSetting(title: string) {
 	const queryClient = useQueryClient();
 	const queryKey = settingsQueries.get().queryKey;
@@ -189,7 +168,6 @@ export function useToggleSetting(title: string) {
 	);
 }
 
-/** A setting's value as its field shows it: dollars with cents ("2.50"). */
 function shown(key: SettingKey, value: unknown): string {
 	if (value === null || value === undefined) return "";
 	if (KINDS[key]?.type === "dollars" && typeof value === "number") {
@@ -198,15 +176,6 @@ function shown(key: SettingKey, value: unknown): string {
 	return String(value);
 }
 
-/**
- * The fields of one section. A field with no draft shows the saved value.
- * A change saves itself after a short pause, or at once when the field
- * loses focus. A field that is not valid waits until it is.
- *
- * `title` names the section in toasts. `switches` are the section's
- * on/off settings, which save through `useToggleSetting`: Reset puts them
- * back too.
- */
 export function useSettingsForm(
 	data: SettingsView,
 	keys: readonly SettingKey[],
@@ -217,12 +186,10 @@ export function useSettingsForm(
 	const reset = useSaveSettings();
 	const undoToast = useUndoToast();
 
-	// The timer reads the newest drafts and data, not those of its render.
 	const latest = useRef({ drafts, data });
 	latest.current = { drafts, data };
 	const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-	// A setting with no value (no budget) shows an empty field.
 	const currentIn = (view: SettingsView, key: SettingKey) =>
 		shown(key, view.values[key]);
 	const valueIn = (
@@ -241,7 +208,6 @@ export function useSettingsForm(
 		if (!kind) return undefined;
 		const parsed = parseDraft(kind, valueIn(view, from, key));
 		if ("error" in parsed) return parsed.error;
-		// The daemon refuses this pair too; say so before the save.
 		if (
 			key === "usageLimitFirstWaitMinutes" &&
 			Number(parsed.value) >
@@ -274,7 +240,6 @@ export function useSettingsForm(
 		const undo = restorePatch(view, changed);
 		save.mutate(patch as SettingsPatch, {
 			onSuccess: () => {
-				// A field typed in while the save went keeps its newer draft.
 				setDrafts((before) => {
 					const next = { ...before };
 					for (const key of changed) {
@@ -287,7 +252,6 @@ export function useSettingsForm(
 		});
 	}, []);
 
-	// A change that waits when the section goes still saves.
 	useEffect(() => flush, [flush]);
 
 	const all = [...keys, ...switches];
@@ -304,12 +268,9 @@ export function useSettingsForm(
 			clearTimeout(timer.current);
 			timer.current = setTimeout(flush, SAVE_DELAY_MS);
 		},
-		/** Saves a waiting change now, such as when a field loses focus. */
 		flush,
-		/** Some setting of the section differs from its default. */
 		canReset: resettable.length > 0,
 		resetting: reset.isPending,
-		/** Puts every setting of the section back to its default. */
 		reset: () => {
 			clearTimeout(timer.current);
 			timer.current = undefined;

@@ -1,17 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { SavedSettings } from "../../application/ports";
 
-/** One store to test: what an adapter of `SavedSettings` gives the suite. */
 export type SavedSettingsUnderTest = {
 	saved: SavedSettings;
 	close(): Promise<void>;
 };
 
-/**
- * What every adapter of `SavedSettings` does.
- * `saved-settings.contract.test.ts` runs it on the in-memory adapter and
- * on the one over the Device document.
- */
 export function savedSettingsContract(
 	name: string,
 	open: () => Promise<SavedSettingsUnderTest>,

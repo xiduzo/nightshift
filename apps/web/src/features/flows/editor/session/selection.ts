@@ -1,13 +1,8 @@
-// What is selected on the editor's canvas. One node, edge or Section opens
-// the inspector. Several nodes and boxes (Shift-drag a box, or Cmd/Ctrl-
-// click) can be made into a Section.
-
 import type { Flow } from "@nightshift/flows";
 import { sectionIdOf, sectionNodeId } from "../../canvas";
 
 export type Selection =
 	| { kind: "node"; id: string }
-	/** Several: nodes, and the boxes of Sections in `sections`, if any. */
 	| { kind: "nodes"; ids: string[]; sections?: string[] }
 	| { kind: "edge"; id: string }
 	| { kind: "section"; id: string }
@@ -17,21 +12,18 @@ export type SelectionSetter = (
 	selection: Selection | ((current: Selection) => Selection),
 ) => void;
 
-/** The nodes of the flow that are selected. */
 export function selectedNodeIds(selection: Selection): string[] {
 	if (selection?.kind === "node") return [selection.id];
 	if (selection?.kind === "nodes") return selection.ids;
 	return [];
 }
 
-/** The Sections whose boxes are selected, alone or with others. */
 export function selectedSectionIds(selection: Selection): string[] {
 	if (selection?.kind === "section") return [selection.id];
 	if (selection?.kind === "nodes") return selection.sections ?? [];
 	return [];
 }
 
-/** The canvas nodes that are selected: nodes of the flow, or Section boxes. */
 export function canvasIds(selection: Selection): string[] {
 	return [
 		...selectedNodeIds(selection),
@@ -39,11 +31,6 @@ export function canvasIds(selection: Selection): string[] {
 	];
 }
 
-/**
- * The selection after React Flow selects or unselects canvas nodes. One
- * node or one box alone is that node or Section, more are several. An
- * edge stays selected until React Flow unselects it.
- */
 export function applyNodeSelection(
 	current: Selection,
 	changes: readonly { id: string; selected: boolean }[],
@@ -66,7 +53,6 @@ export function applyNodeSelection(
 	return current?.kind === "edge" ? current : null;
 }
 
-/** The selection without nodes that are gone or hidden. */
 export function withoutNodes(
 	current: Selection,
 	gone: ReadonlySet<string>,
@@ -85,7 +71,6 @@ export function withoutNodes(
 	return section === undefined ? null : { kind: "section", id: section };
 }
 
-/** The selection without what the flow no longer has, as after an undo. */
 export function selectionIn(
 	flow: Pick<Flow, "nodes" | "edges" | "sections">,
 	current: Selection,

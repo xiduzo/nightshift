@@ -1,6 +1,3 @@
-// The message that Night Shift was updated stays while the versions differ,
-// and goes when they agree again. No request leaves the test.
-
 import { afterAll, afterEach, expect, mock, test } from "bun:test";
 
 const realFetch = globalThis.fetch;
@@ -22,7 +19,6 @@ afterAll(() => {
 	globalThis.fetch = realFetch;
 });
 
-/** The version of this app: the one it says nothing about. */
 const CURRENT = Array.from({ length: 1_000 }, (_, n) => n).findIndex(
 	(n) => versionMessage("page", n) === null,
 );
@@ -39,7 +35,6 @@ test("the message goes when the versions agree again, and comes back when they d
 		client.setQueryData(accountQueries.status().queryKey, {
 			version,
 		} as never);
-		// A toast that goes leaves in steps, each after a render.
 		for (let i = 0; i < 5; i++) await act(() => Bun.sleep(100));
 	};
 	render(
@@ -56,7 +51,6 @@ test("the message goes when the versions agree again, and comes back when they d
 	expect(said()).toBe(false);
 	await answer(CURRENT + 1);
 	expect(said()).toBe(true);
-	// Nothing to compare with: the person may not use this Night Shift.
 	await answer(null);
 	expect(said()).toBe(false);
 });

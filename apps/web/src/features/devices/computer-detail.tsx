@@ -45,7 +45,6 @@ import { deviceMutations, offerQueries } from "./queries";
 import type { SpaceComputer } from "./space-view";
 import { ComputerStatus, computerLine } from "./status-badges";
 
-/** The icon of a computer: a server for Linux, a laptop for macOS and Windows. */
 export function computerIcon(platform: string | null): LucideIcon {
 	if (platform === "linux") return ServerIcon;
 	if (platform === "darwin" || platform === "win32") return LaptopIcon;
@@ -60,12 +59,6 @@ export function caps(offer: Pick<OfferView, "permissionCap" | "sessionCap">) {
 	}`;
 }
 
-/**
- * One computer of the Space: what runs on it now, which of the Space's
- * projects it has, and what it offers to the Space. For this computer, also
- * its own Offers and the way to its settings. For one of yours paired here,
- * Remove access, and once its access is gone, Remove computer.
- */
 export function ComputerDetail({
 	computer,
 	space,
@@ -74,7 +67,6 @@ export function ComputerDetail({
 }: {
 	computer: SpaceComputer;
 	space: { id: string; name: string; personal: boolean };
-	/** The Space's runs on their way, on this computer. */
 	runs: RunSummary[];
 	projectNames: Map<string, string>;
 }) {
@@ -287,7 +279,6 @@ export function ComputerDetail({
 	);
 }
 
-/** This computer's Offers to the Space, with the runs of others under them. */
 function ThisComputerOffers({ spaceId }: { spaceId: string }) {
 	const now = useNow(30_000);
 	const listed = useQuery(offerQueries.listLive());
@@ -431,7 +422,6 @@ function RemoveAccessDialog({
 	);
 }
 
-/** Removes a computer whose access is gone from the list, for good. */
 function RemoveComputerDialog({
 	device,
 	open,

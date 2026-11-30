@@ -5,14 +5,8 @@ import { usageGuard, usageRunDay, usageRunEnding } from "../schema";
 import { asNumber, ratio } from "./numbers";
 
 export type Days = {
-	/** Runs on each UTC day, oldest first. */
 	runsPerDay: { day: string; runs: number }[];
-	/** How runs end. A missing reason is null. */
 	endings: { endReason: string | null; runs: number }[];
-	/**
-	 * Share of all runs stopped by each guard. Guards that never fired are 0.
-	 * `share` is null when there are no runs.
-	 */
 	guards: { guard: string; runs: number; share: number | null }[];
 };
 

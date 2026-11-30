@@ -55,7 +55,6 @@ describe("the gist of a step", () => {
 				test: "pinned",
 			}),
 		).toBe("Pinned output");
-		// A pinned Agent's summary is its gist.
 		expect(
 			stepGist({
 				nodeType: "agent",

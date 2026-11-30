@@ -18,7 +18,6 @@ import { mustGit } from "../../testing/test-support";
 import { type ProjectReadiness, STARTER_GITIGNORE } from "./domain/readiness";
 import { wireSetup } from "./wire";
 
-/** The setup as the daemon wires it, with this computer's git unless a test gives one. */
 const checkProjectFolder = (
 	path: string,
 	options: {
@@ -37,13 +36,11 @@ const setUpGit = (
 ) =>
 	wireSetup({ ...options, computerAccess: inMemoryComputer() }).setUpGit(input);
 
-/** The steps a run needs: the tools step has tests of its own. */
 const statuses = (readiness: ProjectReadiness) =>
 	readiness.steps
 		.filter((step) => step.id !== "tools")
 		.map((step) => `${step.id}:${step.status}:${step.fix}`);
 
-// Keep the person's own git config out: no global identity unless a test sets one.
 const savedEnv = {
 	GIT_CONFIG_GLOBAL: process.env.GIT_CONFIG_GLOBAL,
 	GIT_CONFIG_NOSYSTEM: process.env.GIT_CONFIG_NOSYSTEM,
@@ -131,7 +128,6 @@ describe("setUpGit", () => {
 			".gitignore",
 			"README.md",
 		]);
-		// The identity goes into the repository, not the global config.
 		expect(await mustGit(folder, ["config", "--local", "user.email"])).toBe(
 			"ada@example.com",
 		);
@@ -188,7 +184,6 @@ describe("installGit", () => {
 				() => started,
 			),
 		).toEqual(ONLY_THE_OWNER);
-		// The owner and Night Shift.
 		expect(started).toBe(2);
 	});
 });

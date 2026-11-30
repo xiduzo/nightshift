@@ -2,10 +2,6 @@ import type { Env } from "@/shared/config";
 
 import type { AdminAuth } from "./auth";
 
-/**
- * When no person exists yet, and both admin values are set, creates that
- * one admin. The password is never written to a log or an error.
- */
 export async function ensureAdmin(auth: AdminAuth, env: Env): Promise<void> {
 	const email = env.INSIGHTS_ADMIN_EMAIL;
 	const password = env.INSIGHTS_ADMIN_PASSWORD;
@@ -39,7 +35,6 @@ export async function ensureAdmin(auth: AdminAuth, env: Env): Promise<void> {
 	}
 }
 
-/** Keeps a password and a database URL out of the startup error. */
 function sanitized(error: unknown): Error {
 	const message = error instanceof Error ? error.message : "";
 	const clean = message.replace(/postgres:\/\/\S+/gi, "database");

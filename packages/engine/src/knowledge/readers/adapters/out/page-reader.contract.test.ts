@@ -4,13 +4,6 @@ import { jinaReader } from "./jina-page-reader";
 import { localReader } from "./local-page-reader";
 import { pageReaderContract } from "./page-reader.contract";
 
-/**
- * The contract of `PageReader`, on the in-memory adapter and on two real
- * ones: Night Shift's own reader against a small site on this computer, and
- * Jina Reader against a Reader on this computer that answers in its text
- * format. No request leaves this computer.
- */
-
 type Page = { title: string; text: string };
 
 let pages = new Map<string, Page>();

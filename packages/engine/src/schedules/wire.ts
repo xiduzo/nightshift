@@ -36,25 +36,12 @@ import { saveSchedules } from "./application/save-schedules";
 import { createScheduleWatch } from "./domain/schedule-watch";
 import { createWebhookRefusals } from "./domain/webhook-delivery";
 
-/**
- * The wiring of the schedules slice: the one place that builds its real
- * adapters (the schedules in the flow documents, the schedule facts of
- * the event log) and its long-lived domain objects (the watch, the
- * refused webhooks), and binds each use case to its ports.
- */
-
-/** What the engine gives the slice: the ports that another slice or package fills, and what the real adapters stand on. */
 export type SchedulesDeps = {
-	/** The event log: the database the facts are read from, and what appends to it. */
 	log: DrizzleScheduleLogDeps;
-	/** The flows slice: the schedules and flows of each project, in its flow document. */
 	flows: FlowDocumentScheduleStoreDeps;
-	/** The schedules a leave paused on this computer only. Default: none. */
 	pausedHere?: PausedHere;
 	clock: Clock;
-	/** How often the scheduler looks for due schedules. Default 30 000 ms. */
 	tickMs?: number;
-	/** Who may act in a Space: each use case a person asks checks it first. */
 	access: Pick<Access, "openSpace">;
 	runs: ScheduledRuns;
 	projects: ScheduledProjects;
@@ -63,38 +50,20 @@ export type SchedulesDeps = {
 	secrets: WebhookSecrets;
 	switch: ScheduleSwitch;
 	notices: ScheduleNotices;
-	/** Anonymous usage, when this computer records it. */
 	usage?: UsageNotes;
 };
 
-/** The use cases of the slice, bound to their ports, and the ticker of its scheduler. */
 export type Schedules = {
-	/** The schedules of a project as a person reads them. */
 	list: ReturnType<typeof listSchedules>;
-	/** Saves the schedules of a project. */
 	save: ReturnType<typeof saveSchedules>;
-	/** Pauses one schedule tonight. */
 	pauseTonight: ReturnType<typeof pauseScheduleTonight>;
-	/** Ends one schedule's pause tonight. */
 	resumeTonight: ReturnType<typeof resumeScheduleTonight>;
-	/** Starts one schedule's run now. */
 	runNow: ReturnType<typeof runScheduleNow>;
-	/** Reads a cron line for the person who types it. */
 	previewCron: ReturnType<typeof previewCron>;
-	/** Takes one webhook for a schedule. */
 	receiveWebhook: ReturnType<typeof receiveWebhook>;
-	/**
-	 * The timer that fires the due schedules. The engine starts it when it
-	 * is ready, stops it for good, and holds it while Projects move.
-	 */
 	ticker: ScheduleTicker;
 };
 
-/**
- * Wires the slice. Call it while the engine is made, not later: the
- * watch of the scheduler begins at this moment, and a cron time before it
- * counts as one that fell while the daemon was down.
- */
 export function wireSchedules(deps: SchedulesDeps): Schedules {
 	const ports = {
 		clock: deps.clock,
@@ -111,7 +80,6 @@ export function wireSchedules(deps: SchedulesDeps): Schedules {
 		log: drizzleScheduleLog(deps.log),
 		watch: createScheduleWatch(deps.clock()),
 		refusals: createWebhookRefusals(),
-		// A key that no secret is: what a webhook for an unknown schedule is checked against.
 		noSecret: randomBytes(32).toString("hex"),
 	};
 	return {

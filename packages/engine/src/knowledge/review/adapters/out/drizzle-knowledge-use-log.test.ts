@@ -7,7 +7,6 @@ import { knowledgeUseEvent } from "../../../../log/events/knowledge-use";
 import { localSpaceId } from "../../../../testing/test-support";
 import { drizzleKnowledgeUseLog } from "./drizzle-knowledge-use-log";
 
-/** A use of a project's knowledge to log: a search, or a read of one file. */
 export type LoggedUse =
 	| { kind: "search"; query: string; paths: string[] }
 	| { kind: "read"; path: string; found: boolean };
@@ -21,7 +20,6 @@ const make = async () => {
 	const log = createRunLog(db, { walkerId: "here", dataDir: "/nowhere" });
 	return {
 		knowledgeUseLog: drizzleKnowledgeUseLog(db),
-		/** Logs a use through the MCP server (no run), now. */
 		async log(projectId: string, use: LoggedUse) {
 			await log.append(
 				knowledgeUseEvent(

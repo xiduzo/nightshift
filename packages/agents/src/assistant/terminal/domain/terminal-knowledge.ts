@@ -1,11 +1,9 @@
-/** A file of a project's knowledge, as an MCP resource. */
 export type KnowledgeResource = {
 	uri: string;
 	name: string;
 	title?: string;
 	description?: string;
 	mimeType?: string;
-	/** Bytes. */
 	size?: number;
 };
 

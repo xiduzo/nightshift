@@ -1,5 +1,3 @@
-/** Invented crashes, shaped as each runtime prints them. */
-
 export const NODE_TRACE = `> shop@1.0.0 start
 > node src/main.js
 

@@ -43,169 +43,97 @@ import {
 	wireSync,
 } from "./sync";
 
-/** Wires knowledge: builds sub-verticals and hands each the parts it reads. */
-
-/** The Hosts of the Spaces, once the devices runtime is up. */
 export type KnowledgeHosts = {
-	/** Waits until this Replica's documents of a Space are in step with its Host's. */
 	inStep(
 		spaceId: string,
 		names: readonly string[],
 		options: { timeoutMs: number },
 	): Promise<unknown>;
-	/**
-	 * Whether this Replica keeps the Space: it is the Space's Host, or the
-	 * Space has none. Without it, nothing is collected.
-	 */
 	keeps?(spaceId: string): Promise<boolean>;
 };
 
-/**
- * A project's knowledge on this Device: folder, reconcile, search, learnings,
- * Map, and how agents use it. One door for Device, API, daemon and tests.
- * A step holds the folder between `forCommand`/`forSession` and `done`.
- * One `Knowledge` per daemon; `connect` binds Hosts late; `close` ends it.
- */
 export type Knowledge = {
-	// The sync with the Space and the files.
-	/** Binds Hosts: from now on reconciles wait for Host step and timers keep folders. */
 	connect(hosts: KnowledgeHosts): void;
-	/** Files as the Space lists them after a short reconcile, plus waiting notes. */
 	listing(projectId: string): Promise<KnowledgeListing>;
-	/** One file by path, at most `maxBytes` of text. Null when missing. */
 	read(
 		projectId: string,
 		path: string,
 		options: { maxBytes: number; from?: KnowledgeReadFrom; agent?: boolean },
 	): Promise<KnowledgeText | null>;
-	/** Projects moved to other Spaces: each one's knowledge follows it. */
 	moved(move: {
 		from: string;
 		projects: Readonly<Record<string, { spaceId: string; projectId: string }>>;
 	}): Promise<void>;
 
-	// The search.
-	/** Files that best match the words. `agent`: log the use for the Knowledge page. */
 	search(
 		projectId: string,
 		query: string,
 		options?: { limit?: number; agent?: boolean },
 	): Promise<KnowledgeHit[]>;
-	/** Whether search by meaning works; starts vector prep when behind. */
 	meaning(projectId: string): Promise<KnowledgeMeaningStatus>;
-	/** Turns search by meaning on or off for the project. Returns status. */
 	setMeaning: ReturnType<typeof setMeaning>;
-	/** The question set against each way to search on this computer. */
 	evaluate(projectId: string): Promise<KnowledgeEvaluation>;
 
-	// The page readers.
 	look: PageReaders["look"];
 	setReader: PageReaders["choose"];
 
-	// The learnings.
 	learnings: Learnings["ofProjects"];
 	settleLearning: Learnings["settle"];
 	settleNote: Learnings["settleNote"];
 	tellLearning: Learnings["tell"];
-	/** The notes people kept in a project, with how often steps got each and a doubt (ADR 48). */
 	keptLearnings: Learnings["kept"];
-	/** When the first run of each flow got each kept note: what the comparison of the runs before and since a note reads (ADR 49). */
 	noteMoments: Learnings["noteMoments"];
-	/** The notes a person retired in a project. */
 	retiredLearnings: Learnings["retired"];
 	retireNote: Learnings["retire"];
 	restoreNote: Learnings["restore"];
 	moveNote: Learnings["move"];
-	/** A step gets at most this many kept notes before it starts (ADR 46). */
 	notesPerStep: number;
 	setLearnsFromRuns: Learnings["setLearnsFromRuns"];
 	followRuns: Learnings["followRuns"];
 
-	// The sources, the Map and the review.
 	review: KnowledgeReview["review"];
 	questions: KnowledgeReview["questions"];
 	markQuestion: KnowledgeReview["markQuestion"];
 	map: KnowledgeMaps["map"];
 	markNotTopic: KnowledgeMaps["markNotTopic"];
 	use: KnowledgeReview["use"];
-	/**
-	 * The project's sources, in `space` as the person who asks sees it.
-	 * What the person may do comes with each change (`SourceRights`).
-	 */
 	sources: Sources["sourcesIn"];
 
-	// The steps and the end.
-	/**
-	 * A Command step starts: the folder, made for it, in `NS_KNOWLEDGE`, and
-	 * the project's page reader for it on this computer (ADR 39), with a key
-	 * from the step's own secrets (`secret`).
-	 */
 	forCommand(
 		projectId: string,
 		step?: { secret?: ReaderSecret },
 	): Promise<CommandKnowledge>;
-	/**
-	 * An Agent session starts: the folder in `NS_KNOWLEDGE`, and when it
-	 * has files or the node asks for it, the folder to read with a fresh
-	 * index, and the session brief with, for a step of a run (`runId`), the
-	 * learnings. The index catches up with the folder from now on, not at
-	 * the first search. It gets nothing when the request asks for nothing.
-	 *
-	 * With `knowledgeOnly`: a view of those folders instead (`openKnowledgeView`), even
-	 * when it is empty. `NS_KNOWLEDGE`, the line and the folder to read
-	 * are the view's, the tools find nothing else, and the session never
-	 * gets the folder's path. Its learnings still go to the folder's
-	 * `learnings/proposed/`. The view goes when the step ends. A view that
-	 * cannot be made gives no knowledge, never the whole folder.
-	 */
 	forSession(
 		request: KnowledgeRequest,
 		step?: SessionStep,
 	): Promise<SessionKnowledge>;
-	/** Ends this Knowledge: timers stop and the index closes. */
 	close(): void;
 };
 
 export type KnowledgeDeps = {
 	db: Database;
-	/** Who may act in a Space (`access`). */
 	access: Pick<Access, "openSpace">;
-	/** Where this computer keeps its data: the folders and the index. */
 	dataDir: string;
-	/** This Replica's synced documents (knowledge among them). */
 	documents: SyncedDocuments;
-	/** Content by hash here, and at Hosts once the devices runtime connects. */
 	archive: SpaceArchive;
-	/** Turns and holds of each folder. One set per process across reloads. */
 	folderLocks: KnowledgeFolderLocks;
-	/** This computer: signs writes; a source that reads a folder here syncs here. */
 	device: { id: string; name: string };
-	/** Embedding model for search by meaning, or a getter. Without it, words only. */
 	meaning?: KnowledgeMeaning | (() => KnowledgeMeaning | null);
-	/** How long a page read waits for its reconcile. Default 2 s. */
 	pageWaitMs?: number;
-	/** Where the size of each knowledge document goes, once a day. */
 	usage?: UsageNotes;
-	/** Tells open screens that waiting learnings changed. */
 	notifications: LearningsNotifications;
-	/** The flows of the projects: the scope of a kept note names a flow and a node of them (ADR 47). */
 	flows: ScopeFlows;
-	/** Other times for the timers of `connect` (`TIMERS` of `sync`). */
 	timers?: Partial<KnowledgeTimes>;
-	/** Whether a page reader may reach the private network. Default: yes. */
 	privateNetwork?: () => boolean;
-	/** A secret of this computer outside a run: the key of a page reader for the quick look. */
 	secret?: ReaderSecret;
 };
 
 export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 	const { db, archive, device } = deps;
-	/** The devices runtime, made after this: until then content stays here. */
 	const late: { hosts: KnowledgeHosts | null; stopTimers(): void } = {
 		hosts: null,
 		stopTimers: () => {},
 	};
-	// The folders are made by `wireFiles` below: the sync reads them only when it runs.
 	const sync = wireSync({
 		db,
 		documents: deps.documents,
@@ -272,9 +200,7 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 		learnings,
 		readers,
 	});
-	/** Facts of a project with no run: an agent's use through the MCP server. No landing feed reads them. */
 	const log = createRunLog(db, { walkerId: device.id, dataDir: deps.dataDir });
-	/** Logs an agent's use. A failed write does not fail the answer. */
 	async function logged(projectId: string, use: KnowledgeUse): Promise<void> {
 		await log
 			.append(knowledgeUseEvent(projectId, use, "mcp"))
@@ -309,7 +235,6 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 	});
 
 	return {
-		// The sync with the Space and the files.
 		connect(runtime) {
 			late.hosts = runtime;
 			late.stopTimers();
@@ -335,7 +260,6 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 			for (const [projectId, to] of Object.entries(move.projects)) {
 				await reconciler.move({ from: { spaceId: move.from, projectId }, to });
 				if (to.projectId === projectId) continue;
-				// The old id's folder is gone: its rows leave the index.
 				await search.refresh(projectId).catch(() => {});
 				search.refresh(to.projectId).catch(() => {});
 			}
@@ -343,7 +267,6 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 				reconciler.reconcile(to.projectId).catch(() => {});
 			}
 		},
-		// The search.
 		async search(projectId, query, options = {}) {
 			const { limit, agent } = options;
 			const hits = await search.search(
@@ -372,10 +295,8 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 				await review.questionSet({ projectId }),
 			);
 		},
-		// The page readers.
 		look: readers.look,
 		setReader: readers.choose,
-		// The learnings.
 		learnings: learnings.ofProjects,
 		settleLearning: learnings.settle,
 		settleNote: learnings.settleNote,
@@ -389,7 +310,6 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 		notesPerStep: MAX_STEP_NOTES,
 		setLearnsFromRuns: learnings.setLearnsFromRuns,
 		followRuns: learnings.followRuns,
-		// The sources, the Map and the review.
 		review: review.review,
 		questions: review.questions,
 		markQuestion: review.markQuestion,
@@ -397,7 +317,6 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 		markNotTopic: map.markNotTopic,
 		use: review.use,
 		sources: sources.sourcesIn,
-		// The steps and the end.
 		forCommand: steps.forCommand,
 		forSession: steps.forSession,
 		close() {

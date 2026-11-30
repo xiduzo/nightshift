@@ -8,19 +8,8 @@ import { settingsQueries } from "@/features/settings";
 import { useCommandTools } from "./inspector";
 import { useProjectFlows } from "./project";
 
-/**
- * What the editor reads besides the draft: the project's other flows, the
- * settings (new-node defaults, run policy), the connections, the Devices
- * with the profiles a node may name, the CLI tools commands call, and
- * whether the project has a folder. Each part is undefined while it loads,
- * but the folder: true until the project says it has none. `place` holds
- * the facts the flow is checked in (`checkFlow`). A node's Device field
- * asks for the devices that node may name itself.
- */
 export function useEditorData(projectId: string, name: string) {
-	// The other flow files, for Call nodes. The draft stands in for this one.
 	const projectFlows = useProjectFlows(projectId, name);
-	// The daemon's settings (new-node defaults, run policy) and connections.
 	const settings = useQuery(settingsQueries.get());
 	const daemonConnections = useQuery(connectionQueries.list());
 	const nodeDefaults = settings.data?.values;
@@ -29,12 +18,10 @@ export function useEditorData(projectId: string, name: string) {
 		[nodeDefaults],
 	);
 	const connections = daemonConnections.data?.connections;
-	// Every Device with the profiles a node may name, as the Host lists them.
 	const devices = useQuery({
 		...runQueries.devices(projectId),
 		meta: { quietErrors: true },
 	});
-	// A node keeps a device's id: the canvas shows its name.
 	const deviceNames = useMemo(
 		() =>
 			new Map(
@@ -43,7 +30,6 @@ export function useEditorData(projectId: string, name: string) {
 		[devices.data],
 	);
 	const cliTools = useCommandTools().refs;
-	// A step that needs the project's folder warns in a project without one.
 	const folder = useHasFolder(projectId);
 	const place = useMemo(
 		(): FlowPlace => ({

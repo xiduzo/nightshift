@@ -1,4 +1,3 @@
-/** The prompt of one explanation: the rules of the answer, then the report of the run. */
 export function explanationPrompt(report: string): string {
 	return [
 		"A Night Shift run did not finish. A person asks why, on their phone. Explain it in one short answer.",

@@ -7,11 +7,6 @@ import type {
 const joined = (texts: readonly (string | undefined)[]) =>
 	texts.filter((text) => text !== undefined).join("\n\n");
 
-/**
- * One session's input from what each part of Night Shift adds to it, in the
- * order they are given. A later `env` value wins. Lists and texts keep their
- * order. A field nothing adds stays out of the result.
- */
 export function foldContributions(
 	session: Pick<AgentSessionInput, "prompt" | "stepReport">,
 	contributions: readonly SessionContribution[],
@@ -50,7 +45,6 @@ export function foldContributions(
 		...(instructions ? { instructions } : {}),
 		...(tools.length > 0 ? { tools } : {}),
 		...(toolsInstruction ? { toolsInstruction } : {}),
-		// A session without a report stays without one.
 		...(stepReport
 			? {
 					stepReport:

@@ -44,18 +44,12 @@ import { BackupCodes } from "./backup-codes";
 import { authErrorMessage } from "./two-factor";
 import { TwoFactorSetup } from "./two-factor-setup";
 
-/** How the session's Person signs in (`account.status`). */
 export type SignInStatus = {
 	thisComputer: boolean;
 	hasPassword: boolean;
 	twoFactor: { enabled: boolean; required: boolean };
 };
 
-/**
- * Two-factor sign-in on the account page: its state, and turning it on,
- * off, and making new backup codes. A Person without a password has
- * nothing to protect yet: the page says how to set one.
- */
 export function TwoFactorSection({
 	status,
 	email,
@@ -66,7 +60,6 @@ export function TwoFactorSection({
 	const queryClient = useQueryClient();
 	const [dialog, setDialog] = useState<"on" | "off" | "codes" | null>(null);
 	const close = () => setDialog(null);
-	/** The session changed: the account and every page read it again. */
 	const refresh = async () => {
 		await authClient.getSession({ query: { disableCookieCache: true } });
 		await queryClient.invalidateQueries();
@@ -201,7 +194,6 @@ export function TwoFactorSection({
 	);
 }
 
-/** The password, then a new set of backup codes. The old ones stop working. */
 function NewBackupCodes({ email }: { email: string }) {
 	const id = useId();
 	const [password, setPassword] = useState("");
@@ -281,7 +273,6 @@ function NewBackupCodes({ email }: { email: string }) {
 	);
 }
 
-/** The password, then two-factor sign-in is off and its backup codes are gone. */
 function TurnOff({
 	required,
 	onDone,

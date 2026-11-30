@@ -8,7 +8,6 @@ import {
 	tailOf,
 } from "./setup-output";
 
-/** The sign-in hosts of Claude Code and Codex, as their setups give them. */
 const CLAUDE_HOSTS = ["claude.ai", "claude.com", "anthropic.com"];
 const CODEX_HOSTS = ["openai.com", "chatgpt.com"];
 
@@ -16,7 +15,6 @@ const ESC = "\u001b";
 const URL_CLAUDE =
 	"https://claude.ai/oauth/authorize?code=true&client_id=abc&state=xyz";
 
-/** What a CLI may print: colors, a link (OSC 8), a spinner line, the question. */
 const ANSI_OUTPUT = [
 	`${ESC}[2K${ESC}[1G${ESC}[36m⠋ Opening browser…${ESC}[39m\r`,
 	`${ESC}[1mBrowser did not open?${ESC}[22m Use the url below to sign in:\n\n`,
@@ -60,7 +58,6 @@ describe("reading a sign-in's output", () => {
 		]) {
 			expect(signInAddress(text, CLAUDE_HOSTS)).toBeNull();
 		}
-		// A subdomain of the vendor's host is the vendor's.
 		expect(
 			signInAddress("see https://platform.claude.com/x.\n", CLAUDE_HOSTS),
 		).toBe("https://platform.claude.com/x");

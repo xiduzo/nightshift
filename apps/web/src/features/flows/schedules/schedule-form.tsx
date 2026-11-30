@@ -77,10 +77,8 @@ import {
 	webhookProblem,
 } from "./webhook-form";
 
-/** The flow choice of a webhook that starts no flow: it only wakes waiting runs. */
 const NO_FLOW = "-";
 
-/** Stored values as field text: JSON values as pretty JSON. */
 function textsOf(values: Readonly<Record<string, JsonValue>>): InputTexts {
 	const texts: InputTexts = {};
 	for (const [name, value] of Object.entries(values)) {
@@ -91,7 +89,6 @@ function textsOf(values: Readonly<Record<string, JsonValue>>): InputTexts {
 	return texts;
 }
 
-/** What starts the schedule: a time, or a webhook. */
 type Trigger = "times" | "webhook";
 
 export function ScheduleForm({
@@ -121,9 +118,7 @@ export function ScheduleForm({
 	const [flow, setFlow] = useState(
 		schedule ? (schedule.flow ?? NO_FLOW) : (firstFlow ?? ""),
 	);
-	// No flow: a webhook that only wakes waiting runs.
 	const startsFlow = !(trigger === "webhook" && flow === NO_FLOW);
-	// Until the person picks one: the first flow that runs.
 	const chosen =
 		(flow === NO_FLOW ? "" : flow) ||
 		list.data?.find(canStart)?.name ||
@@ -146,7 +141,6 @@ export function ScheduleForm({
 		(p) => p.id === projectId,
 	);
 	const runsOnMachine = machines?.starter ?? null;
-	// A project without a folder: no copy to wait for, no branch to start from.
 	const withFolder = project ? hasFolder(project) : true;
 	const here = hasProject(runsOnMachine, projectId, withFolder);
 
@@ -241,7 +235,6 @@ export function ScheduleForm({
 		});
 	};
 
-	/** Switches between time-and-days and a cron line, keeping what it can. */
 	const setMode = (mode: When["mode"]) => {
 		if (mode === when.mode) return;
 		if (mode === "cron") {

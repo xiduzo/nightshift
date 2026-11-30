@@ -3,7 +3,6 @@ import { explanationPrompt } from "../catalog";
 import { type AuthoringRun, runReport } from "../domain/authoring";
 import type { AssistantVia, Sessions } from "../sessions";
 
-/** The most characters of an answer: a few sentences. */
 const ANSWER_LIMIT = 1_200;
 
 export type ExplainRunInput = {
@@ -30,7 +29,6 @@ export const explainRun = (ports: Pick<Sessions, "runReport">) =>
 					yield { type: "error", message: event.message };
 					return;
 				case "end": {
-					// A harness that ends without a report answered in its text.
 					const answer = plain(event.report?.summary || event.text);
 					if (answer === "") {
 						yield {

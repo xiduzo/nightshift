@@ -28,14 +28,6 @@ import { closeOpenWork, openWork } from "./open-work";
 import { DAEMON_RESUME_PROMPT } from "./reentry";
 import { openThread } from "./thread";
 
-/**
- * What a person says when they continue a run reaches the session that the
- * run page names, once. One Continue is enough, and nothing that ended runs
- * again. Each test walks an Agent through a past: how each call of it
- * ended, and what the person said then. A real runner stops, continues and
- * crashes at the log and checkpoint writes of the walk.
- */
-
 const at = { x: 0, y: 0 };
 const ask = (id = "worker", more: object = {}) =>
 	agent(id, `Build ${id}`, { ask: "person", ...more });
@@ -98,22 +90,13 @@ const FLOWS: Record<string, { flow: Flow; flows?: Record<string, Flow> }> = {
 	},
 };
 
-/**
- * How a call of the Agent ended. `stop`: it asked, and a person stopped the
- * run at the Gate. `drop`: it asked, and the stop came before the Gate was
- * in the checkpoint. `work`: a stop while it works. `answer`: it asked, and
- * a person answered. `sleep`: a usage limit that a person ends early.
- * `park`: it failed. `fail`: it reported `fail`, and no edge leaves it.
- */
 type Past = "stop" | "drop" | "work" | "answer" | "sleep" | "park" | "fail";
-/** Before which write of the last Continue, and what comes there. */
 type Fault = { before: string; kind: "stop" | "crash" };
 
 let sandbox: Sandbox;
 let quiet: ReturnType<typeof spyOn>;
 beforeAll(async () => {
 	sandbox = await createSandbox();
-	// A dying daemon logs what it could not write; that is the point here.
 	quiet = spyOn(console, "error").mockImplementation(() => {});
 });
 afterAll(async () => {
@@ -138,7 +121,6 @@ const scriptOf = (past: Past | undefined) => {
 	}
 };
 
-/** Walks the flow's Agents through `past`, and `fault` on the way out, to its end. */
 async function walk(name: string, past: readonly Past[], fault?: Fault) {
 	const { flow, flows } = FLOWS[name] as (typeof FLOWS)[string];
 	const agents = name === "two branches that ask" ? 2 : 1;
@@ -205,7 +187,6 @@ async function walk(name: string, past: readonly Past[], fault?: Fault) {
 	}
 	let runner = daemon();
 	const state = async () => foldRun(await h.events());
-	/** The run once it is still: no drive holds it, or its last call hangs. */
 	const still = () =>
 		waitFor<string>(async () => {
 			const run = await state();
@@ -222,7 +203,6 @@ async function walk(name: string, past: readonly Past[], fault?: Fault) {
 				? "working"
 				: null;
 		});
-	/** Arms the stop that drops the question call `i` asks. */
 	const armDrop = (i: number) => {
 		const gates =
 			agents *
@@ -304,13 +284,11 @@ async function walk(name: string, past: readonly Past[], fault?: Fault) {
 	}
 	expect(await still()).toBe("finished");
 	await runner.release();
-	// No step of an Agent or a Command ran a second visit.
 	const steps = deriveSteps(await state());
 	expect(steps.filter((s) => s.visit > 1)).toEqual([]);
 	return { calls: calls.map((c) => [c.who, c.prompt] as const), steps };
 }
 
-/** The prompts that `past` sends, one per call after the first. */
 const told = (past: readonly Past[]) => [
 	"Build worker",
 	...past.map((_, i) => `P${i}.`),
@@ -321,7 +299,6 @@ const PASTS: [string, Past[]][] = [
 	["one Agent", ["drop", "drop"]],
 	["one Agent", ["sleep", "drop", "work"]],
 	["one Agent", ["park", "drop"]],
-	// The run's end names the node: `waitingSession` reads those words.
 	["one Agent", ["fail", "fail"]],
 	["one Agent", ["answer", "drop", "answer"]],
 	["a branch beside a finished one", ["stop", "drop", "work"]],
@@ -339,8 +316,6 @@ for (const [name, past] of PASTS) {
 test("two branches that ask: the prompt goes to the Agent that started last", async () => {
 	const past: Past[] = ["stop", "drop", "stop"];
 	const { calls, steps } = await walk("two branches that ask", past);
-	// The Agent whose step started last in the log, not the one the harness
-	// was called for last: two branches call it in either order.
 	const last = steps
 		.filter((s) => s.nodeType === "agent")
 		.reduce((a, b) => (b.startSeq > a.startSeq ? b : a)).nodeId;
@@ -354,12 +329,10 @@ const crash = (before: string): Fault => ({ before, kind: "crash" });
 const stop = (before: string): Fault => ({ before, kind: "stop" });
 const AND = "\n\nAnd this.";
 const DIED = `\n\n${DAEMON_RESUME_PROMPT}`;
-/** The fault, and the calls from the last Continue on. `P` is what the person said last. */
 const FAULTS: [Fault, (P: string) => string[]][] = [
 	[crash("checkpoint"), (P) => [P + DIED]],
 	[crash("StepReopened"), (P) => [P + DIED]],
 	[crash("SessionStarted"), (P) => [P + DIED]],
-	// The log cannot tell whether the session got it: it goes again.
 	[crash("HarnessSessionAssigned"), (P) => [P, P + DIED]],
 	[crash("SessionEnded"), (P) => [P, DAEMON_RESUME_PROMPT]],
 	[crash("the commit of the end"), (P) => [P]],

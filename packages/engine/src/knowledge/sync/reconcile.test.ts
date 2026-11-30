@@ -16,12 +16,6 @@ import {
 import { createKnowledgeSearch } from "../search/test-support";
 import { createKnowledgeFolderLocks } from "./domain/folder-locks";
 
-/**
- * The reconcile of a knowledge folder with its document (ADR 4), on two
- * Devices with a Host in memory between them. The documents sync by hand,
- * as a Link does.
- */
-
 afterEach(removeKnowledgeDevices);
 
 const NOW = now();
@@ -66,7 +60,6 @@ describe("a step that holds the folder", () => {
 		const a = await device(host);
 		await a.put("wiki/Home.md", "# Home\n");
 		await a.reconciler.reconcile("p1");
-		// Its content waits for the Host: the retry would publish it.
 		state.down = true;
 		await a.put("wiki/Offline.md", "# Offline\n");
 		await a.reconciler.reconcile("p1");
@@ -123,7 +116,6 @@ describe("reconcile", () => {
 		});
 		expect(entry?.local).toBeUndefined();
 		expect(new TextDecoder().decode(kept.get(sha256))).toBe("# Home\n");
-		// Nothing changed since: nothing to publish.
 		await a.reconciler.reconcile("p1");
 		expect((await a.entries()).get("wiki/Home.md")).toEqual(entry);
 	});
@@ -147,7 +139,6 @@ describe("reconcile", () => {
 		await syncDocuments(a, b);
 		await b.reconciler.reconcile("p1");
 		expect(await b.read("wiki/Home.md")).toBe("# Home, again\n");
-		// B wrote it, and did not change it: it publishes nothing.
 		const entry = (await b.entries()).get("wiki/Home.md");
 		await b.reconciler.reconcile("p1");
 		expect((await b.entries()).get("wiki/Home.md")).toEqual(entry);
@@ -174,9 +165,6 @@ describe("reconcile", () => {
 	});
 
 	test("a file that moves leaves its old folder empty: the one reconcile writes it all the same", async () => {
-		// As a kept learning moves from `learnings/proposed` to
-		// `learnings/accepted`. One folder does not always lose this race,
-		// so the test moves many.
 		const FOLDERS = 100;
 		const { host } = memoryHost();
 		const a = await device(host);
@@ -239,7 +227,6 @@ describe("reconcile", () => {
 		await syncDocuments(a, b);
 		await b.reconciler.reconcile("p1");
 
-		// A changes it, then B, later, before it sees A's change.
 		await a.put("notes.md", "from A\n", NOW + 10_000);
 		await b.put("notes.md", "from B, later\n", NOW + 20_000);
 		await a.reconciler.reconcile("p1");
@@ -253,7 +240,6 @@ describe("reconcile", () => {
 		expect(await a.read("notes.md")).toBe("from B, later\n");
 		expect(await b.read("notes.md")).toBe("from B, later\n");
 
-		// The other way round: B's change is the earlier one, and loses.
 		await b.put("notes.md", "from B, early\n", NOW + 30_000);
 		await a.put("notes.md", "from A, late\n", NOW + 40_000);
 		await a.reconciler.reconcile("p1");
@@ -266,7 +252,6 @@ describe("reconcile", () => {
 		const { host } = memoryHost();
 		const a = await device(host);
 		const b = await device(host);
-		// Both publish one path before their documents meet.
 		await a.put("notes.md", "from A, early\n", NOW + 10_000);
 		await b.put("notes.md", "from B, later\n", NOW + 20_000);
 		await a.reconciler.reconcile("p1");
@@ -274,7 +259,6 @@ describe("reconcile", () => {
 		const earlier = (await a.entries()).get("notes.md");
 		if (!earlier) throw new Error("A did not publish its change.");
 		await syncDocuments(a, b);
-		// Yjs keeps one of two changes made at once: here, A's earlier one.
 		await (await a.document()).apply({ set: [["notes.md", earlier]] });
 		await syncDocuments(a, b);
 
@@ -347,7 +331,6 @@ describe("reconcile", () => {
 		const { host } = memoryHost();
 		const a = await device(host);
 		const b = await device(host);
-		// Both had a folder before the upgrade: no state yet.
 		await a.put("wiki/Home.md", "A's home\n", NOW + 20_000);
 		await a.put("wiki/Only-A.md", "only on A\n", NOW);
 		await b.put("wiki/Home.md", "B's older home\n", NOW + 10_000);
@@ -390,11 +373,9 @@ describe("reconcile", () => {
 		expect(await b.read("notes.md")).toBe("v1\n");
 
 		state.down = false;
-		// The Host does not have v2 yet: B still waits.
 		await b.reconciler.reconcile("p1");
 		expect(await b.read("notes.md")).toBe("v1\n");
 		expect(kept.has(v2)).toBe(false);
-		// A copies what waited at its next reconcile.
 		await a.reconciler.reconcile("p1");
 		expect(kept.has(v2)).toBe(true);
 		await b.reconciler.reconcile("p1");
@@ -412,7 +393,6 @@ describe("reconcile", () => {
 		await a.reconciler.reconcile("p1");
 		expect([...(await a.entries()).keys()]).toEqual(["wiki/Home.md"]);
 
-		// Another Device's entries that are not paths of the folder.
 		const home = (await a.entries()).get("wiki/Home.md");
 		if (!home) throw new Error("A did not publish its file.");
 		await (await a.document()).apply({
@@ -432,7 +412,6 @@ describe("reconcile", () => {
 			),
 		).toBe(false);
 
-		// Nor through a link in the folder that leads out of it.
 		const outside = join(b.sandbox.root, "outside");
 		await mkdir(outside, { recursive: true });
 		await symlink(outside, join(b.dir, "linked"));
@@ -451,7 +430,6 @@ describe("reconcile", () => {
 	test("never publishes what a sync kit still writes: a staging file or folder", async () => {
 		const { host, kept } = memoryHost();
 		const a = await device(host);
-		// As the kits stage them: `$dest.part`, and `page.md.part` beside the page.
 		await a.put("wiki.part/Home.md", "# Home, half\n");
 		await a.put("web/page.md.part", "half a pa");
 		await a.put("jira/KEY-1.json.part", "{");
@@ -466,7 +444,6 @@ describe("reconcile", () => {
 		const a = await device(host);
 		await a.put("notes.md", "kept\n");
 		await a.reconciler.reconcile("p1");
-		// A new Replica, the same folder: its document never had an update.
 		await a.documents.remove("p1");
 		expect((await a.document()).isNew()).toBe(true);
 
@@ -515,18 +492,12 @@ describe("what the reconcile takes as changed", () => {
 		await a.put("a.md", "bbbb", NOW);
 		await a.reconciler.reconcile("p1");
 		expect(await sha256(a, "a.md")).toBe(first);
-		// The next change of its time shows it.
 		await a.put("a.md", "bbbb", NOW + 1_000);
 		await a.reconciler.reconcile("p1");
 		expect(await sha256(a, "a.md")).not.toBe(first);
 	});
 });
 
-/**
- * The state of the reconcile and the `files` table of the search index stay
- * two records (`folder-snapshot.ts`): each moves only when its own work is
- * done, and neither stands in for the other.
- */
 describe("the two records of a folder", () => {
 	test("a lost state loses no file: a newer edit and a file of the folder alone go out", async () => {
 		const { host } = memoryHost();
@@ -613,7 +584,6 @@ describe("the two records of a folder", () => {
 });
 
 describe("a folder's locks", () => {
-	/** A wait that ends when `open` is called. */
 	function gate() {
 		let open = () => {};
 		const opened = new Promise<void>((resolve) => {
@@ -622,8 +592,6 @@ describe("a folder's locks", () => {
 		return { open, opened };
 	}
 
-	// `bun --hot` makes a second instance beside a step of the first: the
-	// daemon keeps one `KnowledgeFolderLocks` across the reload.
 	test("a second instance does not reconcile a folder a step of the first writes", async () => {
 		const a = await device(null);
 		const after = a.newReconciler();
@@ -674,7 +642,6 @@ describe("a folder's locks", () => {
 
 		await apart.reconcileUnlessHeld("p1");
 
-		// This is what a reload did with a map in the module: it published half.
 		expect([...(await a.entries()).keys()]).toEqual(["wiki/half.md"]);
 		await hold.done();
 	});

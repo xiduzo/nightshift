@@ -123,7 +123,6 @@ describe("proposalIssues", () => {
 		build.connections = ["jira"];
 		const place = { devices: [], connections: [] };
 		expect(errors(proposalIssues(base, proposal, place))).toEqual([]);
-		// A Device the draft does not name is the agent's to fix.
 		const moved = { ...proposal, devices: ["new-mac"] };
 		expect(
 			errors(proposalIssues(base, moved, place)).map((i) => i.message),

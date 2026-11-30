@@ -51,7 +51,6 @@ describe("the store", () => {
 	});
 });
 
-/** A Device key of `deviceId`, for `personId`. */
 const keyOf = (deviceId: string, personId: string): DeviceKeyAccess => ({
 	keyId: `key-${deviceId}`,
 	deviceId,
@@ -76,7 +75,6 @@ describe("the Device's half", () => {
 	};
 
 	test("with a Home Host, each call goes there with this Device's key; nothing is kept here", async () => {
-		// The Host keeps its own store, in its own database.
 		const hostSandbox = await createSandbox();
 		try {
 			const hostStore = wireKept({
@@ -86,7 +84,6 @@ describe("the Device's half", () => {
 			const host = inMemoryHost({
 				exchange: {} as HostExchange,
 				hello: () => Promise.reject(new Error("No hello in this test.")),
-				// The Host admits the laptop as paired here, as its Home Host.
 				admit: admitEvery({ device: { homeHost: HOME } }),
 				personalSecrets: secretsOf({ db: hostSandbox.db }).ofDevices
 					.personalSecrets,
@@ -107,10 +104,8 @@ describe("the Device's half", () => {
 				GH_TOKEN: "ghp_ann",
 			});
 			expect((await personal.list()).map((s) => s.name)).toEqual(["GH_TOKEN"]);
-			// This Device's database keeps none.
 			expect(await sandbox.db.select().from(personalSecret)).toEqual([]);
 
-			// The network is gone: a use fails, as a Host that cannot be reached.
 			host.down();
 			await expect(personal.values(["GH_TOKEN"])).rejects.toThrow();
 		} finally {

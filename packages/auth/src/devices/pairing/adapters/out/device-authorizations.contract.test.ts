@@ -3,12 +3,6 @@ import { betterAuthDeviceAuthorizations } from "./better-auth-device-authorizati
 import { deviceAuthorizationsContract } from "./device-authorizations.contract";
 import { inMemoryDeviceAuthorizations } from "./in-memory-device-authorizations";
 
-/**
- * The contract of `DeviceAuthorizations`, on both adapters. The real side
- * runs on Better Auth over a fresh database, and waits the plugin's poll
- * interval between two polls.
- */
-
 deviceAuthorizationsContract("in memory", async () => ({
 	deviceAuthorizations: inMemoryDeviceAuthorizations(),
 	signUp: async (name) => ({

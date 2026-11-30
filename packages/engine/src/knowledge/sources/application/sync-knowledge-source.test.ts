@@ -6,8 +6,6 @@ import { NIGHT_SHIFT } from "../../../contract";
 import { inMemorySourcesPorts } from "../adapters/out/in-memory-neighbours";
 import { syncKnowledgeSource } from "./sync-knowledge-source";
 
-/** The use case syncKnowledgeSource, on in-memory adapters. */
-
 describe("syncKnowledgeSource", () => {
 	test("starts a run of the source's flow, by whom the person is", async () => {
 		const ports = inMemorySourcesPorts();

@@ -1,8 +1,3 @@
-/**
- * Each rule of scripts/check-capabilities.ts, on small workspaces written
- * to a temporary folder. A rule is proven by one tree that breaks it and
- * one that keeps it.
- */
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -31,7 +26,6 @@ const APP = "apps/demo";
 const M = MECHANISM;
 const W = WIRING;
 
-/** Writes `files` (path in the repository → source) to a new root. */
 function tree(files: Record<string, string>): string {
 	const root = mkdtempSync(join(tmpdir(), "check-capabilities-"));
 	roots.push(root);
@@ -48,10 +42,6 @@ function tree(files: Record<string, string>): string {
 	return root;
 }
 
-/**
- * A package with one file per vertical. `imports` gives the verticals each
- * one imports: `{ runs: ["log"] }`.
- */
 function pkg(
 	verticals: string[],
 	imports: Record<string, string[]> = {},
@@ -418,7 +408,6 @@ describe("the wiring piece composes the capabilities (decision 30)", () => {
 			"apps/demo/src/routes/index.ts":
 				'import { value } from "../shared/shell";\nexport default value;\n',
 		});
-		// The route imports the piece too, and that is fine.
 		const closed = checkWorkspace(root, APP, { entryDirs: ["routes"] }).filter(
 			(problem) => problem.includes("imports shared/shell"),
 		);
@@ -518,7 +507,6 @@ describe("the wiring piece of a package without rings (decision 53)", () => {
 		expect(check({ live: names }, places(W), {}, "packages/engine")).toEqual([
 			'scripts/capabilities.ts: "live" of packages/engine has WIRING, and a server package has no wiring piece (V1a). Write MECHANISM. A package with rings composes its slices in a wire.ts outside the verticals.',
 		]);
-		// As a mechanism, its imports are V2 problems, as before.
 		expect(
 			check({ live: names }, places(M), {}, "packages/engine"),
 		).toHaveLength(names.length);

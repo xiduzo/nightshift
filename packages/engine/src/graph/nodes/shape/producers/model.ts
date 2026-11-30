@@ -29,32 +29,9 @@ import {
 	valueOutputs,
 } from "./producer";
 
-/**
- * A Value made by a model: the node's decider (`Decider.value`, TanStack
- * AI `chat()` with the output schema on the decider's text adapter) reads
- * the rendered prompt and answers with data. The transcript gets
- * `value-start` (the prompt, the model) and `value` (the data, or why there
- * is none); `StepEnded` carries the decider's cost as `costUsd`.
- *
- * The step lifecycle is the step runner's, with the rules of a Decision
- * decided by a model (`RESUME_RULES.model`): a step that waited continues,
- * one recovery ended after the wake is reopened, anything else is a new
- * visit. A usage limit or a network failure is a wait request; the runner
- * plans the wait and parks at the node's wait node (`wait__<id>`), or ends
- * the step `error` on a give-up. This module is the body: `make`.
- *
- * The model fails, or its data does not match the output schema → `fail`,
- * with why in `note`. No decider, or a decider that cannot make values, or
- * an output schema that is not a valid JSON Schema → `error`.
- */
 export function modelProducer(
 	node: ValueNode,
 	ctx: StepContext,
-	/**
-	 * A try of a cascade (ADR 6): `node` is its tier's node. Data that
-	 * matches holds only when the tier's `accept` rule holds too; else the
-	 * try ends `fail`, and the node climbs.
-	 */
 	climb?: Climb<ValueTier>,
 ): Producer {
 	return (state, config) =>
@@ -69,10 +46,6 @@ export function modelProducer(
 		});
 }
 
-/**
- * The tier's `accept` rule, tested on data that matched: data it refuses,
- * or that it fails on, ends the try `fail` with why in `note`.
- */
 async function accepted(
 	made: BodyResult,
 	tier: ValueTier,
@@ -102,10 +75,6 @@ async function accepted(
 	};
 }
 
-/**
- * Asks the decider and ends the step on its answer, or asks for a wait.
- * An end the model answered keeps its answer for a cascade's trail.
- */
 async function make(node: ValueNode, step: StepHandle): Promise<BodyResult> {
 	const { visit, signal } = step;
 	const prompt = renderTemplate(node.prompt ?? "", step.tctx);
@@ -119,9 +88,6 @@ async function make(node: ValueNode, step: StepHandle): Promise<BodyResult> {
 	if (!decider?.values) {
 		return fail("No decider is configured for Value nodes.");
 	}
-	// A node that names no decider runs on Night Shift's Decider of this
-	// Device, when its person chose one that makes values. The Device says
-	// which text model a node without one starts on.
 	const chosen =
 		node.decider === undefined ? decider.builtin?.decider : undefined;
 	const own = chosen && canMakeValue(chosen.decider) ? chosen : undefined;
@@ -183,8 +149,6 @@ async function make(node: ValueNode, step: StepHandle): Promise<BodyResult> {
 		}
 		return endWithoutValue(step, `The model failed: ${result.message}`, cost);
 	}
-	// The model's answer, before it is held to the schema: the person tier's
-	// form starts with the best one.
 	return {
 		...(await endWithValue(step, node, result.data, "", cost)),
 		trail: trailData(result.data as JsonValue),

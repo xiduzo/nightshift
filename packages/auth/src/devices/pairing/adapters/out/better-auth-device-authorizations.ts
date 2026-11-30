@@ -2,15 +2,10 @@ import type { Auth } from "../../../../auth";
 import type { DeviceAuthorizations } from "../../application/ports";
 import { oauthErrorOf, pairingRefusalOf } from "../../domain/pairing";
 
-/** Throws `error` in the Person's words when the plugin refused: for a `.catch`. */
 function refuse(error: unknown): never {
 	throw pairingRefusalOf(error);
 }
 
-/**
- * `DeviceAuthorizations` over Better Auth's device authorization plugin,
- * through `auth.api`. `wirePairing` builds it.
- */
 export function betterAuthDeviceAuthorizations(
 	auth: Auth,
 ): DeviceAuthorizations {

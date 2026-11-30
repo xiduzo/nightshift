@@ -22,14 +22,6 @@ import {
 	tooLarge,
 } from "../../domain/text";
 
-/**
- * The knowledge folders over the disk: `<dataDir>/knowledge/<projectId>/`.
- * Sync flows fill a folder with Commands (the `knowledge/*` kits), through
- * the folder the step gets in `NS_KNOWLEDGE`. Which files count and what
- * changed is `folder-snapshot`, over the path rules of `domain/paths.ts`.
- */
-
-/** An id as one file or folder name: nothing that could leave the folder. */
 function folderName(id: string): string {
 	if (!isKnowledgeId(id)) {
 		throw new Error(`"${id}" is not an id.`);
@@ -37,7 +29,6 @@ function folderName(id: string): string {
 	return id;
 }
 
-/** The knowledge folder `dir` as it is now. No folder there: a snapshot with no files. */
 export function scanFolder(dir: string): Promise<FolderSnapshot> {
 	return snapshotFolder(dir, {
 		counts: isKnowledgePath,
@@ -70,13 +61,6 @@ export function fsKnowledgeFolders(dataDir: string): KnowledgeFolders {
 	};
 }
 
-/**
- * One file of the knowledge folder `dir`, by its path, at most `maxBytes`
- * of its text: a PDF or Word file's text, any other file's first bytes.
- * Null when the folder has no such file, or the path is not one a person
- * or an agent reads, or a link leads it out of the folder. Refuses a file
- * that is not text and a document whose text it cannot read.
- */
 async function readFolderFile(
 	dir: string,
 	path: string,

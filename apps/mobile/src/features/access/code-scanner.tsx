@@ -16,7 +16,6 @@ import {
 } from "@/shared/native-list";
 
 type CodeScannerProps = {
-	/** The Host address in the code. */
 	onScanned(address: string): void;
 	onCancel(): void;
 };
@@ -25,20 +24,11 @@ const RED = "#dc2626";
 const WHERE =
 	'Point the camera at the code under Settings, "Use Night Shift on your phone", in Night Shift on your computer.';
 
-/**
- * Scans the code that Night Shift shows under Settings, "Use Night Shift
- * on your phone". The code holds the Host address only. The camera asks
- * for permission first; when the person refused it, they can allow it in
- * the phone's settings or type the address. Sections of the Connect
- * screen's native list.
- */
 export function CodeScanner({ onScanned, onCancel }: CodeScannerProps) {
 	const [permission, requestPermission] = useCameraPermissions();
-	/** What was wrong with the last code: none, no Host address, or `http://`. */
 	const [wrongCode, setWrongCode] = useState<"none" | "no-address" | "http">(
 		"none",
 	);
-	/** The camera reports a code many times a second: take the first. */
 	const done = useRef(false);
 
 	function scanned({ data }: BarcodeScanningResult) {
@@ -52,7 +42,6 @@ export function CodeScanner({ onScanned, onCancel }: CodeScannerProps) {
 		onScanned(address);
 	}
 
-	// The first time, the phone asks for the camera at once.
 	useEffect(() => {
 		if (permission?.status === "undetermined" && permission.canAskAgain) {
 			void requestPermission();

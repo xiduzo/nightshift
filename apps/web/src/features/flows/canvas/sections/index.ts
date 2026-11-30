@@ -1,8 +1,3 @@
-/**
- * Sections: boxes of nodes you zoom into, their edges to what lies outside,
- * and how their run went.
- */
-
 export { sectionEnds } from "./folded-edges";
 export { useOpenSection } from "./section-focus";
 export { moveSection, sectionDragDelta } from "./section-geometry";

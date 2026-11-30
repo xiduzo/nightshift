@@ -1,14 +1,3 @@
-/**
- * Knowledge: a project's files an agent may read, outside the repository.
- * The Space has them (ADR 4): a document lists them by hash, the content
- * travels by hash through the Space's Host, and each Device's folder is a
- * working copy that a reconcile keeps in step before and after each step.
- *
- * `wireKnowledge` builds the one door, `Knowledge`. The rest here is what
- * the door's interface writes, and what the run's log and the Host
- * contract share.
- */
-
 export type { KnowledgeFile, KnowledgeText } from "./files";
 export type {
 	AskLearner,

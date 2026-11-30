@@ -4,7 +4,6 @@ import { asDate, instantOrNull } from "@nightshift/time";
 import { eq, inArray } from "drizzle-orm";
 import type { KeyStore } from "../../application/ports";
 
-/** `KeyStore` over the API key plugin's `apikey` table. `wireDeviceKeys` builds it. */
 export function drizzleKeyStore(db: Database): KeyStore {
 	return {
 		async find(hash) {
@@ -52,7 +51,6 @@ export function drizzleKeyStore(db: Database): KeyStore {
 	};
 }
 
-/** A key's permissions: a JSON string in the table. */
 function permissionsOf(value: string | null): Record<string, string[]> {
 	if (!value) return {};
 	try {
@@ -65,7 +63,6 @@ function permissionsOf(value: string | null): Record<string, string[]> {
 	}
 }
 
-/** The Device id in a key's metadata (a JSON string in the table, an object from the plugin). */
 function deviceIdOf(metadata: unknown): string | null {
 	let value = metadata;
 	if (typeof value === "string") {

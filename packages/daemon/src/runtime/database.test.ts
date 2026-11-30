@@ -5,12 +5,6 @@ import { join } from "node:path";
 import { processDatabase } from "./database";
 import { hot } from "./hot";
 
-/**
- * `bun --hot` makes the daemon again on each reload, in the same process.
- * Two daemons made in one process share the database client the first
- * one opened, so a reload leaves no client behind.
- */
-
 let dir: string | null = null;
 afterEach(async () => {
 	if (!dir) return;
@@ -28,7 +22,6 @@ describe("the database client of a process", () => {
 		const first = processDatabase(url);
 		const reloaded = processDatabase(url);
 		expect(reloaded).toBe(first);
-		// It still answers: nothing closed it.
 		expect(await reloaded.$client.execute("select 1 as one")).toMatchObject({
 			rows: [{ one: 1 }],
 		});

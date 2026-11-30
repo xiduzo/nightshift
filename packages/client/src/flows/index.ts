@@ -1,5 +1,3 @@
-/** Flows: their query options, whether one can start, and view types. */
-
 export {
 	filledInputs,
 	type InputTexts,

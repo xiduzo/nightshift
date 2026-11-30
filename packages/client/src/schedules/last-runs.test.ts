@@ -3,7 +3,6 @@ import { describe, expect, test } from "bun:test";
 import type { RunSummary } from "../runs";
 import { scheduleLastRuns } from "./last-runs";
 
-/** The fields a run needs here. The rest does not matter to the count. */
 const run = (
 	id: string,
 	status: RunSummary["status"],
@@ -25,7 +24,6 @@ describe("scheduleLastRuns", () => {
 		];
 		const last = scheduleLastRuns(runs, "night", 3);
 		expect(last.runs.map((r) => r.id)).toEqual(["a", "c", "e"]);
-		// The running one has not ended: it does not count.
 		expect(last).toMatchObject({ ended: 2, finished: 1 });
 	});
 

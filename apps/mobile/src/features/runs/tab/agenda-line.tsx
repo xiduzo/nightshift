@@ -30,7 +30,6 @@ const ICON = {
 
 type Colors = ReturnType<typeof useThemeColors>["colors"];
 
-/** The icon of a line and its color: what it is at a glance. */
 function look(
 	rail: Rail,
 	status: RunStatus | null,
@@ -51,11 +50,6 @@ function look(
 	};
 }
 
-/**
- * One line of the agenda as a native row: an icon in the color of what it
- * is, the title, one caption, and the time at the end. Its actions are
- * swipes on iOS and a long-press menu on Android.
- */
 export function AgendaLine({
 	at,
 	title,
@@ -70,7 +64,6 @@ export function AgendaLine({
 	title: string;
 	caption: string;
 	rail: Rail;
-	/** The status of a run: a sleeping run has a moon. */
 	status?: RunStatus | null;
 	muted?: boolean;
 	onPress?: () => void;
@@ -92,14 +85,12 @@ export function AgendaLine({
 	);
 }
 
-/** Why an action did not work, and how to fix it: a row under its line. */
 export function ProblemLine({
 	title,
 	message,
 	fix,
 }: {
 	title: string;
-	/** The reason, often the Host's own message. */
 	message: string;
 	fix?: string;
 }) {
@@ -114,10 +105,6 @@ export function ProblemLine({
 	);
 }
 
-/**
- * A part of the agenda that did not load: what happened, and Try again.
- * Rows in an array, so a section on Android draws a divider between them.
- */
 export function problemRows({
 	title,
 	message,

@@ -22,17 +22,10 @@ import { resetKeptValue } from "./application/reset-kept-value";
 import { restoreFlowRevision } from "./application/restore-flow-revision";
 import { saveFlow } from "./application/save-flow";
 
-/** What a Person does with the flows of a Space, each use case bound to its ports. */
 export type FlowEditing = ReturnType<typeof wireEditing>;
 
 const NO_NAMES = async () => new Map<string, string>();
 
-/**
- * The editing of the flows of a Space: list, read, save and remove flows,
- * their notices, their revisions and a restore, and the kept values and
- * node memory of a flow on this computer. Each use case asks who may act,
- * then checks that the project is in the Space.
- */
 export function wireEditing(deps: {
 	access: Pick<Access, "openSpace">;
 	projects: SpaceProjects;
@@ -40,7 +33,6 @@ export function wireEditing(deps: {
 		ProjectFlows,
 		"flows" | "save" | "remove" | "revisions" | "notices" | "dismissNotice"
 	>;
-	/** Without them, a revision names nobody and no Device. */
 	names?: Partial<Names>;
 	usage?: FlowUsage;
 	kept: KeptValues;

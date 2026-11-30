@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { FolderIndex } from "../../application/ports";
 
-/** One adapter of `FolderIndex` to test, a folder of its own, and how a test puts a file in it. */
 export type FolderIndexUnderTest = {
 	folderIndex: FolderIndex;
 	dir: string;
@@ -9,11 +8,6 @@ export type FolderIndexUnderTest = {
 	close(): Promise<void>;
 };
 
-/**
- * What every adapter of `FolderIndex` does.
- * `folder-index.contract.test.ts` runs it on the in-memory adapter and
- * on the real one.
- */
 export function folderIndexContract(
 	name: string,
 	make: () => Promise<FolderIndexUnderTest>,

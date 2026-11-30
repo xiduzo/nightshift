@@ -1,10 +1,8 @@
 import { promisify } from "node:util";
 import { gunzip } from "node:zlib";
 
-/** The most a compressed request body may hold once decompressed. */
 export const MAX_REQUEST_BYTES = 64 * 1024 * 1024;
 
-/** The request body would hold more than `MAX_REQUEST_BYTES`, or is not valid gzip. */
 export class UnreadableBody extends Error {
 	constructor(readonly status: 400 | 413) {
 		super(
@@ -17,11 +15,6 @@ export class UnreadableBody extends Error {
 
 const gunzipAsync = promisify(gunzip);
 
-/**
- * The request as the procedures read it: a body sent with
- * `Content-Encoding: gzip` decompressed, up to `maxBytes`. Any other
- * request as it is.
- */
 export async function decodedRequest(
 	request: Request,
 	maxBytes = MAX_REQUEST_BYTES,

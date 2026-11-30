@@ -10,10 +10,8 @@ export type TakeKeptProjectSecretPorts = {
 	store: Pick<ProjectSecretStore, "values">;
 };
 
-/** The Project, and the secret. */
 export type TakeKeptProjectSecret = ProjectAt & { name: string };
 
-/** The Host keeps the Space and the Project is in it. The Caller's Person is a Member there whose role saves Flows. */
 const mayChange = (
 	ports: TakeKeptProjectSecretPorts,
 	caller: Caller,
@@ -27,11 +25,6 @@ const mayChange = (
 		ports.rules,
 	);
 
-/**
- * Reads a Project secret this Host keeps, for a move only: the Device saves it elsewhere, then removes it. Null: none of that name.
- *
- * A paired Device asks: the use case takes the Caller.
- */
 export const takeKeptProjectSecret =
 	(ports: TakeKeptProjectSecretPorts) =>
 	async (

@@ -8,14 +8,9 @@ type EmptyStateProps = {
 	icon: LucideIcon;
 	title: string;
 	description: string;
-	/** What the person can do now: usually one Button. */
 	children?: ReactNode;
 };
 
-/**
- * Nothing here yet: what this place is for, and how to start. The shadcn
- * Empty block, built from React Native Reusables parts (it has no Empty).
- */
 export function EmptyState({
 	icon,
 	title,

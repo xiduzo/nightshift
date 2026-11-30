@@ -10,11 +10,6 @@ import { dirname, join } from "node:path";
 import { writeWhole } from "../../../../archive";
 import type { LearningFolder } from "../../application/ports";
 
-/**
- * The files of `learnings/` in each project's knowledge folder on this
- * computer, over `node:fs`. A path of the port is a path in the folder,
- * with `/` between its parts.
- */
 export function fsLearningFolder(folders: {
 	folder(projectId: string): string;
 }): LearningFolder {

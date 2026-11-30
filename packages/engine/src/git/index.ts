@@ -1,5 +1,3 @@
-/** The git port (`Git`), the clones and run worktrees over it, the branches of ended runs, and the snapshots that tell what a step changed in a worktree. */
-
 export {
 	type Git,
 	type GitInstall,

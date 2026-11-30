@@ -9,8 +9,6 @@ import { removeProjectSecret } from "./remove-project-secret";
 
 const ADA: PersonActor = { personId: "ada", door: "session" };
 
-/** The use case removeProjectSecret, on in-memory adapters. */
-
 const PROJECT = { spaceId: "space-1", projectId: "app" };
 
 describe("removeProjectSecret", () => {
@@ -27,7 +25,6 @@ describe("removeProjectSecret", () => {
 		});
 		expect(ports.projectTwin.projects.get("app")?.has("TOKEN")).toBe(false);
 		expect(ports.known.projectNamesOf("app").has("TOKEN")).toBe(false);
-		// The keeper gets the Person who asks.
 		expect(ports.projectTwin.calls.map((c) => c.args.at(-1))).toEqual(
 			ports.projectTwin.calls.map(() => "ada"),
 		);
@@ -50,7 +47,6 @@ describe("removeProjectSecret", () => {
 
 test("asks flow:save of the Person, before anything else: owners, admins and members may", async () => {
 	const access = inMemoryAccess();
-	// The other ports are not there: a use of one before the check fails.
 	const act = removeProjectSecret({ access } as never);
 	expect(
 		await access.whoMay("space-1", (actor) =>

@@ -1,8 +1,3 @@
-/**
- * The initials of a name, for an avatar: "Sam Boer" → "SB", "website" →
- * "WE", "api-server" → "AS". Two letters at most, upper case. "?" for an
- * empty name.
- */
 export function initialsOf(name: string): string {
 	const words = name
 		.trim()

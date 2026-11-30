@@ -1,6 +1,5 @@
 import { Refusal } from "@nightshift/refusal";
 
-/** Why a merge cannot start now. */
 export const MERGE_WORDS = {
 	noHome: "This computer has no home Host. Join one first.",
 	merged: "Your Personal is merged with your home Host already.",
@@ -15,23 +14,15 @@ export const MERGE_WORDS = {
 	busy: "Night Shift moves your Personal now. Wait until it is done.",
 } as const;
 
-/** What the Flows page of a Project says once Night Shift moved it to the Host later than the others. */
 export const movedLate = (hostName: string) =>
 	`Night Shift moved this project to ${hostName}, with its flows, schedules and runs. It stayed on this computer when your Personal moved.`;
 
-/**
- * The statuses of a run that is not done: a merge and a split wait for them.
- * An interrupted run has ended, as a stopped one has: it moves along, and
- * nobody can stop it to let the merge go on.
- */
 export const NOT_DONE = ["running", "waiting", "sleeping"] as const;
 
-/** Why a leave cannot start now. */
 export const LEAVE_WORDS = {
 	noHome: "This computer has no home Host.",
 } as const;
 
-/** Why a split cannot start now. */
 export const SPLIT_WORDS = {
 	notDone: (count: number) =>
 		count === 1
@@ -39,7 +30,6 @@ export const SPLIT_WORDS = {
 			: `${count} runs on this computer are not done yet. Let them finish or stop them, then leave.`,
 } as const;
 
-/** The check of a merge that failed: why it does not go on now. */
 export type MergeHeld = {
 	held:
 		| "noHome"
@@ -53,7 +43,6 @@ export type MergeHeld = {
 	refusal: Refusal;
 };
 
-/** Builds a held check with its refusal. */
 export function mergeHeld(why: MergeHeld["held"], words?: string): MergeHeld {
 	const kind =
 		why === "offline" || why === "notListed" ? "unavailable" : "conflict";
@@ -66,7 +55,6 @@ export function mergeHeld(why: MergeHeld["held"], words?: string): MergeHeld {
 	};
 }
 
-/** The refusal when Personal still has runs that are not done. */
 export function notDoneHeld(notDone: number): MergeHeld {
 	return mergeHeld(
 		"notDone",

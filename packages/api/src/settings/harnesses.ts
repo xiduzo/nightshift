@@ -32,13 +32,6 @@ import {
 	installedSkillSchema,
 } from "./schemas";
 
-/**
- * The harnesses Agent nodes run on: every TanStack AI harness adapter, and
- * which of them are added on this daemon, then the custom agents (any ACP
- * agent the person added with its command). A harness's path is the setting
- * `<harness>Bin` (Settings API); a custom agent keeps its command. This
- * adds, removes and lists models.
- */
 export const harnesses = {
 	list: ownerProcedure
 		.route({
@@ -66,10 +59,6 @@ export const harnesses = {
 						.map((p) => p.name),
 			});
 		}),
-	/**
-	 * Adds a custom agent, or changes one (`previousSlug`). Its slug, the
-	 * name flows use, never changes: a flow that names it keeps working.
-	 */
 	saveCustom: ownerProcedure
 		.route({
 			summary:
@@ -97,7 +86,6 @@ export const harnesses = {
 				harness: input.harness,
 			}),
 		),
-	/** Refused while a profile runs on it. A custom agent is gone after this. */
 	remove: ownerProcedure
 		.route({
 			summary:
@@ -110,10 +98,6 @@ export const harnesses = {
 				harness: input.harness,
 			}),
 		),
-	/**
-	 * The adapter's models, plus what the CLI lists itself. Never throws.
-	 * A custom agent offers `default`: any other model it takes is typed.
-	 */
 	models: ownerProcedure
 		.route({
 			summary:
@@ -134,10 +118,6 @@ export const harnesses = {
 						context.settings.current()[HARNESS_BIN[input.harness]],
 					),
 		),
-	/**
-	 * The skills the harness can run: the project's own (when its folder is
-	 * on this computer), then those for every project here. Never throws.
-	 */
 	skills: ownerProcedure
 		.route({
 			summary:
@@ -161,12 +141,6 @@ export const harnesses = {
 		}),
 };
 
-/**
- * The decision models Decision nodes pick from, and whether each has its API
- * key. `value` says whether the decider can also make a value (a Value node
- * made by a model), and which chat model it starts on. A decider that lists
- * its models (Ollama: the models pulled on this computer) puts those first.
- */
 export const deciders = {
 	list: ownerProcedure
 		.route({
@@ -182,12 +156,6 @@ export const deciders = {
 				},
 			}),
 		),
-	/**
-	 * The models of the server at a Model Profile's address, read from this
-	 * computer with its secrets: the profile's page lists them, and the
-	 * answer tests the address. Never throws: `problem` says why it did not
-	 * answer.
-	 */
 	modelsAt: ownerProcedure
 		.route({
 			summary:

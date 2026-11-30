@@ -21,7 +21,6 @@ import { toast } from "sonner";
 import { ErrorAlert } from "@/shared/failure";
 import { SECRET_NAME } from "./secret-parts";
 
-/** The form that saves a secret of any owner: `fixedName` null asks for the name too. */
 export function SecretForm({
 	fixedName,
 	addTitle = "Add secret",
@@ -38,11 +37,8 @@ export function SecretForm({
 	addTitle?: string;
 	description: ReactNode;
 	placeholder?: string;
-	/** What the name is for, below it. */
 	nameHint?: (name: string) => ReactNode;
-	/** It has a value now: the new one replaces it. */
 	saved: boolean;
-	/** What the value needs, when there is none yet. */
 	valueHint: string;
 	save: (value: { name: string; value: string }) => Promise<unknown>;
 	children?: ReactNode;

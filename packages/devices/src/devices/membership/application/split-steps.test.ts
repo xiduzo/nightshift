@@ -4,8 +4,6 @@ import { SPLIT_WORDS } from "../domain/words";
 import { home } from "../test-support";
 import { splitSteps } from "./split-steps";
 
-/** The steps of a split, with the record over a database in memory: Personal is merged with the Host's. */
-
 async function setUp(revoked = true) {
 	const { deps, world } = await home();
 	world.joined();
@@ -15,7 +13,6 @@ async function setUp(revoked = true) {
 	return { deps, world, steps, row };
 }
 
-/** A merge into `toSpace` that is done: the Person is `person` there. */
 async function merged(
 	world: Awaited<ReturnType<typeof setUp>>["world"],
 	toSpace: string,
@@ -105,7 +102,6 @@ describe("what comes along", () => {
 			{ projectId: "p1", scheduleId: "on" },
 		]);
 		expect(result?.unpinned).toBe(1);
-		// The latest split of that Space says the same to a later ask.
 		expect(await steps.of("theirs")).toEqual(result);
 		expect(await steps.of("another")).toBeNull();
 		expect(await row()).toMatchObject({
@@ -180,7 +176,6 @@ describe("what comes along", () => {
 		]);
 		expect(world.named).toEqual(["theirs: Personal on Studio"]);
 		expect(await world.merges()).toEqual([]);
-		// One copy of the database: what stopped does not make a second.
 		expect(world.databaseCopy.copies).toEqual(["/tmp/before-leaving-host.db"]);
 	});
 });
@@ -217,7 +212,6 @@ describe("what holds a split", () => {
 		world.run("r1", { spaceId: "theirs", ...late });
 		await expect(steps.check()).rejects.toThrow(SPLIT_WORDS.notDone(1));
 		world.runs = [];
-		// A run that another computer walks stays with the Host.
 		world.run("r2", { spaceId: "theirs", walker: "host", ...late });
 		expect(await steps.check()).toBe("theirs");
 

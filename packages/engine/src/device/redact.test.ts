@@ -4,7 +4,6 @@ import { redactExec, redactSession, streamRedactor } from "./redact";
 import { redactText } from "./secret-mask";
 import type { ExecEvent } from "./types";
 
-/** Every chunk through one redactor, then what it held back. */
 function through(values: string[], chunks: string[]): string[] {
 	const redactor = streamRedactor(values);
 	return [...chunks.map((chunk) => redactor.push(chunk)), redactor.flush()];
@@ -173,7 +172,6 @@ describe("redactSession", () => {
 				.join("");
 		expect(joined("thinking", "m1")).toBe("use ••• now");
 		expect(joined("text", "m1")).toBe("Done");
-		// The held end of the subagent's text keeps its call when it is flushed.
 		expect(
 			events.filter((e) => e.type === "text" && "parentToolCallId" in e),
 		).toEqual([

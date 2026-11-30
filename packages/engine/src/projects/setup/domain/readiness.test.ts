@@ -29,7 +29,6 @@ describe("the programs of the knowledge sources", () => {
 			},
 			install: { kind: "command", command: "sudo apk add curl jq" },
 		});
-		// No package manager: the download page.
 		expect(
 			checkTools({ which: which("curl"), platform: "linux" }).install,
 		).toEqual({

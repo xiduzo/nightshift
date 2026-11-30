@@ -20,15 +20,6 @@ import {
 	waitFor,
 } from "../test-daemons";
 
-/**
- * Per-node Placement between two daemons that share one git remote: A is
- * the Host, B paired with it, and both have a Clone of the project. A run
- * moves its work between them by the Hand-off (push, fetch, `HandedOff`);
- * a dirty worktree fails the step; B walks a run with a node on A through
- * A (the Walker → Host → Device leg); a node whose Device is offline sleeps
- * and continues when the Device is back.
- */
-
 const root = realpathSync(mkdtempSync(join(tmpdir(), "nightshift-handoff-")));
 const REMOTE = "https://example.com/acme/handoff.git";
 const BARE = join(root, "remote.git");
@@ -37,7 +28,6 @@ let a: Daemon;
 let b: Daemon;
 let aName: string;
 let bName: string;
-// A node names its Device by id (ADR 14).
 let aDevice: string;
 let bDevice: string;
 let projectId: string;
@@ -72,7 +62,6 @@ function repo(name: string): string {
 	return path;
 }
 
-/** A flow of the project, saved on that daemon. */
 async function flowIn(
 	daemon: Daemon,
 	name: string,
@@ -100,7 +89,6 @@ async function flowIn(
 const IDENTITY =
 	"git -c user.name=Test -c user.email=test@nightshift.invalid -c commit.gpgsign=false";
 
-/** A Command node that commits a new file and lists the folder. */
 function commits(id: string, file: string, device?: string) {
 	return {
 		id,
@@ -123,7 +111,6 @@ function shell(id: string, command: string, device?: string) {
 	};
 }
 
-/** The `HandedOff` events of a run, as a Replica has them: from and to by name. */
 function handOffs(daemon: Daemon, runId: string, ids: Record<string, string>) {
 	const db = new Database(join(daemon.dataDir, "nightshift.db"), {
 		readonly: true,
@@ -150,7 +137,6 @@ beforeAll(async () => {
 		startDaemon(root, "a", { NIGHTSHIFT_HOST: "on" }),
 		startDaemon(root, "b", {}),
 	]);
-	// Both run on this computer, with its name: B gets its own.
 	await stopDaemon(b);
 	const own = new Database(join(b.dataDir, "nightshift.db"));
 	own.run("update device set name = 'studio-b' where self = 1");
@@ -179,7 +165,6 @@ beforeAll(async () => {
 		() => b.client.projects.add({ repoPath: folderOnB }).catch(() => null),
 		(project) => project?.id === projectId,
 	);
-	// Both Clones push to and fetch from one shared remote.
 	git(folderOnA, "remote", "set-url", "origin", BARE);
 	git(folderOnB, "remote", "set-url", "origin", BARE);
 	await waitFor(
@@ -219,7 +204,6 @@ describe("nodes on two Devices", () => {
 			false,
 			true,
 		]);
-		// B had A's commit; A got B's back.
 		expect(String(detail.steps[1]?.outputs.log_tail)).toContain("one.txt");
 		expect(String(detail.steps[2]?.outputs.log_tail)).toContain("two.txt");
 		expect(handOffs(a, started.id, { [aId]: "A", [bId]: "B" })).toEqual([
@@ -258,7 +242,6 @@ describe("nodes on two Devices", () => {
 			],
 			[bDevice],
 		);
-		// The Host walks it: the flow B saved reaches A first.
 		await waitFor(
 			async () => (await a.client.flows.list({ projectId })).map((f) => f.name),
 			(names) => names.includes("visit"),
@@ -373,7 +356,6 @@ describe("nodes on two Devices", () => {
 		);
 		await a.client.runs.move({ runId: started.id, deviceId: bId });
 
-		// Both Replicas name B as its Walker now.
 		await waitFor(
 			() => runOn(a, started.id),
 			(r) => r?.walker.id === bId,
@@ -382,7 +364,6 @@ describe("nodes on two Devices", () => {
 			() => runOn(b, started.id),
 			(r) => r?.walker.thisDevice === true,
 		);
-		// B answers its Gate itself; the last step runs on A, the run's Device.
 		const gate = await waitFor(
 			async () =>
 				(await b.client.gates.list()).find((g) => g.runId === started.id),

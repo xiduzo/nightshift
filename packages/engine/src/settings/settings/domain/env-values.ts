@@ -1,8 +1,3 @@
-/**
- * Readers of a setting's environment variable. Each gives undefined when
- * the variable does not make a valid value.
- */
-
 export const int = (raw: string) => {
 	const n = Number(raw.trim());
 	return Number.isInteger(n) ? n : undefined;
@@ -17,10 +12,6 @@ export const onOff = (raw: string) => {
 	return undefined;
 };
 
-/**
- * `OLLAMA_HOST` as an address, read as Ollama's CLI reads it: a scheme is
- * optional (http), and so is the port (11434 over http).
- */
 export function ollamaHostAddress(raw: string): string | undefined {
 	const value = raw.trim();
 	if (value === "") return undefined;

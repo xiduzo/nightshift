@@ -1,8 +1,3 @@
-/**
- * The form of an inspector: a labelled field, a note, a section that folds,
- * and the tabs.
- */
-
 export { type Choice, ChoiceField, ChoiceToggle } from "./choice";
 export {
 	Field,

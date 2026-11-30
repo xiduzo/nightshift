@@ -5,7 +5,6 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { Role } from "../../../roles";
 import type { MemberStore } from "../../application/ports";
 
-/** `MemberStore` over the organization plugin's `member` table. `wireMembers` builds it. */
 export function drizzleMemberStore(db: Database): MemberStore {
 	return {
 		async membersOf(spaceId) {

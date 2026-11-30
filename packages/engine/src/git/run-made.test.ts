@@ -2,13 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { firstCommit, movesOf, runMade } from "./run-made";
 
 const ZERO = "0".repeat(40);
-/** A commit by a letter. */
 const id = (letter: string) =>
 	letter.codePointAt(0)?.toString(16).repeat(20) as string;
 const RUN = "Night <n@x> 100 +0000";
 const THEM = "Them <t@x> 90 +0000";
 
-/** A line of a log: `from > to`, by whom, and why. `-`: no commit. */
 function line(move: string, why: string, by = RUN): string {
 	const [from = "", to = ""] = move
 		.split(">")
@@ -45,7 +43,6 @@ describe("the run's", () => {
 		const theirs = line("->b", "branch: Created from origin/pr", THEM);
 		expect(made([theirs, one], [one], { bornOn: id("b") })).toBe(true);
 		expect(made([theirs, one], [one], { bornOn: id("c") })).toBe(false);
-		// Each move after it is still the copy's.
 		const theirsToo = line("b>d", "commit: theirs", THEM);
 		expect(
 			made(
@@ -63,11 +60,9 @@ describe("the run's", () => {
 		const forward = new Map([[`${id("b")}>${id("c")}`, []]]);
 		expect(made([born, theirs], [birth], { forward })).toBe(true);
 		expect(made([born, theirs], [birth])).toBe(false);
-		// What it brought that no other branch has.
 		expect(made([born, theirs], [birth], { forward, only: [id("c")] })).toBe(
 			false,
 		);
-		// What it brought must be made in the copy, or be on another branch.
 		const brought = new Map([[`${id("b")}>${id("c")}`, [id("c")]]]);
 		expect(made([born, theirs], [birth], { forward: brought })).toBe(false);
 		expect(
@@ -75,7 +70,6 @@ describe("the run's", () => {
 				forward: brought,
 			}),
 		).toBe(true);
-		// A move back is not one.
 		expect(
 			made([born, theirs], [birth], {
 				forward: new Map([[`${id("c")}>${id("b")}`, []]]),
@@ -146,7 +140,6 @@ describe("the run's", () => {
 	test("what came after the tip it handed on", () => {
 		const theirs = line("-> b".replace(" ", ""), "", THEM);
 		expect(made([theirs, one], [one], { handed: id("b") })).toBe(true);
-		// Its older lines are gone.
 		expect(made([one], [one], { handed: id("b") })).toBe(true);
 		expect(made([], [], { handed: id("c") })).toBe(true);
 		expect(made([theirs, one], [], { handed: id("c") })).toBe(true);
@@ -186,7 +179,6 @@ describe("not the run's", () => {
 				),
 			).toBe(false);
 		}
-		// Also when the copy's own commits are on top of it.
 		expect(
 			made(
 				[born, line("b>d", "commit: theirs", THEM), line("d>c", "commit: one")],
@@ -225,7 +217,6 @@ describe("not the run's", () => {
 				made([born, merged], [birth, merged], { only: [...only, id("d")] }),
 			).toBe(false);
 		}
-		// Its own commits need no other branch.
 		for (const why of [
 			"commit: one",
 			"commit (merge): one",
@@ -251,7 +242,6 @@ describe("not the run's", () => {
 				made([born, own], [birth, own], { only: [id("c")] }),
 			]).toEqual([why, false]);
 		}
-		// Also when it was handed on before.
 		expect(made([], [], { handed: id("c"), only: [id("d")] })).toBe(false);
 	});
 
@@ -274,7 +264,6 @@ describe("not the run's", () => {
 			"Branch: renamed refs/heads/x to refs/heads/feat",
 		);
 		expect(made([born, moved], [birth])).toBe(false);
-		// The name of a person's branch does not make it the run's.
 		expect(
 			made(
 				[

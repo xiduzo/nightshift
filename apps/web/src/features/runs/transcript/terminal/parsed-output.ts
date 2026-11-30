@@ -1,8 +1,3 @@
-/**
- * A command's output read as test results or as an error with its trace.
- * Parsing waits for a quiet moment while output streams in (a deferred
- * value), runs once per output (memo), and skips a long output nobody looks at.
- */
 import {
 	parseStackTrace,
 	parseTestRun,
@@ -11,13 +6,8 @@ import {
 } from "@nightshift/client";
 import { useDeferredValue, useMemo } from "react";
 
-/** Output up to this long is read even while its terminal is closed: its title says how the tests went. */
 const EAGER_CHARS = 100_000;
 
-/**
- * The test run in `output`, or null when it is none. A long output is read
- * only while `open`.
- */
 export function useTestRun(
 	output: string | undefined,
 	open: boolean,
@@ -31,7 +21,6 @@ export function useTestRun(
 	);
 }
 
-/** The first stack trace in `output`, when `output` is given. */
 export function useStackTrace(output: string | undefined): StackTrace | null {
 	const deferred = useDeferredValue(output);
 	return useMemo(

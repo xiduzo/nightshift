@@ -21,24 +21,11 @@ export type ResolveSecretsPorts = {
 	projects: Reach<Pick<ProjectSecrets, "values">>;
 	known: KnownSecrets;
 	env: SecretEnvironment;
-	/** "Be a Host" is on here now: the Secret scope rule reads it. */
 	host: () => boolean;
 };
 
-/** The names to read, and the facts of their use. */
 export type ResolveSecrets = { names: Iterable<string>; use?: SecretUse };
 
-/**
- * The values of `names` for one use, from the scopes the rule gives it
- * (`secretScopes`), the most specific last so that it wins: the
- * environment, this computer's keychain, the run's Space and its
- * Project, then Personal. Not a use: the caller notes the use.
- *
- * Fails closed: when the Project or the Personal secrets cannot be read,
- * a name this computer last knew as one of them has no value, rather than
- * a value of another scope. Other names still read the scopes that
- * answered. The values stay in the answer: none reaches the log.
- */
 export const resolveSecrets =
 	(ports: ResolveSecretsPorts) =>
 	async ({ names, use = {} }: ResolveSecrets): Promise<Resolved> => {
@@ -85,7 +72,6 @@ export const resolveSecrets =
 			scopes.personal !== "offer"
 		) {
 			if (scopes.personal === "host") {
-				// The person learns that a Personal name works nowhere here.
 				await listPersonalNames(ports);
 				personalHere = wanted.some(
 					(name) => known.personal.has(name) && vars[name] === undefined,

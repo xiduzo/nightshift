@@ -17,14 +17,6 @@ import {
 import { sandboxPerTest } from "../../testing/sandbox-per-test";
 import { waitFor } from "../../testing/test-support";
 
-/**
- * The guards of the run policy on the compiled graph, with the fake
- * harness and the test clock (one minute is `MINUTE` ms): the run budget,
- * the turn limit (on Claude Code's command line, and counted by the engine
- * for other harnesses), the stall guard's default, and the loop guard.
- */
-
-/** One step of a fake session's script. */
 type FakeStep = NonNullable<
 	NonNullable<Parameters<typeof fakeHarness>[0]> extends infer S
 		? S extends { steps?: infer T }
@@ -45,7 +37,6 @@ const withPolicy = (
 	policy,
 });
 
-/** What a model call spends: a million input tokens of Sonnet are $3. */
 const spent = (inputTokens: number): FakeStep => ({
 	type: "usage",
 	usage: { inputTokens, outputTokens: 0 },
@@ -91,7 +82,6 @@ describe("the run budget", () => {
 			outcome: "failed",
 			errorKind: "aborted",
 		});
-		// The step stopped with its session: a resume reopens it.
 		expect(payloads(logged, "StepEnded")[0]).toMatchObject({
 			outcome: "stopped",
 			error: reason,
@@ -99,7 +89,6 @@ describe("the run budget", () => {
 		expect(payloads(logged, "RunWarned")).toEqual([
 			{ kind: "budget", message: reason },
 		]);
-		// What was left of the budget went to the harness.
 		expect(harness.calls[0]?.maxBudgetUsd).toBe(1);
 	});
 
@@ -204,7 +193,6 @@ describe("the turn limit", () => {
 			outcome: "fail",
 			error: message,
 		});
-		// A guard's fail takes the fail edge, like the agent's own.
 		expect(payloads(logged, "EdgeTaken")[0]?.to).toBe("fixer");
 		expect(
 			payloads(logged, "RunWarned").filter((w) => w.kind === "turns"),

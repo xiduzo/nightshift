@@ -2,27 +2,6 @@ import { lookup } from "node:dns/promises";
 import { messageOf } from "@nightshift/refusal";
 import ipaddr from "ipaddr.js";
 
-/**
- * Where a web request may go (a Web request node, a Wait for a URL). The
- * rules are about the addresses a host name resolves to, not about the
- * name: every address of every hop is checked before Night Shift connects.
- *
- * - Never: link-local (the cloud metadata service lives there), the
- *   unspecified and broadcast addresses, multicast, reserved ranges, and
- *   the metadata addresses of the clouds that are not link-local. An IPv6
- *   address that carries an IPv4 one (mapped, NAT64) is read as that IPv4
- *   address. 6to4 and Teredo addresses are never reached.
- * - Only with `privateNetwork`: loopback, private (RFC 1918), unique local
- *   (IPv6) and carrier-grade NAT addresses. A laptop reaches them: its
- *   person's own network. A Host reaches them only when its Settings say
- *   so: it serves every Member of its Spaces.
- *
- * DNS rebinding stays a risk: the name is resolved again when the request
- * connects, so a name that answers with another address the second time
- * gets past the check. The documented residual risk (SECURITY.md).
- */
-
-/** The ranges no request reaches, by `ipaddr.js` range name. */
 const NEVER = new Set([
 	"unspecified",
 	"broadcast",
@@ -35,7 +14,6 @@ const NEVER = new Set([
 	"teredo",
 ]);
 
-/** The ranges only `privateNetwork` reaches. */
 const PRIVATE = new Set([
 	"loopback",
 	"private",
@@ -43,17 +21,13 @@ const PRIVATE = new Set([
 	"carrierGradeNat",
 ]);
 
-/** Metadata services outside link-local: AWS over IPv6, Alibaba Cloud. */
 const METADATA = new Set(["fd00:ec2::254", "100.100.100.200"]);
 
 export type AddressRules = {
-	/** Loopback, private, unique local and carrier-grade NAT addresses may be reached. */
 	privateNetwork: boolean;
-	/** The addresses of a host name. Default: the system's resolver, every address. */
 	resolve?: (hostname: string) => Promise<string[]>;
 };
 
-/** Why a request may not reach `address` (an IP address), or null when it may. */
 export function addressProblem(
 	address: string,
 	rules: Pick<AddressRules, "privateNetwork">,
@@ -78,7 +52,6 @@ export function addressProblem(
 	return null;
 }
 
-/** The host of a URL as an address or a name: `[::1]` is `::1`. */
 function bareHost(hostname: string): string {
 	return hostname.startsWith("[") && hostname.endsWith("]")
 		? hostname.slice(1, -1)
@@ -90,17 +63,11 @@ async function systemResolve(hostname: string): Promise<string[]> {
 	return found.map((entry) => entry.address);
 }
 
-/**
- * What the check of one URL found: `ok`, or why the request may not go
- * there (`never`, `private`), or that the name did not resolve (a network
- * failure: the step tries again later).
- */
 export type HostCheck =
 	| { kind: "ok" }
 	| { kind: "blocked"; why: "never" | "private" }
 	| { kind: "unresolved"; message: string };
 
-/** Checks every address the URL's host resolves to. */
 export async function checkHost(
 	url: URL,
 	rules: AddressRules,

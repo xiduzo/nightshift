@@ -8,12 +8,6 @@ export type ReadSyncKeyPorts = {
 	settings: Pick<HostSettings, "isHost">;
 };
 
-/**
- * A Device key as the relay checks it: with `sync`, of a Device with
- * access. Null while Be a Host is off, for a key this Host does not take,
- * and for a Device of another version (`documentToken`): its link then
- * asks, and hears why.
- */
 export const readSyncKey =
 	(ports: ReadSyncKeyPorts) =>
 	async (token: string): Promise<SyncDeviceKey | null> => {

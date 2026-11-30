@@ -7,20 +7,12 @@ import {
 } from "./layout";
 import { LEARNINGS_GATE_TEXT_AWK } from "./learning-file";
 
-/** The start of each command: the proposed learnings, the accepted ones, and the rule for a name. */
 const LEARNINGS = `set -e
 if [ -z "$NS_KNOWLEDGE" ]; then echo "Run this kit in a flow: the step gets the project's knowledge folder there." >&2; exit 2; fi
 proposed="$NS_KNOWLEDGE/${PROPOSED_LEARNINGS_DIR}"
 accepted="$NS_KNOWLEDGE/${ACCEPTED_LEARNINGS_DIR}"
 ${IS_PROPOSED_LEARNING_SHELL}`;
 
-/**
- * Keep or Delete, for each proposed learning the Gate showed. The second
- * form of `settle` of the engine's Learnings module: what it refuses, this
- * skips. `learnings-kit.test.ts` of the engine runs both over the same
- * folders. `set -f`: a name is never a pattern. The names split on spaces,
- * and the rule lets no space through. `functions`: what the action calls.
- */
 function eachShown(action: string, functions = ""): string {
 	return `${LEARNINGS}
 set -f
@@ -31,16 +23,6 @@ ${action}
 done`;
 }
 
-/**
- * `kit:knowledge/review-learnings`: a Gate with what agents proposed to
- * learn about the project. Keep moves the proposals into
- * `learnings/accepted/`, each note in the folder of the scope it is
- * proposed for, where agents read them; delete removes them. A note that
- * replaces or retires a kept note is not kept here: Keep leaves it to
- * wait, and a person decides it on the Knowledge page (ADR 48).
- * Only the files the Gate showed change: a proposal that came in while it
- * waited stays for the next review.
- */
 export const knowledgeReviewLearningsKit: FlowInput = {
 	version: 9,
 	description:

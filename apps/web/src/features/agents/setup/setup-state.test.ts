@@ -196,7 +196,6 @@ describe("a job that runs", () => {
 		expect(
 			justReady({ state: "code-needed", url: null, since: 1 }, ready),
 		).toBe(ready);
-		// The screen saw it ready from the start: no toast, nothing opens.
 		expect(justReady(undefined, ready)).toBeNull();
 		expect(justReady(ready, ready)).toBeNull();
 		expect(

@@ -56,7 +56,6 @@ export type AdmitOfferedCallPorts = {
 	roleAllows(role: string, need: Permissions): boolean;
 	projects: Pick<PeerProjects, "clonePath" | "find">;
 	runFolders: PeerContext["runFolders"];
-	/** Where a run's worktree is in a Clone, and its branch. */
 	worktreeOf(
 		repoPath: string,
 		shortId: string,
@@ -77,81 +76,22 @@ export type AdmitOfferedCallPorts = {
 	): Device;
 };
 
-/**
- * Offer admission: whether this computer, as a Device, serves one call of
- * a run, and how. Every call of another Person's run passes here, by
- * either path: in process when this computer walks the run itself
- * (`deviceFor`), and after the wire when a Walker elsewhere sends it
- * through a Host (`serve`). So every Offer check has one home, from this
- * computer's own Replica:
- *
- * - A call names its run's starter. A call with none is refused.
- * - The starter is a Member of the run's Space, and their role uses what
- *   others offer (`offer.use`), at every call.
- * - This computer has Offers in force into the Space: its own document
- *   holds them, and the Space document lists them.
- * - The call is one an Offer allows: a session of an offered profile, or
- *   the run's own folder work (`offeredCallRefusal`).
- * - The call works in this computer's Clone of the project, and only in
- *   the run's own worktree. For a project without a folder (ADR 22): only
- *   in the run's own run folder here, and with no git work.
- * - The run has an id as its start makes it (`isRunId`).
- * - The run and the project a call names are the request's own: the run
- *   it adds a folder for or keeps files of, the project whose knowledge
- *   it reads.
- * - An offered session runs the profile as its owner set it, with the
- *   permission mode no wider than the Offer's cap (`offeredSession`), and
- *   waits for one of the Offer's sessions while it runs its session cap.
- *   One slot map per Offer counts the sessions of both paths, and a
- *   reload hands it to the next engine (`OfferUse`).
- * - A session that goes on names the one it continues by its id
- *   (`sessionRefusal`).
- * - Withdrawing an Offer aborts the calls under it (`withdrawn`). A
- *   session it aborts answers with why, so the step of a run walked
- *   elsewhere fails at once: its Walker does not wait for this Device as
- *   for one that went quiet. A run walked here is stopped first
- *   (`EngineOffers.withdraw`): its step ends as stopped.
- *
- * Its owner's run that comes over the wire passes here too: their role
- * starts runs, and the Clone and folder rules hold. Its owner's run that
- * this computer walks itself is this computer as is: no Offer is in play.
- */
+export type CallVia = { hostId: string } | { keptHere: true };
 
-/** Where a call that came over the wire comes from. */
-export type CallVia =
-	/** Over this computer's link to that Host: a run it walks or relays. */
-	| { hostId: string }
-	/** On a Host, from a Walker elsewhere, in a Space this Host keeps. */
-	| { keptHere: true };
-
-/** A call of a run this computer walks itself. */
 const WALKED_HERE = { walkedHere: true } as const;
 
 type Via = CallVia | typeof WALKED_HERE;
 
 export type OfferAdmission = {
-	/**
-	 * Serves one call that came over the wire, after every check: its
-	 * owner's run as the call asks, another Person's under the Offer it
-	 * names. Never throws: a refusal or a failure is an `error` reply.
-	 * Aborting `signal` ends it.
-	 */
 	serve(
 		request: WorkRequest,
 		via: CallVia,
 		signal: AbortSignal,
 	): AsyncGenerator<WorkReply>;
-	/**
-	 * This computer as the Device of a run it walks itself: as is for its
-	 * owner's run, else every
-	 * call through the admission, as if it came over the wire.
-	 */
 	deviceFor(
 		run: Pick<PlacedRun, "id" | "spaceId" | "projectId" | "plan">,
 	): Device;
-	/** This computer's Offers into a Space that are in force. */
 	inForce(spaceId: string): Promise<DeviceOffer[]>;
-	/** Aborts the calls running here under a withdrawn Offer (`profile`: its id). */
 	withdrawn(spaceId: string, profile: string): void;
 };
 
@@ -167,15 +107,10 @@ export function admitOfferedCall(ports: AdmitOfferedCallPorts): OfferAdmission {
 		);
 	}
 
-	/** This computer's owner, as the Space's Host knows them. */
 	async function ownerHere(spaceId: string): Promise<string | null> {
 		return ports.personInSpace(spaceId, await ports.selfOwnerId());
 	}
 
-	/**
-	 * This computer's owner in a Space, by where a call comes from.
-	 * Undefined: this computer serves no call of that Space that way.
-	 */
 	async function ownerVia(
 		spaceId: string,
 		via: Via,
@@ -188,7 +123,6 @@ export function admitOfferedCall(ports: AdmitOfferedCallPorts): OfferAdmission {
 		return hostOf === null ? ports.selfOwnerId() : undefined;
 	}
 
-	/** Why a call is refused, or what it runs under: null for its owner's run, else the Offers in force. */
 	async function admit(
 		request: WorkRequest,
 		via: Via,
@@ -240,13 +174,6 @@ export function admitOfferedCall(ports: AdmitOfferedCallPorts): OfferAdmission {
 		return { offers };
 	}
 
-	/**
-	 * The one folder the run's calls may work in here: its worktree in this
-	 * computer's Clone of the project, or for a project without a folder
-	 * its run folder (ADR 22), which takes no git work. With the branch of
-	 * its worktree. Null before the run
-	 * exists. Refused without a Clone, and for a call of the other kind.
-	 */
 	async function ownFolder(
 		request: WorkRequest,
 	): Promise<
@@ -321,12 +248,9 @@ export function admitOfferedCall(ports: AdmitOfferedCallPorts): OfferAdmission {
 				);
 				return;
 			}
-			// Another Person's session: this computer's own profile, its caps.
-			// The node names the profile by its id: found also after a rename.
 			const { profile } = call.input.offered;
 			const offer = offerFor(admitted.offers, profile);
 			const found = offer ? (ports.profileFor?.(offer.profile) ?? null) : null;
-			// Only an Agent Profile runs a session.
 			const settings = found && isAgentProfile(found) ? found : null;
 			if (!offer || !settings) {
 				yield {
@@ -340,14 +264,12 @@ export function admitOfferedCall(ports: AdmitOfferedCallPorts): OfferAdmission {
 				yield { kind: "error", message: refusal };
 				return;
 			}
-			// Keyed by the profile's id: a rename keeps the count and the calls.
 			const key = offerKey(request.spaceId, offer.profile);
 			const stop = new AbortController();
 			const both = AbortSignal.any([signal, stop.signal]);
 			const forget = calls.add(request.spaceId, offer.profile, () =>
 				stop.abort(),
 			);
-			/** Its owner withdrew the Offer: the run's step fails and says why. */
 			const withdrawn = () => stop.signal.aborted && !signal.aborted;
 			let release: (() => void) | null = null;
 			try {
@@ -372,8 +294,6 @@ export function admitOfferedCall(ports: AdmitOfferedCallPorts): OfferAdmission {
 				release?.();
 				forget();
 			}
-			// Not a session that ended or a Device that went quiet, which a
-			// Walker waits for: an error, so the step fails at once.
 			if (withdrawn()) {
 				yield {
 					kind: "error",
@@ -381,7 +301,6 @@ export function admitOfferedCall(ports: AdmitOfferedCallPorts): OfferAdmission {
 				};
 			}
 		} catch (error) {
-			// Words for people go to the Walker. A failure's details stay here.
 			if (!(error instanceof Refusal)) {
 				console.error(
 					`[offers] a ${request.call.kind} call for ${request.spaceId} failed:`,
@@ -392,7 +311,6 @@ export function admitOfferedCall(ports: AdmitOfferedCallPorts): OfferAdmission {
 		}
 	}
 
-	/** The calls of runs walked here, through the admission: the in-process path. */
 	const walkedHere: WorkRelay = {
 		call: (_deviceId, request, signal) =>
 			serve(request, WALKED_HERE, signal ?? new AbortController().signal),
@@ -410,11 +328,9 @@ export function admitOfferedCall(ports: AdmitOfferedCallPorts): OfferAdmission {
 			const admitted = ports.remote(local, device, {
 				spaceId: run.spaceId,
 				projectId: run.projectId,
-				// No starter: refused in this process, never sent.
 				personId: personId ?? "",
 				runId: run.id,
 			});
-			/** The Device of one call: as is for its owner's run, else admitted call by call. */
 			const pick = async (): Promise<Device> =>
 				personId !== null && personId === (await ownerHere(run.spaceId))
 					? device
@@ -437,7 +353,6 @@ export function admitOfferedCall(ports: AdmitOfferedCallPorts): OfferAdmission {
 					(await pick()).decide(input as never)) as Device["decide"],
 				worktree: async (run) => (await pick()).worktree(run),
 				restoreWorktree: async (input) => (await pick()).restoreWorktree(input),
-				// Only when this computer makes run folders.
 				...(device.runFolder
 					? {
 							runFolder: async (run: RunRef) =>
@@ -447,7 +362,6 @@ export function admitOfferedCall(ports: AdmitOfferedCallPorts): OfferAdmission {
 				handOff: async (input) => (await pick()).handOff(input),
 				receiveHandOff: async (input) => (await pick()).receiveHandOff(input),
 				itemBranch: async (input) => (await pick()).itemBranch(input),
-				// Only when this computer tells what a step changed.
 				...(device.snapshotWorktree && device.worktreeChanges
 					? {
 							snapshotWorktree: async (input: SnapshotInput) =>

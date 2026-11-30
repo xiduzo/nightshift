@@ -12,12 +12,6 @@ import type { RunDetail, StepSummary } from "@/shared/api";
 
 import { calledFlowName, type ItemScope, itemsOf, scopeChain } from "../steps";
 
-/*
- * The call in focus on the run page: the breadcrumb under the page title,
- * and the calls a step ran under.
- */
-
-/** One crumb per call, from the run's flow down to the call in focus. */
 function useCrumbs(
 	run: RunDetail,
 	steps: StepSummary[],
@@ -64,7 +58,6 @@ function useCrumbs(
 	return crumbs;
 }
 
-/** Under the page title: the call in focus, with a way back up. */
 export function FocusBreadcrumb({
 	run,
 	steps,
@@ -114,7 +107,6 @@ export function FocusBreadcrumb({
 	);
 }
 
-/** For a step in a called flow: the calls it ran under. Clicking one focuses it. */
 export function StepContext({
 	run,
 	steps,

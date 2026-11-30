@@ -47,7 +47,6 @@ test("a schedule is paused per project, until a person ends it or a Host keeps t
 		personal: true,
 		leftAt: asDate(),
 	});
-	// A Space this computer left is no Host's: the schedule stays paused.
 	expect([...(await here.of("p2"))]).toEqual(["night"]);
 
 	await db

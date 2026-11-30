@@ -12,7 +12,6 @@ import {
 	refuseAnswer,
 } from "./answer";
 
-/** A run that waits at its Gate on `step-1`, with a form when given one. */
 const waiting = (
 	form: string | null = null,
 	choices: readonly Choice[] = [{ name: "approve" }, { name: "reject" }],
@@ -21,11 +20,9 @@ const waiting = (
 	gate: { stepId: "step-1", choices, form },
 });
 
-/** The form check of a test: "ok" fills the form. */
 const askProblem = (_form: string, data: unknown) =>
 	data === "ok" ? null : "Fill in the form to answer.";
 
-/** What `refuseAnswer` throws, or null. */
 function refusalOf(
 	run: GatedRun<string>,
 	answer: Parameters<typeof refuseAnswer>[1],
@@ -59,7 +56,6 @@ describe("closedWhy", () => {
 			NO_GATE,
 		);
 		expect(closedWhy(waiting(), "step-2")).toBe(NOT_THE_GATE);
-		// The status rule's own words first.
 		expect(closedWhy({ status: "stopped", gate: null }, "step-1")).toBe(
 			whyNot("answer", "stopped", true),
 		);

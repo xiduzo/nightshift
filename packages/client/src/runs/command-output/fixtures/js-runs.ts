@@ -1,5 +1,3 @@
-/** Invented outputs of the JavaScript test runners, shaped as they print them. */
-
 export const BUN_RUN = `bun test v1.3.10 (30e609e0)
 
 src/math.test.ts:
@@ -39,7 +37,6 @@ TypeError: undefined is not an object (evaluating 'value.trim')
 Ran 7 tests across 2 files. [45.00ms]
 `;
 
-/** bun test piped, not on a terminal: only failed tests are listed. */
 export const BUN_PIPED = `bun test v1.3.10 (30e609e0)
 
 sample.test.ts:
@@ -65,7 +62,6 @@ TypeError: undefined is not an object (evaluating 'value.trim')
 Ran 5 tests across 1 file. [8.00ms]
 `;
 
-/** bun test on a terminal: marks, not words. */
 export const BUN_TTY = `\u001b[0m\u001b[1mbun test \u001b[0m\u001b[2mv1.3.10\u001b[0m
 
 src/a.test.ts:
@@ -79,7 +75,6 @@ src/a.test.ts:
 Ran 3 tests across 1 file. [1.20s]
 `;
 
-/** bun test cut off while it still runs. */
 export const BUN_PARTIAL = `bun test v1.3.10 (30e609e0)
 
 src/queue.test.ts:
@@ -127,7 +122,6 @@ AssertionError: expected 'a b' to be 'ab' // Object.is equality
    Duration  412ms (transform 30ms, setup 0ms, collect 40ms, tests 13ms, environment 0ms, prepare 120ms)
 `;
 
-/** Vitest's verbose reporter: a tree of groups and tests. */
 export const VITEST_VERBOSE = `
  RUN  v2.1.8 /work/shop
 
@@ -143,7 +137,6 @@ export const VITEST_VERBOSE = `
    Duration  1.02s
 `;
 
-/** Vitest 3 prints a flat line per test with its file. */
 export const VITEST_FLAT = `
  RUN  v3.0.4 /work/shop
 
@@ -206,7 +199,6 @@ Time:        1.234 s
 Ran all test suites.
 `;
 
-/** Jest without --verbose: a line per file, failures only. */
 export const JEST_QUIET = `PASS src/math.test.js
 FAIL src/orders/total.test.ts
   ● orders › total › adds tax

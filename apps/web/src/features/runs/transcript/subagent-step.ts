@@ -1,14 +1,6 @@
 import type { TranscriptEntry } from "@/shared/api";
 import type { ToolItem } from "./transcript-items";
 
-/**
- * The call that started a subagent, with one more event of the subagent
- * folded into its steps: text and thinking join by message, a tool call's
- * parts by its id. A step that follows a thought ends it.
- *
- * `applyStepEntries` (`step-entries.ts`) calls it for an entry that names
- * the call it belongs to.
- */
 export function withSubagentStep(
 	item: ToolItem,
 	entry: TranscriptEntry,

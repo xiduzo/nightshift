@@ -29,13 +29,6 @@ import { leaveCommand } from "./leave";
 import { mcpCommand } from "./mcp";
 import { mergeCommand } from "./merge";
 
-/**
- * `nightshift`: Night Shift without a window, for a server or any computer
- * (`scripts/build-binary.ts` compiles it into one file). From source:
- * `bun src/cli.ts <command>`.
- */
-
-/** The commands, in the order of the help. */
 const COMMANDS: Command[] = [
 	command({
 		name: "serve",
@@ -54,7 +47,6 @@ const COMMANDS: Command[] = [
 	healthCommand,
 	{
 		name: PI_ACP_COMMAND,
-		// The pi harness of the binary starts it (embeddedPiAcp).
 		help: null,
 		run: async () => {
 			const { runPiAcp } = await import("@nightshift/agents");
@@ -93,16 +85,12 @@ else one Night Shift makes once in the data folder.
 export type ServeOptions = {
 	port: number;
 	tlsPort?: number;
-	/** The environment to set before the server loads. */
 	env: Record<string, string>;
-	/** This daemon's own address: the first https:// Host address, else this computer. */
 	url: string;
 	web: string | null;
-	/** People who sign in from another computer must use two-factor sign-in. */
 	requireTwoFactor: boolean;
 };
 
-/** `serve`'s flags over the environment. Throws on a flag it does not know. */
 export function serveOptions(
 	argv: string[],
 	env: Record<string, string | undefined>,
@@ -141,12 +129,10 @@ export function serveOptions(
 	const merged = { ...env, ...set };
 	const asPort = (text: string) => {
 		const port = portOf(text);
-		// Checked here, so a typo stops `serve` before anything starts.
 		if (port === undefined) throw new BadArguments(`${text} is not a port.`);
 		return port;
 	};
 	const port = merged.PORT ? asPort(merged.PORT) : DEFAULT_PORT;
-	// Checked here too, so a typo stops `serve` before anything starts.
 	parseListen(merged.NIGHTSHIFT_LISTEN);
 	const https = (merged.NIGHTSHIFT_HOST_ADDRESSES ?? "")
 		.split(",")
@@ -160,16 +146,13 @@ export function serveOptions(
 		env: set,
 		url: https ? new URL(https).origin : `http://localhost:${port}`,
 		web: merged.NIGHTSHIFT_WEB_DIR?.trim() || null,
-		// Checked here too, so a typo stops `serve` before anything starts.
 		requireTwoFactor: hostPolicyFromEnv(merged).requireTwoFactor,
 	};
 }
 
 async function serve(options: ServeOptions): Promise<undefined> {
-	// A service manager (systemd, Docker, launchd) starts it again.
 	guardProcess({ exitOnUncaughtException: true });
 	Object.assign(process.env, options.env);
-	// The UI is served here, so its address is this daemon's own.
 	const { dataDir } = prepareDaemonEnv({
 		port: options.port,
 		url: options.url,
@@ -194,12 +177,9 @@ async function serve(options: ServeOptions): Promise<undefined> {
 		tlsPort: options.tlsPort,
 		piAcp: embeddedPiAcp(),
 		migrationsFolder,
-		// Notifications on this computer's desktop, where it has one.
 		desktop: "system",
 		...(ui ? { web: ui } : {}),
 	}).catch((error: unknown) => {
-		// The daemon already stopped. Exit with code 1, as the process guard
-		// does, with the message only.
 		if (!(error instanceof ListenError)) throw error;
 		console.error(error.message);
 		process.exit(1);
@@ -209,8 +189,6 @@ async function serve(options: ServeOptions): Promise<undefined> {
 			"Only this computer can connect. To let other computers pair with it, be a Host: --host-address https://…",
 		);
 	} else if (!(await daemon.ownerHasLogin())) {
-		// A fresh Host: its admin signs in for nothing here, and has no
-		// sign-in for a browser elsewhere yet.
 		console.log(
 			"To sign in from a browser on another computer, set the Host admin's sign-in here first: nightshift admin --email you@example.com",
 		);
@@ -223,12 +201,6 @@ async function serve(options: ServeOptions): Promise<undefined> {
 	if (!ui) console.log("No web UI here: run it with --web <folder>.");
 }
 
-/**
- * The environment, read only now that `prepareDaemonEnv` filled it: from
- * source, varlock loads `apps/server/.env` under it and checks it (a value
- * already set wins). The `nightshift` binary swaps varlock for
- * `process.env` (`scripts/shims/`).
- */
 async function daemonEnv(): Promise<DaemonEnv> {
 	await import("varlock/auto-load");
 	const { ENV } = await import("../../env");

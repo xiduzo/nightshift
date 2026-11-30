@@ -5,36 +5,22 @@ import { daemonLease } from "@nightshift/db/schema";
 import { asDate, instant, iso, now as timeNow } from "@nightshift/time";
 import { and, eq } from "drizzle-orm";
 
-/**
- * The single-writer lease on the database. One daemon holds it; a second
- * daemon on the same database refuses to start. The holder heartbeats; a
- * holder that stops heartbeating (it died, or its machine slept) loses the
- * lease to the next daemon that starts, after the stale window. `epoch` grows
- * by one on every acquisition: the old holder's next heartbeat matches no row,
- * and it fences itself.
- */
-
 export const LEASE_HEARTBEAT_MS = 10_000;
 export const LEASE_STALE_AFTER_MS = 90_000;
 
-/** The one row of `daemon_lease`. */
 const LEASE_ROW = 1;
 
 export type LeaseHolder = {
 	host: string;
 	pid: number;
 	epoch: number;
-	/** When this holder acquired the lease. */
 	since: Date;
 };
 
 export type Lease = LeaseHolder & {
 	owner: string;
-	/** Aborted when the lease is lost or released. The reason says why. */
 	signal: AbortSignal;
-	/** Proves the lease is still ours. False, and `signal` aborts, when it is lost. */
 	heartbeat(): Promise<boolean>;
-	/** Gives the lease up, so the next daemon starts at once. */
 	release(): Promise<void>;
 };
 
@@ -50,13 +36,11 @@ export class LeaseHeldError extends Error {
 	}
 }
 
-/** Whether a process with this pid runs on this machine. */
 export function pidAlive(pid: number): boolean {
 	try {
 		process.kill(pid, 0);
 		return true;
 	} catch (error) {
-		// EPERM: it runs, under another user.
 		return (error as NodeJS.ErrnoException).code === "EPERM";
 	}
 }
@@ -68,7 +52,6 @@ export async function acquireLease(options: {
 	isAlive?: (pid: number) => boolean;
 	host?: string;
 	pid?: number;
-	/** Called once when the lease is lost, with the reason. */
 	onLost?: (reason: string) => void;
 }): Promise<Lease> {
 	const { db } = options;
@@ -85,8 +68,6 @@ export async function acquireLease(options: {
 		now() - instant(row.heartbeatAt) > staleAfterMs ||
 		(row.host === host && !isAlive(row.pid));
 
-	// A lost race means another daemon just took the lease: read it again,
-	// and refuse with its name.
 	let won: Row | undefined;
 	for (let attempt = 0; attempt < 3 && !won; attempt++) {
 		const [row] = await db
@@ -152,8 +133,6 @@ export async function acquireLease(options: {
 		signal: controller.signal,
 		async heartbeat() {
 			if (controller.signal.aborted) return false;
-			// No check on the last heartbeat's age: a daemon whose machine slept
-			// keeps the lease as long as no other daemon took it.
 			const updated = await db
 				.update(daemonLease)
 				.set({ heartbeatAt: asDate(now()) })

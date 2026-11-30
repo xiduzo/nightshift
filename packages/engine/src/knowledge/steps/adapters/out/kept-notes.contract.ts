@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { noteId } from "../../../../contract";
 import type { KeptNotes } from "../../application/ports";
 
-/** One adapter of `KeptNotes` to test, and how a file gets into a project's knowledge folder. */
 export type KeptNotesUnderTest = {
 	notes: KeptNotes;
 	put(
@@ -19,10 +18,6 @@ const FLOW = "learnings/accepted/flows/nightly/run-1.md";
 const NODE = "learnings/accepted/flows/nightly/nodes/review/fix/run-1.md";
 const ALL = { limit: 100 };
 
-/**
- * What every adapter of `KeptNotes` does. `kept-notes.contract.test.ts`
- * runs it on the in-memory adapter and on the real one.
- */
 export function keptNotesContract(
 	name: string,
 	make: () => Promise<KeptNotesUnderTest>,

@@ -4,11 +4,6 @@ import { Link } from "@tanstack/react-router";
 import { formatCost } from "@/shared/format";
 import { spendQuery } from "./queries";
 
-/**
- * One quiet sentence for another page: what Night Shift's own agents cost
- * this calendar month, with a link to the Spend page. Nothing while they
- * cost nothing, and nothing while the number loads.
- */
 export function HelpCostLine() {
 	const spend = useQuery(spendQuery());
 	const cost = spend.data?.helpThisMonth ?? 0;

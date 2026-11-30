@@ -1,5 +1,3 @@
-/** "Make subflow from section": the plan that moves a Section into a flow of its own. */
-
 export type {
 	SubflowBlocker,
 	SubflowChange,

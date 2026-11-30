@@ -32,7 +32,6 @@ describe("links that leave the window", () => {
 });
 
 describe("downloads the page hears about", () => {
-	/** The event a script dispatches. */
 	function dispatched(script: string | null) {
 		const json = script?.match(/detail:(.*)}\)\);$/)?.[1];
 		return json ? JSON.parse(json) : null;

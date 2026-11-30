@@ -1,10 +1,3 @@
-/**
- * The import rules of scripts/check-rings.ts (H1, H2, H3, H5, H8, the rule
- * for adapters/in/ and the kernel of a package), on small repositories
- * written to a temporary folder. They run through dependency-cruiser, as
- * in the command. H4 runs through Biome, with this repository's
- * biome.json.
- */
 import { afterAll, describe, expect, test } from "bun:test";
 import { copyFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -425,7 +418,6 @@ describe("a real adapter (H5)", () => {
 		const problems = await check({
 			...repository,
 			...gates,
-			// A slice has adapters/ only with application/, and then a wire.ts.
 			"packages/engine/src/gates/application/ports.ts": "export {};\n",
 			"packages/engine/src/gates/wire.ts":
 				"export const wireGates = () => ({});\n",
@@ -525,7 +517,6 @@ describe("a driving adapter in adapters/in/", () => {
 			),
 		);
 		expect(own).toHaveLength(3);
-		// The real adapter also breaks H5.
 		expect(problems).toHaveLength(4);
 		for (const problem of problems) expect(problem).toContain(TICKER);
 	});
@@ -624,15 +615,12 @@ describe("the kernel of a package is pure", () => {
 	});
 
 	test("a mechanism that is not kernel may import the database", async () => {
-		// `engine/log` of the repository does.
 		expect(await check(repository)).toEqual([]);
 	});
 });
 
 describe("the globals (H4, biome.json)", () => {
-	/** Biome's findings for this rule in `files`, with this repository's biome.json. */
 	function lint(files: Files): string {
-		// biome.json names the web app's stylesheet.
 		const root = write({ ...files, "apps/web/src/index.css": "" }, roots);
 		const repo = join(import.meta.dir, "..", "..");
 		copyFileSync(join(repo, "biome.json"), join(root, "biome.json"));

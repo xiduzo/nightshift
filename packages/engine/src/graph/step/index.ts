@@ -1,5 +1,3 @@
-/** One step: the step runner and its seam, how a node enters again, the sleep of a step, its Gate and brief, and the worktree of the run on its Device. */
-
 export { abortEnd, budgetError, CallCut, callStopped } from "./abort";
 export { beginStep } from "./begin-step";
 export { deciderCostSource, sessionCostUnknown, warnDeciderCost } from "./cost";

@@ -1,5 +1,3 @@
-/** An Ask (ADR 10): the form of a Value made by a person, read from the node's output schema. */
-
 export {
 	ASK_ANSWER,
 	type AskAttachment,

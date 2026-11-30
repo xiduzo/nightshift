@@ -6,40 +6,22 @@ import {
 } from "@nightshift/flows";
 import type { RunDetail, StepSummary } from "../types";
 
-/**
- * What a node gave in its newest run: the editor shows it on the node, in
- * the node's inspector, and beside its fields in the template picker.
- */
 export type NodeSample = {
 	runId: string;
 	stepId: string;
-	/** Null while the step runs. */
 	endedAt: number | null;
 	outcome: string | null;
-	/** The step's outputs, as the run has them: kept whole, cut only where they show. */
 	outputs: StepSummary["outputs"];
-	/** The input values of the run the step is in. */
 	inputs: RunDetail["inputs"];
-	/** The node in the run's flow is not the node of the draft: the output may not fit it now. */
 	changed: boolean;
-	/** The step stood in for its node in a test run: it gave a pinned output, or it was skipped. */
 	test?: StepSummary["test"];
 };
 
-/** What `nodeSamples` reads of a run. */
 export type SampleRun = Pick<
 	RunDetail,
 	"id" | "createdAt" | "flow" | "inputs" | "steps"
 >;
 
-/**
- * The newest sample of each node of `flow`, by node id, from `runs` (any
- * order). A node's sample is its newest step in the newest run that has
- * one. Steps inside a called flow or a Call's item (`scope`) do not count:
- * their node ids are of another flow. A step of another node type than the
- * draft's node does not count either: the node was retyped since. A node
- * that no run reached has no sample.
- */
 export function nodeSamples(
 	runs: readonly SampleRun[],
 	flow: Pick<Flow, "nodes">,
@@ -63,15 +45,8 @@ export function nodeSamples(
 	return samples;
 }
 
-/** Where a test run takes a node's output from: a step of an earlier run. */
 export type PinRef = { runId: string; stepId: string };
 
-/**
- * The output each pin of a test run names, by node id: the step `stepId`
- * of the run `runId`, from `runs` (the runs the pins name, any order). A
- * pin whose run is not in `runs`, whose step that run does not have, or
- * whose node `flow` does not have, has no sample.
- */
 export function pinnedSamples(
 	runs: readonly SampleRun[],
 	pins: Readonly<Record<string, PinRef>>,
@@ -90,12 +65,6 @@ export function pinnedSamples(
 	return samples;
 }
 
-/**
- * Why a test run cannot pin the output of `sample` on `node`, in words
- * for the person, or null when it can: the step must have ended on one
- * of the node's outcomes, and it must have given an output. The engine
- * checks the same at the start (ADR 27).
- */
 export function pinProblem(
 	node: FlowNode,
 	sample: NodeSample | undefined,
@@ -111,14 +80,12 @@ export function pinProblem(
 	return null;
 }
 
-/** The outcomes of a step whose work did not finish. */
 const UNFINISHED: ReadonlySet<string> = new Set([
 	"error",
 	"stopped",
 	"interrupted",
 ]);
 
-/** The sample of one step of a run, for the node of the draft. */
 function sampleOf(
 	run: SampleRun,
 	step: StepSummary,
@@ -137,7 +104,6 @@ function sampleOf(
 	};
 }
 
-/** The newest top-level step of each node of one run. */
 function newestSteps(steps: readonly StepSummary[]): Map<string, StepSummary> {
 	const newest = new Map<string, StepSummary>();
 	for (const step of steps) {
@@ -153,7 +119,6 @@ function newestSteps(steps: readonly StepSummary[]): Map<string, StepSummary> {
 	return newest;
 }
 
-/** Whether the node differs from the one the run ran, its place on the canvas aside. */
 function nodeChanged(ran: FlowNode | undefined, node: FlowNode): boolean {
 	if (ran === undefined) return true;
 	const { position: _ranAt, ...was } = ran;
@@ -161,7 +126,6 @@ function nodeChanged(ran: FlowNode | undefined, node: FlowNode): boolean {
 	return !sameJson(was, now);
 }
 
-/** Deep equality of JSON values: key order does not count, a key set to undefined counts as left out. */
 function sameJson(a: unknown, b: unknown): boolean {
 	if (a === b) return true;
 	if (typeof a !== "object" || typeof b !== "object" || !a || !b) return false;

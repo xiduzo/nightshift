@@ -11,45 +11,32 @@ import { asNumber, asNumberOrNull, ratio } from "./numbers";
 import { runNumbers } from "./runs";
 
 export type Feedback = {
-	/** Finished runs, the question every one of them asks. */
 	finished: number;
-	/** Runs with a useful answer. The latest answer of each run counts. */
 	answered: number;
 	useful: number;
-	/** Useful divided by answered. Null when no run has an answer. */
 	usefulRate: number | null;
-	/** Every run's cost in USD divided by useful runs. Null when none was useful. */
 	costPerUsefulResult: number | null;
 	gates: {
 		byPerson: number;
 		byDeadline: number;
-		/** Median of the gate wait, in seconds. Null when no gate was answered. */
 		medianWaitSeconds: number | null;
 		phone: number;
-		/** Web and lock screen. */
 		desktop: number;
 		web: number;
 		lockScreen: number;
 		other: number;
 	};
-	/**
-	 * The code scorer: what became of the pull requests runs opened. Only a
-	 * schedule that scores pull requests writes these.
-	 */
 	pullRequests: {
 		merged: number;
 		closed: number;
 		revertedWithin7Days: number;
-		/** Reverted within 7 days divided by merged. Null when nothing was merged. */
 		revertedRate: number | null;
-		/** Merged, closed and reverted for one install in one UTC week. */
 		byInstallWeek: {
 			installId: string;
 			week: string;
 			merged: number;
 			closed: number;
 			revertedWithin7Days: number;
-			/** The install's daily event count is more than 10 times the median. */
 			flagged: boolean;
 		}[];
 	};

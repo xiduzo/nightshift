@@ -24,18 +24,10 @@ import * as http from "./http";
 import { type DaemonEnv, hot, processDatabase } from "./runtime";
 import type { SocketData } from "./sync";
 
-/**
- * The composition root's own test: the whole daemon, wired in this
- * process over a temporary data folder, with nothing on the network. It
- * answers, and its stop leaves nothing running and the lease free, so the
- * next daemon in this process starts fresh.
- */
-
 const PORT = 47_123;
 
 let dir: string | null = null;
 const started: Daemon[] = [];
-/** A Replica of another computer: the Host the daemon pairs with. */
 let other: Sandbox | null = null;
 
 afterEach(async () => {
@@ -57,13 +49,11 @@ function envIn(dataDir: string): DaemonEnv {
 		BETTER_AUTH_URL: `http://127.0.0.1:${PORT}`,
 		BETTER_AUTH_SECRET: "a-test-secret-of-at-least-thirty-two-characters",
 		CORS_ORIGIN: "http://localhost:3001",
-		// No keychain, no scheduler.
 		NIGHTSHIFT_KEY_STORE: "file",
 		NIGHTSHIFT_SCHEDULER: "off",
 	};
 }
 
-/** A daemon in this process. The price list is never fetched (the network is never reached), and the OS's sleep lock is never taken. */
 async function start(
 	env: DaemonEnv,
 	outside: Pick<DaemonOutside, "hosts" | "documents"> = {},
@@ -71,7 +61,6 @@ async function start(
 	const daemon = await createDaemon(env, {
 		port: PORT,
 		outside: {
-			// "Not modified": the bundled list stays.
 			fetch: async () => new Response(null, { status: 304 }),
 			sleepLock: null,
 			...outside,
@@ -81,7 +70,6 @@ async function start(
 	return daemon;
 }
 
-/** Bun's server as the daemon's handler reads it: the peer is this computer. */
 const server = {
 	requestIP: () => ({ address: "127.0.0.1", family: "IPv4", port: 50_000 }),
 } as unknown as Bun.Server<SocketData>;
@@ -89,7 +77,6 @@ const server = {
 const call = (daemon: Daemon, path: string, init?: RequestInit) =>
 	daemon.fetch(new Request(`http://127.0.0.1:${PORT}${path}`, init), server);
 
-/** A procedure as this computer's Person calls it: its answer, else it throws. */
 async function rpc<T>(daemon: Daemon, path: string, input?: unknown) {
 	const response = await call(daemon, `/rpc/${path}`, {
 		method: "POST",
@@ -103,7 +90,6 @@ async function rpc<T>(daemon: Daemon, path: string, input?: unknown) {
 	return body.json;
 }
 
-/** One Command node: what the Host's run walks. */
 const echoFlow = {
 	version: FLOW_VERSION,
 	inputs: [],
@@ -140,7 +126,6 @@ describe("the daemon, wired in one process", () => {
 		expect(health?.status).toBe(200);
 		expect(await health?.json()).toMatchObject({ status: "running" });
 
-		// A request from this computer is its owner's: the personal Space.
 		const spaces = await call(daemon, "/rpc/spaces/list", {
 			method: "POST",
 			headers: { "content-type": "application/json" },
@@ -207,7 +192,6 @@ describe("the daemon, wired in one process", () => {
 
 	test("the owner of this computer, and no other Person, gets past each service behind the procedures", async () => {
 		dir = await mkdtemp(join(tmpdir(), "nightshift-daemon-"));
-		// What the composition gives the procedures, before any door.
 		const given = spyOn(http, "createHttp");
 		const daemon = await start(envIn(dir));
 		const services = given.mock.calls[0]?.[0];
@@ -224,7 +208,6 @@ describe("the daemon, wired in one process", () => {
 		const inSpace = { spaceId: space.id, projectId: "p1" };
 		const secret = { name: "TOKEN", value: "v" };
 
-		/** What only the owner of this computer may ask. */
 		const ofComputer: Record<string, (actor: PersonActor) => unknown> = {
 			viewSettings: (a) => deviceConfig.viewSettings(a),
 			listFoundPrograms: (a) => deviceConfig.listFoundPrograms(a),
@@ -244,7 +227,6 @@ describe("the daemon, wired in one process", () => {
 			gitHubAccess: (a) => projectSetup.gitHub.access(a),
 			gitHubRepos: (a) => projectSetup.gitHub.repos(a),
 		};
-		/** What every Member of the Space may ask. */
 		const ofSpace: Record<string, (actor: PersonActor) => unknown> = {
 			saveSpaceSecret: (a) =>
 				deviceConfig.saveSpaceSecret(a, { spaceId: space.id, ...secret }),
@@ -272,7 +254,6 @@ describe("the daemon, wired in one process", () => {
 		const each = (asks: object, answer: string) =>
 			Object.fromEntries(Object.keys(asks).map((name) => [name, answer]));
 
-		// No program starts here: an installer opens a dialog of the OS.
 		const spawn = spyOn(Bun, "spawn").mockImplementation((() => {
 			throw new Error("A program started.");
 		}) as never);
@@ -344,8 +325,6 @@ describe("the daemon, wired in one process", () => {
 	test("a stop that outlasts its bound ends before the next start: the next start holds the lease", async () => {
 		dir = await mkdtemp(join(tmpdir(), "nightshift-daemon-"));
 		const env = envIn(dir);
-		// A first start that fails late, on an error of its own, while one of
-		// its slots (the telemetry) stops only when the test says so.
 		let finish = () => {};
 		const slow = new Promise<void>((resolve) => {
 			finish = resolve;
@@ -385,7 +364,6 @@ describe("the daemon, wired in one process", () => {
 		expect(row?.owner).toBe(daemon.info.leaseOwner);
 		expect((await call(daemon, "/health"))?.status).toBe(200);
 		expect(first).toBe("waits");
-		// One line while it waits.
 		expect(waits).toHaveLength(1);
 	}, 30_000);
 
@@ -411,7 +389,6 @@ describe("the daemon, wired in one process", () => {
 			return row?.owner ?? null;
 		};
 
-		// Each stop gives up at its bound: the first still waits for the telemetry.
 		await daemon.stop();
 		await daemon.stop();
 		expect(await lease()).toBe(daemon.info.leaseOwner);
@@ -427,7 +404,6 @@ describe("the daemon, wired in one process", () => {
 		const daemon = await createDaemon(envIn(dir), {
 			port: PORT,
 			outside: {
-				// A fetch that answers only when it is aborted.
 				fetch: (_url, init) =>
 					new Promise<Response>((_resolve, reject) => {
 						asked = init?.signal ?? undefined;
@@ -461,7 +437,6 @@ describe("the daemon, wired in one process", () => {
 		const before = await createDaemon(envIn(dir), {
 			port: PORT,
 			outside: {
-				// A fetch that answers only when it is aborted.
 				fetch: (_url, init) =>
 					new Promise<Response>((_resolve, reject) => {
 						asked = init?.signal ?? undefined;
@@ -505,14 +480,12 @@ describe("the daemon, wired in one process", () => {
 		const locks = hot.nightshiftKnowledgeFolderLocks;
 		expect(locks).toBeDefined();
 
-		// As `bun --hot` does: a new daemon in this process, and nothing stopped.
 		const reloaded = await start(env);
 		started.splice(started.indexOf(first), 1);
 
 		expect(closed).toHaveBeenCalledTimes(1);
 		expect(hot.nightshiftKnowledge).toBeDefined();
 		expect(hot.nightshiftKnowledge).not.toBe(before);
-		// A step of the one before still holds its folder.
 		expect(hot.nightshiftKnowledgeFolderLocks).toBe(locks);
 		expect(await rpc<unknown[]>(reloaded, "knowledge/learnings")).toEqual([]);
 	});
@@ -534,7 +507,6 @@ describe("the daemon, wired in one process", () => {
 		const stream = watch?.body?.getReader();
 		if (!stream) throw new Error("The stream did not open.");
 
-		// A step on this computer proposed something: the page's read publishes it.
 		const proposed = join(dir, "knowledge", "p1", "learnings", "proposed");
 		await mkdir(proposed, { recursive: true });
 		await writeFile(join(proposed, "run-1.s1.md"), "- Use bun.\n");
@@ -556,7 +528,6 @@ describe("the daemon, wired in one process", () => {
 		dir = await mkdtemp(join(tmpdir(), "nightshift-daemon-"));
 		const daemon = await start(envIn(dir));
 		const { active } = await rpc<{ active: string }>(daemon, "spaces/list");
-		// A project without a folder: its schedules need no Clone here.
 		await processDatabase(daemon.info.databaseUrl)
 			.insert(projectTable)
 			.values({ id: "p1", spaceId: active, name: "p1", folder: false });
@@ -604,7 +575,6 @@ describe("the daemon, wired in one process", () => {
 	test("pairs with a Host in memory: the Host walks a run it starts, and its stop is clean", async () => {
 		dir = await mkdtemp(join(tmpdir(), "nightshift-daemon-"));
 		const env = envIn(dir);
-		// A: the Host, in memory, with a project and its Clone there.
 		other = await createSandbox();
 		const a = other;
 		const host = await hostInMemory(a);
@@ -612,7 +582,6 @@ describe("the daemon, wired in one process", () => {
 			.space(a.spaceId, NIGHT_SHIFT)
 			.addProject({ repoPath: a.repoPath });
 
-		// Paired by hand: A takes the daemon's Device, and the daemon keeps the Link.
 		const first = await start(env);
 		const key = await host.join(first.info.device.id, "B");
 		await host.link(
@@ -622,7 +591,6 @@ describe("the daemon, wired in one process", () => {
 			},
 			key,
 		);
-		// The Link starts with the daemon: its next start reaches A in memory.
 		await first.stop();
 		started.splice(started.indexOf(first), 1);
 		const daemon = await start(env, {
@@ -640,7 +608,6 @@ describe("the daemon, wired in one process", () => {
 				),
 			{ label: "the Link to A online", timeoutMs: 15_000 },
 		);
-		// A's Space, as the Link syncs it: its project comes to the daemon.
 		const db = processDatabase(daemon.info.databaseUrl);
 		await waitFor(
 			async () =>

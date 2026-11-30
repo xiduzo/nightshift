@@ -26,13 +26,6 @@ import {
 } from "../../../testing/test-support";
 import { budgetError } from "../../step";
 
-/**
- * A Call stops the steps of its called flow when the Call step itself
- * stops: another branch won a `first` Join, or the Call ran past its own
- * time budget. The run ends as the rest of the flow says, never as a
- * person's stop. A person's stop of the run still ends it `stopped_by_person`.
- */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -43,10 +36,8 @@ afterEach(async () => {
 
 const at = { x: 0, y: 0 };
 
-/** The file the losing branch writes once its work has started: the winner waits for it. */
 const started = () => joinPath(sandbox.dataDir, "loser-started");
 
-/** An Agent that works for 30 s unless its step stops it. It writes `started()` when it is called. */
 const slowHarness = () =>
 	fakeHarness((input: AgentSessionInput) => {
 		if (!/Do slow\./.test(input.prompt)) return reportingScript("pass", "ok");
@@ -54,15 +45,10 @@ const slowHarness = () =>
 		return { steps: [{ type: "wait", ms: 30_000 }] };
 	});
 
-/** The called flow: one Agent that works long. */
 const longWork = flowOf([agent("slow", "Do slow.")], [], {
 	inputs: [{ name: "item", type: "json" }],
 });
 
-/**
- * start → [fast (Command), the losing branch] → joined (first) → after.
- * `fast` reaches the Join only after the losing branch's work started.
- */
 const raceBeside = (loser: FlowInput["nodes"][number]) =>
 	flowOf(
 		[
@@ -82,7 +68,6 @@ const raceBeside = (loser: FlowInput["nodes"][number]) =>
 		],
 	);
 
-/** Starts the run on a runner and waits until it ends with `status`, in at most 10 s. */
 async function walk(
 	h: Harness,
 	status: string,
@@ -219,7 +204,6 @@ describe("a Call with each beside a `first` Join, between two elements", () => {
 				? { steps: [{ type: "wait", ms: 30_000 }] }
 				: reportingScript("pass", "ok"),
 		);
-		// The first element ends at once; the other branch wins a second later.
 		const perItem = flowOf([agent("work", "Do {{item.id}}.")], [], {
 			inputs: [{ name: "item", type: "json" }],
 		});

@@ -10,13 +10,6 @@ import type {
 	SleepFact,
 } from "./run-state";
 
-/**
- * The fold of the run state (`run-state.ts`): one event at a time. It
- * decides what an event means for the run. An event of a session or of a
- * step also goes to `fold-session.ts` and `fold-step.ts`.
- */
-
-/** The run state of a run's events (any order: they are folded by seq). */
 export function foldRun(events: readonly LoggedEvent[]): RunState {
 	let ordered = events;
 	for (let i = 1; i < events.length; i++) {
@@ -31,11 +24,6 @@ export function foldRun(events: readonly LoggedEvent[]): RunState {
 	return draft;
 }
 
-/**
- * The run state after one more event, or null when `e` is not the latest
- * (its seq is not past the state's): the caller folds the log again.
- * `state` itself does not change.
- */
 export function nextState(state: RunState, e: LoggedEvent): RunState | null {
 	if (e.seq <= state.lastSeq) return null;
 	const draft = draftOf(state);
@@ -130,7 +118,6 @@ function apply(
 			break;
 		case "StopAfterStepCancelled": {
 			run.stopAfterStep = false;
-			// A person withdrew it: the run did not stop after all.
 			const withdrawn = run.stops.findLastIndex((stop) => stop.afterStep);
 			if (withdrawn >= 0) run.stops.splice(withdrawn, 1);
 			break;
@@ -193,8 +180,6 @@ function apply(
 			break;
 		}
 		case "WaitStarted":
-			// A wait on a step that ended is a late write of a daemon that
-			// died: nothing sleeps there.
 			if (ended(run, e.stepId)) break;
 			run.waits = [...awake(run, e.stepId), logged(e)];
 			break;
@@ -219,12 +204,6 @@ function apply(
 	if (RUN_FACT_EVENTS.has(e.type)) settleRun(run);
 }
 
-/**
- * The events after which the run's folded facts (`status`, `gates`,
- * `sleep`) can differ: a run event, an opening or end of a step, a Gate
- * opened, an answer that waits for it or a warning that it did not reach
- * it, a wait begun or ended. Any other event changes none of them.
- */
 const RUN_FACT_EVENTS: ReadonlySet<EngineEventType> = new Set<EngineEventType>([
 	"RunStarted",
 	"RunResumed",
@@ -239,7 +218,6 @@ const RUN_FACT_EVENTS: ReadonlySet<EngineEventType> = new Set<EngineEventType>([
 	"WaitEnded",
 ]);
 
-/** The run's folded facts set again from its steps, its wait and its latest run event. */
 function settleRun(run: Draft): void {
 	run.gates = openGatesOf(run);
 	run.gate = run.gates.at(-1) ?? null;
@@ -255,11 +233,6 @@ function settleRun(run: Draft): void {
 					: "running";
 }
 
-/**
- * Every Gate the run waits at, in the order the steps started: a Gate step
- * that opened since its latest opening and since the latest run event, and
- * has not ended, while the run has not ended.
- */
 function openGatesOf(run: Draft): OpenGateFact[] {
 	const { latest } = run;
 	if (!latest || run.end) return [];
@@ -268,7 +241,6 @@ function openGatesOf(run: Draft): OpenGateFact[] {
 		step.gate !== null &&
 		step.gate.openedSeq > step.openedSeq &&
 		step.gate.openedSeq > latest.seq;
-	// A step that runs, not one that asks or sleeps: its branch still works.
 	let branchesWork = false;
 	for (const step of run.steps.values()) {
 		if (
@@ -303,15 +275,12 @@ function openGatesOf(run: Draft): OpenGateFact[] {
 	return gates;
 }
 
-/** The step has ended (its latest opening has its end). */
 const ended = (run: Draft, stepId: string | null) =>
 	stepId !== null && (run.steps.get(stepId)?.endedAt ?? null) !== null;
 
-/** The waits of every step but `stepId`. */
 const awake = (run: Draft, stepId: string | null) =>
 	run.waits.filter((wait) => wait.stepId !== stepId);
 
-/** The wait the run sleeps in (`RunState.sleep`), or null. */
 function sleepOf(run: Draft): SleepFact | null {
 	const wait = run.waits.at(-1);
 	if (!wait?.stepId || !run.latest || run.end) return null;
@@ -332,7 +301,6 @@ function applyRunEvent(
 	run: Draft,
 	e: Extract<LoggedEvent, { type: "RunStarted" | "RunResumed" | "RunEnded" }>,
 ): void {
-	// A stop ends the sleep and the Gate's wait, and a resume goes on awake.
 	for (const [id, step] of run.steps) {
 		const sleeps = closeLast(step.sleeps, e.at);
 		const gateWaits = closeLast(step.gateWaits, e.at);
@@ -353,7 +321,6 @@ function applyRunEvent(
 			endReason,
 		};
 		run.ends.push({ ...logged(e), openedAt: run.walk?.at ?? e.at });
-		// An ended run holds nothing: the engine let go of it.
 		run.endedHolding = run.holds;
 		run.holds = [];
 		return;

@@ -1,8 +1,3 @@
-/**
- * What the editor's fields know of the project: its other flows, and whether
- * it has a folder.
- */
-
 export {
 	ProjectFlowsContext,
 	useProjectFlowMap,

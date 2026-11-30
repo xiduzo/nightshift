@@ -1,9 +1,7 @@
 import type { Role } from "../../roles";
 import type { InvitationStore, MemberStore } from "./ports";
 
-/** A Member of a Space, as the Members page lists them. */
 export type SpaceMember = {
-	/** The membership. */
 	id: string;
 	personId: string;
 	name: string;
@@ -12,7 +10,6 @@ export type SpaceMember = {
 	joinedAt: number;
 };
 
-/** A pending invitation of a Space. */
 export type PendingInvitation = {
 	id: string;
 	email: string;
@@ -26,10 +23,8 @@ export type ListMembersPorts = {
 	invitationStore: Pick<InvitationStore, "pendingOf">;
 };
 
-/** Which Space, and the time. */
 export type ListMembers = { spaceId: string; now: number };
 
-/** The Space's Members, oldest first, and its pending invitations that have not expired. */
 export const listMembers =
 	(ports: ListMembersPorts) =>
 	async (

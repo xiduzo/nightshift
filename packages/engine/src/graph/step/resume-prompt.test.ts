@@ -6,7 +6,6 @@ import { resumePrompt } from "./resume-prompt";
 
 type Log = ReturnType<typeof runEvents>;
 
-/** A step `s1` whose first session `h1` got its prompt. */
 const worked = () => {
 	const log = runEvents().runStarted().stepStarted("s1", "worker");
 	return session(log, "first");
@@ -33,9 +32,7 @@ const end = (log: Log, id: string, outcome: Outcome) =>
 		},
 		{ stepId: "s1", sessionId: id },
 	);
-/** `worked`, and its session ended on its own: the step is at rest. */
 const asked = () => end(worked(), "first", "finished");
-/** A session the harness did not name, and how it ended. */
 const unnamed = (log: Log, outcome: Outcome) =>
 	end(log.sessionStarted("s1", "nameless"), "nameless", outcome);
 const told = (log: Log, prompt: string, stepId = "s1") =>

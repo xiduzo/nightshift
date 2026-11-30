@@ -51,13 +51,11 @@ export type Tool = {
 	target: CheckTarget;
 	title: string;
 	initials: string;
-	/** What Night Shift uses it for. */
 	role: string;
 	setting: BinKey;
 	offMachine: (check: CliCheck | undefined) => string;
 };
 
-/** The CLIs Night Shift runs on this machine: every harness. */
 export const TOOLS: Tool[] = [
 	...HARNESSES.map(
 		(h): Tool => ({
@@ -77,7 +75,6 @@ export function checkState(check: CliCheck | undefined): CheckState {
 	return check.problem ? "problem" : "ready";
 }
 
-/** Where the executable setting gets its value. */
 function sourceText(settings: SettingsView, key: BinKey): string {
 	const field = settings.fields[key];
 	if (field.source === "saved") return "You set this path";
@@ -85,7 +82,6 @@ function sourceText(settings: SettingsView, key: BinKey): string {
 	return "Found automatically";
 }
 
-/** The fallback once the saved value is gone. */
 function fallbackText(settings: SettingsView, key: BinKey): string {
 	const field = settings.fields[key];
 	return field.source === "saved"
@@ -93,11 +89,6 @@ function fallbackText(settings: SettingsView, key: BinKey): string {
 		: "Change it only if Night Shift uses the wrong copy.";
 }
 
-/**
- * One CLI on this machine: where it is, its version and login, why it cannot
- * run (if so), and where its prompts go. Check again and change its path.
- * An agent Night Shift can set up gets Install or Sign in where it applies.
- */
 export function CliPanel({
 	tool,
 	settings,
@@ -222,7 +213,6 @@ export function CliPanel({
 	);
 }
 
-/** The read-only check of one CLI, shared by the list badges and the detail. */
 export function useCliCheck(target: CheckTarget) {
 	return useQuery({
 		...connectionQueries.check(target),
@@ -231,7 +221,6 @@ export function useCliCheck(target: CheckTarget) {
 	});
 }
 
-/** The badge of a check: ready, problem, not found, or checking. */
 export function CliCheckBadge({ target }: { target: CheckTarget }) {
 	const check = useCliCheck(target);
 	if (check.error && !check.data) return <CheckBadge state="problem" />;
@@ -244,7 +233,6 @@ export function toolFor(target: CheckTarget): Tool {
 	return TOOLS.find((t) => t.target === target) as Tool;
 }
 
-/** Sets the executable Night Shift runs for one CLI, or goes back to the default. */
 function ChangePathDialog({
 	open,
 	onOpenChange,

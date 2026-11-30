@@ -12,21 +12,13 @@ import {
 	loadHostAddress,
 } from "@/shared/api";
 
-/** One Host as this phone talks to it: its address, its sign-in, its API. */
 export type Host = {
 	address: string;
 	auth: HostAuthClient;
-	/** The typed client of the Host. */
 	client: ApiClient;
-	/** Its query and mutation options, for the `create<Vertical>Queries` factories. */
 	orpc: ApiQueryUtils;
 };
 
-/**
- * One Host per address for the whole app. The auth client keeps the
- * session cookie in memory too, so a second client of the same Host would
- * miss a sign-in or a sign-out of the first.
- */
 const hosts = new Map<string, Host>();
 
 export function hostAt(address: string): Host {
@@ -39,15 +31,10 @@ export function hostAt(address: string): Host {
 	return host;
 }
 
-/** The address as the person reads it: `studio.example.com`, without `https://`. */
 export function hostLabel(address: string): string {
 	return address.replace(/^https:\/\//, "");
 }
 
-/**
- * The Host this phone is signed in to, for code outside a screen: the
- * answer from a lock-screen button. Null when the phone has no Host.
- */
 export async function savedHost(): Promise<Host | null> {
 	const address = await loadHostAddress().catch(() => null);
 	return address ? hostAt(address) : null;

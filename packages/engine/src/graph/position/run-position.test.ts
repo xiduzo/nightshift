@@ -20,15 +20,6 @@ import {
 	takenUp,
 } from "./run-position";
 
-/**
- * The run position as tables: what the checkpoint committed against what
- * the log started, the step a node holds, the front of the walk, and the
- * visits a re-entry seeds. The log is built in memory (the module only
- * reads). The crash test (`crash.test.ts`) drives the same rule through a
- * real run, crashed at every write.
- */
-
-/** An in-memory log: events get their seq in order. */
 function logOf(
 	...entries: {
 		[T in EngineEventType]: {
@@ -105,7 +96,6 @@ const stateOf = ({
 	pending,
 	...over
 }: Partial<Pick<RunStateValues, "loops" | "visits">> & {
-	/** The one step the state holds. */
 	pending?: Pending;
 } = {}): Pick<RunStateValues, "pending" | "loops" | "visits"> => ({
 	pending: pending ? { [pending.nodeId]: pending } : {},
@@ -321,7 +311,6 @@ describe("a step that is done: it ended on its own, and the commit after it neve
 		expect(
 			doneAt({ loops: { a: { index: 1 } }, visits: { a: 1 } }, ...log)?.step.id,
 		).toBe("s1");
-		// A loop whose step is still open goes on.
 		expect(
 			doneAt(
 				{ loops: { a: { index: 1 } }, visits: { a: 1 } },
@@ -343,7 +332,6 @@ describe("a step that is done: it ended on its own, and the commit after it neve
 		const log = [started("s1", "a"), ended("s1", "fail")];
 		const visits = { a: 1 };
 		expect(doneAt({ pending: parked, visits }, ...log)).toBeNull();
-		// The node took the park up and opened the step again: its next end is not the checkpoint's.
 		const run = foldRun(logOf(...log));
 		const pending = takenUp(run, parked);
 		expect(doneAt({ pending, visits }, ...log)).toBeNull();
@@ -437,7 +425,6 @@ describe("the front of the walk", () => {
 				foldRun(logOf(started("s1", "a"), ended("s1"), edgeTaken("a", "b"))),
 			),
 		).toBeNull();
-		// A step in a called flow: its caller is the top-level node.
 		expect(
 			reenteredNode(
 				foldRun(logOf(started("c1", "c"), started("s1", "a", 1, body))),

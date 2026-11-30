@@ -8,18 +8,8 @@ import {
 import { z } from "zod";
 import type { DeviceProfile } from "../../../contract";
 
-/**
- * Profiles: an Agent Profile (a harness, a model and its tools) or a Model
- * Profile (a decider and its model), defined once on this Device (the
- * Agents page) and kept in its Device document. A profile's id never
- * changes. Its name is a label that a rename changes. Agent nodes, and
- * Decisions and Values decided by a model, name a profile by its Device
- * and its id. A run resolves it when it starts.
- */
-
 export type ProfileView = Profile & { id: string; updatedAt: number };
 
-/** A profile as the Device document holds it, under its id. */
 export type ProfileEntry = {
 	name: string;
 	description: string | null;
@@ -27,7 +17,6 @@ export type ProfileEntry = {
 	updatedAt: number;
 };
 
-/** A profile as the Device document holds it, under its id. */
 const entrySchema = z.object({
 	name: z.string(),
 	description: z.string().nullable(),
@@ -35,12 +24,10 @@ const entrySchema = z.object({
 	updatedAt: z.number(),
 });
 
-/** A new profile's id, from a random value. */
 export function profileIdOf(random: string): string {
 	return `p-${random}`;
 }
 
-/** The profiles of a Device document's `profiles` map, by id. */
 export function readProfiles(
 	entries: Iterable<[string, unknown]>,
 ): Map<string, ProfileView> {
@@ -49,7 +36,6 @@ export function readProfiles(
 		const entry = entrySchema.safeParse(value);
 		if (!entry.success) continue;
 		const parsed = profileSettingsSchema.safeParse(entry.data.settings);
-		// An entry this version cannot read stays in the document, unused.
 		if (!parsed.success) continue;
 		out.set(id, {
 			...parsed.data,
@@ -64,7 +50,6 @@ export function readProfiles(
 	return out;
 }
 
-/** The profiles in the order the Agents page lists them: by name, then by id. */
 export function profilesInOrder(
 	profiles: ReadonlyMap<string, ProfileView>,
 ): ProfileView[] {
@@ -73,11 +58,6 @@ export function profilesInOrder(
 	);
 }
 
-/**
- * What a run resolves a node with, or null when there is no such profile.
- * A flow names a profile by its id. Only this Device's own profiles: never
- * another Device's (ADR 3).
- */
 export function settingsFor(
 	profiles: ReadonlyMap<string, ProfileView>,
 	id: string,
@@ -86,7 +66,6 @@ export function settingsFor(
 	return found ? settingsOf(found) : null;
 }
 
-/** A profile's settings: what a run takes from it. */
 export function settingsOf(profile: ProfileView): ProfileSettings {
 	const {
 		id: _id,
@@ -98,10 +77,6 @@ export function settingsOf(profile: ProfileView): ProfileSettings {
 	return settings;
 }
 
-/**
- * What a save of `input` under `id` writes, and the profile it answers.
- * It reads the clock after the input parses.
- */
 export function profileSave(
 	input: Profile,
 	id: string,
@@ -126,7 +101,6 @@ export function profileSave(
 	};
 }
 
-/** A profile as a Person picks it for a node. */
 export function profileChoice(profile: ProfileView): DeviceProfile {
 	if (!isAgentProfile(profile)) {
 		return { id: profile.id, name: profile.name, kind: "model" };

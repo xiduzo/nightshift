@@ -18,12 +18,6 @@ import { Against, FlowRows } from "./flow-rows";
 import { dashboardQueries } from "./queries";
 import { RangeBar } from "./range-bar";
 
-/**
- * The project's root: where each of its flows still needs you. One range
- * for the whole page. On top, one number: how often the flows needed you
- * without a plan, against the days before. Under it, one row per flow.
- * The range sits in the toolbar.
- */
 export function ProjectDashboardPage({
 	projectId,
 	range,
@@ -84,15 +78,10 @@ export function ProjectDashboardPage({
 	);
 }
 
-/**
- * How often the flows needed you without a plan over the range, against
- * the days before.
- */
 function NeededYou({
 	days,
 	range,
 }: {
-	/** Undefined while it loads. */
 	days: NightsRange | undefined;
 	range: NightRange;
 }) {

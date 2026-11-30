@@ -8,12 +8,6 @@ import { inMemoryRunFacts } from "./in-memory-run-facts";
 import { logRunFacts } from "./log-run-facts";
 import { runFactsContract } from "./run-facts.contract";
 
-/**
- * The contract of `RunFacts`, on both adapters. The real side runs on
- * libsql in memory: a migrated database with one run that started, and
- * no folder and no git.
- */
-
 const STARTED = {
 	projectId: "project-1",
 	flowName: "night",

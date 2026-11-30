@@ -9,22 +9,13 @@ import {
 	checkSummary,
 } from "./check-state";
 
-/** One question of the check as the screen shows it. */
 export type CheckedRow = {
 	row: CheckRow;
-	/** Null: not asked yet. */
 	result: BuiltinCheck | null;
 	asking: boolean;
-	/** The check itself did not run: this computer did not answer. */
 	error: string | null;
 };
 
-/**
- * The check of Night Shift's agents: its questions, the last result of
- * each, and `run`, which asks them all. The results are the ones "Try it"
- * shows: both read the same check of an agent. With `enabled` false it
- * asks this computer nothing.
- */
 export function useAgentChecks(enabled = true): {
 	loading: boolean;
 	rows: CheckedRow[];
@@ -53,7 +44,6 @@ export function useAgentChecks(enabled = true): {
 	});
 	const run = useCallback(() => {
 		void (async () => {
-			// Who answers can have changed: a new agent, a new model.
 			const fresh = await queryClient
 				.fetchQuery({ ...builtinQueries.agents(), staleTime: 0 })
 				.catch(() => null);

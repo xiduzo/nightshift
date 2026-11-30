@@ -14,7 +14,6 @@ import { CircleCheckIcon, CircleXIcon } from "lucide-react";
 
 import type { McpTestResult } from "@/shared/api";
 
-/** The inline result of an MCP test: the server, its tools, or why it failed. */
 export function McpTestOutcome({
 	pending,
 	result,

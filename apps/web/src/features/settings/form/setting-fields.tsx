@@ -35,7 +35,6 @@ import {
 	useSaveSettings,
 } from "./use-settings-form";
 
-/** The same answer as a row of a settings table. */
 export function SaveErrorRow({ error }: { error: Error | null }) {
 	if (!error) return null;
 	return (
@@ -45,7 +44,6 @@ export function SaveErrorRow({ error }: { error: Error | null }) {
 	);
 }
 
-/** "Reset to defaults" for a whole section, beside its title. */
 export function ResetSection({ form }: { form: SettingsForm }) {
 	if (!form.canReset) return null;
 	return (
@@ -66,7 +64,6 @@ export function ResetSection({ form }: { form: SettingsForm }) {
 	);
 }
 
-/** A number or text setting, as a row: label, description and error, then the input. */
 export function TextSetting({
 	form,
 	settingKey,
@@ -86,7 +83,6 @@ export function TextSetting({
 	inputMode?: "numeric" | "decimal";
 	mono?: boolean;
 	suggestions?: readonly string[];
-	/** Shown in an empty field: what no value means. */
 	placeholder?: string;
 }) {
 	const id = useId();
@@ -141,7 +137,6 @@ export function TextSetting({
 	);
 }
 
-/** A choice from a short list, in a Select, as a row. */
 export function SelectSetting<V extends string>({
 	form,
 	settingKey,
@@ -196,7 +191,6 @@ export function SelectSetting<V extends string>({
 	);
 }
 
-/** A setting that is on or off, as a row. It saves at once. */
 export function SwitchSetting({
 	label,
 	description,
@@ -226,7 +220,6 @@ export function SwitchSetting({
 	);
 }
 
-/** A form around a table of settings: Enter saves at once. */
 export function CardForm({
 	form,
 	children,
@@ -248,12 +241,6 @@ export function CardForm({
 	);
 }
 
-/**
- * Headers a setting sends with each request, name → value. A value is a
- * `${NAME}` reference to a secret, as in a connection: the value itself
- * stays on the Secrets page. Give it a `key` of the saved value, so a new
- * saved value starts a new draft.
- */
 export function HeadersCard({
 	settingKey,
 	saved,

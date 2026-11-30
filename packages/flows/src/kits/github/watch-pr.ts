@@ -1,10 +1,5 @@
 import type { FlowInput } from "../../flow";
 
-/**
- * The GraphQL query (`gh api graphql`) that reads one pull request: its
- * state, whether it is in the merge queue, its review, the checks of its
- * last commit and when it left the merge queue.
- */
 const PR_QUERY = `query($owner: String!, $repo: String!, $number: Int!) {
   repository(owner: $owner, name: $repo) {
     pullRequest(number: $number) {
@@ -17,14 +12,6 @@ const PR_QUERY = `query($owner: String!, $repo: String!, $number: Int!) {
   }
 }`;
 
-/**
- * The jq (`gh api --jq`) that picks the outcome. Merged and closed first.
- * In the merge queue, it waits for the queue. Removed from the queue since
- * the watch began (`WATCH_SINCE`): ejected. A failed check or a review that
- * asks for changes: red. All checks passed and no review that holds it
- * back: green. Anything else is pending, which the Wait does not list, so
- * it reads again later.
- */
 const PR_FILTER = `.data.repository.pullRequest as $pr
 | ($pr.commits.nodes[0].commit.statusCheckRollup // {}) as $rollup
 | [($rollup.contexts.nodes // [])[] | select((.conclusion // .state // "") as $c | ["FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR"] | any(. == $c)) | (.name // .context)] as $failed
@@ -45,23 +32,10 @@ const PR_FILTER = `.data.repository.pullRequest as $pr
     failed_names: ($failed | join(", "))
   }`;
 
-/** How often the Wait reads the pull request when no webhook wakes it. */
 const EVERY_MINUTES = 10;
-/** How long one watch lasts without an answer: a day. */
 const TIMEOUT_MINUTES = 24 * 60;
-/** How many webhooks may wake the watch before it gives up. */
 const MAX_WAKES = 200;
 
-/**
- * `kit:github/watch-pr`: waits until a pull request is green, red,
- * merged, closed or ejected from the merge queue (ADR 8). One Wait of
- * kind `any`: it reads the pull request with `gh` every 10 minutes, and
- * the signal `pr-changed` with the pull request's number as its key wakes
- * it at once. The command, not the webhook, picks the outcome: a signal
- * ends the wait `done`, and the kit waits again, which reads the pull
- * request first. `kit:github/wait-for-checks` stays for flows that only
- * need the checks of a commit.
- */
 export const watchPrKit: FlowInput = {
 	version: 9,
 	description: `Waits until a pull request on GitHub is green, red, merged, closed or ejected from the merge queue. It reads the checks, the review and the merge queue every ${EVERY_MINUTES} minutes. To wake it as soon as GitHub reports a change, add a webhook schedule that sends the signal pr-changed with the pull request number as its key.`,

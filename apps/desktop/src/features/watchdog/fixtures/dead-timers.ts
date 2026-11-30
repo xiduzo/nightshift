@@ -1,10 +1,3 @@
-/**
- * Run by `watchdog.test.ts` under `bun --hot`, as the app's daemon. It sends
- * a heartbeat every 100 ms from this thread's timers. With `die`, an
- * unhandled rejection with no handler stops those timers (the Bun bug), so
- * the heartbeats stop: the watchdog Worker should kill it. It prints "main
- * timers alive" if its own timers still fire.
- */
 import { now } from "@nightshift/time";
 import { startWatchdog } from "../watchdog";
 

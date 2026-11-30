@@ -7,8 +7,6 @@ import { inMemorySourcesPorts } from "../adapters/out/in-memory-neighbours";
 import { OWNER_ONLY } from "../domain/syncs";
 import { removeKnowledgeSource } from "./remove-knowledge-source";
 
-/** The use case removeKnowledgeSource, on in-memory adapters. */
-
 const owner = { schedules: true };
 const member = { schedules: false };
 
@@ -46,12 +44,10 @@ async function setup() {
 	return ports;
 }
 
-/** The files the Space lists. */
 const listedIn = async (ports: Awaited<ReturnType<typeof setup>>) => [
 	...(await ports.sync.documents.open("p1")).entries().keys(),
 ];
 
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,
@@ -114,7 +110,6 @@ describe("removeKnowledgeSource", () => {
 
 	test("a failed removal of the files leaves the source in place", async () => {
 		const ports = await setup();
-		// A run writes the folder now.
 		await ports.reconciler.startStep("p1");
 		expect(
 			await refusalOf(
@@ -149,7 +144,6 @@ describe("removeKnowledgeSource", () => {
 	});
 
 	test("owners, admins and members may, and nobody else", async () => {
-		// With the files it asks for a second right.
 		for (const files of [false, true]) {
 			const ports = await setup();
 			expect(

@@ -4,8 +4,6 @@ import { noteId } from "../../../contract";
 import { inMemoryStepsPorts } from "../adapters/out/in-memory-neighbours";
 import { openSessionKnowledge } from "./open-session-knowledge";
 
-/** The use case openSessionKnowledge, on in-memory adapters. */
-
 const said = (text: string) =>
 	({ type: "text", text }) as unknown as AgentEvent;
 
@@ -19,7 +17,6 @@ async function collect<T>(events: AsyncIterable<T>): Promise<T[]> {
 	return all;
 }
 
-/** Puts a file in the project's folder, as a reconcile leaves it: the scan lists it, and the store reads it. */
 function put(
 	ports: ReturnType<typeof inMemoryStepsPorts>,
 	path: string,
@@ -29,7 +26,6 @@ function put(
 	ports.notes.put("p1", path, text);
 }
 
-/** A note as a person keeps it, on a day of November 2026. */
 const kept = (text: string, day: number) =>
 	`- ${text}\n  Kept by Ada on 2026-11-${String(day).padStart(2, "0")}.\n`;
 
@@ -277,7 +273,6 @@ describe("openSessionKnowledge", () => {
 			},
 		]);
 
-		// A step of another flow gets no note of this flow, and a session outside a run the project's only.
 		await open({ flow: "weekly", node: "fix" });
 		expect(ports.brief.sessions[1]?.notes).toEqual([
 			"Of another flow.",
@@ -285,7 +280,6 @@ describe("openSessionKnowledge", () => {
 		]);
 		await open();
 		expect(ports.brief.sessions[2]?.notes).toEqual(["Of the project."]);
-		// A place that names no flow and node gives the project's notes, and reads no other folder.
 		await open({ flow: "../x", node: "fix" });
 		expect(ports.brief.sessions[3]?.notes).toEqual(["Of the project."]);
 	});
@@ -310,7 +304,6 @@ describe("openSessionKnowledge", () => {
 					knowledgeAt: { flow: "nightly", node: "fix" },
 				},
 			});
-		// The whole folder of the kept notes holds the folders of the scopes too.
 		await open(["learnings/accepted"]);
 		expect(ports.brief.sessions[0]?.notes).toEqual([
 			"Of the node.",

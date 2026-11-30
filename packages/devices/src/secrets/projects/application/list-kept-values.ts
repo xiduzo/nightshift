@@ -8,18 +8,11 @@ export type ListKeptValuesPorts = {
 	spaceStore: Pick<SpaceSecretStore, "values">;
 };
 
-/** The Project, and the names (every one without names). */
 export type ListKeptValues = {
 	project: ProjectAt;
 	names?: readonly string[] | undefined;
 };
 
-/**
- * The values of a Project's and its Space's secrets that this computer
- * keeps, the Space's first: none for a Space a Host keeps.
- *
- * Night Shift asks: the use case takes the request alone.
- */
 export const listKeptValues =
 	(ports: ListKeptValuesPorts) =>
 	async (request: ListKeptValues): Promise<string[]> => {

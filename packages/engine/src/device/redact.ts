@@ -7,16 +7,8 @@ import {
 } from "./secret-mask";
 import type { ExecEvent } from "./types";
 
-/**
- * Takes secret values out of text that arrives in chunks. A value split
- * over two chunks is still found: the end of a chunk that could start a
- * value waits for the next chunk, or for `flush`. Each value also goes as
- * it appears inside a JSON string, so data parsed from the output has none.
- */
 export function streamRedactor(values: readonly string[]): {
-	/** The text that is safe to show now. */
 	push(text: string): string;
-	/** The text held back, at the end of the stream. */
 	flush(): string;
 } {
 	const secrets = secretForms(values);
@@ -28,7 +20,6 @@ export function streamRedactor(values: readonly string[]): {
 				(out, secret) => out.replaceAll(secret, SECRET_MASK),
 				pending + text,
 			);
-			// The longest end that a value starts with waits for more text.
 			let hold = Math.min(masked.length, longest - 1);
 			while (hold > 0) {
 				const end = masked.slice(-hold);
@@ -46,19 +37,11 @@ export function streamRedactor(values: readonly string[]): {
 	};
 }
 
-/**
- * A session's events with the secret values in `values` as `•••`: its
- * tool calls and their results, its text and its thinking. The text of a
- * message comes in deltas, so a value split over two deltas is still
- * found: a delta's end that could start a value waits for the next delta
- * of that message, or for the next event. Thinking goes the same way.
- */
 export async function* redactSession<E extends { type: string }>(
 	events: AsyncIterable<E>,
 	values: readonly string[],
 ): AsyncGenerator<E> {
 	const mask = secretMask(values);
-	/** The open streams by kind and message id, with the event that opened them. */
 	const streams = new Map<
 		string,
 		{ event: E & Streamed; redactor: ReturnType<typeof streamRedactor> }
@@ -90,7 +73,6 @@ export async function* redactSession<E extends { type: string }>(
 	yield* flush();
 }
 
-/** The events as they are; what the stream throws has its words hidden. */
 async function* hidingErrors<E>(
 	events: AsyncIterable<E>,
 	mask: SecretMask,
@@ -102,22 +84,16 @@ async function* hidingErrors<E>(
 	}
 }
 
-/**
- * An event keeps its own fields, and a report the names its output schema
- * gives. What an agent sends to a tool has no names of ours: all of it goes.
- */
 function redactEvent<E extends { type: string }>(
 	event: E,
 	mask: SecretMask,
 ): E {
-	// The events of a session are objects: they stay so.
 	const hidden = mask.json(event, "values") as E;
 	return event.type === "tool-end" && "input" in event
 		? { ...hidden, input: mask.json(event.input) }
 		: hidden;
 }
 
-/** An event whose words come in deltas: an agent's text or thinking. */
 type Streamed = { type: "text" | "thinking"; messageId: string; delta: string };
 
 function isStreamed<E extends { type: string }>(
@@ -132,11 +108,6 @@ function isStreamed<E extends { type: string }>(
 	);
 }
 
-/**
- * A command's events with the secret values in `values` taken out of its
- * output, per stream, out of the reason it could not start, and out of
- * what it wrote to `NS_OUTPUT`.
- */
 export async function* redactExec(
 	events: AsyncIterable<ExecEvent>,
 	values: readonly string[],

@@ -1,4 +1,3 @@
-/** Edits of the flow's Sections: add, change and remove, and keep them in step with the nodes. */
 import type { Flow, FlowSection } from "../../flow";
 import {
 	canMakeSection,
@@ -7,18 +6,10 @@ import {
 	sectionOf,
 } from "../../sections";
 
-/** What a new Section shows. The label defaults to "Section". */
 export type SectionFields = Partial<
 	Pick<FlowSection, "label" | "color" | "description">
 >;
 
-/**
- * Adds a Section around `nodeIds` and the Sections `sectionIds` when they
- * can form one (`canMakeSection`). They must all be in the same Section,
- * or all in none: the new Section takes their place there. Its id comes
- * from the label ("Review" → `review`), else `section`. Its nodes are kept
- * in the order of the flow. Else the problems, and no change.
- */
 export function addSection(
 	flow: Flow,
 	nodeIds: readonly string[],
@@ -63,7 +54,6 @@ export function addSection(
 				.filter((other) => inside.has(other)),
 		}),
 	};
-	// The Section they were in now holds the new one in their place.
 	const sections = (flow.sections ?? []).map((other) => {
 		if (other.id !== home) return other;
 		const kept = (other.sections ?? []).filter((child) => !inside.has(child));
@@ -80,11 +70,6 @@ export function addSection(
 	};
 }
 
-/**
- * Changes one Section. It does not check the result: `validateFlow` warns
- * when its nodes no longer form one. Use `canMakeSection` with
- * `{ section: id }` before a change of its nodes.
- */
 export function updateSection(
 	flow: Flow,
 	id: string,
@@ -99,11 +84,6 @@ export function updateSection(
 	};
 }
 
-/**
- * Removes the Section, not its nodes. Its nodes and the Sections inside it
- * go to the Section around it, if any. No Sections left: the file has no
- * `sections` at all.
- */
 export function removeSection(flow: Flow, id: string): Flow {
 	const removed = (flow.sections ?? []).find((section) => section.id === id);
 	if (!removed) return flow;
@@ -128,10 +108,6 @@ export function removeSection(flow: Flow, id: string): Flow {
 	);
 }
 
-/**
- * Removes the Section, every Section inside it, and the mention of it in
- * the Section around it. Not the nodes.
- */
 export function removeSectionAndInside(flow: Flow, id: string): Flow {
 	const gone = new Set<string>([id]);
 	for (let grew = true; grew; ) {
@@ -148,10 +124,6 @@ export function removeSectionAndInside(flow: Flow, id: string): Flow {
 	return withoutSections(flow, gone);
 }
 
-/**
- * Takes a removed node out of its Section. A Section with no nodes and no
- * Sections left goes, and so on outward.
- */
 export function sectionsWithoutNode(flow: Flow, nodeId: string): Flow {
 	if (!flow.sections) return flow;
 	const next = flow.sections.map((section) =>
@@ -162,7 +134,6 @@ export function sectionsWithoutNode(flow: Flow, nodeId: string): Flow {
 	return withoutEmpty({ ...flow, sections: next });
 }
 
-/** Renames a node in the Section that holds it. */
 export function sectionsWithRenamedNode(
 	flow: Flow,
 	from: string,
@@ -182,7 +153,6 @@ export function sectionsWithRenamedNode(
 	};
 }
 
-/** `base`, else `base-2`, `base-3`, … whichever no Section uses yet. */
 export function uniqueSectionId(flow: Flow, base: string): string {
 	const taken = new Set((flow.sections ?? []).map((section) => section.id));
 	if (!taken.has(base)) return base;
@@ -192,7 +162,6 @@ export function uniqueSectionId(flow: Flow, base: string): string {
 	}
 }
 
-/** "Code review" → `code-review`. Nothing left: `section`. */
 function slug(label: string): string {
 	const id = label
 		.toLowerCase()
@@ -202,7 +171,6 @@ function slug(label: string): string {
 	return id === "" ? "section" : id;
 }
 
-/** Without the Sections `gone`, also in the `sections` of the others. */
 function withoutSections(flow: Flow, gone: ReadonlySet<string>): Flow {
 	return withSections(
 		flow,
@@ -216,7 +184,6 @@ function withoutSections(flow: Flow, gone: ReadonlySet<string>): Flow {
 	);
 }
 
-/** Without the Sections that hold nothing, until none is left. */
 function withoutEmpty(flow: Flow): Flow {
 	let next = flow;
 	for (;;) {

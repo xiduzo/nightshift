@@ -10,7 +10,6 @@ import {
 import { runFacts } from "./run-summary";
 import { deriveSteps, sumCost } from "./run-views";
 
-/** A finished session's usage and cost, unless `extra` says otherwise. */
 const spent = (
 	extra: Partial<EnginePayloads["SessionEnded"]> = {},
 ): Partial<EnginePayloads["SessionEnded"]> => ({

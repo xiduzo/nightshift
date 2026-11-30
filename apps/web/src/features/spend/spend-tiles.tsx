@@ -18,11 +18,6 @@ import {
 import type { ReactNode } from "react";
 import { formatCost } from "@/shared/format";
 
-/**
- * The numbers on top of the Spend page: what the runs spent against the
- * days before, with a bar per day, how many flows have a steady cost,
- * which flow is hard to predict, and what the ways to save add up to.
- */
 export function SpendTiles({ days }: { days: SpendDays }) {
 	const rated = days.flows.filter((flow) => flow.steadiness !== null);
 	const steady = rated.filter((flow) => flow.steadiness === "steady");
@@ -107,14 +102,12 @@ export function SpendTiles({ days }: { days: SpendDays }) {
 	);
 }
 
-/** How many times a usual run the dearest run of a flow cost. */
 function factor(flow: SpendDays["flows"][number]): number {
 	return flow.usual && flow.usual.median > 0
 		? flow.usual.max / flow.usual.median
 		: 0;
 }
 
-/** "+$58 against the 30 days before". Nothing while the days before had no spend. */
 function againstBefore(days: SpendDays): string | null {
 	if (days.before <= 0) return null;
 	const change = days.total - days.before;
@@ -148,7 +141,6 @@ function Tile({
 	);
 }
 
-/** One bar per day, oldest first: what the day spent, and on top the part a change could save. */
 function DayBars({ days }: { days: SpendDays }) {
 	const max = Math.max(...days.perNight.map((day) => day.costUsd), 0);
 	return (

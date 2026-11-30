@@ -3,7 +3,6 @@ import type { ChartConfig } from "@nightshift/ui/components/chart";
 
 import type { RunStatus } from "@/shared/api";
 
-/** Live statuses first, then how runs ended. */
 const ORDER: RunStatus[] = [
 	"running",
 	"waiting",
@@ -33,13 +32,11 @@ export const RUN_STATUS_CHART = {
 	stopped: { label: runStatusLabel("stopped"), color: "var(--status-stopped)" },
 } satisfies ChartConfig;
 
-/** How many runs have each status, as a project's run counts say. */
 export type RunStatusCounts = {
 	total: number;
 	statuses: Partial<Record<RunStatus, number>>;
 };
 
-/** How many runs have each status, in a fixed order, without the empty ones. */
 export function countRunStatuses({ statuses }: RunStatusCounts) {
 	return ORDER.flatMap((status) => {
 		const count = statuses[status] ?? 0;
@@ -47,7 +44,6 @@ export function countRunStatuses({ statuses }: RunStatusCounts) {
 	});
 }
 
-/** One line for screen readers and tooltips: "3 runs: 2 finished, 1 failed". */
 export function describeRunStatuses(runs: RunStatusCounts) {
 	const counts = countRunStatuses(runs);
 	const total = `${runs.total} ${runs.total === 1 ? "run" : "runs"}`;

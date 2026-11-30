@@ -1,12 +1,3 @@
-/**
- * How the translator (`session/translate.ts`) reads Claude Code. The AG-UI
- * translation drops what usage-limit detection needs: `rate_limit_event`,
- * the assistant `error` field and the result's `is_error`. This profile
- * reads them from the raw stream-json messages, and adds up the usage so
- * far over the model calls. It also names the report and artifact tools as
- * Claude Code sees them, for `--allowedTools`, and reads a subagent's
- * messages, which the AG-UI translation drops too.
- */
 import { isRecord } from "@nightshift/flows";
 import type { BRIDGED_MCP_SERVER_NAME as ADAPTER_BRIDGE_NAME } from "@tanstack/ai-claude-code";
 import type { AgentEvent, AgentUsage } from "../../port";
@@ -24,16 +15,10 @@ import {
 
 export const SESSION_ID_EVENT = "claude-code.session-id";
 
-/**
- * The name the adapter gives its MCP bridge. A copy, so the profile does not
- * load the adapter: the type fails when the package's name changes.
- */
 const BRIDGED_MCP_SERVER_NAME: typeof ADAPTER_BRIDGE_NAME = "tanstack";
 
-/** The report tool as Claude Code sees it: bridged over MCP, for `--allowedTools`. */
 export const REPORT_TOOL_ID = `mcp__${BRIDGED_MCP_SERVER_NAME}__${REPORT_TOOL_NAME}`;
 
-/** The artifact tool as Claude Code sees it. */
 export const ARTIFACT_TOOL_ID = `mcp__${BRIDGED_MCP_SERVER_NAME}__${ARTIFACT_TOOL_NAME}`;
 
 function resetAtFromInfo(info: unknown): number | undefined {
@@ -55,7 +40,6 @@ function assistantText(message: Record<string, unknown>): string {
 		.trim();
 }
 
-/** The tokens of a Claude API `usage` object: a model call's, or the session's. */
 function tokensOf(usage: Record<string, unknown>): AgentUsage {
 	const cacheReadTokens = asNumber(usage.cache_read_input_tokens) ?? 0;
 	const cacheWriteTokens = asNumber(usage.cache_creation_input_tokens) ?? 0;
@@ -83,7 +67,6 @@ function usageFromSdkResult(
 	};
 }
 
-/** The tokens of model calls added up. */
 function sumTokens(usages: Iterable<AgentUsage>): AgentUsage {
 	const total = {
 		inputTokens: 0,
@@ -102,7 +85,6 @@ function sumTokens(usages: Iterable<AgentUsage>): AgentUsage {
 	return total;
 }
 
-/** Fold one raw Claude Code stream-json message into the signals. Pure. */
 export function observeSdkMessage(
 	signals: SdkSignals,
 	message: unknown,
@@ -163,8 +145,6 @@ export function observeSdkMessage(
 			...(resultUsage ? { resultUsage } : {}),
 			...(resultText !== undefined ? { resultText } : {}),
 		};
-		// The turn limit and the budget the session set are normal stops for
-		// the run policy, not harness failures.
 		const limit =
 			message.subtype === "error_max_turns"
 				? "turns"
@@ -189,18 +169,11 @@ export function observeSdkMessage(
 	return signals;
 }
 
-/**
- * The model call a Claude Code message tells the usage of: an assistant
- * message (one per content block, all with the id of their call), the
- * call's `message_start`, or its `message_delta`, which has no id but the
- * final output count.
- */
 function claudeCallUsage(
 	message: unknown,
 	current: Map<string, string>,
 ): { id: string; usage: AgentUsage } | undefined {
 	if (!isRecord(message)) return undefined;
-	// The main agent and each subagent stream their calls apart.
 	const stream = asString(message.parent_tool_use_id) ?? "";
 	const call = (id: unknown, usage: unknown) => {
 		const callId = asString(id);
@@ -226,12 +199,6 @@ function claudeCallUsage(
 	return undefined;
 }
 
-/**
- * Claude Code's observer: `observeSdkMessage`, plus the usage so far, added
- * up over its model calls (`claudeCallUsage`). A call's output grows until
- * its `message_delta`; the cache split comes only with its start. Subagents'
- * calls count too: they cost the same.
- */
 export function createClaudeCodeObserver(): (
 	signals: SdkSignals,
 	message: unknown,
@@ -255,7 +222,6 @@ export function createClaudeCodeObserver(): (
 	};
 }
 
-/** The text of a tool result: a string, or the text of its blocks. */
 function resultText(content: unknown): string {
 	if (typeof content === "string") return content;
 	if (!Array.isArray(content)) return JSON.stringify(content ?? "");
@@ -268,24 +234,14 @@ function resultText(content: unknown): string {
 		.join("\n");
 }
 
-/** A bridged tool's name without the bridge prefix, as the adapter names it. */
 function toolNameOf(name: string): string {
 	const prefix = `mcp__${BRIDGED_MCP_SERVER_NAME}__`;
 	return name.startsWith(prefix) ? name.slice(prefix.length) : name;
 }
 
-/**
- * Claude Code's subagent reader. A subagent (started by the Task or Agent
- * tool) writes whole `assistant` and `user` messages with
- * `parent_tool_use_id` set; the adapter drops them. This turns their text,
- * thinking, tool calls and tool results into events. Its partial
- * `stream_event` messages repeat the whole ones and are skipped. Redacted
- * thinking (`redacted_thinking`) and empty thinking are skipped.
- */
 export function createClaudeCodeSubagentReader(): (
 	message: unknown,
 ) => AgentEvent[] {
-	/** Text and thinking blocks so far: one message id per block. */
 	let blocks = 0;
 	return (message) => {
 		if (!isRecord(message)) return [];

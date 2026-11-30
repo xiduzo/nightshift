@@ -19,12 +19,6 @@ import { localReader } from "./adapters/out/local-page-reader";
 import type { PageRead } from "./domain/page-read";
 import { createPageReaders } from "./test-support";
 
-/**
- * The page readers against a small site on this computer: `Bun.serve`
- * answers as the site, as Jina Reader and as Firecrawl. No request leaves
- * this computer.
- */
-
 type Answer = {
 	status?: number;
 	type?: string;
@@ -32,9 +26,7 @@ type Answer = {
 	headers?: Record<string, string>;
 };
 
-/** What the site answers, by path. A path not here is 404. */
 let site: Record<string, Answer | ((request: Request) => Answer)> = {};
-/** Every request the server saw: method, path and its headers. */
 let seen: { method: string; path: string; headers: Headers; body: string }[] =
 	[];
 let server: ReturnType<typeof Bun.serve>;
@@ -109,7 +101,6 @@ describe("Night Shift's own reader", () => {
 		expect(page.markdown).toContain("Gift cards are final.");
 		expect(page.markdown).toContain("## Exceptions");
 		expect(page.markdown).not.toContain("Pricing");
-		// The navigation's links too, absolute, without a fragment; no mail link.
 		expect(page.links).toEqual(
 			expect.arrayContaining([
 				`${base}/docs/`,
@@ -119,7 +110,6 @@ describe("Night Shift's own reader", () => {
 		);
 		expect(page.links.some((link) => link.startsWith("mailto:"))).toBe(false);
 		expect(page.contentType).toBe("text/html");
-		// It names Night Shift, never the person.
 		expect(seen[0]?.headers.get("user-agent")).toContain(
 			"NightShift-knowledge/1",
 		);
@@ -391,17 +381,14 @@ describe("the step's reader", () => {
 		const again = await ask("read");
 		expect(again.headers.get("x-nightshift-read")).toBe("unchanged");
 		expect(await again.text()).toBe("");
-		// Asked fresh, it reads the page whole.
 		expect((await ask("read?fresh=1")).headers.get("x-nightshift-read")).toBe(
 			"read",
 		);
-		// Night Shift's own reader has no map of a site.
 		expect((await ask("map")).status).toBe(204);
 
 		await step.close();
 		expect((await ask("read")).status).toBe(410);
 
-		// The marks outlive the step: the next step finds the page unchanged.
 		const next = await readers().forStep("p1", async () => undefined);
 		const later = await fetch(
 			`${next.env.NS_READER_URL}/read?url=${encodeURIComponent(page)}`,
@@ -464,7 +451,6 @@ describe("the quick look", () => {
 });
 
 describe("the Web pages kit with the step's reader", () => {
-	/** Runs the kit's sync as a step runs it, with the step's reader. */
 	async function sync(inputs: Record<string, string>) {
 		const knowledge = join(dataDir, "folder");
 		const output = join(dataDir, "output.json");
@@ -532,7 +518,6 @@ describe("the Web pages kit with the step's reader", () => {
 		expect(refunds).toContain("Gift cards are final.");
 		expect(first.data).toEqual({ files: 2, skipped: "" });
 
-		// The next sync: the start page answers 304, the article reads the same.
 		site["/docs/"] = (request) =>
 			request.headers.get("if-none-match") === '"d1"'
 				? { status: 304, body: "" }

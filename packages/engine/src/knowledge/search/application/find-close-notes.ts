@@ -21,34 +21,18 @@ export type FindCloseNotesPorts = {
 		| "writeNoteVectors"
 		| "keepNoteVectors"
 	>;
-	/** The model now: null once the search closed for good. */
 	meaning: MeaningModel;
-	/** Whether a person left search by meaning on for the project. Never throws. */
 	meaningOn(projectId: string): Promise<boolean>;
 	notes: NoteStates;
 	clock: () => number;
 };
 
-/**
- * The project, and its notes to compare. `notes` runs only when the project
- * compares notes. `onPrepared`: a note that had no vector got one in the
- * background.
- */
 export type FindCloseNotes = {
 	projectId: string;
 	notes: () => Promise<readonly NoteToCompare[]>;
 	onPrepared: () => void;
 };
 
-/**
- * Finds which notes of a project's learnings are close in meaning: for each
- * note, the others close to it, in the order given. Two kept notes are not
- * compared, so a kept note gets none. Null: this project compares no notes
- * on this computer. Reads what the index holds: it never waits for a model,
- * and what the model embedded before still counts while it does not answer.
- * A broken index gives null too. A note with no vector yet gets one in the
- * background.
- */
 export const findCloseNotes = (ports: FindCloseNotesPorts) => {
 	const { index, notes: states, clock } = ports;
 
@@ -67,7 +51,6 @@ export const findCloseNotes = (ports: FindCloseNotesPorts) => {
 		states.enqueue(() => prepare(projectId));
 	}
 
-	/** Embeds the notes with no vector yet, in the background. Never throws. */
 	async function prepare(projectId: string): Promise<void> {
 		const project = states.projectOf(projectId);
 		let wrote = false;
@@ -94,7 +77,6 @@ export const findCloseNotes = (ports: FindCloseNotesPorts) => {
 				const vectors = await model.embeddings.embedDocuments(
 					batch.map(([, text]) => text),
 				);
-				// Closed or another model meanwhile: these vectors belong to nothing now.
 				if (ports.meaning.current()?.model !== model.model || !index.isOpen()) {
 					return;
 				}

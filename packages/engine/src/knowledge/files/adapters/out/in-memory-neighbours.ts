@@ -13,22 +13,12 @@ import { inMemoryKnowledgeFolders } from "./in-memory-knowledge-folders";
 import { inMemoryViewCopies } from "./in-memory-view-copies";
 import { inMemoryWait } from "./in-memory-wait";
 
-/**
- * The in-memory adapters of the ports that another slice or package
- * fills (`@filledBy` in `application/ports.ts`), and
- * `inMemoryFilesPorts`, which gives a use-case test every port of
- * the slice at once. Test code: production code never imports this file.
- */
-
-/** The knowledge documents in memory: a test lists an entry (`list`) as the Space would. */
 export function inMemoryKnowledgeEntries() {
 	const documents = new Map<string, Map<string, ListedEntry>>();
 	const twin = {
-		/** How many times a document was opened. */
 		opened: 0,
 		learnsFromRuns: true,
 		reader: { kind: "nightshift" } as PageReaderSetting,
-		/** Lists an entry in the project's document. */
 		list(projectId: string, path: string, entry: ListedEntry) {
 			const entries = documents.get(projectId) ?? new Map();
 			entries.set(path, entry);
@@ -46,7 +36,6 @@ export function inMemoryKnowledgeEntries() {
 	return twin satisfies KnowledgeEntries;
 }
 
-/** The Spaces of the projects in memory: `p1` is in the shared Space `s1`, unless a test says otherwise. */
 export function inMemorySpaceStatus() {
 	const spaces = new Map<string, string>([["p1", "s1"]]);
 	const twin = {
@@ -65,7 +54,6 @@ export function inMemorySpaceStatus() {
 	return twin satisfies SpaceStatus;
 }
 
-/** The content by hash in memory. `fail` makes each read throw, as a Host that is down. */
 export function inMemoryContentArchive() {
 	const contents = new Map<string, Uint8Array>();
 	const twin = {
@@ -81,7 +69,6 @@ export function inMemoryContentArchive() {
 	return twin satisfies ContentArchive;
 }
 
-/** How many notes wait, in memory. */
 export function inMemoryWaitingNotes() {
 	const twin = {
 		count: async () => twin.notes,
@@ -90,7 +77,6 @@ export function inMemoryWaitingNotes() {
 	return twin satisfies WaitingNotes;
 }
 
-/** The reconcile in memory: it ends at once, or never after `hang`. It keeps each project it is asked for. */
 export function inMemoryFolderSync() {
 	let hangs = false;
 	const twin = {
@@ -106,7 +92,6 @@ export function inMemoryFolderSync() {
 	return twin satisfies FolderSync;
 }
 
-/** Every port of knowledge/files in memory at once: where each use-case test starts. */
 export function inMemoryFilesPorts() {
 	const views = inMemoryViewCopies();
 	const index = inMemoryFolderIndex();

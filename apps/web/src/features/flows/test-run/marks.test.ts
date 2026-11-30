@@ -43,7 +43,6 @@ const flow: Flow = flowSchema.parse({
 
 const pin = { runId: "run-1", stepId: "step-1" };
 
-/** A storage in memory, like the browser's. */
 function memoryStorage() {
 	const items = new Map<string, string>();
 	return {

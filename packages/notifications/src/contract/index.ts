@@ -1,10 +1,3 @@
-/**
- * The notification contract: the keys of a notification, what a push
- * carries, and where a tap goes. Every screen reads the same rules: the
- * Host, the browser, the desktop app and the phone. It imports nothing, so
- * it runs in a browser, in React Native and in Bun.
- */
-
 export {
 	deviceWaitKey,
 	gateKey,

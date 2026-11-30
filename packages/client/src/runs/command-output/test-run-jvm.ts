@@ -1,10 +1,3 @@
-/**
- * The JVM test runners: Gradle's console output (`> Task :test`, a line per
- * test event it logs, `N tests completed, M failed`) and Maven Surefire
- * (`Running <class>`, `Tests run: …` per class and for the build). Both list
- * the failed tests by name and count the rest.
- */
-
 import { durationMs } from "./plain-lines";
 import {
 	errorOf,
@@ -15,8 +8,6 @@ import {
 } from "./test-run-builder";
 
 const JVM_FRAME = /^\s*at\s|^\s*\.\.\. \d+ more$/;
-
-// Gradle --------------------------------------------------------------------
 
 const GRADLE_TASK = /^> Task :(?:\S+:)?test\w*(?:\s|$)/i;
 const GRADLE_TEST = /^(\S[^>]*?) > (.+) (PASSED|FAILED|SKIPPED)\s*$/;
@@ -88,7 +79,6 @@ export function parseGradle(lines: string[]): TestRun | null {
 	return run.finish("gradle");
 }
 
-/** The exception under a failed test: its first lines are the message, `at …` lines the trace. */
 function jvmError(lines: string[]) {
 	const message: string[] = [];
 	const stack: string[] = [];
@@ -99,17 +89,13 @@ function jvmError(lines: string[]) {
 	return errorOf(message, stack);
 }
 
-// Maven Surefire ------------------------------------------------------------
-
 const MAVEN_LEVEL = /^\[(?:INFO|ERROR|WARNING|WARN|DEBUG)\] ?/;
 const MAVEN_SIGNS = [/^\s*T E S T S\s*$/, /^Tests run: \d+, Failures: \d+/];
 const MAVEN_RUNNING = /^Running (\S+)\s*$/;
 const MAVEN_COUNTS =
 	/^Tests run: (\d+), Failures: (\d+), Errors: (\d+), Skipped: (\d+)(?:, Time elapsed: ([\d.,]+) ?s(?:ec)?)?(.*)$/;
-/** Surefire 3: `com.example.CalcTest.divides -- Time elapsed: 0.010 s <<< FAILURE!` */
 const MAVEN_FAILED =
 	/^([\w.$]+)\.([^.]+?) -- Time elapsed: [\d.,]+ ?s <<< (?:FAILURE|ERROR)!\s*$/;
-/** Surefire 2: `divides(com.example.CalcTest)  Time elapsed: 0.01 sec  <<< FAILURE!` */
 const MAVEN_FAILED_OLD =
 	/^(.+?)\(([\w.$]+)\)\s+Time elapsed: [\d.,]+ ?s(?:ec)?\s+<<< (?:FAILURE|ERROR)!\s*$/;
 const MAVEN_TIME = /^Total time:\s+(.+?)\s*$/;
@@ -195,7 +181,6 @@ export function parseMaven(raw: string[]): TestRun | null {
 	return run.finish("maven");
 }
 
-/** `2.345 s`, `01:05 min`, `1:02 h` as milliseconds. */
 function mavenTime(text: string): number | undefined {
 	const clock = /^(\d+):(\d+)(?::(\d+))? (min|h)$/.exec(text);
 	if (!clock) return durationMs(text);

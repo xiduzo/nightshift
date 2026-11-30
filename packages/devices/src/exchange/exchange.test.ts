@@ -39,11 +39,6 @@ import {
 	NO_ROWS,
 } from "./rows";
 
-/**
- * The exchange between two Replicas, in one process: A walks runs, B gets
- * them by cursor. Each has its own database and its own Device.
- */
-
 let a: Sandbox;
 let b: Sandbox;
 beforeEach(async () => {
@@ -55,7 +50,6 @@ afterEach(async () => {
 
 const HOST = "the-host";
 
-/** A command, then a Gate. */
 const gateFlow: Flow = {
 	version: FLOW_VERSION,
 	inputs: [],
@@ -82,7 +76,6 @@ const gateFlow: Flow = {
 	edges: [{ id: "e1", from: "hello", outcome: "pass", to: "ship" }],
 } as Flow;
 
-/** The run log of each sandbox's latest engine: the events a test logs land through it. */
 const runLogs = new Map<Sandbox, ReturnType<typeof createRunLog>>();
 
 function engineOf(
@@ -134,7 +127,6 @@ async function untilStatus(
 	);
 }
 
-/** B gets A's project row, as the Space document would bring it. */
 async function projectOnB(projectId: string) {
 	const [row] = await a.db
 		.select()
@@ -144,10 +136,6 @@ async function projectOnB(projectId: string) {
 	await b.db.insert(project).values(row);
 }
 
-/**
- * Everything of A's Walker in A's Space after B's cursors, into B: the
- * rows, without the Device's loop (device-exchange.test.ts tests that).
- */
 async function copyRows(engineA: PeerEngine, engineB: PeerEngine) {
 	const cursors = await engineB.exchange.cursorsWith(HOST);
 	const { rows, cursors: moved } = await engineA.exchange.rowsAfter({
@@ -175,7 +163,6 @@ describe("the run history exchange", () => {
 
 		const first = await copyRows(engineA, engineB);
 		expect(first.length).toBeGreaterThan(0);
-		// Facts of no run (ProjectAdded) stay with their Replica.
 		expect(first.every((e) => e.runId === run.id)).toBe(true);
 		expect(await statusOf(engineB, a.spaceId, run.id)).toBe("waiting");
 		const onB = await engineB.space(a.spaceId, NIGHT_SHIFT).getRun(run.id);
@@ -189,7 +176,6 @@ describe("the run history exchange", () => {
 			answerPending: false,
 		});
 
-		// The same rows again: nothing new.
 		expect(await copyRows(engineA, engineB)).toEqual([]);
 		const again = await engineA.exchange.rowsAfter({
 			spaces: [a.spaceId],
@@ -198,7 +184,6 @@ describe("the run history exchange", () => {
 		});
 		expect(await engineB.exchange.ingest(again.rows)).toEqual([]);
 
-		// A answers; the rest comes after the cursor only.
 		const gate = (await engineA.space(a.spaceId, NIGHT_SHIFT).listGates())[0];
 		await engineA.space(a.spaceId, NIGHT_SHIFT).act(run.id, {
 			kind: "answer",
@@ -211,7 +196,6 @@ describe("the run history exchange", () => {
 		expect(await statusOf(engineB, a.spaceId, run.id)).toBe("finished");
 		expect(await engineB.space(a.spaceId, NIGHT_SHIFT).listGates()).toEqual([]);
 
-		// The walker's order, its identity and its time came along.
 		const own = await a.db
 			.select()
 			.from(event)
@@ -286,7 +270,6 @@ describe("the run history exchange", () => {
 			cursors: {},
 		});
 
-		// Before the Space document brought the project: not yet.
 		expect(engineB.exchange.ingest(rows)).rejects.toBeInstanceOf(
 			MissingProjectError,
 		);
@@ -301,7 +284,6 @@ describe("the run history exchange", () => {
 				spaces: ["another-space"],
 			}),
 		).rejects.toBeInstanceOf(ForeignRowsError);
-		// An event that names a run of another Walker is refused too.
 		const forged = {
 			...NO_ROWS,
 			events: [{ ...rows.events[0], walkerId: "someone-else" }],
@@ -330,7 +312,6 @@ describe("the run history exchange", () => {
 });
 
 describe("a batch and what follows from it", () => {
-	/** A's run of `gateFlow`, waiting at its Gate, with its project on B. */
 	async function waitingOnA(engineA: PeerEngine) {
 		const { id: projectId } = await engineA
 			.space(a.spaceId, NIGHT_SHIFT)
@@ -343,7 +324,6 @@ describe("a batch and what follows from it", () => {
 		return { projectId, runId: run.id };
 	}
 
-	/** An event of the run in `sandbox`'s log, as `walkerId`'s next: a fixture, past the engine. */
 	async function logOn(
 		sandbox: Sandbox,
 		runId: string,
@@ -355,7 +335,6 @@ describe("a batch and what follows from it", () => {
 			.select({ latest: max(event.walkerSeq) })
 			.from(event)
 			.where(eq(event.walkerId, walkerId));
-		// Through the run log, as every event lands.
 		await (runLogs.get(sandbox) ?? runLogFor(sandbox)).ingest([
 			{
 				spaceId: a.spaceId,
@@ -371,7 +350,6 @@ describe("a batch and what follows from it", () => {
 		]);
 	}
 
-	/** The types of the run's events on a Replica, in the order they landed there. */
 	async function typesOn(sandbox: Sandbox, runId: string) {
 		return (
 			await sandbox.db
@@ -382,7 +360,6 @@ describe("a batch and what follows from it", () => {
 		).map((e) => `${e.walkerId === a.deviceId ? "A" : e.walkerId}:${e.type}`);
 	}
 
-	/** A relay whose archive answers with `archive`. */
 	function relayOf(archive: (ref: WalkRef) => Promise<string | null>): Relay {
 		return {
 			command: async () => {},
@@ -402,11 +379,6 @@ describe("a batch and what follows from it", () => {
 		};
 	}
 
-	/**
-	 * A moves its run to B, as a move (`act`) does: its walk state into the
-	 * archive (returned, by kind and step), then `WalkerMoved` as its last
-	 * event.
-	 */
 	async function moveToB(engineA: PeerEngine, runId: string) {
 		const files = new Map<string, string>();
 		const own = async (ref: WalkRef) => {
@@ -439,21 +411,18 @@ describe("a batch and what follows from it", () => {
 			to: "device-c",
 			by: null,
 		});
-		// B stops as it gives the run its new Walker.
 		await b.db.run(
 			sql.raw(
 				"create trigger stop_here before update of walker_id on run begin select raise(abort, 'The computer stopped.'); end",
 			),
 		);
 		await expect(copyRows(engineA, engineB)).rejects.toThrow();
-		// Nothing of the batch landed, not even in the run log in memory.
 		expect(await typesOn(b, runId)).toEqual([]);
 		await expect(
 			engineB.space(a.spaceId, NIGHT_SHIFT).getRun(runId),
 		).rejects.toThrow();
 		expect(await engineB.exchange.cursorsWith(HOST)).toEqual({});
 
-		// B starts again, and the batch comes again: all of it lands.
 		await b.db.run(sql.raw("drop trigger stop_here"));
 		await copyRows(engineA, engineB);
 		expect(await typesOn(b, runId)).toEqual(await typesOn(a, runId));
@@ -461,8 +430,6 @@ describe("a batch and what follows from it", () => {
 			(await engineB.space(a.spaceId, NIGHT_SHIFT).getRun(runId)).walker.id,
 		).toBe("device-c");
 
-		// A Replica that an older build left with the old Walker gets the
-		// new one back when the batch comes again.
 		await b.db
 			.update(runTable)
 			.set({ walkerId: a.deviceId })
@@ -481,7 +448,6 @@ describe("a batch and what follows from it", () => {
 		const c = await createSandbox();
 		try {
 			const engineA = engineOf(a);
-			// B is the Host here, C another of its Devices.
 			const host = engineOf(b);
 			const third = engineOf(c);
 			const { projectId, runId } = await waitingOnA(engineA);
@@ -491,8 +457,6 @@ describe("a batch and what follows from it", () => {
 				.where(eq(project.id, projectId));
 			await c.db.insert(project).values(row as typeof project.$inferInsert);
 			await copyRows(engineA, host);
-			// On the Host: A moved the run, then its new Walker went on with it.
-			// The new Walker's id sorts before A's, and its count is lower.
 			const next = "-next-walker";
 			await logOn(b, runId, a.deviceId, "WalkerMoved", {
 				from: a.deviceId,
@@ -507,7 +471,6 @@ describe("a batch and what follows from it", () => {
 				cursors: {},
 				limit: 3,
 			});
-			// The first batch is the run's start: the new Walker's events wait.
 			expect(rows.events.every((e) => e.walkerId === a.deviceId)).toBe(true);
 			let cursors = {};
 			while (true) {
@@ -539,7 +502,6 @@ describe("a batch and what follows from it", () => {
 		});
 		const { runId } = await waitingOnA(engineA);
 		const files = await moveToB(engineA, runId);
-		// The archive does not have the run's walk state yet.
 		await copyRows(engineA, engineB);
 		expect(
 			(await engineB.space(a.spaceId, NIGHT_SHIFT).getRun(runId)).walker.id,
@@ -549,7 +511,6 @@ describe("a batch and what follows from it", () => {
 			`${b.deviceId}:WalkerArrived`,
 		);
 
-		// It is there now: the next try takes the run over.
 		archive = files;
 		await waitFor(
 			async () =>
@@ -561,7 +522,6 @@ describe("a batch and what follows from it", () => {
 
 	test("a Command that comes before its run arrived is applied once it arrived: never lost, never twice", async () => {
 		let archive = new Map<string, string>();
-		// B's copy of A's Space: Ada is a Member there.
 		const documents = createSpaceDocuments({
 			db: b.db,
 			directory: deviceDirectory(b.db),
@@ -592,16 +552,12 @@ describe("a batch and what follows from it", () => {
 				payload: { stepId: gate?.id as string, choice: "approve" },
 			};
 
-			// The rows that move the run to B are not here yet, however long
-			// they take: not "done, with an error", it comes again. At once,
-			// so the Commands of other runs never wait behind it.
 			const asked = now();
 			await expect(engineB.exchange.apply(command, engineB)).rejects.toThrow(
 				"The run is still on its way to this device.",
 			);
 			expect(now() - asked).toBeLessThan(5_000);
 
-			// The rows that move the run to B are here; its walk state is not.
 			await copyRows(engineA, engineB);
 			const before = await typesOn(b, runId);
 			await expect(engineB.exchange.apply(command, engineB)).rejects.toThrow(
@@ -609,8 +565,6 @@ describe("a batch and what follows from it", () => {
 			);
 			expect(await typesOn(b, runId)).toEqual(before);
 
-			// The walk state is in the archive now: the run arrives, then the
-			// Command is applied, once, however often it comes.
 			archive = files;
 			expect(await engineB.exchange.apply(command, engineB)).toBeNull();
 			expect(await engineB.exchange.apply(command, engineB)).toBeNull();
@@ -649,7 +603,6 @@ describe("a batch and what follows from it", () => {
 			payload: { name: "go" },
 		});
 
-		// Another run of A finished there: it never moves to B any more.
 		const ended = await engineA
 			.space(a.spaceId, NIGHT_SHIFT)
 			.startRun({ projectId, flow: gateFlow });
@@ -671,8 +624,6 @@ describe("a batch and what follows from it", () => {
 			),
 		).toBe("The run ended before this reached it.");
 
-		// A moved the first run on to B: a Command for A that comes now is not
-		// A's. (The move is a fixture past the engine: a fresh engine reads it.)
 		await moveToB(engineA, runId);
 		await a.db
 			.update(runTable)
@@ -713,7 +664,6 @@ describe("a batch and what follows from it", () => {
 });
 
 describe("a run walked elsewhere", () => {
-	/** A's run, waiting at its Gate, on B. */
 	async function waitingOnB(relay?: Relay) {
 		const engineA = engineOf(a);
 		const engineB = engineOf(b, relay ? { relay } : {});
@@ -751,7 +701,6 @@ describe("a run walked elsewhere", () => {
 			devices: async () => [],
 		};
 		const { engineB, run, stepId } = await waitingOnB(relay);
-		// The Person is a Member of A's Space on B: B checks that before it sends.
 		await joinSpace(b.db, a.spaceId, "person-a");
 		const space = engineB.space(a.spaceId, {
 			personId: "person-a",
@@ -778,9 +727,7 @@ describe("a run walked elsewhere", () => {
 				personId: "person-a",
 			},
 		]);
-		// Nothing was written here: the Walker writes its run's events.
 		expect(await statusOf(engineB, a.spaceId, run.id)).toBe("waiting");
-		// A wrong answer is refused here, before it travels.
 		expect(
 			space.act(run.id, { kind: "answer", stepId, choice: "maybe" }),
 		).rejects.toThrow();
@@ -803,7 +750,6 @@ describe("a run walked elsewhere", () => {
 				.act(run.id, { kind: "answer", stepId, choice: "approve" }),
 		).rejects.toThrow("cannot reach");
 
-		// A new daemon on B's Replica leaves A's open run alone.
 		const before = await b.db
 			.select()
 			.from(event)
@@ -845,7 +791,6 @@ describe("a run walked elsewhere", () => {
 			devices: async () => [],
 		};
 		const { engineA, engineB, run } = await waitingOnB(relay);
-		// The Host has A's files: A pushed them when the command ended.
 		for (const { id } of (
 			await engineA.space(a.spaceId, NIGHT_SHIFT).getRun(run.id)
 		).steps) {
@@ -899,12 +844,10 @@ describe("a run walked elsewhere", () => {
 		expect((await commands.pendingOf(["run-1"])).map((c) => c.id)).toEqual([
 			kept.id,
 		]);
-		// Only its Walker may say it is done.
 		await commands.done(kept.id, "device-c", null);
 		expect(await commands.pendingFor("device-b")).toHaveLength(1);
 		await commands.done(kept.id, "device-b", null);
 		expect(await commands.pendingFor("device-b")).toEqual([]);
-		// The run's screens hear of the kept command and of its end, not of a refused report.
 		off();
 		const run = { spaceId: a.spaceId, runId: "run-1" };
 		expect(changes).toEqual([run, run]);
@@ -947,7 +890,6 @@ describe("the Spaces of a Host", () => {
 			[
 				{ id: "space-mine", name: "Personal", personal: true, role: "owner" },
 				{ id: "space-team", name: "Platform", personal: false, role: "member" },
-				// This Replica's own Space is never taken for the Host's.
 				{ id: b.spaceId, name: "Hijack", personal: false, role: "viewer" },
 			],
 			personId,
@@ -956,7 +898,6 @@ describe("the Spaces of a Host", () => {
 			expect.arrayContaining(["space-mine", "space-team"]),
 		);
 		expect(await hostSpaces.hostOf(b.spaceId)).toBeNull();
-		// Listed by name for the Devices and Settings pages, personal first.
 		expect(await hostSpaces.listed(HOST)).toEqual([
 			{ id: "space-mine", name: "Personal on studio", personal: true },
 			{ id: "space-team", name: "Platform", personal: false },
@@ -965,7 +906,6 @@ describe("the Spaces of a Host", () => {
 			.select()
 			.from(organization)
 			.where(eq(organization.id, "space-mine"));
-		// Not this computer's personal Space: that stays its own.
 		expect(mine).toMatchObject({ name: "Personal on studio", personal: false });
 		const roleIn = async (spaceId: string) =>
 			(
@@ -982,7 +922,6 @@ describe("the Spaces of a Host", () => {
 		expect(await roleIn("space-team")).toBe("member");
 		expect(await roleIn(b.spaceId)).toBe("owner");
 
-		// The Host stops listing a Space: this computer's Person leaves it here.
 		await hostSpaces.update(
 			host,
 			[{ id: "space-mine", name: "Personal", personal: true, role: "owner" }],
@@ -1017,7 +956,6 @@ describe("run logs", () => {
 		const run = await engineA
 			.space(a.spaceId, NIGHT_SHIFT)
 			.startRun({ projectId, flow: gateFlow });
-		// B reads the run while it is empty, then ingests: the copy follows.
 		await untilStatus(engineA, a.spaceId, run.id, "waiting");
 		const landed: string[] = [];
 		runLog.onLanded((events) => landed.push(...events.map((e) => e.type)));

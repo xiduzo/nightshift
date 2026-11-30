@@ -13,18 +13,8 @@ import {
 	plain,
 } from "./yjs-flow-encoding";
 
-/**
- * The schedules of a flow document: `schedules` (id → JSON) in the order
- * of `scheduleOrder`, of the format that `meta` names.
- */
-
-/** The key in `meta` of the format of the document's schedules. */
 const SCHEDULES_VERSION_KEY = "schedulesVersion";
 
-/**
- * The schedules of the document that this Night Shift reads, in their
- * order, and whether it holds others.
- */
 export function readSchedules(document: FlowDocument): {
 	schedules: Schedule[];
 	unreadable: number;
@@ -40,10 +30,6 @@ export function readSchedules(document: FlowDocument): {
 	return { schedules, unreadable };
 }
 
-/**
- * Saves the schedules: only those that differ. One that this Night Shift
- * does not read stays.
- */
 export async function saveSchedules(
 	document: FlowDocument,
 	schedules: readonly Schedule[],

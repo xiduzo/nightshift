@@ -1,4 +1,3 @@
-/** What the model thought: the Reasoning pattern of AI Elements, on Trace. */
 import {
 	Trace,
 	TraceCollapsible,
@@ -14,17 +13,11 @@ import { Markdown } from "@/shared/markdown";
 import type { ThinkingItem } from "../transcript-items";
 import { thoughtTitle } from "./thought-title";
 
-/**
- * One thought. While the model thinks it reads "Thinking…" and is open on
- * the text. Once the thought is over it closes to "Thought for 12s" and
- * opens on the text as Markdown. Your own open or close wins.
- */
 const ReasoningLine = memo(function ReasoningLine({
 	item,
 	running,
 }: {
 	item: ThinkingItem;
-	/** The step still runs, so a thought that nothing followed yet streams. */
 	running: boolean;
 }) {
 	const [open, setOpen] = useState<boolean>();
@@ -49,7 +42,6 @@ const ReasoningLine = memo(function ReasoningLine({
 	);
 });
 
-/** A thought as its own part of the transcript. */
 export function Reasoning({
 	item,
 	running,

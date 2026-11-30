@@ -5,10 +5,6 @@ import { toast } from "sonner";
 
 import { backupCodesFile } from "./two-factor";
 
-/**
- * Backup codes, shown once: each signs in one time without the app. The
- * person copies them or saves them as a file.
- */
 export function BackupCodes({
 	codes,
 	email,
@@ -16,7 +12,6 @@ export function BackupCodes({
 }: {
 	codes: readonly string[];
 	email: string;
-	/** The person copied or downloaded them. */
 	onSaved?: () => void;
 }) {
 	const text = backupCodesFile(codes, email);

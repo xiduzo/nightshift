@@ -41,12 +41,6 @@ import {
 
 const SOURCE_ORDER: ListSource["kind"][] = ["json", "command"];
 
-/**
- * One Call node, two ways to run: once, or once per item in a list. The
- * switch reveals the list fields; `onSetEach` changes the node's outcomes
- * with it (pass and fail, or done and halted), so the editor drops the
- * edges that no longer fit.
- */
 export function CallFields({
 	flow,
 	node,
@@ -62,7 +56,6 @@ export function CallFields({
 }) {
 	const id = useId();
 	const called = calledFlow(node.flow, support.flows) ?? null;
-	// Switching "once per item" off and on keeps the list fields.
 	const lastEach = useRef<CallEach | undefined>(undefined);
 	const { each } = node;
 
@@ -135,7 +128,6 @@ export function CallFields({
 	);
 }
 
-/** What later nodes read from a Call that runs once. */
 function OnceNote({ node, called }: { node: CallNode; called: Flow | null }) {
 	const outputs = called?.outputs ?? [];
 	return (
@@ -159,7 +151,6 @@ function OnceNote({ node, called }: { node: CallNode; called: Flow | null }) {
 	);
 }
 
-/** The list fields of a Call that runs once per item: the items, the input each goes to, the loop. */
 function EachFields({
 	flow,
 	node,
@@ -174,9 +165,7 @@ function EachFields({
 	onChange: (change: (node: CallNode) => CallNode) => void;
 }) {
 	const id = useId();
-	// A project without a folder has no branches: an item gets none.
 	const folder = useProjectFolder();
-	// Switching the source kind back and forth keeps what was typed.
 	const lastSource = useRef<Partial<Record<ListSource["kind"], ListSource>>>(
 		{},
 	);
@@ -309,7 +298,6 @@ function EachFields({
 	);
 }
 
-/** The fields of the picked source kind. */
 function SourceFields({
 	flow,
 	node,
@@ -362,10 +350,6 @@ function SourceFields({
 	}
 }
 
-/**
- * The input of the called flow that takes the element: a pick among its
- * inputs (JSON ones first), or free text while the flow is not picked.
- */
 function AsField({
 	id,
 	node,
@@ -448,7 +432,6 @@ function AsField({
 	);
 }
 
-/** The outcomes that stop the loop, with the called flow's own ones as suggestions. */
 function HaltOnField({
 	id,
 	node,
@@ -459,7 +442,6 @@ function HaltOnField({
 	id: string;
 	node: CallNode;
 	each: CallEach;
-	/** The called flow, when it loads. */
 	called: Flow | null;
 	onChange: (haltOn: string[]) => void;
 }) {

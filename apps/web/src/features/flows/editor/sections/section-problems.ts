@@ -1,9 +1,5 @@
-// Why a selection cannot be a Section, in words the person can act on.
-// `canMakeSection` in @nightshift/flows decides; this file only words it.
-
 import type { Flow, SectionProblem } from "@nightshift/flows";
 
-/** `"a"`, `"a" and "b"`, `"a", "b" and "c"`. */
 export function quotedList(ids: readonly string[]): string {
 	const quoted = ids.map((id) => `"${id}"`);
 	const last = quoted.pop();
@@ -12,13 +8,11 @@ export function quotedList(ids: readonly string[]): string {
 		: `${quoted.join(", ")} and ${last}`;
 }
 
-/** A Section's name in a sentence: its label, else its id. */
 export function sectionName(section: { id: string; label: string }): string {
 	const label = section.label.trim();
 	return `"${label === "" ? section.id : label}"`;
 }
 
-/** One or two sentences for each problem, in the order they came. */
 export function sectionProblemText(
 	flow: Pick<Flow, "sections">,
 	problem: SectionProblem,

@@ -1,8 +1,3 @@
-/**
- * A test run: the outputs you pin and the nodes you skip, and the node menu
- * that sets them.
- */
-
 export { FollowingBar } from "./following-bar";
 export {
 	markCount,

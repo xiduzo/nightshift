@@ -5,11 +5,6 @@ import { and, asc, eq, gt, inArray, isNull, max, or, sql } from "drizzle-orm";
 import type { AnswerCostShare } from "../../application/ports";
 import type { SentAnswerCost } from "../../domain/answer-costs";
 
-/**
- * `AnswerCostShare` over drizzle, on `answer_cost`: `device_id` null is
- * this computer's own answer, `host_seq` the number the Host gave it,
- * `sent_at` when the Host had it. `wireAssistant` builds it.
- */
 export function drizzleAnswerCostShare(db: Database): AnswerCostShare {
 	return {
 		async unsent(spaces, limit) {

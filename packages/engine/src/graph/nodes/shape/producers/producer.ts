@@ -4,20 +4,8 @@ import type { NodeAction } from "../../../context";
 import { outputVerdict } from "../../../data";
 import type { BodyEnd, StepHandle } from "../../../step";
 
-/*
- * What every producer of a Value shares: the seam and the ends of a step.
- * The Value node (`value.ts`) picks a producer by `node.by`, so this file
- * imports none of them, and none of them imports the Value node.
- */
-
-/**
- * A producer runs one visit of the node: it opens the step, makes the
- * value, ends the step and routes on it, or parks or waits instead. It
- * returns what the graph node returns.
- */
 export type Producer = NodeAction;
 
-/** The outputs every Value step ends with. */
 export function valueOutputs(
 	outcome: string,
 	data: JsonValue | null,
@@ -27,13 +15,6 @@ export function valueOutputs(
 	return { outcome, data, note, visit };
 }
 
-/**
- * The end of a step with the value made: `pass` with the data when it
- * matches the node's output schema, else `fail` with why in `note`. A
- * schema Night Shift inferred (`outputInferred`) does not fail the step:
- * it passes, and the run warns (`outputVerdict`). The transcript gets the
- * `value` entry either way.
- */
 export async function endWithValue(
 	step: StepHandle,
 	node: ValueNode,
@@ -57,7 +38,6 @@ export async function endWithValue(
 	};
 }
 
-/** The end of a step that `fail`s without a value, with why in `note` and the transcript. */
 export function endWithoutValue(
 	step: StepHandle,
 	why: string,

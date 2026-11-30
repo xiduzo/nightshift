@@ -14,16 +14,10 @@ export type ListProfileUsePorts = {
 	profiles: Pick<ProfileStore, "list">;
 };
 
-/** A profile of this computer, with the nodes that name it. */
 export type ProfileInUse = ProfileView & {
 	usedBy: (FlowRef & { nodeIds: string[] })[];
 };
 
-/**
- * This computer's profiles, with the nodes that name each in the Space of
- * the Person who asks. A flow names a profile of this computer with this
- * Device's id.
- */
 export const listProfileUse =
 	(ports: ListProfileUsePorts) =>
 	async (request: { at: Asker }): Promise<ProfileInUse[]> => {

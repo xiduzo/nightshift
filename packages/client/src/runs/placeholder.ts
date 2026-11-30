@@ -8,11 +8,6 @@ function isRun(value: unknown, runId: string): value is RunSummary {
 	return isRecord(value) && value.id === runId && "projectId" in value;
 }
 
-/**
- * The run in what one list query holds: a list of runs, the pages of a
- * list, or the dashboard's runs of the latest day (full summaries, with
- * their group).
- */
 function runIn(data: unknown, runId: string): RunSummary | undefined {
 	const lists: unknown[][] = [];
 	if (Array.isArray(data)) lists.push(data);
@@ -37,11 +32,6 @@ function runIn(data: unknown, runId: string): RunSummary | undefined {
 	return undefined;
 }
 
-/**
- * The run as a list in the cache has it: any list of runs (its pages
- * too) or the dashboard. The newest read wins, so the status is the one
- * last seen.
- */
 export function cachedRunSummary(
 	queryClient: QueryClient,
 	orpc: ApiQueryUtils,
@@ -59,12 +49,6 @@ export function cachedRunSummary(
 	return undefined;
 }
 
-/**
- * The detail of a run as far as its summary tells: its title, status and
- * project, and no flow or steps yet. Only to show while the detail loads
- * (`placeholderData`): a screen that sees `isPlaceholderData` shows the
- * steps as loading, not as none.
- */
 export function runDetailOfSummary(run: RunSummary): RunDetail {
 	return {
 		...run,
@@ -92,7 +76,6 @@ export function runDetailOfSummary(run: RunSummary): RunDetail {
 	};
 }
 
-/** What a run screen shows at once from a list in the cache, or nothing. */
 export function runPlaceholder(
 	queryClient: QueryClient,
 	orpc: ApiQueryUtils,

@@ -9,18 +9,11 @@ import { z } from "zod";
 import { exact } from "../output";
 import { nightRangeSchema, spreadSchema } from "./measure-schemas";
 
-/**
- * The Spend page: what the runs of a Space cost. The output mirrors the
- * engine's type exactly (`exact`).
- */
-
 const spendStepRefSchema = z.object({
 	nodeId: z.string(),
-	/** The Subflow nodes it ran in, joined by `/`. Absent at the top level. */
 	via: z.string().optional(),
 });
 
-/** What the runs of a Space cost, how steady that is, and where a change saves. */
 export const spaceSpendSchema = exact<SpaceSpend>()(
 	z.object({
 		at: z.number(),
@@ -73,7 +66,6 @@ export const spaceSpendSchema = exact<SpaceSpend>()(
 					}),
 				),
 				saves: z.number(),
-				// What Night Shift's own agents cost. Not part of a run's cost.
 				help: z.object({
 					total: z.number(),
 					answers: z.number(),

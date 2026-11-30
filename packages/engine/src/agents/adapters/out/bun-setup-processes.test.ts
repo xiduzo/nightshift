@@ -6,11 +6,6 @@ import { now } from "@nightshift/time";
 
 import { systemSpawn } from "./bun-setup-processes";
 
-/**
- * Bun's spawn with tiny fake CLIs in a temp folder: never a real installer
- * or a real sign-in, and nothing on the real PATH.
- */
-
 let dir: string;
 beforeEach(async () => {
 	dir = await mkdtemp(join(tmpdir(), "nightshift-setup-spawn-"));
@@ -31,7 +26,6 @@ describe("the system spawn of the guided setup", () => {
 		const cli = await script(
 			"fake-login",
 			[
-				// An ANSI-colored address, a question, then the code it gets.
 				"printf '\\033[36mhttps://claude.ai/oauth/authorize?x=1\\033[0m\\n'",
 				"printf 'Paste code here if prompted > ' >&2",
 				"read code",

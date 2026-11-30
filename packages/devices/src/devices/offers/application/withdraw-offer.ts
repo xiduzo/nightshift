@@ -15,10 +15,6 @@ export type WithdrawOfferPorts = {
 
 export type WithdrawOffer = { spaceId: string; profile: string };
 
-/**
- * Withdraws an Offer: own entry first, then the Space, then abort running
- * calls under it (also when the Host cannot be reached).
- */
 export const withdrawOffer =
 	(ports: WithdrawOfferPorts) =>
 	async (input: WithdrawOffer, by: string): Promise<void> => {

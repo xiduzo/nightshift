@@ -3,7 +3,6 @@ import { type FocusHistory, opensAddNode } from "./open-keys";
 
 const body = { closest: () => null };
 
-/** An element inside the parts that `inside` names, by selector part. */
 function element(...inside: string[]) {
 	return {
 		closest: (selectors: string) =>
@@ -63,7 +62,6 @@ describe("opensAddNode", () => {
 		for (const target of [input, inDialog, inMenu]) {
 			expect(opensAddNode(tab(target), clicked, body)).toBe(false);
 		}
-		// A field on a node: the field wins.
 		const fieldOnNode = element("input", ".react-flow__node");
 		expect(opensAddNode(tab(fieldOnNode), clicked, body)).toBe(false);
 	});

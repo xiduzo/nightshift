@@ -2,16 +2,11 @@ import { describe, expect, test } from "bun:test";
 import type { EngineEventType, EnginePayloads } from "./events";
 import { PERSON_FIELDS, personFieldTypes } from "./person-fields";
 
-/** The Person of every sample. */
 const LOCAL = "ada";
 
 const usage = { inputTokens: 1, outputTokens: 2 };
 const item = { id: "i1", title: "Item", url: null, value: 1 };
 
-/**
- * One payload of every event type, with `LOCAL` in each field that names
- * a Person and nowhere else. A new event type needs a sample here too.
- */
 const samples: { [T in EngineEventType]: EnginePayloads[T] } = {
 	ProjectAdded: {
 		projectId: "p1",

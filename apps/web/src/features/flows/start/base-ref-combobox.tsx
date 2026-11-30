@@ -19,14 +19,8 @@ import { useId, useState } from "react";
 import { projectQueries } from "@/features/projects";
 import { runQueries } from "@/features/runs/flows-port";
 
-/** The runs whose branches "Start from" offers. */
 const RECENT_RUNS = 12;
 
-/**
- * The Start from field of a start: the branches of this project's recent
- * runs first, so a night can go on from an open stack, and the base of the
- * last run in the placeholder. Empty means the current branch.
- */
 export function StartFromField({
 	projectId,
 	value,
@@ -68,16 +62,10 @@ export function StartFromField({
 	);
 }
 
-/** A clone can have hundreds of remote branches: show the newest per group. */
 const PER_GROUP = 50;
 
 type Group = { label: string; items: string[] };
 
-/**
- * Where a run starts from, with autocomplete: the branches of recent runs,
- * then the clone's local and remote branches, newest first. Typing filters
- * them. Any other branch, tag or commit is fine too.
- */
 export function BaseRefCombobox({
 	id,
 	projectId,
@@ -91,7 +79,6 @@ export function BaseRefCombobox({
 	projectId: string;
 	value: string;
 	onChange: (ref: string) => void;
-	/** Branches of this project's recent runs, shown first. */
 	recent?: readonly string[];
 	placeholder?: string;
 	describedBy?: string;
@@ -101,7 +88,6 @@ export function BaseRefCombobox({
 		staleTime: 60_000,
 		meta: { quietErrors: true },
 	});
-	// The whole list on open; filter only once the person types.
 	const [typed, setTyped] = useState(false);
 
 	const seen = new Set<string>();

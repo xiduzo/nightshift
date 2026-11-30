@@ -44,44 +44,6 @@ import {
 import { parseTime } from "../../hold";
 import { type Chooser, decisionOutputs, gateChoices } from "./chooser";
 
-/**
- * A Decision decided by a person: a Gate. It asks the rendered prompt in
- * the Needs-you inbox and waits for one of the options. The log and the
- * transcript: `StepStarted`, `GateOpened { question, choices }` and the
- * transcript `gate-open`; on the answer `StepEnded { outcome: choice,
- * outputs: { outcome, note, visit } }` and the transcript `gate-resolved`.
- * A Gate waits as long as it must: its step has no time budget.
- *
- * Two graph nodes share the work, so the checkpoint knows the Gate is
- * open (a node's writes before an `interrupt()` are never committed):
- *
- * - the node itself (`personChooser`) opens the Gate and commits it as
- *   `pending: { kind: "gate", stepId, nodeId, visit, question, choices }`
- *   with a jump to its ask node;
- * - the ask node (`gateAskNode`, `ask__<id>`) interrupts with that Gate
- *   `{ kind: "gate", stepId, nodeId, question, choices }` and, on
- *   `{ kind: "gate", choice, note }`, ends the step and routes; on
- *   `{ kind: "reopen" }` (a person resumed a run that was stopped while the
- *   Gate was open: the runner appended `StepEnded stopped` and `RunEnded`,
- *   the engine `RunResumed`) it clears `pending` and jumps back to the
- *   node, which asks again in a new visit (`StepStarted` with visit + 1,
- *   `GateOpened`, `gate-open`). Any other value asks again the same way.
- *
- * The engine refuses an answer that is not one of the options before it
- * resumes the thread (`optionProblem`); the ask node checks again, and
- * ends the step `error` should a bad one slip through.
- *
- * A Gate with a `deadline` works out when it is due as it opens (the time
- * rendered and read as a Wait by time reads it, or the minutes from now)
- * and logs it with `GateOpened`, so a restart keeps the same time. The
- * runner sets a timer from the interrupt (and from the log after a
- * restart); when it fires, the runner answers the Gate with the deadline's
- * option (`byDeadline`), and the note says the deadline chose it.
- *
- * The Gate opens and ends its step through the step runner's lower seam
- * (`beginStep`, `OpenStep`), not `runStep`: the step stays open across the
- * ask node's interrupt and ends in another graph node.
- */
 export function personChooser(node: DecisionNode, ctx: StepContext): Chooser {
 	return gateChooser(node, ctx, {
 		question: (tctx) => renderGateQuestion(node, tctx),
@@ -92,11 +54,6 @@ export function personChooser(node: DecisionNode, ctx: StepContext): Chooser {
 	});
 }
 
-/**
- * The brief of a Decision's Gate (ADR 21): the brief fields of `fields`
- * (the node, or its person tier) and the impacts of the node's options.
- * `known` is what the engine knows besides the author.
- */
 export function decisionBrief(
 	node: DecisionNode,
 	fields: BriefSpec["fields"],
@@ -112,18 +69,6 @@ export function decisionBrief(
 	};
 }
 
-/**
- * What a Gate asks: the question (rendered when it opens), the choices,
- * and its deadline. A Decision's Gate asks its prompt and options. Its
- * `outputs` are the fields its end keeps. The person tier of a cascade
- * (ADR 6, `climbing`) asks what the tiers did, with its `climb`: its step
- * has no timers (`untimed`), its templates read `{{cascade.*}}`, its end
- * keeps the climb's `tier` and `tries`, and the pending Gate is marked
- * for the ask node. An Ask (a Value made by a person, ADR 10) makes its
- * `form` as it opens: the choices of the run and the attachments the run
- * keeps. `brief` is what the node says about its brief (ADR 21): the Gate
- * writes it as it opens (`writeBrief`).
- */
 export type GateAsk = {
 	question: (tctx: TemplateContext) => string;
 	choices: GateChoice[];
@@ -135,7 +80,6 @@ export type GateAsk = {
 	brief?: BriefSpec;
 };
 
-/** Opens a Gate on a new step of `node` (or finds the one open) and jumps to the node's ask node. */
 export function gateChooser(
 	node: FlowNode,
 	ctx: StepContext,
@@ -149,7 +93,6 @@ export function gateChooser(
 		}
 		if (asked.kind === "failed")
 			return route(ctx, state, node, asked.end, config);
-		// What the answer ends the step with: the climb's fields first.
 		const { climb } = ask;
 		const outputs = climb
 			? { ...climbOutputs(climb.root, climb.at), ...ask.outputs }
@@ -170,11 +113,9 @@ export function gateChooser(
 	};
 }
 
-/** The ask node of a Gate (`gateNode`): interrupts with the Gate the node opened and ends the step on the answer. */
 export function gateAskNode(node: DecisionNode, ctx: StepContext): NodeAction {
 	return gateNode(node, ctx, {
 		async answer(pending, answer, state, config) {
-			// A reopen, or anything else: the node asks again in a new visit.
 			if (answer?.kind !== "gate") return askAgain(node);
 			const done = await resolve(ctx, node, state, config, pending, answer);
 			if (done.kind === "parked") return done.command;
@@ -195,23 +136,9 @@ type OpenGate = {
 type Ensured =
 	| OpenGate
 	| { kind: "parked"; command: Command }
-	/** The Gate was answered before the commit was lost: the node goes on from the answer. */
 	| { kind: "done"; done: DoneStep }
 	| { kind: "failed"; end: StepEnd };
 
-/**
- * Makes sure a Gate of this node is open in the log, and says what it asks.
- * Opens a new visit, unless the entry checks park the run instead.
- *
- * The resume point (`resumePoint`, `RESUME_RULES.gate`) is the crash-only
- * path: the node's own writes (`pending`) commit with the checkpoint after
- * it returns, so a daemon that dies between `GateOpened` and that commit
- * leaves the Gate open in the log only. The re-run (`invoke(null)`, design
- * rule 5) then finds the latest step of the node in this scope the graph
- * never committed open with its Gate asked (`continue`), and jumps to the
- * ask node with it instead of opening a second Gate. A step that ended (the
- * run was stopped at the Gate) is not reused: a new visit opens.
- */
 async function ensureOpen(
 	ctx: StepContext,
 	node: FlowNode,
@@ -270,10 +197,6 @@ async function ensureOpen(
 	}
 }
 
-/**
- * Asks the Gate's question (`openGate`).
- * The step stays open in the log; its recorder and timers close.
- */
 async function open(
 	ctx: StepContext,
 	ask: GateAsk,
@@ -290,7 +213,6 @@ async function open(
 			ctx.minuteMs,
 		);
 		const form = ask.form ? await ask.form(step) : null;
-		// The deadline counts from before the model writes the brief.
 		const brief = ask.brief
 			? await writeBrief(ctx, step, { question, choices, spec: ask.brief })
 			: null;
@@ -315,12 +237,6 @@ async function open(
 	}
 }
 
-/**
- * When the Gate takes its deadline's option, from when it opens (`now`):
- * `minutes` from now, or `at` rendered and read as a Wait by time reads
- * it. Null without a deadline. Throws when `at` is not a valid time: the
- * Gate does not open.
- */
 function deadlineOf(
 	deadline: DecisionNode["deadline"],
 	tctx: TemplateContext,
@@ -341,10 +257,6 @@ function deadlineOf(
 	return { at, choose: deadline.choose };
 }
 
-/**
- * How an answer ends a Gate's step: its outcome, whether it climbs, and
- * for an Ask the outputs, the note and the transcript entry it ends with.
- */
 export type GateEnding = {
 	outcome: string;
 	climbs: boolean;
@@ -353,18 +265,10 @@ export type GateEnding = {
 	event?: StepEvent;
 };
 
-/** The note of a Gate the deadline answered: why nobody's answer chose it. */
 function deadlineNote(choice: string): string {
 	return `Nobody answered by the deadline, so Night Shift chose "${choice}".`;
 }
 
-/**
- * Ends the Gate step on the answer: `StepEnded` with the choice as outcome
- * and `{ outcome, note, visit }` as outputs, and the transcript
- * `gate-resolved`. The step continues quietly (`beginStep` appends and
- * announces nothing: the step did not start again) so its recorder and
- * end are the shared scaffolding's.
- */
 export async function resolve(
 	ctx: StepContext,
 	node: FlowNode,
@@ -372,13 +276,6 @@ export async function resolve(
 	config: LangGraphRunnableConfig,
 	gate: PendingGate,
 	answer: Extract<ResumeValue, { kind: "gate" }>,
-	/**
-	 * How a choice ends the step, when not on itself: the person tier's
-	 * "stop" ends it `fail`, and its "try-again" climbs on (no route, so
-	 * the node's writes do not apply). An Ask ends with its own outputs
-	 * (the data), note and transcript entry. Default: on the choice,
-	 * routed.
-	 */
 	endOf?: (choice: string) => GateEnding,
 ): Promise<
 	{ kind: "parked"; command: Command } | { kind: "ended"; end: StepEnd }
@@ -388,13 +285,9 @@ export async function resolve(
 		stepId: gate.stepId,
 		quiet: true,
 	});
-	// A continued step never parks at entry (`beginStep` checks only a new
-	// visit); the branch is here for the type. A stop that lands while the
-	// Gate is open goes through the runner's `closeOpenWork` instead.
 	if (begun.kind === "parked") return begun;
 	const step = begun.step;
 	const { choice } = answer;
-	// The deadline chose: the note says so.
 	const note = answer.byDeadline ? deadlineNote(choice) : (answer.note ?? "");
 	const problem = optionProblem(gate.choices, choice);
 	if (problem !== null) {
@@ -427,8 +320,6 @@ export async function resolve(
 		null,
 		ending.climbs ? { skipWrites: true } : undefined,
 	);
-	// After the end: an answer's first event is its StepEnded, which carries
-	// the Command that answered (`stampedAppend`).
 	await scoreGate(ctx, step.stepId, answer);
 	return { kind: "ended", end };
 }

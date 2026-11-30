@@ -12,14 +12,8 @@ export type SetSpaceUsagePorts = {
 	spacePolicies: Pick<SpacePolicies, "setUsage">;
 };
 
-/** The Space, and whether its computers may send anonymous usage. */
 export type SetSpaceUsage = { spaceId: string; enabled: boolean };
 
-/**
- * Turns anonymous usage on or off for a Space. Refuses a Person who may not change Space settings
- * (`access.openSpace`). A Space a Host keeps is refused: it changes on
- * the Host.
- */
 export const setSpaceUsage =
 	(ports: SetSpaceUsagePorts) =>
 	async (actor: Actor, request: SetSpaceUsage): Promise<void> => {

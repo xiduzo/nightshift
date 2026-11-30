@@ -15,51 +15,26 @@ export type RefreshSearchIndexPorts = {
 	texts: FileTexts;
 	splitter: SectionSplitter;
 	index: Pick<SearchIndex, "open" | "files" | "removeFiles" | "writeFiles">;
-	/** The refresh of each project that runs now: one at a time, a second asks waits for it. */
 	refreshing: Map<string, Promise<KnowledgeRefresh>>;
 	states: Pick<VectorStates, "sectionsChanged">;
-	/** Queues the project's vectors (`prepareVectors`). */
 	prepare(request: { projectId: string }): void;
 	clock: () => number;
 };
 
-/** The project to refresh. `snapshot`: the look at the folder the caller took just now. */
 export type RefreshSearchIndex = {
 	projectId: string;
 	snapshot?: FolderSnapshot;
 };
 
-/** What a refresh did. */
 export type KnowledgeRefresh = {
-	/** Text files the folder has now. */
 	files: number;
-	/** Files read and indexed again: new or changed. */
 	indexed: number;
-	/** Files that went. */
 	removed: number;
 };
 
-/** What the index reads of a file: past this, the end of a very large file is not found. */
 const MAX_BODY_BYTES = 1024 * 1024;
-/** Files read at once while indexing. */
 const BATCH = 64;
 
-/**
- * Brings a project's index up to date with its folder, then its vectors in
- * the background, unless search by meaning is off for it.
- *
- * It has no hooks. It takes a look at the folder and reads again only the
- * files whose size or time of change differ from the index's own `files`
- * table, and drops the ones that went. A file whose content hash did not
- * change is not split again. So it stays right whoever changes the folder:
- * a sync kit, a person, or the Space's knowledge as it arrives.
- *
- * It indexes the text files (`isText`) and the text of PDF and Word files:
- * the files a person or an agent reads (`isReadable`), so not `INDEX.md`,
- * hidden files or the learnings that wait for a person. A document over
- * 10 MB is found by its path only. One refresh per project at a time: a
- * second request gets the one that runs.
- */
 export const refreshSearchIndex =
 	(ports: RefreshSearchIndexPorts) =>
 	(request: RefreshSearchIndex): Promise<KnowledgeRefresh> => {
@@ -102,7 +77,6 @@ async function update(
 				.slice(at, at + BATCH)
 				.map(async (f): Promise<IndexedFileWrite> => {
 					const row = known.get(f.path);
-					// A file that went since the scan is dropped by the next refresh.
 					const sha256 = (await snapshot.sha256(f.path)) ?? "";
 					if (row && sha256 !== "" && row.sha256 === sha256) {
 						return { file: f, row, same: true };
@@ -132,7 +106,6 @@ async function update(
 	};
 }
 
-/** The pages of a document up to `bytes` of text: past that, the end is not found. */
 function firstPages(
 	docs: readonly SectionPage[],
 	bytes: number,

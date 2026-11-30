@@ -1,17 +1,12 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 
-/** What the desktop app says about a download (`features/external` there). */
 type DesktopDownload = {
 	state: "started" | "completed" | "failed";
 	id: string;
 	name: string;
 };
 
-/**
- * Shows where a download goes in the desktop app. Its window has no download
- * list, and a browser shows none of this: the event never fires there.
- */
 export function DesktopDownloads() {
 	useEffect(() => {
 		const show = (event: Event) => {

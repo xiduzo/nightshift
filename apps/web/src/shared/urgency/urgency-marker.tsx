@@ -10,10 +10,6 @@ const LOOK: Record<GateUrgency, { icon: typeof SignalHighIcon; text: string }> =
 		later: { icon: SignalLowIcon, text: "text-muted-foreground" },
 	};
 
-/**
- * The small level mark of a Gate's urgency: three bars for Now, two for
- * Today, one for When you have time. `quiet` greys it, for answered Gates.
- */
 export function UrgencyMarker({
 	urgency,
 	quiet = false,

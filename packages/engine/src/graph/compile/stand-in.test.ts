@@ -28,13 +28,6 @@ import { keptValues } from "../../variables";
 import { closeOpenWork } from "../runner/open-work";
 import { scoreGate } from "../step/gate";
 
-/**
- * The stand-ins of a test run (ADR 27, `stand-in.ts`) on the compiled
- * graph: a pinned node gives the output it was pinned to, a skipped node
- * its outcome with empty fields, and neither does its work. The route on
- * goes on as for any step, and a test run keeps nothing that lasts.
- */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -45,7 +38,6 @@ afterEach(async () => {
 
 const at = { x: 0, y: 0 };
 
-/** What an earlier run's research step gave. */
 const RESEARCH: StepOutputs = {
 	outcome: "pass",
 	output: "",
@@ -54,7 +46,6 @@ const RESEARCH: StepOutputs = {
 	visit: 2,
 };
 
-/** A test run that pins `nodeId` to RESEARCH, from an earlier run's step. */
 const pinned = (nodeId: string, outputs = RESEARCH): TestRun => ({
 	pinned: {
 		[nodeId]: {
@@ -77,7 +68,6 @@ const gate = (id: string): DecisionNode => ({
 	by: "person",
 });
 
-/** Each step as the log has it: node, outcome, how it stood in. */
 const steps = async (h: Harness) =>
 	[...foldRun(await h.events()).steps.values()].map((s) => [
 		s.nodeId,
@@ -87,7 +77,6 @@ const steps = async (h: Harness) =>
 
 describe("a pinned node", () => {
 	test("an Agent gives the pinned output and opens no session, on no Device and no rung", async () => {
-		// The Device has no harness: the Agent would fail if it ran.
 		const h = await startRun(
 			sandbox,
 			flowOf(
@@ -110,7 +99,6 @@ describe("a pinned node", () => {
 		expect(started).not.toHaveProperty("rung");
 		expect(started?.logPath).toBeNull();
 		const [research, report] = payloads(events, "StepEnded");
-		// The output is the earlier step's, with this run's visit.
 		expect(research).toEqual({
 			outcome: "pass",
 			outputs: { ...RESEARCH, visit: 1 },
@@ -123,7 +111,6 @@ describe("a pinned node", () => {
 			stepId: "step-earlier",
 			endedAt: 1_000,
 		});
-		// A run without the pin runs the node for real.
 		const real = await startRun(
 			sandbox,
 			flowOf([agent("research", "Find leads")]),
@@ -322,7 +309,6 @@ describe("a test run", () => {
 		link: "https://github.com/example/site/pull/7",
 	};
 
-	/** A watch flow: what is new, the research, a note that keeps a variable and gives data. */
 	const watch: Flow = flowOf(
 		[
 			{
@@ -350,7 +336,6 @@ describe("a test run", () => {
 	const flowName = "watch";
 	const kept = { spaceId: "", projectId: "project-1", flowName };
 
-	/** One run of `watch`: its events and the shapes it gave to keep. */
 	async function runWatch(
 		options: { test?: TestRun; harness?: ReturnType<typeof fakeHarness> } = {},
 	): Promise<{ events: LoggedEvent[]; shapes: string[] }> {
@@ -384,11 +369,9 @@ describe("a test run", () => {
 		const space = { ...kept, spaceId: sandbox.spaceId };
 		expect(await keptValues(sandbox.db, space)).toEqual({});
 		expect(await listMemory(sandbox.db, space)).toEqual([]);
-		// The run still read what it needs: every item was new to it.
 		const [fresh] = payloads(tested.events, "StepEnded");
 		expect(fresh?.outcome).toBe("new");
 
-		// The same flow as a run that is not a test keeps all of it.
 		const real = await runWatch({
 			harness: fakeHarness({
 				...reportingScript("pass", "Found 3 leads.", DATA),
@@ -419,7 +402,6 @@ describe("a test run", () => {
 		};
 		const tested = await answer({ pinned: {}, skipped: { other: "pass" } });
 		expect(noted).toEqual([]);
-		// The answer is in the run's own log all the same.
 		expect(payloads(await tested.events(), "Scored")).toHaveLength(1);
 		await answer();
 		expect(noted.map((moment) => moment.kind)).toEqual(["gate-answered"]);

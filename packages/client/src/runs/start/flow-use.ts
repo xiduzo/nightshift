@@ -1,18 +1,10 @@
-/** How much a flow was used lately: for the order of the flows to start. */
 export type FlowUse = {
-	/** Runs started by a person, not a schedule or webhook. */
 	manual: number;
 	runs: number;
 };
 
-/** The window the use counts in. */
 export const FLOW_USE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
-/**
- * The flow names, the most used first: runs a person started in the
- * window, then all runs in the window, then by name. Runs before the
- * window, or without a flow, do not count.
- */
 export function rankFlowsByUse(
 	names: readonly string[],
 	runs: readonly {

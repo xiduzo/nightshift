@@ -1,7 +1,3 @@
-/**
- * The `report_step` tool: its input schema, from the rules of the session's
- * report, and its check of what the agent sent. See `step-report.ts`.
- */
 import { outputDataProblem } from "@nightshift/flows/json-schema";
 import { toolDefinition } from "@tanstack/ai";
 import type { StepReportSpec } from "../port";
@@ -22,7 +18,6 @@ import {
 	parseStepReport,
 } from "./step-report-parse";
 
-/** What the tool returns to the agent after a valid report. */
 export const REPORT_ACK = "Step report recorded.";
 
 const DEFAULT_OUTCOME_DESCRIPTION =
@@ -31,7 +26,6 @@ const DEFAULT_OUTCOME_DESCRIPTION =
 const TOOL_DESCRIPTION =
 	"Report the outcome of your task to Night Shift. Call it exactly once, at the end.";
 
-/** The `ask` property of the tool's input: the brief of the agent's question for a person. */
 function askInputSchema(ask: NonNullable<ReportRules["ask"]>) {
 	return {
 		type: "object",
@@ -78,14 +72,8 @@ function askInputSchema(ask: NonNullable<ReportRules["ask"]>) {
 	};
 }
 
-/** Schema keywords that only mean something at a schema's root. */
 const ROOT_ONLY = new Set(["$schema", "$id", "$defs", "definitions"]);
 
-/**
- * The tool's input schema. The output schema becomes the `data` property;
- * its `$defs` / `definitions` move to the root, so `#/$defs/...` references
- * still resolve.
- */
 export function reportInputSchema(rules: ReportRules): Record<string, unknown> {
 	const outcome = {
 		type: "string",
@@ -139,12 +127,6 @@ export function reportInputSchema(rules: ReportRules): Record<string, unknown> {
 	};
 }
 
-/**
- * The `report_step` tool. It only checks and acknowledges: the report
- * itself is read from the tool call in the stream. An invalid input, or
- * `data` that does not match the output schema, throws, so the agent gets
- * an error result that says what is wrong and can call again.
- */
 export function reportStepTool(
 	stepReport: boolean | StepReportSpec | undefined = true,
 ) {

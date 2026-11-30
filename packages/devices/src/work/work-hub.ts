@@ -6,80 +6,24 @@ import {
 	type WorkReply,
 } from "../contract";
 
-/**
- * The relay's work half on a Host (`devices.work`): the calls of runs this
- * Host walks, for the Devices they are placed on. The Host never dials a
- * Device. A placed Device takes its work over its own Link, as a stream
- * (`take`), runs each call with its own `localDevice` after its own
- * checks, and answers with `reply`. A call the Walker cancels (its signal
- * aborts: a stop, a time budget) goes to the Device as a `cancel`.
- *
- * The hub is in memory: a Host that stops loses its calls, and its runs
- * are recovered like any interrupted run. A Device whose stream drops
- * keeps its calls for `lostAfterMs` (by default `OFFLINE_AFTER_MS`, the
- * window after which the registry says it is offline too); a call it has
- * not finished by then ends with an error here.
- *
- * A call must not go to a stream nobody reads. A daemon that restarts, or
- * a connection that dies without a close, can leave its old stream open
- * here, and a call that stream takes is never served. Two rules guard
- * against that:
- *
- * - **The newest stream wins.** A Device takes its work over one stream.
- *   When it opens a new one, the older ones end, and the calls they took
- *   that the Device has not answered and does not name in `running` go to
- *   the new stream.
- * - **A taken call is confirmed.** A Device answers each call it takes
- *   at once with an empty batch of replies (an ack). When it leaves a call
- *   without an answer for `ackMs`, its stream is dead: that stream ends,
- *   and the call waits for the next one.
- *
- * A stop (the caller's `stop` signal) cancels the call on the Device. The
- * call stays open: the Device's replies still come, and the call ends when
- * the Device ends it, after its cleanup. A call no stream took ends at the
- * stop, as at an abort.
- */
-
-/** How long a Device may take to ack a call before its stream counts as dead. */
 export const ACK_MS = 15_000;
 
 export type WorkHub = WorkRelay & {
-	/**
-	 * The placed Device's side: its calls and cancels, as they come, until
-	 * the signal aborts or a newer stream of the same Device opens.
-	 * `running`: the calls it still serves. A call it took before and does
-	 * not name ended there (it restarted, or the call never reached it): a
-	 * call it already answered ends here with an error, and one it never
-	 * answered goes to this stream again.
-	 */
 	take(
 		deviceId: string,
 		signal: AbortSignal,
 		running: readonly string[],
 	): AsyncIterable<WorkDelivery>;
-	/**
-	 * The placed Device answers a call it took. `done`: the call ended
-	 * there. An empty batch that is not `done` is its ack. A call of
-	 * another Device, or one that ended here, is ignored: false, and the
-	 * Device stops it.
-	 */
 	reply(
 		deviceId: string,
 		input: { id: string; replies: WorkReply[]; done: boolean },
 	): boolean;
-	/**
-	 * Whether a step's call of the run goes to the Device now: a session,
-	 * a command, a tool call, a web request or a decider call this hub sent there (or holds for it) and
-	 * that has not ended. What the Host checks before it gives the
-	 * Device the run's Project secrets (ADR 13).
-	 */
 	placed(
 		deviceId: string,
 		run: { spaceId: string; projectId: string; runId: string },
 	): boolean;
 };
 
-/** The calls of a step that read secrets on the Device: a decider reads its API key. */
 const STEP_CALLS: ReadonlySet<string> = new Set([
 	"session",
 	"exec",
@@ -88,46 +32,32 @@ const STEP_CALLS: ReadonlySet<string> = new Set([
 	"decide",
 ]);
 
-/** One stream a Device takes its work over. */
 type Stream = {
-	/** Ends the stream: a newer one opened, or it left a call without an ack. */
 	end: AbortController;
-	/** It stopped counting as one of the Device's streams. */
 	left: boolean;
 };
 
-/** A call waiting for its replies. */
 type OpenCall = {
 	deviceId: string;
 	request: WorkDelivery & { kind: "call" };
-	/** The stream that took it, while it is out there. Null while it waits in the inbox. */
 	takenBy: Stream | null;
-	/** The Device answered it: an ack or a reply. */
 	answered: boolean;
-	/** Ends the stream that took it when no ack comes. */
 	ackTimer: Timer | null;
-	/** A stop cancelled it there, and it stays open until the Device ends it. */
 	stopping: boolean;
 	push(replies: WorkReply[], done: boolean): void;
 };
 
-/** One Device's side of the hub. */
 type Inbox = {
 	deliveries: WorkDelivery[];
-	/** Wakes the Device's streams. */
 	wake: Set<() => void>;
-	/** Streams open now. The Device takes work while it has one. */
 	streams: Set<Stream>;
-	/** Fails the Device's calls once it stayed away too long. */
 	lost: Timer | null;
 };
 
 export function createWorkHub(
 	options: {
 		lostAfterMs?: number;
-		/** How long a Device may take to ack a call. Default `ACK_MS`. */
 		ackMs?: number;
-		/** A Device took work again after it had none: it is back. */
 		onBack?: (deviceId: string) => void;
 	} = {},
 ): WorkHub {
@@ -165,10 +95,6 @@ export function createWorkHub(
 		call.ackTimer = null;
 	}
 
-	/**
-	 * A call that left with a stream nobody reads waits for the next one,
-	 * first in line. A stopped one ends: nothing of it ran there.
-	 */
 	function redeliver(call: OpenCall) {
 		stopAckTimer(call);
 		call.takenBy = null;
@@ -182,7 +108,6 @@ export function createWorkHub(
 		wakeAll(box);
 	}
 
-	/** Ends every open call of a Device that went away. */
 	function lose(deviceId: string) {
 		const box = inbox(deviceId);
 		box.lost = null;
@@ -204,7 +129,6 @@ export function createWorkHub(
 		}
 	}
 
-	/** The stream no longer counts. The Device's calls wait `lostAfterMs` when it was the last. */
 	function leave(deviceId: string, stream: Stream) {
 		if (stream.left) return;
 		stream.left = true;
@@ -216,19 +140,12 @@ export function createWorkHub(
 		}
 	}
 
-	/** The Device takes work now, or its stream dropped a moment ago: calls wait for it. */
 	function reachable(deviceId: string): boolean {
 		const box = inboxes.get(deviceId);
 		return box !== undefined && (box.streams.size > 0 || box.lost !== null);
 	}
 
 	return {
-		// Online: it takes work now, a stream is open (for placement and
-		// `reachable`). Its Link keeps the stream open while it is online, so
-		// this differs from the registry's `online` (its Link answers) only
-		// while the stream backs off after a failure, and for the window after
-		// a drop. A new step on a Device without a stream waits for it
-		// (`device-offline`); a call already made waits out a short drop.
 		online: (deviceId) => (inboxes.get(deviceId)?.streams.size ?? 0) > 0,
 		stops: true,
 
@@ -241,8 +158,6 @@ export function createWorkHub(
 				};
 				return;
 			}
-			// Aborted before it began (the run stopped during the call before
-			// this one): no listener would hear that abort, so it never goes.
 			if (signal?.aborted) return;
 			const id = randomUUID();
 			const queue: WorkReply[] = [];
@@ -274,15 +189,10 @@ export function createWorkHub(
 				ended = true;
 				const box = inbox(deviceId);
 				const waiting = box.deliveries.indexOf(delivery);
-				// Never taken: the Device does not need to hear of it.
 				if (waiting >= 0) box.deliveries.splice(waiting, 1);
 				else deliver(deviceId, { kind: "cancel", id });
 				notify();
 			};
-			/**
-			 * A stop: the Device's cleanup is part of the call. One no stream
-			 * took ends now, as at an abort.
-			 */
 			const halt = () => {
 				if (!calls.has(id) || open.stopping) return;
 				if (!open.takenBy) {
@@ -311,7 +221,6 @@ export function createWorkHub(
 			} finally {
 				signal?.removeEventListener("abort", cancel);
 				stop?.removeEventListener("abort", halt);
-				// The Walker stopped reading before the Device ended it.
 				cancel();
 			}
 		},
@@ -319,21 +228,15 @@ export function createWorkHub(
 		async *take(deviceId, signal, running) {
 			const box = inbox(deviceId);
 			const serving = new Set(running);
-			/** The calls it still serves: this stream carries them now. */
 			const served: OpenCall[] = [];
-			// The calls out with a stream of before. The Device restarted, or
-			// that stream died: this one replaces them.
 			for (const [id, call] of calls) {
 				if (call.deviceId !== deviceId || !call.takenBy) continue;
 				if (serving.has(id)) {
 					served.push(call);
-					// Its cancel may have left with the stream of before.
 					if (call.stopping) box.deliveries.push({ kind: "cancel", id });
 					continue;
 				}
 				if (!call.answered) {
-					// It never reached the Device, or the Device lost it before
-					// it began: this stream takes it again.
 					redeliver(call);
 					continue;
 				}
@@ -350,13 +253,9 @@ export function createWorkHub(
 					true,
 				);
 			}
-			// A call it still serves that this hub does not know (the Host
-			// restarted): nobody waits for it, so it stops there. The
-			// Walker's recovery continues the step by its harness session.
 			for (const id of serving) {
 				if (!calls.has(id)) box.deliveries.push({ kind: "cancel", id });
 			}
-			// The newest stream wins: the older ones end.
 			for (const older of box.streams) {
 				older.end.abort();
 				leave(deviceId, older);

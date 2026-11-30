@@ -6,11 +6,6 @@ import { secretParts } from "../names/secret-refs";
 import type { CommandNode } from "./command";
 import type { WebRequestNode } from "./web-request";
 
-/**
- * The Web request node and the Wait for a URL: what the schema takes, the
- * checks of their text, and how a node's own text splits into secrets.
- */
-
 function request(
 	id: string,
 	extra: Partial<WebRequestNode> = {},
@@ -239,7 +234,6 @@ describe("secretParts", () => {
 			{ text: "!" },
 		]);
 		expect(secretParts("")).toEqual([{ text: "" }]);
-		// Not a secret name: it stays text.
 		// biome-ignore lint/suspicious/noTemplateCurlyInString: text that only looks like a reference.
 		expect(secretParts("${1A} ${{x}}")).toEqual([{ text: "${1A} ${{x}}" }]);
 	});

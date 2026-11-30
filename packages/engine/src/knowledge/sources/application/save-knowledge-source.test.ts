@@ -6,8 +6,6 @@ import { inMemorySourcesPorts } from "../adapters/out/in-memory-neighbours";
 import { OWNER_ONLY } from "../domain/syncs";
 import { saveKnowledgeSource } from "./save-knowledge-source";
 
-/** The use case saveKnowledgeSource, on in-memory adapters. */
-
 const owner = { schedules: true };
 const member = { schedules: false };
 const web = {
@@ -15,7 +13,6 @@ const web = {
 	inputs: { urls: "https://a.b" },
 };
 
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,

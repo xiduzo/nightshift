@@ -1,12 +1,5 @@
 import { isRecord } from "../json";
 
-/**
- * A small, zod-like model of the JSON Schemas the editor can show as a
- * shape: text, numbers, yes or no, a choice of strings, a file, lists and
- * records. The flow file keeps JSON Schema. This model is how the editor
- * shows and builds it.
- */
-
 type Schema = Record<string, unknown>;
 
 export type ShapeKind =
@@ -28,14 +21,12 @@ export type SchemaShape =
 	| { kind: "list"; items: SchemaShape; description?: string }
 	| { kind: "object"; fields: SchemaField[]; description?: string };
 
-/** One property of an object. Its description lives on `shape`. */
 export type SchemaField = {
 	name: string;
 	required: boolean;
 	shape: SchemaShape;
 };
 
-/** The kinds in the order the type picker shows them. */
 export const SHAPE_KINDS: { kind: ShapeKind; label: string }[] = [
 	{ kind: "text", label: "Text" },
 	{ kind: "number", label: "Number" },
@@ -47,10 +38,6 @@ export const SHAPE_KINDS: { kind: ShapeKind; label: string }[] = [
 	{ kind: "object", label: "Record" },
 ];
 
-/**
- * The JSON Schema `format` of a file: a string that names a file the run
- * wrote. The engine's schema checks know it.
- */
 export const FILE_FORMAT = "file";
 
 const SIMPLE_TYPES = {
@@ -60,7 +47,6 @@ const SIMPLE_TYPES = {
 	boolean: "boolean",
 } as const;
 
-/** A new shape of `kind`, keeping `description`. */
 export function emptyShape(kind: ShapeKind, description?: string): SchemaShape {
 	const base = description === undefined ? {} : { description };
 	switch (kind) {
@@ -114,10 +100,6 @@ function onlyKeys(schema: Schema, allowed: readonly string[]): boolean {
 	return Object.keys(schema).every((key) => allowed.includes(key));
 }
 
-/**
- * The shape of a JSON Schema, or null when it uses something the builder
- * cannot show (anyOf, $ref, formats other than a file, limits and so on).
- */
 export function fromJsonSchema(schema: unknown): SchemaShape | null {
 	if (!isRecord(schema)) return null;
 	const { description } = schema;
@@ -188,7 +170,6 @@ export function fromJsonSchema(schema: unknown): SchemaShape | null {
 
 const FIELD_NAME = /^[A-Za-z][A-Za-z0-9_]*$/;
 
-/** Why `name` cannot be a field name next to `others`, or null when it can. */
 export function fieldNameProblem(
 	name: string,
 	others: readonly string[],
@@ -200,7 +181,6 @@ export function fieldNameProblem(
 	return null;
 }
 
-/** Whether every field name is valid and unique, and every Choice has values. */
 export function shapeIsValid(shape: SchemaShape): boolean {
 	switch (shape.kind) {
 		case "choice":

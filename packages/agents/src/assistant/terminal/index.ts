@@ -1,7 +1,3 @@
-/**
- * The project and the knowledge files for `nightshift mcp`.
- */
-
 export {
 	type KnowledgeResource,
 	knowledgeResourceRow,

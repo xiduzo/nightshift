@@ -3,22 +3,6 @@ import { notificationDelivery } from "@nightshift/db/schema";
 import { asDate, instant, instantOrNull } from "@nightshift/time";
 import { and, eq, inArray, lt, not, or } from "drizzle-orm";
 
-/**
- * The delivery log: what the notifier did with each event for each
- * Person, keyed by (Person, event key). A key is claimed once, so a
- * notification goes out once, also after a restart or when the same event
- * lands twice. The log names the push targets that got it, so a withdraw
- * reaches each of them.
- */
-
-/**
- * What a notification tells. `device-wait`: a step waits for a Device that
- * is offline. `schedule-missed`: a schedule did
- * not start its run, because its time was missed by more than it allows.
- * It names no run: its entry has an empty `runId`. `flow-needs-a-look`: a
- * flow turned severe under Needs a look. Its entry names the run that
- * turned it, and its key the project and the flow.
- */
 export type NoticeKind =
 	| "gate-opened"
 	| "run-finished"
@@ -27,13 +11,6 @@ export type NoticeKind =
 	| "schedule-missed"
 	| "flow-needs-a-look";
 
-/**
- * `sending`: claimed, and going out to `heldFor` now. A crash before it
- * went out leaves it so, and a later check sends it. `held`: waits until
- * `dueAt` while another screen is open. `quiet`: waits for the end of
- * quiet hours. `sent`: went out. `dropped`: did not go out and never
- * will. `withdrawn`: the Gate closed after it went out.
- */
 export type DeliveryStatus =
 	| "sending"
 	| "held"
@@ -49,33 +26,23 @@ export type Delivery = {
 	spaceId: string;
 	runId: string;
 	stepId: string | null;
-	/**
-	 * What the notification says, when it names more than its kind ("Triage
-	 * waits for studio-mac"). A held push goes out with the same words.
-	 * Null: the sentence of its kind (`titleOf`).
-	 */
 	title: string | null;
-	/** The second line. Null: none. */
 	body: string | null;
 	status: DeliveryStatus;
 	dueAt: number | null;
-	/** The push targets that got it, by id. */
 	sentTo: string[];
-	/** The push targets that still wait for it, by id. */
 	heldFor: string[];
 	createdAt: number;
 	sentAt: number | null;
 	withdrawnAt: number | null;
 };
 
-/** A new entry of the log. Without `title` and `body`: the sentence of its kind. */
 export type Claim = Pick<
 	Delivery,
 	"personId" | "key" | "kind" | "spaceId" | "runId" | "stepId"
 > &
 	Partial<Pick<Delivery, "title" | "body">>;
 
-/** What can change on an entry. */
 export type DeliveryChange = Partial<
 	Pick<
 		Delivery,
@@ -83,7 +50,6 @@ export type DeliveryChange = Partial<
 	>
 >;
 
-/** The statuses of an entry that can still reach a screen, or did. */
 const LIVE: DeliveryStatus[] = ["sending", "held", "quiet", "sent"];
 
 export type DeliveryLog = ReturnType<typeof createDeliveryLog>;
@@ -126,11 +92,6 @@ export function createDeliveryLog(db: Database) {
 	}
 
 	return {
-		/**
-		 * Claims the event for the Person: true the first time, false when
-		 * the log has it already. A Gate that was withdrawn and opens again
-		 * (its step asked again) is claimed anew.
-		 */
 		async claim(
 			claim: Claim,
 			change: DeliveryChange & { status: DeliveryStatus },
@@ -170,7 +131,6 @@ export function createDeliveryLog(db: Database) {
 			return again !== undefined;
 		},
 
-		/** Changes the Person's entry of the key. */
 		async update(
 			personId: string,
 			key: string,
@@ -189,7 +149,6 @@ export function createDeliveryLog(db: Database) {
 				);
 		},
 
-		/** Every Person's entry of the key that can still reach a screen, or did. */
 		async live(key: string): Promise<Delivery[]> {
 			const rows = await db
 				.select()
@@ -203,7 +162,6 @@ export function createDeliveryLog(db: Database) {
 			return rows.map(toDelivery);
 		},
 
-		/** The held entries: each waits for its time, or until its Person has no screen open. */
 		async held(): Promise<Delivery[]> {
 			const rows = await db
 				.select()
@@ -212,7 +170,6 @@ export function createDeliveryLog(db: Database) {
 			return rows.map(toDelivery);
 		},
 
-		/** The entries that were claimed and are going out, or that a crash cut short. */
 		async sending(): Promise<Delivery[]> {
 			const rows = await db
 				.select()
@@ -221,7 +178,6 @@ export function createDeliveryLog(db: Database) {
 			return rows.map(toDelivery);
 		},
 
-		/** The entries that wait for the end of quiet hours. */
 		async quiet(): Promise<Delivery[]> {
 			const rows = await db
 				.select()
@@ -230,11 +186,6 @@ export function createDeliveryLog(db: Database) {
 			return rows.map(toDelivery);
 		},
 
-		/**
-		 * Removes the entries made before `before`: the inbox keeps no
-		 * more. A Gate or a device wait that can still reach a screen
-		 * stays, so it is not pushed again and can still be withdrawn.
-		 */
 		async prune(before: number): Promise<number> {
 			const rows = await db
 				.delete(notificationDelivery)
@@ -256,10 +207,6 @@ export function createDeliveryLog(db: Database) {
 			return rows.length;
 		},
 
-		/**
-		 * The entries of one kind that can still reach a screen, or did:
-		 * the Gates that may still be open, the waits that may still last.
-		 */
 		async liveOfKind(kind: NoticeKind): Promise<Delivery[]> {
 			const rows = await db
 				.select()

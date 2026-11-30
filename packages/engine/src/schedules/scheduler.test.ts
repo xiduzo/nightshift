@@ -25,8 +25,6 @@ import {
 } from "../testing/test-support";
 import { createEngine } from "../wire";
 
-/** The scheduler with an injected clock: each test moves `clock` and waits for a tick. */
-
 const TICK_MS = 5;
 let sandbox: Sandbox;
 let clock: number;
@@ -39,17 +37,14 @@ beforeEach(async () => {
 });
 afterEach(async () => {
 	for (const controller of engines) controller.abort();
-	// Let a tick that is under way settle before the database goes.
 	await Bun.sleep(TICK_MS * 4);
 	await sandbox.cleanup();
 });
 
-/** Local time on the daemon's clock, October 2026 (the 16th is a Friday). */
 function at(day: number, hours: number, minutes = 0, seconds = 0): number {
 	return atLocal(2026, 9, day, hours, minutes, seconds);
 }
 
-/** A daemon. Abort its controller to let it die. */
 function startDaemon(
 	options: Pick<
 		TestEngineOptions,
@@ -134,7 +129,6 @@ async function waitForFacts(count: number): Promise<ScheduleFact[]> {
 	);
 }
 
-/** The run a `ScheduleFired` started. Throws on anything else. */
 function firedRunId(fact: ScheduleFact | undefined): string {
 	if (fact?.type !== "ScheduleFired" || !fact.payload.runId) {
 		throw new Error(`Expected a fired schedule, got ${JSON.stringify(fact)}`);
@@ -142,7 +136,6 @@ function firedRunId(fact: ScheduleFact | undefined): string {
 	return fact.payload.runId;
 }
 
-/** Enough ticks for anything that would happen to have happened. */
 const settle = () => Bun.sleep(TICK_MS * 12);
 
 async function setup(engine: SpaceEngine, schedules: Schedule[], flow?: Flow) {
@@ -206,7 +199,6 @@ describe("the scheduler", () => {
 		});
 		expect(run.flowName).toBe("night");
 		expect(run.inputs).toEqual({ epic: "42" });
-		// The first 07:00 after the start.
 		expect(run.stopAt).toBe(at(17, 7));
 		expect((await waitForEnd(engine, run.id)).status).toBe("finished");
 
@@ -265,7 +257,6 @@ describe("the scheduler", () => {
 		const first = startDaemon({ scheduler: false });
 		const project = await setup(first.engine, [nightly()]);
 		first.die();
-		// What the scheduler leaves when it dies between the start and its record.
 		await sandbox.db.insert(run).values({
 			id: "cut-short",
 			spaceId: sandbox.spaceId,
@@ -357,7 +348,6 @@ describe("the scheduler", () => {
 		await settle();
 		expect(await scheduleFacts()).toEqual([]);
 		expect(await engine.listRuns()).toEqual([]);
-		// A person's run in the held Space waits too.
 		const refused = engine.startRun({
 			projectId: project.id,
 			flowName: "night",
@@ -382,7 +372,6 @@ describe("the scheduler", () => {
 		const { engine } = startDaemon();
 		await setup(engine, [
 			nightly({ id: "here" }),
-			// A list saved before schedules lost their device: it counts for nothing.
 			nightly({ id: "old", device: "LE2316" } as Partial<Schedule>),
 		]);
 		clock = at(16, 22, 1);
@@ -434,7 +423,6 @@ describe("Pause tonight", () => {
 			project.id,
 			"nightly",
 		);
-		// Until the first 06:00 after its next start (22:00 on the 16th).
 		expect(pause).toEqual({ pausedUntil: at(17, 6), nextAt: at(17, 22) });
 		const [listed] = (await first.engine.listSchedules(project.id)).schedules;
 		expect(listed).toMatchObject({
@@ -442,7 +430,6 @@ describe("Pause tonight", () => {
 			nextAt: at(17, 22),
 		});
 
-		// The pause is in the schedule: a restart keeps it.
 		first.die();
 		const { engine } = startDaemon();
 		clock = at(16, 22, 0, 20);
@@ -459,7 +446,6 @@ describe("Pause tonight", () => {
 		await settle();
 		expect(await engine.listRuns()).toEqual([]);
 
-		// After the morning the pause means nothing: the list drops it.
 		clock = at(17, 9);
 		const [after] = (await engine.listSchedules(project.id)).schedules;
 		expect(after?.pausedUntil).toBeUndefined();
@@ -498,7 +484,6 @@ describe("Run now", () => {
 		await waitForEnd(engine, run.id);
 		const [listed] = (await engine.listSchedules(project.id)).schedules;
 		expect(listed?.last).toMatchObject({ kind: "fired", runId: run.id });
-		// Tonight's start still fires.
 		expect(listed?.nextAt).toBe(at(16, 22));
 		clock = at(16, 22, 0, 20);
 		const facts = await waitForFacts(2);

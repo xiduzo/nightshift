@@ -1,5 +1,3 @@
-/** The view of each kind of item, one file per group of kinds: a session, a command, a decision, a wait and the rest. */
-
 export { CommandExit, CommandLog, CommandRun } from "./command-items";
 export { ConvertCard } from "./convert-items";
 export {

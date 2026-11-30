@@ -10,86 +10,31 @@ import { Refusal } from "@nightshift/refusal";
 import type { FollowWant } from "../contract";
 import { pause } from "../links";
 
-/**
- * Live transcripts: one feed per step, the same on every Replica.
- * `entries(step, afterSeq)` is a viewer's transcript of a step (the
- * engine's `RunsPort.stepEntries`): the archive's copy of a step that
- * ended, else the step's feed, tried again until the step's transcript is
- * whole. `follow(step, afterSeq)` is that feed, and what a Host serves:
- * it yields the step's transcript entries after `afterSeq`, first what
- * was written, then each entry as it is written, and ends when the step
- * ends. Where the entries come from depends on who walks the run:
- *
- * - This Replica walks it: its own file, then each entry as it is written.
- * - This Replica keeps the Space (it is the Host) and a Device walks it:
- *   the Host's tail of the step. The tail asks the Walker for the step
- *   while it has followers (`wanted`, carried to the Walker on its sync
- *   stream), and the Walker's pumps fill it (`deliver`). No followers:
- *   the Walker stops sending.
- * - A Host keeps the Space: that Host's feed, over the link (`upstream`).
- *
- * The cursor is the entry's `seq`, which grows by one per entry in the
- * run. Every receiver drops an entry at or below the last `seq` it has, so
- * a resend is harmless and a reconnect from a cursor has no duplicates
- * and no gaps. Live entries are a cache: the archive's copy, put when the
- * step ends, stays the truth. A Host keeps a tail in memory only, from the
- * step's first entry, for `idleMs` after its last follower left.
- *
- * Who may follow is the daemon's check (membership, the Walker of a
- * push), as for the archive.
- */
-
 export type FeedPorts = {
-	/** Calls back with each change of a run as it happens here (`RunHistory.watch`). */
 	watch: PeerContext["history"]["watch"];
-	/** This Replica's Walker id. */
 	selfId(): Promise<string>;
-	/** A run's Walker and Space, or null for a run this Replica lacks. */
 	runOwner(
 		runId: string,
 	): Promise<{ walkerId: string; spaceId: string } | null>;
-	/** The Host that keeps the Space, or null when this Replica keeps it. */
 	hostOf(spaceId: string): Promise<string | null>;
-	/** Whether the step has ended, as this Replica's log says. */
 	stepEnded(step: FeedStep): Promise<boolean>;
-	/** The transcript of a step this Replica walked, from its own file. */
 	ownEntries(step: FeedStep): Promise<TranscriptEntry[]>;
-	/**
-	 * The archive copy of a step that ended: this Replica's, else the
-	 * Host's that keeps the Space, kept here once fetched. Null when
-	 * neither has a copy of the end this Replica knows of (its stamp): the
-	 * feed reads the step instead. Asked only for a step that ended.
-	 */
 	archived(step: FeedStep): Promise<TranscriptEntry[] | null>;
-	/** The feed of the Host that keeps the Space. */
 	upstream?(
 		step: FeedStep,
 		afterSeq: number,
 		signal: AbortSignal,
 	): AsyncIterable<TranscriptEntry>;
-	/** How long a Host keeps a tail nobody follows. Default five minutes. */
 	idleMs?: number;
-	/**
-	 * How long a pump waits before it sends a batch again, and a viewer
-	 * before it follows a step again. Default two seconds.
-	 */
 	retryMs?: number;
-	/**
-	 * How long the feed of a step that ended may stay silent before a
-	 * viewer looks in the archive again (a Host away). Default five seconds.
-	 */
 	graceMs?: number;
 };
 
-/** The Walker's side: the steps its Host wants, each sent by a pump. */
 export type FollowPumps = {
-	/** The steps the Host wants now: new ones start, missing ones stop. */
 	set(wants: readonly FollowWant[]): void;
-	/** Stops every pump (the stream to the Host ended). */
 	close(): void;
 };
 
-/** Sends entries of a step to the Host; `ended`: the step ended, these are the last. */
 export type FeedSend = (
 	step: FeedStep,
 	entries: TranscriptEntry[],
@@ -98,51 +43,30 @@ export type FeedSend = (
 ) => Promise<void>;
 
 export type TranscriptFeeds = {
-	/**
-	 * A viewer's transcript of a step (the engine's `RunsPort.stepEntries`):
-	 * a run walked here from its own file, then live. Else an ended step
-	 * from the archive (`archived`), and a running one from its feed
-	 * (`follow`). A feed that fails, or that stays silent for `graceMs`
-	 * after the step ended, is tried again after `retryMs`, from the last
-	 * entry it yielded. It returns when the transcript is whole, or when
-	 * `signal` aborts. It throws only for a run this Replica lacks.
-	 */
 	entries(
 		step: FeedStep,
 		afterSeq: number,
 		signal: AbortSignal,
 	): AsyncIterable<TranscriptEntry>;
-	/**
-	 * The step's feed: its entries after `afterSeq`, then live, until it
-	 * ends or `signal` aborts. What a Host serves, and what `entries`
-	 * reads a running step from. It does not try again: it throws when
-	 * the Host is away.
-	 */
 	follow(
 		step: FeedStep,
 		afterSeq: number,
 		signal: AbortSignal,
 	): AsyncIterable<TranscriptEntry>;
-	/** Host: the steps a Walker should send now, from the cursor it should send from. */
 	wanted(walkerId: string): FollowWant[];
-	/** Host: tells `listener` when that set may have changed. Returns how to stop. */
 	onWanted(walkerId: string, listener: () => void): () => void;
-	/** Host: entries a Walker sent for a step it walks. Others are dropped. */
 	deliver(
 		walkerId: string,
 		step: FeedStep,
 		entries: readonly TranscriptEntry[],
 		ended: boolean,
 	): void;
-	/** Walker: pumps that send the steps a Host wants through `send`. */
 	pumps(send: FeedSend): FollowPumps;
 };
 
-/** A Host's copy of a followed step. */
 type Tail = {
 	walkerId: string;
 	step: FeedStep;
-	/** In `seq` order, from the step's first entry. */
 	entries: TranscriptEntry[];
 	last: number;
 	ended: boolean;
@@ -166,13 +90,10 @@ export function createTranscriptFeeds(ports: FeedPorts): TranscriptFeeds {
 		for (const listener of [...(listeners.get(walkerId) ?? [])]) {
 			try {
 				listener();
-			} catch {
-				// A broken listener must not break the others.
-			}
+			} catch {}
 		}
 	}
 
-	/** The step's own feed: its file, then each entry as it is written, until it ends. */
 	const own = (step: FeedStep, afterSeq: number, signal: AbortSignal) =>
 		followOwnStep(ports, step, afterSeq, signal);
 
@@ -182,7 +103,6 @@ export function createTranscriptFeeds(ports: FeedPorts): TranscriptFeeds {
 			tail &&
 			(tail.walkerId !== walkerId || tail.step.runId !== step.runId)
 		) {
-			// The run moved to another Walker: start again.
 			if (tail.idle) clearTimeout(tail.idle);
 			tails.delete(step.stepId);
 			tail = undefined;
@@ -216,8 +136,6 @@ export function createTranscriptFeeds(ports: FeedPorts): TranscriptFeeds {
 			if (tails.get(tail.step.stepId) === tail) tails.delete(tail.step.stepId);
 			return;
 		}
-		// Nobody follows: the Walker stops sending. The tail stays a while,
-		// so a viewer that comes back resumes from it.
 		changed(tail.walkerId);
 		tail.idle = setTimeout(() => {
 			if (tails.get(tail.step.stepId) === tail && tail.followers === 0) {
@@ -227,7 +145,6 @@ export function createTranscriptFeeds(ports: FeedPorts): TranscriptFeeds {
 		tail.idle.unref?.();
 	}
 
-	/** A step another Device walks, in a Space this Replica keeps. */
 	async function* relayed(
 		step: FeedStep,
 		walkerId: string,
@@ -240,7 +157,6 @@ export function createTranscriptFeeds(ports: FeedPorts): TranscriptFeeds {
 				for (const entry of archived) if (entry.seq > afterSeq) yield entry;
 				return;
 			}
-			// Ended, but its archive copy is on its way: the Walker sends it.
 		}
 		const tail = openTail(step, walkerId);
 		const wakeUp = waker(signal);
@@ -322,7 +238,6 @@ export function createTranscriptFeeds(ports: FeedPorts): TranscriptFeeds {
 					return;
 				}
 			}
-			// The step runs, or its copy has not landed yet: its feed.
 			const feed = new AbortController();
 			const stop = () => feed.abort();
 			signal.addEventListener("abort", stop, { once: true });
@@ -351,7 +266,6 @@ export function createTranscriptFeeds(ports: FeedPorts): TranscriptFeeds {
 				}
 				whole = !feed.signal.aborted;
 			} catch {
-				// The Host is away, or does not know the feed: try again.
 			} finally {
 				off();
 				if (grace) clearTimeout(grace);
@@ -364,10 +278,8 @@ export function createTranscriptFeeds(ports: FeedPorts): TranscriptFeeds {
 
 	function pumps(send: FeedSend): FollowPumps {
 		const running = new Map<string, AbortController>();
-		/** Steps whose end the Host has, until they leave its set. */
 		const finished = new Set<string>();
 
-		/** Sends one step from the cursor. True when it sent the step's end. */
 		async function pump(want: FollowWant, signal: AbortSignal) {
 			const step: FeedStep = {
 				spaceId: want.spaceId,
@@ -375,7 +287,6 @@ export function createTranscriptFeeds(ports: FeedPorts): TranscriptFeeds {
 				stepId: want.stepId,
 			};
 			const owner = await ports.runOwner(step.runId);
-			// Only a step of a run this Replica walks: never a loop to a Host.
 			if (
 				!owner ||
 				owner.spaceId !== step.spaceId ||
@@ -418,7 +329,6 @@ export function createTranscriptFeeds(ports: FeedPorts): TranscriptFeeds {
 			}
 		}
 
-		/** Sends a batch again until the Host takes it, or the pump stops. */
 		async function sendUntilTaken(
 			step: FeedStep,
 			batch: TranscriptEntry[],
@@ -525,10 +435,6 @@ export function createTranscriptFeeds(ports: FeedPorts): TranscriptFeeds {
 	};
 }
 
-/**
- * Wakes one waiting loop. A notify before the wait is not lost: the next
- * wait returns at once. Aborting the signal wakes it too.
- */
 function waker(signal: AbortSignal) {
 	let pending = false;
 	let resolve: (() => void) | null = null;

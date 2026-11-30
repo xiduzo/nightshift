@@ -3,10 +3,6 @@ import { join } from "node:path";
 import { type Git, gitOrThrow } from "../../../../git";
 import type { ProjectFolders } from "../../application/ports";
 
-/**
- * `ProjectFolders` over the file system and git on this computer.
- * `wireSetup` builds it.
- */
 export function nodeProjectFolders(git: Git): ProjectFolders {
 	async function configValue(dir: string, key: string) {
 		const result = await git.run(dir, ["config", "--get", key]);

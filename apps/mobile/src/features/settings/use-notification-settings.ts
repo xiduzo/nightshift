@@ -9,13 +9,11 @@ import { Alert as NativeAlert } from "react-native";
 
 import { useHostQueries, useSignedIn } from "@/features/access";
 
-/** The person's notification settings on the Host, the same on every screen. */
 export function useNotificationSettings() {
 	const queries = useHostQueries(createNotificationQueries);
 	return useQuery(queries.settings());
 }
 
-/** Saves one change to the notification settings at once. The screen shows it before the Host answers. */
 export function useSaveNotificationSettings(): (
 	patch: NotificationSettingsPatch,
 ) => void {

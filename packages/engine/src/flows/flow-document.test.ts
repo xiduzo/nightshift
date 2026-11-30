@@ -27,7 +27,6 @@ import {
 } from "./store/adapters/out/yjs-flow-encoding";
 import { saveFlow } from "./store/adapters/out/yjs-flow-saves";
 
-/** A flow with two Agent nodes, `a` then `b`. */
 const twoNodes = (): Flow => {
 	const quick = flowSchema.parse(
 		singleAgentFlow({
@@ -49,7 +48,6 @@ const twoNodes = (): Flow => {
 	};
 };
 
-/** The flow with the prompt of one node changed. */
 function withPrompt(flow: Flow, nodeId: string, prompt: string): Flow {
 	return {
 		...flow,
@@ -59,7 +57,6 @@ function withPrompt(flow: Flow, nodeId: string, prompt: string): Flow {
 	};
 }
 
-/** The parts of the document's encoding that a test writes as another Night Shift would. */
 const flowMap = (document: FlowDocument) =>
 	document.current.doc.getMap<unknown>("flows");
 const scheduleMap = (document: FlowDocument) =>
@@ -73,7 +70,6 @@ function promptOf(flow: Flow | null | undefined, nodeId: string): string {
 	return node.prompt;
 }
 
-/** One Device: its database, its flow documents, and its `ProjectFlows`. */
 type Replica = {
 	sandbox: Sandbox;
 	documents: FlowDocuments;
@@ -104,7 +100,6 @@ async function replica(clock: { at: number }): Promise<Replica> {
 	};
 }
 
-/** What a Link does: each side gets what the other has, both documents. */
 async function sync(a: Replica, b: Replica): Promise<void> {
 	const [left, right] = [await a.document(), await b.document()];
 	for (const [x, y] of [
@@ -466,7 +461,6 @@ describe("a flow of an older format (ADR 43)", () => {
 		await laptop.dispose();
 	});
 
-	/** The flow `build` as a Night Shift of format 6 stored it, with its revision. */
 	async function storeFormat6() {
 		await laptop.flows.save(of, "build", twoNodes());
 		const document = await laptop.document();
@@ -488,7 +482,6 @@ describe("a flow of an older format (ADR 43)", () => {
 		return document;
 	}
 
-	/** Both documents as bytes: any write at all changes them. */
 	const bytes = (document: FlowDocument) =>
 		[document.current.doc, document.history.doc].map((doc) =>
 			Buffer.from(Y.encodeStateAsUpdate(doc)).toString("base64"),

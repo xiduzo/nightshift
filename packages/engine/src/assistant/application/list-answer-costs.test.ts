@@ -5,8 +5,6 @@ import type { KeptAnswerCost } from "../domain/answer-costs";
 import { assistantPorts } from "../test-support";
 import { listAnswerCosts } from "./list-answer-costs";
 
-/** The use case listAnswerCosts, over a database in memory. */
-
 const ADA: Actor = { personId: "ada", door: "session" };
 
 const kept = (key: string, fields: Partial<KeptAnswerCost> = {}) => ({

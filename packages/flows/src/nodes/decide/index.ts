@@ -1,5 +1,3 @@
-/** The Decide family: Decision. */
-
 export {
 	confidenceField,
 	type DecidedBy,

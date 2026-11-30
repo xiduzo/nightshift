@@ -19,7 +19,6 @@ import {
 import { folderTaken, noActiveRun, otherRepository } from "../domain/words";
 import type { HostRelay, ProjectRuns } from "./ports";
 
-/** What a role must allow for this request. */
 const ADD_PROJECTS: Permissions = { project: ["add"] };
 
 export type UseProjectFolderPorts = {
@@ -34,22 +33,12 @@ export type UseProjectFolderPorts = {
 	runs: Pick<ProjectRuns, "runIds" | "isActive">;
 };
 
-/** The project, and the folder on this computer that becomes its folder here. */
 export type UseProjectFolder = {
 	spaceId: string;
 	projectId: string;
 	repoPath: string;
 };
 
-/**
- * Makes the git repository at `repoPath` the project's folder on this
- * computer: its first one, or in place of the one it has. The folder must
- * hold the project's repository (its `origin` names the project's remote,
- * in any case), and be no other project's folder. A run here works in the
- * folder it has: a new one waits for its end. Refuses a Person whose role
- * does not add projects (`access.openSpace`). The door lets only the owner
- * of this computer ask.
- */
 export const useProjectFolder =
 	(ports: UseProjectFolderPorts) =>
 	async (actor: Actor, request: UseProjectFolder): Promise<Project> => {

@@ -9,14 +9,8 @@ import type {
 	DashboardRuns,
 } from "../../application/ports";
 
-/** What a twin was asked, in order: the port, the actor and the request. */
 export type Asked = { port: string; actor: Actor; request: unknown };
 
-/**
- * The twins of the dashboard's ports, filled per Space. Each records what
- * it was asked. `refuse` makes every call of a port throw that error, as a
- * Space view does for an actor who may not read.
- */
 export function inMemoryDashboardPorts() {
 	const asked: Asked[] = [];
 	const runs = new Map<string, RunSummary[]>();
@@ -79,7 +73,6 @@ export function inMemoryDashboardPorts() {
 		projects: dashboardProjects,
 		answerCosts,
 		asked,
-		/** The runs of a Space. A run with steps is also a detail `get` gives. */
 		setRuns(spaceId: string, list: readonly (RunSummary | RunDetail)[]) {
 			runs.set(spaceId, [...list]);
 			for (const run of list) {
@@ -105,14 +98,12 @@ export function inMemoryDashboardPorts() {
 		setAnswerCosts(spaceId: string, list: readonly AnswerCost[]) {
 			costs.set(spaceId, [...list]);
 		},
-		/** Every call of `port` (`runs.list`, `flows.revisions`, ...) throws `error`. */
 		refuse(port: string, error: Error) {
 			refusals.set(port, error);
 		},
 	};
 }
 
-/** The metrics of a run that did nothing yet. */
 export const NO_METRICS: RunSummary["metrics"] = {
 	wallMs: null,
 	agentMs: 0,
@@ -124,7 +115,6 @@ export const NO_METRICS: RunSummary["metrics"] = {
 
 let made = 0;
 
-/** A finished run of `night` in project p1 on this computer, with `fields` over it. */
 export function runSummaryOf(fields: Partial<RunSummary> = {}): RunSummary {
 	made += 1;
 	const walker = { id: "device-1", name: "this computer", thisDevice: true };

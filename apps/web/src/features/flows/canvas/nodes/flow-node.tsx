@@ -50,7 +50,6 @@ import { useOverviewText } from "./overview-text";
 import { SampleStrip } from "./sample-strip";
 
 export type NodeRunState = {
-	/** The state of the node's latest step. */
 	state: StepState;
 	visits: number;
 };
@@ -58,31 +57,17 @@ export type NodeRunState = {
 export type FlowNodeData = {
 	node: FlowNode;
 	isStart: boolean;
-	/** The node's issues. The badge counts them and its tooltip lists them. */
 	issues: readonly FlowIssue[];
-	/** Run view only: the node's latest step, or null when the run never reached it. */
 	run?: NodeRunState | null;
-	/** A proposed change on view: how the node differs from the draft. */
 	change?: DiffMark;
-	/**
-	 * Editor only, once the flow has a run: what the node gave in its newest
-	 * run, in one line at the bottom of the card. With a mark: the pinned
-	 * output, or the outcome the skipped node takes.
-	 */
 	sample?: SampleLine;
-	/** Editor only: the node gives a pinned output in a test run, or is skipped. */
 	mark?: NodeMark;
 };
 
-/**
- * A test run's mark on a node: the outcome it takes lights up on its row.
- * A pinned output that has not loaded has no outcome yet.
- */
 export type NodeMark =
 	| { kind: "pinned"; outcome: string | null }
 	| { kind: "skipped"; outcome: string };
 
-/** How a node or edge of a proposed flow differs from the editor's draft. */
 export type DiffMark = "added" | "removed" | "changed";
 
 const DIFF_WORD: Record<DiffMark, string> = {
@@ -93,21 +78,9 @@ const DIFF_WORD: Record<DiffMark, string> = {
 
 export type FlowCanvasNode = Node<FlowNodeData, FlowNodeType>;
 
-/** Where the input handle sits, from the top: level with the icon tile.
- *  `layout/layout-graph.ts` routes edges to the same spot. */
 const INPUT_Y = 26;
-/** The id's largest size in the overview: two lines and the icon fit in a
- *  card with one outcome. */
 const CARD_OVERVIEW_TEXT_MAX = 24;
 
-/**
- * A node on the canvas: a compact chip with the node's icon, id and one line
- * under it, then one row per outcome with its handle. The icon tile carries
- * the state: a run's step state on its corner, and the tile tinted by that
- * state or by the node's issues. Else, outside a run, the tile takes the tint
- * of the node's family. In a run, the outcome the step ended on
- * lights up on its own row. The rest of the node shows in the inspector.
- */
 const FlowNodeCard = memo(function FlowNodeCard({
 	id,
 	data,
@@ -117,7 +90,6 @@ const FlowNodeCard = memo(function FlowNodeCard({
 	const { node, isStart, issues, run, change, sample, mark } = data;
 	const errors = issues.filter((issue) => issue.severity === "error");
 	const warnings = issues.filter((issue) => issue.severity === "warning");
-	// A Decision is named a Gate or a Branch by who decides it.
 	const meta = nodeMeta(node);
 	const Icon =
 		node.type === "decision"
@@ -133,9 +105,6 @@ const FlowNodeCard = memo(function FlowNodeCard({
 	const StateIcon = state?.icon;
 	const running = run?.state === "running";
 	const waiting = run?.state === "waiting";
-	// The tile takes the run state's colour, else the colour of the worst
-	// issue, else its family's tint. A run view shows no tint: there, a
-	// colour is a state.
 	const tileColor =
 		state?.color ??
 		(errors.length > 0
@@ -145,15 +114,10 @@ const FlowNodeCard = memo(function FlowNodeCard({
 				: run === undefined
 					? FAMILY_TINT[nodeFamily(node)]
 					: undefined);
-	// The variables the node sets when its step ends, each once.
 	const writes = [...new Set((node.set ?? []).map((write) => write.variable))];
 
-	// One handle per outcome, unique by name (a draft can repeat a label).
 	const outcomes = [...new Set(nodeOutcomes(node))];
 	const descriptions = optionDescriptions(node);
-	// Options come and go: React Flow must measure the handles again,
-	// or edges on a renamed handle do not find it.
-	// On mount React Flow measures them anyway, so only a change after it counts.
 	const updateNodeInternals = useUpdateNodeInternals();
 	const outcomesKey = outcomes.join("\u0000");
 	const measuredKey = useRef(outcomesKey);
@@ -172,8 +136,6 @@ const FlowNodeCard = memo(function FlowNodeCard({
 			className={cn(
 				"relative w-56 rounded-xl border bg-card text-xs text-card-foreground shadow-xs transition-[box-shadow,opacity,border-color] motion-reduce:transition-none",
 				selected && "border-ring ring-3 ring-ring/30",
-				// Not reached, or removed: the card stays opaque, so edges and
-				// nodes behind it do not show through. Only its content fades.
 				(run === null || change === "removed") && "border-dashed shadow-none",
 				change === "added" &&
 					"border-status-finished ring-3 ring-status-finished/25",
@@ -196,8 +158,6 @@ const FlowNodeCard = memo(function FlowNodeCard({
 				className="size-2.5! min-h-0! min-w-0! border-2! border-card! bg-muted-foreground!"
 				style={{ top: INPUT_Y }}
 			/>
-			{/* Kept in the overview, only hidden: the node keeps its size, so
-			    the layout and the edges stay where they are. */}
 			<div
 				className={cn(
 					overview && "invisible",
@@ -218,7 +178,6 @@ const FlowNodeCard = memo(function FlowNodeCard({
 						}
 						title={meta.label}
 					>
-						{/* A running step turns its state's icon, so it reads as busy. */}
 						{running && StateIcon ? (
 							<StateIcon
 								className="size-4 animate-spin motion-reduce:animate-none"
@@ -364,8 +323,6 @@ const FlowNodeCard = memo(function FlowNodeCard({
 						) : null}
 						{outcomes.map((outcome) => {
 							const style = outcomeStyle(outcome, outcomeColor(node, outcome));
-							// A run lights up the outcome its step took. In the
-							// editor, a mark lights up the one a test run takes.
 							const taken = run
 								? run.state === outcome
 								: mark?.outcome === outcome;
@@ -430,7 +387,6 @@ const FlowNodeCard = memo(function FlowNodeCard({
 	);
 });
 
-/** "Pinned output" or "Skipped", in the badge column. */
 function MarkBadge({ mark }: { mark: NodeMark }) {
 	const words =
 		mark.kind === "pinned"

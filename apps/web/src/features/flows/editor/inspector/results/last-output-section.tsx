@@ -1,10 +1,3 @@
-/**
- * The Last output section of a node, on the Results tab: what the node
- * gave in the newest run of the flow that reached it, field by field. In
- * the editor it also pins that output or skips the node in a test run,
- * the keyboard path to the node's menu on the canvas. A pinned node shows
- * its pinned output instead.
- */
 import { type NodeSample, pinProblem } from "@nightshift/client";
 import {
 	type Flow,
@@ -47,27 +40,18 @@ import { markOf, type TestMarksApi, TestMarksContext } from "../../../test-run";
 import { useProjectFlowMap } from "../../project";
 import { Field, InspectorSection, Note } from "../form";
 
-/** The most characters of one field the section shows. The run page shows all. */
 const SHOWN_MAX = 16_000;
 
-/** The Skip field's choice for a node that runs. */
 const RUNS = "__runs__";
 
-/** One output field as the section shows it. */
 type ShownField = {
 	field: string;
 	shape: string | null;
 	code: string;
 	language: "json" | "text";
-	/** The value is longer than the section shows. */
 	cut: boolean;
 };
 
-/**
- * What the node gave in the flow's newest runs, or its pinned output.
- * Hidden while the flow has no run, unless a test run can skip the node.
- * A node those runs did not reach says so.
- */
 export function LastOutputSection({ node }: { node: FlowNode }) {
 	const samples = useContext(NodeSamplesContext);
 	const test = useContext(TestMarksContext);
@@ -110,7 +94,6 @@ export function LastOutputSection({ node }: { node: FlowNode }) {
 	);
 }
 
-/** Pin the output, or skip the node, in a test run. */
 function TestFields({
 	node,
 	last,
@@ -118,7 +101,6 @@ function TestFields({
 	pinned,
 }: {
 	node: FlowNode;
-	/** What the node gave in the runs the canvas shows. */
 	last: NodeSample | undefined;
 	test: TestMarksApi;
 	pinned: boolean;
@@ -163,7 +145,6 @@ function TestFields({
 					<PinIcon data-icon="inline-start" />
 					Pin output
 				</Button>
-				{/* A step that runs says so above. */}
 				{problem !== null && last.endedAt !== null ? (
 					<p className="text-xs text-muted-foreground">{problem}</p>
 				) : null}
@@ -283,11 +264,6 @@ function SampleView({ node, sample }: { node: FlowNode; sample: NodeSample }) {
 	);
 }
 
-/**
- * The output fields of a sample, the node's main field first. The outcome
- * shows as a badge, so it is left out. The text of each field is made
- * once per sample, not on each edit of the node: an output can be large.
- */
 function useShownFields(
 	node: FlowNode,
 	sample: NodeSample,

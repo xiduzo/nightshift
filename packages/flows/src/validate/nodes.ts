@@ -11,11 +11,6 @@ import {
 	type Scope,
 } from "./scope";
 
-/**
- * The checks of one node's own content. Each node type keeps its checks in
- * `nodes/`. This gives them the flow they read: its templates, rules and
- * edges.
- */
 export function checkNode(
 	node: FlowNode,
 	scope: Scope,
@@ -23,7 +18,6 @@ export function checkNode(
 	warning: Report,
 ): void {
 	const at = { nodeId: node.id };
-	// A node with a cascade reads `{{cascade.*}}` in its own templates.
 	const own =
 		"cascade" in node && node.cascade !== undefined
 			? { ...scope, cascade: true }
@@ -56,12 +50,6 @@ export function checkNode(
 	checkNodeWith(node, check);
 }
 
-/**
- * Runs the checks of the node's own type (`NodeDefinition.check`) through
- * `check`. The flow check reports issues through it. A reader can collect
- * every template and rule the checks read (`dataLinks`), so a new field
- * needs no second list.
- */
 export function checkNodeWith(node: FlowNode, check: NodeCheck): void {
 	definitionOf(node).check(node, check);
 }

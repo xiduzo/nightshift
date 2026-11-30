@@ -5,7 +5,6 @@ import { inMemoryOwnSecrets } from "../adapters/out/in-memory-neighbours";
 import { moveForDevice } from "./move-for-device";
 import type { RelaySecretMove } from "./relay-secret-move";
 
-/** A Device of a Person that calls this Host home, or a guest Device. */
 const callerOf = (personId: string, homeHost: string | null = "host.lan") =>
 	({
 		personId,

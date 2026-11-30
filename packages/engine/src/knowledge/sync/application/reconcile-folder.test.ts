@@ -3,11 +3,8 @@ import type { KnowledgeEntry } from "../domain/entry";
 import { syncPorts } from "../test-support";
 import { reconcileFolder } from "./reconcile-folder";
 
-/** The use case reconcileFolder, over a database in memory. */
-
 const bytes = (text: string) => new TextEncoder().encode(text);
 
-/** Ports whose calls go into one log, in order. */
 async function loggedPorts() {
 	const ports = await syncPorts();
 	const log: string[] = [];
@@ -64,7 +61,6 @@ async function loggedPorts() {
 	return { ports, log };
 }
 
-/** An entry of another Device, whose content its Host keeps. */
 function fromHost(
 	ports: Awaited<ReturnType<typeof syncPorts>>,
 	text: string,
@@ -180,7 +176,6 @@ describe("reconcileFolder", () => {
 		expect(order).toEqual(["wait 3000"]);
 		release();
 		await Promise.all([first, second]);
-		// The second starts after the first ended: its own wait comes last.
 		expect(order).toEqual(["wait 3000", "wait 10000", "wait 3000"]);
 	});
 });

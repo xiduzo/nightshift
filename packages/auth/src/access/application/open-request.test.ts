@@ -3,8 +3,6 @@ import { inMemoryAccessPorts } from "../adapters/out/in-memory-neighbours";
 import { OPEN_HOST } from "../host-access";
 import { openRequest } from "./open-request";
 
-/** The use case openRequest, on in-memory adapters. */
-
 const PLATFORM = {
 	id: "platform",
 	name: "Platform",
@@ -42,8 +40,6 @@ describe("openRequest", () => {
 			local: null,
 			policy: OPEN_HOST,
 		});
-		// No personal Space yet: one is made, and Bob works in it. The
-		// memberships this request read do not have it yet.
 		expect(ports.members.made).toEqual(["bob"]);
 		expect(first.spaceId).toBe("personal-bob");
 		expect(await first.can({ run: ["start"] })).toBe(false);

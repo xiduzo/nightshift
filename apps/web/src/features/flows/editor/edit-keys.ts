@@ -1,14 +1,7 @@
-// The keys that edit the canvas: undo, redo, copy, cut and paste.
-
 export type EditKey = "undo" | "redo" | "copy" | "cut" | "paste";
 
-/** What each key does. Each returns false when it had nothing to do: the key then does what it does on the page. */
 export type EditKeys = Record<EditKey, () => boolean>;
 
-/**
- * The edit a key press asks for: ⌘/Ctrl + Z undoes, ⌘/Ctrl + Shift + Z
- * and ⌘/Ctrl + Y redo, ⌘/Ctrl + C, X and V copy, cut and paste.
- */
 export function editKeyOf(
 	event: Pick<
 		KeyboardEvent,
@@ -26,10 +19,6 @@ export function editKeyOf(
 	return null;
 }
 
-/**
- * The key belongs to the page: you type in a field, or a dialog has the
- * focus. Copy and cut also leave text you selected on the page alone.
- */
 export function leavesKeyToPage(event: KeyboardEvent, edit: EditKey): boolean {
 	const target = event.target instanceof Element ? event.target : null;
 	if (

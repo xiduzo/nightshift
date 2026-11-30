@@ -1,8 +1,3 @@
-/**
- * The last output of each node, on the node: its gist, and the context that
- * carries the samples.
- */
-
 export {
 	gist,
 	markedLine,

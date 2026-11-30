@@ -1,9 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { resumeGrace } from "./resume-grace";
 
-/** The grace timer before the interrupted runs continue on their own. */
-
-/** Waits `ms` of real time: the grace is a real timer. */
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function setup(signal?: AbortSignal) {

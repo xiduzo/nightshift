@@ -1,10 +1,3 @@
-/**
- * Shapes: what an output field, an input, a variable or a flow output
- * holds, as JSON Schema, and the editor's model of it (text, number, yes
- * or no, choice, file, list, record). The checks of a flow read a
- * template's path into these shapes.
- */
-
 export { schemaAt } from "./at";
 export { FEED_ITEM_KEYS, FEED_ITEM_SHAPE } from "./convert";
 export {

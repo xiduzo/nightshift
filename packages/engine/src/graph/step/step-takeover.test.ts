@@ -25,15 +25,6 @@ import {
 	testDevice,
 } from "../../testing/test-support";
 
-/**
- * A step that another Device takes over (ADR 17), through Placement over
- * the run's plan: the run warns about it, and says which secrets work
- * there, and the step stays where it moved to when it goes on. The
- * Devices are fakes behind the port; the plan is the run row's: the run
- * and its worktree are on this computer, and one node names `away`, with
- * this computer as its backup.
- */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -42,10 +33,8 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** What each Device was asked to run, with the run the call names. */
 type Seen = { at: string; run: unknown }[];
 
-/** The run's own computer as a Device that records what it runs. */
 function recording(h: Harness, seen: Seen): Device {
 	const device = testDevice(h.local, TEST_DEVICE_ID, "here");
 	return {
@@ -61,7 +50,6 @@ function recording(h: Harness, seen: Seen): Device {
 	};
 }
 
-/** A Device that is away, then comes back when `away.online` turns true. */
 function awayDevice(h: Harness, seen: Seen) {
 	const away = { online: false };
 	const device = testDevice(h.local, "away", "away");
@@ -84,13 +72,11 @@ const stepRunOf = (h: Harness) => ({
 	runId: h.runId,
 });
 
-/** The node on `away`: a Command or an Agent that names that Device. */
 const onAway = <N extends FlowNode>(node: N): N => ({
 	...node,
 	device: "away",
 });
 
-/** The run's plan: the run is here, `node` runs on `away`, and this computer is its one backup. */
 function plannedOnAway(
 	h: Harness,
 	node: FlowNode,
@@ -107,7 +93,6 @@ function plannedOnAway(
 	};
 }
 
-/** The Devices of the plan: `away`, and this computer. */
 function devicesOf(away: Device, here: Device) {
 	return placementOn((id) => (id === "away" ? away : here));
 }
@@ -157,7 +142,6 @@ describe("a step another Device takes over", () => {
 		const h = await startRun(sandbox, flowOf([work]));
 		const { device } = awayDevice(h, []);
 		plannedOnAway(h, work);
-		// This computer has no Codex harness: it cannot take the step.
 		h.ctx.placement = devicesOf(device, recording(h, []));
 
 		const first = await drive(h, { inputs: {} });

@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { inMemoryLocalSessionPorts } from "../adapters/out/in-memory-neighbours";
 import { findToken } from "./find-token";
 
-/** The use case findToken, on in-memory adapters. */
-
 describe("findToken", () => {
 	test("makes a session when the Person has none, then keeps its token in memory", async () => {
 		const ports = inMemoryLocalSessionPorts();

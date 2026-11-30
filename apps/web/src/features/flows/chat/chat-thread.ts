@@ -11,16 +11,12 @@ import {
 	type FlowProposal,
 } from "@nightshift/flows";
 
-/** What the agent spent on one answer. */
 type AssistantUsage = Extract<ChatEvent, { type: "usage" }>["usage"];
 
-/** What the person did with a proposal. */
 export type ProposalStatus = "open" | "applied" | "discarded";
 
-/** A proposal in the chat, with the draft it was made from. */
 export type ChatProposal = {
 	proposal: FlowProposal;
-	/** The draft sent with the message, as JSON: Apply warns when the draft changed since. */
 	baseJson: string;
 	status: ProposalStatus;
 };
@@ -30,39 +26,26 @@ export type ChatMessage =
 	| {
 			id: string;
 			role: "agent";
-			/** The answer so far, as Markdown. */
 			text: string;
 			proposal?: ChatProposal;
 			usage?: AssistantUsage;
 			error?: string;
-			/** The person stopped the answer. */
 			stopped?: boolean;
 	  };
 
 export type AgentMessage = Extract<ChatMessage, { role: "agent" }>;
 
-/**
- * A chat about one flow: the thread to continue, and its messages. With
- * `runId` the chat is about that run of the flow, for example one that
- * failed: every message of the chat carries it. `entry` is the place in
- * the product that started the chat: it names the agent that answers, and
- * every message carries it, so the agent stays the same. Without one, the
- * chat is the editor's own (`flow.build`).
- */
 export type ChatThread = {
 	threadId?: string;
 	runId?: string;
 	entry?: AgentEntryId;
-	/** `spend.saving` only: the way to save the chat starts from. */
 	saving?: EntrySaving;
-	/** `flow.move` only: the next change to try the chat starts from. */
 	move?: EntryMove;
 	messages: ChatMessage[];
 };
 
 export const EMPTY_THREAD: ChatThread = { messages: [] };
 
-/** A new chat that `entry` starts, about run `runId` when it names one. */
 export function startedBy(
 	entry: AgentEntryId,
 	about: { runId?: string; saving?: EntrySaving; move?: EntryMove } = {},
@@ -76,26 +59,15 @@ export function startedBy(
 	};
 }
 
-/** The entry of `thread`: its own, else the one a chat like it starts from. */
 export function threadEntry(thread: ChatThread): AgentEntryId {
 	return thread.entry ?? (thread.runId ? "run.improve" : "flow.build");
 }
 
-/**
- * The agent that answers in `thread`, by the rule of Night Shift: a chat
- * that an improve entry started, or a chat about a run, is the Improver's.
- * Any other chat is the Builder's.
- */
 export function chatAgent(thread: ChatThread): "builder" | "improver" {
 	const improves = AGENT_ENTRIES[threadEntry(thread)].agent === "improver";
 	return improves || thread.runId !== undefined ? "improver" : "builder";
 }
 
-/**
- * The first message of `thread` as its entry words it, or null when the
- * person writes the first message. The request sends no text for it: Night
- * Shift reads the same words from the entry.
- */
 export function threadOpening(thread: ChatThread): string | null {
 	return entryOpening(threadEntry(thread), {
 		...(thread.saving ? { saving: thread.saving } : {}),
@@ -103,11 +75,6 @@ export function threadOpening(thread: ChatThread): string | null {
 	});
 }
 
-/**
- * The request for one message of `thread`: it continues the thread, and
- * keeps its run and its entry. Without `message`, it asks for the first
- * message of the entry, with the way to save it starts from.
- */
 export function chatRequest(
 	thread: ChatThread,
 	input: { projectId: string; flowName: string; flow: Flow; message?: string },
@@ -127,7 +94,6 @@ export function chatRequest(
 	};
 }
 
-/** Changes the last message, when it is the agent's. */
 function withLastAgent(
 	thread: ChatThread,
 	change: (message: AgentMessage) => AgentMessage,
@@ -140,7 +106,6 @@ function withLastAgent(
 	};
 }
 
-/** The person sends `text`: their message, then an empty answer to fill. */
 export function startAnswer(
 	thread: ChatThread,
 	text: string,
@@ -156,11 +121,6 @@ export function startAnswer(
 	};
 }
 
-/**
- * One event of the answer into the thread. `activity` and `done` change
- * nothing here: the activity line is not kept. A new proposal is open, and
- * one before it that is still open stays as it is.
- */
 export function applyChatEvent(
 	thread: ChatThread,
 	event: ChatEvent,
@@ -194,7 +154,6 @@ export function applyChatEvent(
 	}
 }
 
-/** The answer stopped: by the person, or because the connection broke with `error`. */
 export function endAnswer(
 	thread: ChatThread,
 	end: { stopped: true } | { error: string },
@@ -206,7 +165,6 @@ export function endAnswer(
 	);
 }
 
-/** Sets the status of the proposal in message `id`. */
 export function setProposalStatus(
 	thread: ChatThread,
 	id: string,
@@ -222,12 +180,6 @@ export function setProposalStatus(
 	};
 }
 
-/**
- * What a restore to before the proposal in message `id` does: the draft
- * goes back to `baseJson`, the draft sent with the message, and the
- * proposals in `applied` leave the flow (that one, and each applied one
- * after it). Undefined when `id` holds no applied proposal.
- */
 export function restorePoint(
 	thread: ChatThread,
 	id: string,
@@ -245,14 +197,12 @@ export function restorePoint(
 	return { baseJson: message.proposal.baseJson, applied };
 }
 
-/** Where this browser keeps the chat of one flow, for a reload. */
 export function threadKey(projectId: string, flowName: string): string {
 	return `nightshift:flow-chat:${projectId}/${flowName}`;
 }
 
 type KeyStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-/** The kept chat, or an empty one when there is none, it does not read, or storage is off. */
 export function readThread(
 	store: KeyStore | undefined,
 	key: string,
@@ -268,7 +218,6 @@ export function readThread(
 	}
 }
 
-/** Keeps the chat; an empty chat removes the key. Storage that fails is ignored. */
 export function writeThread(
 	store: KeyStore | undefined,
 	key: string,
@@ -283,9 +232,7 @@ export function writeThread(
 		)
 			store?.removeItem(key);
 		else store?.setItem(key, JSON.stringify(thread));
-	} catch {
-		// Full or blocked storage: the chat lives on in this tab only.
-	}
+	} catch {}
 }
 
 function isSaving(value: unknown): value is EntrySaving {

@@ -24,7 +24,6 @@ const APP_NAME = "Night Shift";
 const WEB_DEV_SERVER_URL = "http://localhost:3001";
 const PACKAGED_VIEW_URL = "views://mainview/index.html";
 
-/** The dev channel loads the web dev server when it runs, for hot reload. */
 async function mainViewUrl(): Promise<string> {
 	if ((await Updater.localInfo.channel()) === "dev") {
 		try {
@@ -43,7 +42,6 @@ async function mainViewUrl(): Promise<string> {
 }
 
 let daemon: Daemon | undefined;
-// Set once the daemon has given the database lease up: the app may quit.
 let released = false;
 
 const updates = await startUpdates({
@@ -54,7 +52,6 @@ const updates = await startUpdates({
 	},
 });
 
-/** "Check for Updates…" or the update that waits, and the nightly choice. */
 function updateItems() {
 	if (!updates.enabled) return [];
 	const ready = updates.readyVersion();
@@ -90,7 +87,6 @@ function setMenus(): void {
 	]);
 }
 
-// The webview takes Cmd+C, Cmd+V and Cmd+Z only through menu roles.
 function setApplicationMenu(): void {
 	ApplicationMenu.setApplicationMenu([
 		{
@@ -133,12 +129,9 @@ function setApplicationMenu(): void {
 }
 setMenus();
 
-/** What the main window shows: the daemon shows no notification for it. */
 const windowState = trackWindow();
 
 try {
-	// This process runs the daemon. Set the version this app was built with.
-	// An empty version stays unset, and a reader treats that as dev.
 	const builtVersion = (await Updater.getLocalInfo()).version;
 	if (builtVersion) process.env.NIGHTSHIFT_VERSION = builtVersion;
 	daemon = await startDaemon({
@@ -164,7 +157,6 @@ try {
 const url = await mainViewUrl();
 let mainWindow: BrowserWindow | null = null;
 
-/** Shows the window, or opens a new one after it was closed. */
 function showWindow(): void {
 	if (mainWindow) {
 		mainWindow.show();
@@ -175,9 +167,6 @@ function showWindow(): void {
 	const window = new BrowserWindow({
 		title: APP_NAME,
 		url,
-		// The page knows it is in the desktop app, which shows the
-		// notifications itself, and which daemon to call. The packaged view
-		// loads /index.html: start the router at /.
 		preload: `window.nightshiftDesktop = true; window.nightshiftDaemonUrl = ${JSON.stringify(DAEMON_URL)};${
 			url.startsWith("views://") ? ' history.replaceState(null, "", "/");' : ""
 		}`,
@@ -206,8 +195,6 @@ function showWindow(): void {
 	mainWindow = window;
 }
 
-// Runs go on when the window closes: the app stays in the menu bar until you quit.
-// The icon is the moon in its phase of tonight, in color: no template image.
 tray = new Tray({
 	image: trayImage(moonPhase()),
 	template: false,
@@ -215,7 +202,6 @@ tray = new Tray({
 	height: 18,
 });
 setMenus();
-// The menu bar and Dock icons follow the moon, like the logo in the app.
 followMoon({
 	tray: (image) => tray?.setImage(image),
 	dock: setDockIcon,
@@ -237,14 +223,12 @@ tray.on("tray-clicked", (event) => {
 ApplicationMenu.on("application-menu-clicked", (event) => {
 	onAction((event as { data: { action: string } }).data.action);
 });
-// A link to a new window opens in the person's browser.
 Electrobun.events.on("new-window-open", (event: unknown) => {
 	const opened = externalUrl(
 		(event as { data?: { detail?: unknown } }).data?.detail,
 	);
 	if (opened) Utils.openExternal(opened);
 });
-// A download goes to the Downloads folder. The page says so.
 for (const state of ["started", "completed", "failed"] as DownloadState[]) {
 	Electrobun.events.on(`download-${state}`, (event: unknown) => {
 		const script = downloadScript(
@@ -254,10 +238,8 @@ for (const state of ["started", "completed", "failed"] as DownloadState[]) {
 		if (script) mainWindow?.webview.executeJavascript(script);
 	});
 }
-// A click on the Dock icon opens the window again.
 Electrobun.events.on("reopen", () => showWindow());
 
-// Quit once the daemon has given the database lease up.
 Electrobun.events.on(
 	"before-quit",
 	(event: { response?: { allow: boolean } }) => {

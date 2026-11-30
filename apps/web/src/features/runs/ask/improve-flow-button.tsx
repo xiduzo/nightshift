@@ -3,11 +3,6 @@ import { Link } from "@tanstack/react-router";
 import { chatAboutRun } from "@/features/flows";
 import { AgentButton } from "@/shared/agent-button";
 
-/**
- * "Improve this flow": opens the run's flow with a chat about the run. The
- * Improver reads the run and proposes a change to the flow. Off, with the
- * reason, where it cannot work. "Ask why" answers in place instead.
- */
 export function ImproveFlowButton({
 	runId,
 	ask,

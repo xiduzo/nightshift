@@ -71,7 +71,6 @@ describe("nightshift mcp", () => {
 		expect(runs[1]).not.toHaveProperty("test");
 	});
 
-	/** One entry of step `stepId`'s transcript. */
 	const entryOf = (seq: number, stepId: string, event: object) => ({
 		seq,
 		stepId,
@@ -229,7 +228,6 @@ describe("nightshift mcp", () => {
 							},
 						],
 					},
-					// Its profiles this computer cannot tell.
 					{ deviceId: "studio", name: "Studio" },
 				],
 			},
@@ -275,7 +273,6 @@ describe("nightshift mcp", () => {
 	});
 
 	test("without Night Shift on this computer each tool says so", async () => {
-		// A port nothing listens on.
 		const server = Bun.serve({ port: 0, fetch: () => new Response() });
 		const url = `http://localhost:${server.port}`;
 		server.stop(true);
@@ -287,7 +284,6 @@ describe("nightshift mcp", () => {
 			"Night Shift is not running on this computer. Start it, then try again.",
 		);
 		expect(port.runLink("r1")).toBe(`${url}/runs/r1`);
-		// A Gate opens at its step.
 		expect(port.runLink("r1", "s 1")).toBe(`${url}/runs/r1?step=s%201`);
 		await expect(port.gates()).rejects.toThrow(
 			"Night Shift is not running on this computer. Start it, then try again.",

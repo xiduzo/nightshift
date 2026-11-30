@@ -5,17 +5,8 @@ import {
 	inMemoryFlowStore,
 } from "./in-memory-flow-store";
 
-/**
- * The in-memory adapters of the ports that another slice fills
- * (`@filledBy` in `application/ports.ts`), and `inMemoryStorePorts`, which
- * gives a use-case test every port of the slice at once. Test code:
- * production code never imports this file.
- */
-
-/** The Projects of a test, by their Space. One that is not set is "not found". */
 export type InMemoryProjectSpaces = ProjectSpaces & {
 	set(projectId: string, spaceId: string): void;
-	/** Every Project asked for, in order. */
 	asked: string[];
 };
 
@@ -44,7 +35,6 @@ export function inMemoryThisDevice(id: string): ThisDevice {
 	return { id: async () => id };
 }
 
-/** A clock a test sets. */
 export type InMemoryClock = Clock & { set(at: number): void };
 
 export function inMemoryClock(at: number): InMemoryClock {
@@ -56,7 +46,6 @@ export function inMemoryClock(at: number): InMemoryClock {
 	});
 }
 
-/** Every port of the slice: one Project `project` in the Space `space`, on the Device `laptop`, at 1000. */
 export function inMemoryStorePorts(): {
 	store: InMemoryFlowStore;
 	projects: InMemoryProjectSpaces;

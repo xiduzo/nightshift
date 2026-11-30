@@ -8,48 +8,27 @@ import { and, asc, eq, isNotNull, isNull, ne } from "drizzle-orm";
 
 export type { KeyStoreKind } from "@nightshift/engine";
 
-/**
- * This computer's links to the Hosts it paired with: one home Host at
- * most (it keeps this Device's document), and any number of guest Hosts
- * (shared Spaces only). A link is this Device's own fact, kept in its
- * Replica; the Device key is kept apart, in a `DeviceKeyStore`. The
- * links are the one record of this computer's home Host (`home`).
- */
-
 export type HostRole = "home" | "guest";
 
 export type HostLink = {
-	/** The Host's Device id. */
 	hostId: string;
 	name: string;
-	/** In the order to try them. */
 	addresses: string[];
-	/** The PEM of the Host's self-signed certificate, pinned at pairing. */
 	certificate: string | null;
 	fingerprint: string | null;
 	role: HostRole;
-	/** The Person on the Host who owns this Device there. */
 	personId: string;
 	keyStore: KeyStoreKind;
 	createdAt: number;
-	/** When the Host refused the key: its owner removed this computer's access. */
 	revokedAt: number | null;
 };
 
 export type HostLinks = {
 	list(): Promise<HostLink[]>;
 	get(hostId: string): Promise<HostLink | null>;
-	/** This computer's home Host: its home link with access (`isHomeHost`), if any. */
 	home(): Promise<HostLink | null>;
-	/**
-	 * Saves the link of a pairing that just ended, replacing an earlier one
-	 * to the same Host. A second home Host is refused while the first still
-	 * has access: a home link without access is replaced.
-	 */
 	save(link: Omit<HostLink, "createdAt" | "revokedAt">): Promise<HostLink>;
-	/** The Host's addresses as it lists them now. */
 	setAddresses(hostId: string, addresses: string[]): Promise<void>;
-	/** The Host refused the key: the link stays, marked, and stops. */
 	revoked(hostId: string): Promise<void>;
 };
 
@@ -97,8 +76,6 @@ export function createHostLinks(db: Database): HostLinks {
 		get,
 		home,
 		async save(link) {
-			// The check reads before the batch writes: a pairing is one at a
-			// time, and the batch replaces only a home link without access.
 			const other = link.role === "home" ? await home() : null;
 			if (other && other.hostId !== link.hostId) {
 				throw new Refusal("conflict", SECOND_HOME);
@@ -155,7 +132,6 @@ export function createHostLinks(db: Database): HostLinks {
 	};
 }
 
-/** Whether the link is to this computer's home Host now: a home link with access. */
 export function isHomeHost(
 	link: Pick<HostLink, "role" | "revokedAt">,
 ): boolean {
@@ -173,7 +149,6 @@ function parseAddresses(text: string): string[] {
 	}
 }
 
-/** The Device keys this computer holds, one per Host. */
 export type DeviceKeyStore = {
 	readonly kind: KeyStoreKind;
 	get(hostId: string): Promise<string | null>;
@@ -183,19 +158,8 @@ export type DeviceKeyStore = {
 
 const KEYCHAIN_SERVICE = "nightshift-device-keys";
 
-/**
- * The system keychain (`Bun.secrets`) where it works, else a file per Host
- * in the data directory, readable by this user only (a headless computer
- * has no keychain). `prefer: "file"` skips the keychain.
- *
- * The keychain is one per user, and two Night Shifts on one computer (the
- * desktop app and a dev daemon) share it: there each key is this Device's
- * (`deviceKeysOf`). The files are in the data directory, which is the
- * install's own.
- */
 export async function deviceKeyStore(options: {
 	dataDir: string;
-	/** This computer's Device: the owner of the keys in the keychain. */
 	deviceId: string;
 	prefer?: KeyStoreKind;
 }): Promise<DeviceKeyStore> {
@@ -209,11 +173,6 @@ export async function deviceKeyStore(options: {
 		: store;
 }
 
-/**
- * The keys of one Device in a store that other installs share: each under
- * `<deviceId>/<hostId>`. The link refuses a key the Host knows as
- * another Device's (`HttpsLinkOptions.deviceId`).
- */
 export function deviceKeysOf(
 	store: DeviceKeyStore,
 	deviceId: string,

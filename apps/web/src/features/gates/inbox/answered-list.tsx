@@ -57,19 +57,16 @@ import { GateWhere } from "./gate-where";
 
 const DAY_MS = 24 * 60 * 60_000;
 
-/** One answered Gate's key: a step can wait at its Gate more than once. */
 export function answeredKey(gate: AnsweredGate): string {
 	return `${gate.stepId}:${gate.openedAt}`;
 }
 
-/** The look of the option a Gate took, in that option's colour. Null: nobody chose one. */
 function answerLook(gate: AnsweredGate) {
 	if (!gate.answer) return null;
 	const choice = gate.choices.find((c) => c.name === gate.answer);
 	return outcomeStyle(gate.answer, choice?.color);
 }
 
-/** Who chose: "You chose", "Night Shift chose at the deadline", "Nobody answered". */
 function whoText(gate: AnsweredGate): string {
 	if (gate.answeredBy === "deadline")
 		return "Night Shift chose at the deadline";
@@ -77,7 +74,6 @@ function whoText(gate: AnsweredGate): string {
 	return "Nobody answered before the run ended";
 }
 
-/** The colour of the run's status now, beside its word. */
 const RUN_DOT: Record<StatusKey, string> = {
 	running: "bg-status-running",
 	waiting: "bg-status-waiting",
@@ -127,7 +123,6 @@ function RunNow({ run }: { run: AnsweredGate["run"] }) {
 	);
 }
 
-/** "Today", "Yesterday", else the day. */
 function dayLabel(at: number, now: number): string {
 	const day = formatDay(at);
 	if (day === formatDay(now)) return "Today";
@@ -135,12 +130,6 @@ function dayLabel(at: number, now: number): string {
 	return day;
 }
 
-/**
- * The Gates that closed in the last 90 days, newest first, by day. Each
- * row shows the option it took in that option's colour, who chose it,
- * whether a note came with it, and the run's status now. A row opens the
- * whole Gate in a Sheet.
- */
 export function AnsweredList({
 	gates,
 	now,
@@ -149,7 +138,6 @@ export function AnsweredList({
 }: {
 	gates: readonly AnsweredGate[];
 	now: number;
-	/** The Gate the Sheet shows (`answeredKey`). */
 	openKey: string | undefined;
 	onOpen: (key: string | undefined) => void;
 }) {
@@ -267,11 +255,6 @@ export function AnsweredList({
 	);
 }
 
-/**
- * One answered Gate in the Sheet: the result first (the option, who chose
- * it, the note), then the run's status now, then the options it offered
- * with the one it took, then what it asked, as it asked it.
- */
 function AnsweredSheet({ gate, now }: { gate: AnsweredGate; now: number }) {
 	const { headline, context, links } = gateParts(gate.question);
 	const look = answerLook(gate);

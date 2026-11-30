@@ -9,7 +9,6 @@ import {
 	staleAfter,
 } from "./changes";
 
-/** Every procedure of the router, by its dotted path (`flows.save`). */
 function proceduresOf(router: object, prefix = ""): string[] {
 	return Object.entries(router).flatMap(([key, value]) =>
 		typeof value === "object" && value !== null && "~orpc" in value
@@ -18,11 +17,6 @@ function proceduresOf(router: object, prefix = ""): string[] {
 	);
 }
 
-/**
- * The procedures that only read: a screen reads them as a query. Three a
- * screen calls as a mutation, but they write nothing: a test of a
- * connection or of an address, and the folder picker.
- */
 const READS = new Set([
 	"healthCheck",
 	"spaces.list",
@@ -49,7 +43,6 @@ const READS = new Set([
 	"knowledge.read",
 	"knowledge.questions",
 	"knowledge.graph",
-	// A look reads the web and writes nothing.
 	"knowledge.look",
 	"knowledge.evaluate",
 	"knowledge.use",
@@ -112,11 +105,9 @@ const READS = new Set([
 	"devices.merge.preview",
 	"account.status",
 	"assistant.agents",
-	// A check asks an agent one question and writes nothing.
 	"assistant.check",
 ]);
 
-/** The streams: a screen follows them, they save nothing. */
 const STREAMS = new Set([
 	"assistant.suggest",
 	"assistant.chat",
@@ -126,7 +117,6 @@ const STREAMS = new Set([
 	"devices.join",
 ]);
 
-/** What only a paired Device calls: the peer protocol. */
 const PEER = [
 	"pairing.",
 	"link.",
@@ -157,7 +147,6 @@ describe("the save routes", () => {
 				!ofPeer(path) &&
 				!(path in SAVES),
 		);
-		// A new route: say what it writes in `SAVES`, or add it to the reads here.
 		expect(missing).toEqual([]);
 	});
 
@@ -220,7 +209,6 @@ describe("what a change makes stale", () => {
 	});
 
 	test("reads each path once, and not a path below another one", () => {
-		// The Space reads every read of projects: the lists that count runs need no own read.
 		expect(staleAfter(["runs", "space"])).toEqual([
 			["runs", "list"],
 			["dashboard"],
@@ -233,7 +221,6 @@ describe("what a change makes stale", () => {
 			["members"],
 			["projects"],
 		]);
-		// The flows read their history too.
 		expect(staleAfter(["flows", "flows-history"])).toEqual(
 			staleAfter(["flows"]),
 		);

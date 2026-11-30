@@ -6,11 +6,6 @@ import { type AuthSandbox, createAuthSandbox } from "../../testing";
 import { testDeviceKeys, testPairing } from "../../testing/wires";
 import type { DeviceKeys } from "../device-keys";
 
-/**
- * Pairing by device authorization, and the Device keys it ends in: through
- * the real plugins on a migrated database.
- */
-
 let sandbox: AuthSandbox;
 let keys: DeviceKeys;
 let pairing: ReturnType<typeof testPairing>;
@@ -34,7 +29,6 @@ describe("pairing", () => {
 			status: "pending",
 		});
 
-		// Typed with a dash and in lower case: still the same code.
 		const typed = `${code.userCode.slice(0, 4)}-${code.userCode.slice(4)}`;
 		const review = await pairing.reviewPairing({
 			headers: ada.headers,
@@ -52,12 +46,10 @@ describe("pairing", () => {
 
 		const answer = await redeemAfterInterval(pending);
 		expect(answer).toEqual({ status: "approved", personId: ada.userId });
-		// No session of Ada's was handed out on the way.
 		const sessions = await (await sandbox.auth.$context).internalAdapter
 			.listSessions(ada.userId)
 			.then((list) => list.length);
 		expect(sessions).toBe(1);
-		// The device code is used up.
 		await expect(pairing.redeemPairing(pending)).rejects.toThrow(/not valid/);
 	});
 });
@@ -81,7 +73,6 @@ describe("Device keys", () => {
 				archive: ["put", "get"],
 			},
 		});
-		// Hashed at rest.
 		const [row] = await sandbox.db.select().from(apikey);
 		expect(row?.key).not.toBe(key);
 		expect(row?.key).not.toContain(key.slice(4));
@@ -97,7 +88,6 @@ describe("Device keys", () => {
 		expect(await keys.verify(`${key}x`)).toBeNull();
 		expect(await keys.verify("a-session-token")).toBeNull();
 
-		// Kept in memory once verified, and still refused at once.
 		expect(await keys.verify(key)).not.toBeNull();
 		await keys.revoke(DEVICE);
 		expect(await keys.verify(key)).toBeNull();
@@ -120,7 +110,6 @@ describe("Device keys", () => {
 				)[0]?.at,
 			) ?? 0;
 
-		// Used two days ago, for the last time: the expiry moves on with this use.
 		const twoDaysAgo = now() + 28 * 86_400_000;
 		await sandbox.db
 			.update(apikey)
@@ -129,8 +118,6 @@ describe("Device keys", () => {
 		expect(await keys.verify(key)).not.toBeNull();
 		expect(await expiry()).toBeGreaterThan(now() + 29 * 86_400_000);
 
-		// Past the idle time: refused, and gone. (A Host keeps a valid key in
-		// memory for a minute: a Host that starts now reads the row.)
 		await sandbox.db
 			.update(apikey)
 			.set({ expiresAt: asDate(now() - 1_000) })
@@ -141,7 +128,6 @@ describe("Device keys", () => {
 	});
 });
 
-/** The Device polls no faster than the interval (`slow_down` otherwise). */
 async function redeemAfterInterval(input: {
 	deviceCode: string;
 	deviceId: string;

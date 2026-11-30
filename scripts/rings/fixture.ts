@@ -1,22 +1,11 @@
-/**
- * A small repository for the tests of the ring check: one slice in shape,
- * a kernel mechanism, another mechanism, a vertical on the debt list, the
- * shared kernel packages and the database package.
- */
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { checkRings, type Options } from "../check-rings";
 
-/** A path and its source. `null` leaves the file out. */
 export type Files = Record<string, string | string[] | null>;
 
-/**
- * Writes `files` to a new root, and links each package into
- * `node_modules/@nightshift/`, as Bun does for a workspace. The root goes
- * on `roots`, for the test to remove.
- */
 export function write(files: Files, roots: string[]): string {
 	const root = mkdtempSync(join(tmpdir(), "check-rings-"));
 	roots.push(root);
@@ -41,13 +30,11 @@ export function write(files: Files, roots: string[]): string {
 	return root;
 }
 
-/** The debt list and the mechanisms of `repository`. */
 export const DEFAULTS: Options = {
 	debt: "engine/projects\n",
 	mechanisms: ["engine/contract", "engine/log", "agents/port"],
 };
 
-/** The problems of the repository in `files`, with DEFAULTS and `options`. */
 export function check(
 	files: Files,
 	roots: string[],
@@ -59,19 +46,11 @@ export function check(
 export const manifest = (name: string, exports: Record<string, string>) =>
 	JSON.stringify({ name: `@nightshift/${name}`, exports });
 
-/** The test of a use case, as short as it may be: it asserts an answer. */
 export const asserting = (file: string, useCase: string) =>
 	`import { ${useCase} } from "./${file}";\nexpect(${useCase}({} as never)).toBeDefined();\n`;
 
-/** The slice in shape. */
 export const SLICE = "packages/engine/src/schedules";
 
-/**
- * `engine/schedules` is in shape. `engine/contract` is the kernel of the
- * engine, `engine/log` is a mechanism that is not kernel, and
- * `engine/projects` is on the debt list. `agents` is another package, with
- * its `./types` entry (the mechanism `agents/port`).
- */
 export const repository: Files = {
 	"packages/time/package.json": manifest("time", {
 		".": "./src/index.ts",
@@ -229,7 +208,6 @@ export const repository: Files = {
 	],
 };
 
-/** A second slice in shape, of `domain/` alone: `engine/gates`. */
 export const gates: Files = {
 	"packages/engine/src/gates/index.ts":
 		'export { mayAnswer } from "./domain/answer";\n',

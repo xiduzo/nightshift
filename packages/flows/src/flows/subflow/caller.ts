@@ -15,10 +15,6 @@ import { removeSectionAndInside, updateSection } from "../graph";
 import { rewriteRefs, rewriteTemplates } from "../names";
 import { claim, groupKey, type Planner, STEP_X } from "./planner";
 
-/**
- * The caller after the move: the Call (and the Decision that routes on how
- * the new flow ended) in place of the Section.
- */
 export function callerDraftOf(
 	plan: Planner,
 	sectionId: string,
@@ -49,7 +45,6 @@ export function callerDraftOf(
 		minX,
 		minY,
 	} = parts;
-	// The caller: the Call (and the Decision) in place of the Section.
 	const decisionId = decided
 		? claim(callerTaken, `${callId}_ended`, 40, "_")
 		: null;
@@ -145,8 +140,6 @@ export function callerDraftOf(
 	if (decisionId !== null && !callEdgeAdded)
 		callerEdges.push(callEdge(decisionId));
 
-	// The Call (and the Decision) take the Section's place in the Section
-	// around it, if any.
 	const around = parentSection(flow, sectionId);
 	const withoutSection = removeSectionAndInside(
 		{
@@ -178,7 +171,6 @@ function colorOf(node: FlowNode | undefined, outcome: string) {
 	return node ? outcomeColor(node, outcome) : undefined;
 }
 
-/** Whether `start` reaches itself along edges without a `max`. */
 export function loopsBack(flow: Flow, start: string): boolean {
 	const seen = new Set<string>();
 	const queue = flow.edges

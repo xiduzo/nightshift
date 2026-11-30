@@ -43,7 +43,6 @@ function consecutive(): SQL {
 	return sql`CASE ${sql.join(arms, sql` `)} ELSE ${sql.raw(String(STEPS.length))} END`;
 }
 
-/** First time each install reached a funnel step, and how far the steps run without a gap. */
 export const usageFunnelInstall = pgView("usage_funnel_install", {
 	installId: text("install_id").notNull(),
 	stepInstall: timestamp("step_install", { withTimezone: true, mode: "date" }),
@@ -116,7 +115,6 @@ function stepBranch(step: (typeof STEPS)[number], ord: number): SQL {
 	`;
 }
 
-/** Where installs stop, and the median time between the steps they did reach. */
 export const usageFunnelStep = pgView("usage_funnel_step", {
 	step: text("step").notNull(),
 	stepOrder: integer("step_order").notNull(),
@@ -131,10 +129,6 @@ export const usageFunnelStep = pgView("usage_funnel_step", {
 	),
 );
 
-/**
- * Median time from install to the first finished run, and to the first run
- * a person found useful. A skipped setup step still counts.
- */
 export const usageTimeToFirst = pgView("usage_time_to_first", {
 	medianSecondsToFinished: doublePrecision("median_seconds_to_finished"),
 	medianSecondsToUseful: doublePrecision("median_seconds_to_useful"),

@@ -4,17 +4,10 @@ import type { KnowledgeFolders } from "../../application/ports";
 import { cleanPath, isKnowledgePath, isReadable } from "../../domain/paths";
 import { textResult } from "../../domain/text";
 
-/** A file of a folder in memory: its text and its time of change. */
 export type MemoryFile = { text: string; changedAt: number };
 
-/** The folders in memory: the files of each project, by path. */
 export type MemoryFolders = Map<string, Map<string, MemoryFile>>;
 
-/**
- * A look at a folder in memory, as `snapshotFolder` takes one of a folder on
- * the disk: the files that count, by path, and those a person or an agent
- * reads. Test code.
- */
 export function memorySnapshot(
 	dir: string,
 	files: ReadonlyMap<string, MemoryFile>,
@@ -62,10 +55,6 @@ export function memorySnapshot(
 	};
 }
 
-/**
- * `KnowledgeFolders` in memory: a folder per project, `/knowledge/<id>`. A
- * test puts a file (`put`) where a sync would write one.
- */
 export function inMemoryKnowledgeFolders(folders: MemoryFolders = new Map()) {
 	const filesOf = (projectId: string) => {
 		const files = folders.get(projectId) ?? new Map<string, MemoryFile>();
@@ -73,11 +62,9 @@ export function inMemoryKnowledgeFolders(folders: MemoryFolders = new Map()) {
 		return files;
 	};
 	const twin = {
-		/** Puts a file in the project's folder, as a sync would write it. */
 		put(projectId: string, path: string, text: string, changedAt = 1) {
 			filesOf(projectId).set(path, { text, changedAt });
 		},
-		/** Takes a file out of the project's folder. */
 		take(projectId: string, path: string) {
 			folders.get(projectId)?.delete(path);
 		},

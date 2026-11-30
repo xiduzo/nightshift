@@ -43,7 +43,6 @@ const metadata = (step: number): CheckpointMetadata => ({
 	parents: {},
 });
 
-/** A body's metadata: the checkpoints of the namespaces above it that it began under. */
 const bodyMetadata = (
 	step: number,
 	parents: Record<string, string>,
@@ -53,7 +52,6 @@ const body = (threadId: string, ns: string) => ({
 	configurable: { thread_id: threadId, checkpoint_ns: ns },
 });
 
-/** The thread's rows in `table`, as [namespace, checkpoint id], in order. */
 async function rows(
 	table: "lg_checkpoint" | "lg_write",
 	threadId: string,
@@ -68,7 +66,6 @@ async function rows(
 	]);
 }
 
-/** A checkpoint with a time-ordered id, as LangGraph makes them. */
 function checkpoint(values: Record<string, unknown> = {}) {
 	const cp = emptyCheckpoint();
 	cp.id = uuid6(-3);
@@ -106,7 +103,6 @@ describe("LibsqlSaver", () => {
 	});
 
 	test("list is newest first, honours limit and before", async () => {
-		// One namespace each: a namespace keeps only its latest checkpoint.
 		const all = { configurable: { thread_id: "run-1" } };
 		const a = checkpoint({ i: 0 });
 		const b = checkpoint({ i: 1 });
@@ -212,7 +208,6 @@ describe("LibsqlSaver", () => {
 			{},
 		);
 		const rootId = String(root.configurable?.checkpoint_id);
-		// A database from before: an older root checkpoint and its writes.
 		const legacy = checkpoint({ count: 0 });
 		await sandbox.db.$client.batch(
 			[
@@ -227,7 +222,6 @@ describe("LibsqlSaver", () => {
 			],
 			"write",
 		);
-		// Two elements: one done, one parked at a Gate in a body of its own.
 		await saver.putWrites(root, [["count", 2]], "done-task");
 		await saver.putWrites(root, [["__interrupt__", "Ship it?"]], "open-task");
 		const done = await saver.put(
@@ -341,7 +335,6 @@ describe("a graph on LibsqlSaver", () => {
 		}),
 	});
 
-	/** work → ask (interrupts for a person) → finish. */
 	const compile = (checkpointer: LibsqlSaver) =>
 		new StateGraph(State)
 			.addNode("work", () => ({ trail: ["work"] }))
@@ -359,7 +352,6 @@ describe("a graph on LibsqlSaver", () => {
 		const history = await Array.fromAsync(
 			graph.getStateHistory(thread("run-1")),
 		);
-		// Parked at ask: the input and the step after work are gone.
 		expect(history.map((s) => [...s.next])).toEqual([["ask"]]);
 		expect(await rows("lg_checkpoint", "run-1")).toHaveLength(1);
 	});
@@ -393,7 +385,6 @@ describe("a graph on LibsqlSaver", () => {
 			most = Math.max(most, (await rows("lg_checkpoint", "run-1")).length);
 		}
 		expect((await graph.getState(thread("run-1"))).values.turns).toBe(40);
-		// The root, and the body of the turn that runs.
 		expect(most).toBeLessThanOrEqual(2);
 		expect(await rows("lg_checkpoint", "run-1")).toHaveLength(1);
 	});
@@ -409,7 +400,6 @@ describe("a graph on LibsqlSaver", () => {
 			before.tasks.flatMap((t) => t.interrupts).map((i) => i.value),
 		).toEqual(["Ship it?"]);
 
-		// The daemon restarts: a fresh database handle and a fresh saver, same file.
 		const db2 = createDb({ DATABASE_URL: `file:${sandbox.dbPath}` });
 		try {
 			const second = compile(saverFor(db2));

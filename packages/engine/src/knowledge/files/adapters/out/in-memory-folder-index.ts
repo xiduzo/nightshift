@@ -2,31 +2,20 @@ import type { FolderIndex } from "../../application/ports";
 import { type DocumentPage, HEAD_BYTES, isText } from "../../domain/describe";
 import type { WrittenIndex } from "../../domain/index-text";
 
-/**
- * `FolderIndex` in memory. A test puts a file of a folder (`putFile`), a
- * PDF or Word file's pages (`putDocument`) and the index as it is
- * (`setWritten`). The twin keeps each index it writes (`writes`) and each
- * head it reads (`heads`).
- */
 export function inMemoryFolderIndex() {
 	const indexes = new Map<string, WrittenIndex>();
 	const files = new Map<string, string>();
 	const documents = new Map<string, readonly DocumentPage[] | null>();
 	const key = (dir: string, path: string) => `${dir}\u0000${path}`;
 	const twin = {
-		/** Every index written, in order. */
 		writes: [] as { dir: string; text: string }[],
-		/** Every head read, in order. */
 		heads: [] as { dir: string; path: string; bytes: number }[],
-		/** The folder's index as it is now. */
 		setWritten(dir: string, written: WrittenIndex) {
 			indexes.set(dir, written);
 		},
-		/** A file of the folder. */
 		putFile(dir: string, path: string, text: string) {
 			files.set(key(dir, path), text);
 		},
-		/** A PDF or Word file of the folder, and its pages (null: it does not open). */
 		putDocument(
 			dir: string,
 			path: string,

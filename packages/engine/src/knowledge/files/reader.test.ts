@@ -10,8 +10,6 @@ import {
 	syncKnowledgeDocuments as syncDocuments,
 } from "../../testing/knowledge-devices";
 
-/** What the Knowledge page and the agents read, on a Device that has the files and one that has them by hash. */
-
 afterEach(removeKnowledgeDevices);
 
 describe("listing", () => {
@@ -35,12 +33,9 @@ describe("listing", () => {
 			"wiki/Home.md",
 		]);
 		expect(listing.proposed).toBe(2);
-		// The sandbox's Space is the personal one of its Person.
 		expect(listing.shared).toBe(false);
 	});
 
-	// The web editor takes the folders an Agent node may pick from this list,
-	// with no filter of its own (`knowledgeFoldersOf`).
 	test("leaves out the proposed learnings and the question set, and keeps the accepted learnings", async () => {
 		const { host } = memoryHost();
 		const a = await device(host);
@@ -58,7 +53,6 @@ describe("listing", () => {
 });
 
 describe("read", () => {
-	/** A's folder has the files, B has them by hash only: both must read alike. */
 	async function twoDevices() {
 		const { host } = memoryHost();
 		const a = await device(host);

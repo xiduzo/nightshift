@@ -18,11 +18,6 @@ import {
 import { createEngine } from "../wire";
 import type { PullRequestView } from "./pull-request-watch";
 
-/**
- * A pull request stored on the run is scored from `gh pr view`, with no
- * webhook and no scorePullRequests schedule.
- */
-
 const PR = "https://github.com/acme/app/pull/12";
 const MERGE_SHA = "0123456789abcdef0123456789abcdef01234567";
 

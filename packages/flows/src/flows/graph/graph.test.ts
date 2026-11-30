@@ -172,7 +172,6 @@ describe("addNodeAfter", () => {
 		const second = addNodeAfter(first.flow, "convert", "fetch", later);
 		expect(second.id).toBe("convert_2");
 		expect(second.flow.edges.map((edge) => edge.to)).toEqual(["convert"]);
-		// Another outcome is free: the edge still waits for the first one.
 		const busy = addEdge(flowOf(fetch, feed), "fetch", "pass", "read-feed");
 		const third = addNodeAfter(busy?.flow ?? flowOf(), "value", "fetch", later);
 		expect(third.flow.edges).toHaveLength(1);

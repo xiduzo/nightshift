@@ -18,26 +18,18 @@ import { AgentButton } from "@/shared/agent-button";
 import { client } from "@/shared/api";
 import { Markdown } from "@/shared/markdown";
 
-/** The last ask about one run, as the mutation cache keeps it. */
 type LastAsk = {
 	status: "idle" | "pending" | "success" | "error";
 	answer: string | undefined;
 	error: Error | null;
 };
 
-/** "Ask why" for one run: the button and the answer share it. */
 export type AgentAsk = {
-	/** Asks again, on the agent or model `pick` names: empty for the default. */
 	ask: (pick: PickedAnswer) => void;
 	last: LastAsk | undefined;
 	activity: string | null;
 };
 
-/**
- * One answer about a run, in place: no chat and no change to the flow.
- * The answer stays in the mutation cache, so it shows again when the run
- * page opens again. Each ask costs a model call.
- */
 export function useAgentAsk(runId: string): AgentAsk {
 	const [activity, setActivity] = useState<string | null>(null);
 	const options = askWhyMutation(client, runId);
@@ -64,11 +56,6 @@ export function useAgentAsk(runId: string): AgentAsk {
 	};
 }
 
-/**
- * "Ask why": the Explainer reads the run and tells you what went wrong.
- * Beside the button, the menus of every message box say who answers: the
- * default from Settings, or another agent or model for this ask.
- */
 export function AskAgentButton({ agent }: { agent: AgentAsk }) {
 	const pick = useBuiltinPick("explainer");
 	const pending = agent.last?.status === "pending";
@@ -91,7 +78,6 @@ export function AskAgentButton({ agent }: { agent: AgentAsk }) {
 	);
 }
 
-/** The answer of "Ask why", while it comes and once it is there. */
 export function AgentAnswer({
 	agent,
 	failed,

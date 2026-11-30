@@ -7,13 +7,8 @@ import * as Updates from "expo-updates";
 
 import { firstPageOnly, KEPT_MAX_AGE_MS, keptQuery } from "./kept-queries";
 
-/**
- * A new build or update of the app drops what the phone kept: its screens
- * may read the data another way.
- */
 const BUSTER = `${Constants.expoConfig?.version ?? "0"}:${Updates.updateId ?? "embedded"}`;
 
-/** The folder of the kept reads, in the phone's cache: the system may clear it, which only costs a read. */
 function folder(): Directory {
 	return new Directory(Paths.cache, "kept-queries");
 }
@@ -22,10 +17,8 @@ function fileOf(key: string): File {
 	return new File(folder(), `${encodeURIComponent(key)}.json`);
 }
 
-/** The keys of Persons who signed out: a write still on its way does not bring their reads back. */
 const forgotten = new Set<string>();
 
-/** One file per Host and Person. */
 const storage = {
 	async getItem(key: string): Promise<string | null> {
 		const file = fileOf(key);
@@ -45,20 +38,10 @@ const storage = {
 	},
 };
 
-/** The key of what the phone keeps for one Person at one Host. */
 function keyOf(address: string, personId: string): string {
 	return `${address} ${personId}`;
 }
 
-/**
- * Keeps the reads of the screens between starts, for one Person at one
- * Host (`keptQuery`): it puts back what it kept, then writes each change.
- * Returns the stop, and the promise of the put back.
- *
- * What it puts back is from an earlier start: it shows at once, and reads
- * again when a screen shows it. Gates and runs stay fresh until the live
- * cache says so, and it does not know what changed while the app was closed.
- */
 export function keepQueries(
 	queryClient: QueryClient,
 	address: string,
@@ -86,7 +69,6 @@ export function keepQueries(
 	return [stop, restored];
 }
 
-/** Forgets what the phone kept for one Person at one Host: they signed out. */
 export function forgetKeptQueries(
 	address: string,
 	personId: string,

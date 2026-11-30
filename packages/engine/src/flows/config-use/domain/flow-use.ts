@@ -7,45 +7,27 @@ import {
 	webhookSecretName,
 } from "@nightshift/flows";
 
-/** A flow file of a project of the Space. */
 export type FlowRef = {
 	projectId: string;
 	projectName: string;
 	flowName: string;
 };
 
-/**
- * Who uses what, from every flow of the Space's projects: the flows whose
- * Agent or Tool nodes name each connection, whose Agent nodes name each CLI
- * tool (`flowConfigUse`), and that use each secret (`flowSecrets`), by
- * name. Each counts the flows and kits a flow calls too. And the nodes
- * that name each profile (Agents, and Decisions and Values decided by a
- * model), by `profileUseKey`.
- */
 export type FlowUse = {
 	connections: Map<string, FlowRef[]>;
 	clis: Map<string, FlowRef[]>;
-	/** By secret: the flows a webhook schedule with that secret starts. */
 	webhooks: Map<string, FlowRef[]>;
 	secrets: Map<string, FlowRef[]>;
-	/** The flow's own nodes that name the profile. */
 	profiles: Map<string, (FlowRef & { nodeIds: string[] })[]>;
-	/**
-	 * By `profileUseKey`: the flows that use the profile, through their own
-	 * nodes or through a flow they call. What reads its secrets counts them.
-	 */
 	profileFlows: Map<string, FlowRef[]>;
 };
 
-/** The key of a Device's profile in `FlowUse.profiles`. */
 export function profileUseKey(deviceId: string, profileId: string): string {
 	return `${deviceId}/${profileId}`;
 }
 
-/** The schedules of a project, as `flowUse` reads them. */
 type ScheduleUse = Pick<Schedule, "flow" | "webhook">;
 
-/** What `readSpaceFlows` reads: the Space's projects and their flow files. */
 export type SpaceFlowReader = {
 	listProjects(): Promise<{ id: string; name: string }[]>;
 	flows: { map(projectId: string): Promise<ProjectFlowMap> };
@@ -54,18 +36,12 @@ export type SpaceFlowReader = {
 	}>;
 };
 
-/** One project of the Space as read: its schedules and its flows. */
 export type ProjectFlowFacts = {
 	project: { id: string; name: string };
 	schedules: readonly ScheduleUse[];
 	flows: ProjectFlowMap;
 };
 
-/**
- * Reads every project of the Space, one after the other: its schedules,
- * then its flows. A project whose schedules or flows cannot be read has
- * none.
- */
 export async function readSpaceFlows(
 	space: SpaceFlowReader,
 ): Promise<ProjectFlowFacts[]> {
@@ -82,7 +58,6 @@ export async function readSpaceFlows(
 	return facts;
 }
 
-/** What every flow of the Space's projects uses. A flow that does not load uses nothing. */
 export function flowUse(projects: readonly ProjectFlowFacts[]): FlowUse {
 	const connections = new Map<string, FlowRef[]>();
 	const clis = new Map<string, FlowRef[]>();
@@ -116,7 +91,6 @@ export function flowUse(projects: readonly ProjectFlowFacts[]): FlowUse {
 			for (const name of flowSecrets(flow, reach)) add(secrets, name, ref);
 			const byProfile = new Map<string, string[]>();
 			for (const node of flow.nodes) {
-				// A cascade names a profile per tier.
 				for (const profile of everyProfileOf(node)) {
 					const key = profileUseKey(profile.device, profile.profile);
 					const ids = byProfile.get(key) ?? [];
@@ -134,7 +108,6 @@ export function flowUse(projects: readonly ProjectFlowFacts[]): FlowUse {
 	return { connections, clis, webhooks, secrets, profiles, profileFlows };
 }
 
-/** Adds `ref` to the flows of `key`. */
 function add(map: Map<string, FlowRef[]>, key: string, ref: FlowRef): void {
 	map.set(key, [...(map.get(key) ?? []), ref]);
 }

@@ -1,8 +1,3 @@
-/**
- * Rule (p) of scripts/check-verticals.ts: a vertical or a sub-vertical
- * over 25 source files or 5,000 lines consists of sub-verticals. One tree
- * breaks it and one keeps it, at each limit.
- */
 import { afterAll, describe, expect, test } from "bun:test";
 
 import { checkWorkspace } from "../check-verticals";
@@ -22,7 +17,6 @@ const check = (files: Record<string, string>) =>
 	checkWorkspace(writeTree(inWorkspace(PKG, files)), PKG);
 
 describe("a vertical over the limits consists of sub-verticals (p)", () => {
-	/** The vertical `runs`: 20 files in its root, and `steps/` of `inSteps`. */
 	const runs = (inSteps: Record<string, string>) => ({
 		"src/index.ts": 'export { run } from "./runs";\n',
 		"src/runs/index.ts": 'export { run } from "./run";\n',
@@ -39,7 +33,6 @@ describe("a vertical over the limits consists of sub-verticals (p)", () => {
 		`packages/demo/src/${folder}/: has no index.ts. The ${kind} ${unit} holds ${size}, over the limit of 25 source files and 5000 lines (tests do not count). So each folder in it is a sub-vertical: add a barrel that exports what the rest of ${unit} uses.`;
 	const ownCode = (folder: string, size: string, kind = "vertical") =>
 		`packages/demo/src/${folder}/: the ${kind} ${folder} holds ${size} of its own, outside a sub-vertical. The limit is 25 source files and 5000 lines (tests do not count). Split it into sub-verticals by sub-domain: folders with their own index.ts.`;
-	/** `steps/` as a sub-vertical that `run.ts` imports. */
 	const stepsBarrel = {
 		"src/runs/run.ts":
 			'import { part0 } from "./steps";\nexport const run = part0;\n',
@@ -47,7 +40,6 @@ describe("a vertical over the limits consists of sub-verticals (p)", () => {
 	};
 
 	test("at the limit, a folder without a barrel is fine", () => {
-		// 20 in the root and 5 in steps/: 25 source files.
 		expect(check(runs(sourceFiles("src/runs/steps", 5)))).toEqual([]);
 	});
 
@@ -66,7 +58,6 @@ describe("a vertical over the limits consists of sub-verticals (p)", () => {
 	test("over 5,000 lines, a folder without an index.ts fails", () => {
 		const steps = (lines: number) =>
 			runs({ "src/runs/steps/long.ts": longFile("long", lines) });
-		// The root holds 20 files of one line each.
 		expect(check(steps(4980))).toEqual([]);
 		expect(check(steps(4981))).toEqual([
 			noBarrel("runs/steps", "runs", "21 source files and 5001 lines"),
@@ -111,7 +102,6 @@ describe("a vertical over the limits consists of sub-verticals (p)", () => {
 	});
 
 	test("the same test holds again for a sub-vertical", () => {
-		// steps/ has a barrel. It holds 27 files, 6 of them in steps/retry/.
 		const deep = {
 			...runs(sourceFiles("src/runs/steps", 20)),
 			...stepsBarrel,
@@ -133,7 +123,6 @@ describe("a vertical over the limits consists of sub-verticals (p)", () => {
 				"src/runs/steps/retry/index.ts": 'export { part0 } from "./part-0";\n',
 			}),
 		).toEqual([]);
-		// 26 files directly in steps/: its own code is over the limit.
 		expect(
 			check({ ...runs(sourceFiles("src/runs/steps", 25)), ...stepsBarrel }),
 		).toEqual([
@@ -155,7 +144,6 @@ describe("a vertical over the limits consists of sub-verticals (p)", () => {
 				'import { part0 } from "../steps";\nexport const start = part0;\n',
 			"src/runs/steps/index.ts": 'export { part0 } from "./part-0";\n',
 		});
-		// 3 + 14 + 2 + 2 + 4 = 25 of its own, and 9 in the sub-vertical steps/.
 		expect(check(slice(14))).toEqual([]);
 		expect(check(slice(15))).toEqual([
 			ownCode("runs", "26 source files and 27 lines"),

@@ -1,4 +1,3 @@
-/** The Output section of a node whose data has an optional shape: a Command, a Tool or a Web request. */
 import {
 	type CommandNode,
 	type ToolNode,
@@ -10,11 +9,6 @@ import { useId } from "react";
 import { InspectorSection } from "../form";
 import { OutputSchemaField } from "./output-schema-field";
 
-/**
- * The shape of a step's data, on the Results tab. Optional: without one,
- * the first run that gives data sets it, marked as inferred. A shape that
- * you write or confirm fails the step when the data does not fit.
- */
 export function DataShapeSection<
 	T extends CommandNode | ToolNode | WebRequestNode,
 >({
@@ -24,7 +18,6 @@ export function DataShapeSection<
 }: {
 	node: T;
 	onChange: (change: (node: T) => T) => void;
-	/** What the shape is of: the data, or the body of an answer. */
 	label?: string;
 }) {
 	const id = useId();

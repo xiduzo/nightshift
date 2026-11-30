@@ -1,17 +1,11 @@
-// Where a Section shows on the canvas: one box at the top-left corner of
-// its members. Its place is not stored, so the box follows its members, and
-// moving the box moves the members. Positions in the flow file stay per node.
-
 import { type Flow, type FlowSection, moveNodes } from "@nightshift/flows";
 import type { Point } from "../edges";
 import type { Measured } from "../nodes";
 
-/** A node React Flow has not measured yet: `w-64` and a typical body. */
 const FALLBACK_SIZE = { width: 256, height: 160 };
 
 export type Rect = Point & { width: number; height: number };
 
-/** The box around the nodes, by their positions and sizes. Null for no known node. */
 export function membersBounds(
 	flow: Pick<Flow, "nodes">,
 	nodeIds: readonly string[],
@@ -34,7 +28,6 @@ export function membersBounds(
 	return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-/** Where a Section's box is: the top-left corner of its members. */
 export function boxPosition(
 	flow: Pick<Flow, "nodes">,
 	section: FlowSection,
@@ -43,10 +36,6 @@ export function boxPosition(
 	return bounds ? { x: bounds.x, y: bounds.y } : null;
 }
 
-/**
- * How far the members move when the Section's box is dragged to `to`, from
- * where the flow has it now. Null when the Section has no node on the canvas.
- */
 export function sectionDragDelta(
 	flow: Pick<Flow, "nodes">,
 	section: FlowSection,
@@ -56,7 +45,6 @@ export function sectionDragDelta(
 	return from ? { x: to.x - from.x, y: to.y - from.y } : null;
 }
 
-/** Moves every member of the Section by `delta`, as one block. */
 export function moveSection(
 	flow: Flow,
 	section: FlowSection,

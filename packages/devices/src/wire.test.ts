@@ -35,33 +35,20 @@ import { startDevices } from "./wire";
 import { documentsWithHost } from "./wire-links";
 import type { PeerEngine } from "./wire-peers-engine";
 
-/**
- * The devices runtime across a `bun --hot` reload: `startDevices` twice in
- * one process, the second with what the first kept. A is the Host, in
- * memory (`pairedReplicas`). B runs the runtime, with its real Links to A.
- */
-
 let a: Sandbox;
 let b: Sandbox;
 let paired: PairedReplicas;
-/** B's Device document: the daemon keeps it across reloads. */
 let document: DeviceDocument;
-/** B's flow documents: the daemon keeps them across reloads. */
 let flows: FlowDocuments;
-/** What `bun --hot` keeps between the starts. */
 let kept: KeptDevices;
-/** B's sessions as a placed Device: each runs until the test ends it. */
 let sessions: { input: SessionInput; end(): void }[];
-/** When B's sessions cleaned up, among what a test notes. */
 let order: string[];
-/** The streams of B's Links open on A now, and how many ever opened, by procedure. */
 let open: Map<string, number>;
 let opened: Map<string, number>;
 
 beforeEach(async () => {
 	[a, b] = await Promise.all([createSandbox(), createSandbox()]);
 	paired = await pairedReplicas(a, b);
-	// B's engine is the runtime's.
 	await paired.device.dispose();
 	document = await b.openDocument();
 	flows = createFlowDocuments({ db: b.db, documents: paired.synced });
@@ -78,7 +65,6 @@ afterEach(async () => {
 	await Promise.all([a, b].map((s) => s.cleanup()));
 });
 
-/** B's runtime, as the daemon starts it: again on each reload, with what `bun --hot` kept. */
 async function startB(
 	options: {
 		host?: boolean;
@@ -126,10 +112,8 @@ async function startB(
 	});
 }
 
-/** A's procedures, as B's key calls them. */
 const toA = (address: string) => paired.memory.clientFor(paired.key)(address);
 
-/** B as a Device: the test Device, with sessions that run until the test ends them. */
 function placedDevice(): Device {
 	const { device } = withPeers({
 		db: b.db,
@@ -154,7 +138,6 @@ function placedDevice(): Device {
 				await ended;
 				if (!input.signal.aborted) yield { type: "text", delta: "done" };
 			} finally {
-				// The harness's files go, and what the step wrote reaches the Space.
 				await Bun.sleep(20);
 				order.push("B cleaned up");
 			}
@@ -162,7 +145,6 @@ function placedDevice(): Device {
 	} as unknown as Device;
 }
 
-/** A's procedures, counting the streams of B's Links on A. */
 function counting(clientFor: (address: string) => HostClient) {
 	return (address: string): HostClient => {
 		const client = clientFor(address);
@@ -200,7 +182,6 @@ function counted<
 	}) as unknown as Call;
 }
 
-/** Waits until B runs one of each stream on A, after `before` work streams opened. */
 async function streamsOn(before = 0) {
 	await waitFor(
 		() =>
@@ -211,14 +192,12 @@ async function streamsOn(before = 0) {
 	);
 }
 
-/** Better Auth for a runtime that serves no pairing: any use of it fails. */
 const noPairing = new Proxy({} as Auth, {
 	get() {
 		throw new Error("Pairing is not served in this test.");
 	},
 });
 
-/** A command, then a Gate. */
 const gateFlow = {
 	version: FLOW_VERSION,
 	inputs: [],
@@ -260,7 +239,6 @@ function untilStatus(engine: PeerEngine, runId: string, status: RunStatus) {
 	});
 }
 
-/** What A recorded of a command: done, and why not. */
 async function commandOnA(id: string) {
 	const [row] = await a.db
 		.select()
@@ -269,7 +247,6 @@ async function commandOnA(id: string) {
 	return { done: row?.doneAt != null, error: row?.error ?? null };
 }
 
-/** A project of A, with B's Clone of it. */
 async function projectOnBoth() {
 	const { id } = await paired.host
 		.space(a.spaceId, NIGHT_SHIFT)
@@ -311,8 +288,6 @@ describe("the devices runtime across a reload", () => {
 		await startB();
 		await streamsOn();
 
-		// The second save reloads while the first reload still waits for the
-		// runtime before it to let go.
 		const [second, third] = await Promise.all([startB(), startB()]);
 		const sweeps = new Map<DevicesRuntime, number>([
 			[second, 0],
@@ -326,7 +301,6 @@ describe("the devices runtime across a reload", () => {
 		await Bun.sleep(500);
 		expect(open.get("sync.stream")).toBe(1);
 		expect(open.get("devices.work")).toBe(1);
-		// Only the newest runtime sweeps: the other one was released.
 		expect([...sweeps.values()].filter((n) => n > 0)).toHaveLength(1);
 	});
 
@@ -350,7 +324,6 @@ describe("the devices runtime across a reload", () => {
 			woken.push(`after ${deviceId}`);
 		};
 
-		// C's call, as the Host after the reload admits it.
 		const caller = await second.devices.admit(
 			{
 				keyId: "key-c",
@@ -386,7 +359,6 @@ describe("the devices runtime across a reload", () => {
 		await first.engine.devices.seen("device-c");
 
 		const second = await startB({ host: true });
-		// The next runtime's registry has tidied up what it took for stale.
 		await second.engine.devices.sweep(OFFLINE_AFTER_MS);
 		expect((await second.engine.devices.get("device-c"))?.online).toBe(true);
 		const presence = (await b.db.select().from(event).orderBy(event.seq))
@@ -424,9 +396,7 @@ describe("the devices runtime across a reload", () => {
 
 	test("a Command B is applying is applied once: the next runtime reports its result", async () => {
 		const projectId = await projectOnBoth();
-		// B's Link comes online only once B started the run: B walks it itself.
 		let linked = false;
-		// A never hears from the first runtime: its Link ends with the reload.
 		const first = await startB({
 			clientFor: (address) => {
 				const client = toA(address);
@@ -457,7 +427,6 @@ describe("the devices runtime across a reload", () => {
 		linked = true;
 		await untilStatus(paired.host, run.id, "waiting");
 
-		// B's checks of the Command go on only once the reload began.
 		const entered = Promise.withResolvers<void>();
 		const go = Promise.withResolvers<void>();
 		const apply = first.engine.exchange.apply;
@@ -491,7 +460,6 @@ describe("the devices runtime across a reload", () => {
 			done: true,
 			error: null,
 		});
-		// The Gate was answered once, by the engine before the reload.
 		const answers = (
 			await b.db.select().from(event).where(eq(event.runId, run.id))
 		).filter(
@@ -522,7 +490,6 @@ describe("the devices runtime across a reload", () => {
 				},
 			},
 		} satisfies WorkRequest;
-		// A Walker's call to B, through A.
 		const replies: WorkReply[] = [];
 		let done = false;
 		void (async () => {
@@ -537,7 +504,6 @@ describe("the devices runtime across a reload", () => {
 		await startB();
 		await streamsOn(1);
 		await Bun.sleep(300);
-		// A still waits for the call, and B runs its one session.
 		expect(replies).toEqual([
 			{ kind: "item", item: { type: "ready", harness: "claude-code" } },
 		]);
@@ -554,8 +520,6 @@ describe("the devices runtime across a reload", () => {
 
 	test("a session under an Offer runs on through the reload and still counts: the next one waits for it", async () => {
 		const projectId = await projectOnBoth();
-		// B offers "coder" to A's Space, one session at a time, and a
-		// colleague of A's owner is a Member there.
 		const { id: coder } = await createProfileStore({ document }).save({
 			name: "coder",
 			harness: "claude-code",
@@ -585,7 +549,6 @@ describe("the devices runtime across a reload", () => {
 				by: paired.personId,
 			});
 		});
-		/** The colleague's session of one run, sent to B through A. */
 		const sessionOf = (runtime: DevicesRuntime, run: string) =>
 			(async () => {
 				const replies: WorkReply[] = [];
@@ -619,7 +582,6 @@ describe("the devices runtime across a reload", () => {
 		const after = await startB();
 		const second = sessionOf(after, "beefcafe-0000-0000-0000-000000000000");
 		await Bun.sleep(200);
-		// The cap is 1: the session from before the reload still holds it.
 		expect(sessions).toHaveLength(1);
 
 		sessions[0]?.end();
@@ -634,7 +596,6 @@ describe("the devices runtime across a reload", () => {
 	});
 });
 
-/** A's procedures behind a network the test takes down and brings up. */
 function behind(network: { up: boolean; refused: number; answered: number }) {
 	const over = <Call extends (...args: never[]) => Promise<unknown>>(
 		call: Call,
@@ -661,7 +622,6 @@ function behind(network: { up: boolean; refused: number; answered: number }) {
 }
 
 describe("a Walker's stop through the Host", () => {
-	/** A session on B, as a Walker sends it to A. */
 	async function sessionRequest(run: string) {
 		const projectId = await projectOnBoth();
 		return {
@@ -682,7 +642,6 @@ describe("a Walker's stop through the Host", () => {
 		} satisfies WorkRequest;
 	}
 
-	/** A Walker's call to B through A, read on its own until A ends it. */
 	async function callThroughA(input: {
 		request: Awaited<ReturnType<typeof sessionRequest>>;
 		stopId?: string;
@@ -699,9 +658,7 @@ describe("a Walker's stop through the Host", () => {
 		void (async () => {
 			try {
 				for await (const reply of stream) replies.push(reply);
-			} catch {
-				// Closed here.
-			}
+			} catch {}
 			order.push("call ended");
 			done = true;
 		})();
@@ -725,7 +682,6 @@ describe("a Walker's stop through the Host", () => {
 		await waitFor(call.done, { label: "the call to end", timeoutMs: 15_000 });
 		expect(sessions[0]?.input.signal.aborted).toBe(true);
 		expect(order).toEqual(["B cleaned up", "call ended"]);
-		// The call is gone: a stop no longer finds it.
 		expect(
 			await paired.memory.client(paired.key).devices.stop({ id: "stop-1" }),
 		).toEqual({ known: false });
@@ -762,7 +718,6 @@ describe("a Device's link to its Host", () => {
 		runtime.engine.hostBack = async () => {
 			backs++;
 		};
-		// Down at the start: the link tries, and the engine hears nothing.
 		await waitFor(() => network.refused > 0, { label: "a try while down" });
 		expect(backs).toBe(0);
 
@@ -774,7 +729,6 @@ describe("a Device's link to its Host", () => {
 		});
 		expect(backs).toBe(1);
 
-		// Down, then up again: once more.
 		network.up = false;
 		const refused = network.refused;
 		await waitFor(() => network.refused > refused + 1, {

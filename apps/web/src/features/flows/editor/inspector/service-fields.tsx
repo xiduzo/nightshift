@@ -1,4 +1,3 @@
-/** The fields of a Service node: how it starts, when it is ready, how it stops, until when it runs, and its secrets. */
 import {
 	DEFAULT_SERVICE_EVERY_SECONDS,
 	DEFAULT_SERVICE_TIMEOUT_MINUTES,
@@ -31,7 +30,6 @@ import {
 } from "./form";
 import { TemplateField } from "./template";
 
-/** The value of the scope select for the whole run: a Section id is never empty. */
 const WHOLE_RUN = "";
 
 type ReadyKind = "url" | "command";
@@ -54,18 +52,15 @@ export function ServiceFields({
 }) {
 	const id = useId();
 	const secrets = useQuery(connectionQueries.list()).data?.secrets;
-	// The project's secrets: each step of its runs has them (ADR 13).
 	const projectSecrets = useQuery({
 		...projectSecretQueries.list(projectId),
 		select: (list) => list.secrets.map((secret) => secret.name),
 	}).data;
-	// The Space's secrets: every step of its runs has them too (ADR 18).
 	const spaceSecrets = useQuery({
 		...spaceSecretQueries.list(),
 		select: (list) => list.secrets.map((secret) => secret.name),
 	}).data;
 	const named = node.secrets ?? [];
-	// The Sections the node is in: the service can run until the run leaves one.
 	const sections = (flow.sections ?? []).filter((section) =>
 		nodesWithin(flow, section).includes(node.id),
 	);

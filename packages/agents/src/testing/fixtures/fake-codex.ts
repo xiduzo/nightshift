@@ -1,23 +1,3 @@
-/**
- * A fake `codex` for tests: `codex exec --experimental-json … [resume <id>]`
- * with the prompt on stdin. Never talks to OpenAI.
- *
- * It appends `{ argv, prompt, config, tools }` as one JSON line to
- * `$FAKE_CODEX_LOG` (`config`: the `--config key=value` pairs; `tools`: the
- * bridge's `tools/list`, when the session has a bridge), then prints JSONL thread
- * events: `thread.started` (fresh threads only: id `fake-thread`), then for
- * each entry of the JSON array `$FAKE_CODEX_CALLS` an `mcp_tool_call` item on
- * the `tanstack` server around a real MCP `tools/call` to the bridge from
- * `--config mcp_servers.tanstack.*`, an optional pause of
- * `$FAKE_CODEX_SLEEP_MS`, the agent message `$FAKE_CODEX_TEXT` (default
- * `Done.`), and `turn.completed`, or `turn.failed` with the message
- * `$FAKE_CODEX_FAIL` when that is set.
- *
- * `$FAKE_CODEX_TODOS`, a JSON array of to-do lists, sends them as Codex
- * does: the first as `item.started` of a `todo_list` item, each later one as
- * `item.updated` with the whole list, and the last again as `item.completed`
- * at the end of the turn.
- */
 import { appendFileSync } from "node:fs";
 
 type Call = { name: string; arguments: unknown };
@@ -49,7 +29,6 @@ function bridge(): { url: string; headers: Record<string, string> } {
 	return { url, headers };
 }
 
-/** One JSON-RPC call to the bridge, its answer as JSON or as an SSE stream. */
 async function rpc(method: string, params: unknown) {
 	const { url, headers } = bridge();
 	const response = await fetch(url, {
@@ -67,7 +46,6 @@ async function rpc(method: string, params: unknown) {
 		}),
 	});
 	const body = await response.text();
-	// A bridge answers with JSON or with an SSE stream: the content type says.
 	const sse = response.headers
 		.get("content-type")
 		?.includes("text/event-stream");

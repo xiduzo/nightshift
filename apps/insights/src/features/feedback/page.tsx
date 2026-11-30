@@ -13,7 +13,6 @@ import {
 	Stats,
 } from "@/shared/page";
 
-/** Useful runs, Gate answers, and what became of pull requests. */
 export function FeedbackPage() {
 	const query = useQuery(orpc.feedback.queryOptions({ input: {} }));
 	const data = query.data;

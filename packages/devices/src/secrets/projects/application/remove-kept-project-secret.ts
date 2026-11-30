@@ -10,10 +10,8 @@ export type RemoveKeptProjectSecretPorts = {
 	store: Pick<ProjectSecretStore, "remove">;
 };
 
-/** The Project, and the secret. */
 export type RemoveKeptProjectSecret = ProjectAt & { name: string };
 
-/** The Host keeps the Space and the Project is in it. The Caller's Person is a Member there whose role saves Flows. */
 const mayChange = (
 	ports: RemoveKeptProjectSecretPorts,
 	caller: Caller,
@@ -27,11 +25,6 @@ const mayChange = (
 		ports.rules,
 	);
 
-/**
- * Removes a Project secret this Host keeps.
- *
- * A paired Device asks: the use case takes the Caller.
- */
 export const removeKeptProjectSecret =
 	(ports: RemoveKeptProjectSecretPorts) =>
 	async (caller: Caller, request: RemoveKeptProjectSecret): Promise<void> => {

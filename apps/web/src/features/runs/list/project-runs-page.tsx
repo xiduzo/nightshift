@@ -8,7 +8,6 @@ import { QuickRunDialog } from "../quick-run";
 import { RunList } from "./run-list";
 import { useProjectRuns } from "./use-project-runs";
 
-/** The runs the list loads at first, and how many more each "Show older runs" adds. */
 const RUNS_PER_PAGE = 15;
 
 export function ProjectRunsPage({ projectId }: { projectId: string }) {

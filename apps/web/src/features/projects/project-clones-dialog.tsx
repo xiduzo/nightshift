@@ -17,16 +17,10 @@ import { LaptopIcon, MonitorIcon } from "lucide-react";
 import type { Project } from "@/shared/api";
 import { CopyProjectHere } from "./copy-project-here";
 
-/**
- * The computers that have the project's repository (its Clones), this one
- * first. Where another computer keeps it is that computer's own. Without
- * a Clone here: how its copy from GitHub goes.
- */
 export function ProjectClonesDialog({
 	project,
 	onOpenChange,
 }: {
-	/** Open while set. */
 	project: Project | null;
 	onOpenChange: (open: boolean) => void;
 }) {

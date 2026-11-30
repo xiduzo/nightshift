@@ -13,17 +13,12 @@ import { Renderer, useMarkdown } from "react-native-marked";
 
 import { diffLineTone, linkTarget, listMarker } from "./markdown-view";
 
-/** A link in the text: a web page opens in the in-app browser. */
 function openLink(href: string) {
 	const target = linkTarget(href);
 	if (target === "browser") void WebBrowser.openBrowserAsync(href);
 	else if (target === "system") void Linking.openURL(href).catch(() => {});
 }
 
-/**
- * Code, monospace, as one block that scrolls sideways. A diff marks its
- * added and removed lines.
- */
 export function CodeBlock({
 	code,
 	language,
@@ -60,11 +55,6 @@ export function CodeBlock({
 
 type Inline = string | ReactNode[];
 
-/**
- * Draws Markdown with the app's own pieces and tokens. A block of text is a
- * React Native Reusables `Text`. Bold, italic, code and links inside it are
- * nested text, so they keep the size and color of the block around them.
- */
 class BlockRenderer extends Renderer {
 	constructor(private readonly textClass: string | undefined) {
 		super({ selectable: true });
@@ -136,7 +126,6 @@ class BlockRenderer extends Renderer {
 	}
 
 	override text(text: Inline): ReactNode {
-		// A string is a run of words inside a block; a list is the block.
 		if (typeof text === "string") return text;
 		return (
 			<Text key={this.getKey()} selectable className="leading-relaxed">
@@ -150,7 +139,6 @@ class BlockRenderer extends Renderer {
 	}
 
 	override html(text: Inline): ReactNode {
-		// Raw HTML shows as text.
 		return this.text(text);
 	}
 
@@ -205,8 +193,6 @@ class BlockRenderer extends Renderer {
 	}
 
 	override image(uri: string, alt?: string, _style?: unknown, title?: string) {
-		// The phone loads no picture from the text, so nothing loads from
-		// another server: a picture on the web is a link that opens it.
 		const words = alt || title;
 		if (linkTarget(uri) === null) return words ? this.text([words]) : null;
 		return this.text([this.link(words || uri, uri)]);
@@ -251,11 +237,6 @@ class BlockRenderer extends Renderer {
 	}
 }
 
-/**
- * Text an agent or a flow wrote, as Markdown: headings, lists, code, tables
- * and links. Raw HTML in it shows as text, and a picture as a link.
- * `className` sets the text of every block, such as "text-sm".
- */
 export function Markdown({
 	text,
 	className,

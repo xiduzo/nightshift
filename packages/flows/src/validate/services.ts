@@ -3,14 +3,6 @@ import { type ServiceNode, serviceSection } from "../nodes";
 import { nodesWithin, sectionPath } from "../sections";
 import type { Report } from "./issues";
 
-/**
- * One Device per service (ADR 9): every step in a Service node's scope
- * runs on the service's Device, so it reaches the service. A flow tells
- * only part of where a step runs: a Device by id, a profile's Device by
- * id, or the run's Device. This check errors where the flow alone shows
- * two different Devices. Run start checks the rest, with the Devices it
- * placed the steps on.
- */
 export function checkServicePlacement(flow: Flow, error: Report): void {
 	for (const service of flow.nodes) {
 		if (service.type !== "service") continue;
@@ -31,7 +23,6 @@ export function checkServicePlacement(flow: Flow, error: Report): void {
 	}
 }
 
-/** Where a node runs, as far as the flow says. */
 type Place =
 	| { kind: "device"; device: string }
 	| { kind: "profile"; device: string }
@@ -45,7 +36,6 @@ function placeOf(node: FlowNode): Place {
 	return { kind: "run" };
 }
 
-/** Two places that the flow alone shows to be different Devices. A name and a profile it cannot tell. */
 function differs(a: Place, b: Place): boolean {
 	if (a.kind === "profile" && b.kind === "profile")
 		return a.device !== b.device;
@@ -67,7 +57,6 @@ function words(place: Place): string {
 	}
 }
 
-/** The nodes the service runs for: its Section's, else the flow's. */
 function scopeOf(flow: Flow, service: ServiceNode): FlowNode[] {
 	const id = serviceSection(service);
 	if (id === null) return flow.nodes;
@@ -77,10 +66,6 @@ function scopeOf(flow: Flow, service: ServiceNode): FlowNode[] {
 	return flow.nodes.filter((node) => inside.has(node.id));
 }
 
-/**
- * Whether the work of the node lands on a computer: its step touches one
- * (`touchesDevice`), or it is a Call, whose flow runs where the Call runs.
- */
 function runsOnDevice(node: FlowNode): boolean {
 	return touchesDevice(node) || node.type === "call";
 }

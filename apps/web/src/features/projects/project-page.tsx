@@ -17,11 +17,6 @@ import type { Project } from "@/shared/api";
 import { type Crumb, SiteHeader } from "@/shared/page";
 import { projectQueries } from "./queries";
 
-/**
- * The frame of every page inside a project folder: the header with
- * Home › project › section, and the loading and not-found states. The
- * children render once the project is known.
- */
 export function ProjectPage({
 	projectId,
 	section,
@@ -30,11 +25,8 @@ export function ProjectPage({
 	children,
 }: {
 	projectId: string;
-	/** The page inside the project, such as "Flows". None for the dashboard. */
 	section?: string;
-	/** The steps after the project, for a page deeper than one section. */
 	trail?: Crumb[];
-	/** Header actions, given the project. */
 	actions?: (project: Project) => ReactNode;
 	children: (project: Project) => ReactNode;
 }) {

@@ -9,10 +9,8 @@ import {
 	retryDelay,
 } from "./stream";
 
-/** One connection of the fake: what it sends, then how it ends. */
 type Connection = {
 	items: RunStreamItem[];
-	/** "drop": the stream throws after its items. "end": it ends. "refuse": the call fails. */
 	ending: "drop" | "end" | "refuse";
 };
 
@@ -28,10 +26,6 @@ const step = (id: string) =>
 const status = (value: string) =>
 	({ kind: "status", status: value }) as unknown as RunStreamItem;
 
-/**
- * A fake `runs.watch` that plays one connection per call. After the last
- * one it stops the stream, as a person who leaves the page.
- */
 function fakeServer(connections: Connection[]) {
 	const controller = new AbortController();
 	const calls: { runId: string; afterSeq?: number }[] = [];
@@ -169,7 +163,6 @@ describe("the stream of one run", () => {
 				runs: {
 					async watch() {
 						calls += 1;
-						// A second try would loop: the test stops it.
 						if (calls > 1) controller.abort();
 						if (when === "call") throw notFound;
 						return (async function* () {

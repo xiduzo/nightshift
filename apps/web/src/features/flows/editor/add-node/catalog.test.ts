@@ -11,7 +11,6 @@ import {
 	paletteFamily,
 } from "./catalog";
 
-/** The entries the grid's search finds for a word. */
 function find(word: string): string[] {
 	return catalogFamilies(CATALOG, word).flatMap((family) =>
 		[...family.nodes, ...family.kits].map((entry) => entry.key),
@@ -118,7 +117,6 @@ describe("the add-node catalog", () => {
 		expect(off(false)).toContain("kit:knowledge/files");
 		expect(off(false)).not.toContain("kit:feeds/read");
 		expect(off(true)).toEqual([]);
-		// A node or a preset never needs the folder.
 		expect(
 			CATALOG.filter((entry) => entry.add.kind !== "kit").some((entry) =>
 				offHere(entry, false),

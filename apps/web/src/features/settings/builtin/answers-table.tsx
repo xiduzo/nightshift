@@ -1,11 +1,3 @@
-/**
- * The parts of the tables that choose who answers: the frame of a table,
- * the picker's frame, the state of a row, your models as the picker lists
- * them, and the save of a pick. Every row uses the agent picker of the
- * chat. Its list holds your agents and your models together, and a row
- * offers only what can answer for it.
- */
-
 import type { AssistantAgent } from "@nightshift/flows";
 import { Badge } from "@nightshift/ui/components/badge";
 import {
@@ -42,7 +34,6 @@ export type ModelOption = {
 	group?: string;
 };
 
-/** The agent picker of the chat, handed in by the route. */
 export type AgentPicker = (props: {
 	purpose: "chat" | "suggest" | "run";
 	choice: AssistantAgent;
@@ -58,10 +49,6 @@ export type AgentPicker = (props: {
 	};
 }) => ReactNode;
 
-/**
- * Saves a change of the settings at once. An error shows as a toast. Who
- * answers for each agent is read again: it follows the settings.
- */
 export function useSaveNow() {
 	const queryClient = useQueryClient();
 	const save = useSaveSettings();
@@ -75,7 +62,6 @@ export function useSaveNow() {
 		});
 }
 
-/** Your models: the model profiles, then the deciders of this computer. */
 export function useModelOptions(): ModelOption[] {
 	const profiles = useQuery(profileQueries.models());
 	const deciders = useQuery(deciderQueries.list());
@@ -107,14 +93,11 @@ export function useModelOptions(): ModelOption[] {
 	];
 }
 
-/** Ready, or what is wrong in a few words. The full sentence shows on hover and to a screen reader. */
 export function State({
 	problem,
 	detail,
 }: {
-	/** Null: ready. */
 	problem: string | null;
-	/** What is wrong and how to fix it. */
 	detail?: string | null;
 }) {
 	if (problem === null) {
@@ -143,7 +126,6 @@ export function State({
 	);
 }
 
-/** The frame of the picker in a row. */
 export function PickerFrame({ children }: { children: ReactNode }) {
 	return (
 		<InputGroup className="w-auto max-w-96">
@@ -152,12 +134,10 @@ export function PickerFrame({ children }: { children: ReactNode }) {
 	);
 }
 
-/** The table of the settings pages that choose who answers. */
 export function AnswersTable({
 	first,
 	rows,
 }: {
-	/** The head of the first column. */
 	first: string;
 	rows: readonly {
 		key: string;

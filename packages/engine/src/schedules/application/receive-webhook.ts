@@ -41,36 +41,17 @@ export type ReceiveWebhookPorts = {
 	runs: Pick<ScheduledRuns, "signal" | "start">;
 	scorer: PullRequestScorer;
 	log: Pick<ScheduleLog, "received">;
-	/** The refused webhooks this engine remembers: a refusal is never logged. */
 	refusals: Pick<WebhookRefusals, "add">;
-	/**
-	 * A key that no secret is: what a request for an unknown schedule is
-	 * checked against. A random value, made once when the engine is made.
-	 */
 	noSecret: string;
 };
 
-/** A webhook as the HTTP server hands it over. */
 export type WebhookRequest = {
 	projectId: string;
 	scheduleId: string;
 	headers: Headers;
-	/** The raw body: the signature is over these bytes. */
 	body: Uint8Array;
 };
 
-/**
- * Takes one webhook for a schedule: the answer for the sender, and
- * `done`, the work that goes on after it (the signal, the scores, the
- * run's start, the log). The address is public, so there is no actor:
- * the schedule's secret is the check. It never throws for a request:
- * `not-found` and `refused` are answers.
- *
- * The order is the rule (`domain/webhook-delivery.ts` has it in words).
- * The proof is computed for an unknown schedule too, so the answer takes
- * as long. The reasons a schedule does not take a webhook count in this
- * order: the schedule is off, schedules are off, another Device takes it.
- */
 export const receiveWebhook =
 	(ports: ReceiveWebhookPorts) =>
 	async (
@@ -79,7 +60,6 @@ export const receiveWebhook =
 		const { clock, store, secrets, projects, runs, scorer, log, refusals } =
 			ports;
 
-		/** The schedule, or null for any reason the sender may not learn. */
 		async function find(
 			projectId: string,
 			scheduleId: string,
@@ -92,7 +72,6 @@ export const receiveWebhook =
 			}
 		}
 
-		/** The inputs of the schedule's flow, to render its values with the right types. */
 		async function flowInputs(
 			projectId: string,
 			flow: string,
@@ -105,7 +84,6 @@ export const receiveWebhook =
 			}
 		}
 
-		/** What an accepted webhook does, after the sender has its answer. */
 		async function act(
 			projectId: string,
 			schedule: Schedule,
@@ -159,7 +137,6 @@ export const receiveWebhook =
 					);
 					runId = run.id;
 				} catch (cause) {
-					// The schedule shows why in words for people. A failure goes to the log.
 					if (!(cause instanceof Refusal)) {
 						console.error(
 							`[webhooks] ${schedule.id} did not start a run`,
@@ -190,7 +167,6 @@ export const receiveWebhook =
 		const secret = secretName
 			? await secrets.value(secretName, projectId)
 			: undefined;
-		// The same check for an unknown schedule: the answer takes as long.
 		const authentic = webhookAuthentic(headers, body, secret ?? ports.noSecret);
 		if (!schedule) return { answer: { kind: "not-found" }, done };
 		if (secret === undefined || secret === "") {
@@ -216,7 +192,6 @@ export const receiveWebhook =
 
 		const refusal = await webhookRefusal(
 			schedule,
-			// `NIGHTSHIFT_SCHEDULER=off`, and the Settings switch: no schedule starts.
 			() => ports.switch.started() && ports.switch.on(),
 			() => projects.firesHere(projectId),
 		);

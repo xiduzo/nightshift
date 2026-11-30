@@ -2,21 +2,12 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { GitHubClones } from "../../application/ports";
 import { NOT_A_GITHUB_REPO } from "../../domain/clones";
 
-/**
- * One adapter of `GitHubClones` to test. Its GitHub has `acme/app`, and
- * the GitHub CLI is signed out until `signIn`.
- */
 export type GitHubClonesUnderTest = {
 	gitHubClones: GitHubClones;
 	signIn(): void;
 	close(): Promise<void>;
 };
 
-/**
- * What every adapter of `GitHubClones` does.
- * `git-hub-clones.contract.test.ts` runs it on the in-memory adapter and
- * on the real one.
- */
 export function gitHubClonesContract(
 	name: string,
 	make: () => Promise<GitHubClonesUnderTest>,

@@ -15,7 +15,6 @@ import {
 	taskDataOf,
 } from "./push-data";
 
-/** A push as the Host's Expo channel sends it (`expoMessage`). The contract's own tests read it in full. */
 const lockScreenGate = {
 	kind: "gate-opened",
 	key: "run-1:review",
@@ -70,7 +69,6 @@ describe("a button on the lock screen", () => {
 describe("withdraw", () => {
 	test("finds the data in the background task's payload on each platform", () => {
 		const fields = { withdraw: "run-1:review" };
-		// iOS: the Expo body as a JSON string, and as `body`.
 		expect(
 			taskDataOf({
 				data: { dataString: JSON.stringify(fields), body: fields },
@@ -78,7 +76,6 @@ describe("withdraw", () => {
 			}),
 		).toEqual(fields);
 		expect(taskDataOf({ data: { body: fields } })).toEqual(fields);
-		// Android: only the JSON string.
 		expect(
 			taskDataOf({ data: { dataString: JSON.stringify(fields) } }),
 		).toEqual(fields);

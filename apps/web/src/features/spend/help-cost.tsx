@@ -10,12 +10,6 @@ import {
 import { formatCost } from "@/shared/format";
 import { PageSection } from "@/shared/page";
 
-/**
- * Help: what Night Shift's own agents cost over the page's range, apart
- * from the runs. One card with the total, then one line per agent that
- * answered, the most cost first. The Decider and the Brief writer are not
- * here: they work in a run, and the run has their cost.
- */
 export function HelpCost({ days }: { days: SpendDays }) {
 	const { help } = days;
 	return (
@@ -74,7 +68,6 @@ export function HelpCost({ days }: { days: SpendDays }) {
 	);
 }
 
-/** "1 answer", "12 answers". */
 function answers(count: number): string {
 	return `${count} ${count === 1 ? "answer" : "answers"}`;
 }

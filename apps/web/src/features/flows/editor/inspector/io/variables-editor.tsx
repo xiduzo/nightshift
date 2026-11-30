@@ -1,4 +1,3 @@
-/** The flow's variables: values the steps of a run read and set. */
 import {
 	type Flow,
 	type FlowVariableDef,
@@ -37,7 +36,6 @@ import { TemplateField } from "../template";
 import { type Change, move, NameInput, RowButtons } from "./io-rows";
 import { type KeptFlow, KeptValue } from "./kept-value";
 
-/** Why a variable cannot take a name, by what the name clashes with. */
 const VARIABLE_NAME_TAKEN: Record<NameClash, (name: string) => string> = {
 	reserved: (name) => `The name ${name} is taken. Pick another name.`,
 	rule: (name) =>
@@ -49,7 +47,6 @@ const VARIABLE_NAME_TAKEN: Record<NameClash, (name: string) => string> = {
 	variable: (name) => `Another variable is named ${name}.`,
 };
 
-/** What each type of a variable holds, for its select. */
 const VARIABLE_TYPES: Record<VariableType, string> = {
 	text: "text",
 	number: "number",
@@ -57,11 +54,6 @@ const VARIABLE_TYPES: Record<VariableType, string> = {
 	json: "json",
 };
 
-/**
- * The flow's variables: values it keeps while it runs. Each starts from its
- * initial value, and nodes change it under Set variables. A name commits on
- * blur or Enter, so the references in the flow follow one rename.
- */
 export function VariablesEditor({
 	flow,
 	kept,
@@ -69,7 +61,6 @@ export function VariablesEditor({
 	onChange,
 }: {
 	flow: Flow;
-	/** The saved flow whose kept values the rows show. Undefined: none shown. */
 	kept?: KeptFlow;
 	describedBy?: string;
 	onChange: Change;
@@ -97,7 +88,6 @@ export function VariablesEditor({
 				<ol className="flex flex-col gap-1.5" aria-describedby={describedBy}>
 					{variables.map((variable, index) => (
 						<VariableRow
-							// Variables have no ids; the row follows its place in the list.
 							key={index}
 							id={`${id}-${index}`}
 							flow={flow}
@@ -188,7 +178,6 @@ function VariableRow({
 	onRemove: () => void;
 	onMove: (to: number) => void;
 }) {
-	/** Sets an optional text field, dropping it when empty. */
 	const setOptional = (key: "description" | "initial", value: string) =>
 		onUpdate((current) => {
 			const next: FlowVariableDef = { ...current, [key]: value };
@@ -221,7 +210,6 @@ function VariableRow({
 						className="w-full font-mono text-xs"
 						onChange={(event) => {
 							const type = event.target.value as VariableType;
-							// Only a json variable takes a schema.
 							onUpdate(({ schema: _, ...rest }) =>
 								type === "json" && variable.schema !== undefined
 									? { ...rest, type, schema: variable.schema }

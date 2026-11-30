@@ -26,16 +26,6 @@ import {
 } from "../../testing/test-support";
 import type { Runner } from "./runner";
 
-/**
- * Two branches wait at once: a Gate and a Wait, two Gates, two Waits, the
- * same inside a Subflow. When one of them is answered or wakes, its branch
- * goes on at once, and the other keeps its wait: it opens no second Gate
- * and sleeps to the same time. The engine holds each interrupt it does not
- * answer (`HOLD`), so the super-step ends. The clock is the test's: a test
- * fires a timer by hand (`take` with a wake), or lets a new runner's
- * `restore` fire it at once. The times are long, so no real timer fires.
- */
-
 let sandbox: Sandbox;
 let runners: Runner[];
 beforeEach(async () => {
@@ -75,14 +65,9 @@ const NAP = { kind: "duration", minutes: 100 } as const;
 const LONG_NAP = { kind: "duration", minutes: 300 } as const;
 const SIGNAL = { kind: "signal", name: "go" } as const;
 
-/** The outcome a node of these flows goes on with: a Gate's answer, a Wait's `done`, a Subflow's `pass`. */
 const outcomeOf = (node: FlowNode) =>
 	node.type === "decision" ? "keep" : node.type === "wait" ? "done" : "pass";
 
-/**
- * start → `left` and `right` → joined (all). Each branch has a step after
- * its first node, so a branch that goes on shows it at once.
- */
 const beside = (left: FlowNode, right: FlowNode): Flow =>
 	flowOf(
 		[
@@ -103,7 +88,6 @@ const beside = (left: FlowNode, right: FlowNode): Flow =>
 		],
 	);
 
-/** A run of `flow` on a clock the test moves, once it waits at both branches. */
 async function setup(
 	flow: Flow,
 	options: {
@@ -139,13 +123,11 @@ const stepOf = async (h: Harness, nodeId: string) =>
 const count = async (h: Harness, type: string) =>
 	(await h.events()).filter((e) => e.type === type).length;
 
-/** A Gate is open and a step sleeps. */
 const gateAndSleep = async (h: Harness) => {
 	const run = await stateOf(h);
 	return run.gates.length === 1 && run.waits.length === 1;
 };
 
-/** The branch of `nodeId` went on: its step and the step after it ended. */
 async function wentOn(h: Harness, runner: Runner, nodeId: string) {
 	await waitFor(
 		async () =>
@@ -155,7 +137,6 @@ async function wentOn(h: Harness, runner: Runner, nodeId: string) {
 	expect((await stepOf(h, nodeId))?.endedAt).not.toBeNull();
 }
 
-/** The Wait's branch went on, the Gate is still open once, and the run waits at it. */
 async function napDoneGateOpen(h: Harness, runner: Runner) {
 	await wentOn(h, runner, "nap");
 	expect((await stepOf(h, "nap"))?.outcome).toBe("done");
@@ -165,7 +146,6 @@ async function napDoneGateOpen(h: Harness, runner: Runner) {
 	expect(await count(h, "GateOpened")).toBe(1);
 }
 
-/** A person answers the Gate at `nodeId`. */
 async function answer(h: Harness, runner: Runner, nodeId = "keep") {
 	const gate = (await stateOf(h)).gates.find((g) => g.nodeId === nodeId);
 	await runner.take(h.runId, {
@@ -176,7 +156,6 @@ async function answer(h: Harness, runner: Runner, nodeId = "keep") {
 	});
 }
 
-/** The run went past the Join and finished, with the person's answer on the Gate. */
 async function finished(h: Harness) {
 	await waitFor(async () => (await stateOf(h)).status === "finished");
 	expect((await stepOf(h, "keep"))?.outputs).toMatchObject({
@@ -191,7 +170,6 @@ test("a Wait beside a Gate with no deadline wakes at its time, and its branch go
 	const { h, runner, clock } = await setup(beside(gate(), wait(NAP)), {
 		parked: gateAndSleep,
 	});
-	// A timer before the Wait's time changes nothing.
 	clock.now = T0 + 50 * MINUTE;
 	expect(await runner.take(h.runId, { kind: "wake", early: false })).toEqual({
 		kind: "unchanged",
@@ -215,7 +193,6 @@ test("a Wait beside a Gate whose deadline comes later: the Wait wakes first, the
 	clock.now = T0 + 100 * MINUTE;
 	await runner.take(h.runId, { kind: "wake", early: false });
 	await napDoneGateOpen(h, runner);
-	// A timer before the deadline changes nothing.
 	clock.now = T0 + 200 * MINUTE;
 	expect(await runner.take(h.runId, { kind: "wake", early: false })).toEqual({
 		kind: "unchanged",
@@ -273,14 +250,12 @@ test("a restart while the Gate and the Wait both wait: a new runner sets the nex
 		{ parked: gateAndSleep },
 	);
 	await runner.release();
-	// The Wait's time passed while Night Shift was down: it wakes at once.
 	clock.now = T0 + 100 * MINUTE;
 	const next = testRunner(h, { shared: { now: () => clock.now } });
 	runners.push(next);
 	next.restore(h.runId, await stateOf(h));
 	await napDoneGateOpen(h, next);
 	await next.release();
-	// Down again past the deadline: the Gate takes its option at once.
 	clock.now = T0 + 300 * MINUTE;
 	const last = testRunner(h, { shared: { now: () => clock.now } });
 	runners.push(last);
@@ -324,7 +299,6 @@ test("two Waits: the first wakes at its time and its branch goes on, and the sec
 	await waitFor(async () => (await stateOf(h)).status === "finished");
 });
 
-/** A Subflow whose body waits at a Gate and a Wait on two branches. */
 const BODY = flowOf(
 	[
 		command("start", "true"),
@@ -390,7 +364,6 @@ test("a sleep that a Subflow's Gate holds back hides no timer: the Gate's deadli
 		flows: { body: inner },
 		parked: gateAndSleep,
 	});
-	// The sleep is due, but the Gate holds it back: nothing changes.
 	clock.now = T0 + 100 * MINUTE;
 	expect(await runner.take(h.runId, { kind: "wake", early: false })).toEqual({
 		kind: "unchanged",

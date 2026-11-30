@@ -8,10 +8,6 @@ import {
 } from "@/shared/native-list";
 import { isInlineMarkdown } from "./gate-view";
 
-/**
- * Text an agent or a flow wrote, as one row: a native text row for a
- * paragraph, the full Markdown view for lists, headings and code.
- */
 export function MarkdownRow({ text }: { text: string }) {
 	if (isInlineMarkdown(text)) return <NativeTextRow text={text} />;
 	return (
@@ -21,13 +17,6 @@ export function MarkdownRow({ text }: { text: string }) {
 	);
 }
 
-/**
- * The brief of a Gate, above its question: Situation (why you decide),
- * Background (what is already done, each item with its source under it)
- * and Recommendation (the option the flow recommends, and why). An empty
- * part stays out. A part that Night Shift wrote says so, quietly, under
- * the group.
- */
 export function BriefSections({ brief }: { brief: BriefView }) {
 	const { situation, background, recommendation } = brief;
 	return (

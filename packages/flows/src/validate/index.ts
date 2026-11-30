@@ -1,10 +1,3 @@
-/**
- * The checks of a whole flow: names, edges, loops, references and calls
- * between flows. Each node type's own checks live in `nodes/`. The
- * template scope says what a template may read, for the checks and the
- * editor's suggestions alike.
- */
-
 export {
 	parseFlow,
 	validateFlow,

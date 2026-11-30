@@ -24,21 +24,12 @@ import {
 } from "../../testing/test-support";
 import { closeOpenWork } from "./open-work";
 
-/**
- * Where a run is when a person resumes it with a prompt: does the rule that
- * refuses a prompt (`takesPrompt`) say what the walk does? A real runner
- * takes the resume whatever the rule says. A prompt that would reach a
- * session is never refused.
- */
-
 const at = { x: 0, y: 0 };
 const T0 = 1_800_000_000_000;
 const pass = reportingScript("pass", "Done.");
 const no = reportingScript("fail", "No.");
 const hang = { steps: [{ type: "wait" as const, ms: 60_000 }] };
-/** A usage limit that ends at `seconds` after the start. */
 const limit = (seconds: number) => usageLimitScript(T0 + seconds * 1000);
-/** A usage limit before the harness names its session. */
 const nameless = { ...limit(4), nameless: true as const };
 const nap = (seconds: number, id = "nap") => ({
 	id,
@@ -87,7 +78,6 @@ const eachChild = {
 		inputs: [{ name: "item", type: "json", required: true }],
 	}),
 };
-/** The second visit of `a` goes on with the session of the first. */
 const again = flowOf(
 	[agent("a", "Do a", { session: "resume" }), command("k", "true")],
 	[
@@ -103,11 +93,8 @@ const loop = flowOf(
 type State = {
 	flow: Flow;
 	flows?: Record<string, Flow>;
-	/** How each call ends. After these: pass. */
 	scripts: object[];
-	/** What happens once the run is still. */
 	cut?: "stop" | "crash";
-	/** The rule's verdict, and whether the prompt reached a session. */
 	takes: boolean;
 	delivered: boolean;
 };
@@ -282,7 +269,6 @@ for (const [name, state] of Object.entries(STATES)) {
 			prompt: "PPP",
 		});
 		await ended();
-		// The other sleepers wake when their time comes.
 		for (let i = 0; i < 4 && (await run()).status === "sleeping"; i++) {
 			now += 100_000;
 			await runner.take(h.runId, { kind: "wake", early: false });

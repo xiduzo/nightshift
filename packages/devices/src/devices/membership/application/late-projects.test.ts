@@ -5,8 +5,6 @@ import { movedLate } from "../domain/words";
 import { home } from "../test-support";
 import { mergeSteps } from "./merge-steps";
 
-/** The Projects a done merge left, with the record over a database in memory. */
-
 async function setUp() {
 	const { deps, world } = await home();
 	return { world, steps: mergeSteps(deps) };
@@ -41,7 +39,6 @@ describe("a Project that a done merge left", () => {
 			"/tmp/before-late-projects.db",
 		);
 		expect([...world.notes]).toEqual([["late", [movedLate("Studio")]]]);
-		// Nothing is left: no copy and no ask.
 		const asks = world.asked.length;
 		await steps.moveLate();
 		expect(world.asked).toHaveLength(asks);

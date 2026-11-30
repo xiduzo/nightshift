@@ -3,7 +3,6 @@ import type { createPeerEngine } from "../wire-peers-engine";
 
 type PeerEngineOptions = Parameters<typeof createPeerEngine>[0];
 
-/** A test engine's options for `createPeerEngine`: `withDevice`, and the peers' options. */
 export function withPeers(
 	options: Omit<TestEngineOptions, "peers"> &
 		Pick<

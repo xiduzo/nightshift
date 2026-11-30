@@ -20,12 +20,6 @@ import {
 } from "../testing/test-support";
 import { localDevice } from "./local";
 
-/**
- * The rule of a step's secrets, through the Device port: each job reads
- * the secrets of its use, refuses when one is missing, and gives nothing
- * back that holds a value. Every value here is made up.
- */
-
 const VALUE = "pine-4711-apple";
 const MASK = "•••";
 
@@ -37,7 +31,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** Answers a POST with its own body, in two chunks cut inside the body. */
 const echo = Bun.serve({
 	port: 0,
 	hostname: "127.0.0.1",
@@ -67,10 +60,6 @@ afterAll(() => {
 	echo.stop(true);
 });
 
-/**
- * An MCP server on stdio whose tool `echo` answers with what TOKEN makes of
- * `template`: `text`, `structuredContent`, or a protocol error.
- */
 const MCP = `
 const fill = (value) => JSON.parse(JSON.stringify(value).replaceAll("TOKEN", JSON.stringify(process.env.TOKEN ?? "").slice(1, -1)));
 const send = (id, body) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, ...body }) + "\\n");
@@ -101,7 +90,6 @@ async function collect<T>(stream: AsyncIterable<T>): Promise<T[]> {
 	return items;
 }
 
-/** This computer with the secret TOKEN, which the connection "echo" reads too. */
 function device(
 	value: string,
 	{ harnesses = {}, ...deps }: Partial<TestDeviceDeps> = {},
@@ -131,7 +119,6 @@ function device(
 	});
 }
 
-/** A session whose harness sends `events`, then does `end`. */
 async function session(
 	events: AgentEvent[],
 	options: { value?: string; end?: () => void; connections?: string[] } = {},
@@ -180,7 +167,6 @@ async function command(
 	);
 }
 
-/** What a command wrote, both streams together. */
 const written = (events: Awaited<ReturnType<typeof command>>) =>
 	events.flatMap((e) => (e.type === "output" ? [e.text] : [])).join("");
 
@@ -231,7 +217,6 @@ const request = (
 		signal: signal(),
 	});
 
-/** A result, with the JSON of its text or output read back as a step reads it. */
 function decoded(result: unknown): unknown {
 	const { text, output } = (Array.isArray(result) ? result.at(-1) : result) as {
 		text?: string;
@@ -240,7 +225,6 @@ function decoded(result: unknown): unknown {
 	return JSON.parse(text ?? output ?? "");
 }
 
-/** Answers with the value in the status text. */
 const statusServer = createServer((socket) => {
 	socket.once("data", () =>
 		socket.end(`HTTP/1.1 200 is ${VALUE}\r\ncontent-length: 0\r\n\r\n`),
@@ -257,7 +241,6 @@ afterAll(() => {
 	statusServer.close();
 });
 
-/** The cells of the rule: what a job gives back, and that it holds the mask in place of the value. */
 const CELLS: Record<string, Record<string, () => Promise<unknown>>> = {
 	session: {
 		"a value in the output": () =>
@@ -642,7 +625,6 @@ describe("a value that is a JSON document is hidden as a whole, however it is wr
 			structuredContent: { c: [MASK] },
 			arguments: { a: MASK },
 		});
-		// Data is an object or nothing.
 		expect(await call({ data: other }, { value })).toMatchObject({
 			structuredContent: null,
 		});

@@ -27,7 +27,6 @@ import {
 	useSaveNotificationSettings,
 } from "./use-notification-settings";
 
-/** Quiet hours when the person turns them on: the night. */
 const DEFAULT_QUIET = { start: "22:00", end: "07:00" };
 
 const HOUR_OPTIONS = HOURS.map((hour) => ({ value: hour, label: hour }));
@@ -37,11 +36,6 @@ const DELAY_OPTIONS = PHONE_DELAYS.map((minutes) => ({
 	label: phoneDelayLabel(minutes),
 }));
 
-/**
- * The person's notification settings, as sections of the Settings list:
- * what Night Shift tells them about, which Gates send a notification, and
- * quiet hours. They apply on every screen. Each change saves at once.
- */
 export function NotificationSections() {
 	const settings = useNotificationSettings();
 	const save = useSaveNotificationSettings();
@@ -86,7 +80,6 @@ type SectionProps = {
 	onChange(patch: NotificationSettingsPatch): void;
 };
 
-/** Which events reach the person, and whether phones get them at all. */
 function TellMeSection({ value, onChange }: SectionProps) {
 	return (
 		<>
@@ -127,10 +120,6 @@ function TellMeSection({ value, onChange }: SectionProps) {
 	);
 }
 
-/**
- * Which Gates send a notification, by how soon they need you. The other
- * Gates still show in Needs you and count on the badge.
- */
 function PushForSection({ value, onChange }: SectionProps) {
 	const levels = value.pushUrgencies;
 	const off = !value.events.gateOpened;
@@ -160,7 +149,6 @@ function PushForSection({ value, onChange }: SectionProps) {
 	);
 }
 
-/** Hours without notifications, and how long a phone waits while you use another screen. */
 function QuietSection({ value, onChange }: SectionProps) {
 	const quiet = value.quietHours;
 	return (

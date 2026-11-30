@@ -12,7 +12,6 @@ import {
 import { Refusal } from "@nightshift/refusal";
 import type { StartRunInput } from "../../contract";
 
-/** The names of the flows a flow's Call nodes call, a cascade's tiers too. */
 function callsOf(flow: Flow): string[] {
 	return flow.nodes.flatMap((n) =>
 		n.type === "call" ? calledFlowNames(n) : [],
@@ -29,23 +28,14 @@ function refuseErrors(issues: readonly FlowIssue[], what = "The flow"): void {
 	);
 }
 
-/**
- * Loads, parses and validates the flow a run starts from, and every flow
- * it can call through Call nodes (by name, from the project's flow files,
- * or a kit of this Night Shift). The run
- * keeps a copy of each, kits too, so a run on another Device walks the
- * same flows, and the Flow revision of each that has one.
- */
 export function flowsForRun(
 	sources: FlowSources,
 	input: StartRunInput,
 ): {
 	flow: Flow;
 	flowName: string | null;
-	/** The Flow revision of the flow by name. Null for a flow without one, and for a flow of the input. */
 	flowRevision: string | null;
 	calledFlows: Record<string, Flow>;
-	/** The Flow revision of each called flow that has one, by name. */
 	calledFlowRevisions: Record<string, string>;
 } {
 	const files = parsedFlows(sources);

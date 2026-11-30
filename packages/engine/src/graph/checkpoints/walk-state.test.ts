@@ -23,11 +23,6 @@ import {
 } from "../../testing/test-support";
 import { createRunWalks } from "./walk-state";
 
-/**
- * A run's walk state as files (`walk-state.ts`), over a real engine and its
- * checkpoint tables: a run that builds, then waits at a Gate.
- */
-
 const command = (id: string, cmd: string): CommandNode => ({
 	id,
 	type: "command",
@@ -46,7 +41,6 @@ const gate: DecisionNode = {
 	decider: "typesafe",
 };
 
-/** build → gate (approve → ship). */
 const gateFlow: Flow = {
 	version: FLOW_VERSION,
 	inputs: [],
@@ -71,7 +65,6 @@ afterEach(async () => {
 	for (const s of sandboxes) await s.cleanup();
 });
 
-/** A computer with an engine, and the parts the engine gives its peers. */
 async function computer() {
 	const sandbox = await createSandbox();
 	sandboxes.push(sandbox);
@@ -103,7 +96,6 @@ async function computer() {
 	};
 }
 
-/** Starts the flow and waits until it waits at the Gate. */
 async function waitingRun(space: SpaceEngine, repoPath: string) {
 	const project = await space.addProject({ repoPath });
 	const started = await space.startRun({
@@ -117,7 +109,6 @@ async function waitingRun(space: SpaceEngine, repoPath: string) {
 	return space.getRun(started.id);
 }
 
-/** The run's checkpoint rows, in key order. */
 async function checkpointRows(sandbox: Sandbox, runId: string) {
 	const checkpoints = await sandbox.db
 		.select()
@@ -137,7 +128,6 @@ async function checkpointRows(sandbox: Sandbox, runId: string) {
 	return { checkpoints, writes };
 }
 
-/** The walks of a database the engine does not run on: an import only. */
 function walksOf(sandbox: Sandbox) {
 	const log = createRunLog(sandbox.db, {
 		walkerId: sandbox.deviceId,
@@ -170,7 +160,6 @@ describe("the walk state of a run", () => {
 			spaceId: a.sandbox.spaceId,
 			runId: detail.id,
 		});
-		// The command step wrote its command log, and the Gate its transcript.
 		expect(kinds(files)).toContainEqual(["log", build]);
 		expect(kinds(files)).toContainEqual(["transcript", open]);
 		for (const f of files.slice(0, -1)) {
@@ -183,7 +172,6 @@ describe("the walk state of a run", () => {
 		expect(snapshot.runId).toBe(detail.id);
 		expect(snapshot.checkpoints.length).toBeGreaterThan(0);
 
-		// `steps` keeps the files of those steps only.
 		const onlyBuild = await a.context.runs.exportWalk(detail.id, {
 			steps: [build],
 		});
@@ -207,12 +195,10 @@ describe("the walk state of a run", () => {
 				(f) =>
 					f.ref.kind === kind && "stepId" in f.ref && f.ref.stepId === stepId,
 			)?.stamp;
-		// The command step ended. The Gate waits: its opening has not ended.
 		expect(stampOf("log", build)).toEqual({ opening: 1, ended: true });
 		expect(stampOf("transcript", open)).toEqual({ opening: 1, ended: false });
 		expect(files.at(-1)?.stamp).toBeUndefined();
 
-		// The same stamp a reader of this Replica's log knows the step by.
 		const step = (stepId: string) => ({
 			spaceId: a.sandbox.spaceId,
 			runId: detail.id,
@@ -307,7 +293,6 @@ describe("the walk state of a run", () => {
 		expect(onB.writes).toEqual(
 			onA.writes.filter((w) => latest.has(w.checkpointId)),
 		);
-		// A second import changes nothing, and rows B has are kept.
 		await walks.importWalk(detail.id, checkpoint);
 		expect(await checkpointRows(b, detail.id)).toEqual(onB);
 		await a.space.act(detail.id, { kind: "stop" });
@@ -328,17 +313,13 @@ describe("the walk state of a run", () => {
 			`${JSON.stringify({ ...JSON.parse(own.split("\n")[0] as string), seq })}\n`;
 		const fromBefore = entry(99);
 
-		// It has entries of its own that go as far: they stay.
 		await walks.importTranscript(detail.id, gateStep, entry(1));
 		expect(await readFile(path, "utf8")).toBe(own);
-		// Not a step of the run: nothing is written.
 		await rm(path);
 		await walks.importTranscript("another-run", gateStep, fromBefore);
 		expect(existsSync(path)).toBe(false);
-		// None here: the old Walker's part is the start of its file.
 		await walks.importTranscript(detail.id, gateStep, entry(1));
 		expect(await readFile(path, "utf8")).toBe(entry(1));
-		// A copy that goes further (the run comes back): it replaces the file.
 		await walks.importTranscript(detail.id, gateStep, fromBefore);
 		expect(await readFile(path, "utf8")).toBe(fromBefore);
 		await a.space.act(detail.id, { kind: "stop" });

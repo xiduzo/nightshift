@@ -25,13 +25,6 @@ import {
 } from "./domain/offers";
 import { wireOffers } from "./wire";
 
-/**
- * This computer's own Offers: withdrawing one, and the Devices of a Space
- * as its Members see them: whose each Device is (from the Host's
- * registry, else from who offered its profiles), and the facts only a
- * Host knows of its paired Devices.
- */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -140,7 +133,6 @@ describe("withdraw", () => {
 		await expect(
 			offers.withdraw({ spaceId: "space-team", profile: "coder" }, "me"),
 		).rejects.toThrow(HostUnreachableError);
-		// No more work under it, at once.
 		expect(deviceOffers(document, (id) => id)).toEqual([]);
 		expect(order).toEqual([
 			"the Host",
@@ -226,7 +218,6 @@ describe("Offers by profile id", () => {
 			{ profile: saved.id, profileName: "maker" },
 		]);
 		await profiles.remove(saved.id);
-		// Another profile may take the name of the removed one: it is not offered.
 		await profiles.save({ ...coder, name: "maker" });
 		expect(ownOffers()).toEqual([]);
 		await document.close();
@@ -307,7 +298,6 @@ describe("spaceDevices", () => {
 			owner: "Sander",
 			online: true,
 		});
-		// A paired Device: the Host knows its owner, system and last connection.
 		expect(byId.studio).toMatchObject({
 			mine: true,
 			owner: "Sander",
@@ -315,7 +305,6 @@ describe("spaceDevices", () => {
 			lastSeenAt: 42,
 			online: true,
 		});
-		// Another Person's: known only from whom offered its profile.
 		expect(byId.laptop).toMatchObject({
 			mine: false,
 			owner: "Marieke",
@@ -350,7 +339,6 @@ describe("spaceDevices", () => {
 });
 
 describe("the Host admin offers to a person's Personal", () => {
-	/** A Person on this Host with their Personal, and a paired Device of theirs. */
 	async function person(
 		id: string,
 		name: string,
@@ -477,7 +465,6 @@ describe("the Host admin offers to a person's Personal", () => {
 	});
 
 	test("a Device that is not a Host offers to no other Person's Personal", async () => {
-		// Ada's Personal on this Replica, without a Device of hers paired here.
 		const ada = await person("ada", "Ada");
 		const { offers, document, profile } = await hostOffers();
 		await expect(

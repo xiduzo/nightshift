@@ -12,12 +12,6 @@ import { useSignedIn } from "@/features/access";
 import { ListGroup, ListRow } from "@/shared/list";
 import { askImageUrl } from "./ask-view";
 
-/**
- * The files and links of an Ask, or of one of its choices: an image of a
- * run the Host walks shows inline, a link opens in the browser, and any
- * other file shows its name. The Host serves the images with this phone's
- * session, as it does the API.
- */
 export function AskFiles({
 	attachments,
 	runId,
@@ -30,7 +24,6 @@ export function AskFiles({
 	walkedHere: boolean;
 }) {
 	const { host } = useSignedIn();
-	// The session stays in memory here, never in the kept cache.
 	const [cookie, setCookie] = useState<string | null>(null);
 	useEffect(() => {
 		let live = true;

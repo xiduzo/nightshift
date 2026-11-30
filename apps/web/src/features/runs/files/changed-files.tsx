@@ -55,11 +55,6 @@ const STATUS_LABEL: Record<ChangedFile["status"], string> = {
 	renamed: "Renamed",
 };
 
-/**
- * The files the step changed, as the AI Elements File Tree: a folder opens
- * and closes, a file opens what changed in it in a Sheet. Its agent's edits
- * and what commands changed, from the run's copy of the project.
- */
 export function ChangedFiles({
 	files,
 	title,
@@ -68,13 +63,9 @@ export function ChangedFiles({
 	omitted = 0,
 }: {
 	files: ChangedFile[];
-	/** The section's heading, with its count. */
 	title: ReactNode;
-	/** Marks the files a command changed: the step's agent edits files too. */
 	marksCommands?: boolean;
-	/** Other steps ran at the same time: the list can hold their changes. */
 	overlapped?: boolean;
-	/** How many more files changed than the list holds. */
 	omitted?: number;
 }) {
 	const tree = useMemo(() => fileTree(files), [files]);
@@ -215,12 +206,10 @@ function TreeNode({
 	);
 }
 
-/** "12 lines added, 3 removed": a file's lines over the step. */
 function linesText({ added, removed }: { added: number; removed: number }) {
 	return `${added} ${added === 1 ? "line" : "lines"} added, ${removed} removed`;
 }
 
-/** Why a file has no change to show: binary, or too long to keep. */
 function noChangeText(file: ChangedFile): string {
 	if (file.binary)
 		return "This is a binary file. Its changes do not show here.";
@@ -230,10 +219,6 @@ function noChangeText(file: ChangedFile): string {
 	return `${said} They add ${added} ${added === 1 ? "line" : "lines"} and remove ${removed}.`;
 }
 
-/**
- * What changed in one file: its whole change over the step and the
- * agent's edits one by one, as two tabs when it has both.
- */
 function FileChanges({
 	file,
 	marksCommands,
@@ -242,7 +227,6 @@ function FileChanges({
 	marksCommands: boolean;
 }) {
 	const name = file.path.split("/").at(-1) ?? file.path;
-	// The whole diff stands in for edits the tools did not tell (or there were none).
 	const wholeDiff =
 		file.diff === undefined &&
 		file.changes.length === 1 &&
@@ -298,7 +282,6 @@ function FileChanges({
 	);
 }
 
-/** Changes one after the other, numbered when there are several, with a note when the diff is cut short. */
 function EachChange({
 	changes,
 	path,
@@ -404,7 +387,6 @@ function ChangeView({
 	}
 }
 
-/** Removed and added lines, marked, and highlighted in the file's language. */
 function DiffBlock({
 	title,
 	lines,

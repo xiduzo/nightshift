@@ -16,12 +16,6 @@ import { grokBuildHarness } from "./grok-build/harness";
 import { opencodeHarness } from "./opencode/harness";
 import { HARNESS_ADAPTERS } from "./registry";
 
-/**
- * The engine asks its ports (`AgentHarness`, `Decider`), not the adapter
- * registries. Every adapter, and the fake at the same seam, must answer with
- * the values the registries hold.
- */
-
 const harnesses: Record<HarnessName, AgentHarness> = {
 	"claude-code": claudeCodeHarness(),
 	opencode: opencodeHarness(),

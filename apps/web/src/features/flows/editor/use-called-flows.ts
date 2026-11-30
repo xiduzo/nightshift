@@ -1,5 +1,3 @@
-// The flows the Subflow nodes call: open one, or make one and point the node at it.
-
 import { messageOf } from "@nightshift/client";
 import type { Flow } from "@nightshift/flows";
 import {
@@ -18,11 +16,6 @@ import type { useFlowSave } from "./saving";
 import type { EditingSession } from "./session";
 import type { useEditorData } from "./use-editor-data";
 
-/**
- * The flows the Subflow nodes call: open one, or make a new one (blank,
- * or a copy of a kit), point the node at it, and save this flow.
- * `flowsSupport` gives the node inspector all of it.
- */
 export function useCalledFlows({
 	navigate,
 	projectId,
@@ -53,8 +46,6 @@ export function useCalledFlows({
 		[navigate, projectId],
 	);
 
-	// A new called flow: write it, point the node at it, save this flow, open it.
-	// With `copy`, the new flow is a copy of that kit.
 	const createCalled = useMutation(flowMutations.save());
 	const createCalledFlow = async (
 		nodeId: string,

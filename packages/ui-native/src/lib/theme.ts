@@ -1,13 +1,3 @@
-/**
- * The theme colors as JavaScript reads them: for the navigation theme
- * (headers, the tab bar) and for any prop that takes a color, not a class.
- *
- * The same tokens as `styles/global.css`, in hex: React Native has no
- * oklch(), and only the CSS goes through Uniwind, which converts it.
- * Change a value there and here together. The `status*` colors are the
- * run status tokens (`--color-status-*`): a widget or a lock-screen
- * notification renders outside the app and takes them as props.
- */
 export const THEME = {
 	light: {
 		background: "#ffffff",

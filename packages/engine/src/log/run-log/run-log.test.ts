@@ -22,7 +22,6 @@ import { createRunLog } from "./run-log";
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
-	// The runs the tests append to: an event takes its run's Space.
 	await sandbox.db
 		.insert(project)
 		.values({ id: "p", spaceId: sandbox.spaceId, name: "p" });
@@ -44,7 +43,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** How many of the events these tests append the run state holds: its start, its ends and its edges. */
 const eventsIn = (run: RunState) =>
 	(run.started ? 1 : 0) +
 	run.ends.length +
@@ -61,7 +59,6 @@ async function fromDb(runId: string): Promise<LoggedEvent[]> {
 	return rows.map(parseEventRow);
 }
 
-/** `db`, but every select returns its rows only once `held` resolves. */
 function heldReads(db: Database, held: Promise<void>): Database {
 	const hold = (target: object): object =>
 		new Proxy(target, {
@@ -96,7 +93,6 @@ function heldReads(db: Database, held: Promise<void>): Database {
 	});
 }
 
-/** `db`, counting its selects. */
 function countedReads(db: Database) {
 	const counter = { selects: 0 };
 	const counted = new Proxy(db, {
@@ -148,9 +144,7 @@ describe("run log", () => {
 			dataDir: sandbox.dataDir,
 		});
 		await log.append(started("r1"));
-		// Kept in memory once read.
 		expect(await log.events("r1")).toHaveLength(1);
-		// A merge of Spaces rewrites the rows under the log.
 		await sandbox.db
 			.update(event)
 			.set({
@@ -197,7 +191,6 @@ describe("run log", () => {
 	});
 
 	test("an append that lands while a run's log is read is not lost", async () => {
-		// The read takes its snapshot at once but returns only when `release` runs.
 		let release = () => {};
 		const held = new Promise<void>((resolve) => {
 			release = resolve;
@@ -275,7 +268,6 @@ describe("run log", () => {
 			log.append(edge("r1", 1), { before: [projectRow("lost")] }),
 		).rejects.toThrow();
 		expect(await projectIds()).not.toContain("lost");
-		// A write after the event that fails takes the event with it.
 		await expect(
 			log.append(ended("r1"), { after: [projectRow("kept")] }),
 		).rejects.toThrow();
@@ -302,13 +294,11 @@ describe("run log", () => {
 		await log.events("c");
 		expect([...log.cached().keys()]).toEqual(["open", "a", "c"]);
 
-		// A dropped run reads from the database again.
 		await log.append(edge("b", 1));
 		expect(await log.events("b")).toEqual(await fromDb("b"));
 		expect([...log.cached().keys()]).toEqual(["open", "b"]);
 		expect(await log.events("a")).toEqual(await fromDb("a"));
 
-		// An open run that ends becomes one to drop.
 		await log.append(ended("open"));
 		await log.events("c");
 		expect(log.cached().has("open")).toBe(false);
@@ -329,7 +319,6 @@ describe("run log", () => {
 		await log.append(started("b"));
 		await log.append(ended("b"));
 
-		// Neither log is in memory: one read, and the logs are not kept.
 		expect(await log.derive(["a", "b", "none"], count)).toEqual(
 			new Map([
 				["a", 1],
@@ -363,7 +352,6 @@ describe("run log", () => {
 			return eventsIn(run);
 		};
 		const before = counter.selects;
-		// A run page opens: the run list, the Gates and the run itself at once.
 		const [listed, gates, events] = await Promise.all([
 			log.derive(["r1"], count),
 			log.derive(["r1"], count),
@@ -553,7 +541,6 @@ describe("the run state", () => {
 		const after = await log.state("r1");
 		expect(before).toEqual(kept);
 		expect(after).not.toBe(before);
-		// The same state a fold of the whole log gives.
 		expect(after).toEqual(foldRun(await log.events("r1")));
 		expect(statusOf(after)).toBe("finished");
 	});
@@ -625,7 +612,6 @@ describe("the log's doors to a run's row and files", () => {
 		expect(files.serviceLog("s1")).toBe(
 			join(sandbox.dataDir, "logs", "r1", "s1.service.log"),
 		);
-		// A row without a path, or with this computer's, reads the own file.
 		expect(files.transcriptToRead("s1", "")).toBe(own);
 		expect(files.transcriptToRead("s1", own)).toBe(own);
 	});

@@ -7,7 +7,6 @@ export type ReadDeviceCopyPorts = {
 	named: ReadonlyMap<string, string>;
 };
 
-/** The copy of one Device's document, or null when this computer has none. */
 export const readDeviceCopy =
 	(ports: ReadDeviceCopyPorts) =>
 	async (request: { deviceId: string }): Promise<DeviceCopy | null> => {

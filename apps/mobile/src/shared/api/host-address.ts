@@ -2,7 +2,6 @@ import { keptStore } from "./kept-store";
 
 const KEY = "nightshift.host-address";
 
-/** The Host address this phone connects to, if the person gave one. */
 export function loadHostAddress(): Promise<string | null> {
 	return keptStore.getItemAsync(KEY);
 }

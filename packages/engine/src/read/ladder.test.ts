@@ -5,14 +5,8 @@ import { runEvents } from "../testing/run-events";
 import { CASCADE_RUNGS, ladderOf, landingsOf, runRungs } from "./ladder";
 import { deriveSteps } from "./run-views";
 
-/**
- * Where the work landed: the climbs of a run's steps, the rung each one
- * landed on, and what it cost. Shape-only logs.
- */
-
 type Log = ReturnType<typeof runEvents>;
 
-/** A step of `nodeId` that starts on `rung` and ends with `outcome`. */
 function step(
 	l: Log,
 	stepId: string,
@@ -36,7 +30,6 @@ function step(
 	return l;
 }
 
-/** A Gate on the step, answered by a person or its deadline. */
 function answered(l: Log, stepId: string, by: "person" | "deadline"): Log {
 	l.gateOpened(stepId);
 	return l.push(
@@ -46,7 +39,6 @@ function answered(l: Log, stepId: string, by: "person" | "deadline"): Log {
 	);
 }
 
-/** An agent session on the step that cost `usd`. */
 function spent(l: Log, stepId: string, sessionId: string, usd: number): Log {
 	l.sessionStarted(stepId, sessionId);
 	return l.sessionEnded(stepId, sessionId, "finished", usd);
@@ -365,8 +357,6 @@ describe("landingsOf", () => {
 		expect(runRungs(ladder.landings)[0]).not.toHaveProperty("via");
 	});
 
-	// Inside a tier's flow each Agent lands on its own first rung: only the
-	// Subflow's climb shows that the work went up to the next tier.
 	test("a Subflow's later tier lands once, with what both tiers' flows cost", () => {
 		const l = runEvents().runStarted();
 		step(l, "c1", "sub", "call", { by: "flow", tier: 0 }, null);

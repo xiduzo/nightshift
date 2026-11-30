@@ -57,10 +57,8 @@ import {
 import { harnessMutations } from "../queries";
 import { useCliCheck } from "./cli-panel";
 
-/** `${NAME}`: a reference to a secret. */
 const ref = (name: string) => `$\{${name}}`;
 
-/** The name flows use for a custom agent: its name in lowercase, with dashes. */
 export function slugOf(label: string): string {
 	return label
 		.toLowerCase()
@@ -71,19 +69,16 @@ export function slugOf(label: string): string {
 		.replace(/-+$/, "");
 }
 
-/** `goose acp` → `goose`, `["acp"]`. Quotes keep spaces in one part. */
 export function splitCommand(line: string): string[] {
 	return [...line.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map(
 		(m) => m[1] ?? m[2] ?? m[3] ?? "",
 	);
 }
 
-/** The command line as the person typed it, with quotes where a part has spaces. */
 export function joinCommand(parts: readonly string[]): string {
 	return parts.map((p) => (/\s/.test(p) || p === "" ? `"${p}"` : p)).join(" ");
 }
 
-/** "Add a custom agent", or edit one: its name, its command, its environment. */
 export function CustomAgentDialog({
 	open,
 	onOpenChange,
@@ -93,9 +88,7 @@ export function CustomAgentDialog({
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	/** The agent to edit; null to add one. */
 	agent: CustomAgent | null;
-	/** The slugs in use. */
 	taken: string[];
 	onSaved: (slug: string) => void;
 }) {
@@ -255,7 +248,6 @@ function CustomAgentForm({
 	);
 }
 
-/** A custom agent on the Agents page: its command, its check, its profiles. */
 export function CustomAgentDetail({
 	harness,
 	agent,

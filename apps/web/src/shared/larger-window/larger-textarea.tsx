@@ -10,13 +10,6 @@ import {
 } from "./larger-window";
 import { useLargerWindow } from "./use-larger-window";
 
-/**
- * A shadcn Textarea that opens in a larger window to edit, from a button
- * in its corner. The window edits the same value as you type, and Done or
- * Escape closes it. With a `language` or `marks` it is a `CodeTextarea`,
- * highlighted the same in both places. A disabled field does not open. A
- * read-only one opens to read.
- */
 export function LargerTextarea({
 	title,
 	language,
@@ -25,11 +18,8 @@ export function LargerTextarea({
 	...props
 }: Omit<ComponentProps<typeof Textarea>, "value" | "ref"> & {
 	value: string;
-	/** The field's label: the title of the larger window. */
 	title: ReactNode;
-	/** The code in the field, such as `json`, to highlight. */
 	language?: string;
-	/** A global pattern; each match gets a background. */
 	marks?: RegExp;
 }) {
 	const larger = useLargerWindow();
@@ -56,7 +46,6 @@ export function LargerTextarea({
 					)}
 				</div>
 			)}
-			{/* The same field, larger. Only one of the two is on the page. */}
 			<LargerWindow
 				open={larger.open}
 				onOpenChange={larger.show}

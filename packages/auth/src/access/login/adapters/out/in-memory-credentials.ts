@@ -1,22 +1,15 @@
 import type { Credentials } from "../../application/ports";
 
-/** A Person as the in-memory `Credentials` keeps them. */
 export type CredentialRecord = {
 	id: string;
 	email: string;
 	name: string;
 	emailVerified: boolean;
 	twoFactorEnabled: boolean;
-	/** The password, kept as it came: a twin hashes nothing. */
 	password: string | null;
-	/** The Person has a second factor (an authenticator and backup codes). */
 	secondFactor: boolean;
 };
 
-/**
- * `Credentials` in memory. A test adds a Person (`add`) where the real
- * adapter would find one, and reads `records` after a call.
- */
 export function inMemoryCredentials() {
 	const records = new Map<string, CredentialRecord>();
 	const known = (personId: string) => {
@@ -26,9 +19,7 @@ export function inMemoryCredentials() {
 	};
 	const twin = {
 		records,
-		/** Every call, in order: the method's name and the Person. */
 		calls: [] as { method: keyof Credentials; personId: string }[],
-		/** Adds a Person, as the real adapter would find them. */
 		add(
 			person: Pick<CredentialRecord, "id" | "email"> &
 				Partial<CredentialRecord>,

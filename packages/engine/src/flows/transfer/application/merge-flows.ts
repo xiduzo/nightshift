@@ -6,13 +6,6 @@ export type MergeFlowsPorts = {
 	clock: Clock;
 };
 
-/**
- * Merges the flows of the Project `source`, their revisions and its
- * schedules into the flows of `destination`, now: both keep every flow
- * and every revision. Runs again safely. Returns what it renamed. A
- * Project that moved already merges too: it names documents, not
- * Projects of this Replica.
- */
 export const mergeFlows =
 	(ports: MergeFlowsPorts) =>
 	(request: {

@@ -6,11 +6,6 @@ import { currentSettings, settingsView } from "../../domain/setting-fields";
 import type { SettingsStore } from "../../wire";
 import { inMemorySavedSettings } from "./in-memory-saved-settings";
 
-/**
- * The settings over in-memory adapters: the real use case behind the store,
- * with the values a test saved before and no environment. Test code:
- * production code never imports this file.
- */
 export function inMemorySettings(
 	initial: Partial<Record<SettingKey, unknown>> = {},
 ) {

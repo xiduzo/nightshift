@@ -6,12 +6,6 @@ import { inMemoryDeviceFit } from "../adapters/out/in-memory-neighbours";
 import type { PlacedDevice, PlanDevices } from "./plan-nodes";
 import { planNodes } from "./plan-nodes";
 
-/**
- * The plan of a run over the twin of the fit check: the use case binds the
- * node walk to the flows of the run and the words of a move. The node
- * walk itself is tested over real Devices beside the slice (`run-plan.test.ts`).
- */
-
 const flow = (nodes: FlowNode[]): Flow =>
 	({
 		version: FLOW_VERSION,

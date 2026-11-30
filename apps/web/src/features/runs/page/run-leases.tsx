@@ -32,10 +32,6 @@ import { runMutations } from "../queries";
 
 type RunLease = RunDetail["leases"][number];
 
-/**
- * The leases of a run (ADR 7): those it holds, and the one it waits for.
- * A person can let go of a lease the run holds, so another run takes it.
- */
 export function RunLeases({ run }: { run: RunDetail }) {
 	const [releasing, setReleasing] = useState<string | null>(null);
 	const runActed = useRunActed({ orpc });

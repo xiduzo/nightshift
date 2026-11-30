@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { inMemoryRecoveryPorts } from "../adapters/out/in-memory-neighbours";
 import { stopRunForNightShift } from "./stop-run-for-night-shift";
 
-/** Night Shift's own stop of a run, on in-memory adapters. */
-
 describe("stopRunForNightShift", () => {
 	test("stops the run in a Turn, by the daemon, not by a person", async () => {
 		const ports = inMemoryRecoveryPorts();

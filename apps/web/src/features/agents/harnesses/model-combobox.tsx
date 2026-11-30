@@ -14,10 +14,6 @@ import type { HarnessRowName } from "@/shared/api";
 import { harnessInfo, useCustomAgents } from "../catalog";
 import { harnessQueries } from "../queries";
 
-/**
- * The models a harness offers: its adapter's list, plus what the CLI lists
- * itself (`opencode models`). Asked once per harness and kept a while.
- */
 export function useHarnessModels(harness: HarnessRowName) {
 	const query = useQuery({
 		...harnessQueries.models(harness),
@@ -26,16 +22,10 @@ export function useHarnessModels(harness: HarnessRowName) {
 	});
 	return {
 		...query,
-		/** The adapter's suggestions until the daemon answers. */
 		models: query.data?.models ?? [...harnessInfo(harness).models],
 	};
 }
 
-/**
- * A model id with autocomplete. Opening it shows every model the harness
- * offers; typing filters them. Any other id is fine too: the harness takes
- * whatever its CLI knows.
- */
 export function ModelCombobox({
 	id,
 	harness,
@@ -55,7 +45,6 @@ export function ModelCombobox({
 }) {
 	const { models } = useHarnessModels(harness);
 	const customAgents = useCustomAgents();
-	// The whole list on open; filter only once the person types.
 	const [typed, setTyped] = useState(false);
 	const query = value.trim().toLowerCase();
 	const shown = typed
@@ -106,13 +95,11 @@ export function ModelCombobox({
 	);
 }
 
-/** Where the model list came from, and a way to ask again. */
 export function ModelSourceHint({
 	harness,
 	listing,
 }: {
 	harness: HarnessRowName;
-	/** The CLI's listing command, if it has one. */
 	listing: string | null;
 }) {
 	const query = useHarnessModels(harness);

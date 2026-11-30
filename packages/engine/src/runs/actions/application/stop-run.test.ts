@@ -12,9 +12,6 @@ import {
 } from "../adapters/out/in-memory-neighbours";
 import { stopRun } from "./stop-run";
 
-/** A stop, on in-memory adapters. */
-
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,
@@ -46,7 +43,6 @@ describe("a stop of a run this computer walks", () => {
 		expect(ports.facts.changes).toEqual(["run-1"]);
 		expect(ports.turns.taken).toEqual([]);
 
-		// The log says so already: nothing more.
 		ports.put(
 			{ id: "run-1" },
 			stateOf({ status: "running", stopAfterStep: true }),

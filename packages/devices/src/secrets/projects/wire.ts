@@ -31,44 +31,23 @@ import { takeKeptSpaceSecret } from "./application/take-kept-space-secret";
 import { takeProjectSecret } from "./application/take-project-secret";
 import { takeSpaceSecret } from "./application/take-space-secret";
 
-/**
- * The wiring of the Project and Space secrets: it binds each use case to
- * its ports. It builds no adapter of its own.
- */
-
-/** What the composition gives the Project and Space secrets. */
 export type ProjectsDeps = {
 	store: ProjectSecretStore;
 	spaceStore: SpaceSecretStore;
 	calls: HostCalls;
-	/** Where the engine has a Project (a removed one too) and a run. */
 	places: EnginePlaces;
-	/** The Host that keeps a Space, or null for one this computer keeps. */
 	spaces: KeeperSpaces;
 	members: Members;
 	rules: RoleRules;
-	/** The calls of runs this Host walks or relays, to the Devices they are placed on. */
 	work: PlacedSteps;
 	offers: SpaceOffers;
-	/** The Person who owns this computer: the only one who acts through its key. */
 	ownerId: string;
-	/** How long one call of a Host may take. Default: `PERSONAL_DEADLINE_MS`. */
 	deadlineMs?: number;
 };
 
 type ProjectRef = { spaceId: string; projectId: string };
 type StepRun = ProjectRef & { runId: string };
 
-/**
- * This computer as the Host that keeps a Space, as a paired Device asks
- * it for the secrets of the Space's Projects (ADR 13, decisions 2, 3
- * and 6). The Host admitted the Caller before the call reached here
- * (`Devices.admit`). Every call checks, from this Host's own records,
- * that it keeps the Space, and that the Project is in it. `list`: the
- * Caller's Person is a Member of the Space. `set`, `remove`, `take`:
- * their role there saves Flows. `values`: the step runs on the Caller's
- * Device now, for a Member or a Device that offers profiles to the Space.
- */
 export type ProjectSecretsHost = {
 	list(caller: Caller, input: ProjectRef): Promise<ProjectSecretName[]>;
 	values(
@@ -84,7 +63,6 @@ export type ProjectSecretsHost = {
 		caller: Caller,
 		input: ProjectRef & { name: string },
 	): Promise<string | null>;
-	/** A Space's secrets (ADR 18): the same rules, for every project of the Space. */
 	space: {
 		list(
 			caller: Caller,
@@ -105,13 +83,6 @@ export type ProjectSecretsHost = {
 	};
 };
 
-/**
- * The Project and Space secrets, both halves. `device` is the engine's
- * `ProjectSecrets` port (ADR 13): per call, by the Project's Space, at
- * the Host that keeps it, or here for a Space this computer keeps. A
- * Host that cannot be reached, or does not answer in time, throws
- * `HostUnreachableError`: a step then reads the secret as missing.
- */
 export type Projects = { host: ProjectSecretsHost; device: ProjectSecrets };
 
 export function wireProjects(deps: ProjectsDeps): Projects {

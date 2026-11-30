@@ -8,7 +8,6 @@ export type ReadStepTranscriptPorts = {
 	openRun: Access["openRun"];
 };
 
-/** Which step of which run, and the signal that ends the read with what came. */
 export type ReadStepTranscript = {
 	runId: string;
 	spaceId?: string;
@@ -16,11 +15,6 @@ export type ReadStepTranscript = {
 	signal: AbortSignal;
 };
 
-/**
- * One step's transcript as Night Shift saved it, for the actor: all of it
- * once the step ended, what this computer keeps so far while it runs. A
- * run they may not see is not found.
- */
 export const readStepTranscript =
 	(ports: ReadStepTranscriptPorts) =>
 	async (

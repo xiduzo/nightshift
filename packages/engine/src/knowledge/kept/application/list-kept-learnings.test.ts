@@ -3,10 +3,7 @@ import { noteId } from "../../../contract";
 import { keptPorts, PROJECT_FLOWS } from "../test-support";
 import { listKeptLearnings } from "./list-kept-learnings";
 
-/** The use case listKeptLearnings, on in-memory adapters and the real log of the notes the steps got. */
-
 const DAY = 24 * 60 * 60 * 1000;
-/** 2023-11-14T22:13:20Z. */
 const NOW = 1_700_000_000_000;
 
 async function setup(files: Record<string, string>) {
@@ -74,7 +71,6 @@ describe("listKeptLearnings", () => {
 			});
 		await given(40, "s0", [bun]);
 		await given(5, "s1", [bun]);
-		// Two sessions of one step are one step.
 		await given(4, "s1", [bun]);
 		await given(2, "s2", [bun, noteId("Ask first.")]);
 		await log.given({ projectId: "p2", at: NOW - DAY, notes: [bun] });
@@ -97,14 +93,11 @@ describe("listKeptLearnings", () => {
 
 	test("says the doubt about a note: stranded, left out or unused", async () => {
 		const { list, log } = await setup({
-			// The project has no flow "old-name".
 			"learnings/accepted/flows/old-name/run-1.md": "- Stranded.\n",
 			"learnings/accepted/told-ada.md":
 				"- Left out.\n  Told by Ada on 2023-11-01.\n",
-			// No day: as old as its file, 50 days.
 			"learnings/accepted/flows/nightly/run-0.md": "- Unused.\n",
 		});
-		// A step of another flow got notes, and never "Left out.".
 		await log.given({
 			projectId: "p1",
 			at: NOW - DAY,

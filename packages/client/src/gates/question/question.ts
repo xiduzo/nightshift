@@ -1,30 +1,19 @@
 import { extractGateLinks, type GateLink } from "./links";
 
-/** One labelled piece of what a Gate shows below its question. */
 export type ContextItem = {
 	label: string | null;
 	kind: "text" | "code";
-	/** The fence's language, for code. */
 	language?: string;
 	value: string;
 };
 
 const FENCE = /```([\w+-]*)[^\n]*\n([\s\S]*?)(?:\n```|$)/g;
-/** A line that is only a label: `Diff:`, `Plan summary:`. */
 const LABEL_LINE = /^([^\n:]{1,48}):\s*$/;
-/** A label and a JSON value on one line: `Result: {"ok": true}`. */
 const LABELLED_JSON = /^([^\n:{["]{1,48}):\s*([[{].*)$/;
-/** Where JSON may open inside prose: `[{`, `["`, `[[` or `{"`. */
 const JSON_START = /\[(?=\s*[{"[])|\{(?=\s*")/g;
-/** The `Label:` that ends the text before a value: `… Open findings:`. */
 const TRAILING_LABEL = /(?:^|[.!?:]\s+)([^\n:.!?]{1,48}):\s*$/;
-/** JSON shorter than this stays in its sentence. */
 const INLINE_JSON = 60;
 
-/**
- * A JSON object or array, pretty-printed, or null for anything else. A
- * template puts an object in a question as JSON on one line.
- */
 function prettyJson(text: string): string | null {
 	const trimmed = text.trim();
 	if (!/^[[{]/.test(trimmed)) return null;
@@ -35,7 +24,6 @@ function prettyJson(text: string): string | null {
 	}
 }
 
-/** The end (exclusive) of the bracketed span that opens at `start`, or -1. */
 function bracketEnd(text: string, start: number): number {
 	let depth = 0;
 	let inString = false;
@@ -54,11 +42,6 @@ function bracketEnd(text: string, start: number): number {
 	return -1;
 }
 
-/**
- * A paragraph of prose with long JSON inside it, as text and `json` code
- * items in order. A template that puts an object in a sentence writes it
- * as JSON on one line. The `Label:` right before the JSON names it.
- */
 function splitJson(paragraph: string): ContextItem[] {
 	const items: ContextItem[] = [];
 	let rest = paragraph;
@@ -94,15 +77,6 @@ function splitJson(paragraph: string): ContextItem[] {
 	return items;
 }
 
-/**
- * Splits a rendered question into the question itself (its first paragraph)
- * and the context after it. The context is Markdown. Fenced code becomes a
- * code item; a paragraph that opens with a `Label:` line becomes a labelled
- * item; paragraphs without a label stay together, so a list or a heading
- * keeps its text. JSON, fenced or not, becomes a pretty-printed `json` code
- * item, also long JSON inside a sentence. Display only: the flow's text is
- * not changed.
- */
 export function parseGateQuestion(question: string): {
 	headline: string;
 	context: ContextItem[];
@@ -112,7 +86,6 @@ export function parseGateQuestion(question: string): {
 		for (const paragraph of text.split(/\n\s*\n/)) {
 			const trimmed = paragraph.trim();
 			if (trimmed === "") continue;
-			// The headline stays whole.
 			if (blocks.length === 0) {
 				blocks.push({ label: null, kind: "text", value: trimmed });
 			} else {
@@ -145,7 +118,6 @@ export function parseGateQuestion(question: string): {
 	const context: ContextItem[] = [];
 	for (const block of blocks.slice(1)) {
 		if (block.kind === "code") {
-			// "Diff:" right above a fence names the fence.
 			const previous = context.at(-1);
 			const above =
 				block.label === null && previous?.kind === "text"
@@ -176,7 +148,6 @@ export function parseGateQuestion(question: string): {
 			context.push({ label, kind: "text", value });
 			continue;
 		}
-		// A paragraph without a label goes on the Markdown before it.
 		const previous = context.at(-1);
 		if (
 			previous?.kind === "text" &&
@@ -195,10 +166,6 @@ export function parseGateQuestion(question: string): {
 	return { headline: first.value, context };
 }
 
-/**
- * Takes a `Label:` last line off a text item and returns the label. The
- * item's value is "" when the label was all it held.
- */
 function takeLastLabel(item: ContextItem): string | null {
 	const lines = item.value.split("\n");
 	const label = LABEL_LINE.exec(lines.at(-1) ?? "")?.[1] ?? null;
@@ -209,14 +176,8 @@ function takeLastLabel(item: ContextItem): string | null {
 	return label;
 }
 
-/** A line that starts a Markdown block of its own: a list item, a heading. */
 const BLOCK_LINE = /^\s*(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|>|\||```|~~~)/;
 
-/**
- * A flow writes one fact per line ("Approver: …", then "Builder: …").
- * Markdown joins such lines into one. A hard break (two spaces) keeps
- * each on its own line. Lists, headings and tables keep their Markdown.
- */
 function keepLineBreaks(text: string): string {
 	const lines = text.split("\n");
 	return lines
@@ -242,10 +203,6 @@ function labelOnly(item: ContextItem): string | null {
 	return LABEL_LINE.exec(item.value)?.[1] ?? null;
 }
 
-/**
- * What a Gate shows: the question itself, the context below it, and the
- * links to check before answering.
- */
 export function gateParts(question: string): {
 	headline: string;
 	context: ContextItem[];

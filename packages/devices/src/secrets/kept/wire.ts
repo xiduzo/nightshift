@@ -9,26 +9,15 @@ import type {
 	SpaceSecretStore,
 } from "./application/ports";
 
-/**
- * The wiring of the kept secrets: the one place that builds the cipher
- * of this computer's secrets key and the three stores it seals with.
- */
-
-/** What the package gives the kept secrets. */
 export type KeptDeps = {
 	db: Database;
-	/** This computer's secrets key (`NIGHTSHIFT_SECRETS_KEY`, else the data folder's). */
 	secretsKey: string;
 	now?: () => number;
 };
 
-/** The stores of the secrets this computer keeps, sealed at rest. */
 export type Kept = {
-	/** The Personal secrets: as a Home Host, and its owner's without one. */
 	personal: PersonalSecretStore;
-	/** The Project secrets: of the Spaces it keeps, as their Host or without one. */
 	projects: ProjectSecretStore;
-	/** The Space secrets: of the Spaces it keeps, as their Host or without one. */
 	spaces: SpaceSecretStore;
 };
 

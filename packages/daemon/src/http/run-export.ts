@@ -9,21 +9,11 @@ import { exportRun, type RunBundleSummary } from "@nightshift/engine";
 import type { ConnectionStore } from "@nightshift/engine/settings";
 import { and, eq } from "drizzle-orm";
 
-/**
- * `GET /api/runs/:id/export`: the run of the Space `spaceId` as one SQLite
- * file, a run bundle (a run of another Space is not found). The
- * file goes to a new temp directory, streams out, and the directory is
- * removed when the stream closes, also when the client goes away. The
- * values of saved secrets and connection variables are taken out, and
- * the run's Project secrets that this computer keeps (ADR 13).
- */
 export async function runExportResponse(
 	deps: {
 		db: Database;
-		/** This computer's data folder, where the steps' transcripts are. */
 		dataDir: string;
 		connections: Pick<ConnectionStore, "exportValues">;
-		/** Where the temp directory goes. The OS temp directory by default. */
 		tmpDir?: string;
 	},
 	runId: string,
@@ -74,7 +64,6 @@ export async function runExportResponse(
 	}
 }
 
-/** `<flow-or-title-slug>-<short id>.nightshift.sqlite` */
 export function bundleFileName(
 	run: Pick<RunBundleSummary, "runId" | "title" | "flowName">,
 ): string {

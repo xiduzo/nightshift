@@ -12,9 +12,6 @@ import {
 	walksThere,
 } from "./move-rules";
 
-/** The rules of a move of a run's walk, past its status. */
-
-/** What a rule throws, or null. */
 function refusalOf(rule: () => void): RunRefusal | null {
 	try {
 		rule();

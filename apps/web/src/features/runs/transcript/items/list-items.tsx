@@ -1,4 +1,3 @@
-/** The items of a Call that runs once per item: the list it read, and each element's start and end. */
 import {
 	Item,
 	ItemActions,

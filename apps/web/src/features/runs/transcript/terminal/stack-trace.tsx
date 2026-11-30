@@ -1,9 +1,3 @@
-/**
- * An error and where it happened, as the Stack Trace pattern of AI Elements:
- * the error as a line, and under it the full message and the frames. The
- * frames of libraries and the runtime fold behind "Show N more frames", so
- * the frames you can fix come first.
- */
 import type { StackFrame, StackTrace } from "@nightshift/client";
 import { Button } from "@nightshift/ui/components/button";
 import {
@@ -19,7 +13,6 @@ import { cn } from "@nightshift/ui/lib/utils";
 import { CircleXIcon } from "lucide-react";
 import { useState } from "react";
 
-/** "TypeError: Cannot read …": the type and the first line of the message. */
 function errorLine(error: StackTrace["error"]): string {
 	const first = error.message.split("\n")[0] ?? "";
 	if (!error.type) return first;
@@ -43,7 +36,6 @@ export function StackTraceView({ trace }: { trace: StackTrace }) {
 						<ErrorText error={trace.error} />
 						<StackFrames frames={trace.frames} />
 						{trace.causes?.map((cause, index) => (
-							// Causes never reorder, so the index is stable.
 							<div key={index} className="flex flex-col gap-2">
 								<p className="text-muted-foreground">Caused by</p>
 								<ErrorText error={cause.error} />
@@ -57,7 +49,6 @@ export function StackTraceView({ trace }: { trace: StackTrace }) {
 	);
 }
 
-/** The whole error again: the title cuts it. */
 function ErrorText({ error }: { error: StackTrace["error"] }) {
 	const text = error.type
 		? `${error.type}${error.message ? `: ${error.message}` : ""}`
@@ -67,7 +58,6 @@ function ErrorText({ error }: { error: StackTrace["error"] }) {
 	) : null;
 }
 
-/** Frames in a row that are all yours, or all of libraries and the runtime. */
 type FrameRun = { internal: boolean; frames: StackFrame[]; start: number };
 
 function runsOf(frames: StackFrame[]): FrameRun[] {
@@ -80,10 +70,6 @@ function runsOf(frames: StackFrame[]): FrameRun[] {
 	return runs;
 }
 
-/**
- * The frames, innermost first. Your frames stand out; the frames of
- * libraries and the runtime fold, unless there are no others.
- */
 export function StackFrames({ frames }: { frames: StackFrame[] }) {
 	if (frames.length === 0) return null;
 	const fold = frames.some((frame) => !frame.internal);
@@ -105,10 +91,7 @@ export function StackFrames({ frames }: { frames: StackFrame[] }) {
 function FoldedFrames({ frames }: { frames: StackFrame[] }) {
 	const [open, setOpen] = useState(false);
 	if (open)
-		return frames.map((frame, index) => (
-			// Frames never reorder, so the index is stable.
-			<FrameRow key={index} frame={frame} />
-		));
+		return frames.map((frame, index) => <FrameRow key={index} frame={frame} />);
 	return (
 		<li>
 			<Button
@@ -123,7 +106,6 @@ function FoldedFrames({ frames }: { frames: StackFrame[] }) {
 	);
 }
 
-/** `getUser  src/users.ts:12:23`: the function, then where it is. */
 function FrameRow({ frame }: { frame: StackFrame }) {
 	const place = frame.file
 		? `${frame.file}${frame.line === undefined ? "" : `:${frame.line}`}${frame.column === undefined ? "" : `:${frame.column}`}`

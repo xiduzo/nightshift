@@ -34,10 +34,6 @@ import { toast } from "sonner";
 import { projectQueries } from "@/features/projects";
 import { flowMutations, flowQueries } from "../queries";
 
-/**
- * Copies a flow into another project of the Space. The flows it calls stay
- * here: the copy shows them as errors until that project has them too.
- */
 export function CopyFlowDialog({
 	open,
 	onOpenChange,
@@ -49,7 +45,6 @@ export function CopyFlowDialog({
 	onOpenChange: (open: boolean) => void;
 	projectId: string;
 	name: string;
-	/** The draft has changes that are not saved: the copy is of the saved flow. */
 	dirty: boolean;
 }) {
 	return (
@@ -92,7 +87,6 @@ function CopyFlowForm({
 		enabled: targetId !== null,
 	});
 	const taken = new Set(targetFlows.data?.map((flow) => flow.name) ?? []);
-	// Until the person types a name: the flow's own, or the first free one there.
 	const [typed, setTyped] = useState<string | null>(null);
 	const copyName = typed ?? suffixedName(name, taken);
 	const trimmed = copyName.trim();

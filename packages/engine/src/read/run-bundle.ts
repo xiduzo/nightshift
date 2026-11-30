@@ -19,37 +19,21 @@ import {
 } from "drizzle-orm/sqlite-core";
 import { runFiles, type TranscriptEntry } from "../log";
 
-/**
- * A run bundle is one run in its own small SQLite file: the run, its
- * project and the project's Clones (its folders), its steps, sessions and events, and the lines of
- * its transcripts. The tables keep the names and columns of the daemon's
- * database, so a query of the live log reads a bundle too. Nothing from settings, connections or secrets goes in.
- *
- * Call steps belong to the run that calls them (their
- * scope names the calling step), so the run's own rows hold all of it.
- */
-
-/** The format of the file. */
 const RUN_BUNDLE_FORMAT_VERSION = 10;
 
-/** What stands in for a secret value that a bundle leaves out. */
 const MASK = "•••";
 
-/** One line of a step's transcript file, as written. */
 export const transcript = sqliteTable(
 	"transcript",
 	{
 		stepId: text("step_id").notNull(),
-		/** 1 for the first line of the file. */
 		lineNo: integer("line_no").notNull(),
-		/** The entry's `seq`: orders lines over all steps of the run. */
 		seq: integer("seq").notNull(),
 		json: text("json").notNull(),
 	},
 	(table) => [primaryKey({ columns: [table.stepId, table.lineNo] })],
 );
 
-/** Facts about the bundle itself. `value` is JSON-encoded. */
 export const bundle = sqliteTable("bundle", {
 	key: text("key").primaryKey(),
 	value: text("value").notNull(),
@@ -58,7 +42,6 @@ export const bundle = sqliteTable("bundle", {
 const createdAt =
 	"`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL";
 
-/** The live schema's columns, without foreign keys: a bundle is never written again. */
 const DDL = [
 	"CREATE TABLE `bundle` (`key` text PRIMARY KEY, `value` text NOT NULL)",
 	`CREATE TABLE \`project\` (\`id\` text PRIMARY KEY, \`space_id\` text NOT NULL, \`name\` text NOT NULL, \`remote\` text, \`folder\` integer DEFAULT true NOT NULL, ${createdAt}, \`removed_at\` integer)`,
@@ -78,15 +61,8 @@ export type RunBundleSummary = {
 	missingTranscripts: string[];
 };
 
-/**
- * Writes the run `runId` of the Space `spaceId` to a new SQLite file at
- * `path`. Every value in `redact` (4 characters or more) becomes `•••` in
- * the copied texts: transcripts, event payloads, prompts, the flow and the
- * title. Returns null when the Space has no such run.
- */
 export async function exportRun(options: {
 	db: Database;
-	/** This computer's data folder, where the steps' transcripts are (`runFiles`). */
 	dataDir: string;
 	runId: string;
 	spaceId: string;
@@ -200,15 +176,10 @@ export async function exportRun(options: {
 	}
 }
 
-/** Rows in slices: SQLite takes at most 32766 bound values per statement. */
 function* chunks<T>(rows: readonly T[], size = 500): Generator<T[]> {
 	for (let i = 0; i < rows.length; i += size) yield rows.slice(i, i + size);
 }
 
-/**
- * The parsed lines of a transcript file with their line numbers. Null when
- * the file is missing. A line that does not parse (a torn write) is left out.
- */
 async function readTranscriptLines(
 	path: string,
 ): Promise<{ lineNo: number; seq: number; json: string }[] | null> {
@@ -227,9 +198,7 @@ async function readTranscriptLines(
 			if (typeof entry.seq === "number") {
 				lines.push({ lineNo: index + 1, seq: entry.seq, json: line });
 			}
-		} catch {
-			// Skip a torn line.
-		}
+		} catch {}
 	}
 	return lines;
 }
@@ -245,16 +214,10 @@ async function lastMigration(db: Database): Promise<string | null> {
 	}
 }
 
-/**
- * Takes secret values out of texts. A JSON text is parsed and only its
- * strings change, so the result still parses; the text stays byte for
- * byte the same when no value occurs in it.
- */
 function redactor(values: readonly string[]) {
 	const secrets = [...new Set(values)]
 		.filter((v) => v.length >= 4)
 		.sort((a, b) => b.length - a.length);
-	// A value inside a JSON string appears escaped.
 	const escaped = secrets.map((v) => JSON.stringify(v).slice(1, -1));
 	let count = 0;
 

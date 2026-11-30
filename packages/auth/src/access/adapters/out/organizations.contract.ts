@@ -2,17 +2,13 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { Refusal } from "@nightshift/refusal";
 import type { Organizations } from "../../application/ports";
 
-/** One adapter of `Organizations` to test. */
 export type OrganizationsUnderTest = {
 	organizations: Organizations;
-	/** A new Person (email `<name in lower case>@example.com`), signed in: the headers of their session. */
 	signUp(name: string): Promise<{ personId: string; headers: Headers }>;
-	/** The id of the Person's membership of the Space, or null. */
 	memberIdOf(spaceId: string, personId: string): Promise<string | null>;
 	close(): Promise<void>;
 };
 
-/** What `work` refuses with: its kind and its words. */
 async function refusalOf(work: Promise<unknown>) {
 	const error = await work.then(
 		() => null,
@@ -23,11 +19,6 @@ async function refusalOf(work: Promise<unknown>) {
 	return { kind, message };
 }
 
-/**
- * What every adapter of `Organizations` does.
- * `organizations.contract.test.ts` runs it on the in-memory adapter and
- * on the real one.
- */
 export function organizationsContract(
 	name: string,
 	make: () => Promise<OrganizationsUnderTest>,

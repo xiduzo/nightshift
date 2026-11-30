@@ -1,11 +1,5 @@
-/** The hint under a Gate's "Can be answered from the lock screen" switch. */
 import type { DecisionNode } from "@nightshift/flows";
 
-/**
- * What the phone does with this Gate's notification. The buttons always
- * say Approve and Reject: Approve picks the first option and Reject the
- * second, so a lock-screen Gate needs exactly two options.
- */
 export function lockScreenHint(
 	node: Pick<DecisionNode, "lockScreen" | "options">,
 ): string {

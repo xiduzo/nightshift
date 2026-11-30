@@ -6,18 +6,10 @@ import { Pressable, View } from "react-native";
 
 import type { AccessoryBarProps } from "./tabs";
 
-/** A tap on what waits opens Needs you. */
 function openNeeds() {
 	router.navigate("/");
 }
 
-/**
- * The bar above the tabs on iOS 26: the tab bar accessory (the slot of
- * the mini player in Music), drawn in Liquid Glass by the system. What
- * waits, the option you chose in its flow color, and Send. While you
- * scroll iOS makes it small next to the tabs: then it shows only the
- * count. Android has its own file (`accessory-bar.android.tsx`).
- */
 export function AccessoryBar({
 	caption,
 	label,
@@ -67,7 +59,6 @@ export function AccessoryBar({
 					size="sm"
 					disabled={action.disabled}
 					className="rounded-full"
-					// A color fills the button: its text stays primary-foreground.
 					style={color ? { backgroundColor: color } : undefined}
 					onPress={action.onPress}
 				>

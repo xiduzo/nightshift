@@ -9,11 +9,6 @@ export type ListKeptValuesPorts = {
 	kept: Pick<KeptValues, "list">;
 };
 
-/**
- * The values the kept variables of a flow of a project of the Space carry
- * from one run to the next on this computer.
- * A Member of the Space may, whatever the role (`access.openSpace`).
- */
 export const listKeptValues =
 	(ports: ListKeptValuesPorts) =>
 	async (

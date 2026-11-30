@@ -1,8 +1,3 @@
-/**
- * The syntax trees the file rules read (H6, H7), and what they ask of one:
- * its exported functions, its value imports and its calls of `expect`.
- */
-
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
@@ -10,11 +5,9 @@ import ts from "@typescript/typescript6";
 
 import { resolveFile } from "../verticals/resolve";
 
-/** `answer-gate` is `answerGate`. */
 export const camel = (name: string): string =>
 	name.replace(/-([a-z0-9])/g, (_, letter: string) => letter.toUpperCase());
 
-/** `ScheduleStore` is `schedule-store`, `HTTPClient` is `http-client`. */
 export const kebab = (name: string): string =>
 	name
 		.replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2")
@@ -23,7 +16,6 @@ export const kebab = (name: string): string =>
 
 const trees = new Map<string, ts.SourceFile>();
 
-/** The syntax tree of a file, parsed once. */
 export function treeOf(path: string): ts.SourceFile {
 	const known = trees.get(path);
 	if (known) return known;
@@ -33,13 +25,11 @@ export function treeOf(path: string): ts.SourceFile {
 	return tree;
 }
 
-/** Calls `visit` on `node` and on everything below it. */
 export function eachNode(node: ts.Node, visit: (node: ts.Node) => void): void {
 	visit(node);
 	ts.forEachChild(node, (child) => eachNode(child, visit));
 }
 
-/** `value`, without what changes no value: parentheses, `as`, `satisfies`, `!` and `await`. */
 export function unwrapped(value: ts.Expression): ts.Expression {
 	let inner = value;
 	while (
@@ -53,7 +43,6 @@ export function unwrapped(value: ts.Expression): ts.Expression {
 	return inner;
 }
 
-/** A function with a body: a declaration, an arrow function or a function expression. */
 export type FunctionNode =
 	| ts.FunctionDeclaration
 	| ts.FunctionExpression
@@ -68,10 +57,6 @@ export const asFunction = (
 		: undefined;
 };
 
-/**
- * The functions a file exports, by name: a function declaration, or a
- * constant whose value is an arrow function or a function expression.
- */
 export function exportedFunctions(path: string): Map<string, FunctionNode> {
 	const exported = (node: ts.HasModifiers) =>
 		(ts.getModifiers(node) ?? []).some(
@@ -92,7 +77,6 @@ export function exportedFunctions(path: string): Map<string, FunctionNode> {
 	return found;
 }
 
-/** The files of which `path` imports a value, by a relative path. A type-only import does not count. */
 export function valueImports(path: string): string[] {
 	return treeOf(path).statements.flatMap((statement) => {
 		if (
@@ -117,7 +101,6 @@ export function valueImports(path: string): string[] {
 	});
 }
 
-/** The first argument of each call of `expect` in a file, in order. */
 export function expected(path: string): (ts.Expression | undefined)[] {
 	const found: (ts.Expression | undefined)[] = [];
 	eachNode(treeOf(path), (node) => {

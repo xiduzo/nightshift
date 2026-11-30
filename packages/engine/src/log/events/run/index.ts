@@ -1,5 +1,3 @@
-/** The events of a run, and the words their payloads use. */
-
 export {
 	type GateVia,
 	type PinnedOutput,

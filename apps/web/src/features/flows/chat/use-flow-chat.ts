@@ -25,14 +25,6 @@ function sessionStore(): Storage | undefined {
 	}
 }
 
-/**
- * The chat about one flow: its messages, the answer that streams now and
- * the line about what the agent does. The tab keeps the chat over a
- * reload. Leaving the editor stops an answer. Each message carries the
- * entry of the chat, and its run when it is about one, and who answers it:
- * the agent picked in the message box (`useBuiltinPick`). A first message
- * that a button sends picks none: the default in Settings answers.
- */
 export function useFlowChat(projectId: string, flowName: string) {
 	const key = threadKey(projectId, flowName);
 	const [thread, setThread] = useState<ChatThread>(() =>
@@ -41,18 +33,12 @@ export function useFlowChat(projectId: string, flowName: string) {
 	const [streaming, setStreaming] = useState(false);
 	const [activity, setActivity] = useState<string | null>(null);
 	const running = useRef<AbortController | null>(null);
-	// The thread as it is now, for a message sent right after the thread changed.
 	const current = useRef(thread);
 	current.current = thread;
 
 	useEffect(() => writeThread(sessionStore(), key, thread), [key, thread]);
 	useEffect(() => () => running.current?.abort(), []);
 
-	/**
-	 * Sends `text` in `base`, the thread as it is or a new one. Null: the
-	 * first message of the entry of `base`. The page shows its words, and
-	 * the request sends none.
-	 */
 	const post = useCallback(
 		(
 			text: string | null,
@@ -92,7 +78,6 @@ export function useFlowChat(projectId: string, flowName: string) {
 					else setThread((now) => applyChatEvent(now, event, baseJson));
 				},
 			}).then((end) => {
-				// "New chat" let go of this answer: nothing of it reaches the new chat.
 				if (running.current !== controller) return;
 				running.current = null;
 				setStreaming(false);
@@ -114,7 +99,6 @@ export function useFlowChat(projectId: string, flowName: string) {
 		[post],
 	);
 
-	/** Lets go of the answer that streams now, if any. */
 	const letGo = useCallback(() => {
 		running.current?.abort();
 		running.current = null;
@@ -122,18 +106,12 @@ export function useFlowChat(projectId: string, flowName: string) {
 		setActivity(null);
 	}, []);
 
-	/** Sends the first message of the chat's entry, when it has one. */
 	const open = useCallback(
 		(flow: Flow, agent?: AssistantAgent) =>
 			post(null, flow, current.current, agent),
 		[post],
 	);
 
-	/**
-	 * A new chat, `thread`, as an entry starts it. With `flow`, the first
-	 * message of the entry goes at once, when it has one. Without, the
-	 * person sends the first message.
-	 */
 	const start = useCallback(
 		(thread: ChatThread, flow?: Flow) => {
 			letGo();

@@ -7,53 +7,22 @@ import type { RunLog, RunState, ScoreName } from "../log";
 import { runFacts } from "../read";
 import type { UsageNotes } from "../usage";
 
-/**
- * Pull request scores from GitHub's webhooks: what became of the pull
- * request a run opened. A webhook schedule with `scorePullRequests` hands
- * each event it takes here. Plain JSON from the webhook, no GitHub client,
- * no polling: GitHub sends the news, Night Shift only reads it.
- *
- * - `pull_request` closed and merged: `pr_merged` on the run whose metrics
- *   name that pull request's address (`html_url`), with the merge commit's
- *   sha as its label. Closed and not merged: `pr_closed`.
- * - A revert, within 7 days of the merge: `reverted_within_7d`. GitHub
- *   sends no event "reverted", so two facts tell it, both read from
- *   events GitHub sends anyway:
- *   - a push to the default branch with a commit whose message says
- *     `This reverts commit <sha>.` (what `git revert` writes), where the
- *     sha is the merge commit a `pr_merged` score keeps;
- *   - a merged pull request whose body says `Reverts <owner>/<repo>#<n>`
- *     (what GitHub's Revert button writes).
- *
- * A run gets each score once: a webhook sent again changes nothing. Only
- * the runs this computer walks get a score, as only they wake on a
- * signal: the Walker is a run's only writer. In a Space with a Host, the
- * Host walks the runs and takes the webhooks.
- */
-
-/** What a GitHub webhook says about pull requests, as the scores read it. */
 export type PullRequestNews =
 	| { kind: "merged"; url: string; mergeSha: string | null }
 	| { kind: "closed"; url: string }
-	/** A merged pull request that reverts the one at `url`. */
 	| { kind: "reverted"; url: string }
-	/** A commit on the default branch that reverts commit `sha`. */
 	| { kind: "reverted-commit"; sha: string };
 
-/** How long after its merge a revert counts. */
 export const REVERT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 const text = (value: JsonValue | undefined): string | null =>
 	typeof value === "string" && value.trim() !== "" ? value.trim() : null;
 
-/** A pull request's address as the scores compare it: lower case, no trailing slash. */
 export function pullRequestKey(url: string): string {
 	return url.trim().replace(/\/+$/, "").toLowerCase();
 }
 
-/** `Reverts owner/repo#12`, as GitHub's Revert button writes it in the body. */
 const REVERTS_PULL = /^Reverts\s+([\w.-]+\/[\w.-]+)#(\d+)\b/m;
-/** `This reverts commit <sha>`, as `git revert` writes it. */
 const REVERTS_COMMIT = /This reverts commit ([0-9a-f]{7,40})\b/g;
 
 function pullRequestEvent(body: Record<string, JsonValue>): PullRequestNews[] {
@@ -78,7 +47,6 @@ function pullRequestEvent(body: Record<string, JsonValue>): PullRequestNews[] {
 function pushEvent(body: Record<string, JsonValue>): PullRequestNews[] {
 	const repository = isRecord(body.repository) ? body.repository : {};
 	const branch = text(repository.default_branch);
-	// A revert counts only where the merge went: the default branch.
 	if (!branch || body.ref !== `refs/heads/${branch}`) return [];
 	const commits = Array.isArray(body.commits) ? body.commits : [];
 	const shas = new Set<string>();
@@ -91,10 +59,6 @@ function pushEvent(body: Record<string, JsonValue>): PullRequestNews[] {
 	return [...shas].map((sha) => ({ kind: "reverted-commit", sha }));
 }
 
-/**
- * What a webhook says about pull requests: GitHub's `pull_request` and
- * `push` events (`X-GitHub-Event`). Anything else says nothing.
- */
 export function pullRequestNews(webhook: WebhookEvent): PullRequestNews[] {
 	const body = webhook.body;
 	if (!isRecord(body)) return [];
@@ -110,17 +74,11 @@ export function pullRequestNews(webhook: WebhookEvent): PullRequestNews[] {
 
 export type PullRequestScoresDeps = {
 	db: Database;
-	/** Appends `Scored`, and reads the runs. */
 	log: Pick<RunLog, "append" | "state" | "walkerId">;
 	now(): number;
-	/** Anonymous usage, when this computer records it. */
 	usage?: UsageNotes;
 };
 
-/**
- * Writes one pull request score and notes the hours from when the run
- * opened it (or from when the run started) to `outcomeAt`.
- */
 export async function recordPullRequestScore(
 	deps: Pick<PullRequestScoresDeps, "log" | "now" | "usage">,
 	runId: string,
@@ -147,7 +105,6 @@ export async function recordPullRequestScore(
 	});
 }
 
-/** The `pr_merged` score of a run, when it has one. */
 const mergedOf = (state: RunState) =>
 	state.scores.find((s) => s.payload.score === "pr_merged") ?? null;
 
@@ -157,7 +114,6 @@ const hasScore = (state: RunState, score: ScoreName) =>
 export function createPullRequestScores(deps: PullRequestScoresDeps) {
 	const { db, log } = deps;
 
-	/** The runs of the project this computer walks that are on these conditions. */
 	async function runsWhere(
 		projectId: string,
 		type: "StepEnded" | "Scored",
@@ -179,17 +135,11 @@ export function createPullRequestScores(deps: PullRequestScoresDeps) {
 		return rows.flatMap((row) => (row.runId ? [row.runId] : []));
 	}
 
-	/**
-	 * The runs whose metrics name the pull request at `url`. The query only
-	 * narrows down (a step's outputs hold the address); the run metrics
-	 * decide, as the Runs page shows them.
-	 */
 	async function runsOfPullRequest(
 		projectId: string,
 		url: string,
 	): Promise<{ runId: string; state: RunState }[]> {
 		const key = pullRequestKey(url);
-		// LIKE in SQLite ignores the case of ASCII letters, as GitHub's owner and repo names do.
 		const pattern = `%${key.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 		const ids = await runsWhere(
 			projectId,
@@ -205,7 +155,6 @@ export function createPullRequestScores(deps: PullRequestScoresDeps) {
 		return found;
 	}
 
-	/** The runs whose `pr_merged` names the merge commit `sha` (whole, or its start). */
 	async function runsOfMergeCommit(
 		projectId: string,
 		sha: string,
@@ -228,7 +177,6 @@ export function createPullRequestScores(deps: PullRequestScoresDeps) {
 		await recordPullRequestScore(deps, runId, score, label);
 	}
 
-	/** A revert of the run's merged pull request, when it is within the window. */
 	async function reverted(
 		runId: string,
 		state: RunState,
@@ -243,10 +191,6 @@ export function createPullRequestScores(deps: PullRequestScoresDeps) {
 	}
 
 	return {
-		/**
-		 * Scores the project's runs this computer walks by what the webhook
-		 * says about their pull requests. Returns how many scores it wrote.
-		 */
 		async take(projectId: string, webhook: WebhookEvent): Promise<number> {
 			const at = deps.now();
 			let written = 0;
@@ -268,8 +212,6 @@ export function createPullRequestScores(deps: PullRequestScoresDeps) {
 						if (await reverted(runId, state, at, news.url)) written++;
 						continue;
 					}
-					// Merged once. A pull request closed, opened again and merged
-					// has both: it was closed first.
 					if (hasScore(state, "pr_merged")) continue;
 					if (news.kind === "merged") {
 						await write(runId, "pr_merged", news.mergeSha);

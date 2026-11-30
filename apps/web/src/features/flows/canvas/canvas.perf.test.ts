@@ -5,12 +5,6 @@ import { groupEdges } from "./edges/edge-groups";
 import { canvasEdges } from "./edges/outcome-edge";
 import { flowGraph, walk } from "./layout/layout-graph";
 
-/**
- * Scale of the canvas build, before React Flow draws it. Four times the
- * nodes stays under eight times the cost. Drawn edges and the layout
- * graph each read the flow once.
- */
-
 function chain(count: number): Flow {
 	const nodes = [];
 	const edges = [];
@@ -38,10 +32,6 @@ function chain(count: number): Flow {
 	};
 }
 
-/**
- * The time this thread worked so far, in ms. The time that the machine
- * gives to other work does not count, so a busy machine does not change it.
- */
 function workedMs(): number {
 	const { user, system } = process.threadCpuUsage();
 	return (user + system) / 1_000;
@@ -53,14 +43,8 @@ function cost(run: () => void, times: number): number {
 	return workedMs() - started;
 }
 
-/** A measurement of `small` below this many ms is too small to mean something. */
 const FLOOR_MS = 8;
 
-/**
- * The lowest of five rounds of `calls` calls of `small` and of `large`,
- * measured in turns. A disturbance only adds to a measurement, so the
- * lowest one is the nearest to the cost.
- */
 function lowest(
 	small: () => void,
 	large: () => void,
@@ -75,11 +59,6 @@ function lowest(
 	return { smallMs, largeMs };
 }
 
-/**
- * What the same number of calls of `small` and of `large` cost. It starts
- * at `times` calls and doubles them until `small` costs twice the floor. A
- * fast machine does more calls, so the measurement always means something.
- */
 function costs(
 	small: () => void,
 	large: () => void,
@@ -96,10 +75,6 @@ function costs(
 	return measured;
 }
 
-/**
- * `large` did `factor` times the work. Twice a linear step is the line.
- * A cost that reads the list once per node lands past it.
- */
 function expectLinear(
 	{ smallMs, largeMs }: { smallMs: number; largeMs: number },
 	factor: number,

@@ -18,21 +18,17 @@ import {
 } from "./stats";
 import { flowWatch, watchRunsOf } from "./watch";
 
-/** The days a Flow health row covers. */
 export const FLOW_HEALTH_DAYS: NightRange = 30;
 
-/** A run of a flow, of its own or as a subflow, and the start of its day. */
 type PlacedFlowRun = LastFlowRun & {
 	costUsd: number;
 	costMissing: number;
 	costCalls: number;
 	tokens: number | null;
 	day: number;
-	/** Part of a test run (`isTestRun`): it does not count. */
 	test: boolean;
 };
 
-/** The runs of the flow `name` in `runs`, on their own and as a subflow. */
 function runsOf(
 	name: string,
 	runs: readonly RunIn[],
@@ -70,16 +66,8 @@ function runsOf(
 	]);
 }
 
-/**
- * What a finished run costs. A run with a step of unknown cost would look
- * cheaper than it was, so it is left out and counted in `unknown`. A run
- * that asked no agent or model, such as one that found nothing to do, cost
- * nothing for sure. It is left out too, counted in `free`, so it does not
- * drag the cost down.
- */
 function finishedCostOf(finished: readonly PlacedFlowRun[]): {
 	cost: Spread | null;
-	/** The same runs as `cost`. Null when one of them did not report tokens. */
 	tokenUse: Spread | null;
 	unknown: number;
 	free: number;
@@ -97,17 +85,10 @@ function finishedCostOf(finished: readonly PlacedFlowRun[]): {
 	};
 }
 
-/** The runs without the test runs. */
 function notTests(runs: readonly PlacedFlowRun[]): PlacedFlowRun[] {
 	return runs.filter((run) => !run.test);
 }
 
-/**
- * The newest report of the flow's own runs, of any day. A run as a
- * subflow has no report of its own: its End's report went to the run
- * that called it, as `end_report`. A test run's report is a try, not a
- * result: it does not count.
- */
 function reportOf(name: string, runs: readonly RunIn[]): LatestReport | null {
 	let newest: LatestReport | null = null;
 	for (const run of runs) {
@@ -120,14 +101,6 @@ function reportOf(name: string, runs: readonly RunIn[]): LatestReport | null {
 	return newest;
 }
 
-/**
- * Each flow over the last `days` days: its last runs, its newest report,
- * how often it finished, what a finished run costs, how steady it is, and
- * the watch over it. A stopped run did not finish, so it counts against
- * it. A flow a Subflow node ran counts too, inside the run that called it.
- * A test run does not count at all. The busiest flows first, then the one
- * that ran last.
- */
 export function flowHealthRows(
 	flows: readonly string[],
 	runs: readonly RunIn[],
@@ -152,8 +125,6 @@ export function flowHealthRows(
 		const recent = mine.filter((run) => run.day >= first);
 		const ended = recent.filter(hasEnded);
 		const finished = ended.filter((run) => run.status === "finished");
-		// A run that failed early spent next to nothing, which would drag down
-		// what a run costs. Its spend shows on its own instead.
 		const unfinished = ended.filter((run) => run.status !== "finished");
 		const { cost, tokenUse, unknown, free } = finishedCostOf(finished);
 		const watch = flowWatch(watchRunsOf(name, runs, now), now, first);

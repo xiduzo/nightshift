@@ -21,7 +21,6 @@ type ListResults = UseQueryResult<
 	Error
 >[];
 
-/** What the lists say together. TanStack keeps the result when nothing in it changed. */
 function combineLists(results: ListResults) {
 	return {
 		datas: results.map((result) => result.data?.schedules),
@@ -34,12 +33,6 @@ function combineLists(results: ListResults) {
 	};
 }
 
-/**
- * The schedules of the active Space by when they start (`schedulePlan`).
- * One read of the projects, and one read of the schedules of each
- * project. While reads are on their way, the plan holds what came back
- * already.
- */
 export function useSchedulePlan(now: number) {
 	const projectQueries = useHostQueries(createProjectQueries);
 	const scheduleQueries = useHostQueries(createScheduleQueries);
@@ -73,7 +66,6 @@ export function useSchedulePlan(now: number) {
 	return {
 		plan,
 		entries,
-		/** Nothing to show: the projects, or every list, did not load. */
 		error: projects.error ?? lists.error,
 		loading: projects.isPending || (lists.pending && entries.length === 0),
 		refetch: () =>
@@ -84,7 +76,6 @@ export function useSchedulePlan(now: number) {
 	};
 }
 
-/** The `scheduleId` of a nudge's input. */
 function scheduleOf(variables: unknown): string | undefined {
 	if (typeof variables !== "object" || variables === null) return undefined;
 	const { projectId, scheduleId } = variables as Record<string, unknown>;
@@ -93,10 +84,6 @@ function scheduleOf(variables: unknown): string | undefined {
 		: undefined;
 }
 
-/**
- * The schedules with a Pause tonight or a Resume tonight on its way, by
- * `scheduleKey`: a list shows the result before the Host answers.
- */
 export function usePendingPauses(): ReadonlyMap<string, "pause" | "resume"> {
 	const { host } = useSignedIn();
 	const pausing = useMutationState({

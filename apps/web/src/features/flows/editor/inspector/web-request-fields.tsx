@@ -1,4 +1,3 @@
-/** The fields of a Web request node: where it goes, what it sends, and its limits. */
 import {
 	DEFAULT_WEB_REQUEST_MAX_BYTES,
 	DEFAULT_WEB_REQUEST_TIMEOUT_SECONDS,
@@ -36,7 +35,6 @@ import { TemplateField } from "./template";
 type WebRequestBody = NonNullable<WebRequestNode["body"]>;
 type BodyKind = WebRequestBody["kind"] | "none";
 
-/** Where the URL comes from. */
 const SEND_TO = [
 	{ value: "url", label: "A URL" },
 	{ value: "secret", label: "A secret" },
@@ -49,7 +47,6 @@ const BODY_KINDS: Choice<BodyKind>[] = [
 	{ value: "form", label: "Form" },
 ];
 
-/** What a body of each kind starts with. */
 function emptyBody(kind: WebRequestBody["kind"]): WebRequestBody {
 	switch (kind) {
 		case "json":
@@ -329,7 +326,6 @@ export function WebRequestFields({
 	);
 }
 
-/** The node with a record field set, or left out when it is empty. */
 function withRecord(
 	node: WebRequestNode,
 	key: "query" | "headers",
@@ -341,10 +337,6 @@ function withRecord(
 	return next;
 }
 
-/**
- * A list of names, each with a template: the query of a request, its
- * headers, the fields of a form. A name is added below, and each one can go.
- */
 export function NamedTemplates({
 	flow,
 	nodeId,
@@ -360,7 +352,6 @@ export function NamedTemplates({
 	nodeId: string;
 	legend: string;
 	hint?: ReactNode;
-	/** What one entry is called, for the buttons: "header". */
 	what: string;
 	namePlaceholder: string;
 	valuePlaceholder: string;

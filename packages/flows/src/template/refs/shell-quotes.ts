@@ -2,18 +2,10 @@ import { TEMPLATE_REF } from "./template";
 
 type Span = { from: number; to: number };
 
-/** A heredoc start: `<<EOF`, `<<-EOF`, `<<'EOF'`, `<<"EOF"`, `<<\EOF`. */
 const HEREDOC = /^<<(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|\\?([A-Za-z_]\w*))/;
 
-/** The characters before a `#` that starts a comment. */
 const WORD_BREAK = /[\s;&|()]/;
 
-/**
- * The parts of a shell command where the shell leaves `${NAME}` as it is:
- * single quotes and the body of a quoted heredoc. A small reader, not a full
- * shell parser: text inside `"$(…)"` counts as double quoted, so a quote in
- * there is missed. It never marks too much in that case.
- */
 function literalSpans(command: string): Span[] {
 	const spans: Span[] = [];
 	const heredocs: { end: string; stripTabs: boolean; quoted: boolean }[] = [];
@@ -61,7 +53,6 @@ function literalSpans(command: string): Span[] {
 	return spans;
 }
 
-/** The closing `'` of the quote at `from`, or the end of the command. */
 function closingSingleQuote(command: string, from: number): number {
 	const ansi = command[from - 1] === "$";
 	for (let i = from + 1; i < command.length; i++) {
@@ -71,7 +62,6 @@ function closingSingleQuote(command: string, from: number): number {
 	return command.length;
 }
 
-/** The closing `"` of the quote at `from`, or the end of the command. */
 function closingDoubleQuote(command: string, from: number): number {
 	for (let i = from + 1; i < command.length; i++) {
 		if (command[i] === "\\") i += 1;
@@ -80,7 +70,6 @@ function closingDoubleQuote(command: string, from: number): number {
 	return command.length;
 }
 
-/** Where the heredoc body that starts at `from` ends: after its end line. */
 function heredocEnd(
 	command: string,
 	from: number,
@@ -98,11 +87,6 @@ function heredocEnd(
 	return command.length;
 }
 
-/**
- * The templates of a command that the shell does not fill in. A value reaches
- * the shell as `${NS_…}`, so in single quotes or a quoted heredoc the command
- * gets that name, not the value.
- */
 export function templatesInLiteralShellText(command: string): string[] {
 	const spans = literalSpans(command);
 	return [...command.matchAll(TEMPLATE_REF)]

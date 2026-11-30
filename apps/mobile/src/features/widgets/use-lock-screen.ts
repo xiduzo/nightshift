@@ -7,10 +7,8 @@ import { createFollower } from "./follow";
 import { followedRuns, loadFollowedRuns } from "./followed-runs";
 import { lockScreen } from "./lock-screen";
 
-/** One follower for the app: the store and the platform are app-wide too. */
 const follower = createFollower({ port: lockScreen, store: followedRuns });
 
-/** The runs this phone follows on the lock screen, of the Host it is signed in to. */
 export function useFollowedRuns() {
 	const { host } = useSignedIn();
 	useEffect(() => {
@@ -20,7 +18,6 @@ export function useFollowedRuns() {
 	return all.filter((run) => run.host === host.address);
 }
 
-/** Follow a run on the lock screen, or stop: for a button. */
 export function useLockScreenFollow(runId: string) {
 	const { host } = useSignedIn();
 	const queryClient = useQueryClient();
@@ -61,7 +58,6 @@ export function useLockScreenFollow(runId: string) {
 	};
 }
 
-/** Shows a followed run's newest progress; ends it with the run. */
 export function syncFollowedRun(
 	runId: string,
 	run: Parameters<typeof runProgress>[0],

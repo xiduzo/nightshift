@@ -22,7 +22,6 @@ describe("the agent bin folder on the PATH", () => {
 		};
 		expect(putAgentBinsOnPath(env)).toBe(true);
 		expect(env.PATH).toBe(`${join(home, ".local/bin")}:/usr/bin:/bin`);
-		// Once is enough.
 		expect(putAgentBinsOnPath(env)).toBe(false);
 		expect(env.PATH).toBe(`${join(home, ".local/bin")}:/usr/bin:/bin`);
 	});

@@ -35,12 +35,6 @@ import { Elapsed } from "../status";
 import { type ItemScope, itemsOf, scopeKey } from "../steps";
 import { useOpenedStep } from "../transcript";
 
-/**
- * The elements of one Call step with `each`, in the order they started: state, id
- * and title (linked when the element has a `url`), its branch and base, how
- * long it took, why it failed, is blocked, or halted, and the element itself
- * as JSON. Focusing one narrows the steps and the graph to it.
- */
 export function ItemList({
 	runId,
 	step: summary,
@@ -54,7 +48,6 @@ export function ItemList({
 	selectedItem: ItemScope;
 	onSelectItem: (scope: ItemScope) => void;
 }) {
-	// The elements load when the step opens.
 	const step = useOpenedStep(runId, summary);
 	const items = itemsOf(step, steps);
 	const counts = new Map<ItemState, number>();

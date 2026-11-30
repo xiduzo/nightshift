@@ -14,13 +14,6 @@ export type ImportStartersPorts = {
 	usage?: FlowUsage | undefined;
 };
 
-/**
- * Saves the starters that ship with Night Shift as flows of a project of
- * the Space, each a revision of kind `import` by the actor. A starter
- * whose name the project has already is skipped: its flow stays as it
- * is, and no starter takes another name, as the starters call each other
- * by name.
- */
 export const importStarters =
 	(ports: ImportStartersPorts) =>
 	async (

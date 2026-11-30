@@ -1,15 +1,9 @@
-/**
- * The language of a file for highlighting, from its extension ("kt",
- * "ts"): the highlighter maps an extension to its language. A file without
- * an extension is plain text.
- */
 export function languageOfPath(path: string): string {
 	const name = path.split("/").at(-1) ?? "";
 	const dot = name.lastIndexOf(".");
 	return dot > 0 ? name.slice(dot + 1).toLowerCase() : "text";
 }
 
-/** The languages a code field can show, in the order a picker lists them. */
 export const CODE_LANGUAGES = [
 	{ value: "markdown", label: "Markdown" },
 	{ value: "bash", label: "Shell" },
@@ -25,7 +19,6 @@ export type CodeLanguage = (typeof CODE_LANGUAGES)[number]["value"];
 
 type Guessed = Exclude<CodeLanguage, "text" | "javascript">;
 
-// Lines that point to a language. A line can count for more than one.
 const SIGNS: Record<Exclude<Guessed, "json">, RegExp[]> = {
 	markdown: [
 		/^#{1,6} \S/,
@@ -61,11 +54,6 @@ const SIGNS: Record<Exclude<Guessed, "json">, RegExp[]> = {
 	yaml: [/^\s*(- )?[\w-]+:( \S.*)?$/, /^\s*- \S/, /^---\s*$/],
 };
 
-/**
- * The language that the code looks like, or null when nothing stands out.
- * A shebang or a JSON value decides. Otherwise the language with the most
- * lines that point to it wins.
- */
 export function guessLanguage(code: string): Guessed | null {
 	const text = code.trim();
 	if (text === "") return null;
@@ -81,7 +69,6 @@ export function guessLanguage(code: string): Guessed | null {
 
 	if (/^[[{]/.test(text)) {
 		try {
-			// A template stands for any value.
 			JSON.parse(text.replace(/\{\{[^{}]*\}\}/g, "0"));
 			return "json";
 		} catch {}
@@ -92,8 +79,6 @@ export function guessLanguage(code: string): Guessed | null {
 		language: language as Guessed,
 		score: lines.filter((line) => signs.some((sign) => sign.test(line))).length,
 	}));
-	// Plain sentences such as "Note: read this" look like YAML, so YAML needs
-	// most of the lines.
 	const yaml = scores.find((entry) => entry.language === "yaml");
 	if (yaml && (lines.length < 2 || yaml.score < lines.length * 0.8))
 		yaml.score = 0;
@@ -101,7 +86,6 @@ export function guessLanguage(code: string): Guessed | null {
 	scores.sort((a, b) => b.score - a.score);
 	const [best, next] = scores;
 	if (!best || best.score === 0 || best.score === next?.score) return null;
-	// One line in a long text is chance.
 	if (best.score < Math.min(2, lines.length)) return null;
 	return best.language;
 }

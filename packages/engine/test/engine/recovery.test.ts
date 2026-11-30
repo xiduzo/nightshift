@@ -14,14 +14,6 @@ import type { Turns } from "../../src/runs/walk";
 import { defaultRunSettings } from "../../src/settings/settings";
 import { createSandbox, type Sandbox } from "../../src/testing/test-support";
 
-/**
- * What startup recovery ends a dead daemon's work with, on a real run log
- * over a sandbox. Why a daemon leaves an interrupted run to a person is
- * the rule of `runs/recovery/domain/resume-block.ts`, tested beside it.
- * Recovery as a whole (the grace timer, the queue on a full run cap, the
- * resume) is covered by engine.test.ts through the public interface.
- */
-
 let sandbox: Sandbox;
 
 beforeEach(async () => {
@@ -45,7 +37,6 @@ const started = (stopAt: number | null = null) => ({
 	payload: { projectId: "p", flowName: "f", title: "f", start: "a", stopAt },
 });
 
-/** A run row whose worktree is `worktreePath` and whose flow is `ownFlow` (a string: the snapshot as stored). */
 async function insertRun(
 	worktreePath: string,
 	ownFlow: Flow | string = flow,
@@ -72,7 +63,6 @@ async function insertRun(
 }
 
 describe("startup recovery: what a dead daemon's work ends with", () => {
-	/** A flow with a Call once, a Call with each and a Decision, both Calls calling `inner`. */
 	const outer = {
 		version: FLOW_VERSION,
 		start: "once",
@@ -95,7 +85,6 @@ describe("startup recovery: what a dead daemon's work ends with", () => {
 		edges: [],
 	} as unknown as Flow;
 
-	/** Appends the dead daemon's log through a real run log, as its own Walker. */
 	async function deadDaemonLog(
 		build: (b: {
 			push<T extends EngineEventType>(
@@ -141,12 +130,9 @@ describe("startup recovery: what a dead daemon's work ends with", () => {
 		});
 	}
 
-	/** What recovery told the bus about the run. */
 	let told: BusItem[] = [];
-	/** What recovery told the run's holds (leases): each end and each run that does not continue. */
 	let holdsHeard: string[] = [];
 
-	/** Runs startup recovery on a new daemon (resume off) and returns the run's log after it. */
 	async function recover(flowOf: (row: { flow: string }) => Flow) {
 		const runLog = createRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,

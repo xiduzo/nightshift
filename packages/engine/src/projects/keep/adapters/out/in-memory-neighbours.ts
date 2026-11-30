@@ -10,16 +10,8 @@ import type {
 	ThisDevice,
 } from "../../application/ports";
 
-/**
- * The in-memory adapters of the ports that another vertical fills
- * (`@filledBy` in `application/ports.ts`). Test code: production code never
- * imports this file.
- */
-
-/** This computer, as the twins name it. */
 export const HERE = "this-computer";
 
-/** The log of the Project facts: each fact in order, after `run` ran its batch. */
 export function inMemoryProjectLog(run: (batch: RowBatch) => Promise<void>) {
 	const facts: Parameters<ProjectLog["append"]>[0][] = [];
 	const log = {
@@ -32,7 +24,6 @@ export function inMemoryProjectLog(run: (batch: RowBatch) => Promise<void>) {
 	return log satisfies ProjectLog;
 }
 
-/** git on this computer: each folder a test makes, with its top folder and `origin`. */
 export function inMemoryRepos() {
 	const repos = new Map<
 		string,
@@ -40,7 +31,6 @@ export function inMemoryRepos() {
 	>();
 	const folders = new Set<string>();
 	const twin = {
-		/** A repository at `path` (its top folder), with its `origin` URL. */
 		add(path: string, origin: string | null = null, top = path) {
 			repos.set(path, {
 				top,
@@ -49,7 +39,6 @@ export function inMemoryRepos() {
 			});
 			folders.add(top);
 		},
-		/** The folder is gone from the disk. */
 		remove(path: string) {
 			folders.delete(path);
 		},
@@ -71,7 +60,6 @@ export function inMemoryRepos() {
 	return twin satisfies Repos;
 }
 
-/** The names of the Devices, and the Spaces a Host keeps. */
 export function inMemoryProjectDirectory() {
 	const names = new Map<string, string>();
 	const hosted = new Set<string>();
@@ -97,7 +85,6 @@ export function inMemoryProjectDirectory() {
 	return twin satisfies ProjectDirectory;
 }
 
-/** The Spaces a move holds, as a test says. */
 export function inMemorySpaceHolds() {
 	const held = new Set<string>();
 	const twin = {
@@ -110,12 +97,10 @@ export function inMemorySpaceHolds() {
 	return twin satisfies SpaceHolds;
 }
 
-/** This computer. */
 export function inMemoryThisDevice() {
 	return { deviceId: async () => HERE } satisfies ThisDevice;
 }
 
-/** New ids: `project-1`, `project-2`, and so on. */
 export function inMemoryIds() {
 	let next = 0;
 	return { projectId: () => `project-${++next}` } satisfies NewIds;

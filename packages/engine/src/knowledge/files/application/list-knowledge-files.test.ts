@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { inMemoryFilesPorts } from "../adapters/out/in-memory-neighbours";
 import { listKnowledgeFiles } from "./list-knowledge-files";
 
-/** The use case listKnowledgeFiles, on in-memory adapters. */
-
 const entry = (changedAt: number, local?: true) => ({
 	sha256: "a".repeat(64),
 	size: 3,

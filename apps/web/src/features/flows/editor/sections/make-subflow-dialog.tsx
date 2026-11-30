@@ -1,10 +1,3 @@
-/**
- * "Make subflow from section": the person names the new flow and sees what
- * the change does before agreeing. What works differently comes first, in
- * an Alert. What blocks the change comes with what to change, and the
- * confirm button stays off. Confirming saves the new flow file at once and
- * puts the Subflow in this flow's draft, which the person saves as usual.
- */
 import type { Flow, FlowSection, SubflowChange } from "@nightshift/flows";
 import {
 	Alert,
@@ -61,13 +54,10 @@ type Props = {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	projectId: string;
-	/** The name of the flow open in the editor. */
 	flowName: string;
 	draft: Flow;
 	section: FlowSection;
-	/** The project's other flows. Undefined while they load. */
 	flows: Readonly<Record<string, Flow | null>> | undefined;
-	/** The new flow is saved: put `caller` in the draft. */
 	onMade: (made: SubflowMade) => void;
 };
 
@@ -83,7 +73,6 @@ export function MakeSubflowDialog({ open, onOpenChange, ...props }: Props) {
 	);
 }
 
-/** The headings of the groups of changes, in the order they show. */
 const GROUPS: {
 	key: Exclude<keyof SubflowChangeGroups, "differs">;
 	title: string;
@@ -104,7 +93,6 @@ function MakeSubflowForm({
 	onClose,
 }: Omit<Props, "open" | "onOpenChange"> & { onClose: () => void }) {
 	const id = useId();
-	// Until the person types, the name follows the project's flows as they load.
 	const [typed, setName] = useState<string | null>(null);
 	const name =
 		typed ??
@@ -264,12 +252,10 @@ function MakeSubflowForm({
 	);
 }
 
-/** A list of titles with their descriptions, inside an Alert. */
 function TextList({ texts }: { texts: readonly SubflowText[] }) {
 	return (
 		<ul className="flex flex-col gap-2">
 			{texts.map((text, index) => (
-				// The same title can come twice ("A rule of …" for two nodes).
 				<li key={`${text.title}:${index}`}>
 					<span className="font-medium">{text.title}.</span> {text.description}
 				</li>
@@ -296,12 +282,7 @@ function ChangeGroup({
 				{changes.map((change, index) => {
 					const text = subflowChangeText(change, copy);
 					return (
-						<Item
-							// Two changes can share a title (two outputs of one node).
-							key={`${change.code}:${index}`}
-							variant="outline"
-							size="sm"
-						>
+						<Item key={`${change.code}:${index}`} variant="outline" size="sm">
 							<ItemContent className="min-w-0">
 								<ItemTitle className="line-clamp-none">{text.title}</ItemTitle>
 								<ItemDescription className="line-clamp-none break-words">

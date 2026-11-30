@@ -23,7 +23,6 @@ import {
 } from "./keys";
 import { usageEvent } from "./table";
 
-/** Flat columns for the views. Attribute keys stay in this select. */
 export const usageFact = pgView("usage_fact", {
 	id: bigint("id", { mode: "number" }).notNull(),
 	installId: text("install_id"),
@@ -81,9 +80,6 @@ export const usageFact = pgView("usage_fact", {
 	FROM ${usageEvent}
 `);
 
-/**
- * The latest useful answer of each run. A person can change an answer.
- */
 export const usageUsefulRun = pgView("usage_useful_run", {
 	installId: text("install_id").notNull(),
 	runId: text("run_id").notNull(),
@@ -106,10 +102,6 @@ export const usageUsefulRun = pgView("usage_useful_run", {
 	ORDER BY install_id, run_id, event_time DESC, id DESC
 `);
 
-/**
- * An install with one day of events more than ten times the median day.
- * The admin UI marks these. Empty when no day is that far out.
- */
 export const usageFlaggedInstall = pgView("usage_flagged_install", {
 	installId: text("install_id").notNull(),
 }).as(sql`

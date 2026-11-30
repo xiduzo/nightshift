@@ -1,10 +1,3 @@
-/**
- * The authoring tools' port for a chat in the editor: the draft from the
- * request, the project's flows and runs as the Person sees them in the
- * Space, the profiles each Device of the Space offers a node, this
- * computer's CLI tools, connections and skills, and the place the draft
- * is checked in. Names and descriptions only: never a secret.
- */
 import type {
 	AuthoringPort,
 	AuthoringRun,
@@ -27,18 +20,15 @@ import { type ChatRequest, isAgentProfile } from "@nightshift/flows";
 import { now } from "@nightshift/time";
 import { flowPlace, type PlaceDeps } from "./place";
 
-/** What the ports read in the Space. */
 type ChatSpace = Pick<SpaceEngine, "getRun" | "stepTranscript" | "listRuns"> & {
 	flows: Pick<SpaceFlows, "map" | "revisions" | "revision">;
 };
 
-/** The chat's Space, and its Devices with the profiles a node may name. */
 export type AuthoringSpace = ChatSpace & Pick<SpaceEngine, "listDevices">;
 
 export type AuthoringPortDeps = PlaceDeps & {
 	space: AuthoringSpace;
 	profiles: Pick<ProfileStore, "list">;
-	/** The skills the chat's harness can run in the project. */
 	skills: () => Promise<
 		{
 			name: string;
@@ -48,7 +38,6 @@ export type AuthoringPortDeps = PlaceDeps & {
 	>;
 };
 
-/** The port of one message: `get_run` only when the request names a run. */
 export function authoringPort(
 	deps: AuthoringPortDeps,
 	request: ChatRequest,
@@ -59,7 +48,6 @@ export function authoringPort(
 		draft: async () => ({ name: request.flowName, flow: request.flow }),
 		place: () => flowPlace(deps, request.projectId, request.flowName),
 		flows: () => deps.space.flows.map(request.projectId),
-		// Each Device's, with the settings of this computer's own.
 		profiles: async () => {
 			const own = new Map(deps.profiles.list().map((p) => [p.id, p]));
 			const devices = await deps.space.listDevices(request.projectId);
@@ -146,19 +134,12 @@ function revisionOf(
 
 const cents = (usd: number) => Math.round(usd * 100) / 100;
 
-/**
- * The history tools' port for a chat in the editor: the runs, the cost
- * and the flow revisions of the chat's project, as the Person sees them
- * in the Space. It reads only, and only `request.projectId`: a run of
- * another project is no run, and a flow is looked up in this project.
- */
 export function historyPort(
 	space: ChatSpace,
 	request: ChatRequest,
 	signal: AbortSignal,
 ): HistoryPort {
 	const { projectId } = request;
-	/** The run when it is one of this project. */
 	const runOf = async (runId: string) => {
 		const detail = await space.getRun(runId).catch(() => null);
 		return detail && detail.projectId === projectId ? detail : null;
@@ -294,7 +275,6 @@ export function historyPort(
 			const revisions = await space.flows.revisions(projectId, flow);
 			const at = revisions.findIndex((each) => each.id === revisionId);
 			if (at < 0) return null;
-			// Newest first: the one before it comes after it in the list.
 			const before =
 				against !== undefined
 					? revisions.find((each) => each.id === against)?.id
@@ -325,14 +305,8 @@ export function historyPort(
 	};
 }
 
-/** How long the read of the failed step's transcript may take in all. */
 const TRANSCRIPT_MS = 10_000;
 
-/**
- * The run for the chat, from its detail: each step with the called flow
- * it ran in, the step the run failed at (`runReading`), and the end of
- * that step's saved transcript in plain text.
- */
 export async function chatRun(
 	space: Pick<SpaceEngine, "stepTranscript">,
 	detail: RunDetail,
@@ -373,15 +347,8 @@ export async function chatRun(
 	};
 }
 
-/** At most this many lines of a step's transcript are kept: the last ones. */
 const TRANSCRIPT_LINES = 300;
 
-/**
- * The last lines of one step's saved transcript, in plain text, and how
- * much of the transcript they come from. A read that takes longer than
- * `TRANSCRIPT_MS` keeps what came, and a read that fails keeps nothing:
- * both are `cut`.
- */
 async function savedLines(
 	space: Pick<SpaceEngine, "stepTranscript">,
 	runId: string,

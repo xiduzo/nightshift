@@ -3,17 +3,14 @@ import type { OwnDevice, PersonActor } from "../../../../contract";
 import type { RunRow } from "../../../../log";
 import type { MoveDevices } from "../../application/ports";
 
-/** A Device of the suite: whose it is, and what it says it walks. */
 export type SuiteDevice = OwnDevice & {
 	personId: string;
 	flowVersion?: number;
 	testRuns?: boolean;
 };
 
-/** One adapter of `MoveDevices` to test. */
 export type MoveDevicesUnderTest = {
 	devices: MoveDevices;
-	/** The Devices the planner knows. */
 	add(devices: readonly SuiteDevice[]): Promise<void>;
 	close(): Promise<void>;
 };
@@ -21,7 +18,6 @@ export type MoveDevicesUnderTest = {
 const ADA: PersonActor = { personId: "person-ada", door: "session" };
 const BEA = "person-bea";
 
-/** The run the suite moves: walked by this computer, in Space `space-1`. */
 const RUN = {
 	id: "run-1",
 	spaceId: "space-1",
@@ -49,11 +45,6 @@ const device = (
 	...fields,
 });
 
-/**
- * What every adapter of `MoveDevices` does. `move-devices.contract.test.ts`
- * runs it on the in-memory adapter and on the one over the planner of the
- * peers (`PlacementPort`).
- */
 export function moveDevicesContract(
 	name: string,
 	make: () => Promise<MoveDevicesUnderTest>,

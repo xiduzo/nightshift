@@ -3,12 +3,6 @@ import type { AgentHarnessName } from "@nightshift/agents/types";
 import type { AgentNode, FlowNode } from "@nightshift/flows";
 import { harnessLabel, onDevice, type Requirement } from "../../context";
 
-/**
- * What an Agent node needs of a Device before a run starts: its CLI tools
- * and its harness. The Agent kind lists them (`AGENT.requirements`).
- */
-
-/** Every CLI tool an Agent node uses is on the Device. */
 export const cliToolsInstalled: Requirement<AgentNode> = (nodes, has) => {
 	const notFound = [...new Set(nodes.flatMap(programsOf))].filter(
 		(name) => (has.programs[name] ?? null) === null,
@@ -23,15 +17,10 @@ export const cliToolsInstalled: Requirement<AgentNode> = (nodes, has) => {
 		.join(" ");
 };
 
-/**
- * The programs an Agent node's agent may run: its CLI tools. One the
- * Device defines brings its login; any other only needs to be there.
- */
 export function programsOf(node: AgentNode): string[] {
 	return node.clis ?? [];
 }
 
-/** Agent nodes run on harnesses the Device has added. */
 export const harnessesAdded: Requirement<AgentNode> = (nodes, has) => {
 	const missing = missingHarnesses(nodes, new Set(has.harnesses));
 	if (missing.length === 0) return null;
@@ -43,7 +32,6 @@ export const harnessesAdded: Requirement<AgentNode> = (nodes, has) => {
 		.join(" ");
 };
 
-/** The harnesses the Agent nodes name that the Device has not added, with their nodes. */
 function missingHarnesses(
 	nodes: readonly AgentNode[],
 	added: ReadonlySet<AgentHarnessName>,
@@ -59,7 +47,6 @@ function missingHarnesses(
 	return [...missing].map(([harness, nodeIds]) => ({ harness, nodeIds }));
 }
 
-/** The names the nodes list that the Device does not have, with their nodes. */
 export function missingNames<N extends FlowNode>(
 	nodes: readonly N[],
 	listed: (node: N) => readonly string[],

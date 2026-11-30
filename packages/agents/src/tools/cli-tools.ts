@@ -1,25 +1,12 @@
-/**
- * CLI tools: programs on this computer that the agents may run. Where each
- * one is, its version, and its own help, which the agents read. Every check
- * is read-only.
- */
 import { access, constants, readdir, stat } from "node:fs/promises";
 import { delimiter, join } from "node:path";
 import { now } from "@nightshift/time";
 import { type CliCheck, firstLine, probe } from "../doctor";
 
-/** A CLI tool's check: the CLI check, plus the help the agents read. */
 export type CliToolCheck = CliCheck & {
-	/** The program's own help (`--help`), cut to `HELP_MAX_CHARS`. Null when it has none. */
 	help: string | null;
 };
 
-/**
- * A CLI tool (a program the agents may run): where it is, its version and
- * its help. Many programs do not know `--version`, so a missing version is
- * no problem. A login (`gh auth status`, `aws sts get-caller-identity`) is
- * the agent's own business: the check is the same for every program.
- */
 export async function checkCli(
 	name: string,
 	searchPath: string = process.env.PATH ?? "",
@@ -56,10 +43,8 @@ async function programCheck(
 	}
 }
 
-/** At most this much of a program's help: its commands and flags, not a manual. */
 export const HELP_MAX_CHARS = 8_000;
 
-/** No pager, no color, no cursor tricks, and lines a prompt can hold. */
 const HELP_ENV: Record<string, string> = {
 	PAGER: "cat",
 	MANPAGER: "cat",
@@ -69,7 +54,6 @@ const HELP_ENV: Record<string, string> = {
 	COLUMNS: "100",
 };
 
-/** Help text as plain text: no terminal escapes, no man-page overstrike, no blank runs. */
 export function plainHelp(text: string): string {
 	return (
 		text
@@ -84,7 +68,6 @@ export function plainHelp(text: string): string {
 	);
 }
 
-/** Cuts help at the last whole line within `HELP_MAX_CHARS`, and says so. */
 function capHelp(text: string): string {
 	if (text.length <= HELP_MAX_CHARS) return text;
 	const cut = text.slice(0, HELP_MAX_CHARS);
@@ -92,11 +75,6 @@ function capHelp(text: string): string {
 	return `${lastLine > 0 ? cut.slice(0, lastLine) : cut}\n…`;
 }
 
-/**
- * The program's own help: `--help`, else `-h`. Many programs print it to
- * stderr, and some exit non-zero after it: that counts when the text has a
- * usage line. Null when neither flag answers with help.
- */
 export async function cliHelpAt(path: string): Promise<string | null> {
 	for (const flag of ["--help", "-h"]) {
 		try {
@@ -105,20 +83,13 @@ export async function cliHelpAt(path: string): Promise<string | null> {
 			if (text && (out.code === 0 || /usage/i.test(text))) {
 				return capHelp(text);
 			}
-		} catch {
-			// Try the next flag.
-		}
+		} catch {}
 	}
 	return null;
 }
 
 const helpCache = new Map<string, { stamp: string; help: string }>();
 
-/**
- * A CLI tool's help for an agent session: `cliHelpAt`, kept until the
- * program changes (a new version is a new file). Null when this computer
- * cannot find it, or it has no help.
- */
 export async function cliHelp(
 	name: string,
 	searchPath: string = process.env.PATH ?? "",
@@ -135,15 +106,10 @@ export async function cliHelp(
 	const cached = helpCache.get(path);
 	if (cached?.stamp === stamp) return cached.help;
 	const help = await cliHelpAt(path);
-	// No help may be a slow start or a timeout: ask again next time.
 	if (help) helpCache.set(path, { stamp, help });
 	return help;
 }
 
-/**
- * The programs this computer can run by name: every executable file in the
- * directories of the daemon's PATH, sorted, each name once.
- */
 export async function pathPrograms(
 	path: string = process.env.PATH ?? "",
 ): Promise<string[]> {
@@ -163,9 +129,7 @@ export async function pathPrograms(
 					if (!(await stat(file)).isFile()) return;
 					await access(file, constants.X_OK);
 					names.add(entry);
-				} catch {
-					// Not executable, or a broken link.
-				}
+				} catch {}
 			}),
 		);
 	}

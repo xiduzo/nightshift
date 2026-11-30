@@ -12,17 +12,8 @@ import type { ProjectSecretName } from "../../domain/secret-views";
 import { inMemoryComputerSecrets } from "./in-memory-computer-secrets";
 import { inMemorySecretFacts } from "./in-memory-secret-facts";
 
-/**
- * The in-memory adapters of the ports that another slice or package
- * fills (`@filledBy` in `application/ports.ts`), and
- * `inMemorySecretsPorts`, which gives a use-case test every port of
- * the slice at once. Test code: production code never imports this file.
- */
-
-/** What a twin of another package was asked, in order. */
 type Calls = { call: string; args: unknown[] }[];
 
-/** The Personal secrets of one Person in memory. `fail` makes every call throw until `heal`. */
 export function inMemoryPersonalSecrets(
 	initial: Iterable<[string, { value: string; setAt: number }]> = [],
 ) {
@@ -67,16 +58,10 @@ export function inMemoryPersonalSecrets(
 	return twin satisfies PersonalSecrets;
 }
 
-/** A keeper's secrets of one scope, by key (a Project id or a Space id). */
 function keeperOf() {
 	return new Map<string, Map<string, { value: string; setAt: number }>>();
 }
 
-/**
- * The secrets of the Projects and the Spaces in memory. A run's values
- * are its Space's over its Project's. `keptHere` says whether this
- * computer keeps them itself (`kept`). `fail` makes every call throw.
- */
 export function inMemoryProjectSecrets() {
 	const projects = keeperOf();
 	const spaces = keeperOf();
@@ -183,7 +168,6 @@ export function inMemoryProjectSecrets() {
 	return twin satisfies ProjectSecrets;
 }
 
-/** The connections' references in memory: name → the connections that reference it. */
 export function inMemorySecretReferences(
 	initial: Iterable<[string, string[]]> = [],
 ) {
@@ -196,12 +180,6 @@ export function inMemorySecretReferences(
 	};
 }
 
-/**
- * Every port of secrets in memory at once: where each use-case test
- * starts. Personal and Project secrets are reachable; `unreach` makes
- * one answer null (not reachable yet), and `without` takes it away.
- * The clock reads `clock.now`, and `warnings` holds each log line.
- */
 export function inMemorySecretsPorts() {
 	const warnings: { line: string; error: unknown }[] = [];
 	const personalTwin = inMemoryPersonalSecrets();
@@ -212,7 +190,6 @@ export function inMemorySecretsPorts() {
 	const access = inMemoryAccess();
 	access.members.join("space-1", "ada", "member");
 	const ports = {
-		/** `ada` owns this computer, and is a member of the Space `space-1`. */
 		computerAccess: inMemoryComputer({ id: () => "ada" }),
 		access,
 		computer: inMemoryComputerSecrets(),
@@ -236,11 +213,9 @@ export function inMemorySecretsPorts() {
 		warnings,
 		clock,
 		place,
-		/** The scope answers null: it cannot be reached yet. */
 		unreach(scope: "personal" | "projects") {
 			reachable[scope] = false;
 		},
-		/** This computer has no such scope. */
 		without(scope: "personal" | "projects") {
 			return { ...ports, [scope]: undefined };
 		},

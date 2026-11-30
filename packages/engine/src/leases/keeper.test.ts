@@ -16,7 +16,6 @@ describe("the lease keeper", () => {
 	let sandbox: Sandbox;
 	let now: number;
 	let store: LeaseStore;
-	/** The leases of the Spaces a Host keeps, as that Host's own store. */
 	let hostStore: LeaseStore;
 	let hostReachable: boolean;
 	let freed: number;
@@ -183,7 +182,6 @@ describe("the lease keeper", () => {
 		await keeper.take(run("run-b", "hosted"), { name: "stack" });
 		await keeper.renewAll();
 		expect(lost).toEqual([{ runId: "run-a", names: ["stack"] }]);
-		// It renews only what it holds from now on.
 		await keeper.renewAll();
 		expect(lost).toHaveLength(1);
 	});

@@ -22,13 +22,6 @@ import { createRelay } from "./relay";
 import { createSpaceRoutes } from "./route";
 import { createWorkRelay } from "./work-relay";
 
-/**
- * Where the relays send a call for a Space: here, to its Host over the
- * Link, or nowhere while the Host cannot be reached. The Links, the Host
- * and the hub are fakes, except in the last test: a real Host in memory.
- */
-
-/** `space-own`: kept here. `space-team`: host-1, online. `space-gone`: host-2, no Link. `space-off`: host-3, its Link offline. */
 const HOSTS: Record<string, string | null> = {
 	"space-own": null,
 	"space-team": "host-1",
@@ -36,8 +29,6 @@ const HOSTS: Record<string, string | null> = {
 	"space-off": "host-3",
 };
 
-/** The Devices the Host lists, and the entry of its live transcript. */
-/** Knowledge content and the hash it goes by (the relay does not check it). */
 const CONTENT = new TextEncoder().encode("content");
 const SHA = "a".repeat(64);
 
@@ -58,10 +49,8 @@ const ENTRY = {
 	event: { type: "text", text: "hello" },
 } as unknown as TranscriptEntry;
 
-/** One call the fake Host took: its procedure and its input. */
 type Taken = { procedure: string; input: unknown };
 
-/** A Host that records each call and answers as `answers` says. */
 function fakeHost(
 	answers: {
 		replies?: () => AsyncIterable<WorkReply>;
@@ -92,7 +81,6 @@ function fakeHost(
 		archive: {
 			get: take("archive.get", "from the Host"),
 			put: take("archive.put", undefined),
-			// "content" in base64.
 			knowledgeGet: take("archive.knowledgeGet", "Y29udGVudA=="),
 			knowledgePut: take("archive.knowledgePut", undefined),
 			follow: async (input: unknown) => {
@@ -118,7 +106,6 @@ function fakeHost(
 
 async function* noReplies(): AsyncIterable<WorkReply> {}
 
-/** The flow documents of a project, by name only: the relay reads their names. */
 const FLOWS = {
 	open: async (projectId: string) =>
 		({
@@ -127,18 +114,11 @@ const FLOWS = {
 		}) as never,
 };
 
-/** What a fake Link answers to `inStep`, and the asks it took. */
 type InStepFake = {
 	answer(names: readonly string[]): Promise<boolean>;
 	asked: { names: readonly string[]; timeoutMs: number | undefined }[];
 };
 
-/**
- * Links by Host: a client is an online Link, null an offline one, no key
- * no Link. The Host's answers come in this computer's words, as over a
- * real Link (`translated`, `hostCall`). `inStep` says whether the
- * documents are in step with the Host (default: at once).
- */
 function fakeLinks(
 	clients: Record<string, HostClient | null>,
 	inStep: InStepFake = { answer: async () => true, asked: [] },
@@ -158,7 +138,6 @@ function fakeLinks(
 					...(hostVersion ? { hostVersion } : {}),
 				}),
 				client: () => client,
-				// The relays read `client()` only.
 				stream: () => () => {},
 				call: (use, options) =>
 					client
@@ -192,7 +171,6 @@ function relayWith(
 	} = {},
 ) {
 	const enqueued: unknown[] = [];
-	/** The actions this computer counts as waiting on a Host, once sent there. */
 	const sent: unknown[] = [];
 	const relay = createRelay({
 		engine: () => ({
@@ -256,7 +234,6 @@ const start = (spaceId: string) => ({
 	startedBy: "person-1",
 });
 
-/** Each action of the relay on one Space, as a promise. */
 function actions(relay: ReturnType<typeof createRelay>, spaceId: string) {
 	return {
 		command: () => relay.command(command(spaceId)),
@@ -343,7 +320,6 @@ describe("the Space route", () => {
 			at: "host",
 			hostId: "host-1",
 		});
-		// No Link to the Host, and a Link that is offline.
 		expect(await routes.route("space-gone")).toEqual({
 			at: "unreachable",
 			hostId: "host-2",
@@ -371,7 +347,6 @@ describe("the Space route", () => {
 				() => null,
 				(error: unknown) => error,
 			);
-		// What the run reads of it: a Host it cannot reach now, so it waits.
 		expect(refused).toBeInstanceOf(HostUnreachableError);
 		expect(refused).toMatchObject({ message: OLDER_HOST });
 		await expect(
@@ -501,7 +476,6 @@ describe("the relay, for a Space a Host keeps", () => {
 		const { relay, host, enqueued, sent } = relayWith();
 		const act = actions(relay, "space-team");
 		await act.command();
-		// It waits on the Host now: this computer counts it at once.
 		expect(sent).toEqual([
 			{
 				hostId: "host-1",
@@ -524,7 +498,6 @@ describe("the relay, for a Space a Host keeps", () => {
 		expect(await act.devices()).toEqual(LISTED);
 		const { startedBy: _person, ...startOnHost } = start("space-team");
 		expect(host.taken).toEqual([
-			// The Host acts in the name of the key's Person: the command goes as it is.
 			{ procedure: "sync.command", input: command("space-team") },
 			{
 				procedure: "sync.addProject",
@@ -562,7 +535,6 @@ describe("the relay, for a Space a Host keeps", () => {
 			},
 			{ procedure: "sync.startRun", input: startOnHost },
 			{ procedure: "archive.get", input: { ref: ref("space-team") } },
-			// Knowledge content travels in base64.
 			{
 				procedure: "archive.knowledgePut",
 				input: { spaceId: "space-team", sha256: SHA, content: "Y29udGVudA==" },
@@ -620,7 +592,6 @@ describe("the relay, for a Space a Host keeps", () => {
 			expect(older).toMatchObject({ message: OLDER_HOST });
 		}
 
-		// A refusal of a Host of this version keeps its words.
 		archive.knowledgePut = async () => {
 			throw new Refusal("not-found", "That Space does not exist.");
 		};
@@ -639,7 +610,6 @@ describe("the relay, for a Space a Host keeps", () => {
 		const { relay, host } = relayWith(fakeHost(), { inStep });
 		const started = relay.startRun(start("space-team") as never);
 		await Bun.sleep(20);
-		// A flow saved here a moment ago is still on its way.
 		expect(host.taken).toEqual([]);
 		expect(inStep.asked).toEqual([
 			{
@@ -669,7 +639,6 @@ describe("the relay, for a Space a Host keeps", () => {
 
 	test("a Host of an older version, which cannot start a test run, says to update it, and nothing starts", async () => {
 		const host = fakeHost();
-		// A Host without the procedure answers NOT_FOUND.
 		Object.assign(host.client.sync, {
 			startTest: async () => {
 				throw new ORPCError("NOT_FOUND", { message: "Not found" });
@@ -684,7 +653,6 @@ describe("the relay, for a Space a Host keeps", () => {
 			.catch((error: unknown) => error);
 		expect(older).toBeInstanceOf(OlderHostError);
 		expect(older).toMatchObject({ message: OLDER_HOST });
-		// Its plain start, which would run every node for real, was never asked.
 		expect(host.taken).toEqual([]);
 	});
 
@@ -762,11 +730,6 @@ function workRelayWith(
 	return { relay, host, hubCalls };
 }
 
-/**
- * A Host whose call streams until its signal aborts, or until the test
- * ends it there (`endCall`): a Device that ended the call after its
- * cleanup. `known`: what it answers to a stop.
- */
 function stoppingHost(known = true) {
 	const taken: Taken[] = [];
 	let endCall = () => {};
@@ -800,7 +763,6 @@ function stoppingHost(known = true) {
 	};
 }
 
-/** A call through a Host's relay, read on its own, and its stop. */
 function readCall(relay: ReturnType<typeof createWorkRelay>) {
 	const stop = new AbortController();
 	const replies: WorkReply[] = [];
@@ -885,7 +847,6 @@ describe("the work relay", () => {
 		const { relay } = workRelayWith(host);
 		const logged = spyOn(console, "warn").mockImplementation(() => {});
 		try {
-			// Plain words for the step: the details go to the log.
 			expect(
 				await repliesOf(relay.call("device-b", request("space-team"))),
 			).toEqual([
@@ -951,7 +912,6 @@ describe("the work relay", () => {
 		call.stop.abort();
 		await waitFor(() => host.taken.length === 2, { label: "the stop" });
 		await Bun.sleep(20);
-		// The Device cleans up: the stream stays open.
 		expect(call.replies).toEqual([{ kind: "item", item: "ready" }]);
 		host.endCall();
 		await call.reading;
@@ -1042,7 +1002,6 @@ describe("the relay of a paired Device", () => {
 				personId: paired.personId,
 			};
 
-			// A refusal of the Host is a BAD_REQUEST on the wire, with its kind.
 			const notFound = await relay.command(unknownRun).then(
 				() => null,
 				(error: unknown) => error,
@@ -1050,7 +1009,6 @@ describe("the relay of a paired Device", () => {
 			expect(notFound).toBeInstanceOf(Refusal);
 			expect(notFound).toMatchObject({ kind: "not-found" });
 
-			// The Host removed B's access: B's person is not sent to sign in.
 			key = null;
 			for (const act of [
 				() => relay.command(unknownRun),

@@ -1,15 +1,3 @@
-/**
- * Starts the built `nightshift` binary as the Docker image does, and checks
- * that it works: `serve` answers, `health` sees it, and pi-acp (which the
- * binary carries inside) answers over ACP. It catches a binary that stops at
- * start, for example on a package it cannot find at run time.
- *
- *   bun scripts/smoke-binary.ts                 # dist/bin/nightshift-<this platform>
- *   bun scripts/smoke-binary.ts path/to/nightshift
- *
- * Each check runs in a new temporary folder (data, home and working
- * folder), never in your own data folder. Exit code 0 when all pass.
- */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -29,7 +17,6 @@ if (!(await Bun.file(binary).exists())) {
 	process.exit(1);
 }
 
-/** A port that nothing listens on now. */
 function freePort(): number {
 	const server = Bun.serve({ port: 0, fetch: () => new Response() });
 	const port = server.port as number;
@@ -39,8 +26,6 @@ function freePort(): number {
 
 const temp = mkdtempSync(join(tmpdir(), "nightshift-smoke-"));
 const port = freePort();
-// Only what the Docker image sets, plus a Host address as in production.
-// No node_modules near the working folder: the binary must not need them.
 const env: Record<string, string> = {
 	PATH: process.env.PATH ?? "/usr/bin:/bin",
 	HOME: join(temp, "home"),
@@ -92,7 +77,6 @@ async function waitForAnswer(): Promise<string> {
 	fail(`serve did not answer within ${START_TIMEOUT_MS / 1000} s.`);
 }
 
-/** One ACP request to `nightshift pi-acp`: its first line must be the answer. */
 async function piAcpAnswers(): Promise<void> {
 	const piAcp = Bun.spawn([binary, "pi-acp"], {
 		cwd: temp,

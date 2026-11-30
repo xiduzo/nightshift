@@ -5,8 +5,6 @@ import { settingsPorts } from "../test-support";
 import { findSettings } from "./find-settings";
 import { saveSettings } from "./save-settings";
 
-/** The use case saveSettings, over a database in memory. */
-
 const ADA: PersonActor = { personId: "ada", door: "session" };
 const BOB: PersonActor = { personId: "bob", door: "session" };
 

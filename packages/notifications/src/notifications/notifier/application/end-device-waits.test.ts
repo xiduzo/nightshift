@@ -2,12 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { utc } from "@nightshift/time/testing";
 import { notifier } from "../test-support";
 
-/**
- * The use case endDeviceWaits, over a database in memory. The twin of the test
- * of the same name in `notifier.test.ts`.
- */
-
-/** 12:00 UTC on a weekday. */
 const NOON = utc(2026, 9, 21, 12, 0);
 
 describe("a step that waits for a device", () => {

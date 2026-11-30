@@ -8,8 +8,6 @@ import { inMemoryKnowledgeDocuments } from "../../sync/adapters/out/in-memory-kn
 import type { KnowledgeMeaningStatus } from "../domain/meaning";
 import { setMeaning } from "./set-meaning";
 
-/** The use case setMeaning, on in-memory adapters. */
-
 const turnedOff: KnowledgeMeaningStatus = {
 	state: "turned-off",
 	model: null,

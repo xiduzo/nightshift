@@ -4,9 +4,6 @@ import { expandSecretReferences } from "./expand-secret-references";
 import { noteSecretUse } from "./note-secret-use";
 import { resolveSecrets } from "./resolve-secrets";
 
-/** The use case expandSecretReferences, on in-memory adapters. */
-
-/** `${NAME}`: a reference to a secret. */
 const ref = (name: string) => `\${${name}}`;
 
 function wired() {

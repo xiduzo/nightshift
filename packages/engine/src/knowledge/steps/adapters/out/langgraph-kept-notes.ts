@@ -15,20 +15,6 @@ import {
 	underNamespace,
 } from "../../domain/kept-notes";
 
-/**
- * The kept notes behind the LangGraph long-term store interface
- * (`BaseStore`), over the files of `learnings/accepted/` in each project's
- * knowledge folder on this computer (ADR 47). Our own small class behind a
- * LangChain interface, as `BunSqliteVectorStore` is: LangGraph's stores keep
- * their items in memory or in a database, and these notes are files that
- * people and the reconcile change.
- *
- * It keeps nothing: each operation reads the folder again, so it is never
- * older than the files. It reads only. Keep, Tell and Delete write the
- * files themselves (`knowledge/learnings`), because they also hold the
- * folder, take the note out of the proposed file and write the file's
- * header: a `put` of one value says none of that.
- */
 class KeptNoteStore extends BaseStore {
 	constructor(private readonly folders: { folder(projectId: string): string }) {
 		super();
@@ -66,7 +52,6 @@ class KeptNoteStore extends BaseStore {
 		return results as OperationResults<Op>;
 	}
 
-	/** The notes whose namespace is `prefix` or under it, read from the files now. */
 	private async under(prefix: readonly string[]): Promise<KeptNoteItem[]> {
 		const [projectId] = prefix;
 		if (projectId === undefined) return [];
@@ -87,7 +72,6 @@ class KeptNoteStore extends BaseStore {
 	}
 }
 
-/** The files of `learnings/accepted/` in a knowledge folder, at any depth: no link, no folder. */
 async function keptFiles(
 	root: string,
 ): Promise<{ path: string; changedAt: number }[]> {
@@ -116,13 +100,8 @@ async function keptFiles(
 	return files.flat();
 }
 
-/** One item of the store as the port gives it: the store wrote its value itself. */
 const asKeptNote = (item: Item): KeptNoteItem => item as KeptNoteItem;
 
-/**
- * `KeptNotes` over the LangGraph store of the kept files. `folders`: the
- * knowledge folders on this computer.
- */
 export function langgraphKeptNotes(folders: {
 	folder(projectId: string): string;
 }): KeptNotes {

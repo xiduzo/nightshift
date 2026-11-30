@@ -12,7 +12,6 @@ import {
 	Stats,
 } from "@/shared/page";
 
-/** Agents, systems, desktop or Host, and versions. */
 export function MixPage() {
 	const query = useQuery(orpc.mix.queryOptions({ input: {} }));
 	const data = query.data;

@@ -3,11 +3,6 @@ import { usageEvent } from "../schema";
 import { readLogs } from "./payload";
 import type { IngestResult } from "./rules";
 
-/**
- * Parses an OTLP/HTTP JSON logs body and inserts the events the registry
- * accepts. `country` is the caller's CF-IPCountry header. The request body
- * is not logged.
- */
 export async function ingestLogs(
 	db: InsightsDb,
 	body: unknown,

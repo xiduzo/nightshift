@@ -80,13 +80,6 @@ import { SpaceSwitcher } from "@/features/spaces";
 import type { Project } from "@/shared/api";
 import { useSidebarRange } from "./use-sidebar-range";
 
-/**
- * The app shell's sidebar, after the shadcn `sidebar-07` block. It keeps
- * what you open every day: Home,
- * the Inbox, Spend and the projects. The project you are in shows its pages. The
- * Space, this computer, your account and the theme sit in one Settings
- * menu in the footer.
- */
 export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
 	const matchRoute = useMatchRoute();
 	const gates = useOpenGates();
@@ -117,7 +110,6 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
 								isActive={Boolean(matchRoute({ to: "/inbox" }))}
 								render={<Link to="/inbox" />}
 							>
-								{/* The menu badge hides in the icon rail. There the count sits on the icon. */}
 								<span className="relative flex shrink-0">
 									<InboxIcon aria-hidden="true" />
 									{open > 0 ? (
@@ -169,10 +161,6 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
 	);
 }
 
-/**
- * The projects. Only the project you are in is open and shows its pages.
- * The chevron opens or closes any other. Add project sits below the list.
- */
 function NavProjects({ projects }: { projects: Project[] | undefined }) {
 	const mayChange = useMayChange();
 	const [adding, setAdding] = useState(false);
@@ -188,7 +176,6 @@ function NavProjects({ projects }: { projects: Project[] | undefined }) {
 					<SidebarMenuButton
 						tooltip="Add project"
 						className="text-sidebar-foreground/70"
-						// On the button itself: the tooltip keeps a `disabled` beside it.
 						render={<button type="button" disabled={!mayChange} />}
 						onClick={() => setAdding(true)}
 					>
@@ -223,19 +210,12 @@ const PROJECT_PAGES: {
 	{ to: "/projects/$projectId/secrets", label: "Secrets", icon: KeyRoundIcon },
 ];
 
-/**
- * One project: its name opens the project's page. Its icon is a donut of
- * its runs over the range of Home or the project's page. Opened, it lists
- * the project's other pages, after the collapsible menus of `sidebar-07`.
- */
 function ProjectItem({ project, range }: { project: Project; range: number }) {
 	const matchRoute = useMatchRoute();
 	const params = { projectId: project.id };
 	const inProject = Boolean(
 		matchRoute({ to: "/projects/$projectId", params, fuzzy: true }),
 	);
-	// Open when you enter the project, closed when you leave it. The chevron
-	// changes it in between.
 	const [open, setOpen] = useState(inProject);
 	const [wasInProject, setWasInProject] = useState(inProject);
 	if (wasInProject !== inProject) {
@@ -244,7 +224,6 @@ function ProjectItem({ project, range }: { project: Project; range: number }) {
 	}
 	const Icon = inProject ? FolderOpenIcon : FolderIcon;
 
-	// Counted by Night Shift with the project list: no read per project.
 	const running = (project.runs.statuses.running ?? 0) > 0;
 	const inRange = project.runs.nights.find((r) => r.nights === range);
 	const runs = inRange
@@ -265,7 +244,6 @@ function ProjectItem({ project, range }: { project: Project; range: number }) {
 				isActive={Boolean(matchRoute({ to: "/projects/$projectId", params }))}
 				render={<Link to="/projects/$projectId" params={params} />}
 			>
-				{/* A pulsing dot on the icon while a run in this project is in progress. */}
 				<span className="relative flex shrink-0">
 					{inRange ? <RunsDonut runs={inRange} /> : <Icon aria-hidden="true" />}
 					{running ? (
@@ -299,7 +277,6 @@ function ProjectItem({ project, range }: { project: Project; range: number }) {
 	);
 }
 
-/** The pages of a project under it. */
 function ProjectPages({ project }: { project: Project }) {
 	const matchRoute = useMatchRoute();
 	const params = { projectId: project.id };
@@ -316,10 +293,6 @@ function ProjectPages({ project }: { project: Project }) {
 	));
 }
 
-/**
- * One menu for what you set up once: the Space, this computer, your
- * account and the theme. Its button also says whether Night Shift runs.
- */
 function SettingsMenu({
 	reachable,
 	loading,
@@ -390,10 +363,8 @@ function SettingsMenu({
 					<MenuLink to="/space-secrets" label="Secrets" icon={KeyRoundIcon} />
 				</DropdownMenuGroup>
 				<DropdownMenuSeparator />
-				{/* Saved on this computer only: its agents, secrets and settings. */}
 				<DropdownMenuGroup>
 					<ThisDeviceLabel />
-					{/* The pages of Settings that hold the agents, then all of them. */}
 					<MenuLink
 						to="/settings"
 						section="builtin"
@@ -452,7 +423,6 @@ function MenuLink({
 	label,
 	icon: ItemIcon,
 }: {
-	/** A page of Settings, when `to` is "/settings". None: its overview. */
 	section?: string;
 	to: (typeof SETTINGS_PAGES)[number];
 	label: string;

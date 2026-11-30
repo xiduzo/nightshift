@@ -11,12 +11,6 @@ import { useWhileFocused } from "@/shared/refresh";
 import { offlineNotices, tonightEntries } from "./tonight";
 import { usePendingPauses, useSchedulePlan } from "./use-schedule-plan";
 
-/**
- * What runs tonight over the active Space: the schedules of the next 24
- * hours with the computer each runs on, and the notices for a computer
- * that is offline. The computers follow the Host while the screen has
- * focus. `now` comes from the screen's clock.
- */
 export function useTonight(now: number) {
 	const { plan, entries, error, loading, refetch } = useSchedulePlan(now);
 	const pending = usePendingPauses();
@@ -60,7 +54,6 @@ export function useTonight(now: number) {
 	return {
 		entries: tonight,
 		notices: useMemo(() => offlineNotices(tonight, now), [tonight, now]),
-		/** Some schedules, in any project of the Space. */
 		any: entries.length > 0,
 		error,
 		loading,

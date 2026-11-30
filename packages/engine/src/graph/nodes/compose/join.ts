@@ -11,24 +11,6 @@ import {
 import type { JoinRound, RunStateValues } from "../../state";
 import { RESUME_RULES, runStep } from "../../step";
 
-/**
- * The Join node: where the branches of a fan-out meet (`branches.ts`).
- * Each branch that reaches it arrives in its round (`route()` writes the
- * arrival), and every arrival runs this node. Until its rule holds the
- * node does nothing: no step, no route. Then one step, at once:
- *
- * - `all`: every branch of the fan-out arrived.
- * - `first`: a branch arrived. The others were stopped when it did, and a
- *   step of theirs that ends later goes no further.
- *
- * The step ends `done` with `data`: each arrived branch's `data` (null when
- * its step has none), keyed by the node the branch entered the Join from,
- * in the order they arrived. With `first`, the earliest only. Its route
- * closes the round, so a branch that arrives late is not counted again.
- *
- * Every visit is new (`RESUME_RULES.fresh`): the arrivals are in the
- * checkpoint, so a Join that a crash cut short decides again the same.
- */
 export function joinNode(node: JoinNode, ctx: StepContext): NodeAction {
 	return async (state, config) => {
 		const round = state.joins?.[node.id];
@@ -52,10 +34,6 @@ export function joinNode(node: JoinNode, ctx: StepContext): NodeAction {
 	};
 }
 
-/**
- * The arrivals the Join goes on with, once its rule holds: every branch
- * (`all`), or the earliest (`first`). Null while it waits.
- */
 function ready(
 	ctx: StepContext,
 	node: JoinNode,
@@ -78,7 +56,6 @@ function ready(
 		: null;
 }
 
-/** Each arrival's step data, keyed by the node it came from. */
 function dataOf(
 	state: RunStateValues,
 	arrived: JoinRound["arrived"],
@@ -90,7 +67,6 @@ function dataOf(
 	return data;
 }
 
-/** The Join kind: the plain facts, with `done` its one chosen end. */
 export const JOIN: NodeKind<JoinNode> = {
 	...PLAIN_KIND,
 	type: "join",

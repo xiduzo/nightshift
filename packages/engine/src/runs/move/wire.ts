@@ -13,34 +13,17 @@ import { arriveRun } from "./application/arrive-run";
 import { listMoveTargets } from "./application/list-move-targets";
 import { moveRun } from "./application/move-run";
 
-/**
- * The wiring of the move: the one place that builds its real adapters
- * (the Person's Devices over the planner of the peers, the hand-over of
- * the walk state over the Space archive and this computer's walk files)
- * and binds each use case to its ports. The ports every use case that
- * writes to a run shares come from `runs/walk`, the check of who may act
- * from `access`.
- */
-
-/** What the engine gives the move: the sibling sub-verticals, and what the real adapters stand on. */
 export type MoveDeps = {
 	access: Pick<Access, "openRun">;
 	walk: Pick<Walk, "facts" | "turns" | "walkers">;
-	/** The planner of the peers (`PlacementPort`). */
 	devices: PlacementMoveDevicesDeps;
-	/** The Space archive, this computer's walk files and the run rows. */
 	handover: ArchiveWalkHandoverDeps;
-	/** This computer as a Device. */
 	device: { id: string };
 };
 
-/** The use cases of the move, bound to their ports. */
 export type Move = {
-	/** Moves a run's walk to another of the Person's Devices. */
 	moveRun: ReturnType<typeof moveRun>;
-	/** The Person's own Devices a run can move to. */
 	listMoveTargets: ReturnType<typeof listMoveTargets>;
-	/** This computer walks a run that another Device moved here. */
 	arriveRun: ReturnType<typeof arriveRun>;
 };
 

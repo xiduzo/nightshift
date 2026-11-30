@@ -1,14 +1,11 @@
-/** The item of a Since last run step: how much of what it saw is new, changed and the same. */
 import { DiffIcon } from "lucide-react";
 import type { SinceLastRunItem } from "../transcript-items";
 import { ResultCard } from "./parts";
 
-/** The counts in words: "2 new, 1 changed, 5 the same". */
 function sinceLastRunWords(item: SinceLastRunItem): string {
 	return `${item.new} new, ${item.changed} changed, ${item.same} the same`;
 }
 
-/** What the step found, and whether it remembered anything before. */
 export function SinceLastRunCard({ item }: { item: SinceLastRunItem }) {
 	const found = item.new > 0 || item.changed > 0;
 	return (

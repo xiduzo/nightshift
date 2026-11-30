@@ -37,14 +37,7 @@ import {
 	withDevice,
 } from "../../src/testing/test-support";
 
-/**
- * Flow format 2: inputs and outputs, templates with paths, the Call
- * node (once, and over any list), Agent outcomes and output schemas, and
- * the example flows.
- */
-
 let sandbox: Sandbox;
-/** The run log of each engine the test made, oldest first: checked against the database after it. */
 let runLogs: RunLog[];
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -72,7 +65,6 @@ function makeEngine(
 			db: sandbox.db,
 			harnesses: { "claude-code": harness },
 			dataDir: sandbox.dataDir,
-			// The agents of the rpgdotexe flows use the CLI tool gh.
 			cliTools: cliToolsOf(["gh"]),
 			which: (name) => `/usr/local/bin/${name}`,
 			...options,
@@ -117,7 +109,6 @@ function callOnce(
 	return { id, type: "call", position: { x: 0, y: 0 }, flow, inputs };
 }
 
-/** A Call node with `each`: `extra` fills `each`, except `inputs` and `timeoutMinutes`. */
 function callEach(
 	id: string,
 	flow: string,
@@ -157,7 +148,6 @@ function flowOf(
 	};
 }
 
-/** The flows that the project has from its start. */
 let saved: Record<string, unknown> = {};
 beforeEach(() => {
 	saved = {};
@@ -193,14 +183,12 @@ const stepOf = (detail: RunDetail, nodeId: string): StepSummary => {
 	return found;
 };
 
-/** The last step of the node with its items' elements, as a person opens it. */
 const openStep = (engine: SpaceEngine, detail: RunDetail, nodeId: string) =>
 	engine.getStep(detail.id, stepOf(detail, nodeId).id);
 
 const logOf = (detail: RunDetail, nodeId: string) =>
 	stepOf(detail, nodeId).outputs.log_tail;
 
-/** A harness whose sessions report what `script` returns for each prompt. */
 function reportingHarness(
 	script: (
 		input: AgentSessionInput,
@@ -265,7 +253,6 @@ describe("inputs at start", () => {
 		expect(detail.status).toBe("finished");
 		expect(logOf(detail, "show")).toBe('12 2 a [{"id":"a"}]');
 
-		// A JSON value works as well as JSON text; an empty value takes the default.
 		const second = await engine.startRun({
 			projectId: id,
 			flowName: "show",
@@ -413,14 +400,12 @@ describe("Call", () => {
 		expect(logOf(detail, "cleanup")).toBe("fail broke");
 		expect(stepOf(detail, "ask").outputs.ended).toBe("approved");
 		expect(logOf(detail, "verdict")).toBe("approved");
-		// Each call is a run of the flow it called.
 		const [listed] = await engine.listRuns();
 		expect(listed?.subflows.map((s) => [s.flowName, s.status])).toEqual([
 			["broken", "failed"],
 			["review", "finished"],
 		]);
 
-		// Without an edge on `fail`, the run fails.
 		const failing = await engine.startRun({
 			projectId: id,
 			flow: flowOf([callOnce("try", "broken")]),
@@ -588,7 +573,6 @@ describe("Call", () => {
 		const detail = await waitForEnd(engine, run.id);
 		expect(detail.status).toBe("finished");
 		expect(logOf(detail, "after")).toBe("done with trees");
-		// The same Subflow step and the same worker step continued.
 		expect(detail.steps.filter((s) => s.nodeId === "call")).toHaveLength(1);
 		expect(detail.subflows.map((s) => [s.flowName, s.status])).toEqual([
 			["work", "finished"],
@@ -621,7 +605,6 @@ describe("Call", () => {
 			),
 		});
 		(await waitFor(() => sessions[0])).finish();
-		// check fails and e3 leads back to plan, whose second visit is stopped.
 		await waitFor(() => sessions[1]);
 		await engine.act(run.id, { kind: "stop" });
 		const stopped = await engine.getRun(run.id);
@@ -637,7 +620,6 @@ describe("Call", () => {
 			["plan", 2, "stopped"],
 		]);
 
-		// The previous engine walked this run: its thread has no checkpoint.
 		await saverFor(sandbox.db).deleteThread(run.id);
 
 		await engine.act(run.id, { kind: "resume", prompt: "Go on." });
@@ -646,7 +628,6 @@ describe("Call", () => {
 		expect(resumed.input.prompt).toBe("Go on.");
 		resumed.finish();
 		const detail = await waitForEnd(engine, run.id);
-		// check failed again, and e3 had been taken once before the resume.
 		expect(detail.status).toBe("failed");
 		expect(detail.reason).toContain('edge "e3"');
 		expect(detail.reason).toContain("reached its max");
@@ -664,7 +645,6 @@ describe("Call", () => {
 			"stopped",
 			"finished",
 		]);
-		// The Subflow's second visit bound check's output from the log.
 		expect(
 			detail.steps
 				.filter((s) => s.nodeId === "say")
@@ -972,7 +952,6 @@ describe("Agent outcomes and output schemas", () => {
 			expect(stepOf(detail, "review").outcome).toBe("error");
 			expect(stepOf(detail, "review").error).toBe(error);
 		}
-		// Without own outcomes, a session without a report still passes.
 		const plain = makeEngine(reportingHarness(() => null));
 		const run = await plain.startRun({
 			projectId: id,
@@ -1025,7 +1004,6 @@ describe("Agent outcomes and output schemas", () => {
 				expect(rate.error).toBe(error);
 			}
 		}
-		// No report at all: no data either.
 		const silent = makeEngine(reportingHarness(() => null));
 		const run = await silent.startRun({
 			projectId: id,
@@ -1057,7 +1035,6 @@ describe("the example flows", () => {
 			);
 		}
 		saved = flows;
-		// What the night's commands need: an ignored `.build/`, the script, and `gh`.
 		await writeFile(join(sandbox.repoPath, ".gitignore"), ".build/\n");
 		await mkdir(join(sandbox.repoPath, "tools", "night-shift"), {
 			recursive: true,
@@ -1081,9 +1058,6 @@ describe("the example flows", () => {
 		]);
 		const bin = join(sandbox.root, "bin");
 		await mkdir(bin, { recursive: true });
-		// The sources of the Call nodes ask `gh api graphql` for the sub-issues
-		// of their parent: the fake answers with the items, per parent number,
-		// and logs each parent it was asked for.
 		const reads = join(sandbox.root, "gh-reads.txt");
 		const issue = (
 			number: number,
@@ -1174,7 +1148,6 @@ describe("the example flows", () => {
 });
 
 describe("kits", () => {
-	/** A bare `origin` for the sandbox repo with `main` on it, and a fake `gh` on PATH. */
 	async function withGitHub(): Promise<{
 		origin: string;
 		restore: () => void;
@@ -1185,7 +1158,6 @@ describe("kits", () => {
 		await mustGit(sandbox.repoPath, ["push", "-q", "origin", "main"]);
 		const bin = join(sandbox.root, "bin");
 		await mkdir(bin, { recursive: true });
-		// No pull request is open; a new one is #7.
 		await writeFile(
 			join(bin, "gh"),
 			`#!/bin/sh

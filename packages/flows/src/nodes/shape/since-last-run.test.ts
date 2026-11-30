@@ -5,8 +5,6 @@ import { type FlowIssue, validateFlow } from "../../validate";
 import type { CommandNode } from "../do/command";
 import { memoryPath, type SinceLastRunNode } from "./since-last-run";
 
-/** The Since last run node: what is new or changed since the last run. */
-
 function seen(extra: Partial<SinceLastRunNode> = {}): SinceLastRunNode {
 	return {
 		id: "fresh",
@@ -29,7 +27,6 @@ function command(id: string, extra: Partial<CommandNode> = {}): CommandNode {
 	};
 }
 
-/** feed → fresh, with an input `limit`. */
 function flowOf(node: SinceLastRunNode, more: Flow["nodes"] = []): Flow {
 	return {
 		version: FLOW_VERSION,

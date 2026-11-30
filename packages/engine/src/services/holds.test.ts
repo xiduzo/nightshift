@@ -13,8 +13,6 @@ import {
 import { serviceHolds } from "./holds";
 import type { ServiceKeeper } from "./keeper";
 
-/** The services of a run as the engine stops them, over a log and a keeper that only listen. */
-
 const spec: ServiceSpec = {
 	start: "docker compose up -d",
 	ready: { url: "http://127.0.0.1:8080" },
@@ -55,7 +53,6 @@ const started = (nodeId: string) =>
 const ended = (status: EnginePayloads["RunEnded"]["status"]) =>
 	logged("RunEnded", { status, reason: null, endReason: "_OTHER" });
 
-/** A run that started the services `db` and `web`, stopped `db`, then ended. */
 function runState(status: EnginePayloads["RunEnded"]["status"]): RunState {
 	return foldRun([
 		logged("RunStarted", {} as EnginePayloads["RunStarted"]),

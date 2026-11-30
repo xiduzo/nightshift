@@ -39,18 +39,10 @@ import {
 import { factsLine, type TellOutcome, tellReply } from "./overview-words";
 import { OftenSelect, ToldLinkRows, useToldLinks } from "./told-links";
 
-/** Where a note that a person tells applies, unless they choose. */
 const TELL_SCOPE: NoteScope = { kind: "project" };
 
-/** How often an agent fetches what a person describes, unless they choose. */
 const AGENT_OFTEN: HowOften = "week";
 
-/**
- * A project's Knowledge as Ask and tell: what agents would find, a box to
- * tell them more, and the learnings to check one note at a time. The child
- * pages hold the details: All knowledge opens Files, the breadcrumb the
- * others.
- */
 export function KnowledgeOverviewPage() {
 	const { projectId, knowledge, openFile } = useKnowledge();
 	const navigate = useNavigate();
@@ -85,7 +77,6 @@ export function KnowledgeOverviewPage() {
 	const save = useMutation(knowledgeMutations.saveSource());
 	const sync = useMutation(knowledgeMutations.syncSource());
 
-	/** Saves one source, and starts it when the person may. Returns what did not work, or null. */
 	const addSource = async (one: ToldSource): Promise<string | null> => {
 		let name: string;
 		try {
@@ -173,14 +164,12 @@ export function KnowledgeOverviewPage() {
 					else if (plan.action === "read") outcome.read.push(link.often);
 					else outcome.agent++;
 				}
-				// Links Night Shift looked at become sources: the words around them are the note.
 				const note =
 					linksIn(text).length > 0 && can.save ? toldNote(text) : text;
 				if (note !== null) {
 					outcome.note = await notes.tell({ note, scope: tellScope });
 				}
 			}
-			// Night Shift answers in a toast: what it saved, what it reads, what stays out.
 			const reply = tellReply(outcome);
 			if (outcome.failed.length > 0 || outcome.gone > 0 || outcome.unread > 0) {
 				toast.warning(reply);
@@ -214,7 +203,6 @@ export function KnowledgeOverviewPage() {
 
 	const asking = mode === "ask" && search.query !== "";
 	const linkCount = linksIn(search.text).length;
-	// The words become a note, unless an agent fetches what they describe.
 	const tellsNote =
 		mode === "tell" &&
 		search.text.trim() !== "" &&
@@ -374,7 +362,6 @@ export function KnowledgeOverviewPage() {
 					onAnswer={notes.settle}
 					onChange={(note) => {
 						setChanging(note);
-						// The changed note stays where the old one applied, when the project still has that place.
 						setTellScope(
 							scopeKnown(note.scope, notes.scopeFlows.flows)
 								? note.scope

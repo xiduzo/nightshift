@@ -1,14 +1,7 @@
-/** The checks of a flow's Sections. The engine does not read them, so every issue is a warning. */
 import type { Flow, FlowSection } from "../flow";
 import { type SectionProblem, sectionChecks } from "../sections";
 import type { Report } from "./issues";
 
-/**
- * Unique ids, known nodes and Sections, a node or Section in one Section
- * only, no Section inside itself, and each Section one connected part
- * with one entry. A node or Section that two Sections hold is reported on
- * the later Section.
- */
 export function checkSections(flow: Flow, warning: Report): void {
 	const sections = flow.sections ?? [];
 	const firstIndex = new Map<string, number>();
@@ -57,7 +50,6 @@ function report(
 			for (const { node, section: otherId } of problem.nodes) {
 				const otherIndex = firstIndex.get(otherId) ?? index;
 				const other = sections[otherIndex];
-				// The first Section that holds the node keeps it.
 				if (otherIndex >= index || other === undefined) continue;
 				warning(
 					`Node "${node}" is in ${nameOf(other)} and in ${name}. Put each node in one Section only.`,
@@ -77,7 +69,6 @@ function report(
 			for (const { section: inner, holder } of problem.sections) {
 				const holderIndex = firstIndex.get(holder) ?? index;
 				const other = sections[holderIndex];
-				// The first Section that holds it keeps it.
 				if (holderIndex >= index || other === undefined) continue;
 				warning(
 					`Section "${inner}" is in ${nameOf(other)} and in ${name}. Put each Section in one Section only.`,
@@ -114,13 +105,11 @@ function report(
 	}
 }
 
-/** `Section "Review"`, or its id when it has no name. */
 function nameOf(section: FlowSection): string {
 	const label = section.label.trim();
 	return `Section "${label === "" ? section.id : label}"`;
 }
 
-/** `"a"`, `"a" and "b"`, `"a", "b" and "c"`. */
 function list(ids: readonly string[]): string {
 	const quoted = ids.map((id) => `"${id}"`);
 	const last = quoted.pop();

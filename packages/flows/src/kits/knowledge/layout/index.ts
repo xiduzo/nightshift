@@ -1,5 +1,3 @@
-/** The layout of a project's knowledge folder, and the scopes of a learning with their folders and lines. It imports no other part of `flows`, so every layer can use it. */
-
 export {
 	ACCEPTED_LEARNINGS_DIR,
 	IS_PROPOSED_LEARNING_SHELL,

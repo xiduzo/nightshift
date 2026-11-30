@@ -31,28 +31,15 @@ export type TellLearningPorts = {
 	now: () => number;
 };
 
-/** The note a person wrote, who wrote it, and the note that waits it replaces. */
 export type TellLearning = {
 	spaceId: string;
 	projectId: string;
 	note: string;
 	by: NotePerson;
 	replaces?: WaitingNote;
-	/** The scope the note is told for. Absent: the project. */
 	scope?: LearningScope;
 };
 
-/**
- * Keeps a note a person wrote, in their own file (`told-<person>.md`) in
- * the folder of its scope under `learnings/accepted/`, with who told it
- * and when: agents read it. With
- * `replaces`, the note takes the place of a note that waits, which leaves
- * its proposed file as a delete does. Refuses an empty note, a scope that
- * names a flow or a node the project does not have, and a note to replace
- * that no longer waits: then nothing is kept.
- *
- * Refuses a Person who may not change knowledge (`access.openSpace`).
- */
 export const tellLearning =
 	(ports: TellLearningPorts) =>
 	async (
@@ -77,7 +64,6 @@ export const tellLearning =
 		}
 		const hold = await ports.holds.startStep(projectId);
 		try {
-			// What it replaces is found first: when it is gone, nothing is kept.
 			const file = replaces
 				? await proposedFile(
 						replaces.id,

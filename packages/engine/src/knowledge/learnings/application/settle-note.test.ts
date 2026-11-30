@@ -7,13 +7,10 @@ import { inMemoryLearningsPorts } from "../adapters/out/in-memory-neighbours";
 import { OF_FLOW, OF_NODE, PROJECT_FLOWS } from "../test-support";
 import { settleNote } from "./settle-note";
 
-/** The use case settleNote, on in-memory adapters. Twins of "one note at a time" in `learnings.test.ts`. */
-
 const PROPOSED = "learnings/proposed/run-1.s1.md";
 const ACCEPTED = "learnings/accepted/run-1.s1.md";
 const ADA = { id: "person-ada", name: "Ada" };
 
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,
@@ -164,7 +161,6 @@ describe("settleNote", () => {
 		expect(kept("")).toEndWith(
 			"- Of the project.\n  Kept by Ada on 2023-11-14.\n",
 		);
-		// The line of the scope left with its note: the proposed file is gone.
 		expect(ports.folder.read("p1", PROPOSED)).toBeUndefined();
 	});
 
@@ -212,7 +208,6 @@ describe("settleNote", () => {
 				path.includes("accepted"),
 			),
 		).toEqual([]);
-		// A delete names no scope: it goes.
 		await settleNote(ports)(NIGHT_SHIFT, {
 			spaceId: "space-1",
 			projectId: "p1",
@@ -308,7 +303,6 @@ describe("settleNote", () => {
 					`The kept note that this note ${kind} is gone. Delete this note`,
 				);
 				expect(new Map(ports.folder.files)).toEqual(before);
-				// A delete still takes it out.
 				await settle("delete");
 				expect(ports.folder.read("p1", PROPOSED)).not.toContain("kept note");
 			}

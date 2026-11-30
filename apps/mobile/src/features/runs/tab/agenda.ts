@@ -9,56 +9,37 @@ import {
 
 import type { TonightEntry } from "@/features/schedules";
 
-/** The lines of the Runs agenda without React Native: one timeline from now to tomorrow morning. */
-
 const MINUTE = 60_000;
 
-/**
- * The look of a line, its icon and color: `running` for a run at work,
- * `offline` for a schedule whose computer is offline, `quiet` for the rest.
- */
 export type Rail = "running" | "offline" | "quiet";
 
-/** A run on its way, under Now. Tap opens it, Stop is its action. */
 export type RunLine = {
 	kind: "run";
 	key: string;
 	runId: string;
 	status: RunStatus;
-	/** When it started. */
 	at: number;
 	title: string;
 	caption: string;
 	rail: Rail;
 };
 
-/** What the action of a schedule line does. */
 export type ScheduleAction = "pause" | "undo" | "open";
 
-/** A schedule of tonight. Its action pauses it, undoes the pause, or opens its run. */
 export type ScheduleLine = {
 	kind: "schedule";
 	key: string;
 	entry: TonightEntry;
-	/** When it starts, or when its run started. Null when it does not start tonight. */
 	at: number | null;
 	title: string;
 	caption: string;
 	rail: Rail;
-	/** Paused tonight: the line shows faded. */
 	muted: boolean;
-	/** The action. Null: none. */
 	action: ScheduleAction | null;
-	/** The run its start began, while that run is on its way. */
 	runId: string | null;
-	/**
-	 * Run now, its other action: `yes`, `offline` when the computer it needs
-	 * is offline, `no` when the schedule cannot run now or its run is on its way.
-	 */
 	runNow: "yes" | "offline" | "no";
 };
 
-/** "Running for 42 min", "Running for 1 h 5 min", "Sleeping until 05:00". */
 export function runCaption(
 	run: Pick<RunSummary, "status" | "createdAt" | "wakeAt">,
 	now: number,
@@ -78,7 +59,6 @@ export function runCaption(
 		: `Running for ${hours} h ${rest} min`;
 }
 
-/** The runs on their way, the one that started first on top. */
 export function nowLines(runs: readonly RunSummary[], now: number): RunLine[] {
 	return [...runs]
 		.sort((a, b) => a.createdAt - b.createdAt)
@@ -94,7 +74,6 @@ export function nowLines(runs: readonly RunSummary[], now: number): RunLine[] {
 		}));
 }
 
-/** The caption of a schedule: why it will not start as planned, else its project. */
 function scheduleCaption(entry: TonightEntry): string {
 	if (entry.started) return `Started at ${formatTime(entry.started.at)}`;
 	if (entry.paused) return "Paused tonight";
@@ -102,12 +81,6 @@ function scheduleCaption(entry: TonightEntry): string {
 	return entry.projectName;
 }
 
-/**
- * The schedules of tonight, in the order of `useTonight`: soonest first,
- * the paused ones last. A run on its way opens. A paused one has Undo,
- * and no Run now.
- * Another has Pause when it starts on its own at a time.
- */
 export function tonightLines(
 	entries: readonly TonightEntry[],
 	now: number,
@@ -122,7 +95,6 @@ export function tonightLines(
 				: allowed.pause
 					? "pause"
 					: null;
-		// A paused one offers Undo only, as before the agenda: Run now waits until you undo.
 		const runNow =
 			started || paused || !allowed.runNow
 				? "no"
@@ -149,16 +121,8 @@ export function tonightLines(
 	});
 }
 
-/**
- * How a row shows its actions: `swipe` on iOS (swipe actions), `hold` on
- * Android (a long-press menu).
- */
 export type Gesture = "swipe" | "hold";
 
-/**
- * The hint under Now: how to stop a run, and that the list ends at
- * `limit` runs. Nothing without runs.
- */
 export function nowHint(
 	runs: number,
 	limit: number,
@@ -172,10 +136,6 @@ export function nowHint(
 	return runs >= limit ? `${stop} Shows ${limit} runs at most.` : stop;
 }
 
-/**
- * The hint under Tonight: how to pause a schedule and how to run one now,
- * for what the lines offer. Nothing when no line offers either.
- */
 export function tonightHint(
 	lines: readonly Pick<ScheduleLine, "action" | "runNow">[],
 	gesture: Gesture,

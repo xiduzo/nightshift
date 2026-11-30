@@ -7,24 +7,11 @@ import {
 } from "@nightshift/client";
 import type { AgentEntryId, EntryMove, EntrySaving } from "@nightshift/flows";
 
-/**
- * What the editor's `chat` search value opens: the chat panel as it is, a
- * new chat that finds what to change in the flow, or a new chat about one
- * run of the flow. A chat about a run can start from the way to save the
- * run shows, or from the next change to try that it shows. A link, so a
- * run page, the Spend page, a project's page or a new flow can open the
- * editor with the chat.
- */
 export type ChatLink =
 	| { kind: "open" }
 	| { kind: "improve" }
 	| { kind: "run"; runId: string; saving?: EntrySaving; move?: EntryMove };
 
-/**
- * The entry that a link starts, or undefined when it only opens the panel:
- * a way to save is the Spend page's, a next change to try a project
- * page's, a run the run page's.
- */
 export function linkEntry(link: ChatLink): AgentEntryId | undefined {
 	if (link.kind === "open") return undefined;
 	if (link.kind === "improve") return "flow.improve";
@@ -36,7 +23,6 @@ const RUN_PREFIX = "run:";
 const SAVING_PREFIX = "save:";
 const MOVE_PREFIX = "move:";
 
-/** The `chat` search value of `link`. */
 export function chatSearch(link: ChatLink): string {
 	if (link.kind !== "run") return link.kind;
 	if (link.move) {
@@ -48,12 +34,10 @@ export function chatSearch(link: ChatLink): string {
 	return `${SAVING_PREFIX}${kind}:${link.runId}${step ? `:${step}` : ""}`;
 }
 
-/** The `chat` search value that opens a chat about run `runId`. */
 export function chatAboutRun(runId: string): string {
 	return chatSearch({ kind: "run", runId });
 }
 
-/** The `chat` search value that opens a chat about the way to save `saving`, on the run that shows it. */
 export function chatAboutSaving(
 	saving: Pick<SpendSaving, "kind" | "step" | "runId">,
 ): string {
@@ -67,7 +51,6 @@ export function chatAboutSaving(
 	});
 }
 
-/** The `chat` search value that opens a chat about the next change to try `move`, on the run that shows it. */
 export function chatAboutMove(move: {
 	kind: FlowMove["kind"];
 	runId: string;
@@ -80,14 +63,11 @@ export function chatAboutMove(move: {
 	});
 }
 
-/** The kind, the run and the step after a prefix: `<kind>:<runId>[:<step>]`. */
 function kindRunStep(value: string): [string, string, string] {
-	// The step comes last: it is the only part that can hold a colon.
 	const [kind = "", run = "", ...rest] = value.split(":");
 	return [kind, run.trim(), rest.join(":").trim()];
 }
 
-/** The link in a `chat` search value, or undefined when it holds none. */
 export function parseChatLink(value: unknown): ChatLink | undefined {
 	if (value === "open") return { kind: "open" };
 	if (value === "improve") return { kind: "improve" };

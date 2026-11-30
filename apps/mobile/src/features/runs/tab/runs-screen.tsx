@@ -21,28 +21,16 @@ import { problemRows } from "./agenda-line";
 import { RunLine } from "./run-line";
 import { ScheduleLine } from "./schedule-line";
 
-/** The statuses of a run on its way: running or asleep. */
 const ON_ITS_WAY = groupStatuses("running");
 
-/** At most this many runs on their way show. */
 const LIMIT = 30;
 
-/** iOS swipes a row for its actions, Android holds it for a menu. */
 const GESTURE: Gesture = Platform.OS === "android" ? "hold" : "swipe";
 
-/**
- * Runs on the phone, as one native grouped list from now to tomorrow
- * morning, in the Space you chose in the header menu. Now: the runs on
- * their way, each with Stop. Tonight: the schedules of the next 24 hours,
- * each with Pause tonight or Undo pause, and Run now. Pull to refresh
- * reads both again. The phone shows no history and no numbers: that is
- * the work of the computer.
- */
 export function RunsScreen() {
 	const { person, host } = useSignedIn();
 	const { subscribed } = useWhileFocused();
 	const now = useClock(60_000);
-	// Under `runs.list`: the live cache reads it again when a run starts or ends.
 	const running = useQuery({
 		...host.orpc.runs.list.queryOptions({
 			input: { statuses: [...ON_ITS_WAY], limit: LIMIT },

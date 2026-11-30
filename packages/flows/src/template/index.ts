@@ -1,8 +1,3 @@
-/**
- * Templates (`{{name.path}}`), rules (JSONata) and variables: what a flow
- * reads while it runs.
- */
-
 export {
 	lookupRef,
 	type NodeOutputs,

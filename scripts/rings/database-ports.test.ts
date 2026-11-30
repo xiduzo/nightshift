@@ -1,4 +1,3 @@
-/** The rules of a port of the database (`scripts/rings/database-ports.ts`, H7 and H8), red and green. */
 import { afterAll, describe, expect, test } from "bun:test";
 import { rmSync } from "node:fs";
 

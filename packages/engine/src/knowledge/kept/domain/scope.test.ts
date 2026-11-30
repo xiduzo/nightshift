@@ -8,7 +8,6 @@ const node = (id: string, extra: object) => ({
 	...extra,
 });
 
-/** `nightly` has the nodes `check` and `review`: a Subflow of `fixes`, which has the node `fix`. */
 const PROJECT_FLOWS: FlowSources = {
 	nightly: {
 		json: {

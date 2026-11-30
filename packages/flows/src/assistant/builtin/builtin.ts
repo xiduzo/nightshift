@@ -1,15 +1,3 @@
-/**
- * Night Shift's own agents: seven agents with a fixed job. The product owns
- * the prompt and the tools of each. The person chooses only what answers
- * for it: one of their agents (an Agent Profile, or a harness and a model)
- * or one of their models (a Model Profile, or a decider).
- *
- * Four work for the person on Night Shift itself (Builder, Improver,
- * Explainer, Field writer). One looks back at a run that ended (Learner,
- * ADR 37). Two work inside a run (Decider, Brief writer).
- * The profiles that do the work of a step are not here: those are the
- * person's own agents.
- */
 import { z } from "zod";
 import { isAgentProfile, type Profile } from "../../agents";
 import {
@@ -34,32 +22,18 @@ export const builtinAgentIds = [
 export const builtinAgentIdSchema = z.enum(builtinAgentIds);
 export type BuiltinAgentId = z.infer<typeof builtinAgentIdSchema>;
 
-/**
- * What can answer for a built-in agent. An agent works in turns and can
- * take tools. A model gives one answer.
- */
 export type BuiltinTakes = "agent-with-tools" | "either" | "model";
 
 const agentFields = agentNodeSchema.shape;
 
-/**
- * A model that answers for a built-in agent: a Model Profile, or a decider
- * with its model (unset: the decider's default).
- */
 export const builtinModelAnswerSchema = z.object({
 	kind: z.literal("model"),
-	/** A Model Profile of this computer, by its name. */
 	profile: nameSchema.optional(),
 	decider: deciderNameSchema.optional(),
 	model: z.string().trim().min(1).max(200).optional(),
 });
 export type BuiltinModelAnswer = z.infer<typeof builtinModelAnswerSchema>;
 
-/**
- * Who answers for one built-in agent. An agent is picked as an Agent node
- * picks its agent: a profile with overrides on top, or a harness and a
- * model. A model is a `builtinModelAnswerSchema`.
- */
 export const builtinAnswerSchema = z.discriminatedUnion("kind", [
 	z.object({
 		kind: z.literal("agent"),
@@ -74,24 +48,16 @@ export type BuiltinAnswer = z.infer<typeof builtinAnswerSchema>;
 
 export type BuiltinAgent = {
 	id: BuiltinAgentId;
-	/** Its name in the product. */
 	name: string;
-	/** What it does, in one line. */
 	job: string;
-	/** Where the person starts it. */
 	startedBy: string;
 	reads: string;
 	proposes: string;
 	never: string;
 	takes: BuiltinTakes;
-	/**
-	 * The most one answer may use. A session of an agent stops at these. A
-	 * model gives one answer and has neither.
-	 */
 	limits: { turns?: number; usd?: number };
 };
 
-/** The seven agents, in the order the Settings page lists them. */
 export const BUILTIN_AGENTS: readonly BuiltinAgent[] = [
 	{
 		id: "builder",
@@ -178,7 +144,6 @@ export function builtinAgent(id: BuiltinAgentId): BuiltinAgent {
 	return BUILTIN_AGENTS.find((agent) => agent.id === id) as BuiltinAgent;
 }
 
-/** Why `answer` cannot answer for the agent `id`, or null. The kind only: the daemon checks the rest. */
 export function builtinAnswerProblem(
 	id: BuiltinAgentId,
 	answer: BuiltinAnswer,
@@ -201,11 +166,6 @@ export function builtinAnswerProblem(
 		: "Choose a model profile, or a model.";
 }
 
-/**
- * Who answers for each built-in agent on one computer. An agent with no
- * entry follows the computer: the first of your agents that works, or the
- * decider of this computer.
- */
 export const builtinAnswersSchema = z
 	.object(
 		Object.fromEntries(
@@ -224,12 +184,6 @@ export const builtinAnswersSchema = z
 	});
 export type BuiltinAnswers = z.infer<typeof builtinAnswersSchema>;
 
-/**
- * The places in the product that start a built-in agent. A button names
- * its entry, and the entry names the agent: no button starts an agent that
- * is not one of the seven. The Learner has no button: a run that ends
- * starts it.
- */
 export const agentEntryIds = [
 	"run.why",
 	"run.improve",
@@ -244,7 +198,6 @@ export type AgentEntryId = z.infer<typeof agentEntryIdSchema>;
 
 export type AgentEntry = {
 	agent: BuiltinAgentId;
-	/** The words on its button. */
 	label: string;
 };
 
@@ -258,19 +211,12 @@ export const AGENT_ENTRIES: Record<AgentEntryId, AgentEntry> = {
 	"field.suggest": { agent: "field-writer", label: "Suggest" },
 };
 
-/** The decider, model and address that answer: a model as a run asks it. */
 export type ModelPick = {
 	decider: DeciderName;
-	/** Unset: the decider's default model. */
 	model?: string;
 	address?: ModelAddress;
 };
 
-/**
- * The model that `answer` names on this computer, or why there is none: a
- * Model Profile by its name, or a decider with its model. `values`: the
- * model must make a value (text in a shape), not only pick an option.
- */
 export function builtinModel(
 	answer: Extract<BuiltinAnswer, { kind: "model" }>,
 	profiles: readonly Profile[],
@@ -306,14 +252,12 @@ export function builtinModel(
 	return pick;
 }
 
-/** A way to save that a chat starts from: its kind, and the label of the step that cost most. */
 export const entrySavingSchema = z.object({
 	kind: z.enum(["unfinished", "nothing", "costly"]),
 	step: z.string().trim().min(1).max(200).optional(),
 });
 export type EntrySaving = z.infer<typeof entrySavingSchema>;
 
-/** The kinds of a next change to try that a project's page shows for a flow. */
 export const entryMoveKinds = [
 	"edge",
 	"loopLimit",
@@ -332,14 +276,12 @@ export const entryMoveKinds = [
 	"nothing",
 ] as const;
 
-/** A next change to try that a chat starts from: its kind, and the step it is about. */
 export const entryMoveSchema = z.object({
 	kind: z.enum(entryMoveKinds),
 	step: z.string().trim().min(1).max(200).optional(),
 });
 export type EntryMove = z.infer<typeof entryMoveSchema>;
 
-/** What the person asks about a next change to try, on the run that shows it. */
 function moveOpening(move: EntryMove): string {
 	const at = move.step ? ` at the step ${move.step}` : "";
 	const asks: Record<EntryMove["kind"], string> = {
@@ -365,11 +307,6 @@ function moveOpening(move: EntryMove): string {
 	return asks[move.kind];
 }
 
-/**
- * The first message of a chat that an entry starts: what the person asks,
- * in their words. The page and the agent both read it from here. Null: the
- * entry has none, and the person writes the first message.
- */
 export function entryOpening(
 	entry: AgentEntryId,
 	context: { saving?: EntrySaving; move?: EntryMove } = {},
@@ -398,19 +335,12 @@ export function entryOpening(
 	}
 }
 
-/**
- * Who answers for one built-in agent on a computer right now: what the
- * person chose, or what the computer falls back to. `problem`: why nothing
- * can answer, in words for the person.
- */
 export type BuiltinStatus = {
 	id: BuiltinAgentId;
-	/** The person chose it in Settings. False: the computer's own choice. */
 	chosen: boolean;
 	answers:
 		| {
 				kind: "agent";
-				/** The Agent Profile, by its name. Null: a harness and a model. */
 				profile: string | null;
 				harness: AgentHarnessName;
 				model: string;
@@ -418,26 +348,17 @@ export type BuiltinStatus = {
 		  }
 		| {
 				kind: "model";
-				/** The Model Profile, by its name, when one answers. */
 				profile?: string;
 				decider: DeciderName;
-				/** Unset: the decider's default model. */
 				model?: string;
 		  }
 		| null;
 	problem: string | null;
 };
 
-/**
- * What the check of one built-in agent found: it asked what answers for
- * the agent one small question. `ok`: it answered, in `ms` milliseconds.
- * Else `problem` says what happened and what to do, in words for the
- * person. `answers`: what was asked, or null when nothing could be.
- */
 export type BuiltinCheck = {
 	id: BuiltinAgentId;
 	ok: boolean;
-	/** How long the check took, in milliseconds. */
 	ms: number;
 	answers: BuiltinStatus["answers"];
 	problem: string | null;

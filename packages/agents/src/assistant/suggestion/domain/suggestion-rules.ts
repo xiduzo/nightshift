@@ -1,9 +1,3 @@
-/**
- * A suggestion for one field of one node, or of the flow: one read-only session that
- * answers with a step report whose `data` is the suggestion. The answer is
- * checked on the draft as the person would get it; an answer that does not
- * pass is sent back once with its problems, in the same session.
- */
 import {
 	applySuggestion,
 	type FlowPlace,
@@ -19,10 +13,8 @@ import {
 } from "@nightshift/flows";
 import { z } from "zod";
 
-/** How many times the agent may answer: once, and once more with the problems. */
 export const SUGGESTION_ATTEMPTS = 2;
 
-/** The contract's suggestion of one kind, as a zod object. */
 function variantOf(kind: SuggestionKind) {
 	const variant = suggestionSchema.options.find(
 		(option) => option.shape.kind.value === kind,
@@ -31,11 +23,6 @@ function variantOf(kind: SuggestionKind) {
 	return variant;
 }
 
-/**
- * The JSON Schema of a report's `data` for a suggestion of `kind`: the
- * contract's shape without `kind` and `note` (the note is the report's
- * summary). Defaults stay optional, as a flow file writes them.
- */
 export function suggestionDataSchema(
 	kind: SuggestionKind,
 ): Record<string, unknown> {
@@ -51,7 +38,6 @@ export function suggestionDataSchema(
 	return schema;
 }
 
-/** The field of a node a kind fills, in "A Command node has no … to suggest". */
 const NODE_FIELD: Record<SuggestionKind, string> = {
 	prompt: "a prompt",
 	output: "output data",
@@ -65,7 +51,6 @@ const NODE_FIELD: Record<SuggestionKind, string> = {
 	inputs: "inputs",
 };
 
-/** Why a suggestion of this kind cannot be made for this node, or null. */
 export function cannotSuggest(
 	request: Pick<SuggestionRequest, "flow" | "nodeId" | "kind">,
 ): string | null {
@@ -80,7 +65,6 @@ export function cannotSuggest(
 	return null;
 }
 
-/** The problems a suggestion of one kind has on its own, before the flow's checks. */
 function kindProblems(
 	request: SuggestionRequest,
 	suggestion: Suggestion,
@@ -129,7 +113,6 @@ function kindProblems(
 	}
 }
 
-/** The required arguments a call leaves out, and the ones the tool does not take. */
 function argumentProblems(
 	schema: Record<string, unknown> | undefined,
 	args: Record<string, string>,
@@ -157,17 +140,10 @@ function argumentProblems(
 	];
 }
 
-/** `nodes.0.prompt` from a zod path. */
 function at(path: readonly PropertyKey[]): string {
 	return path.map(String).join(".");
 }
 
-/**
- * The suggestion in a report, or the problems the agent must fix: the
- * shape of the contract, then the checks of the flow on the draft with the
- * suggestion applied, in the draft's place as the editor checks it. Only
- * errors the suggestion adds count: the draft's own stay the person's.
- */
 export function checkSuggestion(
 	request: SuggestionRequest,
 	report: { summary: string; data?: unknown },
@@ -192,7 +168,6 @@ export function checkSuggestion(
 	let suggestion = parsed.data;
 	const problems: string[] = kindProblems(request, suggestion);
 	if (suggestion.kind === "set") {
-		// A variable the flow declares keeps its own definition.
 		const declared = new Set(
 			(request.flow.variables ?? []).map((variable) => variable.name),
 		);

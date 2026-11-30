@@ -60,19 +60,13 @@ import { knowledgeMutations } from "../queries";
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 const DEFAULT_TIME = "06:00";
 
-/** A source to edit: its flow's name, its values, its schedule and its computer. */
 export type EditedSource = {
 	name: string;
 	source: KnowledgeSource;
 	schedule: { cron: string; enabled: boolean } | null;
-	/** The computer its Subflow names. `here`: this one. */
 	computer: { name: string; here: boolean } | null;
 };
 
-/**
- * Adds a source to the project's knowledge, or edits one: the kind, its
- * values, whether it keeps itself up to date, and a first sync.
- */
 export function SourceDialog({
 	open,
 	onOpenChange,
@@ -85,13 +79,9 @@ export function SourceDialog({
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	projectId: string;
-	/** Null adds a new source. */
 	edited: EditedSource | null;
-	/** Every Member of the Space reads the knowledge. */
 	shared: boolean;
-	/** The person may change when it syncs: this computer's owner. */
 	schedules: boolean;
-	/** The person may start a sync. */
 	startRuns: boolean;
 }) {
 	return (
@@ -112,10 +102,8 @@ export function SourceDialog({
 	);
 }
 
-/** When a source syncs on its own, as the form edits it. */
 type Times =
 	| { kind: "daily"; on: boolean; time: string; days: number[] }
-	/** A schedule the form cannot show: it stays as it is. */
 	| { kind: "own"; on: boolean };
 
 function initialTimes(schedule: EditedSource["schedule"]): Times {
@@ -128,11 +116,6 @@ function initialTimes(schedule: EditedSource["schedule"]): Times {
 		: { kind: "own", on: true };
 }
 
-/**
- * What the save asks of the schedule: a cron line, null to remove it, or
- * undefined to leave it. Unchanged stays undefined: changing a schedule
- * is for the owner of this computer only.
- */
 function keepUpToDate(
 	times: Times,
 	before: EditedSource["schedule"],
@@ -148,7 +131,6 @@ function keepUpToDate(
 
 type Kind = (typeof KNOWLEDGE_SOURCE_KINDS)[number];
 
-/** One kind of source to choose, as a card. */
 function KindOption({
 	id,
 	kind,
@@ -156,7 +138,6 @@ function KindOption({
 }: {
 	id: string;
 	kind: Kind;
-	/** The computer of a folder source that is not this one. */
 	elsewhere: string | null;
 }) {
 	return (
@@ -201,17 +182,13 @@ function SourceForm({
 	);
 	const [syncNow, setSyncNow] = useState(startRuns);
 	const kind = knowledgeSourceKind(kit);
-	// A project without a folder has no files of its own to copy.
 	const withFolder = useHasFolder(projectId);
 	const kinds = KNOWLEDGE_SOURCE_KINDS.filter(
 		(option) => withFolder || !option.needsFolder || option.kit === kit,
 	);
-	// A folder source of another computer stays there: say which one.
 	const elsewhere =
 		edited?.computer && !edited.computer.here ? edited.computer.name : null;
-	// The kit's folder is Night Shift's to pick: the dialog does not ask.
 	const fields = knowledgeSourceFields(kit);
-	// An input that matters only while a switch is on shows only then.
 	const isOn = (name: string) =>
 		(values[name] || fields.find((input) => input.name === name)?.default) ===
 		"true";
@@ -226,12 +203,10 @@ function SourceForm({
 		times.on &&
 		times.kind === "daily" &&
 		!/^([01]\d|2[0-3]):[0-5]\d$/.test(times.time);
-	// A value with {{ would make its flow a template: the page could not edit it.
 	const braces = knowledgeSourceBracesProblem({ kit, inputs: values });
 	const invalid = missing.length > 0 || badTime || braces !== null;
 
 	const sync = useMutation(knowledgeMutations.syncSource());
-	// Not awaited in the save's onSuccess: the save reads what it wrote first.
 	const syncNowAfterSave = async (name: string) => {
 		try {
 			await sync.mutateAsync({ projectId, name });

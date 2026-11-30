@@ -149,7 +149,6 @@ describe("createWorktree from a branch a remote has", () => {
 	let remotePath: string;
 	let otherPath: string;
 
-	/** A commit on the remote's main, made from another clone. */
 	async function pushFromElsewhere(name: string): Promise<string> {
 		await commitFile(otherPath, name);
 		await mustGit(otherPath, ["push", "-q", "origin", "main"]);
@@ -174,7 +173,6 @@ describe("createWorktree from a branch a remote has", () => {
 		]);
 	});
 
-	/** The person's refs and checkout, which a run start never moves. */
 	async function personsRefs() {
 		return {
 			main: await head("refs/heads/main"),
@@ -343,7 +341,6 @@ describe("item branches", () => {
 			shortId: "abcd1234",
 		});
 		const wt = worktree.worktreePath;
-		// Beside the run's branch: git cannot nest a branch inside another's name.
 		const name = itemBranchName("abcd1234", { id: "1", title: "a" });
 		expect(await freeBranchName(wt, name)).toBe(name);
 		await createAndCheckoutBranch(wt, name, worktree.branch);
@@ -389,7 +386,6 @@ describe("restoreWorktree", () => {
 			workGone,
 		});
 
-	/** A run's copy with one commit, then gone: its folder and git's record of it. */
 	async function goneCopy(options: { push?: boolean; deleteBranch?: boolean }) {
 		const worktree = await createWorktree({
 			repoPath: sandbox.repoPath,

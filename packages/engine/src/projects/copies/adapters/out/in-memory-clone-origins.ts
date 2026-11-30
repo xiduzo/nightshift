@@ -1,10 +1,5 @@
 import type { CloneOrigins } from "../../application/ports";
 
-/**
- * `CloneOrigins` in memory: the `origin` of each clone, as `host/path`. A
- * test sets them (`set`). A match in another case takes the project's
- * case, as git's `set-url` does. Test code.
- */
 export function inMemoryCloneOrigins() {
 	const origins = new Map<string, string>();
 	const twin = {

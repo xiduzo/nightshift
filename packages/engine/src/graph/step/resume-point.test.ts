@@ -19,16 +19,9 @@ import {
 	type StepEntry,
 } from "./resume-point";
 
-/**
- * The resume-point rules as a table: for each situation a node can re-enter
- * in, what every node kind does. The log is built in memory (no database),
- * because the module only reads; the node tests drive the real graph.
- */
-
 type Kind = keyof typeof RESUME_RULES;
 const KINDS = Object.keys(RESUME_RULES) as Kind[];
 
-/** An in-memory log: events get their seq in order. */
 function logOf(
 	...entries: {
 		[T in EngineEventType]: {
@@ -115,7 +108,6 @@ const stateOf = ({
 	pending,
 	...over
 }: Partial<Pick<RunStateValues, "loops" | "visits">> & {
-	/** The one step the state holds. */
 	pending?: Pending;
 } = {}): Pick<RunStateValues, "pending" | "loops" | "visits"> => ({
 	pending: pending ? { [pending.nodeId]: pending } : {},
@@ -151,7 +143,6 @@ const parkedPending = (
 	reason: null,
 });
 
-/** A point without the step object: one cell of the table. */
 type Point =
 	| { kind: "new" }
 	| { kind: "done"; stepId: string }
@@ -162,7 +153,6 @@ type Point =
 			prompt: string | null;
 	  };
 
-/** The point without the step object, for the table. */
 function summary(point: ResumePoint): Point {
 	if (point.kind === "new") return { kind: "new" };
 	if (point.kind === "done") return { kind: "done", stepId: point.step.id };
@@ -174,7 +164,6 @@ function summary(point: ResumePoint): Point {
 	};
 }
 
-/** Runs one situation through every kind and compares with the expected table. */
 function expectTable(
 	situation: {
 		state: Pick<RunStateValues, "pending" | "loops" | "visits">;
@@ -304,7 +293,6 @@ describe("resumePoint", () => {
 		test("another node's wait is not this node's: the log decides", () => {
 			const events = logOf(started("s1"), ...session("s1", "h1"));
 			const other = { ...waitPending("s1", "h1"), nodeId: "n2" };
-			// The step is uncommitted (visits 0, one logged), so the crash rule applies.
 			expectTable(
 				{ state: stateOf({ pending: other }), events },
 				{
@@ -822,7 +810,6 @@ describe("run again from a node", () => {
 			harnessSessionId: "h-1",
 			prompt: "Fix it.",
 		});
-		// Without a prompt: Resume's follow-up.
 		expect(
 			rerunEntryOf(
 				{ id: "a" },
@@ -839,7 +826,6 @@ describe("run again from a node", () => {
 
 	test("any other visit runs as the node says", () => {
 		const events = logOf(...base, rerun("a", "s1", "Fix it."));
-		// Another node, a node inside a called flow.
 		expect(rerunEntryOf({ id: "b" }, foldRun(events), null)).toBeUndefined();
 		expect(
 			rerunEntryOf({ id: "a" }, foldRun(events), {
@@ -847,7 +833,6 @@ describe("run again from a node", () => {
 				itemId: null,
 			}),
 		).toBeUndefined();
-		// A later visit: the rerun walk opened a step already.
 		const later = logOf(
 			...base,
 			rerun("a", "s1", "Fix it."),
@@ -855,7 +840,6 @@ describe("run again from a node", () => {
 			ended("s3", "pass"),
 		);
 		expect(rerunEntryOf({ id: "a" }, foldRun(later), null)).toBeUndefined();
-		// A plain resume.
 		expect(
 			rerunEntryOf(
 				{ id: "a" },

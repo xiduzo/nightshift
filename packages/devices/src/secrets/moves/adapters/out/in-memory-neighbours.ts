@@ -6,16 +6,8 @@ import type {
 	OwnSecrets,
 } from "../../application/ports";
 
-/**
- * The in-memory adapters of the ports that another vertical or package
- * fills (`@filledBy` in `application/ports.ts`), and
- * `inMemoryMovesPorts`, which gives a use-case test every port at once.
- * Test code: production code never imports this file.
- */
-
 type Device = NonNullable<Awaited<ReturnType<OtherDevices["get"]>>>;
 
-/** The Devices paired with a test Host. */
 export function inMemoryOtherDevices() {
 	const devices = new Map<string, Device>();
 	const twin = {
@@ -36,7 +28,6 @@ export function inMemoryOtherDevices() {
 	return twin satisfies OtherDevices;
 }
 
-/** A work hub of a test: the Devices online, the replies each gives, and every call it sent. */
 export function inMemoryMoveWork() {
 	const online = new Set<string>();
 	const replies = new Map<string, WorkReply[]>();
@@ -54,7 +45,6 @@ export function inMemoryMoveWork() {
 	return twin satisfies MoveWork;
 }
 
-/** This computer's own secrets in a test: each move it was asked, in order. */
 export function inMemoryOwnSecrets() {
 	const moved: unknown[][] = [];
 	const twin = {
@@ -77,7 +67,6 @@ export function inMemoryOwnSecrets() {
 	return twin satisfies OwnSecrets;
 }
 
-/** Every port of the moves, for a computer of Ada with nothing paired yet. */
 export function inMemoryMovesPorts() {
 	return {
 		devices: inMemoryOtherDevices(),

@@ -18,7 +18,6 @@ const ESC = "\u001b";
 const URL_CLAUDE =
 	"https://claude.ai/oauth/authorize?code=true&client_id=abc&state=xyz";
 
-/** What a CLI may print: colors, a link (OSC 8), a spinner line, the question. */
 const ANSI_OUTPUT = [
 	`${ESC}[2K${ESC}[1G${ESC}[36m⠋ Opening browser…${ESC}[39m\r`,
 	`${ESC}[1mBrowser did not open?${ESC}[22m Use the url below to sign in:\n\n`,
@@ -63,7 +62,6 @@ describe("reading a sign-in's output", () => {
 		]) {
 			expect(signInAddress(text, hosts)).toBeNull();
 		}
-		// A subdomain of the vendor's host is the vendor's.
 		expect(signInAddress("see https://platform.claude.com/x.\n", hosts)).toBe(
 			"https://platform.claude.com/x",
 		);
@@ -105,7 +103,6 @@ describe("a sign-in", () => {
 			input: true,
 			env: { PATH: "/usr/bin", NO_COLOR: "1" },
 		});
-		// The output comes in pieces: the address is cut in two.
 		const half = Math.floor(ANSI_OUTPUT.length / 2);
 		proc.print(ANSI_OUTPUT.slice(0, half));
 		proc.print(ANSI_OUTPUT.slice(half));
@@ -117,7 +114,6 @@ describe("a sign-in", () => {
 		run.sendCode("abc#def");
 		expect(proc.written).toEqual(["abc#def\n"]);
 		expect(sights.at(-1)).toEqual({ url: URL_CLAUDE, codeNeeded: false });
-		// A question after the code asks again.
 		proc.print("Invalid code. Paste code here if prompted > ");
 		expect(sights.at(-1)).toEqual({ url: URL_CLAUDE, codeNeeded: true });
 

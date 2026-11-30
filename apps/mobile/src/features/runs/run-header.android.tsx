@@ -19,15 +19,6 @@ import { View } from "react-native";
 import { useThemeColors } from "@/shared/theme";
 import type { HeaderAction, RunHeaderProps } from "./run-header-types";
 
-/**
- * Android: the run's main action is a text button in the top app bar
- * (Stop in the destructive color), then the overflow menu. Android has no
- * bottom toolbar here: the run's other views (Transcript, Changed files,
- * Share) open from the overflow menu, under its actions, and from their
- * rows in the page. The native toolbar items of Android need drawables
- * for their icons, which this app does not ship: Compose draws these
- * itself. iOS has the default file (`run-header.tsx`).
- */
 export function RunHeader({ primary, menu, views }: RunHeaderProps) {
 	const { scheme, colors } = useThemeColors();
 	const [open, setOpen] = useState(false);
@@ -102,7 +93,6 @@ export function RunHeader({ primary, menu, views }: RunHeaderProps) {
 	);
 }
 
-/** A lucide icon in a Compose slot. */
 function MenuIcon({ icon, color }: { icon: LucideIcon; color?: string }) {
 	return (
 		<RNHostView matchContents>

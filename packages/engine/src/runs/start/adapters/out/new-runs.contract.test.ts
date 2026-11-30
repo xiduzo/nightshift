@@ -7,12 +7,6 @@ import { inMemoryNewRuns } from "./in-memory-new-runs";
 import { logNewRuns } from "./log-new-runs";
 import { newRunsContract } from "./new-runs.contract";
 
-/**
- * The contract of `NewRuns`, on both adapters. The real side runs on
- * libsql in memory: a migrated database with one project, and the run
- * log over it.
- */
-
 newRunsContract("in memory", async () => {
 	const runs = inMemoryNewRuns();
 	return {

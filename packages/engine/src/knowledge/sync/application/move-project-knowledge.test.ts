@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { syncPorts } from "../test-support";
 import { moveProjectKnowledge } from "./move-project-knowledge";
 
-/** The use case moveProjectKnowledge, over a database in memory. */
-
 const bytes = (text: string) => new TextEncoder().encode(text);
 
 async function withKnowledge() {

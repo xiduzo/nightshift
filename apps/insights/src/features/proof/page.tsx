@@ -68,7 +68,6 @@ const RATES = [
 	"revertedRate",
 ] as const;
 
-/** The public numbers. An install id is never shown. */
 export function ProofPage() {
 	const query = useQuery({
 		queryKey: ["proof"],

@@ -22,7 +22,6 @@ export type StartPairing = {
 	machine?: string;
 };
 
-/** A joining Device asks for a pairing code. Only a Host answers. */
 export const startPairing =
 	(ports: StartPairingPorts) =>
 	async (request: StartPairing): Promise<PairingStart> => {

@@ -6,11 +6,6 @@ import { useHostQueries, useSignedIn } from "@/features/access";
 import { loadSpaceChoice } from "./space-choice";
 import { useSwitchSpace } from "./use-switch-space";
 
-/**
- * Works in the Space the person last chose on this phone. A new session
- * starts in the personal Space; this switches back once, after the Spaces
- * load. A Space the person left is skipped.
- */
 export function useRememberedSpace(): void {
 	const { host } = useSignedIn();
 	const spaceQueries = useHostQueries(createSpaceQueries);

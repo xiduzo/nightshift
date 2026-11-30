@@ -13,10 +13,6 @@ import { toolAnnotations } from "./catalog";
 import { wireSessions } from "./sessions";
 import { wireSuggestion } from "./suggestion";
 
-/**
- * The wiring of assistant: binds the use cases to the sessions, and the tool
- * server to the hints of the tools.
- */
 export function wireAssistant() {
 	const sessions = wireSessions();
 	return {

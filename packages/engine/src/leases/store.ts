@@ -3,10 +3,6 @@ import { runLease } from "@nightshift/db/schema";
 import { asDate, instant } from "@nightshift/time";
 import { and, eq, gt, inArray, lte, or, sql } from "drizzle-orm";
 
-/**
- * The statement that makes `to` the holder of every lease `from` holds
- * (ADR 20), for the batch of a Device's adoption. It reads nothing.
- */
 export function adoptLeaseRows(db: Database, from: string, to: string) {
 	return db
 		.update(runLease)
@@ -22,22 +18,7 @@ import type {
 	SpaceLease,
 } from "../contract";
 
-/**
- * The leases of the Spaces this Replica keeps (ADR 7): one row per name
- * (`run_lease`). One run holds a name at a time.
- *
- * - A take is one statement: it takes the row when the name is free, when
- *   its holder let it expire, or when the run holds it already (a loop, a
- *   second branch or a called flow of the same run takes it again). Two
- *   takes at once cannot both win.
- * - A row is free once `expires_at` has passed. Its Walker renews it while
- *   the run lives, so it expires only when the run ended without letting
- *   go, or its Device is gone longer than the ttl.
- * - A release removes the run's rows: by name, or all of them. It reads
- *   the run id only, so a row stays the run's whatever its Space.
- */
 export type LeaseStore = LeaseHost & {
-	/** The leases of the Space that have not expired, by name. */
 	list(spaceId: string): Promise<SpaceLease[]>;
 };
 
@@ -67,7 +48,6 @@ export function createLeaseStore(deps: {
 			.onConflictDoUpdate({
 				target: [runLease.spaceId, runLease.name],
 				set: {
-					// The same run keeps the time it first took the lease.
 					takenAt: sql`case when ${runLease.runId} = excluded.run_id then ${runLease.takenAt} else excluded.taken_at end`,
 					runId: sql`excluded.run_id`,
 					runTitle: sql`excluded.run_title`,
@@ -88,7 +68,6 @@ export function createLeaseStore(deps: {
 			.where(
 				and(eq(runLease.spaceId, input.spaceId), eq(runLease.name, input.name)),
 			);
-		// The holder let go between the two statements: try once more.
 		if (!row) return take(input);
 		return { kind: "busy", holder: holderOf(row) };
 	}

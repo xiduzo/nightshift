@@ -43,23 +43,11 @@ import { createEngine } from "../wire";
 import type { MoveRows } from "./application/ports";
 import type { MovedRuns, ProjectsMoved } from "./domain/move";
 
-/**
- * The Space move (`Engine.moveProjects`), as its three callers use it: a
- * person's move of a Project (between two Spaces this Replica keeps), the
- * merge of Personal into the home Host's (several target Spaces, the
- * Persons' ids there, schedules pinned, the caller's own rows), and the
- * split of a Personal of its own (this computer's runs only, schedules
- * paused, counted for the caller's row). Then forgetting the Space a move
- * emptied (`Engine.forgetSpace`), which deletes what it left.
- */
-
 let sandbox: Sandbox;
 let runLogs: RunLog[];
 let signal: AbortController;
 let documents: SpaceDocuments;
-/** What the rows above the engine were asked to move. */
 let asked: MovedRuns[];
-/** What the data outside the rows (the knowledge) was asked to move. */
 let followed: ProjectsMoved[];
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -82,7 +70,6 @@ afterEach(async () => {
 	}
 });
 
-/** The rows of a package above the engine: the commands of the moved runs, as `devices` moves them. */
 const commands: MoveRows = async (runs) => {
 	asked.push(runs);
 	return [
@@ -131,7 +118,6 @@ const gate: DecisionNode = {
 	decider: "typesafe",
 };
 
-/** One Gate: the run waits with a step and events. */
 const flow: Flow = {
 	version: FLOW_VERSION,
 	inputs: [],
@@ -141,7 +127,6 @@ const flow: Flow = {
 	edges: [],
 };
 
-/** A run of the project that a person stopped at its Gate. */
 async function stoppedRun(
 	engine: Engine,
 	projectId: string,
@@ -156,7 +141,6 @@ async function stoppedRun(
 	return id;
 }
 
-/** A second repository, a Project of its own (no remote). */
 async function otherRepo(): Promise<string> {
 	const path = join(sandbox.root, "other");
 	await mkdir(path, { recursive: true });
@@ -213,7 +197,6 @@ describe("a Space move", () => {
 			[app.id]: platform,
 			[tools.id]: studio,
 		});
-		// The rows above the engine: asked once per Space that runs go to.
 		expect(asked).toEqual([
 			{ from: sandbox.spaceId, to: platform, runIds: [runId], personMap: {} },
 		]);
@@ -224,14 +207,12 @@ describe("a Space move", () => {
 			.from(organization)
 			.where(eq(organization.id, sandbox.spaceId));
 		expect(space?.name).toBe("Moved 1");
-		// The run log reads the run again: its new Space has it.
 		expect(
 			(await engine.space(platform, NIGHT_SHIFT).getRun(runId)).status,
 		).toBe("stopped");
 		await expect(mine.getRun(runId)).rejects.toThrow(
 			"Night Shift cannot find this run.",
 		);
-		// Every document follows the rows.
 		const left = await documents.open(sandbox.spaceId);
 		expect(spaceProjects(left).size).toBe(0);
 		expect(left.clones.size).toBe(0);
@@ -242,7 +223,6 @@ describe("a Space move", () => {
 		]);
 		const inStudio = await documents.open(studio);
 		expect([...spaceProjects(inStudio).keys()]).toEqual([tools.id]);
-		// Then the knowledge of each Project follows it.
 		expect(followed).toEqual([
 			{
 				from: sandbox.spaceId,
@@ -285,7 +265,6 @@ describe("a Space move", () => {
 			.from(project);
 		expect(row?.spaceId).toBe(sandbox.spaceId);
 		expect(spaceProjects(await documents.open(platform)).size).toBe(0);
-		// The Space starts runs again.
 		const runId = await stoppedRun(engine, app.id);
 		expect((await mine.getRun(runId)).status).toBe("stopped");
 	});
@@ -306,7 +285,6 @@ describe("a Space move", () => {
 			from: sandbox.spaceId,
 			plan: async () => ({
 				projects: { [app.id]: { spaceId: home, projectId: app.id } },
-				// A split: a schedule that is on is paused here.
 				schedule: (schedule) =>
 					schedule.enabled ? { ...schedule, enabled: false } : schedule,
 			}),
@@ -349,7 +327,6 @@ test("no Project comes into a Space while a move takes its Projects, and one und
 });
 
 describe("forgetting a Space a move emptied", () => {
-	/** What of the Space is on this Replica: the rows of each engine table that name it, and its document. */
 	async function whatIsLeft(spaceId: string) {
 		const count = async (
 			table:
@@ -379,10 +356,6 @@ describe("forgetting a Space a move emptied", () => {
 		};
 	}
 
-	/**
-	 * Two Spaces, each with a Project, a stopped run, a Member that joined
-	 * (a fact of no run) and its document.
-	 */
 	async function twoSpaces(engine: Engine) {
 		const team = await otherSpace(sandbox.db, "Team");
 		const kept = await otherSpace(sandbox.db, "Kept");
@@ -418,7 +391,6 @@ describe("forgetting a Space a move emptied", () => {
 				projects: { [app.id]: { spaceId: platform, projectId: app.id } },
 			}),
 		});
-		// Its own row goes first: the caller's (`@nightshift/auth`).
 		await sandbox.db.delete(organization).where(eq(organization.id, team));
 		const keptBefore = await whatIsLeft(kept);
 		const platformBefore = await whatIsLeft(platform);
@@ -442,7 +414,6 @@ describe("forgetting a Space a move emptied", () => {
 			document: false,
 		};
 		expect(await whatIsLeft(team)).toEqual(nothing);
-		// Where its runs went, they stay whole.
 		expect(await whatIsLeft(platform)).toEqual(platformBefore);
 		expect(platformBefore).toMatchObject({ projects: 1, runs: 1 });
 		expect(
@@ -450,7 +421,6 @@ describe("forgetting a Space a move emptied", () => {
 		).toBe("stopped");
 		const onPlatform = await documents.open(platform);
 		expect([...spaceProjects(onPlatform).keys()]).toEqual([app.id]);
-		// Another Space keeps its Project, its run, its Member and its document.
 		expect(await whatIsLeft(kept)).toEqual(keptBefore);
 		expect(keptBefore).toMatchObject({ projects: 1, runs: 1, document: true });
 		expect((await engine.space(kept, NIGHT_SHIFT).getRun(keptRun)).status).toBe(
@@ -459,7 +429,6 @@ describe("forgetting a Space a move emptied", () => {
 		const inKept = await documents.open(kept);
 		expect([...spaceProjects(inKept).keys()]).toEqual([tools.id]);
 
-		// Again: nothing more to forget, and nothing else goes.
 		expect(await engine.forgetSpace(team)).toBe(true);
 		expect(await whatIsLeft(team)).toEqual(nothing);
 		expect(await whatIsLeft(kept)).toEqual(keptBefore);

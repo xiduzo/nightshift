@@ -19,15 +19,6 @@ import {
 	TEST_DEVICE_ID,
 } from "../../../testing/test-support";
 
-/**
- * The Gate node on the compiled graph with a real run log and a
- * checkpoint saver. The event log and the transcript are compared with what the
- * engine writes today (engine.test.ts "gates"): `GateOpened` and `gate-open`
- * when the Gate opens, `StepEnded` with the choice and `gate-resolved` on
- * the answer. The runner's part (`StepEnded stopped`, `RunEnded`,
- * `RunResumed`) is appended by hand where a test needs it.
- */
-
 const gate = (id: string, question: string, choices: GateChoice[]) => ({
 	id,
 	type: "decision" as const,
@@ -37,7 +28,6 @@ const gate = (id: string, question: string, choices: GateChoice[]) => ({
 	by: "person" as const,
 });
 
-/** gate (approve → ship; reject → nothing). */
 const gateFlow = () =>
 	flowOf({
 		inputs: [{ name: "task" }],
@@ -65,7 +55,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** What the runner and the engine append when a person stops a run at an open Gate and resumes it. */
 async function stopAndResume(h: Harness, stepId: string, visit: number) {
 	await h.log.append({ type: "StopRequested", runId: h.runId, payload: {} });
 	await h.log.append({
@@ -100,7 +89,6 @@ describe("the Gate node", () => {
 		const first = await drive(h, { inputs: { task: "the thing" } });
 		const [gateStep] = deriveSteps(foldRun(await h.events()));
 		const stepId = gateStep?.id as string;
-		// The node opened the Gate and committed it; its ask node interrupts.
 		expect(first.next).toEqual(["ask__gate"]);
 		expect(first.parked).toEqual([
 			{
@@ -111,7 +99,6 @@ describe("the Gate node", () => {
 				choices: CHOICES,
 			},
 		]);
-		// The visit commits on the answer; the open Gate is in the checkpoint.
 		expect(first.state.visits).toEqual({});
 		expect(held(first.state)).toEqual({
 			kind: "gate",
@@ -138,7 +125,6 @@ describe("the Gate node", () => {
 				logPath: null,
 				scope: null,
 				deviceId: TEST_DEVICE_ID,
-				// A Gate is the person's rung of the choice ladder.
 				rung: { by: "person", last: true },
 			},
 		]);
@@ -183,8 +169,6 @@ describe("the Gate node", () => {
 			},
 		]);
 
-		// The engine validated the choice; the answer resumes the thread on a
-		// new compile over the same saver.
 		const second = await drive(
 			h,
 			new Command({
@@ -218,7 +202,6 @@ describe("the Gate node", () => {
 			"StepEnded",
 		]);
 		const after = await h.events();
-		// The answer is scored on the Gate's step: what it took, and who chose.
 		expect(payloads(after, "Scored")).toEqual([
 			{
 				score: "gate_decision",
@@ -341,7 +324,6 @@ describe("the Gate node", () => {
 		const before = await h.events();
 		const stepId = deriveSteps(foldRun(before))[0]?.id as string;
 
-		// invoke(null) on a new compile: the ask node interrupts again.
 		const again = await drive(h, null, h.graph());
 		expect(again.parked).toEqual(first.parked);
 		expect(again.next).toEqual(["ask__gate"]);
@@ -355,7 +337,6 @@ describe("the Gate node", () => {
 			).map((e) => e.event.type),
 		).toEqual(["gate-open"]);
 
-		// And the answer still ends that same step.
 		const answered = await drive(
 			h,
 			new Command({ resume: { kind: "gate", choice: "approve" } }),
@@ -372,10 +353,6 @@ describe("the Gate node", () => {
 
 	test("a daemon death between GateOpened and the checkpoint opens no second Gate", async () => {
 		const h = await startRun(sandbox, gateFlow());
-		// The node appended GateOpened and the transcript line and returned,
-		// then the daemon died before its writes reached the checkpointer:
-		// the thread is pending at the node, and only the log knows the Gate
-		// is open.
 		const putWrites = h.saver.putWrites.bind(h.saver);
 		const put = h.saver.put.bind(h.saver);
 		let dying = false;
@@ -406,7 +383,6 @@ describe("the Gate node", () => {
 		]);
 		const stepId = deriveSteps(foldRun(before))[0]?.id as string;
 
-		// The re-run finds the open Gate in the log and asks it, logging nothing.
 		const again = await drive(h, null, h.graph());
 		expect(again.next).toEqual(["ask__gate"]);
 		expect(again.parked).toEqual([
@@ -438,15 +414,12 @@ describe("the Gate node", () => {
 		const first = await drive(h, { inputs: { task: "it" } });
 		const stepId = (first.parked[0] as { stepId: string }).stepId;
 
-		// The runner closed the Gate on the stop, the engine appended RunResumed.
 		await stopAndResume(h, stepId, 1);
 		const reopened = await drive(
 			h,
 			new Command({ resume: { kind: "reopen" } }),
 			h.graph(),
 		);
-		// (`getState().next` is empty after a re-interrupt on a resume; the
-		// interrupt itself, streamed and in `tasks[].interrupts`, is the fact.)
 		const second = (reopened.parked[0] as { stepId: string }).stepId;
 		expect(second).not.toBe(stepId);
 		expect(reopened.parked).toEqual([
@@ -502,7 +475,6 @@ describe("the Gate node", () => {
 			},
 		]);
 
-		// Stopped and resumed once more: exactly one more visit.
 		await stopAndResume(h, second, 2);
 		const twice = await drive(
 			h,
@@ -531,13 +503,11 @@ describe("the Gate node", () => {
 			[3, null],
 		]);
 
-		// A daemon restart while it is open again: nothing twice.
 		const before = await h.events();
 		const restarted = await drive(h, null, h.graph());
 		expect(restarted.parked).toEqual(twice.parked);
 		expect(await h.events()).toEqual(before);
 
-		// The answer, on yet another compile.
 		const answered = await drive(
 			h,
 			new Command({ resume: { kind: "gate", choice: "approve", note: "Go" } }),
@@ -562,7 +532,6 @@ describe("the Gate node", () => {
 				error: null,
 			},
 		});
-		// One transcript per visit; the seq keeps counting across them.
 		const steps = deriveSteps(foldRun(logged));
 		const transcripts = await Promise.all(
 			steps.slice(0, 3).map((s) => readTranscriptFile(s.transcriptPath)),

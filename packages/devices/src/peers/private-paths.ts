@@ -2,20 +2,11 @@ import type { Database } from "@nightshift/db";
 import { type Actor, personOf } from "@nightshift/engine";
 import { personInSpace } from "../links";
 
-/**
- * A run as a Person may read it: where its worktree is on its Device
- * (and the take-over command that names it) only for that Device's
- * owner. Another Person's Device, or one this Replica cannot tell the
- * owner of, shows none: the path stays with the Device's owner, as the
- * exchange keeps the Walker's paths with the Walker's.
- */
 export function createPrivatePaths(deps: {
 	db: Database;
-	/** A Device row by id: whose Device it is. */
 	registry: {
 		get(deviceId: string): Promise<{ ownerId: string } | null>;
 	};
-	/** The Person who owns this computer, or null before the engine knows. */
 	ownerId(): string | null;
 }) {
 	const { db, registry } = deps;

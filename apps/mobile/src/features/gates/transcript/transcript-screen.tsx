@@ -29,11 +29,6 @@ import { useWhileFocused } from "@/shared/refresh";
 import { type TranscriptLine, transcriptLines } from "./transcript-lines";
 import { useRunTranscript } from "./use-run-transcript";
 
-/**
- * A run's transcript as a sheet: `transcript/<runId>`. What each agent
- * said, what its tools did (one line per run of calls), the commands and
- * what they wrote, and what Night Shift did, step by step. It follows the run while it is open.
- */
 export function TranscriptScreen() {
 	const { runId } = useLocalSearchParams<{ runId: string }>();
 	const runQueries = useHostQueries(createRunQueries);
@@ -58,8 +53,6 @@ export function TranscriptScreen() {
 			keyExtractor={lineKey}
 			getItemType={lineType}
 			ItemSeparatorComponent={Gap}
-			// New lines scroll into view while you read the end. Scrolled up,
-			// the lines you read stay where they are.
 			maintainVisibleContentPosition={FOLLOW_END}
 			summary={
 				connection === "reconnecting"
@@ -85,7 +78,6 @@ export function TranscriptScreen() {
 	);
 }
 
-/** Follow the end while you are near it: within a fifth of the screen. */
 const FOLLOW_END = {
 	autoscrollToBottomThreshold: 0.2,
 	startRenderingFromBottom: true,
@@ -109,7 +101,6 @@ function renderLine({ item, index }: ListRenderItemInfo<TranscriptLine>) {
 	);
 }
 
-/** The space between two lines. */
 function Gap() {
 	return <View className="h-4" />;
 }
@@ -123,11 +114,6 @@ const WHO: Record<
 	"night-shift": { icon: Info, label: "Night Shift" },
 };
 
-/**
- * One line of the transcript. It renders again only when its words change:
- * the line that grows while an agent talks, not the lines above it.
- * `divided`: a step after another one, with a Separator above it.
- */
 const Line = memo(function Line({
 	kind,
 	text,

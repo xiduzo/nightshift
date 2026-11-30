@@ -91,7 +91,6 @@ describe("personal Space", () => {
 			}),
 		).rejects.toThrow("Nobody can join a personal Space");
 
-		// A shared Space takes invitations.
 		const platform = await sharedSpace(ada.headers);
 		await sandbox.auth.api.createInvitation({
 			headers: ada.headers,
@@ -146,7 +145,6 @@ describe("the local Person", () => {
 		expect(
 			await authSpaces.listSpaces({ personId: again.userId }),
 		).toHaveLength(1);
-		// The Host had no admin left: the new Person is it.
 		const [person] = await sandbox.db
 			.select({ role: user.role })
 			.from(user)
@@ -161,16 +159,13 @@ describe("the local Person", () => {
 		const first = await sessions.resolve(new Headers());
 		expect(first.session?.user.id).toBe(local.userId);
 		expect(first.session?.session.activeOrganizationId).toBe(local.spaceId);
-		// The headers carry the session to Better Auth's own endpoints.
 		const spaces = await sandbox.auth.api.listOrganizations({
 			headers: first.headers,
 		});
 		expect(spaces.map((s) => s.id)).toEqual([local.spaceId]);
-		// One session, reused.
 		const second = await sessions.resolve(new Headers());
 		expect(second.session?.session.id).toBe(first.session?.session.id);
 
-		// A request with its own session keeps it.
 		const ada = await sandbox.signUp("Ada");
 		const own = await sessions.resolve(ada.headers);
 		expect(own.session?.user.id).toBe(ada.userId);
@@ -209,7 +204,6 @@ describe("creating a Space", () => {
 			);
 			expect(after.spaceId).toBe(id);
 			expect(changed).toContain(id);
-			// A permission in another Space of the Person's.
 			const personal = await testSpaces(own.db).personal.findPersonalSpace({
 				personId: ada.userId,
 			});
@@ -231,7 +225,6 @@ describe("creating a Space", () => {
 });
 
 describe("adopting the personal Space of the Home Host", () => {
-	/** Ada's own personal Space, and the copy of her personal Space on her Home Host. */
 	async function setUp(options: { member: boolean }) {
 		const ada = await sandbox.signUp("Ada");
 		const own = await authSpaces.personal.findPersonalSpace({
@@ -268,13 +261,11 @@ describe("adopting the personal Space of the Home Host", () => {
 			expect(await authSpaces.listSpaces({ personId: ada.userId })).toEqual([
 				{ id: hosted, name: "Personal", personal: true, role: "owner" },
 			]);
-			// A session that worked in the old one works in the new one.
 			const sessions = await sandbox.db
 				.select({ active: session.activeOrganizationId })
 				.from(session)
 				.where(eq(session.userId, ada.userId));
 			expect(sessions.map((s) => s.active)).toEqual([hosted]);
-			// No second personal Space is made for her.
 			expect(
 				await authSpaces.personal.ensurePersonalSpace({ personId: ada.userId }),
 			).toBe(hosted);
@@ -288,7 +279,6 @@ describe("adopting the personal Space of the Home Host", () => {
 });
 
 describe("splitting a personal Space off the Home Host's", () => {
-	/** Ada's personal Space is the one her Home Host keeps, as after a merge. */
 	async function merged() {
 		const ada = await sandbox.signUp("Ada");
 		const own = await authSpaces.personal.findPersonalSpace({

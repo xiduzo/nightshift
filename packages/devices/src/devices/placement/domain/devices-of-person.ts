@@ -1,25 +1,13 @@
 import { listedThroughOffers } from "./through-offers";
 
-/**
- * A Person's own Devices beside this computer, from what this computer
- * knows: the Devices paired with it, the list of the Space's Host, or the
- * copies of their documents while that Host cannot be reached.
- */
-
-/** A copy of a Device's document. */
 type Copy<P> = { deviceId: string; name: string | null; profiles: P[] };
 
-/** The paired Devices with access, without this computer. */
 export function othersPaired<
 	D extends { id: string; revokedAt: number | null },
 >(paired: readonly D[], selfId: string): D[] {
 	return paired.filter((d) => d.revokedAt === null && d.id !== selfId);
 }
 
-/**
- * The Devices the Host lists, without this computer. A Host that cannot
- * tell the profiles of a Device of the Person: its copy here can.
- */
 export function fromHost<
 	P,
 	D extends { deviceId: string; offers?: string[]; profiles?: P[] },
@@ -43,7 +31,6 @@ export function fromHost<
 		});
 }
 
-/** The Devices as their copies last told, offline: the Host cannot be reached. */
 export function fromCopies<P>(
 	copies: readonly Copy<P>[],
 	known: {

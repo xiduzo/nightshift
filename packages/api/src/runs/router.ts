@@ -15,24 +15,11 @@ import {
 	stepTranscriptSchema,
 } from "./transcript-schemas";
 
-/** The most runs one page holds. */
 const RUNS_PAGE_MAX = 200;
 
-/**
- * How long the read of a step's whole transcript may take. A read that
- * a Host keeps waiting answers then with what came (`cut`). It is below
- * the 10 s an assistant waits for it (`chatRun`), so that answer arrives.
- */
 const STEP_TRANSCRIPT_MS = 8_000;
 
-/**
- * Lists, starts and the Devices of a project are the session's Space's. A
- * procedure keyed by a run id goes to the engine's run use cases instead
- * (`runProcedure`): each finds the run's own Space, so a run of any of the
- * Person's Spaces opens and steers without a switch.
- */
 export const runs = {
-	/** The Person's Devices a run of the project can run on: this computer first. */
 	placements: protectedProcedure
 		.route({
 			summary:
@@ -43,11 +30,6 @@ export const runs = {
 		.handler(({ context, input }) =>
 			context.space.listPlacements(input.projectId),
 		),
-	/**
-	 * Newest first: by start, or with `order: "activity"` by when each run
-	 * last did something. With `limit`, one page: the next page starts
-	 * after the last run of this one (`cursor`). Without it, every run.
-	 */
 	list: protectedProcedure
 		.route({
 			summary:
@@ -58,20 +40,15 @@ export const runs = {
 			z
 				.object({
 					projectId: z.string().optional(),
-					/** At most this many runs. */
 					limit: z.number().int().min(1).max(RUNS_PAGE_MAX).optional(),
-					/** The last run of the page before: the runs after it follow. */
 					cursor: z
 						.object({
 							createdAt: z.number(),
 							id: z.string(),
-							/** Places the run in the order `activity`. */
 							lastActivityAt: z.number().optional(),
 						})
 						.optional(),
-					/** Only runs with one of these statuses. */
 					statuses: z.array(runStatusSchema).min(1).optional(),
-					/** By start (the default), or by when each run last did something. */
 					order: z.enum(["started", "activity"]).optional(),
 				})
 				.optional(),
@@ -86,11 +63,6 @@ export const runs = {
 		.handler(({ context, input }) =>
 			context.engine.runs.get(context.actor, input),
 		),
-	/**
-	 * One step of a run with what `get` leaves out: the prompt of each
-	 * session and the element of each item. A screen reads it when a
-	 * person opens the step.
-	 */
 	step: runProcedure(z.object({ runId: z.string(), stepId: z.string() }))
 		.route({
 			summary:
@@ -100,13 +72,6 @@ export const runs = {
 		.handler(({ context, input }) =>
 			context.engine.runs.step(context.actor, input),
 		),
-	/**
-	 * One step's transcript as Night Shift saved it, all at once, for a
-	 * reader that needs all of it (an assistant over `nightshift mcp`).
-	 * Once the step ended: all of it, wherever the run was walked. While
-	 * it runs: what this computer keeps so far. `holds` says which, or
-	 * `cut` when the read stopped first.
-	 */
 	stepTranscript: runProcedure(
 		z.object({ runId: z.string(), stepId: z.string() }),
 	)
@@ -122,11 +87,6 @@ export const runs = {
 				signal: signal ? AbortSignal.any([signal, bound]) : bound,
 			});
 		}),
-	/**
-	 * The end of a service's log (ADR 9), by its node and scope
-	 * (`RunService.scopeKey`). Null when this computer does not walk the
-	 * run, or the service printed nothing yet.
-	 */
 	serviceLog: runProcedure(
 		z.object({
 			runId: z.string(),
@@ -145,7 +105,6 @@ export const runs = {
 				}),
 			};
 		}),
-	/** The files the run's agents and commands kept, oldest first. Fetch one at `GET /api/runs/:id/artifacts/:artifactId`. */
 	artifacts: runProcedure(z.object({ runId: z.string() }))
 		.route({
 			summary: "Lists the files the agents and commands of a run kept.",
@@ -155,12 +114,6 @@ export const runs = {
 			const { space } = await runSpaceOf(context, input.runId);
 			return space.listArtifacts(input.runId);
 		}),
-	/**
-	 * The files in the folder of a run of a project without a folder, on
-	 * this computer, and when the cleanup removes them. Empty for a run
-	 * that works in a copy of the project. Fetch one at
-	 * `GET /api/runs/:id/files/<path>`.
-	 */
 	files: runProcedure(z.object({ runId: z.string() }))
 		.route({
 			summary:
@@ -171,13 +124,6 @@ export const runs = {
 			const { space } = await runSpaceOf(context, input.runId);
 			return space.listRunFiles(input.runId);
 		}),
-	/**
-	 * Starts a flow file by name, or a flow given inline (a quick run). A
-	 * Device it names goes first. Without one, the flow says where (ADR 17).
-	 * A flow file may start as a test run, with pins and skips (`test`,
-	 * ADR 27). The engine checks that the Person's role allows starting
-	 * runs in the Space.
-	 */
 	start: protectedProcedure
 		.route({
 			summary:
@@ -210,10 +156,6 @@ export const runs = {
 		.handler(({ context, input }) =>
 			context.engine.runs.stop(context.actor, input),
 		),
-	/**
-	 * Another of the Person's Devices walks the run from here on: from its
-	 * archived checkpoint. Not while a step runs.
-	 */
 	move: runProcedure(
 		z.object({ runId: z.string(), deviceId: z.string().min(1).max(64) }),
 	)
@@ -227,10 +169,6 @@ export const runs = {
 				to: input.deviceId,
 			}),
 		),
-	/**
-	 * Lets go of a lease the run holds (ADR 7): the next run that waits for
-	 * it takes it. The run goes on without it.
-	 */
 	releaseLease: runProcedure(
 		z.object({ runId: z.string(), name: z.string().min(1).max(500) }),
 	)
@@ -241,7 +179,6 @@ export const runs = {
 		.handler(({ context, input }) =>
 			context.engine.runs.releaseLease(context.actor, input),
 		),
-	/** The Person's own Devices the run can move to now, from the run's own Space ("Move to…"). */
 	moveTargets: runProcedure(z.object({ runId: z.string() }))
 		.route({
 			summary:
@@ -251,11 +188,6 @@ export const runs = {
 		.handler(({ context, input }) =>
 			context.engine.runs.moveTargets(context.actor, input),
 		),
-	/**
-	 * The Person's Devices for the project: online, with a Clone or not.
-	 * With `ownOnly`, without other persons' Devices: the ones a node that
-	 * runs no offered profile may name.
-	 */
 	devices: protectedProcedure
 		.route({
 			summary:
@@ -265,7 +197,6 @@ export const runs = {
 		.input(
 			z.object({
 				projectId: z.string(),
-				/** Only the Person's own Devices. */
 				ownOnly: z.boolean().optional(),
 			}),
 		)
@@ -283,10 +214,6 @@ export const runs = {
 		.handler(({ context, input }) =>
 			context.engine.runs.resume(context.actor, input),
 		),
-	/**
-	 * Stops the running step and continues it at once, with an optional
-	 * follow-up prompt. With `stepId`, only while that step runs.
-	 */
 	restartStep: runProcedure(
 		z.object({
 			runId: z.string(),
@@ -301,16 +228,10 @@ export const runs = {
 		.handler(({ context, input }) =>
 			context.engine.runs.restartStep(context.actor, input),
 		),
-	/**
-	 * Runs a run that is not going again from a node of its own flow. An
-	 * Agent node continues its last session with the prompt, or with
-	 * `fresh` starts a new one.
-	 */
 	rerun: runProcedure(
 		z.object({
 			runId: z.string(),
 			nodeId: z.string().min(1),
-			/** The step of that node whose session an Agent continues. Default: its latest. */
 			stepId: z.string().min(1).optional(),
 			prompt: z.string().min(1).optional(),
 			fresh: z.boolean().optional(),
@@ -321,7 +242,6 @@ export const runs = {
 		.handler(({ context, input }) =>
 			context.engine.runs.rerun(context.actor, input),
 		),
-	/** Live transcript and status over SSE. Replays from disk first. */
 	watch: runProcedure(
 		z.object({ runId: z.string(), afterSeq: z.number().int().optional() }),
 	)
@@ -335,11 +255,6 @@ export const runs = {
 				context.engine.runs.watch(context.actor, { ...input, signal }),
 			),
 		),
-	/**
-	 * You copied or shared the command that takes the run over by hand.
-	 * The run's Walker logs it once: Needed you counts it. A screen calls
-	 * it without waiting and ignores a refusal.
-	 */
 	takeOver: runProcedure(z.object({ runId: z.string() }))
 		.route({
 			summary:
@@ -349,7 +264,6 @@ export const runs = {
 		.handler(({ context, input }) =>
 			context.engine.runs.takeOver(context.actor, input),
 		),
-	/** Sends a signal to a run whose Wait node waits for it. */
 	signal: runProcedure(z.object({ runId: z.string(), name: labelSchema }))
 		.route({ summary: "Sends a signal to a run whose Wait node waits for it." })
 		.output(output(z.void()))

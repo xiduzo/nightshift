@@ -25,21 +25,6 @@ import {
 import { type Converted, convertValue } from "./formats";
 import { ConvertProblem } from "./problem";
 
-/**
- * The Convert node: CSV, YAML, XML, a feed or a Markdown table to JSON,
- * JSON back to text, and HTML to text, with the libraries of the format
- * modules beside this file. Pure and quick: no Device, no shell, no
- * model, so it runs on the Walker, a Host without a shell included. The
- * step opens, converts and ends in one go, like a Value by rule.
- *
- * `pass` with `data` (to JSON) or `text`; `fail` with why in `note` when
- * the value is too big or does not fit its format. Data to JSON holds to
- * its schema (`outputVerdict`): the node's own `output`, else the shape
- * its format declares (`typedOutput` of `@nightshift/flows`), which counts
- * as written. Data that does not fit ends the step `fail` (a Shape node),
- * an inferred `output` only warns, and an `output` that is not a valid
- * JSON Schema is the flow's mistake: `error`.
- */
 export function convertNode(node: ConvertNode, ctx: StepContext): NodeAction {
 	return (state, config) =>
 		runStep(ctx, node, state, config, {
@@ -49,7 +34,6 @@ export function convertNode(node: ConvertNode, ctx: StepContext): NodeAction {
 		});
 }
 
-/** The Convert kind: the plain facts. It needs no computer, so it never waits for one. */
 export const CONVERT: NodeKind<ConvertNode> = {
 	...PLAIN_KIND,
 	type: "convert",
@@ -122,10 +106,6 @@ async function convertStep(
 	};
 }
 
-/**
- * The rendered value. From JSON: a template that is one reference keeps
- * its value, and text is read as JSON. Else the text.
- */
 function inputOf(
 	node: ConvertNode,
 	tctx: TemplateContext,
@@ -165,7 +145,6 @@ function sizeOf(value: JsonValue): number {
 	return byteLength(JSON.stringify(value) ?? "");
 }
 
-/** A size a person reads: bytes, KB or MB. */
 function sizeText(bytes: number): string {
 	if (bytes < 1024) return `${bytes} bytes`;
 	if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;

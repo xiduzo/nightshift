@@ -14,10 +14,6 @@ export type RestoreFlowRevisionPorts = {
 	flows: Pick<ProjectFlows, "revisions" | "save">;
 };
 
-/**
- * Saves a revision's flow as the flow now: a new revision of kind
- * `restore` by the actor. Returns its issues.
- */
 export const restoreFlowRevision =
 	(ports: RestoreFlowRevisionPorts) =>
 	async (

@@ -8,8 +8,6 @@ import { parseEventRow } from "../run-log/append";
 import { createRunLog } from "../run-log/run-log";
 import { logMemberChange } from "./member-events";
 
-/** The audit of a Space's Members in its event log, on libsql in memory. */
-
 describe("the audit of Members", () => {
 	test("joined, new role and removed go in the Space's log, with who did it", async () => {
 		const db = await migratedDb();

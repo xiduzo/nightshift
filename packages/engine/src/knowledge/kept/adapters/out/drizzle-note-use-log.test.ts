@@ -5,9 +5,6 @@ import { asDate } from "@nightshift/time";
 import { localSpaceId } from "../../../../testing/test-support";
 import { drizzleNoteUseLog } from "./drizzle-note-use-log";
 
-/** `NoteUseLog` over drizzle, on a database in memory. */
-
-/** The adapter over a database in memory, and `given`, which logs the notes one session got. */
 const make = async () => {
 	const db = await migratedDb();
 	const spaceId = await localSpaceId(db);

@@ -54,14 +54,8 @@ import { SyncNowButton } from "../sources";
 import { LearningCard } from "./learning-card";
 import { learningKeep } from "./learning-words";
 
-/** The tasks the list of what comes next shows, at most. */
 const NEXT_SHOWN = 5;
 
-/**
- * What waits for a person, one at a time: sources that fail, learnings,
- * questions that found nothing, files no run used. K keeps, D deletes and
- * S puts off.
- */
 export function KnowledgeReviewPage() {
 	return (
 		<KnowledgeSection
@@ -76,10 +70,6 @@ export function KnowledgeReviewPage() {
 	);
 }
 
-/**
- * Whether Night Shift proposes learnings from the runs of this project
- * that ended (ADR 37). It holds for every computer of the Space.
- */
 function LearnFromRuns() {
 	const { projectId, knowledge } = useKnowledge();
 	const id = useId();
@@ -128,7 +118,6 @@ function ReviewQueue() {
 	const current = queue[0];
 	const mayDecide = can.startRuns;
 	const scopeFlows = useScopeFlows(projectId);
-	// Where the person chose to keep the notes of a task, by its id. No entry: where each was proposed for.
 	const [places, setPlaces] = useState<ReadonlyMap<string, NoteScope>>(
 		new Map(),
 	);
@@ -296,7 +285,6 @@ function TaskCard({
 	onOpenFile: (path: string) => void;
 	onAddSource: (() => void) | undefined;
 	onShowOnMap: (node: string) => void;
-	/** The card of a step's learnings: the queue holds what its Keep needs. */
 	learningCard: (
 		task: Extract<ReviewTask, { kind: "learning" }>,
 		later: ReactNode,

@@ -29,104 +29,50 @@ import type { FlowRevision } from "./domain/flow-json";
 import type { OutputType, StepShapes } from "./domain/inferred";
 import type { FlowNotice, NewNotice } from "./domain/notices";
 
-/**
- * The merge of one Project's flow documents into another's, as the store
- * does it: what the merge use cases of `flows/transfer/` call.
- */
 export type FlowMerges = Pick<FlowStore, "planMerge" | "merge">;
 
-/**
- * The flows of the Projects this Replica has, in their flow documents
- * (ADR 2): the one door the engine reads and changes them through. Every
- * read and save, the Flow revisions, the schedules and the notices. Every Device reads and saves them, with or
- * without a Clone of the project. The merge of one Project's flows into
- * another's is in `flows/transfer/`.
- *
- * It knows Projects, not Spaces: whether a Person may see a Project is
- * the check of the one who asks (`SpaceFlows`, for a Person in a Space).
- */
 export type ProjectFlows = {
-	/**
-	 * Every flow of the project by name, as it is stored, with its Flow
-	 * revision. `readFlow` says whether this Night Shift reads it.
-	 */
 	flows(projectId: string): Promise<FlowSources>;
-	/** Saves a flow, a draft with errors too, as a new revision. Returns its issues. */
 	save(
 		projectId: string,
 		name: string,
 		flow: Flow,
 		options?: SaveFlowOptions,
 	): Promise<FlowIssue[]>;
-	/** Removes a flow. Its revisions stay. Refuses (`not-found`) a flow that does not exist. */
 	remove(projectId: string, name: string): Promise<void>;
-	/**
-	 * Keeps the shapes of a run's step on its node, as an output schema
-	 * marked inferred, with one revision of kind `infer` by Night Shift on
-	 * this Device. Only while the node has no schema, on a flow of this
-	 * format: anything else writes nothing. The Walker calls it when a
-	 * step ends with `shapes`. Returns whether it wrote a revision.
-	 */
 	keepShapes(
 		projectId: string,
 		name: string,
 		node: { id: string; type: string },
 		shapes: StepShapes,
 	): Promise<boolean>;
-	/**
-	 * Keeps the types a run gave the outputs of the flow of that name, each
-	 * marked inferred, with one revision of kind `infer` by Night Shift on
-	 * this Device. Only on an output that has no type and the template the
-	 * run read: anything else writes nothing. The Walker calls it when a Call
-	 * of that flow finished. Returns whether it wrote a revision.
-	 */
 	keepOutputTypes(
 		projectId: string,
 		name: string,
 		types: readonly OutputType[],
 	): Promise<boolean>;
-	/**
-	 * The revisions of the flow of that name, oldest first. Empty for a
-	 * flow that does not exist.
-	 */
 	revisions(projectId: string, name: string): Promise<FlowRevision[]>;
-	/** The project's schedules. `validate` (default true) checks each against the project's flows. */
 	schedules(
 		projectId: string,
 		options?: { validate?: boolean },
 	): Promise<ProjectSchedules>;
-	/** Saves the project's schedules, those with problems too. Returns the issues. */
 	saveSchedules(
 		projectId: string,
 		schedules: readonly Schedule[],
 	): Promise<ScheduleIssue[]>;
-	/** What a person must know about the project's flows, oldest first. */
 	notices(projectId: string): Promise<FlowNotice[]>;
-	/** Adds a notice once per `marker`, on every Device of the Space. It names a document, not a Project of this Replica. */
 	note(
 		projectId: string,
 		marker: string,
 		notice: Pick<NewNotice, "kind" | "message">,
 	): Promise<void>;
-	/** Removes a notice, on every Device of the Space. One that is gone already is no error. */
 	dismissNotice(projectId: string, noticeId: string): Promise<void>;
 };
 
-/**
- * The flows of the Projects over their flow documents: the Yjs
- * `FlowStore`, and the use cases of Night Shift bound to it. `merges`
- * gives the merge of the documents to `flows/transfer/`.
- */
 export function wireStore(deps: {
 	documents: Pick<FlowDocuments, "open">;
-	/**
-	 * The Project's Space. Throws (`not-found`) for a Project this Replica
-	 * does not have, or one that is removed.
-	 */
 	project(projectId: string): Promise<{ spaceId: string }>;
-	/** This Device: where a save happens. */
 	deviceId: string | (() => Promise<string>);
-	/** The clock of a revision. Default `now`. */
 	now?: () => number;
 }): ProjectFlows & { merges: FlowMerges } {
 	const clock = deps.now ?? timeNow;

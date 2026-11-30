@@ -24,19 +24,8 @@ export type ReadStepSecretValuesPorts = {
 	spaceStore: Pick<SpaceSecretStore, "values">;
 };
 
-/** The step's run, and the names it asks for (every one without names). */
 export type ReadStepSecretValues = StepAt & { names?: readonly string[] };
 
-/**
- * Gives a step the secrets of its run's Project and Space that this Host
- * keeps: the run is of that Project in that Space, and its step runs on
- * the Caller's Device now (the work hub has a call of the run out to it,
- * or the Device walks the run itself). The Device's Person is a Member
- * of the Space, or the Device offers profiles to it: another Person's
- * Device that runs a step under an Offer gets them, for that run only.
- *
- * A paired Device asks: the use case takes the Caller.
- */
 export const readStepSecretValues =
 	(ports: ReadStepSecretValuesPorts) =>
 	async (

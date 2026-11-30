@@ -1,12 +1,8 @@
 import type { SocketData } from "../sync";
 
-/** How `startDaemon` puts the daemon on the network. */
-
-/** What the daemon gives Bun to serve (`createHttp`). */
 export type DaemonServe = {
 	hostname: string;
 	tls?: { cert: string; key: string };
-	/** Undefined: the request became the relay's WebSocket. */
 	fetch(
 		request: Request,
 		server: Bun.Server<SocketData>,
@@ -16,22 +12,11 @@ export type DaemonServe = {
 
 export type Listener = { hostname: string; port: number; tls: boolean };
 
-/**
- * Where the daemon listens. Without a certificate of its own: plain http
- * on `port`, at the hostname of its reach. With one: this computer keeps
- * plain http on `127.0.0.1:port` (its window, the CLI, a dev UI), and
- * https is on `tlsPort` at the hostname of its reach, for other computers.
- */
 export function listeners(options: {
 	hostname: string;
 	tls: boolean;
 	port: number;
 	tlsPort?: number;
-	/**
-	 * One listener on `port`, with TLS when there is a certificate:
-	 * `bun run dev` and `bun run night` (its watchdog asks
-	 * https://127.0.0.1:PORT then).
-	 */
 	oneListener?: boolean;
 }): Listener[] {
 	if (!options.tls || options.oneListener) {
@@ -49,18 +34,10 @@ export function listeners(options: {
 	];
 }
 
-/**
- * How long, in seconds, one request may wait for its answer. Bun's own
- * default is 10 s: it closed a run start that waited longer for a Device
- * to copy its project. Longer than the longest start (`START_DEADLINE_MS`
- * plus the caller's margin), so the calls' own deadlines answer first.
- */
 const REQUEST_TIMEOUT_S = 5 * 60;
 
-/** The daemon cannot listen. Its message says why, in words for the person. */
 export class ListenError extends Error {}
 
-/** The daemon cannot listen on `port`: another program uses it. */
 export class PortTakenError extends ListenError {
 	readonly port: number;
 
@@ -74,7 +51,6 @@ export class PortTakenError extends ListenError {
 	}
 }
 
-/** The daemon cannot listen on `hostname`: it is no address of this computer, or a name without one. */
 class AddressUnavailableError extends ListenError {
 	constructor(hostname: string, options?: { cause?: unknown }) {
 		super(
@@ -85,15 +61,6 @@ class AddressUnavailableError extends ListenError {
 	}
 }
 
-/**
- * Why a listen failed. The code alone does not say it: on macOS Bun says
- * EADDRINUSE for every failed listen, also for an address that is not this
- * computer's and for a name without an address. On Linux such an address
- * gives EADDRNOTAVAIL, EINVAL or a failed lookup. So the address is
- * checked first: when it does not take a free port either, the address is
- * the fault. Else EADDRINUSE means the port is taken, and any other error
- * (a certificate Bun refuses) stays as it is.
- */
 function listenErrorOf(hostname: string, port: number, error: unknown): Error {
 	try {
 		Bun.serve({ hostname, port: 0, fetch: () => new Response() }).stop(true);
@@ -106,12 +73,6 @@ function listenErrorOf(hostname: string, port: number, error: unknown): Error {
 	return error as Error;
 }
 
-/**
- * Starts the daemon's listeners. `fetch` wraps the daemon's own (the web
- * UI of the binary). When one does not start, it stops the ones that
- * started, and throws: a `ListenError` when the port is taken
- * (`PortTakenError`) or the address is not this computer's.
- */
 export function serveDaemon(
 	daemon: DaemonServe,
 	options: {
@@ -133,8 +94,6 @@ export function serveDaemon(
 		try {
 			servers.push(
 				Bun.serve<SocketData>({
-					// Under `bun --hot`, Bun reloads the server of the same id in place:
-					// the listener stays, and the new handlers answer.
 					id: `nightshift:${listener.port}`,
 					hostname: listener.hostname,
 					port: listener.port,
@@ -154,10 +113,6 @@ export function serveDaemon(
 	return servers;
 }
 
-/**
- * Where a listener answers, for the log. Bun's `url` throws for an IPv6
- * address with a zone (`fe80::1%lo0`), so that one is written out.
- */
 export function answersAt(server: Bun.Server<SocketData>): string {
 	try {
 		return server.url.href;
@@ -167,7 +122,6 @@ export function answersAt(server: Bun.Server<SocketData>): string {
 	}
 }
 
-/** A port as text, or undefined when it names none. */
 export function portOf(value: string | undefined): number | undefined {
 	const port = Number(value);
 	return value && Number.isInteger(port) && port > 0 && port <= 65_535

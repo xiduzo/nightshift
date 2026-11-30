@@ -1,14 +1,3 @@
-/**
- * The line of close notes against the real Ollama: one run of a model trial
- * (`embedding-model.ts`). Runs only when `OLLAMA_LIVE_MODEL` names a pulled
- * model, so the default test run never loads a model. It prints what
- * `docs/knowledge.md` records:
- *
- *   OLLAMA_LIVE_MODEL=qwen3-embedding:0.6b bun test src/knowledge/search/close-notes.live.test.ts
- *
- * `OLLAMA_LIVE_ADDRESS`: another Ollama than the default on this computer.
- */
-
 import { describe, expect, test } from "bun:test";
 import { ollamaEmbedder } from "../../ollama/embedder";
 import {
@@ -66,7 +55,6 @@ describe.skipIf(!live)(`The line of close notes on ${model}`, () => {
 		const score = (a: string, b: string) =>
 			cosine(vectorOf.get(a) ?? [], vectorOf.get(b) ?? []);
 
-		// Two notes that any pair links are of one subject: all other pairs are not.
 		const parent = new Map<string, string>();
 		const root = (text: string): string => {
 			const up = parent.get(text) ?? text;

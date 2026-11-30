@@ -80,7 +80,6 @@ function run(
 	};
 }
 
-/** A Gate step a person answered, with what they wrote. */
 function answered(id: string, choice: string, note: string) {
 	const gate = step(id, "approve", choice, {
 		outputs: { outcome: choice, note, visit: 1 },
@@ -144,7 +143,6 @@ describe("learningSignals", () => {
 		expect(
 			learningSignals(run("r1", [gate], { neededYou: [act] }), []),
 		).toEqual([]);
-		// The deadline chose: no person stepped in, whatever the note says.
 		const late = step("s2", "approve", "yes", {
 			outputs: {
 				note: 'Nobody answered by the deadline, so Night Shift chose "yes".',
@@ -227,7 +225,6 @@ describe("learningSignals", () => {
 		).toEqual([]);
 	});
 
-	/** A run that failed at `nodeId`, or held. */
 	const ended = (id: string, nodeId: string | null) =>
 		nodeId === null
 			? run(id, [step(`${id}-s`, "build", "pass")])
@@ -250,7 +247,6 @@ describe("learningSignals", () => {
 				of: 5,
 			},
 		]);
-		// The sixth run back is not one of the last 5.
 		const two = [
 			ended("r4", null),
 			ended("r3", "build"),
@@ -259,13 +255,11 @@ describe("learningSignals", () => {
 			ended("r0", "build"),
 		];
 		expect(learningSignals(now, two)).toEqual([]);
-		// A run that held is no repeated failure, whatever the runs before did.
 		expect(
 			learningSignals(ended("r5", null), three).map((signal) => signal.kind),
 		).toEqual([]);
 	});
 
-	/** A run in which a person chose `choice` at the Gate, with no reason. */
 	const chose = (id: string, choice: string) => {
 		const { gate, act } = answered(`${id}-g`, choice, "");
 		return run(id, [gate], { neededYou: [act] });
@@ -285,7 +279,6 @@ describe("learningSignals", () => {
 			},
 		]);
 		expect(learningSignals(chose("r9", "yes"), yes(2))).toEqual([]);
-		// 4 of 5 is a pattern. 3 of 4 is not.
 		expect(
 			learningSignals(chose("r9", "no"), yes(4)).map((signal) =>
 				signal.kind === "same-answer" ? [signal.times, signal.of] : null,
@@ -363,7 +356,6 @@ describe("learningEvidence", () => {
 		expect(evidence).toContain("$ make");
 		expect(evidence).toContain("It reported: Cleaned the cache, then built.");
 		expect(evidence).toContain("- Builds run on the big runner.");
-		// The kept notes have their ids, and the ones this run's agents got say so.
 		expect(evidence).toContain(
 			"- 0123456789abcdef (given to this run): [flow release] The cache fills the disk.",
 		);
@@ -425,7 +417,6 @@ describe("learningEvidence", () => {
 		for (const line of history ?? [])
 			expect(line.length).toBeLessThanOrEqual(400);
 		expect(evidence.length).toBeLessThanOrEqual(MAX_EVIDENCE_CHARS);
-		// A short line says who answered what.
 		const short = learningEvidence({
 			run: fixedRun,
 			earlier: [{ ...run("e1", [gate], { neededYou: [act] }), createdAt: 0 }],

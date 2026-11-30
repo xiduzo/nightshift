@@ -1,15 +1,8 @@
 import type { RunWalker } from "@nightshift/engine";
 import { deviceNameIn, type SpaceDocuments } from "@nightshift/engine";
 
-/**
- * The Walkers of runs of a Space, as a run view names them: this
- * computer, else a Device by the name its row has, else the name the
- * Space document has for it.
- */
 export function createWalkers(deps: {
-	/** The names the Device rows give these Devices, by id. */
 	names(ids: readonly string[]): Promise<Map<string, string>>;
-	/** This computer as the Walker of its runs (`PeerContext.walkerId`). */
 	walkerId(): Promise<string>;
 	device: { id: string; name: string };
 	documents: SpaceDocuments;

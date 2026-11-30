@@ -27,7 +27,6 @@ function deps(over: Partial<PlaceDeps> = {}): PlaceDeps {
 						},
 					],
 				}),
-				// Another Person's Device whose profiles this computer cannot tell.
 				device({ deviceId: "studio", name: "Studio", thisDevice: false }),
 			],
 		},

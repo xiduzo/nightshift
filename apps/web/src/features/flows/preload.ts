@@ -4,11 +4,6 @@ import { preloadQuery } from "@/shared/api";
 
 import { flowQueries } from "./queries";
 
-/**
- * The data of the flow editor: the flow file, and the project's other
- * flows its Subflow nodes call. It does not toast a failure, such as a
- * name that is not valid: the editor shows it.
- */
 export function preloadFlowPage(
 	queryClient: QueryClient,
 	projectId: string,

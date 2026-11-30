@@ -10,44 +10,16 @@ import type {
 	PersonalMergeInput,
 } from "../contract";
 
-/** What one Space takes (`TakenProjects`), as the merge adds to it. */
 type Taking = {
 	define: NonNullable<TakenProjects["define"]>[number][];
 	restore: string[];
 	clones: NonNullable<TakenProjects["clones"]>[number][];
 };
 
-/**
- * The Host's half of the merge of a Device's own personal Space into its
- * Person's personal Space here (ADR 1): `sync.mergePersonal`. The Device
- * lists its Projects. The Host puts each one in the personal Space of the
- * key's Person, in that Space's document (its rows follow), and answers
- * with the id each Project has here. The Device then moves its rows and
- * pushes them: the Projects are here before their runs.
- *
- * - One Project per remote on a Replica. A Project of the Device whose
- *   remote is a Project of the personal Space here takes that Project's
- *   id. One whose remote is a Project of a shared Space here, a Space the
- *   Person is a Member of, moves into that Project only when the Person
- *   chose it (`join`) and their role there allows adding projects: its
- *   runs become visible to the Members of that Space. Otherwise it is a
- *   Project of its own in the personal Space, without its remote here,
- *   and the answer lists it (`elsewhere`). A remote of a Space the Person
- *   is not a Member of is never named.
- * - Every other Project keeps its id. A removed one stays removed.
- * - The Device's Clones are recorded in the Space documents here.
- * - It runs again with the same answer: a Project here with the
- *   Device's id is the one it took before.
- * - `dryRun` answers the same and changes nothing.
- *
- * The engine's Projects read the Projects here (`matching`) and write
- * what each Space takes in one change of its document (`take`).
- */
 export async function mergePersonalHere(
 	deps: {
 		db: Database;
 		projects: Pick<PeerProjects, "matching" | "take">;
-		/** Whether a Host keeps the Space, not this Replica. */
 		hostedElsewhere(spaceId: string): Promise<boolean>;
 	},
 	key: DeviceKeyAccess,
@@ -91,7 +63,6 @@ export async function mergePersonalHere(
 
 	const projectMap: Record<string, string> = {};
 	const elsewhere: ElsewhereProject[] = [];
-	/** What each Space takes, by Space, in the order the Spaces come up. */
 	const taken = new Map<string, Taking>();
 	const takenBy = (target: string) => {
 		let found = taken.get(target);
@@ -111,7 +82,6 @@ export async function mergePersonalHere(
 	for (const p of projects) {
 		const taken = byId.get(p.id);
 		if (taken) {
-			// Taken before: the merge runs again.
 			if (taken.spaceId !== spaceId) {
 				throw new Refusal(
 					"conflict",
@@ -150,8 +120,6 @@ export async function mergePersonalHere(
 				continue;
 			}
 		}
-		// A Project of its own here. Its remote goes when another Project
-		// here has it: a Replica keeps one Project per remote.
 		projectMap[p.id] = p.id;
 		takenBy(spaceId).define.push({
 			id: p.id,
@@ -165,8 +133,6 @@ export async function mergePersonalHere(
 	}
 
 	if (!input.dryRun) {
-		// The personal Space first: the Projects that move are there. A
-		// Space a Host keeps is left alone.
 		const order = [spaceId, ...[...taken.keys()].filter((s) => s !== spaceId)];
 		for (const target of order) {
 			const into = taken.get(target);

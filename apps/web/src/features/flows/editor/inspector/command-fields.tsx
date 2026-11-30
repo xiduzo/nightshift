@@ -1,4 +1,3 @@
-/** The fields of a Command node: the command, its output and its shape, its secrets and its exit codes. */
 import {
 	type CommandNode,
 	commandExits,
@@ -41,7 +40,6 @@ import {
 import { NodeOptionsField } from "./outcomes";
 import { TemplateField } from "./template";
 
-/** What a Command node keeps of its output, in the order the toggle shows them. */
 const COMMAND_OUTPUTS: Choice<CommandNode["stdout"]>[] = [
 	{ value: "text", label: "Text" },
 	{ value: "json", label: "JSON" },
@@ -64,14 +62,11 @@ export function CommandFields({
 }) {
 	const id = useId();
 	const commandTools = useCommandToolField(node);
-	// The secrets of this computer, to pick from.
 	const secrets = useQuery(connectionQueries.list()).data?.secrets;
-	// The project's secrets: each step of its runs has them (ADR 13).
 	const projectSecrets = useQuery({
 		...projectSecretQueries.list(projectId),
 		select: (list) => list.secrets.map((secret) => secret.name),
 	}).data;
-	// The Space's secrets: every step of its runs has them too (ADR 18).
 	const spaceSecrets = useQuery({
 		...spaceSecretQueries.list(),
 		select: (list) => list.secrets.map((secret) => secret.name),
@@ -84,7 +79,6 @@ export function CommandFields({
 		while (exits.some((exit) => exit.code === code)) code++;
 		return code;
 	};
-	// A new code goes before the catch-all, which must stay last.
 	const addExit = (exit: NodeOption) =>
 		onChange((current) => {
 			const list = commandExits(current);

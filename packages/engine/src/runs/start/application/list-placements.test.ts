@@ -3,8 +3,6 @@ import { NIGHT_SHIFT, type Placement } from "../../../contract";
 import { inMemoryStartPorts } from "../adapters/out/in-memory-start-ports";
 import { listPlacements } from "./list-placements";
 
-/** The Devices a person chooses from to start a run, on in-memory adapters. */
-
 const laptop: Placement = {
 	deviceId: "laptop",
 	name: "Laptop",

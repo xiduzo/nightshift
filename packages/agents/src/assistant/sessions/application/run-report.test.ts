@@ -24,7 +24,6 @@ async function report(via: AssistantVia, over: { signal?: AbortSignal } = {}) {
 	return { events, sessions: sessions.sessions };
 }
 
-/** A model that gives one answer, and keeps what it was asked. */
 function model(answer: () => ValueResult) {
 	const asked: { prompt: string; output: Record<string, unknown> }[] = [];
 	const via: AssistantVia = {

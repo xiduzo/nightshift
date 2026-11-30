@@ -3,12 +3,6 @@ import { PageHeading } from "@/shared/page";
 import { projectSecretActions, projectSecretQueries } from "../queries";
 import { SharedSecrets } from "./shared-secrets";
 
-/**
- * A project's Secrets page (ADR 13): the tokens and passwords that every
- * step of the project's runs can use, on any computer. Members see the
- * names, who set each and when. A Member whose role saves flows adds,
- * changes, moves and removes them. Nobody sees a value again.
- */
 export function ProjectSecretsPage({ projectId }: { projectId: string }) {
 	return (
 		<ProjectPage projectId={projectId} section="Secrets">

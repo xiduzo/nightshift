@@ -5,13 +5,10 @@ import { NIGHT_SHIFT } from "../../../contract";
 import { viewsPorts } from "../test-support";
 import { listRuns } from "./list-runs";
 
-/** The runs of a Space for an actor, over a database in memory. */
-
 const SPACE = "space-1";
 const OTHER = "space-2";
 const ADA = { personId: "person-ada", door: "session" as const };
 
-/** Three runs: two of `SPACE` (one on Ada's Device, one on another), one of `OTHER`. */
 async function setup() {
 	const ports = await viewsPorts();
 	await ports.addRun(

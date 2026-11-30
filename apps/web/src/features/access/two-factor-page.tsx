@@ -15,28 +15,14 @@ import { authClient } from "@/shared/api";
 import { accountQueries } from "./queries";
 import { TwoFactorSetup } from "./two-factor-setup";
 
-/**
- * The Host requires two-factor sign-in, and you have not turned it on:
- * this page is all you can use until you do (or sign out).
- */
-export function TwoFactorPage({
-	redirect,
-}: {
-	/** The page to go back to after the setup, from the route's search. */
-	redirect: string | undefined;
-}) {
+export function TwoFactorPage({ redirect }: { redirect: string | undefined }) {
 	const navigate = useNavigate();
 	const router = useRouter();
 	const queryClient = useQueryClient();
 	const status = useQuery(accountQueries.status());
-	/**
-	 * The setup started. It turns two-factor on before the backup codes
-	 * show, so from now on only Done leaves the page.
-	 */
 	const started = useRef(false);
 	if (status.data?.twoFactor.setUpNeeded) started.current = true;
 
-	/** Back to the page that sent you here, else home. */
 	const back = useCallback(async () => {
 		if (redirect) router.history.push(redirect);
 		else await navigate({ to: "/" });
@@ -47,7 +33,6 @@ export function TwoFactorPage({
 		await back();
 	};
 
-	// Nothing to set up here: not signed in, or two-factor is on already.
 	useEffect(() => {
 		if (!status.data || started.current) return;
 		if (!status.data.signedIn) {

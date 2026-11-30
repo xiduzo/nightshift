@@ -6,11 +6,6 @@ import { inMemorySpaceProjects } from "./in-memory-space-projects";
 import { spaceProjectsContract } from "./space-projects.contract";
 import { yjsSpaceProjects } from "./yjs-space-projects";
 
-/**
- * The contract of `SpaceProjects`, on both adapters. The real adapter's
- * side runs on the Space documents over libsql in memory.
- */
-
 spaceProjectsContract("in memory", async () => {
 	const spaceProjects = inMemorySpaceProjects();
 	spaceProjects.hostElsewhere("hosted");

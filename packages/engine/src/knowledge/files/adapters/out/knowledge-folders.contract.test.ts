@@ -5,8 +5,6 @@ import { fsKnowledgeFolders } from "./fs-knowledge-folders";
 import { inMemoryKnowledgeFolders } from "./in-memory-knowledge-folders";
 import { knowledgeFoldersContract } from "./knowledge-folders.contract";
 
-/** The contract of `KnowledgeFolders`, on both adapters. The real side runs on a new folder. */
-
 knowledgeFoldersContract("in memory", async () => {
 	const folders = inMemoryKnowledgeFolders();
 	return {

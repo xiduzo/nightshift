@@ -23,29 +23,13 @@ import { opensAddNode, trackFocusInput } from "./open-keys";
 import { useRecentNodes } from "./recent-nodes";
 import { useMyKits } from "./use-my-kits";
 
-/** What picking a kit, or a flow of "My kits", adds. */
 type KitAdd = Extract<CatalogAdd, { kind: "kit" }>;
 
-/** A node's width before React Flow measures it (`w-56`). */
 const NODE_WIDTH = 224;
-/** The space between a node and the one placed after it. */
 const AFTER_GAP = 96;
 
 type Point = { x: number; y: number };
 
-/**
- * How the editor adds nodes: the node grid, the recent nodes of the dock,
- * and a drop on the canvas. Tab, a double-click on the canvas and the
- * dock's first button open the grid. A Value preset shows its form in the
- * grid. A picked node that takes a value goes after the one node selected
- * and reads it (`addNodeAfter`). Every other node lands where the canvas
- * was double-clicked, or in the middle of the view. A dropped node, kit or
- * preset lands where it was dropped. A kit, or a flow of "My kits", goes
- * in as a Subflow that runs it. A flow of another project is copied here
- * first. Each add is one step of the session, joins the open Section and
- * selects the new node. While `disabled` (a proposal, a revision or a
- * Subflow on view), nothing opens the grid and nothing is added.
- */
 export function useNodeAdder({
 	session,
 	projectId,
@@ -57,20 +41,15 @@ export function useNodeAdder({
 }: {
 	session: EditingSession;
 	projectId: string;
-	/** The flow open in the editor. */
 	flowName: string;
-	/** The project's other flows. Undefined while they load. */
 	flows: ProjectFlowMap | undefined;
 	defaults: NodeDefaults | undefined;
 	disabled: boolean;
-	/** False for a Space viewer: My kits show this project only. */
 	canCopyKits: boolean;
 }) {
 	const { draft: flow, selection } = useEditingSession(session);
 	const [open, setOpen] = useState(false);
-	// The Value preset whose form the grid shows, if one.
 	const [preset, setPreset] = useState<ValuePresetName | null>(null);
-	// The point on the screen the canvas was double-clicked or dropped at, if it was.
 	const anchor = useRef<Point | undefined>(undefined);
 	const spot = useNewNodeSpot();
 	const { getInternalNode } = useReactFlow();
@@ -99,12 +78,10 @@ export function useNodeAdder({
 		anchor.current = undefined;
 	}, []);
 
-	// A proposal, a revision or a Subflow that comes on view shuts it.
 	useEffect(() => {
 		if (disabled) close();
 	}, [disabled, close]);
 
-	// Tab opens it, where Tab has no other job (`opensAddNode`).
 	const disabledRef = useRef(disabled);
 	disabledRef.current = disabled;
 	useEffect(() => {
@@ -129,7 +106,6 @@ export function useNodeAdder({
 			? (flow.nodes.find((node) => node.id === selection.id) ?? null)
 			: null;
 
-	/** Right of `node`, level with it. */
 	const after = (node: FlowNode): Position => {
 		const width = getInternalNode(node.id)?.measured.width ?? NODE_WIDTH;
 		return freeSpot(flow, {
@@ -148,17 +124,14 @@ export function useNodeAdder({
 		session.select({ kind: "node", id });
 	};
 
-	/** A Subflow that runs the kit or the flow, placed as a node that takes nothing. */
 	const addKit = async ({ flow: called, from: project }: KitAdd) => {
 		const at = anchor.current;
 		const name = project ? await myKits.copyHere(called, project) : called;
 		if (name === null) return;
-		// The draft as it is now: a copy into the project takes a moment.
 		const now = session.get().draft;
 		commit(addCalledNode(now, name, spot(now, at)));
 	};
 
-	/** Adds a picked entry. A preset shows its form first. */
 	const pick = (entry: CatalogEntry) => {
 		if (disabled) return;
 		if (entry.add.kind === "preset") {
@@ -174,7 +147,6 @@ export function useNodeAdder({
 		close();
 	};
 
-	/** Adds the entry with this key where it was dropped, at `at` on the screen. */
 	const drop = (key: string, at: Point) => {
 		if (disabled) return;
 		const entry = [...CATALOG, ...myKits.entries].find(
@@ -183,7 +155,6 @@ export function useNodeAdder({
 		if (!entry) return;
 		anchor.current = at;
 		if (entry.add.kind === "preset") {
-			// Its form opens in the grid. Use places the Value at `at`.
 			setPreset(entry.add.preset);
 			setOpen(true);
 			return;
@@ -197,7 +168,6 @@ export function useNodeAdder({
 		anchor.current = undefined;
 	};
 
-	/** One Value by rule, with what the preset made, in one change. */
 	const applyPreset = ({ expression, output }: ValuePresetResult) => {
 		const added = place("value");
 		recent.remember("value");
@@ -212,18 +182,13 @@ export function useNodeAdder({
 
 	return {
 		open,
-		/** Opens the grid, to place a node at `at` on the screen, if given. */
 		show,
 		close,
 		flow,
-		/** The one node selected: what takes a value goes after it and reads its main output. */
 		from,
-		/** The Value preset whose form the grid shows, and how to go back to the list. */
 		preset,
 		closePreset: () => setPreset(null),
-		/** The flows of the Space that another flow runs (`myKitEntries`). */
 		myKits: myKits.entries,
-		/** The nodes added last, the newest first. */
 		recent: recent.items,
 		pick,
 		drop,
@@ -231,5 +196,4 @@ export function useNodeAdder({
 	};
 }
 
-/** What the node dock and the grid read and call. */
 export type NodeAdder = ReturnType<typeof useNodeAdder>;

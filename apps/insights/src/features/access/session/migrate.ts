@@ -66,7 +66,6 @@ const STATEMENTS = [
 	`CREATE INDEX IF NOT EXISTS "two_factor_user_id_idx" ON "two_factor" ("user_id")`,
 ];
 
-/** Creates the Better Auth tables in this app's own database. */
 export async function migrateAdminAuth(databaseUrl: string): Promise<void> {
 	const client = postgres(databaseUrl, { max: 1, onnotice: () => {} });
 	try {

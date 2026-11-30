@@ -28,13 +28,6 @@ import type { Runner } from "./runner";
 import { openThread } from "./thread";
 import { ENGINE_FAILED, RELEASED } from "./turn";
 
-/**
- * The runner's one entry, `take(runId, intent)`, and `hold`, on a real
- * runner over the sandbox (`testRunner`): the per-run queue, the run cap
- * and its queue, the Turns that take a drive, and the handover. Each test
- * names the invariant of the runner's header it pins.
- */
-
 let sandbox: Sandbox;
 let runners: Runner[];
 beforeEach(async () => {
@@ -61,7 +54,6 @@ const gate = (id: string) => ({
 	by: "person" as const,
 });
 
-/** A run of `flow`, and a runner over it with a run cap of `cap`. */
 async function setup(
 	flow: Flow,
 	cap = 2,
@@ -80,12 +72,10 @@ async function setup(
 	return { h, runner, sessions: scripted.sessions };
 }
 
-/** Another run on the same database, for the same runner. */
 async function another(flow: Flow): Promise<string> {
 	return (await startRun(sandbox, flow)).runId;
 }
 
-/** The start's Turn of a run whose row and `RunStarted` the harness wrote. */
 const start = (runner: Runner, runId: string, before?: Promise<void>) =>
 	runner.take(runId, {
 		kind: "start",
@@ -102,7 +92,6 @@ const start = (runner: Runner, runId: string, before?: Promise<void>) =>
 const statusOf = async (h: Harness, runId = h.runId) =>
 	(await h.log.state(runId)).status;
 
-/** A promise the test settles by hand. */
 function latch() {
 	let open = () => {};
 	const opened = new Promise<void>((resolve) => {
@@ -158,7 +147,6 @@ describe("take: one Turn at a time per run", () => {
 		expect(resumed).toEqual({ kind: "driving" });
 		expect(stopped).toEqual({ kind: "halted" });
 		expect(await statusOf(h)).toBe("stopped");
-		// Each stop says who made it.
 		expect(
 			(await h.events())
 				.filter((e) => e.type === "StopRequested")
@@ -174,7 +162,6 @@ describe("take: one Turn at a time per run", () => {
 				runner.take(h.runId, { kind: "stop", by: "person" }),
 			),
 		).rejects.toThrow("cannot wait for another Turn of the same run");
-		// The other run started, and no drive holds it: the stop ends it.
 		await expect(
 			runner.hold(h.runId, () =>
 				runner.take(other, { kind: "stop", by: "person" }),
@@ -229,7 +216,6 @@ describe("take: a stop", () => {
 			kind: "halted",
 		});
 		expect(await statusOf(h)).toBe("stopped");
-		// A second stop has nothing left to end.
 		expect(await runner.take(h.runId, { kind: "stop", by: "person" })).toEqual({
 			kind: "unchanged",
 		});
@@ -304,7 +290,6 @@ describe("take: the run cap", () => {
 			),
 		).toEqual({ kind: "queued" });
 		await runner.take(h.runId, { kind: "stop", by: "person" });
-		// The Turn holds the slot before it appends RunResumed (I5).
 		const resumed = async () =>
 			(await h.log.events(queued)).filter((e) => e.type === "RunResumed");
 		await waitFor(async () => (await resumed()).length > 0);
@@ -317,7 +302,6 @@ describe("take: a drive's time and a thread that cannot move", () => {
 	test("overdue: within its budget the step goes on; past budget plus grace it ends as its timer would", async () => {
 		let now = timeNow();
 		const { h, runner, sessions } = await setup(
-			// An idle limit past the time budget: the budget is what runs out.
 			flowOf([
 				agent("worker", "Build it", { timeoutMinutes: 60, idleMinutes: 600 }),
 			]),
@@ -348,7 +332,6 @@ describe("take: a drive's time and a thread that cannot move", () => {
 		});
 		await start(runner, h.runId);
 		await waitFor(() => sessions[0]);
-		// A Turn of the first run that does not end: its checks wait behind it.
 		const slow = latch();
 		let held = false;
 		const holding = runner.hold(h.runId, async () => {
@@ -388,7 +371,6 @@ describe("take: a drive's time and a thread that cannot move", () => {
 		await expect(
 			runner.take(h.runId, { kind: "rerun", by: "person", nodeId: "worker" }),
 		).rejects.toThrow("the checkpoint is gone");
-		// The person reads plain words. The error goes to the log.
 		const details = String(logged.mock.calls[0]?.[1]);
 		logged.mockRestore();
 		expect(details).toContain("the checkpoint is gone");
@@ -440,7 +422,6 @@ describe("take: a drive's time and a thread that cannot move", () => {
 });
 
 describe("a run keeps only the checkpoints a re-entry reads", () => {
-	/** The run's checkpoints per namespace: "" for the root. */
 	async function checkpoints(runId: string): Promise<Record<string, number>> {
 		const result = await sandbox.db.$client.execute({
 			sql: "SELECT checkpoint_ns AS ns, count(*) AS n FROM lg_checkpoint WHERE thread_id = ? GROUP BY checkpoint_ns",
@@ -502,8 +483,6 @@ describe("a run keeps only the checkpoints a re-entry reads", () => {
 		runners.push(runner);
 		await start(runner, h.runId);
 		await waitFor(async () => (await statusOf(h)) === "waiting");
-		// A run that waits at a Gate holds one checkpoint per namespace: the
-		// root's and the body's it waits in.
 		const parked = await waitFor(async () => {
 			const now = await checkpoints(h.runId);
 			return Object.values(now).every((n) => n === 1) ? now : null;
@@ -574,7 +553,6 @@ describe("release: the handover to a new engine (I7)", () => {
 		session.emit({ type: "report", outcome: "pass", summary: "Too late." });
 		session.finish();
 		await Bun.sleep(50);
-		// The log is left as it is: the next engine's recovery takes it from here.
 		expect((await h.events()).length).toBe(before);
 		expect(await statusOf(h)).toBe("running");
 	});

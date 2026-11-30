@@ -1,9 +1,3 @@
-/**
- * Pure edits on a flow draft. The editor keeps the draft as a `Flow` and every
- * change goes through one of these, so the JSON on disk is exactly the draft.
- * The words the editor shows stay in the app.
- */
-
 export {
 	BRANCH_RUN_FIELDS,
 	type CliToolRef,

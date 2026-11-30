@@ -1,22 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { RunFacts } from "../../application/ports";
 
-/** One adapter of `RunFacts` to test, over one run that started. */
 export type RunFactsUnderTest = {
 	facts: RunFacts;
-	/** A run of this Replica: its log has its `RunStarted`. */
 	runId: string;
-	/** This computer's id as the Walker. */
 	walkerId: string;
-	/** Calls `listener` on each change the facts tell of the run. Returns the unsubscribe. */
 	watch(runId: string, listener: () => void): () => void;
 	close(): Promise<void>;
 };
 
-/**
- * What every adapter of `RunFacts` does. `run-facts.contract.test.ts`
- * runs it on the in-memory adapter and on the one over the run log.
- */
 export function runFactsContract(
 	name: string,
 	make: () => Promise<RunFactsUnderTest>,

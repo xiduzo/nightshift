@@ -18,7 +18,6 @@ import {
 import { PlusIcon, XIcon } from "lucide-react";
 import { type ReactNode, useEffect, useId, useState } from "react";
 
-/** A field name that is not taken yet: field, field_2, field_3 … */
 function freshName(fields: readonly SchemaField[]): string {
 	const names = new Set(fields.map((field) => field.name));
 	if (!names.has("field")) return "field";
@@ -27,7 +26,6 @@ function freshName(fields: readonly SchemaField[]): string {
 	return `field_${n}`;
 }
 
-/** The type picker of a shape. Changing the type starts the shape over. */
 export function KindSelect({
 	id,
 	label,
@@ -61,17 +59,12 @@ export function KindSelect({
 	);
 }
 
-/**
- * What a shape holds beyond its type: the values of a Choice, the element
- * of a List, the fields of a Record. Nothing for the simple types.
- */
 export function ShapeDetails({
 	shape,
 	path,
 	onChange,
 }: {
 	shape: SchemaShape;
-	/** Where the shape sits, for labels: "tasks", "tasks item". */
 	path: string;
 	onChange: (shape: SchemaShape) => void;
 }) {
@@ -125,7 +118,6 @@ export function ShapeDetails({
 	}
 }
 
-/** The values of a Choice, as text split on commas. Keeps what the person types. */
 function ChoiceValues({
 	id,
 	path,
@@ -183,7 +175,6 @@ function split(text: string): string[] {
 	];
 }
 
-/** The fields of an object, one row each, and a button to add one. */
 export function FieldsEditor({
 	fields,
 	path,
@@ -192,11 +183,9 @@ export function FieldsEditor({
 	aside,
 }: {
 	fields: SchemaField[];
-	/** The object's place, for labels. Empty at the root. */
 	path: string;
 	nested?: boolean;
 	onChange: (fields: SchemaField[]) => void;
-	/** Shown next to the add button, such as a helper that suggests fields. */
 	aside?: ReactNode;
 }) {
 	const update = (index: number, field: SchemaField) =>

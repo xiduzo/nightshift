@@ -4,14 +4,6 @@ import { join } from "node:path";
 import { type PushData, routeOf, webPathOf } from "@nightshift/client";
 import { gateKey, staleGates } from "@nightshift/client/testing";
 
-/**
- * The service worker (`public/sw.js`) is plain JavaScript and cannot import
- * the push contract. This test runs it in a fake service worker scope and
- * checks each push against the contract: the tag is the key, a click goes
- * where `webPathOf(routeOf(push))` says, and an open page can find a closed
- * Gate's notification (`staleGates`).
- */
-
 const SOURCE = readFileSync(
 	join(import.meta.dir, "../../../public/sw.js"),
 	"utf8",
@@ -32,7 +24,6 @@ type Tab = {
 };
 type Listener = (event: Record<string, unknown>) => void;
 
-/** Runs the worker on a fake scope. */
 function worker(tabs: Tab[] = []) {
 	const listeners = new Map<string, Listener>();
 	const shown: Shown[] = [];
@@ -61,7 +52,6 @@ function worker(tabs: Tab[] = []) {
 	};
 	new Function("self", SOURCE)(self);
 
-	/** Fires an event and waits for what it hands to `waitUntil`. */
 	async function fire(type: string, event: Record<string, unknown>) {
 		const waits: Promise<unknown>[] = [];
 		listeners.get(type)?.({
@@ -183,7 +173,6 @@ describe("the service worker", () => {
 		expect(
 			staleGates(shown, [{ runId: "run-1", stepId: "review" }], readAt),
 		).toEqual([{ key: "run-1:review step", at: shown[0]?.at ?? 0 }]);
-		// No Gate waits: "N Gates wait for you" goes too.
 		expect(staleGates(shown, [], readAt).map((one) => one.key)).toEqual([
 			"run-1:review step",
 			"run-1:review",

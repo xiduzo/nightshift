@@ -28,7 +28,6 @@ export const SPACE = "space-1";
 export const PROJECT = "project-1";
 export const OWNER = "owner";
 export const GUEST = "guest";
-/** This computer: its Device id, and the id of its Walker. */
 export const SELF = "self";
 export const WALKER = "walker";
 export const HOST = "host-1";
@@ -50,42 +49,30 @@ export const FLOW: Flow = {
 	edges: [],
 };
 
-/** What a test says of the world of placement. Absent: an empty world, with this computer alone in it. */
 export type PlacementWorld = {
 	paired?: PairedDevice[];
-	/** The Devices that take work now. Default: every paired one. */
 	online?: string[];
-	/** What the Host that keeps the Space lists. Absent: this computer keeps it. */
 	hosted?: Parameters<typeof inMemoryHostDevices>[0];
 	keptByHome?: boolean;
-	/** The profiles that Devices publish into the Space, by Device. */
 	offering?: Record<string, string[]>;
-	/** The profiles that this computer offers. */
 	offersHere?: string[];
 	mayUse?: boolean;
 	isHost?: boolean;
-	/** False: this computer reaches no other Device. */
 	reaches?: boolean;
 	ownProfiles?: DeviceProfile[];
 	copies?: DeviceCopy[];
 	kept?: DeviceCopy[];
 	folder?: boolean;
 	repoPath?: string | null;
-	/** The Devices with a Clone. Default: the paired and the offering ones. */
 	clones?: string[];
-	/** The personal Space of every Person. */
 	personal?: string;
-	/** The names of Persons. Default: each id. */
 	names?: Record<string, string>;
-	/** The Person ids the Host of the Space gives for the ones known here. */
 	known?: Record<string, string>;
 	selfOwner?: string | null;
-	/** The names the Space's document has of Devices. */
 	deviceNames?: Record<string, string>;
 	groups?: (devices: PlanDevices) => PlannedRun["groups"];
 };
 
-/** A Device as the Host of the Space lists it. */
 export const listedDevice = (
 	deviceId: string,
 	more: Partial<OwnDevice> = {},
@@ -98,7 +85,6 @@ export const listedDevice = (
 	...more,
 });
 
-/** A Device that paired with this computer, of its owner. */
 export const pairedDevice = (
 	id: string,
 	more: Partial<PairedDevice> = {},
@@ -115,7 +101,6 @@ export const pairedDevice = (
 	...more,
 });
 
-/** A copy of a Device's document. */
 export const deviceCopy = (
 	deviceId: string,
 	more: Partial<DeviceCopy> = {},
@@ -129,7 +114,6 @@ export const deviceCopy = (
 	...more,
 });
 
-/** A run of the owner that this computer walks. */
 export const placedRun = (
 	plan: Partial<PlacedRun["plan"]> = {},
 ): PlacedRun => ({
@@ -145,10 +129,8 @@ export const placedRun = (
 	},
 });
 
-/** The ports of placement in memory, typed by them. `calls` names each call, in order. */
 export function inMemoryPlacement(world: PlacementWorld = {}) {
 	const calls: string[] = [];
-	/** The Devices a run reached, and whether it has a starter. */
 	const reached: { id: string; forRun: WorkFor; starter: boolean }[] = [];
 	const planned: {
 		devices: PlanDevices;
@@ -164,7 +146,6 @@ export function inMemoryPlacement(world: PlacementWorld = {}) {
 		return value;
 	};
 
-	/** A work relay that no test sends a call over. */
 	const relay: WorkRelay = { async *call() {}, online: () => false };
 	const runAt = {
 		spaceId: SPACE,
@@ -336,7 +317,6 @@ export function inMemoryPlacement(world: PlacementWorld = {}) {
 	return { ports, calls, reached, planned };
 }
 
-/** The nodes of a flow on this computer, for another Person's run. */
 export const offeredGroup =
 	(more: Partial<PlacedDevice> = {}) =>
 	(devices: PlanDevices): PlannedRun["groups"] => [

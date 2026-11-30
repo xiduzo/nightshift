@@ -28,152 +28,55 @@ import { hostClient } from "./host-client";
 import type { HostLink } from "./host-links";
 import type { LinkStatus } from "./types";
 
-/**
- * The `Link` port: a Device's outbound connection to one Host. The Host
- * never calls into a Device; everything goes out from the Device over its
- * link. `httpsLink` is the one adapter: oRPC with the Device key, and its
- * document channel (`DocumentChannel`), by default the Hocuspocus
- * WebSocket to the same origin. (A peer-to-peer adapter, iroh, comes
- * later: see docs/research/devices.md, "Connectivity".)
- *
- * - It tries the Host's addresses in order and keeps the first that
- *   answers: the LAN name at home, the tailnet name in the tailnet, the
- *   public name elsewhere.
- * - A heartbeat every `heartbeatMs` keeps the Device online on the Host. A
- *   heartbeat that fails starts over at the first address, after a backoff
- *   that doubles up to `maxBackoffMs`.
- * - A Host that refuses the key (its owner removed this computer's
- *   access) ends the link for good: `revoked`.
- * - An address may be another's now (a sign-in page of a network, another
- *   app, another Host). Only an answer that names the link's own Host
- *   counts, a refusal too. Any other one is as no answer: it tries the
- *   next address.
- * - A Host of another version makes the link wait for an update:
- *   `outdated` (ADR 45). Nothing goes over it, the key and the rows stay,
- *   and it asks again every `maxBackoffMs`.
- * - The documents it syncs are the caller's (`documents`), asked again
- *   with every answer of the Host: one the caller no longer gives stops
- *   syncing.
- * - Every document goes over one channel per link.
- *
- * The link translates every answer of the Host (`from-host.ts`). The
- * procedures it hands out (`client`, `ready`, a stream's, a call's)
- * answer in this computer's words: a refusal keeps the Host's words and
- * its kind, `HostUnreachableError` says the Host cannot be reached,
- * `OlderHostError` that it does not know the procedure, and
- * `NotPairedError` that it no longer knows this computer's key. No caller
- * reads the wire's codes. Only the link's own hello and heartbeat do:
- * they decide whether the key is still good.
- *
- * The link owns the life of every call over it. A long call (the exchange
- * of run history, the work of placed steps) is a named `stream`: it runs
- * while the link is online, and the link starts it again after a drop or
- * a failure, with a backoff of its own. A call that fails because the
- * Host no longer knows the key makes the link ask the Host now.
- */
 export type Link = {
 	readonly hostId: string;
 	state(): LinkState;
-	/** The Host's procedures at the address that answers, with the key, in this computer's words. Null while offline. */
 	client(): HostClient | null;
-	/**
-	 * Keeps `open` running while the link is online. It starts when the
-	 * link is online, and its signal aborts when the link drops or closes.
-	 * It starts again when the link is back, and when it ends: at once
-	 * when it returns after a heartbeat or more, else after the stream's
-	 * backoff, which doubles while it keeps failing. A failure the Host
-	 * gives because it no longer knows the key makes the link ask the Host
-	 * now. `name` names it in the logs. Returns how to stop it.
-	 */
 	stream(
 		name: string,
 		open: (client: HostClient, signal: AbortSignal) => Promise<void>,
 	): () => void;
-	/**
-	 * One call on the Host. Rejects at once with `HostUnreachableError`
-	 * while the link is offline, and with the deadline's error when the
-	 * call does not settle in time (`CallOptions`): then `signal` aborts.
-	 */
 	call<T>(
 		use: (client: HostClient, signal: AbortSignal) => Promise<T>,
 		options?: CallOptions,
 	): Promise<T>;
-	/**
-	 * The Host's procedures as soon as the link is online. Rejects when
-	 * `signal` aborts, or the link closes or is revoked.
-	 */
 	ready(signal?: AbortSignal): Promise<HostClient>;
-	/** Asks the Host now instead of at the next heartbeat. */
 	check(): void;
-	/**
-	 * Waits until the documents of these names are in step with the Host:
-	 * each syncs over the link, has taken the Host's state of it once, and
-	 * the Host has every change this computer made to it. Asks the Host now
-	 * when one is not. True when they are in step; false when `timeoutMs`
-	 * (default 10 s) passes first, `signal` aborts, or the link closes.
-	 *
-	 * The one wait for the order of the two channels: a call on the Host
-	 * that reads a document this computer changed comes after this.
-	 */
 	inStep(
 		names: readonly string[],
 		options?: { timeoutMs?: number; signal?: AbortSignal },
 	): Promise<boolean>;
-	/** Stops the link: no more calls, the document stops syncing, every stream stops. */
 	close(): Promise<void>;
 };
 
 export type LinkState = {
 	status: LinkStatus;
-	/** The address that answers. Null while it looks for one. */
 	address: string | null;
-	/** Epoch ms of the last change of `status`. */
 	since: number;
-	/** How the Host's version compares with this computer's, while the link is `outdated`. Else left out. */
 	hostVersion?: OtherVersion;
 };
 
 export type HttpsLinkOptions = {
 	link: HostLink;
 	key: string;
-	/**
-	 * This computer's Device. A Host that knows the key as another Device's
-	 * (another Night Shift on this computer paired with the same keychain)
-	 * gets no calls: the link stops as revoked, and keeps the key, which is
-	 * the other install's. Without it, any Device's key is used.
-	 */
 	deviceId?: string;
-	/**
-	 * The documents to sync with this Host: called with every answer of
-	 * the Host. A document it gives syncs from then on, and one it no
-	 * longer gives stops: the link attaches and detaches by the
-	 * difference. What a Device syncs with which Host is the caller's rule.
-	 */
 	documents?(hello: HostHello): Promise<SyncedDocument[]>;
 	heartbeatMs?: number;
 	firstBackoffMs?: number;
 	maxBackoffMs?: number;
-	/** The waits of a stream that fails. Default: 2 s, doubling up to 60 s. */
 	streamBackoff?: { firstMs: number; maxMs: number };
-	/** How long one address may take to answer. */
 	answerTimeoutMs?: number;
-	/** The Host listed its addresses: keep them for the next start. */
 	onAddresses?(addresses: string[]): void;
-	/** The Host refused the key. */
 	onRevoked?(): void;
 	onState?(state: LinkState): void;
-	/** The Host at one address. Default: `hostClient` with the key and the pin. */
 	clientFor?(address: string): HostClient;
-	/** The document channel to the Host at one address. Default: `hocuspocusChannel`. */
 	documentChannel?: OpenDocumentChannel;
 	now?: () => number;
 };
 
-/** How long `inStep` waits by default, and how often it looks. */
 const IN_STEP_MS = 10_000;
 const IN_STEP_POLL_MS = 100;
 
-/** The first address whose call answers, in order. Throws the last error when none does. */
 export async function firstAnswering<T>(
 	addresses: readonly string[],
 	call: (address: string) => Promise<T>,
@@ -195,7 +98,6 @@ export async function firstAnswering<T>(
 	throw last;
 }
 
-/** The link's own Host refused the key on a hello or a heartbeat, and named itself. */
 export class KeyRefusedError extends Error {
 	constructor(options?: ErrorOptions) {
 		super("The Host refused the key of this computer.", options);
@@ -203,12 +105,10 @@ export class KeyRefusedError extends Error {
 	}
 }
 
-/** The Host answered a call so that the link asks it now: it no longer knows the key, or has another version. */
 function asksNow(error: unknown): boolean {
 	return error instanceof NotPairedError || error instanceof OtherVersionError;
 }
 
-/** Why a call on the Host of a link that is not online fails. */
 export function unreachable(
 	state: Pick<LinkState, "hostVersion"> | undefined,
 ): HostUnreachableError {
@@ -217,14 +117,11 @@ export function unreachable(
 		: new HostUnreachableError();
 }
 
-/** A stream of the link: what it runs, and how long it waits after a failure. */
 type Stream = {
 	name: string;
 	open(client: HostClient, signal: AbortSignal): Promise<void>;
-	/** Aborts when the stream is stopped for good. */
 	stopped: AbortController;
 	waits: Backoff;
-	/** The last failure it logged: a failure that repeats is said once. */
 	logged: string | null;
 };
 
@@ -254,24 +151,18 @@ export function httpsLink(options: HttpsLinkOptions): Link {
 		address: null,
 		since: now(),
 	};
-	/** The Host at the address that answers, as the link's own hello and heartbeat call it: the wire's codes. */
 	let wire: HostClient | null = null;
-	/** The same, in this computer's words: what the link hands out. */
 	let current: HostClient | null = null;
 	const openChannel = options.documentChannel ?? hocuspocusChannel;
 	let channel: DocumentChannel | null = null;
-	/** Aborts when the link drops: every stream stops. */
 	let online: AbortController | null = null;
 	const stop = new AbortController();
 	const streams = new Set<Stream>();
-	/** The callers of `ready` while the link is offline. */
 	const waiting = new Set<{
 		resolve(client: HostClient): void;
 		reject(error: Error): void;
 	}>();
-	/** Cuts the wait for the next heartbeat short. */
 	let nudge = new AbortController();
-	/** Someone asked to check the Host while no wait was on. */
 	let asked = false;
 
 	function setState(
@@ -300,7 +191,6 @@ export function httpsLink(options: HttpsLinkOptions): Link {
 		nudge.abort();
 	}
 
-	/** Waits `ms`, or less when the link closes or someone asks to check now. */
 	async function wait(ms: number) {
 		if (!asked) {
 			nudge = new AbortController();
@@ -311,7 +201,6 @@ export function httpsLink(options: HttpsLinkOptions): Link {
 
 	function learn(hello: HostHello, joinedBy: string) {
 		const next = [...hello.host.addresses];
-		// The address that answered stays, last, when the Host does not list it.
 		if (!next.includes(joinedBy)) next.push(joinedBy);
 		for (const address of addresses)
 			if (!next.includes(address)) next.push(address);
@@ -320,7 +209,6 @@ export function httpsLink(options: HttpsLinkOptions): Link {
 		options.onAddresses?.(next);
 	}
 
-	/** Syncs the documents the caller gives for this answer: the new ones attach, the gone ones detach. */
 	async function syncDocuments(address: string, hello: HostHello) {
 		if (!options.documents) return;
 		const listed = await options.documents(hello);
@@ -328,8 +216,6 @@ export function httpsLink(options: HttpsLinkOptions): Link {
 			address,
 			key,
 			certificate: link.certificate,
-			// The Host closed the channel (its owner may have removed this
-			// computer's access): ask now instead of at the next heartbeat.
 			closed: check,
 		});
 		channel.sync(listed);
@@ -340,10 +226,6 @@ export function httpsLink(options: HttpsLinkOptions): Link {
 		channel = null;
 	}
 
-	/**
-	 * Runs one stream while this online period lasts. A stream that ran
-	 * for a heartbeat or more was well: its backoff starts over.
-	 */
 	async function keep(stream: Stream, client: HostClient, period: AbortSignal) {
 		const signal = AbortSignal.any([period, stream.stopped.signal]);
 		stream.waits.reset();
@@ -364,9 +246,6 @@ export function httpsLink(options: HttpsLinkOptions): Link {
 			if (failure === null) {
 				if (well) continue;
 			} else {
-				// The Host no longer knows the key, or has another version: ask it
-				// at once instead of at the next heartbeat. A call it does not
-				// allow is not this.
 				if (asksNow(failure)) check();
 				const said = String(failure);
 				if (stream.logged !== said) {
@@ -393,19 +272,11 @@ export function httpsLink(options: HttpsLinkOptions): Link {
 		online = null;
 	}
 
-	/** Ends the waits for `ready`: the link closed or was revoked. */
 	function endWaits(reason: string) {
 		for (const waiter of waiting) waiter.reject(new Error(reason));
 		waiting.clear();
 	}
 
-	/**
-	 * The Host's answer to a hello or a heartbeat. Throws `KeyRefusedError`
-	 * when the link's own Host refuses the key. Throws `OtherVersionError`
-	 * when it refuses this computer's version, and when its answer says
-	 * another: the link uses nothing of it. An answer or a refusal that is
-	 * not the link's own Host's, or does not fit, is as no answer.
-	 */
 	async function said(
 		ask: (options: { signal: AbortSignal }) => Promise<HostHello>,
 	): Promise<HostHello> {
@@ -458,7 +329,6 @@ export function httpsLink(options: HttpsLinkOptions): Link {
 			try {
 				const { address, value } = await firstAnswering(addresses, answer);
 				if (options.deviceId && value.deviceId !== options.deviceId) {
-					// Every call with this key would act as the other Device.
 					lose();
 					setState("revoked", null);
 					const said = `The key for ${link.name} belongs to another Night Shift on this computer. Pair this computer with ${link.name} again.`;
@@ -534,7 +404,6 @@ export function httpsLink(options: HttpsLinkOptions): Link {
 			try {
 				return await hostCall(client, use, options);
 			} catch (error) {
-				// The Host no longer knows the key, or has another version: ask it now.
 				if (asksNow(error)) check();
 				throw error;
 			}

@@ -3,8 +3,6 @@ import { NIGHT_SHIFT, type OwnDevice } from "../../../contract";
 import { inMemoryStartPorts } from "../adapters/out/in-memory-start-ports";
 import { listDevices } from "./list-devices";
 
-/** The Devices a person may place a run's steps on, on in-memory adapters. */
-
 const laptop: OwnDevice = {
 	deviceId: "laptop",
 	name: "Laptop",

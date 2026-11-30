@@ -1,17 +1,8 @@
 import { dlopen, FFIType, type Pointer, ptr } from "bun:ffi";
 
-/**
- * Sets the Dock icon of the running app on macOS. Electrobun has no call for
- * it, so this asks AppKit through the Objective-C runtime:
- * `[NSApp performSelectorOnMainThread:@selector(setApplicationIconImage:) …]`.
- * AppKit takes the image only on the main thread. The icon of the app in
- * Finder and Spotlight stays the one in the bundle.
- */
-
 const { pointer: P, bool: B } = FFIType;
 const LIBOBJC = "/usr/lib/libobjc.A.dylib";
 
-/** objc_msgSend with one signature. Each signature needs its own binding. */
 function msgSend<F>(args: FFIType[], returns: FFIType): F {
 	return dlopen(LIBOBJC, {
 		objc_msgSend: { args: [P, P, ...args], returns },
@@ -50,10 +41,8 @@ function runtime(): Runtime {
 	return made;
 }
 
-/** A C string the call can read. Keep the buffer alive while it runs. */
 const cString = (text: string) => Buffer.from(`${text}\0`, "utf8");
 
-/** Shows the image at `path` (a PNG) as the Dock icon. Does nothing off macOS. */
 export function setDockIcon(path: string): void {
 	if (process.platform !== "darwin") return;
 	const o = runtime();
@@ -74,7 +63,6 @@ export function setDockIcon(path: string): void {
 		return found;
 	};
 
-	// alloc/init, not the autoreleasing constructors: this thread has no pool.
 	const file = name(path);
 	const string = o.send1(
 		o.send0(cls("NSString"), sel("alloc")) as Pointer,

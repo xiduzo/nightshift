@@ -3,19 +3,15 @@ import { Refusal } from "@nightshift/refusal";
 import type { DeviceAuthorizations } from "../../application/ports";
 import { NOT_YOURS, PAIRING_SCOPE } from "../../domain/pairing";
 
-/** One adapter of `DeviceAuthorizations` to test. */
 export type DeviceAuthorizationsUnderTest = {
 	deviceAuthorizations: DeviceAuthorizations;
-	/** A new Person, signed in: their id and the headers of their session. */
 	signUp(name: string): Promise<{ personId: string; headers: Headers }>;
-	/** Waits the poll interval, as a Device does between two polls. */
 	wait(): Promise<void>;
 	close(): Promise<void>;
 };
 
 const DEVICE = "8d2c4c1e-device-b";
 
-/** What `work` refuses with: its kind and its words. */
 async function refusalOf(work: Promise<unknown>) {
 	const error = await work.then(
 		() => null,
@@ -26,11 +22,6 @@ async function refusalOf(work: Promise<unknown>) {
 	return { kind, message };
 }
 
-/**
- * What every adapter of `DeviceAuthorizations` does.
- * `device-authorizations.contract.test.ts` runs it on the in-memory
- * adapter and on the real one.
- */
 export function deviceAuthorizationsContract(
 	name: string,
 	make: () => Promise<DeviceAuthorizationsUnderTest>,
@@ -80,7 +71,6 @@ export function deviceAuthorizationsContract(
 			expect(await refusalOf(port.approve(ada.headers, code.userCode))).toEqual(
 				{ kind: "invalid", message: "Enter the code first, then approve it." },
 			);
-			// Without a session: no Person, so nobody holds the code.
 			expect(
 				(await port.verify(new Headers(), code.userCode)).clientId,
 			).toBeNull();

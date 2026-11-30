@@ -2,16 +2,10 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { PersonActor } from "../../../contract";
 import type { SpaceMembers } from "../../application/ports";
 
-/** One adapter of `SpaceMembers` to test, over the Members of two Spaces. */
 export type SpaceMembersUnderTest = {
 	members: SpaceMembers;
-	/** Two Spaces, with their names. */
 	space: { id: string; name: string };
 	otherSpace: { id: string; name: string };
-	/**
-	 * Makes the Person a Member of the Space with `role`: in the `member`
-	 * rows of this Replica, in the Members of the Space document, or both.
-	 */
 	join(
 		spaceId: string,
 		personId: string,
@@ -24,11 +18,6 @@ export type SpaceMembersUnderTest = {
 const STOP = { run: ["stop" as const] };
 const ANSWER = { gate: ["resolve" as const] };
 
-/**
- * What every adapter of `SpaceMembers` does.
- * `space-members.contract.test.ts` runs it on the in-memory adapter and on
- * the one over `@nightshift/auth`.
- */
 export function spaceMembersContract(
 	name: string,
 	make: () => Promise<SpaceMembersUnderTest>,

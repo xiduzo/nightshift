@@ -5,25 +5,18 @@ import type { RunIn } from "./runs";
 import { toLatestReport, topRows } from "./stats";
 import type { FlowReport } from "./summary-types";
 
-/** A run with the start of its day and its group, worked out once. */
 export type PlacedRun<Run extends RunIn = RunIn> = {
 	run: Run;
 	day: number;
 	group: string;
 };
 
-/** The runs without the test runs (`isTestRun`). */
 export function notTests<Run extends RunIn>(
 	runs: readonly PlacedRun<Run>[],
 ): PlacedRun<Run>[] {
 	return runs.filter(({ run }) => !isTestRun(run));
 }
 
-/**
- * The newest report of each flow whose runs in the range wrote one: one
- * row per flow, the newest end first. The runs are the runs of their own
- * that started in the range: a called flow's report counts in no row.
- */
 export function reportsOf(
 	range: NightRange,
 	runs: readonly PlacedRun[],

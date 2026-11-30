@@ -1,9 +1,3 @@
-/**
- * The oRPC client, the query client, the server URL, the auth client, and
- * the API types: the view types of `@nightshift/client`, and the ones only
- * the web app needs (contract.ts).
- */
-
 export type {
 	AgentErrorKind,
 	AgentUsage,

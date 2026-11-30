@@ -19,16 +19,10 @@ import { useChooseProjectFolder } from "./choose-project-folder";
 import { notHere } from "./projects";
 import { projectMutations, projectQueries } from "./queries";
 
-/** Whether Night Shift can copy the project from GitHub: its remote is there. */
 function onGitHub(project: Pick<Project, "remote">): boolean {
 	return project.remote?.toLowerCase().startsWith("github.com/") ?? false;
 }
 
-/**
- * How the copy of a project to this computer goes, while it runs or after
- * it failed. Null when none runs or failed. A copy that ends refreshes the
- * projects: it is a Clone here now, or a problem.
- */
 export function useProjectCopy(
 	project: Pick<Project, "id" | "repoPath" | "folder">,
 ) {
@@ -41,19 +35,12 @@ export function useProjectCopy(
 	const copying = copy?.state === "copying";
 	const wasCopying = useRef(false);
 	useEffect(() => {
-		// The copy is the project's folder here now.
 		if (wasCopying.current && !copying) changed("projects");
 		wasCopying.current = copying;
 	}, [copying, changed]);
 	return copy;
 }
 
-/**
- * A project that is not on this computer yet: how its copy from GitHub
- * goes, a button to copy it now or try again, and one to choose a copy
- * the person already has. A Host copies each project on its own. Nothing
- * when the project is here, or has no folder to copy.
- */
 export function CopyProjectHere({
 	project,
 	className,

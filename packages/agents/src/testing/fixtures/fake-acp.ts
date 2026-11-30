@@ -1,25 +1,3 @@
-/**
- * A fake ACP agent on stdio, for the ACP harness tests. It speaks the real
- * protocol through `@agentclientprotocol/sdk`. Each prompt streams one text
- * chunk, asks permission to run `npm test`, and, when the client passed an
- * MCP server, calls its `report_step` tool the way a real agent would.
- *
- * `FAKE_ACP_LOG`: a file that gets one JSON line per event (argv, session,
- * prompt, permission, report, config), for the test to read. The argv line
- * also has the parsed `OPENCODE_CONFIG_CONTENT`, when it is set.
- *
- * `FAKE_ACP_CONFIG`: `options` offers the model and a thought level as
- * session config options (as pi-acp and OpenCode 2.x do). A model it does
- * not list is refused.
- *
- * `FAKE_ACP_PLANS`: a JSON array of plans (each an array of plan entries),
- * sent as `plan` updates after the first text chunk.
- *
- * `FAKE_ACP_CALLS`: a JSON array of `{ name, arguments }`, each a call of
- * the bridged tool of that name before the report. The log gets the tools
- * the bridge lists and each call's text.
- * Without an MCP server, the agent reports with a text line instead.
- */
 import { appendFileSync } from "node:fs";
 import { Readable, Writable } from "node:stream";
 import * as acp from "@agentclientprotocol/sdk";
@@ -35,7 +13,6 @@ const log = (entry: Record<string, unknown>) => {
 log({
 	type: "argv",
 	argv: process.argv.slice(2),
-	// OpenCode 2.x gets its permission rules here.
 	...(process.env.OPENCODE_CONFIG_CONTENT
 		? { config: JSON.parse(process.env.OPENCODE_CONFIG_CONTENT) }
 		: {}),
@@ -51,7 +28,6 @@ const plans: acp.PlanEntry[][] = JSON.parse(process.env.FAKE_ACP_PLANS ?? "[]");
 const calls: { name: string; arguments: Record<string, unknown> }[] =
 	JSON.parse(process.env.FAKE_ACP_CALLS ?? "[]");
 
-/** What a new or loaded session offers, per `FAKE_ACP_CONFIG`. */
 function offered(): Partial<acp.NewSessionResponse> {
 	if (offer === "options") {
 		return {
@@ -81,7 +57,6 @@ function offered(): Partial<acp.NewSessionResponse> {
 	return {};
 }
 
-/** Announces the MCP call as a tool call, as real agents do, then makes it. */
 async function callReport(
 	connection: acp.AgentSideConnection,
 	sessionId: string,

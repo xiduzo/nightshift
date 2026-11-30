@@ -8,11 +8,6 @@ export type NoteProfileRenamedPorts = {
 	self: { id: string; name: string };
 };
 
-/**
- * Shows a profile's new name in the Spaces that list its Offers. Each
- * Offer keeps its caps. A Space that cannot be reached keeps the old
- * name until the next change of the Offer.
- */
 export const noteProfileRenamed =
 	(ports: NoteProfileRenamedPorts) =>
 	async (profileId: string, by: string): Promise<void> => {
@@ -23,7 +18,6 @@ export const noteProfileRenamed =
 			const listed = (await ports.spaceOffers.list(offer.spaceId)).find(
 				(o) => o.deviceId === ports.self.id && o.profile === profileId,
 			);
-			// A Space that stopped listing it keeps it withdrawn.
 			if (!listed || listed.profileName === profile.name) continue;
 			try {
 				await ports.spaceOffers.publish({
@@ -37,8 +31,6 @@ export const noteProfileRenamed =
 					by: await ports.memberships.personInSpace(offer.spaceId, by),
 				});
 			} catch (error) {
-				// The rename stands. The Space shows the old name until the
-				// next change of this Offer.
 				console.error(
 					`[offers] the new name of ${profileId} did not reach ${offer.spaceId}:`,
 					error,

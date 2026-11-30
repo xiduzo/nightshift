@@ -1,6 +1,3 @@
-/** Flows: the list, the canvas, the editor, the flow draft, and starting a run of a flow. */
-
-// Who answers: the menus under every message box, and on Settings.
 export type { PickedAnswer } from "./assistant";
 export {
 	type AgentChoice,

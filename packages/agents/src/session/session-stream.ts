@@ -20,7 +20,6 @@ function abortPromise(signal: AbortSignal): {
 	};
 }
 
-/** Close an iterator, but never wait longer than `ms` and never throw. */
 async function closeWithin(
 	iterator: AsyncIterator<unknown>,
 	ms: number,
@@ -36,17 +35,10 @@ async function closeWithin(
 	clearTimeout(timer);
 }
 
-/**
- * Drive a chunk stream through a translator and keep the AgentHarness
- * contract: events in order, one terminal event last, no throw. An abort ends
- * the stream right away, without waiting for the next chunk; so does a
- * settled translator (see `Translator.settled`).
- */
 export async function* streamSession(options: {
 	chunks: AsyncIterable<unknown>;
 	translator: Translator;
 	signal: AbortSignal;
-	/** How long to wait for the source to shut down after an abort. */
 	abortGraceMs?: number;
 }): AsyncGenerator<AgentEvent> {
 	const { translator, signal } = options;
@@ -59,20 +51,16 @@ export async function* streamSession(options: {
 	try {
 		try {
 			iterator = options.chunks[Symbol.asyncIterator]();
-			// Both stay pending over many turns of the loop, so a race adds no
-			// new waiter each turn.
 			let next: Promise<IteratorResult<unknown>> | undefined;
 			let queued: Promise<typeof QUEUED> | undefined;
 			while (!signal.aborted) {
 				if (!next) {
 					next = iterator.next();
-					// The race may drop this promise; keep a late rejection handled.
 					next.catch(() => {});
 				}
 				queued ??= translator.whenQueued().then(() => QUEUED);
 				const result = await Promise.race([next, abort.promise, queued]);
 				if (result === ABORTED) break;
-				// Events from the raw messages (a subagent's) while the chunks are quiet.
 				if (result === QUEUED) {
 					queued = undefined;
 					for (const event of translator.drain()) yield event;
@@ -85,9 +73,6 @@ export async function* streamSession(options: {
 				}
 				for (const event of translator.push(result.value)) yield event;
 				if (translator.settled()) {
-					// The turn is over: let the source shut down in the
-					// background (OpenCode's adapter holds RUN_FINISHED until its
-					// event subscription sees one more server event).
 					sourceDone = true;
 					void closeWithin(iterator, graceMs);
 					break;
@@ -110,7 +95,6 @@ export async function* streamSession(options: {
 		}
 	} finally {
 		abort.dispose();
-		// The consumer stopped early: release the source without blocking.
 		if (iterator && !sourceDone) void closeWithin(iterator, graceMs);
 	}
 }

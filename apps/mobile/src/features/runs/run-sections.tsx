@@ -47,12 +47,6 @@ import {
 	sizeLabel,
 } from "./run-facts";
 
-/**
- * The sections of the run screen as native list sections. Each draws
- * only what the screen hands it: the screen decides what shows.
- */
-
-/** Opens one Gate of the run to answer it. */
 export function openGate(runId: string, stepId: string): void {
 	router.push({
 		pathname: "/gates/[runId]/[stepId]",
@@ -60,7 +54,6 @@ export function openGate(runId: string, stepId: string): void {
 	});
 }
 
-/** The open Gates of this run: a row each opens it. Their times keep current. */
 export function GatesSection({ gates }: { gates: readonly OpenGate[] }) {
 	const now = useClock();
 	const { colors } = useThemeColors();
@@ -71,7 +64,6 @@ export function GatesSection({ gates }: { gates: readonly OpenGate[] }) {
 			{gates.map((gate) => {
 				const look = gateLook(gate);
 				const row = gateRowText(gate, now);
-				// A deadline in the next hour comes first: "Picks keep in 12 min".
 				const soon = deadlineSoon(gate.deadline, now, gate.form);
 				return (
 					<NativeRow
@@ -89,7 +81,6 @@ export function GatesSection({ gates }: { gates: readonly OpenGate[] }) {
 	);
 }
 
-/** What a step that talks says now: its newest agent message, short. */
 export function NowSection({
 	step,
 	message,
@@ -108,7 +99,6 @@ export function NowSection({
 	);
 }
 
-/** What the run cost: cost, tokens and how long it ran, one row each. */
 export function CostSection({ facts }: { facts: readonly RunFact[] }) {
 	return (
 		<NativeSection title="What it cost">
@@ -124,16 +114,10 @@ export function CostSection({ facts }: { facts: readonly RunFact[] }) {
 	);
 }
 
-/** Opens the files a run changed. */
 export function openChanges(runId: string): void {
 	router.push({ pathname: "/changes/[runId]", params: { runId } });
 }
 
-/**
- * What the run changed and made: a row that opens its changed files, a
- * row per link of its items (a pull request opens on GitHub), and the
- * files its agents kept.
- */
 export function ChangesSection({
 	run,
 	ended,
@@ -147,7 +131,6 @@ export function ChangesSection({
 	links: readonly RunLink[];
 	changes: StepChanges;
 	stepIds: string[];
-	/** The changes load still: no row says "none" yet. */
 	connecting: boolean;
 }) {
 	const runQueries = useHostQueries(createRunQueries);
@@ -214,16 +197,10 @@ export function ChangesSection({
 	);
 }
 
-/** Opens the transcript of a run. */
 export function openTranscript(runId: string): void {
 	router.push({ pathname: "/transcript/[runId]", params: { runId } });
 }
 
-/**
- * The run's own steps, one row each: its kind, its name, its state with
- * the step's color, and "4 min · $0.12". Then the row that opens the
- * transcript.
- */
 export function StepsSection({
 	runId,
 	steps,
@@ -237,7 +214,6 @@ export function StepsSection({
 	labels: ReadonlyMap<string, string>;
 	status: RunStatus;
 	now: number;
-	/** The steps load still. */
 	loading: boolean;
 }) {
 	const { colors } = useThemeColors();
@@ -275,11 +251,6 @@ export function StepsSection({
 	);
 }
 
-/**
- * The command that opens the agent's session of this run in a terminal,
- * in mono. Touch and hold it to copy it, or share it. A share tells Night
- * Shift you took the run over: Needed you counts it.
- */
 export function TakeOverSection({
 	command,
 	computer,

@@ -3,8 +3,6 @@ import { inMemorySecretsPorts } from "../../scopes/adapters/out/in-memory-neighb
 import { listSecretValues } from "./list-secret-values";
 import { resolveSecrets } from "./resolve-secrets";
 
-/** The use case listSecretValues, on in-memory adapters. */
-
 const RUN = { spaceId: "space-1", projectId: "app", runId: "run-1" };
 
 function wired() {

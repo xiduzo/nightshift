@@ -12,15 +12,7 @@ import { CheckBadge } from "../connections";
 import { programMutations, programQueries } from "../queries";
 import { checkState, useCliCheck } from "./cli-panel";
 
-/**
- * The agent CLIs and the kits' tools that this computer has and that are
- * not set up yet, split by the list they join: agent CLIs under Harnesses,
- * tools under Tools. `row` draws one, with its Set up action.
- */
-export function useFoundPrograms(
-	/** Shows what the action made: the profile or the tool. */
-	onSetUp: (selection: Selection) => void,
-): {
+export function useFoundPrograms(onSetUp: (selection: Selection) => void): {
 	agents: FoundProgram[];
 	tools: FoundProgram[];
 	row: (program: FoundProgram) => ReactNode;
@@ -66,11 +58,6 @@ export function useFoundPrograms(
 	};
 }
 
-/**
- * A program that is here but not used yet: a table row with one action.
- * An agent CLI that its harness check refuses (an unsupported version, say)
- * shows that problem instead of "On this computer".
- */
 function FoundItem({
 	program,
 	problem,
@@ -79,7 +66,6 @@ function FoundItem({
 	onSetUp,
 }: {
 	program: FoundProgram;
-	/** Why the program cannot run, from its check. */
 	problem: string | null;
 	pending: boolean;
 	disabled: boolean;
@@ -123,7 +109,6 @@ function FoundItem({
 	);
 }
 
-/** A found agent CLI: its harness check decides whether it shows a problem. */
 function FoundAgentItem({
 	harness,
 	...props

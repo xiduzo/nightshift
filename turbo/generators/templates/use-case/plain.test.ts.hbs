@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { inMemory{{{slicePascal}}}Ports } from "../adapters/out/in-memory-neighbours";
 import { {{{useCaseCamel}}} } from "./{{{useCase}}}";
 
-/** The use case {{{useCaseCamel}}}, on in-memory adapters. */
-
 describe("{{{useCaseCamel}}}", () => {
 	test("answers the request", async () => {
 		const ports = inMemory{{{slicePascal}}}Ports();

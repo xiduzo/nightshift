@@ -4,21 +4,15 @@ import type { OwnDevice, Placement } from "../../../../contract";
 import type { Device } from "../../../../device";
 import type { RunPlanner } from "../../application/ports";
 
-/** One adapter of `RunPlanner` to test, over the Devices of one Replica. */
 export type RunPlannerUnderTest = {
 	planner: RunPlanner;
-	/** The project's runs, oldest first, each on its Device. */
 	ran(projectId: string, deviceIds: readonly string[]): Promise<void>;
-	/** A Device of an older Night Shift, which cannot read the flow, named `name`. */
 	older(name: string): Device;
-	/** A Device of this Night Shift. */
 	current(): Device;
-	/** The Devices the peers offer a person: what `placements` and `devicesFor` answer. */
 	offered: { placements: Placement[]; devices: OwnDevice[] };
 	close(): Promise<void>;
 };
 
-/** A Gate that a person answers: every Device of this Night Shift can take it. */
 const GATE = {
 	id: "ship",
 	type: "decision",
@@ -28,11 +22,6 @@ const GATE = {
 	by: "person",
 } as unknown as FlowNode;
 
-/**
- * What every adapter of `RunPlanner` does.
- * `run-planner.contract.test.ts` runs it on the in-memory adapter and on
- * the one over Placement.
- */
 export function runPlannerContract(
 	name: string,
 	make: () => Promise<RunPlannerUnderTest>,

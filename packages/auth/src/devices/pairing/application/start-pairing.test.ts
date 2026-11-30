@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { inMemoryPairingPorts } from "../adapters/out/in-memory-neighbours";
 import { startPairing } from "./start-pairing";
 
-/** The use case startPairing, on in-memory adapters. */
-
 describe("startPairing", () => {
 	test("a new code for the Device, which waits", async () => {
 		const ports = inMemoryPairingPorts();

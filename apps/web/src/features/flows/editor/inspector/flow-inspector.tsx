@@ -17,7 +17,6 @@ import { FlowDevicesField } from "./devices";
 import { Field, InspectorSection, Note, NumberField } from "./form";
 import { InputsEditor, OutputsEditor, VariablesEditor } from "./io";
 
-/** An amount in dollars with its cents: "2.50". */
 const dollars = (value: number) => value.toFixed(2);
 
 const POLICY_FIELDS: {
@@ -67,7 +66,6 @@ const POLICY_FIELDS: {
 	},
 ];
 
-/** Shown when nothing is selected: the flow's own settings and how to edit. */
 export function FlowInspector({
 	flow,
 	name,
@@ -76,11 +74,8 @@ export function FlowInspector({
 	onChange,
 }: {
 	flow: Flow;
-	/** The flow's file name, for the header. */
 	name?: string;
-	/** The flow's project: with `name`, whose kept values the Variables show. */
 	projectId?: string;
-	/** The daemon's run policy settings: what an empty number uses. Undefined while they load. */
 	policyDefaults?: PolicyValues;
 	onChange: (change: (flow: Flow) => Flow) => void;
 }) {

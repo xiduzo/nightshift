@@ -10,19 +10,13 @@ import {
 import { useThemeColors } from "@/shared/theme";
 import type { SentAnswer } from "./use-gate-answer";
 
-/**
- * The answer went: what you chose, what the run does now, your note, and
- * the way on: the next Gate that waits for you, or back to Needs you.
- */
 export function SentSection({
 	answer,
 	outcome,
 	next,
 }: {
 	answer: SentAnswer;
-	/** "Fix the bug continues at Build." */
 	outcome: string;
-	/** The next Gate in inbox order, or null when nothing else waits. */
 	next: OpenGate | null;
 }) {
 	const { colors } = useThemeColors();

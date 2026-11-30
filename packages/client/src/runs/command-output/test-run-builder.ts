@@ -1,19 +1,11 @@
-/**
- * What every test runner's parser fills in, and how the result adds up: the
- * shape of a parsed test run, and a builder that keeps suites in the order
- * the output names them.
- */
-
 export type TestStatus = "passed" | "failed" | "skipped";
 
 export type TestError = {
 	message: string;
-	/** The trace as the runner printed it, one frame per line. */
 	stack?: string;
 };
 
 export type TestCase = {
-	/** The name as the runner prints it, with its groups: `add > adds two numbers`. */
 	name: string;
 	status: TestStatus;
 	durationMs?: number;
@@ -23,12 +15,7 @@ export type TestCase = {
 export type TestCounts = { passed: number; failed: number; skipped: number };
 
 export type TestSuite = {
-	/** The test file, class or package. Empty when the output names none. */
 	name: string;
-	/**
-	 * The tests the output lists. Often fewer than `counts` says: many runners
-	 * list only the tests that failed.
-	 */
 	tests: TestCase[];
 	counts: TestCounts;
 	durationMs?: number;
@@ -48,7 +35,6 @@ export type TestRun = {
 	runner: TestRunner;
 	suites: TestSuite[];
 	summary: TestCounts & { durationMs?: number };
-	/** False while the run goes on: the output has no final summary yet. */
 	complete: boolean;
 };
 
@@ -65,12 +51,10 @@ export const noCounts = (): TestCounts => ({
 	skipped: 0,
 });
 
-/** Collects what a parser reads, then adds it up. */
 export class RunBuilder {
 	private readonly suites = new Map<string, SuiteDraft>();
 	summary?: TestCounts;
 	durationMs?: number;
-	/** Set when the runner has no summary line but the output shows the run ended. */
 	ended?: boolean;
 
 	suite(name: string): SuiteDraft {
@@ -87,7 +71,6 @@ export class RunBuilder {
 		return test;
 	}
 
-	/** The test of that name in that suite, the last one when there are more. */
 	find(suiteName: string, name: string): TestCase | undefined {
 		const tests = this.suites.get(suiteName)?.tests ?? [];
 		for (let i = tests.length - 1; i >= 0; i--) {
@@ -96,7 +79,6 @@ export class RunBuilder {
 		return undefined;
 	}
 
-	/** The test of that name, or a new failed one: a runner's failure report names tests it did not list. */
 	failed(suiteName: string, name: string): TestCase {
 		const known = this.find(suiteName, name);
 		if (known) {
@@ -125,7 +107,6 @@ export class RunBuilder {
 		};
 	}
 
-	/** The run, or null when the output named no test and no count. */
 	finish(runner: TestRunner): TestRun | null {
 		const suites: TestSuite[] = [];
 		const sum = noCounts();
@@ -168,11 +149,6 @@ export function countOf(tests: TestCase[]): TestCounts {
 export const total = (counts: TestCounts) =>
 	counts.passed + counts.failed + counts.skipped;
 
-/**
- * Counts from parts like `1 failed`, `4 passed`, `2 skipped`, `1 todo`, in
- * any order and with any separator. Errors count as failed, todos and
- * expected failures as skipped.
- */
 export function countsOf(text: string): TestCounts & { total?: number } {
 	const counts: TestCounts & { total?: number } = noCounts();
 	for (const [, amount, word] of text.matchAll(/(\d+)\s+([a-z]+)/gi)) {
@@ -206,7 +182,6 @@ export function countsOf(text: string): TestCounts & { total?: number } {
 	return counts;
 }
 
-/** The lines without their shared indent, and without blank lines at either end. */
 export function dedent(lines: string[]): string[] {
 	let start = 0;
 	let end = lines.length;
@@ -222,7 +197,6 @@ export function dedent(lines: string[]): string[] {
 	return body.map((line) => line.slice(Math.min(indent, line.length)));
 }
 
-/** An error from a message and trace lines, or undefined when both are empty. */
 export function errorOf(
 	message: string[],
 	stack: string[] = [],

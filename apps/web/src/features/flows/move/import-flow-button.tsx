@@ -24,10 +24,8 @@ import { useMayChange } from "@/features/projects";
 import { toastFailure } from "@/shared/failure";
 import { flowMutations } from "../queries";
 
-/** A file the person chose, before Night Shift saves it. */
 type ChosenFile = { name: string; json: string; agents: FlowAgent[] };
 
-/** The agents the flow of a file names. None when it is not a flow: the import says why. */
 function agentsOf(json: string): FlowAgent[] {
 	try {
 		const { flow } = parseFlow(JSON.parse(json));
@@ -37,12 +35,6 @@ function agentsOf(json: string): FlowAgent[] {
 	}
 }
 
-/**
- * Imports a flow file, one that Night Shift exported, as a new flow of the
- * project. Its name comes from the file name, with a suffix when the
- * project has that name already. A flow that names agents asks first
- * which of your profiles takes each one.
- */
 export function ImportFlowButton({ projectId }: { projectId: string }) {
 	const mayChange = useMayChange();
 	const input = useRef<HTMLInputElement>(null);
@@ -136,7 +128,6 @@ export function ImportFlowButton({ projectId }: { projectId: string }) {
 	);
 }
 
-/** The agents step of an import: which of your profiles takes each agent of the file's flow. */
 function ImportFlowForm({
 	file,
 	busy,

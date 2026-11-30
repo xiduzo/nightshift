@@ -1,23 +1,8 @@
-/**
- * Lists the workspaces whose tests CI runs: every `apps/*` and `packages/*`
- * workspace with at least one test file (`*.test.ts` or `*.test.tsx`), apart
- * from `*.live.test.ts`. Those need real services. CI makes one test job per
- * workspace from this list, so the tests of a new workspace run from its
- * first commit.
- *
- *   bun scripts/test-workspaces.ts
- *
- * Prints the list as one line of JSON, for example
- * `["apps/desktop","packages/engine"]`.
- */
-
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-/** Folders that hold no tests of the workspace. CI's test step skips them too. */
 const SKIP = new Set(["node_modules", "dist", ".hutch"]);
 
-/** A test file that CI runs. */
 export function runsInCi(name: string): boolean {
 	return (
 		(name.endsWith(".test.ts") || name.endsWith(".test.tsx")) &&
@@ -36,7 +21,6 @@ function hasTest(dir: string): boolean {
 	return false;
 }
 
-/** The workspaces under `root` with a test that CI runs, sorted. */
 export function testWorkspaces(root: string): string[] {
 	const found: string[] = [];
 	for (const group of ["apps", "packages"]) {

@@ -22,25 +22,9 @@ import {
 	flowsOptions,
 } from "./flows-options";
 
-/**
- * `nightshift flows <action>`: read and save the flows of a project, for
- * a person or an agent in a terminal. Night Shift keeps the flows, so
- * these go through Night Shift on this computer, over its API, like the
- * editor does. Each save is a new revision of the flow.
- *
- * The project: `--project <id, name or folder>`, else the project whose
- * Clone holds the folder the command runs in, else the only project.
- * Output is plain: JSON or one line per item on stdout, problems on
- * stderr. The exit code is 1 when nothing was saved or read.
- */
-
-/** What `runFlows` reads and writes besides Night Shift. */
 export type FlowsIo = {
-	/** Writes to stdout as it is. */
 	out(text: string): void;
-	/** Writes one line to stderr. */
 	err(line: string): void;
-	/** The text of a file, or of stdin when `file` is null. */
 	read(file: string | null): Promise<string>;
 	write(file: string, text: string): Promise<void>;
 	isFolder(path: string): boolean;
@@ -51,7 +35,6 @@ export type FlowsClient = Pick<
 	"projects" | "flows" | "profiles"
 >;
 
-/** The process's stdin, stdout, stderr and files. */
 export const processIo: FlowsIo = {
 	out: (text) => process.stdout.write(text),
 	err: (line) => process.stderr.write(`${line}\n`),
@@ -71,7 +54,6 @@ function issueLine(issue: FlowIssue): string {
 	return `${issue.severity}: ${issue.message}${at}`;
 }
 
-/** The issues on stderr, and a line that says the flow cannot run when it has errors. */
 function report(io: FlowsIo, issues: FlowIssue[]): void {
 	for (const issue of issues) io.err(issueLine(issue));
 	const errors = issues.filter((issue) => issue.severity === "error").length;
@@ -82,7 +64,6 @@ function report(io: FlowsIo, issues: FlowIssue[]): void {
 	}
 }
 
-/** The flow of a text, or null after its problems went to stderr. */
 function flowOfText(io: FlowsIo, text: string, from: string | null) {
 	let json: unknown;
 	try {
@@ -102,7 +83,6 @@ function flowOfText(io: FlowsIo, text: string, from: string | null) {
 	return parsed.flow;
 }
 
-/** The agents of the flow in a text. None when it is not a flow: the import says why. */
 function agentsOfText(text: string): FlowAgent[] {
 	try {
 		const parsed = parseFlow(JSON.parse(text));
@@ -112,14 +92,8 @@ function agentsOfText(text: string): FlowAgent[] {
 	}
 }
 
-/** One choice of the import: your profile, by its id, for an agent of the flow. */
 type AgentChoiceInput = FlowAgent & { profile: string };
 
-/**
- * Your profile for each agent of the flow: the one `--agent` names, else
- * the prefilled one. The lines say what it chose. Null after a problem
- * went to stderr.
- */
 async function chooseAgents(
 	client: FlowsClient,
 	io: FlowsIo,
@@ -140,7 +114,6 @@ async function chooseAgents(
 	if (command.keepAgents) {
 		return { choices: [], lines: [`Keeps its agents: ${named}.`] };
 	}
-	// Only the owner of this computer sees its profiles: others keep the agents.
 	const profiles = await client.profiles.list().then(
 		(rows) => rows.flatMap((row) => ("harness" in row ? [row] : [])),
 		() => [],
@@ -199,7 +172,6 @@ function changeSummary(
 	return parts.join(", ");
 }
 
-/** Runs one `flows` action. Returns the exit code. */
 export async function runFlows(
 	options: FlowsOptions,
 	client: FlowsClient,
@@ -224,7 +196,6 @@ export async function runFlows(
 	}
 	const projectId = choice.project.id;
 	const command = options.command;
-	/** `text` to the file of `--out`, else stdout. */
 	const emit = async (text: string, out: string | null) => {
 		if (out === null) io.out(text);
 		else await io.write(out, text);
@@ -354,10 +325,6 @@ export const flowsCommand = daemonCommand({
 	run: (client, options) => runFlows(options, client, processIo),
 });
 
-/**
- * The file name that names an imported flow. A `flow.json` takes the name of
- * its folder, as in `community/<name>/flow.json`.
- */
 export function importedFileName(file: string): string {
 	const name = basename(file);
 	return name.toLowerCase() === "flow.json"

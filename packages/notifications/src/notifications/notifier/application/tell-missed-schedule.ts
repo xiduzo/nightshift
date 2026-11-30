@@ -5,16 +5,9 @@ import type { TellPeople } from "./tell-people";
 
 export type TellMissedSchedulePorts = {
 	now(): number;
-	/** `tellPeople`, bound by the wire. */
 	tell(notice: TellPeople): Promise<void>;
 };
 
-/**
- * A schedule's cron time was missed by more than it allows: every
- * Member of the Space hears "A schedule did not start", with the flow
- * and the time on their own clock. A push only: no open page has an
- * item for it, so it goes when the person closes their pages.
- */
 export const tellMissedSchedule =
 	(ports: TellMissedSchedulePorts) =>
 	async (missed: ScheduleMissed): Promise<void> => {

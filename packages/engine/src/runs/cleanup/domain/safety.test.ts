@@ -38,7 +38,6 @@ test("keeps the copy with changes or commits only here, and each branch with com
 	expect(
 		workToKeep({ ...state, branches: [...state.branches, unsaved] }),
 	).toEqual({ copy: false, branches: [unsaved] });
-	// No copy left: only the branches.
 	expect(
 		workToKeep({
 			...state,

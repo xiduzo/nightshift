@@ -127,7 +127,6 @@ describe("what the Map reads", () => {
 		).toEqual({ read: [], filesLeftOut: 0 });
 	});
 
-	/** Stores a vector for each section of the file, as the preparation does. */
 	async function embed(path: string, title = "Title") {
 		const texts = store.sectionsToEmbed("p1").filter((s) => s.path === path);
 		await store.vectorsFor("p1", model("fake-model")).addVectors(
@@ -174,7 +173,6 @@ describe("what the Map reads", () => {
 		store.removeFiles([store.files("p1").get("b.md") as never]);
 		expect(store.storedVectors("p1", "fake-model", 9)).toEqual([]);
 		expect(store.storedVectors("p1", "other-model", 9)).toEqual([]);
-		// Only reading: the vectors of the model stay until it asks.
 		expect(store.vectorsFor("p1", model("fake-model")).count()).toBe(2);
 	});
 });

@@ -1,36 +1,25 @@
 import { describe, expect, test } from "bun:test";
 import { addressProblem, checkHost } from "./addresses";
 
-/**
- * Where a web request may go: the table of address ranges, on a laptop
- * (`privateNetwork`) and on a Host whose Settings keep its network out,
- * and the check of a host name by every address it resolves to.
- */
-
 const laptop = { privateNetwork: true };
 const host = { privateNetwork: false };
 
 describe("addressProblem", () => {
 	test.each([
-		// Link-local, where the cloud metadata service lives.
 		["169.254.169.254", "never", "never"],
 		["169.254.0.1", "never", "never"],
 		["fe80::1", "never", "never"],
-		// Metadata services outside link-local.
 		["fd00:ec2::254", "never", "never"],
 		["100.100.100.200", "never", "never"],
-		// The unspecified address, broadcast, multicast, reserved.
 		["0.0.0.0", "never", "never"],
 		["::", "never", "never"],
 		["255.255.255.255", "never", "never"],
 		["224.0.0.1", "never", "never"],
 		["ff02::1", "never", "never"],
 		["240.0.0.1", "never", "never"],
-		// An IPv6 address that carries a blocked IPv4 one.
 		["::ffff:169.254.169.254", "never", "never"],
 		["64:ff9b::a9fe:a9fe", "never", "never"],
 		["2002:a9fe:a9fe::1", "never", "never"],
-		// This computer and its network: a laptop may, a Host not by default.
 		["127.0.0.1", null, "private"],
 		["::1", null, "private"],
 		["::ffff:127.0.0.1", null, "private"],
@@ -39,7 +28,6 @@ describe("addressProblem", () => {
 		["192.168.1.10", null, "private"],
 		["fd12:3456::1", null, "private"],
 		["100.64.0.1", null, "private"],
-		// Public addresses: everyone may.
 		["93.184.216.34", null, null],
 		["2606:2800:220:1::1", null, null],
 		["8.8.8.8", null, null],
@@ -78,7 +66,6 @@ describe("checkHost", () => {
 		expect(
 			await checkHost(new URL("http://[::1]:8080/"), { ...host, resolve }),
 		).toEqual({ kind: "blocked", why: "private" });
-		// The URL parser reads a decimal address as the IPv4 one.
 		expect(
 			await checkHost(new URL("http://2852039166/"), { ...laptop, resolve }),
 		).toEqual({ kind: "blocked", why: "never" });

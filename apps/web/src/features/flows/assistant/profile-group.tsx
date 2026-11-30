@@ -13,7 +13,6 @@ import type {
 	resolve,
 } from "./agent-options";
 
-/** The profile radio's value for the profile for help, and for no profile. Profile names cannot hold a colon. */
 const HELP = ":help";
 const NONE = ":none";
 
@@ -26,7 +25,6 @@ export function ProfileGroup({
 	off = false,
 	fallback,
 }: {
-	/** A model answers: no profile is the picked one. */
 	off?: boolean;
 	fallback?: DefaultAnswer | undefined;
 	choice: AgentChoice;
@@ -57,7 +55,6 @@ export function ProfileGroup({
 					if (next === HELP && fallback) fallback.onPick();
 					else if (next === HELP) set({});
 					else if (next === NONE)
-						// Keep what the profile gave, so the same agent answers.
 						set({
 							harness: now.harness,
 							model: now.model || info(now.harness).defaultModel,

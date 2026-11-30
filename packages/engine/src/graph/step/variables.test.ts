@@ -15,13 +15,6 @@ import { createSandbox, type Sandbox } from "../../testing/test-support";
 import { listKeptValues, resetKeptValue } from "../../variables";
 import { reentryUpdate } from "../runner/reentry";
 
-/**
- * Variables on the compiled graph: the values a flow starts with
- * (`VariablesSet`), the writes a node makes when its step ends
- * (`StepEnded.variables`), what templates and rules read (`vars`), and one
- * set of variables per flow invocation.
- */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -38,11 +31,6 @@ const bounded = (
 	max: number,
 ): FlowEdge => ({ id, from, outcome, to, max });
 
-/**
- * `check` fails until it has failed twice. Each failure goes into
- * `failures`, and `tries` counts them; a rule on `tries` decides when to
- * stop, and `report` reads both.
- */
 const retry = flowOf(
 	[
 		command("check", `echo "try {{vars.tries}}"; test {{vars.tries}} -ge 2`, {
@@ -100,11 +88,8 @@ describe("variables", () => {
 			(s) => s.nodeId === "report",
 		);
 		expect(report?.outputs.log_tail).toBe('["try 0","try 1"] pass at 2');
-		// The log alone gives the same values: a run re-entered without a
-		// checkpoint starts from them.
 		expect(deriveVariables(foldRun(logged))).toEqual(state.vars);
 		expect(reentryUpdate(retry, foldRun(logged)).vars).toEqual(state.vars);
-		// The run page's history: each value, with the step that wrote it.
 		const tries = foldRun(logged).variableChanges.filter(
 			(c) => c.name === "tries",
 		);
@@ -251,8 +236,6 @@ describe("variables", () => {
 		const first = steps.find((s) => s.nodeId === "first");
 		const second = steps.find((s) => s.nodeId === "second");
 		if (!first || !second) throw new Error("both calls ran");
-		// Both start from the caller's value, bound as an input, and neither
-		// sees the other's write or the caller's variable.
 		expect(first.outputs).toMatchObject({ count: 6, peeked: "caller:" });
 		expect(second.outputs).toMatchObject({ count: 6, peeked: "caller:" });
 		expect(payloads(logged, "VariablesSet")).toEqual([
@@ -272,10 +255,6 @@ describe("variables", () => {
 	});
 
 	describe("kept between runs", () => {
-		/**
-		 * `skip` adds the input's number to `skipped`, a kept list, unless
-		 * it is in it already; `count` is not kept.
-		 */
 		const skipper = flowOf(
 			[
 				command("skip", `echo "seen {{vars.skipped}}"`, {
@@ -322,7 +301,6 @@ describe("variables", () => {
 
 			const second = await runOf("14");
 			expect(second.state.vars).toEqual({ skipped: [12, 14], count: 1 });
-			// The log says which start value came from an earlier run.
 			expect(payloads(second.logged, "VariablesSet")).toEqual([
 				{ values: { skipped: [12], count: 0 }, scope: null, kept: ["skipped"] },
 			]);
@@ -337,7 +315,6 @@ describe("variables", () => {
 
 			const third = await runOf("12");
 			expect(third.state.vars).toEqual({ skipped: [12, 14], count: 1 });
-			// Only the kept variable is saved.
 			const values = await listKeptValues(sandbox.db, kept("skipper"));
 			expect(values.map((v) => [v.name, v.value, v.runId])).toEqual([
 				["skipped", [12, 14], third.h.runId],

@@ -1,6 +1,5 @@
 import { usageEventSchema } from "@nightshift/semconv";
 
-/** The events and the fields each one can send, from the generated registry. */
 export function usageCatalog(): {
 	events: { name: string; attributes: string[] }[];
 } {

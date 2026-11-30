@@ -1,26 +1,15 @@
 import { localZone } from "@nightshift/client";
 import { GATE_URGENCIES, type GateUrgency } from "@nightshift/flows";
 
-/**
- * What Settings offers to choose, without React Native: the hours, the
- * phone's time zone, and the urgencies that push a Gate.
- */
-
-/** Every hour of the day, `00:00` to `23:00`. */
 export const HOURS = Array.from(
 	{ length: 24 },
 	(_, hour) => `${String(hour).padStart(2, "0")}:00`,
 );
 
-/** The phone's time zone, for quiet hours. */
 export function phoneTimeZone(): string {
 	return localZone();
 }
 
-/**
- * Whether `urgency` is the only level that is on. Its switch stays on, as
- * on the web: turning off every Gate push is the Gates switch.
- */
 export function isLastPushUrgency(
 	current: readonly GateUrgency[],
 	urgency: GateUrgency,
@@ -28,10 +17,6 @@ export function isLastPushUrgency(
 	return current.length === 1 && current[0] === urgency;
 }
 
-/**
- * The urgencies that push a Gate after one switch of "Push for" changes,
- * in the order now, today, later. The last level that is on stays on.
- */
 export function pushUrgenciesWith(
 	current: readonly GateUrgency[],
 	urgency: GateUrgency,

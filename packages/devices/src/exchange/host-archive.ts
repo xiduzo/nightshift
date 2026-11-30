@@ -3,7 +3,6 @@ import type { ArchiveRef, Caller } from "../contract";
 import { forbidden, type HostExchangeDeps, STARTS_RUNS } from "./host-deps";
 import type { HostExchange } from "./types";
 
-/** The archive (`archive`): the files of runs walked elsewhere, the knowledge content, and live transcripts. */
 export function hostArchive(
 	deps: Pick<HostExchangeDeps, "engine" | "selfId">,
 ): Pick<
@@ -36,8 +35,6 @@ export function hostArchive(
 				const step = await exchange.stepOwner(ref.stepId);
 				if (step?.runId !== ref.runId) return null;
 			}
-			// Its own files are the step as it is now. A copy of a step's file
-			// of an earlier end is not there yet (`RunHistoryExchange.archive`).
 			return owner.walkerId === deps.selfId
 				? exchange.archive.own(ref)
 				: exchange.archive.read(ref);
@@ -48,7 +45,6 @@ export function hostArchive(
 				throw new Refusal("not-found", "That Space does not exist.");
 			}
 			await caller.may(spaceId, STARTS_RUNS);
-			// A Space another Host keeps is not this Host's to keep.
 			if ((await engine.hostSpaces.hostOf(spaceId)) !== null) {
 				throw new Refusal(
 					"unavailable",
@@ -100,7 +96,6 @@ export function hostArchive(
 		},
 	};
 
-	/** The archive takes a run's files from its Walker only, in its owner's Spaces. */
 	async function ownRun(caller: Caller, ref: ArchiveRef): Promise<void> {
 		const owner = await exchange.runOwner(ref.runId);
 		const step =

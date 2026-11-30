@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { registryPorts } from "../test-support";
 import { adoptSelfDevice } from "./adopt-self-device";
 
-/** The use case adoptSelfDevice, over a database in memory. */
-
 async function ports() {
 	const p = await registryPorts();
 	await p.add({

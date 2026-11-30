@@ -1,5 +1,3 @@
-/** The events of a step, the words their payloads use, and why a run ended, as a code. */
-
 export {
 	guardEndReason,
 	RUN_END_REASONS,

@@ -6,22 +6,6 @@ import type {
 	HistoryStep,
 } from "./history-rows";
 
-/**
- * The fields that name a place on the disk of a run's Walker (its
- * worktree, its transcripts and command logs), in one place, next to the
- * fields that name a Person (`PERSON_FIELDS`). They are private to the
- * Walker's owner: the exchange keeps them with that Person's Replicas
- * (`withoutPrivatePaths`).
- *
- * Every event type is listed, those without a path too, so a new event
- * type does not compile until it says which of its fields are paths. A
- * field that cannot hold a path (a number, a fixed set of words) does
- * not compile here either. An event of no run (`ProjectAdded`,
- * `CloneAdded`, `WorktreeRemoved`) never leaves its Replica: its paths
- * are listed all the same.
- */
-
-/** The fields of `T`'s payload that can hold a path. */
 type PathField<T extends EngineEventType> = {
 	[K in keyof EnginePayloads[T]]-?: string extends EnginePayloads[T][K]
 		? K
@@ -93,13 +77,11 @@ export const PATH_FIELDS = {
 	[T in EngineEventType]: readonly PathField<T>[];
 };
 
-/** The columns of `R` that hold a string. */
 type PathColumn<R> = {
 	[K in keyof R]-?: R[K] extends string ? K : never;
 }[keyof R] &
 	string;
 
-/** The columns of the rows a batch carries that are paths on the Walker's disk. */
 const PATH_COLUMNS = {
 	runs: ["worktreePath"],
 	steps: ["transcriptPath"],
@@ -110,7 +92,6 @@ const PATH_COLUMNS = {
 	sessions: readonly PathColumn<HistorySession>[];
 };
 
-/** The row with each of `columns` that holds a path set to "". */
 function withoutColumns<R extends object>(
 	row: R,
 	columns: readonly string[],
@@ -120,13 +101,6 @@ function withoutColumns<R extends object>(
 	return stripped as R;
 }
 
-/**
- * The rows without the Walker's own paths (`PATH_FIELDS`,
- * `PATH_COLUMNS`). Rows keep their shape: a path becomes "", and one
- * that is null (a step without a command log) stays null, so the row
- * still says whether the step has a log. `keep` says per Walker whose
- * paths stay.
- */
 export function withoutPrivatePaths(
 	rows: HistoryRows,
 	keep: (walkerId: string) => boolean = () => false,
@@ -144,7 +118,6 @@ export function withoutPrivatePaths(
 		),
 		sessions: rows.sessions,
 		events: rows.events.map((e) => {
-			// A type this Night Shift does not know has no path it can name.
 			const fields = fieldsOf[e.type] ?? [];
 			if (fields.length === 0 || !strip(e.walkerId)) return e;
 			const payload = JSON.parse(e.payload) as Record<string, unknown>;

@@ -9,30 +9,14 @@ import type { JsonValue, VariableWrite } from "../nodes";
 import { isOnlyRef, renderValue, type TemplateContext } from "./refs";
 import { evaluateRule, ruleMessage } from "./rule";
 
-/**
- * Variables: named, typed values a flow keeps while it runs. A flow
- * declares them (`variables`), each starts from its `initial` template
- * when the flow starts, and a node changes them with `set` when its step
- * ends. Everything here is pure: the engine applies the result, checks a
- * `json` variable's schema (`checkSchema`), and logs it.
- *
- * A value comes as text (a template that is not one reference) or as a
- * value (one reference, or an expression). Text is read as the type:
- * `"3"` as a number, `"true"` as a boolean, `"[]"` as JSON. A value must be
- * of the type already. Null fits every type: the variable has no value.
- */
-
-/** The most a variable may hold, as JSON text in UTF-8. */
 export const MAX_VARIABLE_BYTES = 256 * 1024;
 
-/** The outcomes that park a run instead of routing on: a step that ends with one writes nothing. */
 const NO_WRITE_OUTCOMES = ["stopped", "error", "interrupted"];
 
 export type Coerced =
 	| { ok: true; value: JsonValue }
 	| { ok: false; problem: string };
 
-/** How a value reads in a message: JSON, cut short. */
 function preview(value: JsonValue): string {
 	const text = JSON.stringify(value);
 	return text.length > 60 ? `${text.slice(0, 57)}...` : text;
@@ -45,7 +29,6 @@ const NEEDED: Record<VariableType, string> = {
 	json: "JSON is needed",
 };
 
-/** The value read as `type`, or why it does not fit. `text`: the value came as text. */
 export function coerceVariable(
 	type: VariableType,
 	value: JsonValue,
@@ -93,20 +76,17 @@ export function coerceVariable(
 	}
 }
 
-/** Why the value is too large for a variable, or null. */
 export function sizeProblem(value: JsonValue): string | null {
 	const bytes = new TextEncoder().encode(JSON.stringify(value)).length;
 	if (bytes <= MAX_VARIABLE_BYTES) return null;
 	return `the value is ${Math.ceil(bytes / 1024)} KB, and a variable holds at most ${MAX_VARIABLE_BYTES / 1024} KB.`;
 }
 
-/** Checks a value against a JSON Schema: null when it matches, else why not. */
 export type SchemaCheck = (
 	schema: Record<string, unknown>,
 	value: JsonValue,
 ) => string | null;
 
-/** A value made for one variable: its type, its schema and its size. */
 function fit(
 	def: FlowVariableDef,
 	value: JsonValue,
@@ -126,13 +106,6 @@ function fit(
 	return coerced;
 }
 
-/**
- * The value a flow returns for `output`, read as its type the way a
- * variable's value is (`coerceVariable`): text is read as the type, null
- * fits every type, and a `json` output with a `schema` must match it. An
- * output without a type takes any value as it is. The value came as text
- * when the output's template is not one reference.
- */
 export function fitOutput(
 	output: Pick<FlowOutputDef, "type" | "schema" | "value">,
 	value: JsonValue,
@@ -160,18 +133,10 @@ export type VariableResult =
 	| { ok: true; values: Record<string, JsonValue> }
 	| { ok: false; error: string };
 
-/** The values a flow starts with, and which of them an earlier run kept. */
 export type InitialResult =
 	| { ok: true; values: Record<string, JsonValue>; kept: string[] }
 	| { ok: false; error: string };
 
-/**
- * The flow's variables when it starts: each `initial` rendered over the
- * inputs and `run` (no node ran yet), read as its type. Unset: null. A
- * kept variable (`keep`) with a value in `kept` starts from that value
- * instead, when it still fits the type and schema: a flow edited since
- * the value was kept falls back to `initial`.
- */
 export function initialVariables(
 	flow: Pick<Flow, "variables">,
 	context: TemplateContext,
@@ -203,18 +168,11 @@ export function initialVariables(
 	return { ok: true, values, kept: fromKept };
 }
 
-/** Whether the write applies when the step ends with `outcome`. */
 export function writesOn(write: VariableWrite, outcome: string): boolean {
 	if (NO_WRITE_OUTCOMES.includes(outcome)) return false;
 	return write.on === undefined || write.on.includes(outcome);
 }
 
-/**
- * The node's writes for a step that ended with `outcome`, in order: each
- * write sees the ones before it in `vars`. `context` is the step's: its
- * node's own outputs are the step's. Returns only the variables written,
- * or the first write that does not fit.
- */
 export async function applyVariableWrites(input: {
 	node: Pick<FlowNode, "set">;
 	variables: readonly FlowVariableDef[];

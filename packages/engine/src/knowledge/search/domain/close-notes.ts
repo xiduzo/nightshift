@@ -1,41 +1,15 @@
 import { createHash } from "node:crypto";
 
-/**
- * Close notes: which notes of a project's learnings are close in meaning to
- * another, so a person can compare them before they keep or delete. A cosine
- * cannot tell a note that repeats another from one that disagrees with it,
- * since both are about one thing (`docs/knowledge.md`, "Close notes"). So this
- * module says "close", and never which of the two it is. It decides nothing.
- *
- * The page's read only reads: it never asks the model, nor whether the
- * model is ready, so no embed can hold a page. A note with no vector yet is
- * not compared, and its vector comes in the background. When some came,
- * `onPrepared` lets the open screens read again. The vectors stay in the search
- * index by the hash of the note's text: a note embeds once, also when it moves
- * from waiting to kept, and also after a restart.
- *
- * Search by meaning off for the project, no model, or a model nobody measured
- * a line for: the read gives null, and asks for no notes and no vector.
- */
-
-/** A note to compare. `id` is the name of its file: in `learnings/proposed/`, or in `learnings/accepted/` when `kept`. */
 export type NoteToCompare = { id: string; text: string; kept: boolean };
 
-/** Another note that is close to a note. */
 export type CloseNote = {
-	/** The name of the file it is in. */
 	id: string;
-	/** Its text, so a person can compare the two. */
 	note: string;
-	/** A person kept it, and agents read it. Otherwise it waits too. */
 	kept: boolean;
-	/** The cosine of the two, 3 decimals. It says how close, not whether they agree. */
 	similarity: number;
 };
 
-/** Close notes each note shows, at most: the closest. */
 const MAX_PER_NOTE = 3;
-/** Notes embedded in one call to the model. */
 export const NOTES_BATCH = 16;
 
 export type Hashed = NoteToCompare & { hash: string };
@@ -44,7 +18,6 @@ export function hashOf(text: string): string {
 	return createHash("sha256").update(text).digest("hex");
 }
 
-/** For each note, the others at `line` or above, closest first. Two kept notes are not compared. */
 export function compare(
 	notes: readonly Hashed[],
 	vectors: ReadonlyMap<string, Float32Array>,
@@ -85,7 +58,6 @@ export function compare(
 		}
 	}
 	return close.map((list) => {
-		// One file can hold a note twice: to compare, once is enough.
 		const seen = new Set<string>();
 		return list
 			.sort(
@@ -104,21 +76,15 @@ export function compare(
 	});
 }
 
-/** What is known of a project's close notes on this computer. */
 type NoteProject = {
-	/** The last comparison. Each draw asks the same until a note or a vector changes. */
 	known: { key: string; close: CloseNote[][]; missing: boolean } | null;
-	/** The notes the last read wanted vectors for, with who hears when they came. */
 	wanted: { notes: readonly Hashed[]; onPrepared: () => void } | null;
 	queued: boolean;
-	/** When the last preparation failed: the next waits `RETRY_MS`. */
 	failedAt: number | null;
 };
 
-/** What this computer knows of the close notes of each project. */
 export type NoteStates = ReturnType<typeof createNoteStates>;
 
-/** The projects' close notes, and the one queue their vectors are made in: Ollama answers one request at a time. */
 export function createNoteStates() {
 	const projects = new Map<string, NoteProject>();
 	let queue: Promise<void> = Promise.resolve();
@@ -131,11 +97,9 @@ export function createNoteStates() {
 			}
 			return project;
 		},
-		/** Runs `work` after the preparations before it. */
 		enqueue(work: () => Promise<void>): void {
 			queue = queue.then(work);
 		},
-		/** The vectors of the notes went with the index, or with another model. */
 		vectorsGone(): void {
 			for (const project of projects.values()) project.known = null;
 		},

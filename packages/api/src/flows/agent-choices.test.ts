@@ -19,7 +19,6 @@ const PROFILES: Record<string, ProfileView> = {
 	triage: { name: "triage", decider: "ollama", id: "triage", updatedAt: 0 },
 };
 
-/** A request of `personId` on the computer Ada owns, with its two profiles. */
 function contextOf(personId: string) {
 	return testContext({
 		access: accessAs({ personId, spaceId: "space", role: "owner" }),

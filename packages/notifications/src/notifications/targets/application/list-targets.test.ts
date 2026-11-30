@@ -3,8 +3,6 @@ import type { NewTarget } from "../domain/push-targets";
 import { targetsPorts } from "../test-support";
 import { listTargets } from "./list-targets";
 
-/** The use case listTargets, over a database in memory. */
-
 const phone = (id: string, sessionId: string | null): NewTarget => ({
 	id,
 	personId: "ada",
@@ -26,7 +24,6 @@ describe("listTargets", () => {
 		await ports.targetStore.upsert(phone("kept", "live"));
 		await ports.targetStore.upsert(phone("expired", "expired"));
 		await ports.targetStore.upsert(phone("signed-out", "signed-out"));
-		// A browser's target does not end with its session.
 		await ports.targetStore.upsert({
 			...phone("browser", "signed-out"),
 			kind: "web",
@@ -35,7 +32,6 @@ describe("listTargets", () => {
 
 		const listed = await listTargets(ports)({ personId: "ada" });
 		expect(listed.map((t) => t.id)).toEqual(["kept", "browser"]);
-		// Forgotten, not only left out.
 		expect((await ports.allTargets()).map((t) => t.id)).toEqual([
 			"kept",
 			"browser",

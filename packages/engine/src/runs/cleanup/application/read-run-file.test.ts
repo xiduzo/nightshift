@@ -4,12 +4,9 @@ import { runRecord } from "../../../access/adapters/out/in-memory-run-records";
 import { cleanupPorts } from "../test-support";
 import { readRunFile } from "./read-run-file";
 
-/** One file of a run's folder for an actor, over a database in memory. */
-
 const ADA = { personId: "person-ada", door: "session" as const };
 const REPORT = { path: "report.md", size: 3, modifiedAt: 1 };
 
-/** Every port, with the run `run-1` of `space-1` in access, and `ADA` a viewer there. */
 async function seeded() {
 	const ports = await cleanupPorts();
 	ports.access.members.join("space-1", ADA.personId, "viewer");

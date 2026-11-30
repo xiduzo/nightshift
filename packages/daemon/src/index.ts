@@ -1,9 +1,3 @@
-/**
- * The Night Shift daemon: one runtime for `bun run dev`, `nightshift serve`
- * and the desktop app. `startDaemon` is the one boot sequence. The CLI and
- * the desktop app use the helpers around it.
- */
-
 export type {
 	DesktopNotifier,
 	DesktopWindow,

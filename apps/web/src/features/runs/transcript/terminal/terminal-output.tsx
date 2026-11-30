@@ -10,20 +10,9 @@ import { useStackTrace, useTestRun } from "./parsed-output";
 import { StackTraceView } from "./stack-trace";
 import { TestResults } from "./test-results";
 
-/** The most lines and characters the transcript shows of an output: its end, where results and errors are. */
 const TAIL_LINES = 200;
 const TAIL_CHARS = 40_000;
 
-/**
- * The output area of a terminal. A test run shows as test results, and the
- * output of a failed command with a stack trace shows as that error. Each
- * keeps the plain output a click away. Plain output keeps its ANSI colours,
- * in a box that scrolls. Very long output shows its end, and "Show all"
- * opens the whole output in a sheet.
- *
- * It renders only while its terminal is open, so it reads the output only
- * then.
- */
 export function TerminalOutput({
 	output,
 	command,
@@ -32,13 +21,9 @@ export function TerminalOutput({
 	failed = false,
 }: {
 	output: string;
-	/** What ran: names the sheet with the whole output. */
 	command: string;
-	/** Classes for the scrolling code, such as a max height. */
 	contentClassName?: string;
-	/** The test run the terminal already read from `output`. Undefined: read it here. */
 	testRun?: TestRun | null;
-	/** The command failed: its output may hold the error's trace. */
 	failed?: boolean;
 }) {
 	const own = useTestRun(testRun === undefined ? output : undefined, true);
@@ -70,13 +55,11 @@ export function TerminalOutput({
 	return plain;
 }
 
-/** What the output says, read, or the output as it came: you choose. */
 export function OutputViews({
 	read,
 	plain,
 	children,
 }: {
-	/** The name of the read view: "Results", "Error". */
 	read: string;
 	plain: ReactNode;
 	children: ReactNode;
@@ -103,7 +86,6 @@ export function OutputViews({
 	);
 }
 
-/** The output as it came, its end when it is long. */
 function PlainOutput({
 	output,
 	command,
@@ -129,7 +111,6 @@ function PlainOutput({
 	);
 }
 
-/** The end of a long output; a short output as it is. */
 function tail(output: string): string {
 	const lines = output.split("\n");
 	const kept =

@@ -19,42 +19,22 @@ import { lockScreenRefusal, NeedsApp } from "../domain/lock-screen";
 import type { AnswerFiles, GateLists } from "./ports";
 
 export type AnswerGatePorts = {
-	/** Opens the run for the actor (`access`). */
 	openRun: Access["openRun"];
 	facts: Pick<Walk["facts"], "state">;
 	turns: Pick<Walk["turns"], "take">;
 	walkers: Pick<Walk["walkers"], "send" | "pending">;
-	/** The open Gates of the run's Space: what the lock-screen rule reads. */
 	gates: Pick<GateLists, "open">;
 	files: AnswerFiles;
-	/** Why the data does not fill an Ask's form, or null (`graph/`). */
 	askProblem: typeof askAnswerProblem;
 };
 
-/** The form of an Ask (ADR 10), as `askProblem` reads it. */
 type AskForm = Parameters<typeof askAnswerProblem>[0];
 
-/** Which run, in which Space when the caller holds one, and the answer in the person's words. */
 export type AnswerGate = { runId: string; spaceId?: string } & Omit<
 	Extract<RunActionRequest, { kind: "answer" }>,
 	"kind"
 >;
 
-/**
- * Answers the run's open Gate with one of its choices, as the actor. The
- * actor's role must allow `gate.resolve` in the run's Space.
- *
- * An answer from the lock screen (`via: "lock_screen"`) goes only to a Gate
- * its author marked for it, with one of its own choices (`NeedsApp`), and
- * only while the Gate is open with no answer on its way
- * (`GateClosedError`). The rule holds at every door: the API, the Host and
- * the Walker that applies a Command.
- *
- * On a run another Device walks, the answer travels to the Walker as a
- * Command, once the log here says the Gate takes it and no other answer is
- * on its way. On a run this computer walks, the answer's files are kept
- * first, then the answer is a Turn of the runner, with the rule inside it.
- */
 export const answerGate =
 	(ports: AnswerGatePorts) =>
 	async (actor: Actor, request: AnswerGate): Promise<void> => {
@@ -71,7 +51,6 @@ export const answerGate =
 			const refusal = lockScreenRefusal(open, { runId, ...fields });
 			if (refusal === "needs-app") throw new NeedsApp();
 			if (refusal === "gate-closed") {
-				// The run's own words when its log says why, as an answer from the app gets them.
 				const why = closedWhy(await facts.state(runId), fields.stepId);
 				throw new GateClosedError(why ?? GATE_GONE);
 			}
@@ -87,8 +66,6 @@ export const answerGate =
 			if (command) await walkers.send(run, actor, command);
 			return;
 		}
-		// The files first, so the session the answer starts has them.
-		// An answer the Turn refuses leaves them as artifacts of the run.
 		if (fields.files && fields.files.length > 0) {
 			refuse(await facts.state(runId));
 			await ports.files.save({
@@ -97,8 +74,6 @@ export const answerGate =
 				files: fields.files,
 			});
 		}
-		// The thread continues at once with the answer. The Turn ends
-		// once the Gate's step ended. A full run cap leaves it open.
 		await turns.take(
 			runId,
 			{

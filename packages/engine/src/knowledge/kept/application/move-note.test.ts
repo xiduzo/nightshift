@@ -7,9 +7,6 @@ import { inMemoryKeptPorts } from "../adapters/out/in-memory-neighbours";
 import { OF_FLOW, OF_NODE, PROJECT_FLOWS } from "../test-support";
 import { moveNote } from "./move-note";
 
-/** The use case moveNote, on in-memory adapters. */
-
-/** A note of a flow that the project no longer has: it got another name. */
 const STRANDED = "learnings/accepted/flows/old-name/run-1.md";
 const HEAD = "# Learnings of run run-1\n\n";
 const TEXT = `${HEAD}- One.\n  Kept by Ada on 2023-11-01.\n- Two.\n`;

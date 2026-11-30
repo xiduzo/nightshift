@@ -7,13 +7,6 @@ import { toString as textOf } from "mdast-util-to-string";
 import { gfmTable } from "micromark-extension-gfm-table";
 import { ConvertProblem, cellText, columnsOf, recordsOf } from "./problem";
 
-/**
- * A Markdown table (GitHub's table syntax) with mdast-util-from-markdown
- * and its table extension, and markdown-table to write one. Reading takes
- * the first table of the text: its header row names the columns, and every
- * row becomes a record of text, as CSV does.
- */
-
 export function readMarkdownTable(text: string): Record<string, string>[] {
 	const tree = fromMarkdown(text, {
 		extensions: [gfmTable()],
@@ -54,7 +47,6 @@ export function writeMarkdownTable(value: JsonValue): string {
 	]);
 }
 
-/** A cell's text that keeps the table whole: a `|` escaped, a line break a space. */
 function cellOf(text: string): string {
 	return text.replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
 }
@@ -69,7 +61,6 @@ function firstTable(node: Nodes): Table | null {
 	return null;
 }
 
-/** Column names, with a number added to a name that repeats: `name`, `name_2`. */
 function uniqueNames(names: readonly string[]): string[] {
 	const seen = new Map<string, number>();
 	return names.map((name) => {

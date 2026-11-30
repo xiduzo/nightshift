@@ -22,7 +22,6 @@ afterEach(() => {
 	}
 });
 
-/** A database migrated up to, not including, the migration named `before`. */
 async function databaseBefore(before: string): Promise<Database> {
 	const root = mkdtempSync(join(tmpdir(), "nightshift-migrate-"));
 	roots.push(root);
@@ -38,7 +37,6 @@ async function databaseBefore(before: string): Promise<Database> {
 	return db;
 }
 
-/** A folder of the migrations up to and including the one named `last`. */
 function migrationsThrough(last: string): string {
 	const root = mkdtempSync(join(tmpdir(), "nightshift-migrations-"));
 	roots.push(root);
@@ -136,7 +134,6 @@ describe("migration devices_clones_walkers", () => {
 		]);
 		expect(await rows(db, "PRAGMA foreign_key_check")).toEqual([]);
 
-		// The local seq continues where it was.
 		await db.run(
 			sql.raw(
 				`INSERT INTO event (space_id, type, walker_id, walker_seq) VALUES ('s', 'ProjectRemoved', '${self.id}', 4)`,
@@ -184,7 +181,6 @@ describe("migration spaces", () => {
 
 		await migrateDb(db);
 
-		// The earliest account owns this computer.
 		expect(
 			await rows(db, "SELECT owner_id FROM device WHERE self = 1"),
 		).toEqual([{ owner_id: "u1" }]);
@@ -425,7 +421,6 @@ describe("migration membership_repair", () => {
 			),
 		).toEqual([{ late: null, paused: null, waiting: null }]);
 
-		// The build before it: its migrations, its reads and its writes.
 		const older = mkdtempSync(join(tmpdir(), "nightshift-migrate-"));
 		roots.push(older);
 		for (const name of readdirSync(migrationsFolder).sort()) {
@@ -447,7 +442,6 @@ describe("migration membership_repair", () => {
 		);
 		await db.run(sql.raw("UPDATE space_merge SET state = 'pushed'"));
 		expect((await old()).merges).toHaveLength(2);
-		// And this build again.
 		await migrateDb(db);
 		expect((await old()).splits).toHaveLength(2);
 	});
@@ -455,20 +449,15 @@ describe("migration membership_repair", () => {
 
 describe("migration host_space_left", () => {
 	const seed = [
-		// Made here: never a Host's.
 		"INSERT INTO organization (id, name, slug, created_at) VALUES ('own', 'Own', 'own-1a2b3c4d', 1)",
-		// A Host keeps it: its row stays as it is.
 		"INSERT INTO organization (id, name, slug, created_at) VALUES ('kept', 'Kept', 'host-kept', 1)",
 		"INSERT INTO host_space (space_id, host_id, name, role, personal, updated_at) VALUES ('kept', 'host-a', 'Kept there', 'member', 0, 5)",
-		// Left, and one Host exchanged its runs.
 		"INSERT INTO organization (id, name, slug, created_at) VALUES ('left-a', 'Left A', 'host-left-a', 1)",
 		"INSERT INTO sync_cursor (host_id, space_id, walker_id, walker_seq) VALUES ('host-a', 'left-a', 'w1', 3)",
 		"INSERT INTO sync_cursor (host_id, space_id, walker_id, walker_seq) VALUES ('host-a', 'left-a', 'w2', 4)",
-		// Left, and two Hosts exchanged its runs: the Host is not known.
 		"INSERT INTO organization (id, name, slug, created_at) VALUES ('left-two', 'Left two', 'host-left-two', 1)",
 		"INSERT INTO sync_cursor (host_id, space_id, walker_id, walker_seq) VALUES ('host-a', 'left-two', 'w1', 1)",
 		"INSERT INTO sync_cursor (host_id, space_id, walker_id, walker_seq) VALUES ('host-b', 'left-two', 'w1', 1)",
-		// Left, and no Host exchanged its runs.
 		"INSERT INTO organization (id, name, slug, created_at) VALUES ('left-none', 'Left none', 'host-left-none', 1)",
 	];
 	const kept = (db: Database) =>
@@ -531,10 +520,8 @@ describe("migration host_space_left", () => {
 		expect(info).toHaveBeenCalledWith(
 			"Migration 20261126093041_host_space_left: added 3 rows for Spaces this computer left (2 with no known Host).",
 		);
-		// Every organization row stays.
 		expect(await spaces()).toEqual(spacesBefore);
 
-		// Again: it adds nothing and changes nothing.
 		info.mockClear();
 		const again = readFileSync(
 			join(migrationsFolder, "20261126093041_host_space_left", "migration.sql"),
@@ -559,11 +546,6 @@ describe("migration host_space_left", () => {
 });
 
 describe("migration run_end_codes", () => {
-	/**
-	 * Run ends as the engine logged them before `endReason` existed, and the
-	 * code each one gets: the words of its sentence. A run that finished is
-	 * `finished`, whatever its message says.
-	 */
 	const OLD_ENDS: [string, string | null, string | null, string][] = [
 		["finished", null, null, "finished"],
 		["finished", "Usage limit: 5 users", null, "finished"],
@@ -630,9 +612,7 @@ describe("migration run_end_codes", () => {
 		["interrupted", "Night Shift stopped.", null, "_OTHER"],
 	];
 
-	/** Events in the current shape: the migration leaves each one as it is. */
 	const CURRENT: [string, string][] = [
-		// Its words would give another code: the stored one stays.
 		[
 			"RunEnded",
 			'{"status":"failed","reason":"Usage limit: soon","endReason":"_OTHER"}',
@@ -642,13 +622,10 @@ describe("migration run_end_codes", () => {
 			"WorktreeRemoved",
 			'{"projectId":"p","runId":"r","worktreePath":null,"branches":["b"]}',
 		],
-		// Another event's `by` is not a removal's.
 		["OfferWithdrawn", '{"deviceId":"d","profile":"p","by":"person-1"}'],
-		// Not an object: no code can go in, so it is not counted.
 		["RunEnded", "[1]"],
 		["RunEnded", '"Reached the stop time"'],
 		["WorktreeRemoved", '["by"]'],
-		// Not valid JSON: never read, never changed.
 		["RunEnded", "{not json"],
 	];
 
@@ -658,7 +635,6 @@ describe("migration run_end_codes", () => {
 			db.run(
 				sql`INSERT INTO event (space_id, run_id, type, payload, walker_id, walker_seq) VALUES ('s', 'r', ${type}, ${payload}, 'd', ${++seq})`,
 			);
-		// Every other one says its code is null: also no code.
 		for (const [i, [status, reason, result]] of OLD_ENDS.entries()) {
 			await add(
 				"RunEnded",
@@ -709,7 +685,6 @@ describe("migration run_end_codes", () => {
 		expect(ends.map((e) => JSON.parse(e.payload).endReason)).toEqual(
 			OLD_ENDS.map(([, , , code]) => code),
 		);
-		// Only the code is added: every other field stays.
 		for (const [i, end] of ends.entries()) {
 			const { endReason: _, ...rest } = JSON.parse(end.payload);
 			const { endReason: __, ...was } = JSON.parse(
@@ -722,12 +697,10 @@ describe("migration run_end_codes", () => {
 			{ projectId: "p", runId: "r", worktreePath: "/work/r", branches: [] },
 			{ projectId: "p", runId: "r", worktreePath: "/work/r", branches: [] },
 		]);
-		// Rows in the current shape stay byte for byte.
 		expect(after.slice(OLD_ENDS.length + 2)).toEqual(
 			before.slice(OLD_ENDS.length + 2),
 		);
 
-		// The copy came first: it holds the events as they were.
 		const backups = join(await folderOf(db), "backups");
 		const [name, ...more] = readdirSync(backups);
 		expect(more).toEqual([]);
@@ -742,7 +715,6 @@ describe("migration run_end_codes", () => {
 			`Migration 20261127112537_run_end_codes: gave ${OLD_ENDS.length} run ends their code and took who removed them out of 2 removals of run files. The copy of the database: ${join(backups, name as string)}`,
 		);
 
-		// Again: it changes nothing, copies nothing and logs nothing.
 		info.mockClear();
 		const again = readFileSync(
 			join(migrationsFolder, "20261127112537_run_end_codes", "migration.sql"),
@@ -779,14 +751,10 @@ describe("migration host_space_no_host", () => {
 		"INSERT INTO organization (id, name, slug, created_at) VALUES ('left-a', 'Left A', 'host-left-a', 1)",
 		"INSERT INTO organization (id, name, slug, created_at) VALUES ('left-none', 'Left none', 'host-left-none', 1)",
 		"INSERT INTO organization (id, name, slug, created_at) VALUES ('left-two', 'Left two', 'host-left-two', 1)",
-		// A Host keeps it.
 		"INSERT INTO host_space (space_id, host_id, name, role, personal, updated_at) VALUES ('kept', 'host-a', 'Kept there', 'member', 0, 5)",
-		// Left, with its Host.
 		"INSERT INTO host_space (space_id, host_id, name, role, personal, left_at, updated_at) VALUES ('left-a', 'host-a', 'Left A', '', 0, 7, 7)",
-		// Left, with no Host: these two go.
 		"INSERT INTO host_space (space_id, host_id, name, role, personal, left_at, updated_at) VALUES ('left-none', '', 'Left none', '', 0, 7, 7)",
 		"INSERT INTO host_space (space_id, host_id, name, role, personal, left_at, updated_at) VALUES ('left-two', '', 'Left two', '', 0, 7, 7)",
-		// No Host, but not left: it stays.
 		"INSERT INTO host_space (space_id, host_id, name, role, personal, updated_at) VALUES ('open', '', 'Open', 'member', 0, 9)",
 	];
 	const hostSpaces = (db: Database) =>
@@ -809,7 +777,6 @@ describe("migration host_space_no_host", () => {
 		await migrateDb(db);
 
 		const after = await hostSpaces(db);
-		// The other rows stay byte for byte.
 		expect(after).toEqual(
 			before.filter(
 				(row) => row.space_id !== "left-none" && row.space_id !== "left-two",
@@ -820,10 +787,8 @@ describe("migration host_space_no_host", () => {
 			"left-a",
 			"open",
 		]);
-		// Every Space stays.
 		expect(await spaces(db)).toEqual(spacesBefore);
 
-		// The copy came first: it holds the rows as they were.
 		const backups = join(await folderOf(db), "backups");
 		const [name, ...more] = readdirSync(backups);
 		expect(more).toEqual([]);
@@ -838,7 +803,6 @@ describe("migration host_space_no_host", () => {
 			`Migration 20261127203029_host_space_no_host: removed 2 host_space rows of Spaces this computer left that name no Host. These Spaces stay on this computer and do not come back from a Host. The copy of the database: ${join(backups, name as string)}`,
 		);
 
-		// Again: it removes nothing, copies nothing and logs nothing.
 		info.mockClear();
 		const again = readFileSync(
 			join(

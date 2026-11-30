@@ -13,14 +13,6 @@ import {
 
 import { ConvertProblem } from "./problem";
 
-/**
- * A feed with feedsmith: RSS, Atom, RDF or JSON Feed, read into one fixed
- * shape (`FEED_ITEM_KEYS` and `typedOutput` of `@nightshift/flows`),
- * so a later node reads `{{news.data.items}}` the same for each kind.
- * Every field is text, "" when the feed leaves it out. A date is ISO 8601
- * when it reads as one, else the feed's own text.
- */
-
 type Item = {
 	id: string;
 	title: string;
@@ -159,7 +151,6 @@ function jsonFeed(feed: JsonFeed.Feed<string>): Feed {
 	};
 }
 
-/** What a feed kind gives for one item, before the fixed shape. */
 type ItemParts = {
 	id?: string | undefined;
 	title?: string | undefined;
@@ -172,7 +163,6 @@ type ItemParts = {
 	categories: readonly (string | undefined)[];
 };
 
-/** One item in the fixed shape. `id` falls back to the link, then the title. */
 function itemOf(parts: ItemParts): Item {
 	const title = parts.title ?? "";
 	const link = parts.link ?? "";
@@ -189,7 +179,6 @@ function itemOf(parts: ItemParts): Item {
 	};
 }
 
-/** The link of an Atom feed or entry: its `alternate` link, else its first. */
 function atomLink(links: readonly AtomFeed.Link<string>[] | undefined): string {
 	const alternate = links?.find(
 		(link) => link.rel === undefined || link.rel === "alternate",
@@ -197,7 +186,6 @@ function atomLink(links: readonly AtomFeed.Link<string>[] | undefined): string {
 	return alternate?.href ?? links?.[0]?.href ?? "";
 }
 
-/** A date as ISO 8601 when it reads as one, else as the feed wrote it. */
 function isoDate(text: string | undefined): string {
 	if (text === undefined || text.trim() === "") return "";
 	const at = parseInstant(text);

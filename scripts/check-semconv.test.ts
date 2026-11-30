@@ -1,6 +1,3 @@
-/**
- * scripts/check-semconv.ts, on small sources and on this repository.
- */
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -8,7 +5,6 @@ import { join } from "node:path";
 
 import { checkSemconv } from "./check-semconv";
 
-/** A banned prefix, built so this file itself stays clean. */
 const genAi = `${["gen", "ai"].join("_")}.`;
 const nightshift = `${["night", "shift"].join("")}.`;
 

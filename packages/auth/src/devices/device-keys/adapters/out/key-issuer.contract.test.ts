@@ -7,11 +7,6 @@ import { drizzleKeyStore } from "./drizzle-key-store";
 import { inMemoryKeyIssuer } from "./in-memory-key-issuer";
 import { keyIssuerContract } from "./key-issuer.contract";
 
-/**
- * The contract of `KeyIssuer`, on both adapters. The real side runs on
- * Better Auth over a fresh database, and reads the key back by its hash.
- */
-
 keyIssuerContract("in memory", async () => {
 	const keys = new Map<string, StoredKey>();
 	const clock = { now: 1_000 };

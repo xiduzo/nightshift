@@ -10,7 +10,6 @@ import * as schema from "./schema";
 
 const SESSION_SECONDS = 12 * 60 * 60;
 
-/** GitHub, and email with a password. Sign-up stays off. */
 export function createAdminAuth(db: InsightsDb, env: Env) {
 	const allowed = new Set(logins(env.INSIGHTS_GITHUB_LOGINS));
 	const github =

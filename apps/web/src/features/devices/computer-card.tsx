@@ -16,14 +16,8 @@ import { computerIcon } from "./computer-detail";
 import type { SpaceComputer } from "./space-view";
 import { ComputerStatus, computerLine } from "./status-badges";
 
-/** How many runs a card names before "and N more". */
 const SHOWN_RUNS = 2;
 
-/**
- * One computer of the Space on the Devices page: whose it is, whether it is
- * online, what runs on it now, and how many projects and Offers it has. The
- * whole card opens its detail. `nudge` is the one action it offers.
- */
 export function ComputerCard({
 	computer,
 	runs,
@@ -31,7 +25,6 @@ export function ComputerCard({
 	nudge,
 }: {
 	computer: SpaceComputer;
-	/** The Space's runs on their way, on this computer. */
 	runs: RunSummary[];
 	now: number;
 	nudge?: ReactNode;

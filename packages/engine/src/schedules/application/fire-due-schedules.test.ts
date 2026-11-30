@@ -7,12 +7,6 @@ import { createScheduleWatch } from "../domain/schedule-watch";
 import { schedulePorts } from "../test-support";
 import { fireDueSchedules } from "./fire-due-schedules";
 
-/**
- * One look of the scheduler, over a database in memory. A test sets the clock
- * and asks for a look: no timer.
- */
-
-/** Local time on the computer's clock, October 2026 (the 16th is a Friday). */
 function at(day: number, hours: number, minutes = 0, seconds = 0): number {
 	return atLocal(2026, 9, day, hours, minutes, seconds);
 }
@@ -32,7 +26,6 @@ function nightly(extra: Partial<Schedule> = {}): Schedule {
 	};
 }
 
-/** A daemon over the ports: its watch begins now, and its log reads the facts that are there. */
 function daemon(ports: Awaited<ReturnType<typeof schedulePorts>>) {
 	const usage: UsageMoment[] = [];
 	const log = ports.openLog();
@@ -49,7 +42,6 @@ function daemon(ports: Awaited<ReturnType<typeof schedulePorts>>) {
 	};
 }
 
-/** A project with `schedules`, a daemon that began at `startedAt`, and one look at that moment. */
 async function watching(schedules: Schedule[], startedAt = at(16, 21, 59)) {
 	const ports = await schedulePorts(startedAt);
 	ports.projects.add({ id: P, spaceId: "space-1" });
@@ -59,7 +51,6 @@ async function watching(schedules: Schedule[], startedAt = at(16, 21, 59)) {
 	return { ports, ...first };
 }
 
-/** The fired and skipped facts, as the log has them. */
 function facts(ports: Awaited<ReturnType<typeof schedulePorts>>) {
 	return ports.facts();
 }
@@ -80,7 +71,6 @@ describe("the scheduler's look", () => {
 				projectId: P,
 				flowName: "night",
 				inputs: { epic: "42" },
-				// The first 07:00 after the start.
 				stopAt: at(17, 7),
 			},
 			trigger: { kind: "schedule", scheduleId: "nightly", at: at(16, 22) },
@@ -99,7 +89,6 @@ describe("the scheduler's look", () => {
 	});
 
 	test("a schedule with a time zone fires and stops on that clock, not this computer's", async () => {
-		// 22:00 in Tokyo on the 16th is 13:00 UTC. 07:00 there the next day is 22:00 UTC.
 		const { ports, look } = await watching(
 			[nightly({ stopAt: "07:00", timeZone: "Asia/Tokyo" })],
 			utc(2026, 9, 16, 12, 59),
@@ -146,7 +135,6 @@ describe("the scheduler's look", () => {
 		const ports = await schedulePorts(at(16, 22, 3));
 		ports.projects.add({ id: P, spaceId: "space-1" });
 		ports.store.seed(P, { schedules: [nightly()] });
-		// What the scheduler leaves when it dies between the start and its record.
 		await ports.runStarted({
 			projectId: P,
 			scheduleId: "nightly",
@@ -171,7 +159,6 @@ describe("the scheduler's look", () => {
 		ports.clock.set(at(16, 22));
 		await look();
 
-		// Down all day. Back the next evening, 30 minutes after the time.
 		ports.clock.set(at(17, 22, 30));
 		const second = daemon(ports);
 		await second.look();
@@ -194,7 +181,6 @@ describe("the scheduler's look", () => {
 
 	test("a time the daemon watched come due but slept through is skipped", async () => {
 		const { ports, look } = await watching([nightly()]);
-		// The computer slept from 21:59 to 23:00.
 		ports.clock.set(at(16, 23));
 		await look();
 		expect(await facts(ports)).toMatchObject([
@@ -220,7 +206,6 @@ describe("the scheduler's look", () => {
 		await look();
 		ports.runs.setStatus("run-1", "finished");
 
-		// The Host is off from 21:30 to 23:30 the next evening, over 22:00.
 		ports.clock.set(at(17, 23, 30));
 		await daemon(ports).look();
 		expect(ports.runs.started).toHaveLength(2);
@@ -235,7 +220,6 @@ describe("the scheduler's look", () => {
 			error: null,
 		});
 
-		// Started again: the time does not start a second run.
 		ports.clock.set(at(17, 23, 45));
 		await daemon(ports).look();
 		expect(ports.runs.started).toHaveLength(2);
@@ -342,7 +326,6 @@ describe("the scheduler's look", () => {
 		expect(ports.runs.started).toHaveLength(1);
 		expect(ports.notices.misses).toEqual([]);
 
-		// Once the run ends, the next time fires again.
 		ports.runs.setStatus("run-1", "stopped");
 		ports.clock.set(at(17, 0, 0, 30));
 		await look();
@@ -377,7 +360,6 @@ describe("the scheduler's look", () => {
 		expect(await facts(ports)).toEqual([]);
 		expect(ports.runs.started).toEqual([]);
 
-		// It is not watched there: when this Device takes the Space over, the old time is not missed.
 		ports.projects.add({ id: P, spaceId: "space-1" });
 		ports.clock.set(at(16, 23));
 		await look();
@@ -404,7 +386,6 @@ describe("the scheduler's look", () => {
 		try {
 			await look();
 			await look();
-			// A refusal is for the person, not for the log of the daemon.
 			expect(logged).not.toHaveBeenCalled();
 		} finally {
 			logged.mockRestore();
@@ -419,7 +400,6 @@ describe("the scheduler's look", () => {
 				error: 'The flow "gone" does not exist.',
 			},
 		]);
-		// Only a run counts as fired for the usage numbers.
 		expect(usage).toEqual([]);
 	});
 
@@ -427,7 +407,6 @@ describe("the scheduler's look", () => {
 		const { ports, look } = await watching([nightly()]);
 		ports.runs.failNextStart(new Error("the disk is full"));
 		ports.clock.set(at(16, 22, 1));
-		// A failure that is no refusal goes to the log of the daemon.
 		const logged = spyOn(console, "error").mockImplementation(() => {});
 		try {
 			await look();
@@ -457,7 +436,6 @@ describe("the scheduler's look", () => {
 
 	test("a project whose schedules do not load is passed over", async () => {
 		const { ports, look } = await watching([nightly()]);
-		// A project the store cannot read, before the one it can.
 		ports.projects.remove(P);
 		ports.projects.add({ id: "unreadable", spaceId: "space-1" });
 		ports.projects.add({ id: P, spaceId: "space-1" });
@@ -495,7 +473,6 @@ describe("the settings' scheduler switch", () => {
 
 	test("turned on again, it neither fires nor reports a time that came due while off", async () => {
 		const { ports, look } = await watching([nightly()]);
-		// Watching from 21:59, then off before the time.
 		ports.switch.turn(false);
 		await look();
 		ports.clock.set(at(16, 22, 30));
@@ -505,12 +482,10 @@ describe("the settings' scheduler switch", () => {
 		expect(await facts(ports)).toEqual([]);
 		expect(ports.runs.started).toEqual([]);
 
-		// Later that evening it is not missed either.
 		ports.clock.set(at(16, 23, 30));
 		await look();
 		expect(await facts(ports)).toEqual([]);
 
-		// The next time fires as usual.
 		ports.clock.set(at(17, 22, 0, 10));
 		await look();
 		expect(await facts(ports)).toMatchObject([
@@ -554,7 +529,6 @@ describe("Pause tonight, at the cron time", () => {
 			[nightly({ pausedUntil: at(17, 6) })],
 			at(16, 12),
 		);
-		// The pause is in the schedule: a restart keeps it.
 		const second = daemon(ports);
 		ports.clock.set(at(16, 22, 0, 20));
 		await second.look();
@@ -616,7 +590,6 @@ describe("a hold and a stop", () => {
 		expect(listed).toBe(0);
 		expect(ports.runs.started).toEqual([]);
 
-		// After the release the time fires, within its grace.
 		ports.clock.set(at(16, 22, 2));
 		await fire({ held: () => false, stopped: () => false });
 		expect(await facts(ports)).toMatchObject([
@@ -646,7 +619,6 @@ describe("a hold and a stop", () => {
 			nightly({ id: "second" }),
 		]);
 		ports.clock.set(at(16, 22, 0, 20));
-		// The hold comes when the first run has started.
 		await fire({
 			held: () => ports.runs.started.length > 0,
 			stopped: () => false,
@@ -656,7 +628,6 @@ describe("a hold and a stop", () => {
 				start.trigger.kind === "schedule" ? start.trigger.scheduleId : null,
 			),
 		).toEqual(["first"]);
-		// The run that started is in the log before the hold counts.
 		expect(await facts(ports)).toMatchObject([
 			{ kind: "fired", scheduleId: "first" },
 		]);

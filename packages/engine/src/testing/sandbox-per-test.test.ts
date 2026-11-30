@@ -7,7 +7,6 @@ import { sandboxPerTest } from "./sandbox-per-test";
 
 describe("a sandbox per test", () => {
 	const sandbox = sandboxPerTest();
-	/** What each test that ran left: each test passes alone, in any order. */
 	const left: { root: string; runner: Runner; runId: string }[] = [];
 
 	for (const which of ["a", "another"])
@@ -30,7 +29,6 @@ describe("a sandbox per test", () => {
 				runner.take(runId, { kind: "stop", by: "person" }),
 			).rejects.toThrow(RELEASED);
 		}
-		// No test runs: the value stands for no sandbox.
 		expect(() => sandbox.root).toThrow("No test runs");
 	});
 });

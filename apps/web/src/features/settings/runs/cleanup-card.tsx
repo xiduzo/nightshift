@@ -12,12 +12,6 @@ import {
 
 const CLEANUP_KEYS = ["cleanUpAfterDays"] as const;
 
-/**
- * The scheduled cleanup of what ended runs left on this computer: their
- * copies of the project and branches a day after the run, the work it
- * kept of them (30 days, a fixed rule of the engine), and the files of runs
- * without a project folder (the days of `cleanUpAfterDays`).
- */
 export function CleanupCard({ data }: { data: SettingsView }) {
 	const form = useSettingsForm(data, CLEANUP_KEYS, {
 		title: "Cleanup",

@@ -6,14 +6,11 @@ import {
 	toolName,
 } from "./tool-input";
 
-/** Where one item of an agent's to-do list stands. */
 export type TodoStatus = "pending" | "in_progress" | "completed" | "cancelled";
 
-/** One item of an agent's to-do list. */
 export type Todo = {
 	content: string;
 	status: TodoStatus;
-	/** What the agent says while it works on the item: "Running the tests". */
 	activeForm?: string;
 };
 
@@ -24,13 +21,7 @@ const STATUSES: ReadonlySet<string> = new Set([
 	"cancelled",
 ]);
 
-/** Claude Code's `TodoWrite` and OpenCode's `todowrite`: `{todos: [{content, status, activeForm?}]}`. */
 const TODO_WRITE = new Set(["todowrite", "todo_write"]);
-/**
- * A list the harness keeps itself: Codex's to-do list (`{items: [{text,
- * completed}]}`) and an ACP agent's plan (`{items: [{content, status}]}`).
- * The input has the list while the agent works, the result once it is done.
- */
 const TODO_LIST = "todo_list";
 
 function todoOf(value: unknown): Todo | undefined {
@@ -56,7 +47,6 @@ function todosOf(list: unknown): Todo[] | undefined {
 	});
 }
 
-/** The list one call wrote, or undefined for a call that writes none. */
 function listOf(call: AgentToolCall): Todo[] | undefined {
 	const name = toolName(call.name);
 	if (TODO_WRITE.has(name)) {
@@ -72,11 +62,6 @@ function listOf(call: AgentToolCall): Todo[] | undefined {
 	return undefined;
 }
 
-/**
- * The agent's to-do list as it stands now: the list of its newest to-do
- * call, in call order. Undefined when the step never wrote one, or when the
- * newest list is empty.
- */
 export function stepTodos(calls: readonly AgentToolCall[]): Todo[] | undefined {
 	let latest: Todo[] | undefined;
 	for (const call of calls) {

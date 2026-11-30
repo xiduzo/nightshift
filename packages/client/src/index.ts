@@ -1,17 +1,3 @@
-/**
- * @nightshift/client: the client logic that the web app and the phone app
- * share. The typed client of a Night Shift, the query options of each
- * vertical (with their polling rules; a mutation is the app's `orpc` one as
- * it is, but for the answer to a Gate), the live cache (the one
- * follower of a Host: its notifications stream and one run's stream, what
- * each item reads again, the notices it shows), the view types derived from
- * the API, the push contract, the glances (the widget and the run on the
- * lock screen), and the words and rules both apps show for one thing (the
- * Gate queue and a Gate's brief, a Gate's deadline, a step's outcome,
- * whether a flow can start). No
- * DOM, no React Native, no Node or Bun: `platform-free.test.ts` checks it.
- */
-
 export {
 	type ApiClient,
 	type ApiInputs,

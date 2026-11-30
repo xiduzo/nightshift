@@ -11,10 +11,6 @@ import {
 	saveIn,
 } from "../../scopes";
 
-/**
- * What a change in a scope of this computer's Person works on: this
- * computer's keychain and the Personal secrets.
- */
 export type ScopePorts = {
 	computerAccess: Pick<ComputerAccess, "openComputer">;
 	computer: ComputerSecrets;
@@ -24,14 +20,8 @@ export type ScopePorts = {
 	now: () => number;
 };
 
-/** A value to save, and where. Default: this computer. */
 export type SaveSecret = { name: string; value: string; scope?: SecretScope };
 
-/**
- * Saves a value in a scope: this computer's keychain (the document gets the
- * name and the time, never the value), or the Personal secrets. Only the
- * owner of this computer may.
- */
 export const saveSecret =
 	(ports: ScopePorts) =>
 	async (

@@ -8,12 +8,6 @@ import {
 	sectionIdOf,
 } from "../../canvas";
 
-/**
- * Where React Flow measured each node's handles, from the node's top-left
- * corner, and each box's size and handles, by Section id. Only the
- * height counts: inputs sit on the left side of a node and outcomes on its
- * right. A box names its exits as the layout does ("verdict · pass").
- */
 export function measuredHandles(
 	nodeLookup: ReadonlyMap<string, InternalNode<CanvasNode>>,
 ) {

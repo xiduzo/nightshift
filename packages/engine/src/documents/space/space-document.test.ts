@@ -31,15 +31,9 @@ import {
 	withoutFolder,
 } from "./space-document";
 
-/**
- * The Space document defines a Space's Projects; the Replica's `project`
- * rows are its projection. Clones are known by existence only.
- */
-
 let sandbox: Sandbox;
 let documents: SpaceDocuments;
 let signal: AbortController;
-/** The Spaces whose rows a write changed, in order: what the open screens hear. */
 let projected: string[];
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -71,7 +65,6 @@ function makeEngine() {
 	);
 }
 
-/** An edit as a client of the relay makes it: not the Owner's origin. */
 function asClient(doc: Y.Doc, fn: () => void) {
 	doc.transact(fn, "a-client");
 }
@@ -89,7 +82,6 @@ const projectRows = () =>
 
 describe("import", () => {
 	test("the Projects and Clones of a Replica from before come in once, without paths", async () => {
-		// What a Replica from before the Space document has.
 		await sandbox.db.insert(project).values({
 			id: "p1",
 			spaceId: sandbox.spaceId,
@@ -122,7 +114,6 @@ describe("import", () => {
 		expect(JSON.stringify(document.doc.toJSON())).not.toContain("/Users/ada");
 		await document.flush();
 
-		// A second start: nothing is imported again.
 		await sandbox.db
 			.insert(project)
 			.values({ id: "p2", spaceId: sandbox.spaceId, name: "later" });
@@ -199,7 +190,6 @@ describe("projection", () => {
 		await waitFor(async () => projected.length === 1);
 		expect(projected).toEqual([sandbox.spaceId]);
 
-		// The same entry again, and a Clone of another Device: no row changes.
 		asClient(document.doc, () => {
 			document.projects.set("p9", { ...entry, updatedAt: 2 });
 			document.clones.set("p9/other", {
@@ -242,7 +232,6 @@ describe("projection", () => {
 			{ id: "p2", folder: false },
 		]);
 
-		// A row from before the document comes in with its folder.
 		const team = await otherSpace(sandbox.db, "Team");
 		await sandbox.db
 			.insert(project)
@@ -358,7 +347,6 @@ describe("the engine writes the document", () => {
 		]);
 		const document = await documents.open(sandbox.spaceId);
 		expect(spaceProjects(document).get(added.id)?.name).toBe("repo");
-		// The Clone is known; its folder is not.
 		expect(JSON.stringify(document.doc.toJSON())).not.toContain(
 			sandbox.repoPath,
 		);
@@ -475,7 +463,6 @@ describe("members", () => {
 		const document = await documents.open(space);
 		expect(memberName(document, "u-ada")).toBe("Ada");
 		expect(memberName(document, "u-nobody")).toBeNull();
-		// An entry that is not a Member's shape has no name.
 		document.members.set("u-odd", { role: "viewer" });
 		expect(memberName(document, "u-odd")).toBeNull();
 	});

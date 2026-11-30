@@ -1,27 +1,11 @@
 import type { NoticeKind } from "./words";
 
-/**
- * The rules of a push: which events a Person wants, which screens a push
- * goes to now and which wait, when a held push is due, and what the end
- * of quiet hours sends. Pure: the settings, the screens and the time come
- * in as arguments.
- */
-
-/** A push still `sending` this long after its claim was cut short by a crash. */
 export const LOST_AFTER_MS = 60_000;
 
-/** The kinds of push target the notifier reaches. */
 export type TargetKind = "web" | "expo" | "desktop";
 
-/**
- * The screens of this computer itself: the desktop notification. The
- * daemon here shows them for every Space this Replica has, not only the
- * Spaces it sends for: a notification on this computer is no second
- * sender of a push. Its channel reaches no other computer.
- */
 export const LOCAL_KINDS: ReadonlySet<TargetKind> = new Set(["desktop"]);
 
-/** The switches of a Person's settings for each event. */
 export type EventSwitches = {
 	events: {
 		gateOpened: boolean;
@@ -31,19 +15,15 @@ export type EventSwitches = {
 	};
 };
 
-/** Whether the Person wants to hear of this kind of event. */
 export function wants(settings: EventSwitches, kind: NoticeKind): boolean {
 	if (kind === "gate-opened") return settings.events.gateOpened;
 	if (kind === "run-finished") return settings.events.runFinished;
 	if (kind === "device-wait") return settings.events.deviceWait;
-	// A run that did not start, as a person sees it: like a run that failed.
 	if (kind === "schedule-missed") return settings.events.runFailed;
-	// A Now alert: the Now urgency of the Person's push settings decides (`tell`).
 	if (kind === "flow-needs-a-look") return true;
 	return settings.events.runFailed;
 }
 
-/** The targets of one push that may get it: all, when this daemon sends for the Space, else this computer's own. */
 export function reachable<T extends { kind: TargetKind }>(
 	targets: readonly T[],
 	sends: boolean,
@@ -51,10 +31,6 @@ export function reachable<T extends { kind: TargetKind }>(
 	return targets.filter((target) => sends || LOCAL_KINDS.has(target.kind));
 }
 
-/**
- * The targets that wait while the Person has a screen open, at most
- * `holdMinutes`. The desktop app is a screen of its own: it is not held.
- */
 export function heldTargets<T extends { kind: TargetKind }>(
 	targets: readonly T[],
 	holding: boolean,
@@ -62,7 +38,6 @@ export function heldTargets<T extends { kind: TargetKind }>(
 	return holding ? targets.filter((t) => t.kind !== "desktop") : [];
 }
 
-/** The status of a push once it went to the targets it did not hold. */
 export function pushStatus(
 	held: number,
 	sent: number,
@@ -70,13 +45,8 @@ export function pushStatus(
 	return held > 0 ? "held" : sent > 0 ? "sent" : "dropped";
 }
 
-/** A held or sending entry of the delivery log, as the check reads it. */
 type Waiting = { personId: string; dueAt: number | null; createdAt: number };
 
-/**
- * The held pushes that are due: their time came, or their Person has no
- * screen open anymore. Then the pushes a crash cut short (`LOST_AFTER_MS`).
- */
 export function duePushes<R extends Waiting>(
 	held: readonly R[],
 	sending: readonly R[],
@@ -93,11 +63,6 @@ export function duePushes<R extends Waiting>(
 	];
 }
 
-/**
- * A held push the open screen showed already: a run's end. No page shows
- * a missed schedule, or a flow that needs a look, as an item: it goes out.
- * `active` is asked only for a run's end.
- */
 export function seenOnScreen(kind: NoticeKind, active: () => boolean): boolean {
 	return (
 		kind !== "gate-opened" &&
@@ -107,19 +72,10 @@ export function seenOnScreen(kind: NoticeKind, active: () => boolean): boolean {
 	);
 }
 
-/**
- * What the end of quiet hours does with the pushes it held for one
- * Person: the Gates, what still waits (a device wait, a missed schedule,
- * a flow that needs a look), and the runs that ended meanwhile, which go
- * without a push.
- */
 export function quietEnd<R extends { kind: NoticeKind }>(
 	rows: readonly R[],
 ): { gates: R[]; stillWait: R[]; dropped: R[] } {
 	const gates = rows.filter((row) => row.kind === "gate-opened");
-	// A wait that is over was withdrawn: what is left still waits.
-	// A missed schedule, and a flow that needs a look, are still news
-	// when quiet hours end: they go out too.
 	const stillWait = rows.filter(
 		(row) =>
 			row.kind === "device-wait" ||
@@ -138,11 +94,6 @@ export function quietEnd<R extends { kind: NoticeKind }>(
 	return { gates, stillWait, dropped };
 }
 
-/**
- * The claim of a push before it goes out: every target, until the push
- * went out, so a crash before then leaves them all to the next check.
- * With held targets, when they are due.
- */
 export function sendingClaim(
 	targetIds: string[],
 	holding: boolean,
@@ -156,7 +107,6 @@ export function sendingClaim(
 	};
 }
 
-/** The entry of a push once it went to the targets it did not hold. */
 export function pushedEntry(sentTo: string[], heldFor: string[], at: number) {
 	return {
 		sentTo,
@@ -166,7 +116,6 @@ export function pushedEntry(sentTo: string[], heldFor: string[], at: number) {
 	};
 }
 
-/** The entry of a held push once the check sent it: `sent` are the targets that got it now. */
 export function sentHeldEntry(
 	row: { sentTo: string[]; sentAt: number | null },
 	sent: string[],
@@ -181,7 +130,6 @@ export function sentHeldEntry(
 	};
 }
 
-/** The entry of a push the end of quiet hours sent to `sent`. */
 export function quietEndEntry(sent: string[], at: number) {
 	return {
 		status: sent.length > 0 ? ("sent" as const) : ("dropped" as const),
@@ -191,7 +139,6 @@ export function quietEndEntry(sent: string[], at: number) {
 	};
 }
 
-/** The entry of a push whose Gate closed, or whose wait is over. */
 export function withdrawnEntry(row: { sentTo: string[] }, at: number) {
 	return {
 		status:
@@ -201,14 +148,12 @@ export function withdrawnEntry(row: { sentTo: string[] }, at: number) {
 	};
 }
 
-/** The targets that held at least one of the Gates, once each. */
 export function heldTargetIds(
 	gates: readonly { heldFor: string[] }[],
 ): string[] {
 	return [...new Set(gates.flatMap((row) => row.heldFor))];
 }
 
-/** The entries of one Person by Person, in their order. */
 export function byPerson<R extends { personId: string }>(
 	rows: readonly R[],
 ): Map<string, R[]> {
@@ -221,22 +166,15 @@ export function byPerson<R extends { personId: string }>(
 	return people;
 }
 
-/** A push channel, as the notifier sends through it. */
 export type PushChannel<T, M> = {
 	send(target: T, message: M): Promise<"sent" | "gone">;
 	withdraw(target: T, key: string): Promise<void>;
 };
 
-/** The push channels by kind of screen. A kind without one is absent. */
 export type PushChannelsOf<T, M> = Partial<
 	Record<TargetKind, PushChannel<T, M>>
 >;
 
-/**
- * Sends to each target, one after the other. Returns the ids that got it.
- * Forgets a target its service lost. A send that throws is told, and the
- * next target still gets it.
- */
 export async function sendToEach<T extends { id: string; kind: TargetKind }, M>(
 	targets: readonly T[],
 	message: M,
@@ -259,7 +197,6 @@ export async function sendToEach<T extends { id: string; kind: TargetKind }, M>(
 	return sent;
 }
 
-/** Takes the push of the key back from each target. A withdraw that throws is told. */
 export async function withdrawFromEach<T extends { kind: TargetKind }, M>(
 	targets: readonly T[],
 	key: string,

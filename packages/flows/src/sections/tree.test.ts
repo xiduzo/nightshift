@@ -16,9 +16,6 @@ const command = (id: string) => ({
 	command: "true",
 });
 
-/**
- * a → b → c → d → e. Outer holds b and Inner; Inner holds c and d.
- */
 const nested: Flow = flowSchema.parse({
 	version: FLOW_VERSION,
 	start: "a",

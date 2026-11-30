@@ -10,7 +10,6 @@ import {
 import { usageFact } from "./fact";
 import { eventIs, RUN } from "./keys";
 
-/** Shared week rows. Each view reads `usage_fact` on its own. */
 const weekSelect = sql`
 	SELECT
 		to_char(date_trunc('week', event_time AT TIME ZONE 'UTC'), 'YYYY-MM-DD') AS week,
@@ -24,7 +23,6 @@ const weekSelect = sql`
 	GROUP BY 1
 `;
 
-/** One UTC week: installs that sent anything, installs that ran, and days with a run. */
 export const usageWeek = pgView("usage_week", {
 	week: text("week").notNull(),
 	activeInstalls: integer("active_installs").notNull(),
@@ -32,10 +30,6 @@ export const usageWeek = pgView("usage_week", {
 	days: integer("days").notNull(),
 }).as(weekSelect);
 
-/**
- * Mean days with a run per install, across weeks that had a run.
- * Null when no week had a run.
- */
 export const usageDaysPerWeek = pgView("usage_days_per_week", {
 	daysPerWeek: doublePrecision("days_per_week"),
 }).as(sql`
@@ -44,10 +38,6 @@ export const usageDaysPerWeek = pgView("usage_days_per_week", {
 	WHERE installs_with_runs > 0
 `);
 
-/**
- * Weekly cohorts by the week of the first run.
- * `mature` is true once week 4 of that cohort is over.
- */
 export const usageCohort = pgView("usage_cohort", {
 	week: text("week").notNull(),
 	size: integer("size").notNull(),

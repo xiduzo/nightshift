@@ -1,10 +1,6 @@
 import { cn } from "@nightshift/ui/lib/utils";
 import { type ReactNode, useId } from "react";
 
-/**
- * The title row of a page: the h1, one line on what the page is for, and the
- * page's actions on the right. Every page starts with it.
- */
 export function PageHeading({
 	title,
 	description,
@@ -14,7 +10,6 @@ export function PageHeading({
 	title: ReactNode;
 	description?: ReactNode;
 	actions?: ReactNode;
-	/** For an `aria-labelledby` around the page. */
 	id?: string;
 }) {
 	return (
@@ -34,11 +29,6 @@ export function PageHeading({
 	);
 }
 
-/**
- * A titled part of a page. The h2 and its line sit above the content, never
- * inside a Card: a Card holds one thing (a flow, a project) or the content of
- * a section, not the section's title.
- */
 export function PageSection({
 	title,
 	description,

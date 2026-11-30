@@ -11,16 +11,12 @@ import {
 } from "../adapters/out/in-memory-neighbours";
 import { releaseLease } from "./release-lease";
 
-/** A release of a lease, on in-memory adapters. */
-
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,
 		(error: unknown) => error,
 	);
 
-/** A run that holds the lease `deploy`. */
 const holding = stateOf({
 	status: "sleeping",
 	holds: [{ kind: "lease", name: "deploy" } as Hold],

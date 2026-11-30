@@ -33,7 +33,6 @@ describe("artifact store", () => {
 			mediaType: "image/png",
 			size: 9,
 		});
-		// The agent may change its own file afterwards: the copy stays.
 		await writeFile(join(worktree, "shots", "login.png"), "changed");
 		const found = await store.file("r1", kept.id);
 		expect(found?.artifact).toEqual(kept);
@@ -90,7 +89,6 @@ describe("artifact store", () => {
 			["spec.md", "text/markdown", 6, "answer"],
 			["shot.png", "image/png", 3, "answer"],
 		]);
-		// An agent's own artifact is not an answer's file.
 		await store.save({
 			runId: "r1",
 			stepId: "s2",

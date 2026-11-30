@@ -17,7 +17,6 @@ export type AnswerHelloPorts = {
 	self: { id: string; name: string };
 };
 
-/** A paired Device's link answered: it is online. */
 export const answerHello =
 	(ports: AnswerHelloPorts) =>
 	async (key: DeviceKeyAccess): Promise<HostHello> => {

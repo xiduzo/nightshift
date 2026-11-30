@@ -5,10 +5,8 @@ export type StartPairingPorts = {
 	deviceAuthorizations: Pick<DeviceAuthorizations, "start">;
 };
 
-/** Which Device joins. */
 export type StartPairing = { deviceId: string };
 
-/** A new pairing code for the Device. */
 export const startPairing =
 	(ports: StartPairingPorts) =>
 	async (request: StartPairing): Promise<PairingCode> =>

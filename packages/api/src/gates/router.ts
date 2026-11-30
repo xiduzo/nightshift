@@ -10,10 +10,6 @@ import {
 	inboxGateSchema,
 } from "./schemas";
 
-/**
- * The Needs-you inbox. It spans every Space the Person is in, not only the
- * session's Space: a Gate is answered where it is, without a switch.
- */
 export const gates = {
 	list: protectedProcedure
 		.route({

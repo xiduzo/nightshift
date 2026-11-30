@@ -7,16 +7,8 @@ import {
 } from "../adapters/out/in-memory-neighbours";
 import { arriveRun } from "./arrive-run";
 
-/**
- * The other end of a move, on in-memory adapters: this computer takes
- * over a run another Device moved here. What the new Walker then walks
- * is proven whole in `test/engine/move.test.ts`.
- */
-
-/** This computer, as the Walker of its runs. */
 const HERE = "this-computer";
 
-/** A move of the run, as its old Walker logged it: by default the one that brought it here. */
 const movedHere = (runId: string, from = FAR, to = HERE): LoggedEvent =>
 	({
 		seq: 7,
@@ -28,7 +20,6 @@ const movedHere = (runId: string, from = FAR, to = HERE): LoggedEvent =>
 		at: 7,
 	}) as LoggedEvent;
 
-/** A run that moved here: its row, its log with the move, the archive with its walk state. */
 async function setup() {
 	const ports = inMemoryMovePorts();
 	ports.put({ id: "run-1" }, stateOf({ status: "waiting" }));
@@ -53,7 +44,6 @@ describe("a run another Device moved here", () => {
 		expect(
 			ports.facts.appended.map(({ type, payload }) => ({ type, payload })),
 		).toEqual([{ type: "WalkerArrived", payload: { from: FAR } }]);
-		// The next entry of its transcript comes after the old Walker's last.
 		expect(ports.turns.continuedAfter.get("run-1")).toBe(5);
 		expect(ports.turns.forgotten).toEqual(["run-1"]);
 		expect(ports.turns.restored.map((r) => r.runId)).toEqual(["run-1"]);
@@ -65,7 +55,6 @@ describe("a run another Device moved here", () => {
 	test("a second take-over of the same Checkpoint changes nothing", async () => {
 		const { ports, arrive } = await setup();
 		await arrive("run-1");
-		// Its log has WalkerArrived now: the hand-over sees it arrived.
 		ports.handover.arrived("run-1");
 		await arrive("run-1");
 		expect(ports.facts.appended.map((e) => e.type)).toEqual(["WalkerArrived"]);
@@ -79,7 +68,6 @@ describe("a run another Device moved here", () => {
 		await expect(arrive("run-1")).rejects.toThrow(
 			"The archive has no checkpoint of the run.",
 		);
-		// Nothing says it arrived: the take-over is tried again.
 		expect(ports.facts.appended).toEqual([]);
 		expect(await ports.handover.arriving("run-1")).toBe(true);
 		if (kept) ports.handover.archive.set("run-1", kept);

@@ -3,7 +3,6 @@ import { asDate } from "@nightshift/time";
 import { clonesPorts } from "../test-support";
 import { findProjectSpace } from "./find-project-space";
 
-/** `app` in `s1` with a Clone here, `lib` in `s1` without one, `old` removed, `team` in `s2`. */
 async function seeded() {
 	const ports = await clonesPorts();
 	await ports.addProject({

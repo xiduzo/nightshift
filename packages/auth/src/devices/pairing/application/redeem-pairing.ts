@@ -8,14 +8,8 @@ export type RedeemPairingPorts = {
 	>;
 };
 
-/** The Device's code, and the Device. */
 export type RedeemPairing = { deviceCode: string; deviceId: string };
 
-/**
- * The answer to the Device's code so far. The device code is used up on
- * approval. The plugin's session token is deleted the moment it is made:
- * the Device learns only who approved.
- */
 export const redeemPairing =
 	(ports: RedeemPairingPorts) =>
 	async (request: RedeemPairing): Promise<PairingAnswer> => {

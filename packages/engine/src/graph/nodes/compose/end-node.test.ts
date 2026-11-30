@@ -42,13 +42,6 @@ import {
 } from "../../../testing/test-support";
 import { endingOf } from "../../runner/thread";
 
-/**
- * The End node on the compiled graph: a chosen end with a result. The run
- * ends with the End's status as its result and its message as its reason;
- * a `failed` End ends the run `failed`. In a called flow, the Call reads
- * the result: `pass` or `fail`, with `ended` and `end_message`.
- */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -69,7 +62,6 @@ const end = (
 	...(message !== undefined ? { message } : {}),
 });
 
-/** look (pass → none: nothing to do; fail → broke: failed). */
 const lookFlow = (cmd: string) =>
 	flowOf(
 		[
@@ -98,7 +90,6 @@ describe("the End node", () => {
 			visit: 1,
 			outcome: "nothing-to-do",
 		});
-		// What the runner appends for it.
 		expect(endingOf(driven.outcome)).toEqual({
 			status: "finished",
 			reason: "No open issues for bugs",
@@ -144,7 +135,6 @@ describe("the End node", () => {
 			result: "failed",
 			endReason: "_OTHER",
 		});
-		// As the runner logs it, the run reads as failed with its result.
 		await h.log.append({
 			type: "RunEnded",
 			runId: h.runId,
@@ -187,7 +177,6 @@ describe("the report of an End node", () => {
 			visit: 1,
 			outcome: "done",
 		});
-		// Only a Call reads it from the end: the run's report is the step's.
 		expect(driven.state.ended).toMatchObject({
 			nodeId: "done",
 			result: "done",
@@ -224,7 +213,6 @@ describe("the report of an End node", () => {
 	});
 
 	test("a report over 64 KB is cut at a line break, with a warning", async () => {
-		// 2,000 lines of 40 bytes: 80,000 bytes, then what the step found.
 		const line = `${"x".repeat(39)}\n`;
 		const h = await startRun(
 			sandbox,
@@ -232,7 +220,6 @@ describe("the report of an End node", () => {
 		);
 		const driven = await drive(h, { inputs: {} });
 		const report = (driven.state.nodes.done as { report: string }).report;
-		// 1,638 whole lines fit in 65,536 bytes.
 		expect(report).toBe(line.repeat(1638).trimEnd());
 		const events = await h.events();
 		const step = deriveSteps(foldRun(events)).find((s) => s.nodeId === "done");
@@ -263,7 +250,6 @@ describe("a report from a file the run wrote", () => {
 		...end("done", "done", "Found it"),
 		report: { kind: "file", path },
 	});
-	/** write (a command in the folder the run works in) → done, which reads `path`. */
 	const fileFlow = (path: string, cmd = "true") =>
 		flowOf(
 			[command("write", cmd), fromFile(path)],
@@ -374,7 +360,6 @@ describe("a report from a file the run wrote", () => {
 	});
 
 	test("a file over 64 KB is cut at a line break, with a warning", async () => {
-		// 2,000 lines of 40 bytes: 80,000 bytes.
 		const line = `${"x".repeat(39)}\n`;
 		await writeFile(join(sandbox.repoPath, "long.md"), line.repeat(2000));
 		const h = await startRun(sandbox, fileFlow("long.md"));
@@ -405,7 +390,6 @@ describe("a report from a file the run wrote", () => {
 	});
 
 	describe("when a step on another Device wrote the file", () => {
-		/** Device b's copy of the project, or its run folders. */
 		let other: string;
 		beforeEach(async () => {
 			other = await realpath(
@@ -416,12 +400,6 @@ describe("a report from a file the run wrote", () => {
 			await rm(other, { recursive: true, force: true });
 		});
 
-		/**
-		 * write (on Device b) → done (on the run's Device), which reads
-		 * report.md. The run's Device has its copy at the sandbox's repo, b
-		 * at `other`. A Hand-off refuses a copy with a report.md, as git
-		 * refuses a file that is not committed.
-		 */
 		async function onTwoDevices(cmd: string, options: StartOptions = {}) {
 			const h = await startRun(
 				sandbox,
@@ -431,7 +409,6 @@ describe("a report from a file the run wrote", () => {
 				),
 				options,
 			);
-			// The plan names b, by its id.
 			const deviceNames = JSON.stringify({ b: "studio-b" });
 			await sandbox.db
 				.update(run)
@@ -483,7 +460,6 @@ describe("a report from a file the run wrote", () => {
 				result: "done",
 				report: "# Done",
 			});
-			// Only the Hand-off to b, for the step that wrote the file.
 			expect(handOffs).toEqual(["test"]);
 			expect(payloads(await h.events(), "HandedOff")).toHaveLength(1);
 			expect(await warnings(h)).toEqual([]);
@@ -552,8 +528,6 @@ describe("a report from a file the run wrote", () => {
 	});
 
 	test("a run whose copy of the project cannot be made: the End warns and keeps its status", async () => {
-		// The End alone, in a run that has no copy yet (its Device was
-		// offline at the start): the End makes it first, and that is refused.
 		const h = await startRun(sandbox, flowOf([fromFile("report.md")]), {
 			branch: "",
 		});
@@ -613,13 +587,11 @@ describe("a report from a file the run wrote", () => {
 	});
 
 	describe("a Device that does not answer for the network grace", () => {
-		/** The engine's clock: each wake moves it to the wait's time. */
 		let clock: number;
 		beforeEach(() => {
 			clock = 1_000_000;
 		});
 
-		/** fileFlow with a network grace of 5 min: waits of 1 and 2 min fit, the next one does not. */
 		const graceFlow = () => ({
 			...fileFlow("report.md"),
 			policy: { networkGraceMinutes: 5 },
@@ -643,7 +615,6 @@ describe("a report from a file the run wrote", () => {
 			return { h, reads };
 		}
 
-		/** Wakes the run at its wait's time, as the runner's timer does. */
 		async function wake(h: Harness, parked: Driven["parked"]) {
 			const [wait] = parked;
 			if (wait?.kind !== "wait") throw new Error("The run does not wait.");
@@ -671,7 +642,6 @@ describe("a report from a file the run wrote", () => {
 				reason: "network",
 				until: clock + 2 * MINUTE,
 			});
-			// 1 + 2 min have passed: a wait of 5 more would pass the grace.
 			const third = await wake(h, second.parked);
 			expect(reads).toHaveLength(3);
 			expect(third.parked).toEqual([]);
@@ -716,7 +686,6 @@ describe("a report from a file the run wrote", () => {
 		});
 
 		test("a Device that stays offline: the End sleeps for the grace, then warns and keeps its status", async () => {
-			// The End alone: the Device is offline from the start.
 			const h = await startRun(
 				sandbox,
 				flowOf([fromFile("report.md")], [], {
@@ -743,7 +712,6 @@ describe("a report from a file the run wrote", () => {
 				looks.push((clock - start) / MINUTE);
 				driven = await wake(h, driven.parked);
 			}
-			// It looks again each minute: a look past 5 min would pass the grace.
 			expect(looks).toEqual([0, 1, 2, 3, 4]);
 			expect(clock - start).toBe(5 * MINUTE);
 			expect(reads).toEqual([]);
@@ -769,9 +737,6 @@ describe("a report from a file the run wrote", () => {
 			const device: Device = {
 				...testDevice(h.local),
 				name: "laptop",
-				// The person stops the run while the End reads: the call ends
-				// when the stop aborts it. Not on a timer: under load, a timer
-				// can stop the step before the End.
 				readFile: ({ signal }) =>
 					new Promise((_resolve, reject) => {
 						signal?.addEventListener("abort", () =>
@@ -820,7 +785,6 @@ describe("an End node in a called flow", () => {
 		expect(driven.state.nodes.report).toMatchObject({
 			log_tail: "pass|nothing-to-do|No open issues for bugs",
 		});
-		// The run itself ends plainly: only an End of its own flow gives it a result.
 		expect(driven.state.ended).toEqual({
 			status: "finished",
 			nodeId: "report",

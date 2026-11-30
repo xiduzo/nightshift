@@ -24,26 +24,17 @@ import {
 	writeMarks,
 } from "./marks";
 
-/** The pins and skips of the flow in the editor, and the ways to change them. */
 export type TestMarksApi = {
-	/** The marks that fit the draft. */
 	marks: TestMarks;
 	count: MarkCount;
-	/** The output of each pin, by node id, once its run loads. */
 	pinned: ReadonlyMap<string, NodeSample>;
-	/** A pinned run still loads. */
 	pinsLoading: boolean;
 	pin: (nodeId: string, pin: PinRef) => void;
 	skip: (nodeId: string, outcome: string) => void;
-	/** "Unpin output" and "Stop skipping". */
 	unmark: (nodeId: string) => void;
 	clear: () => void;
 };
 
-/**
- * The marks of the flow in the editor, for the node inspector. Null
- * outside the editor.
- */
 export const TestMarksContext = createContext<TestMarksApi | null>(null);
 
 function storage(): Storage | undefined {
@@ -54,7 +45,6 @@ function storage(): Storage | undefined {
 	}
 }
 
-/** The pinned runs that loaded, and whether one still loads. */
 function details(results: UseQueryResult<RunDetail>[]): {
 	runs: RunDetail[];
 	pending: boolean;
@@ -65,11 +55,6 @@ function details(results: UseQueryResult<RunDetail>[]): {
 	};
 }
 
-/**
- * The pins and skips this browser keeps for the flow `flowName`. A mark of
- * a node the draft lost stays in this browser, so an undo brings it back.
- * The next change of a mark drops it.
- */
 export function useTestMarks({
 	projectId,
 	flowName,
@@ -79,7 +64,6 @@ export function useTestMarks({
 	flowName: string;
 	flow: Flow;
 }): TestMarksApi {
-	// The editor mounts anew for another flow, so the key holds.
 	const key = marksKey(projectId, flowName);
 	const [all, setAll] = useState(() => readMarks(storage(), key));
 	const marks = useMemo(() => pruneMarks(all, flow), [all, flow]);

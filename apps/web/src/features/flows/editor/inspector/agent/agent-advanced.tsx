@@ -1,4 +1,3 @@
-/** The advanced section of an Agent node. */
 import {
 	type AgentNode,
 	withConnections,
@@ -22,12 +21,10 @@ import { OutputSchemaField } from "../data-shape";
 import { Field, InspectorSection, Note, withOptional } from "../form";
 import { useProfile } from "./agent-fields";
 
-/** The node with these CLI tools: no `clis` field when there are none. */
 function withClis(node: AgentNode, clis: string[]): AgentNode {
 	return withOptional(node, "clis", clis.length > 0 ? clis : undefined);
 }
 
-/** The node's knowledge choice, as the select shows it. */
 type KnowledgeChoice = "auto" | "always" | "only" | "never";
 
 const KNOWLEDGE_HINTS: Record<KnowledgeChoice, string> = {
@@ -48,10 +45,6 @@ function knowledgeChoice(node: AgentNode): KnowledgeChoice {
 				: "auto";
 }
 
-/**
- * The node with this choice: no `knowledge` field for the default. Only
- * some folders keeps the folders the node lists, else none yet.
- */
 function withKnowledge(node: AgentNode, choice: KnowledgeChoice): AgentNode {
 	const { knowledge, ...rest } = node;
 	if (choice === "auto") return rest;
@@ -61,7 +54,6 @@ function withKnowledge(node: AgentNode, choice: KnowledgeChoice): AgentNode {
 	return { ...rest, knowledge: choice === "always" };
 }
 
-/** An Agent node's output data, tools and knowledge. */
 export function AgentAdvanced({
 	projectId,
 	node,
@@ -82,8 +74,6 @@ export function AgentAdvanced({
 	});
 	const clis = node.clis ?? [];
 	const named = node.connections ?? [];
-	// One list in the file: the CLI tools added under Agents → Tools, and
-	// other programs on this computer.
 	const added = new Set(cliTools.data?.map((tool) => tool.name));
 	const tools = clis.filter((name) => added.has(name));
 	const programs = clis.filter((name) => !added.has(name));

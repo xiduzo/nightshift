@@ -1,8 +1,3 @@
-/**
- * Who answers "Ask why" on the phone: the Explainer's default on the Host,
- * or another of the Host's agents or models for this ask, with an effort.
- * The same choice as the menus beside "Ask why" on the desktop.
- */
 import {
 	type BuiltinStatus,
 	deciderNameSchema,
@@ -10,15 +5,12 @@ import {
 	effortSchema,
 } from "@nightshift/flows";
 
-/** The value of the default in both pickers. */
 export const DEFAULT = "default";
 
 type Option = { value: string; label: string };
 
-/** A profile of the Host: an agent (a harness) or a model (a decider). */
 type ProfileRow = { name: string; harness?: string; decider?: string };
 
-/** What answers by default, in a few words: "opus", "sonnet", "Ollama · gemma". */
 function defaultLabel(status: BuiltinStatus | undefined): string | null {
 	const now = status?.answers;
 	if (!now) return null;
@@ -28,7 +20,6 @@ function defaultLabel(status: BuiltinStatus | undefined): string | null {
 		: [now.decider, now.model].filter(Boolean).join(" · ");
 }
 
-/** The options of "Answers with": the default, then the Host's agents and models. */
 export function answerOptions(
 	status: BuiltinStatus | undefined,
 	profiles: readonly ProfileRow[],
@@ -56,13 +47,11 @@ export function answerOptions(
 	];
 }
 
-/** The options of "Effort": the default, then each effort. */
 export const EFFORT_OPTIONS: Option[] = [
 	{ value: DEFAULT, label: "Default" },
 	...effortSchema.options.map((effort) => ({ value: effort, label: effort })),
 ];
 
-/** Whether the answer works in turns, so an effort counts. A model has none. */
 export function takesEffort(
 	answer: string,
 	status: BuiltinStatus | undefined,
@@ -71,10 +60,6 @@ export function takesEffort(
 	return answer.startsWith("agent:");
 }
 
-/**
- * The fields of the ask for a choice. The default with no effort sends
- * nothing: the Host answers with its own choice in Settings.
- */
 export function askWhyPick(
 	answer: string,
 	effortValue: string,

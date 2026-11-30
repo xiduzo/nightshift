@@ -14,55 +14,15 @@ import {
 	refusalOfCode,
 } from "../contract";
 
-/**
- * How a Link translates every answer of a Host into this computer's
- * words, so that no caller reads the wire's codes. The Host answers about
- * this computer's Device key, not the person's session here, so its codes
- * never pass on as they are (`fromHost`):
- *
- * - UNAUTHORIZED (the Host does not know the key), or a refusal of kind
- *   `signed-out`: `NotPairedError`, a refusal (`conflict`) that says to
- *   pair this computer again. Never a 401: the screen would send the
- *   person to sign in here.
- * - NOT_FOUND, or any 404: the Host runs an older version of Night Shift
- *   and does not know the procedure. `OlderHostError`, with its one
- *   sentence. A refusal comes as BAD_REQUEST with its kind, never as
- *   NOT_FOUND.
- * - HOST_UNREACHABLE: `HostUnreachableError`, the same here. With the
- *   version beside it, `OtherVersionError`: the same, in the words of the
- *   update it waits for (ADR 45).
- * - BAD_REQUEST, FORBIDDEN, CONFLICT: a `Refusal` with the Host's words. A
- *   BAD_REQUEST carries its kind (`refusalDataSchema`). Without one it is
- *   `invalid`: the Host could not read the call.
- * - Any other error of the Host is a failure: an `Error` with the Host's
- *   error as its cause, so the person sees plain words and the details go
- *   to the log.
- * - An error that is not the Host's (the network, this computer) passes
- *   on as it is.
- *
- * `translated` gives a Host's procedures with every answer so, and
- * `hostCall` one call on them within a deadline: `Link.call` and its fake
- * in memory are both made of them.
- */
-
-/**
- * Why a call to a Host fails when the Host no longer knows this
- * computer's Device key: its access there was removed. The person pairs
- * it again, from "Join a Host" in Settings.
- */
 export const NOT_PAIRED =
 	"This computer is no longer paired with the Host of this Space. Choose Join a Host in Settings to pair it again.";
 
-/** How long a call on the Host may take by default before it settles. */
 export const CALL_DEADLINE_MS = 2 * 60_000;
 
-/** What a person reads for a call on the Host that did not settle in time. */
 export const HOST_TOO_SLOW =
 	"The computer that keeps this Space did not answer in time. Try again in a moment.";
 
-/** The Host no longer knows this computer's Device key: a refusal that says to pair this computer again. */
 export class NotPairedError extends Refusal {
-	/** `hostId`: the Host that refused, as it named itself. Null: it named none. */
 	constructor(
 		readonly hostId: string | null,
 		options?: ErrorOptions,
@@ -72,12 +32,10 @@ export class NotPairedError extends Refusal {
 	}
 }
 
-/** A call on the Host `hostId` failed because it no longer knows the key, and it said so itself. */
 export function isNotPaired(error: unknown, hostId: string): boolean {
 	return error instanceof NotPairedError && error.hostId === hostId;
 }
 
-/** The Host that refused the key with `error`, as it named itself. Null: no refusal of the key, or it names no Host. */
 export function refusingHost(error: unknown): string | null {
 	if (!(error instanceof ORPCError)) return null;
 	if (error.code !== "UNAUTHORIZED" && error.code !== "FORBIDDEN") return null;
@@ -85,26 +43,17 @@ export function refusingHost(error: unknown): string | null {
 	return named.success ? named.data.hostId : null;
 }
 
-/** How one call on the Host may end besides its answer. */
 export type CallOptions = {
-	/**
-	 * How long the call may take to settle. Default `CALL_DEADLINE_MS`. A
-	 * call that opens a stream settles when the stream opens, so the
-	 * stream itself has no limit.
-	 */
 	deadlineMs?: number;
-	/** The error when it does not settle in time. Default: a refusal (`unavailable`) with `HOST_TOO_SLOW`. */
 	late?(): Error;
 };
 
-/** The kind of refusal each code of the peer protocol is (`hostContract`). */
 const KIND_OF_CODE: Record<string, RefusalKind> = {
 	BAD_REQUEST: "invalid",
 	FORBIDDEN: "forbidden",
 	CONFLICT: "conflict",
 };
 
-/** The error a person gets on this computer for `error`, the error of a call this computer made to a Host (see above). */
 export function fromHost(error: unknown): unknown {
 	if (!(error instanceof ORPCError)) return error;
 	if (error.code === "HOST_UNREACHABLE") {
@@ -135,16 +84,8 @@ export function fromHost(error: unknown): unknown {
 	return new Error(`The Host answered ${error.code}.`, { cause: error });
 }
 
-/** One procedure of a Host, as a Device calls it. */
 type Procedure = (input: unknown, options?: unknown) => Promise<unknown>;
 
-/**
- * The Host's procedures with every answer in this computer's words
- * (`fromHost`): what a Link hands out. Each procedure is read from
- * `client` at the call, so a Host that changes a procedure later is still
- * called as it is now. A procedure that opens a stream translates the
- * stream's errors too.
- */
 export function translated(client: HostClient): HostClient {
 	const groups = client as unknown as Record<string, Record<string, Procedure>>;
 	return Object.fromEntries(
@@ -166,7 +107,6 @@ export function translated(client: HostClient): HostClient {
 	) as unknown as HostClient;
 }
 
-/** The answer of `call`, or its error in this computer's words. A stream's errors come so too. */
 async function inWords(call: () => Promise<unknown>): Promise<unknown> {
 	let value: unknown;
 	try {
@@ -191,12 +131,6 @@ function isStream(value: unknown): value is AsyncIterable<unknown> {
 	);
 }
 
-/**
- * One call on a Host whose answers are in this computer's words
- * (`translated`), within its deadline (`CallOptions`). The deadline's
- * error wins the race, and only then `signal` aborts: a stream that
- * opened in time runs on.
- */
 export async function hostCall<T>(
 	client: HostClient,
 	use: (client: HostClient, signal: AbortSignal) => Promise<T>,
@@ -206,7 +140,6 @@ export async function hostCall<T>(
 	let timer: Timer | undefined;
 	const deadline = new Promise<never>((_, reject) => {
 		timer = setTimeout(() => {
-			// The error first: the aborted call then rejects too, but too late to win the race.
 			reject(options.late?.() ?? new Refusal("unavailable", HOST_TOO_SLOW));
 			late.abort();
 		}, options.deadlineMs ?? CALL_DEADLINE_MS);

@@ -41,7 +41,6 @@ describe("the counts in words", () => {
 	});
 });
 
-/** The run, failing the test when the output did not parse. */
 function parsed(output: string): TestRun {
 	const run = parseTestRun(output);
 	if (!run) throw new Error("expected a test run");

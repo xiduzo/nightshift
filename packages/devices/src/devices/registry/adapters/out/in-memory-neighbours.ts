@@ -7,21 +7,13 @@ import type {
 	ThisComputer,
 } from "../../application/ports";
 
-/**
- * The in-memory adapters of the ports that another slice or package
- * fills (`@filledBy` in `application/ports.ts`). Test code: production code never
- * imports this file.
- */
-
 type Fact = Parameters<DeviceFacts["log"]>[0];
 
-/** One fact a test logged, and whether rows came with it. */
 export interface LoggedFact {
 	fact: Fact;
 	withRows: boolean;
 }
 
-/** The facts logged, in order: `run` runs the batch of each first, as the engine's one batch does. */
 export function inMemoryDeviceFacts(
 	run: (batch: RowBatch) => Promise<void>,
 ): DeviceFacts & { logged: LoggedFact[] } {
@@ -36,7 +28,6 @@ export function inMemoryDeviceFacts(
 	return twin satisfies DeviceFacts;
 }
 
-/** The event log of a test: the latest presence fact of each Device, and the last count of each Walker. */
 export function inMemoryDeviceHistory() {
 	const presence = new Map<string, string>();
 	const walkerSeqs = new Map<string, number>();
@@ -53,7 +44,6 @@ export function inMemoryDeviceHistory() {
 	return twin satisfies DeviceHistory;
 }
 
-/** The engine's rows of a Device: `note` makes the statement that notes, when it runs, what it named. */
 export function inMemoryEngineDeviceRows(note: (what: string) => RowBatch) {
 	const adopts: Parameters<EngineDeviceRows["adopt"]>[0][] = [];
 	const twin = {
@@ -67,7 +57,6 @@ export function inMemoryEngineDeviceRows(note: (what: string) => RowBatch) {
 	return twin satisfies EngineDeviceRows;
 }
 
-/** The personal Spaces of a test: a Person's is `personal-<id>` once `add` names it. */
 export function inMemoryPersonalSpaces() {
 	const spaces = new Map<string, string>();
 	const twin = {
@@ -80,7 +69,6 @@ export function inMemoryPersonalSpaces() {
 	return twin satisfies PersonalSpaces;
 }
 
-/** A computer as a test says it: a Mac named "studio", outside a container. */
 export function inMemoryThisComputer(
 	facts: {
 		hostName?: string;

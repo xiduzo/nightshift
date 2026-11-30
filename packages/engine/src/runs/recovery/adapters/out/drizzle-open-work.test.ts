@@ -3,10 +3,8 @@ import type { LoggedEvent } from "../../../../log";
 import { type EventSpec, FAR, HERE, recoveryGround } from "../../test-support";
 import { drizzleOpenWork } from "./drizzle-open-work";
 
-/** Where a run is walked: here, on another Device, or moved here and not arrived. */
 type Where = "here" | "elsewhere" | "arriving";
 
-/** A run that started, and its agent step `s1` that started. */
 const STARTED: readonly EventSpec[] = [
 	{
 		type: "RunStarted",
@@ -34,8 +32,6 @@ const make = async () => {
 	return {
 		openWork: drizzleOpenWork(ground.deps),
 		async add(runId: string, events: readonly EventSpec[], where: Where) {
-			// A run moved here and not arrived: its row names this computer,
-			// and its log ends with the move its old Walker wrote.
 			await ground.addRun(runId, events, {
 				walkerId: where === "elsewhere" ? FAR : HERE,
 				writer: where === "here" ? HERE : FAR,

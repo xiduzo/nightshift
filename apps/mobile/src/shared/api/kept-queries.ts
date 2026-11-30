@@ -1,8 +1,3 @@
-/**
- * The reads this phone keeps between starts: what its tabs show first.
- * Not the detail of a run (large, and read when the person opens it),
- * not a stream, not the session, and nothing that may hold a secret.
- */
 export const KEPT_PATHS = [
 	"dashboard.summary",
 	"gates.list",
@@ -15,7 +10,6 @@ export const KEPT_PATHS = [
 
 const KEPT = new Set<string>(KEPT_PATHS);
 
-/** How long a kept read may show at the next start. Older ones are dropped. */
 export const KEPT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 type QueryLike = {
@@ -27,7 +21,6 @@ function typeOf(queryKey: readonly unknown[]): unknown {
 	return (queryKey[1] as { type?: unknown } | undefined)?.type;
 }
 
-/** Whether the phone keeps this query between starts: a read of `KEPT` (plain or in pages) that has its data. */
 export function keptQuery(query: QueryLike): boolean {
 	if (query.state.status !== "success") return false;
 	const [path] = query.queryKey;
@@ -38,11 +31,6 @@ export function keptQuery(query: QueryLike): boolean {
 
 type KeptQuery = { queryKey: readonly unknown[]; state: { data?: unknown } };
 
-/**
- * What the phone writes of the kept reads: a read in pages (the Runs tab)
- * keeps only its first page. The next start shows that page, and the
- * person loads more as before.
- */
 export function firstPageOnly<
 	T extends { clientState: { queries: readonly KeptQuery[] } },
 >(kept: T): T {

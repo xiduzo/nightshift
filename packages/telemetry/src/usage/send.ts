@@ -10,7 +10,6 @@ import { ATTR, SERVICE_NAME } from "../conventions";
 import { hostArch, osType } from "../otlp";
 import type { WaitingEvent } from "./outbox";
 
-/** One request stays under this, leaving room for the OTLP envelope. */
 export const USAGE_MAX_BODY = 200_000;
 
 const EVENT_NAME = "event.name";
@@ -19,15 +18,8 @@ export type UsageTransport = {
 	send(events: WaitingEvent[], installId: string): Promise<void>;
 };
 
-/** The ingest of the Night Shift team. Released builds send here. */
 export const DEFAULT_USAGE_ENDPOINT = "https://ingest.xiduzo.com/nightshift";
 
-/**
- * Where usage goes. A non-empty NIGHTSHIFT_USAGE_ENDPOINT wins. Otherwise a
- * released build (NIGHTSHIFT_VERSION is set) sends to the team ingest, and a
- * run from source (no version) sends nothing. NIGHTSHIFT_USAGE=off and the
- * other locks still stop every send.
- */
 export function usageEndpoint(
 	env: Record<string, string | undefined> = process.env,
 ): string {
@@ -36,16 +28,11 @@ export function usageEndpoint(
 	return env.NIGHTSHIFT_VERSION?.trim() ? DEFAULT_USAGE_ENDPOINT : "";
 }
 
-/** The logs URL. A base without `/v1/logs` gets that path. */
 export function usageLogsUrl(endpoint: string): string {
 	const base = endpoint.trim().replace(/\/+$/, "");
 	return base.endsWith("/v1/logs") ? base : `${base}/v1/logs`;
 }
 
-/**
- * OTLP/HTTP JSON to `endpoint`. The resource is the usage export's only:
- * the install id, never the Device id.
- */
 export function otlpUsageTransport(endpoint: string): UsageTransport {
 	return {
 		async send(events, installId) {
@@ -103,7 +90,6 @@ function attributesOf(
 	return attributes;
 }
 
-/** Groups waiting events so each request's JSON stays under `maxBody`. */
 export function chunkEvents(
 	events: readonly WaitingEvent[],
 	maxBody = USAGE_MAX_BODY,

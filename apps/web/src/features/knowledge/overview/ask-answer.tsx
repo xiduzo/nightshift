@@ -14,11 +14,6 @@ import type { KnowledgeHit } from "@/shared/api";
 import { ErrorAlert } from "@/shared/failure";
 import { SearchHits } from "../search";
 
-/**
- * What Ask found: the files an agent who asks this reads first, or, when it
- * finds nothing, a way to fill the gap: write the answer, or let an agent
- * look for it.
- */
 export function AskAnswer({
 	query,
 	hits,
@@ -29,13 +24,10 @@ export function AskAnswer({
 	finding,
 }: {
 	query: string;
-	/** Undefined while the search runs. */
 	hits: readonly KnowledgeHit[] | undefined;
 	error: Error | null;
 	onOpen: (path: string) => void;
-	/** Unset: the person may not tell. */
 	onTell: (() => void) | undefined;
-	/** Unset: the person may not let an agent look. */
 	onFind: (() => void) | undefined;
 	finding: boolean;
 }) {

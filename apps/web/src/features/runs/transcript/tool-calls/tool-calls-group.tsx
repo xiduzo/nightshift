@@ -15,21 +15,13 @@ import type { ThinkingItem, ToolItem } from "../transcript-items";
 import { Reasoning } from "./reasoning";
 import { ToolCallRow } from "./tool-call-row";
 
-/**
- * Two or more tool calls in a row, as one line that says what they did:
- * "Ran 6 commands · read 3 files". It opens on the calls, one line each.
- * It is open while its last call runs, and stays as you leave it. The
- * thoughts around and between the calls are steps inside it.
- */
 export const ToolCallsGroup = memo(function ToolCallsGroup({
 	items,
 	running,
 	projectRoot,
 }: {
 	items: (ToolItem | ThinkingItem)[];
-	/** The run is still running, so a call without a result is in progress. */
 	running: boolean;
-	/** The project's folder of the run, to show paths relative to it. */
 	projectRoot?: string | undefined;
 }) {
 	const [open, setOpen] = useState<boolean>();

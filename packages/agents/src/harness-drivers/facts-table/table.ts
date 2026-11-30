@@ -1,9 +1,3 @@
-/**
- * The facts of every harness an Agent node can run on, keyed by name, in the
- * order the pickers show them. Each harness gives its own facts in a file of
- * this folder (`claude-code.ts`, `acp.ts`). This table only collects them.
- * Like `facts.ts`, it imports no adapter code and no `node:` module.
- */
 import type { HarnessName } from "../../port";
 import type { HarnessFacts } from "../harness-record";
 import { ACP_FACTS } from "./acp";

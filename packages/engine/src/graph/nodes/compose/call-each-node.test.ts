@@ -41,26 +41,17 @@ import {
 } from "../../../testing/test-support";
 import { DEFAULT_RESUME_PROMPT, type StepShared } from "../../context/context";
 
-/**
- * The Call node with `each` on the compiled graph: one element per super-step,
- * the body as a subgraph per element. The event log, the transcript and
- * the outputs are compared with what the engine writes today for the same
- * situations (call-each.test.ts "Call with each", flows-v2.test.ts).
- */
-
 const RUN_BRANCH = "nightshift/test";
 
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
-	// The run's worktree is checked out on the run's branch, as a real one is.
 	await mustGit(sandbox.repoPath, ["checkout", "-q", "-b", RUN_BRANCH]);
 });
 afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** A Call node with `each`: `extra` fills `each`, except `inputs` and `timeoutMinutes`. */
 const callEach = (
 	id: string,
 	flow: string,
@@ -85,7 +76,6 @@ const json = (items: unknown[]): CallEach["source"] => ({
 	value: JSON.stringify(items),
 });
 
-/** A called flow with the input `item`. */
 const body = (
 	nodes: Flow["nodes"],
 	edges: Flow["edges"] = [],
@@ -96,7 +86,6 @@ const body = (
 		...extra,
 	});
 
-/** Commits a file named after the item, so the worktree is clean for the next item. */
 const commitItem = `echo "{{run.branch}}" > "item-{{item.id}}.txt" && git add -A && git -c user.name=t -c user.email=t@nightshift.invalid -c commit.gpgsign=false commit -q -m "item {{item.id}}"`;
 
 const loopStep = (steps: DerivedStep[], nodeId = "loop"): DerivedStep => {
@@ -192,7 +181,6 @@ describe("the Call node with each", () => {
 		});
 		expect(state.nodes.loop).toEqual(loop.outputs as Record<string, unknown>);
 
-		// The event payloads, as the engine writes them.
 		expect(payloads(logged, "StepStarted")[0]).toMatchObject({
 			nodeId: "loop",
 			nodeType: "call",
@@ -248,7 +236,6 @@ describe("the Call node with each", () => {
 			loop.id,
 		);
 
-		// The stack: item 1's commit sits on top of item 2's.
 		const wt = sandbox.repoPath;
 		expect(await mustGit(wt, ["rev-parse", `${first?.branch}^`])).toBe(
 			await mustGit(wt, ["rev-parse", `${second?.branch}`]),
@@ -256,12 +243,10 @@ describe("the Call node with each", () => {
 		expect(await mustGit(wt, ["rev-parse", `${second?.branch}^`])).toBe(
 			await mustGit(wt, ["rev-parse", RUN_BRANCH]),
 		);
-		// {{run.branch}} reached the body's command.
 		expect(await mustGit(wt, ["show", `${first?.branch}:item-1.txt`])).toBe(
 			first?.branch ?? "",
 		);
 
-		// Body steps run in the scope of their item.
 		const bodySteps = steps.filter((s) => s.scope !== null);
 		expect(bodySteps.map((s) => [s.nodeId, s.scope?.itemId, s.visit])).toEqual([
 			["worker", "2", 1],
@@ -277,7 +262,6 @@ describe("the Call node with each", () => {
 			{ parentStepId: loop.id, itemId: "1" },
 		]);
 
-		// The transcript of the For Each step.
 		const transcript = await readTranscriptFile(loop.transcriptPath);
 		expect(transcript.map((e) => e.event.type)).toEqual([
 			"items-read",
@@ -309,7 +293,6 @@ describe("the Call node with each", () => {
 		expect(transcript.map((e) => e.stepId)).toEqual(
 			transcript.map(() => loop.id),
 		);
-		// Every transcript entry of the run reached the custom stream.
 		expect(events.filter((e) => e.type === "transcript")).toHaveLength(
 			transcript.length +
 				(
@@ -406,7 +389,6 @@ describe("the Call node with each", () => {
 			{ harness: fakeHarness(), flows: { build } },
 		);
 		const { parked, state } = await drive(h, { inputs: {} });
-		// The body's park at "check" never reached the root.
 		expect(parked).toEqual([]);
 		expect(state.ended?.nodeId).toBe("after");
 		const logged = await h.events();
@@ -436,7 +418,6 @@ describe("the Call node with each", () => {
 		expect(steps.find((s) => s.nodeId === "after")?.outputs.log_tail).toContain(
 			"#3 done",
 		);
-		// Item 3 builds on the start: no item before it was done.
 		expect(loop.items[3]?.baseBranch).toBe(RUN_BRANCH);
 		expect(payloads(logged, "ItemEnded")[0]).toEqual({
 			itemId: "1",
@@ -841,12 +822,9 @@ describe("the Call node with each", () => {
 			},
 		]);
 		expect(first.next).toEqual(["loop"]);
-		// The loop committed element 1: the cursor, and only the cursor, is in
-		// the state (the list and the results are in the log).
 		expect(first.state.loops.loop).toEqual({ index: 1 });
 		expect(first.state.visits).toEqual({ loop: 1 });
 		expect(held(first.state)).toBeNull();
-		// The For Each step and element 2 are open.
 		expect(loop.endedAt).toBeNull();
 		expect(loop.items.map((i) => [i.facts.id, i.state, i.open])).toEqual([
 			["1", "done", false],
@@ -897,7 +875,6 @@ describe("the Call node with each", () => {
 			"ItemEnded",
 			"ItemsRead",
 		]);
-		// The loop step was never reopened (it stayed open), nor started twice.
 		expect(
 			deriveSteps(foldRun(logged)).filter((s) => s.nodeType === "call"),
 		).toHaveLength(1);
@@ -911,7 +888,6 @@ describe("the Call node with each", () => {
 		const controller = new AbortController();
 		const harness = fakeHarness((_input: AgentSessionInput, call: number) => {
 			if (call !== 0) return reportingScript("pass");
-			// The person stops the run while element 1's session runs.
 			setTimeout(() => controller.abort(), 50);
 			return { steps: [{ type: "wait", ms: 10_000 }] };
 		});
@@ -953,7 +929,6 @@ describe("the Call node with each", () => {
 			outcome: "stopped",
 			summary: "#1 running\n#2 not started",
 		});
-		// The item no longer runs: it shows failed with why, until a resume.
 		expect(
 			loopStopped.items.map((i) => [i.facts.id, i.state, i.reason, i.endedAt]),
 		).toEqual([
@@ -985,8 +960,6 @@ describe("the Call node with each", () => {
 				by: "person",
 			},
 		});
-		// A stop drops the run's thread: the resume compiles it again, with
-		// the new signal in the body too.
 		const second = await drive(
 			h,
 			new Command({ resume: { kind: "resume" } }),
@@ -1229,8 +1202,6 @@ describe("the Call node with each", () => {
 			]),
 			{ harness, flows: { build } },
 		);
-		// The daemon dies while element 2's second step starts (after its
-		// StepStarted, before its session).
 		const { recorders } = h.ctx;
 		let crashes = 1;
 		h.ctx.recorders = {
@@ -1262,7 +1233,6 @@ describe("the Call node with each", () => {
 		);
 		expect(dead?.endedAt).toBeNull();
 		expect(loop.endedAt).toBeNull();
-		// The root's checkpoint is after element 1: the task for element 2 never committed.
 		const snapshot = await h.graph().getState(h.config);
 		expect(snapshot.next).toEqual(["loop"]);
 		expect(
@@ -1271,8 +1241,6 @@ describe("the Call node with each", () => {
 			index: 1,
 		});
 
-		// Recovery closes the open steps as interrupted; the engine appends
-		// RunResumed and re-runs the thread with invoke(null).
 		const interrupted = (stepId: string) =>
 			h.log.append({
 				type: "StepEnded",
@@ -1301,7 +1269,6 @@ describe("the Call node with each", () => {
 		const { parked, state } = await drive(h, null);
 		expect(parked).toEqual([]);
 		expect(state.ended?.outcome).toBe("done");
-		// "First 2" did not run again: element 2's body went on from its checkpoint.
 		expect(harness.calls.map((c) => c.prompt)).toEqual([
 			"First 1",
 			"Second 1",

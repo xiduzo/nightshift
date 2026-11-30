@@ -15,21 +15,9 @@ import { PermissionsAndroid, Platform } from "react-native";
 import { type RunActivityProps, runActivityProps } from "./glance-props";
 import type { LockScreenPort } from "./lock-screen-port";
 
-/** How long an ended run stays in the notification shade. */
 const ENDED_STAYS_MS = 30 * 60_000;
-/**
- * A notification the app has not updated for this long goes away. Each
- * update starts the time again, so a run the app cannot follow any more
- * (the app was closed) does not stay in the shade for good.
- */
 const UNTOUCHED_STAYS_MS = 60 * 60_000;
 
-/**
- * A followed run as an ongoing notification: its flow, the step that runs
- * now, a progress bar, step x of y and the status. A `'widget'` function
- * runs in its own runtime: it may use only its props, its environment and
- * `@expo/ui` components.
- */
 const layout = (
 	props: RunActivityProps,
 	environment: CustomNotificationEnvironment,
@@ -99,13 +87,11 @@ const layout = (
 
 let factory: CustomNotificationFactory<RunActivityProps> | null = null;
 
-/** The notifications of followed runs, made on first use (not when the app starts). */
 function runNotification(): CustomNotificationFactory<RunActivityProps> {
 	factory ??= createCustomNotification("RunProgress", layout);
 	return factory;
 }
 
-/** Asks for leave to post notifications (Android 13 and later need it). */
 async function allowNotifications(): Promise<boolean> {
 	if (Platform.OS !== "android" || Platform.Version < 33) return true;
 	const permission = PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS;
@@ -116,12 +102,6 @@ async function allowNotifications(): Promise<boolean> {
 	);
 }
 
-/**
- * Android: an ongoing notification per followed run, posted and updated
- * from the app while it runs, with the run id as its key. A tap opens the
- * run. When the run ends, the notification can be swiped away and goes
- * after a while.
- */
 export const lockScreen: LockScreenPort = {
 	available: true,
 	refusedText:

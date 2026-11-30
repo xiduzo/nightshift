@@ -1,13 +1,7 @@
 import type { RunDetail, StepSummary, TranscriptEntry } from "../types";
 
-/**
- * Where one step is: running, waiting for a person at its Gate, failed,
- * stopped (by a person, or when Night Shift stopped), or done (with the
- * outcome it ended on).
- */
 export type StepState = "running" | "waiting" | "failed" | "stopped" | "done";
 
-/** The outcomes of a step that did not finish its work. */
 const STOPPED_OUTCOMES = new Set(["stopped", "interrupted"]);
 
 export function stepState(
@@ -20,12 +14,6 @@ export function stepState(
 		: "done";
 }
 
-/**
- * The steps that run now, the first started first. Parallel branches run
- * several at once; a run without branches has one at most. A step inside a
- * called flow runs with the step that called it: pass the run's own steps
- * to leave it out.
- */
 export function runningSteps<
 	T extends Pick<StepSummary, "startedAt" | "endedAt">,
 >(steps: readonly T[]): T[] {
@@ -34,7 +22,6 @@ export function runningSteps<
 		.sort((a, b) => a.startedAt - b.startedAt);
 }
 
-/** The name of each node of a run, by id: its label, else its id. The run's own flow wins over the flows it calls. */
 export function nodeLabels(
 	run: Pick<RunDetail, "flow" | "calledFlows">,
 ): Map<string, string> {
@@ -45,7 +32,6 @@ export function nodeLabels(
 	return labels;
 }
 
-/** A step by its node's name, with the visit when the run came back to it: "Review (visit 2)". */
 export function stepName(
 	step: Pick<StepSummary, "nodeId" | "visit">,
 	labels: ReadonlyMap<string, string>,
@@ -54,12 +40,6 @@ export function stepName(
 	return step.visit > 1 ? `${name} (visit ${step.visit})` : name;
 }
 
-/**
- * How far a run is through its flow: `at` is how many of the flow's nodes
- * have started (a node the run came back to counts once), `of` is how many
- * nodes the flow has. Only the run's own steps count, not those of a flow
- * it calls. A branch the run does not take leaves `at` below `of`.
- */
 export function stepPosition(
 	steps: readonly Pick<StepSummary, "nodeId" | "scope">[],
 	flow: Pick<RunDetail["flow"], "nodes">,
@@ -72,17 +52,10 @@ export function stepPosition(
 	return { at: started.size, of: nodes.size };
 }
 
-/** The latest message of an agent in one step, as it streams in. */
 export type AgentMessage = { id: string; text: string };
 
-/** The latest agent message per step id. */
 export type AgentMessages = ReadonlyMap<string, AgentMessage>;
 
-/**
- * Lays transcript entries over the latest agent message of each step. A
- * text delta of the same message adds to it; a new message or an agent's
- * report takes its place. Returns the same map when nothing changed.
- */
 export function applyAgentMessages(
 	messages: AgentMessages,
 	entries: readonly TranscriptEntry[],
@@ -94,7 +67,6 @@ export function applyAgentMessages(
 		next.set(stepId, message);
 	};
 	for (const { stepId, seq, event } of entries) {
-		// A subagent's text is not the step's message.
 		if (event.type === "text" && !event.parentToolCallId) {
 			const known = read(stepId);
 			write(
@@ -110,11 +82,6 @@ export function applyAgentMessages(
 	return next ?? messages;
 }
 
-/**
- * A short plain-text preview of Markdown: no heading marks, emphasis,
- * code fences or link targets, list items as bullets, at most `max`
- * characters. For a place too small to render the Markdown itself.
- */
 export function markdownPreview(markdown: string, max = 280): string {
 	const lines = markdown
 		.replace(/\r\n?/g, "\n")

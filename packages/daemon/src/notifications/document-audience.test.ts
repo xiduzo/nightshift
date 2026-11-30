@@ -7,12 +7,6 @@ import {
 import { createSandbox, type Sandbox } from "@nightshift/engine/testing";
 import { documentAudience } from "./document-audience";
 
-/**
- * Who hears of a stored synced document, by its kind: the owner for a
- * Device document, the people of the Space for the others, over the
- * Replica's own documents.
- */
-
 let sandbox: Sandbox;
 let documents: SyncedDocuments;
 beforeEach(async () => {

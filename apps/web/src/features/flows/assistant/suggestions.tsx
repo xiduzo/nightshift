@@ -1,13 +1,6 @@
 import { Button } from "@nightshift/ui/components/button";
 import { cn } from "@nightshift/ui/lib/utils";
 
-/**
- * Messages to send with one click, in a row that scrolls sideways (the AI
- * Elements Suggestion). It sits above a Prompt Input. `wrap` puts them on
- * more rows instead, for a narrow place such as a popover, where a chip cut
- * off at the edge looks broken. A label too long for the width is truncated
- * there, and shows in full on hover.
- */
 export function Suggestions({
 	items,
 	disabled = false,

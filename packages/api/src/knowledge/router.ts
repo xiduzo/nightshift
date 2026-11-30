@@ -6,17 +6,6 @@ import { knowledgeQuestions } from "./questions";
 import { knowledgeSearch } from "./search";
 import { knowledgeSources } from "./sources";
 
-/**
- * A project's knowledge belongs to its Space (ADR 4): every Member of the
- * Space reads it, on any of its Devices and on its Host. A browser changes
- * it only through flows (the syncs) and the review of learnings. Each
- * procedure keyed by a project checks it is the Space's first
- * (`projectProcedure`).
- *
- * The procedures are in the file of what they are about. This table gives
- * each one its name on the wire (`knowledge.get`). The OpenAPI document
- * and the router's type list the procedures in the order of the table.
- */
 export const knowledge = {
 	get: knowledgeOverview.get,
 	review: knowledgeOverview.review,

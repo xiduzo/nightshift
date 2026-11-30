@@ -14,27 +14,15 @@ export type StartScheduledRunPorts = {
 	projects: Pick<Projects, "find">;
 	keeper: SpaceKeeper;
 	facts: Pick<ReturnType<typeof wireWalk>["facts"], "walkerId">;
-	/** The start this computer walks (`startRunHere`). */
 	here: ReturnType<typeof startRunHere>;
-	/** The start the Host that keeps the Space walks (`startRunOnHost`). */
 	onHost: ReturnType<typeof startRunOnHost>;
 };
 
-/** A schedule's or a webhook's start: what it starts, and the schedule that started it. */
 export type StartScheduledRun = {
 	input: StartRunInput;
 	trigger: RunTrigger;
 };
 
-/**
- * A schedule's or a webhook's start, also Run now: for the schedule's
- * Person, else this computer's owner. It always runs on the Replica that
- * keeps the Space: its Host, or this computer in a Space without one
- * (ADR 15). It does not move to another Device. A Host without a copy of
- * the project refuses it in the words of a schedule
- * (`SCHEDULE_PROJECT_MISSING`). Only Night Shift starts it: no role
- * applies.
- */
 export const startScheduledRun =
 	(ports: StartScheduledRunPorts) =>
 	async (request: StartScheduledRun): Promise<RunSummary> => {
@@ -44,7 +32,6 @@ export const startScheduledRun =
 			(await ports.keeper.hostOf(spaceId)) ?? (await ports.facts.walkerId());
 		const input = { ...request.input, deviceId };
 		try {
-			// The Host's start knows no trigger: refuse here what it cannot.
 			refuseTestStart(input, trigger);
 			const byHost =
 				(await ports.keeper.hostedElsewhere(spaceId)) &&

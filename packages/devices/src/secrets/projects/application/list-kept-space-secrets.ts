@@ -15,16 +15,8 @@ export type ListKeptSpaceSecretsPorts = {
 	members: Pick<Members, "names">;
 };
 
-/** The Space. */
 export type ListKeptSpaceSecrets = { spaceId: string };
 
-/**
- * Lists the names of a Space's secrets this Host keeps (ADR 18), with who
- * set each and when, never a value. It keeps the Space, and the Caller's
- * Person is a Member there.
- *
- * A paired Device asks: the use case takes the Caller.
- */
 export const listKeptSpaceSecrets =
 	(ports: ListKeptSpaceSecretsPorts) =>
 	async (

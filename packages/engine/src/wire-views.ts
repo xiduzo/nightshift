@@ -6,18 +6,6 @@ import type { RunBus, RunHistory, RunLog } from "./log";
 import type { Peers } from "./peers";
 import { wireViews } from "./runs";
 
-/**
- * The views block of the engine's composition (`wire.ts`): what people
- * see of the runs (`runs/views/`). Lane R2 of the hexagon series owns
- * this file.
- *
- * It gives `reads`, `forSpace`, `cases` and `runs`. The other blocks
- * read `listRuns` (start, cleanup) and `runStatus` (schedules, cleanup)
- * of `reads`, and the gates block reads its Gates there. The Space view
- * takes `forSpace`: the use cases. The engine calls `readRunHere` and
- * `readRunTrace` of `cases`. `runs` holds the reads of `Engine.runs`:
- * each opens the run for the actor and finds its Space.
- */
 export function wireEngineViews(deps: {
 	db: Database;
 	log: RunLog;
@@ -26,7 +14,6 @@ export function wireEngineViews(deps: {
 	peers: Pick<Peers, "pathsFor" | "runs">;
 	history: Pick<RunHistory, "ownTranscript">;
 	access: Pick<Access, "openRun" | "openSpace">;
-	/** The engine's lifetime: a read or a watch ends with it. */
 	signal: AbortSignal;
 	memberName: (spaceId: string, personId: string) => Promise<string | null>;
 }) {
@@ -36,8 +23,6 @@ export function wireEngineViews(deps: {
 		log: deps.log,
 		bus: deps.bus,
 		deviceId: deps.device.id,
-		// Any harness, added or not: an old run's session stays takeable.
-		// A custom agent has no take-over command.
 		harnessOf: (name) =>
 			isCustomHarness(name) ? undefined : harnessFacts(name),
 		walkers: peers.runs.walkers,
@@ -47,9 +32,7 @@ export function wireEngineViews(deps: {
 		memberName: deps.memberName,
 		pathsFor: peers.pathsFor,
 	};
-	/** Each read opens the run, or the Space, for its actor. */
 	const cases = wireViews({ ...stands, access: deps.access });
-	/** A disposed engine publishes nothing more: a read or a watch ends with it. */
 	const untilDisposed = <T extends { signal: AbortSignal }>(request: T): T => ({
 		...request,
 		signal: AbortSignal.any([request.signal, signal]),
@@ -58,7 +41,6 @@ export function wireEngineViews(deps: {
 	return {
 		reads: cases.reads,
 		cases,
-		/** The views group of the Space view (`createSpaces`). */
 		forSpace: { views: cases },
 		runs: {
 			list: cases.listRuns,

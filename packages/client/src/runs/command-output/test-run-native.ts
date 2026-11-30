@@ -1,9 +1,3 @@
-/**
- * The test runners of compiled languages: `go test` (with and without `-v`)
- * and `cargo test`. Go prints no counts, so its summary adds up the tests it
- * lists; cargo prints a result line per test target.
- */
-
 import { durationMs } from "./plain-lines";
 import {
 	dedent,
@@ -13,8 +7,6 @@ import {
 	type TestRun,
 	type TestStatus,
 } from "./test-run-builder";
-
-// go test -------------------------------------------------------------------
 
 const GO_RESULT = /^(\s*)--- (PASS|FAIL|SKIP): (\S+) \((\d+(?:\.\d+)?)s\)/;
 const GO_EVENT = /^=== (?:RUN|CONT|NAME|PAUSE)\s+(\S+)/;
@@ -32,13 +24,10 @@ export function parseGo(lines: string[]): TestRun | null {
 	if (!lines.some((line) => GO_SIGNS.some((sign) => sign.test(line))))
 		return null;
 	const run = new RunBuilder();
-	/** Tests of the package whose result line has not come yet. */
 	let waiting: TestCase[] = [];
-	/** What each running test printed, for `-v`, where output comes before the result. */
 	const printed = new Map<string, string[]>();
 	let current: string | undefined;
 	let after: { test: TestCase; indent: number; lines: string[] } | undefined;
-	/** Tests that started and have no result yet. */
 	const running = new Set<string>();
 	let packages = 0;
 
@@ -119,22 +108,18 @@ export function parseGo(lines: string[]): TestRun | null {
 	return run.finish("go");
 }
 
-/** A test with subtests is their sum: list the subtests only. */
 function withoutParents(tests: TestCase[]): TestCase[] {
 	return tests.filter(
 		(test) => !tests.some((other) => other.name.startsWith(`${test.name}/`)),
 	);
 }
 
-/** What a failed Go test printed: its log lines, or a panic and its goroutine trace. */
 function goError(lines: string[]) {
 	const body = dedent(lines);
 	const at = body.findIndex((line) => /^goroutine \d+ \[/.test(line));
 	if (at < 0) return errorOf(body);
 	return errorOf(body.slice(0, at), body.slice(at));
 }
-
-// cargo test ----------------------------------------------------------------
 
 const CARGO_RUNNING = /^\s*Running (?:unittests )?(\S+)(?: \(.+\))?\s*$/;
 const CARGO_DOCTESTS = /^\s*Doc-tests (\S+)\s*$/;

@@ -1,5 +1,3 @@
-/** The Shape family: Value, Convert and Since last run. */
-
 export {
 	CONVERT_FORMAT_LABEL,
 	CONVERT_PAIRS,

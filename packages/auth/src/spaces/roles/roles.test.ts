@@ -9,15 +9,6 @@ import {
 import { ac, roles } from "../../auth";
 import { type Permissions, ROLE_PERMISSIONS, roleAllows, statements } from ".";
 
-/**
- * The pure role table and `roleAllows` answer as Better Auth's access
- * control (better-auth 1.7.25) does: the table holds the roles as they
- * were built from the organization plugin's own (`ownerAc`, `adminAc`,
- * `memberAc`), and `roleAllows` decides as `authorize` does over every
- * role and every request below.
- */
-
-/** The roles as Night Shift built them on Better Auth before the table. */
 const reference = (() => {
 	const referenceAc = createAccessControl({
 		...defaultStatements,
@@ -69,7 +60,6 @@ const reference = (() => {
 	};
 })();
 
-/** Better Auth's answer: a member row may hold more roles, comma separated. */
 function referenceAllows(role: string, permissions: Permissions): boolean {
 	return role.split(",").some((name) => {
 		const known = Object.hasOwn(reference.roles, name.trim())
@@ -94,7 +84,6 @@ const ROLES = [
 	"Owner",
 ];
 
-/** Every single action, every statement whole, and the edge cases. */
 const REQUESTS: Permissions[] = [
 	...Object.entries(statements).flatMap(([statement, actions]) => [
 		...actions.map((action) => ({ [statement]: [action] }) as Permissions),

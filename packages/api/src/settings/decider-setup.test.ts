@@ -9,19 +9,12 @@ import { onOutputMismatch } from "../output";
 import { appRouter } from "../router";
 import { accessAs, testContext } from "../testing";
 
-/**
- * The decider setup routes over the engine's own setup, with an Ollama
- * that is not here and stores in memory. Nothing installs or downloads:
- * the spawn throws, and the refusals come before it.
- */
-
 const OWNER = "ada";
 const SPACE = "space-1";
 const KEY = "TYPESAFE_API_KEY";
 
 type SetupDeps = Parameters<typeof wireAgents>[0];
 
-/** A settings view with `decisionDecider` saved or not. */
 function settingsView(saved: string | null) {
 	const values = {
 		decisionDecider: saved ?? "typesafe",
@@ -38,7 +31,6 @@ function settingsView(saved: string | null) {
 	};
 }
 
-/** Stores in memory: the secrets, the profiles and the settings a setup touches. */
 function memoryStores() {
 	const secrets = new Map<string, string>();
 	const profiles: { id: string; name: string; decider: string }[] = [];

@@ -15,11 +15,6 @@ import {
 } from "../../../testing/graph";
 import { createSandbox, type Sandbox } from "../../../testing/test-support";
 
-/**
- * An Agent and a Call that climb a cascade (ADR 6), on the compiled graph
- * with a fake harness, a real run log and checkpoint saver.
- */
-
 const at = { x: 0, y: 0 };
 
 let sandbox: Sandbox;
@@ -30,7 +25,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** Sonnet twice, resuming its session, then Opus; the check holds only on Opus. */
 function worker(extra: Partial<AgentNode> = {}): AgentNode {
 	const {
 		harness: _h,
@@ -77,14 +71,12 @@ describe("an Agent climbs its cascade", () => {
 		const [first, second, third] = harness.calls;
 		expect(first?.prompt).toBe("Make the tests pass.");
 		expect(first?.resumeSessionId).toBeUndefined();
-		// Within the tier the session goes on, told what failed.
 		expect(second?.resumeSessionId).toBe("fake-session-1");
 		expect(second?.prompt).toContain(
 			"The try before this one (tier sonnet, try 1) did not finish the task. It ended fail.",
 		);
 		expect(second?.prompt).toContain("checked on sonnet");
 		expect(second?.prompt).not.toContain("Make the tests pass.");
-		// A new tier starts a new session, with the task and the failure.
 		expect(third?.resumeSessionId).toBeUndefined();
 		expect(third?.prompt).toStartWith(
 			"Make the tests pass.\n\nThe try before this one (tier sonnet, try 2)",
@@ -97,7 +89,6 @@ describe("an Agent climbs its cascade", () => {
 			[2, "fail"],
 			[3, "pass"],
 		]);
-		// Each try names its rung: two tries on the first tier, then the last.
 		expect(steps.map((step) => step.rung)).toEqual([
 			{ by: "agent", tier: 0 },
 			{ by: "agent", tier: 0 },
@@ -182,7 +173,6 @@ describe("an Agent climbs its cascade", () => {
 			"try-again",
 			"pass",
 		]);
-		// The try after try-again is the last tier's again: the person tier follows it.
 		expect(steps.map((step) => step.rung)).toEqual([
 			{ by: "agent", tier: 0 },
 			{ by: "agent", tier: 1 },
@@ -254,7 +244,6 @@ describe("the scores in an Agent's data", () => {
 		).toEqual([
 			[steps[1]?.id as string, { score: "leads", value: 3, label: null }],
 		]);
-		// The name Night Shift keeps for itself warns, on the try that lands only.
 		expect(
 			payloads(logged, "RunWarned").filter((w) => w.kind === "score"),
 		).toEqual([
@@ -312,7 +301,6 @@ describe("a Call climbs its cascade", () => {
 			{ by: "flow", tier: 0 },
 			{ by: "flow", tier: 1, last: true },
 		]);
-		// The steps of the called flows are on no ladder: a Command each.
 		const work = deriveSteps(foldRun(await h.events())).filter(
 			(step) => step.nodeId === "work",
 		);

@@ -1,13 +1,7 @@
-/**
- * What Ollama needs of this computer's settings and secrets, as ports.
- * The settings capability fills them in the engine wire.
- */
-
 export type OllamaSettingsPort = {
 	current(): {
 		embeddingModel: string;
 		ollama: string;
-		/** This computer is a Host: Night Shift may start Ollama by itself. */
 		host: boolean;
 	};
 	view(): {

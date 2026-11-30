@@ -1,20 +1,8 @@
 import type { FlowInput } from "../../flow";
 import { FEED_ITEM_SHAPE } from "../../shapes";
 
-/** The items of a feed, as the Convert node gives them. */
 const FEED_ITEMS = { type: "array", items: FEED_ITEM_SHAPE };
 
-/**
- * `kit:feeds/read`: the items of an RSS, Atom or JSON feed that are new
- * since the last run. Three nodes with no shell and no CLI do the work: a
- * Web request reads the feed, a Convert reads it into items, and a Since
- * last run keeps the ones it never saw. Its memory is per feed (`scope`).
- *
- * The Since last run counts every item new on its first run. The input
- * `first_run` (default `same`) then decides: `same` only remembers them,
- * `new` gives them. A Branch makes that choice, so the kit keeps one
- * memory whatever the input says.
- */
 export const feedsReadKit: FlowInput = {
 	version: 9,
 	description:

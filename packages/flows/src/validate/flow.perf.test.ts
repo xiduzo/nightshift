@@ -5,12 +5,6 @@ import { moveNodes } from "../flows/graph/graph";
 import { commandNode } from "../nodes/do/command";
 import { validateFlow } from "./flow";
 
-/**
- * Scale of a flow check and of moving many nodes. Four times the nodes
- * stays under eight times the cost. The check reads each edge a constant
- * number of times, and a move copies the flow once.
- */
-
 function chain(count: number): Flow {
 	const nodes = [];
 	const edges = [];
@@ -47,7 +41,6 @@ function chain(count: number): Flow {
 	};
 }
 
-/** One node, then `count` edges that run at once, one node each. */
 function star(count: number): Flow {
 	const nodes = [commandNode("hub", { x: 0, y: 0 })];
 	const edges = [];
@@ -70,10 +63,6 @@ function star(count: number): Flow {
 	};
 }
 
-/**
- * The time this thread worked so far, in ms. The time that the machine
- * gives to other work does not count, so a busy machine does not change it.
- */
 function workedMs(): number {
 	const { user, system } = process.threadCpuUsage();
 	return (user + system) / 1_000;
@@ -85,14 +74,8 @@ function cost(run: () => void, times: number): number {
 	return workedMs() - started;
 }
 
-/** A measurement of `small` below this many ms is too small to mean something. */
 const FLOOR_MS = 8;
 
-/**
- * The lowest of five rounds of `calls` calls of `small` and of `large`,
- * measured in turns. A disturbance only adds to a measurement, so the
- * lowest one is the nearest to the cost.
- */
 function lowest(
 	small: () => void,
 	large: () => void,
@@ -107,11 +90,6 @@ function lowest(
 	return { smallMs, largeMs };
 }
 
-/**
- * What the same number of calls of `small` and of `large` cost. It starts
- * at `times` calls and doubles them until `small` costs twice the floor. A
- * fast machine does more calls, so the measurement always means something.
- */
 function costs(
 	small: () => void,
 	large: () => void,
@@ -128,10 +106,6 @@ function costs(
 	return measured;
 }
 
-/**
- * `large` did `factor` times the work. Twice a linear step is the line.
- * A cost that reads the list once per node lands past it.
- */
 function expectLinear(
 	{ smallMs, largeMs }: { smallMs: number; largeMs: number },
 	factor: number,

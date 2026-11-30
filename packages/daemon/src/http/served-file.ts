@@ -1,11 +1,3 @@
-/**
- * A file that a run wrote, served inline, so an image or a video shows in
- * the page, with `?download` as an attachment. A `Range` request gets that
- * part only: Safari plays a video only through ranges.
- *
- * The file is whatever the run made, so it never runs as a page of this
- * origin: a sandbox without scripts, and no content sniffing.
- */
 export function servedFile(
 	request: Request,
 	file: Blob,
@@ -38,10 +30,6 @@ export function servedFile(
 	return new Response(file, { headers });
 }
 
-/**
- * One `bytes=` range of a file of `size` bytes, both ends inclusive. Null
- * for no header or one this does not serve (several ranges): the whole file.
- */
 export function parseRange(
 	header: string | null,
 	size: number,

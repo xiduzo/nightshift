@@ -2,14 +2,12 @@ import { describeCron, type Schedule } from "@nightshift/flows";
 
 import { dayStart, formatWeekday, now } from "../time";
 
-/** What a schedule starts, for its name: its flow, else its signal. */
 export function scheduleName(
 	schedule: Pick<Schedule, "id" | "flow" | "signal">,
 ): string {
 	return schedule.flow ?? schedule.signal?.name ?? schedule.id;
 }
 
-/** When it starts, in words: its cron line, or a webhook. */
 export function scheduleWhen(
 	schedule: Pick<Schedule, "cron" | "webhook">,
 ): string {
@@ -21,7 +19,6 @@ export function scheduleWhen(
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** "yesterday", "today", "tomorrow", or the weekday, for a moment in the days around `now`, on this clock. */
 export function dayWord(epochMs: number, at = now()): string {
 	const days = Math.round((dayStart(epochMs) - dayStart(at)) / DAY_MS);
 	if (days === -1) return "yesterday";

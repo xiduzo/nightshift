@@ -1,8 +1,3 @@
-/**
- * A flow as text for a prompt: as JSON and in a few lines, what a template
- * in a node can read, who reads a node's data, and the retry after an
- * invalid suggestion.
- */
 import {
 	type Flow,
 	type FlowNode,
@@ -12,12 +7,6 @@ import {
 	templateScope,
 } from "@nightshift/flows";
 
-/**
- * The flow as JSON for the agent. `canvas: false` leaves out what only the
- * canvas needs (positions, Sections): for a prompt about one field. A tool
- * that hands the agent a flow to change keeps them, else the agent's
- * proposal drops the person's Sections and layout.
- */
 export function flowJson(
 	flow: Flow | FlowNode,
 	{ canvas = true }: { canvas?: boolean } = {},
@@ -39,7 +28,6 @@ function fieldLine(field: TemplateField): string {
 	return `- \`{{${field.ref}}}\`${notes.length > 0 ? `: ${notes.join(". ")}` : ""}`;
 }
 
-/** Every reference a template in this flow may use, as a Markdown list. */
 export function scopeList(flow: Flow, nodeId: string): string {
 	const scope = templateScope(flow);
 	const lines: string[] = [];
@@ -71,10 +59,6 @@ export function scopeList(flow: Flow, nodeId: string): string {
 	return lines.join("\n");
 }
 
-/**
- * The nodes that read what `matches` picks in the texts they use
- * (`flowReads`), each once, in the order of the flow.
- */
 export function nodesReading(
 	flow: Flow,
 	matches: (read: FlowRead) => boolean,
@@ -87,14 +71,6 @@ export function nodesReading(
 	return ids;
 }
 
-/**
- * The keys of `nodeId`'s `data` (or another output `field`, such as a
- * Web request's `body`) that the rest of the flow reads (`flowReads`): in
- * templates (`{{plan.data.tasks}}`), rules and expressions
- * (`plan.data.ok`), the flow's outputs, the initial values of its
- * variables, and the node's own variable writes. Each key with who reads
- * it.
- */
 export function dataReaders(
 	flow: Flow,
 	nodeId: string,
@@ -118,7 +94,6 @@ export function dataReaders(
 		} else if (reader.node !== nodeId) {
 			add(key, `node \`${reader.node}\``);
 		} else if (self) {
-			// Its own writes read its data too.
 			own.push(key);
 		}
 	}
@@ -126,7 +101,6 @@ export function dataReaders(
 	return [...found].map(([key, readers]) => ({ key, readers: [...readers] }));
 }
 
-/** The follow-up when the answer does not pass the checks. */
 export function retryPrompt(problems: readonly string[]): string {
 	return [
 		"Your suggestion does not pass the checks:",
@@ -136,7 +110,6 @@ export function retryPrompt(problems: readonly string[]): string {
 	].join("\n");
 }
 
-/** The draft in a few lines: its steps, inputs and outputs. */
 export function draftSummary(flow: Flow): string {
 	const lines = [
 		flow.description ? `Description: ${flow.description}` : "",

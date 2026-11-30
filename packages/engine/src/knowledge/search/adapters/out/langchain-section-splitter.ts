@@ -10,19 +10,6 @@ import {
 	type SectionMetadata,
 } from "../../domain/sections";
 
-/**
- * `SectionSplitter` over LangChain's `RecursiveCharacterTextSplitter`.
- * Markdown is cut at its headings first (`## `, then `### ` and lower), then
- * at code fences, paragraphs and lines. Other text is cut at paragraphs and
- * lines. LangChain.js has no `MarkdownHeaderTextSplitter`, so the headings of
- * a section come from the line where it starts (`placedSection`).
- *
- * 1 200 characters with 150 of overlap: the vectors spike
- * (`docs/research/knowledge-vectors.md` §2.1) found fewer, larger sections
- * index two times faster and find more than sections of 600.
- * `wireSearch` builds it.
- */
-
 const CHUNK_SIZE = 1200;
 const CHUNK_OVERLAP = 150;
 
@@ -37,7 +24,6 @@ const textSplitter = new RecursiveCharacterTextSplitter({
 
 export function langchainSectionSplitter(): SectionSplitter {
 	return {
-		/** The sections as LangChain documents, each section on one page. */
 		async split(path, content) {
 			const pages = pagesOf(content);
 			if (pages.length === 0) return [new Document(emptySection(path))];

@@ -2,22 +2,14 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { RunRow } from "../../../../log";
 import type { Starters } from "../../application/ports";
 
-/** One adapter of `Starters` to test, over the Persons and the runs of one Replica. */
 export type StartersUnderTest = {
 	starters: Starters;
-	/** What this computer calls itself. */
 	selfName: string;
-	/** A Person of this Replica, with their name and email. */
 	person(id: string, name: string, email: string): Promise<void>;
-	/** A run this computer started and walks, for the Person: its row. */
 	started(runId: string, personId: string): Promise<RunRow>;
 	close(): Promise<void>;
 };
 
-/**
- * What every adapter of `Starters` does. `starters.contract.test.ts` runs
- * it on the in-memory adapter and on the one over the read model.
- */
 export function startersContract(
 	name: string,
 	make: () => Promise<StartersUnderTest>,

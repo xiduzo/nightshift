@@ -1,8 +1,3 @@
-/**
- * Each rule of scripts/check-budgets.ts, on small workspaces written to a
- * temporary folder. A rule is proven by one tree that breaks it and one
- * that keeps it. The last test runs the check on this repository.
- */
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -33,10 +28,8 @@ const PKG = "packages/demo";
 const APP = "apps/demo";
 const NO_DEBT: Lists = { size: "", folder: "", barrel: "", peerPorts: "" };
 
-/** A file of `count` lines, as `wc -l` counts them. */
 const lines = (count: number) => "// a line\n".repeat(count);
 
-/** A barrel that exports `count` values of `./names`, and that file. */
 function barrelOf(count: number): Record<string, string> {
 	const names = Array.from({ length: count }, (_, i) => `name${i}`);
 	return {
@@ -45,13 +38,11 @@ function barrelOf(count: number): Record<string, string> {
 	};
 }
 
-/** `files` with `prefix` before each path. */
 const under = (prefix: string, files: Record<string, string>) =>
 	Object.fromEntries(
 		Object.entries(files).map(([path, text]) => [`${prefix}/${path}`, text]),
 	);
 
-/** Writes `files` (path from the root → source) to a new root. */
 function tree(files: Record<string, string>): string {
 	const root = mkdtempSync(join(tmpdir(), "check-budgets-"));
 	roots.push(root);
@@ -65,7 +56,6 @@ function tree(files: Record<string, string>): string {
 	return root;
 }
 
-/** The problems of every scope of a new root with `files`. */
 function check(
 	files: Record<string, string>,
 	lists: Partial<Lists> = {},
@@ -143,7 +133,6 @@ describe("file size", () => {
 		const count = (text: string) => linesOf(new TextEncoder().encode(text));
 		expect(count("")).toBe(0);
 		expect(count("a\nb\n")).toBe(2);
-		// A last line without a newline does not count.
 		expect(count("a\nb")).toBe(1);
 		expect(count("a\r\nb\r\n")).toBe(2);
 	});
@@ -429,8 +418,6 @@ describe("the debt lists", () => {
 			size: "packages/demo/src/runs/run.ts 700\napps/demo/src/features/gone.tsx 700\npackages/ghost/src/run.ts 700\n",
 			peerPorts: "apps/demo features/flows features/runs\n",
 		};
-		// The app has an unlisted long file and two stale lines: not this run's.
-		// A line of no workspace at all is a problem in every run.
 		expect(checkBudgets(root, [PKG], lists, { peerPorts: {} })).toEqual([
 			"scripts/size-debt.txt: packages/ghost/src/run.ts is not a source file (file size). Remove its line.",
 		]);
@@ -496,7 +483,6 @@ describe("the command", () => {
 		};
 		expect(checkBudgets(root, scopesOf(root), lists)).toEqual([]);
 		for (const list of ["size", "folder", "barrel", "peerPorts"] as const) {
-			// A list whose debt is all paid has no line to leave out.
 			const debt = lists[list]
 				.split("\n")
 				.some((line) => line.trim() !== "" && !line.startsWith("#"));

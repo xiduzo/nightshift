@@ -42,7 +42,6 @@ import {
 } from "./close-notes-words";
 import type { LearningKeep } from "./learning-words";
 
-/** The notes close to one note, so a person can compare them. */
 function CloseNotes({
 	notes,
 	onShow,
@@ -76,7 +75,6 @@ function CloseNotes({
 	);
 }
 
-/** The note you kept that a note changes, under a Badge that says how. */
 function KeptNote({ badge, text }: { badge: string; text: string }) {
 	return (
 		<Item size="xs" variant="muted" className="mb-2">
@@ -92,7 +90,6 @@ function KeptNote({ badge, text }: { badge: string; text: string }) {
 	);
 }
 
-/** One note of the learning: what it changes, its text, and where it applies. */
 function NoteLine({
 	note,
 	ask,
@@ -103,7 +100,6 @@ function NoteLine({
 	note: string;
 	ask: NoteAsk;
 	scope: NoteScope;
-	/** The place the person chose for every note, or null. */
 	chosen: NoteScope | null;
 	scopeFlows: ScopeFlows;
 }) {
@@ -140,11 +136,6 @@ function NoteLine({
 	);
 }
 
-/**
- * One step's learnings on the Review page: each note with what keeping it
- * does and where it applies, then Keep and Delete for all of them. Keep
- * names the change when one note replaces or retires a note you kept.
- */
 export function LearningCard({
 	task,
 	review,
@@ -161,7 +152,6 @@ export function LearningCard({
 	task: Extract<ReviewTask, { kind: "learning" }>;
 	review: Review;
 	keep: LearningKeep;
-	/** The place the person chose for every note, or null: each note where it was proposed for. */
 	chosen: NoteScope | null;
 	onChoose: (scope: NoteScope | null) => void;
 	scopeFlows: ScopeFlows;
@@ -203,7 +193,6 @@ export function LearningCard({
 				) : (
 					<ul className="flex list-disc flex-col gap-3 pl-5 text-lg leading-snug">
 						{learning.notes.map((note, index) => (
-							// The notes keep their order, and the same note may come twice.
 							<li key={index}>
 								<NoteLine
 									note={note}

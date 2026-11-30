@@ -9,15 +9,8 @@ import { markNotTopic } from "./application/mark-not-topic";
 import type { AskedQuestions } from "./application/ports";
 import { createMapMemo } from "./domain/memo";
 
-/**
- * The wiring of knowledge/map: the one place that builds its real adapters
- * and binds each use case to its ports.
- */
-
-/** What the knowledge gives knowledge/map: the ports another part fills, and what the real adapter stands on. */
 export type MapDeps = {
 	access: Pick<Access, "openSpace">;
-	/** The knowledge folders on this computer (`files`). */
 	folders: {
 		folder(projectId: string): string;
 		ensure(projectId: string): Promise<string>;
@@ -27,15 +20,11 @@ export type MapDeps = {
 	learnings: Pick<Learnings, "waiting">;
 	asked: AskedQuestions;
 	holds: Pick<KnowledgeReconciler, "startStep">;
-	/** The clock. Default `now`. */
 	now?: () => number;
 };
 
-/** The Map of the projects on this computer, bound to its ports. */
 export type KnowledgeMaps = {
-	/** The Map of a project's knowledge (`drawMap`). */
 	map: ReturnType<typeof drawMap>;
-	/** Marks a word as not a topic, or puts it back (`markNotTopic`). Returns the list. */
 	markNotTopic: ReturnType<typeof markNotTopic>;
 };
 

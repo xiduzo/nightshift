@@ -18,10 +18,7 @@ import { PageHeading, PageSection, SiteHeader } from "@/shared/page";
 import { accountQueries } from "./queries";
 import { TwoFactorSection } from "./two-factor-section";
 
-/** You, and how you sign in: your email, two-factor sign-in, signing out. */
 export function AccountPage() {
-	// Not the session hook: it empties while it reloads, which would close
-	// a dialog in the middle of the two-factor setup.
 	const status = useQuery(accountQueries.status());
 	const user = status.data?.person;
 

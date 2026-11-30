@@ -27,7 +27,6 @@ import { useId, useState } from "react";
 
 import { authClient } from "@/shared/api";
 
-/** Email, password, and GitHub. A second factor follows the password. */
 export function LoginPage({ githubFailed }: { githubFailed: boolean }) {
 	const router = useRouter();
 	const id = useId();
@@ -208,7 +207,6 @@ function CodeForm({
 	);
 }
 
-/** Turns on a second factor for the signed-in person. */
 export function SecondFactor() {
 	const id = useId();
 	const [password, setPassword] = useState("");

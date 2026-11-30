@@ -13,22 +13,12 @@ export type RestoreNotePorts = {
 	holds: Pick<KnowledgeReconciler, "startStep">;
 };
 
-/** One retired note of a project: its file in `learnings/retired/`, and its id. */
 export type RestoreNote = {
 	spaceId: string;
 	projectId: string;
 	note: KeptRef;
 };
 
-/**
- * Restores one retired note (ADR 48): it goes back to the path it had in
- * `learnings/accepted/`, so it has the scope it had, with who kept it.
- * The lines of its retire go. The next step of that scope gets it again.
- * It holds the folder as a step does. Refuses a note its file no longer
- * has: then nothing changes.
- *
- * Refuses a Person who may not change knowledge (`access.openSpace`).
- */
 export const restoreNote =
 	(ports: RestoreNotePorts) =>
 	async (

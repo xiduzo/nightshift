@@ -38,12 +38,6 @@ import { projectFolder } from "./projects";
 import { projectMutations } from "./queries";
 import { useMayChange, useMayMoveOrRemove } from "./use-may-change";
 
-/**
- * The ⋯ menu of a project: the computers that have it, its folder here,
- * rename it, move it to another Space, or remove it. `children` are items above these, such
- * as "Open project". A project without a folder has no computers and no
- * folder to choose.
- */
 export function ProjectMenu({
 	project,
 	variant = "ghost",
@@ -69,7 +63,6 @@ export function ProjectMenu({
 		projectMutations.remove({
 			onSuccess: async () => {
 				setDialog(null);
-				// Like a move: the project and its runs are gone from every page.
 				await navigate({ to: "/" });
 				await queryClient.invalidateQueries();
 			},

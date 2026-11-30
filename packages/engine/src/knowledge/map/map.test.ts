@@ -12,8 +12,6 @@ import { testKnowledge } from "../../testing/knowledge";
 import type { KnowledgeMeaning } from "../search";
 import { knowledgeMapOf } from "./domain/map";
 
-/** The Map, through the door's `map`: what a person sees, whatever draws it. */
-
 const sandboxes: Sandbox[] = [];
 const closes: (() => void)[] = [];
 afterEach(async () => {
@@ -21,7 +19,6 @@ afterEach(async () => {
 	await Promise.all(sandboxes.splice(0).map((s) => s.cleanup()));
 });
 
-/** A Host's archive in memory: content by hash. */
 function memoryHost(): ArchiveHost {
 	const kept = new Map<string, Uint8Array>();
 	return {
@@ -38,7 +35,6 @@ function memoryHost(): ArchiveHost {
 	};
 }
 
-/** A Device with project p1, connected to `host`. */
 async function device(
 	host: ArchiveHost = memoryHost(),
 	options: { meaning?: KnowledgeMeaning } = {},
@@ -66,7 +62,6 @@ async function device(
 
 type Device = Awaited<ReturnType<typeof device>>;
 
-/** The other computer gets the document, as its Link brings it. */
 async function linked(from: Device, to: Device) {
 	applyUpdate(
 		(await to.persisted("p1")).doc,
@@ -148,7 +143,6 @@ describe("what the Map shows", () => {
 			"- Rainbows come after the rain.\n- Sharpened pencils are fine.\n",
 		);
 		await a.knowledge.search("p1", "deploy", { agent: true });
-		// A proposal waits once a reconcile published it.
 		await a.knowledge.listing("p1");
 		const map = await a.map();
 		expect(map.nodes.map((node) => node.id)).toEqual(
@@ -161,7 +155,6 @@ describe("what the Map shows", () => {
 		expect(map.edges.map((edge) => edge.id)).toContain(
 			"learning:run-1.s1.md->topic:rainbows",
 		);
-		// What is proposed is no file, and a question that found nothing stands alone.
 		expect(idsOf(map, "file")).not.toContain(
 			"file:learnings/proposed/run-1.s1.md",
 		);
@@ -201,7 +194,6 @@ describe("drawing the Map", () => {
 		const puts = spyOn(host, "archivePut");
 
 		const map = await b.map();
-		// The Space lists what this computer does not have yet: it stands alone.
 		expect(idsOf(map, "file").sort()).toEqual([
 			"file:wiki/one.md",
 			"file:wiki/two.md",
@@ -211,11 +203,9 @@ describe("drawing the Map", () => {
 		expect(puts).toHaveBeenCalledTimes(0);
 		expect(inStep).toHaveBeenCalledTimes(0);
 
-		// The list of the page does ask: that is what this test would catch.
 		await b.knowledge.listing("p1");
 		expect(gets.mock.calls.length).toBeGreaterThan(0);
 		expect(inStep.mock.calls.length).toBeGreaterThan(0);
-		// What it brought is here now, and the next draw reads it.
 		const calls = gets.mock.calls.length;
 		const after = await b.map();
 		expect(idsOf(after, "topic")).toContain("topic:momentum");
@@ -450,7 +440,6 @@ describe("not a topic", () => {
 	});
 });
 
-/** A model that knows a few synonyms (`SynonymEmbeddings`), with a line for close files. */
 function fakeMeaning(
 	closeAt: number | undefined,
 	ready: () => Promise<"ready" | "no-ollama"> = async () => "ready",
@@ -469,7 +458,6 @@ function fakeMeaning(
 const closeEdges = (map: Awaited<ReturnType<Device["map"]>>) =>
 	map.edges.filter((edge) => edge.kind === "close").map((edge) => edge.id);
 
-/** Three files: two about one thing in other words, and one about another. */
 async function closeLibrary(a: Device) {
 	await a.put("wiki/car.md", "The car.");
 	await a.put("wiki/vehicle.md", "A vehicle.");
@@ -529,7 +517,6 @@ describe("files close in meaning", () => {
 		await closeLibrary(a);
 		await vectorsReady(a);
 		await a.put("wiki/vehicle.md", "A feline.");
-		// No wait for the preparation: its old vector no longer has a section.
 		expect(closeEdges(await a.map())).toEqual([]);
 	});
 
@@ -563,7 +550,6 @@ describe("files close in meaning", () => {
 });
 
 describe("a second draw", () => {
-	/** Counts the two scans the Map's index read does: of the sections' text and of the vectors. */
 	function watchScans() {
 		const scans = (sql: unknown) =>
 			/s\.text AS text|WITH held AS/.test(String(sql));
@@ -616,7 +602,6 @@ describe("a second draw", () => {
 		const { meaning } = fakeMeaning(0.9);
 		const a = await device(memoryHost(), { meaning });
 		await closeLibrary(a);
-		// Drawn before the first vectors, so no edge of meaning yet.
 		const before = await a.map();
 		await waitFor(async () => (await a.knowledge.meaning("p1")).state === "on");
 		const after = await a.map();
@@ -659,7 +644,6 @@ describe("a second draw", () => {
 			"learnings/proposed/run-1.s1.md",
 			"- The momentum matters here.\n",
 		);
-		// A proposal waits once a reconcile published it.
 		await a.knowledge.listing("p1");
 		const second = await a.map();
 		expect(second).not.toBe(first);
@@ -680,7 +664,6 @@ describe("a second draw", () => {
 });
 
 describe("which files connect", () => {
-	/** The pairs the Map connects, drawn from these vectors alone. */
 	const closeFiles = (
 		vectors: { path: string; vector: Float32Array }[],
 		closeAt: number,
@@ -701,7 +684,6 @@ describe("which files connect", () => {
 				edge.target.replace("file:", ""),
 			]);
 
-	/** A unit vector along one dimension, a little to the side by `lean`. */
 	const along = (dimension: number, lean = 0, size = 8) => {
 		const vector = new Float32Array(size);
 		vector[dimension] = 1;
@@ -755,7 +737,6 @@ describe("which files connect", () => {
 		const compared = 400;
 		const count = compared + 100;
 		const name = (at: number) => `file-${String(at).padStart(5, "0")}`;
-		// In pairs: each file is close to its neighbour and to nothing else.
 		const vectors = Array.from({ length: count }, (_, at) => ({
 			path: name(at),
 			vector: (() => {
@@ -774,7 +755,6 @@ describe("which files connect", () => {
 		expect(paths.has(name(compared - 2))).toBe(true);
 		expect(paths.has(name(compared))).toBe(false);
 		expect(paths.has(name(count - 1))).toBe(false);
-		// Far above what it takes on a quiet computer: this holds on a busy one.
 		expect(took).toBeLessThan(10_000);
 	});
 });

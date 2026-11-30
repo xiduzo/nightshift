@@ -9,7 +9,6 @@ const command = (id: string) => ({
 	command: "true",
 });
 
-/** a → b → c → d, and a fails to e. */
 const flowWith = (sections: FlowSection[]): Flow =>
 	flowSchema.parse({
 		version: FLOW_VERSION,
@@ -24,7 +23,6 @@ const flowWith = (sections: FlowSection[]): Flow =>
 		sections,
 	});
 
-/** The issues about Sections only. */
 const sectionIssues = (flow: Flow) =>
 	validateFlow(flow).filter((issue) => issue.sectionId !== undefined);
 
@@ -35,7 +33,6 @@ describe("the checks of Sections", () => {
 			{ id: "work", label: "Work", nodes: ["b", "c", "d"] },
 		]);
 		expect(sectionIssues(flow)).toEqual([]);
-		// The same issues as the flow without them.
 		expect(validateFlow(flow)).toEqual(validateFlow(flowWith([])));
 	});
 

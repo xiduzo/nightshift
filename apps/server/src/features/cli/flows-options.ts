@@ -10,11 +10,6 @@ import {
 } from "./args";
 import { defaultDaemonUrl } from "./command";
 
-/**
- * The arguments of `nightshift flows`: the usage text, the actions, and how
- * the command line becomes one of them (`flowsOptions`).
- */
-
 export const FLOWS_USAGE = `Usage:
   nightshift flows list [--json]              The flows of the project: name, steps,
                                               errors and description, one per line.
@@ -45,19 +40,13 @@ Options:
   --keep-agents                   With import: keep the agents the flow names.
 `;
 
-/** `--agent claude-code:opus=reviewer`: the profile, by its name, for one agent of the flow. */
 export type AgentOverride = { agent: string; profile: string };
 
 export type FlowsAction =
 	| { action: "list"; json: boolean }
 	| { action: "get"; name: string; out: string | null }
-	/** `file` null: read stdin. */
 	| { action: "save"; name: string; file: string | null }
 	| { action: "export"; name: string; out: string | null }
-	/**
-	 * `file` null: read stdin, and `name` is required. `agents`: the
-	 * profiles the person chose. `keepAgents`: no profile replaces an agent.
-	 */
 	| {
 			action: "import";
 			file: string | null;
@@ -77,14 +66,12 @@ export type FlowsOptions = {
 	command: FlowsAction;
 	project: string | null;
 	daemon: string;
-	/** The folder the command runs in. */
 	folder: string;
 };
 
 const NAME_RULE =
 	"Use lowercase letters, digits and -, starting with a letter or digit. Example: fix-issue.";
 
-/** The file an argument names, from the folder the command runs in. Null: stdin. */
 function fileOf(cwd: string, value: string | undefined): string | null {
 	return value === undefined || value === "-" ? null : resolve(cwd, value);
 }
@@ -95,7 +82,6 @@ function flowName(value: string | undefined, what = "the flow's name"): string {
 	throw new BadArguments(`"${value}" is not a flow name. ${NAME_RULE}`);
 }
 
-/** Refuses the arguments from `from` on. */
 function noMore(...from: (string | undefined)[]): void {
 	const rest = from.filter((value) => value !== undefined);
 	if (rest.length > 0) {
@@ -103,7 +89,6 @@ function noMore(...from: (string | undefined)[]): void {
 	}
 }
 
-/** `flows`' arguments over the environment. Throws what is wrong with them. */
 export function flowsOptions(
 	argv: string[],
 	env: Record<string, string | undefined>,
@@ -157,10 +142,8 @@ export function flowsOptions(
 	};
 }
 
-/** The options of an action. */
 type Given = {
 	out: string | null;
-	/** `--name`. */
 	as: string | null;
 	json: boolean;
 	agents: AgentOverride[];
@@ -223,10 +206,6 @@ function actionOf(
 	}
 }
 
-/**
- * `claude-code:opus=reviewer` as the agent and the profile's name. The
- * last `=` splits them: a profile's name has none.
- */
 function agentOverride(value: string): AgentOverride {
 	const at = value.lastIndexOf("=");
 	const agent = value.slice(0, at).trim();

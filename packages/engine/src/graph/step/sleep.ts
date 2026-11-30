@@ -14,109 +14,45 @@ import type {
 } from "../state";
 import type { OpenStep } from "./step-handle";
 
-/**
- * The sleep module: one deep module owns a sleep from the moment a step
- * asks for one to the moment the step continues. A sleep is a usage-limit
- * or network wait of an Agent step, a model Decision or a model Value (the
- * run policy plans it, `policy.ts`), or a Wait node's own wait (the node
- * works out the time). Both go through the same path here:
- *
- * 1. `sleep(ctx, node, state, config, step, request)`: the interface for
- *    the step runner. Plans the wait (`planWait` for the policy, the node's
- *    own `until` cut to its deadline for a Wait node), refuses a policy wait
- *    that would pass the stop time or spend the grace, and persists the
- *    sleep: `WaitStarted`, the transcript `wait` entry, the bus, the step
- *    left open, and `pending` (the one shape, `PendingWait`) with a jump to
- *    the node's wait node.
- * 2. `waitNode(nodeId)`: the interrupting graph node (`wait__<id>`, design
- *    rule 8). It carries the sleep to the runner and answers a `wake` (the
- *    step continues), a `signal` (the Wait node reads
- *    `pending.signal`) and a `resume` (the run was stopped while it slept:
- *    the step parks as stopped and the node reopens or restarts it).
- * 3. The daemon side, for the runner (`runner/wake.ts`). `planWake`
- *    (pure) says what a wake does: the run still sleeps in the log and in
- *    the checkpoint, a timer before its time is set again, and the resume
- *    value for the wait node. `recordWake` appends `WaitEnded` and the
- *    transcript `wake`. `createSleeps(deps)` holds the wake timers, and
- *    `restore(runId, run)` gives a new daemon its timers from
- *    `deriveSleep` (the log stays the restart source). The slot, the run
- *    cap and the drive into the wait node are the runner's: it wakes a run
- *    in a Turn (`take`).
- *
- * Before this module the same sequence lived in five files: `beginWait` in
- * context.ts, the Wait node's private `sleep()`, `graph/wait.ts`, the
- * runner's timers and wake, and recovery's startup wiring. Locality: a
- * change to how a run sleeps lands here. Leverage: `sleep.test.ts` covers
- * plan, persist, interrupt and wake for both kinds of wait once. The log is
- * written exactly as before (design rule 3). `policy.ts` stays pure.
- */
-
-/** A usage limit or a network failure: the run policy plans the wait. */
 export type WaitRequest = {
 	reason: PolicyWaitReason;
-	/** The harness's or the decider's error message. */
 	message: string;
 	resetAt: number | null;
-	/** The harness session the step continues after the wait, if it has one. */
 	harnessSessionId: string | null;
 };
 
-/** A Wait node's own wait, as the node worked it out, or a Lease node's wait for its lease. */
 export type OwnWait = {
 	reason: WaitUntil["kind"] | "lease";
-	/** When the step wakes; null for a wait with no time (a signal with no timeout). */
 	until: number | null;
-	/** The node's time budget, from its first wait on; the wake is cut to it so the timeout fires as a wake. */
 	deadline: number | null;
 	message: string;
-	/** A wait on a signal: its name. */
 	signal?: string;
-	/** A wait on a signal with a key: the key, rendered. */
 	signalKey?: string;
-	/** A wait on a signal whose outcomes have rules: the rules, in order (`signalRules`). */
 	signalRules?: { outcome: string; when: string }[];
-	/** A Lease node's wait: the lease and its holder (`WaitStarted.lease`). */
 	lease?: LeaseWait;
 };
 
-/** The step's Device (or the one its work must move from) is offline. */
 export type DeviceWait = {
 	reason: "device-offline";
 	deviceId: string;
-	/** The Device's name, for the message. */
 	name: string;
 };
 
-/** How often a step whose Device is offline looks again, in minutes, besides the wake when it is back. */
 export const DEVICE_RETRY_MINUTES = 1;
 
-/** What a step asks the sleep module for. */
 export type SleepRequest =
 	| ({ kind: "policy" } & WaitRequest)
 	| ({ kind: "own" } & OwnWait)
 	| ({
 			kind: "device";
-			/**
-			 * The step gives up once its Device was offline for the run
-			 * policy's network grace (`StepSpec.givesUp`). Without it, the
-			 * step sleeps as long as its Device is offline.
-			 */
 			grace?: true;
 	  } & DeviceWait);
 
-/** What `sleep` gives back: the park at the wait node, or why the step must end instead. */
 export type SleepOutcome =
 	| { kind: "asleep"; command: Command }
-	/**
-	 * The network grace is spent: the step ends `error`, or as its
-	 * `StepSpec.givesUp` says. `endReason`: the code a park of the step
-	 * gives, for a network wait. A Device that stayed offline has none.
-	 */
 	| { kind: "give-up"; error: string; endReason?: RunEndReason }
-	/** The wait would pass the stop time: the step ends `stopped` and the run parks. */
 	| { kind: "stop-time"; reason: string; endReason: RunEndReason };
 
-/** Why the run stopped instead of waiting: the wait would end after the stop time. */
 function stopTimeWait(request: WaitRequest): {
 	reason: string;
 	endReason: RunEndReason;
@@ -132,21 +68,12 @@ function stopTimeWait(request: WaitRequest): {
 			};
 }
 
-/**
- * The pending wait of the step the checkpoint holds for a node (`heldStep`,
- * `graph/position/run-position.ts`), or null when it holds no wait.
- */
 export function pendingWaitOf(
 	pending: Pending | null | undefined,
 ): PendingWait | null {
 	return pending?.kind === "wait" ? pending : null;
 }
 
-/**
- * The step's streak of waits for this reason: the pending wait's when the
- * step continues after a wait for the same reason; else a new streak. For
- * a Wait node, whose reason never changes, that is every sleep of the step.
- */
 function streakOf(
 	state: RunStateValues,
 	node: FlowNode,
@@ -161,7 +88,6 @@ function streakOf(
 		: null;
 }
 
-/** A wake time cut to the deadline: a wait with no time wakes at the deadline, if there is one. */
 function cutToDeadline(
 	until: number | null,
 	deadline: number | null,
@@ -170,21 +96,6 @@ function cutToDeadline(
 	return until === null ? deadline : Math.min(until, deadline);
 }
 
-/**
- * Puts the step to sleep: plans the wait and persists it. On `asleep`, the
- * log has `WaitStarted`, the transcript its `wait` entry, the bus was told,
- * the step's recorder and timers are closed with the step left open, and
- * the returned `Command` parks the run at the node's wait node with the
- * pending wait (and the node's visit, so the checkpoint counts it). The
- * runner appends `WaitEnded` and the transcript `wake` on the wake
- * (`createSleeps`), not the node.
- *
- * A policy wait that would end after the stop time is not started
- * (`stop-time`: the step ends `stopped`, a resume continues it), and one
- * past the network grace gives up. A Device wait gives up past the grace
- * only when the step asks (`grace`). A Wait node's own wait knows no stop
- * time: the step runner ends a continued step past it on the wake.
- */
 export async function sleep(
 	ctx: StepContext,
 	node: FlowNode,
@@ -212,8 +123,6 @@ export async function sleep(
 		if (plan.kind === "give-up") {
 			return { kind: "give-up", error: plan.error, endReason: plan.endReason };
 		}
-		// A wait that ends after the stop time would only continue the step
-		// past it: the run stops now, and a resume continues the step.
 		const stopAt = stopAtOf(state, config);
 		if (stopAt !== null && plan.until >= stopAt) {
 			return { kind: "stop-time", ...stopTimeWait(request) };
@@ -221,13 +130,8 @@ export async function sleep(
 		until = plan.until;
 		message = plan.message;
 	} else if (request.kind === "device") {
-		// It looks again in a while, and at the stop time at the latest:
-		// that wake ends the step stopped. The Device coming back wakes it
-		// sooner.
 		const stopAt = stopAtOf(state, config);
 		const retry = now + DEVICE_RETRY_MINUTES * ctx.minuteMs;
-		// A step that gives up does not look again past the grace, as a
-		// network wait does not.
 		const grace = request.grace ? ctx.policy().networkGraceMinutes : null;
 		if (grace !== null && retry - since > grace * ctx.minuteMs) {
 			return {
@@ -259,8 +163,6 @@ export async function sleep(
 		request.signalRules.length > 0
 			? { signalRules: request.signalRules }
 			: {};
-	// The Device a policy wait is about (a usage limit is its harness
-	// login's), or the one that is offline. A Wait node's own wait has none.
 	const deviceId =
 		request.kind === "device"
 			? { deviceId: request.deviceId, deviceName: request.name }
@@ -317,29 +219,12 @@ export async function sleep(
 	};
 }
 
-/**
- * The wait node of an Agent node, a Decision or Value by a model, or a Wait
- * node (`wait__<id>`, design rule 8). It interrupts with the sleep (the
- * runner schedules the wake timer from it) and, on the resume, jumps back
- * to the node:
- *
- * - a `wake` continues the step: the node continues the same step and
- *   harness session;
- * - a `signal` (someone sent the run a signal) continues the step with the
- *   signal's name in `pending.signal`; a Wait node on it ends `done`;
- * - a `resume` (the run was stopped while it slept, and a person resumed
- *   it) parks the step as stopped and jumps back, so the node reopens the
- *   step when it has a session, else starts its next visit, as the engine
- *   does after `closeOpenWork`. A sleep a stop ended before it was
- *   checkpointed does the same with no answer (`interruptNode`'s `stale`).
- */
 export function waitNode(
 	nodeId: string,
 	ctx: Pick<StepContext, "log" | "run" | "bus" | "flow" | "kindOf">,
 ): NodeAction {
 	const letGo = async (pending: PendingWait): Promise<Command> => {
 		const run = await ctx.log.state(ctx.run.id);
-		// The log woke it, and the step is open: it goes on.
 		if (run.steps.get(pending.stepId)?.endedAt === null) {
 			return new Command({ update: { pending }, goto: nodeId });
 		}
@@ -389,8 +274,6 @@ export function waitNode(
 			}
 			return new Command({ update: { pending }, goto: nodeId });
 		},
-		// A stop ended the step before the sleep was checkpointed: it parks as
-		// stopped, as a resume of a stopped sleep does.
 		stale: {
 			ctx,
 			letGo,

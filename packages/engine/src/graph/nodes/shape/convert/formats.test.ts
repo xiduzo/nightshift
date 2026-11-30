@@ -9,18 +9,11 @@ import { dataProblem } from "@nightshift/flows/json-schema";
 import { type Converted, convertValue } from "./formats";
 import { ConvertProblem } from "./problem";
 
-/**
- * Each format on a fixture of its own: what it reads into, and that the
- * data matches the shape the format declares in `@nightshift/flows`
- * (`typedOutput`), so a later node's template paths hold.
- */
-
 const fixture = (name: string) =>
 	Bun.file(join(import.meta.dir, "fixtures", name)).text();
 
 type Pair = Pick<ConvertNode, "from" | "to" | "delimiter">;
 
-/** The data read from `text`, checked against the format's shape. */
 function read(pair: Pair, text: string): JsonValue {
 	const made = convertValue(pair, { text });
 	if (made.kind !== "data") throw new Error("expected data");

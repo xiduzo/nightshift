@@ -10,11 +10,6 @@ export type ReadFlowMapPorts = {
 	flows: Pick<ProjectFlows, "flows">;
 };
 
-/**
- * Every flow of a project of the Space by name: its flow, null when it
- * does not load. One read for the editor.
- * A Member of the Space may, whatever the role (`access.openSpace`).
- */
 export const readFlowMap =
 	(ports: ReadFlowMapPorts) =>
 	async (

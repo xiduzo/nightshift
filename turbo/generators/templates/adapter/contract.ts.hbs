@@ -1,17 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { {{{port}}} } from "../../application/ports";
 
-/** One adapter of `{{{port}}}` to test. */
 export type {{{port}}}UnderTest = {
 	{{{portCamel}}}: {{{port}}};
 	close(): Promise<void>;
 };
 
-/**
- * What every adapter of `{{{port}}}` does.
- * `{{{portKebab}}}.contract.test.ts` runs it on the in-memory adapter and
- * on the real one.
- */
 export function {{{portCamel}}}Contract(
 	name: string,
 	make: () => Promise<{{{port}}}UnderTest>,

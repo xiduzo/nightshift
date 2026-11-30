@@ -38,7 +38,6 @@ describe("githubSubIssuesCommand", () => {
 	test.skipIf(!jq)(
 		"the command prints the same items the engine's reader gave",
 		() => {
-			// A fake gh: it answers `api graphql --jq FILTER` with one page through jq.
 			const dir = mkdtempSync(join(tmpdir(), "nightshift-gh-"));
 			const page = join(dir, "page.json");
 			const log = join(dir, "fields.txt");

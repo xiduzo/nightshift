@@ -2,7 +2,6 @@ import { expect } from "bun:test";
 
 import type { Programs } from "../../application/ports";
 
-/** The contract of Programs: a name on PATH, a missing name, a PATH fix. */
 export function programsContract(
 	name: string,
 	make: () => {

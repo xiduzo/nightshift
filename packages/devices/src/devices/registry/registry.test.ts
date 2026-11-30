@@ -123,7 +123,6 @@ describe("the Devices of a Host", () => {
 			"DeviceOffline",
 		]);
 
-		// Pairing again gives access back.
 		await registry.join({ ...macbook, ownerId });
 		expect((await registry.get("device-b"))?.revokedAt).toBeNull();
 	});
@@ -149,7 +148,6 @@ describe("the Devices of a Host", () => {
 				.from(ydoc)
 				.where(eq(ydoc.name, "device:device-b")),
 		).toEqual([]);
-		// Again: nothing left to remove.
 		await registry.forget("device-b");
 	});
 

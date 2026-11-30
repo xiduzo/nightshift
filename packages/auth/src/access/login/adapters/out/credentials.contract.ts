@@ -1,19 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { Credentials } from "../../application/ports";
 
-/** One adapter of `Credentials` to test. */
 export type CredentialsUnderTest = {
 	credentials: Credentials;
-	/** Adds a Person without a password, as the adapter would find them. */
 	addPerson(person: { id: string; email: string }): Promise<void>;
 	close(): Promise<void>;
 };
 
-/**
- * What every adapter of `Credentials` does.
- * `credentials.contract.test.ts` runs it on the in-memory adapter and
- * on the real one.
- */
 export function credentialsContract(
 	name: string,
 	make: () => Promise<CredentialsUnderTest>,

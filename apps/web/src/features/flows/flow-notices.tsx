@@ -10,11 +10,6 @@ import { useMayChange } from "@/features/projects";
 import { toastFailure } from "@/shared/failure";
 import { flowMutations, flowQueries } from "./queries";
 
-/**
- * What Night Shift did to the project's flows that the person did not
- * ask for: the Project moved to another Space by itself. Each notice
- * stays on every Device until a person dismisses it.
- */
 export function FlowNotices({ projectId }: { projectId: string }) {
 	const mayChange = useMayChange();
 	const notices = useQuery({

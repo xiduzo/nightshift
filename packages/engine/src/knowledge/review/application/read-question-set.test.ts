@@ -3,8 +3,6 @@ import { formatQuestions } from "../domain/questions";
 import { reviewPorts } from "../test-support";
 import { readQuestionSet } from "./read-question-set";
 
-/** The use case readQuestionSet, over a database in memory. */
-
 describe("readQuestionSet", () => {
 	test("reads the set's file under a hold", async () => {
 		const ports = await reviewPorts();

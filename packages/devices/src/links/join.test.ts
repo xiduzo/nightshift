@@ -13,13 +13,6 @@ import { isLocalHost } from "./dev-link";
 import type { DeviceKeyStore, HostLink, HostLinks } from "./host-links";
 import { hostPage, joinHost } from "./join";
 
-/**
- * A Host behind a proxy with its own private authority (Caddy's
- * `tls internal`): its certificate is neither from an authority this
- * computer trusts nor signed by itself, so it cannot be pinned. Joining
- * says so, instead of failing with the TLS error's code.
- */
-
 const openssl = Bun.which("openssl");
 const dir = mkdtempSync(join(tmpdir(), "nightshift-join-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -29,7 +22,6 @@ function run(args: string[]) {
 	if (made.exitCode !== 0) throw new Error(made.stderr.toString());
 }
 
-/** A leaf for localhost, signed by a private authority that is not sent. */
 function privateAuthority() {
 	run([
 		"req",
@@ -118,11 +110,6 @@ describe("joining a Host", () => {
 	);
 });
 
-/**
- * A Host that serves pairing only, on the loopback: it gives a code, and
- * its first answer to the poll is `joined`. It keeps what the joining
- * Device asked for.
- */
 function pairingHost(joined: Joined, start: object = {}) {
 	const asked: { home?: boolean; machine?: string }[] = [];
 	const host = implement(hostContract);
@@ -158,7 +145,6 @@ function pairingHost(joined: Joined, start: object = {}) {
 	return { url: `http://127.0.0.1:${server.port}`, asked, server };
 }
 
-/** Joins the Host at `url` as `role`, and returns every step it yields. */
 async function joinSteps(url: string, role: "home" | "guest") {
 	const links = {
 		home: async () => null,
@@ -238,7 +224,6 @@ describe("the Host's page for the code", () => {
 	});
 
 	test("is left out when the Host names its own localhost", () => {
-		// A desktop Host: its UI is on its own computer only.
 		expect(
 			hostPage(
 				"http://localhost:3001/devices?pair=ABCD1234",
@@ -265,7 +250,6 @@ describe("the Host's page for the code", () => {
 describe("one computer is one Device", () => {
 	const FINGERPRINT = "a".repeat(64);
 
-	/** Joins with this computer's fingerprint, and keeps what happens to the keys and the Device. */
 	type Kept = {
 		keys: Record<string, string>;
 		adopted: [string, number][];

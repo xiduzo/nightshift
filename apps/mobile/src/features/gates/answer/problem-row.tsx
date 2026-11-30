@@ -6,7 +6,6 @@ import { useThemeColors } from "@/shared/theme";
 import { CHECK_COPY } from "./answer-check";
 import type { Problem } from "./use-gate-answer";
 
-/** Why the last answer did not go: the check of the person, a refusal, an unreachable Host, or a failure. */
 export function ProblemRow({ problem }: { problem: Problem }) {
 	const { colors } = useThemeColors();
 	const copy =

@@ -15,23 +15,14 @@ export type TellLandedFactsPorts = {
 	audience: Audience;
 	inApp: Pick<InApp, "runChanged">;
 	now(): number;
-	/** `tellPeople`, bound by the wire. */
 	tell(notice: TellPeople): Promise<void>;
-	/** `closeNotice`, bound by the wire. */
 	close(notice: CloseNotice): Promise<void>;
 };
 
-/**
- * Tells of the run events of one landing, Space by Space: the Gates that
- * closed, then the ones that opened, the device waits that ended and
- * started, the runs that ended, the flows a run's end turned severe, and
- * last the open screens of each run that changed otherwise.
- */
 export const tellLandedFacts =
 	(ports: TellLandedFactsPorts) =>
 	async (facts: readonly LandedFact[]): Promise<void> => {
 		for (const [spaceId, list] of factsBySpace(facts)) {
-			/** The runs of this landing an item already tells of: a screen reads them again. */
 			const told = new Set<string>();
 			const { opened, closed } = await ports.gates.apply(spaceId, list);
 			for (const key of closed) {
@@ -48,7 +39,6 @@ export const tellLandedFacts =
 				});
 				told.add(runId);
 			}
-			// The other Members' screens hear of the wait as a run that changed.
 			const { started, ended } = ports.waits.apply(spaceId, list, ports.now());
 			for (const key of ended) await ports.close({ spaceId, key });
 			for (const wait of started) await tellWait(ports, spaceId, wait);
@@ -68,10 +58,6 @@ export const tellLandedFacts =
 		}
 	};
 
-/**
- * A step waits for an offline Device: the Person the run runs for hears
- * of it, if they are still a Member of the Space. Nobody else does.
- */
 async function tellWait(
 	ports: TellLandedFactsPorts,
 	spaceId: string,
@@ -97,11 +83,6 @@ async function tellWait(
 	});
 }
 
-/**
- * A run's end turned its flow severe under Needs a look: every Member
- * of the Space hears "<flow>", "Needs a look. Failed 2 runs in a row."
- * A push only, of the Now urgency.
- */
 async function tellSevere(
 	ports: TellLandedFactsPorts,
 	spaceId: string,
@@ -121,11 +102,6 @@ async function tellSevere(
 	});
 }
 
-/**
- * Tells the open screens of the Space's audience, once per run, that
- * what a list of runs shows of it changed. A Gate has an item of its
- * own. A spend so far, or what only the run's page shows, does not count.
- */
 async function runsChanged(
 	ports: TellLandedFactsPorts,
 	spaceId: string,

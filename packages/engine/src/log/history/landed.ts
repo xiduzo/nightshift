@@ -4,70 +4,30 @@ import { isNotNull, max } from "drizzle-orm";
 
 import type { LandedEvent, RunLog } from "../run-log";
 
-/**
- * The landed feed of this Replica: every event of a run as it lands here,
- * appended by this computer or brought by the exchange from another
- * Walker, with its Space. Beside it, per Space and Walker, the latest
- * `walker_seq` of a run event here: read once from the log, then kept
- * from each landing. One per run history, over its run log.
- *
- * - Its readers subscribe by Space and Walker: the exchange's streams,
- *   the notifier, keep this computer awake. A landing costs them no
- *   query: the Space comes with the row.
- * - `hasAfter` says, with no query, whether a Replica at some Sync
- *   cursors lacks a run event here. `walkersAfter` names the Walkers it
- *   lacks events of, so the exchange reads only those (`rowsAfter`).
- * - A project that moves takes its runs' events to its new Space
- *   (`ProjectMoved`): the latest counts are read from the log again.
- *   Until they are, and before the first read, `hasAfter` says yes.
- * - Facts of no run are left out: the exchange does not carry them.
- */
 export type LandedFeed = {
-	/**
-	 * Calls `listener` with the run events of each landing from now on, in
-	 * seq order: those of `scope`'s Spaces and Walkers, when there are
-	 * some. Returns the unsubscribe.
-	 */
 	subscribe(listener: LandedRunListener, scope?: LandedScope): () => void;
-	/**
-	 * Whether this Replica has a run event of `spaces` after `cursors` (per
-	 * Space, per Walker: the last `walker_seq` a Replica has), of the
-	 * Walkers `walkers` allows. No query. Yes while the latest counts are
-	 * not known.
-	 */
 	hasAfter(
 		spaces: readonly string[],
 		cursors: Cursors,
 		walkers?: WalkerScope,
 	): boolean;
-	/** The Walkers of `spaces` with run events here after `cursors`, of those `walkers` allows. */
 	walkersAfter(
 		spaces: readonly string[],
 		cursors: Cursors,
 		walkers?: WalkerScope,
 	): Promise<WalkerAfter[]>;
-	/**
-	 * Reads the latest counts from the log again: rows of runs moved to
-	 * another Space without a `ProjectMoved` (a merge of Spaces).
-	 */
 	reread(): void;
-	/** Stops following the run log. */
 	close(): void;
 };
 
-/** A run event that landed in this Replica, with its Space and Walker. */
 export type LandedRunEvent = LandedEvent & { runId: string };
 
-/** Called with the run events of one landing, in seq order. */
 export type LandedRunListener = (events: readonly LandedRunEvent[]) => void;
 
-/** Every Walker's but `except`, or only `only`'s. */
 export type WalkerScope = { only?: string; except?: string };
 
-/** Which run events a reader of the feed takes: of `spaces` (default: every Space), by `WalkerScope`. */
 export type LandedScope = WalkerScope & { spaces?: readonly string[] };
 
-/** A Walker with run events in a Space after a cursor: `after` is the cursor, `latest` the last one here. */
 export type WalkerAfter = {
 	spaceId: string;
 	walkerId: string;
@@ -75,7 +35,6 @@ export type WalkerAfter = {
 	latest: number;
 };
 
-/** Per Space, per Walker: a `walker_seq`. */
 type Cursors = Readonly<Record<string, Readonly<Record<string, number>>>>;
 
 type Counts = Map<string, Map<string, number>>;
@@ -100,12 +59,9 @@ export function createLandedFeed(deps: {
 	log: Pick<RunLog, "onLanded">;
 }): LandedFeed {
 	const { db, log } = deps;
-	/** Per Space, per Walker: the latest `walker_seq` of a run event here. */
 	let latest: Counts = new Map();
-	/** Counts the moves of projects: the counts are known when `readFor` is it. */
 	let moves = 0;
 	let readFor = -1;
-	/** The read of the counts under way, and the landings meanwhile: they go on top. */
 	let reading: Promise<void> | null = null;
 	let meanwhile: LandedRunEvent[] = [];
 	const listeners = new Set<{
@@ -116,7 +72,6 @@ export function createLandedFeed(deps: {
 
 	const known = () => readFor === moves;
 
-	/** Reads the counts from the log, one read at a time. */
 	function read(): Promise<void> {
 		reading ??= (async () => {
 			const at = moves;
@@ -146,7 +101,6 @@ export function createLandedFeed(deps: {
 		return reading;
 	}
 
-	/** Reads the counts until they are known. A failure is logged: the next reader tries again. */
 	function refresh(): void {
 		void (async () => {
 			while (!known()) await read();
@@ -164,7 +118,6 @@ export function createLandedFeed(deps: {
 			count(latest, e);
 			if (reading) meanwhile.push(e);
 		}
-		// Its runs' events are of another Space now: count them again.
 		if (events.some((e) => e.type === "ProjectMoved")) {
 			moves++;
 			refresh();
@@ -186,7 +139,6 @@ export function createLandedFeed(deps: {
 	});
 	refresh();
 
-	/** The Walkers after `cursors`, from the counts in memory. */
 	function after(
 		spaces: readonly string[],
 		cursors: Cursors,

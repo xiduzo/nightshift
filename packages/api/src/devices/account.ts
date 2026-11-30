@@ -7,17 +7,7 @@ import { output } from "../output";
 import { ownerProcedure, publicProcedure } from "../procedures";
 import { accountStatusSchema } from "./schemas";
 
-/**
- * The owner's own sign-in, set on this computer: a Host without a screen
- * has a Host admin who signs in for nothing there, and needs an email and a
- * password to sign in from a browser elsewhere (`nightshift admin`).
- */
 export const account = {
-	/**
-	 * How the session's Person signs in, for the account page and the
-	 * two-factor setup page. Public: a session the Host refuses until it
-	 * turns two-factor on reads it to know where to go.
-	 */
 	status: publicProcedure
 		.route({
 			summary:

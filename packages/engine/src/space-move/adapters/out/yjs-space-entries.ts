@@ -11,10 +11,6 @@ import {
 import type { SpaceEntries } from "../../application/ports";
 import type { ProjectRow, ProjectTarget } from "../../domain/move";
 
-/**
- * The Space documents of a move, over the Yjs documents this Replica
- * keeps. `wireSpaceMove` builds it.
- */
 export function yjsSpaceEntries(
 	documents: Pick<SpaceDocuments, "open" | "remove">,
 ): SpaceEntries {
@@ -24,24 +20,11 @@ export function yjsSpaceEntries(
 	};
 }
 
-/**
- * The Space documents after a move of Projects moved their rows: a
- * document follows the rows. Only the documents this Replica writes
- * change: one a Host keeps takes the move from its Host.
- *
- * - The Space each Project goes to gets its entry, from the document it
- *   left (else from its row), and its Clones. A Project that maps onto
- *   another one there keeps that one's entry and gets its Clones.
- * - The Space they left loses their entries and their Clones.
- * - `onlyDevice`: a Device takes its own copy of the Projects (a split).
- *   Only its own Clones go along, and the Space they left keeps them.
- */
 async function moveSpaceEntries(
 	documents: Pick<SpaceDocuments, "open">,
 	move: {
 		from: string;
 		projects: Readonly<Record<string, ProjectTarget>>;
-		/** The moved Projects' rows as they were before the move. */
 		rows: ReadonlyMap<string, ProjectRow>;
 		onlyDevice?: string;
 	},

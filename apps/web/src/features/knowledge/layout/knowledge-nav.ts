@@ -8,7 +8,6 @@ import {
 	NotebookTextIcon,
 } from "lucide-react";
 
-/** The child pages of a project's Knowledge, in the order of the overview. */
 export const KNOWLEDGE_PAGES: readonly {
 	to:
 		| "/projects/$projectId/knowledge/review"

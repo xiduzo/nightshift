@@ -1,5 +1,3 @@
-/** The Decision node, who chooses (a person at a Gate, a rule, a model), and the Gate of a climb. */
-
 export { withinGrace } from "./choosers/model";
 export {
 	type GateAsk,

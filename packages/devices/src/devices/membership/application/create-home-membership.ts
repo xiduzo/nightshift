@@ -20,10 +20,8 @@ import { type MergeDeps, mergeSteps } from "./merge-steps";
 import type { Batches, DeviceCopiesPort, MembershipRecord } from "./ports";
 import { type SplitDeps, splitSteps } from "./split-steps";
 
-/** How long a new join waits for its home Host to list the personal Space. */
 const LISTED_WAIT_MS = 30_000;
 
-/** How long a step waits for the store of the keys. */
 const KEY_WAIT_MS = 5_000;
 
 export type HomeMembershipDeps = MergeDeps &
@@ -33,20 +31,12 @@ export type HomeMembershipDeps = MergeDeps &
 		links: Pick<DeviceLinks, "get" | "add">;
 		hostLinks: Pick<HostLinks, "home" | "get" | "list" | "revoked">;
 		keys: Pick<DeviceKeyStore, "delete">;
-		/** The copies of the Person's other Devices, which only the home Host gives. */
 		copies: DeviceCopiesPort;
-		/** Whether a leave call failed because the Host `hostId` no longer knows this computer, and said so itself. */
 		isNotPaired(error: unknown, hostId: string): boolean;
-		/** How long the merge on join waits for the Host's list. Default 30 s. */
 		listedWaitMs?: number;
-		/** How long a step waits for the store of the keys. Default 5 s. */
 		keyWaitMs?: number;
 	};
 
-/**
- * This computer's membership of its home Host (ADR 1), as one state
- * machine: apart, merging, joined, splitting, apart again.
- */
 export type HomeMembership = ReturnType<typeof createHomeMembership>;
 
 export function createHomeMembership(deps: HomeMembershipDeps) {
@@ -55,14 +45,9 @@ export function createHomeMembership(deps: HomeMembershipDeps) {
 	const merges = mergeSteps({ ...deps, record });
 	const splits = splitSteps({ ...deps, record });
 
-	/** The steps queued or under way. */
 	let queued = 0;
 	let last: Promise<unknown> = Promise.resolve();
 
-	/**
-	 * Runs `work` once the steps before it are done. `refuse`: refuses
-	 * instead while a step is queued or under way.
-	 */
 	function exclusive<T>(
 		work: () => Promise<T>,
 		whenBusy: "refuse" | "wait",
@@ -81,10 +66,6 @@ export function createHomeMembership(deps: HomeMembershipDeps) {
 		return task;
 	}
 
-	/**
-	 * Forgets a split that moved no row when its Host gave access back to the
-	 * same Person: there is nothing to leave. One that moved its rows ends.
-	 */
 	async function forgetSplit(): Promise<void> {
 		const started = await record.unfinished();
 		if (started?.step !== "split" || started.row.state !== "planned") return;
@@ -94,11 +75,6 @@ export function createHomeMembership(deps: HomeMembershipDeps) {
 		await splits.forget(started.row);
 	}
 
-	/**
-	 * Splits Personal off once this computer left its Host, or goes on
-	 * with a split that stopped. Without a split, a merge that never moved
-	 * a row ends when its Host is gone: it cannot go on without it.
-	 */
 	async function settle(): Promise<SplitResult | null> {
 		await forgetSplit();
 		const started = await record.unfinished();
@@ -115,17 +91,12 @@ export function createHomeMembership(deps: HomeMembershipDeps) {
 		return null;
 	}
 
-	/**
-	 * Deletes the key of a Host without access. False: it stays. A Host that
-	 * gave access back has a new key, which stays too.
-	 */
 	async function dropKey(hostId: string): Promise<boolean> {
 		const dropped = attempted("the key of a Host stays", async () => {
 			const link = await deps.hostLinks.get(hostId);
 			if (link?.revokedAt === null) return;
 			await deps.keys.delete(hostId);
 		});
-		// A key store may wait for a person: nothing here waits with it.
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const late = new Promise<boolean>((resolve) => {
 			timer = setTimeout(() => resolve(false), deps.keyWaitMs ?? KEY_WAIT_MS);
@@ -133,24 +104,18 @@ export function createHomeMembership(deps: HomeMembershipDeps) {
 		return Promise.race([dropped, late]).finally(() => clearTimeout(timer));
 	}
 
-	/** The copies of the Person's other Devices go: the home Host gave them. */
 	function dropCopies(): Promise<boolean> {
 		return attempted("the copies of other Devices stay", () =>
 			deps.copies.keep([]),
 		);
 	}
 
-	/**
-	 * Merges Personal into the home Host's, or goes on with a merge that
-	 * stopped. A leave of another Host ends first.
-	 */
 	function merge(
 		input: { join?: readonly string[] } = {},
 	): Promise<MergeResult> {
 		return exclusive(async () => {
 			await settle().catch((error) => {
 				if (!(error instanceof Refusal)) throw error;
-				// The words of a leave: this is a merge.
 				throw mergeHeld("leaving").refusal;
 			});
 			const started = await record.unfinished();
@@ -220,8 +185,6 @@ export function createHomeMembership(deps: HomeMembershipDeps) {
 
 				const told = await tell(deps.links.get(link.hostId), deps.isNotPaired);
 				await deps.hostLinks.revoked(link.hostId);
-				// From here on no step stops the next one. The link stops first: it
-				// gives the copies. The key is last: its store may wait for a person.
 				await attempted("the link of a Host goes on", async () => {
 					const left = await deps.hostLinks.get(link.hostId);
 					if (left) await deps.links.add(left);
@@ -248,10 +211,6 @@ export function createHomeMembership(deps: HomeMembershipDeps) {
 			}, "wait");
 		},
 
-		/**
-		 * A join saved the link of a Host, and it did not start yet: what an
-		 * earlier leave left ends first.
-		 */
 		async beforeJoin(): Promise<void> {
 			await attempted("the leave of a Host goes on", () =>
 				exclusive(settle, "wait"),
@@ -264,14 +223,6 @@ export function createHomeMembership(deps: HomeMembershipDeps) {
 			return exclusive(settle, "wait");
 		},
 
-		/**
-		 * Once at start, before the links and before a join.
-		 *
-		 * - What a leave that stopped left here goes: the copies and the key of a
-		 *   Host without access. Not later: a join saves its new key first, then
-		 *   its link.
-		 * - A split that a join came before is forgotten.
-		 */
 		async beforeLinks(): Promise<void> {
 			await attempted("a split is not forgotten yet", forgetSplit);
 			const left = (await deps.hostLinks.list()).filter(
@@ -322,7 +273,6 @@ export function createHomeMembership(deps: HomeMembershipDeps) {
 	};
 }
 
-/** Runs a step whose failure does not stop the next one. False: it failed. */
 async function attempted(
 	failure: string,
 	work: () => Promise<unknown>,
@@ -336,7 +286,6 @@ async function attempted(
 	}
 }
 
-/** Asks the Host to remove this computer's access. False: it did not. */
 async function tell(
 	link: Link | undefined,
 	isNotPaired: HomeMembershipDeps["isNotPaired"],

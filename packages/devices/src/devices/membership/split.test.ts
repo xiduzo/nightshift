@@ -48,18 +48,9 @@ const personalSpaceId = (
 const spacesOf = (db: Parameters<typeof testSpaces>[0], personId: string) =>
 	testSpaces(db).listSpaces({ personId });
 
-/**
- * Leaving keeps a copy (ADR 1), through B's membership of A
- * (`HomeMembership`): B (the Device) merged its Personal into A's (its
- * home Host), then leaves A. B gets a personal Space of its own
- * again with what it worked on; A keeps everything. A and B have their
- * own Persons, as the author's laptop and Host do.
- */
-
 let a: Sandbox;
 let b: Sandbox;
 let paired: PairedReplicas;
-/** B's own Person. A knows them as `paired.personId`. */
 let localPerson: string;
 let periods: { stop(): Promise<void> }[];
 
@@ -108,7 +99,6 @@ const gateFlow = {
 	],
 } as Flow;
 
-/** A link of B to A in memory. `refuse`: A no longer knows B's key. `down`: A does not answer. */
 function linkToA(
 	options: {
 		push?: boolean;
@@ -190,7 +180,6 @@ async function ready(link: Link) {
 	});
 }
 
-/** B's membership of A, with `link` as its link to A. */
 function membershipOf(
 	link: Link | undefined,
 	extra: Partial<MembershipTestDeps> = {},
@@ -217,15 +206,12 @@ function membershipOf(
 	});
 }
 
-/** B's membership without a link to A: A removed its access. */
 function splitter(extra: Partial<MembershipTestDeps> = {}) {
 	return membershipOf(undefined, extra);
 }
 
-/** The link that A removed: B's home Host. */
 const home = { role: "home" } as const;
 
-/** B's engine, with `before` called as a Space move puts its batch together. */
 function beforeBatch(before: () => void): MembershipTestDeps["engine"] {
 	return {
 		...paired.device,
@@ -252,10 +238,6 @@ async function runOf(sandbox: Sandbox, runId: string) {
 	return row ?? null;
 }
 
-/**
- * B's Personal with one project and one run that finished, with a flow
- * that has a schedule, merged into A's: what B has before it leaves.
- */
 async function mergedIntoA() {
 	const space = paired.device.space(b.spaceId, NIGHT_SHIFT);
 	const added = await space.addProject({ repoPath: b.repoPath });
@@ -268,7 +250,6 @@ async function mergedIntoA() {
 			enabled: true,
 		},
 	]);
-	// A second save: the flow has history.
 	await space.flows.save(added.id, "hello", {
 		...quickFlow,
 		nodes: [{ ...quickFlow.nodes[0], command: "echo again" }],
@@ -289,7 +270,6 @@ async function mergedIntoA() {
 	return { projectId: added.id, runId: started.id };
 }
 
-/** A run of the project that A walked, as B pulled it. */
 async function walkedByA(projectId: string) {
 	await b.db.insert(runTable).values({
 		id: "run-walked-by-a",
@@ -319,10 +299,8 @@ async function walkedByA(projectId: string) {
 	});
 }
 
-/** B has no access to A any more, as its link marks it. */
 const revoke = () => createHostLinks(b.db).revoked(paired.hostId);
 
-/** B's and A's flow documents of the project in step, as the link syncs them: A's schedules then. */
 async function syncedSchedules(projectId: string) {
 	const onA = createFlowDocuments({ db: a.db });
 	const theirs = await onA.open(projectId);
@@ -341,7 +319,6 @@ async function syncedSchedules(projectId: string) {
 	return schedules;
 }
 
-/** A gave B access again, as a join saves it: before its documents sync. */
 async function joinAgain() {
 	const links = createHostLinks(b.db);
 	const left = await links.get(paired.hostId);
@@ -350,7 +327,6 @@ async function joinAgain() {
 	await links.save(link);
 }
 
-/** B's project joined A's of the same remote; its flows wait for A's copy. */
 async function waitingForHost(joined = false) {
 	const remote = "https://github.com/acme/app.git";
 	const repo = async (sandbox: Sandbox, name: string) => {
@@ -395,7 +371,6 @@ async function waitingForHost(joined = false) {
 	await ready(link);
 	const waits: Link = { ...link, inStep: async () => false };
 	if (joined) {
-		// The Host's copies of the shared Space's rows.
 		await paired.projectOnDevice(onA.id);
 	}
 	await expect(
@@ -414,7 +389,6 @@ const flowNames = async (projectId: string) =>
 	);
 
 describe("leaving and joining the same Host again", () => {
-	/** B merged into A with its schedules on, in step with A, with a person on one. */
 	async function merged() {
 		const { projectId } = await mergedIntoA();
 		const flows = paired.device.flows;
@@ -429,7 +403,6 @@ describe("leaving and joining the same Host again", () => {
 		expect(await syncedSchedules(projectId)).toEqual(before);
 		return { projectId, before };
 	}
-	/** The same merge on a join, with a link that answers. */
 	async function rejoined(extra: Partial<MembershipTestDeps> = {}) {
 		await joinAgain();
 		const { link } = linkToA();
@@ -441,7 +414,6 @@ describe("leaving and joining the same Host again", () => {
 		}
 		return { steps, membership };
 	}
-	/** The schedules as the document of this computer has them. */
 	const ownSchedules = async (projectId: string) =>
 		(await paired.device.flows.schedules(projectId, { validate: false }))
 			.schedules;
@@ -452,7 +424,6 @@ describe("leaving and joining the same Host again", () => {
 			deviceId: b.deviceId,
 		});
 
-	/** The schedules as a person of this computer reads them. */
 	async function shown(projectId: string): Promise<Schedule[]> {
 		const own = await personalSpaceId(b.db, localPerson);
 		const { schedules } = await paired.device
@@ -478,7 +449,6 @@ describe("leaving and joining the same Host again", () => {
 
 		expect(await syncedSchedules(projectId)).toEqual(before);
 		expect(await shown(projectId)).toEqual(before);
-		// A person who turns one off there keeps it off.
 		const off = before.map((s) => ({ ...s, enabled: false }));
 		await docFlows().saveSchedules(projectId, off);
 		await revoke();
@@ -504,7 +474,6 @@ describe("leaving and joining the same Host again", () => {
 		const space = paired.device.space("other", NIGHT_SHIFT);
 		const { schedules } = await space.listSchedules(projectId);
 		expect(schedules.map((s) => s.enabled)).toEqual([false, false]);
-		// A save of the list as it reads changes nothing.
 		await space.saveSchedules(projectId, schedules);
 		expect((await ownSchedules(projectId))[0]?.enabled).toBe(true);
 		await space.saveSchedules(
@@ -517,7 +486,6 @@ describe("leaving and joining the same Host again", () => {
 		);
 	});
 
-	/** A person edits the schedules on the Host, as the writer `clientId` of its document. */
 	async function editOnHost(
 		projectId: string,
 		edit: (schedules: Schedule[]) => Schedule[],
@@ -545,7 +513,6 @@ describe("leaving and joining the same Host again", () => {
 			for (const state of ["done", "planned"] as const) {
 				test(`what a person did on the Host stays (${what}, ${state} split, ${wins} writes last)`, async () => {
 					const { projectId, before } = await merged();
-					// Yjs gives the key to the higher writer of two at once.
 					(await paired.flows.open(projectId)).current.doc.clientID =
 						wins === "the Host" ? 1_000 : 900_000;
 					await revoke();
@@ -620,7 +587,6 @@ describe("leaving and joining the same Host again", () => {
 		expect(await syncedSchedules(projectId)).toEqual(off);
 	});
 
-	/** A leave whose batch failed: the split is planned, and its pauses are made. */
 	async function plannedSplit() {
 		const { projectId, before } = await merged();
 		await revoke();
@@ -694,7 +660,6 @@ describe("leaving and joining the same Host again", () => {
 		await joinAgain();
 		await membershipOf(undefined).beforeJoin();
 		expect((await b.db.select().from(spaceSplit))[0]?.state).toBe("done");
-		// Personal is this computer's own: on here, they would fire here too.
 		expect((await shown(projectId))[0]?.enabled).toBe(false);
 		await rejoined();
 		expect(await syncedSchedules(projectId)).toEqual(before);
@@ -752,7 +717,6 @@ describe("leaving the home Host keeps a copy", () => {
 			runId,
 			stepId: "hello",
 		});
-		// Another repository, of A only: B's folder is a copy of A's own.
 		const lab = join(a.root, "lab");
 		await mkdir(lab, { recursive: true });
 		await mustGit(lab, ["init", "-q", "-b", "main"]);
@@ -772,7 +736,6 @@ describe("leaving the home Host keeps a copy", () => {
 		});
 		const own = result?.spaceId as string;
 		expect(own).not.toBe(a.spaceId);
-		// One personal Space, B's own, named Personal: A's is gone from the switcher.
 		expect(await personalSpaceId(b.db, localPerson)).toBe(own);
 		expect(await spacesOf(b.db, localPerson)).toEqual([
 			{ id: own, name: "Personal", personal: true, role: "owner" },
@@ -781,7 +744,6 @@ describe("leaving the home Host keeps a copy", () => {
 		expect(projects.map((p) => [p.id, p.repoPath !== null])).toEqual([
 			[projectId, true],
 		]);
-		// The run B walked, started by B's own Person again.
 		expect(await runOf(b, runId)).toEqual({
 			spaceId: own,
 			projectId,
@@ -790,13 +752,11 @@ describe("leaving the home Host keeps a copy", () => {
 		expect(
 			(await paired.device.space(own, NIGHT_SHIFT).getRun(runId)).status,
 		).toBe("finished");
-		// The run A walked stays with A's Space.
 		expect(await runOf(b, "run-walked-by-a")).toMatchObject({
 			spaceId: a.spaceId,
 		});
 		const runs = await paired.device.space(own, NIGHT_SHIFT).listRuns();
 		expect(runs.map((r) => r.id)).toEqual([runId]);
-		// The flow with its history, and its schedule.
 		const flows = await paired.device
 			.space(own, NIGHT_SHIFT)
 			.flows.list(projectId);
@@ -814,7 +774,6 @@ describe("leaving the home Host keeps a copy", () => {
 			.from(keptVariable)
 			.where(eq(keptVariable.projectId, projectId));
 		expect(kept).toMatchObject({ spaceId: own, value: "3" });
-		// A's Space stays here, as A's, with what did not come along.
 		const [theirs] = await b.db
 			.select()
 			.from(organization)
@@ -828,11 +787,9 @@ describe("leaving the home Host keeps a copy", () => {
 			.from(hostSpace)
 			.where(eq(hostSpace.spaceId, a.spaceId));
 		expect(listed?.name).toBe("Personal on A");
-		// A keeps everything.
 		const onA = await paired.host.space(a.spaceId, NIGHT_SHIFT).listProjects();
 		expect(onA.map((p) => p.id).sort()).toEqual([projectId, onlyOnA.id].sort());
 		expect(await runOf(a, runId)).toMatchObject({ spaceId: a.spaceId });
-		// The copy of the database before it.
 		const backups = await readdir(join(b.dataDir, "backups"));
 		expect(
 			backups.filter((f) => f.startsWith("before-leaving-host-")),
@@ -922,7 +879,6 @@ describe("leaving the home Host keeps a copy", () => {
 				expect.stringMatching(/^hello-[0-9a-f]{8}$/),
 			]);
 			expect((await own.listSchedules(onA.id)).schedules).toHaveLength(1);
-			// Nothing of the source goes.
 			expect(await flowsIn(source)).toEqual(["hello"]);
 		});
 
@@ -1012,7 +968,6 @@ describe("leaving the home Host keeps a copy", () => {
 	for (const wins of [1, 4_000_000_000]) {
 		test(`a schedule of flows that waited starts the flow it was made for, also after a join again (writer ${wins})`, async () => {
 			const { onA, link, source } = await waitingForHost();
-			// Before the leave: a flow that calls another one.
 			const here = createProjectFlows({
 				documents: paired.flows,
 				project: async () => ({ spaceId: "" }),
@@ -1060,7 +1015,6 @@ describe("leaving the home Host keeps a copy", () => {
 			const ours = (await own.flows.list(onA.id)).map((f) => f.name);
 			const hello = schedules.find((s) => s.id.startsWith("nightly"))?.flow;
 			expect(ours).toContain(hello as string);
-			// On, off and new while apart.
 			await own.saveSchedules(onA.id, [
 				...schedules.map((s) => ({
 					...s,
@@ -1125,7 +1079,6 @@ describe("leaving the home Host keeps a copy", () => {
 
 	test("a schedule that is on is paused on B after the split, without its Person; turned on, it has a next start", async () => {
 		const { projectId } = await mergedIntoA();
-		// What A saved: a schedule for the Person.
 		const flows = createProjectFlows({
 			documents: paired.flows,
 			project: async () => ({ spaceId: "" }),
@@ -1154,7 +1107,6 @@ describe("leaving the home Host keeps a copy", () => {
 			.listSchedules(projectId);
 		const byId = new Map(schedules.map((s) => [s.id, s]));
 		expect(byId.get("nightly")).toMatchObject({ enabled: false });
-		// A still fires it: B does not run it a second time.
 		expect(byId.get("on-c")).toMatchObject({
 			enabled: false,
 			nextAt: null,
@@ -1267,7 +1219,6 @@ describe("leaving the home Host keeps a copy", () => {
 		const state = async () =>
 			(await b.db.select().from(spaceSplit))[0]?.state ?? null;
 
-		// planned: the batch is never made.
 		await expect(
 			splitter({
 				engine: beforeBatch(() => {
@@ -1279,7 +1230,6 @@ describe("leaving the home Host keeps a copy", () => {
 		expect(await runOf(b, runId)).toMatchObject({ spaceId: a.spaceId });
 		expect(await personalSpaceId(b.db, localPerson)).toBe(a.spaceId);
 
-		// moved: the new Space's document does not open.
 		let fail = true;
 		const documents = paired.documents;
 		await expect(
@@ -1310,7 +1260,6 @@ describe("leaving the home Host keeps a copy", () => {
 			.space(row?.toSpace as string, NIGHT_SHIFT)
 			.listProjects();
 		expect(projects).toHaveLength(1);
-		// One copy of the database: the split made it once.
 		const backups = await readdir(join(b.dataDir, "backups"));
 		expect(
 			backups.filter((f) => f.startsWith("before-leaving-host-")),
@@ -1367,7 +1316,6 @@ describe("leaving the home Host keeps a copy", () => {
 				push: false,
 				refuse: () => refused,
 				down: () => down,
-				// What B's links do when A refuses the key (`createDeviceLinks`, `startDevices`).
 				onRevoked: () => {
 					learned.push(
 						hostLinks.revoked(paired.hostId).then(() => split.revoked(home)),
@@ -1383,7 +1331,6 @@ describe("leaving the home Host keeps a copy", () => {
 				});
 			}
 			refused = true;
-			// Nothing changes before B learns it.
 			expect(await personalSpaceId(b.db, localPerson)).toBe(a.spaceId);
 			down = false;
 
@@ -1420,7 +1367,6 @@ describe("leaving the home Host keeps a copy", () => {
 });
 
 describe("nightshift leave", () => {
-	/** B leaves A over `link`, with its own split. */
 	async function leave(link: Link | undefined) {
 		const hostLinks = createHostLinks(b.db);
 		const deleted: string[] = [];

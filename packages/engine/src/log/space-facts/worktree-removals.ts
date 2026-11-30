@@ -4,10 +4,8 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import type { LoggedEvent } from "../events";
 import { parseEventRow } from "../run-log";
 
-/** A `WorktreeRemoved` as logged. */
 export type WorktreeRemoval = Extract<LoggedEvent, { type: "WorktreeRemoved" }>;
 
-/** The project's `WorktreeRemoved` facts on this computer, oldest first. */
 export async function worktreeRemovals(
 	db: Database,
 	projectId: string,

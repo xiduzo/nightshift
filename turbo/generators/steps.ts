@@ -1,13 +1,3 @@
-/**
- * What each generator does, as a list of steps: the files it adds from a
- * template, the files it changes, and the format at the end. `config.ts`
- * hands the steps to plop. `scripts/generators.test.ts` runs them on a
- * small repository and asks the ring check about the result.
- *
- * A step list is made only when every answer is valid. Else it throws a
- * `GeneratorRefusal` that says what to change, and nothing is written.
- */
-
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -21,73 +11,50 @@ import {
 	withMember,
 } from "./edits";
 
-/** The values a template reads. */
 export type Data = Record<string, string>;
 
-/** One thing a generator does, in order. A path is relative to the repository root. */
 export type Step =
-	/** A new file from a template of `templates/`. */
 	| { kind: "add"; path: string; template: string; data: Data }
-	/** A template of `templates/` added at the end of a file. */
 	| { kind: "append"; path: string; template: string; data: Data }
-	/** A change to a file. */
 	| { kind: "edit"; path: string; edit: (text: string) => string }
-	/** Biome formats and sorts these files. */
 	| { kind: "format"; paths: string[] };
 
-/** The answers of `turbo gen slice`. */
 export type SliceAnswers = {
 	package: string;
 	slice: string;
-	about: string;
 	useCase: string;
-	useCaseAbout: string;
 };
 
-/** The answers of `turbo gen use-case`. */
 export type UseCaseAnswers = {
 	package: string;
 	slice: string;
 	useCase: string;
-	about: string;
 };
 
-/** The answers of `turbo gen adapter`. */
 export type AdapterAnswers = {
 	package: string;
 	slice: string;
 	port: string;
 	tech: string;
-	about: string;
 };
 
 const KEBAB = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const PASCAL = /^[A-Z][A-Za-z0-9]*$/;
 
-/** `show-spend` is `showSpend`. The ring check names files the same way. */
 export const camel = (name: string): string =>
 	name.replace(/-([a-z0-9])/g, (_, letter: string) => letter.toUpperCase());
 
-/** `space-move` is `SpaceMove`. */
 export const pascal = (name: string): string =>
 	camel(name).replace(/^[a-z]/, (letter) => letter.toUpperCase());
 
-/** `SpendStore` is `spend-store`, `HTTPClient` is `http-client`. */
 export const kebab = (name: string): string =>
 	name
 		.replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2")
 		.replace(/([a-z0-9])([A-Z])/g, "$1-$2")
 		.toLowerCase();
 
-/** The packages above `auth` and `agents`, whose use cases take an `Actor` of the engine. */
 const ACTOR_FROM_ENGINE = ["devices", "notifications", "telemetry"];
 
-/**
- * Where a slice takes the `Actor` from, as seen from its `application/`
- * and its `adapters/out/`. `depth` is 1 for a slice and 2 for a
- * sub-vertical. Null in `agents` and `auth`: they are below the engine,
- * so their use cases take the request alone.
- */
 function actorOf(
 	pkg: string,
 	depth: number,
@@ -100,11 +67,6 @@ function actorOf(
 	return { application: "@nightshift/engine", adapters: "@nightshift/engine" };
 }
 
-/**
- * How a slice asks who may act. A slice of the engine takes the use case
- * of `access` through its barrel. A package above the engine has a port
- * `<Slice>Access` that the engine's `access` fills.
- */
 function accessData(pkg: string, depth: number, name: string): Data {
 	const up = "../".repeat(depth);
 	const port = `${pascal(name)}Access`;
@@ -128,14 +90,6 @@ const refuse = (message: string): never => {
 	throw new GeneratorRefusal(message);
 };
 
-/** A sentence for a comment: trimmed, with its full stop. */
-function sentence(text: string, what: string): string {
-	const words = text.trim();
-	if (!words) refuse(`Write ${what} in one sentence.`);
-	return /[.!?]$/.test(words) ? words : `${words}.`;
-}
-
-/** The package, checked: a server package. */
 function serverPackage(pkg: string): void {
 	if (!SERVER_PACKAGES.includes(pkg)) {
 		refuse(
@@ -144,11 +98,6 @@ function serverPackage(pkg: string): void {
 	}
 }
 
-/**
- * The paths of a slice, from the repository root. `slice` is a folder of
- * `src/` (`spend`) or a sub-vertical in one (`runs/start`). Its names come
- * from its own folder: `runs/start` has `wireStart`.
- */
 function sliceDir(pkg: string, slice: string) {
 	const folders = slice.split("/");
 	if (!folders.every((folder) => KEBAB.test(folder))) {
@@ -167,7 +116,6 @@ function sliceDir(pkg: string, slice: string) {
 	};
 }
 
-/** Where the use cases and the twins of a slice are listed, for the edits. */
 function anchors(slice: string) {
 	const name = pascal(slice.split("/").at(-1) as string);
 	return {
@@ -179,7 +127,6 @@ function anchors(slice: string) {
 	};
 }
 
-/** The use case's names, checked against the files of `slice`. */
 function useCaseData(root: string, pkg: string, slice: string, name: string) {
 	if (!KEBAB.test(name) || !name.includes("-")) {
 		refuse(
@@ -198,22 +145,14 @@ function useCaseData(root: string, pkg: string, slice: string, name: string) {
 	};
 }
 
-/**
- * The shapes of a generated use case. `access` asks the engine's `access`
- * who may act first. `port` does so through the port `<Slice>Access`, above
- * the engine. `plain` is for a slice that has neither: it takes the request
- * alone.
- */
 type UseCaseShape = "access" | "port" | "plain";
 
-/** The template of a use case of each shape, and of its test. */
 const TEMPLATE_OF: Record<UseCaseShape, { useCase: string; test: string }> = {
 	access: { useCase: "use-case", test: "use-case" },
 	port: { useCase: "use-case", test: "port-access" },
 	plain: { useCase: "plain", test: "plain" },
 };
 
-/** The steps that add a use case to a slice: its file, its test, and its line in `wire.ts`. */
 function useCaseFiles(
 	pkg: string,
 	slice: string,
@@ -234,10 +173,7 @@ function useCaseFiles(
 					`import { ${useCaseCamel} } from "./application/${name}";`,
 				),
 				{ opener: at.useCases },
-				[
-					`/** ${all.useCaseAbout} */`,
-					`${useCaseCamel}: ReturnType<typeof ${useCaseCamel}>;`,
-				],
+				[`${useCaseCamel}: ReturnType<typeof ${useCaseCamel}>;`],
 				`the type ${pascal(paths.name)} in ${paths.wire}`,
 			),
 			{ opener: at.returned, after: at.wireFunction },
@@ -265,43 +201,24 @@ function useCaseFiles(
 	};
 }
 
-/** The data every template of a slice reads. */
 function sliceData(pkg: string, slice: string): Data {
 	serverPackage(pkg);
 	const { name, depth } = sliceDir(pkg, slice);
 	const actor = actorOf(pkg, depth);
 	return {
-		package: pkg,
-		// The path, as plop renders it: an answer wins over a value of its name.
-		slice,
-		sliceTitle: name
-			.replace(/^[a-z]/, (letter) => letter.toUpperCase())
-			.replace(/-/g, " "),
 		slicePascal: pascal(name),
 		actorFromApplication: actor?.application ?? "",
 		actorFromAdapters: actor?.adapters ?? "",
 		...accessData(pkg, depth, name),
-		// Who calls a plain use case.
-		whoAsks: actor
-			? "It takes no actor: the clock or another slice calls it. When the door of a person calls it, give it the `Actor` and ask who may act."
-			: `${pkg} is below the engine: the use case takes the request alone.`,
 	};
 }
 
-/** Does the file at `path` have a line that starts with `start`? */
 function declares(root: string, path: string, start: string): boolean {
 	const full = join(root, path);
 	const text = existsSync(full) ? readFileSync(full, "utf8") : "";
 	return new RegExp(`^${start}\\b`, "m").test(text);
 }
 
-/**
- * The shape of a new use case of `slice`. Fails when the slice lacks the
- * twins `inMemory<Slice>Ports`, where every generated use-case test
- * starts. `access` when those twins hold the engine's in-memory access,
- * `port` when the slice has the port `<Slice>Access` and its package an
- * `Actor`. A slice that `turbo gen slice` started has one of them.
- */
 function shapeOf(root: string, pkg: string, slice: string): UseCaseShape {
 	const paths = sliceDir(pkg, slice);
 	const name = pascal(paths.name);
@@ -325,7 +242,6 @@ function shapeOf(root: string, pkg: string, slice: string): UseCaseShape {
 	return port ? "port" : "plain";
 }
 
-/** Fails when a file of a slice is not the shape the generators made. */
 function checkEdit(root: string, path: string, edit: (text: string) => string) {
 	const full = join(root, path);
 	if (!existsSync(full)) {
@@ -341,11 +257,6 @@ function checkEdit(root: string, path: string, edit: (text: string) => string) {
 	}
 }
 
-/**
- * Fails unless `slice` may start here. A slice is a new folder of `src/`
- * with the name of a capability. A sub-vertical (`runs/start`) is a new
- * folder in a vertical that exists: it is not on the capability map.
- */
 function checkNew(root: string, pkg: string, slice: string): void {
 	const paths = sliceDir(pkg, slice);
 	const [vertical = ""] = slice.split("/");
@@ -372,10 +283,6 @@ function checkNew(root: string, pkg: string, slice: string): void {
 	if (known) refuse(`packages/${pkg} has a vertical ${slice} already.`);
 }
 
-/**
- * The steps of `turbo gen slice`: a new capability slice, or a
- * sub-vertical of one, with its first use case.
- */
 export function sliceSteps(root: string, answers: SliceAnswers): Step[] {
 	const { package: pkg, slice } = answers;
 	const data = sliceData(pkg, slice);
@@ -386,24 +293,18 @@ export function sliceSteps(root: string, answers: SliceAnswers): Step[] {
 	}
 	checkNew(root, pkg, slice);
 	const paths = sliceDir(pkg, slice);
-	const all = {
-		...data,
-		about: sentence(answers.about, "what the slice is"),
-		useCaseAbout: sentence(answers.useCaseAbout, "what the use case does"),
-	};
 	const useCase = useCaseData(root, pkg, slice, answers.useCase);
 	const inEngine = pkg === "engine";
 	const first = useCaseFiles(
 		pkg,
 		slice,
 		useCase,
-		all,
+		data,
 		inEngine ? "access" : "port",
 	);
 	const added = [
 		{ path: `${paths.dir}/index.ts`, template: "slice/index.ts.hbs" },
 		{ path: paths.wire, template: "slice/wire.ts.hbs" },
-		// In the engine `access` is no port: the first adapter starts `ports.ts`.
 		...(inEngine
 			? []
 			: [{ path: paths.ports, template: "slice/ports-with-access.ts.hbs" }]),
@@ -414,10 +315,9 @@ export function sliceSteps(root: string, answers: SliceAnswers): Step[] {
 				: "slice/in-memory-neighbours-with-access.ts.hbs",
 		},
 	];
-	// A sub-vertical is not on the capability map: its vertical is.
 	const map = paths.depth === 1 ? [mapFileOf(pkg)] : [];
 	return [
-		...added.map((file): Step => ({ kind: "add", ...file, data: all })),
+		...added.map((file): Step => ({ kind: "add", ...file, data })),
 		...map.map(
 			(path): Step => ({
 				kind: "edit",
@@ -435,13 +335,9 @@ export function sliceSteps(root: string, answers: SliceAnswers): Step[] {
 	];
 }
 
-/** The steps of `turbo gen use-case`: one more use case in a slice the generator started. */
 export function useCaseSteps(root: string, answers: UseCaseAnswers): Step[] {
 	const { package: pkg, slice } = answers;
-	const data = {
-		...sliceData(pkg, slice),
-		useCaseAbout: sentence(answers.about, "what the use case does"),
-	};
+	const data = sliceData(pkg, slice);
 	const useCase = useCaseData(root, pkg, slice, answers.useCase);
 	const shape = shapeOf(root, pkg, slice);
 	const { steps, paths } = useCaseFiles(pkg, slice, useCase, data, shape);
@@ -451,13 +347,6 @@ export function useCaseSteps(root: string, answers: UseCaseAnswers): Step[] {
 	return [...steps, { kind: "format", paths }];
 }
 
-/**
- * The steps of `turbo gen adapter`: a new port of a slice, with its real
- * adapter. A port of the database (`drizzle`) gets the test of its adapter,
- * and its line in `test-support.ts`, where its use-case tests start. Any
- * other port gets its in-memory twin, its contract suite and the test that
- * runs the suite on both.
- */
 export function adapterSteps(root: string, answers: AdapterAnswers): Step[] {
 	const { package: pkg, slice, port, tech } = answers;
 	const data = sliceData(pkg, slice);
@@ -486,7 +375,6 @@ export function adapterSteps(root: string, answers: AdapterAnswers): Step[] {
 	const real = `${camel(tech)}${port}`;
 	const all = {
 		...data,
-		about: sentence(answers.about, "what the port does"),
 		port,
 		portKebab: name,
 		portCamel: camel(name),
@@ -579,16 +467,6 @@ export function adapterSteps(root: string, answers: AdapterAnswers): Step[] {
 			]
 		: [{ kind: "edit", path: paths.neighbours, edit: editTwins }];
 	return [
-		...(existsSync(portsFile)
-			? []
-			: [
-					{
-						kind: "add" as const,
-						path: paths.ports,
-						template: "slice/ports.ts.hbs",
-						data: all,
-					},
-				]),
 		{
 			kind: "append",
 			path: paths.ports,

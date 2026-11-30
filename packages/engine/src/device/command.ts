@@ -16,39 +16,25 @@ import { messageOf } from "@nightshift/refusal";
 import { ARTIFACTS_ENV } from "./kept-files";
 import type { Device, ExecEvent, ExecInput } from "./types";
 
-/** How many lines and bytes of output `log_tail` keeps. */
 export const LOG_TAIL_LINES = 60;
 export const LOG_TAIL_BYTES = 8 * 1024;
-/** How much output the runner keeps in memory to cut the tail from. */
 const TAIL_BUFFER_CHARS = 64 * 1024;
-/** After an abort: SIGTERM, then SIGKILL after this long. */
 const KILL_GRACE_MS = 2_000;
-/** After SIGKILL, stop waiting for the streams to close. */
 const ABANDON_MS = 1_000;
 
 export type CommandResult = {
-	/** Null when the process did not exit normally (killed, or never spawned). */
 	exitCode: number | null;
-	/** Set when the command could not start at all. */
 	spawnError: string | null;
-	/** Set when the Device did not run it: it does not have a secret the command names. */
 	refused: string | null;
-	/** The last lines of stdout and stderr together. */
 	logTail: string;
-	/**
-	 * With `outputFile`: what the command wrote to `NS_OUTPUT` ("" when it
-	 * wrote nothing). Null without, or when the Device did not say.
-	 */
 	output: string | null;
 };
 
-/** The last `LOG_TAIL_LINES` lines, at most `LOG_TAIL_BYTES` bytes. */
 export function tailOf(output: string): string {
 	const trimmed = output.endsWith("\n") ? output.slice(0, -1) : output;
 	let tail = trimmed.split("\n").slice(-LOG_TAIL_LINES).join("\n");
 	const bytes = Buffer.from(tail, "utf8");
 	if (bytes.length > LOG_TAIL_BYTES) {
-		// Cut on a byte boundary, then drop a split character at the start.
 		tail = bytes
 			.subarray(bytes.length - LOG_TAIL_BYTES)
 			.toString("utf8")
@@ -57,12 +43,6 @@ export function tailOf(output: string): string {
 	return tail;
 }
 
-/**
- * Runs one command on `device` for a step: every chunk of stdout and
- * stderr goes to `onOutput` and to the log file at `logPath` (on the
- * computer that walks the run), and the result keeps the tail. Never
- * throws: a Device that fails reads as a command that could not start.
- */
 export async function runCommand(
 	device: Pick<Device, "exec">,
 	input: ExecInput & {
@@ -113,23 +93,8 @@ export async function runCommand(
 	return { ...exit, logTail: tailOf(buffer) };
 }
 
-/**
- * The local adapter of `Device.exec`: `sh -c <command>` in `cwd` in its
- * own process group. Yields every chunk of stdout and stderr, then one
- * `exit`. Aborting the signal kills the whole group (SIGTERM, then
- * SIGKILL). Never throws.
- *
- * With `pid`, the first event is `started` with the process id: the
- * process leads its own group, so the id is the group's too.
- *
- * With `outputFile`, the command gets a new, empty file in a folder of its
- * own under the system's temp folder, named in `NS_OUTPUT`. The `exit`
- * event holds what it wrote there, and the folder goes. Without, a
- * `NS_OUTPUT` that Night Shift itself was started with does not reach it.
- */
 export async function* spawnCommand(
 	input: ExecInput,
-	/** Taken out of Night Shift's environment before `env` is added. */
 	scrubEnv: readonly string[] = [],
 ): AsyncGenerator<ExecEvent> {
 	const { command, cwd, env, signal, outputFile = false, pid = false } = input;
@@ -170,9 +135,7 @@ export async function* spawnCommand(
 		} catch {
 			try {
 				child.kill(sig);
-			} catch {
-				// Already gone.
-			}
+			} catch {}
 		}
 	};
 	function onAbort() {
@@ -231,7 +194,6 @@ export async function* spawnCommand(
 			if (event.type === "exit") return;
 		}
 	} finally {
-		// The reader stopped early: the command does not outlive it.
 		if (!settled) {
 			killGroup("SIGKILL");
 			finish(null, null);
@@ -239,13 +201,10 @@ export async function* spawnCommand(
 	}
 }
 
-/** The environment variable that names a Command step's data file. */
 const OUTPUT_ENV = "NS_OUTPUT";
 
-/** A command's data file, and how to read it once and remove it. */
 type OutputFile = { path: string; take: () => string };
 
-/** A new, empty file in a folder of its own. Throws when it cannot make one. */
 function openOutputFile(): OutputFile {
 	const dir = mkdtempSync(join(tmpdir(), "nightshift-output-"));
 	const path = join(dir, "output.json");
@@ -258,7 +217,6 @@ function openOutputFile(): OutputFile {
 			try {
 				taken = readFileSync(path, "utf8");
 			} catch {
-				// The command removed it: it wrote nothing.
 				taken = "";
 			}
 			rmSync(dir, { recursive: true, force: true });

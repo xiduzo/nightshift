@@ -19,13 +19,8 @@ import { InputsSection, VariablesSection } from "./run-details-data";
 import { CostSection, ProgressSection } from "./run-details-progress";
 import { CopyValue, Count, Fact, Time } from "./run-facts";
 
-/** A git object id: shown short, with the full id in a tooltip. */
 const SHA = /^[0-9a-f]{40}$/i;
 
-/**
- * Every fact of the run in a Sheet, in folding sections like the node
- * settings of the flow editor.
- */
 export function RunDetails({
 	run,
 	steps,
@@ -35,7 +30,6 @@ export function RunDetails({
 	onShowStep,
 }: {
 	run: RunDetail;
-	/** The run's steps as they stand, live. */
 	steps: StepSummary[];
 	status: RunStatus;
 	open: boolean;
@@ -55,7 +49,6 @@ export function RunDetails({
 					kicker="Run"
 					badges={<RunStatusBadge status={status} result={run.result} />}
 					title={<SheetTitle render={<span />}>{run.title}</SheetTitle>}
-					// The close button sits in the top right corner.
 					className="pr-12"
 				/>
 				<ScrollArea className="min-h-0 flex-1">
@@ -74,7 +67,6 @@ export function RunDetails({
 	);
 }
 
-/** What the run is, who started it, and when it started and ended. */
 function OverviewSection({
 	run,
 	steps,
@@ -179,15 +171,10 @@ function OverviewSection({
 	);
 }
 
-/**
- * The branch the run works on, and the computer and folder it runs in. A
- * run of a project without a folder has no branch and no base.
- */
 function WhereSection({ run }: { run: RunDetail }) {
 	return (
 		<InspectorSection title="Where it runs">
 			<dl className="flex flex-col gap-3">
-				{/* A run whose computer was offline at the start has no branch yet. */}
 				{run.branch && !run.runFolder ? (
 					<Fact label="Branch">
 						<CopyValue label="branch" value={run.branch} />
@@ -250,7 +237,6 @@ const RESUME_TEXT: Record<RunDetail["resumes"][number]["action"], string> = {
 	rerun: "Ran again from",
 };
 
-/** Each time the run continued after a stop. Left out when it never stopped. */
 function HistorySection({ run }: { run: RunDetail }) {
 	if (run.resumes.length === 0) return null;
 	return (
@@ -283,15 +269,10 @@ function HistorySection({ run }: { run: RunDetail }) {
 	);
 }
 
-/** A device of the run, as people read it: this computer, or its name. */
 function deviceLabel(device: RunDetail["walker"]): string {
 	return device.thisDevice ? "This computer" : walkerName(device);
 }
 
-/**
- * Who started the run: a schedule, you, or another Member of the Space.
- * Commits in the run are in the name of the person who started it.
- */
 function StartedBy({ run }: { run: RunDetail }) {
 	const session = authClient.useSession();
 	if (run.trigger.kind === "schedule") {

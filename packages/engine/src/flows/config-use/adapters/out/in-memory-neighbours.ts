@@ -11,18 +11,10 @@ import type {
 } from "../../application/ports";
 import type { Asker } from "../../domain/secret-users";
 
-/**
- * The in-memory adapters of the ports that another slice or package fills
- * (`@filledBy` in `application/ports.ts`), and `inMemoryConfigUsePorts`,
- * which gives a use-case test every port at once. Test code: production
- * code never imports this file.
- */
-
 export function inMemoryThisDevice(id: string): ThisDevice {
 	return { id };
 }
 
-/** A project of a Space: its flows, and the secret name of each flow's webhook schedule. */
 export type InMemoryProject = {
 	id: string;
 	name: string;
@@ -32,7 +24,6 @@ export type InMemoryProject = {
 
 export type InMemorySpaceViews = SpaceViews & {
 	projects: InMemoryProject[];
-	/** Every Person who asked, in order. */
 	asked: Asker[];
 };
 
@@ -62,11 +53,6 @@ export function inMemorySpaceViews(): InMemorySpaceViews {
 	return views;
 }
 
-/**
- * This computer's connections and the secrets it knows. `saved` are the
- * names saved here. `shared` gives the names of each project's secrets
- * and of the Space's (`space`): an error is what reading them throws.
- */
 export type InMemoryConfiguredConnections = Pick<
 	ConnectionStore,
 	"list" | "secrets" | "projectSecrets" | "spaceSecrets"
@@ -114,7 +100,6 @@ export function inMemoryConfiguredConnections(): InMemoryConfiguredConnections {
 	return store;
 }
 
-/** When each tool last signed in, by `<tool>` or `<tool>/<project>`. */
 export type InMemoryToolSignIns = ToolSignIns & {
 	at: Record<string, number>;
 };
@@ -132,7 +117,6 @@ export function inMemoryToolSignIns(): InMemoryToolSignIns {
 	return signIns;
 }
 
-/** Each `${NAME}` of a login's variables and of its sign-in input, once. */
 export function inMemoryToolLogins(): ToolLogins {
 	return {
 		references(login) {
@@ -147,7 +131,6 @@ export function inMemoryToolLogins(): ToolLogins {
 	};
 }
 
-/** Every port of `flows/config-use` at once: this computer is the Device `d1`, with nothing configured. */
 export function inMemoryConfigUsePorts() {
 	return {
 		device: inMemoryThisDevice("d1"),

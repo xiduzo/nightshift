@@ -24,18 +24,10 @@ import {
 } from "../../src/testing/test-support";
 import { createEngine } from "../../src/wire";
 
-/**
- * Only the current format is read (ADR 43): what a flow, a run, a revision
- * and a file of an older format do, everywhere they are met. Each gives
- * the one answer, nothing throws, and nothing is written over or deleted.
- * So does a current one that names a device or a profile by its name.
- */
-
 const OLDER_RUN =
 	"This run is from an older version of Night Shift. Start the flow again.";
 const OLDER_FLOW = "An older version of Night Shift made this flow.";
 
-/** A flow of the current format. */
 const current = flowSchema.parse({
 	version: FLOW_VERSION,
 	start: "say",
@@ -45,7 +37,6 @@ const current = flowSchema.parse({
 	edges: [],
 });
 
-/** Flows as older Night Shifts stored them: `foreach` and `gate` are gone from the format. */
 const OLD = {
 	top: {
 		version: 1,
@@ -63,7 +54,6 @@ const OLD = {
 		],
 		edges: [{ id: "e1", from: "loop", outcome: "done", to: "ask" }],
 	},
-	// The format before this one: it would fit the schema but for its version.
 	build: { ...current, version: FLOW_VERSION - 1 },
 };
 
@@ -111,7 +101,6 @@ const push = (
 		sandbox.deviceId,
 	);
 
-/** A run row, and its start in the log. */
 async function putRun(
 	id: string,
 	flow: unknown,
@@ -139,7 +128,6 @@ async function putRun(
 	});
 }
 
-/** A step of the run: its row, and its start in the log. */
 async function putStep(
 	runId: string,
 	id: string,
@@ -164,7 +152,6 @@ async function putStep(
 	);
 }
 
-/** An old run that ended: a Call with `each` (its flow is only in the snapshot), and an answered Gate. */
 async function putEnded(id = "old-ended") {
 	await putRun(id, OLD.top, { build: OLD.build, newer: current });
 	await putStep(id, `${id}-loop`, "loop", "call");
@@ -216,7 +203,6 @@ describe("a run of an older flow", () => {
 		const id = await putEnded();
 		const detail = await space.getRun(id);
 		expect(detail.flowUnread).toBe("older");
-		// What every client of the wire reads: a whole flow of this format.
 		expect(flowSchema.parse(detail.flow)).toEqual(detail.flow);
 		expect(detail.flow).toMatchObject({ nodes: [], edges: [] });
 		expect(Object.keys(detail.calledFlows)).toEqual(["newer"]);
@@ -263,7 +249,6 @@ describe("a run of an older flow", () => {
 		const rerun = await refusalOf(
 			space.act(id, { kind: "rerun", nodeId: "loop" }),
 		);
-		// Before the node check: the flow has no nodes to name.
 		expect([rerun.kind, rerun.message]).toEqual(["invalid", OLDER_RUN]);
 		await putRun("old-failed", OLD.top);
 		await push("old-failed", "RunEnded", { status: "failed", reason: "x" });
@@ -333,7 +318,6 @@ describe("a run of an older flow", () => {
 			const gate = await again.getRun("b-gate");
 			expect(gate.steps.map((s) => s.outcome)).toEqual(["interrupted"]);
 			expect(await again.listGates()).toEqual([]);
-			// A resume by a person says the same, and none of them fails.
 			for (const id of ["a-running", "b-gate"]) {
 				const resume = await refusalOf(again.act(id, { kind: "resume" }));
 				expect(resume.message).toBe(OLDER_RUN);
@@ -500,7 +484,6 @@ describe("a current flow that names a device or a profile by its name", () => {
 });
 
 describe("a flow of an older format", () => {
-	/** Stores `build` in the format before this one, as that Night Shift left it. */
 	async function putOlder() {
 		await space.flows.save(projectId, "build", current);
 		await space.flows.save(projectId, "caller", {
@@ -533,7 +516,6 @@ describe("a flow of an older format", () => {
 			});
 		}
 		await documents.flush();
-		// A new engine reads the documents as they are stored.
 		engine = start();
 		space = engine.space(sandbox.spaceId, NIGHT_SHIFT);
 	}

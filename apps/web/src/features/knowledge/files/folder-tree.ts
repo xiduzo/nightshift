@@ -1,29 +1,22 @@
-/** A folder of the knowledge, with the folders in it. */
 export type FolderNode = {
 	name: string;
-	/** With `/` between its parts. The top of the knowledge has "". */
 	path: string;
-	/** The files in it and in the folders below it. */
 	count: number;
 	children: FolderNode[];
 };
 
-/** The folder a file is in. "" at the top of the knowledge. */
 export function folderOf(path: string): string {
 	return path.split("/").slice(0, -1).join("/");
 }
 
-/** The name of a file, without its folder. */
 export function fileNameOf(path: string): string {
 	return path.split("/").pop() ?? path;
 }
 
-/** The file is in this folder, or in a folder below it. */
 export function isInFolder(path: string, folder: string): boolean {
 	return folder === "" || path.startsWith(`${folder}/`);
 }
 
-/** The folders of the files, as a tree. Folders come by name, as a list of files does. */
 export function folderTree(paths: readonly string[]): FolderNode {
 	const root: FolderNode = { name: "", path: "", count: 0, children: [] };
 	for (const path of paths) {
@@ -45,7 +38,6 @@ export function folderTree(paths: readonly string[]): FolderNode {
 	return root;
 }
 
-/** A folder and the folders above it, the top first, as a breadcrumb reads. */
 export function folderTrail(folder: string): { name: string; path: string }[] {
 	if (folder === "") return [];
 	const parts = folder.split("/");

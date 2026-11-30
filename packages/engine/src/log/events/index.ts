@@ -1,5 +1,3 @@
-/** Every fact the engine appends to the event log: the payload of each event, the words the payloads use, what a score means, and the fields that name a Person. No file here imports a database, a folder or a process. */
-
 export {
 	type EngineEventType,
 	type EnginePayloads,

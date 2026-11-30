@@ -9,16 +9,12 @@ import {
 } from "../adapters/out/in-memory-neighbours";
 import { listMoveTargets } from "./list-move-targets";
 
-/** The Devices a run can move to, on in-memory adapters. */
-
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,
 		(error: unknown) => error as Refusal,
 	);
 
-/** This computer, as the Walker of its runs. */
 const HERE = "this-computer";
 
 function setup(laptopOnline = true) {
@@ -37,7 +33,6 @@ function setup(laptopOnline = true) {
 		name: "laptop",
 		online: laptopOnline,
 	});
-	// Another Person's Device, through its Offers: it takes steps, never a walk.
 	ports.devices.add({
 		...own,
 		deviceId: "theirs",
@@ -59,10 +54,8 @@ describe("the Devices a run can move to", () => {
 			);
 		expect(await ids()).toEqual(["laptop"]);
 
-		// The laptop walks it now: it can come back to this computer.
 		ports.put({ id: "run-1", walkerId: "laptop" });
 		expect(await ids()).toEqual([HERE]);
-		// A run of another Space is not found there.
 		const refused = await refusalOf(
 			targets(ADA, { runId: "run-1", spaceId: "another-space" }),
 		);

@@ -8,11 +8,6 @@ import { deviceDocumentsContract } from "./device-documents.contract";
 import { inMemoryDeviceDocuments } from "./in-memory-device-documents";
 import { yjsDeviceDocuments } from "./yjs-device-documents";
 
-/**
- * The contract of `DeviceDocuments`, on both adapters. The real side runs
- * on libsql in memory: the `ydoc` rows of a migrated database.
- */
-
 const record = (deviceId: string, name: string) => ({
 	copy: {
 		deviceId,

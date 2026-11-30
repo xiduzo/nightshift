@@ -11,7 +11,6 @@ export type SyncKnowledgeSourcePorts<Run extends SourceRun> = {
 	space: Pick<SourcesSpace<Run>, "flows" | "startRun">;
 };
 
-/** The source to sync, by its flow's name, and who starts its run. */
 export type SyncKnowledgeSource = {
 	spaceId: string;
 	projectId: string;
@@ -19,14 +18,6 @@ export type SyncKnowledgeSource = {
 	startedBy: string;
 };
 
-/**
- * Syncs a source now: a run of its flow, as any run. A folder source's
- * Subflow runs on the computer it names. A schedule that names a computer
- * (an older folder source, or one a person set on the Schedules page)
- * still places the run there. A flow that is no source refuses.
- *
- * Refuses a Person who may not change knowledge (`access.openSpace`).
- */
 export const syncKnowledgeSource =
 	<Run extends SourceRun>(ports: SyncKnowledgeSourcePorts<Run>) =>
 	async (

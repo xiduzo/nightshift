@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { inMemorySecretsPorts } from "../../scopes/adapters/out/in-memory-neighbours";
 import { noteSecretUse } from "./note-secret-use";
 
-/** The use case noteSecretUse, on in-memory adapters. */
-
 describe("noteSecretUse", () => {
 	test("a use writes the time at most once a minute per secret, in one write", () => {
 		const ports = inMemorySecretsPorts();

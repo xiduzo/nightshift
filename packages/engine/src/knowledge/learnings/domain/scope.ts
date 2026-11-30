@@ -11,38 +11,15 @@ import {
 	patternHeldBefore,
 } from "./signals";
 
-/**
- * The scope of a learning (ADR 47), as the look back at a run decides it:
- * the scope of a note the Learner proposes, and how a note says its scope
- * to the Learner. The names and the folders are in `flows`
- * (`learning-scope.ts`). Whether a project has what a scope names is in
- * `knowledge/kept` (`scopeExists`).
- */
-
-/** A note as the Learner gives it: its text, and how far it holds. */
 export type LearnedNote = {
 	text: string;
-	/** `node`: one node of the run's flow, named in `node`. Absent: the flow of the run. */
 	scope?: "project" | "flow" | "node";
-	/** The id of that node, as the evidence names it. */
 	node?: string;
-	/**
-	 * The kept note it replaces or retires, by the id the evidence gives
-	 * (ADR 48). For `retires`, `text` is one sentence that says why.
-	 */
 	change?: NoteChange;
 };
 
-/** A kept note as the Learner reads it: its id, its words and its scope. */
 export type KnownKept = { id: string; text: string; scope: LearningScope };
 
-/**
- * The scope of a note the Learner proposes for a run: the project, the
- * flow the run started from (also when it says nothing), or one node of
- * that flow. A node is found among the run's steps, so its path leads
- * through the Subflow nodes it ran in. A node the run has no step of gives
- * the flow. A quick run has no flow: its notes are of the project.
- */
 export function learnedScope(
 	run: Pick<LearningRun, "flowName" | "steps">,
 	learned: Pick<LearnedNote, "scope" | "node">,
@@ -66,22 +43,6 @@ export function learnedScope(
 	return isLearningScope(ofNode) ? ofNode : ofFlow;
 }
 
-/**
- * The signals of a run that are worth a look (ADR 50). A pattern asks the
- * Learner once, and not for each later run while it holds. So a
- * `repeated-failure` or a `same-answer` signal is held back:
- *
- * - when a note is kept or waits for its node: the failing node, or the
- *   node of the Gate. A retired note is no note.
- * - when the pattern already held before this run (`patternHeldBefore`):
- *   an earlier look asked about it. This also holds when the Learner
- *   proposed no note then, and when a person deleted or retired the note.
- *
- * A `same-failure` signal for the step of a `repeated-failure` that is
- * held back goes with it: it is the same failure. Every other signal
- * stays. `noted`: the scope of each note that is kept or that waits.
- * `earlier`: the runs of the same flow before `run`, newest first.
- */
 export function signalsToLookAt(
 	run: LearningRun,
 	signals: readonly LearningSignal[],
@@ -119,13 +80,6 @@ export function signalsToLookAt(
 	);
 }
 
-/**
- * A note of the Learner as it waits for a person, or null: it names a
- * kept note the project does not have, so it is dropped. A new note has
- * the scope the Learner chose (`learnedScope`). A note that replaces a
- * kept note has the scope of that note. A note that retires one needs no
- * scope: nothing of it is kept.
- */
 export function proposedOf(
 	run: Pick<LearningRun, "flowName" | "steps">,
 	learned: LearnedNote,
@@ -140,7 +94,6 @@ export function proposedOf(
 		: { text, scope: target.scope, change };
 }
 
-/** A note with its scope in front, as the Learner reads the notes the project has. */
 export function knownLine(text: string, scope: LearningScope): string {
 	switch (scope.kind) {
 		case "project":

@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { syncPorts } from "../test-support";
 import { retryPendingFolders } from "./retry-pending-folders";
 
-/** The use case retryPendingFolders, over a database in memory. */
-
 describe("retryPendingFolders", () => {
 	test("reconciles only the folders whose content waits, and not one a step holds", async () => {
 		const ports = await syncPorts();

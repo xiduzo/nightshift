@@ -5,25 +5,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { daemonEnv, SERVER_DIR } from "./test-daemons";
 
-/**
- * The dev entry (`bun src/main.ts`) on a port that another program has. It
- * must not run on without a listener: it gives its database lease up and
- * exits, and it says which port and what to do.
- */
-
 const root = mkdtempSync(join(tmpdir(), "nightshift-port-taken-"));
 
 afterAll(() => {
 	rmSync(root, { recursive: true, force: true });
 });
 
-/**
- * The longest the daemon may take to give up. A start takes about 4 s on
- * a loaded computer, and a clean stop at most 2 s more.
- */
 const EXIT_MS = 30_000;
 
-/** Who holds the lease of the database in `dataDir`: null once released. */
 function leaseOwner(dataDir: string): string | null {
 	const db = new Database(join(dataDir, "nightshift.db"), { readonly: true });
 	try {
@@ -51,7 +40,6 @@ describe("the dev entry on a port that another program has", () => {
 			stdout: "pipe",
 			stderr: "pipe",
 		});
-		// Both streams are read from the start: a full pipe stops the daemon.
 		const output = Promise.all([
 			new Response(child.stdout).text(),
 			new Response(child.stderr).text(),

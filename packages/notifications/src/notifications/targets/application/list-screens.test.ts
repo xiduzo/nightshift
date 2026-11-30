@@ -4,8 +4,6 @@ import { targetsPorts } from "../test-support";
 import { listScreens } from "./list-screens";
 import { listTargets } from "./list-targets";
 
-/** The use case listScreens, over a database in memory. */
-
 const ADA: PersonActor = { personId: "ada", door: "session" };
 const BOB: PersonActor = { personId: "bob", door: "session" };
 

@@ -1,9 +1,3 @@
-/**
- * The model of a Decision or a Value decided by a model: a Model Profile
- * of one of the person's computers first, and the decider and model as
- * overrides of it. Without a profile, the node sets the decider and the
- * model itself, as before profiles.
- */
 import {
 	type DecisionNode,
 	decisionDecider,
@@ -40,12 +34,6 @@ import {
 	useModelProfiles,
 } from "./profile-select";
 
-/**
- * The node on another profile, or on none. Picking a profile hands it the
- * decider and the model (the node's own go) and the profile's Device, so
- * the node names no device of its own; picking none keeps what the old
- * profile gave, so the node decides as before.
- */
 function pickProfile<N extends DecisionNode | ValueNode>(
 	node: N,
 	next: ProfileChoice<ModelProfile> | undefined,
@@ -88,7 +76,6 @@ export function ModelSettings<N extends DecisionNode | ValueNode>({
 	const problem = profileProblem(found);
 	const profile = chosen?.profile;
 	const named = node.profile !== undefined;
-	// The decider that runs: the node's own, else the profile's, else the default.
 	const deciderName =
 		node.decider ??
 		profile?.decider ??
@@ -96,7 +83,6 @@ export function ModelSettings<N extends DecisionNode | ValueNode>({
 	const decider = deciders.data?.find((d) => d.name === deciderName);
 	const label = (name: string) =>
 		deciders.data?.find((d) => d.name === name)?.label ?? name;
-	// A decider that needs an address reads it from a profile (ADR 5).
 	const options = (deciders.data ?? []).filter(
 		(d) =>
 			(makes !== "value" || d.value !== null) &&
@@ -107,7 +93,6 @@ export function ModelSettings<N extends DecisionNode | ValueNode>({
 	const keyMissing = decider?.apiKeySource === "missing";
 	const defaultModel =
 		makes === "value" ? decider?.value?.defaultModel : decider?.defaultModel;
-	// The profile's model goes with the profile's decider only.
 	const inherited =
 		node.decider === undefined
 			? (profile?.model ?? defaultModel)
@@ -151,7 +136,6 @@ export function ModelSettings<N extends DecisionNode | ValueNode>({
 					aria-describedby={`${id}-decider-hint`}
 					onChange={(event) => {
 						const next = event.target.value as N["decider"] | "";
-						// A model belongs to its decider: the new one starts on its default.
 						onChange((current) => {
 							const rest = withoutField(
 								withoutField(current, "model"),

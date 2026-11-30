@@ -18,7 +18,6 @@ import {
 	wireSettings as wireSettingsStore,
 } from "./settings";
 
-/** The stores of the configuration, as their readers hold them. */
 export type ConfigStores = {
 	settings: SettingsStore;
 	connections: ConnectionStore;
@@ -26,10 +25,6 @@ export type ConfigStores = {
 	profiles: ProfileStore;
 };
 
-/**
- * What a person asks of this computer's configuration: each a use case
- * that takes who asks, and decides whether they may.
- */
 export type DeviceConfigUseCases = Edits &
 	SecretEdits &
 	Pick<WiredSettings, "viewSettings" | "saveSettings"> & {
@@ -40,38 +35,18 @@ export type DeviceConfigUseCases = Edits &
 		>["expandConnectionForTest"];
 	};
 
-/** This computer's configuration: the four stores, and the use cases of the doors. */
 export type DeviceConfig = ConfigStores & {
 	deviceConfig: DeviceConfigUseCases;
 };
 
-/**
- * This computer's configuration over its Device document: the settings,
- * the connections and secrets, the CLI tools and the profiles, each a
- * sub-vertical, and the edits that touch more than one of them. The
- * stores are not loaded yet: call `load` of each before the first read.
- */
 export function wireSettings(deps: {
-	/** Who may ask of this computer: its owner. */
 	computerAccess: Pick<ComputerAccess, "openComputer">;
 	document: DeviceDocument;
-	/** Who may act in a Space: its secrets. */
 	access: Pick<Access, "openSpace">;
-	/** The fallback of every setting and every `${NAME}`: the environment. */
 	env: Readonly<Record<string, string | undefined>>;
-	/** Where the secrets saved for this computer go (`secretStore`). */
 	secrets: SecretBackend;
-	/**
-	 * The Person's Personal secrets (ADR 13), read at each use. Null until
-	 * the devices start. Without it, this computer has no Personal scope.
-	 */
 	personal?: () => PersonalSecrets | null;
-	/**
-	 * The secrets of the Projects (ADR 13), read at each use. Null until
-	 * the devices start. Without it, this computer has no Project scope.
-	 */
 	projects?: () => ProjectSecrets | null;
-	/** Where a program is on this computer, or null. Default: a search of the PATH. */
 	programs?: (program: string) => string | null;
 }): DeviceConfig {
 	const { document, env, secrets, personal, projects, computerAccess } = deps;
@@ -88,7 +63,6 @@ export function wireSettings(deps: {
 			document,
 			env,
 			secrets,
-			// The Secret scope rule reads "Be a Host" from the settings (ADR 18).
 			host: () => settings.current().host,
 			...(personal ? { personal } : {}),
 			...(projects ? { projects } : {}),

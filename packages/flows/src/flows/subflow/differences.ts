@@ -1,11 +1,6 @@
 import type { SubflowChange } from "./plan";
 import { groupKey, type Planner } from "./planner";
 
-/**
- * How a Section the flow can enter again works differently as a
- * Subflow: each run of the Subflow starts without node values, visits,
- * loop counts or Agent sessions of earlier passes.
- */
 export function differences(plan: Planner): SubflowChange[] {
 	const { flow, members } = plan;
 	if (!reentered(plan)) return [];
@@ -21,7 +16,6 @@ export function differences(plan: Planner): SubflowChange[] {
 		if (!list.some((r) => r.node === node && r.reads === reads))
 			list.push({ node, reads });
 	};
-	// Outer nodes the run reaches after each exit, before it comes back in.
 	const after = new Map(
 		plan.exits.map((exit) => [
 			groupKey(exit),
@@ -37,7 +31,6 @@ export function differences(plan: Planner): SubflowChange[] {
 		if (read.path[0] === "visit" && label !== null)
 			add(visits, label, read.name);
 		if (plan.inside(read.reader) && label !== null) {
-			// The node's own id in a write reads the step that just ended.
 			if (read.self && read.name === label) continue;
 			const before = dominators.get(label);
 			if (read.name === label || !before?.has(read.name))
@@ -81,7 +74,6 @@ export function differences(plan: Planner): SubflowChange[] {
 	return changes;
 }
 
-/** Whether the run can come back to the Section's entry after it left. */
 function reentered(plan: Planner): boolean {
 	const seen = new Set<string>();
 	const queue = plan.exits.flatMap((exit) => exit.edges.map((e) => e.to));
@@ -95,7 +87,6 @@ function reentered(plan: Planner): boolean {
 	return false;
 }
 
-/** The outer nodes reachable from `starts` without passing through the Section. */
 function reachedOutside(plan: Planner, starts: readonly string[]): Set<string> {
 	const seen = new Set<string>();
 	const queue = [...starts];
@@ -108,10 +99,6 @@ function reachedOutside(plan: Planner, starts: readonly string[]): Set<string> {
 	return seen;
 }
 
-/**
- * For each node inside, the nodes inside that every path from the entry
- * to it passes through, itself included (the dominators).
- */
 function dominatorsOf(plan: Planner): Map<string, Set<string>> {
 	const ids = plan.inner.map((node) => node.id);
 	const preds = new Map<string, string[]>(ids.map((id) => [id, []]));

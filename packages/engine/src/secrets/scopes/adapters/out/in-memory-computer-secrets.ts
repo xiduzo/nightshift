@@ -1,6 +1,5 @@
 import type { ComputerSecrets } from "../../application/ports";
 
-/** This computer's keychain in memory, for the use-case tests. */
 export function inMemoryComputerSecrets(
 	initial: Iterable<[string, string]> = [],
 ) {
@@ -13,7 +12,6 @@ export function inMemoryComputerSecrets(
 		async delete(name: string) {
 			values.delete(name);
 		},
-		/** The values held now: a test reads them to see what was saved. */
 		values,
 	};
 	return twin satisfies ComputerSecrets;

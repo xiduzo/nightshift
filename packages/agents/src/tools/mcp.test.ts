@@ -5,8 +5,6 @@ import { fixturePath } from "../testing";
 import { callMcpTool, toolInfo, withMcpClient } from "./mcp";
 import { testMcpServer } from "./mcp-test";
 
-/** The shared MCP client against the fake stdio server in `testing/fixtures/fake-mcp.ts`. */
-
 export const fakeMcpConfig = (
 	env: Record<string, string> = {},
 ): McpServerConfig => ({
@@ -15,7 +13,6 @@ export const fakeMcpConfig = (
 	env,
 });
 
-/** The tools of the server, as Night Shift keeps them. */
 const listed = async (client: Client) =>
 	(await client.listTools()).tools.map(toolInfo);
 

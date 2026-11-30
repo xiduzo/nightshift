@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { inMemoryLocalSessionPorts } from "../adapters/out/in-memory-neighbours";
 import { pickHeaders } from "./pick-headers";
 
-/** The use case pickHeaders, on in-memory adapters. */
-
 describe("pickHeaders", () => {
 	test("keeps the headers of a request with a live session of its own", async () => {
 		const ports = inMemoryLocalSessionPorts();

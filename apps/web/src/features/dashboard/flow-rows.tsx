@@ -30,20 +30,12 @@ import { LevelBadge, SignalIcon, WeekBars } from "./watch-parts";
 const GRID =
 	"grid grid-cols-[1.25rem_minmax(12rem,1.3fr)_9rem_10rem_minmax(16rem,1.4fr)] items-center gap-6 px-4";
 
-/**
- * Each flow of a project over the page's range, one row each: its level,
- * its last runs, how often it needed you without a plan, and how steady
- * the time and the cost of a run are, one above the other. The flows that
- * needed you most come first. A row with a run opens: what your changes
- * did, and what to change next (`FlowChanges`). A test run does not count.
- */
 export function FlowRows({
 	project,
 	rows,
 	range,
 }: {
 	project: Project;
-	/** Undefined while they load. */
 	rows: FlowHealthRow[] | undefined;
 	range: NightRange;
 }) {
@@ -116,7 +108,6 @@ export function FlowRows({
 									<Link
 										to="/projects/$projectId/flows/$name"
 										params={{ projectId: project.id, name: row.name }}
-										// Inside a row that opens, the name opens only its flow.
 										onClick={(event) => event.stopPropagation()}
 										className="min-w-0 truncate font-mono font-medium outline-none hover:underline focus-visible:underline"
 									>
@@ -177,7 +168,6 @@ export function FlowRows({
 							className="border-b last:border-b-0"
 						>
 							<CollapsibleTrigger
-								// A row holds links (its name, its last runs): it cannot be a button.
 								nativeButton={false}
 								render={<div />}
 								className={cn(
@@ -200,7 +190,6 @@ export function FlowRows({
 	);
 }
 
-/** The level of the flow, and since when. */
 function LevelLine({ watch, now }: { watch: FlowWatch; now: number }) {
 	if (!watch.level) {
 		return (
@@ -219,7 +208,6 @@ function LevelLine({ watch, now }: { watch: FlowWatch; now: number }) {
 	);
 }
 
-/** A number against the days before: an arrow and the number then. Fewer is better. */
 export function Against({ now, before }: { now: number; before: number }) {
 	if (now === before) {
 		return <span className="text-xs text-muted-foreground">as before</span>;
@@ -238,10 +226,6 @@ export function Against({ now, before }: { now: number; before: number }) {
 	);
 }
 
-/**
- * How often the flow needed you without a plan per week, and under the
- * bars the number against the days before. The planned times show on hover.
- */
 function NeededCell({ watch }: { watch: FlowWatch }) {
 	const { attention } = watch;
 	return (

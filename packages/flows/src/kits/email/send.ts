@@ -1,20 +1,9 @@
 import type { FlowInput } from "../../flow";
 
-/** The secrets the kit reads, by fixed names: the server, and its login. */
 const SMTP_URL = "EMAIL_SMTP_URL";
 const SMTP_USER = "EMAIL_SMTP_USER";
 const SMTP_PASSWORD = "EMAIL_SMTP_PASSWORD";
 
-/**
- * The command: one plain text email over SMTP with `curl`, which every
- * computer has. The secrets reach the command as environment variables and
- * curl on its standard input (`--config -`), so no secret is ever shell text
- * or an argument that another process could read. A header is one line: a
- * line break in the subject, the sender or a recipient goes, so a value
- * cannot add a header. A subject with other than ASCII is encoded
- * (RFC 2047), and the body is base64, so any text and any line length
- * arrive as they are. The server must use TLS (`--ssl-reqd`).
- */
 const SEND = String.raw`# Sends one email over SMTP. The secrets reach curl on its standard input, never as arguments.
 set -ef
 to="{{to}}"
@@ -54,10 +43,6 @@ trap 'rm -f "$mail"' EXIT
 	done
 } | curl --silent --show-error --ssl-reqd --crlf --max-time 120 --upload-file "$mail" --config -`;
 
-/**
- * `kit:email/send`: sends one plain text email over SMTP. A Command on
- * `curl`, with the server and its login in secrets of fixed names.
- */
 export const emailSendKit: FlowInput = {
 	version: 9,
 	description: `Sends a plain text email over SMTP. Save the secrets ${SMTP_URL} (for example smtps://smtp.example.com:465), ${SMTP_USER} and ${SMTP_PASSWORD}. The server must use TLS. Needs curl.`,

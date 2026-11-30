@@ -14,59 +14,25 @@ import {
 } from "../synced-documents";
 import type { PersistedDocument } from "../ydoc";
 
-/**
- * The Space document: one Yjs document per Space, named `space:<id>`, that
- * holds the Space's definitions. Members change it only through the
- * engine (the procedures check their role and the engine logs an event);
- * the relay serves it to them read-only. The Replica keeps it in `ydoc`.
- *
- * - `projects`: id → `{ name, remote, folder, createdAt, removedAt, updatedAt }`.
- *   `folder` false: a project without a folder, which has no Clone (ADR
- *   22). An entry without a field is not read, and stays in the document.
- * - `clones`: `<project id>/<device id>` → `{ projectId, deviceId, addedAt }`.
- *   That a Device has a Clone, never where: the path stays in the
- *   Device's own data (its `clone` row and its Device document).
- * - `devices`: id → `{ name, updatedAt }`, for the Devices with a Clone.
- * - `offers`: the profiles Devices offer into the Space (slice 6). Empty.
- * - `members`: user id → `{ name, role }`, a mirror of the auth tables.
- *   Only this Replica writes it, from `member` and `user`.
- * - `policy`: `usage` boolean. Missing means this computer may send
- *   anonymous usage. Only a Space admin writes it.
- *
- * The document is the source of the Space's Projects. The Replica's
- * `project` rows are its projection: after every change, ours or synced,
- * the rows follow the document (`projectSpace`), so engine queries stay in
- * SQL. A projection never deletes a row and never takes a row of another
- * Space: a Project changes Space only by a move, which updates the rows
- * itself. `clone` rows stay this Device's own.
- *
- * A Space kept by a Host (`host_space`) is the Host's document: this
- * Replica receives it over its Link and projects it, but never writes it.
- * No import, no member mirror: its Members are the Host's.
- */
 export type SpaceDocument = PersistedDocument & {
 	readonly spaceId: string;
-	/** A Host keeps this Space: the copy here only receives. */
 	readonly hostedElsewhere: boolean;
 	readonly projects: Y.Map<unknown>;
 	readonly clones: Y.Map<unknown>;
 	readonly devices: Y.Map<unknown>;
 	readonly offers: Y.Map<unknown>;
 	readonly members: Y.Map<unknown>;
-	/** `usage`: whether computers in this Space send anonymous usage. */
 	readonly policy: Y.Map<unknown>;
 };
 
 export const spaceProjectSchema = z.object({
 	name: z.string().min(1),
 	remote: z.string().nullable(),
-	/** False: the project has no folder (ADR 22). */
 	folder: z.boolean(),
 	createdAt: z.number(),
 	removedAt: z.number().nullable(),
 	updatedAt: z.number(),
 });
-/** A Project as the Space document holds it. */
 export type SpaceProject = z.infer<typeof spaceProjectSchema>;
 
 const spaceCloneSchema = z.object({
@@ -74,7 +40,6 @@ const spaceCloneSchema = z.object({
 	deviceId: z.string(),
 	addedAt: z.number(),
 });
-/** That a Device has a Clone of a Project. No path. */
 export type SpaceClone = z.infer<typeof spaceCloneSchema>;
 
 const spaceDeviceSchema = z.object({
@@ -82,10 +47,8 @@ const spaceDeviceSchema = z.object({
 	updatedAt: z.number(),
 });
 
-/** A Member as the mirror holds them. */
 export type SpaceMember = { name: string; role: string };
 
-/** The role of a Member as the document's mirror has it, or null for anyone else. */
 export function memberRole(
 	document: Pick<SpaceDocument, "members">,
 	personId: string,
@@ -96,7 +59,6 @@ export function memberRole(
 	return typeof entry?.role === "string" ? entry.role : null;
 }
 
-/** The name of a Member as the document's mirror has it, or null for anyone else. */
 export function memberName(
 	document: SpaceDocument,
 	personId: string,
@@ -107,7 +69,6 @@ export function memberName(
 	return typeof entry?.name === "string" ? entry.name : null;
 }
 
-/** The name of a Device as the document has it (a Device with a Clone), or null. */
 export function deviceNameIn(
 	document: SpaceDocument,
 	deviceId: string,
@@ -116,12 +77,10 @@ export function deviceNameIn(
 	return named.success ? named.data.name : null;
 }
 
-/** Whether computers in this Space may send anonymous usage. Missing means yes. */
 export function spaceUsageOn(document: SpaceDocument): boolean {
 	return document.policy.get("usage") !== false;
 }
 
-/** Turns anonymous usage on or off for the Space. The caller checks the role. */
 export async function setSpaceUsage(
 	document: SpaceDocument,
 	enabled: boolean,
@@ -131,16 +90,13 @@ export async function setSpaceUsage(
 	});
 }
 
-/** The name of a Space's document. */
 export function spaceDocumentName(spaceId: string): string {
 	return documentName("space", spaceId);
 }
 
-/** The key of a Clone in `clones`. */
 export const cloneKey = (projectId: string, deviceId: string) =>
 	`${projectId}/${deviceId}`;
 
-/** The document's Projects that this version can read, by id. */
 export function spaceProjects(
 	document: SpaceDocument,
 ): Map<string, SpaceProject> {
@@ -152,7 +108,6 @@ export function spaceProjects(
 	return projects;
 }
 
-/** The Devices with a Clone of the Project, and their names, oldest Clone first. */
 export function projectClones(
 	document: SpaceDocument,
 	projectId: string,
@@ -175,7 +130,6 @@ export function projectClones(
 		});
 }
 
-/** Whether the document's entry of the Project says it has no folder (ADR 22). */
 export function withoutFolder(
 	document: SpaceDocument,
 	projectId: string,
@@ -184,10 +138,6 @@ export function withoutFolder(
 	return parsed.success && !parsed.data.folder;
 }
 
-/**
- * Records, in a change, that a Device has a Clone of a Project. A Project
- * without a folder never has one: nothing is recorded.
- */
 export function recordClone(
 	document: SpaceDocument,
 	clone: { projectId: string; deviceId: string; deviceName: string },
@@ -212,10 +162,6 @@ export function recordClone(
 	}
 }
 
-/**
- * The Clones of a Device and its name in the document: the keys to remove
- * when the Device goes, and the Projects they are of. Empty: the document never knew it.
- */
 export function deviceEntries(
 	document: SpaceDocument,
 	deviceId: string,
@@ -232,47 +178,23 @@ export function deviceEntries(
 	return { clones, projectIds, named: document.devices.has(deviceId) };
 }
 
-/** The Space documents of this Replica: views of its synced documents. */
 export type SpaceDocuments = {
-	/** The Space's document: imported and mirrored on its first open. */
 	open(spaceId: string): Promise<SpaceDocument>;
-	/** Opens the document of every Space this Replica knows. */
 	openAll(): Promise<SpaceDocument[]>;
-	/** Writes the Space's Members into its document, from the auth tables. */
 	mirrorMembers(spaceId: string): Promise<void>;
-	/**
-	 * Removes the document of a Space this Replica no longer has: closes
-	 * it, and deletes it from the Replica. Throws while the Space or a
-	 * Project of it is still here.
-	 */
 	remove(spaceId: string): Promise<void>;
-	/** Flushes every document. */
 	flush(): Promise<void>;
 };
 
-/**
- * The Space documents over this Replica's synced documents. It handles
- * their kind there: on its first open a document is imported and
- * mirrored (a Space this Replica keeps) or projected (a Space a Host
- * keeps), and after every write, ours or a client's, its rows follow it.
- */
 export function createSpaceDocuments(options: {
 	db: Database;
-	/** The names of the Devices of the Clones, and the Spaces a Host keeps. */
 	directory: Pick<DeviceDirectory, "names" | "hostedElsewhere">;
-	/** This Replica's synced documents. Default: its own over `db`. */
 	documents?: SyncedDocuments;
-	/**
-	 * A write to the Space document changed its `project` rows: a project
-	 * came, was renamed, removed or restored. The daemon tells the open
-	 * screens, so a project a Host adds shows without a restart.
-	 */
 	onProjected?: (spaceId: string) => void;
 }): SpaceDocuments {
 	const { db, directory, onProjected } = options;
 	const documents = options.documents ?? createSyncedDocuments({ db });
 
-	/** The Space document view of a persisted one. */
 	async function viewOf(persisted: PersistedDocument): Promise<SpaceDocument> {
 		const spaceId = documentId("space", persisted.name) as string;
 		const { doc } = persisted;
@@ -296,11 +218,9 @@ export function createSpaceDocuments(options: {
 				await importRows(db, directory, document);
 				await mirror(db, document);
 			} else {
-				// What the Link brought before this start.
 				await projectSpace(db, document);
 			}
 		},
-		// Every write, ours or a client's, is projected into the rows.
 		async stored(persisted) {
 			const document = await viewOf(persisted);
 			if (await projectSpace(db, document)) onProjected?.(document.spaceId);
@@ -342,11 +262,6 @@ export function createSpaceDocuments(options: {
 	};
 }
 
-/**
- * On the first open of a Space's document, its Projects and Clones come
- * in from the Replica's rows, once: the document records that it did.
- * An entry the document has already stays as it is.
- */
 async function importRows(
 	db: Database,
 	directory: Pick<DeviceDirectory, "names">,
@@ -366,7 +281,6 @@ async function importRows(
 		})
 		.from(clone)
 		.where(eq(clone.spaceId, document.spaceId));
-	// The Clones of a Device the directory knows, with its name.
 	const names = await directory.names([
 		...new Set(rows.map((r) => r.deviceId)),
 	]);
@@ -399,7 +313,6 @@ async function importRows(
 	});
 }
 
-/** A `project` row as a document entry. */
 export function projectEntry(row: typeof project.$inferSelect): SpaceProject {
 	return {
 		name: row.name,
@@ -411,13 +324,6 @@ export function projectEntry(row: typeof project.$inferSelect): SpaceProject {
 	};
 }
 
-/**
- * Brings the `project` rows in line with the document: a new entry makes
- * a row, a changed one updates it (name, remote, folder, removed). A row of
- * another Space is left alone, and so is an entry the rows refuse (a
- * remote another Project has): the next change tries again. True when
- * a row was written.
- */
 export async function projectSpace(
 	db: Database,
 	document: SpaceDocument,
@@ -479,7 +385,6 @@ export async function projectSpace(
 	return changed;
 }
 
-/** Writes the Space's Members (id, name, role) when they differ from the mirror. */
 async function mirror(db: Database, document: SpaceDocument): Promise<void> {
 	const rows = await wireSpaces({ db }).members.listRoster({
 		spaceId: document.spaceId,

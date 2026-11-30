@@ -1,5 +1,3 @@
-/** The agents a flow names, and the person's own Agent Profiles in their place. */
-
 export {
 	type AgentChoice,
 	agentKey,

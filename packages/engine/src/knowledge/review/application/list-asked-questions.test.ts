@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { reviewPorts } from "../test-support";
 import { listAskedQuestions } from "./list-asked-questions";
 
-/** The use case listAskedQuestions, over a database in memory. */
-
 const search = (query: string, at: number, paths: string[] = []) => ({
 	type: "KnowledgeSearched" as const,
 	at,

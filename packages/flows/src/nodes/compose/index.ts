@@ -1,5 +1,3 @@
-/** The Compose family: Subflow (Call), Join and End. */
-
 export {
 	type CallEach,
 	type CallEachNode,

@@ -8,7 +8,6 @@ export type DenyPairingPorts = {
 
 export type DenyPairing = { headers: Headers; userCode: string };
 
-/** Denies a pairing code. The Device stops waiting. */
 export const denyPairing =
 	(ports: DenyPairingPorts) =>
 	async (request: DenyPairing): Promise<void> => {

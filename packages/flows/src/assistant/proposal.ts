@@ -1,10 +1,3 @@
-/**
- * What "valid" means for a flow an agent writes. The chat's `propose_flow`
- * and `check_flow`, `nightshift mcp`, Suggest and the docs script ask this
- * one function. It checks in the place the editor checks in, so the agent
- * and the person see the same issues.
- */
-
 import { everyProfileOf } from "../agents";
 import { FLOW_VERSION, type Flow, type FlowNode, flowSchema } from "../flow";
 import {
@@ -16,19 +9,6 @@ import {
 } from "../flows";
 import type { FlowIssue } from "../validate";
 
-/**
- * The issues of `proposal`, a new version of `draft`, in the place the
- * flow is checked in: the flow schema first, then the same checks as the
- * editor (`checkDraft`, `validateFlow`).
- *
- * A profile, a connection or a Device the proposal names that the place
- * does not have is an error, so the assistant does not invent one. A name
- * the draft already uses is left to the editor's own check: the person
- * put it there.
- *
- * `proposal` is what the agent wrote, not yet read by the schema. A flow with
- * no `error` issue reads with `flowSchema.parse(proposal)`.
- */
 export function proposalIssues(
 	draft: Flow,
 	proposal: unknown,
@@ -69,11 +49,6 @@ export function proposalIssues(
 	return issues;
 }
 
-/**
- * The place with what `draft` names already: its connections, and its
- * profiles and Devices on the place's Devices. A Device that does not
- * tell its profiles stays so.
- */
 function withNamesOf(draft: Flow, place: FlowPlace): FlowPlace {
 	const { connections, devices } = place;
 	return {
@@ -85,7 +60,6 @@ function withNamesOf(draft: Flow, place: FlowPlace): FlowPlace {
 	};
 }
 
-/** The Devices with the profiles and Device ids `draft` names added. */
 function withDevicesOf(
 	draft: Flow,
 	devices: readonly PlaceDevice[],
@@ -119,7 +93,6 @@ function withDevicesOf(
 }
 
 const messages: DraftMessages = {
-	// The proposal passed the schema before `checkDraft` runs.
 	schemaIssue: (_flow, issue) => issue.message,
 	missingConnection: (name) =>
 		`This computer has no connection "${name}". Use one it has, or leave it out.`,
@@ -136,11 +109,9 @@ const messages: DraftMessages = {
 	needsFolder: (need, node) => `${NO_FOLDER} ${folderNeedWords(need, node)}`,
 };
 
-/** What every folder need says first, for the agent. */
 const NO_FOLDER =
 	"This project has no folder: each run starts in an empty folder of its own, without git history or branches.";
 
-/** What one folder need of a node says to the agent. */
 function folderNeedWords(need: FolderNeed, node: FlowNode): string {
 	switch (need.kind) {
 		case "kit":
@@ -154,7 +125,6 @@ function folderNeedWords(need: FolderNeed, node: FlowNode): string {
 	}
 }
 
-/** A schema issue, on its node or edge when it has one: `Node "build": prompt: …`. */
 function schemaIssue(
 	raw: { nodes?: unknown; edges?: unknown },
 	path: readonly PropertyKey[],

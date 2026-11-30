@@ -8,22 +8,12 @@ import {
 import { messageOf } from "@nightshift/refusal";
 import type { DerivedItem, ItemFacts, StepOutputs } from "../../log";
 
-/**
- * The pure parts of a Call step with `each`: turning a source's JSON into
- * list items, the facts the log keeps of an element, and the step's outputs.
- */
-
-/** Normalizes a source's JSON value, or throws with a readable message. */
 export function listOf(value: JsonValue, what: string): ListItem[] {
 	const result = normalizeList(value);
 	if (!result.ok) throw new Error(`${what}: ${result.error}`);
 	return result.items;
 }
 
-/**
- * The list of a `json` source. One reference keeps its value (often an
- * agent's `data`); any other text, or a reference to text, is parsed as JSON.
- */
 export function jsonSourceItems(
 	template: string,
 	context: TemplateContext,
@@ -43,10 +33,6 @@ export function jsonSourceItems(
 	return listOf(value, `The list "${template}"`);
 }
 
-/**
- * Parses what a command printed as one JSON value: a Command node with
- * `stdout: "json"`, or a command source. Throws with a readable message.
- */
 export function parseCommandJson(stdout: string, what: string): JsonValue {
 	try {
 		return JSON.parse(stdout) as JsonValue;
@@ -55,7 +41,6 @@ export function parseCommandJson(stdout: string, what: string): JsonValue {
 	}
 }
 
-/** Parses what a command source prints: a JSON array of elements. */
 export function parseCommandItems(stdout: string): ListItem[] {
 	const json = parseCommandJson(stdout, "The source command");
 	return listOf(json, "The source command printed JSON that is not a list");
@@ -65,12 +50,10 @@ export function toItemFacts(item: ListItem): ItemFacts {
 	return { id: item.id, title: item.title, url: item.url, value: item.value };
 }
 
-/** How an element reads in summaries: `#12` for a number, else its id. */
 export function itemLabel(item: { id: string }): string {
 	return /^\d+$/.test(item.id) ? `#${item.id}` : item.id;
 }
 
-/** One line per element: `#12 done`, `#13 blocked by #12`, `#14 failed: …`. */
 export function itemLine(item: DerivedItem): string {
 	const label = itemLabel(item.facts);
 	switch (item.state) {
@@ -94,10 +77,8 @@ function firstLine(text: string): string {
 	return text.split("\n")[0] ?? "";
 }
 
-/** An element that did not start in this visit, and what it waits on. */
 export type WaitingItem = { id: string; blockers: readonly string[] };
 
-/** `#14 waits on #12, #13`, or `#14 not started` when no blocker holds it. */
 function waitingLine(item: WaitingItem): string {
 	const label = itemLabel(item);
 	return item.blockers.length > 0
@@ -105,7 +86,6 @@ function waitingLine(item: WaitingItem): string {
 		: `${label} not started`;
 }
 
-/** The outputs of a Call step with `each` (`callEachOutputFields`). */
 export function eachOutputs(input: {
 	items: readonly DerivedItem[];
 	visit: number;

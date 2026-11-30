@@ -1,9 +1,3 @@
-/**
- * The shape of a slice, the file rules (H6, H7) and the debt list (H10) of
- * scripts/check-rings.ts, on small repositories written to a temporary
- * folder: one slice in shape that passes, and one tree per rule that
- * breaks it. scripts/rings/imports.test.ts has the import rules.
- */
 import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -28,7 +22,6 @@ afterAll(() => {
 const check = (files: Files, options: Parameters<typeof checkFiles>[2] = {}) =>
 	checkFiles(files, roots, options);
 
-/** The barrels of a repository whose `schedules` has no wire function. */
 const noWire: Files = {
 	[`${SLICE}/index.ts`]: 'export type { Schedule } from "./domain/schedule";\n',
 	"packages/engine/src/index.ts":
@@ -76,7 +69,6 @@ describe("a slice in shape", () => {
 		const own = 'export { mayAnswer } from "./domain/answer";';
 		const message = (specifier: string) =>
 			`${barrel}: passes on "${specifier}". The barrel of a slice without application/ passes on only what the slice holds: the rules of its domain/ and its sub-verticals. A type counts too.`;
-		// A value of a mechanism that does I/O, and a type of the kernel.
 		expect(
 			await check({
 				...repository,
@@ -88,7 +80,6 @@ describe("a slice in shape", () => {
 				],
 			}),
 		).toEqual([message("../contract"), message("../log")]);
-		// A name of another package.
 		expect(
 			await check({
 				...repository,
@@ -96,7 +87,6 @@ describe("a slice in shape", () => {
 				[barrel]: [own, 'export { now } from "@nightshift/time";'],
 			}),
 		).toEqual([message("@nightshift/time")]);
-		// Its own sub-vertical passes.
 		expect(
 			await check({
 				...repository,
@@ -111,8 +101,6 @@ describe("a slice in shape", () => {
 	});
 
 	test("a slice with use cases may pass on a type of another vertical", async () => {
-		// The rule above is for a slice of rules alone. H5 and P8 guard the
-		// barrel of a slice with application/.
 		expect(
 			await check({
 				...repository,
@@ -144,11 +132,6 @@ describe("a slice in shape", () => {
 	});
 });
 
-/**
- * `engine/runs`: a vertical of two sub-verticals, each a slice with its
- * own rings and its own `wire.ts`. `actions` takes a use case of `access`
- * as a port that its vertical fills.
- */
 const RUNS = "packages/engine/src/runs";
 const runs: Files = {
 	...repository,
@@ -326,7 +309,6 @@ describe("a vertical of sub-verticals, each with its own rings", () => {
 		).toContain(
 			"scripts/hexagon-debt.txt: engine/runs/actions is not a vertical of a server package. Remove it.",
 		);
-		// In shape with all its sub-verticals, a listed vertical fails.
 		expect(
 			await check(runs, { debt: "engine/projects\nengine/runs\n" }),
 		).toEqual([
@@ -719,7 +701,6 @@ describe("a port has an in-memory adapter and a contract suite (H7)", () => {
 				],
 			}),
 		).toEqual([]);
-		// The composition of another package has the same name.
 		expect(
 			await check({
 				...filled("@filledBy agents/wire", neighbours),
@@ -930,10 +911,7 @@ describe("the command", () => {
 			mechanisms,
 			debt: "",
 		});
-		// With a non-empty debt list, clearing it must surface the debtors.
-		// With none left, empty debt is the green state.
 		if (listed) expect(withoutDebt).not.toEqual([]);
 		else expect(withoutDebt).toEqual([]);
-		// It reads every file of the six packages twice.
 	}, 60_000);
 });

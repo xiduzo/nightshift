@@ -15,13 +15,11 @@ import {
 	subflowNameFor,
 } from "./make-subflow";
 
-/** a → b → c → d, with b and c in the Section "Middle part". */
 const flow: Flow = {
 	version: FLOW_VERSION,
 	inputs: [],
 	outputs: [],
 	start: "a",
-	// Without exits, a Command ends `pass` on 0 and `fail` on any other code.
 	nodes: ["a", "b", "c", "d"].map(
 		(id, index): FlowNode => ({
 			id,

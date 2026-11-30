@@ -31,7 +31,6 @@ describe("keepFlowShapes", () => {
 			shapes: { data: { type: "object" } },
 		};
 		expect(await keep(request)).toBe(true);
-		// A schema it kept is a schema: the next run keeps nothing.
 		expect(await keep(request)).toBe(false);
 		const revisions = await ports.store.revisions("project", "build");
 		expect(

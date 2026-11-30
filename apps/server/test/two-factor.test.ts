@@ -13,22 +13,13 @@ import { RPCLink } from "@orpc/client/fetch";
 
 import { type Daemon, startDaemon, stopDaemon } from "./test-daemons";
 
-/**
- * A Host started with NIGHTSHIFT_REQUIRE_TWO_FACTOR=on, end to end: a
- * person who signs in from another computer (through a tunnel: it adds
- * its header) can only set two-factor up until it is on. This computer's
- * own Person is never asked.
- */
-
 const root = mkdtempSync(join(tmpdir(), "nightshift-two-factor-"));
 let host: Daemon;
 
 const EMAIL = "colleague@example.com";
 const PASSWORD = "a-long-password";
-/** Through Cloudflare Tunnel on the Host: another computer. */
 const ELSEWHERE = { "cf-connecting-ip": "203.0.113.20" };
 
-/** A browser on another computer: its cookies, kept between calls. */
 function browser() {
 	let cookie = "";
 	async function auth(path: string, body?: unknown) {
@@ -117,7 +108,6 @@ describe("a Host that requires two-factor sign-in", () => {
 		});
 		expect(signedUp.ok).toBe(true);
 
-		// Signed in, but only the setup is open.
 		expect(await b.client().account.status()).toMatchObject({
 			signedIn: true,
 			thisComputer: false,
@@ -135,7 +125,6 @@ describe("a Host that requires two-factor sign-in", () => {
 		});
 		expect((await b.auth("/get-session")).ok).toBe(true);
 
-		// Turn it on: the password, then the first code from the app.
 		const enabled = await b.auth("/two-factor/enable", { password: PASSWORD });
 		expect(enabled.ok).toBe(true);
 		const { totpURI } = (await enabled.json()) as { totpURI: string };
@@ -151,7 +140,6 @@ describe("a Host that requires two-factor sign-in", () => {
 			twoFactor: { enabled: true, setUpNeeded: false },
 		});
 
-		// A new sign-in needs the code.
 		const later = browser();
 		const password = await later.auth("/sign-in/email", {
 			email: EMAIL,

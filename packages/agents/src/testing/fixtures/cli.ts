@@ -2,14 +2,8 @@ import { chmod, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { shellQuoteAlways } from "../../port";
 
-/** What a fake CLI prints for one argv, and its exit code. */
 export type CliAnswer = { stdout?: string; stderr?: string; code?: number };
 
-/**
- * Writes an executable `<dir>/<name>` that answers each argv (joined with
- * spaces) as given. Any other argv exits 2, so a check that asks for
- * something else fails loudly. The install checks never run a real CLI.
- */
 export async function fakeCli(
 	dir: string,
 	name: string,

@@ -1,4 +1,3 @@
-/** The items of a Service step: it starts the service, the service is ready, or it did not get ready. */
 import { ServerCogIcon, ServerIcon, ServerOffIcon } from "lucide-react";
 import type { ServiceItem } from "../transcript-items";
 import { ResultCard } from "./parts";
@@ -17,7 +16,6 @@ const LOOK = {
 	},
 } as const;
 
-/** What the service step did, and why a service did not get ready. */
 export function ServiceCard({ item }: { item: ServiceItem }) {
 	const look = LOOK[item.state];
 	return (

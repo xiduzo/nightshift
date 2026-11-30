@@ -13,12 +13,6 @@ export type SaveCustomAgentPorts = {
 	settings: Pick<SettingsStore, "current" | "save">;
 };
 
-/**
- * Adds a custom agent, or changes one (`previousSlug`). Its slug, the name
- * flows use, never changes. Refused when the slug is taken, or when the
- * agent of `previousSlug` is gone.
- * Only the owner of this computer may (`computerAccess.openComputer`).
- */
 export const saveCustomAgent =
 	(ports: SaveCustomAgentPorts) =>
 	async (

@@ -212,7 +212,6 @@ describe("the check row", () => {
 		expect(checkRow(true, summary(2)).text).toBe(
 			"2 checks found a problem. Open the check to fix them.",
 		);
-		// A problem shows before every question has its result.
 		expect(checkRow(true, summary(1, false)).action).toEqual({
 			kind: "check",
 			again: true,

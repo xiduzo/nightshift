@@ -47,7 +47,6 @@ import type { DeciderSetupStatus } from "./domain/decider-status";
 import { createAgentJobs, createDeciderJob } from "./domain/setup-jobs";
 import type { SetupFacts } from "./domain/setup-runs";
 
-/** What a sign-in check gives: a `CliCheck` of `@nightshift/agents` fits. */
 export type SignInCheck = {
 	signIn: "signed_in" | "signed_out" | "unknown";
 	account: string | null;
@@ -79,7 +78,6 @@ export type DeciderSetup = {
 };
 
 export type AgentSetupDeps = {
-	/** Who may set up this computer: its owner. */
 	computerAccess: Pick<ComputerAccess, "openComputer">;
 	stores: Pick<
 		ConfigStores,
@@ -97,7 +95,6 @@ export type AgentSetupDeps = {
 };
 
 export type DeciderSetupDeps = {
-	/** Who may set up this computer: its owner. */
 	computerAccess: Pick<ComputerAccess, "openComputer">;
 	stores: Pick<
 		ConfigStores,
@@ -117,7 +114,6 @@ export type DeciderSetupDeps = {
 	pollMs?: number;
 };
 
-/** What the daemon and the tests give the guided setups. */
 export type AgentSetupWireDeps = AgentSetupDeps &
 	Partial<
 		Pick<
@@ -211,10 +207,6 @@ function programsOf(deps: {
 	});
 }
 
-/**
- * The guided setups of an agent CLI and of a decider, bound to their
- * ports. The daemon calls it; tests pass a fake spawn.
- */
 export function wireAgents(deps: AgentSetupWireDeps): {
 	agent: AgentSetup;
 	decider: DeciderSetup;

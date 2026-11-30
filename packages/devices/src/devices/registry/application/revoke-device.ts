@@ -10,21 +10,12 @@ export type RevokeDevicePorts = {
 	store: Pick<DeviceStore, "paired" | "revokeRows">;
 	facts: DeviceFacts;
 	spaces: PersonalSpaces;
-	/** The Devices online now: this use case changes it. */
 	online: DevicePresence;
 	now: () => number;
 };
 
-/** What the request asks for: the Device whose access goes. */
 export type RevokeDevice = { id: string };
 
-/**
- * Access removed: `DeviceRevoked` in one batch with the row, and
- * `DeviceOffline` when it was online. A Device whose access is gone
- * already changes nothing. One this Host has no paired row of is refused.
- *
- * The Host asks it: the use case takes the request alone.
- */
 export const revokeDevice =
 	(ports: RevokeDevicePorts) =>
 	async (request: RevokeDevice): Promise<void> => {

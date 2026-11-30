@@ -3,8 +3,6 @@ import { noteId } from "../../../contract";
 import { keptPorts } from "../test-support";
 import { listNoteMoments } from "./list-note-moments";
 
-/** The use case listNoteMoments, on in-memory adapters and the real log of the notes the steps got. */
-
 const NOW = 1_700_000_000_000;
 const BUN = noteId("Use bun.");
 
@@ -13,7 +11,6 @@ async function setup(files: Record<string, string>) {
 	for (const [path, text] of Object.entries(files)) {
 		await ports.sync.publish("p1", path, text, NOW, "here");
 	}
-	/** A run of a flow, and the notes one of its steps got. */
 	const ran = async (
 		runId: string,
 		flowName: string | null,
@@ -45,7 +42,6 @@ describe("listNoteMoments", () => {
 		await ran("run-3", "nightly", 3_000, [BUN]);
 		await ran("run-2", "nightly", 2_000, [BUN, noteId("Ask first.")]);
 		await ran("run-4", "weekly", 4_000, [BUN]);
-		// A quick run has no flow: it counts for none.
 		await ran("run-0", null, 500, [BUN]);
 		expect(await list()).toEqual(
 			[

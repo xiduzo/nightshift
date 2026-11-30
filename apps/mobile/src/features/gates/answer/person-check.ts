@@ -7,7 +7,6 @@ import {
 	type PhoneLock,
 } from "./answer-check";
 
-/** How this phone is locked, from what the person set up in its Settings app. */
 async function phoneLock(): Promise<PhoneLock> {
 	const level = await LocalAuthentication.getEnrolledLevelAsync().catch(
 		() => LocalAuthentication.SecurityLevel.NONE,
@@ -17,11 +16,6 @@ async function phoneLock(): Promise<PhoneLock> {
 	return "biometric";
 }
 
-/**
- * Checks that the person holds the phone before an answer to this Gate
- * goes: Face ID or a fingerprint, else the passcode. A lock-screen Gate
- * needs no check. Null when the answer may go, else why it may not.
- */
 export async function checkBeforeAnswer(gate: {
 	lockScreen: boolean;
 }): Promise<CheckFailure | null> {

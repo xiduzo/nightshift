@@ -12,8 +12,6 @@ import {
 	unreachableNote,
 } from "./secret-words";
 
-/** The sentences a person reads, whole: a change of one is a change of what a door answers. */
-
 describe("the words of secrets", () => {
 	test("each sentence, whole", () => {
 		expect(PROJECT_UNREACHABLE).toBe(

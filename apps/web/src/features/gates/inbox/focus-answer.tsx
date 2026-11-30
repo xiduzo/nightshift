@@ -36,10 +36,8 @@ import { GateDeadline } from "../gate-deadline";
 import { useResolveGate } from "../use-resolve-gate";
 import { WrittenByModel } from "../written-by-model";
 
-/** Nothing picked or written yet. The inbox keeps a draft per Gate while you step to another Gate. */
 export const EMPTY_DRAFT: AnswerDraft = { choice: null, note: "" };
 
-/** The choices of a Gate, the recommended one first: the order of the 1–9 keys. */
 function orderedChoices(
 	gate: OpenGate,
 	recommended: string | null,
@@ -49,7 +47,6 @@ function orderedChoices(
 	);
 }
 
-/** A key press that belongs to a field, not to the inbox. */
 export function typing(event: KeyboardEvent): boolean {
 	const target = event.target as HTMLElement | null;
 	return Boolean(
@@ -57,12 +54,6 @@ export function typing(event: KeyboardEvent): boolean {
 	);
 }
 
-/**
- * Your answer to the Gate in focus. Each choice shows in its own colour,
- * with what it does. Pick one (click, or 1–9), add context if you want,
- * then send (the button, or Enter). Nothing goes out before the send. An
- * Ask shows its form. A Gate you may only read says so.
- */
 export function FocusAnswer({
 	gate,
 	draft,
@@ -86,7 +77,6 @@ export function FocusAnswer({
 
 	const pick = (choice: string | null) => {
 		onDraft({ ...draft, choice });
-		// Straight on to the context: type, then Enter.
 		if (choice) {
 			requestAnimationFrame(() =>
 				document.getElementById(`${id}-note`)?.focus(),
@@ -108,7 +98,6 @@ export function FocusAnswer({
 		});
 	};
 
-	// 1–9 picks, Enter sends, Esc clears. Not while you type in a field.
 	useEffect(() => {
 		if (gate.form || !gate.canAnswer) return;
 		const onKey = (event: KeyboardEvent) => {
@@ -177,7 +166,6 @@ export function FocusAnswer({
 							aria-pressed={selected}
 							disabled={!gate.canAnswer || busy}
 							onClick={() => pick(selected ? null : choice.name)}
-							// The ring takes the choice's own colour.
 							style={
 								selected
 									? ({ "--tw-ring-color": style.color } as CSSProperties)
@@ -289,7 +277,6 @@ function AnswerSection({
 	);
 }
 
-/** Your last answer did not reach the Gate: why, and that it waits for a new one. */
 function DroppedNotice({ dropped }: { dropped: string | null }) {
 	if (dropped === null) return null;
 	return (
@@ -301,7 +288,6 @@ function DroppedNotice({ dropped }: { dropped: string | null }) {
 	);
 }
 
-/** Another branch of the run still works: your answer goes now, and the Gate takes it when that step ends. */
 function BusyNotice({ held }: { held: boolean }) {
 	if (!held) return null;
 	return (

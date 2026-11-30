@@ -37,7 +37,6 @@ const ITEMS = [
 	{ to: "/retention", label: "Retention", icon: CalendarClockIcon },
 ] as const;
 
-/** The signed-in frame: the sidebar and the page. */
 export function AppShell({
 	extra,
 	children,

@@ -1,20 +1,3 @@
-/**
- * The Codex harness: one `codex exec --experimental-json` per session, driven
- * through `@tanstack/ai-codex` on the shared harness session
- * (`session/adapter-session.ts`).
- *
- * Codex runs non-interactively: it never asks for approval (`approval_policy
- * = "never"` in every mode), it refuses what its own sandbox forbids. The
- * permission mode picks that sandbox (see `codexPolicy`).
- *
- * The adapter bridges `chat()` tools over MCP (`mcp_servers.tanstack`), so
- * `report_step` works as in Claude Code, and the node's
- * own MCP servers go in as `--config mcp_servers.<name>.*` overrides: they
- * live only on the command line, no config file is written.
- *
- * Unverified: the `codex` CLI was not installed when this was written. It is
- * tested against a fake `codex` that speaks the JSONL the adapter expects.
- */
 import { isRecord } from "@nightshift/flows";
 import type {
 	AgentEvent,
@@ -40,19 +23,13 @@ import { harnessFacts } from "../facts";
 import { CODEX_ADAPTER } from "./record";
 
 export type CodexHarnessOptions = {
-	/** Path or name of the `codex` executable. Defaults to `codex`. */
 	codexExecutable?: string;
-	/** Extra environment variables for the `codex` process. */
 	env?: Record<string, string>;
-	/** Extra writable directories (`--add-dir`), for example a worktree's git dir. */
 	additionalDirectories?: string[];
-	/** Extra raw `--config key=value` overrides (TOML values). The harness's own win. */
 	config?: Record<string, string>;
-	/** How long to wait for the process to stop after an abort. Default 5 s. */
 	abortGraceMs?: number;
 };
 
-/** The adapter's CUSTOM event with the thread (session) id. */
 export const CODEX_SESSION_EVENT = "codex.session-id";
 
 export type CodexPolicy = {
@@ -61,16 +38,6 @@ export type CodexPolicy = {
 	networkAccessEnabled?: boolean;
 };
 
-/**
- * Codex's sandbox for a permission mode. Approval is always `never`: a
- * Codex session never waits for a person, it refuses instead.
- *
- * - `bypassPermissions`: `danger-full-access`, no sandbox.
- * - `auto`: `workspace-write` with network access: edits and commands in
- *   the worktree, and commands may reach the network (tests, `gh`, installs).
- * - `acceptEdits`: `workspace-write` without network access.
- * - `default` and `plan`: `read-only`.
- */
 export function codexPolicy(mode: PermissionMode): CodexPolicy {
 	switch (mode) {
 		case "bypassPermissions":
@@ -92,12 +59,10 @@ export function codexPolicy(mode: PermissionMode): CodexPolicy {
 	}
 }
 
-/** A TOML key: bare when it can be, else quoted. */
 function tomlKey(key: string): string {
 	return /^[A-Za-z0-9_-]+$/.test(key) ? key : JSON.stringify(key);
 }
 
-/** A TOML basic string. JSON's escapes are valid TOML escapes. */
 const tomlString = (value: string) => JSON.stringify(value);
 
 function tomlTable(entries: Record<string, string>): string {
@@ -107,7 +72,6 @@ function tomlTable(entries: Record<string, string>): string {
 	return pairs.length > 0 ? `{ ${pairs.join(", ")} }` : "{}";
 }
 
-/** `--config` overrides (TOML values) that add the session's MCP servers. */
 export function codexMcpConfig(
 	servers: Record<string, McpServerConfig>,
 ): Record<string, string> {
@@ -131,18 +95,12 @@ export function codexMcpConfig(
 	return config;
 }
 
-/** Codex's `model_reasoning_effort` for an effort. Codex has no `max`. */
 export function codexEffort(effort: Effort): string {
 	return effort === "max" ? "xhigh" : effort;
 }
 
 const KNOWN_MODELS: ReadonlySet<string> = new Set(CODEX_ADAPTER.models);
 
-/**
- * The id and list of a Codex to-do list event (`item.started`,
- * `item.updated` or `item.completed` with a `todo_list` item). Codex sends
- * the whole list each time: `{items: [{text, completed}]}`.
- */
 function todoListOf(
 	raw: Record<string, unknown>,
 ): { id: string; input: { items: unknown[] } } | undefined {
@@ -154,13 +112,6 @@ function todoListOf(
 	};
 }
 
-/**
- * Read the raw Codex JSONL events: the last agent message (for a text
- * report), the usage of `turn.completed`, the failure of `turn.failed` or a
- * fatal `error`, a network hint from non-fatal error items (Codex reports
- * its reconnects there), and the to-do list as the input of its call (the
- * adapter gives it none).
- */
 export function observeCodexEvent(
 	signals: SdkSignals,
 	raw: unknown,
@@ -199,7 +150,6 @@ export function observeCodexEvent(
 			return {
 				...signals,
 				resultUsage: {
-					// Codex counts the cached tokens inside `input_tokens`.
 					inputTokens: count(usage.input_tokens),
 					outputTokens: count(usage.output_tokens),
 					cacheReadTokens: count(usage.cached_input_tokens),
@@ -223,15 +173,7 @@ export function observeCodexEvent(
 	}
 }
 
-/**
- * A reader of the raw Codex events for each update of a to-do list: a
- * `tool-end` with the whole new list. The adapter opens the call on
- * `item.started` and closes it on `item.completed`, which Codex sends only
- * at the end of the turn. It drops `item.updated`. A list the same as the
- * last sends nothing: the loop guard would count it as the same call again.
- */
 export function createCodexTodoReader(): (raw: unknown) => AgentEvent[] {
-	/** The last list of each call the adapter opened, as JSON. */
 	const lists = new Map<string, string>();
 	return (raw) => {
 		if (!isRecord(raw)) return [];
@@ -260,12 +202,6 @@ export const CODEX_PROFILE: HarnessProfile = {
 	createEventReader: createCodexTodoReader,
 };
 
-/**
- * Codex's session knobs. It runs MCP tools without approval in every
- * sandbox mode, so plan mode reports with the tool too. The adapter maps
- * `reasoning` for the models it knows; `codexSetup` sets the rest itself.
- * A resumed thread may not announce itself again.
- */
 export const CODEX_SPEC: HarnessSpec = {
 	profile: CODEX_PROFILE,
 	report: "tool",
@@ -273,14 +209,6 @@ export const CODEX_SPEC: HarnessSpec = {
 	resumeIsSilent: true,
 };
 
-/**
- * Codex hands its environment on to the shell commands it runs, after its
- * `shell_environment_policy`. Its default excludes take out names with
- * KEY, SECRET or TOKEN, not `OTEL_EXPORTER_OTLP_HEADERS`. A session with
- * OTLP headers in its environment (its own telemetry reads them) therefore
- * excludes `OTEL_*` from its commands. That replaces an `exclude` list of
- * the person's own config for this session.
- */
 function otelKept(input: AgentSessionInput): Record<string, string> {
 	const env = input.env ?? {};
 	return OTLP_HEADER_VARIABLES.some((name) => name in env)
@@ -288,15 +216,10 @@ function otelKept(input: AgentSessionInput): Record<string, string> {
 		: {};
 }
 
-/** The sandbox policy and `--config` overrides of one Codex session. */
 export function codexSetup(
 	input: AgentSessionInput,
 	options: CodexHarnessOptions = {},
 ) {
-	// CLI tools (`input.clis`) change nothing here: Codex never asks, and its
-	// sandbox decides what a shell command may do. The run checks that they
-	// are installed. `input.addDirs` neither: every sandbox mode reads any
-	// folder, and `--add-dir` would let the agent write there too.
 	const ownEffort: Record<string, string> =
 		input.effort !== undefined && !KNOWN_MODELS.has(input.model)
 			? { model_reasoning_effort: tomlString(codexEffort(input.effort)) }
@@ -313,10 +236,6 @@ export function codexSetup(
 	};
 }
 
-/**
- * The `codex` adapter of one session. The adapter package loads on the
- * first session, not when Night Shift starts.
- */
 async function codexAdapter(
 	input: AgentSessionInput,
 	options: CodexHarnessOptions,
@@ -324,7 +243,6 @@ async function codexAdapter(
 	const { codexText } = await import("@tanstack/ai-codex");
 	const setup = codexSetup(input, options);
 	const adapter = codexText(input.model, {
-		// The adapter runs `<executable> exec …` through `sh -c`.
 		codexExecutable: shellQuoteAlways(options.codexExecutable ?? "codex"),
 		sandboxMode: setup.policy.sandboxMode,
 		approvalPolicy: setup.policy.approvalPolicy,
@@ -340,11 +258,6 @@ async function codexAdapter(
 	return { adapter };
 }
 
-/**
- * Runs Codex sessions through TanStack AI, on the host, in `input.cwd`, with
- * the user's `codex login` (or `CODEX_API_KEY` / `OPENAI_API_KEY` in the
- * environment). `model` is a Codex model id, for example `gpt-5.3-codex`.
- */
 export function codexHarness(options: CodexHarnessOptions = {}): AgentHarness {
 	return {
 		name: "codex",

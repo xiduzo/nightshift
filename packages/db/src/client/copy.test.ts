@@ -64,7 +64,6 @@ describe("copyDatabase", () => {
 	test("a copy that fails leaves no part of itself", async () => {
 		const db = await withRow();
 		const backups = join(folder(), "backups");
-		// The disk fills up halfway: part of the file is there, and the statement fails.
 		const failing = new Proxy(db, {
 			get(target, key, receiver) {
 				if (key !== "run") return Reflect.get(target, key, receiver);

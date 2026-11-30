@@ -1,16 +1,10 @@
 import type { JsonValue } from "@nightshift/flows";
 import { isRecord } from "@nightshift/flows";
 
-/**
- * Why a value does not convert, in words for the person who reads the
- * step's note. A format module throws it; the Convert node ends the step
- * `fail` with its message. Any other error is a fault of Night Shift.
- */
 export class ConvertProblem extends Error {
 	override name = "ConvertProblem";
 }
 
-/** The list of records a table format writes, or a problem that shows the shape it needs. */
 export function recordsOf(
 	value: JsonValue,
 	format: string,
@@ -26,7 +20,6 @@ export function recordsOf(
 	return value;
 }
 
-/** Every key of the records, in the order they first appear: the columns of a table. */
 export function columnsOf(
 	records: readonly Record<string, JsonValue>[],
 ): string[] {
@@ -37,7 +30,6 @@ export function columnsOf(
 	return [...columns];
 }
 
-/** One cell as text: text as it is, JSON for a list or a record, "" for none. */
 export function cellText(value: JsonValue | undefined): string {
 	if (value === undefined || value === null) return "";
 	if (typeof value === "string") return value;

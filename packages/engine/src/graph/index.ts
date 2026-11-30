@@ -1,5 +1,3 @@
-/** A flow compiled to a graph and walked: the nodes, the step runner, sleeps, the checkpointer, the stand-ins of a test run, the input, output and policy rules a step follows, the fit check of a Device, and the walk's reader of a run's plan. */
-
 export {
 	createRunWalks,
 	pruneCheckpoints,

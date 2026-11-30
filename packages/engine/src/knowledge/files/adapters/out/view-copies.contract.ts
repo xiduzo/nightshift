@@ -2,18 +2,12 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { parseInstant } from "@nightshift/time";
 import type { ViewCopies } from "../../application/ports";
 
-/** One adapter of `ViewCopies` to test, a knowledge folder with `a.md` and `b/c.md`, and a file that went since the look (`gone.md`). */
 export type ViewCopiesUnderTest = {
 	viewCopies: ViewCopies;
 	source: string;
 	close(): Promise<void>;
 };
 
-/**
- * What every adapter of `ViewCopies` does.
- * `view-copies.contract.test.ts` runs it on the in-memory adapter and
- * on the real one.
- */
 export function viewCopiesContract(
 	name: string,
 	make: () => Promise<ViewCopiesUnderTest>,

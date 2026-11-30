@@ -10,19 +10,12 @@ export type SetLearnsFromRunsPorts = {
 	documents: Pick<KnowledgeDocuments, "open">;
 };
 
-/** The project, and whether Night Shift learns from its runs. */
 export type SetLearnsFromRuns = {
 	spaceId: string;
 	projectId: string;
 	on: boolean;
 };
 
-/**
- * Turns the learnings from runs on or off for the project, for every
- * Device of its Space.
- *
- * Refuses a Person who may not change knowledge (`access.openSpace`).
- */
 export const setLearnsFromRuns =
 	(ports: SetLearnsFromRunsPorts) =>
 	async (

@@ -6,8 +6,6 @@ import {
 import { createVectorStates } from "../domain/vector-states";
 import { searchKnowledge } from "./search-knowledge";
 
-/** The use case searchKnowledge, on in-memory adapters. */
-
 function searchPorts(on = true) {
 	const ports = inMemorySearchPorts();
 	const refreshed: string[] = [];

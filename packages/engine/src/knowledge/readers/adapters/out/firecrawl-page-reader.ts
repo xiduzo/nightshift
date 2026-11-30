@@ -10,21 +10,8 @@ import {
 } from "../../domain/page-read";
 import { type Fetched, fetchGuarded } from "./fetch-guarded";
 
-/**
- * Firecrawl as a page reader (ADR 39), on its v2 API, the current one:
- * `POST <address>/v2/scrape` with the formats `markdown` and `links`, and
- * `POST <address>/v2/map` for the addresses of a site. At
- * `https://api.firecrawl.dev` it needs a key, as a Bearer token. A
- * self-hosted Firecrawl may need none.
- *
- * A scrape answers `{ success, data: { markdown, links, metadata } }`. The
- * metadata has the page's own `statusCode`, `title` and `contentType`, so
- * a page that is gone or asks to sign in reads as such.
- */
-
 const READ_TIMEOUT_MS = 120_000;
 
-/** How long Firecrawl itself may take for one page, in ms (its own limit is 300 000). */
 const SCRAPE_TIMEOUT_MS = 90_000;
 
 const MAX_ANSWER = 20 * 1024 * 1024;
@@ -51,7 +38,6 @@ type MapAnswer = {
 	links?: (string | { url?: string })[];
 };
 
-/** Why Firecrawl did not answer with a page, in a person's words. */
 function serviceProblem(fetched: Fetched): string | null {
 	if (fetched.kind !== "response") {
 		return `Firecrawl could not be reached. ${fetched.message}`;
@@ -133,7 +119,6 @@ export function firecrawlReader(deps: {
 			const problem = serviceProblem(fetched);
 			const answer = json<ScrapeAnswer>(fetched);
 			if (problem !== null) {
-				// A page Firecrawl could not take says why in `error`.
 				const said = answer?.error ? ` ${answer.error}` : "";
 				return { status: "failed", reason: `${problem}${said}` };
 			}

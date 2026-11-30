@@ -5,7 +5,6 @@ import {
 	type ScheduleSummary,
 } from "@nightshift/client";
 
-/** Whether the row shows it paused: a pause or a resume on its way wins over the list. */
 export function shownPaused(
 	schedule: ScheduleSummary,
 	now: number,
@@ -24,11 +23,6 @@ const TITLES: Record<Nudge, string> = {
 	runNow: "The run did not start",
 };
 
-/**
- * What to say when a nudge did not work: what happened, and how to fix
- * it. The Host's own words say why, except for a Host that does not know
- * the nudge at all.
- */
 export function problemCopy(
 	nudge: Nudge,
 	problem: NudgeProblem,

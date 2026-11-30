@@ -1,35 +1,17 @@
 import { Refusal } from "@nightshift/refusal";
 
-/** Why a session that waited for a free one of the Offer did not start: it was stopped. */
 const SESSION_STOPPED = "The session was stopped.";
 
-/** The key of an Offer's sessions and calls. */
 export const offerKey = (spaceId: string, profile: string) =>
 	`${spaceId}/${profile}`;
 
-/**
- * The Offers in use on this computer: the sessions running under each
- * Offer (`slots`, at most its cap at once) and the calls under each
- * (`calls`, to abort when it is withdrawn). They outlive an admission: a
- * `bun --hot` reload hands them to the next engine's, so a session that
- * runs on through the reload still counts against its Offer. Keyed by the
- * Space and the profile's id.
- */
 export type OfferUse = {
 	slots: {
-		/**
-		 * Waits for a free session of the Offer, first come first served, and
-		 * resolves to its release. A session over the cap waits; it is not
-		 * refused. Rejects when `signal` aborts while it waits.
-		 */
 		take(key: string, cap: number, signal: AbortSignal): Promise<() => void>;
-		/** The sessions running under the Offer now. */
 		running(key: string): number;
 	};
 	calls: {
-		/** Notes a call under an Offer; the returned function forgets it. */
 		add(spaceId: string, profile: string, abort: () => void): () => void;
-		/** Aborts the calls under a withdrawn Offer. */
 		withdrawn(spaceId: string, profile: string): void;
 	};
 };

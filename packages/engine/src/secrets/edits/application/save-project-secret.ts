@@ -17,17 +17,12 @@ export type SaveProjectSecretPorts = {
 	known: Pick<KnownSecrets, "projectNamesOf">;
 };
 
-/** The Project and the secret. */
 export type SaveProjectSecret = {
 	project: ProjectRef;
 	name: string;
 	value: string;
 };
 
-/**
- * Saves or replaces a Project secret, as the Person who asks. Their role
- * must save Flows. The keeper checks it too.
- */
 export const saveProjectSecret =
 	(ports: SaveProjectSecretPorts) =>
 	async (

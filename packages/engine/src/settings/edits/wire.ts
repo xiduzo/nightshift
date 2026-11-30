@@ -15,7 +15,6 @@ import { saveCustomAgent } from "./application/save-custom-agent";
 import { saveProfile } from "./application/save-profile";
 import { setUpProgram } from "./application/set-up-program";
 
-/** The edits of a person that touch more than one part of this computer's configuration. */
 export type Edits = {
 	saveProfile: ReturnType<typeof saveProfile>;
 	saveConnection: ReturnType<typeof saveConnection>;
@@ -28,11 +27,6 @@ export type Edits = {
 	setUpProgram: ReturnType<typeof setUpProgram>;
 };
 
-/**
- * Binds the edits to the other parts of this computer's configuration:
- * the settings, the profiles, the connections and the CLI tools, as the
- * root of device-config gives them.
- */
 export function wireEdits(deps: {
 	computerAccess: Pick<ComputerAccess, "openComputer">;
 	settings: Pick<SettingsStore, "current" | "save">;
@@ -40,7 +34,6 @@ export function wireEdits(deps: {
 	connections: Pick<ConnectionStore, "get" | "save" | "remove">;
 	cliTools: Pick<CliToolStore, "get" | "list" | "save" | "remove">;
 	programs: Programs;
-	/** What a person calls each built-in harness. */
 	labels: Readonly<Record<HarnessName, string>>;
 }): Edits {
 	return {

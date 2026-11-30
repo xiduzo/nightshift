@@ -1,24 +1,15 @@
 import type { SpaceEntries } from "../../application/ports";
 
-/**
- * The Space documents of a move in memory: each Space's Project entries
- * and Clones, and the Spaces a Host keeps (their documents never change
- * here). It records each call. Test code.
- */
-
 export type MemoryEntry = { name: string; remote: string | null };
 
 export type MemoryDocument = {
 	projects: Map<string, MemoryEntry>;
-	/** The Clones: `[projectId, deviceId]`, oldest first. */
 	clones: [string, string][];
 };
 
 export type EntryRecords = {
 	documents: Map<string, MemoryDocument>;
-	/** The Spaces another Replica keeps. */
 	hostedElsewhere: Set<string>;
-	/** What the move asked, in order: `move <from>` or `forget <spaceId>`. */
 	calls: string[];
 };
 

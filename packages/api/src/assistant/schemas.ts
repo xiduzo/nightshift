@@ -28,7 +28,6 @@ const commonEvents = [
 	z.object({ type: z.literal("done") }),
 ] as const;
 
-/** What a suggestion streams: what the agent does, then the suggestion. */
 export const suggestionEventSchema = exact<SuggestionEvent>()(
 	z.discriminatedUnion("type", [
 		...commonEvents,
@@ -36,7 +35,6 @@ export const suggestionEventSchema = exact<SuggestionEvent>()(
 	]),
 );
 
-/** What an explanation of a run streams: what the agent does, then the answer. */
 export const explanationEventSchema = exact<ExplanationEvent>()(
 	z.discriminatedUnion("type", [
 		...commonEvents,
@@ -44,7 +42,6 @@ export const explanationEventSchema = exact<ExplanationEvent>()(
 	]),
 );
 
-/** What one answer in a chat streams: its text, and maybe a new version of the flow. */
 export const chatEventSchema = exact<ChatEvent>()(
 	z.discriminatedUnion("type", [
 		...commonEvents,
@@ -61,7 +58,6 @@ export const chatEventSchema = exact<ChatEvent>()(
 	]),
 );
 
-/** What answers for a built-in agent: an agent or a model. Null: nothing can. */
 const builtinAnswersBySchema = z
 	.discriminatedUnion("kind", [
 		z.object({
@@ -80,7 +76,6 @@ const builtinAnswersBySchema = z
 	])
 	.nullable();
 
-/** Who answers for one of Night Shift's own agents on this computer now. */
 export const builtinStatusSchema = exact<BuiltinStatus>()(
 	z.object({
 		id: builtinAgentIdSchema,
@@ -90,7 +85,6 @@ export const builtinStatusSchema = exact<BuiltinStatus>()(
 	}),
 );
 
-/** What the check of one of Night Shift's own agents found. */
 export const builtinCheckSchema = exact<BuiltinCheck>()(
 	z.object({
 		id: builtinAgentIdSchema,

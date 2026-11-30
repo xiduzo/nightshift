@@ -1,11 +1,5 @@
 import type { AppRouterClient } from "@nightshift/api";
 
-/**
- * The words of a merge of this computer's Personal into its home Host's
- * (ADR 1), as the CLI prints them: after `nightshift join`, and in
- * `nightshift merge`.
- */
-
 type MergePreview = Awaited<
 	ReturnType<AppRouterClient["devices"]["merge"]["preview"]>
 >;
@@ -16,7 +10,6 @@ type MergeResult = Awaited<
 const plural = (count: number, one: string, many = `${one}s`) =>
 	`${count} ${count === 1 ? one : many}`;
 
-/** What the merge does, one line per project. */
 export function previewLines(preview: MergePreview): string[] {
 	const lines = [
 		`Your Personal merges into the Personal of ${preview.host.name}. ${plural(preview.projects.length, "project")} and ${plural(preview.runs, "run")} move:`,
@@ -44,7 +37,6 @@ export function previewLines(preview: MergePreview): string[] {
 	return lines;
 }
 
-/** How the merge went. */
 export function resultLines(result: MergeResult, hostName: string): string[] {
 	const lines = [
 		`Personal is merged: ${plural(result.projects, "project")} moved.`,

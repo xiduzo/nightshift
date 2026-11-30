@@ -1,4 +1,3 @@
-/** The fields of a Convert node: what it converts, the value, and the shape of its data. */
 import {
 	CONVERT_FORMAT_LABEL,
 	CONVERT_PAIRS,
@@ -27,11 +26,9 @@ import { TemplateField } from "./template";
 
 const MB = 1024 * 1024;
 
-/** A pair as the select's value: `csv>json`. */
 const pairKey = (pair: { from: ConvertFormat; to: ConvertFormat }) =>
 	`${pair.from}>${pair.to}`;
 
-/** What the value field holds, by the format it reads. */
 const VALUE_HINT: Record<ConvertFormat, string> = {
 	json: "One reference keeps its value. Other text must be valid JSON.",
 	csv: "Text with a header row.",
@@ -43,10 +40,6 @@ const VALUE_HINT: Record<ConvertFormat, string> = {
 	text: "Text.",
 };
 
-/**
- * The node with a new pair. Only CSV reads a delimiter and only JSON data
- * has an output schema, so another pair drops them.
- */
 function withPair(
 	node: ConvertNode,
 	from: ConvertFormat,

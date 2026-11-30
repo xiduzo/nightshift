@@ -32,7 +32,6 @@ beforeEach(async () => {
 	cwd = await mkdtemp(join(tmpdir(), "nightshift-opencode-cwd-"));
 });
 
-/** Whether the server with this pid still runs. */
 function runs(pid: number): boolean {
 	try {
 		process.kill(pid, 0);
@@ -42,7 +41,6 @@ function runs(pid: number): boolean {
 	}
 }
 
-/** Wait until the fake servers of a log are gone: every session stops its server. */
 async function serversStop(log: string): Promise<number[]> {
 	if (!(await Bun.file(log).exists())) return [];
 	const pids = (await readLog(log)).map((line) => line.pid);
@@ -238,7 +236,6 @@ describe("rewriteServe", () => {
 		expect(out.env?.HOME).toBe("/h");
 		const merged = JSON.parse(out.env?.OPENCODE_CONFIG_CONTENT ?? "{}");
 		expect(Object.keys(merged.mcp)).toEqual(["docs", "tanstack"]);
-		// The harness's rules win over the extra config.
 		expect(merged.permission.edit).toBe("allow");
 		expect(merged.model).toBe("x/y");
 		expect(merged.autoupdate).toBe(false);
@@ -284,7 +281,6 @@ describe("createOpencodeObserver", () => {
 		expect(done.resultUsage?.inputTokens).toBe(30);
 		expect(done.resultUsage?.outputTokens).toBe(6);
 		expect(done.resultUsage?.costUsd).toBeCloseTo(0.03);
-		// The total of the steps so far is also the usage so far.
 		expect(signals.liveUsage).toEqual(done.resultUsage);
 	});
 
@@ -328,13 +324,11 @@ describe("opencodeHarness", () => {
 
 		expect(events).toEqual([
 			{ type: "session", sessionId: expect.stringMatching(/^ses_fake/) },
-			// The usage so far, sent while the session runs.
 			{
 				type: "usage",
 				usage: { inputTokens: 110, outputTokens: 6, costUsd: 0.002 },
 			},
 			{ type: "report", outcome: "pass", summary: "Done it." },
-			// The adapter streams a text part whole, when it ends.
 			{ type: "text", messageId: expect.any(String), delta: "All good." },
 			{
 				type: "finished",
@@ -347,7 +341,6 @@ describe("opencodeHarness", () => {
 		expect(line?.prompt).toContain("report_step");
 		expect(line?.tools?.map((t) => t.name)).toEqual(["report_step"]);
 		expect(line?.config.permission.bash).toBe("allow");
-		// The worktree stays clean: no marker, no opencode.json.
 		expect(await readdir(cwd)).toEqual([]);
 	});
 
@@ -495,21 +488,15 @@ describe("opencodeHarness", () => {
 		)) {
 			events.push(event);
 			if (event.type === "session") {
-				// Abort once the server is in the turn.
 				while (!(await Bun.file(log).exists())) await Bun.sleep(20);
 				controller.abort();
 			}
 		}
 		expect(now() - started).toBeLessThan(3_000);
 		expect(events.at(-1)).toMatchObject({ type: "error", kind: "aborted" });
-		// The abort reached the server as a session abort; the adapter's
-		// teardown then stops it.
 		expect(await serversStop(log)).toEqual([]);
 		const [line] = await readLog(log);
 		const deadline = now() + 5_000;
-		// The adapter's teardown ran to the end: its tool bridge is closed. The
-		// shared bridge answers a closed session with 404 (an unshared one
-		// refuses the connection).
 		const bridge = line?.config.mcp?.tanstack as { url: string };
 		const open = () =>
 			fetch(bridge.url, { method: "POST" }).then(
@@ -574,7 +561,6 @@ describe("opencodeHarness", () => {
 });
 
 describe("OpenCode 2.x", () => {
-	/** An `opencode` that says it is 2.0.22 and speaks ACP (the fake agent). */
 	async function opencode2(log: string): Promise<string> {
 		const agent = await fakeBin(dir, "fake-acp", "fake-acp", {
 			FAKE_ACP_LOG: log,

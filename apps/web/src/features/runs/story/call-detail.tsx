@@ -17,14 +17,8 @@ import {
 	stepsIn,
 } from "../steps";
 
-/** Fields every Call step has; the rest are the called flow's outputs. */
 const OWN_FIELDS = new Set(["outcome", "ended", "visit"]);
 
-/**
- * A Call step that ran once: the flow it called, the inputs it bound
- * (templates from the run's copy of the flow), and the outputs the flow
- * returned.
- */
 export function CallDetail({
 	run,
 	steps,

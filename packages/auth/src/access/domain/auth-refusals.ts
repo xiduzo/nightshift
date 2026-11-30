@@ -2,15 +2,6 @@ import { Refusal, type RefusalKind } from "@nightshift/refusal";
 
 import { ROLE_REFUSAL } from "./space-access";
 
-/**
- * What Better Auth refuses for a Person's request (an invitation, a role,
- * a Space), as a `Refusal` in Night Shift's words. Better Auth's own words
- * name its internals ("organization"), so each code it uses here gets
- * Night Shift's words, and a refusal Night Shift wrote in a hook keeps
- * its own. Any other error stays as it is: a failure.
- */
-
-/** The codes of the organization plugin that a Person's request can meet, in Night Shift's words. */
 const KNOWN: Record<string, { kind: RefusalKind; message: string }> = {
 	USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION: {
 		kind: "conflict",
@@ -64,28 +55,24 @@ const KNOWN: Record<string, { kind: RefusalKind; message: string }> = {
 	},
 };
 
-/** The shape of a Better Auth error that matters here. */
 type AuthError = {
 	status?: unknown;
 	body?: { code?: unknown };
 	cause?: unknown;
 };
 
-/** `error` as a refusal when Better Auth refused the request, else `error` itself. */
 export function refusalOf(error: unknown): unknown {
 	if (typeof error !== "object" || error === null) return error;
 	const { status, body, cause } = error as AuthError;
 	if (cause instanceof Refusal) return cause;
 	const known = typeof body?.code === "string" ? KNOWN[body.code] : undefined;
 	if (known) return new Refusal(known.kind, known.message, { cause: error });
-	// Any other refusal of a role that does not allow the request.
 	if (status === "FORBIDDEN") {
 		return new Refusal("forbidden", ROLE_REFUSAL.message, { cause: error });
 	}
 	return error;
 }
 
-/** Throws `error` as a refusal when Better Auth refused the request: for a `.catch`. */
 export function refuse(error: unknown): never {
 	throw refusalOf(error);
 }

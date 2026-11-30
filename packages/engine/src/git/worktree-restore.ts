@@ -9,7 +9,6 @@ import {
 	worktreeLocation,
 } from "./worktree-places";
 
-/** The operations of `createWorktrees` that the restore of a run's copy uses. */
 export type RestoreParts = {
 	resolveCommit(repoPath: string, ref?: string): Promise<string>;
 	refExists(cwd: string, ref: string): Promise<boolean>;
@@ -22,10 +21,6 @@ export type RestoreParts = {
 	): Promise<void>;
 };
 
-/**
- * The run's copy of the project made again at its place (`restoreWorktree`),
- * over the git port and the other worktree operations (`createWorktrees`).
- */
 export function createWorktreeRestore(git: Git, parts: RestoreParts) {
 	const {
 		resolveCommit,
@@ -35,7 +30,6 @@ export function createWorktreeRestore(git: Git, parts: RestoreParts) {
 		setWorktreeAuthor,
 	} = parts;
 
-	/** The refs under `prefix`, with the commit of each. */
 	async function refsUnder(
 		cwd: string,
 		prefix: string,
@@ -53,21 +47,6 @@ export function createWorktreeRestore(git: Git, parts: RestoreParts) {
 		return refs;
 	}
 
-	/**
-	 * Where the run's copy starts again, in this order:
-	 *
-	 * 1. The run's branch on this computer: the copy alone went (by hand,
-	 *    or the branch stayed). When the kept copy has more (the changes
-	 *    the run did not commit), the kept copy.
-	 * 2. The kept copy: the cleanup removed the copy and the branch, and
-	 *    kept the work that was only here (`keptRefsOf`).
-	 * 3. The run's branch on origin, fetched first: the cleanup kept
-	 *    nothing because the work was pushed. A Hand-off pushed it too.
-	 * 4. The commit the run started from: the work was merged, or there was
-	 *    none. The fetch failed, or origin has no such branch. When the
-	 *    cleanup freed the work it kept (`workGone`), that start would lose
-	 *    it: refused with those words.
-	 */
 	async function restoreStart(input: {
 		repoPath: string;
 		branch: string;
@@ -116,25 +95,12 @@ export function createWorktreeRestore(git: Git, parts: RestoreParts) {
 		};
 	}
 
-	/**
-	 * The run's worktree, made again at its place when the folder `was`
-	 * (where the run's log says it is) is gone: a resume or a rerun of a
-	 * run whose copy the cleanup removed. Null when that folder is there:
-	 * nothing changes. The branches of the run that
-	 * the cleanup kept come back first, then the copy starts where
-	 * `restoreStart` says, on the run's branch. A kept ref that a branch
-	 * has again goes: the work is in sight. One that a branch does not
-	 * have stays, until the cleanup removes it.
-	 */
 	async function restoreWorktree(input: {
 		repoPath: string;
 		shortId: string;
-		/** Where the run's worktree was, as its log says. Default: its place. */
 		was?: string;
-		/** The commit the run started from. */
 		baseRef: string;
 		author?: { name: string; email: string };
-		/** The words for the person when the cleanup freed the work it kept of the run, else null. */
 		workGone: string | null;
 	}): Promise<{
 		worktreePath: string;
@@ -146,7 +112,6 @@ export function createWorktreeRestore(git: Git, parts: RestoreParts) {
 		const { worktreePath, branch } = worktreeLocation(repoPath, shortId);
 		const was = input.was ?? worktreePath;
 		if ((await stat(was).catch(() => null))?.isDirectory()) return null;
-		// Git forgets a worktree whose folder is gone: its branch is free again.
 		await gitOrThrow(git, repoPath, ["worktree", "prune"]);
 		const kept = keptRefsOf(shortId);
 		const keptRefs = await refsUnder(repoPath, kept.prefix);
@@ -178,14 +143,12 @@ export function createWorktreeRestore(git: Git, parts: RestoreParts) {
 		if (input.author)
 			await setWorktreeAuthor(repoPath, worktreePath, input.author);
 		for (const [ref, commit] of keptRefs) {
-			// What the run handed on stays for its next Hand-off.
 			if (ref.startsWith(`${kept.prefix}handed/`)) continue;
 			const own = ref.startsWith(heads) ? ref.slice(heads.length) : branch;
 			if (await isAncestor(repoPath, commit, `refs/heads/${own}`)) {
 				await gitOrThrow(git, repoPath, ["update-ref", "-d", ref]);
 			}
 		}
-		// A run's branch that came back from the kept work is kept work.
 		const from = start.from === "branch" && keptBranch ? "kept" : start.from;
 		return { worktreePath, branch, baseRef: input.baseRef, from };
 	}

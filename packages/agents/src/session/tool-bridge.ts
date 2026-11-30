@@ -1,27 +1,3 @@
-/**
- * One MCP tool bridge for the whole process, shared by every session.
- *
- * A harness reaches Night Shift's own tools (`report_step`, the permission
- * prompt) over MCP. TanStack AI's default bridge opens one `node:http`
- * listener per session on a random port. In the dev daemon those listeners
- * have died while their session still ran. The OS then handed the free port
- * to the next session's bridge, and the first session's next call reached
- * the wrong bridge: "MCP server "tanstack" rejected the Authorization
- * header". The report was lost and the step hung (incident of 2026-10-20).
- *
- * This bridge removes that failure mode:
- * - One listener per process, shared as `../loopback` shares it. A call can
- *   never reach another session's tools, and a call for a session that has
- *   ended gets a clear answer instead of a wrong-token error.
- * - A dead listener is logged and opened again on the same port, so the URLs
- *   of running sessions stay valid.
- *
- * The bridge serves the MCP Streamable HTTP transport statelessly: POST
- * with a JSON-RPC message or batch, answered with JSON. GET (the optional
- * server-to-client stream) gets 405, which the spec allows. Dispatch is
- * TanStack AI's own `createToolBridgeCore` + `handleBridgeJsonRpc`, the
- * library's seam for a bridge served from a `fetch` handler.
- */
 import {
 	LATEST_PROTOCOL_VERSION,
 	SUPPORTED_PROTOCOL_VERSIONS,
@@ -46,10 +22,8 @@ type BridgeCore = ReturnType<typeof createToolBridgeCore>;
 
 type Route = { core: BridgeCore };
 
-// Kept across `bun --hot` reloads, like the process guard.
 const holder = globalThis as { nightshiftToolBridge?: LoopbackState<Route> };
 
-/** The shared listener's state. */
 export function toolBridgeState(): LoopbackState<Route> {
 	holder.nightshiftToolBridge ??= newLoopbackState();
 	return holder.nightshiftToolBridge;
@@ -70,20 +44,16 @@ type RpcMessage = {
 	params?: { protocolVersion?: unknown };
 };
 
-/** The answer to one JSON-RPC message, or null for a notification. */
 async function answer(core: BridgeCore, message: unknown): Promise<unknown> {
 	if (message === null || typeof message !== "object") {
 		return handleBridgeJsonRpc(core, message);
 	}
 	const rpc = message as RpcMessage;
-	// A notification (no id) gets no answer, whatever its method.
 	if (rpc.id === undefined) return null;
 	if (rpc.method === "ping") return { jsonrpc: "2.0", id: rpc.id, result: {} };
 	const response = (await handleBridgeJsonRpc(core, message)) as {
 		result?: { protocolVersion?: string };
 	} | null;
-	// Agree on the client's protocol version when the SDK knows it: the
-	// bridge serves tools only, which every version handles the same way.
 	if (rpc.method === "initialize" && response?.result) {
 		const asked = rpc.params?.protocolVersion;
 		response.result.protocolVersion =
@@ -135,10 +105,6 @@ const openRoute = createLoopback<Route>({
 	refuse: (why) => REFUSALS[why](),
 });
 
-/**
- * The provisioner: one route on the shared listener per session. Sandboxes
- * that reach the host another way (Docker) keep TanStack AI's default.
- */
 export const sharedToolBridgeProvisioner: ToolBridgeProvisioner = {
 	async provision(tools, options) {
 		const { provider, ...core } = options;
@@ -157,7 +123,6 @@ export const sharedToolBridgeProvisioner: ToolBridgeProvisioner = {
 	},
 };
 
-/** Chat middleware that gives the session the shared tool bridge. */
 export const withSharedToolBridge = defineChatMiddleware({
 	name: "nightshift-tool-bridge",
 	setup(ctx) {

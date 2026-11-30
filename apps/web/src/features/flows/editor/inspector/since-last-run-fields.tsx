@@ -1,4 +1,3 @@
-/** The fields of a Since last run node: what it watches, how it compares, and what it remembers. */
 import {
 	type Flow,
 	type SinceLastRunNode,
@@ -27,7 +26,6 @@ const WATCH: Choice<Watch>[] = [
 	{ value: "value", label: "A value" },
 ];
 
-/** The node as it watches a list, or a value: the fields of the other one go. */
 function withWatch(node: SinceLastRunNode, watch: Watch): SinceLastRunNode {
 	const { items: _items, key, compare, value: _value, when, ...rest } = node;
 	return watch === "list"
@@ -44,7 +42,6 @@ function withWatch(node: SinceLastRunNode, watch: Watch): SinceLastRunNode {
 			};
 }
 
-/** The paths of `compare` as one line, and back. */
 const pathsText = (paths: readonly string[] | undefined) =>
 	(paths ?? []).join(", ");
 const pathsOf = (text: string) =>
@@ -53,12 +50,6 @@ const pathsOf = (text: string) =>
 		.map((path) => path.trim())
 		.filter((path) => path !== "");
 
-/**
- * A Since last run node: a list with the key of an item and the fields
- * that count, or one value with a rule over `previous` and `current`. A
- * scope splits its memory, and the first run finds everything new or
- * nothing. Under Results: what it remembers, and Forget what it saw.
- */
 export function SinceLastRunFields({
 	projectId,
 	flowName,
@@ -67,7 +58,6 @@ export function SinceLastRunFields({
 	onChange,
 }: {
 	projectId: string;
-	/** The flow open in the editor: its runs keep the memory. */
 	flowName: string;
 	flow: Flow;
 	node: SinceLastRunNode;

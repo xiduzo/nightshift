@@ -4,7 +4,6 @@ import { PAGE_RANGES } from "@/features/dashboard";
 import { preloadSpendPage, SpendPage } from "@/features/spend";
 
 export const Route = createFileRoute("/spend")({
-	// The page's range, so a link or a reload keeps it: `?range=90`.
 	validateSearch: (
 		search: Record<string, unknown>,
 	): { range?: (typeof PAGE_RANGES)[number] } => ({

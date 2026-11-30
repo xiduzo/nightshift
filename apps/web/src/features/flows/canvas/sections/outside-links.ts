@@ -1,9 +1,3 @@
-// The edges of an open Section that cross its border. What lies outside
-// does not show, so each outside end shows as one small node beside the
-// Section's nodes: on the left what leads in, on the right where the edges
-// go. It names the end as the level around draws it: a node, or the box of
-// the Section that holds it.
-
 import {
 	type Flow,
 	type FlowEdge,
@@ -17,7 +11,6 @@ import { type EdgeGroup, pairKey } from "../edges";
 import type { Rect } from "./section-geometry";
 import { outsideNodeId, sectionNodeId } from "./section-ids";
 
-/** One handle of an outside end that leads in: one node and outcome. */
 export type OutsideExit = {
 	from: string;
 	outcome: string;
@@ -25,27 +18,15 @@ export type OutsideExit = {
 };
 
 export type OutsideEnd = {
-	/** Its canvas id (`outsideNodeId`). */
 	id: string;
-	/** `in`: its edges lead into the open Section. `out`: they leave it. */
 	side: "in" | "out";
-	/** The node id, or the Section's label. */
 	label: string;
-	/** Set when the end is a Section's box. */
 	section?: { id: string; color?: SectionColor };
-	/** The level that shows this end: a Section id, or null for the whole flow. */
 	level: string | null;
-	/** `in` only: the node and outcome of each edge, one handle each. */
 	exits: OutsideExit[];
-	/** The canvas ids inside that its edges join. */
 	inside: string[];
 };
 
-/**
- * How the level around the open Section draws a node outside it: the
- * node, or the box of the outermost Section that holds the node but not
- * the open Section.
- */
 function outsideEnd(
 	flow: Flow,
 	around: readonly string[],
@@ -70,12 +51,6 @@ function outsideEnd(
 	return { end: nodeId, label: nodeId, level };
 }
 
-/**
- * The outside ends of the open Section `openId` and the drawn edges to
- * them. `inside` holds the ids of every node the open Section shows,
- * also those of the Sections inside it. `endOf` names what each inside
- * node is drawn as: itself, or the box of a Section inside.
- */
 export function outsideLinks(
 	flow: Flow,
 	openId: string,
@@ -135,16 +110,9 @@ export function outsideLinks(
 	return { ends: [...ends.values()], groups };
 }
 
-/** Between the open Section's nodes and the outside ends. */
 const OUTSIDE_GAP = 160;
-/** Between two outside ends on one side. */
 const STACK_GAP = 16;
 
-/**
- * Where each outside end shows: left of `content` for the ends that lead
- * in, right of it for the others, each level with the middle of what it
- * joins inside, and never on top of another.
- */
 export function placeOutside(
 	ends: readonly OutsideEnd[],
 	content: Rect,

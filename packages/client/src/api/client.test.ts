@@ -9,10 +9,6 @@ import {
 	STREAMING_PROCEDURES,
 } from "./client";
 
-/**
- * A fake `fetch` that records each request and answers `[]` the oRPC way,
- * a batch with `[]` for each of its calls.
- */
 function fakeFetch() {
 	const requests: Request[] = [];
 	const headers = { "content-type": "application/json" };
@@ -98,7 +94,6 @@ describe("calls made together", () => {
 
 	test("know every procedure that streams", () => {
 		const streaming: string[] = [];
-		/** A streaming procedure's output schema is an event iterator: oRPC marks it on the standard schema. */
 		const streams = (schema: unknown): boolean => {
 			const standard = (schema as { "~standard"?: object } | undefined)?.[
 				"~standard"
@@ -153,7 +148,6 @@ describe("calls made together", () => {
 			return settled.map((s) => (s.status === "rejected" ? s.reason : null));
 		};
 
-		// A refusal is the call's own: an ORPCError, never retried.
 		const [refused, listed] = await errors(async () =>
 			reply(
 				[
@@ -167,13 +161,11 @@ describe("calls made together", () => {
 		expect((refused as ORPCError<string, unknown>).code).toBe("NOT_FOUND");
 		expect(listed).toBeNull();
 
-		// No answer: no ORPCError, so the query client tries again.
 		for (const reason of await errors(async () => {
 			throw new TypeError("Unable to connect.");
 		})) {
 			expect(reason).not.toBeInstanceOf(ORPCError);
 		}
-		// A server that knows no batch.
 		for (const reason of await errors(
 			async () => new Response("Not Found", { status: 404 }),
 		)) {

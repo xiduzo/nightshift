@@ -16,45 +16,32 @@ import {
 export type Size = { width: number; height: number };
 export type Box = Size & Point;
 
-/** Where a node's handles sit, from its top-left corner. */
 export type NodeHandles = {
 	input?: Point;
 	outcomes: Record<string, Point>;
 };
 
-/** A node React Flow has not measured yet: `w-56` and three outcomes. Only
- *  affects spacing, never correctness. */
 const FALLBACK_WIDTH = 224;
 const FALLBACK_HEIGHT = 120;
-/** Where `flow-node.tsx` draws the input handle, from the top. */
 const INPUT_Y = 26;
-/** An outcome row, and the padding under the last one. */
 const ROW_HEIGHT = 20;
 const ROWS_BOTTOM = 5;
 
-/** A folded Section React Flow has not measured yet: a label above one row
- *  per exit. */
 const FOLDED_WIDTH = 256;
 const FOLDED_HEADER = 64;
 
-/** A label on the canvas: `text-[11px]` monospace in a Badge `h-5 px-2`. */
 const LABEL_CHAR = 6.7;
 const LABEL_PADDING = 18;
 const LABEL_HEIGHT = 20;
 
-/** A graph to lay out. It knows ports and sizes, nothing of flows. */
 export type LayoutGraph = {
-	/** In model order: ELK reverses the edges that point to an earlier node. */
 	nodes: LayoutNode[];
 	edges: LayoutEdge[];
-	/** Nodes laid out together inside a frame, left to right. A node is in
-	 *  at most one group. */
 	groups?: LayoutGroup[];
 };
 
 export type LayoutNode = Size & {
 	id: string;
-	/** Inputs on the left side, outcomes on the right. Positions are fixed. */
 	ports: LayoutPort[];
 };
 
@@ -66,28 +53,17 @@ export type LayoutEdge = {
 	sourcePort?: string;
 	target: string;
 	targetPort?: string;
-	/** The label the canvas shows on this edge at rest, if any. */
 	label?: Size & { text: string };
-	/** The edge loops back to a node before its source. */
 	back?: boolean;
 };
 
-/** An open Section: its frame is a box of its own, keyed `sectionNodeId(id)`. */
 export type LayoutGroup = {
 	id: string;
-	/** Node ids, in model order. */
 	nodes: string[];
 };
 
-/** The id of a Section's frame or folded box in a `LayoutGraph`. Node ids
- *  have no colon, so it never meets one. */
 export const sectionNodeId = (id: string) => `section:${id}`;
 
-/**
- * A depth-first walk from the start node, each node's edges in the order its
- * handles show. It returns the nodes in reverse postorder: every edge points
- * to a later node, except the edges that really loop back.
- */
 export function walk(flow: Flow) {
 	const ids = new Set(flow.nodes.map((node) => node.id));
 	const byFrom = new Map<string, Flow["edges"]>();
@@ -125,17 +101,11 @@ export function walk(flow: Flow) {
 		onPath.delete(id);
 		finished.push(id);
 	};
-	// Start first; then whatever the start cannot reach, in file order.
 	if (ids.has(flow.start)) visit(flow.start);
 	for (const node of flow.nodes) if (!seen.has(node.id)) visit(node.id);
 	return { order: finished.reverse(), back };
 }
 
-/**
- * The Sections the layout keeps together: those with nodes, all of them
- * known, and none in a Section before it. The file's checks report the
- * others. Their nodes are laid out as if they had no Section.
- */
 export function layoutSections(flow: Flow): FlowSection[] {
 	const known = new Set(flow.nodes.map((node) => node.id));
 	const taken = new Set<string>();
@@ -152,8 +122,6 @@ const inputPort = (node: string) => `${node}\u0000in`;
 const outcomePort = (node: string, outcome: string) =>
 	`${node}\u0000out\u0000${outcome}`;
 
-/** Ports in rows like `flow-node.tsx` draws them: the input near the top
- *  on the left, one row per outcome at the bottom on the right. */
 function rowPorts(
 	node: string,
 	size: Size,
@@ -180,25 +148,13 @@ function rowPorts(
 }
 
 export type FlowGraphOptions = {
-	/** Measured node sizes, by node id. */
 	sizes?: Record<string, Size>;
 	handles?: Record<string, NodeHandles>;
-	/** The ids of the Sections that show as one box. */
 	folded?: ReadonlySet<string>;
-	/** Measured folded boxes, by Section id. */
 	sectionSizes?: Record<string, Size>;
-	/** Where a folded box has its handles, by Section id. Its exits are
-	 *  keyed by `SectionExit.label` ("verdict · pass"). */
 	sectionHandles?: Record<string, NodeHandles>;
 };
 
-/**
- * The flow as a graph to lay out: one edge per node pair, under the pair's
- * key, from the port of its first outcome. Edges to nodes that are gone are
- * left out. Each open Section is a group. Each folded Section is one node,
- * keyed `sectionNodeId`, with one input and one port per exit: the edges of
- * its members end there, and the edges between its members go.
- */
 export function flowGraph(
 	flow: Flow,
 	{
@@ -224,7 +180,6 @@ export function flowGraph(
 	for (const id of order) {
 		const section = foldedOf.get(id);
 		if (section) {
-			// The box takes the place of its first member in model order.
 			const box = sectionNodeId(section.id);
 			if (ports.has(inputPort(box))) continue;
 			const measured = sectionHandles[section.id];
@@ -270,7 +225,6 @@ export function flowGraph(
 	const edges = groupEdges(flow).flatMap((group): LayoutEdge[] => {
 		const from = foldedOf.get(group.from);
 		const to = foldedOf.get(group.to);
-		// Inside a folded Section: nothing to draw.
 		if (from && from === to) return [];
 		const segments = groupSegments(flow, group, indexed);
 		const text = labelText(segments);

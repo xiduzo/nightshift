@@ -39,36 +39,13 @@ import { claudeCodeEnv, codexSession } from "./sessions";
 import type { UsageSnapshot } from "./usage";
 import { createUsage, parseUsageEvent, sampleUsageEvent } from "./usage";
 
-/**
- * The export to monitoring of this computer, composed: off by default, on
- * with one setting. While it is on, the runs this computer walks go out as
- * OpenTelemetry spans and metrics (`runs/`), the Claude Code and Codex
- * sessions of their steps send their own telemetry to the same place
- * (`sessions/`), and each API request is a trace of its own (`requests/`).
- * Nothing is created while it is off: no provider, no exporter, no
- * connection. It reads its settings from the settings store and the
- * `${NAME}` references of its headers from the secrets, and starts,
- * changes or stops the export itself when either changes, with no restart.
- * The anonymous usage export is separate. It never uses this endpoint,
- * and a session's own telemetry never uses the usage endpoint.
- */
-
-/** The run export: what each landing ended, written to the running export. */
 type RunProjection = {
-	/** Writes what the facts of one landing ended. In order, one landing at a time. */
 	take(facts: readonly LandedFact[]): Promise<void>;
 };
 
-/**
- * The runs of this computer as spans and metric points (`runs/`): each
- * landed fact that ends something reads the run (`read`), and its records
- * go to the export, with the ids any process can work out
- * (`conventions/ids.ts`).
- */
 function projectRuns(deps: {
 	running: RunningExport;
 	read: (runId: string) => Promise<RunTrace | null>;
-	/** This computer's Device: the Walker of the runs, and where a step without one ran. */
 	deviceId: string;
 }): RunProjection {
 	const { running, read, deviceId } = deps;
@@ -136,39 +113,23 @@ function projectRuns(deps: {
 }
 
 export type Telemetry = {
-	/**
-	 * What a run step's harness session adds to its environment, the
-	 * secret values in it (the headers' secrets), to take out of the
-	 * session's output, and the harness's own `--config` overrides
-	 * (Codex's). Nothing while the export is off.
-	 */
 	sessionEnv(session: { harness: string; runId: string; stepId: string }): {
 		env: Record<string, string>;
 		values: string[];
 		config?: Record<string, string>;
 	};
-	/**
-	 * Sends the runs `engine` walks on this computer while the export is
-	 * on. Until it is called, only the sessions' own telemetry goes out.
-	 */
 	follow(
 		engine: Pick<Engine, "onLandedFacts" | "runTrace"> & {
 			usageAllowed?: () => Promise<boolean>;
 		},
 	): void;
-	/** Sends what waits, and stops. */
 	stop(): Promise<void>;
-	/** Notes a moment for the anonymous usage export. */
 	note(moment: UsageMoment): void;
-	/** The anonymous events still here, and the last batch that left. */
 	outbox(): Promise<{ waiting: unknown[]; lastSent: unknown[] }>;
-	/** The usage events and the fields each one can send. */
 	catalog(): { events: { name: string; attributes: string[] }[] };
-	/** A new install id and a new key. Old ids stop matching. */
 	resetId(): Promise<{ ok: true }>;
 };
 
-/** `http/protobuf` and `http/json` only. Unset is protobuf. gRPC stays off. */
 function otelProtocol(raw: string | undefined): TelemetryProtocol | null {
 	const value = (raw ?? "").trim();
 	if (value === "" || value === "http/protobuf") return "http/protobuf";
@@ -176,7 +137,6 @@ function otelProtocol(raw: string | undefined): TelemetryProtocol | null {
 	return null;
 }
 
-/** `OTEL_EXPORTER_OTLP_HEADERS`: `name=value,…`, values encoded. */
 function otelHeaders(raw: string | undefined): Record<string, string> {
 	const headers: Record<string, string> = {};
 	if (!raw) return headers;
@@ -194,28 +154,17 @@ function otelHeaders(raw: string | undefined): Record<string, string> {
 	return headers;
 }
 
-/** The export as the settings and the secrets have it now. */
 type Wanted =
 	| { on: false }
 	| { on: true; target: ExportTarget; values: string[] };
 
-/**
- * Starts the export to monitoring as the settings have it, and keeps it in
- * step with them. Resolves once the first start is done.
- */
 export async function createTelemetry(deps: {
-	/** This computer's Device: the Walker whose runs go out. */
 	deviceId: string;
 	settings: Pick<SettingsStore, "current" | "onChange">;
-	/** Where the `${NAME}` references of the headers get their values. */
 	secrets: Pick<ConnectionStore, "expandEnv" | "onSecretsChange">;
-	/** Where spans and points go. Default: OTLP to the target. A test gives in-memory exporters. */
 	sinks?: (target: ExportTarget) => ExportSinks;
-	/** How often metrics go out. Default 60 s. */
 	metricIntervalMs?: number;
-	/** The local database: the usage outbox lives here. */
 	db: Database;
-	/** Counts for the daily usage event. Null until the daemon can read them. */
 	usageSnapshot?: () => Promise<UsageSnapshot | null>;
 }): Promise<Telemetry> {
 	const sinks = deps.sinks ?? otlpSinks;
@@ -229,7 +178,6 @@ export async function createTelemetry(deps: {
 		projection: RunProjection;
 		untraceRequests: () => void;
 	} | null = null;
-	/** Changes and landings go one at a time, in order. */
 	let queue: Promise<void> = Promise.resolve();
 	const enqueue = (work: () => Promise<void>) => {
 		const next = queue.then(work).catch((error: unknown) => {
@@ -239,11 +187,9 @@ export async function createTelemetry(deps: {
 		return next;
 	};
 
-	/** Where the export goes now, with the secrets of its headers read. */
 	async function wanted(): Promise<Wanted> {
 		if (process.env.OTEL_SDK_DISABLED === "true") return { on: false };
 		const s = deps.settings.current();
-		// The Night Shift switch wins. An OTEL endpoint does not turn it on.
 		if (!s.telemetry) return { on: false };
 		const saved = s.telemetryEndpoint.trim();
 		if (saved !== "") {
@@ -302,7 +248,6 @@ export async function createTelemetry(deps: {
 		};
 	}
 
-	// A valid usage event, and an empty export. A broken schema fails here.
 	parseUsageEvent(sampleUsageEvent());
 	assertConforms({ spans: [], metrics: [] });
 
@@ -344,7 +289,6 @@ export async function createTelemetry(deps: {
 			unfollow();
 			engine = next;
 			usage.follow(next);
-			// The runs this computer walks: each run's events are written here once.
 			unfollow = next.onLandedFacts(
 				(facts: readonly LandedFact[]) => {
 					void usage.take(facts, (runId) => next.runTrace(runId));

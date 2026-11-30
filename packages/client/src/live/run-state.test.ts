@@ -8,7 +8,6 @@ const entry = (seq: number) => ({ seq, stepId: "build" }) as TranscriptEntry;
 const step = (id: string, status = "running") =>
 	({ id, status }) as unknown as StepSummary;
 
-/** Keeps the seqs, in order. */
 const seqs: EntryFold<number[]> = {
 	empty: () => [],
 	add: (kept, entries) => [...kept, ...entries.map((one) => one.seq)],

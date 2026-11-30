@@ -13,12 +13,6 @@ import { inMemoryPausedHere } from "./in-memory-neighbours";
 import { inMemoryScheduleStore } from "./in-memory-schedule-store";
 import { scheduleStoreContract } from "./schedule-store.contract";
 
-/**
- * The contract of `ScheduleStore`, on both adapters. The real side runs
- * on libsql in memory: the flow documents of a migrated database with one
- * project row, and no folder and no git.
- */
-
 const night: Flow = {
 	version: FLOW_VERSION,
 	inputs: [],
@@ -42,7 +36,6 @@ scheduleStoreContract("in memory", async () => {
 	return { store, projectId: "project-1", night, close: async () => {} };
 });
 
-/** The flows of one project on libsql in memory. */
 async function projectFlows() {
 	const db = await migratedDb();
 	const deviceId = (await ownDevice(db)).id;
@@ -52,7 +45,6 @@ async function projectFlows() {
 		.values({ id: "project-1", spaceId, name: "one", folder: false });
 	const flows = createProjectFlows({
 		documents: createFlowDocuments({ db }),
-		// What the projects slice answers: the Space, or "not found".
 		project: async (projectId) => {
 			if (projectId !== "project-1") {
 				throw new Refusal("not-found", PROJECT_NOT_FOUND);
@@ -93,7 +85,6 @@ test("a schedule paused here reads as off, its document keeps it, and a person e
 	expect(await stored()).toEqual([on]);
 	expect(here.paused["project-1"]).toEqual(["nightly"]);
 
-	// A stop before the record changes leaves it paused.
 	const turnedOn = schedules.map((s) => ({ ...s, enabled: true }));
 	const broken = flowDocumentScheduleStore(flows, {
 		...here,

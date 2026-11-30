@@ -29,11 +29,6 @@ import { spaceMutations, spaceQueries } from "./queries";
 import { roleLabel } from "./roles";
 import { useSpaceChanged } from "./space-tabs";
 
-/**
- * The page of an invitation link. The invited person makes their account
- * here (or signs in with the one they have), joins the Space, and works
- * in it from then on.
- */
 export function InvitePage({ invitationId }: { invitationId: string }) {
 	const invitation = useQuery({
 		...spaceQueries.invitation(invitationId),
@@ -71,14 +66,12 @@ function PendingInvitation({ invitation }: { invitation: InvitationView }) {
 		spaceMutations.acceptInvitation({
 			onSuccess: async () => {
 				toast.success(`You joined ${invitation.spaceName}`);
-				// You work in the Space now: every page shows it.
 				await spaceChanged();
 				await navigate({ to: "/" });
 			},
 			onError: toastFailure("Not joined"),
 		}),
 	);
-	// A refusal shows as a toast (`onError`).
 	const join = () =>
 		accept.mutateAsync({ invitationId: invitation.id }).catch(() => undefined);
 

@@ -4,11 +4,6 @@ import { betterAuthCredentials } from "./better-auth-credentials";
 import { credentialsContract } from "./credentials.contract";
 import { inMemoryCredentials } from "./in-memory-credentials";
 
-/**
- * The contract of `Credentials`, on both adapters. The real side runs on
- * Better Auth over a fresh database.
- */
-
 credentialsContract("in memory", async () => {
 	const credentials = inMemoryCredentials();
 	return {

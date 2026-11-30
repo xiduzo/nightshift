@@ -1,16 +1,3 @@
-/**
- * Reads an async stream one item at a time and hands each item to `onItem`.
- * Stops after an item for which `isLast` returns true.
- *
- * The stream's cleanup is part of the read. When the read stops early (after
- * the last item, or after an item that `onItem` fails on), it waits until the
- * stream closes. At that time a session's Device removes the step's knowledge
- * view and publishes what the step wrote: the step ends after that.
- *
- * A harness ends its stream soon after its signal aborts. If it does not end
- * within `graceMs` of the abort, the stream is abandoned so that a stuck
- * harness cannot hold a stop forever. That holds for its cleanup too.
- */
 export async function consumeStream<T>(
 	stream: AsyncIterable<T>,
 	options: {
@@ -30,14 +17,12 @@ export async function consumeStream<T>(
 		if (options.signal.aborted) onAbort();
 		else options.signal.addEventListener("abort", onAbort, { once: true });
 	});
-	/** Whether the stream is still open: its cleanup has not run. */
 	let open = true;
 
 	try {
 		while (true) {
 			const result = await Promise.race([iterator.next(), abandoned]);
 			if (result === "abandoned") {
-				// A stuck harness: its cleanup goes on without the step.
 				open = false;
 				void close(iterator);
 				return "abandoned";
@@ -56,11 +41,6 @@ export async function consumeStream<T>(
 	}
 }
 
-/**
- * Closes a stream a stop ends before it is read: its cleanup is part of
- * the step, as in `consumeStream`. Waits `graceMs` at most, so that a
- * stuck cleanup cannot hold a stop forever.
- */
 export async function closeStream(
 	iterator: AsyncIterator<unknown>,
 	graceMs: number,
@@ -79,7 +59,6 @@ export async function closeStream(
 	}
 }
 
-/** Closes the stream: resolves once its cleanup is over. Never throws. */
 function close(iterator: AsyncIterator<unknown>): Promise<void> {
 	return Promise.resolve()
 		.then(() => iterator.return?.())

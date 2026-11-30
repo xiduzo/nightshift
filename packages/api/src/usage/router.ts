@@ -8,7 +8,6 @@ const catalogEvent = z.object({
 	attributes: z.array(z.string()),
 });
 
-/** Anonymous usage on this computer: what waits, the catalog, and a new id. */
 export const usage = {
 	outbox: ownerProcedure
 		.route({

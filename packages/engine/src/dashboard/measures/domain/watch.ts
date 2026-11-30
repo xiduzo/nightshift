@@ -12,38 +12,17 @@ import type {
 import type { NeededYou, NeededYouReason, RunIn } from "./runs";
 import { hasEnded, spreadOf } from "./stats";
 
-/**
- * The watch over a flow (docs/research/dashboards-2026-11.md): how much it
- * still needs a person, and whether it still does what it usually does.
- * All of it is measured from the flow's own runs. A run as a subflow
- * counts in the run that called it, and a test run does not count.
- *
- * - The level is how often a person stepped in on its last runs.
- * - Attention counts each step-in, planned or not (`NeededYou.planned`).
- * - A signal is one way the flow left its usual range. Nobody sets a
- *   threshold: the range is what its runs before did.
- */
-
-/** How many of a flow's last ended runs set its level. */
 export const LEVEL_RUNS = 10;
-/** A flow with fewer ended runs has no level yet. */
 export const LEVEL_MIN_RUNS = 3;
-/** The weeks of `perWeek`, the last one ending now. */
 export const ATTENTION_WEEKS = 12;
-/** How many runs before the last one make the usual range. */
 const USUAL_RUNS = 20;
-/** Fewer runs before it: no usual range yet. */
 const USUAL_MIN_RUNS = 5;
-/** The last run is unusual when it is past the range and past this many times the median. */
 const UNUSUAL_FACTOR = 2;
-/** How many runs in a row with nothing to do make a signal. */
 const NOTHING_RUNS = 3;
-/** A flow fails for good when this many runs in a row failed. */
 const SEVERE_FAILS = 2;
 
 const WEEK_MS = 7 * DAY_MS;
 
-/** One run of a flow as the watch reads it. */
 export type WatchRun = {
 	id: string;
 	createdAt: number;
@@ -51,14 +30,11 @@ export type WatchRun = {
 	status: RunIn["status"];
 	result: RunIn["result"];
 	costUsd: number;
-	/** The cost is whole: it asked an agent or a model, and each step said what it cost. */
 	costKnown: boolean;
-	/** How long it worked: its span without the time it slept or waited for a person. */
 	workMs: number;
 	acts: readonly NeededYou[];
 };
 
-/** How long a run worked until `now`: its span without sleeps and Gate waits. */
 function workMsOf(run: RunIn, now: number): number {
 	const end = run.endedAt ?? now;
 	const idle = [
@@ -82,11 +58,6 @@ export function toWatchRun(run: RunIn, now: number): WatchRun {
 	};
 }
 
-/**
- * The level of the runs, newest first: You decide when a person stepped
- * in on more than half, On its own when on none, else You check. Null
- * with too few runs.
- */
 function levelOf(ended: readonly WatchRun[]): FlowLevel | null {
 	const last = ended.slice(0, LEVEL_RUNS);
 	if (last.length < LEVEL_MIN_RUNS) return null;
@@ -95,10 +66,6 @@ function levelOf(ended: readonly WatchRun[]): FlowLevel | null {
 	return withPerson * 2 > last.length ? "decide" : "check";
 }
 
-/**
- * The level now, and the start of the oldest run from which every window
- * of last runs gave that level.
- */
 function levelSince(
 	ended: readonly WatchRun[],
 ): { level: FlowLevel; since: number } | null {
@@ -118,7 +85,6 @@ function countActs(acts: readonly NeededYou[]) {
 	return { planned, unplanned: acts.length - planned };
 }
 
-/** The unplanned step-ins per week, oldest first, the last week ending at `now`. */
 function perWeekOf(acts: readonly NeededYou[], now: number): number[] {
 	const weeks = Array.from({ length: ATTENTION_WEEKS }, () => 0);
 	for (const act of acts) {
@@ -132,7 +98,6 @@ function perWeekOf(acts: readonly NeededYou[], now: number): number[] {
 	return weeks;
 }
 
-/** Why, one row per reason and node: the unplanned first, then the most times. */
 function causesOf(acts: readonly NeededYou[]): AttentionCause[] {
 	const byKey = new Map<string, AttentionCause & { at: number }>();
 	for (const act of acts) {
@@ -157,7 +122,6 @@ function causesOf(acts: readonly NeededYou[]): AttentionCause[] {
 		.map(({ at: _at, ...row }) => row);
 }
 
-/** How often the runs started in the range needed a person, against as many days before. */
 function attentionOf(
 	runs: readonly WatchRun[],
 	now: number,
@@ -181,10 +145,6 @@ function attentionOf(
 	};
 }
 
-/**
- * The last value against the values before it: unusual when it is past
- * the highest of them and past twice their median.
- */
 function unusual(
 	last: number,
 	before: readonly number[],
@@ -195,7 +155,6 @@ function unusual(
 	return { low: usual.min, high: usual.max };
 }
 
-/** The ways the flow left its usual range, the severe first. Runs newest first. */
 function signalsOf(runs: readonly WatchRun[]): FlowSignal[] {
 	const signals: FlowSignal[] = [];
 	const ended = runs.filter(hasEnded);
@@ -280,11 +239,6 @@ function signalsOf(runs: readonly WatchRun[]): FlowSignal[] {
 	return signals.sort((a, b) => Number(b.severe) - Number(a.severe));
 }
 
-/**
- * The watch over one flow, from its own real runs in any order: its level,
- * how often the runs started since `first` needed a person, how long a
- * finished run of those works, and its signals.
- */
 export function flowWatch(
 	runs: readonly WatchRun[],
 	now: number,
@@ -303,13 +257,6 @@ export function flowWatch(
 	};
 }
 
-/**
- * The severe signal that the end of one run turned on: the flow shows a
- * severe signal with that run, and none without it. Null: the run is not
- * among `runs`, it did not end, nothing is severe, or the flow was severe
- * already. A flow that stays severe turns on nothing new. A flow that got
- * back into its range can turn severe again.
- */
 export function turnedSevere(
 	runs: readonly WatchRun[],
 	runId: string,
@@ -323,7 +270,6 @@ export function turnedSevere(
 	return before.some((signal) => signal.severe) ? null : severe;
 }
 
-/** The own real runs of one flow of one project, as the watch reads them. */
 export function watchRunsOf(
 	name: string,
 	runs: readonly RunIn[],
@@ -334,12 +280,6 @@ export function watchRunsOf(
 		.map((run) => toWatchRun(run, now));
 }
 
-/**
- * The watch over every flow of `runs`: the unplanned step-ins per week,
- * how many flows are at each level, and the flows with a signal, the
- * severe first, then the newest signal. A quick run has no flow, and is
- * not in it.
- */
 export function spaceWatch(
 	runs: readonly RunIn[],
 	now: number,

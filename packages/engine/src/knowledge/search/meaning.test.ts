@@ -20,13 +20,11 @@ let embeddings: SynonymEmbeddings;
 let ready: KnowledgeMeaningReady;
 let search: KnowledgeSearch;
 
-/** What each search's preparation did, to wait on it. */
 const watches = new WeakMap<
 	KnowledgeSearch,
 	ReturnType<typeof watchVectorPreparation>
 >();
 
-/** A search this file can wait on. */
 function open(
 	options: Parameters<typeof createKnowledgeSearch>[1] = {},
 ): KnowledgeSearch {
@@ -64,7 +62,6 @@ const put = async (path: string, text: string) => {
 };
 const paths = (hits: KnowledgeHit[]) => hits.map((hit) => hit.path);
 
-/** Waits until the project's vectors are all there. */
 async function prepared(of: KnowledgeSearch = search, projectId = "p1") {
 	for (let i = 0; i < 20; i++) {
 		const status = await of.meaning(projectId);
@@ -133,13 +130,11 @@ describe("search by meaning", () => {
 		await put("results/deploy.md", "# Deploy\n\nHow we ship the app.\n");
 		await put("ops.md", FILES["ops.md"]);
 		await prepared();
-		// Unfiltered, each one is found.
 		expect(paths(await search.search("p1", "vehicle storage"))).toContain(
 			"results/cars.md",
 		);
 		const folders = ["books", "ops.md"];
 		const meant = await search.search("p1", "vehicle storage", { folders });
-		// The fake model has no floor: every file in the folders comes, the closest first.
 		expect(paths(meant)).toEqual([
 			"books/garage.md",
 			"ops.md",
@@ -193,7 +188,6 @@ describe("search by meaning", () => {
 		ready = "no-model";
 		expect((await search.meaning("p1")).state).toBe("no-model");
 
-		// Ollama comes: the vectors follow, and meaning finds again.
 		ready = "ready";
 		await prepared();
 		expect(paths(await search.search("p1", "vehicle storage"))[0]).toBe(
@@ -285,7 +279,6 @@ describe("search by meaning", () => {
 	});
 });
 
-/** Sections long enough that the splitter never merges two of them. */
 const long = (heading: string, word: string) =>
 	`## ${heading}\n\n${`${word} `.repeat(Math.ceil(1000 / (word.length + 1))).trim()}\n`;
 
@@ -305,7 +298,6 @@ describe("a section's vector", () => {
 		);
 		await prepared();
 		expect(embeddings.embedded).toBe(1);
-		// The hit goes to the section where it stands now.
 		const [hit] = await search.search("p1", "vehicle");
 		expect(hit).toMatchObject({ path: "guide.md", section: "Cars" });
 		expect(hit?.line).toBeGreaterThan(5);
@@ -324,7 +316,6 @@ describe("a section's vector", () => {
 	test("of a file that changed still finds the file, at its start, until the next preparation", async () => {
 		await put("pets.md", FILES["pets.md"]);
 		await prepared();
-		// Hold the next preparation back: the sections change, the vectors do not.
 		let release!: () => void;
 		const held = new Promise<void>((resolve) => {
 			release = resolve;
@@ -371,7 +362,6 @@ describe("a preparation that fails", () => {
 			});
 			expect(paths(await search.search("p1", "kitten"))).toEqual(["pets.md"]);
 
-			// Within the wait it stays failed, whoever asks.
 			embeddings.embedDocuments = real;
 			clock += 59_999;
 			expect((await search.meaning("p1")).state).toBe("failed");
@@ -390,7 +380,6 @@ describe("the floor of a model", () => {
 		search = open({ meaning: { ...fake(), floor: 0.5 } });
 		for (const [path, text] of Object.entries(FILES)) await put(path, text);
 		await prepared();
-		// Without a floor, every file is a little like any query.
 		const loose = open({ meaning: fake() });
 		await prepared(loose);
 		expect(paths(await loose.search("p1", "money"))).toHaveLength(3);
@@ -398,7 +387,6 @@ describe("the floor of a model", () => {
 
 		expect(await search.search("p1", "money")).toEqual([]);
 		expect(paths(await search.search("p1", "vehicle"))).toEqual(["cars.md"]);
-		// A file the words find stays, however far its meaning.
 		const fridays = await search.search("p1", "Fridays");
 		expect(fridays[0]?.path).toBe("ops.md");
 	});
@@ -415,7 +403,6 @@ describe("the floor of a model", () => {
 		expect(measured("qwen3-embedding:0.6b").closeNotesAt).toBe(0.78);
 		expect(measured("some-other-model").closeNotesAt).toBeUndefined();
 		expect(measured("qwen3-embedding:0.6b").floor).toBe(0.5);
-		// Another size of the model reads its instruction, but its scale was not measured.
 		const other = measured("qwen3-embedding:4b");
 		expect(other.floor).toBeUndefined();
 		expect(other.query("Why?")).toEndWith("Query:Why?");

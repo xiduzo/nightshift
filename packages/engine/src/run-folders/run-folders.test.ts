@@ -33,7 +33,6 @@ describe("run folders", () => {
 		expect(first).toEqual({ path: folders.path("run-1"), made: true });
 		expect(existsSync(first.path)).toBe(true);
 		await writeFile(join(first.path, "notes.md"), "kept\n");
-		// Again: the folder and its files stay.
 		expect(await folders.make("run-1")).toEqual({
 			path: first.path,
 			made: false,
@@ -68,7 +67,6 @@ describe("run folders", () => {
 });
 
 describe("the files of a run folder", () => {
-	/** A run folder with `notes.md`, `report/summary.md` and a `.git` folder. */
 	async function withFiles() {
 		const folders = createRunFolders(dataDir);
 		const { path } = await folders.make("run-1");
@@ -114,7 +112,6 @@ describe("the files of a run folder", () => {
 		expect(found?.path).toBe(
 			join(await realpath(path), "report", "summary.md"),
 		);
-		// A folder, or a file that is not there: none.
 		expect(await folders.file("run-1", "report")).toBeNull();
 		expect(await folders.file("run-1", "gone.md")).toBeNull();
 		expect(await folders.file("run-2", "notes.md")).toBeNull();
@@ -144,7 +141,6 @@ describe("the files of a run folder", () => {
 		await writeFile(join(outside, "secret.txt"), "secret\n");
 		await symlink(join(outside, "secret.txt"), join(path, "secret.txt"));
 		await symlink(outside, join(path, "elsewhere"));
-		// A link inside the folder to a file of the folder is refused too.
 		await symlink(join(path, "notes.md"), join(path, "again.md"));
 
 		const listed = await folders.list("run-1");
@@ -180,7 +176,6 @@ describe("the files of a run folder", () => {
 
 		await mkdir(join(path, "deep"));
 		await writeFile(join(path, "deep", "late.txt"), "");
-		// 1 January 2030.
 		const late = 1_893_456_000_000;
 		await utimes(join(path, "deep", "late.txt"), late / 1000, late / 1000);
 		expect(await folders.lastChange("run-1")).toBe(late);

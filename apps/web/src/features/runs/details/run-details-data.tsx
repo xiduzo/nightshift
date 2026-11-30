@@ -1,4 +1,3 @@
-/** The data of a run in its details: the inputs it started with, and its variables. */
 import { Badge } from "@nightshift/ui/components/badge";
 import { useMemo } from "react";
 import { InspectorSection } from "@/features/flows";
@@ -13,7 +12,6 @@ import {
 } from "../variables";
 import { Count, Fact } from "./run-facts";
 
-/** The values the run started with. Left out when the flow has no inputs. */
 export function InputsSection({ run }: { run: RunDetail }) {
 	const inputs = Object.entries(run.inputs ?? {});
 	if (inputs.length === 0) return null;
@@ -35,10 +33,6 @@ export function InputsSection({ run }: { run: RunDetail }) {
 	);
 }
 
-/**
- * Each variable's value now, per flow the run ran, and the step that set
- * it. Left out while the run has no variables.
- */
 export function VariablesSection({
 	run,
 	steps,

@@ -53,27 +53,15 @@ import {
 import { installProgress } from "./setup-state";
 import { CancelButton, SetupDetails } from "./setup-steps";
 
-/**
- * The step after an agent is ready: choose the decider that makes the small
- * choices in flows (Q22). Local runs Ollama on this computer, with no
- * account. TypeSafe Jev takes a key. Skip keeps what new nodes use now.
- * Like the steps in `setup-steps.tsx`, it draws the header, the body and
- * the footer of the setup dialog.
- */
-
-/** What the step asks of the server. Each answers with the new status. */
 export type DeciderActions = {
 	installOllama: () => void;
 	useLocal: () => void;
 	useTypesafe: (key: string | null) => void;
 	cancel: () => void;
-	/** Asks the server again: after the person installed Ollama themselves. */
 	checkAgain: () => void;
-	/** An action waits for its answer. */
 	pending: boolean;
 	checking: boolean;
 	cancelling: boolean;
-	/** Why the last action was refused. */
 	error: string | null;
 };
 
@@ -84,7 +72,6 @@ export function DeciderStep({
 }: {
 	status: DeciderSetupStatus;
 	actions: DeciderActions;
-	/** Closes the setup: new nodes keep the decider they use now. */
 	onSkip: () => void;
 }) {
 	const step = deciderStep(status.job);
@@ -150,7 +137,6 @@ export function DeciderStep({
 	}
 }
 
-/** Local or TypeSafe Jev, with what each needs before it can start. */
 function ChooseDecider({
 	status,
 	note,
@@ -346,7 +332,6 @@ function ChooseDecider({
 	);
 }
 
-/** How the last try ended: done, or the problem with what Homebrew printed. */
 function DeciderNoteAlert({ note }: { note: DeciderNote }) {
 	if (note.tone === "done") {
 		return (
@@ -371,7 +356,6 @@ function DeciderNoteAlert({ note }: { note: DeciderNote }) {
 	);
 }
 
-/** Homebrew installs Ollama: a spinner and a bar that follows the time. */
 function InstallingOllama({
 	since,
 	onCancel,

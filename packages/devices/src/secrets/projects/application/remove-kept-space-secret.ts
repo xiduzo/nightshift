@@ -9,15 +9,8 @@ export type RemoveKeptSpaceSecretPorts = {
 	spaceStore: Pick<SpaceSecretStore, "remove">;
 };
 
-/** The Space, and the secret. */
 export type RemoveKeptSpaceSecret = { spaceId: string; name: string };
 
-/**
- * Removes a Space secret this Host keeps (ADR 18). It keeps the Space, and the Caller's Person is a Member there
- * whose role saves Flows.
- *
- * A paired Device asks: the use case takes the Caller.
- */
 export const removeKeptSpaceSecret =
 	(ports: RemoveKeptSpaceSecretPorts) =>
 	async (caller: Caller, request: RemoveKeptSpaceSecret): Promise<void> => {

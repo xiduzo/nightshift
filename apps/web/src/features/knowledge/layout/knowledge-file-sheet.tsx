@@ -17,10 +17,6 @@ import { CodeView, languageOfPath } from "@/shared/code";
 import { formatSize } from "@/shared/format";
 import { knowledgeQueries } from "../queries";
 
-/**
- * One file of the knowledge, in a sheet beside the list. This computer's
- * copy, else its content from the Space when this computer lacks it.
- */
 export function KnowledgeFileSheet({
 	projectId,
 	path,

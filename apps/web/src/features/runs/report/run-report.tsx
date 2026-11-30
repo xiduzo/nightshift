@@ -12,20 +12,13 @@ import { CopyIcon, DownloadIcon, FileTextIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Markdown } from "@/shared/markdown";
 
-/**
- * The report an End step wrote: what the run produced, in full, as
- * Markdown. Copy it, or download it as a `.md` file. Images show as links,
- * so nothing loads from another server.
- */
 export function RunReport({
 	text,
 	cut,
 	fileName,
 }: {
 	text: string;
-	/** Night Shift kept only the first 64 KB. */
 	cut: boolean;
-	/** The name it downloads as. */
 	fileName: string;
 }) {
 	const copy = async () => {

@@ -3,8 +3,6 @@ import { inMemoryThisComputer } from "../adapters/out/in-memory-neighbours";
 import { registryPorts } from "../test-support";
 import { ensureSelfDevice } from "./ensure-self-device";
 
-/** The use case ensureSelfDevice, over a database in memory. */
-
 const host = { name: "studio", platform: "linux" };
 
 describe("ensureSelfDevice", () => {

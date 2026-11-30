@@ -1,4 +1,3 @@
-/** The fields of an Ask (a Value made by a person): choices from the run, files and links, and a deadline with a default. */
 import {
 	type AskDeadline,
 	type AttachmentSource,
@@ -35,7 +34,6 @@ const ATTACHMENT_KINDS = [
 
 type Change = (change: (node: ValueNode) => ValueNode) => void;
 
-/** The output fields that can hold the run's choices: text, or a list of text. */
 function choiceFields(node: ValueNode): string[] {
 	return askFields(node.output)
 		.map((field) => field.name)
@@ -60,7 +58,6 @@ export function AskFields({
 	);
 }
 
-/** Choices from the run: a list an earlier node made, and the output field they go to. */
 function ChoicesSection({
 	flow,
 	node,
@@ -142,7 +139,6 @@ function ChoicesSection({
 	);
 }
 
-/** Files of the run's copy of the project, or links, that the person sees with the question. */
 function AttachmentsSection({
 	flow,
 	node,
@@ -266,7 +262,6 @@ const DEADLINE_KINDS = [
 	{ value: "minutes", label: "After minutes" },
 ] as const;
 
-/** The deadline with `at` or `minutes` as its time, the other one gone. */
 function withTime(
 	time: { at: string } | { minutes: number | undefined },
 ): AskDeadline {
@@ -274,12 +269,10 @@ function withTime(
 	return time.minutes === undefined ? {} : { minutes: time.minutes };
 }
 
-/** The text of a default as the person writes it: JSON. */
 function defaultText(value: JsonValue | undefined): string {
 	return value === undefined ? "" : JSON.stringify(value, null, 2);
 }
 
-/** When Night Shift stops waiting, and the data it takes then. */
 function AskDeadlineSection({
 	flow,
 	node,

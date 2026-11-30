@@ -13,12 +13,10 @@ import {
 
 const answer = { runId: "run-1", stepId: "review", choice: "ship" };
 
-/** A client whose `gates.resolve` does what `resolve` says. */
 function clientOf(resolve: () => Promise<void>): GateAnswerClient {
 	return { gates: { resolve } } as unknown as GateAnswerClient;
 }
 
-/** A refusal as `gates.resolve` declares it. */
 function declared(code: string, status: number) {
 	return new ORPCError(code, { defined: true, status });
 }

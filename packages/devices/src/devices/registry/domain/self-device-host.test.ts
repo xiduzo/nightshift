@@ -55,7 +55,6 @@ describe("selfDeviceHost", () => {
 			dev: true,
 		});
 		expect(host.name).toBe("LE2316 (dev)");
-		// A dev Device that still has the host name takes the new name (ADR 17).
 		expect(host.stale?.("LE2316")).toBe(true);
 		const named = selfDeviceHost({
 			env: { NIGHTSHIFT_DEVICE_NAME: "Studio" },

@@ -1,5 +1,3 @@
-/** The options, outcomes and exits of a node, and the edges that leave on them. */
-
 import {
 	type Flow,
 	type FlowEdge,
@@ -23,12 +21,9 @@ import {
 } from "../../nodes";
 import { updateNode } from "../graph";
 
-/** A Decision option or an Agent's own outcome. Each one is an outcome of its node. */
-/** A Decision option, an Agent or Wait outcome, or a Command exit (with its `code`). */
 export type NodeOption = DecisionNode["options"][number] & {
 	code?: CommandExit["code"];
 };
-/** A node whose outcomes are its own options. */
 export type OptionNode = DecisionNode | AgentNode | CommandNode | WaitNode;
 
 export function isOptionNode(node: FlowNode): node is OptionNode {
@@ -40,7 +35,6 @@ export function isOptionNode(node: FlowNode): node is OptionNode {
 	);
 }
 
-/** The options of a Decision node, an Agent's or a Wait's own outcomes, or a Command's exits. */
 export function nodeOptions(node: OptionNode): NodeOption[] {
 	if (node.type === "decision") return node.options;
 	if (node.type === "command") return commandExits(node);
@@ -62,7 +56,6 @@ export function withOptions<T extends OptionNode>(
 		return { ...node, exits };
 	}
 	if (node.type === "wait") {
-		// A Wait without its own outcomes ends done or timeout only.
 		const { outcomes: _, ...rest } = node;
 		if (options.length === 0) return rest as T;
 		const outcomes = options.map(({ code: _code, ...option }) => option);
@@ -81,7 +74,6 @@ function changeOptions(
 	);
 }
 
-/** Where a Decision held a recommendation: the node itself (`tier: null`) or a cascade tier. */
 export interface ClearedRecommend {
 	tier: number | null;
 	recommend: GateRecommend;
@@ -89,11 +81,6 @@ export interface ClearedRecommend {
 
 type GatePart = DecisionNode | PersonTier;
 
-/**
- * Applies `change` to the node's own fields and to each person tier of its
- * cascade: the places that may name an option in `recommend` and in
- * `deadline.choose`.
- */
 function changeGateParts(
 	node: DecisionNode,
 	change: <T extends GatePart>(part: T, tier: number | null) => T,
@@ -108,10 +95,6 @@ function changeGateParts(
 	};
 }
 
-/**
- * A Decision's recommendation and deadline follow an option rename when
- * they name the old option. A template stays as it is.
- */
 function renameInGate(
 	node: DecisionNode,
 	from: string,
@@ -129,7 +112,6 @@ function renameInGate(
 	});
 }
 
-/** Removes each recommendation of a Decision that names `name`, and returns them, for an undo. */
 function clearRecommends(
 	node: DecisionNode,
 	name: string,
@@ -144,7 +126,6 @@ function clearRecommends(
 	return { node: next, cleared };
 }
 
-/** Puts cleared recommendations back where the node has none now. */
 function restoreRecommends(
 	node: DecisionNode,
 	cleared: ClearedRecommend[],
@@ -156,11 +137,6 @@ function restoreRecommends(
 	});
 }
 
-/**
- * Renames a Decision label, a Gate choice or an Agent's own outcome, and
- * moves the node's edges on that outcome along with it. A Decision's
- * `recommend.option` and `deadline.choose` that name it follow too.
- */
 export function renameOutcome(
 	flow: Flow,
 	nodeId: string,
@@ -194,12 +170,6 @@ export function renameOutcome(
 	};
 }
 
-/**
- * Removes a Decision label, a Gate choice or an Agent's own outcome, and the
- * node's edges on it (unless another option keeps the same name). A
- * Decision's `recommend` that names it goes too. Returns what it removed,
- * for an undo.
- */
 export function removeOutcome(
 	flow: Flow,
 	nodeId: string,
@@ -249,7 +219,6 @@ export function removeOutcome(
 	};
 }
 
-/** Puts dropped edges back whose nodes still exist and whose ids are free. */
 function restoreEdges(flow: Flow, dropped: FlowEdge[]): Flow {
 	const ids = new Set(flow.nodes.map((candidate) => candidate.id));
 	const edgeIds = new Set(flow.edges.map((edge) => edge.id));
@@ -259,12 +228,6 @@ function restoreEdges(flow: Flow, dropped: FlowEdge[]): Flow {
 	return { ...flow, edges: [...flow.edges, ...back] };
 }
 
-/**
- * Undoes `removeOutcome`: puts the option back at its place, the dropped
- * edges whose nodes still exist and the cleared recommendations where the
- * node has none now. Does nothing when the node is gone or the name is
- * taken again.
- */
 export function restoreOutcome(
 	flow: Flow,
 	nodeId: string,
@@ -294,11 +257,6 @@ export function restoreOutcome(
 	return restoreEdges(next, dropped);
 }
 
-/**
- * Gives an Agent node its own outcomes, or (undefined) back the standard
- * pass, fail and needs-input. Edges on an outcome the node no longer has are
- * dropped and returned, for an undo.
- */
 export function setAgentOutcomes(
 	flow: Flow,
 	nodeId: string,
@@ -323,7 +281,6 @@ export function setAgentOutcomes(
 	};
 }
 
-/** Undoes `setAgentOutcomes`. */
 export function restoreAgentOutcomes(
 	flow: Flow,
 	nodeId: string,
@@ -339,12 +296,6 @@ export function restoreAgentOutcomes(
 	return restoreEdges(next, dropped);
 }
 
-/**
- * Makes a Call node run once per item (`each`, the defaults or what it had
- * before) or once (no `each`). Its outcomes change with it (pass and fail,
- * or done and halted; stopped stays), so edges on an outcome the node no longer has are
- * dropped and returned, for an undo.
- */
 export function setCallEach(
 	flow: Flow,
 	nodeId: string,
@@ -369,7 +320,6 @@ export function setCallEach(
 	};
 }
 
-/** Undoes `setCallEach`. */
 export function restoreCallEach(
 	flow: Flow,
 	nodeId: string,
@@ -385,7 +335,6 @@ export function restoreCallEach(
 	return restoreEdges(next, dropped);
 }
 
-/** `base`, else `base-2`, `base-3`, … whichever the node does not use yet. */
 export function uniqueOptionName(options: NodeOption[], base: string): string {
 	const taken = new Set(options.map((option) => option.name));
 	if (!taken.has(base)) return base;

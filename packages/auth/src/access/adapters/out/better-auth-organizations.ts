@@ -2,13 +2,6 @@ import type { Auth } from "../../../auth";
 import type { Organizations } from "../../application/ports";
 import { refuse } from "../../domain/auth-refusals";
 
-/**
- * `Organizations` over Better Auth's organization plugin. Every call goes
- * through `auth.api` with the headers of the Person who acts: the plugin's
- * hooks read who acts from that call (the `MemberChange` actor), so no
- * call may skip it. A refusal of the plugin becomes a `Refusal` in Night
- * Shift's words (`refuse`). `wireAccess` builds it.
- */
 export function betterAuthOrganizations(auth: Auth): Organizations {
 	return {
 		async setActive(headers, spaceId) {

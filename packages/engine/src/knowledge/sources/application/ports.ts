@@ -2,19 +2,7 @@ import type { Flow, FlowIssue, Schedule } from "@nightshift/flows";
 import type { FlowMap } from "../domain/source-flows";
 import type { SourceRun } from "../domain/syncs";
 
-/**
- * The driven ports of knowledge/sources. A port of its own has a real adapter,
- * an in-memory adapter and a contract suite in `adapters/out/`. Another
- * slice or package fills a port with `@filledBy`: the composition of the
- * package passes it to `wireSources`.
- */
-
-/**
- * The Space as the person who asks sees it, as far as a source needs it:
- * the API passes its `SpaceEngine` in with each request. The engine that
- * walks runs reads this knowledge, so the knowledge cannot name it.
- * @filledBy engine/wire
- */
+/** @filledBy engine/wire */
 export type SourcesSpace<Run extends SourceRun = SourceRun> = {
 	flows: {
 		map(projectId: string): Promise<FlowMap>;
@@ -36,8 +24,6 @@ export type SourcesSpace<Run extends SourceRun = SourceRun> = {
 	listDevices(projectId: string): Promise<{ deviceId: string; name: string }[]>;
 };
 
-/** A wait of some time: how long a list waits for the names of other computers. */
 export type Wait = {
-	/** Resolves after `ms`. */
 	wait(ms: number): Promise<void>;
 };

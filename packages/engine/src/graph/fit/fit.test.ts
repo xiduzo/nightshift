@@ -28,16 +28,6 @@ import {
 	unfit,
 } from "./fit";
 
-/**
- * The fit check of Placement: the requirements, each over a test Device's
- * capabilities, and `unfit`, the one rule the plan and a step's move ask.
- * The whole start path (worktree, run row, `RunStarted`) is covered by
- * engine.test.ts through the public interface; these pin the message each
- * requirement refuses with. A kind's own requirements live on its
- * descriptor (`NodeKind.requirements`) and get that kind's nodes only;
- * `REQUIREMENTS` lists them over every node.
- */
-
 const node = (fields: Record<string, unknown>): FlowNode =>
 	fields as unknown as FlowNode;
 
@@ -48,7 +38,6 @@ const decision = (id: string, by: DecisionNode["by"]) =>
 const value = (id: string, by: ValueNode["by"]) =>
 	node({ id, type: "value", by }) as ValueNode;
 
-/** What a Device has that has everything, unless a test takes something away. */
 function has(overrides: Partial<TestDeviceDeps> = {}): Promise<Capabilities> {
 	const harness = {} as AgentHarness;
 	return testDevice({
@@ -71,7 +60,6 @@ describe("REQUIREMENTS", () => {
 	test("lists the flow format and the shared connections check, then every kind's own, once each", async () => {
 		expect(REQUIREMENTS[0]).toBe(readsTheFlow);
 		expect(REQUIREMENTS[1]).toBe(connectionsExist);
-		// The Agent's two, the model Decision's, the model Value's.
 		expect(REQUIREMENTS).toHaveLength(6);
 		expect(AGENT.requirements).toEqual([cliToolsInstalled, harnessesAdded]);
 		expect(DECISION.requirements).toEqual([modelDecisionsHaveDecider]);
@@ -95,8 +83,6 @@ describe("REQUIREMENTS", () => {
 	});
 
 	test("a kind's requirement sees its own nodes only", async () => {
-		// A Value made by a model fails its check, but a Decision's check must
-		// not answer for it: the first refusal is the Value's.
 		const nodes = [decision("d", "rule"), value("v", "model")];
 		expect(refusalOf(nodes, await has({ decider: undefined }))).toBe(
 			"The flow has a Value node made by a model, but no decider is configured.",

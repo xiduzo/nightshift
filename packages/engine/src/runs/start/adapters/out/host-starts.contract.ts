@@ -2,25 +2,16 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { HostUnreachableError } from "../../../../contract";
 import type { HostStarts } from "../../application/ports";
 
-/** One adapter of `HostStarts` to test: a Host that takes starts, and this Replica that the runs reach. */
 export type HostStartsUnderTest = {
 	hosts: HostStarts;
-	/** The starts the Host took, in order. */
 	started(): readonly unknown[];
-	/** The run's row reaches this Replica. */
 	rowArrives(runId: string): Promise<void>;
-	/** The run's first event reaches this Replica, and its run list shows it. */
 	eventArrives(runId: string): Promise<void>;
 	close(): Promise<void>;
 };
 
-/** An adapter without a Host to reach. */
 export type HostStartsAlone = () => HostStarts;
 
-/**
- * What every adapter of `HostStarts` does. `host-starts.contract.test.ts`
- * runs it on the in-memory adapter and on the one over a Host's Link.
- */
 export function hostStartsContract(
 	name: string,
 	make: () => Promise<HostStartsUnderTest>,

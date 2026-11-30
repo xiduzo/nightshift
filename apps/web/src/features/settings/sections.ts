@@ -1,4 +1,3 @@
-/** The pages of Settings: one for each part, behind the overview and the breadcrumb menu. */
 import {
 	BotIcon,
 	CpuIcon,
@@ -11,12 +10,6 @@ import {
 } from "lucide-react";
 import { type AgentsPart, agentsPartOfItem } from "@/features/agents";
 
-/**
- * The search of the Settings route. `section`: the page, none for the
- * overview. `agent`: one of Night Shift's agents, on its own page. `item`:
- * what a list of your agents shows in detail, for example
- * `harness:claude-code`.
- */
 export type SettingsSearch = {
 	section?: string;
 	agent?: string;
@@ -77,7 +70,6 @@ export const SECTIONS = [
 export type Section = (typeof SECTIONS)[number];
 export type SectionKey = Section["key"];
 
-/** The pages that are a list of your agents, and the list each shows. */
 export const AGENTS_PARTS: Partial<Record<SectionKey, AgentsPart["only"]>> = {
 	agents: "profiles",
 	harnesses: "harnesses",
@@ -85,10 +77,6 @@ export const AGENTS_PARTS: Partial<Record<SectionKey, AgentsPart["only"]>> = {
 	tools: "tools",
 };
 
-/**
- * The Settings page that shows an item of your agents, for a link that
- * names only the item. No item: the page of your profiles.
- */
 export function settingsSearchOfAgents(item?: string): SettingsSearch {
 	const part = agentsPartOfItem(item);
 	const section = SECTIONS.find((one) => AGENTS_PARTS[one.key] === part);

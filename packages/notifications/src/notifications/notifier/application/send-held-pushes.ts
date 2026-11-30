@@ -28,23 +28,14 @@ export type SendHeldPushesPorts = {
 	settings: PersonSettings;
 	targets: Pick<PushTargets, "byIds" | "forget">;
 	pushes: Pushes;
-	/** What the engine said of each open Gate: its lock-screen mark and options. */
 	gates: Pick<GateTracker, "factsOf">;
 	mayAnswer: MayAnswer;
 	now(): number;
-	/** Where a push or a withdraw that did not go out is told. */
 	onError(message: string, error: unknown): void;
 };
 
-/** The instant of the check. */
 export type SendHeldPushes = { at: number };
 
-/**
- * Sends the held pushes that are due: their time came, or their Person
- * has no screen open anymore (the phone app went to the background, the
- * last page closed a minute ago). A push a crash cut short is due too.
- * In quiet hours a due push waits for their end instead.
- */
 export const sendHeldPushes =
 	(ports: SendHeldPushesPorts) =>
 	async ({ at }: SendHeldPushes): Promise<void> => {
@@ -61,7 +52,6 @@ export const sendHeldPushes =
 				});
 				continue;
 			}
-			// A run's end showed on the open screen: no push after it.
 			const seen = seenOnScreen(row.kind, () =>
 				ports.inApp.isActive(row.personId),
 			);
@@ -80,7 +70,6 @@ export const sendHeldPushes =
 		}
 	};
 
-/** The message of a held entry, as it went out the first time, read now. */
 function messageOf(
 	ports: SendHeldPushesPorts,
 	row: Delivery,
@@ -93,7 +82,6 @@ function messageOf(
 	);
 }
 
-/** Sends to each target. Returns the ids that got it. */
 function sendTo(
 	ports: SendHeldPushesPorts,
 	targets: PushTarget[],

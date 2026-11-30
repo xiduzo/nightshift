@@ -9,23 +9,11 @@ import { messageOf, Refusal } from "@nightshift/refusal";
 
 import type { InputValues } from "../../log";
 
-/**
- * Binding the inputs of a flow: from the start dialog for the top-level flow
- * of a run, or from the templates of a Call node for a flow
- * it calls. A flow is a function; this is its argument list.
- */
-
 export type ResolveInputsOptions = {
-	/** Names the flow in errors: "The flow" or `The flow "trace"`. */
 	what: string;
-	/**
-	 * `strict` (a person typed it): a value must fit the input's type.
-	 * `lenient` (a binding rendered it): a value that does not fit stays as it came.
-	 */
 	jsonText: "strict" | "lenient";
 };
 
-/** A value that takes the input's default: missing, null, or blank text. */
 function isEmpty(value: JsonValue | undefined): boolean {
 	return (
 		value === undefined ||
@@ -54,7 +42,6 @@ function parseJsonText(
 	}
 }
 
-/** Text read as true or false: `true`, `yes`, `on`, `1` and their opposites. */
 const BOOLEAN_TEXT: Record<string, boolean> = {
 	true: true,
 	yes: true,
@@ -68,11 +55,6 @@ const BOOLEAN_TEXT: Record<string, boolean> = {
 
 type Read = { ok: true; value: JsonValue } | { ok: false; error: string };
 
-/**
- * A given value or a default, read as the input's type. `what` names the
- * value in errors. Text that a `json` input cannot parse is an error here:
- * the caller decides whether lenient text stays.
- */
 function readValue(input: FlowInputDef, value: JsonValue, what: string): Read {
 	switch (input.type ?? "text") {
 		case "text":
@@ -106,7 +88,6 @@ function readValue(input: FlowInputDef, value: JsonValue, what: string): Read {
 	}
 }
 
-/** The value of an input without a value or a default. */
 function emptyValue(input: FlowInputDef): JsonValue {
 	switch (input.type ?? "text") {
 		case "text":
@@ -119,13 +100,6 @@ function emptyValue(input: FlowInputDef): JsonValue {
 	}
 }
 
-/**
- * The flow's input values: the given value, else the default, each read as
- * the input's type. Without either: "" for `text` and `choice`, false for
- * `boolean`, null for `number` and `json`. Refuses names the flow does not
- * declare, values that do not fit the type, and required inputs without a
- * value or a default. Each refusal is `invalid`.
- */
 export function resolveInputs(
 	declared: readonly FlowInputDef[],
 	given: Readonly<Record<string, JsonValue>> | undefined,
@@ -151,13 +125,11 @@ export function resolveInputs(
 				`The value of input "${input.name}"`,
 			);
 			if (read.ok) values[input.name] = read.value;
-			// A binding renders text: what does not fit the type stays as it came.
 			else if (options.jsonText === "lenient") values[input.name] = present;
 			else throw new Refusal("invalid", read.error);
 			continue;
 		}
 		if (input.default !== undefined && input.default.trim() !== "") {
-			// Text keeps the default as written.
 			if ((input.type ?? "text") === "text") {
 				values[input.name] = input.default;
 				continue;
@@ -183,7 +155,6 @@ export function resolveInputs(
 	return values;
 }
 
-/** Renders a node's bindings (`{ "epic": "{{epic}}" }`) to values. */
 export function renderBindings(
 	bindings: Readonly<Record<string, string>> | undefined,
 	context: TemplateContext,
@@ -195,7 +166,6 @@ export function renderBindings(
 	return values;
 }
 
-/** The values of a called flow's declared `outputs`, rendered in its own context. */
 export function flowOutputs(
 	flow: Flow,
 	context: TemplateContext,

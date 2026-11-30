@@ -21,7 +21,6 @@ import {
 	retentionSchema,
 } from "./schemas";
 
-/** The admin numbers. Each procedure requires a signed-in person. */
 export const adminRouter = {
 	overview: signedIn
 		.route({

@@ -11,42 +11,21 @@ import { actedRunStatus, type RunActing, runActions, whyNot } from "./actions";
 import { flowUnreadWords } from "./flow-unread";
 import { type RunStatusView, statusOf } from "./status";
 
-/**
- * Where one run is now and what it needs, for the screen of a run: the
- * run as read with what came on its stream since. It answers its status
- * (the live one, or the result of an action on its way), its word and
- * group, the actions it allows and why not, the Gate it waits at, and
- * the notice that says what it needs from you or why it ended. A screen
- * draws the answer: only the look (icons, colours, buttons) is its own.
- */
-
-/** A wait the stream told of, with no wake after it. */
 export type RunWait = Pick<
 	Extract<WaitEvent, { type: "wait" }>,
 	"reason" | "until" | "message" | "signal"
 >;
 
-/** What a screen knows of a run besides the run as read. */
 export type RunLive = {
-	/** The status the stream sent last. It wins over the run as read. */
 	status?: RunStatus | null;
-	/** The steps as they stand: the stream's laid over the run's (`mergeSteps`). The run's own when absent. */
 	steps?: readonly StepSummary[];
-	/** The wait the stream told of last, with no wake after it. */
 	wait?: RunWait | null;
-	/** An action of the person on its way: the run shows its result at once. */
 	acting?: RunActing;
-	/** The screen can show the run's report: a notice of an ended run offers it. */
 	report?: boolean;
 };
 
-/**
- * A piece of a notice's words: plain text, a name from the flow in code
- * type (a node id, a signal), or a time of day the screen writes.
- */
 export type NoticePart = string | { code: string } | { time: number };
 
-/** What a notice is about. Each takes its own look. */
 export type NoticeKind =
 	| "answer-sent"
 	| "gate"
@@ -60,10 +39,6 @@ export type NoticeKind =
 	| "interrupted"
 	| "stopped";
 
-/**
- * A button a notice offers: answer the Gate, open the inbox, send the
- * signal, wake the run now, read its report.
- */
 export type NoticeAction =
 	| "answer"
 	| "open-inbox"
@@ -71,54 +46,34 @@ export type NoticeAction =
 	| "wake"
 	| "read-report";
 
-/** What a run needs from you now, or why it ended, in parts a screen draws. */
 export type RunNotice = {
 	kind: NoticeKind;
 	title: NoticePart[];
-	/** One line, for a place that shows only the gist. */
 	gist: string;
-	/** The whole text. Empty: only the buttons. */
 	body: NoticePart[];
-	/** The buttons, in order. */
 	actions: NoticeAction[];
-	/** The run allows a resume from the computer that shows it. */
 	resumable: boolean;
-	/** When a sleeping run wakes: a screen counts down to it. Null otherwise. */
 	wakeAt: number | null;
-	/** The signal the run waits for, which "send-signal" sends: also beside a Gate. */
 	signal: string | null;
 };
 
-/** One run now, as its screen shows it. */
 export type RunNow = RunStatusView & {
-	/** The status the screen shows: the live one, or the result of an action on its way. */
 	status: RunStatus;
 	result: RunResult | null;
-	/** What the run allows now, from its own status. */
 	allows: RunActions;
-	/** Why it does not allow each action, in a sentence. Null where it does. */
 	whyNot: Readonly<Record<RunAction, string | null>>;
-	/** The Gate the run waits at: the oldest open one. Null when it waits at none. */
 	gate: StepSummary | null;
-	/** What it needs from you now, or why it ended. Null while it walks. */
 	notice: RunNotice | null;
 };
 
-/**
- * A run as read: a run's screen has its steps and commands, a row of a
- * list has neither. Without them a waiting run names no Gate, so it has
- * no notice.
- */
 type RunRead = Pick<
 	RunSummary,
 	"status" | "result" | "reason" | "walker" | "wakeAt" | "signal"
 > &
 	Partial<Pick<RunDetail, "commands" | "steps" | "flowUnread">>;
 
-/** The actions that read the run's flow. */
 const NEEDS_FLOW: readonly RunAction[] = ["resume", "restart", "rerun"];
 
-/** What a run of `status` allows. Nothing continues or repeats one whose flow does not read. */
 function allowedOf(run: RunRead, status: RunStatus): RunActions {
 	return {
 		...runActions(status, run.walker.thisDevice, run.result),
@@ -126,16 +81,10 @@ function allowedOf(run: RunRead, status: RunStatus): RunActions {
 	};
 }
 
-/** The name of the device that walks a run, as people read it. */
 export function walkerName(walker: Pick<RunSummary["walker"], "name">): string {
 	return walker.name ?? "another device";
 }
 
-/**
- * Where one run is now and what it needs, from the run as read and what
- * came live: for a run's screen, and for a row of a list that offers an
- * action (`allows`).
- */
 export function runNow(run: RunRead, live: RunLive = {}): RunNow {
 	const own = live.status ?? run.status;
 	const here = run.walker.thisDevice;
@@ -172,10 +121,6 @@ export function runNow(run: RunRead, live: RunLive = {}): RunNow {
 	};
 }
 
-/**
- * The Gates that wait for a person, the oldest first: steps that ask a
- * person and have not ended, at any depth.
- */
 export function openGates<
 	T extends Pick<StepSummary, "gate" | "endedAt" | "startedAt">,
 >(steps: readonly T[]): T[] {
@@ -197,7 +142,6 @@ const SLEEP_REASON: Record<RunWait["reason"], string> = {
 	lease: "The flow waits for a lease another run holds.",
 };
 
-/** A Wait node's own wait, not the run policy's. */
 function isNodeWait(reason: RunWait["reason"]): boolean {
 	return (
 		reason !== "usage-limit" &&
@@ -206,7 +150,6 @@ function isNodeWait(reason: RunWait["reason"]): boolean {
 	);
 }
 
-/** How a sleeping run goes on: tries again, checks again, or continues. */
 function sleepTail(wait: RunWait | null): string {
 	if (wait?.reason === "command" || wait?.reason === "any") {
 		return "It tries the command again";
@@ -225,7 +168,6 @@ function firstLine(text: string | null | undefined): string | undefined {
 		?.trim();
 }
 
-/** A notice with no buttons, no resume, no wake time and no signal. */
 function notice(
 	kind: NoticeKind,
 	title: NoticePart[],
@@ -246,7 +188,6 @@ function notice(
 	};
 }
 
-/** What the run needs from you now, or why it ended. */
 function noticeOf(
 	run: RunRead,
 	status: RunStatus,
@@ -260,7 +201,6 @@ function noticeOf(
 	switch (status) {
 		case "waiting": {
 			if (!gate) return null;
-			// A run of another device: the answer goes to it.
 			const elsewhere = run.walker.thisDevice ? null : walkerName(run.walker);
 			if (
 				elsewhere &&
@@ -275,11 +215,9 @@ function noticeOf(
 					],
 				);
 			}
-			// A Wait beside the Gate may sleep for a signal: it takes one now.
 			const signal = allows.signal
 				? (run.signal ?? wait?.signal ?? null)
 				: null;
-			// An answer waits for the step that runs on another branch.
 			if (gate.gate?.answerQueued) {
 				return notice(
 					"answer-sent",
@@ -357,7 +295,6 @@ function noticeOf(
 			const read: NoticeAction[] = report ? ["read-report"] : [];
 			const ended = endedNotice(run, status, allows.resume);
 			if (ended) return { ...ended, actions: read };
-			// A run that finished without a message: its report is the word it left.
 			if (!report || status !== "finished") return null;
 			return finishedNotice(run.result, "The run wrote a report.", [], read);
 		}
@@ -366,7 +303,6 @@ function noticeOf(
 	}
 }
 
-/** A finished run's notice: "Done", or quiet when it had nothing to do (`statusOf`). */
 function finishedNotice(
 	result: RunResult | null,
 	gist: string,
@@ -379,11 +315,6 @@ function finishedNotice(
 		: notice("done", ["Done"], gist, body, { actions });
 }
 
-/**
- * Why a run ended and what you can do now: "The run stopped. Resume it
- * to continue." Null for a run that finished without a message from an
- * End node.
- */
 function endedNotice(
 	run: Pick<RunRead, "reason" | "result" | "flowUnread">,
 	status: "finished" | "failed" | "interrupted" | "stopped",
@@ -393,7 +324,6 @@ function endedNotice(
 	const continueHere = "Resume it to continue where it stopped.";
 	switch (status) {
 		case "finished": {
-			// Only an End node with a message leaves you something to read.
 			if (!run.result || !run.reason) return null;
 			return finishedNotice(run.result, firstLine(run.reason) ?? "", [
 				run.reason,

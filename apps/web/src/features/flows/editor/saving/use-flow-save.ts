@@ -1,5 +1,3 @@
-// Saving the draft, and the export of the saved flow.
-
 import { messageOf } from "@nightshift/client";
 import type { Flow, FlowIssue } from "@nightshift/flows";
 import type { QueryClient } from "@tanstack/react-query";
@@ -12,11 +10,6 @@ import { saveFile } from "../../move";
 import { flowMutations, flowQueries } from "../../queries";
 import type { EditingSession } from "../session";
 
-/**
- * Saving the draft: the save request, `save` (it saves a draft that
- * changed and is valid, where the role of the person lets them), what follows a save, and the export of the
- * saved flow as a file.
- */
 export function useFlowSave({
 	session,
 	queryClient,
@@ -59,7 +52,6 @@ export function useFlowSave({
 		}
 	};
 
-	/** After a save: the draft is the file now, and the cached flow follows. */
 	const onSaved = useCallback(
 		(snapshot: Flow, issues: FlowIssue[]) => {
 			session.saved(snapshot);
@@ -67,7 +59,6 @@ export function useFlowSave({
 				flowQueries.get(projectId, name).queryKey,
 				(loaded) => (loaded ? { ...loaded, flow: snapshot, issues } : loaded),
 			);
-			// The live cache reads the lists, the map and the revisions.
 		},
 		[session, queryClient, projectId, name],
 	);

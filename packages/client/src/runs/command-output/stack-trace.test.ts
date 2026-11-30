@@ -22,7 +22,6 @@ function parsed(text: string): StackTrace {
 	return trace;
 }
 
-/** Each frame as `fn file:line:column`, with `*` before an internal one. */
 const frames = (trace: Pick<StackTrace, "frames">) =>
 	trace.frames.map(
 		(frame) =>

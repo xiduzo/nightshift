@@ -19,13 +19,6 @@ type Step = "sign-in" | "scan" | "code";
 
 const RED = "#dc2626";
 
-/**
- * Connect this phone to a Host: its address (typed, or scanned from the
- * code in Night Shift's Settings), the person's email and password, and a
- * two-factor code or a backup code when the Host asks for one. A native
- * grouped list: SwiftUI form rows on iOS, Material 3 fields on Android.
- * The list keeps the field you type in above the keyboard.
- */
 export function ConnectScreen() {
 	const { state, signIn, verifyCode } = useHost();
 	const [step, setStep] = useState<Step>("sign-in");
@@ -40,14 +33,9 @@ export function ConnectScreen() {
 	const [code, setCode] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
-	/** The sign-in went through: leave once the app knows it too. */
 	const [connected, setConnected] = useState(false);
 	const passwordField = useRef<NativeFieldHandle>(null);
 
-	// Back to the tabs that wait under this screen, or to new ones. Only once
-	// the Host state says signed in: the session reaches it a render later
-	// than `signIn` resolves, and tabs that still read "signed out" send the
-	// person straight back here.
 	useEffect(() => {
 		if (connected && state.status === "signed-in") router.dismissTo("/");
 	}, [connected, state.status]);
@@ -55,7 +43,6 @@ export function ConnectScreen() {
 	const waiting = busy || connected;
 
 	async function submit() {
-		// The return key can send the form again while it is on its way.
 		if (waiting) return;
 		setBusy(true);
 		setError(null);

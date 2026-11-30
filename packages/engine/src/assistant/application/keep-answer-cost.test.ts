@@ -3,8 +3,6 @@ import type { AnswerCost } from "../domain/answer-costs";
 import { assistantPorts } from "../test-support";
 import { keepAnswerCost } from "./keep-answer-cost";
 
-/** The use case keepAnswerCost, over a database in memory. */
-
 const cost: AnswerCost = {
 	at: 1_000,
 	agent: "builder",

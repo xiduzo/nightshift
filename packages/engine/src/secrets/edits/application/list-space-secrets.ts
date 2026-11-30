@@ -12,14 +12,8 @@ export type ListSpaceSecretsPorts = {
 	projects: Reach<Pick<ProjectSecrets, "space">>;
 };
 
-/** The Space. */
 export type ListSpaceSecrets = { spaceId: string };
 
-/**
- * The secrets of a Space (ADR 18), as the Person who asks may see them:
- * names, when each was set and by whom. Throws when they cannot be read
- * now. A Member of the Space may, whatever the role.
- */
 export const listSpaceSecrets =
 	(ports: ListSpaceSecretsPorts) =>
 	async (

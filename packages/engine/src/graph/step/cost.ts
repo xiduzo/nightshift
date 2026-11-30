@@ -3,11 +3,6 @@ import type { DecisionResult, ValueResult } from "@nightshift/agents/types";
 
 import type { StepHandle } from "./step-handle";
 
-/**
- * Where a decider's cost came from, for `StepEnded`. Null: it answered, but
- * its cost is not known. Undefined: it failed without a cost, which is
- * usually before it spent anything.
- */
 export function deciderCostSource(
 	result: DecisionResult | ValueResult,
 ): CostSource | null | undefined {
@@ -19,10 +14,8 @@ export function deciderCostSource(
 	return result.kind === "error" ? undefined : null;
 }
 
-/** The sentence after the cause: what an unknown cost means for the person. */
 const LEFT_OUT = "Spend totals leave it out.";
 
-/** The warning for an Agent session that finished without a cost. */
 export function sessionCostUnknown(
 	harness: string,
 	model: string | null,
@@ -36,7 +29,6 @@ export function sessionCostUnknown(
 		: `The cost of this step is not known. ${harness} reported no cost and no model. ${LEFT_OUT}`;
 }
 
-/** Warns when a decider answered without a cost: a Decision or a Value. */
 export async function warnDeciderCost(
 	step: Pick<StepHandle, "warn">,
 	source: CostSource | null | undefined,

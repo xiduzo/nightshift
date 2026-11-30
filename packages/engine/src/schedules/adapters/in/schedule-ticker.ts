@@ -1,40 +1,19 @@
-/**
- * The ticker of the scheduler: the driving adapter of the clock. It asks
- * for one look at every tick (and one at start), and holds no rule of
- * schedules. The wire hands it the look (`fire`).
- *
- * What it keeps: ticks never overlap, a stop ends the ticks for good, and
- * a hold lets no look start a run until its release.
- */
-
-/** How often the scheduler looks for due schedules, unless the engine says otherwise. */
 export const DEFAULT_SCHEDULE_TICK_MS = 30_000;
 
-/** What one look may ask of the ticker while it runs. */
 export type ScheduleTick = {
-	/** Whether a hold is on. */
 	held(): boolean;
-	/** Whether the ticker stopped. */
 	stopped(): boolean;
 };
 
 export type ScheduleTickerDeps = {
 	tickMs: number;
-	/** One look over every project (`fireDueSchedules`, bound to its ports). */
 	fire(tick: ScheduleTick): Promise<void>;
 };
 
 export type ScheduleTicker = {
-	/** Ticks now and then every `tickMs`, until `stop` or the signal aborts. */
 	start(signal?: AbortSignal): void;
 	stop(): void;
-	/** One look. Ticks never overlap: a second call waits for the running one. */
 	tick(): Promise<void>;
-	/**
-	 * Holds the looks: none starts a run until the release. Resolves once
-	 * the look under way ended, so its runs are in the log. The release
-	 * ticks at once when the ticker runs, and is safe to call twice.
-	 */
 	hold(): Promise<() => void>;
 };
 
@@ -42,7 +21,6 @@ export function createScheduleTicker(deps: ScheduleTickerDeps): ScheduleTicker {
 	let running: Promise<void> | null = null;
 	let timer: ReturnType<typeof setInterval> | undefined;
 	let stopped = false;
-	/** How many holds are not released. */
 	let holds = 0;
 
 	const state: ScheduleTick = {
@@ -79,7 +57,6 @@ export function createScheduleTicker(deps: ScheduleTickerDeps): ScheduleTicker {
 			}
 			signal?.addEventListener("abort", stop, { once: true });
 			timer = setInterval(() => void tick(), deps.tickMs);
-			// The HTTP server keeps the daemon alive. A test may end without stopping it.
 			(timer as { unref?: () => void }).unref?.();
 			void tick();
 		},

@@ -15,14 +15,8 @@ import { profileChoice, readProfiles } from "../../../profiles";
 import type { DeviceDocuments } from "../../application/ports";
 import type { DeviceCopy, DeviceRecord } from "../../domain/device-copy";
 
-/**
- * The Device documents in the `ydoc` rows of this Replica. Each copy is a
- * row named `device-copy:<id>`, apart from the `device:<id>` rows a Host
- * keeps for the Devices whose home it is. It syncs as `device:<id>`.
- */
 export function yjsDeviceDocuments(deps: {
 	db: Database;
-	/** This Replica's synced documents. Default: its own over `db`, made at the first open. */
 	documents?: SyncedDocuments;
 }): DeviceDocuments<Y.Doc> {
 	const { db } = deps;
@@ -31,7 +25,6 @@ export function yjsDeviceDocuments(deps: {
 		documents ??= createSyncedDocuments({ db });
 		return documents;
 	};
-	/** The copies opened since this adapter was made, before their first write. */
 	const open = new Set<string>();
 
 	async function fromState(
@@ -90,7 +83,6 @@ export function yjsDeviceDocuments(deps: {
 	};
 }
 
-/** What a Device document says of its Device. An entry this version cannot read is left out. */
 function recordOf(deviceId: string, doc: Y.Doc): DeviceRecord {
 	const facts = doc.getMap("facts");
 	const name = facts.get("name");

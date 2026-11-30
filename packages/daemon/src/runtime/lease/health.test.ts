@@ -22,7 +22,6 @@ afterEach(() => {
 	}
 });
 
-/** A migrated database in a fresh data folder. */
 async function database() {
 	const root = mkdtempSync(join(tmpdir(), "nightshift-health-"));
 	roots.push(root);
@@ -97,7 +96,6 @@ describe("nightshift health", () => {
 
 	test("--restart stops the daemon of a stale lease: SIGTERM, then SIGKILL", async () => {
 		const { db, url } = await database();
-		// A daemon whose timers died: it ignores SIGTERM too.
 		const stuck = Bun.spawn([
 			process.execPath,
 			"-e",
@@ -129,7 +127,6 @@ describe("nightshift health", () => {
 	});
 
 	test("--restart leaves alone a process that started after the lease", async () => {
-		// The pid of a daemon that died, given to another process since.
 		const other = Bun.spawn([
 			process.execPath,
 			"-e",

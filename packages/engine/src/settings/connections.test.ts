@@ -24,10 +24,8 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** `${NAME}`: a reference to a secret. */
 const ref = (name: string) => `\${${name}}`;
 
-/** A keychain in memory. Tests never touch the real one. */
 function memorySecrets(initial: Record<string, string> = {}) {
 	const values = new Map(Object.entries(initial));
 	const reads: string[] = [];
@@ -46,7 +44,6 @@ function memorySecrets(initial: Record<string, string> = {}) {
 	return { backend, values, reads };
 }
 
-/** A store over the Device document as a daemon start opens it. */
 async function makeStore(
 	env: Record<string, string | undefined> = {},
 	secrets = memorySecrets(),
@@ -62,7 +59,6 @@ async function makeStore(
 	return { store, secrets };
 }
 
-/** What the next start reads: the connection names and the facts' secret names. */
 async function savedNow() {
 	const document = await sandbox.openDocument();
 	const secrets =
@@ -73,12 +69,10 @@ async function savedNow() {
 	};
 }
 
-/** The rows of the Secrets page. */
 async function listed(store: ConnectionStore, named?: Iterable<string>) {
 	return (await store.secrets(NIGHT_SHIFT, named)).secrets;
 }
 
-/** A clock a test moves by hand. */
 function testClock(start = 1_000_000) {
 	let at = start;
 	return {
@@ -115,7 +109,6 @@ describe("referencedVariables", () => {
 		expect(
 			referencedVariables({
 				command: "x",
-				// Arguments are not expanded, so they are not references.
 				args: [ref("IN_ARGS")],
 				env: { A: `${ref("ONE")}:${ref("TWO")}`, B: ref("ONE"), C: "$PLAIN" },
 			}),
@@ -154,7 +147,6 @@ describe("connections", () => {
 		expect(saved.updatedAt).toBeGreaterThan(0);
 		await store.save(docs);
 
-		// Sorted by name; a URL server gets its defaults filled in.
 		expect(store.list().map((c) => c.name)).toEqual(["docs", "tracker"]);
 		expect(store.get("docs")).toMatchObject({
 			description: null,
@@ -215,7 +207,6 @@ describe("secrets", () => {
 		const { store } = await makeStore({ DOCS_TOKEN: "from-env", TEAM: "" });
 		await store.save(docs);
 		await store.save(tracker);
-		// An empty variable in the environment counts as set.
 		expect(store.get("docs")?.variables).toEqual([
 			{ name: "DOCS_TOKEN", source: "env" },
 			{ name: "TEAM", source: "env" },
@@ -291,7 +282,6 @@ describe("secrets", () => {
 				},
 			],
 		});
-		// A name only a Command node uses is listed too.
 		expect(
 			(await listed(store, ["API_USER", "TEAM"])).map((s) => [
 				s.name,
@@ -332,7 +322,6 @@ describe("secrets", () => {
 });
 
 describe("when a secret was set and used", () => {
-	/** A store with a hand-moved clock, over a document the test holds too. */
 	async function timedStore(env: Record<string, string> = {}) {
 		const clock = testClock();
 		const document = await sandbox.openDocument();
@@ -403,36 +392,33 @@ describe("when a secret was set and used", () => {
 		const usedAt = async (name: string) =>
 			(await times(store, name))?.usedAt ?? null;
 
-		// Reading for the list, the source, or to mask a run is not a use.
 		store.list();
 		store.secretSource("TRACKER_TOKEN");
 		await store.secretValues();
 		expect((await listed(store)).every((s) => s.usedAt === null)).toBe(true);
 
-		clock.advance(1000); // an Agent node's or a Tool node's MCP server
+		clock.advance(1000);
 		await store.mcpServersFor({ connections: ["tracker"] });
 		expect(await usedAt("TRACKER_TOKEN")).toBe(1_001_000);
 		expect(await usedAt("DOCS_TOKEN")).toBeNull();
 
-		clock.advance(1000); // a connection test
+		clock.advance(1000);
 		await store.expandForTest({ name: "docs" });
 		expect(await usedAt("DOCS_TOKEN")).toBe(1_002_000);
-		// A variable from the environment counts too.
 		expect(await usedAt("TEAM")).toBe(1_002_000);
 
-		clock.advance(1000); // a custom agent's environment
-		// Its values are the session's to hide, from the environment too.
+		clock.advance(1000);
 		expect(await store.expandEnv({ X: ref("FROM_ENV") })).toMatchObject({
 			ok: true,
 			values: ["e"],
 		});
 		expect(await usedAt("FROM_ENV")).toBe(1_003_000);
 
-		clock.advance(1000); // a Command node's secrets
+		clock.advance(1000);
 		await store.secretEnv(["CMD"]);
 		expect(await usedAt("CMD")).toBe(1_004_000);
 
-		clock.advance(1000); // a decider's API key
+		clock.advance(1000);
 		await store.secret("API_KEY");
 		expect(await usedAt("API_KEY")).toBe(1_005_000);
 
@@ -462,7 +448,6 @@ describe("mcpServersFor", () => {
 					args: ["--stdio"],
 					env: { TOKEN: "env-tracker", MODE: "night" },
 				},
-				// The keychain beats the environment.
 				docs: {
 					url: "https://docs.example.com/mcp",
 					headers: {
@@ -536,10 +521,6 @@ describe("secretValues", () => {
 	});
 });
 
-/**
- * The Person's Personal secrets in memory, as the Home Host keeps them.
- * `down` makes every call fail, as a Host that cannot be reached.
- */
 function memoryPersonal(initial: Record<string, string> = {}) {
 	const values = new Map(Object.entries(initial));
 	const state = { down: false, calls: 0 };
@@ -586,7 +567,6 @@ describe("Personal secrets (ADR 13)", () => {
 			secrets: keychain.backend,
 			personal: () => personal.port,
 		});
-		// Saved through the store, so the Device facts name them.
 		for (const [name, value] of Object.entries(options.keychain ?? {})) {
 			await store.setSecret(name, value);
 		}
@@ -637,7 +617,6 @@ describe("Personal secrets (ADR 13)", () => {
 		expect(await store.secretValues({ underOffer: true })).toEqual([
 			"computer",
 		]);
-		// It never asked for them.
 		expect(personal.state.calls).toBe(calls);
 	});
 
@@ -668,11 +647,6 @@ describe("Personal secrets (ADR 13)", () => {
 	});
 });
 
-/**
- * The Project secrets in memory, as the Host that keeps the Space keeps
- * them, by Project. `down` makes every call fail, as a Host that cannot
- * be reached.
- */
 function memoryProjects(initial: Record<string, Record<string, string>> = {}) {
 	const values = new Map(
 		Object.entries(initial).map(([id, v]) => [id, new Map(Object.entries(v))]),
@@ -695,7 +669,6 @@ function memoryProjects(initial: Record<string, Record<string, string>> = {}) {
 		}
 		return found;
 	};
-	/** Where a Space's secrets are, beside the Projects'. */
 	const spaceKey = (spaceId: string) => `space:${spaceId}`;
 	const port: ProjectSecrets = {
 		async list({ projectId }) {
@@ -773,7 +746,6 @@ describe("Project secrets (ADR 13)", () => {
 		keychain?: Record<string, string>;
 		personal?: Record<string, string>;
 		projects?: Record<string, Record<string, string>>;
-		/** True: this computer is a Host. */
 		host?: boolean;
 	}) {
 		const keychain = memorySecrets();
@@ -805,9 +777,7 @@ describe("Project secrets (ADR 13)", () => {
 			env: { A: "personal-a", B: "project-b", C: "computer-c", D: "env-d" },
 			fromProject: ["B"],
 		});
-		// It asked for the step's run, and nothing of another Project.
 		expect(projects.state.asked).toEqual([step]);
-		// A use that is not a step's reads no Project secret.
 		expect(await store.secretEnv(["B"])).toEqual({
 			ok: true,
 			env: { B: "computer-b" },
@@ -837,7 +807,6 @@ describe("Project secrets (ADR 13)", () => {
 			env: { C: "computer-c", P: "project-p" },
 			fromProject: ["P"],
 		});
-		// It listed the names, and never read a value.
 		expect(read).not.toHaveBeenCalled();
 	});
 

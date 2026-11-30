@@ -1,5 +1,3 @@
-/** The execution port (`Device`): this computer (`localDevice`), commands and tool calls. A Device reached through a Host is `@nightshift/devices`' `remoteDevice`. */
-
 export { runCommand, tailOf } from "./command";
 export { type Harnesses, localDevice } from "./local";
 export {

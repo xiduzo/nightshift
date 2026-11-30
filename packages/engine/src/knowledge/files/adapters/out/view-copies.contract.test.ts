@@ -5,8 +5,6 @@ import { fsViewCopies } from "./fs-view-copies";
 import { inMemoryViewCopies } from "./in-memory-view-copies";
 import { viewCopiesContract } from "./view-copies.contract";
 
-/** The contract of `ViewCopies`, on both adapters. The real side copies from a new folder. */
-
 viewCopiesContract("in memory", async () => {
 	const views = inMemoryViewCopies();
 	views.gone.add("gone.md");

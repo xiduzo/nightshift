@@ -33,7 +33,6 @@ describe("questionSections", () => {
 			{
 				label: "Plan",
 				kind: "text",
-				// One fact per line keeps its line: a Markdown hard break.
 				value: "First we change the form.  \nThen we change the server.",
 			},
 			{ label: "Diff", kind: "code", language: "diff", value: "- a\n+ b" },

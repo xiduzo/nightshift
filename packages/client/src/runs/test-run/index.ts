@@ -1,5 +1,3 @@
-/** A test run (ADR 27): its badge and words, what each node gave in an earlier run, and the outputs a test run pins. */
-
 export {
 	type NodeSample,
 	nodeSamples,

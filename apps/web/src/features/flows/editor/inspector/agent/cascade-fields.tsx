@@ -1,9 +1,3 @@
-/**
- * The cascade of a node (ADR 6): the tiers it climbs, cheap first. Each
- * tier names a profile (an Agent, a Decision or a Value) or a flow (a
- * Subflow) and how often it tries. The last tier can be you. An Agent with
- * a cascade can have a check: a command that runs after each try.
- */
 import {
 	type CascadeNode,
 	type Flow,
@@ -36,10 +30,8 @@ export function CascadeSection<N extends CascadeNode>({
 	onChange,
 }: {
 	projectId: string;
-	/** The flow: the person tier's brief takes templates. */
 	flow: Flow;
 	node: N;
-	/** A Subflow's choices for a tier: the project's other flows. */
 	flowNames?: readonly string[];
 	onChange: (change: (node: N) => N) => void;
 }) {
@@ -90,7 +82,6 @@ export function CascadeSection<N extends CascadeNode>({
 				<ItemGroup className="gap-2">
 					{models.map((tier, index) => (
 						<TierItem
-							// The tiers have no ids: the position is the key.
 							key={`${index}-${models.length}`}
 							projectId={projectId}
 							node={node}

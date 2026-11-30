@@ -1,4 +1,3 @@
-/** The items of a Decision or Value step: the question to a model, the rule, the Gate, the result. */
 import { parseGateQuestion, plainText } from "@nightshift/client";
 import type { JsonValue } from "@nightshift/flows";
 import { Badge } from "@nightshift/ui/components/badge";
@@ -35,7 +34,6 @@ import type {
 } from "../transcript-items";
 import { Divider, PromptBubble, ResultCard } from "./parts";
 
-/** What the model was asked, with the options it could pick. */
 export function DecisionAsk({ item }: { item: DecisionAskItem }) {
 	return (
 		<div className="flex flex-col gap-3">
@@ -62,7 +60,6 @@ export function DecisionAsk({ item }: { item: DecisionAskItem }) {
 	);
 }
 
-/** The option the model picked, and its notes on why. */
 export function DecisionCard({ item }: { item: DecisionItem }) {
 	const { text } = outcomeStyle(item.label);
 	return (
@@ -83,7 +80,6 @@ export function DecisionCard({ item }: { item: DecisionItem }) {
 	);
 }
 
-/** Which option the rule picked, and what each rule gave on the way there. */
 export function RuleCard({ item }: { item: RuleItem }) {
 	const matched = item.matched;
 	const { text } = matched ? outcomeStyle(matched) : { text: "" };
@@ -123,7 +119,6 @@ export function RuleCard({ item }: { item: RuleItem }) {
 	);
 }
 
-/** What a Value step was asked: the expression a rule evaluates, or the prompt a model reads. */
 export function ValueAsk({ item }: { item: ValueAskItem }) {
 	const rule = item.by === "rule";
 	return (
@@ -142,7 +137,6 @@ export function ValueAsk({ item }: { item: ValueAskItem }) {
 	);
 }
 
-/** The value made, as data, or why there is none. */
 export function ValueCard({ item }: { item: ValueItem }) {
 	const made = item.problem === null;
 	const { label, text } = stepStateStyle(made ? "pass" : "fail");
@@ -164,18 +158,12 @@ export function ValueCard({ item }: { item: ValueItem }) {
 	);
 }
 
-/** A rule's value in words: held or did not hold for a boolean, else the value. */
 function ruleResultText(result: JsonValue): string {
 	if (result === true) return "held";
 	if (result === false) return "did not hold";
 	return typeof result === "string" ? result : JSON.stringify(result);
 }
 
-/**
- * The question of a Gate that is no longer open, as a quiet line: what it
- * asked. It opens on the whole question and its choices. An open Gate is
- * a GateConfirmation (from the gates vertical) in its place.
- */
 export function GateQuestion({ item }: { item: GateOpenItem }) {
 	const { headline } = parseGateQuestion(item.question);
 	return (
@@ -215,7 +203,6 @@ export function GateQuestion({ item }: { item: GateOpenItem }) {
 	);
 }
 
-/** The answer a person gave and their note, or the option the deadline chose, as a quiet line. */
 export function GateResolved({ item }: { item: GateResolvedItem }) {
 	const { text } = outcomeStyle(item.choice, item.color);
 	const Icon = item.byDeadline ? AlarmClockIcon : HandIcon;

@@ -6,16 +6,12 @@ import {
 
 import type { LockScreenPort } from "./lock-screen-port";
 
-/** A run the person follows on the lock screen of this phone. */
 export type FollowedRun = {
 	runId: string;
-	/** The Host the run is on. */
 	host: string;
-	/** The key of the Live Activity or notification. */
 	key: string;
 };
 
-/** Where the followed runs are kept. */
 export type FollowedRunStore = {
 	list(): readonly FollowedRun[];
 	add(run: FollowedRun): void;
@@ -27,11 +23,6 @@ export type FollowResult =
 	| { kind: "ended" }
 	| { kind: "refused"; reason: string };
 
-/**
- * Follows runs on the lock screen: shows a run, shows each new progress
- * once, ends it when the run ends, and forgets a run the person removed.
- * Work on one run waits for the work before it, so updates keep their order.
- */
 export function createFollower({
 	port,
 	store,
@@ -56,7 +47,6 @@ export function createFollower({
 		store.list().find((run) => run.runId === runId) ?? null;
 
 	return {
-		/** Starts to show a run. `read` loads the run as it is now. */
 		follow(
 			host: string,
 			runId: string,
@@ -81,7 +71,6 @@ export function createFollower({
 			});
 		},
 
-		/** Stops to show a run, now. */
 		unfollow(runId: string): Promise<void> {
 			return inOrder(runId, async () => {
 				const run = find(runId);
@@ -92,7 +81,6 @@ export function createFollower({
 			});
 		},
 
-		/** Shows the run's newest progress; ends it when the run has ended. */
 		sync(runId: string, progress: RunProgress): Promise<void> {
 			return inOrder(runId, async () => {
 				const run = find(runId);

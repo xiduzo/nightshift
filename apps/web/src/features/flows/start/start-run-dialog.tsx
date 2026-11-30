@@ -3,12 +3,6 @@ import { Dialog, DialogContent } from "@nightshift/ui/components/dialog";
 import type { StartTest } from "./start-run-form";
 import { StartRunForm } from "./start-run-form";
 
-/**
- * Starts a flow file in a new worktree: its inputs, the ref to start from,
- * and an optional stop time. A project without a folder has no ref to
- * start from. With `test`, the editor's pins and skips: a test run, unless
- * the person turns them off.
- */
 export function StartRunDialog({
 	open,
 	onOpenChange,
@@ -21,12 +15,9 @@ export function StartRunDialog({
 	onOpenChange: (open: boolean) => void;
 	projectId: string;
 	flowName: string;
-	/** The flow's inputs, asked before the start. */
 	inputs?: FlowInputDef[];
-	/** The editor's pins and skips. The Flows page never sends them. */
 	test?: StartTest;
 }) {
-	// Inputs or pins to show: the wide, two-column layout of the quick run.
 	const wide = inputs.length > 0 || test !== undefined;
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>

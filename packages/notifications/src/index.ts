@@ -1,7 +1,3 @@
-// The API of `@nightshift/notifications`: the notifier and what the API and
-// the daemon need of it. `wire.ts` composes the verticals. Fakes are in
-// `./testing`.
-
 export {
 	createExpoChannel,
 	createInAppChannel,

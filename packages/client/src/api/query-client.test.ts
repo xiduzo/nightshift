@@ -4,7 +4,6 @@ import { ORPCError } from "@orpc/client";
 import { createApiClient, createQueryUtils } from "./client";
 import { createQueryClient } from "./query-client";
 
-/** A Host that answers each call the same: a reply of `status` with `body`, or no reply at all. */
 function hostThat(answer: { status: number; body: unknown } | "is-down") {
 	let calls = 0;
 	const fetch = async () => {
@@ -21,7 +20,6 @@ function hostThat(answer: { status: number; body: unknown } | "is-down") {
 	return { orpc, calls: () => calls };
 }
 
-/** How the Host refuses a call, the oRPC way. */
 function refusal(code: string, status: number) {
 	return {
 		status,
@@ -29,7 +27,6 @@ function refusal(code: string, status: number) {
 	};
 }
 
-/** Reads `queryFn` once through the client, without the waits between tries. */
 async function tries(queryFn: () => Promise<unknown>): Promise<number> {
 	let count = 0;
 	const client = createQueryClient();
@@ -132,7 +129,6 @@ describe("the query client of an app", () => {
 		]) {
 			expect(staleTime(...held), held.join(".")).toBe(10 * 60 * 1000);
 		}
-		// A run changes these, or the world outside Night Shift does.
 		for (const other of [
 			["flows", "kept"],
 			["flows", "memory"],

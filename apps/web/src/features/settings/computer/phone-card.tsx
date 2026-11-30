@@ -18,16 +18,10 @@ import { deviceQueries } from "@/features/devices";
 import { SERVER_URL } from "@/shared/api";
 import { PageSection } from "@/shared/page";
 
-/** A phone reaches a Host only at an https:// address. */
 function isHttps(address: string): boolean {
 	return address.startsWith("https://");
 }
 
-/**
- * The Host address a phone signs in to: the address of this page when it
- * is https://, else the first https:// address of this computer as a Host.
- * Null when there is none.
- */
 function phoneAddress(
 	host: { enabled: boolean; addresses: string[] } | undefined,
 ): string | null {
@@ -37,11 +31,6 @@ function phoneAddress(
 	return address ? new URL(address).origin : null;
 }
 
-/**
- * A QR code of this Host's address, for the Night Shift app on a phone.
- * The code holds the address only: no sign-in, no key. The person signs in
- * on the phone.
- */
 export function PhoneCard() {
 	const overview = useQuery({
 		...deviceQueries.overview(),

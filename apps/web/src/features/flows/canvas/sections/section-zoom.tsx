@@ -1,7 +1,3 @@
-// Opening and closing a Section on the canvas by zooming, and the bar that
-// shows which Section is open. Put `SectionZoom` inside `<ReactFlow>`: it
-// reads the canvas's zoom and nodes from React Flow.
-
 import {
 	type Flow,
 	type FlowSection,
@@ -46,24 +42,10 @@ import {
 import { membersBounds } from "./section-geometry";
 import { sectionIdOf, sectionNodeId } from "./section-ids";
 
-/** How long the canvas takes to settle after you open or close a Section with a button or a key. */
 const MOVE_MS = 250;
-/**
- * After a zoom closes a Section, the wheel does nothing until it is still
- * this long: the rest of the gesture (a trackpad glides on) does not zoom
- * the whole flow out past the box you just left.
- */
 const QUIET_MS = 200;
-/** A box React Flow has not measured: `w-64`, a few rows. */
 const BOX_FALLBACK = { width: 256, height: 160 };
 
-/**
- * Zoom far into a box and its Section opens: its nodes take the box's
- * place, at the box's size, and the zoom goes on inside. Zoom far out of
- * the open Section and you go up one level: the box takes the place of its
- * nodes, and the zoom goes on outside. `u` goes up too. Opened or closed
- * with a button or a key, the view then settles on the nodes, or on the box.
- */
 export function SectionZoom({
 	flow,
 	measured,
@@ -72,34 +54,25 @@ export function SectionZoom({
 	onClose,
 	fit,
 }: {
-	/** The whole flow, also while a Section is open. */
 	flow: Flow;
-	/** The sizes React Flow measured, by canvas id. */
 	measured: Measured;
-	/** The id of the open Section, or null on the whole flow. */
 	open: string | null;
 	onOpen: (sectionId: string) => void;
-	/** Up one level: to the Section around the open one, or the whole flow. */
 	onClose: () => void;
-	/** How a fit shows the open Section's nodes. */
 	fit: FitViewOptions;
 }) {
 	const store = useStoreApi();
 	const { fitView, setCenter, setViewport } = useReactFlow();
 
-	// The latest props, for the listeners.
 	const latest = useRef({ flow, measured, open, onOpen, onClose, fit });
 	latest.current = { flow, measured, open, onOpen, onClose, fit };
 
-	// Set by a zoom that opens or closes: the zoom goes on, nothing settles.
 	const byZoom = useRef(false);
-	// Between an opening or a closing and the view that hands over.
 	const moving = useRef(false);
 
 	useEffect(() => {
 		const domNode = store.getState().domNode;
 		if (!domNode) return;
-		// Holds the wheel until it is still, after a zoom closed a Section.
 		let quiet: ReturnType<typeof setTimeout> | undefined;
 		let holding = false;
 		const hold = (event: WheelEvent) => {
@@ -169,8 +142,6 @@ export function SectionZoom({
 				onClose();
 			}
 		};
-		// Capture, before React Flow zooms on the same event: so it can hold
-		// the wheel. Else React Flow zooms on it as usual.
 		domNode.addEventListener("wheel", onWheel, {
 			capture: true,
 			passive: false,
@@ -181,9 +152,6 @@ export function SectionZoom({
 		};
 	}, [store]);
 
-	// `u` closes the open Section, before a Subflow seen in place goes up
-	// (capture). Not while the canvas is out of use, as under a Subflow seen
-	// in place.
 	useEffect(() => {
 		if (open === null) return;
 		const onKeyDown = (event: KeyboardEvent) => {
@@ -196,16 +164,11 @@ export function SectionZoom({
 		return () => window.removeEventListener("keydown", onKeyDown, true);
 	}, [open, store]);
 
-	// Opened or closed: hide the nodes until React Flow has measured the new
-	// ones, then hand the view over from the box to the nodes, or back.
 	const before = useRef(open);
 	useLayoutEffect(() => {
 		const closed = before.current;
 		before.current = open;
 		if (closed === open) return;
-		// The box that hands over: the Section one level inside the outer of
-		// the two views, on the way to the inner one. None for a jump to a
-		// Section that is not inside or around the one before.
 		const pathOf = (id: string | null) =>
 			id === null
 				? []
@@ -269,14 +232,12 @@ export function SectionZoom({
 			}
 			const box = { x: members.x, y: members.y, ...boxSize(sectionId) };
 			if (opening) {
-				// The nodes as measured now, in place of the box.
 				const content = nodesBounds(nodes) ?? members;
 				void setViewport(clamp(handOver(box, content, now), state));
 				show();
 				if (settle) void fitView({ ...fit, duration: MOVE_MS });
 				return;
 			}
-			// The box in place of the nodes, big enough to find again.
 			const canvas = { width: state.width, height: state.height };
 			if (!settle) {
 				const view = handOver(members, box, now);
@@ -315,7 +276,6 @@ export function SectionZoom({
 	return null;
 }
 
-/** The box around the nodes, by where React Flow has them. */
 function nodesBounds(
 	nodes: Iterable<{
 		internals: { positionAbsolute: { x: number; y: number } };
@@ -337,7 +297,6 @@ function nodesBounds(
 	return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-/** `view` at `zoom`, with the middle of `rect` where it shows now. */
 function scaleAround(view: Transform, rect: Rect, zoom: number): Transform {
 	const middle = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
 	return {
@@ -347,7 +306,6 @@ function scaleAround(view: Transform, rect: Rect, zoom: number): Transform {
 	};
 }
 
-/** Within the zoom the canvas allows, around the middle of the canvas. */
 function clamp(
 	view: Transform,
 	{
@@ -370,20 +328,13 @@ function clamp(
 	};
 }
 
-/**
- * Over the canvas while a Section is open: where you are, with a link to
- * each level around it, and the way up one level.
- */
 export function OpenSectionBar({
 	path,
 	flowLabel,
 	onOpen,
 }: {
-	/** The open Section and the Sections around it, outermost first. */
 	path: readonly FlowSection[];
-	/** What the whole flow is called in the breadcrumb, such as its name. */
 	flowLabel: string;
-	/** Shows that Section, or the whole flow for null. */
 	onOpen: (sectionId: string | null) => void;
 }) {
 	const open = path.at(-1);
@@ -458,7 +409,6 @@ export function OpenSectionBar({
 	);
 }
 
-/** A Section's label, else its id. */
 function nameOf(section: FlowSection): string {
 	return section.label.trim() || section.id;
 }

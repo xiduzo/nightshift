@@ -27,12 +27,10 @@ export type PlanRunPorts = ListRunDevicesPorts & {
 	planner: RunPlanner;
 };
 
-/** Plans a run at its start: its Person, its Devices and its nodes', each checked, and the flows it runs. It asks for the list of Devices once, and only when the walk needs it. */
 export function planRun(ports: PlanRunPorts) {
 	const { here, spaces, people, registry, others, planner } = ports;
 	const devicesFor = listRunDevices(ports);
 
-	/** In the starter's Personal on their home Host, this computer is the Host admin's: a refusal that says whose it is and what to do. */
 	async function hostRefusal(
 		at: PlacedDevice,
 		spaceId: string,
@@ -49,11 +47,6 @@ export function planRun(ports: PlanRunPorts) {
 		return hostOffersNothing(here.device.name, name || "another person");
 	}
 
-	/**
-	 * The Person a run acts for: its starter, else this computer's owner (a
-	 * schedule that names no Person fires here for them), as the Host of the
-	 * Space knows them. A schedule names its Person that way already.
-	 */
 	async function runsFor(
 		{ start: { startedBy }, scheduled }: PlanInput,
 		spaceId: string,
@@ -71,7 +64,6 @@ export function planRun(ports: PlanRunPorts) {
 		const remoteHost = await spaces.hostOf(spaceId);
 		const hostId = remoteHost ?? (here.isHost() ? await here.walkerId() : null);
 		const owner = await people.ownerIn(spaceId);
-		// A run without a starter uses this computer's owner's Devices.
 		const userId = personId ?? owner;
 
 		let listed: Promise<OwnDevice[]> | null = null;
@@ -88,7 +80,6 @@ export function planRun(ports: PlanRunPorts) {
 		const mayUse = async () =>
 			userId !== null && people.mayUseOffers(spaceId, userId);
 
-		/** Another Person's Device: its Offers into the Space; none refuses at once. */
 		async function offersOf(
 			id: string,
 			name: string,
@@ -96,14 +87,12 @@ export function planRun(ports: PlanRunPorts) {
 			const offers = (await spaces.open(spaceId))
 				.offers()
 				.filter((o) => o.deviceId === id);
-			// The Device refuses even its folder to another Person without an Offer.
 			if (offers.length === 0) {
 				throw new Refusal("conflict", offersNothing(name));
 			}
 			return { deviceName: name, offers, mayUse: await mayUse() };
 		}
 
-		/** Another Device in a Space kept here: paired, with access, and the Person's or offered. */
 		async function pairedHere(id: string) {
 			const found = await find(id);
 			const paired = await registry.get(id);
@@ -128,7 +117,6 @@ export function planRun(ports: PlanRunPorts) {
 			return { found, offered, userId };
 		}
 
-		/** Another Device in a Space a Host keeps: one the Host lists for the Person, or an offered one. */
 		async function listedByHost(id: string) {
 			const found = await find(id);
 			if (!found || userId === null) {
@@ -143,7 +131,6 @@ export function planRun(ports: PlanRunPorts) {
 			return { found, offered, userId };
 		}
 
-		/** One of the starter's other Devices, or another Person's through its Offers, checked. */
 		async function other(id: string): Promise<PlacedDevice> {
 			const at = await ((await spaces.hostOf(spaceId)) === null
 				? pairedHere(id)
@@ -169,7 +156,6 @@ export function planRun(ports: PlanRunPorts) {
 			name: here.device.name,
 			thisDevice: true,
 			hasClone: hasProject(project, project.repoPath !== null),
-			// Another Person's run here uses this computer through its Offers.
 			...(throughOffers(personId, owner)
 				? {
 						offered: {

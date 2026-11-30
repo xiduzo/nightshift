@@ -1,10 +1,6 @@
 import type { DeviceOffers } from "../../application/ports";
 import type { DeviceOffer, DeviceOfferEntry } from "../../domain/offers";
 
-/**
- * `DeviceOffers` in memory for use-case tests. Production never imports
- * this file.
- */
 export function inMemoryDeviceOffers(
 	initial: DeviceOfferEntry[] = [],
 ): DeviceOffers & { entries: Map<string, DeviceOfferEntry> } {

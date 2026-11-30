@@ -1,4 +1,3 @@
-/** A menu entry's label, with one line on what it does when that helps. */
 export function ActionText({
 	label,
 	hint,

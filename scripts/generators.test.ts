@@ -1,12 +1,3 @@
-/**
- * The generators of `turbo/generators/` (H11): what they make keeps the
- * ring check. Each test runs the steps of a generator on the small
- * repository of the ring check's tests, as `turbo gen` runs them, and asks
- * `checkRings` about the result. The format step (Biome) is left out: it
- * changes the layout, not a rule. A template is rendered by putting each
- * value in its `{{{name}}}`. The first test proves that a template holds
- * no other Handlebars, so plop renders it the same way.
- */
 import { afterAll, describe, expect, test } from "bun:test";
 import {
 	existsSync,
@@ -46,7 +37,6 @@ const TEMPLATES = join(
 	"templates",
 );
 const MAP = readFileSync(join(import.meta.dir, "capabilities.ts"), "utf8");
-/** The files of the capability map that the generators edit, by path. */
 const MAP_FILES = Object.fromEntries(
 	["engine", "devices"].map((pkg) => [
 		mapFileOf(pkg),
@@ -56,7 +46,6 @@ const MAP_FILES = Object.fromEntries(
 const ENGINE_MAP = MAP_FILES[mapFileOf("engine")] as string;
 const PLACEHOLDER = /\{\{\{(\w+)\}\}\}/g;
 
-/** Who may act: an engine slice imports it, a port above the engine names it. */
 const ACCESS = Object.fromEntries(
 	Object.entries({
 		"index.ts": 'export { type Access, wireAccess } from "./wire";',
@@ -82,7 +71,6 @@ const render = (template: string, data: Data) =>
 		return value;
 	});
 
-/** Does what plop does with `steps` in `root`, apart from the format. */
 function run(root: string, steps: Step[]): void {
 	for (const step of steps) {
 		if (step.kind === "format") continue;
@@ -95,16 +83,16 @@ function run(root: string, steps: Step[]): void {
 			readFileSync(join(TEMPLATES, step.template), "utf8"),
 			step.data,
 		);
+		mkdirSync(dirname(path), { recursive: true });
 		if (step.kind === "append") {
-			writeFileSync(path, `${readFileSync(path, "utf8")}\n${text}`);
+			const before = existsSync(path) ? `${readFileSync(path, "utf8")}\n` : "";
+			writeFileSync(path, `${before}${text}`);
 			continue;
 		}
-		mkdirSync(dirname(path), { recursive: true });
 		writeFileSync(path, text, { flag: "wx" });
 	}
 }
 
-/** The ring check's repository, with `devices` and the capability map. */
 function repositoryWithMap(): string {
 	return write(
 		{
@@ -121,40 +109,30 @@ function repositoryWithMap(): string {
 	);
 }
 
-/** A slice, a second use case and an adapter of `pkg`, as the docs show them. */
 function generate(root: string, pkg: string): void {
 	run(
 		root,
 		sliceSteps(root, {
 			package: pkg,
 			slice: "spend",
-			about: "what the runs of a Space cost.",
 			useCase: "show-spend",
-			useCaseAbout: "Shows what the runs of a Space cost.",
 		}),
 	);
 	const at = { package: pkg, slice: "spend" };
-	run(
-		root,
-		useCaseSteps(root, {
-			...at,
-			useCase: "list-limits",
-			about: "Lists the limits.",
-		}),
-	);
+	run(root, useCaseSteps(root, { ...at, useCase: "list-limits" }));
 	for (const [port, tech] of [
 		["SpendStore", "drizzle"],
 		["LimitStore", "drizzle"],
 		["PriceList", "node"],
 	] as const) {
-		run(root, adapterSteps(root, { ...at, port, tech, about: "The spend." }));
+		run(root, adapterSteps(root, { ...at, port, tech }));
 	}
 }
 
 test("a template holds no Handlebars but {{{name}}}", () => {
 	const files = readdirSync(TEMPLATES, { recursive: true, encoding: "utf8" });
 	const templates = files.filter((file) => file.endsWith(".hbs"));
-	expect(templates.length).toBe(18);
+	expect(templates.length).toBe(17);
 	for (const file of templates) {
 		const rest = readFileSync(join(TEMPLATES, file), "utf8").replace(
 			PLACEHOLDER,
@@ -179,9 +157,8 @@ test("turbo gen has the three generators, and each file they add has its templat
 	const actions = generators.get("slice")?.actions;
 	if (typeof actions !== "function") throw new Error("no slice generator");
 	const actionsOf = (answers: PlopTypes.Answers) => actions(answers);
-	// A capability that no server package will hold: the widgets of the phone.
-	const slice = { slice: "widgets", what: "x", useCase: "show-widget" };
-	const adds = actionsOf({ ...slice, package: "engine", useCaseWhat: "y" })
+	const slice = { slice: "widgets", useCase: "show-widget" };
+	const adds = actionsOf({ ...slice, package: "engine" })
 		.filter((action) => typeof action === "object" && action.type === "add")
 		.map((action) => action as PlopTypes.AddActionConfig);
 	expect(adds.length).toBe(5);
@@ -190,19 +167,8 @@ test("turbo gen has the three generators, and each file they add has its templat
 			join(TEMPLATES, "../../../packages/engine/src/widgets/"),
 		);
 		expect(existsSync(add.templateFile ?? "")).toBe(true);
-		// Plop renders an answer over a value of the same name: the sentences keep their full stop.
-		expect(add.data).toMatchObject({ about: "x.", useCaseAbout: "y." });
 	}
-	for (const [name, config] of generators) {
-		const prompts = config.prompts as { name: string }[];
-		const names = prompts.map((prompt) => prompt.name);
-		expect({ name, clash: names.filter((key) => /about/i.test(key)) }).toEqual({
-			name,
-			clash: [],
-		});
-	}
-	// Answers that are not valid give one action, which fails with the reason.
-	const refused = actionsOf({ ...slice, package: "auth", useCaseWhat: "y" });
+	const refused = actionsOf({ ...slice, package: "auth" });
 	expect(refused.length).toBe(1);
 	expect(() => (refused[0] as unknown as () => void)()).toThrow(
 		"below the engine",
@@ -260,10 +226,6 @@ describe("what the generators make keeps the ring check", () => {
 	}
 });
 
-/**
- * A slice made by hand without an access port, in `pkg`: a wire, the
- * twins and `ports.ts` in the shape the generators edit, and no port yet.
- */
 function handSlice(root: string, pkg: string): string {
 	const dir = `packages/${pkg}/src/notes`;
 	const files: Record<string, string[]> = {
@@ -277,7 +239,6 @@ function handSlice(root: string, pkg: string): string {
 			"\t};",
 			"}",
 		],
-		[`${dir}/application/ports.ts`]: ["/** The driven ports of notes. */"],
 		[`${dir}/adapters/out/in-memory-neighbours.ts`]: [
 			"export function inMemoryNotesPorts() {",
 			"\treturn {};",
@@ -297,22 +258,10 @@ describe("a use case of a slice without an access port", () => {
 			const root = repositoryWithMap();
 			const dir = handSlice(root, pkg);
 			const at = { package: pkg, slice: "notes" };
+			run(root, useCaseSteps(root, { ...at, useCase: "keep-note" }));
 			run(
 				root,
-				useCaseSteps(root, {
-					...at,
-					useCase: "keep-note",
-					about: "Keeps a note.",
-				}),
-			);
-			run(
-				root,
-				adapterSteps(root, {
-					...at,
-					port: "NoteStore",
-					tech: "drizzle",
-					about: "The notes.",
-				}),
+				adapterSteps(root, { ...at, port: "NoteStore", tech: "drizzle" }),
 			);
 			expect(await checkRings(root, DEFAULTS)).toEqual([]);
 			const useCase = readFileSync(
@@ -337,9 +286,7 @@ describe("a sub-vertical", () => {
 		const steps = sliceSteps(root, {
 			package: "engine",
 			slice,
-			about: "the pauses of a schedule.",
 			useCase: "pause-schedule",
-			useCaseAbout: "Pauses a schedule.",
 		});
 		expect(
 			steps.some(
@@ -349,18 +296,10 @@ describe("a sub-vertical", () => {
 		).toBe(false);
 		run(root, steps);
 		const at = { package: "engine", slice };
+		run(root, useCaseSteps(root, { ...at, useCase: "resume-schedule" }));
 		run(
 			root,
-			useCaseSteps(root, { ...at, useCase: "resume-schedule", about: "x" }),
-		);
-		run(
-			root,
-			adapterSteps(root, {
-				...at,
-				port: "PauseStore",
-				tech: "drizzle",
-				about: "x",
-			}),
+			adapterSteps(root, { ...at, port: "PauseStore", tech: "drizzle" }),
 		);
 		expect(await checkRings(root, DEFAULTS)).toEqual([]);
 		const wire = readFileSync(join(root, `${SLICE}/pauses/wire.ts`), "utf8");
@@ -394,12 +333,7 @@ describe("the generators refuse, and write nothing", () => {
 		}
 		return null;
 	};
-	const slice = {
-		slice: "spend",
-		about: "x",
-		useCase: "show-spend",
-		useCaseAbout: "y",
-	};
+	const slice = { slice: "spend", useCase: "show-spend" };
 
 	test("a package below the engine, a slice that is no capability, one that exists", () => {
 		const root = repositoryWithMap();
@@ -439,30 +373,21 @@ describe("the generators refuse, and write nothing", () => {
 		const root = repositoryWithMap();
 		const at = { package: "engine", slice: SLICE.split("/").at(-1) ?? "" };
 		expect(
-			refusal(() =>
-				useCaseSteps(root, { ...at, useCase: "pause-schedule", about: "x" }),
-			),
+			refusal(() => useCaseSteps(root, { ...at, useCase: "pause-schedule" })),
 		).toContain("has no function inMemorySchedulesPorts");
 		expect(
 			refusal(() =>
-				adapterSteps(root, {
-					...at,
-					port: "ScheduleStore",
-					tech: "drizzle",
-					about: "x",
-				}),
+				adapterSteps(root, { ...at, port: "ScheduleStore", tech: "drizzle" }),
 			),
 		).toContain("has the port ScheduleStore already");
 		expect(
-			refusal(() =>
-				adapterSteps(root, { ...at, port: "Clock", tech: "node", about: "x" }),
-			),
+			refusal(() => adapterSteps(root, { ...at, port: "Clock", tech: "node" })),
 		).toContain("Cannot find the ports of wireSchedules");
 	});
 });
 
 describe("the edits", () => {
-	test("a map line goes into its package, in name order, before the comment of the next entry", () => {
+	test("a map line goes into its package, in name order", () => {
 		const lines = withMapLine(ENGINE_MAP, "engine", "spend", "spend").split(
 			"\n",
 		);
@@ -471,7 +396,7 @@ describe("the edits", () => {
 		expect(at).toBeGreaterThan(block);
 		expect(lines.slice(block, at).includes("};")).toBe(false);
 		expect(lines[at - 1]).toBe('\tspaces: "spaces",');
-		expect(lines[at + 1]?.startsWith("\t//")).toBe(true);
+		expect(lines[at + 1]).toBe("\tusage: M,");
 		expect(() => withMapLine(ENGINE_MAP, "engine", "gates", "gates")).toThrow(
 			GeneratorRefusal,
 		);

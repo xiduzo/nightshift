@@ -29,16 +29,9 @@ export type AdmitKeyedCallPorts = {
 export type AdmitKeyedCall = {
 	key: DeviceKeyAccess | null;
 	need: DeviceKeyPermission | undefined;
-	/** The version the call says. Null: none. */
 	version: number | null;
 };
 
-/**
- * Admits a keyed call once: the key, when there is one that holds
- * `need`, of a Device paired here with access, as its Person's own,
- * on a computer that is a Host now. Then, and only then, the version: a
- * Device of another one waits for an update (ADR 45).
- */
 export const admitKeyedCall =
 	(ports: AdmitKeyedCallPorts) =>
 	async (request: AdmitKeyedCall): Promise<Caller> => {

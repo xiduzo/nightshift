@@ -1,6 +1,3 @@
-/**
- * TanStack run tools for `nightshift mcp`, over a TerminalRunPort.
- */
 import { now as timeNow } from "@nightshift/time";
 import { toolDefinition } from "@tanstack/ai";
 import type { BridgedTool } from "../../../port";
@@ -67,7 +64,6 @@ export function terminalRunTools(
 			const statuses = statusesOf(field(args, "status"));
 			const since = sinceOf(field(args, "since"), now());
 			const project = await projectOf(args);
-			// Newest first: the newest of the page that started since are the newest since.
 			const runs = (
 				await port.runs(project.id, {
 					limit: count,
@@ -85,7 +81,6 @@ export function terminalRunTools(
 					createdAt: isoOrNull(run.createdAt),
 					endedAt: isoOrNull(run.endedAt),
 					cost: costText(cost),
-					// Only a test run says so: its pinned and skipped nodes did not run.
 					...(test ? { testRun: test } : {}),
 				})),
 				null,
@@ -128,11 +123,9 @@ export function terminalRunTools(
 				...(found.prUrl ? [`Pull request: ${found.prUrl}`] : []),
 				`Open it at ${port.runLink(found.run.id)}`,
 			];
-			// The facts go under the status line, before the steps.
 			const lines = report.split("\n");
 			const status = lines.findIndex((line) => line.startsWith("Status:"));
 			lines.splice(status + 1, 0, ...facts);
-			// What the run produced comes last, after the steps.
 			if (found.report) {
 				const link = port.runLink(found.run.id, found.report.stepId);
 				lines.push("", reportSection(found.report, link));

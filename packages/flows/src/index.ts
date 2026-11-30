@@ -1,5 +1,3 @@
-// Browser-safe: no file or network access.
-
 export {
 	type AgentChoice,
 	type AgentProfile,

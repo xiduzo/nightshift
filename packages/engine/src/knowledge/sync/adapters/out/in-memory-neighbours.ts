@@ -10,28 +10,15 @@ import type { KnowledgeReconciled } from "../../domain/merge";
 import { inMemoryKnowledgeDocuments } from "./in-memory-knowledge-documents";
 import { inMemoryWorkingCopy } from "./in-memory-working-copy";
 
-/**
- * The in-memory adapters of the ports that another slice or package
- * fills (`@filledBy` in `application/ports.ts`), and
- * `inMemorySyncPorts`, the ports of the slice that are no database. Test code: production code never imports this file.
- */
-
-/**
- * The content by hash in memory: what is kept here, and what the Host
- * keeps. `down` makes every call to the Host throw `failWith`.
- */
 export function inMemoryContentArchive() {
 	const key = (ref: ContentRef) => `${ref.spaceId}/${ref.sha256}`;
 	const here = new Map<string, { content: Uint8Array; keptAt: number }>();
 	const host = new Map<string, Uint8Array>();
 	const twin = {
-		/** Every call to the Host, in order: `put <sha256>`, `get <sha256>`. */
 		calls: [] as string[],
 		down: false,
 		failWith: new Error("The network connection was lost.") as unknown,
-		/** The content the Host keeps. */
 		host,
-		/** Keeps content here, `keptAt` then. */
 		keepHere(ref: ContentRef, content: Uint8Array, keptAt = 0) {
 			here.set(key(ref), { content, keptAt });
 		},
@@ -75,7 +62,6 @@ export function inMemoryContentArchive() {
 	return twin satisfies ContentArchive;
 }
 
-/** The Hosts in memory: each wait for a Space's documents is kept, in order. */
 export function inMemorySpaceHosts() {
 	const twin = {
 		waits: [] as { spaceId: string; timeoutMs: number }[],
@@ -94,7 +80,6 @@ export function inMemorySpaceHosts() {
 	return twin satisfies Required<SpaceHosts>;
 }
 
-/** What hears of each reconcile, in memory. */
 export function inMemoryReconcileListener() {
 	const twin = {
 		heard: [] as KnowledgeReconciled[],
@@ -105,7 +90,6 @@ export function inMemoryReconcileListener() {
 	return twin satisfies ReconcileListener;
 }
 
-/** The usage notes in memory. */
 export function inMemoryMeasureNotes() {
 	const twin = {
 		notes: [] as { projectId: string; bytes: number }[],
@@ -116,7 +100,6 @@ export function inMemoryMeasureNotes() {
 	return twin satisfies MeasureNotes;
 }
 
-/** The ports of knowledge/sync that are no database, in memory. */
 export function inMemorySyncPorts() {
 	let clock = 1_000_000;
 	return {
@@ -127,7 +110,6 @@ export function inMemorySyncPorts() {
 		listener: inMemoryReconcileListener(),
 		notes: inMemoryMeasureNotes(),
 		now: () => clock,
-		/** Sets the clock. */
 		setNow(at: number) {
 			clock = at;
 		},

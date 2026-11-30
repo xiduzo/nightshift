@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { registryPorts } from "../test-support";
 import { findKeptDocumentOwner } from "./find-kept-document-owner";
 
-/** The use case findKeptDocumentOwner, over a database in memory. */
-
 describe("findKeptDocumentOwner", () => {
 	test("the home Host keeps the document of a Device with access", async () => {
 		const p = await registryPorts();

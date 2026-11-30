@@ -21,7 +21,6 @@ type ResourceFields = {
 	hostArch: string | null;
 };
 
-/** Reads an OTLP/HTTP JSON logs body. Does not store it and does not log it. */
 export function readLogs(
 	body: unknown,
 	options: { country: string | null },
@@ -152,7 +151,6 @@ function refusal(eventName: string | null, rule: IngestRule): IngestRefusal {
 	return { eventName, rule };
 }
 
-/** A short token. Anything else is free text and is not stored on a refusal. */
 function eventToken(value: string): string | null {
 	return /^[\w.-]{1,120}$/.test(value) ? value : null;
 }

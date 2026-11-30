@@ -1,5 +1,3 @@
-/** A step's transcript: what a step writes to it, its files on this computer, the run bus and the live feed of a step. */
-
 export { type BusItem, createRunBus, type RunBus } from "./bus";
 export { followOwnStep, waker } from "./follow";
 export type {

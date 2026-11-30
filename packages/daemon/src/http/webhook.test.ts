@@ -3,7 +3,6 @@ import type { Engine, WebhookAnswer } from "@nightshift/engine";
 
 import { webhookResponse } from "./webhook";
 
-/** An engine that answers `answer` and records what it was handed. */
 function fakeEngine(answer: WebhookAnswer) {
 	const seen: Parameters<Engine["webhook"]>[0][] = [];
 	const engine: Pick<Engine, "webhook"> = {
@@ -75,7 +74,6 @@ describe("webhookResponse", () => {
 		const { engine, seen } = fakeEngine({ kind: "accepted" });
 		const big = await webhookResponse(engine, post("x".repeat(65)), ids, 64);
 		expect(big.status).toBe(413);
-		// A body that does not say its length is counted as it comes.
 		const stream = new ReadableStream<Uint8Array>({
 			start(controller) {
 				for (let i = 0; i < 4; i++)

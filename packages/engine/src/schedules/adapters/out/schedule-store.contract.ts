@@ -3,12 +3,9 @@ import type { Flow, Schedule, ScheduleIssue } from "@nightshift/flows";
 import { Refusal } from "@nightshift/refusal";
 import type { ScheduleStore } from "../../application/ports";
 
-/** One store to test: what an adapter of `ScheduleStore` gives the suite. */
 export type ScheduleStoreUnderTest = {
 	store: ScheduleStore;
-	/** A project the store can read, with the flow `night` and no schedule. */
 	projectId: string;
-	/** The flow `night` of that project, as it was saved. */
 	night: Flow;
 	close(): Promise<void>;
 };
@@ -24,7 +21,6 @@ function nightly(extra: Partial<Schedule> = {}): Schedule {
 	};
 }
 
-/** What the store refuses with, or null. */
 async function refusalOf(work: Promise<unknown>): Promise<unknown> {
 	try {
 		await work;
@@ -34,11 +30,6 @@ async function refusalOf(work: Promise<unknown>): Promise<unknown> {
 	return null;
 }
 
-/**
- * What every adapter of `ScheduleStore` does.
- * `schedule-store.contract.test.ts` runs it on the in-memory adapter and
- * on the one over the flow documents.
- */
 export function scheduleStoreContract(
 	name: string,
 	make: () => Promise<ScheduleStoreUnderTest>,

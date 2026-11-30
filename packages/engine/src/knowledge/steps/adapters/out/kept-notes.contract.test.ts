@@ -5,8 +5,6 @@ import { inMemoryKeptNotes } from "./in-memory-kept-notes";
 import { keptNotesContract } from "./kept-notes.contract";
 import { langgraphKeptNotes } from "./langgraph-kept-notes";
 
-/** The contract of `KeptNotes`, on both adapters. The real side reads a new folder per project. */
-
 keptNotesContract("in memory", async () => {
 	const notes = inMemoryKeptNotes();
 	return {

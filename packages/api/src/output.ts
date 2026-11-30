@@ -1,19 +1,6 @@
 import { eventIterator } from "@orpc/server";
 import { z } from "zod";
 
-/**
- * Output schemas that describe what a procedure returns, and never change it.
- *
- * oRPC sends the value an output schema returns, and a zod object drops the
- * keys it does not name. So `output` checks the reply with its schema and
- * sends the handler's own value, unchanged. A reply that does not match is
- * logged, not refused: a schema is the description of the API (OpenAPI, agent
- * tools), and an error in it must not break a page. The tests check the
- * schemas against real replies, and `exact` checks them against the domain
- * types when the code compiles.
- */
-
-/** The value of the reply, as it went out, and why it does not match its schema. */
 export type OutputMismatch = { issues: readonly unknown[]; value: unknown };
 
 let report = (mismatch: OutputMismatch): void => {
@@ -23,7 +10,6 @@ let report = (mismatch: OutputMismatch): void => {
 	);
 };
 
-/** Replaces what a mismatch does (the default logs it). For tests. */
 export function onOutputMismatch(
 	handler: (mismatch: OutputMismatch) => void,
 ): () => void {
@@ -34,10 +20,6 @@ export function onOutputMismatch(
 	};
 }
 
-/**
- * The output schema of a procedure: the zod schema itself for OpenAPI, whose
- * check sends the handler's value unchanged.
- */
 export function output<S extends z.ZodType>(schema: S): S {
 	const described = Object.create(schema) as S;
 	const standard = schema["~standard"];
@@ -56,11 +38,6 @@ export function output<S extends z.ZodType>(schema: S): S {
 	return described;
 }
 
-/**
- * The output schema of a streaming procedure: what each event holds. It
- * describes the events (OpenAPI, agent tools) and does not touch them. The
- * stream goes out as the handler yields it, not wrapped.
- */
 export function stream<S extends z.ZodType>(events: S) {
 	const schema = eventIterator(events);
 	const standard = schema["~standard"];
@@ -73,7 +50,6 @@ export function stream<S extends z.ZodType>(events: S) {
 	} as typeof schema;
 }
 
-/** A and B are the same type, after intersections are flattened. */
 export type Same<A, B> =
 	(<T>() => T extends Flat<A> ? 1 : 2) extends <T>() => T extends Flat<B>
 		? 1
@@ -81,18 +57,12 @@ export type Same<A, B> =
 		? true
 		: false;
 
-/** Flattens intersections, eight levels deep: a recursive type (JSON) ends there. */
 type Flat<T, Depth extends unknown[] = []> = Depth["length"] extends 8
 	? T
 	: T extends object
 		? { [K in keyof T]: Flat<T[K], [...Depth, unknown]> }
 		: T;
 
-/**
- * Checks, when the code compiles, that a schema's output is exactly the
- * domain type `T`: a field the engine adds, drops or changes fails the build
- * until the schema follows. `exact<RunSummary>()(z.object({ … }))`.
- */
 export function exact<T>() {
 	return <S extends z.ZodType>(
 		schema: S &

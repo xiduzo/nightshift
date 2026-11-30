@@ -34,17 +34,14 @@ export const KIND_NAME: Record<NodeKind, { one: string; many: string }> = {
 
 export type MapNodeData = {
 	node: KnowledgeNode;
-	/** `dim`: outside what the person looks at. `lit`: a search found it. */
 	state: "normal" | "lit" | "dim" | "selected";
 };
 export type MapNode = Node<MapNodeData, "map">;
 
-/** A larger topic has more files around it. */
 function topicFontSize(degree: number): string {
 	return `${Math.min(16, 11 + degree * 0.4)}px`;
 }
 
-/** One node of the map. The handles sit in its middle, so edges meet there. */
 function MapNodeView({ data }: NodeProps<MapNode>) {
 	const { node, state } = data;
 	const Icon = KIND_ICON[node.kind];
@@ -80,13 +77,11 @@ function MapNodeView({ data }: NodeProps<MapNode>) {
 
 export const mapNodeTypes = { map: MapNodeView };
 
-/** The dashes of an edge: a question's and a closeness are no fact in the files. */
 const EDGE_DASHES: Partial<Record<KnowledgeEdge["kind"], string>> = {
 	found: "4 3",
 	close: "1 4",
 };
 
-/** How one edge looks: a question's edge is dashed, a link between files heavier. */
 export function mapEdge(edge: KnowledgeEdge, dim: boolean): Edge {
 	return {
 		id: edge.id,

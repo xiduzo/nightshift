@@ -7,12 +7,6 @@ import { listWaitingLearnings } from "../../application/list-waiting-learnings";
 import { proposeLearnings } from "../../application/propose-learnings";
 import { inMemoryLearningsPorts } from "./in-memory-neighbours";
 
-/**
- * The learnings over in-memory adapters: the real use cases, with the files
- * a test publishes in the sync. The use-case test of every slice that reads
- * the learnings takes this one. Test code: production code never imports
- * this file.
- */
 export function inMemoryLearnings(
 	sync = inMemorySync(),
 	search = inMemorySearch(sync),

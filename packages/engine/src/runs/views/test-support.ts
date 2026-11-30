@@ -15,13 +15,11 @@ import {
 } from "./adapters/out/drizzle-run-views";
 import { inMemoryPrivatePaths } from "./adapters/out/in-memory-neighbours";
 
-/** What the views read besides the rows and the logs. */
 export type ViewNeighbours = Pick<
 	DrizzleRunViewsDeps,
 	"walkers" | "pendingCommands" | "stepEntries" | "ownEntries"
 >;
 
-/** One event for a run's log, as a test writes it. */
 export type RunEvent<T extends EngineEventType = EngineEventType> = {
 	type: T;
 	payload: EnginePayloads[T];
@@ -29,7 +27,6 @@ export type RunEvent<T extends EngineEventType = EngineEventType> = {
 	stepId?: string | null;
 };
 
-/** Every port of the views, over a database and the run log. A run a test adds is a row of the views and of access. */
 export async function viewsPorts(given: Partial<ViewNeighbours> = {}) {
 	const access = inMemoryAccess();
 	const db = await migratedDb();
@@ -55,7 +52,6 @@ export async function viewsPorts(given: Partial<ViewNeighbours> = {}) {
 		views,
 		append: (event: RunEvent) => log.append(event),
 		paths: inMemoryPrivatePaths(),
-		/** The runs and the Members that access reads. */
 		access,
 		openRun: access.openRun,
 		openSpace: access.openSpace,

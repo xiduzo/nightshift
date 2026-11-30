@@ -14,7 +14,6 @@ import type {
 	ScheduleStore,
 } from "./ports";
 
-/** What a role must allow to start a run (ADR 4). */
 const STARTS_RUNS: Permissions = { run: ["start"] };
 
 export type RunScheduleNowPorts = {
@@ -32,19 +31,6 @@ export type RunScheduleNow = {
 	scheduleId: string;
 };
 
-/**
- * Starts one schedule's run now, as if it fired now: its flow, inputs,
- * base ref, stop time and Device, with the schedule as its trigger (`at`
- * is now). The run is the schedule's Person's, else the actor's. A pause
- * tonight stays. It works with the scheduler switched off.
- *
- * Refuses a Person who may not start runs in the Space, before anything
- * else (`access.openSpace`: not a Member, or a role that does not allow it).
- * Refuses (`not-found`) a project that is not in the Space and a schedule
- * that does not exist, (`invalid`) a schedule that starts no flow, and
- * (`conflict`) while an earlier run of the schedule is still open, as a
- * cron time skips. What the start refuses passes through.
- */
 export const runScheduleNow =
 	(ports: RunScheduleNowPorts) =>
 	async (actor: Actor, request: RunScheduleNow): Promise<RunSummary> => {
@@ -53,7 +39,6 @@ export const runScheduleNow =
 
 		await access.openSpace(actor, { spaceId, need: STARTS_RUNS });
 		await projects.inSpace(projectId, spaceId);
-		// Asked before the start: who may see the paths of the run.
 		const shown = await runs.shownTo(spaceId, actor);
 		const { schedules } = await store.list(projectId, { validate: false });
 		const schedule = scheduleOf(schedules, scheduleId);
@@ -75,7 +60,6 @@ export const runScheduleNow =
 			}),
 			{ kind: "schedule", scheduleId: schedule.id, at },
 		);
-		// A cron time before now counts as handled: it does not fire as well.
 		await log.fired({
 			projectId,
 			scheduleId: schedule.id,

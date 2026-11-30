@@ -76,7 +76,6 @@ type Script = Parameters<typeof inMemorySessions>[0];
 
 const usage = { inputTokens: 100, outputTokens: 10, costUsd: 0.01 };
 
-/** A session that reports `data`. */
 const reporting = (data: unknown, sessionId = "s-1"): Script => [
 	{ type: "session", sessionId },
 	{ type: "activity", text: "Reads package.json" },
@@ -171,7 +170,6 @@ describe("suggestField", () => {
 		expect(asked[1]?.resumeSessionId).toBe("s-1");
 		expect(asked[1]?.prompt).toStartWith("Your suggestion does not pass");
 		expect(asked[1]?.prompt).toContain("ticket");
-		// The usage adds up over both answers.
 		expect(events.filter((e) => e.type === "usage").at(-1)).toEqual({
 			type: "usage",
 			usage: { inputTokens: 200, outputTokens: 20, costUsd: 0.02 },

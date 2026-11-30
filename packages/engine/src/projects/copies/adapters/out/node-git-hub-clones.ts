@@ -23,7 +23,6 @@ import {
 	NOT_A_GITHUB_REPO,
 } from "../../domain/clones";
 
-/** The folder of a repository in the managed projects folder. */
 export function gitHubClonePath(dataDir: string, name: GitHubRepoName): string {
 	return join(
 		dataDir,
@@ -33,19 +32,10 @@ export function gitHubClonePath(dataDir: string, name: GitHubRepoName): string {
 	);
 }
 
-/**
- * `GitHubClones` over git and `gh` on this computer. Night Shift clones
- * into a hidden folder next to the final one and renames it when git is
- * done, so a clone that fails or stops leaves nothing half done. The
- * clones that run live in `tracker`, which the daemon keeps across a
- * reload. `wireCopies` builds it.
- */
 export function nodeGitHubClones(deps: {
 	dataDir: string;
 	tracker: CloneTracker;
-	/** The git port. Default: the git programs on this computer. */
 	git?: Git;
-	/** The GitHub port. Default: `gh` on this computer. */
 	gh?: GitHubCli;
 	timeoutMs?: number;
 }): GitHubClones {
@@ -55,7 +45,6 @@ export function nodeGitHubClones(deps: {
 	const { states, ends, starting } = deps.tracker;
 	const keyOf = (name: GitHubRepoName) => gitHubRepoLabel(name).toLowerCase();
 
-	/** Whether `path` is the top of a clone whose `origin` is the repository. */
 	async function holdsClone(
 		path: string,
 		name: GitHubRepoName,
@@ -69,7 +58,6 @@ export function nodeGitHubClones(deps: {
 		return remote === `github.com/${keyOf(name)}`;
 	}
 
-	/** What is at the clone's folder: nothing, an empty folder, the clone, or other files. */
 	async function existing(
 		path: string,
 		name: GitHubRepoName,
@@ -121,7 +109,6 @@ export function nodeGitHubClones(deps: {
 			try {
 				await rename(temporary, path);
 			} catch {
-				// Another clone of the same repository got there first.
 				if ((await existing(path, name)) !== "clone") {
 					return { state: "failed", repo: label, problem: taken(path) };
 				}
@@ -142,7 +129,6 @@ export function nodeGitHubClones(deps: {
 		}
 	}
 
-	/** Looks at the repository's folder and starts its clone, unless the folder holds it. */
 	async function begin(
 		name: GitHubRepoName,
 		key: string,
@@ -173,7 +159,6 @@ export function nodeGitHubClones(deps: {
 
 		const cloning: GitHubClone = { state: "cloning", repo: label };
 		states.set(key, cloning);
-		// Not awaited: the clone may take minutes. `clone` catches its own errors.
 		const ended = clone(name, label, path)
 			.catch(
 				(): GitHubClone => ({
@@ -205,7 +190,6 @@ export function nodeGitHubClones(deps: {
 			const key = keyOf(name);
 			const running = states.get(key);
 			if (running?.state === "cloning") return running;
-			// Two starts at once look at the folder once and clone once.
 			const pending = starting.get(key);
 			if (pending) return pending;
 			const begun = begin(name, key).finally(() => starting.delete(key));

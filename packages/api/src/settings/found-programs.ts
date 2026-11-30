@@ -14,11 +14,6 @@ const foundProgramSchema = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("tool"), program: z.string(), label: z.string() }),
 ]);
 
-/**
- * The agent CLIs and the kits' tools this computer has that are not set up
- * yet, found where the daemon looks for programs. The Agents page offers
- * each one. On a Host, the Host's own programs.
- */
 export const programs = {
 	found: ownerProcedure
 		.route({

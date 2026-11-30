@@ -5,7 +5,6 @@ import { NO_SUCH_SPACE } from "../domain/move";
 import { clonesPorts } from "../test-support";
 import { checkProjectMove } from "./check-project-move";
 
-/** `app` in `s1` with a Clone here, `lib` in `s1` without one, `old` removed, `team` in `s2`. */
 async function seeded() {
 	const ports = await clonesPorts();
 	await ports.addProject({

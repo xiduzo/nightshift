@@ -10,18 +10,6 @@ import {
 import { readArgs, required, turnOn } from "./args";
 import { command } from "./command";
 
-/**
- * `nightshift health`: whether Night Shift runs on this data folder. It
- * reads the database itself, so it answers when HTTP does not, and the
- * container image needs no curl. Exit code 0: it runs. 1: it does not.
- *
- * `--restart` stops a Night Shift that does not respond, so that its
- * service manager (launchd, systemd) starts it again. It checks twice,
- * 15 s apart first: a computer that just woke from sleep gets one
- * heartbeat to catch up.
- */
-
-/** The options of `nightshift health` over the environment. */
 function healthOptions(argv: readonly string[]) {
 	const options = { dataDir: process.env.NIGHTSHIFT_DATA_DIR, restart: false };
 	readArgs(argv, {

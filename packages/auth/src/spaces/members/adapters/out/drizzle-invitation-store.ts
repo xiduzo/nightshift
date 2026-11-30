@@ -5,7 +5,6 @@ import { and, eq, gt, sql } from "drizzle-orm";
 import type { Role } from "../../../roles";
 import type { InvitationStore } from "../../application/ports";
 
-/** `InvitationStore` over the organization plugin's `invitation` table. `wireMembers` builds it. */
 export function drizzleInvitationStore(db: Database): InvitationStore {
 	return {
 		async isOpen({ id, email, now }) {

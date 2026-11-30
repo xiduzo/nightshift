@@ -1,11 +1,3 @@
-/**
- * A fake `grok -p … --output-format streaming-json`, for the Grok Build
- * harness tests. It prints grok's native events: the answer text (with the
- * report line Night Shift asked for) and `end` with the session id.
- *
- * `FAKE_GROK_LOG`: a file that gets the argv as one JSON line.
- * `FAKE_GROK_ERROR`: print an `error` event with this message instead.
- */
 import { appendFileSync } from "node:fs";
 
 const argv = process.argv.slice(2);

@@ -13,17 +13,11 @@ import type { resumeRun } from "./resume-run";
 import type { sendSignal } from "./send-signal";
 import type { stopRun } from "./stop-run";
 
-/** The fields of the action of `kind`, without its kind, for the run it is on. */
 type OnRun<K extends RunActionRequest["kind"]> = {
 	runId: string;
 	spaceId?: string;
 } & Omit<Extract<RunActionRequest, { kind: K }>, "kind">;
 
-/**
- * Each action as its own use case, bound to its ports: each opens the run
- * for the actor with the permission the action needs. An answer is the use
- * case `answerGate` of `gates/`. A move is `moveRun` of `runs/move/`.
- */
 export type ActOnRunPorts = {
 	stop: ReturnType<typeof stopRun>;
 	useful: ReturnType<typeof markRunUseful>;
@@ -33,27 +27,16 @@ export type ActOnRunPorts = {
 	restart: ReturnType<typeof restartStep>;
 	rerun: ReturnType<typeof rerunFromNode>;
 	takeOver: ReturnType<typeof recordTakeOver>;
-	/** Answers the run's open Gate (`answerGate` of `gates/`). */
 	answer(actor: Actor, request: OnRun<"answer">): Promise<void>;
-	/** Moves the run's walk to another of the Person's Devices (`runs/move/`). */
 	move(actor: Actor, request: OnRun<"move">): Promise<void>;
 };
 
-/** The run, the Space the caller works in, and the action in the person's words or as its Command. */
 export type ActOnRun = {
 	runId: string;
-	/** The Space the caller works in. A run of another Space is not found. */
 	spaceId?: string;
 	action: RunActionRequest | RunCommandInput;
 };
 
-/**
- * Does what the action asks of the run, as the actor: here as a Turn of
- * the runner, or on another Walker as a Command. The action comes in the
- * person's words, or as the Command that carried it to this Walker
- * (`contract/command.ts`, the one home of the kinds). Each action is its
- * own use case: this hands the action to it as it came.
- */
 export const actOnRun =
 	(ports: ActOnRunPorts) =>
 	async (actor: Actor, request: ActOnRun): Promise<void> => {

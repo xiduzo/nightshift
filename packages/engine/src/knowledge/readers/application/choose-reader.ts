@@ -11,19 +11,12 @@ export type ChooseReaderPorts = {
 	documents: Pick<KnowledgeDocuments, "open">;
 };
 
-/** The project, and the reader a person chose for it. */
 export type ChooseReader = {
 	spaceId: string;
 	projectId: string;
 	setting: PageReaderSetting;
 };
 
-/**
- * Chooses the page reader of the project (ADR 39), for every Device of its
- * Space. Gives the setting back as the Space saved it.
- *
- * Refuses a Person who may not change knowledge (`access.openSpace`).
- */
 export const chooseReader =
 	(ports: ChooseReaderPorts) =>
 	async (

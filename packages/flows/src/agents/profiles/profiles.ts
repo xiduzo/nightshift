@@ -29,29 +29,12 @@ import {
 	valueDeciderNameSchema,
 } from "../../nodes";
 
-/**
- * Profiles: a setup that nodes name in `profile`. An Agent Profile holds a
- * harness, a model and its tools, for Agent nodes. A Model Profile holds a
- * decider and its model, for a Decision or a Value decided by a model. A
- * profile belongs to one Device (ADR 3): a node names it by the Device and
- * the profile's id (`ProfileRef`), and its name is a label. A project has
- * no profiles of its own.
- *
- * A node that names a profile takes its settings unless it sets them
- * itself; CLI tools and connections add up. A run resolves the profiles of
- * its flows when it starts, so the run's copy holds plain nodes and a later
- * change to a profile reaches the next run, not this one.
- */
-
-/** What an Agent Profile sets on the Agent nodes that name it. */
 export const agentProfileSettingsSchema = z.object({
 	harness: agentHarnessSchema,
 	model: z.string().trim().min(1),
 	effort: effortSchema.optional(),
 	permissionMode: permissionModeSchema,
-	/** CLI tools (programs on this daemon) by name. */
 	clis: z.array(cliNameSchema).default([]),
-	/** Connections (MCP servers on this daemon) by name. */
 	connections: z.array(nameSchema).default([]),
 });
 export type AgentProfileSettings = z.infer<typeof agentProfileSettingsSchema>;
@@ -62,14 +45,6 @@ export const agentProfileSchema = agentProfileSettingsSchema.extend({
 });
 export type AgentProfile = z.infer<typeof agentProfileSchema>;
 
-/**
- * What a Model Profile sets on the Decisions and Values decided by a model
- * that name it: the decider, its model, and where its server is. Without a
- * model, each node uses the decider's default for what it asks (a decision
- * or a value). Without an address, the decider's own default (ADR 5).
- * Whether the decider takes an address is `modelAddressProblem`'s, not a
- * refinement: the schema stays one that others extend.
- */
 export const modelProfileSettingsSchema = z.object({
 	decider: deciderNameSchema,
 	model: z.string().trim().min(1).optional(),
@@ -77,11 +52,6 @@ export const modelProfileSettingsSchema = z.object({
 });
 export type ModelProfileSettings = z.infer<typeof modelProfileSettingsSchema>;
 
-/**
- * Why a Model Profile's address does not fit its decider: a vendor API
- * takes none, and a decider without a vendor API needs one. Null when it
- * fits.
- */
 export function modelAddressProblem(
 	settings: Pick<ModelProfileSettings, "decider" | "address">,
 ): string | null {
@@ -101,29 +71,21 @@ export const modelProfileSchema = modelProfileSettingsSchema.extend({
 });
 export type ModelProfile = z.infer<typeof modelProfileSchema>;
 
-/** Either kind of profile's settings: an agent's (`harness`) or a model's (`decider`). */
 export const profileSettingsSchema = z.union([
 	agentProfileSettingsSchema,
 	modelProfileSettingsSchema,
 ]);
 export type ProfileSettings = AgentProfileSettings | ModelProfileSettings;
 
-/** Either kind of profile, with its name. */
 export const profileSchema = z.union([agentProfileSchema, modelProfileSchema]);
 export type Profile = AgentProfile | ModelProfile;
 
-/** Whether the profile is an Agent Profile: it names a harness. */
 export function isAgentProfile<P extends ProfileSettings>(
 	profile: P,
 ): profile is Extract<P, AgentProfileSettings> {
 	return "harness" in profile;
 }
 
-/**
- * The secrets a profile reads itself, each once: a Model Profile's at its
- * address, the one that holds its API key and each `${NAME}` of its
- * headers. An Agent Profile reads none: its connections and CLI tools do.
- */
 export function profileSecrets(profile: ProfileSettings): string[] {
 	if (isAgentProfile(profile)) return [];
 	const address = profile.address;
@@ -136,34 +98,19 @@ export function profileSecrets(profile: ProfileSettings): string[] {
 	];
 }
 
-/**
- * The backups of a node with a profile, first one first (ADR 19). A node
- * that does not read its profile has none.
- */
 export function fallbacksOf(node: FlowNode): readonly ProfileRef[] {
 	if (profileOf(node) === undefined) return [];
 	return "fallbacks" in node ? (node.fallbacks ?? []) : [];
 }
 
-/** Every profile a flow depends on through a node: its own and its backups. */
 export function everyProfileOf(node: FlowNode): ProfileRef[] {
 	return [...nodeProfiles(node), ...fallbacksOf(node)];
 }
 
-/**
- * The nodes the steps of a node run as: each tier of its cascade
- * (`tierNode`), else the node itself. A person tier runs as no node.
- */
 export function runsAs(node: FlowNode): FlowNode[] {
 	return hasCascade(node) ? tierUsers(node).map((tier) => tier.node) : [node];
 }
 
-/**
- * Why a resolved cascade does not fit its node, or null: a Decision's
- * decider without a probability (ADR 6.8) can only be its last model tier,
- * and tests no minimum confidence. The checks of a flow see only a tier's
- * own decider; a profile's shows when the run resolves it.
- */
 export function cascadeProblem(node: FlowNode): string | null {
 	if (node.type !== "decision" || node.cascade === undefined) return null;
 	const last = lastModelTier(node);
@@ -177,11 +124,6 @@ export function cascadeProblem(node: FlowNode): string | null {
 	return null;
 }
 
-/**
- * Whether a node says itself where its step runs: its profile names a
- * Device, or it names one (`device`). A node that does not runs where the
- * Subflow around it runs, else on the run's Device.
- */
 export function placesItself(node: FlowNode): boolean {
 	return (
 		profileOf(node) !== undefined ||
@@ -189,14 +131,12 @@ export function placesItself(node: FlowNode): boolean {
 	);
 }
 
-/** An Agent node with everything it runs with, after its profile is resolved. */
 export type ResolvedAgentNode = AgentNode & {
 	harness: AgentHarnessName;
 	model: string;
 	permissionMode: NonNullable<AgentNode["permissionMode"]>;
 };
 
-/** The node with its profile's values filled in. The `profile` stays, for the record. */
 export function resolveAgentNode(
 	node: AgentNode,
 	profile: AgentProfileSettings,
@@ -218,13 +158,6 @@ export function resolveAgentNode(
 	return resolved;
 }
 
-/**
- * A Decision or a Value with its Model Profile filled in: the node's own
- * decider wins, and so does its own model. A node that picks another
- * decider than the profile's takes neither the profile's model nor its
- * address, as both belong to its decider. The `profile` stays, for the
- * record.
- */
 export function resolveModelNode<N extends DecisionNode | ValueNode>(
 	node: N,
 	profile: ModelProfileSettings,
@@ -242,15 +175,9 @@ export function resolveModelNode<N extends DecisionNode | ValueNode>(
 	} as N;
 }
 
-/**
- * The node with the profile it names filled in, or why the profile does
- * not fit it: an Agent needs an Agent Profile, a Decision or a Value a
- * Model Profile, and a Value one whose decider can make a value.
- */
 export function resolveNodeProfile(
 	node: FlowNode,
 	profile: ProfileSettings,
-	/** The profile's name, for the problem. Default: its id. */
 	label?: string,
 ): { node: FlowNode } | { problem: string } {
 	const name = label ?? profileOf(node)?.profile ?? "";
@@ -289,7 +216,6 @@ export function resolveNodeProfile(
 	return { node: resolved };
 }
 
-/** The node's run settings, or null when a harness, model or permission mode is missing. */
 export function resolvedAgent(node: AgentNode): ResolvedAgentNode | null {
 	const { harness, model, permissionMode } = node;
 	if (harness === undefined || model === undefined) return null;

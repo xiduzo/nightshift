@@ -57,41 +57,31 @@ import { formatUserCode } from "./platform";
 
 type Role = "home" | "guest";
 
-/** Where the pairing is: the form, the code to enter on the Host, an error, or done. */
 type Step =
 	| { kind: "form"; error: string | null }
 	| { kind: "starting" }
 	| {
 			kind: "code";
 			userCode: string;
-			/** The Host's page with the code filled in, when this computer can open it. */
 			page: string | null;
 			fingerprint: string | null;
 			expiresAt: number;
 	  }
-	/** Paired with a home Host: Personal merges into the Host's, with what it does. */
 	| {
 			kind: "merging";
 			hostName: string;
 			hostAdmin: boolean;
 			preview: MergePreview | null;
 	  }
-	/** Paired, with what the Person must read: the merge, or a Host admin who is someone else. */
 	| {
 			kind: "joined";
 			hostName: string;
 			hostAdmin: boolean;
 			merged: MergeResult | null;
 			notMerged: string | null;
-			/** This computer has a Device there already: it uses it after a restart. */
 			restart?: boolean;
 	  };
 
-/**
- * "Join a Host": pairs this computer with a Host. This computer asks the
- * Host for a code, the Person enters it on the Host, and this computer
- * stays connected to it from then on. The same as `nightshift join`.
- */
 export function JoinHostDialog({
 	open,
 	onOpenChange,
@@ -99,7 +89,6 @@ export function JoinHostDialog({
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	/** This computer has a home Host already: a new one can only be a guest. */
 	hasHome: boolean;
 }) {
 	return (
@@ -128,7 +117,6 @@ function JoinHostSteps({
 	const [step, setStep] = useState<Step>({ kind: "form", error: null });
 	const pairing = useRef<AbortController | null>(null);
 
-	// Closing the dialog stops the pairing: the code then expires unused.
 	useEffect(() => () => pairing.current?.abort(), []);
 
 	async function join(event: FormEvent) {
@@ -179,7 +167,6 @@ function JoinHostSteps({
 					joined = { ...merging, preview: next.preview };
 					setStep(joined);
 				} else if (joined) {
-					// Personal is one Space now: every list reads again.
 					void queryClient.invalidateQueries();
 					setStep({
 						kind: "joined",
@@ -310,7 +297,6 @@ function JoinHostSteps({
 	);
 }
 
-/** Paired with the home Host: Personal merges into the Host's now. */
 function MergingStep({ step }: { step: Extract<Step, { kind: "merging" }> }) {
 	return (
 		<>
@@ -330,11 +316,6 @@ function MergingStep({ step }: { step: Extract<Step, { kind: "merging" }> }) {
 	);
 }
 
-/**
- * Paired with a Host, with what the Person reads before the dialog
- * closes: how the merge of Personal went, and, for a home Host that
- * someone else runs, that its Host admin can read their personal runs.
- */
 function JoinedStep({ step }: { step: Extract<Step, { kind: "joined" }> }) {
 	const { hostName } = step;
 	return (
@@ -396,10 +377,6 @@ function JoinedStep({ step }: { step: Extract<Step, { kind: "joined" }> }) {
 	);
 }
 
-/**
- * The code to allow on the Host. With the Host's page, one click opens it
- * with the code filled in. Without it, the Person enters the code there.
- */
 function CodeStep({ step }: { step: Extract<Step, { kind: "code" }> }) {
 	const code = formatUserCode(step.userCode);
 	async function copy() {

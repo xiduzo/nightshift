@@ -1,17 +1,3 @@
-/**
- * The Collector allowlist is the usage export, no more and no less.
- *
- * `deploy/insights/collector.yaml` may allow only keys the registry defines.
- * It must allow every key the usage export sends: the usage-event
- * attributes from `@nightshift/semconv`, the resource attributes in
- * `packages/telemetry/src/usage/send.ts`, and the event name that file
- * writes. The event name is a log field. The registry does not list it
- * as an attribute. The check still requires it, because the export sends
- * it and the redaction processor would drop it.
- *
- *   bun scripts/check-collector-allowlist.ts
- */
-
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ATTR, REGISTRY, usageEventSchema } from "@nightshift/semconv";
@@ -24,7 +10,6 @@ type Redaction = {
 	allowed_keys?: unknown;
 };
 
-/** Resource attribute keys `resourceFromAttributes` writes in `source`. */
 export function resourceKeysFrom(source: string): string[] {
 	const start = source.indexOf("resourceFromAttributes(");
 	const end = source.indexOf("processors:", start);
@@ -47,7 +32,6 @@ export function resourceKeysFrom(source: string): string[] {
 	return [...keys];
 }
 
-/** The event name the usage export copies onto each log record. */
 export function eventNameFrom(source: string): string {
 	const match = /const EVENT_NAME = ["']([^"']+)["']/.exec(source);
 	if (!match?.[1]) {
@@ -56,7 +40,6 @@ export function eventNameFrom(source: string): string {
 	return match[1];
 }
 
-/** Usage-event attribute keys, resource keys, and the event name. Sorted. */
 export function usageExportKeys(sendSource: string): string[] {
 	const keys = new Set<string>(resourceKeysFrom(sendSource));
 	keys.add(eventNameFrom(sendSource));
@@ -87,7 +70,6 @@ function redactionOf(yaml: string): Redaction {
 	return redaction as Redaction;
 }
 
-/** Problems in one Collector config against one usage-export source. */
 export function allowlistProblems(yaml: string, sendSource: string): string[] {
 	let redaction: Redaction;
 	try {
@@ -140,7 +122,6 @@ export function allowlistProblems(yaml: string, sendSource: string): string[] {
 	return problems;
 }
 
-/** Problems for the Collector file in `root`. */
 export function checkCollectorAllowlist(root: string): string[] {
 	const sendSource = readFileSync(join(root, USAGE_SEND), "utf8");
 	const yaml = readFileSync(join(root, COLLECTOR), "utf8");

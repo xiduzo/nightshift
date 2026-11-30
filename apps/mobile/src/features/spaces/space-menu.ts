@@ -1,16 +1,10 @@
 import type { HeaderItem } from "@/shared/header";
 
-/** The Spaces of the person, and the one this phone works in. */
 type SpaceList = {
 	active: string | null;
 	spaces: readonly { id: string; name: string }[];
 };
 
-/**
- * The Space menu of a header: a check on the Space this phone works in,
- * or on the one it switches to while the switch is on its way. Picking
- * the Space it works in already does nothing.
- */
 export function spaceMenu(
 	list: SpaceList,
 	switching: string | null,

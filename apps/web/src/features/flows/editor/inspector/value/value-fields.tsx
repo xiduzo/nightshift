@@ -1,4 +1,3 @@
-/** The fields of a Value node: who makes the value, and its schema. */
 import {
 	type Flow,
 	type ValueNode,
@@ -30,7 +29,6 @@ const VALUE_BY: Choice<ValueNode["by"]>[] = [
 	{ value: "person", label: "A person", icon: <VALUE_BY_ICON.person /> },
 ];
 
-/** What each maker does, under the toggle. */
 const MADE_BY_HINT: Record<ValueNode["by"], string> = {
 	rule: "An expression reads the values of earlier nodes and inputs. It uses no model and costs nothing.",
 	model:
@@ -42,12 +40,6 @@ const MADE_BY_HINT: Record<ValueNode["by"], string> = {
 const EXPRESSION_EXAMPLE =
 	'$filter(planner.data.tasks, function($t) { $t.size = "small" })';
 
-/**
- * A Value node makes data that fits its output schema. Who makes it is a
- * toggle, as on a Decision: a rule (a JSONata expression), a model (a
- * decider that can make a value, with a prompt), or a person (an Ask: a
- * form in the Needs-you inbox, with a question).
- */
 export function ValueFields({
 	projectId,
 	flow,

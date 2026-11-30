@@ -3,7 +3,6 @@ import { user } from "@nightshift/db/schema";
 import { eq } from "drizzle-orm";
 import type { LocalPersonStore } from "../../application/ports";
 
-/** `LocalPersonStore` over the `user` table. `wirePersonal` builds it. */
 export function drizzleLocalPersonStore(db: Database): LocalPersonStore {
 	return {
 		async find(personId) {

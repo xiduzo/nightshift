@@ -1,11 +1,5 @@
 import type { FlowInput } from "../../flow";
 
-/**
- * The jq (`gh api --jq`) that sums up the check runs of one commit: the
- * names that still run and the names that failed, and the outcome for
- * the `look` step. No check run yet counts as pending: CI may not have
- * started.
- */
 const CHECKS_FILTER = `[.check_runs[] | {name, status, conclusion}] as $runs
 | ($runs | map(select(.status != "completed") | .name)) as $pending
 | ($runs | map(select(.status == "completed" and (.conclusion as $c | ["failure", "timed_out", "cancelled", "action_required", "startup_failure"] | any(. == $c))) | .name)) as $failed
@@ -17,18 +11,9 @@ const CHECKS_FILTER = `[.check_runs[] | {name, status, conclusion}] as $runs
     failed_names: ($failed | join(", "))
   }`;
 
-/** How long one wait for the signal lasts before the checks are read again. */
 const WAIT_MINUTES = 10;
-/** How many waits before the kit gives up: 18 times 10 minutes is 3 hours. */
 const MAX_WAITS = 18;
 
-/**
- * `kit:github/wait-for-checks`: waits until the checks of a commit on
- * GitHub are done. It reads them with `gh`, then waits for the signal
- * `ci-done` with the commit as its key. A webhook schedule sends that
- * signal when GitHub reports a finished check suite. Without one, each
- * wait times out and the kit reads the checks again: a slower poll.
- */
 export const waitForChecksKit: FlowInput = {
 	version: 9,
 	description: `Waits until the checks of a commit on GitHub are done, for at most ${(WAIT_MINUTES * MAX_WAITS) / 60} hours. Failed checks end it as failed. To wake it as soon as GitHub is done, add a webhook schedule for check suites that sends the signal ci-done with the commit as its key: event.body.check_suite.head_sha. Without one, it looks again every ${WAIT_MINUTES} minutes.`,

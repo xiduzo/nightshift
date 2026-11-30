@@ -25,7 +25,6 @@ import {
 const generated = { kits: () => table(["Kit"], [["`kit:a`"]]) };
 const checked = { nodes: () => ["Agent", "Wait"] };
 
-/** A flow file of one Command node, with `extra` on the node. */
 function commandFile(
 	extra: Record<string, unknown> = {},
 ): Record<string, unknown> {
@@ -225,7 +224,6 @@ describe("flowNeeds", () => {
 					// biome-ignore lint/suspicious/noTemplateCurlyInString: a secret reference, as a person writes it.
 					body: { kind: "form", fields: { key: "${FORM_KEY}" } },
 				}),
-				// A URL secret from an input without a default is named only when the run renders it.
 				request("get", {
 					urlSecret: "{{channel}}",
 					// biome-ignore lint/suspicious/noTemplateCurlyInString: a secret reference, as a person writes it.

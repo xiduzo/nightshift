@@ -39,7 +39,6 @@ function input(overrides: Partial<AgentSessionInput> = {}): AgentSessionInput {
 
 const SESSION_EVENT = "fake.session-id";
 
-/** The harness's own name for the report tool. */
 const REPORT_TOOL_ID = "mcp__fake__report_step";
 
 const spec = (overrides: Partial<HarnessSpec> = {}): HarnessSpec => ({
@@ -52,7 +51,6 @@ const spec = (overrides: Partial<HarnessSpec> = {}): HarnessSpec => ({
 	...overrides,
 });
 
-/** The AG-UI chunks of one finished turn that reports its session id. */
 function finishedTurn(threadId: string | undefined): unknown[] {
 	return [
 		{ type: "RUN_STARTED", threadId, runId: "r-1" },
@@ -66,11 +64,6 @@ function finishedTurn(threadId: string | undefined): unknown[] {
 
 type Seen = { options: TextOptions };
 
-/**
- * A TanStack text adapter that records what `chat()` sends it and yields
- * `chunks`. With `hang`, it yields the session id and then waits for the
- * abort instead of finishing.
- */
 function fakeAdapter(seen: Seen[], hang = false): AnyTextAdapter {
 	return {
 		kind: "text",
@@ -85,7 +78,6 @@ function fakeAdapter(seen: Seen[], hang = false): AnyTextAdapter {
 				return;
 			}
 			for (const chunk of chunks.slice(0, 2)) yield chunk as never;
-			// `chat()` hands the adapter its abort as `request.signal`.
 			const signal = abortSignalOf(options);
 			for (let i = 0; i < 100 && !signal?.aborted; i++) {
 				await new Promise((resolve) => setTimeout(resolve, 10));
@@ -316,14 +308,12 @@ describe("harnessSession", () => {
 			{ type: "text", messageId: "m-1", delta: "hi" },
 			{ type: "finished" },
 		]);
-		// The sandbox: built once, on the local-process provider, in `cwd`.
 		expect(seen).toHaveLength(1);
 		expect(created).toHaveLength(1);
 		expect(seen[0]?.options.threadId).toStartWith("nightshift-");
 		expect(seen[0]?.options.messages).toEqual([
 			{ role: "user", content: "Do the thing" },
 		]);
-		// Destroyed on complete, but `cwd` stays, with no projection marker.
 		expect(await readdir(cwd)).toEqual([]);
 		expect(cleanups).toBe(1);
 	});
@@ -420,7 +410,6 @@ describe("harnessSession", () => {
 					},
 				}),
 			);
-			// Plain words for the person; the error itself goes to the log.
 			expect(events.at(-1)).toMatchObject({
 				type: "error",
 				kind: "harness",
@@ -506,7 +495,6 @@ describe("sessionEnvironment", () => {
 	});
 });
 
-/** What `command` prints when the harness of a session runs it in its sandbox. */
 async function runInSession(
 	command: string,
 	overrides: Partial<AgentSessionInput>,
@@ -546,7 +534,6 @@ async function runInSession(
 	return seen[0] ?? "";
 }
 
-/** Sets host variables for the duration of `run`, then restores them. */
 async function withHostEnv<T>(
 	vars: Record<string, string>,
 	run: () => Promise<T>,

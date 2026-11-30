@@ -24,7 +24,6 @@ const STEP_LABEL = {
 	useful: "Useful run",
 } as const;
 
-/** The setup funnel, the time between steps, and where installs stop. */
 export function FunnelPage() {
 	const query = useQuery(orpc.funnel.queryOptions({ input: {} }));
 	const data = query.data;

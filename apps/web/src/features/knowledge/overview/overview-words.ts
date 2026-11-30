@@ -3,10 +3,6 @@ import type { HowOften } from "@nightshift/client";
 const count = (n: number, one: string, many: string) =>
 	`${n} ${n === 1 ? one : many}`;
 
-/**
- * The line under the overview's heading: how much the agents have, and how
- * often what they asked found an answer. With no file yet, how to start.
- */
 export function factsLine(facts: {
 	files: number;
 	sources: number;
@@ -24,21 +20,13 @@ export function factsLine(facts: {
 		: files;
 }
 
-/** What one Tell did, for Night Shift's answer in the thread. */
 export type TellOutcome = {
-	/** The person's words became a note. */
 	note: boolean;
-	/** How often each source Night Shift reads checks for changes. */
 	read: HowOften[];
-	/** How many sources an agent fills. */
 	agent: number;
-	/** The sources started now. False: they wait for their first check. */
 	started: boolean;
-	/** Links that do not load. */
 	gone: number;
-	/** Links Night Shift cannot read, and no agent fetches. */
 	unread: number;
-	/** What did not save, in words for a person. */
 	failed: string[];
 };
 
@@ -48,7 +36,6 @@ const EVERY: Record<Exclude<HowOften, "once">, string> = {
 	month: "every month",
 };
 
-/** Night Shift's answer to a Tell: what it saved, what it reads, and what it left out. */
 export function tellReply(outcome: TellOutcome): string {
 	const parts: string[] = [];
 	if (outcome.note) parts.push("Saved. Agents read it from their next run.");

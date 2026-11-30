@@ -1,5 +1,3 @@
-/** How times, durations, costs and counts read, and useNow, formatCountdown and dayWord (from `@nightshift/client`). */
-
 export {
 	dayWord,
 	formatCountdown,

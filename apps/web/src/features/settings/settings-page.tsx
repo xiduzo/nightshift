@@ -1,9 +1,3 @@
-/**
- * The Settings page: an overview with one card for each part, and each
- * part its own page behind the breadcrumb and the sidebar menu. Night
- * Shift's agents get a table with a choice for each. Your agents, your
- * harnesses, models and tools are the lists of the agents vertical.
- */
 import { BUILTIN_AGENTS } from "@nightshift/flows";
 import {
 	Alert,
@@ -62,13 +56,9 @@ export function SettingsPage({
 	helpCost,
 }: {
 	search: SettingsSearch;
-	/** Opens an item of a list of your agents, or closes it. */
 	onSelect: (item: string | undefined) => void;
-	/** The section of this computer, which the Devices vertical owns. */
 	thisComputer: ReactNode;
-	/** The agent picker of the chat, which the flows vertical owns. */
 	agentPicker: AgentPicker;
-	/** One line on what Night Shift's agents cost this month. The route hands it over: Spend sits above settings. */
 	helpCost?: ReactNode;
 }) {
 	const current = SECTIONS.find((item) => item.key === search.section);
@@ -79,7 +69,6 @@ export function SettingsPage({
 	const settings = useQuery(settingsQueries.get());
 	const data = settings.data;
 
-	/** The breadcrumb of a page. `last`: the page is the last step, with the menu of the pages. */
 	const sectionCrumbs = (section: Section, last: boolean): Crumb[] => [
 		{ label: "Settings", link: { to: "/settings", search: {} } },
 		last
@@ -119,7 +108,6 @@ export function SettingsPage({
 		);
 	}
 
-	/** The parts of a page that read the settings: they wait for them, and say when they did not load. */
 	const withSettings = (render: (data: SettingsView) => ReactNode) =>
 		data ? (
 			render(data)
@@ -235,7 +223,6 @@ export function SettingsPage({
 	);
 }
 
-/** Settings with no page open: the setup of this computer, and one card for each page. */
 function Overview() {
 	const profiles = useQuery(profileQueries.agents());
 	const count = profiles.data?.length;

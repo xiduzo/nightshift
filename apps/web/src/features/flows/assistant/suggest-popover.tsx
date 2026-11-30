@@ -37,11 +37,6 @@ import { Suggestions } from "./suggestions";
 import { useBuiltinPick } from "./use-builtin-pick";
 import { useSuggestion } from "./use-suggestion";
 
-/**
- * The popover of a field helper: an optional instruction with quick picks,
- * the agent's progress, then a preview of its suggestion to apply or
- * discard. Closing it stops the agent. Applying changes the draft only.
- */
 export function SuggestPopover({
 	assistant,
 	kind,
@@ -63,31 +58,19 @@ export function SuggestPopover({
 }: {
 	assistant: FlowAssistant;
 	kind: SuggestionKind;
-	/** The node whose field it fills. Unset for a field of the flow. */
 	nodeId?: string;
-	/** `arguments` only: the tool's input schema, as the editor knows it. */
 	toolSchema?: Record<string, unknown>;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	/** The button that opens it. */
 	trigger: ReactElement;
-	/** A label for an icon-only trigger. */
 	tooltip?: ReactNode;
-	/**
-	 * What the popover opens beside. Default: the inspector's left edge, at
-	 * the height of the trigger, so the popover covers no field.
-	 */
 	anchor?: RefObject<HTMLElement | null>;
-	/** Where the focus goes when it closes. Default: back where it was. */
 	finalFocus?: RefObject<HTMLElement | null>;
 	title: string;
 	description: string;
-	/** Two or three instructions to send with one click. */
 	picks: readonly string[];
 	placeholder: string;
-	/** `prompt` only: the part of the prompt to rewrite. */
 	selection?: TextRange;
-	/** Why the suggestion cannot be applied now, or null. */
 	blocked?: (suggestion: Suggestion) => string | null;
 	renderPreview: (suggestion: Suggestion) => ReactNode;
 }) {
@@ -133,11 +116,6 @@ export function SuggestPopover({
 	);
 }
 
-/**
- * A point on the inspector's left edge, at the height of `trigger`: the
- * popover opens to the left of the inspector, not over it. The trigger
- * itself outside an inspector.
- */
 function besideInspector(trigger: HTMLElement | null) {
 	if (!trigger) return null;
 	const panel = trigger.closest(INSPECTOR_SELECTOR);
@@ -152,7 +130,6 @@ function besideInspector(trigger: HTMLElement | null) {
 	};
 }
 
-/** The popover's content. It mounts on open, so closing forgets the instruction and stops the agent. */
 function SuggestBody({
 	assistant,
 	kind,

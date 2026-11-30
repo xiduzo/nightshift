@@ -11,11 +11,6 @@ export type McpTestResult = {
 	ms: number;
 };
 
-/**
- * Connects to one MCP server, lists its tools, and disconnects
- * (`withMcpClient`). `redact` lists secret values to take out of any error
- * text.
- */
 export async function testMcpServer(
 	config: McpServerConfig,
 	options: { redact?: string[]; timeoutMs?: number } = {},

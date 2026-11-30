@@ -3,45 +3,25 @@ import { LADDER_KIND, LADDER_RUNGS, usageLadder } from "../schema";
 import { asNumber, ratio } from "./numbers";
 
 export type LadderRung = {
-	/** A registry value of `nightshift.ladder.rung`. */
 	rung: string;
-	/** Climbs that landed on this rung. */
 	landings: number;
-	/** Landings on this rung divided by every landing of the ladder. */
 	share: number | null;
 	installs: number;
-	/**
-	 * The average cost in USD of a landing on this rung, every try of the
-	 * climb included. Landings with an unknown cost are left out. Null when
-	 * no landing has a known cost.
-	 */
 	costPerLanding: number | null;
 };
 
 export type LadderTotals = {
-	/** Every climb that landed on this ladder. */
 	landings: number;
-	/** Installs that sent a landing on this ladder. */
 	installs: number;
-	/** The average cost in USD of a landing, every try included. */
 	costPerLanding: number | null;
-	/** The rungs that have a landing, in the registry's order. */
 	rungs: LadderRung[];
 };
 
 export type Ladders = {
-	/** Agents, Subflows, Values by a model and Asks. */
 	work: LadderTotals;
-	/** Decisions. */
 	choice: LadderTotals & {
-		/**
-		 * Decisions that did not land on a rule. A step end does not say
-		 * whether a decider picked, so a person's own climb counts here too.
-		 */
 		decided: number;
-		/** Decisions where a decider fell below its minimum on a try. */
 		unsure: number;
-		/** Unsure divided by decided. Null when no Decision counts. */
 		unsureShare: number | null;
 	};
 };
@@ -77,7 +57,6 @@ function totals(rows: Row[], kind: string): LadderTotals {
 	};
 }
 
-/** Where the work landed: the share of each rung, its cost, and how often a decider was not sure enough. */
 export async function ladders(db: InsightsDb): Promise<Ladders> {
 	const rows = await db.select().from(usageLadder);
 	const choice = rows.find(

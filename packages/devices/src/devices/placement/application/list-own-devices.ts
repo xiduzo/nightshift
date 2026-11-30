@@ -28,11 +28,9 @@ export type ListOwnDevicesPorts = {
 	others: Pick<OtherDevices, "online">;
 };
 
-/** Lists a Person's own Devices for a project of a Space: this computer first, then their others, each with whether it is online and has a Clone. */
 export function listOwnDevices(ports: ListOwnDevicesPorts) {
 	const { here, spaces, people, registry, projects, copies, host } = ports;
 
-	/** The copies that count for a Person in a Space: only in a Space of the home Host, and only for this computer's own Person there. */
 	async function copiesFor(spaceId: string, personId: string) {
 		if (!(await people.keptByHomeHost(spaceId))) return [];
 		const owner = await people.ownerIn(spaceId);
@@ -72,7 +70,6 @@ export function listOwnDevices(ports: ListOwnDevicesPorts) {
 		const has = projectOn(project, await projects.clones(spaceId, projectId));
 		const others: OwnDevice[] = [];
 		for (const d of othersPaired(await registry.list(personId), selfId)) {
-			// Known only when this Replica keeps a copy of its Device document.
 			const known = (await copies.kept(d.id))?.profiles;
 			others.push({
 				deviceId: d.id,

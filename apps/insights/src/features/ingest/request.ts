@@ -7,11 +7,6 @@ import {
 
 const MAX_BODY_BYTES = 256 * 1024;
 
-/**
- * The ingest route. A body over 256 KB is refused. The country is the
- * CF-IPCountry header when it is a two-letter code, and null otherwise.
- * No address is read or logged.
- */
 export async function ingestRequest(
 	db: InsightsDb,
 	request: Request,

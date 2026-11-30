@@ -5,13 +5,8 @@ import {
 	InputOTPSlot,
 } from "@nightshift/ui/components/input-otp";
 
-/** The six digits an authenticator app shows. */
 export const CODE_LENGTH = 6;
 
-/**
- * The code from an authenticator app: six boxes, digits only. `onComplete`
- * fires when the sixth digit is in, so a pasted code submits at once.
- */
 export function CodeInput({
 	id,
 	value,

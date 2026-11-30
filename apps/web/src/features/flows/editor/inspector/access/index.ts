@@ -1,8 +1,3 @@
-/**
- * What a node may reach: connections, CLI tools, secrets, skills and knowledge
- * folders.
- */
-
 export {
 	type DaemonCliTool,
 	useCommandToolField,

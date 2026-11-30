@@ -16,10 +16,6 @@ import { inMemoryDeviceOffers } from "./in-memory-device-offers";
 
 type Profile = { id: string; name: string; agent: boolean };
 
-/**
- * The in-memory twins of the ports another slice fills. One file holds
- * them. Use-case tests start from `inMemoryOfferNeighbours`.
- */
 export function inMemoryOfferNeighbours() {
 	const deviceOffers = inMemoryDeviceOffers();
 	const profiles = new Map<string, Profile>();

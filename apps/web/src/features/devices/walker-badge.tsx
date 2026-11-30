@@ -5,10 +5,6 @@ import { MonitorIcon } from "lucide-react";
 
 import type { RunSummary } from "@/shared/api";
 
-/**
- * Where a run runs (its steps' Device, or a Walker), when it is not this
- * computer: a Badge with the device's name. Nothing for this computer.
- */
 export function WalkerBadge({
 	walker,
 	className,

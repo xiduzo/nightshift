@@ -23,12 +23,6 @@ import { DataShapeSection } from "./data-shape";
 import { Field, InspectorSection, Note } from "./form";
 import { TemplateField } from "./template";
 
-/**
- * The Tool node's inspector: the connection, the tool (listed from the
- * connection when it answers, typed when it does not), and one field per
- * argument of the tool's input schema, plus any argument you add yourself.
- * Then the shape of the tool's data.
- */
 export function ToolFields({
 	flow,
 	node,
@@ -37,7 +31,6 @@ export function ToolFields({
 }: {
 	flow: Flow;
 	node: ToolNode;
-	/** The daemon's connections; undefined while they load. */
 	connections: readonly DaemonConnection[] | undefined;
 	onChange: (change: (node: ToolNode) => ToolNode) => void;
 }) {
@@ -158,7 +151,6 @@ export function ToolFields({
 								aria-describedby={`${id}-tool-hint`}
 								onChange={(event) => {
 									const name = event.target.value;
-									// The tool's own shape of its answer, marked inferred.
 									const shape = listed.find(
 										(t) => t.name === name,
 									)?.outputSchema;
@@ -219,7 +211,6 @@ export function ToolFields({
 	);
 }
 
-/** One property of a tool's input schema, as the form needs it. */
 type Property = {
 	name: string;
 	type: string;
@@ -227,7 +218,6 @@ type Property = {
 	required: boolean;
 };
 
-/** The properties of a JSON Schema object, in schema order. */
 function propertiesOf(schema: Record<string, unknown> | null): Property[] {
 	const properties = schema?.properties;
 	if (!properties || typeof properties !== "object") return [];
@@ -265,11 +255,6 @@ const PLACEHOLDER: Record<string, string> = {
 	array: '["a", "b"], or {{plan.data.tasks}}',
 };
 
-/**
- * A template per argument: the tool's properties (required ones marked),
- * then the arguments the schema does not list, with a way to drop them,
- * and a way to add one.
- */
 function Arguments({
 	flow,
 	node,
@@ -278,7 +263,6 @@ function Arguments({
 }: {
 	flow: Flow;
 	node: ToolNode;
-	/** The tool's input schema, when the connection listed it. */
 	schema: Record<string, unknown> | null;
 	onChange: (args: Record<string, string>) => void;
 }) {

@@ -1,27 +1,15 @@
 import { messageOf } from "@nightshift/refusal";
 import type { Ollama } from "ollama";
 
-/**
- * Downloads of models into Ollama (`/api/pull`, streamed), in the
- * background, one per model, with how far each is. Ollama keeps what it
- * has downloaded: a download that stopped goes on where it was.
- */
-
-/** A download of a model. */
 export type OllamaPull = {
 	model: string;
-	/** From 0 to 100. */
 	percent: number;
-	/** Why the last download of the model failed. Null: it did not. */
 	error: string | null;
-	/** Whether it still runs. */
 	running: boolean;
 };
 
 export function createOllamaPulls(options: {
-	/** A client for the Ollama to download into. */
 	client: () => Promise<Ollama>;
-	/** Called when a download ends well. */
 	onDone?: (model: string) => void;
 	log?: (line: string) => void;
 }) {
@@ -29,21 +17,17 @@ export function createOllamaPulls(options: {
 	const pulls = new Map<string, OllamaPull>();
 	const running = new Map<string, Promise<void>>();
 	let stopped = false;
-	/** Stops each running download's stream, by model. */
 	const aborts = new Map<string, () => void>();
-	/** The models whose download a person cancelled: it ends without an error. */
 	const cancelled = new Set<string>();
 
 	async function run(model: string): Promise<void> {
 		const pull: OllamaPull = { model, percent: 0, error: null, running: true };
 		pulls.set(model, pull);
-		/** Bytes per layer: the percent is over all of them. */
 		const layers = new Map<string, { total: number; completed: number }>();
 		try {
 			const ollama = await client();
 			const stream = await ollama.pull({ model, stream: true });
 			aborts.set(model, () => stream.abort());
-			// Cancelled while the download started: it stops before its first part.
 			if (cancelled.has(model)) stream.abort();
 			try {
 				for await (const part of stream) {
@@ -59,7 +43,6 @@ export function createOllamaPulls(options: {
 							total += layer.total;
 							completed += layer.completed;
 						}
-						// A layer that shows up later grows the total: the percent never goes back.
 						pull.percent = Math.max(
 							pull.percent,
 							Math.min(99, Math.floor((completed / Math.max(total, 1)) * 100)),
@@ -85,7 +68,6 @@ export function createOllamaPulls(options: {
 	}
 
 	return {
-		/** Starts a download of `model`. Does nothing while one runs. */
 		pull(model: string): void {
 			if (stopped || running.has(model)) return;
 			running.set(
@@ -93,19 +75,13 @@ export function createOllamaPulls(options: {
 				run(model).finally(() => running.delete(model)),
 			);
 		},
-		/** The last download of `model`. Null: none since Night Shift started. */
 		of(model: string): OllamaPull | null {
 			return pulls.get(model) ?? null;
 		},
-		/** How far a running download of `model` is, in percent. Null: none runs. */
 		percent(model: string): number | null {
 			const pull = pulls.get(model);
 			return pull?.running ? pull.percent : null;
 		},
-		/**
-		 * Stops the download of `model`. Ollama keeps what came: the next
-		 * download of it goes on from there.
-		 */
 		async cancel(model: string): Promise<void> {
 			const download = running.get(model);
 			if (!download) return;
@@ -113,7 +89,6 @@ export function createOllamaPulls(options: {
 			aborts.get(model)?.();
 			await download.catch(() => {});
 		},
-		/** Stops every download. */
 		async stop(): Promise<void> {
 			stopped = true;
 			for (const abort of aborts.values()) abort();

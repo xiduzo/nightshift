@@ -74,32 +74,22 @@ import { StepCitation } from "./step-citation";
 
 type Props = {
 	thread: ChatThread;
-	/** Which of Night Shift's agents answers in this chat. */
 	agent: "builder" | "improver";
-	/** Who answers, in the message box: the default from Settings, or the person's pick. */
 	agentMenus: AgentMenusProps;
-	/** The first message of a new chat, as its entry words it. Null: the person writes it. */
 	opening: string | null;
 	streaming: boolean;
-	/** What the agent does now, while it answers. */
 	activity: string | null;
-	/** The editor's draft: the base of each message and of each proposal's diff. */
 	draft: Flow;
-	/** Why the person cannot send now, or null when they can. */
 	sendBlockedBy: string | null;
-	/** The flow has nothing in it yet: the chat offers ideas to start with. */
 	blank: boolean;
-	/** The run the chat is about, with its status and steps once it loads. Null: the chat is about the flow. */
 	run: {
 		id: string;
 		status?: RunStatus;
 		title?: string;
 		steps?: StepSummary[];
 	} | null;
-	/** The message whose proposal the canvas shows. */
 	shownId: string | null;
 	onSend: (text: string) => void;
-	/** Sends `opening`. */
 	onOpen: () => void;
 	onStop: () => void;
 	onNewChat: () => void;
@@ -107,19 +97,11 @@ type Props = {
 	onToggleShown: (messageId: string) => void;
 	onApply: (messageId: string, proposal: ChatProposal) => void;
 	onDiscard: (messageId: string) => void;
-	/** Puts the draft back as it was before the applied proposal in `messageId`. */
 	onRestore: (messageId: string) => void;
-	/** Above the message box: why the agent cannot read the project here yet, and how to fix it. */
 	notice?: ReactNode;
 	className?: string;
 };
 
-/**
- * The chat about a flow, beside the canvas: the person asks, the agent
- * answers in Markdown and may propose a new version of the flow. The
- * proposal shows on the canvas first. Apply changes the draft only: the
- * person saves the flow.
- */
 export function FlowChatPanel(props: Props) {
 	const { thread, agent, streaming, onClose, onNewChat, className } = props;
 	const empty = thread.messages.length === 0;
@@ -166,18 +148,12 @@ export function FlowChatPanel(props: Props) {
 	);
 }
 
-/** What each agent of the chat does, in one line under its name. */
 const CHAT_JOB: Record<Props["agent"], string> = {
 	builder: "Reads this project. Proposes changes to this flow.",
 	improver:
 		"Reads this project, its runs and their cost. Proposes changes to this flow.",
 };
 
-/**
- * The head of every chat: the agent that answers by its name and what it
- * does. When nothing can answer by default, the line says why. The
- * message box says who answers, and changes it.
- */
 function ChatHead({
 	agent,
 	actions,
@@ -203,7 +179,6 @@ function ChatHead({
 	);
 }
 
-/** The run the chat is about, as a link back to it. */
 function RunChip({ run }: { run: NonNullable<Props["run"]> }) {
 	const status = run.status ? runStatusLabel(run.status).toLowerCase() : null;
 	return (
@@ -224,7 +199,6 @@ function RunChip({ run }: { run: NonNullable<Props["run"]> }) {
 	);
 }
 
-/** The first characters of a run id: enough to tell runs apart in a chip. */
 function shortRunId(id: string): string {
 	return id.length > 8 ? id.slice(0, 8) : id;
 }
@@ -342,18 +316,12 @@ function ChatMessages(props: Props) {
 	);
 }
 
-/**
- * Above a message whose answer you applied (the AI Elements Checkpoint):
- * the way back to the flow as it was when you sent the message. It asks
- * first when later applied changes leave the flow too.
- */
 function RestoreCheckpoint({
 	thread,
 	answer,
 	onRestore,
 }: {
 	thread: ChatThread;
-	/** The message after the person's: the agent's answer, if any. */
 	answer: ChatThread["messages"][number] | undefined;
 	onRestore: (messageId: string) => void;
 }) {
@@ -458,10 +426,6 @@ function AgentAnswer({
 	);
 }
 
-/**
- * The answer's Markdown: the one place the chat renders what the agent
- * wrote. In a chat about a run, a link to a step of the run is a citation.
- */
 function AnswerText({ text, run }: { text: string; run: Props["run"] }) {
 	const link = useCallback<LinkView>(
 		({ href, children }) => {
@@ -483,7 +447,6 @@ function AnswerText({ text, run }: { text: string; run: Props["run"] }) {
 	return <Markdown text={text} link={link} />;
 }
 
-/** Below an answer: the tokens it used, and what it cost. */
 function AnswerUsage({ usage }: { usage: NonNullable<AgentMessage["usage"]> }) {
 	const cost =
 		usage.costUsd !== undefined ? formatCost(usage.costUsd) : undefined;
@@ -545,7 +508,6 @@ function Composer({
 	onStop,
 }: Props) {
 	const [text, setText] = useState("");
-	// A new flow and a new chat: ideas to start with, above the box.
 	const starters =
 		agent === "builder" &&
 		blank &&

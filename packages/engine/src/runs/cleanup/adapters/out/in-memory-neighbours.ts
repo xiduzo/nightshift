@@ -12,16 +12,8 @@ import type {
 import type { RunFile } from "../../domain/run-files";
 import type { RunCopyState } from "../../domain/safety";
 
-/**
- * The in-memory adapters of the ports that another vertical fills
- * (`@filledBy` in `application/ports.ts`), and `inMemoryCleanupPorts`,
- * the ports of the slice that are no database. Test code:
- * production code never imports this file.
- */
-
 const DAY_MS = 24 * 60 * 60_000;
 
-/** A run as the twin keeps it. */
 export type TwinRun = {
 	id: string;
 	spaceId: string;
@@ -31,18 +23,14 @@ export type TwinRun = {
 	endedAt: number | null;
 	baseRef: string;
 	runFolder: boolean;
-	/** This version cannot read its flow. */
 	flowUnread: boolean;
 };
 
-/** The runs of this computer, and which have a step at work here. */
 export function inMemoryCleanupRuns() {
 	const twin = {
 		runs: new Map<string, TwinRun>(),
 		active: new Set<string>(),
-		/** Every read, in order: `row run-1`, `state run-1`. */
 		reads: [] as string[],
-		/** Adds a run that ended at `endedAt` (open while it is null and its status is open). */
 		add(run: Partial<TwinRun> & { id: string }) {
 			twin.runs.set(run.id, {
 				spaceId: "space-1",
@@ -90,7 +78,6 @@ export function inMemoryCleanupRuns() {
 	return twin satisfies CleanupRuns;
 }
 
-/** The projects with a Clone here. */
 export function inMemoryCleanupProjects() {
 	const twin = {
 		projects: [] as { id: string; spaceId: string; repoPath: string }[],
@@ -101,7 +88,6 @@ export function inMemoryCleanupProjects() {
 	return twin satisfies CleanupProjects;
 }
 
-/** The clock and the switch, as the test sets them. */
 export function inMemoryCleanupGround() {
 	const twin = {
 		at: 10 * DAY_MS,
@@ -118,25 +104,17 @@ export function inMemoryCleanupGround() {
 
 const KEPT = "refs/nightshift/kept/";
 
-/**
- * The run copies and branches of the clones, in memory: the test sets
- * what each run left (`leave`). Each change is recorded in `done`, in
- * order. `failOn` makes the next call of that name throw.
- */
 export function inMemoryRunBranches() {
 	const left = new Map<string, RunCopyState>();
 	const keyOf = (repoPath: string, shortId: string) => `${repoPath}#${shortId}`;
 	let commits = 0;
 	const twin = {
-		/** What was done, in order: `keep <ref> <commit>`, `remove <path> force`. */
 		done: [] as string[],
-		/** Kept refs by repository, with their commit. */
 		kept: new Map<string, Map<string, string>>(),
 		failing: new Set<string>(),
 		failOn(call: string) {
 			twin.failing.add(call);
 		},
-		/** What the run of `shortId` left in the clone at `repoPath`. */
 		leave(
 			repoPath: string,
 			shortId: string,
@@ -230,7 +208,6 @@ export function inMemoryRunBranches() {
 	return twin satisfies RunBranches;
 }
 
-/** The run folders of this computer, in memory: the test adds a folder with its files (`add`). */
 export function inMemoryRunFolderFiles() {
 	const twin = {
 		folders: new Map<string, { files: RunFile[]; changedAt: number }>(),
@@ -261,7 +238,6 @@ export function inMemoryRunFolderFiles() {
 	return twin satisfies RunFolderFiles;
 }
 
-/** The ports of cleanup that are no database, in memory. */
 export function inMemoryCleanupPorts() {
 	return {
 		access: inMemoryAccess(),

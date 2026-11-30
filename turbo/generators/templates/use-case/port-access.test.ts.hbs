@@ -3,12 +3,9 @@ import type { Actor } from "{{{actorFromApplication}}}";
 import { inMemory{{{slicePascal}}}Ports } from "../adapters/out/in-memory-neighbours";
 import { {{{useCaseCamel}}} } from "./{{{useCase}}}";
 
-/** The use case {{{useCaseCamel}}}, on in-memory adapters. */
-
 const SPACE = "space-1";
 const ADA: Actor = { personId: "person-ada", door: "session" };
 
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,

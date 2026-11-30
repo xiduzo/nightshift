@@ -1,13 +1,3 @@
-/**
- * What a session or a model call cost, in US dollars at API prices: the
- * harness's own figure when it reports one, else its tokens times the price
- * of its model. A subscription does not change the figure: the person sees
- * what the work would cost on the API.
- *
- * The prices are `@pydantic/genai-prices`: its bundled list, replaced by a
- * newer one that `startPriceUpdates` fetches once a day and keeps in a file,
- * so a restart without a network still prices with the last list.
- */
 import { readFile, rename, stat, utimes, writeFile } from "node:fs/promises";
 import { asDate, now as timeNow } from "@nightshift/time";
 import { calcPrice, updatePrices } from "@pydantic/genai-prices";
@@ -17,12 +7,10 @@ export type { CostSource };
 
 export type SettledCost =
 	| { costUsd: number; costSource: CostSource }
-	/** Neither: the harness reported no cost, and the model has no price or no tokens. */
 	| { costUsd: null; costSource: null };
 
 const UNKNOWN: SettledCost = { costUsd: null, costSource: null };
 
-/** Tokens times the price of `model` on `at`; undefined when the list has no price for it. */
 export function estimateCostUsd(
 	usage: AgentUsage,
 	model: string,
@@ -51,7 +39,6 @@ export function estimateCostUsd(
 	return result ? result.total_price : undefined;
 }
 
-/** The harness's cost, else the estimate from its tokens, else unknown. */
 export function settleCost(
 	usage: AgentUsage | null | undefined,
 	model: string | null | undefined,
@@ -61,7 +48,6 @@ export function settleCost(
 	if (usage.costUsd !== undefined) {
 		return { costUsd: usage.costUsd, costSource: "reported" };
 	}
-	// No tokens is no evidence: the harness did not count them.
 	if (!model || usage.inputTokens + usage.outputTokens === 0) return UNKNOWN;
 	const estimate = estimateCostUsd(usage, model, options);
 	return estimate === undefined
@@ -75,7 +61,6 @@ type ProviderData = Parameters<
 	Parameters<typeof updatePrices>[0]
 >[0]["setProviderData"];
 
-/** Set once: `updatePrices` hands over its setter a single time per process. */
 let hooks: { url: string; set: ProviderData } | undefined;
 
 function priceHooks(): { url: string; set: ProviderData } {
@@ -88,7 +73,6 @@ function priceHooks(): { url: string; set: ProviderData } {
 	return hooks;
 }
 
-/** A price list as genai-prices writes it: an array of providers, each with models. */
 function isPriceList(value: unknown): value is Parameters<ProviderData>[0] {
 	return (
 		Array.isArray(value) &&
@@ -104,17 +88,10 @@ function isPriceList(value: unknown): value is Parameters<ProviderData>[0] {
 }
 
 export type PriceUpdates = {
-	/** Fetches the list now, unless it did not change. */
 	refresh(): Promise<void>;
 	stop(): void;
 };
 
-/**
- * Keeps the price list current: loads the one in `file`, fetches a newer one
- * when it is older than `intervalMs`, then once per `intervalMs`. The ETag
- * makes an unchanged list cost one small request. A failed fetch keeps the
- * list it has and tells `onError`.
- */
 export async function startPriceUpdates(options: {
 	file: string;
 	intervalMs?: number;
@@ -143,7 +120,6 @@ export async function startPriceUpdates(options: {
 				headers: etag ? { "if-none-match": etag } : {},
 			});
 			if (response.status === 304) {
-				// Unchanged: the file counts as fresh, so a restart does not ask again.
 				const now = asDate();
 				await utimes(options.file, now, now).catch(() => undefined);
 				return;
@@ -154,7 +130,6 @@ export async function startPriceUpdates(options: {
 			const text = await response.text();
 			const list: unknown = JSON.parse(text);
 			if (!isPriceList(list)) throw new Error("The price list is not valid.");
-			// Write, then rename: a crash never leaves half a list behind.
 			await writeFile(`${options.file}.tmp`, text);
 			await rename(`${options.file}.tmp`, options.file);
 			const nextEtag = response.headers.get("etag");

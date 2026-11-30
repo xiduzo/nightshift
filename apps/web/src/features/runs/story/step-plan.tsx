@@ -18,17 +18,11 @@ import {
 	ListTodoIcon,
 } from "lucide-react";
 
-/**
- * The agent's to-do list, as the AI Elements Plan: the title counts the
- * items done, each item is done, in progress or still to do. It follows the
- * agent's newest list while the step runs.
- */
 export function StepPlan({
 	todos,
 	running,
 }: {
 	todos: Todo[];
-	/** The step still runs: the item in progress shimmers. */
 	running: boolean;
 }) {
 	const counted = todos.filter((todo) => todo.status !== "cancelled");
@@ -78,7 +72,6 @@ function PlanItem({ todo, running }: { todo: Todo; running: boolean }) {
 		);
 	}
 	if (todo.status === "in_progress") {
-		// Its "doing" words while the step runs; its plain words once it ended.
 		return (
 			<TraceLine status={running ? "running" : undefined}>
 				<TraceIcon>

@@ -2,7 +2,6 @@ import type { Policy, ResolvedPolicy } from "@nightshift/flows";
 import type { WalkSettings } from "../../contract";
 import type { PolicyWaitReason, RunEndReason } from "../../log";
 
-/** The flow's own policy numbers, else the daemon's settings. */
 export function resolvePolicy(
 	own: Policy | undefined,
 	defaults: WalkSettings["policy"],
@@ -21,30 +20,17 @@ export function resolvePolicy(
 	};
 }
 
-/**
- * The run policy's waits, ported from night-shift.py. A usage limit waits
- * until the reset (plus a minute) when the harness knows it, else 5, 10,
- * 20, … minutes up to the max. A network failure waits 1, 2, 5, 10, 15
- * minutes (the last one repeats) until the total since the first failure
- * would pass the grace; then the step fails.
- */
-
-/** The waits after a network failure, in minutes. The last one repeats. */
 export const NETWORK_WAITS_MINUTES = [1, 2, 5, 10, 15] as const;
 
 export type WaitPlan =
 	| { kind: "wait"; until: number; since: number; message: string }
-	/** The network grace is spent: the step ends with `error`, and a park of it with `endReason`. */
 	| { kind: "give-up"; error: string; endReason: RunEndReason };
 
-/** The earlier waits of a step for one reason: how many, and when the first began. */
 export type WaitStreak = { count: number; since: number };
 
 export function planWait(input: {
 	reason: PolicyWaitReason;
-	/** The earlier waits of this streak; null for the first. */
 	streak: WaitStreak | null;
-	/** The harness's error message. */
 	message: string;
 	resetAt: number | null;
 	policy: ResolvedPolicy;

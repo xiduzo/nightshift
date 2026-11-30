@@ -6,23 +6,12 @@ import { localSpaceId } from "../../testing/test-support";
 import { drizzleNoteUseLog } from "./adapters/out/drizzle-note-use-log";
 import { inMemoryKeptPorts } from "./adapters/out/in-memory-neighbours";
 
-/**
- * What the tests of knowledge/kept share: the flows of a project that a
- * scope of a note can name, and every port of the slice, with the log of
- * the notes the steps got over a database in memory. Test code: production
- * code never imports this file.
- */
-
 const node = (id: string, extra: object) => ({
 	id,
 	position: { x: 0, y: 0 },
 	...extra,
 });
 
-/**
- * The flows of a project: `nightly` with the nodes `check` and `review`,
- * and `review` is a Subflow of `fixes`, which has the node `fix`.
- */
 export const PROJECT_FLOWS: FlowSources = {
 	nightly: {
 		json: {
@@ -45,16 +34,13 @@ export const PROJECT_FLOWS: FlowSources = {
 	},
 };
 
-/** The flow `nightly`. */
 export const OF_FLOW: LearningScope = { kind: "flow", flow: "nightly" };
-/** The node `fix`, in the Subflow `review` of `nightly`. */
 export const OF_NODE: LearningScope = {
 	kind: "node",
 	flow: "nightly",
 	node: "review/fix",
 };
 
-/** One session that got kept notes, as a test logs it. */
 export type GivenNotes = {
 	projectId: string;
 	at: number;
@@ -65,12 +51,6 @@ export type GivenNotes = {
 	node?: string;
 };
 
-/**
- * Every port of knowledge/kept: the log of the notes the steps got over a
- * database in memory, and the others in memory. A use-case test starts
- * here. `given` logs the notes one session got: a test never gets the
- * database.
- */
 export async function keptPorts() {
 	const db = await migratedDb();
 	const spaceId = await localSpaceId(db);
@@ -79,7 +59,6 @@ export async function keptPorts() {
 	return {
 		...inMemoryKeptPorts(),
 		noteUses: drizzleNoteUseLog(db),
-		/** A run of a flow of a project that started at `at`. `flowName` null: a quick run. */
 		async ran(ran: {
 			runId: string;
 			projectId: string;

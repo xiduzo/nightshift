@@ -10,15 +10,10 @@ import type { SpaceEngine } from "@nightshift/engine";
 
 import type { Context, Services } from "../context";
 
-/**
- * The fields of a test's context. Each service may be given in part: the
- * test names only what its procedures use.
- */
 export type TestContextFields = Partial<Omit<Context, keyof Services>> & {
 	[K in keyof Services]?: Partial<Services[K]>;
 };
 
-/** Every service the Context has, for `testContext` to fill. */
 const SERVICES: Record<keyof Services, true> = {
 	devices: true,
 	exchange: true,
@@ -44,11 +39,6 @@ const SERVICES: Record<keyof Services, true> = {
 	daemon: true,
 };
 
-/**
- * `given` as a whole `T`, for a fake that has only what a test uses: a
- * member it does not have throws when something reads it, with its name,
- * instead of failing later on `undefined`.
- */
 export function stub<T extends object>(
 	name: string,
 	given: Partial<T> = {},
@@ -65,7 +55,6 @@ export function stub<T extends object>(
 	}) as T;
 }
 
-/** A request without a session: it may do nothing in any Space. */
 function signedOut(): RequestAccess {
 	const refuse = async (): Promise<never> => {
 		throw new Error("This test's request is signed out.");
@@ -89,20 +78,9 @@ function signedOut(): RequestAccess {
 	};
 }
 
-/**
- * The context of a procedure call in a test (`call(procedure, input,
- * { context })`). Without `access`, the request is signed out; give a real
- * one (`requestAccess` on an auth sandbox) or `accessAs`. A request from
- * another computer, on a Host that does not require two-factor sign-in,
- * unless the fields say otherwise. The Space view that every procedure in
- * a Space opens (`engine.space`) is a stub too, unless the test gives one.
- * A Device key the fields carry is admitted as a paired Device's.
- */
 export function testContext(fields: TestContextFields = {}): Context {
 	const given: TestContextFields = {
 		...fields,
-		// The peer protocol admits every Device key a test gives, as a Host
-		// does a paired Device's, unless the test says otherwise.
 		devices: {
 			admit: admitEvery(),
 			...fields.devices,
@@ -111,8 +89,6 @@ export function testContext(fields: TestContextFields = {}): Context {
 			space: () => stub<SpaceEngine>("Space view"),
 			...fields.engine,
 		},
-		// Adding a project notes anonymous usage. Tests that do not care
-		// about that note get a no-op.
 		usage: {
 			note() {},
 			...fields.usage,
@@ -143,12 +119,6 @@ export function testContext(fields: TestContextFields = {}): Context {
 	};
 }
 
-/**
- * The access of a Person signed in on this computer, who works in
- * `spaceId` with `role`: no Better Auth behind it. Their role elsewhere is
- * none. Changes of Spaces and Members throw: a test of those uses a real
- * `requestAccess`.
- */
 export function accessAs(person: {
 	personId: string;
 	spaceId: string;
@@ -156,8 +126,6 @@ export function accessAs(person: {
 	name?: string;
 }): RequestAccess {
 	const { personId, spaceId, role, name = "Ada" } = person;
-	// A session as Better Auth would read it, with the fields the
-	// procedures use.
 	const session = {
 		user: {
 			id: personId,

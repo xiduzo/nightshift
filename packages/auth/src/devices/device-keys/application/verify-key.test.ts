@@ -4,8 +4,6 @@ import { deviceKeysPorts } from "../test-support";
 import { issueKey } from "./issue-key";
 import { verifyKey } from "./verify-key";
 
-/** The use case verifyKey, over a database in memory. */
-
 async function withKey() {
 	const ports = await deviceKeysPorts();
 	const issued = await issueKey(ports)({

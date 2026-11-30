@@ -15,21 +15,6 @@ import {
 	valueOutputs,
 } from "./producer";
 
-/**
- * A Value made by a rule: the node's JSONata expression is evaluated over
- * the run's values (`ruleContext`, as a Decision's rule), and the result is
- * the value. No session, no cost, no wait: the step opens, evaluates and
- * ends in one go. The transcript gets `value-start` with the expression and
- * `value` with the data, or why there is none.
- *
- * It is pure: a step the daemon left open (it died between `StepStarted`
- * and `StepEnded`) is not continued; recovery ends it `interrupted` and
- * the node runs a new visit on the same values.
- *
- * The expression throws, or its result does not match the output schema →
- * `fail`, with why in `note`. An output schema that is not a valid JSON
- * Schema → `error`: that is the flow's mistake, not the run's.
- */
 export function ruleProducer(node: ValueNode, ctx: StepContext): Producer {
 	return (state, config) =>
 		runStep(ctx, node, state, config, {
@@ -66,7 +51,6 @@ export function ruleProducer(node: ValueNode, ctx: StepContext): Producer {
 		});
 }
 
-/** JSONata throws plain objects with a `message`, not Errors. */
 function ruleMessage(error: unknown): string {
 	if (
 		typeof error === "object" &&
@@ -79,10 +63,6 @@ function ruleMessage(error: unknown): string {
 	return messageOf(error);
 }
 
-/**
- * JSONata's result as plain JSON: no result is null, and a sequence (an
- * array with JSONata's own markers) becomes an ordinary array.
- */
 function plainJson(result: JsonValue | undefined): JsonValue | null {
 	if (result === undefined) return null;
 	return JSON.parse(JSON.stringify(result)) as JsonValue;

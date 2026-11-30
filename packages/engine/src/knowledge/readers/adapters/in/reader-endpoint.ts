@@ -5,21 +5,7 @@ import {
 } from "@nightshift/agents/loopback";
 import { messageOf } from "@nightshift/refusal";
 
-/**
- * The step's page reader on this computer (ADR 39): one loopback listener
- * per process, where a Command step of a sync flow asks the project's
- * reader for a page. Each step gets its own path (`/reader/<id>`) and bearer
- * token, as `@nightshift/agents/loopback` gives them, so a step never reaches
- * another step's reader. A step that ended gets a clear answer.
- *
- * Its own listener rather than a route of the daemon's server: the
- * daemon's server may listen on every interface (a Host), and a step needs
- * only this computer. This module knows nothing of pages: a route's
- * `handle` answers.
- */
-
 export type ReaderRoute = {
-	/** Answers one request under the step's path: `read`, `map` or `links`. */
 	handle(
 		action: string,
 		params: URLSearchParams,
@@ -43,7 +29,6 @@ const REFUSALS = {
 	unauthorized: () => plain("Unauthorized.", 401),
 };
 
-/** Opens a step's own address and token on the listener, until `close`. */
 export const openReaderRoute = createLoopback<ReaderRoute>({
 	name: "page-reader",
 	prefix: "/reader/",

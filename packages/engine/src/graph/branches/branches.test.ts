@@ -5,7 +5,6 @@ import { command, edge, flowOf } from "../../testing/graph";
 import type { JoinRound } from "../state";
 import { outrun, unreachableJoin } from "./branches";
 
-/** start → [one, two] → joined. */
 const flow = (wait: JoinNode["wait"]) =>
 	flowOf(
 		[
@@ -85,7 +84,6 @@ describe("the Join a jump cannot bring to go on", () => {
 	});
 });
 
-/** A log of edges at the top level, as `outrun` reads it: each `[edge id, from, to]` in order. */
 function logOf(
 	edges: [string, string, string][],
 	reruns: { nodeId: string; seq: number }[] = [],

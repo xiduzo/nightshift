@@ -3,28 +3,11 @@ import { Refusal } from "@nightshift/refusal";
 import { type GitResult, type GitRunOptions, runProcess } from "../git";
 import type { PullRequestView } from "../scores";
 
-/**
- * GitHub, for a project added from a repository there. `parseGitHubRepo`
- * reads what a person enters. The GitHub port (`GitHubCli`) holds every `gh`
- * process: whether `gh` is signed in, the person's repositories, and a
- * clone with `gh`'s own sign-in. `systemGitHubCli()` is the adapter over the
- * `gh` program on this computer. A test passes its own.
- */
-
-/** A repository on GitHub, as `owner` and `repo`. */
 export type GitHubRepoName = { owner: string; repo: string };
 
-/**
- * The GitHub CLI on this computer.
- * - `missing`: `gh` is not installed.
- * - `signed-out`: `gh` is there, without a sign-in to github.com.
- * - `signed-in`: `gh` can open the person's repositories, private ones too.
- */
 export type GitHubAccess = "missing" | "signed-out" | "signed-in";
 
-/** One repository the person can open on GitHub. */
 export type GitHubRepo = {
-	/** `owner/repo`. */
 	name: string;
 	description: string | null;
 	private: boolean;
@@ -32,35 +15,19 @@ export type GitHubRepo = {
 
 export type GitHubCli = {
 	access(): Promise<GitHubAccess>;
-	/** The repositories of the signed-in person and their organizations, latest push first. */
 	repos(): Promise<GitHubRepo[]>;
-	/** `gh repo clone owner/repo <into>`, in `cwd`. */
 	clone(
 		repo: GitHubRepoName,
 		into: string,
 		cwd: string,
 		options?: GitRunOptions,
 	): Promise<GitResult>;
-	/**
-	 * What became of a pull request, from `gh pr view`. Null when `gh` is
-	 * missing, not signed in, or the address is not a pull request: the
-	 * morning check tries again later.
-	 */
 	viewPullRequest(url: string): Promise<PullRequestView | null>;
 };
 
-/** A GitHub user or organization name: letters, digits and single dashes, at most 39. */
 const OWNER = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
-/** A GitHub repository name: letters, digits, `.`, `-` and `_`, at most 100. */
 const REPO = /^[A-Za-z0-9._-]{1,100}$/;
 
-/**
- * The repository a person enters: `owner/repo`, an https link
- * (`https://github.com/owner/repo`, with or without `.git` and a page after
- * it), or an ssh address (`git@github.com:owner/repo.git`,
- * `ssh://git@github.com/owner/repo`). Null for anything else, a repository
- * on another host too.
- */
 export function parseGitHubRepo(input: string): GitHubRepoName | null {
 	const text = input.trim();
 	const path =
@@ -72,7 +39,6 @@ export function parseGitHubRepo(input: string): GitHubRepoName | null {
 		/^([^:/\s]+\/[^/\s]+?)\/?$/.exec(text)?.[1] ??
 		null;
 	if (path === null) return null;
-	// A link may go on to a page of the repository: /tree/main, /issues, ?tab=.
 	const [owner = "", rawRepo = ""] = path.split(/[?#]/)[0]?.split("/") ?? [];
 	const repo = rawRepo.replace(/\.git$/i, "");
 	if (!OWNER.test(owner) || !REPO.test(repo)) return null;
@@ -80,15 +46,12 @@ export function parseGitHubRepo(input: string): GitHubRepoName | null {
 	return { owner, repo };
 }
 
-/** `owner/repo`. */
 export function gitHubRepoLabel(name: GitHubRepoName): string {
 	return `${name.owner}/${name.repo}`;
 }
 
-/** How long asking `gh` about the sign-in or the repositories may take. */
 const ASK_TIMEOUT_MS = 20_000;
 
-/** Every `gh` process: never a prompt, never a pager. */
 const GH_ENV = {
 	GH_PROMPT_DISABLED: "1",
 	GH_NO_UPDATE_NOTIFIER: "1",
@@ -105,7 +68,6 @@ type GhDeps = {
 	) => Promise<GitResult>;
 };
 
-/** The `gh` program on this computer. */
 export function systemGitHubCli(
 	deps: GhDeps = { which: (name) => findProgram(name), run: runProcess },
 ): GitHubCli {
@@ -167,7 +129,6 @@ type GhRun = (
 	options?: GitRunOptions,
 ) => Promise<GitResult>;
 
-/** `gh pr view`, then a revert search when the pull request merged. */
 async function readPullRequest(
 	gh: GhRun,
 	which: (name: string) => string | null,
@@ -228,7 +189,6 @@ async function readPullRequest(
 	}
 }
 
-/** A merged revert of this pull request, from `gh pr list` or recent commits. */
 async function revertOf(
 	gh: GhRun,
 	owner: string,
@@ -292,10 +252,6 @@ async function revertOf(
 	return null;
 }
 
-/**
- * The repositories in a reply of the GitHub API (`GET /user/repos`): one
- * page, or every page in a list (`gh api --paginate --slurp`).
- */
 export function reposOf(json: string): GitHubRepo[] {
 	let reply: unknown;
 	try {

@@ -17,7 +17,6 @@ describe("testMcpServer", () => {
 	const sdk = (path: string) =>
 		fileURLToPath(import.meta.resolve(`@modelcontextprotocol/server${path}`));
 
-	/** A stdio MCP server: an `echo` tool, plus a tool named by FIXTURE_TOOL. FIXTURE_HANG never answers. */
 	async function fixtureServer(): Promise<string> {
 		const path = join(dir, "server.ts");
 		await writeFile(
@@ -54,7 +53,6 @@ await server.connect(new StdioServerTransport());
 					description: "Says it back.",
 					inputSchema: { type: "object", properties: {} },
 				},
-				// The config's env reaches the server.
 				{
 					name: "from_env",
 					description: null,
@@ -92,7 +90,6 @@ await server.connect(new StdioServerTransport());
 		const secret = "s3cret-token-value";
 		const result = await testMcpServer(
 			{ command: join(dir, secret), args: [], env: {} },
-			// A value under 4 characters is not redacted: it would mangle the text.
 			{ redact: [secret, "no"] },
 		);
 		expect(result.ok).toBe(false);

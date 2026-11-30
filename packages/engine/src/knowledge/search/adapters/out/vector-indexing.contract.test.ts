@@ -7,8 +7,6 @@ import { inMemoryVectorIndexing } from "./in-memory-vector-indexing";
 import { langchainVectorIndexing } from "./langchain-vector-indexing";
 import { vectorIndexingContract } from "./vector-indexing.contract";
 
-/** The contract of `VectorIndexing`, on both adapters. The real side runs on a new search index. */
-
 vectorIndexingContract("in memory", async () => {
 	const indexing = inMemoryVectorIndexing();
 	return {

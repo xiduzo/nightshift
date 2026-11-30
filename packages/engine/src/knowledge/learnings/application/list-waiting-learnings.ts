@@ -17,29 +17,14 @@ export type ListWaitingLearningsPorts = {
 	documents: Pick<KnowledgeDocuments, "open">;
 	archive: ListedReads["archive"];
 	notifications: LearningsNotifications;
-	/** Which notes are close to others. Absent: the list has no `nearTo`. */
 	closeNotes?: CloseNotes;
 };
 
-/** The project, and whether to ask its Host. */
 export type ListWaitingLearnings = {
 	projectId: string;
-	/** The Host is not asked, what is not here has no notes, and no note is compared. */
 	onlyHere?: boolean;
 };
 
-/**
- * What waits for a person, newest first, with its notes, as the Space's
- * document has it. No reconcile first: a step publishes what it proposed
- * when it ends. A file whose content is neither here nor at the Host now
- * has no notes. Without `onlyHere`, each carries the notes close to it
- * (`nearTo`), from vectors made in the background: the read never waits
- * for a model. When the vectors are ready, the open screens hear of it.
- * A note that proposes a change to a kept note carries the words of that
- * note as this computer has them (`changes`, ADR 48).
- *
- * It checks no role: the `Knowledge` door has no actor yet (E-doors adds it).
- */
 export const listWaitingLearnings =
 	(ports: ListWaitingLearningsPorts) =>
 	async ({
@@ -69,7 +54,6 @@ export const listWaitingLearnings =
 		return close ? withNearTo(learnings, close) : learnings;
 	};
 
-/** The notes kept in the project, of every scope, as the search compares them: `id` is the file under its folder. */
 async function keptNotes(
 	ports: Pick<ListWaitingLearningsPorts, "status" | "documents" | "archive">,
 	projectId: string,
@@ -85,7 +69,6 @@ async function keptNotes(
 	);
 }
 
-/** Puts on each change the words of the kept note it names. No change: no read. */
 async function withChangedNotes(
 	ports: Pick<ListWaitingLearningsPorts, "status" | "documents" | "archive">,
 	projectId: string,
@@ -108,7 +91,6 @@ async function withChangedNotes(
 	}));
 }
 
-/** Lets the open screens of the project's Space read what waits again. */
 async function tellScreens(
 	ports: Pick<ListWaitingLearningsPorts, "status" | "notifications">,
 	projectId: string,

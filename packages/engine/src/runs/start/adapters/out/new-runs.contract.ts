@@ -3,12 +3,9 @@ import { FLOW_VERSION, type Flow } from "@nightshift/flows";
 import type { NewRuns } from "../../application/ports";
 import type { NewRun } from "../../application/start-run-here";
 
-/** One adapter of `NewRuns` to test, over the runs of one Replica. */
 export type NewRunsUnderTest = {
 	runs: NewRuns;
-	/** The Space of the project `project-1`. */
 	spaceId: string;
-	/** The events of a run as this Replica has them, in order. */
 	events(runId: string): Promise<{ type: string; payload: unknown }[]>;
 	close(): Promise<void>;
 };
@@ -31,7 +28,6 @@ const flow = {
 	edges: [],
 } as unknown as Flow;
 
-/** A new run of `project-1` in `spaceId`, planned on the Device `laptop` for Ada. */
 function newRun(id: string, spaceId: string): NewRun {
 	const laptop = { id: "laptop", name: "Laptop" };
 	return {
@@ -66,10 +62,6 @@ function newRun(id: string, spaceId: string): NewRun {
 	};
 }
 
-/**
- * What every adapter of `NewRuns` does. `new-runs.contract.test.ts` runs
- * it on the in-memory adapter and on the one over the run log.
- */
 export function newRunsContract(
 	name: string,
 	make: () => Promise<NewRunsUnderTest>,

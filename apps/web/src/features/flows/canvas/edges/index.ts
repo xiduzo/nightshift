@@ -1,8 +1,3 @@
-/**
- * The edges of the canvas: one edge per pair of nodes, its route, and the
- * routes kept between visits.
- */
-
 export {
 	type EdgeGroup,
 	exitHandleId,

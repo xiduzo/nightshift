@@ -1,5 +1,3 @@
-/** The edits of this computer's configuration that touch more than one part: profiles, connections, CLI tools and harnesses. */
-
 export {
 	agentProfileOn,
 	customAgentOf,

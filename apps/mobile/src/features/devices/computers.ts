@@ -1,24 +1,14 @@
 import { type DevicesOverview, platformName } from "@nightshift/client";
 
-/** A computer that can run the person's flows, as the phone lists it. */
 export type Computer = {
 	id: string;
 	name: string;
-	/** "macOS", "Linux", "Windows". */
 	system: string;
 	online: boolean;
 	lastSeenAt: number | null;
-	/** The Host this phone is signed in to: it runs flows too. */
 	isHost: boolean;
 };
 
-/**
- * The person's computers: the Host first when they own it (online while it
- * answers), then their paired computers, online ones first, by name. A
- * computer whose access was removed cannot run a flow, so it is left out.
- * `hostAnswers` is false when the last read of the Host failed: the list
- * is the last one it gave.
- */
 export function computersOf(
 	overview: DevicesOverview,
 	hostAnswers = true,
@@ -53,7 +43,6 @@ export function computersOf(
 		: paired;
 }
 
-/** The line under the title: "2 of 3 online", or how your one computer is. */
 export function onlineSummary(
 	computers: readonly Pick<Computer, "online">[],
 ): string {

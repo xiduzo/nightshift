@@ -33,19 +33,12 @@ import {
 	useInspectorTab,
 } from "./inspector-tabs";
 
-/** The muted "(optional)" after a label. */
 export function Optional({ children = "optional" }: { children?: ReactNode }) {
 	return (
 		<span className="font-normal text-muted-foreground">({children})</span>
 	);
 }
 
-/**
- * A labelled form row: shadcn's Field, FieldLabel and FieldError. The hint
- * sits behind an info icon beside the label, so the form stays quiet; an
- * error shows under the control. Both carry the id `${id}-hint`, so a
- * control's `aria-describedby` finds either.
- */
 export function Field({
 	id,
 	label,
@@ -99,7 +92,6 @@ export function Field({
 	);
 }
 
-/** The id of a Field's hint or error, for the control's `aria-describedby`. */
 export function hintId({
 	id,
 	hint,
@@ -115,10 +107,6 @@ export function hintId({
 const NOTE =
 	"text-muted-foreground text-xs leading-relaxed [&_code]:rounded-sm [&_code]:bg-muted [&_code]:px-1 [&_code]:py-px [&_code]:font-mono [&_code]:text-foreground";
 
-/**
- * A short note under a group of fields, such as what later nodes can read.
- * It shows one line; a click shows all of it.
- */
 export function Note({
 	id,
 	children,
@@ -153,11 +141,6 @@ export function Note({
 	);
 }
 
-/**
- * How many fields in `ref` have a problem, also in a folded section or a tab
- * that is not open. A field has a problem when a control is marked invalid
- * or when it shows a FieldError. A field with both counts once.
- */
 function countProblems(element: HTMLElement): number {
 	const invalid = element.querySelectorAll('[aria-invalid="true"]').length;
 	const alone = [
@@ -190,12 +173,6 @@ function useErrorCount(ref: RefObject<HTMLElement | null>): number {
 	return count;
 }
 
-/**
- * One section of the inspector: a heading that folds it, and the fields.
- * In the node inspector it shows only on its tab (`tab`, Work by default).
- * A folded section stays rendered, so its heading and its tab can show how
- * many errors it holds.
- */
 export function InspectorSection({
 	title,
 	description,
@@ -207,11 +184,8 @@ export function InspectorSection({
 }: {
 	title: ReactNode;
 	description?: ReactNode;
-	/** A badge or count beside the heading. */
 	aside?: ReactNode;
-	/** The node inspector's tab the section is on. */
 	tab?: InspectorTab;
-	/** Closed at first: for settings that most nodes leave alone. */
 	defaultOpen?: boolean;
 	children: ReactNode;
 	className?: string;
@@ -227,8 +201,6 @@ export function InspectorSection({
 			open={open}
 			onOpenChange={setOpen}
 			hidden={!shown}
-			// A line above it only when something shows above it: the first
-			// section on a tab has none, also when sections of other tabs come first.
 			className="[:not([hidden])~&]:border-t"
 			render={<section aria-labelledby={headingId} />}
 		>
@@ -270,11 +242,6 @@ function parsePositive(text: string, decimal: boolean): number | null {
 	return decimal || Number.isSafeInteger(value) ? value : null;
 }
 
-/**
- * A whole number above 0 (or with `decimal`, any number above 0), or empty for
- * "not set". Keeps what the person types while it is not a valid number yet,
- * and commits only valid values.
- */
 export function PositiveIntInput({
 	id,
 	value,
@@ -290,13 +257,11 @@ export function PositiveIntInput({
 	placeholder?: string;
 	describedBy?: string;
 	decimal?: boolean;
-	/** How a saved value shows, for example dollars with cents. */
 	format?: (value: number) => string;
 }) {
 	const parsePositiveInt = (input: string) => parsePositive(input, decimal);
 	const [text, setText] = useState(value === undefined ? "" : format(value));
 
-	// Follow outside changes, but keep a half-typed value that means the same.
 	useEffect(() => {
 		setText((current) => {
 			const parsed =

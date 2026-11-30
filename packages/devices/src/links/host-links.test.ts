@@ -36,7 +36,6 @@ describe("Device keys without a keychain", () => {
 	});
 });
 
-/** A keychain in memory: one per user, so every install on the computer shares it. */
 function sharedKeychain(): DeviceKeyStore & { names(): string[] } {
 	const values = new Map<string, string>();
 	return {

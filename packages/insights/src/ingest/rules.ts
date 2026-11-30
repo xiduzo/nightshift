@@ -1,4 +1,3 @@
-/** Why one log record was not stored. The event name is a token, never free text. */
 export const INGEST_RULE = {
 	unknownEvent: "unknown_event",
 	unknownAttribute: "unknown_attribute",

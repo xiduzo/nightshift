@@ -1,38 +1,20 @@
 import { isRecord } from "../json";
 import type { JsonValue } from "../nodes";
 
-/**
- * One element of a Call node's list (`each`), normalized. `value` is the element as the
- * source gave it, bound to the called flow's input.
- */
 export type ListItem = {
-	/** Unique within the list: the element's `id`, else `name`, else its position. */
 	id: string;
-	/** The element's `title`, else `name`, else a short text of the value. */
 	title: string;
 	url: string | null;
 	value: JsonValue;
-	/**
-	 * Elements that must be done first. A dependency that is not in the list
-	 * counts by its `done` flag; plain ids from a JSON element count as done
-	 * when they are not in the list.
-	 */
 	dependsOn: { id: string; done: boolean }[];
-	/** Done before this run (for example a closed issue): skipped. */
 	done: boolean;
 };
 
-/**
- * Blockers first: an item comes after every item of the list it is blocked
- * by. Among free items the source's order stays. A cycle of "blocked by"
- * links is an error that names the items.
- */
 export function blockersFirst(
 	items: readonly ListItem[],
 ): { ok: true; items: ListItem[] } | { ok: false; cycle: string[] } {
 	const left = [...items];
 	const out: ListItem[] = [];
-	// An item blocked by itself is not waiting on anything (as in the script).
 	const waitsOnLeft = (item: ListItem, ids: ReadonlySet<string>) =>
 		item.dependsOn.some(
 			(blocker) => blocker.id !== item.id && ids.has(blocker.id),
@@ -46,10 +28,6 @@ export function blockersFirst(
 	return { ok: true, items: out };
 }
 
-/**
- * The ids along one cycle among items that all wait on another of them:
- * follow the first blocker that is left until an id repeats.
- */
 function findCycle(left: readonly ListItem[]): string[] {
 	const byId = new Map(left.map((item) => [item.id, item]));
 	const path: string[] = [];
@@ -66,22 +44,13 @@ function findCycle(left: readonly ListItem[]): string[] {
 	return path;
 }
 
-/** How the engine sees one item during a visit of a Call node with `each`. */
 export type ItemState = "done" | "failed" | "blocked" | "halted" | "running";
 
 export type NextItem =
 	| { kind: "item"; item: ListItem }
-	/** Items are left, but each waits on a blocker that is not done yet (for example a person's gate). */
 	| { kind: "waiting"; items: ListItem[] }
 	| { kind: "none" };
 
-/**
- * The next item to start: the first item (in blockers-first order) that is
- * not done before the run, has no state in this visit, and whose blockers
- * are all done (done before the run, or `done` in `states`). An item whose
- * blocker `failed` or is `blocked` is not returned: the engine marks it
- * blocked first (see `newlyBlocked`).
- */
 export function nextItem(
 	ordered: readonly ListItem[],
 	states: Readonly<Record<string, ItemState>>,
@@ -90,7 +59,6 @@ export function nextItem(
 	const isDone = (blocker: ListItem["dependsOn"][number]) =>
 		states[blocker.id] === "done" ||
 		(listed.get(blocker.id)?.done ?? blocker.done);
-	// Left for the engine to mark blocked first.
 	const doomed = new Set(
 		newlyBlocked(ordered, states).map((entry) => entry.item.id),
 	);
@@ -108,10 +76,6 @@ export function nextItem(
 		: { kind: "none" };
 }
 
-/**
- * The ids of the blockers of `item` that are not done: not done before the
- * run (as listed, or as the blocker link says) and not `done` in `states`.
- */
 export function unfinishedBlockers(
 	item: ListItem,
 	ordered: readonly ListItem[],
@@ -128,7 +92,6 @@ export function unfinishedBlockers(
 		.map((blocker) => blocker.id);
 }
 
-/** Items without a state whose blocker failed or is blocked, transitively. */
 export function newlyBlocked(
 	ordered: readonly ListItem[],
 	states: Readonly<Record<string, ItemState>>,
@@ -140,7 +103,6 @@ export function newlyBlocked(
 	);
 	const out: { item: ListItem; blocker: string }[] = [];
 	const marked = new Set<string>();
-	// Repeat until nothing changes, so the order of the list does not matter.
 	for (let changed = true; changed; ) {
 		changed = false;
 		for (const item of ordered) {
@@ -159,12 +121,6 @@ export function newlyBlocked(
 	return out;
 }
 
-/**
- * Turns a source's JSON value into list items: it must be an array. See
- * `forEachNodeSchema` for how `id`, `title`, `url`, `dependsOn` (or
- * `blockedBy`) and `done` are read from object elements. Duplicate ids are
- * an error.
- */
 export function normalizeList(
 	value: JsonValue,
 ): { ok: true; items: ListItem[] } | { ok: false; error: string } {
@@ -190,7 +146,6 @@ export function normalizeList(
 	return { ok: true, items };
 }
 
-/** A non-empty string, or a finite number as text. */
 function key(value: JsonValue | undefined): string | null {
 	if (typeof value === "string") return value === "" ? null : value;
 	if (typeof value === "number" && Number.isFinite(value)) return String(value);
@@ -225,10 +180,6 @@ function toItem(element: JsonValue, index: number): ListItem {
 	};
 }
 
-/**
- * Ids, or `{ id, done }`. A plain id (or an object without `done`) counts
- * as done when it is not in the list. Entries without an id are left out.
- */
 function dependencies(value: JsonValue | undefined): ListItem["dependsOn"] {
 	if (!Array.isArray(value)) return [];
 	const out: ListItem["dependsOn"] = [];
@@ -248,7 +199,6 @@ function dependencies(value: JsonValue | undefined): ListItem["dependsOn"] {
 	return out;
 }
 
-/** A short text of any JSON value, for titles and errors. */
 function shortText(value: JsonValue): string {
 	const text = typeof value === "string" ? value : JSON.stringify(value);
 	return text.length > 60 ? `${text.slice(0, 59)}…` : text;

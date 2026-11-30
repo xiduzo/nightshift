@@ -56,7 +56,6 @@ async function invite(
 	return created.id;
 }
 
-/** Signs up through the endpoint a browser calls: a refusal is a 403 response. */
 async function signUpEmail(body: Record<string, string>): Promise<Response> {
 	try {
 		return await sandbox.auth.api.signUpEmail({
@@ -82,7 +81,6 @@ describe("invitation-only signup", () => {
 			.from(user)
 			.where(eq(user.id, local.userId));
 		expect(person).toEqual({ email: LOCAL_EMAIL, role: "admin" });
-		// Everyone after is a user of the Host.
 		const ada = await sandbox.signUp("Ada");
 		expect(await roleOf(ada.userId)).toBe("user");
 		expect(await spaces.members.isHostAdmin({ personId: local.userId })).toBe(
@@ -295,7 +293,6 @@ describe("roles in a Space", () => {
 			bob.headers,
 			null,
 		);
-		// Back in the personal Space; nothing of Platform is theirs.
 		expect(after.spaceId).toBe(
 			(await spaces.personal.findPersonalSpace({ personId: bob.userId })) ?? "",
 		);

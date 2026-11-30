@@ -13,7 +13,6 @@ import type { TemplateRef } from "../../template";
 import { rewriteRefs, rewriteTemplates } from "../names";
 import { claim, type Planner } from "./planner";
 
-/** The new flow, before the schema reads it: the nodes inside, their edges and the end nodes. */
 export function subflowDraftOf(
 	plan: Planner,
 	sectionId: string,
@@ -29,7 +28,6 @@ export function subflowDraftOf(
 ): Flow {
 	const { flow, entry, members } = plan;
 	const { inputs, outputs, subVariables, inputOf, endNodes, shift } = parts;
-	// The new flow's edges: the ones inside, and one per exit to its end node.
 	const subEdges: FlowEdge[] = [];
 	const subEdgeIds = new Set(
 		flow.edges
@@ -55,7 +53,6 @@ export function subflowDraftOf(
 		});
 	}
 
-	// The Sections inside the Section go along, the outer ones now on top.
 	const own = flow.sections?.find((section) => section.id === sectionId);
 	const inside = own ? sectionsWithin(flow, own) : [];
 	const subflowDraft: Flow = {
@@ -82,10 +79,6 @@ export function subflowDraftOf(
 	return subflowDraft;
 }
 
-/**
- * A template inside: a node outside or a run field that differs in a Call
- * reads its input. The caller's inputs keep their names.
- */
 function rewriteInner(
 	text: string,
 	members: ReadonlySet<string>,

@@ -8,13 +8,6 @@ import { readSecretEnv } from "./application/read-secret-env";
 import { readWebhookSecret } from "./application/read-webhook-secret";
 import { resolveSecrets } from "./application/resolve-secrets";
 
-/**
- * The wiring of the uses: Night Shift reads values for a step, a webhook,
- * an agent's env or a connection, and notes each use. It binds each use
- * case to the ports of the scopes. It builds no adapter of its own.
- */
-
-/** The use cases of the uses, bound to their ports. */
 export type Uses = {
 	resolveSecrets: ReturnType<typeof resolveSecrets>;
 	noteSecretUse: ReturnType<typeof noteSecretUse>;

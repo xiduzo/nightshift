@@ -11,12 +11,6 @@ import {
 	valuePreset,
 } from "./value-presets";
 
-/**
- * Every preset gives a Value by rule that the flow check accepts and that
- * JSONata evaluates to `{ items }` over a real list: a feed's items (typed
- * by the feed's shape) and CSV rows (all text).
- */
-
 const at = { x: 0, y: 0 };
 
 const NEWS: FlowNode = {
@@ -36,7 +30,6 @@ const ROWS: FlowNode = {
 	value: "a,b",
 };
 
-/** A flow where the Value `pick` runs after both lists. */
 function flowWith(value: ValueNode): Flow {
 	return {
 		version: FLOW_VERSION,
@@ -97,7 +90,6 @@ const context: TemplateContext = {
 	run: {} as TemplateContext["run"],
 };
 
-/** The data of the preset's Value, checked by `validateFlow` first. */
 async function run(input: ValuePresetInput): Promise<JsonValue | undefined> {
 	const scope = templateScope(flowWith(valueNode("", {})));
 	const source = presetSources(scope, "pick").find(
@@ -177,7 +169,6 @@ describe("value presets", () => {
 		expect(
 			ids(await filter("news.data.items", "published", "above", "2026-11-02")),
 		).toEqual(["a", "a"]);
-		// CSV gives text: a number still compares as a number.
 		expect(
 			amounts(await filter("sales-rows.data", "amount", "above", "100")),
 		).toEqual(["120"]);

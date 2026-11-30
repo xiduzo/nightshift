@@ -8,11 +8,6 @@ import {
 	toolName,
 } from "./tool-input";
 
-/**
- * One change an agent made to a file: text it replaced, a whole new
- * content, a patch in unified-diff lines, a delete, or a change the harness
- * gave no detail of (Codex names the file only).
- */
 export type FileChange =
 	| { kind: "edit"; before: string; after: string }
 	| { kind: "write"; content: string }
@@ -20,39 +15,20 @@ export type FileChange =
 	| { kind: "delete" }
 	| { kind: "unknown" };
 
-/** A file the step changed, with every change in call order. */
 export type ChangedFile = {
-	/** Relative to the project when the file is inside it. */
 	path: string;
-	/** Where the file was before the step renamed it. */
 	oldPath?: string;
 	status: "added" | "edited" | "deleted" | "renamed";
-	/**
-	 * The agent's edits, in call order. A file that only a command changed
-	 * has its whole diff here, as one `patch`, when the diff is known.
-	 */
 	changes: FileChange[];
-	/**
-	 * The file's whole diff over the step, from the run's copy of the
-	 * project, when the agent's edits are in `changes`.
-	 */
 	diff?: string;
-	/** Lines added and removed over the step, from the run's copy of the project. */
 	lines?: { added: number; removed: number };
 	binary?: true;
-	/** The diff is cut short, or too long to keep. */
 	cut?: true;
-	/** Changed outside the agent's edit tools: by a command, a formatter, a script. */
 	byCommand?: true;
 };
 
-/**
- * What the run's copy of the project says the step changed (its last
- * `worktree-changes`): every file, also those a command changed.
- */
 export type WorktreeFiles = Pick<WorktreeChangesEvent, "files">;
 
-/** One change to one path, and whether it made the file (undefined: not known). */
 type Touch = { path: string; change: FileChange; creates?: boolean };
 
 const PATH_KEYS = [
@@ -70,7 +46,6 @@ const EDITS = new Set(["edit", "multiedit", "multi_edit", "edit_file"]);
 const WRITES = new Set(["write", "write_file", "create", "create_file"]);
 const PATCHES = new Set(["apply_patch", "patch"]);
 
-/** One find-and-replace of an edit tool, when the input has one. */
 function replacement(value: unknown): FileChange | undefined {
 	const before = stringField(value, BEFORE_KEYS);
 	const after = stringField(value, AFTER_KEYS);
@@ -78,7 +53,6 @@ function replacement(value: unknown): FileChange | undefined {
 	return { kind: "edit", before: before ?? "", after: after ?? "" };
 }
 
-/** Claude Code's answer to `Write` says whether it made the file. */
 function writeCreates(result: string | undefined): boolean | undefined {
 	if (result === undefined) return undefined;
 	if (/\bcreated\b/i.test(result)) return true;
@@ -86,7 +60,6 @@ function writeCreates(result: string | undefined): boolean | undefined {
 	return undefined;
 }
 
-/** The diffs an ACP agent sends back in its answer: `[{type: "diff", path, oldText, newText}]`. */
 function acpDiffs(result: string | undefined): Touch[] {
 	const blocks = jsonResult(result);
 	if (!Array.isArray(blocks)) return [];
@@ -126,11 +99,6 @@ function editTouches(call: AgentToolCall): Touch[] {
 	return path ? [{ path, change: { kind: "unknown" } }] : [];
 }
 
-/**
- * The files of an `apply_patch` patch (Codex's format, also OpenCode's):
- * `*** Add File: p`, `*** Update File: p` (with `*** Move to: q`) and
- * `*** Delete File: p`, each followed by its lines.
- */
 function patchTouches(patch: string): Touch[] {
 	const touches: Touch[] = [];
 	let current:
@@ -188,7 +156,6 @@ function patchTouches(patch: string): Touch[] {
 	return touches;
 }
 
-/** Codex's `file_change`: `{changes: [{path, kind: add | delete | update}]}`, no content. */
 function codexTouches(input: unknown): Touch[] {
 	if (!isRecord(input) || !Array.isArray(input.changes)) return [];
 	return input.changes.flatMap((change): Touch[] => {
@@ -252,26 +219,17 @@ function touchesOf(call: AgentToolCall): Touch[] {
 	return [];
 }
 
-/** A change made the file: the harness says so, or a write it says nothing more of. */
 function creates(touch: Touch): boolean {
 	return touch.creates ?? touch.change.kind === "write";
 }
 
-/**
- * The call added every file it wrote, by the rule that marks a file
- * "added" in `changedFiles`: Claude Code's `Write` that answers "created",
- * an `apply_patch` that adds files, a write the harness says nothing more
- * of. False for a failed call and for a call that changed nothing.
- */
 export function addsFiles(call: AgentToolCall): boolean {
 	const touches = touchesOf(call);
 	return touches.length > 0 && touches.every(creates);
 }
 
-/** A file as the agent's tool calls changed it. */
 type ToolFile = { changes: FileChange[]; created: boolean; deleted: boolean };
 
-/** The files of the tool calls, by path relative to `root`. */
 function toolFiles(
 	calls: readonly AgentToolCall[],
 	root: string | undefined,
@@ -297,18 +255,12 @@ function toolFiles(
 	return files;
 }
 
-/** A file's status in the run's copy of the project, in the words of the tool calls. */
 function statusOf(
 	status: WorktreeFiles["files"][number]["status"],
 ): ChangedFile["status"] {
 	return status === "modified" ? "edited" : status;
 }
 
-/**
- * Whether a tool's path names `path` of the project: the same, or an
- * absolute path that ends with it (a step that ran in another computer's
- * copy of the project, which `root` does not name).
- */
 function names(toolPath: string, path: string): boolean {
 	return (
 		toolPath === path ||
@@ -316,22 +268,6 @@ function names(toolPath: string, path: string): boolean {
 	);
 }
 
-/**
- * The files a step changed, by path. From the agent's tool calls: Claude
- * Code's `Edit`, `MultiEdit`, `Write` and `NotebookEdit`, OpenCode's and
- * pi's `edit` and `write`, `apply_patch` patches, and Codex's
- * `file_change`. Failed calls changed nothing. `root` is the project's
- * folder, to show paths relative to it.
- *
- * With `worktree` (what the run's copy of the project says the step
- * changed), every file it lists is there too, also those a command, a
- * formatter or an install changed, and those of a Command step. A file
- * keeps the agent's edits; the copy of the project decides whether it was
- * added, deleted or renamed, and gives its whole diff. A file no edit tool
- * changed is `byCommand`, with that diff as its one change. A file the
- * tools changed that the copy does not list (outside the project, or
- * changed back) stays as the tools say.
- */
 export function changedFiles(
 	calls: readonly AgentToolCall[],
 	root?: string,
@@ -349,7 +285,6 @@ export function changedFiles(
 		const edits = own.flatMap(([, tool]) => tool.changes);
 		const whole: FileChange[] =
 			file.patch === undefined ? [] : [{ kind: "patch", diff: file.patch }];
-		// An edit the harness gives no detail of says less than the diff.
 		const told = edits.some((change) => change.kind !== "unknown");
 		files.push({
 			path: file.path,
@@ -373,18 +308,12 @@ export function changedFiles(
 	return files.sort((a, b) => a.path.localeCompare(b.path));
 }
 
-/** A folder or a file of a file tree. */
 export type FileTreeNode<T> =
 	| { kind: "folder"; name: string; path: string; children: FileTreeNode<T>[] }
 	| { kind: "file"; name: string; path: string; file: T };
 
 type Folder<T> = { folders: Map<string, Folder<T>>; files: Map<string, T> };
 
-/**
- * Files laid out as a tree of folders, folders before files, each by name.
- * A folder whose only child is a folder joins it ("src/runs"), so a deep
- * path takes one row.
- */
 export function fileTree<T extends { path: string }>(
 	files: readonly T[],
 ): FileTreeNode<T>[] {

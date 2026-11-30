@@ -17,12 +17,6 @@ import {
 	withDevice,
 } from "../../src/testing/test-support";
 
-/**
- * An Ask (a Value made by a person, ADR 10) through the whole engine: the
- * form in the Needs-you inbox, its choices from the run, its attachments
- * kept with the run, and an answer the engine holds to the form.
- */
-
 let sandbox: Sandbox;
 let runLogs: RunLog[];
 beforeEach(async () => {
@@ -125,7 +119,6 @@ function flowOf(nodes: Flow["nodes"]): Flow {
 	};
 }
 
-/** Two screenshots in the project, so the run's copy has them. */
 async function withScreens(): Promise<void> {
 	await mkdir(join(sandbox.repoPath, "shots"), { recursive: true });
 	await Bun.write(join(sandbox.repoPath, "shots/today.png"), "png-today");
@@ -197,7 +190,6 @@ describe("an Ask", () => {
 		]);
 		expect(form?.choices?.items[0]?.description).toBe("Soft colours");
 
-		// The files are kept with the run: the web and the phone show them.
 		const kept = await engine.listArtifacts(run.id);
 		expect(kept.map((file) => [file.name, file.title]).sort()).toEqual([
 			["calm.png", "Calm screen"],

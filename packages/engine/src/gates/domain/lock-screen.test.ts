@@ -5,7 +5,6 @@ import {
 	NeedsApp,
 } from "./lock-screen";
 
-/** An open Gate of a run, on the step `step-<runId>`. */
 const open = (runId: string, lockScreen = false): LockScreenGate => ({
 	runId,
 	stepId: `step-${runId}`,
@@ -39,7 +38,6 @@ describe("lockScreenRefusal", () => {
 
 	test("refuses a Gate that is not open, or has an answer on its way, as closed", () => {
 		expect(lockScreenRefusal([plain], answer("marked"))).toBe("gate-closed");
-		// Another step of the same run is not this Gate.
 		expect(
 			lockScreenRefusal([marked], { ...answer("marked"), stepId: "other" }),
 		).toBe("gate-closed");

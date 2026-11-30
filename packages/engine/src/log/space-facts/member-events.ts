@@ -1,10 +1,6 @@
 import type { MemberChange } from "../../contract";
 import type { RunLog } from "../run-log";
 
-/**
- * Logs a change of a Space's Members in that Space's event log
- * (`MemberJoined`, `MemberRemoved`, `MemberRoleChanged`), with who made it.
- */
 export async function logMemberChange(
 	log: RunLog,
 	change: MemberChange,

@@ -25,8 +25,6 @@ import {
 	recordPullRequestScore,
 } from "./pull-request-scores";
 
-/** Pull request scores: GitHub's webhooks tell what became of a run's pull request. */
-
 const PR = "https://github.com/acme/app/pull/12";
 const MERGE_SHA = "0123456789abcdef0123456789abcdef01234567";
 
@@ -89,7 +87,6 @@ describe("pullRequestNews", () => {
 		expect(pullRequestNews(github("pull_request", closed()))).toEqual([
 			{ kind: "closed", url: PR },
 		]);
-		// Opened, or another event: no news.
 		expect(
 			pullRequestNews(
 				github("pull_request", { ...closed(), action: "opened" }),
@@ -124,7 +121,6 @@ describe("pullRequestNews", () => {
 		expect(
 			pullRequestNews(github("push", push("refs/heads/main", [message]))),
 		).toEqual([{ kind: "reverted-commit", sha: MERGE_SHA }]);
-		// A revert on another branch is not a revert of the merge.
 		expect(
 			pullRequestNews(github("push", push("refs/heads/fix", [message]))),
 		).toEqual([]);
@@ -147,14 +143,11 @@ let controller: AbortController;
 let engine: Engine;
 let space: SpaceEngine;
 let projectId: string;
-/** How far the engine's clock is ahead of the log's. */
 let ahead = 0;
 
 beforeEach(async () => {
 	ahead = 0;
 	sandbox = await createSandbox();
-	// The log stamps a score with the database's time: the engine's clock
-	// starts from it, so `ahead` is the only distance between the two.
 	const skew = await databaseClockAhead(sandbox.db);
 	controller = new AbortController();
 	engine = createEngine(
@@ -174,7 +167,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** Opens the pull request `{{pr}}`: `gh pr create` prints its address last. */
 const openerFlow: Flow = {
 	version: FLOW_VERSION,
 	inputs: [{ name: "pr", type: "text" }],
@@ -251,12 +243,10 @@ describe("a schedule that scores pull requests", () => {
 			merge_commit_sha: MERGE_SHA,
 		});
 		expect(await send("pull_request", merged)).toEqual({ kind: "accepted" });
-		// GitHub sends it again: nothing changes.
 		await send("pull_request", merged);
 
 		expect(await scoresOf(ours.id)).toEqual([["pr_merged", MERGE_SHA, null]]);
 		expect(await scoresOf(other.id)).toEqual([]);
-		// It started no run.
 		expect(await space.listRuns()).toHaveLength(2);
 	});
 

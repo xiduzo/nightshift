@@ -15,11 +15,6 @@ import {
 import { spaceEntriesContract } from "./space-entries.contract";
 import { yjsSpaceEntries } from "./yjs-space-entries";
 
-/**
- * The contract of `SpaceEntries`, on both adapters. The real adapter's
- * side runs on the Space documents over libsql in memory.
- */
-
 const SPACES = ["from", "to", "other"];
 
 spaceEntriesContract("in memory", async () => {

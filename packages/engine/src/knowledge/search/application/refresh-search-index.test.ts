@@ -2,8 +2,6 @@ import { describe, expect, spyOn, test } from "bun:test";
 import { inMemorySearchPorts } from "../adapters/out/in-memory-neighbours";
 import { refreshSearchIndex } from "./refresh-search-index";
 
-/** The use case refreshSearchIndex, on in-memory adapters. */
-
 function refreshPorts() {
 	const ports = inMemorySearchPorts();
 	const changed: [string, number][] = [];
@@ -70,7 +68,6 @@ describe("refreshSearchIndex", () => {
 			indexed: 1,
 			removed: 1,
 		});
-		// The same hash: not split again.
 		expect(t.sectionSplitter.paths).toEqual([]);
 		expect([...t.index.files("p1").keys()]).toEqual(["a.md"]);
 	});

@@ -1,9 +1,3 @@
-// A dotted line from a node to a node that reads it in a template or a
-// rule (`useDataLinks`). It is no edge of the flow: you cannot select,
-// focus or delete it, and it lies under the outcome edges. It leaves the
-// bottom of the node it reads and enters the top of the reader, wherever
-// the two are, as React Flow's floating edges do.
-
 import { Badge } from "@nightshift/ui/components/badge";
 import {
 	BaseEdge,
@@ -18,18 +12,15 @@ import {
 import { memo } from "react";
 
 export type DataEdgeData = {
-	/** What the reader reads of the node, each once: `data.tasks`. */
 	refs: string[];
 };
 
 export type DataCanvasEdge = Edge<DataEdgeData, "data">;
 
-/** Muted, so it never reads as an outcome or a status. */
 const STROKE = "color-mix(in oklch, var(--muted-foreground) 70%, transparent)";
 
 const ARROW_ID = "ns-data-arrow";
 
-/** The arrowhead of every dotted line. Render once inside the canvas. */
 export function DataMarker() {
 	return (
 		<svg className="absolute size-0" aria-hidden="true">
@@ -51,7 +42,6 @@ export function DataMarker() {
 	);
 }
 
-/** The middle of a node's top or bottom side, on the canvas. */
 function anchor(node: InternalNode, side: "top" | "bottom") {
 	const { x, y } = node.internals.positionAbsolute;
 	const width = node.measured.width ?? 0;
@@ -59,7 +49,6 @@ function anchor(node: InternalNode, side: "top" | "bottom") {
 	return { x: x + width / 2, y: side === "top" ? y : y + height };
 }
 
-/** `data.tasks`, or `data.tasks +2` when it reads more. */
 function refsText(refs: readonly string[]): string {
 	const [first] = refs;
 	return refs.length > 1 ? `${first} +${refs.length - 1}` : (first ?? "");

@@ -1,4 +1,3 @@
-/** A platform as people say it: `darwin` is macOS. */
 export function platformName(platform: string | null | undefined): string {
 	switch (platform) {
 		case "darwin":

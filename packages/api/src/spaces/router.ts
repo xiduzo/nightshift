@@ -18,9 +18,6 @@ import {
 	spaceListSchema,
 } from "./schemas";
 
-/** The Person's Spaces, and the one the session works in. */
-
-/** Space settings: the engine checks the role; this maps RoleRefusal and SpaceNotFound. */
 const spaceSettingsProcedure = protectedProcedure.use(async ({ next }) => {
 	try {
 		return await next();
@@ -37,7 +34,6 @@ const spaceSettingsProcedure = protectedProcedure.use(async ({ next }) => {
 });
 
 export const spaces = {
-	/** The personal Space first. `active` is the session's Space. */
 	list: protectedProcedure
 		.route({
 			summary:
@@ -50,7 +46,6 @@ export const spaces = {
 				personId: context.session.user.id,
 			}),
 		})),
-	/** Every later call works in this Space. */
 	switch: protectedProcedure
 		.route({
 			summary:
@@ -61,7 +56,6 @@ export const spaces = {
 		.handler(async ({ context, input }) => {
 			await context.access.setActiveSpace(input.spaceId);
 		}),
-	/** A new Space with the Person as its owner. Later calls work in it. */
 	create: protectedProcedure
 		.route({
 			summary: "Creates a Space with the Person as its owner, and works in it.",
@@ -69,7 +63,6 @@ export const spaces = {
 		.output(output(z.object({ id: z.string() })))
 		.input(z.object({ name: z.string().trim().min(1).max(60) }))
 		.handler(({ context, input }) => context.access.createSpace(input.name)),
-	/** Anonymous usage for every computer in this Space. Missing means on. */
 	setUsage: spaceSettingsProcedure
 		.route({
 			summary:
@@ -85,12 +78,6 @@ export const spaces = {
 
 const role = roleSchema;
 
-/**
- * The Members of the session's Space: who is in it with which role, and
- * who is invited. Each change needs its `member` permission; the
- * organization plugin checks the role again. A personal Space has one
- * Member and takes no invitations.
- */
 export const members = {
 	list: protectedProcedure
 		.route({
@@ -120,7 +107,6 @@ export const members = {
 				can: { invite, remove, changeRole },
 			};
 		}),
-	/** Invites an email with a role. The link to accept it carries the invitation's id. */
 	invite: permitted({ member: ["invite"] })
 		.route({ summary: "Invites an email to the Space with a role." })
 		.output(output(z.object({ id: z.string() })))
@@ -156,11 +142,6 @@ export const members = {
 		),
 };
 
-/**
- * Invitations, as the person who got the link sees them. `get` is public:
- * the id is the link's secret, and the page shows it before anyone signs
- * in. `accept` needs a session of the invited email.
- */
 export const invitations = {
 	get: publicProcedure
 		.route({
@@ -181,7 +162,6 @@ export const invitations = {
 			}
 			return found;
 		}),
-	/** Joins the invitation's Space and works in it from now on. */
 	accept: protectedProcedure
 		.route({
 			summary:

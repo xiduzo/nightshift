@@ -9,7 +9,6 @@ import {
 	unfinishedBlockers,
 } from "./items";
 
-/** An item that depends on the given ids; a dependency counts as not done. */
 function item(
 	id: string,
 	dependsOn: (string | { id: string; done: boolean })[] = [],
@@ -55,7 +54,6 @@ describe("blockersFirst", () => {
 	});
 
 	test("takes the first free item each time, like the script", () => {
-		// 1 waits on 3, 2 waits on 1. 3 is the only free item, then 1, then 2.
 		const result = ordered([item("1", ["3"]), item("2", ["1"]), item("3")]);
 		expect(ids(result)).toEqual(["3", "1", "2"]);
 	});
@@ -414,7 +412,6 @@ describe("normalizeList", () => {
 	test("normalized items order blockers first", () => {
 		const list = items([{ id: "b", dependsOn: ["a"] }, { id: "a" }]);
 		expect(ids(ordered(list))).toEqual(["a", "b"]);
-		// "a" is in the list and not done: "b" waits for it.
 		expect(nextItem(ordered(list), {})).toMatchObject({
 			kind: "item",
 			item: { id: "a" },

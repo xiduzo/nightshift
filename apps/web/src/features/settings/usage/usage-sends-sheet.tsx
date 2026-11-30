@@ -36,7 +36,6 @@ import { toast } from "sonner";
 import { toastFailure } from "@/shared/failure";
 import { usageMutations, usageQueries } from "../queries";
 
-/** Opens "What Night Shift sends". */
 export function UsageSendsButton({ onClick }: { onClick: () => void }) {
 	return (
 		<Button
@@ -51,7 +50,6 @@ export function UsageSendsButton({ onClick }: { onClick: () => void }) {
 	);
 }
 
-/** The events that can be sent, what is waiting, and the last batch, as JSON. */
 export function UsageSendsSheet({
 	open,
 	onOpenChange,

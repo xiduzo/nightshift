@@ -20,7 +20,6 @@ describe("cron times", () => {
 			),
 		).toBe(utc(2026, 9, 30, 21));
 	});
-	// The clock changes follow Vixie cron (croner 11).
 	test("a time in the skipped spring hour runs at the start of the next hour", () => {
 		expect(
 			nextCronTimes("30 2 * * *", utc(2027, 2, 27, 12), 2, "Europe/Amsterdam"),

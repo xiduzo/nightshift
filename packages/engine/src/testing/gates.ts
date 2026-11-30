@@ -4,13 +4,6 @@ import type { GateUseCases } from "../engine";
 import { wireGates } from "../gates";
 import type { AnsweredGate, OpenGate } from "../read";
 
-/**
- * The Needs-you inbox of the engine (`Engine.gates.inbox` and
- * `answeredInbox`) over a test's database, with the Gates the test gives
- * per Space: what a door test reads without a whole engine. The Spaces of
- * a Person and their roles come from the database, as on a Replica. It
- * answers no Gate: a test gives `answer` itself.
- */
 export function testInbox(deps: {
 	db: Database;
 	open(spaceId: string): Promise<OpenGate[]>;

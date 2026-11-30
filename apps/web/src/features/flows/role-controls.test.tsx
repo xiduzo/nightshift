@@ -1,7 +1,3 @@
-// The controls that a role may not use are disabled: each is rendered for a
-// Viewer and for a Member of the active Space, with the data in the cache.
-// No request leaves the test: every fetch waits for ever.
-
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import {
 	type Flow,
@@ -138,7 +134,6 @@ function Schedules() {
 
 type Role = "owner" | "admin" | "member" | "viewer";
 
-/** The data each control needs to show, and the role of the person. */
 function cacheFor(role: Role) {
 	const client = new QueryClient({
 		defaultOptions: {
@@ -169,7 +164,6 @@ function cacheFor(role: Role) {
 
 const settle = () => act(() => new Promise((done) => setTimeout(done, 50)));
 
-/** Renders it, opens the menu of `menu`, and reads whether each control is disabled. */
 async function disabled(
 	role: Role,
 	element: ReactNode,

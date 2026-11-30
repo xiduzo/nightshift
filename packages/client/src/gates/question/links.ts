@@ -1,25 +1,15 @@
-/**
- * The links in a Gate's question, so the inbox can show them beside the
- * context: a pull request, a ticket, a page to check before answering.
- */
 export type GateLink = {
 	url: string;
-	/** What the flow called it ("Draft pull request"), or a name from the URL. */
 	label: string;
-	/** Short form: "#7515", "APP-12908", "example.com". */
 	short: string;
-	/** Where it lives: "acme/app", "github.com". */
 	where: string;
 	kind: "pull" | "issue" | "ticket" | "web";
 };
 
 const URL_PATTERN = /https?:\/\/[^\s<>()"'`\]]+/g;
-/** A line that holds only a link: `Draft pull request: https://…`, `- https://…`. */
 const LINK_LINE = /^\s*(?:[-*]\s*)?(?:([^\n:]{1,48}):\s*)?(https?:\/\/\S+)\s*$/;
-/** A Jira-style key in a path: `/browse/APP-12908`. */
 const TICKET_PATH = /\/browse\/([A-Z][A-Z0-9]+-\d+)/;
 
-/** Sentence punctuation after a URL is not part of it. */
 function trimUrl(raw: string): string {
 	return raw.replace(/[.,;:!?)]+$/, "");
 }
@@ -64,24 +54,14 @@ export function describeLink(url: string, label: string | null): GateLink {
 	};
 }
 
-/** A line that only names what comes below it: `Draft pull requests:`. */
 const LABEL_ABOVE = /^\s*[^\n:]{1,48}:\s*$/;
 
-/**
- * Takes out the `Label:` line right above a link line, blank lines
- * between allowed: with its links listed apart, it names nothing.
- */
 function dropLabelAbove(kept: string[]): void {
 	let index = kept.length - 1;
 	while (index >= 0 && kept[index]?.trim() === "") index--;
 	if (index >= 0 && LABEL_ABOVE.test(kept[index] ?? "")) kept.splice(index, 1);
 }
 
-/**
- * The links in a question, in order, once each, and the question without the
- * lines that held only a link. A link inside a sentence stays in the text and
- * is listed too.
- */
 export function extractGateLinks(question: string): {
 	links: GateLink[];
 	question: string;
@@ -90,7 +70,6 @@ export function extractGateLinks(question: string): {
 	const kept: string[] = [];
 	let fenced = false;
 	for (const line of question.split("\n")) {
-		// Code keeps its text: a URL in a diff is not a link to check.
 		if (line.trimStart().startsWith("```")) fenced = !fenced;
 		if (fenced || line.trimStart().startsWith("```")) {
 			kept.push(line);

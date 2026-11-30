@@ -26,7 +26,6 @@ import type {
 import { reachDevice } from "./application/reach-device";
 import { NO_STARTER_RELAY, UNREACHABLE } from "./domain/no-relay";
 
-/** What the composition gives placement. */
 export type PlacementDeps = {
 	here: ThisComputer;
 	db: Database;
@@ -38,16 +37,10 @@ export type PlacementDeps = {
 	flows: PeerContext["flows"];
 	copies: DeviceCopies;
 	mayUseOffers: SpacePeople["mayUseOffers"];
-	/** How steps reach other Devices. Null: every run runs on this computer. */
 	work: WorkRelay | null;
-	/** The Hosts this computer links to. Null: none. */
 	relay: Pick<HostRelay, "devices"> | null;
 };
 
-/**
- * The wiring of placement: which Device a step runs on, and which of a
- * Person's Devices a run may use.
- */
 export function wirePlacement(deps: PlacementDeps): Peers["placement"] {
 	const { db, documents, hostSpaces, profiles, registry } = deps;
 	const work = deps.work ?? UNREACHABLE;

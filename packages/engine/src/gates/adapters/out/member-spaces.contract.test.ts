@@ -6,11 +6,6 @@ import { authMemberSpaces } from "./auth-member-spaces";
 import { inMemoryMemberSpaces } from "./in-memory-member-spaces";
 import { memberSpacesContract } from "./member-spaces.contract";
 
-/**
- * The contract of `MemberSpaces`, on both adapters. The real side runs on
- * libsql in memory: a migrated database with two Spaces.
- */
-
 memberSpacesContract("in memory", async () => {
 	const spaces = inMemoryMemberSpaces();
 	spaces.space("space-platform", "Platform");

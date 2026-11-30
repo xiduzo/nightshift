@@ -51,13 +51,6 @@ const STATUS: Record<
 	},
 };
 
-/**
- * The files a run changed, as a native grouped list: the run's title,
- * how many files and lines, and each file with its lines added and
- * removed. When more than one step changed files, they show per step, in
- * the order the steps started. No diffs: those open on the desktop. It
- * reads what the run screen follows already (`usePhoneLiveRun`).
- */
 export function ChangesScreen({ runId }: { runId: string }) {
 	const runQueries = useHostQueries(createRunQueries);
 	const queryClient = useQueryClient();
@@ -166,7 +159,6 @@ export function ChangesScreen({ runId }: { runId: string }) {
 	);
 }
 
-/** What shows under the files of a step: files left out, and steps that ran at the same time. */
 function stepNotes(group: StepChangedFiles): string | undefined {
 	const notes = [
 		group.omitted === 1
@@ -181,7 +173,6 @@ function stepNotes(group: StepChangedFiles): string | undefined {
 	return notes.length > 0 ? notes.join(" ") : undefined;
 }
 
-/** The files of one step: under its name and line counts when `title` is given. */
 function StepFiles({
 	title,
 	group,
@@ -201,7 +192,6 @@ function StepFiles({
 	);
 }
 
-/** One file: its name, its folder, and "+12 −3". */
 function FileRow({ file, color }: { file: ChangedFile; color: string }) {
 	const { icon, word } = STATUS[file.status];
 	const slash = file.path.lastIndexOf("/");

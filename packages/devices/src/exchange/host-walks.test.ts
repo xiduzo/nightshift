@@ -21,13 +21,6 @@ import type { PeerEngine } from "../wire-peers-engine";
 import { serveWork } from "../work";
 import { createDeviceExchange, type DeviceExchange } from "./device-exchange";
 
-/**
- * The Host walks the runs a Device starts (ADR 1, decision 9), in one
- * process: B starts a run in A's Space, A walks it, and its unplaced
- * steps run on B over an in-memory work relay. B gets the run, and the
- * kept values A's walk saved, by its exchange.
- */
-
 let a: Sandbox;
 let b: Sandbox;
 let paired: PairedReplicas;
@@ -35,7 +28,6 @@ let exchange: DeviceExchange;
 let projectId: string;
 let stop: () => Promise<void>;
 
-/** One command that counts its runs in a kept variable. */
 const countFlow = {
 	version: FLOW_VERSION,
 	inputs: [],
@@ -128,11 +120,6 @@ afterEach(async () => {
 	await Promise.all([a.cleanup(), b.cleanup()]);
 });
 
-/**
- * B's view of A's Space for A's owner. B has their Membership of the
- * Space, so its engine lets them act there. (A real Device acts as its own
- * Person, whose Membership the link brings: `links/host-spaces.ts`.)
- */
 async function ownerOnB() {
 	await joinSpace(b.db, a.spaceId, paired.personId, "owner");
 	return paired.device.space(a.spaceId, {
@@ -167,7 +154,6 @@ async function keptOn(sandbox: Sandbox) {
 
 describe("the Host walks a run a Device starts", () => {
 	test("B starts a flow it saved a moment ago: A starts it once its copy has that flow", async () => {
-		// B saves it while its documents do not reach A.
 		paired.memory.down();
 		await seedFlows(paired.device.space(a.spaceId, NIGHT_SHIFT), projectId, {
 			fresh: countFlow,
@@ -179,7 +165,6 @@ describe("the Host walks a run a Device starts", () => {
 				started = true;
 			});
 		await Bun.sleep(300);
-		// A's copy of the flows lacks B's save: the start waits for it.
 		expect(started).toBe(false);
 		paired.memory.up();
 		const run = await starting;
@@ -204,17 +189,14 @@ describe("the Host walks a run a Device starts", () => {
 		expect(detail.steps.map((s) => [s.nodeId, s.device?.id])).toEqual([
 			["count", b.deviceId],
 		]);
-		// The command ran in B's copy of the project.
 		expect(String(detail.steps[0]?.outputs.log_tail).trim()).toBe(
 			started.worktreePath,
 		);
-		// Every event is A's: B walked nothing.
 		const walkers = (
 			await b.db.select().from(event).where(eq(event.runId, started.id))
 		).map((e) => e.walkerId);
 		expect(new Set(walkers)).toEqual(new Set([a.deviceId]));
 
-		// The kept value A's walk saved is B's too, for a run B walks itself.
 		expect(await keptOn(a)).toEqual([["runs", "1"]]);
 		await waitFor(async () => (await keptOn(b)).length > 0, {
 			label: "the kept value on B",
@@ -223,12 +205,10 @@ describe("the Host walks a run a Device starts", () => {
 	});
 
 	test("B names the Person who started a run on the Host, from the Members of the Space", async () => {
-		// The Host's Person, as the Space document B keeps a copy of names them.
 		const mirror = await paired.documents.open(a.spaceId);
 		await mirror.change(() =>
 			mirror.members.set(paired.personId, { name: "Ada", role: "owner" }),
 		);
-		// B has no account of the Host's Person: only the Space's Members name them.
 		expect(
 			await b.db.select().from(user).where(eq(user.id, paired.personId)),
 		).toEqual([]);
@@ -269,7 +249,6 @@ describe("the Host walks a run a Device starts", () => {
 		expect(tested.test).toEqual({ pinned: ["count"], skipped: [] });
 		await untilStatus(paired.device, tested.id, "finished");
 		const [step] = (await space.getRun(tested.id)).steps;
-		// The output of the first run, on no Device: nothing ran.
 		expect(step).toMatchObject({
 			nodeId: "count",
 			test: "pinned",
@@ -277,7 +256,6 @@ describe("the Host walks a run a Device starts", () => {
 			pinnedFrom: { runId: first.id, stepId: source?.id },
 		});
 		expect(step?.outputs.log_tail).toBe(source?.outputs.log_tail);
-		// Its `set` wrote no kept value.
 		expect(await keptOn(a)).toEqual([["runs", "1"]]);
 	});
 
@@ -296,7 +274,6 @@ describe("the Host walks a run a Device starts", () => {
 	});
 
 	test("a value kept here later than the step ended stays", async () => {
-		// B saved a value later than A's step will end, as a run it walked would.
 		await b.db.insert(keptVariable).values({
 			spaceId: a.spaceId,
 			projectId,

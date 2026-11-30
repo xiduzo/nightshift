@@ -8,12 +8,6 @@ import { flowStoreContract } from "./flow-store.contract";
 import { inMemoryFlowStore } from "./in-memory-flow-store";
 import { yjsFlowStore } from "./yjs-flow-store";
 
-/**
- * The contract of `FlowStore`, on both adapters. The real side runs on
- * libsql in memory: the synced flow documents of a migrated database with
- * two project rows.
- */
-
 flowStoreContract("in memory", async () => {
 	const store = inMemoryFlowStore();
 	store.seed("project-1");

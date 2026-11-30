@@ -5,7 +5,6 @@ import { type OfferDocument, unpublishOffer } from "../domain/offers";
 export type RetractOfferInput = {
 	spaceId: string;
 	deviceId: string;
-	/** The profile's id. */
 	profile: string;
 	by: string | null;
 };
@@ -17,17 +16,10 @@ export type RetractOfferPorts = {
 	deviceId: string;
 	relay?: Pick<HostRelay, "withdrawOffer">;
 	logWithdrawn(input: RetractOfferInput): Promise<void>;
-	/** Stops the runs walked here whose running step is a session under the Offer. */
 	stopUnder(offer: OfferRef): Promise<void>;
 	unreachable(): never;
 };
 
-/**
- * Takes an Offer off the Space's document, logs it, and stops the runs
- * walked here whose running step is a session under it. A Space a Host
- * keeps: through that Host, and the runs walked here stop also when it
- * cannot be reached. Nothing to withdraw is no error.
- */
 export const retractOffer =
 	(ports: RetractOfferPorts) =>
 	async (input: RetractOfferInput): Promise<void> => {
@@ -41,8 +33,6 @@ export const retractOffer =
 			try {
 				await ports.relay.withdrawOffer({ spaceId, profile });
 			} finally {
-				// The runs this computer walks stop their steps under it too,
-				// also when the Host cannot be reached.
 				await ports.stopUnder(stop);
 			}
 			return;

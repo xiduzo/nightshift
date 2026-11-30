@@ -2,21 +2,6 @@ import { z } from "zod";
 import { isRecord } from "../../json";
 import type { JsonValue } from "../base";
 
-/**
- * An Ask (ADR 10): a Value made by a person. The form comes from the
- * node's output schema, so the web, the phone, the engine and the checks
- * all read the schema the same way here. This file holds no schema
- * validator: the phone runs no code that compiles one. The engine holds
- * the answer to the full schema; `formDataProblem` checks the subset that
- * a form can fill in.
- */
-
-/**
- * What a field of the form is: a string is `text`, an `enum` a `choice`,
- * an array of `enum` (`items.enum`) a `choices`, a boolean a `switch`, a
- * number or an integer a `number`. Any other field is `other`: the phone
- * then opens the form on the web.
- */
 export type AskFieldKind =
 	| "text"
 	| "choice"
@@ -25,34 +10,23 @@ export type AskFieldKind =
 	| "number"
 	| "other";
 
-/** One field of an Ask's form, as the schema gives it. */
 export type AskField = {
 	name: string;
-	/** The schema's `title`, else the name. */
 	label: string;
-	/** The schema's `description`: the hint under the field. */
 	hint?: string;
 	kind: AskFieldKind;
 	required: boolean;
-	/** A `choice` or `choices`: the values of the `enum`. */
 	options: string[];
-	/** A `number` that must be whole (`type: "integer"`). */
 	integer: boolean;
 };
 
-/** A file or a link an Ask shows, as the form keeps it. */
 export type AskAttachment = {
-	/** What the person sees: the author's label, else the file name or the link. */
 	label: string;
-	/** A file the run keeps: the artifact's id. */
 	artifactId?: string;
-	/** A file's media type: `image/png` shows inline. */
 	mediaType?: string;
-	/** A link that opens in the browser. */
 	url?: string;
 };
 
-/** One choice of an Ask that the run gave: its name is the value the answer holds. */
 export type AskChoice = {
 	name: string;
 	label: string;
@@ -60,20 +34,11 @@ export type AskChoice = {
 	attachments?: AskAttachment[];
 };
 
-/**
- * The form of an Ask, as the Gate opens with it (`GateOpened.form`): the
- * schema the answer must match (the node's output, with the run's choices
- * as the `enum` of their field), the choices with their labels, the Ask's
- * attachments, the data the form starts with, and the data the deadline
- * takes.
- */
 export type AskForm = {
 	schema: { [key: string]: JsonValue };
 	choices?: { field: string; items: AskChoice[] };
 	attachments?: AskAttachment[];
-	/** The data the form starts with: the best answer of the models of a cascade. */
 	prefill?: JsonValue;
-	/** The data the deadline takes. Unset: the deadline ends the step `fail`. */
 	default?: JsonValue;
 };
 
@@ -91,7 +56,6 @@ const askChoiceSchema = z.object({
 	attachments: z.array(askAttachmentSchema).optional(),
 });
 
-/** An Ask's form on the wire and in the checkpoint. */
 export const askFormSchema: z.ZodType<AskForm> = z.object({
 	schema: z.record(z.string(), z.json()),
 	choices: z
@@ -102,13 +66,8 @@ export const askFormSchema: z.ZodType<AskForm> = z.object({
 	default: z.json().optional(),
 }) as z.ZodType<AskForm>;
 
-/** The one choice of an Ask's Gate: the answer is the form's data, not an option. */
 export const ASK_ANSWER = "answer";
 
-/**
- * A file of the run's copy of the project (`path`) or a link (`url`) that
- * an Ask, or one of its choices, shows. Both may hold templates.
- */
 export interface AttachmentSource {
 	path?: string;
 	url?: string;
@@ -121,10 +80,6 @@ export const attachmentSourceSchema: z.ZodType<AttachmentSource> = z.object({
 	label: z.string().trim().min(1).max(80).optional(),
 });
 
-/**
- * One item of the list that `choices.from` renders: the name the answer
- * holds, the label the person reads, and what helps them choose.
- */
 export const choiceItemSchema = z.object({
 	name: z.string().trim().min(1).max(200),
 	label: z.string().trim().min(1).max(200),
@@ -135,7 +90,6 @@ export type ChoiceItem = z.infer<typeof choiceItemSchema>;
 
 type Schema = { [key: string]: unknown };
 
-/** The `properties` of an object schema, or none. */
 function propertiesOf(schema: Schema): [string, Schema][] {
 	const properties = schema.properties;
 	if (!isRecord(properties)) return [];
@@ -144,7 +98,6 @@ function propertiesOf(schema: Schema): [string, Schema][] {
 	);
 }
 
-/** The schema's one `type`: `["string", "null"]` reads as `string`. */
 function typeOf(field: Schema): string | null {
 	const { type } = field;
 	if (typeof type === "string") return type;
@@ -155,7 +108,6 @@ function typeOf(field: Schema): string | null {
 	return null;
 }
 
-/** The values of an `enum` of strings, or null. */
 function enumOf(field: Schema): string[] | null {
 	const values = field.enum;
 	if (!Array.isArray(values) || values.length === 0) return null;
@@ -164,7 +116,6 @@ function enumOf(field: Schema): string[] | null {
 		: null;
 }
 
-/** What a field of the schema is in the form. */
 function kindOf(field: Schema): AskFieldKind {
 	const type = typeOf(field);
 	if (enumOf(field) !== null && (type === "string" || type === null)) {
@@ -187,7 +138,6 @@ function kindOf(field: Schema): AskFieldKind {
 	}
 }
 
-/** The fields of an Ask's form, in the order of the schema's `properties`. */
 export function askFields(schema: Schema): AskField[] {
 	const required = new Set(
 		Array.isArray(schema.required)
@@ -221,20 +171,11 @@ export function askFields(schema: Schema): AskField[] {
 	});
 }
 
-/**
- * Whether the phone can fill in the form itself: at least one field, and
- * every field text, a choice, a choice of several, a switch or a number.
- */
 export function isSimpleForm(schema: Schema): boolean {
 	const fields = askFields(schema);
 	return fields.length > 0 && fields.every((field) => field.kind !== "other");
 }
 
-/**
- * The schema with the run's choices as the `enum` of `field`: a string
- * field becomes a choice, an array of strings a choice of several. Every
- * other field stays.
- */
 export function withChoices(
 	schema: { [key: string]: JsonValue },
 	field: string,
@@ -261,10 +202,6 @@ export function withChoices(
 	};
 }
 
-/**
- * Why a field of the schema cannot hold the run's choices, or null: it
- * must exist, and be a string or an array of strings.
- */
 export function choicesFieldProblem(
 	schema: Schema,
 	field: string,
@@ -283,7 +220,6 @@ export function choicesFieldProblem(
 	return "type";
 }
 
-/** Why one value does not fit a field, or null. */
 function fieldProblem(field: AskField, value: unknown): string | null {
 	switch (field.kind) {
 		case "text":
@@ -314,12 +250,6 @@ function fieldProblem(field: AskField, value: unknown): string | null {
 	}
 }
 
-/**
- * Why `data` does not fit the form, or null: it is an object, it has
- * every required field, and each field it has fits its kind. The engine
- * holds the answer to the full schema; this is what a form and the
- * checks of a `default` can tell.
- */
 export function formDataProblem(schema: Schema, data: unknown): string | null {
 	if (!isRecord(data)) return "The answer must be an object.";
 	for (const field of askFields(schema)) {

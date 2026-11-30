@@ -5,12 +5,6 @@ import type { StepSummary } from "@/shared/api";
 
 import { runQueries } from "../queries";
 
-/**
- * The step a person opened, with what the run's summary of it leaves out:
- * the prompt of each session and the element of each item (`runs.step`).
- * Until that loads, the summary as it is. A session or an item the read
- * does not have yet (a resume, the next item) reads the step again.
- */
 export function useOpenedStep(runId: string, step: StepSummary): StepSummary {
 	const wanted = step.sessions.length > 0 || step.items.length > 0;
 	const detail = useQuery({
@@ -23,7 +17,6 @@ export function useOpenedStep(runId: string, step: StepSummary): StepSummary {
 		data !== undefined &&
 		(step.sessions.some((s) => !data.sessions.some((d) => d.id === s.id)) ||
 			step.items.some((i) => !data.items.some((d) => d.id === i.id)));
-	// Once per new session or item: a read that still lacks it does not loop.
 	const lacking = missing
 		? `${step.sessions.length}:${step.items.length}`
 		: null;

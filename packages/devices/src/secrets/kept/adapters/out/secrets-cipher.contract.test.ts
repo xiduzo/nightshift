@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { secretsCipherContract } from "./secrets-cipher.contract";
 import { webcryptoSecretsCipher } from "./webcrypto-secrets-cipher";
 
-/** The contract of `SecretsCipher`. No use case reads the port, so it has no twin. */
-
 secretsCipherContract("over WebCrypto", async () => ({
 	secretsCipher: webcryptoSecretsCipher(
 		"a-secrets-key-for-these-tests-0123456789",

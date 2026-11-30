@@ -8,15 +8,9 @@ import {
 } from "../adapters/out/in-memory-neighbours";
 import { readSevereTurn } from "./read-severe-turn";
 
-/*
- * Whether a run's end turned its flow severe, read from a Space: the
- * flow's own real runs, through the same watch as the dashboard.
- */
-
 const NOW = 1_800_000_000_000;
 const HOUR = 3_600_000;
 
-/** A run of `night` in project p1, `hoursAgo` hours ago. */
 function aRun(
 	id: string,
 	hoursAgo: number,
@@ -62,7 +56,6 @@ function aRun(
 	};
 }
 
-/** The use case over a Space that has these runs, each also as a detail. */
 function spaceOf(runs: RunSummary[]) {
 	const ports = inMemoryDashboardPorts();
 	ports.setRuns(
@@ -72,7 +65,6 @@ function spaceOf(runs: RunSummary[]) {
 	return readSevereTurn(ports);
 }
 
-/** Whether the end of `runId` turned its flow severe, as Night Shift's notifier asks. */
 const flowTurnedSevere = (
 	read: ReturnType<typeof spaceOf>,
 	runId: string,
@@ -87,7 +79,6 @@ describe("a flow that turns severe", () => {
 		aRun("r2", 2, failed),
 		aRun("r3", 3),
 		aRun("r4", 4),
-		// Another flow's failure is not this flow's.
 		aRun("o1", 5, { ...failed, flowName: "other" }),
 	];
 

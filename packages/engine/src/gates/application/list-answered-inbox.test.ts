@@ -5,7 +5,6 @@ import { inMemoryGatePorts } from "../adapters/out/in-memory-neighbours";
 import { INBOX_KEEP_MS } from "../domain/inbox-order";
 import { listAnsweredInbox } from "./list-answered-inbox";
 
-/** An answered Gate of a run, closed at `closedAt`. */
 const answered = (spaceId: string, runId: string, closedAt: number) =>
 	({ spaceId, runId, stepId: "s", closedAt }) as AnsweredGate;
 

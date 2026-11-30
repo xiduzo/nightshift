@@ -3,14 +3,6 @@ import { isRecord } from "@nightshift/flows";
 import { XMLBuilder, XMLParser, XMLValidator } from "fast-xml-parser";
 import { ConvertProblem } from "./problem";
 
-/**
- * XML with fast-xml-parser. An element becomes a record, an attribute a
- * key `@name`, the text of an element with attributes `#text`, and an
- * element that repeats a list. Every value stays text: "007" is not 7.
- * Writing takes the same shape back. The parser's own limits on entities
- * hold, so an entity cannot grow the value without end.
- */
-
 const SHAPE = {
 	ignoreAttributes: false,
 	attributeNamePrefix: "@",

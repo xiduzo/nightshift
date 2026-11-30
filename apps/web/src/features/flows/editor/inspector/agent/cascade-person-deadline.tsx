@@ -5,19 +5,16 @@ import {
 } from "@nightshift/ui/components/native-select";
 import { Field, NumberField } from "../form";
 
-/** The choices of the person tier of an Agent or a Subflow. */
 const RETRY_CHOICES = [
 	{ name: "try-again", label: "Try again" },
 	{ name: "stop", label: "Stop" },
 ] as const;
 
-/** What the deadline of a Value's person tier takes: the best answer, or a fail. */
 const ASK_CHOICES = [
 	{ name: "accept", label: "Take the best answer" },
 	{ name: "fail", label: "Fail the step" },
 ] as const;
 
-/** When the person tier stops waiting, and what it chooses then. */
 export function PersonDeadline<N extends CascadeNode>({
 	id,
 	node,

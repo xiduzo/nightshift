@@ -1,14 +1,7 @@
-/**
- * Sections inside Sections. A Section lists the nodes it holds itself and
- * the Sections inside it (`FlowSection.sections`). A node is in the lowest
- * Section that holds it, and only there. These helpers read the nesting;
- * they never loop, also when a file lists a Section inside itself.
- */
 import type { Flow, FlowSection } from "../flow";
 
 type Sections = Pick<Flow, "sections">;
 
-/** The Section with this id, if the flow has one. */
 export function findSection(
 	flow: Sections,
 	id: string,
@@ -16,7 +9,6 @@ export function findSection(
 	return (flow.sections ?? []).find((section) => section.id === id);
 }
 
-/** The Section that holds the Section `id` directly: the first that lists it. */
 export function parentSection(
 	flow: Sections,
 	id: string,
@@ -26,19 +18,16 @@ export function parentSection(
 	);
 }
 
-/** The Sections that no other Section holds, in file order. */
 export function topSections(flow: Sections): FlowSection[] {
 	const held = new Set<string>();
 	for (const section of flow.sections ?? []) {
 		for (const id of section.sections ?? []) {
-			// A Section that lists itself has no parent.
 			if (id !== section.id) held.add(id);
 		}
 	}
 	return (flow.sections ?? []).filter((section) => !held.has(section.id));
 }
 
-/** The Sections directly inside `section`, in its order. Unknown ids are left out. */
 export function childSections(
 	flow: Sections,
 	section: FlowSection,
@@ -49,7 +38,6 @@ export function childSections(
 	});
 }
 
-/** Every Section inside `section`, at any depth, outer ones first. */
 export function sectionsWithin(
 	flow: Sections,
 	section: FlowSection,
@@ -68,11 +56,6 @@ export function sectionsWithin(
 	return found;
 }
 
-/**
- * Every node in `section`: its own, and those of the Sections inside it.
- * In the order of the nodes in the flow when `flow` has nodes, else in
- * the order found.
- */
 export function nodesWithin(
 	flow: Pick<Flow, "sections"> & Partial<Pick<Flow, "nodes">>,
 	section: FlowSection,
@@ -85,10 +68,6 @@ export function nodesWithin(
 	return flow.nodes.map((node) => node.id).filter((id) => ids.has(id));
 }
 
-/**
- * The Sections around the Section `id`, outermost first, ending with the
- * Section itself. Empty when the flow has no such Section.
- */
 export function sectionPath(flow: Sections, id: string): FlowSection[] {
 	const path: FlowSection[] = [];
 	const seen = new Set<string>();
@@ -103,14 +82,6 @@ export function sectionPath(flow: Sections, id: string): FlowSection[] {
 	return path;
 }
 
-/**
- * What one level of the nesting shows: the whole flow (`id` null) or the
- * inside of the Section `id`. Its nodes are every node at that level and
- * below, its edges those between them. Its `sections` are the Sections
- * directly at that level, each with every node inside it as its own and
- * no `sections`: one box each. Its start stays the flow's start. A
- * Section the flow does not have shows the whole flow.
- */
 export function sectionLevel(flow: Flow, id: string | null): Flow {
 	const open = id === null ? undefined : findSection(flow, id);
 	const flat = (section: FlowSection): FlowSection => {

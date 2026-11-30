@@ -1,12 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { translateSdkStream } from "@tanstack/ai-claude-code";
 
-/**
- * The patch of `@tanstack/ai-claude-code` (`patches/` in the repository):
- * a tool call whose streamed arguments are not valid JSON must not end the
- * session. Claude Code refuses the call with an error result, and the
- * model calls again. Remove this test with the patch.
- */
 describe("a tool call with arguments that are not valid JSON", () => {
 	test("is passed on with its raw text, and the stream goes on", async () => {
 		const raw = '{"outcome": "tested", "summary": "a "quoted" word"}';

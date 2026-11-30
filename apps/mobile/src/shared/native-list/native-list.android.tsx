@@ -60,14 +60,6 @@ import type {
 	NativeToggleRowProps,
 } from "./types";
 
-/**
- * Android: the same page in Jetpack Compose, Material 3. A section is a
- * small head, then its rows as ListItems in one rounded Card split by
- * dividers (the grouped look of Android 16 Settings). Pull to refresh is
- * Material's own. Swipe actions of iOS are a long-press menu here.
- * iOS has the default file (`native-list.tsx`), with the same names.
- */
-
 function LeadingIcon({ icon, color }: { icon: NativeIcon; color?: string }) {
 	return (
 		<RNHostView matchContents>
@@ -460,11 +452,6 @@ export function NativeCustomRow({ children }: NativeCustomRowProps) {
 	);
 }
 
-/**
- * The field's text as native state that follows `value`: what the person
- * types goes out through `onChange`, a new value from the screen (a
- * scanned address, a cleared code) goes into the field.
- */
 function useFieldText(value: string, onChange: (value: string) => void) {
 	const text = useNativeState(value);
 	const last = useRef(value);
@@ -482,7 +469,6 @@ function useFieldText(value: string, onChange: (value: string) => void) {
 	};
 }
 
-/** The keyboard and the autofill hint of each kind of field. */
 const FIELD_INPUT = {
 	url: { keyboard: "uri", content: undefined },
 	email: { keyboard: "email", content: "email" },
@@ -496,11 +482,6 @@ const FIELD_INPUT = {
 
 const CLEAR = "#00000000";
 
-/**
- * A Material 3 TextField without its own fill or line: the card is the
- * container and the dividers split the fields. The label floats above
- * the text. Autofill offers the saved email and password.
- */
 export function NativeTextFieldRow({
 	label,
 	value,

@@ -2,24 +2,16 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { Sessions } from "../../application/ports";
 import type { SessionOf } from "../../domain/local-token";
 
-/** One adapter of `Sessions` to test, with a Person who has no session yet. */
 export type SessionsUnderTest<S> = {
 	sessions: Sessions<S>;
 	personId: string;
-	/** The Person a session belongs to. */
 	personOf(session: S): string;
-	/** The adapter's time now (ms). */
 	now(): number;
 	close(): Promise<void>;
 };
 
-/** A year (ms): later than any new session lives. */
 const YEAR = 365 * 24 * 60 * 60 * 1000;
 
-/**
- * What every adapter of `Sessions` does. `sessions.contract.test.ts` runs
- * it on the in-memory adapter and on the real one.
- */
 export function sessionsContract<S extends SessionOf>(
 	name: string,
 	make: () => Promise<SessionsUnderTest<S>>,

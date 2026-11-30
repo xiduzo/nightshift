@@ -16,12 +16,6 @@ import { createLiveCache } from "./cache";
 import type { Schedule } from "./run-buffer";
 import type { ShownNotifications } from "./shown";
 
-/**
- * Scale of one burst of run updates. Many events in one moment read the
- * open lists once. A run that is not on screen is not read again. A long
- * list refetches each page it already holds, not the square of them.
- */
-
 function handSchedule() {
 	const waiting: { run: () => void; ms: number }[] = [];
 	const schedule: Schedule = (run, ms) => {

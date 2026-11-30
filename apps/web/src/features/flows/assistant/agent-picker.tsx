@@ -1,11 +1,3 @@
-/**
- * Which agent answers, as two menus in the row under a Prompt Input (the
- * AI Elements Model Selector): one for the agent (a profile, or a model
- * of a harness), one for the effort. Its owner keeps the choice: a quick
- * run, the Settings page of one of Night Shift's own agents, or a place
- * that asks one of them (`useBuiltinPick`). There the menu starts on the
- * agent's default from Settings, and a pick holds for that place only.
- */
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -45,48 +37,33 @@ import { EffortMenu } from "./effort-menu";
 import { HarnessModels, OtherModelDialog } from "./harness-models";
 import { ProfileGroup } from "./profile-group";
 
-/** Who keeps the choice. */
 type ChoiceStore = {
-	/**
-	 * The default from Settings, first in the agent menu. Unset: the
-	 * profile for help is the first item, or none for a run.
-	 */
 	fallback?: DefaultAnswer;
 	choice: AgentChoice;
 	onChoiceChange: (choice: AgentChoice) => void;
 };
 
-/** Models that give one answer, in the same list as the agents: Settings offers both for one choice. */
 export type ModelOptions = {
-	/** The group's label. */
 	label?: string;
 	options: readonly {
 		value: string;
 		label: string;
-		/** Short, on the right: its state or its model. */
 		hint?: string;
-		/** One line under the name: what it is. */
 		about?: string;
-		/** The heading it sits under. */
 		group?: string;
 	}[];
-	/** The model that answers. Undefined: an agent answers. */
 	value: string | undefined;
 	onPick: (value: string | undefined) => void;
-	/** Opens a way to name a model the list does not hold. Without it, the list is all. */
 	onOther?: () => void;
 };
 
 export type AgentMenusProps = {
 	purpose: AgentPurpose;
 	models?: ModelOptions;
-	/** False: only models can answer. */
 	agents?: boolean;
-	/** False: no effort menu, for a choice that keeps no effort. */
 	effort?: boolean;
 } & ChoiceStore;
 
-/** The agent's two menus, for the `block-end` row of a Prompt Input. */
 export function AgentMenus({
 	purpose,
 	choice,

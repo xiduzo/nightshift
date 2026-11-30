@@ -5,8 +5,6 @@ import { NIGHT_SHIFT, noteId } from "../../../contract";
 import { inMemoryKeptPorts } from "../adapters/out/in-memory-neighbours";
 import { retireNote } from "./retire-note";
 
-/** The use case retireNote, on in-memory adapters. */
-
 const KEPT = "learnings/accepted/flows/nightly/told-ada.md";
 const RETIRED = "learnings/retired/flows/nightly/told-ada.md";
 const HEAD = "# Learnings people told\n\n";

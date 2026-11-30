@@ -7,7 +7,6 @@ import { cachedRunSummary, runPlaceholder } from "./placeholder";
 import { createRunQueries } from "./queries";
 import type { RunSummary } from "./types";
 
-/** Only the query keys are used. */
 const orpc = createQueryUtils(
 	createApiClient({ link: { call: () => new Promise(() => {}) } }),
 );
@@ -17,7 +16,6 @@ const dashboard = createDashboardQueries(orpc);
 const run = (id: string, status: RunSummary["status"] = "running") =>
 	({ id, projectId: "p1", title: `Run ${id}`, status }) as RunSummary;
 
-/** Sets the data of a query, as read at `at`. */
 function seed(
 	client: QueryClient,
 	queryKey: readonly unknown[],
@@ -45,7 +43,6 @@ describe("a run screen starts from the lists in the cache", () => {
 		);
 		expect(cachedRunSummary(client, orpc, "a")?.title).toBe("Run a");
 		expect(cachedRunSummary(client, orpc, "d")?.title).toBe("Run d");
-		// The dashboard's group is not part of a run.
 		expect(cachedRunSummary(client, orpc, "e")).toEqual(run("e"));
 		expect(cachedRunSummary(client, orpc, "x")).toBeUndefined();
 	});

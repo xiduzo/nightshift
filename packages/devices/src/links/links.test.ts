@@ -5,11 +5,6 @@ import type { HostClient } from "../contract";
 import type { HostLink, HostLinks } from "./host-links";
 import { createDeviceLinks } from "./links";
 
-/**
- * A development install stays off every Host but this computer's (ADR 20):
- * a link it saved earlier does not start, and the daemon still starts.
- */
-
 const link = (addresses: string[]): HostLink =>
 	({
 		hostId: "host-a",
@@ -150,7 +145,6 @@ test("a Host of another version: the key, the access and the link stay, and the 
 		while (links.get("host-a")?.state().status !== "outdated") {
 			await Bun.sleep(5);
 		}
-		// Many asks later, the same.
 		await Bun.sleep(50);
 		expect(await links.hosts()).toMatchObject([
 			{

@@ -1,5 +1,3 @@
-/** The Hold family: Wait, Lease and Service. */
-
 export {
 	DEFAULT_LEASE_TTL_MINUTES,
 	type LeaseNode,

@@ -18,10 +18,6 @@ import {
 	VIA_WEB,
 } from "./keys";
 
-/**
- * Runs, their cost, the runs that needed a person, and the useful answers.
- * `reportedNeededYou` counts only the ends of a build that sends the field.
- */
 export const usageRunTotals = pgView("usage_run_totals", {
 	runs: integer("runs").notNull(),
 	finished: integer("finished").notNull(),
@@ -42,7 +38,6 @@ export const usageRunTotals = pgView("usage_run_totals", {
 	FROM ${usageFact}
 `);
 
-/** What became of the pull requests runs opened: the code scorer's scores. */
 export const usagePullRequestTotals = pgView("usage_pull_request_totals", {
 	merged: integer("merged").notNull(),
 	closed: integer("closed").notNull(),
@@ -55,7 +50,6 @@ export const usagePullRequestTotals = pgView("usage_pull_request_totals", {
 	FROM ${usageFact}
 `);
 
-/** The same pull request counts for one install in one UTC week. */
 export const usagePullRequestWeek = pgView("usage_pull_request_week", {
 	installId: text("install_id").notNull(),
 	week: text("week").notNull(),
@@ -75,7 +69,6 @@ export const usagePullRequestWeek = pgView("usage_pull_request_week", {
 	GROUP BY 1, 2
 `);
 
-/** Who answered Gates, how long they waited, and where the answer came from. */
 export const usageGates = pgView("usage_gates", {
 	byPerson: integer("by_person").notNull(),
 	byDeadline: integer("by_deadline").notNull(),
@@ -102,7 +95,6 @@ export const usageGates = pgView("usage_gates", {
 	WHERE ${eventIs(GATE)}
 `);
 
-/** Installs and days with a run in the current UTC week. */
 export const usageThisWeek = pgView("usage_this_week", {
 	activeInstalls: integer("active_installs").notNull(),
 	daysWithRuns: integer("days_with_runs").notNull(),

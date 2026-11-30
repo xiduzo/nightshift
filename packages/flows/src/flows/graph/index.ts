@@ -1,5 +1,3 @@
-/** Edits of the flow graph (nodes, edges, inputs, outputs, variables, the run policy) and of the flow's Sections. */
-
 export {
 	addCalledNode,
 	addEdge,

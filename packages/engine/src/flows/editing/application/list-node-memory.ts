@@ -9,11 +9,6 @@ export type ListNodeMemoryPorts = {
 	memory: Pick<NodeMemory, "list">;
 };
 
-/**
- * What the Since last run nodes of a flow of a project of the Space
- * remember between runs on this computer, per node and scope.
- * A Member of the Space may, whatever the role (`access.openSpace`).
- */
 export const listNodeMemory =
 	(ports: ListNodeMemoryPorts) =>
 	async (

@@ -6,19 +6,12 @@ import {
 
 export const MAX_RUN_LEARNINGS = 5;
 
-/** What the evidence writes after the id of a kept note that the agents of the run got (`learningEvidence` of the engine). */
 const GIVEN_MARK = "given to this run";
 
 const LEARNING_LIMIT = 300;
 
-/** How far a note of the Learner holds: the project, the flow of the run, or one node of that flow. */
 const LEARNING_SCOPES = ["project", "flow", "node"] as const;
 
-/**
- * What an item of the Learner's answer does (ADR 48): `add` a new note,
- * `replace` a kept note with a better one, or `retire` a kept note that
- * the run contradicts.
- */
 const LEARNING_ACTIONS = ["add", "replace", "retire"] as const;
 
 export const LEARN_OUTPUT = {
@@ -98,11 +91,6 @@ export function learnFromRunPrompt(evidence: string): string {
 	].join("\n");
 }
 
-/**
- * One note of the Learner: its text, and how far it holds. `node`: the id
- * of the node, for that scope. `change`: the kept note it replaces or
- * retires. The text of a note that retires one says why.
- */
 export type RunLearning = {
 	text: string;
 	scope?: (typeof LEARNING_SCOPES)[number];
@@ -117,13 +105,6 @@ export type RunLearnings =
 const text = (value: unknown) =>
 	typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 
-/**
- * The notes of the Learner's answer, at most `MAX_RUN_LEARNINGS`, each cut
- * at its limit. A note with no scope it knows has none: the caller gives
- * it the flow of the run. An item that replaces a kept note without the
- * id of one is a new note. An item that retires one without an id is left
- * out: its text is a reason, not a learning.
- */
 export function reportedLearnings(data: unknown): RunLearning[] {
 	const list =
 		typeof data === "object" && data !== null

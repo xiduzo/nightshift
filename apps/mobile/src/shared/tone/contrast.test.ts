@@ -6,13 +6,6 @@ import { outcomeColors } from "@nightshift/flows";
 
 import { OUTCOME_HEX } from "./outcome-hex";
 
-/**
- * Every flow color and run status color keeps 4.5:1 (WCAG AA for small
- * text) in both themes, on the phone and on the web: as text on the page
- * and on a card, as text on the soft fill of a chosen option, and under
- * the text of a filled button.
- */
-
 const ROOT = join(import.meta.dir, "../../../../..");
 const PHONE = readFileSync(
 	join(ROOT, "packages/ui-native/src/styles/global.css"),
@@ -31,7 +24,6 @@ function num(part: string): number {
 	return part.endsWith("%") ? Number.parseFloat(part) / 100 : Number(part);
 }
 
-/** An oklch() color as linear sRGB, clipped to the screen's gamut. */
 function oklch(text: string): Rgb {
 	const [l = 0, c = 0, h = 0] = text.trim().split(/\s+/).slice(0, 3).map(num);
 	const a = c * Math.cos((h * Math.PI) / 180);
@@ -57,7 +49,6 @@ const PALETTE = new Map(
 	),
 );
 
-/** A value: `oklch(...)` or `var(--color-red-700)`. */
 function color(value: string): Rgb {
 	const own = /oklch\(([^)]+)\)/.exec(value);
 	if (own) return oklch(own[1] as string);
@@ -67,7 +58,6 @@ function color(value: string): Rgb {
 	return found;
 }
 
-/** The light and the dark value of a token, in the order the file sets them. */
 function themes(css: string, token: string): { light: Rgb; dark: Rgb } {
 	const values = [
 		...css.matchAll(new RegExp(`${token}:\\s*([^;]+);`, "g")),
@@ -92,7 +82,6 @@ function contrast(a: Rgb, b: Rgb): number {
 	return (hi + 0.05) / (lo + 0.05);
 }
 
-/** `color/10` over a surface. */
 function soft(over: Rgb, under: Rgb): Rgb {
 	return over.map(
 		(value, at) => 0.1 * value + 0.9 * (under[at] as number),
@@ -135,7 +124,6 @@ describe("flow colors keep 4.5:1 in both themes", () => {
 	}
 });
 
-/** A `#rrggbb` value as linear sRGB. */
 function hex(value: string): Rgb {
 	const channel = (at: number) => {
 		const x = Number.parseInt(value.slice(at, at + 2), 16) / 255;

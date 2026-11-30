@@ -8,14 +8,6 @@ import { cn } from "@nightshift/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { formatCost, formatRelative } from "@/shared/format";
 
-/**
- * The runs of a flow on a line in time, over twice the page's range: the
- * days before it dimmed, a mark at each change of the flow, and the time
- * since the change the table measures shaded. A second mark shows the
- * first run that got a kept note. A run is a dot: green when it finished,
- * red when not, with a ring when it needed you without a plan. A dot opens
- * its run.
- */
 export function ChangeTimeline({
 	changes,
 	now,

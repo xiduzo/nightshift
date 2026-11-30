@@ -4,12 +4,6 @@ import { eventsOf } from "../adapters/out/in-memory-neighbours";
 import { recoveryPorts } from "../test-support";
 import { recoverRuns } from "./recover-runs";
 
-/**
- * Startup recovery over a database in memory: what a new daemon does with
- * each run the last one left open. What a cut writes in the log is the
- * contract of `OpenWork`, and the whole engine's `recovery.test.ts`.
- */
-
 const started = {
 	projectId: "project-1",
 	flowName: "f",
@@ -27,13 +21,11 @@ const stepStarted = {
 
 const UNREAD = "This run cannot continue here.";
 
-/** A run whose agent step `s1` ran when the daemon died. */
 const ran = (runId: string) =>
 	eventsOf(runId).push("RunStarted", started).push("StepStarted", stepStarted, {
 		stepId: "s1",
 	}).events;
 
-/** A run whose step `s1` sleeps in a Wait. */
 const slept = (runId: string) =>
 	eventsOf(runId)
 		.push("RunStarted", started)
@@ -56,7 +48,6 @@ afterEach(() => {
 	warn.mockRestore();
 });
 
-/** Ports, and the reasons `checkResume` gives by run (none: the run continues). */
 async function setup(
 	why: Record<string, string> = {},
 	unread: Record<string, "older" | "newer" | "invalid"> = {},
@@ -162,7 +153,6 @@ describe("recoverRuns", () => {
 			{ runId: "new", reason: "Night Shift stopped while this run ran." },
 		]);
 		expect(ports.openWork.letGone).toEqual(["ran", "slept"]);
-		// Nothing wakes or prunes a run that nothing can continue.
 		expect(ports.turns.restored.map(({ runId }) => runId)).toEqual(["ended"]);
 		expect(ports.turns.taken.map(({ runId }) => runId)).toEqual(["new", "new"]);
 		expect(asked).toEqual(["new"]);

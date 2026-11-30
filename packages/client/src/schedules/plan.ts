@@ -2,36 +2,24 @@ import { isPausedTonight } from "./tonight";
 import type { ScheduleSummary } from "./types";
 import { scheduleName } from "./words";
 
-/** How far ahead "the next 24 hours" looks. */
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** One schedule, with the project it belongs to. */
 export type PlannedSchedule = {
 	projectId: string;
 	projectName: string;
 	schedule: ScheduleSummary;
 };
 
-/**
- * The schedules of a Space by when they start:
- *
- * - `soon`: the next start is in the next 24 hours, or the schedule is
- *   paused tonight. Soonest first, the paused ones last.
- * - `later`: the next start is after that. Soonest first.
- * - `idle`: no time to start: off, on a webhook, or no next start. By name.
- */
 export type SchedulePlan = {
 	soon: PlannedSchedule[];
 	later: PlannedSchedule[];
 	idle: PlannedSchedule[];
 };
 
-/** Whether the schedule starts on its own at a time: on, a cron line, a next start. */
 export function startsOnTime(schedule: ScheduleSummary): boolean {
 	return schedule.enabled && !schedule.webhook && schedule.nextAt !== null;
 }
 
-/** The schedules of `entries` by when they start, at `now`. */
 export function schedulePlan(
 	entries: readonly PlannedSchedule[],
 	now: number,

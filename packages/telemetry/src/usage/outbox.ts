@@ -6,9 +6,7 @@ import { asc, desc, eq, inArray, lt } from "drizzle-orm";
 import { minuteOf } from "./anonymize";
 import { parseUsageEvent } from "./parse";
 
-/** Events older than this, by their minute, are dropped. */
 export const USAGE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-/** Waiting events past this count are dropped, oldest first. */
 export const USAGE_MAX_EVENTS = 5_000;
 
 export type UsageIdentity = {
@@ -37,7 +35,6 @@ function readJson(body: string): unknown {
 	}
 }
 
-/** The install row, or null before the first stored event and before a reset. */
 export async function readIdentity(
 	db: Database,
 ): Promise<UsageIdentity | null> {
@@ -53,10 +50,6 @@ export async function readIdentity(
 	};
 }
 
-/**
- * Inserts the identity if this computer has none yet. A row that is already
- * there stays, so two events at once share one key.
- */
 export async function insertIdentity(
 	db: Database,
 	identity: { installId: string; hmacKey: string },
@@ -67,7 +60,6 @@ export async function insertIdentity(
 		.onConflictDoNothing();
 }
 
-/** A new install id and a new key. Hashes from now on do not match the old ones. */
 export async function replaceIdentity(db: Database): Promise<UsageIdentity> {
 	const identity = {
 		installId: randomUUID(),
@@ -87,7 +79,6 @@ export async function replaceIdentity(db: Database): Promise<UsageIdentity> {
 	return { ...identity, activeOn: null };
 }
 
-/** The UTC day of the daily event, once it is stored. */
 export async function markActiveDay(db: Database, day: string): Promise<void> {
 	await db
 		.update(usageInstall)
@@ -95,10 +86,6 @@ export async function markActiveDay(db: Database, day: string): Promise<void> {
 		.where(eq(usageInstall.id, 1));
 }
 
-/**
- * Stores one anonymous event, then drops what is past seven days or past
- * 5,000 events. An event that does not parse is refused.
- */
 export async function keepEvent(
 	db: Database,
 	event: unknown,
@@ -135,7 +122,6 @@ export type WaitingEvent = {
 	event: Record<string, unknown>;
 };
 
-/** The anonymous events still on this computer, oldest first. */
 export async function waitingEvents(db: Database): Promise<WaitingEvent[]> {
 	const rows = await db.select().from(usageOutbox).orderBy(asc(usageOutbox.id));
 	const events: WaitingEvent[] = [];
@@ -146,7 +132,6 @@ export async function waitingEvents(db: Database): Promise<WaitingEvent[]> {
 	return events;
 }
 
-/** The last batch that left, as that JSON. Empty when nothing has left. */
 export async function lastSentEvents(db: Database): Promise<unknown[]> {
 	const [row] = await db.select().from(usageSent).where(eq(usageSent.id, 1));
 	if (!row) return [];
@@ -154,7 +139,6 @@ export async function lastSentEvents(db: Database): Promise<unknown[]> {
 	return Array.isArray(body) ? body : [];
 }
 
-/** Replaces the remembered batch with the one that just left. */
 export async function rememberSent(
 	db: Database,
 	events: readonly Record<string, unknown>[],
@@ -170,7 +154,6 @@ export async function rememberSent(
 		});
 }
 
-/** Drops the waiting rows a batch took with it. */
 export async function removeEvents(
 	db: Database,
 	ids: readonly number[],

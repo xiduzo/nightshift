@@ -42,7 +42,6 @@ describe("quiet hours", () => {
 	});
 
 	test("count in the person's time zone", () => {
-		// 21:00 UTC is 23:00 in Amsterdam in October (summer time).
 		const amsterdam = { ...night, timeZone: "Europe/Amsterdam" };
 		expect(inQuietHours(amsterdam, at(21))).toBe(true);
 		expect(inQuietHours(night, at(21))).toBe(false);

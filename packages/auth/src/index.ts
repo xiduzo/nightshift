@@ -1,6 +1,3 @@
-// The API of `@nightshift/auth`: the Better Auth instance (`auth.ts`, the
-// composition root of the package) and the verticals' barrels.
-
 export {
 	type Access,
 	type AccessRefusal,
@@ -46,8 +43,6 @@ export {
 	wireDeviceKeys,
 	wirePairing,
 } from "./devices";
-// InvitationView, PendingInvitation and SpaceMember are in the API's
-// router type: its declaration must be able to name them.
 export {
 	type InvitationView,
 	type MemberChange,

@@ -15,7 +15,6 @@ function brief(fields: Partial<Brief>): Brief {
 	};
 }
 
-/** Two options that do not say what they do. */
 const plain: { impact?: string }[] = [{}, {}];
 
 describe("briefView", () => {

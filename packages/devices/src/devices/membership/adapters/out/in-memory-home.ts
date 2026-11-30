@@ -14,7 +14,6 @@ import {
 	inMemoryWait,
 } from "./in-memory-neighbours";
 
-/** A Host that does not answer, and one that does not know this computer. */
 export class HostDown extends Error {}
 export class NotKnown extends Error {}
 
@@ -25,7 +24,6 @@ type ProjectsMove = Parameters<HomeMembershipDeps["engine"]["moveProjects"]>[0];
 type Schedule = Parameters<
 	NonNullable<Awaited<ReturnType<ProjectsMove["plan"]>>["schedule"]>
 >[0];
-/** What a move took, as a test reads it. */
 type Plan = {
 	projects: Readonly<Record<string, { spaceId: string; projectId: string }>>;
 	personMap?: Readonly<Record<string, string>>;
@@ -37,7 +35,6 @@ type MergeOptions = { persons?: unknown; apart?: string };
 type HostRow = NonNullable<
 	Awaited<ReturnType<HomeMembershipDeps["hostLinks"]["home"]>>
 >;
-/** A run as the checks read it: where it is, who walks it. */
 type Run = {
 	id: string;
 	spaceId: string;
@@ -46,7 +43,6 @@ type Run = {
 	walker: string;
 };
 
-/** A Project of this computer's Personal. */
 export function moving(id: string, more: Partial<Moving> = {}): Moving {
 	return {
 		id,
@@ -67,13 +63,6 @@ export function schedule(id: string, more: Partial<Schedule> = {}): Schedule {
 	return { ...row, ...more } as Schedule;
 }
 
-/**
- * This computer ("me", of "ada") and its home Host ("host", where its
- * Person is "ada-there" with the personal Space "theirs"), in memory. Its
- * own Personal is "own". `log` has what changed, in order. The membership's
- * record is the real one, and `run` runs a batch of it with the changes of
- * the others.
- */
 export function inMemoryHome(record: MembershipRecord, run: Batches["run"]) {
 	const log: string[] = [];
 	const batches = inMemoryBatches(run);
@@ -117,23 +106,16 @@ export function inMemoryHome(record: MembershipRecord, run: Batches["run"]) {
 		databaseCopy,
 		wait,
 		pairedDevices,
-		/** Every row of `host_link`, revoked ones too. */
 		hosts: [homeRow] as HostRow[],
-		/** The Hosts whose link answers now. */
 		online: new Set(["host"]),
-		/** The Hosts this computer has a link to. */
 		linked: new Set(["host"]),
 		listed: [{ id: "theirs", name: "Personal on Studio", personal: true }],
-		/** The Host that lists them. */
 		listedBy: "host",
-		/** The Spaces a Host keeps. */
 		keptBy: new Map([["theirs", "host"]]),
 		projects: [moving("p1")] as Moving[],
-		/** The notes on the Flows pages, by Project. */
 		notes: new Map<string, string[]>(),
 		runs: [] as Run[],
 		schedules: new Map<string, Schedule[]>(),
-		/** The Host's copy of the schedules, as the documents last synced (`sync`). */
 		hostSchedules: new Map<string, Schedule[]>(),
 		answer: (input: PersonalMergeInput): PersonalMerge => ({
 			spaceId: "theirs",
@@ -141,13 +123,9 @@ export function inMemoryHome(record: MembershipRecord, run: Batches["run"]) {
 			personMap: { ada: "ada-there" },
 			elsewhere: [],
 		}),
-		/** A call on the Host fails with this. */
 		callFails: null as Error | null,
-		/** Runs under the hold of a move, before its plan. */
 		underHold: async () => {},
-		/** The batch of a move fails with this: no row of it lands. */
 		batchFails: null as Error | null,
-		/** Runs at each wait. */
 		onSleep: () => {},
 		synced: true,
 		pushed: true,
@@ -162,18 +140,12 @@ export function inMemoryHome(record: MembershipRecord, run: Batches["run"]) {
 		pushedAsked,
 		named,
 		leave,
-		/** Personal is merged with the Host's: what this computer has when it leaves. */
 		joined() {
 			personalSpaces.setPersonalId("theirs");
 			personalSpaces.existing.clear();
 			personalSpaces.existing.add("theirs");
 			world.projects = [moving("p1", { spaceId: "theirs" })];
 		},
-		/**
-		 * The documents sync with the Host, as a link with access does: those of
-		 * the Projects in a Space that the Host keeps. What this computer wrote
-		 * goes to the Host, a pause too.
-		 */
 		sync(hostId = "host") {
 			const link = world.hosts.find((h) => h.hostId === hostId);
 			if (!link || link.revokedAt !== null) return;
@@ -183,7 +155,6 @@ export function inMemoryHome(record: MembershipRecord, run: Batches["run"]) {
 				if (schedules) world.hostSchedules.set(p.id, schedules);
 			}
 		},
-		/** The Host's access removed, as the link marks it. */
 		revoke(hostId = "host") {
 			world.hosts = world.hosts.map((h) =>
 				h.hostId === hostId ? { ...h, revokedAt: 1 } : h,
@@ -201,7 +172,6 @@ export function inMemoryHome(record: MembershipRecord, run: Batches["run"]) {
 		},
 	};
 
-	/** The Host takes the leave. */
 	async function leave() {
 		log.push("told");
 		return undefined;
@@ -254,7 +224,6 @@ export function inMemoryHome(record: MembershipRecord, run: Batches["run"]) {
 					.filter((r) => r.spaceId === spaceId && statuses.includes(r.status))
 					.map((r) => ({ ...r, walker: { id: r.walker } })),
 		}),
-		/** As the engine's: the plan under the hold, the schedules, then one batch. */
 		async moveProjects(move: ProjectsMove) {
 			await world.underHold();
 			const plan = await move.plan();
@@ -280,7 +249,6 @@ export function inMemoryHome(record: MembershipRecord, run: Batches["run"]) {
 			};
 			const batch = await move.statements?.(done);
 			if (world.batchFails) throw world.batchFails;
-			// As the engine's batch: a Project that is left fails it.
 			const left = world.projects.some(
 				(p) => p.spaceId === move.from && !sources.includes(p.id),
 			);

@@ -23,11 +23,6 @@ import {
 } from "../../src/testing/test-support";
 import { createEngine } from "../../src/wire";
 
-/**
- * What this version cannot read is never lost because of that: a start,
- * its recovery and every sweep, long after, remove none of it.
- */
-
 const DAYS = 100;
 const DAY_MS = 24 * 60 * 60_000;
 
@@ -61,7 +56,6 @@ function startDaemon(internals: EngineInternals = {}): SpaceEngine {
 	).space(sandbox.spaceId, NIGHT_SHIFT);
 }
 
-/** A daemon `days` later, after its first round of sweeps. */
 async function sweptLater(days: number): Promise<SpaceEngine> {
 	for (const daemon of daemons) daemon.abort();
 	const swept = Promise.withResolvers<void>();
@@ -94,7 +88,6 @@ const nap = flowOf({
 });
 const work = flowOf({ type: "command", command: "sleep 30" });
 
-/** Starts a run of `flow`, waits for `status`, and leaves the only copy of some work in its folder. */
 async function runWithWork(
 	engine: SpaceEngine,
 	projectId: string,
@@ -116,7 +109,6 @@ async function runWithWork(
 	return { id, file };
 }
 
-/** What a later or an earlier version, or a fault, made of the run's flow. */
 const UNREAD: Record<string, (flow: object) => string> = {
 	older: (flow) => JSON.stringify({ ...flow, version: FLOW_VERSION - 1 }),
 	newer: (flow) => JSON.stringify({ ...flow, version: FLOW_VERSION + 1 }),
@@ -161,7 +153,6 @@ describe.each(Object.keys(UNREAD))("a run whose flow is %s", (why) => {
 			const before = await refs();
 			const warn = spyOn(console, "warn").mockImplementation(() => {});
 			try {
-				// The first start, then one long after.
 				await sweptLater(0);
 				const later = await sweptLater(DAYS);
 				expect(existsSync(control.file)).toBe(false);
@@ -169,7 +160,6 @@ describe.each(Object.keys(UNREAD))("a run whose flow is %s", (why) => {
 				expect(existsSync(inFolder.file)).toBe(true);
 				expect(await refs()).toEqual(before);
 				expect(before.join()).toContain(kept);
-				// No action of the run frees what a cut-short one keeps.
 				if ((await later.getRun(inFolder.id)).status === "interrupted") {
 					await later.act(inFolder.id, { kind: "stop" });
 					await expect(
@@ -189,7 +179,6 @@ describe.each(Object.keys(UNREAD))("a run whose flow is %s", (why) => {
 	);
 });
 
-/** What a timer or a step's limit would end long after: a Gate with a deadline, a step with a time budget. */
 const gateDue = flowOf({
 	type: "decision",
 	by: "person",
@@ -230,7 +219,6 @@ describe.each(["newer", "invalid"])("time that passes a %s flow", (why) => {
 			);
 			try {
 				const later = await sweptLater(DAYS);
-				// The timer's Turn is refused, and says so.
 				if (after !== "interrupted") await woke.promise;
 				expect((await later.getRun(left.id)).status).toBe(after);
 				const last = await sweptLater(2 * DAYS);
@@ -311,7 +299,6 @@ test("a start and every sweep leave each stored entry of another format", async 
 			.values({ name, state })
 			.onConflictDoUpdate({ target: ydoc.name, set: { state } });
 	}
-	// A run folder of no run known here that is not due yet.
 	const recent = join(sandbox.dataDir, "run-folders", "stranger");
 	await mkdir(recent, { recursive: true });
 	const later = (now() + skew + DAYS * DAY_MS) / 1000;

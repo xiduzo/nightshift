@@ -5,22 +5,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { daemonEnv, SERVER_DIR } from "./test-daemons";
 
-/**
- * The dev entry (`bun src/main.ts`) with a listen address it cannot use.
- * It must not run on: it gives its database lease up, says why with the
- * address, and exits with code 1.
- */
-
 const root = mkdtempSync(join(tmpdir(), "nightshift-listen-"));
 
 afterAll(() => {
 	rmSync(root, { recursive: true, force: true });
 });
 
-/** The longest the daemon may take to give up, as in `port-taken.test.ts`. */
 const EXIT_MS = 30_000;
 
-/** Who holds the lease of the database in `dataDir`: null once released. */
 function leaseOwner(dataDir: string): string | null {
 	const db = new Database(join(dataDir, "nightshift.db"), { readonly: true });
 	try {
@@ -37,12 +29,10 @@ function leaseOwner(dataDir: string): string | null {
 async function startWith(name: string, env: Record<string, string>) {
 	const child = Bun.spawn(["bun", "src/main.ts"], {
 		cwd: SERVER_DIR,
-		// A port nothing listens on: the address, not the port, is wrong.
 		env: daemonEnv(root, name, 9, env),
 		stdout: "pipe",
 		stderr: "pipe",
 	});
-	// Both streams are read from the start: a full pipe stops the daemon.
 	const output = Promise.all([
 		new Response(child.stdout).text(),
 		new Response(child.stderr).text(),
@@ -79,7 +69,6 @@ describe("the dev entry with a listen address it cannot use", () => {
 		const { code, said } = await startWith("elsewhere", {
 			NIGHTSHIFT_HOST: "on",
 			NIGHTSHIFT_HOST_ADDRESSES: "https://nightshift.example.com",
-			// TEST-NET-1 (RFC 5737): never an address of this computer.
 			NIGHTSHIFT_LISTEN: "192.0.2.1",
 		});
 

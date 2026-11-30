@@ -3,18 +3,12 @@ import type { RunDetail } from "../../read";
 import { NO_METRICS } from "../adapters/out/in-memory-neighbours";
 import { nextMoves } from "./domain/moves";
 
-/*
- * The next changes to try, read from the steps of a flow's runs. Each test
- * builds the runs of one flow as the steps they walked.
- */
-
 type Step = RunDetail["steps"][number];
 type Edge = RunDetail["flow"]["edges"][number];
 
 let next = 0;
 let clock = 1_000_000;
 
-/** One step: `nodeId` that ended on `outcome`. */
 function step(
 	nodeId: string,
 	outcome: string | null,
@@ -44,7 +38,6 @@ function step(
 	} as Step;
 }
 
-/** A Gate at `nodeId` that a person answered with `answer`, after `waitMs`. */
 function gate(
 	nodeId: string,
 	answer: string | null,
@@ -75,7 +68,6 @@ function gate(
 	};
 }
 
-/** A run of the flow with `edges` that walked `steps`. */
 function run(
 	steps: (Step | ReturnType<typeof gate>)[],
 	more: Partial<RunDetail> & { edges?: Edge[] } = {},
@@ -128,7 +120,6 @@ describe("where runs stop", () => {
 			runs: 2,
 			runId: runs[1]?.id,
 		});
-		// The same step does not show again as a step that ends runs.
 		expect(nextMoves(runs).some((move) => move.kind === "endsRuns")).toBe(
 			false,
 		);
@@ -179,7 +170,6 @@ describe("where runs stop", () => {
 	test("a hand-off fails on either side: both count, by the fact and not by the words", () => {
 		const failed = { status: "failed", endReason: "_OTHER" } as const;
 		const moves = nextMoves([
-			// The work could not be sent: the words are not those of a take.
 			run(
 				[
 					step("spec", "error", {
@@ -191,7 +181,6 @@ describe("where runs stop", () => {
 				failed,
 			),
 			run([step("spec", "error", { handOffFailed: "receive" })], failed),
-			// The words of a failed take, with no fact: a step's own error.
 			run(
 				[
 					step("spec", "error", {
@@ -281,7 +270,6 @@ describe("what a person does at a Gate", () => {
 				kind: "wait",
 				nodeId: "approve",
 				share: 0.75,
-				// Each time it asked.
 				waitMs: 3 * 60 * 60_000,
 			}),
 		);
@@ -290,7 +278,6 @@ describe("what a person does at a Gate", () => {
 
 describe("steps that loop", () => {
 	test("a loop back counts once, at the step it goes back to", () => {
-		// slide → place → capture says "broken" → slide again, three runs.
 		const walk = () => [
 			step("slide", "capture"),
 			step("place", "live", { nodeType: "decision" }),

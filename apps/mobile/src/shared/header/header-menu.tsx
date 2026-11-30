@@ -14,11 +14,6 @@ import { View } from "react-native";
 import { useThemeColors } from "@/shared/theme";
 import type { HeaderItem } from "./header-items";
 
-/**
- * A menu item of the header on Android: a Material text button with the
- * chosen option, and a Material dropdown menu with a check on it. Only
- * `header-toolbar.android.tsx` draws it: iOS uses `Stack.Toolbar.Menu`.
- */
 export function HeaderMenu({
 	item,
 }: {

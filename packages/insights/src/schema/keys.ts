@@ -1,7 +1,6 @@
 import { USAGE_EVENT, usageEventSchema } from "@nightshift/semconv";
 import { type SQL, sql } from "drizzle-orm";
 
-/** A usage event name, as the generated schema keys it. */
 export type UsageEventName = keyof typeof usageEventSchema;
 
 type SchemaField = {
@@ -14,7 +13,6 @@ const schemas = usageEventSchema as unknown as Record<
 	{ shape: Record<string, SchemaField> }
 >;
 
-/** The attribute whose name is `tail` or ends with `.tail`. */
 export function attribute(name: UsageEventName, tail: string): string {
 	const keys = Object.keys(schemas[name].shape).filter(
 		(key) => key === tail || key.endsWith(`.${tail}`),
@@ -38,7 +36,6 @@ function optionsOf(field: SchemaField | undefined): readonly string[] | null {
 	return null;
 }
 
-/** A closed value of one attribute. Fails when the registry has no such value. */
 export function member(
 	name: UsageEventName,
 	tail: string,
@@ -51,7 +48,6 @@ export function member(
 	return found;
 }
 
-/** Every closed value of one attribute. */
 export function members(name: UsageEventName, tail: string): readonly string[] {
 	const options = optionsOf(schemas[name].shape[attribute(name, tail)]);
 	if (!options) throw new Error(`No closed list for ${tail}.`);
@@ -63,12 +59,10 @@ function token(value: string, pattern: RegExp): string {
 	return value;
 }
 
-/** A SQL string literal. The value comes from the registry, not from a request. */
 export function lit(value: string): SQL {
 	return sql.raw(`'${token(value, /^[\w.-]+$/)}'`);
 }
 
-/** `event_name = '<registry name>'`. */
 export function eventIs(name: string): SQL {
 	return sql.raw(`event_name = '${token(name, /^[\w.]+$/)}'`);
 }
@@ -89,7 +83,6 @@ export function jsonBool(name: UsageEventName, tail: string): SQL {
 	return sql.raw(`(${jsonKey(name, tail)})::boolean`);
 }
 
-/** A column name this package chose. Not a request value. */
 export function ident(name: string): SQL {
 	return sql.raw(token(name, /^[a-z_]+$/));
 }

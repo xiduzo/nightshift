@@ -61,7 +61,6 @@ const KINDS: Record<NotificationScreen["kind"], string> = {
 	expo: "Phone",
 };
 
-/** The phones, browsers and desktop apps that can notify you, each with Remove. */
 export function ScreensCard() {
 	const screens = useQuery(notificationQueries.screens());
 	const [toRemove, setToRemove] = useState<NotificationScreen | null>(null);

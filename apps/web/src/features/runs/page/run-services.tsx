@@ -26,10 +26,6 @@ import { runQueries } from "../queries";
 
 type RunService = RunDetail["services"][number];
 
-/**
- * The services of a run (ADR 9): those that run now, or ran until the run
- * ended, each with its log.
- */
 export function RunServices({ run }: { run: RunDetail }) {
 	if (run.services.length === 0) return null;
 	return (

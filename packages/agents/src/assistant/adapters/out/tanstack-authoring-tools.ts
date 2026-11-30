@@ -1,14 +1,3 @@
-/**
- * The assistant's authoring tools: what an agent uses to read and propose a
- * Night Shift flow. A plain list of TanStack AI tool definitions over an
- * `AuthoringPort`, so any transport can serve them: the chat bridges them
- * into a harness session, `nightshift mcp` can serve them to a terminal
- * agent. The names match `skills/nightshift-flows/SKILL.md`.
- *
- * Every tool answers in text (Markdown or JSON) for the agent. None of them
- * writes a file: `propose_flow` hands the flow to the port, which shows it
- * to the person.
- */
 import { flowSchema, proposalIssues } from "@nightshift/flows";
 import { toolDefinition } from "@tanstack/ai";
 import type { BridgedTool } from "../../../port";
@@ -41,7 +30,6 @@ const flowInput: Record<string, unknown> = {
 	required: ["flow"],
 };
 
-/** The issues of `flow` as a change of the draft, in the draft's place. */
 async function check(port: AuthoringPort, flow: unknown) {
 	const [draft, place] = await Promise.all([port.draft(), port.place()]);
 	return { draft, issues: proposalIssues(draft.flow, flow, place) };
@@ -205,7 +193,6 @@ export function authoringTools(port: AuthoringPort): BridgedTool[] {
 	return tools;
 }
 
-/** The activity line of a call of an authoring tool, in plain words. */
 export function describeAuthoringTool(name: string): string | undefined {
 	switch (name) {
 		case AUTHORING_TOOLS.getDraft:

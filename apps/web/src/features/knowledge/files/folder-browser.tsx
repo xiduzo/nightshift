@@ -40,11 +40,6 @@ import {
 	isInFolder,
 } from "./folder-tree";
 
-/**
- * Every file of the knowledge: the folders on the left, the files of the
- * chosen folder on the right, with how agents used them. Each side scrolls on
- * its own.
- */
 export function FolderBrowser({
 	projectId,
 	files,
@@ -57,7 +52,6 @@ export function FolderBrowser({
 	const tree = useMemo(() => folderTree(files.map((f) => f.path)), [files]);
 	const [chosen, setChosen] = useState("");
 	const use = useQuery(knowledgeQueries.use(projectId));
-	// A sync can take the chosen folder away.
 	const folder = files.some((file) => isInFolder(file.path, chosen))
 		? chosen
 		: "";
@@ -187,7 +181,6 @@ function FolderCount({ count }: { count: number }) {
 	);
 }
 
-/** One folder, and the folders in it when it is open. The top ones start open. */
 function FolderBranch({
 	node,
 	depth,

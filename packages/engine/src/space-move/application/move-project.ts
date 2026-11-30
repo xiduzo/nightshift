@@ -19,17 +19,9 @@ export type MoveProjectPorts = MoveProjectsPorts & {
 export type MoveProject = {
 	spaceId: string;
 	projectId: string;
-	/** The Space the project goes to. */
 	toSpaceId: string;
 };
 
-/**
- * A person moves a Project of a Space to another Space, with its runs,
- * as one Space move. Refuses a Person who may not move projects in both Spaces
- * (`access.openSpace`). A move to its own Space does nothing. A move while a run of the
- * project runs a step is refused under the hold, and so is a move into a
- * Space that a move out of it holds.
- */
 export const moveProject =
 	(ports: MoveProjectPorts) =>
 	async (actor: Actor, request: MoveProject): Promise<void> => {
@@ -47,7 +39,6 @@ export const moveProject =
 			...ports,
 			moveStore: {
 				...moveStore,
-				// Only the batch: two moves across wait for neither's holds.
 				commit: (batches) =>
 					holds.unlessHeld(toSpaceId, () => moveStore.commit(batches)),
 			},

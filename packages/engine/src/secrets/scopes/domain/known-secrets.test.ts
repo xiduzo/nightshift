@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { createKnownSecrets } from "./known-secrets";
 import { sourceOf } from "./secret-views";
 
-/** What this computer remembers between uses, and the rules that read it. */
-
 describe("createKnownSecrets", () => {
 	test("a reason is logged once until it changes, or until the Personal secrets answer", () => {
 		const lines: string[] = [];

@@ -32,7 +32,6 @@ describe("stepShapes", () => {
 		) =>
 			stepShapes(c, node as unknown as FlowNode, at, outcome, outputs as never);
 		expect(of(ctx(null), agent, "pass", data.outputs)).toBeUndefined();
-		// A body of a kit runs in the kit, which is Night Shift's own.
 		expect(
 			of(
 				ctx("nightly", "kit:github/publish"),
@@ -43,7 +42,6 @@ describe("stepShapes", () => {
 			),
 		).toBeUndefined();
 		expect(of(ctx("nightly"), agent, "error", data.outputs)).toBeUndefined();
-		// A step that failed: its data is an error's, not the node's shape.
 		expect(of(ctx("nightly"), agent, "fail", data.outputs)).toBeUndefined();
 		expect(
 			of(ctx("nightly"), agent, "pass", { outcome: "pass", data: null }),

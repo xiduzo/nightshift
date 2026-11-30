@@ -6,11 +6,6 @@ import { createSyncedDocuments } from "../documents";
 import { createSandbox, type Sandbox } from "../testing/test-support";
 import { createKnowledgeFolderLocks, type Knowledge, wireKnowledge } from ".";
 
-/**
- * Each request of a person goes to access with its own actor and its own
- * Space: no id takes the place of another.
- */
-
 const ACTOR: Actor = { personId: "person", door: "session" };
 const ASKED = new Error("asked");
 
@@ -20,7 +15,6 @@ beforeAll(async () => {
 });
 afterAll(() => sandbox.cleanup());
 
-/** The knowledge, with what it asked access, which refuses. */
 function knowledge() {
 	const asked: unknown[][] = [];
 	const built = wireKnowledge({

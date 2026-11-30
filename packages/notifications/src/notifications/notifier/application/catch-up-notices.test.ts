@@ -2,17 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { utc } from "@nightshift/time/testing";
 import { notifier } from "../test-support";
 
-/**
- * The use case catchUpNotices, over a database in memory: what a notifier does
- * at start, after another one stopped (a reload, a restart, a crash). The
- * twins of the tests of the same names in `notifier.test.ts`.
- */
-
 const SPACE = "space-1";
-/** 12:00 UTC on a weekday. */
 const NOON = utc(2026, 9, 21, 12, 0);
 const MINUTE = 60_000;
-/** 06:00 UTC the next morning: the run's stop time. */
 const STOP = utc(2026, 9, 22, 6, 0);
 
 type Notifier = Awaited<ReturnType<typeof notifier>>;
@@ -23,7 +15,6 @@ async function setup() {
 	return n;
 }
 
-/** The next notifier on the same log, run events, screens and channels, at the same time. */
 async function restart(last: Notifier): Promise<Notifier> {
 	const { events, deliveries, targets, pushes, settings, inApp } = last.ports;
 	const next = await notifier({
@@ -38,7 +29,6 @@ async function restart(last: Notifier): Promise<Notifier> {
 	return next;
 }
 
-/** A Gate's push that a notifier claimed and never sent: Night Shift stopped before it went out. */
 async function cutShort(n: Notifier, targetIds: string[]) {
 	n.ports.events.setOpen(SPACE, [{ runId: "run-1", stepId: "step-1" }]);
 	await n.ports.deliveries.claim(
@@ -82,9 +72,7 @@ describe("once per key", () => {
 
 		expect(n.ports.pushes.expo.sentTo()).toEqual([`${phone.id}:run-1:step-1`]);
 		expect(n.ports.pushes.web.sent()).toHaveLength(1);
-		// Pushes only: the open pages read everything again when they connect.
 		expect(n.ports.inApp.of("ada")).toEqual([]);
-		// Once: the next start finds it in the log.
 		await (await restart(n)).catchUp();
 		expect(n.ports.pushes.expo.sent()).toHaveLength(1);
 	});
@@ -102,7 +90,6 @@ describe("once per key", () => {
 			"run-1:step-1",
 		]);
 
-		// Once: the next start finds it sent.
 		const third = await restart(next);
 		await third.catchUp();
 		third.ports.time += MINUTE;
@@ -167,7 +154,6 @@ describe("an answer that waits for the Device that walks the run", () => {
 });
 
 describe("a step that waits for a device", () => {
-	/** The step sleeps because its Device is offline. */
 	const sleepFor = (n: Notifier) =>
 		n.tellLanded([
 			n.landed("run-1", {

@@ -31,11 +31,6 @@ import {
 	sumCost,
 } from "./run-views";
 
-/*
- * The run state (`foldRun`, events in, state out) and the views of it.
- * Every test builds a log, folds it, and reads the state or a view.
- */
-
 describe("the run's status and end", () => {
 	test("a run without a start is interrupted", () => {
 		expect(foldRun([])).toMatchObject({ status: "interrupted", end: null });
@@ -234,7 +229,6 @@ test("sumCost and step costs include what a step spent itself", () => {
 		.stepEnded("s2", "continue", { notes: "ok" }, 0.01)
 		.stepStarted("s3", "decide", 2)
 		.stepEnded("s3", "error", {}, null)
-		// A late duplicate end of s2 does not count twice.
 		.stepEnded("s2", "continue", {}, 5);
 	const steps = deriveSteps(foldRun(events));
 	expect(steps.map((s) => s.cost.usd)).toEqual([0.25, 0.01, 0]);
@@ -246,7 +240,6 @@ test("a cost tally knows what it does not know", () => {
 		.runStarted()
 		.stepStarted("s1", "worker")
 		.sessionStarted("s1", "a");
-	// A harness that reported a cost, one priced from tokens, one without either.
 	push(
 		"SessionEnded",
 		{
@@ -280,7 +273,6 @@ test("a cost tally knows what it does not know", () => {
 		},
 		{ stepId: "s1", sessionId: "b" },
 	);
-	// A decider that answered without a cost, and one that failed before it asked.
 	push(
 		"StepEnded",
 		{
@@ -545,7 +537,6 @@ describe("gates", () => {
 		const { events } = log().runStarted().stepStarted("s1", "gate");
 		expect(foldRun(events).gate).toBeNull();
 		expect(foldRun(events).status).toBe("running");
-		// Recovery interrupts it like any other open step: it is not parked.
 		expect(parkedSteps(foldRun(events))).toEqual([]);
 	});
 
@@ -721,7 +712,6 @@ describe("Call scopes", () => {
 			{ stepId },
 		);
 
-	/** loop (top) → item A → inner (For Each) → item a1 → worker. */
 	function nested() {
 		const b = log().runStarted();
 		started(b, "outer", "loop", "call", null);
@@ -811,7 +801,6 @@ describe("Call scopes", () => {
 			["a1", "failed", "boom"],
 			["a2", "blocked", "blocked by #a1"],
 		]);
-		// The For Each step ends while item A is in progress.
 		b.stepEnded("outer", "interrupted");
 		expect(outer()?.items[0]).toMatchObject({
 			state: "failed",
@@ -889,7 +878,6 @@ describe("automatic resume", () => {
 		daemon();
 		daemon();
 		expect(foldRun(l.events).daemonResumes).toBe(2);
-		// A person's resume (no `by` in older logs) starts over.
 		l.resumed("worker");
 		expect(foldRun(l.events).daemonResumes).toBe(0);
 		daemon();
@@ -908,7 +896,6 @@ describe("the run budget", () => {
 			.stepStarted("s2", "decide")
 			.stepEnded("s2", "pass", {}, 0.25);
 		expect(deriveBudgetSpend(foldRun(l.events)).usd).toBeCloseTo(1.75, 9);
-		// After a restart the daemon resumed the run: the spend stays.
 		l.push("RunResumed", {
 			nodeId: "worker",
 			stepId: null,
@@ -916,7 +903,6 @@ describe("the run budget", () => {
 			by: "daemon",
 		});
 		expect(deriveBudgetSpend(foldRun(l.events)).usd).toBeCloseTo(1.75, 9);
-		// A person resumed it: a budget of its own again.
 		l.resumed("worker");
 		expect(deriveBudgetSpend(foldRun(l.events)).usd).toBe(0);
 		l.stepStarted("s3", "worker", 2)
@@ -926,7 +912,6 @@ describe("the run budget", () => {
 				{ usage: { inputTokens: 1, outputTokens: 1 }, costUsd: 0.5 },
 				{ stepId: "s3", sessionId: "b" },
 			);
-		// A running session counts with its spend so far.
 		expect(deriveBudgetSpend(foldRun(l.events)).usd).toBe(0.5);
 	});
 });
@@ -937,7 +922,6 @@ describe("the run's worktree", () => {
 		branch: "nightshift/abcd1234",
 		baseRef: "c0ffee",
 	};
-	/** A row written while the run's Device was offline: no worktree, the base the person asked for. */
 	const waiting = { worktreePath: "", branch: "", baseRef: "main" };
 	const run = { deviceId: "device-b", walkerId: "host" };
 
@@ -974,7 +958,6 @@ describe("the run's worktree", () => {
 		expect(awaitsWorktree(none, foldRun(started.events))).toBe(true);
 		const made = started.push("WorktreeCreated", folder).events;
 		expect(awaitsWorktree(none, foldRun(made))).toBe(false);
-		// Made at the start: the row has it too.
 		expect(awaitsWorktree(folder, foldRun(made))).toBe(false);
 		expect(runFacts(foldRun(made)).runFolder).toBe(true);
 		expect("runFolder" in runFacts(foldRun(log().runStarted().events))).toBe(
@@ -1030,17 +1013,14 @@ describe("one place decides when a step ends", () => {
 				["start", "pass"],
 			],
 		);
-		// The latest opening is the current one.
 		expect(step?.outcome).toBe("pass");
 		expect(step?.startedAt).toBe(b.events[3]?.at);
-		// Each end counts once, in the step's cost, the budget and the trace.
 		expect(step?.cost.usd).toBe(0.75);
 		expect(deriveBudgetSpend(run).usd).toBe(0.75);
 		expect(runTrace(run)?.steps[0]?.ends.map((e) => [e.seq, e.first])).toEqual([
 			[3, true],
 			[5, false],
 		]);
-		// A new opening is not a new visit.
 		expect(countVisits(run, "worker")).toBe(1);
 	});
 

@@ -22,33 +22,24 @@ import { createPortal } from "react-dom";
 
 const ACTIONS_SLOT = "site-header-actions";
 
-/** One step of the breadcrumb. The last one is the current page and takes no link. */
 export type Crumb = {
 	label: ReactNode;
 	link?: Pick<LinkProps, "to" | "params" | "search">;
-	/** On the current page: the pages beside it, to go to from here. */
 	menu?: CrumbMenuItem[];
 };
 
-/** One page in the menu of a breadcrumb step. */
 export type CrumbMenuItem = {
 	label: string;
 	icon: LucideIcon;
 	link: Pick<LinkProps, "to" | "params" | "search">;
-	/** This is the page you are on. */
 	current: boolean;
 };
 
-/**
- * The sticky bar on top of every page, as in the shadcn sidebar blocks: the
- * sidebar trigger, the breadcrumb, and the page's actions on the right.
- */
 export function SiteHeader({
 	crumbs,
 	children,
 }: {
 	crumbs: Crumb[];
-	/** Actions on the right, such as buttons. */
 	children?: ReactNode;
 }) {
 	return (
@@ -102,13 +93,8 @@ export function SiteHeader({
 	);
 }
 
-/**
- * The actions of the page, shown on the right of the site header. A part
- * deep in the page puts its main action there with this.
- */
 export function HeaderActions({ children }: { children: ReactNode }) {
 	const [slot, setSlot] = useState<HTMLElement | null>(null);
-	// The header can mount again when the page changes: look for it each time.
 	useEffect(() => {
 		const found = document.getElementById(ACTIONS_SLOT);
 		if (found !== slot) setSlot(found);
@@ -116,7 +102,6 @@ export function HeaderActions({ children }: { children: ReactNode }) {
 	return slot ? createPortal(children, slot) : null;
 }
 
-/** The current step of the breadcrumb as a menu, after the shadcn Breadcrumb "with dropdown". */
 function CrumbMenu({
 	label,
 	items,

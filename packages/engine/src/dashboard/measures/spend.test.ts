@@ -7,11 +7,6 @@ import type { RunRung } from "./domain/runs";
 import { steadinessOf, summarizeSpend } from "./domain/spend";
 import { spreadOf } from "./domain/stats";
 
-/*
- * The Spend page: what the runs cost, how steady the cost of a flow is,
- * and the ways to save. The clock is UTC and stands at 15:00.
- */
-
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const NOW = parseInstant("2026-10-21T15:00:00Z");
@@ -59,7 +54,6 @@ function aRun(fields: Partial<RunSummary> = {}): RunSummary {
 	};
 }
 
-/** A run that cost `costUsd`, `daysAgo` days ago. */
 const cost = (costUsd: number, daysAgo = 0, more: Partial<RunSummary> = {}) =>
 	aRun({ costUsd, createdAt: NOW - HOUR - daysAgo * DAY, ...more });
 
@@ -75,7 +69,6 @@ const landed = (nodeId: string, costUsd: number, times = 1): RunRung => ({
 	costMissing: 0,
 });
 
-/** A run whose steps cost what `nodes` says. */
 const withSteps = (
 	nodes: Record<string, number>,
 	more: Partial<RunSummary> = {},
@@ -252,7 +245,6 @@ describe("the ways to save", () => {
 	});
 });
 
-/** An answer of a built-in agent that cost `costUsd`, `daysAgo` days ago. */
 const answer = (
 	agent: AnswerCost["agent"],
 	costUsd: number | null,
@@ -292,7 +284,6 @@ describe("what help cost", () => {
 			answer("improver", 2),
 			answer("improver", 1, 3),
 			answer("field-writer", 0.25, 6),
-			// Outside 7 days, inside 30.
 			answer("explainer", 4, 10),
 		]);
 		expect(days(spend, 7)).toEqual({
@@ -334,7 +325,6 @@ describe("what help cost", () => {
 	});
 
 	test("this month holds the answers since the first day of the month", () => {
-		// NOW is 21 October: 20 days ago is 1 October, 21 days ago is 30 September.
 		const spend = summarize([
 			answer("builder", 1),
 			answer("builder", 2, 20),
@@ -344,7 +334,6 @@ describe("what help cost", () => {
 	});
 
 	test("the month starts on the reader's clock", () => {
-		// 1 November 00:30 in Amsterdam is still 31 October in UTC.
 		const now = parseInstant("2026-10-31T23:30:00Z");
 		const help = [{ ...answer("builder", 2), at: now - HOUR }];
 		const read = (timeZone: string) =>

@@ -6,10 +6,6 @@ import { accountQueries } from "./queries";
 
 const NOTICE = "version";
 
-/**
- * Night Shift was updated under this page: says so, and reloads the page
- * when the person asks. Says nothing once the versions agree again.
- */
 export function VersionNotice() {
 	const status = useQuery({
 		...accountQueries.status(),

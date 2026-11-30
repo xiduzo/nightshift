@@ -49,7 +49,6 @@ import {
 } from "../../src/testing/test-support";
 
 let sandbox: Sandbox;
-/** The run log of each engine the test made, oldest first: checked against the database after it. */
 let runLogs: RunLog[];
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -127,7 +126,6 @@ function decision(id: string, labels: string[]): DecisionNode {
 	};
 }
 
-/** A Call node with `each`: `extra` fills `each`, except `inputs` and `timeoutMinutes`. */
 function callEach(
 	id: string,
 	body: string,
@@ -178,7 +176,6 @@ function flowOf(
 	};
 }
 
-/** A called flow, with the input `item`. */
 function bodyFlow(nodes: Flow["nodes"], edges: FlowEdge[] = []): FlowInput {
 	return {
 		...flowOf(nodes, edges),
@@ -186,7 +183,6 @@ function bodyFlow(nodes: Flow["nodes"], edges: FlowEdge[] = []): FlowInput {
 	};
 }
 
-/** The called flows that the project has from its start. */
 let bodies: Record<string, unknown> = {};
 beforeEach(() => {
 	bodies = {};
@@ -200,12 +196,10 @@ function saveBody(
 	bodies[name] = bodyFlow(nodes, edges);
 }
 
-/** A command source that prints these items. */
 function printItems(items: unknown[]): string {
 	return `printf '%s' '${JSON.stringify(items)}'`;
 }
 
-/** Commits a file named after the item, so the worktree is clean for the next item. */
 const commitItem = `echo "{{run.branch}}" > "item-{{item.id}}.txt" && git add -A && git -c user.name=t -c user.email=t@nightshift.invalid -c commit.gpgsign=false commit -q -m "item {{item.id}}"`;
 
 async function projectId(engine: SpaceEngine): Promise<string> {
@@ -327,7 +321,6 @@ describe("Call with each", () => {
 		expect(first?.branch).toBe(`nightshift/${short}-1-first-listed`);
 		expect(first?.baseBranch).toBe(second?.branch ?? "");
 
-		// The stack: item 1's commit sits on top of item 2's.
 		const wt = started.worktreePath;
 		expect(await mustGit(wt, ["rev-parse", `${first?.branch}^`])).toBe(
 			await mustGit(wt, ["rev-parse", `${second?.branch}`]),
@@ -335,12 +328,10 @@ describe("Call with each", () => {
 		expect(await mustGit(wt, ["rev-parse", `${second?.branch}^`])).toBe(
 			await mustGit(wt, ["rev-parse", started.branch]),
 		);
-		// {{run.branch}} reached the body's command.
 		expect(await mustGit(wt, ["show", `${first?.branch}:item-1.txt`])).toBe(
 			first?.branch ?? "",
 		);
 
-		// Body steps run in the scope of their item.
 		const bodySteps = detail.steps.filter((s) => s.scope !== null);
 		expect(bodySteps.map((s) => [s.nodeId, s.scope?.itemId, s.visit])).toEqual([
 			["worker", "2", 1],
@@ -351,7 +342,6 @@ describe("Call with each", () => {
 		expect(new Set(bodySteps.map((s) => s.scope?.parentStepId))).toEqual(
 			new Set([loop.id]),
 		);
-		// Each item walked the body's edge once; the top-level flow has none.
 		expect(detail.traversals).toEqual({});
 		expect(detail.calledTraversals).toEqual([
 			{ scope: { parentStepId: loop.id, itemId: "2" }, traversals: { b1: 1 } },
@@ -467,13 +457,11 @@ describe("Call with each", () => {
 		]);
 		const after = detail.steps.find((s) => s.nodeId === "after");
 		expect(after?.outputs.log_tail).toContain("#3 done");
-		// A blocked item never ran its flow.
 		const [listed] = await engine.listRuns();
 		expect(listed?.subflows.map((s) => [s.flowName, s.status])).toEqual([
 			["build", "failed"],
 			["build", "finished"],
 		]);
-		// Item 3 builds on the start: no item before it was done.
 		expect(loop.items[3]?.baseBranch).toBe(started.branch);
 	});
 
@@ -638,7 +626,6 @@ describe("Call with each", () => {
 	});
 
 	test("nested For Each: scopes nest, outputs and sessions stay per item, and the stack continues across outer items", async () => {
-		// Outer: features on the current branch. Inner: traces, a branch each.
 		saveBody(
 			"feature",
 			[
@@ -697,11 +684,9 @@ describe("Call with each", () => {
 			"Feature f2: 1 built",
 			"Top 2",
 		]);
-		// A body's `session: "resume"` never resumes another item's session.
 		expect(harness.calls[1]?.resumeSessionId).toBeUndefined();
 		expect(harness.calls[3]?.resumeSessionId).toBeUndefined();
 
-		// Each item is a run of its flow, found in the flow that holds the Call.
 		const [listed] = await engine.listRuns();
 		expect(
 			listed?.subflows.map((s) => [s.flowName, s.status, s.costUsd]),
@@ -724,12 +709,10 @@ describe("Call with each", () => {
 		expect(traceWorkers.map((s) => s.scope?.parentStepId)).toEqual(
 			inner.map((s) => s.id),
 		);
-		// Every "worker" counts its own visits per scope.
 		expect(
 			detail.steps.filter((s) => s.nodeId === "worker").map((s) => s.visit),
 		).toEqual([1, 1, 1, 1, 1]);
 
-		// The first trace of f2 builds on what f1 left checked out: its trace.
 		expect(inner[1]?.items[0]?.baseBranch).toBe(t1);
 		const wt = started.worktreePath;
 		expect(await mustGit(wt, ["rev-parse", `${t2}^`])).toBe(
@@ -793,7 +776,6 @@ describe("Call with each", () => {
 		expect(stopped.status).toBe("stopped");
 		const loopStopped = callEachStep(stopped);
 		expect(loopStopped.outcome).toBe("stopped");
-		// The item no longer runs: it shows failed with why, until a resume.
 		expect(
 			loopStopped.items.map((i) => [i.id, i.state, i.reason, i.endedAt]),
 		).toEqual([
@@ -954,7 +936,6 @@ describe("Call with each", () => {
 		expect(loop.outcome).toBe("done");
 		expect(loop.items.map((i) => i.state)).toEqual(Array(30).fill("done"));
 		expect(detail.steps.filter((s) => s.nodeId === "note")).toHaveLength(30);
-		// One walk, ended once.
 		const logged = await loggedEvents(started.id);
 		expect(logged.filter((e) => e.type === "RunEnded")).toHaveLength(1);
 	});
@@ -973,7 +954,6 @@ describe("run policy", () => {
 			flow: flowOf([agent("worker", "Go")]),
 		});
 		const sleeping = await waitForStatus(engine, started.id, "sleeping");
-		// The reset time, not a fixed delay: a busy machine may reach it already.
 		expect(sleeping.wakeAt).toBeGreaterThan(started.createdAt);
 		const detail = await waitForEnd(engine, started.id);
 		expect(detail.status).toBe("finished");
@@ -1094,7 +1074,6 @@ describe("run policy", () => {
 		saveBody("build", [agent("worker", "Build {{item.title}}")]);
 		const first = fakeHarness(usageLimitScript());
 		const dying = new AbortController();
-		// Five real minutes: this daemon never wakes it.
 		const engine1 = makeEngine(first, {}, { signal: dying.signal });
 		const started = await engine1.startRun({
 			projectId: await projectId(engine1),
@@ -1108,7 +1087,6 @@ describe("run policy", () => {
 		expect(callEachStep(sleeping).endedAt).toBeNull();
 		dying.abort();
 
-		// A new daemon, ten minutes later.
 		const second = fakeHarness();
 		const engine2 = makeEngine(second, {}, { now: () => now() + 10 * 60_000 });
 		const detail = await waitForEnd(engine2, started.id);
@@ -1154,7 +1132,6 @@ describe("run policy", () => {
 	});
 
 	test("an Agent step with no activity for idleMinutes ends fail, and the run warns it stalled", async () => {
-		// Silent until the idle limit stops it, however late its timer fires.
 		const harness = fakeHarness({
 			steps: [{ type: "wait", ms: 60_000 }],
 		});
@@ -1200,7 +1177,6 @@ describe("stop modes", () => {
 			["worker", "pass"],
 		]);
 
-		// Resume continues where it stopped, without the old request.
 		await engine.act(started.id, { kind: "resume" });
 		expect((await waitForEnd(engine, started.id)).status).toBe("finished");
 	});
@@ -1315,7 +1291,6 @@ describe("stop modes", () => {
 			["worker", "pass"],
 		]);
 
-		// A person resumes past the stop time: it no longer applies.
 		await engine.act(started.id, { kind: "resume" });
 		const resumed = await waitForEnd(engine, started.id);
 		expect(resumed.status).toBe("finished");
@@ -1422,7 +1397,6 @@ describe("stop modes", () => {
 		expect(
 			callEachStep(detail).items.map((i) => [i.id, i.state, i.reason]),
 		).toEqual([["1", "failed", "Not finished before the stop time."]]);
-		// The stop time cut the item: it counts as stopped, not failed.
 		const [listed] = await engine.listRuns();
 		expect(listed?.subflows.map((s) => [s.flowName, s.status])).toEqual([
 			["build", "stopped"],

@@ -16,11 +16,6 @@ import type { UseLocalDeciderPorts } from "./use-local-decider";
 
 export type UseTypesafeDeciderPorts = UseLocalDeciderPorts;
 
-/**
- * Saves the TypeSafe key, and makes TypeSafe Jev the decider. Null keeps
- * the key that is saved already.
- * Only the owner of this computer may (`computerAccess.openComputer`).
- */
 export const useTypesafeDecider =
 	(ports: UseTypesafeDeciderPorts) =>
 	async (

@@ -22,15 +22,8 @@ import {
 	touchesDevice,
 } from "./node";
 
-/**
- * The node type definitions as a table: one fact, every type. Each node
- * type's file holds its facts (`NodeDefinition`), and these tables pin
- * them, so a new type shows up here first and an old one cannot drift.
- */
-
 const TYPES = Object.keys(NODE_DEFINITIONS) as FlowNodeType[];
 
-/** A node as the schema reads it, defaults filled in. */
 function parsed(node: Record<string, unknown>): FlowNode {
 	return flowSchema.parse({
 		version: FLOW_VERSION,
@@ -40,17 +33,14 @@ function parsed(node: Record<string, unknown>): FlowNode {
 	}).nodes[0] as FlowNode;
 }
 
-/** The sample node of a type, as the schema reads it. */
 const sample = (type: FlowNodeType): FlowNode =>
 	parsed(NODE_DEFINITIONS[type].sample);
 
-/** The sample with some fields changed. */
 const sampleWith = (
 	type: FlowNodeType,
 	fields: Record<string, unknown>,
 ): FlowNode => parsed({ ...NODE_DEFINITIONS[type].sample, ...fields });
 
-/** One value per type, for a table that pins a fact of every type. */
 function everyType<V>(
 	fact: (type: FlowNodeType) => V,
 ): Record<FlowNodeType, V> {
@@ -130,7 +120,6 @@ describe("outcomes", () => {
 			agent: ["pass", "fail", "needs-input"],
 			command: ["pass", "fail"],
 			decision: ["yes", "no"],
-			// The sample runs once per element.
 			call: ["done", "halted", "stopped"],
 			value: ["pass", "fail"],
 			wait: ["done", "timeout"],
@@ -316,7 +305,6 @@ describe("secrets", () => {
 });
 
 describe("check", () => {
-	/** The issues of the node's own checks, with every template and rule read as fine. */
 	function issuesOf(node: FlowNode): string[] {
 		const issues: string[] = [];
 		const check: NodeCheck = {
@@ -456,13 +444,9 @@ describe("touchesDevice: what a step runs on its computer", () => {
 		expect(everyType((type) => touchesDevice(sample(type)))).toEqual({
 			agent: true,
 			command: true,
-			// The sample Gate: a person decides.
 			decision: false,
-			// The sample lists its items in JSON.
 			call: false,
-			// The sample Value: a rule makes it.
 			value: false,
-			// The sample waits for a time.
 			wait: false,
 			tool: true,
 			end: false,

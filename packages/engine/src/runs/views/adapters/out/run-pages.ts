@@ -37,39 +37,20 @@ import {
 import { isTestRun, type RunStatus } from "../../../../run-status";
 import type { RunViews } from "../../application/ports";
 
-/**
- * The pages of a run that people open, made from its row and its run
- * state: the run page, a step, the counts of a project's runs, the open
- * and the answered Gates. Pure: the adapters of `RunViews` read the rows
- * and the logs, and make every page here, so the shape of a page changes
- * in one file.
- */
-
-/** What a run summary reads from the run state (`runFacts` of `read`). */
 export type RunFacts = ReturnType<typeof runFacts>;
 
-/** A Device a run names, as the Replica knows it. */
 type RunDevice = RunWalker;
 
-/** What a step that is not in its run says. */
 const STEP_NOT_FOUND = "Night Shift cannot find this step of the run.";
 
-/** The take-over facts of the harness of that name, or none. */
 export type HarnessOf = (
 	name: AgentHarnessName,
 ) => Pick<AgentHarness, "takeOverCommand"> | undefined;
 
-/** Names a Device by id, as this Replica knows it. */
 export type DeviceNamer = (id: string) => RunDevice;
 
-/** The open Gate of a run, as the run log keeps it until its next append. */
 export type OpenGateOfRun = NonNullable<RunState["gate"]>;
 
-/**
- * The command a person runs in the worktree to take over the last harness
- * session, from the harness port's `takeOverCommand`. Null when there is
- * none, when the harness is not built, or when it has no command for it.
- */
 export function takeOverCommand(
 	worktreePath: string,
 	last:
@@ -85,15 +66,12 @@ export function takeOverCommand(
 	return `cd ${shellQuote(worktreePath)} && ${command}`;
 }
 
-/** The run's status, or null for a run the log has nothing on. */
 export function knownStatus(run: RunState): RunStatus | null {
 	return run.lastSeq === Number.NEGATIVE_INFINITY ? null : run.status;
 }
 
-/** The Gate a run waits at, kept per run by the log until its next append. */
 export const openGate = (run: RunState) => run.gate;
 
-/** Every resume of the run, oldest first. */
 function runResumes(run: RunState): RunDetail["resumes"] {
 	return run.resumes.map((e) => ({
 		at: e.at,
@@ -104,12 +82,6 @@ function runResumes(run: RunState): RunDetail["resumes"] {
 	}));
 }
 
-/**
- * The note a person sent with the answer to one wait of a Gate: the
- * `note` output of the opening the wait closed. Null when it is empty,
- * when nobody answered, or when the deadline chose (then Night Shift
- * wrote the note).
- */
 function personNote(
 	step: DerivedStep,
 	wait: DerivedStep["gateWaits"][number],
@@ -119,23 +91,17 @@ function personNote(
 	return typeof note === "string" && note.trim() !== "" ? note : null;
 }
 
-/** A Device this Replica knows nothing of: a name is all it lacks. */
 const unnamed = (id: string): RunDevice => ({
 	id,
 	name: null,
 	thisDevice: false,
 });
 
-/** A Walker the Replica knows nothing of: a name is all it lacks. */
 export const walkerOf = (
 	walkers: Map<string, RunWalker>,
 	id: string,
 ): RunWalker => walkers.get(id) ?? { id, name: null, thisDevice: false };
 
-/**
- * A step as the run and its stream show it: without the prompts and the
- * elements of its items (`toStepDetail`).
- */
 export function toStepSummary(
 	derived: DerivedStep,
 	deviceOf?: DeviceNamer,
@@ -199,13 +165,11 @@ export function toStepSummary(
 	};
 }
 
-/** The Hand-off that failed the step's latest end, when one did. */
 function handOffOf(derived: DerivedStep) {
 	const failed = derived.openings.at(-1)?.end?.payload.handOffFailed;
 	return failed ? { handOffFailed: failed } : {};
 }
 
-/** A step with the prompt of each session and the element of each item: what a person opens. */
 export function toStepDetail(
 	derived: DerivedStep,
 	deviceOf?: DeviceNamer,
@@ -224,18 +188,12 @@ export function toStepDetail(
 	};
 }
 
-/** One step of a run, or "not found". */
 export function stepOf(steps: readonly DerivedStep[], stepId: string) {
 	const step = steps.find((s) => s.id === stepId);
 	if (!step) throw new Refusal("not-found", STEP_NOT_FOUND);
 	return step;
 }
 
-/**
- * Everything the run page shows: the summary, the flows, the steps, the
- * edges, the resumes. `facts` are `runFacts` of `run`, as the run log
- * keeps them (`RunLog.derive`).
- */
 export function toRunDetail(
 	row: RunRow,
 	run: RunState,
@@ -247,7 +205,6 @@ export function toRunDetail(
 	deviceOf?: DeviceNamer,
 ): RunDetail {
 	const device = deviceOf?.(runDeviceId(row)) ?? walker;
-	// A run walked or placed elsewhere: its worktree is not on this computer.
 	const last =
 		walker.thisDevice && device.thisDevice ? lastHarnessSession(run) : null;
 	const summary = toSummary(row, facts, names, walker, device);
@@ -257,7 +214,6 @@ export function toRunDetail(
 		calledFlows: parseCalledFlows(row),
 		flowRevision: row.flowRevision,
 		steps: deriveSteps(run).map((step) => toStepSummary(step, deviceOf)),
-		// Edges of the top-level flow; a called flow's edges count per scope.
 		traversals: deriveTraversals(run),
 		calledTraversals: deriveCalledTraversals(run),
 		takeOverCommand: takeOverCommand(summary.worktreePath, last, harnessOf),
@@ -277,14 +233,12 @@ export function toRunDetail(
 	};
 }
 
-/** The run's `HandedOff`s, oldest first. */
 export function handOffsOf(run: RunState) {
 	return run.moves.flatMap((move) =>
 		move.kind === "handed-off" ? [move] : [],
 	);
 }
 
-/** The Devices the run page of a run names: its Walker, its Device, its steps' and its hand-offs'. */
 export function devicesOfRun(row: RunRow, state: RunState) {
 	return [
 		row.walkerId,
@@ -294,11 +248,6 @@ export function devicesOfRun(row: RunRow, state: RunState) {
 	];
 }
 
-/**
- * Where a run is and what it does, cheap: its status, when it wakes, and
- * whether this computer walks it or runs its steps. `self` is the run
- * log's Walker id, `deviceId` this computer's Device id.
- */
 export function runHereOf(
 	runId: string,
 	row: Pick<RunRow, "walkerId" | "deviceId">,
@@ -317,21 +266,13 @@ export function runHereOf(
 	};
 }
 
-/** The day ranges of the dashboard: the first day of each, on the reader's clock. */
 export type ProjectRunsRead = { now: number; timeZone: string };
 
-/**
- * How the runs of each project of a Space stand, by project id, from its
- * runs newest first and their facts. A project without runs is not in it.
- * A test run counts in `total` and `statuses`, as the run list shows it,
- * and in `tests`. The day ranges leave it out, as the dashboard does.
- */
 export function countProjectRuns(
 	rows: readonly Pick<RunRow, "id" | "projectId" | "title" | "createdAt">[],
 	facts: ReadonlyMap<string, RunFacts>,
 	read: ProjectRunsRead,
 ): Map<string, ProjectRuns> {
-	// The first day of each range, as the dashboard counts them.
 	const ranges = NIGHT_RANGES.map((days) => ({
 		days,
 		first: lastDays(days, read.now, read.timeZone)[0] ?? read.now,
@@ -340,7 +281,6 @@ export function countProjectRuns(
 	for (const row of rows) {
 		let counted = counts.get(row.projectId);
 		if (!counted) {
-			// Newest first: the first row of a project is its last run.
 			counted = {
 				total: 0,
 				statuses: {},
@@ -385,14 +325,8 @@ export function countProjectRuns(
 	return counts;
 }
 
-/** A run of a Space with the name of its project, as the Gates name it. */
 export type RunOfProject = { run: RunRow; projectName: string };
 
-/**
- * The open Gates of these runs in the inbox order. `open`: the Gate of
- * each run that waits at one. `pending`: the Commands that wait for the
- * Walker of each run walked elsewhere.
- */
 export function openGatesOf(
 	rows: readonly RunOfProject[],
 	open: ReadonlyMap<string, OpenGateOfRun | null>,
@@ -404,8 +338,6 @@ export function openGatesOf(
 		const gate = open.get(row.id);
 		if (!gate) continue;
 		const walker = walkerOf(walkers, row.walkerId);
-		// An answer on its way to another Walker, or one that waits for
-		// this Walker's drive (`AnswerQueued`).
 		const answerPending =
 			gate.answerQueued ||
 			(pending.get(row.id) ?? []).some((c) => c.kind === "gate.resolve");
@@ -435,7 +367,6 @@ export function openGatesOf(
 	return inboxOrder(gates);
 }
 
-/** What the answered Gates read of a run: its steps, and its status and result. */
 export function answeredFacts(state: RunState) {
 	return {
 		steps: deriveSteps(state),
@@ -443,10 +374,6 @@ export function answeredFacts(state: RunState) {
 	};
 }
 
-/**
- * The Gates of these runs that closed after `since`, newest first: one per
- * wait, with the question it asked and the option it took.
- */
 export function answeredGatesOf(
 	rows: readonly RunOfProject[],
 	derived: ReadonlyMap<string, ReturnType<typeof answeredFacts>>,

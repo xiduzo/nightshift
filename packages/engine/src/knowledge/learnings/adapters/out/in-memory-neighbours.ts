@@ -13,17 +13,8 @@ import type { EndedRun, RecentRun } from "../../domain/look-back";
 import type { LearnedNote } from "../../domain/scope";
 import { inMemoryLearningFolder } from "./in-memory-learning-folder";
 
-/**
- * The in-memory adapters of the ports that another slice or package
- * fills (`@filledBy` in `application/ports.ts`), and
- * `inMemoryLearningsPorts`, which gives a use-case test every port of
- * the slice at once. Test code: production code never imports this file.
- */
-
-/** Who heard that what waits changed: the Space and the project, in order. */
 export type InMemoryLearningsNotifications = LearningsNotifications & {
 	told: [string, string][];
-	/** From now on telling fails with this. */
 	fail(error: unknown): void;
 };
 
@@ -42,16 +33,11 @@ export function inMemoryLearningsNotifications(): InMemoryLearningsNotifications
 	return twin;
 }
 
-/** The runs a look back reads, set by a test. */
 export type InMemoryRunsToLearnFrom = RunsToLearnFrom & {
 	runs: Map<string, EndedRun>;
-	/** What `listRuns` gives, newest first. */
 	recent: RecentRun[];
-	/** The transcripts, by `<runId>:<stepId>`. */
 	transcripts: Map<string, TranscriptEntry[]>;
-	/** Which runs this computer walks. */
 	walked: Set<string>;
-	/** Lands facts, as the engine does. */
 	land(facts: { kind: string; spaceId: string; runId: string }[]): void;
 };
 
@@ -90,7 +76,6 @@ export function inMemoryRunsToLearnFrom(): InMemoryRunsToLearnFrom {
 	return twin;
 }
 
-/** The Learner: what it was asked, and what it answers. */
 export type InMemoryLearner = {
 	learn: AskLearner;
 	asked: Parameters<AskLearner>[0][];
@@ -109,7 +94,6 @@ export function inMemoryLearner(answer: LearnedNote[] = []): InMemoryLearner {
 	return twin;
 }
 
-/** The comparison of the notes: what it was asked, and the comparison each note gets in its flow. */
 export type InMemoryCompareNotes = {
 	compare: CompareNotes;
 	asked: Parameters<CompareNotes>[1][];
@@ -133,7 +117,6 @@ export function inMemoryCompareNotes(
 	return twin;
 }
 
-/** Every port of knowledge/learnings in memory at once, over the real sync and search: where each use-case test starts. */
 export function inMemoryLearningsPorts(
 	sync = inMemorySync(),
 	search = inMemorySearch(sync),

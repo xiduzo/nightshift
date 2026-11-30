@@ -1,17 +1,10 @@
 import { TEMPLATE_REF } from "@nightshift/flows";
 
-/** One line of a before/after view: kept, added or removed. */
 export type DiffLine = { kind: "same" | "added" | "removed"; text: string };
 
-/**
- * The lines of `before` and `after`, in order, each kept, removed or added:
- * the longest common run of lines stays, the rest changes. An empty text
- * has no lines, so a new prompt is all added lines.
- */
 export function lineDiff(before: string, after: string): DiffLine[] {
 	const a = before === "" ? [] : before.split("\n");
 	const b = after === "" ? [] : after.split("\n");
-	// lengths[i][j]: the longest common run of a[i..] and b[j..].
 	const lengths = Array.from({ length: a.length + 1 }, () =>
 		new Array<number>(b.length + 1).fill(0),
 	);
@@ -49,10 +42,6 @@ export function lineDiff(before: string, after: string): DiffLine[] {
 	return lines;
 }
 
-/**
- * A line cut into plain text and `{{references}}`, to show the references
- * apart: the ones a run fills in (`TEMPLATE_REF`).
- */
 export function templateParts(line: string): { text: string; ref: boolean }[] {
 	const parts: { text: string; ref: boolean }[] = [];
 	let at = 0;

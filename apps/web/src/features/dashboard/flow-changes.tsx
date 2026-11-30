@@ -21,14 +21,6 @@ import { ChangeTimeline } from "./change-timeline";
 import { NextChanges } from "./next-changes";
 import { dashboardQueries } from "./queries";
 
-/**
- * An opened flow row: what your changes to the flow did, and what to
- * change next. On top, the runs on a line in time with each change of
- * the flow. Under it, one table: the runs since your last change against
- * the runs before it, and the days against as many days before. A second
- * table does the same for the kept notes that reached the flow. Beside it,
- * the next changes to try, each with an agent that proposes the change.
- */
 export function FlowChanges({
 	project,
 	row,

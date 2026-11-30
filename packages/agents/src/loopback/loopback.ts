@@ -1,15 +1,5 @@
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 
-/**
- * One loopback listener per process, shared by every open route of one
- * kind. Each route gets its own path and bearer token, so a caller never
- * reaches another route. The listener is checked before each new route and
- * every `WATCH_MS` while routes are open. A dead one is opened again on the
- * same port, so the URLs in use stay valid. `state` lives on `globalThis`,
- * so a `bun --hot` reload keeps the listener and its routes.
- */
-
-/** How often the listener is checked while routes are open. */
 const WATCH_MS = 2_000;
 const PROBE_TIMEOUT_MS = 2_000;
 const HEALTH_PATH = "/health";
@@ -19,7 +9,6 @@ export type LoopbackState<R> = {
 	port: number | undefined;
 	routes: Map<string, R & { token: string }>;
 	watch: ReturnType<typeof setInterval> | undefined;
-	/** Set while the listener is being checked or opened again. */
 	healing: Promise<void> | undefined;
 };
 
@@ -34,14 +23,10 @@ export function newLoopbackState<R>(): LoopbackState<R> {
 }
 
 type LoopbackKind<R> = {
-	/** The log prefix, for example `tool-bridge`. */
 	name: string;
-	/** The path before the route's id, for example `/mcp/`. */
 	prefix: string;
 	state(): LoopbackState<R>;
-	/** Answers a request under an open route. `rest`: the path after its id. */
 	handle(route: R, request: Request, rest: string[]): Promise<Response>;
-	/** Answers `unknown` (404), `ended` (no such route) or `unauthorized` (401). */
 	refuse(why: "unknown" | "ended" | "unauthorized"): Response;
 };
 
@@ -62,7 +47,6 @@ async function alive(port: number): Promise<boolean> {
 	}
 }
 
-/** Opens routes on the shared listener of this kind. */
 export function createLoopback<R extends object>(kind: LoopbackKind<R>) {
 	const { name, prefix, state } = kind;
 
@@ -82,11 +66,9 @@ export function createLoopback<R extends object>(kind: LoopbackKind<R>) {
 		const server = Bun.serve({
 			hostname: "127.0.0.1",
 			port,
-			// A call can run as long as its work does: no idle cut-off.
 			idleTimeout: 0,
 			fetch: answer,
 		});
-		// The listener never keeps the process alive on its own.
 		server.unref();
 		return server;
 	};
@@ -99,13 +81,9 @@ export function createLoopback<R extends object>(kind: LoopbackKind<R>) {
 				`[${name}] Port ${lost} stopped answering with ${s.routes.size} open route(s). Opening it again.`,
 			);
 		}
-		// Open the same port first. The dead server is not stopped first: when
-		// its socket is already gone, stopping it could close a descriptor that
-		// now belongs to someone else.
 		try {
 			s.server = listen(lost ?? 0);
 		} catch {
-			// Still bound: the old server hangs rather than died. Stop it, retry.
 			s.server?.stop(true);
 			try {
 				s.server = listen(lost ?? 0);
@@ -120,7 +98,6 @@ export function createLoopback<R extends object>(kind: LoopbackKind<R>) {
 		s.port = s.server.port;
 	}
 
-	/** Concurrent callers share one check. */
 	async function ensureListening(): Promise<number> {
 		const s = state();
 		s.healing ??= heal(s).finally(() => {
@@ -146,7 +123,6 @@ export function createLoopback<R extends object>(kind: LoopbackKind<R>) {
 		s.watch.unref?.();
 	}
 
-	/** A route's own address and token, until `close`. */
 	return async function open(route: R) {
 		const port = await ensureListening();
 		const id = randomUUID();

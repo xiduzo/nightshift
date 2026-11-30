@@ -6,16 +6,12 @@ import {
 	type ScheduleTicker,
 } from "./schedule-ticker";
 
-/** The ticker of the scheduler, with a look the test ends by hand. */
-
 const TICK_MS = 5;
 
-/** Looks that stay under way until the test ends them. */
 function looks() {
 	const open: { tick: ScheduleTick; end(error?: unknown): void }[] = [];
 	let count = 0;
 	return {
-		/** How many looks began. */
 		get count() {
 			return count;
 		},
@@ -28,13 +24,11 @@ function looks() {
 				});
 			});
 		},
-		/** Ends the oldest look under way. */
 		end(error?: unknown): void {
 			const look = open.shift();
 			if (!look) throw new Error("No look is under way.");
 			look.end(error);
 		},
-		/** The look under way, as it sees the ticker. */
 		current(): ScheduleTick {
 			const look = open[0];
 			if (!look) throw new Error("No look is under way.");
@@ -43,10 +37,8 @@ function looks() {
 	};
 }
 
-/** Lets the promise callbacks that are due run. */
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-/** Waits until `done` holds, for at most 5,000 short waits. */
 async function until(done: () => boolean, label: string): Promise<void> {
 	for (let waits = 0; !done(); waits++) {
 		if (waits > 5_000) throw new Error(`Timed out: ${label}`);
@@ -100,7 +92,6 @@ describe("the scheduler's ticker", () => {
 		});
 		await settle();
 		expect(held).toBe(false);
-		// The look under way sees the hold at once: it starts no further run.
 		expect(look.current().held()).toBe(true);
 
 		look.end();
@@ -108,7 +99,6 @@ describe("the scheduler's ticker", () => {
 		const release = await holding;
 		expect(held).toBe(true);
 
-		// A look during the hold is told of it. What it does then is the use case's.
 		const during = scheduler.tick();
 		expect(look.current().held()).toBe(true);
 		look.end();
@@ -124,7 +114,6 @@ describe("the scheduler's ticker", () => {
 	test("the release ticks at once when the ticker runs, and is safe to call twice", async () => {
 		const look = looks();
 		const scheduler = ticker(look.fire);
-		// A long interval: only the start and the release tick here.
 		const slow = createScheduleTicker({ tickMs: 60_000, fire: look.fire });
 		tickers.push(slow);
 		slow.start();
@@ -141,7 +130,6 @@ describe("the scheduler's ticker", () => {
 		look.end();
 		await settle();
 
-		// A ticker that never started does not tick on a release.
 		const idle = await scheduler.hold();
 		idle();
 		expect(look.count).toBe(2);

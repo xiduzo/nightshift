@@ -17,12 +17,6 @@ import { eq } from "drizzle-orm";
 import { wireRegistry } from "../registry";
 import { type Host, wireHost } from "./wire";
 
-/**
- * This computer as a Host, with Better Auth on its own database: what it
- * tells a joining Device and a Device whose link answers about the Spaces
- * it keeps for its owner, and about its Host admin (ADR 1).
- */
-
 let people: AuthSandbox;
 let dataDir: string;
 let host: Host;
@@ -60,7 +54,6 @@ afterEach(() => {
 	rmSync(dataDir, { recursive: true, force: true });
 });
 
-/** Ada is the Host admin, Bob is not. Bob has a shared Space too. */
 async function adaAndBob() {
 	const ada = await people.signUp("Ada");
 	const bob = await people.signUp("Bob");
@@ -75,7 +68,6 @@ async function adaAndBob() {
 	return { ada, bob };
 }
 
-/** A Device of `personId` paired with this Host, as its home Host or a guest one. */
 async function paired(
 	personId: string,
 	role: "home" | "guest",
@@ -124,7 +116,6 @@ describe("a pairing allowed by a Person who is not the Host admin", () => {
 		expect(review).toMatchObject({ hostAdmin: false, home: true });
 		await host.approve(bob.headers, code.userCode);
 
-		// The pairing plugin answers a poll before its interval with "slow-down".
 		await Bun.sleep(code.interval * 1000 + 50);
 		const answer = await host.redeemPairing({
 			deviceCode: code.deviceCode,
@@ -143,7 +134,6 @@ describe("a pairing allowed by a Person who is not the Host admin", () => {
 describe("one computer is one Device", () => {
 	const FINGERPRINT = "a".repeat(64);
 
-	/** A pairing that its Person allows, up to the Device's first poll. */
 	async function pair(
 		person: { headers: Headers; userId: string },
 		input: { deviceId: string; machine?: string; home?: boolean },

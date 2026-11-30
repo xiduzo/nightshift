@@ -1,8 +1,3 @@
-// A Section on the canvas: one box that stands for its nodes, a React Flow
-// node at the top-left corner of its members (`section-geometry.ts`). Open
-// it to see its nodes (`section-focus.ts`), and beside them what lies
-// outside it (`outside-links.ts`).
-
 import type {
 	FlowIssue,
 	FlowSection,
@@ -43,14 +38,11 @@ import {
 import type { OutsideEnd } from "./outside-links";
 import type { SectionRunSummary } from "./section-run";
 
-/** One handle of a box: the edges of one node and outcome that leave. */
 export type SectionBoxExit = {
 	from: string;
 	outcome: string;
-	/** `SectionExit.label`, "verdict · pass": how "Lay out" names the handle. */
 	label: string;
 	color?: OutcomeColor;
-	/** Run view only: the run left the Section this way. */
 	taken?: boolean;
 };
 
@@ -58,29 +50,22 @@ export type SectionBoxData = {
 	section: FlowSection;
 	count: number;
 	exits: SectionBoxExit[];
-	/** The flow starts inside the Section. */
 	isStart: boolean;
 	issues: readonly FlowIssue[];
-	/** Run view only: the state of the nodes it hides. */
 	run?: SectionRunSummary;
 };
 
 export type SectionBoxNode = Node<SectionBoxData, "sectionBox">;
 export type OutsideNode = Node<OutsideEnd, "outside">;
-/** Every node a flow canvas draws. */
 export type CanvasNode = FlowCanvasNode | SectionBoxNode | OutsideNode;
 
 export type SectionActions = {
-	/** Shows only the Section's nodes on the canvas, or the whole flow for null. */
 	open: (sectionId: string | null) => void;
-	/** Selects a node that a box hides. Run view only. */
 	selectNode?: (nodeId: string) => void;
 };
 
-/** What the boxes can do. Without it they only show. */
 export const SectionActionsContext = createContext<SectionActions | null>(null);
 
-/** The Section's colour, from the theme. No colour: a neutral grey. */
 function sectionColor(color: SectionColor | undefined): string {
 	return color ? OUTCOME_COLOR_STYLE[color].color : "var(--muted-foreground)";
 }
@@ -89,7 +74,6 @@ function mix(color: string, percent: number): string {
 	return `color-mix(in oklch, ${color} ${percent}%, transparent)`;
 }
 
-/** The Section's label, else its id. */
 function nameOf(section: FlowSection): string {
 	return section.label.trim() || section.id;
 }
@@ -98,10 +82,6 @@ function nodesText(count: number): string {
 	return `${count} ${count === 1 ? "node" : "nodes"}`;
 }
 
-/**
- * The issue badge for a Section: its warnings (a Section has no errors:
- * the engine does not read it).
- */
 function SectionIssues({ issues }: { issues: readonly FlowIssue[] }) {
 	if (issues.length === 0) return null;
 	return (
@@ -112,10 +92,6 @@ function SectionIssues({ issues }: { issues: readonly FlowIssue[] }) {
 	);
 }
 
-/**
- * The state of a Section in the run, as a node shows its own: the state of
- * its latest step, else that the run has not come here.
- */
 function SectionRunBadge({
 	run,
 	className,
@@ -143,7 +119,6 @@ function SectionRunBadge({
 	);
 }
 
-/** Shows only the Section's nodes. Zooming far into its box does the same. */
 function OpenButton({
 	section,
 	className,
@@ -170,10 +145,6 @@ function OpenButton({
 	);
 }
 
-/**
- * What the nodes inside a box do in the run: the state of the
- * latest step and its node, what failed, how far the run came.
- */
 function BoxRun({ run, count }: { run: SectionRunSummary; count: number }) {
 	const actions = useContext(SectionActionsContext);
 	const latest = run.latest;
@@ -211,11 +182,6 @@ function BoxRun({ run, count }: { run: SectionRunSummary; count: number }) {
 	);
 }
 
-/**
- * A Section: one box in place of its nodes. One input handle, and
- * one output handle for each node and outcome whose edges leave it,
- * labelled "verdict · pass".
- */
 const SectionBox = memo(function SectionBox({
 	data,
 	selected,
@@ -238,8 +204,6 @@ const SectionBox = memo(function SectionBox({
 					"shadow-[0_0_0_1px_var(--status-running),0_0_18px_0_color-mix(in_oklch,var(--status-running)_35%,transparent)]",
 				waiting &&
 					"shadow-[0_0_0_1px_var(--status-waiting),0_0_20px_2px_color-mix(in_oklch,var(--status-waiting)_40%,transparent)]",
-				// Not reached: the box stays opaque, so nothing behind it shows
-				// through. Only its content fades.
 				run?.reached === 0 && "border-dashed shadow-none",
 			)}
 			style={{ borderColor: mix(color, 60) }}
@@ -368,10 +332,6 @@ const SectionBox = memo(function SectionBox({
 	);
 });
 
-/**
- * What lies outside an open Section, at the end of the edges that cross
- * its border: a node, or the box of a Section. Its button shows it.
- */
 const Outside = memo(function Outside({ data }: NodeProps<OutsideNode>) {
 	const { side, label, section, level, exits } = data;
 	const open = useContext(SectionActionsContext)?.open;
@@ -441,10 +401,6 @@ const Outside = memo(function Outside({ data }: NodeProps<OutsideNode>) {
 	);
 });
 
-/**
- * The node types of every flow canvas: the flow's nodes, Section boxes,
- * and what lies outside an open Section.
- */
 export const canvasNodeTypes: NodeTypes = {
 	...nodeTypes,
 	sectionBox: SectionBox,

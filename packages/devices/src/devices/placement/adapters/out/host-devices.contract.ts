@@ -11,7 +11,6 @@ const LAPTOP: OwnDevice = {
 	hasClone: true,
 };
 
-/** What every adapter of the Devices a Host lists does. */
 export function hostDevicesContract(
 	name: string,
 	make: (host: {

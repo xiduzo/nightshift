@@ -3,10 +3,8 @@ import { cn } from "@nightshift/ui/lib/utils";
 
 import type { Spread } from "@/shared/api";
 
-/** The strip ends at this many times a usual run. A larger run sits on its end. */
 const STRIP_TIMES = 6;
 
-/** The colour of each steadiness, as a fill, as text and as a tint: the status tokens. */
 export const STEADINESS_TONE: Record<
 	CostSteadiness,
 	{ fill: string; text: string; tint: string }
@@ -28,14 +26,6 @@ export const STEADINESS_TONE: Record<
 	},
 };
 
-/**
- * The runs of a flow against a usual run of that flow, for what a run
- * costs or how long it takes: the box holds the middle half of the runs,
- * the bar marks a usual run (1×), and the dot is the largest run. Every
- * strip has the same scale, in times a usual run, so a short strip means
- * steady runs whatever the flow costs or takes. The colour says how
- * steady: grey while Night Shift cannot say yet.
- */
 export function SpreadStrip({
 	spread,
 	steadiness,

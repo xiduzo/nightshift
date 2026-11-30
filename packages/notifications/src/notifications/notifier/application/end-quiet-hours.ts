@@ -31,23 +31,14 @@ export type EndQuietHoursPorts = {
 	targets: Pick<PushTargets, "byIds" | "forget">;
 	bundles: Pick<Bundles, "add">;
 	pushes: Pushes;
-	/** What the engine said of each open Gate: its lock-screen mark and options. */
 	gates: Pick<GateTracker, "factsOf">;
 	mayAnswer: MayAnswer;
 	now(): number;
-	/** Where a push or a withdraw that did not go out is told. */
 	onError(message: string, error: unknown): void;
 };
 
-/** The instant of the check. */
 export type EndQuietHours = { at: number };
 
-/**
- * Sends what quiet hours held, for each Person whose quiet hours are
- * over. Each screen gets one push that says how many of the Gates it held
- * still wait (or the one Gate itself). Runs that ended meanwhile go
- * without a push.
- */
 export const endQuietHours =
 	(ports: EndQuietHoursPorts) =>
 	async ({ at }: EndQuietHours): Promise<void> => {
@@ -55,15 +46,12 @@ export const endQuietHours =
 			const settings = await ports.settings.get(personId);
 			if (inQuietHours(settings, at)) continue;
 			const { gates, stillWait, dropped } = quietEnd(rows);
-			// Runs that ended meanwhile go without a push.
 			for (const row of dropped) {
 				await ports.deliveries.update(personId, row.key, {
 					status: "dropped",
 					heldFor: [],
 				});
 			}
-			// Each screen hears of the Gates it held, and only of those: a
-			// Space another Host sends for held this computer's own screens.
 			const targets = (await ports.targets.byIds(heldTargetIds(gates))).filter(
 				(target) => settings.screens[target.kind],
 			);
@@ -72,7 +60,6 @@ export const endQuietHours =
 				const waiting = gates.filter((row) => row.heldFor.includes(target.id));
 				const [one] = waiting;
 				if (waiting.length === 1 && one) {
-					// One Gate: the Gate itself, so its answer withdraws it.
 					const sent = await sendTo(
 						ports,
 						[target],
@@ -81,7 +68,6 @@ export const endQuietHours =
 					sentTo.set(one.key, [...(sentTo.get(one.key) ?? []), ...sent]);
 				} else if (waiting.length > 1) {
 					const key = waitingKey(at);
-					// The screen was told of each Gate: each one's close withdraws it there.
 					const sent = await sendTo(
 						ports,
 						[target],
@@ -119,7 +105,6 @@ export const endQuietHours =
 		}
 	};
 
-/** The message of a held entry, as it went out the first time, read now. */
 function messageOf(
 	ports: EndQuietHoursPorts,
 	row: Delivery,
@@ -132,7 +117,6 @@ function messageOf(
 	);
 }
 
-/** Sends to each target. Returns the ids that got it. */
 function sendTo(
 	ports: EndQuietHoursPorts,
 	targets: PushTarget[],

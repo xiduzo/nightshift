@@ -20,7 +20,6 @@ const request = {
 	notes: [],
 };
 
-/** An ended run of `night`, `hoursAgo` hours ago, with no steps as its detail. */
 const ended = (hoursAgo: number) =>
 	({
 		...runSummaryOf({
@@ -56,7 +55,6 @@ describe("before and after for one flow", () => {
 			...request,
 			notes: [
 				{ ...note, at: NOW - 10 * HOUR },
-				// Another flow, and before the days of the timeline: not here.
 				{ ...note, id: "n2", flow: "week", at: NOW - 10 * HOUR },
 				{ ...note, id: "n3", at: NOW - 24 * 30 * HOUR },
 			],

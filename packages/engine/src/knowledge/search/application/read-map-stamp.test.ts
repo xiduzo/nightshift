@@ -5,8 +5,6 @@ import {
 } from "../adapters/out/in-memory-neighbours";
 import { readMapStamp } from "./read-map-stamp";
 
-/** The use case readMapStamp, on in-memory adapters. */
-
 function stampPorts(on = true) {
 	const ports = inMemorySearchPorts();
 	const refreshed: string[] = [];

@@ -27,15 +27,8 @@ export type CheckProjectFolderPorts = {
 	programs: Programs;
 };
 
-/** The folder to check. */
 export type CheckProjectFolder = { path: string };
 
-/**
- * What the folder needs before runs can start in it: git, the top folder
- * of a repository, a first commit, and a name and email for git when
- * Night Shift must make that commit. Then the programs of the knowledge
- * sources. Read-only. The door checks the owner of this computer.
- */
 export const checkProjectFolder =
 	(ports: CheckProjectFolderPorts) =>
 	async (request: CheckProjectFolder): Promise<ProjectReadiness> => {

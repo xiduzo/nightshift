@@ -1,4 +1,3 @@
-/** The parts the transcript items share: a section break, a folded prompt, a result card. */
 import { Bubble, BubbleContent } from "@nightshift/ui/components/bubble";
 import { Button } from "@nightshift/ui/components/button";
 import {
@@ -18,7 +17,6 @@ import type { LucideIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { hoverTime } from "@/shared/format";
 
-/** A section break in the transcript: a session, an element, a decision. */
 export function Divider({
 	title,
 	at,
@@ -41,10 +39,8 @@ export function Divider({
 	);
 }
 
-/** Prompts longer than this many lines start folded. */
 const PROMPT_FOLD_LINES = 12;
 
-/** A prompt to the agent or the model, as a message bubble on the right. */
 export function PromptBubble({
 	label,
 	prompt,
@@ -53,7 +49,6 @@ export function PromptBubble({
 }: {
 	label: ReactNode;
 	prompt: string;
-	/** Shown in place of an empty prompt. */
 	empty: string;
 	children?: ReactNode;
 }) {
@@ -97,7 +92,6 @@ export function PromptBubble({
 	);
 }
 
-/** A result in the transcript: a report, a decision, an answer. */
 export function ResultCard({
 	icon: Icon,
 	kicker,
@@ -110,14 +104,12 @@ export function ResultCard({
 	icon: LucideIcon;
 	kicker?: string;
 	value: ReactNode;
-	/** Text colour class of the outcome. */
 	tone: string;
 	extra?: ReactNode;
 	children?: ReactNode;
 	className?: string;
 }) {
 	return (
-		// Inset ring: transcript items skip painting offscreen (content-visibility), which clips an outer ring.
 		<Card size="sm" className={cn("ring-inset", className)}>
 			<CardHeader>
 				<CardTitle className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-normal">

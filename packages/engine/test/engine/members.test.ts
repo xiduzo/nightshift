@@ -24,12 +24,6 @@ import {
 } from "../../src/testing/test-support";
 import { createEngine } from "../../src/wire";
 
-/**
- * Members: the Person who started a run, and their git identity in its
- * worktree. A run without a Person is the owner's (`runs/start/application/start-run-here.test.ts`).
- * The audit of a Space's Members is `log/space-facts/member-events.test.ts`.
- */
-
 let sandbox: Sandbox;
 let runLogs: RunLog[];
 let signal: AbortController;
@@ -72,7 +66,6 @@ function makeEngine(): Engine {
 	);
 }
 
-/** A Gate only: the run waits, and nothing touches the worktree. */
 const flow: Flow = {
 	version: FLOW_VERSION,
 	inputs: [],
@@ -107,7 +100,6 @@ async function localPersonId(): Promise<string> {
 	return self.ownerId;
 }
 
-/** A value of the worktree's own config, else "". */
 async function worktreeConfig(cwd: string, key: string): Promise<string> {
 	return (await git(cwd, ["config", "--worktree", "--get", key])).stdout;
 }
@@ -151,7 +143,6 @@ describe("who started a run", () => {
 			runStarted?.type === "RunStarted" ? runStarted.payload.startedBy : null,
 		).toBe(carol);
 
-		// The worktree has Carol's identity; the clone keeps its own.
 		const worktree = started.worktreePath;
 		expect(await worktreeConfig(worktree, "user.name")).toBe("Carol");
 		expect(await worktreeConfig(worktree, "user.email")).toBe(

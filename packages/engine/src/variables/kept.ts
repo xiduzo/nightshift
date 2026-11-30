@@ -5,36 +5,15 @@ import { asDate, instant } from "@nightshift/time";
 import { and, asc, eq, lt, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 
-/**
- * Kept variables (`keep: "project"`): the value a variable has between
- * runs, one per project, flow and variable name. The walk reads them when
- * a flow starts (`vars__init`) and saves each write of one in the batch of
- * the step's `StepEnded`, so a step never ends without its kept value, or
- * the reverse. Two steps that write at once (parallel branches, two runs)
- * each save theirs: the last to end wins. A person reads them on the flow's
- * page and resets one there: the next run starts from `initial` again.
- *
- * The run's own history of the values stays in its events (`VariablesSet`,
- * `StepEnded.variables`), so a resume reads the log, never this table.
- * Another Replica saves them from the `StepEnded` the exchange brings
- * (`saveKeptWrites`): a run it walks next, while its Host is away, starts
- * from them too.
- */
-
-/** A kept value as a person sees it on the flow's page. */
 export type KeptValue = {
 	name: string;
 	value: JsonValue;
-	/** The run whose step saved it last. */
 	runId: string;
-	/** When it was saved, in ms since the epoch. */
 	updatedAt: number;
 };
 
-/** Which flow's kept values: a project and a flow file's name. */
 export type KeptFlow = { spaceId: string; projectId: string; flowName: string };
 
-/** The names of the flow's variables that are kept between runs. */
 export function keptNames(flow: Pick<Flow, "variables">): Set<string> {
 	return new Set(
 		(flow.variables ?? [])
@@ -51,7 +30,6 @@ function parse(value: string): JsonValue {
 	}
 }
 
-/** The flow's kept values, by name, oldest name first. */
 export async function listKeptValues(
 	db: Database,
 	flow: KeptFlow,
@@ -75,7 +53,6 @@ export async function listKeptValues(
 	}));
 }
 
-/** The flow's kept values as a run starts from them: by name. */
 export async function keptValues(
 	db: Database,
 	flow: KeptFlow,
@@ -87,12 +64,6 @@ export async function keptValues(
 	return values;
 }
 
-/**
- * The statements that save the kept writes of a step this Walker ended, as
- * its `StepEnded` names them (`kept`, `variables`), in the batch of that
- * event (`log/run-log/event-rows.ts`). The flow's Space and Project are the run's,
- * read in the same statement. The latest write wins, as between two steps.
- */
 export function saveKeptOfStep(
 	db: Database,
 	step: {
@@ -140,25 +111,14 @@ export function saveKeptOfStep(
 	});
 }
 
-/**
- * A step's writes of kept variables as another Replica logged them: what
- * its `StepEnded` names (`kept`), with the time it ended.
- */
 export type KeptWrite = {
 	flow: KeptFlow;
 	values: Readonly<Record<string, JsonValue>>;
 	runId: string;
 	stepId: string;
-	/** When the step ended, in ms since the epoch. */
 	at: number;
 };
 
-/**
- * The statements that save the kept values of steps another Replica
- * walked, as the exchange brings their `StepEnded`: the Replica that
- * walks the next run starts from them. A value saved here later than the
- * step ended stays: the latest write wins, as between two steps here.
- */
 export function saveKeptWrites(
 	db: Database,
 	writes: readonly KeptWrite[],
@@ -196,7 +156,6 @@ export function saveKeptWrites(
 	);
 }
 
-/** Forgets one kept value: the next run starts the variable from `initial`. */
 export async function resetKeptValue(
 	db: Database,
 	flow: KeptFlow,

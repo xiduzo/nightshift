@@ -1,4 +1,3 @@
-/** The fields of an Agent node: its profile, harness, model, prompt and task. */
 import type {
 	AgentNode,
 	AgentProfile,
@@ -57,12 +56,6 @@ import {
 	useAgentProfiles,
 } from "./profile-select";
 
-/**
- * The node on another profile, or on none. Picking a profile hands it the
- * harness, model, effort and permission mode (the node's own go) and the
- * profile's Device, so the node names no device of its own; picking none
- * keeps what the old profile gave, so the node runs as before.
- */
 function pickProfile(
 	node: AgentNode,
 	next: ProfileChoice<AgentProfile> | undefined,
@@ -98,19 +91,16 @@ function pickProfile(
 	return kept;
 }
 
-/** The profile the node names, the profiles it can name, and why its profile does not run. */
 export function useProfile(projectId: string, node: AgentNode) {
 	const found = useAgentProfiles(projectId, node.profile);
 	return {
 		choices: found.choices,
 		chosen: found.chosen,
-		/** Its settings: known for this computer's profiles only. */
 		profile: found.chosen?.profile,
 		problem: profileProblem(found),
 	};
 }
 
-/** How an Agent node gets its task, in the order the toggle shows them. */
 const TASK_KINDS = [
 	{ value: "prompt", label: "Prompt", icon: <TextIcon /> },
 	{ value: "skill", label: "Skill", icon: <SlashSquareIcon /> },
@@ -137,12 +127,9 @@ export function AgentFields({
 	const { choices, chosen, profile, problem } = useProfile(projectId, node);
 	const customAgents = useCustomAgents();
 	const info = (name: HarnessName) => harnessInfo(name, customAgents);
-	// With a profile, a field the node leaves out comes from the profile.
 	const harnessName: HarnessName =
 		node.harness ?? profile?.harness ?? "claude-code";
 	const harness = info(harnessName);
-	// The built-in harnesses, the custom agents added here, and the node's
-	// own custom agent when this computer has not added it.
 	const harnessOptions = [
 		...HARNESSES.map(({ value, label }) => ({ value, label })),
 		...customAgents.map((agent) => info(`acp:${agent.slug}`)),
@@ -152,13 +139,10 @@ export function AgentFields({
 			: []),
 	];
 	const fromProfile = (value: string) => `From the profile (${value})`;
-	// A skill with no name yet is not in the node: keep the toggle on Skill.
 	const [taskKind, setTaskKind] = useState<"prompt" | "skill">(
 		node.skill === undefined ? "prompt" : "skill",
 	);
 
-	// The harness, model, effort and permission mode: the node's own, or
-	// with a profile what the node changes of it.
 	const runSettings = (
 		<>
 			<Field
@@ -535,8 +519,6 @@ export function AgentFields({
 	);
 }
 
-/** Beside a field the node sets itself while it has a profile. */
-/** Marks a field the node sets over its profile. */
 export function OverrideBadge() {
 	return (
 		<Badge variant="outline" className="h-4 px-1 text-[0.625rem]">

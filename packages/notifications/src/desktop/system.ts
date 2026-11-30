@@ -1,27 +1,9 @@
 import type { DesktopNotice, DesktopNotifier } from "./desktop";
 import { bunPrograms, type Programs, type RunningProgram } from "./programs";
 
-/**
- * The desktop notification through the OS programs, for a daemon that runs
- * outside the desktop app (`bun run night`, `nightshift serve`). What each
- * OS allows:
- *
- * | OS | Program | A click | Withdraw |
- * | --- | --- | --- | --- |
- * | macOS | `terminal-notifier`, when it is on PATH | Opens the page in the browser | Yes (`-remove`) |
- * | macOS | `osascript` (always there) | Opens Script Editor: macOS gives the click to the program that posted it | No |
- * | Linux | `notify-send` (libnotify 0.7.9 or later), with a desktop session | Opens the page with `xdg-open` | Yes, with `gdbus` (`CloseNotification`) |
- * | Linux | an older `notify-send` | Nothing | No |
- *
- * Windows, and Linux without a desktop session (no DISPLAY and no
- * WAYLAND_DISPLAY), get no desktop notification: `systemDesktopNotifier`
- * returns null.
- */
-
 const APP_NAME = "Night Shift";
 
 export type SystemDesktopOptions = {
-	/** Turns a path of the web app (`/inbox`) into the address a click opens. */
 	pageUrl(path: string): string;
 	platform?: NodeJS.Platform;
 	env?: Readonly<Record<string, string | undefined>>;
@@ -29,7 +11,6 @@ export type SystemDesktopOptions = {
 	onError?: (message: string, error: unknown) => void;
 };
 
-/** The desktop notification of this OS, or null when this computer has no desktop to show it on. */
 export function systemDesktopNotifier(
 	options: SystemDesktopOptions,
 ): DesktopNotifier | null {
@@ -56,7 +37,6 @@ export function systemDesktopNotifier(
 	return null;
 }
 
-/** macOS with `terminal-notifier`: a click opens the page, and a notice can be taken back. */
 function terminalNotifier(
 	bin: string,
 	programs: Programs,
@@ -84,10 +64,6 @@ function terminalNotifier(
 	};
 }
 
-/**
- * macOS without `terminal-notifier`: `osascript`. The words go in as
- * arguments, never into the script text.
- */
 function appleScript(bin: string, programs: Programs): DesktopNotifier {
 	return {
 		async show(notice) {
@@ -104,22 +80,16 @@ function appleScript(bin: string, programs: Programs): DesktopNotifier {
 				notice.body,
 			]);
 		},
-		// macOS has no way to take back a notification of `osascript`.
 		async withdraw() {},
 	};
 }
 
 type Shown = {
 	program: RunningProgram;
-	/** The notification server's id, once `notify-send` printed it. */
 	serverId: string | null;
 	withdrawn: boolean;
 };
 
-/**
- * Linux: `notify-send --wait` stays until the notice closes. It prints the
- * notification's id first, and `default` when the person clicks it.
- */
 function libnotify(
 	bin: string,
 	programs: Programs,
@@ -127,7 +97,6 @@ function libnotify(
 	onError: (message: string, error: unknown) => void,
 ): DesktopNotifier {
 	const shown = new Map<string, Shown>();
-	/** Set once `notify-send` turned the options down: an older libnotify. */
 	let plain = false;
 
 	function showPlain(notice: DesktopNotice): void {

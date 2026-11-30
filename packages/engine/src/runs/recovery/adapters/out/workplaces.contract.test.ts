@@ -5,8 +5,6 @@ import { fsWorkplaces } from "./fs-workplaces";
 import { inMemoryWorkplaces } from "./in-memory-workplaces";
 import { workplacesContract } from "./workplaces.contract";
 
-/** The contract of `Workplaces`, on both adapters. The real side runs in a folder of its own under the temp folder. */
-
 workplacesContract("in memory", async () => {
 	const workplaces = inMemoryWorkplaces();
 	return {

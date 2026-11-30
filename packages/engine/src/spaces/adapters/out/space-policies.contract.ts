@@ -1,20 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { SpacePolicies } from "../../application/ports";
 
-/** One adapter of `SpacePolicies` to test, over the Spaces `mine` and `hosted`. */
 export type SpacePoliciesUnderTest = {
 	spacePolicies: SpacePolicies;
-	/** The usage of the Space as its document says: undefined is missing. */
 	usageOf(spaceId: string): Promise<boolean | undefined>;
 	close(): Promise<void>;
 };
 
-/**
- * What every adapter of `SpacePolicies` does. `mine` is a Space this
- * Replica keeps, `hosted` one a Host keeps.
- * `space-policies.contract.test.ts` runs it on the in-memory adapter and
- * on the real one.
- */
 export function spacePoliciesContract(
 	name: string,
 	make: () => Promise<SpacePoliciesUnderTest>,

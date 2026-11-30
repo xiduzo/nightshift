@@ -11,7 +11,6 @@ import { readSevereTurn } from "./application/read-severe-turn";
 import { readSpaceSpend } from "./application/read-space-spend";
 import { readSpacesDashboard } from "./application/read-spaces-dashboard";
 
-/** What the engine's composition fills: every port of the dashboard comes from another slice. */
 export type DashboardDeps = {
 	runs: DashboardRuns;
 	flows: DashboardFlows;
@@ -19,7 +18,6 @@ export type DashboardDeps = {
 	answerCosts: AnswerCosts;
 };
 
-/** The dashboard's use cases, bound to their ports (`Engine.dashboard`). */
 export function wireDashboard(deps: DashboardDeps) {
 	return {
 		readProjectDashboard: readProjectDashboard(deps),
@@ -31,5 +29,4 @@ export function wireDashboard(deps: DashboardDeps) {
 	};
 }
 
-/** The dashboard's use cases (`wireDashboard`). */
 export type Dashboard = ReturnType<typeof wireDashboard>;

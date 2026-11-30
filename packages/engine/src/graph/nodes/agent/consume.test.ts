@@ -1,13 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { closeStream, consumeStream } from "./consume";
 
-/**
- * A session's stream does its cleanup when it closes: the Device removes the
- * step's knowledge view and publishes what the step wrote, the harness
- * removes its own files. The step ends after that, not before.
- */
-
-/** One turn of the event loop, as a cleanup that removes files takes. */
 const turn = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 const read = (

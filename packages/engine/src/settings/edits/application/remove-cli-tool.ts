@@ -10,10 +10,6 @@ export type RemoveCliToolPorts = {
 	profiles: Pick<ProfileStore, "list" | "save">;
 };
 
-/**
- * Removes a CLI tool, and takes it off the profiles that name it. Only the
- * owner of this computer may (`computerAccess.openComputer`).
- */
 export const removeCliTool =
 	(ports: RemoveCliToolPorts) =>
 	async (actor: Actor, request: { name: string }): Promise<void> => {

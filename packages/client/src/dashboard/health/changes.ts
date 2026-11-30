@@ -1,12 +1,5 @@
 import type { ChangeVerdict, FlowChange, FlowMove } from "../types";
 
-/**
- * Before and after for a flow in words both apps can share: what a change
- * changed, how the runs compare, and what each next change to try asks you
- * to do, and why.
- */
-
-/** How to write money and time spans. */
 export type MoveFormat = {
 	cost: (usd: number) => string;
 	time: (ms: number) => string;
@@ -16,7 +9,6 @@ function count(n: number, one: string, many: string): string {
 	return `${n} ${n === 1 ? one : many}`;
 }
 
-/** What a change changed: "Added 1 step, changed 5 steps, changed 2 edges". */
 export function changeSummary(change: FlowChange): string {
 	const parts = [
 		change.added ? `added ${count(change.added, "step", "steps")}` : "",
@@ -36,15 +28,10 @@ const VERDICT: Record<ChangeVerdict, string> = {
 	few: "Too few runs to tell",
 };
 
-/** The verdict of a comparison: "Better", "Too few runs to tell". */
 export function verdictLabel(verdict: ChangeVerdict): string {
 	return VERDICT[verdict];
 }
 
-/**
- * What a move does for the flow. `up`: the flow can need you less. `fix`:
- * runs break. `hold`: it keeps you in, or costs time.
- */
 export type MoveTone = "up" | "fix" | "hold";
 
 const TONE: Record<FlowMove["kind"], MoveTone> = {
@@ -75,7 +62,6 @@ const MOVE_TONE_LABEL: Record<MoveTone, string> = {
 	hold: "Keeps you in",
 };
 
-/** The tone in words, for a screen reader: "Stops runs". */
 export function moveToneLabel(tone: MoveTone): string {
 	return MOVE_TONE_LABEL[tone];
 }
@@ -114,15 +100,10 @@ function quote(text: string, max = 90): string {
 	return line.length > max ? `${line.slice(0, max - 1)}…` : line;
 }
 
-/** A share as a whole percent: "75%". */
 function percent(share: number): string {
 	return `${Math.round(share * 100)}%`;
 }
 
-/**
- * A move in words: what it asks you to do (`title`), and the runs that
- * show why (`why`).
- */
 export function moveText(
 	move: FlowMove,
 	format: MoveFormat,
@@ -220,12 +201,10 @@ export function moveText(
 	}
 }
 
-/** The move `value` names, or undefined when it names none. */
 export function moveKindOf(value: string): FlowMove["kind"] | undefined {
 	return Object.hasOwn(TONE, value) ? (value as FlowMove["kind"]) : undefined;
 }
 
-/** The step a move is about, for a chat about it. */
 export function moveStep(move: FlowMove): string | undefined {
 	return "nodeId" in move && move.nodeId ? move.nodeId : undefined;
 }

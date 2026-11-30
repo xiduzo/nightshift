@@ -37,7 +37,6 @@ import {
 import type { ToolItem } from "../transcript-items";
 import { formatToolInput, summarizeToolInput } from "./tool-input";
 
-/** A recognisable icon for each kind of tool. */
 const KIND_ICON: Record<ToolKind, LucideIcon> = {
 	command: SquareTerminalIcon,
 	read: FileTextIcon,
@@ -47,7 +46,6 @@ const KIND_ICON: Record<ToolKind, LucideIcon> = {
 	other: WrenchIcon,
 };
 
-/** How a call of each kind reads while it runs, once it ran, and when it failed. */
 const KIND_VERBS: Record<
 	Exclude<ToolKind, "other">,
 	[running: string, done: string, failed: string]
@@ -59,19 +57,16 @@ const KIND_VERBS: Record<
 	web: ["Opening", "Opened", "Failed to open"],
 };
 
-/** An edit that made a new file reads as Changed files lists it: added. */
 const ADD_VERBS: [running: string, done: string, failed: string] = [
 	"Adding",
 	"Added",
 	"Failed to add",
 ];
 
-/** The command a shell tool ran, when its input has one. */
 function commandOf(input: unknown): string | null {
 	if (input && typeof input === "object" && "command" in input) {
 		const command = (input as { command: unknown }).command;
 		if (typeof command === "string") return command;
-		// Codex passes the command as its argv.
 		if (
 			Array.isArray(command) &&
 			command.every((part) => typeof part === "string")
@@ -82,7 +77,6 @@ function commandOf(input: unknown): string | null {
 	return null;
 }
 
-/** What the agent said a shell command is for, when its input says so. */
 function descriptionOf(input: unknown): string | undefined {
 	if (input && typeof input === "object" && "description" in input) {
 		const description = (input as { description: unknown }).description;
@@ -92,27 +86,19 @@ function descriptionOf(input: unknown): string | undefined {
 	return undefined;
 }
 
-/** Where a call is: it runs, it ran, it failed, or the step ended before it did. */
 function callState(item: ToolItem, running: boolean): TerminalState {
 	if (item.result === undefined)
 		return running ? { kind: "running" } : { kind: "unfinished" };
 	return item.failed ? { kind: "failed" } : { kind: "done" };
 }
 
-/**
- * One tool call. A shell command is a terminal: the command, then its
- * output. Any other call is a tool line: what it did and what it acted on.
- * It opens on the full input and result.
- */
 export const ToolCallRow = memo(function ToolCallRow({
 	item,
 	running,
 	projectRoot,
 }: {
 	item: ToolItem;
-	/** The run is still running, so a call without a result is in progress. */
 	running: boolean;
-	/** The project's folder of the run, to show paths relative to it. */
 	projectRoot?: string | undefined;
 }) {
 	const kind: ToolKind =
@@ -150,7 +136,6 @@ function ToolLine({
 		? summarizeToolInput(item.input, projectRoot)
 		: "";
 	const target = truncate(summary.replace(/\s+/g, " "), 200);
-	// A Tool node's call shows its connection; an agent's tool call, the tool.
 	const Icon = item.connection !== undefined ? PlugIcon : KIND_ICON[kind];
 	const status =
 		state.kind === "running"
@@ -173,7 +158,6 @@ function ToolLine({
 			: state.kind === "done"
 				? verbs[1]
 				: verbs[2];
-	// A known kind names what it acted on; any other tool names itself, and what it acted on follows.
 	const known = kind !== "other" && target !== "";
 
 	return (
@@ -227,10 +211,6 @@ function ToolLine({
 	);
 }
 
-/**
- * A call's result: its start in the transcript, and all of it in a sheet
- * when it is long. A failed call with a stack trace shows that error first.
- */
 function ToolResult({
 	content,
 	title,

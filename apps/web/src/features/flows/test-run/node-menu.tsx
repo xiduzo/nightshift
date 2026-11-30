@@ -31,15 +31,12 @@ import { outcomeLabel } from "../canvas";
 import { markOf } from "./marks";
 import type { TestMarksApi } from "./use-test-marks";
 
-/** The node of the flow under `target` on the canvas, by its id. */
 function nodeUnder(target: EventTarget | null, flow: Flow): FlowNode | null {
 	if (!(target instanceof Element)) return null;
 	const id = target.closest(".react-flow__node")?.getAttribute("data-id");
-	// A Section box is a canvas node too, but no node of the flow.
 	return flow.nodes.find((node) => node.id === id) ?? null;
 }
 
-/** Opens the menu at the middle of a node: for the keyboard. */
 function openAt(element: Element) {
 	const box = element.getBoundingClientRect();
 	element.dispatchEvent(
@@ -52,12 +49,6 @@ function openAt(element: Element) {
 	);
 }
 
-/**
- * The menu of a node on the canvas: pin its output or skip it in a test
- * run. One menu for the whole canvas. A right-click on a node opens it,
- * and so do Shift+F10 and the menu key on a focused node. A right-click
- * anywhere else keeps the browser's own menu.
- */
 export function NodeMenu({
 	flow,
 	samples,
@@ -65,31 +56,25 @@ export function NodeMenu({
 	children,
 }: {
 	flow: Flow;
-	/** What each node gave in the runs the canvas shows. */
 	samples: ReadonlyMap<string, NodeSample> | null | undefined;
 	test: TestMarksApi;
 	children: ReactNode;
 }) {
-	// The node stays while the menu closes, so its items do not vanish first.
 	const [menu, setMenu] = useState<{ open: boolean; nodeId: string | null }>({
 		open: false,
 		nodeId: null,
 	});
-	// The node a right-click found, until the menu asks to open.
 	const found = useRef<string | null>(null);
 	const node = flow.nodes.find((candidate) => candidate.id === menu.nodeId);
 
 	const onContextMenuCapture = (event: MouseEvent) => {
 		const under = nodeUnder(event.target, flow);
 		if (under === null) {
-			// Not on a node: the menu stays shut.
 			found.current = null;
 			event.stopPropagation();
 			return;
 		}
 		found.current = under.id;
-		// A menu key that the browser turns into a right-click without a
-		// place: open it at the node instead.
 		if (event.clientX === 0 && event.clientY === 0) {
 			event.preventDefault();
 			event.stopPropagation();
@@ -115,7 +100,6 @@ export function NodeMenu({
 					setMenu((current) => ({ ...current, open: false }));
 					return;
 				}
-				// Only a right-click on a node opens it, not a long press elsewhere.
 				const nodeId = found.current;
 				found.current = null;
 				if (nodeId !== null) setMenu({ open: true, nodeId });

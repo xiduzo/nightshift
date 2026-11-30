@@ -52,12 +52,6 @@ import { formatDayTime, formatTime, hoverTime } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
 import { LastDelivery } from "./webhook-deliveries";
 
-/**
- * One schedule of a flow, as an Item. The title says when it starts,
- * with a Paused badge when it is off, and its menu. The facts say what
- * it starts with. The bars show its last runs. Lines say what went
- * wrong: a skipped start, an offline computer, a problem.
- */
 export function ScheduleItem({
 	schedule,
 	description,
@@ -72,19 +66,15 @@ export function ScheduleItem({
 	onWebhook,
 }: {
 	schedule: ScheduleSummary;
-	/** What it does, when the flow around it does not say so already. */
 	description?: ReactNode;
 	lastRuns: ScheduleLastRuns;
-	/** The computers its run needs: the one it runs on first. */
 	needs: Machine[];
 	now: number;
-	/** Whether the role of the person lets them change it. */
 	mayChange: boolean;
 	busy: boolean;
 	onToggle: (enabled: boolean) => void;
 	onEdit: () => void;
 	onDelete: () => void;
-	/** Shows a webhook schedule's address, secret and latest webhooks. */
 	onWebhook: () => void;
 }) {
 	const when = `${scheduleWhen(schedule)}${schedule.stopAt ? `, stops ${schedule.stopAt}` : ""}`;
@@ -173,7 +163,6 @@ export function ScheduleItem({
 	);
 }
 
-/** One fact of the schedule: a small icon and a short text. */
 function Fact({
 	icon: Icon,
 	className,
@@ -203,7 +192,6 @@ function Part({ label, children }: { label: string; children: ReactNode }) {
 	);
 }
 
-/** Pause or turn on, Edit, the webhook, and Remove. */
 function ScheduleMenu({
 	name,
 	webhook,
@@ -219,7 +207,6 @@ function ScheduleMenu({
 	webhook: boolean;
 	enabled: boolean;
 	mayChange: boolean;
-	/** A save is under way: the schedule cannot change now. */
 	busy: boolean;
 	onToggle: (enabled: boolean) => void;
 	onEdit: () => void;
@@ -271,11 +258,6 @@ function ScheduleMenu({
 	);
 }
 
-/**
- * Why a time it shows will not start a run: paused for tonight, or no
- * time is left. A normal next start is left out: the time above says it.
- * "Schedules are paused" is a notice of the whole page.
- */
 function NoNextStart({
 	schedule,
 	now,
@@ -293,7 +275,6 @@ function NoNextStart({
 	return null;
 }
 
-/** Its last runs as bars, oldest on the left, so the newest sits at the end. */
 function LastRuns({
 	lastRuns,
 	zone,
@@ -322,10 +303,6 @@ function LastRuns({
 	);
 }
 
-/**
- * What the last start did when it did not start a run: a cron time that
- * failed or was skipped, or a webhook that was filtered out or refused.
- */
 function LastStart({
 	schedule,
 	device,
@@ -335,7 +312,6 @@ function LastStart({
 }) {
 	if (schedule.webhook) {
 		const [latest] = schedule.deliveries;
-		// An accepted webhook shows as a bar. Only one that started nothing gets a line.
 		return latest && latest.result !== "accepted" ? (
 			<Part label="Last webhook">
 				<LastDelivery
@@ -399,7 +375,6 @@ function LastResult({
 	);
 }
 
-/** A line for each computer the run needs that is offline now. */
 function OfflineLines({ machines }: { machines: Machine[] }) {
 	const offline = machines.filter((machine) => machine.online === false);
 	if (offline.length === 0) return null;
@@ -414,7 +389,6 @@ function OfflineLines({ machines }: { machines: Machine[] }) {
 	);
 }
 
-/** Its input values and the branch it starts from, when it has any. */
 function InputsFact({
 	inputs,
 	baseRef,

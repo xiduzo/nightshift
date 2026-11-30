@@ -1,11 +1,3 @@
-/**
- * Against a real OpenJev server: one decision on its default model. Runs
- * only when `OPENJEV_LIVE_URL` names a server that lists its models, so the
- * default test run asks nothing. A key goes in `OPENJEV_LIVE_KEY`:
- *
- *   OPENJEV_LIVE_URL=http://127.0.0.1:8080 bun test src/decider/openjev.live.test.ts
- */
-
 import { describe, expect, test } from "bun:test";
 import { tanstackDecider } from "./decider";
 import { deciderModels } from "./models";

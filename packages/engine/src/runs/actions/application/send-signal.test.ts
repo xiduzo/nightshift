@@ -11,24 +11,18 @@ import {
 } from "../adapters/out/in-memory-neighbours";
 import { sendSignal } from "./send-signal";
 
-/** A Signal to a run, on in-memory adapters. */
-
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,
 		(error: unknown) => error,
 	);
 
-/** A Wait node's sleep for the Signal `go`, as the log folds it. */
 const waits = [
 	{ stepId: "step-1", payload: { signal: "go" } },
 ] as unknown as RunState["waits"];
 
-/** A run that sleeps in a Wait node for the Signal `go`. */
 const sleeping = stateOf({ status: "sleeping", waits });
 
-/** A run that waits at a Gate, beside a Wait node for the Signal `go`. */
 const waitingBeside = stateOf({ status: "waiting", waits });
 
 function setup() {

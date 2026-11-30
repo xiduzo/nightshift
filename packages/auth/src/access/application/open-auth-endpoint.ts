@@ -6,19 +6,12 @@ export type OpenAuthEndpointPorts<S> = {
 	sessionReader: SessionReader<S>;
 };
 
-/** A call to Better Auth's own endpoints: as `OpenRequest`. */
 export type OpenAuthEndpoint<S> = {
 	headers: Headers;
 	local: LocalSessions<S> | null;
 	policy: HostPolicy;
 };
 
-/**
- * The headers and the Host's decision for a call to Better Auth's own
- * endpoints, which read the session themselves. It reads the session only
- * when the decision needs it: a session from another computer, on a Host
- * that requires two-factor sign-in.
- */
 export const openAuthEndpoint =
 	<S extends SessionOf>(ports: OpenAuthEndpointPorts<S>) =>
 	async (

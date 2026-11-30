@@ -71,15 +71,10 @@ export const NO_RUN = "This run is not in one of your Spaces.";
 export const BUSY =
 	"The agent still answers your last message. Wait for it, or stop it first.";
 
-/** The daemon's assistant: suggestions and chats on the agent the person picks, read only in the project's Clone. */
 export function createAssistant(deps: AssistantDeps): AssistantService {
 	const threads = deps.threads ?? createThreadStore();
 	const skills = deps.skills ?? installedSkills;
 
-	/**
-	 * Where the assistant works for a project: its Clone here, or its own
-	 * folder for a project without one (ADR 22). Null: not on this computer.
-	 */
 	async function workFolder(
 		projectId: string,
 		spaceId?: string,
@@ -92,7 +87,6 @@ export function createAssistant(deps: AssistantDeps): AssistantService {
 		return deps.ownFolder();
 	}
 
-	/** The thread a message continues, when it still can. */
 	const continued = (request: ChatRequest): ChatThread | null => {
 		const thread = request.threadId ? threads.get(request.threadId) : null;
 		return thread &&
@@ -102,7 +96,6 @@ export function createAssistant(deps: AssistantDeps): AssistantService {
 			: null;
 	};
 
-	/** What answers for a built-in agent that gives one report. */
 	const reportVia = (
 		id: ReportAgent,
 		requested: AssistantAgent,
@@ -110,13 +103,10 @@ export function createAssistant(deps: AssistantDeps): AssistantService {
 		none: string,
 	) => reportAgentVia(deps, id, requested, folder, none);
 
-	/** Who answers for one built-in agent now, or why nothing can. */
 	function statusOf(id: BuiltinAgentId): BuiltinStatus {
 		const { takes } = builtinAgent(id);
 		const answer = deps.settings.current().builtinAgents[id];
 		if (answer?.kind === "model" || takes === "model") {
-			// With no choice, the Decider runs on what a node without a decider
-			// runs on, and the Brief writer on what a Value without one does.
 			const chosen = answer?.kind === "model" ? answer : null;
 			const pick = chosen
 				? builtinModel(chosen, deps.profiles.list(), {
@@ -167,12 +157,6 @@ export function createAssistant(deps: AssistantDeps): AssistantService {
 		};
 	}
 
-	/**
-	 * The model a run asks for the Decider or the Brief writer, or the model
-	 * the person chose for the Explainer or the Field writer. With no choice
-	 * a Decision asks TypeSafe, and a Gate's brief asks the first decider
-	 * that writes (`valueDecider`), as the engine does.
-	 */
 	function checkedModel(id: BuiltinAgentId):
 		| {
 				pick: ModelPick;
@@ -198,7 +182,6 @@ export function createAssistant(deps: AssistantDeps): AssistantService {
 		};
 	}
 
-	/** One small call to the model of `id`. Null: it answered. Else the problem. */
 	async function askModel(
 		id: BuiltinAgentId,
 		pick: ModelPick,
@@ -210,11 +193,8 @@ export function createAssistant(deps: AssistantDeps): AssistantService {
 			...(pick.address !== undefined ? { address: pick.address } : {}),
 			signal,
 		};
-		// The Decider picks an option, as a Decision in a run asks it. Without
-		// that call, a model that also writes is asked for a value.
 		const options = id === "decider" ? deps.decideOption : undefined;
 		if (!options && (!deps.decide || !canMakeValue(pick.decider))) {
-			// The Explainer and the Field writer can run on an agent instead.
 			return deps.decide || builtinAgent(id).takes === "model"
 				? NO_CHECK_MODEL
 				: NO_MODEL_HERE;
@@ -258,11 +238,6 @@ export function createAssistant(deps: AssistantDeps): AssistantService {
 		);
 	}
 
-	/**
-	 * The check of one built-in agent: one small question to what answers
-	 * for it. An agent answers in a read-only session in the assistant's own
-	 * folder, with no tools. A model answers in one call.
-	 */
 	async function check(
 		id: BuiltinAgentId,
 		signal: AbortSignal,
@@ -281,7 +256,6 @@ export function createAssistant(deps: AssistantDeps): AssistantService {
 		try {
 			const status = statusOf(id);
 			if (builtinAgent(id).takes === "model" || status.answers === null) {
-				// A model, or nothing: the status says why nothing can answer.
 				if (status.problem !== null) return done(null, status.problem);
 				const model = checkedModel(id);
 				if ("problem" in model) return done(null, model.problem);
@@ -293,8 +267,6 @@ export function createAssistant(deps: AssistantDeps): AssistantService {
 				return done(model.answers, await askModel(id, model.pick, signal));
 			}
 			const { answers } = status;
-			// The status holds the refusal of an agent without Night Shift's
-			// tools (the Builder, the Improver) and a harness that is not added.
 			if (status.problem !== null) return done(answers, status.problem);
 			const label = harnessLabel(answers.harness);
 			const harness = deps.harnessFor(answers.harness);
@@ -304,7 +276,6 @@ export function createAssistant(deps: AssistantDeps): AssistantService {
 					`Night Shift cannot find ${label} on this computer. Install it, or choose another agent in Settings.`,
 				);
 			}
-			// The same agent as the status names, with its settings as a session takes them.
 			const picked = pickAgent({}, deps, {
 				builtin: id,
 				...(builtinAgent(id).takes === "agent-with-tools"
@@ -358,7 +329,6 @@ export function createAssistant(deps: AssistantDeps): AssistantService {
 				yield { type: "error", message: via.error };
 				return;
 			}
-			// The answer is checked in the draft's place, as the editor checks it.
 			const place = await flowPlace(
 				{
 					space: deps.space(scope),
@@ -378,8 +348,6 @@ export function createAssistant(deps: AssistantDeps): AssistantService {
 				yield { type: "error", message: BUSY };
 				return;
 			}
-			// The entry names the agent. A chat about a run is the Improver's,
-			// and a chat that became the Improver's stays so.
 			const entered = request.entry
 				? AGENT_ENTRIES[request.entry].agent
 				: request.runId
@@ -389,8 +357,6 @@ export function createAssistant(deps: AssistantDeps): AssistantService {
 				existing?.builtin === "improver" || entered === "improver"
 					? "improver"
 					: "builder";
-			// A later message that picks no agent stays on the thread's, unless
-			// the thread goes to the other built-in agent.
 			const stays =
 				existing && existing.builtin === builtin && !picksAgent(request);
 			const requested: AssistantAgent = stays ? existing.agent : request;
@@ -431,9 +397,6 @@ export function createAssistant(deps: AssistantDeps): AssistantService {
 					builtin,
 				});
 			thread.builtin = builtin;
-			// Another agent: its session resumes only on the same harness,
-			// when that harness takes another model on resume. Else a new
-			// session gets the conversation so far.
 			if (!sameAgent(thread.agent, picked.settings)) {
 				const resumable =
 					thread.agent.harness === picked.settings.harness &&
@@ -502,7 +465,6 @@ export function createAssistant(deps: AssistantDeps): AssistantService {
 				yield { type: "error", message: NOT_ENDED_EARLY };
 				return;
 			}
-			// An agent that works here, or a model: the explanation needs no tools.
 			const via = await reportVia(
 				"explainer",
 				request,

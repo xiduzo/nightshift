@@ -10,15 +10,8 @@ export type ExpandConnectionForTestPorts = {
 	secrets: Pick<ConnectionSecrets, "resolveSecrets" | "noteSecretUse">;
 };
 
-/** A saved connection by name, or a draft server. */
 export type ExpandConnectionForTest = { name: string } | { server: McpServer };
 
-/**
- * One server, expanded, for a test: a saved connection by name, or a
- * draft. `values` are the secret values it read, to take out of error
- * text. A test connects to the server with the values: an expansion that
- * works notes the use.
- */
 export const expandConnectionForTest =
 	(ports: ExpandConnectionForTestPorts) =>
 	async (

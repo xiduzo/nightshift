@@ -4,12 +4,6 @@ import type { ProfileStore, SettingsStore } from "@nightshift/engine/settings";
 import type { BuiltinAnswers } from "@nightshift/flows";
 import { createLearner, type LearnerDeps } from "./learner";
 
-/**
- * The Learner of this computer: what the person chose for it answers, its
- * cost goes to the run's Space in the name of this computer's owner, and a
- * failure gives no notes.
- */
-
 const settings = (
 	builtinAgents: BuiltinAnswers,
 ): Pick<SettingsStore, "current"> => ({

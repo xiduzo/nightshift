@@ -13,7 +13,6 @@ import { harnessInfo, useCustomAgents } from "../catalog";
 import { builtinQueries } from "../queries";
 import { answeredBy, answeredIn } from "./check-state";
 
-/** What answered, in one line, with the names the pickers use. */
 export function useAnsweredBy(): (
 	answers: BuiltinCheck["answers"],
 ) => string | null {
@@ -22,16 +21,10 @@ export function useAnsweredBy(): (
 		answeredBy(answers, (harness) => harnessInfo(harness, customAgents).label);
 }
 
-/**
- * "Try it" for one of Night Shift's agents: asks what answers for it one
- * small question, and shows the result in place. It answered, how fast and
- * what answered, or the problem and what to do.
- */
 export function TryAgentButton({
 	agent,
 	className,
 }: {
-	/** The built-in agent to check. */
 	agent: BuiltinAgentId;
 	className?: string;
 }) {
@@ -70,13 +63,11 @@ export function TryAgentButton({
 	);
 }
 
-/** The result of one check: it answered, or the problem and what to do. */
 export function CheckOutcome({
 	result,
 	error,
 }: {
 	result: BuiltinCheck | null;
-	/** The check itself did not run. */
 	error: string | null;
 }) {
 	const by = useAnsweredBy();

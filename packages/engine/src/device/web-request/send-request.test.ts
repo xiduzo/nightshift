@@ -1,14 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { type OutgoingRequest, sendRequest } from "./send-request";
 
-/**
- * The core of a web request against two real local servers: the answer as
- * JSON or text, the redirects it follows (and what it drops on the way to
- * another server), the addresses it refuses, the size cap and the time
- * limit. The servers are on this computer, so the rules allow loopback
- * unless a test asks as a Host.
- */
-
 let main: ReturnType<typeof Bun.serve>;
 let other: ReturnType<typeof Bun.serve>;
 

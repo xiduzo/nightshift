@@ -9,27 +9,10 @@ import { type Story, type Walked, walkWithFault } from "../../testing/crash";
 import { agent, command, edge, flowOf } from "../../testing/graph";
 import { createSandbox, type Sandbox } from "../../testing/test-support";
 
-/**
- * A crash at every write of a race (`crash.test.ts` has the model): a
- * `first` Join, and a branch that loses it while its step works. Before
- * each write the daemon dies, and a new daemon recovers the run. The run
- * ends as the walk without a crash, and:
- *
- * - no step of the branch that lost opens again once the winner reached
- *   the Join: the Join's winner is a fact of the log, not of one process
- *   (a step inside a Subflow that opened before may still start, and its
- *   Subflow stops it);
- * - no end of the run says a person stopped it: nobody did.
- *
- * A Subflow that runs past its time budget has the same window: its
- * called flow stops, and the run fails there, never as a person's stop.
- */
-
 let sandbox: Sandbox;
 let quiet: ReturnType<typeof spyOn>;
 beforeAll(async () => {
 	sandbox = await createSandbox();
-	// A dying daemon logs what it could not write; that is the point here.
 	quiet = spyOn(console, "error").mockImplementation(() => {});
 });
 afterAll(async () => {
@@ -40,7 +23,6 @@ afterAll(async () => {
 const at = { x: 0, y: 0 };
 let walks = 0;
 
-/** An Agent that works for 8 s unless its step stops it. It writes `started` each time it is called. */
 const slowHarness = (started: string) =>
 	fakeHarness((input: AgentSessionInput) => {
 		if (!/Do slow\./.test(input.prompt) && !input.resumeSessionId) {
@@ -50,13 +32,8 @@ const slowHarness = (started: string) =>
 		return { steps: [{ type: "wait", ms: 8_000 }] };
 	});
 
-/** The called flow: one Agent that works long. */
 const LONG_WORK = flowOf([agent("slow", "Do slow.")]);
 
-/**
- * start → [fast, the losing branch] → joined (first) → after. `fast`
- * reaches the Join only after the work of the losing branch started.
- */
 const raceBeside = (started: string, loser: FlowNode): Flow =>
 	flowOf(
 		[
@@ -78,10 +55,8 @@ const raceBeside = (started: string, loser: FlowNode): Flow =>
 type Shape = {
 	name: string;
 	flow(started: string): Flow;
-	/** The nodes of the branch that loses, in the run's own flow. */
 	loser: string[];
 	story: Story;
-	/** The statuses a walk ends at. */
 	ends: ("finished" | "failed")[];
 };
 
@@ -149,7 +124,6 @@ const SHAPES: Shape[] = [
 	},
 ];
 
-/** The steps of `nodes`, in the run's own flow, that opened after the first branch reached the Join. */
 function openedAfterWinner(
 	events: readonly LoggedEvent[],
 	nodes: readonly string[],
@@ -172,7 +146,6 @@ function openedAfterWinner(
 	return opened;
 }
 
-/** Why the run ended each time, and who stopped it. */
 const endReasons = (events: readonly LoggedEvent[]) =>
 	events.flatMap((e) => (e.type === "RunEnded" ? [e.payload.endReason] : []));
 

@@ -1,16 +1,10 @@
 import type { SpaceEngine } from "@nightshift/engine";
 import { servedFile } from "./served-file";
 
-/** The answer for an artifact that is not there, or of a run the Person may not see. */
 export function artifactNotFound(): Response {
 	return Response.json({ message: "Artifact not found." }, { status: 404 });
 }
 
-/**
- * `GET /api/runs/:id/artifacts/:artifactId`: one file a run's agent kept,
- * for a Member of the run's Space (a run of another Space is not found).
- * Served as `servedFile` says.
- */
 export async function artifactFileResponse(
 	space: Pick<SpaceEngine, "artifactFile">,
 	request: Request,

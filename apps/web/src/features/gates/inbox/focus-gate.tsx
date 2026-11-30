@@ -43,7 +43,6 @@ const BAND: Record<OpenGate["urgency"], string> = {
 	later: "bg-muted/50",
 };
 
-/** Who set a Gate's urgency, in words. */
 function urgencyWho(gate: OpenGate): string {
 	switch (gate.brief.urgencyBy) {
 		case "flow":
@@ -55,13 +54,6 @@ function urgencyWho(gate: OpenGate): string {
 	}
 }
 
-/**
- * One open Gate in focus. First how soon it needs you: its level, its
- * deadline and what Night Shift picks then, and how that level reaches
- * you. Then the question, why you decide, the links to check, and what
- * Night Shift recommends. Then your answer. What is done and the
- * question's details fold away below, unless they are all there is.
- */
 export function FocusGate({
 	gate,
 	now,
@@ -75,7 +67,6 @@ export function FocusGate({
 }) {
 	const { headline, context, links } = gateParts(gate.question);
 	const { situation, background, recommendation } = briefView(gate);
-	// Without a brief the details are all there is to read: they stay open.
 	const detailsOpen = situation === null;
 	const attachments = gate.form?.attachments;
 	const folded =
@@ -221,11 +212,6 @@ function OpenRun({ runId, className }: { runId: string; className?: string }) {
 	);
 }
 
-/**
- * How soon a Gate needs you: its level, its deadline (with what Night
- * Shift picks then and a bar of the time used) or how long it waits, and
- * who set the level and how it reaches you.
- */
 function UrgencyBand({
 	gate,
 	now,
@@ -282,7 +268,6 @@ function UrgencyBand({
 	);
 }
 
-/** "Due 12:00 (in 18 min). Then Night Shift picks roll back." */
 function DeadlineText({
 	deadline,
 	now,
@@ -310,7 +295,6 @@ function DeadlineText({
 	);
 }
 
-/** "in 18 min", "in 2 h 10 min", "now". */
 function untilText(ms: number): string {
 	if (ms <= 60_000) return "now";
 	const hours = Math.floor(ms / 3_600_000);

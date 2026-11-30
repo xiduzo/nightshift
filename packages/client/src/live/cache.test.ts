@@ -18,7 +18,6 @@ import { createLiveCache } from "./cache";
 import type { RunStreamBatch, Schedule } from "./run-buffer";
 import type { ListedNotification, Notice, ShownNotifications } from "./shown";
 
-/** A schedule the test runs by hand: `due(ms)` runs what waits that long. */
 function handSchedule() {
 	const waiting: { run: () => void; ms: number }[] = [];
 	const schedule: Schedule = (run, ms) => {
@@ -38,7 +37,6 @@ function handSchedule() {
 	return { schedule, due };
 }
 
-/** One item of `runs.watch`. */
 type RunStreamItem =
 	Awaited<ReturnType<RunWatchClient["runs"]["watch"]>> extends AsyncIterable<
 		infer Item
@@ -46,10 +44,8 @@ type RunStreamItem =
 		? Item
 		: never;
 
-/** A run of `runs.get`, as far as a notice reads it. */
 const RUN = { id: "r1", title: "Fix the login", reason: "ship" };
 
-/** A Gate that opened after the cache read the open Gates. */
 const NEW_GATE = {
 	runId: "r3",
 	stepId: "c",
@@ -58,10 +54,8 @@ const NEW_GATE = {
 	question: "Publish?",
 };
 
-/** The procedures the live cache called, by name. */
 const called: string[] = [];
 
-/** Mostly the query keys are used. `runs.get` answers one run, `gates.list` the Gates open now. */
 const orpc = createQueryUtils(
 	createApiClient({
 		link: {
@@ -78,7 +72,6 @@ const orpc = createQueryUtils(
 const gatesKey = createGateQueries(orpc).open().queryKey;
 const runs = createRunQueries(orpc);
 
-/** Every query a screen may hold, by a short name: the test checks which ones a read reads again. */
 const KEYS = {
 	gates: gatesKey,
 	everyRun: runs.everyRun().queryKey,
@@ -124,7 +117,6 @@ const KEYS = {
 } as const;
 type Name = keyof typeof KEYS;
 
-/** What any change of run r1 reads again: the run, its files, the lists, the numbers, the schedules, the projects' counts, the learnings that wait, the kept values and the memory. */
 const RUN_1: Name[] = [
 	"kept",
 	"memory",
@@ -141,10 +133,6 @@ const RUN_1: Name[] = [
 	"schedules",
 	"projects",
 ];
-/**
- * What a missed stretch of the stream reads again: the Gates, what every
- * run changes, and every synced document.
- */
 const EVERYTHING: Name[] = [
 	"gates",
 	...RUN_1,
@@ -165,7 +153,6 @@ const EVERYTHING: Name[] = [
 ];
 const NOTHING: Name[] = [];
 
-/** Names in the order `stale()` gives them. */
 const sorted = (names: readonly Name[]) => [...names].sort();
 
 const gate = (runId: string, stepId: string) =>
@@ -177,7 +164,6 @@ const gate = (runId: string, stepId: string) =>
 		question: "Ship it?",
 	}) as unknown as OpenGate;
 
-/** A screen's notifications, in memory: what it showed, closed and dismissed. */
 function fakeScreen(listed: { key: string | null; at: number }[] = []) {
 	const shown: Notice[] = [];
 	const closed: string[] = [];
@@ -202,7 +188,6 @@ function fakeScreen(listed: { key: string | null; at: number }[] = []) {
 	return { screen, shown, closed, dismissed };
 }
 
-/** A Host's notifications stream the test feeds by hand. */
 function fakeHost() {
 	const controller = new AbortController();
 	const queue: NotificationItem[][] = [];
@@ -246,8 +231,6 @@ function fakeHost() {
 	};
 }
 
-/** A live cache on a query client that holds every query of `KEYS`. */
-/** An open Gate of a run no test changes: a change of r1 or r2 does not read the Gates. */
 const OTHER_GATES = () => [gate("r9", "z")];
 
 function setUp(
@@ -256,7 +239,6 @@ function setUp(
 ) {
 	const queryClient = new QueryClient();
 	for (const key of Object.values(KEYS)) {
-		// Only whether they are read again counts, not what they hold.
 		queryClient.setQueryData(key as readonly unknown[], {});
 	}
 	queryClient.setQueryData(gatesKey, open);
@@ -267,7 +249,6 @@ function setUp(
 		schedule: timers.schedule,
 		wait,
 	});
-	/** The queries read again so far, by name, sorted. */
 	const stale = () =>
 		(Object.keys(KEYS) as Name[])
 			.filter(
@@ -284,7 +265,6 @@ afterEach(() => {
 	for (const host of hosts.splice(0)) host.stop();
 });
 
-/** Follows a fake Host with a fake screen. */
 function follow(
 	live: ReturnType<typeof createLiveCache>,
 	screen = fakeScreen(),
@@ -353,7 +333,6 @@ describe("the live cache follows the Host", () => {
 		const { host } = follow(live);
 		await host.send(runChanged);
 		timers.due(300);
-		// Not the Gates, not another run, not the Devices of a project.
 		expect(stale()).toEqual(sorted(RUN_1));
 	});
 
@@ -421,7 +400,6 @@ describe("the live cache follows the Host", () => {
 		expect(stale()).toEqual(
 			sorted([...RUN_1, "run2", "step2", "files2", "folder2"]),
 		);
-		// Each run's detail, opened steps and files once, then the lists, the dashboard, the schedules, the projects.
 		expect(reads).toEqual([
 			runs.getKey("r1"),
 			runs.getKey("r2"),
@@ -590,7 +568,6 @@ describe("the live cache follows the Host", () => {
 		expect(stale()).toEqual(NOTHING);
 		first.host.stop();
 		await first.followed;
-		// The phone comes back to the front: what happened meanwhile is lost.
 		follow(live);
 		await Bun.sleep(0);
 		timers.due(300);
@@ -690,7 +667,6 @@ describe("the live cache follows the Host", () => {
 		await shown[1]?.describe();
 		timers.due(300);
 		expect(called).toEqual(["runs.get", "gates.list"]);
-		// The run's detail and the open Gates are fresh; the rest of the run is read again.
 		expect(stale()).toEqual(
 			sorted([...RUN_1.filter((name) => name !== "run1"), "knowledge"]),
 		);
@@ -719,15 +695,12 @@ describe("the live cache follows the Host", () => {
 				{ key: "r1:a", at: 0 },
 				{ key: "r2:b", at: 0 },
 				{ key: "r9:z", at: 0 },
-				// Shown just before the read: the read may not know it yet.
 				{ key: "r8:y", at: readAt - 1_000 },
-				// Not a Gate.
 				{ key: "r7:end:3", at: 0 },
 				{ key: null, at: 0 },
 			]),
 		);
 		await Bun.sleep(0);
-		// At start, by what the cache knows already: r1:a and r2:b wait.
 		expect(dismissed).toEqual(["r9:z"]);
 		dismissed.length = 0;
 		queryClient.setQueryData(gatesKey, [gate("r1", "a")], {
@@ -749,7 +722,6 @@ describe("the live cache follows the Host", () => {
 		);
 		await Bun.sleep(0);
 		expect(dismissed).toEqual([]);
-		// The answer to the last Gate is on its way: no Gate waits now.
 		queryClient.setQueryData(
 			gatesKey,
 			[{ ...gate("r1", "a"), answerPending: true }],
@@ -761,7 +733,6 @@ describe("the live cache follows the Host", () => {
 });
 
 describe("the open Gates while the stream is down", () => {
-	/** Waits until the follow stops: the stream stays down for the whole test. */
 	const untilStopped: Wait = (_ms, signal) =>
 		new Promise((resolve) => {
 			signal?.addEventListener("abort", () => resolve(), { once: true });
@@ -851,7 +822,6 @@ describe("a run the person acted on", () => {
 	});
 });
 
-/** The keys the query client reads again, in order. */
 function readsOf(queryClient: QueryClient): unknown[] {
 	const reads: unknown[] = [];
 	const invalidate = queryClient.invalidateQueries.bind(queryClient);
@@ -862,14 +832,9 @@ function readsOf(queryClient: QueryClient): unknown[] {
 	return reads;
 }
 
-/** What `staleAfter` reads, as the keys the query client reads again. */
 const keysAfter = (changes: readonly Change[]) =>
 	staleAfter(changes).map((path) => [path]);
 
-/**
- * A save of the route at `path` (`flows.save`) on the query client, as
- * `useMutation` makes it from `orpc`: its key is the route's.
- */
 function save(
 	queryClient: QueryClient,
 	path: string,
@@ -939,7 +904,6 @@ describe("a save on this screen", () => {
 		const reads = readsOf(queryClient);
 		const { host } = follow(live);
 		await save(queryClient, "flows.remove");
-		// The save's own item, then another person's save of the flows.
 		await host.send(flowsChanged, flowsChanged);
 		timers.due(300);
 		expect(reads).toEqual([...keysAfter(["flows"]), ...keysAfter(["flows"])]);

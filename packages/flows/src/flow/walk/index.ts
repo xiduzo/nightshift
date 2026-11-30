@@ -1,5 +1,3 @@
-/** The walk from node to node: the edge a run takes after an outcome, and the shape of a fan-out. */
-
 export {
 	type BranchPlace,
 	branchPlaces,

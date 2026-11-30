@@ -20,7 +20,6 @@ import {
 
 import type { RunStatus, RunSummary } from "@/shared/api";
 
-/** The icon and colour of each look a run takes, "Nothing to do" included. */
 const STATUS: Record<StatusKey, { icon: LucideIcon; className: string }> = {
 	running: {
 		icon: LoaderCircleIcon,
@@ -56,14 +55,12 @@ const STATUS: Record<StatusKey, { icon: LucideIcon; className: string }> = {
 		className:
 			"border-status-interrupted/40 bg-status-interrupted/10 text-status-interrupted",
 	},
-	// Finished, but quiet.
 	"nothing-to-do": {
 		icon: CircleDashedIcon,
 		className: "border-border bg-muted text-muted-foreground",
 	},
 };
 
-/** The icon, colour and word of a run's status. */
 function statusLook(status: RunStatus, result: RunSummary["result"]) {
 	const { key, word } = statusOf({ status, result });
 	return { ...STATUS[key], label: word };
@@ -75,7 +72,6 @@ export function RunStatusBadge({
 	className,
 }: {
 	status: RunStatus;
-	/** The result of the End node that ended the run: "Nothing to do" shows as such. */
 	result?: RunSummary["result"];
 	className?: string;
 }) {
@@ -92,11 +88,6 @@ export function RunStatusBadge({
 	);
 }
 
-/**
- * A run's status as its icon alone, in the status colour, for a dense
- * list. The label shows on hover and reaches screen readers. `context`
- * goes before the label on hover, such as the flow and when it ran.
- */
 export function RunStatusIcon({
 	status,
 	result = null,
@@ -124,7 +115,6 @@ export function RunStatusIcon({
 						className={cn(
 							"relative z-10 flex shrink-0 [&>svg]:size-4",
 							statusClassName,
-							// Keep the badge's text colour, drop its border and fill.
 							"border-0 bg-transparent",
 							className,
 						)}

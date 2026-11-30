@@ -1,7 +1,6 @@
 import type { OwnDevice } from "@nightshift/engine";
 import type { HostDevices } from "../../application/ports";
 
-/** A Host that lists these Devices, refuses with this error, or cannot be reached. */
 export function inMemoryHostDevices(host: {
 	devices?: OwnDevice[];
 	refuses?: Error;

@@ -6,7 +6,6 @@ import type { KnowledgeSync } from "../sources";
 import { reviewTasks as tasksOf } from "./domain/review-tasks";
 import type { AskedQuestion } from "./domain/use";
 
-/** The rule with the Map's nodes, as `listReviewTasks` calls it. */
 const reviewTasks = (input: Parameters<typeof tasksOf>[0]) =>
 	tasksOf(input, { learning: learningNode, question: questionNode });
 

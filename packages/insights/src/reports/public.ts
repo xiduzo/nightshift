@@ -7,7 +7,6 @@ import { asNumber } from "./numbers";
 import { overview } from "./overview";
 import { retention } from "./retention";
 
-/** The public page waits until this many installs have sent an event. */
 const PUBLIC_INSTALLS = 5;
 
 export type PublicNumbers =
@@ -15,7 +14,6 @@ export type PublicNumbers =
 	| {
 			ready: true;
 			installs: number;
-			/** Installs with an event in the current UTC week. */
 			weeklyActiveInstalls: number;
 			usefulRuns: number;
 			usefulRate: number | null;
@@ -31,7 +29,6 @@ export type PublicNumbers =
 			medianGateWaitSeconds: number | null;
 			phoneAnswers: number;
 			desktopAnswers: number;
-			/** The code scorer: pull requests that merged, and reverts within 7 days. */
 			mergedPullRequests: number;
 			revertedWithin7Days: number;
 			revertedRate: number | null;

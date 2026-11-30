@@ -5,7 +5,6 @@ export type SetClonesPorts = {
 	spaceProjects: Pick<SpaceProjects, "setClones">;
 };
 
-/** The Space, the Device, and the projects it says it has. */
 export type SetClones = {
 	spaceId: string;
 	deviceId: string;
@@ -13,13 +12,6 @@ export type SetClones = {
 	projectIds: readonly string[];
 };
 
-/**
- * Makes a Device's Clones in the Space's document exactly the projects it
- * says it has, on the Host that keeps the Space. A project the document
- * lacks is left out, and so is one without a folder. In step, the
- * document does not change. Not found when this Replica does not keep the
- * Space.
- */
 export const setClones =
 	(ports: SetClonesPorts) =>
 	async (

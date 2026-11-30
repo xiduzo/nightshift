@@ -32,11 +32,6 @@ export type RedeemPairing = {
 	address: string;
 };
 
-/**
- * A joining Device polls for the answer. On approval it gets its key,
- * and a home Device of the same owner on the same computer gets that
- * Device back (ADR 20).
- */
 export const redeemPairing =
 	(ports: RedeemPairingPorts) =>
 	async (request: RedeemPairing): Promise<PairingRedeemed> => {

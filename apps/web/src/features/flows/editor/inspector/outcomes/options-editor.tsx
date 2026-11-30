@@ -43,16 +43,6 @@ type Kind = "option" | "outcome" | "exit";
 
 const RESERVED: readonly string[] = reservedOutcomes;
 
-/**
- * The options of a Decision node or the outcomes of an Agent node. Each one
- * is an outcome with its own handle. A name commits on blur or Enter, so the
- * edges on it follow one rename and not every keystroke. With `onRule`, each
- * row also takes the rule (`when`) that picks it. Without `onDescribe` and
- * `onMove` it edits a plain list of names, for example a Subflow's halt-on
- * labels. With `onCode`, each row also takes an exit code (a Command node).
- * With `onColor`, each row also takes a colour for its handle and edges.
- * With `onImpact`, each row also takes what happens when a person picks it.
- */
 export function OptionsEditor({
 	kind,
 	options,
@@ -73,29 +63,17 @@ export function OptionsEditor({
 }: {
 	kind: Kind;
 	options: NodeOption[];
-	/** The schema's minimum; removing stops there. */
 	min: number;
 	describedBy?: string;
-	/** The name a new entry starts with. Defaults to the noun. */
 	newName?: string;
-	/** Returns an error when the name cannot be used. */
 	onRename: (index: number, name: string) => string | null;
 	onDescribe?: (index: number, description: string | undefined) => void;
-	/** Decisions decided by a rule: the rule of each option. Empty removes it. */
 	onRule?: (index: number, when: string | undefined) => void;
-	/** The placeholder of every rule. Unset: a Decision's, with its default last. */
 	rulePlaceholder?: string;
-	/**
-	 * Command nodes: the exit code of each row. Empty makes it the
-	 * catch-all; `"data"` an exit the command picks in its data.
-	 */
 	onCode?: (index: number, code: NodeOption["code"]) => void;
-	/** The colour of each row. Undefined goes back to the one from its name. */
 	onColor?: (index: number, color: OutcomeColor | undefined) => void;
-	/** A Decision a person answers: what happens when they pick each option. */
 	onImpact?: (index: number, impact: string | undefined) => void;
 	onAdd: (option: NodeOption) => void;
-	/** Replaces the add button, for example with a menu of common entries. */
 	addControl?: ReactNode;
 	onRemove: (index: number) => void;
 	onMove?: (index: number, to: number) => void;
@@ -109,7 +87,6 @@ export function OptionsEditor({
 			<ol className="flex flex-col gap-1.5" aria-describedby={describedBy}>
 				{options.map((option, index) => (
 					<OptionRow
-						// Options have no ids; the row follows its place in the list.
 						key={index}
 						id={`${id}-${index}`}
 						noun={noun}
@@ -202,7 +179,6 @@ function OptionRow({
 	const [error, setError] = useState<string | null>(null);
 	const nameRef = useRef<HTMLInputElement>(null);
 
-	// Follow outside changes: a reorder, a removal above, an undo.
 	useEffect(() => {
 		setText(option.name);
 		setError(null);
@@ -382,10 +358,6 @@ function OptionRow({
 	);
 }
 
-/**
- * A colour for an outcome, from the Tailwind colours. Without a pick, the
- * outcome takes a colour from its name, such as red for `failed`.
- */
 function OutcomeColorPicker({
 	name,
 	color,
@@ -465,11 +437,6 @@ function OutcomeColorPicker({
 	);
 }
 
-/**
- * An exit code from 0 to 255, empty for the catch-all, or `data` for an
- * exit the command picks in its data. Keeps what the person types while it
- * is not a valid code yet.
- */
 function ExitCodeInput({
 	id,
 	code,

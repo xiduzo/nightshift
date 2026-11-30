@@ -9,8 +9,6 @@ import { moveSecretToProject } from "./move-secret-to-project";
 
 const ADA: PersonActor = { personId: "ada", door: "session" };
 
-/** The use case moveSecretToProject, on in-memory adapters. */
-
 const PROJECT = { spaceId: "space-1", projectId: "app" };
 
 describe("moveSecretToProject", () => {
@@ -28,7 +26,6 @@ describe("moveSecretToProject", () => {
 		);
 		expect(ports.computer.values.has("TOKEN")).toBe(false);
 		expect(ports.known.projectNamesOf("app").has("TOKEN")).toBe(true);
-		// The keeper gets the Person who asks.
 		expect(ports.projectTwin.calls.map((c) => c.args.at(-1))).toEqual(
 			ports.projectTwin.calls.map(() => "ada"),
 		);
@@ -84,7 +81,6 @@ describe("moveSecretToProject", () => {
 
 test("only the owner of this computer may, and nothing happens before the check", async () => {
 	const computerAccess = inMemoryComputer();
-	// The other ports are not there: a use of one before the check fails.
 	const act = moveSecretToProject({ computerAccess } as never);
 	expect(
 		await computerAccess.whoMay((actor) =>

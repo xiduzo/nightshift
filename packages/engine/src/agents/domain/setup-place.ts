@@ -1,18 +1,9 @@
 import { Refusal } from "@nightshift/refusal";
 
-/**
- * Where a guided setup may act (ADR 25, Q22): only for a request from this
- * computer, never when Night Shift runs in a container, and only on the
- * systems whose installers it runs.
- */
-
-/** Night Shift in a container, and the system of this computer (`darwin`). */
 export type SetupPlace = { container: boolean; platform: string };
 
-/** Why setup cannot act here. */
 export type AgentSetupBlock = "elsewhere" | "container" | "platform";
 
-/** The systems whose vendors' installers the setup runs (Q24: no Windows). */
 const PLATFORMS: readonly string[] = ["darwin", "linux"];
 
 export const AGENT_BLOCKED: Record<AgentSetupBlock, string> = {
@@ -29,7 +20,6 @@ export const DECIDER_BLOCKED: Record<AgentSetupBlock, string> = {
 	platform: "Night Shift can set up a decider on macOS and Linux only.",
 };
 
-/** Why setup cannot act for a request (`here`: from this computer). Null: it can. */
 export function setupBlock(
 	here: boolean,
 	place: SetupPlace,
@@ -40,7 +30,6 @@ export function setupBlock(
 	return null;
 }
 
-/** Refuses a request that setup cannot act for, in the words of `blocked`. */
 export function refuseBlocked(
 	here: boolean,
 	place: SetupPlace,

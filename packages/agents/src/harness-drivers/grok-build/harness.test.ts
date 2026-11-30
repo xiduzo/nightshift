@@ -61,7 +61,6 @@ describe("grokBuildHarness", () => {
 		expect(events.at(-1)?.type).toBe("finished");
 		const args = await argv();
 		expect(args).toContain("--always-approve");
-		// The agent is asked for the report line.
 		expect(args[args.indexOf("-p") + 1]).toContain("NIGHTSHIFT-REPORT");
 		expect(await readdir(cwd)).toEqual([]);
 	});

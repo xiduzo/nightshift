@@ -1,4 +1,3 @@
-/** Hands the person a file to save, as the browser downloads one. */
 export function saveFile(fileName: string, text: string): void {
 	const url = URL.createObjectURL(
 		new Blob([text], { type: "application/json" }),

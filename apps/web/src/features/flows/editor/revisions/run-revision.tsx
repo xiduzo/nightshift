@@ -4,10 +4,6 @@ import { formatDateTime, hoverTime } from "@/shared/format";
 import { flowQueries } from "../../queries";
 import { revisionAuthor } from "./revision-words";
 
-/**
- * The Flow revision a run ran: when it was saved and by whom, as a link
- * that opens the flow's revisions on it.
- */
 export function RunRevision({
 	projectId,
 	flowName,

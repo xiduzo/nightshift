@@ -27,24 +27,11 @@ import {
 	waitFor,
 } from "../test-daemons";
 
-/**
- * Offers between two daemons and two Persons. A is the Host; its Person
- * owns B, a paired Device with the only fake Claude Code, and makes the
- * Space "Platform", where a colleague joins by invitation. The colleague
- * signs in to A from "another computer" and starts runs placed on B. B
- * offers its profile `coder` to Platform with caps. Without the Offer, or
- * naming anything else, the run is refused at start; through it, the
- * steps run on B with B's profile under the caps, logged with who started
- * the run and where it ran; withdrawing on B stops a running step.
- */
-
 const root = realpathSync(mkdtempSync(join(tmpdir(), "nightshift-offers-")));
 const REMOTE = "https://example.com/acme/shared.git";
 const FAKE_CLAUDE = fixturePath("fake-claude.ts");
-/** Each fake Claude Code session on B writes its pid here, and its arguments. */
 const PIDS = join(root, "claude-pids");
 const ARGS = join(root, "claude-args");
-/** How long the fake session on B takes, read when it starts. */
 const SLEEP_MS = join(root, "claude-sleep-ms");
 const COLLEAGUE = "colleague@example.com";
 
@@ -58,7 +45,6 @@ let ownerOnA: string;
 let spaceId: string;
 let projectId: string;
 let folderOnB: string;
-/** The id of B's profile `coder`. */
 let coderId: string;
 
 function git(cwd: string, ...args: string[]) {
@@ -90,7 +76,6 @@ function repo(name: string): string {
 	return path;
 }
 
-/** A flow of the project with one Agent node, saved on A: the Host, where the colleague starts it. */
 async function saveFlow(name: string, agent: Record<string, unknown>) {
 	await seedFlows(savesOn(a), projectId, {
 		[name]: {
@@ -129,7 +114,6 @@ function alive(pid: number): boolean {
 	}
 }
 
-/** The payloads of A's events of a type. */
 function eventsOnA(type: string): Record<string, unknown>[] {
 	const db = new Database(join(a.dataDir, "nightshift.db"), { readonly: true });
 	try {
@@ -148,14 +132,8 @@ async function runOf(runId: string) {
 	return (await colleague.runs.list()).find((r) => r.id === runId);
 }
 
-/** The caps of B's Offer of `coder` to Platform. */
 const CAPS = { permissionCap: "acceptEdits", sessionCap: 1 } as const;
 
-/**
- * B offers `coder` to Platform, unless it does already, and the colleague
- * can place a run there. Each test that needs the Offer asks for it: a
- * filter may skip the test that makes it.
- */
 async function offerCoder() {
 	const { offers } = await b.client.offers.list();
 	const made = offers.some(
@@ -171,7 +149,6 @@ async function offerCoder() {
 	);
 }
 
-/** The colleague signs up from the invitation's link, on A, from another computer. */
 async function signUpColleague(invitationId: string): Promise<AppRouterClient> {
 	const elsewhere = { "x-forwarded-for": "10.0.0.2" };
 	const response = await fetch(`${a.url}/api/auth/sign-up/email`, {
@@ -198,14 +175,10 @@ beforeAll(async () => {
 	const claude = join(root, "claude");
 	writeFileSync(
 		claude,
-		// Night Shift asks for the version first: that is no session.
 		`#!/bin/sh\nif [ "$1" != "--version" ]; then echo $$ >> '${PIDS}'; echo "$@" >> '${ARGS}'; fi\nexport FAKE_CLAUDE_SLEEP_MS=$(cat '${SLEEP_MS}' 2>/dev/null || echo 0)\nexec '${process.execPath}' '${FAKE_CLAUDE}' "$@"\n`,
 	);
 	chmodSync(claude, 0o755);
 	[a, b] = await Promise.all([
-		// The Host walks the runs. Its run cap (2 by default) is not what these tests
-		// prove, and a run that just ended can hold its place for a moment under
-		// load: two starts at once would then get "The run cap is reached".
 		startDaemon(root, "a", {
 			NIGHTSHIFT_HOST: "on",
 			NIGHTSHIFT_MAX_CONCURRENT_RUNS: "8",
@@ -220,7 +193,6 @@ beforeAll(async () => {
 	bName = (await a.client.devices.list()).devices.find((d) => d.id === bId)
 		?.name as string;
 
-	// A's Person makes "Platform" and invites the colleague.
 	spaceId = (await a.client.spaces.create({ name: "Platform" })).id;
 	const invitation = await a.client.members.invite({
 		email: COLLEAGUE,
@@ -233,7 +205,6 @@ beforeAll(async () => {
 		?.personId as string;
 	ownerOnA = members.you;
 
-	// The project is in Platform; B has a Clone of it.
 	projectId = (await a.client.projects.add({ repoPath: repo("on-a") })).id;
 	await waitFor(
 		async () => (await b.client.spaces.list()).spaces,
@@ -245,7 +216,6 @@ beforeAll(async () => {
 		() => b.client.projects.add({ repoPath: folderOnB }).catch(() => null),
 		(project) => project?.id === projectId,
 	);
-	// B's profile: its owner set it wide open; the Offer caps it.
 	coderId = (
 		await b.client.profiles.save({
 			name: "coder",
@@ -284,7 +254,6 @@ describe("a colleague's run on another Person's Device", () => {
 			thisDevice: false,
 			offers: ["coder"],
 		});
-		// What the colleague sees of B: name, owner, online, Clones, offered profiles.
 		const devices = await colleague.devices.space();
 		const seen = devices.find((d) => d.id === bId);
 		expect(seen).toEqual({
@@ -306,12 +275,10 @@ describe("a colleague's run on another Person's Device", () => {
 				},
 			],
 		});
-		// B's owner sees B as one of their own.
 		const own = (await a.client.devices.space()).find((d) => d.id === bId);
 		expect(own).toMatchObject({ mine: true, owner: seen?.owner });
 		expect(JSON.stringify(devices)).not.toContain("sonnet");
 		expect(JSON.stringify(devices)).not.toContain("bypassPermissions");
-		// B's own view: listed in the Space.
 		const [mine] = await waitFor(
 			async () => (await b.client.offers.list()).offers,
 			(offers) => offers[0]?.listed === true,
@@ -372,13 +339,10 @@ describe("a colleague's run on another Person's Device", () => {
 		expect(
 			detail.steps.map((s) => [s.nodeId, s.outcome, s.device?.id]),
 		).toEqual([["work", "pass", bId]]);
-		// B ran its own profile, its mode clamped to the cap.
 		const args = lines(ARGS).at(-1) ?? "";
 		expect(args).toContain("acceptEdits");
 		expect(args).not.toContain("bypassPermissions");
-		// The run's copy holds no setting of B's profile.
 		expect(JSON.stringify(detail)).not.toContain("sonnet");
-		// Where B keeps the run's worktree stays with B's owner.
 		expect(started.worktreePath).toBe("");
 		expect(detail.worktreePath).toBe("");
 		expect(detail.takeOverCommand).toBeNull();
@@ -386,14 +350,12 @@ describe("a colleague's run on another Person's Device", () => {
 		expect(onA.worktreePath.startsWith(join(root, "on-b.nightshift"))).toBe(
 			true,
 		);
-		// The worktree on B commits in the colleague's name.
 		expect(
 			git(onA.worktreePath, "config", "--worktree", "--get", "user.email"),
 		).toBe(COLLEAGUE);
 		const runStarted = eventsOnA("RunStarted").at(-1);
 		expect(runStarted?.startedBy).toBe(colleagueId);
 		expect(eventsOnA("StepStarted").at(-1)?.deviceId).toBe(bId);
-		// B's Devices page: "Runs for Platform".
 		const [mine] = await waitFor(
 			async () => (await b.client.offers.list()).offers,
 			(offers) => offers[0]?.runs.some((r) => r.id === started.id) === true,

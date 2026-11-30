@@ -1,8 +1,3 @@
-/**
- * The JavaScript test runners: bun test, Vitest and Jest, from the text they
- * print to a terminal that is not a TTY (and to one that is, escapes gone).
- */
-
 import { durationMs } from "./plain-lines";
 import {
 	countsOf,
@@ -17,10 +12,7 @@ import {
 const TIME = String.raw`(\d+(?:\.\d+)?)\s?(ms|s)`;
 const SCRIPT_FILE = String.raw`\S*\.(?:[cm]?[jt]sx?|vue|svelte)`;
 
-/** `at fn (file:1:2)`, `at file:1:2`, `❯ file:1:2`: a frame of a JavaScript trace. */
 const JS_FRAME = /^\s*(?:at\s|❯\s+\S+:\d+)/;
-
-// bun test ------------------------------------------------------------------
 
 const BUN_SIGNS = [
 	/^bun test v\d/,
@@ -77,7 +69,6 @@ export function parseBun(lines: string[]): TestRun | null {
 			continue;
 		}
 		if (BUN_LIST_END.test(line.trim())) {
-			// The recap of failed or skipped tests repeats lines listed above.
 			listing = false;
 			continue;
 		}
@@ -104,15 +95,12 @@ export function parseBun(lines: string[]): TestRun | null {
 		}
 		if (listing) pending.push(line);
 	}
-	// bun lists only failed tests when it does not print to a terminal. With
-	// one file, its summary is that file's counts.
 	const [only] = files;
 	if (oneFile && files.size === 1 && only !== undefined && run.summary)
 		run.suite(only).counts = { ...run.summary };
 	return run.finish("bun");
 }
 
-/** The error bun prints above a failed test: a code frame, `error: …`, then `at …` lines. */
 function bunError(lines: string[]) {
 	const start = lines.findIndex((line) =>
 		/^(?:error|[A-Z]\w*(?:Error|Exception))(?::|$)/.test(line.trim()),
@@ -133,12 +121,9 @@ function bunError(lines: string[]) {
 	return errorOf(message, stack);
 }
 
-/** `12 | code`, `> 12 | code` and the `^` under it: the code a runner quotes. */
 function isCodeFrame(line: string): boolean {
 	return /^\s*>?\s*\d+\s*\|/.test(line) || /^\s*\|?\s*\^+\s*$/.test(line);
 }
-
-// Vitest --------------------------------------------------------------------
 
 const VITEST_SIGNS = [
 	/^\s*RUN\s+v\d+\.\d+/,
@@ -152,7 +137,6 @@ const VITEST_FILE = new RegExp(
 const VITEST_TEST = new RegExp(
 	String.raw`^(\s+)([✓✔×✗↓√])\s+(.+?)(?:\s+\((\d+)\))?(?:\s+${TIME})?\s*$`,
 );
-/** Vitest 3: `✓ src/a.test.ts > group > test`. */
 const VITEST_FLAT = new RegExp(`^(${SCRIPT_FILE}) > (.+)$`);
 const VITEST_FAIL = /^\s*FAIL\s+(\S+)(?:\s+>\s+(.+?))?(?:\s+\[.*\])?\s*$/;
 const VITEST_RULE = /^⎯{2,}/;
@@ -163,7 +147,6 @@ export function parseVitest(lines: string[]): TestRun | null {
 	const run = new RunBuilder();
 	let suite = "";
 	let fileIndent = 0;
-	/** The groups above the next test line in the tree of the verbose reporter. */
 	let groups: { indent: number; name: string }[] = [];
 	let last: TestCase | undefined;
 	let section: "list" | "failures" | "other" = "list";
@@ -247,7 +230,6 @@ export function parseVitest(lines: string[]): TestRun | null {
 			let name = test[3] as string;
 			groups = groups.filter((group) => group.indent < indent);
 			if (test[4] !== undefined) {
-				// `✓ add (2)`: a group of the verbose tree, not a test.
 				groups.push({ indent, name });
 				continue;
 			}
@@ -274,7 +256,6 @@ export function parseVitest(lines: string[]): TestRun | null {
 	return run.finish("vitest");
 }
 
-/** A message up to the expected/received diff Vitest prints under it. */
 function trimDiff(message: string[]): string[] {
 	const out: string[] = [];
 	for (const line of message) {
@@ -283,8 +264,6 @@ function trimDiff(message: string[]): string[] {
 	}
 	return out;
 }
-
-// Jest ----------------------------------------------------------------------
 
 const JEST_SIGNS = [
 	/^\s*(?:PASS|FAIL)\s+\S+\.[cm]?[jt]sx?\b/,

@@ -1,5 +1,3 @@
-/** The dialog that removes a secret of this computer or a Personal one. It names what uses the secret. */
-
 import {
 	AlertDialog,
 	AlertDialogAction,

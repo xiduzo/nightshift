@@ -7,7 +7,6 @@ import {
 import { Switch } from "@nightshift/ui/components/switch";
 import type { ReactNode } from "react";
 
-/** A switch, with what it does beside it. */
 export function SwitchField({
 	id,
 	label,

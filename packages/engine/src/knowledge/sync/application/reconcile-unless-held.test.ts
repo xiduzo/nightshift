@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { syncPorts } from "../test-support";
 import { reconcileUnlessHeld } from "./reconcile-unless-held";
 
-/** The use case reconcileUnlessHeld, over a database in memory. */
-
 describe("reconcileUnlessHeld", () => {
 	test("reconciles a folder no step holds", async () => {
 		const ports = await syncPorts();

@@ -24,39 +24,27 @@ import { openCommandKnowledge } from "./application/open-command-knowledge";
 import { openSessionKnowledge } from "./application/open-session-knowledge";
 import type { StepBrief } from "./application/ports";
 
-/**
- * The wiring of knowledge/steps: the one place that builds its real
- * adapter, fills its other ports and binds each use case to them.
- */
-
-/** What the knowledge gives knowledge/steps: the parts of it a step reads. */
 export type StepsDeps = {
 	folders: Pick<KnowledgeFolders, "folder" | "ensure" | "scan">;
-	/** The index and the views of the folders. */
 	files: Pick<KnowledgeFiles, "writeIndex" | "openView">;
 	reconciler: Pick<KnowledgeReconciler, "startStep">;
 	reader: Pick<KnowledgeReader, "read">;
 	search: Pick<KnowledgeSearch, "search" | "refresh">;
 	learnings: Pick<Learnings, "keepReported">;
-	/** The page readers: a Command step gets the project's. Without them, none. */
 	readers?: Pick<PageReaders, "forStep">;
 };
 
-/** What a step gets of the knowledge, bound to the ports: `Knowledge.forCommand` and `Knowledge.forSession`. */
 export type Steps = {
-	/** A Command step starts (`openCommandKnowledge`). */
 	forCommand(
 		projectId: string,
 		step?: { secret?: ReaderSecret },
 	): Promise<CommandKnowledge>;
-	/** An Agent session starts (`openSessionKnowledge`). */
 	forSession(
 		request: KnowledgeRequest,
 		step?: SessionStep,
 	): Promise<SessionKnowledge>;
 };
 
-/** The brief of `@nightshift/agents`: the env, and the tools as a session takes them. */
 const brief: StepBrief = {
 	env: knowledgeEnv,
 	session: ({ folder, projectId, tools, onUse, learnings, notes }) =>

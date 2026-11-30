@@ -47,12 +47,6 @@ import { ReportPreview, RunBars, reportLink } from "@/features/runs/flows-port";
 import { formatDayTime, formatRelative, useNow } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
 
-/**
- * One flow on the Flows page: what it is, what starts it, how its last
- * runs went, and the start of its latest report. A line says what blocks
- * it: errors in the flow, or a computer it needs that is offline. Run,
- * Edit and Delete are in the menu.
- */
 export function FlowCard({
 	projectId,
 	overview,
@@ -63,7 +57,6 @@ export function FlowCard({
 	projectId: string;
 	overview: FlowOverview;
 	onRun: () => void;
-	/** Opens the flow's schedules. */
 	onSchedules: () => void;
 	onDelete: () => void;
 }) {
@@ -103,7 +96,6 @@ export function FlowCard({
 	);
 }
 
-/** One fact of the card: a small icon and a short text. */
 function Fact({
 	icon: Icon,
 	className,
@@ -131,7 +123,6 @@ const START_ICON: Record<FlowStart["kind"], LucideIcon> = {
 	subflow: WorkflowIcon,
 };
 
-/** A short name for a way it starts: "Every day at 22:00", "Webhook", "Wakes on ci-done", "In night". */
 function startText(start: FlowStart): string {
 	if (start.kind === "subflow") return `In ${start.caller}`;
 	if (start.kind === "webhook") return "Webhook";
@@ -143,7 +134,6 @@ function startText(start: FlowStart): string {
 	return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** What a start's tooltip says: when it starts next, or who runs it. */
 function startHint(start: FlowStart): string {
 	if (start.kind === "subflow") {
 		return `A Subflow node in ${start.caller} runs this flow.`;
@@ -159,10 +149,6 @@ function startHint(start: FlowStart): string {
 		: `Starts next on ${formatDayTime(nextAt)}.`;
 }
 
-/**
- * What starts it: a schedule, a webhook, another flow, or only you. Each
- * one opens the flow's schedules, where you add, change or pause them.
- */
 function Starts({
 	starts,
 	onSchedules,
@@ -228,7 +214,6 @@ function Starts({
 	);
 }
 
-/** Its last runs as bars, oldest on the left, so the newest sits at the end. */
 function LastRuns({ overview }: { overview: FlowOverview }) {
 	const { lastRuns } = overview;
 	return (
@@ -251,10 +236,6 @@ function LastRuns({ overview }: { overview: FlowOverview }) {
 	);
 }
 
-/**
- * The newest report of its runs, of any day: when its run ended, and its
- * first lines without marks. The label opens it on the run's page.
- */
 function LatestReport({
 	report,
 }: {
@@ -282,11 +263,9 @@ function LatestReport({
 	);
 }
 
-/** Why a run cannot start or finish now: errors in the flow, or an offline computer. */
 function Blockers({ overview }: { overview: FlowOverview }) {
 	const { flow, problem } = overview;
 	const machines = useSpaceMachines();
-	// The run's own computer is the one you start it on: only what the flow names.
 	const offline = (
 		machines ? neededMachines(machines, false, flow.devices) : []
 	).filter((machine) => machine.online === false);
@@ -320,7 +299,6 @@ function Blockers({ overview }: { overview: FlowOverview }) {
 	);
 }
 
-/** Run, Edit, its schedules, and Delete. */
 function FlowMenu({
 	projectId,
 	overview,

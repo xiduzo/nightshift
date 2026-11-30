@@ -7,8 +7,6 @@ import { NIGHT_SHIFT } from "../../../contract";
 import { inMemorySecretsPorts } from "../../scopes/adapters/out/in-memory-neighbours";
 import { removeSecret } from "./remove-secret";
 
-/** The use case removeSecret, on in-memory adapters. */
-
 describe("removeSecret", () => {
 	test("this computer: the value, the name and its use time go in one write", async () => {
 		const ports = inMemorySecretsPorts();
@@ -38,7 +36,6 @@ describe("removeSecret", () => {
 
 test("only the owner of this computer may, and nothing happens before the check", async () => {
 	const computerAccess = inMemoryComputer();
-	// The other ports are not there: a use of one before the check fails.
 	const act = removeSecret({ computerAccess } as never);
 	expect(
 		await computerAccess.whoMay((actor) => act(actor, {} as never)),

@@ -1,21 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { ReadMarks } from "../../application/ports";
 
-/** One adapter of `ReadMarks` to test. */
 export type ReadMarksUnderTest = {
 	marks: ReadMarks;
-	/** The marks as a new start of this computer finds them, over the same storage. */
 	reopen(): ReadMarks;
 	close(): Promise<void>;
 };
 
 const PAGE = "https://example.com/docs/a";
 
-/**
- * What every adapter of `ReadMarks` does.
- * `read-marks.contract.test.ts` runs it on the in-memory adapter and on
- * the real one.
- */
 export function readMarksContract(
 	name: string,
 	make: () => Promise<ReadMarksUnderTest>,

@@ -15,72 +15,40 @@ import type { SpaceEngine } from "./space-engine";
 import type { SpaceMove } from "./space-move";
 import type { Spaces } from "./spaces";
 
-/**
- * What a person does in one Space (`SpaceEngine`). Every method reads and
- * touches that Space's rows only: a project or run of another Space is
- * "not found", the same answer as one that does not exist. Each method
- * waits for the engine to be ready, then hands over to the module that
- * owns the action: the run actions to `runs/actions`, which open the run
- * themselves. The flows are the module itself (`flows`): it waits and
- * checks the Space on its own.
- */
 export type SpacesDeps = {
 	ready: Promise<unknown>;
-	/** The engine's lifetime: a watch ends with it. */
 	signal: AbortSignal;
 	log: RunLog;
 
-	// --- projects, flows, kept values, node memory, answer costs (phase 3) ---
-	/** A person's requests about the Projects (`projects/catalog`). */
 	catalog: Catalog;
-	/** The policy of the Space (`spaces/`). */
 	spaces: Pick<Spaces, "setSpaceUsage">;
-	/** The flows of the Space's projects, for the actor (`flows/wire.ts`). */
 	flows(spaceId: string, actor: Actor): SpaceFlows;
-	/** The kept values and the node memory of a project's flows on this computer (`flows/editing/`): each use case checks the Space itself. */
 	editing: Pick<
 		FlowEditing,
 		"listKeptValues" | "resetKeptValue" | "listNodeMemory" | "forgetNodeMemory"
 	>;
-	/** What the answers of Night Shift's own agents cost in a Space, as this Replica has them. */
 	answerCosts(
 		actor: Actor,
 		request: { spaceId: string; since?: number },
 	): Promise<AnswerCost[]>;
-	/** A person's move of a Project to another Space (`space-move/`). */
 	moveProject: SpaceMove["moveProject"];
 
-	// --- access, and the files of a run that other slices keep (R1) ---
-	/** Opens a run for an actor: the one check of who may see or act on it (`access`). */
 	openRun: Access["openRun"];
-	/** The files of run folders on this computer (`cleanup/`): each use case opens the run for the actor first. */
 	runFiles: Pick<Cleanup, "listRunFiles" | "readRunFile">;
-	/** The artifacts kept on this computer. */
 	artifacts: Pick<ArtifactStore, "list" | "file">;
-	/** Hides the worktree paths of runs on Devices the actor does not own. */
 	pathsFor(
 		spaceId: string,
 		actor: Actor,
 	): Promise<<T extends WithPaths>(summary: T) => Promise<T>>;
 
-	// --- views (R2) ---
-	/** The reads of the runs (`runs/views`): each opens the run, or the Space, for the actor. */
 	views: Views;
 
-	// --- start (R3) ---
-	/** A run's start, and the Devices a person chooses from (`runs/start`): each use case checks the Space itself. */
 	start: Pick<Start, "startRun" | "listPlacements" | "listDevices">;
 
-	// --- actions (R4), move (R5), gates (R6) ---
-	/** Stop, answer, signal, move, resume, restart and run again (`runs/actions`). */
 	actions: { act: Actions["actOnRun"] };
-	/** The Devices a run can move to (`runs/move`). */
 	moveTargets: Move["listMoveTargets"];
-	/** The open and the answered Gates of a Space (`gates/`). */
 	gates: Pick<Gates, "listOpenGates" | "listAnsweredGates">;
 
-	// --- schedules ---
-	/** The schedules of the projects: each use case checks the Space itself (`schedules/`). */
 	schedules: Pick<
 		Schedules,
 		| "list"
@@ -95,10 +63,6 @@ export type SpacesDeps = {
 export function createSpaces(deps: SpacesDeps) {
 	const { ready, catalog, actions, views } = deps;
 
-	/**
-	 * The watch of a run for the actor: it waits for the engine, then opens
-	 * the run, at the first read of the stream.
-	 */
 	async function* watch(
 		actor: Parameters<Views["watchRun"]>[0],
 		request: Parameters<Views["watchRun"]>[1],
@@ -107,13 +71,10 @@ export function createSpaces(deps: SpacesDeps) {
 		yield* await views.watchRun(actor, request);
 	}
 
-	/** What a person does in one Space. */
 	return function space(spaceId: string, actor: Actor): SpaceEngine {
-		/** The run in this Space, opened for the actor. */
 		const open = (runId: string) => deps.openRun(actor, { runId, spaceId });
 
 		return {
-			// --- projects and the Space's usage (phase 3): one use case each ---
 			async listProjects() {
 				await ready;
 				return catalog.listProjects(actor, { spaceId });
@@ -163,7 +124,6 @@ export function createSpaces(deps: SpacesDeps) {
 				return catalog.listBranches(actor, { spaceId, projectId });
 			},
 
-			// --- kept values, node memory, flows, answer costs (phase 3) ---
 			listKeptValues: (projectId, flowName) =>
 				deps.editing.listKeptValues(actor, { spaceId, projectId, flowName }),
 
@@ -194,7 +154,6 @@ export function createSpaces(deps: SpacesDeps) {
 				return deps.answerCosts(actor, { spaceId, since });
 			},
 
-			// --- views (R2): each read opens the run, or the Space, for the actor ---
 			async projectRuns(read) {
 				await ready;
 				return views.listProjectRuns(actor, {
@@ -229,8 +188,6 @@ export function createSpaces(deps: SpacesDeps) {
 			},
 
 			watchRun(runId, { signal: watching, afterSeq }) {
-				// A disposed engine publishes nothing more on its bus: the watch
-				// ends with it, so the watcher reconnects to the next engine.
 				return watch(actor, {
 					runId,
 					spaceId,
@@ -239,7 +196,6 @@ export function createSpaces(deps: SpacesDeps) {
 				});
 			},
 
-			// --- the files of a run that other slices keep (R1 opens the run, phase 3 moves them) ---
 			async serviceLog(runId, service) {
 				await ready;
 				if (!(await open(runId)).walkedHere) return null;
@@ -275,7 +231,6 @@ export function createSpaces(deps: SpacesDeps) {
 				return deps.runFiles.readRunFile(actor, { runId, spaceId, path });
 			},
 
-			// --- start (R3) ---
 			async listDevices(projectId, ownOnly) {
 				await ready;
 				return deps.start.listDevices(actor, {
@@ -295,7 +250,6 @@ export function createSpaces(deps: SpacesDeps) {
 
 			async startRun(input) {
 				await ready;
-				// Asked before the start: who may see the paths of the run.
 				const shown = await deps.pathsFor(spaceId, actor);
 				return shown(
 					await deps.start.startRun(actor, {
@@ -305,7 +259,6 @@ export function createSpaces(deps: SpacesDeps) {
 				);
 			},
 
-			// --- actions (R4) ---
 			async act(runId, request) {
 				await ready;
 				await actions.act(actor, {
@@ -315,13 +268,11 @@ export function createSpaces(deps: SpacesDeps) {
 				});
 			},
 
-			// --- move (R5) ---
 			async listMoveTargets(runId) {
 				await ready;
 				return deps.moveTargets(actor, { spaceId, runId });
 			},
 
-			// --- gates (R6) ---
 			async listGates() {
 				await ready;
 				return deps.gates.listOpenGates(actor, { spaceId });
@@ -335,7 +286,6 @@ export function createSpaces(deps: SpacesDeps) {
 				});
 			},
 
-			// --- schedules ---
 			async listSchedules(projectId) {
 				await ready;
 				return deps.schedules.list(actor, { spaceId, projectId });
@@ -378,7 +328,6 @@ export function createSpaces(deps: SpacesDeps) {
 				});
 			},
 
-			// It reads no row: it does not wait for the engine to be ready.
 			previewCron: (input) => deps.schedules.previewCron(input),
 		};
 	};

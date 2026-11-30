@@ -1,10 +1,3 @@
-/**
- * The version baked into the `nightshift` binary.
- *
- * The desktop build reads `NIGHTSHIFT_VERSION` and uses 0.1.0 when that is
- * unset (`apps/desktop/electrobun.config.ts`). The root package.json and
- * the server package.json have no version, so this follows that fallback.
- */
 export const DESKTOP_VERSION_FALLBACK = "0.1.0";
 
 export function binaryVersion(
@@ -13,12 +6,10 @@ export function binaryVersion(
 	return env.NIGHTSHIFT_VERSION || DESKTOP_VERSION_FALLBACK;
 }
 
-/** Sets the build version unless the operator set one at run time. */
 export function versionEnvLine(version: string): string {
 	return `process.env.NIGHTSHIFT_VERSION ??= ${JSON.stringify(version)};`;
 }
 
-/** Source of the binary entry. The version is set before the CLI loads. */
 export function binaryEntrySource(input: {
 	version: string;
 	imports: readonly string[];

@@ -1,7 +1,6 @@
 import type { ProjectFactsReader } from "../../application/ports";
 import type { ProjectFacts } from "../../domain/project-facts";
 
-/** `ProjectFactsReader` in memory: the facts of each folder, and the folders that were `read`. */
 export function inMemoryProjectFactsReader(
 	facts: Readonly<Record<string, ProjectFacts>> = {},
 ) {

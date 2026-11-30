@@ -25,12 +25,6 @@ import {
 import type { RowMove } from "../../domain/move";
 import { spaceMoveBatch } from "./drizzle-move-batch";
 
-/**
- * Two Spaces of one Replica: `from`, the Device's own personal Space, and
- * `to`, the personal Space its Home Host keeps. In `from`: `mine` (moves
- * as itself), `dup` (its remote is `hosted`'s, so it maps onto `hosted`)
- * and `stay` (not moved). In `to`: `hosted`.
- */
 let sandbox: Sandbox;
 let from: string;
 let to: string;
@@ -92,7 +86,6 @@ async function addRun(id: string, projectId: string, spaceId: string) {
 	});
 }
 
-/** A run's start and the move of its Walker, as this computer logs them. */
 async function logRun(runId: string, projectId: string) {
 	await log.append({
 		type: "RunStarted",
@@ -182,7 +175,6 @@ async function seed(options: { hostedRow: boolean }) {
 	await addRun("r-stay", "stay", from);
 	if (options.hostedRow) await addRun("r-hosted", "hosted", to);
 
-	// Interleaved, as a computer that works in both Spaces logs them.
 	await logRun("r-mine", "mine");
 	if (options.hostedRow) await logRun("r-hosted", "hosted");
 	await log.append({
@@ -222,7 +214,6 @@ async function seed(options: { hostedRow: boolean }) {
 	}
 }
 
-/** What an answer about a project cost. `deviceId`: another computer's, as a Host gave it. */
 async function addAnswer(
 	key: string,
 	projectId: string | null,
@@ -363,14 +354,12 @@ describe("spaceMoveBatch", () => {
 			{ id: "mine", spaceId: to, remote: "github.com/acme/mine" },
 			{ id: "stay", spaceId: from, remote: "github.com/acme/stay" },
 		]);
-		// The runs of both sides stay under the one project.
 		const runs = await sandbox.db
 			.select({ id: run.id })
 			.from(run)
 			.where(eq(run.projectId, "hosted"))
 			.orderBy(asc(run.id));
 		expect(runs.map((r) => r.id)).toEqual(["r-dup", "r-hosted"]);
-		// A Device keeps one Clone of a project: the one the new Space knows.
 		const clones = await sandbox.db
 			.select({ id: clone.id, deviceId: clone.deviceId })
 			.from(clone)
@@ -380,7 +369,6 @@ describe("spaceMoveBatch", () => {
 			{ id: "c-dup", deviceId: walker },
 			{ id: "c-hosted-studio", deviceId: STUDIO },
 		]);
-		// The facts that named it name the project it maps onto.
 		const named = await sandbox.db
 			.select({ type: event.type, payload: event.payload })
 			.from(event)
@@ -523,15 +511,12 @@ describe("spaceMoveBatch", () => {
 		await runMove();
 
 		const after = await sandbox.db.select().from(event).orderBy(asc(event.seq));
-		// The events that stay keep their numbers.
 		for (const e of staying) {
 			expect(after.find((a) => a.seq === e.seq)?.walkerSeq).toBe(e.walkerSeq);
 		}
-		// The moved ones follow them, one after the other, in their old order.
 		expect(
 			after.filter((e) => movedSeqs.has(e.seq)).map((e) => e.walkerSeq),
 		).toEqual([...movedSeqs].map((_, index) => latestStaying + 1 + index));
-		// The next event of this computer comes after all of them.
 		const next = await log.append({
 			type: "ProjectRenamed",
 			payload: { projectId: "mine", name: "mine" },
@@ -553,7 +538,6 @@ describe("spaceMoveBatch", () => {
 			bus: createRunBus(),
 			landed,
 		});
-		// The Host has every event of this computer in the new Space.
 		const hostedEvents = await eventsOf(["r-hosted"]);
 		const cursor = Math.max(...hostedEvents.map((e) => e.walkerSeq));
 		const cursors = { [to]: { [walker]: cursor } };
@@ -563,7 +547,6 @@ describe("spaceMoveBatch", () => {
 		).toEqual([]);
 
 		await runMove();
-		// What a move logs once its rows moved: the feed counts them again.
 		await log.append({
 			type: "ProjectMoved",
 			payload: { projectId: "mine", from, to },
@@ -637,7 +620,6 @@ describe("spaceMoveBatch", () => {
 		for (const payload of await payloads(["r-stay", "r-hosted"])) {
 			expect(payload.startedBy ?? payload.by).toBe(LOCAL);
 		}
-		// A fact of the Space itself does not move.
 		const [joined] = await sandbox.db
 			.select()
 			.from(event)
@@ -662,7 +644,6 @@ describe("spaceMoveBatch", () => {
 			hostSeq: null,
 			sentAt: null,
 		});
-		// It maps onto the project of the new Space, and stays another computer's.
 		expect(kept["a-dup"]).toMatchObject({
 			spaceId: to,
 			projectId: "hosted",
@@ -794,7 +775,6 @@ describe("spaceMoveBatch", () => {
 		await expect(
 			sandbox.db.batch([
 				...statements,
-				// A second project with a remote another one has.
 				sandbox.db.insert(project).values({
 					id: "clash",
 					spaceId: to,

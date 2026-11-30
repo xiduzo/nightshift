@@ -1,7 +1,3 @@
-// Add project in the sidebar follows the role in the Space it adds to.
-// Rendered for a Viewer and for a Member of the active Space.
-// No request leaves the test: every fetch waits for ever.
-
 import { afterAll, afterEach, expect, mock, test } from "bun:test";
 import type { ReactNode } from "react";
 
@@ -32,7 +28,6 @@ afterAll(() => {
 	globalThis.fetch = realFetch;
 });
 
-/** Whether each Add project is disabled. Where the person may add in their own Space, the active one decides. */
 async function addIsOff(active: "viewed" | "own", element: ReactNode) {
 	const client = new QueryClient({
 		defaultOptions: {

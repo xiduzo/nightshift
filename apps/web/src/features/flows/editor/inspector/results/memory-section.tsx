@@ -1,5 +1,3 @@
-/** The Memory section of a node: what it remembers between runs of the flow, and Forget what it saw. */
-
 import {
 	type CallNode,
 	MAX_MEMORY_KEYS,
@@ -25,26 +23,18 @@ import { flowMutations, flowQueries } from "../../../queries";
 import { InspectorSection, Note } from "../form";
 import { memoryOfNode } from "./node-memory";
 
-/** What one entry holds: the last value, or how many items. */
 function heldText(entry: { keys: number; value?: unknown }): string {
 	return entry.value !== undefined
 		? `Last value: ${JSON.stringify(entry.value)}`
 		: `${entry.keys} ${entry.keys === 1 ? "item" : "items"}`;
 }
 
-/**
- * What the node remembers from the runs of this flow, per scope, and
- * Forget what it saw. A Subflow node lists what the nodes inside its flow
- * saw (a kit's Since last run), and shows the section only when they
- * remember something.
- */
 export function MemorySection({
 	projectId,
 	flowName,
 	node,
 }: {
 	projectId: string;
-	/** The flow open in the editor: its runs keep the memory. */
 	flowName: string;
 	node: SinceLastRunNode | CallNode;
 }) {

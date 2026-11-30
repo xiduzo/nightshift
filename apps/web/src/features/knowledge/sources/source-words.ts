@@ -6,7 +6,6 @@ import {
 } from "@nightshift/flows";
 import type { Knowledge } from "@/shared/api";
 
-/** What a source fills the knowledge from, in a short line: its first value, and how many more. */
 export function sourceSummary(source: KnowledgeSource): string {
 	const kind = knowledgeSourceKind(source.kit);
 	const values = (source.inputs[kind.main] ?? "")
@@ -18,13 +17,8 @@ export function sourceSummary(source: KnowledgeSource): string {
 	return more.length === 0 ? first : `${first} and ${more.length} more`;
 }
 
-/** The computer a source's Subflow names, as the page lists it. */
 type SourceComputer = Knowledge["syncs"][number]["computer"];
 
-/**
- * A source's name for a person: its kind. A folder on another computer
- * says which: "Folder on studio-b", not "Folder on this computer".
- */
 export function sourceTitle(
 	source: KnowledgeSource,
 	computer: SourceComputer,
@@ -36,10 +30,6 @@ export function sourceTitle(
 	return kind.label;
 }
 
-/**
- * Where a source syncs, quietly: "On studio-b". Null when its Subflow
- * names no computer, or when its title names it already (`sourceTitle`).
- */
 export function computerText(
 	source: KnowledgeSource,
 	computer: SourceComputer,
@@ -51,7 +41,6 @@ export function computerText(
 	return `On ${computer.name}`;
 }
 
-/** A sync's last run, for a person: what happened and when. */
 export function lastSyncText(
 	last: { status: RunStatus; at: number } | null,
 	relative: (at: number) => string,
@@ -71,7 +60,6 @@ export function lastSyncText(
 	}
 }
 
-/** When a sync runs on its own, for a person. */
 export function scheduleText(
 	schedule: { cron: string; enabled: boolean } | null,
 ): string | null {

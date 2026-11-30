@@ -10,18 +10,10 @@ import {
 } from "./run-worktree";
 import type { BodyResult, OpenStep } from "./step-handle";
 
-/**
- * The Device a step works on, before its body runs (`readyDevice`): the
- * move to a backup, the worktree or the folder of the run there, and the
- * Hand-off of the work of the run.
- */
-
-/** Whether a Device id the log names is `device` (this computer has two ids: its own and the Walker's). */
 function isDevice(ctx: StepContext, id: string, device: Device): boolean {
 	return ctx.placement.deviceById(id, ctx.run).id === device.id;
 }
 
-/** The run's worktree on `device`, from the log, or null when the run has none there. */
 export function worktreeOn(
 	ctx: StepContext,
 	runState: RunState,
@@ -33,26 +25,6 @@ export function worktreeOn(
 	return null;
 }
 
-/**
- * What a step's Device must be before the body runs, or null when it is
- * ready. A step that needs a computer (`NodeKind.works`) moves to a
- * fallback that can take it (`StepPlacement.moveStep`, ADR 17), else
- * sleeps while its Device is offline (`device-offline`). A step that works in the worktree
- * of a run that has none yet (its Device was offline at the start) makes
- * it on the run's Device first, and sleeps while that Device is offline.
- * A step that works in the worktree on another Device than the one that has the
- * run's work gets it by a Hand-off first: the Device that has it pushes
- * the branch (a worktree with uncommitted changes fails the step: nothing
- * is committed for you), this one fetches it into its own worktree of the
- * run, and the Walker logs `HandedOff`. When the copy on the Device that
- * has the work is gone (the cleanup removes it a day after the run
- * ended), that Device makes it again first (`restoreRunCopy`, ADR 28).
- * A step that follows the work
- * (`NodeKind.followsWork`) needs none: `beginStep` placed it on the Device
- * that has the work, and it sleeps while that Device is offline. A run of
- * a project without a folder has no Hand-off: the step works in the run
- * folder of its own Device (`readyRunFolder`, ADR 22).
- */
 export async function readyDevice(
 	ctx: StepContext,
 	node: FlowNode,
@@ -114,7 +86,6 @@ export async function readyDevice(
 			step.tctx.run.branch = made.worktree.branch;
 	}
 	const { holder, paths } = deriveWorktrees(runState, ctx.run);
-	// A resume or a rerun after the cleanup: the copy that has the work is made again first.
 	const notBack = (at: Device, error: unknown): BodyResult =>
 		fail(
 			`${at.name} could not make the run's copy of the project again. ${stepFailure(error, `the worktree of run ${ctx.run.id}`)}`,

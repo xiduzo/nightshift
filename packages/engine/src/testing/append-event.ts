@@ -6,7 +6,6 @@ import {
 	parseEventRow,
 } from "../log/run-log/append";
 
-/** Appends one event as `walkerId`'s next, past the run log, and reads it back. */
 export async function appendEvent<T extends EngineEventType>(
 	db: Database,
 	input: EventInput<T>,

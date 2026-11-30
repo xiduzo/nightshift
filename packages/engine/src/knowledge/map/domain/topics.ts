@@ -1,58 +1,23 @@
-/**
- * The topics of a project's knowledge, by counting words: the words and the
- * two-word phrases that several files share and that say the most about them.
- * No model reads the text. Nothing here knows a language beyond its short
- * words, so English and Dutch text count the same way.
- *
- * The rules that lift it above a plain word count, each measured on this
- * repository's docs (`docs/knowledge.md`, "The Map"):
- *
- * - One word, one topic: a plural folds into its singular, when the text has
- *   both (`singularsOf`).
- * - Two words that stand together more than chance would say are one topic,
- *   and a word that mostly stands in its phrase gives way to the phrase.
- * - A person's word goes first: what they marked "not a topic" takes no
- *   place, and the next word takes it.
- *
- * A small rule, on purpose: stemmers and keyphrase libraries for JavaScript
- * know one language, and this needs no more than the plural.
- */
-
-/** A file and its text. */
 export type TextOfFile = { path: string; text: string };
 
-/** What the topics of some files are. */
 type FoundTopics = {
-	/** Each topic by its key, as the text writes it. */
 	topics: Map<string, string>;
-	/** The topics of a file, by path, the most named first. */
 	ofFile: Map<string, string[]>;
-	/** The keys of the topics a text names, as whole words, in any case. */
 	namedIn(text: string): string[];
 };
 
-/** The topics of a whole Map, at most. */
 const MAX_TOPICS = 24;
-/** The topics one file connects to, at most. */
 const TOPICS_PER_FILE = 6;
-/** A topic in more of the files than this says nothing about one of them. */
 const MOST_OF_THE_FILES = 0.7;
-/** A plain word shorter than this is seldom a topic. A name can be shorter: CAGR. */
 const MIN_WORD = 5;
-/** A name shorter than this is seldom one: a stray capital. */
 const MIN_NAME = 3;
-/** How often two words stand together, against the rarer word's count, to be one topic. */
 const PHRASE_SHARE = 0.2;
-/** A word that stands in its phrases this often gives way to them. */
 const COVERED_SHARE = 0.6;
-/** What a name or a phrase counts for, against a plain word. */
 const NAME_WEIGHT = 2;
-/** A phrase says more than a word, but stands in fewer files. */
 const PHRASE_WEIGHT = 2;
 
 const wordsOf = (list: string) => new Set(list.split(/\s+/).filter(Boolean));
 
-/** The short words of English and Dutch: never a topic, and a phrase stops at one. */
 const FUNCTION_WORDS = wordsOf(
 	`a about above after again against all almost along already also although always am among an and
 	another any are as at be because been before being below between both but by can could did do does
@@ -72,7 +37,6 @@ const FUNCTION_WORDS = wordsOf(
 	zonder zou`,
 );
 
-/** Words of web pages, of writing about writing, and everyday verbs: no topic alone, fine in a phrase. */
 const NOT_ALONE = wordsOf(
 	`answer based data result table figure page http https www html menu search privacy cookie login
 	subscribe contact home share blog post read note file title time show shown high higher low lower
@@ -83,14 +47,11 @@ const NOT_ALONE = wordsOf(
 	november december jan feb mar apr jun jul aug sep sept oct nov dec`,
 );
 
-/** A word, a line's end that is not a sentence wrapped, or anything else that stops a phrase. */
 const TOKEN = /\p{L}[\p{L}\p{N}]*|\n(?![ \t]*\p{Ll})|\S/gu;
 const STARTS_WITH_LETTER = /^\p{L}/u;
 
-/** What takes the place of code: words on either side make no phrase. */
 const STOP = " . ";
 
-/** Text without code, links and markup. */
 function plainText(text: string): string {
 	return text
 		.replace(/```[\s\S]*?(?:```|$)/g, STOP)
@@ -100,7 +61,6 @@ function plainText(text: string): string {
 		.replace(/[#*_>~=-]+/g, " ");
 }
 
-/** Whether a token is a word of two letters or more. */
 function isWordToken(token: string): boolean {
 	if (token.length < 2) return false;
 	const first = token.charCodeAt(0);
@@ -108,7 +68,6 @@ function isWordToken(token: string): boolean {
 	return (first >= 65 && first <= 90) || (first >= 97 && first <= 122);
 }
 
-/** Calls `each` per word: `at` counts from the last stop, so 0 is a sentence's first word. */
 function eachWord(
 	text: string,
 	each: (word: string, at: number) => void,
@@ -127,10 +86,6 @@ function eachWord(
 	stopped();
 }
 
-/**
- * The singulars a word may be the plural of, in English and Dutch. Only a form
- * the text also has counts (`foldOf`), which keeps these rules small and safe.
- */
 function singularsOf(word: string): string[] {
 	const out: string[] = [];
 	if (word.endsWith("ies")) out.push(`${word.slice(0, -3)}y`);
@@ -141,16 +96,11 @@ function singularsOf(word: string): string[] {
 	if (word.endsWith("en") && word.length >= 6) {
 		const stem = word.slice(0, -2);
 		out.push(stem);
-		// modellen, model.
 		if (stem.at(-1) === stem.at(-2)) out.push(stem.slice(0, -1));
 	}
 	return out;
 }
 
-/**
- * Whether a person marked a key, in whichever number they saw it. Ready once,
- * for it runs for every word of every file. None marked: no rule runs at all.
- */
 function markedBy(marked: ReadonlySet<string>): (key: string) => boolean {
 	if (marked.size === 0) return () => false;
 	const forms = new Set(marked);
@@ -163,7 +113,6 @@ function markedBy(marked: ReadonlySet<string>): (key: string) => boolean {
 
 const hasCapital = (text: string) => text !== text.toLowerCase();
 const startsCapital = (word: string) => hasCapital(word.charAt(0));
-/** ETF, ETFs: more than one capital in front. */
 const isAcronym = (word: string) =>
 	startsCapital(word) && hasCapital(word.charAt(1));
 
@@ -171,7 +120,6 @@ function raise<K>(counts: Map<K, number>, key: K, by: number) {
 	counts.set(key, (counts.get(key) ?? 0) + by);
 }
 
-/** Adds up per key, under another key. */
 function foldCounts(
 	counts: Map<string, number>,
 	fold: (key: string) => string,
@@ -181,7 +129,6 @@ function foldCounts(
 	return out;
 }
 
-/** The form most written. A tie goes to the one with a capital: the name. */
 function mostWritten(forms: Map<string, number>): string | undefined {
 	return [...forms].sort(
 		(a, b) =>
@@ -191,17 +138,13 @@ function mostWritten(forms: Map<string, number>): string | undefined {
 	)[0]?.[0];
 }
 
-/** Finds the topics of the files. `notTopics`: what a person marked, in lower case. */
 export function findTopics(
 	files: readonly TextOfFile[],
 	notTopics: ReadonlySet<string> = new Set(),
 ): FoundTopics {
 	const isMarked = markedBy(notTopics);
-	/** Every word of all texts, by lower case, with how often it stands there. */
 	const vocabulary = new Map<string, number>();
-	/** How many times each word and phrase stands, by lower case. */
 	const standing = new Map<string, number>();
-	/** The ways a word or phrase is written with capitals. Most of a text has none, so this stays small. */
 	const capitals = new Map<string, Map<string, number>>();
 	const wrote = (key: string, form: string, by: number) => {
 		raise(standing, key, by);
@@ -228,7 +171,6 @@ export function findTopics(
 				}
 				raise(vocabulary, key, 1);
 				const capital = startsCapital(word);
-				// The first word of a sentence has a capital for no reason.
 				if (capital && (at > 0 || isAcronym(word)) && word.length >= MIN_NAME) {
 					raise(words, key, NAME_WEIGHT);
 					wrote(key, word, NAME_WEIGHT);
@@ -239,7 +181,6 @@ export function findTopics(
 				if (before !== null) {
 					const phrase = `${before.toLowerCase()} ${key}`;
 					raise(phrases, phrase, 1);
-					// A sentence's capital is not how the phrase is written.
 					const name = at > 1 || capital || isAcronym(before);
 					wrote(phrase, `${name ? before : before.toLowerCase()} ${word}`, 1);
 				}
@@ -252,7 +193,6 @@ export function findTopics(
 		return { words, phrases };
 	});
 
-	/** A word's key: its singular, when the text has that too. */
 	const foldedWords = new Map<string, string>();
 	const foldOf = (word: string): string => {
 		let folded = foldedWords.get(word);
@@ -272,14 +212,12 @@ export function findTopics(
 		}
 		return folded;
 	};
-	/** How many times a word stands in the texts, in either number. */
 	const total = foldCounts(vocabulary, foldOf);
 	const texts = counted.map(({ words, phrases }) => ({
 		words: foldCounts(words, foldOf),
 		phrases: foldCounts(phrases, foldPhrase),
 	}));
 
-	/** In how many files a word or a phrase stands. */
 	const seenIn = new Map<string, number>();
 	const phraseTotal = new Map<string, number>();
 	for (const { words, phrases } of texts) {
@@ -290,7 +228,6 @@ export function findTopics(
 		}
 	}
 
-	/** Two words of several files that stand together far more than the rarer one stands alone. */
 	const isPhrase = (key: string): boolean => {
 		if ((seenIn.get(key) ?? 0) < 2 || isMarked(key)) return false;
 		const [a = "", b = ""] = key.split(" ");
@@ -298,7 +235,6 @@ export function findTopics(
 		return (phraseTotal.get(key) ?? 0) / rarer >= PHRASE_SHARE;
 	};
 	const kept = new Set([...phraseTotal.keys()].filter(isPhrase));
-	/** How many of a word's places its phrases hold. */
 	const inPhrases = new Map<string, number>();
 	for (const key of kept) {
 		const [a = "", b = ""] = key.split(" ");
@@ -347,7 +283,6 @@ export function findTopics(
 		if (plain > 0) forms.set(spelled, plain);
 		return forms;
 	};
-	// The singular is the name. Another number only when the text has no other.
 	const otherNumber = new Map<string, string>();
 	const wanted = new Set(chosen);
 	for (const spelled of standing.keys()) {

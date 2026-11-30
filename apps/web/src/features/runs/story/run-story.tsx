@@ -22,14 +22,8 @@ import { type ItemScope, nodeOfStep, stepOutcomeColor } from "../steps";
 import { emptyTranscript, type TranscriptState } from "../transcript";
 import { StepChapter } from "./step-chapter";
 
-/** A pick of a step: each one scrolls the story to it, also the same step again. */
 export type StepPick = { stepId: string; seq: number };
 
-/**
- * The run as one conversation, top to bottom: every step in full, each
- * starting at its checkpoint. A checkpoint marks what is new since the
- * person last looked.
- */
 export function RunStory({
 	run,
 	steps,
@@ -49,17 +43,13 @@ export function RunStory({
 	ending,
 }: {
 	run: RunDetail;
-	/** Every step of the run. */
 	steps: StepSummary[];
-	/** The steps the story tells: the run's, or the call's in focus. */
 	story: StepSummary[];
 	status: RunStatus;
 	transcripts: ReadonlyMap<string, TranscriptState>;
 	artifacts: Artifact[];
 	connecting: boolean;
-	/** When the person last looked at this run. Null: never, here. */
 	seen: number | null;
-	/** A step a link, the visits or the flow picked: the story scrolls to it. */
 	pick: StepPick | null;
 	warnedStepIds: ReadonlySet<string>;
 	focus: ItemScope;
@@ -67,7 +57,6 @@ export function RunStory({
 	onShowStep: (stepId: string) => void;
 	stepAction?: (step: StepSummary) => ReactNode;
 	stepContext?: (step: StepSummary) => ReactNode;
-	/** What the run does now, and what went wrong along the way. */
 	ending: ReactNode;
 }) {
 	const { scrollToMessage } = useMessageScroller();
@@ -75,7 +64,6 @@ export function RunStory({
 	useEffect(() => {
 		if (!pick) return;
 		const id = pick.stepId;
-		// After the step renders in full, so the scroll lands on its top.
 		const frame = requestAnimationFrame(() =>
 			scrollToMessage(id, { align: "start", behavior: "smooth" }),
 		);
@@ -100,7 +88,6 @@ export function RunStory({
 		);
 	}
 
-	// The first step that started after the person last looked.
 	const firstNew =
 		seen === null ? undefined : story.find((step) => step.startedAt > seen);
 	const answerPending = run.commands.some((c) => c.kind === "gate.resolve");

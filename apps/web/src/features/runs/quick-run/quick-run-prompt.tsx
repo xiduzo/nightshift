@@ -20,7 +20,6 @@ import {
 } from "@/features/flows";
 import type { PermissionMode } from "@/shared/api";
 
-/** Prompts to start from, across domains. A click fills the box, it does not start. */
 const STARTERS = [
 	"Summarize what changed in this project this week.",
 	"Find broken links in the docs and list them.",
@@ -28,24 +27,15 @@ const STARTERS = [
 	"List the open questions in the notes, with where each one is.",
 ] as const;
 
-/** The permission mode of a run without a profile, when the person picks none. */
 export const DEFAULT_PERMISSION: PermissionMode = "acceptEdits";
 
-/** The Permissions radio's value for "the profile's own mode". */
 const FROM_PROFILE = ":profile";
 
-/** The trigger's short word for a permission mode: its label up to the note. */
 function shortPermission(mode: PermissionMode): string {
 	const label = PERMISSION_MODES.find((m) => m.value === mode)?.label ?? mode;
 	return label.replace(/\s*\(.*\)$/, "");
 }
 
-/**
- * The prompt half of a quick run: starters above the shared Prompt Input,
- * the same agent menus as the chat (profile, model per harness, effort)
- * and a Permissions menu in its bottom row, and where the run starts from
- * beside it.
- */
 export function QuickRunPrompt({
 	projectId,
 	prompt,
@@ -66,12 +56,10 @@ export function QuickRunPrompt({
 	onPromptChange: (prompt: string) => void;
 	agent: AgentChoice;
 	onAgentChange: (agent: AgentChoice) => void;
-	/** Null: the profile's mode, else `DEFAULT_PERMISSION`. */
 	permissionMode: PermissionMode | null;
 	onPermissionModeChange: (mode: PermissionMode | null) => void;
 	baseRef: string;
 	onBaseRefChange: (ref: string) => void;
-	/** A project without a folder has nothing to start from. */
 	withFolder: boolean;
 	starting: boolean;
 	error: string | null;
@@ -81,7 +69,6 @@ export function QuickRunPrompt({
 	const fromProfile = usesProfile && permissionMode === null;
 	const shownMode = permissionMode ?? DEFAULT_PERMISSION;
 	const bypass = permissionMode === "bypassPermissions";
-	// Nothing to set beside the box: the box takes the whole width.
 	const aside = withFolder || bypass;
 
 	return (

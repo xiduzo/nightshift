@@ -5,17 +5,10 @@ import type { PersonalSecretStore } from "../../kept";
 export type ListPersonalSecretsPorts = {
 	store: Pick<PersonalSecretStore, "list">;
 	calls: Pick<HostCalls, "home" | "ask">;
-	/** The Person who owns this computer: whose secrets it keeps without a Home Host. */
 	ownerId: string;
 	deadlineMs: number;
 };
 
-/**
- * Lists the names of the owner's Personal secrets: at their Home Host
- * when this computer has one, else in its own store.
- *
- * Night Shift asks for its owner: the use case takes no request.
- */
 export const listPersonalSecrets =
 	(ports: ListPersonalSecretsPorts) =>
 	async (): Promise<PersonalSecretName[]> => {

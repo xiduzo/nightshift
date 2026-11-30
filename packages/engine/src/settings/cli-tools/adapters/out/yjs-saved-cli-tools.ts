@@ -2,11 +2,6 @@ import { type DeviceDocument, mapView } from "../../../../documents";
 import type { SavedCliTools } from "../../application/ports";
 import { readCliTools } from "../../domain/cli-tool";
 
-/**
- * The CLI tools in this computer's Device document (its `cliTools` map).
- * A read parses the map again only after it changed. A write is one
- * change of the document.
- */
 export function yjsSavedCliTools(
 	document: Pick<DeviceDocument, "cliTools" | "revision" | "change">,
 ): SavedCliTools {

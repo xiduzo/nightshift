@@ -1,4 +1,3 @@
-/** The options, outcomes or exits of a node: shared by Agent, Command and Decision nodes. */
 import {
 	type NodeOption,
 	nodeOptions,
@@ -10,21 +9,18 @@ import type { ReactNode } from "react";
 import { InspectorSection, withOptional } from "../form";
 import { OptionsEditor } from "./options-editor";
 
-/** What a node's list is called, as its section title. */
 const OPTION_TITLES = {
 	option: "Options",
 	outcome: "Outcomes",
 	exit: "Exit codes",
 } as const;
 
-/** A Decision's options are its work; outcomes and exits are what it gives later nodes. */
 const OPTION_TABS = {
 	option: "work",
 	outcome: "results",
 	exit: "results",
 } as const;
 
-/** The options, outcomes or exits of a node, with the edits that keep its edges in step. */
 export function NodeOptionsField<T extends OptionNode>({
 	id,
 	kind,
@@ -47,22 +43,15 @@ export function NodeOptionsField<T extends OptionNode>({
 	node: T;
 	min: number;
 	hint: string;
-	/** Each option takes a rule (a Decision decided by a rule). */
 	rules?: boolean;
-	/** Each option takes its impact (a Decision a person answers). */
 	impacts?: boolean;
-	/** The placeholder of every rule, when it is not a Decision's. */
 	rulePlaceholder?: string;
-	/** Above the hint, such as who picks the outcome. */
 	lead?: ReactNode;
 	onChange: (change: (node: T) => T) => void;
 	onRenameOutcome: (index: number, name: string) => string | null;
 	onRemoveOutcome: (index: number) => void;
-	/** Command exits: the code of each row. */
 	onCode?: (index: number, code: NodeOption["code"]) => void;
-	/** Replaces the add button. */
 	addControl?: ReactNode;
-	/** Below the list, such as a way back to the standard outcomes. */
 	children?: ReactNode;
 }) {
 	const options = nodeOptions(node);

@@ -9,11 +9,6 @@ import { OutcomeBadge, stepState } from "@/features/flows";
 import type { RunStatus, StepSummary } from "@/shared/api";
 import { climbOf } from "../steps";
 
-/**
- * The ladder of a step of a cascade (ADR 6): each try of its climb, with
- * its tier, its try in the tier, how sure a model was, and how it ended.
- * The try that held is the last one that passed.
- */
 export function StepClimb({
 	steps,
 	step,

@@ -5,12 +5,6 @@ import { startsOnTime } from "./plan";
 import { isPausedTonight } from "./tonight";
 import type { ScheduleList, ScheduleSummary } from "./types";
 
-/**
- * What a person may nudge on a schedule from the phone, by its state.
- * Pause tonight needs a next start on a clock. Resume tonight needs a
- * pause. Run now needs a flow to start. The Host decides the rest (the
- * role, an earlier run that is still open).
- */
 export function scheduleNudges(
 	schedule: ScheduleSummary,
 	now: number,
@@ -23,17 +17,11 @@ export function scheduleNudges(
 	};
 }
 
-/** What Pause tonight and Resume tonight answer: the pause, and the next start with it. */
 export type SchedulePause = {
 	pausedUntil: number | null;
 	nextAt: number | null;
 };
 
-/**
- * The list with the answer of Pause tonight or Resume tonight in the
- * schedule: what the Host would send if it read the list again. Another
- * list stays as it is.
- */
 export function withPause(
 	list: ScheduleList,
 	scheduleId: string,
@@ -55,17 +43,6 @@ export function withPause(
 	};
 }
 
-/**
- * Why Pause tonight, Resume tonight or Run now did not work:
- *
- * - `host-outdated`: the Host does not know the procedure (`isMissingOnHost`).
- * - `busy`: an earlier run of the schedule is still open (CONFLICT).
- * - `refused`: the schedule cannot do it now: off, on a webhook, no next
- *   start (BAD_REQUEST).
- * - `forbidden`: the person's role does not allow it.
- * - `gone`: the schedule or its project is not there any more.
- * - `other`: anything else, such as a dropped connection.
- */
 export type NudgeProblem =
 	| "host-outdated"
 	| "busy"
@@ -74,7 +51,6 @@ export type NudgeProblem =
 	| "gone"
 	| "other";
 
-/** The problem of an error of a schedule nudge. */
 export function nudgeProblem(error: unknown): NudgeProblem {
 	if (!(error instanceof ORPCError)) return "other";
 	if (isMissingOnHost(error)) return "host-outdated";

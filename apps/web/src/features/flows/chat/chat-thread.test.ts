@@ -33,7 +33,6 @@ const asked = startAnswer(EMPTY_THREAD, "Run the tests", {
 	agent: "1:agent",
 });
 
-/** A store in memory, like sessionStorage. */
 function memoryStore() {
 	const items = new Map<string, string>();
 	return {
@@ -90,7 +89,6 @@ describe("a chat answer", () => {
 		expect(failed.messages.at(-1)).toMatchObject({
 			error: "Add a profile first.",
 		});
-		// The error event's words win over the broken stream's.
 		expect(
 			endAnswer(failed, { error: "Lost the connection." }).messages.at(-1),
 		).toMatchObject({ error: "Add a profile first." });
@@ -267,7 +265,6 @@ describe("Undo after Apply", () => {
 });
 
 describe("a restore point", () => {
-	/** Three answers with a proposal each, made from drafts A, B and C. */
 	function threeProposals(): ChatThread {
 		let thread: ChatThread = EMPTY_THREAD;
 		for (const [n, base] of ["A", "B", "C"].entries()) {

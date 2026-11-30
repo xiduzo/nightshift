@@ -9,28 +9,18 @@ import {
 } from "../runs";
 import { spreadSchema } from "./measure-schemas";
 
-/**
- * The health of a flow: its row on a dashboard and the watch over it. The
- * outputs mirror the engine's types exactly (`exact`).
- */
-
 const lastFlowRunSchema = z.object({
 	runId: z.string(),
 	status: runStatusSchema,
 	startedAt: z.number(),
 });
 
-/**
- * A run's report as a list shows it: the run, the End step that wrote it,
- * when the run ended, how it came out, and the start of the report.
- */
 export const latestReportSchema = runReportGlanceSchema.extend({
 	runId: z.string(),
 	endedAt: z.number(),
 	result: runResultSchema,
 });
 
-/** The level of a flow: You decide, You check, On its own. */
 const flowLevelSchema = z
 	.object({ level: z.enum(["decide", "check", "own"]), since: z.number() })
 	.nullable();
@@ -40,7 +30,6 @@ const attentionCountSchema = z.object({
 	unplanned: z.number(),
 });
 
-/** One way a flow left its usual range. */
 const flowSignalSchema = z.object({
 	kind: z.enum(["failing", "nothing", "cost", "length", "slow"]),
 	severe: z.boolean(),
@@ -51,7 +40,6 @@ const flowSignalSchema = z.object({
 	usual: z.object({ low: z.number(), high: z.number() }).optional(),
 });
 
-/** The watch over one flow: its level, how often it needed a person, its signals. */
 const flowWatchSchema = z.object({
 	level: flowLevelSchema,
 	attention: attentionCountSchema.extend({
@@ -71,7 +59,6 @@ const flowWatchSchema = z.object({
 	signals: z.array(flowSignalSchema),
 });
 
-/** The watch over every flow of a dashboard. */
 export const spaceWatchSchema = z.object({
 	perWeek: z.array(z.number()),
 	levels: z.object({
@@ -107,10 +94,8 @@ export const flowHealthRowSchema = z.object({
 	}),
 	unknownCost: z.number(),
 	freeRuns: z.number(),
-	/** The newest report of its own runs. Absent: none. */
 	report: latestReportSchema.optional(),
 	watch: flowWatchSchema,
-	/** How steady what a finished run costs and how long it works are. */
 	steady: z.object({
 		cost: z.enum(COST_STEADINESS).nullable(),
 		time: z.enum(COST_STEADINESS).nullable(),

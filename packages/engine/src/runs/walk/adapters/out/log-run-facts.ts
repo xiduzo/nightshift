@@ -6,7 +6,6 @@ export type LogRunFactsDeps = {
 	bus: Pick<RunBus, "publish">;
 };
 
-/** A run's facts over the run log, and its watchers over the run bus. */
 export function logRunFacts(deps: LogRunFactsDeps): RunFacts {
 	const { log, bus } = deps;
 	return {

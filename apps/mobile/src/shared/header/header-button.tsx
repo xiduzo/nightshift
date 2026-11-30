@@ -10,7 +10,6 @@ type Opens =
 	| { href: Href; onPress?: never }
 	| { onPress: () => void; href?: never };
 
-/** A round icon button of 44 pt in the header on Android: "+" for a new run. */
 export function HeaderButton({
 	icon,
 	label,
@@ -18,7 +17,6 @@ export function HeaderButton({
 	...opens
 }: {
 	icon: LucideIcon;
-	/** What a screen reader says: "New run". */
 	label: string;
 	hint?: string;
 } & Opens) {
@@ -43,7 +41,6 @@ export function HeaderButton({
 	);
 }
 
-/** The person's initials as a round button in the header: opens Settings on Home. */
 export function AvatarButton({
 	name,
 	label,

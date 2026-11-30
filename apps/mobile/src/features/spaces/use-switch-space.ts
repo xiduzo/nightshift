@@ -5,11 +5,6 @@ import { Alert } from "react-native";
 import { useSignedIn } from "@/features/access";
 import { saveSpaceChoice } from "./space-choice";
 
-/**
- * Makes another of your Spaces the one this phone works in, remembers it
- * for this Host, then forgets what the cache holds of the Space before and
- * reads the new one (`spaceChanged`).
- */
 export function useSwitchSpace() {
 	const { host } = useSignedIn();
 	const queryClient = useQueryClient();

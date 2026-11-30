@@ -27,30 +27,12 @@ import {
 
 import { ATTR, SCOPE_NAME, SERVICE_NAME } from "../conventions";
 
-/**
- * The tracer and meter providers of one export: OTLP over HTTP to one
- * endpoint, with its headers. The run spans are hand-written (Bun has no
- * working auto-instrumentation) and each names its parent, so they need
- * no context manager and nothing global. Only the request spans of oRPC
- * use the globals while the export is on (`requests/`). Turning the export
- * off shuts both providers down.
- */
-
-/** Where the export sends its spans and metrics. */
 export type ExportTarget = {
-	/** The OTLP endpoint, without `/v1/traces`: `http://localhost:4318`. */
 	endpoint: string;
-	/** How the export talks OTLP over HTTP: the setting's protocol. */
 	protocol: TelemetryProtocol;
-	/** Sent with every request: an API key, a tenant. */
 	headers: Readonly<Record<string, string>>;
 };
 
-/**
- * The ids of the next span: `writeSpan` sets them just before it starts a
- * span, so every span of a run has the ids any process can work out
- * (`conventions/ids.ts`). Unset: random, as the SDK's own.
- */
 class NextIds implements IdGenerator {
 	traceId: string | null = null;
 	spanId: string | null = null;
@@ -63,37 +45,27 @@ class NextIds implements IdGenerator {
 	}
 }
 
-/** A finished span with the ids any process can work out: its trace, its own, its parent's. */
 export type SpanInput = {
 	name: string;
 	traceId: string;
 	spanId: string;
-	/** Null: the trace's root. Else a parent no process holds, named by its id. */
 	parentSpanId: string | null;
 	from: number;
 	to: number;
 	attributes: Attributes;
-	/** Marks the span failed, with this message. */
 	error?: string | null;
 };
 
-/** One running export. */
 export type RunningExport = {
 	meterProvider: MeterProvider;
-	/** What request spans go through (`requests/`). Run spans go through `writeSpan`. */
 	tracerProvider: TracerProvider;
-	/** Writes one finished span with the ids it is given. */
 	writeSpan(span: SpanInput): void;
-	/** Sends what waits. */
 	flush(): Promise<void>;
-	/** Sends what waits and stops. Never throws. */
 	shutdown(): Promise<void>;
 };
 
-/** Where an export's spans and points go: OTLP, or a test's in-memory exporters. */
 export type ExportSinks = { spans: SpanExporter; metrics: PushMetricExporter };
 
-/** The OTLP exporters of a target. */
 export function otlpSinks(target: ExportTarget): ExportSinks {
 	const base = target.endpoint.replace(/\/+$/, "");
 	const headers = { ...target.headers };
@@ -110,7 +82,6 @@ export function otlpSinks(target: ExportTarget): ExportSinks {
 			};
 }
 
-/** `key=value` pairs, as `OTEL_RESOURCE_ATTRIBUTES` writes them. Values are encoded. */
 function resourcePairs(raw: string | undefined): Record<string, string> {
 	const pairs: Record<string, string> = {};
 	if (!raw) return pairs;
@@ -128,7 +99,6 @@ function resourcePairs(raw: string | undefined): Record<string, string> {
 	return pairs;
 }
 
-/** `os.type` as the registry spells it. */
 export function osType(): string {
 	switch (type()) {
 		case "Darwin":
@@ -142,7 +112,6 @@ export function osType(): string {
 	}
 }
 
-/** `host.arch` as the registry spells it. */
 export function hostArch(): string {
 	switch (arch()) {
 		case "x64":
@@ -156,11 +125,6 @@ export function hostArch(): string {
 	}
 }
 
-/**
- * The resource of the monitoring export. `service.name` stays Night Shift.
- * The version is `NIGHTSHIFT_VERSION`, or `dev` when it is unset.
- * `deployment.environment.name` comes from `OTEL_RESOURCE_ATTRIBUTES`, or `local`.
- */
 export function resourceAttributes(deviceId: string): Attributes {
 	const fromEnv = resourcePairs(process.env.OTEL_RESOURCE_ATTRIBUTES);
 	const version = process.env.NIGHTSHIFT_VERSION?.trim() || "dev";
@@ -176,10 +140,6 @@ export function resourceAttributes(deviceId: string): Attributes {
 	};
 }
 
-/**
- * Starts the providers over `sinks`. `metricIntervalMs`: how often the
- * metrics go out (default 60 s, the SDK's).
- */
 export function startExport(
 	sinks: ExportSinks,
 	options: { deviceId: string; metricIntervalMs?: number },
@@ -249,6 +209,5 @@ export function startExport(
 	};
 }
 
-/** The meter of an export, under Night Shift's scope. */
 export const meterOf = (running: RunningExport) =>
 	running.meterProvider.getMeter(SCOPE_NAME);

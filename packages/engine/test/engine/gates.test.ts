@@ -15,14 +15,6 @@ import {
 } from "../../src/testing/test-support";
 import { createEngine } from "../../src/wire";
 
-/**
- * The Gate use cases of a whole engine (`Engine.gates`): the door the API
- * calls with the session's Person. The answer opens the run for the Person
- * and applies every rule, the lock-screen rule too (decision 77 of the
- * hexagon series). The inbox reads the Person's Spaces from the `member`
- * rows.
- */
-
 let sandbox: Sandbox;
 let engine: Engine;
 let ownerId: string;
@@ -53,7 +45,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** A command, then a Gate a person answers, marked for the lock screen when `lockScreen`. */
 const gateFlow = (lockScreen: boolean): Flow =>
 	({
 		version: FLOW_VERSION,
@@ -82,7 +73,6 @@ const gateFlow = (lockScreen: boolean): Flow =>
 		edges: [{ id: "e1", from: "hello", outcome: "pass", to: "ship" }],
 	}) as Flow;
 
-/** A run of the sandbox's Space that waits at its Gate, and the Gate. */
 async function waitingRun(lockScreen: boolean) {
 	const view = engine.space(sandbox.spaceId, NIGHT_SHIFT);
 	const started = await view.startRun({
@@ -127,7 +117,6 @@ describe("the answer through Engine.gates", () => {
 		await waitFor(async () => (await statusOf(marked.runId)) === "finished", {
 			timeoutMs: 15_000,
 		});
-		// Answered: the lock screen finds it closed.
 		await expect(
 			engine.gates.answer(owner, {
 				runId: marked.runId,

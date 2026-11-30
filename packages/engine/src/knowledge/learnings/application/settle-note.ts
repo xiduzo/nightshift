@@ -34,33 +34,15 @@ export type SettleNotePorts = {
 	now: () => number;
 };
 
-/** One note of a learning that waits, what a person decided, and who. */
 export type SettleNote = {
 	spaceId: string;
 	projectId: string;
 	note: WaitingNote;
 	decision: "keep" | "delete";
 	by: NotePerson;
-	/** Keep: the scope the note is kept for. Absent: the scope it is proposed for. */
 	scope?: LearningScope;
 };
 
-/**
- * Keeps or deletes one note of a learning that waits: keep adds it to the
- * learning's file in the folder of its scope under `learnings/accepted/`
- * with who kept it and when, and both take it out of the proposed file. A proposed file with no note left
- * goes. It holds the folder as `settleLearning` does, refuses what it
- * refuses, a note the file no longer has, and a scope that names a flow
- * or a node the project does not have: then the note still waits.
- *
- * A note can propose a change to a kept note (ADR 48). Keep of a note
- * that replaces one keeps the new note and retires the old one, with
- * "Replaced by a newer note." Keep of a note that retires one retires it
- * and keeps nothing. When the kept note is gone, Keep is refused and
- * nothing changes. Delete never changes a kept note.
- *
- * Refuses a Person who may not change knowledge (`access.openSpace`).
- */
 export const settleNote =
 	(ports: SettleNotePorts) =>
 	async (
@@ -85,7 +67,6 @@ export const settleNote =
 				remove: (at) => ports.folder.remove(projectId, at),
 			};
 			const change = decision === "keep" ? found.change : null;
-			// The kept notes it changes are found first: when they are gone, nothing is kept.
 			const targets = await changeTargets(files, change);
 			if (decision === "keep" && change?.kind !== "retires") {
 				const keptFor = scope ?? found.scope;

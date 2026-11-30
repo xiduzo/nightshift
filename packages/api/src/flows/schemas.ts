@@ -23,7 +23,6 @@ import { z } from "zod";
 
 import { exact } from "../output";
 
-/** One problem in a flow. A flow with any `error` cannot run. */
 export const flowIssueSchema = exact<FlowIssue>()(
 	z.object({
 		severity: z.enum(["error", "warning"]),
@@ -34,22 +33,16 @@ export const flowIssueSchema = exact<FlowIssue>()(
 	}),
 );
 
-/** A flow file of a project, without its flow. */
 export const flowListItemSchema = exact<FlowListItem>()(
 	z.object({
 		name: z.string(),
 		path: z.string(),
 		description: z.string().nullable(),
-		/** Null when the file is not a valid flow. */
 		nodeCount: z.number().nullable(),
 		errorCount: z.number(),
-		/** What a run of it asks for. Empty when the file is not a valid flow. */
 		inputs: flowSchema.shape.inputs,
-		/** The flows whose Subflow nodes run this one. */
 		callers: z.array(z.string()),
-		/** The Devices its nodes and its profiles name, by id. */
 		devices: z.object({ ids: z.array(z.string()) }),
-		/** Its nodes by type, the most first, without End nodes. */
 		nodeTypes: z.array(
 			z.object({
 				type: z.enum(
@@ -58,14 +51,11 @@ export const flowListItemSchema = exact<FlowListItem>()(
 				count: z.number(),
 			}),
 		),
-		/** Its Gates: Decisions a person decides. */
 		gateCount: z.number(),
-		/** The signals its Wait nodes wait for, by name. */
 		signals: z.array(z.string()),
 	}),
 );
 
-/** A flow file of a project: its flow (null when not valid) and its problems. */
 export const loadedFlowSchema = exact<LoadedFlow>()(
 	z.object({
 		name: z.string(),
@@ -76,7 +66,6 @@ export const loadedFlowSchema = exact<LoadedFlow>()(
 	}),
 );
 
-/** The value a kept variable has between runs on this computer. */
 export const keptValueSchema = exact<KeptValue>()(
 	z.object({
 		name: z.string(),
@@ -86,7 +75,6 @@ export const keptValueSchema = exact<KeptValue>()(
 	}),
 );
 
-/** What a Since last run node remembers between runs on this computer, for one scope. */
 export const nodeMemorySchema = exact<NodeMemory>()(
 	z.object({
 		node: z.string(),
@@ -98,7 +86,6 @@ export const nodeMemorySchema = exact<NodeMemory>()(
 	}),
 );
 
-/** What a person must know about a project's flows. */
 export const flowNoticeSchema = exact<FlowNotice>()(
 	z.object({
 		id: z.string(),
@@ -113,7 +100,6 @@ const shape = flowSchema.shape;
 const nodeSchema = shape.nodes.element;
 const edgeSchema = shape.edges.element;
 
-/** What was added, removed and changed in one list of a flow. */
 function listDiffSchema<T extends z.ZodType>(item: T) {
 	return z.object({
 		added: z.array(item),
@@ -124,13 +110,11 @@ function listDiffSchema<T extends z.ZodType>(item: T) {
 	});
 }
 
-/** Typed as the node's own position: each node type has its own copy of the shape. */
 const positionSchema: z.ZodType<FlowNode["position"]> = z.object({
 	x: z.number(),
 	y: z.number(),
 });
 
-/** What changes between two flows: nodes and Sections by id, inputs, outputs and variables by name. */
 export const flowDiffSchema = exact<FlowDiff>()(
 	z.object({
 		nodes: z.object({
@@ -162,7 +146,6 @@ export const flowDiffSchema = exact<FlowDiff>()(
 	}),
 );
 
-/** The counts of a diff. */
 const flowDiffSummarySchema = exact<FlowDiffSummary>()(
 	z.object({
 		added: z.number(),
@@ -180,7 +163,6 @@ const revisionNameSchema = z.object({
 	name: z.string().nullable(),
 });
 
-/** One revision of a flow: who saved it, when, on which Device, and what it changed. */
 export const flowRevisionItemSchema = exact<FlowRevisionItem>()(
 	z.object({
 		id: z.string(),
@@ -193,7 +175,6 @@ export const flowRevisionItemSchema = exact<FlowRevisionItem>()(
 	}),
 );
 
-/** One revision with its flow, and the diff to it from another flow. */
 export const flowRevisionViewSchema = exact<FlowRevisionView>()(
 	z.object({
 		revision: flowRevisionItemSchema.extend({ flow: flowSchema.nullable() }),
@@ -205,12 +186,10 @@ export const flowRevisionViewSchema = exact<FlowRevisionView>()(
 	}),
 );
 
-/** A flow as a JSON file: the name to save it under, and its contents. */
 export const flowExportSchema = exact<FlowExport>()(
 	z.object({ fileName: z.string(), json: z.string() }),
 );
 
-/** A flow an import or a copy saved: its name there, and its problems. */
 export const savedFlowSchema = exact<SavedFlow>()(
 	z.object({ name: z.string(), issues: z.array(flowIssueSchema) }),
 );

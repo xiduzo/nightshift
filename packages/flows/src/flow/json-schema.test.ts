@@ -5,12 +5,6 @@ import { z } from "zod";
 import * as flows from "../index";
 import { FLOW_VERSION } from "./schema/flow";
 
-/**
- * The schemas of the package, as JSON Schema. A move of a schema between
- * files must not change what it accepts, its defaults or its error
- * messages: the snapshots pin every schema a source file of the package
- * exports, on the package root or not.
- */
 const src = join(import.meta.dir, "..");
 const declared = new Map<string, z.ZodType>();
 for (const file of new Bun.Glob("**/*.ts").scanSync(src)) {
@@ -39,7 +33,6 @@ describe("published schemas", () => {
 		expect(flows.flowSchema).toBe(declared.get("flowSchema") as never);
 	});
 
-	// The files a person writes, in full.
 	for (const name of [
 		"flowSchema",
 		"schedulesFileSchema",
@@ -54,7 +47,6 @@ describe("published schemas", () => {
 		});
 	}
 
-	// Every other schema, by a hash: the part of the document it is.
 	test("every published schema as a JSON Schema hash", () => {
 		expect(
 			Object.fromEntries(

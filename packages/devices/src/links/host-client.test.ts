@@ -3,7 +3,6 @@ import { gunzipSync } from "node:zlib";
 import { PROTOCOL_VERSION } from "@nightshift/refusal";
 import { hostClient } from "./host-client";
 
-/** What a Host got: each call's path, encoding and body as JSON text. */
 type Received = {
 	path: string;
 	encoding: string | null;
@@ -19,7 +18,6 @@ afterEach(() => {
 	server = null;
 });
 
-/** A Host that answers every call with `null`. */
 function host() {
 	const received: Received[] = [];
 	server = Bun.serve({

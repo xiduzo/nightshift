@@ -1,9 +1,3 @@
-/**
- * This computer's own configuration, private to its owner: the settings,
- * the harnesses and deciders, Agent Profiles, connections and CLI tools,
- * the Ollama search by meaning uses, and the guided setup of an agent and
- * of a decider.
- */
 export { agentSetup } from "./agent-setup";
 export { cliTools } from "./cli-tools";
 export { connections } from "./connections";

@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { registryPorts } from "../test-support";
 import { closeStalePresence } from "./close-stale-presence";
 
-/** The use case closeStalePresence, over a database in memory. */
-
 describe("closeStalePresence", () => {
 	test("a Host that starts again starts with every Device offline", async () => {
 		const p = await registryPorts();

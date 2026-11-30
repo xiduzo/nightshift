@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { FLOW_VERSION, type Flow, flowSchema } from "../flow";
 import { canMakeSection, sectionBoundary, sectionOf } from "./shape";
 
-/** The 20-node flow of the canvas research, as a person wrote it. */
 const factory = flowSchema.parse(
 	JSON.parse(
 		readFileSync(
@@ -27,10 +26,6 @@ const edge = (from: string, outcome: string, to: string) => ({
 	to,
 });
 
-/**
- * a → b → c → d, b fails to e, d loops back to c (max 2), and f stands
- * alone.
- */
 const small: Flow = flowSchema.parse({
 	version: FLOW_VERSION,
 	start: "a",
@@ -142,7 +137,6 @@ describe("canMakeSection", () => {
 			ok: true,
 			entry: "build",
 		});
-		// Review is entered at ux (frontend) and at security (backend).
 		expect(
 			canMakeSection(factory, [
 				"ux",

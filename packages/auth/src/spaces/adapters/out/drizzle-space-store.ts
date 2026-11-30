@@ -5,7 +5,6 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import type { SpaceStore } from "../../application/ports";
 import type { Role } from "../../roles";
 
-/** `SpaceStore` over the organization plugin's tables. `wireSpaces` builds it. */
 export function drizzleSpaceStore(db: Database): SpaceStore {
 	return {
 		async spacesOf(personId) {

@@ -31,21 +31,13 @@ import { KnowledgeFileSheet } from "../layout";
 import { knowledgeQueries } from "../queries";
 import { useKnowledgeHits } from "./use-knowledge-hits";
 
-/** How often the page asks again while search by meaning gets ready or stopped, in ms. A look is also what tries a stopped one again. */
 const PREPARING_POLL = 5000;
 
-/**
- * A search field over the project's knowledge: the files that best match
- * the words, or their meaning, each with its title, path, the heading of
- * the part found and the words found. A file opens in a sheet beside the
- * list. One quiet line says whether search finds by meaning.
- */
 export function KnowledgeSearch({
 	projectId,
 	idle,
 }: {
 	projectId: string;
-	/** Shows while nothing is searched. */
 	idle?: ReactNode;
 }) {
 	const { text, setText, query, hits, clear } = useKnowledgeHits(projectId);
@@ -106,7 +98,6 @@ export function KnowledgeSearch({
 	);
 }
 
-/** The files a search found, each with its title, path, the part found and its words. */
 export function SearchHits({
 	hits,
 	onOpen,
@@ -160,7 +151,6 @@ export function SearchHits({
 	);
 }
 
-/** What the page says about search by meaning, and which Ollama does it. Nothing when it is off. */
 export function MeaningLine({ projectId }: { projectId: string }) {
 	const meaning = useQuery({
 		...knowledgeQueries.meaning(projectId),

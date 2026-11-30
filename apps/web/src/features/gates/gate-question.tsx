@@ -18,20 +18,14 @@ import type { ReactNode } from "react";
 import { CodeView, DiffLines } from "@/shared/code";
 import { InlineMarkdown, Markdown } from "@/shared/markdown";
 
-/** Context longer than this folds away behind "Show context". */
 const LONG_CONTEXT = 480;
 
-/**
- * The question a Gate asks: its first paragraph as the prominent line, the
- * rest as labelled context blocks. Long context starts folded.
- */
 export function GateQuestion({
 	question,
 	headingId,
 	className,
 }: {
 	question: string;
-	/** Put on the headline, for `aria-labelledby` on the card. */
 	headingId?: string;
 	className?: string;
 }) {
@@ -83,11 +77,6 @@ export function GateQuestion({
 	);
 }
 
-/**
- * The context of a Gate: text as Markdown, code and JSON as highlighted code
- * blocks, a diff with its added and removed lines marked. `plain`
- * drops the rule on the left, for a pane that holds nothing else.
- */
 export function ContextList({
 	items,
 	plain = false,
@@ -124,7 +113,6 @@ export function ContextList({
 	);
 }
 
-/** A unified diff, one line each, with added and removed lines marked. */
 function diffLines(value: string) {
 	return value.split("\n").map((line) => {
 		const added = line.startsWith("+") && !line.startsWith("+++");

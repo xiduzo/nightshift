@@ -2,8 +2,6 @@ import { describe, expect, spyOn, test } from "bun:test";
 import { Refusal } from "@nightshift/refusal";
 import { createScheduleNotices } from "./wire-schedules";
 
-/** What the schedules slice tells, and who hears it. */
-
 const missed = {
 	projectId: "project-1",
 	scheduleId: "nightly",
@@ -11,7 +9,6 @@ const missed = {
 	at: 1_800_000_000_000,
 };
 
-/** Lets the promise callbacks that are due run. */
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 function notices() {

@@ -5,12 +5,6 @@ import { cn } from "@nightshift/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-/**
- * The inspector as a card that floats over the canvas: a slim bar with what
- * it shows and a close button, and its fields below. It grows with its
- * fields and scrolls once it reaches the bottom of the canvas. Only the card
- * takes the pointer: the empty space below it leaves the canvas usable.
- */
 export function FloatingInspector({
 	label,
 	onClose,
@@ -25,7 +19,6 @@ export function FloatingInspector({
 	return (
 		<aside
 			aria-label="Inspector"
-			// The field helpers' popovers open beside it (INSPECTOR_SELECTOR).
 			data-inspector
 			className={cn("flex max-h-full min-h-0 flex-col", className)}
 		>

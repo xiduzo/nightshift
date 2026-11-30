@@ -4,7 +4,6 @@ import type { Database } from "@nightshift/db";
 import { HARNESS_BIN } from "@nightshift/engine/settings";
 import { now } from "@nightshift/time";
 
-/** Counts for the daily usage event. No names, paths or free text leave here. */
 export async function usageFacts(input: {
 	db: Database;
 	settings: {
@@ -20,7 +19,6 @@ export async function usageFacts(input: {
 		}>;
 	};
 	ownerId: string;
-	/** Where a program is on this computer, or null. Default: `findProgram`. */
 	which?: (program: string) => string | null;
 }): Promise<{
 	agents: number;

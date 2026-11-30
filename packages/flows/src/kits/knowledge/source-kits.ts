@@ -3,36 +3,14 @@ import { KNOWLEDGE_STAGING_SUFFIX } from "./layout";
 import { defineSyncKit, type SourceKind } from "./sync-kit";
 import { WEB_SOURCE } from "./web-source";
 
-/**
- * Every Knowledge source Night Shift ships, one declaration each, in the
- * order the page offers them. A new source is one more entry here: the
- * kit list, the kinds and the page all derive from this list.
- */
-
-/** The most files one sync of a folder copies: more is rarely knowledge. */
 const FOLDER_MAX_FILES = 5000;
 
-/** The secret the Confluence kit reads: an Atlassian API token. */
 const CONFLUENCE_TOKEN = "CONFLUENCE_API_TOKEN";
 
-/**
- * Jira's description (Atlassian Document Format) as plain text, and a work
- * item as one markdown file. No single quotes: it goes in `jq '…'`.
- */
 const WORK_ITEM_MARKDOWN = String.raw`def adf: if type == "string" then . elif type == "array" then map(adf) | join("") elif type == "object" then (if .type == "text" then .text elif .type == "hardBreak" then "\n" else ((.content // []) | map(adf) | join("")) + (if (.type == "paragraph" or .type == "heading" or .type == "codeBlock" or .type == "blockquote" or .type == "listItem") then "\n\n" else "" end) end) else "" end; "# \(.key): \(.fields.summary // "")\n\nType: \(.fields.issuetype.name // "")\nStatus: \(.fields.status.name // "")\n\n\(.fields.description | adf)"`;
 
-/**
- * A Confluence page (its storage format) as rough markdown: headings, list
- * items and line breaks kept, every other tag dropped. No single quotes:
- * it goes in `jq '…'`.
- */
 const PAGE_MARKDOWN = String.raw`"# \(.title)\n\n" + ((.body.storage.value // "") | gsub("<h[1-6][^>]*>"; "\n## ") | gsub("<li[^>]*>"; "- ") | gsub("</(p|h[1-6]|li|tr|div|ul|ol|table|pre)>|<br ?/?>"; "\n") | gsub("<[^>]+>"; "") | gsub("&nbsp;"; " ") | gsub("&lt;"; "<") | gsub("&gt;"; ">") | gsub("&quot;"; "\"") | gsub("&amp;"; "&"))`;
 
-/**
- * What the agent of `kit:knowledge/agent` is asked: fetch what the person
- * described with the tools it has, into its folder only, replacing what it
- * fetched before, and say what it could not reach.
- */
 const AGENT_PROMPT = `Fetch this into the project's knowledge: {{what}}
 
 Use the tools you have to find it and read it. Save it as Markdown files (.md) in the folder "{{folder}}" inside the knowledge folder: one file for each document, page or transcript. Start each file with its title and the address it came from.
@@ -41,17 +19,9 @@ Replace what you saved there before: remove the files of an earlier fetch that y
 
 Report in data: "files", how many files the folder holds now, and "missed", what you could not reach and why (empty when you reached everything). End with fail when you could reach nothing.`;
 
-/** The kits of the sources, in the order the page offers them. */
 export const KNOWLEDGE_SYNC_KITS = [
-	/** Web pages as markdown, also the pages they link to: `web-source.ts`. */
 	WEB_SOURCE,
 
-	/**
-	 * A folder anywhere on the computer, such as notes or specs that live
-	 * outside any repository. A folder exists on one computer only: run the
-	 * sync there. Hidden files and folders stay out. It replaces what the
-	 * folder had.
-	 */
 	defineSyncKit({
 		name: "folder",
 		label: "Folder on this computer",
@@ -148,12 +118,6 @@ mv "$part" "$dest"`,
 		],
 	}),
 
-	/**
-	 * What a person describes, fetched by an agent with the tools it has:
-	 * text somewhere no other source reads, a page behind a sign-in, the
-	 * transcript of a video. One Agent node, on the agent of the computer
-	 * that runs it. It replaces what it fetched before.
-	 */
 	defineSyncKit({
 		name: "agent",
 		label: "Fetched by an agent",
@@ -185,12 +149,6 @@ mv "$part" "$dest"`,
 		},
 	}),
 
-	/**
-	 * Files of the project's own folder. The run's copy of the project has
-	 * only what git tracks, so the paths are read in the project's folder
-	 * itself: files git ignores, such as `docs/private/`, become knowledge
-	 * without a commit.
-	 */
 	defineSyncKit({
 		name: "files",
 		label: "Project files",
@@ -254,14 +212,6 @@ mv "$part" "$dest"`,
 		],
 	}),
 
-	/**
-	 * Some folders or files of any git repository, such as the markdown of
-	 * a documentation site. The clone is shallow, blobless and sparse: git
-	 * fetches the contents of only the files that match the patterns
-	 * (non-cone sparse-checkout, gitignore syntax). A later sync fetches the
-	 * newest commit and applies the patterns again, so a file that no
-	 * longer matches leaves the folder. Another repository clones anew.
-	 */
 	defineSyncKit({
 		name: "git",
 		more: true,
@@ -349,11 +299,6 @@ fi`,
 		],
 	}),
 
-	/**
-	 * The wiki of a GitHub repository, with plain git. The first sync clones
-	 * it, a later one takes the newest pages. A private wiki needs git signed
-	 * in to GitHub.
-	 */
 	defineSyncKit({
 		name: "github-wiki",
 		more: true,
@@ -396,7 +341,6 @@ fi`,
 		},
 	}),
 
-	/** Jira work items as markdown, with the Atlassian CLI (`acli`) and `jq`. */
 	defineSyncKit({
 		name: "jira",
 		more: true,
@@ -449,10 +393,6 @@ done`,
 		},
 	}),
 
-	/**
-	 * Confluence pages as markdown, with `curl` on the REST API and `jq`. The
-	 * API token is a secret the command reads.
-	 */
 	defineSyncKit({
 		name: "confluence",
 		more: true,
@@ -512,7 +452,6 @@ done`,
 	}),
 ];
 
-/** The kit of a source. */
 export type KnowledgeSourceKit = (typeof KNOWLEDGE_SYNC_KITS)[number]["kit"];
 
 export const knowledgeSourceKitSchema = z.enum(
@@ -522,17 +461,11 @@ export const knowledgeSourceKitSchema = z.enum(
 	],
 );
 
-/** One kind of source, as the page shows it and a new flow is named. */
 type KnowledgeSourceKind = SourceKind<KnowledgeSourceKit>;
 
-/** Every kind of source, in the order the page offers them. */
 export const KNOWLEDGE_SOURCE_KINDS: readonly KnowledgeSourceKind[] =
 	KNOWLEDGE_SYNC_KITS.map(({ kind }) => kind);
 
-/**
- * The kind of a kit: always there for a source's kit, undefined for any
- * other name a flow calls.
- */
 export function knowledgeSourceKind(
 	kit: KnowledgeSourceKit,
 ): KnowledgeSourceKind;

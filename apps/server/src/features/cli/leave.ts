@@ -3,18 +3,10 @@ import type { AppRouterClient } from "@nightshift/api";
 import { keep, readArgs, turnOn } from "./args";
 import { agrees, daemonCommand, defaultDaemonUrl } from "./command";
 
-/**
- * `nightshift leave [--yes]`: this computer leaves its home Host (ADR 1).
- * The Host keeps everything, and this computer keeps a Personal of its
- * own with the projects it has and the runs it ran. It says so and asks
- * first. `--yes` skips the question.
- */
-
 export type LeaveOptions = { yes: boolean; daemon: string };
 
 type LeaveResult = Awaited<ReturnType<AppRouterClient["devices"]["leave"]>>;
 
-/** The options of `nightshift leave`. */
 export function leaveOptions(
 	argv: readonly string[],
 	env: Record<string, string | undefined> = process.env,
@@ -33,7 +25,6 @@ export function leaveOptions(
 const plural = (count: number, one: string, many = `${one}s`) =>
 	`${count} ${count === 1 ? one : many}`;
 
-/** What leaving does, before it does it. */
 export function leaveQuestionLines(hostName: string): string[] {
 	return [
 		`This computer leaves ${hostName}. ${hostName} keeps all your projects, flows and runs.`,
@@ -42,14 +33,12 @@ export function leaveQuestionLines(hostName: string): string[] {
 	];
 }
 
-/** The schedules that ran on the Host, and how to run them here. */
 function unpinnedLine(count: number): string {
 	return count === 1
 		? "1 schedule ran on the Host. It is paused here. Turn it on to run it on this computer."
 		: `${count} schedules ran on the Host. They are paused here. Turn them on to run them on this computer.`;
 }
 
-/** How leaving went. */
 export function leaveResultLines(result: LeaveResult): string[] {
 	const { host, split } = result;
 	const lines = [

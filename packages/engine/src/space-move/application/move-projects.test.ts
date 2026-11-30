@@ -4,9 +4,6 @@ import type { RowBatch } from "../../contract";
 import { spaceMovePorts } from "../test-support";
 import { moveProjects } from "./move-projects";
 
-/** The use case moveProjects, over a database in memory. */
-
-/** Spaces `from`, `platform` and `studio`. In `from`: `app` (run r1, walked by this computer) and `tools` (run r2, walked by `b`). */
 async function seeded() {
 	const ports = await spaceMovePorts();
 	for (const id of ["from", "platform", "studio"]) await ports.rows.space(id);
@@ -83,7 +80,6 @@ describe("moveProjects", () => {
 			{ from: "from", to: "platform", runIds: ["r1"], personMap: {} },
 			{ from: "from", to: "studio", runIds: ["r2"], personMap: {} },
 		]);
-		// One batch: the rows of each Space, then the rows above, then the caller's.
 		expect(ports.rows.committed).toHaveLength(1);
 		const batch = ports.rows.committed[0] ?? [];
 		const kinds = batch.map((i) => (typeof i === "string" ? i : "rows"));
@@ -160,7 +156,6 @@ describe("moveProjects", () => {
 			schedule("nightly", false),
 			schedule("weekly", false),
 		]);
-		// `tools` has no schedules that fire: it is skipped, not refused.
 		expect(ports.steps.indexOf("save schedules app")).toBeLessThan(
 			ports.steps.indexOf("commit"),
 		);

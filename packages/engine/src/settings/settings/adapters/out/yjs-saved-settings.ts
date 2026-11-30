@@ -2,11 +2,6 @@ import { type DeviceDocument, mapView } from "../../../../documents";
 import type { SavedSettings } from "../../application/ports";
 import { savedValues } from "../../domain/setting-fields";
 
-/**
- * The saved settings in this computer's Device document (its `settings`
- * map). A read parses the map again only after it changed. A write is
- * one change of the document.
- */
 export function yjsSavedSettings(
 	document: Pick<DeviceDocument, "settings" | "revision" | "change">,
 ): SavedSettings {

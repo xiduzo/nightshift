@@ -22,12 +22,6 @@ import type { Context } from "../context";
 import { appRouter } from "../router";
 import { testContext } from "../testing";
 
-/**
- * The notification procedures are each Person's own: a call needs a
- * session, and nobody reads or changes another Person's settings, screens
- * or stream.
- */
-
 let sandbox: AuthSandbox;
 let inApp: InAppChannel;
 let notifications: Notifications;
@@ -52,7 +46,6 @@ afterEach(() => {
 	sandbox.cleanup();
 });
 
-/** A request from another computer, with these headers (none: signed out). */
 async function contextFor(headers: Headers | null): Promise<Context> {
 	return testContext({
 		...(headers && {
@@ -132,7 +125,6 @@ describe("notifications", () => {
 		const onPhone = await contextFor(phoneHeaders);
 		const { targets } = appRouter.notifications;
 
-		// The phone registers itself with its own session.
 		const added = await call(targets.register, phone, { context: onPhone });
 		await call(targets.remove, { id: added.id }, { context: ada });
 
@@ -183,7 +175,6 @@ describe("notifications", () => {
 			{ context: ada },
 		);
 		expect(saved.pushUrgencies).toEqual(["now", "today"]);
-		// A save of another field keeps it.
 		const other = await call(
 			settings.save,
 			{ holdMinutes: 5 },
@@ -232,7 +223,6 @@ describe("notifications", () => {
 			await errorOf(
 				call(
 					appRouter.notifications.targets.register,
-					// A kind of screen Night Shift does not know.
 					{ ...phone, kind: "pager" } as unknown as typeof phone,
 					{ context: ada },
 				),
@@ -251,7 +241,6 @@ describe("notifications", () => {
 				),
 			);
 
-		// The Host would post each notification to this address.
 		expect(
 			await register({
 				kind: "web",
@@ -260,7 +249,6 @@ describe("notifications", () => {
 				keys: { p256dh: "key", auth: "secret" },
 			}),
 		).toBe("BAD_REQUEST");
-		// Only this computer's daemon registers its desktop, for its owner.
 		expect(
 			await register({ kind: "desktop", name: "x", endpoint: "device-1" }),
 		).toBe("BAD_REQUEST");
@@ -284,7 +272,6 @@ describe("notifications", () => {
 			signal: controller.signal,
 		})) as AsyncIterator<unknown>;
 		const first = stream.next();
-		// The stream is open once its Person counts as having a screen open.
 		while (!inApp.isActive(adaPerson.userId)) await Bun.sleep(5);
 
 		const message = {

@@ -1,4 +1,3 @@
-/** The items of a wait: what the step waits for, and when it wakes. */
 import {
 	Alert,
 	AlertDescription,
@@ -27,17 +26,11 @@ const WAIT_TITLE: Record<WaitItem["reason"], string> = {
 	lease: "Waiting for a lease",
 };
 
-/** A Wait node's own wait, or the run policy's (a usage limit, the network). */
 const isNodeWait = (reason: WaitItem["reason"]) =>
 	reason !== "usage-limit" &&
 	reason !== "network" &&
 	reason !== "device-offline";
 
-/**
- * The run sleeps on this step: the run policy continues the same session
- * at a time; a Wait node goes on at its time, when its command passes, or
- * when its signal comes.
- */
 export function WaitCard({ item }: { item: WaitItem }) {
 	const { until } = item;
 	const at =

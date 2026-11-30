@@ -70,7 +70,6 @@ function draftFrom(profile: AgentProfileRow): Draft {
 	return { ...rest, description: rest.description ?? "" };
 }
 
-/** A new profile: the first added harness, its default model, the default permission mode from Settings. */
 export function newProfileDraft(
 	harnesses: HarnessRow[],
 	permissionMode: PermissionMode,
@@ -87,12 +86,10 @@ export function newProfileDraft(
 	};
 }
 
-/** The custom agents among the harness rows. */
 function customAgentsOf(harnesses: HarnessRow[]): CustomAgent[] {
 	return harnesses.flatMap((h) => (h.custom ? [h.custom] : []));
 }
 
-/** Same values, whatever the key order or `undefined` fields. */
 function same(a: Draft, b: Draft): boolean {
 	const norm = (d: Draft) =>
 		JSON.stringify({
@@ -115,20 +112,15 @@ export function ProfileDetail({
 	onCancelNew,
 	onDirtyChange,
 }: {
-	/** The saved profile; null while adding one. */
 	profile: AgentProfileRow | null;
-	/** What a new profile starts as. */
 	initial: Draft;
 	profiles: ProfileRow[];
-	/** The added harnesses. */
 	harnesses: HarnessRow[];
 	cliTools: CliTool[];
 	connections: Connection[];
-	/** Gets the saved profile's id. */
 	onSaved: (id: string) => void;
 	onDeleted: () => void;
 	onCancelNew: () => void;
-	/** Unsaved changes, so the page can ask before it shows something else. */
 	onDirtyChange: (dirty: boolean) => void;
 }) {
 	const id = useId();
@@ -304,7 +296,6 @@ export function ProfileDetail({
 							const known = info(draft.harness).models.includes(draft.model);
 							set({
 								harness: to,
-								// A model from the old harness's list means nothing to the new one.
 								model: known ? info(to).defaultModel : draft.model,
 							});
 						}}

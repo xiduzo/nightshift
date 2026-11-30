@@ -24,7 +24,6 @@ describe("createCliToolStore", () => {
 		await store.save({ name: "aws" });
 		await store.save({ name: "gh", description: "  " });
 
-		// After a restart.
 		const again = createCliToolStore({
 			computerAccess: inMemoryComputer(),
 			document: await sandbox.openDocument(),

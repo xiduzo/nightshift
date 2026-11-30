@@ -1,21 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { SiteFacts } from "../../application/ports";
 
-/** One adapter of `SiteFacts` to test, over a site the test fills. */
 export type SiteFactsUnderTest = {
 	facts: SiteFacts;
-	/** The site's origin: `https://example.com`. */
 	origin: string;
-	/** Serves `text` at `path` of the site. */
 	serve(path: string, text: string): void;
 	close(): Promise<void>;
 };
 
-/**
- * What every adapter of `SiteFacts` does.
- * `site-facts.contract.test.ts` runs it on the in-memory adapter and on
- * the real one.
- */
 export function siteFactsContract(
 	name: string,
 	make: () => Promise<SiteFactsUnderTest>,

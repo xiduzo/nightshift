@@ -2,11 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { METRIC } from "@nightshift/semconv";
 import { ATTR } from "./index";
 
-/**
- * The Grafana dashboard in docs/deploy reads the names the export writes.
- * Prometheus spells a name with `_` for `.`, adds `_seconds` for a unit of
- * seconds, and `_total`, `_bucket`, `_sum` or `_count` for the series kind.
- */
 const DASHBOARD = new URL(
 	"../../../../docs/deploy/grafana/nightshift.json",
 	import.meta.url,

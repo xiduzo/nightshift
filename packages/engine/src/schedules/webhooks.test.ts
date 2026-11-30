@@ -18,8 +18,6 @@ import {
 } from "../testing/test-support";
 import { createEngine } from "../wire";
 
-/** Webhook schedules: a signed request starts a run, sends a signal, or is refused. */
-
 const SECRET = "s3cret";
 // biome-ignore lint/suspicious/noTemplateCurlyInString: a secret reference, as a person writes it.
 const HOOK_SECRET = "${HOOK_SECRET}";
@@ -75,7 +73,6 @@ const echoFlow: Flow = {
 	edges: [],
 };
 
-/** Waits for the signal `ci-done` with the run's own `pr` as the key. */
 const waitFlow: Flow = {
 	version: FLOW_VERSION,
 	inputs: [{ name: "pr", type: "text" }],
@@ -92,7 +89,6 @@ const waitFlow: Flow = {
 	edges: [],
 };
 
-/** Waits for `ci-done` with the key `pr`, and ends green or red by the event. */
 const ruledFlow: Flow = {
 	...waitFlow,
 	nodes: [
@@ -135,7 +131,6 @@ async function setup(schedules: Schedule[]) {
 const body = (value: unknown) =>
 	new TextEncoder().encode(JSON.stringify(value));
 
-/** A request as GitHub signs it, or with other headers. */
 function signed(
 	payload: Uint8Array,
 	headers: Record<string, string> = {},

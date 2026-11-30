@@ -1,4 +1,3 @@
-/** The address of a Model Profile (ADR 5): where its decider finds its server, with a test. */
 import type { DeciderName } from "@nightshift/flows";
 import { Alert, AlertDescription } from "@nightshift/ui/components/alert";
 import { Button } from "@nightshift/ui/components/button";
@@ -25,7 +24,6 @@ import {
 	addressProblems,
 } from "./model-address-draft";
 
-/** What an address replaces, for a decider that has a default. */
 const DEFAULTS: Partial<Record<DeciderName, string>> = {
 	openai: "OpenAI's API",
 	ollama: "the Ollama in the Meaning search settings",
@@ -42,14 +40,12 @@ export function ModelAddressSection({
 	required: boolean;
 	draft: AddressDraft;
 	onChange: (patch: Partial<AddressDraft>) => void;
-	/** Gets the models the server lists, after a test that answered. */
 	onModels: (models: string[]) => void;
 }) {
 	const id = useId();
 	const test = useMutation(deciderMutations.modelsAt());
 	const problems = addressProblems(draft, required);
 	const address = addressFrom(draft);
-	// A changed address needs a new test: an answer is for the address it tested.
 	const current =
 		JSON.stringify(test.variables?.address ?? null) ===
 		JSON.stringify(address ?? null);

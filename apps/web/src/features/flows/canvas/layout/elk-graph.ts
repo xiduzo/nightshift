@@ -6,15 +6,8 @@ import type {
 import type { LayoutEdge, LayoutGraph, LayoutNode, Size } from "./layout-graph";
 import { sectionNodeId } from "./layout-graph";
 
-/** Lays out an ELK graph: elkjs in a Web Worker in the app, in the same
- *  thread in tests. */
 export type ElkLayout = (graph: ElkNode) => Promise<ElkNode>;
 
-/**
- * The room inside an open Section's frame, around its members. The top
- * holds the frame's label. The frame node on the canvas uses the same
- * numbers, so a frame drawn around its members matches the layout.
- */
 export const SECTION_PADDING = {
 	top: 48,
 	right: 24,
@@ -24,17 +17,12 @@ export const SECTION_PADDING = {
 
 export type Direction = "right" | "down" | "wrapped";
 
-/** What the candidates share, and what every open Section uses inside. */
 const BASE_OPTIONS: LayoutOptions = {
 	"elk.algorithm": "layered",
 	"elk.edgeRouting": "ORTHOGONAL",
-	// Loops come in reversed, so ELK finds no cycle to break. Should one be
-	// left, the nodes come in our walk's order: keep it.
 	"elk.layered.cycleBreaking.strategy": "MODEL_ORDER",
-	// Loops go around the nodes, not through the row.
 	"elk.layered.feedbackEdges": "true",
 	"elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
-	// Roomy on purpose: a label squeezed between two nodes is unreadable.
 	"elk.spacing.nodeNode": "64",
 	"elk.layered.spacing.nodeNodeBetweenLayers": "96",
 	"elk.spacing.edgeNode": "24",
@@ -46,14 +34,10 @@ const BASE_OPTIONS: LayoutOptions = {
 	"elk.json.edgeCoords": "ROOT",
 };
 
-/** An open Section: its own layout run, left to right whatever the top
- *  level does, with ports on its frame for the edges that cross it. */
 const GROUP_OPTIONS: LayoutOptions = {
 	...BASE_OPTIONS,
 	"elk.direction": "RIGHT",
 	"elk.hierarchyHandling": "SEPARATE_CHILDREN",
-	// Edges come in on the left and leave on the right. ELK picks the
-	// spot on that side.
 	"elk.portConstraints": "FIXED_SIDE",
 	"elk.padding": `[top=${SECTION_PADDING.top},left=${SECTION_PADDING.left},bottom=${SECTION_PADDING.bottom},right=${SECTION_PADDING.right}]`,
 };
@@ -66,8 +50,6 @@ export function candidateOptions(
 	if (direction === "right") return { "elk.direction": "RIGHT" };
 	return {
 		"elk.direction": "RIGHT",
-		// Chunks of the flow, stacked in rows. ELK carries the edges between
-		// chunks from the end of one row to the start of the next.
 		"elk.layered.wrapping.strategy": "MULTI_EDGE",
 		"elk.aspectRatio": String(
 			viewport ? viewport.width / viewport.height : 16 / 9,
@@ -76,11 +58,8 @@ export function candidateOptions(
 	};
 }
 
-/** One edge ELK lays out: a whole edge, or the part of one inside or
- *  between frames. */
 type Piece = {
 	id: string;
-	/** The group that holds it; the top level when absent. */
 	group?: string;
 	source: string;
 	target: string;
@@ -88,12 +67,6 @@ type Piece = {
 	label?: LayoutEdge["label"];
 };
 
-/**
- * The edges as ELK lays them out, and which pieces make each edge. An edge
- * that crosses a frame leaves its Section by a port on the frame's right
- * side and enters by one on the left. Edges that leave by the same handle,
- * or enter at the same handle, share their piece inside the frame.
- */
 export function splitEdges(graph: LayoutGraph) {
 	const groupOf = new Map<string, string>();
 	for (const group of graph.groups ?? []) {
@@ -102,7 +75,6 @@ export function splitEdges(graph: LayoutGraph) {
 	const pieces = new Map<string, Piece>();
 	const framePorts = new Map<string, { id: string; side: "WEST" | "EAST" }[]>();
 	const joins = new Map<string, string[]>();
-	// The frame port, and the piece inside, for one handle inside a frame.
 	const through = (
 		group: string,
 		handle: string,
@@ -162,9 +134,6 @@ export function splitEdges(graph: LayoutGraph) {
 function elkEdge(piece: Piece): ElkExtendedEdge {
 	return {
 		id: piece.id,
-		// A loop goes in reversed, so the graph ELK sees has no cycle and
-		// ranks the loop's target first. ELK's own cycle breaking drops
-		// some loops when it wraps a flow into rows.
 		sources: [piece.back ? piece.target : piece.source],
 		targets: [piece.back ? piece.source : piece.target],
 		labels: piece.label
@@ -196,8 +165,6 @@ function elkNode(node: LayoutNode): ElkNode {
 	};
 }
 
-/** The graph in ELK's JSON, with one candidate's options for the top
- *  level. Open Sections lay out left to right inside. */
 export function elkGraph(
 	graph: LayoutGraph,
 	options: LayoutOptions = {},
@@ -220,7 +187,6 @@ export function elkGraph(
 			edges: [],
 		});
 	}
-	// Model order: a frame takes the place of its first member.
 	const children: ElkNode[] = [];
 	for (const node of graph.nodes) {
 		const group = groupOf.get(node.id);

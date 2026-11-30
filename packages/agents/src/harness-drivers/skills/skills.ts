@@ -6,18 +6,14 @@ import { isCustomHarness } from "@nightshift/flows";
 import type { AgentHarnessName } from "../../port";
 import { HARNESS_FACTS } from "../facts-table";
 
-/** A skill the harness can run: the project's own, or one for every project on this computer. */
 export type InstalledSkill = {
-	/** What follows the slash: `tdd`, or `figma:figma-use` for a plugin's. */
 	name: string;
 	description: string | null;
 	source: "project" | "computer";
 };
 
-/** Where a project keeps its own skills, relative to its folder. */
 export const PROJECT_SKILL_DIR = ".agents/skills";
 
-/** The name and description in a SKILL.md's frontmatter. */
 function frontmatter(text: string): { name?: string; description?: string } {
 	const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
 	if (!match?.[1]) return {};
@@ -33,10 +29,6 @@ function frontmatter(text: string): { name?: string; description?: string } {
 	}
 }
 
-/**
- * The skills in one folder: each subfolder with a SKILL.md. A subfolder may
- * be a link to the skill elsewhere. Missing folders give none.
- */
 async function skillsIn(
 	dir: string,
 	source: InstalledSkill["source"],
@@ -64,10 +56,6 @@ async function readJson(path: string): Promise<unknown> {
 	return JSON.parse(await readFile(path, "utf8").catch(() => "null"));
 }
 
-/**
- * The skill folders of the Claude Code plugins that are installed and on.
- * A plugin's skill goes by `plugin:skill`.
- */
 async function claudePluginSkills(home: string): Promise<InstalledSkill[]> {
 	const [installed, settings] = await Promise.all([
 		readJson(join(home, ".claude/plugins/installed_plugins.json")).catch(
@@ -92,11 +80,6 @@ async function claudePluginSkills(home: string): Promise<InstalledSkill[]> {
 	return lists.flat();
 }
 
-/**
- * The skills a harness can run: the project's own first (`projectPath`, its
- * `.agents/skills`), then those for every project on this computer, each
- * group sorted by name. A name found twice keeps the first. Never throws.
- */
 export async function installedSkills(
 	harness: AgentHarnessName,
 	{

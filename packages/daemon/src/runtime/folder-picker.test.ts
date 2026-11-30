@@ -2,8 +2,6 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { Refusal } from "@nightshift/refusal";
 import { chooseFolder } from "./folder-picker";
 
-/** A computer without the macOS folder picker says so, and how to add a project instead. */
-
 const platform = Object.getOwnPropertyDescriptor(process, "platform");
 afterEach(() => {
 	if (platform) Object.defineProperty(process, "platform", platform);

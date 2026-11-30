@@ -4,8 +4,6 @@ import { addNode, planSubflowFromSection, renameNode } from "../../flows";
 import { validateFlow } from "../../validate";
 import { endMessage, MAX_REPORT_BYTES, reportText } from "./end";
 
-/** The End node: it ends the run on purpose, with a status and one line. */
-
 function flow(extra: Partial<Flow> = {}): Flow {
 	return flowSchema.parse({
 		version: FLOW_VERSION,
@@ -259,7 +257,6 @@ describe("reportText", () => {
 		expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(
 			MAX_REPORT_BYTES,
 		);
-		// 655 whole lines fit in 65,536 bytes; the cut drops the line break.
 		expect(text).toBe(line.repeat(655).trimEnd());
 	});
 
@@ -272,7 +269,6 @@ describe("reportText", () => {
 	});
 
 	test("cuts one long line before the character the cap falls in", () => {
-		// "é" is 2 bytes and "😀" 4: the cap falls inside one of them.
 		for (const char of ["é", "😀"]) {
 			const rendered = `a${char.repeat(MAX_REPORT_BYTES)}`;
 			const { text, cut } = reportText(rendered);

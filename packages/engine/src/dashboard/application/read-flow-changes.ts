@@ -17,15 +17,6 @@ export type ReadFlowChangesPorts = {
 	flows: Pick<DashboardFlows, "revisions">;
 };
 
-/**
- * Before and after for one flow of a project over the last `nights` days:
- * its runs and its changes, and the next changes to try, read from the
- * steps of its newest runs of the days. A flow without revisions (a
- * removed one) has no changes. `notes`: the first run of each flow that
- * got each kept note of the project (`Knowledge.noteMoments`). Those of
- * this flow are on its timeline, each with its own before and after
- * (ADR 49).
- */
 export const readFlowChanges =
 	(ports: ReadFlowChangesPorts) =>
 	async (

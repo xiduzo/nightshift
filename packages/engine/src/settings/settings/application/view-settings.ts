@@ -13,12 +13,6 @@ export type ViewSettingsPorts = {
 	ground: SettingsGround;
 };
 
-/**
- * This computer's settings: each value, and where it comes from (saved,
- * the environment or the default), with the lock of a switch the
- * environment holds off. Only the owner of this computer may look
- * (`computerAccess.openComputer`).
- */
 export const viewSettings =
 	(ports: ViewSettingsPorts) =>
 	(actor: Actor): SettingsView => {

@@ -4,40 +4,18 @@ import type { OpenDocumentChannel, SyncedDocument } from "../links";
 
 type DocumentChannel = ReturnType<OpenDocumentChannel>;
 
-/** The network between a Device and the Host in memory, as the channel reads it. */
 export type MemoryNetwork = {
 	up(): boolean;
-	/** Called when the network drops or comes back. Returns how to stop listening. */
 	watch(changed: () => void): () => void;
 };
 
-/** What the relay sees of a client in memory: another computer, with no session. */
 const PEER = "memory";
 const UPGRADE = "https://memory.invalid/sync";
 
-/**
- * The document channel's second adapter, beside Hocuspocus: the Host's
- * relay in memory. It serves what the Host serves (`ServedDocuments`):
- * its own documents, the documents it keeps for others, and its access
- * rules for the key. It does what the relay does:
- *
- * - A document the rules refuse never syncs.
- * - A document takes the Host's state when it attaches, and from then on
- *   every update goes both ways. On a read-only connection the Host
- *   drops this Replica's updates, as Hocuspocus does, and the document
- *   is not in step while it has a change the Host does not.
- * - A kept document is loaded from its rows once, and stored after each
- *   change.
- * - While the network is down nothing syncs and nothing is in step. When
- *   it is back, each document syncs again from both sides' state.
- *
- * Updates arrive at once, in the same tick: a test does not wait for them.
- */
 export function memoryDocuments(
 	served: ServedDocuments,
 	network: MemoryNetwork,
 ): OpenDocumentChannel {
-	/** The Host's copy of each kept document it loaded. */
 	const keptDocs = new Map<string, Promise<Y.Doc>>();
 
 	function keptDoc(name: string, kept: NonNullable<ServedDocuments["kept"]>) {
@@ -60,7 +38,6 @@ export function memoryDocuments(
 		return loaded;
 	}
 
-	/** The Host's document of that name, as the relay loads it, or null for one it does not serve. */
 	async function hostDoc(name: string): Promise<Y.Doc | null> {
 		const owned = await served.document(name);
 		if (owned) return owned;
@@ -118,11 +95,8 @@ export function memoryDocuments(
 	};
 }
 
-/** One document over the channel: this Replica's copy and the Host's. */
 type Connection = {
-	/** The relay let it in: it syncs with the Host's copy from now on, both ways when it `writes`. */
 	open(host: Y.Doc, writes: boolean): void;
-	/** The network dropped or came back. */
 	network(): void;
 	inStep(): boolean;
 	close(): void;
@@ -133,10 +107,8 @@ function connection(doc: Y.Doc, network: MemoryNetwork): Connection {
 	let writes = false;
 	let closed = false;
 	let off: (() => void) | null = null;
-	/** The origin of the updates this connection applies, so it does not send them back. */
 	const self = {};
 
-	/** Both sides' state, then every update as it comes. */
 	function start(to: Y.Doc) {
 		if (off) return;
 		const toHost = (update: Uint8Array, origin: unknown) => {

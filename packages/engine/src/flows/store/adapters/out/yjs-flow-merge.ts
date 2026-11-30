@@ -19,17 +19,8 @@ import {
 } from "./yjs-flow-encoding";
 import { marked } from "./yjs-notices";
 
-/**
- * The merge of the flow document of one Project into the flow document
- * of another (`domain/flow-merge.ts` says what it keeps): what a Project
- * that maps onto a Project of another Space (`spaceMoveBatch`) does with
- * its flows and schedules.
- */
-
-/** The key in `meta` that says the source merged into this document. */
 const mergedKey = (projectId: string) => `mergedFrom:${projectId}`;
 
-/** Whether the source's flows and schedules merged into the destination already. */
 function flowsMerged(
 	source: Pick<FlowDocument, "projectId">,
 	destination: FlowDocument,
@@ -37,11 +28,6 @@ function flowsMerged(
 	return marked(destination, mergedKey(source.projectId));
 }
 
-/**
- * The names the source's flows and the ids its schedules take in the
- * destination, only those that change. Changes nothing: what a preview
- * of the merge shows.
- */
 export function planFlowMerge(
 	source: FlowDocument,
 	destination: FlowDocument,
@@ -58,7 +44,6 @@ export function planFlowMerge(
 	const ours = flowSources(source);
 	for (const entry of flowEntries(source)) {
 		if (into.flows.has(entry.flowId)) continue;
-		// The same flow on both sides keeps its name: a read takes the older.
 		if (sameFlow(ours[entry.name], theirs[entry.name])) continue;
 		const name = suffixedName(entry.name, taken);
 		taken.add(name);
@@ -84,7 +69,6 @@ export function planFlowMerge(
 	return plan;
 }
 
-/** Every flow and schedule under a name of its own: those of the destination are not all here. */
 function apartPlan(
 	source: FlowDocument,
 	destination: FlowDocument,
@@ -98,7 +82,6 @@ function apartPlan(
 		apart,
 		new Set(there.flatMap((entry) => [entry.name, entry.stored])),
 	);
-	// A flow that is there already keeps its name there.
 	for (const { flowId, name } of flowEntries(source)) {
 		const same = there.find((entry) => entry.flowId === flowId);
 		if (same) flows[name] = same.name;
@@ -113,7 +96,6 @@ function apartPlan(
 	};
 }
 
-/** The Calls of the flow follow the flows that took another name. */
 function renameCalls(
 	flow: Y.Map<unknown>,
 	names: Readonly<Record<string, string>>,
@@ -126,19 +108,12 @@ function renameCalls(
 	}
 }
 
-/**
- * Merges the source's flows, their revisions and its schedules into the
- * destination. The history first, then the flows and schedules in one
- * change: a merge cut short runs again from the start. Returns what it
- * renamed.
- */
 export async function mergeFlowDocuments(
 	source: FlowDocument,
 	destination: FlowDocument,
 	options: {
 		persons?: Readonly<Record<string, string>>;
 		at: number;
-		/** The destination is not all here: what merges keeps apart from what comes (`domain/flow-merge.ts`). */
 		apart?: string;
 	},
 ): Promise<FlowMergePlan> {
@@ -184,7 +159,6 @@ export async function mergeFlowDocuments(
 		for (const [flowId, value] of from.flows.entries()) {
 			if (into.flows.has(flowId)) continue;
 			const copy = copyOf(value);
-			// A copy that does not read goes with the flow it is a copy of.
 			const stored = value instanceof Y.Map ? value.get("name") : undefined;
 			const name =
 				names.get(flowId) ??

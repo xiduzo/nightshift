@@ -1,33 +1,3 @@
-/**
- * A fake `opencode` for tests: `opencode serve --hostname=H --port=P` with
- * the subset of the OpenCode 1.x HTTP API that `@tanstack/ai-opencode` uses.
- * Never talks to a model.
- *
- * It prints the ready line, then serves `/event` (server-sent events),
- * `/session` (create), `/session/:id` (get, for resume: known ids are
- * `$FAKE_OPENCODE_SESSIONS`, comma separated), `/session/:id/message` (a
- * prompt turn) and `/session/:id/abort`.
- *
- * A prompt turn replays what OpenCode 1.19 sends (seen live): the user
- * message and its text part, then for each entry of the JSON array
- * `$FAKE_OPENCODE_CALLS` a tool part (pending with an empty input, running,
- * then completed or error) around a real MCP `tools/call` to the bridge from
- * `OPENCODE_CONFIG_CONTENT`, an optional pause of `$FAKE_OPENCODE_SLEEP_MS`,
- * the text `$FAKE_OPENCODE_TEXT` (default `Done.`) as `message.part.delta`
- * events, and the assistant message: with the error `$FAKE_OPENCODE_ERROR`
- * (JSON) when that is set, and the cost `$FAKE_OPENCODE_COST` (default 0.002).
- *
- * `--port=0` listens on a free port, as OpenCode does, and the ready line
- * names it. With `$FAKE_OPENCODE_PORT_TAKEN` a port the caller chose is
- * taken.
- *
- * It sends `server.heartbeat` events, as OpenCode does. `--version` prints
- * the 1.x version it replays.
- *
- * Each prompt appends `{ argv, pid, config, prompt, tools, sessionId }` as one
- * JSON line to `$FAKE_OPENCODE_LOG` (`config`: the parsed
- * `OPENCODE_CONFIG_CONTENT`; `tools`: the bridge's `tools/list`).
- */
 import { appendFileSync } from "node:fs";
 import { now } from "@nightshift/time";
 
@@ -42,7 +12,6 @@ const flag = (name: string) =>
 	argv.find((arg) => arg.startsWith(`--${name}=`))?.split("=")[1];
 const hostname = flag("hostname") ?? "127.0.0.1";
 const port = Number(flag("port") ?? 4096);
-// Another program takes the port the caller chose, before this one listens.
 if (process.env.FAKE_OPENCODE_PORT_TAKEN && port !== 0) {
 	Bun.serve({ hostname, port, fetch: () => new Response() });
 }
@@ -65,7 +34,6 @@ function emit(type: string, properties: Record<string, unknown>) {
 
 const aborted = new Set<string>();
 
-/** One JSON-RPC request to the tool bridge. */
 async function rpc(method: string, params: unknown): Promise<unknown> {
 	const bridge = config.mcp?.tanstack;
 	if (!bridge) throw new Error("fake opencode: no tanstack bridge");
@@ -79,7 +47,6 @@ async function rpc(method: string, params: unknown): Promise<unknown> {
 		body: JSON.stringify({ jsonrpc: "2.0", id: ++seq, method, params }),
 	});
 	const body = await response.text();
-	// A bridge answers with JSON or with an SSE stream: the content type says.
 	const sse = response.headers
 		.get("content-type")
 		?.includes("text/event-stream");
@@ -111,7 +78,6 @@ async function prompt(sessionID: string, text: string) {
 		sessionID,
 		info: { id: userID, role: "user", sessionID },
 	});
-	// OpenCode echoes the user's text part on the event stream.
 	emit("message.part.updated", {
 		sessionID,
 		part: {
@@ -137,7 +103,6 @@ async function prompt(sessionID: string, text: string) {
 			tool: `tanstack_${call.name}`,
 			callID,
 		};
-		// The first update has no input yet, as OpenCode 1.19 sends it.
 		emit("message.part.updated", {
 			sessionID,
 			part: { ...part, state: { status: "pending", input: {}, raw: "" } },
@@ -214,7 +179,6 @@ async function prompt(sessionID: string, text: string) {
 	emit("message.updated", { sessionID, info });
 	emit("session.status", { sessionID, status: { type: "idle" } });
 	emit("session.idle", { sessionID });
-	// Let the events reach the subscriber first, as they do from OpenCode.
 	await Bun.sleep(20);
 	return { info, parts: [textPart] };
 }
@@ -278,7 +242,5 @@ const server = Bun.serve({
 	},
 });
 
-// OpenCode sends a heartbeat every few seconds; the adapter's teardown
-// waits for the next event.
 setInterval(() => emit("server.heartbeat", {}), 300);
 console.log(`opencode server listening on http://${hostname}:${server.port}`);

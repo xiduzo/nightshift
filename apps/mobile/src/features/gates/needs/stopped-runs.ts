@@ -5,20 +5,12 @@ import { useMemo } from "react";
 import { useSignedIn } from "@/features/access";
 import { useLeftRuns } from "./left-runs";
 
-/** The statuses of a run that ended before its work was done: failed or stopped. */
 const STOPPED = groupStatuses("failed", "stopped");
 
-/** How far back a run that stopped still needs you: the last 24 hours. */
 const STOPPED_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-/** At most this many: older ones wait in Runs. */
 const LIMIT = 20;
 
-/**
- * The runs that stopped in the last day and that you did not leave, the
- * newest end first. An End node that chose to fail the run counts too:
- * the person still decides what to do with it.
- */
 export function stoppedRuns(
 	runs: readonly RunSummary[],
 	left: readonly string[],
@@ -35,20 +27,12 @@ export function stoppedRuns(
 		.sort((a, b) => (b.endedAt ?? b.createdAt) - (a.endedAt ?? a.createdAt));
 }
 
-/**
- * The runs of the Space that failed or stopped in the last day, without
- * the ones you left on this phone. Undefined while they load. The live
- * cache reads the list again when a run ends or starts again. A screen
- * passes `useWhileFocused().subscribed`: hidden, it does not render on a
- * change. The tab bar is no screen: it stays subscribed.
- */
 export function useStoppedRuns(subscribed = true): {
 	runs: RunSummary[] | undefined;
 	error: Error | null;
 	refetch: () => Promise<unknown>;
 } {
 	const { host } = useSignedIn();
-	// Under `runs.list`: the live cache reads it again with every list of runs.
 	const list = useQuery({
 		...host.orpc.runs.list.queryOptions({
 			input: { statuses: [...STOPPED], limit: LIMIT },

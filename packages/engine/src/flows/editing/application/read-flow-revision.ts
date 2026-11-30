@@ -9,7 +9,6 @@ import {
 } from "../domain/revisions";
 import type { Names, SpaceProjects } from "./ports";
 
-/** One revision with its flow, and how it differs from another flow. */
 export type FlowRevisionView = RevisionView<RevisionKind>;
 
 export type ReadFlowRevisionPorts = {
@@ -19,11 +18,6 @@ export type ReadFlowRevisionPorts = {
 	names: Names;
 };
 
-/**
- * One revision of a flow of a project of the Space with its flow, and the
- * diff to it from `against`: another revision, or the flow as it is now.
- * A Member of the Space may, whatever the role (`access.openSpace`).
- */
 export const readFlowRevision =
 	(ports: ReadFlowRevisionPorts) =>
 	async (

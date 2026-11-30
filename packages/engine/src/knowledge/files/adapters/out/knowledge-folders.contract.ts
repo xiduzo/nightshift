@@ -1,18 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { KnowledgeFolders } from "../../application/ports";
 
-/** One adapter of `KnowledgeFolders` to test, and how a test puts a file where a sync would write it. */
 export type KnowledgeFoldersUnderTest = {
 	knowledgeFolders: KnowledgeFolders;
 	put(projectId: string, path: string, text: string): Promise<void>;
 	close(): Promise<void>;
 };
 
-/**
- * What every adapter of `KnowledgeFolders` does.
- * `knowledge-folders.contract.test.ts` runs it on the in-memory adapter and
- * on the real one.
- */
 export function knowledgeFoldersContract(
 	name: string,
 	make: () => Promise<KnowledgeFoldersUnderTest>,

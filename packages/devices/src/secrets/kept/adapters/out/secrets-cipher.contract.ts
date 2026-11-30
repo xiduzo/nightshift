@@ -1,16 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import type { SecretsCipher } from "../../application/ports";
 
-/** One adapter of `SecretsCipher` to test. */
 export type SecretsCipherUnderTest = { secretsCipher: SecretsCipher };
 
-/** A value of these tests. It looks like no real secret. */
 const VALUE = "not-a-real-value";
 
-/**
- * What every adapter of `SecretsCipher` does.
- * `secrets-cipher.contract.test.ts` runs it on the real one.
- */
 export function secretsCipherContract(
 	name: string,
 	make: () => Promise<SecretsCipherUnderTest>,

@@ -19,11 +19,6 @@ import { Linking } from "react-native";
 import { askPermission, usePushPermission } from "./permission";
 import { canGetPushToken } from "./registration";
 
-/**
- * A development build without an EAS project id gets no push token, so
- * turning on notifications registers nothing. Says so, in development
- * builds only: a release build always has the id.
- */
 function NoPushInThisBuild() {
 	if (!__DEV__ || canGetPushToken()) return null;
 	return (
@@ -37,12 +32,6 @@ function NoPushInThisBuild() {
 	);
 }
 
-/**
- * Asks for notifications at a moment the person understands: it says what
- * they get, and the phone asks only when they tap. When notifications are
- * off, it shows the way to the Settings app. Nothing when they are on,
- * except in a development build that cannot get notifications.
- */
 export function PushCard() {
 	const permission = usePushPermission();
 	const [asking, setAsking] = useState(false);
@@ -82,7 +71,6 @@ export function PushCard() {
 		try {
 			await askPermission();
 		} catch {
-			// The phone did not ask: the card stays, the person can tap again.
 		} finally {
 			setAsking(false);
 		}

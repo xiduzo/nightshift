@@ -16,42 +16,28 @@ import type {
 	ValueResult,
 } from "../port/types";
 
-/** One step of a scripted fake session. */
 export type FakeStep =
 	| {
 			type: "text";
-			text: string /** Characters per delta. Default 8. */;
+			text: string;
 			chunkSize?: number;
 	  }
-	/**
-	 * A tool call. When the session's `tools` has one of that name (Night
-	 * Shift's own, bridged), the fake runs it with `input` and its answer is
-	 * the result, as over the real bridge. Else the result is `result`.
-	 */
 	| { type: "tool"; name: string; input?: unknown; result?: string }
-	/**
-	 * The agent's step report: one `report` event. `data` is passed on as is
-	 * (the fake never checks it against a spec, like the real harness).
-	 */
 	| {
 			type: "report";
 			outcome: StepReportOutcome;
 			summary: string;
 			data?: unknown;
 	  }
-	/** What the model thinks: `thinking` events, like `text`. */
 	| { type: "thinking"; text: string; chunkSize?: number }
-	/** One event as it is, for a shape no other step makes (a subagent's). */
 	| { type: "event"; event: AgentEvent }
 	| { type: "wait"; ms: number }
-	/** What the session has used so far: one `usage` event. */
 	| { type: "usage"; usage: AgentUsage };
 
 export type FakeOutcome =
 	| {
 			type: "finished";
 			usage?: AgentUsage;
-			/** The harness stopped at a limit of the input, as Claude Code does at `--max-turns`. */
 			limit?: SessionLimit;
 	  }
 	| {
@@ -64,18 +50,15 @@ export type FakeOutcome =
 export type FakeScript = {
 	steps?: FakeStep[];
 	outcome?: FakeOutcome;
-	/** Pause before each event, in ms. Default 5. */
 	delayMs?: number;
 	model?: string;
 };
 
-/** A script, or a function that picks one per call (0-based call index). */
 export type FakeScriptSource =
 	| FakeScript
 	| ((input: AgentSessionInput, call: number) => FakeScript);
 
 export type FakeHarness = AgentHarness & {
-	/** The inputs of every `run` call, in order. */
 	readonly calls: AgentSessionInput[];
 };
 
@@ -98,7 +81,6 @@ export const defaultFakeScript: Required<FakeScript> = {
 	model: "fake-model",
 };
 
-/** A script that ends with a usage limit, after a little text. */
 export function usageLimitScript(resetAt?: number): FakeScript {
 	return {
 		steps: [{ type: "text", text: "Starting." }],
@@ -111,10 +93,6 @@ export function usageLimitScript(resetAt?: number): FakeScript {
 	};
 }
 
-/**
- * A script that reports its step outcome (any outcome name, for a spec's
- * own outcomes), with `data` when given, then finishes.
- */
 export function reportingScript(
 	outcome: StepReportOutcome,
 	summary = `Fake report: ${outcome}`,
@@ -130,12 +108,10 @@ export function reportingScript(
 				...(data !== undefined ? { data } : {}),
 			},
 		],
-		// A harness reports what it used, as the default script does.
 		outcome: defaultFakeScript.outcome,
 	};
 }
 
-/** A script that ends with a harness failure. */
 export function failingScript(message = "Fake harness failure"): FakeScript {
 	return {
 		steps: [{ type: "text", text: "Starting." }],
@@ -143,7 +119,6 @@ export function failingScript(message = "Fake harness failure"): FakeScript {
 	};
 }
 
-/** Resolves after `ms`, or as soon as the signal aborts. Never rejects. */
 function pause(ms: number, signal: AbortSignal): Promise<void> {
 	return new Promise((resolve) => {
 		if (signal.aborted) return resolve();
@@ -165,11 +140,6 @@ function chunksOf(text: string, size: number): string[] {
 	return parts;
 }
 
-/**
- * A deterministic in-memory harness for engine tests and development. It
- * emits the scripted events with small pauses, honors the abort signal, and
- * reuses `resumeSessionId` on resume.
- */
 export function fakeHarness(script: FakeScriptSource = {}): FakeHarness {
 	const calls: AgentSessionInput[] = [];
 	let sessions = 0;
@@ -190,7 +160,6 @@ export function fakeHarness(script: FakeScriptSource = {}): FakeHarness {
 
 		const bridged = (name: string) =>
 			input.tools?.find((tool) => tool.name === name)?.execute;
-		/** The answer of a bridged tool, as the bridge hands it to the agent. */
 		const answer = async (
 			execute: (args: unknown) => unknown,
 			args: unknown,
@@ -301,36 +270,20 @@ export function fakeHarness(script: FakeScriptSource = {}): FakeHarness {
 	return { name: "claude-code", ...harnessFacts("claude-code"), calls, run };
 }
 
-/**
- * One scripted decision: a label (with optional notes and cost), or a whole
- * DecisionResult, for example an error.
- */
 export type FakeDecision =
 	| { label: string; notes?: string; costUsd?: number | null }
 	| DecisionResult;
 
-/** One scripted value: the data (with optional cost), or a whole ValueResult. */
 export type FakeValue =
 	| { data: unknown; costUsd?: number | null }
 	| ValueResult;
 
 export type FakeDecider = Decider & {
-	/** The inputs of every `decide` call, in order. */
 	readonly calls: DecisionInput[];
-	/** The inputs of every `value` call, in order. */
 	readonly valueCalls: ValueInput[];
 	value(input: ValueInput): Promise<ValueResult>;
 };
 
-/**
- * A deterministic decider for engine tests. It returns the scripted results
- * in order, one per call, after `delayMs`. An abort during the pause returns
- * an `aborted` error. Like the real decider, it refuses a scripted label that
- * is not one of the input's labels, and it errors once the script runs out.
- * `options.values` scripts `value` calls the same way (the data is passed on
- * as is: the engine checks it against the schema, as with the real decider).
- * `options.addresses` says which addresses do not answer.
- */
 export function fakeDecider(
 	script:
 		| FakeDecision[]
@@ -338,10 +291,6 @@ export function fakeDecider(
 	options: {
 		delayMs?: number;
 		values?: FakeValue[] | ((input: ValueInput, call: number) => FakeValue);
-		/**
-		 * What `checkAddress` answers for a base URL: why the server there
-		 * does not answer. Unlisted: it answers.
-		 */
 		addresses?: Record<string, string>;
 	} = {},
 ): FakeDecider {

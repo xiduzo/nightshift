@@ -1,8 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { notifier } from "../test-support";
 
-/** The use case pruneDeliveries, over a database in memory. */
-
 const DAY = 24 * 60 * 60_000;
 const START = 400 * DAY;
 
@@ -29,7 +27,6 @@ describe("pruneDeliveries", () => {
 			"newer",
 		]);
 
-		// Within the hour: no prune, though "newer" is old enough by then.
 		await n.ports.deliveries.claim(
 			{ ...run("old-again"), personId: "bob" },
 			{ status: "sent" },

@@ -1,18 +1,11 @@
 import type { Sessions } from "../../application/ports";
 
-/**
- * The in-memory adapter of the port that another package fills
- * (`Sessions`, `@filledBy auth`). Test code: production code never imports
- * this file.
- */
+/** @filledBy auth`) */
 
-/** The sessions of a test: each live until its end (ms). */
 export function inMemorySessions() {
 	const ends = new Map<string, { personId: string; endsAt: number }>();
 	const sessions = {
-		/** Every session that was ended, as `personId:sessionId`, in order. */
 		ended: [] as string[],
-		/** A session of the Person, live until `endsAt`. */
 		add(sessionId: string, personId: string, endsAt: number) {
 			ends.set(sessionId, { personId, endsAt });
 		},

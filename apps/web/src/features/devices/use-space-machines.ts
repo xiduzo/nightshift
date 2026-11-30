@@ -5,7 +5,6 @@ import { type SpaceMachines, spaceMachines } from "./machines";
 import { deviceQueries } from "./queries";
 import { spaceView } from "./space-view";
 
-/** The computers of the active Space, with whether each is online now. Null while it loads. */
 export function useSpaceMachines(): SpaceMachines | null {
 	const overview = useQuery(deviceQueries.overviewLive());
 	const devices = useQuery(deviceQueries.spaceLive());

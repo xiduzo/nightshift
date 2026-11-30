@@ -23,22 +23,14 @@ import {
 } from "../../testing/test-support";
 import { createEngine } from "../../wire";
 
-/**
- * What runs leave in the clone, through the engine: the scheduled cleanup a
- * day after a run ends, the work it keeps out of sight for 30 days
- * (`KEPT_WORK_DAYS`), and the copy a rerun or a resume makes again.
- */
-
 const DAY_MS = 24 * 60 * 60_000;
 const GIT =
 	"git -c user.name=t -c user.email=t@nightshift.invalid -c commit.gpgsign=false";
-/** A commit of its own in each run (the folder makes the content differ), and one more on each visit of the step. */
 const COMMIT = `pwd >> work.txt && git add work.txt && ${GIT} commit -q -m work`;
 
 let sandbox: Sandbox;
 let origin: string;
 let daemons: AbortController[];
-/** How far the database's clock is ahead of the process's (`databaseClockAhead`). */
 let skew: number;
 
 beforeEach(async () => {
@@ -79,17 +71,11 @@ function startDaemon(
 	).space(sandbox.spaceId, NIGHT_SHIFT);
 }
 
-/**
- * Stops every daemon, then starts one `days` later whose first sweep comes
- * once it is ready. "Later" counts from the database's clock: it stamped
- * when each run ended.
- */
 async function sweptLater(
 	days: number,
 	settings = defaultRunSettings(),
 ): Promise<SpaceEngine> {
 	for (const daemon of daemons) daemon.abort();
-	// The test waits for the sweep's end, not for a time: git is slow on a busy computer.
 	const swept = Promise.withResolvers<void>();
 	const later = startDaemon(
 		{
@@ -122,7 +108,6 @@ function commandFlow(command: string): Flow {
 	};
 }
 
-/** Waits until the run is no longer running. */
 async function ended(engine: SpaceEngine, runId: string) {
 	return waitFor(
 		async () => {
@@ -133,7 +118,6 @@ async function ended(engine: SpaceEngine, runId: string) {
 	);
 }
 
-/** Starts a quick run of one command and waits for its end. */
 async function runCommand(
 	engine: SpaceEngine,
 	projectId: string,
@@ -154,7 +138,6 @@ async function removals() {
 	return rows.map(parseEventRow) as WorktreeRemoval[];
 }
 
-/** The refs the cleanup kept, sorted. */
 async function keptRefs(): Promise<string[]> {
 	const out = await mustGit(sandbox.repoPath, [
 		"for-each-ref",
@@ -174,7 +157,6 @@ async function localRunBranches(): Promise<string[]> {
 	return out.split("\n").filter(Boolean);
 }
 
-/** The commits of the run's branch past `main`. */
 async function workCommits(branch: string): Promise<number> {
 	return Number(
 		await mustGit(sandbox.repoPath, ["rev-list", "--count", `main..${branch}`]),
@@ -223,14 +205,12 @@ describe("the scheduled cleanup", () => {
 				`refs/nightshift/kept/${short(unsaved.id)}/copy`,
 			]),
 		).toBe(unsavedTip);
-		// The change that was not committed is in the kept copy.
 		expect(
 			await mustGit(sandbox.repoPath, [
 				"show",
 				`refs/nightshift/kept/${short(dirty.id)}/copy:loose.txt`,
 			]),
 		).toBe("x");
-		// The branches on origin stay.
 		expect(
 			await mustGit(origin, ["branch", "--list", "nightshift/*"]),
 		).toContain(pushed.branch);
@@ -372,7 +352,6 @@ describe("a run whose copy went", () => {
 		const again = await ended(later, run.id);
 		expect(again.status).toBe("finished");
 		expect(existsSync(run.worktreePath)).toBe(true);
-		// The first visit's commit came back, and the rerun added one.
 		expect(await workCommits(run.branch)).toBe(2);
 		expect(await keptRefs()).toEqual([]);
 		expect(JSON.stringify(again)).toContain(

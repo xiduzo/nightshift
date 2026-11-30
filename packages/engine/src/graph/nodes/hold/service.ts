@@ -28,30 +28,6 @@ import {
 	type StepHandle,
 } from "../../step";
 
-/**
- * The Service node (ADR 9): it starts a process on the step's Device, in
- * the run's worktree, and leaves it running while later steps work. The
- * engine's service keeper (`ctx.services`) starts it and tries its probe
- * until it is ready.
- *
- * - The commands are rendered once, when the step starts, with one set of
- *   environment variables (`renderService`). The log keeps them
- *   (`ServiceStarted.spec`): a resume starts the service again with them,
- *   and a stop after a restart runs the same `stop`.
- * - `ServiceStarted` goes in the log as soon as the process runs, before
- *   the probe: the engine stops the service whatever happens next.
- * - `ready`: the probe said so. `data` is what the ready command wrote to
- *   `$NS_OUTPUT`, `log_tail` the end of the service's log. Later steps
- *   read `log_tail` as the log is when they start
- *   (`withServiceTails`).
- * - `failed`: the service ended or was not ready in time. The keeper
- *   stopped it, and `ServiceStopped` says so.
- * - A stop of the run while it waits for ready stops the service too.
- *
- * Every visit is new (`RESUME_RULES.fresh`): a resume does not assume the
- * old process lives. The engine stops the service when the run leaves its
- * scope (`route.ts`) and on every end of the run (`RunHolds`).
- */
 export function serviceStepNode(
 	node: ServiceNode,
 	ctx: StepContext,
@@ -63,13 +39,11 @@ export function serviceStepNode(
 		});
 }
 
-/** The Service kind: it works in the worktree; `ready` is its chosen end; its probe has its own time. */
 export const SERVICE: NodeKind<ServiceNode> = {
 	...PLAIN_KIND,
 	type: "service",
 	make: serviceStepNode,
 	works: () => "worktree",
-	// A wait node: the step sleeps while its Device is offline.
 	aux: () => [{ kind: "wait" }],
 	resumeRules: () => RESUME_RULES.fresh,
 	endSentence: (node, outcome) =>
@@ -77,11 +51,6 @@ export const SERVICE: NodeKind<ServiceNode> = {
 	timeBudget: () => ({ timeoutMinutes: undefined, idleMinutes: undefined }),
 };
 
-/**
- * The node's service as its templates render now. The three commands get
- * one set of environment variables, so a value has one name in all of
- * them.
- */
 export function renderService(
 	node: ServiceNode,
 	tctx: TemplateContext,
@@ -106,7 +75,6 @@ export function renderService(
 	};
 }
 
-/** Between the commands while they render as one text: no template spans it. */
 const SEPARATOR = "\u0000";
 
 async function bringUp(
@@ -191,11 +159,6 @@ async function bringUp(
 	return { kind: "end", outcome: "failed", outputs, error: result.reason };
 }
 
-/**
- * The Section the service lives for, with every node in it, as the run's
- * flow has it. Undefined for the whole run, and for a Section the flow no
- * longer has (the validator refuses such a flow).
- */
 function sectionOf(flow: Flow, node: ServiceNode): HoldSection | undefined {
 	const id = serviceSection(node);
 	if (id === null) return undefined;

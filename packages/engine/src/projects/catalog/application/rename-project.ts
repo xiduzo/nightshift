@@ -13,7 +13,6 @@ import {
 	type ThisDevice,
 } from "../../keep";
 
-/** What a role must allow for this request. */
 const ADD_PROJECTS: Permissions = { project: ["add"] };
 
 export type RenameProjectPorts = {
@@ -24,17 +23,12 @@ export type RenameProjectPorts = {
 	thisDevice: ThisDevice;
 };
 
-/** The project, and its new name. */
 export type RenameProject = {
 	spaceId: string;
 	projectId: string;
 	name: string;
 };
 
-/**
- * Gives the project a new name for every Member of the Space, in its Space
- * document and its row. It needs no Clone here. Refuses a Person who may not act (`access.openSpace`).
- */
 export const renameProject =
 	(ports: RenameProjectPorts) =>
 	async (actor: Actor, request: RenameProject): Promise<Project> => {

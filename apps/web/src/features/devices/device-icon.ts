@@ -5,10 +5,6 @@ import {
 	ServerIcon,
 } from "lucide-react";
 
-/**
- * The icon of a computer: a server for a Host or a Linux computer, a laptop
- * for a Mac or a Windows computer, else a monitor.
- */
 export function deviceIcon(
 	computer: { platform: string; host: { enabled: boolean } } | null,
 ): LucideIcon {

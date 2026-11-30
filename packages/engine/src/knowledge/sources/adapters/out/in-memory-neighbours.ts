@@ -8,28 +8,13 @@ import type { SourcesSpace } from "../../application/ports";
 import type { SourceRun } from "../../domain/syncs";
 import { inMemoryWait } from "./in-memory-wait";
 
-/**
- * The in-memory adapters of the ports that another slice or package
- * fills (`@filledBy` in `application/ports.ts`), and
- * `inMemorySourcesPorts`, which gives a use-case test every port of
- * the slice at once. Test code: production code never imports this file.
- */
-
-/** One Space in memory, as one person sees it: its flows, schedules, runs and Devices. */
 export type InMemorySourcesSpace = SourcesSpace & {
-	/** The flows of each project, by name. Null: a flow that is not valid. */
 	flows: SourcesSpace["flows"] & { saved: Map<string, Flow | null> };
-	/** The schedules of the project, as its file holds them. */
 	schedules: Schedule[];
-	/** The latest runs of the project, newest first. */
 	runs: SourceRun[];
-	/** The Devices the Host knows. */
 	devices: { deviceId: string; name: string }[];
-	/** Each call, in order, by its name. */
 	calls: string[];
-	/** From now on `listSchedules` refuses: the project has no copy here. */
 	noCopyHere(): void;
-	/** From now on `listDevices` never answers. */
 	devicesHang(): void;
 };
 
@@ -99,11 +84,6 @@ export function inMemorySourcesSpace(): InMemorySourcesSpace {
 	return twin;
 }
 
-/**
- * Every port of knowledge/sources in memory at once, over the real sync,
- * files and page readers: where each use-case test starts. No secret of a
- * page reader is here.
- */
 export function inMemorySourcesPorts(sync = inMemorySync()) {
 	let clock = 1_000_000;
 	return {
@@ -116,7 +96,6 @@ export function inMemorySourcesPorts(sync = inMemorySync()) {
 		wait: inMemoryWait(),
 		device: { id: "device-here", name: "This Mac" },
 		now: () => clock,
-		/** Sets the clock of `now`. */
 		setNow(at: number) {
 			clock = at;
 		},

@@ -11,7 +11,6 @@ import {
 export type ModelTier = AgentTier | DecisionTier | ValueTier | CallTier;
 export type Tier = ModelTier | PersonTier;
 
-/** The node's first tier from what it runs on now: its profile, or its own model. */
 function firstTier(node: CascadeNode): ModelTier {
 	switch (node.type) {
 		case "agent":
@@ -34,7 +33,6 @@ function firstTier(node: CascadeNode): ModelTier {
 	}
 }
 
-/** The node with a cascade of two tiers, both on what it runs on now: you change the second. */
 export function withCascade<N extends CascadeNode>(node: N): N {
 	const tier = firstTier(node);
 	const {
@@ -53,7 +51,6 @@ export function withCascade<N extends CascadeNode>(node: N): N {
 	return { ...plain, cascade: [tier, { ...tier }] } as unknown as N;
 }
 
-/** The node without its cascade, back on its first tier's profile or model. */
 export function withoutCascade<N extends CascadeNode>(node: N): N {
 	const { cascade, check: _check, ...rest } = node as N & { check?: string };
 	const first = (cascade ?? []).find((tier) => !isPersonTier(tier)) as
@@ -72,7 +69,6 @@ export function withoutCascade<N extends CascadeNode>(node: N): N {
 	return { ...rest, ...back } as N;
 }
 
-/** The tiers of the node, changed by `change`. */
 export function withTiers<N extends CascadeNode>(
 	node: N,
 	change: (tiers: Tier[]) => Tier[],

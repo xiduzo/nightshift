@@ -5,11 +5,6 @@ import { toast } from "sonner";
 import type { NotificationSettings } from "@/shared/api";
 import { notificationMutations, notificationQueries } from "../queries";
 
-/**
- * Saves a change of your notification settings at once. The page shows
- * the change before the answer comes, and goes back with a toast when it
- * is not saved.
- */
 export function useSaveSettings() {
 	const queryClient = useQueryClient();
 	const queryKey = notificationQueries.settings().queryKey;

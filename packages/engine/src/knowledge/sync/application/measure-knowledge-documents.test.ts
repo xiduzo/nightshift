@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { syncPorts } from "../test-support";
 import { measureKnowledgeDocuments } from "./measure-knowledge-documents";
 
-/** The use case measureKnowledgeDocuments, over a database in memory. */
-
 describe("measureKnowledgeDocuments", () => {
 	test("notes the size of each knowledge document", async () => {
 		const ports = await syncPorts();

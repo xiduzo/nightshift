@@ -15,17 +15,9 @@ import { readKnowledgeUse } from "./application/read-knowledge-use";
 import { readQuestionSet } from "./application/read-question-set";
 import type { KnowledgeUseReport } from "./domain/use";
 
-/**
- * The wiring of knowledge/review: the one place that builds its real adapters
- * and binds each use case to its ports.
- */
-
-/** What the knowledge gives knowledge/review: the ports another part fills, and what the real adapters stand on. */
 export type ReviewDeps = {
 	access: Pick<Access, "openSpace">;
-	/** The event log: the searches and reads of agents. */
 	db: Database;
-	/** The knowledge folders on this computer (`files`). */
 	folders: {
 		folder(projectId: string): string;
 		ensure(projectId: string): Promise<string>;
@@ -34,23 +26,15 @@ export type ReviewDeps = {
 	files: Pick<KnowledgeReader, "files">;
 	sources: Pick<Sources, "sourcesIn">;
 	learnings: Pick<Learnings, "ofProjects">;
-	/** The clock. Default `now`. */
 	now?: () => number;
 };
 
-/** The review of the projects on this computer, bound to its ports. */
 export type KnowledgeReview = {
-	/** What waits for a person on the Knowledge page (`listReviewTasks`). */
 	review: ReturnType<typeof listReviewTasks>;
-	/** The questions agents asked, with the question set (`listQuestions`). */
 	questions: ReturnType<typeof listQuestions>;
-	/** Marks the files that answer a question (`markQuestion`). Returns the set. */
 	markQuestion: ReturnType<typeof markQuestion>;
-	/** How agents used each file (`readKnowledgeUse`). */
 	use(projectId: string): Promise<KnowledgeUseReport>;
-	/** The questions agents asked, newest first, at most 50 (`listAskedQuestions`). */
 	asked: ReturnType<typeof listAskedQuestions>;
-	/** The question set as the Space has it (`readQuestionSet`). */
 	questionSet: ReturnType<typeof readQuestionSet>;
 };
 

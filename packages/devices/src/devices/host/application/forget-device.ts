@@ -9,10 +9,6 @@ export type ForgetDevicePorts = {
 
 export type ForgetDevice = { personId: string; deviceId: string };
 
-/**
- * The Person's own Device, whose access is gone: it leaves the list
- * for good, with its Clones. To use it again, pair it again.
- */
 export const forgetDevice =
 	(ports: ForgetDevicePorts) =>
 	async (request: ForgetDevice): Promise<void> => {

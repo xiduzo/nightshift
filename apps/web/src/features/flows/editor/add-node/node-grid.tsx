@@ -26,14 +26,6 @@ import {
 import { dragEntry } from "./drag";
 import type { NodeAdder } from "./use-node-adder";
 
-/**
- * The node grid, inside the dock's popover: a search, then every node and
- * kit as a tile, one group per family, the kits after the nodes. Enter
- * picks the first match. A Value preset shows its form in place of the
- * tiles. Click a tile to add it, or drag it onto the canvas. In a project
- * without a folder, a kit or flow that needs one shows, but cannot be
- * picked.
- */
 export function NodeGrid({
 	adder,
 	search,
@@ -41,10 +33,8 @@ export function NodeGrid({
 	onDragging,
 }: {
 	adder: NodeAdder;
-	/** The search field, which takes the focus as the grid opens. */
 	search: RefObject<HTMLInputElement | null>;
 	onDragChange: (entry: CatalogEntry | null) => void;
-	/** A drag from the grid starts (true) or ends (false). */
 	onDragging: (dragging: boolean) => void;
 }) {
 	const [query, setQuery] = useState("");
@@ -77,7 +67,6 @@ export function NodeGrid({
 			key={entry.key}
 			entry={entry}
 			off={offHere(entry, folder)}
-			// A node that takes a value reads the selected node.
 			reads={
 				entry.takes === "value" && entry.add.kind === "node" ? reads : null
 			}
@@ -87,12 +76,10 @@ export function NodeGrid({
 				entry,
 				(dragged) => {
 					onDragChange(dragged);
-					// Hidden a moment later: hiding the source at once ends the drag.
 					if (dragged) setTimeout(() => onDragging(true), 0);
 				},
 				(dropped) => {
 					onDragging(false);
-					// A dropped preset keeps the grid open on its form.
 					if (dropped && entry.add.kind !== "preset") adder.close();
 				},
 			)}
@@ -157,11 +144,6 @@ export function NodeGrid({
 	);
 }
 
-/**
- * One node, preset, kit or flow: its icon on a tile in its family's tint,
- * and its name. The tooltip says what it does, what it reads, or why it
- * cannot be picked here. A flow of another project names its project.
- */
 function GridTile({
 	entry,
 	off,
@@ -173,7 +155,6 @@ function GridTile({
 	entry: CatalogEntry;
 	off: boolean;
 	reads: string | null;
-	/** Enter picks it. */
 	marked: boolean;
 	onPick: () => void;
 	drag: ReturnType<typeof dragEntry>;

@@ -26,7 +26,6 @@ import { formatCost, formatDuration, formatRelative } from "@/shared/format";
 type Comparison = FlowChanges["days"];
 type Trends = Comparison["trends"];
 
-/** One row of the table: a number of each column, and how it moved. */
 type Row = {
 	label: string;
 	value: (measure: ChangeMeasure) => number | null;
@@ -68,7 +67,6 @@ const ROWS: Row[] = [
 	},
 ];
 
-/** What came out: pull requests merged, and runs found useful. */
 function results(measure: ChangeMeasure): string {
 	const parts = [
 		measure.merged + measure.closed > 0
@@ -96,7 +94,6 @@ function Verdict({ comparison }: { comparison: Comparison }) {
 	);
 }
 
-/** An arrow when a number moved by 10% or more: green when better, red when worse. */
 function TrendArrow({
 	trend,
 	after,
@@ -119,7 +116,6 @@ function TrendArrow({
 	);
 }
 
-/** One comparison of the table: two columns under one heading. */
 type Pair = {
 	key: string;
 	heading: ReactNode;
@@ -128,7 +124,6 @@ type Pair = {
 	comparison: Comparison | null;
 };
 
-/** The table of one or more comparisons. The newer value of each pair carries the arrow. */
 function ComparisonTable({ pairs }: { pairs: Pair[] }) {
 	return (
 		<Table>
@@ -205,10 +200,6 @@ function ComparisonTable({ pairs }: { pairs: Pair[] }) {
 	);
 }
 
-/**
- * One table, two comparisons: the runs before and since your last change,
- * then the days before the range and the range.
- */
 export function BeforeAfter({
 	changes,
 	now,
@@ -251,15 +242,8 @@ export function BeforeAfter({
 	);
 }
 
-/** The most kept notes the table compares: the newest. */
 const MAX_NOTES = 2;
 
-/**
- * The same table for the kept notes that reached the flow in these days:
- * the runs since the first run that got a note against the 10 runs before
- * it. A note gets no verdict: a Badge says when there are too few runs, or
- * when you also changed the flow in that time.
- */
 export function NotesBeforeAfter({
 	changes,
 	now,

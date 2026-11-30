@@ -11,8 +11,6 @@ import {
 	syncKnowledgeDocuments as syncDocuments,
 } from "../../testing/knowledge-devices";
 
-/** The Learnings module, over a Device's folder, document and archive. */
-
 afterEach(removeKnowledgeDevices);
 
 describe("keepReported", () => {
@@ -267,7 +265,6 @@ describe("one note at a time", () => {
 			"Three.",
 		]);
 		expect(await a.learnings.count({ projectId: "p1" })).toBe(2);
-		// The reconcile at the end put it in the Space, and the screens heard.
 		expect(a.told).toEqual([[a.sandbox.spaceId, "p1"]]);
 	});
 
@@ -302,7 +299,6 @@ describe("one note at a time", () => {
 			),
 		).toBe(true);
 		expect(accepted).not.toContain("Two.");
-		// No note left: the proposed file goes.
 		expect(await a.has(file)).toBe(false);
 		expect(await a.learnings.waiting({ projectId: "p1" })).toEqual([]);
 	});

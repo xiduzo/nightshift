@@ -1,5 +1,3 @@
-/** Spaces: switching and creating a Space (in every tab of the browser), its Members, roles and invitations. */
-
 export { InvitePage } from "./invite-page";
 export { MembersPage } from "./members-page";
 export { spaceQueries } from "./queries";

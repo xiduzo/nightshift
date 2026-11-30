@@ -24,12 +24,6 @@ import { otherSpace } from "../testing/test-support";
 import type { UsageMoment } from "../usage";
 import type { KnowledgeMeaning } from "./search";
 
-/**
- * A project's knowledge on a Device, through the one door the daemon hands
- * out: what a step gets, the order of the reconciles around it, and what
- * the API and the terminal ask of it.
- */
-
 const sandboxes: Sandbox[] = [];
 const closes: (() => void)[] = [];
 afterEach(async () => {
@@ -37,7 +31,6 @@ afterEach(async () => {
 	await Promise.all(sandboxes.splice(0).map((s) => s.cleanup()));
 });
 
-/** A Host's archive in memory: content by hash, and the Spaces it came in. */
 function memoryHost(): ArchiveHost & { spaces: Set<string> } {
 	const kept = new Map<string, Uint8Array>();
 	const spaces = new Set<string>();
@@ -57,7 +50,6 @@ function memoryHost(): ArchiveHost & { spaces: Set<string> } {
 	};
 }
 
-/** A Device with project p1, connected to `host`. */
 async function device(
 	host: ArchiveHost,
 	options: Pick<
@@ -148,7 +140,6 @@ describe("the page reader (ADR 39)", () => {
 			}),
 		).rejects.toThrow();
 
-		// A Command step gets the reader on this computer, with the step's own token.
 		const asked: string[] = [];
 		const step = await a.knowledge.forCommand("p1", {
 			secret: async (name) => {
@@ -167,7 +158,6 @@ describe("the page reader (ADR 39)", () => {
 		});
 		expect(ended.status).toBe(410);
 
-		// Back to Night Shift's own: the document holds no value for it.
 		await a.knowledge.setReader(NIGHT_SHIFT, {
 			spaceId: "space-1",
 			projectId: "p1",
@@ -182,8 +172,6 @@ describe("the page reader (ADR 39)", () => {
 });
 
 describe("a step's knowledge", () => {
-	// `bun --hot` makes a new Knowledge beside a step that goes on: the daemon
-	// keeps one `KnowledgeFolderLocks` across the reload.
 	test("a Knowledge made beside a running step leaves its folder alone", async () => {
 		const a = await device(memoryHost());
 		const step = await a.knowledge.forCommand("p1");
@@ -212,15 +200,11 @@ describe("a step's knowledge", () => {
 		const sync = await a.knowledge.forCommand("p1");
 		expect(sync.env).toEqual({
 			NS_KNOWLEDGE: a.dir,
-			// The project's page reader for the step (ADR 39).
 			NS_READER_URL: expect.stringMatching(/^http:\/\/127\.0\.0\.1:/),
 			NS_READER_TOKEN: expect.any(String),
 		});
-		// The reconcile before the step published what was there.
 		expect(await a.paths()).toEqual(["wiki/Home.md"]);
 
-		// The sync writes: half a file, as `jq > page.md` leaves it, and a
-		// staging file.
 		await a.put("wiki/Page.md", "# Pa");
 		await a.put("wiki/Next.md.part", "# Ne");
 		const listing = await a.knowledge.listing("p1");
@@ -228,8 +212,6 @@ describe("a step's knowledge", () => {
 		await Bun.sleep(20);
 		expect(await a.paths()).toEqual(["wiki/Home.md"]);
 
-		// An agent of another run shares the folder: the first to end does
-		// not reconcile, the last one does.
 		const agent = await a.knowledge.forSession({
 			knowledge: { projectId: "p1" },
 		});
@@ -237,7 +219,6 @@ describe("a step's knowledge", () => {
 		expect(await a.paths()).toEqual(["wiki/Home.md"]);
 		await a.put("wiki/Page.md", "# Page\n");
 		await agent.done();
-		// A second `done` changes nothing.
 		await agent.done();
 		expect(await a.paths()).toEqual(["wiki/Home.md", "wiki/Page.md"]);
 	});
@@ -271,7 +252,6 @@ describe("a step's knowledge", () => {
 		await a.put("wiki/Home.md", "# Home\n\nThe wiki.\n");
 		await a.put("learnings/proposed/run-1.md", "- Use bun.\n");
 		await a.knowledge.listing("p1");
-		// B's document has A's entries, as a Link brings them; its folder does not.
 		applyUpdate(
 			(await b.persisted("p1")).doc,
 			encodeStateAsUpdate((await a.persisted("p1")).doc),
@@ -288,8 +268,6 @@ describe("a step's knowledge", () => {
 		);
 		const call = async (path: string) =>
 			String(await read?.execute?.({ path }));
-		// The reconciles of the step wrote Home.md into B's folder: without
-		// it, the read goes by hash.
 		await rm(join(b.dir, "wiki"), { recursive: true, force: true });
 		expect(await call("wiki/Home.md")).toBe(
 			"wiki/Home.md: Home\n\n# Home\n\nThe wiki.\n",
@@ -393,7 +371,6 @@ describe("a Host of an older version", () => {
 	});
 });
 
-/** Every file under `dir`, by its path from there, sorted. */
 async function filesUnder(dir: string): Promise<string[]> {
 	const entries = await readdir(dir, { recursive: true, withFileTypes: true });
 	return entries
@@ -403,7 +380,6 @@ async function filesUnder(dir: string): Promise<string[]> {
 }
 
 describe("a node that lists folders of the knowledge", () => {
-	/** A Device whose knowledge has the folders of the lab, and some that look like them. */
 	async function lab() {
 		const a = await device(memoryHost());
 		await a.put(
@@ -432,13 +408,11 @@ describe("a node that lists folders of the knowledge", () => {
 		);
 		const view = session.contribution.env?.NS_KNOWLEDGE as string;
 		expect(view).toBeString();
-		// Outside the knowledge folders, where no reconcile looks.
 		expect(view.startsWith(join(a.sandbox.dataDir, "knowledge"))).toBe(false);
 		expect(session.contribution.addDirs).toEqual([view]);
 		expect(session.contribution.instructions).toContain(view);
 		expect(session.contribution.instructions).not.toContain(a.dir);
 		expect(JSON.stringify(session.contribution)).not.toContain(a.dir);
-		// The learnings stay on: proposals go to the real folder.
 		expect(session.contribution.report).toEqual({ learnings: true });
 		expect(await filesUnder(view)).toEqual([
 			"INDEX.md",
@@ -523,7 +497,6 @@ describe("a node that lists folders of the knowledge", () => {
 			{ runId: "run-1", stepId: "s1" },
 		);
 		const view = session.contribution.env?.NS_KNOWLEDGE as string;
-		// The agent writes in its copy.
 		await writeFile(join(view, "books/graham.md"), "# Changed\n");
 		await writeFile(join(view, "books/new.md"), "# New\n");
 		await session.done();
@@ -561,12 +534,10 @@ describe("a node that lists folders of the knowledge", () => {
 	});
 });
 
-/** An agent's events: one report with these learnings. */
 async function* reporting(learnings: string[]): AsyncGenerator<AgentEvent> {
 	yield { type: "report", outcome: "pass", summary: "Done.", learnings };
 }
 
-/** Brings two Devices' knowledge documents in step, as their Links to the Host do. */
 async function exchange(
 	a: Awaited<ReturnType<typeof device>>,
 	b: Awaited<ReturnType<typeof device>>,
@@ -588,7 +559,6 @@ describe("the learnings of a run", () => {
 		await a.knowledge.listing("p1");
 		await exchange(a, b);
 
-		// One run, two branches: a step on each Device, at the same time.
 		const step = (stepId: string) => ({
 			runId: "run-1",
 			stepId,
@@ -644,7 +614,6 @@ describe("the learnings of a run", () => {
 		}
 		await exchange(a, b);
 
-		// B has no folder copy of them yet: the document and the Host's archive list them.
 		const waiting = await b.knowledge.learnings({ projectIds: ["p1"] });
 		expect(
 			waiting.map((w) => [w.id, w.runId, w.stepId, w.notes]).sort(),
@@ -690,7 +659,6 @@ describe("the learnings of a run", () => {
 		).rejects.toThrow("This learning no longer waits.");
 		expect(await b.knowledge.learnings({ projectIds: ["p1"] })).toEqual([]);
 
-		// A gets the change as a Link brings it: the kept notes are what agents read.
 		await exchange(a, b);
 		expect(await a.knowledge.learnings({ projectIds: ["p1"] })).toEqual([]);
 		await a.knowledge.listing("p1");
@@ -706,7 +674,6 @@ describe("the learnings of a run", () => {
 	});
 });
 
-/** The notes of every proposal in a knowledge folder, sorted. */
 async function readProposals(dir: string): Promise<string[]> {
 	const folder = join(dir, "learnings", "proposed");
 	const names = await readdir(folder).catch(() => [] as string[]);
@@ -726,7 +693,6 @@ describe("a project that moves to another Space", () => {
 		await a.put("notes.md", "Notes\n");
 		await a.knowledge.listing("p1");
 		const team = await otherSpace(a.sandbox.db, "Team");
-		// The move's batch re-ids the project's rows: p1 is p9 in the Team.
 		await a.sandbox.db
 			.update(project)
 			.set({ id: "p9", spaceId: team })
@@ -750,9 +716,7 @@ describe("a project that moves to another Space", () => {
 		expect([...(await a.documents.open("p9")).entries().keys()].sort()).toEqual(
 			["notes.md", "wiki/Home.md"],
 		);
-		// The old document is gone: an empty one opens in its place.
 		expect((await a.documents.open("p1")).entries().size).toBe(0);
-		// The content went to the Team's Host.
 		expect(host.spaces.has(team)).toBe(true);
 		expect(
 			(await a.knowledge.search("p9", "lighthouse")).map((hit) => hit.path),
@@ -842,7 +806,6 @@ describe("the question set", () => {
 			await a.knowledge.read("p1", "evals/questions.json", { maxBytes: 1024 }),
 		).toBeNull();
 
-		// B gets the set as a Link brings the document.
 		applyUpdate(
 			(await b.persisted("p1")).doc,
 			encodeStateAsUpdate((await a.persisted("p1")).doc),
@@ -852,7 +815,6 @@ describe("the question set", () => {
 				(q) => q.query,
 			),
 		).toEqual(["How do we  deploy?"]);
-		// The same words, written another way, are the same question: no files takes it out.
 		expect(
 			await b.knowledge.markQuestion(NIGHT_SHIFT, {
 				spaceId: "space-1",
@@ -882,7 +844,6 @@ describe("the question set", () => {
 			by: "ann",
 		});
 		const marked = await a.knowledge.questions({ projectId: "p1", limit: 1 });
-		// The same words, written another way, are the same question.
 		expect(marked.asked[0]?.answers).toEqual(["wiki/deploy.md"]);
 		expect(marked.set).toHaveLength(1);
 	});
@@ -971,7 +932,6 @@ describe("what an agent in a terminal asks", () => {
 		closes.push(built.close);
 		await mkdir(join(built.folder("p1"), "wiki"), { recursive: true });
 		await writeFile(join(built.folder("p1"), "wiki/deploy.md"), "# Deploy\n");
-		// A project no row names: its event has no Space, so its write fails.
 		const warn = spyOn(console, "warn").mockImplementation(() => {});
 		try {
 			await sandbox.db.delete(project).where(eq(project.id, "p1"));
@@ -1013,7 +973,6 @@ describe("the learnings that wait", () => {
 });
 
 describe("what waits changes, and the open screens hear", () => {
-	/** A Device whose screens hear each change: `told`, by Space and project. */
 	async function listening(host: ArchiveHost) {
 		const told: [string, string][] = [];
 		const built = await device(host, {
@@ -1027,7 +986,6 @@ describe("what waits changes, and the open screens hear", () => {
 		return { ...built, told, heard };
 	}
 
-	/** An Agent step of run-1 that proposes these notes, and ends. */
 	async function stepProposes(
 		on: Awaited<ReturnType<typeof device>>,
 		stepId: string,
@@ -1042,7 +1000,6 @@ describe("what waits changes, and the open screens hear", () => {
 		return session;
 	}
 
-	/** The review kit's own command in a Command step, as a Device runs it. */
 	async function kitStep(
 		on: Awaited<ReturnType<typeof device>>,
 		nodeId: string,
@@ -1206,7 +1163,6 @@ describe("what waits changes, and the open screens hear", () => {
 });
 
 describe("search by meaning", () => {
-	/** A model that counts what it embeds, and is ready at once. */
 	function countingModel() {
 		const counted = { embedded: 0 };
 		class CountingEmbeddings extends Embeddings {
@@ -1321,7 +1277,6 @@ describe("connect and close", () => {
 		};
 		a.knowledge.connect(runtime);
 		await waitFor(() => asked.length > 0);
-		// The runtime changes after the start: the timers keep what they read then.
 		runtime.keeps = async (spaceId) => {
 			asked.push(`changed ${spaceId}`);
 			return false;
@@ -1339,9 +1294,7 @@ describe("connect and close", () => {
 		await waitFor(() => asked.at(-1) === `second ${a.sandbox.spaceId}`);
 		expect(asked.filter((ask) => ask.startsWith("changed"))).toEqual([]);
 
-		// A runtime with no `keeps`: nothing is collected from now on.
 		a.knowledge.connect({ inStep: async () => {} });
-		// A pass that started before may still ask once.
 		await Bun.sleep(50);
 		const seen = asked.length;
 		await Bun.sleep(20);

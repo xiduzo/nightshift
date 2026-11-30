@@ -1,26 +1,14 @@
-/**
- * The port to the OS programs the desktop notification runs
- * (`terminal-notifier`, `osascript`, `notify-send`, `gdbus`, `xdg-open`).
- * `bunPrograms` runs them; the tests use `fakePrograms` (`./testing`).
- */
-
-/** A program that runs. */
 export type RunningProgram = {
-	/** What it prints on stdout, line by line, until it exits. */
 	lines: AsyncIterable<string>;
-	/** Its exit code. */
 	exited: Promise<number>;
 	kill(): void;
 };
 
 export type Programs = {
-	/** The path of a program on PATH, or null. */
 	which(name: string): string | null;
-	/** Starts `command` (no shell). */
 	spawn(command: readonly string[]): RunningProgram;
 };
 
-/** The programs of this computer, through Bun. */
 export function bunPrograms(): Programs {
 	return {
 		which: (name) => Bun.which(name, { PATH: process.env.PATH ?? "" }),

@@ -4,13 +4,6 @@ import { device } from "@nightshift/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import type { DeviceDirectory } from "../contract";
 
-/**
- * The Device rows of a computer that is alone (`DeviceDirectory`): its own
- * Device, the names of the Devices a test adds, and no Host. The engine's
- * own tests use it, beside `alonePeers`. The real directory is
- * `deviceDirectory` of `@nightshift/devices`, the owner of the `device`
- * table. A test fixture may read and write that table. The engine does not.
- */
 export function aloneDirectory(db: Database): DeviceDirectory {
 	return {
 		selfId: async () => (await ownDevice(db)).id,
@@ -34,11 +27,6 @@ export function aloneDirectory(db: Database): DeviceDirectory {
 	};
 }
 
-/**
- * The database's own Device, as a daemon's first start leaves it (`selfDevice`
- * of `@nightshift/devices`): the row the migration made, with the host name
- * and the platform filled in.
- */
 export async function ownDevice(
 	db: Database,
 ): Promise<{ id: string; name: string }> {

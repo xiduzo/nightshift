@@ -4,8 +4,6 @@ import type { KnowledgeHit } from "../domain/ranking";
 import { evaluateSearch } from "./evaluate-search";
 import type { SearchKnowledge } from "./search-knowledge";
 
-/** The use case evaluateSearch, on a search a test answers. */
-
 const status = (state: KnowledgeMeaningStatus["state"]) => ({
 	state,
 	model: "fake-model",

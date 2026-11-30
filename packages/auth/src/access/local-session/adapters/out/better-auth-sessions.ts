@@ -7,11 +7,6 @@ import { and, desc, eq, gt } from "drizzle-orm";
 import type { Auth, Session } from "../../../../auth";
 import type { Sessions } from "../../application/ports";
 
-/**
- * `Sessions` over Better Auth: its session reader, its signed session
- * cookie and its internal adapter. The newest session is one read of the
- * `session` table. `wireLocalSession` builds it.
- */
 export function betterAuthSessions(
 	auth: Auth,
 	db: Database,

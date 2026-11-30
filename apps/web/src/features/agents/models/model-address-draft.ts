@@ -1,11 +1,8 @@
-/** The address fields of a Model Profile as the form holds them, and the rules they follow. */
 import type { ModelAddress } from "@nightshift/flows";
 import { type KeyValueRow, recordFrom, rowsFrom } from "../key-values";
 
-/** The address fields as the form holds them. Empty base URL: no address. */
 export type AddressDraft = {
 	baseUrl: string;
-	/** The name of the secret that holds the API key. */
 	apiKey: string;
 	headers: KeyValueRow[];
 };
@@ -18,7 +15,6 @@ export function addressDraftFrom(address: ModelAddress | undefined) {
 	};
 }
 
-/** The address to save, or undefined for none. */
 export function addressFrom(draft: AddressDraft): ModelAddress | undefined {
 	const baseUrl = draft.baseUrl.trim();
 	if (baseUrl === "") return undefined;
@@ -49,7 +45,6 @@ function isServerUrl(value: string): boolean {
 	}
 }
 
-/** What is wrong with the address fields, by field. Empty when they can be saved. */
 export function addressProblems(
 	draft: AddressDraft,
 	required: boolean,

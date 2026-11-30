@@ -24,7 +24,6 @@ import { AgentButton } from "@/shared/agent-button";
 import type { Project } from "@/shared/api";
 import { formatCost, formatDuration } from "@/shared/format";
 
-/** The most next changes the list shows. */
 const MAX_MOVES = 4;
 
 const TONE: Record<MoveTone, { icon: typeof HandIcon; className: string }> = {
@@ -35,11 +34,6 @@ const TONE: Record<MoveTone, { icon: typeof HandIcon; className: string }> = {
 
 const FORMAT = { cost: formatCost, time: formatDuration };
 
-/**
- * The next changes to try, the most pressing first: what each asks you to
- * do, why, and an agent that reads the run that shows it and proposes the
- * change in the editor.
- */
 export function NextChanges({
 	project,
 	flow,

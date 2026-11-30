@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { inMemoryLearningsNotifications } from "../adapters/out/in-memory-neighbours";
 import { hearReconcile } from "./hear-reconcile";
 
-/** The use case hearReconcile, on in-memory adapters. Twins of "who hears" in `learnings.test.ts`. */
-
 const WAITING = "learnings/proposed/run-1.s1.md";
 
 function setup() {

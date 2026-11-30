@@ -1,5 +1,3 @@
-// The nodes the canvas shows: the flow's, the boxes of its Sections, and the issues of each.
-
 import type { NodeSample } from "@nightshift/client";
 import type { Flow, FlowCheck, FlowIssue } from "@nightshift/flows";
 import { useMemo } from "react";
@@ -19,19 +17,13 @@ import {
 import { issuesByPlace } from "./issues-by-place";
 import { viewerOf } from "./node-viewer";
 
-/** How the nodes and edges of a proposed flow differ from the draft, by id. */
 export type CanvasPreview = {
 	nodes: ReadonlyMap<string, DiffMark>;
 	edges: ReadonlyMap<string, "added" | "removed">;
 };
 
-/** One empty list for every node without issues, so its data stays the same. */
 const NO_ISSUES: FlowIssue[] = [];
 
-/**
- * The nodes of the canvas, with their issues and their viewers: the open
- * Section's alone, and a box for each Section on view.
- */
 export function useCanvasNodes({
 	flow,
 	check,
@@ -53,8 +45,6 @@ export function useCanvasNodes({
 }) {
 	const counts = useMemo(() => issuesByPlace(check), [check]);
 
-	// An open Section shows its nodes alone. Edits still go to the whole flow.
-	// The editor's session closes it when something outside is picked.
 	const open = useOpenSection(flow, openSection);
 	const view = open.view;
 
@@ -76,8 +66,6 @@ export function useCanvasNodes({
 	const nodes = useMemo<CanvasNode[]>(() => {
 		const selected = new Set(selectedNodeIds(selection));
 		const flowNodes = view.nodes.flatMap((node): FlowCanvasNode[] =>
-			// A Section's nodes are not on the canvas at all, so no
-			// click, box or key can select or delete them.
 			hidden.has(node.id)
 				? []
 				: [

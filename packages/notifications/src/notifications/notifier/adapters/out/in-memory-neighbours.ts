@@ -24,25 +24,14 @@ import type {
 import type { RunRef } from "../../domain/facts";
 import type { OpenGateRef } from "../../domain/gate-tracker";
 
-/**
- * The in-memory adapters of the ports that others fill (the engine's runs,
- * auth's Members and roles, the daemon's one sender per Space, the
- * settings and targets of a Person, the channels)).
- * Test code: production code never imports this file.
- */
-
-/** The runs of a test: open Gates, runs and severe turns it sets. */
 export function inMemoryRunEvents() {
 	const open = new Map<string, OpenGateRef[]>();
 	const runs = new Map<string, RunRef>();
 	const severe = new Map<string, SevereTurn>();
 	return {
-		/** Sets the open Gates of a Space, as the engine would read them now. */
 		setOpen: (spaceId: string, gates: OpenGateRef[]) =>
 			open.set(spaceId, gates),
-		/** Sets a run, as the engine would read it now. */
 		setRun: (runId: string, run: RunRef) => runs.set(runId, run),
-		/** The end of this run turns its flow severe. Null: it does not. */
 		setSevere(runId: string, turn: SevereTurn | null) {
 			if (turn) severe.set(runId, turn);
 			else severe.delete(runId);
@@ -54,7 +43,6 @@ export function inMemoryRunEvents() {
 	} satisfies RunEvents & Record<string, unknown>;
 }
 
-/** The Members of each Space of a test, by Space. */
 export function inMemoryAudience(members: Record<string, string[]>) {
 	return {
 		members,
@@ -62,14 +50,12 @@ export function inMemoryAudience(members: Record<string, string[]>) {
 	} satisfies Audience & Record<string, unknown>;
 }
 
-/** Every Space of a test: the Spaces of its Members. */
 export function inMemorySpaceList(members: Record<string, string[]>) {
 	return {
 		all: async () => Object.keys(members),
 	} satisfies SpaceList;
 }
 
-/** Who may answer a Gate, as `${spaceId}:${personId}`, and who was asked. */
 export function inMemoryMayAnswer() {
 	const answerers = new Set<string>();
 	const asked: string[] = [];
@@ -83,7 +69,6 @@ export function inMemoryMayAnswer() {
 	} satisfies MayAnswer & Record<string, unknown>;
 }
 
-/** The Spaces this daemon sends for. */
 export function inMemorySendsFor() {
 	const senders = new Set<string>();
 	return {
@@ -92,7 +77,6 @@ export function inMemorySendsFor() {
 	} satisfies SendsFor & Record<string, unknown>;
 }
 
-/** The settings of a Person without any: what the settings slice gives (`defaultSettings`). */
 const DEFAULTS = (timeZone: string): NotificationSettings => ({
 	events: {
 		gateOpened: true,
@@ -107,7 +91,6 @@ const DEFAULTS = (timeZone: string): NotificationSettings => ({
 	pushUrgencies: ["now"],
 });
 
-/** The settings of each Person, and a save of a patch as the settings slice applies it. */
 export function inMemoryPersonSettings(timeZone = "UTC") {
 	const saved = new Map<string, NotificationSettings>();
 	const read = (personId: string) => saved.get(personId) ?? DEFAULTS(timeZone);
@@ -130,14 +113,11 @@ export function inMemoryPersonSettings(timeZone = "UTC") {
 	} satisfies PersonSettings & Record<string, unknown>;
 }
 
-/** The push targets of a test, in the order they were added. */
 export function inMemoryPushTargets() {
 	const targets: PushTarget[] = [];
 	const forgotten: string[] = [];
 	return {
-		/** Every target that was forgotten, by id, in order. */
 		forgotten,
-		/** A new screen of the Person: `<kind>-<personId>`, or `-2` and on for a second one. */
 		add(personId: string, kind: PushKind): PushTarget {
 			const base = `${kind}-${personId}`;
 			const count = targets.filter((t) => t.id.startsWith(base)).length;
@@ -168,27 +148,22 @@ export function inMemoryPushTargets() {
 	} satisfies PushTargets & Record<string, unknown>;
 }
 
-/** What the in-app stream got, per Person, in order. */
 export type InAppCall =
 	| { call: "send"; message: NotificationMessage }
 	| { call: "withdraw"; key: string }
 	| { call: "run-changed"; spaceId: string; runId: string };
 
-/** The in-app stream of a test: what each Person's screens got, and who has a screen open. */
 export function inMemoryInApp() {
 	const calls = new Map<string, InAppCall[]>();
 	const record = (target: InAppTarget, call: InAppCall) =>
 		calls.set(target.personId, [...(calls.get(target.personId) ?? []), call]);
 	const active = new Set<string>();
 	return {
-		/** What the Person's screens got, in order. */
 		of: (personId: string): InAppCall[] => calls.get(personId) ?? [],
-		/** The messages the Person's screens got, in order. */
 		messages: (personId: string) =>
 			(calls.get(personId) ?? []).flatMap((c) =>
 				c.call === "send" ? [c.message] : [],
 			),
-		/** The Person has a screen open now, or not. */
 		setActive(personId: string, open: boolean) {
 			if (open) active.add(personId);
 			else active.delete(personId);
@@ -207,30 +182,23 @@ export function inMemoryInApp() {
 	} satisfies InApp & Record<string, unknown>;
 }
 
-/** What a push channel of a test got, in order. */
 export type PushCall =
 	| { call: "send"; targetId: string; message: NotificationMessage }
 	| { call: "withdraw"; targetId: string; key: string };
 
-/** One push channel of a test: it records each call and reaches nothing. */
 export function inMemoryPushChannel() {
 	const lost = new Set<string>();
 	const failing = new Set<string>();
 	const channel = {
 		calls: [] as PushCall[],
-		/** A send to this target answers that its service lost it. */
 		lose: (targetId: string) => lost.add(targetId),
-		/** A send or a withdraw to this target throws. */
 		fail: (targetId: string) => failing.add(targetId),
-		/** Each send, as `<targetId>:<key>`, in order. */
 		sentTo: () =>
 			channel.calls.flatMap((c) =>
 				c.call === "send" ? [`${c.targetId}:${c.message.key}`] : [],
 			),
-		/** The messages sent, in order. */
 		sent: () =>
 			channel.calls.flatMap((c) => (c.call === "send" ? [c.message] : [])),
-		/** Each withdraw, as `<targetId>:<key>`, in order. */
 		withdrawn: () =>
 			channel.calls.flatMap((c) =>
 				c.call === "withdraw" ? [`${c.targetId}:${c.key}`] : [],
@@ -249,7 +217,6 @@ export function inMemoryPushChannel() {
 	return channel;
 }
 
-/** A channel for each kind of screen. */
 export function inMemoryPushes() {
 	return {
 		web: inMemoryPushChannel(),

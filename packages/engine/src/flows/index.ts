@@ -1,5 +1,3 @@
-/** The flows and schedules of the Projects, in their flow documents (`ProjectFlows`), what a Person does with them in a Space (`SpaceFlows`), their moves into and between projects, the flows a run starts from, and what uses this computer's configuration. */
-
 export { type ConfigUse, type FlowRef, wireConfigUse } from "./config-use";
 export { flowsForRun } from "./domain/run-flows";
 export type { FlowRevisionItem, FlowRevisionView } from "./editing";

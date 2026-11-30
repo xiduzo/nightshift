@@ -6,8 +6,6 @@ import { inMemoryKeptPorts } from "../adapters/out/in-memory-neighbours";
 import { restoreNote } from "./restore-note";
 import { retireNote } from "./retire-note";
 
-/** The use case restoreNote, on in-memory adapters. */
-
 const KEPT = "learnings/accepted/flows/nightly/nodes/review/fix/run-1.md";
 const RETIRED = "learnings/retired/flows/nightly/nodes/review/fix/run-1.md";
 const TEXT =

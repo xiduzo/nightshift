@@ -9,8 +9,6 @@ import { saveSpaceSecret } from "./save-space-secret";
 
 const ADA: PersonActor = { personId: "ada", door: "session" };
 
-/** The use case saveSpaceSecret, on in-memory adapters. */
-
 describe("saveSpaceSecret", () => {
 	test("the keeper saves it as the Person", async () => {
 		const ports = inMemorySecretsPorts();
@@ -42,7 +40,6 @@ describe("saveSpaceSecret", () => {
 
 test("asks flow:save of the Person, before anything else: owners, admins and members may", async () => {
 	const access = inMemoryAccess();
-	// The other ports are not there: a use of one before the check fails.
 	const act = saveSpaceSecret({ access } as never);
 	expect(
 		await access.whoMay("space-1", (actor) =>

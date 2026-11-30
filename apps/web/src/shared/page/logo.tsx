@@ -3,10 +3,6 @@ import type { ComponentProps } from "react";
 
 import { moonIcon, useMoonPhase } from "@/shared/moon";
 
-/**
- * The Night Shift mark: the moon in its phase of tonight, from 🌑 to 🌘.
- * The phases are OpenMoji (https://openmoji.org), CC BY-SA 4.0.
- */
 export function Logo({ className, ...props }: ComponentProps<"img">) {
 	const phase = useMoonPhase();
 

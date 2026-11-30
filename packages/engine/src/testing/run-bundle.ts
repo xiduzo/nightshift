@@ -12,7 +12,6 @@ import { asc, eq } from "drizzle-orm";
 import { parseEventRow, type TranscriptEntry } from "../log";
 import { bundle, transcript } from "../read/run-bundle";
 
-/** The content of a run bundle that `exportRun` wrote, for the round trip. */
 export async function openRunBundle(path: string) {
 	const db = createDb({ DATABASE_URL: `file:${path}` }, { singleFile: true });
 	const facts = new Map(
@@ -41,11 +40,9 @@ export async function openRunBundle(path: string) {
 			.select()
 			.from(agentSession)
 			.orderBy(asc(agentSession.createdAt)),
-		/** The run's events, oldest first, ready for `foldRun`. */
 		events: (await db.select().from(event).orderBy(asc(event.seq))).map(
 			parseEventRow,
 		),
-		/** Transcript entries ordered by seq: one step's, or the whole run's. */
 		async transcript(stepId?: string): Promise<TranscriptEntry[]> {
 			const rows = await db
 				.select({ json: transcript.json })

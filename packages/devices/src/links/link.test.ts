@@ -20,12 +20,6 @@ import {
 	type LinkState,
 } from "./link";
 
-/**
- * The Link's own logic, over fake Hosts: no network. The fake Hosts
- * answer as the wire does (`ORPCError`): what the link hands out answers
- * in this computer's words.
- */
-
 const LINK: HostLink = {
 	hostId: "host-a",
 	name: "studio",
@@ -52,12 +46,10 @@ const hello = (addresses: string[]): HostHello => ({
 	hostAdmin: true,
 });
 
-/** The own Host's refusal of the key. */
 const REFUSED = new ORPCError("UNAUTHORIZED", { data: { hostId: "host-a" } });
 
 const unreachable = () => Promise.reject(new TypeError("Unable to connect."));
 
-/** A Host whose `link` procedures answer by address. */
 function fakeHost(answers: Record<string, () => Promise<HostHello>>) {
 	const calls: string[] = [];
 	const clientFor = (address: string) => {
@@ -142,14 +134,12 @@ describe("httpsLink", () => {
 				"https://studio.local",
 				"https://studio.tail.ts.net",
 			]);
-			// The Host's own list first, then the ones it did not name.
 			expect(learned[0]).toEqual([
 				"https://studio.tail.ts.net",
 				"https://new.example.com",
 				"https://studio.local",
 				"https://studio.example.com",
 			]);
-			// Heartbeats go to the address that answered.
 			await until(() => host.calls.length >= 4);
 			expect(
 				host.calls.slice(2).every((a) => a === "https://studio.tail.ts.net"),
@@ -211,7 +201,6 @@ describe("httpsLink", () => {
 		await link.close();
 	});
 
-	/** A Host that refuses the version of the Device, as its router does. */
 	const refusesVersion = (device: "older" | "newer", hostId = "host-a") =>
 		new ORPCError("HOST_UNREACHABLE", {
 			status: 503,
@@ -266,7 +255,6 @@ describe("httpsLink", () => {
 			const link = httpsLink({
 				link: LINK,
 				key: "nsd_key",
-				// Not the Device the answer names: the version is read first.
 				clientFor: fake.clientFor,
 				heartbeatMs: 5,
 				firstBackoffMs: 5,
@@ -292,7 +280,6 @@ describe("httpsLink", () => {
 			});
 			try {
 				await until(() => link.state().status === "outdated");
-				// It asks again, and the address that answered is the Host: no other one.
 				await until(() => fake.calls.length >= 3);
 				expect(new Set(fake.calls)).toEqual(new Set(["https://studio.local"]));
 				expect(link.state()).toMatchObject({
@@ -481,7 +468,6 @@ describe("httpsLink", () => {
 						phones: () => answer() as never,
 					},
 				}),
-			// Far longer than the test: only the refused call makes it ask.
 			heartbeatMs: 60_000,
 			maxBackoffMs: 60_000,
 		});
@@ -548,7 +534,6 @@ describe("httpsLink", () => {
 		expect(host.calls.length).toBe(calls);
 		expect(link.client()).toBeNull();
 		expect(streamed).toBe(0);
-		// The key is the other install's: the link does not delete it.
 		expect(revoked).toBe(0);
 		await expect(link.ready()).rejects.toThrow();
 		await link.close();
@@ -598,7 +583,6 @@ describe("httpsLink", () => {
 			key: "nsd_key",
 			clientFor: host.clientFor,
 			heartbeatMs: 20,
-			// A wait of 60 to 120 ms: the backoff takes up to half off.
 			streamBackoff: { firstMs: 120, maxMs: 120 },
 		});
 		const failing: number[] = [];
@@ -616,7 +600,6 @@ describe("httpsLink", () => {
 			});
 			await until(() => failing.length >= 2 && returning.length >= 3);
 			expect((failing[1] ?? 0) - (failing[0] ?? 0)).toBeGreaterThanOrEqual(55);
-			// Each return ran a heartbeat or more: no wait between them.
 			expect((returning[2] ?? 0) - (returning[1] ?? 0)).toBeLessThan(55);
 		} finally {
 			console.error = errors;
@@ -634,13 +617,11 @@ describe("httpsLink", () => {
 			link: LINK,
 			key: "nsd_key",
 			clientFor: host.clientFor,
-			// No heartbeat in this test: only the refusal makes it ask.
 			heartbeatMs: 60_000,
 		});
 		const errors = console.error;
 		console.error = () => {};
 		try {
-			// The owner removes this computer's access while the stream runs.
 			link.stream("refused", async (client) => {
 				refuse = true;
 				await client.link.heartbeat();
@@ -654,7 +635,6 @@ describe("httpsLink", () => {
 	});
 
 	describe("hands out the Host's procedures in this computer's words", () => {
-		/** A Host whose `sync.addProject` answers as `answer` says now. */
 		function hostWith(answer: () => Promise<never>) {
 			const clientFor = () =>
 				partialHostClient({
@@ -786,7 +766,6 @@ describe("httpsLink", () => {
 		const asked = host.calls.length;
 		expect(await link.inStep([], { timeoutMs: 0 })).toBe(true);
 		expect(await link.inStep(["flows:p"], { timeoutMs: 150 })).toBe(false);
-		// The heartbeat a minute away came now.
 		await until(() => host.calls.length > asked);
 		const waiting = link.inStep(["flows:p"], { timeoutMs: 60_000 });
 		await link.close();
@@ -794,10 +773,6 @@ describe("httpsLink", () => {
 	});
 
 	describe("its documents, over the Host's document channel in memory", () => {
-		/**
-		 * A Host that serves `flows:p` to change, `space:s` to read, and
-		 * refuses `device:x`, as its access rules say for this key.
-		 */
 		function documentHost() {
 			const docs = new Map([
 				["flows:p", new Y.Doc()],
@@ -832,7 +807,6 @@ describe("httpsLink", () => {
 			const host = fakeHost({
 				"https://studio.local": () => Promise.resolve(hello([])),
 			});
-			/** This Replica's copies, the ones the link gives now. */
 			const here = new Map<string, Y.Doc>();
 			const link = httpsLink({
 				link: LINK,

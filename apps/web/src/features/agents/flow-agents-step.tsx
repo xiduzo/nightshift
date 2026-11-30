@@ -1,12 +1,3 @@
-/**
- * The agents step of adding the starter flows or importing a flow: each
- * agent the flows name (a harness and its model), and the profile of this
- * computer that takes its place. `prefilledProfile` of `@nightshift/flows`
- * fills each in, so the person only changes what they want.
- *
- * A peer port: the add-project form of `projects` shows it. It imports
- * only this vertical's queries and harnesses.
- */
 import { agentKey, type FlowAgent, prefilledProfile } from "@nightshift/flows";
 import { Button } from "@nightshift/ui/components/button";
 import {
@@ -41,24 +32,18 @@ import type { AgentProfileRow } from "@/shared/api";
 import { harnessInfo, useCustomAgents } from "./catalog";
 import { profileQueries } from "./queries";
 
-/** The choice that keeps the agent the flow names. A profile's id holds no colon. */
 const KEEP = ":keep";
 
-/** One choice the import sends: your profile, by its id, for an agent of the flows. */
 type AgentChoiceInput = FlowAgent & { profile: string };
 
-/** Each agent of the flows, the profile that takes its place, and what an import sends. */
 export type FlowAgentChoices = {
 	rows: { key: string; agent: FlowAgent; profile: string }[];
-	/** This computer's Agent Profiles. Empty when it has none, or you cannot see them. */
 	profiles: AgentProfileRow[];
 	loading: boolean;
-	/** For the import: an agent you keep has none. */
 	choices: AgentChoiceInput[];
 	choose(key: string, profile: string): void;
 };
 
-/** The agents of the flows, each prefilled with one of your profiles until you choose. */
 export function useFlowAgents(agents: readonly FlowAgent[]): FlowAgentChoices {
 	const query = useQuery({
 		...profileQueries.agents(),
@@ -89,10 +74,6 @@ export function useFlowAgents(agents: readonly FlowAgent[]): FlowAgentChoices {
 	};
 }
 
-/**
- * The step itself. With one profile, it is a line with Change: that
- * profile takes every agent. Without profiles, the agents stay.
- */
 export function FlowAgentsStep({ step }: { step: FlowAgentChoices }) {
 	const id = useId();
 	const customAgents = useCustomAgents();

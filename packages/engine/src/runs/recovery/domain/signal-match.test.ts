@@ -9,8 +9,6 @@ import {
 	waitsFor,
 } from "./signal-match";
 
-/** Which sleep a webhook's signal wakes (ADR 8). */
-
 const signal = (overrides: Partial<ProjectSignal> = {}): ProjectSignal => ({
 	name: "deployed",
 	key: null,

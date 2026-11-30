@@ -172,7 +172,6 @@ describe("codexHarness", () => {
 		expect(line?.config.approval_policy).toBe('"never"');
 		expect(line?.config["sandbox_workspace_write.network_access"]).toBe("true");
 		expect(line?.prompt).toContain("report_step");
-		// The worktree stays clean.
 		expect(await readdir(cwd)).toEqual([]);
 	});
 
@@ -258,7 +257,6 @@ describe("codexHarness", () => {
 				content: JSON.stringify({ items: third }),
 			},
 		]);
-		// The updates come before the answer: the list is live, not only at the end.
 		const lastUpdate = events.findLastIndex((e) => e.type === "tool-end");
 		const text = events.findIndex((e) => e.type === "text");
 		expect(lastUpdate).toBeLessThan(text);

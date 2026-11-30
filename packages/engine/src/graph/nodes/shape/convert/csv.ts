@@ -2,17 +2,6 @@ import type { JsonValue } from "@nightshift/flows";
 import Papa from "papaparse";
 import { ConvertProblem, cellText, columnsOf, recordsOf } from "./problem";
 
-/**
- * CSV with papaparse. The first row names the columns; every row becomes a
- * record of text, one key per column, "" for a cell the row leaves out. No
- * cell is read as a number: "007" stays "007". Reading guesses the
- * delimiter unless the node sets one; writing uses a comma by default.
- */
-
-/**
- * What papaparse reports that is no problem here: one column (no delimiter
- * to guess, a comma is fine) and a short row (its missing cells are "").
- */
 const FINE = new Set(["UndetectableDelimiter", "TooFewFields"]);
 
 export function readCsv(

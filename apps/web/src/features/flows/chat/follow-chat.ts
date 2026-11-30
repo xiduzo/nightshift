@@ -1,7 +1,6 @@
 import type { ChatEvent, ChatRequest } from "@nightshift/flows";
 import { followStream, type StreamEnd } from "../stream";
 
-/** The one procedure the chat needs. The app's client has it, a test passes a fake. */
 export type ChatClient = {
 	assistant: {
 		chat: (
@@ -14,10 +13,6 @@ export type ChatClient = {
 export const NO_ANSWER =
 	"The agent stopped without an answer. Send your message again.";
 
-/**
- * Sends one message and reads the answer to its end, each event to
- * `onEvent`. A broken answer always says why.
- */
 export async function followChat({
 	client,
 	request,

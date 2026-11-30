@@ -9,7 +9,6 @@ import type { KeyStore } from "./application/ports";
 import { revokeKeys } from "./application/revoke-keys";
 import { createVerifiedKeys, type StoredKey } from "./domain/device-keys";
 
-/** Puts keys on the database, each under its hash. */
 export function keySeed(db: Database) {
 	return async (hash: string, key: StoredKey): Promise<void> => {
 		const at = asDate(0);
@@ -27,12 +26,6 @@ export function keySeed(db: Database) {
 	};
 }
 
-/**
- * Every port of device-keys: the key store over a database in memory, which
- * counts its `reads` and `writes`, and the issuer in memory. The issuer
- * hashes a key as `hash-<key>`. The clock is `clock.now`. `revokeKeys` is
- * bound to the same ports, as the wire binds it.
- */
 export async function deviceKeysPorts() {
 	const db = await migratedDb();
 	const clock = { now: 1_000_000 };
@@ -68,9 +61,7 @@ export async function deviceKeysPorts() {
 	return {
 		...ports,
 		clock,
-		/** How often the key store was read and written. */
 		counts,
-		/** The key of that id, or null. Not counted. */
 		async byId(keyId: string): Promise<StoredKey | null> {
 			const [row] = await db
 				.select({ hash: apikey.key })
@@ -78,14 +69,12 @@ export async function deviceKeysPorts() {
 				.where(eq(apikey.id, keyId));
 			return row ? store.find(row.hash) : null;
 		},
-		/** Gives the key of that id other permissions. */
 		async allow(keyId: string, permissions: StoredKey["permissions"]) {
 			await db
 				.update(apikey)
 				.set({ permissions: JSON.stringify(permissions) })
 				.where(eq(apikey.id, keyId));
 		},
-		/** Sets when the key of that id expires. Not counted. */
 		expire: (keyId: string, at: number) => store.setExpiry(keyId, at),
 		revokeKeys: revokeKeys(ports),
 	};

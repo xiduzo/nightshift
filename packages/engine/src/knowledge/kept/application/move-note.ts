@@ -21,7 +21,6 @@ export type MoveNotePorts = {
 	holds: Pick<KnowledgeReconciler, "startStep">;
 };
 
-/** One kept note of a project, and the scope it moves to. */
 export type MoveNote = {
 	spaceId: string;
 	projectId: string;
@@ -29,17 +28,6 @@ export type MoveNote = {
 	scope: LearningScope;
 };
 
-/**
- * Moves one kept note to another scope (ADR 48): to the file of the same
- * name in that scope's folder, with who kept it. So a note of a flow or a
- * node that got another name reaches its steps again, and a person can
- * correct a scope. The next step of the new scope gets the note. A note
- * that is at that scope stays. It holds the folder as a step does.
- * Refuses a scope that names a flow or a node the project does not have,
- * and a note its file no longer has: then nothing changes.
- *
- * Refuses a Person who may not change knowledge (`access.openSpace`).
- */
 export const moveNote =
 	(ports: MoveNotePorts) =>
 	async (
@@ -55,7 +43,6 @@ export const moveNote =
 		}
 		const to = movedPath(note.file, acceptedLearningDir(scope));
 		if (to === null) throw keptNoteGone();
-		// It is at that scope: nothing moves.
 		if (to === note.file) return;
 		const hold = await ports.holds.startStep(projectId);
 		try {

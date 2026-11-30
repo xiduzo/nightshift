@@ -18,16 +18,6 @@ import { resumeRun } from "./resume-run";
 import { sendSignal } from "./send-signal";
 import { stopRun } from "./stop-run";
 
-/**
- * An action at its seam, `actOnRun`: in the person's words, or as the
- * Command that carried it to this Walker. On a run another Device walks,
- * an action travels to its Walker as the Command of its kind, once the log
- * here allows it. On the Walker, the Command is applied as the action it
- * was. On in-memory adapters, with the answer and the move recorded as
- * their paths took them.
- */
-
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,
@@ -36,7 +26,6 @@ const refusalOf = (work: Promise<unknown>) =>
 
 function setup() {
 	const ports = inMemoryActionPorts();
-	/** What the answer and the move paths were handed. */
 	const handed: { path: string; actor: Actor; request: unknown }[] = [];
 	const act = actOnRun({
 		stop: stopRun(ports),
@@ -80,7 +69,6 @@ describe("an action on a run another Device walks", () => {
 		const { ports, act } = setup();
 		ports.put({ id: "run-1", walkerId: FAR }, stateOf({ status: "waiting" }));
 		const on = { runId: "run-1", spaceId: SPACE };
-		// Only the Walker restarts, reruns or logs a take-over.
 		for (const action of [
 			{ kind: "restart" },
 			{ kind: "rerun", nodeId: "build" },
@@ -90,7 +78,6 @@ describe("an action on a run another Device walks", () => {
 			expect(refused).toBeInstanceOf(RunRefusal);
 			expect((refused as RunRefusal).rule).toBe("walked-elsewhere");
 		}
-		// The log here says the run waits at a Gate, not for a signal.
 		const signal = await refusalOf(
 			act(ADA, { ...on, action: { kind: "signal", name: "go" } }),
 		);

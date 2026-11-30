@@ -22,14 +22,6 @@ import { kitCommand } from "@nightshift/flows/testing";
 import { eq } from "drizzle-orm";
 import { type PairedReplicas, pairedReplicas } from "../testing";
 
-/**
- * Knowledge in the Space (ADR 4), across Replicas: A is the Host, B and C
- * are Devices of its owner, paired with it. Each reconciles its own
- * working copy; the content travels by hash through A's Space archive,
- * each Replica's peer engine connects its own archive to its relay, and
- * the knowledge documents sync over each Device's link to A, in memory.
- */
-
 let a: Sandbox;
 let b: Sandbox;
 let c: Sandbox;
@@ -54,17 +46,11 @@ afterEach(async () => {
 	await Promise.all([a, b, c].map((s) => s.cleanup()));
 });
 
-/** The search indexes the tests opened, closed after each. */
 const closes: (() => void)[] = [];
 afterEach(() => {
 	for (const close of closes.splice(0)) close();
 });
 
-/**
- * A Replica's knowledge, as the daemon assembles it: its folder, document
- * (one of the documents it syncs, `synced`) and reconcile over the Space
- * archive of its peer engine, and itself as a Device that runs commands.
- */
 function knowledgeOn(
 	sandbox: Sandbox,
 	archive: SpaceArchive,
@@ -74,7 +60,6 @@ function knowledgeOn(
 		pageWaitMs: 10_000,
 		archive,
 		synced,
-		// The retry each minute, at once.
 		timers: { retryMs: 10 },
 	});
 	closes.push(close);
@@ -88,10 +73,8 @@ function knowledgeOn(
 	const dir = () => folder(projectId);
 	return {
 		knowledge,
-		/** The folder in step with the Space, as the Knowledge page asks for it. */
 		reconcile: () => knowledge.listing(projectId),
 		dir,
-		/** A command step on this Device, with the project's knowledge. */
 		async exec(
 			command: string,
 			env: Record<string, string> = {},
@@ -117,7 +100,6 @@ function knowledgeOn(
 	};
 }
 
-/** The Host's own knowledge: its Spaces are its own, so content stays in its archive. */
 function hostKnowledge() {
 	return knowledgeOn(a, paired.host.archive, paired.hostSynced);
 }
@@ -135,18 +117,15 @@ describe("knowledge in the Space, across paired Devices", () => {
 		const onB = knowledgeOn(b, paired.device.archive, paired.synced);
 		const onC = knowledgeOn(c, third.engine.archive, third.synced);
 
-		// A sync on B: a command step that writes into its knowledge.
 		const ran = await onB.exec(
 			'mkdir -p "$NS_KNOWLEDGE/wiki" && printf "# Home\\n\\nThe wiki.\\n" > "$NS_KNOWLEDGE/wiki/Home.md"',
 		);
 		expect(ran.at(-1)).toMatchObject({ type: "exit", exitCode: 0 });
-		// Its content is in A's archive already, before its entry travels.
 		const archived = await readdir(
 			join(a.dataDir, "archive", a.spaceId, "knowledge"),
 		);
 		expect(archived).toHaveLength(1);
 
-		// A run on A, and a command on C: each reconciles before it reads.
 		await onA.reconcile();
 		const onCRead = await onC.exec('cat "$NS_KNOWLEDGE/wiki/Home.md"');
 		expect(onCRead[0]).toMatchObject({
@@ -154,7 +133,6 @@ describe("knowledge in the Space, across paired Devices", () => {
 			text: "# Home\n\nThe wiki.\n",
 		});
 		expect(await onA.read("wiki/Home.md")).toBe("# Home\n\nThe wiki.\n");
-		// The Knowledge page on A lists it for any Member.
 		const listing = await onA.reconcile();
 		expect(listing.files.map((f) => f.path)).toEqual(["wiki/Home.md"]);
 	});
@@ -166,17 +144,14 @@ describe("knowledge in the Space, across paired Devices", () => {
 		const onB = knowledgeOn(b, paired.device.archive, paired.synced);
 		const onC = knowledgeOn(c, third.engine.archive, third.synced);
 
-		// An agent's step on B proposed two learnings; its reconcile after the step publishes them.
 		await put(
 			onB.dir(),
 			"learnings/proposed/run-1.md",
 			"# Learnings of run run-1\n\n- Run the tests with bun.\n- The API lives in packages/api.\n",
 		);
 		await onB.reconcile();
-		// The Knowledge page on A counts them.
 		expect((await onA.reconcile()).proposed).toBe(2);
 
-		// The review runs on C: the kit's own Keep, rendered as a step renders it.
 		const { command, env } = kitCommand(REVIEW_LEARNINGS_KIT, "keep", {
 			list: { data: { files: " run-1.md" } },
 		});
@@ -204,12 +179,10 @@ describe("knowledge in the Space, across paired Devices", () => {
 
 		paired.memory.down();
 		await put(onB.dir(), "notes.md", "written offline\n");
-		// The step goes on: its change waits for the Host.
 		await onB.reconcile();
 		await onA.reconcile();
 		expect(await onA.read("notes.md")).toBe("first\n");
 
-		// The retry each minute copies what waited.
 		paired.memory.up();
 		await waitFor(async () => {
 			await onA.reconcile();
@@ -239,7 +212,6 @@ describe("knowledge in the Space, across paired Devices", () => {
 			"# Home\n",
 		);
 
-		// A viewer's Device reads, and keeps nothing.
 		await a.db
 			.update(member)
 			.set({ role: "viewer" })

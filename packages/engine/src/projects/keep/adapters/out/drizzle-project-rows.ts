@@ -4,11 +4,6 @@ import { instant, instantOrNull } from "@nightshift/time";
 import { and, eq, exists, inArray, or } from "drizzle-orm";
 import type { MovingProject } from "../../domain/project";
 
-/**
- * The reads of the Projects a merge or a split of Spaces makes, for
- * `drizzleProjectStore`: they move as they were.
- */
-
 const movingColumns = {
 	id: project.id,
 	spaceId: project.spaceId,
@@ -35,12 +30,6 @@ function moving(row: {
 	};
 }
 
-/**
- * The Projects of this Replica with one of `ids` or one of `remotes`, in
- * any Space, removed ones too: what a Host reads before it takes the
- * Projects of a Device's personal Space (one Project per remote on a
- * Replica, `project_remote_idx`).
- */
 export async function projectRowsOf(
 	db: Database,
 	input: { ids?: readonly string[]; remotes?: readonly string[] },
@@ -60,12 +49,6 @@ export async function projectRowsOf(
 	return rows.map(moving);
 }
 
-/**
- * The Projects of a Space, removed ones too, oldest first, whether
- * `deviceId` has a Clone of each, and whether it walked a run of it in
- * the Space: what a Device asks its home Host to take when its own
- * personal Space merges into the Host's, and what a split takes along.
- */
 export async function spaceProjectRows(
 	db: Database,
 	spaceId: string,

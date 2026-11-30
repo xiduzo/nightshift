@@ -6,37 +6,16 @@ import { migrate } from "drizzle-orm/libsql/migrator";
 
 import { copyDatabase, type Database } from "../client";
 
-/** The SQL migrations that drizzle-kit generates from the schema (`../schema`). */
 export const migrationsFolder = fileURLToPath(
 	new URL("./migrations", import.meta.url),
 );
 
-/** The migration that keeps a row for each Space this computer left. */
 const LEFT_SPACES = "20261126093041_host_space_left";
 
-/**
- * The migration that gives each run end logged without a code its code,
- * and takes `by` out of each removal of a run's files. It changes events,
- * so a copy of the database comes first.
- */
 const RUN_END_CODES = "20261127112537_run_end_codes";
 
-/**
- * The migration that removes each row of a Space this computer left that
- * names no Host. It removes rows, so a copy of the database comes first.
- */
 const NO_HOST_SPACES = "20261127203029_host_space_no_host";
 
-/**
- * Applies every pending migration. Safe to call on each start: applied
- * migrations are skipped. The daemon calls it before it creates the engine.
- * When it applies the migration of left Spaces, it logs how many rows that
- * migration added, if any. Before it applies the migration of run end
- * codes to events it would change, it copies the database to `backups/`
- * beside it, and then logs how many events changed and where the copy is.
- * The same holds for the migration that removes left Spaces with no Host:
- * a copy first (one copy for both), then a line with how many rows went.
- */
 export async function migrateDb(
 	db: Database,
 	options: { migrationsFolder?: string } = {},
@@ -45,7 +24,6 @@ export async function migrateDb(
 	const endCodes = before.has(RUN_END_CODES)
 		? null
 		: await eventsWithoutCodes(db);
-	// Made in this same call by the migration of left Spaces: none yet.
 	const noHost =
 		before.has(NO_HOST_SPACES) || !before.has(LEFT_SPACES)
 			? 0
@@ -71,7 +49,6 @@ export async function migrateDb(
 		);
 	}
 	if (before.has(LEFT_SPACES) || !after.has(LEFT_SPACES)) return;
-	// No code wrote a left row before this migration: each one is its own.
 	const [added] = await db.all<{ rows: number; unknown: number | null }>(
 		sql.raw(
 			"SELECT count(*) AS rows, sum(host_id = '') AS unknown FROM host_space WHERE left_at IS NOT NULL",
@@ -83,12 +60,6 @@ export async function migrateDb(
 	);
 }
 
-/**
- * The events the migration of run end codes changes: run ends without a
- * code, and removals of run files that say who removed them. The same
- * conditions as its SQL: only a JSON object changes, and a null code is
- * none. None in a database without events yet.
- */
 async function eventsWithoutCodes(
 	db: Database,
 ): Promise<{ ends: number; removals: number }> {
@@ -109,7 +80,6 @@ async function eventsWithoutCodes(
 	return { ends: found?.ends ?? 0, removals: found?.removals ?? 0 };
 }
 
-/** The rows the migration of left Spaces with no Host removes: the same condition as its SQL. */
 async function leftWithoutHost(db: Database): Promise<number> {
 	const [found] = await db.all<{ rows: number }>(
 		sql.raw(
@@ -119,13 +89,7 @@ async function leftWithoutHost(db: Database): Promise<number> {
 	return found?.rows ?? 0;
 }
 
-/**
- * A copy of the whole database in `backups/` beside its file. Returns its
- * path. A database in memory has no file to copy beside: it says so. Any
- * other database that is not a file refuses before it writes.
- */
 async function copyBeside(db: Database, before: string): Promise<string> {
-	// Not a file: `copyDatabase` refuses it before it reads or writes.
 	if (db.$client.protocol !== "file") {
 		return copyDatabase(db, "backups", before, now());
 	}
@@ -136,7 +100,6 @@ async function copyBeside(db: Database, before: string): Promise<string> {
 	return copyDatabase(db, join(dirname(main.file), "backups"), before, now());
 }
 
-/** The names of the migrations this database has, none before the first. */
 async function appliedMigrations(db: Database): Promise<Set<string>> {
 	const [table] = await db.all<{ name: string }>(
 		sql.raw(

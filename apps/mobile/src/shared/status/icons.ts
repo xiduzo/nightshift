@@ -57,7 +57,6 @@ const ICONS: Record<StatusIconName | StepKindIconName, LucideIcon> = {
 	globe: Globe,
 };
 
-/** The lucide icon of a status or a step kind. */
 export function iconOf(name: StatusIconName | StepKindIconName): LucideIcon {
 	return ICONS[name];
 }

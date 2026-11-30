@@ -18,11 +18,6 @@ import { Fragment } from "react";
 import { knowledgeFolderQueries } from "../../../queries";
 import { Field, Note } from "../form";
 
-/**
- * The folders of the project's knowledge an Agent node may read: a
- * multiple Combobox with a chip per folder. A folder the knowledge does
- * not have yet stays as a chip, with a note: it gives nothing until then.
- */
 export function KnowledgeFoldersField({
 	id,
 	projectId,

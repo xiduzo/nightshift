@@ -24,19 +24,6 @@ import {
 	scanFlows,
 } from "./yjs-flow-encoding";
 
-/**
- * The writes of the flows of a flow document, each a change of `current`
- * and then one of `history` (the revision). They change a flow of the
- * current format only. `yjs-flow-encoding.ts` has the encoding they write.
- */
-
-/**
- * Saves a flow under its name, a draft with errors too: a new flow when
- * no flow has the name. Writes only what changed, so an edit of one node
- * merges with an edit of another. A save that changes nothing since the
- * last revision adds none. Refuses (`conflict`) to write over a flow of
- * another format.
- */
 export async function saveFlow(
 	document: FlowDocument,
 	input: {
@@ -67,7 +54,6 @@ export async function saveFlow(
 		const map = found?.map ?? newFlowMap(maps.flows, flowId, input.at);
 		if (map.get("name") !== input.name) map.set("name", input.name);
 		applyFlow(map, input.flow);
-		// A copy reads again once its original changes: it goes, its revisions stay.
 		for (const copy of scan.copies.get(flowId) ?? []) {
 			maps.flows.delete(copy);
 		}
@@ -89,15 +75,6 @@ export async function saveFlow(
 	return { flowId, revisionId };
 }
 
-/**
- * Keeps the shapes of a run's step on its node of the flow of that name:
- * the node's `output` becomes the shape of the field it types, marked
- * inferred (`outputInferred`), with one revision of kind `infer` by Night
- * Shift on `deviceId`. Writes only that node, so an edit of another node
- * merges with it. Writes nothing when the flow is gone or of another
- * format, or the node is gone, of another type, or has a schema already: a person's schema
- * always wins. Returns the revision's id, or null.
- */
 export async function keepShapes(
 	document: FlowDocument,
 	input: {
@@ -121,7 +98,6 @@ export async function keepShapes(
 
 	await document.current.change(() => {
 		store.set(input.node.id, plain(node));
-		// A copy reads again once its original changes: it goes, its revisions stay.
 		for (const copy of scan.copies.get(found.flowId) ?? []) {
 			mapsOf(document).flows.delete(copy);
 		}
@@ -143,14 +119,6 @@ export async function keepShapes(
 	return revisionId;
 }
 
-/**
- * Keeps the types a run gave the outputs of the flow of that name: each
- * output named in `types` that has no type yet and still has the template
- * the run read gets its `type` (and `schema`), marked `inferred`, with one
- * revision of kind `infer` by Night Shift on `deviceId`. Writes nothing
- * when the flow is gone or of another format, or no output takes a type: a
- * person's type always wins. Returns the revision's id, or null.
- */
 export async function keepOutputTypes(
 	document: FlowDocument,
 	input: {
@@ -169,7 +137,6 @@ export async function keepOutputTypes(
 
 	await document.current.change(() => {
 		scalars.set("outputs", plain(outputs));
-		// A copy reads again once its original changes: it goes, its revisions stay.
 		for (const copy of scan.copies.get(found.flowId) ?? []) {
 			mapsOf(document).flows.delete(copy);
 		}
@@ -191,7 +158,6 @@ export async function keepOutputTypes(
 	return revisionId;
 }
 
-/** Removes the flow of that name. Its revisions stay. Refuses (`not-found`) a flow that does not exist. */
 export async function removeFlow(
 	document: FlowDocument,
 	name: string,

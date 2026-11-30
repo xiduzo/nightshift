@@ -1,18 +1,9 @@
 import type { SecretsCipher } from "../../application/ports";
 import { SECRETS_KEY_MIN } from "../../domain/kept-secret";
 
-/**
- * How a Host keeps a Personal secret at rest (ADR 13, decision 2): AES-GCM
- * with a 256-bit key derived (HKDF-SHA-256) from this computer's secrets
- * key, a new 96-bit nonce per write, and the owner and name as associated
- * data, so a row copied to another owner or name does not open. WebCrypto,
- * as Bun has it: no key leaves this process.
- */
-
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-/** The cipher of a secrets key (`NIGHTSHIFT_SECRETS_KEY`, else the data folder's). */
 export function webcryptoSecretsCipher(secret: string): SecretsCipher {
 	if (secret.length < SECRETS_KEY_MIN) {
 		throw new Error(

@@ -15,17 +15,12 @@ export type SaveSpaceSecretPorts = {
 	projects: Reach<Pick<ProjectSecrets, "space">>;
 };
 
-/** The Space and the secret. */
 export type SaveSpaceSecret = {
 	spaceId: string;
 	name: string;
 	value: string;
 };
 
-/**
- * Saves or replaces a Space secret, as the Person who asks. Their role must
- * save Flows. The keeper checks it too.
- */
 export const saveSpaceSecret =
 	(ports: SaveSpaceSecretPorts) =>
 	async (

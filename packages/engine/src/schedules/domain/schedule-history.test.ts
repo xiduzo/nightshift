@@ -79,7 +79,6 @@ describe("the histories of the schedules", () => {
 				reason: "An earlier run of this schedule is still waiting.",
 				runId: "run-1",
 			},
-			// It skipped for that run. It did not start it.
 			runIds: [],
 		});
 	});
@@ -98,7 +97,6 @@ describe("the histories of the schedules", () => {
 			at: 100,
 			runId: "cut-short",
 		});
-		// Its fired fact, read after it, adds no second run.
 		book.apply({
 			kind: "fired",
 			projectId: P,

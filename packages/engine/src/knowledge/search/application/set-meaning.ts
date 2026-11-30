@@ -12,19 +12,12 @@ export type SetMeaningPorts = {
 	meaning(projectId: string): Promise<KnowledgeMeaningStatus>;
 };
 
-/** Turns search by meaning on or off for a project. */
 export type SetMeaning = {
 	spaceId: string;
 	projectId: string;
 	on: boolean;
 };
 
-/**
- * Turns search by meaning on or off for a project, on every computer of
- * its Space. Returns how far it is on this computer.
- *
- * Refuses a Person who may not change knowledge (`access.openSpace`).
- */
 export const setMeaning =
 	(ports: SetMeaningPorts) =>
 	async (

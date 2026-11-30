@@ -24,12 +24,6 @@ import {
 } from "../../../testing/test-support";
 import { dataOf } from "./tool";
 
-/**
- * The Tool node on the compiled graph, against the fake stdio MCP server
- * of `@nightshift/agents/testing` (`fake-mcp.ts`), with a real run log
- * and checkpoint saver.
- */
-
 const fakeMcp: McpServerConfig = {
 	command: process.execPath,
 	args: [fixturePath("fake-mcp.ts")],
@@ -59,7 +53,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** A run whose `tracker` connection is the fake server. */
 async function start(
 	flow: Parameters<typeof startRun>[1],
 	options: Parameters<typeof startRun>[2] = {},
@@ -445,7 +438,6 @@ describe("the Tool node's helpers", () => {
 			extra: "6",
 			already: 7,
 		});
-		// Text that does not read as the type stays text: the server says why.
 		expect(
 			coerceArguments(
 				{ n: "many", i: "2.5", b: "yes", o: "[1]", a: "{}" },
@@ -453,7 +445,6 @@ describe("the Tool node's helpers", () => {
 			),
 		).toEqual({ n: "many", i: "2.5", b: "yes", o: "[1]", a: "{}" });
 		expect(coerceArguments({ n: "1" }, { type: "object" })).toEqual({ n: "1" });
-		// A number or a boolean from a reference becomes text for a text property.
 		expect(coerceArguments({ s: 3, m: 4, o: 5, extra: true }, schema)).toEqual({
 			s: "3",
 			m: 4,

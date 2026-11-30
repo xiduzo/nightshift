@@ -10,7 +10,6 @@ import { RUN_TOOLS } from "../../domain/terminal-runs";
 import { HISTORY_TOOLS } from "./tanstack-history-tools";
 import { TERMINAL_TOOLS } from "./tanstack-terminal-tools";
 
-/** Every tool Night Shift hands to an agent, in the chat or in a terminal. */
 const NAMES = [
 	...Object.values(AUTHORING_TOOLS),
 	...Object.values(HISTORY_TOOLS),

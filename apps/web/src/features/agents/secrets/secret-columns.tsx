@@ -1,4 +1,3 @@
-/** The columns of the secrets table of this computer: where a value lives, what uses it, when it was saved, and the menu of a row. */
 import { Badge } from "@nightshift/ui/components/badge";
 import { Button } from "@nightshift/ui/components/button";
 import {
@@ -25,12 +24,10 @@ import { dataTableColumns } from "@/shared/data-table";
 import { OUTSIDE_HINT } from "../connections";
 import { Ago, SCOPE, type SecretScope, UsedBy } from "./secret-parts";
 
-/** One row of the list: a name in one scope. */
 export type SecretRef = { name: string; scope: SecretScope };
 
 export const rowId = (secret: SecretRef) => `${secret.scope}:${secret.name}`;
 
-/** Where a secret's value lives: Personal, this computer, the environment, or nowhere. */
 function WhereBadges({ secret }: { secret: SecretView }) {
 	if (!secret.saved && !secret.inEnv) {
 		return (
@@ -78,17 +75,14 @@ function WhereBadges({ secret }: { secret: SecretView }) {
 	);
 }
 
-/** The flows that use the secret, each once. */
 export function flowNamesOf(secret: SecretView): string[] {
 	return [...new Set(secret.flows.map((flow) => flow.flowName))];
 }
 
-/** The flows a webhook schedule with the secret starts, each once. */
 export function webhookFlowsOf(secret: SecretView): string[] {
 	return [...new Set(secret.webhooks.map((flow) => flow.flowName))];
 }
 
-/** What uses the secret: its connections and CLI tools, then its flows and webhooks. */
 export function usersOf(secret: SecretView): string[] {
 	return [
 		...secret.usedBy,
@@ -98,7 +92,6 @@ export function usersOf(secret: SecretView): string[] {
 	];
 }
 
-/** When a value was last saved: "—" when it is not saved here, or saved before the date was kept. */
 function LastSet({ secret, now }: { secret: SecretView; now: number }) {
 	if (secret.setAt !== null) return <Ago at={secret.setAt} now={now} />;
 	const hint = secret.saved
@@ -127,7 +120,6 @@ export function secretColumns({
 	onRemove,
 }: {
 	now: number;
-	/** The Personal secrets can be read now: a move to Personal can work. */
 	personal: boolean;
 	onSet: (secret: SecretRef) => void;
 	onMove: (secret: SecretRef) => void;

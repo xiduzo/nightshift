@@ -3,8 +3,6 @@ import { inMemoryReaderServices } from "./in-memory-reader-services";
 import { readerServicesContract } from "./reader-services.contract";
 import { webReaderServices } from "./web-reader-services";
 
-/** The contract of `ReaderServices`, on both adapters. The real side reads a small site on this computer. */
-
 type Page = { title: string; text: string };
 
 let pages = new Map<string, Page>();

@@ -19,14 +19,8 @@ import {
 import { SpreadStrip } from "@/shared/spread-strip";
 import { LocalTime } from "@/shared/time";
 
-/**
- * One line of the Predictability column: the strip on the left, the usual
- * value on the right. The value column has one width, so the strips of
- * time and cost line up and share their scale.
- */
 const LINE = "grid w-full grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-3";
 
-/** A line with no strip: a dash where the usual value goes. */
 function NoLine({ className }: { className?: string }) {
 	return (
 		<span className={LINE}>
@@ -36,7 +30,6 @@ function NoLine({ className }: { className?: string }) {
 	);
 }
 
-/** The last runs as bars, oldest on the left, and when the last one started. */
 export function LastRuns({ row, now }: { row: FlowHealthRow; now: number }) {
 	if (!row.last) {
 		return <span className="text-xs text-muted-foreground">Never run</span>;
@@ -60,11 +53,6 @@ export function LastRuns({ row, now }: { row: FlowHealthRow; now: number }) {
 	);
 }
 
-/**
- * What a finished run costs against a usual run of the flow, as a strip
- * with the usual cost on its right. Its colour says how steady the cost is.
- * What the runs that did not finish spent goes in the tooltip.
- */
 export function CostCell({
 	steadiness,
 	cost,
@@ -73,7 +61,6 @@ export function CostCell({
 	unknownCost,
 	freeRuns,
 }: {
-	/** Null: too few runs to say. */
 	steadiness: CostSteadiness | null;
 	cost: Spread | null;
 	tokenUse: Spread | null;
@@ -154,11 +141,6 @@ export function CostCell({
 	);
 }
 
-/**
- * How long a finished run works against a usual run of the flow, as a
- * strip with the usual time on its right. Its colour says how steady the time
- * is. A dash when no run finished.
- */
 export function TimeCell({
 	steadiness,
 	length,

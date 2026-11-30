@@ -3,9 +3,6 @@ import { GateClosedError, NeedsApp } from "@nightshift/engine";
 import { readable } from "./readable";
 
 describe("the refusals of an answer, as a Device reads them", () => {
-	// Decision 77 of the hexagon series: a Host that walks a run refuses an
-	// answer from the lock screen the rule does not let through. An older
-	// Device knows the code: BAD_REQUEST, with the words and the kind.
 	test("an answer that needs the app is a BAD_REQUEST of kind forbidden, with its words", () => {
 		expect(readable(new NeedsApp(), ["sync", "command"])).toMatchObject({
 			code: "BAD_REQUEST",

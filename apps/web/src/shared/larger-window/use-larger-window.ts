@@ -2,12 +2,6 @@ import { useCallback, useRef, useState } from "react";
 
 import { type Caret, scrollTopNear } from "./caret";
 
-/**
- * The state of a field that opens in a larger window. The field shows in
- * one place at a time: on the page, or in the window. Give the field
- * `ref={attach}` in both places. The cursor and the selection move along,
- * and the field scrolls to the cursor when it shows.
- */
 export function useLargerWindow<
 	T extends HTMLTextAreaElement | HTMLInputElement = HTMLTextAreaElement,
 >() {

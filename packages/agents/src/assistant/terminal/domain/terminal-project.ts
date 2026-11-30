@@ -1,14 +1,3 @@
-/**
- * Which project a tool in a terminal works in (`nightshift mcp`,
- * `nightshift flows`): the one named by id, name or folder, else the one
- * whose Clone holds the folder the command runs in, else the only one.
- */
-
-/**
- * A project of the Space. `path`: its Clone on this computer, or null.
- * `folder`: false when the project has no folder at all (ADR 22): each run
- * starts in an empty folder of its own. Left out: it has one.
- */
 export type TerminalProject = {
 	id: string;
 	name: string;
@@ -16,26 +5,20 @@ export type TerminalProject = {
 	folder?: false;
 };
 
-/** The project a terminal command works in, or why there is none. */
 export type ProjectChoice =
 	| { kind: "found"; project: TerminalProject }
-	/** No project has the id, name or folder that was named. */
 	| { kind: "unknown"; wanted: string }
-	/** Night Shift has no projects. */
 	| { kind: "none" }
-	/** Several projects, and none holds the folder: name one. */
 	| { kind: "ambiguous" };
 
 const trimSlash = (path: string) => path.replace(/[/\\]+$/, "");
 
-/** `folder` is `root` or inside it. */
 function within(folder: string, root: string): boolean {
 	const f = trimSlash(folder);
 	const r = trimSlash(root);
 	return f === r || f.startsWith(`${r}/`) || f.startsWith(`${r}\\`);
 }
 
-/** The project whose Clone holds `folder`: the deepest one. */
 export function projectOfFolder(
 	projects: TerminalProject[],
 	folder: string,
@@ -45,7 +28,6 @@ export function projectOfFolder(
 		.sort((a, b) => (b.path?.length ?? 0) - (a.path?.length ?? 0))[0];
 }
 
-/** The project an id, a name or a folder names. */
 function match(
 	projects: TerminalProject[],
 	wanted: string,
@@ -59,10 +41,6 @@ function match(
 	return projectOfFolder(projects, wanted);
 }
 
-/**
- * The project `wanted` (an id, a name or a folder) names. Without one: the
- * project whose Clone holds `folder`, else the only project.
- */
 export function chooseProject(
 	projects: TerminalProject[],
 	wanted: string | null,

@@ -16,10 +16,6 @@ export type ReadAgentSetupPorts = {
 	jobs: AgentJobs;
 };
 
-/**
- * Lists the agents Night Shift can install and sign in here, and how each setup goes.
- * Only the owner of this computer may (`computerAccess.openComputer`).
- */
 export const readAgentSetup =
 	(ports: ReadAgentSetupPorts) =>
 	(actor: Actor, request: { here: boolean }): AgentSetupStatus => {

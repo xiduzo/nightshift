@@ -27,37 +27,22 @@ import type { DaemonServe } from "./serve";
 import { peerAddress } from "./this-computer";
 import { webhookResponse } from "./webhook";
 
-/** The relay's WebSocket: Yjs documents sync here (see `sync/`). */
 export const SYNC_PATH = "/sync";
 
-/** Where the procedures answer as plain HTTP, with their reference. */
 const API_REFERENCE = "/api-reference";
 
-/** The reference's own page and spec: anyone may read them, without a session. */
 const API_REFERENCE_PAGES = new Set([
 	API_REFERENCE,
 	`${API_REFERENCE}/spec.json`,
 ]);
 
-/**
- * What Bun serves: the Hono app (the health check, the webhooks of
- * schedules, Better Auth, the run export, run artifacts, the files of run
- * folders, the procedures),
- * and the sync WebSocket beside it. Bun upgrades
- * the socket itself, so the sync path never reaches Hono.
- */
 export function createHttp(
 	services: HttpServices & {
-		/** The web app's address (CORS_ORIGIN). */
 		corsOrigin: string;
-		/** This computer's data folder: the run export reads transcripts there. */
 		dataDir: string;
-		/** The lease this daemon holds, to tell another daemon's apart. */
 		leaseOwner: string;
 		sync: Sync;
-		/** Where Bun listens, and the daemon's own TLS. */
 		serve: Pick<DaemonServe, "hostname" | "tls">;
-		/** Logs each request (`bun run dev`). */
 		logRequests?: boolean;
 	},
 ): DaemonServe {
@@ -74,10 +59,6 @@ export function createHttp(
 	const { access, authAccess, createContext } = requestContexts(httpServices);
 	const app = new Hono();
 
-	// For watchdogs and health checks, before the logger: they ask often. 200
-	// while the lease heartbeat is fresh, else 503. It reads the clock and the
-	// database only, so it answers truthfully when the timers stopped. It says
-	// nothing about this computer: anyone may ask.
 	app.get("/health", async (c) => {
 		try {
 			const health = leaseHealth(await readHeartbeat(db), {
@@ -92,11 +73,8 @@ export function createHttp(
 		}
 	});
 
-	// Each poll is a request: only a developer reads a line for each.
 	if (logRequests) app.use(logger());
 
-	// A webhook for a schedule: the one call anyone may make without a
-	// session. The schedule's secret is its check (`webhook.ts`).
 	app.post(`${WEBHOOK_PATH}/:projectId/:scheduleId`, (c) =>
 		webhookResponse(engine, c.req.raw, {
 			projectId: c.req.param("projectId"),
@@ -108,22 +86,12 @@ export function createHttp(
 		cors({
 			origin: [corsOrigin, ...desktopOrigins],
 			allowMethods: ["GET", "POST", "OPTIONS"],
-			// x-orpc-batch: the web app on another address (the desktop
-			// app, `bun run dev`) sends its calls together in one batch.
 			allowHeaders: ["Content-Type", "Authorization", "x-orpc-batch"],
 			credentials: true,
 		}),
 	);
-	// A reply the caller accepts compressed: JSON, text. Never a stream of
-	// events (`text/event-stream`), nor a reply under 1 KB.
 	app.use(compress());
 
-	// Better Auth's own endpoints (the session, the Spaces). A request from
-	// this computer without a session goes in with the local session. A
-	// session the Host refuses (two-factor required, not on) may only set it
-	// up and sign out. The connection's address goes along for the rate
-	// limits: the client's own copy of the header never does. Better Auth
-	// reads the session itself.
 	app.on(["POST", "GET"], "/api/auth/*", async (c) => {
 		const { headers, hostAccess } = await authAccess(c);
 		if (!hostAccess.allowed) {
@@ -142,12 +110,9 @@ export function createHttp(
 		return auth.handler(new Request(c.req.raw, { headers: forwarded }));
 	});
 
-	/** An access refusal, as the procedures give it: its status, code and words. */
 	const refused = (c: HonoContext, refusal: AccessRefusal) =>
 		c.json({ code: refusal.code, message: refusal.message }, refusal.status);
 
-	// A file download, not an oRPC call: a run of any of the Person's
-	// Spaces, for a role that may export runs there (`runAccess`).
 	app.get("/api/runs/:id/export", async (c) => {
 		const runId = c.req.param("id");
 		const found = await runAccess({ access: await access(c), engine }, runId, {
@@ -161,9 +126,6 @@ export function createHttp(
 		);
 	});
 
-	// A file, not an oRPC call: one artifact of a run of any of the Person's
-	// Spaces (`runAccess`), for an <img>, a <video> or a download. A run the
-	// Person may not see has no artifact for them.
 	app.get("/api/runs/:id/artifacts/:artifactId", async (c) => {
 		const runId = c.req.param("id");
 		const found = await runAccess({ access: await access(c), engine }, runId);
@@ -183,9 +145,6 @@ export function createHttp(
 		);
 	});
 
-	// A file, not an oRPC call: one file in the folder of a run of a project
-	// without a folder, on this computer, for a Member of the run's Space
-	// (`runAccess`), as an artifact. `*` is its path in the folder.
 	app.get("/api/runs/:id/files/*", async (c) => {
 		const runId = c.req.param("id");
 		const found = await runAccess({ access: await access(c), engine }, runId);
@@ -202,11 +161,6 @@ export function createHttp(
 		);
 	});
 
-	/**
-	 * The procedures answer their own errors and log their failures (`readable`
-	 * in `@nightshift/api`, the peer protocol in `@nightshift/devices`). This
-	 * logs only an error outside them, such as a reply that cannot be encoded.
-	 */
 	const logUnanswered = (error: unknown) => {
 		if (!(error instanceof ORPCError))
 			console.error("[http] a call failed:", error);
@@ -221,15 +175,11 @@ export function createHttp(
 		interceptors: [onError(logUnanswered)],
 	});
 
-	// Several calls in one request each get their own reply, with one
-	// context: the request's access is read once for all of them.
 	const rpcHandler = new RPCHandler(appRouter, {
 		plugins: [new BatchHandlerPlugin({ maxSize: 10 })],
 		interceptors: [onError(logUnanswered)],
 	});
 
-	// The procedures: only a call to one reads the request's session. The
-	// API reference (its page and its spec) needs none.
 	app.use("/rpc/*", async (c, next) => {
 		let request: Request;
 		try {
@@ -266,7 +216,6 @@ export function createHttp(
 	});
 
 	return {
-		// This computer only, until it is a Host with an https:// address.
 		...serve,
 		fetch(request, server) {
 			if (new URL(request.url).pathname === SYNC_PATH) {

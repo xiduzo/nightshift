@@ -24,35 +24,23 @@ export type ListCliToolUsePorts = {
 	logins: ToolLogins;
 };
 
-/** Where a tool's login finds its secrets. */
 export type CliToolLoginState = {
-	/** This computer or the Personal secrets have every value: Sign in works here. */
 	signsInHere: boolean;
-	/** The projects that keep the values it does not have here. */
 	projects: {
 		projectId: string;
 		projectName: string;
-		/** When it last signed in for this project. Null: not yet, or it has no sign-in. */
 		signedInAt: number | null;
 	}[];
-	/** The secrets with no value it can use. Empty when one could not be read now. */
 	missing: string[];
 };
 
-/** A CLI tool, with the flows and the profiles that name it, and when its login last signed in. */
 export type CliToolInUse = CliTool & {
 	usedBy: FlowRef[];
 	profiles: string[];
 	signedInAt: number | null;
-	/** Null: the tool has no login. */
 	loginState: CliToolLoginState | null;
 };
 
-/**
- * This computer's CLI tools, with what uses each in the Space of the
- * Person who asks, and where each login finds its secrets: here, or in
- * the projects that keep them.
- */
 export const listCliToolUse =
 	(ports: ListCliToolUsePorts) =>
 	async (request: { at: Asker }): Promise<CliToolInUse[]> => {

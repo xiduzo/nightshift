@@ -25,14 +25,6 @@ import {
 } from "../../testing/test-support";
 import type { AskLearner } from "./application/ports";
 
-/**
- * Learnings from runs that ended (ADR 37), end to end: a real engine walks
- * a run, the look back follows its end, and a fake Learner answers. A run
- * a person answered with a reason gets a proposed learning, in the run's
- * own file. A run with no signal gets nothing, and the Learner is never
- * asked.
- */
-
 let sandbox: Sandbox;
 let runLogs: RunLog[];
 let stops: (() => void)[];
@@ -82,7 +74,6 @@ function flowOf(nodes: Flow["nodes"], edges: FlowEdge[] = []): Flow {
 	};
 }
 
-/** An engine, a Knowledge, and the look back over both with a fake Learner. */
 function setup(answer: string[]) {
 	const runLog = createRunLog(sandbox.db, {
 		walkerId: sandbox.deviceId,
@@ -180,7 +171,6 @@ describe("learnings from runs that ended", () => {
 		);
 		expect(asked[0]?.evidence).toContain("Approve the release (approve)");
 
-		// It waits for a person, as the Review page lists it: the run's, no step.
 		const waiting = await waitFor(
 			async () => {
 				const list = await knowledge.knowledge.learnings({
@@ -198,7 +188,6 @@ describe("learnings from runs that ended", () => {
 				notes: ["Release only from Monday to Thursday."],
 			},
 		]);
-		// The next look back reads it, so the Learner does not propose it again.
 		await learnings.lookBack({ spaceId: sandbox.spaceId, runId: run.id });
 		expect(asked[1]?.evidence).toContain(
 			"- Release only from Monday to Thursday.",

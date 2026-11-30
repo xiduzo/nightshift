@@ -83,7 +83,6 @@ describe("outcomeLook", () => {
 			icon: "circle-dot",
 			label: "approve",
 		});
-		// Not a key of Object.prototype either.
 		expect(outcomeLook("constructor").label).toBe("constructor");
 	});
 });

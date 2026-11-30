@@ -7,13 +7,8 @@ import {
 } from "@nightshift/flows";
 import type { WebhookForm } from "./webhook-fields";
 
-/** The way a webhook's input value reads the webhook: `{{event.…}}`. */
 export const isTemplate = (text: string) => text.includes("{{");
 
-/**
- * A webhook schedule's values: a template stays text, to render when the
- * webhook arrives; the others are read as their type. Only the ones filled in.
- */
 export function webhookInputs(
 	inputs: readonly FlowInputDef[],
 	values: InputTexts,
@@ -42,7 +37,6 @@ export function initialWebhook(schedule: Schedule | null): WebhookForm {
 	};
 }
 
-/** Why the webhook part cannot be saved, or null. */
 export function webhookProblem(webhook: WebhookForm, startsFlow: boolean) {
 	if (!/^[A-Za-z_][A-Za-z0-9_]{0,127}$/.test(webhook.secret)) {
 		return "Enter the name of a secret, for example GITHUB_HOOK_SECRET.";

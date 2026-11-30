@@ -1,24 +1,11 @@
 import type { DevicesOverview, SpaceDevice } from "./types";
 
-/**
- * Which computers a flow needs that are offline now. A flow names its
- * computers by id (a node's device, a profile's device). The Host answers
- * what it knows of them: the Space's computers, the Person's paired
- * computers, and itself.
- */
-
-/** A computer as the Host knows it now. Null `online`: it cannot tell. */
 export type KnownComputer = {
 	id: string;
 	name: string;
 	online: boolean | null;
 };
 
-/**
- * The computers the Host knows, the Space's first: the Host itself (it
- * answers, so it is online), the Space's computers, then the Person's
- * paired ones. A paired computer whose access was removed is offline.
- */
 export function knownComputers(
 	overview: DevicesOverview | undefined,
 	space: readonly SpaceDevice[] | undefined,
@@ -39,11 +26,6 @@ export function knownComputers(
 	];
 }
 
-/**
- * The names of the computers a flow names that are offline now, each
- * once, in the flow's order. A computer the Host does not know, or cannot
- * tell about, is left out: there is nothing sure to say.
- */
 export function offlineNeeds(
 	flow: { ids: readonly string[] },
 	known: readonly KnownComputer[],

@@ -2,16 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { utc } from "@nightshift/time/testing";
 import { notifier } from "../test-support";
 
-/**
- * The use case sendHeldPushes, over a database in memory: the active screen
- * first. The in-app port says whether the Person has a screen open (the
- * channel decides that a closed page counts for a minute, and a phone app
- * in the background not at all). The twins of the tests of the same names
- * in `notifier.test.ts`.
- */
-
 const SPACE = "space-1";
-/** 12:00 UTC on a weekday. */
 const NOON = utc(2026, 9, 21, 12, 0);
 const MINUTE = 60_000;
 
@@ -93,7 +84,6 @@ describe("the active screen first", () => {
 	test("a page that closed counts as open for a minute: it may reload", async () => {
 		const n = await setup();
 		n.ports.targets.add("ada", "expo");
-		// The page closed 10 s ago: the channel still counts it as open.
 		n.ports.inApp.setActive("ada", true);
 
 		await n.openGate("run-1", "step-1");
@@ -109,7 +99,6 @@ describe("the active screen first", () => {
 		await n.openGate("run-1", "step-1");
 		expect(n.ports.pushes.expo.calls).toEqual([]);
 
-		// The person puts the phone away without an answer.
 		n.ports.inApp.setActive("ada", false);
 		n.ports.time += 15_000;
 		await n.sendHeld({ at: n.ports.time });
@@ -123,7 +112,6 @@ describe("the active screen first", () => {
 		n.ports.inApp.setActive("ada", true);
 		await n.openGate("run-1", "step-1");
 
-		// The page closed: for its minute the channel still counts it as open.
 		n.ports.time += 30_000;
 		await n.sendHeld({ at: n.ports.time });
 		expect(n.ports.pushes.expo.calls).toEqual([]);
@@ -194,7 +182,6 @@ describe("a missed schedule", () => {
 		expect(n.ports.pushes.web.sentTo()).toEqual([
 			`${ada.id}:missed:project-1:rebalance:${at}`,
 		]);
-		// With the words it kept.
 		expect(n.ports.pushes.web.sent()[0]?.body).toBe(
 			"rebalance was due at 10:30. Night Shift was off at that time.",
 		);

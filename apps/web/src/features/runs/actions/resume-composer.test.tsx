@@ -1,6 +1,3 @@
-// The prompt field of a resume shows only while a session waits for a prompt.
-// A text that the person typed stays when the session is gone.
-
 import { afterAll, afterEach, expect, mock, test } from "bun:test";
 
 import type { StepSummary } from "@/shared/api";
@@ -86,7 +83,6 @@ test("the session is gone after the person typed: the text stays and goes nowher
 	expect(field()?.value).toBe("Use Postgres.");
 	expect(document.body.textContent).toContain("No agent waits for a prompt");
 	await pressResume();
-	// The server refuses it. The text is still there to copy.
 	expect(sent[0]).toContain("Use Postgres.");
 	expect(field()?.value).toBe("Use Postgres.");
 	fireEvent.change(field() as HTMLTextAreaElement, { target: { value: "" } });

@@ -1,42 +1,6 @@
-/**
- * Checks the package rules of docs/steering/STRUCTURE.md (sections 1 and 3).
- *
- * (L1) Every `apps/*` and `packages/*` workspace may depend only on the
- *      workspaces its layer allows. Bun links only declared dependencies,
- *      so the dependencies in each package.json are the real import graph
- *      between workspaces. `@nightshift/config` (shared tsconfig)
- *      `@nightshift/refusal` (the refusal type, which imports nothing),
- *      `@nightshift/time` (the clock, which imports no Night Shift
- *      package) and `@nightshift/semconv` (the semantic-convention
- *      names, which import no Night Shift package) are allowed everywhere.
- * (L2) Every declared workspace dependency is used: a file of the
- *      workspace imports it (a .ts, .tsx, .js, .mjs, .cjs or .css file), or
- *      its tsconfig extends it.
- * (L3) Every entry in `exports` has an importer in another workspace: a
- *      production file. A test counts only for a `./testing` entry. A
- *      wildcard entry (the shadcn layout) is not checked.
- * (L4) An entry points at the root `src/index.ts`, a file directly in
- *      `src/`, or a barrel one folder down (`src/<vertical>/index.ts`,
- *      `src/testing/index.ts`). A deeper file is a LIGHT_ENTRIES item, with
- *      its reason. `ui` and `ui-native` keep the shadcn layout.
- * (L5) The allow-lists of `noRestrictedImports` in biome.json name exactly
- *      the entries of every package.json.
- *
- *   bun scripts/check-layers.ts
- *
- * Exits 1 and names each violation. Fix the dependency, do not add an
- * exception. If a rule is wrong, change STRUCTURE.md and this script
- * together.
- */
-
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
-/**
- * Allowed everywhere: the shared TypeScript config (no code), and the
- * refusal type, which imports nothing, and the clock. Every layer throws
- * a refusal. Every layer may read the clock.
- */
 const EVERYWHERE = new Set([
 	"@nightshift/config",
 	"@nightshift/refusal",
@@ -46,16 +10,10 @@ const EVERYWHERE = new Set([
 
 export type Rule = {
 	layer: number;
-	/** The workspaces it may depend on, or "lower": every lower layer. */
 	mayImport: string[] | "lower";
 };
 
-/**
- * Section 1 of STRUCTURE.md. Apps are not packages: no workspace may depend
- * on an app.
- */
 export const LAYERS: Record<string, Rule> = {
-	// 0. Foundation
 	"@nightshift/config": { layer: 0, mayImport: [] },
 	"@nightshift/refusal": { layer: 0, mayImport: [] },
 	"@nightshift/semconv": { layer: 0, mayImport: [] },
@@ -64,16 +22,12 @@ export const LAYERS: Record<string, Rule> = {
 	"@nightshift/flows": { layer: 0, mayImport: [] },
 	"@nightshift/ui": { layer: 0, mayImport: [] },
 	"@nightshift/ui-native": { layer: 0, mayImport: [] },
-	// 1. Insights. Postgres for the admin app. It does not import db:
-	// that package is libsql on the computer. It imports semconv and time.
 	"@nightshift/insights": {
 		layer: 1,
 		mayImport: ["@nightshift/semconv", "@nightshift/time"],
 	},
-	// 1. Capabilities
 	"@nightshift/auth": { layer: 1, mayImport: ["@nightshift/db"] },
 	"@nightshift/agents": { layer: 1, mayImport: ["@nightshift/flows"] },
-	// 2. Core
 	"@nightshift/engine": {
 		layer: 2,
 		mayImport: [
@@ -83,18 +37,11 @@ export const LAYERS: Record<string, Rule> = {
 			"@nightshift/auth",
 		],
 	},
-	// 3. Core domains
 	"@nightshift/devices": { layer: 3, mayImport: "lower" },
 	"@nightshift/notifications": { layer: 3, mayImport: "lower" },
 	"@nightshift/telemetry": { layer: 3, mayImport: "lower" },
-	// 4. Surface
 	"@nightshift/api": { layer: 4, mayImport: "lower" },
-	// 5. Runtime
 	"@nightshift/daemon": { layer: 5, mayImport: "lower" },
-	// Browser- and React-Native-safe client logic for the apps. Biome keeps
-	// it to `@nightshift/api/client` (types), the `@nightshift/flows` root,
-	// `@nightshift/engine/run-status`, `@nightshift/notifications/contract`
-	// (only those two leaf entries, kept so by biome) and `@nightshift/time`.
 	"@nightshift/client": {
 		layer: 5,
 		mayImport: [
@@ -104,9 +51,6 @@ export const LAYERS: Record<string, Rule> = {
 			"@nightshift/notifications",
 		],
 	},
-	// 6. Apps. The web app and the phone app read the API's types through
-	// `@nightshift/client`, never from `@nightshift/api` itself.
-	// Insights wires `@nightshift/insights` and `@nightshift/ui` only.
 	server: { layer: 6, mayImport: "lower" },
 	desktop: { layer: 6, mayImport: ["@nightshift/daemon"] },
 	web: {
@@ -129,38 +73,19 @@ export const LAYERS: Record<string, Rule> = {
 
 export const APPS = new Set(["server", "desktop", "web", "mobile", "insights"]);
 
-/** The packages in the shadcn layout: their entries point deep (L4). */
 const SHADCN = new Set(["@nightshift/ui", "@nightshift/ui-native"]);
 
 export type Exception = { from: string; to: string; why: string };
 
-/**
- * Known deviations of the layer map (L1), each with the change that removes
- * it, and each listed in section 8 of STRUCTURE.md. None today. The check
- * fails when an exception is no longer needed, so it cannot outlive its fix.
- */
 export const EXCEPTIONS: Exception[] = [];
 
 export type EntryException = { entry: string; why: string };
 
-/**
- * Entries that no other workspace imports yet (L3), each listed in section
- * 8 of STRUCTURE.md with the change that removes it. The check fails once
- * another workspace imports the entry.
- */
 export const ENTRY_EXCEPTIONS: EntryException[] = [];
 
-/**
- * Entries that point past a vertical's barrel (L4), with the reason. One
- * entry per item.
- */
 export const LIGHT_ENTRIES: Record<string, string> = {
-	// The engine and the web app read what a harness can do without loading
-	// a harness: the barrel of harnesses imports every harness adapter.
 	"@nightshift/agents/harness-facts":
 		"the barrel of harnesses loads every harness",
-	// The barrel of devices' test helpers serves its own tests; the entry
-	// carries only what tests of other workspaces use.
 	"@nightshift/devices/testing":
 		"the barrel of devices' test helpers serves its own tests too",
 };
@@ -175,34 +100,25 @@ export type Options = {
 
 export type Result = {
 	problems: string[];
-	/** How many workspaces it checked. */
 	workspaces: number;
-	/** The exceptions that a dependency or an entry still needs. */
 	used: (Exception | EntryException)[];
 };
 
 type Workspace = {
 	name: string;
 	dir: string;
-	/** Its package.json, relative to the root, with `/`. */
 	file: string;
 	deps: string[];
-	/** Each `exports` key with its target. */
 	exports: Record<string, string>;
-	/** The bare specifiers its files import, and what its tsconfig extends. */
 	specifiers: Set<string>;
-	/** The same, from its production files only: no test imports them (L3). */
 	productionSpecifiers: Set<string>;
 };
 
-/** Folders that hold no source, anywhere: installs and build output. */
 const SKIP_DIRS = new Set(["node_modules", "dist"]);
-/** Folders at the top of a workspace that hold no source of its own. */
 const SKIP_TOP_DIRS = new Set(["build", "ios", "android"]);
 
 const SOURCE = /\.(tsx?|mjs|cjs|js|css)$/;
 
-/** Where a file names a module: imports, exports, require, CSS at-rules. */
 const SPECIFIERS = [
 	/\bfrom\s*["']([^"'\n]+)["']/g,
 	/\bimport\s*["']([^"'\n]+)["']/g,
@@ -222,19 +138,12 @@ function sourceFiles(dir: string, out: string[], top = false): void {
 	}
 }
 
-/**
- * The test code of a slice's driven adapters, by its path: an in-memory
- * adapter (`adapters/out/in-memory-*.ts`) and a contract suite
- * (`adapters/out/*.contract.ts`). Tests run on them, production code never
- * imports them, and they do not count as source for a size rule.
- */
 export function isAdapterTestCode(path: string): boolean {
 	return /(^|[\\/])adapters[\\/]out[\\/](in-memory-[^\\/]*|[^\\/]*\.contract)\.tsx?$/.test(
 		path,
 	);
 }
 
-/** A test, by its path in the workspace (`src/runs/run.test.ts`, `test/x.ts`). */
 export function isTest(path: string): boolean {
 	return (
 		/\.test\.tsx?$/.test(path) ||
@@ -245,14 +154,9 @@ export function isTest(path: string): boolean {
 	);
 }
 
-/** A package's `./testing` entry: its fakes and fixtures, for tests. */
 export const isTestingEntry = (entry: string): boolean =>
 	entry.endsWith("/testing");
 
-/**
- * The bare specifiers of a workspace's files and its tsconfig `extends`,
- * and those of its production files alone.
- */
 function specifiersOf(dir: string): {
 	all: Set<string>;
 	production: Set<string>;
@@ -285,7 +189,6 @@ function specifiersOf(dir: string): {
 	return { all: found, production };
 }
 
-/** `@scope/name/sub/path` → `@scope/name`, `name/sub` → `name`. */
 function packageOf(specifier: string): string {
 	const parts = specifier.split("/");
 	return specifier.startsWith("@")
@@ -346,16 +249,13 @@ function workspacesOf(root: string): Workspace[] {
 	return found;
 }
 
-/** `@nightshift/agents` + `./types` → `@nightshift/agents/types`. */
 const entryName = (name: string, key: string) =>
 	key === "." ? name : `${name}/${key.replace(/^\.\//, "")}`;
 
-/** L4: the root index, a file directly in src/, or a barrel one folder down. */
 const shallowEntry = (target: string) =>
 	/^\.\/src\/[^/]+\.tsx?$/.test(target) ||
 	/^\.\/src\/[^/]+\/index\.tsx?$/.test(target);
 
-/** The full allow-lists of `noRestrictedImports` in biome.json (L5). */
 function biomeAllowLists(
 	text: string,
 ): { where: string; entries: Set<string> }[] {
@@ -395,10 +295,6 @@ function biomeAllowLists(
 	return lists;
 }
 
-/**
- * The problems of the workspaces under `root` (the repository root), with
- * the layer map, the apps and the exceptions of `options`.
- */
 export function checkLayers(root: string, options: Options = {}): Result {
 	const layers = options.layers ?? LAYERS;
 	const apps = options.apps ?? APPS;
@@ -422,7 +318,6 @@ export function checkLayers(root: string, options: Options = {}): Result {
 	const problems: string[] = [];
 	const used = new Set<Exception | EntryException>();
 
-	// (L1) The layer map, and (L2) every workspace dependency is used.
 	for (const ws of all) {
 		const rule = layers[ws.name];
 		if (!rule) {
@@ -434,7 +329,6 @@ export function checkLayers(root: string, options: Options = {}): Result {
 		const ok = allowed(ws.name);
 		const imported = new Set([...ws.specifiers].map(packageOf));
 		for (const dep of ws.deps) {
-			// Only dependencies on other workspaces count.
 			if (!names.has(dep)) continue;
 			if (!imported.has(dep)) {
 				problems.push(
@@ -473,8 +367,6 @@ export function checkLayers(root: string, options: Options = {}): Result {
 		}
 	}
 
-	// (L3) Every entry has an importer in another workspace (a production
-	// file, or a test for `./testing`), and (L4) it points at an allowed file.
 	const entries = new Set<string>();
 	const seenLight = new Set<string>();
 	for (const ws of all) {
@@ -528,7 +420,6 @@ export function checkLayers(root: string, options: Options = {}): Result {
 		}
 	}
 
-	// (L5) Biome's allow-lists name exactly these entries.
 	const biome = join(root, "biome.json");
 	if (existsSync(biome)) {
 		for (const { where, entries: listed } of biomeAllowLists(

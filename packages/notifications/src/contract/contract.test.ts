@@ -106,7 +106,6 @@ describe("a notification key", () => {
 	});
 });
 
-/** A push as the Host's Expo channel sends it (`expoMessage`). */
 const lockScreenGate = {
 	kind: "gate-opened",
 	key: "run-1:review",

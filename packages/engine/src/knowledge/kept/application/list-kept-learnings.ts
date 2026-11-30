@@ -17,24 +17,10 @@ export type ListKeptLearningsPorts = {
 	now: () => number;
 };
 
-/** The project whose kept notes to list. */
 export type ListKeptLearnings = { projectId: string };
 
-/** The most sessions of the last 30 days the list reads. */
 const MAX_NOTE_USES = 5_000;
 
-/**
- * The notes people kept in a project, of every scope, newest first, as
- * this computer has them: the Host is not asked. Each has its id, its
- * scope, who kept or told it and when, and its file. From the log of the
- * last 30 days: how many steps got it, and when the last one did. And a
- * doubt (`noteDoubt`, ADR 48): its flow or node is gone, the limits left
- * it out each time, or no step ran in its scope for 30 days. The doubt is
- * derived here each time. Nothing stores it, and nothing retires a note
- * for it.
- *
- * It checks no role: the `Knowledge` door has no actor yet (E-doors adds it).
- */
 export const listKeptLearnings =
 	(ports: ListKeptLearningsPorts) =>
 	async ({ projectId }: ListKeptLearnings): Promise<KeptLearning[]> => {
@@ -48,7 +34,6 @@ export const listKeptLearnings =
 				limit: MAX_NOTE_USES,
 			}),
 		]);
-		/** Whether the project has the flow and node of a scope, read once for each. */
 		const exists = new Map<string, boolean>();
 		return filed
 			.map(({ file, changedAt, scope, note }) => {

@@ -1,8 +1,3 @@
-/**
- * Members: the Members of a Space, the Host admin, the invitations, and the
- * accounts of the Persons. `wireMembers` binds the use cases to their ports.
- */
-
 export type {
 	PendingInvitation,
 	SpaceMember,

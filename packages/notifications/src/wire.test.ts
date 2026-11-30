@@ -22,11 +22,6 @@ const personalSpaceId = (
 	personId: string,
 ) => testSpaces(db).personal.findPersonalSpace({ personId });
 
-/**
- * The notifications wired on a real Better Auth: Web Push with the keys
- * this daemon keeps, and a removed phone that is signed out.
- */
-
 let sandbox: AuthSandbox;
 let events: FakeRunEvents;
 let sender: FakeWebPushSender;
@@ -108,7 +103,6 @@ test("a new Gate goes to the Person's browser, and its answer sends no push that
 		},
 	]);
 	await waitFor(() => sender.requests.length === 1);
-	// A page opens now: a page open before would hold the push.
 	const closed: string[] = [];
 	const controller = new AbortController();
 	void (async () => {
@@ -131,7 +125,6 @@ test("a new Gate goes to the Person's browser, and its answer sends no push that
 			changes: "summary",
 		},
 	]);
-	// The open page closes the notification: no push goes to the browser.
 	await waitFor(() => closed.length === 1);
 	controller.abort();
 
@@ -301,7 +294,6 @@ test("nobody removes or signs out another Person's phone", async () => {
 	expect(await sessionIdOf(ada.headers)).toBe(adaSession);
 });
 
-/** A signed-in Person, as the API passes them. */
 function as(personId: string): PersonActor {
 	return { personId, door: "session" };
 }
@@ -333,7 +325,6 @@ test("a run that changed without an event of its own reaches the open screens of
 	await waitFor(() => kinds.length === 1);
 	controller.abort();
 	expect(kinds).toEqual(["run-changed:run-1"]);
-	// Quiet: no push.
 	expect(sender.requests).toEqual([]);
 });
 

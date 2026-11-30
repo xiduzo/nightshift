@@ -1,10 +1,3 @@
-/**
- * The brief of a Gate (ADR 21): how urgent it is, why a person must
- * decide, what is already done, and the option the flow recommends. A
- * Decision decided by a person, the person tier of a cascade and an Ask
- * set it. What the author leaves empty, Night Shift may write as the Gate
- * opens (`fillBrief`, on by default).
- */
 import {
 	type Flow,
 	GATE_URGENCIES,
@@ -26,7 +19,6 @@ import type { InspectorTab } from "../form";
 import { Field, InspectorSection, withOptional } from "../form";
 import { TemplateField } from "../template";
 
-/** The names the inbox gives the urgencies. */
 const URGENCY_LABEL: Record<GateUrgency, string> = {
 	now: "Now",
 	today: "Today",
@@ -43,12 +35,10 @@ const BRIEF_KEYS = [
 
 type BriefChange = (fields: GateBriefFields) => GateBriefFields;
 
-/** The select value that shows a template field. */
 const TEMPLATE = "template";
 
 const hasTemplate = (text: string) => text.includes("{{");
 
-/** `target` with its brief fields changed; a field set to undefined goes. */
 export function withBrief<T extends GateBriefFields>(
 	target: T,
 	change: BriefChange,
@@ -66,7 +56,6 @@ export function withBrief<T extends GateBriefFields>(
 	return { ...rest, ...next } as T;
 }
 
-/** One brief field set, or cleared when `value` is undefined. */
 function set<K extends keyof GateBriefFields>(
 	key: K,
 	value: GateBriefFields[K],
@@ -74,14 +63,8 @@ function set<K extends keyof GateBriefFields>(
 	return (fields) => ({ ...fields, [key]: value });
 }
 
-/** Empty text clears the field. */
 const text = (value: string) => (value.trim() === "" ? undefined : value);
 
-/**
- * The brief section. `options` are the Decision's options a recommendation
- * may name; null where nothing may be recommended (an Ask, the person tier
- * of an Agent).
- */
 export function GateBriefSection({
 	flow,
 	nodeId,
@@ -157,10 +140,6 @@ export function GateBriefSection({
 	);
 }
 
-/**
- * How urgent the Gate is: one of the three, Night Shift's pick (unset),
- * or a template that gives one.
- */
 function UrgencyField({
 	id,
 	flow,
@@ -175,7 +154,6 @@ function UrgencyField({
 	onChange: (urgency: string | undefined) => void;
 }) {
 	const level = urgency !== undefined && isGateUrgency(urgency.trim());
-	// Template mode stays while its text is empty.
 	const [templating, setTemplating] = useState(urgency !== undefined && !level);
 	const mode =
 		urgency !== undefined && level
@@ -235,7 +213,6 @@ function UrgencyField({
 	);
 }
 
-/** The option the flow recommends, from the list or a template, and why. */
 function RecommendFields({
 	id,
 	flow,
@@ -290,7 +267,6 @@ function RecommendFields({
 						const next = event.target.value;
 						setTemplating(next === TEMPLATE);
 						if (next === TEMPLATE) {
-							// Keeps the reason until a template is written.
 							if (!hasTemplate(option)) setOption(undefined);
 						} else setOption(next === "" ? undefined : next);
 					}}

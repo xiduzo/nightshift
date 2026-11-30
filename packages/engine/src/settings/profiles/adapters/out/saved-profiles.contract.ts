@@ -2,10 +2,8 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { SavedProfiles } from "../../application/ports";
 import type { ProfileEntry } from "../../domain/profile-entries";
 
-/** One store to test: what an adapter of `SavedProfiles` gives the suite. */
 export type SavedProfilesUnderTest = {
 	saved: SavedProfiles;
-	/** Puts a raw entry in, as an older version or another computer wrote it. */
 	put(id: string, value: unknown): Promise<void>;
 	close(): Promise<void>;
 };
@@ -23,11 +21,6 @@ const agent: ProfileEntry = {
 	updatedAt: 1000,
 };
 
-/**
- * What every adapter of `SavedProfiles` does.
- * `saved-profiles.contract.test.ts` runs it on the in-memory adapter and
- * on the one over the Device document.
- */
 export function savedProfilesContract(
 	name: string,
 	open: () => Promise<SavedProfilesUnderTest>,

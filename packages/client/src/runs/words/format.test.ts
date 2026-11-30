@@ -90,7 +90,6 @@ describe("an outcome in words, on every screen", () => {
 
 	test("an outcome the flow names shows its own name", () => {
 		expect(stepOutcomeLabel("approve")).toBe("approve");
-		// Not a key of Object.prototype either.
 		expect(stepOutcomeLabel("constructor")).toBe("constructor");
 	});
 });

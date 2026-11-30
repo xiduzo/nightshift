@@ -5,30 +5,10 @@ import type { DeviceLinks, HostSpaces } from "../links";
 import type { WorkHub } from "../work";
 import { createSpaceRoutes } from "./route";
 
-/** How long the Host may take to take a stop. Then the stream closes. */
 const STOP_DEADLINE_MS = 10_000;
 
-/**
- * How this computer's runs reach the Devices their steps are placed on
- * (`createSpaceRoutes`).
- *
- * - A Space this Replica keeps (it is that Space's Host): the hub, which
- *   the placed Devices pull their calls from over their own links.
- * - A Space a Host keeps: the Walker → Host → Device leg. The call goes
- *   to the Host over this computer's link (`devices.call`), which relays it
- *   to the Device, or serves it itself; closing the stream cancels it. The
- *   Host checks the Device is the same Person's.
- * - A Host that cannot be reached: the call answers with one `offline`
- *   error, so the step waits for its Device. The Device is not online.
- *
- * A stop (`stop`) cancels the call on the Device. Through a Host, the call
- * names a `stopId`, the stop goes as `devices.stop`, and the stream goes
- * on until the Device ended the call after its cleanup. When the Host does
- * not know the call, closing the stream is the stop.
- */
 export function createWorkRelay(deps: {
 	hub: Pick<WorkHub, "call" | "online">;
-	/** Lazy: the engine is made with this relay. */
 	engine(): { hostSpaces: Pick<HostSpaces, "hostOf"> };
 	links(): Pick<DeviceLinks, "get">;
 }): WorkRelay {
@@ -49,17 +29,13 @@ export function createWorkRelay(deps: {
 				yield { kind: "error", message: to.because.message, offline: true };
 				return;
 			}
-			// A Walker sends calls of runs only. A secret call goes from the
-			// Home Host's own hub (`relayMove`), never through `devices.call`.
 			const { call } = request;
 			if (call.kind === "secret") {
 				yield { kind: "error", message: "A run does not move secrets." };
 				return;
 			}
 			const stopId = stop ? randomUUID() : undefined;
-			/** A stop the Host did not take: closing the stream is the stop. */
 			const closed = new AbortController();
-			/** Ends the stream. */
 			const ends = AbortSignal.any([
 				closed.signal,
 				...(signal ? [signal] : []),
@@ -95,8 +71,6 @@ export function createWorkRelay(deps: {
 				for await (const reply of replies) yield reply;
 			} catch (error) {
 				if (ends.aborted) return;
-				// A refusal of the Host keeps its words (the Link's). Anything else
-				// is the Host gone quiet: plain words, and the details go to the log.
 				if (!(error instanceof Refusal)) {
 					console.warn(
 						`[devices] the Host ${to.hostId} stopped answering a call:`,

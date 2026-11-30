@@ -1,7 +1,3 @@
-/**
- * The fields of a request that say who answers one ask of one of Night
- * Shift's own agents: the default from Settings, or the person's pick.
- */
 import type {
 	AssistantAgent,
 	BuiltinAnswer,
@@ -10,21 +6,14 @@ import type {
 } from "@nightshift/flows";
 import { type AgentChoice, requestAgent } from "./agent-choice";
 
-/** What the person picked: an agent, or a model by its value in the menu (`answerOfModel`). */
 export type AnswerPick =
 	| { agent: AgentChoice }
 	| { model: BuiltinAnswer | null };
 
-/** The fields of a request that say who answers. Empty: the computer decides. */
 export type PickedAnswer = AssistantAgent & {
 	modelAnswer?: BuiltinModelAnswer;
 };
 
-/**
- * The request's fields for the default: the answer saved in Settings, else
- * what the computer uses now. Sent as a pick, so a chat that had another
- * agent comes back to the default, and what the menu shows is what answers.
- */
 export function defaultRequest(
 	saved: BuiltinAnswer | undefined,
 	status: BuiltinStatus | undefined,
@@ -58,7 +47,6 @@ export function defaultRequest(
 	};
 }
 
-/** The request's fields for a pick. */
 export function overrideRequest(
 	pick: AnswerPick,
 	defaultModel: (harness: NonNullable<AgentChoice["harness"]>) => string,

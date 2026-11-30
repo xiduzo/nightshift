@@ -4,11 +4,6 @@ import { asDate, instant } from "@nightshift/time";
 import { and, asc, eq, gte } from "drizzle-orm";
 import type { AnswerCostStore } from "../../application/ports";
 
-/**
- * `AnswerCostStore` over drizzle: one row per answer in `answer_cost`.
- * `wireAssistant` builds it. A Space move takes the rows of its Projects
- * along (`spaceMoveBatch`).
- */
 export function drizzleAnswerCostStore(db: Database): AnswerCostStore {
 	return {
 		async add(cost) {

@@ -3,8 +3,6 @@ import type { PageReaderSetting } from "@nightshift/flows";
 import { inMemoryKnowledgeDocuments } from "../../sync/adapters/out/in-memory-knowledge-documents";
 import { checkReaderReady } from "./check-reader-ready";
 
-/** The use case checkReaderReady, on in-memory adapters. The twins of "whether the reader is ready" in `readers.test.ts`. */
-
 async function ready(
 	setting: PageReaderSetting,
 	saved: Record<string, string> = {},

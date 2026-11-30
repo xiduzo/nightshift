@@ -136,7 +136,6 @@ describe("pickAgent", () => {
 		expect(
 			pickAgent({}, deps({ settings: settings("a_codex") })),
 		).toMatchObject({ profile: "a_codex" });
-		// A profile in the settings that is gone falls back.
 		expect(pickAgent({}, deps({ settings: settings("gone") }))).toMatchObject({
 			profile: "b_claude",
 			settings: { model: "sonnet" },
@@ -164,11 +163,9 @@ describe("pickAgent", () => {
 			profile: null,
 			settings: { harness: "claude-code", model: "haiku" },
 		});
-		// An agent with no choice follows the computer.
 		expect(
 			pickAgent({}, deps({ settings: chosen }), { builtin: "improver" }),
 		).toMatchObject({ profile: "b_claude" });
-		// The request's own pick still wins.
 		expect(
 			pickAgent({ profile: "b_claude" }, deps({ settings: chosen }), {
 				builtin: "builder",
@@ -202,7 +199,6 @@ const flow: FlowInput = {
 	edges: [],
 };
 
-/** The owner of this computer, signed in. */
 function context(assistant: Context["assistant"]): Context {
 	return testContext({
 		access: accessAs({ personId: "owner", spaceId: "space", role: "owner" }),
@@ -350,7 +346,6 @@ describe("assistant.suggest", () => {
 			}),
 			{ flow: flowSchema.parse(calling) },
 		);
-		// Sent back once, then given up: the called flow has no such output.
 		expect(harness.calls).toHaveLength(2);
 		expect(events.at(-1)).toMatchObject({
 			type: "error",
@@ -380,7 +375,6 @@ describe("assistant.suggest", () => {
 			type: "done",
 		});
 		expect(harness.calls[0]?.cwd).toBe("/data/assistant");
-		// A project with a folder that is not here stays not here.
 		expect(
 			await suggest(createAssistant(deps(noFolder)), { projectId: "p2" }),
 		).toEqual([{ type: "error", message: NO_CLONE }]);
@@ -423,7 +417,6 @@ describe("assistant.suggest", () => {
 	});
 });
 
-/** The draft with a test step after `plan`. */
 const withTests = {
 	...flow,
 	nodes: [
@@ -522,7 +515,6 @@ describe("assistant.chat", () => {
 		const publish = {
 			...withTests,
 			nodes: [
-				// A profile on a Device whose profiles this computer cannot tell.
 				{ ...flow.nodes[0], profile: { device: "studio", profile: "night" } },
 				withTests.nodes[1],
 				{
@@ -583,7 +575,6 @@ describe("assistant.chat", () => {
 		expect(harness.calls[0]?.resumeSessionId).toBeUndefined();
 		expect(harness.calls[1]?.resumeSessionId).toBe("fake-session-1");
 		expect(harness.calls[1]?.prompt).toContain("And lint?");
-		// Another flow, or a thread this computer does not keep: a new one.
 		const other = await chat(assistant, { threadId, flowName: "release" });
 		expect(other[0]).not.toEqual({ type: "thread", threadId });
 		expect(harness.calls[2]?.resumeSessionId).toBeUndefined();
@@ -667,7 +658,6 @@ describe("assistant.chat", () => {
 		expect(input?.prompt).toContain("What is missing?");
 		expect(input?.prompt).toContain("Add a lint step.");
 		expect(input?.prompt).toContain("Then add it.");
-		// The next message on goose resumes goose's session.
 		await chat(assistant, {
 			threadId,
 			message: "Thanks.",
@@ -725,7 +715,6 @@ describe("assistant.chat", () => {
 		expect(refused[0]?.type === "error" && refused[0].message).toContain(
 			"Choose an agent in Settings that uses Claude Code, Codex or OpenCode.",
 		);
-		// The profile for help does not fit the chat: the first that does.
 		const events = await chat(assistant);
 		expect(events.at(-1)).toEqual({ type: "done" });
 		expect(harness.calls.at(-1)?.model).toBe("sonnet");
@@ -764,7 +753,6 @@ describe("chatRun", () => {
 	const detail = (over: object = {}) => ({ ...run, ...over }) as never;
 	const entry = (seq: number, event: unknown) =>
 		({ seq, stepId: "s2", sessionId: null, at: seq, event }) as never;
-	/** A Space whose step `s2` saved a long command, and what each read asked. */
 	const space = (holds: "whole" | "so-far" | "cut" = "whole") => {
 		const asked: string[] = [];
 		return {
@@ -809,7 +797,6 @@ describe("chatRun", () => {
 		expect(running.transcript.at(-1)).toBe("Exit code: 1");
 		const cut = await chatRun(space("cut"), detail(), signal);
 		expect(cut.transcriptHolds).toBe("cut");
-		// A read that fails keeps nothing, and says so.
 		const failed = await chatRun(
 			{
 				stepTranscript: async () => {
@@ -970,7 +957,6 @@ describe("chatRun", () => {
 				signal,
 			);
 		const own = port("p1");
-		// A run of another project is no run, for every read.
 		expect(await port("p2").run("r1")).toBeNull();
 		expect(await port("p2").transcript("r1", "s2")).toBeNull();
 
@@ -988,7 +974,6 @@ describe("chatRun", () => {
 			sessions: 2,
 		});
 
-		// A step by its id, or by its node for the last visit.
 		expect((await own.transcript("r1", "test"))?.nodeId).toBe("test");
 		expect(await own.transcript("r1", "nope")).toBeNull();
 
@@ -998,7 +983,6 @@ describe("chatRun", () => {
 			by: "Ada",
 			current: true,
 		});
-		// Compared with the revision before it, and the first with none.
 		expect((await own.revision("fix", "v2"))?.against).toBe("v1");
 		expect((await own.revision("fix", "v1"))?.against).toBeNull();
 		expect(await own.revision("fix", "v9")).toBeNull();
@@ -1013,7 +997,6 @@ describe("chatRun", () => {
 		const found = await chatRun(space(), tested, signal);
 		expect(found.test).toEqual({ pinned: ["plan"], skipped: [] });
 		expect(found.steps.map((step) => step.test)).toEqual(["pinned"]);
-		// A run that is no test says nothing of it.
 		const real = await chatRun(
 			space(),
 			detail({ steps: [run.steps[0]] }),
@@ -1072,14 +1055,11 @@ describe("assistant.explain", () => {
 		listDevices: async () => [],
 	});
 
-	/** A Person who does not own this computer, with `role` in the run's Space. */
 	function asked(role: "member" | "viewer", assistant: Context["assistant"]) {
 		return testContext({
 			access: accessAs({ personId: "ann", spaceId: "space", role }),
 			daemon: { device: { id: "d", name: "test", ownerId: "owner" } },
 			engine: {
-				// The engine opens the run in its Space, "space", and checks the
-				// Person's role there, as it reads it from the member rows.
 				runs: {
 					open: async (_actor, request) => {
 						if (request.need && !roleAllows(role, request.need)) {
@@ -1268,7 +1248,6 @@ describe("assistant.explain", () => {
 
 describe("check", () => {
 	const never = new AbortController().signal;
-	/** A harness that answers the check with one word. */
 	const ready = () =>
 		fakeHarness({ steps: [{ type: "text", text: "ready" }], delayMs: 1 });
 	const withAgent = (over: Partial<AssistantDeps> = {}) => {
@@ -1345,7 +1324,6 @@ describe("check", () => {
 		expect(result.ok).toBe(false);
 		expect(result.problem).toContain('The chat cannot use the profile "p_pi"');
 		expect(pi.calls).toHaveLength(0);
-		// The Explainer needs no tools: the same agent answers for it.
 		expect((await assistant.check("explainer", never)).ok).toBe(true);
 		expect(pi.calls).toHaveLength(1);
 	});
@@ -1366,7 +1344,6 @@ describe("check", () => {
 
 	test("an agent whose program is not on this computer: nothing is asked", async () => {
 		const { harness, assistant } = withAgent({
-			// The profile for help counts, also when its program is gone.
 			settings: settings("b_claude"),
 			installed: () => false,
 		});
@@ -1458,7 +1435,6 @@ describe("check", () => {
 			answers: { kind: "model", decider: "ollama", model: "llama3.2" },
 		});
 		expect(values).toEqual(["ollama"]);
-		// TypeSafe only picks an option.
 		expect(
 			await createAssistant(deps({ decide })).check("decider", never),
 		).toMatchObject({ ok: false, problem: NO_CHECK_MODEL });

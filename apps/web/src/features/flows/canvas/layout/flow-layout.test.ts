@@ -16,8 +16,6 @@ import { type LaidFlow, layoutFlow } from "./flow-layout";
 import { type Box, flowGraph, sectionNodeId, walk } from "./layout-graph";
 import { readLayout } from "./read-layout";
 
-// elkjs in this thread. Bun defines `self`, so elkjs would look for a Web
-// Worker: hide it while elkjs loads.
 const layout: ElkLayout = await (async () => {
 	const scope = globalThis as { self?: unknown };
 	const saved = scope.self;
@@ -118,7 +116,6 @@ describe("flowGraph", () => {
 				],
 			),
 		);
-		// Command nodes show success, failure and other next to their handles.
 		expect(graph.edges.map((e) => [e.id, e.label?.text])).toEqual([
 			["a->b", undefined],
 			["b->c", undefined],
@@ -159,12 +156,10 @@ describe("layoutFlow", () => {
 		);
 		expect(at.a.x).toBeLessThan(at.b.x);
 		expect(at.b.x).toBeLessThan(at.c.x);
-		// A column is a node wide plus the gap between columns.
 		expect(at.b.x - at.a.x).toBeGreaterThanOrEqual(224 + 64);
 	});
 
 	test("stacks the targets of one node in handle order, apart", async () => {
-		// The file lists fail first; the handles show pass above fail.
 		const at = positions(
 			await laidOut(
 				flowOf(
@@ -179,8 +174,6 @@ describe("layoutFlow", () => {
 	});
 
 	test("runs a loop back to the left, from the start node on", async () => {
-		// The loop's end comes first in the file and the start comes last:
-		// insertion order alone would flip the wrong edge.
 		const { flow, routes } = await layoutFlow(
 			flowOf(
 				["check", "fix", "begin"],
@@ -196,16 +189,12 @@ describe("layoutFlow", () => {
 		const at = positions(flow);
 		expect(at.begin.x).toBeLessThan(at.fix.x);
 		expect(at.fix.x).toBeLessThan(at.check.x);
-		// The loop's route runs from check's handle to fix's input.
 		const loop = routes.get("check->fix")?.points ?? [];
-		// Nodes snap to the grid after ELK routes: allow half a grid step.
 		expect(loop[0]?.x).toBeGreaterThan(at.check.x + 224 - 4);
 		expect(loop[loop.length - 1]?.x).toBeLessThanOrEqual(at.fix.x + 4);
 	});
 
 	test("keeps nodes apart in a tangled flow", async () => {
-		// A diamond, two parents that share their targets in opposite handle
-		// order, and two loops.
 		const flow = await laidOut(
 			flowOf(
 				["s", "a", "b", "x", "y", "end"],
@@ -261,7 +250,6 @@ describe("layoutFlow", () => {
 				ids.slice(1).map((id, i) => edge(ids[i] as string, "success", id)),
 			);
 		};
-		// Each node right of the one before it: one row, left to right.
 		const leftToRight = (flow: Flow) =>
 			flow.nodes.every(
 				(node, i) =>
@@ -314,12 +302,9 @@ describe("layoutFlow", () => {
 		expect(groups).toHaveLength(28);
 		for (const group of groups) {
 			const route = result.routes.get(group.key);
-			// ELK's wrapping leaves some loops without a usable route: those
-			// get none, and the canvas draws a plain step path.
 			if (!route && result.direction === "wrapped") continue;
 			expect(route?.points.length ?? 0).toBeGreaterThanOrEqual(2);
 		}
-		// Three candidates, the first one with elkjs still warming up.
 		expect(took).toBeLessThan(5000);
 	});
 
@@ -379,7 +364,6 @@ describe("Sections", () => {
 		return { ...(node?.position ?? origin), width: W, height: H };
 	};
 
-	/** Every visible thing apart; members inside their frame, under its label. */
 	function expectTidy({
 		flow: laid,
 		sections,
@@ -387,7 +371,6 @@ describe("Sections", () => {
 		const owner = new Map<string, string>();
 		for (const id of sections.keys()) {
 			const section = laid.sections?.find((candidate) => candidate.id === id);
-			// With the nodes of the Sections inside it.
 			const nodes = section ? nodesWithin(laid, section) : [];
 			for (const node of nodes) owner.set(node, id);
 		}
@@ -406,7 +389,6 @@ describe("Sections", () => {
 			expect(box.y).toBeGreaterThanOrEqual(frame.y + SECTION_PADDING.top - 8);
 			expect(box.x + W).toBeLessThanOrEqual(frame.x + frame.width);
 			expect(box.y + H).toBeLessThanOrEqual(frame.y + frame.height);
-			// Other members only.
 			for (const other of laid.nodes) {
 				if (other.id <= node.id || owner.get(other.id) !== section) continue;
 				expect(overlap(box, nodeBox(laid, other.id))).toBe(false);
@@ -419,16 +401,13 @@ describe("Sections", () => {
 		}
 	}
 
-	/** Each route runs in straight lines, without a gap, from handle to handle. */
 	function expectRoutes(
 		laid: LaidFlow,
-		/** A folded Section's box has a handle for every exit. */
 		ends: (id: string) => Box & { folded?: boolean } = (id) =>
 			nodeBox(laid.flow, id),
 	) {
 		for (const group of groupEdges(laid.flow)) {
 			const route = laid.routes.get(group.key);
-			// ELK's wrapping leaves some loops without a usable route.
 			if (!route && laid.direction === "wrapped") continue;
 			if (!route) throw new Error(`no route for ${group.key}`);
 			const { points } = route;
@@ -440,8 +419,6 @@ describe("Sections", () => {
 			const last = points[points.length - 1];
 			const from = ends(group.from);
 			const to = ends(group.to);
-			// Nodes snap to the grid after ELK routes: allow half a grid step.
-			// An outcome the node does not show has no handle: ELK picks a spot.
 			const source = laid.flow.nodes.find((node) => node.id === group.from);
 			const shown =
 				from.folded ||
@@ -478,7 +455,6 @@ describe("Sections", () => {
 				{ id: "empty", label: "Empty", nodes: [] },
 			]),
 		);
-		// In model order, whatever order the file lists them in.
 		expect(graph.groups).toEqual([
 			{ id: "intake", nodes: ["branch", "rest", "design"] },
 		]);
@@ -509,7 +485,6 @@ describe("Sections", () => {
 		const keys = graph.edges.map((edge) => edge.id);
 		expect(keys).not.toContain("security->code");
 		expect(keys).not.toContain("code->verdict");
-		// verdict.changes leads to build and to publish: one exit, two edges.
 		const into = graph.edges.find((edge) => edge.id === "scope->security");
 		const back = graph.edges.find((edge) => edge.id === "verdict->build");
 		const on = graph.edges.find((edge) => edge.id === "verdict->publish");
@@ -529,7 +504,6 @@ describe("Sections", () => {
 			);
 			const frames = order.map((id) => boxes.get(sectionNodeId(id)) as Box);
 			const along = (box: Box) => (direction === "RIGHT" ? box.x : box.y);
-			// Loops between Sections keep their hint: ELK puts no later one first.
 			for (const [i, frame] of frames.slice(1).entries()) {
 				expect(along(frame)).toBeGreaterThan(along(frames[i] as Box));
 			}
@@ -562,25 +536,21 @@ describe("Sections", () => {
 				expect(position.y % 8).toBe(0);
 			}
 		}
-		// Nine layouts, the first one with elkjs still warming up.
 		expect(performance.now() - started).toBeLessThan(8000);
 	});
 
 	test("joins an edge that crosses two frames into one route", async () => {
 		const laid = await layoutFlow(flow, { layout });
 		const frame = (id: string) => laid.sections.get(id) as Box;
-		// scope (Build) to security (Review): out of one frame, into the other.
 		const points = laid.routes.get("scope->security")?.points ?? [];
 		const xs = points.map((point) => point.x);
 		expect(Math.max(...xs)).toBeGreaterThan(frame("review").x);
 		expect(Math.min(...xs)).toBeLessThan(frame("make").x + frame("make").width);
-		// The loop from verdict back to build runs right to left.
 		const loop = laid.routes.get("verdict->build")?.points ?? [];
 		expect(loop[0]?.x).toBeGreaterThan(loop[loop.length - 1]?.x ?? 0);
 	});
 
 	test("lays out the members of a folded Section left to right, onto its box", async () => {
-		// Members somewhere, piled up: the layout puts them in a row.
 		const spread = {
 			...flow,
 			nodes: flow.nodes.map((node, i) => ({
@@ -608,7 +578,6 @@ describe("Sections", () => {
 					expect(Math.min(...after.map((n) => n.position.x))).toBe(box.x);
 					expect(Math.min(...after.map((n) => n.position.y))).toBe(box.y);
 					expectApart({ ...laid.flow, nodes: after });
-					// Left to right: each edge inside goes right, but the loops.
 					const { back } = walk(spread);
 					for (const e of spread.edges) {
 						if (back.has(e.id) || !section.nodes.includes(e.from)) continue;
@@ -619,7 +588,6 @@ describe("Sections", () => {
 					}
 					for (const id of section.nodes) boxOf.set(id, box);
 				}
-				// No route inside a folded Section; the others end on its box.
 				for (const group of groupEdges(spread)) {
 					const from = boxOf.get(group.from);
 					if (from && from === boxOf.get(group.to)) {
@@ -651,7 +619,6 @@ describe("Sections", () => {
 	});
 
 	test("lays out a Section inside a Section, each inside its own box", async () => {
-		// Review inside Build: Build holds its own nodes and the Review box.
 		const nested = sectioned([
 			{
 				id: "make",
@@ -666,7 +633,6 @@ describe("Sections", () => {
 			folded: new Set(["make", "review"]),
 		});
 		expectTidy(laid);
-		// The top level shows Build only, with all six nodes inside.
 		expect([...laid.sections.keys()]).toEqual(["make"]);
 		const make = laid.sections.get("make") as Box;
 		const six = laid.flow.nodes.filter((n) =>
@@ -675,7 +641,6 @@ describe("Sections", () => {
 		expect(Math.min(...six.map((n) => n.position.x))).toBe(make.x);
 		expect(Math.min(...six.map((n) => n.position.y))).toBe(make.y);
 		expectApart({ ...laid.flow, nodes: six });
-		// One level for Build open (Review a box in it), one for Review open.
 		const [buildOpen, reviewOpen] = laid.inside;
 		expect(buildOpen?.flow.sections?.map((s) => s.id)).toEqual(["review"]);
 		expect(reviewOpen?.flow.nodes.map((n) => n.id).sort()).toEqual([
@@ -683,7 +648,6 @@ describe("Sections", () => {
 			"security",
 			"verdict",
 		]);
-		// An edge between two Review nodes routes on the Review level only.
 		const inReview = groupEdges(nested).find(
 			(g) =>
 				["security", "code", "verdict"].includes(g.from) &&

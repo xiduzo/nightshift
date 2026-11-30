@@ -30,7 +30,6 @@ import {
 	useModelProfiles,
 } from "./profile-select";
 
-/** One tier: what it runs on, how often it tries, and what makes a try hold. */
 export function TierItem<N extends CascadeNode>({
 	projectId,
 	node,
@@ -223,7 +222,6 @@ export function TierItem<N extends CascadeNode>({
 	);
 }
 
-/** An Agent tier's profile: the computer and the agent its tries run with. */
 function AgentTierProfile({
 	id,
 	projectId,
@@ -262,7 +260,6 @@ function AgentTierProfile({
 	);
 }
 
-/** A Decision's or a Value's tier: the Model Profile its tries ask. */
 function ModelTierProfile({
 	id,
 	projectId,

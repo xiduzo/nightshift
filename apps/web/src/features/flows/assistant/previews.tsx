@@ -1,4 +1,3 @@
-/** What a suggestion would change, shown before the person applies it. */
 import {
 	type FlowInputDef,
 	type FlowVariableDef,
@@ -43,14 +42,12 @@ function ChangeBadge({ change }: { change: SuggestionChange }) {
 	return <Badge variant={variant}>{label}</Badge>;
 }
 
-/** A line of a prompt, its `{{references}}` set apart as the field shows them. */
 function TemplateLine({ text }: { text: string }) {
 	return (
 		<>
 			{templateParts(text).map((part, index) =>
 				part.ref ? (
 					<span
-						// The parts of one line do not move.
 						key={index}
 						className="rounded-sm bg-primary/10 font-medium text-primary"
 					>
@@ -64,7 +61,6 @@ function TemplateLine({ text }: { text: string }) {
 	);
 }
 
-/** The prompt before and after, line by line: removed lines struck out, added ones marked. */
 export function PromptPreview({
 	before,
 	after,
@@ -72,7 +68,6 @@ export function PromptPreview({
 }: {
 	before: string;
 	after: string;
-	/** True: `before` is the selected part, not the whole prompt. */
 	part: boolean;
 }) {
 	return (
@@ -84,16 +79,11 @@ export function PromptPreview({
 	);
 }
 
-/**
- * A text field before and after, line by line: removed lines struck out,
- * added ones marked, `{{references}}` set apart.
- */
 export function TextPreview({
 	label,
 	before,
 	after,
 }: {
-	/** "The command becomes". */
 	label: string;
 	before: string;
 	after: string;
@@ -105,7 +95,6 @@ export function TextPreview({
 			<pre className="max-h-72 overflow-auto rounded-md border bg-muted/40 py-1.5 font-mono text-xs leading-relaxed">
 				{lines.map((line, index) => (
 					<div
-						// A diff line has no id; its place is its identity.
 						key={index}
 						className={cn(
 							"px-2 break-words whitespace-pre-wrap",
@@ -139,7 +128,6 @@ export function TextPreview({
 	);
 }
 
-/** The output fields a suggestion gives, against the ones the node has now. */
 export function OutputPreview({
 	before,
 	after,
@@ -204,13 +192,11 @@ function writeText(write: VariableWrite): string {
 		: (write.value ?? "");
 }
 
-/** The variable writes a suggestion gives, and the variables the flow must add for them. */
 export function SetPreview({
 	writes,
 	variables,
 }: {
 	writes: readonly WriteChange[];
-	/** The variables the flow does not declare yet. */
 	variables: readonly FlowVariableDef[];
 }) {
 	return (
@@ -223,7 +209,6 @@ export function SetPreview({
 				<ItemGroup className="gap-1">
 					{writes.map(({ write, change }, index) => (
 						<Item
-							// Writes have no ids; the row follows its place in the list.
 							key={index}
 							variant="outline"
 							size="xs"
@@ -289,19 +274,15 @@ export function SetPreview({
 	);
 }
 
-/** One row of a list preview: what the item is, and how it compares with what the flow has now. */
 type ChangeRow = {
 	key: string;
 	title: string;
-	/** Beside the title, in muted text: a type, or the name it had. */
 	meta?: string;
 	description?: ReactNode;
-	/** The description is code, such as a rule or a template. */
 	code?: boolean;
 	change: SuggestionChange;
 };
 
-/** A list preview: a row per item, removed ones struck out. */
 function ChangeList({
 	rows,
 	empty,
@@ -352,7 +333,6 @@ function ChangeList({
 	);
 }
 
-/** The outcomes or options a suggestion gives, and the edges that go with the removed ones. */
 export function OutcomesPreview({
 	outcomes,
 	droppedEdges,
@@ -360,7 +340,6 @@ export function OutcomesPreview({
 }: {
 	outcomes: readonly OutcomeChange[];
 	droppedEdges: number;
-	/** "outcome" or "option". */
 	noun: string;
 }) {
 	return (
@@ -390,7 +369,6 @@ export function OutcomesPreview({
 	);
 }
 
-/** The options of a Decision with the rules a suggestion gives. */
 export function RulesPreview({
 	rows,
 }: {
@@ -410,7 +388,6 @@ export function RulesPreview({
 	);
 }
 
-/** The arguments a suggestion gives a tool call. */
 export function ArgumentsPreview({
 	rows,
 }: {
@@ -430,7 +407,6 @@ export function ArgumentsPreview({
 	);
 }
 
-/** The inputs a suggestion gives the flow. */
 export function InputsPreview({
 	rows,
 }: {

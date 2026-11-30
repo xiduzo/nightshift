@@ -13,21 +13,12 @@ import { GateClosedError } from "../domain/answer";
 import { NeedsApp } from "../domain/lock-screen";
 import { answerGate } from "./answer-gate";
 
-/**
- * The answer to a Gate, on the in-memory adapters: on a run another Device
- * walks, the answer travels to its Walker as `gate.resolve`. On a run this
- * computer walks, it is a Turn of the runner. An answer from the lock
- * screen goes only to a Gate marked for it, at every door.
- */
-
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,
 		(error: unknown) => error,
 	);
 
-/** A run that waits at its Gate on `step-1`. */
 const waiting = stateOf({
 	status: "waiting",
 	gate: {
@@ -63,7 +54,6 @@ describe("an answer to a run another Device walks", () => {
 				personId: ADA.personId,
 			},
 		]);
-		// One is on its way: a second is refused before it travels.
 		const refused = await refusalOf(
 			answer(ADA, { runId: "run-1", stepId: "step-1", choice: "reject" }),
 		);
@@ -147,7 +137,6 @@ describe("who may answer", () => {
 });
 
 describe("an answer from the lock screen (decision 77: every door)", () => {
-	/** The run's Gate as the Space lists it: on `step-1`, marked or not. */
 	function listed(
 		ports: ReturnType<typeof setup>["ports"],
 		lockScreen: boolean,
@@ -184,7 +173,6 @@ describe("an answer from the lock screen (decision 77: every door)", () => {
 				},
 			},
 		]);
-		// The rule reads the Gates of the run's own Space.
 		expect(ports.gates.asked).toEqual([SPACE]);
 	});
 

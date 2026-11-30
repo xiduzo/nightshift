@@ -1,11 +1,5 @@
 import type { ProjectFolders } from "../../application/ports";
 
-/**
- * `ProjectFolders` in memory: folders, the repositories among them, their
- * commits, `.gitignore` files and git identities. A test sets them (`folder`,
- * `repository`); every change a use case makes is in `done`. Test code.
- */
-
 export type MemoryRepository = {
 	commits: number;
 	identity: { name?: string; email?: string };
@@ -14,11 +8,9 @@ export type MemoryRepository = {
 
 export function inMemoryProjectFolders() {
 	const folders = new Map<string, MemoryRepository | null>();
-	/** The repository of each folder below its top: subfolder → top. */
 	const inside = new Map<string, string>();
 	const state = {
 		gitInstalled: true,
-		/** A name and email every repository has (the global config). */
 		globalIdentity: false,
 	};
 	const done: string[] = [];
@@ -30,15 +22,12 @@ export function inMemoryProjectFolders() {
 		state,
 		done,
 		folders,
-		/** A plain folder. */
 		folder(path: string) {
 			folders.set(path, null);
 		},
-		/** A repository, with this many commits. */
 		repository(path: string, commits = 0) {
 			folders.set(path, { commits, identity: {}, gitignore: null });
 		},
-		/** A subfolder of the repository at `top`. */
 		subfolder(path: string, top: string) {
 			folders.set(path, null);
 			inside.set(path, top);

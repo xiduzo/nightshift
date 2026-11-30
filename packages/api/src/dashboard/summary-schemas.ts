@@ -12,7 +12,6 @@ import { nightRangeSchema, topRows } from "./measure-schemas";
 
 const nightsRangeSchema = z.object({
 	nights: nightRangeSchema,
-	/** The newest report of each flow, the newest end first. */
 	reports: topRows(
 		latestReportSchema.extend({
 			key: z.string(),
@@ -23,7 +22,6 @@ const nightsRangeSchema = z.object({
 	flows: topRows(flowHealthRowSchema).nullable(),
 });
 
-/** The dashboard of the Space, of one project, or of every Space. */
 export const dashboardSummarySchema = exact<DashboardSummary>()(
 	z.object({
 		nights: z.array(nightsRangeSchema),

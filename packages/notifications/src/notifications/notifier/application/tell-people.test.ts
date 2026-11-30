@@ -2,16 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { utc } from "@nightshift/time/testing";
 import { notifier } from "../test-support";
 
-/**
- * The use case tellPeople, over a database in memory, through the landed facts
- * that call it: who hears of an event, one sender per Space, this
- * computer's desktop, push by urgency, quiet hours at the time of the event.
- * The twins of the tests of the same names in `notifier.test.ts`.
- */
-
 const SPACE = "space-1";
 const OTHER_SPACE = "space-2";
-/** 12:00 UTC on a weekday. */
 const NOON = utc(2026, 9, 21, 12, 0);
 
 async function setup() {
@@ -20,7 +12,6 @@ async function setup() {
 	return n;
 }
 
-/** What the Person's open screens got, as [kind, alert]. */
 const screen = (n: Awaited<ReturnType<typeof setup>>, personId: string) =>
 	n.ports.inApp
 		.of(personId)
@@ -66,7 +57,6 @@ describe("who hears of an event", () => {
 			["gate-opened", true],
 			["run-failed", true],
 			["run-finished", true],
-			// A run that stops tells nobody, but the open pages update.
 			["run-changed", false],
 		]);
 		expect(screen(n, "bob")).toEqual([
@@ -121,7 +111,6 @@ describe("one sender per Space", () => {
 			false,
 			false,
 		]);
-		// Nothing was claimed: the sender of the Space claims its pushes.
 		expect(await n.ports.deliveries.rows()).toEqual([]);
 	});
 });
@@ -145,9 +134,7 @@ describe("this computer's desktop", () => {
 		]);
 		expect(pushes.web.calls).toEqual([]);
 		expect(pushes.expo.calls).toEqual([]);
-		// The page only updates: the Host alerts for the Space.
 		expect(inApp.messages("ada").map((m) => m.alert)).toEqual([false, false]);
-		// So the desktop does not wait for the page.
 		expect(pushes.desktop.sent().map((m) => m.toldInApp)).toEqual([
 			false,
 			false,
@@ -212,7 +199,6 @@ describe("push by urgency", () => {
 		await n.openGate("run-1", "now", SPACE, { urgency: "now" });
 		await n.openGate("run-2", "today", SPACE, { urgency: "today" });
 		await n.openGate("run-3", "later", SPACE, { urgency: "later" });
-		// A fact without an urgency reads as today.
 		await n.openGate("run-4", "none", SPACE, { urgency: null });
 		inApp.setActive("ada", false);
 		await n.checks();
@@ -284,7 +270,6 @@ describe("quiet hours", () => {
 		n.ports.time = utc(2026, 9, 21, 23, 0);
 		n.ports.targets.add("ada", "web");
 
-		// 23:00 UTC is 08:00 in Tokyo: not quiet there.
 		await n.openGate("run-1", "step-1");
 
 		expect(n.ports.pushes.web.sent()).toHaveLength(1);
@@ -326,7 +311,6 @@ describe("the active screen first", () => {
 
 		expect(inApp.messages("ada").map((m) => m.kind)).toEqual(["gate-opened"]);
 		expect(pushes.expo.calls).toEqual([]);
-		// The desktop app is a screen of its own: it does not wait.
 		expect(pushes.desktop.sentTo()).toEqual([`${mac.id}:run-1:step-1`]);
 		expect(await n.ports.deliveries.entry("ada", "run-1:step-1")).toMatchObject(
 			{
@@ -517,7 +501,6 @@ describe("lock-screen Gates", () => {
 				{ id: "hold", label: "hold" },
 			],
 		});
-		// Bob's role does not allow an answer: no buttons for him.
 		expect(bob?.gate).toEqual({ lockScreen: false, options: [] });
 	});
 
@@ -531,7 +514,6 @@ describe("lock-screen Gates", () => {
 			lockScreen: false,
 			options: [],
 		});
-		// Nobody is asked whether they may answer an unmarked Gate.
 		expect(n.ports.mayAnswer.asked).toEqual([]);
 	});
 

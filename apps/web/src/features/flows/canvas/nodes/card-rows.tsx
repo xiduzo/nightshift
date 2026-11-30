@@ -4,10 +4,6 @@ import { MonitorIcon } from "lucide-react";
 import { useDeviceLabel } from "./device-names-context";
 import { END_STATUS_LABEL } from "./node-type";
 
-/**
- * How an End node ends the run, where other nodes list their outcomes:
- * no edge leaves it, so no handle. In a run, it lights up once reached.
- */
 export function EndRow({
 	status,
 	message,
@@ -15,7 +11,6 @@ export function EndRow({
 }: {
 	status: EndStatus;
 	message: string | undefined;
-	/** Run view only: whether the run ended here. */
 	reached: boolean | undefined;
 }) {
 	const tone =
@@ -43,7 +38,6 @@ export function EndRow({
 	);
 }
 
-/** The computer a Subflow's steps run on, by its name. */
 export function SubflowDevice({ device }: { device: string }) {
 	const name = useDeviceLabel(device);
 	return (

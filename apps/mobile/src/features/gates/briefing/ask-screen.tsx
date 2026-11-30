@@ -50,14 +50,6 @@ import type { GateSent } from "./gate-briefing";
 import { GateHead, GateUrgent } from "./gate-times";
 import { QuestionSections } from "./question-sections";
 
-/**
- * One open Ask (ADR 10), to answer it: its brief (Situation, Background),
- * then a form drawn from the output schema.
- * The phone draws a form of text, choices, switches and numbers itself;
- * any other form opens its page in Night Shift on the web. The images of a
- * run the Host walks show inline. The phone checks that it is you before
- * the answer goes, as for a Gate.
- */
 export function AskScreen({
 	gate,
 	form,
@@ -75,7 +67,6 @@ export function AskScreen({
 	onRefresh: () => Promise<unknown>;
 	onSent: (sent: GateSent) => void;
 	onGone: (refusal: GoneRefusal) => void;
-	/** In the Needs you queue: what shows at the top, in the header and in the bar above the tabs. */
 	queue?: GateQueue;
 }) {
 	const { host } = useSignedIn();

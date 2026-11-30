@@ -6,12 +6,6 @@ import {
 } from "../../../files/adapters/out/in-memory-knowledge-folders";
 import type { WorkingCopy } from "../../application/ports";
 
-/**
- * `WorkingCopy` in memory: a folder per project, `/knowledge/<id>`, with
- * its files and the text of its state. A test puts a file (`put`) as a
- * step would write it, makes a path a link out of the folder (`outside`),
- * and reads what the twin was asked, in order (`calls`).
- */
 export function inMemoryWorkingCopy() {
 	const folders: MemoryFolders = new Map();
 	const states = new Map<string, string>();
@@ -22,22 +16,15 @@ export function inMemoryWorkingCopy() {
 		return files;
 	};
 	const twin = {
-		/** The folders: the twin of the knowledge folders can stand on the same ones. */
 		folders,
-		/** What the twin was asked, in order: `write a.md`, `remove b.md`, `state`. */
 		calls: [] as string[],
-		/** The paths whose folders lead out of the knowledge folder. */
 		outside: new Set<string>(),
-		/** Puts a file, as a step would write it. */
 		put(projectId: string, path: string, text: string, changedAt = ++clock) {
 			filesOf(projectId).set(path, { text, changedAt });
 		},
-		/** The text of a file, or undefined. */
 		text: (projectId: string, path: string) =>
 			folders.get(projectId)?.get(path)?.text,
-		/** The text of the state, or undefined. */
 		state: (projectId: string) => states.get(projectId),
-		/** The hash of a text, as the archive keeps it. */
 		hash: (text: string) => createHash("sha256").update(text).digest("hex"),
 		folder: (projectId: string) => `/knowledge/${projectId}`,
 		async known() {

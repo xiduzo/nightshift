@@ -32,8 +32,6 @@ import {
 	withDevice,
 } from "../../src/testing/test-support";
 
-/** The engine's hooks for the daemon's settings and connections. */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -121,7 +119,6 @@ async function waitForEnd(
 	);
 }
 
-/** Settings the test changes between starts. */
 function mutableSettings(patch: Partial<RunSettings> = {}) {
 	const settings: RunSettings = { ...defaultRunSettings(), ...patch };
 	return { settings, read: () => settings };
@@ -354,7 +351,6 @@ describe("settings", () => {
 			"The run cap is reached: 2 of 2",
 		);
 
-		// Lowering the cap stops new starts but leaves running runs alone.
 		settings.maxConcurrentRuns = 1;
 		await expect(engine.startRun(input)).rejects.toThrow(
 			"The run cap is reached: 2 of 1",
@@ -426,7 +422,6 @@ describe("settings", () => {
 			});
 			const detail = await clock.follow(engine, run.id);
 			expect(detail.status).toBe("failed");
-			// One wait of 1 min fits the grace of 1 min; the next of 2 does not.
 			expect(harness.calls).toHaveLength(2);
 			expect(detail.steps[0]?.error).toContain("for more than 1 min");
 		});
@@ -450,12 +445,10 @@ describe("settings", () => {
 			);
 			const run = await engine.startRun({
 				projectId: await projectId(engine),
-				// Only the grace: the other numbers still come from the settings.
 				flow: flowOf([agent("worker")], [], { networkGraceMinutes: 4 }),
 			});
 			const detail = await clock.follow(engine, run.id);
 			expect(detail.status).toBe("failed");
-			// Waits of 1 and 2 min fit the grace of 4 min; the next of 5 does not.
 			expect(harness.calls).toHaveLength(3);
 			expect(detail.steps[0]?.error).toContain("for more than 4 min");
 		});

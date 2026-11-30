@@ -1,32 +1,3 @@
-/**
- * "Make subflow from section": the plan that moves a Section's nodes into a
- * flow file of their own and puts a Call node (Subflow) in their place
- * (canvas research §3.5 option b). Pure: the editor shows the changes, and
- * writes both files when the person agrees.
- *
- * The plan keeps what the flow does, with existing node kinds only:
- *
- * - The new flow starts at the Section's entry. A template inside that reads
- *   a node outside, an input of the flow or a run field that differs inside
- *   a Call (`flow`, `base_branch`, `index`) reads an input of the new flow
- *   instead, and the Call node binds it.
- * - A variable used inside becomes a variable of the new flow, which starts
- *   from an input the Call binds to the caller's value. A variable written
- *   inside is also an output, and the Call node writes it back (`set`).
- * - A template outside that reads a node inside reads an output of the
- *   Call instead (`{{build.summary}}` → `{{<call>.build_summary}}`).
- * - Each exit (a node and outcome that leaves the Section) ends the new flow
- *   on a label of its own, at an end node (a Decision by rule with one
- *   option), when the Call must tell it apart. The Call ends `pass` with
- *   that label in `ended`, and a Decision by rule after the Call routes on
- *   it to the exit's old edges, `max` and ids included. With one exit and
- *   no end inside, the Call's `pass` edge goes there straight.
- * - Where the flow could end inside the Section, the Decision has an option
- *   without an edge, so the caller ends there too.
- *
- * What it cannot keep comes back as blockers. Codes, not words: the editor
- * writes the words, as for `canMakeSection`.
- */
 import { type Flow, flowSchema } from "../../flow";
 import { flowNameSchema } from "../../nodes";
 import { canMakeSection, nodesWithin } from "../../sections";
@@ -45,11 +16,6 @@ import type {
 } from "./plan";
 import { groupKey, Planner, uniqueList } from "./planner";
 
-/**
- * Plans "Make subflow from section" for the Section `sectionId` of `flow`:
- * the new flow, the rewritten caller and the changes to show, or every
- * blocker found. See the top of this file for what it keeps and how.
- */
 export function planSubflowFromSection(
 	flow: Flow,
 	sectionId: string,
@@ -109,7 +75,6 @@ function validateOptions(options: SubflowOptions): ValidateOptions {
 			};
 }
 
-/** The new flow, the caller and the changes. Call only when `blockers()` found none. */
 function build(
 	plan: Planner,
 	sectionId: string,
@@ -160,7 +125,6 @@ function build(
 		},
 	);
 
-	// A loop through the Call needs a limit outside the Section.
 	const unbounded = loopsBack(callerDraft, callId);
 	if (unbounded) {
 		blockers.push({
@@ -227,7 +191,6 @@ function build(
 		});
 	if (blockers.length > 0) return { ok: false, blockers };
 
-	// What the dialog lists: first what moves, then what works differently.
 	const exitChanges: SubflowChange[] = plan.exits.map((exit, index) => ({
 		kind: "info",
 		code: "exit-added",

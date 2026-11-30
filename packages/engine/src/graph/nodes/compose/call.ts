@@ -40,41 +40,9 @@ import {
 } from "./body";
 import { callEachNode } from "./call-each";
 
-/**
- * The Call node: runs another flow as a subgraph of the node (design rule
- * 6). With `each` it runs the flow once per element of a list, one element
- * per super-step (`callEachNode`); without, once, as below.
- *
- * Once: binds the called flow's inputs (`FlowCalled`), runs the flow in the
- * scope `{ parentStepId: stepId, itemId: null }` and ends `pass` with the
- * flow's declared outputs, `ended` and `visit` when it finished on a chosen
- * end, `fail` with the reason when it failed. An End node is a chosen end
- * with a result: `done` and `nothing-to-do` end the Call `pass`, `failed`
- * ends it `fail`, and `ended`, `end_message` and `end_report` hold its
- * status, message and report. The outputs of a flow that finished hold
- * to their types (`typedOutputs`, Q42): one that does not fit a type a
- * person gave it ends the step `error`.
- *
- * Everything before the body runs again on a resume and after a daemon
- * death (rule 4), so it is idempotent: the resume point (`resumePoint`,
- * `RESUME_RULES.call`) continues the step the log has for this node that
- * the graph never committed (open) or reopens it (ended: stopped, or
- * `interrupted` by recovery) with its `FlowCalled` inputs, and the body
- * resumes under the same namespace. A run parked at this node's own park
- * node (no edge on `fail`) resumes as a new visit, as today.
- *
- * The node opens its step through the step runner's lower seam
- * (`beginStep`, `OpenStep`), not `runStep`: its step stays open while the
- * called flow runs as a subgraph and rethrows that flow's interrupts.
- */
 export function callNode(node: CallNode, ctx: StepContext): NodeAction {
 	if (runsEach(node)) return callEachNode(node, ctx);
-	// One compiled body per flow: a cascade's tiers may call other flows.
 	const graphs = new Map<string, BodyGraph>();
-	// A Call with a cascade (ADR 6): each try runs the flow of its tier with
-	// its inputs, which may read `{{cascade.previous}}`. A try holds when
-	// the called flow ends `pass`; any other end climbs to the next try. The
-	// person tier is a Gate with "try-again" and "stop" (`climb-gate.ts`).
 	if (node.cascade !== undefined) {
 		return climbing(node, ctx, {
 			person: retryAsk,
@@ -85,10 +53,6 @@ export function callNode(node: CallNode, ctx: StepContext): NodeAction {
 	return (state, config) => callOnce(ctx, node, graphs, state, config);
 }
 
-/**
- * One run of the called flow: a step that opens, runs the body and ends.
- * With `climb`, a try of the node's cascade.
- */
 async function callOnce(
 	ctx: StepContext,
 	node: CallNode,
@@ -128,10 +92,6 @@ async function callOnce(
 		visit,
 	});
 
-	/**
-	 * Ends the step, then climbs (a try that did not hold, with a try left)
-	 * or routes. `endReason`: why the called flow ended, for a park here.
-	 */
 	const end = (
 		outcome: "pass" | "fail" | "error" | "stopped",
 		outputs: StepOutputs,
@@ -139,7 +99,6 @@ async function callOnce(
 		more: { update?: RunStateUpdate; endReason?: RunEndReason } = {},
 	): Promise<Command> =>
 		step.endAndGo(outcome, all(outcome, outputs), error, more);
-	/** Ends the step and goes nowhere: the run parks on the interrupt that follows. */
 	const close = (
 		outcome: "error" | "stopped",
 		outputs: StepOutputs,
@@ -202,19 +161,15 @@ async function callOnce(
 	});
 	switch (ended.kind) {
 		case "paused":
-			// The step stays open: the called flow continues after the wait.
 			step.leaveOpen();
 			throw ended.interrupt;
 		case "cut": {
-			// Another branch won, or the time budget ran out: the step ends as
-			// any aborted step does, and the walk continues from it.
 			const outputs = await bodyOutputs(ctx, body);
 			const cut = abortEnd(ctx, node, step.signal, outputs);
 			return end(cut.outcome, cut.outputs, cut.error);
 		}
 		case "stopped": {
 			if (ended.atStopTime && hasStoppedEdge(ctx.flow, node)) {
-				// The stop time ended the called flow: wrap the run up along the edge.
 				const outputs = await bodyOutputs(ctx, body);
 				return end("stopped", outputs, null, { update: { wrappingUp: true } });
 			}
@@ -226,7 +181,6 @@ async function callOnce(
 			throw ended.interrupt;
 		case "failed": {
 			const outputs = await bodyOutputs(ctx, body);
-			// A guard or a cause inside the called flow is the Call's cause.
 			return end("fail", outputs, ended.reason, {
 				endReason: ended.endReason,
 			});
@@ -234,8 +188,6 @@ async function callOnce(
 		case "finished": {
 			let outputs = await bodyOutputs(ctx, body, ended);
 			const label = endedLabel(ended.node, ended.outcome);
-			// An End node: its status is the label, its message the end_message,
-			// its report the end_report.
 			const own: StepOutputs =
 				ended.result !== undefined
 					? {
@@ -246,7 +198,6 @@ async function callOnce(
 					: { ended: label };
 			const failed = ended.result === "failed";
 			if (!failed) {
-				// The outputs a person typed hold, or the step errors (Q42).
 				const typed = await typedOutputs(ctx, step, body, outputs);
 				if (typed.kind === "broken") {
 					return end("error", { ...outputs, ...own }, typed.error);
@@ -262,21 +213,10 @@ async function callOnce(
 	}
 }
 
-/** A chosen end of a Call: `pass` once, and whatever outcome a Call with `each` ends on. */
-/**
- * The Call kind. Its facts follow `node.each`: a Call with `each` takes up
- * a cut-short loop, every outcome is a chosen end and `done` the plain
- * end, a command source writes the command log, and a cut-short step
- * counts its items; a Call once reports `pass` as the plain end and an
- * empty `ended` when cut short. The one kind that may follow a `stopped` edge
- * (`hasStoppedEdge`, `wrappingUp`).
- */
 export const CALL: NodeKind<CallNode> = {
 	...PLAIN_KIND,
 	type: "call",
 	make: callNode,
-	// A Call with each works in the worktree: its item branches, its files
-	// or command source. Its body's nodes run where they are placed.
 	works: (node) =>
 		node.each !== undefined &&
 		((node.each.branch ?? "per-item") === "per-item" ||
@@ -290,7 +230,6 @@ export const CALL: NodeKind<CallNode> = {
 			? null
 			: endedAtReason(node, outcome),
 	logsCommandOutput: (node) => node.each?.source.kind === "command",
-	// A cascade's person tier is a Gate: its ask node.
 	aux: (node) =>
 		personTierIndex(node) !== null ? [{ kind: "ask", make: climbAskNode }] : [],
 	cutShortOutputs: (open, node, outcome) => {

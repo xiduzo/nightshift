@@ -1,7 +1,3 @@
-// The dotted lines of the one selected node: from each node it reads, and
-// to each node that reads it (`dataLinks`). A node in a folded Section is
-// drawn as its box, so its lines lead to the box.
-
 import { type DataLink, dataLinks, type Flow } from "@nightshift/flows";
 import { type ReactFlowState, useStore } from "@xyflow/react";
 import { useCallback, useMemo } from "react";
@@ -11,22 +7,15 @@ import type { DataCanvasEdge } from "./data-edge";
 
 const PREFIX = "data:";
 
-/** Whether a canvas edge id names a dotted line, not an edge of the flow. */
 export function isDataEdgeId(id: string): boolean {
 	return id.startsWith(PREFIX);
 }
 
-/** One dotted line between two canvas nodes: a node, or a folded box. */
 export type DataPair = { source: string; target: string; refs: string[] };
 
 const pairKey = (pair: Pick<DataPair, "source" | "target">) =>
 	`${pair.source} ${pair.target}`;
 
-/**
- * The links into and out of the node `selected`, between what each end is
- * drawn as (`endOf`). Links between the same two ends become one line,
- * with the refs of all. A link inside one box does not show.
- */
 export function selectedDataPairs(
 	links: readonly DataLink[],
 	selected: string,
@@ -51,7 +40,6 @@ export function selectedDataPairs(
 	return [...pairs.values()];
 }
 
-/** Whether React Flow measured a handle of this kind on the canvas node. */
 function hasHandle(
 	state: ReactFlowState,
 	id: string,
@@ -63,10 +51,6 @@ function hasHandle(
 
 const NO_EDGES: DataCanvasEdge[] = [];
 
-/**
- * The dotted lines of the node `selected` in `flow` (the level the canvas
- * shows), as canvas edges. No node selected: no lines.
- */
 export function useDataLinks(
 	flow: Flow,
 	selected: string | null,
@@ -81,9 +65,6 @@ export function useDataLinks(
 		() => (selected === null ? [] : selectedDataPairs(links, selected, endOf)),
 		[links, selected, endOf],
 	);
-	// React Flow draws an edge only from a source handle to a target
-	// handle. A node with no outcome, such as an End, has none to leave
-	// from: React Flow would refuse the line (error #008).
 	const drawable = useStore(
 		useCallback(
 			(state: ReactFlowState) =>

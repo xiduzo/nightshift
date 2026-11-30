@@ -3,8 +3,6 @@ import { noteId } from "../../../contract";
 import { inMemoryKeptPorts } from "../adapters/out/in-memory-neighbours";
 import { listRetiredLearnings } from "./list-retired-learnings";
 
-/** The use case listRetiredLearnings, on in-memory adapters. */
-
 describe("listRetiredLearnings", () => {
 	test("each retired note with the scope it had, who retired it and why, the last retired first", async () => {
 		const ports = inMemoryKeptPorts();

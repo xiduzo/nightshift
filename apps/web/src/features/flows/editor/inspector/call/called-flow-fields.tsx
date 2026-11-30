@@ -41,28 +41,17 @@ import { useMayChange } from "@/features/projects";
 import { KitOptions } from "../kits";
 import { TemplateField } from "../template";
 
-/** What a Call node's inspector needs from the editor around it. */
 export type CalledFlowSupport = {
-	/** The name of the flow open in the editor. */
 	flowName: string;
-	/** The project's other flow files, by name. Undefined while they load. */
 	flows: ProjectFlowMap | undefined;
-	/** Opens a flow of the project in the editor. */
 	onOpen: (name: string) => void;
-	/** Creates a flow for the node, points the node at it, and opens it. */
 	onCreate: (nodeId: string, name: string) => void;
-	/** Saves a copy of a kit as the flow `name`, points the node at it, and opens it. */
 	onCopyKit: (nodeId: string, kit: string, name: string) => void;
 	creating: boolean;
 };
 
-/** The kits Night Shift ships, the same in every project. */
 const KITS = kitList();
 
-/**
- * The name a copy of `kit` takes: its own (`github-publish-draft-pr`), or
- * with a number after it when the project has a flow of that name.
- */
 function copyName(kit: string, taken: readonly string[]): string | null {
 	const base = kitCopyName(kit);
 	if (base === null) return null;
@@ -71,10 +60,6 @@ function copyName(kit: string, taken: readonly string[]): string | null {
 	return name;
 }
 
-/**
- * Picks the flow a Call node calls, among all the project's flows and the
- * kits, or creates one. A kit can be copied into the project.
- */
 export function CalledFlowField({
 	id,
 	node,
@@ -200,10 +185,6 @@ export function CalledFlowField({
 	);
 }
 
-/**
- * What a kit does, and the way to change it: a copy in the project, which
- * the node then runs.
- */
 function KitNote({
 	description,
 	copy,
@@ -212,9 +193,7 @@ function KitNote({
 	onCopy,
 }: {
 	description: string | undefined;
-	/** The name the copy gets. Null while the project's flows load. */
 	copy: string | null;
-	/** Whether the role of the person lets them copy it. */
 	mayChange: boolean;
 	pending: boolean;
 	onCopy: (name: string) => void;
@@ -331,11 +310,6 @@ function NewFlowForm({
 	);
 }
 
-/**
- * A template per input of the called flow. `skip` is the input a Call with
- * `each` binds to the element. A binding to a name the flow does not take shows
- * with a way to drop it.
- */
 export function InputBindings({
 	flow,
 	node,
@@ -345,7 +319,6 @@ export function InputBindings({
 }: {
 	flow: Flow;
 	node: CallNode;
-	/** The called flow, when it loads. */
 	called: Flow | null;
 	skip?: string;
 	onChange: (bindings: Record<string, string>) => void;

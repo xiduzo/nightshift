@@ -7,7 +7,6 @@ import {
 	setDeviceOffer,
 } from "../../domain/offers";
 
-/** `DeviceOffers` over the Device document's `offers` map. */
 export function yjsDeviceOffers(
 	document: Pick<DeviceDocument, "offers" | "change">,
 ): DeviceOffers {

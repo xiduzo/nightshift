@@ -10,7 +10,6 @@ import {
 	withoutPause,
 } from "./pause-tonight";
 
-/** Local time on the computer's clock, October 2026. */
 function at(day: number, hours: number, minutes = 0): number {
 	return atLocal(2026, 9, day, hours, minutes);
 }
@@ -26,7 +25,6 @@ function nightly(extra: Partial<Schedule> = {}): Schedule {
 	};
 }
 
-/** What `pausedTonight` refuses with. */
 function refusal(schedule: Schedule, nextStart: number | null): unknown {
 	try {
 		pausedTonight(schedule, nextStart);
@@ -39,9 +37,7 @@ function refusal(schedule: Schedule, nextStart: number | null): unknown {
 describe("Pause tonight", () => {
 	test("lasts until the first 06:00 after the next start, on the schedule's clock", () => {
 		expect(pauseTonightEnds(at(16, 22))).toBe(at(17, 6));
-		// A start in the day pauses until the next morning too.
 		expect(pauseTonightEnds(at(16, 9))).toBe(at(17, 6));
-		// 22:00 in Tokyo is 13:00 UTC. 06:00 there the next day is 21:00 UTC.
 		expect(pauseTonightEnds(utc(2026, 9, 16, 13), "Asia/Tokyo")).toBe(
 			utc(2026, 9, 16, 21),
 		);

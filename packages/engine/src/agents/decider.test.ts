@@ -14,11 +14,6 @@ import { fakeSpawn } from "./adapters/out/in-memory-setup-processes";
 import type { DeciderSetupJob } from "./domain/setup-jobs";
 import { type DeciderSetup, type DeciderSetupDeps, wireAgents } from "./wire";
 
-/**
- * The setup of a decider with a fake Ollama, a fake spawn and secrets in
- * memory: no test installs, starts or downloads anything for real.
- */
-
 const MODEL = "llama3.2:latest";
 const KEY = "TYPESAFE_API_KEY";
 const HERE = { here: true, actor: COMPUTER_OWNER };
@@ -56,7 +51,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** An Ollama the test drives: whether it is here and answers, its models, a download. */
 function fakeOllama(start: Partial<OllamaState> = {}) {
 	const state: OllamaState = {
 		installed: true,
@@ -106,7 +100,6 @@ type OllamaState = {
 	from: OllamaStatus["from"];
 	where: string | null;
 	download: OllamaStatus["download"];
-	/** A refresh starts Ollama, as the setting "on" does. */
 	startsOnRefresh: boolean;
 	pulls: string[];
 	cancelled: string[];
@@ -241,7 +234,6 @@ describe("the status of the setup of a decider", () => {
 		const container = make(service, { container: true });
 		const status = await container.status(HERE);
 		expect(status).toMatchObject({ available: false, reason: "container" });
-		// Its image has Ollama: nothing to install.
 		expect(status.local.install).toBeNull();
 		expect(await refusal(container.useTypesafe("k", HERE))).toEqual([
 			"forbidden",
@@ -256,7 +248,6 @@ describe("a local decider", () => {
 		const s = make(ollama.service);
 		expect((await s.useLocal(HERE)).job.state).toBe("starting");
 		await until(s, "downloading");
-		// Night Shift starts Ollama now and at each start.
 		expect(stores.settings.current().ollama).toBe("on");
 		expect(ollama.state.refreshes).toBe(1);
 		expect(ollama.state.pulls).toEqual([MODEL]);
@@ -291,7 +282,6 @@ describe("a local decider", () => {
 		await s.useLocal(HERE);
 		await until(s, "ready");
 		expect(ollama.state.pulls).toEqual([]);
-		// It answered: the setting stays as the person left it.
 		expect(stores.settings.current().ollama).toBe("off");
 	});
 

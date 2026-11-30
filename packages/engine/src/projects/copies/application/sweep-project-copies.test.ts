@@ -6,7 +6,6 @@ import {
 import { NOT_ON_GITHUB } from "../domain/copies";
 import { sweepProjectCopies } from "./sweep-project-copies";
 
-/** A Space with `app` on GitHub, `lab` elsewhere and `feeds` without a folder; the clone of `app` holds it. */
 function seeded() {
 	const ports = inMemoryCopiesPorts();
 	ports.origins.set("/data/projects/acme/app", "github.com/acme/app");

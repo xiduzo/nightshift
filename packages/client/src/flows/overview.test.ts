@@ -23,7 +23,6 @@ const flow = (
 	...extra,
 });
 
-/** The fields a schedule needs here. The rest does not matter to the overview. */
 const schedule = (extra: Partial<ScheduleSummary>): ScheduleSummary =>
 	({
 		id: "s",

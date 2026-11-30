@@ -1,4 +1,3 @@
-/** The flow's inputs: what a run asks for when it starts. */
 import {
 	type Flow,
 	type FlowInputDef,
@@ -23,7 +22,6 @@ import { LargerTextarea } from "@/shared/larger-window";
 import { withOptional } from "../form";
 import { type Change, move, NameInput, RowButtons } from "./io-rows";
 
-/** Why an input cannot take a name, by what the name clashes with. */
 const INPUT_NAME_TAKEN: Record<NameClash, (name: string) => string> = {
 	reserved: (name) => `The name ${name} is taken. Pick another name.`,
 	rule: (name) =>
@@ -35,7 +33,6 @@ const INPUT_NAME_TAKEN: Record<NameClash, (name: string) => string> = {
 	variable: (name) => `A variable is already named ${name}. Pick another name.`,
 };
 
-/** Whether a JSON input's default is JSON text. Empty counts as no default. */
 function jsonError(text: string | undefined): string | null {
 	if (text === undefined || text.trim() === "") return null;
 	try {
@@ -47,7 +44,6 @@ function jsonError(text: string | undefined): string | null {
 	}
 }
 
-/** Whether a number input's default is a number. Empty counts as no default. */
 function numberError(text: string | undefined): string | null {
 	if (text === undefined || text.trim() === "") return null;
 	return Number.isFinite(Number(text.trim()))
@@ -55,7 +51,6 @@ function numberError(text: string | undefined): string | null {
 		: "The default is not a number. Enter one, for example 45.";
 }
 
-/** The types an input can take, in the order the type list shows them. */
 const INPUT_TYPES: readonly FlowInputDef["type"][] = [
 	"text",
 	"number",
@@ -64,10 +59,6 @@ const INPUT_TYPES: readonly FlowInputDef["type"][] = [
 	"json",
 ];
 
-/**
- * The options of a `choice` input, as one comma-separated line. The list
- * commits on blur or Enter, so a comma does not drop an empty option mid-typing.
- */
 function OptionsInput({
 	id,
 	options,
@@ -111,12 +102,6 @@ function OptionsInput({
 	);
 }
 
-/**
- * The flow's inputs: what a run asks when it starts, and what a Call node
- * binds when it calls the flow. A name commits on blur or Enter, so
- * the `{{name}}` references in the flow follow one rename and not every
- * keystroke.
- */
 export function InputsEditor({
 	flow,
 	describedBy,
@@ -149,7 +134,6 @@ export function InputsEditor({
 				<ol className="flex flex-col gap-1.5" aria-describedby={describedBy}>
 					{inputs.map((input, index) => (
 						<InputRow
-							// Inputs have no ids; the row follows its place in the list.
 							key={index}
 							id={`${id}-${index}`}
 							input={input}
@@ -222,7 +206,6 @@ function InputRow({
 	onRemove: () => void;
 	onMove: (to: number) => void;
 }) {
-	/** Sets an optional text field, dropping it when empty. */
 	const setOptional = (
 		key: "label" | "description" | "default",
 		value: string,

@@ -1,13 +1,7 @@
-/**
- * How a session starts `opencode serve`: the adapter's command with the
- * session's executable and config, and the port that the server chose.
- */
-
 import { isRecord } from "@nightshift/flows";
 import type { SandboxHandle, SandboxProvider } from "@tanstack/ai-sandbox";
 import { shellQuoteAlways } from "../../port";
 
-/** Merge plain objects; `over` wins, arrays and other values replace. */
 export function mergeConfig(
 	base: Record<string, unknown>,
 	over: Record<string, unknown>,
@@ -25,11 +19,6 @@ export function mergeConfig(
 
 const SERVE_COMMAND = /^opencode serve(?=\s|$)/;
 
-/**
- * Rewrite the adapter's `opencode serve` command: run `executable`, merge
- * `config` under the adapter's `OPENCODE_CONFIG_CONTENT` (its bridge wins),
- * and add `env`. Other commands pass through.
- */
 export function rewriteServe(
 	command: string,
 	env: Record<string, string> | undefined,
@@ -44,9 +33,7 @@ export function rewriteServe(
 	try {
 		const parsed: unknown = JSON.parse(env?.OPENCODE_CONFIG_CONTENT ?? "{}");
 		if (isRecord(parsed)) adapterConfig = parsed;
-	} catch {
-		// Not JSON: the session config alone.
-	}
+	} catch {}
 	return {
 		command: command.replace(
 			SERVE_COMMAND,
@@ -62,10 +49,8 @@ export function rewriteServe(
 	};
 }
 
-/** What `opencode serve` says once it listens, with the port it chose. */
 const READY_LINE = /opencode server listening on https?:\/\/\S+:(\d+)\s*$/;
 
-/** The output in whole lines, so the ready line comes with its port. `onPort` gets that port. */
 async function* readyLines(
 	output: AsyncIterable<string>,
 	onPort: (port: number) => void,
@@ -83,11 +68,6 @@ async function* readyLines(
 	if (partial) yield partial;
 }
 
-/**
- * A sandbox provider whose handles run `spawn` commands through `rewrite`,
- * and stop a spawned process only `killAfterAbortMs` after an abort. Port 0
- * of a handle is the port that its server said it listens on.
- */
 export function withSpawnRewrite(
 	provider: SandboxProvider,
 	rewrite: (
@@ -110,11 +90,6 @@ export function withSpawnRewrite(
 			exec: (command, opts) => handle.process.exec(command, opts),
 			spawn: async (command, opts) => {
 				const next = rewrite(command, opts?.env);
-				// Not killed on abort right away: an abort reaches the server as
-				// a session abort, the turn ends, and the adapter's own teardown
-				// stops the server. A server killed at once can leave the
-				// adapter's event subscription retrying. A server that does not
-				// stop within `killAfterAbortMs` is killed.
 				const { signal, ...rest } = opts ?? {};
 				const spawned = await handle.process.spawn(next.command, {
 					...rest,

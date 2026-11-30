@@ -135,7 +135,6 @@ describe("Linux", () => {
 			"42",
 		]);
 		expect(shown?.killed).toBe(true);
-		// A withdrawn notice shows nothing again, and withdraws once.
 		await desktop?.withdraw(notice.id);
 		expect(programs.started).toHaveLength(2);
 	});

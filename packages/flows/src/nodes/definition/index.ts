@@ -1,5 +1,3 @@
-/** The definition of a node type (`NodeDefinition`), the families, and the outcomes a node lists itself. */
-
 export {
 	type BuiltInOutcome,
 	EXAMPLE_DEVICE,

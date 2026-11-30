@@ -62,7 +62,6 @@ describe("what a step changed", () => {
 		const next = applyStepChanges(kept, [entry("s1", newer)]);
 		expect(next.get("s1")).toBe(newer);
 		expect(kept.get("s1")).toBe(one);
-		// Nothing about files: the same map.
 		const same = applyStepChanges(next, [
 			entry("s1", { type: "worktree-snapshot", tree: "t" }),
 		]);

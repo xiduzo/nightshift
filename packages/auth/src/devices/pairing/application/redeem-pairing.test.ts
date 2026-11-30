@@ -6,8 +6,6 @@ import { redeemPairing } from "./redeem-pairing";
 import { reviewPairing } from "./review-pairing";
 import { startPairing } from "./start-pairing";
 
-/** The use case redeemPairing, on in-memory adapters. */
-
 const ADA = new Headers({ "x-person": "ada" });
 
 async function started() {
@@ -28,7 +26,6 @@ describe("redeemPairing", () => {
 			personId: "ada",
 		});
 		expect(ports.deviceAuthorizations.tokens.size).toBe(0);
-		// The device code is used up.
 		await expect(redeem(pending)).rejects.toThrow(/not valid/);
 	});
 

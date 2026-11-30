@@ -22,12 +22,6 @@ import {
 import { createSandbox, type Sandbox } from "../../../testing/test-support";
 import type { StepShared } from "../../context/context";
 
-/**
- * The Call node (once) on the compiled graph: the called flow as a subgraph.
- * The event log is compared with what the engine writes today for the same
- * situations (flows-v2.test.ts "Call").
- */
-
 let sandbox: Sandbox;
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -134,7 +128,6 @@ describe("the Call node", () => {
 			"hi bob 0|0|glad||pass",
 		);
 
-		// The body's steps and edges carry the step's scope; its run fields are the caller's.
 		const scope = { parentStepId: sub?.id as string, itemId: null };
 		expect(steps.find((s) => s.nodeId === "hello")?.scope).toEqual(scope);
 		expect(steps.find((s) => s.nodeId === "where")?.outputs.log_tail).toBe(
@@ -147,7 +140,6 @@ describe("the Call node", () => {
 			outcome: "pass",
 			scope,
 		});
-		// The body's nodes are not the root's.
 		expect(Object.keys(state.nodes).sort()).toEqual(["after", "prep", "sub"]);
 		expect(state.visits).toEqual({ prep: 1, sub: 1, after: 1 });
 		const rows = await sandbox.db
@@ -202,7 +194,6 @@ describe("the Call node", () => {
 			outputs: { why: "broke", ended: "", outcome: "fail", visit: 1 },
 			error:
 				'Node "boom" ended with "fail" and no edge leaves it on that outcome.',
-			// The called flow's end has no code of its own: the log keeps that too.
 			endReason: "_OTHER",
 		});
 		expect(tried?.outcome).toBe("fail");
@@ -217,7 +208,6 @@ describe("the Call node", () => {
 		expect(steps.find((s) => s.nodeId === "verdict")?.outputs.log_tail).toBe(
 			"approved",
 		);
-		// The body's park (its step failed with no edge) never reached the root.
 		expect(held(state)).toBeNull();
 		expect(await h.types()).toEqual([
 			"RunStarted",
@@ -243,8 +233,6 @@ describe("the Call node", () => {
 			"StepEnded",
 		]);
 
-		// Without an edge on `fail`, the run parks at the Subflow node with
-		// today's reason; a resume runs the Subflow again as a new visit.
 		const h2 = await startRun(sandbox, flowOf([callOnce("try", "broken")]), {
 			harness,
 			flows,
@@ -330,7 +318,6 @@ describe("the Call node", () => {
 		const controller = new AbortController();
 		const harness = fakeHarness((_input: AgentSessionInput, call: number) => {
 			if (call !== 0) return reportingScript("pass", "Finished");
-			// The person stops the run while the body's session runs.
 			setTimeout(() => controller.abort(), 50);
 			return { steps: [{ type: "wait", ms: 10_000 }] };
 		});
@@ -363,7 +350,6 @@ describe("the Call node", () => {
 				endReason: "stopped_by_person",
 			},
 		]);
-		// The Subflow task never committed: the root stays at the node.
 		expect(first.next).toEqual(["call"]);
 		expect(held(first.state)).toBeNull();
 		expect(first.state.visits).toEqual({});
@@ -386,7 +372,6 @@ describe("the Call node", () => {
 			error: null,
 		});
 
-		// The engine appends RunResumed and resumes the thread with the prompt.
 		const again = new AbortController();
 		h.ctx.signal = () => again.signal;
 		await h.log.append({
@@ -400,8 +385,6 @@ describe("the Call node", () => {
 				by: "person",
 			},
 		});
-		// A stop drops the run's thread: the resume compiles it again, with
-		// the new signal in the body too.
 		const second = await drive(
 			h,
 			new Command({ resume: { kind: "resume", prompt: "Go on" } }),
@@ -431,7 +414,6 @@ describe("the Call node", () => {
 			[call?.id as string, { prompt: null }],
 			[worker?.id as string, { prompt: "Go on", idleMs: 15 * MINUTE }],
 		]);
-		// One Subflow step, one FlowCalled, one body step with two sessions.
 		expect(payloads(logged, "FlowCalled")).toHaveLength(1);
 		const after = deriveSteps(foldRun(logged));
 		expect(after.filter((s) => s.nodeId === "call")).toHaveLength(1);
@@ -455,8 +437,6 @@ describe("the Call node", () => {
 			harness,
 			flows: { work },
 		});
-		// The daemon dies while the body's second step starts (after its
-		// StepStarted, before its session).
 		const { recorders } = h.ctx;
 		let crashes = 1;
 		h.ctx.recorders = {
@@ -480,8 +460,6 @@ describe("the Call node", () => {
 			["second", true],
 		]);
 
-		// Recovery closes the open steps as interrupted; the engine appends
-		// RunResumed and re-runs the thread with invoke(null).
 		const interrupted = (stepId: string) =>
 			h.log.append({
 				type: "StepEnded",
@@ -510,7 +488,6 @@ describe("the Call node", () => {
 		const { parked, state } = await drive(h, null);
 		expect(parked).toEqual([]);
 		expect(state.ended?.status).toBe("finished");
-		// "first" did not run again: the body went on from its checkpoint.
 		expect(harness.calls.map((c) => c.prompt)).toEqual(["First", "Second"]);
 		const logged = await h.events();
 		expect(payloads(logged, "FlowCalled")).toHaveLength(1);
@@ -527,7 +504,6 @@ describe("the Call node", () => {
 });
 
 describe("the outputs of a called flow hold their types (Q42)", () => {
-	/** A flow whose output `count` is what its command prints, with this type. */
 	const counted = (
 		printed: string,
 		typed: Partial<FlowOutputDef> = { type: "number" },
@@ -647,7 +623,6 @@ describe("the outputs of a called flow hold their types (Q42)", () => {
 				types: [{ name: "count", value: "{{count.log_tail}}", type: "text" }],
 			},
 		]);
-		// The value goes on as it came.
 		expect((await subEnd(h)).sub?.outputs.count).toBe("3");
 
 		const test = await startRun(sandbox, caller(), {

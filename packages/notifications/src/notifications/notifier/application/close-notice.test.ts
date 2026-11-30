@@ -2,10 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { utc } from "@nightshift/time/testing";
 import { notifier } from "../test-support";
 
-/** The use case closeNotice, over a database in memory: answer once, clear everywhere. */
-
 const SPACE = "space-1";
-/** 12:00 UTC on a weekday. */
 const NOON = utc(2026, 9, 21, 12, 0);
 
 async function setup() {

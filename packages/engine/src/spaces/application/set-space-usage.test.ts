@@ -5,8 +5,6 @@ import { inMemorySpacesPorts } from "../adapters/out/in-memory-neighbours";
 import { USAGE_ON_HOST } from "../domain/policy";
 import { setSpaceUsage } from "./set-space-usage";
 
-/** The use case setSpaceUsage, on in-memory adapters. */
-
 const SPACE = "space-1";
 const ADA = { personId: "person-ada", door: "session" as const };
 

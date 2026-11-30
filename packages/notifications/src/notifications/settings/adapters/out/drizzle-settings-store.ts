@@ -8,14 +8,8 @@ import {
 	settingsOfStored,
 } from "../../domain/notification-settings";
 
-/** What the store stands on: the database, and the time zone of a row whose zone it cannot read. */
 export type DrizzleSettingsStoreDeps = { db: Database; timeZone: string };
 
-/**
- * `SettingsStore` over drizzle: one row per Person in
- * `notification_settings`. The screens and the urgencies are JSON text.
- * `wireSettings` builds it.
- */
 export function drizzleSettingsStore(
 	deps: DrizzleSettingsStoreDeps,
 ): SettingsStore {

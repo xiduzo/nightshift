@@ -1,9 +1,3 @@
-/**
- * The rules of one workspace: (a) to (l) and (n) to (p) of
- * `scripts/check-verticals.ts`. That file holds the header with every
- * rule, and the listed exceptions.
- */
-
 import { existsSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 
@@ -27,26 +21,17 @@ import {
 import { parse, type SourceFile, walk } from "./source-file";
 import { type Vertical, verticalsOf } from "./vertical";
 
-/** The app's shared piece that composes the features. */
 const SHELL = "shared/shell";
 
 export type Options = {
 	leafContracts?: Record<string, string[]>;
 	peerPorts?: Record<string, Record<string, string>>;
-	/** An app's entry folders at the top of `src/` (ENTRY_DIRS). */
 	entryDirs?: string[];
-	/** The verticals whose imports the cycle check skips (KNOWN_CYCLES). */
 	knownCycles?: string[];
-	/** The lines of `scripts/kind-folder-debt.txt` for this workspace (n). */
 	kindFolderDebt?: string[];
-	/** The lines of `scripts/nesting-debt.txt` for this workspace (o, p). */
 	nestingDebt?: string[];
 };
 
-/**
- * The problems of one workspace (`apps/web`, `packages/engine`), as
- * messages. `root` is the repository root.
- */
 export function checkWorkspace(
 	root: string,
 	workspace: string,
@@ -62,7 +47,6 @@ export function checkWorkspace(
 
 	if (!existsSync(src)) return [`${workspace}: has no src/ folder.`];
 
-	// (c) and (g) Top-level layout.
 	const entryDirs = new Set(options.entryDirs ?? []);
 	const appTop = [
 		"features/",
@@ -110,8 +94,6 @@ export function checkWorkspace(
 	const verticalOf = (path: string) =>
 		verticals.find((v) => path.startsWith(`${v.dir}${sep}`));
 
-	// Every file of the workspace: the files outside src/ (config files,
-	// scripts, tests) belong to no vertical, but they import verticals.
 	const files = new Map<string, SourceFile>();
 	const paths: string[] = [];
 	walk(wsDir, paths, true);
@@ -126,7 +108,6 @@ export function checkWorkspace(
 
 	const leafContracts = options.leafContracts ?? {};
 	const peerPorts = options.peerPorts ?? {};
-	/** The leaf contracts and peer ports that an import uses. */
 	const usedExemptions = new Set<string>();
 	const exempt = (
 		from: Vertical | undefined,
@@ -154,8 +135,6 @@ export function checkWorkspace(
 		return path.startsWith(".") ? path : `./${path}`;
 	};
 
-	// (k) Catch-all names, at any depth. A kind bucket at the top of src/
-	// has its own message (c).
 	const catchAllFolders = new Set<string>();
 	for (const path of files.keys()) {
 		const base = (path.split(sep).pop() ?? "").replace(/(\.test)?\.tsx?$/, "");
@@ -181,8 +160,6 @@ export function checkWorkspace(
 		);
 	}
 
-	// (d), (e) and (f): imports that leave the workspace, name it, or reach
-	// a test from production code.
 	const ownName = packageJson(wsDir).name;
 	for (const file of files.values()) {
 		for (const { specifier } of file.imports) {
@@ -214,7 +191,6 @@ export function checkWorkspace(
 		}
 	}
 
-	// (a) Deep imports, and the uses of each barrel for (b).
 	const used = new Map<string, Set<string> | "all">();
 	const markUsed = (barrel: string, names: string[] | "all") => {
 		const current = used.get(barrel);
@@ -228,7 +204,6 @@ export function checkWorkspace(
 		used.set(barrel, set);
 	};
 
-	/** The imports between verticals for (l), each with one file that makes it. */
 	const edges = new Map<string, Map<string, string>>();
 	for (const file of files.values()) {
 		const from = verticalOf(file.path);
@@ -256,7 +231,6 @@ export function checkWorkspace(
 		}
 	}
 
-	// A leaf contract imports nothing, and is still needed. So is a port.
 	for (const [toName, contracts] of Object.entries(leafContracts)) {
 		for (const contract of contracts) {
 			const to = verticals.find((v) => v.name === toName);
@@ -289,8 +263,6 @@ export function checkWorkspace(
 		}
 	}
 
-	// (l) No cycle between verticals, `import type` included. A known cycle
-	// vertical's own imports do not count, until it is in no cycle.
 	const knownCycles = new Set(options.knownCycles ?? []);
 	const cyclic = cyclicGroups(edges);
 	for (const name of knownCycles) {
@@ -316,8 +288,6 @@ export function checkWorkspace(
 		);
 	}
 
-	// (h) The order of an app's shared pieces: they import no feature, and
-	// only the routes and the entry files import the shell. Tests too.
 	if (app) {
 		for (const file of files.values()) {
 			const from = verticalOf(file.path);
@@ -343,8 +313,6 @@ export function checkWorkspace(
 		}
 	}
 
-	// (i) A peer port, and each file of its vertical that it reaches, import
-	// no other vertical than a shared piece: so the port closes no cycle.
 	for (const [fromName, ports] of Object.entries(peerPorts)) {
 		for (const [toName, port] of Object.entries(ports)) {
 			const to = verticals.find((v) => v.name === toName);
@@ -378,8 +346,6 @@ export function checkWorkspace(
 		}
 	}
 
-	// (j) A barrel, and a package's root index.ts, hold only imports and
-	// exports.
 	const barrels = verticals.flatMap((v) =>
 		v.barrel ? [{ path: v.barrel, home: `a file of ${v.name}` }] : [],
 	);
@@ -393,7 +359,6 @@ export function checkWorkspace(
 		}
 	}
 
-	// (b) Barrel reachability. A barrel that is a package entry is public.
 	const entries = entryFiles(wsDir);
 	const exportsOf = (path: string, seen = new Set<string>()): string[] => {
 		if (seen.has(path)) return [];
@@ -420,8 +385,6 @@ export function checkWorkspace(
 		}
 	}
 
-	// (n) No kind folder inside a vertical. (o) and (p) Sub-verticals. Each
-	// has a debt list: what is on it passes until it is clean.
 	problems.push(
 		...ratchet(
 			KIND_FOLDER_DEBT,

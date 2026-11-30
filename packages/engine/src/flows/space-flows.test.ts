@@ -24,14 +24,12 @@ import { type SpaceFlows, wireFlows } from "./wire";
 
 const SPACE = "space";
 const PROJECT = "project";
-/** Two projects of the Space, and one of another Space. */
 const SPACE_OF: Record<string, string> = {
 	project: SPACE,
 	other: SPACE,
 	elsewhere: "another-space",
 };
 
-/** The flows of the Space for Ada, over the documents. */
 function adasFlows(
 	documents: FlowDocuments,
 	options: {
@@ -59,7 +57,6 @@ function adasFlows(
 		deviceId: "laptop",
 		...(now ? { now } : {}),
 	});
-	// The editing use cases as `wire-flows.ts` binds them.
 	const access = { openSpace: async () => {} };
 	const editing = wireEditing({
 		access,
@@ -72,7 +69,6 @@ function adasFlows(
 		kept: inMemoryKeptValues(),
 		memory: inMemoryNodeMemory(),
 	});
-	// The moves as `flows/transfer/wire.ts` binds them.
 	const moves = { access, projects: { inSpace: project }, flows };
 	return wireFlows({
 		editing,
@@ -90,7 +86,6 @@ const quick = (prompt: string): Flow =>
 		singleAgentFlow({ prompt, model: "sonnet", permissionMode: "acceptEdits" }),
 	);
 
-/** The flow with a second node after the first. */
 function withSecondNode(flow: Flow): Flow {
 	const [agent] = flow.nodes;
 	if (agent?.type !== "agent") throw new Error("Expected an Agent node.");
@@ -135,7 +130,6 @@ describe("the revisions of a flow", () => {
 		await sandbox.cleanup();
 	});
 
-	/** Saves the first flow at 1000 and the one with a second node at 2000, both by Ada. */
 	async function twoSaves() {
 		await files.save(PROJECT, "build", quick("Fix it"));
 		clock.at = 2_000;
@@ -193,7 +187,6 @@ describe("moving a flow between projects", () => {
 		await sandbox.cleanup();
 	});
 
-	/** A flow whose second node calls the flow `helper`. */
 	function caller(): Flow {
 		const flow = withSecondNode(quick("Fix it"));
 		return {

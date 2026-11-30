@@ -9,25 +9,16 @@ import {
 import { startWatchdog } from "../watchdog";
 import { prepareDaemonEnv } from "./daemon-env";
 
-/**
- * Its own port, apart from a `bun run dev` daemon (DEFAULT_PORT). The window
- * tells the web view this address (`window.nightshiftDaemonUrl`), so the web
- * build's VITE_SERVER_URL does not matter here. Not PORT: a shell that sets
- * it for dev must not move the app onto the dev port.
- */
 export const DAEMON_PORT = Number(
 	process.env.NIGHTSHIFT_DESKTOP_PORT || DESKTOP_PORT,
 );
 export const DAEMON_URL = `http://localhost:${DAEMON_PORT}`;
 
 export type Daemon = {
-	/** "own": this app runs the daemon. "shared": another one (`bun run night`) already did. */
 	kind: "own" | "shared";
-	/** Stops serving, writes the Device document, and gives the database lease up, so the next daemon starts at once. */
 	stop(): Promise<void>;
 };
 
-/** What answers on the daemon port: Night Shift, another program, or nothing. */
 async function probe(): Promise<"nightshift" | "other" | "free"> {
 	try {
 		const response = await fetch(`${DAEMON_URL}/`, {
@@ -39,14 +30,6 @@ async function probe(): Promise<"nightshift" | "other" | "free"> {
 	}
 }
 
-/**
- * Runs the daemon in this process (PLAN §2, Shell): Bun is the main process,
- * so there is no sidecar. When a daemon already answers on the port, the app
- * opens a window on it instead: one database has one daemon.
- *
- * `desktop`: the app's own notifications and its window. Only a daemon of
- * this app shows them; a shared one shows its own (the OS programs).
- */
 export async function startDaemon(desktop: DesktopScreen): Promise<Daemon> {
 	const found = await probe();
 	if (found === "nightshift") {
@@ -55,9 +38,6 @@ export async function startDaemon(desktop: DesktopScreen): Promise<Daemon> {
 	}
 	if (found === "other") throw new PortTakenError(DAEMON_PORT);
 
-	// This computer only, until it is a Host with an https:// address. With
-	// its own certificate it also serves https:// for other computers, on
-	// NIGHTSHIFT_TLS_PORT; this window keeps plain http on this computer.
 	const daemon = await bootDaemon({
 		env: prepareDaemonEnv(DAEMON_URL, DAEMON_PORT),
 		port: DAEMON_PORT,
@@ -65,7 +45,6 @@ export async function startDaemon(desktop: DesktopScreen): Promise<Daemon> {
 		desktop,
 	});
 
-	// Only for the daemon this app runs: a shared one has its own watchers.
 	const watchdog = startWatchdog();
 	const unwatch = daemon.onLeaseHeartbeat((at) => watchdog.heartbeat(at));
 

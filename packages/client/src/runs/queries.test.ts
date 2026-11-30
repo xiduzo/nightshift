@@ -18,7 +18,6 @@ describe("the pages of a run list", () => {
 	});
 
 	test("a list by activity goes on after its last run's activity", () => {
-		// The older run did something later: it comes first.
 		const page = [run("a", 1, 9), run("b", 2, 8)];
 		expect(nextRunCursor(page, 2)).toEqual(run("b", 2, 8));
 	});

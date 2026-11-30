@@ -15,12 +15,6 @@ import {
 	VERSION_HEADER,
 } from "./version";
 
-/**
- * The number goes up with the shape (ADR 45). A shape that is not the one of
- * the last line needs a new number: raise `PROTOCOL_VERSION` by one, and add
- * a line. Never edit the line of a version that an install runs: two shapes
- * would have one number.
- */
 const SHAPES: Record<string, string> = {
 	1: "d063c69fb6dba609",
 	2: "c082a45aaf2f7d9d",
@@ -28,7 +22,6 @@ const SHAPES: Record<string, string> = {
 	4: "acdc819e05408c24",
 };
 
-/** A schema as plain data, with its keys in order. Null: the procedure has none. */
 function described(schema: unknown): unknown {
 	if (schema === undefined) return null;
 	const events = getEventIteratorSchemaDetails(schema as never);
@@ -51,7 +44,6 @@ function sorted(value: unknown): unknown {
 	);
 }
 
-/** Everything a Device and its Host say to each other, as plain data. */
 function shape(): unknown {
 	return {
 		procedures: Object.entries(hostContract).flatMap(([group, entries]) =>
@@ -73,7 +65,6 @@ function shape(): unknown {
 				};
 			}),
 		),
-		// What a call carries loosely, and the other side checks.
 		work: described(workRequestSchema),
 		secret: described(secretRequestSchema),
 		refusal: described(refusalDataSchema),

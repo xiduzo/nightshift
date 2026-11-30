@@ -32,13 +32,6 @@ import { appRouter } from "./router";
 import { runStreamItemSchema } from "./runs/transcript-schemas";
 import { accessAs, testContext } from "./testing";
 
-/**
- * The router as a contract: every procedure says what it does and what it
- * returns, an OpenAPI document builds from it, and an output schema never
- * changes what a procedure returns.
- */
-
-/** Every procedure of the router, by its path (`runs.get`). */
 function proceduresOf(
 	router: Record<string, unknown>,
 	prefix: string[] = [],
@@ -111,10 +104,6 @@ describe("output", () => {
 	});
 });
 
-/**
- * Real replies, from a real engine in a sandbox: each must match its
- * schema, and the reply with the schema must equal the reply without it.
- */
 describe("replies of a real engine", () => {
 	let sandbox: Sandbox;
 	let engine: Engine;
@@ -128,14 +117,12 @@ describe("replies of a real engine", () => {
 
 	beforeAll(async () => {
 		sandbox = await createSandbox();
-		// The Ollama decider lists its models over HTTP: it does not run here.
 		globalThis.fetch = (async () => {
 			throw new Error("Unable to connect.");
 		}) as unknown as typeof fetch;
 		restore = onOutputMismatch((mismatch) =>
 			mismatches.push({ path: current, mismatch }),
 		);
-		// The personal Space has one Member: this computer's owner.
 		const { members } = await testSpaces(sandbox.db).members.listMembers({
 			spaceId: sandbox.spaceId,
 			now: now(),
@@ -215,13 +202,11 @@ describe("replies of a real engine", () => {
 		await sandbox.cleanup();
 	});
 
-	/** Calls a procedure through the router: its reply, checked against its schema. */
 	async function reply(procedure: AnyProcedure, input?: unknown) {
 		current = pathOf(procedure);
 		return call(procedure, input, { context });
 	}
 
-	/** A read: the reply with its output schema equals the reply without one. */
 	async function read(procedure: AnyProcedure, input?: unknown) {
 		const withSchema = await reply(procedure, input);
 		const bare = new Procedure({
@@ -250,7 +235,6 @@ describe("replies of a real engine", () => {
 			server: { command: "gh-mcp", args: [], env: {} },
 		});
 		await reply(appRouter.cliTools.save, { name: "jq" });
-		// A second account of gh: its login reads a secret.
 		await reply(appRouter.cliTools.save, {
 			name: "gh-work",
 			program: "gh",
@@ -265,7 +249,6 @@ describe("replies of a real engine", () => {
 			clis: ["jq"],
 			connections: ["gh"],
 		});
-		// A Model Profile whose address reads a secret.
 		const jev = (await reply(appRouter.profiles.save, {
 			name: "jev",
 			decider: "compatible",
@@ -326,7 +309,6 @@ describe("replies of a real engine", () => {
 		await read(appRouter.flows.list, { projectId });
 		await read(appRouter.flows.map, { projectId });
 		await read(appRouter.flows.get, { projectId, name: "night" });
-		// A second save of night, so its revisions have a diff between them.
 		await reply(appRouter.flows.save, {
 			projectId,
 			name: "night",
@@ -371,7 +353,6 @@ describe("replies of a real engine", () => {
 			as: "night-copy",
 		});
 
-		// Sections round-trip, and a Section issue names its Section.
 		const sections: Flow["sections"] = [
 			{ id: "work", label: "Work", color: "blue", nodes: ["agent"] },
 			{ id: "stray", label: "Stray", nodes: ["nowhere"] },
@@ -398,8 +379,6 @@ describe("replies of a real engine", () => {
 		const list = (await read(appRouter.connections.list)) as {
 			secrets: { name: string; saved: boolean; flows: unknown[] }[];
 		};
-		// The flows whose Command nodes name a secret, saved or not, and
-		// when it was set (only a saved one) and used (not yet).
 		const toolsFlow = { projectId, projectName: expect.any(String) };
 		expect(list.secrets).toEqual([
 			expect.objectContaining({
@@ -416,14 +395,12 @@ describe("replies of a real engine", () => {
 				setAt: expect.any(Number),
 				usedAt: null,
 			}),
-			// A secret only a CLI tool's login reads.
 			expect.objectContaining({
 				name: "GH_WORK_TOKEN",
 				saved: false,
 				flows: [],
 				tools: ["gh-work"],
 			}),
-			// A secret only a Model Profile's address reads: the flows that use the profile.
 			expect.objectContaining({
 				name: "JEV_KEY",
 				saved: false,
@@ -435,7 +412,6 @@ describe("replies of a real engine", () => {
 		await reply(appRouter.cliTools.signIn, { name: "gh-work" });
 		await read(appRouter.harnesses.list);
 		await read(appRouter.deciders.list);
-		// A missing secret answers before any request leaves this computer.
 		expect(
 			await read(appRouter.deciders.modelsAt, {
 				decider: "openjev",
@@ -469,7 +445,6 @@ describe("replies of a real engine", () => {
 			context,
 			signal: told.signal,
 		})) as AsyncIterator<unknown>;
-		/** What the stream says until the run ends: quiet changes first, then its end. */
 		const notices = (async () => {
 			const items: unknown[] = [];
 			for (;;) {
@@ -507,7 +482,6 @@ describe("replies of a real engine", () => {
 			statuses: ["finished", "failed"],
 		})) as { id: string; endedAt: number | null; metrics?: unknown }[];
 		expect(page.map((r) => r.id)).toEqual([started.id]);
-		// The run list carries the run's metrics: the Runs table reads them.
 		expect(page[0]?.metrics).toEqual({
 			wallMs: expect.any(Number),
 			agentMs: expect.any(Number),
@@ -516,7 +490,6 @@ describe("replies of a real engine", () => {
 			costBasis: expect.stringMatching(/^(billed|estimated|unknown)$/),
 			prUrl: null,
 			scores: [],
-			// The one Agent landed on its first rung.
 			ladder: [
 				expect.objectContaining({
 					ladder: "work",
@@ -536,7 +509,6 @@ describe("replies of a real engine", () => {
 		const detail = (await read(appRouter.runs.get, { runId: started.id })) as {
 			steps: { id: string; metrics?: { wallMs: number | null } }[];
 		};
-		// Each step carries its own metrics, for the run's per-node rows.
 		expect(detail.steps.length).toBeGreaterThan(0);
 		for (const step of detail.steps) {
 			expect(step.metrics?.wallMs).toBeNumber();
@@ -544,7 +516,6 @@ describe("replies of a real engine", () => {
 		for (const step of detail.steps) {
 			await read(appRouter.runs.step, { runId: started.id, stepId: step.id });
 		}
-		// The run ended: each step's transcript is read whole.
 		const transcripts: { entries: unknown[]; holds: string }[] = [];
 		for (const step of detail.steps) {
 			transcripts.push(
@@ -586,8 +557,6 @@ describe("replies of a real engine", () => {
 			started.id,
 		]);
 
-		// What an answer of Night Shift's own agents cost is its own line of
-		// the spend, read from what the engine kept.
 		await engine.keepAnswerCost({
 			at: now(),
 			agent: "improver",

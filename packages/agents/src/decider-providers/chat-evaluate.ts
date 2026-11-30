@@ -1,14 +1,3 @@
-/**
- * A chat model as a decision model. `decide()` takes an evaluate adapter,
- * and Ollama and OpenAI-compatible servers ship a text adapter only.
- * `@tanstack/ai` has no helper that turns one into the other. So
- * `ChatEvaluateAdapter` asks each choice question as one `chat()` call
- * held to a JSON Schema whose one field is an enum of the option keys: the
- * server constrains the answer to the options, and TanStack parses it. A
- * chat model reports no probabilities, so the answer carries none it did
- * not measure (see `probabilities`).
- */
-
 import { randomUUID } from "node:crypto";
 import {
 	type AnyTextAdapter,
@@ -43,14 +32,8 @@ function choicePrompt(state: unknown, question: WireChoiceQuestion): string {
 	].join("\n\n");
 }
 
-/**
- * An evaluate adapter on a chat model. Choice questions only: Night Shift
- * asks nothing else, and a score or yes/no answer would need probabilities
- * a chat model does not give.
- */
 export class ChatEvaluateAdapter extends BaseEvaluateAdapter<string> {
 	readonly name: string;
-	/** What the server is called in a failure: "Ollama". */
 	private readonly label: string;
 	private readonly text: (
 		model: string,
@@ -119,7 +102,6 @@ export class ChatEvaluateAdapter extends BaseEvaluateAdapter<string> {
 				answers[id] = {
 					type: "choice",
 					choice: picked,
-					// Not measured: the pick is all a chat model reports.
 					probabilities: { [picked]: 1 },
 					confidence: 1,
 				};

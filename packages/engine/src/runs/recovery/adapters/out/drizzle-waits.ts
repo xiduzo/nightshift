@@ -4,16 +4,13 @@ import { and, eq, sql } from "drizzle-orm";
 import { type RunLog, type RunState, runIdsWalkedBy } from "../../../../log";
 import type { Waits } from "../../application/ports";
 
-/** What the sleeps of this computer's runs stand on. */
 export type DrizzleWaitsDeps = {
 	db: Database;
 	log: Pick<RunLog, "walkerId" | "derive">;
 };
 
-/** The wait a run sleeps in, kept per run by the log until its next append. */
 const sleepOf = (state: RunState) => state.sleep;
 
-/** The sleeps of the runs this computer walks, over the engine's database and the run log. */
 export function drizzleWaits(deps: DrizzleWaitsDeps): Waits {
 	const { db, log } = deps;
 	return {

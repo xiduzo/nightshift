@@ -1,13 +1,3 @@
-/**
- * Decision nodes on TanStack AI's `decide()`: one `choice` question whose
- * options are the node's labels, answered by a decision model. Value nodes
- * made by a model on `chat()` with an output schema, on the same decider's
- * text adapter. The deciders are TanStack's own adapters, and Ollama's text
- * adapter behind a small evaluate adapter (`./ollama`). This module only
- * picks one from the registry (`registry.ts`) and fills in what it
- * connects with (`access.ts`).
- */
-
 import { randomUUID } from "node:crypto";
 import { canMakeValue } from "@nightshift/flows";
 import { messageOf } from "@nightshift/refusal";
@@ -31,11 +21,6 @@ import {
 	defaultDeciderModel,
 } from "./registry";
 
-/**
- * What one decider call cost: the provider's own figure (OpenRouter sends
- * one), else its tokens priced, else unknown. A model on this computer is
- * free.
- */
 function costOf(
 	spec: DeciderAdapter,
 	model: string,
@@ -113,11 +98,6 @@ function valueFailed(errorKind: AgentErrorKind, message: string): ValueResult {
 	return { kind: "error", errorKind, message, costUsd: null };
 }
 
-/**
- * One `chat()` call held to the node's output schema, no tools, no
- * streaming: TanStack asks the adapter's `structuredOutput` and parses the
- * answer. The engine checks the data against the schema itself.
- */
 async function valueOnce(
 	input: ValueInput,
 	options: TanstackDeciderOptions,
@@ -161,12 +141,6 @@ async function valueOnce(
 	}
 }
 
-/**
- * Why a call failed, for the node: the decider's own explanation when it
- * has one (Ollama not running, a model not pulled), else the raw message.
- * `usage-limit` and `network` make the engine wait and ask again. An
- * explained failure is for the person to fix, so it fails the step.
- */
 function failure(
 	spec: DeciderAdapter,
 	model: string,
@@ -178,7 +152,6 @@ function failure(
 	return { errorKind: failureKind(message) ?? "harness", message };
 }
 
-/** Decision nodes on `decide()`, Value nodes on `chat()`. Never throws. */
 export function tanstackDecider(options: TanstackDeciderOptions): Decider {
 	return {
 		defaultModel: defaultDeciderModel,

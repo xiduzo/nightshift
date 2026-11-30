@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { registryPorts } from "../test-support";
 import { findDevice } from "./find-device";
 
-/** The use case findDevice, over a database in memory. */
-
 describe("findDevice", () => {
 	test("a paired Device, online while its presence says so", async () => {
 		const ports = await registryPorts();

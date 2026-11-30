@@ -1,9 +1,3 @@
-/**
- * Offers: a profile of a Device made available to a Space, its caps, and
- * the rules that check it. `wireOffers` builds the owner's door, the Space
- * publication, the admission and the schedule check.
- */
-
 export type { OfferAdmission } from "./application/admit-offered-call";
 export type { OfferView } from "./application/list-offers";
 export type { SpaceDeviceView } from "./application/list-space-devices";

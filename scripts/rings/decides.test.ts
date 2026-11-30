@@ -1,7 +1,3 @@
-/**
- * The rules of ADR 41 (`scripts/rings/decides.ts`, and T1 of H7): each on
- * the small repository of the ring check's tests, red and green.
- */
 import { afterAll, describe, expect, test } from "bun:test";
 import { rmSync } from "node:fs";
 
@@ -23,10 +19,8 @@ const OUT = `${SLICE}/adapters/out`;
 const USE_CASE = `${APP}/list-schedules.ts`;
 const TEST = `${APP}/list-schedules.test.ts`;
 
-/** The problems of the repository with `files`. */
 const check = (files: Files) => checkFiles({ ...repository, ...files }, roots);
 
-/** The problems of a use case `listSchedules` with these lines. */
 const ofUseCase = (lines: string[]) =>
 	check({
 		[USE_CASE]: lines,
@@ -66,15 +60,12 @@ describe("a forward is no use case", () => {
 	});
 
 	for (const body of [
-		// A mapping: a choice of its own.
 		"(ports: any) => (request: any) => ports.store.list(request, 10)",
 		"(ports: any) => (request: any) => ports.store.list(request.ids ?? [])",
 		"(ports: any) => (request: any) => ports.store.list([])",
 		"(ports: any) => (request: any) => ports.store.list(ports.clock())",
 		"(ports: any) => async (request: any) => (await ports.store.list(request)).rows",
-		// A check: the actor reaches the call.
 		"(ports: any) => (actor: any, request: any) => ports.access.openSpace(actor, { spaceId: request.spaceId })",
-		// Two effects, a refusal, a computation.
 		"(ports: any) => async (request: any) => { await ports.a(request); await ports.b(request); }",
 		"(ports: any) => (request: any) => { if (!request.id) throw new Error(); return ports.list(request); }",
 		"(ports: any) => (request: any) => listed(request)",
@@ -115,7 +106,6 @@ describe("a use case that takes the Actor reads it", () => {
 		["actor: Actor", "ports.mayList(actor, request)"],
 		["actor: Actor", "({ actor, ...request })"],
 		["{ personId }: Actor", "request.id + personId"],
-		// The type of a port's method is no parameter of a use case.
 		["actor: Actor, ask: (actor: Actor) => boolean", "ask(actor)"],
 	] as const)
 		test(`passes: ${parameter}, ${body}`, async () => {
@@ -139,7 +129,6 @@ describe("the actor is no field of the request", () => {
 			true,
 		],
 		["type Ask = { id: string };", "actor: string, request: Ask", false],
-		// The type of a port's method is no parameter of a use case.
 		[
 			"type Ask = { actor: string };",
 			"request: { id: string }, ask: (request: Ask) => boolean",
@@ -210,7 +199,6 @@ describe("a port sits in ports.ts", () => {
 		});
 
 	for (const [type, bag] of [
-		// Data, and a function written in the bag itself: the clock, a new id.
 		["type Reader = { id: string };", "{ list(): Reader[] }"],
 		["type Reader = { read(): string };", "{ now: () => number }"],
 		["type Reader = { read(): string };", "Reader"],
@@ -270,7 +258,6 @@ describe("a contract suite asserts, and a twin takes no code of a real adapter",
 
 describe("a twin has a reader (H7)", () => {
 	const PORTS = `${APP}/ports.ts`;
-	/** `FiredTimes`, with its real adapter, its suite, and the test on the real one. */
 	const own = (twin: boolean): Files => ({
 		[PORTS]: [
 			'import type { Schedule } from "../domain/schedule";',

@@ -4,7 +4,6 @@ import type { KnowledgeVia } from "./space-payloads";
 
 export type { KnowledgeUseEvent } from "../../contract";
 
-/** The event of one use of the knowledge, without its run, step or session. */
 export function knowledgeUseEvent(
 	projectId: string,
 	use: KnowledgeUseEvent["use"],

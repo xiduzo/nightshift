@@ -20,10 +20,6 @@ import type { SecretRef } from "./secret-columns";
 import { SecretForm } from "./secret-form";
 import { SCOPE, type SecretScope } from "./secret-parts";
 
-/**
- * Saves a value, as Personal or for this computer. A `target` with no name
- * asks for the name too; null is closed.
- */
 export function SecretDialog({
 	target,
 	secret,
@@ -32,7 +28,6 @@ export function SecretDialog({
 }: {
 	target: SecretRef | null;
 	secret: SecretView | null;
-	/** Personal can be chosen now. */
 	personal: boolean;
 	onOpenChange: (open: boolean) => void;
 }) {
@@ -53,7 +48,6 @@ export function SecretDialog({
 	);
 }
 
-/** Where a new value goes: Personal or this computer. */
 function ScopeChoice({
 	value,
 	personal,
@@ -144,7 +138,6 @@ function OwnSecretForm({
 			save={(value) => set.mutateAsync({ ...value, scope })}
 			onDone={onDone}
 		>
-			{/* A saved value keeps its place. A new one, or one without a value, chooses. */}
 			{secret?.saved ? null : (
 				<ScopeChoice value={scope} personal={personal} onChange={setScope} />
 			)}

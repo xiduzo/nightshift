@@ -15,12 +15,6 @@ import {
 } from "../testing/test-support";
 import { createEngine } from "../wire";
 
-/**
- * A flow scores its own runs: a Command step writes `scores` in its data,
- * and the run keeps them, per name. A person's useful answer is a score of
- * the run too, and the flow's before and after counts it.
- */
-
 let sandbox: Sandbox;
 let controller: AbortController;
 let engine: Engine;
@@ -46,7 +40,6 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** Replicates a paper: `held` is whether it held up after publication. */
 const replicateFlow: Flow = {
 	version: FLOW_VERSION,
 	inputs: [{ name: "held", type: "text" }],
@@ -94,7 +87,6 @@ test("a flow whose Command writes scores has them on its run, and its Flow healt
 	const row = dashboard.flowHealth?.rows.find((r) => r.name === "replicate");
 	expect(row?.runs).toBe(3);
 
-	// The run's own scores: on the Command's step, with no label.
 	const run = await space.getRun(last);
 	const stepId = run.steps[0]?.id as string;
 	expect(
@@ -134,6 +126,5 @@ test("a person's answer to Was this run useful? is the score useful, and the flo
 		timeZone: "UTC",
 		notes: [],
 	});
-	// The last answer of each run counts.
 	expect(changes.days.after).toMatchObject({ runs: 2, rated: 2, useful: 1 });
 });

@@ -2,12 +2,6 @@ import { describe, expect, test } from "bun:test";
 import type { SettingsStore } from "@nightshift/engine/settings";
 import { harnessLookup, localHarnesses } from "./harnesses";
 
-/**
- * A custom agent's env, with `${NAME}` expanded per session: a secret that
- * is not saved ends the session with the daemon's words for the person,
- * and every value it reads is one the session's output hides.
- */
-
 const goose = {
 	slug: "goose",
 	label: "Goose",
@@ -32,14 +26,12 @@ describe("the harnesses of this computer", () => {
 				expandEnv: async () => ({ ok: true, env: {}, values: [] }),
 			},
 		});
-		// In the order Night Shift knows them, then the custom agents.
 		expect(harnesses.names()).toEqual(["claude-code", "codex", "acp:goose"]);
 		expect(harnesses.get("codex")?.name).toBe("codex");
 		expect(harnesses.get("opencode")).toBeUndefined();
 		expect(harnesses.get("acp:goose")?.label).toBe("Goose");
 		expect(harnesses.get("acp:other")).toBeUndefined();
 
-		// An edit on the Agents page applies to the next question.
 		current = { harnesses: ["opencode"], customAgents: [] };
 		expect(harnesses.names()).toEqual(["opencode"]);
 		expect(harnesses.get("codex")).toBeUndefined();
@@ -63,7 +55,6 @@ describe("the harnesses of this computer", () => {
 		const { harnessFor } = harnessLookup(harnesses, settings, () => null);
 		expect(harnessFor("codex")).toBe(harnesses.get("codex"));
 		expect(harnessFor("claude-code")).toBeUndefined();
-		// The assistant's session is no run's: its env reads no run's secrets.
 		await harnessFor("acp:goose")?.secretValues?.();
 		expect(uses).toEqual([undefined]);
 	});

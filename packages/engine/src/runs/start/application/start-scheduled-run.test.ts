@@ -11,12 +11,6 @@ import { SCHEDULE_PROJECT_MISSING } from "../domain/start-place";
 import { TEST_RUN_FROM_EDITOR } from "../domain/test-run";
 import { startScheduledRun } from "./start-scheduled-run";
 
-/**
- * A schedule's or a webhook's start, on in-memory adapters: it runs on
- * the Replica that keeps the Space (ADR 15). `space-own` is kept here,
- * `space-host` by a Host (`host-h`).
- */
-
 const SUMMARY = { id: "run-1" } as unknown as RunSummary;
 const SCHEDULED: RunTrigger = {
 	kind: "schedule",
@@ -93,7 +87,6 @@ describe("a schedule's start", () => {
 		await expect(
 			p.start({ input: input("project-hosted"), trigger: SCHEDULED }),
 		).rejects.toThrow(SCHEDULE_PROJECT_MISSING);
-		// The case is the class of the refusal, not its words.
 		const reworded = Object.assign(new NotOnThisComputer(), {
 			message: "Other words.",
 		});

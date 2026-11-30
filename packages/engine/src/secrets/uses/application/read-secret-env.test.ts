@@ -4,8 +4,6 @@ import { noteSecretUse } from "./note-secret-use";
 import { readSecretEnv } from "./read-secret-env";
 import { resolveSecrets } from "./resolve-secrets";
 
-/** The use case readSecretEnv, on in-memory adapters. */
-
 const RUN = { spaceId: "space-1", projectId: "app", runId: "run-1" };
 
 function wired() {

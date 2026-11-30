@@ -20,17 +20,8 @@ import { withPeers } from "../testing";
 import { deviceDirectory } from "../wire-peers-directory";
 import { createPeerEngine, type PeerEngine } from "../wire-peers-engine";
 
-/**
- * The Walker a run view names (`walkers.ts`, the peers' `runs.walkers`):
- * A walks a run that waits at its Gate, and B gets it by cursor. Each
- * view of the run (the run list, the run, the open Gates) names its
- * Walker the same way: this computer by its own name, another Device by
- * its row here, else by the Space document, else by its id alone.
- */
-
 let a: Sandbox;
 let b: Sandbox;
-/** B's Space documents: where a Space names the Devices of its Clones. */
 let documentsB: SpaceDocuments;
 let engineA: PeerEngine;
 let engineB: PeerEngine;
@@ -38,7 +29,6 @@ let runId: string;
 
 const HOST = "the-host";
 
-/** A Gate: the run waits, so the open Gates name its Walker too. */
 const gateFlow: Flow = {
 	version: FLOW_VERSION,
 	inputs: [],
@@ -88,7 +78,6 @@ beforeEach(async () => {
 	const { id: projectId } = await engineA
 		.space(a.spaceId, NIGHT_SHIFT)
 		.addProject({ repoPath: a.repoPath });
-	// B gets A's project row, as the Space document would bring it.
 	const [row] = await a.db
 		.select()
 		.from(project)
@@ -106,7 +95,6 @@ beforeEach(async () => {
 			"waiting",
 		{ label: "the Gate" },
 	);
-	// A's rows into B, by cursor, as the exchange brings them.
 	const { rows } = await engineA.exchange.rowsAfter({
 		spaces: [a.spaceId],
 		cursors: await engineB.exchange.cursorsWith(HOST),
@@ -121,7 +109,6 @@ afterEach(async () => {
 	await Promise.all([a.cleanup(), b.cleanup()]);
 });
 
-/** The Walker each view of the run on `engine` names: the run list, the run, its open Gate. */
 async function walkersOn(engine: PeerEngine): Promise<(RunWalker | null)[]> {
 	const space = engine.space(a.spaceId, NIGHT_SHIFT);
 	const listed = (await space.listRuns()).find((r) => r.id === runId);
@@ -133,7 +120,6 @@ async function walkersOn(engine: PeerEngine): Promise<(RunWalker | null)[]> {
 	];
 }
 
-/** B's document of A's Space names A's Device, as it does for the Device of a Clone. */
 async function namedInDocument(name: string) {
 	const document = await documentsB.open(a.spaceId);
 	await document.change(() =>
@@ -161,7 +147,6 @@ describe("the Walker a run view names", () => {
 	test("a Device paired with this Host: the name of its row, before the Space document's", async () => {
 		await namedInDocument("Studio");
 		const [owner] = await b.db.select().from(user);
-		// A pairs with B, through the registry B's engine shows.
 		await engineB.devices.join({
 			id: a.deviceId,
 			name: "Ada's laptop",
@@ -172,7 +157,6 @@ describe("the Walker a run view names", () => {
 		const other = { id: a.deviceId, name: "Ada's laptop", thisDevice: false };
 		expect(await walkersOn(engineB)).toEqual([other, other, other]);
 
-		// Its access removed, its runs keep its name.
 		await engineB.devices.revoke(a.deviceId);
 		expect(await walkersOn(engineB)).toEqual([other, other, other]);
 	});

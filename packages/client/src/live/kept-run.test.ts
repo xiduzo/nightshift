@@ -15,13 +15,11 @@ const entry = (seq: number) => ({ seq, stepId: "build" }) as TranscriptEntry;
 const step = (id: string, status = "running") =>
 	({ id, status }) as unknown as StepSummary;
 
-/** Keeps the seqs, in order. */
 const seqs: EntryFold<number[]> = {
 	empty: () => [],
 	add: (kept, entries) => [...kept, ...entries.map((one) => one.seq)],
 };
 
-/** Keeps how many entries came. */
 const count: EntryFold<number> = {
 	empty: () => 0,
 	add: (kept, entries) => kept + entries.length,
@@ -74,7 +72,6 @@ describe("what the query client keeps of a run's stream", () => {
 	test("a new follow starts from the start when nothing is kept", () => {
 		const client = new QueryClient();
 		expect(keptRunSeq(client, "r1", seqs)).toBeUndefined();
-		// Only a step came: no entry to follow on from.
 		keepRunBatch(client, "r1", seqs, batch({ steps: [step("build")] }));
 		expect(keptRunSeq(client, "r1", seqs)).toBeUndefined();
 	});

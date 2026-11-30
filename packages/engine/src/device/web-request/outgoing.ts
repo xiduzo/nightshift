@@ -1,7 +1,6 @@
 import type { OutgoingRequest } from "./send-request";
 import type { RequestText, WebRequestInput } from "./types";
 
-/** The secrets a request names, each once. */
 export function requestSecretNames(
 	input: Omit<WebRequestInput, "signal" | "run">,
 ): string[] {
@@ -24,7 +23,6 @@ export function requestSecretNames(
 	];
 }
 
-/** A request text with its secrets filled in. */
 function filled(text: RequestText, env: Record<string, string>): string {
 	return text
 		.map((part) => {
@@ -37,12 +35,10 @@ function filled(text: RequestText, env: Record<string, string>): string {
 		.join("");
 }
 
-/** Whether a text holds a secret. */
 function holdsSecret(text: RequestText): boolean {
 	return text.some((part) => "secret" in part);
 }
 
-/** The request as it goes out: every secret filled in, the query on the URL, the form encoded. */
 export function outgoing(
 	input: Omit<WebRequestInput, "run">,
 	env: Record<string, string>,
@@ -57,9 +53,7 @@ export function outgoing(
 			for (const [name, value] of query)
 				parsed.searchParams.append(name, value);
 			url = parsed.toString();
-		} catch {
-			// Not a URL: `sendRequest` refuses it.
-		}
+		} catch {}
 	}
 	const body = input.body;
 	return {

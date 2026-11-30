@@ -7,8 +7,6 @@ import type { UsageMoment } from "../../usage";
 import { schedulePorts } from "../test-support";
 import { saveSchedules } from "./save-schedules";
 
-/** The save of a project's schedules, over a database in memory. */
-
 const P = "project-1";
 const SPACE = "space-1";
 const ANN = { personId: "person-ann", door: "session" as const };
@@ -43,7 +41,6 @@ function nightly(extra: Partial<Schedule> = {}): Schedule {
 	};
 }
 
-/** A project in a Space, with a Clone here unless the test says otherwise. */
 async function project(
 	clone: { hasFolder?: boolean; clonedHere?: boolean } = {},
 ) {
@@ -74,7 +71,6 @@ async function project(
 	};
 }
 
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,
@@ -121,7 +117,6 @@ describe("the save of a project's schedules", () => {
 			"Asia/Tokyo",
 		]);
 
-		// Without the saver's clock, a schedule keeps none.
 		await save([nightly()]);
 		expect((await saved())[0]?.timeZone).toBeUndefined();
 	});
@@ -136,7 +131,6 @@ describe("the save of a project's schedules", () => {
 				projectId: P,
 				spaceId: SPACE,
 				actor: ANN,
-				// The rule sees the schedules with the saver's clock.
 				schedules: [nightly({ timeZone: "Europe/Amsterdam" })],
 			},
 		]);

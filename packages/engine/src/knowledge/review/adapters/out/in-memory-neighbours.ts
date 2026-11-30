@@ -6,12 +6,6 @@ import { listFillingFlows } from "../../../sources/application/list-filling-flow
 import { inMemorySync } from "../../../sync/adapters/out/in-memory-sync";
 import { inMemoryQuestionSetFile } from "./in-memory-question-set-file";
 
-/**
- * `inMemoryReviewPorts`, the ports of the slice that are no database. Test
- * code: production code never imports this file.
- */
-
-/** The ports of knowledge/review that are no database, over the real sync, files, learnings and sources. */
 export function inMemoryReviewPorts() {
 	let clock = 1_000;
 	const now = () => clock;
@@ -23,7 +17,6 @@ export function inMemoryReviewPorts() {
 		sync,
 		holds: sync.reconciler,
 		files: ports.files,
-		/** The Space of the sources, as the person who asks sees it. */
 		space: ports.space,
 		sources: {
 			sourcesIn: (space: SourcesSpace) => {
@@ -36,7 +29,6 @@ export function inMemoryReviewPorts() {
 		} as Pick<Sources, "sourcesIn">,
 		learnings: inMemoryLearnings(sync),
 		now,
-		/** Sets the clock of `now`. */
 		setNow(at: number) {
 			clock = at;
 		},

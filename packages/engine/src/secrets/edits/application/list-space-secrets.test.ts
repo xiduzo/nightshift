@@ -9,8 +9,6 @@ import { listSpaceSecrets } from "./list-space-secrets";
 
 const ADA: PersonActor = { personId: "ada", door: "session" };
 
-/** The use case listSpaceSecrets, on in-memory adapters. */
-
 describe("listSpaceSecrets", () => {
 	test("the keeper's names of the Space for the Person, never a value", async () => {
 		const ports = inMemorySecretsPorts();
@@ -23,7 +21,6 @@ describe("listSpaceSecrets", () => {
 		});
 		expect(listed).toEqual([{ name: "TOKEN", setAt: 3, setBy: null }]);
 		expect(JSON.stringify(listed)).not.toContain("space-value");
-		// The keeper gets the Person who asks.
 		expect(ports.projectTwin.calls.map((c) => c.args.at(-1))).toEqual(
 			ports.projectTwin.calls.map(() => "ada"),
 		);
@@ -43,7 +40,6 @@ describe("listSpaceSecrets", () => {
 
 test("every Member of the Space may, whatever the role, and nobody else", async () => {
 	const access = inMemoryAccess();
-	// The other ports are not there: a use of one before the check fails.
 	const act = listSpaceSecrets({ access } as never);
 	expect(
 		await access.whoMay("space-1", (actor) =>

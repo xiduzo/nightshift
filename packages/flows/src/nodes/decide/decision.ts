@@ -44,22 +44,9 @@ import {
 	profileRefSchema,
 } from "../profile";
 
-/**
- * The Decision node: it picks one of its options, decided by a person (a
- * Gate), a rule or a model.
- */
-
-/** Who decides a Decision node: you (a Gate), a rule, or a model. */
 export const decidedBySchema = z.enum(["person", "rule", "model"]);
 export type DecidedBy = z.infer<typeof decidedBySchema>;
 
-/**
- * A tier of a Decision's cascade (ADR 6): a Model Profile, or its own
- * decider and model, and the probability its pick needs to hold. Without
- * `minConfidence` every pick holds. A run copies the profile's address
- * onto the tier, as onto a node.
- */
-/** A tier of a Decision's cascade. Named, so the declared types stay small. */
 export interface DecisionTier {
 	label?: string;
 	tries?: number;
@@ -76,91 +63,26 @@ export const decisionTierSchema: z.ZodType<DecisionTier> = z.object({
 	decider: deciderNameSchema.optional(),
 	model: z.string().min(1).optional(),
 	address: modelAddressSchema.optional(),
-	/** The least probability, from 0 to 1, the pick needs. Unset: every pick holds. */
 	minConfidence: z.number().min(0).max(1).optional(),
 });
 
-/**
- * Picks one of its options, which is the step's outcome. `by` says who:
- * `person` (a Gate: the question waits in the Needs-you inbox), `rule`
- * (the first option whose `when` holds, no cost), or `model` (a small
- * model reads the prompt and picks).
- */
 export const decisionNodeSchema = z.object({
 	...nodeBase,
-	/** `by: "model"` only: where the model is asked. */
 	...placed,
 	type: z.literal("decision"),
-	/**
-	 * `by: "person"` only: the Gate's short title, one line of at most 80
-	 * characters ("Merge the green pull requests?"). The inbox shows it as
-	 * the heading, and the prompt below it. Unset: the first paragraph of
-	 * the prompt is the heading. Supports templates.
-	 */
 	title: gateTitleSchema.optional(),
-	/**
-	 * The question for a person, the brief for a model, or a note on what
-	 * the rule checks. Supports templates.
-	 */
 	prompt: z.string(),
-	/** The options to pick from. Each one is an outcome, with its own edge. */
 	options: z.array(decisionOption).min(1),
 	by: decidedBySchema,
-	/**
-	 * `by: "model"` only: a Model Profile of one Device, by the Device's id
-	 * and the profile's id, that names the decider and its model. The
-	 * node's own `decider` and `model` win over it. A run resolves it when
-	 * it starts.
-	 */
 	profile: profileRefSchema.optional(),
-	/**
-	 * The profiles that take this step when its own profile's Device cannot,
-	 * first one first (ADR 19). Unset: the step waits for its Device.
-	 */
 	fallbacks: profileFallbacksSchema.optional(),
-	/**
-	 * `by: "model"` only: the decision model that picks. Unset: the
-	 * profile's, else TypeSafe (`decisionDecider`). A Decision by a person
-	 * or a rule has none.
-	 */
 	decider: deciderNameSchema.optional(),
-	/** `by: "model"` only. The decider's model. Unset: the decider's default (`jev-latest` for TypeSafe). */
 	model: z.string().min(1).optional(),
-	/**
-	 * `by: "model"` only: where the decider finds its server. A run copies
-	 * it from the Model Profile (ADR 5), so the run's copy of the flow has
-	 * it. A flow does not set it: validation refuses one.
-	 */
 	address: modelAddressSchema.optional(),
-	/**
-	 * `by: "person"` only, with exactly two options: this Gate can be
-	 * answered from the lock screen. Its notification on a phone shows
-	 * Approve (the first option) and Reject (the second). Without it
-	 * (the default), the notification opens the app, which checks it is you
-	 * before the answer goes. An optional field: older files read as false,
-	 * so the flow version stays the same.
-	 */
 	lockScreen: z.boolean().optional(),
-	/**
-	 * `by: "person"` only: when nobody answered by then, the Gate takes
-	 * `choose`, and its note says the deadline chose it. Unset: the Gate
-	 * waits as long as it must.
-	 */
 	deadline: gateDeadlineSchema.optional(),
-	/**
-	 * `by: "person"` only: the brief the inbox shows above the question
-	 * (`urgency`, `situation`, `background`, `fillBrief`, ADR 21).
-	 */
 	...gateBriefFields,
-	/** `by: "person"` only: the option the flow recommends, and why (ADR 21). */
 	...gateRecommendField,
-	/**
-	 * `by: "model"` only: the tiers a model climbs (ADR 6). The first tier
-	 * picks; a pick below its `minConfidence` goes to the next tier. The
-	 * last tier can be a person: a Gate that shows each tier's pick. It
-	 * replaces the node's `profile`, `decider` and `model`. Without a
-	 * person tier, the step ends `fail` when the last tier does not hold.
-	 */
 	cascade: z
 		.array(
 			z.union([personTierSchema, decisionTierSchema], { error: TIER_ERROR }),
@@ -171,33 +93,22 @@ export const decisionNodeSchema = z.object({
 });
 export type DecisionNode = z.infer<typeof decisionNodeSchema>;
 
-/** The decider of a Decision by model: its own, else TypeSafe. */
 export function decisionDecider(
 	node: Pick<DecisionNode, "decider">,
 ): DeciderName {
 	return node.decider ?? "typesafe";
 }
 
-/**
- * outcome: the option. note: what the person wrote, or why the model
- * picked it. With a cascade also `tier`, `tries` and `confidence`.
- */
 export const decisionOutputFields = ["outcome", "note", "visit"] as const;
 
-/** The probability of the pick that held, a field of a Decision with a cascade. */
 export const confidenceField = "confidence";
 
-/** Who picks a Decision's option, for the warning on an option without an edge. */
 const pickerWords: Record<DecisionNode["by"], string> = {
 	person: "you pick",
 	rule: "the rule picks",
 	model: "the model picks",
 };
 
-/**
- * A Decision node's options follow the outcome rules (`checkOptions`), its
- * rules or prompt fit who decides it, and its prompt reads known names.
- */
 export function checkDecisionNode(node: DecisionNode, check: NodeCheck): void {
 	checkOptions(
 		node.id,
@@ -222,11 +133,6 @@ export function checkDecisionNode(node: DecisionNode, check: NodeCheck): void {
 	checkDecisionBrief(node, check);
 }
 
-/**
- * The brief and the impacts of the options belong to a Gate: a Decision a
- * person decides. A Decision a model decides gives impacts only when its
- * cascade ends with a person, who reads them.
- */
 function checkDecisionBrief(node: DecisionNode, check: NodeCheck): void {
 	const options = node.options.map((option) => option.name);
 	checkGateBrief(
@@ -253,12 +159,6 @@ function checkDecisionBrief(node: DecisionNode, check: NodeCheck): void {
 	}
 }
 
-/**
- * A Decision's cascade belongs to a model, replaces its profile, decider
- * and model, and its tiers follow the model tier checks. A decider without
- * a probability is the last model tier only. No option may be named
- * `fail`: a cascade that does not hold ends there.
- */
 function checkDecisionCascade(node: DecisionNode, check: NodeCheck): void {
 	const tiers = node.cascade;
 	if (tiers === undefined) return;
@@ -306,10 +206,6 @@ function checkDecisionCascade(node: DecisionNode, check: NodeCheck): void {
 	});
 }
 
-/**
- * A deadline belongs to a Gate (a Decision decided by a person), has one
- * time (`at` or `minutes`), and chooses one of the Gate's options.
- */
 function checkDeadline(node: DecisionNode, check: NodeCheck): void {
 	const deadline = node.deadline;
 	if (deadline === undefined) return;
@@ -333,15 +229,6 @@ function checkDeadline(node: DecisionNode, check: NodeCheck): void {
 	}
 }
 
-/**
- * A Decision decided by a person or a model needs a prompt. Rules (`when`)
- * belong to a Decision decided by a rule, where every option but the last
- * has one: the first rule that holds picks its option, and the option
- * without a rule is the default. A rule must parse, and the names it reads
- * must be inputs or nodes of the flow. Only a Gate with two options can
- * be answered from the lock screen (`lockScreen`): Approve answers the
- * first, Reject the second.
- */
 function checkDecidedBy(node: DecisionNode, check: NodeCheck): void {
 	const ruled = node.options.filter(
 		(option) => option.when !== undefined && option.when.trim() !== "",
@@ -351,7 +238,6 @@ function checkDecidedBy(node: DecisionNode, check: NodeCheck): void {
 			`${node.by === "rule" ? "A rule" : "A model"} decides Decision node "${node.id}". Only a person can answer from the lock screen. Turn off "Can be answered from the lock screen", or let a person decide.`,
 		);
 	} else if (node.lockScreen === true && node.options.length !== 2) {
-		// The phone's buttons have fixed titles: Approve, Reject.
 		check.error(
 			`You can answer Decision node "${node.id}" from the lock screen, but it has ${node.options.length} ${node.options.length === 1 ? "option" : "options"}. The lock screen shows only Approve and Reject, for the first and the second option. Give it two options, or turn off "Can be answered from the lock screen".`,
 		);
@@ -389,11 +275,6 @@ function checkDecidedBy(node: DecisionNode, check: NodeCheck): void {
 	}
 }
 
-/**
- * A new Decision node: a rule decides, with the options yes and no and no
- * rule yet. The issues panel asks for one. The inspector switches who
- * decides: you (a Gate) or a model (`withDecidedBy`).
- */
 export function decisionNode(id: string, position: Position): DecisionNode {
 	return {
 		id,
@@ -405,10 +286,6 @@ export function decisionNode(id: string, position: Position): DecisionNode {
 	};
 }
 
-/**
- * A new Gate: a Decision you decide, with the options yes and no and no
- * question yet. The issues panel asks for one.
- */
 function gateNode(id: string, position: Position): DecisionNode {
 	return {
 		id,
@@ -420,7 +297,6 @@ function gateNode(id: string, position: Position): DecisionNode {
 	};
 }
 
-/** The Decision node type: a Gate, a Branch or a Decision by a model. */
 export const decisionDefinition = {
 	type: "decision",
 	label: "Decision",
@@ -428,7 +304,6 @@ export const decisionDefinition = {
 	standsIn: true,
 	outcomes: (node) => {
 		const options = node.options.map((option) => option.name);
-		// A cascade with no person tier ends `fail` when no tier holds.
 		const fails =
 			node.cascade !== undefined &&
 			!node.cascade.some((tier) => isPersonTier(tier));
@@ -465,18 +340,14 @@ export const decisionDefinition = {
 	endsFlow: (node, outcome) =>
 		node.options.some((option) => option.name === outcome),
 	endedLabel: (_node, outcome) => outcome,
-	// Only a model runs on a computer: a person or a rule needs none.
 	touchesDevice: (node) => node.by === "model",
 	typedOutputField: () => null,
 	mainOutputField: () => "note",
-	// A Gate is a Decision you decide, a Branch one a rule decides. A
-	// Decision by a model is the same node with another `by`.
 	newNodes: {
 		decision: { id: "decide", takes: "nothing", create: decisionNode },
 		gate: { id: "gate", takes: "nothing", create: gateNode },
 		branch: { id: "branch", takes: "value", create: decisionNode },
 	},
-	// A rule tests the value in its first option.
 	takeValue: (node, value) =>
 		node.by === "rule"
 			? {

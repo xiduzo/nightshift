@@ -2,14 +2,11 @@ import { describe, expect, spyOn, test } from "bun:test";
 import { cleanupPorts } from "../test-support";
 import { sweepRunCopies } from "./sweep-run-copies";
 
-/** The sweep of run copies and branches, over a database in memory. */
-
 const DAY_MS = 24 * 60 * 60_000;
 const REPO = "/work/app";
 const RUN = "abcd1234-0000";
 const SHORT = "abcd1234";
 
-/** One project with a clone, and one run of it that ended on day 1 (the clock is at day 10). */
 async function setup() {
 	const ports = await cleanupPorts();
 	ports.projects.projects.push({
@@ -130,7 +127,6 @@ describe("sweepRunCopies", () => {
 
 	test("frees the kept work of a run that ended 30 days ago, keeps a younger one, and logs what went", async () => {
 		const { ports, sweep } = await setup();
-		// Kept work does not follow the days of run folders.
 		ports.ground.cleanUpAfterDays = 90;
 		ports.ground.at = 31 * DAY_MS;
 		ports.runs.add({ id: "young000-run", endedAt: 5 * DAY_MS });
@@ -145,7 +141,6 @@ describe("sweepRunCopies", () => {
 		const log = spyOn(console, "log").mockImplementation(() => {});
 		try {
 			expect(await sweep()).toEqual({ removed: [], expired: [RUN], left: 0 });
-			// Each kept tip, so a person can still get it back with git.
 			expect(log.mock.calls).toEqual([
 				[`[cleanup] freed the kept work of run ${SHORT}: ${refs.copy} at c1`],
 				[
@@ -189,7 +184,6 @@ describe("sweepRunCopies", () => {
 		const log = spyOn(console, "log").mockImplementation(() => {});
 		try {
 			expect((await sweep()).expired).toEqual([]);
-			// A pass that frees nothing stays quiet.
 			expect(log).not.toHaveBeenCalled();
 		} finally {
 			log.mockRestore();
@@ -201,7 +195,6 @@ describe("sweepRunCopies", () => {
 
 	test("keeps the kept work of an open run that the project's runs do not list", async () => {
 		const { ports, sweep } = await setup();
-		// A merge moved the run to another project: its log still has it waiting.
 		const moved = "moved000-run";
 		ports.runs.add({
 			id: moved,

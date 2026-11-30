@@ -2,9 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { spaceMovePorts } from "../test-support";
 import { forgetSpace } from "./forget-space";
 
-/** The use case forgetSpace, over a database in memory. */
-
-/** Space `gone`, its row removed, with two facts of no run, a fact of a run that is gone and an answer cost. */
 async function emptied() {
 	const ports = await spaceMovePorts();
 	await ports.rows.event("gone", null);

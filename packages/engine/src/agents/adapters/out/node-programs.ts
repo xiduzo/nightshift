@@ -5,10 +5,6 @@ import { findProgram } from "@nightshift/agents/types";
 
 import type { Programs } from "../../application/ports";
 
-/**
- * Where a program is on this computer: a search of the PATH, a path as a
- * setting names it, and the vendors' bin folders on PATH after an install.
- */
 export function nodePrograms(input: {
 	home: string;
 	env: Record<string, string | undefined>;

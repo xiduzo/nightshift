@@ -8,7 +8,6 @@ import { useProjectFolder } from "./use-project-folder";
 
 const ADA: Actor = { personId: "person-ada", door: "session" };
 
-/** A project of the Space `s1`, as another Device's Clone brought it. */
 async function seeded() {
 	const ports = await catalogPorts();
 	await ports.addProject({

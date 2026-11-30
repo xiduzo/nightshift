@@ -74,16 +74,6 @@ import {
 	testDevice,
 } from "./test-support";
 
-/**
- * The one set of helpers for a test that drives a compiled flow (with its
- * called flows) over the sandbox's database and git repository: node
- * builders, a run row with its log and its Thread (`openThread`, as the
- * runner opens it: the same StepContext, fence and checkpoint saver), and
- * a driver that runs the runner's stream loop (`driveGraph`) and collects
- * the root's interrupts and the custom events. `testRunner` is a real
- * runner over the same database, log and Device.
- */
-
 export const agent = (
 	id: string,
 	prompt: string,
@@ -122,10 +112,6 @@ export const edge = (
 
 type FlowFields = Omit<FlowInput, "version">;
 
-/**
- * A flow at today's version: either the whole input, or its nodes (the
- * first one starts the flow), its edges and the rest.
- */
 export function flowOf(input: FlowFields): Flow;
 export function flowOf(
 	nodes: FlowInput["nodes"],
@@ -149,75 +135,44 @@ export function flowOf(
 	return flowSchema.parse({ version: FLOW_VERSION, ...input });
 }
 
-/** How long one minute of a timeout or a policy wait lasts in these tests. */
 export const MINUTE = 1_000;
 
 export type Harness = {
-	/** The thread's StepContext. A test may swap a field of it: the graph reads it at each use. */
 	ctx: StepContext;
-	/**
-	 * What the run's Device is made of, read at each step: a test changes
-	 * it between steps (a harness removed, a connection that fails).
-	 */
 	local: TestDeviceDeps;
-	/** The run log, not fenced: a test writes the runner's part with it. */
 	log: RunLog;
 	runId: string;
-	/** The run's Thread, opened as the runner opens it. */
 	thread: Thread;
-	/** What the thread was opened with. */
 	deps: ThreadDeps;
-	/** The thread's fenced checkpoint saver on the sandbox's database. */
 	saver: Thread["saver"];
 	config: { configurable: { thread_id: string } };
-	/** Compiles the flow again over the same saver: a new daemon. */
 	graph(): RunGraph;
 	events(): Promise<LoggedEvent[]>;
 	types(): Promise<string[]>;
 };
 
 export type StartOptions = {
-	/** The `claude-code` harness; without one, the Device has none. */
 	harness?: AgentHarness;
-	/** The name the Device adds `harness` under. Default `claude-code`. */
 	harnessName?: HarnessName;
 	decider?: Decider;
-	/** The Device's connections; default: none, and no node servers (`connectionsOf`). */
 	connections?: TestDeviceDeps["connections"];
-	/** The called flows, by name. */
 	flows?: Record<string, Flow>;
-	/** The run's abort signal; read at each use, so a test can swap it. */
 	signal?: AbortSignal;
-	/** The clock. Default `now`. */
 	now?: () => number;
-	/** What `RunStarted` records as the run's inputs. */
 	inputs?: InputValues;
 	branch?: string;
-	/** The flow file the run starts from; default none, as a quick run. */
 	flowName?: string;
-	/** The projects' knowledge folders on the Device; default none. */
 	knowledge?: TestDeviceDeps["knowledge"];
-	/** Takes the leases of Lease nodes; default: none can be taken. */
 	leases?: LeaseTaker;
-	/** Starts and stops the services of Service nodes; default: none. */
 	services?: ServiceRunner;
-	/**
-	 * A run of a project without a folder (ADR 22): `RunStarted` says so,
-	 * and the row has no folder yet, as when its Device was offline at the
-	 * start. Its first step that works in a folder makes it.
-	 */
 	runFolder?: true;
-	/** Keeps the shapes a step gave on its node; default: nothing keeps them. */
 	keepShapes?: StepShared["keepShapes"];
-	/** Keeps the types a Call gave the outputs of the flow it calls; default: nothing keeps them. */
 	keepOutputTypes?: StepShared["keepOutputTypes"];
-	/** A test run's pins and skips, as `RunStarted` records them (ADR 27). */
 	test?: TestRun;
 };
 
 let runs = 0;
 
-/** A Device without services: a Service step fails with this. */
 const NO_SERVICES: ServiceRunner = {
 	bringUp: async () => {
 		throw new Error("This computer runs no services.");
@@ -226,7 +181,6 @@ const NO_SERVICES: ServiceRunner = {
 	tail: () => "",
 };
 
-/** A Device without leases: a Lease step fails with this. */
 const NO_LEASES: LeaseTaker = {
 	take: async () => {
 		throw new Error("This computer keeps no leases.");
@@ -234,11 +188,6 @@ const NO_LEASES: LeaseTaker = {
 	release: async () => {},
 };
 
-/**
- * Placement over the Devices a test gives it: every Device of a run's plan
- * comes from `deviceById`, as the devices' port answers it. A test that
- * fakes one Device gives `() => device`.
- */
 export function placementOn(
 	deviceById: (id: string, run: PlacedRun) => Device,
 ) {
@@ -249,7 +198,6 @@ export function placementOn(
 	});
 }
 
-/** A run row, its log with `RunStarted`, and its Thread. */
 export async function startRun(
 	sandbox: Sandbox,
 	flow: Flow,
@@ -306,7 +254,6 @@ export async function startRun(
 		runFolders: createRunFolders(sandbox.dataDir),
 	};
 	const device = () => testDevice(local);
-	// What a step may touch, as the engine makes it once.
 	const shared: StepShared = {
 		log,
 		bus,
@@ -336,7 +283,6 @@ export async function startRun(
 	const thread = openThread(row, deps);
 	const { ctx, saver } = thread;
 	const own = ctx.signal;
-	// Read at each use: a test may set `options.signal` later.
 	ctx.signal = () => options.signal ?? own();
 	return {
 		ctx,
@@ -354,22 +300,13 @@ export async function startRun(
 }
 
 export type Driven = {
-	/** The root's interrupts, in order. The runner reacts to the last. */
 	parked: Parked[];
 	events: RunEvent[];
 	state: RunStateValues;
 	next: string[];
-	/** How the drive ended, as the runner sees it (`endingOf` says what it appends). */
 	outcome: DriveOutcome;
 };
 
-/**
- * Drives the graph with the runner's stream loop (`driveGraph`) under the
- * thread's fence, and collects the root's interrupts and the custom
- * events. Default: the thread's own graph. Pass `h.graph()` for a new
- * daemon. Rejects as the runner's drive fails: an engine error, or a graph
- * that stops without an end or an interrupt.
- */
 export async function drive(
 	h: Harness,
 	input: StreamInput,
@@ -390,11 +327,6 @@ export async function drive(
 	};
 }
 
-/**
- * A new run of the flow, driven from its start until it stops. `inputs` are
- * the run's inputs, in its log and in its thread. `h` is for what the test
- * does next: an answer, a wake, a look at the log.
- */
 export async function walk(
 	sandbox: Sandbox,
 	flow: Flow,
@@ -404,10 +336,6 @@ export async function walk(
 	return { h, ...(await drive(h, { inputs: options.inputs ?? {} })) };
 }
 
-/**
- * Answers the interrupt the run stopped at, as the runner does, and drives
- * on until it stops again. Default: on the thread's own graph, as `drive`.
- */
 export const resume = (
 	h: Harness,
 	answer: ResumeValue,
@@ -415,11 +343,6 @@ export const resume = (
 ): Promise<Driven> =>
 	drive(h, inputOf({ kind: "resume", value: answer }), graph);
 
-/**
- * The one step the state holds (a wait, a park or a Gate), or null when it
- * holds none. Throws when it holds several: a test of parallel branches
- * reads them by node (`heldOf`).
- */
 export function held(state: Pick<PositionState, "pending">): Pending | null {
 	const holds = Object.values(heldOf(state.pending));
 	if (holds.length > 1) throw new Error("The state holds several steps.");
@@ -434,16 +357,9 @@ export const payloads = <T extends EngineEventType>(
 		.filter((e) => e.type === type)
 		.map((e) => e.payload as EnginePayloads[T]);
 
-/**
- * A real runner over the harness's database, log, bus and Device, as the
- * engine makes one. Each run's flow comes from its row. It opens its own
- * threads: a drive of the harness and a Turn of the runner are two daemons
- * on one database. It lets go of its runs when the sandbox is cleaned up.
- */
 export function testRunner(
 	h: Harness,
 	overrides: Partial<Omit<RunnerDeps, "shared">> & {
-		/** What a step may touch, with these members replaced. */
 		shared?: Partial<StepShared>;
 	} = {},
 ): Runner {

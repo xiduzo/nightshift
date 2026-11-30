@@ -18,7 +18,6 @@ import { outcomeLabel } from "../canvas";
 import { optionNoun } from "./draft";
 import type { EditingSession } from "./session";
 
-/** Why a node cannot take a name, by what the name clashes with. */
 const NODE_NAME_TAKEN: Record<NameClash, (name: string) => string> = {
 	reserved: (name) => `The name ${name} is taken. Pick another name.`,
 	rule: (name) =>
@@ -32,10 +31,6 @@ const NODE_NAME_TAKEN: Record<NameClash, (name: string) => string> = {
 		`A variable of this flow is already named ${name}. Pick another name.`,
 };
 
-/**
- * The edits of the selected node that reach past the node: a rename, and
- * outcome edits that drop edges. A drop says so in a toast with an undo.
- */
 export function nodeEdits(session: EditingSession) {
 	const renameSelected = (node: FlowNode) => (next: string) => {
 		const clash = nameClash(session.get().draft, next, { node: node.id });
@@ -51,7 +46,6 @@ export function nodeEdits(session: EditingSession) {
 			return null;
 		};
 
-	// Dropping a label drops its edges too: say so, and offer to put them back.
 	const removeSelectedOutcome = (node: FlowNode) => (index: number) => {
 		const result = removeOutcome(session.get().draft, node.id, index);
 		const { option, dropped, cleared } = result;
@@ -76,7 +70,6 @@ export function nodeEdits(session: EditingSession) {
 		);
 	};
 
-	// Own outcomes on or off: edges on outcomes the node drops go too, with an undo.
 	const setSelectedCallEach =
 		(node: FlowNode) => (each: CallEach | undefined) => {
 			const result = setCallEach(session.get().draft, node.id, each);

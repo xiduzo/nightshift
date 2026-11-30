@@ -5,16 +5,9 @@ import {
 } from "@nightshift/ui/components/native-select";
 import type { ScopeFlows } from "./use-scope-flows";
 
-/** The value of the choice that is no flow and no step. */
 const NONE = "";
-/** The value of the whole project, which no flow can have as its name. */
 const PROJECT = "/project";
 
-/**
- * Where a note applies: the whole project or one flow, and for a flow
- * every step or one step. Null: nothing chosen yet. A flow or a step the
- * project no longer has shows as nothing chosen, so the person must choose.
- */
 export function ScopePicker({
 	value,
 	onChange,
@@ -26,9 +19,7 @@ export function ScopePicker({
 	value: NoteScope | null;
 	onChange: (scope: NoteScope | null) => void;
 	scopeFlows: ScopeFlows;
-	/** What the first choice says while nothing is chosen. */
 	emptyLabel: string;
-	/** The first choice stays after the person chose: they can go back to nothing chosen. */
 	keepEmpty?: boolean;
 	disabled?: boolean;
 }) {
@@ -37,7 +28,6 @@ export function ScopePicker({
 	const flow = shown && shown.kind !== "project" ? shown.flow : null;
 	const steps = places.find((place) => place.flow === flow)?.steps ?? [];
 	const step = shown?.kind === "node" ? shown.node : NONE;
-	// A step that is no Agent step is not in the list: it still shows as chosen.
 	const extra =
 		shown?.kind === "node" && !steps.some((each) => each.node === shown.node)
 			? shown

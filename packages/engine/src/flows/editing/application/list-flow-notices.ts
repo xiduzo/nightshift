@@ -9,11 +9,6 @@ export type ListFlowNoticesPorts = {
 	flows: Pick<ProjectFlows, "notices">;
 };
 
-/**
- * What a person must know about the flows of a project of the Space,
- * oldest first.
- * A Member of the Space may, whatever the role (`access.openSpace`).
- */
 export const listFlowNotices =
 	(ports: ListFlowNoticesPorts) =>
 	async (

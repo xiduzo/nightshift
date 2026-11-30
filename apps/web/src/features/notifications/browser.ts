@@ -1,24 +1,10 @@
-/**
- * What this browser can do for notifications: show one, list the ones it
- * shows, close the ones of a key, and keep a Web Push subscription with
- * the service worker (`public/sw.js`). Every function is safe on the
- * server and in a browser without these features: it does nothing, or
- * answers "unsupported".
- */
-
 import type { ListedNotification } from "@nightshift/client";
 import { now } from "@nightshift/client";
 
-/** The service worker's path. Its scope is the whole app. */
 const SERVICE_WORKER = "/sw.js";
 
-/** Where this browser keeps the id of its own screen, to tell it apart in the list. */
 const SCREEN_ID_KEY = "nightshift.notifications.screen";
 
-/**
- * True in the window of the Night Shift desktop app (its preload sets
- * `window.nightshiftDesktop`). The app shows the notifications there.
- */
 export function inDesktopApp(): boolean {
 	return (
 		typeof window !== "undefined" &&
@@ -26,15 +12,10 @@ export function inDesktopApp(): boolean {
 	);
 }
 
-/** True when this browser can show notifications. */
 export function notificationsSupported(): boolean {
 	return typeof window !== "undefined" && "Notification" in window;
 }
 
-/**
- * True when this browser can get notifications while no Night Shift page is
- * open: a service worker and Web Push, on a secure address.
- */
 export function pushSupported(): boolean {
 	return (
 		notificationsSupported() &&
@@ -44,28 +25,20 @@ export function pushSupported(): boolean {
 	);
 }
 
-/** What `homeScreenNeeded` reads of this browser. */
 export type BrowserFacts = {
 	userAgent: string;
 	platform: string;
 	maxTouchPoints: number;
-	/** The page runs from the Home Screen, not in a browser tab. */
 	standalone: boolean;
 };
 
-/**
- * True on an iPhone or iPad when Night Shift runs in a browser tab. iOS
- * gives notifications only to a site added to the Home Screen.
- */
 export function homeScreenNeeded(facts: BrowserFacts): boolean {
 	const iPhoneOrIPad =
 		/iPhone|iPad|iPod/.test(facts.userAgent) ||
-		// An iPad asks for the desktop site: it says it is a Mac with touch.
 		(facts.platform === "MacIntel" && facts.maxTouchPoints > 1);
 	return iPhoneOrIPad && !facts.standalone;
 }
 
-/** `homeScreenNeeded` for this browser. False on the server. */
 export function needsHomeScreen(): boolean {
 	if (typeof window === "undefined" || typeof navigator === "undefined") {
 		return false;
@@ -80,7 +53,6 @@ export function needsHomeScreen(): boolean {
 	});
 }
 
-/** Registers the service worker once. Null when this browser has none. */
 export async function serviceWorker(): Promise<ServiceWorkerRegistration | null> {
 	if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
 		return null;
@@ -94,21 +66,14 @@ export async function serviceWorker(): Promise<ServiceWorkerRegistration | null>
 	}
 }
 
-/**
- * Shows a notification with the key as its tag: a second one of the key
- * replaces the first, and `closeNotifications` finds it. Through the
- * service worker when it runs, so a click opens the path in this tab.
- */
 export async function showNotification(options: {
 	key: string;
-	/** What happened. */
 	kind: string;
 	title: string;
 	body?: string;
 	path: string;
 	onClick: () => void;
 }): Promise<void> {
-	// The desktop app shows its own notifications: none twice.
 	if (inDesktopApp()) return;
 	if (!notificationsSupported() || Notification.permission !== "granted") {
 		return;
@@ -133,12 +98,9 @@ export async function showNotification(options: {
 			options.onClick();
 			notification.close();
 		};
-	} catch {
-		// Some browsers allow notifications only from a service worker.
-	}
+	} catch {}
 }
 
-/** Closes the notifications of the key on this computer. */
 export async function closeNotifications(key: string): Promise<void> {
 	if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
 		return;
@@ -148,11 +110,6 @@ export async function closeNotifications(key: string): Promise<void> {
 	for (const notification of shown) notification.close();
 }
 
-/**
- * The notifications this browser shows now, each with its key (its tag)
- * and when it showed. No push takes a notification back (a push must show
- * one), so an open page closes the ones whose Gate no longer waits.
- */
 export async function listNotifications(): Promise<ListedNotification[]> {
 	if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
 		return [];
@@ -167,13 +124,11 @@ export async function listNotifications(): Promise<ListedNotification[]> {
 	);
 }
 
-/** When a notification showed, as its data says. Unknown: it never counts as stale. */
 function shownAtOf(data: unknown): number {
 	const shownAt = (data as { shownAt?: unknown } | null)?.shownAt;
 	return typeof shownAt === "number" ? shownAt : Number.POSITIVE_INFINITY;
 }
 
-/** Calls `open` with the path of each notification the person clicks. Returns the unsubscribe. */
 export function onNotificationClick(open: (path: string) => void): () => void {
 	if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
 		return () => {};
@@ -188,7 +143,6 @@ export function onNotificationClick(open: (path: string) => void): () => void {
 	return () => navigator.serviceWorker.removeEventListener("message", listener);
 }
 
-/** The bytes of a URL-safe base64 VAPID key, as `PushManager.subscribe` takes them. */
 function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
 	const base64 = base64url.replace(/-/g, "+").replace(/_/g, "/");
 	const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
@@ -204,17 +158,12 @@ function sameKey(a: ArrayBuffer | null, b: Uint8Array): boolean {
 	return view.every((byte, i) => byte === b[i]);
 }
 
-/** This browser's push subscription, or null. */
 export async function currentSubscription(): Promise<PushSubscription | null> {
 	if (!pushSupported()) return null;
 	const registration = await navigator.serviceWorker.getRegistration();
 	return (await registration?.pushManager.getSubscription()) ?? null;
 }
 
-/**
- * Subscribes this browser to Web Push with the public key. A subscription
- * for another key (another Night Shift) is replaced.
- */
 export async function subscribe(publicKey: string): Promise<PushSubscription> {
 	const registration = await serviceWorker();
 	if (!registration) {
@@ -232,7 +181,6 @@ export async function subscribe(publicKey: string): Promise<PushSubscription> {
 	});
 }
 
-/** What Night Shift needs of a subscription to push to it. */
 export function subscriptionParts(subscription: PushSubscription): {
 	endpoint: string;
 	keys: Record<string, string>;
@@ -241,7 +189,6 @@ export function subscriptionParts(subscription: PushSubscription): {
 	return { endpoint: subscription.endpoint, keys: { ...json.keys } };
 }
 
-/** A name the person recognizes in the list: "Firefox on macOS". */
 export function browserName(): { name: string; platform: string } {
 	if (typeof navigator === "undefined") {
 		return { name: "Browser", platform: "" };
@@ -275,7 +222,6 @@ export function browserName(): { name: string; platform: string } {
 	};
 }
 
-/** The id of this browser's own screen, when it registered one. */
 export function ownScreenId(): string | null {
 	try {
 		return localStorage.getItem(SCREEN_ID_KEY);
@@ -284,23 +230,15 @@ export function ownScreenId(): string | null {
 	}
 }
 
-/** Remembers (or forgets, with null) the id of this browser's own screen. */
 export function setOwnScreenId(id: string | null): void {
 	try {
 		if (id) localStorage.setItem(SCREEN_ID_KEY, id);
 		else localStorage.removeItem(SCREEN_ID_KEY);
-	} catch {
-		// Private windows may refuse storage: the list then marks no row.
-	}
+	} catch {}
 }
 
-/** A reason Night Shift wrote for the person: it shows as it is. */
 export class BrowserPushProblem extends Error {}
 
-/**
- * What a toast says when this browser's notifications did not turn on or
- * off. A browser's own error is not for the person, so it gets fixed words.
- */
 export function browserPushErrorText(
 	error: unknown,
 	turningOn: boolean,

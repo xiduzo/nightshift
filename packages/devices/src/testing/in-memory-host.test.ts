@@ -6,12 +6,6 @@ import type { RunCommand, RunRows } from "../contract";
 import { inMemoryHostClient } from "./in-memory-host";
 import { type PairedReplicas, pairedReplicas } from "./paired";
 
-/**
- * The Host in memory is the router the API serves (`hostRouter`): the
- * same refusals for a key, the same input checks and errors. It adds
- * values that are copies, and a network that can drop.
- */
-
 let a: Sandbox;
 let b: Sandbox;
 let paired: PairedReplicas;
@@ -23,7 +17,6 @@ afterEach(async () => {
 	await Promise.all([a.cleanup(), b.cleanup()]);
 });
 
-/** The error a call ends in. */
 async function errorOf(promise: Promise<unknown>): Promise<unknown> {
 	return promise.then(
 		() => {
@@ -39,7 +32,6 @@ async function codeOf(promise: Promise<unknown>): Promise<string> {
 	return (error as ORPCError<string, unknown>).code;
 }
 
-/** A run of `walkerId` in A's Space with one event, of a project A lacks unless named. */
 function rowsOf(walkerId: string, projectId = "project-none"): RunRows {
 	return {
 		runs: [
@@ -125,7 +117,6 @@ describe("a Host in memory", () => {
 			code: "BAD_REQUEST",
 			message: "Night Shift cannot find this run.",
 		});
-		// A batch that is not valid never reaches the exchange.
 		const invalid = { ...rowsOf(b.deviceId), events: "none" };
 		expect(
 			errorOf(client.sync.push(invalid as unknown as RunRows)),
@@ -140,7 +131,6 @@ describe("a Host in memory", () => {
 			{ cursors: {} },
 			{ signal: controller.signal },
 		);
-		// Nothing new on A: the stream waits.
 		const next = stream[Symbol.asyncIterator]().next();
 
 		memory.down();
@@ -151,7 +141,6 @@ describe("a Host in memory", () => {
 		expect(await client.link.heartbeat()).toMatchObject({
 			deviceId: b.deviceId,
 		});
-		// A stream whose call is aborted ends, without an error.
 		const again = await client.sync.stream(
 			{ cursors: {} },
 			{ signal: controller.signal },
@@ -186,7 +175,6 @@ describe("a Host in memory", () => {
 			paired.key,
 		);
 
-		// A field this Host does not know goes.
 		const rows = rowsOf(b.deviceId);
 		const [run] = rows.runs;
 		if (!run) throw new Error("No run.");
@@ -196,8 +184,6 @@ describe("a Host in memory", () => {
 		});
 		expect(seen.rows?.runs).toEqual([run]);
 
-		// A command names its run: the Host acts in the key's Person's name,
-		// in the run's own Space, never one the Device names.
 		const command: RunCommand = {
 			id: "command-1",
 			spaceId: "another-space",

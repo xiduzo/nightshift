@@ -105,7 +105,6 @@ describe("spaceView", () => {
 			kind: "linked",
 			host: { name: "studio-mac" },
 		});
-		// A computer paired here is not in a Space another Host keeps.
 		expect(view.yours.map((c) => c.id)).toEqual(["self"]);
 		expect(view.members.map((c) => c.id)).toEqual(["marieke-mbp", "ruben-xps"]);
 	});

@@ -1,8 +1,3 @@
-/**
- * The names on the package entries: rule (m) of
- * `scripts/check-verticals.ts`.
- */
-
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 
@@ -12,7 +7,6 @@ import { isTest, isTestingEntry } from "../check-layers";
 import { packageJson, resolveFile, resolverFor } from "./resolve";
 import { parse, type SourceFile, walk } from "./source-file";
 
-/** Every folder in `apps/` and `packages/` with a `package.json`, sorted. */
 function allWorkspaces(root: string): string[] {
 	const found: string[] = [];
 	for (const group of ["apps", "packages"]) {
@@ -30,26 +24,15 @@ function allWorkspaces(root: string): string[] {
 }
 
 type Entry = {
-	/** How another workspace imports it: `@nightshift/db/migrate`. */
 	specifier: string;
-	/** The name of its package: `@nightshift/db`. */
 	pkg: string;
 	file: string;
 	workspace: string;
-	/** The vertical folder of the file, or the file itself at the top of src/. */
 	home: string;
 };
 
 const declarations = new Map<string, ts.SourceFile>();
 
-/**
- * The names that the declarations of `names`, exported from `file`, write,
- * in turn: a type's text, a function's parameters and return type (its
- * body too when it writes no return type, because then the body gives the
- * type), a constant's type, or its value when it writes no type. A name
- * that such a declaration writes and its file declares or imports from the
- * package is read in turn. A name from another package ends the walk.
- */
 function namesWritten(file: string, names: Iterable<string>): Set<string> {
 	const found = new Set<string>();
 	const seen = new Set<string>();
@@ -149,29 +132,6 @@ function namesWritten(file: string, names: Iterable<string>): Set<string> {
 	return found;
 }
 
-/**
- * (m) Every name on a package entry has an importer: a production file of
- * another workspace imports or re-exports it. A test counts only for a
- * `./testing` entry, so a name that only tests use goes to the package's
- * `./testing`. A production file of the entry's own package outside the
- * entry's vertical counts as well, but an entry file (the root index that
- * re-exports a vertical's barrel) counts only for the names it passes on
- * that are used in turn.
- *
- * A type without an importer may stay when the declaration of a used name
- * on the same entry writes it (`namesWritten`), in turn: another package's
- * emitted declaration can name it without importing it (TS2883). The check
- * reads what the declarations write, not what TypeScript infers. When
- * `tsc` needs a type that no declaration writes, write it (a return type).
- * The names that `export *` passes on are not checked (only the drizzle
- * schema has it).
- * A wildcard entry, an entry of `notChecked` (NOT_CHECKED), and an entry
- * in `exceptions` (ENTRY_EXCEPTIONS of check-layers) are not checked.
- * `pending` is PENDING_NAMES.
- *
- * `workspaces` are the workspaces whose entries it checks. The files of
- * every workspace count as importers.
- */
 export function entryProblems(
 	root: string,
 	workspaces: string[],
@@ -222,9 +182,7 @@ export function entryProblems(
 	}
 
 	const uses = new Map<string, Set<string> | "all">();
-	/** The names that only tests of another workspace import, per entry file. */
 	const tested = new Map<string, Set<string>>();
-	/** Adds the names to the uses of an entry file. True when it grew. */
 	const mark = (file: string, names: string[] | "all"): boolean => {
 		const current = uses.get(file);
 		if (current === "all") return false;
@@ -239,9 +197,6 @@ export function entryProblems(
 		return set.size > before;
 	};
 
-	// Another workspace's imports and re-exports: its production files, and
-	// its tests for a `./testing` entry. And the imports of an entry file
-	// inside its own package, kept for below.
 	const inPackage: {
 		entry: Entry;
 		file: SourceFile;
@@ -290,7 +245,6 @@ export function entryProblems(
 		}
 	}
 
-	/** The names of `specifier` that an entry file passes on and are used. */
 	const passedOn = (file: SourceFile, specifier: string): string[] | "all" => {
 		const used = uses.get(file.path);
 		if (file.exports.stars.includes(specifier))
@@ -305,7 +259,6 @@ export function entryProblems(
 		for (const [local, binding] of file.bindings) {
 			if (binding.specifier !== specifier) continue;
 			const exports = file.localExports.filter((e) => e.local === local);
-			// A name it imports for its own code is a use.
 			if (exports.length && !exports.some((e) => isUsed(e.exported))) continue;
 			if (binding.imported === "*") return "all";
 			names.push(binding.imported);
@@ -336,7 +289,6 @@ export function entryProblems(
 			}
 		}
 		if (used === "all") continue;
-		// The types that the declarations of the used names write, in turn.
 		const reached = namesWritten(
 			entry.file,
 			exports.names.filter((name) => used?.has(name)),

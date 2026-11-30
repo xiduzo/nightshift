@@ -4,8 +4,6 @@ import { NO_IDENTITY, STARTER_GITIGNORE } from "../domain/readiness";
 import { checkProjectFolder } from "./check-project-folder";
 import { setUpGit } from "./set-up-git";
 
-/** The use case setUpGit, on in-memory adapters. */
-
 function setUp() {
 	const ports = inMemorySetupPorts();
 	const check = checkProjectFolder(ports);

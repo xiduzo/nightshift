@@ -1,8 +1,3 @@
-/**
- * The node types of a flow: one file per type, with its schema, its checks
- * and the fields it gives later nodes.
- */
-
 export {
 	ASK_ANSWER,
 	type AskAttachment,

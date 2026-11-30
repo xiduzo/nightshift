@@ -1,25 +1,13 @@
-/**
- * The Get started card on Home as it reads: one row for each step of the
- * setup (an agent, a model that decides, the check, a project), whether it
- * is done, and what the row offers. Pure: the facts come from the
- * profiles, the projects, the two setup statuses and the check. A status
- * is `undefined` while it loads and `null` when it did not load.
- */
 import type { AgentSetupStatus, DeciderSetupStatus } from "@/shared/api";
 import { allAnswer, type CheckSummary } from "./check-state";
 import { readyText } from "./decider-state";
 import { setupRuns, setupStep } from "./setup-state";
 
-/** What a row offers. */
 export type SetupCardAction =
-	/** Opens the setup of an agent. `running`: a setup is busy, the button says so. */
 	| { kind: "set-up"; running: "installing" | "signing-in" | null }
-	/** Opens the setup on the choice of a decider. */
 	| { kind: "choose" }
-	/** Opens the setup on the check. `again`: a check ran and something did not answer. */
 	| { kind: "check"; again: boolean }
 	| { kind: "add-project" }
-	/** The setup cannot act here: the page where the person does it. */
 	| { kind: "open"; page: "agents" | "settings" };
 
 export type SetupCardRow = {
@@ -32,7 +20,6 @@ const AGENT_TEXT = "An agent does the work in your flows.";
 const DECIDER_TEXT = "A flow can let a model pick the next step.";
 const CHECK_TEXT = "Night Shift asks each of its agents one small question.";
 
-/** The agent row: done when this computer has an Agent Profile. */
 export function agentRow(
 	profiles: readonly { name: string }[],
 	setup: AgentSetupStatus | null | undefined,
@@ -74,7 +61,6 @@ export function agentRow(
 	};
 }
 
-/** The decider row: done when the person chose the decider of new Decision nodes. */
 export function deciderRow(
 	status: DeciderSetupStatus | null | undefined,
 ): SetupCardRow {
@@ -98,11 +84,6 @@ export function deciderRow(
 	};
 }
 
-/**
- * The check row: done when each of Night Shift's agents answered. It
- * offers the check once an agent is connected. `summary` is null until
- * this computer says who answers.
- */
 export function checkRow(
 	agentDone: boolean,
 	summary: CheckSummary | null,
@@ -141,7 +122,6 @@ export function checkRow(
 	};
 }
 
-/** The project row: done when there is a project. */
 export function projectRow(
 	projects: readonly { name: string }[] | undefined,
 ): SetupCardRow {
@@ -163,12 +143,6 @@ export function projectRow(
 	};
 }
 
-/**
- * Whether Home shows the card by itself: a required step is open. This
- * computer has no Agent Profile, or there is no project. The optional
- * steps (a model that decides, the check) never show it. A list that is
- * `undefined` did not load, or loads still: the card waits for both.
- */
 export function requiredStepOpen(
 	profiles: readonly unknown[] | undefined,
 	projects: readonly unknown[] | undefined,
@@ -177,17 +151,14 @@ export function requiredStepOpen(
 	return profiles.length === 0 || projects.length === 0;
 }
 
-/** The line under the title: what is left, or what to do next. */
 export function setupCardLine(agentDone: boolean, projectDone: boolean) {
 	return agentDone && projectDone
 		? "You are ready. Open a project and start a run."
 		: "Connect an agent and add a project. Then start your first run.";
 }
 
-/** Where this browser remembers "Later" until the tab closes. */
 const LATER_KEY = "nightshift.get-started.later";
 
-/** The person chose Later in this session. A store that throws counts as no. */
 export function laterChosen(store: Pick<Storage, "getItem"> | undefined) {
 	try {
 		return store?.getItem(LATER_KEY) === "1";
@@ -196,11 +167,8 @@ export function laterChosen(store: Pick<Storage, "getItem"> | undefined) {
 	}
 }
 
-/** Remembers Later for this session, when the store lets it. */
 export function chooseLater(store: Pick<Storage, "setItem"> | undefined) {
 	try {
 		store?.setItem(LATER_KEY, "1");
-	} catch {
-		// Private mode or blocked storage: the card shows again on the next visit.
-	}
+	} catch {}
 }

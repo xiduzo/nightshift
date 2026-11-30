@@ -13,10 +13,6 @@ import { Switch } from "@nightshift/ui/components/switch";
 import { LockIcon } from "lucide-react";
 import { useId } from "react";
 
-/**
- * "Send anonymous usage" on this computer. `description` is the card's
- * explanation. The first-start notice already says you can turn it off.
- */
 export function UsageSwitch({
 	checked,
 	locked,

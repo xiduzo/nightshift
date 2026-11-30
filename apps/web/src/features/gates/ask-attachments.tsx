@@ -11,17 +11,10 @@ import { cn } from "@nightshift/ui/lib/utils";
 import { ExternalLinkIcon, FileIcon } from "lucide-react";
 import { SERVER_URL } from "@/shared/api";
 
-/** Where the computer that walks the run serves a file the run kept. */
 function fileUrl(runId: string, artifactId: string): string {
 	return `${SERVER_URL}/api/runs/${encodeURIComponent(runId)}/artifacts/${encodeURIComponent(artifactId)}`;
 }
 
-/**
- * The files and links of an Ask, or of one of its choices: an image shows
- * inline, a file and a link open in a new tab. The run keeps its files on
- * the computer that walks it, so another computer shows only their names
- * (`filesHere` false).
- */
 export function AskAttachments({
 	runId,
 	attachments,

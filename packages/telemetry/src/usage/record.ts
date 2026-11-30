@@ -23,7 +23,6 @@ import {
 	usageEndpoint,
 } from "./send";
 
-/** How often a batch may leave, apart from a stop. */
 const USAGE_INTERVAL_MS = 15 * 60 * 1000;
 
 export type UsageSnapshot = {
@@ -40,11 +39,8 @@ export type UsageExport = {
 		facts: readonly LandedFact[],
 		read: (runId: string) => Promise<RunTrace | null>,
 	): Promise<void>;
-	/** Reads whether any Space turns usage off, and stores the daily event. */
 	follow(engine: { usageAllowed?: () => Promise<boolean> }): void;
-	/** Sends what waits, even inside the 15 minute gap, and stops the timer. */
 	stop(): Promise<void>;
-	/** Sends what waits, at most once per interval. */
 	flush(): Promise<void>;
 	settled(): Promise<void>;
 	outbox(): Promise<{ waiting: unknown[]; lastSent: unknown[] }>;
@@ -63,7 +59,6 @@ function usageChoice(): boolean | undefined {
 	return undefined;
 }
 
-/** DO_NOT_TRACK, the usage env off, or the OpenTelemetry kill switch. */
 function blocked(): boolean {
 	return (
 		envIs("DO_NOT_TRACK", "1") ||
@@ -80,23 +75,14 @@ function platform(): { os: string; arch: string; version: string } {
 	};
 }
 
-/**
- * The anonymous usage export. Events are anonymized before they are stored.
- * Nothing is sent while usage is off, a Space turns it off, an environment
- * lock is set, the person has not seen the notice, or no endpoint is set.
- * An explicit usage env of on does not wait for the notice.
- */
 export function createUsage(deps: {
 	db: Database;
 	settings: {
 		current(): { usage: boolean; usageSeen: boolean };
 		onChange?(listener: () => void): () => void;
 	};
-	/** Whether every Space this computer belongs to allows usage. */
 	policy?: () => Promise<boolean>;
-	/** The daily event's counts. Null until the daemon can read them. */
 	snapshot?: () => Promise<UsageSnapshot | null>;
-	/** Where batches go. Default: OTLP JSON at usageEndpoint(), or nowhere. */
 	transport?: UsageTransport;
 	now?: () => number;
 	intervalMs?: number;
@@ -145,7 +131,6 @@ export function createUsage(deps: {
 		return transport() !== null;
 	}
 
-	/** The key of the row, created only when an event is about to be stored. */
 	async function store(
 		build: (key: string) => Record<string, unknown> | null,
 	): Promise<boolean> {

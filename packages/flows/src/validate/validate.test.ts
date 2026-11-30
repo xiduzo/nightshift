@@ -60,7 +60,6 @@ function decision(
 	};
 }
 
-/** A Gate: a Decision decided by a person. */
 function gate(
 	id: string,
 	options: string[],
@@ -78,7 +77,6 @@ function gate(
 	};
 }
 
-/** A Decision decided by a rule: `[name, when]` per option; no `when` is the default. */
 function ruled(
 	id: string,
 	options: [string, string?][],
@@ -98,7 +96,6 @@ function ruled(
 	};
 }
 
-/** A Call node with `each`: `extra` fills `each`, except `inputs`. */
 function callEach(
 	id: string,
 	body: string,
@@ -164,7 +161,6 @@ const errors = (issues: FlowIssue[]) =>
 const warnings = (issues: FlowIssue[]) =>
 	issues.filter((issue) => issue.severity === "warning");
 
-/** worker → check → worker on fail: the Slice 2 retry loop. */
 function retryLoop(max: number | undefined): Flow {
 	return flow(
 		[
@@ -451,7 +447,6 @@ describe("validateFlow: parallel branches", () => {
 	});
 	const review = (id: string) => agent(id, { permissionMode: "plan" });
 
-	/** worker fans out to two reviews that meet at `joined`, then `ship`. */
 	function fanOut(): Flow {
 		return flow(
 			[
@@ -474,7 +469,6 @@ describe("validateFlow: parallel branches", () => {
 	test("two edges without a max on one outcome, each branch to one Join: no issue", () => {
 		const issues = validateFlow(fanOut());
 		expect(errors(issues)).toEqual([]);
-		// The reviews' other outcomes have no edge, as ever.
 		expect(issues.every((issue) => issue.edgeId === undefined)).toBe(true);
 	});
 
@@ -674,7 +668,6 @@ describe("a value in a shell command", () => {
 	});
 });
 
-/** worker → decide → gate → ship, with retry loops back to the worker. */
 function decideAndGate(): Flow {
 	return flow(
 		[
@@ -1074,7 +1067,6 @@ describe("validateFlow: decisions and gates", () => {
 			'Decision node "pick": the option "stop" has no rule, so it always matches. Put it last, or the run never picks the options after it.',
 		);
 
-		// No default at all is fine: no match ends the step as error at run time.
 		const noDefault = validateFlow(
 			flow(
 				[
@@ -1125,8 +1117,6 @@ describe("validateFlow: decisions and gates", () => {
 		]);
 	});
 
-	// Inside a filter JSONata reads each item: `tasks[p > vars.limit]`
-	// compares with the item's own `vars`, which it has not.
 	test("a flow name inside a filter is a warning that names the form that reads it", () => {
 		const issues = validateFlow({
 			...flow(
@@ -1235,7 +1225,6 @@ describe("parseFlow", () => {
 	});
 });
 
-/** The flow with these inputs. */
 function withInputs(f: Flow, inputs: Flow["inputs"]): Flow {
 	return { ...f, inputs };
 }
@@ -1701,17 +1690,14 @@ describe("validateFlow: outputs", () => {
 });
 
 describe("validateFlow: Call with each", () => {
-	/** A flow that builds one element. */
 	const traceBody = (): Flow =>
 		withInputs(
 			flow([agent("worker", { prompt: "Build {{item.title}}" })], []),
 			[itemInput],
 		);
 
-	/** A flow that takes an element, as the called flow of Call nodes with each. */
 	const body = (f: Flow): Flow => withInputs(f, [itemInput]);
 
-	/** each → report on done: the night. */
 	const night = (node: CallEachNode = callEach("each", "trace")): Flow =>
 		flow(
 			[node, agent("report", { prompt: "{{each.summary}}" })],
@@ -2045,7 +2031,6 @@ describe("validateFlow: Call with each", () => {
 });
 
 describe("validateFlow: Call", () => {
-	/** A review flow: takes a pr, returns a verdict and a report. */
 	const reviewFlow = (): Flow => ({
 		...withInputs(
 			flow(
@@ -2066,7 +2051,6 @@ describe("validateFlow: Call", () => {
 		],
 	});
 
-	/** call → report: reads the called flow's outputs. */
 	const caller = (
 		prompt: string,
 		node: CallNode = call("call", "review", {
@@ -2191,7 +2175,6 @@ describe("validateFlow: Call", () => {
 	});
 
 	test("a cycle through Call nodes is an error with the chain", () => {
-		// a calls b once, b runs a per element.
 		const a = withInputs(caller("x", call("call", "b", { inputs: {} })), [
 			itemInput,
 		]);
@@ -2301,7 +2284,6 @@ describe("validateFlow: Value", () => {
 		expect(validateFlow(f)).toEqual([]);
 	});
 
-	/** A planner for the expression to read, then the Value node. */
 	const planned = (node: ValueNode): Flow =>
 		flow(
 			[agent("planner", { output: { type: "object" } }), node],
@@ -2723,7 +2705,6 @@ describe("validateFlow: devices", () => {
 });
 
 describe("validateFlow: variables", () => {
-	/** worker → check → worker on fail, keeping each failure in a variable. */
 	function withVariables(
 		extra: { check?: Partial<CommandNode>; worker?: Partial<AgentNode> } = {},
 		variables: Flow["variables"] = [
@@ -3005,7 +2986,6 @@ describe("validateFlow: variables", () => {
 		expect(kept(true)).toEqual([
 			'The variable "failures" is kept between runs, but no node sets it. Set it on a node, or stop keeping it.',
 		]);
-		// Set on a node: no warning.
 		expect(
 			warnings(
 				validateFlow(

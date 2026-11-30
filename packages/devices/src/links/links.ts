@@ -11,25 +11,14 @@ import {
 import { type HttpsLinkOptions, httpsLink, type Link } from "./link";
 import type { LinkedHost } from "./types";
 
-/**
- * This computer's running links, one per Host it paired with: started for
- * every link with access when the daemon starts, and for a new one when a
- * pairing ends. A Host that refuses the key marks its link revoked, and
- * the key is deleted.
- */
 export type DeviceLinks = {
-	/** Starts the links of the Replica. */
 	start(): Promise<void>;
-	/** Starts (or restarts) the link to one Host. */
 	add(link: HostLink, key?: string): Promise<void>;
-	/** Every Host this computer paired with, and how its link is now. */
 	hosts(): Promise<LinkedHost[]>;
-	/** The running link to a Host, if any. */
 	get(hostId: string): Link | undefined;
 	close(): Promise<void>;
 };
 
-/** The options of each Link that a test may set (`httpsLink`). */
 export type LinkOptions = Pick<
 	HttpsLinkOptions,
 	| "heartbeatMs"
@@ -42,35 +31,16 @@ export type LinkOptions = Pick<
 export function createDeviceLinks(deps: {
 	links: HostLinks;
 	keys: DeviceKeyStore;
-	/** This computer's Device: a key the Host knows as another Device's is not used (`HttpsLinkOptions.deviceId`). */
 	deviceId?: string;
-	/**
-	 * The documents to sync with a Host, asked with each of its answers:
-	 * the link syncs these, and stops a document it no longer gets.
-	 */
 	documents?(link: HostLink, hello: HostHello): Promise<SyncedDocument[]>;
-	/** The Host refused the key: this computer's access there was removed. */
 	revoked?(link: HostLink): Promise<void>;
-	/** A development install that stays off every Host but this computer's (ADR 20). */
 	localOnly?: boolean;
-	/**
-	 * Called once for each link it starts: what runs over it (the exchange
-	 * of run history, the work of placed steps), as the link's streams.
-	 * The function it returns is called when the link stops.
-	 */
 	attach?(hostLink: HostLink, link: Link): () => void;
-	/**
-	 * The Host at an address, as a link calls it. Default: over HTTPS,
-	 * with the link's key and its pinned certificate (`hostClient`).
-	 */
 	hostClient?(address: string): HostClient;
-	/** The document channel of each link. Default: Hocuspocus (`hocuspocusChannel`). */
 	documentChannel?: OpenDocumentChannel;
-	/** For tests: shorter heartbeats and backoffs. */
 	linkOptions?: LinkOptions;
 }): DeviceLinks {
 	const running = new Map<string, Link>();
-	/** Per running link: how to stop what was attached to it. */
 	const detach = new Map<string, () => void>();
 
 	async function stop(hostId: string) {
@@ -80,12 +50,10 @@ export function createDeviceLinks(deps: {
 		running.delete(hostId);
 	}
 
-	/** The Host refused the key. What follows does not stop when one step of it fails. */
 	async function lostAccess(link: HostLink) {
 		try {
 			await deps.links.revoked(link.hostId);
 		} catch (error) {
-			// The link keeps its access here: the next start asks the Host again.
 			console.error(`The link to ${link.name} was not marked:`, error);
 			return;
 		}

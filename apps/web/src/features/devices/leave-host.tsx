@@ -18,18 +18,12 @@ import { ErrorAlert } from "@/shared/failure";
 
 import { leaveMutation } from "./queries";
 
-/**
- * "Leave <Host>" for this computer's home Host (`nightshift leave`): it
- * asks first, and says that the Host keeps everything and this computer
- * keeps a Personal of its own.
- */
 export function LeaveHostButton({ hostName }: { hostName: string }) {
 	const [open, setOpen] = useState(false);
 	const queryClient = useQueryClient();
 	const leave = useMutation({
 		...leaveMutation(),
 		onSuccess: (result) => {
-			// Personal is this computer's own now: every list reads again.
 			void queryClient.invalidateQueries();
 			setOpen(false);
 			if (result.told) {

@@ -1,9 +1,3 @@
-/**
- * What an agent is told about the knowledge, on every harness: its real
- * text, through the harness's real session, to a fake program that logs what
- * it got. Read the snapshot next to this file to see it. A copy change shows
- * up there, on purpose: every Agent step on every harness reads this text.
- */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -33,7 +27,6 @@ import { opencodeHarness } from "./opencode/harness";
 
 const FOLDER = "/data/knowledge/p1";
 
-/** The notes people kept, as the engine picks them for a step. */
 const NOTES = ["Deploys wait for two people.", "Run make before the tests."];
 
 let dir: string;
@@ -59,7 +52,6 @@ const tools = () =>
 		),
 	);
 
-/** A step of a run with its knowledge on, as the local Device starts it. */
 function session(
 	permissionMode: PermissionMode,
 	model: string,
@@ -80,20 +72,15 @@ function session(
 	};
 }
 
-/** What a harness's agent got: only what it is told. */
 type Told = {
-	/** The system prompt, for a harness that takes one apart from the prompt. */
 	system?: string;
 	prompt: string;
-	/** The tools it may call. */
 	tools: string[];
-	/** How it may read the folder: by a flag, by a rule, or it reads any folder. */
 	folder: unknown;
 };
 
 async function drain(harness: AgentHarness, input: AgentSessionInput) {
 	for await (const _ of harness.run(input)) {
-		// The fake program logs what it got.
 	}
 }
 
@@ -179,7 +166,6 @@ async function toldGrokBuild(mode: PermissionMode): Promise<Told> {
 	};
 }
 
-/** An ACP agent's log: one line per thing it got. */
 async function toldAcp(): Promise<Told> {
 	const lines = await logLines();
 	const of = (type: string) => lines.find((line) => line.type === type);
@@ -203,7 +189,6 @@ async function toldPi(mode: PermissionMode): Promise<Told> {
 		FAKE_ACP_LOG: log,
 		FAKE_ACP_CONFIG: "options",
 	});
-	// The real pi, but for how it starts: pi-acp would run the real program.
 	const { launch: _, ...pi } = ACP_AGENTS.pi;
 	await drain(
 		acpAgentHarness("pi", pi, { executable }),
@@ -259,7 +244,6 @@ describe("what an agent is told about the knowledge", () => {
 });
 
 describe("docs/knowledge.md", () => {
-	/** A quote as a sentence: without its `>`, its line breaks and its code marks. */
 	const plain = (text: string) =>
 		text.replace(/\n> /g, " ").replaceAll("`", "");
 

@@ -1,5 +1,3 @@
-/** What an agent's transcript holds: its tool calls in groups, its to-do list, its subagents, and the files it changed. */
-
 export {
 	addsFiles,
 	type ChangedFile,

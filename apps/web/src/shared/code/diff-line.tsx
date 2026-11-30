@@ -5,20 +5,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { leadingIndent } from "./leading-indent";
 import { useHighlightedCode } from "./use-highlighted-code";
 
-/** How a line of a diff reads: added, removed, or kept as it was. */
 export type DiffLineVariant = "added" | "removed" | "default";
 
-/**
- * One line of a diff in a code block. The generated `added` line takes the
- * muted background, so an added line here takes a green tint and a green
- * "+", the way a removed line takes the destructive red.
- *
- * An indented line hangs: when the block wraps, its next rows start at the
- * line's own indent, not at the left edge. The start padding grows by the
- * indent (on top of the code block's own padding, per size) and the first
- * row pulls back by as much, so it does not move. The "+" or "−" keeps no
- * indent.
- */
 function DiffLine({
 	variant,
 	indent,
@@ -46,11 +34,6 @@ function DiffLine({
 	);
 }
 
-/**
- * The lines of a diff, for a `CodeBlockContent`: each marked added or
- * removed, and highlighted by Shiki in `language` once it loads. A language
- * Shiki does not know (such as "text") shows the plain lines.
- */
 export function DiffLines({
 	lines,
 	language = "text",
@@ -63,7 +46,6 @@ export function DiffLines({
 		language,
 	);
 	return lines.map((line, index) => (
-		// A diff does not change while it shows.
 		<DiffLine
 			key={index}
 			variant={line.variant}

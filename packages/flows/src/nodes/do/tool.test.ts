@@ -4,8 +4,6 @@ import { parseFlow, validateFlow } from "../../validate";
 import type { CommandNode } from "./command";
 import type { ToolNode } from "./tool";
 
-/** The Tool node: one MCP tool call of a Connection, with arguments from templates. */
-
 function tool(id: string, extra: Partial<ToolNode> = {}): ToolNode {
 	return {
 		id,

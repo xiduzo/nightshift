@@ -32,65 +32,29 @@ import { setSelfOwner } from "./application/set-self-owner";
 import { sweepPresence } from "./application/sweep-presence";
 import type { DevicePresence, PairedDevice } from "./domain/paired-device";
 
-/**
- * The wiring of registry: the one place that builds its real adapters
- * and binds each use case to its ports.
- */
-
-/** What the package gives registry: the database of its rows. */
 export type RegistryDeps = {
 	db: Database;
-	/** A new random id. Default: a UUID. */
 	newId?: () => string;
 };
 
-/** What the engine gives the Devices paired with this Host (`PeerContext`). */
 export type PairedDeps = {
-	/** Logs a Device's facts (`PeerContext.logFact`). */
 	logFact: PeerContext["logFact"];
-	/** The engine's event log: the latest presence of each Device, and the last count of a Walker. */
 	history: Pick<PeerContext["history"], "devicePresence" | "lastWalkerSeq">;
-	/** The engine's rows of a Device, for the batch that forgets or adopts it (`PeerContext.deviceRows`). */
 	deviceRows: DeviceRows;
-	/** The presence of the registry before a reload. Default: every Device offline. */
 	presence?: DevicePresence;
 	now?: () => number;
 };
 
-/**
- * The Devices that paired with this Host: their rows, whether they are
- * online, and the audit of it in their owner's personal Space
- * (`DeviceJoined`, `DeviceRevoked`, `DeviceOnline`, `DeviceOffline`). Also
- * this computer's own Device as the peers ask it. The Host, Offers,
- * Placement and the membership take it (the `Registry` of their ports).
- */
 export type DeviceRegistry = {
-	/**
-	 * What a paired Device says of itself when it links: its name, whether
-	 * it is a development install, and the fingerprint of its computer. A
-	 * Device that says no fingerprint keeps the one it has. A development
-	 * install has none. Two Devices with one fingerprint stay as they are.
-	 */
 	describe(
 		id: string,
 		facts: { name: string; dev: boolean; machine?: string | undefined },
 	): Promise<void>;
-	/**
-	 * The Person's Device on the computer of this fingerprint, other than
-	 * `exceptId`: the one with access first, then the one seen last. A
-	 * removed Device counts: pairing again brings it back. Never another
-	 * Person's, a development install or this Host's own.
-	 */
 	sameMachine(
 		ownerId: string,
 		machine: string,
 		exceptId: string,
 	): Promise<PairedDevice | null>;
-	/**
-	 * Records a Device that paired with this Host, or paired again: its row
-	 * (access back on), and `DeviceJoined`. A Device id that is this Host's
-	 * own is refused.
-	 */
 	join(input: {
 		id: string;
 		name: string;
@@ -100,52 +64,24 @@ export type DeviceRegistry = {
 		machine?: string | undefined;
 	}): Promise<PairedDevice>;
 	get(id: string): Promise<PairedDevice | null>;
-	/** The Person's paired Devices, revoked ones last. */
 	list(ownerId: string): Promise<PairedDevice[]>;
-	/** Its link answered: last seen now, and `DeviceOnline` when it was offline. */
 	seen(id: string): Promise<void>;
-	/** `DeviceOffline` for each Device silent for longer than `offlineAfterMs`. */
 	sweep(offlineAfterMs: number): Promise<void>;
-	/** Access removed: `DeviceRevoked`, and `DeviceOffline` when it was online. */
 	revoke(id: string): Promise<void>;
-	/**
-	 * Removes a Device whose access is gone, for good: its row, its Clones
-	 * here and the Device document this Host kept for it. Refused while it
-	 * still has access. The runs it walked keep its name.
-	 */
 	forget(id: string): Promise<void>;
-	/**
-	 * The owner of a Device document this Host keeps for a paired Device:
-	 * one whose home Host it is, with access. Null for any other name.
-	 */
 	keptDocumentOwner(documentName: string): Promise<string | null>;
-	/** The last event count this Replica has of a Device as a Walker: 0 for none (ADR 20). */
 	lastWalkerSeq(deviceId: string): Promise<number>;
-	/** This install becomes the Device its home Host knows this computer as (ADR 20). */
 	adopt(deviceId: string, lastSeq?: number): Promise<void>;
-	/** The Person who owns this computer's Device, or null before one does. */
 	selfOwnerId(): Promise<string | null>;
-	/** The Persons whose home Host this computer is. */
 	homePersons(): Promise<string[]>;
 };
 
-/** The use cases of registry, bound to their ports. */
 export type Registry = {
-	/** Gives this computer's Device, made when there is none. */
 	ensureSelfDevice: ReturnType<typeof ensureSelfDevice>;
-	/** Reads the Person who owns this computer's Device. */
 	readSelfOwner: DeviceStore["selfOwnerId"];
-	/** Names the Person who owns this computer's Device. */
 	setSelfOwner: ReturnType<typeof setSelfOwner>;
-	/** Lists the names of Devices by id. */
 	listDeviceNames: ReturnType<typeof listDeviceNames>;
-	/** Lists the Persons whose home Host this computer is. */
 	listHomePersons: DeviceStore["homePersons"];
-	/**
-	 * The Devices paired with this Host, over the engine's log. Made once
-	 * per engine: it starts by marking offline the Devices the log still
-	 * says are online (`closeStalePresence`).
-	 */
 	paired(engine: PairedDeps): DeviceRegistry;
 };
 

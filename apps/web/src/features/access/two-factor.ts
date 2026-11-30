@@ -1,9 +1,3 @@
-/**
- * Two-factor sign-in in the browser: the words for Better Auth's errors,
- * and the setup key a person types into an authenticator app.
- */
-
-/** A Better Auth client error: its code, status and message. */
 export type AuthError = {
 	code?: string;
 	status?: number;
@@ -24,13 +18,10 @@ const MESSAGES: Record<string, string> = {
 		"Too many wrong codes. Wait 15 minutes, then try again.",
 	TOTP_ALREADY_ENABLED: "Two-factor sign-in is already on.",
 	TWO_FACTOR_NOT_ENABLED: "Two-factor sign-in is off.",
-	// The daemon's refusal until two-factor is on: TWO_FACTOR_REQUIRED in shared/api.
-	// A plain key, so this file does not load the API client.
 	TWO_FACTOR_REQUIRED:
 		"This Host asks for two-factor sign-in. Turn it on for your account to continue.",
 };
 
-/** Plain words for a Better Auth error, else `fallback`. */
 export function authErrorMessage(
 	error: AuthError | null | undefined,
 	fallback = "Something went wrong. Try again.",
@@ -42,10 +33,6 @@ export function authErrorMessage(
 	return (error.code && MESSAGES[error.code]) || fallback;
 }
 
-/**
- * The setup key in a setup link (`otpauth://totp/...?secret=...`), in
- * groups of four, for a person who cannot scan the QR code.
- */
 export function setupKeyOf(totpURI: string): string {
 	let secret = "";
 	try {
@@ -56,7 +43,6 @@ export function setupKeyOf(totpURI: string): string {
 	return secret.match(/.{1,4}/g)?.join(" ") ?? "";
 }
 
-/** The backup codes as a text file: one per line. */
 export function backupCodesFile(
 	codes: readonly string[],
 	email: string,

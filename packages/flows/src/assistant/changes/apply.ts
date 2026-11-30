@@ -1,9 +1,3 @@
-/**
- * What a suggestion does to a flow draft, and what it changes, for the
- * preview a person reads before they apply it. Pure: the editor applies the
- * result to its draft, and the person saves.
- */
-
 import {
 	type Flow,
 	type FlowInputDef,
@@ -30,14 +24,8 @@ import type {
 	TextRange,
 } from "../contract";
 
-/** A text field of a node that a suggestion rewrites: its text, and the node with another. */
 type TextField = { text: string; with(text: string): FlowNode };
 
-/**
- * An Agent's prompt, or the prompt of a Decision or a Value node. Undefined:
- * the node has no prompt field (a Command, a Call), so it takes no prompt
- * suggestion.
- */
 function promptField(node: FlowNode): TextField | undefined {
 	switch (node.type) {
 		case "agent":
@@ -52,12 +40,6 @@ function promptField(node: FlowNode): TextField | undefined {
 	}
 }
 
-/**
- * A Command's command, the one a Wait runs until it passes, or the one that
- * prints a Call node's list. Undefined: the node has no such field, so it
- * takes no command suggestion. An Agent's check and a Service's commands take
- * none either.
- */
 function commandField(node: FlowNode): TextField | undefined {
 	switch (node.type) {
 		case "command":
@@ -98,10 +80,8 @@ function commandField(node: FlowNode): TextField | undefined {
 	}
 }
 
-/** The command a `command` suggestion rewrites. Undefined: the node takes none. */
 export const suggestedCommandOf = (node: FlowNode) => commandField(node)?.text;
 
-/** `text` with `range` replaced by `replacement`. A range past the end is cut to the text. */
 export function replaceRange(
 	text: string,
 	range: TextRange | undefined,
@@ -113,10 +93,6 @@ export function replaceRange(
 	return text.slice(0, start) + replacement + text.slice(end);
 }
 
-/**
- * What a suggestion of a kind does to a node that takes it. A node that
- * does not take it gives undefined.
- */
 const NODE_KINDS: {
 	[K in SuggestionKind]?: (
 		node: FlowNode,
@@ -139,7 +115,6 @@ const NODE_KINDS: {
 		const field = commandField(node);
 		return field && (({ command }) => field.with(command));
 	},
-	// A person applies it: the schema counts as confirmed.
 	output: (node) =>
 		typedOutput(node) === null
 			? undefined
@@ -164,7 +139,6 @@ const NODE_KINDS: {
 			: undefined,
 };
 
-/** The options with the rule of each one that `rules` names. An empty rule goes. */
 function withRules(
 	options: readonly NodeOption[],
 	rules: Extract<Suggestion, { kind: "rules" }>["rules"],
@@ -178,31 +152,10 @@ function withRules(
 	});
 }
 
-/**
- * Whether `node` has the field a suggestion of `kind` fills, as
- * `applySuggestion` applies it. A kind of the flow (`description`,
- * `inputs`) takes no node.
- */
 export function takesSuggestion(node: FlowNode, kind: SuggestionKind): boolean {
 	return NODE_KINDS[kind]?.(node) !== undefined;
 }
 
-/**
- * The flow with `suggestion` applied to node `nodeId`, or to the flow:
- * - `prompt`: its text replaces `selection` in the node's prompt, or the
- *   whole prompt without one;
- * - `output`: the node's output schema (an Agent, a Value, a Command or
- *   a Tool node), confirmed: a person applies it;
- * - `set`: the node's variable writes, and the variables they need that
- *   the flow does not declare yet, added after the ones it has;
- * - `outcomes`: an Agent's own outcomes or a Decision's options, with the
- *   edges moved as `applyOutcomes` says;
- * - `rules`: the rule of each option it names;
- * - `expression`, `command`, `arguments`: that field;
- * - `description`, `inputs`: the flow's.
- * A node that does not take the suggestion's kind, or no node by that id,
- * leaves the flow as it is.
- */
 export function applySuggestion(
 	flow: Flow,
 	nodeId: string | undefined,
@@ -222,7 +175,6 @@ export function applySuggestion(
 		return applyOutcomes(flow, node.id, suggestion.outcomes);
 	}
 	const changed = updateNode(flow, node.id, () =>
-		// The table gives the rule of the suggestion's own kind.
 		(apply as (s: Suggestion, range?: TextRange) => FlowNode)(
 			suggestion,
 			selection,
@@ -235,13 +187,6 @@ export function applySuggestion(
 		: setVariables(changed, [...(changed.variables ?? []), ...added]);
 }
 
-/**
- * The flow with `outcomes` as the own outcomes of Agent node `nodeId`, or
- * the options of Decision node `nodeId`. An edge of the node keeps its
- * outcome when a new one has that name, moves to the new one whose `from`
- * names it, and goes otherwise. A Decision option without a rule keeps the
- * rule of the option it replaces.
- */
 export function applyOutcomes(
 	flow: Flow,
 	nodeId: string,
@@ -277,7 +222,6 @@ export function applyOutcomes(
 	};
 }
 
-/** The variables of `variables` the flow does not declare yet, each name once. */
 export function newVariables(
 	flow: Flow,
 	variables: readonly FlowVariableDef[],
@@ -292,13 +236,10 @@ export function newVariables(
 	return added;
 }
 
-/** How one item of a suggestion compares with what the node has now. */
 export type Change = "new" | "changed" | "removed" | "same";
 
-/** One top-level field of an output schema, in a preview. */
 export type OutputFieldChange = {
 	name: string;
-	/** Its type in words: `string`, `list of string`, `object`. */
 	type: string;
 	description?: string;
 	required: boolean;
@@ -329,7 +270,6 @@ function requiredOf(schema: Schema | undefined): Set<string> {
 	);
 }
 
-/** A field's type in words. A list says what it holds: `list of string`. */
 export function typeWords(field: Schema): string {
 	const type = Array.isArray(field.type)
 		? field.type.join(" or ")
@@ -345,12 +285,6 @@ export function typeWords(field: Schema): string {
 	return type;
 }
 
-/**
- * The top-level fields of `after`, each marked new, changed or the same as
- * in `before`, then the fields of `before` that `after` drops, marked
- * removed. A field changed when its schema or whether it is required
- * changed.
- */
 export function outputChanges(
 	before: Schema | undefined,
 	after: Schema,
@@ -378,7 +312,6 @@ export function outputChanges(
 	}));
 }
 
-/** One variable write of a `set` suggestion, in a preview. */
 export type WriteChange = { write: VariableWrite; change: Change };
 
 function sameWrite(a: VariableWrite, b: VariableWrite): boolean {
@@ -389,11 +322,6 @@ function sameWrite(a: VariableWrite, b: VariableWrite): boolean {
 	);
 }
 
-/**
- * The writes of `after`, each marked new, changed or the same as the write
- * of `before` to the same variable (in order, when a node writes one
- * variable twice), then the writes `after` drops, marked removed.
- */
 export function writeChanges(
 	before: readonly VariableWrite[],
 	after: readonly VariableWrite[],
@@ -414,13 +342,8 @@ export function writeChanges(
 	];
 }
 
-/** One item of a named list in a preview: an input, an argument, an option's rule. */
 export type NamedChange<T> = { name: string; item: T; change: Change };
 
-/**
- * The items of `after`, each marked new, changed or the same as the item
- * of `before` with its name, then the items `after` drops, marked removed.
- */
 export function namedChanges<T>(
 	before: readonly T[],
 	after: readonly T[],
@@ -450,7 +373,6 @@ export function namedChanges<T>(
 	];
 }
 
-/** The inputs an `inputs` suggestion gives, against the flow's. */
 export function inputChanges(
 	flow: Flow,
 	inputs: readonly FlowInputDef[],
@@ -458,7 +380,6 @@ export function inputChanges(
 	return namedChanges(flow.inputs, inputs, (input) => input.name);
 }
 
-/** The arguments an `arguments` suggestion gives, against the Tool node's. */
 export function argumentChanges(
 	node: FlowNode,
 	args: Record<string, string>,
@@ -467,7 +388,6 @@ export function argumentChanges(
 	return namedChanges(before, Object.entries(args), ([name]) => name);
 }
 
-/** The options of a Decision with a `rules` suggestion applied, each marked by whether its rule changes. */
 export function ruleChanges(
 	flow: Flow,
 	nodeId: string,
@@ -483,19 +403,12 @@ export function ruleChanges(
 	return namedChanges(before.options, after.options, (option) => option.name);
 }
 
-/** One outcome of an `outcomes` suggestion, in a preview. */
 export type OutcomeChange = {
 	outcome: NodeOption;
 	change: Change;
-	/** The outcome it replaces, whose edges move to it. */
 	from?: string;
 };
 
-/**
- * What an `outcomes` suggestion changes on node `nodeId`: its outcomes,
- * each new, renamed (`from`), changed or the same, then the ones it drops;
- * and the edges that go with the dropped ones.
- */
 export function outcomeChanges(
 	flow: Flow,
 	nodeId: string,

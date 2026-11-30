@@ -19,11 +19,6 @@ import {
 	MissingProjectError,
 } from "./history-rows";
 
-/**
- * How a batch of the exchange lands in this Replica (`RunHistory.ingest`):
- * who may send its rows, the one transaction that adds them, and the word
- * to the run's watchers. `createRunHistory` makes it once.
- */
 export function createHistoryIngest(deps: {
 	db: Database;
 	log: RunLog;
@@ -31,16 +26,6 @@ export function createHistoryIngest(deps: {
 }) {
 	const { db, log, bus } = deps;
 
-	/**
-	 * Adds a batch to this Replica, in one transaction: rows it has are
-	 * skipped. With `walker`, every row must be that Walker's (a Device
-	 * sends only the runs it walks); with `spaces`, every row must be in
-	 * one of them. A batch that breaks either is refused whole
-	 * (`ForeignRowsError`). A run whose project is not here refuses it as
-	 * not yet (`MissingProjectError`). The same transaction gives each run
-	 * of the batch the Walker its log names, and each session its harness
-	 * id, from the log. Returns the events that were new.
-	 */
 	async function ingest(
 		rows: HistoryRows,
 		check: { walker?: string; spaces?: readonly string[] } = {},
@@ -110,12 +95,8 @@ export function createHistoryIngest(deps: {
 			),
 		];
 		const after = [];
-		// The run's Walker follows its `WalkerMoved`, on every Replica.
 		if (runIds.length > 0) after.push(followWalkerMoves(db, runIds));
-		// The Walker's own copy of this fact, filled here from the fact.
 		if (sessionIds.length > 0) after.push(fillHarnessSessions(sessionIds));
-		// The next run here starts from the kept values the Walker saved, and
-		// compares with what its Since last run nodes saw.
 		const writes = await stepWritesOf(rows);
 		after.push(
 			...saveKeptWrites(db, writes.kept),
@@ -126,12 +107,6 @@ export function createHistoryIngest(deps: {
 		return added;
 	}
 
-	/**
-	 * The writes of kept variables and the memory of Since last run nodes
-	 * in the batch's new `StepEnded` events, each with its run's project.
-	 * An event this Replica has already is left out, so a kept value or a
-	 * memory a person reset here stays reset.
-	 */
 	async function stepWritesOf(
 		rows: HistoryRows,
 	): Promise<{ kept: KeptWrite[]; memory: MemoryWrite[] }> {
@@ -223,10 +198,6 @@ export function createHistoryIngest(deps: {
 		return { kept, memory };
 	}
 
-	/**
-	 * The statement that gives each of the sessions the harness id of its
-	 * first `HarnessSessionAssigned` in the log, unless it has one.
-	 */
 	function fillHarnessSessions(sessionIds: readonly string[]) {
 		const assigned = sql<string>`(select json_extract(${event.payload}, '$.harnessSessionId') from ${event} where ${event.sessionId} = ${agentSession.id} and ${event.type} = 'HarnessSessionAssigned' order by ${event.seq} limit 1)`;
 		return db
@@ -241,7 +212,6 @@ export function createHistoryIngest(deps: {
 			);
 	}
 
-	/** The Walker and Space of each run a batch names, from the batch or this Replica. */
 	async function knownRuns(rows: HistoryRows) {
 		const runs = new Map(
 			rows.runs.map((r) => [
@@ -266,11 +236,6 @@ export function createHistoryIngest(deps: {
 		return runs;
 	}
 
-	/**
-	 * The Devices that walked each run a batch names before its latest
-	 * Walker: a moved run's earlier events, and its rows from the Device it
-	 * moved from, are that Device's to send.
-	 */
 	async function movedWalkers(
 		rows: HistoryRows,
 	): Promise<Map<string, Set<string>>> {
@@ -313,7 +278,6 @@ export function createHistoryIngest(deps: {
 		const allowed = (walkerId: string | undefined, spaceId: string) =>
 			(check.walker === undefined || walkerId === check.walker) &&
 			(spaces === null || spaces.has(spaceId));
-		/** The run's Walkers: its latest, and those it moved from or to. */
 		const walkersOf = (runId: string) =>
 			new Set([
 				...(runs.get(runId) ? [runs.get(runId)?.walkerId as string] : []),
@@ -349,7 +313,6 @@ export function createHistoryIngest(deps: {
 		}
 	}
 
-	/** Tells the run's watchers that its log moved. */
 	function publish(added: readonly LoggedEvent[]): void {
 		const runs = new Map<string, Set<string>>();
 		for (const e of added) {

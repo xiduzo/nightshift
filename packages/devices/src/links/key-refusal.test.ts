@@ -21,15 +21,9 @@ import { NotPairedError } from "./from-host";
 import type { HostLink } from "./host-links";
 import { httpsLink, type LinkState } from "./link";
 
-/**
- * A link ends only on its own Host's refusal (ADR 45). Real Hosts over
- * HTTP: their keys, their admission, their router, and the link's client.
- */
-
 type RealHost = {
 	host: Host;
 	url: string;
-	/** A Device's key here, with access. */
 	pair(deviceId: string): Promise<{ key: string; personId: string }>;
 	stop(): void;
 };
@@ -118,7 +112,6 @@ afterEach(() => {
 	c.stop();
 });
 
-/** A link with Host A at these addresses, and what it said. */
 function linked(addresses: string[], key: string) {
 	const seen = { revoked: 0, states: [] as LinkState["status"][] };
 	const record: HostLink = {
@@ -153,7 +146,6 @@ async function until(check: () => boolean) {
 	}
 }
 
-/** The bytes a Host answers to a hello with these headers. */
 async function answered(at: RealHost, headers: Record<string, string>) {
 	const response = await fetch(`${at.url}/rpc/link/hello`, {
 		method: "POST",
@@ -163,7 +155,6 @@ async function answered(at: RealHost, headers: Record<string, string>) {
 	return { status: response.status, body: await response.text() };
 }
 
-/** What every caller gets whom the Host does not name itself to. */
 const UNNAMED = {
 	status: 401,
 	body: '{"json":{"defined":true,"code":"UNAUTHORIZED","status":401,"message":"This device has no access here. Pair it again."}}',

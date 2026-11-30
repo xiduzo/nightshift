@@ -6,17 +6,8 @@ import {
 	titleOf,
 } from "./words";
 
-/**
- * What one notification says, as the notifier builds it. The shape is the
- * channels' `NotificationMessage`: a message carries ids, what happened,
- * and one short sentence for the person. A screen asks Night Shift for
- * the rest.
- */
-
-/** What a push about a Gate may show beyond its ids: its options, when the person may answer from the lock screen. */
 export type GateFacts = { lockScreen: boolean; options: GateOption[] };
 
-/** One notification, as a channel sends it. */
 export type NoticeMessage = {
 	key: string;
 	kind: NoticeKind | "gates-waiting";
@@ -32,17 +23,12 @@ export type NoticeMessage = {
 	at: number;
 };
 
-/** The ids of one event: its Space, its run (empty for a missed schedule) and its step. */
 export type NoticeIds = {
 	spaceId: string;
 	runId: string;
 	stepId: string | null;
 };
 
-/**
- * The message of one event. `words`: what it says, when it says more than
- * the sentence of its kind. `alert` false: a screen only updates.
- */
 export function noticeMessage(
 	kind: NoticeKind,
 	key: string,
@@ -55,7 +41,6 @@ export function noticeMessage(
 		key,
 		kind,
 		...ids,
-		// A missed schedule names no run: its entry keeps an empty one.
 		runId: ids.runId === "" ? null : ids.runId,
 		title: words?.title ?? titleOf(kind),
 		...(words?.body ? { body: words.body } : {}),
@@ -65,10 +50,6 @@ export function noticeMessage(
 	};
 }
 
-/**
- * What a push about a Gate shows the person: its options only when its
- * author marked it for the lock screen and the person may answer.
- */
 export function gateFactsOf(
 	gate: { lockScreen?: boolean; choices?: string[] } | undefined,
 	mayAnswer: boolean,
@@ -81,11 +62,6 @@ export function gateFactsOf(
 	};
 }
 
-/**
- * The message a push sends: a Gate's adds what its notification may show
- * the Person. `gate` reads what the engine said of the Gate. `mayAnswer`
- * is asked only for a Gate marked for the lock screen.
- */
 export async function pushMessageOf(
 	notice: {
 		kind: NoticeKind;
@@ -114,7 +90,6 @@ export async function pushMessageOf(
 	};
 }
 
-/** The claim of one push to one Person in the delivery log: once per key. It keeps the words a held push says later. */
 export function claimOf(
 	personId: string,
 	key: string,
@@ -132,7 +107,6 @@ export function claimOf(
 	};
 }
 
-/** The words a held entry kept, as it went out the first time. Null: the sentence of its kind. */
 export function keptWords(row: {
 	title: string | null;
 	body: string | null;
@@ -142,7 +116,6 @@ export function keptWords(row: {
 		: { title: row.title, ...(row.body ? { body: row.body } : {}) };
 }
 
-/** The event of a held entry, for its Person, with the words it kept: its message as it went out the first time. */
 export function keptNotice(row: {
 	kind: NoticeKind;
 	key: string;
@@ -168,7 +141,6 @@ export function keptNotice(row: {
 	};
 }
 
-/** The push at the end of quiet hours to a screen that held more than one Gate. */
 export function gatesWaitingMessage(
 	key: string,
 	count: number,

@@ -1,4 +1,3 @@
-/** The profiles and secret names of your other devices. Each moves a secret saved there when you ask. */
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -55,12 +54,10 @@ import { LocalTime } from "@/shared/time";
 import { otherDeviceMutations, otherDeviceQueries } from "../queries";
 import { type MoveTarget, MoveToProjectDialog } from "./move-to-project-dialog";
 
-/** Where a person changes the profiles of another device: there. */
 function profilesOn(device: Pick<OtherDevice, "name">): string {
 	return `To change its profiles, open Night Shift on ${device.name}.`;
 }
 
-/** One of your other devices: its profiles and the names of its secrets. */
 export function OtherDeviceDetail({ device }: { device: OtherDevice }) {
 	const now = useNow(60_000);
 	return (
@@ -124,7 +121,6 @@ export function OtherDeviceDetail({ device }: { device: OtherDevice }) {
 	);
 }
 
-/** The secret names of each of your other devices, on the Secrets page of the Space. */
 export function OtherDevicesSecrets({ devices }: { devices: OtherDevice[] }) {
 	const now = useNow(60_000);
 	if (devices.length === 0) return null;
@@ -145,16 +141,10 @@ export function OtherDevicesSecrets({ devices }: { devices: OtherDevice[] }) {
 	);
 }
 
-/**
- * The secrets saved on one of your other devices, each with a menu: that
- * device moves its own value to Personal or into a project, or removes it.
- * The value never passes through this computer.
- */
 function SecretNames({ device, now }: { device: OtherDevice; now: number }) {
 	const queryClient = useQueryClient();
 	const [toProject, setToProject] = useState<MoveTarget | null>(null);
 	const [removing, setRemoving] = useState<string | null>(null);
-	/** The device no longer lists it: its copy here follows a moment later. */
 	const forget = (name: string) =>
 		queryClient.setQueryData(otherDeviceQueries.list().queryKey, (devices) =>
 			devices?.map((d) =>

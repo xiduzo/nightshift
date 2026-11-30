@@ -24,17 +24,14 @@ const flow: Flow = {
 	edges: [{ id: "a-pass-b", from: "a", outcome: "pass", to: "b" }],
 };
 
-/** `flow` with node `a` at x. */
 const movedTo = (x: number) => (draft: Flow) =>
 	moveNodes(draft, new Map([["a", { x, y: 0 }]]));
 
-/** `flow` with the command of node `a` changed. */
 const typed = (command: string) => (draft: Flow) =>
 	updateNode(draft, "a", (node) =>
 		node.type === "command" ? { ...node, command } : node,
 	);
 
-/** A session on `flow` with a clock you set. */
 function sessionOn(start: Flow = flow, { saved = true } = {}) {
 	const clock = { at: 0 };
 	const session = createEditingSession(start, {
@@ -161,8 +158,6 @@ describe("the editing session: saved and dirty", () => {
 	});
 
 	test("an edit saved at once is clean before any render", () => {
-		// A new called flow: the node points at it, this flow is saved, and
-		// the editor leaves for it without asking.
 		const { session } = sessionOn();
 		const next = typed("called")(flow);
 		session.edit(next);
@@ -213,10 +208,6 @@ describe("the editing session as a store", () => {
 	});
 });
 
-/**
- * Nodes a and b in the Section one, c in two, d in none. The Section
- * outer holds e and the Section inner, which holds f.
- */
 const sectioned: Flow = {
 	...flow,
 	nodes: ["a", "b", "c", "d", "e", "f"].map((id) =>
@@ -234,7 +225,6 @@ const sectioned: Flow = {
 	],
 };
 
-/** The draft with a new node, and its id. */
 const withNode = (draft: Flow) => addNode(draft, "command", { x: 0, y: 0 });
 
 describe("the editing session: a node joins the open Section", () => {
@@ -249,7 +239,6 @@ describe("the editing session: a node joins the open Section", () => {
 	});
 
 	test("an edit that adds a node leaves it in no Section", () => {
-		// The inspector, the chat and Suggest change the whole flow.
 		const { session } = sessionOn(sectioned);
 		session.openSection("one");
 		const { flow: next, id } = withNode(session.get().draft);
@@ -334,7 +323,6 @@ describe("the editing session: the selection", () => {
 	});
 
 	test("an undo that leaves a selected node outside the open Section shows the whole flow", () => {
-		// The node is still there, so it stays selected, and settle judges it.
 		const { session } = sessionOn(sectioned);
 		session.edit((draft) =>
 			updateSection(draft, "one", (section) => ({
@@ -426,12 +414,10 @@ describe("the editing session: settle after a render", () => {
 		const { session } = sessionOn(sectioned);
 		session.openSection("one");
 		session.select({ kind: "node", id: "a" });
-		// A rename selects the node under its new name.
 		session.edit((draft) => renameNode(draft, "a", "z"));
 		session.select({ kind: "node", id: "z" });
 		session.settle();
 		expect(session.get().openSection).toBe("one");
-		// A cut drops the selection with the nodes.
 		session.edit((draft) => removeNode(draft, "z"));
 		session.select(null);
 		session.settle();

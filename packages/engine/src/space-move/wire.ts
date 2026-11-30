@@ -18,12 +18,6 @@ import type {
 	ThisWalker,
 } from "./application/ports";
 
-/**
- * The wiring of the Space move: the one place that builds its real
- * adapters and binds each use case to its ports.
- */
-
-/** What the engine gives the Space move. */
 export type SpaceMoveDeps = {
 	db: Database;
 	access: Pick<Access, "openSpace">;
@@ -31,7 +25,6 @@ export type SpaceMoveDeps = {
 	holds: MoveHolds;
 	walker: ThisWalker;
 	movedSchedules: Pick<ProjectFlows, "schedules" | "saveSchedules">;
-	/** The rows of the packages above the engine, in this order. */
 	moveRows: readonly MoveRows[];
 	reread: Reread;
 	projectsMoved: ProjectsMovedHook;
@@ -40,13 +33,9 @@ export type SpaceMoveDeps = {
 	moveLog: MoveLog;
 };
 
-/** The use cases of the Space move, bound to their ports. */
 export type SpaceMove = {
-	/** Moves Projects from one Space to others, as one operation. */
 	moveProjects: ReturnType<typeof moveProjects>;
-	/** A person moves a Project of a Space to another Space. */
 	moveProject: ReturnType<typeof moveProject>;
-	/** Forgets a Space a move emptied. */
 	forgetSpace: ReturnType<typeof forgetSpace>;
 };
 

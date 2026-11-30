@@ -18,10 +18,6 @@ export type CancelAgentSetupPorts = {
 	jobs: AgentJobs;
 };
 
-/**
- * Stops the install or the sign-in that runs.
- * Only the owner of this computer may (`computerAccess.openComputer`).
- */
 export const cancelAgentSetup =
 	(ports: CancelAgentSetupPorts) =>
 	(

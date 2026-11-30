@@ -1,23 +1,17 @@
 import { type CliTool, programOf } from "./cli-tool";
 
-/** What an agent learns about one of its CLI tools when its session starts. */
 export type CliToolGuide = {
 	name: string;
-	/** The program it runs, when that is not its name. */
 	program?: string;
-	/** It has a login of its own: a separate account. */
 	login?: boolean;
 	description: string | null;
-	/** The program's own help (`--help`). Null when it has none. */
 	help: string | null;
 };
 
-/** The program whose help a guide quotes: the tool's program, or a program of that name. */
 export function helpProgramOf(name: string, tool: CliTool | undefined): string {
 	return tool ? programOf(tool) : name;
 }
 
-/** The guide of the tool of `name`, with its program's help. */
 export function guideOf(
 	name: string,
 	tool: CliTool | undefined,
@@ -32,11 +26,6 @@ export function guideOf(
 	};
 }
 
-/**
- * The prompt section that tells an agent which CLI tools it has: each
- * name, the description its owner wrote, and the program's help. The help
- * is quoted in a fence longer than any backtick run inside it.
- */
 export function cliToolsInstruction(tools: readonly CliToolGuide[]): string {
 	if (tools.length === 0) return "";
 	const sections = tools.map((tool) => {

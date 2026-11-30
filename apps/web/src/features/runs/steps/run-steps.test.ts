@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import type { StepSummary } from "@nightshift/client";
 import { climbOf } from "./run-steps";
 
-/** A step of `triage` with its outcome and tier: only what a climb reads. */
 const visit = (
 	id: string,
 	outcome: string | null,

@@ -22,14 +22,6 @@ import { NIGHT_SHIFT } from "../../contract";
 import { OF_FLOW, OF_NODE, PROJECT_FLOWS } from "./test-support";
 import { wireLearnings } from "./wire";
 
-/**
- * The two forms of keep and delete: the TypeScript of the Learnings module,
- * and the shell of `kit:knowledge/review-learnings`, which runs where no
- * TypeScript does. Each case runs both over the same folder, with the real
- * `/bin/sh` and the command as a step renders it, and asks for the same
- * folder after them. What TypeScript refuses, the shell skips.
- */
-
 const roots: string[] = [];
 afterEach(async () => {
 	await Promise.all(
@@ -37,7 +29,6 @@ afterEach(async () => {
 	);
 });
 
-/** A knowledge folder as a list of files, by path. A path that ends in `/` is an empty folder. */
 type Tree = Record<string, string>;
 
 async function folderOf(tree: Tree): Promise<string> {
@@ -56,7 +47,6 @@ async function folderOf(tree: Tree): Promise<string> {
 	return knowledge;
 }
 
-/** Every folder and file under `dir`, with the text of each file, by path. */
 async function treeOf(dir: string, under = ""): Promise<Tree> {
 	const tree: Tree = {};
 	for (const name of (await readdir(dir)).sort()) {
@@ -71,14 +61,12 @@ async function treeOf(dir: string, under = ""): Promise<Tree> {
 	return tree;
 }
 
-/** The kit's command of a node, as a step renders it with this output of `list`. */
 function rendered(nodeId: string, files: string) {
 	return kitCommand(REVIEW_LEARNINGS_KIT, nodeId, {
 		list: { data: { files } },
 	});
 }
 
-/** Runs a command in the shell of a step. Its cwd holds the same names as the folder, so a pattern would find them. */
 async function inShell(
 	knowledge: string,
 	command: string,
@@ -105,7 +93,6 @@ async function inShell(
 	return { code, output: await readFile(output, "utf8") };
 }
 
-/** The Learnings module over one folder, with the document listing nothing unless told. */
 function learningsOver(
 	knowledge: string,
 	listed: ReadonlyMap<
@@ -115,7 +102,6 @@ function learningsOver(
 ) {
 	return wireLearnings({
 		access: { openSpace: async () => {} },
-		// No test here reads the log of the notes the steps got.
 		db: null as never,
 		folders: { folder: () => knowledge },
 		documents: {
@@ -137,7 +123,6 @@ const NEW_FILE = formatLearnings(["One.", "Two."], {
 	isNew: true,
 });
 
-/** A run's file with a note for the project, for a flow and for a node of it (ADR 47). */
 const SCOPED_FILE = formatLearnings(
 	[
 		"Of the project.",
@@ -148,7 +133,6 @@ const SCOPED_FILE = formatLearnings(
 	{ runId: "run-1", isNew: true, by: "run" },
 );
 
-/** What each case starts from: the id both are asked to settle, and the folder. */
 const SETTLED: { name: string; id: string; tree: Tree }[] = [
 	{
 		name: "a step's file",
@@ -222,13 +206,10 @@ const SETTLED: { name: string; id: string; tree: Tree }[] = [
 	},
 ];
 
-/** Names that are no proposed learning: TypeScript refuses them, and the shell leaves all as it is. */
 const REFUSED: { name: string; id: string; tree?: Tree }[] = [
-	// Dots.
 	...[".", "..", ".md", "..md", ".hidden.md", "a..md", "a.b.c.md", "a.md."].map(
 		(id) => ({ name: `the dot name ${id}`, id }),
 	),
-	// Other marks, on a real file with that name.
 	...[
 		"-dash.md",
 		"_under.md",
@@ -250,7 +231,6 @@ const REFUSED: { name: string; id: string; tree?: Tree }[] = [
 		id,
 		tree: { [`learnings/proposed/${id}`]: "- Stays.\n" },
 	})),
-	// A name that is a pattern of the files beside it.
 	{
 		name: "a pattern",
 		id: "*.md",
@@ -261,7 +241,6 @@ const REFUSED: { name: string; id: string; tree?: Tree }[] = [
 		id: "?.md",
 		tree: { "learnings/proposed/a.md": "- Stays.\n" },
 	},
-	// Folders.
 	{
 		name: "a file in a subfolder",
 		id: "sub/x.md",
@@ -282,7 +261,6 @@ const REFUSED: { name: string; id: string; tree?: Tree }[] = [
 		id: "dir.md",
 		tree: { "learnings/proposed/dir.md/x": "- Stays.\n" },
 	},
-	// Spaces: each word is its own name to the shell, and none is a file.
 	{
 		name: "a name with a space",
 		id: "my notes.md",
@@ -296,7 +274,6 @@ const REFUSED: { name: string; id: string; tree?: Tree }[] = [
 ];
 
 describe.each(["keep", "delete"] as const)("%s, in both forms", (decision) => {
-	/** The same folder twice, one for each form. The folder they left must be the same. */
 	async function both(id: string, tree: Tree) {
 		const inTypeScript = await folderOf(tree);
 		const refusal = await learningsOver(inTypeScript)
@@ -328,7 +305,6 @@ describe.each(["keep", "delete"] as const)("%s, in both forms", (decision) => {
 		expect(left).not.toHaveProperty([path]);
 		const accepted = `learnings/accepted/${id}`;
 		if (decision === "keep" && tree[path] === SCOPED_FILE) {
-			// Each note in the folder of its scope, and nothing of a scope in the kept text.
 			expect(left[accepted]).toEndWith("- Of the project.\n");
 			expect(left[`learnings/accepted/flows/nightly/${id}`]).toEndWith(
 				"- Of the flow.\n- Of the flow too.\n",
@@ -375,10 +351,8 @@ describe.each(["keep", "delete"] as const)("%s, in both forms", (decision) => {
 });
 
 describe("what the Gate lists", () => {
-	/** A folder with every kind of file, as a document lists it. */
 	const tree: Tree = {
 		"learnings/proposed/run-1.s1.md": NEW_FILE,
-		// The run's own file: what Night Shift learned from it (ADR 37).
 		"learnings/proposed/run-2.md": formatLearnings(["Three."], {
 			runId: "run-2",
 			isNew: true,
@@ -416,7 +390,6 @@ describe("what the Gate lists", () => {
 		expect(gate.text).not.toContain("Learnings of run");
 		expect(gate.text).not.toContain("proposed to learn");
 		expect(gate.text).not.toContain("learned from run");
-		// The rule of the page, for each file.
 		expect(
 			Object.keys(tree).filter((path) => proposedLearningAt(path)).length,
 		).toBe(waiting.length);
@@ -544,7 +517,6 @@ describe("a note that proposes a change to a kept note (ADR 48)", () => {
 	const from = (notes: Parameters<typeof formatLearnings>[0]) =>
 		formatLearnings(notes, { runId: "run-1", isNew: true, by: "run" });
 
-	/** Keep of the kit over `run-1.md` with these notes, and the folder after it. */
 	async function keepOf(notes: Parameters<typeof formatLearnings>[0]) {
 		const knowledge = await folderOf({
 			"learnings/accepted/told-ada.md": kept,
@@ -562,7 +534,6 @@ describe("a note that proposes a change to a kept note (ADR 48)", () => {
 			RETIRES,
 			{ text: "Of the flow.", scope: OF_FLOW },
 		]);
-		// The kit changes no kept note, and keeps no half of a change.
 		expect(left["learnings/accepted/told-ada.md"]).toBe(kept);
 		expect(parseLearnings(left["learnings/accepted/run-1.md"] ?? "")).toEqual([
 			"Of the project.",
@@ -573,7 +544,6 @@ describe("a note that proposes a change to a kept note (ADR 48)", () => {
 		expect(
 			Object.keys(left).filter((path) => path.includes("retired")),
 		).toEqual([]);
-		// Both changes still wait, each with its scope and the kept note it names.
 		expect(left["learnings/proposed/run-1.md"]).toBe(
 			from([{ ...REPLACES, scope: OF_FLOW }, RETIRES]),
 		);
@@ -584,7 +554,6 @@ describe("a note that proposes a change to a kept note (ADR 48)", () => {
 		expect(left["learnings/proposed/run-1.md"]).toBe(from([RETIRES]));
 		expect(left).not.toHaveProperty(["learnings/accepted/run-1.md"]);
 
-		// The next review shows it again, and the Knowledge page lists it with its change.
 		const list = rendered("list", "");
 		const { output } = await inShell(knowledge, list.command, list.env);
 		expect((JSON.parse(output) as { files: string }).files).toBe(" run-1.md");
@@ -619,12 +588,6 @@ describe("a note that proposes a change to a kept note (ADR 48)", () => {
 	});
 });
 
-/**
- * A project can hold a copy of the kit from before: "Copy into project" saves
- * the commands as they were then, and nothing updates them. These are those
- * commands, as they shipped until the kit's shell came from one rule. Nothing
- * in the folder changed for them: they keep working.
- */
 describe("a copy of the kit from before", () => {
 	const START = `set -e
 if [ -z "$NS_KNOWLEDGE" ]; then echo "Run this kit in a flow: the step gets the project's knowledge folder there." >&2; exit 2; fi
@@ -676,7 +639,6 @@ done`,
 		expect(Object.keys(left).filter((path) => path.includes("flows"))).toEqual(
 			[],
 		);
-		// Every note of it is read as a note, and the lines of the scopes as none.
 		expect(parseLearnings(left["learnings/accepted/run-1.md"] ?? "")).toEqual([
 			"Of the project.",
 			"Of the flow.",
@@ -688,7 +650,6 @@ done`,
 	test.each(["keep", "delete"] as const)(
 		"%s leaves the folder as the new form does",
 		async (decision) => {
-			// A file with scopes is the one difference: see the next test.
 			const plain = SETTLED.filter(
 				({ tree }) => !Object.values(tree).includes(SCOPED_FILE),
 			);

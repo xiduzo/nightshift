@@ -3,12 +3,6 @@ import { fetch as expoFetch } from "expo/fetch";
 
 import type { HostAuthClient } from "./auth-client";
 
-/**
- * How this phone reaches one Host, for `createApiClient` of
- * `@nightshift/client`. It sends the session cookie that the auth client
- * keeps, because React Native has no cookie jar of its own. `expo/fetch`
- * streams a response, so event iterators (a run's live log) work too.
- */
 export function hostTransport(
 	address: string,
 	auth: HostAuthClient,

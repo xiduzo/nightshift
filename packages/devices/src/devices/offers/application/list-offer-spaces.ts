@@ -1,10 +1,5 @@
 import type { HostSpaces, Memberships, Registry } from "./ports";
 
-/**
- * A Space this computer's owner can offer its profiles to: a shared Space
- * where their role allows it, or, on a Host, the personal Space of a
- * Person whose home Host it is ("Personal of Ada").
- */
 export type OfferSpace = { id: string; name: string; personal: boolean };
 
 export type ListOfferSpacesPorts = {
@@ -14,7 +9,6 @@ export type ListOfferSpacesPorts = {
 	ownerId: string;
 };
 
-/** The Spaces this computer's owner can offer profiles to. */
 export const listOfferSpaces =
 	(ports: ListOfferSpacesPorts) => async (): Promise<OfferSpace[]> => {
 		const shared = (await ports.memberships.spacesOf(ports.ownerId))

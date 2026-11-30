@@ -16,7 +16,6 @@ afterEach(async () => {
 });
 
 describe("whose parse goes first", () => {
-	/** A PDF long enough to take longer than a one-line one. */
 	const long = () =>
 		tinyPdf(
 			Array.from({ length: 2_000 }, (_, at) => `Line ${at} of the batch.`),
@@ -39,8 +38,6 @@ describe("whose parse goes first", () => {
 		);
 		await Promise.all([...batch, read]);
 
-		// `a.pdf` was parsing: it ends first, though the read is much shorter. Two
-		// parses at once would end the read first, and memory has no bound.
 		expect(done).toEqual(["a.pdf", "asked.pdf", "b.pdf", "c.pdf", "d.pdf"]);
 	});
 

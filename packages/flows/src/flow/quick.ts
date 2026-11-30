@@ -1,14 +1,8 @@
 import type { AgentNode, HarnessName } from "../nodes";
 import { FLOW_VERSION, type Flow } from "./schema";
 
-/** The harness a quick run's agent runs on when it names neither a profile nor a harness. */
 export const QUICK_RUN_HARNESS: HarnessName = "claude-code";
 
-/**
- * A one-node flow for a quick run from a prompt. The agent is an Agent
- * Profile with optional overrides, or a harness and a model. Without a
- * profile, the harness is `QUICK_RUN_HARNESS` unless one is given.
- */
 export function singleAgentFlow(
 	input: Pick<AgentNode, "prompt" | "permissionMode"> &
 		Partial<

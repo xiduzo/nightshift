@@ -10,17 +10,8 @@ export type SendSignalPorts = {
 	walkers: Pick<Walkers, "send">;
 };
 
-/** Which run, in which Space when the caller holds one, and the Signal's name. */
 export type SendSignal = { runId: string; spaceId?: string; name: string };
 
-/**
- * Sends a run the Signal its Wait node waits for: the step ends `done`
- * and the walk goes on. The actor's role must allow `signal.send` in the
- * run's Space. A run another Device walks: the Signal travels to its
- * Walker as a Command, once the log here says the run waits for it. A run
- * this computer walks: a wake a person asks for, as a Turn of the runner
- * (a full run cap refuses it). The rule runs inside the Turn.
- */
 export const sendSignal =
 	(ports: SendSignalPorts) =>
 	async (actor: Actor, request: SendSignal): Promise<void> => {

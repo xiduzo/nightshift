@@ -21,12 +21,6 @@ import type { PairingAnswer, PairingCode } from "../../domain/pairing";
 import { createPendingPairings } from "../../domain/pending";
 import { NO_ACCESS, NO_PERMISSION } from "../../domain/words";
 
-/**
- * The in-memory adapters of the ports another slice or package fills,
- * and `inMemoryHostPorts`, which gives a use-case test every port at once.
- * Test code: production code never imports this file.
- */
-
 class CodedError extends Error {
 	readonly code: string;
 	constructor(code: string, message: string) {
@@ -35,7 +29,6 @@ class CodedError extends Error {
 	}
 }
 
-/** Pairing codes a test starts, reviews and redeems. */
 export function inMemoryPairings() {
 	const codes = new Map<
 		string,
@@ -123,7 +116,6 @@ export function inMemoryPairings() {
 	};
 }
 
-/** Device keys a test issues and revokes. */
 export function inMemoryDeviceKeys() {
 	const issued: { personId: string; deviceId: string; deviceName: string }[] =
 		[];
@@ -170,7 +162,6 @@ function paired(id: string, fields: Partial<PairedDevice> = {}): PairedDevice {
 	};
 }
 
-/** Paired Devices a test lists, joins and forgets. */
 export function inMemoryRegistry() {
 	const rows = new Map<string, PairedDevice>();
 	const seenIds: string[] = [];
@@ -250,7 +241,6 @@ export function inMemoryRegistry() {
 	};
 }
 
-/** Spaces and Host admin of a test Person. */
 export function inMemoryPersonSpaces() {
 	const spaces: {
 		id: string;
@@ -275,7 +265,6 @@ export function inMemoryPersonSpaces() {
 	};
 }
 
-/** Roles a keyed call reads. */
 export function inMemorySpaceRoles() {
 	const roles = new Map<string, Role | null>();
 	const twin = {
@@ -291,7 +280,6 @@ export function inMemorySpaceRoles() {
 	return twin satisfies SpaceRoles & { roles: Map<string, Role | null> };
 }
 
-/** The Device codes a test records. */
 export function inMemoryKeyedCallCodes() {
 	const twin = {
 		unauthorized(words: string): never {
@@ -307,7 +295,6 @@ export function inMemoryKeyedCallCodes() {
 	return twin satisfies KeyedCallCodes;
 }
 
-/** "Be a Host" and its addresses. */
 export function inMemoryHostSettings(enabled = true) {
 	const twin = {
 		enabled,
@@ -321,7 +308,6 @@ export function inMemoryHostSettings(enabled = true) {
 	return twin satisfies HostSettings & { enabled: boolean };
 }
 
-/** Disconnects a test records. */
 export function inMemoryDisconnect() {
 	const ids: string[] = [];
 	const twin = {
@@ -333,7 +319,6 @@ export function inMemoryDisconnect() {
 	return twin satisfies Disconnect & { ids: string[] };
 }
 
-/** Forgotten clones a test records. */
 export function inMemoryCloneRows() {
 	const ids: string[] = [];
 	const twin = {
@@ -345,7 +330,6 @@ export function inMemoryCloneRows() {
 	return twin satisfies CloneRows & { ids: string[] };
 }
 
-/** Every port of host, for a use-case test. */
 export function inMemoryHostPorts() {
 	return {
 		pairings: inMemoryPairings(),

@@ -1,11 +1,3 @@
-/**
- * The import rules of the rings (H1, H2, H3, H5): dependency-cruiser runs
- * the rules of `.dependency-cruiser.mjs` on the server packages, and this
- * module says which vertical each broken rule belongs to. It adds the one
- * rule that needs the capability map: what `application/` may import of a
- * mechanism.
- */
-
 import { existsSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 
@@ -23,30 +15,21 @@ import ringRules, {
 import { aliases } from "../verticals/resolve";
 
 export type RingViolation = {
-	/** The rule's name in `.dependency-cruiser.mjs`: `h1-domain`. */
 	rule: string;
-	/** `<package>/<vertical>`: the vertical whose ring the import breaks. */
 	vertical: string;
-	/** The file that imports, from the repository root. */
 	file: string;
 	message: string;
 };
 
-/** The rule that keeps the kernel of a package pure. */
 export const KERNEL_RULE = "kernel-outside-world";
 
 const MECHANISM_VALUE = "h2-mechanism-value";
 
-/** `packages/engine/src/schedules/domain/next.ts` is `engine/schedules`. */
 function verticalOf(path: string): string | undefined {
 	const match = /^packages\/([^/]+)\/src\/([^/]+)\//.exec(path);
 	return match ? `${match[1]}/${match[2]}` : undefined;
 }
 
-/**
- * One rule per package: `application/` imports only types from a mechanism
- * that is not kernel. `mechanisms` are `<package>/<vertical>`.
- */
 function mechanismRules(mechanisms: Iterable<string>): IForbiddenRuleType[] {
 	const byPackage = new Map<string, string[]>();
 	for (const mechanism of mechanisms) {
@@ -67,19 +50,10 @@ function mechanismRules(mechanisms: Iterable<string>): IForbiddenRuleType[] {
 	}));
 }
 
-/**
- * The imports under `root` (the repository root) that break a ring rule,
- * in the order of the files. A broken H5 belongs to the vertical of the
- * adapter. Every other rule belongs to the vertical of the importing file.
- * `mechanisms` are the mechanisms of the capability map, each as
- * `<package>/<vertical>`. `problems` are what keeps the rules from reading
- * a package.
- */
 export async function importViolations(
 	root: string,
 	mechanisms: Iterable<string> = [],
 ): Promise<{ violations: RingViolation[]; problems: string[] }> {
-	// dependency-cruiser names a file by its real path.
 	const base = realpathSync(root);
 	const problems: string[] = [];
 	const sources: string[] = [];
@@ -87,8 +61,6 @@ export async function importViolations(
 		const workspace = join(base, "packages", pkg);
 		if (!existsSync(join(workspace, "src"))) continue;
 		sources.push(`packages/${pkg}/src`);
-		// The rules do not read tsconfig paths: that needs the compiler API,
-		// which TypeScript 7.0 does not have.
 		if (aliases(workspace).length) {
 			problems.push(
 				`packages/${pkg}/tsconfig.json: a server package has no path aliases. The ring check does not read them. Use relative imports, or add the alias to enhancedResolveOptions in .dependency-cruiser.mjs.`,
@@ -113,7 +85,6 @@ export async function importViolations(
 		forbidden.map((rule) => [rule.name, rule.comment ?? ""]),
 	);
 	const key = (v: IViolation) => `${v.from}\0${v.to}`;
-	// An import that breaks H3 breaks H1 or H2 as well. H3 says more.
 	const outside = new Set(
 		summary.violations
 			.filter((v) => v.rule.name === "h3-outside-world")

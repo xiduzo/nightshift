@@ -2,42 +2,24 @@ import { afterEach, describe, expect, test } from "bun:test";
 import type { LoggedEvent } from "../../../../log";
 import type { WalkHandover } from "../../application/ports";
 
-/** One adapter of `WalkHandover` to test, on one computer. */
 export type WalkHandoverUnderTest = {
 	handover: WalkHandover;
-	/** This computer's id as the Walker of its runs. */
 	here: string;
-	/**
-	 * Puts in a run this computer walks, with walk state: a Checkpoint, and
-	 * one step whose transcript holds entries of these seqs.
-	 */
 	add(
 		runId: string,
 		seqs: readonly number[],
 	): Promise<{ id: string; spaceId: string }>;
-	/** The walk state this computer has of the run. Each side compares it only with itself. */
 	walkState(runId: string): Promise<unknown>;
-	/** This computer loses the run's walk state: as a computer the run moves to, which never had it. */
 	wipe(runId: string): Promise<void>;
-	/** The next keep cannot reach the Host that keeps the Space. */
 	failNextKeep(): void;
-	/** Logs a `WalkerMoved` of the run that `from` wrote, and gives it as logged. */
 	logMove(runId: string, from: string, to: string): Promise<LoggedEvent>;
-	/** This computer logs `WalkerArrived` to the run. */
 	logArrival(runId: string, from: string): Promise<void>;
-	/** The Walker the run's row names. */
 	walkerOf(runId: string): Promise<string>;
 	close(): Promise<void>;
 };
 
-/** The Device a run moves to and from in the suite. */
 const FAR = "device-far";
 
-/**
- * What every adapter of `WalkHandover` does.
- * `walk-handover.contract.test.ts` runs it on the in-memory adapter and on
- * the one over the archive, the walk files and the run log.
- */
 export function walkHandoverContract(
 	name: string,
 	make: () => Promise<WalkHandoverUnderTest>,

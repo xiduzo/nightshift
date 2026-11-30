@@ -14,10 +14,6 @@ import {
 } from "./domain/vector-states";
 import { type KnowledgeSearch, type SearchDeps, wireSearch } from "./wire";
 
-/**
- * The search as the tests of a folder on disk build it: `wireSearch` over
- * the knowledge folders of `dataDir`.
- */
 export function createKnowledgeSearch(
 	dataDir: string,
 	options: Omit<SearchDeps, "dataDir" | "folders"> = {},
@@ -29,7 +25,6 @@ export function createKnowledgeSearch(
 	});
 }
 
-/** The evaluation of `search`, at the time `now` gives. */
 export function evaluateKnowledge(
 	search: Pick<KnowledgeSearch, "search" | "meaning">,
 	projectId: string,
@@ -44,7 +39,6 @@ export function evaluateKnowledge(
 	})({ projectId, questions });
 }
 
-/** The sections of a file, as the search cuts them. */
 export function splitSections(
 	path: string,
 	content: string | readonly SectionPage[],
@@ -52,10 +46,6 @@ export function splitSections(
 	return langchainSectionSplitter().split(path, content);
 }
 
-/**
- * The vector preparation over a search index, bound as `wireSearch` binds
- * it: `request` is `prepareVectors`, and the states move on `clock`.
- */
 export function createVectorPreparation(options: {
 	store: SearchStore;
 	model: () => KnowledgeMeaning | null;

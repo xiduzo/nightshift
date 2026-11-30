@@ -21,10 +21,8 @@ import {
 
 const flowRef = z.object({ projectId: z.string(), name: flowNameSchema });
 
-/** The largest flow file an import takes: 5 MB. */
 const MAX_FLOW_JSON = 5_000_000;
 
-/** A flow procedure: the engine checks the role; this maps RoleRefusal and SpaceNotFound. */
 const flowRoleProcedure = protectedProcedure.use(async ({ next }) => {
 	try {
 		return await next();
@@ -40,7 +38,6 @@ const flowRoleProcedure = protectedProcedure.use(async ({ next }) => {
 	}
 });
 
-/** A flow procedure of the owner of this computer, whose role the engine checks too. */
 const ownerRoleProcedure = flowRoleProcedure.use(ownerOnly);
 
 export const flows = {
@@ -59,10 +56,6 @@ export const flows = {
 		.handler(({ context, input }) =>
 			context.space.flows.get(input.projectId, input.name),
 		),
-	/**
-	 * Every flow of a project by name, in one read: what the editor
-	 * checks Subflow nodes against.
-	 */
 	map: protectedProcedure
 		.route({
 			summary:
@@ -71,7 +64,6 @@ export const flows = {
 		.output(output(z.record(z.string(), flowSchema.nullable())))
 		.input(z.object({ projectId: z.string() }))
 		.handler(({ context, input }) => context.space.flows.map(input.projectId)),
-	/** Saves drafts with errors too, as a new revision. Returns the issues. */
 	save: flowRoleProcedure
 		.route({
 			summary:
@@ -82,7 +74,6 @@ export const flows = {
 		.handler(({ context, input }) =>
 			context.space.flows.save(input.projectId, input.name, input.flow),
 		),
-	/** The values the flow's kept variables carry from one run to the next. */
 	kept: protectedProcedure
 		.route({
 			summary:
@@ -103,7 +94,6 @@ export const flows = {
 		.handler(({ context, input }) =>
 			context.space.resetKeptValue(input.projectId, input.name, input.variable),
 		),
-	/** What the flow's Since last run nodes remember from one run to the next. */
 	memory: protectedProcedure
 		.route({
 			summary:
@@ -134,7 +124,6 @@ export const flows = {
 				input.scope,
 			),
 		),
-	/** What a person must know about the flows, oldest first. */
 	notices: protectedProcedure
 		.route({
 			summary: "Lists the notices of a project's flows.",
@@ -179,7 +168,6 @@ export const flows = {
 		.input(
 			flowRef.extend({
 				revisionId: z.string(),
-				/** The revision to compare with. Left out: the flow as it is now. */
 				against: z.string().optional(),
 			}),
 		)
@@ -222,9 +210,7 @@ export const flows = {
 		.output(output(savedFlowSchema))
 		.input(
 			flowRef.extend({
-				/** The contents of the file. */
 				json: z.string().max(MAX_FLOW_JSON),
-				/** Your profiles in place of the agents the flow names. */
 				agents: agentChoicesSchema.optional(),
 			}),
 		)
@@ -242,7 +228,6 @@ export const flows = {
 		.input(
 			flowRef.extend({
 				toProjectId: z.string(),
-				/** The name of the copy. A name that project has is refused. */
 				as: flowNameSchema,
 			}),
 		)

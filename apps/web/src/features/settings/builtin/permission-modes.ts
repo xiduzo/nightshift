@@ -1,11 +1,5 @@
 import type { PermissionMode } from "@/shared/api";
 
-/**
- * The permission modes as the settings page offers them for the default
- * agent: a short label and what each one means for a run without you. The Agents page
- * and the flow editor use the one-line labels of `PERMISSION_MODES` in
- * the agents vertical.
- */
 export const PERMISSION_MODES: {
 	value: PermissionMode;
 	label: string;

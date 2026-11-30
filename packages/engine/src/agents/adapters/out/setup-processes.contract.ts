@@ -15,19 +15,15 @@ const SETUP: SetupFacts = {
 	program: "claude",
 };
 
-/** The contract of SetupProcesses: an install and a sign-in start and stop. */
 export function setupProcessesContract(
 	name: string,
 	make: () => {
 		processes: SetupProcesses;
-		/** The installer's command and the CLI: each runs until `finish`. */
 		command: string;
 		program: string;
 		home: string;
 		env: Record<string, string>;
-		/** The program that started last prints this. */
 		print: (text: string) => void | Promise<void>;
-		/** The program that started last exits with this code. */
 		finish: (code: number) => void | Promise<void>;
 	},
 ) {

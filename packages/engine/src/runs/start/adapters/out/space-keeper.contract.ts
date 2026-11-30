@@ -1,19 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { SpaceKeeper } from "../../application/ports";
 
-/** One adapter of `SpaceKeeper` to test. `space-own` is kept here, `space-host` by the Host `host-h`. */
 export type SpaceKeeperUnderTest = {
 	keeper: SpaceKeeper;
-	/** Whether this computer has a Link to the Host of `space-host` now. */
 	link(up: boolean): void;
 	close(): Promise<void>;
 };
 
-/**
- * What every adapter of `SpaceKeeper` does.
- * `space-keeper.contract.test.ts` runs it on the in-memory adapter and on
- * the one over the Device directory and the Links.
- */
 export function spaceKeeperContract(
 	name: string,
 	make: () => Promise<SpaceKeeperUnderTest>,

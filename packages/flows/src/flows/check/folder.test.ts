@@ -4,7 +4,6 @@ import { folderNeeds, runsGitHere } from "./folder";
 
 const at = { x: 0, y: 0 };
 
-/** A flow of these nodes, with no edges: the order of the nodes is all that counts here. */
 function flowOf(nodes: Record<string, unknown>[]): Flow {
 	return flowSchema.parse({
 		version: FLOW_VERSION,

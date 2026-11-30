@@ -15,7 +15,6 @@ const read = { now: NOW, timeZone: "UTC" };
 const aRun = (fields: Partial<RunSummary> = {}) =>
 	runSummaryOf({ createdAt: NOW - HOUR, ...fields });
 
-/** One Space's runs and projects, with the flows `night` and `fix` in each project. */
 function aSpace(
 	ports: ReturnType<typeof inMemoryDashboardPorts>,
 	spaceId: string,

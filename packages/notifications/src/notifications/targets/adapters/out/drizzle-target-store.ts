@@ -5,11 +5,6 @@ import { and, eq, inArray, ne } from "drizzle-orm";
 import type { TargetStore } from "../../application/ports";
 import { type PushTarget, pushKindSchema } from "../../domain/push-targets";
 
-/**
- * `TargetStore` over drizzle: one row per push target in `push_target`,
- * one per endpoint of a Person. The keys are JSON text. `wireTargets`
- * builds it.
- */
 export function drizzleTargetStore(db: Database): TargetStore {
 	function toTarget(row: typeof pushTarget.$inferSelect): PushTarget {
 		return {

@@ -4,9 +4,6 @@ import { fakeMeaning } from "../../search/adapters/out/in-memory-neighbours";
 import { inMemoryLearningsPorts } from "../adapters/out/in-memory-neighbours";
 import { listWaitingLearnings } from "./list-waiting-learnings";
 
-/** The use case listWaitingLearnings, on in-memory adapters. Twins of "waiting and count" in `learnings.test.ts`. */
-
-/** A model that compares notes: "One." is like no other. It keeps what it embeds in `compared`. */
 const comparing = (compared: string[]) =>
 	fakeMeaning({
 		closeNotesAt: 0.9,
@@ -19,7 +16,6 @@ const comparing = (compared: string[]) =>
 		},
 	});
 
-/** A project p1 in Space s1, with these files listed: each one's text, where it is, and when it changed. */
 async function setup(
 	files: Record<string, { text: string; at: number; only?: "host" }>,
 ) {
@@ -49,7 +45,6 @@ describe("listWaitingLearnings", () => {
 		expect(learning?.changes).toEqual([
 			{ kind: "replaces", id: vpn, note: "The import needs the VPN." },
 			null,
-			// The kept note is gone: a Keep of this note is refused.
 			{ kind: "retires", id: gone, note: null },
 		]);
 	});
@@ -158,7 +153,6 @@ describe("listWaitingLearnings", () => {
 		const compared: string[] = [];
 		ports.search.meaning.set(comparing(compared));
 		const read = () => listWaitingLearnings(ports)({ projectId: "p1" });
-		// No note has a vector yet: none is close, and the screens hear when they have.
 		expect((await read())[0]?.nearTo).toBeUndefined();
 		while (ports.notifications.told.length === 0) await Promise.resolve();
 		expect(compared).toEqual(["One.", "Two.", "Kept."]);

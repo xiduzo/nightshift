@@ -1,7 +1,6 @@
 import { effortSchema } from "@nightshift/flows";
 import type { Effort, PermissionMode } from "@/shared/api";
 
-/** The permission modes an Agent node or a profile can run in, most useful for runs without you first. */
 export const PERMISSION_MODES: { value: PermissionMode; label: string }[] = [
 	{
 		value: "auto",
@@ -13,7 +12,6 @@ export const PERMISSION_MODES: { value: PermissionMode; label: string }[] = [
 	{ value: "bypassPermissions", label: "Bypass permissions" },
 ];
 
-/** The efforts an Agent node or a profile can ask for, least first. */
 export const EFFORTS: readonly Effort[] = effortSchema.options;
 
 export function permissionLabel(mode: PermissionMode): string {

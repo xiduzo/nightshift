@@ -39,7 +39,6 @@ const draft: Flow = flowSchema.parse({
 	edges: [],
 });
 
-/** The draft with a test step after `build`. */
 const withTests: Flow = flowSchema.parse({
 	...draft,
 	nodes: [
@@ -54,7 +53,6 @@ const withTests: Flow = flowSchema.parse({
 	edges: [{ id: "e1", from: "build", outcome: "pass", to: "test" }],
 });
 
-/** A flow that names a profile this computer does not have. */
 const broken = {
 	...withTests,
 	nodes: [
@@ -224,7 +222,6 @@ describe("authoringTools", () => {
 			)
 				.split("\n")
 				.filter((line) => line.startsWith("- "));
-		// While the place loads, nothing it holds is checked.
 		expect(await lines({})).toEqual([]);
 		expect(
 			await lines({

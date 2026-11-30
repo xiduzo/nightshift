@@ -5,15 +5,8 @@ import { output } from "../output";
 import { ownerProcedure } from "../procedures";
 import { profileListSchema, profileViewSchema } from "./schemas";
 
-/** The profile an edit changes; a new profile has none. */
 const edited = { id: z.string().min(1).optional() };
 
-/**
- * Profiles: an Agent Profile (a harness, a model and its tools) for Agent
- * nodes, or a Model Profile (a decider and its model) for Decisions and
- * Values decided by a model. Each has an id that never changes, which
- * flows use with this computer's id, and a name a rename changes.
- */
 export const profiles = {
 	list: ownerProcedure
 		.route({
@@ -42,13 +35,11 @@ export const profiles = {
 				context.actor,
 				id !== undefined ? { profile, id } : { profile },
 			);
-			// The Spaces it is offered to show its new name.
 			if (id !== undefined) {
 				await context.offers.renamed(saved.id, context.session.user.id);
 			}
 			return saved;
 		}),
-	/** Flows that name it refuse to start until they name another profile. */
 	remove: ownerProcedure
 		.route({
 			summary:

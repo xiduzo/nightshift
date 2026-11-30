@@ -73,7 +73,6 @@ test("a stem joins the route's first segment close to the node", () => {
 		{ x: 24, y: 20 },
 		{ x: 24, y: 0 },
 	]);
-	// A first bend closer than that: join at the bend.
 	expect(
 		stemPoints({ x: 0, y: 20 }, [
 			{ x: 0, y: 0 },

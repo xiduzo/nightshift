@@ -1,9 +1,3 @@
-/**
- * "Start from" on a Value made by a rule: a preset (Filter, Pick fields,
- * Sort, Limit, Remove duplicates) writes the expression and the output
- * schema for a list of an earlier node. `@nightshift/flows` builds them
- * (`valuePreset`); this is the form.
- */
 import {
 	FILTER_COMPARES,
 	type FilterCompare,
@@ -53,7 +47,6 @@ import { ChevronDownIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useProjectFlowMap } from "../../project";
 
-/** The form's values for every preset: one form, so a switch keeps them. */
 type FormValues = {
 	source: string;
 	field: string;
@@ -74,7 +67,6 @@ const START: FormValues = {
 	count: 10,
 };
 
-/** The preset input of the form, or null while it misses something. */
 function inputOf(
 	preset: ValuePresetName,
 	values: FormValues,
@@ -162,13 +154,6 @@ export function ValuePresetMenu({
 	);
 }
 
-/**
- * The form of one preset: the list, the fields, and Use. The inspector
- * fills the Value it is on, in a Dialog. The node grid adds a new Value
- * with what it makes, in one change. `nodeId` is the Value, whose own
- * lists it leaves out. `from` is a node whose lists come first. With
- * `onBack`, the form goes back instead of closing what holds it.
- */
 export function PresetForm({
 	preset,
 	flow,
@@ -181,7 +166,6 @@ export function PresetForm({
 	preset: ValuePresetName;
 	flow: Flow;
 	nodeId?: string;
-	/** The Value has an expression: Use replaces it, and the form says so. */
 	replaces: boolean;
 	from?: string;
 	onUse: (made: ValuePresetResult) => void;
@@ -195,7 +179,6 @@ export function PresetForm({
 		const mine = (source: PresetSource) => source.ref.startsWith(`${from}.`);
 		return [...all.filter(mine), ...all.filter((source) => !mine(source))];
 	}, [flow, flows, nodeId, from]);
-	// Filter and Sort start on the first field of an item; Remove duplicates on the whole item.
 	const firstField = (ref: string) => {
 		if (preset === "unique") return "";
 		const item = sources.find((candidate) => candidate.ref === ref)?.item;
@@ -428,10 +411,6 @@ export function PresetForm({
 	);
 }
 
-/**
- * One field of an item: a select of the fields the item's shape names,
- * else a text input. "" is the item itself.
- */
 function ItemField({
 	id,
 	label,

@@ -6,12 +6,6 @@ import type {
 	NewProjectEntry,
 } from "../../domain/project";
 
-/**
- * `SpaceProjects` in memory: each Space document's Project entries, Clones
- * and Device names, and the Spaces a Host keeps (their documents never
- * change here). Every write is one change: `changes` counts them. Test code.
- */
-
 export type MemoryProjectEntry = NewProjectEntry & {
 	createdAt: number;
 	removedAt: number | null;
@@ -19,17 +13,13 @@ export type MemoryProjectEntry = NewProjectEntry & {
 
 export type MemorySpaceDocument = {
 	projects: Map<string, MemoryProjectEntry>;
-	/** The Clones, oldest first. */
 	clones: { projectId: string; deviceId: string }[];
-	/** The Device names. */
 	devices: Map<string, string>;
 };
 
 export type SpaceProjectRecords = {
 	documents: Map<string, MemorySpaceDocument>;
-	/** The Spaces another Replica keeps. */
 	hostedElsewhere: Set<string>;
-	/** One line per change of a document: `<spaceId>`. */
 	changes: string[];
 };
 
@@ -39,7 +29,6 @@ export function spaceProjectRecords(): SpaceProjectRecords {
 
 export function inMemorySpaceProjects(
 	records: SpaceProjectRecords = spaceProjectRecords(),
-	/** The projection of an entry into its row, as the real documents have it. */
 	projected: (
 		spaceId: string,
 		projectId: string,
@@ -80,7 +69,6 @@ export function inMemorySpaceProjects(
 	const twin = {
 		records,
 		documentOf,
-		/** A Space another Replica keeps. */
 		hostElsewhere(spaceId: string) {
 			records.hostedElsewhere.add(spaceId);
 		},

@@ -1,6 +1,5 @@
 import { Embeddings } from "@langchain/core/embeddings";
 
-/** Each word of a group adds to its own dimension: words of one group mean the same. */
 const GROUPS = [
 	["car", "automobile", "vehicle"],
 	["deploy", "release", "ship"],
@@ -8,7 +7,6 @@ const GROUPS = [
 	["money", "cost", "price"],
 ];
 
-/** Deterministic embeddings that know a few synonyms, and count what they embed. */
 export class SynonymEmbeddings extends Embeddings {
 	embedded = 0;
 	constructor() {

@@ -16,41 +16,6 @@ import {
 	same,
 } from "../../domain/flow-json";
 
-/**
- * The Yjs encoding of the flow document: the flows and the schedules of
- * one Project as Night Shift data (ADR 2), in two Yjs documents that the
- * Replica keeps in its `ydoc` table.
- *
- * `flows:<projectId>` holds the current state:
- * - `flows`: flow id → Y.Map `{ name, createdAt, version, hasSections,
- *   scalars, nodes, edges, sections, nodeOrder, edgeOrder, sectionOrder }`.
- *   `scalars` holds every other top-level field of the flow as JSON.
- *   `nodes`, `edges` and `sections` are keyed by id, so two edits of
- *   different nodes merge and two edits of one node keep one of them. The
- *   order arrays keep the order of the flow's lists.
- * - `schedules`: schedule id → its JSON, and `scheduleOrder`.
- * - `notices`: what a person must know about the flows.
- * - `meta`: the Project's id, the merge markers, and `schedulesVersion`:
- *   the format of the schedules (`SCHEDULES_VERSION`), 1 when it is unset.
- *
- * `flows-history:<projectId>` holds the revisions: one root array per flow
- * id, oldest first. A root array, not a map entry, so two Replicas that
- * add the first revision of a flow at the same time keep both.
- *
- * A flow is keyed by its id, and its name is a field. Two flows with one
- * name (two Devices that created it offline) both stay: the older keeps
- * the name, the newer reads with a suffix (`suffixedName`) until a save
- * writes that name. A newer one with the same content too (two Devices
- * that made the same flow) does not read at all, and a save of
- * the older removes it.
- *
- * The files `yjs-*.ts` of this folder are the only ones that know the Yjs
- * encoding. Outside them a flow document is the pair of documents a Link
- * syncs (`FlowDocument`, in `documents/`), and the engine reads and
- * changes the flows through the `FlowStore` port (`yjs-flow-store.ts`).
- */
-
-/** The flow document with the parts of `current` that hold the flows: only the Yjs adapter's. */
 export type FlowMaps = FlowDocument & {
 	readonly flows: Y.Map<unknown>;
 	readonly schedules: Y.Map<unknown>;
@@ -59,7 +24,6 @@ export type FlowMaps = FlowDocument & {
 	readonly meta: Y.Map<unknown>;
 };
 
-/** The parts of the flow document. A Y.Doc gives the same shared type for a name each time. */
 export function mapsOf(document: FlowDocument): FlowMaps {
 	const { doc } = document.current;
 	return {
@@ -72,7 +36,6 @@ export function mapsOf(document: FlowDocument): FlowMaps {
 	};
 }
 
-/** The top-level fields of a flow that are not scalars, and the order the others read in. */
 const STRUCTURE = new Set(["version", "nodes", "edges", "sections"]);
 const SCALAR_ORDER = [
 	"description",
@@ -84,32 +47,19 @@ const SCALAR_ORDER = [
 	"start",
 ];
 
-/** A flow of the document as a read sees it. */
 export type FlowEntry = {
 	flowId: string;
-	/** Its name for this read: the stored one, or with a suffix on a clash. */
 	name: string;
 	stored: string;
 	createdAt: number;
-	/**
-	 * An `older` flow is listed with its JSON, and nothing changes it. A
-	 * `newer` one is not listed either.
-	 */
 	format: FlowFormat;
 	map: Y.Map<unknown>;
 };
 
-/** Every flow of the document that has a valid name, each with a name of its own. */
 export function flowEntries(document: FlowDocument): FlowEntry[] {
 	return scanFlows(document).entries;
 }
 
-/**
- * The flows of the document, and the copies it leaves out: a flow with
- * the name and the content of an older one, as two Devices that make
- * the same flow before they sync leave it. The older reads, the
- * copy does not (`copies`: by the flow id of the one that reads).
- */
 export function scanFlows(document: FlowDocument): {
 	entries: FlowEntry[];
 	copies: Map<string, string[]>;
@@ -185,11 +135,6 @@ function readable(map: Y.Map<unknown>): boolean {
 	);
 }
 
-/**
- * Every flow of the document by name, as it is stored, with its Flow
- * revision when the flow is the last one saved. Not one that a newer Night
- * Shift saved.
- */
 export function flowSources(document: FlowDocument): FlowSources {
 	const sources: FlowSources = {};
 	for (const entry of flowEntries(document).sort((a, b) =>
@@ -198,7 +143,6 @@ export function flowSources(document: FlowDocument): FlowSources {
 		if (entry.format === "newer") continue;
 		const json = flowJson(entry.map);
 		const last = flowRevisions(document, entry.flowId).at(-1);
-		// A merge that no revision records yet is no revision.
 		sources[entry.name] =
 			last !== undefined && same(last.flow, json)
 				? { json, revision: last.id }
@@ -207,7 +151,6 @@ export function flowSources(document: FlowDocument): FlowSources {
 	return sources;
 }
 
-/** The flow a Y.Map holds, as JSON. */
 export function flowJson(map: Y.Map<unknown>): Record<string, unknown> {
 	const scalars = map.get("scalars") as Y.Map<unknown>;
 	const json: Record<string, unknown> = { version: map.get("version") };
@@ -244,7 +187,6 @@ function orderedItems(
 	return items;
 }
 
-/** The newest revision of a flow that this Night Shift lists, or none. Older ones stay for the history. */
 export function lastRevision(
 	document: FlowDocument,
 	flowId: string,
@@ -257,7 +199,6 @@ export function lastRevision(
 	return undefined;
 }
 
-/** The revisions of a flow that this Night Shift lists, oldest first. One from a newer Night Shift is left out. */
 export function flowRevisions(
 	document: FlowDocument,
 	flowId: string,
@@ -270,7 +211,6 @@ export function flowRevisions(
 	return revisions;
 }
 
-/** The id of the flow of that name, or null. */
 export function flowIdOf(document: FlowDocument, name: string): string | null {
 	return (
 		flowEntries(document).find((entry) => entry.name === name)?.flowId ?? null
@@ -296,10 +236,6 @@ export function newFlowMap(
 	return map;
 }
 
-/**
- * Writes the flow into its Y.Map: only the fields, nodes, edges and
- * Sections that differ. The map is of the current format already.
- */
 export function applyFlow(map: Y.Map<unknown>, flow: Flow): void {
 	const scalars = map.get("scalars") as Y.Map<unknown>;
 	const wanted = new Map(
@@ -343,7 +279,6 @@ function applyItems(
 	);
 }
 
-/** Each item by its id. A repeated id (a draft) gets `#2`, `#3`, … so no item is lost. */
 export function keyedById<T extends { id: string }>(
 	items: readonly T[],
 ): [string, T][] {
@@ -355,11 +290,6 @@ export function keyedById<T extends { id: string }>(
 	});
 }
 
-/**
- * Brings an order array to `wanted` with few edits: it deletes the keys
- * that went and inserts the new ones in place. Only a changed order of the
- * keys that stay writes the whole array again.
- */
 export function applyOrder(
 	order: Y.Array<string>,
 	wanted: readonly string[],
@@ -394,7 +324,6 @@ export function applyOrder(
 	}
 }
 
-/** The keys of `store` in `order`, then the others by key. */
 export function orderedKeys(
 	store: Y.Map<unknown>,
 	order: Y.Array<string>,
@@ -412,12 +341,10 @@ export function orderedKeys(
 	return keys;
 }
 
-/** As JSON: without `undefined` fields, and shared with nothing. */
 export function plain<T>(value: T): T {
 	return JSON.parse(JSON.stringify(value)) as T;
 }
 
-/** A copy of a value of a Yjs document, its shared types new ones, for another document. */
 export function copyOf(value: unknown): unknown {
 	if (value instanceof Y.Map) {
 		const map = new Y.Map<unknown>();

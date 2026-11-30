@@ -25,10 +25,8 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-/** `${NAME}`: a reference to an environment variable. */
 const ref = (name: string) => `\${${name}}`;
 
-/** A fake harness that answers to `name`. */
 function named(name: HarnessName): FakeHarness {
 	return { ...fakeHarness(), name, ...harnessFacts(name) };
 }
@@ -117,7 +115,6 @@ describe("harnesses", () => {
 		expect(codex.calls.map((c) => [c.prompt, c.model])).toEqual([
 			["Work as reviewer.", "gpt-5-codex"],
 		]);
-		// No connections on the node: the harness gets no MCP servers.
 		expect(codex.calls[0]?.mcpServers).toBeUndefined();
 	});
 
@@ -153,7 +150,6 @@ describe("harnesses", () => {
 			),
 		});
 		expect(await waitForEnd(engine, run.id)).toBe("finished");
-		// Each fake numbers its own sessions: the builder's is Claude Code's first.
 		expect((await engine.getRun(run.id)).takeOverCommand).toBe(
 			`cd ${run.worktreePath} && claude --resume fake-session-1`,
 		);
@@ -212,7 +208,6 @@ describe("custom agents", () => {
 		expect(goose.calls.map((c) => [c.prompt, c.model])).toEqual([
 			["Work as worker.", "default"],
 		]);
-		// A custom agent has no take-over command.
 		expect((await engine.getRun(run.id)).takeOverCommand).toBeNull();
 	});
 

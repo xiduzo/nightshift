@@ -21,40 +21,17 @@ import {
 } from "./host-links";
 import type { JoinProgress } from "./types";
 
-/**
- * `nightshift join <host-url>`: pairs this computer with a Host by device
- * authorization. It asks the Host for a code, yields it (with the
- * fingerprint of a self-signed certificate, to compare), polls until the
- * Host's Person approves, then keeps the key (`keys`) and the link
- * (`links`), and starts the link (`started`). Callable from code: the
- * daemon serves it as `devices.join`, the CLI and later the desktop app
- * call that.
- */
 export type JoinDeps = {
 	self: { id: string; name: string; platform: string };
 	links: Pick<HostLinks, "home" | "save">;
 	keys: DeviceKeyStore;
-	/** The pairing is done: start the link. */
 	started(link: HostLink, key: string): void | Promise<void>;
-	/**
-	 * How this install tells a home Host which computer it is on, and takes
-	 * over the Device the Host knows that computer as (ADR 20). Left out: it
-	 * says nothing, and it stays the Device it is.
-	 */
 	identity?: {
-		/** This computer's fingerprint. Null: it has none. */
 		machine: string | null;
-		/** The key store of that Device: the keychain keeps keys per Device. */
 		keysOf(deviceId: string): Promise<DeviceKeyStore>;
-		/**
-		 * This install becomes that Device from its next start, and counts
-		 * its events on from `walkerSeq`, the last the Host has of it.
-		 */
 		adopt(deviceId: string, walkerSeq: number): Promise<void>;
 	};
-	/** A development install that stays off every Host but this computer's (ADR 20). */
 	localOnly?: boolean;
-	/** Waits between polls. Default: a timer that the signal ends. */
 	sleep?(ms: number, signal?: AbortSignal): Promise<void>;
 };
 
@@ -75,7 +52,6 @@ export async function* joinHost(
 	}
 
 	const certificate = await hostCertificate(address);
-	// A certificate this computer trusts already needs no pin.
 	const pinned = certificate && !certificate.trusted ? certificate : null;
 	const host = hostClient(address, { certificate: pinned?.pem ?? null });
 
@@ -86,7 +62,6 @@ export async function* joinHost(
 				name: deps.self.name,
 				platform: deps.self.platform,
 				home: input.role === "home",
-				// A guest Host is another Person's: it never hears of this computer.
 				...(input.role === "home" && deps.identity?.machine
 					? { machine: deps.identity.machine }
 					: {}),
@@ -137,12 +112,9 @@ export async function* joinHost(
 					"The code expired. Run the pairing again.",
 				);
 			case "joined": {
-				// A guest Host never hears which computer this is: it has no other
-				// Device to give back.
 				if (input.role === "guest" && answer.deviceId !== deps.self.id) {
 					throw new Refusal("unavailable", ODD_HOST_ANSWER);
 				}
-				// Another Device than this install: its key goes under that Device.
 				const adopted =
 					deps.identity && answer.deviceId !== deps.self.id
 						? answer.deviceId
@@ -164,12 +136,9 @@ export async function* joinHost(
 					personId: answer.personId,
 					keyStore: keys.kind,
 				});
-				// Last: a failure before it leaves this install what it was.
 				if (adopted !== null) {
 					await deps.identity?.adopt(adopted, answer.walkerSeq);
-				}
-				// This process keeps the old id, so that link waits for the next start.
-				else await deps.started(link, answer.key);
+				} else await deps.started(link, answer.key);
 				yield {
 					kind: "joined",
 					hostId: link.hostId,
@@ -184,10 +153,6 @@ export async function* joinHost(
 	}
 }
 
-/**
- * The Host's origin. Join addresses are `https://` only; a loopback
- * `http://` one is allowed for tests and local development.
- */
 export function hostOrigin(url: string): string {
 	const trimmed = url.trim();
 	const withScheme = /^[a-z]+:\/\//i.test(trimmed)
@@ -202,11 +167,6 @@ export function hostOrigin(url: string): string {
 	return new URL(withScheme).origin;
 }
 
-/**
- * A page of the Host, as this computer can open it. A Host names its pages
- * by the address of its own UI. On the desktop app that is `localhost`:
- * from another computer it is this computer's own Night Shift, so no page.
- */
 export function hostPage(page: string, address: string): string | null {
 	let url: URL;
 	try {
@@ -220,11 +180,6 @@ export function hostPage(page: string, address: string): string | null {
 	return url.toString();
 }
 
-/**
- * A certificate this computer cannot check: neither from an authority it
- * trusts, nor one the Host signed itself (which it pins). A proxy with its
- * own private authority (Caddy's `tls internal`) is that case.
- */
 function certificateError(error: unknown): Error | null {
 	const codes = [error, (error as { cause?: unknown } | null)?.cause].map(
 		(e) => (e as { code?: unknown } | null)?.code,

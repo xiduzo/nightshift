@@ -8,7 +8,6 @@ import type {
 } from "../../application/ports";
 import { personalBound } from "../../domain/kept-secret";
 
-/** The Personal secrets this computer keeps, in `personal_secret`, each value sealed by `cipher`. */
 export function drizzlePersonalSecretStore(deps: {
 	db: Database;
 	cipher: SecretsCipher;

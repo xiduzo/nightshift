@@ -1,12 +1,5 @@
 import type { OutcomeColor } from "@nightshift/flows";
 
-/**
- * The flow colors as values, for native views that take a color, not a
- * class (the SwiftUI and Compose rows). The same tokens as
- * `--color-outcome-<color>` in `packages/ui-native/src/styles/global.css`:
- * a 700 or 800 shade on light, a 300 or 400 shade on dark.
- * `contrast.test.ts` checks that they match the CSS.
- */
 export const OUTCOME_HEX: Record<
 	"light" | "dark",
 	Record<OutcomeColor, string>

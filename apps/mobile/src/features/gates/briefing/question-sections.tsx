@@ -9,12 +9,6 @@ import {
 import { MarkdownRow } from "./brief-sections";
 import { questionSections } from "./gate-view";
 
-/**
- * What a Gate shows below its headline: the rest of the question, short
- * labelled values as rows with their value ("At a glance"), and longer
- * text and code each under its label. Text reads as Markdown. Code
- * scrolls sideways.
- */
 export function QuestionSections({
 	context,
 }: {

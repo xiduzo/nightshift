@@ -1,5 +1,3 @@
-/** The flow schema: the node types put together, with the flow's inputs, outputs, variables, Sections, edges and run policy. */
-
 export {
 	DEFAULT_POLICY,
 	FLOW_VERSION,

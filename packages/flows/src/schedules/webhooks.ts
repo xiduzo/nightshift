@@ -11,33 +11,17 @@ import {
 } from "../template";
 import type { Schedule } from "./schedules";
 
-/**
- * Webhook schedules: what a webhook is to a schedule once it arrived and
- * its secret checked out. The event (`{ body, headers }`), whether the
- * schedule's `when` holds for it, the flow's inputs it renders, and the key
- * of the signal it sends. Browser-safe: the signature check lives with the
- * daemon that receives the webhook.
- */
-
-/** Where a webhook schedule listens, on the address of the computer that takes it. */
 export const WEBHOOK_PATH = "/hooks";
 
-/** The path of a schedule's webhook: `/hooks/<project id>/<schedule id>`. */
 export function webhookPath(projectId: string, scheduleId: string): string {
 	return `${WEBHOOK_PATH}/${encodeURIComponent(projectId)}/${encodeURIComponent(scheduleId)}`;
 }
 
-/**
- * A webhook as a schedule reads it: the body (JSON when it is JSON, else
- * the text) and the headers, by lower-case name, without the ones that
- * carry a secret.
- */
 export type WebhookEvent = {
 	body: JsonValue;
 	headers: Record<string, string>;
 };
 
-/** Headers that carry a secret or a session: never part of the event. */
 const SECRET_HEADERS = new Set([
 	"authorization",
 	"proxy-authorization",
@@ -47,18 +31,12 @@ const SECRET_HEADERS = new Set([
 	"x-gitlab-token",
 ]);
 
-/** The name of the secret a webhook names as `${NAME}`, or null. */
 export function webhookSecretName(secret: string): string | null {
 	return (
 		/^\$\{([A-Za-z_][A-Za-z0-9_]{0,127})\}$/.exec(secret.trim())?.[1] ?? null
 	);
 }
 
-/**
- * The event of a webhook: its headers without the secret ones, and its
- * body. A JSON body, or GitHub's form body (`payload=<json>`), is parsed;
- * any other body stays text. An empty body is null.
- */
 export function webhookEvent(
 	headers: Iterable<[string, string]>,
 	body: string,
@@ -90,7 +68,6 @@ function parsedJson(text: string): JsonValue | undefined {
 	}
 }
 
-/** What a JSONata expression over the event gave, or why it failed. */
 type Evaluated = { value: JsonValue | undefined } | { error: string };
 
 async function evaluate(
@@ -105,10 +82,6 @@ async function evaluate(
 	}
 }
 
-/**
- * Whether a webhook schedule takes the event: its `when` holds (as JSONata
- * reads true), or it has none. `error` says why the rule failed.
- */
 export async function webhookHolds(
 	schedule: Pick<Schedule, "webhook">,
 	event: WebhookEvent,
@@ -120,7 +93,6 @@ export async function webhookHolds(
 	return { holds: isTruthy(result.value) };
 }
 
-/** A value as the text a key compares: "" when missing, JSON for objects. */
 export function keyText(value: JsonValue | undefined): string {
 	if (value === undefined || value === null) return "";
 	if (typeof value === "string") return value;
@@ -128,11 +100,6 @@ export function keyText(value: JsonValue | undefined): string {
 	return String(value);
 }
 
-/**
- * The key of the signal a webhook schedule sends, as text: its `key`
- * evaluated over the event, or null when it has none. `error` says why the
- * expression failed.
- */
 export async function webhookSignalKey(
 	schedule: Pick<Schedule, "signal">,
 	event: WebhookEvent,
@@ -144,12 +111,6 @@ export async function webhookSignalKey(
 	return { key: keyText(result.value) };
 }
 
-/**
- * A webhook schedule's input values for its flow, rendered over the event:
- * `{{event.body.pull_request.number}}`. A `json` input that is one
- * reference keeps the JSON value; any other value renders as text. A value
- * without a template is kept as it is.
- */
 export function webhookInputs(
 	schedule: Pick<Schedule, "inputs">,
 	inputs: readonly FlowInputDef[],

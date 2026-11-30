@@ -12,11 +12,6 @@ import { AgendaLine, ProblemLine } from "./agenda-line";
 
 const STOP_ICON = { sf: "stop.fill", lucide: CircleStop } as const;
 
-/**
- * A run on its way: a tap opens it. Stop is a swipe on iOS and in the
- * long-press menu on Android, and asks first. When the stop does not
- * work, the reason shows in a row under the line.
- */
 export const RunLine = memo(function RunLine({ line }: { line: Line }) {
 	const act = useRunAct(line.runId, line.status);
 	const prefetch = useRunPrefetch(useSignedIn().host.orpc);

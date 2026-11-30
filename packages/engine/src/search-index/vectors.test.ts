@@ -48,7 +48,6 @@ describe("the record manager", () => {
 		]);
 		expect(await records.listKeys({ limit: 1 })).toHaveLength(1);
 
-		// An update without groups keeps the group a key had.
 		await records.update(["a"], {});
 		expect((await records.listKeys({ groupIds: ["x.md"] })).sort()).toEqual([
 			"a",

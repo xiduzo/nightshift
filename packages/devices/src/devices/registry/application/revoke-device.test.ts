@@ -3,8 +3,6 @@ import { Refusal } from "@nightshift/refusal";
 import { registryPorts } from "../test-support";
 import { revokeDevice } from "./revoke-device";
 
-/** The use case revokeDevice, over a database in memory. */
-
 async function ports() {
 	const ports = await registryPorts();
 	ports.spaces.add("person-ada");

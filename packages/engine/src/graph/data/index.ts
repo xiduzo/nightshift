@@ -1,5 +1,3 @@
-/** The data of a step: the inputs it resolves, its outputs against their schema, the shapes the Walker keeps, and the items of an each. */
-
 export {
 	eachOutputs,
 	itemLabel,

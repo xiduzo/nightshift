@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { inboxOrder } from "./inbox-order";
 
-/** A Gate as the order reads it. */
 const gate = (runId: string, openedAt: number, stepId = `step-${runId}`) => ({
 	runId,
 	openedAt,
@@ -12,7 +11,6 @@ describe("inboxOrder", () => {
 	test("puts the Gate that has waited longest first", () => {
 		const gates = [gate("b", 20), gate("a", 10)];
 		expect(inboxOrder(gates).map((g) => g.runId)).toEqual(["a", "b"]);
-		// It leaves the list it was given as it was.
 		expect(gates.map((g) => g.runId)).toEqual(["b", "a"]);
 	});
 

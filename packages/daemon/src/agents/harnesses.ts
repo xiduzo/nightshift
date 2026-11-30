@@ -34,7 +34,6 @@ import {
 } from "@nightshift/flows";
 import { Refusal } from "@nightshift/refusal";
 
-/** A harness built per session, so a changed path in Settings applies to the next session. */
 function perSession(
 	name: HarnessName,
 	build: () => AgentHarness,
@@ -42,20 +41,9 @@ function perSession(
 	return { name, ...harnessFacts(name), run: (input) => build().run(input) };
 }
 
-/**
- * The harnesses of this computer's Device: one per harness Night Shift
- * knows, and the custom agents of the settings. A harness counts once it
- * is added on the Agents page: built here is not enough. Each one spawns
- * its CLI only when an Agent node names it. The settings are read at each
- * question, so an edit applies to the next session.
- */
 export function localHarnesses(deps: {
 	settings: Pick<SettingsStore, "current">;
 	connections: Pick<ConnectionStore, "expandEnv">;
-	/**
-	 * How the pi harness starts pi-acp. The `nightshift` binary runs itself
-	 * (`nightshift pi-acp`). Undefined: pi-acp's own script, from source.
-	 */
 	piAcp?: string[];
 }): Harnesses {
 	const { settings, connections, piAcp } = deps;
@@ -95,11 +83,6 @@ export function localHarnesses(deps: {
 		),
 	} satisfies Record<HarnessName, AgentHarness>;
 
-	// Custom agents: read from the settings at each session, so an edit
-	// applies to the next one. `${NAME}` in their env reads the secrets,
-	// then this computer's environment: once per session, and every value
-	// it reads comes back as `•••` in the session's output.
-	// `use` says where the session happens: the Secret scope rule reads it.
 	const customAgent = (
 		name: CustomHarnessName,
 		use?: SecretUse,
@@ -121,7 +104,6 @@ export function localHarnesses(deps: {
 					env.missing.length === 1
 						? ["secret", "it is", "it"]
 						: ["secrets", "they are", "them"];
-				// Words for the person: the step shows them as they are.
 				throw new Refusal(
 					"conflict",
 					`${agent.label} needs the ${noun} ${env.missing.join(", ")}, but ${isNot} not saved. Save ${it} on the Secrets page, or remove the reference.${unreachableNote(env)}`,
@@ -156,11 +138,6 @@ export function localHarnesses(deps: {
 	};
 }
 
-/**
- * The harnesses of `localHarnesses` by name, as a session outside a run
- * (the assistant) finds them: a harness that is added, and whether its
- * program is on this computer.
- */
 export function harnessLookup(
 	harnesses: Harnesses,
 	settings: Pick<SettingsStore, "current">,
@@ -170,8 +147,6 @@ export function harnessLookup(
 	installed: (name: AgentHarnessName) => boolean;
 } {
 	return {
-		// No `use`: the session is not a run's, so a custom agent's
-		// `${NAME}` reads no Space or Project secret (`SecretUse.run`).
 		harnessFor: (name) => harnesses.get(name),
 		installed: (name) => {
 			if (isCustomHarness(name)) {
@@ -185,7 +160,6 @@ export function harnessLookup(
 	};
 }
 
-/** The checks of this computer's programs: harness CLIs, custom agents, CLI tools, MCP servers. */
 export function programChecks(): Context["checks"] {
 	return {
 		harness: checkHarness,

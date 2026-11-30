@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { registryPorts } from "../test-support";
 import { describeDevice } from "./describe-device";
 
-/** The use case describeDevice, over a database in memory. */
-
 describe("describeDevice", () => {
 	test("a Device that links says its computer", async () => {
 		const ports = await registryPorts();

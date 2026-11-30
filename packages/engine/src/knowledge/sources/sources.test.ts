@@ -21,11 +21,6 @@ import {
 import { createEngine } from "../../wire";
 import { knowledgeSources } from "./test-support";
 
-/**
- * Knowledge sources over a real Space: the flows, schedules and files a
- * source is, as the Knowledge page saves, lists and removes them.
- */
-
 let sandbox: Sandbox;
 let root: Engine;
 let space: SpaceEngine;
@@ -34,7 +29,6 @@ let built: ReturnType<typeof testKnowledge>;
 
 const owner = { schedules: true };
 const member = { schedules: false };
-/** A role that may do everything with a source. */
 const all = { save: true, remove: true, startRuns: true, schedules: true };
 
 beforeEach(async () => {
@@ -61,7 +55,6 @@ function sources() {
 	return built.knowledge.sources(space);
 }
 
-/** The sources in `view` as another computer sees them. */
 function sourcesOn(
 	device: { id: string; name: string },
 	view: SpaceEngine = space,
@@ -87,7 +80,6 @@ const callFlow = (kit: string, inputs: Record<string, string>): Flow =>
 		edges: [],
 	});
 
-/** A flow that calls a kit and does more: one the editor drew, not the page. */
 const drawnFlow = (kit: string, inputs: Record<string, string> = {}): Flow =>
 	flowSchema.parse({
 		version: FLOW_VERSION,
@@ -141,7 +133,6 @@ describe("save", () => {
 		expect(flow?.description).toBe(
 			"Knowledge: Web pages. Edit it on the Knowledge page.",
 		);
-		// The other web sync fills web: this one gets a folder of its own.
 		expect(flow?.nodes[0]).toMatchObject({
 			type: "call",
 			flow: "kit:knowledge/web",
@@ -171,7 +162,6 @@ describe("save", () => {
 			may: owner,
 		});
 		expect(weekly).toEqual({ name: "knowledge-agent", issues: [] });
-		// Only now: no schedule.
 		const once = await sources().save(NIGHT_SHIFT, {
 			spaceId: sandbox.spaceId,
 			projectId,
@@ -185,7 +175,6 @@ describe("save", () => {
 			flow: "kit:knowledge/agent",
 			inputs: { what: "The meeting notes in our shared drive." },
 		});
-		// No computer: the run's device runs the agent.
 		expect(saved["knowledge-agent"]?.nodes[0]).not.toHaveProperty("device");
 		expect((await schedules()).map(({ flow, cron }) => [flow, cron])).toEqual([
 			["knowledge-agent", "0 6 * * 1"],
@@ -204,7 +193,6 @@ describe("save", () => {
 			inputs: { path: "~/notes", folder: "folder" },
 			device: sandbox.deviceId,
 		});
-		// Edited on another computer, it stays on the one that has the folder.
 		await sourcesOn({ id: "laptop-id", name: "laptop" }).save(NIGHT_SHIFT, {
 			spaceId: sandbox.spaceId,
 			projectId,
@@ -218,9 +206,6 @@ describe("save", () => {
 		expect((await flows())["knowledge-folder"]?.nodes[0]).toMatchObject({
 			device: sandbox.deviceId,
 		});
-		// The list names the computer by its id, and whether it is this one.
-		// A person's Devices name it: the Subflow keeps its id. The person is a
-		// Member of the Space: the engine checks that before it lists them.
 		await joinSpace(sandbox.db, sandbox.spaceId, "ada");
 		const computer = async (device: { id: string; name: string }) =>
 			(
@@ -237,7 +222,6 @@ describe("save", () => {
 			name: "test",
 			here: false,
 		});
-		// A source of another kind runs where the run runs.
 		await sources().save(NIGHT_SHIFT, {
 			spaceId: sandbox.spaceId,
 			projectId,
@@ -257,7 +241,6 @@ describe("save", () => {
 			keepUpToDate: { cron: "0 6 * * *" },
 			may: owner,
 		});
-		// A webhook of the flow, and a stop time the person set elsewhere.
 		const hook: Schedule = {
 			id: "hook",
 			flow: first.name,
@@ -389,7 +372,6 @@ describe("list", () => {
 			startRuns: false,
 			schedules: false,
 		};
-		/** The source's flow, with a schedule or not, then what `can` allows on it. */
 		async function mayOn(
 			can: typeof all,
 			options: { drawn?: boolean; scheduled?: boolean } = {},
@@ -448,7 +430,6 @@ describe("list", () => {
 	});
 
 	describe("the name of another computer", () => {
-		/** The Space, with a list of Devices that may never come. */
 		function viewWith(listDevices: SpaceEngine["listDevices"]): SpaceEngine {
 			return new Proxy(space, {
 				get: (target, name, receiver) =>
@@ -539,7 +520,6 @@ describe("remove", () => {
 		expect(await schedules()).toEqual([]);
 		expect((await sources().list({ projectId, can: all })).files).toEqual([]);
 
-		// A drawn flow fills the folder too: its files stay.
 		const two = await sources().save(NIGHT_SHIFT, {
 			spaceId: sandbox.spaceId,
 			projectId,
@@ -582,7 +562,6 @@ describe("remove", () => {
 		});
 		await putFile("web/a.md", "# A\n");
 		await sources().list({ projectId, can: all });
-		// Someone who may not change this computer's schedules.
 		await expect(
 			sources().remove(NIGHT_SHIFT, {
 				spaceId: sandbox.spaceId,
@@ -592,7 +571,6 @@ describe("remove", () => {
 				may: member,
 			}),
 		).rejects.toThrow("Only the owner of this computer");
-		// A run writes the knowledge now.
 		const step = await built.knowledge.forCommand(projectId);
 		await expect(
 			sources().remove(NIGHT_SHIFT, {

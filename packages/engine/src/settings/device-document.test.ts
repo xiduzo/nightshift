@@ -41,7 +41,6 @@ const noSecrets: SecretBackend = {
 	delete: async () => {},
 };
 
-/** The four stores a daemon builds over one document. */
 function stores(document: DeviceDocument) {
 	return {
 		profiles: createProfileStore({
@@ -67,10 +66,8 @@ function stores(document: DeviceDocument) {
 	};
 }
 
-/** `${NAME}`: a reference to a secret. */
 const ref = (name: string) => `\${${name}}`;
 
-/** Rows in the tables the Device document replaced. */
 async function seedReplacedRows() {
 	await sandbox.db.insert(setting).values([
 		{ key: "maxConcurrentRuns", value: "4" },
@@ -101,7 +98,6 @@ async function seedReplacedRows() {
 	await sandbox.db.insert(secret).values({ name: "TRACKER_TOKEN" });
 }
 
-/** A CLI tool as the document holds it. */
 const tool = (description: string | null) => ({
 	description,
 	program: null,
@@ -141,7 +137,6 @@ describe("the Device document", () => {
 			document.cliTools.set("gh", tool("GitHub"));
 		});
 		const before = document.doc.toJSON();
-		// The rows the import read are dead: they change nothing.
 		await seedReplacedRows();
 
 		const again = await sandbox.openDocument();
@@ -234,7 +229,6 @@ describe("the Device document", () => {
 		const a = connectClient(document);
 		const b = connectClient(document);
 
-		// Both edit the same setting and different tools before either hears the other.
 		a.pause();
 		b.pause();
 		a.client.getMap("settings").set("agentModel", "opus");
@@ -273,7 +267,6 @@ describe("the Device document", () => {
 		for (let i = 0; i < 20; i++) stores(document);
 		expect(handlers()).toBe(0);
 
-		// A view made earlier still sees a change made through a later one.
 		const first = stores(document);
 		expect(first.cliTools.list()).toEqual([]);
 		await stores(document).cliTools.save({ name: "gh" });
@@ -359,11 +352,6 @@ describe("facts", () => {
 	});
 });
 
-/**
- * Another Yjs client of the document (a UI, or the same owner's laptop),
- * wired the way the relay wires them: every update both ways. `pause`
- * holds this client's updates back, to make concurrent edits.
- */
 function connectClient(document: DeviceDocument) {
 	const client = new Y.Doc();
 	const relay = Symbol("relay");

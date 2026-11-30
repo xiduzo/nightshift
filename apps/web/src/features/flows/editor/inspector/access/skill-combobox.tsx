@@ -13,11 +13,6 @@ import { useState } from "react";
 import type { HarnessName } from "@/features/agents";
 import { harnessQueries } from "@/features/agents";
 
-/**
- * A skill name with autocomplete. Opening it shows the project's own skills,
- * then every skill the harness has on this computer; typing filters them by
- * name and description. Any other name is fine too.
- */
 export function SkillCombobox({
 	id,
 	projectId,
@@ -47,7 +42,6 @@ export function SkillCombobox({
 	const skills = query.data ?? [];
 	const names = skills.map((s) => s.name);
 	const byName = new Map(skills.map((s) => [s.name, s]));
-	// The whole list on open; filter only once the person types.
 	const [typed, setTyped] = useState(false);
 	const search = value.trim().toLowerCase();
 	const shown = typed

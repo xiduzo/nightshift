@@ -260,7 +260,6 @@ describe("createTranslator", () => {
 
 	test("sends the usage so far after each Claude Code model call", () => {
 		const t = newTranslator();
-		// What a call says at its start: the input, and the output so far.
 		const startUsage = {
 			input_tokens: 10,
 			cache_read_input_tokens: 100,
@@ -280,7 +279,6 @@ describe("createTranslator", () => {
 			type: "assistant",
 			message: { id, usage: startUsage },
 		});
-		// The final output count; no id, and no cache split.
 		const delta = (output: number, parent: string | null = null) => ({
 			type: "stream_event",
 			parent_tool_use_id: parent,
@@ -306,18 +304,14 @@ describe("createTranslator", () => {
 		const text = { type: "TEXT_MESSAGE_CONTENT", messageId: "m", delta: "a" };
 		const said: AgentEvent = { type: "text", messageId: "m", delta: "a" };
 
-		// Before the session id: held, like every other event.
 		t.observeSdk(started("call-1"));
 		expect(t.push(text)).toEqual([]);
 		expect(t.push(session).at(-1)).toEqual(call(1));
-		// The assistant messages of a call repeat its usage: no new event.
 		t.observeSdk(assistant("call-1"));
 		t.observeSdk(assistant("call-1"));
 		expect(t.push(text)).toEqual([said]);
-		// The delta has the final output count, and keeps the cache split.
 		t.observeSdk(delta(40));
 		expect(t.push(text)).toEqual([said, call(40)]);
-		// A subagent's call streams apart from the main agent's.
 		t.observeSdk(started("call-2"));
 		t.observeSdk(started("sub-1", "task-1"));
 		t.observeSdk(delta(7, "task-1"));
@@ -847,7 +841,6 @@ describe("step reports", () => {
 	});
 
 	describe("a valid report whose delivery failed", () => {
-		/** What Claude Code said when the bridge on its port was another session's. */
 		const LOST =
 			'MCP server "tanstack" rejected the Authorization header in its config (update it, then run /mcp to reconnect)';
 		const valid = { outcome: "pass", summary: "Fixed it." };
@@ -1065,7 +1058,6 @@ describe("step reports", () => {
 		};
 		const prose = { outcome: "pass", summary: "a", data: { coverage: "UI" } };
 		const fixed = { outcome: "pass", summary: "b", data: { coverage: ["UI"] } };
-		// The agent gave up: the engine sees the data and says what is wrong.
 		const gaveUp = feed(shaped(), [
 			session,
 			...call("r1", prose, refused),
@@ -1079,7 +1071,6 @@ describe("step reports", () => {
 			"report",
 			"finished",
 		]);
-		// It fixed the data: the fixed report is the last one.
 		const fixedLater = feed(shaped(), [
 			session,
 			...call("r1", prose, refused),
@@ -1418,7 +1409,6 @@ describe("network errors", () => {
 });
 
 describe("harness profiles", () => {
-	/** A profile whose raw messages are SdkSignals patches. */
 	const profile = (extra: Partial<HarnessProfile> = {}): HarnessProfile => ({
 		label: "Other",
 		sessionEvent: "other.session-id",
@@ -1518,7 +1508,6 @@ describe("harness profiles", () => {
 			},
 			{ type: "tool-result", toolCallId: "c1", content: "ok" },
 		]);
-		// The report tool: its first input is empty, the real one comes later.
 		for (const c of call("c2", "report_step")) t.push(c);
 		t.observeSdk({
 			toolInputs: { c2: { outcome: "pass", summary: "Fine." } },
@@ -1526,7 +1515,6 @@ describe("harness profiles", () => {
 		expect(
 			t.push({ type: "TOOL_CALL_RESULT", toolCallId: "c2", content: "ok" }),
 		).toEqual([{ type: "report", outcome: "pass", summary: "Fine." }]);
-		// A call without a result still shows, before the terminal event.
 		for (const c of call("c3", "bash")) t.push(c);
 		expect(t.finish({ aborted: true })).toEqual([
 			{ type: "tool-end", toolCallId: "c3", name: "bash", input: {} },
@@ -1573,7 +1561,6 @@ describe("harness profiles", () => {
 			name: "other.plan",
 			value: { entries: [{ content: "Fix", priority: "high", status }] },
 		});
-		// A plan before the session id waits for it.
 		expect(t.push(plan("pending"))).toEqual([]);
 		const items = (status: string) => ({
 			items: [{ content: "Fix", priority: "high", status }],
@@ -1612,7 +1599,6 @@ describe("harness profiles", () => {
 				content: JSON.stringify(items("completed")),
 			},
 		]);
-		// The same plan again changes nothing.
 		expect(t.push(plan("completed"))).toEqual([]);
 	});
 
@@ -1642,7 +1628,6 @@ describe("harness profiles", () => {
 			item: { id: "item_0", type: "todo_list", items: list(done) },
 		});
 		const events: AgentEvent[] = [];
-		// The adapter logs each raw event before it yields its chunks.
 		const raw = (event: unknown, ...chunks: unknown[]) => {
 			t.observeSdk(event);
 			events.push(...t.drain(), ...chunks.flatMap((c) => t.push(c)));
@@ -1670,7 +1655,6 @@ describe("harness profiles", () => {
 			},
 		);
 		raw(todo("item.updated", true));
-		// The same list again changes nothing.
 		raw(todo("item.updated", true));
 		raw(todo("item.completed", true), {
 			type: "TOOL_CALL_RESULT",

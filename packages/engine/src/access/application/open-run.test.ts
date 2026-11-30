@@ -6,13 +6,10 @@ import { runRecord } from "../adapters/out/in-memory-run-records";
 import { RunNotFound } from "../domain/refusals";
 import { openRun } from "./open-run";
 
-/** Opening a run for an actor, on in-memory adapters. */
-
 const SPACE = "space-1";
 const OTHER = "space-2";
 const ADA = { personId: "person-ada", door: "session" as const };
 
-/** Ports with one run in `SPACE`, walked here, and one in `OTHER`, walked elsewhere. */
 function setup() {
 	const ports = inMemoryAccess();
 	ports.runs.add(runRecord({ id: "run-1", spaceId: SPACE }));
@@ -22,7 +19,6 @@ function setup() {
 	return { ports, open: openRun(ports) };
 }
 
-/** What a request refuses with, or null. */
 const refusalOf = (work: Promise<unknown>) =>
 	work.then(
 		() => null,

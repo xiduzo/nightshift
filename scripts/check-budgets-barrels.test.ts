@@ -1,9 +1,3 @@
-/**
- * Barrel width (V4) with sub-verticals, on small packages written to a
- * temporary folder: a barrel counts the names of its own, and a name it
- * passes on from the barrel of a sub-vertical counts on that barrel.
- * `check-budgets.test.ts` holds the other tests of the rule.
- */
 import { afterAll, describe, expect, test } from "bun:test";
 
 import { checkBudgets, scopesOf } from "./check-budgets";
@@ -14,25 +8,20 @@ afterAll(removeTrees);
 const PKG = "packages/demo";
 const RUNS = `${PKG}/src/runs`;
 
-/** `count` names: `step0`, `step1`. */
 const names = (prefix: string, count: number) =>
 	Array.from({ length: count }, (_, i) => `${prefix}${i}`);
 
-/** The text of a file that declares each name. */
 const declares = (list: string[]) =>
 	list.map((name) => `export const ${name} = 1;\n`).join("");
 
-/** A barrel statement that exports the names of another file. */
 const from = (list: string[], specifier: string) =>
 	`export { ${list.join(", ")} } from "${specifier}";\n`;
 
-/** A folder whose barrel exports `count` names of its own file. */
 const folder = (dir: string, prefix: string, count: number) => ({
 	[`${dir}/index.ts`]: from(names(prefix, count), "./names"),
 	[`${dir}/names.ts`]: declares(names(prefix, count)),
 });
 
-/** The budget problems of a package with `files`. */
 function check(files: Record<string, string>, pkg = "{}"): string[] {
 	const root = writeTree({ [`${PKG}/package.json`]: `${pkg}\n`, ...files });
 	return checkBudgets(

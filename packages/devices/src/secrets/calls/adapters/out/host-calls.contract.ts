@@ -3,21 +3,14 @@ import { HostUnreachableError } from "@nightshift/engine";
 import type { HostClient } from "../../../../contract";
 import type { HostCalls } from "../../application/ports";
 
-/** One adapter of `HostCalls` to test, with the Hosts it has links to. */
 export type HostCallsUnderTest = {
 	hostCalls: HostCalls;
-	/** A Host with a link here: its client. */
 	addHost(hostId: string, client: unknown): void;
 	setHome(home: { hostId: string; personId: string } | null): void;
 };
 
 const OPTIONS = { deadlineMs: 1_000 };
 
-/**
- * What every adapter of `HostCalls` does.
- * `host-calls.contract.test.ts` runs it on the in-memory adapter and on
- * the real one.
- */
 export function hostCallsContract(
 	name: string,
 	make: () => Promise<HostCallsUnderTest>,

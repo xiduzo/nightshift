@@ -28,30 +28,17 @@ export type LookAtLinksPorts = {
 	documents: Pick<KnowledgeDocuments, "open">;
 	services: ReaderServices;
 	sites: SiteFacts;
-	/** The looks of the last minutes (`createLookMemo`). */
 	memo: LookMemo;
-	/** A secret of this computer outside a run: the key of a service reader. */
 	secret?: ReaderSecret;
 	now: () => number;
 };
 
-/** The project, and the links a person told, in their order. */
 export type LookAtLinks = {
 	spaceId: string;
 	projectId: string;
 	urls: readonly string[];
 };
 
-/**
- * The quick look at each link, in their order, with the project's reader
- * (ADR 39), before anything is saved. One cheap pass a link: one request
- * for the page, the site's robots.txt and its sitemaps, within `LOOK_MS`.
- * `LOOKS_AT_ONCE` links at a time.
- *
- * Night Shift's own reader takes the page. When it cannot read it and the
- * project reads with a service, the service tries: that reader is the one
- * a sync of the page would use.
- */
 export const lookAtLinks =
 	(ports: LookAtLinksPorts) =>
 	async (
@@ -83,7 +70,6 @@ export const lookAtLinks =
 		return results;
 	};
 
-/** The look at one link: kept a few minutes, and never longer than `LOOK_MS`. */
 async function look(
 	ports: LookAtLinksPorts,
 	projectId: string,
@@ -114,7 +100,6 @@ async function look(
 	} catch {
 		result = { ...emptyLook(url), kind: "failed", reason: LOOK_WORDS.late };
 	}
-	// A look cut short is not kept: the next look tries again.
 	if (signal.aborted || result.kind === "failed") return result;
 	ports.memo.keep(key, at, result);
 	return result;
@@ -147,8 +132,6 @@ async function lookOnce(
 			seen.status === "needs-browser" ||
 			seen.status === "failed")
 	) {
-		// The project's reader reads what this computer cannot: a page that needs
-		// a browser, or a site that keeps plain readers out.
 		const read = await reader.read(url, { signal });
 		if (read.status === "read") {
 			seen = {
@@ -208,7 +191,6 @@ async function lookOnce(
 	}
 }
 
-/** The pages that share the folder of `url`: by the sitemap, else the reader's own map, else the page's links. */
 async function section(
 	ports: LookAtLinksPorts,
 	url: string,
