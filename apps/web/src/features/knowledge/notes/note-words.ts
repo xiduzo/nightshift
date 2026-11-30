@@ -1,4 +1,5 @@
 import {
+	type ApiOutputs,
 	type KeptNote,
 	type NoteScope,
 	scopeGoneWords,
@@ -6,6 +7,8 @@ import {
 	scopeWords,
 } from "@nightshift/client";
 import type { ProjectFlowMap } from "@nightshift/flows";
+
+export type TrialNote = ApiOutputs["knowledge"]["trialLearnings"][number];
 
 const count = (n: number, one: string, many: string) =>
 	`${n} ${n === 1 ? one : many}`;
@@ -26,11 +29,60 @@ export function keptByLine(note: {
 		.join(" ");
 }
 
-export function givenLine(note: Pick<KeptNote, "given" | "doubt">): string {
+export function givenLine(note: {
+	given: number;
+	doubt: KeptNote["doubt"];
+}): string {
 	if (note.given === 0) {
 		return note.doubt === null ? "No step got it in the last 30 days" : "";
 	}
 	return `${count(note.given, "step", "steps")} got it in the last 30 days`;
+}
+
+const times = (n: number) => count(n, "time", "times");
+
+export function recordLine(note: {
+	helped: number;
+	wrong: number;
+	seenAgain: number;
+}): string {
+	return [
+		note.helped > 0 ? `Helped ${times(note.helped)}` : null,
+		note.wrong > 0 ? `Reported wrong ${times(note.wrong)}` : null,
+		note.seenAgain > 0 ? `Learned again ${times(note.seenAgain)}` : null,
+	]
+		.filter((part) => part !== null)
+		.join(" · ");
+}
+
+export function progressLine(progress: TrialNote["progress"]): string {
+	return `${progress.runs} of ${count(progress.runsNeeded, "run", "runs")} · ${progress.days} of ${count(progress.daysNeeded, "day", "days")}`;
+}
+
+type Change = NonNullable<KeptNote["lastChange"]>;
+
+const RETIRE_REASONS: Partial<Record<NonNullable<Change["reason"]>, string>> = {
+	"wrong-reports": "Steps reported it wrong.",
+	"runs-worse": "Runs were worse with it.",
+	replaced: "A newer note took its place.",
+	stranded: "Its flow or its step is gone.",
+	unused: "No step ran where it applies for 30 days.",
+	"left-out": "No step got it for 30 days.",
+};
+
+export function retireReason(reason: Change["reason"]): string | null {
+	return reason === null ? null : (RETIRE_REASONS[reason] ?? null);
+}
+
+export function keptChangeLine(change: KeptNote["lastChange"]): string | null {
+	if (change === null) return null;
+	if (change.change === "waits") {
+		return "Steps reported it wrong. Night Shift asks you about it on the Knowledge page.";
+	}
+	if (change.change !== "kept") return null;
+	return change.reason === "few-runs"
+		? "Night Shift kept it after its trial. Too few runs to compare."
+		: "Night Shift kept it after its trial. Runs were not worse with it.";
 }
 
 export function effectLine(effect: KeptNote["effects"][number]): string {
@@ -46,28 +98,21 @@ export const FLOW_CHANGED = {
 		"You changed this flow in the same time. The difference can come from that change.",
 };
 
-export function doubtWords(
-	note: Pick<KeptNote, "doubt" | "scope">,
+export function doubtLine(
+	note: Pick<KeptNote, "doubt" | "scope" | "origin">,
 	flows: ProjectFlowMap | undefined,
-): { badge: string; reason: string } | null {
+	mode: "off" | "ask" | "auto",
+): string | null {
+	if (note.origin === "learned" && mode === "auto") return null;
 	switch (note.doubt) {
 		case null:
 			return null;
 		case "stranded":
-			return {
-				badge: "Reaches no step",
-				reason: `${scopeGoneWords(note.scope, flows) ?? "Its flow or its step no longer exists."} Move it or retire it.`,
-			};
+			return `${scopeGoneWords(note.scope, flows) ?? "Its flow or its step no longer exists."} Move it or retire it.`;
 		case "left-out":
-			return {
-				badge: "Left out",
-				reason: "Other notes took its place every time in the last 30 days.",
-			};
+			return "Other notes took its place every time in the last 30 days.";
 		case "unused":
-			return {
-				badge: "Not used",
-				reason: "No step ran where this note applies in the last 30 days.",
-			};
+			return "No step ran where this note applies in the last 30 days.";
 	}
 }
 
@@ -75,6 +120,7 @@ export function retiredLine(note: {
 	retiredBy: string | null;
 	retiredDay: string | null;
 	replaced: boolean;
+	reason: string | null;
 }): string {
 	const retired = [
 		"Retired",
@@ -83,10 +129,11 @@ export function retiredLine(note: {
 	]
 		.filter(Boolean)
 		.join(" ");
-	return note.replaced ? `${retired} · A newer note took its place` : retired;
+	const why = note.replaced ? "A newer note took its place." : note.reason;
+	return why ? `${retired} · ${why}` : retired;
 }
 
-export type KeptGroup<T> = { key: string; title: string; notes: T[] };
+export type NoteGroup<T> = { key: string; title: string; notes: T[] };
 
 function placeOrder(scope: NoteScope): [number, string, number, string] {
 	switch (scope.kind) {
@@ -99,11 +146,11 @@ function placeOrder(scope: NoteScope): [number, string, number, string] {
 	}
 }
 
-export function keptGroups<T extends { scope: NoteScope }>(
+export function noteGroups<T extends { scope: NoteScope }>(
 	notes: readonly T[],
 	flows: ProjectFlowMap | undefined,
-): KeptGroup<T>[] {
-	const groups = new Map<string, KeptGroup<T> & { scope: NoteScope }>();
+): NoteGroup<T>[] {
+	const groups = new Map<string, NoteGroup<T> & { scope: NoteScope }>();
 	for (const note of notes) {
 		const key = scopeKey(note.scope);
 		const group = groups.get(key) ?? {

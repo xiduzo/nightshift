@@ -15,24 +15,10 @@ import {
 	CardDescription,
 	CardHeader,
 } from "@nightshift/ui/components/card";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyMedia,
-	EmptyTitle,
-} from "@nightshift/ui/components/empty";
 import { Progress } from "@nightshift/ui/components/progress";
-import { Skeleton } from "@nightshift/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import {
-	CheckCheckIcon,
-	CheckIcon,
-	PencilIcon,
-	SkipForwardIcon,
-	XIcon,
-} from "lucide-react";
+import { CheckIcon, PencilIcon, SkipForwardIcon, XIcon } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { orpc } from "@/shared/api";
@@ -41,6 +27,7 @@ import { formatRelative } from "@/shared/format";
 import { PageSection } from "@/shared/page";
 import { knowledgeQueries } from "../queries";
 import { ScopePicker, useScopeFlows } from "../scope";
+import { waitLine } from "./overview-words";
 
 const noteKey = (note: Pick<NoteToCheck, "learningId" | "note">) =>
 	`${note.learningId}:${note.note}`;
@@ -133,38 +120,49 @@ export function useNotesToCheck(projectId: string) {
 
 export type NotesToCheck = ReturnType<typeof useNotesToCheck>;
 
-export function LearningsToCheck({ notes }: { notes: NotesToCheck }) {
+export function NeedsYou({
+	projectId,
+	notes,
+}: {
+	projectId: string;
+	notes: NotesToCheck;
+}) {
 	const current = notes.queue[0];
+	if (!current && !notes.error) return null;
 	return (
-		<PageSection title="Learnings to check">
-			{notes.loading ? (
-				<Skeleton className="h-32 w-full rounded-xl" />
-			) : notes.error && !current ? (
-				<ErrorAlert title="The learnings did not load" error={notes.error} />
-			) : current ? (
+		<PageSection
+			title="Needs you"
+			actions={
+				current ? (
+					<Button
+						variant="ghost"
+						size="sm"
+						nativeButton={false}
+						render={
+							<Link
+								to="/projects/$projectId/knowledge/review"
+								params={{ projectId }}
+							/>
+						}
+					>
+						Review by step
+					</Button>
+				) : null
+			}
+		>
+			{current ? (
 				<NoteCard
 					key={noteKey(current)}
 					note={current}
 					notes={notes}
 					runId={notes.runOf(current)}
 				/>
-			) : (
-				<Empty className="border">
-					<EmptyHeader>
-						<EmptyMedia variant="icon">
-							<CheckCheckIcon aria-hidden="true" />
-						</EmptyMedia>
-						<EmptyTitle>
-							{notes.total === 0 ? "Nothing to check" : "All checked"}
-						</EmptyTitle>
-						<EmptyDescription>
-							{notes.total === 0
-								? "When an agent learns something, you check it here."
-								: "Agents read what you kept from their next run."}
-						</EmptyDescription>
-					</EmptyHeader>
-				</Empty>
-			)}
+			) : notes.error ? (
+				<ErrorAlert
+					title="The notes that wait did not load"
+					error={notes.error}
+				/>
+			) : null}
 		</PageSection>
 	);
 }
@@ -223,6 +221,7 @@ function NoteCard({
 	const { ask } = note;
 	const kept = note.nearTo.find((near) => near.kept);
 	const waits = note.nearTo.find((near) => !near.kept);
+	const why = waitLine(note);
 	return (
 		<Card>
 			<CardHeader>
@@ -243,6 +242,7 @@ function NoteCard({
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-4">
+				{why ? <p className="text-sm text-muted-foreground">{why}</p> : null}
 				{ask.kind === "replaces" ? (
 					<>
 						<NoteBox label="The note you kept" text={ask.kept} />
@@ -291,7 +291,7 @@ function NoteCard({
 	);
 }
 
-export function LearningsFooter({
+export function NeedsYouFooter({
 	notes,
 	onAnswer,
 	onChange,
@@ -320,14 +320,14 @@ export function LearningsFooter({
 	);
 	return (
 		<section
-			aria-label="Answer the learning"
+			aria-label="Answer the note"
 			className="sticky bottom-0 z-10 -mx-4 mt-auto -mb-4 border-t bg-background/95 px-4 pt-3 pb-4 backdrop-blur supports-backdrop-filter:bg-background/80 md:-mx-6 md:-mb-6 md:px-6"
 		>
 			<div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
 				<div className="flex items-center gap-3">
 					<Progress
 						value={(notes.checked / Math.max(1, notes.total)) * 100}
-						aria-label="Learnings checked"
+						aria-label="Notes answered"
 						className="h-1 flex-1"
 					/>
 					<span className="shrink-0 text-xs text-muted-foreground tabular-nums">

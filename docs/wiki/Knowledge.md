@@ -27,7 +27,7 @@ To give your agents a web page, a feed or a file:
 5. Choose **How often** Night Shift checks it for changes, or **Only now**. Night Shift checks a feed every day, and the rest every week.
 6. Press Enter.
 
-Night Shift reads the links now, and adds each one as a source. **All knowledge** shows the files.
+Night Shift reads the links now, and adds each one as a source. To see the files, open the **Knowledge** menu at the top, and choose **Look inside**, then **Files**.
 
 Night Shift cannot read every link. It cannot read a video, or a page that asks you to sign in. It also cannot read a page that shows its text only in a browser. The row then offers **Let an agent fetch it**, or **Get the transcript** for a video. Turn it on to let an agent fetch it with its own tools. An agent costs money, so it is never on by default.
 
@@ -35,17 +35,17 @@ Some things have no link, such as the meeting notes in your shared drive. To giv
 
 ## Add a source
 
-A source fills the knowledge from one place, such as a website or a folder of notes. Tell adds a source for each link. To choose every setting of a source yourself, add it on the Sources page. For example, copy the documentation of a tool that your agents use:
+A source fills the knowledge from one place, such as a website or a folder of notes. Tell adds a source for each link. To choose every setting of a source yourself, add it on the Settings page. For example, copy the documentation of a tool that your agents use:
 
 1. Open the project, then **Knowledge**.
-2. Open the **Knowledge** menu at the top, and choose **Sources**.
-3. Choose **Add source**, then **Web pages**.
+2. Open the **Knowledge** menu at the top, and choose **Settings**.
+3. Under **Sources**, choose **Add source**, then **Web pages**.
 4. In **Pages**, type the address, for example `https://example.com/docs/`.
 5. To copy the pages that it links to as well, turn on **Follow links**.
 6. To copy the pages again each day, turn on **Keep it up to date**, and choose a time.
 7. Turn on **Sync now**, and choose **Add source**.
 
-Night Shift copies the pages as Markdown files, into a folder of their own. Choose **All knowledge** on the Knowledge page to see them.
+Night Shift copies the pages as Markdown files, into a folder of their own. To see them, open the **Knowledge** menu, and choose **Look inside**, then **Files**.
 
 ## Kinds of sources
 
@@ -74,7 +74,7 @@ Night Shift reads one page at a time, so 100 pages take about 15 minutes. A page
 
 ### Page reader
 
-The page reader reads each web page as text. Choose it on the Sources page, under the list of sources. It holds for every computer of the Space.
+The page reader reads each web page as text. Choose it on the Settings page, under the list of sources. It holds for every computer of the Space.
 
 - **Night Shift** reads on the computer that syncs. It needs no account.
 - **Jina Reader** and **Firecrawl** are services that also read pages that show their text only in a browser. Firecrawl needs a key. Jina Reader reads more pages a minute with a key.
@@ -83,7 +83,7 @@ To use Firecrawl:
 
 1. Get a key from Firecrawl.
 2. Save it on the **Secrets** page as `FIRECRAWL_API_KEY`.
-3. On the Sources page, choose **Firecrawl** as the **Page reader**, then **Save reader**.
+3. On the Settings page, choose **Firecrawl** as the **Page reader**, then **Save reader**.
 
 If you host the service yourself, type its address in **Address**. To keep the key under another name, type that name in **Secret with the key**.
 
@@ -108,13 +108,46 @@ For scripts: every Command step, and every command that an agent runs, finds the
 
 ## Learnings
 
-An agent can propose a short note about the project that helps the next agent, such as "The client writes prices in euros". A proposed note waits for you. No agent reads it until you keep it.
+Night Shift learns from its runs. A learning is a short note about the project that helps the next agent, such as "The client writes prices in euros". You do not have to check each note. Night Shift tries a note, measures it, and keeps or retires it. It asks you only about the exceptions.
 
-Each agent step that reads the knowledge gets the notes that you kept before it starts, and follows them. A note can hold for the whole project, for one flow, or for one step of a flow. An agent proposes a note in a run. When you keep it, the note holds for the flow of that run. So the agents of your other flows do not get it. A note that you write holds for the whole project.
+### Where notes come from
 
-A step gets at most 12 notes. The order is: the notes for that step, then for its flow, then for the project, the newest first. So keep each note short. The older notes stay in the knowledge, where an agent can still find them with a search. A step whose **Knowledge** is **Never** gets no notes. A step with **Only some folders** gets them only when you pick the `learnings/accepted` folder.
+- **You tell one.** Type a fact in the box on the Knowledge page. Agents get it from their next run.
+- **An agent reports one** at the end of its step.
+- **Night Shift looks back at a run** that needed a fix or your answer. For example, a step failed and a later try worked, or you answered a Gate and wrote why. It also reads the last runs of the same flow. So it sees a step that fails night after night, and a Gate where you give the same answer each time. It then writes at most five notes. A run that went well costs nothing.
 
-**Learnings to check** on the Knowledge page shows one note at a time. **Applies to** on the note shows where it holds. To keep it for another flow, another step or the whole project, choose that there before you answer. The bar at the bottom of the page shows how many are left, and the answers:
+### What Night Shift does with a note
+
+A new note goes **on trial**. The agents of its flow get it in the next runs, with a warning to check it first. Then Night Shift ends the trial itself:
+
+- It retires the note when the agents of 2 runs report that it is wrong.
+- It retires the note when the runs of the flow go worse with it: fewer runs finish, or you step in more often.
+- Else it keeps the note after 5 runs that got it, or after 14 days. The note has then **proved** itself.
+
+Few runs give weak numbers. So Night Shift keeps a note that does no harm, and does not wait for proof that it helps.
+
+Night Shift also tidies the notes that it learned, once a day at most. It retires a kept note when 2 runs report it wrong, when its flow or its step is gone, or when no step got it for 30 days.
+
+Night Shift never retires a note that you told or changed, or a note that you restored. Nothing is deleted: you can restore each retired note.
+
+### What you see
+
+Open the project, then **Knowledge**. Under the box, the page shows:
+
+- **What Night Shift learned** in the last 7 days: how many notes it learned and tries, how many proved themselves, and which notes it retired. Each retired note shows why. Choose **Undo** to give it back to your agents.
+- **Needs you**: the notes that wait for your answer. This part shows only when a note waits.
+- **On trial now**: the notes that Night Shift tries, with where each one applies and how far its trial is, for example "3 of 5 runs · 4 of 14 days". To end a trial yourself, open the menu on the note, and choose **Keep note** or **Retire note**.
+
+### When a note needs you
+
+Night Shift does not try some notes by itself. The note then says why it waits:
+
+- The run read text from outside the project, such as a web page. A web page can hold text that is wrong, or text that tries to steer your agents.
+- The note changes a note that you told. Only you change or retire such a note.
+- The note is for the whole project, so the agents of every flow get it.
+- The note was on trial when you changed how Night Shift learns.
+
+**Needs you** shows one note at a time. **Applies to** on the note shows where it holds: the whole project, one flow, or one step. To change that, choose another place before you answer. The bar at the bottom of the page has the answers:
 
 - **True** keeps the note. Agents get it from their next step.
 - **Not true** deletes it.
@@ -123,68 +156,56 @@ A step gets at most 12 notes. The order is: the notes for that step, then for it
 
 A note can be close to a note that you kept before. Then the page shows both, and asks which is right: **Both are right**, **Only the kept one**, or **Change it**.
 
-A note can also propose a change to a note that you kept. The page then shows the kept note, and the button says what happens:
+A note can also ask to change a note that you kept. The page then shows the kept note, and the button says what happens:
 
 - **Replace note** keeps the new note and retires the old one. **Keep old note** deletes the new note.
 - **Retire note** retires the kept note. The page shows the reason. **Keep note** leaves the kept note as it is.
 
 When a flow or a step of a note no longer exists, the page says so. Choose where the note applies, then keep it.
 
-When you tell a note, **Applies to** under the box sets where it holds. It starts at the whole project.
+### Choose how Night Shift learns
 
-Night Shift saves each answer at once. To keep or delete all the notes of one step together, open the **Review** page from the **Knowledge** menu. There the keys are K, D, and S.
+1. Open the **Knowledge** menu at the top, and choose **Settings**.
+2. Under **How Night Shift learns**, choose one:
+   - **Automatic**: Night Shift tries each note, and asks you only about the exceptions. A new project starts with this.
+   - **Ask me**: each note waits under **Needs you** until you keep or delete it.
+   - **Off**: Night Shift learns nothing from runs.
 
-The starter flow `review-learnings` asks you the same in a Gate. Schedule it to check the notes once a week. A note that changes a note you kept stays after **Keep** there. Decide it on the Knowledge page.
+Your choice holds for every computer of the Space. When you leave **Automatic**, the notes on trial wait for you under **Needs you**.
 
-### Kept notes
+To choose which agent or model writes the notes, see [Night Shift's agents](Agents-and-profiles.md#night-shifts-agents).
 
-To see the notes that your agents get, open the **Knowledge** menu at the top, and choose **Kept notes**. The page groups the notes by where they apply: the whole project, a flow, or a step. Each note shows who kept or told it, and how many steps got it in the last 30 days.
+### What a step gets
 
-A note also has one line for each flow that got it. The line counts the runs of that flow since the first run that got the note. It compares them with the 10 runs before it:
+Each agent step that reads the knowledge gets the notes before it starts. A note can hold for the whole project, for one flow, or for one step of a flow. A note from a run holds for the flow of that run, so the agents of your other flows do not get it. A note that you tell holds for the whole project, unless you choose another place in **Applies to** under the box.
+
+A step gets at most 12 notes. The notes for the step come first, then the notes that helped. So keep each note short. The other notes stay in the knowledge, where an agent can still find them with a search. A step whose **Knowledge** is **Never** gets no notes. A step with **Only some folders** gets them only when you pick the `learnings/accepted` folder.
+
+### Look inside
+
+You do not need these pages for daily work. Use them when you want to see all the details. Open the **Knowledge** menu at the top, and choose **Look inside**. The menu at the top then leads to **Notes**, **Files**, **Questions**, **Map** and **Review**.
+
+**Notes** has three lists: **Kept**, **On trial** and **Retired**. Each list groups the notes by where they apply. A kept note shows who kept or told it, how many steps got it in the last 30 days, and what agents reported about it.
+
+A kept note also has one line for each flow that got it. The line counts the runs of that flow since the first run that got the note. It compares them with the 10 runs before it:
 
 - "nightly: 8 of 10 runs finished since this note. Before: 5 of 10."
 - "nightly: too few runs to compare. 2 since this note, 10 before." Night Shift compares only when each side has 3 runs or more.
 
-**Flow changed too** means that you also changed the flow in that time. Then the difference can come from your change, not from the note. The numbers do not say that a note is right or wrong. You decide whether to keep it, change it or retire it.
+**Flow changed too** means that you also changed the flow in that time. Then the difference can come from your change, not from the note.
 
-The timeline of a flow on the project page also shows the first run that got each kept note. A second table under **Before and after** compares the runs before and since the note.
+On the Notes page you can also change a note by hand:
 
-A step gets at most 12 notes. The notes for the step come first, then the notes that helped. So retire a note that is no longer true:
+- **Retire note**: agents no longer get the note. Night Shift does not delete it.
+- **Move note**: choose the whole project, a flow or a step.
+- **Keep note**, on a note on trial: the trial ends, and agents keep the note.
+- **Restore note**, on a retired note: agents get it again.
 
-1. Find the note on the **Kept notes** page.
-2. Choose **Retire note**.
+A note that you told can show one line that says why to look at it again. For example, its flow no longer exists, or no step got it in the last 30 days. Night Shift does not retire such a note for you. Move it, retire it, or leave it.
 
-Agents no longer get a retired note. Night Shift does not delete it. To get it back, choose **Retired notes**, then **Restore note**.
+**Review** shows the notes of one step together, with the keys K, D and S. It also shows a source that fails, a question that found nothing, and files that no run used.
 
-To change where a note applies, choose **Move note**, then choose the whole project, a flow or a step.
-
-A label marks a note to look at again:
-
-| Label | Means | Do this |
-| --- | --- | --- |
-| **Reaches no step** | Its flow or its step no longer exists. | Move the note, or retire it. |
-| **Left out** | Other notes took its place every time in the last 30 days. | Retire the notes that you no longer need. |
-| **Not used** | No step ran where the note applies in the last 30 days. | Keep it, move it or retire it. |
-
-The Knowledge page shows how many notes have a label, on the **Kept notes** button.
-
-### Notes from runs
-
-Night Shift also checks a run that needed a fix or your answer. For example, a step failed and a later try worked, or you answered a Gate and wrote why. It also reads the last runs of the same flow. So it sees a step that fails night after night. It also sees a Gate where you give the same answer each time. For such a Gate it proposes a note that states your rule. It never proposes that an agent answers the Gate for you.
-
-The **Learner** then proposes at most five notes. When a run shows that a note that you kept is wrong, it can propose to replace or retire it. Each note links to its run. A run that went well costs nothing.
-
-To choose how a project learns, open **Review** and set **Learn from runs**. **Automatic**: Night Shift tries a note in the next runs, and only the notes that need you wait. **Ask me**: each note waits for you. **Off**: Night Shift learns nothing from runs. This holds for every computer of the Space.
-
-In **Automatic**, Night Shift ends each trial itself:
-
-- It retires a note when the agents of 2 runs report that the note is wrong.
-- It retires a note when the runs of the flow go worse with it: fewer runs finish, or you step in more often.
-- Else it keeps the note after 5 runs that got it, or after 14 days.
-
-Few runs give weak numbers. So Night Shift keeps a note that does no harm, and does not wait for proof that it helps. It also retires a kept note that it learned when 2 runs report it wrong, or when the note has a label from the table above. It does this once a day at most.
-
-Night Shift never retires a note that you told or changed, or a note that you restored. When agents report such a note wrong, it asks you. Nothing is deleted: to get a note back, choose **Retired notes**, then **Restore note**. To choose which agent or model writes them, see [Night Shift's agents](Agents-and-profiles.md#night-shifts-agents).
+The starter flow `review-learnings` asks you about the notes that wait in a Gate. Use it with **Ask me**, for example on a schedule once a week. A note that changes a note you kept stays after **Keep** there. Answer it on the Knowledge page.
 
 ## Search
 

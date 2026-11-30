@@ -24,6 +24,7 @@ export type NoteToCheck = {
 	scope: NoteScope;
 	ask: NoteAsk;
 	nearTo: NonNullable<WaitingLearning["nearTo"]>[number];
+	waits: NonNullable<WaitingLearning["waits"]>[number];
 	mayDecide: boolean;
 	proposedAt: number;
 };
@@ -84,6 +85,7 @@ export function notesToCheck(
 				scope: learning.scopes[index] ?? { kind: "project" },
 				ask: noteAsk(learning.changes[index] ?? null),
 				nearTo: learning.nearTo?.[index] ?? [],
+				waits: learning.waits?.[index] ?? null,
 				mayDecide: learning.mayDecide,
 				proposedAt: learning.proposedAt,
 			};

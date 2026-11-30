@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { factsLine, type TellOutcome, tellReply } from "./overview-words";
+import {
+	factsLine,
+	learnedLines,
+	type TellOutcome,
+	tellReply,
+	waitLine,
+} from "./overview-words";
 
 describe("the facts under the overview's heading", () => {
 	test("files, their sources, and how often a question found an answer", () => {
@@ -60,7 +66,7 @@ describe("Night Shift's answer to a Tell", () => {
 		expect(
 			tellReply({ ...nothing, note: true, agent: 1, gone: 1, unread: 2 }),
 		).toBe(
-			"Saved. Agents read it from their next run. An agent fetches it now. What it saves shows under All knowledge. One link does not load. Check the address and tell it again. Night Shift cannot read 2 links, so they stay out.",
+			"Saved. Agents read it from their next run. An agent fetches it now. What it saves shows in Files, under Look inside. One link does not load. Check the address and tell it again. Night Shift cannot read 2 links, so they stay out.",
 		);
 	});
 
@@ -69,5 +75,64 @@ describe("Night Shift's answer to a Tell", () => {
 			"This did not save: no.",
 		);
 		expect(tellReply(nothing)).toBe("Nothing to save.");
+	});
+});
+
+describe("what Night Shift learned", () => {
+	test("is one sentence for each count that is not zero", () => {
+		expect(learnedLines({ learned: 4, proved: 2, retired: [{}] })).toEqual([
+			{
+				kind: "learned",
+				text: "Night Shift learned 4 notes. It tries them in the next runs.",
+			},
+			{
+				kind: "proved",
+				text: "2 notes proved themselves in their trial. Agents keep them.",
+			},
+			{
+				kind: "retired",
+				text: "Night Shift retired 1 note. Agents no longer get it.",
+			},
+		]);
+		expect(learnedLines({ learned: 1, proved: 1, retired: [] })).toEqual([
+			{
+				kind: "learned",
+				text: "Night Shift learned 1 note. It tries it in the next runs.",
+			},
+			{
+				kind: "proved",
+				text: "1 note proved itself in its trial. Agents keep it.",
+			},
+		]);
+		expect(learnedLines({ learned: 0, proved: 0, retired: [] })).toEqual([]);
+	});
+});
+
+describe("why a note waits for a person", () => {
+	const fresh = { kind: "new" } as const;
+
+	test("says the reason in plain words", () => {
+		expect(waitLine({ waits: "outside-text", ask: fresh })).toBe(
+			"The run read text from outside the project, such as a web page. So Night Shift asks you first.",
+		);
+		expect(waitLine({ waits: "project-scope", ask: fresh })).toBe(
+			"This note is for the whole project. Every flow gets it, so Night Shift asks you first.",
+		);
+		expect(waitLine({ waits: "mode-changed", ask: fresh })).toBe(
+			"This note was on trial when you changed how Night Shift learns.",
+		);
+		expect(
+			waitLine({ waits: "told-note", ask: { kind: "replaces", kept: "Old." } }),
+		).toBe("This changes a note that you told. Only you change such a note.");
+		expect(
+			waitLine({ waits: "told-note", ask: { kind: "retires", kept: "Old." } }),
+		).toBe("You told this note. Only you retire it.");
+	});
+
+	test("says nothing when the note itself says it, or in the mode that asks for each note", () => {
+		expect(
+			waitLine({ waits: "retires", ask: { kind: "gone", was: "retires" } }),
+		).toBeNull();
+		expect(waitLine({ waits: null, ask: fresh })).toBeNull();
 	});
 });

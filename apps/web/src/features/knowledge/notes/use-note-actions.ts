@@ -1,13 +1,17 @@
-import type { KeptNote, NoteScope, RetiredNote } from "@nightshift/client";
+import type { NoteScope } from "@nightshift/client";
 import { learningPathIn } from "@nightshift/flows";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { toastFailure } from "@/shared/failure";
 import { knowledgeMutations, knowledgeQueries } from "../queries";
 
-export function useKeptNotes(projectId: string) {
+type FiledNote = { file: string; id: string };
+
+const same = (a: FiledNote | null | undefined, b: FiledNote) =>
+	a?.file === b.file && a.id === b.id;
+
+export function useNoteActions(projectId: string) {
 	const queryClient = useQueryClient();
-	const kept = useQuery(knowledgeQueries.kept(projectId));
 	const readAgain = () =>
 		Promise.all(
 			[
@@ -27,7 +31,9 @@ export function useKeptNotes(projectId: string) {
 	const retire = useMutation(
 		knowledgeMutations.retireNote({
 			onSuccess: (_, note) => {
-				const file = learningPathIn(note.file, "accepted", "retired");
+				const file =
+					learningPathIn(note.file, "accepted", "retired") ??
+					learningPathIn(note.file, "trial", "retired");
 				toast.success(
 					"Retired. Agents no longer get the note.",
 					file
@@ -44,6 +50,14 @@ export function useKeptNotes(projectId: string) {
 			onSettled: readAgain,
 		}),
 	);
+	const keep = useMutation(
+		knowledgeMutations.keepNote({
+			onSuccess: () =>
+				toast.success("Kept. Agents get the note from their next step."),
+			onError: toastFailure("The note was not kept"),
+			onSettled: readAgain,
+		}),
+	);
 	const move = useMutation(
 		knowledgeMutations.moveNote({
 			onSuccess: () =>
@@ -52,23 +66,20 @@ export function useKeptNotes(projectId: string) {
 			onSettled: readAgain,
 		}),
 	);
-	const named = ({ file, id }: { file: string; id: string }) => ({
-		projectId,
-		file,
-		id,
-	});
+	const named = ({ file, id }: FiledNote) => ({ projectId, file, id });
 	return {
-		notes: kept.data,
-		loading: kept.isLoading,
-		error: kept.error,
-		retire: (note: KeptNote) => retire.mutate(named(note)),
-		retiring: retire.isPending ? retire.variables : null,
-		move: (note: KeptNote, scope: NoteScope) =>
+		retire: (note: FiledNote) => retire.mutate(named(note)),
+		retiring: (note: FiledNote) =>
+			retire.isPending && same(retire.variables, note),
+		keep: (note: FiledNote) => keep.mutate(named(note)),
+		keeping: (note: FiledNote) => keep.isPending && same(keep.variables, note),
+		move: (note: FiledNote, scope: NoteScope) =>
 			move.mutateAsync({ ...named(note), scope }),
 		moving: move.isPending,
-		restore: (note: RetiredNote) => restore.mutate(named(note)),
-		restoring: restore.isPending ? restore.variables : null,
+		restore: (note: FiledNote) => restore.mutate(named(note)),
+		restoring: (note: FiledNote) =>
+			restore.isPending && same(restore.variables, note),
 	};
 }
 
-export type KeptNotes = ReturnType<typeof useKeptNotes>;
+export type NoteActions = ReturnType<typeof useNoteActions>;

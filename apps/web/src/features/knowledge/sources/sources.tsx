@@ -58,12 +58,8 @@ import { flowQueries, StartRunDialog } from "@/features/flows";
 import type { Knowledge } from "@/shared/api";
 import { toastFailure } from "@/shared/failure";
 import { formatRelative, hoverTime } from "@/shared/format";
-import {
-	AddSourceButton,
-	type EditedSource,
-	KnowledgeSection,
-	useKnowledge,
-} from "../layout";
+import { PageSection } from "@/shared/page";
+import { AddSourceButton, type EditedSource, useKnowledge } from "../layout";
 import { knowledgeMutations } from "../queries";
 import { ReaderSetting } from "./reader-setting";
 import {
@@ -84,10 +80,10 @@ export function sourceLabel(sync: Sync): string {
 	return sync.source ? sourceTitle(sync.source, sync.computer) : sync.flow;
 }
 
-export function KnowledgeSourcesPage() {
+export function KnowledgeSources() {
 	const { projectId, knowledge, editSource } = useKnowledge();
 	return (
-		<KnowledgeSection
+		<PageSection
 			title="Sources"
 			description="Where your files come from. Each sync replaces the files this source added before."
 			actions={<AddSourceButton />}
@@ -112,7 +108,7 @@ export function KnowledgeSourcesPage() {
 				</Empty>
 			)}
 			<ReaderSetting />
-		</KnowledgeSection>
+		</PageSection>
 	);
 }
 

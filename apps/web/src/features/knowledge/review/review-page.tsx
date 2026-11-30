@@ -18,12 +18,6 @@ import {
 	EmptyTitle,
 } from "@nightshift/ui/components/empty";
 import {
-	Field,
-	FieldContent,
-	FieldDescription,
-	FieldLabel,
-} from "@nightshift/ui/components/field";
-import {
 	Item,
 	ItemContent,
 	ItemDescription,
@@ -32,11 +26,6 @@ import {
 import { Kbd } from "@nightshift/ui/components/kbd";
 import { Progress } from "@nightshift/ui/components/progress";
 import { Skeleton } from "@nightshift/ui/components/skeleton";
-import {
-	ToggleGroup,
-	ToggleGroupItem,
-} from "@nightshift/ui/components/toggle-group";
-import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
 	CheckCircle2Icon,
@@ -46,12 +35,11 @@ import {
 	SkipForwardIcon,
 	TriangleAlertIcon,
 } from "lucide-react";
-import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
-import { ErrorAlert, toastFailure } from "@/shared/failure";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { ErrorAlert } from "@/shared/failure";
 import { formatRelative } from "@/shared/format";
 import { fileNameOf } from "../files";
 import { KnowledgeSection, type Review, useKnowledge } from "../layout";
-import { knowledgeMutations } from "../queries";
 import { useScopeFlows } from "../scope";
 import { SyncNowButton } from "../sources";
 import { LearningCard } from "./learning-card";
@@ -63,85 +51,10 @@ export function KnowledgeReviewPage() {
 	return (
 		<KnowledgeSection
 			title="Review"
-			description="What waits for you. Keep what agents learned, and fix what they could not find."
+			description="The notes of each step that wait for you, and what agents could not find."
 		>
-			<div className="flex flex-col gap-6">
-				<ReviewQueue />
-				<LearnFromRuns />
-			</div>
+			<ReviewQueue />
 		</KnowledgeSection>
-	);
-}
-
-type LearningMode = ReturnType<
-	typeof useKnowledge
->["knowledge"]["learningMode"];
-
-const LEARNING_MODES: readonly {
-	mode: LearningMode;
-	name: string;
-	does: string;
-}[] = [
-	{ mode: "off", name: "Off", does: "Night Shift learns nothing from runs." },
-	{
-		mode: "ask",
-		name: "Ask me",
-		does: "When a run needed a fix or your answer, Night Shift proposes what to learn. You keep or delete each note.",
-	},
-	{
-		mode: "auto",
-		name: "Automatic",
-		does: "Night Shift tries what it learns from runs. Only the notes that need you wait here.",
-	},
-];
-
-function LearnFromRuns() {
-	const { projectId, knowledge } = useKnowledge();
-	const id = useId();
-	const set = useMutation(
-		knowledgeMutations.setLearningMode({
-			onError: toastFailure("The change was not saved"),
-		}),
-	);
-	const chosen = set.isPending
-		? (set.variables?.mode ?? knowledge.learningMode)
-		: knowledge.learningMode;
-	return (
-		<Field
-			orientation="horizontal"
-			className="mx-auto w-full max-w-3xl rounded-xl border p-4"
-		>
-			<FieldContent>
-				<FieldLabel id={id}>Learn from runs</FieldLabel>
-				<FieldDescription>
-					{LEARNING_MODES.find((each) => each.mode === chosen)?.does}
-				</FieldDescription>
-			</FieldContent>
-			<ToggleGroup
-				variant="outline"
-				size="sm"
-				spacing={0}
-				aria-labelledby={id}
-				value={[chosen]}
-				disabled={!knowledge.can.startRuns || set.isPending}
-				onValueChange={(value) => {
-					const mode = LEARNING_MODES.find((each) => each.mode === value[0]);
-					if (mode && mode.mode !== chosen) {
-						set.mutate({ projectId, mode: mode.mode });
-					}
-				}}
-			>
-				{LEARNING_MODES.map(({ mode, name }) => (
-					<ToggleGroupItem
-						key={mode}
-						value={mode}
-						className="aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-					>
-						{name}
-					</ToggleGroupItem>
-				))}
-			</ToggleGroup>
-		</Field>
 	);
 }
 
@@ -211,8 +124,8 @@ function ReviewQueue() {
 					</EmptyMedia>
 					<EmptyTitle>Nothing to review</EmptyTitle>
 					<EmptyDescription>
-						When an agent or a run teaches Night Shift something, it shows here.
-						You keep it or delete it.
+						A note that needs you, a source that fails and a question without an
+						answer show here.
 					</EmptyDescription>
 				</EmptyHeader>
 				{fileCount > 0 ? (

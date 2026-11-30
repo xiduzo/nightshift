@@ -1,8 +1,8 @@
 export { KnowledgeFilesPage } from "./files";
-export { KnowledgeKeptNotesPage } from "./kept";
 export { KnowledgeLayout } from "./layout";
 export { KnowledgeMapPage } from "./map";
+export { KnowledgeNotesPage } from "./notes";
 export { KnowledgeOverviewPage } from "./overview";
 export { KnowledgeQuestionsPage } from "./questions";
 export { KnowledgeReviewPage } from "./review";
-export { KnowledgeSourcesPage } from "./sources";
+export { KnowledgeSettingsPage } from "./settings";

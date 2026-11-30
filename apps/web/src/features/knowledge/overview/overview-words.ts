@@ -1,4 +1,6 @@
-import type { HowOften } from "@nightshift/client";
+import type { ApiOutputs, HowOften, NoteToCheck } from "@nightshift/client";
+
+export type LearnedNotes = ApiOutputs["knowledge"]["learned"];
 
 const count = (n: number, one: string, many: string) =>
 	`${n} ${n === 1 ? one : many}`;
@@ -60,7 +62,7 @@ export function tellReply(outcome: TellOutcome): string {
 				? `An agent fetches it ${outcome.started ? "now" : "at the first check"}.`
 				: `An agent fetches ${outcome.agent} links ${outcome.started ? "now" : "at the first check"}.`,
 		);
-		parts.push("What it saves shows under All knowledge.");
+		parts.push("What it saves shows in Files, under Look inside.");
 	}
 	if (outcome.gone > 0) {
 		parts.push(
@@ -78,4 +80,61 @@ export function tellReply(outcome: TellOutcome): string {
 	}
 	for (const problem of outcome.failed) parts.push(problem);
 	return parts.length > 0 ? parts.join(" ") : "Nothing to save.";
+}
+
+export function waitLine(
+	note: Pick<NoteToCheck, "waits" | "ask">,
+): string | null {
+	switch (note.waits) {
+		case null:
+		case "retires":
+			return null;
+		case "outside-text":
+			return "The run read text from outside the project, such as a web page. So Night Shift asks you first.";
+		case "told-note":
+			return note.ask.kind === "retires"
+				? "You told this note. Only you retire it."
+				: "This changes a note that you told. Only you change such a note.";
+		case "project-scope":
+			return "This note is for the whole project. Every flow gets it, so Night Shift asks you first.";
+		case "mode-changed":
+			return "This note was on trial when you changed how Night Shift learns.";
+	}
+}
+
+export type LearnedLine = {
+	kind: "learned" | "proved" | "retired";
+	text: string;
+};
+
+export function learnedLines(
+	learned: Pick<LearnedNotes, "learned" | "proved"> & {
+		retired: readonly unknown[];
+	},
+): LearnedLine[] {
+	const lines: LearnedLine[] = [];
+	const notes = (n: number) => count(n, "note", "notes");
+	if (learned.learned > 0) {
+		lines.push({
+			kind: "learned",
+			text: `Night Shift learned ${notes(learned.learned)}. It tries ${learned.learned === 1 ? "it" : "them"} in the next runs.`,
+		});
+	}
+	if (learned.proved > 0) {
+		lines.push({
+			kind: "proved",
+			text:
+				learned.proved === 1
+					? "1 note proved itself in its trial. Agents keep it."
+					: `${learned.proved} notes proved themselves in their trial. Agents keep them.`,
+		});
+	}
+	const retired = learned.retired.length;
+	if (retired > 0) {
+		lines.push({
+			kind: "retired",
+			text: `Night Shift retired ${notes(retired)}. Agents no longer get ${retired === 1 ? "it" : "them"}.`,
+		});
+	}
+	return lines;
 }

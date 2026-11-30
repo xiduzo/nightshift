@@ -11,7 +11,6 @@ import {
 	type ToldSource,
 	toldNote,
 } from "@nightshift/client";
-import { Badge } from "@nightshift/ui/components/badge";
 import { Button } from "@nightshift/ui/components/button";
 import {
 	Field,
@@ -20,22 +19,19 @@ import {
 } from "@nightshift/ui/components/field";
 import { Switch } from "@nightshift/ui/components/switch";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { BookOpenIcon, NotebookTextIcon } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { toastFailure } from "@/shared/failure";
 import { KnowledgeSection, useKnowledge } from "../layout";
+import { useNoteActions } from "../notes";
 import { knowledgeMutations, knowledgeQueries } from "../queries";
 import { ScopePicker } from "../scope";
 import { MeaningLine, useKnowledgeHits } from "../search";
 import { AskAnswer } from "./ask-answer";
 import { AskTellBox, type BoxMode } from "./ask-tell-box";
-import {
-	LearningsFooter,
-	LearningsToCheck,
-	useNotesToCheck,
-} from "./learnings-to-check";
+import { LearningOff, OnTrialNow, WhatNightShiftLearned } from "./learned";
+import { NeedsYou, NeedsYouFooter, useNotesToCheck } from "./needs-you";
 import { factsLine, type TellOutcome, tellReply } from "./overview-words";
 import { OftenSelect, ToldLinkRows, useToldLinks } from "./told-links";
 
@@ -66,13 +62,8 @@ export function KnowledgeOverviewPage() {
 		meta: { quietErrors: true },
 	});
 	const asked = questions.data?.asked ?? [];
-	const keptNotes = useQuery({
-		...knowledgeQueries.kept(projectId),
-		meta: { quietErrors: true },
-	});
-	const doubted = (keptNotes.data ?? []).filter(
-		(note) => note.doubt !== null,
-	).length;
+	const noteActions = useNoteActions(projectId);
+	const off = knowledge.learningMode === "off";
 
 	const save = useMutation(knowledgeMutations.saveSource());
 	const sync = useMutation(knowledgeMutations.syncSource());
@@ -224,39 +215,6 @@ export function KnowledgeOverviewPage() {
 						answered: asked.filter((question) => question.hits.length > 0)
 							.length,
 					})}
-					actions={
-						<>
-							<Button
-								variant="outline"
-								nativeButton={false}
-								render={
-									<Link
-										to="/projects/$projectId/knowledge/notes"
-										params={{ projectId }}
-									/>
-								}
-							>
-								<NotebookTextIcon data-icon="inline-start" />
-								Kept notes
-								{doubted > 0 ? (
-									<Badge variant="secondary">{doubted} to check</Badge>
-								) : null}
-							</Button>
-							<Button
-								variant="outline"
-								nativeButton={false}
-								render={
-									<Link
-										to="/projects/$projectId/knowledge/files"
-										params={{ projectId }}
-									/>
-								}
-							>
-								<BookOpenIcon data-icon="inline-start" />
-								All knowledge
-							</Button>
-						</>
-					}
 				>
 					<div className="flex flex-col gap-2">
 						{changing ? (
@@ -351,13 +309,29 @@ export function KnowledgeOverviewPage() {
 							}
 							finding={findIt.isPending}
 						/>
-					) : (
-						<LearningsToCheck notes={notes} />
-					)}
+					) : null}
 				</KnowledgeSection>
+				{asking ? null : (
+					<>
+						{off ? <LearningOff projectId={projectId} /> : null}
+						<WhatNightShiftLearned
+							projectId={projectId}
+							off={off}
+							mayDecide={can.startRuns}
+							scopeFlows={notes.scopeFlows}
+							actions={noteActions}
+						/>
+						<NeedsYou projectId={projectId} notes={notes} />
+						<OnTrialNow
+							projectId={projectId}
+							scopeFlows={notes.scopeFlows}
+							actions={noteActions}
+						/>
+					</>
+				)}
 			</div>
 			{asking || changing ? null : (
-				<LearningsFooter
+				<NeedsYouFooter
 					notes={notes}
 					onAnswer={notes.settle}
 					onChange={(note) => {

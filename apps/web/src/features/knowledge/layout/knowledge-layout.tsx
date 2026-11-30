@@ -17,7 +17,7 @@ import { ErrorAlert } from "@/shared/failure";
 import { PageHeading } from "@/shared/page";
 import { knowledgeQueries } from "../queries";
 import { KnowledgeFileSheet } from "./knowledge-file-sheet";
-import { KNOWLEDGE_PAGES } from "./knowledge-nav";
+import { INSIDE_PAGES, KNOWLEDGE_PAGES, LOOK_INSIDE } from "./knowledge-nav";
 import { type EditedSource, SourceDialog } from "./source-dialog";
 import { type Review, useReview } from "./use-review";
 
@@ -49,40 +49,51 @@ export function KnowledgeLayout({
 }) {
 	const matchRoute = useMatchRoute();
 	const params = { projectId };
-	const current = KNOWLEDGE_PAGES.find((page) =>
+	const menuOf = (pages: typeof KNOWLEDGE_PAGES, current: string | null) =>
+		pages.map((page) => ({
+			label: page.label,
+			icon: page.icon,
+			link: { to: page.to, params },
+			current: page.label === current,
+		}));
+	const home = { to: "/projects/$projectId/knowledge", params } as const;
+	const inside = INSIDE_PAGES.find((page) =>
 		matchRoute({ to: page.to, params }),
 	);
+	const settings = matchRoute({
+		to: "/projects/$projectId/knowledge/settings",
+		params,
+	});
 	return (
 		<ProjectPage
 			projectId={projectId}
 			trail={
-				current
+				inside
 					? [
+							{ label: "Knowledge", link: home },
 							{
-								label: "Knowledge",
-								link: { to: "/projects/$projectId/knowledge", params },
+								label: LOOK_INSIDE,
+								link: { to: "/projects/$projectId/knowledge/notes", params },
 							},
 							{
-								label: current.label,
-								menu: KNOWLEDGE_PAGES.map((page) => ({
-									label: page.label,
-									icon: page.icon,
-									link: { to: page.to, params },
-									current: page === current,
-								})),
+								label: inside.label,
+								menu: menuOf(INSIDE_PAGES, inside.label),
 							},
 						]
-					: [
-							{
-								label: "Knowledge",
-								menu: KNOWLEDGE_PAGES.map((page) => ({
-									label: page.label,
-									icon: page.icon,
-									link: { to: page.to, params },
-									current: false,
-								})),
-							},
-						]
+					: settings
+						? [
+								{ label: "Knowledge", link: home },
+								{
+									label: "Settings",
+									menu: menuOf(KNOWLEDGE_PAGES, "Settings"),
+								},
+							]
+						: [
+								{
+									label: "Knowledge",
+									menu: menuOf(KNOWLEDGE_PAGES, "Overview"),
+								},
+							]
 			}
 		>
 			{() => (

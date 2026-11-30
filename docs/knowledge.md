@@ -365,7 +365,7 @@ it from the Knowledge page with **Sync now**.
 
 ### Add a source on the Knowledge page
 
-**Add source** on the Sources page fills the knowledge without the
+**Add source** on the Settings page of Knowledge fills the knowledge without the
 canvas. Choose the kind and fill in the kit's inputs. The dialog lists the
 kinds of content first (web pages, a folder on this computer, fetched by an
 agent, project files) and the sources of one tool after **More sources**
@@ -585,7 +585,7 @@ step (Personal, the Space, the Project, this computer). The key is never in
 the setting, a flow or the kit's shell. `knowledge.setReader` changes it.
 `knowledge.get` shows it, and `readerReady`. `readerReady` says whether the reader's secret is
 saved where the computer that answers finds it outside a run (always true
-for Night Shift's own). The Sources page uses it to ask for the key.
+for Night Shift's own). The Settings page of Knowledge uses it to ask for the key.
 
 Every request of a reader follows the address rule of a Web request
 (`packages/engine/src/web-access/`). A Host reads its private network, and
@@ -737,8 +737,8 @@ holds for every computer of the Space.
 | `ask` | Each note waits for you in `learnings/proposed/`. You keep it or delete it. |
 | `auto` | It tries a note without you. Only the exceptions wait for you. This is the default. |
 
-The Review page has the choice **Learn from runs**: Off, Ask me or Automatic
-(`knowledge.setLearningMode`). `knowledge.get` says how it stands
+The Settings page of Knowledge has the choice **How Night Shift learns**:
+Automatic, Ask me or Off (`knowledge.setLearningMode`). `knowledge.get` says how it stands
 (`learningMode`). A document with the switch from before the modes is
 converted when it opens: off becomes `off`, and on becomes `auto`.
 
@@ -1071,8 +1071,9 @@ per-note check left (`learnings-kit.test.ts`). Close notes (`nearTo`) stay one
 list per note.
 
 Both apps can use `useCheckNotes` of `@nightshift/client`. The web overview
-does (Learnings to check). It lists the notes
-one at a time with the notes close to each. It omits a note from the moment
+does (Needs you). It lists the notes
+one at a time with the notes close to each, and each with why it waits
+(`waits`). It omits a note from the moment
 its decision goes out. Then it reads the learnings, the page and the review again.
 
 The open screens of the Members read the proposed learnings again each time a
@@ -1284,12 +1285,15 @@ give them. The procedures:
   kept or on trial.
 - `knowledge.restoreNote({ projectId, file, id })` puts one retired note back
   at the path it had, without the lines of its retire.
+- `knowledge.keepNote({ projectId, file, id })` keeps one note on trial by
+  hand, as the person who asks. Its trial ends. A kept note that it replaces
+  is retired.
 - `knowledge.moveNote({ projectId, file, id, scope })` moves one kept note to
   the file of the same name in the folder of another scope, with the lines
   under it. It refuses a scope that names a flow or a node the project does
   not have.
 
-Every Member reads the lists. Retire, restore and move need a role that may
+Every Member reads the lists. Retire, restore, keep and move need a role that may
 start runs, as Keep does. Each holds the folder as a step does, so the
 reconcile at its end puts the change in the Space. Each refuses a note that
 its file no longer has, and then changes nothing.
@@ -1363,19 +1367,50 @@ note** and **Keep note**. When the kept note is gone, the page says so and
 offers only **Delete note**. The Review page keeps a whole step's notes: one
 sentence there says how many notes Keep adds, replaces and retires.
 
-### The Kept notes page
+### The screens of Knowledge
 
-The page **Kept notes** of Knowledge (`/projects/<id>/knowledge/notes`,
-`apps/web/src/features/knowledge/kept`) lists `knowledge.keptLearnings` by
-where each note applies: the whole project first, then each flow with its
-steps. A row has the text, who kept or told it and when, and how many steps
-got it in the last 30 days. A doubted note has a Badge and one sentence.
-**Retire note** sends at once, and its toast has Undo, which restores the
-note. **Move note** opens a dialog with the choice of a place. **Retired
-notes** opens a sheet of `knowledge.retiredLearnings`, each with **Restore
-note**. The heading states the limit of notes for a step once.
-`knowledge.get` gives that number as `notesPerStep` (`MAX_STEP_NOTES`). The
-overview links to the page, with a count of the doubted notes.
+The web app shows three things, in this order: what Night Shift learned,
+the settings, and the internals (`docs/steering/DESIGN.md`, "Knowledge").
+No screen counts notes for a person to check.
+
+**The overview** (`/projects/<id>/knowledge`,
+`apps/web/src/features/knowledge/overview`) has four blocks under the Ask
+and Tell box:
+
+- **What Night Shift learned** reads `knowledge.learned`: one sentence each
+  for the notes that went on trial, that were kept and that a rule retired,
+  in the last 7 days. Each retired note has its reason and **Undo**
+  (`knowledge.restoreNote`).
+- **Needs you** shows the notes that wait (`knowledge.learnings`), one at a
+  time, each with why it waits. The block is absent when no note waits. In
+  the mode `ask` it holds every new note.
+- **On trial now** reads `knowledge.trialLearnings`: the text, where the
+  note applies and how far its trial is. A menu on a row keeps
+  (`knowledge.keepNote`) or retires (`knowledge.retireNote`) the note by
+  hand.
+- In the mode `off`, an alert says that learning is off and opens Settings.
+
+**Settings** (`/projects/<id>/knowledge/settings`,
+`apps/web/src/features/knowledge/settings`) holds **How Night Shift
+learns** and the sources with the page reader.
+
+**Look inside** leads to the pages of the internals: Notes, Files, Questions,
+Map and Review. **Notes** (`/projects/<id>/knowledge/notes`,
+`apps/web/src/features/knowledge/notes`) has three lists: **Kept**
+(`knowledge.keptLearnings`), **On trial** (`knowledge.trialLearnings`) and
+**Retired** (`knowledge.retiredLearnings`). Each list is in sections by
+where a note applies: the whole project first, then each flow with its
+steps. A kept row has the text, who kept or told it and when, how many
+steps got it in the last 30 days, what the reports of steps said (helped,
+reported wrong, learned again), and the runs before and since the note. A
+doubt shows as one sentence, and only where a person still acts on it: on a
+note that a person told, and on every note outside the mode `auto`. A rule
+retires the other notes with a doubt (PD 52). **Retire note** sends at once,
+and its toast has Undo, which restores the note. **Move note** opens a
+dialog with the choice of a place. **Keep note** ends a trial by hand.
+**Restore note** is on each retired row. The heading states the limit of
+notes for a step once. `knowledge.get` gives that number as `notesPerStep`
+(`MAX_STEP_NOTES`).
 
 ### Close notes
 

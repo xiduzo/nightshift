@@ -30,5 +30,6 @@ Older records in `docs/research/` still write "ADR n" for these decisions.
 | 50 | The Learner reads the last runs of a flow | [knowledge.md](knowledge.md) |
 | 51 | A learned note goes on trial without a person | [knowledge.md](knowledge.md) |
 | 52 | Night Shift judges a note by what the runs did | [knowledge.md](knowledge.md) |
+| 53 | The Knowledge pages show what Night Shift learned | [knowledge.md](knowledge.md) |
 
 To add one, take the number after the highest PD number. Add the decision to the page of its area and to this table.

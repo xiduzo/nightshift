@@ -4,7 +4,7 @@ import type { TranscriptItem } from "../transcript";
 export const LEARNINGS_TITLE = "Proposes to learn this about the project";
 
 export const LEARNINGS_NEXT =
-	"You keep or delete it in Review learnings. Agents read what you keep in later runs.";
+	"Night Shift tries it in the next runs, or asks you first on the Knowledge page.";
 
 export function stepLearnings(items: readonly TranscriptItem[]): string[] {
 	return items.flatMap((item) =>

@@ -1,1 +1,1 @@
-export { KnowledgeSourcesPage, SyncNowButton } from "./sources";
+export { KnowledgeSources, SyncNowButton } from "./sources";

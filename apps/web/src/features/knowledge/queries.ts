@@ -13,6 +13,7 @@ export const knowledgeMutations = {
 	setLearningMode: orpc.knowledge.setLearningMode.mutationOptions,
 	retireNote: orpc.knowledge.retireNote.mutationOptions,
 	restoreNote: orpc.knowledge.restoreNote.mutationOptions,
+	keepNote: orpc.knowledge.keepNote.mutationOptions,
 	moveNote: orpc.knowledge.moveNote.mutationOptions,
 	setReader: orpc.knowledge.setReader.mutationOptions,
 };

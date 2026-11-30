@@ -69,7 +69,7 @@ export function FolderBrowser({
 				<EmptyHeader>
 					<EmptyTitle>No files yet</EmptyTitle>
 					<EmptyDescription>
-						Add a source, or choose Sync now on a source you have.
+						Add a source in Settings, or choose Sync now on a source you have.
 					</EmptyDescription>
 				</EmptyHeader>
 				<EmptyContent>
@@ -78,12 +78,12 @@ export function FolderBrowser({
 						nativeButton={false}
 						render={
 							<Link
-								to="/projects/$projectId/knowledge/sources"
+								to="/projects/$projectId/knowledge/settings"
 								params={{ projectId }}
 							/>
 						}
 					>
-						Open sources
+						Open Settings
 					</Button>
 				</EmptyContent>
 			</Empty>

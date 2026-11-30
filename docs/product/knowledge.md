@@ -259,7 +259,7 @@ Not decided:
 Decided 2026-11-29. Built, 2026-11-29 (engine and API). The pages come later. Amended,
 2026-11-30: Keep of the review kit no longer keeps a note that replaces a kept note as a
 new note, and no longer drops a note that retires one. It leaves both to wait in
-`learnings/proposed/`, for the Knowledge page. Replaced in part by PD 51 and PD 52.
+`learnings/proposed/`, for the Knowledge page. Replaced in part by PD 51, PD 52 and PD 53.
 
 A person keeps a note, and each step of its scope gets it before it starts (PD 46, PD 47).
 Nothing ever left. A note did not expire, and no newer note took its place. A step gets at
@@ -494,7 +494,7 @@ Consequences:
 Decided 2026-11-30. Built, 2026-11-30: the mode, the trial, where
 a new note goes, and what a step gets and reports.
 PD 52 has the
-rules that end a trial.
+rules that end a trial. Replaced in part by PD 53: where the mode is set.
 
 Night Shift learns notes from runs: the Learner after a run that ended
 (PD 37), and an agent in its step report. Until now each note waited for a
@@ -677,8 +677,8 @@ Where:
 
 ## PD 52. Night Shift judges a note by what the runs did
 
-Decided 2026-11-30. Built, 2026-11-30. The pages that show it
-come with the next change.
+Decided 2026-11-30. Built, 2026-11-30. PD 53 has the pages that show
+it.
 
 A note that Night Shift learned goes on trial without a person
 (PD 51). PD 51
@@ -867,3 +867,73 @@ Where:
 - `packages/engine/src/knowledge/steps/domain/step-notes.ts`
 - `packages/engine/src/contract/step-knowledge/step-knowledge.ts`
 - `packages/refusal/src/version.ts`
+
+## PD 53. The Knowledge pages show what Night Shift learned
+
+Decided 2026-11-30. Built, 2026-11-30.
+
+Night Shift tries, keeps and retires a note without a person (PD 51,
+PD 52). The pages of Knowledge still asked a person to check each note:
+a count of notes "to check", a mark on each doubted note, and the choice
+of the mode on the Review page. The owner decided that the knowledge of a
+project must not ask for this attention. The pages show insights and
+settings first, and the internals after.
+
+Decisions:
+
+1. **The overview shows what Night Shift learned.** Under the Ask and
+   Tell box, **What Night Shift learned** covers the last 7 days: the
+   notes that went on trial, the notes that were kept, and the notes that
+   a rule retired. Each retired note has its reason and **Undo**
+   (`knowledge.learned`, `knowledge.restoreNote`).
+2. **Needs you holds only the exceptions.** It shows the notes that wait
+   for a person, one at a time, each with why it waits. When no note
+   waits, the block is absent. In the mode `ask` it holds every new note.
+3. **On trial now is a short list.** A note shows where it applies and
+   how far its trial is. A person can end a trial by hand.
+4. **A person keeps a note on trial by hand.** `knowledge.keepNote` moves
+   the note to `learnings/accepted/` with "Kept by" and the name of the
+   person. A kept note that it replaces is retired, as when Night Shift
+   keeps it. It needs a role that may start runs. It logs no
+   `KnowledgeNoteChanged`: a rule did not do it, so it does not count as
+   "proved". A restore of a note that was retired on trial keeps it: it
+   does not go on trial again.
+5. **The mode is a setting.** **How Night Shift learns** is on the
+   Settings page of Knowledge, with the sources. The Review page no
+   longer has it.
+6. **The internals are behind Look inside.** Notes, Files, Questions, Map
+   and Review are there. Notes lists every note by its state: kept, on
+   trial and retired.
+7. **No count asks a person to check notes.** The count "to check" and
+   the mark on a doubted note are gone. A doubt is one quiet sentence,
+   and only where a person can still act: on a note that a person told,
+   and on every note outside the mode `auto`.
+
+What this replaces:
+
+- PD 48: the Badge on a doubted note, the sheet of retired notes and the
+  count on the overview.
+- PD 51: the choice **Learn from runs** on the Review page.
+
+Consequences:
+
+- A person who never opens Look inside still sees each change that
+  Night Shift made in the last 7 days, and can undo a retire.
+- A retire from more than 7 days ago shows only on Notes, under Retired.
+- The other Review tasks (a source that fails, a question that found
+  nothing, files that no run used) show only on Review. No page counts
+  them.
+
+Not decided:
+
+- Phone screens for what Night Shift learned.
+- Whether a source that fails belongs in Needs you.
+
+Where:
+
+- `apps/web/src/features/knowledge/overview/learned.tsx`
+- `apps/web/src/features/knowledge/overview/needs-you.tsx`
+- `apps/web/src/features/knowledge/settings/learning-mode.tsx`
+- `apps/web/src/features/knowledge/notes/notes-page.tsx`
+- `apps/web/src/features/knowledge/layout/knowledge-nav.ts`
+- `packages/engine/src/knowledge/kept/application/keep-note.ts`
