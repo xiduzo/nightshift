@@ -10,7 +10,7 @@ export const knowledgeMutations = {
 	markQuestion: orpc.knowledge.markQuestion.mutationOptions,
 	markNotTopic: orpc.knowledge.markNotTopic.mutationOptions,
 	setMeaning: orpc.knowledge.setMeaning.mutationOptions,
-	setLearnsFromRuns: orpc.knowledge.setLearnsFromRuns.mutationOptions,
+	setLearningMode: orpc.knowledge.setLearningMode.mutationOptions,
 	retireNote: orpc.knowledge.retireNote.mutationOptions,
 	restoreNote: orpc.knowledge.restoreNote.mutationOptions,
 	moveNote: orpc.knowledge.moveNote.mutationOptions,

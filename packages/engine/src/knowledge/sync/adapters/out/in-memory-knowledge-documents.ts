@@ -1,5 +1,7 @@
 import {
 	DEFAULT_PAGE_READER,
+	type LearningMode,
+	learningModeOf,
 	type PageReaderSetting,
 	pageReaderSettingSchema,
 } from "@nightshift/flows";
@@ -38,7 +40,8 @@ export function inMemoryKnowledgeDocuments() {
 		async open(projectId: string): Promise<KnowledgeDocument> {
 			const { files, settings } = of(projectId);
 			const meaningOn = () => settings.get("meaning") !== false;
-			const learnsFromRunsOn = () => settings.get("learnFromRuns") !== false;
+			const learningMode = (): LearningMode =>
+				learningModeOf(settings.get("learning"));
 			const reader = (): PageReaderSetting => {
 				const parsed = pageReaderSettingSchema.safeParse(
 					settings.get("reader"),
@@ -79,14 +82,10 @@ export function inMemoryKnowledgeDocuments() {
 						on ? settings.delete("meaning") : settings.set("meaning", false),
 					);
 				},
-				learnsFromRunsOn,
-				async setLearnsFromRuns(on) {
-					if (learnsFromRunsOn() === on) return;
-					change(projectId, () =>
-						on
-							? settings.delete("learnFromRuns")
-							: settings.set("learnFromRuns", false),
-					);
+				learningMode,
+				async setLearningMode(mode) {
+					if (learningMode() === mode) return;
+					change(projectId, () => settings.set("learning", mode));
 				},
 				reader,
 				async setReader(setting) {

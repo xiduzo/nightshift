@@ -105,7 +105,8 @@ async function setup(answer: LearnedNote[]) {
 		lines: (entries) => entries.map(() => "a line"),
 		timeoutMs: 60_000,
 		queue: createLookQueue(),
-		learnsFromRuns: async ({ projectId }) => on.get(projectId) ?? true,
+		learningMode: async ({ projectId }) =>
+			(on.get(projectId) ?? true) ? "ask" : "off",
 		known: async () => ({
 			waiting: ["Known."],
 			waitingScopes: [{ kind: "project" as const }, ...noted.waiting],

@@ -26,9 +26,13 @@ export {
 	toldLearningFileName,
 } from "./layout";
 export {
+	DEFAULT_LEARNING_MODE,
 	formatLearnings,
 	formatPersonNote,
 	isKeptNoteId,
+	LEARNING_MODES,
+	type LearningMode,
+	learningModeOf,
 	learningNotes,
 	learningPreface,
 	type NoteChange,

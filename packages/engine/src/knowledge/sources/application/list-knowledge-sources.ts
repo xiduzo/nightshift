@@ -1,4 +1,4 @@
-import type { PageReaderSetting } from "@nightshift/flows";
+import type { LearningMode, PageReaderSetting } from "@nightshift/flows";
 import {
 	KNOWLEDGE_FILES_WARNING,
 	type KnowledgeFile,
@@ -31,7 +31,7 @@ export type KnowledgeOverview = {
 	proposed: number;
 	reviews: string[];
 	shared: boolean;
-	learnsFromRuns: boolean;
+	learningMode: LearningMode;
 	reader: PageReaderSetting;
 	readerReady: boolean;
 };
@@ -43,7 +43,7 @@ export const listKnowledgeSources =
 		can,
 	}: ListKnowledgeSources): Promise<KnowledgeOverview> => {
 		const [
-			{ files, proposed, shared, learnsFromRuns, reader },
+			{ files, proposed, shared, learningMode, reader },
 			{ syncs, reviews },
 			readerReady,
 		] = await Promise.all([
@@ -61,7 +61,7 @@ export const listKnowledgeSources =
 			proposed,
 			reviews,
 			shared,
-			learnsFromRuns,
+			learningMode,
 			reader,
 			readerReady,
 		};

@@ -1,6 +1,9 @@
 import type { Database } from "@nightshift/db";
 import {
+	DEFAULT_LEARNING_MODE,
 	DEFAULT_PAGE_READER,
+	type LearningMode,
+	learningModeOf,
 	type PageReaderSetting,
 	pageReaderSettingSchema,
 } from "@nightshift/flows";
@@ -20,11 +23,30 @@ import {
 	type KnowledgeEntry,
 } from "../../domain/entry";
 
+const LEARNING_SETTING = "learning";
+const SWITCH_SETTING = "learnFromRuns";
+
+async function removeLearnSwitch(document: PersistedDocument): Promise<void> {
+	const settings = document.doc.getMap<unknown>("settings");
+	if (!settings.has(SWITCH_SETTING)) return;
+	const wasOff = settings.get(SWITCH_SETTING) === false;
+	await document.change(() => {
+		if (wasOff && !settings.has(LEARNING_SETTING)) {
+			settings.set(LEARNING_SETTING, "off" satisfies LearningMode);
+		}
+		settings.delete(SWITCH_SETTING);
+	});
+	console.info(
+		`[knowledge] removed the setting "${SWITCH_SETTING}" of ${document.name}: it is now the mode "${learningModeOf(settings.get(LEARNING_SETTING))}".`,
+	);
+}
+
 function knowledgeDocument(document: PersistedDocument): KnowledgeDocument {
 	const files = document.doc.getMap<unknown>("files");
 	const settings = document.doc.getMap<unknown>("settings");
 	const meaningOn = () => settings.get("meaning") !== false;
-	const learnsFromRunsOn = () => settings.get("learnFromRuns") !== false;
+	const learningMode = (): LearningMode =>
+		learningModeOf(settings.get(LEARNING_SETTING));
 	const reader = (): PageReaderSetting => {
 		const parsed = pageReaderSettingSchema.safeParse(settings.get("reader"));
 		return parsed.success ? parsed.data : DEFAULT_PAGE_READER;
@@ -66,12 +88,12 @@ function knowledgeDocument(document: PersistedDocument): KnowledgeDocument {
 				else settings.set("meaning", false);
 			});
 		},
-		learnsFromRunsOn,
-		async setLearnsFromRuns(on) {
-			if (learnsFromRunsOn() === on) return;
+		learningMode,
+		async setLearningMode(mode) {
+			if (learningMode() === mode) return;
 			await document.change(() => {
-				if (on) settings.delete("learnFromRuns");
-				else settings.set("learnFromRuns", false);
+				if (mode === DEFAULT_LEARNING_MODE) settings.delete(LEARNING_SETTING);
+				else settings.set(LEARNING_SETTING, mode);
 			});
 		},
 		reader,
@@ -93,10 +115,13 @@ export function yjsKnowledgeDocuments(options: {
 	const documents =
 		options.documents ?? createSyncedDocuments({ db: options.db });
 	return {
-		open: async (projectId) =>
-			knowledgeDocument(
-				await documents.open(documentName("knowledge", projectId)),
-			),
+		async open(projectId) {
+			const document = await documents.open(
+				documentName("knowledge", projectId),
+			);
+			await removeLearnSwitch(document);
+			return knowledgeDocument(document);
+		},
 		remove: (projectId) =>
 			documents.remove(documentName("knowledge", projectId)),
 		async sizes() {

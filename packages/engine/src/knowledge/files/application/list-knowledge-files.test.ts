@@ -27,7 +27,7 @@ describe("listKnowledgeFiles", () => {
 			],
 			proposed: 2,
 			shared: true,
-			learnsFromRuns: true,
+			learningMode: "auto",
 			reader: { kind: "nightshift" },
 		});
 	});

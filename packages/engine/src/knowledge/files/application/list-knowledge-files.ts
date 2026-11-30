@@ -31,7 +31,7 @@ export const listKnowledgeFiles =
 			proposed: await ports.notes.count({ projectId }),
 			shared: spaceId ? await ports.status.isShared(spaceId) : false,
 			...(await ports.documents.open(projectId).then((document) => ({
-				learnsFromRuns: document.learnsFromRunsOn(),
+				learningMode: document.learningMode(),
 				reader: document.reader(),
 			}))),
 		};

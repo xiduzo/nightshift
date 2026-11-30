@@ -126,13 +126,13 @@ const requests: Record<
 				scope: { kind: "project" },
 			}),
 	],
-	setLearnsFromRuns: [
+	setLearningMode: [
 		CHANGES,
 		(k) =>
-			k.setLearnsFromRuns(ACTOR, {
+			k.setLearningMode(ACTOR, {
 				spaceId: "space",
 				projectId: "project",
-				on: true,
+				mode: "ask",
 			}),
 	],
 	markQuestion: [

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { PageReaderSetting } from "@nightshift/flows";
+import type { LearningMode, PageReaderSetting } from "@nightshift/flows";
 import { z } from "zod";
 
 export type KnowledgeEntry = {
@@ -42,8 +42,8 @@ export type KnowledgeDocument = {
 	allHashes(): Set<string>;
 	meaningOn(): boolean;
 	setMeaning(on: boolean): Promise<void>;
-	learnsFromRunsOn(): boolean;
-	setLearnsFromRuns(on: boolean): Promise<void>;
+	learningMode(): LearningMode;
+	setLearningMode(mode: LearningMode): Promise<void>;
 	reader(): PageReaderSetting;
 	setReader(setting: PageReaderSetting): Promise<void>;
 };

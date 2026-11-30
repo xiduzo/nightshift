@@ -1,4 +1,8 @@
-import { isHiddenFromReaders, type PageReaderSetting } from "@nightshift/flows";
+import {
+	isHiddenFromReaders,
+	type LearningMode,
+	type PageReaderSetting,
+} from "@nightshift/flows";
 import type { KnowledgeFile } from "./paths";
 
 export const KNOWLEDGE_FILES_WARNING = 2000;
@@ -7,7 +11,7 @@ export type KnowledgeListing = {
 	files: KnowledgeFile[];
 	proposed: number;
 	shared: boolean;
-	learnsFromRuns: boolean;
+	learningMode: LearningMode;
 	reader: PageReaderSetting;
 };
 
@@ -39,7 +43,7 @@ export function listedFiles(
 
 export type ListedDocument = {
 	entries(): Map<string, ListedEntry>;
-	learnsFromRunsOn(): boolean;
+	learningMode(): LearningMode;
 	reader(): PageReaderSetting;
 };
 

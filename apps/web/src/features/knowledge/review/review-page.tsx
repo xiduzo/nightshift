@@ -32,7 +32,10 @@ import {
 import { Kbd } from "@nightshift/ui/components/kbd";
 import { Progress } from "@nightshift/ui/components/progress";
 import { Skeleton } from "@nightshift/ui/components/skeleton";
-import { Switch } from "@nightshift/ui/components/switch";
+import {
+	ToggleGroup,
+	ToggleGroupItem,
+} from "@nightshift/ui/components/toggle-group";
 import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -70,35 +73,74 @@ export function KnowledgeReviewPage() {
 	);
 }
 
+type LearningMode = ReturnType<
+	typeof useKnowledge
+>["knowledge"]["learningMode"];
+
+const LEARNING_MODES: readonly {
+	mode: LearningMode;
+	name: string;
+	does: string;
+}[] = [
+	{ mode: "off", name: "Off", does: "Night Shift learns nothing from runs." },
+	{
+		mode: "ask",
+		name: "Ask me",
+		does: "When a run needed a fix or your answer, Night Shift proposes what to learn. You keep or delete each note.",
+	},
+	{
+		mode: "auto",
+		name: "Automatic",
+		does: "Night Shift tries what it learns from runs. Only the notes that need you wait here.",
+	},
+];
+
 function LearnFromRuns() {
 	const { projectId, knowledge } = useKnowledge();
 	const id = useId();
 	const set = useMutation(
-		knowledgeMutations.setLearnsFromRuns({
+		knowledgeMutations.setLearningMode({
 			onError: toastFailure("The change was not saved"),
 		}),
 	);
-	const checked = set.isPending
-		? (set.variables?.on ?? knowledge.learnsFromRuns)
-		: knowledge.learnsFromRuns;
+	const chosen = set.isPending
+		? (set.variables?.mode ?? knowledge.learningMode)
+		: knowledge.learningMode;
 	return (
 		<Field
 			orientation="horizontal"
 			className="mx-auto w-full max-w-3xl rounded-xl border p-4"
 		>
 			<FieldContent>
-				<FieldLabel htmlFor={id}>Learn from runs</FieldLabel>
+				<FieldLabel id={id}>Learn from runs</FieldLabel>
 				<FieldDescription>
-					When a run needed a fix or your answer, Night Shift proposes what to
-					learn. You keep or delete each learning.
+					{LEARNING_MODES.find((each) => each.mode === chosen)?.does}
 				</FieldDescription>
 			</FieldContent>
-			<Switch
-				id={id}
-				checked={checked}
+			<ToggleGroup
+				variant="outline"
+				size="sm"
+				spacing={0}
+				aria-labelledby={id}
+				value={[chosen]}
 				disabled={!knowledge.can.startRuns || set.isPending}
-				onCheckedChange={(on) => set.mutate({ projectId, on })}
-			/>
+				onValueChange={(value) => {
+					const mode = LEARNING_MODES.find((each) => each.mode === value[0]);
+					if (mode && mode.mode !== chosen) {
+						set.mutate({ projectId, mode: mode.mode });
+					}
+				}}
+			>
+				{LEARNING_MODES.map(({ mode, name }) => (
+					<ToggleGroupItem
+						key={mode}
+						value={mode}
+						className="aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+					>
+						{name}
+					</ToggleGroupItem>
+				))}
+			</ToggleGroup>
 		</Field>
 	);
 }

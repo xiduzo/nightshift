@@ -12,6 +12,7 @@ export {
 export {
 	ACCEPTED_LEARNINGS_DIR,
 	acceptedLearningDir,
+	DEFAULT_LEARNING_MODE,
 	DEFAULT_PAGE_READER,
 	formatLearnings,
 	formatPersonNote,
@@ -32,7 +33,10 @@ export {
 	knowledgeFoldersOf,
 	knowledgeSourceKind,
 	knowledgeSourceKitSchema,
+	LEARNING_MODES,
+	type LearningMode,
 	type LearningScope,
+	learningModeOf,
 	learningNotes,
 	learningPreface,
 	learningScopeAt,

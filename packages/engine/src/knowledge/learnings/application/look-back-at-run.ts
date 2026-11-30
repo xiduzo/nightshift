@@ -1,3 +1,4 @@
+import type { LearningMode } from "@nightshift/flows";
 import { NIGHT_SHIFT } from "../../../contract";
 import type { TranscriptEntry } from "../../../log";
 import { PATTERN_RUNS } from "../../../run-status";
@@ -29,7 +30,7 @@ export type LookBackAtRunPorts = {
 	lines: (entries: readonly TranscriptEntry[], max: number) => string[];
 	timeoutMs: number;
 	queue: LookQueue;
-	learnsFromRuns(request: { projectId: string }): Promise<boolean>;
+	learningMode(request: { projectId: string }): Promise<LearningMode>;
 	known(request: { projectId: string }): Promise<KnownLearnings>;
 	noteUses(
 		projectId: string,
@@ -56,9 +57,8 @@ async function look(
 	const space = ports.runs.space(spaceId, NIGHT_SHIFT);
 	const run = await space.getRun(runId);
 	if (run.endedAt === null || run.test !== undefined) return NOTHING;
-	if (!(await ports.learnsFromRuns({ projectId: run.projectId }))) {
-		return NOTHING;
-	}
+	const mode = await ports.learningMode({ projectId: run.projectId });
+	if (mode === "off") return NOTHING;
 	const earlier = await earlierOf(space, run);
 	const previous = earlier[0] ?? null;
 	const found = learningSignals(run, earlier);

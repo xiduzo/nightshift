@@ -1,8 +1,12 @@
 export {
+	DEFAULT_LEARNING_MODE,
 	formatLearnings,
 	formatPersonNote,
 	isKeptNoteId,
+	LEARNING_MODES,
 	LEARNINGS_GATE_TEXT_AWK,
+	type LearningMode,
+	learningModeOf,
 	learningNotes,
 	learningPreface,
 	type NoteChange,

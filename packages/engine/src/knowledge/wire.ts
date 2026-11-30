@@ -88,7 +88,7 @@ export type Knowledge = {
 	restoreNote: Learnings["restore"];
 	moveNote: Learnings["move"];
 	notesPerStep: number;
-	setLearnsFromRuns: Learnings["setLearnsFromRuns"];
+	setLearningMode: Learnings["setLearningMode"];
 	followRuns: Learnings["followRuns"];
 
 	review: KnowledgeReview["review"];
@@ -308,7 +308,7 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 		restoreNote: learnings.restore,
 		moveNote: learnings.move,
 		notesPerStep: MAX_STEP_NOTES,
-		setLearnsFromRuns: learnings.setLearnsFromRuns,
+		setLearningMode: learnings.setLearningMode,
 		followRuns: learnings.followRuns,
 		review: review.review,
 		questions: review.questions,

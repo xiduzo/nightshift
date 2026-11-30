@@ -267,3 +267,13 @@ export const LEARNINGS_GATE_TEXT_AWK = String.raw`BEGIN { ORS = "" }
 /^${REPLACES_START}[0-9a-f]+\.\r?$/ { print "${GATE_REPLACES_LINE}\\n"; next }
 /^${RETIRES_START}[0-9a-f]+\.\r?$/ { print "${GATE_RETIRES_LINE}\\n"; next }
 { gsub(/\\/, "&&"); gsub(/"/, "\\\""); gsub(/\t/, " "); gsub(/\r/, ""); print $0 "\\n" }`;
+
+export const LEARNING_MODES = ["off", "ask", "auto"] as const;
+
+export type LearningMode = (typeof LEARNING_MODES)[number];
+
+export const DEFAULT_LEARNING_MODE: LearningMode = "auto";
+
+export function learningModeOf(value: unknown): LearningMode {
+	return LEARNING_MODES.find((mode) => mode === value) ?? DEFAULT_LEARNING_MODE;
+}

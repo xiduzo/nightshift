@@ -239,6 +239,7 @@ export { isRecord, stableJson } from "./json";
 export {
 	ACCEPTED_LEARNINGS_DIR,
 	acceptedLearningDir,
+	DEFAULT_LEARNING_MODE,
 	DEFAULT_PAGE_READER,
 	formatLearnings,
 	formatPersonNote,
@@ -271,7 +272,10 @@ export {
 	knowledgeSourceKind,
 	knowledgeSourceKitSchema,
 	knowledgeSourceSchema,
+	LEARNING_MODES,
+	type LearningMode,
 	type LearningScope,
+	learningModeOf,
 	learningNotes,
 	learningPreface,
 	learningScopeAt,

@@ -15,6 +15,7 @@ import type {
 } from "@nightshift/engine";
 import {
 	knowledgeSourceSchema,
+	LEARNING_MODES,
 	type LearningScope,
 	pageReaderSettingSchema,
 } from "@nightshift/flows";
@@ -50,6 +51,8 @@ const knowledgeSyncSchema = z.object({
 	health: z.enum(["failed", "stale"]).nullable(),
 });
 
+export const learningModeSchema = z.enum(LEARNING_MODES);
+
 export const knowledgeSchema = z.object({
 	files: z.array(knowledgeFileSchema),
 	tooLarge: z.boolean(),
@@ -72,7 +75,7 @@ export const knowledgeSchema = z.object({
 		startRuns: z.boolean(),
 		schedules: z.boolean(),
 	}),
-	learnsFromRuns: z.boolean(),
+	learningMode: learningModeSchema,
 	notesPerStep: z.number(),
 	reader: pageReaderSettingSchema,
 	readerReady: z.boolean(),

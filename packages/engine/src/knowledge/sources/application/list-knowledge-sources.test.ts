@@ -53,7 +53,7 @@ describe("listKnowledgeSources", () => {
 			proposed: 2,
 			reviews: [],
 			shared: false,
-			learnsFromRuns: true,
+			learningMode: "auto",
 			reader: { kind: "firecrawl" },
 			readerReady: false,
 		});

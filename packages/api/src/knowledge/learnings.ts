@@ -1,10 +1,10 @@
 import { z } from "zod";
-
 import { output } from "../output";
 import { protectedProcedure } from "../procedures";
 import { projectIn } from "../projects";
 import { knowledgeProcedure, MAY, projectInput } from "./access";
 import {
+	learningModeSchema,
 	learningScopeSchema,
 	listedKeptLearningSchema,
 	listedLearningSchema,
@@ -219,20 +219,20 @@ export const knowledgeLearnings = {
 				scope: input.scope,
 			}),
 		),
-	setLearnsFromRuns: knowledgeProcedure(
-		projectInput.extend({ on: z.boolean() }),
+	setLearningMode: knowledgeProcedure(
+		projectInput.extend({ mode: learningModeSchema }),
 	)
 		.route({
 			summary:
-				"Turns on or off the learnings Night Shift proposes from the runs of a project that ended, on every computer of its Space.",
+				"Chooses how a project learns from its runs, on every computer of its Space: off, ask (each note waits for a person) or auto (Night Shift tries a note, and only the exceptions wait).",
 		})
-		.output(output(z.object({ on: z.boolean() })))
+		.output(output(z.object({ mode: learningModeSchema })))
 		.handler(async ({ context, input }) => {
-			await context.knowledge.setLearnsFromRuns(context.actor, {
+			await context.knowledge.setLearningMode(context.actor, {
 				spaceId: context.spaceId,
 				projectId: input.projectId,
-				on: input.on,
+				mode: input.mode,
 			});
-			return { on: input.on };
+			return { mode: input.mode };
 		}),
 };

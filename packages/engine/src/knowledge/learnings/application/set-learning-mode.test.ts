@@ -5,21 +5,29 @@ import {
 } from "../../../access/adapters/out/in-memory-access";
 import { NIGHT_SHIFT } from "../../../contract";
 import { inMemoryKnowledgeDocuments } from "../../sync/adapters/out/in-memory-knowledge-documents";
-import { setLearnsFromRuns } from "./set-learns-from-runs";
+import { setLearningMode } from "./set-learning-mode";
 
-describe("setLearnsFromRuns", () => {
-	test("turns the learnings from runs off and on for the project", async () => {
+describe("setLearningMode", () => {
+	test("chooses how the project learns from its runs", async () => {
 		const documents = inMemoryKnowledgeDocuments();
-		const on = async (projectId: string) =>
-			(await documents.open(projectId)).learnsFromRunsOn();
-		const set = setLearnsFromRuns({
+		const mode = async (projectId: string) =>
+			(await documents.open(projectId)).learningMode();
+		const set = setLearningMode({
 			access: inMemoryAccess(),
 			documents,
 		});
-		await set(NIGHT_SHIFT, { spaceId: "space-1", projectId: "p1", on: false });
-		expect(await on("p1")).toBe(false);
-		await set(NIGHT_SHIFT, { spaceId: "space-1", projectId: "p1", on: true });
-		expect(await on("p1")).toBe(true);
+		await set(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+			mode: "off",
+		});
+		expect(await mode("p1")).toBe("off");
+		await set(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+			mode: "ask",
+		});
+		expect(await mode("p1")).toBe("ask");
 		expect(documents.changes).toEqual(["p1", "p1"]);
 	});
 
@@ -32,10 +40,10 @@ describe("setLearnsFromRuns", () => {
 			await ports.access.whoMay(
 				"space-1",
 				(actor) =>
-					setLearnsFromRuns(ports)(actor, {
+					setLearningMode(ports)(actor, {
 						spaceId: "space-1",
 						projectId: "p1",
-						on: false,
+						mode: "off",
 					}),
 				() => ports.documents.changes,
 			),

@@ -1,27 +1,28 @@
 import type { Permissions } from "@nightshift/auth";
+import type { LearningMode } from "@nightshift/flows";
 import type { Access } from "../../../access";
 import type { Actor } from "../../../contract";
 import type { KnowledgeDocuments } from "../../sync";
 
 const CHANGES_KNOWLEDGE: Permissions = { run: ["start"] };
 
-export type SetLearnsFromRunsPorts = {
+export type SetLearningModePorts = {
 	access: Pick<Access, "openSpace">;
 	documents: Pick<KnowledgeDocuments, "open">;
 };
 
-export type SetLearnsFromRuns = {
+export type SetLearningMode = {
 	spaceId: string;
 	projectId: string;
-	on: boolean;
+	mode: LearningMode;
 };
 
-export const setLearnsFromRuns =
-	(ports: SetLearnsFromRunsPorts) =>
+export const setLearningMode =
+	(ports: SetLearningModePorts) =>
 	async (
 		actor: Actor,
-		{ spaceId, projectId, on }: SetLearnsFromRuns,
+		{ spaceId, projectId, mode }: SetLearningMode,
 	): Promise<void> => {
 		await ports.access.openSpace(actor, { spaceId, need: CHANGES_KNOWLEDGE });
-		await (await ports.documents.open(projectId)).setLearnsFromRuns(on);
+		await (await ports.documents.open(projectId)).setLearningMode(mode);
 	};

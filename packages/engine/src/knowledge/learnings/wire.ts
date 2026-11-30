@@ -26,8 +26,8 @@ import type {
 } from "./application/ports";
 import { proposeFromRun } from "./application/propose-from-run";
 import { proposeLearnings } from "./application/propose-learnings";
-import { readLearnsFromRuns } from "./application/read-learns-from-runs";
-import { setLearnsFromRuns } from "./application/set-learns-from-runs";
+import { readLearningMode } from "./application/read-learning-mode";
+import { setLearningMode } from "./application/set-learning-mode";
 import { settleLearning } from "./application/settle-learning";
 import { settleNote } from "./application/settle-note";
 import { tellLearning } from "./application/tell-learning";
@@ -79,7 +79,7 @@ export type Learnings = {
 	restore: Kept["restoreNote"];
 	move: Kept["moveNote"];
 	reconciled: ReturnType<typeof hearReconcile>;
-	setLearnsFromRuns: ReturnType<typeof setLearnsFromRuns>;
+	setLearningMode: ReturnType<typeof setLearningMode>;
 	followRuns(deps: FollowRunsDeps): RunLearnings;
 };
 
@@ -101,7 +101,7 @@ export function wireLearnings(deps: LearningsDeps): Learnings {
 	});
 	const ofProjects = listProjectLearnings({ waiting });
 	const count = countWaitingNotes({ status, documents, archive });
-	const learnsFromRuns = readLearnsFromRuns({ documents });
+	const learningMode = readLearningMode({ documents });
 	const { access } = deps;
 	const kept = wireKept({
 		access,
@@ -132,7 +132,7 @@ export function wireLearnings(deps: LearningsDeps): Learnings {
 		restore: kept.restoreNote,
 		move: kept.moveNote,
 		reconciled: hearReconcile({ notifications, known: new Map() }),
-		setLearnsFromRuns: setLearnsFromRuns({ access, documents }),
+		setLearningMode: setLearningMode({ access, documents }),
 		followRuns(late) {
 			const queue = createLookQueue();
 			const lookBack = lookBackAtRun({
@@ -141,7 +141,7 @@ export function wireLearnings(deps: LearningsDeps): Learnings {
 				lines: late.lines,
 				timeoutMs: late.timeoutMs ?? LOOK_TIMEOUT_MS,
 				queue,
-				learnsFromRuns,
+				learningMode,
 				known,
 				noteUses: kept.noteUses,
 				noteMoments: kept.listNoteMoments,

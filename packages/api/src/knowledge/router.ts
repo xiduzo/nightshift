@@ -32,7 +32,7 @@ export const knowledge = {
 	markQuestion: knowledgeQuestions.markQuestion,
 	evaluate: knowledgeQuestions.evaluate,
 	setMeaning: knowledgeSearch.setMeaning,
-	setLearnsFromRuns: knowledgeLearnings.setLearnsFromRuns,
+	setLearningMode: knowledgeLearnings.setLearningMode,
 	setReader: knowledgeSources.setReader,
 	look: knowledgeSources.look,
 	use: knowledgeFiles.use,

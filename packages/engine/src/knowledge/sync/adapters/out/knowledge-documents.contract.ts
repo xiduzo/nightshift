@@ -59,15 +59,19 @@ export function knowledgeDocumentsContract(
 			expect(sizes.map((size) => size.projectId)).toEqual(["p1"]);
 		});
 
-		test("the settings are on until a person turns them off, and the reader is Night Shift's own", async () => {
+		test("search by meaning is on, the project learns in the mode auto and the reader is Night Shift's own, until a person chooses another", async () => {
 			const document = await documents.open("p1");
 			expect(document.meaningOn()).toBe(true);
-			expect(document.learnsFromRunsOn()).toBe(true);
+			expect(document.learningMode()).toBe("auto");
 			expect(document.reader()).toEqual({ kind: "nightshift" });
 			await document.setMeaning(false);
-			await document.setLearnsFromRuns(false);
+			await document.setLearningMode("ask");
+			expect(document.learningMode()).toBe("ask");
+			await document.setLearningMode("off");
 			expect(document.meaningOn()).toBe(false);
-			expect(document.learnsFromRunsOn()).toBe(false);
+			expect((await documents.open("p1")).learningMode()).toBe("off");
+			await document.setLearningMode("auto");
+			expect((await documents.open("p1")).learningMode()).toBe("auto");
 		});
 
 		test("a removed document opens again empty", async () => {

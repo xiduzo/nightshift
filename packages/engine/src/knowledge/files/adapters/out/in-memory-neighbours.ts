@@ -1,4 +1,4 @@
-import type { PageReaderSetting } from "@nightshift/flows";
+import type { LearningMode, PageReaderSetting } from "@nightshift/flows";
 import type {
 	ContentArchive,
 	FolderSync,
@@ -17,7 +17,7 @@ export function inMemoryKnowledgeEntries() {
 	const documents = new Map<string, Map<string, ListedEntry>>();
 	const twin = {
 		opened: 0,
-		learnsFromRuns: true,
+		learningMode: "auto" as LearningMode,
 		reader: { kind: "nightshift" } as PageReaderSetting,
 		list(projectId: string, path: string, entry: ListedEntry) {
 			const entries = documents.get(projectId) ?? new Map();
@@ -28,7 +28,7 @@ export function inMemoryKnowledgeEntries() {
 			twin.opened++;
 			return {
 				entries: () => new Map(documents.get(projectId) ?? []),
-				learnsFromRunsOn: () => twin.learnsFromRuns,
+				learningMode: () => twin.learningMode,
 				reader: () => twin.reader,
 			};
 		},
