@@ -227,6 +227,20 @@ export const knowledgeLearnings = {
 				by: notePerson(context),
 			}),
 		),
+	keepNote: knowledgeProcedure(filedNoteInput)
+		.route({
+			summary:
+				"Keeps one note that is on trial, by hand: its trial ends and agents get it as a kept note. A kept note that it replaces is retired.",
+		})
+		.output(output(z.void()))
+		.handler(({ context, input }) =>
+			context.knowledge.keepNote(context.actor, {
+				spaceId: context.spaceId,
+				projectId: input.projectId,
+				note: { file: input.file, id: input.id },
+				by: notePerson(context),
+			}),
+		),
 	restoreNote: knowledgeProcedure(filedNoteInput)
 		.route({
 			summary:

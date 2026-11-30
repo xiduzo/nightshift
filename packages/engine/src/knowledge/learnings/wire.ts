@@ -89,6 +89,7 @@ export type Learnings = {
 	retired: Judge["listRetiredNotes"];
 	retire: Kept["retireNote"];
 	restore: Kept["restoreNote"];
+	keepTrial: Kept["keepNote"];
 	move: Kept["moveNote"];
 	reconciled: ReturnType<typeof hearReconcile>;
 	setLearningMode: ReturnType<typeof setLearningMode>;
@@ -170,6 +171,7 @@ export function wireLearnings(deps: LearningsDeps): Learnings {
 		retired: judge.listRetiredNotes,
 		retire: kept.retireNote,
 		restore: kept.restoreNote,
+		keepTrial: kept.keepNote,
 		move: kept.moveNote,
 		reconciled: hearReconcile({ notifications, known: new Map() }),
 		setLearningMode: setLearningMode({

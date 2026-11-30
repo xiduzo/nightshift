@@ -88,6 +88,7 @@ export type Knowledge = {
 	retiredLearnings: Learnings["retired"];
 	retireNote: Learnings["retire"];
 	restoreNote: Learnings["restore"];
+	keepNote: Learnings["keepTrial"];
 	moveNote: Learnings["move"];
 	notesPerStep: number;
 	setLearningMode: Learnings["setLearningMode"];
@@ -316,6 +317,7 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 		retiredLearnings: learnings.retired,
 		retireNote: learnings.retire,
 		restoreNote: learnings.restore,
+		keepNote: learnings.keepTrial,
 		moveNote: learnings.move,
 		notesPerStep: MAX_STEP_NOTES,
 		setLearningMode: learnings.setLearningMode,

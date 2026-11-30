@@ -107,6 +107,16 @@ const requests: Record<
 				by: BY,
 			}),
 	],
+	keepNote: [
+		CHANGES,
+		(k) =>
+			k.keepNote(ACTOR, {
+				spaceId: "space",
+				projectId: "project",
+				note: KEPT,
+				by: BY,
+			}),
+	],
 	restoreNote: [
 		CHANGES,
 		(k) =>

@@ -869,3 +869,21 @@ describe("the kept notes (PD 48)", () => {
 		).toEqual([]);
 	});
 });
+
+describe("a note on trial kept by hand", () => {
+	test("a viewer may not keep one, and a note that is not on trial is refused", async () => {
+		const member = { context: context("member", "member") };
+		const viewer = { context: context("viewer", "viewer") };
+		const note = {
+			projectId,
+			file: "learnings/trial/flows/nightly/run-1.md",
+			id: "0123456789abcdef",
+		};
+		await expect(
+			call(appRouter.knowledge.keepNote, note, viewer),
+		).rejects.toBeInstanceOf(ORPCError);
+		await expect(
+			call(appRouter.knowledge.keepNote, note, member),
+		).rejects.toMatchObject({ code: "NOT_FOUND" });
+	});
+});

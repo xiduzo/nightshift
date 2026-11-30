@@ -1,12 +1,9 @@
 import { NIGHT_SHIFT_NAME } from "@nightshift/flows";
 import type { KnowledgeReconciler } from "../../sync";
 import {
-	filedNote,
 	type KeptRef,
-	keepTrial,
-	keptWithId,
+	keepTrialInPlace,
 	type NoteFiles,
-	retireKept,
 	trialNoteGone,
 } from "../domain/kept";
 import type { KeptFolder } from "./ports";
@@ -33,18 +30,11 @@ export const keepTrialNote =
 				write: (at, text) => ports.folder.write(projectId, at, text),
 				remove: (at) => ports.folder.remove(projectId, at),
 			};
-			const found = await filedNote(files, note);
-			const mark = { by: NIGHT_SHIFT_NAME, at: ports.now() };
-			if (!found || !(await keepTrial(files, note, mark))) {
-				throw trialNoteGone();
-			}
-			const replaced =
-				found.change?.kind === "replaces"
-					? await keptWithId(files, found.change.id)
-					: [];
-			for (const old of replaced) {
-				await retireKept(files, old, { ...mark, replaced: true });
-			}
+			const replaced = await keepTrialInPlace(files, note, {
+				by: NIGHT_SHIFT_NAME,
+				at: ports.now(),
+			});
+			if (replaced === null) throw trialNoteGone();
 			return { replaced };
 		} finally {
 			await hold.done();

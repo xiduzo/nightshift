@@ -6,6 +6,7 @@ import type {
 	SpaceStatus,
 } from "../sync";
 import { drizzleNoteUseLog } from "./adapters/out/drizzle-note-use-log";
+import { keepNote } from "./application/keep-note";
 import { keepTrialNote } from "./application/keep-trial-note";
 import { listKeptLearnings } from "./application/list-kept-learnings";
 import { listNoteMoments } from "./application/list-note-moments";
@@ -35,6 +36,7 @@ export type Kept = {
 	listRetiredLearnings: ReturnType<typeof listRetiredLearnings>;
 	retireNote: ReturnType<typeof retireNote>;
 	restoreNote: ReturnType<typeof restoreNote>;
+	keepNote: ReturnType<typeof keepNote>;
 	keepTrialNote: ReturnType<typeof keepTrialNote>;
 	retireNoteByRule: ReturnType<typeof retireNoteByRule>;
 	moveNote: ReturnType<typeof moveNote>;
@@ -58,6 +60,7 @@ export function wireKept(deps: KeptDeps): Kept {
 		listRetiredLearnings: listRetiredLearnings({ status, documents, archive }),
 		retireNote: retireNote({ access, folder, holds, now }),
 		restoreNote: restoreNote({ access, folder, holds }),
+		keepNote: keepNote({ access, folder, holds, now }),
 		keepTrialNote: keepTrialNote({ folder, holds, now }),
 		retireNoteByRule: retireNoteByRule({ folder, holds, now }),
 		moveNote: moveNote({ access, folder, flows, holds }),

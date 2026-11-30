@@ -134,7 +134,7 @@ export async function filedNote(
 	);
 }
 
-export async function keepTrial(
+async function keepTrial(
 	files: Omit<NoteFiles, "paths">,
 	note: KeptRef,
 	mark: { by: string; at: number },
@@ -142,6 +142,23 @@ export async function keepTrial(
 	const to = learningPathIn(note.file, "trial", "accepted");
 	if (to === null) return false;
 	return moveNote(files, note, to, (lines) => keptTrialNote(lines, mark));
+}
+
+export async function keepTrialInPlace(
+	files: NoteFiles,
+	note: KeptRef,
+	mark: { by: string; at: number },
+): Promise<KeptRef[] | null> {
+	const found = await filedNote(files, note);
+	if (!found || !(await keepTrial(files, note, mark))) return null;
+	const replaced =
+		found.change?.kind === "replaces"
+			? await keptWithId(files, found.change.id)
+			: [];
+	for (const old of replaced) {
+		await retireKept(files, old, { ...mark, replaced: true });
+	}
+	return replaced;
 }
 
 export async function restoreRetired(

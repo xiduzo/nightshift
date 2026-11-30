@@ -215,6 +215,7 @@ export const SAVES: {
 	"knowledge.tell": [],
 	"knowledge.retireNote": ["knowledge"],
 	"knowledge.restoreNote": ["knowledge"],
+	"knowledge.keepNote": ["knowledge"],
 	"knowledge.moveNote": ["knowledge"],
 
 	"gates.resolve": [],

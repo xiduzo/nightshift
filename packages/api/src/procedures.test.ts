@@ -386,6 +386,10 @@ const keptNote = {
 	file: "learnings/accepted/told-ada.md",
 	id: "0123456789abcdef",
 };
+const trialNote = {
+	file: "learnings/trial/flows/night/run-1.md",
+	id: "0123456789abcdef",
+};
 const retiredNote = {
 	file: "learnings/retired/told-ada.md",
 	id: "0123456789abcdef",
@@ -401,6 +405,7 @@ const KNOWLEDGE_NEEDS: Record<string, Permissions> = {
 	tellLearning: START,
 	retireNote: START,
 	restoreNote: START,
+	keepNote: START,
 	moveNote: START,
 	setLearningMode: START,
 	setMeaning: START,
@@ -560,6 +565,7 @@ const ROUTES: Route[] = [
 	route("knowledge.trialLearnings", project, "session", "knowledge.trialLearnings", [{ projectId: "p1" }]),
 	route("knowledge.learned", { ...project, days: 30 }, "session", "knowledge.learned", [{ projectId: "p1", days: 30 }]),
 	route("knowledge.retireNote", { ...project, ...keptNote }, START, "knowledge.retireNote", [ASKING, { spaceId: SPACE, projectId: "p1", note: keptNote, by: like({ id: PERSON }) }]),
+	route("knowledge.keepNote", { ...project, ...trialNote }, START, "knowledge.keepNote", [ASKING, { spaceId: SPACE, projectId: "p1", note: trialNote, by: like({ id: PERSON }) }]),
 	route("knowledge.restoreNote", { ...project, ...retiredNote }, START, "knowledge.restoreNote", [ASKING, { spaceId: SPACE, projectId: "p1", note: retiredNote }]),
 	route("knowledge.moveNote", { ...project, ...keptNote, scope: { kind: "flow", flow: "night" } }, START, "knowledge.moveNote", [ASKING, { spaceId: SPACE, projectId: "p1", note: keptNote, scope: { kind: "flow", flow: "night" } }]),
 	route("knowledge.saveSource", { ...project, source: webSource }, SAVE, "knowledge.sources.save", [ASKING, { spaceId: SPACE, projectId: "p1", source: webSource, may: any }], { given: { knowledge: { sources: sourcesOf(SAVE) } } }),

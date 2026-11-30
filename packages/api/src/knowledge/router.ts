@@ -21,6 +21,7 @@ export const knowledge = {
 	retiredLearnings: knowledgeLearnings.retiredLearnings,
 	retireNote: knowledgeLearnings.retireNote,
 	restoreNote: knowledgeLearnings.restoreNote,
+	keepNote: knowledgeLearnings.keepNote,
 	moveNote: knowledgeLearnings.moveNote,
 	saveSource: knowledgeSources.saveSource,
 	removeSource: knowledgeSources.removeSource,
