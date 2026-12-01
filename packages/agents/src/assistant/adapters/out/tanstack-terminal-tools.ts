@@ -1,5 +1,4 @@
 import {
-	type Flow,
 	type FlowIssue,
 	flowNameSchema,
 	flowSchema,
@@ -61,11 +60,11 @@ async function checkIn(
 	name: string | undefined,
 ): Promise<FlowIssue[]> {
 	const place = await port.place(project.id, name);
-	const parsed = flowSchema.safeParse(flow);
-	const base =
-		(name ? place.flows?.[name] : null) ??
-		(parsed.success ? { ...parsed.data, nodes: [], devices: [] } : null);
-	return proposalIssues(base ?? (flow as Flow), flow, place);
+	return proposalIssues(
+		name ? (place.flows?.[name] ?? null) : null,
+		flow,
+		place,
+	);
 }
 
 function inputsOf(value: unknown): Record<string, JsonValue> {

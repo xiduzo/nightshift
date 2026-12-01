@@ -255,7 +255,7 @@ export function loadCommunityFlow(
 		);
 		return { name, flow: null, problems };
 	}
-	const errors = proposalIssues(json as Flow, json, { flows, name })
+	const errors = proposalIssues(null, json, { flows, name })
 		.filter((issue) => issue.severity === "error")
 		.map((issue) => issue.message);
 	problems.push(...errors);

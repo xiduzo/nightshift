@@ -150,6 +150,26 @@ describe("proposalIssues", () => {
 		expect(issues[0]?.nodeId).toBe("sub");
 	});
 
+	test("a new flow has no base: only the place names what it may use", () => {
+		const proposal = structuredClone(valid);
+		const [build] = proposal.nodes;
+		if (build?.type === "agent") build.connections = ["jira"];
+		const place = { connections: [] };
+		expect(errors(proposalIssues(draft, proposal, place))).toEqual([]);
+		expect(
+			errors(proposalIssues(null, proposal, place)).map((i) => i.message),
+		).toEqual([
+			'This computer has no connection "jira". Use one it has, or leave it out.',
+		]);
+	});
+
+	test("a new flow that does not parse gets the schema issues", () => {
+		const issues = errors(
+			proposalIssues(null, { version: FLOW_VERSION, nodes: "x" }),
+		);
+		expect(issues.length).toBeGreaterThan(0);
+	});
+
 	test("a flow that calls itself, by its own name", () => {
 		const proposal: FlowInput = {
 			version: FLOW_VERSION,
