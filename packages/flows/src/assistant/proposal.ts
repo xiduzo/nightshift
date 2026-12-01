@@ -10,7 +10,7 @@ import {
 import type { FlowIssue } from "../validate";
 
 export function proposalIssues(
-	draft: Flow,
+	draft: Flow | null,
 	proposal: unknown,
 	place: FlowPlace = {},
 ): FlowIssue[] {
@@ -38,7 +38,7 @@ export function proposalIssues(
 	const { issues, validatorError } = checkDraft(
 		parsed.data,
 		messages,
-		withNamesOf(draft, place),
+		draft ? withNamesOf(draft, place) : place,
 	);
 	if (validatorError !== null) {
 		issues.push({
