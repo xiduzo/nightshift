@@ -1,7 +1,7 @@
 import type { DeviceKeyAccess } from "@nightshift/auth";
 import { PROTOCOL_VERSION, Refusal } from "@nightshift/refusal";
 import { createRouterClient, ORPCError } from "@orpc/server";
-import { type HostClient, type HostHello, hostContract } from "../contract";
+import type { HostClient, HostHello } from "../contract";
 import {
 	type Devices,
 	type HostPeerContext,
@@ -27,10 +27,6 @@ export type MemoryHost = {
 };
 
 type KeyOf = DeviceKeyAccess | (() => DeviceKeyAccess | null);
-
-type CallOptions = { signal?: AbortSignal };
-
-type Procedure = (input: unknown, options?: CallOptions) => Promise<unknown>;
 
 export function inMemoryHost(deps: {
 	exchange: HostExchange;
@@ -105,39 +101,24 @@ export function inMemoryHost(deps: {
 					},
 				},
 			}),
-		});
-
-		function overNetwork(procedure: Procedure): Procedure {
-			return async (input, options) => {
-				const gone = reachable();
-				const signal = AbortSignal.any(
-					options?.signal ? [options.signal, gone] : [gone],
-				);
-				const answer = procedure(structuredClone(input), { signal }).then(
-					(value) =>
+			interceptors: [
+				async ({ next, input, signal: asked, ...options }) => {
+					const gone = reachable();
+					const signal = AbortSignal.any(asked ? [asked, gone] : [gone]);
+					const answer = next({
+						...options,
+						input: structuredClone(input),
+						signal,
+					}).then((value) =>
 						isStream(value)
 							? relayed(value, signal, gone)
 							: structuredClone(value),
-				);
-				return Promise.race([answer, rejectOn(gone)]);
-			};
-		}
-
-		const groups = router as unknown as Record<
-			string,
-			Record<string, Procedure>
-		>;
-		return Object.fromEntries(
-			Object.entries(hostContract).map(([group, procedures]) => [
-				group,
-				Object.fromEntries(
-					Object.keys(procedures).map((name) => {
-						const procedure = groups[group]?.[name] as Procedure;
-						return [name, overNetwork(procedure)];
-					}),
-				),
-			]),
-		) as unknown as HostClient;
+					);
+					return Promise.race([answer, rejectOn(gone)]);
+				},
+			],
+		});
+		return plainClient(router);
 	}
 
 	return {
@@ -164,6 +145,80 @@ export function inMemoryHostClient(
 		Promise.reject(new Error("This Host does not say hello in this test.")),
 ): HostClient {
 	return inMemoryHost({ exchange, hello }).client(key);
+}
+
+function plainClient(router: HostClient): HostClient {
+	const { link, pairing, sync, leases, archive } = router;
+	const { secrets, projectSecrets, spaceSecrets, devices } = router;
+	return {
+		link: {
+			hello: link.hello,
+			heartbeat: link.heartbeat,
+			phones: link.phones,
+			removePhone: link.removePhone,
+			leave: link.leave,
+		},
+		pairing: { start: pairing.start, redeem: pairing.redeem },
+		sync: {
+			stream: sync.stream,
+			push: sync.push,
+			command: sync.command,
+			commandDone: sync.commandDone,
+			commands: sync.commands,
+			pending: sync.pending,
+			startRun: sync.startRun,
+			startTest: sync.startTest,
+			devices: sync.devices,
+			offer: sync.offer,
+			withdrawOffer: sync.withdrawOffer,
+			addProject: sync.addProject,
+			addWithoutFolder: sync.addWithoutFolder,
+			addClone: sync.addClone,
+			setClones: sync.setClones,
+			mergePersonal: sync.mergePersonal,
+			answerCosts: sync.answerCosts,
+		},
+		leases: {
+			take: leases.take,
+			renew: leases.renew,
+			release: leases.release,
+		},
+		archive: {
+			put: archive.put,
+			get: archive.get,
+			knowledgePut: archive.knowledgePut,
+			knowledgeGet: archive.knowledgeGet,
+			follow: archive.follow,
+			tail: archive.tail,
+		},
+		secrets: {
+			list: secrets.list,
+			values: secrets.values,
+			set: secrets.set,
+			remove: secrets.remove,
+			moveOnDevice: secrets.moveOnDevice,
+		},
+		projectSecrets: {
+			list: projectSecrets.list,
+			values: projectSecrets.values,
+			set: projectSecrets.set,
+			remove: projectSecrets.remove,
+			take: projectSecrets.take,
+		},
+		spaceSecrets: {
+			list: spaceSecrets.list,
+			set: spaceSecrets.set,
+			remove: spaceSecrets.remove,
+			take: spaceSecrets.take,
+		},
+		devices: {
+			work: devices.work,
+			call: devices.call,
+			stop: devices.stop,
+			reachable: devices.reachable,
+			workReply: devices.workReply,
+		},
+	};
 }
 
 async function notServed(): Promise<never> {
