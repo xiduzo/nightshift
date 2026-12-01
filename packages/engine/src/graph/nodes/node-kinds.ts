@@ -27,10 +27,10 @@ export const NODE_KINDS: { readonly [T in FlowNodeType]: KindOf<T> } = {
 	"web-request": WEB_REQUEST,
 };
 
-export function kindOf(node: FlowNode): NodeKind {
-	return NODE_KINDS[node.type] as unknown as NodeKind;
+export function kindOf<T extends FlowNodeType>(node: { type: T }): KindOf<T> {
+	return NODE_KINDS[node.type];
 }
 
-export function kindOfType(type: FlowNodeType): NodeKind {
-	return NODE_KINDS[type] as unknown as NodeKind;
+export function kindOfType<T extends FlowNodeType>(type: T): KindOf<T> {
+	return NODE_KINDS[type];
 }

@@ -370,6 +370,6 @@ export function inputOf(entry: ThreadEntry): StreamInput {
 			return new Command({
 				goto: entry.nodeId,
 				update: entry.update,
-			}) as unknown as StreamInput;
+			});
 	}
 }
