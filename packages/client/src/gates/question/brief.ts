@@ -19,18 +19,18 @@ function filled(text: string | null | undefined): string | null {
 }
 
 export function briefView(gate: {
-	brief?: OpenGate["brief"];
+	brief: OpenGate["brief"];
 	choices: readonly Pick<GateChoice, "impact">[];
 }): BriefView {
 	const brief = gate.brief;
-	const byModel = new Set(brief?.byModel ?? []);
-	const situation = filled(brief?.situation);
-	const items = (brief?.background ?? []).flatMap((item) => {
+	const byModel = new Set(brief.byModel);
+	const situation = filled(brief.situation);
+	const items = brief.background.flatMap((item) => {
 		const text = filled(item.text);
 		return text ? [{ text, source: filled(item.source) }] : [];
 	});
-	const option = filled(brief?.recommendation?.option);
-	const reason = filled(brief?.recommendation?.reason);
+	const option = filled(brief.recommendation?.option);
+	const reason = filled(brief.recommendation?.reason);
 	return {
 		situation: situation
 			? { text: situation, byModel: byModel.has("situation") }

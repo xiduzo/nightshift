@@ -88,15 +88,6 @@ describe("briefView", () => {
 				.impactsByModel,
 		).toBe(true);
 	});
-
-	test("a Host older than the brief: nothing to show", () => {
-		expect(briefView({ choices: plain })).toEqual({
-			situation: null,
-			background: null,
-			recommendation: null,
-			impactsByModel: false,
-		});
-	});
 });
 
 describe("choiceLine", () => {
