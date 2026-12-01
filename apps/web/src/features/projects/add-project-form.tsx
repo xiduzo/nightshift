@@ -1,4 +1,10 @@
+import type { ApiOutputs } from "@nightshift/client";
 import { starterAgents } from "@nightshift/flows";
+import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
+} from "@nightshift/ui/components/alert";
 import { Button } from "@nightshift/ui/components/button";
 import { Checkbox } from "@nightshift/ui/components/checkbox";
 import {
@@ -30,7 +36,12 @@ import {
 import { Spinner } from "@nightshift/ui/components/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@nightshift/ui/components/tabs";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { FolderGitIcon, FolderOpenIcon, PlusIcon } from "lucide-react";
+import {
+	CircleAlertIcon,
+	FolderGitIcon,
+	FolderOpenIcon,
+	PlusIcon,
+} from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -61,10 +72,48 @@ export function AddProjectDialog({
 	);
 }
 
-export function AddProjectForm({ onAdded }: { onAdded?: () => void }) {
-	const id = useId();
+type ProjectSources = ApiOutputs["projects"]["sources"];
+
+function AddProjectForm({ onAdded }: { onAdded?: () => void }) {
 	const sources = useQuery(projectQueries.sources());
-	const folderPicker = sources.data?.folderPicker ?? true;
+	if (sources.data) {
+		return <AddProjectFields sources={sources.data} onAdded={onAdded} />;
+	}
+	return (
+		<>
+			<DialogHeader>
+				<DialogTitle>Add project</DialogTitle>
+			</DialogHeader>
+			{sources.error ? (
+				<Alert variant="destructive">
+					<CircleAlertIcon />
+					<AlertTitle>Night Shift could not check this computer</AlertTitle>
+					<AlertDescription>{sources.error.message}</AlertDescription>
+				</Alert>
+			) : (
+				<div className="flex justify-center py-6">
+					<Spinner aria-label="Checking this computer" />
+				</div>
+			)}
+			<DialogFooter>
+				<DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+				{sources.error ? (
+					<Button onClick={() => void sources.refetch()}>Try again</Button>
+				) : null}
+			</DialogFooter>
+		</>
+	);
+}
+
+function AddProjectFields({
+	sources,
+	onAdded,
+}: {
+	sources: ProjectSources;
+	onAdded: (() => void) | undefined;
+}) {
+	const id = useId();
+	const { folderPicker } = sources;
 	const [chosen, setChosen] = useState<Source | null>(null);
 	const source: Source =
 		chosen === "none" || chosen === "github"
@@ -279,7 +328,7 @@ export function AddProjectForm({ onAdded }: { onAdded?: () => void }) {
 					<>
 						<GitHubRepoField
 							id={`${id}-repo`}
-							access={sources.data?.gitHub ?? "missing"}
+							access={sources.gitHub}
 							value={repo}
 							onChange={(next) => {
 								setRepo(next);
