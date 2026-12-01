@@ -22,6 +22,7 @@ export {
 	type RunRows,
 	type SyncBatch,
 	type SyncCursors,
+	stepEventSchema,
 	type WorkDelivery,
 	type WorkReply,
 	type WorkRequest,

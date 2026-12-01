@@ -9,6 +9,7 @@ export {
 	syncProcedures,
 } from "./procedures";
 export type { RunRows, SyncCursors } from "./rows";
+export { stepEventSchema } from "./step-events";
 export {
 	type CommandBatch,
 	type FollowWant,

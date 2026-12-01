@@ -3,6 +3,7 @@ import {
 	type FeedStep,
 	type RunCommandInput,
 	runCommandSchema,
+	type TranscriptEntry,
 } from "@nightshift/engine";
 import { z } from "zod";
 import { exact } from "../procedure";
@@ -12,6 +13,7 @@ import {
 	type SyncCursors,
 	syncCursorsSchema,
 } from "./rows";
+import { stepEventSchema } from "./step-events";
 
 export type RunCommand = RunCommandInput & {
 	id: string;
@@ -33,13 +35,15 @@ export const feedStepSchema = z.object({
 export const followWantSchema = feedStepSchema.extend({
 	afterSeq: z.number().int().min(0),
 });
-export const transcriptEntrySchema = z.object({
-	seq: z.number().int().min(1),
-	stepId: id,
-	sessionId: z.string().nullable(),
-	at: z.number(),
-	event: z.record(z.string(), z.unknown()),
-});
+export const transcriptEntrySchema = exact<TranscriptEntry>()(
+	z.object({
+		seq: z.number().int().min(1),
+		stepId: id,
+		sessionId: z.string().nullable(),
+		at: z.number(),
+		event: stepEventSchema,
+	}),
+);
 
 export type SyncBatch = {
 	rows: RunRows;

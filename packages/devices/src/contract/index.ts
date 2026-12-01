@@ -58,6 +58,7 @@ export {
 	type RunRows,
 	type SyncBatch,
 	type SyncCursors,
+	stepEventSchema,
 	syncBatchSchema,
 } from "./sync";
 export {
