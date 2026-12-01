@@ -1,6 +1,7 @@
 export {
 	lookupRef,
 	type NodeOutputs,
+	type RefContext,
 	type RunField,
 	renderCommand,
 	renderGateQuestion,

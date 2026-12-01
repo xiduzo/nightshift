@@ -14,7 +14,7 @@ import {
 	nodeOptions,
 	type ProfileRef,
 	type ProjectFlowMap,
-	type TemplateContext,
+	type RefContext,
 	type TemplateField,
 	type TemplateNode,
 	templateScope,
@@ -157,7 +157,7 @@ export function templateVariables(
 function nodeVariables(
 	node: TemplateNode,
 	own: FlowNode | undefined,
-	context: TemplateContext | null,
+	context: RefContext | null,
 ): TemplateVariable[] {
 	const keyWords =
 		own?.type === "value"
@@ -187,7 +187,7 @@ function variableOf(
 	field: TemplateField,
 	label: string,
 	description?: string,
-	context?: TemplateContext | null,
+	context?: RefContext | null,
 ): TemplateVariable {
 	const sample = context ? sampleOf(context, field) : null;
 	return {
@@ -199,10 +199,8 @@ function variableOf(
 	};
 }
 
-const NO_RUN = {} as TemplateContext["run"];
-
-function sampleContext(samples: Samples): TemplateContext {
-	const nodes: TemplateContext["nodes"] = {};
+function sampleContext(samples: Samples): RefContext {
+	const nodes: RefContext["nodes"] = {};
 	let newest: NodeSample | undefined;
 	for (const [id, sample] of samples) {
 		nodes[id] = sample.outputs;
@@ -213,13 +211,10 @@ function sampleContext(samples: Samples): TemplateContext {
 		)
 			newest = sample;
 	}
-	return { nodes, inputs: newest?.inputs ?? {}, run: NO_RUN };
+	return { nodes, inputs: newest?.inputs ?? {} };
 }
 
-function sampleOf(
-	context: TemplateContext,
-	field: TemplateField,
-): string | null {
+function sampleOf(context: RefContext, field: TemplateField): string | null {
 	const [name = "", ...path] = field.ref.split(".");
 	return gist(lookupRef(context, { name, path }), {
 		shape: field.schema,

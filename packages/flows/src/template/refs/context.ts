@@ -21,4 +21,7 @@ export type TemplateContext = {
 	cascade?: Record<string, JsonValue>;
 };
 
+export type RefContext = Omit<TemplateContext, "run"> &
+	Partial<Pick<TemplateContext, "run">>;
+
 export type TemplateRef = { name: string; path: string[]; raw: string };

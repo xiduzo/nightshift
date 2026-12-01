@@ -1,5 +1,6 @@
 export {
 	type NodeOutputs,
+	type RefContext,
 	type RunField,
 	runFields,
 	type TemplateContext,
