@@ -12,6 +12,7 @@ function itemLog(count: number) {
 				index: i + 1,
 				branch: null,
 				baseBranch: null,
+				inputs: {},
 			},
 			{ stepId: "s1" },
 		);

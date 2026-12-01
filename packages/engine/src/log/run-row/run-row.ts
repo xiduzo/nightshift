@@ -3,7 +3,7 @@ import { event, run, step } from "@nightshift/db/schema";
 import { isRecord } from "@nightshift/flows";
 import { Refusal } from "@nightshift/refusal";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import type { PlannedDevice, RunFallbacks, RunPlan } from "../../contract";
+import type { RunFallbacks, RunPlan } from "../../contract";
 import type { LoggedEvent } from "../events";
 
 export type RunRow = typeof run.$inferSelect;
@@ -25,17 +25,29 @@ function stringsOf(text: string | null): Record<string, string> {
 	}
 }
 
+export const OLDER_RUN =
+	"This run is from an older version of Night Shift. Start the flow again.";
+
+export function runDeviceId(row: Pick<RunRow, "deviceId">): string {
+	if (row.deviceId === null) throw new Refusal("conflict", OLDER_RUN);
+	return row.deviceId;
+}
+
 export function planOf(
-	row: Pick<RunRow, "deviceId" | "walkerId" | "deviceNames" | "startedBy"> &
+	row: Pick<RunRow, "deviceId" | "deviceNames" | "startedBy"> &
 		Partial<Pick<RunRow, "fallbacks">>,
 ): RunPlan {
 	const names = stringsOf(row.deviceNames);
-	const at = (id: string): PlannedDevice => ({ id, name: names[id] ?? null });
-	const device = at(row.deviceId ?? row.walkerId);
+	const id = runDeviceId(row);
+	const name = names[id];
+	if (name === undefined) throw new Refusal("conflict", OLDER_RUN);
 	return {
-		device,
+		device: { id, name },
 		devices: Object.fromEntries(
-			[device.id, ...Object.keys(names)].map((id) => [id, at(id)]),
+			Object.entries(names).map(([each, named]) => [
+				each,
+				{ id: each, name: named },
+			]),
 		),
 		personId: row.startedBy,
 		...(row.fallbacks
@@ -66,13 +78,11 @@ export function planColumns(
 	plan: RunPlan,
 ): Pick<RunRow, "deviceId" | "deviceNames" | "startedBy" | "fallbacks"> {
 	const names = Object.fromEntries(
-		[plan.device, ...Object.values(plan.devices)].flatMap((at) =>
-			at.name === null ? [] : [[at.id, at.name]],
-		),
+		[plan.device, ...Object.values(plan.devices)].map((at) => [at.id, at.name]),
 	);
 	return {
 		deviceId: plan.device.id,
-		deviceNames: Object.keys(names).length > 0 ? JSON.stringify(names) : null,
+		deviceNames: JSON.stringify(names),
 		startedBy: plan.personId,
 		fallbacks: plan.fallbacks ? JSON.stringify(plan.fallbacks) : null,
 	};
@@ -120,7 +130,6 @@ export function followWalkerMoves(db: Database, runIds: readonly string[]) {
 	return db
 		.update(run)
 		.set({
-			deviceId: sql`coalesce(${run.deviceId}, ${run.walkerId})`,
 			walkerId: latestTo,
 		})
 		.where(
@@ -174,7 +183,7 @@ export async function lastRunDevice(
 		.where(eq(run.projectId, projectId))
 		.orderBy(desc(run.createdAt), desc(run.id))
 		.limit(1);
-	return row ? (row.deviceId ?? row.walkerId) : null;
+	return row ? runDeviceId(row) : null;
 }
 
 export async function runIdsWalkedBy(

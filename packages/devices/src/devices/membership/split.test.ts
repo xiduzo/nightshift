@@ -281,6 +281,8 @@ async function walkedByA(projectId: string) {
 		branch: "on-a",
 		baseRef: "main",
 		walkerId: a.deviceId,
+		deviceId: a.deviceId,
+		deviceNames: JSON.stringify({ [a.deviceId]: "Mac" }),
 		startedBy: paired.personId,
 	});
 	await b.db.insert(event).values({
@@ -292,6 +294,7 @@ async function walkedByA(projectId: string) {
 			flowName: "hello",
 			title: "On A",
 			start: "hello",
+			inputs: {},
 			startedBy: paired.personId,
 		}),
 		walkerId: a.deviceId,

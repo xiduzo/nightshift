@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { now } from "@nightshift/time";
@@ -17,6 +18,10 @@ const RUN_END_CODES = "20261127112537_run_end_codes";
 const NO_HOST_SPACES = "20261127203029_host_space_no_host";
 
 const KNOWN_ANSWER_COSTS = "20261201211620_answer_cost_known";
+
+const RUN_DEVICE_NAMES = "20261025130701_run_device_names";
+
+const RUN_SHAPE = "20261201230029_run_current_shape";
 
 const HELP_AGENTS =
 	"'builder', 'improver', 'explainer', 'field-writer', 'learner'";
@@ -39,6 +44,11 @@ export async function migrateDb(
 	const unknownAnswers = before.has(KNOWN_ANSWER_COSTS)
 		? 0
 		: await answerCostsUnknown(db);
+	const runsBefore = before.has(RUN_SHAPE) ? 0 : await runCount(db);
+	const olderRuns =
+		runsBefore === 0 || !before.has(RUN_DEVICE_NAMES)
+			? runsBefore
+			: await runsOfOlderShape(db);
 	const copy =
 		endCodes && endCodes.ends + endCodes.removals > 0
 			? await copyBeside(db, "run-end-codes")
@@ -46,7 +56,9 @@ export async function migrateDb(
 				? await copyBeside(db, "host-space-no-host")
 				: unknownAnswers > 0
 					? await copyBeside(db, "answer-cost-known")
-					: null;
+					: olderRuns > 0
+						? await copyBeside(db, "run-current-shape")
+						: null;
 	await migrate(db, {
 		migrationsFolder: options.migrationsFolder ?? migrationsFolder,
 	});
@@ -64,6 +76,15 @@ export async function migrateDb(
 	if (unknownAnswers > 0 && copy !== null && after.has(KNOWN_ANSWER_COSTS)) {
 		console.info(
 			`Migration ${KNOWN_ANSWER_COSTS}: removed ${unknownAnswers} answer_cost rows of an agent or a place this version does not know. The copy of the database: ${copy}`,
+		);
+	}
+	const removedRuns =
+		olderRuns > 0 && after.has(RUN_SHAPE)
+			? runsBefore - (await runCount(db))
+			: 0;
+	if (removedRuns > 0 && copy !== null) {
+		console.info(
+			`Migration ${RUN_SHAPE}: removed ${removedRuns} runs of an older shape, with their steps, sessions, events, commands, notifications, leases and checkpoints. The copy of the database: ${copy}`,
 		);
 	}
 	if (before.has(LEFT_SPACES) || !after.has(LEFT_SPACES)) return;
@@ -118,6 +139,33 @@ async function answerCostsUnknown(db: Database): Promise<number> {
 		sql.raw(
 			`SELECT count(*) AS rows FROM answer_cost WHERE agent NOT IN (${HELP_AGENTS}) OR (entry IS NOT NULL AND entry NOT IN (${AGENT_ENTRIES}))`,
 		),
+	);
+	return found?.rows ?? 0;
+}
+
+async function runCount(db: Database): Promise<number> {
+	const [table] = await db.all<{ name: string }>(
+		sql.raw(
+			"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'run'",
+		),
+	);
+	if (!table) return 0;
+	const [found] = await db.all<{ rows: number }>(
+		sql.raw("SELECT count(*) AS rows FROM run"),
+	);
+	return found?.rows ?? 0;
+}
+
+async function runsOfOlderShape(db: Database): Promise<number> {
+	const statement = readFileSync(
+		join(migrationsFolder, RUN_SHAPE, "migration.sql"),
+		"utf8",
+	).split("--> statement-breakpoint")[0] as string;
+	const older = statement
+		.slice(statement.indexOf("SELECT"))
+		.replace(/;\s*$/, "");
+	const [found] = await db.all<{ rows: number }>(
+		sql.raw(`SELECT count(*) AS rows FROM (${older})`),
 	);
 	return found?.rows ?? 0;
 }

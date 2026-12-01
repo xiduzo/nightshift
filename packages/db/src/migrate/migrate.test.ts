@@ -65,7 +65,9 @@ describe("migration devices_clones_walkers", () => {
 			await db.run(sql.raw(statement));
 		}
 
-		await migrateDb(db);
+		await migrateDb(db, {
+			migrationsFolder: migrationsThrough("devices_clones_walkers"),
+		});
 
 		const devices = await rows<{
 			id: string;
@@ -134,6 +136,9 @@ describe("migration devices_clones_walkers", () => {
 		]);
 		expect(await rows(db, "PRAGMA foreign_key_check")).toEqual([]);
 
+		const info = spyOn(console, "info").mockImplementation(() => {});
+		await migrateDb(db);
+		info.mockRestore();
 		await db.run(
 			sql.raw(
 				`INSERT INTO event (space_id, type, walker_id, walker_seq) VALUES ('s', 'ProjectRemoved', '${self.id}', 4)`,
@@ -148,7 +153,9 @@ describe("migration devices_clones_walkers", () => {
 		const root = mkdtempSync(join(tmpdir(), "nightshift-migrate-"));
 		roots.push(root);
 		const db = createDb({ DATABASE_URL: `file:${join(root, "fresh.db")}` });
-		await migrateDb(db);
+		await migrateDb(db, {
+			migrationsFolder: migrationsThrough("devices_clones_walkers"),
+		});
 		expect(
 			await rows(db, "SELECT count(*) AS n FROM device WHERE self = 1"),
 		).toEqual([{ n: 1 }]);
@@ -179,7 +186,7 @@ describe("migration spaces", () => {
 			await db.run(sql.raw(statement));
 		}
 
-		await migrateDb(db);
+		await migrateDb(db, { migrationsFolder: migrationsThrough("spaces") });
 
 		expect(
 			await rows(db, "SELECT owner_id FROM device WHERE self = 1"),
@@ -215,7 +222,7 @@ describe("migration spaces", () => {
 		const root = mkdtempSync(join(tmpdir(), "nightshift-migrate-"));
 		roots.push(root);
 		const db = createDb({ DATABASE_URL: `file:${join(root, "fresh.db")}` });
-		await migrateDb(db);
+		await migrateDb(db, { migrationsFolder: migrationsThrough("spaces") });
 		const [owner] = await rows<{ id: string; email: string }>(
 			db,
 			"SELECT user.id, user.email FROM user JOIN device ON device.owner_id = user.id WHERE device.self = 1",
@@ -238,7 +245,7 @@ describe("migration members", () => {
 			await db.run(sql.raw(statement));
 		}
 
-		await migrateDb(db);
+		await migrateDb(db, { migrationsFolder: migrationsThrough("members") });
 
 		const [owner] = await rows<{ id: string }>(
 			db,
@@ -280,7 +287,9 @@ describe("migration run_starters", () => {
 			await db.run(sql.raw(statement));
 		}
 
-		await migrateDb(db);
+		await migrateDb(db, {
+			migrationsFolder: migrationsThrough("run_starters"),
+		});
 
 		expect(
 			await rows(db, "SELECT id, started_by FROM run ORDER BY id"),
@@ -314,7 +323,9 @@ describe("migration run_device_names", () => {
 			await db.run(sql.raw(statement));
 		}
 
-		await migrateDb(db);
+		await migrateDb(db, {
+			migrationsFolder: migrationsThrough("run_device_names"),
+		});
 
 		const named = await rows<{ id: string; device_names: string }>(
 			db,
@@ -340,7 +351,9 @@ describe("migration run_flow_revisions", () => {
 		]) {
 			await db.run(sql.raw(statement));
 		}
-		await migrateDb(db);
+		await migrateDb(db, {
+			migrationsFolder: migrationsThrough("run_flow_revisions"),
+		});
 		expect(
 			await rows(db, "SELECT flow_revision, body_flow_revisions FROM run"),
 		).toEqual([{ flow_revision: null, body_flow_revisions: "{}" }]);
@@ -961,6 +974,184 @@ describe("migration answer_cost_known", () => {
 		await migrateDb(db);
 
 		expect(await answers(db)).toHaveLength(1);
+		expect(existsSync(join(await folderOf(db), "backups"))).toBe(false);
+		expect(info).not.toHaveBeenCalled();
+		info.mockRestore();
+	});
+});
+
+describe("migration run_current_shape", () => {
+	type Run = {
+		id: string;
+		deviceId?: string | null;
+		deviceNames?: string | null;
+		worktreePath?: string;
+		events?: [string, Record<string, unknown>][];
+	};
+
+	const current = (id: string): Run => ({
+		id,
+		events: [
+			["RunStarted", { inputs: {} }],
+			[
+				"WorktreeCreated",
+				{ worktreePath: `/w/${id}`, branch: "b", baseRef: "main" },
+			],
+			[
+				"StepStarted",
+				{
+					nodeType: "agent",
+					deviceId: "d1",
+					rung: { by: "agent", last: true },
+				},
+			],
+			["StepStarted", { nodeType: "value", deviceId: "d1" }],
+			["StepStarted", { nodeType: "agent", test: "pinned" }],
+			["ItemStarted", { inputs: { item: 1 } }],
+			["StopRequested", { by: "person" }],
+			["RunResumed", { by: "person" }],
+		],
+	});
+
+	let seq = 0;
+	async function addRun(db: Database, run: Run): Promise<void> {
+		const deviceId = run.deviceId === undefined ? "d1" : run.deviceId;
+		const names =
+			run.deviceNames === undefined ? '{"d1":"Mac"}' : run.deviceNames;
+		await db.run(
+			sql`INSERT INTO run (id, space_id, project_id, flow, title, worktree_path, branch, base_ref, walker_id, device_id, device_names, started_by) VALUES (${run.id}, 's', 'p1', '{}', 'Run', ${run.worktreePath ?? `/w/${run.id}`}, 'b', 'main', 'd1', ${deviceId}, ${names}, 'person-1')`,
+		);
+		await db.run(
+			sql`INSERT INTO step (id, space_id, run_id, node_id, node_type, visit, transcript_path) VALUES (${`${run.id}-s`}, 's', ${run.id}, 'build', 'agent', 1, '/t')`,
+		);
+		await db.run(
+			sql`INSERT INTO agent_session (id, space_id, run_id, step_id, prompt) VALUES (${`${run.id}-a`}, 's', ${run.id}, ${`${run.id}-s`}, 'Go')`,
+		);
+		await db.run(
+			sql`INSERT INTO lg_checkpoint (thread_id, checkpoint_id) VALUES (${run.id}, 'c1')`,
+		);
+		await db.run(
+			sql`INSERT INTO lg_write (thread_id, checkpoint_id, task_id, idx, channel) VALUES (${run.id}, 'c1', 't', 0, 'x')`,
+		);
+		await db.run(
+			sql`INSERT INTO run_command (id, space_id, run_id, walker_id, kind, payload, person_id) VALUES (${`${run.id}-c`}, 's', ${run.id}, 'd1', 'run.stop', '{}', 'person-1')`,
+		);
+		await db.run(
+			sql`INSERT INTO notification_delivery (person_id, key, kind, space_id, run_id, status) VALUES ('person-1', ${`${run.id}-n`}, 'gate', 's', ${run.id}, 'sent')`,
+		);
+		await db.run(
+			sql`INSERT INTO run_lease (space_id, name, run_id, run_title, walker_id, taken_at, expires_at, ttl_ms) VALUES ('s', ${`${run.id}-l`}, ${run.id}, 'Run', 'd1', 1, 2, 1)`,
+		);
+		for (const [type, payload] of run.events ?? []) {
+			await db.run(
+				sql`INSERT INTO event (space_id, run_id, type, payload, walker_id, walker_seq) VALUES ('s', ${run.id}, ${type}, ${JSON.stringify(payload)}, 'd1', ${++seq})`,
+			);
+		}
+	}
+
+	const without = (id: string, type: string, field: string): Run => {
+		const run = current(id);
+		return {
+			...run,
+			events: (run.events ?? []).map(([each, payload]) => {
+				if (each !== type) return [each, payload];
+				const { [field]: _, ...rest } = payload;
+				return [each, rest];
+			}),
+		};
+	};
+
+	const left = async (db: Database, table: string, column = "run_id") =>
+		(
+			await rows<{ id: string }>(
+				db,
+				`SELECT DISTINCT ${column} AS id FROM ${table} ORDER BY ${column}`,
+			)
+		).map((row) => row.id);
+
+	async function folderOf(db: Database): Promise<string> {
+		const [main] = await rows<{ file: string }>(db, "PRAGMA database_list");
+		return join(main?.file as string, "..");
+	}
+
+	async function databaseWith(...runs: Run[]): Promise<Database> {
+		const db = await databaseBefore("run_current_shape");
+		await db.run(
+			sql.raw(
+				"INSERT INTO project (id, space_id, name) VALUES ('p1', 's', 'repo')",
+			),
+		);
+		for (const run of runs) await addRun(db, run);
+		return db;
+	}
+
+	test("removes each run of an older shape with all of its rows, after a copy of the database", async () => {
+		const db = await databaseWith(
+			current("r-now"),
+			{
+				id: "r-waits",
+				worktreePath: "",
+				events: [["RunStarted", { inputs: {} }]],
+			},
+			{ ...current("r-device"), deviceId: null },
+			{ ...current("r-names"), deviceNames: null },
+			{ ...current("r-other-names"), deviceNames: '{"d2":"Pi"}' },
+			{ id: "r-tree", events: [["RunStarted", { inputs: {} }]] },
+			without("r-rung", "StepStarted", "rung"),
+			without("r-stop", "StopRequested", "by"),
+			without("r-resume", "RunResumed", "by"),
+			{
+				...without("r-params", "RunStarted", "inputs"),
+				events: [
+					["RunStarted", { params: { topic: "x" } }],
+					...(current("r-params").events ?? []).slice(1),
+				],
+			},
+			without("r-item", "ItemStarted", "inputs"),
+		);
+		const before = await left(db, "run", "id");
+		const info = spyOn(console, "info").mockImplementation(() => {});
+
+		await migrateDb(db);
+
+		const kept = ["r-now", "r-waits"];
+		expect(await left(db, "run", "id")).toEqual(kept);
+		expect(await left(db, "step")).toEqual(kept);
+		expect(await left(db, "agent_session")).toEqual(kept);
+		expect(await left(db, "event")).toEqual(kept);
+		expect(await left(db, "run_command")).toEqual(kept);
+		expect(await left(db, "notification_delivery")).toEqual(kept);
+		expect(await left(db, "run_lease")).toEqual(kept);
+		expect(await left(db, "lg_checkpoint", "thread_id")).toEqual(kept);
+		expect(await left(db, "lg_write", "thread_id")).toEqual(kept);
+		const backups = join(await folderOf(db), "backups");
+		const [name, ...more] = readdirSync(backups);
+		expect(more).toEqual([]);
+		expect(name).toStartWith("before-run-current-shape-");
+		const copy = createDb(
+			{ DATABASE_URL: `file:${join(backups, name as string)}` },
+			{ singleFile: true },
+		);
+		expect(await left(copy, "run", "id")).toEqual(before);
+		copy.$client.close();
+		expect(info).toHaveBeenCalledWith(
+			`Migration 20261201230029_run_current_shape: removed 9 runs of an older shape, with their steps, sessions, events, commands, notifications, leases and checkpoints. The copy of the database: ${join(backups, name as string)}`,
+		);
+		info.mockRestore();
+	});
+
+	test("a database with only runs of the current shape needs no copy", async () => {
+		const db = await databaseWith(current("r-now"), {
+			id: "r-waits",
+			worktreePath: "",
+			events: [["RunStarted", { inputs: {} }]],
+		});
+		const info = spyOn(console, "info").mockImplementation(() => {});
+
+		await migrateDb(db);
+
+		expect(await left(db, "run", "id")).toEqual(["r-now", "r-waits"]);
+		expect(await left(db, "event")).toEqual(["r-now", "r-waits"]);
 		expect(existsSync(join(await folderOf(db), "backups"))).toBe(false);
 		expect(info).not.toHaveBeenCalled();
 		info.mockRestore();

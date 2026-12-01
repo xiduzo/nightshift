@@ -75,6 +75,7 @@ function log() {
 					index,
 					branch: null,
 					baseBranch: null,
+					inputs: {},
 				},
 				{ stepId },
 			),

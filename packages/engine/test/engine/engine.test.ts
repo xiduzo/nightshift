@@ -2011,6 +2011,8 @@ describe("recovery of an open run of an older shape", () => {
 			branch: "main",
 			baseRef: "main",
 			walkerId: sandbox.deviceId,
+			deviceId: sandbox.deviceId,
+			deviceNames: JSON.stringify({ [sandbox.deviceId]: "Mac" }),
 		});
 		const push = (
 			type: string,

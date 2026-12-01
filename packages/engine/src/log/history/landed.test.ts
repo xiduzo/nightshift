@@ -47,6 +47,8 @@ beforeEach(async () => {
 			branch: "b",
 			baseRef: "main",
 			walkerId: sandbox.deviceId,
+			deviceId: sandbox.deviceId,
+			deviceNames: JSON.stringify({ [sandbox.deviceId]: "Mac" }),
 		})),
 	);
 	log = createRunLog(sandbox.db, {

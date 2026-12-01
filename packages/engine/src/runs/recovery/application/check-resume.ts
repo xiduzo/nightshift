@@ -41,7 +41,7 @@ export const checkResume =
 				return {
 					ownResume: () => ports.flowOf(row).policy?.resumeInterruptedRuns,
 					placedElsewhere: () => ports.placedElsewhere?.(row) ?? false,
-					awaitsWorktree: () => ports.awaitsWorktree(row, runState),
+					awaitsWorktree: () => ports.awaitsWorktree(runState),
 					worktreeThere: () =>
 						ports.workplaces.there(
 							ports.worktreeOf(row, runState).worktreePath,

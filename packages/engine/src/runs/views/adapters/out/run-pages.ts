@@ -7,6 +7,7 @@ import {
 	type DerivedStep,
 	type RunRow,
 	type RunState,
+	runDeviceId,
 	sessionCost,
 } from "../../../../log";
 import {
@@ -26,7 +27,6 @@ import {
 	parseCalledFlows,
 	type RunDetail,
 	type RunWalker,
-	runDeviceId,
 	type runFacts,
 	type StepDetail,
 	shownRunFlow,

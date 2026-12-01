@@ -37,7 +37,12 @@ describe("the Command node", () => {
 		);
 		expect(parked).toEqual([]);
 		expect(next).toEqual([]);
-		expect(await h.types()).toEqual(["RunStarted", "StepStarted", "StepEnded"]);
+		expect(await h.types()).toEqual([
+			"RunStarted",
+			"WorktreeCreated",
+			"StepStarted",
+			"StepEnded",
+		]);
 
 		const logged = await h.events();
 		const [derived] = deriveSteps(foldRun(logged));
@@ -630,6 +635,7 @@ describe("the Command node", () => {
 			expect(derived?.outcome).toBe("pass");
 			expect(await h.types()).toEqual([
 				"RunStarted",
+				"WorktreeCreated",
 				"StepStarted",
 				"RunWarned",
 				"RunWarned",

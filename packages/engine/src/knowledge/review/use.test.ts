@@ -175,6 +175,8 @@ describe("knowledgeFileUse", () => {
 			branch: "nightshift/test",
 			baseRef: "main",
 			walkerId: sandbox.deviceId,
+			deviceId: sandbox.deviceId,
+			deviceNames: JSON.stringify({ [sandbox.deviceId]: "Mac" }),
 		});
 		await log.append({
 			...knowledgeUseEvent(

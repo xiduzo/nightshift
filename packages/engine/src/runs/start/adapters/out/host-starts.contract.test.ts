@@ -70,6 +70,8 @@ hostStartsContract(
 					branch: "",
 					baseRef: "",
 					walkerId: "host-h",
+					deviceId: "host-h",
+					deviceNames: JSON.stringify({ "host-h": "Mac" }),
 				});
 			},
 			async eventArrives(runId) {
@@ -83,6 +85,7 @@ hostStartsContract(
 							flowName: "watch",
 							title: "watch",
 							start: "a",
+							inputs: {},
 						},
 					},
 					"host-h",

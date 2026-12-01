@@ -9,6 +9,7 @@ const started: EnginePayloads["RunStarted"] = {
 	flowName: "nightly",
 	title: "nightly",
 	start: "build",
+	inputs: {},
 };
 
 const step = (
@@ -55,7 +56,11 @@ describe("runTrace", () => {
 			.at(1000)
 			.push("RunStarted", started)
 			.at(1010)
-			.push("StepStarted", step("build", "agent"), { stepId: "s1" })
+			.push(
+				"StepStarted",
+				step("build", "agent", { rung: { by: "agent", last: true } }),
+				{ stepId: "s1" },
+			)
 			.at(1020)
 			.push(
 				"SessionStarted",
@@ -258,7 +263,12 @@ describe("runTrace", () => {
 				endReason: "stopped_by_person",
 			})
 			.at(2000)
-			.push("RunResumed", { nodeId: "ask", stepId: null, prompt: null })
+			.push("RunResumed", {
+				nodeId: "ask",
+				stepId: null,
+				prompt: null,
+				by: "person",
+			})
 			.at(2001)
 			.push("StepReopened", { prompt: null }, { stepId: "g" })
 			.at(2500)

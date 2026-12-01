@@ -10,4 +10,5 @@ export const LIFECYCLE_EVENT_TYPES = [
 	"GateOpened",
 	"WaitStarted",
 	"WaitEnded",
+	"WorktreeCreated",
 ] as const;

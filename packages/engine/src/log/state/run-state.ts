@@ -169,7 +169,7 @@ export type ScopeEdges = {
 export type StopFact = {
 	seq: number;
 	at: number;
-	by: StoppedBy | null;
+	by: StoppedBy;
 	restart: boolean;
 	afterStep: boolean;
 };

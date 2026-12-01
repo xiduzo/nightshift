@@ -936,6 +936,7 @@ describe("the Call node with each", () => {
 		]);
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"ItemsRead",
 			"ItemStarted",
@@ -974,7 +975,7 @@ describe("the Call node with each", () => {
 			[DEFAULT_RESUME_PROMPT, "fake-session-1"],
 			["Build b", null],
 		]);
-		expect((await h.types()).slice(10)).toEqual([
+		expect((await h.types()).slice(11)).toEqual([
 			"RunResumed",
 			"StepReopened",
 			"StepReopened",

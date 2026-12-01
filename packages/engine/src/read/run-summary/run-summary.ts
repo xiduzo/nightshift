@@ -192,10 +192,6 @@ function runWarnings(run: RunState): RunWarning[] {
 	}));
 }
 
-export function runDeviceId(row: Pick<RunRow, "deviceId" | "walkerId">) {
-	return row.deviceId ?? row.walkerId;
-}
-
 export function toSummary(
 	row: RunRow,
 	facts: RunFacts,

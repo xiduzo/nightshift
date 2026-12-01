@@ -56,7 +56,11 @@ afterEach(async () => {
 });
 
 async function stopAndResume(h: Harness, stepId: string, visit: number) {
-	await h.log.append({ type: "StopRequested", runId: h.runId, payload: {} });
+	await h.log.append({
+		type: "StopRequested",
+		runId: h.runId,
+		payload: { by: "person" },
+	});
 	await h.log.append({
 		type: "StepEnded",
 		runId: h.runId,
@@ -112,6 +116,7 @@ describe("the Gate node", () => {
 
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"GateOpened",
 		]);
@@ -193,6 +198,7 @@ describe("the Gate node", () => {
 		});
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"GateOpened",
 			"StepEnded",
@@ -378,6 +384,7 @@ describe("the Gate node", () => {
 		const before = await h.events();
 		expect(before.map((e) => e.type)).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"GateOpened",
 		]);
@@ -433,6 +440,7 @@ describe("the Gate node", () => {
 		]);
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"GateOpened",
 			"StopRequested",
@@ -593,7 +601,12 @@ describe("the Gate node", () => {
 				endReason: "_OTHER",
 			},
 		]);
-		expect(await h.types()).toEqual(["RunStarted", "StepStarted", "StepEnded"]);
+		expect(await h.types()).toEqual([
+			"RunStarted",
+			"WorktreeCreated",
+			"StepStarted",
+			"StepEnded",
+		]);
 		expect(payloads(await h.events(), "StepEnded")).toEqual([
 			{
 				outcome: "error",
@@ -621,7 +634,11 @@ describe("the Gate node", () => {
 				endReason: "stopped_by_person",
 			},
 		]);
-		expect(await h.types()).toEqual(["RunStarted", "StopAfterStepRequested"]);
+		expect(await h.types()).toEqual([
+			"RunStarted",
+			"WorktreeCreated",
+			"StopAfterStepRequested",
+		]);
 	});
 });
 
@@ -646,6 +663,7 @@ describe("a Gate's time budget", () => {
 		await new Promise((resolve) => setTimeout(resolve, 60));
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"GateOpened",
 		]);

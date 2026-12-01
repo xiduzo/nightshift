@@ -107,7 +107,13 @@ function logOf(
 			seq,
 			at: seq,
 			stepId: null,
-			payload: { nodeId, stepId: null, prompt: null, action: "rerun" as const },
+			payload: {
+				nodeId,
+				stepId: null,
+				prompt: null,
+				by: "person" as const,
+				action: "rerun" as const,
+			},
 		})),
 	};
 }

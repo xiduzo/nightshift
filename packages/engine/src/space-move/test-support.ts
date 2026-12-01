@@ -35,6 +35,8 @@ export function moveSeed(db: Database) {
 		}) {
 			await db.insert(run).values({
 				...row,
+				deviceId: row.walkerId,
+				deviceNames: JSON.stringify({ [row.walkerId]: "Mac" }),
 				flow: "{}",
 				title: row.id,
 				worktreePath: "",

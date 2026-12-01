@@ -84,7 +84,11 @@ function plannedOnAway(
 ): void {
 	h.ctx.run = {
 		...h.ctx.run,
-		deviceNames: JSON.stringify({ away: "away", [TEST_DEVICE_ID]: "here" }),
+		deviceNames: JSON.stringify({
+			[h.ctx.run.deviceId ?? ""]: "Mac",
+			away: "away",
+			[TEST_DEVICE_ID]: "here",
+		}),
 		fallbacks: JSON.stringify({
 			run: [],
 			nodes: { [fallbackKey(node)]: [{ id: TEST_DEVICE_ID, name: "here" }] },

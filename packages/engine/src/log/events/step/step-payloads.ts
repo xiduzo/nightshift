@@ -150,7 +150,7 @@ export type StepPayloads = {
 		index: number;
 		branch: string | null;
 		baseBranch: string | null;
-		inputs?: InputValues;
+		inputs: InputValues;
 	};
 	ItemBlocked: { item: ItemFacts; blocker: string; reason: string };
 	ItemEnded: {

@@ -219,10 +219,13 @@ export async function startRun(
 		flow: JSON.stringify(flow),
 		bodyFlows: JSON.stringify(flows),
 		title: "test",
-		worktreePath: options.runFolder ? "" : sandbox.repoPath,
+		worktreePath:
+			options.runFolder || options.branch === "" ? "" : sandbox.repoPath,
 		branch: options.runFolder ? "" : (options.branch ?? "nightshift/test"),
 		baseRef: options.runFolder ? "" : "main",
 		walkerId: sandbox.deviceId,
+		deviceId: sandbox.deviceId,
+		deviceNames: JSON.stringify({ [sandbox.deviceId]: "Mac" }),
 	});
 	const log = createRunLog(db, {
 		walkerId: sandbox.deviceId,
@@ -241,6 +244,17 @@ export async function startRun(
 			...(options.test ? { test: options.test } : {}),
 		},
 	});
+	if (!options.runFolder && options.branch !== "") {
+		await log.append({
+			type: "WorktreeCreated",
+			runId,
+			payload: {
+				worktreePath: sandbox.repoPath,
+				branch: options.branch ?? "nightshift/test",
+				baseRef: "main",
+			},
+		});
+	}
 	const bus = createRunBus();
 	const [row] = await db.select().from(run).where(eq(run.id, runId));
 	if (!row) throw new Error("no run row");

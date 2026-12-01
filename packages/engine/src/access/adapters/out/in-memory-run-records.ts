@@ -7,6 +7,8 @@ export const THIS_COMPUTER = "this-computer";
 export function runRecord(
 	run: Pick<RunRecord, "id" | "spaceId"> & Partial<RunRecord>,
 ): RunRecord {
+	const walkerId = run.walkerId ?? THIS_COMPUTER;
+	const deviceId = run.deviceId ?? walkerId;
 	return {
 		projectId: "project-1",
 		flowName: null,
@@ -18,10 +20,10 @@ export function runRecord(
 		worktreePath: "",
 		branch: "",
 		baseRef: "",
-		walkerId: THIS_COMPUTER,
-		deviceId: null,
+		walkerId,
+		deviceId,
 		placements: null,
-		deviceNames: null,
+		deviceNames: JSON.stringify({ [deviceId]: "Mac" }),
 		fallbacks: null,
 		startedBy: null,
 		createdAt: asDate(0),

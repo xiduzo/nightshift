@@ -65,13 +65,12 @@ function onLadder(type: FlowNodeType): type is CascadeNode["type"] {
 
 type ClimbStep = { step: DerivedStep; rung: StepRung };
 
-type Climb = { steps: ClimbStep[]; firstLabel: string | null };
+type Climb = { steps: ClimbStep[] };
 
 export function ladderOf(steps: readonly DerivedStep[]): RunLadder {
 	const ordered = [...steps].sort((a, b) => firstSeq(a) - firstSeq(b));
 	const byId = new Map(steps.map((step) => [step.id, step]));
 	const inside = calledCosts(steps, (scope) => scope.parentStepId);
-	const later = laterSteps(ordered);
 	const open = new Map<string, Climb>();
 	const tries = new Map<string, TryRung>();
 	const fallbacks = new Set<string>();
@@ -81,11 +80,9 @@ export function ladderOf(steps: readonly DerivedStep[]): RunLadder {
 		const { ladder } = CASCADE_RUNGS[step.nodeType];
 		if (ladder === "work" && inCascadeTry(step, byId)) continue;
 		const key = climbKey(step);
-		const climb = open.get(key) ?? { steps: [], firstLabel: null };
-		const rung = step.rung ?? olderRung(step, climb, later.get(step.id));
-		if (rung === null || plainSubflow(step, rung)) continue;
-		const label = tierOf(step);
-		if (rung.by !== "person" && label !== null) climb.firstLabel ??= label;
+		const climb = open.get(key) ?? { steps: [] };
+		const { rung } = step;
+		if (rung === undefined || plainSubflow(step, rung)) continue;
 		if (
 			rung.by === "person" &&
 			climb.steps.some((before) => before.rung.by !== "person")
@@ -140,21 +137,7 @@ function inCascadeTry(
 }
 
 function cascadeTry(step: DerivedStep): boolean {
-	return step.rung
-		? step.rung.by === "flow" && step.rung.tier !== undefined
-		: tierOf(step) !== null;
-}
-
-function laterSteps(ordered: readonly DerivedStep[]) {
-	const next = new Map<string, DerivedStep>();
-	const last = new Map<string, DerivedStep>();
-	for (const step of ordered) {
-		const key = climbKey(step);
-		const before = last.get(key);
-		if (before) next.set(before.id, step);
-		last.set(key, step);
-	}
-	return next;
+	return step.rung?.by === "flow" && step.rung.tier !== undefined;
 }
 
 function tierOf(step: DerivedStep): string | null {
@@ -184,44 +167,6 @@ function lands(outcome: StepOutcome | null, rung: StepRung): boolean {
 function tryRung(rung: StepRung): TryRung {
 	if (rung.by === "rule" || rung.by === "person") return rung.by;
 	return (rung.tier ?? 0) === 0 ? "first" : "later";
-}
-
-function olderRung(
-	step: DerivedStep,
-	climb: Climb,
-	next: DerivedStep | undefined,
-): StepRung | null {
-	const asked = step.gateWaits.length > 0 && step.sessions.length === 0;
-	const label = tierOf(step);
-	if (label !== null) {
-		if (asked) return { by: "person" };
-		if (!onLadder(step.nodeType)) return null;
-		const { by } = CASCADE_RUNGS[step.nodeType];
-		const goesOn =
-			next !== undefined &&
-			(next.outcome === null ||
-				(typeof next.outputs.tries === "number" && next.outputs.tries > 1));
-		return {
-			by,
-			tier: label === (climb.firstLabel ?? label) ? 0 : 1,
-			...(goesOn ? {} : { last: true as const }),
-		};
-	}
-	if (asked && (step.nodeType === "decision" || step.nodeType === "value")) {
-		return { by: "person", last: true };
-	}
-	switch (step.nodeType) {
-		case "agent":
-			return { by: "agent", last: true };
-		case "call":
-			return { by: "flow", last: true };
-		case "decision":
-			return { by: step.cost.calls > 0 ? "model" : "rule", last: true };
-		case "value":
-			return step.cost.calls > 0 ? { by: "model", last: true } : null;
-		default:
-			return null;
-	}
 }
 
 function landing(

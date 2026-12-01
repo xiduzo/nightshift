@@ -83,6 +83,8 @@ export async function keptPorts() {
 				branch: "",
 				baseRef: "",
 				walkerId: "here",
+				deviceId: "here",
+				deviceNames: JSON.stringify({ here: "Mac" }),
 				createdAt: asDate(at),
 			});
 		},

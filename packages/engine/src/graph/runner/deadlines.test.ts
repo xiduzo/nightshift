@@ -44,6 +44,7 @@ function log() {
 				flowName: "f",
 				title: "f",
 				start: "worker",
+				inputs: {},
 			}),
 		step: (
 			at: number,

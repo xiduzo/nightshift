@@ -409,7 +409,10 @@ describe("a report from a file the run wrote", () => {
 				),
 				options,
 			);
-			const deviceNames = JSON.stringify({ b: "studio-b" });
+			const deviceNames = JSON.stringify({
+				[sandbox.deviceId]: "Mac",
+				b: "studio-b",
+			});
 			await sandbox.db
 				.update(run)
 				.set({ deviceNames })

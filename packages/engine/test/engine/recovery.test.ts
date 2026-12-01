@@ -59,6 +59,8 @@ async function insertRun(
 		branch,
 		baseRef: "main",
 		walkerId: sandbox.deviceId,
+		deviceId: sandbox.deviceId,
+		deviceNames: JSON.stringify({ [sandbox.deviceId]: "Mac" }),
 	});
 }
 
@@ -248,6 +250,7 @@ describe("startup recovery: what a dead daemon's work ends with", () => {
 						index,
 						branch: null,
 						baseBranch: null,
+						inputs: {},
 					},
 					{ stepId: "c" },
 				);

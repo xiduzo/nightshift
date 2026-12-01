@@ -107,6 +107,7 @@ describe("the Tool node", () => {
 		expect(state.ended).toMatchObject({ status: "finished", nodeId: "done" });
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"StepEnded",
 			"EdgeTaken",

@@ -73,7 +73,10 @@ describe("a step in a run folder", () => {
 				[edge("e1", "here", "pass", "there")],
 			);
 			const h = await startRun(sandbox, flow, { runFolder: true });
-			const deviceNames = JSON.stringify({ b: "studio-b" });
+			const deviceNames = JSON.stringify({
+				[sandbox.deviceId]: "Mac",
+				b: "studio-b",
+			});
 			await sandbox.db
 				.update(run)
 				.set({ deviceNames })

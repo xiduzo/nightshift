@@ -57,6 +57,7 @@ const samples: { [T in EngineEventType]: EnginePayloads[T] } = {
 		flowName: "triage",
 		title: "Triage",
 		start: "n1",
+		inputs: {},
 		trigger: { kind: "manual" },
 		startedBy: LOCAL,
 	},
@@ -108,7 +109,7 @@ const samples: { [T in EngineEventType]: EnginePayloads[T] } = {
 	EdgeTaken: { edgeId: "e1", from: "n1", to: "n2", outcome: "pass" },
 	FlowCalled: { flow: "sub", inputs: {} },
 	ItemsRead: { count: 1, open: 1 },
-	ItemStarted: { item, index: 1, branch: null, baseBranch: null },
+	ItemStarted: { item, index: 1, branch: null, baseBranch: null, inputs: {} },
 	ItemBlocked: { item, blocker: "i0", reason: "failed" },
 	ItemEnded: { itemId: "i1", state: "done", reason: null },
 	WaitStarted: {

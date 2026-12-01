@@ -107,6 +107,8 @@ const make = async (neighbours: ViewNeighbours) => {
 				branch: "",
 				baseRef: "",
 				walkerId: deviceId,
+				deviceId: deviceId,
+				deviceNames: JSON.stringify({ [deviceId]: "Mac" }),
 				createdAt: asDate(createdAt ?? now()),
 				...columns,
 			});

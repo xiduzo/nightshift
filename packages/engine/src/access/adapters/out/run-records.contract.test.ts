@@ -47,6 +47,8 @@ runRecordsContract("over the run log, on libsql in memory", async () => {
 				branch: "",
 				baseRef: "",
 				walkerId: deviceId,
+				deviceId: deviceId,
+				deviceNames: JSON.stringify({ [deviceId]: "Mac" }),
 			});
 		},
 		async moveAway(runId, to) {

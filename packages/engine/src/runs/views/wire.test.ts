@@ -28,12 +28,20 @@ test("readRunTrace gives the run of its id, over the database and the run log", 
 			branch: "",
 			baseRef: "",
 			walkerId: deviceId,
+			deviceId: deviceId,
+			deviceNames: JSON.stringify({ [deviceId]: "Mac" }),
 			createdAt: asDate(1_000),
 		});
 		await log.append({
 			type: "RunStarted",
 			runId: id,
-			payload: { projectId: "p", flowName: "f", title: id, start: "a" },
+			payload: {
+				projectId: "p",
+				flowName: "f",
+				title: id,
+				start: "a",
+				inputs: {},
+			},
 		});
 	}
 	const views = wireViews({

@@ -59,6 +59,7 @@ startersContract("over the read model, on libsql in memory", async () => {
 						projectId: "project-1",
 						flowName: null,
 						title: "test",
+						inputs: {},
 						start: "a",
 						startedBy: personId,
 					},
