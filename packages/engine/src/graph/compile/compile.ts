@@ -1,6 +1,8 @@
 import {
 	Command,
 	END,
+	type ExtractStateType,
+	type ExtractUpdateType,
 	type LangGraphRunnableConfig,
 	START,
 	StateGraph,
@@ -26,10 +28,17 @@ import { RunState } from "../state";
 import { CallCut, callStopped, waitNode } from "../step";
 import { withStandIn } from "./stand-in";
 
+type RunGraphState = ExtractStateType<typeof RunState>;
+
 export function compileFlow(flow: Flow, ctx: StepContext) {
 	const nodeIds = flow.nodes.map((n) => n.id);
 	const ends = [...nodeIds, END];
-	const graph = new StateGraph(RunState);
+	const graph = new StateGraph<
+		typeof RunState,
+		RunGraphState,
+		ExtractUpdateType<typeof RunState, RunGraphState>,
+		string
+	>(RunState);
 
 	for (const node of flow.nodes) {
 		const kind = ctx.kindOf(node);
@@ -70,9 +79,9 @@ export function compileFlow(flow: Flow, ctx: StepContext) {
 		graph.addNode(VARIABLES_NODE, variablesNode(flow, ctx), {
 			ends: [flow.start, parkNodeId(flow.start)],
 		});
-		graph.addEdge(START, VARIABLES_NODE as typeof START);
+		graph.addEdge(START, VARIABLES_NODE);
 	} else {
-		graph.addEdge(START, flow.start as typeof START);
+		graph.addEdge(START, flow.start);
 	}
 	return graph;
 }
