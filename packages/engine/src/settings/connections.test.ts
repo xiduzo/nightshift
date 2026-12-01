@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { NIGHT_SHIFT, type PersonActor, type StepRun } from "../contract";
+import type { ComputerSecrets } from "../secrets";
 import {
 	type PersonalSecrets,
 	type ProjectSecrets,
@@ -7,11 +8,7 @@ import {
 } from "../secrets";
 import { createConnectionStore } from "../testing/config-stores";
 import { createSandbox, type Sandbox } from "../testing/test-support";
-import type {
-	ConnectionInput,
-	ConnectionStore,
-	SecretBackend,
-} from "./connections";
+import type { ConnectionInput, ConnectionStore } from "./connections";
 import { referencedVariables } from "./connections/domain/saved-connection";
 
 const ANN: PersonActor = { personId: "ann", door: "session" };
@@ -29,7 +26,7 @@ const ref = (name: string) => `\${${name}}`;
 function memorySecrets(initial: Record<string, string> = {}) {
 	const values = new Map(Object.entries(initial));
 	const reads: string[] = [];
-	const backend: SecretBackend = {
+	const backend: ComputerSecrets = {
 		async get(name) {
 			reads.push(name);
 			return values.get(name) ?? null;
@@ -55,7 +52,6 @@ async function makeStore(
 		secrets: secrets.backend,
 		now,
 	});
-	await store.load();
 	return { store, secrets };
 }
 
@@ -976,4 +972,9 @@ describe("Project secrets (ADR 13)", () => {
 			}),
 		).rejects.toThrow("API_KEY is not a secret of this project.");
 	});
+});
+
+test("a connection store has nothing to load", async () => {
+	const { store } = await makeStore();
+	expect(store).not.toHaveProperty("load");
 });

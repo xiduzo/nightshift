@@ -2,14 +2,14 @@ import { onOff } from "./env-values";
 import {
 	DEFS,
 	type Def,
+	type GroundDefaults,
 	SETTING_KEYS,
 	type SettingKey,
 	type Settings,
 } from "./setting-defs";
 
-export type SettingsGround = {
+export type SettingsGround = GroundDefaults & {
 	env: Readonly<Record<string, string | undefined>>;
-	embeddingModel: string;
 };
 
 export type SettingSource = "saved" | "env" | "default";
@@ -47,11 +47,12 @@ export function savedValues(
 	return out;
 }
 
-function defOf(key: SettingKey, ground: SettingsGround): Def<unknown> {
+function defOf(
+	key: SettingKey,
+	ground: SettingsGround,
+): Def<unknown> & { default: unknown } {
 	const def: Def<unknown> = DEFS[key];
-	return key === "embeddingModel"
-		? { ...def, default: ground.embeddingModel }
-		: def;
+	return "default" in def ? def : { ...def, default: def.fromGround(ground) };
 }
 
 export function defaultOf(key: SettingKey, ground: SettingsGround): unknown {

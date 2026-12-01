@@ -12,19 +12,14 @@ const OPEN_SPACES: Pick<Access, "openSpace"> = { openSpace: async () => {} };
 type WithoutAccess<T> = Omit<T, "computerAccess" | "access"> &
 	Partial<Pick<T, Extract<keyof T, "computerAccess" | "access">>>;
 
-export async function openConfigStores(
+export function openConfigStores(
 	options: WithoutAccess<Parameters<typeof wireSettings>[0]>,
-): Promise<DeviceConfig> {
-	const config = wireSettings({
+): DeviceConfig {
+	return wireSettings({
 		computerAccess: ANYONES,
 		access: OPEN_SPACES,
 		...options,
 	});
-	const { settings, connections, cliTools, profiles } = config;
-	await Promise.all(
-		[settings, connections, cliTools, profiles].map((store) => store.load()),
-	);
-	return config;
 }
 
 export const createSettingsStore = (

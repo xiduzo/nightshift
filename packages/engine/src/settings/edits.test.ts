@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { AgentProfile } from "@nightshift/flows";
 import { NIGHT_SHIFT } from "../contract";
+import type { ComputerSecrets } from "../secrets";
 import { openConfigStores } from "../testing/config-stores";
 import { createSandbox, type Sandbox } from "../testing/test-support";
-import type { SecretBackend } from "./connections";
 import { saveProfile } from "./edits";
 import type { DeviceConfig } from "./wire";
 
@@ -15,7 +15,7 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-const noSecrets: SecretBackend = {
+const noSecrets: ComputerSecrets = {
 	get: async () => null,
 	set: async () => {},
 	delete: async () => {},

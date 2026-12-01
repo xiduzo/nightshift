@@ -282,7 +282,6 @@ describe("the settings of new Decision nodes", () => {
 				document: await sandbox.openDocument(),
 				env: {},
 			});
-			await settings.load();
 			const read = async (keySaved: boolean) => {
 				const view = await call(appRouter.settings.get, undefined, {
 					context: testContext({

@@ -6,8 +6,8 @@ import {
 	inMemoryComputer,
 } from "../access/computer/adapters/out/in-memory-computer";
 import type { OllamaStatus } from "../ollama";
+import type { ComputerSecrets } from "../secrets";
 import type { ConfigStores } from "../settings";
-import type { SecretBackend } from "../settings/connections";
 import { openConfigStores } from "../testing/config-stores";
 import { createSandbox, type Sandbox, waitFor } from "../testing/test-support";
 import { fakeSpawn } from "./adapters/out/in-memory-setup-processes";
@@ -25,7 +25,7 @@ let setup: DeciderSetup | null = null;
 
 async function openStores(env: Record<string, string> = {}) {
 	saved = new Map();
-	const secrets: SecretBackend = {
+	const secrets: ComputerSecrets = {
 		get: async (name) => saved.get(name) ?? null,
 		set: async (name, value) => {
 			saved.set(name, value);
@@ -34,7 +34,7 @@ async function openStores(env: Record<string, string> = {}) {
 			saved.delete(name);
 		},
 	};
-	stores = await openConfigStores({
+	stores = openConfigStores({
 		document: await sandbox.openDocument(),
 		env,
 		secrets,

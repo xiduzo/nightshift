@@ -15,12 +15,13 @@ import { z } from "zod";
 import { int, list, ollamaHostAddress, onOff, text } from "./env-values";
 import { hostAddressSchema, isHttpAddress } from "./host-address";
 
+export type GroundDefaults = { embeddingModel: string };
+
 export type Def<T> = {
 	schema: z.ZodType<T>;
-	default: T;
 	env?: string;
 	fromEnv?: (raw: string) => T | undefined;
-};
+} & ({ default: T } | { fromGround: (ground: GroundDefaults) => T });
 
 const positiveMinutes = z.number().positive().max(10_080);
 
@@ -279,7 +280,7 @@ export const DEFS = {
 			.min(1, "Name a model, for example qwen3-embedding:0.6b.")
 			.max(200)
 			.regex(/^[\w.:/-]+$/, "Use a model name such as qwen3-embedding:0.6b."),
-		default: "",
+		fromGround: (ground) => ground.embeddingModel,
 		env: "NIGHTSHIFT_EMBEDDING_MODEL",
 		fromEnv: text,
 	} satisfies Def<string>,

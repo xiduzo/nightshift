@@ -117,7 +117,6 @@ async function harness(
 			},
 		},
 	});
-	await Promise.all([settings.load(), connections.load()]);
 	const ollama = fakeOllama();
 	ollama.state.up = options.up ?? true;
 	ollama.state.hangs = options.hangs ?? false;

@@ -58,10 +58,7 @@ export async function wireDaemonConfig(
 		personal: deps.personal,
 		projects: deps.projects,
 	});
-	const { settings, connections, cliTools, profiles } = config;
-	await Promise.all(
-		[settings, connections, cliTools, profiles].map((store) => store.load()),
-	);
+	const { connections, cliTools } = config;
 	const toolLaunchers = createToolLaunchers({
 		tools: cliTools,
 		secretEnv: (names, use) => connections.secretEnv(names, use),

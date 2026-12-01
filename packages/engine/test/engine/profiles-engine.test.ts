@@ -317,7 +317,6 @@ describe("createProfileStore", () => {
 	test("saves, reloads, resolves and removes a profile", async () => {
 		const document = await sandbox.openDocument();
 		const store = createProfileStore({ document });
-		await store.load();
 		const { id } = await store.save({
 			...builder,
 			name: "builder",
@@ -326,7 +325,6 @@ describe("createProfileStore", () => {
 		const again = createProfileStore({
 			document: await sandbox.openDocument(),
 		});
-		await again.load();
 		expect(again.list().map((p) => [p.id, p.name])).toEqual([[id, "builder"]]);
 		expect(again.get(id)?.description).toBe("Builds.");
 		expect(again.byName("builder")?.id).toBe(id);
@@ -350,7 +348,6 @@ describe("createProfileStore", () => {
 			});
 		});
 		const store = createProfileStore({ document });
-		await store.load();
 		expect(store.list()).toMatchObject([
 			{ id: "builder", name: "builder", description: "Builds." },
 		]);
@@ -371,4 +368,9 @@ describe("createProfileStore", () => {
 			store.save({ ...builder, name: "Not A Name" }),
 		).rejects.toThrow();
 	});
+});
+
+test("a profile store has nothing to load", async () => {
+	const store = createProfileStore({ document: await sandbox.openDocument() });
+	expect(store).not.toHaveProperty("load");
 });

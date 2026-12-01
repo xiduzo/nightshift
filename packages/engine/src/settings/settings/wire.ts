@@ -14,7 +14,6 @@ import {
 } from "./domain/setting-fields";
 
 export type SettingsStore = {
-	load(): Promise<void>;
 	current(): Settings;
 	view(): SettingsView;
 	save(patch: SettingsPatch): Promise<SettingsView>;
@@ -42,7 +41,6 @@ export function wireSettings(deps: {
 	const save = saveSettings({ computerAccess, saved, ground });
 	const current = () => currentSettings(saved.read(), ground);
 	return {
-		async load() {},
 		current,
 		view: () => view(NIGHT_SHIFT),
 		save: (patch) => save(NIGHT_SHIFT, patch),

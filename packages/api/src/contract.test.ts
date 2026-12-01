@@ -135,7 +135,7 @@ describe("replies of a real engine", () => {
 			delete: async () => {},
 		};
 		const { settings, connections, cliTools, profiles, deviceConfig } =
-			await openConfigStores({ document, env: {}, secrets });
+			openConfigStores({ document, env: {}, secrets });
 		engine = createEngine(
 			withDevice({
 				db: sandbox.db,

@@ -14,7 +14,6 @@ import {
 } from "./domain/profile-entries";
 
 export type ProfileStore = {
-	load(): Promise<void>;
 	list(): ProfileView[];
 	get(id: string): ProfileView | null;
 	byName(name: string): ProfileView | null;
@@ -41,7 +40,6 @@ export function wireProfiles(deps: {
 	const remove = removeProfile({ computerAccess: deps.computerAccess, saved });
 	const list = () => profilesInOrder(saved.read());
 	return {
-		async load() {},
 		list,
 		get: (id) => saved.read().get(id) ?? null,
 		byName: (name) => list().find((p) => p.name === name) ?? null,
