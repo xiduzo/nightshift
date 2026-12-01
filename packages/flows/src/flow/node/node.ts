@@ -51,20 +51,23 @@ export const NODE_DEFINITIONS = {
 	"since-last-run": sinceLastRunDefinition,
 	convert: convertDefinition,
 	"web-request": webRequestDefinition,
-} as const satisfies {
-	readonly [T in FlowNodeType]: NodeDefinition<
-		Extract<FlowNode, { type: T }>,
-		Extract<NodeInput, { type: T }>
-	>;
-};
+} as const;
 
 type NodeInput = FlowInput["nodes"][number];
 
-export function definitionOf(node: Pick<FlowNode, "type">) {
-	return NODE_DEFINITIONS[node.type] as unknown as NodeDefinition<
-		FlowNode,
-		NodeInput
-	>;
+type DefinitionOf<T extends FlowNodeType> = NodeDefinition<
+	Extract<FlowNode, { type: T }>,
+	Extract<NodeInput, { type: T }>
+>;
+
+type NodeDefinitions = { readonly [T in FlowNodeType]: DefinitionOf<T> };
+
+const DEFINITIONS: NodeDefinitions = NODE_DEFINITIONS;
+
+export function definitionOf<T extends FlowNodeType>(node: {
+	type: T;
+}): DefinitionOf<T> {
+	return DEFINITIONS[node.type];
 }
 
 const NODE_TYPES = Object.keys(NODE_DEFINITIONS) as FlowNodeType[];
