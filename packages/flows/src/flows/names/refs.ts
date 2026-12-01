@@ -1,14 +1,17 @@
+import { Refusal } from "@nightshift/refusal";
 import { type Flow, type FlowNode, mapNodeTexts } from "../../flow";
-import { mapTexts, type NodeText, type TextRewrite } from "../../nodes";
+import {
+	mapTexts,
+	type NodeText,
+	nameSchema,
+	type TextRewrite,
+} from "../../nodes";
 import {
 	rewriteRuleNames,
 	rewriteRuleVariables,
 	type TemplateRef,
 	templateRefs,
 } from "../../template";
-
-const REF_NAME = /^[a-z][a-z0-9_]*$/;
-const REF_KEY = /^[A-Za-z0-9_-]+$/;
 
 export function rewriteRefs(
 	text: string,
@@ -24,21 +27,19 @@ export function rewriteRefs(
 	return out + text.slice(cursor);
 }
 
-function rewriteByPattern(
-	text: string,
-	prefix: string,
-	from: string,
-	to: string,
-): string {
-	const reference = new RegExp(
-		`(\\{\\{\\s*${prefix})${from}(?=(?:\\.[A-Za-z0-9_-]+)*\\s*\\}\\})`,
-		"g",
-	);
-	return text.replace(reference, `$1${to}`);
+function refuseInvalid(...names: string[]): void {
+	for (const name of names) {
+		const parsed = nameSchema.safeParse(name);
+		if (!parsed.success)
+			throw new Refusal(
+				"invalid",
+				`${name} is not a valid name. ${parsed.error.issues[0]?.message ?? ""}`.trim(),
+			);
+	}
 }
 
 export function renameRefs(text: string, from: string, to: string): string {
-	if (!REF_NAME.test(from)) return rewriteByPattern(text, "", from, to);
+	refuseInvalid(from, to);
 	return rewriteRefs(text, (ref) => {
 		if (ref.name !== from) return undefined;
 		const at = ref.raw.indexOf(from);
@@ -47,7 +48,7 @@ export function renameRefs(text: string, from: string, to: string): string {
 }
 
 export function renameVarRefs(text: string, from: string, to: string): string {
-	if (!REF_KEY.test(from)) return rewriteByPattern(text, "vars\\.", from, to);
+	refuseInvalid(from, to);
 	return rewriteRefs(text, (ref) => {
 		if (ref.name !== "vars" || ref.path[0] !== from) return undefined;
 		const at = ref.raw.indexOf("vars") + "vars.".length;
