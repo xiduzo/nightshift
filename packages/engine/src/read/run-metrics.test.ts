@@ -25,6 +25,8 @@ const spent = (
 
 const PR = "https://github.com/acme/app/pull/7";
 
+const AGENT = { rung: { by: "agent" as const, last: true as const } };
+
 describe("costBasis", () => {
 	test("is billed when every call reported its cost, or nothing could cost", () => {
 		expect(costBasis(NO_COST)).toBe("billed");
@@ -178,7 +180,7 @@ describe("runMetrics", () => {
 			.at(1000)
 			.runStarted()
 			.at(1010)
-			.stepStarted("s1", "a")
+			.stepStarted("s1", "a", 1, AGENT)
 			.at(1020)
 			.sessionStarted("s1", "x1")
 			.at(1100)
@@ -186,7 +188,7 @@ describe("runMetrics", () => {
 			.at(1110)
 			.stepEnded("s1", "pass", { data: { url: PR } })
 			.at(1120)
-			.stepStarted("s2", "a", 2)
+			.stepStarted("s2", "a", 2, AGENT)
 			.at(1130)
 			.sessionStarted("s2", "x2")
 			.at(1200)

@@ -545,168 +545,18 @@ describe("landingsOf", () => {
 	});
 });
 
-describe("landingsOf, steps of an older Walker", () => {
-	test.each(
-		Object.entries(CASCADE_RUNGS) as [
-			FlowNodeType,
-			(typeof CASCADE_RUNGS)[keyof typeof CASCADE_RUNGS],
-		][],
-	)(
-		"a try of a %s lands on its ladder, by who tries its tier",
-		(nodeType, { ladder, by }) => {
+describe("ladderOf, a step that names no rung", () => {
+	test.each(Object.keys(CASCADE_RUNGS) as FlowNodeType[])(
+		"%s: a step that names no rung is on no ladder",
+		(nodeType) => {
 			const l = runEvents().runStarted();
 			step(l, "s1", "work", nodeType, undefined, "pass", {
 				tier: "small",
 				tries: 1,
 			});
-			expect(landings(l)).toMatchObject([
-				{ ladder, nodeType, rung: "first", by, tier: "small", tries: 1 },
-			]);
+			const ladder = ladderOf(deriveSteps(l.state()));
+			expect(ladder.landings).toEqual([]);
+			expect([...ladder.tries]).toEqual([]);
 		},
 	);
-
-	test("reads a cascade from its tier labels: the first label is the first tier", () => {
-		const l = runEvents().runStarted();
-		step(l, "s1", "build", "agent", undefined, "fail", {
-			tier: "Sonnet",
-			tries: 1,
-		});
-		step(l, "s2", "build", "agent", undefined, "pass", {
-			tier: "Opus",
-			tries: 2,
-		});
-		const ladder = ladderOf(deriveSteps(l.state()));
-		expect(ladder.landings).toMatchObject([
-			{ stepId: "s2", rung: "later", by: "agent", tier: "Opus", tries: 2 },
-		]);
-		expect([...ladder.tries]).toEqual([
-			["s1", "first"],
-			["s2", "later"],
-		]);
-	});
-
-	test("a try that does not hold lands when no try of its climb follows", () => {
-		const l = runEvents().runStarted();
-		step(l, "s1", "build", "agent", undefined, "fail", {
-			tier: "Sonnet",
-			tries: 1,
-		});
-		step(l, "s2", "build", "agent", undefined, "fail", {
-			tier: "Opus",
-			tries: 2,
-		});
-		step(l, "s3", "build", "agent", undefined, "pass", {
-			tier: "Sonnet",
-			tries: 1,
-		});
-		expect(
-			landings(l).map((each) => [each.stepId, each.rung, each.tries]),
-		).toEqual([
-			["s2", "none", 2],
-			["s3", "first", 1],
-		]);
-	});
-
-	test("a cascade step with a Gate is a person's", () => {
-		const l = runEvents().runStarted();
-		step(l, "s1", "decide", "decision", undefined, "fail", {
-			tier: "local",
-			tries: 1,
-			pick: "bug",
-			confidence: 0.3,
-		});
-		step(l, "s2", "decide", "decision", undefined, null);
-		answered(l, "s2", "person");
-		l.stepEnded("s2", "bug", { tier: "person", tries: 2 });
-		expect(landings(l)).toMatchObject([
-			{ rung: "person", tier: "person", unsure: true, tries: 2 },
-		]);
-	});
-
-	test("a Decision without a cascade: a Gate is you, a cost is a decider, else a rule", () => {
-		const l = runEvents().runStarted();
-		step(l, "s1", "gate", "decision", undefined, null);
-		answered(l, "s1", "person");
-		l.stepEnded("s1", "approve");
-		step(
-			l,
-			"s2",
-			"triage",
-			"decision",
-			undefined,
-			"bug",
-			{},
-			{ costUsd: 0.02 },
-		);
-		step(l, "s3", "route", "decision", undefined, "small");
-		expect(
-			landings(l).map((each) => [each.nodeId, each.rung, each.by]),
-		).toEqual([
-			["gate", "person", "person"],
-			["triage", "first", "model"],
-			["route", "rule", "rule"],
-		]);
-	});
-
-	test("the work inside an older Subflow's tier does not land again", () => {
-		const l = runEvents().runStarted();
-		step(l, "c1", "sub", "call", undefined, null);
-		step(
-			l,
-			"a1",
-			"write",
-			"agent",
-			undefined,
-			"pass",
-			{},
-			{
-				scope: { parentStepId: "c1", itemId: null },
-				costUsd: 2,
-			},
-		);
-		l.stepEnded("c1", "pass", { tier: "small", tries: 1 });
-		step(l, "p1", "plain", "call", undefined, null);
-		step(
-			l,
-			"a2",
-			"write",
-			"agent",
-			undefined,
-			"pass",
-			{},
-			{
-				scope: { parentStepId: "p1", itemId: null },
-			},
-		);
-		l.stepEnded("p1", "pass");
-		expect(
-			landings(l).map((each) => [each.nodeId, each.via, each.tier]),
-		).toEqual([
-			["sub", null, "small"],
-			["write", "plain", null],
-		]);
-	});
-
-	test("a Subflow without a tier label is on no ladder, a Subflow's tier is", () => {
-		const l = runEvents().runStarted();
-		step(l, "c1", "sub", "call", undefined, "pass");
-		step(l, "c2", "tiers", "call", undefined, "pass", {
-			tier: "small",
-			tries: 1,
-		});
-		const ladder = ladderOf(deriveSteps(l.state()));
-		expect(
-			ladder.landings.map((each) => [each.nodeId, each.rung, each.by]),
-		).toEqual([["tiers", "first", "flow"]]);
-		expect(ladder.tries.has("c1")).toBe(false);
-	});
-
-	test("a Value without a cascade: a cost is a decider, nothing is a rule and no ladder", () => {
-		const l = runEvents().runStarted();
-		step(l, "s1", "draft", "value", undefined, "pass", {}, { costUsd: 0.01 });
-		step(l, "s2", "pick", "value", undefined, "pass");
-		expect(
-			landings(l).map((each) => [each.nodeId, each.rung, each.by]),
-		).toEqual([["draft", "first", "model"]]);
-	});
 });

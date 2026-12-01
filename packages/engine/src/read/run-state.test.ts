@@ -708,7 +708,7 @@ describe("Call scopes", () => {
 	const itemStarted = (b: ReturnType<typeof log>, stepId: string, id: string) =>
 		b.push(
 			"ItemStarted",
-			{ item: item(id), index: 1, branch: null, baseBranch: null },
+			{ item: item(id), index: 1, branch: null, baseBranch: null, inputs: {} },
 			{ stepId },
 		);
 
@@ -843,6 +843,7 @@ describe("Call scopes", () => {
 			title: "f",
 			start: "worker",
 			stopAt: 99,
+			inputs: {},
 		});
 		expect(foldRun(b.events).stopAt).toBe(99);
 		expect(foldRun(b.events).stopAfterStep).toBe(false);
@@ -857,6 +858,7 @@ describe("Call scopes", () => {
 			nodeId: "worker",
 			stepId: null,
 			prompt: null,
+			by: "person",
 			clearStopAt: true,
 		});
 		expect(foldRun(b.events).stopAfterStep).toBe(false);
@@ -928,7 +930,7 @@ describe("the run's worktree", () => {
 	test("a run whose Device was offline at the start has none until the event names it", () => {
 		const events = log().runStarted().events;
 		expect(foldRun(events).worktree).toBeNull();
-		expect(awaitsWorktree(waiting, foldRun(events))).toBe(true);
+		expect(awaitsWorktree(foldRun(events))).toBe(true);
 		expect(runWorktree(waiting, foldRun(events))).toEqual(waiting);
 		expect(
 			deriveWorktrees(foldRun(events), { ...run, ...waiting }).paths,
@@ -937,7 +939,7 @@ describe("the run's worktree", () => {
 
 	test("the worktree a later step made comes from the event, on every Replica", () => {
 		const events = log().runStarted().push("WorktreeCreated", made).events;
-		expect(awaitsWorktree(waiting, foldRun(events))).toBe(false);
+		expect(awaitsWorktree(foldRun(events))).toBe(false);
 		expect(runWorktree(waiting, foldRun(events))).toEqual(made);
 		expect(deriveWorktrees(foldRun(events), { ...run, ...waiting })).toEqual({
 			holder: "device-b",
@@ -954,23 +956,25 @@ describe("the run's worktree", () => {
 		const started = log().runStarted({ runFolder: true });
 		expect(foldRun(started.events).runFolder).toBe(true);
 		expect(foldRun(log().runStarted().events).runFolder).toBe(false);
-		const none = { worktreePath: "", branch: "", baseRef: "" };
-		expect(awaitsWorktree(none, foldRun(started.events))).toBe(true);
+		expect(awaitsWorktree(foldRun(started.events))).toBe(true);
 		const made = started.push("WorktreeCreated", folder).events;
-		expect(awaitsWorktree(none, foldRun(made))).toBe(false);
-		expect(awaitsWorktree(folder, foldRun(made))).toBe(false);
+		expect(awaitsWorktree(foldRun(made))).toBe(false);
 		expect(runFacts(foldRun(made)).runFolder).toBe(true);
 		expect("runFolder" in runFacts(foldRun(log().runStarted().events))).toBe(
 			false,
 		);
 	});
 
-	test("an old run without the event reads its worktree from its row", () => {
+	test("a row is no worktree: until the event names one, the run waits for it on the base it asked for", () => {
 		const events = log().runStarted().events;
-		expect(awaitsWorktree(made, foldRun(events))).toBe(false);
-		expect(runWorktree(made, foldRun(events))).toEqual(made);
+		expect(awaitsWorktree(foldRun(events))).toBe(true);
+		expect(runWorktree(made, foldRun(events))).toEqual({
+			worktreePath: "",
+			branch: "",
+			baseRef: made.baseRef,
+		});
 		expect(deriveWorktrees(foldRun(events), { ...run, ...made }).paths).toEqual(
-			new Map([["device-b", made.worktreePath]]),
+			new Map(),
 		);
 	});
 

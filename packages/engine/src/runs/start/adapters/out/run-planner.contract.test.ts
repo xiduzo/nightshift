@@ -97,6 +97,7 @@ runPlannerContract("over Placement, on libsql in memory", async () => {
 					baseRef: "",
 					walkerId: "walker",
 					deviceId,
+					deviceNames: JSON.stringify({ [deviceId]: "Mac" }),
 					createdAt: asDate(runs * 1_000),
 				});
 			}

@@ -114,7 +114,12 @@ describe("the Wait node", () => {
 			waited_minutes: 0,
 			visit: 1,
 		});
-		expect(await h.types()).toEqual(["RunStarted", "StepStarted", "StepEnded"]);
+		expect(await h.types()).toEqual([
+			"RunStarted",
+			"WorktreeCreated",
+			"StepStarted",
+			"StepEnded",
+		]);
 	});
 
 	test("a command: runs at once, sleeps the interval while it fails, and ends done with the log tail when it passes", async () => {
@@ -186,6 +191,7 @@ describe("the Wait node", () => {
 		});
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"WaitStarted",
 			"WaitEnded",

@@ -118,6 +118,8 @@ async function putRun(
 		branch: "main",
 		baseRef: "main",
 		walkerId: sandbox.deviceId,
+		deviceId: sandbox.deviceId,
+		deviceNames: JSON.stringify({ [sandbox.deviceId]: "Mac" }),
 	});
 	await push(id, "RunStarted", {
 		projectId,
@@ -125,6 +127,11 @@ async function putRun(
 		title: id,
 		start: "loop",
 		inputs: { epic: "7" },
+	});
+	await push(id, "WorktreeCreated", {
+		worktreePath: sandbox.repoPath,
+		branch: "main",
+		baseRef: "main",
 	});
 }
 
@@ -354,9 +361,9 @@ describe("a run of an older flow", () => {
 			branch: "b",
 			baseRef: "main",
 			walkerId: "far",
-			deviceId: null,
+			deviceId: "far",
 			placements: null,
-			deviceNames: null,
+			deviceNames: JSON.stringify({ far: "far" }),
 			fallbacks: null,
 			startedBy: null,
 			createdAt: now(),

@@ -48,6 +48,8 @@ runFactsContract(
 			branch: "",
 			baseRef: "",
 			walkerId: deviceId,
+			deviceId: deviceId,
+			deviceNames: JSON.stringify({ [deviceId]: "Mac" }),
 		});
 		const log = createRunLog(db, { walkerId: deviceId, dataDir: "/nowhere" });
 		await log.append({ runId: "run-1", type: "RunStarted", payload: STARTED });

@@ -124,6 +124,8 @@ walkHandoverContract(
 					branch: "",
 					baseRef: "",
 					walkerId: here,
+					deviceId: here,
+					deviceNames: JSON.stringify({ [here]: "Mac" }),
 				});
 				const path = transcriptPath(dataDir, runId, STEP);
 				await db.insert(step).values({

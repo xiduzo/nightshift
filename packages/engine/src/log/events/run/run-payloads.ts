@@ -37,8 +37,7 @@ export type RunPayloads = {
 		title: string;
 		start: string;
 		stopAt?: number | null;
-		inputs?: InputValues;
-		params?: Record<string, string>;
+		inputs: InputValues;
 		trigger?: RunTrigger;
 		startedBy?: string | null;
 		runFolder?: true;
@@ -64,11 +63,11 @@ export type RunPayloads = {
 		prompt: string | null;
 		scope?: Scope | null;
 		clearStopAt?: boolean;
-		by?: ResumedBy;
+		by: ResumedBy;
 		reason?: string;
 		action?: ResumeAction;
 	};
-	StopRequested: { by?: StoppedBy; restart?: true };
+	StopRequested: { by: StoppedBy; restart?: true };
 	RunTakenOver: { by: string | null; harness: AgentHarnessName };
 	StopAfterStepRequested: Record<string, never>;
 	StopAfterStepCancelled: Record<string, never>;

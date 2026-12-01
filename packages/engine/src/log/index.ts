@@ -81,6 +81,7 @@ export {
 	RUN_NOT_FOUND,
 	type RunPlan,
 	type RunRow,
+	runDeviceId,
 	runIdsOfProject,
 	runIdsWalkedBy,
 	runsArriving,

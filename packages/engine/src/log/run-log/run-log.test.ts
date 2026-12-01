@@ -36,6 +36,8 @@ beforeEach(async () => {
 			branch: "b",
 			baseRef: "main",
 			walkerId: sandbox.deviceId,
+			deviceId: sandbox.deviceId,
+			deviceNames: JSON.stringify({ [sandbox.deviceId]: "Mac" }),
 		})),
 	);
 });
@@ -111,7 +113,13 @@ function countedReads(db: Database) {
 const started = (runId: string): EventInput<"RunStarted"> => ({
 	type: "RunStarted",
 	runId,
-	payload: { projectId: "p", flowName: "f", title: "t", start: "a" },
+	payload: {
+		projectId: "p",
+		flowName: "f",
+		title: "t",
+		start: "a",
+		inputs: {},
+	},
 });
 const ended = (runId: string): EventInput<"RunEnded"> => ({
 	type: "RunEnded",

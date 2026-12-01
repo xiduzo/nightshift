@@ -267,6 +267,8 @@ describe("the scheduler", () => {
 			branch: "nightshift/cut-short",
 			baseRef: "main",
 			walkerId: sandbox.deviceId,
+			deviceId: sandbox.deviceId,
+			deviceNames: JSON.stringify({ [sandbox.deviceId]: "Mac" }),
 		});
 		await appendEvent(
 			sandbox.db,

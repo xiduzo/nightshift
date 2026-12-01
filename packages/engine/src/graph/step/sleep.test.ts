@@ -182,6 +182,7 @@ describe("the sleep module: an Agent step's usage-limit wait", () => {
 		expect(woken.state.ended).toMatchObject({ status: "finished" });
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"SessionStarted",
 			"HarnessSessionAssigned",

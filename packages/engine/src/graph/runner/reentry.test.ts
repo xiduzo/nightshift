@@ -94,7 +94,14 @@ const ended = (
 });
 const runStarted = (stopAt: number | null = null): Ev => ({
 	type: "RunStarted",
-	payload: { projectId: "p", flowName: "f", title: "f", start: "a", stopAt },
+	payload: {
+		projectId: "p",
+		flowName: "f",
+		title: "f",
+		start: "a",
+		stopAt,
+		inputs: {},
+	},
 });
 const runEnded = (status: "finished" | "stopped" | "failed"): Ev => ({
 	type: "RunEnded",

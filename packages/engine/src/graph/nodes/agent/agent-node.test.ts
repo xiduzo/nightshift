@@ -428,6 +428,7 @@ describe("the Agent node", () => {
 
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"SessionStarted",
 			"HarnessSessionAssigned",
@@ -754,6 +755,7 @@ describe("the Agent node", () => {
 		expect(first.state.ended).toBeNull();
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"SessionStarted",
 			"HarnessSessionAssigned",
@@ -805,6 +807,7 @@ describe("the Agent node", () => {
 
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"SessionStarted",
 			"HarnessSessionAssigned",
@@ -1017,6 +1020,7 @@ describe("the Agent node", () => {
 
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"SessionStarted",
 			"HarnessSessionAssigned",
@@ -1515,7 +1519,11 @@ describe("an Agent that asks a person", () => {
 		});
 		const [own] = deriveSteps(foldRun(await h.events()));
 		const stepId = own?.id as string;
-		await h.log.append({ type: "StopRequested", runId: h.runId, payload: {} });
+		await h.log.append({
+			type: "StopRequested",
+			runId: h.runId,
+			payload: { by: "person" },
+		});
 		await h.log.append({
 			type: "StepEnded",
 			runId: h.runId,

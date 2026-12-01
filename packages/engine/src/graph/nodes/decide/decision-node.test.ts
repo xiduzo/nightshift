@@ -112,6 +112,7 @@ describe("the Decision node", () => {
 
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"StepEnded",
 			"EdgeTaken",
@@ -342,6 +343,7 @@ describe("the Decision node", () => {
 		});
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"WaitStarted",
 		]);
@@ -368,6 +370,7 @@ describe("the Decision node", () => {
 		expect(calls).toHaveLength(2);
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"WaitStarted",
 			"WaitEnded",
@@ -478,6 +481,7 @@ describe("the Decision node", () => {
 		});
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"WaitStarted",
 			"WaitEnded",
@@ -546,6 +550,7 @@ describe("the Decision node decided by a rule", () => {
 		const logged = await h.events();
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"StepEnded",
 			"EdgeTaken",

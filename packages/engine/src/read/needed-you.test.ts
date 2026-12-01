@@ -134,17 +134,15 @@ describe("what a person did to a run", () => {
 		expect(reasons(b)).toEqual(["resumed"]);
 	});
 
-	test("an older log: a stop without who is a person's, and the stop a restart follows is the restart's", () => {
+	test("a person's stop counts, also when a restart follows it", () => {
 		const b = log()
 			.runStarted()
 			.stepStarted("s1", "worker")
-			.push("StopRequested", {})
+			.push("StopRequested", { by: "person" })
 			.stepEnded("s1", "stopped")
 			.ended("stopped")
-			.resumed("worker", "s1", { action: "restart" })
-			.push("StopRequested", {})
-			.ended("stopped");
-		expect(reasons(b)).toEqual(["resumed", "stopped"]);
+			.resumed("worker", "s1", { by: "person", action: "restart" });
+		expect(reasons(b)).toEqual(["stopped", "resumed"]);
 	});
 
 	test("a stop after the step counts, unless the person withdrew it", () => {

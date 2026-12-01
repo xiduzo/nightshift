@@ -10,6 +10,7 @@ import {
 import { messageOf } from "@nightshift/refusal";
 import { itemBranchName } from "../../../contract";
 import type {
+	DerivedItem,
 	DerivedStep,
 	EnginePayloads,
 	HandOffFailure,
@@ -226,15 +227,15 @@ export function callEachNode(node: CallEachNode, ctx: StepContext): NodeAction {
 
 		let element: Element;
 		const open = step.existing?.items.findLast(
-			(i) => i.open && i.index !== null,
+			(i): i is StartedItem => i.open && i.index !== null && i.inputs !== null,
 		);
-		if (open && open.index !== null) {
+		if (open) {
 			element = {
 				facts: open.facts,
 				index: open.index,
 				branch: open.branch,
 				baseBranch: open.baseBranch,
-				inputs: open.inputs ?? { [as]: open.facts.value },
+				inputs: open.inputs,
 			};
 		} else {
 			const behind =
@@ -480,3 +481,5 @@ function stopBeforeNext(
 	}
 	return null;
 }
+
+type StartedItem = DerivedItem & { index: number; inputs: InputValues };

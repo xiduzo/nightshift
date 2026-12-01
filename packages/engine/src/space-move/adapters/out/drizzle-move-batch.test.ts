@@ -66,6 +66,8 @@ async function addRun(id: string, projectId: string, spaceId: string) {
 		branch: id,
 		baseRef: "main",
 		walkerId: walker,
+		deviceId: walker,
+		deviceNames: JSON.stringify({ [walker]: "Mac" }),
 		startedBy: LOCAL,
 	});
 	await sandbox.db.insert(step).values({
@@ -94,6 +96,7 @@ async function logRun(runId: string, projectId: string) {
 			projectId,
 			flowName: "triage",
 			title: runId,
+			inputs: {},
 			start: "n1",
 			startedBy: LOCAL,
 		},
@@ -694,6 +697,8 @@ describe("spaceMoveBatch", () => {
 			branch: "theirs",
 			baseRef: "main",
 			walkerId: STUDIO,
+			deviceId: STUDIO,
+			deviceNames: JSON.stringify({ [STUDIO]: "Mac" }),
 			startedBy: LOCAL,
 		});
 		await sandbox.db.insert(step).values({

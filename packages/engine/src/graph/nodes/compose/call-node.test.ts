@@ -91,6 +91,7 @@ describe("the Call node", () => {
 
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"StepEnded",
 			"EdgeTaken",
@@ -211,6 +212,7 @@ describe("the Call node", () => {
 		expect(held(state)).toBeNull();
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"FlowCalled",
 			"StepStarted",
@@ -355,6 +357,7 @@ describe("the Call node", () => {
 		expect(first.state.visits).toEqual({});
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"FlowCalled",
 			"StepStarted",
@@ -395,7 +398,7 @@ describe("the Call node", () => {
 		expect(harness.calls).toHaveLength(2);
 		expect(harness.calls[1]?.resumeSessionId).toBe("fake-session-1");
 		expect(harness.calls[1]?.prompt).toBe("Go on");
-		expect((await h.types()).slice(9)).toEqual([
+		expect((await h.types()).slice(10)).toEqual([
 			"RunResumed",
 			"StepReopened",
 			"StepReopened",

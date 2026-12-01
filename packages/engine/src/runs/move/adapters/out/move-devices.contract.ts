@@ -25,9 +25,9 @@ const RUN = {
 	walkerId: "here",
 	flow: "{}",
 	bodyFlows: "{}",
-	deviceId: null,
+	deviceId: "here",
 	placements: null,
-	deviceNames: null,
+	deviceNames: JSON.stringify({ here: "here" }),
 	startedBy: ADA.personId,
 	fallbacks: null,
 } as unknown as RunRow;

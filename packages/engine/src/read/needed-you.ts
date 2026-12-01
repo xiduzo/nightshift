@@ -30,11 +30,8 @@ function personWake(wake: EarlyWake): boolean {
 	return wake.reason === null || !DAEMON_WAKES.has(wake.reason);
 }
 
-function personStop(stop: StopFact, run: RunState): boolean {
-	if (stop.by === "daemon" || stop.restart) return false;
-	if (stop.afterStep) return true;
-	const next = run.resumes.find((resume) => resume.seq > stop.seq);
-	return next?.payload.action !== "restart";
+function personStop(stop: StopFact): boolean {
+	return stop.by === "person" && !stop.restart;
 }
 
 export function neededYouOf(run: RunState): NeededYou[] {
@@ -58,7 +55,7 @@ export function neededYouOf(run: RunState): NeededYou[] {
 		planned: false,
 	});
 	for (const resume of run.resumes) {
-		if ((resume.payload.by ?? "person") === "person") {
+		if (resume.payload.by === "person") {
 			acts.push(unplanned("resumed", resume.at));
 		}
 	}
@@ -66,7 +63,7 @@ export function neededYouOf(run: RunState): NeededYou[] {
 		if (personWake(wake)) acts.push(unplanned("resumed", wake.at));
 	}
 	for (const stop of run.stops) {
-		if (personStop(stop, run)) acts.push(unplanned("stopped", stop.at));
+		if (personStop(stop)) acts.push(unplanned("stopped", stop.at));
 	}
 	for (const taken of run.takeOvers) {
 		acts.push(unplanned("took-over", taken.at));

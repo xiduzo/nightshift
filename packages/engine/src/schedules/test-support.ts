@@ -56,6 +56,8 @@ export async function scheduleGround() {
 				branch: `nightshift/${runId}`,
 				baseRef: "main",
 				walkerId: "here",
+				deviceId: "here",
+				deviceNames: JSON.stringify({ here: "Mac" }),
 			});
 			await log.append({
 				runId,

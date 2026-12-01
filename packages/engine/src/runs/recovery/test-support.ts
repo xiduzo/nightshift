@@ -91,6 +91,8 @@ export async function recoveryGround() {
 				branch: "",
 				baseRef: "",
 				walkerId,
+				deviceId: walkerId,
+				deviceNames: JSON.stringify({ [walkerId]: "Mac" }),
 			});
 			for (const e of events) await put(db, id, e, given.writer ?? walkerId);
 		},

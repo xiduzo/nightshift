@@ -129,19 +129,13 @@ describe("the Device of a step, from the plan alone", () => {
 		expect(placement.deviceById(H, row()).name).toBe("hetzner-1");
 	});
 
-	test("a Device the plan has no name for: by the node's id, and a run without a Device on its Walker", () => {
+	test("a Device the plan has no name for: by the node's id", () => {
 		const placement = placementOver([]);
-		const unnamed = row({ deviceNames: null });
+		const unnamed = row({ deviceNames: JSON.stringify({ [B]: "studio-b" }) });
 		expect(placement.deviceFor(command("y", { device: H }), unnamed).id).toBe(
 			H,
 		);
 		expect(placement.deviceFor(command("x"), unnamed).id).toBe(B);
-		expect(
-			placement.deviceFor(
-				command("x"),
-				row({ deviceId: null, deviceNames: null }),
-			).id,
-		).toBe(A);
 	});
 
 	test("a node with a profile runs on its profile's Device by id: two Devices of one name keep their own steps", () => {
@@ -170,11 +164,14 @@ describe("the Device of a step, from the plan alone", () => {
 		expect(placement.deviceFor(agentOn(A), twins).id).toBe(A);
 	});
 
-	test("whether the run's worktree is here: the run's Device is this computer, or its Walker", () => {
+	test("whether the run's worktree is here: the run's Device is this computer", () => {
 		const placement = placementOver([]);
 		expect(placement.placedHere(row())).toBe(false);
-		expect(placement.placedHere(row({ deviceId: A }))).toBe(true);
-		expect(placement.placedHere(row({ deviceId: null }))).toBe(true);
+		expect(
+			placement.placedHere(
+				row({ deviceId: A, deviceNames: JSON.stringify({ [A]: "here" }) }),
+			),
+		).toBe(true);
 	});
 });
 

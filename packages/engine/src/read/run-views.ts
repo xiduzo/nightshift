@@ -11,6 +11,7 @@ import {
 	type RunRow,
 	type RunState,
 	type RunTrigger,
+	runDeviceId,
 	type Scope,
 	scopeKey,
 	sessionCost,
@@ -88,25 +89,19 @@ export type RunWorktree = Pick<RunRow, "worktreePath" | "branch" | "baseRef">;
 export function runWorktree(row: RunWorktree, run: RunState): RunWorktree {
 	return run.worktree
 		? { ...run.worktree }
-		: {
-				worktreePath: row.worktreePath,
-				branch: row.branch,
-				baseRef: row.baseRef,
-			};
+		: { worktreePath: "", branch: "", baseRef: row.baseRef };
 }
 
-export function awaitsWorktree(row: RunWorktree, run: RunState): boolean {
-	if (run.runFolder) return run.worktree === null && row.worktreePath === "";
-	return runWorktree(row, run).branch === "";
+export function awaitsWorktree(run: RunState): boolean {
+	return run.worktree === null;
 }
 
 export function deriveWorktrees(
 	run: RunState,
-	row: { deviceId: string | null; walkerId: string; worktreePath: string },
+	row: Pick<RunRow, "deviceId">,
 ): { holder: string; paths: Map<string, string> } {
-	let holder = row.deviceId ?? row.walkerId;
+	let holder = runDeviceId(row);
 	const paths = new Map<string, string>();
-	if (row.worktreePath !== "") paths.set(holder, row.worktreePath);
 	for (const move of run.moves) {
 		if (move.kind === "handed-off") holder = move.payload.to;
 		paths.set(holder, move.payload.worktreePath);
@@ -116,7 +111,7 @@ export function deriveWorktrees(
 
 export function deriveInputs(run: RunState): InputValues {
 	const started = run.started?.payload;
-	return started?.inputs ?? started?.params ?? {};
+	return started?.inputs ?? {};
 }
 
 export function deriveTrigger(run: RunState): RunTrigger {

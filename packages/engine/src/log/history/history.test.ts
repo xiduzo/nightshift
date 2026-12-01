@@ -60,7 +60,13 @@ async function walkOnA(runId: string) {
 		{
 			type: "RunStarted",
 			runId,
-			payload: { projectId: "p", flowName: null, title: runId, start: "n" },
+			payload: {
+				projectId: "p",
+				flowName: null,
+				title: runId,
+				start: "n",
+				inputs: {},
+			},
 		},
 		{
 			before: [
@@ -74,6 +80,8 @@ async function walkOnA(runId: string) {
 					branch: "b",
 					baseRef: "main",
 					walkerId: a.sandbox.deviceId,
+					deviceId: a.sandbox.deviceId,
+					deviceNames: JSON.stringify({ [a.sandbox.deviceId]: "Mac" }),
 				}),
 			],
 		},
@@ -363,7 +371,7 @@ describe("a Command applied", () => {
 			a.log.append({
 				type: "StopRequested",
 				runId: "r1",
-				payload: {},
+				payload: { by: "person" },
 			}),
 		);
 		expect(await a.history.applied(command)).toBe(true);

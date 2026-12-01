@@ -101,7 +101,7 @@ function apply(
 			run.stops.push({
 				seq: e.seq,
 				at: e.at,
-				by: e.payload.by ?? null,
+				by: e.payload.by,
 				restart: e.payload.restart === true,
 				afterStep: false,
 			});

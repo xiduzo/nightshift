@@ -39,6 +39,8 @@ beforeEach(async () => {
 		branch: "b",
 		baseRef: "main",
 		walkerId: deviceId,
+		deviceId: deviceId,
+		deviceNames: JSON.stringify({ [deviceId]: "Mac" }),
 	});
 	log = createRunLog(db, { walkerId: deviceId, dataDir: "/nowhere" });
 	bus = createRunBus();
@@ -57,7 +59,13 @@ beforeEach(async () => {
 	await log.append({
 		type: "RunStarted",
 		runId: RUN,
-		payload: { projectId: "p", flowName: "f", title: "t", start: "a" },
+		payload: {
+			projectId: "p",
+			flowName: "f",
+			title: "t",
+			start: "a",
+			inputs: {},
+		},
 	});
 });
 

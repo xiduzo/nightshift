@@ -1251,27 +1251,6 @@ describe("a run's plan", () => {
 		expect(String(run.steps[1]?.outputs.log_tail).trim()).toBe("from B");
 	}, 30_000);
 
-	test("a run from before the plan kept names walks: its node runs on the Device it named", async () => {
-		await shareRemote();
-		const started = await space().startRun({
-			projectId,
-			flow: gateThenB,
-			startedBy: personId,
-		});
-		const stepId = await openGate(started.id);
-		await a.db
-			.update(runTable)
-			.set({ deviceNames: null })
-			.where(eq(runTable.id, started.id));
-		await space().act(started.id, { kind: "answer", stepId, choice: "yes" });
-		const run = await until(started.id, "finished");
-		expect(run.steps.map((s) => [s.nodeId, s.outcome, s.device?.id])).toEqual([
-			["gate", "yes", expect.any(String)],
-			["there", "pass", B],
-		]);
-		expect(String(run.steps[1]?.outputs.log_tail).trim()).toBe("from B");
-	});
-
 	test("a move goes to one of the Person's own Devices, online, and keeps the plan", async () => {
 		await shareRemote();
 		const started = await space().startRun({
@@ -1530,9 +1509,9 @@ describe("a Device of the plan, by id", () => {
 		expect(placement.deviceById("device-h", row({}), "hetzner").name).toBe(
 			"hetzner",
 		);
-		expect(
-			placement.deviceById("device-h", row({ deviceNames: null })).name,
-		).toBe("The device of this step");
+		expect(placement.deviceById("device-x", row({})).name).toBe(
+			"The device of this step",
+		);
 	});
 });
 
@@ -1560,6 +1539,7 @@ describe("a run with no starter", () => {
 				projectId,
 				walkerId: a.deviceId,
 				deviceId: B,
+				deviceNames: JSON.stringify({ [B]: "studio-b" }),
 				startedBy: null,
 			} as Parameters<typeof placedRun>[0]),
 		);

@@ -84,6 +84,7 @@ describe("the Value node made by a rule", () => {
 		expect(state.ended?.nodeId).toBe("done");
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"StepEnded",
 			"EdgeTaken",
@@ -150,8 +151,9 @@ describe("the Value node made by a rule", () => {
 		const { state } = await drive(h, { inputs: { tasks } });
 		expect(state.ended?.nodeId).toBe("done");
 		const logged = await h.events();
-		expect((await h.types()).slice(0, 5)).toEqual([
+		expect((await h.types()).slice(0, 6)).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"RunWarned",
 			"StepEnded",
@@ -404,6 +406,7 @@ describe("the Value node made by a model", () => {
 		});
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"WaitStarted",
 		]);

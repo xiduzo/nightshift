@@ -58,13 +58,21 @@ export function runEvents(runId = "run-1") {
 				flowName: "f",
 				title: "f",
 				start: "worker",
+				inputs: {},
 				...extra,
 			}),
 		resumed: (
 			nodeId: string,
 			stepId: string | null = null,
 			extra: Partial<EnginePayloads["RunResumed"]> = {},
-		) => push("RunResumed", { nodeId, stepId, prompt: null, ...extra }),
+		) =>
+			push("RunResumed", {
+				nodeId,
+				stepId,
+				prompt: null,
+				by: "person",
+				...extra,
+			}),
 		stepStarted: (
 			stepId: string,
 			nodeId: string,

@@ -9,12 +9,13 @@ import {
 import { type CheckResumePorts, checkResume } from "./check-resume";
 
 const RUN_ID = "run-1";
-const started = {
+const started: EnginePayloads["RunStarted"] = {
 	projectId: "project-1",
 	flowName: "f",
 	title: "f",
 	start: "a",
-} as EnginePayloads["RunStarted"];
+	inputs: {},
+};
 
 const justStarted = () => eventsOf(RUN_ID).push("RunStarted", started).state();
 
@@ -52,7 +53,15 @@ function setup(
 describe("checkResume", () => {
 	test("a run whose worktree is there continues", async () => {
 		const { ports, check } = setup();
-		expect(await check(RUN_ID, justStarted())).toBeNull();
+		const made = eventsOf(RUN_ID)
+			.push("RunStarted", started)
+			.push("WorktreeCreated", {
+				worktreePath: "/work/run-1",
+				branch: "nightshift/run-1",
+				baseRef: "main",
+			})
+			.state();
+		expect(await check(RUN_ID, made)).toBeNull();
 		expect(ports.workplaces.asked).toEqual(["/work/run-1"]);
 	});
 

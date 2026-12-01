@@ -213,7 +213,7 @@ export function applyStepEvent(
 						open: true,
 						branch: e.payload.branch,
 						baseBranch: e.payload.baseBranch,
-						inputs: e.payload.inputs ?? null,
+						inputs: e.payload.inputs,
 						outputs: {},
 						startedAt: e.at,
 						endedAt: null,

@@ -179,14 +179,19 @@ describe("variables", () => {
 					'Could not set "n": a number is needed, and the value is "many".',
 			}),
 		]);
-		expect(await h.types()).toEqual(["RunStarted"]);
+		expect(await h.types()).toEqual(["RunStarted", "WorktreeCreated"]);
 	});
 
 	test("a flow without variables has no init node and logs none", async () => {
 		const h = await startRun(sandbox, flowOf([command("only", "true")]));
 		const { state } = await drive(h, { inputs: {} });
 		expect(state.vars).toEqual({});
-		expect(await h.types()).toEqual(["RunStarted", "StepStarted", "StepEnded"]);
+		expect(await h.types()).toEqual([
+			"RunStarted",
+			"WorktreeCreated",
+			"StepStarted",
+			"StepEnded",
+		]);
 	});
 
 	test("each call of a flow has its own variables, and the caller's stay its own", async () => {

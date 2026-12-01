@@ -34,7 +34,10 @@ async function handOff(fails: HandOffFailure) {
 			[edge("e1", "one", "pass", "two")],
 		),
 	);
-	const deviceNames = JSON.stringify({ b: "studio-b" });
+	const deviceNames = JSON.stringify({
+		[sandbox.deviceId]: "Mac",
+		b: "studio-b",
+	});
 	await sandbox.db.update(run).set({ deviceNames }).where(eq(run.id, h.runId));
 	h.ctx.run = { ...h.ctx.run, deviceNames };
 	const here = testDevice(h.local);

@@ -8,6 +8,7 @@ import {
 	type RunBus,
 	type RunLog,
 	type RunRow,
+	runDeviceId,
 	type TranscriptEntry,
 } from "../../../../log";
 import {
@@ -17,7 +18,6 @@ import {
 	type RunPage,
 	type RunSummary,
 	type RunWalker,
-	runDeviceId,
 	runFacts,
 	runTrace,
 	toSummary,

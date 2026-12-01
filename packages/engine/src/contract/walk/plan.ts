@@ -40,4 +40,4 @@ export function fallbackKey(node: FlowNode): string {
 	return `${node.id}\u0000${device}`;
 }
 
-export type PlannedDevice = { id: string; name: string | null };
+export type PlannedDevice = { id: string; name: string };

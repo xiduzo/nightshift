@@ -525,6 +525,7 @@ describe("the step runner", () => {
 		expect(payloads(events, "WaitStarted")).toHaveLength(2);
 		expect(await h.types()).toEqual([
 			"RunStarted",
+			"WorktreeCreated",
 			"StepStarted",
 			"WaitStarted",
 			"WaitStarted",

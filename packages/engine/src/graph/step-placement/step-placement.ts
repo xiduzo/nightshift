@@ -71,7 +71,7 @@ export function createPlacement(deps: PlacementDeps) {
 	}
 
 	function onFallback(to: FallbackDevice, run: PlacedRun, row: RunRow): Device {
-		const device = deviceOf(to.id, run, to.name ?? undefined);
+		const device = deviceOf(to.id, run, to.name);
 		return forRun(
 			to.fields ? withProfileValues(device, to.fields) : device,
 			stepRun(row),
@@ -86,7 +86,8 @@ export function createPlacement(deps: PlacementDeps) {
 		const run = placedRun(row);
 		if (movedTo) {
 			const to = fallbackList(node, run.plan).find((f) => f.id === movedTo);
-			return onFallback(to ?? { id: movedTo, name: null }, run, row);
+			if (!to) return forRun(deviceOf(movedTo, run), stepRun(row));
+			return onFallback(to, run, row);
 		}
 		const id =
 			profileOf(node)?.device ?? nodeDevice(node) ?? run.plan.device.id;
@@ -105,7 +106,7 @@ export function createPlacement(deps: PlacementDeps) {
 		const run = placedRun(row);
 		const fit: Device[] = [];
 		for (const to of fallbackList(node, run.plan)) {
-			const device = deviceOf(to.id, run, to.name ?? undefined);
+			const device = deviceOf(to.id, run, to.name);
 			const asThere = { ...node, ...to.fields } as FlowNode;
 			const why = await unfit(
 				{
