@@ -1,3 +1,4 @@
+import type { Actor } from "../../../contract";
 import type { Kept, KeptLearning } from "../../kept";
 import {
 	FACTS_READ,
@@ -17,15 +18,16 @@ export type ListKeptNotesPorts = {
 	now: () => number;
 };
 
-export type ListKeptNotes = { projectId: string };
+export type ListKeptNotes = { spaceId: string; projectId: string };
 
 export type KeptNote = KeptLearning &
 	Omit<NoteRecord, "given"> & { lastChange: NoteLastChange | null };
 
 export const listKeptNotes =
 	(ports: ListKeptNotesPorts) =>
-	async ({ projectId }: ListKeptNotes): Promise<KeptNote[]> => {
-		const kept = await ports.kept({ projectId });
+	async (actor: Actor, request: ListKeptNotes): Promise<KeptNote[]> => {
+		const { projectId } = request;
+		const kept = await ports.kept(actor, request);
 		if (kept.length === 0) return [];
 		const facts = await ports.log.facts(projectId, {
 			kinds: ["judged", "changed"],

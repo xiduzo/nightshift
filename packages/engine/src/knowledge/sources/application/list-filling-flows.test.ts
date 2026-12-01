@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { FLOW_VERSION, type Flow, flowSchema } from "@nightshift/flows";
+import { allowing } from "../../../access/adapters/out/in-memory-access";
+import { NIGHT_SHIFT } from "../../../contract";
 import { inMemorySourcesPorts } from "../adapters/out/in-memory-neighbours";
 import { listFillingFlows } from "./list-filling-flows";
 
@@ -46,7 +48,8 @@ describe("listFillingFlows", () => {
 				endedAt: 2,
 			},
 		];
-		const { syncs, reviews } = await listFillingFlows(ports)({
+		const { syncs, reviews } = await listFillingFlows(ports)(NIGHT_SHIFT, {
+			spaceId: "space-1",
 			projectId: "p1",
 		});
 		expect(reviews).toEqual(["review"]);
@@ -75,7 +78,10 @@ describe("listFillingFlows", () => {
 			callFlow("kit:knowledge/folder", { path: "/notes" }, "device-other"),
 		);
 		ports.space.devicesHang();
-		const { syncs } = await listFillingFlows(ports)({ projectId: "p1" });
+		const { syncs } = await listFillingFlows(ports)(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+		});
 		expect(ports.wait.waits).toEqual([2_000]);
 		expect(syncs[0]?.computer).toEqual({
 			name: "another computer",
@@ -90,8 +96,20 @@ describe("listFillingFlows", () => {
 			callFlow("kit:knowledge/web", { urls: "https://a.b" }),
 		);
 		ports.space.noCopyHere();
-		const { syncs } = await listFillingFlows(ports)({ projectId: "p1" });
+		const { syncs } = await listFillingFlows(ports)(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+		});
 		expect(syncs[0]?.schedule).toBeNull();
 		expect(syncs[0]?.health).toBeNull();
+	});
+
+	test("only a Member of the Space lists the flows that fill the knowledge", async () => {
+		const ports = inMemorySourcesPorts();
+		expect(
+			await ports.access.whoMay("space-1", (actor) =>
+				listFillingFlows(ports)(actor, { spaceId: "space-1", projectId: "p1" }),
+			),
+		).toEqual(allowing("viewer", "member", "admin", "owner"));
 	});
 });

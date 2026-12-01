@@ -13,7 +13,7 @@ export function wireDaemonAccess(deps: {
 	spaces: Pick<SpaceDocuments, "open">;
 	ownerId: string;
 }) {
-	const { openSpace } = wireAccess({
+	const { openSpace, mayAct } = wireAccess({
 		log: {
 			row: async () => {
 				throw new Error("unused");
@@ -27,7 +27,7 @@ export function wireDaemonAccess(deps: {
 		},
 	});
 	return {
-		access: { openSpace },
+		access: { openSpace, mayAct },
 		computerAccess: wireComputer({ id: () => deps.ownerId }),
 	};
 }

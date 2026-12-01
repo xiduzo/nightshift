@@ -1,5 +1,9 @@
 import type { LearningMode } from "@nightshift/flows";
-import { type KnowledgeUseEvent, NIGHT_SHIFT } from "../../../contract";
+import {
+	type Actor,
+	type KnowledgeUseEvent,
+	NIGHT_SHIFT,
+} from "../../../contract";
 import type { TranscriptEntry } from "../../../log";
 import { PATTERN_RUNS } from "../../../run-status";
 import type { NoteMoment } from "../../kept";
@@ -38,7 +42,10 @@ export type LookBackAtRunPorts = {
 		projectId: string,
 		options: { runId: string; limit: number },
 	): Promise<readonly { notes: readonly string[] }[]>;
-	noteMoments(request: { projectId: string }): Promise<NoteMoment[]>;
+	noteMoments(
+		actor: Actor,
+		request: { spaceId: string; projectId: string },
+	): Promise<NoteMoment[]>;
 	compareNotes: CompareNotes;
 	holds: Pick<KnowledgeReconciler, "startStep">;
 	file(request: FileLearnedNotes): Promise<FiledLearnedNotes>;
@@ -192,9 +199,9 @@ async function effectsOf(
 	const { projectId, flowName } = run;
 	if (flowName === null || given.size === 0) return new Map();
 	const effects = await (async () => {
-		const moments = (await ports.noteMoments({ projectId })).filter(
-			(moment) => moment.flow === flowName && given.has(moment.id),
-		);
+		const moments = (
+			await ports.noteMoments(NIGHT_SHIFT, { spaceId, projectId })
+		).filter((moment) => moment.flow === flowName && given.has(moment.id));
 		return ports.compareNotes(NIGHT_SHIFT, { spaceId, projectId, moments });
 	})().catch((): Awaited<ReturnType<CompareNotes>> => ({}));
 	return new Map(

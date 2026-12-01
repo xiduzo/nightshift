@@ -1,4 +1,7 @@
+import type { Permissions } from "@nightshift/auth";
 import type { LearningMode, PageReaderSetting } from "@nightshift/flows";
+import type { Access } from "../../../access";
+import type { Actor } from "../../../contract";
 import {
 	KNOWLEDGE_FILES_WARNING,
 	type KnowledgeFile,
@@ -9,19 +12,26 @@ import {
 	type KnowledgeSync,
 	type SourceActions,
 	type SourcePermissions,
+	type SourceRights,
 	sourceActions,
 } from "../domain/syncs";
 import type { listFillingFlows } from "./list-filling-flows";
 
+const SAVES_FLOWS: Permissions = { flow: ["save"] };
+const REMOVES_FLOWS: Permissions = { flow: ["remove"] };
+const STARTS_RUNS: Permissions = { run: ["start"] };
+
 export type ListKnowledgeSourcesPorts = {
+	access: Pick<Access, "openSpace" | "mayAct">;
 	files: Pick<KnowledgeReader, "listing">;
 	readers: Pick<PageReaders, "ready">;
 	fillingFlows: ReturnType<typeof listFillingFlows>;
 };
 
 export type ListKnowledgeSources = {
+	spaceId: string;
 	projectId: string;
-	can: SourcePermissions;
+	may: SourceRights;
 };
 
 export type KnowledgeOverview = {
@@ -34,23 +44,34 @@ export type KnowledgeOverview = {
 	learningMode: LearningMode;
 	reader: PageReaderSetting;
 	readerReady: boolean;
+	can: SourcePermissions;
 };
 
 export const listKnowledgeSources =
 	(ports: ListKnowledgeSourcesPorts) =>
-	async ({
-		projectId,
-		can,
-	}: ListKnowledgeSources): Promise<KnowledgeOverview> => {
+	async (
+		actor: Actor,
+		{ spaceId, projectId, may }: ListKnowledgeSources,
+	): Promise<KnowledgeOverview> => {
+		await ports.access.openSpace(actor, { spaceId });
+		const right = (need: Permissions) =>
+			ports.access.mayAct(actor, { spaceId, need });
 		const [
 			{ files, proposed, shared, learningMode, reader },
 			{ syncs, reviews },
 			readerReady,
+			save,
+			remove,
+			startRuns,
 		] = await Promise.all([
 			ports.files.listing(projectId),
-			ports.fillingFlows({ projectId }),
+			ports.fillingFlows(actor, { spaceId, projectId }),
 			ports.readers.ready({ projectId }),
+			right(SAVES_FLOWS),
+			right(REMOVES_FLOWS),
+			right(STARTS_RUNS),
 		]);
+		const can = { save, remove, startRuns, schedules: may.schedules };
 		return {
 			files,
 			tooLarge: files.length > KNOWLEDGE_FILES_WARNING,
@@ -64,5 +85,6 @@ export const listKnowledgeSources =
 			learningMode,
 			reader,
 			readerReady,
+			can,
 		};
 	};

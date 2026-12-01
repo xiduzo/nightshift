@@ -24,6 +24,9 @@ function knowledge() {
 				asked.push(args);
 				throw ASKED;
 			},
+			async mayAct() {
+				throw ASKED;
+			},
 		},
 		dataDir: sandbox.dataDir,
 		documents: createSyncedDocuments({ db: sandbox.db }),
@@ -42,10 +45,11 @@ const BY = { id: "by", name: "By" };
 const NOTE = { id: "note", index: 0 };
 const KEPT = { file: "learnings/accepted/a.md", id: "0123456789abcdef" };
 const CHANGES = { run: ["start"] };
+const IN = { spaceId: "space", projectId: "project" };
 
 const requests: Record<
 	string,
-	[need: object, request: (knowledge: Knowledge) => Promise<unknown>]
+	[need: object | null, request: (knowledge: Knowledge) => Promise<unknown>]
 > = {
 	setMeaning: [
 		CHANGES,
@@ -198,6 +202,23 @@ const requests: Record<
 				startedBy: "starter",
 			}),
 	],
+	learnings: [
+		null,
+		(k) => k.learnings(ACTOR, { spaceId: "space", projectIds: [] }),
+	],
+	keptLearnings: [null, (k) => k.keptLearnings(ACTOR, IN)],
+	noteMoments: [null, (k) => k.noteMoments(ACTOR, IN)],
+	retiredLearnings: [null, (k) => k.retiredLearnings(ACTOR, IN)],
+	learned: [null, (k) => k.learned(ACTOR, IN)],
+	map: [null, (k) => k.map(ACTOR, IN)],
+	questions: [null, (k) => k.questions(ACTOR, IN)],
+	review: [null, (k) => k.review(ACTOR, { ...IN, space: SPACE })],
+	use: [null, (k) => k.use(ACTOR, IN)],
+	evaluate: [null, (k) => k.evaluate(ACTOR, IN)],
+	"sources.list": [
+		null,
+		(k) => k.sources(SPACE).list(ACTOR, { ...IN, may: MAY }),
+	],
 };
 
 for (const [name, [need, request]] of Object.entries(requests)) {
@@ -205,6 +226,8 @@ for (const [name, [need, request]] of Object.entries(requests)) {
 		const { built, asked } = knowledge();
 		await expect(request(built)).rejects.toBe(ASKED);
 		built.close();
-		expect(asked).toEqual([[ACTOR, { spaceId: "space", need }]]);
+		expect(asked).toEqual([
+			[ACTOR, need ? { spaceId: "space", need } : { spaceId: "space" }],
+		]);
 	});
 }

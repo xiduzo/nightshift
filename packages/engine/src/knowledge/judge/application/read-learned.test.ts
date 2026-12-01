@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { NoteChangeKind, NoteChangeReason } from "../../../contract";
-import { noteId } from "../../../contract";
+import { NIGHT_SHIFT, noteId } from "../../../contract";
 import { DAY, judgePorts, NOW } from "../test-support";
 import { readLearned } from "./read-learned";
 
@@ -33,10 +33,14 @@ async function setup() {
 			},
 		});
 	const read = (days?: number) =>
-		readLearned({ ...ports, retired: ports.kept.listRetiredLearnings })({
-			projectId: "p1",
-			...(days !== undefined ? { days } : {}),
-		});
+		readLearned({ ...ports, retired: ports.kept.listRetiredLearnings })(
+			NIGHT_SHIFT,
+			{
+				spaceId: "space-1",
+				projectId: "p1",
+				...(days !== undefined ? { days } : {}),
+			},
+		);
 	return { ports, changed, read };
 }
 

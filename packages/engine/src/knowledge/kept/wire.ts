@@ -49,6 +49,7 @@ export function wireKept(deps: KeptDeps): Kept {
 	const noteUses = drizzleNoteUseLog(deps.db);
 	return {
 		listKeptLearnings: listKeptLearnings({
+			access,
 			status,
 			documents,
 			archive,
@@ -56,8 +57,19 @@ export function wireKept(deps: KeptDeps): Kept {
 			noteUses,
 			now,
 		}),
-		listNoteMoments: listNoteMoments({ status, documents, archive, noteUses }),
-		listRetiredLearnings: listRetiredLearnings({ status, documents, archive }),
+		listNoteMoments: listNoteMoments({
+			access,
+			status,
+			documents,
+			archive,
+			noteUses,
+		}),
+		listRetiredLearnings: listRetiredLearnings({
+			access,
+			status,
+			documents,
+			archive,
+		}),
 		retireNote: retireNote({ access, folder, holds, now }),
 		restoreNote: restoreNote({ access, folder, holds }),
 		keepNote: keepNote({ access, folder, holds, now }),

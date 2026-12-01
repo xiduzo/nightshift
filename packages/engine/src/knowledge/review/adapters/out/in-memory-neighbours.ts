@@ -1,4 +1,4 @@
-import { inMemoryAccess } from "../../../../access/adapters/out/in-memory-access";
+import type { Actor } from "../../../../contract";
 import { inMemoryLearnings } from "../../../learnings/adapters/out/in-memory-learnings";
 import type { Sources, SourcesSpace } from "../../../sources";
 import { inMemorySourcesPorts } from "../../../sources/adapters/out/in-memory-neighbours";
@@ -11,8 +11,10 @@ export function inMemoryReviewPorts() {
 	const now = () => clock;
 	const sync = inMemorySync();
 	const ports = inMemorySourcesPorts(sync);
+	const learnings = inMemoryLearnings(sync);
+	const { access } = learnings;
 	return {
-		access: inMemoryAccess(),
+		access,
 		questions: inMemoryQuestionSetFile(),
 		sync,
 		holds: sync.reconciler,
@@ -20,14 +22,16 @@ export function inMemoryReviewPorts() {
 		space: ports.space,
 		sources: {
 			sourcesIn: (space: SourcesSpace) => {
-				const flows = listFillingFlows({ ...ports, space, now });
+				const flows = listFillingFlows({ ...ports, access, space, now });
 				return {
-					syncs: async (projectId: string) =>
-						(await flows({ projectId })).syncs,
+					syncs: async (
+						actor: Actor,
+						request: { spaceId: string; projectId: string },
+					) => (await flows(actor, request)).syncs,
 				};
 			},
 		} as Pick<Sources, "sourcesIn">,
-		learnings: inMemoryLearnings(sync),
+		learnings,
 		now,
 		setNow(at: number) {
 			clock = at;

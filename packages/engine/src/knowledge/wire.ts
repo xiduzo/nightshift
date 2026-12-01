@@ -7,6 +7,7 @@ import type { Database } from "@nightshift/db";
 import type { Access } from "../access";
 import type { SpaceArchive } from "../archive";
 import type {
+	Actor,
 	CommandKnowledge,
 	KnowledgeRequest,
 	SessionKnowledge,
@@ -72,7 +73,10 @@ export type Knowledge = {
 	): Promise<KnowledgeHit[]>;
 	meaning(projectId: string): Promise<KnowledgeMeaningStatus>;
 	setMeaning: ReturnType<typeof setMeaning>;
-	evaluate(projectId: string): Promise<KnowledgeEvaluation>;
+	evaluate(
+		actor: Actor,
+		request: { spaceId: string; projectId: string },
+	): Promise<KnowledgeEvaluation>;
 
 	look: PageReaders["look"];
 	setReader: PageReaders["choose"];
@@ -115,7 +119,7 @@ export type Knowledge = {
 
 export type KnowledgeDeps = {
 	db: Database;
-	access: Pick<Access, "openSpace">;
+	access: Pick<Access, "openSpace" | "mayAct">;
 	dataDir: string;
 	documents: SyncedDocuments;
 	archive: SpaceArchive;
@@ -298,10 +302,10 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 			documents,
 			meaning: search.meaning,
 		}),
-		async evaluate(projectId) {
+		async evaluate(actor, request) {
 			return search.evaluate(
-				projectId,
-				await review.questionSet({ projectId }),
+				request.projectId,
+				await review.questionSet(actor, request),
 			);
 		},
 		look: readers.look,

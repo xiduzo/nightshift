@@ -1,3 +1,5 @@
+import type { Access } from "../../../access";
+import type { Actor } from "../../../contract";
 import { isReadable } from "../../files";
 import type { Learnings } from "../../learnings";
 import type { KnowledgeSearch } from "../../search";
@@ -8,6 +10,7 @@ import { parseNotTopics } from "../domain/not-topics";
 import type { AskedQuestions, NotTopicsFile } from "./ports";
 
 export type DrawMapPorts = {
+	access: Pick<Access, "openSpace">;
 	documents: Pick<KnowledgeDocuments, "open">;
 	index: Pick<KnowledgeSearch, "mapStamp" | "forMap">;
 	asked: AskedQuestions;
@@ -16,16 +19,20 @@ export type DrawMapPorts = {
 	memo: MapMemo;
 };
 
-export type DrawMap = { projectId: string };
+export type DrawMap = { spaceId: string; projectId: string };
 
 export const drawMap =
 	(ports: DrawMapPorts) =>
-	async ({ projectId }: DrawMap): Promise<KnowledgeMap> => {
+	async (
+		actor: Actor,
+		{ spaceId, projectId }: DrawMap,
+	): Promise<KnowledgeMap> => {
+		await ports.access.openSpace(actor, { spaceId });
 		const [listed, stamp, asked, waiting, marked] = await Promise.all([
 			ports.documents.open(projectId).then((document) => document.entries()),
 			ports.index.mapStamp(projectId),
-			ports.asked.asked({ projectId }),
-			ports.learnings.waiting({ projectId, onlyHere: true }),
+			ports.asked.asked(actor, { spaceId, projectId }),
+			ports.learnings.waiting(actor, { spaceId, projectId, onlyHere: true }),
 			ports.notTopics.read(projectId).then(parseNotTopics),
 		]);
 		const spaceFiles = [...listed.keys()].filter(isReadable);

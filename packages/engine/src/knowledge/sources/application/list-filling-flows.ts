@@ -1,3 +1,5 @@
+import type { Access } from "../../../access";
+import type { Actor } from "../../../contract";
 import {
 	fillingFlowsOf,
 	type KnowledgeSync,
@@ -9,6 +11,7 @@ import {
 import type { SourcesSpace, Wait } from "./ports";
 
 export type ListFillingFlowsPorts = {
+	access: Pick<Access, "openSpace">;
 	space: Pick<
 		SourcesSpace,
 		"flows" | "listSchedules" | "listRuns" | "listDevices"
@@ -18,16 +21,18 @@ export type ListFillingFlowsPorts = {
 	now: () => number;
 };
 
-export type ListFillingFlows = { projectId: string };
+export type ListFillingFlows = { spaceId: string; projectId: string };
 
 export const listFillingFlows =
 	(ports: ListFillingFlowsPorts) =>
-	async ({
-		projectId,
-	}: ListFillingFlows): Promise<{
+	async (
+		actor: Actor,
+		{ spaceId, projectId }: ListFillingFlows,
+	): Promise<{
 		syncs: KnowledgeSync[];
 		reviews: string[];
 	}> => {
+		await ports.access.openSpace(actor, { spaceId });
 		const { space, device } = ports;
 		const now = ports.now();
 		const flows = await space.flows.map(projectId);

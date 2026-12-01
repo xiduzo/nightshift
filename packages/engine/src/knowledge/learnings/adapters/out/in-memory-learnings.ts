@@ -14,7 +14,7 @@ export function inMemoryLearnings(
 ) {
 	const ports = inMemoryLearningsPorts(sync, search);
 	const waiting = listWaitingLearnings(ports);
-	const ofProjects = listProjectLearnings({ waiting });
+	const ofProjects = listProjectLearnings({ access: ports.access, waiting });
 	const count = countWaitingNotes(ports);
 	const keepReported = keepReportedLearnings({
 		file: fileLearnedNotes({

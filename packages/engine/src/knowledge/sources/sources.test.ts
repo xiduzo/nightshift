@@ -29,7 +29,6 @@ let built: ReturnType<typeof testKnowledge>;
 
 const owner = { schedules: true };
 const member = { schedules: false };
-const all = { save: true, remove: true, startRuns: true, schedules: true };
 
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -212,7 +211,7 @@ describe("save", () => {
 				await sourcesOn(
 					device,
 					root.space(sandbox.spaceId, { personId: "ada", door: "session" }),
-				).list({ projectId, can: all })
+				).list(NIGHT_SHIFT, { spaceId: "space-1", projectId, may: owner })
 			).syncs.find((sync) => sync.flow === "knowledge-folder")?.computer;
 		expect(await computer({ id: sandbox.deviceId, name: "test" })).toEqual({
 			name: "test",
@@ -343,7 +342,11 @@ describe("list", () => {
 			callFlow("kit:knowledge/review-learnings", {}),
 		);
 		await putFile("web/a.md", "# A\n");
-		const listed = await sources().list({ projectId, can: all });
+		const listed = await sources().list(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId,
+			may: owner,
+		});
 		expect(listed.files.map((file) => file.path)).toEqual(["web/a.md"]);
 		expect(listed.tooLarge).toBe(false);
 		expect(listed.syncs).toEqual([
@@ -366,15 +369,9 @@ describe("list", () => {
 	});
 
 	describe("what you may do with a source", () => {
-		const none = {
-			save: false,
-			remove: false,
-			startRuns: false,
-			schedules: false,
-		};
 		async function mayOn(
-			can: typeof all,
-			options: { drawn?: boolean; scheduled?: boolean } = {},
+			role: "viewer" | "member",
+			options: { drawn?: boolean; scheduled?: boolean; owner?: boolean } = {},
 		) {
 			const flow = options.drawn
 				? drawnFlow("kit:knowledge/web", { urls: "a", folder: "web" })
@@ -394,12 +391,20 @@ describe("list", () => {
 						]
 					: [],
 			);
-			const { syncs } = await sources().list({ projectId, can });
+			await joinSpace(sandbox.db, sandbox.spaceId, role, role);
+			const { syncs } = await sources().list(
+				{ personId: role, door: "session" },
+				{
+					spaceId: sandbox.spaceId,
+					projectId,
+					may: options.owner ? owner : member,
+				},
+			);
 			return syncs.find((sync) => sync.flow === "web")?.may;
 		}
 
 		test("a viewer gets none of the actions", async () => {
-			expect(await mayOn(none, { scheduled: true })).toEqual({
+			expect(await mayOn("viewer", { scheduled: true, owner: true })).toEqual({
 				sync: false,
 				edit: false,
 				remove: false,
@@ -408,19 +413,20 @@ describe("list", () => {
 		});
 
 		test("a Member edits and syncs, and removes a source without a schedule", async () => {
-			const member = { ...all, schedules: false };
-			expect(await mayOn(member)).toEqual({
+			expect(await mayOn("member")).toEqual({
 				sync: true,
 				edit: true,
 				remove: true,
 				removeFiles: true,
 			});
-			expect((await mayOn(member, { scheduled: true }))?.remove).toBe(false);
-			expect((await mayOn(all, { scheduled: true }))?.remove).toBe(true);
+			expect((await mayOn("member", { scheduled: true }))?.remove).toBe(false);
+			expect(
+				(await mayOn("member", { scheduled: true, owner: true }))?.remove,
+			).toBe(true);
 		});
 
 		test("a flow someone drew only syncs here", async () => {
-			expect(await mayOn(all, { drawn: true })).toEqual({
+			expect(await mayOn("member", { drawn: true })).toEqual({
 				sync: true,
 				edit: false,
 				remove: false,
@@ -451,7 +457,7 @@ describe("list", () => {
 					asked++;
 					return [];
 				}),
-			).list({ projectId, can: all });
+			).list(NIGHT_SHIFT, { spaceId: "space-1", projectId, may: owner });
 			expect(list.syncs.map((sync) => sync.computer)).toEqual([null]);
 			expect(asked).toBe(0);
 		});
@@ -470,7 +476,7 @@ describe("list", () => {
 			const list = await sourcesOn(
 				{ id: "laptop-id", name: "laptop" },
 				viewWith(() => never),
-			).list({ projectId, can: all });
+			).list(NIGHT_SHIFT, { spaceId: "space-1", projectId, may: owner });
 			expect(list.syncs.map((sync) => sync.computer)).toEqual([
 				{ name: "another computer", here: false },
 			]);
@@ -481,10 +487,18 @@ describe("list", () => {
 describe("what waits on the Knowledge page", () => {
 	test("the door reads the learnings and the questions agents found nothing for, in order", async () => {
 		await putFile("learnings/proposed/run-1.s1.md", "- Use bun.\n");
-		await sources().list({ projectId, can: all });
+		await sources().list(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId,
+			may: owner,
+		});
 		await built.knowledge.search(projectId, "gold", { agent: true });
 
-		const tasks = await built.knowledge.review({ projectId, space });
+		const tasks = await built.knowledge.review(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId,
+			space,
+		});
 		expect(tasks.map((task) => [task.kind, task.id, task.node])).toEqual([
 			["learning", "learning:run-1.s1.md", "learning:run-1.s1.md"],
 			["question", "question:gold", "question:gold"],
@@ -506,7 +520,11 @@ describe("remove", () => {
 		});
 		await putFile("web/a.md", "# A\n");
 		await putFile("web/b.md", "# B\n");
-		await sources().list({ projectId, can: all });
+		await sources().list(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId,
+			may: owner,
+		});
 		expect(
 			await sources().remove(NIGHT_SHIFT, {
 				spaceId: sandbox.spaceId,
@@ -518,7 +536,15 @@ describe("remove", () => {
 		).toEqual({ removedFiles: 2 });
 		expect(await flows()).toEqual({});
 		expect(await schedules()).toEqual([]);
-		expect((await sources().list({ projectId, can: all })).files).toEqual([]);
+		expect(
+			(
+				await sources().list(NIGHT_SHIFT, {
+					spaceId: "space-1",
+					projectId,
+					may: owner,
+				})
+			).files,
+		).toEqual([]);
 
 		const two = await sources().save(NIGHT_SHIFT, {
 			spaceId: sandbox.spaceId,
@@ -537,7 +563,11 @@ describe("remove", () => {
 			drawnFlow("kit:knowledge/files", { folder: "web" }),
 		);
 		await putFile("web/c.md", "# C\n");
-		await sources().list({ projectId, can: all });
+		await sources().list(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId,
+			may: owner,
+		});
 		expect(
 			await sources().remove(NIGHT_SHIFT, {
 				spaceId: sandbox.spaceId,
@@ -547,9 +577,15 @@ describe("remove", () => {
 				may: owner,
 			}),
 		).toEqual({ removedFiles: 0 });
-		expect((await sources().list({ projectId, can: all })).files).toHaveLength(
-			1,
-		);
+		expect(
+			(
+				await sources().list(NIGHT_SHIFT, {
+					spaceId: "space-1",
+					projectId,
+					may: owner,
+				})
+			).files,
+		).toHaveLength(1);
 	});
 
 	test("checks first and removes the files first: a refusal leaves the source as it was", async () => {
@@ -561,7 +597,11 @@ describe("remove", () => {
 			may: owner,
 		});
 		await putFile("web/a.md", "# A\n");
-		await sources().list({ projectId, can: all });
+		await sources().list(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId,
+			may: owner,
+		});
 		await expect(
 			sources().remove(NIGHT_SHIFT, {
 				spaceId: sandbox.spaceId,
@@ -584,9 +624,15 @@ describe("remove", () => {
 		await step.done();
 		expect(Object.keys(await flows())).toEqual([one.name]);
 		expect(await schedules()).toHaveLength(1);
-		expect((await sources().list({ projectId, can: all })).files).toHaveLength(
-			1,
-		);
+		expect(
+			(
+				await sources().list(NIGHT_SHIFT, {
+					spaceId: "space-1",
+					projectId,
+					may: owner,
+				})
+			).files,
+		).toHaveLength(1);
 		await expect(
 			sources().remove(NIGHT_SHIFT, {
 				spaceId: sandbox.spaceId,
@@ -627,7 +673,13 @@ describe("sync", () => {
 		const detail = await space.getRun(run.id);
 		expect(detail.status).toBe("finished");
 		expect(
-			(await sources().list({ projectId, can: all })).files.map((f) => f.path),
+			(
+				await sources().list(NIGHT_SHIFT, {
+					spaceId: "space-1",
+					projectId,
+					may: owner,
+				})
+			).files.map((f) => f.path),
 		).toEqual(["folder/a.md"]);
 	});
 });

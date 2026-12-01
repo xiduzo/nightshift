@@ -1,5 +1,6 @@
 import { ACCEPTED_LEARNINGS_DIR } from "@nightshift/flows";
-import { noteId } from "../../../contract";
+import type { Access } from "../../../access";
+import { type Actor, noteId } from "../../../contract";
 import { filedNotes } from "../../kept";
 import type { CloseNotes } from "../../search";
 import type { KnowledgeDocuments, SpaceStatus } from "../../sync";
@@ -13,6 +14,7 @@ import {
 import type { LearningsNotifications } from "./ports";
 
 export type ListWaitingLearningsPorts = {
+	access: Pick<Access, "openSpace">;
 	status: Pick<SpaceStatus, "spaceOf">;
 	documents: Pick<KnowledgeDocuments, "open">;
 	archive: ListedReads["archive"];
@@ -21,16 +23,18 @@ export type ListWaitingLearningsPorts = {
 };
 
 export type ListWaitingLearnings = {
+	spaceId: string;
 	projectId: string;
 	onlyHere?: boolean;
 };
 
 export const listWaitingLearnings =
 	(ports: ListWaitingLearningsPorts) =>
-	async ({
-		projectId,
-		onlyHere,
-	}: ListWaitingLearnings): Promise<WaitingLearning[]> => {
+	async (
+		actor: Actor,
+		{ spaceId, projectId, onlyHere }: ListWaitingLearnings,
+	): Promise<WaitingLearning[]> => {
+		await ports.access.openSpace(actor, { spaceId });
 		const listed = (
 			await listedLearnings(
 				ports,

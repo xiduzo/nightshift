@@ -53,5 +53,7 @@ export const knowledgeFiles = {
 				"Says how often agents found and read each file of a project's knowledge, when a run last used it, and which files no run used lately.",
 		})
 		.output(output(knowledgeUseSchema))
-		.handler(({ context, input }) => context.knowledge.use(input.projectId)),
+		.handler(({ context }) =>
+			context.knowledge.use(context.actor, context.project),
+		),
 };

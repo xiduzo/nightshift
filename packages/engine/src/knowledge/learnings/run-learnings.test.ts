@@ -183,7 +183,8 @@ describe("learnings from runs that ended", () => {
 
 		const waiting = await waitFor(
 			async () => {
-				const list = await knowledge.knowledge.learnings({
+				const list = await knowledge.knowledge.learnings(NIGHT_SHIFT, {
+					spaceId: "space-1",
 					projectIds: [projectId],
 				});
 				return list.length > 0 ? list : null;
@@ -241,7 +242,10 @@ describe("learnings from runs that ended", () => {
 		);
 		expect(text).toContain("  Its flow or its step is gone.\n");
 		await learnings.idle();
-		const learned = await knowledge.knowledge.learned({ projectId });
+		const learned = await knowledge.knowledge.learned(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId,
+		});
 		expect(learned).toMatchObject({ learned: 0, proved: 0, waiting: 0 });
 		expect(learned.retired).toMatchObject([
 			{
@@ -252,7 +256,12 @@ describe("learnings from runs that ended", () => {
 			},
 		]);
 		expect(
-			(await knowledge.knowledge.retiredLearnings({ projectId }))[0],
+			(
+				await knowledge.knowledge.retiredLearnings(NIGHT_SHIFT, {
+					spaceId: "space-1",
+					projectId,
+				})
+			)[0],
 		).toMatchObject({
 			retiredBy: "Night Shift",
 			lastChange: { change: "retired", reason: "stranded", runId: run.id },

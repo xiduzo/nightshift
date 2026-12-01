@@ -1,6 +1,7 @@
 import { acceptedLearningDir, noteOrigin } from "@nightshift/flows";
 import { iso } from "@nightshift/time";
-import { noteId } from "../../../contract";
+import type { Access } from "../../../access";
+import { type Actor, noteId } from "../../../contract";
 import type { KnowledgeDocuments, SpaceStatus } from "../../sync";
 import { NOTE_USE_MS, noteDoubt, noteGets } from "../domain/doubt";
 import { type FiledReads, filedNotes } from "../domain/filed";
@@ -9,6 +10,7 @@ import { scopeExists } from "../domain/scope";
 import type { NoteUseLog, ScopeFlows } from "./ports";
 
 export type ListKeptLearningsPorts = {
+	access: Pick<Access, "openSpace">;
 	status: Pick<SpaceStatus, "spaceOf">;
 	documents: Pick<KnowledgeDocuments, "open">;
 	archive: FiledReads["archive"];
@@ -17,13 +19,17 @@ export type ListKeptLearningsPorts = {
 	now: () => number;
 };
 
-export type ListKeptLearnings = { projectId: string };
+export type ListKeptLearnings = { spaceId: string; projectId: string };
 
 const MAX_NOTE_USES = 5_000;
 
 export const listKeptLearnings =
 	(ports: ListKeptLearningsPorts) =>
-	async ({ projectId }: ListKeptLearnings): Promise<KeptLearning[]> => {
+	async (
+		actor: Actor,
+		{ spaceId, projectId }: ListKeptLearnings,
+	): Promise<KeptLearning[]> => {
+		await ports.access.openSpace(actor, { spaceId });
 		const filed = await filedNotes(ports, projectId, "accepted");
 		if (filed.length === 0) return [];
 		const now = ports.now();

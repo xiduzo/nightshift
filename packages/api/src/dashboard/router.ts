@@ -73,7 +73,12 @@ export const dashboard = {
 				nights: input.nights,
 				now: now(),
 				timeZone: input.timeZone,
-				notes: here ? await context.knowledge.noteMoments({ projectId }) : [],
+				notes: here
+					? await context.knowledge.noteMoments(context.actor, {
+							spaceId: context.spaceId,
+							projectId,
+						})
+					: [],
 			});
 		}),
 	spend: protectedProcedure

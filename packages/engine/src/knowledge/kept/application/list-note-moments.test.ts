@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { noteId } from "../../../contract";
+import { allowing } from "../../../access/adapters/out/in-memory-access";
+import { NIGHT_SHIFT, noteId } from "../../../contract";
 import { keptPorts } from "../test-support";
 import { listNoteMoments } from "./list-note-moments";
 
@@ -29,7 +30,11 @@ async function setup(files: Record<string, string>) {
 	return {
 		ports,
 		ran,
-		list: () => listNoteMoments(ports)({ projectId: "p1" }),
+		list: () =>
+			listNoteMoments(ports)(NIGHT_SHIFT, {
+				spaceId: "space-1",
+				projectId: "p1",
+			}),
 	};
 }
 
@@ -72,7 +77,19 @@ describe("listNoteMoments", () => {
 		const { ports } = await setup({});
 		const noteUses = { firstRuns: () => Promise.reject("read") };
 		expect(
-			await listNoteMoments({ ...ports, noteUses })({ projectId: "p1" }),
+			await listNoteMoments({ ...ports, noteUses })(NIGHT_SHIFT, {
+				spaceId: "space-1",
+				projectId: "p1",
+			}),
 		).toEqual([]);
+	});
+
+	test("only a Member of the Space reads the moments of the kept notes", async () => {
+		const ports = await keptPorts();
+		expect(
+			await ports.access.whoMay("space-1", (actor) =>
+				listNoteMoments(ports)(actor, { spaceId: "space-1", projectId: "p1" }),
+			),
+		).toEqual(allowing("viewer", "member", "admin", "owner"));
 	});
 });

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { noteId } from "../../../contract";
+import { NIGHT_SHIFT, noteId } from "../../../contract";
 import { DAY, judgePorts, NOW, PROJECT_FLOWS } from "../test-support";
 import { listKeptNotes } from "./list-kept-notes";
 
@@ -48,7 +48,7 @@ describe("listKeptNotes", () => {
 		const list = await listKeptNotes({
 			...ports,
 			kept: ports.kept.listKeptLearnings,
-		})({ projectId: "p1" });
+		})(NIGHT_SHIFT, { spaceId: "space-1", projectId: "p1" });
 		expect(list.find((note) => note.id === VPN)).toMatchObject({
 			text: "The import needs the VPN.",
 			by: "Night Shift",

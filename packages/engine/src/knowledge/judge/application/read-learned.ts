@@ -1,5 +1,5 @@
 import type { LearningScope } from "@nightshift/flows";
-import type { NoteChangeReason } from "../../../contract";
+import type { Actor, NoteChangeReason } from "../../../contract";
 import type { Kept } from "../../kept";
 import { FACTS_READ } from "../domain/record";
 import { DAY_MS } from "../domain/verdict";
@@ -12,7 +12,11 @@ export type ReadLearnedPorts = {
 	now: () => number;
 };
 
-export type ReadLearned = { projectId: string; days?: number };
+export type ReadLearned = {
+	spaceId: string;
+	projectId: string;
+	days?: number;
+};
 
 export type RetiredByRule = {
 	id: string;
@@ -36,7 +40,10 @@ const LEARNED_DAYS = 7;
 
 export const readLearned =
 	(ports: ReadLearnedPorts) =>
-	async ({ projectId, days = LEARNED_DAYS }: ReadLearned): Promise<Learned> => {
+	async (
+		actor: Actor,
+		{ spaceId, projectId, days = LEARNED_DAYS }: ReadLearned,
+	): Promise<Learned> => {
 		const since = ports.now() - days * DAY_MS;
 		const [facts, retired, waiting] = await Promise.all([
 			ports.log.facts(projectId, {
@@ -44,7 +51,7 @@ export const readLearned =
 				since,
 				limit: FACTS_READ,
 			}),
-			ports.retired({ projectId }),
+			ports.retired(actor, { spaceId, projectId }),
 			ports.learned.count({ projectId }),
 		]);
 		const learned = new Set<string>();

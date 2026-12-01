@@ -56,7 +56,8 @@ async function device(
 			await mkdir(dirname(join(dir, path)), { recursive: true });
 			await writeFile(join(dir, path), text);
 		},
-		map: () => built.knowledge.map({ projectId: "p1" }),
+		map: () =>
+			built.knowledge.map(NIGHT_SHIFT, { spaceId: "space-1", projectId: "p1" }),
 	};
 }
 
