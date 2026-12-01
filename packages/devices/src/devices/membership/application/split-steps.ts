@@ -2,7 +2,6 @@ import type {
 	Engine,
 	FlowDocuments,
 	PeerProjects,
-	RowBatch,
 	SpaceDocuments,
 } from "@nightshift/engine";
 import { Refusal } from "@nightshift/refusal";
@@ -140,24 +139,23 @@ export function splitSteps(deps: SplitDeps & { record: MembershipRecord }) {
 						ownRunsOnly: true,
 					};
 				},
-				statements: async (done) =>
-					[
-						...((await deps.personalSpaces.splitBatch({
-							personId: row.personId,
-							from,
-							to,
-							hostName: row.hostName,
-						})) as unknown as readonly unknown[]),
-						engine.hostSpaces.named(from, `Personal on ${row.hostName}`),
-						...(merges.abandon() as unknown as readonly unknown[]),
-						...(rows.moved(to, {
-							projects: done.projects,
-							runs: done.runIds.length,
-							unpinned,
-							paused,
-							waiting: flows,
-						}) as unknown as readonly unknown[]),
-					] as unknown as RowBatch,
+				statements: async (done) => [
+					...(await deps.personalSpaces.splitBatch({
+						personId: row.personId,
+						from,
+						to,
+						hostName: row.hostName,
+					})),
+					engine.hostSpaces.named(from, `Personal on ${row.hostName}`),
+					...merges.abandon(),
+					...rows.moved(to, {
+						projects: done.projects,
+						runs: done.runIds.length,
+						unpinned,
+						paused,
+						waiting: flows,
+					}),
+				],
 			});
 			projects = moved.projects;
 			runs = moved.runIds.length;

@@ -13,11 +13,11 @@ export type OwnedDevice = {
 	setOwner(personId: string): Promise<void>;
 };
 
-declare const rows: unique symbol;
-
-export type RowBatch = readonly [unknown, ...unknown[]] & {
-	readonly [rows]: true;
+type RowStatement = {
+	readonly _: { readonly dialect: "sqlite"; readonly result: unknown };
 };
+
+export type RowBatch = readonly RowStatement[];
 
 export const notPersonal = (spaceId: string, personId: string) =>
 	`The Space ${spaceId} is not the personal Space of ${personId}.`;

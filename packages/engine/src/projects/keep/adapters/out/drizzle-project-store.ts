@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import type { Database } from "@nightshift/db";
 import { clone, project } from "@nightshift/db/schema";
 import { and, asc, eq, getColumns, isNull, type SQL } from "drizzle-orm";
-import type { RowBatch } from "../../../../contract";
 import type { ProjectStore } from "../../application/ports";
 import type { ProjectRecord, ProjectsHere } from "../../domain/project";
 import { projectRowsOf, spaceProjectRows } from "./drizzle-project-rows";
@@ -58,8 +57,6 @@ function hereWhere(filter: ProjectsHere): SQL | undefined {
 	if (filter.withoutRemote) parts.push(isNull(project.remote));
 	return parts.length === 1 ? parts[0] : and(...parts);
 }
-
-const batchOf = (...statements: unknown[]) => statements as unknown as RowBatch;
 
 export function drizzleProjectStore(deps: {
 	db: Database;
@@ -163,27 +160,26 @@ export function drizzleProjectStore(deps: {
 			await db.insert(clone).values({ id: randomUUID(), ...row });
 		},
 
-		cloneRow: ({ moved, ...row }) =>
-			batchOf(
-				moved
-					? db
-							.update(clone)
-							.set({ path: row.path })
-							.where(
-								and(
-									eq(clone.projectId, row.projectId),
-									eq(clone.deviceId, row.deviceId),
-								),
-							)
-					: db.insert(clone).values({ id: randomUUID(), ...row }),
-			),
+		cloneRow: ({ moved, ...row }) => [
+			moved
+				? db
+						.update(clone)
+						.set({ path: row.path })
+						.where(
+							and(
+								eq(clone.projectId, row.projectId),
+								eq(clone.deviceId, row.deviceId),
+							),
+						)
+				: db.insert(clone).values({ id: randomUUID(), ...row }),
+		],
 
-		forgetClones: (deviceId) =>
-			batchOf(db.delete(clone).where(eq(clone.deviceId, deviceId))),
+		forgetClones: (deviceId) => [
+			db.delete(clone).where(eq(clone.deviceId, deviceId)),
+		],
 
-		adoptClones: (from, to) =>
-			batchOf(
-				db.update(clone).set({ deviceId: to }).where(eq(clone.deviceId, from)),
-			),
+		adoptClones: (from, to) => [
+			db.update(clone).set({ deviceId: to }).where(eq(clone.deviceId, from)),
+		],
 	};
 }

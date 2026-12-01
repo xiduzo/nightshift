@@ -1,4 +1,4 @@
-import type { Database } from "@nightshift/db";
+import { type Database, runBatch } from "@nightshift/db";
 import { member, organization, user } from "@nightshift/db/schema";
 import { asDate } from "@nightshift/time";
 import { memoryDb } from "../../testing/memory-db";
@@ -45,10 +45,6 @@ export function drizzlePersonalSeed(db: Database): PersonalSeed {
 			});
 		},
 	};
-}
-
-export async function runBatch(db: Database, rows: RowBatch): Promise<void> {
-	await db.batch(rows as unknown as Parameters<Database["batch"]>[0]);
 }
 
 export async function personalPorts() {

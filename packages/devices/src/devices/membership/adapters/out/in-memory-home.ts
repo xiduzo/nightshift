@@ -1,4 +1,3 @@
-import type { RowBatch } from "@nightshift/engine";
 import type { PersonalMerge, PersonalMergeInput } from "../../../../contract";
 import type { HomeMembershipDeps } from "../../application/create-home-membership";
 import type { Batches, MembershipRecord } from "../../application/ports";
@@ -253,7 +252,7 @@ export function inMemoryHome(record: MembershipRecord, run: Batches["run"]) {
 				(p) => p.spaceId === move.from && !sources.includes(p.id),
 			);
 			if (plan.empties && left) throw new Error("A project is left.");
-			await run((batch ?? []) as RowBatch);
+			await run(batch ?? []);
 			for (const run of moves) {
 				const to = plan.projects[run.projectId];
 				if (!to) continue;

@@ -1,6 +1,5 @@
-import type { Database } from "@nightshift/db";
+import { type Database, runBatch } from "@nightshift/db";
 import { device, runCommand } from "@nightshift/db/schema";
-import type { RowBatch } from "@nightshift/engine";
 import { asDate, instant, instantOrNull } from "@nightshift/time";
 import {
 	and,
@@ -12,7 +11,6 @@ import {
 	ne,
 	sql,
 } from "drizzle-orm";
-import type { BatchItem } from "drizzle-orm/batch";
 import type { DeviceStore } from "../../application/ports";
 import type { DeviceRow } from "../../domain/paired-device";
 
@@ -41,10 +39,6 @@ function fromRow(row: DeviceRow): Row {
 		createdAt: asDate(row.createdAt),
 		revokedAt: row.revokedAt === null ? null : asDate(row.revokedAt),
 	};
-}
-
-function itemsOf(rows: RowBatch): BatchItem<"sqlite">[] {
-	return rows as unknown as BatchItem<"sqlite">[];
 }
 
 export function drizzleDeviceStore(db: Database): DeviceStore {
@@ -100,7 +94,7 @@ export function drizzleDeviceStore(db: Database): DeviceStore {
 					.insert(device)
 					.values({ ...fromRow(row), id: to, self: true })
 					.onConflictDoUpdate({ target: device.id, set: { self: true } }),
-				...itemsOf(engine),
+				...engine,
 				db
 					.update(runCommand)
 					.set({ walkerId: to })
@@ -129,7 +123,7 @@ export function drizzleDeviceStore(db: Database): DeviceStore {
 					.insert(device)
 					.values({ id: row.id, ...values })
 					.onConflictDoUpdate({ target: device.id, set: values }),
-			] as unknown as RowBatch;
+			];
 		},
 		async describe(id, facts) {
 			await db
@@ -176,14 +170,13 @@ export function drizzleDeviceStore(db: Database): DeviceStore {
 					.update(device)
 					.set({ revokedAt: asDate(at) })
 					.where(eq(device.id, id)),
-			] as unknown as RowBatch;
+			];
 		},
 		async forget(id, engine) {
-			const [first, ...rest] = itemsOf(engine);
-			const forgetDevice = db
-				.delete(device)
-				.where(and(eq(device.id, id), eq(device.self, false)));
-			await db.batch(first ? [first, ...rest, forgetDevice] : [forgetDevice]);
+			await runBatch(db, [
+				...engine,
+				db.delete(device).where(and(eq(device.id, id), eq(device.self, false))),
+			]);
 		},
 		async names(ids) {
 			const rows = await db

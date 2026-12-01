@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+import { runBatch } from "@nightshift/db";
 import { memoryDb } from "../../../../testing/memory-db";
 import type { PersonalSpaceStore } from "../../application/ports";
 import type { RowBatch } from "../../domain/personal-space";
-import { drizzlePersonalSeed, runBatch } from "../../test-support";
+import { drizzlePersonalSeed } from "../../test-support";
 import { drizzlePersonalSpaceStore } from "./drizzle-personal-space-store";
 
 async function make() {

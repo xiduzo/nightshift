@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "@nightshift/db";
 import { runCommand } from "@nightshift/db/schema";
-import type { MoveRows, RowBatch, RunCommandInput } from "@nightshift/engine";
+import type { MoveRows, RunCommandInput } from "@nightshift/engine";
 import { asDate, instant } from "@nightshift/time";
 import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import type { RunCommand } from "../contract";
@@ -34,7 +34,7 @@ export function commandMoves(db: Database): MoveRows {
 					),
 				),
 		];
-		return statements as unknown as RowBatch;
+		return statements;
 	};
 }
 
