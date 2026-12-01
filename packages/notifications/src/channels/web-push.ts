@@ -10,7 +10,7 @@ import type {
 import type { PushTarget } from "./push-target";
 import type { VapidKeyStore, VapidKeys } from "./vapid-keys";
 
-export type WebPushPayload = {
+type WebPushPayload = {
 	type: "show";
 	title: string;
 	body?: string;
