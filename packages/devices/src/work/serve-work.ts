@@ -2,11 +2,6 @@ import { type Device, noRunFolders } from "@nightshift/engine";
 import { Refusal, wordsFor } from "@nightshift/refusal";
 import { codeOfRefusal, type WorkReply, type WorkRequest } from "../contract";
 
-function withoutRun<T extends { run?: unknown }>(input: T): T {
-	const { run: _, ...rest } = input;
-	return rest as T;
-}
-
 const NOT_A_RUN_CALL = "This device moves its secrets only for its owner.";
 
 const NO_SNAPSHOTS = "This device does not tell what a step changed.";
@@ -87,60 +82,42 @@ export async function* serveWork(
 					}),
 				);
 				return;
-			case "session":
-				for await (const item of device.session({
-					...withoutRun(call.input),
-					...run,
-					signal,
-				})) {
+			case "session": {
+				const { run: _, ...input } = call.input;
+				for await (const item of device.session({ ...input, ...run, signal })) {
 					yield { kind: "item", item };
 				}
 				return;
-			case "exec":
-				for await (const item of device.exec({
-					...withoutRun(call.input),
-					...run,
-					signal,
-				})) {
+			}
+			case "exec": {
+				const { run: _, ...input } = call.input;
+				for await (const item of device.exec({ ...input, ...run, signal })) {
 					yield { kind: "item", item };
 				}
 				return;
-			case "callTool":
-				yield result(
-					await device.callTool({
-						...withoutRun(call.input),
-						...run,
-						signal,
-					}),
-				);
+			}
+			case "callTool": {
+				const { run: _, ...input } = call.input;
+				yield result(await device.callTool({ ...input, ...run, signal }));
 				return;
-			case "request":
-				yield result(
-					await device.request({
-						...withoutRun(call.input),
-						...run,
-						signal,
-					}),
-				);
+			}
+			case "request": {
+				const { run: _, ...input } = call.input;
+				yield result(await device.request({ ...input, ...run, signal }));
 				return;
+			}
 			case "readFile":
 				yield result(await device.readFile({ ...call.input, signal }));
 				return;
-			case "decide":
+			case "decide": {
+				const { run: _, ...input } = call.input;
 				yield result(
-					"output" in call.input
-						? await device.decide({
-								...withoutRun(call.input),
-								...run,
-								signal,
-							})
-						: await device.decide({
-								...withoutRun(call.input),
-								...run,
-								signal,
-							}),
+					"output" in input
+						? await device.decide({ ...input, ...run, signal })
+						: await device.decide({ ...input, ...run, signal }),
 				);
 				return;
+			}
 			case "secret":
 				throw new Refusal("forbidden", NOT_A_RUN_CALL);
 		}
