@@ -77,7 +77,7 @@ describe("listRuns", () => {
 		const next = await list(NIGHT_SHIFT, {
 			spaceId: SPACE,
 			limit: 1,
-			cursor: { createdAt: 2_000, id: "run-2" },
+			cursor: { createdAt: 2_000, id: "run-2", lastActivityAt: 2_000 },
 		});
 		expect(ids(next)).toEqual(["run-1"]);
 	});

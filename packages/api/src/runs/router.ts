@@ -45,7 +45,7 @@ export const runs = {
 						.object({
 							createdAt: z.number(),
 							id: z.string(),
-							lastActivityAt: z.number().optional(),
+							lastActivityAt: z.number(),
 						})
 						.optional(),
 					statuses: z.array(runStatusSchema).min(1).optional(),
