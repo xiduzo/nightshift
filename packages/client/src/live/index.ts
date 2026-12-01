@@ -1,5 +1,10 @@
 export type { EntryFold, LiveRun } from "./run-state";
-export type { ListedNotification, Notice, ShownNotifications } from "./shown";
+export {
+	type ListedNotification,
+	type Notice,
+	ScreenUnavailable,
+	type ShownNotifications,
+} from "./shown";
 export { useAnswerGate } from "./use-answer-gate";
 export { useChanged } from "./use-changed";
 export { useFollowHost } from "./use-follow-host";

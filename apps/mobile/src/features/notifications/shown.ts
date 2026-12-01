@@ -1,6 +1,7 @@
 import {
 	pushDataOf,
 	type ReadGate,
+	ScreenUnavailable,
 	type ShownNotifications,
 } from "@nightshift/client";
 import * as Notifications from "expo-notifications";
@@ -14,8 +15,27 @@ import {
 	staleShown,
 } from "./push-data";
 
+const UNAVAILABLE = "ERR_UNAVAILABLE";
+
+async function presentedNotifications(): Promise<Notifications.Notification[]> {
+	try {
+		return await Notifications.getPresentedNotificationsAsync();
+	} catch (error) {
+		if (
+			error instanceof Error &&
+			"code" in error &&
+			error.code === UNAVAILABLE
+		) {
+			throw new ScreenUnavailable("This phone cannot list notifications.", {
+				cause: error,
+			});
+		}
+		throw error;
+	}
+}
+
 async function shown(): Promise<ShownNotification[]> {
-	const presented = await Notifications.getPresentedNotificationsAsync();
+	const presented = await presentedNotifications();
 	return presented.map((notification) => ({
 		id: notification.request.identifier,
 		key: pushDataOf(notification.request.content.data)?.key ?? null,

@@ -181,6 +181,7 @@ export {
 	type ListedNotification,
 	type LiveRun,
 	type Notice,
+	ScreenUnavailable,
 	type ShownNotifications,
 	useAnswerGate,
 	useChanged,

@@ -1,4 +1,8 @@
-import { type ShownNotifications, webPathOf } from "@nightshift/client";
+import {
+	ScreenUnavailable,
+	type ShownNotifications,
+	webPathOf,
+} from "@nightshift/client";
 import { toast } from "sonner";
 
 import {
@@ -6,6 +10,17 @@ import {
 	listNotifications,
 	showNotification,
 } from "./browser";
+
+async function onScreen<T>(work: () => Promise<T>): Promise<T> {
+	try {
+		return await work();
+	} catch (error) {
+		if (error instanceof DOMException) {
+			throw new ScreenUnavailable(error.message, { cause: error });
+		}
+		throw error;
+	}
+}
 
 export function browserNotifications(
 	open: (path: string) => void,
@@ -25,19 +40,21 @@ export function browserNotifications(
 				});
 				return;
 			}
-			await showNotification({
-				key: notice.data.key,
-				kind: notice.data.kind,
-				title,
-				body,
-				path,
-				onClick: () => open(path),
-			});
+			await onScreen(() =>
+				showNotification({
+					key: notice.data.key,
+					kind: notice.data.kind,
+					title,
+					body,
+					path,
+					onClick: () => open(path),
+				}),
+			);
 		},
 		async close(key) {
 			toast.dismiss(key);
-			await closeNotifications(key);
+			await onScreen(() => closeNotifications(key));
 		},
-		list: listNotifications,
+		list: () => onScreen(listNotifications),
 	};
 }

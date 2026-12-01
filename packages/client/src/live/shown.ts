@@ -16,3 +16,5 @@ export type ShownNotifications = {
 	close(key: string): void | Promise<void>;
 	list(): Promise<readonly ListedNotification[]>;
 };
+
+export class ScreenUnavailable extends Error {}
