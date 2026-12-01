@@ -1,5 +1,6 @@
 import { RoleRefusal } from "@nightshift/auth";
 import { type Actor, NIGHT_SHIFT, type PersonActor } from "../../../contract";
+import { mayAct } from "../../application/may-act";
 import { openRun } from "../../application/open-run";
 import { openSpace } from "../../application/open-space";
 import { RunNotFound, SpaceNotFound } from "../../domain/refusals";
@@ -20,6 +21,7 @@ export function inMemoryAccess(walkerId?: string) {
 		...ports,
 		openRun: openRun(ports),
 		openSpace: openSpace(ports),
+		mayAct: mayAct(ports),
 
 		as(role: SpaceRole, spaceId: string): PersonActor {
 			const personId = `the-${role}`;
