@@ -57,7 +57,10 @@ export const knowledgeLearnings = {
 					? [(await projectIn(context, projectId)).projectId]
 					: (await context.space.listProjects()).map(({ id }) => id);
 			const [learnings, mayDecide] = await Promise.all([
-				context.knowledge.learnings({ projectIds }),
+				context.knowledge.learnings(context.actor, {
+					spaceId: context.spaceId,
+					projectIds,
+				}),
 				context.access.can(MAY.changeKnowledge),
 			]);
 			return learnings.map((learning) => ({ ...learning, mayDecide }));
@@ -169,7 +172,8 @@ export const knowledgeLearnings = {
 		)
 		.handler(async ({ context, input }) => {
 			const { projectId } = await projectIn(context, input.projectId);
-			return context.knowledge.learned({
+			return context.knowledge.learned(context.actor, {
+				spaceId: context.spaceId,
 				projectId,
 				...(input.days !== undefined ? { days: input.days } : {}),
 			});
@@ -182,11 +186,12 @@ export const knowledgeLearnings = {
 		.output(output(z.array(listedKeptLearningSchema)))
 		.input(projectInput)
 		.handler(async ({ context, input }) => {
-			const { projectId } = await projectIn(context, input.projectId);
+			const project = await projectIn(context, input.projectId);
+			const { projectId } = project;
 			const [kept, mayDecide, moments] = await Promise.all([
-				context.knowledge.keptLearnings({ projectId }),
+				context.knowledge.keptLearnings(context.actor, project),
 				context.access.can(MAY.changeKnowledge),
-				context.knowledge.noteMoments({ projectId }),
+				context.knowledge.noteMoments(context.actor, project),
 			]);
 			const effects = await context.engine.dashboard.readNoteEffects(
 				context.actor,
@@ -206,9 +211,9 @@ export const knowledgeLearnings = {
 		.output(output(z.array(listedRetiredLearningSchema)))
 		.input(projectInput)
 		.handler(async ({ context, input }) => {
-			const { projectId } = await projectIn(context, input.projectId);
+			const project = await projectIn(context, input.projectId);
 			const [retired, mayDecide] = await Promise.all([
-				context.knowledge.retiredLearnings({ projectId }),
+				context.knowledge.retiredLearnings(context.actor, project),
 				context.access.can(MAY.changeKnowledge),
 			]);
 			return retired.map((note) => ({ ...note, mayDecide }));

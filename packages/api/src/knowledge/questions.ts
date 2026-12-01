@@ -17,8 +17,8 @@ export const knowledgeQuestions = {
 		})
 		.output(output(knowledgeQuestionsSchema))
 		.handler(({ context, input }) =>
-			context.knowledge.questions({
-				projectId: input.projectId,
+			context.knowledge.questions(context.actor, {
+				...context.project,
 				...(input.limit !== undefined ? { limit: input.limit } : {}),
 			}),
 		),
@@ -48,7 +48,7 @@ export const knowledgeQuestions = {
 				"Runs a project's question set against knowledge search by words, by meaning and both, and reports recall at 5.",
 		})
 		.output(output(knowledgeEvaluationSchema))
-		.handler(({ context, input }) =>
-			context.knowledge.evaluate(input.projectId),
+		.handler(({ context }) =>
+			context.knowledge.evaluate(context.actor, context.project),
 		),
 };

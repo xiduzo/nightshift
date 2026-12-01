@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { noteId } from "../../../contract";
+import { NIGHT_SHIFT, noteId } from "../../../contract";
 import { DAY, judgePorts, NOW } from "../test-support";
 import { listRetiredNotes } from "./list-retired-notes";
 
@@ -29,7 +29,7 @@ describe("listRetiredNotes", () => {
 		const list = await listRetiredNotes({
 			...ports,
 			retired: ports.kept.listRetiredLearnings,
-		})({ projectId: "p1" });
+		})(NIGHT_SHIFT, { spaceId: "space-1", projectId: "p1" });
 		expect(
 			list.map(({ text, retiredBy, reason, lastChange }) => ({
 				text,

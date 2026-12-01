@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { noteId } from "../../../contract";
+import { allowing } from "../../../access/adapters/out/in-memory-access";
+import { NIGHT_SHIFT, noteId } from "../../../contract";
 import { fakeMeaning } from "../../search/adapters/out/in-memory-neighbours";
 import { inMemoryLearningsPorts } from "../adapters/out/in-memory-neighbours";
 import { listWaitingLearnings } from "./list-waiting-learnings";
@@ -40,7 +41,10 @@ describe("listWaitingLearnings", () => {
 				at: 1,
 			},
 		});
-		const [learning] = await listWaitingLearnings(ports)({ projectId: "p1" });
+		const [learning] = await listWaitingLearnings(ports)(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+		});
 		expect(learning?.notes).toEqual(["Better.", "New.", "It moved."]);
 		expect(learning?.changes).toEqual([
 			{ kind: "replaces", id: vpn, note: "The import needs the VPN." },
@@ -56,7 +60,8 @@ describe("listWaitingLearnings", () => {
 				at: 1,
 			},
 		});
-		const [learning] = await listWaitingLearnings(ports)({
+		const [learning] = await listWaitingLearnings(ports)(NIGHT_SHIFT, {
+			spaceId: "space-1",
 			projectId: "p1",
 			onlyHere: true,
 		});
@@ -79,7 +84,8 @@ describe("listWaitingLearnings", () => {
 			"learnings/proposed/notes.txt": { text: "- No.\n", at: 3 },
 			"learnings/accepted/run-0.md": { text: "- Kept.\n", at: 4 },
 		});
-		const list = await listWaitingLearnings(ports)({
+		const list = await listWaitingLearnings(ports)(NIGHT_SHIFT, {
+			spaceId: "space-1",
 			projectId: "p1",
 			onlyHere: true,
 		});
@@ -119,7 +125,10 @@ describe("listWaitingLearnings", () => {
 			},
 		});
 		ports.archive.down = true;
-		const list = await listWaitingLearnings(ports)({ projectId: "p1" });
+		const list = await listWaitingLearnings(ports)(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+		});
 		expect(list.map((learning) => learning.notes)).toEqual([[], []]);
 		expect(ports.archive.calls).toHaveLength(1);
 	});
@@ -135,7 +144,8 @@ describe("listWaitingLearnings", () => {
 		});
 		const compared: string[] = [];
 		ports.search.meaning.set(comparing(compared));
-		const list = await listWaitingLearnings(ports)({
+		const list = await listWaitingLearnings(ports)(NIGHT_SHIFT, {
+			spaceId: "space-1",
 			projectId: "p1",
 			onlyHere: true,
 		});
@@ -152,7 +162,11 @@ describe("listWaitingLearnings", () => {
 		});
 		const compared: string[] = [];
 		ports.search.meaning.set(comparing(compared));
-		const read = () => listWaitingLearnings(ports)({ projectId: "p1" });
+		const read = () =>
+			listWaitingLearnings(ports)(NIGHT_SHIFT, {
+				spaceId: "space-1",
+				projectId: "p1",
+			});
 		expect((await read())[0]?.nearTo).toBeUndefined();
 		while (ports.notifications.told.length === 0) await Promise.resolve();
 		expect(compared).toEqual(["One.", "Two.", "Kept."]);
@@ -165,6 +179,23 @@ describe("listWaitingLearnings", () => {
 
 	test("a project this computer does not have has nothing waiting", async () => {
 		const ports = inMemoryLearningsPorts();
-		expect(await listWaitingLearnings(ports)({ projectId: "p9" })).toEqual([]);
+		expect(
+			await listWaitingLearnings(ports)(NIGHT_SHIFT, {
+				spaceId: "space-1",
+				projectId: "p9",
+			}),
+		).toEqual([]);
+	});
+
+	test("only a Member of the Space lists the learnings that wait", async () => {
+		const ports = await setup({});
+		expect(
+			await ports.access.whoMay("space-1", (actor) =>
+				listWaitingLearnings(ports)(actor, {
+					spaceId: "space-1",
+					projectId: "p1",
+				}),
+			),
+		).toEqual(allowing("viewer", "member", "admin", "owner"));
 	});
 });

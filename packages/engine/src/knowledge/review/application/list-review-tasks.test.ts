@@ -1,5 +1,7 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { FLOW_VERSION, flowSchema } from "@nightshift/flows";
+import { allowing } from "../../../access/adapters/out/in-memory-access";
+import { NIGHT_SHIFT } from "../../../contract";
 import { reviewPorts } from "../test-support";
 import { listAskedQuestions } from "./list-asked-questions";
 import { listReviewTasks } from "./list-review-tasks";
@@ -47,11 +49,16 @@ describe("listReviewTasks", () => {
 		});
 		await ports.sync.publish("p1", "a.md", "A");
 		const tasks = await listReviewTasks({
+			access: ports.access,
 			sources: ports.sources,
 			learnings: ports.learnings,
 			asked: listAskedQuestions(ports),
 			use: readKnowledgeUse(ports),
-		})({ projectId: "p1", space: ports.space });
+		})(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+			space: ports.space,
+		});
 		expect(flowsOf.mock.calls).toEqual([["p1"]]);
 		expect(tasks.map(({ id, node }) => [id, node])).toEqual([
 			["source:wiki", null],
@@ -64,11 +71,36 @@ describe("listReviewTasks", () => {
 	test("nothing waits: no tasks", async () => {
 		const ports = await reviewPorts();
 		const tasks = await listReviewTasks({
+			access: ports.access,
 			sources: ports.sources,
 			learnings: ports.learnings,
 			asked: listAskedQuestions(ports),
 			use: readKnowledgeUse(ports),
-		})({ projectId: "p1", space: ports.space });
+		})(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+			space: ports.space,
+		});
 		expect(tasks).toEqual([]);
+	});
+
+	test("only a Member of the Space lists what waits on the Knowledge page", async () => {
+		const ports = await reviewPorts();
+		const list = listReviewTasks({
+			access: ports.access,
+			sources: ports.sources,
+			learnings: ports.learnings,
+			asked: listAskedQuestions(ports),
+			use: readKnowledgeUse(ports),
+		});
+		expect(
+			await ports.access.whoMay("space-1", (actor) =>
+				list(actor, {
+					spaceId: "space-1",
+					projectId: "p1",
+					space: ports.space,
+				}),
+			),
+		).toEqual(allowing("viewer", "member", "admin", "owner"));
 	});
 });

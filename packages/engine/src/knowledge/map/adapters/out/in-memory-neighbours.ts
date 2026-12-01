@@ -1,4 +1,4 @@
-import { inMemoryAccess } from "../../../../access/adapters/out/in-memory-access";
+import type { Actor } from "../../../../contract";
 import { inMemoryLearnings } from "../../../learnings/adapters/out/in-memory-learnings";
 import { inMemorySearch } from "../../../search/adapters/out/in-memory-search";
 import { inMemorySync } from "../../../sync/adapters/out/in-memory-sync";
@@ -10,7 +10,7 @@ import { inMemoryNotTopicsFile } from "./in-memory-not-topics-file";
 export function inMemoryAskedQuestions() {
 	const twin = {
 		askedIn: new Map<string, MapQuestion[]>(),
-		async asked({ projectId }: { projectId: string }) {
+		async asked(_actor: Actor, { projectId }: { projectId: string }) {
 			return twin.askedIn.get(projectId) ?? [];
 		},
 	};
@@ -21,13 +21,14 @@ export function inMemoryMapPorts() {
 	let clock = 1_000;
 	const sync = inMemorySync();
 	const search = inMemorySearch(sync);
+	const learnings = inMemoryLearnings(sync, search);
 	return {
-		access: inMemoryAccess(),
+		access: learnings.access,
 		sync,
 		documents: sync.documents,
 		index: search,
 		asked: inMemoryAskedQuestions(),
-		learnings: inMemoryLearnings(sync, search),
+		learnings,
 		notTopics: inMemoryNotTopicsFile(),
 		holds: sync.reconciler,
 		memo: createMapMemo(),

@@ -57,7 +57,10 @@ describe("waiting and count", () => {
 		await a.put("learnings/proposed/run-3.txt", "- Not markdown.\n");
 		await a.reconciler.reconcile("p1");
 
-		const waiting = await a.learnings.waiting({ projectId: "p1" });
+		const waiting = await a.learnings.waiting(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+		});
 		expect(waiting.map(({ id, notes }) => [id, notes])).toEqual([
 			["run-1.s1.md", ["One.", "Two."]],
 		]);
@@ -73,9 +76,14 @@ describe("waiting and count", () => {
 			"# Learnings of run run-1\n\n- \n- One.\n-  \nProse.\n",
 		);
 		await a.reconciler.reconcile("p1");
-		expect((await a.learnings.waiting({ projectId: "p1" }))[0]?.notes).toEqual([
-			"One.",
-		]);
+		expect(
+			(
+				await a.learnings.waiting(NIGHT_SHIFT, {
+					spaceId: "space-1",
+					projectId: "p1",
+				})
+			)[0]?.notes,
+		).toEqual(["One."]);
 		expect(await a.learnings.count({ projectId: "p1" })).toBe(1);
 	});
 
@@ -136,11 +144,17 @@ describe("waiting and count", () => {
 		await syncDocuments(a, b);
 
 		state.down = true;
-		const waiting = await b.learnings.waiting({ projectId: "p1" });
+		const waiting = await b.learnings.waiting(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+		});
 		expect(waiting.map(({ notes }) => notes)).toEqual([[], [], []]);
 		expect(asked).toBe(1);
 		state.down = false;
-		const back = await b.learnings.waiting({ projectId: "p1" });
+		const back = await b.learnings.waiting(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+		});
 		expect(back.map(({ notes }) => notes.length)).toEqual([1, 1, 1]);
 	});
 
@@ -153,15 +167,24 @@ describe("waiting and count", () => {
 		await syncDocuments(a, b);
 
 		state.down = true;
-		expect((await b.learnings.waiting({ projectId: "p1" }))[0]?.notes).toEqual(
-			[],
-		);
+		expect(
+			(
+				await b.learnings.waiting(NIGHT_SHIFT, {
+					spaceId: "space-1",
+					projectId: "p1",
+				})
+			)[0]?.notes,
+		).toEqual([]);
 		expect(await b.learnings.count({ projectId: "p1" })).toBe(1);
 		state.down = false;
-		expect((await b.learnings.waiting({ projectId: "p1" }))[0]?.notes).toEqual([
-			"One.",
-			"Two.",
-		]);
+		expect(
+			(
+				await b.learnings.waiting(NIGHT_SHIFT, {
+					spaceId: "space-1",
+					projectId: "p1",
+				})
+			)[0]?.notes,
+		).toEqual(["One.", "Two."]);
 		expect(await b.learnings.count({ projectId: "p1" })).toBe(2);
 	});
 
@@ -173,7 +196,8 @@ describe("waiting and count", () => {
 		await a.reconciler.reconcile("p1");
 		await syncDocuments(a, b);
 
-		const onlyHere = await b.learnings.waiting({
+		const onlyHere = await b.learnings.waiting(NIGHT_SHIFT, {
+			spaceId: "space-1",
 			projectId: "p1",
 			onlyHere: true,
 		});
@@ -181,12 +205,22 @@ describe("waiting and count", () => {
 			["run-1.md", []],
 		]);
 		expect(
-			(await a.learnings.waiting({ projectId: "p1", onlyHere: true }))[0]
-				?.notes,
+			(
+				await a.learnings.waiting(NIGHT_SHIFT, {
+					spaceId: "space-1",
+					projectId: "p1",
+					onlyHere: true,
+				})
+			)[0]?.notes,
 		).toEqual(["One."]);
-		expect((await b.learnings.waiting({ projectId: "p1" }))[0]?.notes).toEqual([
-			"One.",
-		]);
+		expect(
+			(
+				await b.learnings.waiting(NIGHT_SHIFT, {
+					spaceId: "space-1",
+					projectId: "p1",
+				})
+			)[0]?.notes,
+		).toEqual(["One."]);
 	});
 
 	test("the newest come first", async () => {
@@ -196,7 +230,12 @@ describe("waiting and count", () => {
 		await a.put("learnings/proposed/run-2.md", "- New.\n", 2_000_000);
 		await a.reconciler.reconcile("p1");
 		expect(
-			(await a.learnings.waiting({ projectId: "p1" })).map(({ id }) => id),
+			(
+				await a.learnings.waiting(NIGHT_SHIFT, {
+					spaceId: "space-1",
+					projectId: "p1",
+				})
+			).map(({ id }) => id),
 		).toEqual(["run-2.md", "run-1.md"]);
 	});
 });
@@ -261,10 +300,14 @@ describe("one note at a time", () => {
 		expect(await a.read("learnings/accepted/run-1.s1.md")).toBe(
 			`# Learnings of run run-1\n\nWhat the agents of run run-1 proposed to learn about this project.\n\n- Two.\n  Kept by Ada Lovelace on ${today}.\n`,
 		);
-		expect((await a.learnings.waiting({ projectId: "p1" }))[0]?.notes).toEqual([
-			"One.",
-			"Three.",
-		]);
+		expect(
+			(
+				await a.learnings.waiting(NIGHT_SHIFT, {
+					spaceId: "space-1",
+					projectId: "p1",
+				})
+			)[0]?.notes,
+		).toEqual(["One.", "Three."]);
 		expect(await a.learnings.count({ projectId: "p1" })).toBe(2);
 		expect(a.told).toEqual([[a.sandbox.spaceId, "p1"]]);
 	});
@@ -301,7 +344,12 @@ describe("one note at a time", () => {
 		).toBe(true);
 		expect(accepted).not.toContain("Two.");
 		expect(await a.has(file)).toBe(false);
-		expect(await a.learnings.waiting({ projectId: "p1" })).toEqual([]);
+		expect(
+			await a.learnings.waiting(NIGHT_SHIFT, {
+				spaceId: "space-1",
+				projectId: "p1",
+			}),
+		).toEqual([]);
 	});
 
 	test("a told note goes to the person's own file, with who told it and when", async () => {

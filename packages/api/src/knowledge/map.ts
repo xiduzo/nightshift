@@ -12,8 +12,8 @@ export const knowledgeMap = {
 				"Gives the Map of a project's knowledge: its files, their topics, the files close in meaning, the questions that found them and the learnings that wait.",
 		})
 		.output(output(knowledgeMapSchema))
-		.handler(({ context, input }) =>
-			context.knowledge.map({ projectId: input.projectId }),
+		.handler(({ context }) =>
+			context.knowledge.map(context.actor, context.project),
 		),
 	markNotTopic: knowledgeProcedure(
 		projectInput.extend({

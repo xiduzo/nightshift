@@ -32,6 +32,7 @@ export function wireMap(deps: MapDeps): KnowledgeMaps {
 	const notTopics = fsNotTopicsFile(deps.folders);
 	return {
 		map: drawMap({
+			access: deps.access,
 			documents: deps.documents,
 			index: deps.index,
 			asked: deps.asked,

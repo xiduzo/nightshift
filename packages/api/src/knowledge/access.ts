@@ -12,8 +12,6 @@ export function rightsOf(context: Pick<Context, "access" | "daemon">) {
 }
 
 export const MAY = {
-	save: { flow: ["save"] },
-	remove: { flow: ["remove"] },
 	changeKnowledge: { run: ["start"] },
 } satisfies Record<string, Permissions>;
 

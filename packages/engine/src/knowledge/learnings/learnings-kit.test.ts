@@ -10,6 +10,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { migratedDb } from "@nightshift/db/testing";
 import {
 	formatLearnings,
 	parseLearnings,
@@ -93,7 +94,7 @@ async function inShell(
 	return { code, output: await readFile(output, "utf8") };
 }
 
-function learningsOver(
+async function learningsOver(
 	knowledge: string,
 	listed: ReadonlyMap<
 		string,
@@ -102,7 +103,7 @@ function learningsOver(
 ) {
 	return wireLearnings({
 		access: { openSpace: async () => {} },
-		db: null as never,
+		db: await migratedDb(),
 		keeper: { keeps: async () => true },
 		folders: { folder: () => knowledge },
 		documents: {
@@ -277,7 +278,7 @@ const REFUSED: { name: string; id: string; tree?: Tree }[] = [
 describe.each(["keep", "delete"] as const)("%s, in both forms", (decision) => {
 	async function both(id: string, tree: Tree) {
 		const inTypeScript = await folderOf(tree);
-		const refusal = await learningsOver(inTypeScript)
+		const refusal = await (await learningsOver(inTypeScript))
 			.settle(NIGHT_SHIFT, {
 				by: { id: "person-ada", name: "Ada" },
 				spaceId: "space-1",
@@ -396,9 +397,13 @@ describe("what the Gate lists", () => {
 				{ sha256: path, changedAt: path.length },
 			]),
 		);
-		const waiting = await learningsOver(knowledge, listed).waiting({
-			projectId: "p1",
-		});
+		const waiting = await (await learningsOver(knowledge, listed)).waiting(
+			NIGHT_SHIFT,
+			{
+				spaceId: "space-1",
+				projectId: "p1",
+			},
+		);
 		expect(gate.files.trim().split(" ").sort()).toEqual(
 			waiting.map(({ id }) => id).sort(),
 		);
@@ -484,7 +489,7 @@ describe("after one note was settled on its own", () => {
 		const person = { id: "ada", name: "Ada" };
 		const byNote = async () => {
 			const knowledge = await folderOf(tree);
-			await learningsOver(knowledge).settleNote(NIGHT_SHIFT, {
+			await (await learningsOver(knowledge)).settleNote(NIGHT_SHIFT, {
 				spaceId: "space-1",
 				projectId: "p1",
 				note: { id: "run-1.s1.md", index: 0, note: "One." },
@@ -495,7 +500,7 @@ describe("after one note was settled on its own", () => {
 		};
 
 		const inTypeScript = await byNote();
-		await learningsOver(inTypeScript).settle(NIGHT_SHIFT, {
+		await (await learningsOver(inTypeScript)).settle(NIGHT_SHIFT, {
 			by: { id: "person-ada", name: "Ada" },
 			spaceId: "space-1",
 			projectId: "p1",
@@ -576,10 +581,12 @@ describe("a note that proposes a change to a kept note (PD 48)", () => {
 		const { output } = await inShell(knowledge, list.command, list.env);
 		expect((JSON.parse(output) as { files: string }).files).toBe(" run-1.md");
 		const path = "learnings/proposed/run-1.md";
-		const waiting = await learningsOver(
-			knowledge,
-			new Map([[path, { sha256: path, changedAt: 1 }]]),
-		).waiting({ projectId: "p1" });
+		const waiting = await (
+			await learningsOver(
+				knowledge,
+				new Map([[path, { sha256: path, changedAt: 1 }]]),
+			)
+		).waiting(NIGHT_SHIFT, { spaceId: "space-1", projectId: "p1" });
 		expect(waiting.map(({ id, notes }) => ({ id, notes }))).toEqual([
 			{ id: "run-1.md", notes: ["Nobody uses npm here."] },
 		]);

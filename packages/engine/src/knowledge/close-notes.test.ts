@@ -84,7 +84,10 @@ async function device(meaning?: KnowledgeMeaning) {
 			told.length = 0;
 		},
 		read: async () => {
-			const list = await built.knowledge.learnings({ projectIds: ["p1"] });
+			const list = await built.knowledge.learnings(NIGHT_SHIFT, {
+				spaceId: "space-1",
+				projectIds: ["p1"],
+			});
 			return new Map(list.map((learning) => [learning.id, learning]));
 		},
 	};
@@ -227,7 +230,10 @@ describe("a page's read", () => {
 
 		a.knowledge.close();
 		const later = a.restarted(meaning);
-		const list = await later.knowledge.learnings({ projectIds: ["p1"] });
+		const list = await later.knowledge.learnings(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectIds: ["p1"],
+		});
 		expect(list.some((learning) => learning.nearTo)).toBe(true);
 		await Bun.sleep(20);
 		expect(embeddings.embedded).toBe(embedded);
@@ -283,7 +289,7 @@ describe("a page's read", () => {
 		const { meaning, embeddings } = fakeMeaning();
 		const a = await device(meaning);
 		await a.publish({ "learnings/proposed/run-1.s1.md": `- ${CAR}\n` });
-		await a.knowledge.map({ projectId: "p1" });
+		await a.knowledge.map(NIGHT_SHIFT, { spaceId: "space-1", projectId: "p1" });
 		await Bun.sleep(20);
 		expect(embeddings.embedded).toBe(0);
 	});
@@ -387,11 +393,17 @@ describe("vectors from before", () => {
 		const other = fakeMeaning({ model: "other" });
 		const later = a.restarted(other.meaning);
 		a.told.length = 0;
-		const first = await later.knowledge.learnings({ projectIds: ["p1"] });
+		const first = await later.knowledge.learnings(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectIds: ["p1"],
+		});
 		expect(first.some((learning) => learning.nearTo)).toBe(false);
 		await waitFor(() => a.told.length > 0, { label: "the new vectors" });
 		expect(other.embeddings.embedded).toBe(2);
-		const again = await later.knowledge.learnings({ projectIds: ["p1"] });
+		const again = await later.knowledge.learnings(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectIds: ["p1"],
+		});
 		expect(again.every((learning) => learning.nearTo)).toBe(true);
 	});
 });

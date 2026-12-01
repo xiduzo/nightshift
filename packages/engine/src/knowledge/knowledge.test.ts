@@ -619,7 +619,10 @@ describe("the learnings of a run", () => {
 		}
 		await exchange(a, b);
 
-		const waiting = await b.knowledge.learnings({ projectIds: ["p1"] });
+		const waiting = await b.knowledge.learnings(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectIds: ["p1"],
+		});
 		expect(
 			waiting.map((w) => [w.id, w.runId, w.stepId, w.notes]).sort(),
 		).toEqual([
@@ -662,10 +665,20 @@ describe("the learnings of a run", () => {
 				decision: "keep",
 			}),
 		).rejects.toThrow("This learning no longer waits.");
-		expect(await b.knowledge.learnings({ projectIds: ["p1"] })).toEqual([]);
+		expect(
+			await b.knowledge.learnings(NIGHT_SHIFT, {
+				spaceId: "space-1",
+				projectIds: ["p1"],
+			}),
+		).toEqual([]);
 
 		await exchange(a, b);
-		expect(await a.knowledge.learnings({ projectIds: ["p1"] })).toEqual([]);
+		expect(
+			await a.knowledge.learnings(NIGHT_SHIFT, {
+				spaceId: "space-1",
+				projectIds: ["p1"],
+			}),
+		).toEqual([]);
 		await a.knowledge.listing("p1");
 		expect(await readProposals(a.dir)).toEqual([]);
 		const kept = await readFile(
@@ -785,7 +798,14 @@ describe("the question set", () => {
 		const a = await device(host);
 		const b = await device(host);
 		await a.put("wiki/deploy.md", "# Deploy\n");
-		expect((await a.knowledge.questions({ projectId: "p1" })).set).toEqual([]);
+		expect(
+			(
+				await a.knowledge.questions(NIGHT_SHIFT, {
+					spaceId: "space-1",
+					projectId: "p1",
+				})
+			).set,
+		).toEqual([]);
 		const set = await a.knowledge.markQuestion(NIGHT_SHIFT, {
 			spaceId: "space-1",
 			projectId: "p1",
@@ -816,9 +836,12 @@ describe("the question set", () => {
 			encodeStateAsUpdate((await a.persisted("p1")).doc),
 		);
 		expect(
-			(await b.knowledge.questions({ projectId: "p1" })).set.map(
-				(q) => q.query,
-			),
+			(
+				await b.knowledge.questions(NIGHT_SHIFT, {
+					spaceId: "space-1",
+					projectId: "p1",
+				})
+			).set.map((q) => q.query),
 		).toEqual(["How do we  deploy?"]);
 		expect(
 			await b.knowledge.markQuestion(NIGHT_SHIFT, {
@@ -835,7 +858,10 @@ describe("the question set", () => {
 		const a = await device(memoryHost());
 		await a.put("wiki/deploy.md", "# Deploy\n");
 		await a.knowledge.search("p1", "deploy", { agent: true });
-		const asked = await a.knowledge.questions({ projectId: "p1" });
+		const asked = await a.knowledge.questions(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+		});
 		expect(asked.set).toEqual([]);
 		expect(asked.asked).toMatchObject([
 			{ query: "deploy", times: 1, runId: null, answers: null },
@@ -848,7 +874,11 @@ describe("the question set", () => {
 			answers: ["wiki/deploy.md"],
 			by: "ann",
 		});
-		const marked = await a.knowledge.questions({ projectId: "p1", limit: 1 });
+		const marked = await a.knowledge.questions(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+			limit: 1,
+		});
 		expect(marked.asked[0]?.answers).toEqual(["wiki/deploy.md"]);
 		expect(marked.set).toHaveLength(1);
 	});
@@ -863,7 +893,12 @@ describe("the question set", () => {
 			answers: ["wiki/deploy.md"],
 			by: "ann",
 		});
-		expect(await a.knowledge.evaluate("p1")).toMatchObject({
+		expect(
+			await a.knowledge.evaluate(NIGHT_SHIFT, {
+				spaceId: "space-1",
+				projectId: "p1",
+			}),
+		).toMatchObject({
 			questions: 1,
 			advice: "unavailable",
 			modes: { words: { found: 1, recall: 1 }, meaning: null, both: null },
@@ -921,7 +956,12 @@ describe("what an agent in a terminal asks", () => {
 				from: { line: 1 },
 			},
 		]);
-		expect(await a.knowledge.use("p1")).toMatchObject({
+		expect(
+			await a.knowledge.use(NIGHT_SHIFT, {
+				spaceId: "space-1",
+				projectId: "p1",
+			}),
+		).toMatchObject({
 			runsUsedIt: false,
 			files: [{ path: "wiki/deploy.md", found: 1, read: 1, lastRunAt: null }],
 		});
@@ -966,14 +1006,22 @@ describe("the learnings that wait", () => {
 		await writeFile(join(other, "run-2.s1.md"), "- Two.\n");
 		await a.knowledge.listing("p2");
 		expect(
-			(await a.knowledge.learnings({ projectIds: ["p1", "p2"] })).map(
-				(learning) => [learning.projectId, learning.id, learning.notes],
-			),
+			(
+				await a.knowledge.learnings(NIGHT_SHIFT, {
+					spaceId: "space-1",
+					projectIds: ["p1", "p2"],
+				})
+			).map((learning) => [learning.projectId, learning.id, learning.notes]),
 		).toEqual([
 			["p2", "run-2.s1.md", ["Two."]],
 			["p1", "run-1.s1.md", ["One."]],
 		]);
-		expect(await a.knowledge.learnings({ projectIds: [] })).toEqual([]);
+		expect(
+			await a.knowledge.learnings(NIGHT_SHIFT, {
+				spaceId: "space-1",
+				projectIds: [],
+			}),
+		).toEqual([]);
 	});
 });
 

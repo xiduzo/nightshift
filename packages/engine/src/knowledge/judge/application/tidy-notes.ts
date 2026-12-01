@@ -122,7 +122,7 @@ export const tidyNotes =
 
 		const last = lastChanges(facts);
 		const hasFlows = Object.keys(await ports.flows.flows(projectId)).length > 0;
-		for (const note of await ports.kept({ projectId })) {
+		for (const note of await ports.kept(NIGHT_SHIFT, { spaceId, projectId })) {
 			if (note.doubt === null || note.origin !== "learned") continue;
 			if (note.doubt === "stranded" && !hasFlows) continue;
 			if (restoredByPerson(last, note.id)) continue;

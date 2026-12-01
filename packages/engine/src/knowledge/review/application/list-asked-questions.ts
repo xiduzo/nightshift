@@ -1,3 +1,5 @@
+import type { Access } from "../../../access";
+import type { Actor } from "../../../contract";
 import {
 	ASKED_LIMIT,
 	ASKED_WINDOW,
@@ -7,17 +9,27 @@ import {
 import type { KnowledgeUseLog } from "./ports";
 
 export type ListAskedQuestionsPorts = {
+	access: Pick<Access, "openSpace">;
 	log: KnowledgeUseLog;
 };
 
-export type ListAskedQuestions = { projectId: string; limit?: number };
+export type ListAskedQuestions = {
+	spaceId: string;
+	projectId: string;
+	limit?: number;
+};
 
 export const listAskedQuestions =
 	(ports: ListAskedQuestionsPorts) =>
-	async ({ projectId, limit }: ListAskedQuestions): Promise<AskedQuestion[]> =>
-		askedQuestionsOf(
+	async (
+		actor: Actor,
+		{ spaceId, projectId, limit }: ListAskedQuestions,
+	): Promise<AskedQuestion[]> => {
+		await ports.access.openSpace(actor, { spaceId });
+		return askedQuestionsOf(
 			await ports.log.events(projectId, ["KnowledgeSearched"], {
 				limit: ASKED_WINDOW,
 			}),
 			limit ?? ASKED_LIMIT,
 		);
+	};

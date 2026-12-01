@@ -67,7 +67,10 @@ test("a retired note leaves the brief, the page, the index and the search, and a
 	const retired = "learnings/retired/flows/nightly/told-person-ada.md";
 	expect(await a.brief("nightly", "check")).toContain(`] ${NOTE}`);
 	expect(await a.found()).toEqual([kept]);
-	const [note] = await a.knowledge.keptLearnings({ projectId: "p1" });
+	const [note] = await a.knowledge.keptLearnings(NIGHT_SHIFT, {
+		spaceId: "space-1",
+		projectId: "p1",
+	});
 	expect(note).toMatchObject({
 		text: NOTE,
 		file: kept,
@@ -91,11 +94,19 @@ test("a retired note leaves the brief, the page, the index and the search, and a
 	expect(
 		await a.knowledge.read("p1", retired, { maxBytes: 10_000 }),
 	).toBeNull();
-	expect(await a.knowledge.keptLearnings({ projectId: "p1" })).toEqual([]);
+	expect(
+		await a.knowledge.keptLearnings(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+		}),
+	).toEqual([]);
 	expect(await readFile(join(a.dir, retired), "utf8")).toContain(
 		`- ${NOTE}\n  Told by Ada on `,
 	);
-	const [gone] = await a.knowledge.retiredLearnings({ projectId: "p1" });
+	const [gone] = await a.knowledge.retiredLearnings(NIGHT_SHIFT, {
+		spaceId: "space-1",
+		projectId: "p1",
+	});
 	expect(gone).toMatchObject({
 		text: NOTE,
 		file: retired,
@@ -111,12 +122,20 @@ test("a retired note leaves the brief, the page, the index and the search, and a
 	expect(await a.brief("nightly", "check")).toContain(`] ${NOTE}`);
 	expect(await a.brief("fixes", "fix")).not.toContain(NOTE);
 	expect(await a.found()).toEqual([kept]);
-	expect(await a.knowledge.retiredLearnings({ projectId: "p1" })).toEqual([]);
+	expect(
+		await a.knowledge.retiredLearnings(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+		}),
+	).toEqual([]);
 });
 
 test("a moved note reaches the next step of its new scope, and no step of the old one", async () => {
 	const a = await device();
-	const [note] = await a.knowledge.keptLearnings({ projectId: "p1" });
+	const [note] = await a.knowledge.keptLearnings(NIGHT_SHIFT, {
+		spaceId: "space-1",
+		projectId: "p1",
+	});
 	await a.knowledge.moveNote(NIGHT_SHIFT, {
 		...a.space,
 		note: { file: note?.file ?? "", id: note?.id ?? "" },
@@ -129,7 +148,12 @@ test("a moved note reaches the next step of its new scope, and no step of the ol
 	);
 	expect(await a.brief("nightly", "review/fix")).toContain(`] ${NOTE}`);
 	expect(await a.brief("nightly", "check")).not.toContain(NOTE);
-	expect(await a.knowledge.keptLearnings({ projectId: "p1" })).toMatchObject([
+	expect(
+		await a.knowledge.keptLearnings(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+		}),
+	).toMatchObject([
 		{
 			file: moved,
 			scope: { kind: "node", flow: "nightly", node: "review/fix" },

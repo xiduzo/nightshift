@@ -1,3 +1,4 @@
+import type { Actor } from "../../../contract";
 import type { MapQuestion } from "../domain/map";
 
 export type NotTopicsFile = {
@@ -7,5 +8,8 @@ export type NotTopicsFile = {
 
 /** @filledBy engine/knowledge */
 export type AskedQuestions = {
-	asked(request: { projectId: string }): Promise<MapQuestion[]>;
+	asked(
+		actor: Actor,
+		request: { spaceId: string; projectId: string },
+	): Promise<MapQuestion[]>;
 };

@@ -1,24 +1,30 @@
 import { noteOrigin } from "@nightshift/flows";
 import { iso } from "@nightshift/time";
-import { noteId } from "../../../contract";
+import type { Access } from "../../../access";
+import { type Actor, noteId } from "../../../contract";
 import type { KnowledgeDocuments, SpaceStatus } from "../../sync";
 import { type FiledReads, filedNotes } from "../domain/filed";
 import type { RetiredLearning } from "../domain/kept";
 
 export type ListRetiredLearningsPorts = {
+	access: Pick<Access, "openSpace">;
 	status: Pick<SpaceStatus, "spaceOf">;
 	documents: Pick<KnowledgeDocuments, "open">;
 	archive: FiledReads["archive"];
 };
 
-export type ListRetiredLearnings = { projectId: string };
+export type ListRetiredLearnings = { spaceId: string; projectId: string };
 
 const dayOf = (at: number | null) =>
 	at === null ? null : iso(at).slice(0, 10);
 
 export const listRetiredLearnings =
 	(ports: ListRetiredLearningsPorts) =>
-	async ({ projectId }: ListRetiredLearnings): Promise<RetiredLearning[]> => {
+	async (
+		actor: Actor,
+		{ spaceId, projectId }: ListRetiredLearnings,
+	): Promise<RetiredLearning[]> => {
+		await ports.access.openSpace(actor, { spaceId });
 		const filed = await filedNotes(ports, projectId, "retired");
 		return filed
 			.map(({ file, scope, note }) => ({

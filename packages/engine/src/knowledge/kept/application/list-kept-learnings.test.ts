@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { noteId } from "../../../contract";
+import { allowing } from "../../../access/adapters/out/in-memory-access";
+import { NIGHT_SHIFT, noteId } from "../../../contract";
 import { keptPorts, PROJECT_FLOWS } from "../test-support";
 import { listKeptLearnings } from "./list-kept-learnings";
 
@@ -13,7 +14,11 @@ async function setup(files: Record<string, string>) {
 	for (const [path, text] of Object.entries(files)) {
 		await ports.sync.publish("p1", path, text, NOW - 50 * DAY, "here");
 	}
-	const list = () => listKeptLearnings(ports)({ projectId: "p1" });
+	const list = () =>
+		listKeptLearnings(ports)(NIGHT_SHIFT, {
+			spaceId: "space-1",
+			projectId: "p1",
+		});
 	return { ports, log, list };
 }
 
@@ -123,10 +128,24 @@ describe("listKeptLearnings", () => {
 		const { ports, list } = await setup({});
 		const read = { ...ports.noteUses, uses: () => Promise.reject("read") };
 		expect(
-			await listKeptLearnings({ ...ports, noteUses: read })({
+			await listKeptLearnings({ ...ports, noteUses: read })(NIGHT_SHIFT, {
+				spaceId: "space-1",
 				projectId: "p1",
 			}),
 		).toEqual([]);
 		expect(await list()).toEqual([]);
+	});
+
+	test("only a Member of the Space lists the kept notes", async () => {
+		const ports = await keptPorts();
+		ports.flows.sources.set("p1", PROJECT_FLOWS);
+		expect(
+			await ports.access.whoMay("space-1", (actor) =>
+				listKeptLearnings(ports)(actor, {
+					spaceId: "space-1",
+					projectId: "p1",
+				}),
+			),
+		).toEqual(allowing("viewer", "member", "admin", "owner"));
 	});
 });

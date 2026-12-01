@@ -1,3 +1,5 @@
+import type { Access } from "../../../access";
+import type { Actor } from "../../../contract";
 import type { KnowledgeFile, KnowledgeReader } from "../../files";
 import {
 	fileUseOf,
@@ -8,21 +10,24 @@ import {
 import type { KnowledgeUseLog } from "./ports";
 
 export type ReadKnowledgeUsePorts = {
+	access: Pick<Access, "openSpace">;
 	files: Pick<KnowledgeReader, "files">;
 	log: KnowledgeUseLog;
 	now: () => number;
 };
 
-export type ReadKnowledgeUse = { projectId: string };
+export type ReadKnowledgeUse = { spaceId: string; projectId: string };
 
 export const readKnowledgeUse =
 	(ports: ReadKnowledgeUsePorts) =>
-	async ({
-		projectId,
-	}: ReadKnowledgeUse): Promise<{
+	async (
+		actor: Actor,
+		{ spaceId, projectId }: ReadKnowledgeUse,
+	): Promise<{
 		files: KnowledgeFile[];
 		use: KnowledgeUseReport;
 	}> => {
+		await ports.access.openSpace(actor, { spaceId });
 		const files = await ports.files.files(projectId);
 		const now = ports.now();
 		const rows = await ports.log.events(

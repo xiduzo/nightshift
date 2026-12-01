@@ -1,6 +1,7 @@
 import type { Database } from "@nightshift/db";
 import { now as timeNow } from "@nightshift/time";
 import type { Access } from "../../access";
+import type { Actor } from "../../contract";
 import type { KnowledgeReader } from "../files";
 import type { Learnings } from "../learnings";
 import type { Sources } from "../sources";
@@ -33,7 +34,10 @@ export type KnowledgeReview = {
 	review: ReturnType<typeof listReviewTasks>;
 	questions: ReturnType<typeof listQuestions>;
 	markQuestion: ReturnType<typeof markQuestion>;
-	use(projectId: string): Promise<KnowledgeUseReport>;
+	use(
+		actor: Actor,
+		request: { spaceId: string; projectId: string },
+	): Promise<KnowledgeUseReport>;
 	asked: ReturnType<typeof listAskedQuestions>;
 	questionSet: ReturnType<typeof readQuestionSet>;
 };
@@ -42,24 +46,30 @@ export function wireReview(deps: ReviewDeps): KnowledgeReview {
 	const log = drizzleKnowledgeUseLog(deps.db);
 	const questions = fsQuestionSetFile(deps.folders);
 	const now = deps.now ?? timeNow;
-	const asked = listAskedQuestions({ log });
-	const use = readKnowledgeUse({ files: deps.files, log, now });
-	const questionSet = readQuestionSet({ questions, holds: deps.holds });
+	const { access } = deps;
+	const asked = listAskedQuestions({ access, log });
+	const use = readKnowledgeUse({ access, files: deps.files, log, now });
+	const questionSet = readQuestionSet({
+		access,
+		questions,
+		holds: deps.holds,
+	});
 	return {
 		review: listReviewTasks({
+			access,
 			sources: deps.sources,
 			learnings: deps.learnings,
 			asked,
 			use,
 		}),
-		questions: listQuestions({ asked, questionSet }),
+		questions: listQuestions({ access, asked, questionSet }),
 		markQuestion: markQuestion({
 			access: deps.access,
 			questions,
 			holds: deps.holds,
 			now,
 		}),
-		use: async (projectId) => (await use({ projectId })).use,
+		use: async (actor, request) => (await use(actor, request)).use,
 		asked,
 		questionSet,
 	};

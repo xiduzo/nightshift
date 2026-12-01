@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { noteId } from "../../../contract";
+import { allowing } from "../../../access/adapters/out/in-memory-access";
+import { NIGHT_SHIFT, noteId } from "../../../contract";
 import { inMemoryKeptPorts } from "../adapters/out/in-memory-neighbours";
 import { listRetiredLearnings } from "./list-retired-learnings";
 
@@ -16,7 +17,12 @@ describe("listRetiredLearnings", () => {
 		for (const [path, text] of Object.entries(files)) {
 			await ports.sync.publish("p1", path, text, 1, "here");
 		}
-		expect(await listRetiredLearnings(ports)({ projectId: "p1" })).toEqual([
+		expect(
+			await listRetiredLearnings(ports)(NIGHT_SHIFT, {
+				spaceId: "space-1",
+				projectId: "p1",
+			}),
+		).toEqual([
 			{
 				id: noteId("The import needs the VPN."),
 				text: "The import needs the VPN.",
@@ -64,6 +70,23 @@ describe("listRetiredLearnings", () => {
 
 	test("a project with no retired note has none", async () => {
 		const ports = inMemoryKeptPorts();
-		expect(await listRetiredLearnings(ports)({ projectId: "p1" })).toEqual([]);
+		expect(
+			await listRetiredLearnings(ports)(NIGHT_SHIFT, {
+				spaceId: "space-1",
+				projectId: "p1",
+			}),
+		).toEqual([]);
+	});
+
+	test("only a Member of the Space lists the retired notes", async () => {
+		const ports = inMemoryKeptPorts();
+		expect(
+			await ports.access.whoMay("space-1", (actor) =>
+				listRetiredLearnings(ports)(actor, {
+					spaceId: "space-1",
+					projectId: "p1",
+				}),
+			),
+		).toEqual(allowing("viewer", "member", "admin", "owner"));
 	});
 });

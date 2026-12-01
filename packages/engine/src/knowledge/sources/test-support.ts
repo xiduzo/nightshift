@@ -13,7 +13,7 @@ export function knowledgeSources<Run extends SourceRun>(deps: {
 	device: { id: string; name: string };
 }) {
 	return wireSources({
-		access: { openSpace: async () => {} },
+		access: { openSpace: async () => {}, mayAct: async () => true },
 		files: deps.files,
 		reconciler: deps.files,
 		readers: { ready: deps.readerReady },

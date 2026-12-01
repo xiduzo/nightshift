@@ -118,16 +118,17 @@ export function wireLearnings(deps: LearningsDeps): Learnings {
 		hasOutsideSource(await flows.flows(projectId));
 	const known = listKnownLearnings({ status, documents, archive });
 	const keepReported = keepReportedLearnings({ file, outsideKnowledge });
+	const { access } = deps;
 	const waiting = listWaitingLearnings({
+		access,
 		status,
 		documents,
 		archive,
 		notifications,
 		...(deps.closeNotes ? { closeNotes: deps.closeNotes } : {}),
 	});
-	const ofProjects = listProjectLearnings({ waiting });
+	const ofProjects = listProjectLearnings({ access, waiting });
 	const count = countWaitingNotes({ status, documents, archive });
-	const { access } = deps;
 	const kept = wireKept({
 		access,
 		db: deps.db,

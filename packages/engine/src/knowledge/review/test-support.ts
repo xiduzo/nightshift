@@ -2,6 +2,7 @@ import type { Database } from "@nightshift/db";
 import { event } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import { asDate, now as timeNow } from "@nightshift/time";
+import { NIGHT_SHIFT } from "../../contract";
 import { localSpaceId } from "../../testing/test-support";
 import { drizzleKnowledgeUseLog } from "./adapters/out/drizzle-knowledge-use-log";
 import { inMemoryReviewPorts } from "./adapters/out/in-memory-neighbours";
@@ -19,7 +20,11 @@ export function askedQuestions(
 	projectId: string,
 	options: { limit?: number } = {},
 ): Promise<AskedQuestion[]> {
-	return listAskedQuestions({ log: drizzleKnowledgeUseLog(db) })({
+	return listAskedQuestions({
+		access: { openSpace: async () => {} },
+		log: drizzleKnowledgeUseLog(db),
+	})(NIGHT_SHIFT, {
+		spaceId: "space-1",
 		projectId,
 		...(options.limit !== undefined ? { limit: options.limit } : {}),
 	});
@@ -32,11 +37,12 @@ export async function knowledgeFileUse(
 	now: number = timeNow(),
 ): Promise<KnowledgeUseReport> {
 	const read = readKnowledgeUse({
+		access: { openSpace: async () => {} },
 		files: { files: async () => listed.map((file) => ({ size: 0, ...file })) },
 		log: drizzleKnowledgeUseLog(db),
 		now: () => now,
 	});
-	return (await read({ projectId })).use;
+	return (await read(NIGHT_SHIFT, { spaceId: "space-1", projectId })).use;
 }
 
 export async function reviewPorts() {
