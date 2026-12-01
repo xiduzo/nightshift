@@ -6,12 +6,14 @@ import {
 } from "@nightshift/flows";
 import type { Point } from "../edges";
 import {
+	edgeLabelSize,
 	groupEdges,
 	groupSegments,
 	labelAtRest,
 	labelText,
 	segmentIndex,
 } from "../edges";
+import { INPUT_HANDLE_Y, NODE_CARD_SIZE } from "../nodes";
 
 export type Size = { width: number; height: number };
 export type Box = Size & Point;
@@ -21,18 +23,11 @@ export type NodeHandles = {
 	outcomes: Record<string, Point>;
 };
 
-const FALLBACK_WIDTH = 224;
-const FALLBACK_HEIGHT = 120;
-const INPUT_Y = 26;
 const ROW_HEIGHT = 20;
 const ROWS_BOTTOM = 5;
 
 const FOLDED_WIDTH = 256;
 const FOLDED_HEADER = 64;
-
-const LABEL_CHAR = 6.7;
-const LABEL_PADDING = 18;
-const LABEL_HEIGHT = 20;
 
 export type LayoutGraph = {
 	nodes: LayoutNode[];
@@ -129,7 +124,11 @@ function rowPorts(
 	outcomes: { id: string; at?: Point }[],
 ): LayoutPort[] {
 	return [
-		{ id: inputPort(node), side: "WEST", ...(input ?? { x: 0, y: INPUT_Y }) },
+		{
+			id: inputPort(node),
+			side: "WEST",
+			...(input ?? { x: 0, y: INPUT_HANDLE_Y }),
+		},
 		...outcomes.map(
 			({ id, at }, index): LayoutPort => ({
 				id,
@@ -204,8 +203,8 @@ export function flowGraph(
 		}
 		const node = byId.get(id) as Flow["nodes"][number];
 		const size = {
-			width: sizes[id]?.width ?? FALLBACK_WIDTH,
-			height: sizes[id]?.height ?? FALLBACK_HEIGHT,
+			width: sizes[id]?.width ?? NODE_CARD_SIZE.width,
+			height: sizes[id]?.height ?? NODE_CARD_SIZE.height,
 		};
 		const measured = handles[id];
 		const nodePorts = rowPorts(
@@ -240,11 +239,7 @@ export function flowGraph(
 				targetPort: inputPort(to ? sectionNodeId(to.id) : group.to),
 				back: group.edges.some((edge) => back.has(edge.id)),
 				label: labelAtRest(segments)
-					? {
-							text,
-							width: Math.ceil(text.length * LABEL_CHAR + LABEL_PADDING),
-							height: LABEL_HEIGHT,
-						}
+					? { text, ...edgeLabelSize(text) }
 					: undefined,
 			},
 		];

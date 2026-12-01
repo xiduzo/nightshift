@@ -8,6 +8,7 @@ export {
 	pairKey,
 	segmentIndex,
 } from "./edge-groups";
+export { edgeLabelSize } from "./edge-label-size";
 export type { EdgeRoute, Point } from "./edge-route";
 export {
 	canvasEdges,
