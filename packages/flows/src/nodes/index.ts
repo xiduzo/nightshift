@@ -212,6 +212,7 @@ export {
 	convertDefinition,
 	convertNodeSchema,
 	DEFAULT_CONVERT_MAX_BYTES,
+	FIRST_VALUE_DECIDER,
 	MAX_CONVERT_BYTES,
 	MAX_MEMORY_KEYS,
 	memoryPath,

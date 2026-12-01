@@ -7,14 +7,13 @@ import {
 	type DecidedBy,
 	type DecisionNode,
 	decisionDecider,
+	FIRST_VALUE_DECIDER,
 	type ListSource,
 	type NodeDefaults,
 	type ToolNode,
 	type ValueBy,
-	type ValueDeciderName,
 	type ValueNode,
 	type VariableWrite,
-	valueDeciderNameSchema,
 	type WaitUntil,
 } from "../../nodes";
 import { typedOutput } from "../../shapes";
@@ -87,9 +86,6 @@ export function defaultEach(): CallEach {
 		haltOn: ["halt"],
 	};
 }
-
-const FIRST_VALUE_DECIDER = valueDeciderNameSchema
-	.options[0] as ValueDeciderName;
 
 export function withValueBy(node: ValueNode, by: ValueBy): ValueNode {
 	if (by === node.by) return node;

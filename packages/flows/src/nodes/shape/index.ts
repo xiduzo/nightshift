@@ -20,6 +20,7 @@ export {
 	type AskChoicesSource,
 	type AskDeadline,
 	canMakeValue,
+	FIRST_VALUE_DECIDER,
 	type ValueBy,
 	type ValueDeciderName,
 	type ValueNode,
