@@ -7,7 +7,6 @@ import {
 	type PeerContext,
 } from "@nightshift/engine";
 import { now as timeNow } from "@nightshift/time";
-import type { BatchItem } from "drizzle-orm/batch";
 import { thisComputer } from "../../machine";
 import { drizzleDeviceStore } from "./adapters/out/drizzle-device-store";
 import { adoptSelfDevice } from "./application/adopt-self-device";
@@ -103,11 +102,7 @@ export function wireRegistry(deps: RegistryDeps): Registry {
 	function paired(engine: PairedDeps): DeviceRegistry {
 		const facts: DeviceFacts = {
 			log: (fact, before) =>
-				before
-					? engine.logFact(fact, {
-							before: before as unknown as BatchItem<"sqlite">[],
-						})
-					: engine.logFact(fact),
+				before ? engine.logFact(fact, { before }) : engine.logFact(fact),
 		};
 		const withEngine = {
 			...ports,

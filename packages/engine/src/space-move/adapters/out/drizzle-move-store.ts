@@ -1,9 +1,7 @@
 import { wireSpaces } from "@nightshift/auth";
-import type { Database } from "@nightshift/db";
+import { type Database, runBatch } from "@nightshift/db";
 import { answerCost, event, project, run } from "@nightshift/db/schema";
 import { and, eq, inArray, isNull, notExists, or, sql } from "drizzle-orm";
-import type { BatchItem } from "drizzle-orm/batch";
-import type { RowBatch } from "../../../contract";
 import type { MoveStore } from "../../application/ports";
 import { spaceMoveBatch } from "./drizzle-move-batch";
 
@@ -34,7 +32,7 @@ export function drizzleMoveStore(db: Database): MoveStore {
 		},
 
 		async batchOf(move) {
-			return (await spaceMoveBatch(db, move)) as unknown as RowBatch;
+			return await spaceMoveBatch(db, move);
 		},
 
 		emptied(spaceId) {
@@ -43,14 +41,11 @@ export function drizzleMoveStore(db: Database): MoveStore {
 					.update(project)
 					.set({ spaceId: sql`null` })
 					.where(eq(project.spaceId, spaceId)),
-			] as unknown as RowBatch;
+			];
 		},
 
 		async commit(batches) {
-			const [first, ...rest] = batches.flatMap(
-				(batch) => batch as unknown as BatchItem<"sqlite">[],
-			);
-			if (first) await db.batch([first, ...rest]);
+			await runBatch(db, batches.flat());
 		},
 
 		spaceExists(spaceId) {

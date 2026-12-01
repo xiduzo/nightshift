@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import type { Database } from "@nightshift/db";
+import { type Database, runBatch } from "@nightshift/db";
 import { notificationDelivery } from "@nightshift/db/schema";
 import { asc } from "drizzle-orm";
-import type { BatchItem } from "drizzle-orm/batch";
 import { testDatabase } from "../testing/database";
 import { createDeliveryLog, type DeliveryStatus } from "./deliveries";
 import { deliveryMoves } from "./moved";
@@ -18,7 +17,7 @@ const FROM = "own-personal";
 const TO = "personal-on-host";
 
 async function move(runIds: string[], sends: boolean) {
-	const [first, ...rest] = (await deliveryMoves(db, async (spaceId) => {
+	const statements = await deliveryMoves(db, async (spaceId) => {
 		expect(spaceId).toBe(TO);
 		return sends;
 	})({
@@ -26,8 +25,8 @@ async function move(runIds: string[], sends: boolean) {
 		to: TO,
 		runIds,
 		personMap: {},
-	})) as unknown as BatchItem<"sqlite">[];
-	if (first) await db.batch([first, ...rest]);
+	});
+	await runBatch(db, statements);
 }
 
 async function seed(runs: string[], spaceId = FROM) {

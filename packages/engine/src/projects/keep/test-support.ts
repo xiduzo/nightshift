@@ -1,9 +1,8 @@
-import type { Database } from "@nightshift/db";
+import { runBatch } from "@nightshift/db";
 import { clone, device, organization, project } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import { asDate } from "@nightshift/time";
 import { eq, sql } from "drizzle-orm";
-import type { RowBatch } from "../../contract";
 import { drizzleProjectStore } from "./adapters/out/drizzle-project-store";
 import {
 	HERE,
@@ -16,11 +15,6 @@ import {
 } from "./adapters/out/in-memory-neighbours";
 import { inMemorySpaceProjects } from "./adapters/out/in-memory-space-projects";
 import type { ProjectRecord } from "./domain/project";
-
-export async function runBatch(db: Database, batch: RowBatch): Promise<void> {
-	const [first, ...rest] = batch as unknown as Parameters<typeof db.batch>[0];
-	if (first) await db.batch([first, ...rest]);
-}
 
 export async function keepPorts() {
 	const db = await migratedDb();

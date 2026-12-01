@@ -105,16 +105,14 @@ export function deviceRowsOf(
 	clones: () => CloneRows,
 ): DeviceRows {
 	return {
-		forget: (deviceId) =>
-			[
-				...clones().forget(deviceId),
-				documentRowDelete(db, deviceDocumentName(deviceId)),
-			] as unknown as RowBatch,
-		adopt: (move) =>
-			[
-				...clones().adopt(move.from, move.to),
-				...adoptWalkerRows(db, move),
-				adoptLeaseRows(db, move.from, move.to),
-			] as unknown as RowBatch,
+		forget: (deviceId) => [
+			...clones().forget(deviceId),
+			documentRowDelete(db, deviceDocumentName(deviceId)),
+		],
+		adopt: (move) => [
+			...clones().adopt(move.from, move.to),
+			...adoptWalkerRows(db, move),
+			adoptLeaseRows(db, move.from, move.to),
+		],
 	};
 }

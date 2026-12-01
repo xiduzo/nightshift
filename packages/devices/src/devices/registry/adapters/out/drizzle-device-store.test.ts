@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+import { runBatch } from "@nightshift/db";
 import { runCommand } from "@nightshift/db/schema";
 import type { RowBatch } from "@nightshift/engine";
 import { eq } from "drizzle-orm";
 import type { DeviceStore } from "../../application/ports";
-import { emptyReplica, runBatch } from "../../test-support";
+import { emptyReplica } from "../../test-support";
 import { drizzleDeviceStore } from "./drizzle-device-store";
 
 const ada = "person-ada";
@@ -20,7 +21,7 @@ const make = async () => {
 	return {
 		deviceStore: drizzleDeviceStore(db),
 		run: (batch: RowBatch) => runBatch(db, batch),
-		engine: [] as unknown as RowBatch,
+		engine: [],
 		addCommand: async (id: string, walkerId: string) => {
 			await db.insert(runCommand).values({
 				id,

@@ -1,9 +1,4 @@
-import type {
-	Engine,
-	FlowDocuments,
-	PeerProjects,
-	RowBatch,
-} from "@nightshift/engine";
+import type { Engine, FlowDocuments, PeerProjects } from "@nightshift/engine";
 import type { Schedule } from "@nightshift/flows";
 import { Refusal } from "@nightshift/refusal";
 import { now as timeNow } from "@nightshift/time";
@@ -337,15 +332,14 @@ export function mergeSteps(deps: MergeDeps & { record: MembershipRecord }) {
 						schedule: await pausedElsewhere(row.hostId, targets, personMap, to),
 					};
 				},
-				statements: async () =>
-					[
-						...((await deps.personalSpaces.adoptBatch({
-							personId: row.personId,
-							from,
-							to,
-						})) as unknown as readonly unknown[]),
-						...(rows.moved(from) as unknown as readonly unknown[]),
-					] as unknown as RowBatch,
+				statements: async () => [
+					...(await deps.personalSpaces.adoptBatch({
+						personId: row.personId,
+						from,
+						to,
+					})),
+					...rows.moved(from),
+				],
 			});
 			runIds.push(...moved.runIds);
 			state = "moved";

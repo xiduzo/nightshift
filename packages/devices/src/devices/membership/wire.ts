@@ -1,15 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { wireSpaces } from "@nightshift/auth";
-import type { Database } from "@nightshift/db";
+import { type Database, runBatch } from "@nightshift/db";
 import { device } from "@nightshift/db/schema";
-import {
-	HostUnreachableError,
-	NIGHT_SHIFT,
-	type RowBatch,
-} from "@nightshift/engine";
+import { HostUnreachableError, NIGHT_SHIFT } from "@nightshift/engine";
 import type { DeviceCopies } from "@nightshift/engine/settings";
 import { and, eq, isNull } from "drizzle-orm";
-import type { BatchItem } from "drizzle-orm/batch";
 import type { DevicesDeps } from "../../devices-runtime";
 import {
 	type DeviceKeyStore,
@@ -41,10 +36,8 @@ function personalSpacesOf(db: Database): PersonalSpaces {
 	return {
 		personalId: (personId) => spaces.personal.findPersonalSpace({ personId }),
 		exists: (spaceId) => spaces.hasSpace({ spaceId }),
-		adoptBatch: async (input) =>
-			(await spaces.personal.adoptPersonalSpace(input)) as unknown as RowBatch,
-		splitBatch: async (input) =>
-			(await spaces.personal.splitPersonalSpace(input)) as unknown as RowBatch,
+		adoptBatch: (input) => spaces.personal.adoptPersonalSpace(input),
+		splitBatch: (input) => spaces.personal.splitPersonalSpace(input),
 	};
 }
 
@@ -63,10 +56,7 @@ function pairedDevicesOf(db: Database): PairedDevices {
 
 function batchesOf(db: Database): Batches {
 	return {
-		async run(batch) {
-			const [first, ...rest] = batch as unknown as BatchItem<"sqlite">[];
-			if (first) await db.batch([first, ...rest]);
-		},
+		run: (batch) => runBatch(db, batch),
 	};
 }
 

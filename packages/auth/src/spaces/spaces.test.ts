@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { runBatch } from "@nightshift/db";
 import {
 	device,
 	member,
@@ -16,7 +17,6 @@ import {
 } from "../testing";
 import { testLocalPerson, testLocalSession } from "../testing/wires";
 import { LOCAL_EMAIL } from "./personal/domain/personal-space";
-import { runBatch } from "./personal/test-support";
 
 let sandbox: AuthSandbox;
 let authSpaces: ReturnType<typeof testSpaces>;

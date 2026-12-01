@@ -1,5 +1,5 @@
-declare const rows: unique symbol;
+type RowStatement = {
+	readonly _: { readonly dialect: "sqlite"; readonly result: unknown };
+};
 
-export type RowBatch =
-	| readonly []
-	| (readonly unknown[] & { readonly [rows]: true });
+export type RowBatch = readonly RowStatement[];

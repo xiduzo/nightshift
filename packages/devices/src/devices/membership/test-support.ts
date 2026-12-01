@@ -1,11 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { wireSpaces } from "@nightshift/auth";
-import type { Database } from "@nightshift/db";
+import { type Database, runBatch } from "@nightshift/db";
 import { device, spaceMerge, spaceSplit } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import { HostUnreachableError, NIGHT_SHIFT } from "@nightshift/engine";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import type { BatchItem } from "drizzle-orm/batch";
 import { isNotPaired } from "../../links";
 import { drizzleMembershipRecord } from "./adapters/out/drizzle-membership-record";
 import { fsDatabaseCopy } from "./adapters/out/fs-database-copy";
@@ -34,10 +33,7 @@ export type MembershipTestDeps = Omit<
 
 export function batchesOf(db: Database): Batches {
 	return {
-		async run(batch) {
-			const [first, ...rest] = batch as unknown as BatchItem<"sqlite">[];
-			if (first) await db.batch([first, ...rest]);
-		},
+		run: (batch) => runBatch(db, batch),
 	};
 }
 
@@ -50,10 +46,8 @@ export function membershipOver(deps: MembershipTestDeps): HomeMembership {
 		personalSpaces: {
 			personalId: (personId) => spaces.personal.findPersonalSpace({ personId }),
 			exists: (spaceId) => spaces.hasSpace({ spaceId }),
-			adoptBatch: async (input) =>
-				(await spaces.personal.adoptPersonalSpace(input)) as never,
-			splitBatch: async (input) =>
-				(await spaces.personal.splitPersonalSpace(input)) as never,
+			adoptBatch: (input) => spaces.personal.adoptPersonalSpace(input),
+			splitBatch: (input) => spaces.personal.splitPersonalSpace(input),
 		},
 		pairedDevices: {
 			async hasPaired() {

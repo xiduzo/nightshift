@@ -48,7 +48,7 @@ function splitOf(row: typeof spaceSplit.$inferSelect): SplitRow {
 }
 
 function asBatch(item: BatchItem<"sqlite">): RowBatch {
-	return [item] as unknown as RowBatch;
+	return [item];
 }
 
 export function drizzleMembershipRecord(db: Database): MembershipRecord {

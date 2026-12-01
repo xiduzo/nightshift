@@ -8,7 +8,6 @@ import {
 import { asDate } from "@nightshift/time";
 import { and, eq } from "drizzle-orm";
 import type { PersonalSpaceStore } from "../../application/ports";
-import type { RowBatch } from "../../domain/personal-space";
 
 export function drizzlePersonalSpaceStore(db: Database): PersonalSpaceStore {
 	return {
@@ -90,7 +89,7 @@ export function drizzlePersonalSpaceStore(db: Database): PersonalSpaceStore {
 				db.delete(invitation).where(eq(invitation.organizationId, from)),
 				db.delete(member).where(eq(member.organizationId, from)),
 				db.delete(organization).where(eq(organization.id, from)),
-			] as unknown as RowBatch;
+			];
 		},
 		splitRows({ personId, from, to, name, slug, membershipId, fromName }) {
 			const createdAt = asDate();
@@ -122,7 +121,7 @@ export function drizzlePersonalSpaceStore(db: Database): PersonalSpaceStore {
 					.update(session)
 					.set({ activeOrganizationId: to })
 					.where(eq(session.activeOrganizationId, from)),
-			] as unknown as RowBatch;
+			];
 		},
 	};
 }

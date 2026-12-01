@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+import { runBatch } from "@nightshift/db";
 import { clone, device, organization, project } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import { asDate } from "@nightshift/time";
@@ -6,7 +7,6 @@ import { eq } from "drizzle-orm";
 import type { RowBatch } from "../../../../contract";
 import type { ProjectStore } from "../../application/ports";
 import type { ProjectRecord } from "../../domain/project";
-import { runBatch } from "../../test-support";
 import { drizzleProjectStore } from "./drizzle-project-store";
 
 const at = (n: number) => asDate(1_767_225_600_000 + n * 1000);
