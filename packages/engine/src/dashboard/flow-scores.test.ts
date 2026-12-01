@@ -121,7 +121,7 @@ test("a person's answer to Was this run useful? is the score useful, and the flo
 		spaceId: sandbox.spaceId,
 		projectId,
 		name: "replicate",
-		nights: 7,
+		range: 7,
 		now: now(),
 		timeZone: "UTC",
 		notes: [],

@@ -20,7 +20,7 @@ import { cn } from "@nightshift/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon } from "lucide-react";
 import { useMemo, useState } from "react";
-import type { FlowHealthRow, NightRange, Project } from "@/shared/api";
+import type { DayRange, FlowHealthRow, Project } from "@/shared/api";
 import { formatRelative, useNow } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
 import { CostCell, LastRuns, TimeCell } from "./flow-cells";
@@ -37,7 +37,7 @@ export function FlowRows({
 }: {
 	project: Project;
 	rows: FlowHealthRow[] | undefined;
-	range: NightRange;
+	range: DayRange;
 }) {
 	const now = useNow(60_000);
 	const [openName, setOpenName] = useState<string>();

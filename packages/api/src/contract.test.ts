@@ -571,10 +571,10 @@ describe("replies of a real engine", () => {
 		const spend = (await reply(appRouter.dashboard.spend, {
 			timeZone: "UTC",
 		})) as {
-			ranges: { nights: number; help: unknown }[];
+			ranges: { range: number; help: unknown }[];
 			helpThisMonth: number;
 		};
-		expect(spend.ranges.find((range) => range.nights === 7)?.help).toEqual({
+		expect(spend.ranges.find((range) => range.range === 7)?.help).toEqual({
 			total: 0.25,
 			answers: 1,
 			unknown: 0,

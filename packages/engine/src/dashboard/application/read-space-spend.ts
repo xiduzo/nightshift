@@ -1,13 +1,13 @@
 import type { Actor } from "../../contract";
 import {
+	DAY_RANGES,
 	lastDays,
-	NIGHT_RANGES,
 	type SpaceSpend,
 	summarizeSpend,
 } from "../measures";
 import type { AnswerCosts, DashboardRuns } from "./ports";
 
-const HELP_DAYS = Math.max(...NIGHT_RANGES);
+const HELP_DAYS = Math.max(...DAY_RANGES);
 
 export type ReadSpaceSpendPorts = {
 	runs: Pick<DashboardRuns, "list">;

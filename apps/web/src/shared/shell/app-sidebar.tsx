@@ -225,7 +225,7 @@ function ProjectItem({ project, range }: { project: Project; range: number }) {
 	const Icon = inProject ? FolderOpenIcon : FolderIcon;
 
 	const running = (project.runs.statuses.running ?? 0) > 0;
-	const inRange = project.runs.nights.find((r) => r.nights === range);
+	const inRange = project.runs.ranges.find((r) => r.range === range);
 	const runs = inRange
 		? `Last ${range} days: ${describeRunStatuses(inRange)}`
 		: null;

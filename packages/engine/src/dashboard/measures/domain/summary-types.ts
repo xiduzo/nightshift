@@ -3,7 +3,7 @@ import type {
 	LatestReport,
 	SpaceWatch,
 } from "./flow-health-types";
-import type { NightRange, TopRows } from "./measure-types";
+import type { DayRange, TopRows } from "./measure-types";
 import type { RunIn } from "./runs";
 
 export type FlowReport = LatestReport & {
@@ -12,8 +12,8 @@ export type FlowReport = LatestReport & {
 	title: string;
 };
 
-export type NightsRange = {
-	nights: NightRange;
+export type DayRangeSummary = {
+	range: DayRange;
 	reports: TopRows<FlowReport>;
 	flows: TopRows<FlowHealthRow> | null;
 };
@@ -23,7 +23,7 @@ export type NightOutput<Run extends RunIn = RunIn> = {
 };
 
 export type DashboardSummaryOf<Run extends RunIn> = {
-	nights: NightsRange[];
+	ranges: DayRangeSummary[];
 	lastNight: NightOutput<Run> | null;
 	flowHealth: TopRows<FlowHealthRow> | null;
 	watch: SpaceWatch;

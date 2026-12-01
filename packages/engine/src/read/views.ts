@@ -167,15 +167,15 @@ export type RunSummary = {
 	test?: { pinned: string[]; skipped: string[] };
 };
 
-export const NIGHT_RANGES = [7, 30, 90] as const;
-export type NightRange = (typeof NIGHT_RANGES)[number];
+export const DAY_RANGES = [7, 30, 90] as const;
+export type DayRange = (typeof DAY_RANGES)[number];
 
 export type ProjectRuns = {
 	total: number;
 	statuses: Partial<Record<RunStatus, number>>;
 	tests?: Partial<Record<RunStatus, number>>;
-	nights: {
-		nights: NightRange;
+	ranges: {
+		range: DayRange;
 		total: number;
 		statuses: Partial<Record<RunStatus, number>>;
 	}[];

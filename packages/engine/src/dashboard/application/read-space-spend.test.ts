@@ -41,7 +41,7 @@ describe("the spend of a Space", () => {
 			spaceId: "s1",
 			...read,
 		});
-		const week = spend.ranges.find((range) => range.nights === 7);
+		const week = spend.ranges.find((range) => range.range === 7);
 		expect(week?.total).toBe(5);
 		expect(week?.help.answers).toBe(1);
 		expect(spend.helpThisMonth).toBe(0.5);

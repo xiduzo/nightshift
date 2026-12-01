@@ -213,7 +213,7 @@ export function historyPort(
 				now: now(),
 				timeZone: "UTC",
 			});
-			const range = spend.ranges.find((each) => each.nights === days);
+			const range = spend.ranges.find((each) => each.range === days);
 			if (!range) return { days, runs: 0 };
 			return {
 				days,

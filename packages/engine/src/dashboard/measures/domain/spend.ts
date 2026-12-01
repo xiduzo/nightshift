@@ -1,6 +1,6 @@
 import { isTestRun } from "../../../run-status";
 import { dayStart, lastDays, wall } from "./clock";
-import { NIGHT_RANGES, type NightRange, type Spread } from "./measure-types";
+import { DAY_RANGES, type DayRange, type Spread } from "./measure-types";
 import type { RunIn } from "./runs";
 import {
 	type AnswerCostIn,
@@ -221,7 +221,7 @@ export function helpSpend(answers: readonly AnswerCostIn[]): HelpSpend {
 }
 
 function spendDays(
-	range: NightRange,
+	range: DayRange,
 	runs: readonly Placed[],
 	help: readonly AnswerCostIn[],
 	now: number,
@@ -258,7 +258,7 @@ function spendDays(
 		.sort((a, b) => b.saves - a.saves || a.key.localeCompare(b.key));
 
 	return {
-		nights: range,
+		range,
 		total: total(inRange),
 		before: total(runs.filter(({ day }) => day >= earliest && day < first)),
 		runs: inRange.length,
@@ -296,7 +296,7 @@ export function summarizeSpend(
 	const month = lastDays(wall(now, timeZone).day, now, timeZone)[0] ?? now;
 	return {
 		at: now,
-		ranges: NIGHT_RANGES.map((range) =>
+		ranges: DAY_RANGES.map((range) =>
 			spendDays(range, placed, help, now, timeZone),
 		),
 		helpThisMonth: help

@@ -1,5 +1,5 @@
-export const NIGHT_RANGES = [7, 30, 90] as const;
-export type NightRange = (typeof NIGHT_RANGES)[number];
+export const DAY_RANGES = [7, 30, 90] as const;
+export type DayRange = (typeof DAY_RANGES)[number];
 
 export const OVERVIEW_ROWS = 5;
 

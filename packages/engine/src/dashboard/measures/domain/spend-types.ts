@@ -1,4 +1,4 @@
-import type { NightRange, Spread } from "./measure-types";
+import type { DayRange, Spread } from "./measure-types";
 
 export const HELP_AGENTS = [
 	"builder",
@@ -68,7 +68,7 @@ export type HelpSpend = {
 };
 
 export type SpendDays = {
-	nights: NightRange;
+	range: DayRange;
 	total: number;
 	before: number;
 	runs: number;

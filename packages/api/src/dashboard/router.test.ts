@@ -192,7 +192,7 @@ describe("dashboard.summary", () => {
 			],
 		);
 		expect(summary.watch.watched).toBe(2);
-		expect(summary.nights.map((range) => range.flows)).toEqual([
+		expect(summary.ranges.map((range) => range.flows)).toEqual([
 			null,
 			null,
 			null,
@@ -326,7 +326,7 @@ describe("dashboard.spend", () => {
 			{ context: await contextFor(headers, engine) },
 		);
 		expect(once(asked)).toEqual([platform]);
-		const week = spend.ranges.find((range) => range.nights === 7);
+		const week = spend.ranges.find((range) => range.range === 7);
 		expect(week?.total).toBe(5);
 		expect(week?.flows).toMatchObject([
 			{ key: "web/night", projectId: "web", flow: "night", spent: 5, saves: 3 },
@@ -385,7 +385,7 @@ describe("dashboard.spend", () => {
 			{ timeZone: "UTC" },
 			{ context: await contextFor(headers, engine) },
 		);
-		const week = spend.ranges.find((range) => range.nights === 7);
+		const week = spend.ranges.find((range) => range.range === 7);
 		expect(week?.total).toBe(2);
 		expect(week?.help).toEqual({
 			total: 2,

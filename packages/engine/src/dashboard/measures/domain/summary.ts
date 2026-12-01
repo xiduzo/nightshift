@@ -1,6 +1,6 @@
 import { dayStart, lastDays } from "./clock";
 import { FLOW_HEALTH_DAYS, flowHealthRows } from "./flow-health";
-import { NIGHT_RANGES, OVERVIEW_ROWS } from "./measure-types";
+import { DAY_RANGES, OVERVIEW_ROWS } from "./measure-types";
 import { notTests, type PlacedRun, reportsOf } from "./nights";
 import type { RunIn } from "./runs";
 import type { DashboardSummaryOf, NightOutput } from "./summary-types";
@@ -67,8 +67,8 @@ export function summarizeDashboard<Run extends RunIn>(
 		group: group(run),
 	}));
 	return {
-		nights: NIGHT_RANGES.map((range) => ({
-			nights: range,
+		ranges: DAY_RANGES.map((range) => ({
+			range,
 			reports: reportsOf(range, placed, now, timeZone),
 			flows:
 				scope.kind === "project"

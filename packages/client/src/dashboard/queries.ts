@@ -1,6 +1,6 @@
 import type { ApiQueryUtils } from "../api";
 import { localZone } from "../time";
-import type { DashboardInput, NightRange } from "./types";
+import type { DashboardInput, DayRange } from "./types";
 
 const POLL_MS = 5 * 60_000;
 
@@ -17,12 +17,12 @@ export function createDashboardQueries(orpc: ApiQueryUtils) {
 			refetchInterval: POLL_MS,
 			meta: { quietRefetchErrors: true },
 		}),
-		changes: (projectId: string, flowName: string, nights: NightRange) => ({
+		changes: (projectId: string, flowName: string, range: DayRange) => ({
 			...orpc.dashboard.changes.queryOptions({
 				input: {
 					projectId,
 					flowName,
-					nights,
+					range,
 					timeZone: readerTimeZone(),
 				},
 			}),

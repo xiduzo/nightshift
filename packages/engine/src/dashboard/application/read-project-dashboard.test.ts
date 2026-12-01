@@ -56,7 +56,7 @@ describe("the dashboard of one project", () => {
 				["fix", 0],
 			],
 		);
-		expect(summary.nights.map((range) => range.flows?.rows[0]?.runs)).toEqual([
+		expect(summary.ranges.map((range) => range.flows?.rows[0]?.runs)).toEqual([
 			1, 1, 1,
 		]);
 		expect(summary.watch.watched).toBe(1);

@@ -103,9 +103,9 @@ export function ChangeTimeline({
 				))}
 			</div>
 			<div className="relative h-4 text-xs text-muted-foreground">
-				<span className="absolute left-0">{changes.nights * 2} days ago</span>
+				<span className="absolute left-0">{changes.range * 2} days ago</span>
 				<span className="absolute -translate-x-1/2" style={{ left: x(split) }}>
-					{changes.nights} days ago
+					{changes.range} days ago
 				</span>
 				<span className="absolute right-0">Now</span>
 			</div>

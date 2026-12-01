@@ -15,7 +15,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CircleAlertIcon, CircleHelpIcon, CoinsIcon } from "lucide-react";
 import { RangeBar } from "@/features/dashboard";
 import { projectQueries } from "@/features/projects";
-import type { NightRange } from "@/shared/api";
+import type { DayRange } from "@/shared/api";
 import { PageHeading, PageSection, SiteHeader } from "@/shared/page";
 import { HelpCost } from "./help-cost";
 import { spendQuery } from "./queries";
@@ -27,12 +27,12 @@ export function SpendPage({
 	range,
 	onRangeChange,
 }: {
-	range: NightRange;
-	onRangeChange: (range: NightRange) => void;
+	range: DayRange;
+	onRangeChange: (range: DayRange) => void;
 }) {
 	const spend = useQuery(spendQuery());
 	const projects = useQuery(projectQueries.list());
-	const days = spend.data?.ranges.find((r) => r.nights === range);
+	const days = spend.data?.ranges.find((r) => r.range === range);
 	const projectName = (projectId: string) =>
 		projects.data?.find((project) => project.id === projectId)?.name;
 

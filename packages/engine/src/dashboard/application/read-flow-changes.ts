@@ -1,9 +1,9 @@
 import type { Actor } from "../../contract";
 import {
+	type DayRange,
 	type FlowChanges,
 	lastDays,
 	MOVE_RUNS,
-	type NightRange,
 	type NoteMoment,
 	nextMoves,
 	notesOfFlow,
@@ -25,13 +25,13 @@ export const readFlowChanges =
 			spaceId: string;
 			projectId: string;
 			name: string;
-			nights: NightRange;
+			range: DayRange;
 			now: number;
 			timeZone: string;
 			notes: readonly NoteMoment[];
 		},
 	): Promise<FlowChanges> => {
-		const { spaceId, projectId, name, nights, now, timeZone } = request;
+		const { spaceId, projectId, name, range, now, timeZone } = request;
 		const [all, revisions] = await Promise.all([
 			ports.runs.list(actor, { spaceId, projectId }),
 			(async () =>
@@ -40,7 +40,7 @@ export const readFlowChanges =
 			),
 		]);
 		const runs = ownEndedRuns(name, all);
-		const start = lastDays(nights, now, timeZone)[0] ?? now;
+		const start = lastDays(range, now, timeZone)[0] ?? now;
 		const recent = runs
 			.filter((run) => run.createdAt >= start)
 			.slice(-MOVE_RUNS);
@@ -54,7 +54,7 @@ export const readFlowChanges =
 		return summarizeChanges(runs, revisions, {
 			now,
 			timeZone,
-			nights,
+			range,
 			notes: notesOfFlow(name, runs, revisions, request.notes),
 			moves: nextMoves(details),
 			read: details.length,

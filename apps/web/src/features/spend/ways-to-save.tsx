@@ -38,11 +38,11 @@ export function WaysToSave({
 	return (
 		<PageSection
 			title="Ways to save"
-			description={`What each change could have saved in the last ${days.nights} days. The biggest first.`}
+			description={`What each change could have saved in the last ${days.range} days. The biggest first.`}
 		>
 			{shown.length === 0 ? (
 				<p className="rounded-md border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-					No way to save in the last {days.nights} days. Each run finished, did
+					No way to save in the last {days.range} days. Each run finished, did
 					work, and cost near a usual run.
 				</p>
 			) : (
@@ -63,7 +63,7 @@ export function WaysToSave({
 								className="**:data-[slot=progress-indicator]:bg-status-finished **:data-[slot=progress-track]:bg-background"
 							/>
 							<span className="text-xs">
-								With each change, these {days.nights} days cost about{" "}
+								With each change, these {days.range} days cost about{" "}
 								{formatCost(Math.max(days.total - days.saves, 0))}.
 							</span>
 						</ItemContent>
@@ -74,7 +74,7 @@ export function WaysToSave({
 								key={saving.key}
 								saving={saving}
 								rank={index + 1}
-								range={days.nights}
+								range={days.range}
 								project={projectName(saving.projectId)}
 							/>
 						))}

@@ -8,7 +8,7 @@ export const timeZoneSchema = z
 	})
 	.default("UTC");
 
-export const nightRangeSchema = z.literal([7, 30, 90]);
+export const dayRangeSchema = z.literal([7, 30, 90]);
 
 export const spreadSchema = z.object({
 	min: z.number(),
