@@ -1,4 +1,9 @@
-import type { SentAnswerCost, ServedAnswerCost } from "@nightshift/engine";
+import {
+	HELP_AGENTS,
+	type SentAnswerCost,
+	type ServedAnswerCost,
+} from "@nightshift/engine";
+import { agentEntryIdSchema } from "@nightshift/flows";
 import { z } from "zod";
 import { exact } from "../procedure";
 
@@ -8,8 +13,8 @@ const sent = {
 	key: z.string().regex(/^[\w-]{8,64}$/),
 	spaceId: z.string().min(1),
 	projectId: z.string().min(1).max(128).nullable(),
-	agent: z.string().min(1).max(64),
-	entry: z.string().min(1).max(64).nullable(),
+	agent: z.enum(HELP_AGENTS),
+	entry: agentEntryIdSchema.nullable(),
 	inputTokens: z.number().int().nonnegative(),
 	outputTokens: z.number().int().nonnegative(),
 	costUsd: z.number().nonnegative().nullable(),

@@ -2,6 +2,7 @@ export {
 	AGENT_ENTRIES,
 	type AgentEntry,
 	type AgentEntryId,
+	agentEntryIdSchema,
 	BUILTIN_AGENTS,
 	type BuiltinAgent,
 	type BuiltinAgentId,

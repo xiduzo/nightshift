@@ -16,6 +16,14 @@ const RUN_END_CODES = "20261127112537_run_end_codes";
 
 const NO_HOST_SPACES = "20261127203029_host_space_no_host";
 
+const KNOWN_ANSWER_COSTS = "20261201211620_answer_cost_known";
+
+const HELP_AGENTS =
+	"'builder', 'improver', 'explainer', 'field-writer', 'learner'";
+
+const AGENT_ENTRIES =
+	"'run.why', 'run.improve', 'spend.saving', 'flow.improve', 'flow.move', 'flow.build', 'field.suggest'";
+
 export async function migrateDb(
 	db: Database,
 	options: { migrationsFolder?: string } = {},
@@ -28,12 +36,17 @@ export async function migrateDb(
 		before.has(NO_HOST_SPACES) || !before.has(LEFT_SPACES)
 			? 0
 			: await leftWithoutHost(db);
+	const unknownAnswers = before.has(KNOWN_ANSWER_COSTS)
+		? 0
+		: await answerCostsUnknown(db);
 	const copy =
 		endCodes && endCodes.ends + endCodes.removals > 0
 			? await copyBeside(db, "run-end-codes")
 			: noHost > 0
 				? await copyBeside(db, "host-space-no-host")
-				: null;
+				: unknownAnswers > 0
+					? await copyBeside(db, "answer-cost-known")
+					: null;
 	await migrate(db, {
 		migrationsFolder: options.migrationsFolder ?? migrationsFolder,
 	});
@@ -46,6 +59,11 @@ export async function migrateDb(
 	if (noHost > 0 && copy !== null && after.has(NO_HOST_SPACES)) {
 		console.info(
 			`Migration ${NO_HOST_SPACES}: removed ${noHost} host_space rows of Spaces this computer left that name no Host. These Spaces stay on this computer and do not come back from a Host. The copy of the database: ${copy}`,
+		);
+	}
+	if (unknownAnswers > 0 && copy !== null && after.has(KNOWN_ANSWER_COSTS)) {
+		console.info(
+			`Migration ${KNOWN_ANSWER_COSTS}: removed ${unknownAnswers} answer_cost rows of an agent or a place this version does not know. The copy of the database: ${copy}`,
 		);
 	}
 	if (before.has(LEFT_SPACES) || !after.has(LEFT_SPACES)) return;
@@ -84,6 +102,21 @@ async function leftWithoutHost(db: Database): Promise<number> {
 	const [found] = await db.all<{ rows: number }>(
 		sql.raw(
 			"SELECT count(*) AS rows FROM host_space WHERE left_at IS NOT NULL AND host_id = ''",
+		),
+	);
+	return found?.rows ?? 0;
+}
+
+async function answerCostsUnknown(db: Database): Promise<number> {
+	const [table] = await db.all<{ name: string }>(
+		sql.raw(
+			"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'answer_cost'",
+		),
+	);
+	if (!table) return 0;
+	const [found] = await db.all<{ rows: number }>(
+		sql.raw(
+			`SELECT count(*) AS rows FROM answer_cost WHERE agent NOT IN (${HELP_AGENTS}) OR (entry IS NOT NULL AND entry NOT IN (${AGENT_ENTRIES}))`,
 		),
 	);
 	return found?.rows ?? 0;

@@ -1,6 +1,6 @@
 import type { Access } from "../../access";
 import type { Actor } from "../../contract";
-import { type AnswerCost, knownAnswerCosts } from "../domain/answer-costs";
+import type { AnswerCost } from "../domain/answer-costs";
 import type { AnswerCostStore } from "./ports";
 
 export type ListAnswerCostsPorts = {
@@ -14,7 +14,9 @@ export const listAnswerCosts =
 	(ports: ListAnswerCostsPorts) =>
 	async (actor: Actor, request: ListAnswerCosts): Promise<AnswerCost[]> => {
 		await ports.access.openSpace(actor, { spaceId: request.spaceId });
-		return knownAnswerCosts(
-			await ports.answerCostStore.list(request.spaceId, request.since),
+		const kept = await ports.answerCostStore.list(
+			request.spaceId,
+			request.since,
 		);
+		return kept.map(({ key: _, ...cost }) => cost);
 	};

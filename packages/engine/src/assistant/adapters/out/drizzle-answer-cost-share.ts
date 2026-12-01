@@ -3,7 +3,10 @@ import { answerCost } from "@nightshift/db/schema";
 import { asDate, instant } from "@nightshift/time";
 import { and, asc, eq, gt, inArray, isNull, max, or, sql } from "drizzle-orm";
 import type { AnswerCostShare } from "../../application/ports";
-import type { SentAnswerCost } from "../../domain/answer-costs";
+import {
+	keptAgentSchema,
+	type SentAnswerCost,
+} from "../../domain/answer-costs";
 
 export function drizzleAnswerCostShare(db: Database): AnswerCostShare {
 	return {
@@ -131,8 +134,7 @@ function sentRow(row: typeof answerCost.$inferSelect): SentAnswerCost {
 		key: row.key,
 		spaceId: row.spaceId,
 		projectId: row.projectId,
-		agent: row.agent,
-		entry: row.entry,
+		...keptAgentSchema.parse(row),
 		inputTokens: row.inputTokens,
 		outputTokens: row.outputTokens,
 		costUsd: row.costUsd,
