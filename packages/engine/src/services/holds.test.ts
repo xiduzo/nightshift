@@ -170,13 +170,15 @@ describe("serviceHolds", () => {
 });
 
 describe("combineHolds", () => {
-	test("given a part that refuses the resume, then the parts before it let go again", async () => {
+	test("given an interrupted run, when a part refuses the resume, then the parts before it let go of what they took again", async () => {
 		const calls: string[] = [];
 		const part = (name: string, refuses = false): RunHolds => ({
 			ended: async (_runId, status) => {
 				calls.push(`${name} ended ${status}`);
 			},
-			notContinuing: async () => {},
+			notContinuing: async () => {
+				calls.push(`${name} does not continue`);
+			},
 			resuming: async () => {
 				calls.push(`${name} resuming`);
 				if (refuses) throw new Error(`${name} refuses`);
@@ -185,7 +187,7 @@ describe("combineHolds", () => {
 		const holds = combineHolds([part("leases"), part("services", true)]);
 
 		await expect(
-			holds.resuming({ id: "run-1" } as RunRow, runState("stopped"), {
+			holds.resuming({ id: "run-1" } as RunRow, runState("interrupted"), {
 				nodeId: "test",
 				scope: null,
 			}),
@@ -194,7 +196,7 @@ describe("combineHolds", () => {
 		expect(calls).toEqual([
 			"leases resuming",
 			"services resuming",
-			"leases ended stopped",
+			"leases does not continue",
 		]);
 	});
 });
