@@ -93,15 +93,13 @@ export function replaceRange(
 	return text.slice(0, start) + replacement + text.slice(end);
 }
 
+type ApplyOf<K extends SuggestionKind> = (
+	suggestion: Extract<Suggestion, { kind: K }>,
+	selection?: TextRange,
+) => FlowNode;
+
 const NODE_KINDS: {
-	[K in SuggestionKind]?: (
-		node: FlowNode,
-	) =>
-		| ((
-				suggestion: Extract<Suggestion, { kind: K }>,
-				selection?: TextRange,
-		  ) => FlowNode)
-		| undefined;
+	[K in SuggestionKind]?: (node: FlowNode) => ApplyOf<K> | undefined;
 } = {
 	prompt(node) {
 		const field = promptField(node);
@@ -152,8 +150,15 @@ function withRules(
 	});
 }
 
+function applierOf<K extends SuggestionKind>(
+	kind: K,
+	node: FlowNode,
+): ApplyOf<K> | undefined {
+	return NODE_KINDS[kind]?.(node);
+}
+
 export function takesSuggestion(node: FlowNode, kind: SuggestionKind): boolean {
-	return NODE_KINDS[kind]?.(node) !== undefined;
+	return applierOf(kind, node) !== undefined;
 }
 
 export function applySuggestion(
@@ -169,17 +174,12 @@ export function applySuggestion(
 	}
 	if (suggestion.kind === "inputs") return setInputs(flow, suggestion.inputs);
 	const node = flow.nodes.find((candidate) => candidate.id === nodeId);
-	const apply = node && NODE_KINDS[suggestion.kind]?.(node);
+	const apply = node && applierOf(suggestion.kind, node);
 	if (!apply) return flow;
 	if (suggestion.kind === "outcomes") {
 		return applyOutcomes(flow, node.id, suggestion.outcomes);
 	}
-	const changed = updateNode(flow, node.id, () =>
-		(apply as (s: Suggestion, range?: TextRange) => FlowNode)(
-			suggestion,
-			selection,
-		),
-	);
+	const changed = updateNode(flow, node.id, () => apply(suggestion, selection));
 	if (suggestion.kind !== "set") return changed;
 	const added = newVariables(flow, suggestion.variables);
 	return added.length === 0
