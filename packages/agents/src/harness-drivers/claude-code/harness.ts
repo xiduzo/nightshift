@@ -1,12 +1,17 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ClaudeCodeSettingSource } from "@tanstack/ai-claude-code";
+import type { AnyTextAdapter } from "@tanstack/ai";
+import type {
+	ClaudeCodeSettingSource,
+	ClaudeCodeTextConfig,
+} from "@tanstack/ai-claude-code";
 import type {
 	AgentHarness,
 	AgentSessionInput,
 	Effort,
 	McpServerConfig,
+	PermissionMode,
 } from "../../port";
 import {
 	type AdapterSetup,
@@ -34,6 +39,19 @@ export type ClaudeCodeHarnessOptions = ClaudeCodeProcessOptions & {
 	disallowedTools?: string[];
 	settingSources?: ClaudeCodeSettingSource[];
 };
+
+type ClaudeCodeConfig = Omit<ClaudeCodeTextConfig, "permissionMode"> & {
+	permissionMode?: PermissionMode;
+};
+
+type ClaudeCodeText = {
+	text(model: string, config?: ClaudeCodeConfig): AnyTextAdapter;
+};
+
+async function claudeCodeText(): Promise<ClaudeCodeText> {
+	const { claudeCodeText: text } = await import("@tanstack/ai-claude-code");
+	return { text };
+}
 
 export function effortEnv(
 	model: string,
@@ -165,16 +183,16 @@ async function claudeCodeAdapter(
 	options: ClaudeCodeHarnessOptions,
 	report: SessionReport,
 ): Promise<AdapterSetup> {
-	const { claudeCodeText } = await import("@tanstack/ai-claude-code");
+	const claude = await claudeCodeText();
 	const executable = options.claudeExecutable ?? "claude";
 	const showThinking = await claudeKnowsThinkingDisplay(executable);
 	const keepsOtel = await claudeKeepsOtelFromCommands(executable);
 	const mcp = await writeMcpConfig(input.mcpServers);
 	const allowedTools = claudeAllowedTools(input, report.allowedTools);
 	const disallowedTools = claudeDisallowedTools(input, options.disallowedTools);
-	const adapter = claudeCodeText(input.model as "opus", {
+	const adapter = claude.text(input.model, {
 		authMode: "host",
-		permissionMode: input.permissionMode as "default",
+		permissionMode: input.permissionMode,
 		settingSources: options.settingSources ?? ["user", "project", "local"],
 		emitDiff: false,
 		...(allowedTools ? { allowedTools } : {}),
