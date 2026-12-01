@@ -107,7 +107,7 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 		const after = !cursor
 			? undefined
 			: byActivity
-				? sql`(${LAST_ACTIVITY}, ${run.id}) < (${cursor.lastActivityAt ?? cursor.createdAt}, ${cursor.id})`
+				? sql`(${LAST_ACTIVITY}, ${run.id}) < (${cursor.lastActivityAt}, ${cursor.id})`
 				: or(
 						lt(run.createdAt, asDate(cursor.createdAt)),
 						and(

@@ -186,7 +186,7 @@ export type ProjectRuns = {
 export type RunCursor = {
 	createdAt: number;
 	id: string;
-	lastActivityAt?: number;
+	lastActivityAt: number;
 };
 
 type RunOrder = "started" | "activity";

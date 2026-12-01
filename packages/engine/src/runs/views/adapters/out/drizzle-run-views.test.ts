@@ -312,7 +312,11 @@ describe("RunViews over the database and the run log", () => {
 		if (!last) throw new Error("No page.");
 		const second = await views.listRuns(under.spaceId, "p", {
 			limit: 2,
-			cursor: { createdAt: last.createdAt, id: last.id },
+			cursor: {
+				createdAt: last.createdAt,
+				id: last.id,
+				lastActivityAt: last.lastActivityAt,
+			},
 		});
 		expect(ids(second)).toEqual(["r2", "r1"]);
 		expect(second[1]?.status).toBe("running");
