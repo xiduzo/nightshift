@@ -38,7 +38,7 @@ export type CopiesDeps = {
 };
 
 export type ProjectCopies = {
-	copy(space: CopySpace, projectId: string): Promise<ProjectCopy | null>;
+	copy(space: CopySpace, projectId: string): Promise<void>;
 	list(): ProjectCopy[];
 	sweep(): Promise<void>;
 	start(): void;

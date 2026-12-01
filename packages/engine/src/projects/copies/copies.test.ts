@@ -92,8 +92,10 @@ function copies(
 		state: createCopyState(),
 	};
 	const service = {
-		copy: (into: CopySpace, projectId: string) =>
-			copyProjectHere(ports)({ space: into, projectId }),
+		async copy(into: CopySpace, projectId: string) {
+			await copyProjectHere(ports)({ space: into, projectId });
+			await ports.state.copying.get(projectId);
+		},
 		list: listProjectCopies(ports),
 		sweep: sweepProjectCopies(ports),
 	};
@@ -175,7 +177,7 @@ describe("copy", () => {
 			reused: false,
 		}));
 
-		expect(await service.copy(space, "app")).toBeNull();
+		await service.copy(space, "app");
 		expect(await mustGit(path, ["remote", "get-url", "origin"])).toBe(
 			"git@github.com:acme/app.git",
 		);
@@ -192,8 +194,8 @@ describe("copy", () => {
 			reused: true,
 		}));
 
-		const copy = await service.copy(space, "app");
-		expect(copy?.state).toBe("failed");
+		await service.copy(space, "app");
+		expect(service.list()[0]?.state).toBe("failed");
 		expect(space.added).toEqual([]);
 	});
 
