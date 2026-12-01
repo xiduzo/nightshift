@@ -6,7 +6,7 @@ import { knowledgeProcedure, projectInput } from "./access";
 import { knowledgeMapSchema } from "./schemas";
 
 export const knowledgeMap = {
-	graph: projectProcedure(projectInput)
+	map: projectProcedure(projectInput)
 		.route({
 			summary:
 				"Gives the Map of a project's knowledge: its files, their topics, the files close in meaning, the questions that found them and the learnings that wait.",

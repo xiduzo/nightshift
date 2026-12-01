@@ -576,7 +576,7 @@ const ROUTES: Route[] = [
 	route("knowledge.meaning", project, "session", "knowledge.meaning", ["p1"]),
 	route("knowledge.read", { ...project, path: "a.md" }, "session", "knowledge.read", ["p1", "a.md", { maxBytes: 1024 * 1024 }]),
 	route("knowledge.questions", project, "session", "knowledge.questions", [ASKING, { spaceId: SPACE, projectId: "p1" }]),
-	route("knowledge.graph", project, "session", "knowledge.map", [ASKING, { spaceId: SPACE, projectId: "p1" }]),
+	route("knowledge.map", project, "session", "knowledge.map", [ASKING, { spaceId: SPACE, projectId: "p1" }]),
 	route("knowledge.markNotTopic", { ...project, word: "the", notTopic: true }, START, "knowledge.markNotTopic", [ASKING, { spaceId: SPACE, projectId: "p1", word: "the", notTopic: true, by: PERSON }]),
 	route("knowledge.markQuestion", { ...project, query: "q", answers: ["a.md"] }, START, "knowledge.markQuestion", [ASKING, { spaceId: SPACE, projectId: "p1", query: "q", answers: ["a.md"], by: PERSON }]),
 	route("knowledge.evaluate", project, "session", "knowledge.evaluate", [ASKING, { spaceId: SPACE, projectId: "p1" }]),

@@ -45,5 +45,5 @@ export type Knowledge = ApiOutputs["knowledge"]["get"];
 export type KnowledgeFile = Knowledge["files"][number];
 export type KnowledgeHit = ApiOutputs["knowledge"]["search"][number];
 export type KnowledgeEvaluation = ApiOutputs["knowledge"]["evaluate"];
-export type KnowledgeMap = ApiOutputs["knowledge"]["graph"];
+export type KnowledgeMap = ApiOutputs["knowledge"]["map"];
 export type KnowledgeUse = ApiOutputs["knowledge"]["use"];

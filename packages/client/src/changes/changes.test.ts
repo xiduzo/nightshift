@@ -44,7 +44,7 @@ const READS = new Set([
 	"knowledge.meaning",
 	"knowledge.read",
 	"knowledge.questions",
-	"knowledge.graph",
+	"knowledge.map",
 	"knowledge.look",
 	"knowledge.evaluate",
 	"knowledge.use",

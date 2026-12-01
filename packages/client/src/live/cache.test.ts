@@ -112,8 +112,7 @@ const KEYS = {
 	memory: orpc.flows.memory.queryOptions({
 		input: { projectId: "p1", name: "night" },
 	}).queryKey,
-	map: orpc.knowledge.graph.queryOptions({ input: { projectId: "p1" } })
-		.queryKey,
+	map: orpc.knowledge.map.queryOptions({ input: { projectId: "p1" } }).queryKey,
 	members: orpc.members.list.queryOptions().queryKey,
 	spaceList: orpc.spaces.list.queryOptions().queryKey,
 	profiles: orpc.profiles.list.queryOptions().queryKey,
