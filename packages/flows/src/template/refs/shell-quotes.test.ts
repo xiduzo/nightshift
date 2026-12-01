@@ -27,6 +27,15 @@ describe("templatesInLiteralShellText", () => {
 		}
 	});
 
+	test("finds a value in single quotes inside a command substitution", () => {
+		expect(hidden(`echo "$(printf '%s' '{{a.b}}')" "{{c.d}}"`)).toEqual([
+			"{{a.b}}",
+		]);
+		expect(hidden(`x="$(jq -r '.{{a.b}}' f)"`)).toEqual(["{{a.b}}"]);
+		expect(hidden("echo \"`echo '{{a.b}}'`\" {{c.d}}")).toEqual(["{{a.b}}"]);
+		expect(hidden(`echo "$(echo "{{a.b}}")"`)).toEqual([]);
+	});
+
 	test("reads an ANSI quote up to its real end", () => {
 		expect(hidden("echo $'it\\'s {{a.b}}' {{c.d}}")).toEqual(["{{a.b}}"]);
 	});
