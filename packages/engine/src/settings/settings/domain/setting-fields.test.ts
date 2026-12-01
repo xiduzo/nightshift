@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { DEFS } from "./setting-defs";
 import {
 	SCHEDULER_LOCK,
 	savedValues,
@@ -36,4 +37,8 @@ test("the embedding model falls back to the default the ground gives", () => {
 		default: "embed:1",
 		env: "NIGHTSHIFT_EMBEDDING_MODEL",
 	});
+});
+
+test("the definition of the embedding model holds no stand-in default", () => {
+	expect(DEFS.embeddingModel).not.toHaveProperty("default");
 });

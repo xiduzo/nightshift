@@ -2,11 +2,14 @@ import { HARNESS_LABELS } from "@nightshift/agents/harness-facts";
 import { findProgram } from "@nightshift/agents/types";
 import type { Access, ComputerAccess } from "../access";
 import type { DeviceDocument } from "../documents";
-import type { PersonalSecrets, ProjectSecrets } from "../secrets";
+import type {
+	ComputerSecrets,
+	PersonalSecrets,
+	ProjectSecrets,
+} from "../secrets";
 import { type CliToolStore, wireCliTools } from "./cli-tools";
 import {
 	type ConnectionStore,
-	type SecretBackend,
 	type SecretEdits,
 	wireConnections,
 } from "./connections";
@@ -44,7 +47,7 @@ export function wireSettings(deps: {
 	document: DeviceDocument;
 	access: Pick<Access, "openSpace">;
 	env: Readonly<Record<string, string | undefined>>;
-	secrets: SecretBackend;
+	secrets: ComputerSecrets;
 	personal?: () => PersonalSecrets | null;
 	projects?: () => ProjectSecrets | null;
 	programs?: (program: string) => string | null;

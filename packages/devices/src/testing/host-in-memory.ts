@@ -108,7 +108,6 @@ export async function hostInMemory(
 		document: await a.openDocument(),
 		env: { NIGHTSHIFT_HOST: "on" },
 	});
-	await settings.load();
 	const asHost = wireHost({
 		auth: noAuth,
 		db: a.db,

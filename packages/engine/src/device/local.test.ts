@@ -13,13 +13,13 @@ import { FLOW_VERSION, PAGE_READER_ENV } from "@nightshift/flows";
 import { createArtifactStore } from "../artifacts/store";
 import { NotOnThisComputer } from "../contract";
 import { createRunFolders } from "../run-folders/run-folders";
-import type { PersonalSecrets, ProjectSecrets } from "../secrets";
-import type { CliToolStore } from "../settings/cli-tools";
 import type {
-	ConnectionInput,
-	ConnectionStore,
-	SecretBackend,
-} from "../settings/connections";
+	ComputerSecrets,
+	PersonalSecrets,
+	ProjectSecrets,
+} from "../secrets";
+import type { CliToolStore } from "../settings/cli-tools";
+import type { ConnectionInput, ConnectionStore } from "../settings/connections";
 import { createCliToolStore, createConnectionStore } from "../testing";
 import { testKnowledge } from "../testing/knowledge";
 import {
@@ -63,7 +63,7 @@ function device({
 	});
 }
 
-function memorySecrets(): SecretBackend {
+function memorySecrets(): ComputerSecrets {
 	const values = new Map<string, string>();
 	return {
 		get: async (name) => values.get(name) ?? null,
@@ -91,7 +91,6 @@ async function connectionsHere(
 		...(input.personal ? { personal: input.personal } : {}),
 		...(input.projects ? { projects: input.projects } : {}),
 	});
-	await store.load();
 	for (const [name, value] of Object.entries(input.secrets ?? {})) {
 		await store.setSecret(name, value);
 	}
@@ -109,7 +108,6 @@ async function cliToolsHere(
 		document: await sandbox.openDocument(),
 		help,
 	});
-	await store.load();
 	for (const name of names) await store.save({ name });
 	return store;
 }

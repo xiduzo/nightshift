@@ -27,7 +27,6 @@ async function store(
 		document: document ?? (await sandbox.openDocument()),
 		env,
 	});
-	await s.load();
 	return s;
 }
 
@@ -166,4 +165,8 @@ test("run() is the engine's part of the current values", async () => {
 	});
 	await s.save({ budgetUsd: null });
 	expect(s.run().budgetUsd).toBeNull();
+});
+
+test("a settings store has nothing to load", async () => {
+	expect(await store()).not.toHaveProperty("load");
 });

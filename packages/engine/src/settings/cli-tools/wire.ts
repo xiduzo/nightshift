@@ -10,7 +10,6 @@ import { type CliTool, type CliToolInput, programOf } from "./domain/cli-tool";
 import type { CliToolGuide } from "./domain/cli-tool-guides";
 
 export type CliToolStore = {
-	load(): Promise<void>;
 	names(): ReadonlySet<string>;
 	list(): CliTool[];
 	get(name: string): CliTool | null;
@@ -38,7 +37,6 @@ export function wireCliTools(deps: {
 	});
 	const guides = readCliToolGuides({ saved, programs: { help } });
 	return {
-		async load() {},
 		names: () => new Set(saved.read().keys()),
 		list: () =>
 			[...saved.read().values()].sort((a, b) => a.name.localeCompare(b.name)),

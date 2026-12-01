@@ -19,7 +19,6 @@ describe("createCliToolStore", () => {
 			computerAccess: inMemoryComputer(),
 			document,
 		});
-		await store.load();
 		await store.save({ name: "gh", description: "GitHub" });
 		await store.save({ name: "aws" });
 		await store.save({ name: "gh", description: "  " });
@@ -28,7 +27,6 @@ describe("createCliToolStore", () => {
 			computerAccess: inMemoryComputer(),
 			document: await sandbox.openDocument(),
 		});
-		await again.load();
 		expect(again.list().map((t) => [t.name, t.description])).toEqual([
 			["aws", null],
 			["gh", null],
@@ -163,4 +161,12 @@ describe("cliToolsInstruction", () => {
 		]);
 		expect(text).toContain("````text\nExample:\n```\nx run\n```\n````");
 	});
+});
+
+test("a CLI tool store has nothing to load", async () => {
+	const store = createCliToolStore({
+		computerAccess: inMemoryComputer(),
+		document: await sandbox.openDocument(),
+	});
+	expect(store).not.toHaveProperty("load");
 });

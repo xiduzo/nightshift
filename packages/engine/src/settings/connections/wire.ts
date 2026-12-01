@@ -35,10 +35,7 @@ import {
 	withVariables,
 } from "./domain/saved-connection";
 
-export type SecretBackend = ComputerSecrets;
-
 export type ConnectionStore = {
-	load(): Promise<void>;
 	names(): ReadonlySet<string>;
 	list(): Connection[];
 	get(name: string): Connection | null;
@@ -110,7 +107,7 @@ export function wireConnections(options: {
 	access: Pick<Access, "openSpace">;
 	document: DeviceDocument;
 	env: Readonly<Record<string, string | undefined>>;
-	secrets: SecretBackend;
+	secrets: ComputerSecrets;
 	personal?: () => PersonalSecrets | null;
 	host?: () => boolean;
 	projects?: () => ProjectSecrets | null;
@@ -138,7 +135,6 @@ export function wireConnections(options: {
 		return found ? withVariables(found, secrets.secretSource) : null;
 	};
 	return {
-		async load() {},
 		names: () => new Set(saved.read().keys()),
 		list: () =>
 			[...saved.read().values()]

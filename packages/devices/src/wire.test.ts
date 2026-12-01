@@ -77,7 +77,6 @@ async function startB(
 		env: options.host ? { NIGHTSHIFT_HOST: "on" } : {},
 	});
 	const profiles = createProfileStore({ document });
-	await Promise.all([settings.load(), profiles.load()]);
 	const [owner] = await b.db.select().from(user);
 	return startDevices({
 		auth: options.auth ?? noPairing,

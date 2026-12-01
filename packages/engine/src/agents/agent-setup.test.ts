@@ -8,9 +8,8 @@ import {
 	COMPUTER_OWNER,
 	inMemoryComputer,
 } from "../access/computer/adapters/out/in-memory-computer";
-
+import type { ComputerSecrets } from "../secrets";
 import type { ConfigStores } from "../settings";
-import type { SecretBackend } from "../settings/connections";
 import { openConfigStores } from "../testing/config-stores";
 import { createSandbox, type Sandbox, waitFor } from "../testing/test-support";
 import {
@@ -32,12 +31,12 @@ let setup: AgentSetup | null = null;
 beforeEach(async () => {
 	sandbox = await createSandbox();
 	home = await mkdtemp(join(tmpdir(), "nightshift-agent-setup-"));
-	const noSecrets: SecretBackend = {
+	const noSecrets: ComputerSecrets = {
 		get: async () => null,
 		set: async () => {},
 		delete: async () => {},
 	};
-	stores = await openConfigStores({
+	stores = openConfigStores({
 		document: await sandbox.openDocument(),
 		env: {},
 		secrets: noSecrets,

@@ -18,12 +18,10 @@ import {
 	refreshDeviceFacts,
 	setDeviceFacts,
 } from "../documents/device-document";
+import type { ComputerSecrets } from "../secrets";
 import { createSandbox, type Sandbox } from "../testing/test-support";
 import { wireCliTools as createCliToolStore } from "./cli-tools";
-import {
-	wireConnections as createConnectionStore,
-	type SecretBackend,
-} from "./connections";
+import { wireConnections as createConnectionStore } from "./connections";
 import { wireProfiles as createProfileStore } from "./profiles";
 import { wireSettings as createSettingsStore } from "./settings";
 
@@ -35,7 +33,7 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
-const noSecrets: SecretBackend = {
+const noSecrets: ComputerSecrets = {
 	get: async () => null,
 	set: async () => {},
 	delete: async () => {},
