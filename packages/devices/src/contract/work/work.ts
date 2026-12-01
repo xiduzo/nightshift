@@ -65,32 +65,6 @@ export type SecretCall = { kind: "secret"; name: string; move: SecretMove };
 
 export type WorkRequest = WorkFor & { call: WorkCall };
 
-export const WORK_KINDS = [
-	"capabilities",
-	"worktree",
-	"restoreWorktree",
-	"runFolder",
-	"itemBranch",
-	"handOff",
-	"receiveHandOff",
-	"snapshotWorktree",
-	"worktreeChanges",
-	"session",
-	"exec",
-	"callTool",
-	"decide",
-	"request",
-	"readFile",
-] as const satisfies readonly WorkCall["kind"][];
-
-export const workRequestSchema = z.object({
-	spaceId: z.string().min(1),
-	projectId: z.string().min(1),
-	personId: z.string().min(1),
-	runId: z.string().min(1).nullable(),
-	call: z.looseObject({ kind: z.enum(WORK_KINDS) }),
-});
-
 export const secretRequestSchema = z.object({
 	spaceId: z.literal(""),
 	projectId: z.literal(""),
@@ -279,7 +253,7 @@ const webRequestInputSchema = z.object({
 	run: stepRunSchema.optional(),
 });
 
-const workCallSchema = z.discriminatedUnion("kind", [
+const runCallSchema = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("capabilities"), query: capabilityQuerySchema }),
 	z.object({ kind: z.literal("worktree"), run: runRefSchema }),
 	z.object({
@@ -349,8 +323,24 @@ const workCallSchema = z.discriminatedUnion("kind", [
 			maxBytes: z.number().int().positive().max(MAX_REPORT_BYTES),
 		}),
 	}),
+]);
+
+const workCallSchema = z.discriminatedUnion("kind", [
+	...runCallSchema.options,
 	secretRequestSchema.shape.call,
 ]);
+
+type RunWorkRequest = WorkFor & { call: Exclude<WorkCall, SecretCall> };
+
+export const workRequestSchema = exact<RunWorkRequest>()(
+	z.object({
+		spaceId: z.string().min(1),
+		projectId: z.string().min(1),
+		personId: z.string().min(1),
+		runId: z.string().min(1).nullable(),
+		call: runCallSchema,
+	}),
+);
 
 const workRequestViewSchema = exact<WorkRequest>()(
 	z.object({

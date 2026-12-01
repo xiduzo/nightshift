@@ -124,10 +124,7 @@ export function createWorkServer(deps: {
 				out.push({ kind: "error", message: UNREADABLE_REQUEST });
 				return;
 			}
-			for await (const reply of deps.serve(
-				parsed.data as unknown as WorkRequest,
-				controller.signal,
-			)) {
+			for await (const reply of deps.serve(parsed.data, controller.signal)) {
 				out.push(reply);
 			}
 		} catch (error) {

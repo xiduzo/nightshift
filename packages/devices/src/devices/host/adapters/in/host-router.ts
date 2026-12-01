@@ -1,11 +1,6 @@
 import { type DeviceKeyAccess, RoleRefusal } from "@nightshift/auth";
-import type { TranscriptEntry } from "@nightshift/engine";
 import { implement, ORPCError } from "@orpc/server";
-import {
-	hostContract,
-	type PhoneView,
-	type WorkRequest,
-} from "../../../../contract";
+import { hostContract, type PhoneView } from "../../../../contract";
 import type { HostExchange } from "../../../../exchange";
 import type { Devices } from "./page-types";
 import { readable } from "./readable";
@@ -178,7 +173,7 @@ export const hostRouter = os.router({
 		tail: keyed.archive.tail.handler(({ context, input }) =>
 			context.exchange.archiveTail(context.caller, {
 				...input,
-				entries: input.entries as TranscriptEntry[],
+				entries: input.entries,
 			}),
 		),
 	},
@@ -247,7 +242,7 @@ export const hostRouter = os.router({
 				context.caller,
 				{
 					deviceId: input.deviceId,
-					request: input.request as unknown as WorkRequest,
+					request: input.request,
 					...(input.stopId === undefined ? {} : { stopId: input.stopId }),
 				},
 				signal,
