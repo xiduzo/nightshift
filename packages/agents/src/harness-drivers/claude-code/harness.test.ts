@@ -306,6 +306,20 @@ describe("claudeCodeHarness read only", () => {
 		);
 	});
 
+	test("the auto permission mode reaches claude as it is", async () => {
+		const claudeLog = join(dir, "claude.jsonl");
+		const claude = await fakeBin(dir, "claude", "fake-claude", {
+			FAKE_CLAUDE_LOG: claudeLog,
+		});
+		for await (const _ of claudeCodeHarness({ claudeExecutable: claude }).run(
+			input({ permissionMode: "auto" }),
+		)) {
+		}
+		const run = JSON.parse((await readFile(claudeLog, "utf8")).trim());
+		const argv: string[] = run.argv;
+		expect(argv[argv.indexOf("--permission-mode") + 1]).toBe("auto");
+	});
+
 	test("a session that is not read only keeps its own lists", () => {
 		expect(claudeDisallowedTools({}, ["X"])).toEqual(["X"]);
 		expect(claudeDisallowedTools({}, undefined)).toBeUndefined();
