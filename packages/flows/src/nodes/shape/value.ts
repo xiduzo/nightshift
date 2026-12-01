@@ -51,12 +51,16 @@ import {
 	profileRefSchema,
 } from "../profile";
 
-export const valueDeciderNameSchema = z.enum([
+const VALUE_DECIDER_NAMES = [
 	"openrouter",
 	"openai",
 	"ollama",
 	"compatible",
-]);
+] as const;
+
+export const FIRST_VALUE_DECIDER = VALUE_DECIDER_NAMES[0];
+
+export const valueDeciderNameSchema = z.enum(VALUE_DECIDER_NAMES);
 export type ValueDeciderName = z.infer<typeof valueDeciderNameSchema>;
 
 export function canMakeValue(name: DeciderName): name is ValueDeciderName {
