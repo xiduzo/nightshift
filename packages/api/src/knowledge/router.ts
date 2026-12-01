@@ -30,7 +30,7 @@ export const knowledge = {
 	meaning: knowledgeSearch.meaning,
 	read: knowledgeFiles.read,
 	questions: knowledgeQuestions.questions,
-	graph: knowledgeMap.graph,
+	map: knowledgeMap.map,
 	markNotTopic: knowledgeMap.markNotTopic,
 	markQuestion: knowledgeQuestions.markQuestion,
 	evaluate: knowledgeQuestions.evaluate,

@@ -52,7 +52,7 @@ export function createKnowledgeQueries(orpc: ApiQueryUtils) {
 		use: (projectId: string) =>
 			orpc.knowledge.use.queryOptions({ input: { projectId } }),
 		map: (projectId: string) =>
-			orpc.knowledge.graph.queryOptions({ input: { projectId } }),
+			orpc.knowledge.map.queryOptions({ input: { projectId } }),
 		look: (projectId: string, url: string) => ({
 			...orpc.knowledge.look.queryOptions({
 				input: { projectId, urls: [url] },

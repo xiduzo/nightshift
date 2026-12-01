@@ -362,21 +362,21 @@ describe("knowledge.search and knowledge.read", () => {
 	});
 });
 
-describe("knowledge.graph", () => {
+describe("knowledge.map", () => {
 	test("any Member gets the Map of a project of the Space, and only of those", async () => {
 		await putFile("wiki/one.md", "The momentum and more momentum.");
 		await putFile("wiki/two.md", "This is about momentum too.");
-		const graph = await call(
-			appRouter.knowledge.graph,
+		const map = await call(
+			appRouter.knowledge.map,
 			{ projectId },
 			{ context: context("viewer", "viewer") },
 		);
-		expect(graph.nodes.map((node) => node.id)).toEqual(
+		expect(map.nodes.map((node) => node.id)).toEqual(
 			expect.arrayContaining(["file:wiki/one.md", "topic:momentum"]),
 		);
 		await expect(
 			call(
-				appRouter.knowledge.graph,
+				appRouter.knowledge.map,
 				{ projectId: "p9" },
 				{ context: context("member") },
 			),
@@ -403,7 +403,7 @@ describe("knowledge.markNotTopic", () => {
 			),
 		).toEqual(["momentum"]);
 		const map = await call(
-			appRouter.knowledge.graph,
+			appRouter.knowledge.map,
 			{ projectId },
 			{ context: context("viewer", "viewer") },
 		);
