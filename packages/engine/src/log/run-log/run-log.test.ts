@@ -634,3 +634,24 @@ describe("the log's doors to a run's row and files", () => {
 		expect(await log.walkedHere({ walkerId: "studio" })).toBe(false);
 	});
 });
+
+describe("a landed listener that throws", () => {
+	test("leaves a trace in the log, and the next listener still hears the event", async () => {
+		const warned: { line: string; error: unknown }[] = [];
+		const log = createRunLog(sandbox.db, {
+			walkerId: sandbox.deviceId,
+			dataDir: sandbox.dataDir,
+			warn: (line, error) => warned.push({ line, error }),
+		});
+		const broken = new Error("listener broke");
+		const heard: number[] = [];
+		log.onLanded(() => {
+			throw broken;
+		});
+		log.onLanded((events) => heard.push(events.length));
+		await log.append(started("r1"));
+		expect(heard).toEqual([1]);
+		expect(warned).toHaveLength(1);
+		expect(warned[0]?.error).toBe(broken);
+	});
+});

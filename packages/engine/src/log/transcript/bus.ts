@@ -7,7 +7,14 @@ export type BusItem =
 
 type Listener = (item: BusItem) => void;
 
-export function createRunBus() {
+type RunBusOptions = {
+	warn?: (line: string, error: unknown) => void;
+};
+
+export function createRunBus(options: RunBusOptions = {}) {
+	const warn =
+		options.warn ??
+		((line: string, error: unknown) => console.error(line, error));
 	const listeners = new Map<string, Set<Listener>>();
 
 	return {
@@ -31,7 +38,9 @@ export function createRunBus() {
 			for (const listener of [...set]) {
 				try {
 					listener(item);
-				} catch {}
+				} catch (error) {
+					warn(`[engine] a listener of run ${runId} failed`, error);
+				}
 			}
 		},
 	};

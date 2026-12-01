@@ -42,6 +42,7 @@ export type RunLogOptions = {
 	maxIdleEvents?: number;
 	walkerId: string | (() => Promise<string>);
 	dataDir: string;
+	warn?: (line: string, error: unknown) => void;
 };
 
 const DEFAULT_MAX_IDLE_EVENTS = 20_000;
@@ -77,12 +78,17 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 	const states = new Map<string, RunState>();
 	const versions = new Map<string, number>();
 	const landedListeners = new Set<LandedListener>();
+	const warn =
+		options.warn ??
+		((line: string, error: unknown) => console.error(line, error));
 	function landed(events: readonly LandedEvent[]): void {
 		if (events.length === 0) return;
 		for (const listener of [...landedListeners]) {
 			try {
 				listener(events);
-			} catch {}
+			} catch (error) {
+				warn("[engine] a listener of landed events failed", error);
+			}
 		}
 	}
 	const ownWalker = options.walkerId;
