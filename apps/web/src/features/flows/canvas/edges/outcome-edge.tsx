@@ -36,6 +36,7 @@ import {
 	segmentIndex,
 	segmentText,
 } from "./edge-groups";
+import { EDGE_LABEL } from "./edge-label-size";
 import {
 	type EdgeRoute,
 	fitRoute,
@@ -384,7 +385,7 @@ const OutcomeEdge = memo(function OutcomeEdge({
 						onPointerEnter={hover.enter}
 						onPointerLeave={hover.leave}
 						className={cn(
-							"nodrag nopan pointer-events-auto absolute h-5 bg-card font-mono text-[11px] shadow-xs disabled:cursor-default",
+							"nodrag nopan pointer-events-auto absolute bg-card font-mono shadow-xs disabled:cursor-default",
 							open && "z-[1001]",
 							stacked && "h-auto flex-col items-start gap-0.5 rounded-md py-1",
 							!merged && outcomeStyle(only.outcome, only.color).text,
@@ -396,6 +397,10 @@ const OutcomeEdge = memo(function OutcomeEdge({
 							!merged && selectEdge && "cursor-pointer hover:bg-muted",
 						)}
 						style={{
+							fontSize: EDGE_LABEL.fontSize,
+							paddingInline: EDGE_LABEL.paddingX,
+							borderWidth: EDGE_LABEL.border,
+							...(stacked ? {} : { height: EDGE_LABEL.height }),
 							transform: `translate(-50%, -50%) translate(${paths.label.x}px, ${paths.label.y}px)`,
 							borderColor: hasError
 								? undefined

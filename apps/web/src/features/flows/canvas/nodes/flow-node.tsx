@@ -36,6 +36,7 @@ import {
 import type { SampleLine } from "../viewer";
 import { CalledFlowName } from "./called-flow-name";
 import { EndRow, SubflowDevice } from "./card-rows";
+import { INPUT_HANDLE_Y, NODE_CARD_SIZE } from "./card-size";
 import { IssueBadge } from "./issue-badge";
 import {
 	CALL_EACH_ICON,
@@ -78,7 +79,6 @@ const DIFF_WORD: Record<DiffMark, string> = {
 
 export type FlowCanvasNode = Node<FlowNodeData, FlowNodeType>;
 
-const INPUT_Y = 26;
 const CARD_OVERVIEW_TEXT_MAX = 24;
 
 const FlowNodeCard = memo(function FlowNodeCard({
@@ -134,12 +134,13 @@ const FlowNodeCard = memo(function FlowNodeCard({
 	return (
 		<div
 			className={cn(
-				"relative w-56 rounded-xl border bg-card text-xs text-card-foreground shadow-xs transition-[box-shadow,opacity,border-color] motion-reduce:transition-none",
+				"relative rounded-xl border bg-card text-xs text-card-foreground shadow-xs transition-[box-shadow,opacity,border-color] motion-reduce:transition-none",
 				selected && "border-ring ring-3 ring-ring/30",
 				(run === null || change === "removed") && "border-dashed shadow-none",
 				change === "added" &&
 					"border-status-finished ring-3 ring-status-finished/25",
 			)}
+			style={{ width: NODE_CARD_SIZE.width }}
 		>
 			{change === "changed" ? (
 				<span
@@ -156,7 +157,7 @@ const FlowNodeCard = memo(function FlowNodeCard({
 				position={Position.Left}
 				isConnectable={isConnectable}
 				className="size-2.5! min-h-0! min-w-0! border-2! border-card! bg-muted-foreground!"
-				style={{ top: INPUT_Y }}
+				style={{ top: INPUT_HANDLE_Y }}
 			/>
 			<div
 				className={cn(

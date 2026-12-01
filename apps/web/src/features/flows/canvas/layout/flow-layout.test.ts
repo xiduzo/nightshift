@@ -9,7 +9,9 @@ import {
 import { commandNode } from "@nightshift/flows/testing";
 import type { ElkNode } from "elkjs/lib/elk-api.js";
 
+import { edgeLabelSize } from "../edges";
 import { groupEdges } from "../edges/edge-groups";
+import { INPUT_HANDLE_Y, NODE_CARD_SIZE } from "../nodes";
 import { type ElkLayout, elkGraph, SECTION_PADDING } from "./elk-graph";
 import featureFactory from "./fixtures/feature-factory.json";
 import { type LaidFlow, layoutFlow } from "./flow-layout";
@@ -315,6 +317,16 @@ describe("layoutFlow", () => {
 		expect(laid.nodes.map(({ position: _, ...node }) => node)).toEqual(
 			flow.nodes.map(({ position: _, ...node }) => node),
 		);
+	});
+
+	test("a card not measured yet has the size and the input handle the card draws", () => {
+		const graph = flowGraph(flowOf(["a", "b"], [edge("a", "failure", "b", 2)]));
+		const [first] = graph.nodes;
+		expect(first).toMatchObject(NODE_CARD_SIZE);
+		expect(first?.ports[0]).toMatchObject({ x: 0, y: INPUT_HANDLE_Y });
+		const text = graph.edges[0]?.label?.text ?? "";
+		expect(text).toContain("failure");
+		expect(graph.edges[0]?.label).toEqual({ text, ...edgeLabelSize(text) });
 	});
 
 	test("gives no route to an edge whose route misses its handles", async () => {
