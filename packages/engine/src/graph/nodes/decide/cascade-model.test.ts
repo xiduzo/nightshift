@@ -368,9 +368,7 @@ describe("a Value climbs its cascade", () => {
 				question: expect.stringContaining(
 					"Plan it.\n\nThe models did not make a value that holds:\n- local ended fail",
 				),
-				choices: [
-					{ name: "answer", description: "Fill in the form to answer." },
-				],
+				choices: [{ name: "answer" }],
 				deadline: expect.objectContaining({ choose: "answer" }),
 			},
 		]);
