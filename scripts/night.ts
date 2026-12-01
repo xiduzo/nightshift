@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { now } from "@nightshift/time";
+
+import { healthCheck } from "./night-health";
 
 const root = join(import.meta.dir, "..");
 const { PORT, WEB_PORT } = process.env;
@@ -65,7 +68,12 @@ watch("web", web);
 const CHECK_EVERY_MS = 15_000;
 const START_GRACE_MS = 60_000;
 const KILL_AFTER_MS = 5_000;
-const healthUrl = `${env.NIGHTSHIFT_TLS_CERT ? "https" : "http"}://127.0.0.1:${port}/health`;
+const health = healthCheck(
+	port,
+	env.NIGHTSHIFT_TLS_CERT
+		? readFileSync(env.NIGHTSHIFT_TLS_CERT, "utf8")
+		: null,
+);
 let startedAt = now();
 let failures = 0;
 let restarting = false;
@@ -73,9 +81,9 @@ let stopping = false;
 
 async function healthy(): Promise<boolean> {
 	try {
-		const response = await fetch(healthUrl, {
+		const response = await fetch(health.url, {
 			signal: AbortSignal.timeout(5_000),
-			tls: { rejectUnauthorized: false },
+			...(health.tls ? { tls: health.tls } : {}),
 		});
 		return response.ok;
 	} catch {
