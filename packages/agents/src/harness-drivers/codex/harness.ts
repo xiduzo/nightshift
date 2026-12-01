@@ -205,7 +205,7 @@ export const CODEX_PROFILE: HarnessProfile = {
 export const CODEX_SPEC: HarnessSpec = {
 	profile: CODEX_PROFILE,
 	report: "tool",
-	reasoningFor: (model) => KNOWN_MODELS.has(model),
+	reasoning: (model, effort) => (KNOWN_MODELS.has(model) ? effort : undefined),
 	resumeIsSilent: true,
 };
 
