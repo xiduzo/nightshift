@@ -1,5 +1,6 @@
 import { endedEarly } from "@nightshift/engine/run-status";
 
+import { hasFolder } from "../../projects";
 import type { RunStatus } from "../types";
 
 export type AskWhy =
@@ -25,7 +26,7 @@ export function askWhy({
 			kind: "disabled",
 			reason: "Only the owner of this computer can ask an agent here.",
 		};
-	if (project.repoPath === null && project.folder)
+	if (project.repoPath === null && hasFolder(project))
 		return {
 			kind: "disabled",
 			reason:
