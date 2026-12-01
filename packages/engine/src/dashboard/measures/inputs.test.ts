@@ -17,8 +17,8 @@ import type {
 } from "../../read/ladder";
 import { NEEDED_YOU_REASONS as READ_REASONS } from "../../read/needed-you";
 import type { RunDetail, RunSummary } from "../../read/views";
-import { NIGHT_RANGES as READ_NIGHT_RANGES } from "../../read/views";
-import { NIGHT_RANGES } from "./domain/measure-types";
+import { DAY_RANGES as READ_DAY_RANGES } from "../../read/views";
+import { DAY_RANGES } from "./domain/measure-types";
 import {
 	type Ladder,
 	NEEDED_YOU_REASONS,
@@ -38,7 +38,7 @@ const same = <T extends true>(_proof?: T) => true;
 
 describe("the shapes the dashboard reads", () => {
 	test("hold the same values as their writers", () => {
-		expect(NIGHT_RANGES).toEqual(READ_NIGHT_RANGES);
+		expect(DAY_RANGES).toEqual(READ_DAY_RANGES);
 		expect(NEEDED_YOU_REASONS).toEqual(READ_REASONS);
 		expect(HELP_AGENTS).toEqual(ASSISTANT_HELP_AGENTS);
 	});

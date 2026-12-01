@@ -7,7 +7,7 @@ import {
 import { z } from "zod";
 
 import { exact } from "../output";
-import { nightRangeSchema, spreadSchema } from "./measure-schemas";
+import { dayRangeSchema, spreadSchema } from "./measure-schemas";
 
 const spendStepRefSchema = z.object({
 	nodeId: z.string(),
@@ -19,7 +19,7 @@ export const spaceSpendSchema = exact<SpaceSpend>()(
 		at: z.number(),
 		ranges: z.array(
 			z.object({
-				nights: nightRangeSchema,
+				range: dayRangeSchema,
 				total: z.number(),
 				before: z.number(),
 				runs: z.number(),

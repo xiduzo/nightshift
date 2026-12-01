@@ -33,7 +33,7 @@ export function SpendTiles({ days }: { days: SpendDays }) {
 			<Card size="sm">
 				<CardHeader>
 					<CardDescription className="flex items-baseline gap-2">
-						<span className="flex-1">Spent in the last {days.nights} days</span>
+						<span className="flex-1">Spent in the last {days.range} days</span>
 						<span className="text-xs tabular-nums">
 							{days.runs} {days.runs === 1 ? "run" : "runs"}
 						</span>
@@ -111,8 +111,8 @@ function factor(flow: SpendDays["flows"][number]): number {
 function againstBefore(days: SpendDays): string | null {
 	if (days.before <= 0) return null;
 	const change = days.total - days.before;
-	if (Math.abs(change) < 0.005) return `as in the ${days.nights} days before`;
-	return `${change > 0 ? "+" : "−"}${formatCost(Math.abs(change))} against the ${days.nights} days before`;
+	if (Math.abs(change) < 0.005) return `as in the ${days.range} days before`;
+	return `${change > 0 ? "+" : "−"}${formatCost(Math.abs(change))} against the ${days.range} days before`;
 }
 
 function Tile({

@@ -1,6 +1,6 @@
 import { isTestRun } from "../../../run-status";
 import { lastDays } from "./clock";
-import type { NightRange, TopRows } from "./measure-types";
+import type { DayRange, TopRows } from "./measure-types";
 import type { RunIn } from "./runs";
 import { toLatestReport, topRows } from "./stats";
 import type { FlowReport } from "./summary-types";
@@ -18,7 +18,7 @@ export function notTests<Run extends RunIn>(
 }
 
 export function reportsOf(
-	range: NightRange,
+	range: DayRange,
 	runs: readonly PlacedRun[],
 	now: number,
 	timeZone: string,

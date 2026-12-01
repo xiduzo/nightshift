@@ -93,10 +93,10 @@ function save(
 const summarize = (
 	runs: RunSummary[],
 	revisions: FlowRevisionItem[] = [],
-	nights: 7 | 30 | 90 = 7,
+	range: 7 | 30 | 90 = 7,
 ) =>
 	summarizeChanges(ownEndedRuns("night", runs), revisions, {
-		nights,
+		range,
 		now: NOW,
 		timeZone: "UTC",
 		moves: [],

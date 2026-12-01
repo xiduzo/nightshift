@@ -14,7 +14,7 @@ const request = {
 	spaceId: "s1",
 	projectId: "p1",
 	name: "night",
-	nights: 7 as const,
+	range: 7 as const,
 	now: NOW,
 	timeZone: "UTC",
 	notes: [],

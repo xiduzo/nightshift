@@ -4,7 +4,7 @@ import { z } from "zod";
 import { output } from "../output";
 import { protectedProcedure } from "../procedures";
 import { flowChangesSchema } from "./changes-schemas";
-import { nightRangeSchema, timeZoneSchema } from "./measure-schemas";
+import { dayRangeSchema, timeZoneSchema } from "./measure-schemas";
 import { spaceSpendSchema } from "./spend-schemas";
 import { dashboardSummarySchema } from "./summary-schemas";
 
@@ -57,7 +57,7 @@ export const dashboard = {
 			z.object({
 				projectId: z.string(),
 				flowName: z.string().min(1),
-				nights: nightRangeSchema,
+				range: dayRangeSchema,
 				timeZone: timeZoneSchema,
 			}),
 		)
@@ -70,7 +70,7 @@ export const dashboard = {
 				spaceId: context.spaceId,
 				projectId,
 				name: input.flowName,
-				nights: input.nights,
+				range: input.range,
 				now: now(),
 				timeZone: input.timeZone,
 				notes: here

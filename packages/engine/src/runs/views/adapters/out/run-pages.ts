@@ -12,6 +12,7 @@ import {
 import {
 	type AnsweredGate,
 	costFields,
+	DAY_RANGES,
 	deriveCalledTraversals,
 	deriveLeases,
 	deriveServices,
@@ -19,7 +20,6 @@ import {
 	deriveTraversals,
 	inboxOrder,
 	lastHarnessSession,
-	NIGHT_RANGES,
 	type OpenGate,
 	type PendingCommand,
 	type ProjectRuns,
@@ -273,7 +273,7 @@ export function countProjectRuns(
 	facts: ReadonlyMap<string, RunFacts>,
 	read: ProjectRunsRead,
 ): Map<string, ProjectRuns> {
-	const ranges = NIGHT_RANGES.map((days) => ({
+	const ranges = DAY_RANGES.map((days) => ({
 		days,
 		first: lastDays(days, read.now, read.timeZone)[0] ?? read.now,
 	}));
@@ -290,8 +290,8 @@ export function countProjectRuns(
 					createdAt: instant(row.createdAt),
 				},
 				nextWakeAt: null,
-				nights: ranges.map(({ days }) => ({
-					nights: days,
+				ranges: ranges.map(({ days }) => ({
+					range: days,
 					total: 0,
 					statuses: {},
 				})),
@@ -309,7 +309,7 @@ export function countProjectRuns(
 			counted.tests = tests;
 		} else {
 			ranges.forEach(({ first }, index) => {
-				const range = counted.nights?.[index];
+				const range = counted.ranges?.[index];
 				if (!range || createdAt < first) return;
 				range.total += 1;
 				range.statuses[fact.status] = (range.statuses[fact.status] ?? 0) + 1;

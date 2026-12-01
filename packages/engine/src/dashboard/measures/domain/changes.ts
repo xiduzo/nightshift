@@ -11,7 +11,7 @@ import type {
 	FlowNote,
 } from "./changes-types";
 import { lastDays } from "./clock";
-import type { NightRange } from "./measure-types";
+import type { DayRange } from "./measure-types";
 import type { RevisionIn, RunIn } from "./runs";
 import { hasEnded } from "./stats";
 
@@ -225,7 +225,7 @@ export function summarizeChanges(
 	runs: readonly RunIn[],
 	revisions: readonly RevisionIn[],
 	options: {
-		nights: NightRange;
+		range: DayRange;
 		now: number;
 		timeZone: string;
 		moves: FlowMove[];
@@ -233,10 +233,10 @@ export function summarizeChanges(
 		notes: readonly FlowNote[];
 	},
 ): FlowChanges {
-	const { nights, now } = options;
-	const days = lastDays(nights * 2, now, options.timeZone);
+	const { range, now } = options;
+	const days = lastDays(range * 2, now, options.timeZone);
 	const from = days[0] ?? now;
-	const split = days[nights] ?? now;
+	const split = days[range] ?? now;
 	const inDays = runs.filter((run) => run.createdAt >= split);
 	const daysBefore = runs.filter(
 		(run) => run.createdAt >= from && run.createdAt < split,
@@ -261,7 +261,7 @@ export function summarizeChanges(
 	}
 
 	return {
-		nights,
+		range,
 		window: { from, split, to: now },
 		runs: runs.filter((run) => run.createdAt >= from).map(changeRun),
 		changes: changes.filter((change) => change.at >= from),

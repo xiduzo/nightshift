@@ -395,9 +395,9 @@ describe("RunViews over the database and the run log", () => {
 			last: { id: "r2", title: "Second" },
 			nextWakeAt: null,
 		});
-		expect(counts.get("p")?.nights).toEqual(
-			([7, 30, 90] as const).map((nights) => ({
-				nights,
+		expect(counts.get("p")?.ranges).toEqual(
+			([7, 30, 90] as const).map((range) => ({
+				range,
 				total: 2,
 				statuses: { running: 1, finished: 1 },
 			})),
@@ -434,9 +434,9 @@ describe("RunViews over the database and the run log", () => {
 			tests: { failed: 1 },
 			last: { id: "r2" },
 		});
-		expect(counted?.nights).toEqual(
-			([7, 30, 90] as const).map((nights) => ({
-				nights,
+		expect(counted?.ranges).toEqual(
+			([7, 30, 90] as const).map((range) => ({
+				range,
 				total: 1,
 				statuses: { running: 1 },
 			})),
@@ -449,7 +449,7 @@ describe("RunViews over the database and the run log", () => {
 		const week = async (timeZone: string) =>
 			(await views.projectRuns(under.spaceId, { now: at, timeZone }))
 				.get("p")
-				?.nights?.map(({ nights, total }) => [nights, total]);
+				?.ranges?.map(({ range, total }) => [range, total]);
 		expect(await week("UTC")).toEqual([
 			[7, 0],
 			[30, 1],

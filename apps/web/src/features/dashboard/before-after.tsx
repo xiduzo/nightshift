@@ -207,7 +207,7 @@ export function BeforeAfter({
 	changes: FlowChanges;
 	now: number;
 }) {
-	const { lastChange, days, nights } = changes;
+	const { lastChange, days, range } = changes;
 	return (
 		<ComparisonTable
 			pairs={[
@@ -229,12 +229,12 @@ export function BeforeAfter({
 					key: "days",
 					heading: (
 						<>
-							The last {nights} days
+							The last {range} days
 							<Verdict comparison={days} />
 						</>
 					),
-					before: `${nights} days before`,
-					after: `Last ${nights} days`,
+					before: `${range} days before`,
+					after: `Last ${range} days`,
 					comparison: days,
 				},
 			]}

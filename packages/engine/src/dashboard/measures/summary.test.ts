@@ -66,7 +66,7 @@ function summarize(runs: RunSummary[], scope: DashboardScope = project()) {
 }
 
 function daysOf(summary: ReturnType<typeof summarize>, days: 7 | 30 | 90) {
-	const range = summary.nights.find((r) => r.nights === days);
+	const range = summary.ranges.find((r) => r.range === days);
 	if (!range) throw new Error(`no range of ${days} days`);
 	return range;
 }
@@ -218,7 +218,7 @@ describe("what a Flow health row counts", () => {
 			project(["night"]),
 		);
 		expect(
-			summary.nights.map((range) => [range.nights, range.flows?.rows[0]?.runs]),
+			summary.ranges.map((range) => [range.range, range.flows?.rows[0]?.runs]),
 		).toEqual([
 			[7, 1],
 			[30, 2],

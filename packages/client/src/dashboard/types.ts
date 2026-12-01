@@ -1,9 +1,11 @@
 import type { ApiInputs, ApiOutputs } from "../api";
 
 export type DashboardSummary = ApiOutputs["dashboard"]["summary"];
-export type NightsRange = DashboardSummary["nights"][number];
-export type NightRange = NightsRange["nights"];
-export type FlowReport = NonNullable<NightsRange["reports"]>["rows"][number];
+export type DayRangeSummary = DashboardSummary["ranges"][number];
+export type DayRange = DayRangeSummary["range"];
+export type FlowReport = NonNullable<
+	DayRangeSummary["reports"]
+>["rows"][number];
 export type FlowHealthRow = NonNullable<
 	DashboardSummary["flowHealth"]
 >["rows"][number];

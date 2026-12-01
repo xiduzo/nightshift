@@ -34,7 +34,7 @@ const NO_RUNS: ProjectRuns = {
 	statuses: {},
 	last: null,
 	nextWakeAt: null,
-	nights: [],
+	ranges: [],
 };
 
 const projectRoleProcedure = protectedProcedure.use(async ({ next }) => {

@@ -19,16 +19,14 @@ export function HelpCost({ days }: { days: SpendDays }) {
 		>
 			{help.answers === 0 ? (
 				<p className="rounded-md border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-					No help in the last {days.nights} days. Ask an agent to build a flow,
+					No help in the last {days.range} days. Ask an agent to build a flow,
 					explain a run or fill a field, and its cost shows here.
 				</p>
 			) : (
 				<Card size="sm">
 					<CardHeader>
 						<CardDescription className="flex items-baseline gap-2">
-							<span className="flex-1">
-								Help in the last {days.nights} days
-							</span>
+							<span className="flex-1">Help in the last {days.range} days</span>
 							<span className="text-xs tabular-nums">
 								{answers(help.answers)}
 							</span>

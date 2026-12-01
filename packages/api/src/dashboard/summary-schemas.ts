@@ -8,10 +8,10 @@ import {
 	latestReportSchema,
 	spaceWatchSchema,
 } from "./flow-health-schemas";
-import { nightRangeSchema, topRows } from "./measure-schemas";
+import { dayRangeSchema, topRows } from "./measure-schemas";
 
-const nightsRangeSchema = z.object({
-	nights: nightRangeSchema,
+const dayRangeSummarySchema = z.object({
+	range: dayRangeSchema,
 	reports: topRows(
 		latestReportSchema.extend({
 			key: z.string(),
@@ -24,7 +24,7 @@ const nightsRangeSchema = z.object({
 
 export const dashboardSummarySchema = exact<DashboardSummary>()(
 	z.object({
-		nights: z.array(nightsRangeSchema),
+		ranges: z.array(dayRangeSummarySchema),
 		lastNight: z
 			.object({
 				latest: z.array(runSummarySchema.extend({ group: z.string() })),

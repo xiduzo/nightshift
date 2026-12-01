@@ -89,7 +89,7 @@ const withSteps = (
 
 function spend(runs: RunSummary[], days: 7 | 30 | 90 = 7) {
 	const range = summarizeSpend(runs, { now: NOW, timeZone: "UTC" }).ranges.find(
-		(r) => r.nights === days,
+		(r) => r.range === days,
 	);
 	if (!range) throw new Error(`no range of ${days} days`);
 	return range;
@@ -264,8 +264,8 @@ const answer = (
 describe("what help cost", () => {
 	const summarize = (help: AnswerCost[], runs: RunSummary[] = []) =>
 		summarizeSpend(runs, { now: NOW, timeZone: "UTC", help });
-	const days = (spend: ReturnType<typeof summarize>, nights: number) =>
-		spend.ranges.find((range) => range.nights === nights)?.help;
+	const days = (spend: ReturnType<typeof summarize>, days: number) =>
+		spend.ranges.find((range) => range.range === days)?.help;
 
 	test("without answers, help cost nothing", () => {
 		const spend = summarizeSpend([cost(1)], { now: NOW, timeZone: "UTC" });
@@ -319,7 +319,7 @@ describe("what help cost", () => {
 
 	test("help is not in the spend of the runs", () => {
 		const spend = summarize([answer("builder", 5)], [cost(2)]);
-		const week = spend.ranges.find((range) => range.nights === 7);
+		const week = spend.ranges.find((range) => range.range === 7);
 		expect(week?.total).toBe(2);
 		expect(week?.help.total).toBe(5);
 	});

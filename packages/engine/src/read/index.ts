@@ -57,7 +57,7 @@ export type {
 	StepDetail,
 	StepTranscript,
 } from "./views";
-export { NIGHT_RANGES } from "./views";
+export { DAY_RANGES } from "./views";
 export {
 	ANSWER_DROPPED,
 	OUTRUN_ERROR,

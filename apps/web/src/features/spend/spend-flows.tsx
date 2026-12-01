@@ -125,7 +125,7 @@ export function SpendFlows({
 					<span />
 					<span className="flex flex-col gap-0.5">
 						<span className="font-semibold">
-							Total in the last {days.nights} days
+							Total in the last {days.range} days
 						</span>
 						<span className="text-xs text-muted-foreground tabular-nums">
 							{days.runs} {days.runs === 1 ? "run" : "runs"}

@@ -12,7 +12,7 @@ import {
 	ProjectPage,
 } from "@/features/projects";
 import { QuickRunDialog } from "@/features/runs";
-import type { NightRange, NightsRange } from "@/shared/api";
+import type { DayRange, DayRangeSummary } from "@/shared/api";
 import { PageHeading } from "@/shared/page";
 import { Against, FlowRows } from "./flow-rows";
 import { dashboardQueries } from "./queries";
@@ -24,8 +24,8 @@ export function ProjectDashboardPage({
 	onRangeChange,
 }: {
 	projectId: string;
-	range: NightRange;
-	onRangeChange: (range: NightRange) => void;
+	range: DayRange;
+	onRangeChange: (range: DayRange) => void;
 }) {
 	const summary = useQuery(dashboardQueries.summary({ projectId }));
 	const [quickRun, setQuickRun] = useState(false);
@@ -82,8 +82,8 @@ function NeededYou({
 	days,
 	range,
 }: {
-	days: NightsRange | undefined;
-	range: NightRange;
+	days: DayRangeSummary | undefined;
+	range: DayRange;
 }) {
 	if (!days) return <Skeleton className="h-7 w-80" />;
 	const watches = (days.flows?.rows ?? []).map((row) => row.watch.attention);

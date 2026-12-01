@@ -33,7 +33,7 @@ describe("the dashboard query", () => {
 				input: {
 					projectId: "p1",
 					flowName: "night",
-					nights: 7,
+					range: 7,
 					timeZone: readerTimeZone(),
 				},
 			}),

@@ -1,4 +1,4 @@
-import type { NightRange } from "./measure-types";
+import type { DayRange } from "./measure-types";
 
 export type FlowChange = {
 	firstAt: number;
@@ -130,7 +130,7 @@ export type FlowMove = { runId: string } & (
 );
 
 export type FlowChanges = {
-	nights: NightRange;
+	range: DayRange;
 	window: { from: number; split: number; to: number };
 	runs: ChangeRun[];
 	changes: FlowChange[];

@@ -9,7 +9,7 @@ import {
 import { z } from "zod";
 
 import { exact } from "../output";
-import { nightRangeSchema } from "./measure-schemas";
+import { dayRangeSchema } from "./measure-schemas";
 
 const flowChangeSchema = z.object({
 	firstAt: z.number(),
@@ -166,7 +166,7 @@ const flowMoveSchema = z.discriminatedUnion("kind", [
 
 export const flowChangesSchema = exact<FlowChanges>()(
 	z.object({
-		nights: nightRangeSchema,
+		range: dayRangeSchema,
 		window: z.object({ from: z.number(), split: z.number(), to: z.number() }),
 		runs: z.array(
 			z.object({

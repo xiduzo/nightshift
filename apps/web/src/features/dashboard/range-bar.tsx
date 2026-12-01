@@ -2,16 +2,16 @@ import {
 	ToggleGroup,
 	ToggleGroupItem,
 } from "@nightshift/ui/components/toggle-group";
-import type { NightRange } from "@/shared/api";
+import type { DayRange } from "@/shared/api";
 
-export const PAGE_RANGES = [7, 30, 90] as const satisfies NightRange[];
+export const PAGE_RANGES = [7, 30, 90] as const satisfies DayRange[];
 
 export function RangeBar({
 	value,
 	onValueChange,
 }: {
-	value: NightRange;
-	onValueChange: (range: NightRange) => void;
+	value: DayRange;
+	onValueChange: (range: DayRange) => void;
 }) {
 	return (
 		<ToggleGroup

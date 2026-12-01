@@ -6,7 +6,7 @@ import {
 	type LastFlowRun,
 	type LatestReport,
 } from "./flow-health-types";
-import type { NightRange, Spread, TopRows } from "./measure-types";
+import type { DayRange, Spread, TopRows } from "./measure-types";
 import type { RunIn } from "./runs";
 import { steadinessOf } from "./spend";
 import {
@@ -18,7 +18,7 @@ import {
 } from "./stats";
 import { flowWatch, watchRunsOf } from "./watch";
 
-export const FLOW_HEALTH_DAYS: NightRange = 30;
+export const FLOW_HEALTH_DAYS: DayRange = 30;
 
 type PlacedFlowRun = LastFlowRun & {
 	costUsd: number;
@@ -106,7 +106,7 @@ export function flowHealthRows(
 	runs: readonly RunIn[],
 	now: number,
 	timeZone: string,
-	days: NightRange = FLOW_HEALTH_DAYS,
+	days: DayRange = FLOW_HEALTH_DAYS,
 ): TopRows<FlowHealthRow> {
 	const first = lastDays(days, now, timeZone)[0] ?? 0;
 	const rows = flows.map((name): FlowHealthRow => {
