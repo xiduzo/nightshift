@@ -28,6 +28,7 @@ export type FeedPorts = {
 	idleMs?: number;
 	retryMs?: number;
 	graceMs?: number;
+	warn?: (line: string, error: unknown) => void;
 };
 
 export type FollowPumps = {
@@ -85,12 +86,20 @@ export function createTranscriptFeeds(ports: FeedPorts): TranscriptFeeds {
 	const graceMs = ports.graceMs ?? DEFAULT_GRACE_MS;
 	const tails = new Map<string, Tail>();
 	const listeners = new Map<string, Set<() => void>>();
+	const warn =
+		ports.warn ??
+		((line: string, error: unknown) => console.error(line, error));
 
 	function changed(walkerId: string) {
 		for (const listener of [...(listeners.get(walkerId) ?? [])]) {
 			try {
 				listener();
-			} catch {}
+			} catch (error) {
+				warn(
+					`[devices] a listener of the steps ${walkerId} sends failed`,
+					error,
+				);
+			}
 		}
 	}
 

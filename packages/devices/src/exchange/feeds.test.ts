@@ -494,3 +494,33 @@ describe("a viewer's transcript of a step (entries)", () => {
 		expect(r.state.got).toEqual([]);
 	});
 });
+
+describe("a listener of the wanted steps that throws", () => {
+	test("leaves a trace in the log, and the next listener still hears the change", async () => {
+		const warned: { line: string; error: unknown }[] = [];
+		const lone = createTranscriptFeeds({
+			watch: createRunBus().subscribe,
+			selfId: async () => "h",
+			runOwner: owner,
+			hostOf: async () => null,
+			stepEnded: async () => false,
+			ownEntries: async () => [],
+			archived: async () => null,
+			warn: (line, error) => warned.push({ line, error }),
+		});
+		const broken = new Error("listener broke");
+		let heard = 0;
+		const offBroken = lone.onWanted("w", () => {
+			throw broken;
+		});
+		const offHeard = lone.onWanted("w", () => {
+			heard += 1;
+		});
+		const reader = follow(lone);
+		await until(() => heard === 1);
+		offBroken();
+		offHeard();
+		reader.stop();
+		expect(warned.map((w) => w.error)).toEqual([broken]);
+	});
+});
