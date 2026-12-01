@@ -370,7 +370,12 @@ describe("harnessSession", () => {
 				}),
 			);
 		await run(spec());
-		await run(spec({ reasoningFor: (model) => model === "fake-model" }));
+		await run(
+			spec({
+				reasoning: (model, effort) =>
+					model === "fake-model" ? effort : undefined,
+			}),
+		);
 		expect(seen.map(({ options }) => options.reasoning?.level)).toEqual([
 			undefined,
 			"high",

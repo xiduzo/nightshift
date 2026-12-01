@@ -249,7 +249,7 @@ export const OPENCODE_PROFILE: HarnessProfile = {
 export const OPENCODE_SPEC: HarnessSpec = {
 	profile: OPENCODE_PROFILE,
 	report: "tool",
-	reasoningFor: () => true,
+	reasoning: (_model, effort) => effort,
 };
 
 async function opencodeAdapter(

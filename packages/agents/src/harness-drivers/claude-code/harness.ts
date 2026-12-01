@@ -155,7 +155,7 @@ export function claudeAllowedTools(
 export const CLAUDE_CODE_SPEC: HarnessSpec = {
 	profile: CLAUDE_CODE_PROFILE,
 	report: "by-mode",
-	reasoningFor: () => true,
+	reasoning: (_model, effort) => effort,
 	scrubEnv: ["ANTHROPIC_API_KEY"],
 	shellEnvFile: "CLAUDE_ENV_FILE",
 };

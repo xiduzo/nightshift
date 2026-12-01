@@ -3,7 +3,7 @@ import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { Refusal } from "@nightshift/refusal";
-import { type AnyTextAdapter, chat } from "@tanstack/ai";
+import { type AnyTextAdapter, chat, type ReasoningOption } from "@tanstack/ai";
 import {
 	defineSandbox,
 	defineWorkspace,
@@ -17,6 +17,7 @@ import { localProcessSandbox } from "@tanstack/ai-sandbox-local-process";
 import {
 	type AgentEvent,
 	type AgentSessionInput,
+	type Effort,
 	type McpServerConfig,
 	shellQuoteAlways,
 } from "../port";
@@ -35,7 +36,7 @@ export type SessionTool = NonNullable<
 export type HarnessSpec = {
 	profile: HarnessProfile;
 	report: "by-mode" | "tool" | "text";
-	reasoningFor?: (model: string) => boolean;
+	reasoning?: (model: string, effort: Effort) => ReasoningOption | undefined;
 	mcpAsSkills?: boolean;
 	resumeIsSilent?: boolean;
 	scrubEnv?: string[];
@@ -266,6 +267,9 @@ export function harnessSession(options: {
 			);
 			cleanupEnv = environment.cleanup;
 
+			const reasoning = input.effort
+				? spec.reasoning?.(input.model, input.effort)
+				: undefined;
 			const id = `nightshift-${randomUUID()}`;
 			const provider = localProcessSandbox({
 				dir: input.cwd,
@@ -301,9 +305,7 @@ export function harnessSession(options: {
 				...(input.resumeSessionId
 					? { modelOptions: { sessionId: input.resumeSessionId } }
 					: {}),
-				...(input.effort && spec.reasoningFor?.(input.model)
-					? { reasoning: { level: input.effort } as never }
-					: {}),
+				...(reasoning ? { reasoning } : {}),
 				middleware: [withSandbox(sandbox), withSharedToolBridge],
 				abortController,
 				debug: providerTap(translator),
