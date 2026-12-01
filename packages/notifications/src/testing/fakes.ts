@@ -4,10 +4,11 @@ import type {
 	SevereTurn,
 } from "@nightshift/engine";
 import type { VapidKeys, WebPushSender } from "../channels";
-import type { WebPushPayload, WebPushRequest } from "../channels/web-push";
 import type { RunEventSource } from "../notifications/notifier";
-import type { RunRef } from "../notifications/notifier/domain/facts";
-import type { OpenGateRef } from "../notifications/notifier/domain/gate-tracker";
+
+type WebPushRequest = Parameters<WebPushSender>[0];
+type OpenGateRef = Awaited<ReturnType<RunEventSource["openGates"]>>[number];
+type RunRef = NonNullable<Awaited<ReturnType<RunEventSource["run"]>>>;
 
 export type FakeRunEvents = {
 	source: RunEventSource;
@@ -56,7 +57,7 @@ export function fakeRunEvents(): FakeRunEvents {
 export type FakeWebPushSender = {
 	send: WebPushSender;
 	requests: WebPushRequest[];
-	payloads(): WebPushPayload[];
+	payloads(): unknown[];
 	answer(endpoint: string, statusCode: number): void;
 };
 
@@ -71,8 +72,7 @@ export function fakeWebPushSender(): FakeWebPushSender {
 				statusCode: answers.get(request.subscription.endpoint) ?? 201,
 			};
 		},
-		payloads: () =>
-			requests.map((r) => JSON.parse(r.payload) as WebPushPayload),
+		payloads: () => requests.map((r): unknown => JSON.parse(r.payload)),
 		answer: (endpoint, statusCode) => answers.set(endpoint, statusCode),
 	};
 }
