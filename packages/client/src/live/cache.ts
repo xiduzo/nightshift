@@ -32,7 +32,11 @@ import {
 	type Schedule,
 	timerSchedule,
 } from "./run-buffer";
-import type { Notice, ShownNotifications } from "./shown";
+import {
+	type Notice,
+	ScreenUnavailable,
+	type ShownNotifications,
+} from "./shown";
 
 type Read =
 	| { kind: "gates" }
@@ -95,6 +99,14 @@ function readsAfter(item: NotificationItem): readonly Read[] {
 }
 
 const READ_MS = 300;
+
+function reportScreenFailure(error: unknown): void {
+	if (error instanceof ScreenUnavailable) return;
+	console.error(
+		"[live] the notifications on this screen did not update",
+		error,
+	);
+}
 const GATES_POLL_MS = 60_000;
 const DEFAULT_FLUSH_MS = 50;
 
@@ -234,13 +246,17 @@ export function createLiveCache({
 			for (const stale of staleGates(listed, open, readAt)) {
 				await stale.dismiss();
 			}
-		} catch {}
+		} catch (error) {
+			reportScreenFailure(error);
+		}
 	}
 
 	async function close(key: string) {
 		try {
 			await shown?.close(key);
-		} catch {}
+		} catch (error) {
+			reportScreenFailure(error);
+		}
 	}
 
 	async function describe(
@@ -288,7 +304,9 @@ export function createLiveCache({
 		};
 		try {
 			await shown?.show(notice);
-		} catch {}
+		} catch (error) {
+			reportScreenFailure(error);
+		}
 	}
 
 	function onItem(item: NotificationItem) {

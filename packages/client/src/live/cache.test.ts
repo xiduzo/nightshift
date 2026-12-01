@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { now } from "@nightshift/time";
 import { QueryClient } from "@tanstack/react-query";
 import { createApiClient, createQueryUtils } from "../api";
@@ -16,7 +16,12 @@ import { createRunQueries, type RunWatchClient, type Wait } from "../runs";
 import { createScheduleQueries } from "../schedules";
 import { createLiveCache } from "./cache";
 import type { RunStreamBatch, Schedule } from "./run-buffer";
-import type { ListedNotification, Notice, ShownNotifications } from "./shown";
+import {
+	type ListedNotification,
+	type Notice,
+	ScreenUnavailable,
+	type ShownNotifications,
+} from "./shown";
 
 function handSchedule() {
 	const waiting: { run: () => void; ms: number }[] = [];
@@ -1052,5 +1057,54 @@ describe("the live cache follows one run", () => {
 			onBatch: (batch) => batches.push(batch),
 		});
 		expect(batches.map((batch) => batch.lastSeq)).toEqual([1]);
+	});
+});
+
+describe("a screen that fails", () => {
+	function failingScreen(failure: () => Error) {
+		const listed: ListedNotification[] = [
+			{
+				key: "r9:z",
+				at: 0,
+				dismiss: () => {
+					throw failure();
+				},
+			},
+		];
+		const screen: ShownNotifications = {
+			show: () => {
+				throw failure();
+			},
+			close: () => {
+				throw failure();
+			},
+			list: async () => listed,
+		};
+		return { screen, shown: [], closed: [], dismissed: [] };
+	}
+
+	async function failures(failure: () => Error): Promise<unknown[]> {
+		const reported = spyOn(console, "error").mockImplementation(() => {});
+		try {
+			const { live } = setUp();
+			const { host } = follow(live, failingScreen(failure));
+			await Bun.sleep(0);
+			await host.send(ended("run-finished"), closedGate);
+			await Bun.sleep(0);
+			return reported.mock.calls.map((call) => call.at(-1));
+		} finally {
+			reported.mockRestore();
+		}
+	}
+
+	test("a screen that cannot show, close or dismiss stays quiet", async () => {
+		expect(
+			await failures(() => new ScreenUnavailable("no notifications here")),
+		).toEqual([]);
+	});
+
+	test("any other failure of showing, closing or dismissing is reported", async () => {
+		const broken = new Error("broken screen");
+		expect(await failures(() => broken)).toEqual([broken, broken, broken]);
 	});
 });
