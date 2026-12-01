@@ -554,6 +554,7 @@ export {
 	isTruthy,
 	lookupRef,
 	type NodeOutputs,
+	type RefContext,
 	type RuleEvaluation,
 	type RuleOutcome,
 	type RunField,

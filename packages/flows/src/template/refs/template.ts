@@ -1,5 +1,5 @@
 import { GATE_TITLE_MAX, type JsonValue } from "../../nodes";
-import type { TemplateContext, TemplateRef } from "./context";
+import type { RefContext, TemplateContext, TemplateRef } from "./context";
 
 export const TEMPLATE_REF =
 	/\{\{\s*([a-z][a-z0-9_]*)((?:\.[A-Za-z0-9_-]+)*)\s*\}\}/g;
@@ -20,7 +20,7 @@ export function templateRefs(text: string): TemplateRef[] {
 }
 
 export function lookupRef(
-	context: TemplateContext,
+	context: RefContext,
 	ref: Pick<TemplateRef, "name" | "path">,
 ): JsonValue | undefined {
 	let value: JsonValue | undefined;
