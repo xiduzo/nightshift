@@ -10,4 +10,3 @@ export {
 	TONE_CLASS,
 	type Tone,
 } from "./looks";
-export { OUTCOME_HEX } from "./outcome-hex";

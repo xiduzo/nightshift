@@ -7,8 +7,7 @@ import {
 } from "@nightshift/client";
 
 import { NativeOptionRow, NativeSection } from "@/shared/native-list";
-import { useThemeColors } from "@/shared/theme";
-import { OUTCOME_HEX } from "@/shared/tone";
+import { useOutcomeColors } from "@/shared/theme";
 
 export function ChoiceSection({
 	title,
@@ -29,7 +28,7 @@ export function ChoiceSection({
 	onChoose: (name: string) => void;
 	disabled: boolean;
 }) {
-	const { scheme } = useThemeColors();
+	const outcomeColors = useOutcomeColors();
 	return (
 		<NativeSection title={title} footer={footer}>
 			{choices.map((choice) => {
@@ -46,7 +45,7 @@ export function ChoiceSection({
 						key={choice.name}
 						title={choice.name}
 						subtitle={subtitle === "" ? undefined : subtitle}
-						color={choice.color ? OUTCOME_HEX[scheme][choice.color] : undefined}
+						color={choice.color ? outcomeColors[choice.color] : undefined}
 						selected={chosen === choice.name}
 						recommended={recommended === choice.name}
 						disabled={disabled}
