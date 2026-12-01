@@ -30,9 +30,8 @@ export function combineHolds(parts: readonly RunHolds[]): RunHolds {
 				try {
 					await part.resuming(row, run, at);
 				} catch (error) {
-					const status = run.end?.status ?? "failed";
 					await Promise.allSettled(
-						parts.slice(0, i).map((done) => done.ended(row.id, status)),
+						parts.slice(0, i).map((done) => done.notContinuing(row.id)),
 					);
 					throw error;
 				}
