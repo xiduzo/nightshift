@@ -536,6 +536,7 @@ const ROUTES: Route[] = [
 	route("projects.gitHubClone", { repo: "o/r" }, "owner", "projectSetup.gitHub.status", [ASKING, { repo: "o/r" }]),
 	route("projects.copies", undefined, "session", ["space.listProjects", "projectSetup.copies.list"]),
 	route("projects.copyHere", project, "owner", ["space.listProjects", "projectSetup.copies.copy"]),
+	route("projects.copyHere", project, "owner", undefined, undefined, { ends: "CONFLICT", given: { projectSetup: { copies: { copy: async () => { throw new Refusal("conflict", "This project has no folder, so there is nothing to copy to this computer."); } } } } }),
 	route("projects.useFolder", { ...project, repoPath: "/repo" }, { owner: true, role: ADD }, "space.useProjectFolder", ["p1", "/repo"]),
 	route("projects.remove", project, { project: ["remove"] }, "space.removeProject", ["p1"]),
 	route("projects.rename", { ...project, name: " App " }, { project: ["add"] }, "space.renameProject", ["p1", "App"]),

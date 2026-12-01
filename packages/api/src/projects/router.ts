@@ -258,11 +258,9 @@ export const projects = {
 				"Starts to copy a project from GitHub to this computer, as its Clone here.",
 		})
 		.output(output(z.void()))
-		.handler(({ context, input }) => {
-			void context.projectSetup.copies
-				.copy(context.space, input.projectId)
-				.catch(() => null);
-		}),
+		.handler(({ context, input }) =>
+			context.projectSetup.copies.copy(context.space, input.projectId),
+		),
 	useFolder: projectRoleProcedure
 		.use(ownerOnly)
 		.route({

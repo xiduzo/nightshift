@@ -5,7 +5,6 @@ import {
 	type CopySpace,
 	type CopyState,
 	NOTHING_TO_COPY,
-	type ProjectCopy,
 } from "../domain/copies";
 import type { CloneOrigins, CopyGround, GitHubClones } from "./ports";
 
@@ -29,13 +28,13 @@ export type CopyProjectHere = { space: CopySpace; projectId: string };
 
 export const copyProjectHere =
 	(ports: CopyPorts) =>
-	async (request: CopyProjectHere): Promise<ProjectCopy | null> => {
+	async (request: CopyProjectHere): Promise<void> => {
 		const { space, projectId } = request;
 		const project = (await space.listProjects()).find(
 			(p) => p.id === projectId,
 		);
 		if (!project) throw new Refusal("not-found", PROJECT_NOT_FOUND);
 		if (!project.folder) throw new Refusal("conflict", NOTHING_TO_COPY);
-		if (project.repoPath !== null) return null;
-		return beginCopy(stepsOf(ports), ports.state, space, project);
+		if (project.repoPath !== null) return;
+		void beginCopy(stepsOf(ports), ports.state, space, project);
 	};

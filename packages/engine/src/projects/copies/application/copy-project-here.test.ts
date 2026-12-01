@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { PROJECT_NOT_FOUND } from "../../keep";
+import { inMemoryGitHubClones } from "../adapters/out/in-memory-git-hub-clones";
 import {
 	inMemoryCopiesPorts,
 	inMemoryCopySpace,
 } from "../adapters/out/in-memory-neighbours";
 import { NOTHING_TO_COPY } from "../domain/copies";
 import { copyProjectHere } from "./copy-project-here";
+import { listProjectCopies } from "./list-project-copies";
 
 function seeded() {
 	const ports = inMemoryCopiesPorts();
@@ -43,14 +45,12 @@ function seeded() {
 describe("copyProjectHere", () => {
 	test("copies the project from GitHub and adds the clone as its Clone here", async () => {
 		const { ports, space } = seeded();
-		expect(
-			await copyProjectHere(ports)({ space, projectId: "app" }),
-		).toBeNull();
+		await copyProjectHere(ports)({ space, projectId: "app" });
+		await ports.state.copying.get("app");
 		expect(space.added).toEqual(["/data/projects/acme/app"]);
 		expect(ports.ground.notes).toBe(1);
-		expect(
-			await copyProjectHere(ports)({ space, projectId: "app" }),
-		).toBeNull();
+		await copyProjectHere(ports)({ space, projectId: "app" });
+		expect(ports.state.copying.size).toBe(0);
 		expect(space.added).toHaveLength(1);
 	});
 
@@ -62,5 +62,21 @@ describe("copyProjectHere", () => {
 		await expect(
 			copyProjectHere(ports)({ space, projectId: "feeds" }),
 		).rejects.toThrow(NOTHING_TO_COPY);
+	});
+
+	test("starts the copy and answers before it ends, and the copy keeps its failure", async () => {
+		const { ports, space } = seeded();
+		const gitHub = inMemoryGitHubClones();
+		const slow = { ...ports, gitHub };
+		const list = listProjectCopies(slow);
+		await copyProjectHere(slow)({ space, projectId: "app" });
+		expect(list()).toEqual([
+			{ projectId: "app", state: "copying", problem: null },
+		]);
+		gitHub.fail("github.com/acme/app", "GitHub did not answer.");
+		await slow.state.copying.get("app");
+		expect(list()).toEqual([
+			{ projectId: "app", state: "failed", problem: "GitHub did not answer." },
+		]);
 	});
 });
