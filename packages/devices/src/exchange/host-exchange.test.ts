@@ -13,6 +13,7 @@ import {
 	createSpaceDocuments,
 	NeedsApp,
 	NIGHT_SHIFT,
+	type SentAnswerCost,
 	type SpaceDocuments,
 } from "@nightshift/engine";
 import {
@@ -861,7 +862,7 @@ describe("a Device's stream of rows", () => {
 });
 
 describe("what Night Shift's agents cost", () => {
-	const sent = (key: string, spaceId = sandbox.spaceId) => ({
+	const sent = (key: string, spaceId = sandbox.spaceId): SentAnswerCost => ({
 		key,
 		spaceId,
 		projectId,

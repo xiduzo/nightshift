@@ -897,3 +897,72 @@ describe("migration host_space_no_host", () => {
 		info.mockRestore();
 	});
 });
+
+describe("migration answer_cost_known", () => {
+	const answers = (db: Database) =>
+		rows<{ key: string; agent: string; entry: string | null }>(
+			db,
+			"SELECT key, agent, entry FROM answer_cost ORDER BY key",
+		);
+
+	async function folderOf(db: Database): Promise<string> {
+		const [main] = await rows<{ file: string }>(db, "PRAGMA database_list");
+		return join(main?.file as string, "..");
+	}
+
+	test("removes each answer of an agent or a place this version does not know, after a copy of the database", async () => {
+		const db = await databaseBefore("answer_cost_known");
+		for (const [key, agent, entry] of [
+			["k1", "builder", "'flow.build'"],
+			["k2", "learner", "NULL"],
+			["k3", "decider", "'flow.build'"],
+			["k4", "improver", "'somewhere.new'"],
+		]) {
+			await db.run(
+				sql.raw(
+					`INSERT INTO answer_cost (key, space_id, person_id, agent, entry, input_tokens, output_tokens, at) VALUES ('${key}', 's', 'p', '${agent}', ${entry}, 1, 1, 1)`,
+				),
+			);
+		}
+		const before = await answers(db);
+		const info = spyOn(console, "info").mockImplementation(() => {});
+
+		await migrateDb(db);
+
+		expect(await answers(db)).toEqual([
+			{ key: "k1", agent: "builder", entry: "flow.build" },
+			{ key: "k2", agent: "learner", entry: null },
+		]);
+		const backups = join(await folderOf(db), "backups");
+		const [name, ...more] = readdirSync(backups);
+		expect(more).toEqual([]);
+		expect(name).toStartWith("before-answer-cost-known-");
+		const copy = createDb(
+			{ DATABASE_URL: `file:${join(backups, name as string)}` },
+			{ singleFile: true },
+		);
+		expect(await answers(copy)).toEqual(before);
+		copy.$client.close();
+		expect(info).toHaveBeenCalledWith(
+			`Migration 20261201211620_answer_cost_known: removed 2 answer_cost rows of an agent or a place this version does not know. The copy of the database: ${join(backups, name as string)}`,
+		);
+		info.mockRestore();
+	});
+
+	test("a database with only known answers needs no copy", async () => {
+		const db = await databaseBefore("answer_cost_known");
+		await db.run(
+			sql.raw(
+				"INSERT INTO answer_cost (key, space_id, person_id, agent, entry, input_tokens, output_tokens, at) VALUES ('k1', 's', 'p', 'explainer', 'run.why', 1, 1, 1)",
+			),
+		);
+		const info = spyOn(console, "info").mockImplementation(() => {});
+
+		await migrateDb(db);
+
+		expect(await answers(db)).toHaveLength(1);
+		expect(existsSync(join(await folderOf(db), "backups"))).toBe(false);
+		expect(info).not.toHaveBeenCalled();
+		info.mockRestore();
+	});
+});

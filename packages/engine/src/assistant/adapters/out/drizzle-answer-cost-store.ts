@@ -3,6 +3,7 @@ import { answerCost } from "@nightshift/db/schema";
 import { asDate, instant } from "@nightshift/time";
 import { and, asc, eq, gte } from "drizzle-orm";
 import type { AnswerCostStore } from "../../application/ports";
+import { keptAgentSchema } from "../../domain/answer-costs";
 
 export function drizzleAnswerCostStore(db: Database): AnswerCostStore {
 	return {
@@ -34,8 +35,7 @@ export function drizzleAnswerCostStore(db: Database): AnswerCostStore {
 			return rows.map((row) => ({
 				key: row.key,
 				at: instant(row.at),
-				agent: row.agent,
-				entry: row.entry,
+				...keptAgentSchema.parse(row),
 				projectId: row.projectId,
 				spaceId: row.spaceId,
 				personId: row.personId,

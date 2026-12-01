@@ -39,6 +39,7 @@ export {
 	type AssistantScope,
 	type AssistantService,
 	type AssistantUsage,
+	agentEntryIdSchema,
 	applySuggestion,
 	argumentChanges,
 	BUILTIN_AGENTS,

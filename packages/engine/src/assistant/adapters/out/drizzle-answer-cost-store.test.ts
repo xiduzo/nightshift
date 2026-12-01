@@ -39,7 +39,7 @@ describe("AnswerCostStore over drizzle", () => {
 	});
 
 	test("gives back what it kept, by Space, the oldest first, then in the order kept", async () => {
-		const late = kept("k1", { at: 3_000, agent: "a-newer-agent" });
+		const late = kept("k1", { at: 3_000, agent: "improver" });
 		const early = kept("k2", { at: 2_000, entry: null, costUsd: null });
 		const same = kept("k3", { at: 3_000, projectId: null });
 		for (const each of [late, early, same, kept("k4", { spaceId: "b" })]) {

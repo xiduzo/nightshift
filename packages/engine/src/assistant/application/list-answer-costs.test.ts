@@ -7,7 +7,10 @@ import { listAnswerCosts } from "./list-answer-costs";
 
 const ADA: Actor = { personId: "ada", door: "session" };
 
-const kept = (key: string, fields: Partial<KeptAnswerCost> = {}) => ({
+const kept = (
+	key: string,
+	fields: Partial<KeptAnswerCost> = {},
+): KeptAnswerCost => ({
 	key,
 	at: 1_000,
 	agent: "builder",
@@ -22,12 +25,11 @@ const kept = (key: string, fields: Partial<KeptAnswerCost> = {}) => ({
 });
 
 describe("listAnswerCosts", () => {
-	test("the answers of the Space this version knows, the oldest first, since a time", async () => {
+	test("the answers of the Space, the oldest first, since a time, without their key", async () => {
 		const ports = await assistantPorts();
 		ports.access.members.join("space-a", "ada", "viewer");
 		await ports.answerCostStore.add(kept("k1", { at: 3_000 }));
 		await ports.answerCostStore.add(kept("k2", { at: 2_000 }));
-		await ports.answerCostStore.add(kept("k3", { agent: "decider" }));
 		await ports.answerCostStore.add(kept("k4", { spaceId: "space-b" }));
 
 		const list = listAnswerCosts(ports);
@@ -40,6 +42,8 @@ describe("listAnswerCosts", () => {
 			).map((cost) => cost.at);
 		expect(await ats()).toEqual([2_000, 3_000]);
 		expect(await ats(2_500)).toEqual([3_000]);
+		const [first] = await list(ADA, { spaceId: "space-a" });
+		expect(first).not.toHaveProperty("key");
 	});
 
 	test("every Member of the Space may, whatever the role, and nobody else", async () => {
