@@ -44,10 +44,7 @@ export type AskHow = {
 	known?: BriefSpec["known"];
 };
 
-const ANSWER: GateChoice = {
-	name: ASK_ANSWER,
-	description: "Fill in the form to answer.",
-};
+const ANSWER: GateChoice = { name: ASK_ANSWER };
 
 export function askGate(
 	node: ValueNode,

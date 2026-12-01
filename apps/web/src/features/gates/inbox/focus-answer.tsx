@@ -119,19 +119,28 @@ export function FocusAnswer({
 		return () => window.removeEventListener("keydown", onKey);
 	});
 
-	if (gate.canAnswer && gate.form) {
+	if (gate.form) {
 		return (
 			<AnswerSection id={id}>
 				<DroppedNotice dropped={gate.answerDropped} />
-				<BusyNotice held={held} />
-				<AskForm
-					runId={gate.runId}
-					stepId={gate.stepId}
-					form={gate.form}
-					deadline={gate.deadline}
-					runTitle={gate.runTitle}
-					filesHere={gate.walker.thisDevice}
-				/>
+				{gate.canAnswer ? (
+					<>
+						<BusyNotice held={held} />
+						<AskForm
+							runId={gate.runId}
+							stepId={gate.stepId}
+							form={gate.form}
+							deadline={gate.deadline}
+							runTitle={gate.runTitle}
+							filesHere={gate.walker.thisDevice}
+						/>
+					</>
+				) : (
+					<>
+						<ReadOnlyNotice spaceName={gate.spaceName} />
+						<GateDeadline deadline={gate.deadline} />
+					</>
+				)}
 			</AnswerSection>
 		);
 	}
@@ -139,17 +148,7 @@ export function FocusAnswer({
 	return (
 		<AnswerSection id={id}>
 			<DroppedNotice dropped={gate.answerDropped} />
-			{gate.canAnswer ? null : (
-				<Alert>
-					<LockIcon />
-					<AlertTitle>You can read this Gate only</AlertTitle>
-					<AlertDescription>
-						Your role in {gate.spaceName} does not let you answer Gates. Ask an
-						owner or admin of the Space to answer it, or to give you another
-						role.
-					</AlertDescription>
-				</Alert>
-			)}
+			{gate.canAnswer ? null : <ReadOnlyNotice spaceName={gate.spaceName} />}
 			<fieldset
 				className="m-0 grid min-w-0 gap-2 border-0 p-0"
 				aria-labelledby={`${id}-title`}
@@ -254,6 +253,19 @@ export function FocusAnswer({
 				<GateDeadline deadline={gate.deadline} />
 			)}
 		</AnswerSection>
+	);
+}
+
+function ReadOnlyNotice({ spaceName }: { spaceName: string }) {
+	return (
+		<Alert>
+			<LockIcon />
+			<AlertTitle>You can read this Gate only</AlertTitle>
+			<AlertDescription>
+				Your role in {spaceName} does not let you answer Gates. Ask an owner or
+				admin of the Space to answer it, or to give you another role.
+			</AlertDescription>
+		</Alert>
 	);
 }
 

@@ -4,10 +4,9 @@ import {
 	type ValueNode,
 } from "@nightshift/flows";
 import { schemaProblem } from "@nightshift/flows/json-schema";
-import { messageOf } from "@nightshift/refusal";
 import type { StepContext } from "../../../context";
 import { RESUME_RULES, runStep } from "../../../step";
-
+import { ruleMessage } from "../rule-message";
 import {
 	endWithoutValue,
 	endWithValue,
@@ -49,18 +48,6 @@ export function ruleProducer(node: ValueNode, ctx: StepContext): Producer {
 				return endWithValue(step, node, plainJson(result), "");
 			},
 		});
-}
-
-function ruleMessage(error: unknown): string {
-	if (
-		typeof error === "object" &&
-		error !== null &&
-		"message" in error &&
-		typeof error.message === "string"
-	) {
-		return error.message;
-	}
-	return messageOf(error);
 }
 
 function plainJson(result: JsonValue | undefined): JsonValue | null {

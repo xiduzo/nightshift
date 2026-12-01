@@ -12,7 +12,6 @@ import {
 	type TemplateContext,
 	watchesValue,
 } from "@nightshift/flows";
-import { messageOf } from "@nightshift/refusal";
 import type { MemoryAt, Remembered, StepMemory } from "../../../memory";
 import {
 	endedAtReason,
@@ -27,6 +26,7 @@ import {
 	runStep,
 	type StepHandle,
 } from "../../step";
+import { ruleMessage } from "./rule-message";
 
 export function sinceLastRunStepNode(
 	node: SinceLastRunNode,
@@ -284,16 +284,4 @@ function hashOf(value: unknown): string {
 		.update(stableJson(value))
 		.digest("base64url")
 		.slice(0, 22);
-}
-
-function ruleMessage(error: unknown): string {
-	if (
-		typeof error === "object" &&
-		error !== null &&
-		"message" in error &&
-		typeof error.message === "string"
-	) {
-		return error.message;
-	}
-	return messageOf(error);
 }

@@ -344,7 +344,7 @@ function AnsweredSheet({ gate, now }: { gate: AnsweredGate; now: number }) {
 						</Item>
 					</section>
 
-					{gate.choices.length > 0 ? (
+					{gate.choices.length > 1 ? (
 						<section className="flex flex-col gap-2">
 							<h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
 								The options

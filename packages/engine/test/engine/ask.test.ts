@@ -168,9 +168,9 @@ describe("an Ask", () => {
 		expect(gate).toMatchObject({
 			nodeId: "pick",
 			question: "Which variant?",
-			choices: [{ name: "answer" }],
 			lockScreen: false,
 		});
+		expect(gate.choices).toEqual([{ name: "answer" }]);
 		const form = gate.form;
 		expect(form?.schema).toEqual({
 			...output,
