@@ -170,15 +170,19 @@ describe("renaming references", () => {
 		).toBe("{{ vars.z.x }} {{vars.a-b}} {{vars.b.a}} {{a}} {{vars}}");
 	});
 
-	test("a name outside the grammar keeps the old pattern rewrite", () => {
-		expect(renameRefs("{{Foo}} {{Foo.bar}} {{foo}}", "Foo", "x")).toBe(
-			"{{x}} {{x.bar}} {{foo}}",
+	test("a name that is not a valid reference is refused", () => {
+		expect(() => renameRefs("{{Foo}}", "Foo", "x")).toThrow(
+			"Foo is not a valid name. Use lowercase letters, digits and _, starting with a letter.",
 		);
-		expect(renameRefs("{{axb}}", "a.b", "c")).toBe("{{c}}");
-		expect(renameVarRefs("{{vars.a b}} {{vars.a}}", "a b", "c")).toBe(
-			"{{vars.c}} {{vars.a}}",
+		expect(() => renameRefs("{{a}}", "a", "a.b")).toThrow(
+			"a.b is not a valid name.",
 		);
-		expect(renameVarRefs("{{vars.a.b}}", "a.b", "c")).toBe("{{vars.c}}");
+		expect(() => renameVarRefs("{{vars.a b}}", "a b", "c")).toThrow(
+			"a b is not a valid name.",
+		);
+		expect(() => renameVarRefs("{{vars.a}}", "a", "a.b")).toThrow(
+			"a.b is not a valid name.",
+		);
 	});
 });
 
