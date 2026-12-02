@@ -6,6 +6,7 @@ import {
 	readdirSync,
 	readFileSync,
 	rmSync,
+	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -1141,6 +1142,36 @@ describe("migration run_current_shape", () => {
 		expect(info).toHaveBeenCalledWith(
 			`Migration 20261201230029_run_current_shape: removed 9 runs of an older shape, with their steps, sessions, events, commands, notifications, leases and checkpoints. The copy of the database: ${join(backups, name as string)}`,
 		);
+		info.mockRestore();
+	});
+
+	test("reads the migrations of the folder it is given, also to count the older runs", async () => {
+		const db = await databaseWith(
+			current("r-now"),
+			without("r-stop", "StopRequested", "by"),
+		);
+		const given = migrationsThrough("notification_settings_current");
+		const shape = join(
+			given,
+			"20261201230029_run_current_shape",
+			"migration.sql",
+		);
+		const [, ...rest] = readFileSync(shape, "utf8").split(
+			"--> statement-breakpoint",
+		);
+		writeFileSync(
+			shape,
+			[
+				"CREATE TEMP TABLE `older_run` AS\nSELECT `id` FROM `run` WHERE 0;\n",
+				...rest,
+			].join("--> statement-breakpoint"),
+		);
+		const info = spyOn(console, "info").mockImplementation(() => {});
+
+		await migrateDb(db, { migrationsFolder: given });
+
+		expect(await left(db, "run", "id")).toEqual(["r-now", "r-stop"]);
+		expect(existsSync(join(await folderOf(db), "backups"))).toBe(false);
 		info.mockRestore();
 	});
 
