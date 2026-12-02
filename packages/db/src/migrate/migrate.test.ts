@@ -1157,3 +1157,141 @@ describe("migration run_current_shape", () => {
 		info.mockRestore();
 	});
 });
+
+describe("migration park_end_reason", () => {
+	const park = (endReason?: string) => ({
+		kind: "parked",
+		stepId: "s1",
+		nodeId: "build",
+		visit: 1,
+		harnessSessionId: null,
+		status: "stopped",
+		reason: null,
+		...(endReason ? { endReason } : {}),
+	});
+
+	const checkpointOf = (pending: Record<string, unknown>) =>
+		JSON.stringify({
+			v: 4,
+			id: "c1",
+			channel_values: { nodes: {}, pending },
+		});
+
+	async function addThread(
+		db: Database,
+		id: string,
+		checkpoint: string,
+		writes: [string, unknown][] = [],
+	): Promise<void> {
+		await db.run(
+			sql`INSERT INTO run (id, space_id, project_id, flow, title, worktree_path, branch, base_ref, walker_id, device_id, device_names, started_by) VALUES (${id}, 's', 'p1', '{}', 'Run', '', 'b', 'main', 'd1', 'd1', '{"d1":"Mac"}', 'person-1')`,
+		);
+		await db.run(
+			sql`INSERT INTO lg_checkpoint (thread_id, checkpoint_id, type, checkpoint, metadata) VALUES (${id}, 'c1', 'json', ${Buffer.from(checkpoint)}, ${Buffer.from("{}")})`,
+		);
+		let idx = 0;
+		for (const [channel, value] of writes) {
+			await db.run(
+				sql`INSERT INTO lg_write (thread_id, checkpoint_id, task_id, idx, channel, type, value) VALUES (${id}, 'c1', 't', ${idx++}, ${channel}, 'json', ${Buffer.from(JSON.stringify(value))})`,
+			);
+		}
+	}
+
+	async function databaseWithParks(): Promise<Database> {
+		const db = await databaseBefore("park_end_reason");
+		await db.run(
+			sql.raw(
+				"INSERT INTO project (id, space_id, name) VALUES ('p1', 's', 'repo')",
+			),
+		);
+		await addThread(
+			db,
+			"r-now",
+			checkpointOf({ build: park("stopped_by_person") }),
+			[
+				["__interrupt__", [{ id: "i", value: park("stopped_by_person") }]],
+				["pending", { build: park("_OTHER"), other: null }],
+			],
+		);
+		await addThread(db, "r-empty", checkpointOf({}), [["pending", null]]);
+		return db;
+	}
+
+	const threads = async (db: Database, table: string) =>
+		(
+			await rows<{ id: string }>(
+				db,
+				`SELECT DISTINCT thread_id AS id FROM ${table} ORDER BY thread_id`,
+			)
+		).map((row) => row.id);
+
+	async function folderOf(db: Database): Promise<string> {
+		const [main] = await rows<{ file: string }>(db, "PRAGMA database_list");
+		return join(main?.file as string, "..");
+	}
+
+	test("removes the checkpoints of each run whose park has no end reason, after a copy of the database, and keeps the run", async () => {
+		const db = await databaseWithParks();
+		await addThread(db, "r-held", checkpointOf({ build: park() }));
+		await addThread(db, "r-interrupt", checkpointOf({}), [
+			["__interrupt__", [{ id: "i", value: park() }]],
+		]);
+		await addThread(db, "r-write", checkpointOf({}), [["pending", park()]]);
+		await addThread(db, "r-writes", checkpointOf({}), [
+			["pending", { build: park(), other: null }],
+		]);
+		const info = spyOn(console, "info").mockImplementation(() => {});
+
+		await migrateDb(db);
+
+		const kept = ["r-empty", "r-now"];
+		expect(await threads(db, "lg_checkpoint")).toEqual(kept);
+		expect(await threads(db, "lg_write")).toEqual(kept);
+		expect(
+			(await rows<{ id: string }>(db, "SELECT id FROM run ORDER BY id")).map(
+				(row) => row.id,
+			),
+		).toEqual([
+			"r-empty",
+			"r-held",
+			"r-interrupt",
+			"r-now",
+			"r-write",
+			"r-writes",
+		]);
+		const backups = join(await folderOf(db), "backups");
+		const [name, ...more] = readdirSync(backups);
+		expect(more).toEqual([]);
+		expect(name).toStartWith("before-park-end-reason-");
+		const copy = createDb(
+			{ DATABASE_URL: `file:${join(backups, name as string)}` },
+			{ singleFile: true },
+		);
+		expect(await threads(copy, "lg_checkpoint")).toEqual([
+			"r-empty",
+			"r-held",
+			"r-interrupt",
+			"r-now",
+			"r-write",
+			"r-writes",
+		]);
+		copy.$client.close();
+		expect(info).toHaveBeenCalledWith(
+			`Migration 20261202070000_park_end_reason: removed the checkpoints of 4 runs that hold a park without an end reason. These runs resume from their log. The copy of the database: ${join(backups, name as string)}`,
+		);
+		info.mockRestore();
+	});
+
+	test("a database whose parks all name their end reason needs no copy", async () => {
+		const db = await databaseWithParks();
+		const info = spyOn(console, "info").mockImplementation(() => {});
+
+		await migrateDb(db);
+
+		expect(await threads(db, "lg_checkpoint")).toEqual(["r-empty", "r-now"]);
+		expect(await threads(db, "lg_write")).toEqual(["r-empty", "r-now"]);
+		expect(existsSync(join(await folderOf(db), "backups"))).toBe(false);
+		expect(info).not.toHaveBeenCalled();
+		info.mockRestore();
+	});
+});

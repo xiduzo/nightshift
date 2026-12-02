@@ -59,7 +59,7 @@ const pendingParkedSchema = z.object({
 	openings: z.number().optional(),
 	status: z.enum(["failed", "stopped"]),
 	reason: z.string().nullable(),
-	endReason: z.enum(RUN_END_REASONS).optional(),
+	endReason: z.enum(RUN_END_REASONS),
 	atStopTime: z.boolean().optional(),
 });
 const pendingGateSchema = z.object({
@@ -260,7 +260,7 @@ export type Parked =
 			nodeId: string;
 			status: "failed" | "stopped";
 			reason: string | null;
-			endReason?: RunEndReason;
+			endReason: RunEndReason;
 			atStopTime?: boolean;
 	  };
 

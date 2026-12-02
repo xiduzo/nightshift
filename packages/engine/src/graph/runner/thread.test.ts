@@ -218,24 +218,6 @@ describe("endingOf", () => {
 			{ status: "failed", reason: "boom", endReason: "_OTHER", node: "a" },
 		],
 		[
-			"a park without a code, whatever its words",
-			{
-				kind: "parked",
-				parked: {
-					kind: "parked",
-					...at,
-					status: "stopped",
-					reason: "Reached the stop time",
-				},
-				interrupts: [],
-			},
-			{
-				status: "stopped",
-				reason: "Reached the stop time",
-				endReason: "_OTHER",
-			},
-		],
-		[
 			"a wait",
 			{
 				kind: "parked",

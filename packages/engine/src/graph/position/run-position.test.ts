@@ -163,6 +163,7 @@ describe("the step a node holds", () => {
 		harnessSessionId: null,
 		status: "stopped",
 		reason: null,
+		endReason: "stopped_by_person",
 	};
 	const events = logOf(started("s1", "a", 1), ended("s1"));
 
@@ -328,6 +329,7 @@ describe("a step that is done: it ended on its own, and the commit after it neve
 			harnessSessionId: null,
 			status: "failed",
 			reason: null,
+			endReason: "_OTHER",
 		};
 		const log = [started("s1", "a"), ended("s1", "fail")];
 		const visits = { a: 1 };
@@ -354,6 +356,7 @@ describe("a step that is done: it ended on its own, and the commit after it neve
 			harnessSessionId: null,
 			status: "failed",
 			reason: null,
+			endReason: "_OTHER",
 		};
 		const state = { pending, visits: { a: 1 } };
 		const log = [started("s1", "a"), ended("s1", "error")];

@@ -23,6 +23,10 @@ const RUN_DEVICE_NAMES = "20261025130701_run_device_names";
 
 const RUN_SHAPE = "20261201230029_run_current_shape";
 
+const PARK_END_REASON = "20261202070000_park_end_reason";
+
+const CHECKPOINTS = "20261016155422_langgraph_checkpoints";
+
 const HELP_AGENTS =
 	"'builder', 'improver', 'explainer', 'field-writer', 'learner'";
 
@@ -49,6 +53,10 @@ export async function migrateDb(
 		runsBefore === 0 || !before.has(RUN_DEVICE_NAMES)
 			? runsBefore
 			: await runsOfOlderShape(db);
+	const olderParks =
+		before.has(PARK_END_REASON) || !before.has(CHECKPOINTS)
+			? 0
+			: await threadsOfOlderParks(db);
 	const copy =
 		endCodes && endCodes.ends + endCodes.removals > 0
 			? await copyBeside(db, "run-end-codes")
@@ -58,7 +66,9 @@ export async function migrateDb(
 					? await copyBeside(db, "answer-cost-known")
 					: olderRuns > 0
 						? await copyBeside(db, "run-current-shape")
-						: null;
+						: olderParks > 0
+							? await copyBeside(db, "park-end-reason")
+							: null;
 	await migrate(db, {
 		migrationsFolder: options.migrationsFolder ?? migrationsFolder,
 	});
@@ -85,6 +95,11 @@ export async function migrateDb(
 	if (removedRuns > 0 && copy !== null) {
 		console.info(
 			`Migration ${RUN_SHAPE}: removed ${removedRuns} runs of an older shape, with their steps, sessions, events, commands, notifications, leases and checkpoints. The copy of the database: ${copy}`,
+		);
+	}
+	if (olderParks > 0 && copy !== null && after.has(PARK_END_REASON)) {
+		console.info(
+			`Migration ${PARK_END_REASON}: removed the checkpoints of ${olderParks} runs that hold a park without an end reason. These runs resume from their log. The copy of the database: ${copy}`,
 		);
 	}
 	if (before.has(LEFT_SPACES) || !after.has(LEFT_SPACES)) return;
@@ -156,9 +171,20 @@ async function runCount(db: Database): Promise<number> {
 	return found?.rows ?? 0;
 }
 
-async function runsOfOlderShape(db: Database): Promise<number> {
+function runsOfOlderShape(db: Database): Promise<number> {
+	return rowsSelectedBy(db, RUN_SHAPE);
+}
+
+function threadsOfOlderParks(db: Database): Promise<number> {
+	return rowsSelectedBy(db, PARK_END_REASON);
+}
+
+async function rowsSelectedBy(
+	db: Database,
+	migration: string,
+): Promise<number> {
 	const statement = readFileSync(
-		join(migrationsFolder, RUN_SHAPE, "migration.sql"),
+		join(migrationsFolder, migration, "migration.sql"),
 		"utf8",
 	).split("--> statement-breakpoint")[0] as string;
 	const older = statement

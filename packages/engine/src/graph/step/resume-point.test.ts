@@ -141,6 +141,7 @@ const parkedPending = (
 	harnessSessionId,
 	status: "stopped",
 	reason: null,
+	endReason: "stopped_by_person",
 });
 
 type Point =

@@ -418,6 +418,43 @@ describe("the sleep module: an Agent step's usage-limit wait", () => {
 		});
 	});
 
+	test("a person who lets go of a wait parks the step as stopped by a person", async () => {
+		const time = clock();
+		const h = await startRun(sandbox, flowOf([agent("worker", "Go")]), {
+			harness: limited(time.now() + 30 * MINUTE),
+		});
+		h.ctx.now = time.now;
+		await drive(h, { inputs: {} });
+		const stepId = deriveSteps(foldRun(await h.events()))[0]?.id as string;
+		await h.log.append({
+			type: "StepEnded",
+			runId: h.runId,
+			stepId,
+			payload: {
+				outcome: "stopped",
+				outputs: { outcome: "stopped" },
+				error: null,
+			},
+		});
+		const parks: Pending[] = [];
+		const put = h.saver.put.bind(h.saver);
+		h.saver.put = (config, checkpoint, metadata, versions) => {
+			const pending = (
+				checkpoint.channel_values.pending as Record<string, Pending> | undefined
+			)?.worker;
+			if (pending?.kind === "parked") parks.push(pending);
+			return put(config, checkpoint, metadata, versions);
+		};
+		await drive(h, new Command({ resume: { kind: "resume" } }));
+		expect(parks.length).toBeGreaterThan(0);
+		for (const park of parks) {
+			expect(park).toMatchObject({
+				status: "stopped",
+				endReason: "stopped_by_person",
+			});
+		}
+	});
+
 	test("a new daemon restores the timer from the log, and the wake fires at once when the time has passed", async () => {
 		const time = clock();
 		const h = await startRun(sandbox, flowOf([agent("worker", "Go")]), {
@@ -713,6 +750,7 @@ describe("pendingWaitOf: the one reader of a pending wait", () => {
 				harnessSessionId: null,
 				status: "stopped",
 				reason: null,
+				endReason: "stopped_by_person",
 			}),
 		).toBeNull();
 	});

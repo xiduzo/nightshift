@@ -239,6 +239,7 @@ export function waitNode(
 			harnessSessionId: pending.session?.harnessSessionId ?? null,
 			status: "stopped",
 			reason: null,
+			endReason: "stopped_by_person",
 		};
 		const run = await ctx.log.state(ctx.run.id);
 		return new Command({
