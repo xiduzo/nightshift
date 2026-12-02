@@ -1,9 +1,13 @@
 import { type FlowNode, type ProfileRef, profileOf } from "@nightshift/flows";
 
+export type StartedByNightShift = null;
+
+type RunStarter = string | StartedByNightShift;
+
 export type RunPlan = {
 	device: PlannedDevice;
 	devices: Record<string, PlannedDevice>;
-	personId: string | null;
+	personId: RunStarter;
 	fallbacks?: RunFallbacks;
 };
 

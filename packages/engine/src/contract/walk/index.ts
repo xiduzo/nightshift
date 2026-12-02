@@ -5,5 +5,6 @@ export {
 	type PlannedDevice,
 	type RunFallbacks,
 	type RunPlan,
+	type StartedByNightShift,
 } from "./plan";
 export type { WalkSettings } from "./settings";

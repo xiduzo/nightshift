@@ -72,5 +72,6 @@ export {
 	type PlannedDevice,
 	type RunFallbacks,
 	type RunPlan,
+	type StartedByNightShift,
 	type WalkSettings,
 } from "./walk";

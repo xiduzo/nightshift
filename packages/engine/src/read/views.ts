@@ -6,7 +6,7 @@ import type {
 	ItemState,
 	JsonValue,
 } from "@nightshift/flows";
-import type { RunCommandKind } from "../contract";
+import type { RunCommandKind, StartedByNightShift } from "../contract";
 import type {
 	AnsweredBy,
 	GateBrief,
@@ -130,7 +130,7 @@ export type RunSummary = {
 	walker: RunWalker;
 	device: RunDevice;
 	trigger: RunTrigger;
-	startedBy: RunPerson | null;
+	startedBy: RunPerson | StartedByNightShift;
 	flowName: string | null;
 	title: string;
 	worktreePath: string;

@@ -23,10 +23,12 @@ export type KeptNote = ComparedNote & { scope: LearningScope };
 
 export type WaitingChange = NoteChange & { note: string | null };
 
+type RunLevelLearning = null;
+
 export type WaitingLearning = {
 	id: string;
 	runId: string;
-	stepId: string | null;
+	stepId: string | RunLevelLearning;
 	notes: string[];
 	scopes: LearningScope[];
 	changes: (WaitingChange | null)[];
