@@ -473,14 +473,14 @@ describe("going on with what stopped", () => {
 		expect(world.asked).toEqual([]);
 	});
 
-	test("what a done merge left goes once, at start", async () => {
+	test("a done merge cleans up in the merge itself, and a start does not clean up again", async () => {
 		const { world, membership, finishing } = await setUp();
 		await membership.merge();
 		expect(world.forgotten).toEqual(["own"]);
 
 		await finishing();
 
-		expect(world.forgotten).toEqual(["own", "own"]);
+		expect(world.forgotten).toEqual(["own"]);
 	});
 
 	test("an attempt does not pile up behind a step under way", async () => {

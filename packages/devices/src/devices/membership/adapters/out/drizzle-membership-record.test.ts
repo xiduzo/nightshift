@@ -99,28 +99,4 @@ describe("MembershipRecord over drizzle", () => {
 		expect(await record.unfinished()).toBeNull();
 		expect(await record.splits.of("from")).toBeNull();
 	});
-
-	test("a done merge goes on for the Projects it left", async () => {
-		const { record, run } = await make();
-		const from = {
-			hostId: "host",
-			personId: "ada",
-			joined: [],
-			backup: "/b",
-		};
-		await record.merges.plan({ fromSpace: "from", ...from });
-		expect(await record.merges.done()).toEqual([]);
-		await record.merges.pushed("from");
-		expect((await record.merges.done()).map((m) => m.late)).toEqual([null]);
-		const late = {
-			projectMap: { p9: { spaceId: "to", projectId: "there" } },
-			personMap: { ada: "ada-there" },
-		};
-		await run(record.merges.late("from", late));
-		expect(await record.unfinished()).toMatchObject({
-			step: "merge",
-			row: { state: "moved", late, backup: "/b", projectMap: {} },
-		});
-		expect(await record.merges.done()).toEqual([]);
-	});
 });

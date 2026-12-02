@@ -14,9 +14,6 @@ export const MERGE_WORDS = {
 	busy: "Night Shift moves your Personal now. Wait until it is done.",
 } as const;
 
-export const movedLate = (hostName: string) =>
-	`Night Shift moved this project to ${hostName}, with its flows, schedules and runs. It stayed on this computer when your Personal moved.`;
-
 export const NOT_DONE = ["running", "waiting", "sleeping"] as const;
 
 export const LEAVE_WORDS = {

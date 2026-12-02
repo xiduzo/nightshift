@@ -85,7 +85,7 @@ export function splitSteps(deps: SplitDeps & { record: MembershipRecord }) {
 		const merge = await merges.latest();
 		if (merge?.state !== "moved") return {};
 		return Object.fromEntries(
-			Object.entries((merge.late ?? merge).projectMap)
+			Object.entries(merge.projectMap)
 				.filter(([source, target]) => source !== target.projectId)
 				.map(([source, target]) => [source, target.projectId]),
 		);
