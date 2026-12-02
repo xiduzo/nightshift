@@ -175,7 +175,7 @@ async function routeOn(
 			step: end,
 			update: kept,
 		});
-	if (state.cascades?.[node.id]) {
+	if (state.cascades[node.id]) {
 		update.cascades = { [node.id]: null };
 	}
 	const run = await ctx.log.state(ctx.run.id);

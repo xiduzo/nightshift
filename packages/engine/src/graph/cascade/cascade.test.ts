@@ -38,7 +38,10 @@ const position = (tier: number, attempt: number) => ({
 
 describe("stepRung", () => {
 	test("a try of a cascade names its tier and who tries it; the person tier is last", () => {
-		expect(stepRung(worker, {})).toEqual({ by: "agent", tier: 0 });
+		expect(stepRung(worker, { cascades: {} })).toEqual({
+			by: "agent",
+			tier: 0,
+		});
 		expect(stepRung(worker, position(0, 2))).toEqual({ by: "agent", tier: 0 });
 		expect(stepRung(worker, position(1, 1))).toEqual({ by: "agent", tier: 1 });
 		expect(stepRung(worker, position(2, 1))).toEqual({
@@ -60,34 +63,40 @@ describe("stepRung", () => {
 	});
 
 	test("a node without a cascade has one rung: its decider, its rule, a person, an agent or its flow", () => {
-		expect(stepRung(decision({ by: "rule" }), {})).toEqual({
+		expect(stepRung(decision({ by: "rule" }), { cascades: {} })).toEqual({
 			by: "rule",
 			last: true,
 		});
-		expect(stepRung(decision({ by: "model" }), {})).toEqual({
+		expect(stepRung(decision({ by: "model" }), { cascades: {} })).toEqual({
 			by: "model",
 			last: true,
 		});
-		expect(stepRung(decision({ by: "person" }), {})).toEqual({
+		expect(stepRung(decision({ by: "person" }), { cascades: {} })).toEqual({
 			by: "person",
 			last: true,
 		});
-		expect(stepRung(value("model"), {})).toEqual({ by: "model", last: true });
-		expect(stepRung(value("person"), {})).toEqual({ by: "person", last: true });
-		expect(stepRung(agent("worker", "Go."), {})).toEqual({
+		expect(stepRung(value("model"), { cascades: {} })).toEqual({
+			by: "model",
+			last: true,
+		});
+		expect(stepRung(value("person"), { cascades: {} })).toEqual({
+			by: "person",
+			last: true,
+		});
+		expect(stepRung(agent("worker", "Go."), { cascades: {} })).toEqual({
 			by: "agent",
 			last: true,
 		});
 		expect(
 			stepRung(
 				{ id: "sub", type: "call", position: at, flow: "other", inputs: {} },
-				{},
+				{ cascades: {} },
 			),
 		).toEqual({ by: "flow", last: true });
 	});
 
 	test("a Value by rule and a Command are on no ladder", () => {
-		expect(stepRung(value("rule"), {})).toBeNull();
-		expect(stepRung(command("check", "true"), {})).toBeNull();
+		expect(stepRung(value("rule"), { cascades: {} })).toBeNull();
+		expect(stepRung(command("check", "true"), { cascades: {} })).toBeNull();
 	});
 });

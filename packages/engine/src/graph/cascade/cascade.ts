@@ -30,7 +30,7 @@ export function climbAt(
 	state: Pick<RunStateValues, "cascades">,
 	node: Pick<FlowNode, "id">,
 ): CascadePosition {
-	return state.cascades?.[node.id] ?? START;
+	return state.cascades[node.id] ?? START;
 }
 
 function notHolding(outcome: StepOutcome): boolean {
