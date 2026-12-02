@@ -104,24 +104,8 @@ export type StoredSettings = Omit<
 	"screens" | "pushUrgencies"
 > & { screens: unknown; pushUrgencies: unknown };
 
-export function settingsOfStored(
-	stored: StoredSettings,
-	fallbackZone: string,
-): NotificationSettings {
-	const screens = screensSchema.partial().catch({}).parse(stored.screens);
-	const defaults = defaultSettings(fallbackZone);
-	return {
-		events: stored.events,
-		quietHours: stored.quietHours,
-		timeZone: isTimeZone(stored.timeZone) ? stored.timeZone : fallbackZone,
-		screens: { ...defaults.screens, ...screens },
-		holdMinutes: stored.holdMinutes,
-		pushUrgencies: urgenciesOf(
-			pushUrgenciesSchema
-				.catch([...DEFAULT_PUSH_URGENCIES])
-				.parse(stored.pushUrgencies),
-		),
-	};
+export function settingsOfStored(stored: StoredSettings): NotificationSettings {
+	return notificationSettingsSchema.parse(stored);
 }
 
 const minutesOf = (time: string) => {

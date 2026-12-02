@@ -8,7 +8,7 @@ import {
 	settingsOfStored,
 } from "../../domain/notification-settings";
 
-export type DrizzleSettingsStoreDeps = { db: Database; timeZone: string };
+export type DrizzleSettingsStoreDeps = { db: Database };
 
 export function drizzleSettingsStore(
 	deps: DrizzleSettingsStoreDeps,
@@ -18,25 +18,22 @@ export function drizzleSettingsStore(
 	function fromRow(
 		row: typeof notificationSettings.$inferSelect,
 	): NotificationSettings {
-		return settingsOfStored(
-			{
-				events: {
-					gateOpened: row.gateOpened,
-					runFinished: row.runFinished,
-					runFailed: row.runFailed,
-					deviceWait: row.deviceWait,
-				},
-				quietHours:
-					row.quietStart && row.quietEnd
-						? { start: row.quietStart, end: row.quietEnd }
-						: null,
-				timeZone: row.timeZone,
-				screens: safeJson(row.screens),
-				holdMinutes: row.holdMinutes,
-				pushUrgencies: safeJson(row.pushUrgencies, null),
+		return settingsOfStored({
+			events: {
+				gateOpened: row.gateOpened,
+				runFinished: row.runFinished,
+				runFailed: row.runFailed,
+				deviceWait: row.deviceWait,
 			},
-			deps.timeZone,
-		);
+			quietHours:
+				row.quietStart && row.quietEnd
+					? { start: row.quietStart, end: row.quietEnd }
+					: null,
+			timeZone: row.timeZone,
+			screens: JSON.parse(row.screens),
+			holdMinutes: row.holdMinutes,
+			pushUrgencies: JSON.parse(row.pushUrgencies),
+		});
 	}
 
 	function toRow(personId: string, settings: NotificationSettings) {
@@ -72,12 +69,4 @@ export function drizzleSettingsStore(
 			});
 		},
 	};
-}
-
-function safeJson(text: string, fallback: unknown = {}): unknown {
-	try {
-		return JSON.parse(text);
-	} catch {
-		return fallback;
-	}
 }

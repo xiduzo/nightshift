@@ -22,9 +22,11 @@ export type NotifierFact = {
 	| { kind: "other" }
 );
 
+type StartedByNightShift = null;
+
 export type RunRef = {
 	title: string;
-	personId: string | null;
+	personId: string | StartedByNightShift;
 	stopAt: number | null;
 	sleeping: boolean;
 };

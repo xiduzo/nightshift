@@ -20,7 +20,7 @@ export function wireSettings(deps: SettingsDeps): Settings {
 	const timeZone = deps.timeZone ?? localZone();
 	const ports = {
 		timeZone,
-		settingsStore: drizzleSettingsStore({ db: deps.db, timeZone }),
+		settingsStore: drizzleSettingsStore({ db: deps.db }),
 	};
 	const find = findSettings(ports);
 	return {

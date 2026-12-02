@@ -81,25 +81,17 @@ describe("the settings", () => {
 		expect(pushesUrgency(next, "today")).toBe(false);
 	});
 
-	test("what the store kept: screens and urgencies it cannot read take their defaults", () => {
-		const kept = {
-			...defaultSettings("UTC"),
-			screens: "not json",
-			pushUrgencies: ["soon"],
-		};
-		expect(settingsOfStored(kept, "UTC")).toEqual(defaultSettings("UTC"));
-		expect(
-			settingsOfStored(
-				{ ...kept, screens: { expo: false }, pushUrgencies: null },
-				"UTC",
-			),
-		).toMatchObject({
-			screens: { web: true, expo: false, desktop: true },
-			pushUrgencies: ["now"],
-		});
-		expect(
-			settingsOfStored({ ...kept, timeZone: "Mars/Olympus" }, "Asia/Tokyo")
-				.timeZone,
-		).toBe("Asia/Tokyo");
+	test("what the store kept reads only in the current shape", () => {
+		const kept = defaultSettings("UTC");
+		expect(settingsOfStored(kept)).toEqual(kept);
+		for (const odd of [
+			{ screens: "not json" },
+			{ screens: { expo: false } },
+			{ pushUrgencies: ["soon"] },
+			{ pushUrgencies: null },
+			{ timeZone: "Mars/Olympus" },
+		]) {
+			expect(() => settingsOfStored({ ...kept, ...odd })).toThrow();
+		}
 	});
 });
