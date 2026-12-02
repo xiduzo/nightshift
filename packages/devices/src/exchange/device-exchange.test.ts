@@ -1262,6 +1262,22 @@ describe("the Device's exchange with its Host", () => {
 		}
 	});
 
+	test("B's run stays unsent on B, so the history cleanup keeps it, until A has all of it", async () => {
+		const run = await walkOnB(quickFlow);
+		await untilStatus(paired.device, run.id, "finished");
+		expect(await paired.device.exchange.unsent([run.id])).toEqual(
+			new Set([run.id]),
+		);
+		expect(await paired.host.exchange.unsent([run.id])).toEqual(new Set());
+
+		online();
+		await waitFor(
+			async () => (await paired.device.exchange.unsent([run.id])).size === 0,
+			{ label: "the run on A" },
+		);
+		expect(await eventsOf(a, run.id)).toEqual(await eventsOf(b, run.id));
+	});
+
 	test("a kept value B's walk saved is A's too: the next run A walks starts from it", async () => {
 		const counting = {
 			...quickFlow,

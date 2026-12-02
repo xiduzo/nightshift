@@ -24,6 +24,8 @@ export type ContentFile = { ref: ContentRef; content: Uint8Array };
 
 export type KeptContent = { spaceId: string; sha256: string; keptAt: number };
 
+export type ArchivedRun = { runId: string; changedAt: number };
+
 export type ArchiveRef = WalkRef | ContentRef;
 export type ArchiveEntry = WalkFile | ContentFile;
 
@@ -35,6 +37,7 @@ export type ArchiveHost = {
 export type SpaceArchive = ReturnType<typeof createSpaceArchive>;
 
 const SEGMENT = /^[\w-]{1,128}$/;
+const KNOWLEDGE = "knowledge";
 const SHA256 = /^[0-9a-f]{64}$/;
 
 export function sha256Of(content: Uint8Array): string {
@@ -62,7 +65,7 @@ function pathOf(dataDir: string, ref: ArchiveRef): string {
 		if (!SHA256.test(ref.sha256)) {
 			throw new Error(`"${ref.sha256}" is not a hash.`);
 		}
-		return join(space, "knowledge", ref.sha256);
+		return join(space, KNOWLEDGE, ref.sha256);
 	}
 	if (ref.kind === "checkpoint") {
 		return join(space, ref.runId, "checkpoint.json");
@@ -92,6 +95,17 @@ async function readOrNull(path: string): Promise<Buffer | null> {
 		if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
 		throw error;
 	}
+}
+
+async function lastChangeIn(dir: string): Promise<number | null> {
+	const info = await stat(dir).catch(() => null);
+	if (!info?.isDirectory()) return null;
+	let last = info.mtimeMs;
+	for (const name of await readdir(dir).catch(() => [] as string[])) {
+		const file = await stat(join(dir, name)).catch(() => null);
+		if (file) last = Math.max(last, file.mtimeMs);
+	}
+	return last;
 }
 
 function parseStamp(text: string): CopyStamp | null {
@@ -196,7 +210,7 @@ export function createSpaceArchive(dataDir: string) {
 		const kept: KeptContent[] = [];
 		for (const spaceId of spaces) {
 			if (!SEGMENT.test(spaceId)) continue;
-			const dir = join(root, spaceId, "knowledge");
+			const dir = join(root, spaceId, KNOWLEDGE);
 			const names = await readdir(dir).catch(() => [] as string[]);
 			for (const sha256 of names) {
 				if (!SHA256.test(sha256)) continue;
@@ -206,6 +220,39 @@ export function createSpaceArchive(dataDir: string) {
 			}
 		}
 		return kept;
+	}
+
+	async function spacesHere(): Promise<string[]> {
+		const names = await readdir(join(dataDir, "archive")).catch(
+			() => [] as string[],
+		);
+		return names.filter((name) => SEGMENT.test(name));
+	}
+
+	async function runsHere(): Promise<ArchivedRun[]> {
+		const runs = new Map<string, number>();
+		for (const spaceId of await spacesHere()) {
+			const space = join(dataDir, "archive", spaceId);
+			for (const runId of await readdir(space).catch(() => [] as string[])) {
+				if (runId === KNOWLEDGE || !SEGMENT.test(runId)) continue;
+				const changedAt = await lastChangeIn(join(space, runId));
+				if (changedAt === null) continue;
+				runs.set(runId, Math.max(changedAt, runs.get(runId) ?? 0));
+			}
+		}
+		return [...runs].map(([runId, changedAt]) => ({ runId, changedAt }));
+	}
+
+	async function dropRunHere(runId: string): Promise<void> {
+		if (runId === KNOWLEDGE || !SEGMENT.test(runId)) {
+			throw new Error(`"${runId}" is not an id.`);
+		}
+		for (const spaceId of await spacesHere()) {
+			await rm(join(dataDir, "archive", spaceId, runId), {
+				recursive: true,
+				force: true,
+			});
+		}
 	}
 
 	function read(ref: ContentRef): Promise<Uint8Array | null>;
@@ -240,6 +287,8 @@ export function createSpaceArchive(dataDir: string) {
 			write: writeHere,
 			drop: dropHere,
 			contents: contentsHere,
+			runs: runsHere,
+			dropRun: dropRunHere,
 		},
 		read,
 		async put(entry: ArchiveEntry): Promise<void> {

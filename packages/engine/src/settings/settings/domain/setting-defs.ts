@@ -101,6 +101,10 @@ export const DEFS = {
 		schema: z.number().int().min(1).max(365),
 		default: 90,
 	} satisfies Def<number>,
+	runsToKeepPerFlow: {
+		schema: z.number().int().min(1).max(1000),
+		default: 20,
+	} satisfies Def<number>,
 	claudeBin: {
 		schema: z.string().trim().min(1),
 		default: "claude",

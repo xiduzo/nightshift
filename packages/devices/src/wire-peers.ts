@@ -205,6 +205,7 @@ export function createPeers(
 					ref.kind === "checkpoint" ? null : await context.runs.stepStamp(ref);
 				return archive.read(ref, known);
 			},
+			unsent: (runIds) => exchange.unsent(runIds),
 		},
 		...(relay ? { relay } : {}),
 		pathsFor: createPrivatePaths({ db, registry, ownerId: context.ownerId }),

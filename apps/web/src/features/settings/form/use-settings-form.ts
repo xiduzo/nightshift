@@ -25,6 +25,7 @@ const KINDS: Partial<Record<SettingKey, Kind>> = {
 	maxTurns: { type: "int", min: 1, max: 100_000, optional: true },
 	idleMinutes: { type: "minutes" },
 	cleanUpAfterDays: { type: "int", min: 1, max: 365 },
+	runsToKeepPerFlow: { type: "int", min: 1, max: 1000 },
 	usageLimitFirstWaitMinutes: { type: "minutes" },
 	usageLimitMaxWaitMinutes: { type: "minutes" },
 	networkGraceMinutes: { type: "minutes" },

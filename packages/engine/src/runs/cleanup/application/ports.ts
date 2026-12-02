@@ -1,4 +1,5 @@
 import type { RunStatus } from "../../../run-status";
+import type { HistoryRun, KeptRunFiles } from "../domain/retention";
 import type { RunFile } from "../domain/run-files";
 import type { RunCopyState, WorktreeRemoved } from "../domain/safety";
 
@@ -35,7 +36,12 @@ export type CleanupProjects = {
 /** @filledBy engine/wire */
 export type CleanupGround = {
 	now(): number;
-	settings(): { cleanUpRuns: boolean; cleanUpAfterDays: number };
+	viewRanges: readonly number[];
+	settings(): {
+		cleanUpRuns: boolean;
+		cleanUpAfterDays: number;
+		runsToKeepPerFlow: number;
+	};
 };
 
 /** @filledBy engine/git */
@@ -84,4 +90,20 @@ export type RemovalLog = {
 			copy: boolean;
 		}[]
 	>;
+};
+
+export type RunHistoryStore = {
+	runs(): Promise<HistoryRun[]>;
+	known(runIds: readonly string[]): Promise<Set<string>>;
+	forget(runIds: readonly string[]): Promise<void>;
+};
+
+export type RunHistoryFiles = {
+	kept(): Promise<KeptRunFiles[]>;
+	remove(runId: string): Promise<void>;
+};
+
+/** @filledBy engine/wire */
+export type UnsentRuns = {
+	unsent(runIds: readonly string[]): Promise<Set<string>>;
 };

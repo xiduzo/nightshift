@@ -8,9 +8,11 @@ import type {
 	CleanupRuns,
 	RunBranches,
 	RunFolderFiles,
+	UnsentRuns,
 } from "../../application/ports";
 import type { RunFile } from "../../domain/run-files";
 import type { RunCopyState } from "../../domain/safety";
+import { inMemoryRunHistoryFiles } from "./in-memory-run-history-files";
 
 const DAY_MS = 24 * 60 * 60_000;
 
@@ -93,10 +95,13 @@ export function inMemoryCleanupGround() {
 		at: 10 * DAY_MS,
 		cleanUpRuns: true,
 		cleanUpAfterDays: 7,
+		runsToKeepPerFlow: 20,
+		viewRanges: [7, 30, 90] as readonly number[],
 		now: () => twin.at,
 		settings: () => ({
 			cleanUpRuns: twin.cleanUpRuns,
 			cleanUpAfterDays: twin.cleanUpAfterDays,
+			runsToKeepPerFlow: twin.runsToKeepPerFlow,
 		}),
 	};
 	return twin satisfies CleanupGround;
@@ -238,6 +243,16 @@ export function inMemoryRunFolderFiles() {
 	return twin satisfies RunFolderFiles;
 }
 
+export function inMemoryUnsentRuns() {
+	const twin = {
+		held: new Set<string>(),
+		async unsent(runIds: readonly string[]) {
+			return new Set(runIds.filter((id) => twin.held.has(id)));
+		},
+	};
+	return twin satisfies UnsentRuns;
+}
+
 export function inMemoryCleanupPorts() {
 	return {
 		access: inMemoryAccess(),
@@ -246,5 +261,7 @@ export function inMemoryCleanupPorts() {
 		ground: inMemoryCleanupGround(),
 		branches: inMemoryRunBranches(),
 		folders: inMemoryRunFolderFiles(),
+		runHistoryFiles: inMemoryRunHistoryFiles(),
+		unsentRuns: inMemoryUnsentRuns(),
 	};
 }

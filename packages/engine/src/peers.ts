@@ -128,6 +128,7 @@ export type RunsPort = {
 	): AsyncIterable<TranscriptEntry>;
 	keepWalk(files: readonly WalkFile[]): Promise<void>;
 	archived(ref: WalkRef): Promise<string | null>;
+	unsent(runIds: readonly string[]): Promise<Set<string>>;
 };
 
 export type WithPaths = {

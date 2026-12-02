@@ -4,8 +4,9 @@ import type { EngineInternals } from "./engine";
 import type { Git } from "./git";
 import type { Runner } from "./graph";
 import { getRunRow, type RunLog } from "./log";
+import type { Peers } from "./peers";
 import type { Projects } from "./projects";
-import { runUnread } from "./read";
+import { DAY_RANGES, runUnread } from "./read";
 import type { RunFolders } from "./run-folders";
 import type { Views } from "./runs";
 import { type Cleanup, wireCleanup } from "./runs";
@@ -20,7 +21,13 @@ export function wireEngineCleanup(deps: {
 	runner: Pick<Runner, "isActive">;
 	folders: RunFolders;
 	now(): number;
-	settings(): { cleanUpRuns: boolean; cleanUpAfterDays: number };
+	dataDir: string;
+	unsentRuns: Peers["runs"]["unsent"];
+	settings(): {
+		cleanUpRuns: boolean;
+		cleanUpAfterDays: number;
+		runsToKeepPerFlow: number;
+	};
 	ready: Promise<unknown>;
 	signal: AbortSignal;
 	internals: Pick<
@@ -44,11 +51,13 @@ export function wireEngineCleanup(deps: {
 			isActive: (runId) => runner.isActive(runId),
 		},
 		projects: deps.projects,
-		ground: { now: deps.now, settings: deps.settings },
+		ground: { now: deps.now, settings: deps.settings, viewRanges: DAY_RANGES },
 		db,
 		log,
 		git: deps.git,
 		folders: deps.folders,
+		dataDir: deps.dataDir,
+		unsentRuns: { unsent: deps.unsentRuns },
 		timer: {
 			ready: deps.ready,
 			signal: deps.signal,
