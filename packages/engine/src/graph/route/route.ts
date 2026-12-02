@@ -395,9 +395,7 @@ export function parkNode(
 			nodeId: node.id,
 			status: pending.status,
 			reason: pending.reason,
-			...(pending.endReason !== undefined
-				? { endReason: pending.endReason }
-				: {}),
+			endReason: pending.endReason,
 			...(pending.atStopTime ? { atStopTime: true } : {}),
 		}),
 		answer: async (pending, _answer, state) => {

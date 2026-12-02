@@ -311,7 +311,7 @@ export function endingOf(outcome: DriveOutcome): {
 			return {
 				status: parked.status,
 				reason: parked.reason,
-				endReason: parked.endReason ?? "_OTHER",
+				endReason: parked.endReason,
 				...(failedOn ? { node: parked.nodeId } : {}),
 			};
 		}

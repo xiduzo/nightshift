@@ -301,7 +301,14 @@ const at = (value: Parked): ThreadState => ({
 	interrupts: [{ id: "i1", value }],
 });
 const parkedAt = (stepId: string | null, nodeId = "b"): ThreadState =>
-	at({ kind: "parked", stepId, nodeId, status: "stopped", reason: null });
+	at({
+		kind: "parked",
+		stepId,
+		nodeId,
+		status: "stopped",
+		reason: null,
+		endReason: "stopped_by_person",
+	});
 const gateAt = (stepId: string): ThreadState =>
 	at({
 		kind: "gate",

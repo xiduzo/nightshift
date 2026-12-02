@@ -149,7 +149,7 @@ export async function runBody(input: {
 		return {
 			kind: "failed",
 			reason: value.reason ?? "unknown error",
-			endReason: value.endReason ?? "_OTHER",
+			endReason: value.endReason,
 		};
 	}
 	const ended = result.ended;
