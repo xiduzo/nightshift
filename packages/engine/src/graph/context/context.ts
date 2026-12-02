@@ -171,7 +171,7 @@ export function templateContext(
 			worktree: ctx.run.worktreePath,
 			base_ref: ctx.run.baseRef,
 			flow: ctx.flowName,
-			due_at: fields.due_at ?? state.dueAt ?? "",
+			due_at: fields.due_at ?? state.dueAt,
 		},
 	};
 }

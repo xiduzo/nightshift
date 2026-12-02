@@ -157,12 +157,11 @@ export const RunState = z.object({
 });
 export type RunStateValues = Omit<
 	z.infer<typeof RunState>,
-	"pending" | "joins" | "cascades" | "dueAt"
+	"pending" | "joins" | "cascades"
 > & {
-	dueAt?: string;
 	pending: Held;
 	joins: Record<string, JoinRound>;
-	cascades?: Record<string, CascadePosition | null>;
+	cascades: Record<string, CascadePosition | null>;
 };
 export type RunStateUpdate = Partial<
 	Omit<RunStateValues, "pending" | "joins">
