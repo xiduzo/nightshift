@@ -117,7 +117,6 @@ export const spaceMerge = sqliteTable("space_merge", {
 	personMap: text("person_map"),
 	joined: text("joined").notNull().default("[]"),
 	backup: text("backup").notNull(),
-	late: text("late"),
 	createdAt: createdAt(),
 	updatedAt: updatedAt(),
 });

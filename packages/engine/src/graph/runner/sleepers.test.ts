@@ -765,6 +765,7 @@ test("a resume that cannot wake the run says so, and the run stays as it was", a
 			nodeType: "agent",
 			visit: 1,
 			transcriptPath: "/t",
+			deviceId: "d1",
 			logPath: null,
 			scope: null,
 		},

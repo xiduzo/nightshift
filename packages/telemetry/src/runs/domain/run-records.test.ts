@@ -52,7 +52,7 @@ const run = (over: Partial<TracedRun> = {}): TracedRun => ({
 			nodeType: "agent",
 			visit: 1,
 			parentStepId: null,
-			deviceId: null,
+			deviceId: "here",
 			ends: [end(), end({ seq: 7, first: false })],
 		},
 	],

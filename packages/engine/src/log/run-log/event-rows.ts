@@ -42,9 +42,7 @@ function impliedRows(
 							nodeType: payload.nodeType,
 							visit: payload.visit,
 							transcriptPath: payload.transcriptPath,
-							...(payload.deviceId !== undefined
-								? { deviceId: payload.deviceId }
-								: {}),
+							deviceId: payload.deviceId,
 						})
 						.onConflictDoNothing(),
 				],

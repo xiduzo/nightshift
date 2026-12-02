@@ -19,6 +19,7 @@ async function setup() {
 			nodeType: "agent",
 			visit: 1,
 			transcriptPath: "/t/step-1",
+			deviceId: "d1",
 			logPath: null,
 		},
 	});

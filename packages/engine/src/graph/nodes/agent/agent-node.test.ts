@@ -1278,6 +1278,7 @@ describe("the Agent node", () => {
 			nodeType: "agent",
 			visit: 1,
 			transcriptPath: `${sandbox.dataDir}/transcripts/${h.runId}/${stepId}.ndjson`,
+			deviceId: "d1",
 		});
 		await h.log.append({
 			type: "StepStarted",
@@ -1288,6 +1289,7 @@ describe("the Agent node", () => {
 				nodeType: "agent",
 				visit: 1,
 				transcriptPath: `${sandbox.dataDir}/transcripts/${h.runId}/${stepId}.ndjson`,
+				deviceId: "d1",
 				logPath: null,
 				scope: null,
 			},

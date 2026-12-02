@@ -58,6 +58,7 @@ const started = (
 		nodeType: "agent",
 		visit,
 		transcriptPath: `/t/${stepId}.ndjson`,
+		deviceId: "d1",
 		logPath: null,
 		scope,
 	},

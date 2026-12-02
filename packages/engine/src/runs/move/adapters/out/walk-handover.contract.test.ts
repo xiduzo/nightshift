@@ -136,6 +136,7 @@ walkHandoverContract(
 					nodeType: "agent",
 					visit: 1,
 					transcriptPath: path,
+					deviceId: "d1",
 				});
 				await mkdir(dirname(path), { recursive: true });
 				await writeFile(path, transcriptOf(seqs));

@@ -74,6 +74,8 @@ beforeEach(async () => {
 			branch: "b",
 			baseRef: "main",
 			walkerId,
+			deviceId: walkerId,
+			deviceNames: JSON.stringify({ [walkerId]: "Mac" }),
 		});
 	}
 });

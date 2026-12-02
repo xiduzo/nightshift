@@ -60,6 +60,7 @@ function log() {
 					nodeType: "agent",
 					visit: 1,
 					transcriptPath: join(dir, `${stepId}.ndjson`),
+					deviceId: "d1",
 					logPath: null,
 					scope,
 					...budget,

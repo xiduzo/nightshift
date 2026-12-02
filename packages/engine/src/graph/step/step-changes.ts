@@ -123,10 +123,7 @@ function sharesWorktree(
 	device: Device,
 ): boolean {
 	if (other.nodeType === "call") return false;
-	if (
-		other.deviceId !== null &&
-		ctx.placement.deviceById(other.deviceId, ctx.run).id !== device.id
-	) {
+	if (ctx.placement.deviceById(other.deviceId, ctx.run).id !== device.id) {
 		return false;
 	}
 	const node = [ctx.flow, ...Object.values(ctx.flows)]

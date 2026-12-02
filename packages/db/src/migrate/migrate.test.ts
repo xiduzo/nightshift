@@ -424,7 +424,9 @@ describe("migration membership_repair", () => {
 		});
 		const before = await old();
 
-		await migrateDb(db);
+		await migrateDb(db, {
+			migrationsFolder: migrationsThrough("membership_repair"),
+		});
 
 		expect(await old()).toEqual(before);
 		expect(
@@ -455,7 +457,9 @@ describe("migration membership_repair", () => {
 		);
 		await db.run(sql.raw("UPDATE space_merge SET state = 'pushed'"));
 		expect((await old()).merges).toHaveLength(2);
-		await migrateDb(db);
+		await migrateDb(db, {
+			migrationsFolder: migrationsThrough("membership_repair"),
+		});
 		expect((await old()).splits).toHaveLength(2);
 	});
 });
@@ -1006,7 +1010,7 @@ describe("migration run_current_shape", () => {
 				},
 			],
 			["StepStarted", { nodeType: "value", deviceId: "d1" }],
-			["StepStarted", { nodeType: "agent", test: "pinned" }],
+			["StepStarted", { nodeType: "agent", deviceId: "d1", test: "pinned" }],
 			["ItemStarted", { inputs: { item: 1 } }],
 			["StopRequested", { by: "person" }],
 			["RunResumed", { by: "person" }],
@@ -1022,7 +1026,7 @@ describe("migration run_current_shape", () => {
 			sql`INSERT INTO run (id, space_id, project_id, flow, title, worktree_path, branch, base_ref, walker_id, device_id, device_names, started_by) VALUES (${run.id}, 's', 'p1', '{}', 'Run', ${run.worktreePath ?? `/w/${run.id}`}, 'b', 'main', 'd1', ${deviceId}, ${names}, 'person-1')`,
 		);
 		await db.run(
-			sql`INSERT INTO step (id, space_id, run_id, node_id, node_type, visit, transcript_path) VALUES (${`${run.id}-s`}, 's', ${run.id}, 'build', 'agent', 1, '/t')`,
+			sql`INSERT INTO step (id, space_id, run_id, node_id, node_type, visit, transcript_path, device_id) VALUES (${`${run.id}-s`}, 's', ${run.id}, 'build', 'agent', 1, '/t', 'd1')`,
 		);
 		await db.run(
 			sql`INSERT INTO agent_session (id, space_id, run_id, step_id, prompt) VALUES (${`${run.id}-a`}, 's', ${run.id}, ${`${run.id}-s`}, 'Go')`,
@@ -1291,6 +1295,310 @@ describe("migration park_end_reason", () => {
 		expect(await threads(db, "lg_checkpoint")).toEqual(["r-empty", "r-now"]);
 		expect(await threads(db, "lg_write")).toEqual(["r-empty", "r-now"]);
 		expect(existsSync(join(await folderOf(db), "backups"))).toBe(false);
+		expect(info).not.toHaveBeenCalled();
+		info.mockRestore();
+	});
+});
+
+async function folderOfDb(db: Database): Promise<string> {
+	const [main] = await rows<{ file: string }>(db, "PRAGMA database_list");
+	return join(main?.file as string, "..");
+}
+
+async function onlyCopy(db: Database, before: string): Promise<string> {
+	const backups = join(await folderOfDb(db), "backups");
+	const [name, ...more] = readdirSync(backups);
+	expect(more).toEqual([]);
+	expect(name).toStartWith(`before-${before}-`);
+	return join(backups, name as string);
+}
+
+const copyOf = (path: string) =>
+	createDb({ DATABASE_URL: `file:${path}` }, { singleFile: true });
+
+const tablesOf = async (db: Database) =>
+	(
+		await rows<{ name: string }>(
+			db,
+			"SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
+		)
+	).map((row) => row.name);
+
+const columnsOf = async (db: Database, table: string) =>
+	(
+		await rows<{ name: string }>(
+			db,
+			`SELECT name FROM pragma_table_info('${table}')`,
+		)
+	).map((row) => row.name);
+
+describe("migration device_config_gone", () => {
+	const replaced = [
+		"setting",
+		"connection",
+		"cli_tool",
+		"agent_profile",
+		"secret",
+	];
+
+	test("removes the five tables the Device document replaced, after a copy of the database", async () => {
+		const db = await databaseBefore("device_config_gone");
+		for (const statement of [
+			"INSERT INTO setting (key, value) VALUES ('maxConcurrentRuns', '4')",
+			"INSERT INTO setting (key, value) VALUES ('claudeBin', '\"/opt/claude\"')",
+			"INSERT INTO connection (name, server) VALUES ('tracker', '{}')",
+			"INSERT INTO cli_tool (name) VALUES ('gh')",
+			"INSERT INTO agent_profile (name, settings) VALUES ('builder', '{}')",
+			"INSERT INTO secret (name) VALUES ('TRACKER_TOKEN')",
+		]) {
+			await db.run(sql.raw(statement));
+		}
+		const info = spyOn(console, "info").mockImplementation(() => {});
+
+		await migrateDb(db);
+
+		const tables = await tablesOf(db);
+		for (const table of replaced) expect(tables).not.toContain(table);
+		expect(tables).toContain("ydoc");
+		const path = await onlyCopy(db, "device-config-gone");
+		const copy = copyOf(path);
+		expect(await rows(copy, "SELECT count(*) AS n FROM setting")).toEqual([
+			{ n: 2 },
+		]);
+		copy.$client.close();
+		expect(info).toHaveBeenCalledWith(
+			`Migration 20261202080000_device_config_gone: removed 6 rows of the tables setting, connection, cli_tool, agent_profile, secret. The Device document holds this configuration. The copy of the database: ${path}`,
+		);
+		info.mockRestore();
+	});
+
+	test("empty tables go without a copy", async () => {
+		const db = await databaseBefore("device_config_gone");
+		const info = spyOn(console, "info").mockImplementation(() => {});
+
+		await migrateDb(db);
+
+		const tables = await tablesOf(db);
+		for (const table of replaced) expect(tables).not.toContain(table);
+		expect(existsSync(join(await folderOfDb(db), "backups"))).toBe(false);
+		expect(info).not.toHaveBeenCalled();
+		info.mockRestore();
+	});
+});
+
+describe("migration run_plan_required", () => {
+	let seq = 0;
+	async function addRun(
+		db: Database,
+		id: string,
+		{
+			stepDevice = "d1" as string | null,
+			started = { nodeType: "agent", deviceId: "d1" } as Record<
+				string,
+				unknown
+			>,
+			placements = null as string | null,
+		} = {},
+	): Promise<void> {
+		await db.run(
+			sql`INSERT INTO run (id, space_id, project_id, flow, title, worktree_path, branch, base_ref, walker_id, device_id, device_names, placements, started_by) VALUES (${id}, 's', 'p1', '{}', 'Run', '', 'b', 'main', 'd1', 'd1', '{"d1":"Mac"}', ${placements}, NULL)`,
+		);
+		await db.run(
+			sql`INSERT INTO step (id, space_id, run_id, node_id, node_type, visit, transcript_path, device_id) VALUES (${`${id}-s`}, 's', ${id}, 'build', 'agent', 1, '/t', ${stepDevice})`,
+		);
+		await db.run(
+			sql`INSERT INTO agent_session (id, space_id, run_id, step_id, prompt) VALUES (${`${id}-a`}, 's', ${id}, ${`${id}-s`}, 'Go')`,
+		);
+		await db.run(
+			sql`INSERT INTO event (space_id, run_id, step_id, type, payload, walker_id, walker_seq) VALUES ('s', ${id}, ${`${id}-s`}, 'StepStarted', ${JSON.stringify(started)}, 'd1', ${++seq})`,
+		);
+	}
+
+	async function databaseWithRuns(): Promise<Database> {
+		const db = await databaseBefore("run_plan_required");
+		await db.run(
+			sql.raw(
+				"INSERT INTO project (id, space_id, name) VALUES ('p1', 's', 'repo')",
+			),
+		);
+		await addRun(db, "r-now");
+		await addRun(db, "r-stand-in", {
+			started: { nodeType: "agent", deviceId: "d1", test: "pinned" },
+		});
+		return db;
+	}
+
+	const runIds = async (db: Database, table = "run", column = "id") =>
+		(
+			await rows<{ id: string }>(
+				db,
+				`SELECT DISTINCT ${column} AS id FROM ${table} ORDER BY ${column}`,
+			)
+		).map((row) => row.id);
+
+	test("removes each run with a step that names no Device and the placements, after a copy, and then requires the Device", async () => {
+		const db = await databaseWithRuns();
+		await addRun(db, "r-step-row", { stepDevice: null });
+		await addRun(db, "r-stand-in-before", {
+			started: { nodeType: "agent", test: "pinned" },
+		});
+		await addRun(db, "r-placed", { placements: '{"build":"d1"}' });
+		const info = spyOn(console, "info").mockImplementation(() => {});
+
+		await migrateDb(db);
+
+		const kept = ["r-now", "r-placed", "r-stand-in"];
+		expect(await runIds(db)).toEqual(kept);
+		expect(await runIds(db, "step", "run_id")).toEqual(kept);
+		expect(await runIds(db, "agent_session", "run_id")).toEqual(kept);
+		expect(await runIds(db, "event", "run_id")).toEqual(kept);
+		expect(await columnsOf(db, "run")).not.toContain("placements");
+		expect(await rows(db, "PRAGMA foreign_key_check")).toEqual([]);
+		const insert = async (statement: string) => {
+			await db.run(sql.raw(statement));
+		};
+		await expect(
+			insert(
+				"INSERT INTO run (id, space_id, project_id, flow, title, worktree_path, branch, base_ref, walker_id) VALUES ('r-new', 's', 'p1', '{}', 'Run', '', 'b', 'main', 'd1')",
+			),
+		).rejects.toThrow();
+		await expect(
+			insert(
+				"INSERT INTO step (id, space_id, run_id, node_id, node_type, visit, transcript_path) VALUES ('s-new', 's', 'r-now', 'build', 'agent', 2, '/t')",
+			),
+		).rejects.toThrow();
+		const path = await onlyCopy(db, "run-plan-required");
+		const copy = copyOf(path);
+		expect(await runIds(copy)).toEqual([
+			"r-now",
+			"r-placed",
+			"r-stand-in",
+			"r-stand-in-before",
+			"r-step-row",
+		]);
+		copy.$client.close();
+		expect(info).toHaveBeenCalledWith(
+			`Migration 20261202080100_run_plan_required: removed 2 runs with a step that names no Device, with all of their rows, and the placements of 1 runs. The copy of the database: ${path}`,
+		);
+		info.mockRestore();
+	});
+
+	test("runs whose steps all name their Device need no copy", async () => {
+		const db = await databaseWithRuns();
+		const info = spyOn(console, "info").mockImplementation(() => {});
+
+		await migrateDb(db);
+
+		expect(await runIds(db)).toEqual(["r-now", "r-stand-in"]);
+		expect(info.mock.calls).toEqual([]);
+		expect(existsSync(join(await folderOfDb(db), "backups"))).toBe(false);
+		info.mockRestore();
+	});
+});
+
+describe("migration merge_late_gone", () => {
+	const addMerge = (db: Database, from: string, late: string | null) =>
+		db.run(
+			sql`INSERT INTO space_merge (from_space, host_id, person_id, state, backup, late) VALUES (${from}, 'h1', 'person-1', 'pushed', '/b', ${late})`,
+		);
+
+	test("removes what done merges kept of Projects they moved later, after a copy of the database", async () => {
+		const db = await databaseBefore("merge_late_gone");
+		await addMerge(db, "s-now", null);
+		await addMerge(
+			db,
+			"s-late",
+			JSON.stringify({ projectMap: {}, personMap: {} }),
+		);
+		const info = spyOn(console, "info").mockImplementation(() => {});
+
+		await migrateDb(db);
+
+		expect(await columnsOf(db, "space_merge")).not.toContain("late");
+		expect(
+			await rows(db, "SELECT from_space FROM space_merge ORDER BY from_space"),
+		).toEqual([{ from_space: "s-late" }, { from_space: "s-now" }]);
+		const path = await onlyCopy(db, "merge-late-gone");
+		expect(info).toHaveBeenCalledWith(
+			`Migration 20261202080200_merge_late_gone: removed what 1 merges kept of the Projects they moved after they were done. The copy of the database: ${path}`,
+		);
+		info.mockRestore();
+	});
+
+	test("merges that kept nothing late need no copy", async () => {
+		const db = await databaseBefore("merge_late_gone");
+		await addMerge(db, "s-now", null);
+		const info = spyOn(console, "info").mockImplementation(() => {});
+
+		await migrateDb(db);
+
+		expect(await columnsOf(db, "space_merge")).not.toContain("late");
+		expect(existsSync(join(await folderOfDb(db), "backups"))).toBe(false);
+		expect(info).not.toHaveBeenCalled();
+		info.mockRestore();
+	});
+});
+
+describe("migration notification_settings_current", () => {
+	const SCREENS = '{"web":true,"expo":false,"desktop":true}';
+
+	async function addSettings(
+		db: Database,
+		person: string,
+		{
+			screens = SCREENS,
+			urgencies = '["now","later"]',
+			quiet = ["22:00", "07:00"] as [string | null, string | null],
+		} = {},
+	): Promise<void> {
+		await db.run(
+			sql`INSERT INTO notification_settings (person_id, screens, push_urgencies, quiet_start, quiet_end) VALUES (${person}, ${screens}, ${urgencies}, ${quiet[0]}, ${quiet[1]})`,
+		);
+	}
+
+	const people = async (db: Database) =>
+		(
+			await rows<{ id: string }>(
+				db,
+				"SELECT person_id AS id FROM notification_settings ORDER BY person_id",
+			)
+		).map((row) => row.id);
+
+	test("removes the settings the code cannot read, after a copy of the database", async () => {
+		const db = await databaseBefore("notification_settings_current");
+		await addSettings(db, "p-now");
+		await addSettings(db, "p-quiet", { quiet: [null, null] });
+		await addSettings(db, "p-empty-screens", { screens: "{}" });
+		await addSettings(db, "p-some-screens", { screens: '{"expo":false}' });
+		await addSettings(db, "p-bad-screens", { screens: "not json" });
+		await addSettings(db, "p-soon", { urgencies: '["soon"]' });
+		await addSettings(db, "p-no-list", { urgencies: "null" });
+		await addSettings(db, "p-half-quiet", { quiet: ["22:00", null] });
+		const info = spyOn(console, "info").mockImplementation(() => {});
+
+		await migrateDb(db);
+
+		expect(await people(db)).toEqual(["p-now", "p-quiet"]);
+		const path = await onlyCopy(db, "notification-settings-current");
+		const copy = copyOf(path);
+		expect(await people(copy)).toHaveLength(8);
+		copy.$client.close();
+		expect(info).toHaveBeenCalledWith(
+			`Migration 20261202080300_notification_settings_current: removed the notification settings of 6 persons, which had an older shape. They get the defaults. The copy of the database: ${path}`,
+		);
+		info.mockRestore();
+	});
+
+	test("settings of the current shape need no copy", async () => {
+		const db = await databaseBefore("notification_settings_current");
+		await addSettings(db, "p-now");
+		await addSettings(db, "p-none", { urgencies: "[]" });
+		const info = spyOn(console, "info").mockImplementation(() => {});
+
+		await migrateDb(db);
+
+		expect(await people(db)).toEqual(["p-none", "p-now"]);
+		expect(existsSync(join(await folderOfDb(db), "backups"))).toBe(false);
 		expect(info).not.toHaveBeenCalled();
 		info.mockRestore();
 	});

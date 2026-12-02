@@ -56,6 +56,7 @@ function log() {
 					nodeType: nodeType as FlowNodeType,
 					visit: 1,
 					transcriptPath: `/t/${stepId}`,
+					deviceId: "d1",
 					logPath: null,
 					scope,
 				},

@@ -8,7 +8,6 @@ import {
 	type RunBus,
 	type RunLog,
 	type RunRow,
-	runDeviceId,
 	type TranscriptEntry,
 } from "../../../../log";
 import {
@@ -141,7 +140,7 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 			: read;
 		const deviceOf = await namer(
 			spaceId,
-			rows.flatMap((r) => [r.walkerId, runDeviceId(r)]),
+			rows.flatMap((r) => [r.walkerId, r.deviceId]),
 		);
 		const names = await namesOf(
 			db,
@@ -154,7 +153,7 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 				facts.get(row.id) ?? runFacts(foldRun([])),
 				names,
 				deviceOf(row.walkerId),
-				deviceOf(runDeviceId(row)),
+				deviceOf(row.deviceId),
 			),
 		);
 	}

@@ -86,6 +86,7 @@ export function runEvents(runId = "run-1") {
 					nodeType: nodeTypeFor(nodeId),
 					visit,
 					transcriptPath: `/t/${stepId}`,
+					deviceId: "d1",
 					logPath: null,
 					...extra,
 				},

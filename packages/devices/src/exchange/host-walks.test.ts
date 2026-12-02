@@ -248,11 +248,12 @@ describe("the Host walks a run a Device starts", () => {
 		expect(tested.walker).toMatchObject({ id: a.deviceId });
 		expect(tested.test).toEqual({ pinned: ["count"], skipped: [] });
 		await untilStatus(paired.device, tested.id, "finished");
-		const [step] = (await space.getRun(tested.id)).steps;
+		const testedRun = await space.getRun(tested.id);
+		const [step] = testedRun.steps;
 		expect(step).toMatchObject({
 			nodeId: "count",
 			test: "pinned",
-			device: null,
+			device: { id: testedRun.device.id },
 			pinnedFrom: { runId: first.id, stepId: source?.id },
 		});
 		expect(step?.outputs.log_tail).toBe(source?.outputs.log_tail);

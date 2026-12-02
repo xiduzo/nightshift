@@ -11,7 +11,6 @@ import {
 	type RunRow,
 	type RunState,
 	type RunTrigger,
-	runDeviceId,
 	type Scope,
 	scopeKey,
 	sessionCost,
@@ -100,7 +99,7 @@ export function deriveWorktrees(
 	run: RunState,
 	row: Pick<RunRow, "deviceId">,
 ): { holder: string; paths: Map<string, string> } {
-	let holder = runDeviceId(row);
+	let holder = row.deviceId;
 	const paths = new Map<string, string>();
 	for (const move of run.moves) {
 		if (move.kind === "handed-off") holder = move.payload.to;

@@ -7,7 +7,6 @@ import {
 	type DerivedStep,
 	type RunRow,
 	type RunState,
-	runDeviceId,
 	sessionCost,
 } from "../../../../log";
 import {
@@ -138,14 +137,11 @@ export function toStepSummary(
 			costEstimated: sessionCost(s).estimated,
 		})),
 		...costFields(derived.cost),
-		device:
-			derived.deviceId === null
-				? null
-				: (deviceOf?.(derived.deviceId) ?? {
-						id: derived.deviceId,
-						name: null,
-						thisDevice: false,
-					}),
+		device: deviceOf?.(derived.deviceId) ?? {
+			id: derived.deviceId,
+			name: null,
+			thisDevice: false,
+		},
 		gate: derived.gate
 			? {
 					question: derived.gate.question,
@@ -204,7 +200,7 @@ export function toRunDetail(
 	commands: PendingCommand[] = [],
 	deviceOf?: DeviceNamer,
 ): RunDetail {
-	const device = deviceOf?.(runDeviceId(row)) ?? walker;
+	const device = deviceOf?.(row.deviceId) ?? walker;
 	const last =
 		walker.thisDevice && device.thisDevice ? lastHarnessSession(run) : null;
 	const summary = toSummary(row, facts, names, walker, device);
@@ -242,7 +238,7 @@ export function handOffsOf(run: RunState) {
 export function devicesOfRun(row: RunRow, state: RunState) {
 	return [
 		row.walkerId,
-		runDeviceId(row),
+		row.deviceId,
 		...deriveSteps(state).map((s) => s.deviceId),
 		...handOffsOf(state).flatMap((e) => [e.payload.from, e.payload.to]),
 	];
@@ -262,7 +258,7 @@ export function runHereOf(
 		wakeAt: facts.wakeAt,
 		waitReason: facts.waitReason,
 		walkedHere: here(row.walkerId),
-		stepsHere: here(runDeviceId(row)),
+		stepsHere: here(row.deviceId),
 	};
 }
 

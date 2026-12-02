@@ -75,7 +75,7 @@ export type StepPayloads = {
 		transcriptPath: string;
 		logPath: string | null;
 		scope?: Scope | null;
-		deviceId?: string;
+		deviceId: string;
 		rung?: StepRung;
 		test?: StandIn;
 	} & StepBudget;

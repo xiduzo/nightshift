@@ -24,9 +24,9 @@ export const notificationSettings = sqliteTable("notification_settings", {
 	quietStart: text("quiet_start"),
 	quietEnd: text("quiet_end"),
 	timeZone: text("time_zone").notNull().default("UTC"),
-	screens: text("screens").notNull().default("{}"),
+	screens: text("screens").notNull(),
 	holdMinutes: integer("hold_minutes").notNull().default(3),
-	pushUrgencies: text("push_urgencies").notNull().default('["now"]'),
+	pushUrgencies: text("push_urgencies").notNull(),
 	updatedAt: updatedAt(),
 });
 

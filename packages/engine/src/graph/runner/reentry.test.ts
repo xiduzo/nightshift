@@ -66,6 +66,7 @@ const started = (
 		nodeType,
 		visit,
 		transcriptPath: `/t/${stepId}.ndjson`,
+		deviceId: "d1",
 		logPath: null,
 		scope,
 	},

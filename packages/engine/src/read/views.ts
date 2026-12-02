@@ -67,7 +67,7 @@ export type StepSummary = {
 	costEstimated: boolean;
 	costMissing: number;
 	costCalls: number;
-	device: RunDevice | null;
+	device: RunDevice;
 	gate: {
 		question: string;
 		choices: GateChoice[];

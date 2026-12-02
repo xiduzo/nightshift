@@ -1348,6 +1348,8 @@ describe("the Device's exchange with its Host", () => {
 			branch: "nightshift/private",
 			baseRef: "main",
 			walkerId: a.deviceId,
+			deviceId: a.deviceId,
+			deviceNames: JSON.stringify({ [a.deviceId]: "Mac" }),
 		});
 		await a.db.insert(event).values({
 			spaceId: "space-private",

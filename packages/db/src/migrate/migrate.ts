@@ -27,6 +27,22 @@ const PARK_END_REASON = "20261202070000_park_end_reason";
 
 const CHECKPOINTS = "20261016155422_langgraph_checkpoints";
 
+const CONFIG_TABLES = "20261202080000_device_config_gone";
+
+const RUN_PLAN = "20261202080100_run_plan_required";
+
+const MERGE_LATE = "20261202080200_merge_late_gone";
+
+const SETTINGS_SHAPE = "20261202080300_notification_settings_current";
+
+const REPLACED_TABLES = [
+	"setting",
+	"connection",
+	"cli_tool",
+	"agent_profile",
+	"secret",
+] as const;
+
 const HELP_AGENTS =
 	"'builder', 'improver', 'explainer', 'field-writer', 'learner'";
 
@@ -48,27 +64,53 @@ export async function migrateDb(
 	const unknownAnswers = before.has(KNOWN_ANSWER_COSTS)
 		? 0
 		: await answerCostsUnknown(db);
-	const runsBefore = before.has(RUN_SHAPE) ? 0 : await runCount(db);
-	const olderRuns =
-		runsBefore === 0 || !before.has(RUN_DEVICE_NAMES)
-			? runsBefore
-			: await runsOfOlderShape(db);
+	const runsBefore = before.has(RUN_PLAN) ? 0 : await runCount(db);
+	const runsKnown = runsBefore > 0 && before.has(RUN_DEVICE_NAMES);
+	const olderRuns = before.has(RUN_SHAPE)
+		? 0
+		: runsKnown
+			? await runsOfOlderShape(db)
+			: runsBefore;
+	const devicelessRuns = runsKnown
+		? await countRows(
+				db,
+				before.has(RUN_SHAPE)
+					? selectionOf(RUN_PLAN)
+					: `${selectionOf(RUN_PLAN)} EXCEPT ${selectionOf(RUN_SHAPE)}`,
+			)
+		: 0;
+	const placements = runsKnown
+		? await countWhere(db, "run", "placements", "placements IS NOT NULL")
+		: 0;
 	const olderParks =
 		before.has(PARK_END_REASON) || !before.has(CHECKPOINTS)
 			? 0
 			: await threadsOfOlderParks(db);
-	const copy =
-		endCodes && endCodes.ends + endCodes.removals > 0
-			? await copyBeside(db, "run-end-codes")
-			: noHost > 0
-				? await copyBeside(db, "host-space-no-host")
-				: unknownAnswers > 0
-					? await copyBeside(db, "answer-cost-known")
-					: olderRuns > 0
-						? await copyBeside(db, "run-current-shape")
-						: olderParks > 0
-							? await copyBeside(db, "park-end-reason")
-							: null;
+	const configRows = before.has(CONFIG_TABLES)
+		? 0
+		: await replacedConfigRows(db);
+	const lateMerges = before.has(MERGE_LATE)
+		? 0
+		: await countWhere(db, "space_merge", "late", "late IS NOT NULL");
+	const olderSettings =
+		before.has(SETTINGS_SHAPE) ||
+		!(await hasColumn(db, "notification_settings", "push_urgencies"))
+			? 0
+			: await rowsSelectedBy(db, SETTINGS_SHAPE);
+	const copyName = (
+		[
+			[endCodes && endCodes.ends + endCodes.removals > 0, "run-end-codes"],
+			[noHost > 0, "host-space-no-host"],
+			[unknownAnswers > 0, "answer-cost-known"],
+			[olderRuns > 0, "run-current-shape"],
+			[olderParks > 0, "park-end-reason"],
+			[configRows > 0, "device-config-gone"],
+			[devicelessRuns > 0 || placements > 0, "run-plan-required"],
+			[lateMerges > 0, "merge-late-gone"],
+			[olderSettings > 0, "notification-settings-current"],
+		] as const
+	).find(([needed]) => needed)?.[1];
+	const copy = copyName ? await copyBeside(db, copyName) : null;
 	await migrate(db, {
 		migrationsFolder: options.migrationsFolder ?? migrationsFolder,
 	});
@@ -89,17 +131,43 @@ export async function migrateDb(
 		);
 	}
 	const removedRuns =
-		olderRuns > 0 && after.has(RUN_SHAPE)
+		runsBefore > 0 && after.has(RUN_PLAN)
 			? runsBefore - (await runCount(db))
 			: 0;
-	if (removedRuns > 0 && copy !== null) {
+	const removedDeviceless = runsKnown ? devicelessRuns : 0;
+	const removedOlder = removedRuns - removedDeviceless;
+	if (removedOlder > 0 && copy !== null) {
 		console.info(
-			`Migration ${RUN_SHAPE}: removed ${removedRuns} runs of an older shape, with their steps, sessions, events, commands, notifications, leases and checkpoints. The copy of the database: ${copy}`,
+			`Migration ${RUN_SHAPE}: removed ${removedOlder} runs of an older shape, with their steps, sessions, events, commands, notifications, leases and checkpoints. The copy of the database: ${copy}`,
 		);
 	}
 	if (olderParks > 0 && copy !== null && after.has(PARK_END_REASON)) {
 		console.info(
 			`Migration ${PARK_END_REASON}: removed the checkpoints of ${olderParks} runs that hold a park without an end reason. These runs resume from their log. The copy of the database: ${copy}`,
+		);
+	}
+	if (configRows > 0 && copy !== null && after.has(CONFIG_TABLES)) {
+		console.info(
+			`Migration ${CONFIG_TABLES}: removed ${configRows} rows of the tables ${REPLACED_TABLES.join(", ")}. The Device document holds this configuration. The copy of the database: ${copy}`,
+		);
+	}
+	if (
+		(removedDeviceless > 0 || placements > 0) &&
+		copy !== null &&
+		after.has(RUN_PLAN)
+	) {
+		console.info(
+			`Migration ${RUN_PLAN}: removed ${removedDeviceless} runs with a step that names no Device, with all of their rows, and the placements of ${placements} runs. The copy of the database: ${copy}`,
+		);
+	}
+	if (lateMerges > 0 && copy !== null && after.has(MERGE_LATE)) {
+		console.info(
+			`Migration ${MERGE_LATE}: removed what ${lateMerges} merges kept of the Projects they moved after they were done. The copy of the database: ${copy}`,
+		);
+	}
+	if (olderSettings > 0 && copy !== null && after.has(SETTINGS_SHAPE)) {
+		console.info(
+			`Migration ${SETTINGS_SHAPE}: removed the notification settings of ${olderSettings} persons, which had an older shape. They get the defaults. The copy of the database: ${copy}`,
 		);
 	}
 	if (before.has(LEFT_SPACES) || !after.has(LEFT_SPACES)) return;
@@ -171,6 +239,42 @@ async function runCount(db: Database): Promise<number> {
 	return found?.rows ?? 0;
 }
 
+async function hasColumn(
+	db: Database,
+	table: string,
+	column: string,
+): Promise<boolean> {
+	const columns = await db.all<{ name: string }>(
+		sql.raw(`PRAGMA table_info(\`${table}\`)`),
+	);
+	return columns.some((each) => each.name === column);
+}
+
+async function countWhere(
+	db: Database,
+	table: string,
+	column: string,
+	where: string,
+): Promise<number> {
+	if (!(await hasColumn(db, table, column))) return 0;
+	const [found] = await db.all<{ rows: number }>(
+		sql.raw(`SELECT count(*) AS rows FROM ${table} WHERE ${where}`),
+	);
+	return found?.rows ?? 0;
+}
+
+async function replacedConfigRows(db: Database): Promise<number> {
+	let rows = 0;
+	for (const table of REPLACED_TABLES) {
+		if (!(await hasColumn(db, table, "updated_at"))) continue;
+		const [found] = await db.all<{ rows: number }>(
+			sql.raw(`SELECT count(*) AS rows FROM ${table}`),
+		);
+		rows += found?.rows ?? 0;
+	}
+	return rows;
+}
+
 function runsOfOlderShape(db: Database): Promise<number> {
 	return rowsSelectedBy(db, RUN_SHAPE);
 }
@@ -179,19 +283,21 @@ function threadsOfOlderParks(db: Database): Promise<number> {
 	return rowsSelectedBy(db, PARK_END_REASON);
 }
 
-async function rowsSelectedBy(
-	db: Database,
-	migration: string,
-): Promise<number> {
+function rowsSelectedBy(db: Database, migration: string): Promise<number> {
+	return countRows(db, selectionOf(migration));
+}
+
+function selectionOf(migration: string): string {
 	const statement = readFileSync(
 		join(migrationsFolder, migration, "migration.sql"),
 		"utf8",
 	).split("--> statement-breakpoint")[0] as string;
-	const older = statement
-		.slice(statement.indexOf("SELECT"))
-		.replace(/;\s*$/, "");
+	return statement.slice(statement.indexOf("SELECT")).replace(/;\s*$/, "");
+}
+
+async function countRows(db: Database, selection: string): Promise<number> {
 	const [found] = await db.all<{ rows: number }>(
-		sql.raw(`SELECT count(*) AS rows FROM (${older})`),
+		sql.raw(`SELECT count(*) AS rows FROM (${selection})`),
 	);
 	return found?.rows ?? 0;
 }

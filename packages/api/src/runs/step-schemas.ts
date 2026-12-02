@@ -70,7 +70,7 @@ export const stepSummarySchema = z.object({
 	items: z.array(itemSummarySchema),
 	sessions: z.array(sessionSummarySchema),
 	...costFields,
-	device: runWalkerSchema.nullable(),
+	device: runWalkerSchema,
 	gate: z
 		.object({
 			question: z.string(),

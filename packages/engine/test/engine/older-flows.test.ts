@@ -150,6 +150,7 @@ async function putStep(
 		nodeType,
 		visit: 1,
 		transcriptPath,
+		deviceId: "d1",
 	});
 	await push(
 		runId,
@@ -362,7 +363,6 @@ describe("a run of an older flow", () => {
 			baseRef: "main",
 			walkerId: "far",
 			deviceId: "far",
-			placements: null,
 			deviceNames: JSON.stringify({ far: "far" }),
 			fallbacks: null,
 			startedBy: null,

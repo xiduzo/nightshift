@@ -18,9 +18,8 @@ describe("the rows of runs on the wire", () => {
 			baseRef: "main",
 			walkerId: "device",
 			startedBy: null,
-			deviceId: null,
-			placements: null,
-			deviceNames: null,
+			deviceId: "device",
+			deviceNames: JSON.stringify({ device: "Mac" }),
 			fallbacks: null,
 			createdAt: 1,
 		};

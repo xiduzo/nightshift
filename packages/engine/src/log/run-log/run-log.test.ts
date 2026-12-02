@@ -508,6 +508,7 @@ describe("the rows an event implies", () => {
 			nodeType: "command",
 			visit: 1,
 			transcriptPath: "/t/own.ndjson",
+			deviceId: "d1",
 		});
 		await log.append(started("s1"));
 		expect(await stepRow("s1")).toMatchObject([
@@ -536,6 +537,7 @@ describe("the run state", () => {
 				nodeType: "agent",
 				visit: 1,
 				transcriptPath: "t",
+				deviceId: "d1",
 				logPath: null,
 			},
 		});

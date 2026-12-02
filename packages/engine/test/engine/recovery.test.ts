@@ -124,6 +124,7 @@ describe("startup recovery: what a dead daemon's work ends with", () => {
 						nodeType: nodeType as EnginePayloads["StepStarted"]["nodeType"],
 						visit: 1,
 						transcriptPath: `/t/${stepId}`,
+						deviceId: "d1",
 						logPath: null,
 						scope,
 					},

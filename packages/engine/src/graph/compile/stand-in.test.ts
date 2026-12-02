@@ -76,7 +76,7 @@ const steps = async (h: Harness) =>
 	]);
 
 describe("a pinned node", () => {
-	test("an Agent gives the pinned output and opens no session, on no Device and no rung", async () => {
+	test("an Agent gives the pinned output and opens no session, on the run's Device and no rung", async () => {
 		const h = await startRun(
 			sandbox,
 			flowOf(
@@ -94,8 +94,11 @@ describe("a pinned node", () => {
 		const events = await h.events();
 		expect(events.some((e) => e.type === "SessionStarted")).toBe(false);
 		const [started] = payloads(events, "StepStarted");
-		expect(started).toMatchObject({ nodeId: "research", test: "pinned" });
-		expect(started).not.toHaveProperty("deviceId");
+		expect(started).toMatchObject({
+			nodeId: "research",
+			test: "pinned",
+			deviceId: sandbox.deviceId,
+		});
 		expect(started).not.toHaveProperty("rung");
 		expect(started?.logPath).toBeNull();
 		const [research, report] = payloads(events, "StepEnded");

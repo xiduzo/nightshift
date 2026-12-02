@@ -38,7 +38,7 @@ export type TracedStep = {
 	nodeType: string;
 	visit: number;
 	parentStepId: string | null;
-	deviceId: string | null;
+	deviceId: string;
 	rung?: string;
 	ends: TracedStepEnd[];
 };
