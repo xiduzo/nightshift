@@ -54,7 +54,6 @@ function hereWhere(filter: ProjectsHere): SQL | undefined {
 	if (filter.spaceId !== undefined) {
 		parts.push(eq(project.spaceId, filter.spaceId));
 	}
-	if (filter.withoutRemote) parts.push(isNull(project.remote));
 	return parts.length === 1 ? parts[0] : and(...parts);
 }
 

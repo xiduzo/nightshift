@@ -105,7 +105,6 @@ export type ProjectsHere = {
 	projectId?: string;
 	spaceId?: string;
 	kept?: true;
-	withoutRemote?: true;
 };
 
 export type SpaceProjectRow = MovingProject & {

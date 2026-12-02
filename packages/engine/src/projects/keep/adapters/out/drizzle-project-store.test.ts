@@ -108,7 +108,6 @@ describe("ProjectStore over drizzle", () => {
 		expect(await ids({ kept: true })).toEqual(["app"]);
 		expect(await ids({ path: "/work/gone" })).toEqual(["gone"]);
 		expect(await ids({ projectId: "lib" })).toEqual([]);
-		expect(await ids({ withoutRemote: true })).toEqual(["gone"]);
 		expect(await ids({ spaceId: "s2" })).toEqual([]);
 		expect(await store.clonePath("app", "s1")).toBe("/work/app");
 		expect(await store.clonePath("app", "s2")).toBeNull();
