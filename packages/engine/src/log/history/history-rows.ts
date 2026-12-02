@@ -15,9 +15,8 @@ export type HistoryRun = {
 	branch: string;
 	baseRef: string;
 	walkerId: string;
-	deviceId: string | null;
-	placements: string | null;
-	deviceNames: string | null;
+	deviceId: string;
+	deviceNames: string;
 	fallbacks: string | null;
 	startedBy: string | null;
 	createdAt: number;
@@ -30,7 +29,7 @@ export type HistoryStep = {
 	nodeType: string;
 	visit: number;
 	transcriptPath: string;
-	deviceId: string | null;
+	deviceId: string;
 	createdAt: number;
 };
 export type HistorySession = {

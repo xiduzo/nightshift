@@ -119,7 +119,7 @@ describe("a test run that pins an Agent", () => {
 			test: "pinned",
 			pinnedFrom: { runId: earlier.id, stepId: source?.id },
 			outcome: "pass",
-			device: null,
+			device: { id: sandbox.deviceId },
 			costUsd: 0,
 		});
 		expect(after?.outputs.log_tail).toBe("Found 3 leads.");

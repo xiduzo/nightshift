@@ -47,6 +47,7 @@ const stepStarted = (stepId: string): Omit<RunEvent, "at"> => ({
 		nodeType: "agent",
 		visit: 1,
 		transcriptPath: `/t/${stepId}`,
+		deviceId: "d1",
 		logPath: null,
 	},
 });
@@ -169,7 +170,7 @@ describe("RunViews over the database and the run log", () => {
 				error: null,
 				scope: null,
 				costUsd: 0,
-				device: null,
+				device: { id: "d1" },
 			},
 		]);
 		expect(detail.status).toBe("running");

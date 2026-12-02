@@ -79,7 +79,7 @@ function trace(): RunTrace {
 				nodeType: "agent",
 				visit: 1,
 				parentStepId: null,
-				deviceId: null,
+				deviceId: "device-1",
 				startedAt: 0,
 				ends: [
 					{

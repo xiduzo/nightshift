@@ -26,7 +26,6 @@ const RUN = {
 	flow: "{}",
 	bodyFlows: "{}",
 	deviceId: "here",
-	placements: null,
 	deviceNames: JSON.stringify({ here: "here" }),
 	startedBy: ADA.personId,
 	fallbacks: null,

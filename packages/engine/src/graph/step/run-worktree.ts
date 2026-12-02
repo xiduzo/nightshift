@@ -1,7 +1,7 @@
 import type { TemplateContext } from "@nightshift/flows";
 import { Refusal } from "@nightshift/refusal";
 import type { Device, RestoredWorktree, RunFolder, RunRef } from "../../device";
-import { type RunRow, type RunState, runDeviceId } from "../../log";
+import type { RunRow, RunState } from "../../log";
 import { awaitsWorktree, type RunWorktree, runWorktree } from "../../read";
 import { noRunFolders } from "../../run-folders";
 import type { StepContext } from "../context";
@@ -45,7 +45,7 @@ export async function runFolderOn(
 }
 
 function runDeviceOf(ctx: StepContext, row: RunRow): Device {
-	return ctx.placement.deviceById(runDeviceId(row), row);
+	return ctx.placement.deviceById(row.deviceId, row);
 }
 
 async function make(

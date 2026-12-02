@@ -87,7 +87,7 @@ export type TraceStep = {
 	nodeType: FlowNodeType;
 	visit: number;
 	parentStepId: string | null;
-	deviceId: string | null;
+	deviceId: string;
 	rung?: TryRung;
 	startedAt: number;
 	ends: TraceStepEnd[];

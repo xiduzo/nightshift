@@ -22,7 +22,6 @@ export function runRecord(
 		baseRef: "",
 		walkerId,
 		deviceId,
-		placements: null,
 		deviceNames: JSON.stringify({ [deviceId]: "Mac" }),
 		fallbacks: null,
 		startedBy: null,

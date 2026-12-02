@@ -453,7 +453,7 @@ function startStep(
 			scope,
 			transcriptPath: e.payload.transcriptPath,
 			logPath: e.payload.logPath,
-			deviceId: e.payload.deviceId ?? null,
+			deviceId: e.payload.deviceId,
 			...(rung ? { rung } : {}),
 			...(test ? { test } : {}),
 			...(pin

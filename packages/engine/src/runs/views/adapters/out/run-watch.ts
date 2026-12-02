@@ -137,10 +137,7 @@ export async function* watchRun(
 					(s) => s.id === item.stepId,
 				);
 				if (current) {
-					if (
-						current.deviceId !== null &&
-						!steps.some((s) => s.deviceId === current.deviceId)
-					) {
+					if (!steps.some((s) => s.deviceId === current.deviceId)) {
 						steps.push(current);
 						deviceOf = await ports.namer(runRow.spaceId, [
 							runRow.walkerId,

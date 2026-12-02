@@ -15,9 +15,8 @@ const runRowSchema = z.object({
 	baseRef: z.string(),
 	walkerId: z.string().min(1),
 	startedBy: z.string().nullable(),
-	deviceId: z.string().nullable(),
-	placements: z.string().nullable(),
-	deviceNames: z.string().nullable(),
+	deviceId: z.string().min(1),
+	deviceNames: z.string(),
 	fallbacks: z.string().nullable(),
 	createdAt: z.number(),
 });
@@ -30,7 +29,7 @@ const stepRowSchema = z.object({
 	nodeType: z.string(),
 	visit: z.number().int(),
 	transcriptPath: z.string(),
-	deviceId: z.string().nullable(),
+	deviceId: z.string().min(1),
 	createdAt: z.number(),
 });
 
@@ -53,7 +52,7 @@ const eventRowSchema = z.object({
 	payload: z
 		.string()
 		.describe(
-			"The event payload as JSON. Every RunEnded has its endReason, and AnswerQueued and the RunWarned kind answer-dropped exist (version 3). KnowledgeNotesGiven exists, and a session item may name the kept notes a session got and the flow and node of its step (version 4). KnowledgeNotesJudged, KnowledgeNoteChanged and KnowledgeTidied exist, a session item may say what a report said of the notes and what Night Shift did with a note, and the knowledge has notes on trial and a learning mode (version 5).",
+			"The event payload as JSON. Every RunEnded has its endReason, and AnswerQueued and the RunWarned kind answer-dropped exist (version 3). KnowledgeNotesGiven exists, and a session item may name the kept notes a session got and the flow and node of its step (version 4). KnowledgeNotesJudged, KnowledgeNoteChanged and KnowledgeTidied exist, a session item may say what a report said of the notes and what Night Shift did with a note, and the knowledge has notes on trial and a learning mode (version 5). Every StepStarted names its deviceId (version 6).",
 		),
 	at: z.number(),
 	walkerId: z.string().min(1),

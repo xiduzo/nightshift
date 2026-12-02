@@ -1,14 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import {
-	agentProfile,
-	cliTool,
-	clone,
-	connection,
-	project,
-	secret,
-	setting,
-	ydoc,
-} from "@nightshift/db/schema";
+import { clone, project, ydoc } from "@nightshift/db/schema";
 import * as Y from "yjs";
 import { inMemoryAccess } from "../access/adapters/out/in-memory-access";
 import { inMemoryComputer } from "../access/computer/adapters/out/in-memory-computer";
@@ -64,38 +55,6 @@ function stores(document: DeviceDocument) {
 	};
 }
 
-const ref = (name: string) => `\${${name}}`;
-
-async function seedReplacedRows() {
-	await sandbox.db.insert(setting).values([
-		{ key: "maxConcurrentRuns", value: "4" },
-		{ key: "claudeBin", value: JSON.stringify("/opt/claude") },
-	]);
-	await sandbox.db.insert(connection).values({
-		name: "tracker",
-		description: "Issues",
-		server: JSON.stringify({
-			command: "tracker-mcp",
-			env: { TOKEN: ref("TRACKER_TOKEN") },
-		}),
-	});
-	await sandbox.db
-		.insert(cliTool)
-		.values({ name: "gh", description: "GitHub" });
-	await sandbox.db.insert(agentProfile).values({
-		name: "builder",
-		description: "Builds.",
-		settings: JSON.stringify({
-			harness: "claude-code",
-			model: "opus",
-			permissionMode: "auto",
-			clis: ["gh"],
-			connections: ["tracker"],
-		}),
-	});
-	await sandbox.db.insert(secret).values({ name: "TRACKER_TOKEN" });
-}
-
 const tool = (description: string | null) => ({
 	description,
 	program: null,
@@ -125,41 +84,6 @@ describe("the Device document", () => {
 		expect(again.doc.getMap("meta").toJSON()).toEqual({
 			deviceId: sandbox.deviceId,
 		});
-	});
-
-	test("a document whose import was done opens with the same configuration", async () => {
-		const document = await sandbox.openDocument();
-		await document.change(() => {
-			document.doc.getMap("meta").set("importedAt", 1);
-			document.settings.set("maxConcurrentRuns", 4);
-			document.cliTools.set("gh", tool("GitHub"));
-		});
-		const before = document.doc.toJSON();
-		await seedReplacedRows();
-
-		const again = await sandbox.openDocument();
-		expect(again.doc.toJSON()).toEqual(before);
-		const s = stores(again);
-		expect(s.settings.current().maxConcurrentRuns).toBe(4);
-		expect([...s.cliTools.names()]).toEqual(["gh"]);
-	});
-
-	test("rows of the replaced tables are not read, and stay", async () => {
-		await seedReplacedRows();
-		const s = stores(await sandbox.openDocument());
-		expect(s.settings.current().maxConcurrentRuns).toBe(2);
-		expect(s.profiles.list()).toEqual([]);
-		expect(s.connections.list()).toEqual([]);
-		expect([...s.cliTools.names()]).toEqual([]);
-		for (const [table, count] of [
-			[setting, 2],
-			[connection, 1],
-			[cliTool, 1],
-			[agentProfile, 1],
-			[secret, 1],
-		] as const) {
-			expect(await sandbox.db.$count(table)).toBe(count);
-		}
 	});
 
 	test("every store's change lasts across a restart", async () => {

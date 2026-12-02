@@ -96,6 +96,7 @@ async function walkOnA(runId: string) {
 				nodeType: "agent",
 				visit: 1,
 				transcriptPath: `/logs/${stepId}.ndjson`,
+				deviceId: "d1",
 				logPath: null,
 			},
 		},
@@ -109,6 +110,7 @@ async function walkOnA(runId: string) {
 					nodeType: "agent",
 					visit: 1,
 					transcriptPath: `/logs/${stepId}.ndjson`,
+					deviceId: "d1",
 				}),
 				a.sandbox.db.insert(agentSession).values({
 					id: sessionId,
@@ -228,6 +230,7 @@ describe("a batch that lands", () => {
 			visit: 2,
 			transcriptPath: "/logs/old.ndjson",
 			logPath: null,
+			deviceId: "d1",
 			scope: { forEachStepId: "gone", itemId: "12" },
 		});
 		await old("ItemStarted", {
@@ -396,6 +399,7 @@ describe("a Walker's paths", () => {
 				nodeType: "command",
 				visit: 1,
 				transcriptPath: "/logs/c.ndjson",
+				deviceId: "d1",
 				logPath: "/logs/c.log",
 			},
 		});

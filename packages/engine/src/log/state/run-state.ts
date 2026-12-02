@@ -105,7 +105,7 @@ export type DerivedStep = {
 	scope: Scope | null;
 	transcriptPath: string;
 	logPath: string | null;
-	deviceId: string | null;
+	deviceId: string;
 	moved?: true;
 	rung?: StepRung;
 	test?: StandIn;

@@ -41,6 +41,8 @@ async function seedRun() {
 		branch: "nightshift/x",
 		baseRef: "main",
 		walkerId: sandbox.deviceId,
+		deviceId: sandbox.deviceId,
+		deviceNames: JSON.stringify({ [sandbox.deviceId]: "Mac" }),
 	});
 	await sandbox.db.insert(step).values({
 		id: "s1",
@@ -50,6 +52,7 @@ async function seedRun() {
 		nodeType: "command",
 		visit: 1,
 		transcriptPath,
+		deviceId: sandbox.deviceId,
 	});
 	await sandbox.db.insert(event).values({
 		spaceId: sandbox.spaceId,

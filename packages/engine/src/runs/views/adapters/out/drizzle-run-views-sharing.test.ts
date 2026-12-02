@@ -117,6 +117,7 @@ describe("the views over the run log", () => {
 						nodeType: "agent",
 						visit: 1,
 						transcriptPath: `/t/${stepId}`,
+						deviceId: "d1",
 						logPath: null,
 					},
 				});

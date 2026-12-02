@@ -84,6 +84,7 @@ const samples: { [T in EngineEventType]: EnginePayloads[T] } = {
 		nodeType: "agent",
 		visit: 1,
 		transcriptPath: "/t",
+		deviceId: "d1",
 		logPath: null,
 	},
 	StepReopened: { prompt: null },

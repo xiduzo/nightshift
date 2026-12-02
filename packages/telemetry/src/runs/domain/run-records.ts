@@ -103,11 +103,10 @@ function stepEnded(
 	run: TracedRun,
 	step: Step,
 	end: StepEnd,
-	deviceId: string,
 ): void {
 	const { sessions } = end;
 	const last = sessions.at(-1);
-	const device = step.deviceId ?? deviceId;
+	const device = step.deviceId;
 	const { name, agent } = stepName(step);
 	const provider = providerOf(last?.harness);
 	const usage = sessions.reduce(
@@ -243,7 +242,7 @@ function stepEnded(
 			...landingAttributes(end.landing),
 		});
 	}
-	spent(records, run, step, end, deviceId);
+	spent(records, run, step, end);
 }
 
 function spent(
@@ -251,12 +250,11 @@ function spent(
 	run: TracedRun,
 	step: Step,
 	end: StepEnd,
-	deviceId: string,
 ): void {
 	const labels = {
 		...runMetricAttributes(run),
 		[ATTR.nodeKind]: step.nodeType,
-		[ATTR.deviceId]: step.deviceId ?? deviceId,
+		[ATTR.deviceId]: step.deviceId,
 	};
 	const rung = step.rung ? { [ATTR.ladderRung]: step.rung } : {};
 	if (end.costUsd !== null && end.costUsd > 0) {
@@ -376,8 +374,8 @@ export function recordsOf(
 		const step = run.steps.find((s) => s.id === fact.stepId);
 		const end = step?.ends.find((e) => e.seq === fact.seq);
 		if (!step || !end) return records;
-		if (run.test) spent(records, run, step, end, deviceId);
-		else stepEnded(records, run, step, end, deviceId);
+		if (run.test) spent(records, run, step, end);
+		else stepEnded(records, run, step, end);
 	} else if (run.test) {
 		return records;
 	} else if (fact.kind === "run-ended") {

@@ -78,6 +78,7 @@ async function addRun(id: string, projectId: string, spaceId: string) {
 		nodeType: "agent",
 		visit: 1,
 		transcriptPath: `/t/${id}`,
+		deviceId: "d1",
 	});
 	await sandbox.db.insert(agentSession).values({
 		id: `${id}-session`,
@@ -709,6 +710,7 @@ describe("spaceMoveBatch", () => {
 			nodeType: "agent",
 			visit: 1,
 			transcriptPath: "/t/theirs",
+			deviceId: "d1",
 		});
 		await sandbox.db.insert(event).values({
 			spaceId: from,

@@ -27,6 +27,7 @@ function waiting(
 				nodeType: "wait",
 				visit: 1,
 				transcriptPath: "/t/s1",
+				deviceId: "d1",
 				logPath: null,
 				scope: null,
 			},

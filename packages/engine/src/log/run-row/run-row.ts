@@ -28,17 +28,12 @@ function stringsOf(text: string | null): Record<string, string> {
 export const OLDER_RUN =
 	"This run is from an older version of Night Shift. Start the flow again.";
 
-export function runDeviceId(row: Pick<RunRow, "deviceId">): string {
-	if (row.deviceId === null) throw new Refusal("conflict", OLDER_RUN);
-	return row.deviceId;
-}
-
 export function planOf(
 	row: Pick<RunRow, "deviceId" | "deviceNames" | "startedBy"> &
 		Partial<Pick<RunRow, "fallbacks">>,
 ): RunPlan {
 	const names = stringsOf(row.deviceNames);
-	const id = runDeviceId(row);
+	const id = row.deviceId;
 	const name = names[id];
 	if (name === undefined) throw new Refusal("conflict", OLDER_RUN);
 	return {
@@ -183,7 +178,7 @@ export async function lastRunDevice(
 		.where(eq(run.projectId, projectId))
 		.orderBy(desc(run.createdAt), desc(run.id))
 		.limit(1);
-	return row ? runDeviceId(row) : null;
+	return row ? row.deviceId : null;
 }
 
 export async function runIdsWalkedBy(

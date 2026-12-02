@@ -177,7 +177,8 @@ export async function beginStep(
 				transcriptPath: path,
 				logPath,
 				scope,
-				...(standIn ? { test: standIn } : { deviceId: device.id }),
+				deviceId: standIn ? ctx.run.deviceId : device.id,
+				...(standIn ? { test: standIn } : {}),
 				...(rung ? { rung } : {}),
 				...budget,
 			},
@@ -193,7 +194,7 @@ export async function beginStep(
 		}
 		stepId = existing.id;
 		visit = existing.visit;
-		if (existing.moved && existing.deviceId) {
+		if (existing.moved) {
 			device = ctx.placement.deviceFor(node, ctx.run, existing.deviceId);
 		}
 		if (start.kind === "reopen") {
