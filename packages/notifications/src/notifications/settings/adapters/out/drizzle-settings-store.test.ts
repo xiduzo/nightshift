@@ -28,54 +28,45 @@ async function memoryDb() {
 }
 
 describe("SettingsStore over drizzle: the rows it reads", () => {
-	test("a row from before the urgencies, or one it cannot read, pushes only for now", async () => {
+	test("a row of another shape is refused, not repaired", async () => {
 		const db = await memoryDb();
-		const store = drizzleSettingsStore({ db, timeZone: "UTC" });
-		await db.insert(notificationSettings).values({ personId: "ada" });
-		expect((await store.get("ada"))?.pushUrgencies).toEqual(["now"]);
-
-		await db
-			.update(notificationSettings)
-			.set({ pushUrgencies: "not json" })
-			.where(eq(notificationSettings.personId, "ada"));
-		expect((await store.get("ada"))?.pushUrgencies).toEqual(["now"]);
-
-		await db
-			.update(notificationSettings)
-			.set({ pushUrgencies: '["soon"]' })
-			.where(eq(notificationSettings.personId, "ada"));
-		expect((await store.get("ada"))?.pushUrgencies).toEqual(["now"]);
-	});
-
-	test("screens it cannot read take their defaults, and a zone it cannot read is the fallback", async () => {
-		const db = await memoryDb();
-		const store = drizzleSettingsStore({ db, timeZone: "Europe/Amsterdam" });
-		await db.insert(notificationSettings).values({
+		const store = drizzleSettingsStore({ db });
+		const row = {
 			personId: "ada",
-			screens: "not json",
-			timeZone: "Mars/Olympus",
-		});
-		const read = await store.get("ada");
-		expect(read?.screens).toEqual({ web: true, expo: true, desktop: true });
-		expect(read?.timeZone).toBe("Europe/Amsterdam");
-
+			screens: JSON.stringify(SAVED.screens),
+			pushUrgencies: JSON.stringify(SAVED.pushUrgencies),
+			timeZone: "UTC",
+		};
+		for (const odd of [
+			{ screens: "not json" },
+			{ screens: '{"expo":false}' },
+			{ pushUrgencies: '["soon"]' },
+			{ pushUrgencies: "null" },
+			{ timeZone: "Mars/Olympus" },
+		]) {
+			await db
+				.insert(notificationSettings)
+				.values({ ...row, ...odd })
+				.onConflictDoUpdate({
+					target: notificationSettings.personId,
+					set: { ...row, ...odd },
+				});
+			await expect(store.get("ada")).rejects.toThrow();
+		}
 		await db
 			.update(notificationSettings)
-			.set({ screens: '{"expo":false}' })
+			.set(row)
 			.where(eq(notificationSettings.personId, "ada"));
-		expect((await store.get("ada"))?.screens).toEqual({
-			web: true,
-			expo: false,
-			desktop: true,
+		expect(await store.get("ada")).toMatchObject({
+			screens: SAVED.screens,
+			pushUrgencies: SAVED.pushUrgencies,
+			timeZone: "UTC",
 		});
 	});
 });
 
 const make = async () => ({
-	settingsStore: drizzleSettingsStore({
-		db: await memoryDb(),
-		timeZone: "UTC",
-	}),
+	settingsStore: drizzleSettingsStore({ db: await memoryDb() }),
 });
 
 describe("SettingsStore over drizzle", () => {
