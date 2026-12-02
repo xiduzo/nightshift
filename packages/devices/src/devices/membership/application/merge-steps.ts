@@ -22,7 +22,6 @@ import {
 	NOT_DONE,
 	notDoneHeld,
 } from "../domain/words";
-import { lateProjects } from "./late-projects";
 import type {
 	DatabaseCopy,
 	EngineKernel,
@@ -222,8 +221,6 @@ export function mergeSteps(deps: MergeDeps & { record: MembershipRecord }) {
 		};
 	}
 
-	const late = lateProjects(deps, { checks, ask, targetsOf, changed, runsOf });
-
 	async function schedulesOf(projectId: string, removed: boolean) {
 		if (removed) return 0;
 		const { schedules } = await engine.flows.schedules(projectId, {
@@ -296,8 +293,7 @@ export function mergeSteps(deps: MergeDeps & { record: MembershipRecord }) {
 	async function resume(row: MergeRow): Promise<MergeResult> {
 		const from = row.fromSpace;
 		let state: MergeState = row.state;
-		let { projectMap, personMap } =
-			row.state === "moved" && row.late ? row.late : row;
+		let { projectMap, personMap } = row;
 		let to = row.toSpace;
 		const runIds: string[] = [];
 
@@ -358,7 +354,6 @@ export function mergeSteps(deps: MergeDeps & { record: MembershipRecord }) {
 
 		if (state === "moved") {
 			await finishMoved(row.hostId, from, projectMap, personMap);
-			await late.say(row);
 			if (await pushed(row.hostId, projectMap)) {
 				await rows.pushed(from);
 				state = "pushed";
@@ -461,18 +456,6 @@ export function mergeSteps(deps: MergeDeps & { record: MembershipRecord }) {
 				hostName: (await deps.hostLinks.home())?.name ?? null,
 				blocked: checked.held === null ? null : checked.refusal.message,
 			};
-		},
-
-		async moveLate(): Promise<void> {
-			for (const row of await rows.done()) {
-				const moved = await late.moveOf(row);
-				if (moved) await resume(moved);
-			}
-		},
-
-		async cleanUpDone(): Promise<void> {
-			const latest = await rows.latest();
-			if (latest?.state === "pushed") await cleanUp(latest.fromSpace);
 		},
 	};
 }

@@ -22,7 +22,6 @@ function mergeOf(row: typeof spaceMerge.$inferSelect): MergeRow {
 		projectMap: parse(row.projectMap, {}),
 		personMap: parse(row.personMap, {}),
 		joined: parse(row.joined, []),
-		late: parse(row.late, null),
 		backup: row.backup,
 		createdAt: instant(row.createdAt),
 		updatedAt: instant(row.updatedAt),
@@ -87,15 +86,6 @@ export function drizzleMembershipRecord(db: Database): MembershipRecord {
 				return latest ? mergeOf(latest) : null;
 			},
 
-			async done() {
-				const rows = await db
-					.select()
-					.from(spaceMerge)
-					.where(eq(spaceMerge.state, "pushed"))
-					.orderBy(asc(spaceMerge.createdAt));
-				return rows.map(mergeOf);
-			},
-
 			async plan(input) {
 				const [row] = await db
 					.insert(spaceMerge)
@@ -130,19 +120,6 @@ export function drizzleMembershipRecord(db: Database): MembershipRecord {
 					db
 						.update(spaceMerge)
 						.set({ state: "moved", updatedAt: asDate() })
-						.where(eq(spaceMerge.fromSpace, fromSpace)),
-				);
-			},
-
-			late(fromSpace, input) {
-				return asBatch(
-					db
-						.update(spaceMerge)
-						.set({
-							state: "moved",
-							late: JSON.stringify(input),
-							updatedAt: asDate(),
-						})
 						.where(eq(spaceMerge.fromSpace, fromSpace)),
 				);
 			},

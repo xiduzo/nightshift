@@ -11,10 +11,6 @@ export type MergeRow = {
 	projectMap: Record<string, MergeTarget>;
 	personMap: Record<string, string>;
 	joined: string[];
-	late: {
-		projectMap: Record<string, MergeTarget>;
-		personMap: Record<string, string>;
-	} | null;
 	backup: string;
 	createdAt: number;
 	updatedAt: number;

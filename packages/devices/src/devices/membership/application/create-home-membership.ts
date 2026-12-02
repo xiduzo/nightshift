@@ -238,19 +238,14 @@ export function createHomeMembership(deps: HomeMembershipDeps) {
 		},
 
 		keepFinishing(signal: AbortSignal, everyMs = 30_000): void {
-			let first = true;
 			const attempt = () => {
 				if (queued > 0 || signal.aborted) return;
-				const cleanUp = first;
-				first = false;
 				exclusive(async () => {
-					if (cleanUp) await merges.cleanUpDone();
 					await settle();
 					const started = await record.unfinished();
 					if (started?.step === "merge" && started.row.state === "moved") {
 						await merges.resume(started.row);
 					}
-					if (!started) await merges.moveLate();
 				}, "wait").catch((error) => {
 					if (!(error instanceof Refusal)) {
 						console.error("[devices] Personal did not finish its move:", error);

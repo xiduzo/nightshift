@@ -40,7 +40,7 @@ import type { JoinProgress } from "../../links";
 import { createHostLinks, type Link } from "../../links";
 import { httpsLink } from "../../links/link";
 import { type PairedReplicas, pairedReplicas } from "../../testing";
-import { MERGE_WORDS, movedLate } from "./domain/words";
+import { MERGE_WORDS } from "./domain/words";
 import { type MembershipTestDeps, membershipOver } from "./test-support";
 
 const personalSpaceId = (
@@ -81,22 +81,6 @@ const quickFlow = {
 		},
 	],
 	edges: [],
-} as Flow;
-
-const gateFlow = {
-	...quickFlow,
-	start: "ship",
-	nodes: [
-		{
-			id: "ship",
-			type: "decision",
-			position: { x: 0, y: 0 },
-			prompt: "Ship it?",
-			options: [{ name: "approve" }, { name: "reject" }],
-			by: "person",
-			decider: "typesafe",
-		},
-	],
 } as Flow;
 
 function online(options: { push?: boolean; synced?: () => boolean } = {}) {
@@ -606,41 +590,6 @@ describe("the merge of Personal", () => {
 		).toEqual([]);
 	});
 
-	test("at start, what a merge that is done left of the old Personal goes", async () => {
-		await projectWithRun();
-		const { link } = online();
-		await ready(link);
-		await merger(link).merge();
-		await b.db.insert(event).values({
-			spaceId: b.spaceId,
-			type: "MemberJoined",
-			payload: JSON.stringify({ personId: localPerson, role: "owner" }),
-			walkerId: b.deviceId,
-			walkerSeq: 1_000,
-		});
-		await b.db
-			.insert(ydoc)
-			.values({ name: spaceDocumentName(b.spaceId), state: Buffer.from([]) })
-			.onConflictDoNothing();
-		const finishing = new AbortController();
-
-		merger(link).keepFinishing(finishing.signal);
-
-		await waitFor(
-			async () =>
-				(await b.db.select().from(event).where(eq(event.spaceId, b.spaceId)))
-					.length === 0,
-			{ label: "the old events gone", timeoutMs: 5_000 },
-		);
-		finishing.abort();
-		expect(
-			await b.db
-				.select({ name: ydoc.name })
-				.from(ydoc)
-				.where(eq(ydoc.name, spaceDocumentName(b.spaceId))),
-		).toEqual([]);
-	});
-
 	test("a computer that is a Host with paired devices keeps its Personal", async () => {
 		await b.db.insert(device).values({
 			id: "phone-ish",
@@ -807,17 +756,6 @@ describe("a Project that comes after the Host's answer", () => {
 		Object.fromEntries(
 			(await b.db.select().from(project)).map((p) => [p.id, p.spaceId]),
 		);
-	async function finishing(
-		membership: ReturnType<typeof merger>,
-		done: () => Promise<boolean>,
-	) {
-		const stop = new AbortController();
-		membership.keepFinishing(stop.signal, 50);
-		await waitFor(done, { label: "finished", timeoutMs: 10_000 }).finally(() =>
-			stop.abort(),
-		);
-	}
-
 	test("goes along when the merge goes on, with its runs", async () => {
 		await projectWithRun();
 		const link = await stoppedAtMapped();
@@ -902,149 +840,6 @@ describe("a Project that comes after the Host's answer", () => {
 			[projectId]: "other",
 			[kept.id]: a.spaceId,
 		});
-	});
-
-	test("that a done merge left here moves by itself after a copy of the database, and its Flows page says so once", async () => {
-		await projectWithRun();
-		const { link } = online();
-		await ready(link);
-		await merger(link).merge();
-		const late = await lateProject();
-		const removed = await paired.device
-			.space(b.spaceId, NIGHT_SHIFT)
-			.addProjectWithoutFolder({ name: "Removed" });
-		await paired.device.space(b.spaceId, NIGHT_SHIFT).removeProject(removed.id);
-
-		await finishing(merger(link), async () => {
-			const [row] = await b.db.select().from(spaceMerge);
-			return (
-				(await spacesOfProjects())[late.projectId] === a.spaceId &&
-				row?.state === "pushed"
-			);
-		});
-
-		expect((await spacesOfProjects())[removed.id]).toBe(a.spaceId);
-		expect(await spaceOfRun(a, late.runId)).toMatchObject({
-			spaceId: a.spaceId,
-		});
-		const backups = await readdir(join(b.dataDir, "backups"));
-		expect(
-			backups.filter((f) => f.startsWith("before-late-projects-")),
-		).toHaveLength(1);
-		const flows = paired.device.space(a.spaceId, NIGHT_SHIFT).flows;
-		const notices = await flows.notices(late.projectId);
-		expect(notices.map((n) => n.message)).toEqual([movedLate("A")]);
-		expect((await flows.list(late.projectId)).map((f) => f.name)).toEqual([
-			"hello",
-		]);
-		expect(await paired.device.forgetSpace(b.spaceId)).toBe(true);
-		const [notice] = notices;
-		await flows.dismissNotice(late.projectId, notice?.id as string);
-		const stop = new AbortController();
-		merger(link).keepFinishing(stop.signal, 20);
-		await Bun.sleep(300);
-		stop.abort();
-		expect(await flows.notices(late.projectId)).toEqual([]);
-		expect(await readdir(join(b.dataDir, "backups"))).toHaveLength(2);
-	});
-
-	test("that a done merge left here: a batch that fails moves nothing and is not tried on and on, and the next start moves it", async () => {
-		await projectWithRun();
-		const { link } = online();
-		await ready(link);
-		await merger(link).merge();
-		const late = await lateProject();
-		let tries = 0;
-		const error = console.error;
-		console.error = () => {};
-		const broken = merger(link, {
-			engine: beforeBatch(() => {
-				tries++;
-				throw new Error("disk full");
-			}),
-		});
-		const stop = new AbortController();
-		broken.keepFinishing(stop.signal, 20);
-		await waitFor(async () => tries > 0, { label: "tried", timeoutMs: 10_000 });
-		await Bun.sleep(200);
-		stop.abort();
-		console.error = error;
-		expect(tries).toBe(1);
-		expect((await b.db.select().from(spaceMerge))[0]?.state).toBe("pushed");
-		expect((await spacesOfProjects())[late.projectId]).toBe(b.spaceId);
-
-		await finishing(
-			merger(link),
-			async () => (await spacesOfProjects())[late.projectId] === a.spaceId,
-		);
-	});
-
-	test("that a done merge left here joins the project with its remote on the Host, also after a stop behind the batch", async () => {
-		await projectWithRun();
-		const { link } = online();
-		await ready(link);
-		await merger(link).merge();
-		const remote = "https://github.com/acme/app.git";
-		const onA = await paired.host.space(a.spaceId, NIGHT_SHIFT).addProject({
-			repoPath: await repoWithRemote(a, "app", remote),
-		});
-		const late = await projectWithRun(await repoWithRemote(b, "app", remote));
-		const waits: Link = { ...link, inStep: async () => false };
-		await finishing(merger(waits), async () => {
-			const [row] = await b.db.select().from(spaceMerge);
-			return row?.state === "moved";
-		});
-		expect((await spacesOfProjects())[late.projectId]).toBeUndefined();
-
-		await finishing(merger(link), async () => {
-			const [row] = await b.db.select().from(spaceMerge);
-			return row?.state === "pushed";
-		});
-
-		const flows = paired.device.space(a.spaceId, NIGHT_SHIFT).flows;
-		expect((await flows.list(onA.id)).map((f) => f.name)).toEqual(["hello"]);
-		expect(await flows.notices(onA.id)).toHaveLength(1);
-	});
-
-	test("that a done merge left here stays while a run of it is not done, the Host is another one, or its Space is here", async () => {
-		await projectWithRun();
-		const { link } = online();
-		await ready(link);
-		await merger(link).merge();
-		const late = await lateProject();
-		const stays = async () => {
-			const stop = new AbortController();
-			merger(link).keepFinishing(stop.signal, 20);
-			await Bun.sleep(300);
-			stop.abort();
-			expect((await spacesOfProjects())[late.projectId]).toBe(b.spaceId);
-		};
-		const space = paired.device.space(b.spaceId, NIGHT_SHIFT);
-		const waiting = await space.startRun({
-			projectId: late.projectId,
-			flow: gateFlow,
-		});
-		await waitFor(
-			async () => (await space.getRun(waiting.id)).status === "waiting",
-			{ label: "the run waits", timeoutMs: 10_000 },
-		);
-		await stays();
-		await space.act(waiting.id, { kind: "stop" });
-		await b.db.insert(organization).values({
-			id: b.spaceId,
-			name: "Mine",
-			slug: "mine",
-			createdAt: asDate(),
-		});
-		await stays();
-		await b.db.delete(organization).where(eq(organization.id, b.spaceId));
-		await b.db.update(spaceMerge).set({ hostId: "another" });
-		await stays();
-		expect(
-			(await readdir(join(b.dataDir, "backups"))).filter((f) =>
-				f.startsWith("before-late-projects-"),
-			),
-		).toEqual([]);
 	});
 });
 

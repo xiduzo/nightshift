@@ -13,7 +13,6 @@ export type MembershipRecord = {
 	unfinished(): Promise<Unfinished | null>;
 	merges: {
 		latest(): Promise<MergeRow | null>;
-		done(): Promise<MergeRow[]>;
 		plan(input: {
 			fromSpace: string;
 			hostId: string;
@@ -30,13 +29,6 @@ export type MembershipRecord = {
 			},
 		): Promise<void>;
 		moved(fromSpace: string): RowBatch;
-		late(
-			fromSpace: string,
-			input: {
-				projectMap: Record<string, MergeTarget>;
-				personMap: Record<string, string>;
-			},
-		): RowBatch;
 		abandon(): RowBatch;
 		pushed(fromSpace: string): Promise<void>;
 	};
@@ -68,7 +60,7 @@ export type DatabaseCopy = {
 	copy(
 		dataDir: string,
 		at: number,
-		before?: "personal-merge" | "leaving-host" | "late-projects",
+		before?: "personal-merge" | "leaving-host",
 	): Promise<string>;
 };
 
