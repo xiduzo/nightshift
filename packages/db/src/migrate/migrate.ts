@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { now } from "@nightshift/time";
@@ -53,7 +53,10 @@ export async function migrateDb(
 	db: Database,
 	options: { migrationsFolder?: string } = {},
 ): Promise<void> {
+	const folder = options.migrationsFolder ?? migrationsFolder;
 	const before = await appliedMigrations(db);
+	const ahead = (migration: string) =>
+		!before.has(migration) && existsSync(join(folder, migration));
 	const endCodes = before.has(RUN_END_CODES)
 		? null
 		: await eventsWithoutCodes(db);
@@ -66,26 +69,27 @@ export async function migrateDb(
 		: await answerCostsUnknown(db);
 	const runsBefore = before.has(RUN_PLAN) ? 0 : await runCount(db);
 	const runsKnown = runsBefore > 0 && before.has(RUN_DEVICE_NAMES);
-	const olderRuns = before.has(RUN_SHAPE)
+	const olderRuns = !ahead(RUN_SHAPE)
 		? 0
 		: runsKnown
-			? await runsOfOlderShape(db)
+			? await runsOfOlderShape(db, folder)
 			: runsBefore;
-	const devicelessRuns = runsKnown
-		? await countRows(
-				db,
-				before.has(RUN_SHAPE)
-					? selectionOf(RUN_PLAN)
-					: `${selectionOf(RUN_PLAN)} EXCEPT ${selectionOf(RUN_SHAPE)}`,
-			)
-		: 0;
+	const devicelessRuns =
+		runsKnown && ahead(RUN_PLAN)
+			? await countRows(
+					db,
+					!ahead(RUN_SHAPE)
+						? selectionOf(folder, RUN_PLAN)
+						: `${selectionOf(folder, RUN_PLAN)} EXCEPT ${selectionOf(folder, RUN_SHAPE)}`,
+				)
+			: 0;
 	const placements = runsKnown
 		? await countWhere(db, "run", "placements", "placements IS NOT NULL")
 		: 0;
 	const olderParks =
-		before.has(PARK_END_REASON) || !before.has(CHECKPOINTS)
+		!ahead(PARK_END_REASON) || !before.has(CHECKPOINTS)
 			? 0
-			: await threadsOfOlderParks(db);
+			: await threadsOfOlderParks(db, folder);
 	const configRows = before.has(CONFIG_TABLES)
 		? 0
 		: await replacedConfigRows(db);
@@ -93,10 +97,10 @@ export async function migrateDb(
 		? 0
 		: await countWhere(db, "space_merge", "late", "late IS NOT NULL");
 	const olderSettings =
-		before.has(SETTINGS_SHAPE) ||
+		!ahead(SETTINGS_SHAPE) ||
 		!(await hasColumn(db, "notification_settings", "push_urgencies"))
 			? 0
-			: await rowsSelectedBy(db, SETTINGS_SHAPE);
+			: await rowsSelectedBy(db, folder, SETTINGS_SHAPE);
 	const copyName = (
 		[
 			[endCodes && endCodes.ends + endCodes.removals > 0, "run-end-codes"],
@@ -112,7 +116,7 @@ export async function migrateDb(
 	).find(([needed]) => needed)?.[1];
 	const copy = copyName ? await copyBeside(db, copyName) : null;
 	await migrate(db, {
-		migrationsFolder: options.migrationsFolder ?? migrationsFolder,
+		migrationsFolder: folder,
 	});
 	const after = await appliedMigrations(db);
 	if (endCodes && copy !== null && after.has(RUN_END_CODES)) {
@@ -275,21 +279,25 @@ async function replacedConfigRows(db: Database): Promise<number> {
 	return rows;
 }
 
-function runsOfOlderShape(db: Database): Promise<number> {
-	return rowsSelectedBy(db, RUN_SHAPE);
+function runsOfOlderShape(db: Database, folder: string): Promise<number> {
+	return rowsSelectedBy(db, folder, RUN_SHAPE);
 }
 
-function threadsOfOlderParks(db: Database): Promise<number> {
-	return rowsSelectedBy(db, PARK_END_REASON);
+function threadsOfOlderParks(db: Database, folder: string): Promise<number> {
+	return rowsSelectedBy(db, folder, PARK_END_REASON);
 }
 
-function rowsSelectedBy(db: Database, migration: string): Promise<number> {
-	return countRows(db, selectionOf(migration));
+function rowsSelectedBy(
+	db: Database,
+	folder: string,
+	migration: string,
+): Promise<number> {
+	return countRows(db, selectionOf(folder, migration));
 }
 
-function selectionOf(migration: string): string {
+function selectionOf(folder: string, migration: string): string {
 	const statement = readFileSync(
-		join(migrationsFolder, migration, "migration.sql"),
+		join(folder, migration, "migration.sql"),
 		"utf8",
 	).split("--> statement-breakpoint")[0] as string;
 	return statement.slice(statement.indexOf("SELECT")).replace(/;\s*$/, "");
