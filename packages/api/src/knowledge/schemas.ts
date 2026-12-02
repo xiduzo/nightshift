@@ -95,7 +95,12 @@ const waitingLearningSchema = exact<WaitingLearning>()(
 	z.object({
 		id: z.string(),
 		runId: z.string(),
-		stepId: z.string().nullable(),
+		stepId: z
+			.string()
+			.nullable()
+			.describe(
+				"The step that proposed it. Null: a learning of the whole run.",
+			),
 		notes: z.array(z.string()),
 		scopes: z.array(learningScopeSchema),
 		changes: z.array(
