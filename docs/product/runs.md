@@ -1,7 +1,7 @@
 # Runs: product decisions
 
 This page holds the decisions about what a run gives and shows: its report, a test run,
-the cleanup of its copy, and the group it counts in. PD n was ADR n until 2026-11-30.
+the cleanup of its copy, the group it counts in, and how long its history stays. PD n was ADR n until 2026-11-30.
 
 ## PD 26. The report of a run
 
@@ -321,3 +321,47 @@ Consequences:
 - The lock screen, the Dynamic Island, the Android notification and the widgets read
   the word from `statusOf`. Thus a run that had nothing to do says "Nothing to do"
   there too (lane F1, 6492a933).
+
+## PD 54. Old runs go, and the newest runs of each flow stay
+
+Decided 2026-12-01 by the owner, for issue #238. Built 2026-12-02.
+
+Night Shift kept every run forever: its rows, its events, its walk files, its transcripts
+and its logs. Nobody had decided how long they stay, so they grew without a limit.
+
+1. **Every run of the window stays.** The window is twice the longest day range that a
+   view offers, and at least 180 days. The views offer 7, 30 and 90 days today, so the
+   window is 180 days. The window follows `DAY_RANGES` of the views.
+2. **The newest runs of each flow stay, whatever their age.** The setting "Runs to keep
+   per flow" (`runsToKeepPerFlow`, default 20) sets how many. A flow is a flow name in
+   a project. The runs without a flow name of a project count as one flow.
+3. **A run that did not end stays.** A run at work, a run that waits for a time or a
+   Signal, and a run at an open Gate stay at any age. A run ended when its last start,
+   resume or end is an end with the status finished, stopped, failed or interrupted.
+4. **Everything else goes, with no backup.** The run row goes with its steps, agent
+   sessions, events, commands, notifications, leases and checkpoints. Its transcripts,
+   its logs and its walk files go too. To remove old history is the point of the rule.
+   The cleanup logs how many runs and how many runs' files it removed.
+5. **Files of a run that is gone go too.** A transcript, a log or a walk file whose run
+   row no longer exists goes once it has not changed for a day.
+6. **Each place cleans its own history.** The cleanup job of the engine runs a minute
+   after the start and then every 6 hours, on each Device and on the Host. Nothing tells
+   a peer to delete a run. The switch `cleanUpRuns` does not turn this rule off: it is
+   for the copies and the run folders.
+
+Two runs stay that the rule would remove:
+
+- **A run that has not reached its Host.** On a Device, a run of a Space on a Host
+  stays while one of its events by this Device is past the push cursor of that Host.
+- **A run that holds the last event of a walker.** The next event of a walker takes
+  the number after its last one. If that event went, the numbers would repeat, and a
+  peer would drop the new events as known.
+
+Consequences:
+
+- A Device does not bring back the runs it removed. The sync of history reads after
+  the cursors in `sync_cursor`, and the cleanup does not change them.
+- A Device can keep a run that its Host removed, or the reverse. Each place keeps what
+  its own rule and setting say.
+- Run folders keep their own cleanup (`cleanUpAfterDays`). When the run row goes first,
+  that cleanup removes the folder after its days from its last change.

@@ -1,6 +1,6 @@
 import { RoleRefusal } from "@nightshift/auth";
 import type { Database } from "@nightshift/db";
-import { syncCursor } from "@nightshift/db/schema";
+import { event, hostSpace, syncCursor } from "@nightshift/db/schema";
 import {
 	type CopyStamp,
 	type Engine,
@@ -12,7 +12,7 @@ import {
 	type WalkFile,
 } from "@nightshift/engine";
 import { Refusal, wordsFor } from "@nightshift/refusal";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import type { ArchiveRef, RunCommand, RunRows, SyncCursors } from "../contract";
 import type { HostSpaces } from "../links";
 import { createRunCommands, type RunCommands } from "./commands";
@@ -49,6 +49,7 @@ export type RunHistoryExchange = {
 		spaces: readonly string[],
 		walker: string,
 	): Promise<boolean>;
+	unsent(runIds: readonly string[]): Promise<Set<string>>;
 	landed(
 		signal: AbortSignal,
 		timeoutMs: number,
@@ -233,6 +234,40 @@ export function createRunHistoryExchange(deps: {
 				limit: 1,
 			});
 			return rows.events.length === 0;
+		},
+
+		async unsent(runIds) {
+			const unsent = new Set<string>();
+			const walkers = await here();
+			for (let i = 0; i < runIds.length; i += 500) {
+				const rows = await db
+					.selectDistinct({ runId: event.runId })
+					.from(event)
+					.innerJoin(
+						hostSpace,
+						and(eq(hostSpace.spaceId, event.spaceId), isNull(hostSpace.leftAt)),
+					)
+					.leftJoin(
+						syncCursor,
+						and(
+							eq(syncCursor.hostId, hostSpace.hostId),
+							eq(syncCursor.spaceId, event.spaceId),
+							eq(syncCursor.walkerId, event.walkerId),
+						),
+					)
+					.where(
+						and(
+							inArray(event.runId, runIds.slice(i, i + 500)),
+							inArray(event.walkerId, walkers),
+							or(
+								isNull(syncCursor.walkerSeq),
+								gt(event.walkerSeq, syncCursor.walkerSeq),
+							),
+						),
+					);
+				for (const row of rows) if (row.runId) unsent.add(row.runId);
+			}
+			return unsent;
 		},
 
 		landed: (signal, timeoutMs, scope) =>

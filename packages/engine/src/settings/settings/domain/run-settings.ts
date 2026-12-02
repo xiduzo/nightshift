@@ -11,6 +11,7 @@ export type RunSettings = Pick<
 	| "resumeInterruptedRuns"
 	| "cleanUpRuns"
 	| "cleanUpAfterDays"
+	| "runsToKeepPerFlow"
 > & {
 	policy: Omit<
 		ResolvedPolicy,
@@ -28,6 +29,7 @@ export function runSettingsOf(s: Settings): RunSettings {
 		resumeInterruptedRuns: s.resumeInterruptedRuns,
 		cleanUpRuns: s.cleanUpRuns,
 		cleanUpAfterDays: s.cleanUpAfterDays,
+		runsToKeepPerFlow: s.runsToKeepPerFlow,
 		policy: {
 			usageLimitFirstWaitMinutes: s.usageLimitFirstWaitMinutes,
 			usageLimitMaxWaitMinutes: s.usageLimitMaxWaitMinutes,
@@ -47,6 +49,7 @@ export function defaultRunSettings(): RunSettings {
 		resumeInterruptedRuns: DEFS.resumeInterruptedRuns.default,
 		cleanUpRuns: DEFS.cleanUpRuns.default,
 		cleanUpAfterDays: DEFS.cleanUpAfterDays.default,
+		runsToKeepPerFlow: DEFS.runsToKeepPerFlow.default,
 		policy: {
 			usageLimitFirstWaitMinutes: DEFS.usageLimitFirstWaitMinutes.default,
 			usageLimitMaxWaitMinutes: DEFS.usageLimitMaxWaitMinutes.default,

@@ -299,6 +299,8 @@ export function createEngine(
 		views,
 		runner,
 		folders: runFolders,
+		dataDir,
+		unsentRuns: (runIds) => peers.runs.unsent(runIds),
 		now,
 		settings: runSettings,
 		ready,

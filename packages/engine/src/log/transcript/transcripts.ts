@@ -21,12 +21,19 @@ export function runFiles(dataDir: string, runId: string): RunFiles {
 	};
 }
 
+const transcriptsDir = (dataDir: string) => join(dataDir, "transcripts");
+const logsDir = (dataDir: string) => join(dataDir, "logs");
+
+export function runFileRoots(dataDir: string): string[] {
+	return [transcriptsDir(dataDir), logsDir(dataDir)];
+}
+
 export function transcriptPath(
 	dataDir: string,
 	runId: string,
 	stepId: string,
 ): string {
-	return join(dataDir, "transcripts", runId, `${stepId}.ndjson`);
+	return join(transcriptsDir(dataDir), runId, `${stepId}.ndjson`);
 }
 
 export function transcriptToRead(
@@ -45,7 +52,7 @@ export function commandLogPath(
 	runId: string,
 	stepId: string,
 ): string {
-	return join(dataDir, "logs", runId, `${stepId}.log`);
+	return join(logsDir(dataDir), runId, `${stepId}.log`);
 }
 
 export function serviceLogPath(
@@ -53,7 +60,7 @@ export function serviceLogPath(
 	runId: string,
 	stepId: string,
 ): string {
-	return join(dataDir, "logs", runId, `${stepId}.service.log`);
+	return join(logsDir(dataDir), runId, `${stepId}.service.log`);
 }
 
 export async function readTranscriptFile(

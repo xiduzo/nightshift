@@ -101,6 +101,7 @@ export const alonePeers: PeersFactory = (context: PeerContext): Peers => {
 				throw new Error("This computer is alone. It has no archive.");
 			},
 			archived: async () => null,
+			unsent: async () => new Set(),
 		},
 		async pathsFor(_spaceId, actor) {
 			const viewer = actor ? personOf(actor) : null;

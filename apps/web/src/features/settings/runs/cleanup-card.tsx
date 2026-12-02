@@ -10,7 +10,7 @@ import {
 	useToggleSetting,
 } from "../form";
 
-const CLEANUP_KEYS = ["cleanUpAfterDays"] as const;
+const CLEANUP_KEYS = ["cleanUpAfterDays", "runsToKeepPerFlow"] as const;
 
 export function CleanupCard({ data }: { data: SettingsView }) {
 	const form = useSettingsForm(data, CLEANUP_KEYS, {
@@ -42,6 +42,14 @@ export function CleanupCard({ data }: { data: SettingsView }) {
 						label="Clean up after"
 						unit="days"
 						description="How long the files of a run without a project folder stay after the run ends."
+						inputMode="numeric"
+					/>
+					<TextSetting
+						form={form}
+						settingKey="runsToKeepPerFlow"
+						label="Runs to keep per flow"
+						unit="runs"
+						description="Night Shift keeps every run of the last 180 days. Of older runs, it keeps this many of each flow and removes the rest."
 						inputMode="numeric"
 					/>
 					<SaveErrorRow error={form.saveError} />

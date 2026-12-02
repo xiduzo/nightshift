@@ -129,6 +129,7 @@ export {
 	type RunFiles,
 	readRunTranscript,
 	readTranscriptFile,
+	runFileRoots,
 	runFiles,
 	type StepEvent,
 	type TranscriptEntry,

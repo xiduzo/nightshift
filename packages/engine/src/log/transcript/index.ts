@@ -14,6 +14,7 @@ export {
 	type RunFiles,
 	readRunTranscript,
 	readTranscriptFile,
+	runFileRoots,
 	runFiles,
 	transcriptToRead,
 } from "./transcripts";
