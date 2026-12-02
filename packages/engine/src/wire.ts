@@ -210,7 +210,6 @@ export function createEngine(
 			void leases.renewAll();
 		})
 		.then(() => documents.openAll())
-		.then(() => projects.readRemotes().catch(() => {}))
 		.then(async () => {
 			ownerId = await directory.selfOwnerId();
 		})

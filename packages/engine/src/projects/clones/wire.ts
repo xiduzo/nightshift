@@ -20,7 +20,6 @@ import { listClonedHere } from "./application/list-cloned-here";
 import { listClones } from "./application/list-clones";
 import { listProjectsHere } from "./application/list-projects-here";
 import type { KnownSpaces } from "./application/ports";
-import { readRemotes } from "./application/read-remotes";
 import { recordClone } from "./application/record-clone";
 import { setClones } from "./application/set-clones";
 
@@ -71,7 +70,6 @@ export type Projects = {
 	take(spaceId: string, taken: TakenProjects): Promise<void>;
 	refuseMove(projectId: string, from: string, to: string): Promise<void>;
 	spaceOf(projectId: string): Promise<string | null>;
-	readRemotes(): Promise<void>;
 };
 
 export function wireClones(deps: ClonesDeps): Projects {
@@ -98,6 +96,5 @@ export function wireClones(deps: ClonesDeps): Projects {
 		refuseMove: (projectId, from, to) =>
 			checkProjectMove(deps)({ projectId, from, to }),
 		spaceOf: (projectId) => findProjectSpace(deps)({ projectId }),
-		readRemotes: () => readRemotes(deps)(),
 	};
 }
