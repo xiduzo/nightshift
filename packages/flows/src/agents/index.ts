@@ -1,7 +1,9 @@
 export {
+	energyGradeOf,
 	HARNESS_CATALOG,
 	type HarnessCatalogEntry,
 	harnessTakesTools,
+	sizeOfModel,
 } from "./harnesses";
 export {
 	type AgentChoice,

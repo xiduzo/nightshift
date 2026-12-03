@@ -1,3 +1,5 @@
+import { energyGradeOf, sizeOfModel } from "@nightshift/flows";
+
 export function formatWh(wh: number): string {
 	if (wh >= 1000) return `${(wh / 1000).toFixed(1)} kWh`;
 	if (wh >= 10) return `${Math.round(wh)} Wh`;
@@ -28,4 +30,14 @@ export function GridSource() {
 			Data: Energy-Charts, Fraunhofer ISE, CC BY 4.0.
 		</span>
 	);
+}
+
+export function gradeOfModel(
+	model: string,
+	figures: { large: number; mid: number; small: number },
+): { grade: ReturnType<typeof energyGradeOf>; wh: number } | null {
+	const size = sizeOfModel(model);
+	if (size === null) return null;
+	const wh = figures[size];
+	return { grade: energyGradeOf(wh), wh };
 }

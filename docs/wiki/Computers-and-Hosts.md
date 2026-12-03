@@ -163,6 +163,7 @@ Night Shift estimates the energy of a step from its tokens and the size of its m
 - Change a figure when you know a better one, then select **Save figures**. Each estimate changes with it, old runs too.
 - **Reset to the published figures** brings back the figures that Night Shift ships with.
 - A model that matches no size has no estimate. Its energy shows "—".
+- The profile list of an agent step shows a grade from A to D for each profile: A up to 0.15 Wh per 1,000 output tokens, B up to 0.5, C up to 1, D above. The grade follows your figures.
 - Each computer has its own figures. The web app of a Host shows the figures of the Host.
 
 ## Advanced: the terminal

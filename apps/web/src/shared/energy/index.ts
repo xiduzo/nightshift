@@ -4,5 +4,6 @@ export {
 	EstimateNote,
 	formatWh,
 	GridSource,
+	gradeOfModel,
 	shareOf,
 } from "./energy";

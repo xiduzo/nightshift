@@ -5,6 +5,7 @@ export {
 	agentKey,
 	agentProfileSchema,
 	cascadeProblem,
+	energyGradeOf,
 	everyProfileOf,
 	type FlowAgent,
 	fallbacksOf,
@@ -28,6 +29,7 @@ export {
 	resolvedAgent,
 	resolveNodeProfile,
 	runsAs,
+	sizeOfModel,
 	starterAgents,
 	withAgentProfiles,
 } from "./agents";
