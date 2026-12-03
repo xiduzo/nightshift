@@ -133,6 +133,28 @@ describe("Run now", () => {
 		]);
 	});
 
+	test("a start that waits for a cleaner hour is removed, and the run starts now", async () => {
+		const { ports, runNow } = await project(
+			[nightly({ cleanerWaitMinutes: 360 })],
+			at(16, 21, 59),
+		);
+		const look = fireDueSchedules({
+			...ports,
+			watch: createScheduleWatch(ports.clock()),
+		});
+		const idle = { held: () => false, stopped: () => false };
+		await look(idle);
+		ports.runs.holdsUntil(at(17, 3));
+		ports.clock.set(at(16, 22, 0, 20));
+		await look(idle);
+		expect(await ports.runs.holds(P)).toHaveLength(1);
+
+		ports.clock.set(at(16, 23));
+		await runNow("nightly");
+		expect(await ports.runs.holds(P)).toEqual([]);
+		expect(ports.runs.started).toHaveLength(1);
+	});
+
 	test("refuses while an earlier run of the schedule is open, and starts nothing", async () => {
 		const { ports, runNow } = await project([nightly()]);
 		await runNow("nightly");

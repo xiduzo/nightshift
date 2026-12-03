@@ -67,6 +67,24 @@ async function project(schedules: Schedule[], now = at(16, 21, 59)) {
 }
 
 describe("the schedules of a project", () => {
+	test("a schedule shows the start that waits for it, on this computer or on the Host", async () => {
+		const { ports, list } = await project([
+			nightly({ cleanerWaitMinutes: 360 }),
+		]);
+		ports.runs.holdsUntil(at(17, 3), 52);
+		await ports.runs.hold(
+			{ projectId: P, flowName: "night" },
+			{ kind: "schedule", scheduleId: "nightly", at: at(16, 22) },
+			at(17, 4),
+		);
+		expect((await list()).schedules[0]?.held).toEqual({
+			at: at(16, 22),
+			startAt: at(17, 3),
+			latest: at(17, 4),
+			share: 52,
+		});
+	});
+
 	test("each has its next start, its last result with the run's status now, and its issues", async () => {
 		const stops = nightly({ stopAt: "07:00" });
 		const { ports, list } = await project([stops]);

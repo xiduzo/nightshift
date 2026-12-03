@@ -295,7 +295,6 @@ export function createEngine(
 	}
 
 	const sched = wireEngineSchedules({
-		hours: { pick: pickHour },
 		db,
 		log: runLog,
 		flows: projectFlows,
@@ -306,6 +305,8 @@ export function createEngine(
 		runs: {
 			start: start.places.startForSchedule,
 			hold: start.places.holdForSchedule,
+			holds: start.places.holdsOfSchedules,
+			cancelHold: start.places.cancelScheduleHold,
 			status: views.reads.runStatus,
 			signal: (projectId, signal) => recovery.signals.send(projectId, signal),
 			shownTo: peers.pathsFor,

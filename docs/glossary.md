@@ -311,6 +311,6 @@ A Flow speaks only in Nodes, Edges, Steps, and Gates. The language of a method o
 | KnowledgeTidied | Night Shift tidied the Learnings of a Project, at most once a day: how many kept notes it retired for a doubt, and how many notes that waited went on trial or still wait (PD 52). On the Run whose end started it. |
 | ScheduleFired | A Schedule came due and started its Run, or failed to start it. |
 | ScheduleSkipped | A Schedule came due but did not start: too late, its previous Run still runs, or its last start still waits for a cleaner hour. |
-| ScheduleHeld | A Schedule came due with `cleanerWaitMinutes` and holds its start for a later, cleaner hour: when it starts and the latest time. A later start of the Schedule ends the hold (PD 58). |
+| ScheduleHeld | A Schedule came due with `cleanerWaitMinutes` and handed its start to a held start (StartHeld): the cron time and the id of that start. A later start of the Schedule ends the hold. When a person removes the held start, a skip ends it (PD 58). |
 | StartHeld | A start of a run that waits for a cleaner hour on the computer that holds it: the start request, when it starts and the latest time. It is no run yet (PD 58). |
 | HeldStartEnded | A held start ended: it started a run at its hour or by "Start now", or the person removed it. A refused start names why. |

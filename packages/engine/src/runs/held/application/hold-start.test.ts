@@ -21,6 +21,7 @@ describe("a start that waits for a cleaner hour", () => {
 			held: {
 				holdId: "hold-1",
 				projectId: "p1",
+				scheduleId: null,
 				flowName: "night",
 				startedBy: ada.personId,
 				at: T0,

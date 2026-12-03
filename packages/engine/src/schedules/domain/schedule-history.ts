@@ -10,11 +10,15 @@ export type HeldStart = {
 	share: number;
 };
 
+export type ScheduleHold = HeldStart & { holdId: string; scheduleId: string };
+
+export type HoldRef = { at: number; holdId: string };
+
 export type ScheduleHistory = {
 	lastAt: number;
 	last: ScheduleRecord | null;
 	runIds: string[];
-	held: HeldStart | null;
+	held: HoldRef | null;
 };
 
 export type ScheduleFiredFact = {
@@ -33,7 +37,7 @@ export type ScheduleSkippedFact = {
 	runId: string | null;
 };
 
-export type ScheduleHeldFact = HeldStart & {
+export type ScheduleHeldFact = HoldRef & {
 	projectId: string;
 	scheduleId: string;
 };
@@ -106,12 +110,7 @@ export function createScheduleHistories(): ScheduleHistoryBook {
 
 	function hold(fact: ScheduleHeldFact): void {
 		const key = scheduleKey(fact.projectId, fact.scheduleId);
-		const held: HeldStart = {
-			at: fact.at,
-			startAt: fact.startAt,
-			latest: fact.latest,
-			share: fact.share,
-		};
+		const held: HoldRef = { at: fact.at, holdId: fact.holdId };
 		const current = history.get(key);
 		if (!current) {
 			history.set(key, {

@@ -168,9 +168,7 @@ const samples: { [T in EngineEventType]: EnginePayloads[T] } = {
 		projectId: "p1",
 		scheduleId: "nightly",
 		at: 1,
-		startAt: 2,
-		latest: 3,
-		share: 41,
+		holdId: "h1",
 	},
 	StartHeld: {
 		holdId: "h1",

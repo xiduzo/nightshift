@@ -137,10 +137,13 @@ Decided 2026-12-03 by the owner. Built. A start held on a Device shows on the ph
    schedules (ADR 15). A Quick run on a Device holds its start on that Device and uses the
    country of that Device. When the Device is asleep at the hour, the run order of ADR 17
    applies.
-8. **A Device sees the starts that wait on its Host.** The Runs page of a project lists the
+8. **Every wait is one held start.** A schedule at set times, a webhook, Run and Quick run
+   all hold their start the same way. Everyone in the Space sees a schedule that waits, on
+   each computer and on the phone. **Run now** removes the waiting start and starts the run.
+9. **A Device sees the starts that wait on its Host.** The Runs page of a project lists the
    held starts of this computer and of the Host of the Space. **Start now** and **Remove**
    act on the computer that holds the start. This raised `PROTOCOL_VERSION` to 7 (ADR 45):
    a Device and its Host update together.
-9. **A setting turns it on for new schedules.** "Wait for a cleaner hour" in Settings,
+10. **A setting turns it on for new schedules.** "Wait for a cleaner hour" in Settings,
    off by default, turns the switch on in each new schedule. A person can still turn it off
    per schedule.

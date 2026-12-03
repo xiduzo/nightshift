@@ -36,6 +36,7 @@ export class OlderHostError extends Refusal {
 export type HeldStartOnHost = {
 	holdId: string;
 	projectId: string;
+	scheduleId: string | null;
 	flowName: string | null;
 	startedBy: string | null;
 	at: number;

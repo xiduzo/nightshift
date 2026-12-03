@@ -21,6 +21,7 @@ const heldStartSchema = exact<HeldStartView>()(
 	z.object({
 		holdId: z.string(),
 		projectId: z.string(),
+		scheduleId: z.string().nullable(),
 		flowName: z.string().nullable(),
 		startedBy: z.string().nullable(),
 		at: z.number(),

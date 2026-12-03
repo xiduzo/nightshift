@@ -3,7 +3,11 @@ import type { Access } from "../../access";
 import type { Actor } from "../../contract";
 import type { RunStatus } from "../../run-status";
 import { withoutEndedPause } from "../domain/pause-tonight";
-import type { HeldStart, ScheduleRecord } from "../domain/schedule-history";
+import type {
+	HeldStart,
+	ScheduleHold,
+	ScheduleRecord,
+} from "../domain/schedule-history";
 import type { ScheduleWatch } from "../domain/schedule-watch";
 import {
 	DELIVERIES_SHOWN,
@@ -53,11 +57,23 @@ export type ListSchedulesPorts = {
 	projects: Pick<ScheduledProjects, "inSpace">;
 	store: Pick<ScheduleStore, "list">;
 	log: Pick<ScheduleLog, "histories" | "deliveries">;
-	runs: Pick<ScheduledRuns, "status">;
+	runs: Pick<ScheduledRuns, "status" | "holds">;
 	clock: Clock;
 	watch: Pick<ScheduleWatch, "nextStart">;
 	refusals: Pick<WebhookRefusals, "of">;
 };
+
+function heldOf(
+	holds: readonly ScheduleHold[],
+	scheduleId: string,
+): HeldStart | null {
+	const hold = holds
+		.filter((one) => one.scheduleId === scheduleId)
+		.sort((a, b) => a.startAt - b.startAt)[0];
+	if (!hold) return null;
+	const { at, startAt, latest, share } = hold;
+	return { at, startAt, latest, share };
+}
 
 export type ListSchedules = { spaceId: string; projectId: string };
 
@@ -80,6 +96,7 @@ export const listSchedules =
 		await projects.inSpace(projectId, spaceId);
 		const loaded = await store.list(projectId);
 		const histories = await log.histories();
+		const holds = await runs.holds(projectId).catch(() => []);
 		const at = clock();
 		const schedules: ScheduleSummary[] = [];
 		for (const stored of loaded.schedules) {
@@ -89,7 +106,7 @@ export const listSchedules =
 				...schedule,
 				nextAt: watch.nextStart(projectId, schedule, at, history),
 				last: await resultOf(history?.last ?? null),
-				held: history?.held ?? null,
+				held: heldOf(holds, schedule.id),
 				deliveries: schedule.webhook
 					? latestDeliveries(
 							await log.deliveries(projectId, schedule.id, DELIVERIES_SHOWN),

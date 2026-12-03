@@ -123,9 +123,7 @@ export type SpacePayloads = {
 		projectId: string;
 		scheduleId: string;
 		at: number;
-		startAt: number;
-		latest: number;
-		share: number;
+		holdId: string;
 	};
 	StartHeld: {
 		holdId: string;
@@ -133,7 +131,11 @@ export type SpacePayloads = {
 		walkerId: string;
 		input: StartRunInput;
 		startedBy: string | null;
-		trigger: { kind: "webhook"; scheduleId: string; at: number } | null;
+		trigger: {
+			kind: "schedule" | "webhook";
+			scheduleId: string;
+			at: number;
+		} | null;
 		at: number;
 		startAt: number;
 		latest: number;
