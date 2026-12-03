@@ -33,8 +33,8 @@ processMeterContract("in memory", async () => {
 		root: 1,
 		child: async () => {
 			meter.set([
-				{ pid: 1, ppid: 0, cpuMs: 10, energyNj: null },
-				{ pid: 2, ppid: 1, cpuMs: 5, energyNj: null },
+				{ pid: 1, ppid: 0, cpuMs: 10, endedCpuMs: 0, energyNj: null },
+				{ pid: 2, ppid: 1, cpuMs: 5, endedCpuMs: 0, energyNj: null },
 			]);
 			return { pid: 2, done: () => {} };
 		},

@@ -76,8 +76,10 @@ was "not known" for a vendor model.
    - Linux gives CPU time only. Night Shift multiplies it by the watts of a busy core, a
      setting (default 8 W). That part is an estimate.
    - Only a step that runs alone on the computer gets the figure (ADR 78, item 4).
-   - Not counted: a model that runs as its own app (Ollama), a container, a process that
-     ended between two readings (every 15 seconds).
+   - A process that ends between two readings (every 15 seconds) counts by the CPU time that
+     its parent gets back from the computer. On a Mac, that time counts at the energy per CPU
+     time of the same reading. Added 2026-12-03.
+   - Not counted: a model that runs as its own app (Ollama), a container.
 8. **An estimate never decides how predictable a flow is.** An estimate follows the tokens,
    so it moves with them. Only a measured or a reported energy counts in Steady, Varies and
    Hard to predict.
