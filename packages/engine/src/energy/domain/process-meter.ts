@@ -2,10 +2,15 @@ export type ProcessSample = {
 	pid: number;
 	ppid: number;
 	cpuMs: number;
+	endedCpuMs: number;
 	energyNj: number | null;
 };
 
-export type TreeReading = { cpuMs: number; energyNj: number | null };
+export type TreeReading = {
+	cpuMs: number;
+	endedCpuMs: number;
+	energyNj: number | null;
+};
 
 export const MEASURED_KINDS = ["measured", "cpu"] as const;
 export type MeasuredKind = (typeof MEASURED_KINDS)[number];
@@ -32,22 +37,64 @@ export function treeOf(
 	return tree;
 }
 
+function aliveAncestor(
+	gone: ProcessSample,
+	before: ReadonlyMap<number, ProcessSample>,
+	alive: ReadonlySet<number>,
+): number | null {
+	const seen = new Set<number>();
+	let parent = gone.ppid;
+	while (!alive.has(parent)) {
+		const up = before.get(parent);
+		if (!up || seen.has(parent)) return null;
+		seen.add(parent);
+		parent = up.ppid;
+	}
+	return parent;
+}
+
+function readBefore(
+	before: ReadonlyMap<number, ProcessSample>,
+	now: readonly ProcessSample[],
+): Map<number, number> {
+	const alive = new Set(now.map((sample) => sample.pid));
+	const counted = new Map<number, number>();
+	for (const gone of before.values()) {
+		if (alive.has(gone.pid)) continue;
+		const ancestor = aliveAncestor(gone, before, alive);
+		if (ancestor === null) continue;
+		counted.set(
+			ancestor,
+			(counted.get(ancestor) ?? 0) + gone.cpuMs + gone.endedCpuMs,
+		);
+	}
+	return counted;
+}
+
 export function growth(
 	before: ReadonlyMap<number, ProcessSample>,
 	now: readonly ProcessSample[],
 ): TreeReading {
+	const counted = readBefore(before, now);
 	let cpuMs = 0;
+	let endedCpuMs = 0;
 	let energyNj: number | null = 0;
 	for (const sample of now) {
 		const earlier = before.get(sample.pid);
 		cpuMs += Math.max(sample.cpuMs - (earlier?.cpuMs ?? 0), 0);
+		endedCpuMs += Math.max(
+			sample.endedCpuMs -
+				(earlier?.endedCpuMs ?? 0) -
+				(counted.get(sample.pid) ?? 0),
+			0,
+		);
 		if (energyNj === null || sample.energyNj === null) {
 			energyNj = null;
 			continue;
 		}
 		energyNj += Math.max(sample.energyNj - (earlier?.energyNj ?? 0), 0);
 	}
-	return { cpuMs, energyNj };
+	return { cpuMs, endedCpuMs, energyNj };
 }
 
 const NJ_PER_WH = 3.6e12;
@@ -57,8 +104,22 @@ export function whOf(
 	reading: TreeReading,
 	wattsPerCore: number,
 ): { wh: number; kind: MeasuredKind } {
-	if (reading.energyNj !== null) {
+	const byCpu = (cpuMs: number) => (cpuMs * wattsPerCore) / MS_PER_HOUR;
+	if (reading.energyNj === null) {
+		return { wh: byCpu(reading.cpuMs + reading.endedCpuMs), kind: "cpu" };
+	}
+	if (reading.endedCpuMs === 0) {
 		return { wh: reading.energyNj / NJ_PER_WH, kind: "measured" };
 	}
-	return { wh: (reading.cpuMs * wattsPerCore) / MS_PER_HOUR, kind: "cpu" };
+	if (reading.cpuMs === 0) {
+		return {
+			wh: reading.energyNj / NJ_PER_WH + byCpu(reading.endedCpuMs),
+			kind: "cpu",
+		};
+	}
+	const perCpuMs = reading.energyNj / reading.cpuMs;
+	return {
+		wh: (reading.energyNj + reading.endedCpuMs * perCpuMs) / NJ_PER_WH,
+		kind: "measured",
+	};
 }

@@ -17,10 +17,18 @@ function setUp() {
 	const tick = meterSteps({ meter, steps, measured, now: () => at });
 	const read = (wh: number, child: number | null = null) =>
 		meter.set([
-			{ pid: 10, ppid: 1, cpuMs: 0, energyNj: wh * NJ_PER_WH },
+			{ pid: 10, ppid: 1, cpuMs: 0, endedCpuMs: 0, energyNj: wh * NJ_PER_WH },
 			...(child === null
 				? []
-				: [{ pid: 11, ppid: 10, cpuMs: 0, energyNj: child * NJ_PER_WH }]),
+				: [
+						{
+							pid: 11,
+							ppid: 10,
+							cpuMs: 0,
+							endedCpuMs: 0,
+							energyNj: child * NJ_PER_WH,
+						},
+					]),
 		]);
 	const step = async (time: number) => {
 		at = time;

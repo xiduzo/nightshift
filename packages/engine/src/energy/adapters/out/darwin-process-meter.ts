@@ -6,6 +6,8 @@ const RUSAGE_INFO_V6 = 6;
 const FIELD = (index: number) => 16 + 8 * index;
 const USER_TIME = 0;
 const SYSTEM_TIME = 1;
+const CHILD_USER_TIME = 10;
+const CHILD_SYSTEM_TIME = 11;
 const ENERGY_NJ = 40;
 
 type Libc = {
@@ -52,6 +54,7 @@ export function darwinProcessMeter(): ProcessMeter {
 				(await processList()).map((one) => ({
 					...one,
 					cpuMs: 0,
+					endedCpuMs: 0,
 					energyNj: null,
 				})),
 				root,
@@ -62,12 +65,13 @@ export function darwinProcessMeter(): ProcessMeter {
 				Number(view.getBigUint64(FIELD(index), true));
 			return tree.flatMap((one): ProcessSample[] => {
 				if (libc?.usage(one.pid, buffer) !== 0) return [];
-				const ticks = field(USER_TIME) + field(SYSTEM_TIME);
+				const msOf = (ticks: number) => (ticks * (libc?.nsPerTick ?? 1)) / 1e6;
 				return [
 					{
 						pid: one.pid,
 						ppid: one.ppid,
-						cpuMs: (ticks * (libc?.nsPerTick ?? 1)) / 1e6,
+						cpuMs: msOf(field(USER_TIME) + field(SYSTEM_TIME)),
+						endedCpuMs: msOf(field(CHILD_USER_TIME) + field(CHILD_SYSTEM_TIME)),
 						energyNj: field(ENERGY_NJ),
 					},
 				];
