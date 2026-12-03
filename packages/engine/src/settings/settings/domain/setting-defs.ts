@@ -129,13 +129,16 @@ export const DEFS = {
 		schema: z
 			.record(
 				z.string().trim().min(1).max(200),
-				z.enum(["large", "mid", "small"]),
+				z.union([
+					z.enum(["large", "mid", "small"]),
+					z.number().positive().max(100),
+				]),
 			)
 			.refine((sizes) => Object.keys(sizes).length <= 200, {
 				message: "Set at most 200 model sizes.",
 			}),
 		default: {},
-	} satisfies Def<Record<string, "large" | "mid" | "small">>,
+	} satisfies Def<Record<string, "large" | "mid" | "small" | number>>,
 	gridCountry: {
 		schema: z
 			.string()

@@ -41,7 +41,7 @@ Later: a person can ask for an absolute limit ("only when the forecast share is 
 
 ## PD 56. Energy is measured, reported or an estimate
 
-Decided 2026-12-03 by the owner. Built. A person sets the size of a model on the page of its harness; an own figure per profile (item 5) is open. This changes the advice of the research, which
+Decided 2026-12-03 by the owner. Built. A person sets the size or an own figure of a model on the page of its harness. This changes the advice of the research, which
 was "not known" for a vendor model.
 
 1. **Three kinds, never mixed silently.**
@@ -64,8 +64,9 @@ was "not known" for a vendor model.
    example `claude-opus-*` is Large and `*-haiku-*` is Small. A model that matches no pattern
    has no estimate: its energy is "not known" until the person picks a size.
 5. **The person can change each figure.** In Settings, the average of each size and the two
-   input ratios. On a profile, the size or an own figure. A changed figure shows "your
-   figure" in the hover. "Reset to the published figures" brings the starting figures back.
+   input ratios. On a model of a harness, the size or an own figure in Wh per 1,000 output
+   tokens. Every profile with that model uses it. A profile names one model, so a figure per
+   model is a figure per profile. A changed figure shows "yours". "Reset to the published figures" brings the starting figures back.
 6. **A change of a figure changes the history too.** An estimate is computed when a screen
    shows it, from the tokens of the run. A measured or a reported figure does not change.
 7. **The energy of this computer is measured.** Night Shift reads the processes it runs: the

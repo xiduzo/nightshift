@@ -81,4 +81,18 @@ describe("runEnergy", () => {
 			}),
 		).toEqual({ wh: 1.5 });
 	});
+
+	test("an own figure of the person counts in Wh per 1,000 output tokens", () => {
+		const tokens = { input: 0, output: 2000, cacheRead: 0, cacheWrite: 0 };
+		expect(
+			runEnergy({ "claude-opus-4-5": tokens }, PUBLISHED_FIGURES, {
+				"claude-opus-4-5": 0.8,
+			}),
+		).toEqual({ wh: 1.6 });
+		expect(
+			runEnergy({ "qwen3:8b": tokens }, PUBLISHED_FIGURES, {
+				"qwen3:8b": 0.05,
+			}),
+		).toEqual({ wh: 0.1 });
+	});
 });

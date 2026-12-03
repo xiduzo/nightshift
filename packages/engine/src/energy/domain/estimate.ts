@@ -17,20 +17,22 @@ export type ModelTokens = {
 	cacheWrite: number;
 };
 
+export type ModelFigure = ModelSize | number;
+
 export type EnergyEstimate = { wh: number; unknownTokens: number };
 
 export function estimateWh(
 	byModel: Readonly<Record<string, ModelTokens>>,
 	figures: EnergyFigures,
-	sizeOf: (model: string) => ModelSize | null = sizeOfModel,
+	figureOf: (model: string) => ModelFigure | null = sizeOfModel,
 ): EnergyEstimate {
 	let wh = 0;
 	let unknownTokens = 0;
 	for (const [model, tokens] of Object.entries(byModel)) {
-		const size = model === "" ? null : sizeOf(model);
+		const figure = model === "" ? null : figureOf(model);
 		const all =
 			tokens.input + tokens.output + tokens.cacheRead + tokens.cacheWrite;
-		if (size === null) {
+		if (figure === null) {
 			unknownTokens += all;
 			continue;
 		}
@@ -38,7 +40,9 @@ export function estimateWh(
 			tokens.output +
 			(tokens.input + tokens.cacheWrite) * figures.input +
 			tokens.cacheRead * figures.cached;
-		wh += (outputLike / 1000) * figures[size];
+		wh +=
+			(outputLike / 1000) *
+			(typeof figure === "number" ? figure : figures[figure]);
 	}
 	return { wh, unknownTokens };
 }
@@ -46,7 +50,7 @@ export function estimateWh(
 export function runEnergy(
 	byModel: Readonly<Record<string, ModelTokens>> | undefined,
 	figures: EnergyFigures,
-	sizes: Readonly<Record<string, ModelSize>> = {},
+	sizes: Readonly<Record<string, ModelFigure>> = {},
 ): { wh: number } | null {
 	if (!byModel) return null;
 	const { wh, unknownTokens } = estimateWh(
