@@ -125,6 +125,7 @@ A schedule can wait for an hour with more sun and wind in the grid, at set times
 - The wait never goes past **Stop by a set time**.
 - While the run waits, the schedule says when it starts and the latest time. **Run now** starts it at once.
 - Without a country or a forecast, the run starts at its time. See [Where a computer is](Computers-and-Hosts.md).
+- To turn the wait on for each new schedule, turn on **New schedules wait for a cleaner hour** in **Settings** → **Energy**.
 - A webhook that arrives while its schedule waits is never dropped. Each webhook holds its own start. **Runs** on the project shows it as "Waits for a cleaner hour", with **Start now** and **Remove**.
 
 ## Webhooks

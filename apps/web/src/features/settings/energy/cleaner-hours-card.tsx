@@ -16,7 +16,7 @@ import { InfoIcon, MapPinIcon } from "lucide-react";
 import { useId } from "react";
 import type { SettingsView } from "@/shared/api";
 import { PageSection, SettingRow, SettingRows } from "@/shared/page";
-import { useToggleSetting } from "../form";
+import { SwitchSetting, useToggleSetting } from "../form";
 
 const NAMES = new Intl.DisplayNames(["en"], { type: "region" });
 
@@ -93,6 +93,15 @@ export function CleanerHoursCard({ data }: { data: SettingsView }) {
 							</SelectContent>
 						</Select>
 					</SettingRow>
+					<SwitchSetting
+						label="New schedules wait for a cleaner hour"
+						description="Turns on “Wait for a cleaner hour” in each new schedule, up to 6 hours. You can still turn it off per schedule."
+						checked={data.values.cleanerWaitNewSchedules}
+						disabled={save.isPending}
+						onCheckedChange={(on) =>
+							save.mutate({ cleanerWaitNewSchedules: on })
+						}
+					/>
 				</SettingRows>
 				<p className="flex items-center gap-1.5 text-xs text-muted-foreground">
 					<InfoIcon className="size-3" />
