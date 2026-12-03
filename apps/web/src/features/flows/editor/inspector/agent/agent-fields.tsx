@@ -112,9 +112,10 @@ const TASK_KINDS = [
 function gradeWords(
 	model: string | undefined,
 	figures: Parameters<typeof gradeOfModel>[1] | undefined,
+	sizes: Parameters<typeof gradeOfModel>[2],
 ): string | null {
 	if (!model || !figures) return null;
-	const graded = gradeOfModel(model, figures);
+	const graded = gradeOfModel(model, figures, sizes);
 	return graded
 		? `Energy grade ${graded.grade}: ≈ ${graded.wh} Wh per 1,000 output tokens.`
 		: null;
@@ -139,11 +140,13 @@ export function AgentFields({
 }) {
 	const id = useId();
 	const { choices, chosen, profile, problem } = useProfile(projectId, node);
-	const figures = useQuery({
+	const values = useQuery({
 		...settingsQueries.get(),
 		staleTime: 60_000,
 		meta: { quietErrors: true },
-	}).data?.values.energyFigures;
+	}).data?.values;
+	const figures = values?.energyFigures;
+	const sizes = values?.modelSizes;
 	const customAgents = useCustomAgents();
 	const info = (name: HarnessName) => harnessInfo(name, customAgents);
 	const harnessName: HarnessName =
@@ -354,7 +357,7 @@ export function AgentFields({
 								? `This node runs on this computer with ${profileOnDevice(chosen)}. You can override a setting for this node only.`
 								: `This node runs on ${chosen.deviceName} with ${profileOnDevice(chosen)}. To change the profile, open Night Shift on ${chosen.deviceName}.`
 							: "The node runs on the computer of the profile. Without a profile, set the harness, model and permission mode below.",
-						gradeWords(chosen?.profile?.model, figures),
+						gradeWords(chosen?.profile?.model, figures, sizes),
 					]
 						.filter(Boolean)
 						.join(" ")}
@@ -369,7 +372,9 @@ export function AgentFields({
 							[
 								info(p.harness).label,
 								p.model,
-								figures ? gradeOfModel(p.model, figures)?.grade : undefined,
+								figures
+									? gradeOfModel(p.model, figures, sizes)?.grade
+									: undefined,
 							]
 								.filter(Boolean)
 								.join(" · ")

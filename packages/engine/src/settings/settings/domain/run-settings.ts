@@ -14,6 +14,7 @@ export type RunSettings = Pick<
 	| "runsToKeepPerFlow"
 	| "gridCountry"
 	| "energyFigures"
+	| "modelSizes"
 > & {
 	policy: Omit<
 		ResolvedPolicy,
@@ -34,6 +35,7 @@ export function runSettingsOf(s: Settings): RunSettings {
 		runsToKeepPerFlow: s.runsToKeepPerFlow,
 		gridCountry: s.gridCountry,
 		energyFigures: s.energyFigures,
+		modelSizes: s.modelSizes,
 		policy: {
 			usageLimitFirstWaitMinutes: s.usageLimitFirstWaitMinutes,
 			usageLimitMaxWaitMinutes: s.usageLimitMaxWaitMinutes,
@@ -56,6 +58,7 @@ export function defaultRunSettings(): RunSettings {
 		runsToKeepPerFlow: DEFS.runsToKeepPerFlow.default,
 		gridCountry: DEFS.gridCountry.default,
 		energyFigures: DEFS.energyFigures.default,
+		modelSizes: DEFS.modelSizes.default,
 		policy: {
 			usageLimitFirstWaitMinutes: DEFS.usageLimitFirstWaitMinutes.default,
 			usageLimitMaxWaitMinutes: DEFS.usageLimitMaxWaitMinutes.default,

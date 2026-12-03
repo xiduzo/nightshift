@@ -38,7 +38,7 @@ import {
 	SearchTable,
 } from "./builtin";
 import { MonitoringCard, PhoneCard } from "./computer";
-import { CleanerHoursCard, EnergyFiguresCard } from "./energy";
+import { CleanerHoursCard, EnergyFiguresCard, ModelSizesCard } from "./energy";
 import { settingsQueries } from "./queries";
 import { CleanupCard, RunPolicyCard, RunsCard } from "./runs";
 import {
@@ -210,6 +210,7 @@ export function SettingsPage({
 							<>
 								<CleanerHoursCard data={view} />
 								<EnergyFiguresCard data={view} />
+								<ModelSizesCard data={view} />
 							</>
 						))}
 					</>
