@@ -172,6 +172,24 @@ const samples: { [T in EngineEventType]: EnginePayloads[T] } = {
 		latest: 3,
 		share: 41,
 	},
+	StartHeld: {
+		holdId: "h1",
+		projectId: "p1",
+		walkerId: "device-1",
+		input: { projectId: "p1", flowName: "night" },
+		startedBy: LOCAL,
+		at: 1,
+		startAt: 2,
+		latest: 3,
+		share: 41,
+	},
+	HeldStartEnded: {
+		holdId: "h1",
+		projectId: "p1",
+		how: "time",
+		runId: "r1",
+		error: null,
+	},
 	WebhookReceived: {
 		projectId: "p1",
 		scheduleId: "hook",
@@ -241,7 +259,7 @@ describe("person fields", () => {
 
 	test("each field names the event types that have it", () => {
 		const fields = personFieldTypes();
-		expect(fields.get("startedBy")).toEqual(["RunStarted"]);
+		expect(fields.get("startedBy")).toEqual(["RunStarted", "StartHeld"]);
 		expect(fields.get("ownerId")).toEqual(["DeviceJoined"]);
 		expect(fields.get("by")).toEqual([
 			"MemberJoined",

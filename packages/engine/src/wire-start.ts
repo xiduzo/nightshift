@@ -7,7 +7,9 @@ import type { RunLog, RunTrigger } from "./log";
 import type { Projects } from "./projects";
 import type { RunSummary } from "./read";
 import {
+	type HeldStarts,
 	type PlacementPort,
+	wireHeld,
 	wirePlacement,
 	wireStart,
 	type wireWalk,
@@ -43,6 +45,7 @@ export function wireEngineStart(deps: {
 	access: Pick<Access, "openSpace">;
 	walk: Pick<ReturnType<typeof wireWalk>, "turns" | "facts" | "holds">;
 	hours: StartDeps["hours"];
+	pick: Parameters<typeof wireHeld>[0]["hours"]["pick"];
 }) {
 	const { db, log, now, hosts } = deps;
 	const relay = hosts ? { relay: hosts } : {};
@@ -73,5 +76,25 @@ export function wireEngineStart(deps: {
 		},
 	};
 
-	return { places, runs: { start: start.startRun } };
+	const held: HeldStarts = wireHeld({
+		db,
+		log,
+		openSpace: deps.access.openSpace,
+		hours: { pick: deps.pick },
+		runs: { start: start.startRun },
+		place: { walkerId: () => deps.walk.facts.walkerId() },
+		now,
+	});
+
+	return {
+		places,
+		heldTicker: held.ticker,
+		runs: {
+			start: start.startRun,
+			hold: held.hold,
+			listHeld: held.list,
+			startHeldNow: held.startNow,
+			cancelHeld: held.cancel,
+		},
+	};
 }

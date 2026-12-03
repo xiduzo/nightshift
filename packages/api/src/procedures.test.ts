@@ -162,6 +162,16 @@ const daemonOf = (ownerId: string): Services["daemon"] => ({
 	lease: { host: "test", pid: 1, epoch: 1, since: 0 },
 });
 
+const HELD_STARTS: Record<string, { need?: Permissions; reply: unknown }> = {
+	hold: {
+		need: { run: ["start"] },
+		reply: { kind: "run", run: { id: "r" } },
+	},
+	listHeld: { reply: [] },
+	startHeldNow: { need: { run: ["start"] }, reply: { id: "r" } },
+	cancelHeld: { need: { run: ["start"] }, reply: undefined },
+};
+
 const RUN_NEEDS: Record<string, Permissions> = {
 	stop: permissionOf("stop"),
 	markUseful: permissionOf("useful"),
@@ -282,6 +292,18 @@ function recording(
 						run: { spaceId: await checks.openRun(request.runId, request.need) },
 						walkedHere: true,
 					});
+				}
+				const held = HELD_STARTS[name];
+				if (held) {
+					return async (actor: unknown, request: { spaceId: string }) => {
+						await checks.openSpace(request.spaceId, held.need);
+						calls.push({
+							space: request.spaceId,
+							method: `runs.${name}`,
+							args: [actor, request],
+						});
+						return held.reply;
+					};
 				}
 				return async (actor: unknown, request: { runId: string }) => {
 					const runSpace = await checks.openRun(request.runId, RUN_NEEDS[name]);
@@ -625,6 +647,10 @@ const ROUTES: Route[] = [
 	route("runs.artifacts", run, "session", "space.listArtifacts", ["r"]),
 	route("runs.files", run, "session", "space.listRunFiles", ["r"]),
 	route("runs.start", { ...project, flowName: "night" }, START, "space.startRun", [{ projectId: "p1", flowName: "night", startedBy: PERSON }]),
+	route("runs.hold", { start: { ...project, flowName: "night" }, waitMinutes: 60 }, START, "space.runs.hold", [ASKING, { spaceId: SPACE, input: { projectId: "p1", flowName: "night" }, waitMinutes: 60 }]),
+	route("runs.held", project, "session", "space.runs.listHeld", [ASKING, { spaceId: SPACE, projectId: "p1" }]),
+	route("runs.startHeldNow", { holdId: "h" }, START, "space.runs.startHeldNow", [ASKING, { spaceId: SPACE, holdId: "h" }]),
+	route("runs.cancelHeld", { holdId: "h" }, START, "space.runs.cancelHeld", [ASKING, { spaceId: SPACE, holdId: "h" }]),
 	route("runs.useful", { ...run, useful: true }, STOP, "space.runs.markUseful", [ASKING, { ...run, useful: true }]),
 	route("runs.stop", { ...run, when: "now" }, STOP, "space.runs.stop", [ASKING, { ...run, when: "now" }]),
 	route("runs.move", { ...run, deviceId: "d2" }, { run: ["move"] }, "space.runs.move", [ASKING, { ...run, to: "d2" }]),

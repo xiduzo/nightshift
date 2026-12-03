@@ -64,6 +64,8 @@ export const PERSON_FIELDS = {
 	ScheduleFired: [],
 	ScheduleSkipped: [],
 	ScheduleHeld: [],
+	StartHeld: ["startedBy"],
+	HeldStartEnded: [],
 	KnowledgeSearched: [],
 	KnowledgeRead: [],
 	KnowledgeNotesGiven: [],
