@@ -6,6 +6,7 @@ export {
 	formatCost,
 	formatCountdown,
 	formatKnownCost,
+	formatWh,
 	type KnownCost,
 	runEndLine,
 	stepOutcomeLabel,

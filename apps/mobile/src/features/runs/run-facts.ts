@@ -1,6 +1,7 @@
 import {
 	compactCount,
 	costLabel,
+	formatWh,
 	hasEnded,
 	type ItemSummary,
 	type RunActions,
@@ -45,6 +46,36 @@ function costFact(
 	return {
 		label: "Cost",
 		value: known,
+		sub: sub.length > 0 ? sub.join(" · ") : undefined,
+	};
+}
+
+export type RunEnergy = {
+	wh: number;
+	measuredWh: number;
+	usual: number | null;
+	position:
+		| { kind: "typical" }
+		| { kind: "above" | "below"; percent: number; marked: boolean }
+		| null;
+};
+
+export function energyFact(energy: RunEnergy): RunFact {
+	const { position } = energy;
+	const value =
+		position === null
+			? `≈ ${formatWh(energy.wh)}`
+			: position.kind === "typical"
+				? "Typical"
+				: `${position.percent}% ${position.kind === "above" ? "more" : "less"}`;
+	const sub = [
+		position === null ? null : `≈ ${formatWh(energy.wh)}`,
+		energy.usual === null ? null : `usual ≈ ${formatWh(energy.usual)}`,
+		energy.measuredWh > 0 ? `${formatWh(energy.measuredWh)} measured` : null,
+	].filter((part) => part !== null);
+	return {
+		label: "Energy",
+		value,
 		sub: sub.length > 0 ? sub.join(" · ") : undefined,
 	};
 }

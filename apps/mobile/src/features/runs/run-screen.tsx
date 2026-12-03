@@ -73,6 +73,7 @@ import {
 } from "./run-actions";
 import {
 	computerName,
+	energyFact,
 	linkLook,
 	moreActions,
 	type PrimaryAction,
@@ -105,6 +106,8 @@ export function RunScreen({ runId }: { runId: string }) {
 	if (state.status === "signed-out") return <Redirect href="/connect" />;
 	return <SignedInRun runId={runId} />;
 }
+
+const hostApi = <T,>(orpc: T): T => orpc;
 
 function SignedInRun({ runId }: { runId: string }) {
 	const runQueries = useHostQueries(createRunQueries);
@@ -208,6 +211,13 @@ function RunBody({
 	const act = useRunAct(run.id, runNow(run, { status: live.status }).status);
 	const shown = runNow(run, { status: live.status, steps, acting: act.acting });
 	const { status, ended, allows } = shown;
+	const api = useHostQueries(hostApi);
+	const energy = useQuery({
+		...api.dashboard.runEnergy.queryOptions({ input: { runId: run.id } }),
+		enabled: ended,
+		staleTime: 60_000,
+		meta: { quietErrors: true },
+	});
 	const follow = useLockScreenFollow(run.id);
 	const share = useShareTakeOver(run.id, run.takeOverCommand);
 	const ownSteps = steps.filter((step) => step.scope === null);
@@ -412,7 +422,12 @@ function RunBody({
 					);
 				})}
 
-				<CostSection facts={runFacts(run, { status, now })} />
+				<CostSection
+					facts={[
+						...runFacts(run, { status, now }),
+						...(energy.data ? [energyFact(energy.data)] : []),
+					]}
+				/>
 				<ChangesSection
 					run={run}
 					ended={ended}

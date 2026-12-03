@@ -245,6 +245,7 @@ export {
 	formatCost,
 	formatCountdown,
 	formatKnownCost,
+	formatWh,
 	groupStatuses,
 	groupToolCalls,
 	hasEnded,

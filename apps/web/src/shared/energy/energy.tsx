@@ -1,10 +1,5 @@
+import { formatWh } from "@nightshift/client";
 import { energyGradeOf, sizeOfModel } from "@nightshift/flows";
-
-export function formatWh(wh: number): string {
-	if (wh >= 1000) return `${(wh / 1000).toFixed(1)} kWh`;
-	if (wh >= 10) return `${Math.round(wh)} Wh`;
-	return `${wh.toFixed(1)} Wh`;
-}
 
 export function shareOf(part: number, whole: number | null): number | null {
 	if (whole === null || whole <= 0) return null;
