@@ -56,6 +56,7 @@ function plain(summary: ScheduleSummary): Schedule {
 	const {
 		nextAt: _next,
 		last: _last,
+		held: _held,
 		deliveries: _deliveries,
 		issues: _issues,
 		...schedule

@@ -433,8 +433,14 @@ describe("leaving and joining the same Host again", () => {
 			.space(own as string, NIGHT_SHIFT)
 			.listSchedules(projectId);
 		return schedules.map(
-			({ nextAt: _n, last: _l, deliveries: _d, issues: _i, ...schedule }) =>
-				schedule as Schedule,
+			({
+				nextAt: _n,
+				last: _l,
+				held: _h,
+				deliveries: _d,
+				issues: _i,
+				...schedule
+			}) => schedule as Schedule,
 		);
 	}
 

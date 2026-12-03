@@ -6774,6 +6774,11 @@ exports[`published schemas schedulesFileSchema as JSON Schema 1`] = `
               "minLength": 1,
               "type": "string",
             },
+            "cleanerWaitMinutes": {
+              "maximum": 1440,
+              "minimum": 15,
+              "type": "integer",
+            },
             "cron": {
               "minLength": 1,
               "type": "string",
@@ -6931,6 +6936,11 @@ exports[`published schemas schedulesFileSchema as JSON Schema 1`] = `
             "baseRef": {
               "minLength": 1,
               "type": "string",
+            },
+            "cleanerWaitMinutes": {
+              "maximum": 1440,
+              "minimum": 15,
+              "type": "integer",
             },
             "cron": {
               "minLength": 1,
@@ -7762,10 +7772,10 @@ exports[`published schemas every published schema as a JSON Schema hash 1`] = `
   "profileSettingsSchema": "bcb870acdfc1cf67f41fdb26110ffb5ca1caa25fc9eedbb4e011efe094e59fd3",
   "requestHeadersSchema": "b7c562096f1e16f0d057211754d9253b5d3a33b946fac1e152d24ee19fa1e2cb",
   "scheduleIdSchema": "c14f6b5ca3d549bfa32545d71c33dba3aa39a25a595b289d3cfd54c23c3e8274",
-  "scheduleSchema": "848da5f6cd24123e8881067d605c303e5521fbbd8bba02d7004eae61fae5ef40",
+  "scheduleSchema": "04717059af5fa25a770bca8d22107b31e4426d5605326fa59d147d79e16a99ec",
   "scheduleSignalSchema": "72340129c840cb54c596990620242a4a89780d13706772bdabc77b1f8ebf3dad",
   "scheduleWebhookSchema": "70545dcc8c286be6daaed5f150a58473f47db13bd006063aae6d7a1b7795a442",
-  "schedulesFileSchema": "f58ac5aa2b81a0731875baea9315534a14a17ef8bdd9043dc9d697e228881811",
+  "schedulesFileSchema": "edaf616b4947e4cb8658cf4664f7ba3c79a8839ae5a0e00d630c598bbaa60432",
   "secretNameSchema": "612e95d5a8b5905b3c592edbbc8941ad8d712715ed1395e3b66c26bb99fb4410",
   "sectionColorSchema": "eb33494a8a38518924b512496789c058e769c86bca49c34eca8ae5888c5489a1",
   "serviceNodeSchema": "a6a121beb489284990ee659acc60ac086c0f41808fe9959378a788370e0f231c",
