@@ -15,6 +15,7 @@ import { RunVariables, ValueItem, variableGroups } from "../variables";
 import { EnergyTopic } from "./energy-topic";
 import { MovesTopic } from "./moves-topic";
 import { NotesTopic } from "./notes-topic";
+import { RouteRows, StatusHero, useRunForecast } from "./run-forecast";
 import { RunServices } from "./run-services";
 import { Topic } from "./topic";
 import { hasWaits, WaitsTopic } from "./waits-topic";
@@ -36,6 +37,7 @@ export function RunTopics({
 	onShowStep: (stepId: string) => void;
 	className?: string;
 }) {
+	const forecast = useRunForecast(run, steps.length);
 	const inputs = Object.entries(run.inputs ?? {});
 	const variables = variableGroups(run, steps).flatMap((group) => group.rows);
 	const fresh =
@@ -60,6 +62,12 @@ export function RunTopics({
 		>
 			<ScrollArea className="min-h-0 flex-1">
 				<div className="flex flex-col gap-1 p-3">
+					{forecast ? (
+						<>
+							<StatusHero run={run} forecast={forecast} />
+							<RouteRows forecast={forecast} />
+						</>
+					) : null}
 					<Topic
 						icon={LogInIcon}
 						title="Inputs"
