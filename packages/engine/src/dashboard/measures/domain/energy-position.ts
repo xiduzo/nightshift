@@ -1,4 +1,5 @@
 import type { Spread } from "./measure-types";
+import { spreadOf } from "./stats";
 
 export const TYPICAL_BAND = 0.2;
 export const MARKED_ABOVE = 0.5;
@@ -21,5 +22,29 @@ export function energyPosition(
 		kind: gap > 0 ? "above" : "below",
 		percent: Math.round(Math.abs(gap) * 100),
 		marked: gap >= MARKED_ABOVE,
+	};
+}
+
+export type RunEnergyPlace = {
+	wh: number;
+	position: EnergyPosition | null;
+	usual: number | null;
+	runs: number;
+};
+
+export function runEnergyPlace(
+	run: { id: string; energy?: { wh: number } | null },
+	finished: readonly { energy?: { wh: number } | null }[],
+): RunEnergyPlace | null {
+	if (run.energy == null) return null;
+	const known = finished.flatMap((other) =>
+		other.energy == null ? [] : [other.energy.wh],
+	);
+	const usual = spreadOf(known);
+	return {
+		wh: run.energy.wh,
+		position: energyPosition(run.energy.wh, usual),
+		usual: usual?.median ?? null,
+		runs: known.length,
 	};
 }

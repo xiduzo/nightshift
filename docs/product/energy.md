@@ -80,7 +80,7 @@ was "not known" for a vendor model.
 
 ## PD 57. Energy leads with a comparison, and the figure is always one step away
 
-Decided 2026-12-03 by the owner. Partly built: the leaf in the profile picker (item 5) and the line on the run page are open.
+Decided 2026-12-03 by the owner. Partly built: the leaf in the profile picker (item 5) is open.
 
 A Wh or a kWh means little to a person, compared to money or time. Each place that shows
 energy leads with a comparison that the person can read at once. The figure in Wh stays on

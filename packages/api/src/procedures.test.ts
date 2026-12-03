@@ -675,6 +675,7 @@ const ROUTES: Route[] = [
 	route("notifications.webPush.key", undefined, "session", "notifications.webPush.publicKey", []),
 	route("dashboard.summary", { everySpace: false }, "session", "engine.dashboard.readSpacesDashboard", [ASKING, like({ spaceIds: [SPACE], timeZone: "UTC" })]),
 	route("dashboard.changes", { ...project, flowName: "night", range: 7, timeZone: "UTC" }, "session", ["engine.dashboard.readFlowChanges", "knowledge.noteMoments"], [ASKING, like({ spaceId: SPACE, projectId: "p1", name: "night", range: 7, timeZone: "UTC" })]),
+	route("dashboard.runEnergy", run, "session", "engine.dashboard.readRunEnergy", [ASKING, { spaceId: SPACE, runId: "r" }]),
 	route("dashboard.spend", { timeZone: "UTC" }, "session", "engine.dashboard.readSpaceSpend", [ASKING, like({ spaceId: SPACE, timeZone: "UTC" })]),
 	route("settings.get", undefined, "owner", ["deviceConfig.viewSettings", "connections.secretSource"], [ASKING]),
 	route("settings.save", {}, "owner", ["deviceConfig.saveSettings", "connections.secretSource"], [ASKING, {}]),
