@@ -4,6 +4,7 @@ import {
 	createSpaceDocuments,
 	memberName,
 } from "./documents";
+import { wireEnergy } from "./energy";
 import { type Engine, type EngineInternals, engineOf } from "./engine";
 import type { EngineOptions } from "./engine-options";
 import { createPlacement, createRunWalks } from "./graph";
@@ -40,6 +41,7 @@ import { wireEngineWalk } from "./wire-walk";
 const DEFAULT_MAX_CONCURRENT_RUNS = 2;
 const DEFAULT_MAX_STEPS_PER_RUN = 500;
 const DAEMON_RESUME_GRACE_MS = 5_000;
+const GRID_TIMEOUT_MS = 15_000;
 
 export function createEngine(
 	options: EngineOptions,
@@ -356,6 +358,10 @@ export function createEngine(
 	});
 
 	const dashboard = wireEngineDashboard({ space });
+	const energy = wireEnergy({
+		dataDir,
+		get: (url) => fetch(url, { signal: AbortSignal.timeout(GRID_TIMEOUT_MS) }),
+	});
 
 	return engineOf({
 		ready,
@@ -374,6 +380,7 @@ export function createEngine(
 		gates: gates.cases,
 		answerCosts,
 		dashboard,
+		energy,
 		scheduleNotices: sched.notices,
 		schedules: sched.schedules,
 		pullRequestWatch: sched.pullRequestWatch,
