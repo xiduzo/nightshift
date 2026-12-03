@@ -4,6 +4,7 @@ import type { Device } from "../../../device";
 import type { RunRow, RunState } from "../../../log";
 import type { RunSummary } from "../../../read";
 import type { PlanInput, PlannedRun } from "../..";
+import type { HourFact } from "../domain/hour-fact";
 import type { NewRun } from "./start-run-here";
 
 export type RunPlanner = {
@@ -52,4 +53,9 @@ export type Starters = {
 		run: RunRow,
 		device: { id: string; name: string },
 	): Promise<RunSummary>;
+};
+
+/** @filledBy engine/wire */
+export type HourFacts = {
+	at(instant: number): Promise<HourFact | null>;
 };

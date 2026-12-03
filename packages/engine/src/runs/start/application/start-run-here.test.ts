@@ -75,6 +75,23 @@ function setUp(
 const typesOf = (events: readonly LoggedEvent[]) => events.map((e) => e.type);
 
 describe("a start here", () => {
+	test("keeps the hour it started in, and nothing when the hour is not known", async () => {
+		const { ports, start } = setUp();
+		ports.at(5_000);
+		ports.hours.set({ country: "nl", share: 41, cleaner: true });
+		const run = await start();
+		expect(ports.hours.asked).toEqual([5_000]);
+		expect(ports.runs.events(run.id)[0]?.payload).toMatchObject({
+			hour: { country: "nl", share: 41, cleaner: true },
+		});
+
+		ports.hours.set(null);
+		const unknown = await start();
+		expect(ports.runs.events(unknown.id)[0]?.payload).not.toHaveProperty(
+			"hour",
+		);
+	});
+
 	test("writes the run's row and its RunStarted as one batch in its Turn, then the worktree", async () => {
 		const { ports, device, start } = setUp();
 		const run = await start({ inputs: { topic: "bikes" } });

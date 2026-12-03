@@ -42,6 +42,7 @@ export function wireEngineStart(deps: {
 	listRuns: StartDeps["hosts"]["listRuns"];
 	access: Pick<Access, "openSpace">;
 	walk: Pick<ReturnType<typeof wireWalk>, "turns" | "facts" | "holds">;
+	hours: StartDeps["hours"];
 }) {
 	const { db, log, now, hosts } = deps;
 	const relay = hosts ? { relay: hosts } : {};
@@ -57,6 +58,7 @@ export function wireEngineStart(deps: {
 		turns: deps.walk.turns,
 		facts: deps.walk.facts,
 		holds: deps.walk.holds,
+		hours: deps.hours,
 		now,
 	});
 
