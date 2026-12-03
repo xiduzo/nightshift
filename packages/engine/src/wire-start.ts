@@ -93,6 +93,7 @@ export function wireEngineStart(deps: {
 			start: start.startRun,
 			hold: held.hold,
 			listHeld: held.list,
+			previewHold: held.preview,
 			startHeldNow: held.startNow,
 			cancelHeld: held.cancel,
 		},

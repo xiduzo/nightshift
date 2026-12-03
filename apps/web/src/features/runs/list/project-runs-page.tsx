@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ProjectPage } from "@/features/projects";
 import { PageHeading } from "@/shared/page";
 import { QuickRunDialog } from "../quick-run";
+import { HeldStarts } from "./held-starts";
 import { RunList } from "./run-list";
 import { useProjectRuns } from "./use-project-runs";
 
@@ -37,6 +38,7 @@ export function ProjectRunsPage({ projectId }: { projectId: string }) {
 								</Button>
 							}
 						/>
+						<HeldStarts projectId={project.id} />
 						<Card className="py-0">
 							<CardContent className="px-0">
 								<RunList

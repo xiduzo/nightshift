@@ -181,6 +181,30 @@ export const runs = {
 				? { kind: "run" as const, runId: result.run.id }
 				: result;
 		}),
+	previewHold: protectedProcedure
+		.route({
+			summary:
+				"Names the hour a start would wait for, from the grid forecast of this computer, without holding it.",
+		})
+		.output(
+			output(
+				z
+					.object({ at: z.number(), share: z.number(), now: z.boolean() })
+					.nullable(),
+			),
+		)
+		.input(
+			z.object({
+				waitMinutes: z.number().int().min(15).max(1440),
+				stopAt: z.number().int().positive().optional(),
+			}),
+		)
+		.handler(({ context, input }) =>
+			context.engine.runs.previewHold(context.actor, {
+				spaceId: context.spaceId,
+				...input,
+			}),
+		),
 	held: protectedProcedure
 		.route({
 			summary:

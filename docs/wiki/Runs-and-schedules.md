@@ -18,6 +18,19 @@ There are more ways to start a run:
 - A [schedule](#schedules) starts a flow at set times.
 - A [webhook](#webhooks) starts a flow when another tool calls it.
 
+### Start in a cleaner hour
+
+**Run** and **Quick run** can wait for an hour with more sun and wind in the grid.
+
+1. Turn on **Wait for a cleaner hour**.
+2. Choose how long the run may wait, for example 6 hours.
+3. Choose **Start about 03:00**. The button shows the hour that Night Shift picked.
+
+- The run does not start yet. **Runs** on the project shows it as "Waits for a cleaner hour", with the time it starts and the latest time.
+- **Start now** starts it at once. **Remove** removes it, and no run starts.
+- This computer holds the start and starts it at its hour. Keep Night Shift open on this computer.
+- Without a country or a forecast, the run starts now.
+
 ## Follow a run
 
 The run page shows each step live:

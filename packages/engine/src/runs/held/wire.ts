@@ -12,6 +12,7 @@ import { cancelHeldStart } from "./application/cancel-held-start";
 import { holdStart } from "./application/hold-start";
 import { listHeldStarts } from "./application/list-held-starts";
 import type { HoldPlace, RunStarts, StartHours } from "./application/ports";
+import { previewHeldStart } from "./application/preview-held-start";
 import { releaseHeldStarts } from "./application/release-held-starts";
 import { startHeldNow } from "./application/start-held-now";
 
@@ -28,6 +29,7 @@ export type HeldStartsDeps = {
 export type HeldStarts = {
 	hold: ReturnType<typeof holdStart>;
 	list: ReturnType<typeof listHeldStarts>;
+	preview: ReturnType<typeof previewHeldStart>;
 	startNow: ReturnType<typeof startHeldNow>;
 	cancel: ReturnType<typeof cancelHeldStart>;
 	ticker: HeldStartTicker;
@@ -42,6 +44,7 @@ export function wireHeld(deps: HeldStartsDeps): HeldStarts {
 	return {
 		hold: holdStart(ports),
 		list: listHeldStarts(ports),
+		preview: previewHeldStart(ports),
 		startNow: startHeldNow(ports),
 		cancel: cancelHeldStart(ports),
 		ticker: createHeldStartTicker({

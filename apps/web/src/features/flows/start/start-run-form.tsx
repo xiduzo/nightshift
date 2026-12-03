@@ -44,12 +44,18 @@ import { FlaskConicalIcon, HistoryIcon, PlayIcon } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { toast } from "sonner";
 import { useHasFolder } from "@/features/projects";
-import { runMutations, runQueries } from "@/features/runs/flows-port";
+import {
+	heldStartQueries,
+	runMutations,
+	runQueries,
+} from "@/features/runs/flows-port";
 import { orpc } from "@/shared/api";
+import { CleanerWaitField } from "@/shared/energy";
 import { toastFailure } from "@/shared/failure";
 import {
 	dayWord,
 	formatDayTime,
+	formatTime,
 	nextOccurrence,
 	useNow,
 } from "@/shared/format";
@@ -123,8 +129,19 @@ export function StartRunForm({
 	const askDevice = devices.length > 1 || devices[0]?.thisDevice === false;
 	const noDevice = placements.isSuccess && devices.length === 0;
 	const now = useNow(15_000);
+	const [wait, setWait] = useState("");
+	const waits = wait !== "" && !testing;
 
 	const stopAt = stop.on ? nextOccurrence(stop.time, now) : null;
+	const preview = useQuery({
+		...heldStartQueries.preview({
+			waitMinutes: Number(wait || 60),
+			...(stopAt === null ? {} : { stopAt }),
+		}),
+		enabled: waits,
+	});
+	const waitsFor =
+		waits && preview.data && !preview.data.now ? preview.data.at : null;
 	const missing = missingInputs(inputs, values);
 	const badInputs = inputs.filter(
 		(input) => inputProblem(input, values[input.name]) !== null,
@@ -153,8 +170,29 @@ export function StartRunForm({
 		}),
 	);
 
+	const holdRun = useMutation(
+		runMutations.hold({
+			onSuccess: (result) => {
+				onStarted();
+				if (result.kind === "run") {
+					runActed(result.runId);
+					void navigate({
+						to: "/runs/$runId",
+						params: { runId: result.runId },
+					});
+					return;
+				}
+				toast.success("Waits for a cleaner hour", {
+					description: `Starts about ${formatTime(result.held.startAt)}. You can start it sooner from Runs.`,
+				});
+			},
+			onError: toastFailure("Could not start"),
+		}),
+	);
+	const pending = startRun.isPending || holdRun.isPending;
+
 	const start = () => {
-		if (invalid || startRun.isPending) return;
+		if (invalid || pending) return;
 		writeStoredStop(stop);
 		const filled = filledInputs(inputs, values);
 		if (inputs.length > 0)
@@ -162,15 +200,19 @@ export function StartRunForm({
 		const ref = withFolder ? baseRef.trim() : "";
 		const at = stop.on ? nextOccurrence(stop.time) : null;
 		const marks = testing ? testRequest(test.marks) : undefined;
-		startRun.mutate({
+		const request = {
 			projectId,
 			flowName,
 			...(Object.keys(filled).length === 0 ? {} : { inputs: filled }),
 			...(ref === "" ? {} : { baseRef: ref }),
 			...(at === null ? {} : { stopAt: at }),
 			...(device ? { deviceId: device.deviceId } : {}),
-			...(marks ? { test: marks } : {}),
-		});
+		};
+		if (waits) {
+			holdRun.mutate({ start: request, waitMinutes: Number(wait) });
+			return;
+		}
+		startRun.mutate({ ...request, ...(marks ? { test: marks } : {}) });
 	};
 
 	return (
@@ -344,6 +386,18 @@ export function StartRunForm({
 								}
 							/>
 						</Field>
+
+						{testing ? null : (
+							<CleanerWaitField
+								id={id}
+								minutes={wait}
+								onChange={setWait}
+								from="now"
+								{...(waits && preview.isSuccess
+									? { hint: waitHint(preview.data) }
+									: {})}
+							/>
+						)}
 					</>
 				}
 			/>
@@ -365,7 +419,7 @@ export function StartRunForm({
 				</DialogClose>
 				<Button
 					type="submit"
-					disabled={invalid || startRun.isPending}
+					disabled={invalid || pending}
 					title={
 						noDevice
 							? "None of your devices with this project is online."
@@ -376,18 +430,36 @@ export function StartRunForm({
 									: undefined
 					}
 				>
-					{startRun.isPending ? (
+					{pending ? (
 						<Spinner data-icon="inline-start" />
 					) : testing ? (
 						<FlaskConicalIcon data-icon="inline-start" />
 					) : (
 						<PlayIcon data-icon="inline-start" />
 					)}
-					{startRun.isPending ? "Starting…" : testing ? "Start test" : "Start"}
+					{pending
+						? "Starting…"
+						: testing
+							? "Start test"
+							: waitsFor !== null
+								? `Start about ${formatTime(waitsFor)}`
+								: "Start"}
 				</Button>
 			</DialogFooter>
 		</form>
 	);
+}
+
+function waitHint(
+	pick: { at: number; share: number; now: boolean } | null,
+): string {
+	if (pick === null) {
+		return "No grid forecast for this computer now. The run starts now.";
+	}
+	if (pick.now) {
+		return "This hour has the most sun and wind forecast. The run starts now.";
+	}
+	return `Starts about ${formatTime(pick.at)}, the hour with the most sun and wind forecast. You can start it sooner from Runs.`;
 }
 
 function SplitFields({

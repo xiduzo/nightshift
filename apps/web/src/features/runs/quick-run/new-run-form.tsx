@@ -20,7 +20,8 @@ import {
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { MessageSquareTextIcon, WorkflowIcon } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
+import { toast } from "sonner";
 import { harnessInfo } from "@/features/agents";
 import {
 	type AgentChoice,
@@ -30,7 +31,9 @@ import {
 import { useHasFolder } from "@/features/projects";
 import type { PermissionMode } from "@/shared/api";
 import { orpc } from "@/shared/api";
-import { runMutations, runQueries } from "../queries";
+import { CleanerWaitField } from "@/shared/energy";
+import { formatTime } from "@/shared/format";
+import { heldStartQueries, runMutations, runQueries } from "../queries";
 import { profileHere } from "./profile-here";
 import { DEFAULT_PERMISSION, QuickRunPrompt } from "./quick-run-prompt";
 
@@ -60,6 +63,14 @@ export function QuickRunDialog({
 	const [flowError, setFlowError] = useState<string | null>(null);
 	const [mode, setMode] = useState<QuickRunMode>("flow");
 	const [flowName, setFlowName] = useState<string | null>(null);
+	const id = useId();
+	const [wait, setWait] = useState("");
+	const preview = useQuery({
+		...heldStartQueries.preview({ waitMinutes: Number(wait || 60) }),
+		enabled: open && wait !== "",
+	});
+	const waitsFor =
+		wait !== "" && preview.data && !preview.data.now ? preview.data.at : null;
 
 	const startRun = useMutation(
 		runMutations.start({
@@ -70,14 +81,33 @@ export function QuickRunDialog({
 		}),
 	);
 
+	const holdRun = useMutation(
+		runMutations.hold({
+			onSuccess: (result) => {
+				if (result.kind === "run") {
+					runActed(result.runId);
+					void navigate({
+						to: "/runs/$runId",
+						params: { runId: result.runId },
+					});
+					return;
+				}
+				onOpenChange(false);
+				toast.success("Waits for a cleaner hour", {
+					description: `Starts about ${formatTime(result.held.startAt)}. You can start it sooner from Runs.`,
+				});
+			},
+		}),
+	);
+	const starting = startRun.isPending || holdRun.isPending;
+
 	const devices = useQuery({
 		...runQueries.devices(projectId),
 		enabled: open && agent.profile !== undefined,
 		meta: { quietErrors: true },
 	});
 
-	const canSubmit =
-		prompt.trim() !== "" && !startRun.isPending && !devices.isLoading;
+	const canSubmit = prompt.trim() !== "" && !starting && !devices.isLoading;
 
 	const submit = () => {
 		if (!canSubmit) return;
@@ -110,11 +140,13 @@ export function QuickRunDialog({
 			return;
 		}
 		setFlowError(null);
-		startRun.mutate({
-			projectId,
-			flow,
-			baseRef: (withFolder && baseRef.trim()) || undefined,
-		});
+		const ref = (withFolder && baseRef.trim()) || "";
+		const request = { projectId, flow, ...(ref ? { baseRef: ref } : {}) };
+		if (wait !== "") {
+			holdRun.mutate({ start: request, waitMinutes: Number(wait) });
+			return;
+		}
+		startRun.mutate(request);
 	};
 
 	return (
@@ -164,9 +196,25 @@ export function QuickRunDialog({
 							baseRef={baseRef}
 							onBaseRefChange={setBaseRef}
 							withFolder={withFolder}
-							starting={startRun.isPending}
-							error={flowError ?? startRun.error?.message ?? null}
+							starting={starting}
+							startLabel={
+								waitsFor === null ? null : `Start about ${formatTime(waitsFor)}`
+							}
+							error={
+								flowError ??
+								startRun.error?.message ??
+								holdRun.error?.message ??
+								null
+							}
 							onSubmit={submit}
+							when={
+								<CleanerWaitField
+									id={id}
+									minutes={wait}
+									onChange={setWait}
+									from="now"
+								/>
+							}
 						/>
 					</TabsContent>
 				</Tabs>
