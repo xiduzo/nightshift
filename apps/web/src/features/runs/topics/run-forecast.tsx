@@ -2,9 +2,16 @@ import type { ApiOutputs } from "@nightshift/client";
 import { Progress } from "@nightshift/ui/components/progress";
 import { cn } from "@nightshift/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRightIcon, HandIcon, TimerIcon, Undo2Icon } from "lucide-react";
+import {
+	ArrowRightIcon,
+	HandIcon,
+	TimerIcon,
+	Undo2Icon,
+	ZapIcon,
+} from "lucide-react";
 import { useEffect } from "react";
 import { orpc, type RunDetail } from "@/shared/api";
+import { formatWh } from "@/shared/energy";
 import {
 	formatDateTime,
 	formatDuration,
@@ -12,6 +19,7 @@ import {
 	useNow,
 } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
+import { comparedWords } from "../status";
 import { ItemRow } from "./topic";
 
 type Forecast = NonNullable<ApiOutputs["dashboard"]["runForecast"]>;
@@ -114,8 +122,10 @@ export function StatusHero({
 					{formatDuration(inStep)}
 					<span className="text-muted-foreground">
 						{" "}
-						in this step · {forecast.stepsDone}{" "}
-						{forecast.stepsDone === 1 ? "step" : "steps"} done
+						in this step · {forecast.stepsDone}
+						{forecast.stepsUsual === null
+							? ` ${forecast.stepsDone === 1 ? "step" : "steps"} done`
+							: ` of about ${forecast.stepsUsual} steps`}
 					</span>
 				</span>
 				<span className="ml-auto text-muted-foreground tabular-nums">
@@ -130,6 +140,7 @@ export function StatusHero({
 								: null}
 				</span>
 			</p>
+			<EnergyLine runId={run.id} />
 			<HistoryNote forecast={forecast} late={late} />
 		</section>
 	);
@@ -224,4 +235,23 @@ function routeTime(route: Route, basis: Forecast["basis"]): string | null {
 		return route.extraMs === null ? null : `+≈ ${minutes(route.extraMs)}`;
 	}
 	return route.leftMs ? rangeWords(route.leftMs, basis) : null;
+}
+
+function EnergyLine({ runId }: { runId: string }) {
+	const energy = useQuery({
+		...orpc.dashboard.runEnergy.queryOptions({ input: { runId } }),
+		staleTime: 15_000,
+		meta: { quietErrors: true },
+	}).data;
+	if (!energy) return null;
+	const compared = comparedWords(energy);
+	return (
+		<p className="flex items-center gap-2 text-xs">
+			<ZapIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+			<span className="tabular-nums">≈ {formatWh(energy.wh)}</span>
+			<span className="ml-auto text-muted-foreground">
+				{compared ? `${compared} for this flow` : "no usual energy yet"}
+			</span>
+		</p>
+	);
 }

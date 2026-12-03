@@ -77,6 +77,7 @@ describe("the forecast of a running run", () => {
 			nodeId: "build",
 			nodeStartedAt: 10,
 			stepsDone: 1,
+			stepsUsual: null,
 			lastMs: null,
 			leftMs: null,
 		});
@@ -117,6 +118,7 @@ describe("the forecast of a running run", () => {
 			}),
 		]);
 		expect(forecast.leftMs).toMatchObject({ min: 40, max: 70, count: 4 });
+		expect(forecast.stepsUsual).toBe(4);
 	});
 
 	test("10 earlier runs give one usual time", () => {

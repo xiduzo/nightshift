@@ -49,6 +49,7 @@ export type RunForecast = {
 	nodeId: string | null;
 	nodeStartedAt: number | null;
 	stepsDone: number;
+	stepsUsual: number | null;
 	lastMs: number | null;
 	usualMs: TimeRange | null;
 	leftMs: TimeRange | null;
@@ -84,6 +85,17 @@ export function runForecast(
 		nodeId,
 		nodeStartedAt,
 		stepsDone: top.filter((step) => step.endedAt !== null).length,
+		stepsUsual:
+			used.length === 0
+				? null
+				: Math.round(
+						rangeOf(
+							used.map(
+								(past) =>
+									past.steps.filter((step) => step.scope === null).length,
+							),
+						)?.median ?? 0,
+					),
 		lastMs: last ? workMs(last, last.createdAt) : null,
 		usualMs: rangeOf(used.map((past) => workMs(past, past.createdAt))),
 		leftMs: nodeId === null ? null : rangeOf(leftOf(used, nodeId, () => true)),

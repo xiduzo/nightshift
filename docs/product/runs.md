@@ -393,3 +393,6 @@ same flow back it.
    flow to the first node with outcomes that lead to different nodes. Each outcome is a
    route. A route back to a node that the run already passed shows the time it adds. A
    route ahead shows the time to the end, and says when it reaches a Gate for you.
+9. **The steps show against the usual count.** With earlier runs, the page shows "5 of
+   about 8 steps". The count is the median number of steps of those runs. A loop can
+   make a run take more steps.
