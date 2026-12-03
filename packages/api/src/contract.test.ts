@@ -487,6 +487,7 @@ describe("replies of a real engine", () => {
 			agentMs: expect.any(Number),
 			gateWaitMs: 0,
 			tokens: expect.objectContaining({ input: expect.any(Number) }),
+			models: expect.any(Object),
 			costBasis: expect.stringMatching(/^(billed|estimated|unknown)$/),
 			prUrl: null,
 			scores: [],
