@@ -11,6 +11,7 @@ import type { RunSummary } from "../../read";
 import type { RunStatus } from "../../run-status";
 import type {
 	ScheduleFiredFact,
+	ScheduleHeldFact,
 	ScheduleHistories,
 	ScheduleSkippedFact,
 } from "../domain/schedule-history";
@@ -42,6 +43,7 @@ export type ScheduleLog = {
 	histories(): Promise<ScheduleHistories>;
 	fired(fact: ScheduleFiredFact): Promise<void>;
 	skipped(fact: ScheduleSkippedFact): Promise<void>;
+	held(fact: ScheduleHeldFact): Promise<void>;
 	received(fact: WebhookReceivedFact): Promise<void>;
 	deliveries(
 		projectId: string,
@@ -101,3 +103,11 @@ export type ScheduleNotices = {
 
 /** @filledBy engine/wire */
 export type Clock = () => number;
+
+/** @filledBy engine/wire */
+export type CleanerHours = {
+	pick(
+		from: number,
+		until: number,
+	): Promise<{ at: number; share: number; now: boolean } | null>;
+};

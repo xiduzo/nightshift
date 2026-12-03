@@ -10,6 +10,7 @@ import { PROJECT_NOT_FOUND } from "../../../projects/keep";
 import type { RunSummary } from "../../../read";
 import type { RunStatus } from "../../../run-status";
 import type {
+	CleanerHours,
 	Clock,
 	PausedHere,
 	PullRequestScorer,
@@ -317,7 +318,30 @@ export type InMemorySchedulePorts = {
 	secrets: InMemoryWebhookSecrets;
 	switch: InMemoryScheduleSwitch;
 	notices: InMemoryScheduleNotices;
+	hours: InMemoryCleanerHours;
 };
+
+export type InMemoryCleanerHours = CleanerHours & {
+	pickAt(at: number | null, share?: number): void;
+	asked: { from: number; until: number }[];
+};
+
+export function inMemoryCleanerHours(): InMemoryCleanerHours {
+	let best: { at: number; share: number } | null = null;
+	const asked: { from: number; until: number }[] = [];
+	return {
+		asked,
+		pickAt(at, share = 41) {
+			best = at === null ? null : { at, share };
+		},
+		async pick(from, until) {
+			asked.push({ from, until });
+			if (!best || best.at > until) return null;
+			const at = Math.max(best.at, from);
+			return { at, share: best.share, now: at === from };
+		},
+	};
+}
 
 export function inMemorySchedulePorts(at: number): InMemorySchedulePorts {
 	return {
@@ -331,5 +355,6 @@ export function inMemorySchedulePorts(at: number): InMemorySchedulePorts {
 		secrets: inMemoryWebhookSecrets(),
 		switch: inMemoryScheduleSwitch(),
 		notices: inMemoryScheduleNotices(),
+		hours: inMemoryCleanerHours(),
 	};
 }

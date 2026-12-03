@@ -88,8 +88,10 @@ export async function schedulePorts(at: number) {
 				"RunStarted",
 				"ScheduleFired",
 				"ScheduleSkipped",
+				"ScheduleHeld",
 			);
 			return events.flatMap((e): ScheduleFact[] => {
+				if (e.type === "ScheduleHeld") return [{ kind: "held", ...e.payload }];
 				if (e.type === "ScheduleFired") {
 					const { projectId, scheduleId, at, runId, error } = e.payload;
 					return [{ kind: "fired", projectId, scheduleId, at, runId, error }];

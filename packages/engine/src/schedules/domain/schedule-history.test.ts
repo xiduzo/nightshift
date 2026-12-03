@@ -23,6 +23,7 @@ describe("the histories of the schedules", () => {
 			lastAt: 100,
 			last: { kind: "fired", at: 100, runId: "run-1" },
 			runIds: ["run-1"],
+			held: null,
 		});
 	});
 
@@ -44,6 +45,7 @@ describe("the histories of the schedules", () => {
 				error: 'The flow "gone" does not exist.',
 			},
 			runIds: [],
+			held: null,
 		});
 
 		book.apply({
@@ -80,6 +82,7 @@ describe("the histories of the schedules", () => {
 				runId: "run-1",
 			},
 			runIds: [],
+			held: null,
 		});
 	});
 
@@ -125,6 +128,7 @@ describe("the histories of the schedules", () => {
 			lastAt: 200,
 			last: { kind: "fired", at: 200, runId: "run-2" },
 			runIds: ["run-2", "run-1"],
+			held: null,
 		});
 		book.apply({
 			kind: "skipped",
@@ -134,7 +138,7 @@ describe("the histories of the schedules", () => {
 			reason: "why",
 			runId: null,
 		});
-		expect(book.of(P, S)?.last.kind).toBe("skipped");
+		expect(book.of(P, S)?.last?.kind).toBe("skipped");
 	});
 
 	test("a schedule id is its own in each project", () => {
@@ -149,5 +153,52 @@ describe("the histories of the schedules", () => {
 		});
 		expect(book.of("project-2", S)).toBeUndefined();
 		expect(scheduleKey(P, S)).not.toBe(scheduleKey("project-2", S));
+	});
+});
+
+describe("a held start", () => {
+	const held = {
+		kind: "held" as const,
+		projectId: P,
+		scheduleId: S,
+		at: 100,
+		startAt: 400,
+		latest: 500,
+		share: 41,
+	};
+
+	test("takes its cron time, and a later start ends it", () => {
+		const book = createScheduleHistories();
+		book.apply(held);
+		expect(book.of(P, S)).toMatchObject({ lastAt: 100, last: null });
+		expect(book.of(P, S)?.held).toEqual({
+			at: 100,
+			startAt: 400,
+			latest: 500,
+			share: 41,
+		});
+		book.apply({
+			kind: "fired",
+			projectId: P,
+			scheduleId: S,
+			at: 300,
+			runId: "now",
+			error: null,
+		});
+		expect(book.of(P, S)?.held).toBeNull();
+	});
+
+	test("a skip of a newer cron time leaves it", () => {
+		const book = createScheduleHistories();
+		book.apply(held);
+		book.apply({
+			kind: "skipped",
+			projectId: P,
+			scheduleId: S,
+			at: 200,
+			reason: "waits",
+			runId: null,
+		});
+		expect(book.of(P, S)?.held?.startAt).toBe(400);
 	});
 });

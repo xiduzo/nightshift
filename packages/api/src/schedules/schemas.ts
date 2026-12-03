@@ -40,6 +40,14 @@ export const scheduleListSchema = exact<ScheduleList>()(
 						}),
 					])
 					.nullable(),
+				held: z
+					.object({
+						at: z.number(),
+						startAt: z.number(),
+						latest: z.number(),
+						share: z.number(),
+					})
+					.nullable(),
 				deliveries: z.array(
 					z.object({
 						at: z.number(),

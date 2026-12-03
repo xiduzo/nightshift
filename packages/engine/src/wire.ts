@@ -271,6 +271,15 @@ export function createEngine(
 	});
 
 	const sched = wireEngineSchedules({
+		hours: {
+			pick: (from, until) =>
+				energy.pickStartHour({
+					country: runSettings().gridCountry,
+					timeZone: localZone(),
+					due: from,
+					waitUntil: until,
+				}),
+		},
 		db,
 		log: runLog,
 		flows: projectFlows,

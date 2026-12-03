@@ -3,7 +3,7 @@ import type { Access } from "../../access";
 import type { Actor } from "../../contract";
 import type { RunStatus } from "../../run-status";
 import { withoutEndedPause } from "../domain/pause-tonight";
-import type { ScheduleRecord } from "../domain/schedule-history";
+import type { HeldStart, ScheduleRecord } from "../domain/schedule-history";
 import type { ScheduleWatch } from "../domain/schedule-watch";
 import {
 	DELIVERIES_SHOWN,
@@ -37,6 +37,7 @@ export type ScheduleResult =
 export type ScheduleSummary = Schedule & {
 	nextAt: number | null;
 	last: ScheduleResult | null;
+	held: HeldStart | null;
 	deliveries: WebhookDelivery[];
 	issues: ScheduleIssue[];
 };
@@ -88,6 +89,7 @@ export const listSchedules =
 				...schedule,
 				nextAt: watch.nextStart(projectId, schedule, at, history),
 				last: await resultOf(history?.last ?? null),
+				held: history?.held ?? null,
 				deliveries: schedule.webhook
 					? latestDeliveries(
 							await log.deliveries(projectId, schedule.id, DELIVERIES_SHOWN),

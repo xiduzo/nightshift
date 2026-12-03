@@ -3,10 +3,18 @@ export type ScheduleRecord =
 	| { kind: "failed"; at: number; error: string }
 	| { kind: "skipped"; at: number; reason: string; runId: string | null };
 
+export type HeldStart = {
+	at: number;
+	startAt: number;
+	latest: number;
+	share: number;
+};
+
 export type ScheduleHistory = {
 	lastAt: number;
-	last: ScheduleRecord;
+	last: ScheduleRecord | null;
 	runIds: string[];
+	held: HeldStart | null;
 };
 
 export type ScheduleFiredFact = {
@@ -25,6 +33,11 @@ export type ScheduleSkippedFact = {
 	runId: string | null;
 };
 
+export type ScheduleHeldFact = HeldStart & {
+	projectId: string;
+	scheduleId: string;
+};
+
 export type ScheduleFact =
 	| {
 			kind: "run-started";
@@ -34,7 +47,8 @@ export type ScheduleFact =
 			runId: string;
 	  }
 	| ({ kind: "fired" } & ScheduleFiredFact)
-	| ({ kind: "skipped" } & ScheduleSkippedFact);
+	| ({ kind: "skipped" } & ScheduleSkippedFact)
+	| ({ kind: "held" } & ScheduleHeldFact);
 
 export type ScheduleHistories = {
 	of(projectId: string, scheduleId: string): ScheduleHistory | undefined;
@@ -74,20 +88,53 @@ export function createScheduleHistories(): ScheduleHistoryBook {
 				lastAt: fact.at,
 				last: fact,
 				runIds: runId ? [runId] : [],
+				held: null,
 			});
 			return;
 		}
 		if (runId && !current.runIds.includes(runId)) current.runIds.push(runId);
+		const ends =
+			fact.kind === "skipped"
+				? fact.at === current.held?.at
+				: fact.at >= (current.held?.at ?? Number.POSITIVE_INFINITY);
+		if (ends) current.held = null;
 		if (fact.at >= current.lastAt) {
 			current.lastAt = fact.at;
 			current.last = fact;
 		}
 	}
 
+	function hold(fact: ScheduleHeldFact): void {
+		const key = scheduleKey(fact.projectId, fact.scheduleId);
+		const held: HeldStart = {
+			at: fact.at,
+			startAt: fact.startAt,
+			latest: fact.latest,
+			share: fact.share,
+		};
+		const current = history.get(key);
+		if (!current) {
+			history.set(key, {
+				lastAt: fact.at,
+				last: null,
+				runIds: [],
+				held,
+			});
+			return;
+		}
+		if (fact.at < current.lastAt) return;
+		current.lastAt = fact.at;
+		current.held = held;
+	}
+
 	return {
 		of: (projectId, scheduleId) =>
 			history.get(scheduleKey(projectId, scheduleId)),
 		apply(fact) {
+			if (fact.kind === "held") {
+				hold(fact);
+				return;
+			}
 			if (fact.kind === "run-started") {
 				record(fact.projectId, fact.scheduleId, {
 					kind: "fired",
