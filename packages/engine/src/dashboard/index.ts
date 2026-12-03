@@ -12,5 +12,6 @@ export {
 	SAVING_KINDS,
 	type SpaceSpend,
 	summarizeSpend,
+	USUAL_PLACES,
 } from "./measures";
 export { type Dashboard, wireDashboard } from "./wire";

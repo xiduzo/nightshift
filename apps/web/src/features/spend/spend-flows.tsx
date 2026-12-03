@@ -16,12 +16,14 @@ import { cn } from "@nightshift/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { ChevronRightIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { formatWh } from "@/shared/energy";
 import { formatCost } from "@/shared/format";
 import { CostStrip, CostStripLegend } from "./cost-strip";
+import { FlowEnergy } from "./spend-energy";
 import { SavingActions } from "./ways-to-save";
 
 const GRID =
-	"grid grid-cols-[1.25rem_minmax(9rem,1fr)_minmax(9rem,13.75rem)_4.5rem_5.5rem] items-center gap-4 px-3";
+	"grid grid-cols-[1.25rem_minmax(9rem,1fr)_minmax(9rem,13.75rem)_4.5rem_5.5rem_5.5rem] items-center gap-4 px-3";
 
 export function SpendFlows({
 	days,
@@ -35,7 +37,7 @@ export function SpendFlows({
 	const free = days.flows.filter((flow) => flow.spent <= 0);
 	return (
 		<div className="overflow-x-auto">
-			<div className="min-w-[36rem]">
+			<div className="min-w-[42rem]">
 				<div
 					className={cn(
 						GRID,
@@ -47,6 +49,7 @@ export function SpendFlows({
 					<span>Cost of a run</span>
 					<span className="text-right">Spent</span>
 					<span className="text-right">Could save</span>
+					<span className="text-right">≈ Energy</span>
 				</div>
 				{paid.map((flow) => {
 					const open = openKey === flow.key;
@@ -90,6 +93,7 @@ export function SpendFlows({
 									{formatCost(flow.spent)}
 								</span>
 								<Saves usd={flow.saves} />
+								<FlowEnergy flow={flow} total={days.energy.wh} />
 							</CollapsibleTrigger>
 							<CollapsibleContent>
 								{open ? (
@@ -143,6 +147,9 @@ export function SpendFlows({
 					>
 						{days.saves > 0 ? formatCost(days.saves) : "—"}
 					</span>
+					<span className="text-right font-semibold tabular-nums">
+						{days.energy.wh === null ? "—" : `≈ ${formatWh(days.energy.wh)}`}
+					</span>
 				</div>
 				<div className="px-3 pt-3">
 					<CostStripLegend />
@@ -180,6 +187,7 @@ function PlainRow({
 			</span>
 			<span className="text-right font-medium tabular-nums">{spent}</span>
 			<span className="text-right text-muted-foreground">—</span>
+			<span />
 		</div>
 	);
 }

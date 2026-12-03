@@ -196,6 +196,10 @@ The page of a project shows one row for each flow. A row shows the level, the la
 | Red | Many runs take or cost over twice a usual run, or one took or cost over four times that. |
 | Gray | The flow has fewer than 3 finished runs. |
 
+A third line shows the energy of the last run against a usual run of that flow: **Typical**, or how many percent above or below. It needs 5 finished runs. Point at the line to see the energy in Wh. Energy is an estimate (≈) from the tokens of each model. It is not exact.
+
+When this computer has a country (Settings, **Cleaner hours**), the row also shows how many runs started in a cleaner hour, for example "82% in cleaner hours". A cleaner hour has more sun and wind in the grid forecast than most hours of that day.
+
 An icon after the name of a flow means that the flow needs a look. Point at the icon to see why.
 
 A row with an arrow opens. It shows what your changes to the flow did, and what to change next:
@@ -231,6 +235,15 @@ Click a row to see what each step costs per run, and the ways to save on that fl
 - **Keep the costly runs near a usual run.** Some runs cost over twice a usual run. The card names the step with the most extra cost.
 
 **Open the run** shows the newest run behind a card. **Open the flow** opens the flow, where you make the change. **Improve this flow** opens the flow with a chat. The agent reads that run and proposes a change. You apply it or discard it.
+
+#### Energy
+
+Energy is an estimate (≈) from the tokens of each model. Spend leads with a comparison. Point at it to see the energy in Wh.
+
+- **The Energy card** says whether these days are within your usual range. The usual range comes from the 3 weeks before, or the 3 months before for 30 days.
+- **The ≈ Energy column** shows the share of a flow in the energy of all flows, for example "24% of all".
+- **A way to save** also shows the share of the energy that it saves, for example "13% of energy".
+- **Wait for a cleaner hour** lists the flows whose scheduled runs often started outside a cleaner hour. This saves no money. Open the flow, edit its schedule, and turn on **Wait for a cleaner hour**.
 
 ## Advanced
 

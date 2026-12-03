@@ -24,6 +24,7 @@ export {
 	COST_STEADINESS,
 	SAVING_KINDS,
 	type SpaceSpend,
+	USUAL_PLACES,
 } from "./domain/spend-types";
 export { summarizeDashboard } from "./domain/summary";
 export type { DashboardSummaryOf } from "./domain/summary-types";

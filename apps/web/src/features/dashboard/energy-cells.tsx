@@ -6,15 +6,15 @@ import {
 import { cn } from "@nightshift/ui/lib/utils";
 import { LeafIcon } from "lucide-react";
 import type { FlowHealthRow } from "@/shared/api";
+import {
+	cleanerPercent,
+	EstimateNote,
+	formatWh,
+	GridSource,
+} from "@/shared/energy";
 import { SpreadStrip } from "@/shared/spread-strip";
 
 const LINE = "grid w-full grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-3";
-
-function formatWh(wh: number): string {
-	if (wh >= 1000) return `${(wh / 1000).toFixed(1)} kWh`;
-	if (wh >= 10) return `${Math.round(wh)} Wh`;
-	return `${wh.toFixed(1)} Wh`;
-}
 
 export function CleanerTicks({ runs }: { runs: FlowHealthRow["lastRuns"] }) {
 	if (runs.every((run) => run.cleaner === null)) return null;
@@ -42,7 +42,7 @@ export function CleanerShare({
 	cleaner: FlowHealthRow["cleaner"];
 }) {
 	if (!cleaner) return null;
-	const percent = Math.round((cleaner.in / cleaner.of) * 100);
+	const percent = cleanerPercent(cleaner);
 	return (
 		<Tooltip>
 			<TooltipTrigger
@@ -59,9 +59,9 @@ export function CleanerShare({
 				</span>
 				<span className="text-muted-foreground">
 					A cleaner hour has more sun and wind in the grid forecast than the
-					other hours of that day. The forecast is for a whole country, not for
-					your own power.
+					other hours of that day.
 				</span>
+				<GridSource />
 			</TooltipContent>
 		</Tooltip>
 	);
@@ -111,9 +111,7 @@ export function EnergyCell({ row }: { row: FlowHealthRow }) {
 					A usual run uses ≈ {formatWh(energy.median)}. Most runs use ≈{" "}
 					{formatWh(energy.q1)} to {formatWh(energy.q3)}.
 				</span>
-				<span className="text-status-waiting">
-					≈ Energy is an estimate from the tokens of each model. Not exact.
-				</span>
+				<EstimateNote />
 				<span className="text-muted-foreground">
 					{energy.count === 1
 						? "From 1 finished run."
