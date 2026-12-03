@@ -140,3 +140,9 @@ export function tokensSplit(
 	if (!tokens || tokens.input + tokens.output === 0) return null;
 	return `${compactCount(tokens.input)} in, ${compactCount(tokens.output)} out`;
 }
+
+export function formatWh(wh: number): string {
+	if (wh >= 1000) return `${(wh / 1000).toFixed(1)} kWh`;
+	if (wh >= 10) return `${Math.round(wh)} Wh`;
+	return `${wh.toFixed(1)} Wh`;
+}

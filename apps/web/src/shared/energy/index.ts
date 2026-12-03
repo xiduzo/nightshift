@@ -1,8 +1,8 @@
+export { formatWh } from "@nightshift/client";
 export { CleanerWaitField } from "./cleaner-wait-field";
 export {
 	cleanerPercent,
 	EstimateNote,
-	formatWh,
 	GridSource,
 	gradeOfModel,
 	MODEL_SIZE_LABELS,

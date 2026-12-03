@@ -5,6 +5,7 @@ import { atLocal } from "@nightshift/client/testing";
 import {
 	changesSummary,
 	computerName,
+	energyFact,
 	linkCaption,
 	linkLook,
 	moreActions,
@@ -294,5 +295,25 @@ describe("sizeLabel", () => {
 		expect(sizeLabel(512)).toBe("512 B");
 		expect(sizeLabel(12 * 1024)).toBe("12 KB");
 		expect(sizeLabel(1.4 * 1024 * 1024)).toBe("1.4 MB");
+	});
+});
+
+describe("the energy of a run", () => {
+	test("leads with the comparison, with the Wh and the measured part under it", () => {
+		expect(
+			energyFact({
+				wh: 1.6,
+				measuredWh: 0.4,
+				usual: 1,
+				position: { kind: "above", percent: 60, marked: true },
+			}),
+		).toEqual({
+			label: "Energy",
+			value: "60% more",
+			sub: "≈ 1.6 Wh · usual ≈ 1.0 Wh · 0.4 Wh measured",
+		});
+		expect(
+			energyFact({ wh: 12, measuredWh: 0, usual: null, position: null }),
+		).toEqual({ label: "Energy", value: "≈ 12 Wh" });
 	});
 });
