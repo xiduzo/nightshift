@@ -15,6 +15,7 @@ import {
 	NativeSelect,
 	NativeSelectOption,
 } from "@nightshift/ui/components/native-select";
+import { useQuery } from "@tanstack/react-query";
 import {
 	ChevronDownIcon,
 	SlashSquareIcon,
@@ -33,7 +34,9 @@ import {
 	switchHarness,
 	useCustomAgents,
 } from "@/features/agents";
+import { settingsQueries } from "@/features/settings";
 import type { Effort, PermissionMode } from "@/shared/api";
+import { gradeOfModel } from "@/shared/energy";
 import { SkillCombobox } from "../access";
 import {
 	ChoiceField,
@@ -106,6 +109,17 @@ const TASK_KINDS = [
 	{ value: "skill", label: "Skill", icon: <SlashSquareIcon /> },
 ] as const;
 
+function gradeWords(
+	model: string | undefined,
+	figures: Parameters<typeof gradeOfModel>[1] | undefined,
+): string | null {
+	if (!model || !figures) return null;
+	const graded = gradeOfModel(model, figures);
+	return graded
+		? `Energy grade ${graded.grade}: ≈ ${graded.wh} Wh per 1,000 output tokens.`
+		: null;
+}
+
 export function AgentFields({
 	projectId,
 	flow,
@@ -125,6 +139,11 @@ export function AgentFields({
 }) {
 	const id = useId();
 	const { choices, chosen, profile, problem } = useProfile(projectId, node);
+	const figures = useQuery({
+		...settingsQueries.get(),
+		staleTime: 60_000,
+		meta: { quietErrors: true },
+	}).data?.values.energyFigures;
 	const customAgents = useCustomAgents();
 	const info = (name: HarnessName) => harnessInfo(name, customAgents);
 	const harnessName: HarnessName =
@@ -329,13 +348,16 @@ export function AgentFields({
 					className={node.cascade !== undefined ? "hidden" : undefined}
 					label="Profile"
 					error={problem}
-					hint={
+					hint={[
 						chosen
 							? chosen.thisDevice
 								? `This node runs on this computer with ${profileOnDevice(chosen)}. You can override a setting for this node only.`
 								: `This node runs on ${chosen.deviceName} with ${profileOnDevice(chosen)}. To change the profile, open Night Shift on ${chosen.deviceName}.`
-							: "The node runs on the computer of the profile. Without a profile, set the harness, model and permission mode below."
-					}
+							: "The node runs on the computer of the profile. Without a profile, set the harness, model and permission mode below.",
+						gradeWords(chosen?.profile?.model, figures),
+					]
+						.filter(Boolean)
+						.join(" ")}
 				>
 					<ProfileSelect
 						id={`${id}-profile`}
@@ -343,7 +365,15 @@ export function AgentFields({
 						choices={choices}
 						invalid={problem !== null}
 						none="None: set it on this node"
-						label={(p) => `${info(p.harness).label} · ${p.model}`}
+						label={(p) =>
+							[
+								info(p.harness).label,
+								p.model,
+								figures ? gradeOfModel(p.model, figures)?.grade : undefined,
+							]
+								.filter(Boolean)
+								.join(" · ")
+						}
 						onPick={(next) =>
 							onChange((current) => pickProfile(current, next, profile))
 						}

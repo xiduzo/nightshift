@@ -3,3 +3,4 @@ export {
 	type HarnessCatalogEntry,
 	harnessTakesTools,
 } from "./catalog";
+export { energyGradeOf, sizeOfModel } from "./model-size";

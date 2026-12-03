@@ -1,10 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-	type EnergyFigures,
-	estimateWh,
-	runEnergy,
-	sizeOfModel,
-} from "./estimate";
+import { type EnergyFigures, estimateWh, runEnergy } from "./estimate";
 
 const PUBLISHED_FIGURES: EnergyFigures = {
 	large: 1.5,
@@ -13,23 +8,6 @@ const PUBLISHED_FIGURES: EnergyFigures = {
 	input: 1 / 20,
 	cached: 1 / 100,
 };
-
-describe("sizeOfModel", () => {
-	test("picks the size from the model name", () => {
-		expect(sizeOfModel("claude-opus-4-5")).toBe("large");
-		expect(sizeOfModel("anthropic/claude-sonnet-4-5")).toBe("mid");
-		expect(sizeOfModel("claude-haiku-4-5")).toBe("small");
-		expect(sizeOfModel("gpt-5")).toBe("large");
-		expect(sizeOfModel("gpt-5-mini")).toBe("small");
-		expect(sizeOfModel("gemini-2.5-pro")).toBe("large");
-		expect(sizeOfModel("gemini-2.5-flash")).toBe("small");
-		expect(sizeOfModel("gpt-4o")).toBe("mid");
-	});
-
-	test("a model it does not know has no size", () => {
-		expect(sizeOfModel("qwen2.5:7b")).toBeNull();
-	});
-});
 
 describe("estimateWh", () => {
 	test("output tokens times the size average, input at 1/20 and cached at 1/100", () => {
