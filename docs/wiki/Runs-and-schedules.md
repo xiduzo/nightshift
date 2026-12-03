@@ -97,6 +97,18 @@ How a schedule behaves:
 
 A schedule needs a computer that is on. When your laptop sleeps, its schedules do not start. To run schedules all the time, use a Host on a server. In a Space with a Host, the Host runs every schedule. A step still runs on the computer that its node names. See [Computers and Hosts](Computers-and-Hosts.md).
 
+### Wait for a cleaner hour
+
+A schedule at set times can wait for an hour with more sun and wind in the grid.
+
+1. In the schedule, turn on **Wait for a cleaner hour**.
+2. Choose how long the run may wait after its time, for example 6 hours.
+
+- Night Shift picks the hour with the most sun and wind forecast in that wait. When the start time is that hour, the run starts at once.
+- The wait never goes past **Stop by a set time**.
+- While the run waits, the schedule says when it starts and the latest time. **Run now** starts it at once.
+- Without a country or a forecast, the run starts at its time. See [Where a computer is](Computers-and-Hosts.md).
+
 ## Webhooks
 
 A webhook starts a flow when another tool calls an address. For example, GitHub Actions, n8n, Zapier, or your own script.

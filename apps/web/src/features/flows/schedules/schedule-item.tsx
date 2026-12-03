@@ -31,6 +31,7 @@ import { Link } from "@tanstack/react-router";
 import {
 	AlarmClockOffIcon,
 	CalendarClockIcon,
+	LeafIcon,
 	type LucideIcon,
 	MoreHorizontalIcon,
 	PauseIcon,
@@ -148,6 +149,13 @@ export function ScheduleItem({
 			<ItemFooter className="flex-col items-stretch justify-start gap-3 pl-7.5">
 				<div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 empty:hidden">
 					<NoNextStart schedule={schedule} now={now} />
+					{schedule.held ? (
+						<Fact icon={LeafIcon}>
+							Waits for a cleaner hour · starts about{" "}
+							{formatTime(schedule.held.startAt)}, at the latest{" "}
+							{formatTime(schedule.held.latest)}
+						</Fact>
+					) : null}
 					<InputsFact inputs={schedule.inputs} baseRef={schedule.baseRef} />
 				</div>
 				<LastRuns
