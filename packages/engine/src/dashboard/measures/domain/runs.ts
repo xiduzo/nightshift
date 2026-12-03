@@ -53,6 +53,8 @@ export type RunIn = {
 	title: string;
 	branch: string;
 	trigger: { kind: "manual" } | { kind: "schedule" | "webhook"; at: number };
+	hour?: { cleaner: boolean };
+	energy?: { wh: number } | null;
 	status: RunStatus;
 	reason: string | null;
 	endReason: string | null;

@@ -386,7 +386,7 @@ export function createEngine(
 		schedules: sched.schedules,
 	});
 
-	const dashboard = wireEngineDashboard({ space });
+	const dashboard = wireEngineDashboard({ space, settings: runSettings });
 
 	return engineOf({
 		ready,

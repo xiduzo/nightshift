@@ -7,6 +7,7 @@ import type {
 	DashboardFlows,
 	DashboardProjects,
 	DashboardRuns,
+	EnergyEstimates,
 } from "../../application/ports";
 
 export type Asked = { port: string; actor: Actor; request: unknown };
@@ -67,11 +68,24 @@ export function inMemoryDashboardPorts() {
 		},
 	};
 
+	const energy: EnergyEstimates = {
+		of: (models) =>
+			models
+				? {
+						wh: Object.values(models).reduce(
+							(sum, tokens) => sum + tokens.output / 1000,
+							0,
+						),
+					}
+				: null,
+	};
+
 	return {
 		runs: dashboardRuns,
 		flows: dashboardFlows,
 		projects: dashboardProjects,
 		answerCosts,
+		energy,
 		asked,
 		setRuns(spaceId: string, list: readonly (RunSummary | RunDetail)[]) {
 			runs.set(spaceId, [...list]);

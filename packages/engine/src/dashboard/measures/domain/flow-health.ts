@@ -25,6 +25,7 @@ type PlacedFlowRun = LastFlowRun & {
 	costMissing: number;
 	costCalls: number;
 	tokens: number | null;
+	energyWh: number | null;
 	day: number;
 	test: boolean;
 };
@@ -45,6 +46,8 @@ function runsOf(
 						costMissing: run.costMissing,
 						costCalls: run.costCalls,
 						tokens: reportedTokens(run),
+						energyWh: run.energy?.wh ?? null,
+						cleaner: run.hour?.cleaner ?? null,
 						day: dayStart(run.createdAt, timeZone),
 						test: isTestRun(run),
 					},
@@ -60,6 +63,8 @@ function runsOf(
 				costMissing: subflow.costMissing,
 				costCalls: subflow.costCalls,
 				tokens: null,
+				energyWh: null,
+				cleaner: null,
 				day: dayStart(subflow.startedAt, timeZone),
 				test: isTestRun(run),
 			})),
@@ -119,6 +124,7 @@ export function flowHealthRows(
 					runId: run.runId,
 					status: run.status,
 					startedAt: run.startedAt,
+					cleaner: run.cleaner,
 				}),
 			);
 		const report = reportOf(name, runs);
@@ -127,6 +133,10 @@ export function flowHealthRows(
 		const finished = ended.filter((run) => run.status === "finished");
 		const unfinished = ended.filter((run) => run.status !== "finished");
 		const { cost, tokenUse, unknown, free } = finishedCostOf(finished);
+		const energyKnown = finished.flatMap((run) =>
+			run.energyWh === null ? [] : [run.energyWh],
+		);
+		const placed = recent.filter((run) => run.cleaner !== null);
 		const watch = flowWatch(watchRunsOf(name, runs, now), now, first);
 		return {
 			name,
@@ -136,6 +146,15 @@ export function flowHealthRows(
 			rate: finishedShare(finished.length, ended.length),
 			cost,
 			tokenUse,
+			energy:
+				energyKnown.length === finished.length ? spreadOf(energyKnown) : null,
+			cleaner:
+				placed.length === 0
+					? null
+					: {
+							in: placed.filter((run) => run.cleaner).length,
+							of: placed.length,
+						},
 			unknownCost: unknown,
 			freeRuns: free,
 			unfinished: {

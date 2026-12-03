@@ -1,7 +1,12 @@
 import { wireDashboard } from "./dashboard";
+import { runEnergy } from "./energy";
 import type { Engine } from "./engine";
+import type { RunSettings } from "./settings";
 
-export function wireEngineDashboard(deps: { space: Engine["space"] }) {
+export function wireEngineDashboard(deps: {
+	space: Engine["space"];
+	settings(): RunSettings;
+}) {
 	const view = deps.space;
 	return wireDashboard({
 		runs: {
@@ -23,6 +28,9 @@ export function wireEngineDashboard(deps: { space: Engine["space"] }) {
 		answerCosts: {
 			list: (actor, { spaceId, since }) =>
 				view(spaceId, actor).listAnswerCosts(since),
+		},
+		energy: {
+			of: (models) => runEnergy(models, deps.settings().energyFigures),
 		},
 	});
 }

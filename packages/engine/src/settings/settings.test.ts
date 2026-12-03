@@ -158,6 +158,13 @@ test("run() is the engine's part of the current values", async () => {
 		cleanUpAfterDays: 90,
 		runsToKeepPerFlow: 20,
 		gridCountry: null,
+		energyFigures: {
+			large: 1.5,
+			mid: 0.5,
+			small: 0.15,
+			input: 0.05,
+			cached: 0.01,
+		},
 		policy: {
 			usageLimitFirstWaitMinutes: 5,
 			usageLimitMaxWaitMinutes: 60,

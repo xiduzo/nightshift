@@ -94,16 +94,19 @@ export const sleepSchema = z.object({
 	to: z.number().nullable(),
 });
 
+const tokenCountsSchema = z.object({
+	input: z.number(),
+	output: z.number(),
+	cacheRead: z.number(),
+	cacheWrite: z.number(),
+});
+
 export const metricsSchema = z.object({
 	wallMs: z.number().nullable(),
 	agentMs: z.number(),
 	gateWaitMs: z.number(),
-	tokens: z.object({
-		input: z.number(),
-		output: z.number(),
-		cacheRead: z.number(),
-		cacheWrite: z.number(),
-	}),
+	tokens: tokenCountsSchema,
+	models: z.record(z.string(), tokenCountsSchema).optional(),
 	costBasis: z.enum(["billed", "estimated", "unknown"]),
 	prUrl: z.string().nullable(),
 	knowledge: z.object({ searches: z.number(), reads: z.number() }).optional(),
@@ -146,6 +149,9 @@ export const runSummarySchema = exact<RunSummary>()(
 		walker: runWalkerSchema,
 		device: runWalkerSchema,
 		trigger: runTriggerSchema,
+		hour: z
+			.object({ country: z.string(), share: z.number(), cleaner: z.boolean() })
+			.optional(),
 		startedBy: z
 			.object({ id: z.string(), name: z.string().nullable() })
 			.nullable(),
