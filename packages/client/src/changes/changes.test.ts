@@ -63,6 +63,7 @@ const READS = new Set([
 	"schedules.preview",
 	"runs.placements",
 	"runs.list",
+	"runs.held",
 	"runs.get",
 	"runs.step",
 	"runs.stepTranscript",
