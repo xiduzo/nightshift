@@ -144,6 +144,18 @@ A Web request and a Wait for a URL on a Host reach public addresses only. The Ho
 - To let them reach the Host itself and its private network, turn on **Web requests reach this network** under Settings → This computer. Or set `NIGHTSHIFT_WEB_REQUESTS_PRIVATE_NETWORK=on`.
 - No web request reaches a link-local or a cloud metadata address, on any computer.
 
+## Where a computer is
+
+Night Shift can show the hours with more sun and wind in the grid, and let a run wait for one. For that, each computer needs its country.
+
+1. Open **Settings** → **Cleaner hours** on that computer.
+2. When Night Shift shows a guess, select **Use** with that country. Otherwise choose the country in the list.
+
+- Night Shift guesses the country from the time zone of the computer. It does not look up your address.
+- A Host in a container often has the time zone UTC. Night Shift then asks. You can also set `NIGHTSHIFT_GRID_COUNTRY=nl` on the Host.
+- The forecast is for the grid of a whole country. It says nothing about your own power contract.
+- The grid data comes from Energy-Charts by Fraunhofer ISE. It covers about 25 countries in Europe.
+
 ## Advanced: the terminal
 
 Each step above has a command too. See [Terminal and MCP](Terminal-and-MCP.md).

@@ -1,6 +1,7 @@
 import {
 	BotIcon,
 	CpuIcon,
+	LeafIcon,
 	MonitorIcon,
 	PlayIcon,
 	SparklesIcon,
@@ -52,6 +53,12 @@ export const SECTIONS = [
 		label: "Runs",
 		icon: PlayIcon,
 		line: "Schedules, how many runs at once, limits, cleanup.",
+	},
+	{
+		key: "energy",
+		label: "Cleaner hours",
+		icon: LeafIcon,
+		line: "Hours with more sun and wind in the grid. Night Shift needs to know where this computer is.",
 	},
 	{
 		key: "computer",

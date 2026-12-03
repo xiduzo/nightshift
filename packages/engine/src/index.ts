@@ -110,6 +110,7 @@ export {
 	type SpaceDocuments,
 	type SyncedDocuments,
 } from "./documents";
+export { type CountryChoice, countryChoice } from "./energy";
 export type { Engine, SharedAnswerCosts } from "./engine";
 export type { EngineOptions } from "./engine-options";
 export { LOCAL_ONLY_BYTES } from "./file-loaders";

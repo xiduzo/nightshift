@@ -79,6 +79,11 @@ export const settingsViewSchema = z.object({
 	values: settingsSchema,
 	fields: z.record(settingsSchema.keyof(), settingFieldSchema),
 	daemon: daemonSchema,
+	grid: z.object({
+		timeZone: z.string(),
+		guess: z.string().nullable(),
+		countries: z.array(z.string()),
+	}),
 });
 
 const flowRefSchema = exact<FlowRef>()(
