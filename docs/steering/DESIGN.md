@@ -208,6 +208,15 @@ The canvas of the flow editor keeps these rules:
 - **The canvas draws one edge for each pair of nodes.** Two outcomes of a node that lead to the same node are one line, with one label that lists both ("pass · changes"). The flow file keeps every edge (`apps/web/src/features/flows/canvas/edges/edge-groups.ts`).
 - **A data link is a dotted line, and no edge of the flow.** It goes from a node to a node that reads it in a template or a rule (`useDataLinks`). A person cannot select, focus or delete it, because a delete would not change the flow. It lies under the outcome edges. It leaves the bottom of the node that is read and enters the top of the reader. A node with no outcome, such as an End, starts no data link (`apps/web/src/features/flows/canvas/data-links/data-links.ts`, `apps/web/src/features/flows/canvas/data-links/data-edge.tsx`).
 
+### Run page topics
+
+- The right side of a run page is a column of topics. Each topic is one Collapsible line with an icon, a name, a count and a chevron. A closed topic shows a short summary on the right (`apps/web/src/features/runs/topics/topic.tsx`).
+- Every run has Inputs, Energy, Variables, Knowledge and Artifacts. A run with a run folder has Files. An empty topic says "none yet" and does not open.
+- Waits, Moves, Services and Notes show only when the run has them. One line under the topics names the ones that are not there.
+- A topic body uses four rows: a value row (name and source on line 1, value on line 2), an item row (a thing you can open), a summary row (many alike on one line) and a note row (a tinted box for a warning).
+- Color: grey by default, blue for new, amber for a wait or a warning, red for failed. A variable is new when a step changed it after your last look at the run.
+- Variables at their start value fold into one summary row under the changed ones.
+
 ### Run transcript
 
 - The usage card has no bar for the context window. It shows the tokens used, split into input, output and cache, with the cost. No harness says how large its window is. When a harness reports it, the card can get a bar (`apps/web/src/shared/usage/usage-context.tsx`).

@@ -119,13 +119,6 @@ export function RunVariables({
 	);
 }
 
-export function variableCount(run: RunDetail, steps: StepSummary[]): number {
-	return variableGroups(run, steps).reduce(
-		(count, group) => count + group.rows.length,
-		0,
-	);
-}
-
 function VariableTable({
 	run,
 	steps,
@@ -141,6 +134,8 @@ function VariableTable({
 	onOpen: (name: string) => void;
 	onShowStep: (stepId: string) => void;
 }) {
+	const set = group.rows.filter((row) => row.last.stepId !== null);
+	const unset = group.rows.filter((row) => row.last.stepId === null);
 	const title = group.scope ? (
 		<ScopeTitle run={run} steps={steps} scope={group.scope} />
 	) : (
@@ -152,7 +147,7 @@ function VariableTable({
 				<h3 className="text-xs text-muted-foreground">{title}</h3>
 			) : null}
 			<ItemGroup className="gap-1.5">
-				{group.rows.map((row) => (
+				{set.map((row) => (
 					<ValueItem
 						key={row.name}
 						name={
@@ -174,6 +169,18 @@ function VariableTable({
 					/>
 				))}
 			</ItemGroup>
+			{unset.length > 0 ? (
+				<p className="flex items-center gap-2 px-2 text-xs text-muted-foreground">
+					<span className="min-w-0 truncate font-mono">
+						{unset.map((row) => row.name).join(" · ")}
+					</span>
+					<span className="ml-auto shrink-0">
+						{unset.every((row) => row.last.kept)
+							? "kept from an earlier run"
+							: "start values"}
+					</span>
+				</p>
+			) : null}
 		</section>
 	);
 }

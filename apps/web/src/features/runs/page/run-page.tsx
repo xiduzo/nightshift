@@ -51,16 +51,13 @@ import {
 	traversalsIn,
 } from "../steps";
 import { RunStory, type StepPick } from "../story";
+import { RunTopics } from "../topics";
 import { useRunStream } from "../transcript";
 import { FlowUnread } from "./flow-unread";
 import { FocusBreadcrumb, StepContext } from "./run-focus";
 import { RunGraph } from "./run-graph";
 import { RunBadges, RunTitle } from "./run-header";
-import { RunLeases } from "./run-leases";
-import { RunServices } from "./run-services";
-import { RunSidebar } from "./run-sidebar";
 import { RunStatusPanel } from "./run-status-panel";
-import { RunWarnings } from "./run-warnings";
 import { useLastSeen } from "./use-last-seen";
 
 const DESKTOP = "(min-width: 1024px)";
@@ -307,9 +304,6 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 			/>
 			<FlowUnread run={runData} />
 			<RunUseful run={runData} status={status} />
-			<RunLeases run={runData} />
-			<RunServices run={runData} />
-			<RunWarnings warnings={runData.warnings} onShowStep={showStep} />
 		</>
 	);
 
@@ -385,8 +379,9 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 	);
 
 	const sidebar = (
-		<RunSidebar
+		<RunTopics
 			run={runData}
+			seen={seen}
 			steps={steps}
 			artifacts={artifactList}
 			files={runData.runFolder ? files.data : undefined}

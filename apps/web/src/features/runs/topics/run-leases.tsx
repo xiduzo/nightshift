@@ -44,7 +44,7 @@ export function RunLeases({ run }: { run: RunDetail }) {
 	if (run.leases.length === 0) return null;
 	return (
 		<>
-			<ItemGroup className="gap-2">
+			<ItemGroup className="gap-1.5">
 				{run.leases.map((lease) => (
 					<LeaseRow
 						key={`${lease.state}:${lease.name}`}
@@ -106,7 +106,7 @@ function LeaseRow({
 		<LocalTime at={lease.since}>{formatRelative(lease.since)}</LocalTime>
 	);
 	return (
-		<Item variant="outline" size="sm">
+		<Item variant="muted" size="xs">
 			<ItemMedia variant="icon">
 				{held ? <LockIcon /> : <HourglassIcon />}
 			</ItemMedia>
