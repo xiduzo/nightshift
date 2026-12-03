@@ -77,6 +77,7 @@ import {
 	isTemplate,
 	webhookInputs,
 	webhookProblem,
+	webhookSchedule,
 } from "./webhook-form";
 
 const NO_FLOW = "-";
@@ -201,6 +202,9 @@ export function ScheduleForm({
 			id: scheduleId,
 			...(stop.on ? { stopAt: stop.time } : {}),
 			...(ref === "" ? {} : { baseRef: ref }),
+			...(wait === "" || !startsFlow
+				? {}
+				: { cleanerWaitMinutes: Number(wait) }),
 			enabled: schedule?.enabled ?? true,
 		};
 		if (trigger === "times") {
@@ -211,29 +215,14 @@ export function ScheduleForm({
 				inputs: filledInputs(inputs, values),
 				cron,
 				...(late === "" ? {} : { lateMinutes: Number(late) }),
-				...(wait === "" ? {} : { cleanerWaitMinutes: Number(wait) }),
 			});
 			return;
 		}
-		const rule = webhook.when.trim();
-		const key = webhook.signal.key.trim();
 		onSave({
 			...shared,
 			...(startsFlow ? { flow: chosen } : {}),
 			inputs: startsFlow ? webhookInputs(inputs, values) : {},
-			webhook: {
-				secret: `\${${webhook.secret}}`,
-				...(rule === "" ? {} : { when: rule }),
-			},
-			...(webhook.signal.on
-				? {
-						signal: {
-							name: webhook.signal.name,
-							...(key === "" ? {} : { key }),
-						},
-					}
-				: {}),
-			...(webhook.scorePullRequests ? { scorePullRequests: true } : {}),
+			...webhookSchedule(webhook),
 		});
 	};
 
@@ -473,8 +462,13 @@ export function ScheduleForm({
 					</FieldSet>
 				) : null}
 
-				{trigger === "times" ? (
-					<CleanerWaitField id={id} minutes={wait} onChange={setWait} />
+				{startsFlow ? (
+					<CleanerWaitField
+						id={id}
+						minutes={wait}
+						onChange={setWait}
+						from={trigger === "times" ? "its time" : "its webhook"}
+					/>
 				) : null}
 				<Field
 					orientation="horizontal"

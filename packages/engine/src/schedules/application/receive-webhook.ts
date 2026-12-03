@@ -11,6 +11,7 @@ import {
 	webhookSignalKey,
 } from "@nightshift/flows";
 import { Refusal, wordsFor } from "@nightshift/refusal";
+import { waitEnd } from "../domain/held-start";
 import { scheduledStart } from "../domain/scheduled-start";
 import {
 	WEBHOOK_ERROR_WORDS,
@@ -38,7 +39,7 @@ export type ReceiveWebhookPorts = {
 	secrets: WebhookSecrets;
 	switch: ScheduleSwitch;
 	projects: Pick<ScheduledProjects, "firesHere">;
-	runs: Pick<ScheduledRuns, "signal" | "start">;
+	runs: Pick<ScheduledRuns, "signal" | "start" | "hold">;
 	scorer: PullRequestScorer;
 	log: Pick<ScheduleLog, "received">;
 	refusals: Pick<WebhookRefusals, "add">;
@@ -131,11 +132,21 @@ export const receiveWebhook =
 						await flowInputs(projectId, schedule.flow),
 						webhook,
 					);
-					const run = await runs.start(
-						scheduledStart(projectId, schedule, schedule.flow, at, { inputs }),
-						{ kind: "webhook", scheduleId: schedule.id, at },
-					);
-					runId = run.id;
+					const input = scheduledStart(projectId, schedule, schedule.flow, at, {
+						inputs,
+					});
+					const trigger = {
+						kind: "webhook",
+						scheduleId: schedule.id,
+						at,
+					} as const;
+					const latest = waitEnd(schedule, at);
+					if (latest !== null && latest > at) {
+						const started = await runs.hold(input, trigger, latest);
+						runId = "runId" in started ? started.runId : null;
+					} else {
+						runId = (await runs.start(input, trigger)).id;
+					}
 				} catch (cause) {
 					if (!(cause instanceof Refusal)) {
 						console.error(

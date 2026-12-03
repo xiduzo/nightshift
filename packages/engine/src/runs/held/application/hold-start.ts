@@ -76,6 +76,7 @@ export const holdStart =
 			startAt: pick.at,
 			latest,
 			share: pick.share,
+			trigger: null,
 		};
 		await ports.log.held(held);
 		return { kind: "held", held: heldStartView(held) };

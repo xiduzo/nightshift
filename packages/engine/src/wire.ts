@@ -298,6 +298,7 @@ export function createEngine(
 		access,
 		runs: {
 			start: start.places.startForSchedule,
+			hold: start.places.holdForSchedule,
 			status: views.reads.runStatus,
 			signal: (projectId, signal) => recovery.signals.send(projectId, signal),
 			shownTo: peers.pathsFor,

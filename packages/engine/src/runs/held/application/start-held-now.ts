@@ -4,7 +4,7 @@ import type { Access } from "../../../access";
 import { type Actor, NIGHT_SHIFT } from "../../../contract";
 import type { RunSummary } from "../../../read";
 import { endOf, HELD_START_GONE, withStarter } from "../domain/held-start";
-import type { HeldStartLog, RunStarts } from "./ports";
+import type { HeldStartLog, RunStarts, ScheduledStarts } from "./ports";
 
 const STARTS_RUNS: Permissions = { run: ["start"] };
 
@@ -12,6 +12,7 @@ export type StartHeldNowPorts = {
 	openSpace: Access["openSpace"];
 	log: Pick<HeldStartLog, "open" | "ended">;
 	runs: RunStarts;
+	scheduled: ScheduledStarts;
 };
 
 export const startHeldNow =
@@ -27,10 +28,12 @@ export const startHeldNow =
 		);
 		if (!held) throw new Refusal("not-found", HELD_START_GONE);
 		try {
-			const run = await ports.runs.start(NIGHT_SHIFT, {
-				...withStarter(held),
-				spaceId,
-			});
+			const run = held.trigger
+				? await ports.scheduled.start(withStarter(held), held.trigger)
+				: await ports.runs.start(NIGHT_SHIFT, {
+						...withStarter(held),
+						spaceId,
+					});
 			await ports.log.ended(endOf(held, "person", { runId: run.id }));
 			return run;
 		} catch (cause) {

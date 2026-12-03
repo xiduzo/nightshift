@@ -1,11 +1,17 @@
 import { Refusal, wordsFor } from "@nightshift/refusal";
 import { NIGHT_SHIFT } from "../../../contract";
 import { dueHeldStarts, endOf, withStarter } from "../domain/held-start";
-import type { HeldStartLog, HoldPlace, RunStarts } from "./ports";
+import type {
+	HeldStartLog,
+	HoldPlace,
+	RunStarts,
+	ScheduledStarts,
+} from "./ports";
 
 export type ReleaseHeldStartsPorts = {
 	log: Pick<HeldStartLog, "open" | "ended">;
 	runs: RunStarts;
+	scheduled: ScheduledStarts;
 	place: Pick<HoldPlace, "walkerId">;
 	now(): number;
 };
@@ -21,10 +27,12 @@ export const releaseHeldStarts =
 		for (const held of due) {
 			if (request.stopped()) return;
 			try {
-				const run = await ports.runs.start(NIGHT_SHIFT, {
-					...withStarter(held),
-					spaceId: held.spaceId,
-				});
+				const run = held.trigger
+					? await ports.scheduled.start(withStarter(held), held.trigger)
+					: await ports.runs.start(NIGHT_SHIFT, {
+							...withStarter(held),
+							spaceId: held.spaceId,
+						});
 				await ports.log.ended(endOf(held, "time", { runId: run.id }));
 			} catch (cause) {
 				if (!(cause instanceof Refusal)) {

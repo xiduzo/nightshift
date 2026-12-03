@@ -25,6 +25,7 @@ function factOf(e: LoggedEvent, spaceId: string): HeldStartFact | null {
 			spaceId,
 			input: heldInputOf(input).input,
 			startedBy: e.payload.startedBy,
+			trigger: e.payload.trigger ?? null,
 		};
 	}
 	if (e.type === "HeldStartEnded") {

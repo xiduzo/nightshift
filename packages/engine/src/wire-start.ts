@@ -82,12 +82,26 @@ export function wireEngineStart(deps: {
 		openSpace: deps.access.openSpace,
 		hours: { pick: deps.pick },
 		runs: { start: start.startRun },
+		scheduled: { start: places.startForSchedule },
 		place: { walkerId: () => deps.walk.facts.walkerId() },
 		now,
 	});
 
 	return {
-		places,
+		places: {
+			...places,
+			holdForSchedule: async (
+				input: StartRunInput,
+				trigger: { kind: "webhook"; scheduleId: string; at: number },
+				latest: number,
+			) =>
+				held.holdScheduled({
+					spaceId: (await deps.projects.find(input.projectId)).spaceId,
+					input,
+					trigger,
+					latest,
+				}),
+		},
 		heldTicker: held.ticker,
 		runs: {
 			start: start.startRun,

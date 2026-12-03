@@ -55,6 +55,11 @@ export type ScheduleLog = {
 /** @filledBy engine/wire */
 export type ScheduledRuns = {
 	start(input: StartRunInput, trigger: RunTrigger): Promise<RunSummary>;
+	hold(
+		input: StartRunInput,
+		trigger: { kind: "webhook"; scheduleId: string; at: number },
+		latest: number,
+	): Promise<{ runId: string } | { holdId: string }>;
 	status(runId: string): Promise<RunStatus | null>;
 	signal(
 		projectId: string,

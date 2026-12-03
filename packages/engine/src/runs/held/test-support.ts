@@ -9,6 +9,7 @@ import { drizzleHeldStartLog } from "./adapters/out/drizzle-held-start-log";
 import {
 	inMemoryHoldPlace,
 	inMemoryRunStarts,
+	inMemoryScheduledStarts,
 	inMemoryStartHours,
 } from "./adapters/out/in-memory-held-ports";
 import type { HeldStart } from "./domain/held-start";
@@ -34,6 +35,7 @@ export async function heldGround() {
 		log: drizzleHeldStartLog({ db, log: append }),
 		hours: inMemoryStartHours(),
 		runs: inMemoryRunStarts(),
+		scheduled: inMemoryScheduledStarts(),
 		place: inMemoryHoldPlace(HERE),
 		now: () => clock,
 		newId: () => `hold-${++ids}`,
@@ -55,6 +57,7 @@ export async function heldGround() {
 				walkerId: HERE,
 				input: { projectId: "p1", flowName: "night" },
 				startedBy: "person-ada",
+				trigger: null,
 				at: T0,
 				startAt: T0 + 3_600_000,
 				latest: T0 + 3 * 3_600_000,
