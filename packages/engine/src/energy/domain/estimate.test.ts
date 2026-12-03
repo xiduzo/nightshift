@@ -67,4 +67,18 @@ describe("runEnergy", () => {
 		).toBeNull();
 		expect(runEnergy(undefined, PUBLISHED_FIGURES)).toBeNull();
 	});
+
+	test("a size the person set wins over the name, and gives a model without one a size", () => {
+		const tokens = { input: 0, output: 1000, cacheRead: 0, cacheWrite: 0 };
+		expect(
+			runEnergy({ "llama3.2": tokens }, PUBLISHED_FIGURES, {
+				"llama3.2": "small",
+			}),
+		).toEqual({ wh: 0.15 });
+		expect(
+			runEnergy({ "claude-sonnet-4-5": tokens }, PUBLISHED_FIGURES, {
+				"claude-sonnet-4-5": "large",
+			}),
+		).toEqual({ wh: 1.5 });
+	});
 });

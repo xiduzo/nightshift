@@ -35,8 +35,9 @@ export function GridSource() {
 export function gradeOfModel(
 	model: string,
 	figures: { large: number; mid: number; small: number },
+	sizes: Readonly<Record<string, "large" | "mid" | "small">> = {},
 ): { grade: ReturnType<typeof energyGradeOf>; wh: number } | null {
-	const size = sizeOfModel(model);
+	const size = sizes[model] ?? sizeOfModel(model);
 	if (size === null) return null;
 	const wh = figures[size];
 	return { grade: energyGradeOf(wh), wh };

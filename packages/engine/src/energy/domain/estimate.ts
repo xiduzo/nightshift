@@ -46,8 +46,13 @@ export function estimateWh(
 export function runEnergy(
 	byModel: Readonly<Record<string, ModelTokens>> | undefined,
 	figures: EnergyFigures,
+	sizes: Readonly<Record<string, ModelSize>> = {},
 ): { wh: number } | null {
 	if (!byModel) return null;
-	const { wh, unknownTokens } = estimateWh(byModel, figures);
+	const { wh, unknownTokens } = estimateWh(
+		byModel,
+		figures,
+		(model) => sizes[model] ?? sizeOfModel(model),
+	);
 	return unknownTokens > 0 ? null : { wh };
 }

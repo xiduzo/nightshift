@@ -30,7 +30,10 @@ export function wireEngineDashboard(deps: {
 				view(spaceId, actor).listAnswerCosts(since),
 		},
 		energy: {
-			of: (models) => runEnergy(models, deps.settings().energyFigures),
+			of: (models) => {
+				const { energyFigures, modelSizes } = deps.settings();
+				return runEnergy(models, energyFigures, modelSizes);
+			},
 		},
 	});
 }

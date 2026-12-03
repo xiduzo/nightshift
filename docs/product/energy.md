@@ -41,7 +41,7 @@ Later: a person can ask for an absolute limit ("only when the forecast share is 
 
 ## PD 56. Energy is measured, reported or an estimate
 
-Decided 2026-12-03 by the owner. Partly built: measured energy on a Mac (item 7) and a size set on a profile (item 5) are open. This changes the advice of the research, which
+Decided 2026-12-03 by the owner. Partly built: measured energy on a Mac (item 7) is open. A person sets the size of a model in Settings, per model name; an own figure per profile (item 5) is open. This changes the advice of the research, which
 was "not known" for a vendor model.
 
 1. **Three kinds, never mixed silently.**

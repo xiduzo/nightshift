@@ -165,6 +165,7 @@ test("run() is the engine's part of the current values", async () => {
 			input: 0.05,
 			cached: 0.01,
 		},
+		modelSizes: {},
 		policy: {
 			usageLimitFirstWaitMinutes: 5,
 			usageLimitMaxWaitMinutes: 60,
