@@ -3,6 +3,13 @@ import { dayStart, lastDays, wall } from "./clock";
 import { DAY_RANGES, type DayRange, type Spread } from "./measure-types";
 import type { RunIn } from "./runs";
 import {
+	cleanerOf,
+	energyOf,
+	energySaved,
+	spendEnergy,
+	USUAL_PERIODS,
+} from "./spend-energy";
+import {
 	type AnswerCostIn,
 	type CostSteadiness,
 	HELP_AGENTS,
@@ -171,6 +178,7 @@ function flowSpend(
 			runs: runs.length,
 			of: own.length,
 			runId: newest.id,
+			energyWh: energySaved(kind, runs, finished),
 			...(step ? { step } : {}),
 		});
 	};
@@ -196,6 +204,8 @@ function flowSpend(
 			usual,
 			steadiness: steadinessOf(usual),
 			saves: savings.reduce((sum, saving) => sum + saving.saves, 0),
+			energyWh: energyOf(all),
+			cleaner: cleanerOf(all),
 			steps: stepRows(known),
 		},
 		savings,
@@ -227,10 +237,15 @@ function spendDays(
 	now: number,
 	timeZone: string,
 ): SpendDays {
-	const both = lastDays(range * 2, now, timeZone);
+	const periods = lastDays(range * (USUAL_PERIODS + 1), now, timeZone);
+	const both = periods.slice(range * (USUAL_PERIODS - 1));
 	const days = both.slice(range);
 	const first = days[0] ?? 0;
 	const earliest = both[0] ?? 0;
+	const earlier = Array.from({ length: USUAL_PERIODS }, (_, index) => ({
+		from: periods[index * range] ?? 0,
+		to: periods[(index + 1) * range] ?? 0,
+	}));
 	const inRange = runs.filter(({ day }) => day >= first);
 	const total = (of: readonly Placed[]) =>
 		of.reduce((sum, { run }) => sum + run.costUsd, 0);
@@ -280,6 +295,7 @@ function spendDays(
 		quick: { runs: quick.length, spent: total(quick) },
 		savings,
 		saves: savings.reduce((sum, saving) => sum + saving.saves, 0),
+		energy: spendEnergy(inRange, runs, earlier),
 		help: helpSpend(help.filter((answer) => answer.at >= first)),
 	};
 }

@@ -19,6 +19,7 @@ import type { DayRange } from "@/shared/api";
 import { PageHeading, PageSection, SiteHeader } from "@/shared/page";
 import { HelpCost } from "./help-cost";
 import { spendQuery } from "./queries";
+import { WaitForCleanerHours } from "./spend-energy";
 import { SpendFlows } from "./spend-flows";
 import { SpendTiles } from "./spend-tiles";
 import { WaysToSave } from "./ways-to-save";
@@ -44,7 +45,7 @@ export function SpendPage({
 			<div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
 				<PageHeading
 					title="Spend"
-					description="What your flows cost, how steady that cost is, and where a change saves money."
+					description="What your flows cost, how steady that cost is, and where a change saves money or energy."
 				/>
 
 				{spend.error && !days ? (
@@ -57,7 +58,8 @@ export function SpendPage({
 					</Alert>
 				) : !days ? (
 					<>
-						<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+						<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+							<Skeleton className="h-36 w-full rounded-xl" />
 							<Skeleton className="h-36 w-full rounded-xl" />
 							<Skeleton className="h-36 w-full rounded-xl" />
 							<Skeleton className="h-36 w-full rounded-xl" />
@@ -102,6 +104,7 @@ export function SpendPage({
 							</PageSection>
 							<div className="flex min-w-0 flex-col gap-8">
 								<WaysToSave days={days} projectName={projectName} />
+								<WaitForCleanerHours days={days} projectName={projectName} />
 								<HelpCost days={days} />
 							</div>
 						</div>

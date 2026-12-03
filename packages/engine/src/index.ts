@@ -63,6 +63,7 @@ export {
 	type SevereTurn,
 	type SpaceSpend,
 	summarizeSpend,
+	USUAL_PLACES,
 } from "./dashboard";
 export type {
 	Capabilities,

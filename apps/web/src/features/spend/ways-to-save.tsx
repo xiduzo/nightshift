@@ -22,6 +22,7 @@ import { chatAboutSaving } from "@/features/flows";
 import { AgentButton } from "@/shared/agent-button";
 import { formatCost } from "@/shared/format";
 import { PageSection } from "@/shared/page";
+import { SavingEnergy } from "./spend-energy";
 
 const SHOWN = 5;
 
@@ -75,6 +76,7 @@ export function WaysToSave({
 								saving={saving}
 								rank={index + 1}
 								range={days.range}
+								energyWh={days.energy.wh}
 								project={projectName(saving.projectId)}
 							/>
 						))}
@@ -97,11 +99,13 @@ function SavingItem({
 	saving,
 	rank,
 	range,
+	energyWh,
 	project,
 }: {
 	saving: SpendSaving;
 	rank: number;
 	range: number;
+	energyWh: number | null;
 	project: string | undefined;
 }) {
 	return (
@@ -129,6 +133,7 @@ function SavingItem({
 					{formatCost(saving.saves)}
 				</span>
 				<span className="text-xs text-muted-foreground">in {range} days</span>
+				<SavingEnergy saving={saving} total={energyWh} />
 			</ItemContent>
 			<ItemFooter className="flex-wrap pl-9">
 				<span className="flex items-center gap-1.5 text-xs text-muted-foreground">

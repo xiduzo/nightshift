@@ -87,7 +87,9 @@ const withSteps = (
 		...more,
 	});
 
-function spend(runs: RunSummary[], days: 7 | 30 | 90 = 7) {
+type RunWithEnergy = RunSummary & { energy?: { wh: number } | null };
+
+function spend(runs: RunWithEnergy[], days: 7 | 30 | 90 = 7) {
 	const range = summarizeSpend(runs, { now: NOW, timeZone: "UTC" }).ranges.find(
 		(r) => r.range === days,
 	);
@@ -185,6 +187,7 @@ describe("the ways to save", () => {
 				runs: 2,
 				of: 3,
 				runId: failed.id,
+				energyWh: null,
 			},
 		]);
 		expect(range.saves).toBe(6);
@@ -217,6 +220,7 @@ describe("the ways to save", () => {
 				runs: 1,
 				of: 6,
 				runId: dear.id,
+				energyWh: null,
 				step: { nodeId: "check" },
 			},
 		]);
@@ -340,5 +344,76 @@ describe("what help cost", () => {
 			summarizeSpend([], { now, timeZone, help }).helpThisMonth;
 		expect(read("UTC")).toBe(2);
 		expect(read("Europe/Amsterdam")).toBe(0);
+	});
+});
+
+describe("the energy of the spend", () => {
+	const wh = (energy: number, daysAgo = 0, more: Partial<RunSummary> = {}) => ({
+		...cost(1, daysAgo, more),
+		energy: { wh: energy },
+	});
+	const cleaner = { country: "nl", share: 0.6, cleaner: true };
+	const darker = { country: "nl", share: 0.2, cleaner: false };
+
+	test("a range adds the known energy, and a flow counts its cleaner hours", () => {
+		const range = spend([
+			wh(2, 0, { hour: cleaner }),
+			wh(3, 1, { hour: darker }),
+			{ ...cost(1, 2), energy: null },
+		]);
+		expect(range.energy).toMatchObject({
+			wh: 5,
+			known: 2,
+			cleaner: { in: 1, of: 2 },
+		});
+		expect(range.flows[0]).toMatchObject({
+			energyWh: 5,
+			cleaner: { in: 1, of: 2 },
+		});
+	});
+
+	test("the week sits in the range of the 3 weeks before it", () => {
+		const earlier = [wh(10, 8), wh(20, 15), wh(14, 22)];
+		expect(spend([...earlier, wh(12)]).energy.usual).toEqual({
+			low: 10,
+			high: 20,
+			periods: 3,
+			place: "within",
+		});
+		expect(spend([...earlier, wh(25)]).energy.usual?.place).toBe("above");
+		expect(spend([...earlier, wh(4)]).energy.usual?.place).toBe("below");
+	});
+
+	test("one earlier week is too few for a usual range", () => {
+		expect(spend([wh(10, 8), wh(12)]).energy.usual).toBeNull();
+	});
+
+	test("a way to save names the energy of its runs", () => {
+		const range = spend([wh(1), wh(4, 1, { status: "failed" })]);
+		expect(range.savings[0]).toMatchObject({ kind: "unfinished", energyWh: 4 });
+	});
+
+	test("scheduled runs outside a cleaner hour are a wait to try", () => {
+		const scheduled = {
+			kind: "schedule",
+			scheduleId: "s1",
+			at: NOW - DAY,
+		} as const;
+		const range = spend([
+			wh(2, 0, { trigger: scheduled, hour: darker }),
+			wh(3, 1, { trigger: scheduled, hour: darker }),
+			wh(1, 2, { trigger: scheduled, hour: cleaner }),
+			wh(9, 3, { hour: darker }),
+		]);
+		expect(range.energy.waits).toEqual([
+			{
+				key: "p1/night",
+				projectId: "p1",
+				flow: "night",
+				outside: 2,
+				of: 3,
+				energyWh: 5,
+			},
+		]);
 	});
 });

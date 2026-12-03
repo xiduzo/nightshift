@@ -17,6 +17,7 @@ import {
 } from "@nightshift/ui/components/tooltip";
 import type { ReactNode } from "react";
 import { formatCost } from "@/shared/format";
+import { EnergyTile } from "./spend-energy";
 
 export function SpendTiles({ days }: { days: SpendDays }) {
 	const rated = days.flows.filter((flow) => flow.steadiness !== null);
@@ -29,7 +30,7 @@ export function SpendTiles({ days }: { days: SpendDays }) {
 		days.total > 0 ? Math.round((days.saves / days.total) * 100) : 0;
 	const changes = days.savings.length;
 	return (
-		<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_1fr]">
+		<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_1fr_1fr]">
 			<Card size="sm">
 				<CardHeader>
 					<CardDescription className="flex items-baseline gap-2">
@@ -98,6 +99,7 @@ export function SpendTiles({ days }: { days: SpendDays }) {
 						: "Night Shift found no way to save in these days."
 				}
 			/>
+			<EnergyTile days={days} />
 		</div>
 	);
 }

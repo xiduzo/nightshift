@@ -3,11 +3,14 @@ import {
 	HELP_AGENTS,
 	SAVING_KINDS,
 	type SpaceSpend,
+	USUAL_PLACES,
 } from "@nightshift/engine";
 import { z } from "zod";
 
 import { exact } from "../output";
 import { dayRangeSchema, spreadSchema } from "./measure-schemas";
+
+const cleanerSchema = z.object({ in: z.number(), of: z.number() }).nullable();
 
 const spendStepRefSchema = z.object({
 	nodeId: z.string(),
@@ -41,6 +44,8 @@ export const spaceSpendSchema = exact<SpaceSpend>()(
 						usual: spreadSchema.nullable(),
 						steadiness: z.enum(COST_STEADINESS).nullable(),
 						saves: z.number(),
+						energyWh: z.number().nullable(),
+						cleaner: cleanerSchema,
 						steps: z.array(
 							spendStepRefSchema.extend({
 								key: z.string(),
@@ -62,10 +67,34 @@ export const spaceSpendSchema = exact<SpaceSpend>()(
 						runs: z.number(),
 						of: z.number(),
 						runId: z.string(),
+						energyWh: z.number().nullable(),
 						step: spendStepRefSchema.optional(),
 					}),
 				),
 				saves: z.number(),
+				energy: z.object({
+					wh: z.number().nullable(),
+					known: z.number(),
+					cleaner: cleanerSchema,
+					usual: z
+						.object({
+							low: z.number(),
+							high: z.number(),
+							periods: z.number(),
+							place: z.enum(USUAL_PLACES),
+						})
+						.nullable(),
+					waits: z.array(
+						z.object({
+							key: z.string(),
+							projectId: z.string(),
+							flow: z.string(),
+							outside: z.number(),
+							of: z.number(),
+							energyWh: z.number().nullable(),
+						}),
+					),
+				}),
 				help: z.object({
 					total: z.number(),
 					answers: z.number(),

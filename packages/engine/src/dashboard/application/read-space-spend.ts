@@ -5,13 +5,14 @@ import {
 	type SpaceSpend,
 	summarizeSpend,
 } from "../measures";
-import type { AnswerCosts, DashboardRuns } from "./ports";
+import type { AnswerCosts, DashboardRuns, EnergyEstimates } from "./ports";
 
 const HELP_DAYS = Math.max(...DAY_RANGES);
 
 export type ReadSpaceSpendPorts = {
 	runs: Pick<DashboardRuns, "list">;
 	answerCosts: AnswerCosts;
+	energy: EnergyEstimates;
 };
 
 export const readSpaceSpend =
@@ -26,5 +27,11 @@ export const readSpaceSpend =
 			ports.runs.list(actor, { spaceId }),
 			ports.answerCosts.list(actor, { spaceId, since }),
 		]);
-		return summarizeSpend(runs, { now, timeZone, help });
+		return summarizeSpend(
+			runs.map((run) => ({
+				...run,
+				energy: ports.energy.of(run.metrics.models),
+			})),
+			{ now, timeZone, help },
+		);
 	};
