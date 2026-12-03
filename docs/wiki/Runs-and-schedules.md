@@ -26,6 +26,8 @@ There are more ways to start a run:
 2. Choose how long the run may wait, for example 6 hours.
 3. Choose **Start about 03:00**. The button shows the hour that Night Shift picked.
 
+Bars under the switch show the forecast of each hour in the wait. A green bar is a cleaner hour. The picked hour has a ring.
+
 - The run does not start yet. **Runs** on the project shows it as "Waits for a cleaner hour", with the time it starts and the latest time.
 - **Start now** starts it at once. **Remove** removes it, and no run starts.
 - This computer holds the start and starts it at its hour. Keep Night Shift open on this computer.

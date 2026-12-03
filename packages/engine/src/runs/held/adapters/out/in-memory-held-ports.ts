@@ -11,14 +11,23 @@ import type { HeldStartView, HeldTrigger } from "../../domain/held-start";
 
 type HourPick = { at: number; share: number; now: boolean } | null;
 
+type ForecastHour = { at: number; share: number; cleaner: boolean };
+
 export function inMemoryStartHours(): StartHours & {
 	picks(next: HourPick): void;
+	forecasts(next: ForecastHour[]): void;
 } {
 	let pick: HourPick = null;
+	let forecast: ForecastHour[] = [];
 	return {
 		pick: async () => pick,
+		hours: async (from, until) =>
+			forecast.filter((hour) => hour.at >= from && hour.at < until),
 		picks(next) {
 			pick = next;
+		},
+		forecasts(next) {
+			forecast = next;
 		},
 	};
 }

@@ -50,7 +50,7 @@ import {
 	runQueries,
 } from "@/features/runs/flows-port";
 import { orpc } from "@/shared/api";
-import { CleanerWaitField } from "@/shared/energy";
+import { CleanerWaitField, ForecastBars } from "@/shared/energy";
 import { toastFailure } from "@/shared/failure";
 import {
 	dayWord,
@@ -141,7 +141,9 @@ export function StartRunForm({
 		enabled: waits,
 	});
 	const waitsFor =
-		waits && preview.data && !preview.data.now ? preview.data.at : null;
+		waits && preview.data?.pick && !preview.data.pick.now
+			? preview.data.pick.at
+			: null;
 	const missing = missingInputs(inputs, values);
 	const badInputs = inputs.filter(
 		(input) => inputProblem(input, values[input.name]) !== null,
@@ -394,7 +396,15 @@ export function StartRunForm({
 								onChange={setWait}
 								from="now"
 								{...(waits && preview.isSuccess
-									? { hint: waitHint(preview.data) }
+									? {
+											hint: waitHint(preview.data.pick),
+											forecast: (
+												<ForecastBars
+													hours={preview.data.hours}
+													picked={waitsFor}
+												/>
+											),
+										}
 									: {})}
 							/>
 						)}

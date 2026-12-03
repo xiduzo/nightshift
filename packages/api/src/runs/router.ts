@@ -188,9 +188,18 @@ export const runs = {
 		})
 		.output(
 			output(
-				z
-					.object({ at: z.number(), share: z.number(), now: z.boolean() })
-					.nullable(),
+				z.object({
+					pick: z
+						.object({ at: z.number(), share: z.number(), now: z.boolean() })
+						.nullable(),
+					hours: z.array(
+						z.object({
+							at: z.number(),
+							share: z.number(),
+							cleaner: z.boolean(),
+						}),
+					),
+				}),
 			),
 		)
 		.input(

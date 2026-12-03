@@ -31,7 +31,7 @@ import {
 import { useHasFolder } from "@/features/projects";
 import type { PermissionMode } from "@/shared/api";
 import { orpc } from "@/shared/api";
-import { CleanerWaitField } from "@/shared/energy";
+import { CleanerWaitField, ForecastBars } from "@/shared/energy";
 import { formatTime } from "@/shared/format";
 import { heldStartQueries, runMutations, runQueries } from "../queries";
 import { profileHere } from "./profile-here";
@@ -70,7 +70,9 @@ export function QuickRunDialog({
 		enabled: open && wait !== "",
 	});
 	const waitsFor =
-		wait !== "" && preview.data && !preview.data.now ? preview.data.at : null;
+		wait !== "" && preview.data?.pick && !preview.data.pick.now
+			? preview.data.pick.at
+			: null;
 
 	const startRun = useMutation(
 		runMutations.start({
@@ -213,6 +215,12 @@ export function QuickRunDialog({
 									minutes={wait}
 									onChange={setWait}
 									from="now"
+									forecast={
+										<ForecastBars
+											hours={preview.data?.hours ?? []}
+											picked={waitsFor}
+										/>
+									}
 								/>
 							}
 						/>
