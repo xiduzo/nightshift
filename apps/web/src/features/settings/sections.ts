@@ -56,9 +56,9 @@ export const SECTIONS = [
 	},
 	{
 		key: "energy",
-		label: "Cleaner hours",
+		label: "Energy",
 		icon: LeafIcon,
-		line: "Hours with more sun and wind in the grid. Night Shift needs to know where this computer is.",
+		line: "Where this computer is, for cleaner hours, and the figures behind each energy estimate.",
 	},
 	{
 		key: "computer",

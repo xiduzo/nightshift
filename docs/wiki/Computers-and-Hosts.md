@@ -148,13 +148,22 @@ A Web request and a Wait for a URL on a Host reach public addresses only. The Ho
 
 Night Shift can show the hours with more sun and wind in the grid, and let a run wait for one. For that, each computer needs its country.
 
-1. Open **Settings** → **Cleaner hours** on that computer.
+1. Open **Settings** → **Energy** on that computer.
 2. When Night Shift shows a guess, select **Use** with that country. Otherwise choose the country in the list.
 
 - Night Shift guesses the country from the time zone of the computer. It does not look up your address.
 - A Host in a container often has the time zone UTC. Night Shift then asks. You can also set `NIGHTSHIFT_GRID_COUNTRY=nl` on the Host.
 - The forecast is for the grid of a whole country. It says nothing about your own power contract.
 - The grid data comes from Energy-Charts by Fraunhofer ISE. It covers about 25 countries in Europe.
+
+### The figures of an energy estimate
+
+Night Shift estimates the energy of a step from its tokens and the size of its model: large, mid-size or small. **Energy of models in the cloud** in **Settings** → **Energy** shows the figure of each size, and what studies say.
+
+- Change a figure when you know a better one, then select **Save figures**. Each estimate changes with it, old runs too.
+- **Reset to the published figures** brings back the figures that Night Shift ships with.
+- A model that matches no size has no estimate. Its energy shows "—".
+- Each computer has its own figures. The web app of a Host shows the figures of the Host.
 
 ## Advanced: the terminal
 
