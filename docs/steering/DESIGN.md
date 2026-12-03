@@ -216,6 +216,7 @@ The canvas of the flow editor keeps these rules:
 - A topic body uses four rows: a value row (name and source on line 1, value on line 2), an item row (a thing you can open), a summary row (many alike on one line) and a note row (a tinted box for a warning).
 - Color: grey by default, blue for new, amber for a wait or a warning, red for failed. A variable is new when a step changed it after your last look at the run.
 - Variables at their start value fold into one summary row under the changed ones.
+- A running run starts the column with where it is: the step, when it is ready, a progress bar and the time in this step. Under it are the routes ahead, from the next branch of the flow. A time shows only when earlier runs back it (PD 59). With fewer runs, the page shows facts: the time so far and what the last run took (`apps/web/src/features/runs/topics/run-forecast.tsx`).
 
 ### Run transcript
 
