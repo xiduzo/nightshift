@@ -1,5 +1,4 @@
 import {
-	compactCount,
 	formatDateTime as dateTimeOf,
 	formatDayTime as dayTimeOf,
 	formatCost,
@@ -8,7 +7,6 @@ import {
 	now,
 	formatRelative as relativeOf,
 	formatTime as timeOf,
-	tokensLabel,
 	type UsageTokens,
 	usageLabel,
 } from "@nightshift/client";
@@ -52,37 +50,6 @@ export function costWithTokens(
 	tokens: UsageTokens | number | null | undefined,
 ): string {
 	return usageLabel(tokens, cost) ?? cost;
-}
-
-export function typicalCostSentence(
-	medianUsd: number,
-	tokenUse: { median: number } | null,
-): string {
-	const money = formatCost(medianUsd);
-	const used = tokenUse
-		? tokensLabel({ input: tokenUse.median, output: 0 })
-		: null;
-	return used
-		? `A finished run typically costs ${money} and uses ${used}.`
-		: `A finished run typically costs ${money}.`;
-}
-
-export function costHalfSentence(
-	cost: { q1: number; q3: number },
-	tokenUse: { q1: number; q3: number } | null,
-): string {
-	const money = `Half of them cost ${formatCost(cost.q1)} to ${formatCost(cost.q3)}.`;
-	if (!tokenUse) return money;
-	return `${money} Half use ${compactCount(tokenUse.q1)} to ${compactCount(tokenUse.q3)} tokens.`;
-}
-
-export function costEndsSentence(
-	cost: { min: number; max: number },
-	tokenUse: { min: number; max: number } | null,
-): string {
-	const money = `The cheapest cost ${formatCost(cost.min)}, the most ${formatCost(cost.max)}.`;
-	if (!tokenUse) return money;
-	return `${money} They used ${compactCount(tokenUse.min)} to ${compactCount(tokenUse.max)} tokens.`;
 }
 
 export function sumKnownCost(costs: readonly KnownCost[]): KnownCost {

@@ -23,9 +23,10 @@ import { useMemo, useState } from "react";
 import type { DayRange, FlowHealthRow, Project } from "@/shared/api";
 import { formatRelative, useNow } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
-import { CleanerShare, EnergyCell } from "./energy-cells";
-import { CostCell, LastRuns, TimeCell } from "./flow-cells";
+import { CleanerShare } from "./energy-cells";
+import { LastRuns } from "./flow-cells";
 import { FlowChanges } from "./flow-changes";
+import { Predictability } from "./predictability";
 import { LevelBadge, SignalIcon, WeekBars } from "./watch-parts";
 
 const GRID =
@@ -144,21 +145,7 @@ export function FlowRows({
 								) : null}
 							</span>
 							<NeededCell watch={row.watch} />
-							<span className="flex flex-col gap-1">
-								<TimeCell
-									steadiness={row.steady.time}
-									length={row.watch.length}
-								/>
-								<CostCell
-									steadiness={row.steady.cost}
-									cost={row.cost}
-									tokenUse={row.tokenUse}
-									unfinished={row.unfinished}
-									unknownCost={row.unknownCost}
-									freeRuns={row.freeRuns}
-								/>
-								<EnergyCell row={row} />
-							</span>
+							<Predictability row={row} />
 						</>
 					);
 					if (!opens) {

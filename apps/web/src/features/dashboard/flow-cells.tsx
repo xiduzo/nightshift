@@ -1,35 +1,16 @@
-import { type CostSteadiness, timesUsual } from "@nightshift/client";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@nightshift/ui/components/tooltip";
 import { RunBars } from "@/features/runs";
-import type { FlowHealthRow, Spread } from "@/shared/api";
+import type { FlowHealthRow } from "@/shared/api";
 import {
-	costEndsSentence,
-	costHalfSentence,
 	costWithTokens,
 	formatCost,
 	formatDuration,
 	formatRelative,
 	hoverTime,
-	typicalCostSentence,
 } from "@/shared/format";
 import { SpreadStrip } from "@/shared/spread-strip";
 import { LocalTime } from "@/shared/time";
 import { CleanerTicks } from "./energy-cells";
-
-const LINE = "grid w-full grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-3";
-
-function NoLine({ className }: { className?: string }) {
-	return (
-		<span className={LINE}>
-			<span />
-			<span className={className ?? "text-right text-muted-foreground"}>—</span>
-		</span>
-	);
-}
+import { LINE, NoLine } from "./line";
 
 export function LastRuns({ row, now }: { row: FlowHealthRow; now: number }) {
 	if (!row.last) {
@@ -57,130 +38,47 @@ export function LastRuns({ row, now }: { row: FlowHealthRow; now: number }) {
 	);
 }
 
-export function CostCell({
-	steadiness,
-	cost,
-	tokenUse,
-	unfinished,
-	unknownCost,
-	freeRuns,
-}: {
-	steadiness: CostSteadiness | null;
-	cost: Spread | null;
-	tokenUse: Spread | null;
-	unfinished: FlowHealthRow["unfinished"];
-	unknownCost: number;
-	freeRuns: number;
-}) {
-	const freeLine =
-		freeRuns > 0 ? (
-			<span>
-				{freeRuns === 1
-					? "The cost does not include 1 finished run that used no agent."
-					: `The cost does not include ${freeRuns} finished runs that used no agent.`}
-			</span>
-		) : null;
-	const unknownLine =
-		unknownCost > 0 ? (
-			<span>
-				{unknownCost === 1
-					? "The cost does not include 1 finished run with an unknown cost."
-					: `The cost does not include ${unknownCost} finished runs with an unknown cost.`}
-			</span>
-		) : null;
-	const unfinishedLine =
-		unfinished.count > 0 ? (
-			<span>
-				{unfinished.count === 1
-					? "1 run that did not finish"
-					: `${unfinished.count} runs that did not finish`}{" "}
-				spent{" "}
-				{costWithTokens(formatCost(unfinished.costUsd), unfinished.tokens)}.
-			</span>
-		) : null;
-	if (cost === null) {
-		return unfinishedLine || unknownLine || freeLine ? (
-			<Tooltip>
-				<TooltipTrigger render={<span className={LINE} />}>
-					<span />
-					<span className="text-right text-muted-foreground">—</span>
-				</TooltipTrigger>
-				<TooltipContent className="flex flex-col items-start gap-0.5 tabular-nums">
-					<span>No finished run with a known cost.</span>
-					{freeLine}
-					{unknownLine}
-					{unfinishedLine}
-				</TooltipContent>
-			</Tooltip>
-		) : (
-			<NoLine />
-		);
-	}
+export function costNotes(row: FlowHealthRow): string[] {
+	const { freeRuns, unknownCost, unfinished } = row;
+	return [
+		freeRuns === 0
+			? null
+			: freeRuns === 1
+				? "The cost does not include 1 finished run that used no agent."
+				: `The cost does not include ${freeRuns} finished runs that used no agent.`,
+		unknownCost === 0
+			? null
+			: unknownCost === 1
+				? "The cost does not include 1 finished run with an unknown cost."
+				: `The cost does not include ${unknownCost} finished runs with an unknown cost.`,
+		unfinished.count === 0
+			? null
+			: `${unfinished.count === 1 ? "1 run that did not finish" : `${unfinished.count} runs that did not finish`} spent ${costWithTokens(formatCost(unfinished.costUsd), unfinished.tokens)}.`,
+	].filter((note) => note !== null);
+}
+
+export function CostLine({ row }: { row: FlowHealthRow }) {
+	const { cost } = row;
+	if (cost === null) return <NoLine />;
 	return (
-		<Tooltip>
-			<TooltipTrigger render={<span className={LINE} />}>
-				<SpreadStrip spread={cost} steadiness={steadiness} />
-				<span className="text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-					{formatCost(cost.median)}
-				</span>
-			</TooltipTrigger>
-			<TooltipContent className="flex flex-col items-start gap-0.5 tabular-nums">
-				<span>{typicalCostSentence(cost.median, tokenUse)}</span>
-				{cost.count > 1 ? (
-					<>
-						<span>{costHalfSentence(cost, tokenUse)}</span>
-						<span>{costEndsSentence(cost, tokenUse)}</span>
-					</>
-				) : null}
-				{freeLine}
-				{unknownLine}
-				{unfinishedLine}
-				<span className="text-muted-foreground">
-					{cost.count === 1
-						? "From 1 finished run."
-						: `From ${cost.count} finished runs.`}
-				</span>
-			</TooltipContent>
-		</Tooltip>
+		<span className={LINE}>
+			<SpreadStrip spread={cost} steadiness={row.steady.cost} />
+			<span className="text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+				{formatCost(cost.median)}
+			</span>
+		</span>
 	);
 }
 
-export function TimeCell({
-	steadiness,
-	length,
-}: {
-	steadiness: CostSteadiness | null;
-	length: Spread | null;
-}) {
+export function TimeLine({ row }: { row: FlowHealthRow }) {
+	const length = row.watch.length;
 	if (!length) return <NoLine />;
 	return (
-		<Tooltip>
-			<TooltipTrigger render={<span className={LINE} />}>
-				<SpreadStrip spread={length} steadiness={steadiness} />
-				<span className="text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-					{formatDuration(length.median)}
-				</span>
-			</TooltipTrigger>
-			<TooltipContent className="flex flex-col items-start gap-0.5 tabular-nums">
-				<span>A usual run takes {formatDuration(length.median)}.</span>
-				{length.count > 1 ? (
-					<>
-						<span>
-							Most runs take {formatDuration(length.q1)} to{" "}
-							{formatDuration(length.q3)}.
-						</span>
-						<span>
-							The longest run took {formatDuration(length.max)}:{" "}
-							{timesUsual(length.max, length.median)} a usual run.
-						</span>
-					</>
-				) : null}
-				<span className="text-muted-foreground">
-					{length.count === 1
-						? "From 1 finished run."
-						: `From ${length.count} finished runs.`}
-				</span>
-			</TooltipContent>
-		</Tooltip>
+		<span className={LINE}>
+			<SpreadStrip spread={length} steadiness={row.steady.time} />
+			<span className="text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+				{formatDuration(length.median)}
+			</span>
+		</span>
 	);
 }
