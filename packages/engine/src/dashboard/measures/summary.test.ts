@@ -835,4 +835,29 @@ describe("energy and cleaner hours of a flow", () => {
 		expect(row?.energy).toBeNull();
 		expect(row?.cleaner).toBeNull();
 	});
+
+	test("a range counts its runs in cleaner hours against the days before", () => {
+		const hour = (cleaner: boolean) => ({ country: "nl", share: 30, cleaner });
+		const runs = [
+			aRun({ createdAt: NOW - DAY, hour: hour(true) }),
+			aRun({ createdAt: NOW - 2 * DAY, hour: hour(true) }),
+			aRun({ createdAt: NOW - 3 * DAY, hour: hour(false) }),
+			aRun({ createdAt: NOW - 9 * DAY, hour: hour(false) }),
+			aRun({ createdAt: NOW - 10 * DAY, hour: hour(true) }),
+			aRun({
+				createdAt: NOW - DAY,
+				hour: hour(false),
+				test: { pinned: [], skipped: [] },
+			}),
+		];
+		const week = summarizeDashboard(runs, {
+			now: NOW,
+			timeZone: "UTC",
+			scope: project(["night"]),
+		}).ranges.find((range) => range.range === 7);
+		expect(week?.cleaner).toEqual({
+			now: { in: 2, of: 3 },
+			before: { in: 1, of: 2 },
+		});
+	});
 });

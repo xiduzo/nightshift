@@ -1,8 +1,9 @@
 import { dayStart, lastDays } from "./clock";
 import { FLOW_HEALTH_DAYS, flowHealthRows } from "./flow-health";
-import { DAY_RANGES, OVERVIEW_ROWS } from "./measure-types";
+import { DAY_RANGES, type DayRange, OVERVIEW_ROWS } from "./measure-types";
 import { notTests, type PlacedRun, reportsOf } from "./nights";
 import type { RunIn } from "./runs";
+import { cleanerOf } from "./spend-energy";
 import type { DashboardSummaryOf, NightOutput } from "./summary-types";
 import { spaceWatch } from "./watch";
 
@@ -55,6 +56,24 @@ function newestOf<Run extends RunIn>(
 	);
 }
 
+function cleanerAgainstBefore<Run extends RunIn>(
+	placed: readonly PlacedRun<Run>[],
+	range: DayRange,
+	now: number,
+	timeZone: string,
+) {
+	const days = lastDays(range * 2, now, timeZone);
+	const from = days[0] ?? now;
+	const split = days[range] ?? now;
+	const own = notTests(placed).map(({ run }) => run);
+	return {
+		now: cleanerOf(own.filter((run) => run.createdAt >= split)),
+		before: cleanerOf(
+			own.filter((run) => run.createdAt >= from && run.createdAt < split),
+		),
+	};
+}
+
 export function summarizeDashboard<Run extends RunIn>(
 	runs: readonly Run[],
 	options: DashboardOptions,
@@ -74,6 +93,7 @@ export function summarizeDashboard<Run extends RunIn>(
 				scope.kind === "project"
 					? flowHealthRows(scope.flows, runs, now, timeZone, range)
 					: null,
+			cleaner: cleanerAgainstBefore(placed, range, now, timeZone),
 		})),
 		lastNight: lastDayOf(placed),
 		flowHealth:

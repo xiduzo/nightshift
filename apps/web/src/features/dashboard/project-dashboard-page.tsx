@@ -14,6 +14,7 @@ import {
 import { QuickRunDialog } from "@/features/runs";
 import type { DayRange, DayRangeSummary } from "@/shared/api";
 import { PageHeading } from "@/shared/page";
+import { CleanerHeadline } from "./energy-cells";
 import { Against, FlowRows } from "./flow-rows";
 import { dashboardQueries } from "./queries";
 import { RangeBar } from "./range-bar";
@@ -58,7 +59,10 @@ export function ProjectDashboardPage({
 
 					<CopyProjectHere project={project} />
 
-					<NeededYou days={days} range={range} />
+					<div className="flex flex-wrap items-baseline gap-x-8 gap-y-2">
+						<NeededYou days={days} range={range} />
+						{days ? <CleanerHeadline days={days} /> : null}
+					</div>
 					<Card className="gap-0 py-0">
 						<FlowRows
 							project={project}

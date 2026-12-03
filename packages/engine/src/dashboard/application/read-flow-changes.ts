@@ -10,11 +10,12 @@ import {
 	ownEndedRuns,
 	summarizeChanges,
 } from "../measures";
-import type { DashboardFlows, DashboardRuns } from "./ports";
+import type { DashboardFlows, DashboardRuns, EnergyEstimates } from "./ports";
 
 export type ReadFlowChangesPorts = {
 	runs: DashboardRuns;
 	flows: Pick<DashboardFlows, "revisions">;
+	energy: EnergyEstimates;
 };
 
 export const readFlowChanges =
@@ -39,7 +40,13 @@ export const readFlowChanges =
 				() => [],
 			),
 		]);
-		const runs = ownEndedRuns(name, all);
+		const runs = ownEndedRuns(
+			name,
+			all.map((run) => ({
+				...run,
+				energy: ports.energy.of(run.metrics.models),
+			})),
+		);
 		const start = lastDays(range, now, timeZone)[0] ?? now;
 		const recent = runs
 			.filter((run) => run.createdAt >= start)

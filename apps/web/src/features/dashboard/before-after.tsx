@@ -21,6 +21,7 @@ import {
 import { cn } from "@nightshift/ui/lib/utils";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { formatWh } from "@/shared/energy";
 import { formatCost, formatDuration, formatRelative } from "@/shared/format";
 
 type Comparison = FlowChanges["days"];
@@ -31,7 +32,15 @@ type Row = {
 	value: (measure: ChangeMeasure) => number | null;
 	show: (value: number) => string;
 	trend?: keyof Trends;
+	against?: (after: number, before: number) => string;
 };
+
+function energyAgainst(after: number, before: number): string {
+	if (before <= 0) return `≈ ${formatWh(after)}`;
+	const change = Math.round((after / before - 1) * 100);
+	if (Math.abs(change) < 10) return "About the same";
+	return `${Math.abs(change)}% ${change > 0 ? "more" : "less"}`;
+}
 
 const ROWS: Row[] = [
 	{ label: "Runs", value: (m) => m.runs, show: String },
@@ -64,6 +73,19 @@ const ROWS: Row[] = [
 		value: (m) => m.costUsd,
 		show: (v) => formatCost(v),
 		trend: "costUsd",
+	},
+	{
+		label: "Started in cleaner hours",
+		value: (m) => m.cleaner,
+		show: (v) => `${Math.round(v * 100)}%`,
+		trend: "cleaner",
+	},
+	{
+		label: "≈ Energy",
+		value: (m) => m.energyWh,
+		show: (v) => `≈ ${formatWh(v)}`,
+		trend: "energyWh",
+		against: energyAgainst,
 	},
 ];
 
@@ -167,7 +189,11 @@ function ComparisonTable({ pairs }: { pairs: Pair[] }) {
 								</TableCell>,
 								<TableCell key={`${key}-after`} className="text-right">
 									<span className="inline-flex items-center justify-end gap-1 font-medium">
-										{after === null ? "—" : row.show(after)}
+										{after === null
+											? "—"
+											: row.against && before !== null
+												? row.against(after, before)
+												: row.show(after)}
 										{comparison && row.trend ? (
 											<TrendArrow
 												trend={comparison.trends[row.trend]}
@@ -176,6 +202,11 @@ function ComparisonTable({ pairs }: { pairs: Pair[] }) {
 											/>
 										) : null}
 									</span>
+									{row.against && after !== null && before !== null ? (
+										<span className="block text-xs text-muted-foreground">
+											{row.show(after)}
+										</span>
+									) : null}
 								</TableCell>,
 							];
 						})}

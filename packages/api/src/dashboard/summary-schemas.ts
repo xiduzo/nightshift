@@ -10,6 +10,10 @@ import {
 } from "./flow-health-schemas";
 import { dayRangeSchema, topRows } from "./measure-schemas";
 
+const cleanerCountSchema = z
+	.object({ in: z.number(), of: z.number() })
+	.nullable();
+
 const dayRangeSummarySchema = z.object({
 	range: dayRangeSchema,
 	reports: topRows(
@@ -20,6 +24,10 @@ const dayRangeSummarySchema = z.object({
 		}),
 	),
 	flows: topRows(flowHealthRowSchema).nullable(),
+	cleaner: z.object({
+		now: cleanerCountSchema,
+		before: cleanerCountSchema,
+	}),
 });
 
 export const dashboardSummarySchema = exact<DashboardSummary>()(

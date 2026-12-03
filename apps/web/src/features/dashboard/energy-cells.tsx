@@ -5,7 +5,7 @@ import {
 } from "@nightshift/ui/components/tooltip";
 import { cn } from "@nightshift/ui/lib/utils";
 import { LeafIcon } from "lucide-react";
-import type { FlowHealthRow } from "@/shared/api";
+import type { DayRangeSummary, FlowHealthRow } from "@/shared/api";
 import {
 	cleanerPercent,
 	EstimateNote,
@@ -117,6 +117,45 @@ export function EnergyCell({ row }: { row: FlowHealthRow }) {
 						? "From 1 finished run."
 						: `From ${energy.count} finished runs.`}
 				</span>
+			</TooltipContent>
+		</Tooltip>
+	);
+}
+
+export function CleanerHeadline({ days }: { days: DayRangeSummary }) {
+	const { now, before } = days.cleaner;
+	if (!now) return null;
+	const percent = cleanerPercent(now);
+	const earlier = before ? cleanerPercent(before) : null;
+	return (
+		<Tooltip>
+			<TooltipTrigger
+				render={<p className="flex flex-wrap items-baseline gap-x-2 text-sm" />}
+			>
+				<span className="text-xl font-semibold tabular-nums">{percent}%</span>
+				<span className="inline-flex items-center gap-1 text-muted-foreground">
+					<LeafIcon className="size-3.5" aria-hidden="true" />
+					of runs started in cleaner hours
+				</span>
+				{earlier === null ? null : earlier === percent ? (
+					<span className="text-xs text-muted-foreground">as before</span>
+				) : (
+					<span className="text-xs text-muted-foreground tabular-nums">
+						{earlier < percent ? "up" : "down"} from {earlier}%
+					</span>
+				)}
+			</TooltipTrigger>
+			<TooltipContent className="flex max-w-xs flex-col items-start gap-0.5 tabular-nums">
+				<span>
+					{now.in} of {now.of} runs in the last {days.range} days started in a
+					cleaner hour.
+				</span>
+				{before ? (
+					<span>
+						{before.in} of {before.of} in the {days.range} days before.
+					</span>
+				) : null}
+				<GridSource />
 			</TooltipContent>
 		</Tooltip>
 	);
