@@ -207,20 +207,6 @@ function WhereSection({ run }: { run: RunDetail }) {
 						{deviceLabel(run.walker)}
 					</Fact>
 				) : null}
-				{run.handOffs.length > 0 ? (
-					<Fact label="Work moved">
-						<ul className="flex min-w-0 flex-col gap-1 text-xs">
-							{run.handOffs.map((handOff) => (
-								<li key={`${handOff.at}-${handOff.commit}`}>
-									{deviceLabel(handOff.from)} → {deviceLabel(handOff.to)}{" "}
-									<span className="font-mono text-muted-foreground">
-										{handOff.commit.slice(0, 7)}
-									</span>
-								</li>
-							))}
-						</ul>
-					</Fact>
-				) : null}
 				{run.walker.thisDevice && run.device.thisDevice ? (
 					<Fact label="Folder">
 						<CopyValue label="folder path" value={run.worktreePath} />

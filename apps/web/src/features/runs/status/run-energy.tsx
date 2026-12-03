@@ -1,3 +1,4 @@
+import type { ApiOutputs } from "@nightshift/client";
 import {
 	Tooltip,
 	TooltipContent,
@@ -6,6 +7,16 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { orpc } from "@/shared/api";
 import { EstimateNote, formatWh } from "@/shared/energy";
+
+type RunEnergyRead = NonNullable<ApiOutputs["dashboard"]["runEnergy"]>;
+
+export function comparedWords(energy: Pick<RunEnergyRead, "position">) {
+	const { position } = energy;
+	if (position === null) return null;
+	return position.kind === "typical"
+		? "typical energy"
+		: `${position.percent}% ${position.kind === "above" ? "more" : "less"} energy`;
+}
 
 export function RunEnergy({
 	runId,
@@ -21,12 +32,7 @@ export function RunEnergy({
 	}).data;
 	if (!energy) return null;
 	const { position } = energy;
-	const words =
-		position === null
-			? `≈ ${formatWh(energy.wh)}`
-			: position.kind === "typical"
-				? "typical energy"
-				: `${position.percent}% ${position.kind === "above" ? "more" : "less"} energy`;
+	const words = comparedWords(energy) ?? `≈ ${formatWh(energy.wh)}`;
 	return (
 		<>
 			<span aria-hidden="true"> · </span>

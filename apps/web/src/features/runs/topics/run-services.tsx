@@ -29,7 +29,7 @@ type RunService = RunDetail["services"][number];
 export function RunServices({ run }: { run: RunDetail }) {
 	if (run.services.length === 0) return null;
 	return (
-		<ItemGroup className="gap-2">
+		<ItemGroup className="gap-1.5">
 			{run.services.map((service) => (
 				<ServiceRow
 					key={`${service.scopeKey}/${service.nodeId}`}
@@ -59,7 +59,7 @@ function ServiceRow({
 	);
 	return (
 		<Collapsible open={open} onOpenChange={setOpen}>
-			<Item variant="outline" size="sm">
+			<Item variant="muted" size="xs">
 				<ItemMedia variant="icon">
 					{running ? <ServerIcon /> : <ServerOffIcon />}
 				</ItemMedia>
