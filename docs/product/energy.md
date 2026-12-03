@@ -1,0 +1,142 @@
+# Energy and cleaner hours: product decisions
+
+This page holds the decisions about cleaner hours, the energy of a run, how Night Shift shows
+energy, and a start that waits for a cleaner hour. The research is in
+`docs/research/energy-metric-2026-12.md`. The design is the frame "Energy · clean power" in
+`design/nightshift.pen`.
+
+## PD 55. A cleaner hour is relative to its day and its country
+
+Decided 2026-12-03 by the owner. Not built.
+
+1. **A cleaner hour is in the top third of its day.** Night Shift ranks the hours of one
+   local day by the forecast share of renewable power in the grid of one country. The 8 hours
+   with the highest share are cleaner hours. An hour that ties with the eighth is a cleaner
+   hour too.
+2. **A day needs a forecast for at least 12 of its hours.** With fewer hours, each hour of
+   that day is "not known".
+3. **The grid data comes from Energy-Charts of Fraunhofer ISE.** It covers countries in
+   Europe. Outside Europe, each hour is "not known". Each screen that shows the data names
+   the source, as its licence (CC BY 4.0) asks.
+4. **Each computer has a country.** Night Shift guesses it from the time zone of the
+   computer. It asks the person when the time zone is UTC, when it maps to more than one
+   grid zone, or when the grid zone has no data. The person confirms the guess one time and
+   can change it in Settings. Night Shift does no IP lookup.
+5. **A run counts by the country of the computer that starts it.** A run on the Host uses the
+   country of the Host. A step on a vendor model does not change this: the model runs
+   elsewhere, but the computer that starts the run still runs.
+6. **The fact is kept when the run starts.** Night Shift records the country, the forecast
+   share and whether the hour was cleaner. A later forecast does not change it.
+7. **The words are "cleaner", never "clean".** Night Shift shows the forecast and the choice.
+   It makes no claim about the footprint of a person, a flow or a run:
+   - It never adds up "CO2 saved".
+   - It never gives a flow or a run a green label. A leaf icon with plain text is allowed.
+   - A share names what it counts: "82% in cleaner hours".
+   - It names a country, never a city.
+   - The hover says one time that the forecast is for the grid of a whole country. It says
+     nothing about a person's own power contract or a provider's datacentre.
+
+Later: a person can ask for an absolute limit ("only when the forecast share is at least
+40%"). The rule of item 1 is one rule of more that can come.
+
+## PD 56. Energy is measured, reported or an estimate
+
+Decided 2026-12-03 by the owner. Not built. This changes the advice of the research, which
+was "not known" for a vendor model.
+
+1. **Three kinds, never mixed silently.**
+   - **Measured:** this computer read its own power use while a local model worked.
+   - **Reported:** a provider returned the energy of a request.
+   - **Estimate:** the tokens of a step times an average for the size of its model.
+2. **A total names its parts.** A total that holds an estimate is an estimate. Its hover
+   splits it into its kinds.
+3. **The estimate.** Output tokens times the average of the model size, per 1,000 output
+   tokens. Input tokens count at 1/20 of an output token, cached input at 1/100. Thinking
+   tokens count as output.
+
+   | Size | Wh per 1,000 output tokens | Studies say |
+   | --- | --- | --- |
+   | Large | 1.5 | 0.5 – 4 |
+   | Mid-size | 0.5 | 0.1 – 2 |
+   | Small | 0.15 | 0.05 – 0.5 |
+
+4. **Night Shift picks the size from the model name.** It ships a list of name patterns, for
+   example `claude-opus-*` is Large and `*-haiku-*` is Small. A model that matches no pattern
+   has no estimate: its energy is "not known" until the person picks a size.
+5. **The person can change each figure.** In Settings, the average of each size and the two
+   input ratios. On a profile, the size or an own figure. A changed figure shows "your
+   figure" in the hover. "Reset to the published figures" brings the starting figures back.
+6. **A change of a figure changes the history too.** An estimate is computed when a screen
+   shows it, from the tokens of the run. A measured or a reported figure does not change.
+7. **Measured energy on a Mac.** The desktop app reads the power counter of the battery of
+   the Mac while a local model works. The counter refreshes about one time per minute, so a
+   step shorter than 2 minutes reads "not known". A container sees no power data. A Linux
+   computer reads nothing until a later decision adds a source.
+8. **An estimate never decides how predictable a flow is.** An estimate follows the tokens,
+   so it moves with them. Only a measured or a reported energy counts in Steady, Varies and
+   Hard to predict.
+9. **An estimate always shows ≈.** It has the Estimate badge where there is room, and the
+   range from the studies in its hover. A measured figure has no ≈.
+
+## PD 57. Energy leads with a comparison, and the figure is always one step away
+
+Decided 2026-12-03 by the owner. Not built.
+
+A Wh or a kWh means little to a person, compared to money or time. Each place that shows
+energy leads with a comparison that the person can read at once. The figure in Wh stays on
+the second line or in the hover. Night Shift never hides it.
+
+| Place | It leads with | The figure |
+| --- | --- | --- |
+| A flow row, third line of Predictability | "Typical", or "38% above" | The hover table |
+| The Predictability hover | "The last run used 38% more energy than a typical run." "This week: within your usual range of the last 3 weeks." | The table: usual, most runs, most |
+| Spend, the energy of a flow | "24% of all" | Second line, with the share in cleaner hours |
+| Spend, the tile of the period | "within your usual range" | The tile |
+| A way to save | "13% of energy" | The hover |
+| A run that ended | "typical energy" | The run page |
+| The profile picker | A grade from A to D | Second line, in Wh per 1,000 output tokens |
+
+1. **Typical.** A run is typical when its energy is within 20% of the median of the finished
+   runs of its flow. Outside that, it says how far above or below, in whole percent. Only a
+   run 50% or more above the median gets a colour, the amber of an estimate. A run below
+   gets no colour. A flow needs 5 finished runs with a known energy before it says
+   "Typical".
+2. **The usual range.** The lowest and the highest total of the last 3 weeks, or of the
+   last 3 months for a month. The period says "within your usual range", "above your usual
+   range" or "below your usual range".
+3. **A share.** The energy of a flow or of a way to save, as a part of the energy of all
+   flows in the period, in whole percent.
+4. **A grade.** From the Wh per 1,000 output tokens of the profile: A to 0.15, B to 0.5,
+   C to 1.0, D above that. The grade follows the figures of PD 56, so a change of a figure
+   can change the grade. The colours of the grades come from the theme, not from the amber
+   or the red of a warning.
+5. **A leaf in the profile picker.** A profile gets a leaf only when it did as well on this
+   step: at least 5 runs of the step on each of the two profiles, and an outcome as good as
+   the current profile. The line says what it saves: "≈ 66% less energy, approved in 10 of
+   10 runs". Without those runs, the picker shows the grade only.
+
+## PD 58. A start can wait for a cleaner hour, and it says why it waits
+
+Decided 2026-12-03 by the owner. Not built.
+
+1. **A schedule can wait up to a set time.** "Wait for a cleaner hour" and "Wait up to"
+   (default 6 hours) work for both kinds of schedule: at set times and when a webhook
+   arrives. The wait counts from the time the schedule was due.
+2. **Night Shift picks the hour.** It picks the hour in the wait with the highest forecast
+   share, the earliest one on a tie. When the due hour is that hour, the run starts at once.
+3. **The wait never goes past the Stop Time.** A schedule with a Stop Time waits at most
+   until that time.
+4. **No forecast means no wait.** When the country is not known, or the forecast has no hour
+   in the wait, the run starts at its time. A webhook is never dropped.
+5. **Quick run can wait too.** "When it starts" has Now (the default) and "In a cleaner
+   hour", with a wait up to a set time. The Start button says when: "Start about 03:00".
+6. **A wait is a held start, not a run.** It has a reason that the person reads: "Waits for
+   a cleaner hour". It shows when the run starts and the latest time it can start. It has
+   "Start now" on the web and on the phone. A held start never fails.
+7. **Every computer of the Space can hold a start.** The Host holds the starts of
+   schedules (ADR 15). A Quick run on a Device holds its start on that Device and uses the
+   country of that Device. When the Device is asleep at the hour, the run order of ADR 17
+   applies.
+8. **A setting turns it on for new schedules.** "Wait for a cleaner hour" in Settings,
+   off by default, turns the switch on in each new schedule. A person can still turn it off
+   per schedule.

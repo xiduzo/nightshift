@@ -32,5 +32,9 @@ Older records in `docs/research/` still write "ADR n" for these decisions.
 | 52 | Night Shift judges a note by what the runs did | [knowledge.md](knowledge.md) |
 | 53 | The Knowledge pages show what Night Shift learned | [knowledge.md](knowledge.md) |
 | 54 | Old runs go, and the newest runs of each flow stay | [runs.md](runs.md) |
+| 55 | A cleaner hour is relative to its day and its country | [energy.md](energy.md) |
+| 56 | Energy is measured, reported or an estimate | [energy.md](energy.md) |
+| 57 | Energy leads with a comparison, and the figure is always one step away | [energy.md](energy.md) |
+| 58 | A start can wait for a cleaner hour, and it says why it waits | [energy.md](energy.md) |
 
 To add one, take the number after the highest PD number. Add the decision to the page of its area and to this table.
