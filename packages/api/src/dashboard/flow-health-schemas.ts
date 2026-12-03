@@ -9,6 +9,15 @@ import {
 } from "../runs";
 import { spreadSchema } from "./measure-schemas";
 
+export const energyPositionSchema = z.discriminatedUnion("kind", [
+	z.object({ kind: z.literal("typical") }),
+	z.object({
+		kind: z.enum(["above", "below"]),
+		percent: z.number(),
+		marked: z.boolean(),
+	}),
+]);
+
 const lastFlowRunSchema = z.object({
 	runId: z.string(),
 	status: runStatusSchema,
@@ -92,16 +101,7 @@ export const flowHealthRowSchema = z.object({
 	energyLast: z
 		.object({
 			wh: z.number(),
-			position: z
-				.discriminatedUnion("kind", [
-					z.object({ kind: z.literal("typical") }),
-					z.object({
-						kind: z.enum(["above", "below"]),
-						percent: z.number(),
-						marked: z.boolean(),
-					}),
-				])
-				.nullable(),
+			position: energyPositionSchema.nullable(),
 		})
 		.nullable(),
 	cleaner: z.object({ in: z.number(), of: z.number() }).nullable(),

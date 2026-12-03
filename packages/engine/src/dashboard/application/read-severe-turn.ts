@@ -1,12 +1,12 @@
 import type { Actor } from "../../contract";
-import { type FlowSignal, turnedSevere, watchRunsOf } from "../measures";
+import { turnedSevere, watchRunsOf } from "../measures";
 import type { DashboardRuns } from "./ports";
 
 export type SevereTurn = {
 	projectId: string;
 	flow: string;
 	runId: string;
-	signal: FlowSignal;
+	signal: NonNullable<ReturnType<typeof turnedSevere>>;
 };
 
 export type ReadSevereTurnPorts = { runs: DashboardRuns };

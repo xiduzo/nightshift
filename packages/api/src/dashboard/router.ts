@@ -4,11 +4,36 @@ import { z } from "zod";
 import { output } from "../output";
 import { protectedProcedure } from "../procedures";
 import { flowChangesSchema } from "./changes-schemas";
+import { energyPositionSchema } from "./flow-health-schemas";
 import { dayRangeSchema, timeZoneSchema } from "./measure-schemas";
 import { spaceSpendSchema } from "./spend-schemas";
 import { dashboardSummarySchema } from "./summary-schemas";
 
 export const dashboard = {
+	runEnergy: protectedProcedure
+		.route({
+			summary:
+				"Estimates the energy of one run and compares it with the usual run of its flow.",
+		})
+		.output(
+			output(
+				z
+					.object({
+						wh: z.number(),
+						position: energyPositionSchema.nullable(),
+						usual: z.number().nullable(),
+						runs: z.number(),
+					})
+					.nullable(),
+			),
+		)
+		.input(z.object({ runId: z.string() }))
+		.handler(({ context, input }) =>
+			context.engine.dashboard.readRunEnergy(context.actor, {
+				spaceId: context.spaceId,
+				runId: input.runId,
+			}),
+		),
 	summary: protectedProcedure
 		.route({
 			summary:

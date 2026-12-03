@@ -21,7 +21,7 @@ import { WalkerBadge } from "@/features/devices";
 import type { RunDetail, StepSummary } from "@/shared/api";
 import { dayWord, formatTime, hoverTime } from "@/shared/format";
 import { RunStatusBadge } from "@/shared/run-status";
-import { CostText, TestRunBadge, useWorkTime } from "../status";
+import { CostText, RunEnergy, TestRunBadge, useWorkTime } from "../status";
 
 export function RunTitle({
 	run,
@@ -70,6 +70,7 @@ export function RunTitle({
 				) : null}
 				<span className="sr-only">cost </span>
 				<CostText cost={run} />
+				{run.endedAt === null ? null : <RunEnergy runId={run.id} />}
 			</p>
 		</div>
 	);

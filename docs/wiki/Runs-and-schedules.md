@@ -53,6 +53,8 @@ Each run works in its own copy of your project. Runs do not change the files in 
 
 A run of a project without a folder starts in an empty folder of its own. See [The files of a run](#the-files-of-a-run).
 
+After a run ends, the line at the top of its page also says how its energy compares with a usual run of the flow, for example "typical energy" or "38% more energy". Point at it to see the energy in Wh.
+
 ## Stop and resume
 
 - **Stop now** stops the run at once. **Stop after this step** lets the current step finish first.

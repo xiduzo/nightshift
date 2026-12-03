@@ -10,7 +10,7 @@ export {
 	type NoteMoment,
 } from "./domain/changes-types";
 export { isTimeZone, lastDays } from "./domain/clock";
-export type { FlowSignal } from "./domain/flow-health-types";
+export { runEnergyPlace } from "./domain/energy-position";
 export { DAY_RANGES, type DayRange } from "./domain/measure-types";
 export { MOVE_RUNS, nextMoves } from "./domain/moves";
 export {
