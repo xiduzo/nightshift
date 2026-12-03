@@ -27,7 +27,7 @@ Your phone connects to a [Host](Computers-and-Hosts.md#run-a-host), not to your 
 ## The two tabs
 
 - **Needs you** shows one thing at a time, the most urgent first. First come the Gates and Asks that wait for you. Then come the runs that stopped in the last day. For a run that stopped, choose **Retry**, **Resume**, or **Leave it**.
-- **Runs** shows one list from now to tomorrow morning, for the Space that you choose at the top. **Now** shows the runs at work. **Tonight** shows each schedule at its time.
+- **Runs** shows one list from now to tomorrow morning, for the Space that you choose at the top. **Now** shows the runs at work. **Waiting** shows the runs that wait for a cleaner hour, with the time they start. Swipe right to start one now, or left to remove it. **Tonight** shows each schedule at its time.
 
 In **Runs**, swipe to act:
 

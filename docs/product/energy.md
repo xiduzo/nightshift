@@ -117,7 +117,7 @@ the second line or in the hover. Night Shift never hides it.
 
 ## PD 58. A start can wait for a cleaner hour, and it says why it waits
 
-Decided 2026-12-03 by the owner. Partly built: the phone does not show a held start yet.
+Decided 2026-12-03 by the owner. Built. A start held on a Device shows on the phone only through the Host.
 
 1. **A schedule can wait up to a set time.** "Wait for a cleaner hour" and "Wait up to"
    (default 6 hours) work for both kinds of schedule: at set times and when a webhook
