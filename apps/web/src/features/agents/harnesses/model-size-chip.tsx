@@ -1,18 +1,28 @@
 import { Badge } from "@nightshift/ui/components/badge";
+import { Button } from "@nightshift/ui/components/button";
 import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuGroup,
-	DropdownMenuLabel,
-	DropdownMenuRadioGroup,
-	DropdownMenuRadioItem,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "@nightshift/ui/components/dropdown-menu";
+	Field,
+	FieldDescription,
+	FieldLabel,
+	FieldLegend,
+	FieldSet,
+} from "@nightshift/ui/components/field";
+import { Input } from "@nightshift/ui/components/input";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@nightshift/ui/components/popover";
+import {
+	RadioGroup,
+	RadioGroupItem,
+} from "@nightshift/ui/components/radio-group";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useId, useState } from "react";
 import type { SettingsView } from "@/shared/api";
 import {
 	MODEL_SIZE_LABELS,
+	type ModelFigure,
 	type ModelSize,
 	modelSizeOf,
 } from "@/shared/energy";
@@ -20,6 +30,18 @@ import { toastFailure } from "@/shared/failure";
 import { settingsMutations, settingsQueries } from "../queries";
 
 const BY_NAME = "by-name";
+const OWN = "own";
+const MAX_FIGURE = 100;
+
+function validFigure(text: string): number | null {
+	const value = Number(text);
+	return text.trim() !== "" &&
+		Number.isFinite(value) &&
+		value > 0 &&
+		value <= MAX_FIGURE
+		? value
+		: null;
+}
 
 export function ModelSizeChip({
 	model,
@@ -30,10 +52,16 @@ export function ModelSizeChip({
 	known: boolean;
 	settings: SettingsView | undefined;
 }) {
+	const id = useId();
 	const queryClient = useQueryClient();
 	const sizes = settings?.values.modelSizes ?? {};
-	const { size, yours } = modelSizeOf(model, sizes);
+	const { size, own, yours } = modelSizeOf(model, sizes);
 	const byName = modelSizeOf(model).size;
+	const [choice, setChoice] = useState<string>(
+		own !== null ? OWN : yours && size ? size : BY_NAME,
+	);
+	const [text, setText] = useState(own === null ? "" : String(own));
+	const figure = validFigure(text);
 	const save = useMutation(
 		settingsMutations.save({
 			onSuccess: (view) =>
@@ -41,16 +69,26 @@ export function ModelSizeChip({
 			onError: toastFailure("Not saved"),
 		}),
 	);
-	const pick = (value: string) => {
+	const keep = (value: ModelFigure | null) => {
 		const { [model]: _old, ...rest } = sizes;
 		save.mutate({
-			modelSizes:
-				value === BY_NAME ? rest : { ...rest, [model]: value as ModelSize },
+			modelSizes: value === null ? rest : { ...rest, [model]: value },
 		});
 	};
+	const pick = (value: string) => {
+		setChoice(value);
+		if (value === OWN) return;
+		keep(value === BY_NAME ? null : (value as ModelSize));
+	};
+	const label =
+		own !== null
+			? `${own} Wh`
+			: size === null
+				? "no size"
+				: MODEL_SIZE_LABELS[size];
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger
+		<Popover>
+			<PopoverTrigger
 				disabled={!settings || save.isPending}
 				render={
 					<Badge
@@ -63,36 +101,78 @@ export function ModelSizeChip({
 				{model}
 				<span
 					className={
-						size === null
+						size === null && own === null
 							? "font-sans text-status-waiting"
 							: "font-sans text-muted-foreground"
 					}
 				>
-					{size === null ? "no size" : MODEL_SIZE_LABELS[size]}
+					{label}
 					{yours ? " · yours" : ""}
 				</span>
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="start" className="w-56">
-				<DropdownMenuGroup>
-					<DropdownMenuLabel>Size for its energy estimate</DropdownMenuLabel>
-					<DropdownMenuRadioGroup
-						value={yours && size ? size : BY_NAME}
-						onValueChange={(value: string) => pick(value)}
+			</PopoverTrigger>
+			<PopoverContent align="start" className="w-72">
+				<FieldSet className="gap-3">
+					<FieldLegend variant="label">Energy estimate of {model}</FieldLegend>
+					<RadioGroup
+						value={choice}
+						onValueChange={(value) => pick(value as string)}
+						disabled={save.isPending}
+						className="gap-2"
 					>
-						<DropdownMenuRadioItem value={BY_NAME} closeOnClick>
-							{byName === null
-								? "By its name: no size"
-								: `By its name: ${MODEL_SIZE_LABELS[byName]}`}
-						</DropdownMenuRadioItem>
-						<DropdownMenuSeparator />
+						<Field orientation="horizontal">
+							<RadioGroupItem value={BY_NAME} id={`${id}-${BY_NAME}`} />
+							<FieldLabel htmlFor={`${id}-${BY_NAME}`} className="font-normal">
+								{byName === null
+									? "By its name: no size"
+									: `By its name: ${MODEL_SIZE_LABELS[byName]}`}
+							</FieldLabel>
+						</Field>
 						{(Object.keys(MODEL_SIZE_LABELS) as ModelSize[]).map((value) => (
-							<DropdownMenuRadioItem key={value} value={value} closeOnClick>
-								{MODEL_SIZE_LABELS[value]}
-							</DropdownMenuRadioItem>
+							<Field key={value} orientation="horizontal">
+								<RadioGroupItem value={value} id={`${id}-${value}`} />
+								<FieldLabel htmlFor={`${id}-${value}`} className="font-normal">
+									{MODEL_SIZE_LABELS[value]}
+								</FieldLabel>
+							</Field>
 						))}
-					</DropdownMenuRadioGroup>
-				</DropdownMenuGroup>
-			</DropdownMenuContent>
-		</DropdownMenu>
+						<Field orientation="horizontal">
+							<RadioGroupItem value={OWN} id={`${id}-${OWN}`} />
+							<FieldLabel htmlFor={`${id}-${OWN}`} className="font-normal">
+								Own figure
+							</FieldLabel>
+						</Field>
+					</RadioGroup>
+					{choice === OWN ? (
+						<Field>
+							<FieldLabel htmlFor={`${id}-figure`}>
+								Wh per 1,000 output tokens
+							</FieldLabel>
+							<div className="flex gap-2">
+								<Input
+									id={`${id}-figure`}
+									inputMode="decimal"
+									placeholder="0.8"
+									value={text}
+									aria-invalid={(text !== "" && figure === null) || undefined}
+									className="font-mono tabular-nums"
+									onChange={(event) => setText(event.target.value)}
+								/>
+								<Button
+									size="sm"
+									disabled={figure === null || figure === own || save.isPending}
+									onClick={() => figure !== null && keep(figure)}
+								>
+									Save
+								</Button>
+							</div>
+							<FieldDescription>
+								Use a figure from the provider or from your own measurement.
+								More than 0, at most {MAX_FIGURE}.
+							</FieldDescription>
+						</Field>
+					) : null}
+				</FieldSet>
+			</PopoverContent>
+		</Popover>
 	);
 }

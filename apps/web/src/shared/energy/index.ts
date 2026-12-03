@@ -6,6 +6,7 @@ export {
 	GridSource,
 	gradeOfModel,
 	MODEL_SIZE_LABELS,
+	type ModelFigure,
 	type ModelSize,
 	measuredWords,
 	modelSizeOf,

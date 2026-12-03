@@ -162,7 +162,7 @@ Night Shift estimates the energy of a step from its tokens and the size of its m
 
 - Change a figure when you know a better one, then select **Save figures**. Each estimate changes with it, old runs too.
 - **Reset to the published figures** brings back the figures that Night Shift ships with.
-- Night Shift picks the size of a model from its name. A model that matches no size has no estimate: its energy shows "—". To set or fix a size, open **Settings** → **Your harnesses**, open the harness, and select the model in **Models**.
+- Night Shift picks the size of a model from its name. A model that matches no size has no estimate: its energy shows "—". To set or fix a size, open **Settings** → **Your harnesses**, open the harness, and select the model in **Models**. When you know a better figure for a model, for example from its provider, select **Own figure** and type the Wh per 1,000 output tokens.
 - The table shows which of your agents use each size. The page of an agent shows the size and the grade of its model.
 - The profile list of an agent step shows a grade from A to D for each profile: A up to 0.15 Wh per 1,000 output tokens, B up to 0.5, C up to 1, D above. The grade follows your figures. A profile gets "leaf" when it ran this step at least 5 times, did as well as the profile you use now, and used less energy. The hint under the list says how much less.
 - Each computer has its own figures. The web app of a Host shows the figures of the Host.

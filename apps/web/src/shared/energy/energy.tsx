@@ -30,15 +30,16 @@ export function GridSource() {
 export function gradeOfModel(
 	model: string,
 	figures: { large: number; mid: number; small: number },
-	sizes: Readonly<Record<string, ModelSize>> = {},
+	sizes: Readonly<Record<string, ModelFigure>> = {},
 ): { grade: ReturnType<typeof energyGradeOf>; wh: number } | null {
-	const { size } = modelSizeOf(model, sizes);
-	if (size === null) return null;
-	const wh = figures[size];
+	const { size, own } = modelSizeOf(model, sizes);
+	const wh = own ?? (size === null ? null : figures[size]);
+	if (wh === null) return null;
 	return { grade: energyGradeOf(wh), wh };
 }
 
 export type ModelSize = "large" | "mid" | "small";
+export type ModelFigure = ModelSize | number;
 
 export const MODEL_SIZE_LABELS: Record<ModelSize, string> = {
 	large: "Large",
@@ -48,12 +49,13 @@ export const MODEL_SIZE_LABELS: Record<ModelSize, string> = {
 
 export function modelSizeOf(
 	model: string,
-	sizes: Readonly<Record<string, ModelSize>> = {},
-): { size: ModelSize | null; yours: boolean } {
+	sizes: Readonly<Record<string, ModelFigure>> = {},
+): { size: ModelSize | null; own: number | null; yours: boolean } {
 	const yours = sizes[model];
+	if (typeof yours === "number") return { size: null, own: yours, yours: true };
 	return yours
-		? { size: yours, yours: true }
-		: { size: sizeOfModel(model), yours: false };
+		? { size: yours, own: null, yours: true }
+		: { size: sizeOfModel(model), own: null, yours: false };
 }
 
 export function measuredWords(

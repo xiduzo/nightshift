@@ -96,6 +96,10 @@ export function EnergyFiguresCard({ data }: { data: SettingsView }) {
 		(agents ?? []).filter(
 			(agent) => modelSizeOf(agent.model, data.values.modelSizes).size === key,
 		);
+	const ownFigures = (agents ?? []).flatMap((agent) => {
+		const { own } = modelSizeOf(agent.model, data.values.modelSizes);
+		return own === null ? [] : [{ name: agent.name, own }];
+	});
 	const parsed = Object.fromEntries(
 		ROWS.map(({ key }) => [key, Number(texts[key])]),
 	) as Figures;
@@ -167,6 +171,16 @@ export function EnergyFiguresCard({ data }: { data: SettingsView }) {
 						))}
 					</TableBody>
 				</Table>
+				{ownFigures.length > 0 ? (
+					<div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+						<span className="pr-1">With an own figure:</span>
+						{ownFigures.map((agent) => (
+							<Badge key={agent.name} variant="secondary" className="font-mono">
+								{agent.name} · {agent.own} Wh
+							</Badge>
+						))}
+					</div>
+				) : null}
 				<div className="flex flex-wrap items-center gap-2 border-t pt-3">
 					<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 						<span className="text-sm font-medium">A busy CPU core</span>
@@ -210,7 +224,7 @@ export function EnergyFiguresCard({ data }: { data: SettingsView }) {
 					<span className="flex-1 text-xs text-muted-foreground">
 						{invalid.length > 0
 							? `Check ${invalid.map((row) => row.label).join(", ")}. A size takes more than 0, a token part 0 to 1.`
-							: "A model that matches no size has no estimate. Set the size of a model on the page of its harness."}
+							: "A model that matches no size has no estimate. Set the size of a model, or its own figure, on the page of its harness."}
 					</span>
 					{saved ? (
 						<Button
