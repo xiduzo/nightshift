@@ -44,6 +44,7 @@ import { MonoTile } from "../connections";
 import { harnessMutations } from "../queries";
 import { CliCheckBadge, CliPanel, toolFor } from "./cli-panel";
 import { ModelSourceHint, useHarnessModels } from "./model-combobox";
+import { ModelSizeChip } from "./model-size-chip";
 
 export function HarnessDetail({
 	harness,
@@ -94,8 +95,8 @@ export function HarnessDetail({
 				title="Models"
 				description={
 					harness.listing
-						? `Known models and the ones ${harness.label} has on this computer. Profiles and Agent nodes pick from these.`
-						: `Profiles and Agent nodes pick from these. ${harness.label} also takes any other model it supports.`
+						? `Known models and the ones ${harness.label} has on this computer. Profiles and Agent nodes pick from these. Select a model to set its size for energy estimates.`
+						: `Profiles and Agent nodes pick from these. ${harness.label} also takes any other model it supports. Select a model to set its size for energy estimates.`
 				}
 			>
 				<div className="flex flex-col gap-3">
@@ -109,14 +110,11 @@ export function HarnessDetail({
 						<ul className="flex flex-wrap gap-1.5">
 							{models.models.map((model) => (
 								<li key={model}>
-									<Badge
-										variant={
-											harness.models.includes(model) ? "outline" : "secondary"
-										}
-										className="font-mono"
-									>
-										{model}
-									</Badge>
+									<ModelSizeChip
+										model={model}
+										known={harness.models.includes(model)}
+										settings={settings}
+									/>
 								</li>
 							))}
 						</ul>

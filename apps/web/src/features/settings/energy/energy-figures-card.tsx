@@ -9,9 +9,12 @@ import {
 	TableHeader,
 	TableRow,
 } from "@nightshift/ui/components/table";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
+import { profileQueries } from "@/features/agents";
 import type { SettingsView } from "@/shared/api";
+import { modelSizeOf } from "@/shared/energy";
 import { toastFailure } from "@/shared/failure";
 import { PageSection } from "@/shared/page";
 import { useSaveSettings } from "../form";
@@ -78,6 +81,14 @@ export function EnergyFiguresCard({ data }: { data: SettingsView }) {
 	const figures = data.values.energyFigures;
 	const [texts, setTexts] = useState(() => textsOf(figures));
 	const save = useSaveSettings();
+	const agents = useQuery({
+		...profileQueries.agents(),
+		meta: { quietErrors: true },
+	}).data;
+	const agentsOf = (key: FigureKey) =>
+		(agents ?? []).filter(
+			(agent) => modelSizeOf(agent.model, data.values.modelSizes).size === key,
+		);
 	const parsed = Object.fromEntries(
 		ROWS.map(({ key }) => [key, Number(texts[key])]),
 	) as Figures;
@@ -115,6 +126,19 @@ export function EnergyFiguresCard({ data }: { data: SettingsView }) {
 										<span className="text-xs text-muted-foreground">
 											{row.examples}
 										</span>
+										{agentsOf(row.key).length > 0 ? (
+											<span className="flex flex-wrap gap-1 pt-1">
+												{agentsOf(row.key).map((agent) => (
+													<Badge
+														key={agent.name}
+														variant="secondary"
+														className="font-mono"
+													>
+														{agent.name}
+													</Badge>
+												))}
+											</span>
+										) : null}
 									</span>
 								</TableCell>
 								<TableCell>
@@ -141,7 +165,7 @@ export function EnergyFiguresCard({ data }: { data: SettingsView }) {
 					<span className="flex-1 text-xs text-muted-foreground">
 						{invalid.length > 0
 							? `Check ${invalid.map((row) => row.label).join(", ")}. A size takes more than 0, a token part 0 to 1.`
-							: "A model that matches no size has no estimate."}
+							: "A model that matches no size has no estimate. Set the size of a model on the page of its harness."}
 					</span>
 					{saved ? (
 						<Button

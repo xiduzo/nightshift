@@ -55,7 +55,12 @@ import { toastFailure } from "@/shared/failure";
 import { LargerTextarea } from "@/shared/larger-window";
 import { EFFORTS, harnessInfo, PERMISSION_MODES } from "../catalog";
 import { KindBadge } from "../connections";
-import { CliCheckBadge, ModelCombobox, ModelSourceHint } from "../harnesses";
+import {
+	CliCheckBadge,
+	ModelCombobox,
+	ModelEnergyLine,
+	ModelSourceHint,
+} from "../harnesses";
 import { offerQueries, profileMutations } from "../queries";
 import { OfferDialog, WithdrawOfferDialog } from "./offer-dialog";
 import { ProfileOffers, ProfileUsedIn } from "./profile-sections";
@@ -330,6 +335,10 @@ export function ProfileDetail({
 							<ModelSourceHint
 								harness={draft.harness}
 								listing={harness?.listing ?? null}
+							/>
+							<ModelEnergyLine
+								model={draft.model || info(draft.harness).defaultModel}
+								harnessLabel={info(draft.harness).label}
 							/>
 						</FieldDescription>
 					</Field>

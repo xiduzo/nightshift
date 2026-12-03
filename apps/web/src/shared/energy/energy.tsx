@@ -35,10 +35,28 @@ export function GridSource() {
 export function gradeOfModel(
 	model: string,
 	figures: { large: number; mid: number; small: number },
-	sizes: Readonly<Record<string, "large" | "mid" | "small">> = {},
+	sizes: Readonly<Record<string, ModelSize>> = {},
 ): { grade: ReturnType<typeof energyGradeOf>; wh: number } | null {
-	const size = sizes[model] ?? sizeOfModel(model);
+	const { size } = modelSizeOf(model, sizes);
 	if (size === null) return null;
 	const wh = figures[size];
 	return { grade: energyGradeOf(wh), wh };
+}
+
+export type ModelSize = "large" | "mid" | "small";
+
+export const MODEL_SIZE_LABELS: Record<ModelSize, string> = {
+	large: "Large",
+	mid: "Mid-size",
+	small: "Small",
+};
+
+export function modelSizeOf(
+	model: string,
+	sizes: Readonly<Record<string, ModelSize>> = {},
+): { size: ModelSize | null; yours: boolean } {
+	const yours = sizes[model];
+	return yours
+		? { size: yours, yours: true }
+		: { size: sizeOfModel(model), yours: false };
 }
