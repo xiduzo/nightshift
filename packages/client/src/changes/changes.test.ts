@@ -64,6 +64,7 @@ const READS = new Set([
 	"runs.placements",
 	"runs.list",
 	"runs.held",
+	"runs.previewHold",
 	"runs.get",
 	"runs.step",
 	"runs.stepTranscript",
