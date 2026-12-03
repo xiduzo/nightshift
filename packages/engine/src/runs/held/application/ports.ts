@@ -19,6 +19,10 @@ export type StartHours = {
 		from: number,
 		until: number,
 	): Promise<{ at: number; share: number; now: boolean } | null>;
+	hours(
+		from: number,
+		until: number,
+	): Promise<{ at: number; share: number; cleaner: boolean }[]>;
 };
 
 /** @filledBy engine/wire */

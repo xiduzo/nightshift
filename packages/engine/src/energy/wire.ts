@@ -4,6 +4,7 @@ import {
 	type HttpGet,
 } from "./adapters/out/energy-charts-grid-forecast";
 import { pickStartHour } from "./application/pick-start-hour";
+import { readCleanerHours } from "./application/read-cleaner-hours";
 import { readHourFact } from "./application/read-hour-fact";
 
 export type EnergyDeps = {
@@ -14,6 +15,7 @@ export type EnergyDeps = {
 export type Energy = {
 	pickStartHour: ReturnType<typeof pickStartHour>;
 	readHourFact: ReturnType<typeof readHourFact>;
+	readCleanerHours: ReturnType<typeof readCleanerHours>;
 };
 
 export function wireEnergy(deps: EnergyDeps): Energy {
@@ -25,5 +27,6 @@ export function wireEnergy(deps: EnergyDeps): Energy {
 	return {
 		pickStartHour: pickStartHour(ports),
 		readHourFact: readHourFact(ports),
+		readCleanerHours: readCleanerHours(ports),
 	};
 }

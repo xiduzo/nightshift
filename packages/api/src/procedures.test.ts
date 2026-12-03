@@ -168,7 +168,7 @@ const HELD_STARTS: Record<string, { need?: Permissions; reply: unknown }> = {
 		reply: { kind: "run", run: { id: "r" } },
 	},
 	listHeld: { reply: [] },
-	previewHold: { reply: null },
+	previewHold: { reply: { pick: null, hours: [] } },
 	startHeldNow: { need: { run: ["start"] }, reply: { runId: "r" } },
 	cancelHeld: { need: { run: ["start"] }, reply: undefined },
 };

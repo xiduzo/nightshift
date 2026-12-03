@@ -277,6 +277,13 @@ export function createEngine(
 		walk,
 		hours: { at: hourAt },
 		pick: pickHour,
+		forecastHours: (from, until) =>
+			energy.readCleanerHours({
+				country: runSettings().gridCountry,
+				timeZone: localZone(),
+				from,
+				until,
+			}),
 	});
 	if (options.scheduler !== false) {
 		ready.then(

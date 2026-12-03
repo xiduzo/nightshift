@@ -7,3 +7,4 @@ export {
 	gradeOfModel,
 	shareOf,
 } from "./energy";
+export { ForecastBars } from "./forecast-bars";

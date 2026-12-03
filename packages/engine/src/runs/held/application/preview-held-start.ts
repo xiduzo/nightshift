@@ -10,10 +10,9 @@ export type PreviewHeldStartPorts = {
 };
 
 export type HeldStartPreview = {
-	at: number;
-	share: number;
-	now: boolean;
-} | null;
+	pick: { at: number; share: number; now: boolean } | null;
+	hours: { at: number; share: number; cleaner: boolean }[];
+};
 
 export const previewHeldStart =
 	(ports: PreviewHeldStartPorts) =>
@@ -24,5 +23,10 @@ export const previewHeldStart =
 		await ports.openSpace(actor, { spaceId: request.spaceId });
 		const at = ports.now();
 		const latest = waitUntil(at, request.waitMinutes, request.stopAt);
-		return latest > at ? ports.hours.pick(at, latest) : null;
+		if (latest <= at) return { pick: null, hours: [] };
+		const [pick, hours] = await Promise.all([
+			ports.hours.pick(at, latest),
+			ports.hours.hours(at, latest),
+		]);
+		return { pick, hours };
 	};

@@ -9,6 +9,7 @@ import {
 	NativeSelectOption,
 } from "@nightshift/ui/components/native-select";
 import { Switch } from "@nightshift/ui/components/switch";
+import type { ReactNode } from "react";
 
 const DEFAULT_WAIT = "360";
 
@@ -37,12 +38,14 @@ export function CleanerWaitField({
 	onChange,
 	from = "its time",
 	hint,
+	forecast,
 }: {
 	id: string;
 	minutes: string;
 	onChange: (minutes: string) => void;
 	from?: "its time" | "its webhook" | "now";
 	hint?: string;
+	forecast?: ReactNode;
 }) {
 	const on = minutes !== "";
 	const label = WAIT_CHOICES.find((choice) => choice.minutes === minutes);
@@ -64,6 +67,7 @@ export function CleanerWaitField({
 							? `Starts in the hour with the most sun and wind forecast, up to ${label?.label ?? `${minutes} minutes`} after ${AFTER[from]}. Without a forecast, it starts ${NO_WAIT[from]}.`
 							: `Starts ${NO_WAIT[from]}.`)}
 				</FieldDescription>
+				{on ? forecast : null}
 			</FieldContent>
 			<NativeSelect
 				value={minutes}

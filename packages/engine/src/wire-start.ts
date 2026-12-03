@@ -51,6 +51,7 @@ export function wireEngineStart(deps: {
 	walk: Pick<ReturnType<typeof wireWalk>, "turns" | "facts" | "holds">;
 	hours: StartDeps["hours"];
 	pick: Parameters<typeof wireHeld>[0]["hours"]["pick"];
+	forecastHours: Parameters<typeof wireHeld>[0]["hours"]["hours"];
 }) {
 	const { db, log, now, hosts } = deps;
 	const relay = hosts ? { relay: hosts } : {};
@@ -85,7 +86,7 @@ export function wireEngineStart(deps: {
 		db,
 		log,
 		openSpace: deps.access.openSpace,
-		hours: { pick: deps.pick },
+		hours: { pick: deps.pick, hours: deps.forecastHours },
 		runs: { start: start.startRun },
 		scheduled: { start: places.startForSchedule },
 		place: { walkerId: () => deps.walk.facts.walkerId() },
