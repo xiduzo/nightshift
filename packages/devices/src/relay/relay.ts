@@ -167,6 +167,21 @@ export function createRelay(deps: {
 
 		inStep,
 
+		async heldStarts(input) {
+			const to = await route(input.spaceId);
+			if (to.at === "here") return [];
+			if (to.at === "unreachable") throw to.because;
+			return to.ask((client) => client.sync.heldStarts(input));
+		},
+
+		async startHeldNow(input) {
+			return onHost(input.spaceId, (client) => client.sync.startHeldNow(input));
+		},
+
+		async cancelHeld(input) {
+			await onHost(input.spaceId, (client) => client.sync.cancelHeld(input));
+		},
+
 		async reachable(spaceId) {
 			return (await route(spaceId)).at === "host";
 		},

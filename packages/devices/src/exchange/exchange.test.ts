@@ -376,6 +376,9 @@ describe("a batch and what follows from it", () => {
 			offer: async () => {},
 			withdrawOffer: async () => {},
 			devices: async () => [],
+			heldStarts: async () => [],
+			startHeldNow: async () => ({ runId: "r" }),
+			cancelHeld: async () => {},
 		};
 	}
 
@@ -699,6 +702,9 @@ describe("a run walked elsewhere", () => {
 			offer: async () => {},
 			withdrawOffer: async () => {},
 			devices: async () => [],
+			heldStarts: async () => [],
+			startHeldNow: async () => ({ runId: "r" }),
+			cancelHeld: async () => {},
 		};
 		const { engineB, run, stepId } = await waitingOnB(relay);
 		await joinSpace(b.db, a.spaceId, "person-a");
@@ -789,6 +795,9 @@ describe("a run walked elsewhere", () => {
 			offer: async () => {},
 			withdrawOffer: async () => {},
 			devices: async () => [],
+			heldStarts: async () => [],
+			startHeldNow: async () => ({ runId: "r" }),
+			cancelHeld: async () => {},
 		};
 		const { engineA, engineB, run } = await waitingOnB(relay);
 		for (const { id } of (

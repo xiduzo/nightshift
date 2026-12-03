@@ -534,6 +534,9 @@ function hostKeeping(clock: () => number) {
 		addWithoutFolder: away,
 		addClone: away,
 		startRun: away,
+		heldStarts: away,
+		startHeldNow: away,
+		cancelHeld: away,
 		reachable: async () => false,
 		leases: {
 			take: (take) => over(() => store.take(take)),

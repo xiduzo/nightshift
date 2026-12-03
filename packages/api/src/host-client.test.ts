@@ -24,6 +24,6 @@ describe("the peer protocol", () => {
 				served++;
 			}
 		}
-		expect(served).toBe(52);
+		expect(served).toBe(55);
 	});
 });

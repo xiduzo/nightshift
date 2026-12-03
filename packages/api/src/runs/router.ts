@@ -222,13 +222,12 @@ export const runs = {
 		.route({ summary: "Starts a run that waits for a cleaner hour now." })
 		.output(output(z.object({ runId: z.string() })))
 		.input(heldRequestSchema)
-		.handler(async ({ context, input }) => {
-			const run = await context.engine.runs.startHeldNow(context.actor, {
+		.handler(({ context, input }) =>
+			context.engine.runs.startHeldNow(context.actor, {
 				spaceId: context.spaceId,
 				holdId: input.holdId,
-			});
-			return { runId: run.id };
-		}),
+			}),
+		),
 	cancelHeld: protectedProcedure
 		.route({ summary: "Removes a start that waits for a cleaner hour." })
 		.output(output(z.void()))

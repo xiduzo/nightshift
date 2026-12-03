@@ -1,4 +1,5 @@
 import {
+	type HeldStartView,
 	type OwnDevice,
 	runCommandSchema,
 	startRunInputSchema,
@@ -47,6 +48,24 @@ const runStartInput = startRunInputSchema.and(
 
 const testStartInput = startTestInputSchema.extend({
 	spaceId: z.string().min(1),
+});
+
+const heldStartSchema = exact<HeldStartView>()(
+	z.object({
+		holdId: z.string(),
+		projectId: z.string(),
+		flowName: z.string().nullable(),
+		startedBy: z.string().nullable(),
+		at: z.number(),
+		startAt: z.number(),
+		latest: z.number(),
+		share: z.number(),
+	}),
+);
+
+const heldInput = z.object({
+	spaceId: z.string().min(1),
+	holdId: z.string().min(1).max(64),
 });
 
 const runCommandInput = runCommandSchema({ runId: z.string().min(1) });
@@ -124,6 +143,26 @@ export const syncProcedures = {
 		})
 		.input(runStartInput)
 		.output(described(z.object({ runId: z.string() }))),
+	heldStarts: sync
+		.route({
+			summary:
+				"Lists the starts that wait for a cleaner hour on this Host, of a Space or of one project.",
+		})
+		.input(
+			z.object({
+				spaceId: z.string().min(1),
+				projectId: z.string().min(1).optional(),
+			}),
+		)
+		.output(described(z.array(heldStartSchema))),
+	startHeldNow: sync
+		.route({ summary: "Starts a run that waits on this Host now." })
+		.input(heldInput)
+		.output(described(z.object({ runId: z.string() }))),
+	cancelHeld: sync
+		.route({ summary: "Removes a start that waits on this Host." })
+		.input(heldInput)
+		.output(described(z.void())),
 	startTest: sync
 		.route({
 			summary:

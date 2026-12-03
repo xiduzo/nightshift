@@ -1,6 +1,7 @@
 import type {
 	CopyStamp,
 	FeedStep,
+	HeldStartView,
 	LeaseAnswer,
 	LeaseTake,
 	OwnDevice,
@@ -134,6 +135,18 @@ export type HostExchange = {
 		caller: Caller,
 		input: StartRunInput & { spaceId: string },
 	): Promise<{ runId: string }>;
+	heldStarts(
+		caller: Caller,
+		input: { spaceId: string; projectId?: string },
+	): Promise<HeldStartView[]>;
+	startHeldNow(
+		caller: Caller,
+		input: { spaceId: string; holdId: string },
+	): Promise<{ runId: string }>;
+	cancelHeld(
+		caller: Caller,
+		input: { spaceId: string; holdId: string },
+	): Promise<void>;
 	startTest(
 		caller: Caller,
 		input: StartRunInput & {

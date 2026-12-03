@@ -14,6 +14,7 @@ import { holdStart } from "./application/hold-start";
 import { listHeldStarts } from "./application/list-held-starts";
 import type {
 	HoldPlace,
+	HostHolds,
 	RunStarts,
 	ScheduledStarts,
 	StartHours,
@@ -30,6 +31,7 @@ export type HeldStartsDeps = {
 	runs: RunStarts;
 	scheduled: ScheduledStarts;
 	place: HoldPlace;
+	host: HostHolds;
 	now(): number;
 };
 
