@@ -112,7 +112,7 @@ A schedule needs a computer that is on. When your laptop sleeps, its schedules d
 
 ### Wait for a cleaner hour
 
-A schedule at set times can wait for an hour with more sun and wind in the grid.
+A schedule can wait for an hour with more sun and wind in the grid, at set times and when a webhook arrives.
 
 1. In the schedule, turn on **Wait for a cleaner hour**.
 2. Choose how long the run may wait after its time, for example 6 hours.
@@ -121,6 +121,7 @@ A schedule at set times can wait for an hour with more sun and wind in the grid.
 - The wait never goes past **Stop by a set time**.
 - While the run waits, the schedule says when it starts and the latest time. **Run now** starts it at once.
 - Without a country or a forecast, the run starts at its time. See [Where a computer is](Computers-and-Hosts.md).
+- A webhook that arrives while its schedule waits is never dropped. Each webhook holds its own start. **Runs** on the project shows it as "Waits for a cleaner hour", with **Start now** and **Remove**.
 
 ## Webhooks
 

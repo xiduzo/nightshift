@@ -135,6 +135,30 @@ describe("a webhook for a schedule", () => {
 		]);
 	});
 
+	test("a schedule that waits holds each webhook for a cleaner hour, and logs no run yet", async () => {
+		const { ports, send } = await project([hook({ cleanerWaitMinutes: 120 })]);
+		ports.runs.holdsUntil(NOW + 60 * 60_000);
+		const payload = body({ pull_request: { number: 7 } });
+		await send(payload, signed(payload));
+		await send(payload, signed(payload));
+		expect(ports.runs.started).toEqual([]);
+		expect(ports.runs.held).toHaveLength(2);
+		expect(ports.runs.held[0]).toMatchObject({
+			input: { projectId: P, flowName: "echo", inputs: { pr: "7" } },
+			trigger: { kind: "webhook", scheduleId: "review", at: NOW },
+			latest: NOW + 120 * 60_000,
+		});
+		expect((await ports.webhooks()).map((w) => w.runId)).toEqual([null, null]);
+	});
+
+	test("a schedule that waits starts at once when no hour is cleaner", async () => {
+		const { ports, send } = await project([hook({ cleanerWaitMinutes: 120 })]);
+		const payload = body({ pull_request: { number: 7 } });
+		await send(payload, signed(payload));
+		expect(ports.runs.held).toEqual([]);
+		expect(ports.runs.started).toHaveLength(1);
+	});
+
 	test("refuses an unknown schedule and a wrong secret with one answer, and logs neither", async () => {
 		const { ports, send, refused } = await project([
 			hook(),

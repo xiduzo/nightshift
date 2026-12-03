@@ -52,3 +52,25 @@ export function webhookProblem(webhook: WebhookForm, startsFlow: boolean) {
 	}
 	return null;
 }
+
+export function webhookSchedule(
+	webhook: WebhookForm,
+): Pick<Schedule, "webhook" | "signal" | "scorePullRequests"> {
+	const rule = webhook.when.trim();
+	const key = webhook.signal.key.trim();
+	return {
+		webhook: {
+			secret: `\${${webhook.secret}}`,
+			...(rule === "" ? {} : { when: rule }),
+		},
+		...(webhook.signal.on
+			? {
+					signal: {
+						name: webhook.signal.name,
+						...(key === "" ? {} : { key }),
+					},
+				}
+			: {}),
+		...(webhook.scorePullRequests ? { scorePullRequests: true } : {}),
+	};
+}

@@ -15,6 +15,8 @@ export type HeldInput = StartRunInput extends infer Input
 		: never
 	: never;
 
+export type HeldTrigger = { kind: "webhook"; scheduleId: string; at: number };
+
 export type HeldStart = {
 	holdId: string;
 	spaceId: string;
@@ -22,6 +24,7 @@ export type HeldStart = {
 	walkerId: string;
 	input: HeldInput;
 	startedBy: string | null;
+	trigger: HeldTrigger | null;
 	at: number;
 	startAt: number;
 	latest: number;

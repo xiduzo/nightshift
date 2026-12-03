@@ -178,6 +178,7 @@ const samples: { [T in EngineEventType]: EnginePayloads[T] } = {
 		walkerId: "device-1",
 		input: { projectId: "p1", flowName: "night" },
 		startedBy: LOCAL,
+		trigger: null,
 		at: 1,
 		startAt: 2,
 		latest: 3,

@@ -12,6 +12,18 @@ import { Switch } from "@nightshift/ui/components/switch";
 
 const DEFAULT_WAIT = "360";
 
+const AFTER = {
+	"its time": "its time",
+	"its webhook": "its webhook arrives",
+	now: "now",
+} as const;
+
+const NO_WAIT = {
+	"its time": "at its time",
+	"its webhook": "when its webhook arrives",
+	now: "now",
+} as const;
+
 const WAIT_CHOICES: readonly { minutes: string; label: string }[] = [
 	{ minutes: "60", label: "1 hour" },
 	{ minutes: "180", label: "3 hours" },
@@ -29,7 +41,7 @@ export function CleanerWaitField({
 	id: string;
 	minutes: string;
 	onChange: (minutes: string) => void;
-	from?: "its time" | "now";
+	from?: "its time" | "its webhook" | "now";
 	hint?: string;
 }) {
 	const on = minutes !== "";
@@ -49,10 +61,8 @@ export function CleanerWaitField({
 				<FieldDescription aria-live="polite">
 					{hint ??
 						(on
-							? `Starts in the hour with the most sun and wind forecast, up to ${label?.label ?? `${minutes} minutes`} from ${from}. Without a forecast, it starts ${from === "now" ? "now" : "at its time"}.`
-							: from === "now"
-								? "Starts now."
-								: "Starts at its time.")}
+							? `Starts in the hour with the most sun and wind forecast, up to ${label?.label ?? `${minutes} minutes`} after ${AFTER[from]}. Without a forecast, it starts ${NO_WAIT[from]}.`
+							: `Starts ${NO_WAIT[from]}.`)}
 				</FieldDescription>
 			</FieldContent>
 			<NativeSelect

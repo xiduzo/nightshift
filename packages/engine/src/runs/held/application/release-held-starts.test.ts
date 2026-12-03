@@ -40,4 +40,21 @@ describe("the ticker of held starts", () => {
 			},
 		]);
 	});
+
+	test("a held webhook start starts with its trigger", async () => {
+		const ground = await heldGround();
+		const trigger = { kind: "webhook", scheduleId: "review", at: T0 } as const;
+		await ground.ports.log.held(
+			ground.aHold("h1", { trigger, startedBy: null }),
+		);
+		ground.at(T0 + HOUR);
+		await releaseHeldStarts(ground.ports)(running);
+		expect(ground.ports.runs.started).toEqual([]);
+		expect(ground.ports.scheduled.started).toEqual([
+			{ input: { projectId: "p1", flowName: "night" }, trigger },
+		]);
+		expect((await ground.ends()).map((e) => e.payload)).toMatchObject([
+			{ holdId: "h1", runId: "scheduled-run-1" },
+		]);
+	});
 });

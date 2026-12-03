@@ -55,6 +55,8 @@ export function inMemoryClock(at: number): InMemoryClock {
 
 export type InMemoryScheduledRuns = ScheduledRuns & {
 	started: { input: StartRunInput; trigger: RunTrigger; run: RunSummary }[];
+	held: { input: StartRunInput; trigger: RunTrigger; latest: number }[];
+	holdsUntil(at: number | null): void;
 	signals: {
 		projectId: string;
 		signal: { name: string; key: string | null; data: JsonValue };
@@ -73,8 +75,13 @@ export function inMemoryScheduledRuns(): InMemoryScheduledRuns {
 	let signalFailure: { error: unknown } | null = null;
 	let woken = 0;
 	let hidden = false;
+	let cleanerAt: number | null = null;
 	const runs: InMemoryScheduledRuns = {
 		started: [],
+		held: [],
+		holdsUntil: (at) => {
+			cleanerAt = at;
+		},
 		signals: [],
 		shown: [],
 		setStatus: (runId, status) => {
@@ -113,6 +120,13 @@ export function inMemoryScheduledRuns(): InMemoryScheduledRuns {
 			statuses.set(id, "running");
 			runs.started.push({ input, trigger, run });
 			return run;
+		},
+		async hold(input, trigger, latest) {
+			if (cleanerAt === null || cleanerAt > latest) {
+				return { runId: (await runs.start(input, trigger)).id };
+			}
+			runs.held.push({ input, trigger, latest });
+			return { holdId: `hold-${runs.held.length}` };
 		},
 		async status(runId) {
 			return statuses.get(runId) ?? null;
