@@ -38,7 +38,7 @@ import {
 	SearchTable,
 } from "./builtin";
 import { MonitoringCard, PhoneCard } from "./computer";
-import { CleanerHoursCard } from "./energy";
+import { CleanerHoursCard, EnergyFiguresCard } from "./energy";
 import { settingsQueries } from "./queries";
 import { CleanupCard, RunPolicyCard, RunsCard } from "./runs";
 import {
@@ -207,7 +207,10 @@ export function SettingsPage({
 					<>
 						<PageHeading title={current.label} description={current.line} />
 						{withSettings((view) => (
-							<CleanerHoursCard data={view} />
+							<>
+								<CleanerHoursCard data={view} />
+								<EnergyFiguresCard data={view} />
+							</>
 						))}
 					</>
 				) : current.key === "computer" ? (
