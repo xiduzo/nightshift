@@ -15,6 +15,8 @@ import {
 	type ScheduleLine,
 	tonightHint,
 	tonightLines,
+	waitingHint,
+	waitingLines,
 } from "./agenda";
 
 const MINUTE = 60_000;
@@ -217,5 +219,30 @@ describe("tonightHint", () => {
 		);
 		expect(tonightHint([line("open", "no")], "swipe")).toBeUndefined();
 		expect(tonightHint([line(null, "offline")], "hold")).toBeUndefined();
+	});
+});
+
+describe("starts that wait for a cleaner hour", () => {
+	test("soonest first, with the latest time in the caption", () => {
+		const lines = waitingLines([
+			{ holdId: "b", flowName: null, startAt: 3 * HOUR, latest: 5 * HOUR },
+			{ holdId: "a", flowName: "nightly", startAt: HOUR, latest: 2 * HOUR },
+		]);
+		expect(lines.map((line) => [line.key, line.title, line.at])).toEqual([
+			["a", "nightly", HOUR],
+			["b", "Quick run", 3 * HOUR],
+		]);
+		expect(lines[0]?.caption).toBe(
+			`Waits for a cleaner hour · at the latest ${formatTime(2 * HOUR)}`,
+		);
+	});
+
+	test("the hint names the gesture of the platform", () => {
+		expect(waitingHint("swipe")).toBe(
+			"Swipe right to start it now. Swipe left to remove it.",
+		);
+		expect(waitingHint("hold")).toBe(
+			"Hold a start to start it now or remove it.",
+		);
 	});
 });

@@ -16,10 +16,13 @@ import {
 	nowLines,
 	tonightHint,
 	tonightLines,
+	waitingHint,
+	waitingLines,
 } from "./agenda";
 import { problemRows } from "./agenda-line";
 import { RunLine } from "./run-line";
 import { ScheduleLine } from "./schedule-line";
+import { WaitingLine } from "./waiting-line";
 
 const ON_ITS_WAY = groupStatuses("running");
 
@@ -37,14 +40,24 @@ export function RunsScreen() {
 		}),
 		subscribed,
 	});
+	const held = useQuery({
+		...host.orpc.runs.held.queryOptions({ input: {} }),
+		subscribed,
+		meta: { quietErrors: true },
+	});
 	const tonight = useTonight(now);
-	const refresh = useScreenRefresh([running.refetch, tonight.refetch]);
+	const refresh = useScreenRefresh([
+		running.refetch,
+		held.refetch,
+		tonight.refetch,
+	]);
 	const spaceMenu = useSpaceMenu();
 
 	const runs = useMemo(
 		() => nowLines(running.data ?? [], now),
 		[running.data, now],
 	);
+	const waiting = useMemo(() => waitingLines(held.data ?? []), [held.data]);
 	const schedules = useMemo(
 		() => tonightLines(tonight.entries, now),
 		[tonight.entries, now],
@@ -72,6 +85,14 @@ export function RunsScreen() {
 						<NativeTextRow text="Nothing runs right now" secondary />
 					)}
 				</NativeSection>
+
+				{waiting.length > 0 ? (
+					<NativeSection title="Waiting" footer={waitingHint(GESTURE)}>
+						{waiting.map((line) => (
+							<WaitingLine key={line.key} line={line} />
+						))}
+					</NativeSection>
+				) : null}
 
 				<NativeSection title="Tonight" footer={tonightHint(schedules, GESTURE)}>
 					{schedules.length > 0 ? (

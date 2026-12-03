@@ -157,3 +157,38 @@ export function tonightHint(
 	if (run) return "Hold a schedule to run it now.";
 	return undefined;
 }
+
+export type WaitingStart = {
+	holdId: string;
+	flowName: string | null;
+	startAt: number;
+	latest: number;
+};
+
+export type WaitingLine = {
+	kind: "waiting";
+	key: string;
+	holdId: string;
+	at: number;
+	title: string;
+	caption: string;
+};
+
+export function waitingLines(starts: readonly WaitingStart[]): WaitingLine[] {
+	return [...starts]
+		.sort((a, b) => a.startAt - b.startAt)
+		.map((start) => ({
+			kind: "waiting",
+			key: start.holdId,
+			holdId: start.holdId,
+			at: start.startAt,
+			title: start.flowName ?? "Quick run",
+			caption: `Waits for a cleaner hour · at the latest ${formatTime(start.latest)}`,
+		}));
+}
+
+export function waitingHint(gesture: Gesture): string {
+	return gesture === "swipe"
+		? "Swipe right to start it now. Swipe left to remove it."
+		: "Hold a start to start it now or remove it.";
+}
