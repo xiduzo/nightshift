@@ -15,7 +15,7 @@ export const readRunEnergy =
 	): Promise<ReturnType<typeof runEnergyPlace>> => {
 		const { spaceId, runId } = request;
 		const run = await ports.runs.get(actor, { spaceId, runId });
-		const energy = ports.energy.of(run.metrics.models);
+		const energy = ports.energy.of(run.metrics);
 		if (!run.flowName) return runEnergyPlace({ ...run, energy }, []);
 		const all = await ports.runs.list(actor, {
 			spaceId,
@@ -25,7 +25,7 @@ export const readRunEnergy =
 			run.flowName,
 			all.map((other) => ({
 				...other,
-				energy: ports.energy.of(other.metrics.models),
+				energy: ports.energy.of(other.metrics),
 			})),
 		).filter((other) => other.status === "finished");
 		return runEnergyPlace({ ...run, energy }, finished);

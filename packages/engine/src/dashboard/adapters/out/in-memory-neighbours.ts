@@ -69,7 +69,7 @@ export function inMemoryDashboardPorts() {
 	};
 
 	const energy: EnergyEstimates = {
-		of: (models) =>
+		of: ({ models }) =>
 			models
 				? {
 						wh: Object.values(models).reduce(

@@ -80,6 +80,13 @@ export function EnergyFiguresCard({ data }: { data: SettingsView }) {
 	const saved = data.fields.energyFigures?.source === "saved";
 	const figures = data.values.energyFigures;
 	const [texts, setTexts] = useState(() => textsOf(figures));
+	const [watts, setWatts] = useState(() => String(data.values.cpuWatts));
+	const wattsValue = Number(watts);
+	const wattsInvalid =
+		watts.trim() === "" ||
+		!Number.isFinite(wattsValue) ||
+		wattsValue <= 0 ||
+		wattsValue > 500;
 	const save = useSaveSettings();
 	const agents = useQuery({
 		...profileQueries.agents(),
@@ -105,7 +112,7 @@ export function EnergyFiguresCard({ data }: { data: SettingsView }) {
 
 	return (
 		<PageSection
-			title="Energy of models in the cloud"
+			title="Figures of an energy estimate"
 			description="Night Shift estimates the energy of a step from its tokens and the size of its model. Change a figure when you know a better one. The history changes with it."
 		>
 			<div className="flex flex-col gap-3">
@@ -160,6 +167,44 @@ export function EnergyFiguresCard({ data }: { data: SettingsView }) {
 						))}
 					</TableBody>
 				</Table>
+				<div className="flex flex-wrap items-center gap-2 border-t pt-3">
+					<span className="flex min-w-0 flex-1 flex-col gap-0.5">
+						<span className="text-sm font-medium">A busy CPU core</span>
+						<span className="text-xs text-muted-foreground">
+							Watts. Night Shift uses it for the work of this computer when the
+							computer does not count energy itself, as on Linux. A Mac counts
+							it.
+						</span>
+					</span>
+					<Input
+						inputMode="decimal"
+						value={watts}
+						aria-label="Watts of a busy CPU core"
+						aria-invalid={wattsInvalid || undefined}
+						className="w-24 font-mono tabular-nums"
+						onChange={(event) => setWatts(event.target.value)}
+					/>
+					<Button
+						variant="outline"
+						size="sm"
+						disabled={
+							wattsInvalid ||
+							wattsValue === data.values.cpuWatts ||
+							save.isPending
+						}
+						onClick={() =>
+							save.mutate(
+								{ cpuWatts: wattsValue },
+								{
+									onSuccess: () => toast.success("Saved"),
+									onError: toastFailure("Not saved"),
+								},
+							)
+						}
+					>
+						Save
+					</Button>
+				</div>
 				<div className="flex flex-wrap items-center gap-2">
 					{saved ? <Badge variant="outline">Your figures</Badge> : null}
 					<span className="flex-1 text-xs text-muted-foreground">

@@ -137,6 +137,7 @@ export type DerivedStep = {
 	gateWaits: readonly GateWait[];
 	items: readonly DerivedItem[];
 	knowledge: readonly KnowledgeUseFact[];
+	computer: { wh: number; kind: "measured" | "cpu" } | null;
 	call: EnginePayloads["FlowCalled"] | null;
 	clock: { timeoutMs: number | null; idleMs: number | null; since: number };
 };

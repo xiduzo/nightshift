@@ -45,5 +45,7 @@ export type AnswerCosts = {
 
 /** @filledBy engine/wire */
 export type EnergyEstimates = {
-	of(models: RunSummary["metrics"]["models"]): { wh: number } | null;
+	of(
+		metrics: Pick<RunSummary["metrics"], "models" | "computer">,
+	): { wh: number } | null;
 };

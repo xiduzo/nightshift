@@ -32,7 +32,7 @@ export const readProjectDashboard =
 		return summarizeDashboard(
 			runs.map((run) => ({
 				...run,
-				energy: ports.energy.of(run.metrics.models),
+				energy: ports.energy.of(run.metrics),
 			})),
 			{
 				now,

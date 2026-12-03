@@ -30,7 +30,7 @@ export const readSpaceSpend =
 		return summarizeSpend(
 			runs.map((run) => ({
 				...run,
-				energy: ports.energy.of(run.metrics.models),
+				energy: ports.energy.of(run.metrics),
 			})),
 			{ now, timeZone, help },
 		);

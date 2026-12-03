@@ -34,6 +34,7 @@ export const PERSON_FIELDS = {
 	StepStarted: [],
 	StepReopened: [],
 	StepEnded: [],
+	StepEnergyMeasured: [],
 	VariablesSet: [],
 	GateOpened: [],
 	AnswerQueued: [],

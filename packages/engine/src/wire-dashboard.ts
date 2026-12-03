@@ -30,9 +30,12 @@ export function wireEngineDashboard(deps: {
 				view(spaceId, actor).listAnswerCosts(since),
 		},
 		energy: {
-			of: (models) => {
+			of: ({ models, computer }) => {
 				const { energyFigures, modelSizes } = deps.settings();
-				return runEnergy(models, energyFigures, modelSizes);
+				const estimate = runEnergy(models, energyFigures, modelSizes);
+				if (!computer) return estimate;
+				if (models && !estimate) return null;
+				return { wh: (estimate?.wh ?? 0) + computer.wh };
 			},
 		},
 	});

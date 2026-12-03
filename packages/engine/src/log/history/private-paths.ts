@@ -40,6 +40,7 @@ export const PATH_FIELDS = {
 	StepStarted: ["transcriptPath", "logPath"],
 	StepReopened: [],
 	StepEnded: [],
+	StepEnergyMeasured: [],
 	VariablesSet: [],
 	GateOpened: [],
 	AnswerQueued: [],
