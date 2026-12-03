@@ -89,6 +89,21 @@ export const flowHealthRowSchema = z.object({
 	cost: spreadSchema.nullable(),
 	tokenUse: spreadSchema.nullable(),
 	energy: spreadSchema.nullable(),
+	energyLast: z
+		.object({
+			wh: z.number(),
+			position: z
+				.discriminatedUnion("kind", [
+					z.object({ kind: z.literal("typical") }),
+					z.object({
+						kind: z.enum(["above", "below"]),
+						percent: z.number(),
+						marked: z.boolean(),
+					}),
+				])
+				.nullable(),
+		})
+		.nullable(),
 	cleaner: z.object({ in: z.number(), of: z.number() }).nullable(),
 	unfinished: z.object({
 		count: z.number(),

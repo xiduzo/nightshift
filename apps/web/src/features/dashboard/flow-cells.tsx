@@ -18,6 +18,7 @@ import {
 } from "@/shared/format";
 import { SpreadStrip } from "@/shared/spread-strip";
 import { LocalTime } from "@/shared/time";
+import { CleanerTicks } from "./energy-cells";
 
 const LINE = "grid w-full grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-3";
 
@@ -36,13 +37,16 @@ export function LastRuns({ row, now }: { row: FlowHealthRow; now: number }) {
 	}
 	return (
 		<div className="flex flex-col gap-1">
-			<RunBars
-				runs={[...row.lastRuns].reverse().map((run) => ({
-					runId: run.runId,
-					status: run.status,
-					hint: hoverTime(run.startedAt),
-				}))}
-			/>
+			<div className="flex flex-col gap-0.5">
+				<RunBars
+					runs={[...row.lastRuns].reverse().map((run) => ({
+						runId: run.runId,
+						status: run.status,
+						hint: hoverTime(run.startedAt),
+					}))}
+				/>
+				<CleanerTicks runs={row.lastRuns} />
+			</div>
 			<LocalTime
 				at={row.last.startedAt}
 				className="text-xs text-muted-foreground"
