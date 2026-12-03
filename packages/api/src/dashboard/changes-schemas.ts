@@ -29,6 +29,8 @@ const changeMeasureSchema = z.object({
 	waitMs: z.number(),
 	workMs: z.number().nullable(),
 	costUsd: z.number().nullable(),
+	cleaner: z.number().nullable(),
+	energyWh: z.number().nullable(),
 	merged: z.number(),
 	closed: z.number(),
 	useful: z.number(),
@@ -47,6 +49,8 @@ const changeComparisonSchema = z.object({
 		waitMs: changeTrendSchema,
 		workMs: changeTrendSchema,
 		costUsd: changeTrendSchema,
+		cleaner: changeTrendSchema,
+		energyWh: changeTrendSchema,
 	}),
 });
 

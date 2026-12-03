@@ -91,7 +91,7 @@ function save(
 }
 
 const summarize = (
-	runs: RunSummary[],
+	runs: (RunSummary & { energy?: { wh: number } | null })[],
 	revisions: FlowRevisionItem[] = [],
 	range: 7 | 30 | 90 = 7,
 ) =>
@@ -210,6 +210,29 @@ describe("the days against the days before", () => {
 		expect(changes.days.after.unplanned).toBe(0.5);
 		expect(changes.days.after.waitMs).toBe(30 * 60_000);
 		expect(changes.days.after.workMs).toBe(10 * 60_000);
+	});
+});
+
+describe("cleaner hours and energy, before and after", () => {
+	test("the share of runs in a cleaner hour and the usual energy of a run", () => {
+		const hour = (cleaner: boolean) => ({ country: "nl", share: 40, cleaner });
+		const changes = summarize([
+			{ ...at(10 * 24, { hour: hour(false) }), energy: { wh: 9 } },
+			{ ...at(9 * 24, { hour: hour(false) }), energy: { wh: 11 } },
+			{ ...at(2 * 24, { hour: hour(true) }), energy: { wh: 5 } },
+			{ ...at(1 * 24, { hour: hour(true) }), energy: { wh: 7 } },
+			{ ...at(1 * 24), energy: null },
+		]);
+		expect(changes.days.before).toMatchObject({ cleaner: 0, energyWh: 11 });
+		expect(changes.days.after).toMatchObject({ cleaner: 1, energyWh: 7 });
+		expect(changes.days.trends).toMatchObject({
+			cleaner: "better",
+			energyWh: "better",
+		});
+	});
+
+	test("runs without a known hour leave the share not known", () => {
+		expect(summarize([at(24)]).days.after.cleaner).toBeNull();
 	});
 });
 

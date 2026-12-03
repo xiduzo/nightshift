@@ -18,6 +18,8 @@ export type ChangeMeasure = {
 	waitMs: number;
 	workMs: number | null;
 	costUsd: number | null;
+	cleaner: number | null;
+	energyWh: number | null;
 	merged: number;
 	closed: number;
 	useful: number;
@@ -35,7 +37,13 @@ export type ChangeComparison = {
 	after: ChangeMeasure;
 	verdict: ChangeVerdict;
 	trends: Record<
-		"finished" | "unplanned" | "waitMs" | "workMs" | "costUsd",
+		| "finished"
+		| "unplanned"
+		| "waitMs"
+		| "workMs"
+		| "costUsd"
+		| "cleaner"
+		| "energyWh",
 		ChangeTrend
 	>;
 };

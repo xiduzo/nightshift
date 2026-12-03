@@ -6,11 +6,12 @@ import {
 	noteEffects,
 	runsByFlow,
 } from "../measures";
-import type { DashboardFlows, DashboardRuns } from "./ports";
+import type { DashboardFlows, DashboardRuns, EnergyEstimates } from "./ports";
 
 export type ReadNoteEffectsPorts = {
 	runs: Pick<DashboardRuns, "list">;
 	flows: Pick<DashboardFlows, "revisions">;
+	energy: EnergyEstimates;
 };
 
 export const readNoteEffects =
@@ -26,7 +27,10 @@ export const readNoteEffects =
 		const { spaceId, projectId } = request;
 		if (request.moments.length === 0) return {};
 		const runsOf = runsByFlow(
-			await ports.runs.list(actor, { spaceId, projectId }),
+			(await ports.runs.list(actor, { spaceId, projectId })).map((run) => ({
+				...run,
+				energy: ports.energy.of(run.metrics.models),
+			})),
 		);
 		const moments = momentsToCompare(request.moments, runsOf);
 		const flows = [...new Set(moments.map((moment) => moment.flow))];

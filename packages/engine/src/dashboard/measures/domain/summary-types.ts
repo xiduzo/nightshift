@@ -5,6 +5,7 @@ import type {
 } from "./flow-health-types";
 import type { DayRange, TopRows } from "./measure-types";
 import type { RunIn } from "./runs";
+import type { CleanerCount } from "./spend-types";
 
 export type FlowReport = LatestReport & {
 	key: string;
@@ -16,6 +17,7 @@ export type DayRangeSummary = {
 	range: DayRange;
 	reports: TopRows<FlowReport>;
 	flows: TopRows<FlowHealthRow> | null;
+	cleaner: { now: CleanerCount | null; before: CleanerCount | null };
 };
 
 export type NightOutput<Run extends RunIn = RunIn> = {

@@ -94,11 +94,21 @@ export function measureRuns(runs: readonly RunIn[]): ChangeMeasure {
 				.filter((run) => run.costCalls > 0 && run.costMissing === 0)
 				.map((run) => run.costUsd),
 		),
+		cleaner: cleanerShare(runs),
+		energyWh: median(
+			finished.flatMap((run) => (run.energy == null ? [] : [run.energy.wh])),
+		),
 		merged,
 		closed,
 		useful,
 		rated,
 	};
+}
+
+function cleanerShare(runs: readonly RunIn[]): number | null {
+	const placed = runs.filter((run) => run.hour !== undefined);
+	if (placed.length === 0) return null;
+	return placed.filter((run) => run.hour?.cleaner).length / placed.length;
 }
 
 export function trendOf(
@@ -130,6 +140,8 @@ export function compareRuns(
 		waitMs: trendOf(a.waitMs, b.waitMs, true),
 		workMs: trendOf(a.workMs, b.workMs, true),
 		costUsd: trendOf(a.costUsd, b.costUsd, true),
+		cleaner: trendOf(a.cleaner, b.cleaner, false),
+		energyWh: trendOf(a.energyWh, b.energyWh, true),
 	};
 	return { before: b, after: a, verdict: verdictOf(a, b, trends), trends };
 }
