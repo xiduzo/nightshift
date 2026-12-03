@@ -312,3 +312,5 @@ A Flow speaks only in Nodes, Edges, Steps, and Gates. The language of a method o
 | ScheduleFired | A Schedule came due and started its Run, or failed to start it. |
 | ScheduleSkipped | A Schedule came due but did not start: too late, its previous Run still runs, or its last start still waits for a cleaner hour. |
 | ScheduleHeld | A Schedule came due with `cleanerWaitMinutes` and holds its start for a later, cleaner hour: when it starts and the latest time. A later start of the Schedule ends the hold (PD 58). |
+| StartHeld | A start of a run that waits for a cleaner hour on the computer that holds it: the start request, when it starts and the latest time. It is no run yet (PD 58). |
+| HeldStartEnded | A held start ended: it started a run at its hour or by "Start now", or the person removed it. A refused start names why. |

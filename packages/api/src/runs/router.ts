@@ -1,8 +1,8 @@
-import { startRunRequestSchema } from "@nightshift/engine";
+import { type HeldStartView, startRunRequestSchema } from "@nightshift/engine";
 import { labelSchema } from "@nightshift/flows";
 import { z } from "zod";
 
-import { output, stream } from "../output";
+import { exact, output, stream } from "../output";
 import { openedStream, protectedProcedure } from "../procedures";
 import { runDetailSchema } from "./detail-schemas";
 import { artifactSchema, runFilesSchema } from "./file-schemas";
@@ -16,6 +16,21 @@ import {
 } from "./transcript-schemas";
 
 const RUNS_PAGE_MAX = 200;
+
+const heldStartSchema = exact<HeldStartView>()(
+	z.object({
+		holdId: z.string(),
+		projectId: z.string(),
+		flowName: z.string().nullable(),
+		startedBy: z.string().nullable(),
+		at: z.number(),
+		startAt: z.number(),
+		latest: z.number(),
+		share: z.number(),
+	}),
+);
+
+const heldRequestSchema = z.object({ holdId: z.string().min(1).max(64) });
 
 const STEP_TRANSCRIPT_MS = 8_000;
 
@@ -135,6 +150,69 @@ export const runs = {
 			context.space.startRun({
 				...input,
 				startedBy: context.session.user.id,
+			}),
+		),
+	hold: protectedProcedure
+		.route({
+			summary:
+				"Starts a run in the cleanest hour of a wait, from the grid forecast of this computer. It starts at once when this hour is the cleanest or no forecast is known.",
+		})
+		.output(
+			output(
+				z.discriminatedUnion("kind", [
+					z.object({ kind: z.literal("run"), runId: z.string() }),
+					z.object({ kind: z.literal("held"), held: heldStartSchema }),
+				]),
+			),
+		)
+		.input(
+			z.object({
+				start: startRunRequestSchema,
+				waitMinutes: z.number().int(),
+			}),
+		)
+		.handler(async ({ context, input }) => {
+			const result = await context.engine.runs.hold(context.actor, {
+				spaceId: context.spaceId,
+				input: input.start,
+				waitMinutes: input.waitMinutes,
+			});
+			return result.kind === "run"
+				? { kind: "run" as const, runId: result.run.id }
+				: result;
+		}),
+	held: protectedProcedure
+		.route({
+			summary:
+				"Lists the starts that wait for a cleaner hour on this computer, of the Space or of one project.",
+		})
+		.output(output(z.array(heldStartSchema)))
+		.input(z.object({ projectId: z.string().optional() }).default({}))
+		.handler(({ context, input }) =>
+			context.engine.runs.listHeld(context.actor, {
+				spaceId: context.spaceId,
+				...input,
+			}),
+		),
+	startHeldNow: protectedProcedure
+		.route({ summary: "Starts a run that waits for a cleaner hour now." })
+		.output(output(z.object({ runId: z.string() })))
+		.input(heldRequestSchema)
+		.handler(async ({ context, input }) => {
+			const run = await context.engine.runs.startHeldNow(context.actor, {
+				spaceId: context.spaceId,
+				holdId: input.holdId,
+			});
+			return { runId: run.id };
+		}),
+	cancelHeld: protectedProcedure
+		.route({ summary: "Removes a start that waits for a cleaner hour." })
+		.output(output(z.void()))
+		.input(heldRequestSchema)
+		.handler(({ context, input }) =>
+			context.engine.runs.cancelHeld(context.actor, {
+				spaceId: context.spaceId,
+				holdId: input.holdId,
 			}),
 		),
 	useful: runProcedure(z.object({ runId: z.string(), useful: z.boolean() }))

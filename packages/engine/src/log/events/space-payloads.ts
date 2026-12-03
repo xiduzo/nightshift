@@ -3,7 +3,11 @@ import type {
 	KnowledgeUseHit,
 } from "@nightshift/agents/knowledge";
 import type { LearningScope } from "@nightshift/flows";
-import type { NoteChangeKind, NoteChangeReason } from "../../contract";
+import type {
+	NoteChangeKind,
+	NoteChangeReason,
+	StartRunInput,
+} from "../../contract";
 
 export type SpacePayloads = {
 	ProjectAdded: {
@@ -122,6 +126,24 @@ export type SpacePayloads = {
 		startAt: number;
 		latest: number;
 		share: number;
+	};
+	StartHeld: {
+		holdId: string;
+		projectId: string;
+		walkerId: string;
+		input: StartRunInput;
+		startedBy: string | null;
+		at: number;
+		startAt: number;
+		latest: number;
+		share: number;
+	};
+	HeldStartEnded: {
+		holdId: string;
+		projectId: string;
+		how: "time" | "person" | "cancelled";
+		runId: string | null;
+		error: string | null;
 	};
 	WebhookReceived: {
 		projectId: string;

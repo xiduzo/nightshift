@@ -1,0 +1,40 @@
+import type { Permissions } from "@nightshift/auth";
+import { Refusal, wordsFor } from "@nightshift/refusal";
+import type { Access } from "../../../access";
+import { type Actor, NIGHT_SHIFT } from "../../../contract";
+import type { RunSummary } from "../../../read";
+import { endOf, HELD_START_GONE, withStarter } from "../domain/held-start";
+import type { HeldStartLog, RunStarts } from "./ports";
+
+const STARTS_RUNS: Permissions = { run: ["start"] };
+
+export type StartHeldNowPorts = {
+	openSpace: Access["openSpace"];
+	log: Pick<HeldStartLog, "open" | "ended">;
+	runs: RunStarts;
+};
+
+export const startHeldNow =
+	(ports: StartHeldNowPorts) =>
+	async (
+		actor: Actor,
+		request: { spaceId: string; holdId: string },
+	): Promise<RunSummary> => {
+		const { spaceId, holdId } = request;
+		await ports.openSpace(actor, { spaceId, need: STARTS_RUNS });
+		const held = (await ports.log.open()).find(
+			(open) => open.holdId === holdId && open.spaceId === spaceId,
+		);
+		if (!held) throw new Refusal("not-found", HELD_START_GONE);
+		try {
+			const run = await ports.runs.start(NIGHT_SHIFT, {
+				...withStarter(held),
+				spaceId,
+			});
+			await ports.log.ended(endOf(held, "person", { runId: run.id }));
+			return run;
+		} catch (cause) {
+			await ports.log.ended(endOf(held, "person", { error: wordsFor(cause) }));
+			throw cause;
+		}
+	};
