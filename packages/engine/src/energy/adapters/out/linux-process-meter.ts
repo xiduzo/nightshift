@@ -1,8 +1,20 @@
 import { readdir, readFile } from "node:fs/promises";
+import { STEP_MARK_ENV } from "../../../device";
 import type { ProcessMeter } from "../../application/ports";
 import { type ProcessSample, treeOf } from "../../domain/process-meter";
 
 const TICK_MS = 10;
+const MARK = `${STEP_MARK_ENV}=`;
+
+async function markOf(proc: string, pid: number): Promise<string | null> {
+	try {
+		const environ = await readFile(`${proc}/${pid}/environ`, "utf8");
+		const found = environ.split("\0").find((part) => part.startsWith(MARK));
+		return found ? found.slice(MARK.length) : null;
+	} catch {
+		return null;
+	}
+}
 
 function sampleOf(pid: number, stat: string): ProcessSample | null {
 	const close = stat.lastIndexOf(")");
@@ -20,10 +32,14 @@ function sampleOf(pid: number, stat: string): ProcessSample | null {
 		cpuMs: (utime + stime) * TICK_MS,
 		endedCpuMs: (cutime + cstime) * TICK_MS,
 		energyNj: null,
+		step: null,
 	};
 }
 
-export function linuxProcessMeter(proc = "/proc"): ProcessMeter {
+export function linuxProcessMeter(
+	markedStep: (pid: number) => string | null,
+	proc = "/proc",
+): ProcessMeter {
 	return {
 		async read(root) {
 			const pids = (await readdir(proc)).filter((name) => /^\d+$/.test(name));
@@ -39,9 +55,15 @@ export function linuxProcessMeter(proc = "/proc"): ProcessMeter {
 					}
 				}),
 			);
-			return treeOf(
+			const tree = treeOf(
 				samples.filter((sample) => sample !== null),
 				root,
+			);
+			return Promise.all(
+				tree.map(async (sample) => ({
+					...sample,
+					step: (await markOf(proc, sample.pid)) ?? markedStep(sample.pid),
+				})),
 			);
 		},
 	};

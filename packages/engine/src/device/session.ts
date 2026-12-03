@@ -8,6 +8,7 @@ import { foldContributions } from "@nightshift/agents/types";
 import type { ArtifactStore } from "../artifacts";
 import type { DeviceConnections, LocalDeviceDeps } from "./local-deps";
 import { PAGE_READER_NAMES } from "./scrubbed";
+import { stepMark } from "./step-mark";
 import { stepSecrets } from "./step-secrets";
 import type {
 	OfferedSessionInput,
@@ -112,6 +113,7 @@ export function localSession(
 					? await deps.artifacts.answerFolder(artifacts.runId, files)
 					: null;
 			const contributions: SessionContribution[] = [
+				...(artifacts ? [{ env: stepMark(artifacts) }] : []),
 				...(added ? [{ env: added.env }] : []),
 				...(known ? [known.contribution] : []),
 				...(answers

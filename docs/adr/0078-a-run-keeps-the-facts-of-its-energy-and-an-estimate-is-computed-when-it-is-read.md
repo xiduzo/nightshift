@@ -1,6 +1,6 @@
 # 78. A run keeps the facts of its energy, and an estimate is computed when it is read
 
-Status: accepted. Decided 2026-12-03 by the owner (PD 55, PD 56).
+Status: accepted. Decided 2026-12-03 by the owner (PD 55, PD 56). ADR 79 changes item 4.
 
 ## Context
 

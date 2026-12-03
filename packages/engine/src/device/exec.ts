@@ -4,6 +4,7 @@ import { spawnCommand } from "./command";
 import { ARTIFACTS_ENV, type KeptFiles, openKeptFiles } from "./kept-files";
 import type { DeviceConnections, LocalDeviceDeps } from "./local-deps";
 import { PAGE_READER_NAMES } from "./scrubbed";
+import { markProcess, stepMark } from "./step-mark";
 import { stepSecrets } from "./step-secrets";
 import type { ToolLaunchers } from "./tool-launchers";
 import type { ExecEvent, ExecInput } from "./types";
@@ -47,6 +48,7 @@ export function localExec(
 				: null;
 		let tools: Awaited<ReturnType<ToolLaunchers["forCommand"]>> | null = null;
 		let kept: KeptFiles | null = null;
+		let unmark = () => {};
 		try {
 			tools = (await deps.toolLaunchers?.forCommand(secrets.use)) ?? null;
 			kept =
@@ -62,6 +64,7 @@ export function localExec(
 				...tools?.env,
 				...found.env,
 				...(kept ? { [ARTIFACTS_ENV]: kept.path } : {}),
+				...stepMark(artifacts),
 			};
 			if (tools?.toolsPath) {
 				env.PATH = [tools.toolsPath, command.env?.PATH ?? process.env.PATH]
@@ -69,8 +72,12 @@ export function localExec(
 					.join(delimiter);
 			}
 			secrets.add(tools?.values);
-			const events = spawnCommand({ ...command, env }, scrub);
+			const events = spawnCommand({ ...command, env, pid: true }, scrub);
 			for await (const event of secrets.hideExec(events)) {
+				if (event.type === "started") {
+					if (artifacts) unmark = markProcess(event.pid, artifacts.stepId);
+					if (!command.pid) continue;
+				}
 				if (event.type === "exit" && event.exitCode !== 0) {
 					for (const { message } of leftOut) {
 						const text = secrets.hideText(`${message}\n`);
@@ -86,6 +93,7 @@ export function localExec(
 				yield event;
 			}
 		} finally {
+			unmark();
 			await tools?.cleanup();
 			kept?.remove();
 			await known?.done();

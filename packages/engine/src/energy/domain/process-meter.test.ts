@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { growth, type ProcessSample, treeOf, whOf } from "./process-meter";
+import {
+	energyPerCpuMs,
+	growthBySteps,
+	type ProcessSample,
+	treeOf,
+	whOf,
+} from "./process-meter";
 
 const p = (
 	pid: number,
@@ -7,7 +13,13 @@ const p = (
 	cpuMs: number,
 	energyNj: number | null = null,
 	endedCpuMs = 0,
-): ProcessSample => ({ pid, ppid, cpuMs, endedCpuMs, energyNj });
+	step: string | null = null,
+): ProcessSample => ({ pid, ppid, cpuMs, endedCpuMs, energyNj, step });
+
+const growth = (
+	before: ReadonlyMap<number, ProcessSample>,
+	now: readonly ProcessSample[],
+) => growthBySteps(before, now).get(null);
 
 describe("the processes of Night Shift", () => {
 	test("are the daemon and every process under it, not its siblings", () => {
@@ -78,12 +90,51 @@ test("a reading in Wh: measured when the computer counts energy, else CPU time t
 	).toEqual({ wh: 10, kind: "cpu" });
 });
 
-test("the time of an ended process counts at the energy per CPU time that was measured with it", () => {
+test("the time of an ended process counts at the energy per CPU time of the whole reading", () => {
+	expect(
+		energyPerCpuMs([
+			{ cpuMs: 1_000, endedCpuMs: 0, energyNj: 1e9 },
+			{ cpuMs: 1_000, endedCpuMs: 500, energyNj: 3e9 },
+		]),
+	).toBe(2e6);
+	expect(whOf({ cpuMs: 1, endedCpuMs: 1_000, energyNj: 0 }, 10, 1.8e9)).toEqual(
+		{ wh: 0.5, kind: "measured" },
+	);
 	expect(
 		whOf({ cpuMs: 1_000, endedCpuMs: 1_000, energyNj: 1.8e12 }, 10),
 	).toEqual({ wh: 1, kind: "measured" });
 	expect(whOf({ cpuMs: 0, endedCpuMs: 3_600_000, energyNj: 0 }, 10)).toEqual({
 		wh: 10,
 		kind: "cpu",
+	});
+});
+
+describe("the work of a step", () => {
+	test("is the growth of the processes with its mark and of the processes under them", () => {
+		const now = [
+			p(10, 1, 50),
+			p(20, 10, 30, null, 0, "s1"),
+			p(21, 20, 7),
+			p(22, 21, 3),
+			p(30, 10, 4, null, 0, "s2"),
+		];
+		const readings = growthBySteps(new Map(), now);
+		expect(readings.get("s1")?.cpuMs).toBe(40);
+		expect(readings.get("s2")?.cpuMs).toBe(4);
+		expect(readings.get(null)?.cpuMs).toBe(50);
+	});
+
+	test("a step process that ended counts for the step of the parent that got its time back", () => {
+		const before = new Map([
+			[10, p(10, 1, 50)],
+			[20, p(20, 10, 30, null, 0, "s1")],
+			[21, p(21, 20, 7)],
+		]);
+		const readings = growthBySteps(before, [
+			p(10, 1, 50),
+			p(20, 10, 30, null, 12, "s1"),
+		]);
+		expect(readings.get("s1")?.endedCpuMs).toBe(5);
+		expect(readings.get(null)?.endedCpuMs).toBe(0);
 	});
 });

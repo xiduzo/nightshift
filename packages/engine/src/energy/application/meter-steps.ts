@@ -1,7 +1,9 @@
 import {
-	growth,
+	energyPerCpuMs,
+	growthBySteps,
 	type MeasuredKind,
 	type ProcessSample,
+	type TreeReading,
 	treeOf,
 	whOf,
 } from "../domain/process-meter";
@@ -21,13 +23,44 @@ type Tally = {
 	wh: number;
 	kind: MeasuredKind;
 	from: number;
-	shared: boolean;
+	partial: boolean;
 };
+
+type Part = { wh: number; kind: MeasuredKind };
+
+const NOTHING: Part = { wh: 0, kind: "measured" };
+
+function partsOf(
+	readings: ReadonlyMap<string | null, TreeReading>,
+	open: ReadonlySet<string>,
+	wattsPerCore: number,
+): { own: Map<string, Part>; rest: Part } {
+	const own = new Map<string, Part>();
+	let rest = NOTHING;
+	const perCpuMs = energyPerCpuMs(readings.values());
+	for (const [step, reading] of readings) {
+		const part = whOf(reading, wattsPerCore, perCpuMs);
+		if (step !== null && open.has(step)) {
+			own.set(step, part);
+			continue;
+		}
+		rest = {
+			wh: rest.wh + part.wh,
+			kind: part.kind === "cpu" ? "cpu" : rest.kind,
+		};
+	}
+	return { own, rest };
+}
 
 export const meterSteps = (ports: MeterStepsPorts) => {
 	let before: Map<number, ProcessSample> | null = null;
 	let lastAt: number | null = null;
 	const open = new Map<string, Tally>();
+	const add = (tally: Tally, part: Part) => {
+		if (part.wh <= 0) return;
+		tally.wh += part.wh;
+		if (part.kind === "cpu") tally.kind = "cpu";
+	};
 	return async (request: MeterSteps): Promise<void> => {
 		const at = ports.now();
 		const tree = treeOf(
@@ -35,29 +68,29 @@ export const meterSteps = (ports: MeterStepsPorts) => {
 			request.rootPid,
 		);
 		const steps = await ports.steps.here();
-		const reading =
-			before === null ? null : whOf(growth(before, tree), request.wattsPerCore);
+		const running = new Set(steps.map((step) => step.stepId));
+		const parts =
+			before === null
+				? null
+				: partsOf(growthBySteps(before, tree), running, request.wattsPerCore);
 		for (const step of steps) {
 			const tally = open.get(step.stepId) ?? {
 				runId: step.runId,
 				wh: 0,
-				kind: reading?.kind ?? "measured",
+				kind: "measured",
 				from: lastAt ?? at,
-				shared: reading === null,
+				partial: parts === null,
 			};
-			if (reading && steps.length === 1) {
-				tally.wh += reading.wh;
-				if (reading.kind === "cpu") tally.kind = "cpu";
-			} else {
-				tally.shared = true;
+			if (parts) {
+				add(tally, parts.own.get(step.stepId) ?? NOTHING);
+				if (steps.length === 1) add(tally, parts.rest);
 			}
 			open.set(step.stepId, tally);
 		}
-		const running = new Set(steps.map((step) => step.stepId));
 		for (const [stepId, tally] of open) {
 			if (running.has(stepId)) continue;
 			open.delete(stepId);
-			if (tally.shared || tally.wh <= 0) continue;
+			if (tally.partial || tally.wh <= 0) continue;
 			await ports.measured.record({
 				runId: tally.runId,
 				stepId,
