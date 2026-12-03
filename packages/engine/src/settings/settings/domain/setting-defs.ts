@@ -117,6 +117,10 @@ export const DEFS = {
 		input: number;
 		cached: number;
 	}>,
+	cpuWatts: {
+		schema: z.number().positive().max(500),
+		default: 8,
+	} satisfies Def<number>,
 	modelSizes: {
 		schema: z
 			.record(

@@ -89,6 +89,7 @@ const samples: { [T in EngineEventType]: EnginePayloads[T] } = {
 	},
 	StepReopened: { prompt: null },
 	StepEnded: { outcome: "pass", outputs: {}, error: null },
+	StepEnergyMeasured: { wh: 1, kind: "measured", from: 1, to: 2 },
 	VariablesSet: { values: {}, scope: null },
 	AnswerQueued: { choice: "approve", note: "Yes." },
 	GateOpened: { question: "Go?", choices: [{ name: "yes" }] },

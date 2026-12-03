@@ -39,7 +39,7 @@ export const readProfileEnergy =
 				.filter((step) => step.nodeId === nodeId && step.endedAt !== null)
 				.map((step) => ({
 					profile,
-					wh: ports.energy.of(step.metrics.models)?.wh ?? null,
+					wh: ports.energy.of(step.metrics)?.wh ?? null,
 					outcome: step.outcome,
 				}));
 		});

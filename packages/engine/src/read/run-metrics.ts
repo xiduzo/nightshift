@@ -25,6 +25,7 @@ export type RunMetrics = {
 	gateWaitMs: number;
 	tokens: TokenCounts;
 	models?: Record<string, TokenCounts>;
+	computer?: { wh: number; kind: "measured" | "cpu" };
 	costBasis: CostBasis;
 	prUrl: string | null;
 	knowledge?: KnowledgeCounts;
@@ -152,6 +153,7 @@ export function stepMetrics(step: DerivedStep): RunMetrics {
 		gateWaitMs: closedTime(step.gateWaits),
 		tokens,
 		...modelsField(byModel),
+		...(step.computer ? { computer: step.computer } : {}),
 		costBasis: costBasis(step.cost),
 		prUrl: step.endedAt === null ? null : pullRequestOf(step.outputs),
 		...knowledgeField(knowledgeCounts(step)),
@@ -173,8 +175,18 @@ export function runMetrics(
 	let prAt = Number.NEGATIVE_INFINITY;
 	const knowledge: KnowledgeCounts = { searches: 0, reads: 0 };
 	const byModel: ByModel = {};
+	let computer: RunMetrics["computer"];
 	for (const step of steps) {
 		const metrics = stepMetrics(step);
+		if (metrics.computer) {
+			computer = {
+				wh: (computer?.wh ?? 0) + metrics.computer.wh,
+				kind:
+					computer?.kind === "cpu" || metrics.computer.kind === "cpu"
+						? "cpu"
+						: "measured",
+			};
+		}
 		for (const [model, used] of Object.entries(metrics.models ?? {})) {
 			addModel(byModel, model, used);
 		}
@@ -197,6 +209,7 @@ export function runMetrics(
 		gateWaitMs,
 		tokens,
 		...modelsField(byModel),
+		...(computer ? { computer } : {}),
 		costBasis: costBasis(cost),
 		prUrl: storedUrl ?? prUrl,
 		...knowledgeField(knowledge),

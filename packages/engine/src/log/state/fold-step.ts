@@ -150,6 +150,18 @@ export function applyStepEvent(
 	}
 	const current = step.openings.at(-1);
 	switch (e.type) {
+		case "StepEnergyMeasured":
+			step = {
+				...step,
+				computer: {
+					wh: (step.computer?.wh ?? 0) + e.payload.wh,
+					kind:
+						step.computer?.kind === "cpu" || e.payload.kind === "cpu"
+							? "cpu"
+							: "measured",
+				},
+			};
+			break;
 		case "KnowledgeSearched":
 			step = {
 				...step,
@@ -480,6 +492,7 @@ function startStep(
 			gateWaits: known?.gateWaits ?? [],
 			items: [],
 			knowledge: known?.knowledge ?? [],
+			computer: known?.computer ?? null,
 			call: null,
 			clock: clockOf(e.payload, Math.max(known?.clock.since ?? e.at, e.at)),
 		}),

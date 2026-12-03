@@ -29,7 +29,7 @@ export const readNoteEffects =
 		const runsOf = runsByFlow(
 			(await ports.runs.list(actor, { spaceId, projectId })).map((run) => ({
 				...run,
-				energy: ports.energy.of(run.metrics.models),
+				energy: ports.energy.of(run.metrics),
 			})),
 		);
 		const moments = momentsToCompare(request.moments, runsOf);

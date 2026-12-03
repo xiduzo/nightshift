@@ -41,7 +41,7 @@ Later: a person can ask for an absolute limit ("only when the forecast share is 
 
 ## PD 56. Energy is measured, reported or an estimate
 
-Decided 2026-12-03 by the owner. Partly built: measured energy on a Mac (item 7) is open. A person sets the size of a model in Settings, per model name; an own figure per profile (item 5) is open. This changes the advice of the research, which
+Decided 2026-12-03 by the owner. Built. A person sets the size of a model on the page of its harness; an own figure per profile (item 5) is open. This changes the advice of the research, which
 was "not known" for a vendor model.
 
 1. **Three kinds, never mixed silently.**
@@ -68,10 +68,15 @@ was "not known" for a vendor model.
    figure" in the hover. "Reset to the published figures" brings the starting figures back.
 6. **A change of a figure changes the history too.** An estimate is computed when a screen
    shows it, from the tokens of the run. A measured or a reported figure does not change.
-7. **Measured energy on a Mac.** The desktop app reads the power counter of the battery of
-   the Mac while a local model works. The counter refreshes about one time per minute, so a
-   step shorter than 2 minutes reads "not known". A container sees no power data. A Linux
-   computer reads nothing until a later decision adds a source.
+7. **The energy of this computer is measured.** Night Shift reads the processes it runs: the
+   daemon and every process under it (agents, commands, browsers). Changed 2026-12-03 by the
+   owner, from the battery counter to the processes of Night Shift.
+   - A Mac counts the energy of each process (`proc_pid_rusage`, no extra rights).
+   - Linux gives CPU time only. Night Shift multiplies it by the watts of a busy core, a
+     setting (default 8 W). That part is an estimate.
+   - Only a step that runs alone on the computer gets the figure (ADR 78, item 4).
+   - Not counted: a model that runs as its own app (Ollama), a container, a process that
+     ended between two readings (every 15 seconds).
 8. **An estimate never decides how predictable a flow is.** An estimate follows the tokens,
    so it moves with them. Only a measured or a reported energy counts in Steady, Varies and
    Hard to predict.

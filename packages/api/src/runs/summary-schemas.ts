@@ -107,6 +107,9 @@ export const metricsSchema = z.object({
 	gateWaitMs: z.number(),
 	tokens: tokenCountsSchema,
 	models: z.record(z.string(), tokenCountsSchema).optional(),
+	computer: z
+		.object({ wh: z.number(), kind: z.enum(["measured", "cpu"]) })
+		.optional(),
 	costBasis: z.enum(["billed", "estimated", "unknown"]),
 	prUrl: z.string().nullable(),
 	knowledge: z.object({ searches: z.number(), reads: z.number() }).optional(),

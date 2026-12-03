@@ -44,7 +44,7 @@ export const readFlowChanges =
 			name,
 			all.map((run) => ({
 				...run,
-				energy: ports.energy.of(run.metrics.models),
+				energy: ports.energy.of(run.metrics),
 			})),
 		);
 		const start = lastDays(range, now, timeZone)[0] ?? now;

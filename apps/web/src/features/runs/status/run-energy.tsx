@@ -7,7 +7,13 @@ import { useQuery } from "@tanstack/react-query";
 import { orpc } from "@/shared/api";
 import { EstimateNote, formatWh } from "@/shared/energy";
 
-export function RunEnergy({ runId }: { runId: string }) {
+export function RunEnergy({
+	runId,
+	computer,
+}: {
+	runId: string;
+	computer?: { wh: number; kind: "measured" | "cpu" } | undefined;
+}) {
 	const energy = useQuery({
 		...orpc.dashboard.runEnergy.queryOptions({ input: { runId } }),
 		staleTime: 60_000,
@@ -34,6 +40,15 @@ export function RunEnergy({ runId }: { runId: string }) {
 				</TooltipTrigger>
 				<TooltipContent className="flex max-w-xs flex-col items-start gap-0.5 tabular-nums">
 					<span>This run used ≈ {formatWh(energy.wh)}.</span>
+					{computer ? (
+						<span>
+							Of that, this computer used{" "}
+							{computer.kind === "measured"
+								? `${formatWh(computer.wh)}, measured`
+								: `≈ ${formatWh(computer.wh)}, from its CPU time`}
+							. The rest is the estimate of the models.
+						</span>
+					) : null}
 					{energy.usual === null ? null : (
 						<span>
 							A usual run of this flow uses ≈ {formatWh(energy.usual)}, from{" "}

@@ -70,7 +70,9 @@ export function RunTitle({
 				) : null}
 				<span className="sr-only">cost </span>
 				<CostText cost={run} />
-				{run.endedAt === null ? null : <RunEnergy runId={run.id} />}
+				{run.endedAt === null ? null : (
+					<RunEnergy runId={run.id} computer={run.metrics.computer} />
+				)}
 			</p>
 		</div>
 	);

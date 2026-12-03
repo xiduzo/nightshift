@@ -80,6 +80,12 @@ export type StepPayloads = {
 		test?: StandIn;
 	} & StepBudget;
 	StepReopened: { prompt: string | null } & StepBudget;
+	StepEnergyMeasured: {
+		wh: number;
+		kind: "measured" | "cpu";
+		from: number;
+		to: number;
+	};
 	StepEnded: {
 		outcome: StepOutcome;
 		outputs: StepOutputs;

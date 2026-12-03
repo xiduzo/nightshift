@@ -313,4 +313,5 @@ A Flow speaks only in Nodes, Edges, Steps, and Gates. The language of a method o
 | ScheduleSkipped | A Schedule came due but did not start: too late, its previous Run still runs, or its last start still waits for a cleaner hour. |
 | ScheduleHeld | A Schedule came due with `cleanerWaitMinutes` and handed its start to a held start (StartHeld): the cron time and the id of that start. A later start of the Schedule ends the hold. When a person removes the held start, a skip ends it (PD 58). |
 | StartHeld | A start of a run that waits for a cleaner hour on the computer that holds it: the start request, when it starts and the latest time. It is no run yet (PD 58). |
+| StepEnergyMeasured | The energy that this computer used for one step: Night Shift and every process under it, while the step ran alone. Measured on a Mac, from CPU time on Linux (PD 56). |
 | HeldStartEnded | A held start ended: it started a run at its hour or by "Start now", or the person removed it. A refused start names why. |

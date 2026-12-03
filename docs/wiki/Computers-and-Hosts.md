@@ -158,7 +158,7 @@ Night Shift can show the hours with more sun and wind in the grid, and let a run
 
 ### The figures of an energy estimate
 
-Night Shift estimates the energy of a step from its tokens and the size of its model: large, mid-size or small. **Energy of models in the cloud** in **Settings** → **Energy** shows the figure of each size, and what studies say.
+Night Shift estimates the energy of a step from its tokens and the size of its model: large, mid-size or small. **Figures of an energy estimate** in **Settings** → **Energy** shows the figure of each size, and what studies say.
 
 - Change a figure when you know a better one, then select **Save figures**. Each estimate changes with it, old runs too.
 - **Reset to the published figures** brings back the figures that Night Shift ships with.
@@ -166,6 +166,15 @@ Night Shift estimates the energy of a step from its tokens and the size of its m
 - The table shows which of your agents use each size. The page of an agent shows the size and the grade of its model.
 - The profile list of an agent step shows a grade from A to D for each profile: A up to 0.15 Wh per 1,000 output tokens, B up to 0.5, C up to 1, D above. The grade follows your figures. A profile gets "leaf" when it ran this step at least 5 times, did as well as the profile you use now, and used less energy. The hint under the list says how much less.
 - Each computer has its own figures. The web app of a Host shows the figures of the Host.
+
+### The energy of this computer
+
+Night Shift also counts the energy that it and the processes it starts use on this computer: the agents, the commands, the browsers. It adds that part to the energy of a step.
+
+- A Mac counts the energy of each process. Night Shift reads that count. It needs no extra rights.
+- On Linux, Night Shift counts the CPU time and multiplies it by **A busy CPU core** (watts) in **Settings** → **Energy**.
+- When two steps run at once on one computer, Night Shift cannot split the energy between them. Those steps get no figure for this computer.
+- Night Shift does not count a model that runs as its own app, such as Ollama, or a container.
 
 ## Advanced: the terminal
 
