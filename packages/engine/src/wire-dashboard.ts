@@ -33,9 +33,12 @@ export function wireEngineDashboard(deps: {
 			of: ({ models, computer }) => {
 				const { energyFigures, modelSizes } = deps.settings();
 				const estimate = runEnergy(models, energyFigures, modelSizes);
-				if (!computer) return estimate;
+				if (!computer) return estimate && { ...estimate, measuredWh: 0 };
 				if (models && !estimate) return null;
-				return { wh: (estimate?.wh ?? 0) + computer.wh };
+				return {
+					wh: (estimate?.wh ?? 0) + computer.wh,
+					measuredWh: computer.kind === "measured" ? computer.wh : 0,
+				};
 			},
 		},
 	});

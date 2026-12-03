@@ -7,6 +7,7 @@ export {
 	gradeOfModel,
 	MODEL_SIZE_LABELS,
 	type ModelSize,
+	measuredWords,
 	modelSizeOf,
 	shareOf,
 } from "./energy";

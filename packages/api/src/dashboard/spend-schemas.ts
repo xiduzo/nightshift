@@ -74,6 +74,7 @@ export const spaceSpendSchema = exact<SpaceSpend>()(
 				saves: z.number(),
 				energy: z.object({
 					wh: z.number().nullable(),
+					measuredWh: z.number(),
 					known: z.number(),
 					cleaner: cleanerSchema,
 					usual: z

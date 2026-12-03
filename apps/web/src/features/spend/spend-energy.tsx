@@ -28,6 +28,7 @@ import {
 	EstimateNote,
 	formatWh,
 	GridSource,
+	measuredWords,
 	shareOf,
 } from "@/shared/energy";
 import { PageSection } from "@/shared/page";
@@ -77,6 +78,9 @@ export function EnergyTile({ days }: { days: SpendDays }) {
 							≈ {formatWh(wh)} in the last {days.range} days, from{" "}
 							{energy.known} of {days.runs} runs.
 						</span>
+					)}
+					{wh === null ? null : (
+						<span>{measuredWords(wh, energy.measuredWh)}</span>
 					)}
 					{usual ? (
 						<span>

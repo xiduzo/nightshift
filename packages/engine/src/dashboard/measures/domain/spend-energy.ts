@@ -112,6 +112,10 @@ export function spendEnergy(
 	);
 	return {
 		wh,
+		measuredWh: runs.reduce(
+			(sum, run) => sum + (run.energy?.measuredWh ?? 0),
+			0,
+		),
 		known: runs.filter((run) => run.energy != null).length,
 		cleaner: cleanerOf(runs),
 		usual: wh === null ? null : usualPlace(wh, earlier),

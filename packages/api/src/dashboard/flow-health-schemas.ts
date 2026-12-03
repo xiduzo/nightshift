@@ -101,6 +101,7 @@ export const flowHealthRowSchema = z.object({
 	energyLast: z
 		.object({
 			wh: z.number(),
+			measuredWh: z.number(),
 			position: energyPositionSchema.nullable(),
 		})
 		.nullable(),

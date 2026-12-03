@@ -50,6 +50,7 @@ export const dashboard = {
 				z
 					.object({
 						wh: z.number(),
+						measuredWh: z.number(),
 						position: energyPositionSchema.nullable(),
 						usual: z.number().nullable(),
 						runs: z.number(),
