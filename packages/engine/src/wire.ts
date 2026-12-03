@@ -1,4 +1,4 @@
-import { now as timeNow } from "@nightshift/time";
+import { localZone, now as timeNow } from "@nightshift/time";
 import {
 	createFlowDocuments,
 	createSpaceDocuments,
@@ -42,6 +42,7 @@ const DEFAULT_MAX_CONCURRENT_RUNS = 2;
 const DEFAULT_MAX_STEPS_PER_RUN = 500;
 const DAEMON_RESUME_GRACE_MS = 5_000;
 const GRID_TIMEOUT_MS = 15_000;
+const HOUR_FACT_MS = 2_000;
 
 export function createEngine(
 	options: EngineOptions,
@@ -234,6 +235,24 @@ export function createEngine(
 		memberName: membersName,
 	});
 
+	const energy = wireEnergy({
+		dataDir,
+		get: (url) => fetch(url, { signal: AbortSignal.timeout(GRID_TIMEOUT_MS) }),
+	});
+	const hourAt = (at: number) => {
+		const fact = energy
+			.readHourFact({
+				country: runSettings().gridCountry,
+				timeZone: localZone(),
+				at,
+			})
+			.catch(() => null);
+		const late = new Promise<null>((resolve) => {
+			setTimeout(resolve, HOUR_FACT_MS, null).unref();
+		});
+		return Promise.race([fact, late]);
+	};
+
 	const start = wireEngineStart({
 		ready,
 		db,
@@ -248,6 +267,7 @@ export function createEngine(
 		listRuns: views.reads.listRuns,
 		access,
 		walk,
+		hours: { at: hourAt },
 	});
 
 	const sched = wireEngineSchedules({
@@ -358,10 +378,6 @@ export function createEngine(
 	});
 
 	const dashboard = wireEngineDashboard({ space });
-	const energy = wireEnergy({
-		dataDir,
-		get: (url) => fetch(url, { signal: AbortSignal.timeout(GRID_TIMEOUT_MS) }),
-	});
 
 	return engineOf({
 		ready,

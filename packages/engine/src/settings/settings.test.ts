@@ -157,6 +157,7 @@ test("run() is the engine's part of the current values", async () => {
 		cleanUpRuns: true,
 		cleanUpAfterDays: 90,
 		runsToKeepPerFlow: 20,
+		gridCountry: null,
 		policy: {
 			usageLimitFirstWaitMinutes: 5,
 			usageLimitMaxWaitMinutes: 60,

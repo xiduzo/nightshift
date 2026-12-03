@@ -23,6 +23,7 @@ import {
 } from "./adapters/out/relay-host-starts";
 import { listDevices } from "./application/list-devices";
 import { listPlacements } from "./application/list-placements";
+import type { HourFacts } from "./application/ports";
 import { startRun } from "./application/start-run";
 import { startRunHere } from "./application/start-run-here";
 import { startRunOnHost } from "./application/start-run-on-host";
@@ -42,6 +43,7 @@ export type StartDeps = {
 	turns: Pick<Walk["turns"], "take">;
 	facts: Pick<Walk["facts"], "append" | "walkerId">;
 	holds: Pick<StartHolds, "start">;
+	hours: HourFacts;
 	now(): number;
 };
 
@@ -64,6 +66,7 @@ export function wireStart(deps: StartDeps): Start {
 		turns: deps.turns,
 		facts: deps.facts,
 		holds: deps.holds,
+		hours: deps.hours,
 		now: deps.now,
 		newRunId: () => randomUUID(),
 		deadlineMs: START_DEADLINE_MS,

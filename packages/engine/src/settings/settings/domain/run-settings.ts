@@ -12,6 +12,7 @@ export type RunSettings = Pick<
 	| "cleanUpRuns"
 	| "cleanUpAfterDays"
 	| "runsToKeepPerFlow"
+	| "gridCountry"
 > & {
 	policy: Omit<
 		ResolvedPolicy,
@@ -30,6 +31,7 @@ export function runSettingsOf(s: Settings): RunSettings {
 		cleanUpRuns: s.cleanUpRuns,
 		cleanUpAfterDays: s.cleanUpAfterDays,
 		runsToKeepPerFlow: s.runsToKeepPerFlow,
+		gridCountry: s.gridCountry,
 		policy: {
 			usageLimitFirstWaitMinutes: s.usageLimitFirstWaitMinutes,
 			usageLimitMaxWaitMinutes: s.usageLimitMaxWaitMinutes,
@@ -50,6 +52,7 @@ export function defaultRunSettings(): RunSettings {
 		cleanUpRuns: DEFS.cleanUpRuns.default,
 		cleanUpAfterDays: DEFS.cleanUpAfterDays.default,
 		runsToKeepPerFlow: DEFS.runsToKeepPerFlow.default,
+		gridCountry: DEFS.gridCountry.default,
 		policy: {
 			usageLimitFirstWaitMinutes: DEFS.usageLimitFirstWaitMinutes.default,
 			usageLimitMaxWaitMinutes: DEFS.usageLimitMaxWaitMinutes.default,

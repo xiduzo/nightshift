@@ -20,7 +20,7 @@ import {
 import { checkServiceDevices, type Works } from "../domain/service-devices";
 import { beforeDeadline, START_TOO_LONG } from "../domain/start-deadline";
 import { checkTestRun, refuseTestStart, resolvePins } from "../domain/test-run";
-import type { NewRuns, RunPlanner, Starters } from "./ports";
+import type { HourFacts, NewRuns, RunPlanner, Starters } from "./ports";
 
 type Walk = ReturnType<typeof wireWalk>;
 
@@ -50,6 +50,7 @@ export type StartRunHerePorts = {
 	turns: Pick<Walk["turns"], "take">;
 	facts: Pick<Walk["facts"], "append" | "walkerId">;
 	holds: Pick<StartHolds, "start">;
+	hours: HourFacts;
 	now(): number;
 	newRunId(): string;
 	deadlineMs: number;
@@ -143,6 +144,7 @@ export const startRunHere =
 							throw new Refusal("unavailable", START_TOO_LONG);
 						}
 						const walkerId = await facts.walkerId();
+						const hour = await ports.hours.at(ports.now());
 						const row = await runs.started({
 							id: runId,
 							spaceId: project.spaceId,
@@ -172,6 +174,7 @@ export const startRunHere =
 								startedBy,
 								...(runFolder ? { runFolder: true as const } : {}),
 								...(test ? { test: test.test } : {}),
+								...(hour ? { hour } : {}),
 							},
 						});
 						if (worktree) {

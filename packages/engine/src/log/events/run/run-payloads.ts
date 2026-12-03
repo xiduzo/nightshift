@@ -42,6 +42,7 @@ export type RunPayloads = {
 		startedBy?: string | null;
 		runFolder?: true;
 		test?: TestRun;
+		hour?: { country: string; share: number; cleaner: boolean };
 	};
 	WorktreeCreated: { worktreePath: string; branch: string; baseRef: string };
 	StepMoved: {

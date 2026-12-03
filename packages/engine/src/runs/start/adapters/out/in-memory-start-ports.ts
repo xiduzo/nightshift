@@ -12,6 +12,7 @@ import { createStartHolds } from "../../../walk/domain/start-holds";
 import type { StartRunHerePorts } from "../../application/start-run-here";
 import type { Works } from "../../domain/service-devices";
 import { inMemoryHostStarts } from "./in-memory-host-starts";
+import { inMemoryHourFacts } from "./in-memory-hour-facts";
 import { inMemoryNewRuns } from "./in-memory-new-runs";
 import { inMemoryRunPlanner } from "./in-memory-run-planner";
 import { inMemorySpaceKeeper } from "./in-memory-space-keeper";
@@ -161,6 +162,7 @@ export function inMemoryStartPorts() {
 	const turns = inMemoryStartTurns();
 	const facts = inMemoryRunFacts(HERE);
 	const holds = createStartHolds();
+	const hours = inMemoryHourFacts();
 	let now = 1_000;
 	let ids = 0;
 	const rules: StartRunHerePorts["rules"] = {
@@ -188,6 +190,7 @@ export function inMemoryStartPorts() {
 		turns,
 		facts,
 		holds,
+		hours,
 		now: () => now,
 		newRunId: () => `run-${++ids}-00000000`,
 		deadlineMs: 60_000,
