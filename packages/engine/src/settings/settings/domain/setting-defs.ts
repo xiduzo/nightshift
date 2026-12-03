@@ -101,6 +101,18 @@ export const DEFS = {
 		schema: z.number().int().min(1).max(365),
 		default: 90,
 	} satisfies Def<number>,
+	gridCountry: {
+		schema: z
+			.string()
+			.regex(
+				/^[a-z]{2}$/,
+				"Use the two-letter code of a country, for example nl.",
+			)
+			.nullable(),
+		default: null,
+		env: "NIGHTSHIFT_GRID_COUNTRY",
+		fromEnv: (raw: string) => raw.trim().toLowerCase() || undefined,
+	} satisfies Def<string | null>,
 	runsToKeepPerFlow: {
 		schema: z.number().int().min(1).max(1000),
 		default: 20,

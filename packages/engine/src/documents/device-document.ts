@@ -1,6 +1,6 @@
 import type { Database } from "@nightshift/db";
 import { clone } from "@nightshift/db/schema";
-import { now } from "@nightshift/time";
+import { localZone, now } from "@nightshift/time";
 import { eq } from "drizzle-orm";
 import type * as Y from "yjs";
 import {
@@ -27,6 +27,7 @@ export type DeviceFacts = {
 	secrets: { name: string; setAt: number | null }[];
 	secretsUsedAt: Record<string, number>;
 	clones: { projectId: string; path: string }[];
+	timeZone: string;
 	checkedAt: number;
 };
 
@@ -98,6 +99,7 @@ export async function refreshDeviceFacts(options: {
 		harnesses: options.harnesses(),
 		programs: await options.programs(),
 		clones,
+		timeZone: localZone(),
 		checkedAt: now(),
 	});
 }

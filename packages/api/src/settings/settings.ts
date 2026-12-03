@@ -1,9 +1,11 @@
 import { DECIDER_SETUP } from "@nightshift/agents";
+import { countryChoice } from "@nightshift/engine";
 import {
 	type SettingsStore,
 	settingsPatchSchema,
 	withEffectiveDecider,
 } from "@nightshift/engine/settings";
+import { localZone } from "@nightshift/time";
 
 import type { Context } from "../context";
 import { output } from "../output";
@@ -19,6 +21,7 @@ function shown(
 	return {
 		...withEffectiveDecider(view, typesafeKey),
 		daemon: context.daemon,
+		grid: countryChoice(localZone()),
 	};
 }
 
