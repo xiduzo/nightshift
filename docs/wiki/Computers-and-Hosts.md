@@ -173,7 +173,7 @@ Night Shift also counts the energy that it and the processes it starts use on th
 
 - A Mac counts the energy of each process. Night Shift reads that count. It needs no extra rights.
 - On Linux, Night Shift counts the CPU time and multiplies it by **A busy CPU core** (watts) in **Settings** → **Energy**.
-- When two steps run at once on one computer, Night Shift cannot split the energy between them. Those steps get no figure for this computer.
+- When two steps run at once on one computer, each step gets the energy of its own processes. The work of Night Shift itself counts only for a step that runs alone.
 - Night Shift does not count a model that runs as its own app, such as Ollama, or a container.
 
 ## Advanced: the terminal

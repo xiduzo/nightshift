@@ -32,9 +32,23 @@ test("reads the tree under a root from /proc, a name with spaces and brackets to
 	await stat(101, "claude (agent) x", 100, 10, 0);
 	await stat(200, "other", 1, 999, 999);
 	await mkdir(join(proc, "self"));
-	const samples = await linuxProcessMeter(proc).read(100);
+	const samples = await linuxProcessMeter(() => null, proc).read(100);
 	expect(samples.sort((a, b) => a.pid - b.pid)).toEqual([
-		{ pid: 100, ppid: 1, cpuMs: 750, endedCpuMs: 40, energyNj: null },
-		{ pid: 101, ppid: 100, cpuMs: 100, endedCpuMs: 0, energyNj: null },
+		{
+			pid: 100,
+			ppid: 1,
+			cpuMs: 750,
+			endedCpuMs: 40,
+			energyNj: null,
+			step: null,
+		},
+		{
+			pid: 101,
+			ppid: 100,
+			cpuMs: 100,
+			endedCpuMs: 0,
+			energyNj: null,
+			step: null,
+		},
 	]);
 });

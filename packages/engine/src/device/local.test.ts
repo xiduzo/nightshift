@@ -31,6 +31,7 @@ import {
 	type TestDeviceDeps,
 } from "../testing/test-support";
 import { localDevice } from "./local";
+import { markedStep } from "./step-mark";
 import type { Device, ExecEvent, SessionEvent, SessionInput } from "./types";
 
 const ref = (name: string) => `\${${name}}`;
@@ -563,7 +564,10 @@ describe("session", () => {
 		);
 		await collect(d.session(sessionInput()));
 		const [forStep, plain] = harness.calls;
-		expect(forStep?.env).toEqual({ TRACEPARENT: "00-r1-s1-01" });
+		expect(forStep?.env).toEqual({
+			NS_STEP_ID: "s1",
+			TRACEPARENT: "00-r1-s1-01",
+		});
 		expect(forStep?.harnessConfig).toEqual({ "otel.environment": '"night"' });
 		expect(asked).toEqual([
 			{ harness: "claude-code", runId: "r1", stepId: "s1" },
@@ -872,6 +876,28 @@ describe("exec", () => {
 		expect(
 			events.flatMap((e) => (e.type === "output" ? [e.text] : [])).join(""),
 		).toBe("none");
+	});
+
+	test("the processes of a command carry the mark of its step, and its first process is known by the step while it runs", async () => {
+		const d = device({});
+		let seen: string | null = "not read";
+		const events: ExecEvent[] = [];
+		for await (const event of d.exec({
+			command: 'printf "%s" "$NS_STEP_ID"; sleep 0.2',
+			cwd: sandbox.repoPath,
+			artifacts: { runId: "r1", stepId: "s1" },
+			pid: true,
+			signal: new AbortController().signal,
+		})) {
+			if (event.type === "started") seen = markedStep(event.pid);
+			events.push(event);
+		}
+		const started = events.find((event) => event.type === "started");
+		expect(seen).toBe("s1");
+		expect(started && markedStep(started.pid)).toBeNull();
+		expect(
+			events.flatMap((e) => (e.type === "output" ? [e.text] : [])).join(""),
+		).toBe("s1");
 	});
 
 	test("a step gets the page reader of its own project, and none that Night Shift itself was started with", async () => {

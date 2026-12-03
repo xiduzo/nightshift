@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { markedStep } from "../device";
 import { darwinProcessMeter } from "./adapters/out/darwin-process-meter";
 import {
 	energyChartsGridForecast,
@@ -24,8 +25,8 @@ export type EnergyDeps = {
 };
 
 function processMeter(): ProcessMeter | null {
-	if (process.platform === "darwin") return darwinProcessMeter();
-	if (process.platform === "linux") return linuxProcessMeter();
+	if (process.platform === "darwin") return darwinProcessMeter(markedStep);
+	if (process.platform === "linux") return linuxProcessMeter(markedStep);
 	return null;
 }
 

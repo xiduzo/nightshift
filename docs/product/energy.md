@@ -75,7 +75,8 @@ was "not known" for a vendor model.
    - A Mac counts the energy of each process (`proc_pid_rusage`, no extra rights).
    - Linux gives CPU time only. Night Shift multiplies it by the watts of a busy core, a
      setting (default 8 W). That part is an estimate.
-   - Only a step that runs alone on the computer gets the figure (ADR 78, item 4).
+   - A step gets the work of its own processes. The work of Night Shift itself goes to a
+     step only when it runs alone (ADR 79).
    - A process that ends between two readings (every 15 seconds) counts by the CPU time that
      its parent gets back from the computer. On a Mac, that time counts at the energy per CPU
      time of the same reading. Added 2026-12-03.
