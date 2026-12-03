@@ -55,6 +55,7 @@ import { formatDayTime } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
 import { flowQueries } from "../queries";
 import { BaseRefCombobox, FlowInputFields } from "../start";
+import { CleanerWaitField, useCleanerWait } from "./cleaner-wait-field";
 import { hasProject } from "./project-copy";
 import { scheduleQueries } from "./queries";
 import { freeId } from "./schedule-id";
@@ -136,6 +137,7 @@ export function ScheduleForm({
 	const [late, setLate] = useState(
 		schedule?.lateMinutes === undefined ? "" : String(schedule.lateMinutes),
 	);
+	const [wait, setWait] = useCleanerWait(schedule);
 	const machines = useSpaceMachines();
 	const project = useQuery(projectQueries.list()).data?.find(
 		(p) => p.id === projectId,
@@ -210,6 +212,7 @@ export function ScheduleForm({
 				inputs: filledInputs(inputs, values),
 				cron,
 				...(late === "" ? {} : { lateMinutes: Number(late) }),
+				...(wait === "" ? {} : { cleanerWaitMinutes: Number(wait) }),
 			});
 			return;
 		}
@@ -471,6 +474,9 @@ export function ScheduleForm({
 					</FieldSet>
 				) : null}
 
+				{trigger === "times" ? (
+					<CleanerWaitField id={id} minutes={wait} onChange={setWait} />
+				) : null}
 				<Field
 					orientation="horizontal"
 					data-invalid={stopInvalid || undefined}
