@@ -4,20 +4,23 @@ import {
 	BookOpenIcon,
 	FileStackIcon,
 	FolderIcon,
+	LightbulbIcon,
 	LogInIcon,
 	ServerIcon,
 	VariableIcon,
 } from "lucide-react";
 import type { Artifact, RunDetail, RunFiles, StepSummary } from "@/shared/api";
 import { RunArtifacts, RunFilesList, showsRunFiles } from "../files";
-import { type Source, SourceList } from "../story";
+import { type Source, SourceList, stepLearnings } from "../story";
+import type { TranscriptState } from "../transcript";
 import { RunVariables, ValueItem, variableGroups } from "../variables";
 import { EnergyTopic } from "./energy-topic";
+import { KeptTopic } from "./kept-topic";
 import { MovesTopic } from "./moves-topic";
 import { NotesTopic } from "./notes-topic";
 import { RouteRows, StatusHero, useRunForecast } from "./run-forecast";
 import { RunServices } from "./run-services";
-import { Topic } from "./topic";
+import { ItemRow, Topic } from "./topic";
 import { hasWaits, WaitsTopic } from "./waits-topic";
 
 export function RunTopics({
@@ -26,6 +29,7 @@ export function RunTopics({
 	artifacts,
 	files,
 	seen,
+	transcripts,
 	onShowStep,
 	className,
 }: {
@@ -34,6 +38,7 @@ export function RunTopics({
 	artifacts: Artifact[];
 	files?: RunFiles;
 	seen: number | null;
+	transcripts: ReadonlyMap<string, TranscriptState>;
 	onShowStep: (stepId: string) => void;
 	className?: string;
 }) {
@@ -47,6 +52,12 @@ export function RunTopics({
 					(row) => row.last.stepId !== null && row.last.at > seen,
 				).length;
 	const knowledge = usedSources(steps);
+	const learned = steps.flatMap((step) =>
+		stepLearnings(transcripts.get(step.id)?.items ?? []).map((note) => ({
+			step,
+			note,
+		})),
+	);
 	const read = knowledge.filter((use) => use.source.read).length;
 	const absent = [
 		hasWaits(run) ? null : "waits",
@@ -125,29 +136,69 @@ export function RunTopics({
 					<Topic
 						icon={BookOpenIcon}
 						title="Knowledge"
-						count={knowledge.length > 0 ? knowledge.length : undefined}
+						count={
+							knowledge.length + learned.length > 0
+								? knowledge.length + learned.length
+								: undefined
+						}
+						badge={
+							learned.length > 0
+								? { label: `${learned.length} learned`, tone: "new" }
+								: undefined
+						}
 						summary={
-							knowledge.length > 0
-								? `${read} read · ${knowledge.length - read} found`
+							knowledge.length + learned.length > 0
+								? [
+										knowledge.length > 0 ? `${read} read` : null,
+										learned.length > 0 ? `${learned.length} learned` : null,
+									]
+										.filter(Boolean)
+										.join(" · ")
 								: "none yet"
 						}
-						defaultOpen={false}
+						defaultOpen={learned.length > 0}
 					>
-						{knowledge.length > 0 ? (
-							<SourceList
-								sources={knowledge.map((use) => use.source)}
-								note={(source) => (
-									<StepLinks
-										steps={
-											knowledge.find((use) => use.source.path === source.path)
-												?.steps ?? []
+						{knowledge.length + learned.length > 0 ? (
+							<>
+								{learned.map(({ step, note }, index) => (
+									<ItemRow
+										key={`${step.id}-${index}`}
+										icon={LightbulbIcon}
+										title={note}
+										place={
+											<>
+												learned by{" "}
+												<button
+													type="button"
+													className="rounded-sm font-mono underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+													onClick={() => onShowStep(step.id)}
+												>
+													{step.nodeId}
+												</button>
+											</>
 										}
-										onShowStep={onShowStep}
+										trail="proposed"
 									/>
-								)}
-							/>
+								))}
+								{knowledge.length > 0 ? (
+									<SourceList
+										sources={knowledge.map((use) => use.source)}
+										note={(source) => (
+											<StepLinks
+												steps={
+													knowledge.find(
+														(use) => use.source.path === source.path,
+													)?.steps ?? []
+												}
+												onShowStep={onShowStep}
+											/>
+										)}
+									/>
+								) : null}
+							</>
 						) : null}
 					</Topic>
+					<KeptTopic run={run} />
 					<Topic
 						icon={FileStackIcon}
 						title="Artifacts"

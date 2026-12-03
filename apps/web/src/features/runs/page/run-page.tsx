@@ -382,6 +382,7 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 		<RunTopics
 			run={runData}
 			seen={seen}
+			transcripts={stream.transcript.steps}
 			steps={steps}
 			artifacts={artifactList}
 			files={runData.runFolder ? files.data : undefined}

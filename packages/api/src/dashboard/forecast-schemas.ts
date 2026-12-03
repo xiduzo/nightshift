@@ -29,6 +29,7 @@ export const runForecastSchema = exact<RunForecast>()(
 		nodeId: z.string().nullable(),
 		nodeStartedAt: z.number().nullable(),
 		stepsDone: z.number(),
+		stepsUsual: z.number().nullable(),
 		lastMs: z.number().nullable(),
 		usualMs: timeRangeSchema.nullable(),
 		leftMs: timeRangeSchema.nullable(),
