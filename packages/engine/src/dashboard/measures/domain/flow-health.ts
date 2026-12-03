@@ -1,5 +1,6 @@
 import { finishedShare, isTestRun } from "../../../run-status";
 import { dayStart, lastDays } from "./clock";
+import { energyPosition } from "./energy-position";
 import {
 	type FlowHealthRow,
 	LAST_FLOW_RUNS,
@@ -137,6 +138,11 @@ export function flowHealthRows(
 			run.energyWh === null ? [] : [run.energyWh],
 		);
 		const placed = recent.filter((run) => run.cleaner !== null);
+		const energy =
+			energyKnown.length === finished.length ? spreadOf(energyKnown) : null;
+		const latest = [...finished]
+			.sort((a, b) => b.startedAt - a.startedAt)
+			.find((run) => run.energyWh !== null);
 		const watch = flowWatch(watchRunsOf(name, runs, now), now, first);
 		return {
 			name,
@@ -146,8 +152,14 @@ export function flowHealthRows(
 			rate: finishedShare(finished.length, ended.length),
 			cost,
 			tokenUse,
-			energy:
-				energyKnown.length === finished.length ? spreadOf(energyKnown) : null,
+			energy,
+			energyLast:
+				latest?.energyWh == null
+					? null
+					: {
+							wh: latest.energyWh,
+							position: energyPosition(latest.energyWh, energy),
+						},
 			cleaner:
 				placed.length === 0
 					? null

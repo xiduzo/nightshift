@@ -23,6 +23,7 @@ import { useMemo, useState } from "react";
 import type { DayRange, FlowHealthRow, Project } from "@/shared/api";
 import { formatRelative, useNow } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
+import { CleanerShare, EnergyCell } from "./energy-cells";
 import { CostCell, LastRuns, TimeCell } from "./flow-cells";
 import { FlowChanges } from "./flow-changes";
 import { LevelBadge, SignalIcon, WeekBars } from "./watch-parts";
@@ -85,7 +86,12 @@ export function FlowRows({
 					<span>Flow</span>
 					<span>Last runs</span>
 					<span>Needed you without a plan</span>
-					<span>Predictability</span>
+					<span>
+						Predictability{" "}
+						<span className="font-normal text-muted-foreground/70">
+							time · cost · ≈ energy
+						</span>
+					</span>
 				</div>
 				{sorted.map((row) => {
 					const opens = row.runs > 0;
@@ -127,9 +133,13 @@ export function FlowRows({
 							</span>
 							<span className="flex flex-col gap-1">
 								<LastRuns row={row} now={now} />
-								{row.rate !== null ? (
-									<span className="text-xs text-muted-foreground tabular-nums">
-										{row.rate}% finished
+								{row.rate !== null || row.cleaner ? (
+									<span className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground tabular-nums">
+										{row.rate !== null ? (
+											<span>{row.rate}% finished</span>
+										) : null}
+										{row.rate !== null && row.cleaner ? <span>·</span> : null}
+										<CleanerShare cleaner={row.cleaner} />
 									</span>
 								) : null}
 							</span>
@@ -147,6 +157,7 @@ export function FlowRows({
 									unknownCost={row.unknownCost}
 									freeRuns={row.freeRuns}
 								/>
+								<EnergyCell row={row} />
 							</span>
 						</>
 					);
