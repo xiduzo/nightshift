@@ -10,6 +10,7 @@ import { readNoteEffects } from "./application/read-note-effects";
 import { readProfileEnergy } from "./application/read-profile-energy";
 import { readProjectDashboard } from "./application/read-project-dashboard";
 import { readRunEnergy } from "./application/read-run-energy";
+import { readRunForecast } from "./application/read-run-forecast";
 import { readSevereTurn } from "./application/read-severe-turn";
 import { readSpaceSpend } from "./application/read-space-spend";
 import { readSpacesDashboard } from "./application/read-spaces-dashboard";
@@ -31,6 +32,7 @@ export function wireDashboard(deps: DashboardDeps) {
 		readNoteEffects: readNoteEffects(deps),
 		readSevereTurn: readSevereTurn(deps),
 		readRunEnergy: readRunEnergy(deps),
+		readRunForecast: readRunForecast(deps),
 		readProfileEnergy: readProfileEnergy(deps),
 	};
 }

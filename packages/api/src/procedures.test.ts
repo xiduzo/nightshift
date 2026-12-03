@@ -677,6 +677,7 @@ const ROUTES: Route[] = [
 	route("dashboard.changes", { ...project, flowName: "night", range: 7, timeZone: "UTC" }, "session", ["engine.dashboard.readFlowChanges", "knowledge.noteMoments"], [ASKING, like({ spaceId: SPACE, projectId: "p1", name: "night", range: 7, timeZone: "UTC" })]),
 	route("dashboard.profileEnergy", { ...project, flowName: "night", nodeId: "n" }, "session", "engine.dashboard.readProfileEnergy", [ASKING, { spaceId: SPACE, projectId: "p1", flowName: "night", nodeId: "n" }]),
 	route("dashboard.runEnergy", run, "session", "engine.dashboard.readRunEnergy", [ASKING, { spaceId: SPACE, runId: "r" }]),
+	route("dashboard.runForecast", run, "session", "engine.dashboard.readRunForecast", [ASKING, { spaceId: SPACE, runId: "r" }]),
 	route("dashboard.spend", { timeZone: "UTC" }, "session", "engine.dashboard.readSpaceSpend", [ASKING, like({ spaceId: SPACE, timeZone: "UTC" })]),
 	route("settings.get", undefined, "owner", ["deviceConfig.viewSettings", "connections.secretSource"], [ASKING]),
 	route("settings.save", {}, "owner", ["deviceConfig.saveSettings", "connections.secretSource"], [ASKING, {}]),
