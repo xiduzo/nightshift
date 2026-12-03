@@ -117,6 +117,10 @@ export const DEFS = {
 		input: number;
 		cached: number;
 	}>,
+	cleanerWaitNewSchedules: {
+		schema: z.boolean(),
+		default: false,
+	} satisfies Def<boolean>,
 	cpuWatts: {
 		schema: z.number().positive().max(500),
 		default: 8,

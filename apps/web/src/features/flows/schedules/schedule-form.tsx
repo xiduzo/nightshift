@@ -51,6 +51,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useSpaceMachines } from "@/features/devices";
 import { CopyProjectHere, projectQueries } from "@/features/projects";
+import { settingsQueries } from "@/features/settings";
 import { CleanerWaitField } from "@/shared/energy";
 import { formatDayTime } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
@@ -139,8 +140,13 @@ export function ScheduleForm({
 	const [late, setLate] = useState(
 		schedule?.lateMinutes === undefined ? "" : String(schedule.lateMinutes),
 	);
+	const waitsAtFirst = useQuery({
+		...settingsQueries.get(),
+		meta: { quietErrors: true },
+	}).data?.values.cleanerWaitNewSchedules;
 	const [wait, setWait] = useState(
-		schedule?.cleanerWaitMinutes?.toString() ?? "",
+		schedule?.cleanerWaitMinutes?.toString() ??
+			(schedule === null && waitsAtFirst ? "360" : ""),
 	);
 	const machines = useSpaceMachines();
 	const project = useQuery(projectQueries.list()).data?.find(
