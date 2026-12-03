@@ -154,6 +154,7 @@ export function NodeInspector({
 				{node.type === "agent" ? (
 					<AgentFields
 						projectId={projectId}
+						flowName={calledFlows.flowName}
 						flow={flow}
 						node={node}
 						onChange={(change) =>

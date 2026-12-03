@@ -50,6 +50,7 @@ import { TemplateField } from "../template";
 import { CascadeSection } from "./cascade-fields";
 import { withoutField } from "./model-defaults";
 import { backupsWithProfile } from "./profile-backups";
+import { useProfileLeaves } from "./profile-leaves";
 import {
 	ProfileBackupsField,
 	type ProfileChoice,
@@ -123,6 +124,7 @@ function gradeWords(
 
 export function AgentFields({
 	projectId,
+	flowName,
 	flow,
 	node,
 	onChange,
@@ -131,6 +133,7 @@ export function AgentFields({
 	onSetOutcomes,
 }: {
 	projectId: string;
+	flowName: string;
 	flow: Flow;
 	node: AgentNode;
 	onChange: (change: (node: AgentNode) => AgentNode) => void;
@@ -147,6 +150,12 @@ export function AgentFields({
 	}).data?.values;
 	const figures = values?.energyFigures;
 	const sizes = values?.modelSizes;
+	const leaves = useProfileLeaves(
+		projectId,
+		flowName,
+		node.id,
+		node.profile?.profile,
+	);
 	const customAgents = useCustomAgents();
 	const info = (name: HarnessName) => harnessInfo(name, customAgents);
 	const harnessName: HarnessName =
@@ -358,6 +367,7 @@ export function AgentFields({
 								: `This node runs on ${chosen.deviceName} with ${profileOnDevice(chosen)}. To change the profile, open Night Shift on ${chosen.deviceName}.`
 							: "The node runs on the computer of the profile. Without a profile, set the harness, model and permission mode below.",
 						gradeWords(chosen?.profile?.model, figures, sizes),
+						leaves.best?.sentence,
 					]
 						.filter(Boolean)
 						.join(" ")}
@@ -375,6 +385,7 @@ export function AgentFields({
 								figures
 									? gradeOfModel(p.model, figures, sizes)?.grade
 									: undefined,
+								leaves.of(p.id)?.short,
 							]
 								.filter(Boolean)
 								.join(" · ")

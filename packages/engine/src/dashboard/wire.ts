@@ -7,6 +7,7 @@ import type {
 } from "./application/ports";
 import { readFlowChanges } from "./application/read-flow-changes";
 import { readNoteEffects } from "./application/read-note-effects";
+import { readProfileEnergy } from "./application/read-profile-energy";
 import { readProjectDashboard } from "./application/read-project-dashboard";
 import { readRunEnergy } from "./application/read-run-energy";
 import { readSevereTurn } from "./application/read-severe-turn";
@@ -30,6 +31,7 @@ export function wireDashboard(deps: DashboardDeps) {
 		readNoteEffects: readNoteEffects(deps),
 		readSevereTurn: readSevereTurn(deps),
 		readRunEnergy: readRunEnergy(deps),
+		readProfileEnergy: readProfileEnergy(deps),
 	};
 }
 
