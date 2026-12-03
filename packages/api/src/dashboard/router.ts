@@ -5,6 +5,7 @@ import { output } from "../output";
 import { protectedProcedure } from "../procedures";
 import { flowChangesSchema } from "./changes-schemas";
 import { energyPositionSchema } from "./flow-health-schemas";
+import { runForecastSchema } from "./forecast-schemas";
 import { dayRangeSchema, timeZoneSchema } from "./measure-schemas";
 import { spaceSpendSchema } from "./spend-schemas";
 import { dashboardSummarySchema } from "./summary-schemas";
@@ -61,6 +62,19 @@ export const dashboard = {
 		.input(z.object({ runId: z.string() }))
 		.handler(({ context, input }) =>
 			context.engine.dashboard.readRunEnergy(context.actor, {
+				spaceId: context.spaceId,
+				runId: input.runId,
+			}),
+		),
+	runForecast: protectedProcedure
+		.route({
+			summary:
+				"Estimates when a running run is ready and the routes ahead, from the earlier runs of its flow.",
+		})
+		.output(output(runForecastSchema.nullable()))
+		.input(z.object({ runId: z.string() }))
+		.handler(({ context, input }) =>
+			context.engine.dashboard.readRunForecast(context.actor, {
 				spaceId: context.spaceId,
 				runId: input.runId,
 			}),

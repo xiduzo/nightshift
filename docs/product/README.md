@@ -36,5 +36,6 @@ Older records in `docs/research/` still write "ADR n" for these decisions.
 | 56 | Energy is measured, reported or an estimate | [energy.md](energy.md) |
 | 57 | Energy leads with a comparison, and the figure is always one step away | [energy.md](energy.md) |
 | 58 | A start can wait for a cleaner hour, and it says why it waits | [energy.md](energy.md) |
+| 59 | A running run shows a time only when earlier runs back it | [runs.md](runs.md) |
 
 To add one, take the number after the highest PD number. Add the decision to the page of its area and to this table.
