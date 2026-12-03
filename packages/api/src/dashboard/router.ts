@@ -10,6 +10,36 @@ import { spaceSpendSchema } from "./spend-schemas";
 import { dashboardSummarySchema } from "./summary-schemas";
 
 export const dashboard = {
+	profileEnergy: protectedProcedure
+		.route({
+			summary:
+				"Compares the profiles that a node of a flow ran on: runs, good outcomes and the usual energy of a step.",
+		})
+		.output(
+			output(
+				z.array(
+					z.object({
+						profile: z.string(),
+						runs: z.number(),
+						good: z.number(),
+						usualWh: z.number().nullable(),
+					}),
+				),
+			),
+		)
+		.input(
+			z.object({
+				projectId: z.string(),
+				flowName: z.string(),
+				nodeId: z.string(),
+			}),
+		)
+		.handler(({ context, input }) =>
+			context.engine.dashboard.readProfileEnergy(context.actor, {
+				spaceId: context.spaceId,
+				...input,
+			}),
+		),
 	runEnergy: protectedProcedure
 		.route({
 			summary:

@@ -1,9 +1,11 @@
 import type { Actor } from "../../contract";
 import type { RunSummary } from "../../read";
-import { type DashboardSummaryOf, summarizeDashboard } from "../measures";
+import { summarizeDashboard } from "../measures";
 import type { DashboardFlows, DashboardRuns, EnergyEstimates } from "./ports";
 
-export type DashboardSummary = DashboardSummaryOf<RunSummary>;
+export type DashboardSummary = ReturnType<
+	typeof summarizeDashboard<RunSummary>
+>;
 
 export type ReadProjectDashboardPorts = {
 	runs: Pick<DashboardRuns, "list">;

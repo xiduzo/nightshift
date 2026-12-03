@@ -19,6 +19,7 @@ export {
 	notesOfFlow,
 	runsByFlow,
 } from "./domain/note-effects";
+export { profileEnergy } from "./domain/profile-energy";
 export { summarizeSpend } from "./domain/spend";
 export {
 	COST_STEADINESS,
@@ -27,5 +28,4 @@ export {
 	USUAL_PLACES,
 } from "./domain/spend-types";
 export { summarizeDashboard } from "./domain/summary";
-export type { DashboardSummaryOf } from "./domain/summary-types";
 export { turnedSevere, watchRunsOf } from "./domain/watch";
