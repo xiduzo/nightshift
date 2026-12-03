@@ -27,6 +27,7 @@ type PlacedFlowRun = LastFlowRun & {
 	costCalls: number;
 	tokens: number | null;
 	energyWh: number | null;
+	measuredWh: number;
 	day: number;
 	test: boolean;
 };
@@ -48,6 +49,7 @@ function runsOf(
 						costCalls: run.costCalls,
 						tokens: reportedTokens(run),
 						energyWh: run.energy?.wh ?? null,
+						measuredWh: run.energy?.measuredWh ?? 0,
 						cleaner: run.hour?.cleaner ?? null,
 						day: dayStart(run.createdAt, timeZone),
 						test: isTestRun(run),
@@ -65,6 +67,7 @@ function runsOf(
 				costCalls: subflow.costCalls,
 				tokens: null,
 				energyWh: null,
+				measuredWh: 0,
 				cleaner: null,
 				day: dayStart(subflow.startedAt, timeZone),
 				test: isTestRun(run),
@@ -158,6 +161,7 @@ export function flowHealthRows(
 					? null
 					: {
 							wh: latest.energyWh,
+							measuredWh: latest.measuredWh,
 							position: energyPosition(latest.energyWh, energy),
 						},
 			cleaner:

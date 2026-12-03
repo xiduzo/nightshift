@@ -31,7 +31,11 @@ export type FlowHealthRow = {
 	cost: Spread | null;
 	tokenUse: Spread | null;
 	energy: Spread | null;
-	energyLast: { wh: number; position: EnergyPosition | null } | null;
+	energyLast: {
+		wh: number;
+		measuredWh: number;
+		position: EnergyPosition | null;
+	} | null;
 	cleaner: { in: number; of: number } | null;
 	unfinished: { count: number; costUsd: number; tokens: number };
 	unknownCost: number;

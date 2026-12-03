@@ -60,3 +60,14 @@ export function modelSizeOf(
 		? { size: yours, yours: true }
 		: { size: sizeOfModel(model), yours: false };
 }
+
+export function measuredWords(
+	totalWh: number,
+	measuredWh: number,
+): string | null {
+	if (measuredWh <= 0) return null;
+	if (measuredWh >= totalWh) {
+		return `All ${formatWh(measuredWh)} was measured on your computers.`;
+	}
+	return `Of that, ${formatWh(measuredWh)} was measured on your computers. The rest is an estimate of the models.`;
+}

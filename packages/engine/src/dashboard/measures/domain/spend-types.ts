@@ -64,6 +64,7 @@ export type SpendWait = {
 
 export type SpendEnergy = {
 	wh: number | null;
+	measuredWh: number;
 	known: number;
 	cleaner: CleanerCount | null;
 	usual: UsualPlace | null;

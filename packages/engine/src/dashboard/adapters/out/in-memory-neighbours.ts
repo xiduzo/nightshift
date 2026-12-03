@@ -76,6 +76,7 @@ export function inMemoryDashboardPorts() {
 							(sum, tokens) => sum + tokens.output / 1000,
 							0,
 						),
+						measuredWh: 0,
 					}
 				: null,
 	};

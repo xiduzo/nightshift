@@ -12,7 +12,7 @@ import {
 	TooltipTrigger,
 } from "@nightshift/ui/components/tooltip";
 import type { FlowHealthRow, Spread } from "@/shared/api";
-import { EstimateNote, formatWh } from "@/shared/energy";
+import { EstimateNote, formatWh, measuredWords } from "@/shared/energy";
 import { formatCost, formatDuration, formatTokens } from "@/shared/format";
 import { EnergyLine, energySentence } from "./energy-cells";
 import { CostLine, costNotes, TimeLine } from "./flow-cells";
@@ -97,6 +97,11 @@ export function Predictability({ row }: { row: FlowHealthRow }) {
 					</Table>
 				)}
 				{energy ? <span>{energy}</span> : null}
+				{row.energyLast ? (
+					<span>
+						{measuredWords(row.energyLast.wh, row.energyLast.measuredWh)}
+					</span>
+				) : null}
 				{notes.map((note) => (
 					<span key={note}>{note}</span>
 				))}

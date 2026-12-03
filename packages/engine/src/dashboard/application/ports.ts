@@ -47,5 +47,5 @@ export type AnswerCosts = {
 export type EnergyEstimates = {
 	of(
 		metrics: Pick<RunSummary["metrics"], "models" | "computer">,
-	): { wh: number } | null;
+	): { wh: number; measuredWh: number } | null;
 };

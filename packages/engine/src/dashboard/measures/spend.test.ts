@@ -87,7 +87,9 @@ const withSteps = (
 		...more,
 	});
 
-type RunWithEnergy = RunSummary & { energy?: { wh: number } | null };
+type RunWithEnergy = RunSummary & {
+	energy?: { wh: number; measuredWh?: number } | null;
+};
 
 function spend(runs: RunWithEnergy[], days: 7 | 30 | 90 = 7) {
 	const range = summarizeSpend(runs, { now: NOW, timeZone: "UTC" }).ranges.find(
@@ -382,6 +384,14 @@ describe("the energy of the spend", () => {
 		});
 		expect(spend([...earlier, wh(25)]).energy.usual?.place).toBe("above");
 		expect(spend([...earlier, wh(4)]).energy.usual?.place).toBe("below");
+	});
+
+	test("a range names the part that was measured on a computer", () => {
+		const range = spend([
+			{ ...cost(1), energy: { wh: 3, measuredWh: 1 } },
+			{ ...cost(1, 1), energy: { wh: 2, measuredWh: 0 } },
+		]);
+		expect(range.energy).toMatchObject({ wh: 5, measuredWh: 1 });
 	});
 
 	test("one earlier week is too few for a usual range", () => {
