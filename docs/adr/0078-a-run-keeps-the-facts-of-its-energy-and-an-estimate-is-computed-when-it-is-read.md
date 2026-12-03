@@ -28,9 +28,9 @@ Cost settles in the same place, as reported or estimated.
 4. **A measured figure belongs to the computer that measured it.** The event names the
    Device and the time span. Night Shift does not split it between runs that overlap: such
    a step is "not known".
-5. **The figures of the estimate are settings of the Space.** The averages per size, the
-   input ratios and the size of each profile sync like the other settings. Each Device then
-   computes the same estimate.
+5. **The figures of the estimate are settings of the computer that shows them.** The
+   averages per size and the input ratios are one setting, `energyFigures`. Night Shift has
+   no settings of a Space, so the Host shows the estimates with the figures of the Host.
 
 ## Consequences
 
@@ -41,6 +41,9 @@ Cost settles in the same place, as reported or estimated.
   energy estimate still works, because its tokens are in the log.
 - An export of a run carries tokens and facts, not an energy figure. A reader computes
   the estimate with the same figures.
+- The run metrics carry the tokens of each model, so a screen can pick the size of each.
+- A run with tokens of a model without a size has no estimate: it is not known.
+- Two computers with other figures show other estimates of the same run.
 
 ## When to look at this again
 

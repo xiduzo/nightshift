@@ -16,6 +16,7 @@ export type LastFlowRun = {
 	runId: string;
 	status: RunStatus;
 	startedAt: number;
+	cleaner: boolean | null;
 };
 
 export const LAST_FLOW_RUNS = 10;
@@ -28,6 +29,8 @@ export type FlowHealthRow = {
 	rate: number | null;
 	cost: Spread | null;
 	tokenUse: Spread | null;
+	energy: Spread | null;
+	cleaner: { in: number; of: number } | null;
 	unfinished: { count: number; costUsd: number; tokens: number };
 	unknownCost: number;
 	freeRuns: number;

@@ -108,6 +108,9 @@ describe("stepMetrics", () => {
 			agentMs: 200,
 			gateWaitMs: 400,
 			tokens: { input: 2000, output: 400, cacheRead: 1200, cacheWrite: 200 },
+			models: {
+				"": { input: 2000, output: 400, cacheRead: 1200, cacheWrite: 200 },
+			},
 			costBasis: "estimated",
 			prUrl: PR,
 		});
@@ -214,6 +217,9 @@ describe("runMetrics", () => {
 			agentMs: 150,
 			gateWaitMs: 0,
 			tokens: { input: 1000, output: 200, cacheRead: 600, cacheWrite: 100 },
+			models: {
+				"": { input: 1000, output: 200, cacheRead: 600, cacheWrite: 100 },
+			},
 			costBasis: "unknown",
 			prUrl: "https://github.com/acme/app/pull/8",
 			scores: [],

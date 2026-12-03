@@ -1,10 +1,15 @@
 import type { Actor } from "../../contract";
 import { summarizeDashboard } from "../measures";
-import type { DashboardProjects, DashboardRuns } from "./ports";
+import type {
+	DashboardProjects,
+	DashboardRuns,
+	EnergyEstimates,
+} from "./ports";
 import type { DashboardSummary } from "./read-project-dashboard";
 
 export type ReadSpacesDashboardPorts = {
 	runs: Pick<DashboardRuns, "list">;
+	energy: EnergyEstimates;
 	projects: DashboardProjects;
 };
 
@@ -26,9 +31,15 @@ export const readSpacesDashboard =
 		const projectNames = new Map(
 			projects.flat().map((project) => [project.id, project.name]),
 		);
-		return summarizeDashboard(runs.flat(), {
-			now,
-			timeZone,
-			scope: { kind: "all", projectNames },
-		});
+		return summarizeDashboard(
+			runs.flat().map((run) => ({
+				...run,
+				energy: ports.energy.of(run.metrics.models),
+			})),
+			{
+				now,
+				timeZone,
+				scope: { kind: "all", projectNames },
+			},
+		);
 	};

@@ -42,3 +42,8 @@ export type AnswerCosts = {
 		request: { spaceId: string; since: number | undefined },
 	): Promise<AnswerCost[]>;
 };
+
+/** @filledBy engine/wire */
+export type EnergyEstimates = {
+	of(models: RunSummary["metrics"]["models"]): { wh: number } | null;
+};

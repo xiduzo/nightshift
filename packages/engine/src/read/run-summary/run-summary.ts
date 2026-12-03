@@ -132,6 +132,7 @@ export function runFacts(run: RunState) {
 		warnings: runWarnings(run),
 		endedAt,
 		trigger: deriveTrigger(run),
+		...(run.started?.payload.hour ? { hour: run.started.payload.hour } : {}),
 		calls: deriveCalls(steps),
 		gates: steps
 			.flatMap((step) =>

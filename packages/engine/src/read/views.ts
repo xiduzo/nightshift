@@ -130,6 +130,7 @@ export type RunSummary = {
 	walker: RunWalker;
 	device: RunDevice;
 	trigger: RunTrigger;
+	hour?: { country: string; share: number; cleaner: boolean };
 	startedBy: RunPerson | StartedByNightShift;
 	flowName: string | null;
 	title: string;

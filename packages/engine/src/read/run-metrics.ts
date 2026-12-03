@@ -24,6 +24,7 @@ export type RunMetrics = {
 	agentMs: number;
 	gateWaitMs: number;
 	tokens: TokenCounts;
+	models?: Record<string, TokenCounts>;
 	costBasis: CostBasis;
 	prUrl: string | null;
 	knowledge?: KnowledgeCounts;
@@ -65,6 +66,18 @@ function addTokens(a: TokenCounts, b: TokenCounts): TokenCounts {
 		cacheRead: a.cacheRead + b.cacheRead,
 		cacheWrite: a.cacheWrite + b.cacheWrite,
 	};
+}
+
+type ByModel = Record<string, TokenCounts>;
+
+function addModel(byModel: ByModel, model: string, tokens: TokenCounts): void {
+	if (tokens.input + tokens.output + tokens.cacheRead + tokens.cacheWrite === 0)
+		return;
+	byModel[model] = addTokens(byModel[model] ?? NO_TOKENS, tokens);
+}
+
+function modelsField(byModel: ByModel) {
+	return Object.keys(byModel).length > 0 ? { models: byModel } : {};
 }
 
 export function costBasis(cost: CostTally): CostBasis {
@@ -126,8 +139,11 @@ export function pullRequestOf(
 export function stepMetrics(step: DerivedStep): RunMetrics {
 	let tokens = NO_TOKENS;
 	let agentMs = 0;
+	const byModel: ByModel = {};
 	for (const session of step.sessions) {
-		tokens = addTokens(tokens, sessionTokens(session));
+		const used = sessionTokens(session);
+		tokens = addTokens(tokens, used);
+		addModel(byModel, session.model ?? "", used);
 		agentMs += sessionTime(session, step);
 	}
 	return {
@@ -135,6 +151,7 @@ export function stepMetrics(step: DerivedStep): RunMetrics {
 		agentMs,
 		gateWaitMs: closedTime(step.gateWaits),
 		tokens,
+		...modelsField(byModel),
 		costBasis: costBasis(step.cost),
 		prUrl: step.endedAt === null ? null : pullRequestOf(step.outputs),
 		...knowledgeField(knowledgeCounts(step)),
@@ -155,8 +172,12 @@ export function runMetrics(
 	let prUrl: string | null = null;
 	let prAt = Number.NEGATIVE_INFINITY;
 	const knowledge: KnowledgeCounts = { searches: 0, reads: 0 };
+	const byModel: ByModel = {};
 	for (const step of steps) {
 		const metrics = stepMetrics(step);
+		for (const [model, used] of Object.entries(metrics.models ?? {})) {
+			addModel(byModel, model, used);
+		}
 		knowledge.searches += metrics.knowledge?.searches ?? 0;
 		knowledge.reads += metrics.knowledge?.reads ?? 0;
 		tokens = addTokens(tokens, metrics.tokens);
@@ -175,6 +196,7 @@ export function runMetrics(
 		agentMs,
 		gateWaitMs,
 		tokens,
+		...modelsField(byModel),
 		costBasis: costBasis(cost),
 		prUrl: storedUrl ?? prUrl,
 		...knowledgeField(knowledge),

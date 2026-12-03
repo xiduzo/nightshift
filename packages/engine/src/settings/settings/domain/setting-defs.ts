@@ -101,6 +101,22 @@ export const DEFS = {
 		schema: z.number().int().min(1).max(365),
 		default: 90,
 	} satisfies Def<number>,
+	energyFigures: {
+		schema: z.object({
+			large: z.number().positive().max(100),
+			mid: z.number().positive().max(100),
+			small: z.number().positive().max(100),
+			input: z.number().min(0).max(1),
+			cached: z.number().min(0).max(1),
+		}),
+		default: { large: 1.5, mid: 0.5, small: 0.15, input: 0.05, cached: 0.01 },
+	} satisfies Def<{
+		large: number;
+		mid: number;
+		small: number;
+		input: number;
+		cached: number;
+	}>,
 	gridCountry: {
 		schema: z
 			.string()

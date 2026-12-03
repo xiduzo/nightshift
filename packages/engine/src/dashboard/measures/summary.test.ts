@@ -796,3 +796,43 @@ describe("the watch over the flows", () => {
 		expect(summary.watch?.perWeek.at(-1)).toBe(1);
 	});
 });
+
+describe("energy and cleaner hours of a flow", () => {
+	test("a flow row spreads the energy of its finished runs and counts the cleaner hours", () => {
+		const runs = [
+			{
+				...aRun({ hour: { country: "nl", share: 40, cleaner: true } }),
+				energy: { wh: 2 },
+			},
+			{
+				...aRun({ hour: { country: "nl", share: 10, cleaner: false } }),
+				energy: { wh: 4 },
+			},
+			{ ...aRun(), energy: { wh: 3 } },
+		];
+		const row = summarizeDashboard(runs, {
+			now: NOW,
+			timeZone: "UTC",
+			scope: project(["night"]),
+		}).flowHealth?.rows[0];
+		expect(row?.energy).toMatchObject({ min: 2, median: 3, max: 4 });
+		expect(row?.cleaner).toEqual({ in: 1, of: 2 });
+		expect(row?.lastRuns.map((run) => run.cleaner).sort()).toEqual([
+			false,
+			null,
+			true,
+		]);
+	});
+
+	test("one finished run without a known energy leaves the spread out", () => {
+		const row = summarizeDashboard(
+			[
+				{ ...aRun(), energy: { wh: 2 } },
+				{ ...aRun(), energy: null },
+			],
+			{ now: NOW, timeZone: "UTC", scope: project(["night"]) },
+		).flowHealth?.rows[0];
+		expect(row?.energy).toBeNull();
+		expect(row?.cleaner).toBeNull();
+	});
+});

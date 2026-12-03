@@ -13,6 +13,7 @@ const lastFlowRunSchema = z.object({
 	runId: z.string(),
 	status: runStatusSchema,
 	startedAt: z.number(),
+	cleaner: z.boolean().nullable(),
 });
 
 export const latestReportSchema = runReportGlanceSchema.extend({
@@ -87,6 +88,8 @@ export const flowHealthRowSchema = z.object({
 	rate: z.number().nullable(),
 	cost: spreadSchema.nullable(),
 	tokenUse: spreadSchema.nullable(),
+	energy: spreadSchema.nullable(),
+	cleaner: z.object({ in: z.number(), of: z.number() }).nullable(),
 	unfinished: z.object({
 		count: z.number(),
 		costUsd: z.number(),

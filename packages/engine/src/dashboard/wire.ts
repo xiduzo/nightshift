@@ -3,6 +3,7 @@ import type {
 	DashboardFlows,
 	DashboardProjects,
 	DashboardRuns,
+	EnergyEstimates,
 } from "./application/ports";
 import { readFlowChanges } from "./application/read-flow-changes";
 import { readNoteEffects } from "./application/read-note-effects";
@@ -16,6 +17,7 @@ export type DashboardDeps = {
 	flows: DashboardFlows;
 	projects: DashboardProjects;
 	answerCosts: AnswerCosts;
+	energy: EnergyEstimates;
 };
 
 export function wireDashboard(deps: DashboardDeps) {

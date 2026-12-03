@@ -13,6 +13,7 @@ export type RunSettings = Pick<
 	| "cleanUpAfterDays"
 	| "runsToKeepPerFlow"
 	| "gridCountry"
+	| "energyFigures"
 > & {
 	policy: Omit<
 		ResolvedPolicy,
@@ -32,6 +33,7 @@ export function runSettingsOf(s: Settings): RunSettings {
 		cleanUpAfterDays: s.cleanUpAfterDays,
 		runsToKeepPerFlow: s.runsToKeepPerFlow,
 		gridCountry: s.gridCountry,
+		energyFigures: s.energyFigures,
 		policy: {
 			usageLimitFirstWaitMinutes: s.usageLimitFirstWaitMinutes,
 			usageLimitMaxWaitMinutes: s.usageLimitMaxWaitMinutes,
@@ -53,6 +55,7 @@ export function defaultRunSettings(): RunSettings {
 		cleanUpAfterDays: DEFS.cleanUpAfterDays.default,
 		runsToKeepPerFlow: DEFS.runsToKeepPerFlow.default,
 		gridCountry: DEFS.gridCountry.default,
+		energyFigures: DEFS.energyFigures.default,
 		policy: {
 			usageLimitFirstWaitMinutes: DEFS.usageLimitFirstWaitMinutes.default,
 			usageLimitMaxWaitMinutes: DEFS.usageLimitMaxWaitMinutes.default,
