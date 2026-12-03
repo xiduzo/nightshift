@@ -6,8 +6,6 @@ export {
 } from "@nightshift/client";
 export type { KnownCost } from "./format";
 export {
-	costEndsSentence,
-	costHalfSentence,
 	costNote,
 	costWithTokens,
 	formatCost,
@@ -22,5 +20,4 @@ export {
 	formatTokens,
 	nextOccurrence,
 	truncate,
-	typicalCostSentence,
 } from "./format";

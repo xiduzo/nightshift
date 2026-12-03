@@ -200,7 +200,7 @@ A flow with fewer than 3 runs that ended has no level yet.
 
 The page of a project shows one row for each flow. A row shows the level, the last runs, and the times it needed you without a plan. It also shows how steady the runs are. The number at the top compares with the same days before. Choose 7, 30, or 90 days.
 
-**Predictability** shows two strips: the time of a run, and the cost of a run. Each strip compares the finished runs with a usual run of that flow. A short strip means that you can predict the next run. The color says how steady the runs are:
+**Predictability** shows three lines: the time of a run, the cost of a run, and its energy. Each strip compares the finished runs with a usual run of that flow. Point at the lines to see one table with the usual run, most runs and the most, for each of the three. A short strip means that you can predict the next run. The color says how steady the runs are:
 
 | Color | What it means |
 | --- | --- |

@@ -6,15 +6,9 @@ import {
 import { cn } from "@nightshift/ui/lib/utils";
 import { LeafIcon } from "lucide-react";
 import type { DayRangeSummary, FlowHealthRow } from "@/shared/api";
-import {
-	cleanerPercent,
-	EstimateNote,
-	formatWh,
-	GridSource,
-} from "@/shared/energy";
+import { cleanerPercent, formatWh, GridSource } from "@/shared/energy";
 import { SpreadStrip } from "@/shared/spread-strip";
-
-const LINE = "grid w-full grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-3";
+import { LINE, NoLine } from "./line";
 
 export function CleanerTicks({ runs }: { runs: FlowHealthRow["lastRuns"] }) {
 	if (runs.every((run) => run.cleaner === null)) return null;
@@ -74,51 +68,35 @@ function positionWords(last: NonNullable<FlowHealthRow["energyLast"]>): string {
 	return `${position.percent}% ${position.kind}`;
 }
 
-export function EnergyCell({ row }: { row: FlowHealthRow }) {
-	const { energy, energyLast } = row;
-	if (!energy || !energyLast) {
-		return (
-			<span className={LINE}>
-				<span />
-				<span className="text-right text-muted-foreground">—</span>
-			</span>
-		);
+export function energySentence(row: FlowHealthRow): string | null {
+	const last = row.energyLast;
+	if (!last) return null;
+	if (last.position?.kind === "typical") {
+		return "The last run used a typical amount of energy.";
 	}
+	if (last.position) {
+		return `The last run used ${last.position.percent}% ${last.position.kind === "above" ? "more" : "less"} energy than a typical run.`;
+	}
+	return `The last run used ≈ ${formatWh(last.wh)}.`;
+}
+
+export function EnergyLine({ row }: { row: FlowHealthRow }) {
+	const { energy, energyLast } = row;
+	if (!energy || !energyLast) return <NoLine />;
 	const marked =
 		energyLast.position?.kind === "above" && energyLast.position.marked;
 	return (
-		<Tooltip>
-			<TooltipTrigger render={<span className={LINE} />}>
-				<SpreadStrip spread={energy} steadiness="varies" />
-				<span
-					className={cn(
-						"text-right text-xs whitespace-nowrap tabular-nums",
-						marked ? "text-status-waiting" : "text-muted-foreground",
-					)}
-				>
-					{positionWords(energyLast)}
-				</span>
-			</TooltipTrigger>
-			<TooltipContent className="flex max-w-xs flex-col items-start gap-0.5 tabular-nums">
-				<span>
-					{energyLast.position?.kind === "typical"
-						? "The last run used a typical amount of energy."
-						: energyLast.position
-							? `The last run used ${energyLast.position.percent}% ${energyLast.position.kind === "above" ? "more" : "less"} energy than a typical run.`
-							: `The last run used ≈ ${formatWh(energyLast.wh)}.`}
-				</span>
-				<span>
-					A usual run uses ≈ {formatWh(energy.median)}. Most runs use ≈{" "}
-					{formatWh(energy.q1)} to {formatWh(energy.q3)}.
-				</span>
-				<EstimateNote />
-				<span className="text-muted-foreground">
-					{energy.count === 1
-						? "From 1 finished run."
-						: `From ${energy.count} finished runs.`}
-				</span>
-			</TooltipContent>
-		</Tooltip>
+		<span className={LINE}>
+			<SpreadStrip spread={energy} steadiness="varies" />
+			<span
+				className={cn(
+					"text-right text-xs whitespace-nowrap tabular-nums",
+					marked ? "text-status-waiting" : "text-muted-foreground",
+				)}
+			>
+				{positionWords(energyLast)}
+			</span>
+		</span>
 	);
 }
 
