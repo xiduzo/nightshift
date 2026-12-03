@@ -10,7 +10,6 @@ import { PROJECT_NOT_FOUND } from "../../../projects/keep";
 import type { RunSummary } from "../../../read";
 import type { RunStatus } from "../../../run-status";
 import type {
-	CleanerHours,
 	Clock,
 	PausedHere,
 	PullRequestScorer,
@@ -21,6 +20,7 @@ import type {
 	ScheduleSwitch,
 	WebhookSecrets,
 } from "../../application/ports";
+import type { ScheduleHold } from "../../domain/schedule-history";
 import type { MissedScheduleTime } from "../../domain/schedule-watch";
 import {
 	type InMemoryScheduleStore,
@@ -56,7 +56,8 @@ export function inMemoryClock(at: number): InMemoryClock {
 export type InMemoryScheduledRuns = ScheduledRuns & {
 	started: { input: StartRunInput; trigger: RunTrigger; run: RunSummary }[];
 	held: { input: StartRunInput; trigger: RunTrigger; latest: number }[];
-	holdsUntil(at: number | null): void;
+	holdsUntil(at: number | null, share?: number): void;
+	startHeld(holdId: string): Promise<void>;
 	signals: {
 		projectId: string;
 		signal: { name: string; key: string | null; data: JsonValue };
@@ -76,11 +77,23 @@ export function inMemoryScheduledRuns(): InMemoryScheduledRuns {
 	let woken = 0;
 	let hidden = false;
 	let cleanerAt: number | null = null;
+	let cleanerShare = 41;
+	const open: (ScheduleHold & {
+		projectId: string;
+		input: StartRunInput;
+		trigger: RunTrigger;
+	})[] = [];
 	const runs: InMemoryScheduledRuns = {
 		started: [],
 		held: [],
-		holdsUntil: (at) => {
+		holdsUntil: (at, share = 41) => {
 			cleanerAt = at;
+			cleanerShare = share;
+		},
+		async startHeld(holdId) {
+			const index = open.findIndex((hold) => hold.holdId === holdId);
+			const [hold] = open.splice(index, 1);
+			if (hold) await runs.start(hold.input, hold.trigger);
 		},
 		signals: [],
 		shown: [],
@@ -122,11 +135,39 @@ export function inMemoryScheduledRuns(): InMemoryScheduledRuns {
 			return run;
 		},
 		async hold(input, trigger, latest) {
-			if (cleanerAt === null || cleanerAt > latest) {
+			if (cleanerAt === null || cleanerAt > latest || cleanerAt <= trigger.at) {
 				return { runId: (await runs.start(input, trigger)).id };
 			}
 			runs.held.push({ input, trigger, latest });
-			return { holdId: `hold-${runs.held.length}` };
+			const holdId = `hold-${runs.held.length}`;
+			open.push({
+				holdId,
+				scheduleId: trigger.scheduleId,
+				projectId: input.projectId,
+				at: trigger.at,
+				startAt: cleanerAt,
+				latest,
+				share: cleanerShare,
+				input,
+				trigger,
+			});
+			return { holdId };
+		},
+		async holds(projectId) {
+			return open
+				.filter((hold) => hold.projectId === projectId)
+				.map(({ holdId, scheduleId, at, startAt, latest, share }) => ({
+					holdId,
+					scheduleId,
+					at,
+					startAt,
+					latest,
+					share,
+				}));
+		},
+		async cancelHold(_projectId, holdId) {
+			const index = open.findIndex((hold) => hold.holdId === holdId);
+			if (index >= 0) open.splice(index, 1);
 		},
 		async status(runId) {
 			return statuses.get(runId) ?? null;
@@ -332,30 +373,7 @@ export type InMemorySchedulePorts = {
 	secrets: InMemoryWebhookSecrets;
 	switch: InMemoryScheduleSwitch;
 	notices: InMemoryScheduleNotices;
-	hours: InMemoryCleanerHours;
 };
-
-export type InMemoryCleanerHours = CleanerHours & {
-	pickAt(at: number | null, share?: number): void;
-	asked: { from: number; until: number }[];
-};
-
-export function inMemoryCleanerHours(): InMemoryCleanerHours {
-	let best: { at: number; share: number } | null = null;
-	const asked: { from: number; until: number }[] = [];
-	return {
-		asked,
-		pickAt(at, share = 41) {
-			best = at === null ? null : { at, share };
-		},
-		async pick(from, until) {
-			asked.push({ from, until });
-			if (!best || best.at > until) return null;
-			const at = Math.max(best.at, from);
-			return { at, share: best.share, now: at === from };
-		},
-	};
-}
 
 export function inMemorySchedulePorts(at: number): InMemorySchedulePorts {
 	return {
@@ -369,6 +387,5 @@ export function inMemorySchedulePorts(at: number): InMemorySchedulePorts {
 		secrets: inMemoryWebhookSecrets(),
 		switch: inMemoryScheduleSwitch(),
 		notices: inMemoryScheduleNotices(),
-		hours: inMemoryCleanerHours(),
 	};
 }

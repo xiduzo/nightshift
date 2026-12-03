@@ -19,7 +19,7 @@ const STARTS_RUNS: Permissions = { run: ["start"] };
 export type RunScheduleNowPorts = {
 	access: Pick<Access, "openSpace">;
 	projects: Pick<ScheduledProjects, "inSpace">;
-	runs: Pick<ScheduledRuns, "shownTo" | "status" | "start">;
+	runs: Pick<ScheduledRuns, "shownTo" | "status" | "start" | "cancelHold">;
 	store: Pick<ScheduleStore, "list">;
 	log: Pick<ScheduleLog, "histories" | "fired">;
 	clock: Clock;
@@ -47,10 +47,11 @@ export const runScheduleNow =
 			throw new Refusal("invalid", "This schedule starts no flow.");
 		}
 		const histories = await log.histories();
-		const open = await openRunOf(
-			histories.of(projectId, schedule.id),
-			runs.status,
-		);
+		const history = histories.of(projectId, schedule.id);
+		if (history?.held) {
+			await runs.cancelHold(projectId, history.held.holdId).catch(() => {});
+		}
+		const open = await openRunOf(history, runs.status);
 		if (open) throw new Refusal("conflict", openRunRefusalWords(open));
 
 		const at = clock();

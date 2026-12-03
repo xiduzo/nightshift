@@ -162,21 +162,14 @@ describe("a held start", () => {
 		projectId: P,
 		scheduleId: S,
 		at: 100,
-		startAt: 400,
-		latest: 500,
-		share: 41,
+		holdId: "hold-1",
 	};
 
 	test("takes its cron time, and a later start ends it", () => {
 		const book = createScheduleHistories();
 		book.apply(held);
 		expect(book.of(P, S)).toMatchObject({ lastAt: 100, last: null });
-		expect(book.of(P, S)?.held).toEqual({
-			at: 100,
-			startAt: 400,
-			latest: 500,
-			share: 41,
-		});
+		expect(book.of(P, S)?.held).toEqual({ at: 100, holdId: "hold-1" });
 		book.apply({
 			kind: "fired",
 			projectId: P,
@@ -199,6 +192,6 @@ describe("a held start", () => {
 			reason: "waits",
 			runId: null,
 		});
-		expect(book.of(P, S)?.held?.startAt).toBe(400);
+		expect(book.of(P, S)?.held?.holdId).toBe("hold-1");
 	});
 });

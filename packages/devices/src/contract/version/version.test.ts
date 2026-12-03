@@ -22,7 +22,7 @@ const SHAPES: Record<string, string> = {
 	4: "acdc819e05408c24",
 	5: "8cc7991398c64eb8",
 	6: "6ed097bdad10286b",
-	7: "f7239d8fec7366fc",
+	7: "8b6097917120438f",
 };
 
 function described(schema: unknown): unknown {

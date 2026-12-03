@@ -16,6 +16,7 @@ test("the list shows the open starts of a Space, soonest first", async () => {
 	expect(list[0]).toEqual({
 		holdId: "soon",
 		projectId: "p1",
+		scheduleId: null,
 		flowName: "night",
 		startedBy: "person-ada",
 		at: T0,
@@ -41,6 +42,7 @@ test("a Device lists the starts that wait on its Host too", async () => {
 		{
 			holdId: "on-host",
 			projectId: "p1",
+			scheduleId: "review",
 			flowName: "review",
 			startedBy: null,
 			at: T0,

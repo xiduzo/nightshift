@@ -3,6 +3,7 @@ import type { Access } from "./access";
 import {
 	type DeviceDirectory,
 	HostUnreachableError,
+	NIGHT_SHIFT,
 	type Relay,
 	type StartRunInput,
 } from "./contract";
@@ -110,7 +111,11 @@ export function wireEngineStart(deps: {
 			...places,
 			holdForSchedule: async (
 				input: StartRunInput,
-				trigger: { kind: "webhook"; scheduleId: string; at: number },
+				trigger: {
+					kind: "schedule" | "webhook";
+					scheduleId: string;
+					at: number;
+				},
 				latest: number,
 			) =>
 				held.holdScheduled({
@@ -119,6 +124,20 @@ export function wireEngineStart(deps: {
 					trigger,
 					latest,
 				}),
+			holdsOfSchedules: async (projectId: string) => {
+				const { spaceId } = await deps.projects.find(projectId);
+				const list = await held.list(NIGHT_SHIFT, { spaceId, projectId });
+				return list.flatMap(
+					({ holdId, scheduleId, at, startAt, latest, share }) =>
+						scheduleId === null
+							? []
+							: [{ holdId, scheduleId, at, startAt, latest, share }],
+				);
+			},
+			cancelScheduleHold: async (projectId: string, holdId: string) => {
+				const { spaceId } = await deps.projects.find(projectId);
+				await held.cancel(NIGHT_SHIFT, { spaceId, holdId });
+			},
 		},
 		heldTicker: held.ticker,
 		runs: {

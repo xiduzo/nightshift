@@ -13,6 +13,7 @@ import type {
 	ScheduleFiredFact,
 	ScheduleHeldFact,
 	ScheduleHistories,
+	ScheduleHold,
 	ScheduleSkippedFact,
 } from "../domain/schedule-history";
 import type { MissedScheduleTime } from "../domain/schedule-watch";
@@ -57,9 +58,11 @@ export type ScheduledRuns = {
 	start(input: StartRunInput, trigger: RunTrigger): Promise<RunSummary>;
 	hold(
 		input: StartRunInput,
-		trigger: { kind: "webhook"; scheduleId: string; at: number },
+		trigger: { kind: "schedule" | "webhook"; scheduleId: string; at: number },
 		latest: number,
 	): Promise<{ runId: string } | { holdId: string }>;
+	holds(projectId: string): Promise<ScheduleHold[]>;
+	cancelHold(projectId: string, holdId: string): Promise<void>;
 	status(runId: string): Promise<RunStatus | null>;
 	signal(
 		projectId: string,
@@ -108,11 +111,3 @@ export type ScheduleNotices = {
 
 /** @filledBy engine/wire */
 export type Clock = () => number;
-
-/** @filledBy engine/wire */
-export type CleanerHours = {
-	pick(
-		from: number,
-		until: number,
-	): Promise<{ at: number; share: number; now: boolean } | null>;
-};

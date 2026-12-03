@@ -4,6 +4,9 @@ const MINUTE_MS = 60_000;
 
 export const HELD_REASON = "The last start still waits for a cleaner hour.";
 
+export const HELD_REMOVED =
+	"The start that waited for a cleaner hour was removed.";
+
 export const HELD_GONE =
 	"This schedule is off, so its waiting start does not start.";
 

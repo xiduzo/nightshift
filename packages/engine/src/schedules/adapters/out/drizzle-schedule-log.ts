@@ -110,10 +110,10 @@ export function drizzleScheduleLog(deps: DrizzleScheduleLogDeps): ScheduleLog {
 		},
 
 		async held(fact) {
-			const { projectId, scheduleId, at, startAt, latest, share } = fact;
+			const { projectId, scheduleId, at, holdId } = fact;
 			await log.append({
 				type: "ScheduleHeld",
-				payload: { projectId, scheduleId, at, startAt, latest, share },
+				payload: { projectId, scheduleId, at, holdId },
 			});
 			histories.apply({ kind: "held", ...fact });
 		},

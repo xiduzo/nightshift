@@ -1,9 +1,14 @@
 import { latestCronTime, type Schedule } from "@nightshift/flows";
 import { Refusal, wordsFor } from "@nightshift/refusal";
 import type { UsageMoment, UsageNotes } from "../../usage";
-import { HELD_GONE, HELD_REASON, waitEnd } from "../domain/held-start";
+import {
+	HELD_GONE,
+	HELD_REASON,
+	HELD_REMOVED,
+	waitEnd,
+} from "../domain/held-start";
 import { openRunOf, openRunSkipWords } from "../domain/open-run";
-import type { HeldStart, ScheduleHistory } from "../domain/schedule-history";
+import type { HoldRef, ScheduleHistory } from "../domain/schedule-history";
 import {
 	type CronSchedule,
 	cronScheduleOf,
@@ -11,7 +16,6 @@ import {
 } from "../domain/schedule-watch";
 import { scheduledStart } from "../domain/scheduled-start";
 import type {
-	CleanerHours,
 	Clock,
 	ScheduledProjects,
 	ScheduledRuns,
@@ -25,12 +29,14 @@ type SkipCode = Extract<UsageMoment, { kind: "schedule-skipped" }>["reason"];
 
 export type FireDueSchedulesPorts = {
 	log: Pick<ScheduleLog, "histories" | "fired" | "skipped" | "held">;
-	hours: CleanerHours;
 	switch: Pick<ScheduleSwitch, "on">;
 	clock: Clock;
 	projects: Pick<ScheduledProjects, "all" | "firesHere">;
 	store: Pick<ScheduleStore, "list">;
-	runs: Pick<ScheduledRuns, "start" | "status">;
+	runs: Pick<
+		ScheduledRuns,
+		"start" | "status" | "hold" | "holds" | "cancelHold"
+	>;
 	notices: Pick<ScheduleNotices, "missed">;
 	usage?: UsageNotes;
 	watch: ScheduleWatch;
@@ -98,22 +104,7 @@ export const fireDueSchedules =
 				return;
 			}
 
-			const until = waitEnd(schedule, due);
-			if (until !== null && until > at) {
-				const pick = await ports.hours.pick(at, until);
-				if (pick && !pick.now) {
-					await log.held({
-						projectId,
-						scheduleId: schedule.id,
-						at: due,
-						startAt: pick.at,
-						latest: until,
-						share: pick.share,
-					});
-					return;
-				}
-			}
-			await fire(projectId, schedule, due, at);
+			await fire(projectId, schedule, due, at, waitEnd(schedule, due));
 		}
 
 		async function fire(
@@ -121,15 +112,32 @@ export const fireDueSchedules =
 			schedule: CronSchedule,
 			due: number,
 			at: number,
+			until: number | null = null,
 		): Promise<void> {
 			let runId: string | null = null;
 			let error: string | null = null;
 			try {
-				const run = await runs.start(
-					scheduledStart(projectId, schedule, schedule.flow, at),
-					{ kind: "schedule", scheduleId: schedule.id, at: due },
-				);
-				runId = run.id;
+				const input = scheduledStart(projectId, schedule, schedule.flow, at);
+				const trigger = {
+					kind: "schedule",
+					scheduleId: schedule.id,
+					at: due,
+				} as const;
+				if (until !== null && until > at) {
+					const started = await runs.hold(input, trigger, until);
+					if ("holdId" in started) {
+						await log.held({
+							projectId,
+							scheduleId: schedule.id,
+							at: due,
+							holdId: started.holdId,
+						});
+						return;
+					}
+					runId = started.runId;
+				} else {
+					runId = (await runs.start(input, trigger)).id;
+				}
 			} catch (cause) {
 				if (!(cause instanceof Refusal)) {
 					console.error(
@@ -152,7 +160,7 @@ export const fireDueSchedules =
 		async function release(
 			projectId: string,
 			schedule: CronSchedule,
-			held: HeldStart,
+			held: HoldRef,
 			at: number,
 			history: ScheduleHistory,
 		): Promise<void> {
@@ -160,20 +168,9 @@ export const fireDueSchedules =
 			if (due !== null && due > history.lastAt) {
 				await skip(projectId, schedule.id, due, "still_open", HELD_REASON);
 			}
-			if (at < held.startAt) return;
-			const open = await openRunOf(history, runs.status);
-			if (open) {
-				await skip(
-					projectId,
-					schedule.id,
-					held.at,
-					"still_open",
-					openRunSkipWords(open),
-					open.runId,
-				);
-				return;
-			}
-			await fire(projectId, schedule, held.at, at);
+			const open = await runs.holds(projectId);
+			if (open.some((hold) => hold.holdId === held.holdId)) return;
+			await skip(projectId, schedule.id, held.at, "paused", HELD_REMOVED);
 		}
 
 		const histories = await log.histories();
@@ -202,6 +199,9 @@ export const fireDueSchedules =
 				if (cron === null || !(await projects.firesHere(projectId))) {
 					watch.unwatch(projectId, schedule.id);
 					if (history?.held && cron === null) {
+						await runs
+							.cancelHold(projectId, history.held.holdId)
+							.catch(() => {});
 						await skip(
 							projectId,
 							schedule.id,

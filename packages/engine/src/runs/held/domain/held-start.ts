@@ -15,7 +15,11 @@ export type HeldInput = StartRunInput extends infer Input
 		: never
 	: never;
 
-export type HeldTrigger = { kind: "webhook"; scheduleId: string; at: number };
+export type HeldTrigger = {
+	kind: "schedule" | "webhook";
+	scheduleId: string;
+	at: number;
+};
 
 export type HeldStart = {
 	holdId: string;
@@ -94,6 +98,7 @@ export function withStarter(held: HeldStart): StartRunInput {
 export type HeldStartView = {
 	holdId: string;
 	projectId: string;
+	scheduleId: string | null;
 	flowName: string | null;
 	startedBy: string | null;
 	at: number;
@@ -106,6 +111,7 @@ export function heldStartView(held: HeldStart): HeldStartView {
 	return {
 		holdId: held.holdId,
 		projectId: held.projectId,
+		scheduleId: held.trigger?.scheduleId ?? null,
 		flowName: held.input.flowName ?? null,
 		startedBy: held.startedBy,
 		at: held.at,

@@ -18,7 +18,6 @@ import { fireDueSchedules } from "./application/fire-due-schedules";
 import { listSchedules } from "./application/list-schedules";
 import { pauseScheduleTonight } from "./application/pause-schedule-tonight";
 import type {
-	CleanerHours,
 	Clock,
 	PausedHere,
 	PullRequestScorer,
@@ -51,7 +50,6 @@ export type SchedulesDeps = {
 	secrets: WebhookSecrets;
 	switch: ScheduleSwitch;
 	notices: ScheduleNotices;
-	hours: CleanerHours;
 	usage?: UsageNotes;
 };
 
@@ -77,7 +75,6 @@ export function wireSchedules(deps: SchedulesDeps): Schedules {
 		secrets: deps.secrets,
 		switch: deps.switch,
 		notices: deps.notices,
-		hours: deps.hours,
 		...(deps.usage ? { usage: deps.usage } : {}),
 		store: flowDocumentScheduleStore(deps.flows, deps.pausedHere),
 		log: drizzleScheduleLog(deps.log),

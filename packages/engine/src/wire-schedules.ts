@@ -63,7 +63,6 @@ export function wireEngineSchedules(deps: {
 	projects: Pick<Projects, "find" | "listInSpace">;
 	directory: Pick<DeviceDirectory, "hostedElsewhere">;
 	offers: SchedulesDeps["offers"];
-	hours: SchedulesDeps["hours"];
 	secret: EngineOptions["secret"];
 	settings(): RunSettings;
 	scheduler: EngineOptions["scheduler"];
@@ -108,7 +107,6 @@ export function wireEngineSchedules(deps: {
 			},
 		},
 		offers: deps.offers,
-		hours: deps.hours,
 		scorer: {
 			take: (projectId, webhook) => pullRequestScores.take(projectId, webhook),
 		},
