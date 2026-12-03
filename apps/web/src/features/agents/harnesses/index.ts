@@ -7,3 +7,4 @@ export {
 	ModelSourceHint,
 	useHarnessModels,
 } from "./model-combobox";
+export { ModelEnergyLine } from "./model-energy-line";

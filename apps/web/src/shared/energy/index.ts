@@ -5,6 +5,9 @@ export {
 	formatWh,
 	GridSource,
 	gradeOfModel,
+	MODEL_SIZE_LABELS,
+	type ModelSize,
+	modelSizeOf,
 	shareOf,
 } from "./energy";
 export { ForecastBars } from "./forecast-bars";
