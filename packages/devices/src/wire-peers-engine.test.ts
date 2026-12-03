@@ -214,6 +214,9 @@ describe("a schedule in a Space a Host keeps", () => {
 				starts.push(input);
 				throw new Error("The Host takes it from here.");
 			},
+			heldStarts: async () => [],
+			startHeldNow: async () => ({ runId: "r" }),
+			cancelHeld: async () => {},
 			offer: async () => {},
 			withdrawOffer: async () => {},
 			devices: async () => [],
@@ -264,6 +267,9 @@ describe("a disposed engine", () => {
 			startRun: async () => {
 				throw new Error("not in this test");
 			},
+			heldStarts: async () => [],
+			startHeldNow: async () => ({ runId: "r" }),
+			cancelHeld: async () => {},
 			offer: async () => {},
 			withdrawOffer: async () => {},
 			devices: async () => [],

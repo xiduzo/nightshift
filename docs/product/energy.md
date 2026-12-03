@@ -7,7 +7,7 @@ energy, and a start that waits for a cleaner hour. The research is in
 
 ## PD 55. A cleaner hour is relative to its day and its country
 
-Decided 2026-12-03 by the owner. Not built.
+Decided 2026-12-03 by the owner. Built.
 
 1. **A cleaner hour is in the top third of its day.** Night Shift ranks the hours of one
    local day by the forecast share of sun and wind in the grid of one country. The 8 hours
@@ -41,7 +41,7 @@ Later: a person can ask for an absolute limit ("only when the forecast share is 
 
 ## PD 56. Energy is measured, reported or an estimate
 
-Decided 2026-12-03 by the owner. Not built. This changes the advice of the research, which
+Decided 2026-12-03 by the owner. Partly built: measured energy on a Mac (item 7) and a size set on a profile (item 5) are open. This changes the advice of the research, which
 was "not known" for a vendor model.
 
 1. **Three kinds, never mixed silently.**
@@ -80,7 +80,7 @@ was "not known" for a vendor model.
 
 ## PD 57. Energy leads with a comparison, and the figure is always one step away
 
-Decided 2026-12-03 by the owner. Not built.
+Decided 2026-12-03 by the owner. Partly built: the leaf in the profile picker (item 5) and the line on the run page are open.
 
 A Wh or a kWh means little to a person, compared to money or time. Each place that shows
 energy leads with a comparison that the person can read at once. The figure in Wh stays on
@@ -117,7 +117,7 @@ the second line or in the hover. Night Shift never hides it.
 
 ## PD 58. A start can wait for a cleaner hour, and it says why it waits
 
-Decided 2026-12-03 by the owner. Not built.
+Decided 2026-12-03 by the owner. Partly built: the phone does not show a held start yet.
 
 1. **A schedule can wait up to a set time.** "Wait for a cleaner hour" and "Wait up to"
    (default 6 hours) work for both kinds of schedule: at set times and when a webhook
@@ -137,6 +137,10 @@ Decided 2026-12-03 by the owner. Not built.
    schedules (ADR 15). A Quick run on a Device holds its start on that Device and uses the
    country of that Device. When the Device is asleep at the hour, the run order of ADR 17
    applies.
-8. **A setting turns it on for new schedules.** "Wait for a cleaner hour" in Settings,
+8. **A Device sees the starts that wait on its Host.** The Runs page of a project lists the
+   held starts of this computer and of the Host of the Space. **Start now** and **Remove**
+   act on the computer that holds the start. This raised `PROTOCOL_VERSION` to 7 (ADR 45):
+   a Device and its Host update together.
+9. **A setting turns it on for new schedules.** "Wait for a cleaner hour" in Settings,
    off by default, turns the switch on in each new schedule. A person can still turn it off
    per schedule.

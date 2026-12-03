@@ -107,6 +107,15 @@ export const hostRouter = os.router({
 		startRun: keyed.sync.startRun.handler(({ context, input }) =>
 			context.exchange.startRun(context.caller, input),
 		),
+		heldStarts: keyed.sync.heldStarts.handler(({ context, input }) =>
+			context.exchange.heldStarts(context.caller, input),
+		),
+		startHeldNow: keyed.sync.startHeldNow.handler(({ context, input }) =>
+			context.exchange.startHeldNow(context.caller, input),
+		),
+		cancelHeld: keyed.sync.cancelHeld.handler(({ context, input }) =>
+			context.exchange.cancelHeld(context.caller, input),
+		),
 		startTest: keyed.sync.startTest.handler(({ context, input }) =>
 			context.exchange.startTest(context.caller, input),
 		),

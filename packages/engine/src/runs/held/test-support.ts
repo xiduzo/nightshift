@@ -8,6 +8,7 @@ import { localSpaceId } from "../../testing/test-support";
 import { drizzleHeldStartLog } from "./adapters/out/drizzle-held-start-log";
 import {
 	inMemoryHoldPlace,
+	inMemoryHostHolds,
 	inMemoryRunStarts,
 	inMemoryScheduledStarts,
 	inMemoryStartHours,
@@ -37,6 +38,7 @@ export async function heldGround() {
 		runs: inMemoryRunStarts(),
 		scheduled: inMemoryScheduledStarts(),
 		place: inMemoryHoldPlace(HERE),
+		host: inMemoryHostHolds(),
 		now: () => clock,
 		newId: () => `hold-${++ids}`,
 	};

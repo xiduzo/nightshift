@@ -33,6 +33,17 @@ export class OlderHostError extends Refusal {
 	}
 }
 
+export type HeldStartOnHost = {
+	holdId: string;
+	projectId: string;
+	flowName: string | null;
+	startedBy: string | null;
+	at: number;
+	startAt: number;
+	latest: number;
+	share: number;
+};
+
 export type Relay = {
 	command(
 		command: RunCommandInput & {
@@ -61,5 +72,14 @@ export type Relay = {
 	startRun(
 		input: StartRunInput & { spaceId: string },
 	): Promise<{ runId: string }>;
+	heldStarts(input: {
+		spaceId: string;
+		projectId?: string;
+	}): Promise<HeldStartOnHost[]>;
+	startHeldNow(input: {
+		spaceId: string;
+		holdId: string;
+	}): Promise<{ runId: string }>;
+	cancelHeld(input: { spaceId: string; holdId: string }): Promise<void>;
 	leases?: LeaseHost;
 };

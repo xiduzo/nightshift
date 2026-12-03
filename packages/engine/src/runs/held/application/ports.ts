@@ -3,6 +3,7 @@ import type { RunSummary } from "../../../read";
 import type {
 	HeldStart,
 	HeldStartEnded,
+	HeldStartView,
 	HeldTrigger,
 } from "../domain/held-start";
 
@@ -36,4 +37,17 @@ export type HoldPlace = {
 /** @filledBy engine/wire */
 export type ScheduledStarts = {
 	start(input: StartRunInput, trigger: HeldTrigger): Promise<RunSummary>;
+};
+
+/** @filledBy engine/wire */
+export type HostHolds = {
+	hostedElsewhere(spaceId: string): Promise<boolean>;
+	list(input: {
+		spaceId: string;
+		projectId?: string;
+	}): Promise<HeldStartView[]>;
+	startNow(input: { spaceId: string; holdId: string }): Promise<{
+		runId: string;
+	}>;
+	cancel(input: { spaceId: string; holdId: string }): Promise<void>;
 };

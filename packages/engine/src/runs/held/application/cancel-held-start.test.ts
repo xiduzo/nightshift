@@ -25,3 +25,14 @@ test("Remove ends the hold without a run, and a viewer cannot", async () => {
 		},
 	]);
 });
+
+test("a start that waits on the Host is removed there", async () => {
+	const ground = await heldGround();
+	ground.ports.host.keeps(ground.spaceId, []);
+	const ada = ground.access.as("member", ground.spaceId);
+	await cancelHeldStart(ground.ports)(ada, {
+		spaceId: ground.spaceId,
+		holdId: "on-host",
+	});
+	expect(ground.ports.host.asked).toEqual(["cancel on-host"]);
+});

@@ -13,6 +13,9 @@ export function hostSpaceAsks(
 ): Pick<
 	HostExchange,
 	| "startRun"
+	| "heldStarts"
+	| "startHeldNow"
+	| "cancelHeld"
 	| "startTest"
 	| "devices"
 	| "offer"
@@ -97,6 +100,9 @@ export function hostSpaceAsks(
 		},
 
 		startRun: startFor,
+		heldStarts: (caller, input) => door.heldStarts(caller, input),
+		startHeldNow: (caller, input) => door.startHeldNow(caller, input),
+		cancelHeld: (caller, input) => door.cancelHeld(caller, input),
 
 		async startTest(caller, input) {
 			return startFor(caller, input).catch((error: unknown) => {

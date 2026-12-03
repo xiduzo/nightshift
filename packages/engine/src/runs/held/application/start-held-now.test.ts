@@ -13,8 +13,9 @@ async function setUp() {
 describe("a person ends a held start", () => {
 	test("Start now starts the run as its person and ends the hold", async () => {
 		const { ports, ada, request, spaceId, ends } = await setUp();
-		const run = await startHeldNow(ports)(ada, request);
-		expect(run.id).toBe("run-1");
+		expect(await startHeldNow(ports)(ada, request)).toEqual({
+			runId: "run-1",
+		});
 		expect(ports.runs.started).toEqual([
 			{
 				actor: NIGHT_SHIFT,
@@ -45,5 +46,18 @@ describe("a person ends a held start", () => {
 		const viewer = access.as("viewer", spaceId);
 		await expect(startHeldNow(ports)(viewer, request)).rejects.toThrow();
 		expect(await ports.log.open()).toHaveLength(1);
+	});
+
+	test("a start that waits on the Host starts there", async () => {
+		const ground = await heldGround();
+		ground.ports.host.keeps(ground.spaceId, []);
+		const ada = ground.access.as("member", ground.spaceId);
+		expect(
+			await startHeldNow(ground.ports)(ada, {
+				spaceId: ground.spaceId,
+				holdId: "on-host",
+			}),
+		).toEqual({ runId: "host-run-on-host" });
+		expect(ground.ports.host.asked).toEqual(["start on-host"]);
 	});
 });

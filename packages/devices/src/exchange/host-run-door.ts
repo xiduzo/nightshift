@@ -1,6 +1,7 @@
 import { ROLE_REFUSAL, RoleRefusal } from "@nightshift/auth";
 import {
 	type Engine,
+	type HeldStartView,
 	type OwnDevice,
 	type PersonActor,
 	permissionOf,
@@ -66,6 +67,30 @@ export function hostRunDoor(engine: Pick<Engine, "runs" | "space">) {
 			input: StartRunInput & { spaceId: string },
 		): Promise<RunSummary> =>
 			asCaller(() => engine.runs.start(actorOf(caller), input), byRoleOrSpace),
+		heldStarts: (
+			caller: Caller,
+			input: { spaceId: string; projectId?: string },
+		): Promise<HeldStartView[]> =>
+			asCaller(
+				() => engine.runs.listHeld(actorOf(caller), input),
+				byRoleOrSpace,
+			),
+		startHeldNow: (
+			caller: Caller,
+			input: { spaceId: string; holdId: string },
+		): Promise<{ runId: string }> =>
+			asCaller(
+				() => engine.runs.startHeldNow(actorOf(caller), input),
+				byRoleOrSpace,
+			),
+		cancelHeld: (
+			caller: Caller,
+			input: { spaceId: string; holdId: string },
+		): Promise<void> =>
+			asCaller(
+				() => engine.runs.cancelHeld(actorOf(caller), input),
+				byRoleOrSpace,
+			),
 		async devices(
 			caller: Caller,
 			input: { spaceId: string; projectId: string },

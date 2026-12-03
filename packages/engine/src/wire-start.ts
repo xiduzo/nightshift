@@ -1,6 +1,11 @@
 import type { Database } from "@nightshift/db";
 import type { Access } from "./access";
-import type { DeviceDirectory, Relay, StartRunInput } from "./contract";
+import {
+	type DeviceDirectory,
+	HostUnreachableError,
+	type Relay,
+	type StartRunInput,
+} from "./contract";
 import { addressKey } from "./device";
 import { capabilitiesFor, kindOf, unfit } from "./graph";
 import type { RunLog, RunTrigger } from "./log";
@@ -84,6 +89,18 @@ export function wireEngineStart(deps: {
 		runs: { start: start.startRun },
 		scheduled: { start: places.startForSchedule },
 		place: { walkerId: () => deps.walk.facts.walkerId() },
+		host: {
+			hostedElsewhere: (spaceId) => deps.directory.hostedElsewhere(spaceId),
+			list: (input) => (hosts ? hosts.heldStarts(input) : Promise.resolve([])),
+			startNow: (input) => {
+				if (!hosts) throw new HostUnreachableError();
+				return hosts.startHeldNow(input);
+			},
+			cancel: (input) => {
+				if (!hosts) throw new HostUnreachableError();
+				return hosts.cancelHeld(input);
+			},
+		},
 		now,
 	});
 
