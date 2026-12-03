@@ -44,11 +44,13 @@ describe("ScheduleLog over drizzle", () => {
 			lastAt: 100,
 			last: { kind: "fired", at: 100, runId: "run-1" },
 			runIds: ["run-1"],
+			held: null,
 		});
 		expect((await log.histories()).of(P, S)).toEqual({
 			lastAt: 100,
 			last: { kind: "fired", at: 100, runId: "run-1" },
 			runIds: ["run-1"],
+			held: null,
 		});
 	});
 
@@ -68,6 +70,7 @@ describe("ScheduleLog over drizzle", () => {
 				error: 'The flow "gone" does not exist.',
 			},
 			runIds: [],
+			held: null,
 		});
 	});
 
@@ -89,6 +92,7 @@ describe("ScheduleLog over drizzle", () => {
 				runId: "run-1",
 			},
 			runIds: [],
+			held: null,
 		};
 		expect(histories.of(P, S)).toEqual(skipped);
 		expect((await log.histories()).of(P, S)).toEqual(skipped);
@@ -105,6 +109,7 @@ describe("ScheduleLog over drizzle", () => {
 			lastAt: 100,
 			last: { kind: "fired", at: 100, runId: "cut-short" },
 			runIds: ["cut-short"],
+			held: null,
 		});
 	});
 
@@ -127,6 +132,7 @@ describe("ScheduleLog over drizzle", () => {
 			lastAt: 200,
 			last: { kind: "fired", at: 200, runId: "run-2" },
 			runIds: ["run-2"],
+			held: null,
 		});
 	});
 
@@ -176,6 +182,7 @@ describe("ScheduleLog over drizzle", () => {
 				runId: null,
 			},
 			runIds: ["run-1"],
+			held: null,
 		});
 	});
 

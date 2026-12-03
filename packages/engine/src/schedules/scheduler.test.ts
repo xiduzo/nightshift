@@ -214,6 +214,7 @@ describe("the scheduler", () => {
 					runId: run.id,
 					runStatus: "finished",
 				},
+				held: null,
 				deliveries: [],
 				issues: [],
 			},

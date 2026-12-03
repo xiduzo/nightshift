@@ -10,7 +10,12 @@ import type { ScheduleHistory } from "./schedule-history";
 
 function started(...runIds: string[]): ScheduleHistory {
 	const last = runIds.at(-1) ?? "none";
-	return { lastAt: 100, last: { kind: "fired", at: 100, runId: last }, runIds };
+	return {
+		lastAt: 100,
+		last: { kind: "fired", at: 100, runId: last },
+		runIds,
+		held: null,
+	};
 }
 
 function statuses(known: Record<string, RunStatus | null>) {

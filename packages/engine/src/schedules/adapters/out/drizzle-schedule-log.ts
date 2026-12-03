@@ -26,6 +26,7 @@ const SCHEDULE_EVENT_TYPES = [
 	"RunStarted",
 	"ScheduleFired",
 	"ScheduleSkipped",
+	"ScheduleHeld",
 ] as const satisfies readonly EngineEventType[];
 
 function factOf(e: LoggedEvent): ScheduleFact | null {
@@ -54,6 +55,9 @@ function factOf(e: LoggedEvent): ScheduleFact | null {
 			reason,
 			runId: runId ?? null,
 		};
+	}
+	if (e.type === "ScheduleHeld") {
+		return { kind: "held", ...e.payload };
 	}
 	return null;
 }
@@ -103,6 +107,15 @@ export function drizzleScheduleLog(deps: DrizzleScheduleLogDeps): ScheduleLog {
 				payload: { projectId, scheduleId, at, reason, runId },
 			});
 			histories.apply({ kind: "skipped", ...fact });
+		},
+
+		async held(fact) {
+			const { projectId, scheduleId, at, startAt, latest, share } = fact;
+			await log.append({
+				type: "ScheduleHeld",
+				payload: { projectId, scheduleId, at, startAt, latest, share },
+			});
+			histories.apply({ kind: "held", ...fact });
 		},
 
 		async received(fact) {

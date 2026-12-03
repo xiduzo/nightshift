@@ -69,6 +69,7 @@ export const PATH_FIELDS = {
 	Scored: [],
 	ScheduleFired: [],
 	ScheduleSkipped: [],
+	ScheduleHeld: [],
 	KnowledgeSearched: [],
 	KnowledgeRead: [],
 	KnowledgeNotesGiven: [],

@@ -32,6 +32,14 @@ export const lateMinutesSchema = z
 	.min(1, "Use at least 1 minute.")
 	.max(MAX_LATE_MINUTES, "Use at most 10080 minutes (7 days).");
 
+const MAX_CLEANER_WAIT_MINUTES = 24 * 60;
+
+const cleanerWaitMinutesSchema = z
+	.number()
+	.int("Use whole minutes, for example 360 for 6 hours.")
+	.min(15, "Wait at least 15 minutes.")
+	.max(MAX_CLEANER_WAIT_MINUTES, "Wait at most 1440 minutes (24 hours).");
+
 export const webhookSecretSchema = z
 	.string()
 	.trim()
@@ -61,6 +69,7 @@ export const scheduleSchema = z.object({
 	scorePullRequests: z.boolean().optional(),
 	stopAt: timeOfDaySchema.optional(),
 	lateMinutes: lateMinutesSchema.optional(),
+	cleanerWaitMinutes: cleanerWaitMinutesSchema.optional(),
 	timeZone: z.string().trim().min(1).max(64).optional(),
 	baseRef: z.string().trim().min(1).optional(),
 	enabled: z.boolean().default(true),

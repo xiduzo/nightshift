@@ -164,6 +164,14 @@ const samples: { [T in EngineEventType]: EnginePayloads[T] } = {
 		reason: "overlap",
 		runId: null,
 	},
+	ScheduleHeld: {
+		projectId: "p1",
+		scheduleId: "nightly",
+		at: 1,
+		startAt: 2,
+		latest: 3,
+		share: 41,
+	},
 	WebhookReceived: {
 		projectId: "p1",
 		scheduleId: "hook",

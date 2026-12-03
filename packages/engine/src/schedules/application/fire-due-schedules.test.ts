@@ -55,6 +55,111 @@ function facts(ports: Awaited<ReturnType<typeof schedulePorts>>) {
 	return ports.facts();
 }
 
+describe("a schedule that waits for a cleaner hour", () => {
+	const waits = () => nightly({ cleanerWaitMinutes: 360 });
+
+	test("holds the start, then starts at the picked hour with the time it was due", async () => {
+		const { ports, look } = await watching([waits()]);
+		ports.hours.pickAt(at(17, 3));
+		ports.clock.set(at(16, 22, 0, 20));
+		await look();
+		expect(ports.runs.started).toEqual([]);
+		expect(ports.hours.asked).toEqual([
+			{ from: at(16, 22, 0, 20), until: at(17, 4) },
+		]);
+		expect(await facts(ports)).toEqual([
+			{
+				kind: "held",
+				projectId: P,
+				scheduleId: "nightly",
+				at: at(16, 22),
+				startAt: at(17, 3),
+				latest: at(17, 4),
+				share: 41,
+			},
+		]);
+
+		ports.clock.set(at(17, 2, 59));
+		await look();
+		expect(ports.runs.started).toEqual([]);
+
+		ports.clock.set(at(17, 3, 0, 10));
+		await look();
+		await look();
+		expect(ports.runs.started).toHaveLength(1);
+		expect(ports.runs.started[0]?.trigger).toEqual({
+			kind: "schedule",
+			scheduleId: "nightly",
+			at: at(16, 22),
+		});
+	});
+
+	test("a hold outlives a restart and starts once", async () => {
+		const { ports, look } = await watching([waits()]);
+		ports.hours.pickAt(at(17, 1));
+		ports.clock.set(at(16, 22, 0, 20));
+		await look();
+
+		ports.clock.set(at(17, 1, 0, 30));
+		await daemon(ports).look();
+		await daemon(ports).look();
+		expect(ports.runs.started).toHaveLength(1);
+	});
+
+	test("starts at once when the due hour is the best, or without a forecast", async () => {
+		const best = await watching([waits()]);
+		best.ports.hours.pickAt(at(16, 22));
+		best.ports.clock.set(at(16, 22, 0, 20));
+		await best.look();
+		expect(best.ports.runs.started).toHaveLength(1);
+
+		const unknown = await watching([waits()]);
+		unknown.ports.hours.pickAt(null);
+		unknown.ports.clock.set(at(16, 22, 0, 20));
+		await unknown.look();
+		expect(unknown.ports.runs.started).toHaveLength(1);
+	});
+
+	test("a cron time that comes while a start waits is skipped, once", async () => {
+		const { ports, look } = await watching([
+			nightly({ cron: "0 * * * *", cleanerWaitMinutes: 360 }),
+		]);
+		ports.hours.pickAt(at(17, 3));
+		ports.clock.set(at(16, 22, 0, 20));
+		await look();
+		ports.clock.set(at(16, 23, 0, 20));
+		await look();
+		await look();
+		const skipped = (await facts(ports)).filter((f) => f.kind === "skipped");
+		expect(skipped).toEqual([
+			{
+				kind: "skipped",
+				projectId: P,
+				scheduleId: "nightly",
+				at: at(16, 23),
+				reason: "The last start still waits for a cleaner hour.",
+				runId: null,
+			},
+		]);
+		expect(ports.runs.started).toEqual([]);
+	});
+
+	test("a schedule turned off drops its waiting start", async () => {
+		const { ports, look } = await watching([waits()]);
+		ports.hours.pickAt(at(17, 3));
+		ports.clock.set(at(16, 22, 0, 20));
+		await look();
+		ports.store.seed(P, { schedules: [{ ...waits(), enabled: false }] });
+		ports.clock.set(at(17, 3, 0, 10));
+		await look();
+		expect(ports.runs.started).toEqual([]);
+		expect((await facts(ports)).at(-1)).toMatchObject({
+			kind: "skipped",
+			at: at(16, 22),
+		});
+	});
+});
+
 describe("the scheduler's look", () => {
 	test("starts a schedule once at its cron time, with the schedule as the trigger", async () => {
 		const { ports, look, usage } = await watching([

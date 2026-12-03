@@ -29,6 +29,7 @@ function firedAt(lastAt: number): ScheduleHistory {
 		lastAt,
 		last: { kind: "fired", at: lastAt, runId: "run-1" },
 		runIds: ["run-1"],
+		held: null,
 	};
 }
 
@@ -197,6 +198,7 @@ describe("what a due cron time does", () => {
 					runId: null,
 				},
 				runIds: [],
+				held: null,
 			}),
 		).toEqual({ kind: "start", due: at(17, 22) });
 	});

@@ -115,6 +115,14 @@ export type SpacePayloads = {
 		reason: string;
 		runId: string | null;
 	};
+	ScheduleHeld: {
+		projectId: string;
+		scheduleId: string;
+		at: number;
+		startAt: number;
+		latest: number;
+		share: number;
+	};
 	WebhookReceived: {
 		projectId: string;
 		scheduleId: string;
