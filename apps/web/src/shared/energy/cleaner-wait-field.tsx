@@ -1,4 +1,3 @@
-import type { Schedule } from "@nightshift/flows";
 import {
 	Field,
 	FieldContent,
@@ -10,15 +9,8 @@ import {
 	NativeSelectOption,
 } from "@nightshift/ui/components/native-select";
 import { Switch } from "@nightshift/ui/components/switch";
-import { useState } from "react";
 
 const DEFAULT_WAIT = "360";
-
-export function useCleanerWait(
-	schedule: Pick<Schedule, "cleanerWaitMinutes"> | null,
-) {
-	return useState(schedule?.cleanerWaitMinutes?.toString() ?? "");
-}
 
 const WAIT_CHOICES: readonly { minutes: string; label: string }[] = [
 	{ minutes: "60", label: "1 hour" },
@@ -31,10 +23,14 @@ export function CleanerWaitField({
 	id,
 	minutes,
 	onChange,
+	from = "its time",
+	hint,
 }: {
 	id: string;
 	minutes: string;
 	onChange: (minutes: string) => void;
+	from?: "its time" | "now";
+	hint?: string;
 }) {
 	const on = minutes !== "";
 	const label = WAIT_CHOICES.find((choice) => choice.minutes === minutes);
@@ -50,10 +46,13 @@ export function CleanerWaitField({
 				<FieldLabel htmlFor={`${id}-cleaner`}>
 					Wait for a cleaner hour
 				</FieldLabel>
-				<FieldDescription>
-					{on
-						? `Starts in the hour with the most sun and wind forecast, up to ${label?.label ?? `${minutes} minutes`} after its time. Without a forecast, it starts at its time.`
-						: "Starts at its time."}
+				<FieldDescription aria-live="polite">
+					{hint ??
+						(on
+							? `Starts in the hour with the most sun and wind forecast, up to ${label?.label ?? `${minutes} minutes`} from ${from}. Without a forecast, it starts ${from === "now" ? "now" : "at its time"}.`
+							: from === "now"
+								? "Starts now."
+								: "Starts at its time.")}
 				</FieldDescription>
 			</FieldContent>
 			<NativeSelect

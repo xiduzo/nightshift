@@ -4,8 +4,17 @@ import { orpc } from "@/shared/api";
 
 export const runQueries = createRunQueries(orpc);
 
+export const heldStartQueries = {
+	list: () => orpc.runs.held.queryOptions({ input: {} }),
+	preview: (input: { waitMinutes: number; stopAt?: number }) =>
+		orpc.runs.previewHold.queryOptions({ input }),
+};
+
 export const runMutations = {
 	start: orpc.runs.start.mutationOptions,
+	hold: orpc.runs.hold.mutationOptions,
+	startHeldNow: orpc.runs.startHeldNow.mutationOptions,
+	cancelHeld: orpc.runs.cancelHeld.mutationOptions,
 	stop: orpc.runs.stop.mutationOptions,
 	resume: orpc.runs.resume.mutationOptions,
 	signal: orpc.runs.signal.mutationOptions,

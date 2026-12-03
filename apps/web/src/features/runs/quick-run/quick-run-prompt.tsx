@@ -11,6 +11,7 @@ import {
 import { FieldError, FieldGroup } from "@nightshift/ui/components/field";
 import { InputGroupButton } from "@nightshift/ui/components/input-group";
 import { ChevronDownIcon, ShieldIcon, TriangleAlertIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { PERMISSION_MODES } from "@/features/agents";
 import {
 	type AgentChoice,
@@ -48,8 +49,10 @@ export function QuickRunPrompt({
 	onBaseRefChange,
 	withFolder,
 	starting,
+	startLabel,
 	error,
 	onSubmit,
+	when,
 }: {
 	projectId: string;
 	prompt: string;
@@ -62,23 +65,17 @@ export function QuickRunPrompt({
 	onBaseRefChange: (ref: string) => void;
 	withFolder: boolean;
 	starting: boolean;
+	startLabel: string | null;
 	error: string | null;
 	onSubmit: () => void;
+	when: ReactNode;
 }) {
 	const usesProfile = agent.profile !== undefined;
 	const fromProfile = usesProfile && permissionMode === null;
 	const shownMode = permissionMode ?? DEFAULT_PERMISSION;
 	const bypass = permissionMode === "bypassPermissions";
-	const aside = withFolder || bypass;
-
 	return (
-		<div
-			className={
-				aside
-					? "grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
-					: "grid gap-6"
-			}
-		>
+		<div className="grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
 			<div className="flex min-w-0 flex-col gap-3">
 				<Suggestions
 					items={STARTERS}
@@ -94,7 +91,7 @@ export function QuickRunPrompt({
 					placeholder="What should the agent do?"
 					hint="Enter starts the run. Shift + Enter starts a new line."
 					blockedBy={starting ? "Starting the run…" : null}
-					submitLabel={starting ? "Starting…" : "Start run"}
+					submitLabel={starting ? "Starting…" : (startLabel ?? "Start run")}
 					textareaClassName="min-h-40 max-h-[50dvh] md:min-h-64"
 					autoFocus
 					agent={{
@@ -158,26 +155,25 @@ export function QuickRunPrompt({
 				{error ? <FieldError>{error}</FieldError> : null}
 			</div>
 
-			{aside ? (
-				<FieldGroup className="content-start gap-5 border-t pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-6">
-					{withFolder ? (
-						<StartFromField
-							projectId={projectId}
-							value={baseRef}
-							onChange={onBaseRefChange}
-						/>
-					) : null}
-					{bypass ? (
-						<Alert className="border-status-interrupted/40 text-status-interrupted">
-							<TriangleAlertIcon aria-hidden="true" />
-							<AlertDescription className="text-status-interrupted">
-								The agent runs every tool, shell commands included, without
-								asking. Use it only on a project you trust.
-							</AlertDescription>
-						</Alert>
-					) : null}
-				</FieldGroup>
-			) : null}
+			<FieldGroup className="content-start gap-5 border-t pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-6">
+				{withFolder ? (
+					<StartFromField
+						projectId={projectId}
+						value={baseRef}
+						onChange={onBaseRefChange}
+					/>
+				) : null}
+				{when}
+				{bypass ? (
+					<Alert className="border-status-interrupted/40 text-status-interrupted">
+						<TriangleAlertIcon aria-hidden="true" />
+						<AlertDescription className="text-status-interrupted">
+							The agent runs every tool, shell commands included, without
+							asking. Use it only on a project you trust.
+						</AlertDescription>
+					</Alert>
+				) : null}
+			</FieldGroup>
 		</div>
 	);
 }

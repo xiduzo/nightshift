@@ -51,11 +51,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useSpaceMachines } from "@/features/devices";
 import { CopyProjectHere, projectQueries } from "@/features/projects";
+import { CleanerWaitField } from "@/shared/energy";
 import { formatDayTime } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
 import { flowQueries } from "../queries";
 import { BaseRefCombobox, FlowInputFields } from "../start";
-import { CleanerWaitField, useCleanerWait } from "./cleaner-wait-field";
+import { formProblem } from "./form-problem";
 import { hasProject } from "./project-copy";
 import { scheduleQueries } from "./queries";
 import { freeId } from "./schedule-id";
@@ -137,7 +138,9 @@ export function ScheduleForm({
 	const [late, setLate] = useState(
 		schedule?.lateMinutes === undefined ? "" : String(schedule.lateMinutes),
 	);
-	const [wait, setWait] = useCleanerWait(schedule);
+	const [wait, setWait] = useState(
+		schedule?.cleanerWaitMinutes?.toString() ?? "",
+	);
 	const machines = useSpaceMachines();
 	const project = useQuery(projectQueries.list()).data?.find(
 		(p) => p.id === projectId,
@@ -173,17 +176,13 @@ export function ScheduleForm({
 				: cronProblem
 					? `This cron expression is not valid: ${cronProblem}`
 					: null;
-	const problem =
-		startsFlow && chosen === ""
-			? "Choose a flow."
-			: (whenProblem ??
-				(missing.length > 0
-					? `Fill in ${missing.map((input) => input.label || input.name).join(", ")}.`
-					: badInputs.length > 0
-						? `Check the format of ${badInputs.map((input) => input.label || input.name).join(", ")}.`
-						: stopInvalid
-							? "Enter a stop time, for example 07:00."
-							: null));
+	const problem = formProblem({
+		noFlow: startsFlow && chosen === "",
+		whenProblem,
+		missing,
+		badInputs,
+		stopInvalid,
+	});
 
 	const scheduleId =
 		schedule?.id ??
