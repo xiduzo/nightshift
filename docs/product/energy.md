@@ -10,13 +10,13 @@ energy, and a start that waits for a cleaner hour. The research is in
 Decided 2026-12-03 by the owner. Not built.
 
 1. **A cleaner hour is in the top third of its day.** Night Shift ranks the hours of one
-   local day by the forecast share of renewable power in the grid of one country. The 8 hours
+   local day by the forecast share of sun and wind in the grid of one country. The 8 hours
    with the highest share are cleaner hours. An hour that ties with the eighth is a cleaner
    hour too.
 2. **A day needs a forecast for at least 12 of its hours.** With fewer hours, each hour of
    that day is "not known".
-3. **The grid data comes from Energy-Charts of Fraunhofer ISE.** It covers countries in
-   Europe. Outside Europe, each hour is "not known". Each screen that shows the data names
+3. **The grid data comes from Energy-Charts of Fraunhofer ISE.** It covers some countries
+   in Europe. In another country, each hour is "not known". Each screen that shows the data names
    the source, as its licence (CC BY 4.0) asks.
 4. **Each computer has a country.** Night Shift guesses it from the time zone of the
    computer. It asks the person when the time zone is UTC, when it maps to more than one

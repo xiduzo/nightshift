@@ -12,6 +12,7 @@ export {
 	isTimeZone,
 	lastDays,
 	localZone,
+	MINUTE_MS,
 	minuteOfDay,
 	nextClockTime,
 	now,

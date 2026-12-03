@@ -10,6 +10,7 @@ export const PACKAGE_ENGINE: Record<string, Place> = {
 	contract: M,
 	dashboard: "dashboard",
 	device: M,
+	energy: "energy",
 	settings: "settings",
 	documents: M,
 	"file-loaders": M,

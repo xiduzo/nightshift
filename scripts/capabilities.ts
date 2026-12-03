@@ -48,6 +48,11 @@ export const CAPABILITIES = {
 		meaning:
 			"The computers that run Night Shift: this computer, pairing, Hosts and Offers.",
 	},
+	energy: {
+		word: "Cleaner hour",
+		meaning:
+			"The energy of runs and the cleaner hours of the grid: the forecast, the country of a computer, a start that waits.",
+	},
 	flows: {
 		word: "Flow",
 		meaning:
