@@ -4,6 +4,7 @@ import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { member } from "@nightshift/db/schema";
 import {
+	createStepMarks,
 	type ExecEvent,
 	localDevice,
 	NIGHT_SHIFT,
@@ -68,6 +69,7 @@ function knowledgeOn(
 		id: sandbox.deviceId,
 		name: sandbox.deviceId,
 		harnesses: harnessesOf({}),
+		stepMarks: createStepMarks(),
 		knowledge,
 	});
 	const dir = () => folder(projectId);

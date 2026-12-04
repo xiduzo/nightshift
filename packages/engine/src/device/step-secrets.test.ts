@@ -19,6 +19,7 @@ import {
 	type TestDeviceDeps,
 } from "../testing/test-support";
 import { localDevice } from "./local";
+import { createStepMarks } from "./step-mark";
 
 const VALUE = "pine-4711-apple";
 const MASK = "•••";
@@ -92,12 +93,17 @@ async function collect<T>(stream: AsyncIterable<T>): Promise<T[]> {
 
 function device(
 	value: string,
-	{ harnesses = {}, ...deps }: Partial<TestDeviceDeps> = {},
+	{
+		harnesses = {},
+		stepMarks = createStepMarks(),
+		...deps
+	}: Partial<TestDeviceDeps> = {},
 ) {
 	return localDevice({
 		id: "d1",
 		name: "studio",
 		harnesses: harnessesOf(harnesses),
+		stepMarks,
 		connections: {
 			...connectionsOf({ secrets: { TOKEN: value } }),
 			mcpServersFor: async (node) =>

@@ -1,6 +1,9 @@
 export const STEP_MARK_ENV = "NS_STEP_ID";
 
-const marked = new Map<number, string>();
+export type StepMarks = {
+	mark(pid: number, stepId: string): () => void;
+	stepOf(pid: number): string | null;
+};
 
 export function stepMark(
 	step: { stepId: string } | undefined,
@@ -8,13 +11,15 @@ export function stepMark(
 	return step ? { [STEP_MARK_ENV]: step.stepId } : {};
 }
 
-export function markProcess(pid: number, stepId: string): () => void {
-	marked.set(pid, stepId);
-	return () => {
-		if (marked.get(pid) === stepId) marked.delete(pid);
+export function createStepMarks(): StepMarks {
+	const marked = new Map<number, string>();
+	return {
+		mark(pid, stepId) {
+			marked.set(pid, stepId);
+			return () => {
+				if (marked.get(pid) === stepId) marked.delete(pid);
+			};
+		},
+		stepOf: (pid) => marked.get(pid) ?? null,
 	};
-}
-
-export function markedStep(pid: number): string | null {
-	return marked.get(pid) ?? null;
 }

@@ -1,3 +1,4 @@
+import { createStepMarks } from "../../../device";
 import { darwinProcessMeter } from "./darwin-process-meter";
 import { inMemoryProcessMeter } from "./in-memory-process-meter";
 import { linuxProcessMeter } from "./linux-process-meter";
@@ -12,7 +13,7 @@ function spawnChild() {
 
 if (process.platform === "darwin") {
 	processMeterContract("darwin", async () => ({
-		meter: darwinProcessMeter(() => null),
+		meter: darwinProcessMeter(createStepMarks()),
 		root: ROOT,
 		child: async () => spawnChild(),
 	}));
@@ -20,7 +21,7 @@ if (process.platform === "darwin") {
 
 if (process.platform === "linux") {
 	processMeterContract("linux", async () => ({
-		meter: linuxProcessMeter(() => null),
+		meter: linuxProcessMeter(createStepMarks()),
 		root: ROOT,
 		child: async () => spawnChild(),
 	}));

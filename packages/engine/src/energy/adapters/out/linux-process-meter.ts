@@ -1,5 +1,5 @@
 import { readdir, readFile } from "node:fs/promises";
-import { STEP_MARK_ENV } from "../../../device";
+import { STEP_MARK_ENV, type StepMarks } from "../../../device";
 import type { ProcessMeter } from "../../application/ports";
 import { type ProcessSample, treeOf } from "../../domain/process-meter";
 
@@ -37,7 +37,7 @@ function sampleOf(pid: number, stat: string): ProcessSample | null {
 }
 
 export function linuxProcessMeter(
-	markedStep: (pid: number) => string | null,
+	marks: Pick<StepMarks, "stepOf">,
 	proc = "/proc",
 ): ProcessMeter {
 	return {
@@ -62,7 +62,7 @@ export function linuxProcessMeter(
 			return Promise.all(
 				tree.map(async (sample) => ({
 					...sample,
-					step: (await markOf(proc, sample.pid)) ?? markedStep(sample.pid),
+					step: (await markOf(proc, sample.pid)) ?? marks.stepOf(sample.pid),
 				})),
 			);
 		},

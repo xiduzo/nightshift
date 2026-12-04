@@ -3,6 +3,7 @@ import {
 	createArtifactStore,
 	type createOllama,
 	createRunFolders,
+	createStepMarks,
 	localDevice,
 } from "@nightshift/engine";
 import { wireSetup } from "@nightshift/engine/projects";
@@ -49,10 +50,12 @@ export function wireLocalDevice(
 			return { host: at.address, headers: at.headers };
 		},
 	});
+	const stepMarks = createStepMarks();
 	const local = localDevice({
 		id: deps.id,
 		name: deps.name,
 		harnesses,
+		stepMarks,
 		decider,
 		builtinModels: () => {
 			const chosen = settings.current().builtinAgents;
@@ -89,5 +92,5 @@ export function wireLocalDevice(
 		],
 		privateNetwork: () => reachesPrivateNetwork(settings.current()),
 	});
-	return { harnesses, decider, local };
+	return { harnesses, decider, local, stepMarks };
 }

@@ -5,6 +5,7 @@ import { event, runCommand, user } from "@nightshift/db/schema";
 import {
 	createFlowDocuments,
 	createSpaceArchive,
+	createStepMarks,
 	type Device,
 	type DeviceDocument,
 	type FlowDocuments,
@@ -91,6 +92,7 @@ async function startB(
 		self: { id: b.deviceId, name: "B" },
 		ownerId: owner?.id as string,
 		local: placedDevice(),
+		stepMarks: createStepMarks(),
 		dataDir: b.dataDir,
 		archive: createSpaceArchive(b.dataDir),
 		keyStore: { prefer: "file" },

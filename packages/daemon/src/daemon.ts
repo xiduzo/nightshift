@@ -256,7 +256,7 @@ async function makeDaemon(
 				(await madeEngine.promise).flows.flows(projectId),
 		},
 	});
-	const { harnesses, decider, local } = wireLocalDevice({
+	const { harnesses, decider, local, stepMarks } = wireLocalDevice({
 		computerAccess,
 		keptWorkGone: async (run) => (await madeEngine.promise).keptWorkGone(run),
 		id: device.id,
@@ -303,6 +303,7 @@ async function makeDaemon(
 		self: device,
 		ownerId: person.userId,
 		local,
+		stepMarks,
 		dataDir,
 		archive,
 		keyStore,

@@ -1,7 +1,7 @@
 import type { Database } from "@nightshift/db";
 import type { ProfileSettings } from "@nightshift/flows";
 import type { DeviceDirectory } from "./contract";
-import type { Device } from "./device";
+import type { Device, StepMarks } from "./device";
 import type { FlowDocuments, SpaceDocuments } from "./documents";
 import type { Git } from "./git";
 import type { PeersFactory } from "./peers";
@@ -16,6 +16,7 @@ export type EngineOptions = {
 	walkerId?: string;
 	directory: DeviceDirectory;
 	device: Device;
+	stepMarks: Pick<StepMarks, "stepOf">;
 	peers: PeersFactory;
 	dataDir: string;
 	usage?: UsageNotes;

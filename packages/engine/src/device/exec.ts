@@ -4,7 +4,7 @@ import { spawnCommand } from "./command";
 import { ARTIFACTS_ENV, type KeptFiles, openKeptFiles } from "./kept-files";
 import type { DeviceConnections, LocalDeviceDeps } from "./local-deps";
 import { PAGE_READER_NAMES } from "./scrubbed";
-import { markProcess, stepMark } from "./step-mark";
+import { stepMark } from "./step-mark";
 import { stepSecrets } from "./step-secrets";
 import type { ToolLaunchers } from "./tool-launchers";
 import type { ExecEvent, ExecInput } from "./types";
@@ -75,7 +75,8 @@ export function localExec(
 			const events = spawnCommand({ ...command, env, pid: true }, scrub);
 			for await (const event of secrets.hideExec(events)) {
 				if (event.type === "started") {
-					if (artifacts) unmark = markProcess(event.pid, artifacts.stepId);
+					if (artifacts)
+						unmark = deps.stepMarks.mark(event.pid, artifacts.stepId);
 					if (!command.pid) continue;
 				}
 				if (event.type === "exit" && event.exitCode !== 0) {

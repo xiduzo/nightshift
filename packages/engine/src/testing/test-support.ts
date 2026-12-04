@@ -23,6 +23,7 @@ import {
 	type LocalDeviceDeps,
 	localDevice,
 } from "../device/local";
+import { createStepMarks, type StepMarks } from "../device/step-mark";
 import type { Device } from "../device/types";
 import {
 	type DeviceDocument,
@@ -60,13 +61,14 @@ export function harnessesOf(record: HarnessRecord): Harnesses {
 
 export type TestDeviceDeps = Omit<
 	LocalDeviceDeps,
-	"id" | "name" | "harnesses"
+	"id" | "name" | "harnesses" | "stepMarks"
 > & {
 	harnesses: HarnessRecord;
+	stepMarks?: StepMarks;
 };
 
 export function testDevice(
-	{ harnesses, ...deps }: TestDeviceDeps,
+	{ harnesses, stepMarks = createStepMarks(), ...deps }: TestDeviceDeps,
 	id: string = TEST_DEVICE_ID,
 	name = "test",
 ): Device {
@@ -74,13 +76,14 @@ export function testDevice(
 		id,
 		name,
 		harnesses: harnessesOf(harnesses),
+		stepMarks,
 		...deps,
 	});
 }
 
 export type TestEngineOptions = Omit<
 	EngineOptions,
-	"device" | "peers" | "directory"
+	"device" | "peers" | "directory" | "stepMarks"
 > &
 	TestDeviceDeps & {
 		deviceId?: string;
@@ -102,16 +105,19 @@ export function withDevice(options: TestEngineOptions): EngineOptions {
 		deviceId,
 		peers,
 		directory = aloneDirectory(options.db),
+		stepMarks = createStepMarks(),
 		...engine
 	} = options;
 	return {
 		...engine,
+		stepMarks,
 		directory,
 		peers: peers ?? alonePeers,
 		...(git ? { git } : {}),
 		device: testDevice(
 			{
 				harnesses,
+				stepMarks,
 				decider,
 				connections,
 				cliTools,

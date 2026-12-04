@@ -11,6 +11,7 @@ import type {
 	DeviceProjectPort,
 	Harnesses,
 } from "./ports";
+import type { StepMarks } from "./step-mark";
 import type { ToolLaunchers } from "./tool-launchers";
 import type { DeciderFacts, StepKnowledge } from "./types";
 
@@ -22,6 +23,7 @@ export type LocalDeviceDeps = {
 	id: string;
 	name: string;
 	harnesses: Harnesses;
+	stepMarks: Pick<StepMarks, "mark">;
 	decider?: Decider;
 	builtinModels?: () => NonNullable<DeciderFacts["builtin"]>;
 	connections?: DeviceConnections;

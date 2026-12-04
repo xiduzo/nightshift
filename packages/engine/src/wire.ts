@@ -253,6 +253,7 @@ export function createEngine(
 				});
 			},
 		},
+		marks: options.stepMarks,
 		now,
 	});
 	const hourAt = (at: number) => {

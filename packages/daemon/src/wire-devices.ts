@@ -80,6 +80,7 @@ export async function wireDaemonDevices(
 		self: deps.self,
 		ownerId: deps.ownerId,
 		local: deps.local,
+		stepMarks: deps.stepMarks,
 		dataDir: deps.dataDir,
 		archive: deps.archive,
 		keyStore: deps.keyStore,

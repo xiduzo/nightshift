@@ -1,5 +1,5 @@
 import { dlopen, FFIType, ptr } from "bun:ffi";
-import { STEP_MARK_ENV } from "../../../device";
+import { STEP_MARK_ENV, type StepMarks } from "../../../device";
 import type { ProcessMeter } from "../../application/ports";
 import { type ProcessSample, treeOf } from "../../domain/process-meter";
 
@@ -87,7 +87,7 @@ async function processList(): Promise<{ pid: number; ppid: number }[]> {
 }
 
 export function darwinProcessMeter(
-	markedStep: (pid: number) => string | null,
+	marks: Pick<StepMarks, "stepOf">,
 ): ProcessMeter {
 	let libc: Libc | null = null;
 	return {
@@ -108,7 +108,7 @@ export function darwinProcessMeter(
 			const markOf = (pid: number) => {
 				const length = libc?.args(pid, args) ?? null;
 				return (
-					(length === null ? null : markIn(args, length)) ?? markedStep(pid)
+					(length === null ? null : markIn(args, length)) ?? marks.stepOf(pid)
 				);
 			};
 			const view = new DataView(buffer.buffer);

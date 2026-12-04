@@ -66,6 +66,7 @@ async function startNow(deps: DevicesDeps): Promise<DevicesRuntime> {
 			db,
 			walkerId: self.id,
 			device: local,
+			stepMarks: deps.stepMarks,
 			dataDir: deps.dataDir,
 			archive: deps.archive,
 			settings: () => deps.settings.run(),
