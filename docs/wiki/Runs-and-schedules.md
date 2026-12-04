@@ -215,9 +215,9 @@ The page of a project shows one row for each flow. A row shows the level, the la
 | Red | Many runs take or cost over twice a usual run, or one took or cost over four times that. |
 | Gray | The flow has fewer than 3 finished runs. |
 
-A third line shows the energy of the last run against a usual run of that flow: **Typical**, or how many percent above or below. It needs 5 finished runs. Point at the line to see the energy in Wh. Energy is an estimate (≈) from the tokens of each model. It is not exact.
+A third line shows the energy of the last run against a usual run of that flow: **Typical**, or how many percent more or less, for example "38% more". Typical is within 20% of a usual run. It needs 5 finished runs with a known energy. Point at the line to see the energy in Wh. Energy is an estimate (≈) from the tokens of each model. It is not exact.
 
-When this computer has a country (Settings, **Energy**), the row also shows how many runs started in a cleaner hour, for example "82% in cleaner hours". The top of the page shows the same share for all flows, against the days before. **Before and after** also compares the share of runs in cleaner hours and the energy of a usual run. A cleaner hour has more sun and wind in the grid forecast than most hours of that day.
+When this computer has a country (Settings, **Energy**), the row also shows how many runs started in a cleaner hour, for example "82% in cleaner hours". The top of the page shows the same share for all flows, against the days before. **Before and after** also compares the share of runs in cleaner hours and the energy of a usual run. Energy within 20% of the runs before is "About the same". A cleaner hour has more sun and wind in the grid forecast than most hours of that day.
 
 An icon after the name of a flow means that the flow needs a look. Point at the icon to see why.
 
