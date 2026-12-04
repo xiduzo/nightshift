@@ -185,6 +185,34 @@ export function moveNodes(
 	return moved ? { ...flow, nodes } : flow;
 }
 
+export function onlyMoved(before: Flow, after: Flow): boolean {
+	if (before === after) return true;
+	if (!sameExcept(before, after, "nodes")) return false;
+	if (before.nodes.length !== after.nodes.length) return false;
+	return after.nodes.every((node, index) => {
+		const was = before.nodes[index];
+		if (was === node) return true;
+		return (
+			was !== undefined &&
+			placed(was.position) &&
+			placed(node.position) &&
+			sameExcept(was, node, "position")
+		);
+	});
+}
+
+function sameExcept<T extends object>(a: T, b: T, skipped: keyof T): boolean {
+	const keys = Object.keys(b) as (keyof T)[];
+	if (keys.length !== Object.keys(a).length) return false;
+	return keys.every(
+		(key) => key === skipped || (Object.hasOwn(a, key) && a[key] === b[key]),
+	);
+}
+
+function placed(position: Position): boolean {
+	return Number.isFinite(position.x) && Number.isFinite(position.y);
+}
+
 export function removeNode(flow: Flow, id: string): Flow {
 	const nodes = flow.nodes.filter((node) => node.id !== id);
 	return sectionsWithoutNode(

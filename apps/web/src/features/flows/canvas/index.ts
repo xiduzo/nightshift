@@ -72,6 +72,7 @@ export {
 	useOpenSection,
 	useSectionCanvas,
 } from "./sections";
+export { useFlowShape } from "./shape";
 export {
 	readSubflowKey,
 	type SubflowStack,

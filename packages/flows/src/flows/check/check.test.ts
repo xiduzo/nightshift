@@ -3,6 +3,7 @@ import { FLOW_VERSION, type Flow } from "../../flow";
 import type { AgentNode } from "../../nodes";
 import { agentNode } from "../../nodes/do/agent";
 import { commandNode } from "../../nodes/do/command";
+import { moveNodes, onlyMoved } from "../graph";
 import { checkDraft, type DraftMessages, type PlaceDevice } from "./check";
 
 const messages: DraftMessages = {
@@ -43,6 +44,26 @@ describe("checkDraft", () => {
 			nodeId: "check",
 		});
 		expect(savable).toBe(false);
+	});
+
+	test("moving nodes changes no issue, so the editor keeps the check of the shape", () => {
+		const moved = moveNodes(
+			flow,
+			new Map([
+				["worker", { x: 480, y: -96 }],
+				["check", { x: 12, y: 300 }],
+			]),
+		);
+		const place = {
+			connections: [],
+			devices: [{ deviceId: "mac", profiles: [{ id: "day" }] }],
+			cliTools: [],
+			folder: false,
+		};
+		expect(onlyMoved(flow, moved)).toBe(true);
+		const before = checkDraft(flow, messages, place);
+		expect(before.issues.length).toBeGreaterThan(2);
+		expect(checkDraft(moved, messages, place)).toEqual(before);
 	});
 
 	test("a flow with errors that matches the schema can be saved", () => {

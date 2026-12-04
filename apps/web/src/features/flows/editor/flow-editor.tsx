@@ -9,6 +9,7 @@ import {
 	DeviceNamesContext,
 	EnterSubflowContext,
 	OpenFlowContext,
+	useFlowShape,
 	useSubflowStack,
 } from "../canvas";
 import type { ChatLink } from "../chat";
@@ -115,7 +116,8 @@ function Editor({
 		flow: draft,
 		runId: testRunId ?? undefined,
 	});
-	const check = useMemo(() => checkFlow(draft, place), [draft, place]);
+	const shape = useFlowShape(draft);
+	const check = useMemo(() => checkFlow(shape, place), [shape, place]);
 	const [starting, setStarting] = useState(false);
 	const { savable } = check;
 	const [settingsOpen, setSettingsOpen] = useState(false);
