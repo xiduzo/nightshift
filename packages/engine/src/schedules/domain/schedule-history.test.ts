@@ -194,4 +194,81 @@ describe("a held start", () => {
 		});
 		expect(book.of(P, S)?.held?.holdId).toBe("hold-1");
 	});
+
+	test("a removed start ends it, at its cron time, and says why", () => {
+		const book = createScheduleHistories();
+		book.apply(held);
+		book.apply({
+			kind: "hold-ended",
+			holdId: "hold-1",
+			runId: null,
+			error: null,
+		});
+		expect(book.of(P, S)).toMatchObject({
+			lastAt: 100,
+			last: {
+				kind: "skipped",
+				at: 100,
+				reason: "The start that waited for a cleaner hour was removed.",
+				runId: null,
+			},
+			held: null,
+		});
+	});
+
+	test("a start that could not start ends it as failed, with its words", () => {
+		const book = createScheduleHistories();
+		book.apply(held);
+		book.apply({
+			kind: "hold-ended",
+			holdId: "hold-1",
+			runId: null,
+			error: "The run cap is reached.",
+		});
+		expect(book.of(P, S)).toMatchObject({
+			last: { kind: "failed", at: 100, error: "The run cap is reached." },
+			held: null,
+		});
+	});
+
+	test("a start that ended with a run ends it as fired", () => {
+		const book = createScheduleHistories();
+		book.apply(held);
+		book.apply({
+			kind: "hold-ended",
+			holdId: "hold-1",
+			runId: "run-1",
+			error: null,
+		});
+		expect(book.of(P, S)).toMatchObject({
+			last: { kind: "fired", at: 100, runId: "run-1" },
+			runIds: ["run-1"],
+			held: null,
+		});
+	});
+
+	test("the end of another start leaves it", () => {
+		const book = createScheduleHistories();
+		book.apply(held);
+		book.apply({
+			kind: "hold-ended",
+			holdId: "hold-2",
+			runId: null,
+			error: null,
+		});
+		expect(book.of(P, S)?.held?.holdId).toBe("hold-1");
+	});
+
+	test("a hold that ended before its schedule wrote it down stays ended", () => {
+		const book = createScheduleHistories();
+		book.apply(held);
+		book.apply({
+			kind: "hold-ended",
+			holdId: "hold-1",
+			runId: null,
+			error: null,
+		});
+		book.apply(held);
+		expect(book.of(P, S)?.held).toBeNull();
+	});
 });

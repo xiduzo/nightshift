@@ -1,6 +1,7 @@
 import { ROLE_REFUSAL, RoleRefusal } from "@nightshift/auth";
 import { SpaceNotFound } from "@nightshift/engine";
-import { isTimeZone, scheduleSchema } from "@nightshift/flows";
+import { scheduleSchema } from "@nightshift/flows";
+import { isTimeZone } from "@nightshift/time";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 import { output } from "../output";

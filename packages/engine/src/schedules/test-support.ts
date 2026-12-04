@@ -9,6 +9,8 @@ import { inMemorySchedulePorts } from "./adapters/out/in-memory-neighbours";
 import type { ScheduleFact } from "./domain/schedule-history";
 import type { WebhookReceivedFact } from "./domain/webhook-delivery";
 
+type WrittenFact = Exclude<ScheduleFact, { kind: "hold-ended" }>;
+
 type RunStartedFact = {
 	projectId: string;
 	scheduleId: string;
@@ -78,19 +80,23 @@ export async function scheduleGround() {
 
 export async function schedulePorts(at: number) {
 	const { deps, logged, runStarted } = await scheduleGround();
+	const ports = inMemorySchedulePorts(at);
+	ports.runs.tellsEnds(async (payload) => {
+		await deps.log.append({ type: "HeldStartEnded", payload });
+	});
 	return {
-		...inMemorySchedulePorts(at),
+		...ports,
 		log: drizzleScheduleLog(deps),
 		openLog: () => drizzleScheduleLog(deps),
 		runStarted,
-		async facts(): Promise<ScheduleFact[]> {
+		async facts(): Promise<WrittenFact[]> {
 			const events = await logged(
 				"RunStarted",
 				"ScheduleFired",
 				"ScheduleSkipped",
 				"ScheduleHeld",
 			);
-			return events.flatMap((e): ScheduleFact[] => {
+			return events.flatMap((e): WrittenFact[] => {
 				if (e.type === "ScheduleHeld") return [{ kind: "held", ...e.payload }];
 				if (e.type === "ScheduleFired") {
 					const { projectId, scheduleId, at, runId, error } = e.payload;

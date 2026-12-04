@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Refusal } from "@nightshift/refusal";
+import { Refusal, wordsFor } from "@nightshift/refusal";
 import { heldGround, T0 } from "../test-support";
 import { releaseHeldStarts } from "./release-held-starts";
 
@@ -28,7 +28,7 @@ describe("the ticker of held starts", () => {
 			new Refusal("conflict", "The run cap is reached."),
 		);
 		ground.at(T0 + HOUR);
-		await releaseHeldStarts(ground.ports)(running);
+		expect(await releaseHeldStarts(ground.ports)(running)).toEqual([]);
 		expect(await ground.ports.log.open()).toEqual([]);
 		expect((await ground.ends()).map((e) => e.payload)).toEqual([
 			{
@@ -38,6 +38,20 @@ describe("the ticker of held starts", () => {
 				runId: null,
 				error: "The run cap is reached.",
 			},
+		]);
+	});
+
+	test("a start that breaks ends the hold, and the ticker hears of it", async () => {
+		const ground = await heldGround();
+		await ground.ports.log.held(ground.aHold("h1"));
+		const broken = new Error("disk full");
+		ground.ports.runs.refuses(broken);
+		ground.at(T0 + HOUR);
+		expect(await releaseHeldStarts(ground.ports)(running)).toEqual([
+			{ holdId: "h1", cause: broken },
+		]);
+		expect((await ground.ends()).map((e) => e.payload)).toMatchObject([
+			{ holdId: "h1", how: "time", runId: null, error: wordsFor(broken) },
 		]);
 	});
 

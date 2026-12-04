@@ -42,6 +42,14 @@ export type ScheduleHeldFact = HoldRef & {
 	scheduleId: string;
 };
 
+export type ScheduleHoldEndedFact = {
+	holdId: string;
+	runId: string | null;
+	error: string | null;
+};
+
+const HELD_REMOVED = "The start that waited for a cleaner hour was removed.";
+
 export type ScheduleFact =
 	| {
 			kind: "run-started";
@@ -52,7 +60,8 @@ export type ScheduleFact =
 	  }
 	| ({ kind: "fired" } & ScheduleFiredFact)
 	| ({ kind: "skipped" } & ScheduleSkippedFact)
-	| ({ kind: "held" } & ScheduleHeldFact);
+	| ({ kind: "held" } & ScheduleHeldFact)
+	| ({ kind: "hold-ended" } & ScheduleHoldEndedFact);
 
 export type ScheduleHistories = {
 	of(projectId: string, scheduleId: string): ScheduleHistory | undefined;
@@ -76,8 +85,21 @@ function firedRecord(fact: ScheduleFiredFact): ScheduleRecord {
 			};
 }
 
+function heldEndRecord(
+	at: number,
+	fact: ScheduleHoldEndedFact,
+): ScheduleRecord {
+	if (fact.runId) return { kind: "fired", at, runId: fact.runId };
+	if (fact.error) return { kind: "failed", at, error: fact.error };
+	return { kind: "skipped", at, reason: HELD_REMOVED, runId: null };
+}
+
 export function createScheduleHistories(): ScheduleHistoryBook {
 	const history = new Map<string, ScheduleHistory>();
+	const holds = new Map<
+		string,
+		{ projectId: string; scheduleId: string; ended: boolean }
+	>();
 
 	function record(
 		projectId: string,
@@ -109,6 +131,12 @@ export function createScheduleHistories(): ScheduleHistoryBook {
 	}
 
 	function hold(fact: ScheduleHeldFact): void {
+		if (holds.get(fact.holdId)?.ended) return;
+		holds.set(fact.holdId, {
+			projectId: fact.projectId,
+			scheduleId: fact.scheduleId,
+			ended: false,
+		});
 		const key = scheduleKey(fact.projectId, fact.scheduleId);
 		const held: HoldRef = { at: fact.at, holdId: fact.holdId };
 		const current = history.get(key);
@@ -126,12 +154,27 @@ export function createScheduleHistories(): ScheduleHistoryBook {
 		current.held = held;
 	}
 
+	function holdEnded(fact: ScheduleHoldEndedFact): void {
+		const owner = holds.get(fact.holdId);
+		if (!owner || owner.ended) return;
+		owner.ended = true;
+		const held = history.get(
+			scheduleKey(owner.projectId, owner.scheduleId),
+		)?.held;
+		if (held?.holdId !== fact.holdId) return;
+		record(owner.projectId, owner.scheduleId, heldEndRecord(held.at, fact));
+	}
+
 	return {
 		of: (projectId, scheduleId) =>
 			history.get(scheduleKey(projectId, scheduleId)),
 		apply(fact) {
 			if (fact.kind === "held") {
 				hold(fact);
+				return;
+			}
+			if (fact.kind === "hold-ended") {
+				holdEnded(fact);
 				return;
 			}
 			if (fact.kind === "run-started") {

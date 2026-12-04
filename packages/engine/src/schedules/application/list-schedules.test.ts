@@ -71,11 +71,11 @@ describe("the schedules of a project", () => {
 		const { ports, list } = await project([
 			nightly({ cleanerWaitMinutes: 360 }),
 		]);
-		ports.runs.holdsUntil(at(17, 3), 52);
+		ports.runs.holdsUntil(at(17, 3), 52, at(17, 4));
 		await ports.runs.hold(
 			{ projectId: P, flowName: "night" },
 			{ kind: "schedule", scheduleId: "nightly", at: at(16, 22) },
-			at(17, 4),
+			360,
 		);
 		expect((await list()).schedules[0]?.held).toEqual({
 			at: at(16, 22),

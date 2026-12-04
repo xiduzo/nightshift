@@ -7704,6 +7704,7 @@ exports[`published schemas every published schema as a JSON Schema hash 1`] = `
   "calledFlowNameSchema": "41a733acacaf6fd4a56ce1af8652a762a9eae1a70888ac38628091b417b7f999",
   "chatRequestSchema": "665ac14cac19acef11f7c20bc2820f64ebf244420ddcedf8506eefb6f7175c31",
   "choiceItemSchema": "55d6a793593f2331affa67faa389d61df03d4029c01b7a7443f9a98834f63da7",
+  "cleanerWaitMinutesSchema": "b518c047ea9b79a71c1e17bcf6d4a0c8be0c3c560f575ed0c24fa4d3a7fa886d",
   "cliNameSchema": "51a3ab3696b70b9bee33bc67a8d7cb8f1ae494ccef5ccc7e73878b93fb22c12c",
   "commandExitSchema": "81c5c7ed3b70f87931cdd1b3beb8943305b5a7b50e6f5840b9d885ba920e88a3",
   "commandNodeSchema": "aaa83bb40c77223af646b265c4c4235dedb579cbfd45a27b05717ec0545a1afe",

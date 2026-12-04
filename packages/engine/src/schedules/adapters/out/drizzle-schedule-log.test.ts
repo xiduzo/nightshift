@@ -11,6 +11,7 @@ const make = async () => {
 		otherProjectId: "project-2",
 		open: () => drizzleScheduleLog(ground.deps),
 		runStarted: ground.runStarted,
+		append: ground.deps.log.append,
 	};
 };
 
@@ -182,6 +183,45 @@ describe("ScheduleLog over drizzle", () => {
 				runId: null,
 			},
 			runIds: ["run-1"],
+			held: null,
+		});
+	});
+
+	test("reads a start held for the schedule, and the end of that start", async () => {
+		const trigger = { kind: "schedule", scheduleId: S, at: 100 } as const;
+		await under.append({
+			type: "StartHeld",
+			payload: {
+				holdId: "hold-1",
+				projectId: P,
+				walkerId: "here",
+				input: { projectId: P, flowName: "night" },
+				startedBy: null,
+				trigger,
+				at: 110,
+				startAt: 3_600_000,
+				latest: 7_200_000,
+				share: 50,
+			},
+		});
+		expect((await log.histories()).of(P, S)?.held).toEqual({
+			at: 100,
+			holdId: "hold-1",
+		});
+		await under.append({
+			type: "HeldStartEnded",
+			payload: {
+				holdId: "hold-1",
+				projectId: P,
+				how: "time",
+				runId: null,
+				error: "The run cap is reached.",
+			},
+		});
+		expect((await under.open().histories()).of(P, S)).toEqual({
+			lastAt: 100,
+			last: { kind: "failed", at: 100, error: "The run cap is reached." },
+			runIds: [],
 			held: null,
 		});
 	});

@@ -1,8 +1,9 @@
 import type { Permissions } from "@nightshift/auth";
-import { Refusal, wordsFor } from "@nightshift/refusal";
+import { Refusal } from "@nightshift/refusal";
 import type { Access } from "../../../access";
 import { type Actor, NIGHT_SHIFT } from "../../../contract";
-import { endOf, HELD_START_GONE, withStarter } from "../domain/held-start";
+import { HELD_START_GONE } from "../domain/held-start";
+import { startHeld } from "../domain/start-steps";
 import type {
 	HeldStartLog,
 	HostHolds,
@@ -37,17 +38,11 @@ export const startHeldNow =
 			}
 			throw new Refusal("not-found", HELD_START_GONE);
 		}
-		try {
-			const run = held.trigger
-				? await ports.scheduled.start(withStarter(held), held.trigger)
-				: await ports.runs.start(NIGHT_SHIFT, {
-						...withStarter(held),
-						spaceId,
-					});
-			await ports.log.ended(endOf(held, "person", { runId: run.id }));
-			return { runId: run.id };
-		} catch (cause) {
-			await ports.log.ended(endOf(held, "person", { error: wordsFor(cause) }));
-			throw cause;
-		}
+		const started = await startHeld(held, "person", {
+			scheduled: (input, trigger) => ports.scheduled.start(input, trigger),
+			run: (input) => ports.runs.start(NIGHT_SHIFT, input),
+			ended: (end) => ports.log.ended(end),
+		});
+		if ("cause" in started) throw started.cause;
+		return started;
 	};

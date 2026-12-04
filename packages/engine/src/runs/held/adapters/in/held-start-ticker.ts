@@ -7,7 +7,9 @@ export type HeldStartTicker = {
 
 export function createHeldStartTicker(deps: {
 	tickMs: number;
-	release(request: { stopped(): boolean }): Promise<void>;
+	release(request: {
+		stopped(): boolean;
+	}): Promise<{ holdId: string; cause: unknown }[]>;
 }): HeldStartTicker {
 	let running: Promise<void> | null = null;
 	let stopped = false;
@@ -16,6 +18,11 @@ export function createHeldStartTicker(deps: {
 		if (running) return running;
 		running = deps
 			.release({ stopped: () => stopped })
+			.then((failures) => {
+				for (const { holdId, cause } of failures) {
+					console.error(`[held-starts] ${holdId} did not start a run`, cause);
+				}
+			})
 			.catch((error) => {
 				if (!stopped) console.error("[held-starts] The tick failed:", error);
 			})

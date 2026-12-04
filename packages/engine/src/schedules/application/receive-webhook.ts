@@ -11,7 +11,6 @@ import {
 	webhookSignalKey,
 } from "@nightshift/flows";
 import { Refusal, wordsFor } from "@nightshift/refusal";
-import { waitEnd } from "../domain/held-start";
 import { scheduledStart } from "../domain/scheduled-start";
 import {
 	WEBHOOK_ERROR_WORDS,
@@ -140,9 +139,9 @@ export const receiveWebhook =
 						scheduleId: schedule.id,
 						at,
 					} as const;
-					const latest = waitEnd(schedule, at);
-					if (latest !== null && latest > at) {
-						const started = await runs.hold(input, trigger, latest);
+					const wait = schedule.cleanerWaitMinutes;
+					if (wait !== undefined) {
+						const started = await runs.hold(input, trigger, wait);
 						runId = "runId" in started ? started.runId : null;
 					} else {
 						runId = (await runs.start(input, trigger)).id;

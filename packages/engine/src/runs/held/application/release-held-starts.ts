@@ -1,6 +1,7 @@
-import { Refusal, wordsFor } from "@nightshift/refusal";
+import { Refusal } from "@nightshift/refusal";
 import { NIGHT_SHIFT } from "../../../contract";
-import { dueHeldStarts, endOf, withStarter } from "../domain/held-start";
+import { dueHeldStarts } from "../domain/held-start";
+import { startHeld } from "../domain/start-steps";
 import type {
 	HeldStartLog,
 	HoldPlace,
@@ -16,32 +17,27 @@ export type ReleaseHeldStartsPorts = {
 	now(): number;
 };
 
+export type ReleaseFailure = { holdId: string; cause: unknown };
+
 export const releaseHeldStarts =
 	(ports: ReleaseHeldStartsPorts) =>
-	async (request: { stopped(): boolean }): Promise<void> => {
+	async (request: { stopped(): boolean }): Promise<ReleaseFailure[]> => {
 		const due = dueHeldStarts(
 			await ports.log.open(),
 			await ports.place.walkerId(),
 			ports.now(),
 		);
+		const failures: ReleaseFailure[] = [];
 		for (const held of due) {
-			if (request.stopped()) return;
-			try {
-				const run = held.trigger
-					? await ports.scheduled.start(withStarter(held), held.trigger)
-					: await ports.runs.start(NIGHT_SHIFT, {
-							...withStarter(held),
-							spaceId: held.spaceId,
-						});
-				await ports.log.ended(endOf(held, "time", { runId: run.id }));
-			} catch (cause) {
-				if (!(cause instanceof Refusal)) {
-					console.error(
-						`[held-starts] ${held.holdId} did not start a run`,
-						cause,
-					);
-				}
-				await ports.log.ended(endOf(held, "time", { error: wordsFor(cause) }));
+			if (request.stopped()) break;
+			const started = await startHeld(held, "time", {
+				scheduled: (input, trigger) => ports.scheduled.start(input, trigger),
+				run: (input) => ports.runs.start(NIGHT_SHIFT, input),
+				ended: (end) => ports.log.ended(end),
+			});
+			if ("cause" in started && !(started.cause instanceof Refusal)) {
+				failures.push({ holdId: held.holdId, cause: started.cause });
 			}
 		}
+		return failures;
 	};

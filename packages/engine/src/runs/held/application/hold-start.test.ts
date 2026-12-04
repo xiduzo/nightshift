@@ -70,7 +70,7 @@ describe("a start that waits for a cleaner hour", () => {
 		const { ports, ada, hold, spaceId, access } = await setUp();
 		await expect(
 			hold(ada, { spaceId, input: NIGHT, waitMinutes: 5 }),
-		).rejects.toThrow("Wait from 15 minutes to 24 hours.");
+		).rejects.toThrow("Wait at least 15 minutes.");
 		const viewer = access.as("viewer", spaceId);
 		await expect(
 			hold(viewer, { spaceId, input: NIGHT, waitMinutes: 60 }),

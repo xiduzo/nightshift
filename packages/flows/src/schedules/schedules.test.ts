@@ -1,13 +1,12 @@
 import { describe, expect, test } from "bun:test";
+import { isTimeZone } from "@nightshift/time";
+import { latestCronTime, nextCronTimes } from "@nightshift/time/cron";
 import { atLocal, utc } from "@nightshift/time/testing";
 import {
 	cronError,
 	cronToTimeAndDays,
 	describeCron,
-	isTimeZone,
 	lateMinutesOf,
-	latestCronTime,
-	nextCronTimes,
 	nextTimeOfDay,
 	type Schedule,
 	type ScheduleFlowInfo,

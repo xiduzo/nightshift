@@ -270,14 +270,6 @@ export function createEngine(
 		return Promise.race([fact, late]);
 	};
 
-	const pickHour = (from: number, until: number) =>
-		energy.pickStartHour({
-			country: runSettings().gridCountry,
-			timeZone: localZone(),
-			due: from,
-			waitUntil: until,
-		});
-
 	const start = wireEngineStart({
 		ready,
 		db,
@@ -293,14 +285,22 @@ export function createEngine(
 		access,
 		walk,
 		hours: { at: hourAt },
-		pick: pickHour,
-		forecastHours: (from, until) =>
-			energy.readCleanerHours({
-				country: runSettings().gridCountry,
-				timeZone: localZone(),
-				from,
-				until,
-			}),
+		startHours: {
+			pick: (from, until) =>
+				energy.pickStartHour({
+					country: runSettings().gridCountry,
+					timeZone: localZone(),
+					due: from,
+					waitUntil: until,
+				}),
+			hours: (from, until) =>
+				energy.readCleanerHours({
+					country: runSettings().gridCountry,
+					timeZone: localZone(),
+					from,
+					until,
+				}),
+		},
 	});
 	if (options.scheduler !== false) {
 		ready.then(

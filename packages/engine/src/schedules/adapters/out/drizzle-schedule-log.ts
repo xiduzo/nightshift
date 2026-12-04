@@ -27,6 +27,8 @@ const SCHEDULE_EVENT_TYPES = [
 	"ScheduleFired",
 	"ScheduleSkipped",
 	"ScheduleHeld",
+	"StartHeld",
+	"HeldStartEnded",
 ] as const satisfies readonly EngineEventType[];
 
 function factOf(e: LoggedEvent): ScheduleFact | null {
@@ -58,6 +60,16 @@ function factOf(e: LoggedEvent): ScheduleFact | null {
 	}
 	if (e.type === "ScheduleHeld") {
 		return { kind: "held", ...e.payload };
+	}
+	if (e.type === "StartHeld") {
+		const { holdId, projectId, trigger } = e.payload;
+		if (trigger?.kind !== "schedule") return null;
+		const { scheduleId, at } = trigger;
+		return { kind: "held", projectId, scheduleId, at, holdId };
+	}
+	if (e.type === "HeldStartEnded") {
+		const { holdId, runId, error } = e.payload;
+		return { kind: "hold-ended", holdId, runId, error };
 	}
 	return null;
 }

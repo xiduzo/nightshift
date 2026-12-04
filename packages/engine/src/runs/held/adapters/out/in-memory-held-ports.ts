@@ -1,4 +1,4 @@
-import type { Actor, StartRunInput } from "../../../../contract";
+import type { Actor, HeldStartView, StartRunInput } from "../../../../contract";
 import type { RunSummary } from "../../../../read";
 import type {
 	HoldPlace,
@@ -7,9 +7,8 @@ import type {
 	ScheduledStarts,
 	StartHours,
 } from "../../application/ports";
-import type { HeldStartView, HeldTrigger } from "../../domain/held-start";
-
-type HourPick = { at: number; share: number; now: boolean } | null;
+import type { HeldTrigger } from "../../domain/held-start";
+import type { HourPick } from "../../domain/start-steps";
 
 type ForecastHour = { at: number; share: number; cleaner: boolean };
 

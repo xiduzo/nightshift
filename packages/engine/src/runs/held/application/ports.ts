@@ -1,11 +1,11 @@
-import type { Actor, StartRunInput } from "../../../contract";
+import type { Actor, HeldStartView, StartRunInput } from "../../../contract";
 import type { RunSummary } from "../../../read";
 import type {
 	HeldStart,
 	HeldStartEnded,
-	HeldStartView,
 	HeldTrigger,
 } from "../domain/held-start";
+import type { HourPick } from "../domain/start-steps";
 
 export type HeldStartLog = {
 	open(): Promise<HeldStart[]>;
@@ -15,10 +15,7 @@ export type HeldStartLog = {
 
 /** @filledBy engine/wire */
 export type StartHours = {
-	pick(
-		from: number,
-		until: number,
-	): Promise<{ at: number; share: number; now: boolean } | null>;
+	pick(from: number, until: number): Promise<HourPick>;
 	hours(
 		from: number,
 		until: number,

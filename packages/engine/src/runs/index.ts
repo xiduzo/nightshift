@@ -1,7 +1,7 @@
 export { type Actions, wireActions } from "./actions";
 export type { Cleanup, RunFiles } from "./cleanup";
 export { wireCleanup } from "./cleanup";
-export { type HeldStarts, type HeldStartView, wireHeld } from "./held";
+export { type HeldStarts, type HeldTrigger, wireHeld } from "./held";
 export { type Move, wireMove } from "./move";
 export {
 	type OfferedPlacement,

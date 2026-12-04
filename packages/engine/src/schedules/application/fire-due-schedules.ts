@@ -1,14 +1,10 @@
-import { latestCronTime, type Schedule } from "@nightshift/flows";
+import type { Schedule } from "@nightshift/flows";
 import { Refusal, wordsFor } from "@nightshift/refusal";
+import { latestCronTime } from "@nightshift/time/cron";
 import type { UsageMoment, UsageNotes } from "../../usage";
-import {
-	HELD_GONE,
-	HELD_REASON,
-	HELD_REMOVED,
-	waitEnd,
-} from "../domain/held-start";
+import { HELD_GONE, HELD_REASON } from "../domain/held-start";
 import { openRunOf, openRunSkipWords } from "../domain/open-run";
-import type { HoldRef, ScheduleHistory } from "../domain/schedule-history";
+import type { ScheduleHistory } from "../domain/schedule-history";
 import {
 	type CronSchedule,
 	cronScheduleOf,
@@ -33,10 +29,7 @@ export type FireDueSchedulesPorts = {
 	clock: Clock;
 	projects: Pick<ScheduledProjects, "all" | "firesHere">;
 	store: Pick<ScheduleStore, "list">;
-	runs: Pick<
-		ScheduledRuns,
-		"start" | "status" | "hold" | "holds" | "cancelHold"
-	>;
+	runs: Pick<ScheduledRuns, "start" | "status" | "hold" | "cancelHold">;
 	notices: Pick<ScheduleNotices, "missed">;
 	usage?: UsageNotes;
 	watch: ScheduleWatch;
@@ -104,7 +97,7 @@ export const fireDueSchedules =
 				return;
 			}
 
-			await fire(projectId, schedule, due, at, waitEnd(schedule, due));
+			await fire(projectId, schedule, due, at);
 		}
 
 		async function fire(
@@ -112,7 +105,6 @@ export const fireDueSchedules =
 			schedule: CronSchedule,
 			due: number,
 			at: number,
-			until: number | null = null,
 		): Promise<void> {
 			let runId: string | null = null;
 			let error: string | null = null;
@@ -123,8 +115,9 @@ export const fireDueSchedules =
 					scheduleId: schedule.id,
 					at: due,
 				} as const;
-				if (until !== null && until > at) {
-					const started = await runs.hold(input, trigger, until);
+				const wait = schedule.cleanerWaitMinutes;
+				if (wait !== undefined) {
+					const started = await runs.hold(input, trigger, wait);
 					if ("holdId" in started) {
 						await log.held({
 							projectId,
@@ -157,10 +150,9 @@ export const fireDueSchedules =
 			if (runId) usage?.note({ kind: "schedule-fired" });
 		}
 
-		async function release(
+		async function whileHeld(
 			projectId: string,
 			schedule: CronSchedule,
-			held: HoldRef,
 			at: number,
 			history: ScheduleHistory,
 		): Promise<void> {
@@ -168,9 +160,6 @@ export const fireDueSchedules =
 			if (due !== null && due > history.lastAt) {
 				await skip(projectId, schedule.id, due, "still_open", HELD_REASON);
 			}
-			const open = await runs.holds(projectId);
-			if (open.some((hold) => hold.holdId === held.holdId)) return;
-			await skip(projectId, schedule.id, held.at, "paused", HELD_REMOVED);
 		}
 
 		const histories = await log.histories();
@@ -214,7 +203,7 @@ export const fireDueSchedules =
 				}
 				watch.watch(projectId, schedule.id, at);
 				if (history?.held) {
-					await release(projectId, cron, history.held, at, history);
+					await whileHeld(projectId, cron, at, history);
 					continue;
 				}
 				await consider(projectId, cron, at, history);

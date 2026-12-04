@@ -33,7 +33,7 @@ export class OlderHostError extends Refusal {
 	}
 }
 
-export type HeldStartOnHost = {
+export type HeldStartView = {
 	holdId: string;
 	projectId: string;
 	scheduleId: string | null;
@@ -76,7 +76,7 @@ export type Relay = {
 	heldStarts(input: {
 		spaceId: string;
 		projectId?: string;
-	}): Promise<HeldStartOnHost[]>;
+	}): Promise<HeldStartView[]>;
 	startHeldNow(input: {
 		spaceId: string;
 		holdId: string;
