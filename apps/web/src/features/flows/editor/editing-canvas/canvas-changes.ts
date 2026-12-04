@@ -31,10 +31,12 @@ export function useNodeChanges({
 	applyDimensions,
 	onFlowChange,
 	onSelect,
+	onMoving,
 }: {
 	applyDimensions: ReturnType<typeof useMeasured>[1];
 	onFlowChange: (change: (flow: Flow) => Flow, gesture?: string) => void;
 	onSelect: SelectionSetter;
+	onMoving: (active: boolean) => void;
 }) {
 	const drags = useRef({ count: 0, active: false });
 
@@ -59,13 +61,19 @@ export function useNodeChanges({
 					: [],
 			);
 			let gesture: string | undefined;
+			let stopped = false;
 			if (dragging !== undefined && removed.length === 0) {
-				if (dragging && !drags.current.active)
+				if (dragging && !drags.current.active) {
 					drags.current = { count: drags.current.count + 1, active: true };
+					onMoving(true);
+				}
 				gesture = drags.current.active
 					? `drag:${drags.current.count}`
 					: "nudge";
-				if (!dragging) drags.current.active = false;
+				if (!dragging && drags.current.active) {
+					drags.current.active = false;
+					stopped = true;
+				}
 			}
 			if (moves.length > 0 || sectionMoves.size > 0 || removed.length > 0) {
 				onFlowChange(
@@ -74,6 +82,7 @@ export function useNodeChanges({
 					gesture,
 				);
 			}
+			if (stopped) onMoving(false);
 			const selects = changes.flatMap((change) =>
 				change.type === "select"
 					? [{ id: change.id, selected: change.selected }]
@@ -87,7 +96,7 @@ export function useNodeChanges({
 				onSelect((current) => withoutNodes(current, gone));
 			}
 		},
-		[applyDimensions, onFlowChange, onSelect],
+		[applyDimensions, onFlowChange, onSelect, onMoving],
 	);
 	return { onNodesChange };
 }

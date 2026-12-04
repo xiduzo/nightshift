@@ -17,7 +17,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { PaletteItem } from "../../canvas";
 import { freeSpot, useNewNodeSpot } from "../../canvas";
 import type { EditingSession } from "../session";
-import { useEditingSession } from "../session";
+import { useSettledSession } from "../session";
 import { CATALOG, type CatalogAdd, type CatalogEntry } from "./catalog";
 import { opensAddNode, trackFocusInput } from "./open-keys";
 import { useRecentNodes } from "./recent-nodes";
@@ -47,7 +47,7 @@ export function useNodeAdder({
 	disabled: boolean;
 	canCopyKits: boolean;
 }) {
-	const { draft: flow, selection } = useEditingSession(session);
+	const { draft: flow, selection } = useSettledSession(session);
 	const [open, setOpen] = useState(false);
 	const [preset, setPreset] = useState<ValuePresetName | null>(null);
 	const anchor = useRef<Point | undefined>(undefined);

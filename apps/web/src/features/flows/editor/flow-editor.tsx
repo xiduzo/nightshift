@@ -3,7 +3,13 @@ import { callersOf } from "@nightshift/flows";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useNavigate } from "@tanstack/react-router";
 import { ReactFlowProvider, useReactFlow } from "@xyflow/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+	type ComponentProps,
+	useCallback,
+	useEffect,
+	useMemo,
+	useState,
+} from "react";
 import { projectQueries } from "@/features/projects";
 import {
 	DeviceNamesContext,
@@ -28,7 +34,12 @@ import { useRevisionView } from "./revisions";
 import { useFlowSave } from "./saving";
 import { sectionEdits } from "./sections";
 import { selectedInspector } from "./selected-inspector";
-import { createEditingSession, useEditingSession } from "./session";
+import {
+	createEditingSession,
+	type EditingSession,
+	useEditingSession,
+	useSettledSession,
+} from "./session";
 import { SubflowView } from "./subflow-view";
 import { useCalledFlows } from "./use-called-flows";
 import { useEditorData } from "./use-editor-data";
@@ -87,7 +98,7 @@ function Editor({
 		selection,
 		openSection,
 		madeSection,
-	} = useEditingSession(session);
+	} = useSettledSession(session);
 	const {
 		revisionsOpen,
 		setRevisionsOpen,
@@ -131,7 +142,6 @@ function Editor({
 		queryClient,
 		projectId,
 		name,
-		draft,
 		dirty,
 		savable,
 	});
@@ -336,7 +346,7 @@ function Editor({
 							<div className="absolute inset-0" inert={subflows.inside}>
 								<OpenFlowContext.Provider value={openFlow}>
 									<EnterSubflowContext.Provider value={subflows.enter}>
-										<EditorCanvas
+										<DraftCanvas
 											key={
 												revisionPreview
 													? `revision:${shownRevision?.revisionId}`
@@ -344,11 +354,12 @@ function Editor({
 														? "proposal"
 														: "draft"
 											}
-											flow={preview?.flow ?? draft}
+											session={session}
+											shown={preview?.flow}
 											routesKey={`${projectId}/${name}${revisionPreview ? `#revision:${shownRevision?.revisionId}` : preview ? "#proposal" : ""}`}
 											check={previewCheck ?? check}
-											selection={preview ? null : selection}
 											onFlowChange={preview ? ignoreChange : session.edit}
+											onMoving={session.moving}
 											preview={preview ?? undefined}
 											coveredRight={chat.open ? CHAT_PANEL_COVERS_PX : 0}
 											onSelect={session.select}
@@ -356,7 +367,6 @@ function Editor({
 											onDropNode={nodeAdder.drop}
 											onNodeDoubleClick={subflows.enterNode}
 											onPaneDoubleClick={nodeAdder.show}
-											openSection={preview ? null : openSection}
 											onOpenSection={session.openSection}
 											flowLabel={name}
 											samples={samples}
@@ -444,3 +454,22 @@ function Editor({
 }
 
 function ignoreChange() {}
+
+function DraftCanvas({
+	session,
+	shown,
+	...props
+}: Omit<
+	ComponentProps<typeof EditorCanvas>,
+	"flow" | "selection" | "openSection"
+> & { session: EditingSession; shown: Flow | undefined }) {
+	const { draft, selection, openSection } = useEditingSession(session);
+	return (
+		<EditorCanvas
+			{...props}
+			flow={shown ?? draft}
+			selection={shown ? null : selection}
+			openSection={shown ? null : openSection}
+		/>
+	);
+}
