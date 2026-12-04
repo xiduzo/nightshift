@@ -26,5 +26,8 @@ export const meterSteps =
 			at,
 			wattsPerCore: request.wattsPerCore,
 		});
-		for (const measured of ended) await ports.measured.record(measured);
+		for (const measured of ended) {
+			await ports.measured.record(measured);
+			stepMeter.written(measured);
+		}
 	};

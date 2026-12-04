@@ -19,7 +19,10 @@ export type MeterReading = {
 	wattsPerCore: number;
 };
 
-export type StepMeter = { next(reading: MeterReading): MeasuredStep[] };
+export type StepMeter = {
+	next(reading: MeterReading): MeasuredStep[];
+	written(step: MeasuredStep): void;
+};
 
 type Tally = ComputerEnergy & { runId: string; from: number; partial: boolean };
 
@@ -52,6 +55,7 @@ export function createStepMeter(): StepMeter {
 	let before: Map<number, ProcessSample> | null = null;
 	let lastAt: number | null = null;
 	const open = new Map<string, Tally>();
+	const unwritten = new Map<string, MeasuredStep>();
 	return {
 		next({ tree, steps, at, wattsPerCore }) {
 			const running = new Set(steps.map((step) => step.stepId));
@@ -73,17 +77,19 @@ export function createStepMeter(): StepMeter {
 				}
 				open.set(step.stepId, tally);
 			}
-			const ended: MeasuredStep[] = [];
 			for (const [stepId, tally] of open) {
 				if (running.has(stepId)) continue;
 				open.delete(stepId);
 				if (tally.partial || tally.wh <= 0) continue;
 				const { runId, wh, kind, from } = tally;
-				ended.push({ runId, stepId, wh, kind, from, to: at });
+				unwritten.set(stepId, { runId, stepId, wh, kind, from, to: at });
 			}
 			before = new Map(tree.map((sample) => [sample.pid, sample]));
 			lastAt = at;
-			return ended;
+			return [...unwritten.values()];
+		},
+		written(step) {
+			unwritten.delete(step.stepId);
 		},
 	};
 }

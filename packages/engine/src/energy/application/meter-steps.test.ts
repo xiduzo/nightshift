@@ -45,3 +45,40 @@ test("a step that ends here gets the energy of Night Shift and its processes whi
 		},
 	]);
 });
+
+test("a figure that could not be written is written on the next tick", async () => {
+	let at = MIDNIGHT;
+	const ground = await stepsGround(() => at);
+	const meter = inMemoryProcessMeter({ stepOf: () => null });
+	const twin = inMemoryMeasuredSteps();
+	let failures = 1;
+	const measured = {
+		...twin,
+		record: async (step: Parameters<typeof twin.record>[0]) => {
+			if (failures-- > 0) throw new Error("The log is busy.");
+			await twin.record(step);
+		},
+	};
+	const tick = meterSteps(
+		{ meter, steps: ground.steps, measured, now: () => at },
+		createStepMeter(),
+	);
+	const s1 = { runId: "r1", stepId: "s1" };
+	meter.set([sample(10, 1, 1)]);
+	await tick({ rootPid: 10, wattsPerCore: 10 });
+	await ground.startStep(s1);
+	at += 15_000;
+	meter.set([sample(10, 1, 3)]);
+	await tick({ rootPid: 10, wattsPerCore: 10 });
+	await ground.endStep(s1);
+	at += 15_000;
+	await expect(tick({ rootPid: 10, wattsPerCore: 10 })).rejects.toThrow(
+		"The log is busy.",
+	);
+	at += 15_000;
+	await tick({ rootPid: 10, wattsPerCore: 10 });
+	await tick({ rootPid: 10, wattsPerCore: 10 });
+	expect(twin.recorded).toEqual([
+		{ ...s1, wh: 2, kind: "measured", from: MIDNIGHT, to: MIDNIGHT + 30_000 },
+	]);
+});

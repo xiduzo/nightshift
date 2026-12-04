@@ -50,7 +50,10 @@ function setUp() {
 			];
 		},
 		step(at: number) {
-			recorded.push(...meter.next({ tree, steps, at, wattsPerCore: 10 }));
+			for (const ended of meter.next({ tree, steps, at, wattsPerCore: 10 })) {
+				recorded.push(ended);
+				meter.written(ended);
+			}
 		},
 	};
 }
@@ -142,8 +145,12 @@ describe("the energy of a step on this computer", () => {
 			energyNj: null,
 			step: null,
 		});
-		const tick = (at: number, tree: ProcessSample[], steps: OpenStep[]) =>
-			recorded.push(...meter.next({ tree, steps, at, wattsPerCore: 360 }));
+		const tick = (at: number, tree: ProcessSample[], steps: OpenStep[]) => {
+			for (const ended of meter.next({ tree, steps, at, wattsPerCore: 360 })) {
+				recorded.push(ended);
+				meter.written(ended);
+			}
+		};
 		const s1 = { runId: "r1", stepId: "s1" };
 		tick(0, [cpu(0)], []);
 		tick(15, [cpu(10_000)], [s1]);
@@ -151,5 +158,23 @@ describe("the energy of a step on this computer", () => {
 		expect(recorded).toEqual([
 			{ runId: "r1", stepId: "s1", wh: 1, kind: "cpu", from: 0, to: 30 },
 		]);
+	});
+
+	test("a step that is not written yet comes again with the next reading", () => {
+		const meter = createStepMeter();
+		const s1 = { runId: "r1", stepId: "s1" };
+		const tree = (wh: number) => [sample(10, 1, wh)];
+		const read = (at: number, wh: number, steps: OpenStep[]) =>
+			meter.next({ tree: tree(wh), steps, at, wattsPerCore: 10 });
+		read(0, 1, []);
+		read(15, 2, [s1]);
+		const ended = read(30, 2, []);
+		const again = read(45, 2, []);
+		expect(again).toEqual(ended);
+		expect(again).toEqual([
+			{ ...s1, wh: 1, kind: "measured", from: 0, to: 30 },
+		]);
+		for (const step of again) meter.written(step);
+		expect(read(60, 2, [])).toEqual([]);
 	});
 });
