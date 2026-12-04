@@ -29,9 +29,9 @@ import { FLOW_VERSION } from "@nightshift/flows";
 import { now } from "@nightshift/time";
 import { and, eq, max, sql } from "drizzle-orm";
 import type { HostRelay as Relay, RunCommand } from "../contract";
-import { withPeers } from "../testing";
+import { createTestPeerEngine, withPeers } from "../testing";
 import { deviceDirectory } from "../wire-peers-directory";
-import { createPeerEngine, type PeerEngine } from "../wire-peers-engine";
+import type { PeerEngine } from "../wire-peers-engine";
 import {
 	ForeignRowsError,
 	MissingProjectError,
@@ -86,7 +86,7 @@ function engineOf(
 		documents?: SpaceDocuments;
 	} = {},
 ): PeerEngine {
-	return createPeerEngine(
+	return createTestPeerEngine(
 		withPeers({
 			db: sandbox.db,
 			harnesses: options.harness ? { "claude-code": options.harness } : {},
@@ -948,7 +948,7 @@ describe("run logs", () => {
 			dataDir: b.dataDir,
 		});
 		const engineA = engineOf(a);
-		const engineB = createPeerEngine(
+		const engineB = createTestPeerEngine(
 			withPeers({
 				db: b.db,
 				harnesses: {},

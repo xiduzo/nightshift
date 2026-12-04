@@ -35,10 +35,11 @@ import {
 import { hostCall, translated } from "../links/from-host";
 import { createRelay } from "../relay";
 import { deviceDirectory } from "../wire-peers-directory";
-import { createPeerEngine, type PeerEngine } from "../wire-peers-engine";
+import type { PeerEngine } from "../wire-peers-engine";
 import { createWorkHub } from "../work";
 import { inMemoryHost, type MemoryHost } from "./in-memory-host";
 import { withPeers } from "./peers";
+import { createTestPeerEngine } from "./test-peer-engine";
 
 export type HostReplica = {
 	host: PeerEngine;
@@ -83,7 +84,7 @@ export async function hostInMemory(
 		documents: synced,
 	});
 	const flows = createFlowDocuments({ db: a.db, documents: synced });
-	const host: PeerEngine = createPeerEngine(
+	const host: PeerEngine = createTestPeerEngine(
 		withPeers({
 			db: a.db,
 			harnesses: options.harnesses ?? {},

@@ -57,9 +57,9 @@ import type { DeviceOffer } from "../offers";
 const NO_STARTER =
 	"Night Shift does not know who started this run. Start it again to run its steps.";
 
-import { withPeers } from "../../testing";
+import { createTestPeerEngine, withPeers } from "../../testing";
 import { deviceDirectory } from "../../wire-peers-directory";
-import { createPeerEngine, type PeerEngine } from "../../wire-peers-engine";
+import type { PeerEngine } from "../../wire-peers-engine";
 import { serveWork } from "../../work/serve-work";
 import { wireRegistry } from "../registry";
 import { wirePlacement } from "./wire";
@@ -214,7 +214,7 @@ const A_PROFILES = [
 ];
 
 function peerEngine(
-	internals?: Parameters<typeof createPeerEngine>[1],
+	internals?: Parameters<typeof createTestPeerEngine>[1],
 	given: Pick<
 		Parameters<typeof withPeers>[0],
 		"ownOffers" | "mayUseOffers" | "deviceId"
@@ -222,7 +222,7 @@ function peerEngine(
 ): PeerEngine {
 	const { work: noWork, ...options } = given;
 	lifetime = new AbortController();
-	return createPeerEngine(
+	return createTestPeerEngine(
 		withPeers({
 			...options,
 			db: a.db,

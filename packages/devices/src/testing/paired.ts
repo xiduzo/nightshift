@@ -23,10 +23,11 @@ import type { HostExchange } from "../exchange";
 import type { SyncedDocument } from "../links";
 import { createRelay } from "../relay";
 import { deviceDirectory } from "../wire-peers-directory";
-import { createPeerEngine, type PeerEngine } from "../wire-peers-engine";
+import type { PeerEngine } from "../wire-peers-engine";
 import { hostInMemory, linksTo } from "./host-in-memory";
 import type { MemoryHost } from "./in-memory-host";
 import { withPeers } from "./peers";
+import { createTestPeerEngine } from "./test-peer-engine";
 
 const PAIRED_ORIGIN = "https://github.com/nightshift-test/paired.git";
 const PAIRED_REMOTE = "github.com/nightshift-test/paired";
@@ -113,7 +114,7 @@ export async function pairedReplicas(
 				),
 			flows,
 		});
-		const engine: PeerEngine = createPeerEngine(
+		const engine: PeerEngine = createTestPeerEngine(
 			withPeers({
 				db: sandbox.db,
 				harnesses,

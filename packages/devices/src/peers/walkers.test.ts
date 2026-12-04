@@ -16,9 +16,9 @@ import type { Flow } from "@nightshift/flows";
 import { FLOW_VERSION } from "@nightshift/flows";
 import { now } from "@nightshift/time";
 import { eq } from "drizzle-orm";
-import { withPeers } from "../testing";
+import { createTestPeerEngine, withPeers } from "../testing";
 import { deviceDirectory } from "../wire-peers-directory";
-import { createPeerEngine, type PeerEngine } from "../wire-peers-engine";
+import type { PeerEngine } from "../wire-peers-engine";
 
 let a: Sandbox;
 let b: Sandbox;
@@ -49,7 +49,7 @@ const gateFlow: Flow = {
 } as Flow;
 
 function engineOf(sandbox: Sandbox, documents?: SpaceDocuments): PeerEngine {
-	return createPeerEngine(
+	return createTestPeerEngine(
 		withPeers({
 			db: sandbox.db,
 			harnesses: {},
