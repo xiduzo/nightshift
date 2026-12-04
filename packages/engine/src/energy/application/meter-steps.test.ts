@@ -9,7 +9,7 @@ import { meterSteps } from "./meter-steps";
 const NJ_PER_WH = 3.6e12;
 
 function setUp() {
-	const meter = inMemoryProcessMeter();
+	const meter = inMemoryProcessMeter({ stepOf: () => null });
 	const steps = inMemoryOpenSteps();
 	const measured = inMemoryMeasuredSteps();
 	const recorded = measured.recorded;
