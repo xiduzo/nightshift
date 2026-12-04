@@ -11,9 +11,9 @@ import {
 import {
 	FACTS_READ,
 	lastChanges,
-	type NoteFact,
+	type NoteFacts,
+	noteFacts,
 	restoredByPerson,
-	wrongRuns,
 } from "../domain/record";
 import {
 	DAY_MS,
@@ -71,6 +71,7 @@ export const judgeRunNotes =
 			kinds: ["given", "judged", "changed"],
 			limit: FACTS_READ,
 		});
+		const byNote = noteFacts(facts);
 		const changes: KnowledgeNoteChanged[] = [];
 		const log = async (change: Omit<KnowledgeNoteChanged, "kind">) => {
 			const use: KnowledgeNoteChanged = { kind: "changed", ...change };
@@ -111,7 +112,7 @@ export const judgeRunNotes =
 						projectId,
 						flowName,
 						started,
-						facts,
+						byNote,
 						now,
 					});
 					if (verdict.verdict === "keep") {
@@ -164,7 +165,7 @@ export const judgeRunNotes =
 		const waiting = await waitingRetires(files);
 		for (const note of await folderNotes(files, "accepted")) {
 			if (!reported.has(note.id)) continue;
-			if (wrongRuns(facts, note.id, since) < WRONG_RUNS) continue;
+			if (byNote.wrongRuns(note.id, since) < WRONG_RUNS) continue;
 			if (restoredByPerson(last, note.id)) continue;
 			await tried(async () => {
 				if (note.origin === "learned") {
@@ -234,23 +235,13 @@ async function verdictOf(
 		projectId: string;
 		flowName: string;
 		started: ReadonlyMap<string, number>;
-		facts: readonly NoteFact[];
+		byNote: NoteFacts;
 		now: number;
 	},
 ): Promise<TrialVerdict> {
-	const { spaceId, projectId, flowName, started, facts, now } = read;
+	const { spaceId, projectId, flowName, started, byNote, now } = read;
 	const trialSince = note.note.trialSince ?? now - TRIAL_DAYS * DAY_MS;
-	const runsThatGot = [
-		...new Set(
-			facts.flatMap((fact) =>
-				fact.kind === "given" &&
-				fact.runId !== null &&
-				fact.notes.includes(note.id)
-					? [fact.runId]
-					: [],
-			),
-		),
-	]
+	const runsThatGot = [...byNote.runsGiven(note.id)]
 		.flatMap((id) => {
 			const at = started.get(id);
 			return at === undefined ? [] : [at];
@@ -286,7 +277,7 @@ async function verdictOf(
 			now,
 			since,
 			got,
-			wrongRuns: wrongRuns(facts, note.id, trialSince),
+			wrongRuns: byNote.wrongRuns(note.id, trialSince),
 			effect,
 		});
 		if (verdict.verdict !== "restart") return verdict;
