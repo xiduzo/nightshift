@@ -60,7 +60,7 @@ export const ToolCallsGroup = memo(function ToolCallsGroup({
 						) : null}
 					</TraceLine>
 				</TraceCollapsibleTrigger>
-				<TraceCollapsibleContent keepMounted className="flex flex-col gap-2">
+				<TraceCollapsibleContent className="flex flex-col gap-2">
 					{items.map((item) =>
 						item.kind === "thinking" ? (
 							<Reasoning key={item.key} item={item} running={running} />

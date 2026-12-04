@@ -35,7 +35,7 @@ const ReasoningLine = memo(function ReasoningLine({
 					<TraceTitle>{thinking ? "Thinking…" : thoughtTitle(item)}</TraceTitle>
 				</TraceLine>
 			</TraceCollapsibleTrigger>
-			<TraceCollapsibleContent keepMounted className="text-xs">
+			<TraceCollapsibleContent className="text-xs">
 				<Markdown text={item.text} className="max-w-none text-xs" />
 			</TraceCollapsibleContent>
 		</TraceCollapsible>
