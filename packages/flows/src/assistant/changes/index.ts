@@ -17,6 +17,7 @@ export {
 } from "./apply";
 export {
 	diffFlows,
+	FLOW_DIFF_VERSION,
 	type FlowDiff,
 	type FlowDiffSummary,
 	flowDiffSummary,

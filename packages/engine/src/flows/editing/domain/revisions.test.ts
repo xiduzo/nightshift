@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { FLOW_VERSION, flowSchema, singleAgentFlow } from "@nightshift/flows";
+import {
+	FLOW_DIFF_VERSION,
+	FLOW_VERSION,
+	flowSchema,
+	singleAgentFlow,
+} from "@nightshift/flows";
 import {
 	flowHistory,
 	flowRevisionView,
@@ -156,6 +161,34 @@ describe("the history of a flow", () => {
 		const moved = [revisions[0], revisions[2], revisions[1], revisions[3]];
 		expect(await summaries(moved as StoredRevision[], kept)).toEqual(
 			await summaries(moved as StoredRevision[]),
+		);
+	});
+
+	test("a revision lists the changes its save kept, unless they were made against another revision or another diff", async () => {
+		const kept = {
+			added: 0,
+			removed: 0,
+			changed: 7,
+			moved: 0,
+			edges: 0,
+			other: 0,
+			empty: false,
+		};
+		const withKept = (before: string, version = FLOW_DIFF_VERSION) => [
+			revision,
+			{
+				...edited("r-2", "Two"),
+				changes: { version, before, summary: kept },
+			},
+		];
+		const changesOf = async (list: StoredRevision[]) =>
+			(await flowHistory("build", reads(list), revisionChanges()))[1]?.changes;
+		const fresh = await changesOf([revision, edited("r-2", "Two")]);
+		expect(fresh).toMatchObject({ changed: 1 });
+		expect(await changesOf(withKept("r-1"))).toEqual(kept);
+		expect(await changesOf(withKept("r-0"))).toEqual(fresh);
+		expect(await changesOf(withKept("r-1", FLOW_DIFF_VERSION + 1))).toEqual(
+			fresh,
 		);
 	});
 

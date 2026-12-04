@@ -74,6 +74,7 @@ export {
 	type ExplanationEvent,
 	entryOpening,
 	explainRequestSchema,
+	FLOW_DIFF_VERSION,
 	type FlowDiff,
 	type FlowDiffSummary,
 	type FlowProposal,

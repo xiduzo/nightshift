@@ -3,6 +3,7 @@ import { FLOW_VERSION, type Flow } from "@nightshift/flows";
 import type * as Y from "yjs";
 import type { FlowDocument } from "../../../../documents";
 import {
+	changesSince,
 	type FlowRevision,
 	type RevisionKind,
 	same,
@@ -23,6 +24,19 @@ import {
 	plain,
 	scanFlows,
 } from "./yjs-flow-encoding";
+
+async function addRevision(
+	document: FlowDocument,
+	flowId: string,
+	revision: Omit<FlowRevision, "changes">,
+	last: FlowRevision | undefined,
+): Promise<void> {
+	const stored = plain(revision);
+	const entry = { ...stored, ...changesSince(last, stored.flow) };
+	await document.history.change(() => {
+		document.history.doc.getArray(flowId).push([entry]);
+	});
+}
 
 export async function saveFlow(
 	document: FlowDocument,
@@ -59,18 +73,19 @@ export async function saveFlow(
 		}
 	});
 	if (revisionId !== null) {
-		await document.history.change(() => {
-			document.history.doc.getArray(flowId).push([
-				plain({
-					id: revisionId,
-					at: input.at,
-					personId: input.personId,
-					deviceId: input.deviceId,
-					kind: input.kind,
-					flow: snapshot,
-				} satisfies FlowRevision),
-			]);
-		});
+		await addRevision(
+			document,
+			flowId,
+			{
+				id: revisionId,
+				at: input.at,
+				personId: input.personId,
+				deviceId: input.deviceId,
+				kind: input.kind,
+				flow: snapshot,
+			},
+			last,
+		);
 	}
 	return { flowId, revisionId };
 }
@@ -104,18 +119,19 @@ export async function keepShapes(
 	});
 	const revisionId = randomUUID();
 	const flow = flowJson(found.map);
-	await document.history.change(() => {
-		document.history.doc.getArray(found.flowId).push([
-			plain({
-				id: revisionId,
-				at: input.at,
-				personId: null,
-				deviceId: input.deviceId,
-				kind: "infer",
-				flow: { ...flow, version: FLOW_VERSION },
-			} satisfies FlowRevision),
-		]);
-	});
+	await addRevision(
+		document,
+		found.flowId,
+		{
+			id: revisionId,
+			at: input.at,
+			personId: null,
+			deviceId: input.deviceId,
+			kind: "infer",
+			flow: { ...flow, version: FLOW_VERSION },
+		},
+		lastRevision(document, found.flowId),
+	);
 	return revisionId;
 }
 
@@ -143,18 +159,19 @@ export async function keepOutputTypes(
 	});
 	const revisionId = randomUUID();
 	const flow = flowJson(found.map);
-	await document.history.change(() => {
-		document.history.doc.getArray(found.flowId).push([
-			plain({
-				id: revisionId,
-				at: input.at,
-				personId: null,
-				deviceId: input.deviceId,
-				kind: "infer",
-				flow: { ...flow, version: FLOW_VERSION },
-			} satisfies FlowRevision),
-		]);
-	});
+	await addRevision(
+		document,
+		found.flowId,
+		{
+			id: revisionId,
+			at: input.at,
+			personId: null,
+			deviceId: input.deviceId,
+			kind: "infer",
+			flow: { ...flow, version: FLOW_VERSION },
+		},
+		lastRevision(document, found.flowId),
+	);
 	return revisionId;
 }
 
