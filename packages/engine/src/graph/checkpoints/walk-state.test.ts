@@ -9,11 +9,11 @@ import { asc, eq } from "drizzle-orm";
 import type { WalkFile } from "../../archive";
 import { NIGHT_SHIFT } from "../../contract";
 import { createRunHistory, ForeignRowsError } from "../../log";
-import { createRunLog } from "../../log/run-log/run-log";
 import { createRunBus } from "../../log/transcript/bus";
 import type { PeerContext } from "../../peers";
 import type { SpaceEngine } from "../../space-engine";
 import { alonePeers } from "../../testing/alone-peers";
+import { testRunLog } from "../../testing/run-log";
 import { createTestEngine } from "../../testing/test-engine";
 import {
 	createSandbox,
@@ -81,7 +81,7 @@ async function computer() {
 			},
 		}),
 		{
-			runLog: createRunLog(sandbox.db, {
+			runLog: testRunLog(sandbox.db, {
 				walkerId: sandbox.deviceId,
 				dataDir: sandbox.dataDir,
 			}),
@@ -129,7 +129,7 @@ async function checkpointRows(sandbox: Sandbox, runId: string) {
 }
 
 function walksOf(sandbox: Sandbox) {
-	const log = createRunLog(sandbox.db, {
+	const log = testRunLog(sandbox.db, {
 		walkerId: sandbox.deviceId,
 		dataDir: sandbox.dataDir,
 	});

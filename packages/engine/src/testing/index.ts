@@ -3,7 +3,7 @@ export { spaceDocumentName } from "../documents/space/space-document";
 export { wireStore as createProjectFlows } from "../flows/store/wire";
 export { createRunHistory } from "../log/history/history";
 export { parseEventRow } from "../log/run-log/append";
-export { createRunLog, type RunLog } from "../log/run-log/run-log";
+export type { RunLog } from "../log/run-log/run-log";
 export { placedRun } from "../log/run-row/run-row";
 export { createRunBus, type RunBus } from "../log/transcript/bus";
 export type { LandedChange } from "../read/landed-facts";
@@ -23,6 +23,7 @@ export { joinSpace } from "./join-space";
 export { testKnowledge } from "./knowledge";
 export { openRunBundle } from "./run-bundle";
 export { runEvents } from "./run-events";
+export { testRunLog } from "./run-log";
 export { seedFlows } from "./seed-flows";
 export {
 	connectionsOf,

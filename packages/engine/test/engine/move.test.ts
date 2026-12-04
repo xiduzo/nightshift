@@ -14,7 +14,6 @@ import { iso, now } from "@nightshift/time";
 import { eq } from "drizzle-orm";
 import type { WalkFile, WalkRef } from "../../src/archive";
 import type { OwnDevice } from "../../src/contract";
-import { createRunLog } from "../../src/log/run-log/run-log";
 import {
 	parseTranscript,
 	readTranscriptFile,
@@ -23,6 +22,7 @@ import {
 import type { PeerContext, PeersFactory } from "../../src/peers";
 import { alonePeers } from "../../src/testing/alone-peers";
 import { joinSpace } from "../../src/testing/join-space";
+import { testRunLog } from "../../src/testing/run-log";
 import { createTestEngine } from "../../src/testing/test-engine";
 import {
 	createSandbox,
@@ -143,7 +143,7 @@ async function computer(others: () => OwnDevice[] = () => [], again?: Sandbox) {
 			peers,
 		}),
 		{
-			runLog: createRunLog(sandbox.db, {
+			runLog: testRunLog(sandbox.db, {
 				walkerId: sandbox.deviceId,
 				dataDir: sandbox.dataDir,
 			}),

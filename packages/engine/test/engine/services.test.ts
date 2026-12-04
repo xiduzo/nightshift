@@ -21,13 +21,14 @@ import type {
 import { FLOW_VERSION } from "@nightshift/flows";
 import { NIGHT_SHIFT } from "../../src/contract";
 import type { EngineInternals } from "../../src/engine";
-import { createRunLog, type RunLog } from "../../src/log/run-log/run-log";
+import type { RunLog } from "../../src/log/run-log/run-log";
 import type { RunDetail } from "../../src/read/views";
 import {
 	defaultRunSettings,
 	type RunSettings,
 } from "../../src/settings/settings";
 import type { SpaceEngine } from "../../src/space-engine";
+import { testRunLog } from "../../src/testing/run-log";
 import { createTestEngine } from "../../src/testing/test-engine";
 import {
 	createSandbox,
@@ -75,7 +76,7 @@ function makeEngine(
 	harness: AgentHarness = scriptedHarness().harness,
 	options: Pick<TestEngineOptions, "settings"> = {},
 ): SpaceEngine {
-	const runLog = createRunLog(sandbox.db, {
+	const runLog = testRunLog(sandbox.db, {
 		walkerId: sandbox.deviceId,
 		dataDir: sandbox.dataDir,
 	});

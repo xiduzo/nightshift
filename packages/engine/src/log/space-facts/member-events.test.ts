@@ -3,9 +3,9 @@ import { event, user } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import { and, eq, isNull } from "drizzle-orm";
 import { ownDevice } from "../../testing/alone-directory";
+import { testRunLog } from "../../testing/run-log";
 import { localSpaceId } from "../../testing/test-support";
 import { parseEventRow } from "../run-log/append";
-import { createRunLog } from "../run-log/run-log";
 import { logMemberChange } from "./member-events";
 
 describe("the audit of Members", () => {
@@ -13,7 +13,7 @@ describe("the audit of Members", () => {
 		const db = await migratedDb();
 		const walkerId = (await ownDevice(db)).id;
 		const spaceId = await localSpaceId(db);
-		const log = createRunLog(db, { walkerId, dataDir: "/nowhere" });
+		const log = testRunLog(db, { walkerId, dataDir: "/nowhere" });
 		const carol = "person-carol";
 		await db.insert(user).values({
 			id: carol,

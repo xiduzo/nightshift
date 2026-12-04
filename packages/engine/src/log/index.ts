@@ -64,7 +64,9 @@ export {
 	createRunLog,
 	type Derive,
 	type EventWrites,
+	type ListFacts,
 	parseEventRow,
+	type RunFlows,
 	type RunLog,
 } from "./run-log";
 export {

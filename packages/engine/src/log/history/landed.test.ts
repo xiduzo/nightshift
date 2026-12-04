@@ -3,6 +3,7 @@ import type { Database } from "@nightshift/db";
 import { event, project, run } from "@nightshift/db/schema";
 import { now } from "@nightshift/time";
 import { eq, inArray } from "drizzle-orm";
+import { testRunLog } from "../../testing/run-log";
 import {
 	createSandbox,
 	otherSpace,
@@ -10,11 +11,7 @@ import {
 	waitFor,
 } from "../../testing/test-support";
 import type { EventInput } from "../events/events";
-import {
-	createRunLog,
-	type ForeignEvent,
-	type RunLog,
-} from "../run-log/run-log";
+import type { ForeignEvent, RunLog } from "../run-log/run-log";
 import {
 	createLandedFeed,
 	type LandedFeed,
@@ -51,7 +48,7 @@ beforeEach(async () => {
 			deviceNames: JSON.stringify({ [sandbox.deviceId]: "Mac" }),
 		})),
 	);
-	log = createRunLog(sandbox.db, {
+	log = testRunLog(sandbox.db, {
 		walkerId: sandbox.deviceId,
 		dataDir: sandbox.dataDir,
 	});

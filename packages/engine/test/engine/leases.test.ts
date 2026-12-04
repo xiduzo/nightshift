@@ -18,7 +18,7 @@ import {
 } from "../../src/contract";
 import type { Engine, EngineInternals } from "../../src/engine";
 import { createLeaseStore } from "../../src/leases";
-import { createRunLog, type RunLog } from "../../src/log/run-log/run-log";
+import type { RunLog } from "../../src/log/run-log/run-log";
 import type { PeersFactory } from "../../src/peers";
 import type { RunDetail } from "../../src/read/views";
 import {
@@ -28,6 +28,7 @@ import {
 import type { SpaceEngine } from "../../src/space-engine";
 import { aloneDirectory } from "../../src/testing/alone-directory";
 import { alonePeers } from "../../src/testing/alone-peers";
+import { testRunLog } from "../../src/testing/run-log";
 import { createTestEngine } from "../../src/testing/test-engine";
 import {
 	createSandbox,
@@ -60,7 +61,7 @@ function makeEngine(
 	options: Pick<TestEngineOptions, "settings"> = {},
 	internals: EngineInternals = {},
 ): SpaceEngine {
-	const runLog = createRunLog(sandbox.db, {
+	const runLog = testRunLog(sandbox.db, {
 		walkerId: sandbox.deviceId,
 		dataDir: sandbox.dataDir,
 	});
@@ -567,7 +568,7 @@ function engineWith(
 	host: ReturnType<typeof hostKeeping>,
 	internals: EngineInternals,
 ): Engine {
-	const runLog = createRunLog(sandbox.db, {
+	const runLog = testRunLog(sandbox.db, {
 		walkerId: sandbox.deviceId,
 		dataDir: sandbox.dataDir,
 	});

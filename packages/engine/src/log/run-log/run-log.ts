@@ -1,6 +1,6 @@
-import type { Database } from "@nightshift/db";
+import { type Database, runBatch } from "@nightshift/db";
 import { event } from "@nightshift/db/schema";
-import { asDate } from "@nightshift/time";
+import { asDate, now } from "@nightshift/time";
 import { asc, eq, inArray } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import {
@@ -21,6 +21,19 @@ import {
 } from "./append";
 import { stampedAppend } from "./command-stamp";
 import { withImpliedRows } from "./event-rows";
+import { oneAtATime } from "./exclusive";
+import {
+	chunksOf,
+	eventKey,
+	type FactsValues,
+	factsOf,
+	factsRow,
+	knownEvents,
+	type ListFacts,
+	type RunFlows,
+	readFlows,
+	runsWithoutFacts,
+} from "./list-facts";
 
 export type ForeignEvent = {
 	spaceId: string;
@@ -42,15 +55,25 @@ export type RunLogOptions = {
 	maxIdleEvents?: number;
 	walkerId: string | (() => Promise<string>);
 	dataDir: string;
+	facts: ListFacts;
 	warn?: (line: string, error: unknown) => void;
 };
 
+export type ArrivingRuns = ReadonlyMap<string, RunFlows>;
+
 const DEFAULT_MAX_IDLE_EVENTS = 20_000;
+
+const FILL_CHUNK = 200;
 
 type Log = {
 	events: LoggedEvent[];
 	open: boolean;
+	state?: RunState;
+	memos?: Map<Derive<unknown>, unknown>;
+	flows?: Promise<RunFlows>;
 };
+
+type EventRow = typeof event.$inferSelect;
 
 const isRunEvent = (type: EngineEventType) =>
 	type === "RunStarted" || type === "RunResumed" || type === "RunEnded";
@@ -67,6 +90,27 @@ function insertBySeq(events: LoggedEvent[], e: LoggedEvent): void {
 	events.splice(at, 0, e);
 }
 
+function stateOf(log: Log): RunState {
+	log.state ??= foldRun(log.events);
+	return log.state;
+}
+
+function derived<T>(log: Log, fn: Derive<T>): T {
+	log.memos ??= new Map();
+	if (log.memos.has(fn as Derive<unknown>)) {
+		return log.memos.get(fn as Derive<unknown>) as T;
+	}
+	const value = fn(stateOf(log));
+	log.memos.set(fn as Derive<unknown>, value);
+	return value;
+}
+
+function unsaved(
+	e: Omit<EventRow, "seq" | "at"> & { at: number },
+): LoggedEvent {
+	return parseEventRow({ ...e, seq: 0, at: asDate(e.at) });
+}
+
 export function createRunLog(db: Database, options: RunLogOptions) {
 	const maxIdleEvents = options.maxIdleEvents ?? DEFAULT_MAX_IDLE_EVENTS;
 	const logs = new Map<string, Log>();
@@ -74,10 +118,10 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 		string,
 		{ promise: Promise<Log>; landed: LoggedEvent[]; keep: boolean }
 	>();
-	const memos = new Map<string, Map<Derive<unknown>, unknown>>();
-	const states = new Map<string, RunState>();
-	const versions = new Map<string, number>();
+	const watching = new Set<Set<string>>();
+	const exclusive = oneAtATime();
 	const landedListeners = new Set<LandedListener>();
+	let filling: Promise<number> | undefined;
 	const warn =
 		options.warn ??
 		((line: string, error: unknown) => console.error(line, error));
@@ -100,17 +144,25 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 		return walker;
 	};
 
-	async function readRuns(runIds: readonly string[]) {
-		const rows = await db
-			.select()
-			.from(event)
-			.where(
-				runIds.length === 1
-					? eq(event.runId, runIds[0] as string)
-					: inArray(event.runId, [...runIds]),
-			)
-			.orderBy(asc(event.seq));
-		return rows.map(parseEventRow);
+	async function readRuns(runIds: readonly string[]): Promise<LoggedEvent[]> {
+		if (runIds.length === 1) {
+			const rows = await db
+				.select()
+				.from(event)
+				.where(eq(event.runId, runIds[0] as string))
+				.orderBy(asc(event.seq));
+			return rows.map(parseEventRow);
+		}
+		const events: LoggedEvent[] = [];
+		for (const chunk of chunksOf(runIds)) {
+			const rows = await db
+				.select()
+				.from(event)
+				.where(inArray(event.runId, chunk))
+				.orderBy(asc(event.seq));
+			for (const row of rows) events.push(parseEventRow(row));
+		}
+		return events;
 	}
 
 	function touch(runId: string, log: Log): void {
@@ -175,44 +227,76 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 		return entry.promise;
 	}
 
-	function remember<T>(runId: string, fn: Derive<T>, value: T): T {
-		let memo = memos.get(runId);
-		if (!memo) {
-			memo = new Map();
-			memos.set(runId, memo);
-		}
-		memo.set(fn as Derive<unknown>, value);
-		return value;
-	}
-
-	function stateOf(runId: string, log: Log): RunState {
-		let state = states.get(runId);
-		if (!state) {
-			state = foldRun(log.events);
-			states.set(runId, state);
-		}
-		return state;
+	function changed(runId: string): void {
+		for (const seen of watching) seen.add(runId);
 	}
 
 	function keep(logged: LoggedEvent): void {
 		const runId = logged.runId;
 		if (!runId) return;
-		versions.set(runId, (versions.get(runId) ?? 0) + 1);
-		memos.delete(runId);
+		changed(runId);
 		const log = logs.get(runId);
-		const state = states.get(runId);
-		const next = log && state ? nextState(state, logged) : null;
-		if (next) states.set(runId, next);
-		else states.delete(runId);
-		if (log) {
-			insertBySeq(log.events, logged);
-			if (isRunEvent(logged.type)) {
-				log.open = isOpen(log.events);
-				if (!log.open) trim(runId);
-			}
-		} else {
+		if (!log) {
 			loading.get(runId)?.landed.push(logged);
+			return;
 		}
+		log.state = (log.state && nextState(log.state, logged)) ?? undefined;
+		log.memos = undefined;
+		insertBySeq(log.events, logged);
+		if (isRunEvent(logged.type)) log.open = isOpen(log.events);
+		if (!log.open) trim(runId);
+	}
+
+	function flowsOf(runId: string, log: Log): Promise<RunFlows> {
+		log.flows ??= readFlows(db, runId).catch((error: unknown) => {
+			log.flows = undefined;
+			throw error;
+		});
+		return log.flows;
+	}
+
+	async function factsAfter(
+		runId: string,
+		fresh: readonly LoggedEvent[],
+		arriving?: RunFlows,
+	): Promise<FactsValues> {
+		const log = await logOf(runId);
+		let state = stateOf(log);
+		let seq = Math.max(state.lastSeq, 0);
+		for (const e of fresh)
+			state = nextState(state, { ...e, seq: ++seq }) ?? state;
+		return factsOf(options.facts, state, () =>
+			arriving ? Promise.resolve(arriving) : flowsOf(runId, log),
+		);
+	}
+
+	async function refresh(runId: string): Promise<void> {
+		logs.delete(runId);
+		changed(runId);
+		const values = await factsAfter(runId, []);
+		await runBatch(db, [factsRow(db, runId, values)]);
+	}
+
+	async function fill(): Promise<number> {
+		const stale = await runsWithoutFacts(db, options.facts.version);
+		for (const chunk of chunksOf(stale, FILL_CHUNK)) {
+			await exclusive(chunk, async () => {
+				const byRun = groupByRun(await readRuns(chunk));
+				const rows: BatchItem<"sqlite">[] = [];
+				for (const runId of chunk) {
+					const values = await factsOf(
+						options.facts,
+						foldRun(byRun.get(runId) ?? []),
+						() => readFlows(db, runId),
+					);
+					rows.push(factsRow(db, runId, values));
+				}
+				await runBatch(db, rows);
+			}).catch((error: unknown) => {
+				warn("[engine] could not write the list facts of some runs", error);
+			});
+		}
+		return stale.length;
 	}
 
 	return {
@@ -227,41 +311,34 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 			const values = new Map<string, T>();
 			const missing: string[] = [];
 			for (const runId of runIds) {
-				const memo = memos.get(runId);
-				if (memo?.has(fn as Derive<unknown>)) {
-					values.set(runId, memo.get(fn as Derive<unknown>) as T);
-					continue;
-				}
 				const log = logs.get(runId);
-				if (log)
-					values.set(runId, remember(runId, fn, fn(stateOf(runId, log))));
+				if (log) values.set(runId, derived(log, fn));
 				else missing.push(runId);
 			}
 			if (missing.length === 0) return values;
-			load(missing);
-			const reads = missing.map((runId) => ({
-				runId,
-				before: versions.get(runId) ?? 0,
-				read: loading.get(runId)?.promise ?? logOf(runId),
-			}));
-			for (const { runId, before, read } of reads) {
-				const loaded = await read;
-				const memo = memos.get(runId);
-				if (memo?.has(fn as Derive<unknown>)) {
-					values.set(runId, memo.get(fn as Derive<unknown>) as T);
-					continue;
+			const seen = new Set<string>();
+			watching.add(seen);
+			try {
+				load(missing);
+				const reads = missing.map((runId) => ({
+					runId,
+					read: loading.get(runId)?.promise ?? logOf(runId),
+				}));
+				for (const { runId, read } of reads) {
+					const loaded = await read;
+					const log =
+						logs.get(runId) ?? (seen.has(runId) ? await logOf(runId) : loaded);
+					values.set(runId, derived(log, fn));
 				}
-				const log =
-					logs.get(runId) ??
-					((versions.get(runId) ?? 0) === before ? loaded : await logOf(runId));
-				values.set(runId, remember(runId, fn, fn(stateOf(runId, log))));
+			} finally {
+				watching.delete(seen);
 			}
 			return values;
 		},
 
 		async state(runId: string): Promise<RunState> {
 			const log = await logOf(runId);
-			return stateOf(runId, logs.get(runId) ?? log);
+			return stateOf(logs.get(runId) ?? log);
 		},
 
 		walkerId,
@@ -283,73 +360,136 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 			writes?: EventWrites,
 		): Promise<LoggedEvent> {
 			const walker = await walkerId();
-			const row = await stampedAppend(input.runId, input.payload, (payload) =>
-				appendEventRow(
-					db,
-					{ ...input, payload },
-					walker,
-					withImpliedRows(db, input, writes),
-				),
+			const runId = input.runId ?? null;
+			const { row, logged } = await stampedAppend(
+				runId,
+				input.payload,
+				async (payload) => {
+					const implied = withImpliedRows(db, input, writes);
+					const at = now();
+					const write = async (after: readonly BatchItem<"sqlite">[]) => {
+						const row = await appendEventRow(
+							db,
+							{ ...input, payload },
+							walker,
+							at,
+							{
+								before: implied.before ?? [],
+								after: [...(implied.after ?? []), ...after],
+							},
+						);
+						const logged = parseEventRow(row);
+						keep(logged);
+						return { row, logged };
+					};
+					if (runId === null) return write([]);
+					return exclusive([runId], async () => {
+						const facts = await factsAfter(runId, [
+							unsaved({
+								spaceId: "",
+								runId,
+								stepId: input.stepId ?? null,
+								sessionId: input.sessionId ?? null,
+								type: input.type,
+								payload: JSON.stringify(payload),
+								at,
+								walkerId: walker,
+								walkerSeq: 0,
+							}),
+						]);
+						return write([factsRow(db, runId, facts)]);
+					});
+				},
 			);
-			const logged = parseEventRow(row);
-			keep(logged);
 			landed([landedEvent(row, logged)]);
 			return logged;
 		},
 
 		async ingest(
 			events: readonly ForeignEvent[],
-			writes: EventWrites = {},
+			writes: EventWrites & { runs?: ArrivingRuns } = {},
 		): Promise<LoggedEvent[]> {
-			const inserts = events.map((e) =>
-				db
-					.insert(event)
-					.values({
-						spaceId: e.spaceId,
-						runId: e.runId,
-						stepId: e.stepId,
-						sessionId: e.sessionId,
-						type: e.type,
-						payload: e.payload,
-						at: asDate(e.at),
-						walkerId: e.walkerId,
-						walkerSeq: e.walkerSeq,
-					})
-					.onConflictDoNothing()
-					.returning(),
-			);
-			const before = writes.before ?? [];
-			const statements = [...before, ...inserts, ...(writes.after ?? [])];
-			if (statements.length === 0) return [];
-			const results = await db.batch(
-				statements as unknown as [
-					BatchItem<"sqlite">,
-					...BatchItem<"sqlite">[],
-				],
-			);
-			const added: LoggedEvent[] = [];
-			const told: LandedEvent[] = [];
-			for (const [i] of inserts.entries()) {
-				const [row] = results[
-					before.length + i
-				] as (typeof event.$inferSelect)[];
-				if (!row) continue;
-				const logged = parseEventRow(row);
-				keep(logged);
-				added.push(logged);
-				told.push(landedEvent(row, logged));
-			}
+			const runIds = [...new Set(events.map((e) => e.runId))];
+			const { added, told } = await exclusive(runIds, async () => {
+				const known =
+					events.length > 0 ? await knownEvents(db, events) : new Set<string>();
+				const fresh = new Map<string, LoggedEvent[]>();
+				for (const e of events) {
+					const key = eventKey(e);
+					if (known.has(key)) continue;
+					known.add(key);
+					const list = fresh.get(e.runId) ?? [];
+					list.push(unsaved(e));
+					fresh.set(e.runId, list);
+				}
+				const facts: BatchItem<"sqlite">[] = [];
+				for (const [runId, list] of fresh) {
+					const values = await factsAfter(runId, list, writes.runs?.get(runId));
+					facts.push(factsRow(db, runId, values));
+				}
+				const inserts = events.map((e) =>
+					db
+						.insert(event)
+						.values({
+							spaceId: e.spaceId,
+							runId: e.runId,
+							stepId: e.stepId,
+							sessionId: e.sessionId,
+							type: e.type,
+							payload: e.payload,
+							at: asDate(e.at),
+							walkerId: e.walkerId,
+							walkerSeq: e.walkerSeq,
+						})
+						.onConflictDoNothing()
+						.returning(),
+				);
+				const before = writes.before ?? [];
+				const statements = [
+					...before,
+					...inserts,
+					...facts,
+					...(writes.after ?? []),
+				];
+				if (statements.length === 0) return { added: [], told: [] };
+				const results = await db.batch(
+					statements as unknown as [
+						BatchItem<"sqlite">,
+						...BatchItem<"sqlite">[],
+					],
+				);
+				const added: LoggedEvent[] = [];
+				const told: LandedEvent[] = [];
+				const landedIn = new Map<string, number>();
+				for (const [i] of inserts.entries()) {
+					const [row] = results[before.length + i] as EventRow[];
+					if (!row) continue;
+					const logged = parseEventRow(row);
+					keep(logged);
+					added.push(logged);
+					told.push(landedEvent(row, logged));
+					const runId = row.runId as string;
+					landedIn.set(runId, (landedIn.get(runId) ?? 0) + 1);
+				}
+				for (const [runId, list] of fresh) {
+					if ((landedIn.get(runId) ?? 0) !== list.length) await refresh(runId);
+				}
+				return { added, told };
+			});
 			landed(told);
 			return added;
+		},
+
+		filled(): Promise<number> {
+			filling ??= fill();
+			return filling;
 		},
 
 		forget(runIds: readonly string[]): void {
 			for (const runId of runIds) {
 				logs.delete(runId);
-				memos.delete(runId);
-				states.delete(runId);
 				loading.delete(runId);
-				versions.set(runId, (versions.get(runId) ?? 0) + 1);
+				changed(runId);
 			}
 		},
 

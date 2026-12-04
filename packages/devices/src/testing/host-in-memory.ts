@@ -16,10 +16,10 @@ import {
 	type SyncedDocuments,
 } from "@nightshift/engine";
 import {
-	createRunLog,
 	createSettingsStore,
 	type Sandbox,
 	type TestEngineOptions,
+	testRunLog,
 } from "@nightshift/engine/testing";
 import { PROTOCOL_VERSION } from "@nightshift/refusal";
 import { now } from "@nightshift/time";
@@ -101,7 +101,7 @@ export async function hostInMemory(
 			}),
 		}),
 		{
-			runLog: createRunLog(a.db, { walkerId: a.deviceId, dataDir: a.dataDir }),
+			runLog: testRunLog(a.db, { walkerId: a.deviceId, dataDir: a.dataDir }),
 		},
 	);
 	const settings = createSettingsStore({

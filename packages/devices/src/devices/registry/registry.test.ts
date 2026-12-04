@@ -3,11 +3,11 @@ import { device, event, ydoc } from "@nightshift/db/schema";
 import {
 	createRunBus,
 	createRunHistory,
-	createRunLog,
 	createSandbox,
 	deviceRowsOn,
 	parseEventRow,
 	type Sandbox,
+	testRunLog,
 } from "@nightshift/engine/testing";
 import { asc, eq } from "drizzle-orm";
 import type { DeviceRegistry } from ".";
@@ -19,7 +19,7 @@ let clock: number;
 let registry: DeviceRegistry;
 
 function newRegistry() {
-	const log = createRunLog(sandbox.db, {
+	const log = testRunLog(sandbox.db, {
 		walkerId: sandbox.deviceId,
 		dataDir: sandbox.dataDir,
 	});

@@ -12,10 +12,10 @@ import { createFlowDocuments } from "../../src/documents";
 import type { Engine } from "../../src/engine";
 import type { EngineEventType } from "../../src/log/events/events";
 import { createRunHistory } from "../../src/log/history/history";
-import { createRunLog } from "../../src/log/run-log/run-log";
 import { createRunBus } from "../../src/log/transcript/bus";
 import type { SpaceEngine } from "../../src/space-engine";
 import { appendEvent } from "../../src/testing/append-event";
+import { testRunLog } from "../../src/testing/run-log";
 import {
 	createSandbox,
 	type Sandbox,
@@ -338,7 +338,7 @@ describe("a run of an older flow", () => {
 	});
 
 	test("a batch of another Device with old and broken flows lands as it came", async () => {
-		const log = createRunLog(sandbox.db, {
+		const log = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});

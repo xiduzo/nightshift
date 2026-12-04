@@ -7,9 +7,9 @@ import {
 	type SpaceDocuments,
 } from "@nightshift/engine";
 import {
-	createRunLog,
 	createSandbox,
 	type Sandbox,
+	testRunLog,
 	waitFor,
 } from "@nightshift/engine/testing";
 import type { Flow } from "@nightshift/flows";
@@ -59,7 +59,7 @@ function engineOf(sandbox: Sandbox, documents?: SpaceDocuments): PeerEngine {
 			...(documents ? { spaceDocuments: documents } : {}),
 		}),
 		{
-			runLog: createRunLog(sandbox.db, {
+			runLog: testRunLog(sandbox.db, {
 				walkerId: sandbox.deviceId,
 				dataDir: sandbox.dataDir,
 			}),

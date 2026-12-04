@@ -9,8 +9,8 @@ import type { SettingsStore } from "@nightshift/engine/settings";
 import {
 	createRunBus,
 	createRunHistory,
-	createRunLog,
 	deviceRowsOn,
+	testRunLog,
 } from "@nightshift/engine/testing";
 import { PROTOCOL_VERSION } from "@nightshift/refusal";
 import { eq } from "drizzle-orm";
@@ -23,7 +23,7 @@ let host: Host;
 beforeEach(async () => {
 	people = await createAuthSandbox();
 	dataDir = mkdtempSync(join(tmpdir(), "nightshift-host-"));
-	const log = createRunLog(people.db, { walkerId: "host-a", dataDir });
+	const log = testRunLog(people.db, { walkerId: "host-a", dataDir });
 	host = wireHost({
 		auth: people.auth,
 		db: people.db,

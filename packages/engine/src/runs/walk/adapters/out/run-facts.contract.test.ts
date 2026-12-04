@@ -1,8 +1,9 @@
 import { project, run } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import type { EnginePayloads } from "../../../../log";
-import { createRunBus, createRunLog } from "../../../../log";
+import { createRunBus } from "../../../../log";
 import { ownDevice } from "../../../../testing/alone-directory";
+import { testRunLog } from "../../../../testing/run-log";
 import { localSpaceId } from "../../../../testing/test-support";
 import { inMemoryRunFacts } from "./in-memory-run-facts";
 import { logRunFacts } from "./log-run-facts";
@@ -51,7 +52,7 @@ runFactsContract(
 			deviceId: deviceId,
 			deviceNames: JSON.stringify({ [deviceId]: "Mac" }),
 		});
-		const log = createRunLog(db, { walkerId: deviceId, dataDir: "/nowhere" });
+		const log = testRunLog(db, { walkerId: deviceId, dataDir: "/nowhere" });
 		await log.append({ runId: "run-1", type: "RunStarted", payload: STARTED });
 		const bus = createRunBus();
 		return {

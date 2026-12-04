@@ -15,12 +15,12 @@ import { createRunWalks } from "../../../../graph";
 import {
 	createRunBus,
 	createRunHistory,
-	createRunLog,
 	type LoggedEvent,
 } from "../../../../log";
 import { transcriptPath } from "../../../../log/transcript/transcripts";
 import { ownDevice } from "../../../../testing/alone-directory";
 import { appendEvent } from "../../../../testing/append-event";
+import { testRunLog } from "../../../../testing/run-log";
 import { localSpaceId } from "../../../../testing/test-support";
 import { archiveWalkHandover } from "./archive-walk-handover";
 import { inMemoryWalkHandover } from "./in-memory-walk-handover";
@@ -79,7 +79,7 @@ walkHandoverContract(
 		await db
 			.insert(project)
 			.values({ id: "project-1", spaceId, name: "one", folder: false });
-		const log = createRunLog(db, { walkerId: here, dataDir });
+		const log = testRunLog(db, { walkerId: here, dataDir });
 		const history = createRunHistory({
 			db,
 			dataDir,

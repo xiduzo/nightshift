@@ -5,10 +5,10 @@ import { inMemoryAccess } from "../../access/adapters/out/in-memory-access";
 import type { RunRecord } from "../../access/application/open-run";
 import {
 	createRunBus,
-	createRunLog,
 	type EngineEventType,
 	type EnginePayloads,
 } from "../../log";
+import { testRunLog } from "../../testing/run-log";
 import {
 	type DrizzleRunViewsDeps,
 	drizzleRunViews,
@@ -32,7 +32,7 @@ export async function viewsPorts(given: Partial<ViewNeighbours> = {}) {
 	const db = await migratedDb();
 	const deviceId = "this-computer";
 	const bus = createRunBus();
-	const log = createRunLog(db, { walkerId: deviceId, dataDir: "/nowhere" });
+	const log = testRunLog(db, { walkerId: deviceId, dataDir: "/nowhere" });
 	const views = drizzleRunViews({
 		db,
 		log,

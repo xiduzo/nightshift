@@ -14,11 +14,11 @@ import type { RunStreamItem } from "@nightshift/engine";
 import { NIGHT_SHIFT } from "@nightshift/engine";
 import type { RunStatus } from "@nightshift/engine/run-status";
 import {
-	createRunLog,
 	createSandbox,
 	joinSpace,
 	type Sandbox,
 	seedFlows,
+	testRunLog,
 	waitFor,
 } from "@nightshift/engine/testing";
 import type { Flow } from "@nightshift/flows";
@@ -975,7 +975,7 @@ describe("the Device's exchange with its Host", () => {
 				spaceDocuments: paired.documents,
 			}),
 			{
-				runLog: createRunLog(b.db, {
+				runLog: testRunLog(b.db, {
 					walkerId: b.deviceId,
 					dataDir: b.dataDir,
 				}),

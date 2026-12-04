@@ -4,7 +4,6 @@ import { project, run } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import {
 	createRunBus,
-	createRunLog,
 	getRunRow,
 	type RunBus,
 	type RunLog,
@@ -12,6 +11,7 @@ import {
 import type { RunStreamItem } from "../../../../read";
 import * as derivedSteps from "../../../../read/run-views";
 import { ownDevice } from "../../../../testing/alone-directory";
+import { testRunLog } from "../../../../testing/run-log";
 import { localSpaceId } from "../../../../testing/test-support";
 import type { RunViews } from "../../application/ports";
 import { drizzleRunViews } from "./drizzle-run-views";
@@ -42,7 +42,7 @@ beforeEach(async () => {
 		deviceId: deviceId,
 		deviceNames: JSON.stringify({ [deviceId]: "Mac" }),
 	});
-	log = createRunLog(db, { walkerId: deviceId, dataDir: "/nowhere" });
+	log = testRunLog(db, { walkerId: deviceId, dataDir: "/nowhere" });
 	bus = createRunBus();
 	views = drizzleRunViews({
 		db,
@@ -124,7 +124,8 @@ describe("the views over the run log", () => {
 				bus.publish(RUN, { kind: "step-changed", stepId });
 				await until(() => watchers.every((items) => sentStep(items, stepId)));
 				await Bun.sleep(20);
-				const own = derive.mock.calls.filter(([run]) => run.runId === RUN);
+				const shown = await log.state(RUN);
+				const own = derive.mock.calls.filter(([run]) => run === shown);
 				expect(own).toHaveLength(1);
 			}
 		} finally {

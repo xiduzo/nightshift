@@ -8,8 +8,8 @@ import type { SettingsStore } from "@nightshift/engine/settings";
 import {
 	createRunBus,
 	createRunHistory,
-	createRunLog,
 	deviceRowsOn,
+	testRunLog,
 } from "@nightshift/engine/testing";
 import { now } from "@nightshift/time";
 import { RPCHandler } from "@orpc/server/fetch";
@@ -31,7 +31,7 @@ type RealHost = {
 async function realHost(id: string): Promise<RealHost> {
 	const people: AuthSandbox = await createAuthSandbox();
 	const dataDir = mkdtempSync(join(tmpdir(), "nightshift-refusal-"));
-	const log = createRunLog(people.db, { walkerId: id, dataDir });
+	const log = testRunLog(people.db, { walkerId: id, dataDir });
 	const host = wireHost({
 		auth: people.auth,
 		db: people.db,

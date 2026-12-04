@@ -14,7 +14,7 @@ import {
 import { migratedDb } from "@nightshift/db/testing";
 import { asDate } from "@nightshift/time";
 import { asc, count, eq } from "drizzle-orm";
-import { createRunLog } from "../../log";
+import { testRunLog } from "../../testing/run-log";
 import { localSpaceId } from "../../testing/test-support";
 import { drizzleRemovalLog } from "./adapters/out/drizzle-removal-log";
 import { drizzleRunHistoryStore } from "./adapters/out/drizzle-run-history-store";
@@ -29,7 +29,7 @@ export async function cleanupPorts() {
 		.values(
 			["project-1", "project-2"].map((id) => ({ id, spaceId, name: id })),
 		);
-	const log = createRunLog(db, { walkerId: "here", dataDir: "/nowhere" });
+	const log = testRunLog(db, { walkerId: "here", dataDir: "/nowhere" });
 	return {
 		...inMemoryCleanupPorts(),
 		removalLog: drizzleRemovalLog({ db, log }),

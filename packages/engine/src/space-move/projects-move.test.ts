@@ -26,9 +26,10 @@ import {
 	spaceProjects,
 } from "../documents/space/space-document";
 import type { Engine } from "../engine";
-import { createRunLog, type RunLog } from "../log/run-log/run-log";
+import type { RunLog } from "../log/run-log/run-log";
 import { START_HOLD_WORDS } from "../runs/walk/domain/start-holds";
 import { aloneDirectory } from "../testing/alone-directory";
+import { testRunLog } from "../testing/run-log";
 import {
 	commitFile,
 	createSandbox,
@@ -86,7 +87,7 @@ const commands: MoveRows = async (runs) => {
 };
 
 function makeEngine(): Engine {
-	const runLog = createRunLog(sandbox.db, {
+	const runLog = testRunLog(sandbox.db, {
 		walkerId: sandbox.deviceId,
 		dataDir: sandbox.dataDir,
 	});

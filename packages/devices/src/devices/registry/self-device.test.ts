@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { clone, device, event, project } from "@nightshift/db/schema";
 import {
-	createRunLog,
 	createSandbox,
 	deviceRowsOn,
 	type Sandbox,
+	testRunLog,
 } from "@nightshift/engine/testing";
 import { eq } from "drizzle-orm";
 import { wireRegistry } from "./wire";
@@ -59,7 +59,7 @@ describe("adoptSelfDevice", () => {
 			deviceId: from,
 			path: sandbox.repoPath,
 		});
-		await createRunLog(sandbox.db, {
+		await testRunLog(sandbox.db, {
 			walkerId: from,
 			dataDir: sandbox.dataDir,
 		}).append({
@@ -82,7 +82,7 @@ describe("adoptSelfDevice", () => {
 
 	test("its events count on after the last the Host has, so the Host drops none", async () => {
 		const from = sandbox.deviceId;
-		const before = createRunLog(sandbox.db, {
+		const before = testRunLog(sandbox.db, {
 			walkerId: from,
 			dataDir: sandbox.dataDir,
 		});
@@ -108,7 +108,7 @@ describe("adoptSelfDevice", () => {
 		for (const { walkerSeq } of lastOfMine) {
 			expect(moved).toContain(walkerSeq + 500);
 		}
-		const next = await createRunLog(sandbox.db, {
+		const next = await testRunLog(sandbox.db, {
 			walkerId: "known-to-the-host",
 			dataDir: sandbox.dataDir,
 		}).append({
@@ -131,7 +131,7 @@ describe("adoptSelfDevice", () => {
 	test("with no events of its own, the next event still comes after the Host's", async () => {
 		await sandbox.db.delete(event);
 		await adopt("known-to-the-host", 7);
-		await createRunLog(sandbox.db, {
+		await testRunLog(sandbox.db, {
 			walkerId: "known-to-the-host",
 			dataDir: sandbox.dataDir,
 		}).append({

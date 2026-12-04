@@ -1,4 +1,5 @@
 import type { Database } from "@nightshift/db";
+import { now } from "@nightshift/time";
 import type { EngineEventType, EventInput, LoggedEvent } from "../log/events";
 import {
 	appendEventRow,
@@ -12,5 +13,7 @@ export async function appendEvent<T extends EngineEventType>(
 	walkerId: string,
 	writes: EventWrites = {},
 ): Promise<LoggedEvent> {
-	return parseEventRow(await appendEventRow(db, input, walkerId, writes));
+	return parseEventRow(
+		await appendEventRow(db, input, walkerId, now(), writes),
+	);
 }

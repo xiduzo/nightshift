@@ -19,6 +19,7 @@ import {
 	deriveSteps,
 	deriveTraversals,
 	inboxOrder,
+	type ListedFacts,
 	lastHarnessSession,
 	type OpenGate,
 	type PendingCommand,
@@ -33,7 +34,7 @@ import {
 	toSummary,
 	waitingSession,
 } from "../../../../read";
-import { isTestRun, type RunStatus } from "../../../../run-status";
+import type { RunStatus } from "../../../../run-status";
 import type { RunViews } from "../../application/ports";
 
 export type RunFacts = ReturnType<typeof runFacts>;
@@ -193,7 +194,7 @@ export function stepOf(steps: readonly DerivedStep[], stepId: string) {
 export function toRunDetail(
 	row: RunRow,
 	run: RunState,
-	facts: RunFacts,
+	facts: ListedFacts,
 	harnessOf: HarnessOf,
 	names: ReadonlyMap<string, string>,
 	walker: RunWalker,
@@ -264,9 +265,28 @@ export function runHereOf(
 
 export type ProjectRunsRead = { now: number; timeZone: string };
 
+type CountedRun = {
+	id: string;
+	projectId: string;
+	createdAt: Date;
+	status: RunStatus;
+	wakeAt: number | null;
+	test: boolean | null;
+};
+
+export function latestOfProjects(
+	rows: readonly Pick<CountedRun, "id" | "projectId">[],
+): string[] {
+	const latest = new Map<string, string>();
+	for (const row of rows) {
+		if (!latest.has(row.projectId)) latest.set(row.projectId, row.id);
+	}
+	return [...latest.values()];
+}
+
 export function countProjectRuns(
-	rows: readonly Pick<RunRow, "id" | "projectId" | "title" | "createdAt">[],
-	facts: ReadonlyMap<string, RunFacts>,
+	rows: readonly CountedRun[],
+	titles: ReadonlyMap<string, string>,
 	read: ProjectRunsRead,
 ): Map<string, ProjectRuns> {
 	const ranges = DAY_RANGES.map((days) => ({
@@ -282,7 +302,7 @@ export function countProjectRuns(
 				statuses: {},
 				last: {
 					id: row.id,
-					title: row.title,
+					title: titles.get(row.id) ?? "",
 					createdAt: instant(row.createdAt),
 				},
 				nextWakeAt: null,
@@ -294,34 +314,39 @@ export function countProjectRuns(
 			};
 			counts.set(row.projectId, counted);
 		}
-		const fact = facts.get(row.id);
-		if (!fact) continue;
+		const { status } = row;
 		counted.total += 1;
-		counted.statuses[fact.status] = (counted.statuses[fact.status] ?? 0) + 1;
+		counted.statuses[status] = (counted.statuses[status] ?? 0) + 1;
 		const createdAt = instant(row.createdAt);
-		if (isTestRun(fact)) {
+		if (row.test) {
 			const tests = counted.tests ?? {};
-			tests[fact.status] = (tests[fact.status] ?? 0) + 1;
+			tests[status] = (tests[status] ?? 0) + 1;
 			counted.tests = tests;
 		} else {
 			ranges.forEach(({ first }, index) => {
 				const range = counted.ranges?.[index];
 				if (!range || createdAt < first) return;
 				range.total += 1;
-				range.statuses[fact.status] = (range.statuses[fact.status] ?? 0) + 1;
+				range.statuses[status] = (range.statuses[status] ?? 0) + 1;
 			});
 		}
 		if (
-			fact.wakeAt !== null &&
-			(counted.nextWakeAt === null || fact.wakeAt < counted.nextWakeAt)
+			row.wakeAt !== null &&
+			(counted.nextWakeAt === null || row.wakeAt < counted.nextWakeAt)
 		) {
-			counted.nextWakeAt = fact.wakeAt;
+			counted.nextWakeAt = row.wakeAt;
 		}
 	}
 	return counts;
 }
 
-export type RunOfProject = { run: RunRow; projectName: string };
+export type RunOfProject = {
+	run: Pick<
+		RunRow,
+		"id" | "spaceId" | "projectId" | "flowName" | "title" | "walkerId"
+	>;
+	projectName: string;
+};
 
 export function openGatesOf(
 	rows: readonly RunOfProject[],

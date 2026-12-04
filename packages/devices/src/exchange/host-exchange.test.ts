@@ -18,9 +18,9 @@ import {
 } from "@nightshift/engine";
 import {
 	answerCostsOn,
-	createRunLog,
 	createSandbox,
 	type Sandbox,
+	testRunLog,
 	waitFor,
 } from "@nightshift/engine/testing";
 import { FLOW_VERSION } from "@nightshift/flows";
@@ -37,14 +37,14 @@ import { createHostExchange } from "./host-exchange";
 import type { HostExchange } from "./types";
 
 let sandbox: Sandbox;
-let runLog: ReturnType<typeof createRunLog>;
+let runLog: ReturnType<typeof testRunLog>;
 let engine: PeerEngine;
 let documents: SpaceDocuments;
 let ownerId: string;
 let projectId: string;
 beforeEach(async () => {
 	sandbox = await createSandbox();
-	runLog = createRunLog(sandbox.db, {
+	runLog = testRunLog(sandbox.db, {
 		walkerId: sandbox.deviceId,
 		dataDir: sandbox.dataDir,
 	});

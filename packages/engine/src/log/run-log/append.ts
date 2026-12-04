@@ -1,6 +1,6 @@
 import type { Database } from "@nightshift/db";
 import { event, project, run } from "@nightshift/db/schema";
-import { instant } from "@nightshift/time";
+import { asDate, type Instant, instant } from "@nightshift/time";
 import { sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { EngineEventType, EventInput, LoggedEvent } from "../events";
@@ -14,6 +14,7 @@ export async function appendEventRow<T extends EngineEventType>(
 	db: Database,
 	input: EventInput<T>,
 	walkerId: string,
+	at: Instant,
 	writes: EventWrites = {},
 ): Promise<typeof event.$inferSelect> {
 	const insert = db
@@ -25,6 +26,7 @@ export async function appendEventRow<T extends EngineEventType>(
 			type: input.type,
 			payload: JSON.stringify(input.payload),
 			spaceId: spaceOf(input),
+			at: asDate(at),
 			walkerId,
 			walkerSeq: sql`(select coalesce(max(${event.walkerSeq}), 0) + 1 from ${event} where ${event.walkerId} = ${walkerId})`,
 		})

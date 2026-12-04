@@ -4,11 +4,11 @@ import { migratedDb } from "@nightshift/db/testing";
 import { FLOW_VERSION } from "@nightshift/flows";
 import {
 	createRunBus,
-	createRunLog,
 	type EngineEventType,
 	type EnginePayloads,
 } from "../../log";
 import { appendEvent } from "../../testing/append-event";
+import { testRunLog } from "../../testing/run-log";
 import { localSpaceId } from "../../testing/test-support";
 import {
 	type DrizzleOpenWorkDeps,
@@ -56,7 +56,7 @@ export async function recoveryGround() {
 		{ id: "project-1", spaceId, name: "one", folder: false },
 		{ id: "project-2", spaceId, name: "two", folder: false },
 	]);
-	const log = createRunLog(db, { walkerId: HERE, dataDir: "/nowhere" });
+	const log = testRunLog(db, { walkerId: HERE, dataDir: "/nowhere" });
 	const letGone: string[] = [];
 	return {
 		deps: {

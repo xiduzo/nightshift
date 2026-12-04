@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
 import { project, run } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
-import { applyWalkerMoves, createRunLog, RUN_NOT_FOUND } from "../../../log";
+import { applyWalkerMoves, RUN_NOT_FOUND } from "../../../log";
 import { ownDevice } from "../../../testing/alone-directory";
 import { appendEvent } from "../../../testing/append-event";
+import { testRunLog } from "../../../testing/run-log";
 import { localSpaceId, otherSpace } from "../../../testing/test-support";
 import { RunNotFound } from "../../domain/refusals";
 import { inMemoryRunRecords, runRecord } from "./in-memory-run-records";
@@ -31,7 +32,7 @@ runRecordsContract("over the run log, on libsql in memory", async () => {
 		{ id: "project-1", spaceId, name: "one", folder: false },
 		{ id: "project-2", spaceId: otherSpaceId, name: "two", folder: false },
 	]);
-	const log = createRunLog(db, { walkerId: deviceId, dataDir: "/nowhere" });
+	const log = testRunLog(db, { walkerId: deviceId, dataDir: "/nowhere" });
 	return {
 		records: logRunRecords(log),
 		spaceId,
