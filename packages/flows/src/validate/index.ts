@@ -19,6 +19,7 @@ export {
 	flowNameOfFile,
 	listFlowSources,
 	loadFlowSource,
+	loadFlowSources,
 	parsedFlows,
 	suffixedName,
 } from "./sources";

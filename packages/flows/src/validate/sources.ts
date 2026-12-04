@@ -4,12 +4,12 @@ import {
 	type Flow,
 	type FlowNodeType,
 	nodeProfiles,
-	readFlow,
 } from "../flow";
 import { calledFlowNames, flowNameSchema, waitSignalOf } from "../nodes";
-import { parseFlow } from "./flow";
+import { projectValidation, readFlowJson } from "./flow";
 import type {
 	FlowDevices,
+	FlowIssue,
 	FlowListItem,
 	LoadedFlow,
 	ProjectFlowMap,
@@ -22,52 +22,59 @@ export type FlowSource =
 export type FlowSources = Record<string, FlowSource>;
 
 export function listFlowSources(sources: FlowSources): FlowListItem[] {
-	const files = sorted(sources);
-	const flows = flowsOf(files);
-	const items: FlowListItem[] = [];
-	for (const [name, file] of files) {
-		const loaded = loadedFlow(name, file, flows);
-		items.push({
-			name: loaded.name,
-			path: loaded.path,
-			description: loaded.flow?.description ?? null,
-			nodeCount: loaded.flow?.nodes.length ?? null,
-			errorCount: loaded.issues.filter((issue) => issue.severity === "error")
-				.length,
-			inputs: loaded.flow?.inputs ?? [],
-			callers: callersOf(name, flows),
-			devices: devicesOf(name, flows),
-			...nodesOf(loaded.flow),
-		});
-	}
-	return items;
+	const { flows, loaded } = loadProject(sources);
+	const callers = callerIndex(flows);
+	return loaded.map((flow) => ({
+		name: flow.name,
+		path: flow.path,
+		description: flow.flow?.description ?? null,
+		nodeCount: flow.flow?.nodes.length ?? null,
+		errorCount: flow.issues.filter((issue) => issue.severity === "error")
+			.length,
+		inputs: flow.flow?.inputs ?? [],
+		callers: callers.get(flow.name) ?? [],
+		devices: devicesOf(flow.name, flows),
+		...nodesOf(flow.flow),
+	}));
+}
+
+export function loadFlowSources(sources: FlowSources): LoadedFlow[] {
+	return loadProject(sources).loaded;
 }
 
 export function loadFlowSource(sources: FlowSources, name: string): LoadedFlow {
-	const files = sorted(sources);
-	const file = files.get(name);
-	if (file === undefined) {
+	const reads = readAll(sources);
+	const read = reads.get(name);
+	if (read === undefined) {
 		throw new Refusal("not-found", `The flow "${name}" does not exist.`);
 	}
-	return loadedFlow(name, file, flowsOf(files));
+	return loadedFlow(name, read, projectValidation(flowsIn(reads)));
 }
 
 export function parsedFlows(sources: FlowSources): Record<string, Flow | null> {
-	return flowsOf(sorted(sources));
+	return flowsIn(readAll(sources));
 }
 
 export function callersOf(name: string, flows: ProjectFlowMap): string[] {
-	return Object.entries(flows)
-		.filter(
-			([caller, flow]) =>
-				caller !== name &&
-				(flow?.nodes ?? []).some(
-					(node) =>
-						node.type === "call" && calledFlowNames(node).includes(name),
-				),
-		)
-		.map(([caller]) => caller)
-		.sort();
+	return callerIndex(flows).get(name) ?? [];
+}
+
+function callerIndex(flows: ProjectFlowMap): ReadonlyMap<string, string[]> {
+	const callers = new Map<string, Set<string>>();
+	for (const [caller, flow] of Object.entries(flows)) {
+		for (const node of flow?.nodes ?? []) {
+			if (node.type !== "call") continue;
+			for (const called of calledFlowNames(node)) {
+				if (called === caller) continue;
+				const known = callers.get(called);
+				if (known) known.add(caller);
+				else callers.set(called, new Set([caller]));
+			}
+		}
+	}
+	return new Map(
+		[...callers].map(([called, names]) => [called, [...names].sort()]),
+	);
 }
 
 function nodesOf(
@@ -143,46 +150,65 @@ export function flowNameOfFile(fileName: string): string {
 	return flowNameSchema.safeParse(name).success ? name : FALLBACK_NAME;
 }
 
-function sorted(sources: FlowSources): ReadonlyMap<string, FlowSource> {
+type FlowRead = ReturnType<typeof readFlowJson> | { jsonError: string };
+
+function readAll(sources: FlowSources): ReadonlyMap<string, FlowRead> {
 	return new Map(
-		Object.entries(sources).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+		Object.entries(sources)
+			.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+			.map(([name, file]) => [
+				name,
+				"json" in file ? readFlowJson(file.json) : file,
+			]),
 	);
 }
 
-function flowsOf(
-	files: ReadonlyMap<string, FlowSource>,
+function flowsIn(
+	reads: ReadonlyMap<string, FlowRead>,
 ): Record<string, Flow | null> {
 	const flows: Record<string, Flow | null> = {};
-	for (const [name, file] of files) {
-		flows[name] = "json" in file ? readFlow(file.json).flow : null;
+	for (const [name, read] of reads) {
+		flows[name] = "flow" in read ? read.flow : null;
 	}
 	return flows;
 }
 
+function loadProject(sources: FlowSources): {
+	flows: ProjectFlowMap;
+	loaded: LoadedFlow[];
+} {
+	const reads = readAll(sources);
+	const flows = flowsIn(reads);
+	const issuesOf = projectValidation(flows);
+	return {
+		flows,
+		loaded: [...reads].map(([name, read]) => loadedFlow(name, read, issuesOf)),
+	};
+}
+
 function loadedFlow(
 	name: string,
-	file: FlowSource,
-	flows: Readonly<Record<string, Flow | null>>,
+	read: FlowRead,
+	issuesOf: (name: string, flow: Flow) => FlowIssue[],
 ): LoadedFlow {
-	if (!("json" in file)) {
+	if ("jsonError" in read) {
 		return {
 			name,
 			path: name,
 			flow: null,
 			flowUnread: "invalid",
 			issues: [
-				{ severity: "error", message: `Not valid JSON: ${file.jsonError}` },
+				{ severity: "error", message: `Not valid JSON: ${read.jsonError}` },
 			],
 		};
 	}
-	const parsed = parseFlow(file.json, { flows, name });
-	return parsed.flow
-		? { name, path: name, flow: parsed.flow, issues: parsed.issues }
+	return read.flow
+		? { name, path: name, flow: read.flow, issues: issuesOf(name, read.flow) }
 		: {
 				name,
 				path: name,
 				flow: null,
-				flowUnread: parsed.why,
-				issues: parsed.issues,
+				flowUnread: read.why,
+				issues: read.issues,
 			};
 }

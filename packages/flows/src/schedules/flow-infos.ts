@@ -1,23 +1,15 @@
-import { type FlowSources, parsedFlows, parseFlow } from "../validate";
+import { type FlowSources, loadFlowSources } from "../validate";
 import type { ScheduleFlowInfo } from "./schedules";
 
 export function scheduleFlowInfos(
 	sources: FlowSources,
 ): Record<string, ScheduleFlowInfo | null> {
-	const flows = parsedFlows(sources);
 	const infos: Record<string, ScheduleFlowInfo | null> = {};
-	for (const name of Object.keys(flows)) {
-		const file = sources[name];
-		if (!file || !("json" in file)) {
-			infos[name] = null;
-			continue;
-		}
-		const loaded = parseFlow(file.json, { flows, name });
-		infos[name] = loaded.flow
+	for (const { name, flow, issues } of loadFlowSources(sources)) {
+		infos[name] = flow
 			? {
-					inputs: loaded.flow.inputs,
-					errorCount: loaded.issues.filter((i) => i.severity === "error")
-						.length,
+					inputs: flow.inputs,
+					errorCount: issues.filter((i) => i.severity === "error").length,
 				}
 			: null;
 	}
