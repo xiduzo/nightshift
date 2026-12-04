@@ -8,6 +8,7 @@ import type {
 } from "@langchain/core/indexing";
 import { VectorStore } from "@langchain/core/vectorstores";
 import { now as timeNow } from "@nightshift/time";
+import { VectorMatrix } from "./matrix";
 
 export class BunSqliteRecordManager implements RecordManagerInterface {
 	lc_namespace = ["nightshift", "knowledge", "recordmanagers"];
@@ -103,15 +104,9 @@ export class BunSqliteRecordManager implements RecordManagerInterface {
 	}
 }
 
-type Matrix = {
-	dim: number;
-	data: Float32Array;
-	rows: { id: string; text: string; metadata: string }[];
-};
-
 export class BunSqliteVectorStore extends VectorStore {
 	declare FilterType: (doc: DocumentInterface) => boolean;
-	private matrix: Matrix | null = null;
+	private matrix: VectorMatrix | null = null;
 
 	constructor(
 		embeddings: EmbeddingsInterface,
@@ -146,20 +141,33 @@ export class BunSqliteVectorStore extends VectorStore {
 		const put = this.db.prepare(
 			"INSERT OR REPLACE INTO vectors (project_id, id, text, metadata, vec) VALUES (?, ?, ?, ?, ?)",
 		);
+		const rows = documents.map((document, i) => {
+			const vector = vectors[i];
+			if (!vector) throw new Error("Each document needs its vector.");
+			return {
+				id: ids[i] as string,
+				text: document.pageContent,
+				metadata: JSON.stringify(document.metadata ?? {}),
+				vec: new Float32Array(vector),
+			};
+		});
 		this.db.transaction(() => {
-			for (const [i, document] of documents.entries()) {
-				const vector = vectors[i];
-				if (!vector) throw new Error("Each document needs its vector.");
+			for (const row of rows) {
 				put.run(
 					this.projectId,
-					ids[i] as string,
-					document.pageContent,
-					JSON.stringify(document.metadata ?? {}),
-					new Uint8Array(new Float32Array(vector).buffer),
+					row.id,
+					row.text,
+					row.metadata,
+					new Uint8Array(row.vec.buffer),
 				);
 			}
 		})();
-		this.matrix = null;
+		const { matrix } = this;
+		if (matrix && rows.every((row) => row.vec.length === matrix.dim)) {
+			for (const { vec, ...row } of rows) matrix.put(row, vec);
+		} else {
+			this.matrix = null;
+		}
 		return ids;
 	}
 
@@ -171,7 +179,7 @@ export class BunSqliteVectorStore extends VectorStore {
 		this.db.transaction(() => {
 			for (const id of ids) drop.run(this.projectId, id);
 		})();
-		this.matrix = null;
+		for (const id of ids) this.matrix?.remove(id);
 	}
 
 	count(): number {
@@ -184,7 +192,7 @@ export class BunSqliteVectorStore extends VectorStore {
 		);
 	}
 
-	private load(): Matrix {
+	private load(): VectorMatrix {
 		if (this.matrix) return this.matrix;
 		const rows = this.db
 			.query<
@@ -195,23 +203,13 @@ export class BunSqliteVectorStore extends VectorStore {
 			)
 			.all(this.projectId);
 		const dim = rows[0] ? rows[0].vec.byteLength / 4 : 0;
-		const kept = rows.filter((row) => row.vec.byteLength === dim * 4);
-		const data = new Float32Array(kept.length * dim);
-		for (const [i, row] of kept.entries()) {
-			const vector = new Float32Array(row.vec.slice().buffer);
-			let norm = 0;
-			for (const x of vector) norm += x * x;
-			norm = Math.sqrt(norm) || 1;
-			for (let d = 0; d < dim; d++) {
-				data[i * dim + d] = (vector[d] as number) / norm;
-			}
+		const matrix = new VectorMatrix(dim, rows.length);
+		for (const { vec, ...row } of rows) {
+			if (vec.byteLength !== dim * 4) continue;
+			matrix.put(row, new Float32Array(vec.slice().buffer));
 		}
-		this.matrix = {
-			dim,
-			data,
-			rows: kept.map(({ id, text, metadata }) => ({ id, text, metadata })),
-		};
-		return this.matrix;
+		this.matrix = matrix;
+		return matrix;
 	}
 
 	async similaritySearchVectorWithScore(
@@ -219,34 +217,18 @@ export class BunSqliteVectorStore extends VectorStore {
 		k: number,
 		filter?: this["FilterType"],
 	): Promise<[DocumentInterface, number][]> {
-		const { dim, data, rows } = this.load();
-		if (rows.length === 0 || query.length !== dim) return [];
-		let norm = 0;
-		for (const x of query) norm += x * x;
-		norm = Math.sqrt(norm) || 1;
-		const scored: { i: number; score: number }[] = [];
-		for (let i = 0; i < rows.length; i++) {
-			let dot = 0;
-			const at = i * dim;
-			for (let d = 0; d < dim; d++) {
-				dot += (data[at + d] as number) * (query[d] as number);
-			}
-			scored.push({ i, score: dot / norm });
-		}
-		scored.sort((a, b) => b.score - a.score);
-		const out: [DocumentInterface, number][] = [];
-		for (const { i, score } of scored) {
-			if (out.length >= k) break;
-			const row = rows[i];
-			if (!row) continue;
-			const document = new Document({
+		const matrix = this.load();
+		if (matrix.size === 0 || query.length !== matrix.dim) return [];
+		const documentAt = (i: number) => {
+			const row = matrix.row(i);
+			return new Document({
 				id: row.id,
 				pageContent: row.text,
 				metadata: JSON.parse(row.metadata) as Record<string, unknown>,
 			});
-			if (filter && !filter(document)) continue;
-			out.push([document, score]);
-		}
-		return out;
+		};
+		return matrix
+			.nearest(query, k, filter ? (i) => filter(documentAt(i)) : undefined)
+			.map(({ row, score }) => [documentAt(row), score]);
 	}
 }

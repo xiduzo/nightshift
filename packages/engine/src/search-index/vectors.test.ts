@@ -110,4 +110,52 @@ describe("the vector store", () => {
 		expect(after.map(([doc]) => doc.id)).not.toContain("two");
 		expect(other.count()).toBe(1);
 	});
+
+	test("after adds, replacements and deletes it answers as a store that reads every row again, ties by id", async () => {
+		const db = open();
+		const embeddings = new SynonymEmbeddings();
+		const store = new BunSqliteVectorStore(embeddings, db, "p1");
+		const doc = (id: number) =>
+			new Document({
+				pageContent: `text ${id}`,
+				metadata: { path: `${id % 3 === 0 ? "kept" : "other"}/${id}.md` },
+			});
+		const vector = (id: number) => [(id * 7) % 5, (id * 3) % 4, id % 2, 1, 0.5];
+		const ids = Array.from({ length: 40 }, (_, i) => i);
+		await store.addVectors(ids.map(vector), ids.map(doc), {
+			ids: ids.map((id) => `id-${id}`),
+		});
+		const query = [1, 1, 0, 1, 0];
+		await store.similaritySearchVectorWithScore(query, 1);
+		await store.addVectors(
+			[vector(1), [9, 0, 0, 0, 0], [0, 0, 9, 0, 0]],
+			[doc(1), doc(41), doc(5)],
+			{ ids: ["id-41", "id-5", "id-50"] },
+		);
+		await store.delete({ ids: ["id-7", "id-8", "id-39", "id-none"] });
+
+		const fresh = new BunSqliteVectorStore(embeddings, db, "p1");
+		const answer = async (of: BunSqliteVectorStore, filter?: boolean) =>
+			(
+				await of.similaritySearchVectorWithScore(
+					query,
+					12,
+					filter
+						? (d) => String(d.metadata.path).startsWith("kept/")
+						: undefined,
+				)
+			).map(([d, score]) => [d.id, d.pageContent, d.metadata.path, score]);
+		const all = await answer(fresh);
+		expect(await answer(store)).toEqual(all);
+		expect(await answer(store, true)).toEqual(await answer(fresh, true));
+		expect(all).toHaveLength(12);
+		const scores = all.map((row) => row[3] as number);
+		expect(scores).toEqual([...scores].sort((a, b) => b - a));
+		const ties = all
+			.filter((row) => row[3] === all[1]?.[3])
+			.map((row) => row[0]);
+		expect(ties).toEqual([...ties].sort());
+		expect(all.map((row) => row[0])).not.toContain("id-7");
+		expect(store.count()).toBe(39);
+	});
 });
