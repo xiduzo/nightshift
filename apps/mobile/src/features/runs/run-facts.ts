@@ -1,13 +1,13 @@
 import {
 	compactCount,
 	costLabel,
-	type EnergyPosition,
 	energyLead,
 	formatWh,
 	hasEnded,
 	type ItemSummary,
 	type RunActions,
 	type RunDetail,
+	type RunEnergy,
 	type RunStatus,
 	type StepChangedFiles,
 	type StepSummary,
@@ -52,14 +52,9 @@ function costFact(
 	};
 }
 
-export type RunEnergy = {
-	wh: number;
-	measuredWh: number;
-	usual: number | null;
-	position: EnergyPosition | null;
-};
-
-export function energyFact(energy: RunEnergy): RunFact {
+export function energyFact(
+	energy: Pick<RunEnergy, "wh" | "measuredWh" | "usual" | "position">,
+): RunFact {
 	const { position } = energy;
 	const sub = [
 		position === null ? null : `≈ ${formatWh(energy.wh)}`,

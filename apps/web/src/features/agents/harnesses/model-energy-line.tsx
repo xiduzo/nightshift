@@ -1,7 +1,7 @@
 import { energyOfModel, figureOfModel } from "@nightshift/flows";
 import { useQuery } from "@tanstack/react-query";
-import { MODEL_SIZE_LABELS } from "@/shared/energy";
 import { settingsQueries } from "../queries";
+import { MODEL_SIZE_LABELS } from "./model-size-chip";
 
 export function ModelEnergyLine({
 	model,

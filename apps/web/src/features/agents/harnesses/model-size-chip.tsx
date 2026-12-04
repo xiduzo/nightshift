@@ -26,9 +26,14 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import type { SettingsView } from "@/shared/api";
-import { MODEL_SIZE_LABELS } from "@/shared/energy";
 import { toastFailure } from "@/shared/failure";
 import { settingsMutations, settingsQueries } from "../queries";
+
+export const MODEL_SIZE_LABELS: Record<ModelSize, string> = {
+	large: "Large",
+	mid: "Mid-size",
+	small: "Small",
+};
 
 const BY_NAME = "by-name";
 const OWN = "own";

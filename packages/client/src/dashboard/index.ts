@@ -45,6 +45,7 @@ export type {
 	FlowReport,
 	ProfileLeaf,
 	RunEnergy,
+	RunForecast,
 	SpaceSpend,
 	SpendDays,
 	SpendFlow,

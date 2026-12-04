@@ -24,7 +24,8 @@ type SaveChange =
 	| "screens"
 	| "devices"
 	| "logins"
-	| "account";
+	| "account"
+	| "held";
 
 export type Change = DocumentKind | StreamChange | SaveChange;
 
@@ -39,6 +40,7 @@ const STALE: {
 	runs: {
 		also: [
 			["runs", "list"],
+			["runs", "held"],
 			["dashboard"],
 			["schedules", "list"],
 			["projects", "list"],
@@ -147,6 +149,7 @@ const STALE: {
 		],
 	},
 	account: { also: [["account"]] },
+	held: { also: [["runs", "held"]] },
 };
 
 type PathsOf<T, Prefix extends string = ""> = {
@@ -221,9 +224,9 @@ export const SAVES: {
 	"gates.resolve": [],
 	"schedules.runNow": [],
 	"runs.start": [],
-	"runs.hold": [],
-	"runs.startHeldNow": [],
-	"runs.cancelHeld": [],
+	"runs.hold": ["held"],
+	"runs.startHeldNow": ["held"],
+	"runs.cancelHeld": ["held"],
 	"runs.stop": [],
 	"runs.resume": [],
 	"runs.restartStep": [],

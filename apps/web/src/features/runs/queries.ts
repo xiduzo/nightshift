@@ -1,14 +1,14 @@
-import { createRunQueries } from "@nightshift/client";
+import { createDashboardQueries, createRunQueries } from "@nightshift/client";
 
 import { orpc } from "@/shared/api";
 
 export const runQueries = createRunQueries(orpc);
 
-export const heldStartQueries = {
-	list: (projectId: string) =>
-		orpc.runs.held.queryOptions({ input: { projectId } }),
-	preview: (input: { waitMinutes: number; stopAt?: number }) =>
-		orpc.runs.previewHold.queryOptions({ input }),
+const dashboard = createDashboardQueries(orpc);
+
+export const runEnergyQueries = {
+	energy: dashboard.runEnergy,
+	forecast: dashboard.runForecast,
 };
 
 export const runMutations = {

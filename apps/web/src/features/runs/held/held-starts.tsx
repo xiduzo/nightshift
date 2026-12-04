@@ -8,36 +8,25 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "@nightshift/ui/components/item";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { LeafIcon, PlayIcon } from "lucide-react";
 import { toastFailure } from "@/shared/failure";
 import { formatTime } from "@/shared/format";
-import { heldStartQueries, runMutations } from "../queries";
+import { runMutations, runQueries } from "../queries";
 
 export function HeldStarts({ projectId }: { projectId: string }) {
-	const queryClient = useQueryClient();
 	const navigate = useNavigate();
-	const held = useQuery({
-		...heldStartQueries.list(projectId),
-		refetchInterval: 60_000,
-	});
-	const refresh = () =>
-		queryClient.invalidateQueries({
-			queryKey: heldStartQueries.list(projectId).queryKey,
-		});
+	const held = useQuery(runQueries.held(projectId));
 	const startNow = useMutation(
 		runMutations.startHeldNow({
-			onSuccess: ({ runId }) => {
-				void refresh();
-				void navigate({ to: "/runs/$runId", params: { runId } });
-			},
+			onSuccess: ({ runId }) =>
+				void navigate({ to: "/runs/$runId", params: { runId } }),
 			onError: toastFailure("Could not start"),
 		}),
 	);
 	const remove = useMutation(
 		runMutations.cancelHeld({
-			onSuccess: () => void refresh(),
 			onError: toastFailure("Could not remove the start"),
 		}),
 	);

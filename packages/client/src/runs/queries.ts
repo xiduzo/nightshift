@@ -2,9 +2,10 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import type { ApiQueryUtils } from "../api";
 import { runPlaceholder } from "./placeholder";
-import type { RunStatus, RunSummary } from "./types";
+import type { HoldPreviewInput, RunStatus, RunSummary } from "./types";
 
 const ARTIFACTS_POLL_MS = 15_000;
+const HELD_POLL_MS = 60_000;
 
 export type RunCursor = Pick<RunSummary, "createdAt" | "id" | "lastActivityAt">;
 
@@ -116,5 +117,14 @@ export function createRunQueries(orpc: ApiQueryUtils) {
 			orpc.runs.moveTargets.queryOptions({ input: { runId } }),
 		placements: (projectId: string) =>
 			orpc.runs.placements.queryOptions({ input: { projectId } }),
+		held: (projectId?: string) => ({
+			...orpc.runs.held.queryOptions({
+				input: projectId === undefined ? {} : { projectId },
+			}),
+			refetchInterval: HELD_POLL_MS,
+			meta: { quietErrors: true },
+		}),
+		holdPreview: (input: HoldPreviewInput) =>
+			orpc.runs.previewHold.queryOptions({ input }),
 	};
 }

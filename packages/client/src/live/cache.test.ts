@@ -414,6 +414,7 @@ describe("the live cache follows the Host", () => {
 			runs.filesKey("r1"),
 			runs.filesKey("r2"),
 			[["runs", "list"]],
+			[["runs", "held"]],
 			[["dashboard"]],
 			[["schedules", "list"]],
 			[["projects", "list"]],

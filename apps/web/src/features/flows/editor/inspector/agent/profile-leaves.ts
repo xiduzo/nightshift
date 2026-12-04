@@ -1,6 +1,6 @@
 import { leafSentence, leafShort } from "@nightshift/client";
 import { useQuery } from "@tanstack/react-query";
-import { orpc } from "@/shared/api";
+import { flowHealthQueries } from "../../../queries";
 
 export function useProfileLeaves(
 	projectId: string,
@@ -10,12 +10,13 @@ export function useProfileLeaves(
 ) {
 	const leaves =
 		useQuery({
-			...orpc.dashboard.profileEnergy.queryOptions({
-				input: { projectId, flowName, nodeId, profile: profile ?? "" },
+			...flowHealthQueries.profileEnergy({
+				projectId,
+				flowName,
+				nodeId,
+				profile: profile ?? "",
 			}),
 			enabled: profile !== undefined,
-			staleTime: 5 * 60_000,
-			meta: { quietErrors: true },
 		}).data ?? [];
 	const best = leaves.find((one) => one.leaf !== null);
 	return {

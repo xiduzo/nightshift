@@ -1,6 +1,7 @@
 import {
 	flowLabel,
 	formatTime,
+	type HeldStart,
 	type RunStatus,
 	type RunSummary,
 	scheduleName,
@@ -158,13 +159,6 @@ export function tonightHint(
 	return undefined;
 }
 
-export type WaitingStart = {
-	holdId: string;
-	flowName: string | null;
-	startAt: number;
-	latest: number;
-};
-
 export type WaitingLine = {
 	kind: "waiting";
 	key: string;
@@ -174,7 +168,12 @@ export type WaitingLine = {
 	caption: string;
 };
 
-export function waitingLines(starts: readonly WaitingStart[]): WaitingLine[] {
+export function waitingLines(
+	starts: readonly Pick<
+		HeldStart,
+		"holdId" | "flowName" | "startAt" | "latest"
+	>[],
+): WaitingLine[] {
 	return starts.map((start) => ({
 		kind: "waiting",
 		key: start.holdId,
