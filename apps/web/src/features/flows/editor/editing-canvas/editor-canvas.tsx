@@ -158,6 +158,15 @@ export function EditorCanvas({
 		(id: string) => onSelect({ kind: "edge", id }),
 		[onSelect],
 	);
+	const openNode = useCallback(
+		(_: unknown, node: CanvasNode) => {
+			if (preview || isOutsideId(node.id)) return;
+			const sectionId = sectionIdOf(node.id);
+			if (sectionId === undefined) onNodeDoubleClick?.(node.id);
+			else onOpenSection(sectionId);
+		},
+		[preview, onNodeDoubleClick, onOpenSection],
+	);
 	const sectionActions = useMemo(
 		() => ({ open: onOpenSection }),
 		[onOpenSection],
@@ -186,12 +195,7 @@ export function EditorCanvas({
 						nodesDraggable={!preview}
 						nodesConnectable={!preview}
 						elementsSelectable={!preview}
-						onNodeDoubleClick={(_, node) => {
-							if (preview || isOutsideId(node.id)) return;
-							const sectionId = sectionIdOf(node.id);
-							if (sectionId === undefined) onNodeDoubleClick?.(node.id);
-							else onOpenSection(sectionId);
-						}}
+						onNodeDoubleClick={openNode}
 						zoomOnDoubleClick={false}
 						onDoubleClick={(event) => {
 							if (preview) return;
