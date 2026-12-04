@@ -1,8 +1,7 @@
 import type { Flow, FlowNode } from "../../flow";
 import { folderKit, isKitName } from "../../kits";
 import { calledFlowNames } from "../../nodes";
-import { walkCalledFlows } from "../../secrets";
-import type { ProjectFlowMap } from "../../validate";
+import { calledFlow, type ProjectFlowMap } from "../../validate";
 import { nodeReads } from "../names";
 import { callPattern, commandsOf, withoutComment } from "./cli-programs";
 
@@ -29,18 +28,62 @@ export function folderNeeds(
 		seen.add(key);
 		found.push({ nodeId, need });
 	};
-	walkCalledFlows(flow, options, (node, _known, trail) => {
-		const holder = trail.at(-1)?.flow;
-		if (holder !== undefined && isKitName(holder)) return;
-		const needs = nodeNeeds(node);
-		const [first] = trail;
-		if (first === undefined) {
-			for (const need of needs) add(node.id, need);
-		} else if (needs.length > 0) {
-			add(first.node.id, { kind: "flow", flow: first.flow });
+	const reachesNeed = needReach(options.flows ?? {}, options.name);
+	for (const node of flow.nodes) {
+		for (const need of nodeNeeds(node)) add(node.id, need);
+		if (node.type !== "call") continue;
+		for (const called of calledFlowNames(node)) {
+			if (reachesNeed(called)) add(node.id, { kind: "flow", flow: called });
 		}
-	});
+	}
 	return found;
+}
+
+function needReach(
+	flows: ProjectFlowMap,
+	root: string | undefined,
+): (start: string) => boolean {
+	const reached = new Map<string, boolean>();
+	const holdsNeed = (name: string, flow: Flow): boolean =>
+		!isKitName(name) && hasNodeNeeds(flow);
+	const search = (start: string): boolean => {
+		const queued = new Set([start]);
+		const queue = [start];
+		for (let name = queue.pop(); name !== undefined; name = queue.pop()) {
+			const called = calledFlow(name, flows);
+			if (called === undefined) continue;
+			if (holdsNeed(name, called)) return true;
+			for (const node of called.nodes) {
+				if (node.type !== "call") continue;
+				for (const next of calledFlowNames(node)) {
+					if (next === root || queued.has(next)) continue;
+					queued.add(next);
+					queue.push(next);
+				}
+			}
+		}
+		return false;
+	};
+	return (start) => {
+		if (start === root) return false;
+		let known = reached.get(start);
+		if (known === undefined) {
+			known = search(start);
+			reached.set(start, known);
+		}
+		return known;
+	};
+}
+
+const needsOfFlow = new WeakMap<Flow, boolean>();
+
+function hasNodeNeeds(flow: Flow): boolean {
+	let known = needsOfFlow.get(flow);
+	if (known === undefined) {
+		known = flow.nodes.some((node) => nodeNeeds(node).length > 0);
+		needsOfFlow.set(flow, known);
+	}
+	return known;
 }
 
 function nodeNeeds(node: FlowNode): FolderNeed[] {

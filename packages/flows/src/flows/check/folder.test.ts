@@ -183,6 +183,27 @@ describe("folderNeeds: the flows a Subflow runs", () => {
 		]);
 	});
 
+	test("flows that call each other end, and a shared flow counts for each caller", () => {
+		const left = flowOf([call("on", "right"), call("down", "shared")]);
+		const right = flowOf([call("back", "left")]);
+		const shared = flowOf([call("last", "publish")]);
+		const quiet = flowOf([call("loop", "quiet"), call("up", "main")]);
+		const main = flowOf([
+			call("a", "left"),
+			call("b", "right"),
+			call("c", "quiet"),
+		]);
+		expect(
+			folderNeeds(main, {
+				flows: { main, left, right, shared, quiet, publish },
+				name: "main",
+			}),
+		).toEqual([
+			{ nodeId: "a", need: { kind: "flow", flow: "left" } },
+			{ nodeId: "b", need: { kind: "flow", flow: "right" } },
+		]);
+	});
+
 	test("without the project's flows only kits count, and a call back to the flow adds nothing", () => {
 		expect(folderNeeds(outer)).toEqual([]);
 		const self = flowOf([call("again", "main"), command("log", "git log -1")]);
