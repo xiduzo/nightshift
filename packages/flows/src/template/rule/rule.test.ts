@@ -230,6 +230,19 @@ describe("ruleProblem and ruleNames", () => {
 		expect(ruleRefs("$x.y")).toEqual([]);
 		expect(ruleRefs("broken (")).toEqual([]);
 	});
+
+	test("a rule reads the same after many other rules", () => {
+		const rule = "build.outcome = 'pass' and vars.count > 1";
+		const reads = () => ({
+			names: ruleNames(rule),
+			variables: ruleVariableNames(rule),
+			problem: ruleProblem("a = ("),
+		});
+		const first = reads();
+		for (let n = 0; n < 1500; n++) ruleNames(`node${n}.outcome = 'pass'`);
+		expect(reads()).toEqual(first);
+		expect(first.names).toEqual(["build", "vars"]);
+	});
 });
 
 describe("a rule that reads through its root", () => {
