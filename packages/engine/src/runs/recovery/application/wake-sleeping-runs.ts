@@ -11,7 +11,7 @@ export const wakeSleepingRuns =
 	(ports: WakeSleepingRunsPorts) =>
 	async (reason: WaitReason): Promise<void> => {
 		for (const [runId, sleep] of await ports.waits.sleeping()) {
-			if (sleep?.reason !== reason) continue;
+			if (sleep.reason !== reason) continue;
 			ports.turns
 				.take(runId, { kind: "wake", early: true, by: "daemon" })
 				.catch(() => {});

@@ -15,6 +15,6 @@ export type Workplaces = {
 };
 
 export type Waits = {
-	sleeping(): Promise<Map<string, SleepFact | null>>;
+	sleeping(): Promise<Map<string, SleepFact>>;
 	waitedFor(projectId: string, signal: string): Promise<string[]>;
 };

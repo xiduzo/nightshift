@@ -16,7 +16,6 @@ export {
 	RUN_NOT_FOUND,
 	type RunRow,
 	runIdsOfProject,
-	runIdsWalkedBy,
 	runsArriving,
 	spaceOfRun,
 	stepIdsOfRun,
