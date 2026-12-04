@@ -9,8 +9,14 @@ export const TABLES = [
 	"records",
 	"vectors",
 	"note_vectors",
+	"vector_files",
 ];
-export const VECTOR_TABLES = ["records", "vectors", "note_vectors"];
+export const VECTOR_TABLES = [
+	"records",
+	"vectors",
+	"note_vectors",
+	"vector_files",
+];
 
 export function createSearchTables(db: Database): void {
 	db.run(
@@ -40,6 +46,9 @@ export function createSearchTables(db: Database): void {
 	);
 	db.run(
 		"CREATE TABLE IF NOT EXISTS note_vectors (project_id TEXT NOT NULL, hash TEXT NOT NULL, vec BLOB NOT NULL, PRIMARY KEY (project_id, hash))",
+	);
+	db.run(
+		"CREATE TABLE IF NOT EXISTS vector_files (project_id TEXT NOT NULL, path TEXT NOT NULL, sha256 TEXT NOT NULL, PRIMARY KEY (project_id, path))",
 	);
 	db.run(
 		"CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",

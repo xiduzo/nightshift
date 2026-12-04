@@ -47,6 +47,8 @@ export function inMemorySearchIndex() {
 	let opened = false;
 	let openings = 0;
 	let model: string | null = null;
+	let round = 0;
+	const embedded = new Map<string, Map<string, string>>();
 	const ofProject = (projectId: string) =>
 		[...files.values()]
 			.filter((f) => f.projectId === projectId)
@@ -55,12 +57,14 @@ export function inMemorySearchIndex() {
 		if (model !== null && model !== next) {
 			nearest.clear();
 			notes.clear();
+			embedded.clear();
+			round += 1;
 		}
 		model = next;
 	};
 	const matches: string[] = [];
-	const sectionsToEmbed = (projectId: string) =>
-		ofProject(projectId).flatMap((f) =>
+	const sectionsOf = (projectFiles: TwinFile[]) =>
+		projectFiles.flatMap((f) =>
 			f.sections
 				.filter((s) => s.text !== "")
 				.map((s) => ({
@@ -188,8 +192,29 @@ export function inMemorySearchIndex() {
 				? { heading: s.heading, line: s.line, page: s.page, text: s.text }
 				: null;
 		},
-		sectionsToEmbed,
-		sectionCount: (projectId) => sectionsToEmbed(projectId).length,
+		sectionsToEmbed(projectId) {
+			const kept = embedded.get(projectId) ?? new Map<string, string>();
+			const all = ofProject(projectId);
+			const behind = all.filter(
+				(f) => f.sha256 === "" || kept.get(f.path) !== f.sha256,
+			);
+			const here = new Set(all.map((f) => f.path));
+			return {
+				whole: kept.size === 0,
+				files: behind.map(({ path, sha256 }) => ({ path, sha256 })),
+				gone: [...kept.keys()].filter((path) => !here.has(path)).sort(),
+				sections: sectionsOf(behind),
+				round,
+			};
+		},
+		markEmbedded(projectId, change) {
+			if (change.round !== round) return;
+			const kept = embedded.get(projectId) ?? new Map<string, string>();
+			for (const file of change.files) kept.set(file.path, file.sha256);
+			for (const path of change.gone) kept.delete(path);
+			embedded.set(projectId, kept);
+		},
+		sectionCount: (projectId) => sectionsOf(ofProject(projectId)).length,
 		sectionTexts(projectId) {
 			return {
 				read: ofProject(projectId).map((f) => ({
@@ -239,6 +264,8 @@ export function inMemorySearchIndex() {
 		resetVectors(of) {
 			nearest.clear();
 			notes.clear();
+			embedded.clear();
+			round += 1;
 			model = of;
 		},
 	} satisfies SearchIndex & Record<string, unknown>;

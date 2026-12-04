@@ -8,6 +8,7 @@ export type PrepareVectorsPorts = {
 		| "opening"
 		| "vectorsFor"
 		| "sectionsToEmbed"
+		| "markEmbedded"
 		| "vectorModel"
 		| "resetVectors"
 	>;
@@ -48,14 +49,13 @@ export const prepareVectors = (ports: PrepareVectorsPorts) => {
 			index.vectorsFor(projectId, model);
 			project.behind = false;
 			states.move(projectId, "preparing", clock());
-			await ports.indexing.index(
-				projectId,
-				model,
-				index.sectionsToEmbed(projectId),
-			);
+			const change = index.sectionsToEmbed(projectId);
+			await ports.indexing.index(projectId, model, change);
 			const nowModel = index.vectorModel();
 			if (nowModel !== null && nowModel !== model.model) {
 				index.resetVectors(nowModel);
+			} else {
+				index.markEmbedded(projectId, change);
 			}
 		} catch (error) {
 			if (!index.isOpen() || index.opening() !== opening) {

@@ -13,6 +13,11 @@ import {
 	TABLES,
 	VECTOR_TABLES,
 } from "./tables";
+import {
+	markEmbedded,
+	type SectionsToEmbed,
+	sectionsToEmbed,
+} from "./vector-files";
 import { BunSqliteRecordManager, BunSqliteVectorStore } from "./vectors";
 
 const SNIPPET_TOKENS = 16;
@@ -65,14 +70,6 @@ export type WordSection = {
 	snippet: string;
 };
 
-export type SectionToEmbed = {
-	path: string;
-	title: string;
-	heading_path: string;
-	text: string;
-	section_id: string;
-};
-
 export type SearchStore = ReturnType<typeof createSearchStore>;
 
 export function createSearchStore(
@@ -84,6 +81,7 @@ export function createSearchStore(
 	let db: Database | null = null;
 	let vectorModel: string | null = null;
 	let opening = 0;
+	let round = 0;
 	const vectorStores = new Map<
 		string,
 		{ embeddings: EmbeddingsInterface; store: BunSqliteVectorStore }
@@ -106,6 +104,7 @@ export function createSearchStore(
 
 	function forget(): void {
 		opening += 1;
+		round += 1;
 		vectorStores.clear();
 		vectorModel = null;
 		options.onVectorsGone?.();
@@ -133,6 +132,7 @@ export function createSearchStore(
 		vectorModel = model;
 		if (kept === model && !force) return;
 		for (const table of VECTOR_TABLES) sqlite.run(`DELETE FROM ${table}`);
+		round += 1;
 		sqlite
 			.query(
 				"INSERT INTO meta (key, value) VALUES ('model', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
@@ -325,15 +325,11 @@ export function createSearchStore(
 				)
 				.get(fileId, id);
 		},
-		sectionsToEmbed(projectId: string): SectionToEmbed[] {
-			return opened()
-				.query<SectionToEmbed, [string]>(
-					`SELECT f.path AS path, f.title AS title, s.heading_path AS heading_path, s.text AS text, s.section_id AS section_id
-					FROM sections s JOIN files f ON f.id = s.file_id
-					WHERE f.project_id = ? AND s.text != ''
-					ORDER BY f.path, s.ord`,
-				)
-				.all(projectId);
+		sectionsToEmbed: (projectId: string): SectionsToEmbed =>
+			sectionsToEmbed(opened(), projectId, round),
+		markEmbedded(projectId: string, change: SectionsToEmbed): void {
+			if (change.round !== round) return;
+			markEmbedded(opened(), projectId, change);
 		},
 		sectionCount(projectId: string): number {
 			return (

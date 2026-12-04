@@ -33,13 +33,13 @@ afterEach(async () => {
 	await rm(dataDir, { recursive: true, force: true });
 });
 
-function write(path: string, texts: string[]) {
+function write(path: string, texts: string[], sha256 = "sha") {
 	store.writeFiles("p1", [
 		{
 			file: { path, title: path, size: 1, changedAt: 1 } as never,
 			row: store.files("p1").get(path),
 			same: false,
-			sha256: "sha",
+			sha256,
 			title: "Title",
 			sections: texts.map((text, line) => ({
 				id: sectionId(path, "Title", "", text),
@@ -128,7 +128,9 @@ describe("what the Map reads", () => {
 	});
 
 	async function embed(path: string, title = "Title") {
-		const texts = store.sectionsToEmbed("p1").filter((s) => s.path === path);
+		const texts = store
+			.sectionsToEmbed("p1")
+			.sections.filter((s) => s.path === path);
 		await store.vectorsFor("p1", model("fake-model")).addVectors(
 			texts.map((_, at) => [at + 1, 0]),
 			texts.map(
@@ -181,9 +183,9 @@ describe("a section's row", () => {
 	test("has an id from its path and text, whatever its place in the file", async () => {
 		await store.open();
 		write("a.md", ["A car.", "A kitten."]);
-		const before = store.sectionsToEmbed("p1");
+		const before = store.sectionsToEmbed("p1").sections;
 		write("a.md", ["New first.", "A car.", "A kitten."]);
-		const after = store.sectionsToEmbed("p1");
+		const after = store.sectionsToEmbed("p1").sections;
 		expect(after.map((s) => s.section_id).slice(1)).toEqual(
 			before.map((s) => s.section_id),
 		);
@@ -200,7 +202,62 @@ describe("a section's row", () => {
 		await store.open();
 		write("a.md", ["", "A car."]);
 		expect(store.sectionCount("p1")).toBe(1);
-		expect(store.sectionsToEmbed("p1").map((s) => s.text)).toEqual(["A car."]);
+		expect(store.sectionsToEmbed("p1").sections.map((s) => s.text)).toEqual([
+			"A car.",
+		]);
+	});
+});
+
+describe("the sections to embed", () => {
+	const paths = () => {
+		const { whole, files, gone, sections } = store.sectionsToEmbed("p1");
+		return {
+			whole,
+			files: files.map((file) => file.path),
+			gone,
+			texts: sections.map((section) => section.text),
+		};
+	};
+
+	test("are all sections until a round is marked, then only the files that changed or went", async () => {
+		await store.open();
+		write("a.md", ["A one.", "A two."], "a1");
+		write("b.md", ["B one."], "b1");
+		write("c.md", ["C one."], "c1");
+		expect(paths()).toEqual({
+			whole: true,
+			files: ["a.md", "b.md", "c.md"],
+			gone: [],
+			texts: ["A one.", "A two.", "B one.", "C one."],
+		});
+		store.vectorsFor("p1", model("fake-model"));
+		store.markEmbedded("p1", store.sectionsToEmbed("p1"));
+		expect(paths()).toEqual({ whole: false, files: [], gone: [], texts: [] });
+
+		write("a.md", ["A one.", "A three."], "a2");
+		store.removeFiles([store.files("p1").get("b.md") as never]);
+		write("c.md", [""], "c2");
+		expect(paths()).toEqual({
+			whole: false,
+			files: ["a.md", "c.md"],
+			gone: ["b.md"],
+			texts: ["A one.", "A three."],
+		});
+		store.markEmbedded("p1", store.sectionsToEmbed("p1"));
+		expect(paths()).toEqual({ whole: false, files: [], gone: [], texts: [] });
+	});
+
+	test("are all sections again after another model, and a mark from before it counts for nothing", async () => {
+		await store.open();
+		write("a.md", ["A one."], "a1");
+		store.vectorsFor("p1", model("first"));
+		const before = store.sectionsToEmbed("p1");
+		store.vectorsFor("p1", model("second"));
+		store.markEmbedded("p1", before);
+		expect(paths()).toMatchObject({ whole: true, files: ["a.md"] });
+		store.markEmbedded("p1", store.sectionsToEmbed("p1"));
+		store.vectorsFor("p1", model("first"));
+		expect(paths()).toMatchObject({ whole: true, files: ["a.md"] });
 	});
 });
 

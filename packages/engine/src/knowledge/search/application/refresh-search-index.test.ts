@@ -44,7 +44,7 @@ describe("refreshSearchIndex", () => {
 			removed: 0,
 		});
 		expect(t.index.fileAt("p1", "a.md")?.title).toBe("Cars");
-		expect(t.index.sectionsToEmbed("p1")).toEqual([
+		expect(t.index.sectionsToEmbed("p1").sections).toEqual([
 			expect.objectContaining({ path: "a.md", text: "# Cars\n\nA car." }),
 		]);
 		expect(t.changed).toEqual([["p1", 42]]);
@@ -88,7 +88,7 @@ describe("refreshSearchIndex", () => {
 		expect(
 			t.index
 				.sectionsToEmbed("p1")
-				.map((s) => [s.text, t.index.section(1, s.section_id)?.page]),
+				.sections.map((s) => [s.text, t.index.section(1, s.section_id)?.page]),
 		).toEqual([
 			["Page one.", 1],
 			["Page two.", 2],
