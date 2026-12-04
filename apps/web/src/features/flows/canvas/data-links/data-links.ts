@@ -3,6 +3,7 @@ import { type ReactFlowState, useStore } from "@xyflow/react";
 import { useCallback, useMemo } from "react";
 import type { EndOf } from "../edges";
 import { sectionIdOf } from "../sections";
+import { useFlowShape } from "../shape";
 import type { DataCanvasEdge } from "./data-edge";
 
 const PREFIX = "data:";
@@ -56,10 +57,11 @@ export function useDataLinks(
 	selected: string | null,
 	endOf: EndOf,
 ): DataCanvasEdge[] {
+	const shape = useFlowShape(flow);
 	const reading = selected !== null;
 	const links = useMemo(
-		() => (reading ? dataLinks(flow) : []),
-		[flow, reading],
+		() => (reading ? dataLinks(shape) : []),
+		[shape, reading],
 	);
 	const pairs = useMemo(
 		() => (selected === null ? [] : selectedDataPairs(links, selected, endOf)),
@@ -86,10 +88,10 @@ export function useDataLinks(
 			const sectionId = sectionIdOf(id);
 			if (sectionId !== undefined)
 				return (
-					flow.sections?.find((section) => section.id === sectionId)?.label ||
+					shape.sections?.find((section) => section.id === sectionId)?.label ||
 					sectionId
 				);
-			return flow.nodes.find((node) => node.id === id)?.label ?? id;
+			return shape.nodes.find((node) => node.id === id)?.label ?? id;
 		};
 		return pairs.flatMap((pair): DataCanvasEdge[] =>
 			shown.has(pairKey(pair))
@@ -110,5 +112,5 @@ export function useDataLinks(
 					]
 				: [],
 		);
-	}, [pairs, drawable, flow]);
+	}, [pairs, drawable, shape]);
 }

@@ -9,6 +9,7 @@ import { type UseQueryResult, useQueries } from "@tanstack/react-query";
 import { createContext, useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { runQueries } from "@/features/runs/flows-port";
+import { useFlowShape } from "../canvas";
 import {
 	isFull,
 	type MarkCount,
@@ -66,7 +67,8 @@ export function useTestMarks({
 }): TestMarksApi {
 	const key = marksKey(projectId, flowName);
 	const [all, setAll] = useState(() => readMarks(storage(), key));
-	const marks = useMemo(() => pruneMarks(all, flow), [all, flow]);
+	const shape = useFlowShape(flow);
+	const marks = useMemo(() => pruneMarks(all, shape), [all, shape]);
 
 	const change = useCallback(
 		(nodeId: string, mark: TestMark | null) => {
@@ -99,8 +101,8 @@ export function useTestMarks({
 		combine: details,
 	});
 	const pinned = useMemo(
-		() => pinnedSamples(loaded.runs, marks.pinned, flow),
-		[loaded.runs, marks.pinned, flow],
+		() => pinnedSamples(loaded.runs, marks.pinned, shape),
+		[loaded.runs, marks.pinned, shape],
 	);
 
 	return useMemo(
