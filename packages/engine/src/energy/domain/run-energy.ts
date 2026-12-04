@@ -3,6 +3,7 @@ import {
 	energyOfModel,
 	type ModelFigure,
 } from "@nightshift/flows";
+import type { ComputerEnergy } from "../../contract";
 
 export type ModelTokens = {
 	input: number;
@@ -15,7 +16,7 @@ export type RunEnergy = { wh: number; measuredWh: number; modelsWh: number };
 
 export type RunEnergyFacts = {
 	models?: Readonly<Record<string, ModelTokens>>;
-	computer?: { wh: number; kind: "measured" | "cpu" };
+	computer?: ComputerEnergy;
 };
 
 function modelsWhOf(

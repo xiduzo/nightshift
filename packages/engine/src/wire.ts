@@ -1,13 +1,10 @@
-import type { Database } from "@nightshift/db";
-import { event, run, step } from "@nightshift/db/schema";
-import { asDate, DAY_MS, localZone, now as timeNow } from "@nightshift/time";
-import { and, eq, gt, notExists } from "drizzle-orm";
+import { now as timeNow } from "@nightshift/time";
 import {
 	createFlowDocuments,
 	createSpaceDocuments,
 	memberName,
 } from "./documents";
-import { type OpenSteps, wireEnergy } from "./energy";
+import { wireEnergy } from "./energy";
 import { type Engine, type EngineInternals, engineOf } from "./engine";
 import type { EngineOptions } from "./engine-options";
 import { createPlacement, createRunWalks } from "./graph";
@@ -44,9 +41,6 @@ import { wireEngineWalk } from "./wire-walk";
 const DEFAULT_MAX_CONCURRENT_RUNS = 2;
 const DEFAULT_MAX_STEPS_PER_RUN = 500;
 const DAEMON_RESUME_GRACE_MS = 5_000;
-const GRID_TIMEOUT_MS = 15_000;
-const METER_TICK_MS = 15_000;
-const HOUR_FACT_MS = 2_000;
 
 export function createEngine(
 	options: EngineOptions,
@@ -240,35 +234,14 @@ export function createEngine(
 	});
 
 	const energy = wireEnergy({
+		db,
+		log: runLog,
 		dataDir,
-		get: (url) => fetch(url, { signal: AbortSignal.timeout(GRID_TIMEOUT_MS) }),
-		steps: drizzleOpenSteps({ db, selfId: () => walk.facts.walkerId(), now }),
-		measured: {
-			record: async ({ runId, stepId, wh, kind, from, to }) => {
-				await runLog.append({
-					type: "StepEnergyMeasured",
-					runId,
-					stepId,
-					payload: { wh, kind, from, to },
-				});
-			},
-		},
+		settings: runSettings,
+		walkerId: () => walk.facts.walkerId(),
 		marks: options.stepMarks,
 		now,
 	});
-	const hourAt = (at: number) => {
-		const fact = energy
-			.readHourFact({
-				country: runSettings().gridCountry,
-				timeZone: localZone(),
-				at,
-			})
-			.catch(() => null);
-		const late = new Promise<null>((resolve) => {
-			setTimeout(resolve, HOUR_FACT_MS, null).unref();
-		});
-		return Promise.race([fact, late]);
-	};
 
 	const start = wireEngineStart({
 		ready,
@@ -284,22 +257,10 @@ export function createEngine(
 		listRuns: views.reads.listRuns,
 		access,
 		walk,
-		hours: { at: hourAt },
+		hours: { at: (at) => energy.readHourFact({ at }) },
 		startHours: {
-			pick: (from, until) =>
-				energy.pickStartHour({
-					country: runSettings().gridCountry,
-					timeZone: localZone(),
-					due: from,
-					waitUntil: until,
-				}),
-			hours: (from, until) =>
-				energy.readCleanerHours({
-					country: runSettings().gridCountry,
-					timeZone: localZone(),
-					from,
-					until,
-				}),
+			pick: (due, waitUntil) => energy.pickStartHour({ due, waitUntil }),
+			hours: (from, until) => energy.readCleanerHours({ from, until }),
 		},
 	});
 	if (options.scheduler !== false) {
@@ -307,20 +268,7 @@ export function createEngine(
 			() => {
 				if (disposed) return;
 				start.heldTicker.start(signal);
-				const meter = energy.meterSteps;
-				if (!meter) return;
-				const tick = setInterval(() => {
-					meter({
-						rootPid: process.pid,
-						wattsPerCore: runSettings().cpuWatts,
-					}).catch((error) =>
-						console.error("[energy] reading this computer failed", error),
-					);
-				}, METER_TICK_MS);
-				(tick as { unref?: () => void }).unref?.();
-				signal.addEventListener("abort", () => clearInterval(tick), {
-					once: true,
-				});
+				energy.meterTicker?.start(signal);
 			},
 			() => {},
 		);
@@ -455,7 +403,6 @@ export function createEngine(
 		gates: gates.cases,
 		answerCosts,
 		dashboard,
-		energy,
 		scheduleNotices: sched.notices,
 		schedules: sched.schedules,
 		pullRequestWatch: sched.pullRequestWatch,
@@ -464,36 +411,4 @@ export function createEngine(
 		wakeLeaseSleeps: recovery.wakeLeaseSleeps,
 		wakeOfflineSleeps: recovery.wakeOfflineSleeps,
 	});
-}
-
-function drizzleOpenSteps(deps: {
-	db: Database;
-	selfId(): Promise<string>;
-	now(): number;
-}): OpenSteps {
-	const { db } = deps;
-	return {
-		async here() {
-			const self = await deps.selfId();
-			return db
-				.select({ runId: step.runId, stepId: step.id })
-				.from(step)
-				.innerJoin(run, eq(run.id, step.runId))
-				.where(
-					and(
-						eq(step.deviceId, self),
-						eq(run.walkerId, self),
-						gt(step.createdAt, asDate(deps.now() - DAY_MS)),
-						notExists(
-							db
-								.select({ seq: event.seq })
-								.from(event)
-								.where(
-									and(eq(event.stepId, step.id), eq(event.type, "StepEnded")),
-								),
-						),
-					),
-				);
-		},
-	};
 }

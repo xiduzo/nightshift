@@ -1,28 +1,20 @@
-import {
-	cleanerHours,
-	factAt,
-	type HourFact,
-	isGridCountry,
-} from "../domain/cleaner-hours";
-import type { GridForecast } from "./ports";
+import type { HourFact } from "../../contract";
+import { factAt, forecastHours } from "../domain/cleaner-hours";
+import type { ComputerPlace, GridForecast } from "./ports";
 
-export type ReadHourFactPorts = { forecast: GridForecast };
-
-export type ReadHourFact = {
-	country: string | null;
-	timeZone: string;
-	at: number;
+export type ReadHourFactPorts = {
+	forecast: GridForecast;
+	place: ComputerPlace;
 };
 
-export type CountryHourFact = HourFact & { country: string };
+export type ReadHourFact = { at: number };
 
 export const readHourFact =
 	(ports: ReadHourFactPorts) =>
-	async (request: ReadHourFact): Promise<CountryHourFact | null> => {
-		const { country, timeZone, at } = request;
-		if (!country || !isGridCountry(country)) return null;
-		const points = await ports.forecast.points(country);
-		if (!points) return null;
-		const fact = factAt(cleanerHours(points, timeZone), at);
-		return fact ? { country, ...fact } : null;
+	async ({ at }: ReadHourFact): Promise<HourFact | null> => {
+		const known = await forecastHours(ports.place.here(), (country) =>
+			ports.forecast.points(country),
+		);
+		const fact = known && factAt(known.hours, at);
+		return known && fact ? { country: known.country, ...fact } : null;
 	};

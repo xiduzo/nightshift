@@ -7,6 +7,7 @@ import type {
 	JsonValue,
 	NodeOutputs,
 } from "@nightshift/flows";
+import type { ComputerEnergy } from "../../contract";
 import type { RunResult, RunStatus } from "../../run-status";
 import type {
 	AnsweredBy,
@@ -137,7 +138,7 @@ export type DerivedStep = {
 	gateWaits: readonly GateWait[];
 	items: readonly DerivedItem[];
 	knowledge: readonly KnowledgeUseFact[];
-	computer: { wh: number; kind: "measured" | "cpu" } | null;
+	computer: ComputerEnergy | null;
 	call: EnginePayloads["FlowCalled"] | null;
 	clock: { timeoutMs: number | null; idleMs: number | null; since: number };
 };

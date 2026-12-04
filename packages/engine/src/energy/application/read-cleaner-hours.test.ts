@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { HOUR_MS } from "@nightshift/time";
+import { inMemoryComputerPlace } from "../adapters/out/in-memory-computer-place";
 import { inMemoryGridForecast } from "../adapters/out/in-memory-grid-forecast";
 import { AMSTERDAM, forecastDay, MIDNIGHT, RISING } from "../test-support";
 import { readCleanerHours } from "./read-cleaner-hours";
@@ -7,9 +8,8 @@ import { readCleanerHours } from "./read-cleaner-hours";
 const forecast = inMemoryGridForecast({ nl: forecastDay(RISING) });
 
 test("gives the forecast hours of a window, the hour it starts in too", async () => {
-	const hours = await readCleanerHours({ forecast })({
-		country: "nl",
-		timeZone: AMSTERDAM,
+	const place = inMemoryComputerPlace({ country: "nl", timeZone: AMSTERDAM });
+	const hours = await readCleanerHours({ forecast, place })({
 		from: MIDNIGHT + 20 * HOUR_MS + 30 * 60_000,
 		until: MIDNIGHT + 23 * HOUR_MS,
 	});
@@ -20,12 +20,9 @@ test("gives the forecast hours of a window, the hour it starts in too", async ()
 });
 
 test("without a country or a forecast, there are no hours", async () => {
-	const read = readCleanerHours({ forecast });
-	const window = {
-		timeZone: AMSTERDAM,
-		from: MIDNIGHT,
-		until: MIDNIGHT + HOUR_MS,
-	};
-	expect(await read({ ...window, country: null })).toEqual([]);
-	expect(await read({ ...window, country: "de" })).toEqual([]);
+	const window = { from: MIDNIGHT, until: MIDNIGHT + HOUR_MS };
+	for (const country of [null, "de"]) {
+		const place = inMemoryComputerPlace({ country, timeZone: AMSTERDAM });
+		expect(await readCleanerHours({ forecast, place })(window)).toEqual([]);
+	}
 });

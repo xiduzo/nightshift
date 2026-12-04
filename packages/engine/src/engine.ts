@@ -6,7 +6,6 @@ import type {
 	MemberChange,
 } from "./contract";
 import type { Dashboard } from "./dashboard";
-import type { Energy } from "./energy";
 import type { FlowMergePlan, ProjectFlows } from "./flows";
 import type { Runner } from "./graph";
 import type { createLeaseKeeper, createLeaseStore } from "./leases";
@@ -84,7 +83,6 @@ export interface Engine {
 	readonly gates: GateUseCases;
 	readonly answerCosts: SharedAnswerCosts;
 	readonly dashboard: Dashboard;
-	readonly energy: Energy;
 }
 
 export type RunUseCases = ReturnType<typeof wireEngineAccess>["runs"] &
@@ -138,7 +136,6 @@ export type EngineParts = {
 		"keep" | "shared"
 	>;
 	dashboard: Dashboard;
-	energy: Energy;
 
 	scheduleNotices: Pick<
 		ReturnType<typeof createScheduleNotices>,
@@ -256,7 +253,6 @@ export function engineOf(parts: EngineParts): Engine {
 		answerCosts: parts.answerCosts.shared,
 
 		dashboard: parts.dashboard,
-		energy: parts.energy,
 
 		async dispose() {
 			lifetime.abort();

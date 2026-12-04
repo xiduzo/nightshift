@@ -39,6 +39,7 @@ export {
 	COMMAND_KINDS,
 	HostUnreachableError,
 	isLoopbackHost,
+	MEASURED_KINDS,
 	NIGHT_SHIFT,
 	NotOnThisComputer,
 	OlderHostError,

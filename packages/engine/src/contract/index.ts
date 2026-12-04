@@ -17,6 +17,13 @@ export {
 	runCommandSchema,
 } from "./command";
 export type { DeviceDirectory } from "./directory";
+export {
+	addComputerEnergy,
+	type ComputerEnergy,
+	gridCountrySchema,
+	type HourFact,
+	MEASURED_KINDS,
+} from "./energy";
 export type {
 	LeaseAnswer,
 	LeaseHolder,

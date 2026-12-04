@@ -1,3 +1,5 @@
+import type { ComputerEnergy } from "../../contract";
+
 export type ProcessSample = {
 	pid: number;
 	ppid: number;
@@ -12,9 +14,6 @@ export type TreeReading = {
 	endedCpuMs: number;
 	energyNj: number | null;
 };
-
-export const MEASURED_KINDS = ["measured", "cpu"] as const;
-export type MeasuredKind = (typeof MEASURED_KINDS)[number];
 
 export function treeOf(
 	samples: readonly ProcessSample[],
@@ -141,7 +140,7 @@ export function whOf(
 	reading: TreeReading,
 	wattsPerCore: number,
 	perCpuMs: number | null = energyPerCpuMs([reading]),
-): { wh: number; kind: MeasuredKind } {
+): ComputerEnergy {
 	const byCpu = (cpuMs: number) => (cpuMs * wattsPerCore) / MS_PER_HOUR;
 	if (reading.energyNj === null) {
 		return { wh: byCpu(reading.cpuMs + reading.endedCpuMs), kind: "cpu" };

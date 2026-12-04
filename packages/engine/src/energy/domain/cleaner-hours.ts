@@ -1,21 +1,19 @@
 import { dayKey, HOUR_MS } from "@nightshift/time";
+import { gridCountrySchema, type HourFact } from "../../contract";
 
 export type GridPoint = { at: number; share: number };
 
 export type GridHour = { at: number; share: number; cleaner: boolean };
 
-export type HourFact = { share: number; cleaner: boolean };
+export type Place = { country: string | null; timeZone: string };
 
-export type StartPick = HourFact & { at: number; now: boolean };
+export type StartPick = Omit<HourFact, "country"> & {
+	at: number;
+	now: boolean;
+};
 
 export const CLEANER_HOURS_A_DAY = 8;
 export const KNOWN_HOURS_A_DAY = 12;
-
-const GRID_COUNTRY = /^[a-z]{2}$/;
-
-export function isGridCountry(country: string): boolean {
-	return GRID_COUNTRY.test(country);
-}
 
 function hoursOf(points: readonly GridPoint[]): GridPoint[] {
 	const sums = new Map<number, { total: number; count: number }>();
@@ -55,7 +53,7 @@ export function cleanerHours(
 export function factAt(
 	hours: readonly GridHour[],
 	at: number,
-): HourFact | null {
+): Omit<HourFact, "country"> | null {
 	const hour = hours.find((each) => each.at <= at && at < each.at + HOUR_MS);
 	return hour ? { share: hour.share, cleaner: hour.cleaner } : null;
 }
@@ -73,4 +71,14 @@ export function pickStart(
 	if (!best) return null;
 	const at = Math.max(best.at, from);
 	return { at, share: best.share, cleaner: best.cleaner, now: at === from };
+}
+
+export async function forecastHours(
+	place: Place,
+	points: (country: string) => Promise<GridPoint[] | null>,
+): Promise<{ country: string; hours: GridHour[] } | null> {
+	const { country, timeZone } = place;
+	if (!country || !gridCountrySchema.safeParse(country).success) return null;
+	const found = await points(country);
+	return found ? { country, hours: cleanerHours(found, timeZone) } : null;
 }

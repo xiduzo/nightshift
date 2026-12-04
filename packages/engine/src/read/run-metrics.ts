@@ -1,4 +1,5 @@
 import type { JsonValue } from "@nightshift/flows";
+import { addComputerEnergy, type ComputerEnergy } from "../contract";
 import {
 	type CostTally,
 	type DerivedSession,
@@ -25,7 +26,7 @@ export type RunMetrics = {
 	gateWaitMs: number;
 	tokens: TokenCounts;
 	models?: Record<string, TokenCounts>;
-	computer?: { wh: number; kind: "measured" | "cpu" };
+	computer?: ComputerEnergy;
 	costBasis: CostBasis;
 	prUrl: string | null;
 	knowledge?: KnowledgeCounts;
@@ -179,13 +180,7 @@ export function runMetrics(
 	for (const step of steps) {
 		const metrics = stepMetrics(step);
 		if (metrics.computer) {
-			computer = {
-				wh: (computer?.wh ?? 0) + metrics.computer.wh,
-				kind:
-					computer?.kind === "cpu" || metrics.computer.kind === "cpu"
-						? "cpu"
-						: "measured",
-			};
+			computer = addComputerEnergy(computer, metrics.computer);
 		}
 		for (const [model, used] of Object.entries(metrics.models ?? {})) {
 			addModel(byModel, model, used);

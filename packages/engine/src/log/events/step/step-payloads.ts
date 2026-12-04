@@ -13,6 +13,7 @@ import type {
 	Outcome,
 	OutcomeColor,
 } from "@nightshift/flows";
+import type { ComputerEnergy } from "../../../contract";
 import type { StepMemory } from "../../../memory";
 import type { GateVia } from "../run";
 import type { RunEndReason, StepGuard } from "./end-reason";
@@ -80,12 +81,7 @@ export type StepPayloads = {
 		test?: StandIn;
 	} & StepBudget;
 	StepReopened: { prompt: string | null } & StepBudget;
-	StepEnergyMeasured: {
-		wh: number;
-		kind: "measured" | "cpu";
-		from: number;
-		to: number;
-	};
+	StepEnergyMeasured: ComputerEnergy & { from: number; to: number };
 	StepEnded: {
 		outcome: StepOutcome;
 		outputs: StepOutputs;

@@ -15,6 +15,7 @@ import {
 	permissionModeSchema,
 } from "@nightshift/flows";
 import { z } from "zod";
+import { gridCountrySchema } from "../../../contract";
 import { int, list, ollamaHostAddress, onOff, text } from "./env-values";
 import { hostAddressSchema, isHttpAddress } from "./host-address";
 
@@ -134,13 +135,7 @@ export const DEFS = {
 		default: {},
 	} satisfies Def<Record<string, ModelFigure>>,
 	gridCountry: {
-		schema: z
-			.string()
-			.regex(
-				/^[a-z]{2}$/,
-				"Use the two-letter code of a country, for example nl.",
-			)
-			.nullable(),
+		schema: gridCountrySchema.nullable(),
 		default: null,
 		env: "NIGHTSHIFT_GRID_COUNTRY",
 		fromEnv: (raw: string) => raw.trim().toLowerCase() || undefined,

@@ -1,5 +1,5 @@
+import type { HourFact } from "../../../../contract";
 import type { HourFacts } from "../../application/ports";
-import type { HourFact } from "../../domain/hour-fact";
 
 export function inMemoryHourFacts(): HourFacts & {
 	set(fact: HourFact | null): void;
