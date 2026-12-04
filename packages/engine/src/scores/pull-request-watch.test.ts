@@ -3,7 +3,7 @@ import { fakeHarness } from "@nightshift/agents/testing";
 import { event } from "@nightshift/db/schema";
 import type { Flow } from "@nightshift/flows";
 import { FLOW_VERSION } from "@nightshift/flows";
-import { iso, now } from "@nightshift/time";
+import { DAY_MS, iso, now } from "@nightshift/time";
 import { eq } from "drizzle-orm";
 import { NIGHT_SHIFT } from "../contract";
 import type { Engine } from "../engine";
@@ -44,6 +44,8 @@ let engine: Engine;
 let space: SpaceEngine;
 let projectId: string;
 let view: PullRequestView | null;
+let clock: number;
+let asked: number;
 
 beforeEach(async () => {
 	view = {
@@ -53,6 +55,8 @@ beforeEach(async () => {
 		closedAt: null,
 		reverted: null,
 	};
+	clock = now();
+	asked = 0;
 	sandbox = await createSandbox();
 	controller = new AbortController();
 	engine = createEngine(
@@ -60,9 +64,14 @@ beforeEach(async () => {
 			db: sandbox.db,
 			harnesses: { "claude-code": fakeHarness() },
 			dataDir: sandbox.dataDir,
-			github: { viewPullRequest: async () => view },
+			github: {
+				viewPullRequest: async () => {
+					asked++;
+					return view;
+				},
+			},
 		}),
-		{ signal: controller.signal },
+		{ signal: controller.signal, now: () => clock },
 	);
 	space = engine.space(sandbox.spaceId, NIGHT_SHIFT);
 	projectId = (await space.addProject({ repoPath: sandbox.repoPath })).id;
@@ -73,21 +82,25 @@ afterEach(async () => {
 	await sandbox.cleanup();
 });
 
+async function openerRun() {
+	await seedFlows(space, projectId, { opener: openerFlow }, []);
+	const started = await space.startRun({
+		projectId,
+		flowName: "opener",
+		inputs: { pr: PR },
+	});
+	return waitFor(
+		async () => {
+			const current = await space.getRun(started.id);
+			return current.status === "finished" ? current : null;
+		},
+		{ label: "the opener run" },
+	);
+}
+
 describe("scoreOpenPullRequests", () => {
 	test("scores a stored pull request from gh pr view, with no webhook", async () => {
-		await seedFlows(space, projectId, { opener: openerFlow }, []);
-		const started = await space.startRun({
-			projectId,
-			flowName: "opener",
-			inputs: { pr: PR },
-		});
-		const run = await waitFor(
-			async () => {
-				const current = await space.getRun(started.id);
-				return current.status === "finished" ? current : null;
-			},
-			{ label: "the opener run" },
-		);
+		const run = await openerRun();
 		expect(run.metrics?.prUrl).toBe(PR);
 		const stored = await sandbox.db
 			.select({ type: event.type })
@@ -100,5 +113,16 @@ describe("scoreOpenPullRequests", () => {
 		expect(scores.map((score) => [score.score, score.label])).toEqual([
 			["pr_merged", MERGE_SHA],
 		]);
+	});
+
+	test("asks about a merged pull request only while a revert still counts", async () => {
+		await openerRun();
+		await engine.scoreOpenPullRequests();
+		await engine.scoreOpenPullRequests();
+		expect(asked).toBe(2);
+
+		clock += 8 * DAY_MS;
+		await engine.scoreOpenPullRequests();
+		expect(asked).toBe(2);
 	});
 });
