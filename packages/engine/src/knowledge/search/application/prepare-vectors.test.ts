@@ -130,4 +130,68 @@ describe("prepareVectors", () => {
 			"ready",
 		]);
 	});
+
+	test("after a change gives only the changed and the gone files, and a failed round leaves them behind", async () => {
+		const t = preparePorts();
+		t.meaning.set(fakeMeaning());
+		await t.index.open();
+		t.index.seed("p1", { path: "a.md", title: "A", texts: ["A car."] });
+		t.index.seed("p1", { path: "b.md", title: "B", texts: ["A kitten."] });
+		t.index.seed("p1", { path: "c.md", title: "C", texts: ["Money."] });
+		t.prepare({ projectId: "p1" });
+		await t.until("p1", "ready");
+		expect(t.vectorIndexing.count("p1")).toBe(3);
+
+		t.index.seed("p1", {
+			path: "a.md",
+			title: "A",
+			texts: ["A car.", "A cat."],
+			sha256: "sha-a2",
+		});
+		t.index.removeFiles([t.index.files("p1").get("c.md") as never]);
+		t.vectorIndexing.failNext(new Error("Ollama stopped."));
+		const warned = spyOn(console, "warn").mockImplementation(() => {});
+		try {
+			t.states.sectionsChanged("p1", t.time.now);
+			t.prepare({ projectId: "p1" });
+			await t.until("p1", "failed");
+		} finally {
+			warned.mockRestore();
+		}
+		t.time.now += RETRY_MS;
+		t.prepare({ projectId: "p1" });
+		await t.until("p1", "ready");
+		expect(t.vectorIndexing.calls.map((call) => call.ids)).toEqual([
+			["a.md#0", "b.md#0", "c.md#0"],
+			["a.md#0", "a.md#1"],
+			["a.md#0", "a.md#1"],
+		]);
+		expect(t.vectorIndexing.count("p1")).toBe(3);
+		expect(t.index.sectionsToEmbed("p1")).toMatchObject({
+			files: [],
+			gone: [],
+			sections: [],
+		});
+	});
+
+	test("marks nothing as done when the model changed while it ran", async () => {
+		const t = preparePorts();
+		t.meaning.set(fakeMeaning());
+		await t.index.open();
+		t.index.seed("p1", { path: "a.md", title: "A", texts: ["A car."] });
+		const index = t.vectorIndexing.index.bind(t.vectorIndexing);
+		t.vectorIndexing.index = async (...args) => {
+			await index(...args);
+			t.index.vectorsFor("p1", {
+				model: "other-model",
+				embeddings: args[1].embeddings,
+			});
+		};
+		t.prepare({ projectId: "p1" });
+		await t.until("p1", "ready");
+		expect(t.index.sectionsToEmbed("p1")).toMatchObject({
+			whole: true,
+			files: [{ path: "a.md" }],
+		});
+	});
 });

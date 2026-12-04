@@ -1,7 +1,7 @@
 import type {
 	IndexedFile,
 	IndexedFileWrite,
-	SectionToEmbed,
+	SectionsToEmbed,
 	WordSection,
 } from "../../../search-index";
 import type { KnowledgeMeaning } from "../domain/meaning";
@@ -24,7 +24,7 @@ export type VectorIndexing = {
 	index(
 		projectId: string,
 		model: Pick<KnowledgeMeaning, "model" | "embeddings">,
-		sections: readonly SectionToEmbed[],
+		change: SectionsToEmbed,
 	): Promise<void>;
 };
 
@@ -61,7 +61,8 @@ export type SearchIndex = {
 		page: number | null;
 		text: string;
 	} | null;
-	sectionsToEmbed(projectId: string): SectionToEmbed[];
+	sectionsToEmbed(projectId: string): SectionsToEmbed;
+	markEmbedded(projectId: string, change: SectionsToEmbed): void;
 	sectionCount(projectId: string): number;
 	sectionTexts(
 		projectId: string,
