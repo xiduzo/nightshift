@@ -2,6 +2,8 @@ import type { Actor } from "../../contract";
 import { ownEndedRuns, runEnergyPlace } from "../measures";
 import type { DashboardRuns, EnergyEstimates } from "./ports";
 
+export type RunEnergyRead = ReturnType<typeof runEnergyPlace>;
+
 export type ReadRunEnergyPorts = {
 	runs: DashboardRuns;
 	energy: EnergyEstimates;
@@ -12,7 +14,7 @@ export const readRunEnergy =
 	async (
 		actor: Actor,
 		request: { spaceId: string; runId: string },
-	): Promise<ReturnType<typeof runEnergyPlace>> => {
+	): Promise<RunEnergyRead> => {
 		const { spaceId, runId } = request;
 		const run = await ports.runs.get(actor, { spaceId, runId });
 		const energy = ports.energy.of(run.metrics);

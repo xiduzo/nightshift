@@ -28,13 +28,17 @@ export function energyPosition(
 export type RunEnergyPlace = {
 	wh: number;
 	measuredWh: number;
+	modelsWh: number;
 	position: EnergyPosition | null;
 	usual: number | null;
 	runs: number;
 };
 
 export function runEnergyPlace(
-	run: { id: string; energy?: { wh: number; measuredWh?: number } | null },
+	run: {
+		id: string;
+		energy?: { wh: number; measuredWh: number; modelsWh: number } | null;
+	},
 	finished: readonly { energy?: { wh: number } | null }[],
 ): RunEnergyPlace | null {
 	if (run.energy == null) return null;
@@ -44,7 +48,8 @@ export function runEnergyPlace(
 	const usual = spreadOf(known);
 	return {
 		wh: run.energy.wh,
-		measuredWh: run.energy.measuredWh ?? 0,
+		measuredWh: run.energy.measuredWh,
+		modelsWh: run.energy.modelsWh,
 		position: energyPosition(run.energy.wh, usual),
 		usual: usual?.median ?? null,
 		runs: known.length,
