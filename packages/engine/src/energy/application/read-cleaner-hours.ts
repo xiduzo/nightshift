@@ -1,5 +1,6 @@
 import { HOUR_MS } from "@nightshift/time";
-import { forecastHours, type GridHour } from "../domain/cleaner-hours";
+import type { ForecastHour } from "../../contract";
+import { forecastHours } from "../domain/cleaner-hours";
 import type { ComputerPlace, GridForecast } from "./ports";
 
 export type ReadCleanerHoursPorts = {
@@ -11,7 +12,7 @@ export type ReadCleanerHours = { from: number; until: number };
 
 export const readCleanerHours =
 	(ports: ReadCleanerHoursPorts) =>
-	async ({ from, until }: ReadCleanerHours): Promise<GridHour[]> => {
+	async ({ from, until }: ReadCleanerHours): Promise<ForecastHour[]> => {
 		const known = await forecastHours(ports.place.here(), (country) =>
 			ports.forecast.points(country),
 		);

@@ -19,6 +19,8 @@ export function addComputerEnergy(
 
 export type HourFact = { country: string; share: number; cleaner: boolean };
 
+export type ForecastHour = { at: number; share: number; cleaner: boolean };
+
 export const gridCountrySchema = z
 	.string()
 	.regex(/^[a-z]{2}$/, "Use the two-letter code of a country, for example nl.");

@@ -2,6 +2,7 @@ import {
 	comparisonNeeds,
 	energyCompared,
 	formatWh,
+	type RunDetail,
 	usualRunEnergy,
 } from "@nightshift/client";
 import {
@@ -18,7 +19,7 @@ export function RunEnergy({
 	computer,
 }: {
 	runId: string;
-	computer?: { wh: number; kind: "measured" | "cpu" } | undefined;
+	computer?: RunDetail["metrics"]["computer"];
 }) {
 	const energy = useQuery(runEnergyQueries.energy(runId, false)).data;
 	if (!energy) return null;
