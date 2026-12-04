@@ -57,7 +57,7 @@ export {
 	COST_STEADINESS,
 	type DashboardSummary,
 	type FlowChanges,
-	isTimeZone,
+	keptDayStarts,
 	MOVE_GUARDS,
 	MOVE_SETUP_CAUSES,
 	type NoteEffect,

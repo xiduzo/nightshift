@@ -1,7 +1,8 @@
+import { lastDays } from "@nightshift/time";
 import type { Actor } from "../../contract";
 import {
 	DAY_RANGES,
-	lastDays,
+	type DayStarts,
 	type SpaceSpend,
 	summarizeSpend,
 } from "../measures";
@@ -16,7 +17,7 @@ export type ReadSpaceSpendPorts = {
 };
 
 export const readSpaceSpend =
-	(ports: ReadSpaceSpendPorts) =>
+	(ports: ReadSpaceSpendPorts, days: DayStarts) =>
 	async (
 		actor: Actor,
 		request: { spaceId: string; now: number; timeZone: string },
@@ -32,6 +33,6 @@ export const readSpaceSpend =
 				...run,
 				energy: ports.energy.of(run.metrics),
 			})),
-			{ now, timeZone, help },
+			{ now, timeZone, days, help },
 		);
 	};

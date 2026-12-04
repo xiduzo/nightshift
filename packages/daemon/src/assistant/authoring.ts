@@ -6,6 +6,7 @@ import type {
 } from "@nightshift/agents";
 import {
 	type FlowRevisionItem,
+	keptDayStarts,
 	type RunDetail,
 	type RunSummary,
 	runReading,
@@ -212,6 +213,7 @@ export function historyPort(
 			const spend = summarizeSpend(await space.listRuns({ projectId }), {
 				now: now(),
 				timeZone: "UTC",
+				days: keptDayStarts(),
 			});
 			const range = spend.ranges.find((each) => each.range === days);
 			if (!range) return { days, runs: 0 };

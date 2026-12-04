@@ -3,6 +3,7 @@ import { parseInstant } from "@nightshift/time";
 import type { AnswerCost } from "../../assistant";
 import type { RunSummary } from "../../read";
 import { NO_METRICS } from "../adapters/out/in-memory-neighbours";
+import { dayStartsIn as dayStarts } from "./domain/clock";
 import type { RunRung } from "./domain/runs";
 import { steadinessOf, summarizeSpend } from "./domain/spend";
 import { spreadOf } from "./domain/stats";
@@ -92,9 +93,11 @@ type RunWithEnergy = RunSummary & {
 };
 
 function spend(runs: RunWithEnergy[], days: 7 | 30 | 90 = 7) {
-	const range = summarizeSpend(runs, { now: NOW, timeZone: "UTC" }).ranges.find(
-		(r) => r.range === days,
-	);
+	const range = summarizeSpend(runs, {
+		now: NOW,
+		timeZone: "UTC",
+		days: dayStarts,
+	}).ranges.find((r) => r.range === days);
 	if (!range) throw new Error(`no range of ${days} days`);
 	return range;
 }
@@ -271,12 +274,16 @@ const answer = (
 
 describe("what help cost", () => {
 	const summarize = (help: AnswerCost[], runs: RunSummary[] = []) =>
-		summarizeSpend(runs, { now: NOW, timeZone: "UTC", help });
+		summarizeSpend(runs, { now: NOW, timeZone: "UTC", days: dayStarts, help });
 	const days = (spend: ReturnType<typeof summarize>, days: number) =>
 		spend.ranges.find((range) => range.range === days)?.help;
 
 	test("without answers, help cost nothing", () => {
-		const spend = summarizeSpend([cost(1)], { now: NOW, timeZone: "UTC" });
+		const spend = summarizeSpend([cost(1)], {
+			now: NOW,
+			timeZone: "UTC",
+			days: dayStarts,
+		});
 		expect(days(spend, 7)).toEqual({
 			total: 0,
 			answers: 0,
@@ -345,7 +352,8 @@ describe("what help cost", () => {
 		const now = parseInstant("2026-10-31T23:30:00Z");
 		const help = [{ ...answer("builder", 2), at: now - HOUR }];
 		const read = (timeZone: string) =>
-			summarizeSpend([], { now, timeZone, help }).helpThisMonth;
+			summarizeSpend([], { now, timeZone, days: dayStarts, help })
+				.helpThisMonth;
 		expect(read("UTC")).toBe(2);
 		expect(read("Europe/Amsterdam")).toBe(0);
 	});

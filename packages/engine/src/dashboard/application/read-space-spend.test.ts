@@ -6,6 +6,7 @@ import {
 	inMemoryDashboardPorts,
 	runSummaryOf,
 } from "../adapters/out/in-memory-neighbours";
+import { keptDayStarts } from "../measures";
 import { readSpaceSpend } from "./read-space-spend";
 
 const HOUR = 60 * 60 * 1000;
@@ -37,7 +38,7 @@ function spaceWithSpend() {
 describe("the spend of a Space", () => {
 	test("adds what Night Shift's own agents cost, from the start of the longest range", async () => {
 		const ports = spaceWithSpend();
-		const spend = await readSpaceSpend(ports)(NIGHT_SHIFT, {
+		const spend = await readSpaceSpend(ports, keptDayStarts())(NIGHT_SHIFT, {
 			spaceId: "s1",
 			...read,
 		});

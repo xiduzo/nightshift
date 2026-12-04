@@ -6,6 +6,7 @@ import {
 	inMemoryDashboardPorts,
 	runSummaryOf,
 } from "../adapters/out/in-memory-neighbours";
+import { keptDayStarts } from "../measures";
 import { readProjectDashboard } from "./read-project-dashboard";
 
 const HOUR = 60 * 60 * 1000;
@@ -44,11 +45,14 @@ describe("the dashboard of one project", () => {
 				p2: "shop",
 			},
 		);
-		const summary = await readProjectDashboard(ports)(NIGHT_SHIFT, {
-			spaceId: "s1",
-			projectId: "p1",
-			...read,
-		});
+		const summary = await readProjectDashboard(ports, keptDayStarts())(
+			NIGHT_SHIFT,
+			{
+				spaceId: "s1",
+				projectId: "p1",
+				...read,
+			},
+		);
 		expect(summary.lastNight?.latest.map((run) => run.id)).toEqual(["mine"]);
 		expect(summary.flowHealth?.rows.map((row) => [row.name, row.runs])).toEqual(
 			[
@@ -65,7 +69,7 @@ describe("the dashboard of one project", () => {
 	test("asks the project's runs and flows for the actor, and stops on a refusal", async () => {
 		const ports = inMemoryDashboardPorts();
 		aSpace(ports, "s1", [], { p1: "website" });
-		await readProjectDashboard(ports)(NIGHT_SHIFT, {
+		await readProjectDashboard(ports, keptDayStarts())(NIGHT_SHIFT, {
 			spaceId: "s1",
 			projectId: "p1",
 			...read,
@@ -76,7 +80,7 @@ describe("the dashboard of one project", () => {
 		]);
 		ports.refuse("runs.list", new Error("You are not a Member of this Space."));
 		await expect(
-			readProjectDashboard(ports)(NIGHT_SHIFT, {
+			readProjectDashboard(ports, keptDayStarts())(NIGHT_SHIFT, {
 				spaceId: "s1",
 				projectId: "p1",
 				...read,

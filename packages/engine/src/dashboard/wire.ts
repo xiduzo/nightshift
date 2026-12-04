@@ -14,6 +14,7 @@ import { readRunForecast } from "./application/read-run-forecast";
 import { readSevereTurn } from "./application/read-severe-turn";
 import { readSpaceSpend } from "./application/read-space-spend";
 import { readSpacesDashboard } from "./application/read-spaces-dashboard";
+import { keptDayStarts } from "./measures";
 
 export type DashboardDeps = {
 	runs: DashboardRuns;
@@ -24,10 +25,11 @@ export type DashboardDeps = {
 };
 
 export function wireDashboard(deps: DashboardDeps) {
+	const days = keptDayStarts();
 	return {
-		readProjectDashboard: readProjectDashboard(deps),
-		readSpacesDashboard: readSpacesDashboard(deps),
-		readSpaceSpend: readSpaceSpend(deps),
+		readProjectDashboard: readProjectDashboard(deps, days),
+		readSpacesDashboard: readSpacesDashboard(deps, days),
+		readSpaceSpend: readSpaceSpend(deps, days),
 		readFlowChanges: readFlowChanges(deps),
 		readNoteEffects: readNoteEffects(deps),
 		readSevereTurn: readSevereTurn(deps),

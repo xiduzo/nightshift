@@ -8,7 +8,7 @@ export {
 	CHANGE_VERDICTS,
 	COST_STEADINESS,
 	type FlowChanges,
-	isTimeZone,
+	keptDayStarts,
 	MOVE_GUARDS,
 	MOVE_SETUP_CAUSES,
 	type NoteEffect,

@@ -1,8 +1,8 @@
+import { lastDays } from "@nightshift/time";
 import type { Actor } from "../../contract";
 import {
 	type DayRange,
 	type FlowChanges,
-	lastDays,
 	MOVE_RUNS,
 	type NoteMoment,
 	nextMoves,
