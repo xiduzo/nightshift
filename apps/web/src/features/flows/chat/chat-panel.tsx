@@ -52,7 +52,7 @@ import {
 	SquarePenIcon,
 	XIcon,
 } from "lucide-react";
-import { type ReactNode, useCallback, useMemo, useState } from "react";
+import { memo, type ReactNode, useCallback, useMemo, useState } from "react";
 import { useBuiltinAgent } from "@/shared/agent-button";
 import type { RunStatus, StepSummary } from "@/shared/api";
 import { formatCost } from "@/shared/format";
@@ -426,7 +426,13 @@ function AgentAnswer({
 	);
 }
 
-function AnswerText({ text, run }: { text: string; run: Props["run"] }) {
+const AnswerText = memo(function AnswerText({
+	text,
+	run,
+}: {
+	text: string;
+	run: Props["run"];
+}) {
 	const link = useCallback<LinkView>(
 		({ href, children }) => {
 			const stepId = citedStepId(href);
@@ -445,7 +451,7 @@ function AnswerText({ text, run }: { text: string; run: Props["run"] }) {
 		[run],
 	);
 	return <Markdown text={text} link={link} />;
-}
+});
 
 function AnswerUsage({ usage }: { usage: NonNullable<AgentMessage["usage"]> }) {
 	const cost =
