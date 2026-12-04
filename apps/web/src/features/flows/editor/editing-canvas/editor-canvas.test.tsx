@@ -95,6 +95,7 @@ const check: FlowCheck = {
 		{ severity: "warning", message: "Section issue", sectionId: "s1" },
 	],
 	validatorError: null,
+	savable: true,
 };
 
 const named = new Map<object, string>([

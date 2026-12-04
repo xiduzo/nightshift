@@ -4,7 +4,6 @@ export {
 	type DraftSchemaIssue,
 	type FlowCheck,
 	type FlowPlace,
-	isSavable,
 	type PlaceDevice,
 } from "./check";
 export { type CliToolRef, programsWithoutLogin } from "./cli-programs";

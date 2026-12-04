@@ -14,6 +14,7 @@ import { type FolderNeed, folderNeeds } from "./folder";
 export type FlowCheck = {
 	issues: FlowIssue[];
 	validatorError: string | null;
+	savable: boolean;
 };
 
 export type DraftSchemaIssue = {
@@ -157,7 +158,7 @@ export function checkDraft(
 	} catch (error) {
 		validatorError = messageOf(error);
 	}
-	return { issues, validatorError };
+	return { issues, validatorError, savable: parsed.success };
 }
 
 function profileIn(
@@ -208,8 +209,4 @@ function commandlessMode(
 		if (mode === "acceptEdits" || mode === "default") return mode;
 	}
 	return null;
-}
-
-export function isSavable(flow: Flow): boolean {
-	return flowSchema.safeParse(flow).success;
 }

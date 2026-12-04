@@ -1,5 +1,5 @@
 import type { Flow, FlowIssue } from "@nightshift/flows";
-import { callersOf, isSavable } from "@nightshift/flows";
+import { callersOf } from "@nightshift/flows";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useNavigate } from "@tanstack/react-router";
 import { ReactFlowProvider, useReactFlow } from "@xyflow/react";
@@ -117,7 +117,7 @@ function Editor({
 	});
 	const check = useMemo(() => checkFlow(draft, place), [draft, place]);
 	const [starting, setStarting] = useState(false);
-	const savable = useMemo(() => isSavable(draft), [draft]);
+	const { savable } = check;
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [dragging, setDragging] = useState<CatalogEntry | null>(null);
 	const errorCount = check.issues.filter(
@@ -139,6 +139,7 @@ function Editor({
 		projectId,
 		name,
 		draft,
+		place,
 		nodeDefaults,
 		session,
 		saveFlow,
@@ -232,6 +233,7 @@ function Editor({
 		(p) => p.id === projectId,
 	);
 	const chat = useChatPanel(assistant, {
+		savable,
 		openAtStart: !initiallySaved,
 		link: chatLink,
 		onLinkUsed: onChatLinkUsed,

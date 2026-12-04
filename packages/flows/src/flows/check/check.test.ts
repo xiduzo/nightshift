@@ -3,12 +3,7 @@ import { FLOW_VERSION, type Flow } from "../../flow";
 import type { AgentNode } from "../../nodes";
 import { agentNode } from "../../nodes/do/agent";
 import { commandNode } from "../../nodes/do/command";
-import {
-	checkDraft,
-	type DraftMessages,
-	isSavable,
-	type PlaceDevice,
-} from "./check";
+import { checkDraft, type DraftMessages, type PlaceDevice } from "./check";
 
 const messages: DraftMessages = {
 	schemaIssue: (_flow, issue) => `schema ${issue.path.map(String).join(".")}`,
@@ -41,13 +36,24 @@ const flow: Flow = {
 
 describe("checkDraft", () => {
 	test("a schema issue points at its node, in the app's words", () => {
-		const { issues } = checkDraft(flow, messages);
+		const { issues, savable } = checkDraft(flow, messages);
 		expect(issues).toContainEqual({
 			severity: "error",
 			message: "schema nodes.1.command",
 			nodeId: "check",
 		});
-		expect(isSavable(flow)).toBe(false);
+		expect(savable).toBe(false);
+	});
+
+	test("a flow with errors that matches the schema can be saved", () => {
+		const fixed = {
+			...flow,
+			nodes: [flow.nodes[0], { ...flow.nodes[1], command: "true" }],
+			start: "gone",
+		} as Flow;
+		const { issues, savable } = checkDraft(fixed, messages);
+		expect(issues.some((issue) => issue.severity === "error")).toBe(true);
+		expect(savable).toBe(true);
 	});
 
 	test("a backup its Device no longer has is marked on its node", () => {

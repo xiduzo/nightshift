@@ -1,4 +1,4 @@
-import { type Flow, isSavable } from "@nightshift/flows";
+import type { Flow } from "@nightshift/flows";
 import { useQuery } from "@tanstack/react-query";
 import {
 	type ComponentProps,
@@ -27,10 +27,12 @@ const SEND_BLOCKED = "Fix the fields marked in the issues first.";
 export function useChatPanel(
 	assistant: FlowAssistant,
 	{
+		savable,
 		openAtStart,
 		link,
 		onLinkUsed,
 	}: {
+		savable: boolean;
 		openAtStart: boolean;
 		link?: ChatLink;
 		onLinkUsed?: () => void;
@@ -43,11 +45,11 @@ export function useChatPanel(
 	);
 	const [shownId, setShownId] = useState<string | null>(null);
 
-	const start = useRef({ link, onLinkUsed, chat, assistant });
-	start.current = { link, onLinkUsed, chat, assistant };
+	const start = useRef({ link, onLinkUsed, chat, assistant, savable });
+	start.current = { link, onLinkUsed, chat, assistant, savable };
 	useEffect(() => {
 		const timer = setTimeout(() => {
-			const { link, onLinkUsed, chat, assistant } = start.current;
+			const { link, onLinkUsed, chat, assistant, savable } = start.current;
 			if (!link) return;
 			const entry = linkEntry(link);
 			const runId = link.kind === "run" ? link.runId : undefined;
@@ -64,7 +66,7 @@ export function useChatPanel(
 							: {}),
 						...(link.kind === "run" && link.move ? { move: link.move } : {}),
 					}),
-					isSavable(assistant.flow) ? assistant.flow : undefined,
+					savable ? assistant.flow : undefined,
 				);
 			}
 			onLinkUsed?.();
@@ -120,7 +122,7 @@ export function useChatPanel(
 					steps: run.data?.steps,
 				}
 			: null,
-		sendBlockedBy: isSavable(draft) ? null : SEND_BLOCKED,
+		sendBlockedBy: savable ? null : SEND_BLOCKED,
 		shownId: shown ? shownId : null,
 		onSend: send,
 		onOpen: () => {
