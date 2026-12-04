@@ -8,11 +8,7 @@ import {
 	latestReportSchema,
 	spaceWatchSchema,
 } from "./flow-health-schemas";
-import { dayRangeSchema, topRows } from "./measure-schemas";
-
-const cleanerCountSchema = z
-	.object({ in: z.number(), of: z.number() })
-	.nullable();
+import { cleanerCountSchema, dayRangeSchema, topRows } from "./measure-schemas";
 
 const dayRangeSummarySchema = z.object({
 	range: dayRangeSchema,
@@ -25,8 +21,8 @@ const dayRangeSummarySchema = z.object({
 	),
 	flows: topRows(flowHealthRowSchema).nullable(),
 	cleaner: z.object({
-		now: cleanerCountSchema,
-		before: cleanerCountSchema,
+		now: cleanerCountSchema.nullable(),
+		before: cleanerCountSchema.nullable(),
 	}),
 });
 

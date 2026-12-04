@@ -4,6 +4,7 @@ import {
 	cleanerCount,
 	costlyLimit,
 	shareOf,
+	USUAL_MIN_PERIODS,
 	usualEnergy,
 	usualPlace,
 } from "./energy-compare";
@@ -105,6 +106,7 @@ export function spendEnergy(
 		known: runs.filter((run) => run.energy != null).length,
 		cleaner: cleanerOf(runs),
 		usual: wh === null ? null : usualPlace(wh, earlier),
+		usualNeeds: USUAL_MIN_PERIODS,
 		waits: waitsToTry(inRange, wh),
 	};
 }

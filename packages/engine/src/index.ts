@@ -232,6 +232,7 @@ export {
 export { createRunFolders, noRunFolders } from "./run-folders";
 export type { RunFiles } from "./runs";
 export {
+	type HeldStartPreview,
 	type OfferedPlacement,
 	PinNotHereError,
 	type PlacedDevice,

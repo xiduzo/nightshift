@@ -8,9 +8,11 @@ import {
 import { z } from "zod";
 
 import { exact } from "../output";
-import { dayRangeSchema, spreadSchema } from "./measure-schemas";
-
-const cleanerSchema = z.object({ in: z.number(), of: z.number() }).nullable();
+import {
+	cleanerCountSchema,
+	dayRangeSchema,
+	spreadSchema,
+} from "./measure-schemas";
 
 const spendStepRefSchema = z.object({
 	nodeId: z.string(),
@@ -46,7 +48,7 @@ export const spaceSpendSchema = exact<SpaceSpend>()(
 						saves: z.number(),
 						energyWh: z.number().nullable(),
 						energyShare: z.number().nullable(),
-						cleaner: cleanerSchema,
+						cleaner: cleanerCountSchema.nullable(),
 						steps: z.array(
 							spendStepRefSchema.extend({
 								key: z.string(),
@@ -78,7 +80,7 @@ export const spaceSpendSchema = exact<SpaceSpend>()(
 					wh: z.number().nullable(),
 					measuredWh: z.number(),
 					known: z.number(),
-					cleaner: cleanerSchema,
+					cleaner: cleanerCountSchema.nullable(),
 					usual: z
 						.object({
 							low: z.number(),
@@ -87,6 +89,7 @@ export const spaceSpendSchema = exact<SpaceSpend>()(
 							place: z.enum(USUAL_PLACES),
 						})
 						.nullable(),
+					usualNeeds: z.number(),
 					waits: z.array(
 						z.object({
 							key: z.string(),

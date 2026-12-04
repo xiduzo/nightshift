@@ -7,7 +7,7 @@ import {
 	runResultSchema,
 	runStatusSchema,
 } from "../runs";
-import { spreadSchema } from "./measure-schemas";
+import { cleanerCountSchema, spreadSchema } from "./measure-schemas";
 
 export const energyPositionSchema = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("typical") }),
@@ -105,7 +105,7 @@ export const flowHealthRowSchema = z.object({
 			position: energyPositionSchema.nullable(),
 		})
 		.nullable(),
-	cleaner: z.object({ in: z.number(), of: z.number() }).nullable(),
+	cleaner: cleanerCountSchema.nullable(),
 	unfinished: z.object({
 		count: z.number(),
 		costUsd: z.number(),
