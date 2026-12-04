@@ -70,9 +70,11 @@ export function diffFlows(before: Flow, after: Flow): FlowDiff {
 			after.sections ?? [],
 			(s) => s.id,
 		),
-		flow: changedFields(before, after).filter((key) => !listFields.has(key)),
+		flow: changedFields(before, after, listFields),
 	};
 }
+
+export const FLOW_DIFF_VERSION = 1;
 
 export type FlowDiffSummary = {
 	added: number;
@@ -183,11 +185,18 @@ function match<T>(
 	return { added, removed, pairs };
 }
 
-function changedFields(before: object, after: object): string[] {
+function changedFields(
+	before: object,
+	after: object,
+	skipped?: ReadonlySet<string>,
+): string[] {
+	if (!skipped && same(before, after)) return [];
 	const a = before as Record<string, unknown>;
 	const b = after as Record<string, unknown>;
 	const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
-	return [...keys].filter((key) => !same(a[key], b[key])).sort();
+	return [...keys]
+		.filter((key) => !skipped?.has(key) && !same(a[key], b[key]))
+		.sort();
 }
 
 function same(a: unknown, b: unknown): boolean {
@@ -196,7 +205,18 @@ function same(a: unknown, b: unknown): boolean {
 	if (Array.isArray(a) || Array.isArray(b)) {
 		if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length)
 			return false;
-		return a.every((item, i) => same(item, b[i]));
+		for (let index = 0; index < a.length; index++) {
+			if (!same(a[index], b[index])) return false;
+		}
+		return true;
 	}
-	return changedFields(a, b).length === 0;
+	const x = a as Record<string, unknown>;
+	const y = b as Record<string, unknown>;
+	for (const key of Object.keys(x)) {
+		if (!same(x[key], y[key])) return false;
+	}
+	for (const key of Object.keys(y)) {
+		if (!Object.hasOwn(x, key) && y[key] !== undefined) return false;
+	}
+	return true;
 }

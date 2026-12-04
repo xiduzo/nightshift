@@ -1,5 +1,6 @@
 import {
 	diffFlows,
+	FLOW_DIFF_VERSION,
 	type Flow,
 	type FlowDiff,
 	type FlowDiffSummary,
@@ -18,6 +19,11 @@ export type StoredRevision = {
 	personId: string | null;
 	deviceId: string;
 	flow: unknown;
+	changes?: {
+		version: number;
+		before: string;
+		summary: FlowDiffSummary | null;
+	};
 };
 
 export type RevisionName = { id: string; name: string | null };
@@ -83,6 +89,13 @@ export function revisionChanges(kept = CHANGES_KEPT): RevisionChanges {
 	return {
 		between(before, after) {
 			if (before === undefined) return null;
+			const stored = after.changes;
+			if (
+				stored?.version === FLOW_DIFF_VERSION &&
+				stored.before === before.id
+			) {
+				return stored.summary;
+			}
 			const key = `${before.id}>${after.id}`;
 			const found = known.get(key);
 			if (found !== undefined) {

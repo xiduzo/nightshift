@@ -5,7 +5,12 @@ import {
 	suffixedName,
 } from "@nightshift/flows";
 import type { FlowStore } from "../../application/ports";
-import { type FlowRevision, formatOf, same } from "../../domain/flow-json";
+import {
+	changesSince,
+	type FlowRevision,
+	formatOf,
+	same,
+} from "../../domain/flow-json";
 import {
 	apartNames,
 	mergedSchedule,
@@ -78,10 +83,15 @@ export function inMemoryFlowStore(): InMemoryFlowStore {
 	function addRevision(
 		document: StoredDocument,
 		flowId: string,
-		revision: Omit<FlowRevision, "id">,
+		revision: Omit<FlowRevision, "id" | "changes">,
 	): void {
 		const list = document.revisions.get(flowId) ?? [];
-		list.push({ id: next("revision"), ...plain(revision) });
+		const stored = plain(revision);
+		list.push({
+			id: next("revision"),
+			...stored,
+			...changesSince(list.at(-1), stored.flow),
+		});
 		document.revisions.set(flowId, list);
 	}
 

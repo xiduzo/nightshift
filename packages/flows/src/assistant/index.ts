@@ -26,6 +26,7 @@ export {
 	argumentChanges,
 	type Change,
 	diffFlows,
+	FLOW_DIFF_VERSION,
 	type FlowDiff,
 	type FlowDiffSummary,
 	flowDiffSummary,

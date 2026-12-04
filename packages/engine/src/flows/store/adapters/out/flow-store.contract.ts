@@ -1,8 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import {
+	diffFlows,
+	FLOW_DIFF_VERSION,
 	FLOW_VERSION,
 	type Flow,
+	flowDiffSummary,
 	flowSchema,
+	readFlow,
 	type Schedule,
 	scheduleSchema,
 	singleAgentFlow,
@@ -113,6 +117,58 @@ export function flowStoreContract(
 				expect(revisions.map((r) => [r.kind, r.personId, r.deviceId])).toEqual([
 					["save", "ada", "laptop"],
 					["infer", null, "desktop"],
+				]);
+			}));
+
+		test("each revision keeps its changes since the revision before it, as a fresh diff gives them", () =>
+			withStore(async ({ store, projects: [project] }) => {
+				const one = quick("Write");
+				const [first] = one.nodes;
+				if (!first) throw new Error("no node");
+				const moved = {
+					...one,
+					nodes: [{ ...first, position: { x: 40, y: 80 } }],
+				};
+				const two = quick("Write twice");
+				const three = {
+					...two,
+					nodes: [...two.nodes, { ...first, id: "again" }],
+				};
+				let at = 0;
+				for (const flow of [one, moved, two, three, one]) {
+					at += 1;
+					await store.save(project, saving("build", flow, at));
+				}
+				const [node] = three.nodes;
+				if (!node) throw new Error("no node");
+				await store.keepShapes(project, {
+					name: "build",
+					node: { id: node.id, type: node.type },
+					shapes: { data: { type: "object", properties: {} } },
+					deviceId: "desktop",
+					at: at + 1,
+				});
+				const revisions = await store.revisions(project, "build");
+				expect(revisions).toHaveLength(6);
+				expect(revisions[0]?.changes).toBeUndefined();
+				revisions.slice(1).forEach((revision, index) => {
+					const before = revisions[index];
+					const older = readFlow(before?.flow).flow;
+					const newer = readFlow(revision.flow).flow;
+					expect(revision.changes).toEqual({
+						version: FLOW_DIFF_VERSION,
+						before: before?.id ?? "",
+						summary:
+							older && newer ? flowDiffSummary(diffFlows(older, newer)) : null,
+					});
+				});
+				expect(revisions.map((r) => r.changes?.summary?.empty)).toEqual([
+					undefined,
+					true,
+					false,
+					false,
+					false,
+					false,
 				]);
 			}));
 
