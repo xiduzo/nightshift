@@ -363,7 +363,10 @@ describe("the engine writes the document", () => {
 		expect(await mine.listProjects()).toEqual([]);
 
 		const types = (
-			await sandbox.db.select({ type: event.type }).from(event)
+			await sandbox.db
+				.select({ type: event.type })
+				.from(event)
+				.orderBy(asc(event.seq))
 		).map((e) => e.type);
 		expect(types).toEqual(["ProjectAdded", "ProjectRenamed", "ProjectRemoved"]);
 	});
