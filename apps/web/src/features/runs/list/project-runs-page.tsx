@@ -4,8 +4,8 @@ import { ZapIcon } from "lucide-react";
 import { useState } from "react";
 import { ProjectPage } from "@/features/projects";
 import { PageHeading } from "@/shared/page";
+import { HeldStarts } from "../held";
 import { QuickRunDialog } from "../quick-run";
-import { HeldStarts } from "./held-starts";
 import { RunList } from "./run-list";
 import { useProjectRuns } from "./use-project-runs";
 
