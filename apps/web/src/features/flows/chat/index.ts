@@ -6,7 +6,7 @@ export {
 	chatSearch,
 	parseChatLink,
 } from "./chat-link";
-export { FlowChatPanel } from "./chat-panel";
+export { FlowChat } from "./flow-chat";
 export { ProposalBar } from "./proposal-bar";
 export { proposalCanvas, summaryLabels } from "./proposal-canvas";
 export { useChatPanel } from "./use-chat-panel";
