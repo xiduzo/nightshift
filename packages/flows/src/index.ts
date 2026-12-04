@@ -188,7 +188,6 @@ export {
 	flowReads,
 	folderNeeds,
 	isOptionNode,
-	isSavable,
 	moveNodes,
 	type NameClash,
 	type NameOwner,

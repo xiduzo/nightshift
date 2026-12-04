@@ -1,7 +1,6 @@
 import { messageOf } from "@nightshift/client";
 import type { Flow } from "@nightshift/flows";
 import {
-	isSavable,
 	kitFlow,
 	newElementFlow,
 	newFlow,
@@ -12,6 +11,7 @@ import type { useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { toast } from "sonner";
 import { flowMutations } from "../queries";
+import { checkFlow } from "./draft";
 import type { useFlowSave } from "./saving";
 import type { EditingSession } from "./session";
 import type { useEditorData } from "./use-editor-data";
@@ -21,6 +21,7 @@ export function useCalledFlows({
 	projectId,
 	name,
 	draft,
+	place,
 	nodeDefaults,
 	session,
 	saveFlow,
@@ -31,6 +32,7 @@ export function useCalledFlows({
 	projectId: string;
 	name: string;
 	draft: Flow;
+	place: ReturnType<typeof useEditorData>["place"];
 	nodeDefaults: ReturnType<typeof useEditorData>["nodeDefaults"];
 	session: EditingSession;
 	saveFlow: ReturnType<typeof useFlowSave>["saveFlow"];
@@ -74,7 +76,7 @@ export function useCalledFlows({
 			current.type === "call" ? { ...current, flow: calledName } : current,
 		);
 		session.edit(next);
-		if (!isSavable(next)) {
+		if (!checkFlow(next, place).savable) {
 			toast.info(
 				`Created ${calledName}. Fix and save this flow, then open ${calledName} from the node.`,
 			);

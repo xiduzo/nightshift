@@ -8,7 +8,6 @@ export {
 	type FlowPlace,
 	type FolderNeed,
 	folderNeeds,
-	isSavable,
 	type PlaceDevice,
 	programsWithoutLogin,
 } from "./check";

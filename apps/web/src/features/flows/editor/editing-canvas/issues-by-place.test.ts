@@ -16,6 +16,7 @@ describe("the issues of a check by place", () => {
 		const { byNode, bySection } = issuesByPlace({
 			issues: [first, other, second, framed],
 			validatorError: null,
+			savable: true,
 		});
 		expect([...byNode]).toEqual([
 			["a", [first, second]],
@@ -29,6 +30,7 @@ describe("the issues of a check by place", () => {
 		const { byNode, bySection } = issuesByPlace({
 			issues: [both],
 			validatorError: null,
+			savable: true,
 		});
 		expect(byNode.get("a")).toEqual([both]);
 		expect(bySection.get("s1")).toEqual([both]);
@@ -42,12 +44,17 @@ describe("the issues of a check by place", () => {
 				issue({ severity: "error", edgeId: "a-b" }),
 			],
 			validatorError: null,
+			savable: true,
 		});
 		expect([...edgeErrors]).toEqual(["a-b"]);
 	});
 
 	test("a check without issues has empty places", () => {
-		const places = issuesByPlace({ issues: [], validatorError: null });
+		const places = issuesByPlace({
+			issues: [],
+			validatorError: null,
+			savable: true,
+		});
 		expect(places.byNode.size).toBe(0);
 		expect(places.bySection.size).toBe(0);
 		expect(places.edgeErrors.size).toBe(0);
