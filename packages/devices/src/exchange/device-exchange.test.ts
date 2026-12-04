@@ -32,8 +32,13 @@ import {
 } from "../contract/procedure/described";
 import type { Link } from "../links";
 import { httpsLink } from "../links/link";
-import { type PairedReplicas, pairedReplicas, withPeers } from "../testing";
-import { createPeerEngine, type PeerEngine } from "../wire-peers-engine";
+import {
+	createTestPeerEngine,
+	type PairedReplicas,
+	pairedReplicas,
+	withPeers,
+} from "../testing";
+import type { PeerEngine } from "../wire-peers-engine";
 import type { CommandsChange } from "./commands";
 import {
 	type AppliedCommands,
@@ -965,7 +970,7 @@ describe("the Device's exchange with its Host", () => {
 		]);
 
 		let applies = 0;
-		const fresh = createPeerEngine(
+		const fresh = createTestPeerEngine(
 			withPeers({
 				db: b.db,
 				harnesses: { "claude-code": agent },

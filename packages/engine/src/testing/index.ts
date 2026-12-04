@@ -30,6 +30,7 @@ export {
 	createSandbox,
 	expectRunLogsInSync,
 	harnessesOf,
+	lifetimeOf,
 	mustGit,
 	type Sandbox,
 	sleepClock,

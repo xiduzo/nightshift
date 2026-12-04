@@ -16,9 +16,9 @@ import type { DeviceOffer } from "../devices/offers";
 import { wireOffers } from "../devices/offers";
 import { wireRegistry } from "../devices/registry";
 import { httpsLink } from "../links/link";
-import { partialHostClient, withPeers } from "../testing";
+import { createTestPeerEngine, partialHostClient, withPeers } from "../testing";
 import { deviceDirectory } from "../wire-peers-directory";
-import { createPeerEngine, type PeerEngine } from "../wire-peers-engine";
+import type { PeerEngine } from "../wire-peers-engine";
 import { createWorkServer } from "./work";
 import { createWorkHub } from "./work-hub";
 
@@ -39,7 +39,7 @@ beforeEach(async () => {
 		db: sandbox.db,
 		directory: deviceDirectory(sandbox.db),
 	});
-	engine = createPeerEngine(
+	engine = createTestPeerEngine(
 		withPeers({
 			db: sandbox.db,
 			harnesses: {},

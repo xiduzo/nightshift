@@ -11,3 +11,4 @@ export {
 	partialHostClient,
 } from "./partial-host-client";
 export { withPeers } from "./peers";
+export { createTestPeerEngine } from "./test-peer-engine";

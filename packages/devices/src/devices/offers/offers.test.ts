@@ -20,9 +20,9 @@ import { atLocal } from "@nightshift/time/testing";
 import { eq } from "drizzle-orm";
 import type { WorkReply } from "../../contract";
 import { createHostExchange } from "../../exchange";
-import { callerOf, withPeers } from "../../testing";
+import { callerOf, createTestPeerEngine, withPeers } from "../../testing";
 import { deviceDirectory } from "../../wire-peers-directory";
-import { createPeerEngine, type PeerEngine } from "../../wire-peers-engine";
+import type { PeerEngine } from "../../wire-peers-engine";
 import { createWorkHub } from "../../work";
 import { wireRegistry } from "../registry";
 import { type DeviceOffer, offerRefusal, spaceOffers } from "./domain/offers";
@@ -178,7 +178,7 @@ describe("another Person's run on the computer that walks it", () => {
 			role: "member",
 			createdAt: asDate(),
 		});
-		engine = createPeerEngine(
+		engine = createTestPeerEngine(
 			withPeers({
 				db: sandbox.db,
 				harnesses: { "claude-code": harness },
@@ -447,7 +447,7 @@ describe("a schedule that runs on another Person's computer", () => {
 			role: "member",
 			createdAt: asDate(),
 		});
-		engine = createPeerEngine(
+		engine = createTestPeerEngine(
 			withPeers({
 				db: sandbox.db,
 				harnesses: { "claude-code": fakeHarness() },

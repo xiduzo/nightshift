@@ -28,9 +28,9 @@ import { asDate, now as timeNow } from "@nightshift/time";
 import { ORPCError } from "@orpc/server";
 import type { Caller, SyncBatch } from "../contract";
 import type { DeviceRegistry, PairedDevice } from "../devices/registry";
-import { callerOf, withPeers } from "../testing";
+import { callerOf, createTestPeerEngine, withPeers } from "../testing";
 import { deviceDirectory } from "../wire-peers-directory";
-import { createPeerEngine, type PeerEngine } from "../wire-peers-engine";
+import type { PeerEngine } from "../wire-peers-engine";
 import { createWorkHub } from "../work";
 import { shareAnswerCosts } from "./answer-costs";
 import { createHostExchange } from "./host-exchange";
@@ -52,7 +52,7 @@ beforeEach(async () => {
 		db: sandbox.db,
 		directory: deviceDirectory(sandbox.db),
 	});
-	engine = createPeerEngine(
+	engine = createTestPeerEngine(
 		withPeers({
 			db: sandbox.db,
 			harnesses: {},
