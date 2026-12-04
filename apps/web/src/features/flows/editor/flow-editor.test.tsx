@@ -511,6 +511,23 @@ describe("the flow editor: keys", () => {
 		expect(at("a")).toEqual({ x: 0, y: 0 });
 	});
 
+	test("a double-click looks inside a Subflow node that got a new id", async () => {
+		mount();
+		select({ kind: "node", id: "e" });
+		const id = document.querySelector<HTMLInputElement>(
+			"input[aria-label='Id']",
+		);
+		if (!id) throw new Error("no id field");
+		act(() => {
+			fireEvent.change(id, { target: { value: "review" } });
+		});
+		act(() => {
+			fireEvent.blur(id);
+		});
+		fire("onNodeDoubleClick", {}, { id: "review" });
+		expect(insideSubflow()).toBe(true);
+	});
+
 	test("the Subflow stack hears Escape before the inspector does", async () => {
 		mount();
 		select({ kind: "node", id: "e" });
