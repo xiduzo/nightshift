@@ -7,6 +7,7 @@ import type {
 	ToolItem,
 	TranscriptItem,
 } from "./transcript-items";
+import { changedRows } from "./transcript-rows";
 import { emptyRunTranscript } from "./transcript-state";
 
 type StepEvent = TranscriptEntry["event"];
@@ -242,5 +243,83 @@ describe("a live batch", () => {
 		expect(after?.calls.calls).not.toBe(before?.calls.calls as never);
 		expect(after?.calls.edits).toBe(before?.calls.edits as never);
 		expect(after?.calls.edits.map((call) => call.toolCallId)).toEqual(["c3"]);
+	});
+
+	test("gives the same rows as a fold of the whole transcript", () => {
+		let seed = 7;
+		const next = (n: number) => {
+			seed = (seed * 1664525 + 1013904223) >>> 0;
+			return seed % n;
+		};
+		const events: StepEvent[] = [];
+		const open: string[] = [];
+		for (let at = 0; events.length < 1500; at++) {
+			const pick = next(10);
+			const call = `c${at}`;
+			if (pick < 3) {
+				events.push({
+					type: "thinking",
+					messageId: `t${Math.floor(at / 4)}`,
+					delta: "x",
+				});
+			} else if (pick < 4) {
+				events.push({
+					type: "text",
+					messageId: `m${Math.floor(at / 4)}`,
+					delta: "y",
+				});
+			} else if (pick < 6) {
+				const name = next(5) === 0 ? "Task" : "Bash";
+				events.push({ type: "tool-start", toolCallId: call, name });
+				if (next(2) === 0) {
+					events.push({
+						type: "tool-end",
+						toolCallId: call,
+						name,
+						input:
+							name === "Task"
+								? { prompt: "p", description: "d" }
+								: { command: "ls" },
+					});
+				}
+				open.push(call);
+			} else if (pick < 8 && open.length > 0) {
+				const done = open.splice(next(open.length), 1)[0] as string;
+				if (next(3) === 0) {
+					events.push({
+						type: "tool-start",
+						toolCallId: `${done}-in`,
+						name: "Read",
+						parentToolCallId: done,
+					} as StepEvent);
+				} else {
+					events.push({ type: "tool-result", toolCallId: done, content: "ok" });
+				}
+			} else if (pick < 9) {
+				events.push({ type: "command-start", command: "make" });
+				for (let line = next(3); line > 0; line--) {
+					events.push({
+						type: "command-output",
+						stream: "stdout",
+						text: "out\n",
+					});
+				}
+				if (next(2) === 0) events.push({ type: "command-exit", exitCode: 0 });
+			} else {
+				events.push({ type: "report", outcome: "pass", summary: "s" });
+			}
+		}
+		let state = emptyRunTranscript;
+		for (let start = 0; start < events.length; ) {
+			const size = 1 + next(4);
+			state = applyEntries(
+				state,
+				entriesOf(events.slice(start, start + size), start),
+			);
+			start += size;
+			const step = state.steps.get("step");
+			if (!step) continue;
+			expect(step.rows).toEqual(changedRows(step.items, step.index, [], 0));
+		}
 	});
 });

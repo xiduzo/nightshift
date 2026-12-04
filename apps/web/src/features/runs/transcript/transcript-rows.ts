@@ -40,21 +40,35 @@ function sameRow(kept: TranscriptRow, row: TranscriptRow): boolean {
 	return false;
 }
 
-export function transcriptRows(
+export function changedRows(
 	items: readonly TranscriptItem[],
-	kept: readonly TranscriptRow[] = [],
+	index: ReadonlyMap<string, number>,
+	kept: readonly TranscriptRow[],
+	from: number,
 ): readonly TranscriptRow[] {
-	const fresh = freshRows(items);
-	if (kept.length === 0) return fresh;
-	const byKey = new Map(kept.map((row) => [rowKey(row), row]));
-	let same = fresh.length === kept.length;
-	const rows = fresh.map((row, at) => {
-		const old = byKey.get(rowKey(row));
-		const next = old && sameRow(old, row) ? old : row;
-		if (next !== kept[at]) same = false;
+	if (from >= items.length) return kept;
+	const startOf = (row: TranscriptRow | undefined) =>
+		row ? (index.get(rowKey(row)) ?? 0) : 0;
+	let at = kept.length;
+	while (at > 0 && startOf(kept[at - 1]) >= from) at--;
+	at = Math.max(at - 1, 0);
+	while (at > 0 && joinsRun(kept[at - 1])) at--;
+	const old = kept.slice(at);
+	const byKey = new Map(old.map((row) => [rowKey(row), row]));
+	let same = true;
+	const tail = freshRows(items.slice(startOf(kept[at]))).map((row, place) => {
+		const was = byKey.get(rowKey(row));
+		const next = was && sameRow(was, row) ? was : row;
+		if (next !== old[place]) same = false;
 		return next;
 	});
-	return same ? kept : rows;
+	return same && tail.length === old.length
+		? kept
+		: [...kept.slice(0, at), ...tail];
+}
+
+function joinsRun(row: TranscriptRow | undefined): boolean {
+	return row !== undefined && joinsGroup(row);
 }
 
 function freshRows(items: readonly TranscriptItem[]): TranscriptRow[] {

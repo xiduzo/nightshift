@@ -1,7 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
 import type { TranscriptItem } from "./transcript-items";
-import { type TranscriptRow, transcriptRows } from "./transcript-rows";
+import { changedRows, type TranscriptRow } from "./transcript-rows";
+
+function transcriptRows(items: TranscriptItem[]) {
+	const index = new Map(items.map((item, at) => [item.key, at]));
+	return changedRows(items, index, [], 0);
+}
 
 const base = { sessionId: "s1", at: 0 };
 
