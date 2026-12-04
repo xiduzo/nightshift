@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { type Device, localDevice, NIGHT_SHIFT } from "@nightshift/engine";
+import {
+	createStepMarks,
+	type Device,
+	localDevice,
+	NIGHT_SHIFT,
+} from "@nightshift/engine";
 import type { RunStatus } from "@nightshift/engine/run-status";
 import {
 	createSandbox,
@@ -63,6 +68,7 @@ beforeEach(async () => {
 		id: b.deviceId,
 		name: "B",
 		harnesses: harnessesOf({}),
+		stepMarks: createStepMarks(),
 		knowledge,
 		clonePath: async (id) => (id === projectId ? b.repoPath : null),
 	});

@@ -87,6 +87,7 @@ export type {
 	Worktree,
 } from "./device";
 export {
+	createStepMarks,
 	createToolLaunchers,
 	type Harnesses,
 	localDevice,

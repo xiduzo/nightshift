@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { markedStep } from "../device";
+import type { StepMarks } from "../device";
 import { darwinProcessMeter } from "./adapters/out/darwin-process-meter";
 import {
 	energyChartsGridForecast,
@@ -21,12 +21,13 @@ export type EnergyDeps = {
 	get: HttpGet;
 	steps: OpenSteps;
 	measured: MeasuredSteps;
+	marks: Pick<StepMarks, "stepOf">;
 	now(): number;
 };
 
-function processMeter(): ProcessMeter | null {
-	if (process.platform === "darwin") return darwinProcessMeter(markedStep);
-	if (process.platform === "linux") return linuxProcessMeter(markedStep);
+function processMeter(marks: Pick<StepMarks, "stepOf">): ProcessMeter | null {
+	if (process.platform === "darwin") return darwinProcessMeter(marks);
+	if (process.platform === "linux") return linuxProcessMeter(marks);
 	return null;
 }
 
@@ -43,7 +44,7 @@ export function wireEnergy(deps: EnergyDeps): Energy {
 		cacheFile: join(deps.dataDir, "grid-forecast.json"),
 	});
 	const ports = { forecast };
-	const meter = processMeter();
+	const meter = processMeter(deps.marks);
 	return {
 		pickStartHour: pickStartHour(ports),
 		readHourFact: readHourFact(ports),

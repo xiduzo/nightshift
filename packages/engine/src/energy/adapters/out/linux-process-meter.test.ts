@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createStepMarks } from "../../../device";
 import { linuxProcessMeter } from "./linux-process-meter";
 
 let proc: string | null = null;
@@ -32,7 +33,7 @@ test("reads the tree under a root from /proc, a name with spaces and brackets to
 	await stat(101, "claude (agent) x", 100, 10, 0);
 	await stat(200, "other", 1, 999, 999);
 	await mkdir(join(proc, "self"));
-	const samples = await linuxProcessMeter(() => null, proc).read(100);
+	const samples = await linuxProcessMeter(createStepMarks(), proc).read(100);
 	expect(samples.sort((a, b) => a.pid - b.pid)).toEqual([
 		{
 			pid: 100,

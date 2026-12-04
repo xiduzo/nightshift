@@ -31,7 +31,7 @@ import {
 	type TestDeviceDeps,
 } from "../testing/test-support";
 import { localDevice } from "./local";
-import { markedStep } from "./step-mark";
+import { createStepMarks } from "./step-mark";
 import type { Device, ExecEvent, SessionEvent, SessionInput } from "./types";
 
 const ref = (name: string) => `\${${name}}`;
@@ -54,12 +54,14 @@ afterEach(async () => {
 
 function device({
 	harnesses = {},
+	stepMarks = createStepMarks(),
 	...deps
 }: Partial<TestDeviceDeps> = {}): Device {
 	return localDevice({
 		id: "d1",
 		name: "studio",
 		harnesses: harnessesOf(harnesses),
+		stepMarks,
 		...deps,
 	});
 }
@@ -262,6 +264,7 @@ describe("session", () => {
 		const d = localDevice({
 			id: "d1",
 			name: "studio",
+			stepMarks: createStepMarks(),
 			harnesses: {
 				get: (_name, use) => {
 					uses.push(["agent", use]);
@@ -879,7 +882,8 @@ describe("exec", () => {
 	});
 
 	test("the processes of a command carry the mark of its step, and its first process is known by the step while it runs", async () => {
-		const d = device({});
+		const marks = createStepMarks();
+		const d = device({ stepMarks: marks });
 		let seen: string | null = "not read";
 		const events: ExecEvent[] = [];
 		for await (const event of d.exec({
@@ -889,12 +893,12 @@ describe("exec", () => {
 			pid: true,
 			signal: new AbortController().signal,
 		})) {
-			if (event.type === "started") seen = markedStep(event.pid);
+			if (event.type === "started") seen = marks.stepOf(event.pid);
 			events.push(event);
 		}
 		const started = events.find((event) => event.type === "started");
 		expect(seen).toBe("s1");
-		expect(started && markedStep(started.pid)).toBeNull();
+		expect(started && marks.stepOf(started.pid)).toBeNull();
 		expect(
 			events.flatMap((e) => (e.type === "output" ? [e.text] : [])).join(""),
 		).toBe("s1");

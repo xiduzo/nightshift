@@ -1,6 +1,10 @@
 export { runCommand, tailOf } from "./command";
 export { type Harnesses, localDevice } from "./local";
-export { markedStep, STEP_MARK_ENV } from "./step-mark";
+export {
+	createStepMarks,
+	STEP_MARK_ENV,
+	type StepMarks,
+} from "./step-mark";
 export {
 	createToolLaunchers,
 	loginReferences,

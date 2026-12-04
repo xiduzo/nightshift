@@ -62,6 +62,7 @@ export type DevicesDeps = {
 	self: { id: string; name: string };
 	ownerId: string;
 	local: Device;
+	stepMarks: PeerEngineOptions["stepMarks"];
 	dataDir: string;
 	archive: SpaceArchive;
 	keyStore: { prefer?: KeyStoreKind };
