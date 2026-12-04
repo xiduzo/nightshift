@@ -629,6 +629,75 @@ describe("the Commands that wait for other Devices", () => {
 			stop.abort();
 		}
 	});
+
+	test("a change reaches only the Devices of its Space", async () => {
+		await sandbox.db.insert(organization).values({
+			id: "space-other",
+			name: "Other",
+			slug: "space-other",
+			createdAt: asDate(),
+		});
+		const asked = new Map<string, number>();
+		const counted = (caller: Caller): Caller => ({
+			...caller,
+			async spaces() {
+				asked.set(caller.deviceId, (asked.get(caller.deviceId) ?? 0) + 1);
+				return caller.spaces();
+			},
+		});
+		const elsewhere = callerOf(
+			{
+				keyId: "key-device-elsewhere",
+				deviceId: "device-elsewhere",
+				personId: "stranger",
+				permissions: { sync: ["pull", "push"], archive: ["put", "get"] },
+			},
+			{ roles: { "space-other": "member" } },
+		);
+		const stop = new AbortController();
+		try {
+			const same = host()
+				.pending(counted(keyOf("device-colleague", "colleague")), stop.signal)
+				[Symbol.asyncIterator]();
+			const other = host()
+				.pending(counted(elsewhere), stop.signal)
+				[Symbol.asyncIterator]();
+			expect((await same.next()).value).toEqual({ commands: [] });
+			expect((await other.next()).value).toEqual({ commands: [] });
+			const sameNext = same.next();
+			void other.next();
+			await waitFor(
+				() =>
+					asked.get("device-colleague") === 2 &&
+					asked.get("device-elsewhere") === 2,
+			);
+			await sandbox.db.select().from(user);
+			const kept = await engine.exchange.commands.enqueue({
+				kind: "gate.resolve",
+				payload: { stepId: "step-1", choice: "approve" },
+				spaceId: sandbox.spaceId,
+				runId: "run-of-device-mine",
+				walkerId: "device-mine",
+				personId: ownerId,
+			});
+			expect((await sameNext).value).toEqual({
+				commands: [
+					{
+						id: kept.id,
+						spaceId: sandbox.spaceId,
+						runId: kept.runId,
+						kind: "gate.resolve",
+						createdAt: kept.createdAt,
+					},
+				],
+			});
+			await sandbox.db.select().from(user);
+			expect(asked.get("device-colleague")).toBe(3);
+			expect(asked.get("device-elsewhere")).toBe(2);
+		} finally {
+			stop.abort();
+		}
+	});
 });
 
 describe("a push the Host refuses", () => {

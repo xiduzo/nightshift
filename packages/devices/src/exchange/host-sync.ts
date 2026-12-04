@@ -2,6 +2,7 @@ import { RUN_NOT_FOUND, withoutPrivatePaths } from "@nightshift/engine";
 import { Refusal } from "@nightshift/refusal";
 import { ORPCError } from "@orpc/server";
 import type { Caller, SyncBatch, SyncCursors } from "../contract";
+import type { KeptCommandChange } from "./commands";
 import { forbidden, type HostShared } from "./host-deps";
 import {
 	ForeignRowsError,
@@ -55,7 +56,9 @@ export function hostSync(
 	function change(
 		signal: AbortSignal,
 		deviceId: string,
-		on: { rows: readonly string[] } | "commands",
+		on:
+			| { rows: readonly string[] }
+			| { commands: (change: KeptCommandChange) => boolean },
 	): Promise<void> {
 		return new Promise((resolve) => {
 			const done = () => {
@@ -65,11 +68,13 @@ export function hostSync(
 				resolve();
 			};
 			const off =
-				on === "commands"
-					? exchange.commands.onChanged(done)
+				"commands" in on
+					? exchange.commands.onChanged((c) => {
+							if (on.commands(c)) done();
+						})
 					: exchange.feeds.onWanted(deviceId, done);
 			const timer = setTimeout(done, STREAM_IDLE_MS);
-			if (on !== "commands") {
+			if ("rows" in on) {
 				void exchange
 					.landed(signal, STREAM_IDLE_MS, {
 						spaces: on.rows,
@@ -120,11 +125,9 @@ export function hostSync(
 			while (!signal?.aborted) {
 				const cycle = new AbortController();
 				const signals = signal ? [signal, cycle.signal] : [cycle.signal];
-				const changed = change(
-					AbortSignal.any(signals),
-					caller.deviceId,
-					"commands",
-				);
+				const changed = change(AbortSignal.any(signals), caller.deviceId, {
+					commands: (c) => c.walkerId === caller.deviceId,
+				});
 				try {
 					const commands = await exchange.commands.pendingFor(caller.deviceId);
 					const ids = commands.map((c) => c.id).join();
@@ -145,14 +148,14 @@ export function hostSync(
 			while (!signal?.aborted) {
 				const cycle = new AbortController();
 				const signals = signal ? [signal, cycle.signal] : [cycle.signal];
-				const changed = change(
-					AbortSignal.any(signals),
-					caller.deviceId,
-					"commands",
-				);
+				const spaces = await caller.spaces();
+				const changed = change(AbortSignal.any(signals), caller.deviceId, {
+					commands: (c) =>
+						c.walkerId !== caller.deviceId && spaces.includes(c.spaceId),
+				});
 				try {
 					const kept = await exchange.commands.pendingIn(
-						await caller.spaces(),
+						spaces,
 						caller.deviceId,
 					);
 					const commands = kept.map(

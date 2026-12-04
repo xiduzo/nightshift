@@ -839,7 +839,7 @@ describe("a run walked elsewhere", () => {
 	test("the Host keeps a command until its Walker reports it done", async () => {
 		const engineA = engineOf(a);
 		const { commands } = engineA.exchange;
-		const changes: { spaceId: string; runId: string }[] = [];
+		const changes: { spaceId: string; runId: string; walkerId: string }[] = [];
 		const off = commands.onChanged((change) => changes.push(change));
 		const kept = await commands.enqueue({
 			kind: "signal.send",
@@ -858,7 +858,7 @@ describe("a run walked elsewhere", () => {
 		await commands.done(kept.id, "device-b", null);
 		expect(await commands.pendingFor("device-b")).toEqual([]);
 		off();
-		const run = { spaceId: a.spaceId, runId: "run-1" };
+		const run = { spaceId: a.spaceId, runId: "run-1", walkerId: "device-b" };
 		expect(changes).toEqual([run, run]);
 	});
 });
