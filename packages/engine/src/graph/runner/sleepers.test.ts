@@ -602,11 +602,21 @@ test("two branches ask, the daemon dies as b's Gate opens, and b is answered fir
 				...log,
 				append: async (input, rows) => {
 					if (died) throw new Error("the daemon died");
-					const written = await log.append(input, rows);
 					const b = [...(await log.state(h.runId)).steps.values()].find(
 						(step) => step.nodeId === "b",
 					);
-					if (input.type === "GateOpened" && input.stepId === b?.id) {
+					const opensB = input.type === "GateOpened" && input.stepId === b?.id;
+					if (opensB) {
+						await waitFor(
+							async () =>
+								(await log.state(h.runId)).gates.some(
+									(gate) => gate.nodeId === "a",
+								),
+							{ label: "the Gate of a" },
+						);
+					}
+					const written = await log.append(input, rows);
+					if (opensB) {
 						died = true;
 						throw new Error("the daemon died");
 					}
