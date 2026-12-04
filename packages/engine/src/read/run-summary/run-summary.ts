@@ -18,7 +18,7 @@ import {
 	type TestRun,
 } from "../../log";
 import { isTestRun, type RunStatus } from "../../run-status";
-import { calledFlows } from "../called-flows";
+import { calledFlows, type FlowCopies } from "../called-flows";
 import { landingsOf, runRungs } from "../ladder";
 import { neededYouOf } from "../needed-you";
 import { runPerson } from "../people";
@@ -105,8 +105,6 @@ export function parseCalledFlows(
 	}
 	return flows;
 }
-
-export type FlowCopies = { flow: Flow; calledFlows: Record<string, Flow> };
 
 export const NO_COPIES: FlowCopies = { flow: NO_FLOW, calledFlows: {} };
 

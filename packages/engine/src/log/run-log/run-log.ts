@@ -59,7 +59,7 @@ export type RunLogOptions = {
 	warn?: (line: string, error: unknown) => void;
 };
 
-export type ArrivingRuns = ReadonlyMap<string, RunFlows>;
+type ArrivingRuns = ReadonlyMap<string, RunFlows>;
 
 const DEFAULT_MAX_IDLE_EVENTS = 20_000;
 
