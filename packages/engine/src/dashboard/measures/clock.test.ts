@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { dayStart, MINUTE_MS, parseInstant } from "@nightshift/time";
-import { DAY_MS, dayStartsIn } from "./domain/clock";
+import { DAY_MS, dayStartsIn, keptDayStarts } from "./domain/clock";
 
 const ZONES = [
 	"Europe/Amsterdam",
@@ -29,4 +29,17 @@ describe("the day of a moment", () => {
 			expect(wrong).toEqual([]);
 		});
 	}
+});
+
+describe("the day starts kept across requests", () => {
+	test("give the start of the day in each zone, also after more zones than they keep", () => {
+		const days = keptDayStarts(2);
+		const wrong = [...ZONES, ...ZONES].flatMap((zone) =>
+			shuffled
+				.slice(0, 2_000)
+				.filter((at) => days(zone)(at) !== dayStart(at, zone))
+				.map((at) => ({ zone, at })),
+		);
+		expect(wrong).toEqual([]);
+	});
 });
