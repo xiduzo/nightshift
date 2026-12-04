@@ -1,16 +1,19 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { inMemorySearchPorts } from "../adapters/out/in-memory-neighbours";
+import { CURRENT_FOR_MS } from "../domain/current-index";
 import { refreshSearchIndex } from "./refresh-search-index";
 
-function refreshPorts() {
+function refreshPorts(watchFrom = Number.POSITIVE_INFINITY) {
 	const ports = inMemorySearchPorts();
 	const changed: [string, number][] = [];
 	const prepared: string[] = [];
 	const dir = ports.folders.folder("p1");
 	const scan = spyOn(ports.folders, "scan");
+	const time = { now: 42 };
 	return {
 		...ports,
 		scan,
+		time,
 		dir,
 		changed,
 		prepared,
@@ -19,7 +22,10 @@ function refreshPorts() {
 			texts: ports.fileTexts,
 			splitter: ports.sectionSplitter,
 			index: ports.index,
+			changes: ports.folderChanges,
 			refreshing: new Map(),
+			current: new Map(),
+			watchFrom,
 			states: {
 				sectionsChanged: (projectId, at) => {
 					changed.push([projectId, at]);
@@ -28,7 +34,7 @@ function refreshPorts() {
 			prepare: ({ projectId }) => {
 				prepared.push(projectId);
 			},
-			clock: () => 42,
+			clock: () => time.now,
 		}),
 	};
 }
@@ -114,5 +120,103 @@ describe("refreshSearchIndex", () => {
 		const snapshot = await t.folders.scan("p1");
 		await t.refresh({ projectId: "p1", snapshot });
 		expect(t.scan).toHaveBeenCalledTimes(1);
+	});
+
+	describe("a folder of watchFrom files or more", () => {
+		function bigFolder() {
+			const t = refreshPorts(2);
+			for (const path of ["a.md", "b.md"]) {
+				t.folders.put("p1", path, `Text of ${path}.`, 1);
+				t.fileTexts.put(t.dir, path, `Text of ${path}.`);
+			}
+			return t;
+		}
+
+		test("is walked again only after a change, and each edit, new file and removal shows in the next refresh", async () => {
+			const t = bigFolder();
+			await t.refresh({ projectId: "p1" });
+			await t.refresh({ projectId: "p1" });
+			expect(t.scan).toHaveBeenCalledTimes(2);
+			expect(await t.refresh({ projectId: "p1" })).toEqual({
+				files: 2,
+				indexed: 0,
+				removed: 0,
+			});
+			expect(t.scan).toHaveBeenCalledTimes(2);
+
+			t.folders.put("p1", "a.md", "A car.", 2);
+			t.fileTexts.put(t.dir, "a.md", "A car.");
+			expect(await t.refresh({ projectId: "p1" })).toMatchObject({
+				indexed: 1,
+			});
+			expect(
+				t.index.sectionsToEmbed("p1").sections.map((s) => s.text),
+			).toContain("A car.");
+			t.folders.put("p1", "c.md", "A kitten.", 1);
+			t.fileTexts.put(t.dir, "c.md", "A kitten.");
+			expect(await t.refresh({ projectId: "p1" })).toMatchObject({
+				files: 3,
+				indexed: 1,
+			});
+			t.folders.take("p1", "b.md");
+			expect(await t.refresh({ projectId: "p1" })).toMatchObject({
+				files: 2,
+				removed: 1,
+			});
+			expect([...t.index.files("p1").keys()]).toEqual(["a.md", "c.md"]);
+			const walked = t.scan.mock.calls.length;
+			await t.refresh({ projectId: "p1" });
+			expect(t.scan).toHaveBeenCalledTimes(walked);
+		});
+
+		test("is walked again after CURRENT_FOR_MS, after a caller's look, after the index opened again, and when it can not be watched", async () => {
+			const t = bigFolder();
+			await t.refresh({ projectId: "p1" });
+			await t.refresh({ projectId: "p1" });
+			t.time.now += CURRENT_FOR_MS;
+			await t.refresh({ projectId: "p1" });
+			expect(t.scan).toHaveBeenCalledTimes(3);
+			await t.refresh({ projectId: "p1" });
+			expect(t.scan).toHaveBeenCalledTimes(3);
+
+			await t.refresh({
+				projectId: "p1",
+				snapshot: await t.folders.scan("p1"),
+			});
+			await t.refresh({ projectId: "p1" });
+			expect(t.scan).toHaveBeenCalledTimes(5);
+
+			t.index.close();
+			await t.refresh({ projectId: "p1" });
+			expect(t.scan).toHaveBeenCalledTimes(6);
+
+			t.folderChanges.lose("p1");
+			t.folderChanges.watchable = false;
+			await t.refresh({ projectId: "p1" });
+			await t.refresh({ projectId: "p1" });
+			expect(t.scan).toHaveBeenCalledTimes(8);
+		});
+
+		test("that shrinks below watchFrom is no longer watched", async () => {
+			const t = bigFolder();
+			await t.refresh({ projectId: "p1" });
+			expect(t.folderChanges.watching("p1")).toBe(true);
+			t.folders.take("p1", "b.md");
+			await t.refresh({ projectId: "p1" });
+			expect(t.folderChanges.watching("p1")).toBe(false);
+			await t.refresh({ projectId: "p1" });
+			expect(t.scan).toHaveBeenCalledTimes(3);
+		});
+	});
+
+	test("a smaller folder is walked at each refresh and not watched", async () => {
+		const t = refreshPorts(3);
+		t.folders.put("p1", "a.md", "A car.", 1);
+		t.fileTexts.put(t.dir, "a.md", "A car.");
+		await t.refresh({ projectId: "p1" });
+		await t.refresh({ projectId: "p1" });
+		await t.refresh({ projectId: "p1" });
+		expect(t.scan).toHaveBeenCalledTimes(3);
+		expect(t.folderChanges.watching("p1")).toBe(false);
 	});
 });

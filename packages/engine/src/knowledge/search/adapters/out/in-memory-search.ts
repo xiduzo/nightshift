@@ -10,6 +10,7 @@ import { searchKnowledge } from "../../application/search-knowledge";
 import { createNoteStates } from "../../domain/close-notes";
 import { createVectorStates } from "../../domain/vector-states";
 import type { KnowledgeSearch } from "../../wire";
+import { inMemoryFolderChanges } from "./in-memory-folder-changes";
 import { inMemorySearchPorts } from "./in-memory-neighbours";
 
 export function inMemorySearch(
@@ -27,7 +28,10 @@ export function inMemorySearch(
 		texts: ports.fileTexts,
 		splitter: ports.sectionSplitter,
 		index,
+		changes: inMemoryFolderChanges(sync.copy.folders),
 		refreshing: new Map(),
+		current: new Map(),
+		watchFrom: Number.POSITIVE_INFINITY,
 		states,
 		prepare: prepareVectors({
 			index,

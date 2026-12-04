@@ -163,7 +163,10 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 	const { documents, status, reconciler } = sync;
 	const search = wireSearch({
 		dataDir: deps.dataDir,
-		folders: { scan: (projectId) => folders.scan(projectId) },
+		folders: {
+			scan: (projectId) => folders.scan(projectId),
+			folder: (projectId) => folders.folder(projectId),
+		},
 		...(deps.meaning ? { meaning: deps.meaning } : {}),
 		meaningOn: async (projectId) =>
 			(await documents.open(projectId)).meaningOn(),

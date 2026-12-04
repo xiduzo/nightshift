@@ -1,7 +1,11 @@
-import { inMemoryKnowledgeFolders } from "../../../files/adapters/out/in-memory-knowledge-folders";
+import {
+	inMemoryKnowledgeFolders,
+	type MemoryFolders,
+} from "../../../files/adapters/out/in-memory-knowledge-folders";
 import type { MeaningModel, SearchIndex } from "../../application/ports";
 import type { KnowledgeMeaning } from "../../domain/meaning";
 import { inMemoryFileTexts } from "./in-memory-file-texts";
+import { inMemoryFolderChanges } from "./in-memory-folder-changes";
 import { inMemorySectionSplitter } from "./in-memory-section-splitter";
 import { inMemoryVectorIndexing } from "./in-memory-vector-indexing";
 
@@ -139,6 +143,7 @@ export function inMemorySearchIndex() {
 		opening: () => openings,
 		close() {
 			opened = false;
+			openings += 1;
 		},
 		healing: <T>(work: () => Promise<T>) => work(),
 		files(projectId: string) {
@@ -288,9 +293,11 @@ export function fakeMeaning(
 }
 
 export function inMemorySearchPorts() {
+	const folders: MemoryFolders = new Map();
 	return {
 		index: inMemorySearchIndex(),
-		folders: inMemoryKnowledgeFolders(),
+		folders: inMemoryKnowledgeFolders(folders),
+		folderChanges: inMemoryFolderChanges(folders),
 		meaning: inMemoryMeaningModel(),
 		fileTexts: inMemoryFileTexts(),
 		sectionSplitter: inMemorySectionSplitter(),
