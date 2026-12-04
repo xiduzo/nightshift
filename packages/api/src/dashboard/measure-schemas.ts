@@ -19,5 +19,7 @@ export const spreadSchema = z.object({
 	count: z.number(),
 });
 
+export const cleanerCountSchema = z.object({ in: z.number(), of: z.number() });
+
 export const topRows = <T extends z.ZodType>(row: T) =>
 	z.object({ rows: z.array(row), count: z.number() });

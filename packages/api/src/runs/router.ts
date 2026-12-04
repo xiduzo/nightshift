@@ -1,4 +1,8 @@
-import { type HeldStartView, startRunRequestSchema } from "@nightshift/engine";
+import {
+	type HeldStartPreview,
+	type HeldStartView,
+	startRunRequestSchema,
+} from "@nightshift/engine";
 import { cleanerWaitMinutesSchema, labelSchema } from "@nightshift/flows";
 import { z } from "zod";
 
@@ -28,6 +32,21 @@ const heldStartSchema = exact<HeldStartView>()(
 		startAt: z.number(),
 		latest: z.number(),
 		share: z.number(),
+	}),
+);
+
+const heldStartPreviewSchema = exact<HeldStartPreview>()(
+	z.object({
+		pick: z
+			.object({ at: z.number(), share: z.number(), now: z.boolean() })
+			.nullable(),
+		hours: z.array(
+			z.object({
+				at: z.number(),
+				share: z.number(),
+				cleaner: z.boolean(),
+			}),
+		),
 	}),
 );
 
@@ -187,22 +206,7 @@ export const runs = {
 			summary:
 				"Names the hour a start would wait for, from the grid forecast of this computer, without holding it.",
 		})
-		.output(
-			output(
-				z.object({
-					pick: z
-						.object({ at: z.number(), share: z.number(), now: z.boolean() })
-						.nullable(),
-					hours: z.array(
-						z.object({
-							at: z.number(),
-							share: z.number(),
-							cleaner: z.boolean(),
-						}),
-					),
-				}),
-			),
-		)
+		.output(output(heldStartPreviewSchema))
 		.input(
 			z.object({
 				waitMinutes: cleanerWaitMinutesSchema,

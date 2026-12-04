@@ -61,6 +61,7 @@ export type SpendEnergy = {
 	known: number;
 	cleaner: CleanerCount | null;
 	usual: UsualPlace | null;
+	usualNeeds: number;
 	waits: SpendWait[];
 };
 

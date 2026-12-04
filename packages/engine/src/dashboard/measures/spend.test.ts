@@ -397,8 +397,9 @@ describe("the energy of the spend", () => {
 		expect(range.energy).toMatchObject({ wh: 5, measuredWh: 1 });
 	});
 
-	test("one earlier week is too few for a usual range", () => {
-		expect(spend([wh(10, 8), wh(12)]).energy.usual).toBeNull();
+	test("one earlier week is too few for a usual range, which needs 2", () => {
+		const { energy } = spend([wh(10, 8), wh(12)]);
+		expect([energy.usual, energy.usualNeeds]).toEqual([null, 2]);
 	});
 
 	test("a way to save names the energy of its runs", () => {

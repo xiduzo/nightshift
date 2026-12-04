@@ -5,7 +5,7 @@ const TYPICAL_BAND = 0.2;
 const MARKED_ABOVE = 0.5;
 const RUNS_FOR_TYPICAL = 5;
 export const USUAL_PERIODS = 3;
-const USUAL_MIN_PERIODS = 2;
+export const USUAL_MIN_PERIODS = 2;
 const COSTLY_FACTOR = 2;
 
 export type EnergyPosition =
