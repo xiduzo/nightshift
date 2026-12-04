@@ -324,7 +324,7 @@ export {
 	newlyBlocked,
 	nextItem,
 	normalizeList,
-	unfinishedBlockers,
+	waitingItems,
 } from "./lists";
 export {
 	type AgentHarnessName,

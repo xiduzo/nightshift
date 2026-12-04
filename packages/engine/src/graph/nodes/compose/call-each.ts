@@ -5,7 +5,7 @@ import {
 	type ListItem,
 	newlyBlocked,
 	nextItem,
-	unfinishedBlockers,
+	waitingItems,
 } from "@nightshift/flows";
 import { messageOf } from "@nightshift/refusal";
 import { itemBranchName } from "../../../contract";
@@ -123,18 +123,11 @@ export function callEachNode(node: CallEachNode, ctx: StepContext): NodeAction {
 			handOff?: HandOffFailure,
 		): Promise<StepEnd> => {
 			const derived = await current();
-			const states = itemStates(derived);
-			const waiting = lastRead
-				.filter((item) => !item.done && !Object.hasOwn(states, item.id))
-				.map((item) => ({
-					id: item.id,
-					blockers: unfinishedBlockers(item, lastRead, states),
-				}));
 			const outputs = eachOutputs({
 				items: derived.items,
 				visit,
 				outcome,
-				waiting,
+				waiting: waitingItems(lastRead, itemStates(derived)),
 			});
 			return step.end(outcome, outputs, error, { handOffFailed: handOff });
 		};

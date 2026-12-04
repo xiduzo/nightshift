@@ -13,19 +13,88 @@ export type ListItem = {
 export function blockersFirst(
 	items: readonly ListItem[],
 ): { ok: true; items: ListItem[] } | { ok: false; cycle: string[] } {
-	const left = [...items];
+	const left = new Map<string, number>();
+	for (const item of items) left.set(item.id, (left.get(item.id) ?? 0) + 1);
+	const waiters = new Map<string, number[]>();
+	const waits = items.map((item, index) => {
+		const blockers = new Set<string>();
+		for (const blocker of item.dependsOn) {
+			if (blocker.id !== item.id && left.has(blocker.id)) {
+				blockers.add(blocker.id);
+			}
+		}
+		for (const id of blockers) {
+			const list = waiters.get(id);
+			if (list) list.push(index);
+			else waiters.set(id, [index]);
+		}
+		return blockers.size;
+	});
+	const free = new LowestFirst();
+	waits.forEach((count, index) => {
+		if (count === 0) free.add(index);
+	});
+	const taken = items.map(() => false);
 	const out: ListItem[] = [];
-	const waitsOnLeft = (item: ListItem, ids: ReadonlySet<string>) =>
-		item.dependsOn.some(
-			(blocker) => blocker.id !== item.id && ids.has(blocker.id),
-		);
-	while (left.length > 0) {
-		const ids = new Set(left.map((item) => item.id));
-		const free = left.findIndex((item) => !waitsOnLeft(item, ids));
-		if (free === -1) return { ok: false, cycle: findCycle(left) };
-		out.push(...left.splice(free, 1));
+	for (let index = free.take(); index !== undefined; index = free.take()) {
+		const item = items[index] as ListItem;
+		taken[index] = true;
+		out.push(item);
+		const count = (left.get(item.id) ?? 1) - 1;
+		left.set(item.id, count);
+		if (count > 0) continue;
+		for (const waiter of waiters.get(item.id) ?? []) {
+			const rest = (waits[waiter] ?? 1) - 1;
+			waits[waiter] = rest;
+			if (rest === 0) free.add(waiter);
+		}
+	}
+	if (out.length < items.length) {
+		const stuck = items.filter((_, index) => !taken[index]);
+		return { ok: false, cycle: findCycle(stuck) };
 	}
 	return { ok: true, items: out };
+}
+
+class LowestFirst {
+	private readonly heap: number[] = [];
+
+	add(value: number): void {
+		const heap = this.heap;
+		let at = heap.length;
+		heap.push(value);
+		while (at > 0) {
+			const parent = (at - 1) >> 1;
+			const above = heap[parent] as number;
+			if (above <= value) break;
+			heap[at] = above;
+			at = parent;
+		}
+		heap[at] = value;
+	}
+
+	take(): number | undefined {
+		const heap = this.heap;
+		const lowest = heap[0];
+		const last = heap.pop();
+		if (last === undefined || heap.length === 0) return lowest;
+		let at = 0;
+		for (;;) {
+			const left = at * 2 + 1;
+			if (left >= heap.length) break;
+			const right = left + 1;
+			const child =
+				right < heap.length && (heap[right] as number) < (heap[left] as number)
+					? right
+					: left;
+			const below = heap[child] as number;
+			if (below >= last) break;
+			heap[at] = below;
+			at = child;
+		}
+		heap[at] = last;
+		return lowest;
+	}
 }
 
 function findCycle(left: readonly ListItem[]): string[] {
@@ -76,20 +145,24 @@ export function nextItem(
 		: { kind: "none" };
 }
 
-export function unfinishedBlockers(
-	item: ListItem,
+export function waitingItems(
 	ordered: readonly ListItem[],
 	states: Readonly<Record<string, ItemState>>,
-): string[] {
+): { id: string; blockers: string[] }[] {
 	const listed = new Map(ordered.map((entry) => [entry.id, entry]));
-	return item.dependsOn
-		.filter(
-			(blocker) =>
-				blocker.id !== item.id &&
-				states[blocker.id] !== "done" &&
-				!(listed.get(blocker.id)?.done ?? blocker.done),
-		)
-		.map((blocker) => blocker.id);
+	return ordered
+		.filter((item) => !item.done && !Object.hasOwn(states, item.id))
+		.map((item) => ({
+			id: item.id,
+			blockers: item.dependsOn
+				.filter(
+					(blocker) =>
+						blocker.id !== item.id &&
+						states[blocker.id] !== "done" &&
+						!(listed.get(blocker.id)?.done ?? blocker.done),
+				)
+				.map((blocker) => blocker.id),
+		}));
 }
 
 export function newlyBlocked(
