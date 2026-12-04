@@ -1,6 +1,6 @@
 import type { Access } from "../../../access";
 import type { Actor, HeldStartView } from "../../../contract";
-import { heldStartView } from "../domain/held-start";
+import { heldStartView, soonestFirst } from "../domain/held-start";
 import type { HeldStartLog, HostHolds } from "./ports";
 
 export type ListHeldStartsPorts = {
@@ -28,7 +28,5 @@ export const listHeldStarts =
 		const onHost = await ports.host
 			.list({ spaceId, ...(projectId === undefined ? {} : { projectId }) })
 			.catch(() => []);
-		return [...here, ...onHost].sort(
-			(a, b) => a.startAt - b.startAt || a.holdId.localeCompare(b.holdId),
-		);
+		return [...here, ...onHost].sort(soonestFirst);
 	};

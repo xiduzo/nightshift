@@ -60,11 +60,15 @@ export function openHeldStarts(): OpenHeldStarts {
 				open.delete(fact.holdId);
 			}
 		},
-		list: () =>
-			[...open.values()].sort(
-				(a, b) => a.startAt - b.startAt || a.holdId.localeCompare(b.holdId),
-			),
+		list: () => [...open.values()].sort(soonestFirst),
 	};
+}
+
+export function soonestFirst(
+	a: Pick<HeldStart, "startAt" | "holdId">,
+	b: Pick<HeldStart, "startAt" | "holdId">,
+): number {
+	return a.startAt - b.startAt || a.holdId.localeCompare(b.holdId);
 }
 
 export function waitProblem(waitMinutes: number): string | null {
