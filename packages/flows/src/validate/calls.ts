@@ -1,11 +1,11 @@
 import { type Flow, NODE_TYPE_LABEL, runsEach } from "../flow";
 import { isKitName, kitFlow } from "../kits";
 import { type CallNode, calledFlowNames } from "../nodes";
-import type { ProjectFlowMap, Report, ValidateOptions } from "./issues";
+import type { ProjectFlowMap, Report } from "./issues";
 
 export type ErrorsOf = (
 	flow: Flow,
-	options: ValidateOptions,
+	name: string,
 	chain: readonly string[],
 ) => number;
 
@@ -99,7 +99,7 @@ export function checkCall(
 	}
 	if (chain.includes(node.flow)) return;
 
-	const count = errorsOf(called, { flows, name: node.flow }, chain);
+	const count = errorsOf(called, node.flow, chain);
 	if (count > 0) {
 		error(
 			`Flow "${node.flow}" of ${kind} node "${node.id}" has ${count} ${count === 1 ? "error" : "errors"}.`,

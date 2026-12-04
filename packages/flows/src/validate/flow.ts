@@ -8,6 +8,7 @@ import {
 } from "../flow";
 import { isKitName } from "../kits";
 import {
+	calledFlowNames,
 	isPersonTier,
 	reservedNames,
 	ruleOwnNames,
@@ -36,17 +37,96 @@ import {
 	checkWrites,
 } from "./values";
 
+type Checked = { issues: FlowIssue[]; errors: number };
+
+type Pass = {
+	flows: ProjectFlowMap | undefined;
+	checked: Map<string, Checked>;
+	reach: Map<string, ReadonlySet<string>>;
+};
+
 export function validateFlow(
 	flow: Flow,
 	options: ValidateOptions = {},
 ): FlowIssue[] {
-	return validateIn(flow, options, []);
+	const { flows, name } = options;
+	const project =
+		flows === undefined || name === undefined
+			? flows
+			: { ...flows, [name]: flow };
+	return validateIn(flow, name, [], newPass(project));
+}
+
+export function projectValidation(
+	flows: ProjectFlowMap,
+): (name: string, flow: Flow) => FlowIssue[] {
+	const pass = newPass(flows);
+	return (name, flow) => [...checkedIn(flow, name, [], pass).issues];
+}
+
+function newPass(flows: ProjectFlowMap | undefined): Pass {
+	return { flows, checked: new Map(), reach: new Map() };
+}
+
+function checkedIn(
+	flow: Flow,
+	name: string,
+	ancestors: readonly string[],
+	pass: Pass,
+): Checked {
+	const key = passKey(name, ancestors, pass);
+	const known = pass.checked.get(key);
+	if (known !== undefined) return known;
+	const issues = validateIn(flow, name, ancestors, pass);
+	const checked = {
+		issues,
+		errors: issues.filter((issue) => issue.severity === "error").length,
+	};
+	pass.checked.set(key, checked);
+	return checked;
+}
+
+function passKey(
+	name: string,
+	ancestors: readonly string[],
+	pass: Pass,
+): string {
+	if (ancestors.length === 0) return name;
+	const reach = reachOf(name, pass);
+	return [name, ...ancestors.filter((caller) => reach.has(caller)).sort()].join(
+		"\u0000",
+	);
+}
+
+function reachOf(name: string, pass: Pass): ReadonlySet<string> {
+	const known = pass.reach.get(name);
+	if (known !== undefined) return known;
+	const reach = new Set<string>();
+	const queue = [name];
+	for (let head = 0; head < queue.length; head++) {
+		const at = queue[head] as string;
+		const flow =
+			pass.flows !== undefined && Object.hasOwn(pass.flows, at)
+				? pass.flows[at]
+				: null;
+		for (const node of flow?.nodes ?? []) {
+			if (node.type !== "call") continue;
+			for (const next of calledFlowNames(node)) {
+				if (reach.has(next)) continue;
+				reach.add(next);
+				queue.push(next);
+			}
+		}
+	}
+	pass.reach.set(name, reach);
+	return reach;
 }
 
 function validateIn(
 	flow: Flow,
-	options: ValidateOptions,
+	name: string | undefined,
 	ancestors: readonly string[],
+	pass: Pass,
 ): FlowIssue[] {
 	const issues: FlowIssue[] = [];
 	const error: Report = (message, at) =>
@@ -54,12 +134,7 @@ function validateIn(
 	const warning: Report = (message, at) =>
 		issues.push({ severity: "warning", message, ...at });
 
-	const flows: ProjectFlowMap | undefined =
-		options.flows === undefined
-			? undefined
-			: options.name === undefined
-				? options.flows
-				: { ...options.flows, [options.name]: flow };
+	const { flows } = pass;
 
 	const nodes = new Map<string, FlowNode>();
 	const reserved: readonly string[] = reservedNames;
@@ -205,8 +280,9 @@ function validateIn(
 	checkUnusedVariables(scope, warning);
 	checkBranches(flow, nodes, error, warning);
 
-	const chain =
-		options.name === undefined ? ancestors : [...ancestors, options.name];
+	const chain = name === undefined ? ancestors : [...ancestors, name];
+	const errorsOf: ErrorsOf = (called, calledName, callers) =>
+		checkedIn(called, calledName, callers, pass).errors;
 	for (const node of nodes.values()) {
 		if (node.type !== "call") continue;
 		const calls = [
@@ -270,28 +346,28 @@ function validateIn(
 	return issues;
 }
 
-const errorsOf: ErrorsOf = (flow, options, chain) =>
-	validateIn(flow, options, chain).filter((issue) => issue.severity === "error")
-		.length;
+export type UnreadFlow = { flow: null; why: FlowUnread; issues: FlowIssue[] };
 
 export function parseFlow(
 	json: unknown,
 	options: ValidateOptions = {},
-):
-	| { flow: Flow; issues: FlowIssue[] }
-	| { flow: null; why: FlowUnread; issues: FlowIssue[] } {
+): { flow: Flow; issues: FlowIssue[] } | UnreadFlow {
+	const read = readFlowJson(json);
+	return read.flow === null
+		? read
+		: { flow: read.flow, issues: validateFlow(read.flow, options) };
+}
+
+export function readFlowJson(json: unknown): { flow: Flow } | UnreadFlow {
 	const read = readFlow(json);
-	if (read.flow === null) {
-		const { why, issues } = read;
-		return {
-			flow: null,
-			why,
-			issues: issues.map(({ path, message }) => ({
-				severity: "error",
-				message:
-					why === "invalid" ? `${path || "(root)"}: ${message}` : message,
-			})),
-		};
-	}
-	return { flow: read.flow, issues: validateFlow(read.flow, options) };
+	if (read.flow !== null) return { flow: read.flow };
+	const { why, issues } = read;
+	return {
+		flow: null,
+		why,
+		issues: issues.map(({ path, message }) => ({
+			severity: "error",
+			message: why === "invalid" ? `${path || "(root)"}: ${message}` : message,
+		})),
+	};
 }
