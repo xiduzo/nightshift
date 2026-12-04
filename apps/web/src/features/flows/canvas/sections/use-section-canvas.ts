@@ -8,6 +8,7 @@ import { useMemo } from "react";
 import type { EndOf, Point } from "../edges";
 import { type EdgeGroup, groupEdges } from "../edges";
 import type { Measured, NodeRunState } from "../nodes";
+import { useFlowShape } from "../shape";
 import { foldEdgeGroups, foldedMembers, sectionEnds } from "./folded-edges";
 import { outsideLinks, placeOutside } from "./outside-links";
 import { boxPosition, membersBounds, type Rect } from "./section-geometry";
@@ -53,25 +54,27 @@ export function useSectionCanvas(
 		};
 	},
 ): SectionCanvas {
-	const folded = useMemo(() => sectionIds(flow), [flow]);
+	const shape = useFlowShape(flow);
+	const folded = useMemo(() => sectionIds(shape), [shape]);
 	const groups = useMemo(
-		() => foldEdgeGroups(flow, groupEdges(flow), folded),
-		[flow, folded],
+		() => foldEdgeGroups(shape, groupEdges(shape), folded),
+		[shape, folded],
 	);
-	const endOf = useMemo(() => sectionEnds(flow, folded), [flow, folded]);
+	const endOf = useMemo(() => sectionEnds(shape, folded), [shape, folded]);
 	const whole = outside?.flow ?? flow;
+	const wholeShape = useFlowShape(whole);
 	const openId = outside?.open;
 	const crossing = useMemo(
 		() =>
 			openId === undefined
 				? null
 				: outsideLinks(
-						whole,
+						wholeShape,
 						openId,
-						new Set(flow.nodes.map((node) => node.id)),
+						new Set(shape.nodes.map((node) => node.id)),
 						endOf,
 					),
-		[whole, openId, flow, endOf],
+		[wholeShape, openId, shape, endOf],
 	);
 	const allGroups = useMemo(
 		() => (crossing ? [...groups, ...crossing.groups] : groups),

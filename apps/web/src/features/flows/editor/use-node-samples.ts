@@ -11,6 +11,7 @@ import {
 } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { runQueries } from "@/features/runs/flows-port";
+import { useFlowShape } from "../canvas";
 
 const PROJECT_RUNS = 50;
 const SAMPLE_RUNS = 3;
@@ -32,6 +33,7 @@ export function useNodeSamples({
 	flow: Flow;
 	runId?: string;
 }): ReadonlyMap<string, NodeSample> | null {
+	const shape = useFlowShape(flow);
 	const runs = useQuery({
 		...runQueries.ofProject(projectId, PROJECT_RUNS),
 		enabled: runId === undefined,
@@ -57,6 +59,6 @@ export function useNodeSamples({
 	});
 	return useMemo(() => {
 		const runsOfFlow = loaded.filter((run) => run !== undefined);
-		return runsOfFlow.length === 0 ? null : nodeSamples(runsOfFlow, flow);
-	}, [loaded, flow]);
+		return runsOfFlow.length === 0 ? null : nodeSamples(runsOfFlow, shape);
+	}, [loaded, shape]);
 }
