@@ -7,6 +7,7 @@ import {
 	COMPACT_AFTER,
 	documentRowDelete,
 	documentRows,
+	foldDocument,
 	openPersistedDocument,
 	type PersistedDocument,
 } from "./ydoc";
@@ -177,6 +178,73 @@ describe("a persisted document", () => {
 		expect(shared(document.doc)).toEqual(shared(source));
 		await edit(document, 2);
 		expect(await updateRows()).toHaveLength(1);
+	});
+});
+
+describe("two openers of one document", () => {
+	const rounds = (document: PersistedDocument) =>
+		(document.doc.getArray("revisions").toJSON() as { round: number }[])
+			.map((revision) => revision.round)
+			.sort((a, b) => a - b);
+
+	test("lose nothing when each appends and one folds", async () => {
+		const a = await open();
+		const b = await open();
+		await edit(a, 1);
+		await edit(b, 101);
+		for (let round = 2; round <= 5; round++) {
+			await edit(a, round);
+			await edit(b, round + 100);
+		}
+		await foldDocument(sandbox.db, a.name);
+		expect(await updateRows()).toHaveLength(0);
+		await edit(b, 106);
+		await edit(a, 6);
+		const expected = [1, 2, 3, 4, 5, 6, 101, 102, 103, 104, 105, 106];
+		expect(rounds(await open())).toEqual(expected);
+		await foldDocument(sandbox.db, a.name);
+		expect(rounds(await open())).toEqual(expected);
+	});
+
+	test("lose nothing when one folds at its bound after the other folded and appended", async () => {
+		const a = await open();
+		const b = await open();
+		await edit(a, 0);
+		for (let round = 1; round <= 5; round++) await edit(b, round + 1000);
+		await foldDocument(sandbox.db, b.name);
+		await edit(b, 1006);
+		for (let round = 1; round <= COMPACT_AFTER.updates; round++) {
+			await edit(a, round);
+		}
+		const expected = [
+			...Array.from({ length: COMPACT_AFTER.updates + 1 }, (_, round) => round),
+			1001,
+			1002,
+			1003,
+			1004,
+			1005,
+			1006,
+		];
+		expect(await updateRows()).toHaveLength(0);
+		expect(rounds(await open())).toEqual(expected);
+	});
+
+	test("lose nothing when folds and appends of both run at once", async () => {
+		const a = await open();
+		const b = await open();
+		await edit(a, 0);
+		const expected = [0];
+		for (let round = 1; round <= 40; round++) {
+			expected.push(round, round + 1000);
+			await Promise.all([
+				edit(a, round),
+				foldDocument(sandbox.db, a.name),
+				edit(b, round + 1000),
+				foldDocument(sandbox.db, b.name),
+			]);
+		}
+		expected.sort((x, y) => x - y);
+		expect(rounds(await open())).toEqual(expected);
 	});
 });
 
