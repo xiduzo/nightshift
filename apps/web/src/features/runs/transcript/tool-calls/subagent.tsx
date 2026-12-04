@@ -81,10 +81,7 @@ export const SubagentRun = memo(function SubagentRun({
 						{took ? <TraceDescription>· {took}</TraceDescription> : null}
 					</TraceLine>
 				</TraceCollapsibleTrigger>
-				<TraceCollapsibleContent
-					keepMounted
-					className="flex flex-col gap-3 text-xs"
-				>
+				<TraceCollapsibleContent className="flex flex-col gap-3 text-xs">
 					{task?.prompt ? (
 						<Markdown text={task.prompt} className="max-w-none text-xs" />
 					) : null}
