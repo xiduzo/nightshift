@@ -6,5 +6,5 @@ export {
 	newlyBlocked,
 	nextItem,
 	normalizeList,
-	unfinishedBlockers,
+	waitingItems,
 } from "./items";

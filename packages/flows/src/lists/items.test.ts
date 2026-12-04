@@ -6,7 +6,7 @@ import {
 	newlyBlocked,
 	nextItem,
 	normalizeList,
-	unfinishedBlockers,
+	waitingItems,
 } from "./items";
 
 function item(
@@ -86,6 +86,44 @@ describe("blockersFirst", () => {
 		expect(blockersFirst([])).toEqual({ ok: true, items: [] });
 	});
 
+	test("takes the first free item in source order through chains, diamonds and outside blockers", () => {
+		const result = ordered([
+			item("c1", ["c2"]),
+			item("top", ["left", "right"]),
+			item("c2", ["c3"]),
+			item("left", ["base"]),
+			item("out", [{ id: "elsewhere", done: false }]),
+			item("right", ["base", "right"]),
+			item("c3"),
+			item("base", ["c3"]),
+			item("late", ["top", "c1"]),
+			item("twice", ["c1", "c1", "gone"]),
+		]);
+		expect(ids(result)).toEqual([
+			"out",
+			"c3",
+			"c2",
+			"c1",
+			"base",
+			"left",
+			"right",
+			"top",
+			"late",
+			"twice",
+		]);
+	});
+
+	test("an item waits for every item that shares the id of its blocker", () => {
+		const result = ordered([
+			item("a", ["b"]),
+			item("b", ["c"]),
+			item("b"),
+			item("c"),
+		]);
+		expect(result.map((entry) => entry.dependsOn.length)).toEqual([0, 0, 1, 1]);
+		expect(ids(result)).toEqual(["b", "c", "b", "a"]);
+	});
+
 	test("a cycle is an error that names the items in it", () => {
 		const result = blockersFirst([
 			item("free"),
@@ -114,8 +152,8 @@ describe("blockersFirst", () => {
 	});
 });
 
-describe("unfinishedBlockers", () => {
-	test("names the blockers that are not done, listed or not", () => {
+describe("waitingItems", () => {
+	test("names the open items and the blockers that are not done, listed or not", () => {
 		const items = [
 			item("1"),
 			item("2", [], { done: true }),
@@ -127,10 +165,11 @@ describe("unfinishedBlockers", () => {
 				{ id: "9", done: false },
 				{ id: "8", done: true },
 			]),
+			item("5", ["5"]),
 		];
-		expect(unfinishedBlockers(nth(items, 3), items, { "3": "done" })).toEqual([
-			"1",
-			"9",
+		expect(waitingItems(items, { "3": "done", "1": "failed" })).toEqual([
+			{ id: "4", blockers: ["1", "9"] },
+			{ id: "5", blockers: [] },
 		]);
 	});
 });
