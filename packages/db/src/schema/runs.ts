@@ -36,8 +36,16 @@ export const run = sqliteTable(
 		createdAt: createdAt(),
 	},
 	(table) => [
-		index("run_projectId_idx").on(table.projectId),
-		index("run_spaceId_idx").on(table.spaceId),
+		index("run_projectId_createdAt_id_idx").on(
+			table.projectId,
+			table.createdAt,
+			table.id,
+		),
+		index("run_spaceId_createdAt_id_idx").on(
+			table.spaceId,
+			table.createdAt,
+			table.id,
+		),
 	],
 );
 
@@ -97,6 +105,8 @@ export const event = sqliteTable(
 	(table) => [
 		index("event_runId_idx").on(table.runId),
 		index("event_spaceId_idx").on(table.spaceId),
+		index("event_type_seq_idx").on(table.type, table.seq),
+		index("event_stepId_idx").on(table.stepId),
 		uniqueIndex("event_walkerId_walkerSeq_idx").on(
 			table.walkerId,
 			table.walkerSeq,
