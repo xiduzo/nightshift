@@ -7,6 +7,7 @@ export {
 	moveNodes,
 	NEW_NODE_TAKES,
 	type NewNodeKind,
+	onlyMoved,
 	removeEdge,
 	removeNode,
 	renameNode,

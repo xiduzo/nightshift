@@ -24,6 +24,7 @@ import {
 	moveNodes,
 	NEW_NODE_TAKES,
 	type NewNodeKind,
+	onlyMoved,
 } from "./graph";
 
 const at = { x: 0, y: 0 };
@@ -298,5 +299,41 @@ describe("moveNodes", () => {
 		expect(moved.nodes[0]?.position).toEqual({ x: 1, y: 3 });
 		expect(moved.nodes[1]).toBe(flow.nodes[1]);
 		expect(moveNodes(flow, new Map())).toBe(flow);
+	});
+});
+
+describe("onlyMoved", () => {
+	const flow = flowOf(
+		commandNode("a", { x: 0, y: 0 }),
+		commandNode("b", { x: 10, y: 10 }),
+	);
+
+	test("a flow whose nodes only moved has the same shape", () => {
+		expect(onlyMoved(flow, flow)).toBe(true);
+		const moved = moveNodes(flow, new Map([["a", { x: 40, y: 8 }]]));
+		expect(onlyMoved(flow, moved)).toBe(true);
+		expect(onlyMoved(moved, flow)).toBe(true);
+	});
+
+	test("any other change, or a position that is not a number, is a new shape", () => {
+		const renamed = {
+			...flow,
+			nodes: [{ ...(flow.nodes[0] as FlowNode), label: "A" }, flow.nodes[1]],
+		} as Flow;
+		const lost = {
+			...flow,
+			nodes: [
+				{ ...(flow.nodes[0] as FlowNode), position: { x: Number.NaN, y: 0 } },
+				flow.nodes[1],
+			],
+		} as Flow;
+		expect(onlyMoved(flow, renamed)).toBe(false);
+		expect(onlyMoved(flow, lost)).toBe(false);
+		expect(onlyMoved(flow, { ...flow, start: "b" })).toBe(false);
+		expect(onlyMoved(flow, { ...flow, edges: [] })).toBe(false);
+		expect(onlyMoved(flow, { ...flow, nodes: [...flow.nodes].reverse() })).toBe(
+			false,
+		);
+		expect(onlyMoved(flow, { ...flow, sections: [] })).toBe(false);
 	});
 });

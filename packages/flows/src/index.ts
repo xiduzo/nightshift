@@ -199,6 +199,7 @@ export {
 	newFlow,
 	nodeOptions,
 	type OptionNode,
+	onlyMoved,
 	pasteNodes,
 	planSubflowFromSection,
 	programsWithoutLogin,
