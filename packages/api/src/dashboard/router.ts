@@ -1,7 +1,8 @@
 import { wireSpaces } from "@nightshift/auth";
+import type { RunEnergyRead } from "@nightshift/engine";
 import { now } from "@nightshift/time";
 import { z } from "zod";
-import { output } from "../output";
+import { exact, output } from "../output";
 import { protectedProcedure } from "../procedures";
 import { flowChangesSchema } from "./changes-schemas";
 import { energyPositionSchema } from "./flow-health-schemas";
@@ -48,15 +49,18 @@ export const dashboard = {
 		})
 		.output(
 			output(
-				z
-					.object({
-						wh: z.number(),
-						measuredWh: z.number(),
-						position: energyPositionSchema.nullable(),
-						usual: z.number().nullable(),
-						runs: z.number(),
-					})
-					.nullable(),
+				exact<RunEnergyRead>()(
+					z
+						.object({
+							wh: z.number(),
+							measuredWh: z.number(),
+							modelsWh: z.number(),
+							position: energyPositionSchema.nullable(),
+							usual: z.number().nullable(),
+							runs: z.number(),
+						})
+						.nullable(),
+				),
 			),
 		)
 		.input(z.object({ runId: z.string() }))

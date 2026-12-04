@@ -66,3 +66,18 @@ test("a run without tokens has no energy, and too few runs give no position", as
 	expect(await read("none")).toBeNull();
 	expect(await read("one")).toMatchObject({ wh: 0.5, position: null });
 });
+
+test("a run gives its models and its measured computer apart", async () => {
+	const read = spaceWith([
+		runSummaryOf({
+			id: "metered",
+			flowName: "night",
+			metrics: { ...output(1000), computer: { wh: 2, kind: "measured" } },
+		}),
+	]);
+	expect(await read("metered")).toMatchObject({
+		wh: 3,
+		measuredWh: 2,
+		modelsWh: 1,
+	});
+});

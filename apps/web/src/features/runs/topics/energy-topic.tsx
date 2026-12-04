@@ -15,7 +15,6 @@ export function EnergyTopic({ run }: { run: RunDetail }) {
 	}).data;
 	if (!energy) return null;
 	const computer = run.metrics.computer;
-	const modelsWh = Math.max(0, energy.wh - (computer?.wh ?? 0));
 	const tokens = tokensLabel(run.metrics.tokens);
 	const compared = comparedWords(energy);
 	return (
@@ -53,7 +52,7 @@ export function EnergyTopic({ run }: { run: RunDetail }) {
 							Estimate
 						</Badge>
 						<span className="text-foreground tabular-nums">
-							≈ {formatWh(modelsWh)}
+							≈ {formatWh(energy.modelsWh)}
 						</span>
 					</>
 				}
