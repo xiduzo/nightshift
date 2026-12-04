@@ -7,9 +7,10 @@ import {
 	TableRow,
 } from "@nightshift/ui/components/table";
 import { cn } from "@nightshift/ui/lib/utils";
-import { type ReactNode, useMemo } from "react";
+import { Fragment, memo, type ReactNode, useMemo, useState } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { markdownBlocks } from "./blocks";
 
 function TextLink({ href, children }: { href?: string; children?: ReactNode }) {
 	return (
@@ -79,6 +80,22 @@ function ImageLink({ src, alt }: { src?: string | Blob; alt?: string }) {
 	return <TextLink href={href}>{words || href}</TextLink>;
 }
 
+const PLUGINS = [remarkGfm];
+
+const MarkdownBlock = memo(function MarkdownBlock({
+	text,
+	components,
+}: {
+	text: string;
+	components: Components;
+}) {
+	return (
+		<ReactMarkdown remarkPlugins={PLUGINS} components={components}>
+			{text}
+		</ReactMarkdown>
+	);
+});
+
 export function Markdown({
 	text,
 	link,
@@ -101,6 +118,8 @@ export function Markdown({
 				: COMPONENTS,
 		[link],
 	);
+	const [first] = useState(text);
+	const blocks = text === first ? [text] : markdownBlocks(text);
 	return (
 		<div
 			className={cn(
@@ -108,9 +127,12 @@ export function Markdown({
 				className,
 			)}
 		>
-			<ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
-				{text}
-			</ReactMarkdown>
+			{blocks.map((block, at) => (
+				<Fragment key={at}>
+					{at > 0 ? "\n" : null}
+					<MarkdownBlock text={block} components={components} />
+				</Fragment>
+			))}
 		</div>
 	);
 }
