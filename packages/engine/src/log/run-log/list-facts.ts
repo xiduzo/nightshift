@@ -1,7 +1,7 @@
 import type { Database } from "@nightshift/db";
 import { event, run, runFacts } from "@nightshift/db/schema";
 import { Refusal } from "@nightshift/refusal";
-import { and, eq, inArray, isNull, ne, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { RUN_NOT_FOUND, type RunRow } from "../run-row";
 import type { RunState } from "../state";
 
@@ -46,11 +46,14 @@ export async function factsOf(
 	};
 }
 
+const NEXT_CHANGE = sql<number>`(select coalesce(max(${runFacts.changeSeq}), 0) + 1 from ${runFacts})`;
+
 export function factsRow(db: Database, runId: string, values: FactsValues) {
+	const written = { ...values, changeSeq: NEXT_CHANGE };
 	return db
 		.insert(runFacts)
-		.values({ runId, ...values })
-		.onConflictDoUpdate({ target: runFacts.runId, set: values });
+		.values({ runId, ...written })
+		.onConflictDoUpdate({ target: runFacts.runId, set: written });
 }
 
 export async function readFlows(

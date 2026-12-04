@@ -1,6 +1,6 @@
 import type { Actor } from "../../contract";
 import type { RunSummary } from "../../read";
-import { summarizeDashboard } from "../measures";
+import { type DayStarts, summarizeDashboard } from "../measures";
 import type { DashboardFlows, DashboardRuns, EnergyEstimates } from "./ports";
 
 export type DashboardSummary = ReturnType<
@@ -14,7 +14,7 @@ export type ReadProjectDashboardPorts = {
 };
 
 export const readProjectDashboard =
-	(ports: ReadProjectDashboardPorts) =>
+	(ports: ReadProjectDashboardPorts, days: DayStarts) =>
 	async (
 		actor: Actor,
 		request: {
@@ -37,6 +37,7 @@ export const readProjectDashboard =
 			{
 				now,
 				timeZone,
+				days,
 				scope: { kind: "project", flows: flows.map((flow) => flow.name) },
 			},
 		);

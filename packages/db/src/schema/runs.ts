@@ -35,18 +35,34 @@ export const run = sqliteTable(
 		startedBy: text("started_by"),
 		createdAt: createdAt(),
 	},
-	(table) => [
-		index("run_projectId_createdAt_id_idx").on(
-			table.projectId,
-			table.createdAt,
-			table.id,
-		),
-		index("run_spaceId_createdAt_id_idx").on(
-			table.spaceId,
-			table.createdAt,
-			table.id,
-		),
-	],
+	(table) => {
+		const summary = [
+			table.flowName,
+			table.title,
+			table.worktreePath,
+			table.branch,
+			table.baseRef,
+			table.walkerId,
+			table.deviceId,
+			table.startedBy,
+		] as const;
+		return [
+			index("run_projectId_createdAt_id_idx").on(
+				table.projectId,
+				table.createdAt,
+				table.id,
+				table.spaceId,
+				...summary,
+			),
+			index("run_spaceId_createdAt_id_idx").on(
+				table.spaceId,
+				table.createdAt,
+				table.id,
+				table.projectId,
+				...summary,
+			),
+		];
+	},
 );
 
 export const runFacts = sqliteTable(
@@ -61,8 +77,12 @@ export const runFacts = sqliteTable(
 		wakeAt: integer("wake_at"),
 		test: integer("test", { mode: "boolean" }).notNull(),
 		facts: text("facts").notNull(),
+		changeSeq: integer("change_seq").notNull().default(0),
 	},
-	(table) => [index("run_facts_status_idx").on(table.status)],
+	(table) => [
+		index("run_facts_status_idx").on(table.status),
+		index("run_facts_changeSeq_idx").on(table.changeSeq),
+	],
 );
 
 export const step = sqliteTable(

@@ -1,4 +1,4 @@
-import { isTimeZone } from "@nightshift/engine";
+import { isTimeZone } from "@nightshift/time";
 import { z } from "zod";
 
 export const timeZoneSchema = z

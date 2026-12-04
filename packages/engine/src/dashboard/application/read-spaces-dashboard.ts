@@ -1,5 +1,5 @@
 import type { Actor } from "../../contract";
-import { summarizeDashboard } from "../measures";
+import { type DayStarts, summarizeDashboard } from "../measures";
 import type {
 	DashboardProjects,
 	DashboardRuns,
@@ -14,7 +14,7 @@ export type ReadSpacesDashboardPorts = {
 };
 
 export const readSpacesDashboard =
-	(ports: ReadSpacesDashboardPorts) =>
+	(ports: ReadSpacesDashboardPorts, days: DayStarts) =>
 	async (
 		actor: Actor,
 		request: { spaceIds: readonly string[]; now: number; timeZone: string },
@@ -39,6 +39,7 @@ export const readSpacesDashboard =
 			{
 				now,
 				timeZone,
+				days,
 				scope: { kind: "all", projectNames },
 			},
 		);

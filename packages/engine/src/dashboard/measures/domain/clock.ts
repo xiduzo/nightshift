@@ -1,6 +1,6 @@
 import { DAY_MS, dayStart } from "@nightshift/time";
 
-export { DAY_MS, isTimeZone, lastDays, wall } from "@nightshift/time";
+export { DAY_MS, lastDays, wall } from "@nightshift/time";
 
 const LONGEST_DAY_MS = DAY_MS + DAY_MS / 24;
 
@@ -25,5 +25,26 @@ export function dayStartsIn(timeZone: string): (at: number) => number {
 		const to = dayStart(from + LONGEST_DAY_MS, timeZone);
 		if (to > at && dayStart(to - 1, timeZone) === from) keep({ from, to });
 		return from;
+	};
+}
+
+export type DayStarts = (timeZone: string) => (at: number) => number;
+
+export const KEPT_ZONES = 8;
+
+export function keptDayStarts(size = KEPT_ZONES): DayStarts {
+	const zones = new Map<string, (at: number) => number>();
+	return (timeZone) => {
+		const kept = zones.get(timeZone);
+		if (kept) {
+			zones.delete(timeZone);
+			zones.set(timeZone, kept);
+			return kept;
+		}
+		const dayOf = dayStartsIn(timeZone);
+		zones.set(timeZone, dayOf);
+		const [oldest] = zones.keys();
+		if (zones.size > size && oldest !== undefined) zones.delete(oldest);
+		return dayOf;
 	};
 }

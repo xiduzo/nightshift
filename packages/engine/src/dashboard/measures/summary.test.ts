@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { parseInstant } from "@nightshift/time";
 import type { RunSummary } from "../../read";
 import { NO_METRICS } from "../adapters/out/in-memory-neighbours";
+import { dayStartsIn as dayStarts } from "./domain/clock";
 import { type DashboardScope, summarizeDashboard } from "./domain/summary";
 
 const HOUR = 60 * 60 * 1000;
@@ -62,7 +63,12 @@ const all = (names: Record<string, string>): DashboardScope => ({
 });
 
 function summarize(runs: RunSummary[], scope: DashboardScope = project()) {
-	return summarizeDashboard(runs, { now: NOW, timeZone: "UTC", scope });
+	return summarizeDashboard(runs, {
+		now: NOW,
+		timeZone: "UTC",
+		days: dayStarts,
+		scope,
+	});
 }
 
 function daysOf(summary: ReturnType<typeof summarize>, days: 7 | 30 | 90) {
@@ -202,6 +208,7 @@ describe("what a Flow health row counts", () => {
 				summarizeDashboard(runs, {
 					now: NOW,
 					timeZone,
+					days: dayStarts,
 					scope: project(["night"]),
 				}),
 				7,
@@ -258,6 +265,7 @@ describe("the latest day", () => {
 		const inAmsterdam = summarizeDashboard(runs, {
 			now: NOW,
 			timeZone: "Europe/Amsterdam",
+			days: dayStarts,
 			scope: project(),
 		});
 		expect(inAmsterdam.lastNight?.latest.map((run) => run.id)).toEqual([
@@ -477,6 +485,7 @@ describe("the latest reports", () => {
 		const inAmsterdam = summarizeDashboard(runs, {
 			now: NOW,
 			timeZone: "Europe/Amsterdam",
+			days: dayStarts,
 			scope: project(),
 		});
 		expect(
@@ -499,7 +508,7 @@ describe("the latest reports", () => {
 				started("before", "2026-10-20T21:30:00Z"),
 				started("first", "2026-10-20T22:30:00Z"),
 			],
-			{ now, timeZone: "Europe/Amsterdam", scope: project() },
+			{ now, timeZone: "Europe/Amsterdam", days: dayStarts, scope: project() },
 		);
 		expect(daysOf(summary, 7).reports.rows.map((row) => row.runId)).toEqual([
 			"first",
@@ -813,6 +822,7 @@ describe("energy and cleaner hours of a flow", () => {
 		const row = summarizeDashboard(runs, {
 			now: NOW,
 			timeZone: "UTC",
+			days: dayStarts,
 			scope: project(["night"]),
 		}).flowHealth?.rows[0];
 		expect(row?.energy).toMatchObject({ min: 2, median: 3, max: 4 });
@@ -830,7 +840,7 @@ describe("energy and cleaner hours of a flow", () => {
 				{ ...aRun(), energy: { wh: 2 } },
 				{ ...aRun(), energy: null },
 			],
-			{ now: NOW, timeZone: "UTC", scope: project(["night"]) },
+			{ now: NOW, timeZone: "UTC", days: dayStarts, scope: project(["night"]) },
 		).flowHealth?.rows[0];
 		expect(row?.energy).toMatchObject({ median: 2, count: 1 });
 		expect(row?.cleaner).toBeNull();
@@ -853,6 +863,7 @@ describe("energy and cleaner hours of a flow", () => {
 		const week = summarizeDashboard(runs, {
 			now: NOW,
 			timeZone: "UTC",
+			days: dayStarts,
 			scope: project(["night"]),
 		}).ranges.find((range) => range.range === 7);
 		expect(week?.cleaner).toEqual({

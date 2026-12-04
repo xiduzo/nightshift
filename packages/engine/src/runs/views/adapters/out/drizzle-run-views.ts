@@ -23,7 +23,6 @@ import type {
 import {
 	deriveSteps,
 	flowCopiesOf,
-	type ListedFacts,
 	listedFacts,
 	namesOf,
 	noEventsFacts,
@@ -37,6 +36,7 @@ import {
 } from "../../../../read";
 import type { RunStatus } from "../../../../run-status";
 import type { RunViews } from "../../application/ports";
+import { keptFacts } from "./kept-facts";
 import {
 	answeredFacts,
 	answeredGatesOf,
@@ -111,9 +111,6 @@ async function pageOf<R extends { id: string }>(
 	return page.flatMap((r) => byId.get(r.id) ?? []);
 }
 
-const factsOf = (json: string | null): ListedFacts =>
-	json === null ? noEventsFacts() : (JSON.parse(json) as ListedFacts);
-
 const GATE_COLUMNS = {
 	id: run.id,
 	spaceId: run.spaceId,
@@ -125,6 +122,7 @@ const GATE_COLUMNS = {
 
 export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 	const { db, log } = deps;
+	const factsOfRuns = keptFacts(db);
 	const memberIn = (spaceId: string) => {
 		const { memberName } = deps;
 		return memberName && ((personId: string) => memberName(spaceId, personId));
@@ -184,7 +182,7 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 		];
 		const summaries = (where: SQL | undefined) =>
 			db
-				.select({ ...SUMMARY_COLUMNS, facts: storedFacts.facts })
+				.select(SUMMARY_COLUMNS)
 				.from(run)
 				.leftJoin(storedFacts, eq(storedFacts.runId, run.id))
 				.where(where);
@@ -201,6 +199,7 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 							.limit(limit),
 						(ids) => summaries(inArray(run.id, ids)),
 					);
+		const facts = await factsOfRuns(rows.map((r) => r.id));
 		const deviceOf = await namer(
 			spaceId,
 			rows.flatMap((r) => [r.walkerId, r.deviceId]),
@@ -213,7 +212,7 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 		return rows.map((row) =>
 			toSummary(
 				row,
-				factsOf(row.facts),
+				facts.get(row.id) ?? noEventsFacts(),
 				names,
 				deviceOf(row.walkerId),
 				deviceOf(row.deviceId),

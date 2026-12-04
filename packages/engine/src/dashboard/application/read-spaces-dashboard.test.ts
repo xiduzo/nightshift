@@ -6,6 +6,7 @@ import {
 	inMemoryDashboardPorts,
 	runSummaryOf,
 } from "../adapters/out/in-memory-neighbours";
+import { keptDayStarts } from "../measures";
 import { readSpacesDashboard } from "./read-spaces-dashboard";
 
 const HOUR = 60 * 60 * 1000;
@@ -44,10 +45,13 @@ describe("the dashboard of Spaces", () => {
 			p2: "shop",
 		});
 		aSpace(ports, "s3", [aRun({ id: "c", projectId: "p3" })], { p3: "notes" });
-		const summary = await readSpacesDashboard(ports)(NIGHT_SHIFT, {
-			spaceIds: ["s1", "s2"],
-			...read,
-		});
+		const summary = await readSpacesDashboard(ports, keptDayStarts())(
+			NIGHT_SHIFT,
+			{
+				spaceIds: ["s1", "s2"],
+				...read,
+			},
+		);
 		expect(summary.lastNight?.latest.map((run) => [run.id, run.group])).toEqual(
 			[
 				["a", "website"],
