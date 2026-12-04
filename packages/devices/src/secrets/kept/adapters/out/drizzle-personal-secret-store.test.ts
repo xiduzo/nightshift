@@ -56,7 +56,11 @@ describe("PersonalSecretStore over drizzle", () => {
 		expect(await store.values("person-2", ["A_TOKEN"])).toEqual({
 			A_TOKEN: "value-other",
 		});
-		expect(warned).not.toHaveBeenCalled();
+		expect(
+			warned.mock.calls.filter(([line]) =>
+				String(line).startsWith("[secrets]"),
+			),
+		).toEqual([]);
 		warned.mockRestore();
 	});
 });

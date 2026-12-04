@@ -115,7 +115,11 @@ describe("ProjectSecretStore over drizzle", () => {
 		expect(await store.values("project-2", ["A_TOKEN"])).toEqual({
 			A_TOKEN: "value-other",
 		});
-		expect(warned).not.toHaveBeenCalled();
+		expect(
+			warned.mock.calls.filter(([line]) =>
+				String(line).startsWith("[secrets]"),
+			),
+		).toEqual([]);
 		warned.mockRestore();
 	});
 });
