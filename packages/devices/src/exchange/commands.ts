@@ -42,11 +42,13 @@ export type RunCommands = ReturnType<typeof createRunCommands>;
 
 export type CommandsChange = { spaceId: string; runId: string };
 
+export type KeptCommandChange = CommandsChange & { walkerId: string };
+
 export function createRunCommands(deps: { db: Database }) {
 	const { db } = deps;
-	const listeners = new Set<(change: CommandsChange) => void>();
+	const listeners = new Set<(change: KeptCommandChange) => void>();
 
-	function changed(change: CommandsChange) {
+	function changed(change: KeptCommandChange) {
 		for (const listener of [...listeners]) listener(change);
 	}
 
@@ -85,7 +87,11 @@ export function createRunCommands(deps: { db: Database }) {
 				})
 				.returning();
 			if (!row) throw new Error("Could not keep the command.");
-			changed({ spaceId: row.spaceId, runId: row.runId });
+			changed({
+				spaceId: row.spaceId,
+				runId: row.runId,
+				walkerId: row.walkerId,
+			});
 			return toCommand(row);
 		},
 
@@ -143,11 +149,15 @@ export function createRunCommands(deps: { db: Database }) {
 				.update(runCommand)
 				.set({ doneAt: asDate(), error })
 				.where(and(eq(runCommand.id, id), eq(runCommand.walkerId, walkerId)))
-				.returning({ spaceId: runCommand.spaceId, runId: runCommand.runId });
+				.returning({
+					spaceId: runCommand.spaceId,
+					runId: runCommand.runId,
+					walkerId: runCommand.walkerId,
+				});
 			for (const row of rows) changed(row);
 		},
 
-		onChanged(listener: (change: CommandsChange) => void): () => void {
+		onChanged(listener: (change: KeptCommandChange) => void): () => void {
 			listeners.add(listener);
 			return () => listeners.delete(listener);
 		},
