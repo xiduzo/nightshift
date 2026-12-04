@@ -66,9 +66,15 @@ export function useHeldStart({
 	};
 }
 
-export type HeldStart = ReturnType<typeof useHeldStart>;
+type HeldStartForm = ReturnType<typeof useHeldStart>;
 
-export function HeldStartField({ id, held }: { id: string; held: HeldStart }) {
+export function HeldStartField({
+	id,
+	held,
+}: {
+	id: string;
+	held: HeldStartForm;
+}) {
 	return (
 		<CleanerWaitField
 			id={id}
