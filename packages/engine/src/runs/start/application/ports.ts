@@ -1,10 +1,14 @@
 import type { FlowNode } from "@nightshift/flows";
-import type { OwnDevice, Placement, StartRunInput } from "../../../contract";
+import type {
+	HourFact,
+	OwnDevice,
+	Placement,
+	StartRunInput,
+} from "../../../contract";
 import type { Device } from "../../../device";
 import type { RunRow, RunState } from "../../../log";
 import type { RunSummary } from "../../../read";
 import type { PlanInput, PlannedRun } from "../..";
-import type { HourFact } from "../domain/hour-fact";
 import type { NewRun } from "./start-run-here";
 
 export type RunPlanner = {

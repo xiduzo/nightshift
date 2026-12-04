@@ -4,6 +4,7 @@ import {
 	type ItemState,
 	NODE_TYPE_LABEL,
 } from "@nightshift/flows";
+import { addComputerEnergy } from "../../contract";
 import {
 	answeredBy,
 	type GateBrief,
@@ -151,16 +152,7 @@ export function applyStepEvent(
 	const current = step.openings.at(-1);
 	switch (e.type) {
 		case "StepEnergyMeasured":
-			step = {
-				...step,
-				computer: {
-					wh: (step.computer?.wh ?? 0) + e.payload.wh,
-					kind:
-						step.computer?.kind === "cpu" || e.payload.kind === "cpu"
-							? "cpu"
-							: "measured",
-				},
-			};
+			step = { ...step, computer: addComputerEnergy(step.computer, e.payload) };
 			break;
 		case "KnowledgeSearched":
 			step = {

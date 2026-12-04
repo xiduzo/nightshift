@@ -1,4 +1,5 @@
 import {
+	MEASURED_KINDS,
 	NEEDED_YOU_REASONS,
 	RUN_END_REASONS,
 	RUNGS,
@@ -108,7 +109,7 @@ export const metricsSchema = z.object({
 	tokens: tokenCountsSchema,
 	models: z.record(z.string(), tokenCountsSchema).optional(),
 	computer: z
-		.object({ wh: z.number(), kind: z.enum(["measured", "cpu"]) })
+		.object({ wh: z.number(), kind: z.enum(MEASURED_KINDS) })
 		.optional(),
 	costBasis: z.enum(["billed", "estimated", "unknown"]),
 	prUrl: z.string().nullable(),

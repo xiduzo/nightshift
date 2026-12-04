@@ -4,8 +4,8 @@ import { utc } from "@nightshift/time/testing";
 import {
 	cleanerHours,
 	factAt,
+	forecastHours,
 	type GridPoint,
-	isGridCountry,
 	pickStart,
 } from "./cleaner-hours";
 
@@ -125,8 +125,18 @@ describe("pickStart", () => {
 	});
 });
 
-test("a grid country is two lower-case letters", () => {
-	expect(isGridCountry("nl")).toBe(true);
-	expect(isGridCountry("NL")).toBe(false);
-	expect(isGridCountry("nld")).toBe(false);
+test("a grid country is two lower-case letters, and only a grid country asks the forecast", async () => {
+	const asked: string[] = [];
+	const points = async (country: string) => {
+		asked.push(country);
+		return country === "nl" ? [] : null;
+	};
+	const at = (country: string | null) =>
+		forecastHours({ country, timeZone: ZONE }, points);
+	expect(await at("nl")).toEqual({ country: "nl", hours: [] });
+	expect(await at("de")).toBeNull();
+	expect(await at("NL")).toBeNull();
+	expect(await at("nld")).toBeNull();
+	expect(await at(null)).toBeNull();
+	expect(asked).toEqual(["nl", "de"]);
 });

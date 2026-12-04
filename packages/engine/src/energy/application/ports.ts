@@ -1,27 +1,23 @@
-import type { GridPoint } from "../domain/cleaner-hours";
-import type { MeasuredKind, ProcessSample } from "../domain/process-meter";
+import type { GridPoint, Place } from "../domain/cleaner-hours";
+import type { ProcessSample } from "../domain/process-meter";
+import type { MeasuredStep, OpenStep } from "../domain/step-meter";
 
 export type GridForecast = {
 	points(country: string): Promise<GridPoint[] | null>;
+};
+
+export type ComputerPlace = {
+	here(): Place;
 };
 
 export type ProcessMeter = {
 	read(root: number): Promise<ProcessSample[]>;
 };
 
-/** @filledBy engine/wire */
 export type OpenSteps = {
-	here(): Promise<{ runId: string; stepId: string }[]>;
+	here(): Promise<OpenStep[]>;
 };
 
-/** @filledBy engine/wire */
 export type MeasuredSteps = {
-	record(measured: {
-		runId: string;
-		stepId: string;
-		wh: number;
-		kind: MeasuredKind;
-		from: number;
-		to: number;
-	}): Promise<void>;
+	record(measured: MeasuredStep): Promise<void>;
 };

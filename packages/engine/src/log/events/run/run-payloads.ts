@@ -1,6 +1,7 @@
 import type { AgentHarnessName } from "@nightshift/agents/types";
 import type { Outcome } from "@nightshift/flows";
 import { iso } from "@nightshift/time";
+import type { HourFact } from "../../../contract";
 import type { RunResult, RunStatus } from "../../../run-status";
 import type {
 	InputValues,
@@ -42,7 +43,7 @@ export type RunPayloads = {
 		startedBy?: string | null;
 		runFolder?: true;
 		test?: TestRun;
-		hour?: { country: string; share: number; cleaner: boolean };
+		hour?: HourFact;
 	};
 	WorktreeCreated: { worktreePath: string; branch: string; baseRef: string };
 	StepMoved: {

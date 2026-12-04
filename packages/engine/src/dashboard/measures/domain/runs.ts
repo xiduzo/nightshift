@@ -1,4 +1,5 @@
 import type { Flow, FlowNodeType } from "@nightshift/flows";
+import type { HourFact } from "../../../contract";
 import type { RunResult, RunStatus } from "../../../run-status";
 
 export const NEEDED_YOU_REASONS = [
@@ -53,7 +54,7 @@ export type RunIn = {
 	title: string;
 	branch: string;
 	trigger: { kind: "manual" } | { kind: "schedule" | "webhook"; at: number };
-	hour?: { cleaner: boolean };
+	hour?: Pick<HourFact, "cleaner">;
 	energy?: { wh: number; measuredWh?: number } | null;
 	status: RunStatus;
 	reason: string | null;
