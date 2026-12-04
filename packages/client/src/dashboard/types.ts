@@ -28,3 +28,13 @@ export type ChangeMeasure = ChangeComparison["before"];
 export type ChangeVerdict = ChangeComparison["verdict"];
 export type ChangeTrend = ChangeComparison["trends"]["finished"];
 export type FlowMove = FlowChanges["moves"][number];
+
+export type EnergyPosition = NonNullable<
+	NonNullable<FlowHealthRow["energyLast"]>["position"]
+>;
+export type CleanerCount = NonNullable<FlowHealthRow["cleaner"]>;
+export type UsualRange = NonNullable<SpendDays["energy"]["usual"]>;
+export type RunEnergy = NonNullable<ApiOutputs["dashboard"]["runEnergy"]>;
+export type ProfileLeaf = NonNullable<
+	ApiOutputs["dashboard"]["profileEnergy"][number]["leaf"]
+>;

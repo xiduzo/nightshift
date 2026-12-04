@@ -1,8 +1,10 @@
 import type { Actor } from "../../contract";
-import { ownEndedRuns, profileEnergy } from "../measures";
+import { ownEndedRuns, profileLeaves } from "../measures";
 import type { DashboardRuns, EnergyEstimates } from "./ports";
 
 const RUNS_READ = 30;
+
+export type ProfileEnergyRead = ReturnType<typeof profileLeaves>;
 
 export type ReadProfileEnergyPorts = {
 	runs: DashboardRuns;
@@ -18,8 +20,9 @@ export const readProfileEnergy =
 			projectId: string;
 			flowName: string;
 			nodeId: string;
+			profile: string;
 		},
-	): Promise<ReturnType<typeof profileEnergy>> => {
+	): Promise<ProfileEnergyRead> => {
 		const { spaceId, projectId, flowName, nodeId } = request;
 		const recent = ownEndedRuns(
 			flowName,
@@ -43,5 +46,5 @@ export const readProfileEnergy =
 					outcome: step.outcome,
 				}));
 		});
-		return profileEnergy(steps);
+		return profileLeaves(steps, request.profile);
 	};

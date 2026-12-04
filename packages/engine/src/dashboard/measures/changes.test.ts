@@ -223,12 +223,26 @@ describe("cleaner hours and energy, before and after", () => {
 			{ ...at(1 * 24, { hour: hour(true) }), energy: { wh: 7 } },
 			{ ...at(1 * 24), energy: null },
 		]);
-		expect(changes.days.before).toMatchObject({ cleaner: 0, energyWh: 11 });
-		expect(changes.days.after).toMatchObject({ cleaner: 1, energyWh: 7 });
+		expect(changes.days.before).toMatchObject({ cleaner: 0, energyWh: 10 });
+		expect(changes.days.after).toMatchObject({ cleaner: 1, energyWh: 6 });
+		expect(changes.days.energy).toEqual({
+			kind: "below",
+			percent: 40,
+			marked: false,
+		});
 		expect(changes.days.trends).toMatchObject({
 			cleaner: "better",
 			energyWh: "better",
 		});
+	});
+
+	test("energy within 20% of the runs before is about the same", () => {
+		const changes = summarize([
+			{ ...at(10 * 24), energy: { wh: 10 } },
+			{ ...at(1 * 24), energy: { wh: 11.8 } },
+		]);
+		expect(changes.days.energy).toEqual({ kind: "typical" });
+		expect(changes.days.trends.energyWh).toBe("same");
 	});
 
 	test("runs without a known hour leave the share not known", () => {

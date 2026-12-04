@@ -1,15 +1,6 @@
 import { formatWh } from "@nightshift/client";
 import type { ModelSize } from "@nightshift/flows";
 
-export function shareOf(part: number, whole: number | null): number | null {
-	if (whole === null || whole <= 0) return null;
-	return Math.round((part / whole) * 100);
-}
-
-export function cleanerPercent(cleaner: { in: number; of: number }): number {
-	return Math.round((cleaner.in / cleaner.of) * 100);
-}
-
 export function EstimateNote() {
 	return (
 		<span className="text-status-waiting">

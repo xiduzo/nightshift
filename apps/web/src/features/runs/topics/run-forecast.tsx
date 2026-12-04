@@ -1,4 +1,4 @@
-import type { ApiOutputs } from "@nightshift/client";
+import { type ApiOutputs, energyCompared } from "@nightshift/client";
 import { Progress } from "@nightshift/ui/components/progress";
 import { cn } from "@nightshift/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -19,7 +19,6 @@ import {
 	useNow,
 } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
-import { comparedWords } from "../status";
 import { ItemRow } from "./topic";
 
 type Forecast = NonNullable<ApiOutputs["dashboard"]["runForecast"]>;
@@ -244,7 +243,7 @@ function EnergyLine({ runId }: { runId: string }) {
 		meta: { quietErrors: true },
 	}).data;
 	if (!energy) return null;
-	const compared = comparedWords(energy);
+	const compared = energyCompared(energy.position);
 	return (
 		<p className="flex items-center gap-2 text-xs">
 			<ZapIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />

@@ -1,4 +1,11 @@
-import type { SpendDays, SpendFlow, SpendSaving } from "@nightshift/client";
+import {
+	cleanerShareWords,
+	type SpendDays,
+	type SpendFlow,
+	type SpendSaving,
+	usualRangeHint,
+	usualRangeWords,
+} from "@nightshift/client";
 import { Button } from "@nightshift/ui/components/button";
 import {
 	Card,
@@ -24,33 +31,19 @@ import { cn } from "@nightshift/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { LeafIcon } from "lucide-react";
 import {
-	cleanerPercent,
 	EstimateNote,
 	formatWh,
 	GridSource,
 	measuredWords,
-	shareOf,
 } from "@/shared/energy";
 import { PageSection } from "@/shared/page";
-
-type Usual = NonNullable<SpendDays["energy"]["usual"]>;
-
-function periodsWord(range: SpendDays["range"], periods: number): string {
-	if (range === 7) return `${periods} weeks`;
-	if (range === 30) return `${periods} months`;
-	return `${periods} periods of ${range} days`;
-}
-
-function placeWords(usual: Usual): string {
-	return `${usual.place} your usual range`;
-}
 
 export function EnergyTile({ days }: { days: SpendDays }) {
 	const { energy } = days;
 	const { wh, usual, cleaner } = energy;
 	const second = [
 		wh === null ? null : `≈ ${formatWh(wh)}`,
-		cleaner ? `${cleanerPercent(cleaner)}% in cleaner hours` : null,
+		cleaner ? cleanerShareWords(cleaner) : null,
 	].filter((part) => part !== null);
 	return (
 		<Card size="sm">
@@ -64,7 +57,7 @@ export function EnergyTile({ days }: { days: SpendDays }) {
 						)}
 					>
 						{usual
-							? placeWords(usual)
+							? usualRangeWords(usual)
 							: wh === null
 								? "—"
 								: `≈ ${formatWh(wh)}`}
@@ -83,11 +76,7 @@ export function EnergyTile({ days }: { days: SpendDays }) {
 						<span>{measuredWords(wh, energy.measuredWh)}</span>
 					)}
 					{usual ? (
-						<span>
-							Your usual range is ≈ {formatWh(usual.low)} to{" "}
-							{formatWh(usual.high)}, from the{" "}
-							{periodsWord(days.range, usual.periods)} before.
-						</span>
+						<span>{usualRangeHint(usual, days.range)}</span>
 					) : wh !== null ? (
 						<span>A usual range needs runs in 2 earlier periods.</span>
 					) : null}
@@ -104,14 +93,8 @@ export function EnergyTile({ days }: { days: SpendDays }) {
 	);
 }
 
-export function FlowEnergy({
-	flow,
-	total,
-}: {
-	flow: SpendFlow;
-	total: number | null;
-}) {
-	const share = flow.energyWh === null ? null : shareOf(flow.energyWh, total);
+export function FlowEnergy({ flow }: { flow: SpendFlow }) {
+	const share = flow.energyShare;
 	if (flow.energyWh === null || share === null) {
 		return <span className="text-right text-muted-foreground">—</span>;
 	}
@@ -146,15 +129,8 @@ export function FlowEnergy({
 	);
 }
 
-export function SavingEnergy({
-	saving,
-	total,
-}: {
-	saving: SpendSaving;
-	total: number | null;
-}) {
-	const share =
-		saving.energyWh === null ? null : shareOf(saving.energyWh, total);
+export function SavingEnergy({ saving }: { saving: SpendSaving }) {
+	const share = saving.energyShare;
 	if (saving.energyWh === null || share === null || share === 0) return null;
 	return (
 		<Tooltip>
@@ -192,10 +168,7 @@ export function WaitForCleanerHours({
 			<ItemGroup className="gap-3">
 				{waits.map((wait) => {
 					const project = projectName(wait.projectId);
-					const share =
-						wait.energyWh === null
-							? null
-							: shareOf(wait.energyWh, days.energy.wh);
+					const share = wait.energyShare;
 					return (
 						<Item key={wait.key} variant="outline" role="listitem">
 							<ItemContent>

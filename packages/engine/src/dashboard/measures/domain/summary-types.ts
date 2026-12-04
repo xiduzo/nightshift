@@ -1,3 +1,4 @@
+import type { CleanerCount } from "./energy-compare";
 import type {
 	FlowHealthRow,
 	LatestReport,
@@ -5,7 +6,6 @@ import type {
 } from "./flow-health-types";
 import type { DayRange, TopRows } from "./measure-types";
 import type { RunIn } from "./runs";
-import type { CleanerCount } from "./spend-types";
 
 export type FlowReport = LatestReport & {
 	key: string;

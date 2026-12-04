@@ -1,10 +1,14 @@
-import { tokensLabel } from "@nightshift/client";
+import {
+	comparisonNeeds,
+	energyCompared,
+	tokensLabel,
+	usualRunEnergy,
+} from "@nightshift/client";
 import { Badge } from "@nightshift/ui/components/badge";
 import { useQuery } from "@tanstack/react-query";
 import { CpuIcon, SparklesIcon, ZapIcon } from "lucide-react";
 import { orpc, type RunDetail } from "@/shared/api";
 import { formatWh } from "@/shared/energy";
-import { comparedWords } from "../status";
 import { ItemRow, Topic } from "./topic";
 
 export function EnergyTopic({ run }: { run: RunDetail }) {
@@ -16,7 +20,7 @@ export function EnergyTopic({ run }: { run: RunDetail }) {
 	if (!energy) return null;
 	const computer = run.metrics.computer;
 	const tokens = tokensLabel(run.metrics.tokens);
-	const compared = comparedWords(energy);
+	const compared = energyCompared(energy.position);
 	return (
 		<Topic
 			icon={ZapIcon}
@@ -58,10 +62,13 @@ export function EnergyTopic({ run }: { run: RunDetail }) {
 				}
 			/>
 			<p className="px-2 text-xs text-muted-foreground">
-				{energy.usual === null
-					? `A comparison needs 5 finished runs of this flow. ${energy.runs === 1 ? "1 run" : `${energy.runs} runs`} so far.`
-					: `A usual run uses ≈ ${formatWh(energy.usual)}, from ${energy.runs} finished runs.`}{" "}
-				The model figure comes from public studies, not a meter.
+				{[
+					usualRunEnergy(energy),
+					comparisonNeeds(energy),
+					"The model figure comes from public studies, not a meter.",
+				]
+					.filter((line) => line !== null)
+					.join(" ")}
 			</p>
 		</Topic>
 	);

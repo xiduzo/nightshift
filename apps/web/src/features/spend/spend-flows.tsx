@@ -93,7 +93,7 @@ export function SpendFlows({
 									{formatCost(flow.spent)}
 								</span>
 								<Saves usd={flow.saves} />
-								<FlowEnergy flow={flow} total={days.energy.wh} />
+								<FlowEnergy flow={flow} />
 							</CollapsibleTrigger>
 							<CollapsibleContent>
 								{open ? (

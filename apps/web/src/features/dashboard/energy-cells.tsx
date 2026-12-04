@@ -1,4 +1,9 @@
 import {
+	cleanerPercent,
+	cleanerShareWords,
+	energyLead,
+} from "@nightshift/client";
+import {
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
@@ -6,7 +11,7 @@ import {
 import { cn } from "@nightshift/ui/lib/utils";
 import { LeafIcon } from "lucide-react";
 import type { DayRangeSummary, FlowHealthRow } from "@/shared/api";
-import { cleanerPercent, formatWh, GridSource } from "@/shared/energy";
+import { GridSource } from "@/shared/energy";
 import { SpreadStrip } from "@/shared/spread-strip";
 import { LINE, NoLine } from "./line";
 
@@ -36,7 +41,6 @@ export function CleanerShare({
 	cleaner: FlowHealthRow["cleaner"];
 }) {
 	if (!cleaner) return null;
-	const percent = cleanerPercent(cleaner);
 	return (
 		<Tooltip>
 			<TooltipTrigger
@@ -45,7 +49,7 @@ export function CleanerShare({
 				}
 			>
 				<LeafIcon className="size-3" aria-hidden="true" />
-				{percent}% in cleaner hours
+				{cleanerShareWords(cleaner)}
 			</TooltipTrigger>
 			<TooltipContent className="flex max-w-xs flex-col items-start gap-0.5">
 				<span>
@@ -59,25 +63,6 @@ export function CleanerShare({
 			</TooltipContent>
 		</Tooltip>
 	);
-}
-
-function positionWords(last: NonNullable<FlowHealthRow["energyLast"]>): string {
-	const { position } = last;
-	if (!position) return `≈ ${formatWh(last.wh)}`;
-	if (position.kind === "typical") return "Typical";
-	return `${position.percent}% ${position.kind}`;
-}
-
-export function energySentence(row: FlowHealthRow): string | null {
-	const last = row.energyLast;
-	if (!last) return null;
-	if (last.position?.kind === "typical") {
-		return "The last run used a typical amount of energy.";
-	}
-	if (last.position) {
-		return `The last run used ${last.position.percent}% ${last.position.kind === "above" ? "more" : "less"} energy than a typical run.`;
-	}
-	return `The last run used ≈ ${formatWh(last.wh)}.`;
 }
 
 export function EnergyLine({ row }: { row: FlowHealthRow }) {
@@ -94,7 +79,7 @@ export function EnergyLine({ row }: { row: FlowHealthRow }) {
 					marked ? "text-status-waiting" : "text-muted-foreground",
 				)}
 			>
-				{positionWords(energyLast)}
+				{energyLead(energyLast)}
 			</span>
 		</span>
 	);

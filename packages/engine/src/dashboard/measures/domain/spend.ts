@@ -1,14 +1,9 @@
 import { isTestRun } from "../../../run-status";
 import { dayStart, lastDays, wall } from "./clock";
+import { costlyLimit, shareOf, USUAL_PERIODS } from "./energy-compare";
 import { DAY_RANGES, type DayRange, type Spread } from "./measure-types";
 import type { RunIn } from "./runs";
-import {
-	cleanerOf,
-	energyOf,
-	energySaved,
-	spendEnergy,
-	USUAL_PERIODS,
-} from "./spend-energy";
+import { cleanerOf, energyOf, energySaved, spendEnergy } from "./spend-energy";
 import {
 	type AnswerCostIn,
 	type CostSteadiness,
@@ -28,8 +23,6 @@ const STEADY_SHARE = 0.2;
 const STEADY_MAX = 2;
 const UNSTEADY_Q3 = 2;
 const UNSTEADY_MAX = 4;
-const COSTLY_FACTOR = 2;
-const COSTLY_MIN_RUNS = 5;
 const NOTHING_MIN_RUNS = 2;
 const STEP_ROWS = 8;
 
@@ -130,6 +123,7 @@ function flowSpend(
 	projectId: string,
 	flow: string,
 	placed: readonly Placed[],
+	totalWh: number | null,
 ): { row: SpendFlow; savings: SpendSaving[]; saved: Map<string, number> } {
 	const all = placed.map(({ run }) => run);
 	const own = all.filter((run) => !isTestRun(run));
@@ -147,12 +141,11 @@ function flowSpend(
 	);
 	const nothing = idle.length >= NOTHING_MIN_RUNS ? idle : [];
 	const one = usual?.median ?? 0;
+	const limit = costlyLimit(usual);
 	const costly =
-		usual && usual.count >= COSTLY_MIN_RUNS && one > 0
-			? known.filter(
-					(run) => !nothing.includes(run) && run.costUsd > one * COSTLY_FACTOR,
-				)
-			: [];
+		limit === null
+			? []
+			: known.filter((run) => !nothing.includes(run) && run.costUsd > limit);
 
 	const saved = new Map<string, number>();
 	const savings: SpendSaving[] = [];
@@ -169,6 +162,7 @@ function flowSpend(
 		);
 		if (!newest) return;
 		for (const run of runs) saved.set(run.id, saves(run));
+		const savedWh = energySaved(kind, runs, finished);
 		savings.push({
 			key: `${projectId}/${flow}/${kind}`,
 			kind,
@@ -178,7 +172,8 @@ function flowSpend(
 			runs: runs.length,
 			of: own.length,
 			runId: newest.id,
-			energyWh: energySaved(kind, runs, finished),
+			energyWh: savedWh,
+			energyShare: shareOf(savedWh, totalWh),
 			...(step ? { step } : {}),
 		});
 	};
@@ -194,6 +189,7 @@ function flowSpend(
 		),
 	);
 
+	const flowWh = energyOf(all);
 	return {
 		row: {
 			key: `${projectId}/${flow}`,
@@ -204,7 +200,8 @@ function flowSpend(
 			usual,
 			steadiness: steadinessOf(usual),
 			saves: savings.reduce((sum, saving) => sum + saving.saves, 0),
-			energyWh: energyOf(all),
+			energyWh: flowWh,
+			energyShare: shareOf(flowWh, totalWh),
 			cleaner: cleanerOf(all),
 			steps: stepRows(known),
 		},
@@ -247,6 +244,7 @@ function spendDays(
 		to: periods[(index + 1) * range] ?? 0,
 	}));
 	const inRange = runs.filter(({ day }) => day >= first);
+	const energy = spendEnergy(inRange, runs, earlier);
 	const total = (of: readonly Placed[]) =>
 		of.reduce((sum, { run }) => sum + run.costUsd, 0);
 
@@ -264,7 +262,7 @@ function spendDays(
 	const flows = [...byFlow.values()].flatMap((ofFlow) => {
 		const run = ofFlow[0]?.run;
 		return run?.flowName
-			? [flowSpend(run.projectId, run.flowName, ofFlow)]
+			? [flowSpend(run.projectId, run.flowName, ofFlow, energy.wh)]
 			: [];
 	});
 	const saved = new Map(flows.flatMap((flow) => [...flow.saved]));
@@ -295,7 +293,7 @@ function spendDays(
 		quick: { runs: quick.length, spent: total(quick) },
 		savings,
 		saves: savings.reduce((sum, saving) => sum + saving.saves, 0),
-		energy: spendEnergy(inRange, runs, earlier),
+		energy,
 		help: helpSpend(help.filter((answer) => answer.at >= first)),
 	};
 }

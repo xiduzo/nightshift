@@ -1,4 +1,8 @@
-import type { ApiOutputs } from "@nightshift/client";
+import {
+	comparisonNeeds,
+	energyCompared,
+	usualRunEnergy,
+} from "@nightshift/client";
 import {
 	Tooltip,
 	TooltipContent,
@@ -7,16 +11,6 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { orpc } from "@/shared/api";
 import { EstimateNote, formatWh } from "@/shared/energy";
-
-type RunEnergyRead = NonNullable<ApiOutputs["dashboard"]["runEnergy"]>;
-
-export function comparedWords(energy: Pick<RunEnergyRead, "position">) {
-	const { position } = energy;
-	if (position === null) return null;
-	return position.kind === "typical"
-		? "typical energy"
-		: `${position.percent}% ${position.kind === "above" ? "more" : "less"} energy`;
-}
 
 export function RunEnergy({
 	runId,
@@ -31,8 +25,9 @@ export function RunEnergy({
 		meta: { quietErrors: true },
 	}).data;
 	if (!energy) return null;
-	const { position } = energy;
-	const words = comparedWords(energy) ?? `≈ ${formatWh(energy.wh)}`;
+	const words = energyCompared(energy.position) ?? `≈ ${formatWh(energy.wh)}`;
+	const usual = usualRunEnergy(energy);
+	const needs = comparisonNeeds(energy);
 	return (
 		<>
 			<span aria-hidden="true"> · </span>
@@ -55,15 +50,8 @@ export function RunEnergy({
 							. The rest is the estimate of the models.
 						</span>
 					) : null}
-					{energy.usual === null ? null : (
-						<span>
-							A usual run of this flow uses ≈ {formatWh(energy.usual)}, from{" "}
-							{energy.runs} finished runs.
-						</span>
-					)}
-					{position === null && energy.runs < 5 ? (
-						<span>A comparison needs 5 finished runs of this flow.</span>
-					) : null}
+					{usual ? <span>{usual}</span> : null}
+					{needs ? <span>{needs}</span> : null}
 					<EstimateNote />
 				</TooltipContent>
 			</Tooltip>
