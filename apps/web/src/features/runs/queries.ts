@@ -5,7 +5,8 @@ import { orpc } from "@/shared/api";
 export const runQueries = createRunQueries(orpc);
 
 export const heldStartQueries = {
-	list: () => orpc.runs.held.queryOptions({ input: {} }),
+	list: (projectId: string) =>
+		orpc.runs.held.queryOptions({ input: { projectId } }),
 	preview: (input: { waitMinutes: number; stopAt?: number }) =>
 		orpc.runs.previewHold.queryOptions({ input }),
 };

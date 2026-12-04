@@ -45,17 +45,16 @@ import { type ReactNode, useId, useState } from "react";
 import { toast } from "sonner";
 import { useHasFolder } from "@/features/projects";
 import {
-	heldStartQueries,
+	HeldStartField,
 	runMutations,
 	runQueries,
+	useHeldStart,
 } from "@/features/runs/flows-port";
 import { orpc } from "@/shared/api";
-import { CleanerWaitField, ForecastBars } from "@/shared/energy";
 import { toastFailure } from "@/shared/failure";
 import {
 	dayWord,
 	formatDayTime,
-	formatTime,
 	nextOccurrence,
 	useNow,
 } from "@/shared/format";
@@ -129,21 +128,14 @@ export function StartRunForm({
 	const askDevice = devices.length > 1 || devices[0]?.thisDevice === false;
 	const noDevice = placements.isSuccess && devices.length === 0;
 	const now = useNow(15_000);
-	const [wait, setWait] = useState("");
-	const waits = wait !== "" && !testing;
 
 	const stopAt = stop.on ? nextOccurrence(stop.time, now) : null;
-	const preview = useQuery({
-		...heldStartQueries.preview({
-			waitMinutes: Number(wait || 60),
-			...(stopAt === null ? {} : { stopAt }),
-		}),
-		enabled: waits,
+	const held = useHeldStart({
+		enabled: !testing,
+		...(stopAt === null ? {} : { stopAt }),
+		onStarted,
+		onError: toastFailure("Could not start"),
 	});
-	const waitsFor =
-		waits && preview.data?.pick && !preview.data.pick.now
-			? preview.data.pick.at
-			: null;
 	const missing = missingInputs(inputs, values);
 	const badInputs = inputs.filter(
 		(input) => inputProblem(input, values[input.name]) !== null,
@@ -172,26 +164,7 @@ export function StartRunForm({
 		}),
 	);
 
-	const holdRun = useMutation(
-		runMutations.hold({
-			onSuccess: (result) => {
-				onStarted();
-				if (result.kind === "run") {
-					runActed(result.runId);
-					void navigate({
-						to: "/runs/$runId",
-						params: { runId: result.runId },
-					});
-					return;
-				}
-				toast.success("Waits for a cleaner hour", {
-					description: `Starts about ${formatTime(result.held.startAt)}. You can start it sooner from Runs.`,
-				});
-			},
-			onError: toastFailure("Could not start"),
-		}),
-	);
-	const pending = startRun.isPending || holdRun.isPending;
+	const pending = startRun.isPending || held.hold.isPending;
 
 	const start = () => {
 		if (invalid || pending) return;
@@ -210,8 +183,8 @@ export function StartRunForm({
 			...(at === null ? {} : { stopAt: at }),
 			...(device ? { deviceId: device.deviceId } : {}),
 		};
-		if (waits) {
-			holdRun.mutate({ start: request, waitMinutes: Number(wait) });
+		if (held.waits) {
+			held.hold.mutate({ start: request, waitMinutes: Number(held.wait) });
 			return;
 		}
 		startRun.mutate({ ...request, ...(marks ? { test: marks } : {}) });
@@ -389,25 +362,7 @@ export function StartRunForm({
 							/>
 						</Field>
 
-						{testing ? null : (
-							<CleanerWaitField
-								id={id}
-								minutes={wait}
-								onChange={setWait}
-								from="now"
-								{...(waits && preview.isSuccess
-									? {
-											hint: waitHint(preview.data.pick),
-											forecast: (
-												<ForecastBars
-													hours={preview.data.hours}
-													picked={waitsFor}
-												/>
-											),
-										}
-									: {})}
-							/>
-						)}
+						{testing ? null : <HeldStartField id={id} held={held} />}
 					</>
 				}
 			/>
@@ -451,25 +406,11 @@ export function StartRunForm({
 						? "Starting…"
 						: testing
 							? "Start test"
-							: waitsFor !== null
-								? `Start about ${formatTime(waitsFor)}`
-								: "Start"}
+							: (held.startLabel ?? "Start")}
 				</Button>
 			</DialogFooter>
 		</form>
 	);
-}
-
-function waitHint(
-	pick: { at: number; share: number; now: boolean } | null,
-): string {
-	if (pick === null) {
-		return "No grid forecast for this computer now. The run starts now.";
-	}
-	if (pick.now) {
-		return "This hour has the most sun and wind forecast. The run starts now.";
-	}
-	return `Starts about ${formatTime(pick.at)}, the hour with the most sun and wind forecast. You can start it sooner from Runs.`;
 }
 
 function SplitFields({

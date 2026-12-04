@@ -19,12 +19,12 @@ export function HeldStarts({ projectId }: { projectId: string }) {
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
 	const held = useQuery({
-		...heldStartQueries.list(),
+		...heldStartQueries.list(projectId),
 		refetchInterval: 60_000,
 	});
 	const refresh = () =>
 		queryClient.invalidateQueries({
-			queryKey: heldStartQueries.list().queryKey,
+			queryKey: heldStartQueries.list(projectId).queryKey,
 		});
 	const startNow = useMutation(
 		runMutations.startHeldNow({
@@ -41,9 +41,7 @@ export function HeldStarts({ projectId }: { projectId: string }) {
 			onError: toastFailure("Could not remove the start"),
 		}),
 	);
-	const starts = (held.data ?? []).filter(
-		(start) => start.projectId === projectId,
-	);
+	const starts = held.data ?? [];
 	if (starts.length === 0) return null;
 	return (
 		<ItemGroup className="gap-2">
