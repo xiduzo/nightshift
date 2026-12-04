@@ -346,7 +346,7 @@ function validateIn(
 	return issues;
 }
 
-export type UnreadFlow = { flow: null; why: FlowUnread; issues: FlowIssue[] };
+type UnreadFlow = { flow: null; why: FlowUnread; issues: FlowIssue[] };
 
 export function parseFlow(
 	json: unknown,
