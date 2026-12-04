@@ -27,10 +27,16 @@ import { Skeleton } from "@nightshift/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { SearchXIcon } from "lucide-react";
-import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useEffectEvent,
+	useMemo,
+	useState,
+} from "react";
 import { deviceQueries } from "@/features/devices";
 import { projectQueries } from "@/features/projects";
-import type { StepSummary } from "@/shared/api";
+import type { Artifact, StepSummary } from "@/shared/api";
 import { useMediaQuery } from "@/shared/media-query";
 import { type Crumb, SiteHeader } from "@/shared/page";
 import { RunActions, RunUseful, StepRowMenu } from "../actions";
@@ -61,6 +67,7 @@ import { RunStatusPanel } from "./run-status-panel";
 import { useLastSeen } from "./use-last-seen";
 
 const DESKTOP = "(min-width: 1024px)";
+const NO_ARTIFACTS: Artifact[] = [];
 
 export function RunPage({ runId, stepId }: { runId: string; stepId?: string }) {
 	return (
@@ -116,11 +123,39 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 		enabled: run.data?.runFolder === true,
 	});
 
-	const showStep = (id: string) => {
-		const step = steps.find((candidate) => candidate.id === id);
-		if (step && !sameScope(step.scope, focus)) setFocus(step.scope);
-		setPick((current) => ({ stepId: id, seq: (current?.seq ?? 0) + 1 }));
-	};
+	const showStep = useCallback(
+		(id: string) => {
+			const step = steps.find((candidate) => candidate.id === id);
+			if (step && !sameScope(step.scope, focus)) setFocus(step.scope);
+			setPick((current) => ({ stepId: id, seq: (current?.seq ?? 0) + 1 }));
+		},
+		[steps, focus],
+	);
+	const selectItem = useCallback((scope: ItemScope) => {
+		setFocus(scope);
+		setPick(null);
+	}, []);
+	const rerunnable = now?.allows.rerun === true;
+	const stepAction = useMemo(
+		() =>
+			rerunnable
+				? (step: StepSummary) => <StepRowMenu runId={runId} step={step} />
+				: undefined,
+		[rerunnable, runId],
+	);
+	const runData = run.data;
+	const stepContext = useCallback(
+		(step: StepSummary) =>
+			step.scope && runData ? (
+				<StepContext
+					run={runData}
+					steps={steps}
+					step={step}
+					onSelect={selectItem}
+				/>
+			) : undefined,
+		[runData, steps, selectItem],
+	);
 
 	const openLinkedStep = useEffectEvent((id: string) => {
 		if (steps.some((step) => step.id === id)) showStep(id);
@@ -159,7 +194,7 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 		);
 	}
 
-	if (!run.data || !now) {
+	if (!runData || !now) {
 		return (
 			<>
 				<SiteHeader
@@ -196,7 +231,6 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 	}
 
 	const status = now.status;
-	const runData = run.data;
 	const project = projects.data?.find((p) => p.id === runData.projectId);
 	const ask = askWhy({
 		status,
@@ -205,8 +239,7 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 		owner: devices.data ? devices.data.thisComputer !== null : undefined,
 	});
 	const story = stepsIn(steps, focus);
-	const artifactList = artifacts.data ?? [];
-	const rerunnable = now.allows.rerun;
+	const artifactList = artifacts.data ?? NO_ARTIFACTS;
 	const warnedStepIds = new Set(
 		runData.warnings.flatMap((warning) =>
 			warning.stepId ? [warning.stepId] : [],
@@ -243,11 +276,6 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 		if (!latest) return;
 		setFlowOpen(false);
 		showStep(latest.id);
-	};
-
-	const selectItem = (scope: ItemScope) => {
-		setFocus(scope);
-		setPick(null);
 	};
 
 	const projectCrumbs: Crumb[] = project
@@ -322,23 +350,8 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 			focus={focus}
 			onSelectItem={selectItem}
 			onShowStep={showStep}
-			stepAction={
-				rerunnable
-					? (step: StepSummary) => (
-							<StepRowMenu runId={runData.id} step={step} />
-						)
-					: undefined
-			}
-			stepContext={(step: StepSummary) =>
-				step.scope ? (
-					<StepContext
-						run={runData}
-						steps={steps}
-						step={step}
-						onSelect={selectItem}
-					/>
-				) : undefined
-			}
+			stepAction={stepAction}
+			stepContext={stepContext}
 			ending={ending}
 		/>
 	);

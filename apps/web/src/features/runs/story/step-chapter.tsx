@@ -1,5 +1,5 @@
 import { changedFiles, stepTodos } from "@nightshift/client";
-import type { FlowNode, OutcomeColor } from "@nightshift/flows";
+import type { FlowNode } from "@nightshift/flows";
 import { Badge } from "@nightshift/ui/components/badge";
 import {
 	Marker,
@@ -7,13 +7,13 @@ import {
 	MarkerIcon,
 } from "@nightshift/ui/components/marker";
 import { HandIcon, TriangleAlertIcon } from "lucide-react";
-import { type ReactNode, useMemo } from "react";
+import { memo, type ReactNode, useMemo } from "react";
 import { NODE_TYPE, OutcomeBadge, stepState } from "@/features/flows";
 import type { Artifact, RunDetail, RunStatus, StepSummary } from "@/shared/api";
 import { ChangedFiles, RunArtifacts } from "../files";
 import { RunReport, reportFileName, stepReport } from "../report";
 import { StandInBadge, StepDuration } from "../status";
-import type { ItemScope } from "../steps";
+import { type ItemScope, nodeOfStep, stepOutcomeColor } from "../steps";
 import { StepTranscript, type TranscriptState } from "../transcript";
 import { stepLearnings } from "./proposed-learnings";
 import { StepLearnings } from "./step-learnings";
@@ -30,18 +30,24 @@ type ChapterProps = {
 	artifacts: Artifact[];
 	connecting: boolean;
 	answerPending: boolean;
-	outcomeColor?: OutcomeColor;
-	node?: FlowNode;
 	warned: boolean;
 	focus: ItemScope;
 	onSelectItem: (scope: ItemScope) => void;
 	onShowStep: (stepId: string) => void;
-	context?: ReactNode;
-	action?: ReactNode;
+	stepContext?: ((step: StepSummary) => ReactNode) | undefined;
+	stepAction?: ((step: StepSummary) => ReactNode) | undefined;
 };
 
-export function StepChapter(props: ChapterProps) {
-	const { step, runStatus, outcomeColor, warned, action } = props;
+type BodyProps = Omit<ChapterProps, "stepContext" | "stepAction"> & {
+	node?: FlowNode | undefined;
+	context?: ReactNode;
+};
+
+export const StepChapter = memo(function StepChapter(props: ChapterProps) {
+	const { run, steps, step, runStatus, warned, stepContext, stepAction } =
+		props;
+	const node = nodeOfStep(run, steps, step);
+	const outcomeColor = stepOutcomeColor(run, steps, step);
 	const Icon = step.gate !== null ? HandIcon : NODE_TYPE[step.nodeType].icon;
 	return (
 		<section aria-label={step.nodeId} className="flex flex-col gap-4">
@@ -71,12 +77,12 @@ export function StepChapter(props: ChapterProps) {
 						) : null}
 					</MarkerContent>
 				</Marker>
-				{action}
+				{stepAction?.(step)}
 			</div>
-			<ChapterBody {...props} />
+			<ChapterBody {...props} node={node} context={stepContext?.(step)} />
 		</section>
 	);
-}
+});
 
 function ChapterBody({
 	run,
@@ -91,35 +97,54 @@ function ChapterBody({
 	onSelectItem,
 	onShowStep,
 	context,
-}: ChapterProps) {
+}: BodyProps) {
 	const items = transcript.items;
-	const calls = useMemo(
-		() =>
-			items.flatMap((item) =>
-				item.kind === "tool"
-					? [
-							item,
-							...(item.steps ?? []).filter((inner) => inner.kind === "tool"),
-						]
-					: [],
-			),
-		[items],
-	);
+	const { calls, edits } = transcript.calls;
 	const todos = useMemo(() => stepTodos(calls), [calls]);
 	const learnings = useMemo(() => stepLearnings(items), [items]);
+	const changes = transcript.changes;
 	const files = useMemo(
-		() => changedFiles(calls, run.worktreePath, transcript.changes),
-		[calls, run.worktreePath, transcript.changes],
+		() => changedFiles(edits, run.worktreePath, changes),
+		[edits, run.worktreePath, changes],
 	);
 	const ended = step.outcome !== null;
 	const report = stepReport(step, run.warnings);
+	const plan = useMemo(
+		() => (todos ? <StepPlan todos={todos} running={!ended} /> : null),
+		[todos, ended],
+	);
+	const marksCommands = step.nodeType === "agent";
+	const filesView = useMemo(
+		() =>
+			files.length > 0 ? (
+				<ChangedFiles
+					files={files}
+					marksCommands={marksCommands}
+					overlapped={changes?.overlapped === true}
+					omitted={changes?.omitted ?? 0}
+					title={
+						<h4 className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+							Changed files
+							<Badge variant="secondary" className="tabular-nums">
+								{files.length}
+							</Badge>
+						</h4>
+					}
+				/>
+			) : null,
+		[files, marksCommands, changes],
+	);
+	const ownArtifacts = useMemo(
+		() => artifacts.filter((artifact) => artifact.stepId === step.id),
+		[artifacts, step.id],
+	);
 
 	return (
 		<>
 			{context ? (
 				<div className="min-w-0 text-xs text-muted-foreground">{context}</div>
 			) : null}
-			{todos ? <StepPlan todos={todos} running={!ended} /> : null}
+			{plan}
 			{step.sources && step.sources.length > 0 ? (
 				<StepSources sources={step.sources} />
 			) : null}
@@ -152,27 +177,12 @@ function ChapterBody({
 				/>
 			) : null}
 			{learnings.length > 0 ? <StepLearnings notes={learnings} /> : null}
-			{files.length > 0 ? (
-				<ChangedFiles
-					files={files}
-					marksCommands={step.nodeType === "agent"}
-					overlapped={transcript.changes?.overlapped === true}
-					omitted={transcript.changes?.omitted ?? 0}
-					title={
-						<h4 className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-							Changed files
-							<Badge variant="secondary" className="tabular-nums">
-								{files.length}
-							</Badge>
-						</h4>
-					}
-				/>
-			) : null}
-			{artifacts.length > 0 ? (
+			{filesView}
+			{ownArtifacts.length > 0 ? (
 				<RunArtifacts
 					run={run}
 					steps={steps}
-					artifacts={artifacts}
+					artifacts={ownArtifacts}
 					onShowStep={onShowStep}
 					className="p-0"
 				/>

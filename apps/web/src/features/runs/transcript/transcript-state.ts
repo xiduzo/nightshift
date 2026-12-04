@@ -1,9 +1,13 @@
 import type { WorktreeChangesEvent } from "@/shared/api";
+import type { StepCalls } from "./step-calls";
 import type { TranscriptItem, WaitReason } from "./transcript-items";
+import type { TranscriptRow } from "./transcript-rows";
 
 export type TranscriptState = {
 	items: TranscriptItem[];
 	index: Map<string, number>;
+	rows: readonly TranscriptRow[];
+	calls: StepCalls;
 	lastAt?: number;
 	openThought?: string;
 	changes?: WorktreeChangesEvent;
@@ -12,6 +16,8 @@ export type TranscriptState = {
 export const emptyTranscript: TranscriptState = {
 	items: [],
 	index: new Map(),
+	rows: [],
+	calls: { calls: [], edits: [] },
 };
 
 export type CurrentWait = {

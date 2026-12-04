@@ -12,7 +12,7 @@ import {
 } from "@nightshift/ui/components/marker";
 import { Spinner } from "@nightshift/ui/components/spinner";
 import { CircleXIcon, SendIcon } from "lucide-react";
-import { memo, useMemo } from "react";
+import { memo } from "react";
 import {
 	AskForm,
 	GateAnswer,
@@ -56,7 +56,7 @@ import {
 	ToolCallsGroup,
 } from "./tool-calls";
 import type { TranscriptItem } from "./transcript-items";
-import { type TranscriptRow, transcriptRows } from "./transcript-rows";
+import { rowKey } from "./transcript-rows";
 import type { TranscriptState } from "./transcript-state";
 import { useOpenedStep } from "./use-opened-step";
 
@@ -114,10 +114,7 @@ export function StepTranscript({
 		),
 	]);
 
-	const rows = useMemo(
-		() => transcriptRows(transcript.items),
-		[transcript.items],
-	);
+	const rows = transcript.rows;
 
 	return (
 		<div className="flex min-w-0 flex-col gap-3">
@@ -271,14 +268,6 @@ export function StepTranscript({
 			</div>
 		</div>
 	);
-}
-
-function rowKey(row: TranscriptRow): string {
-	return row.kind === "item"
-		? row.item.key
-		: row.kind === "command"
-			? row.command.key
-			: (row.items[0]?.key ?? "tool-calls");
 }
 
 const RUNNING_TEXT: Record<StepSummary["nodeType"], string> = {

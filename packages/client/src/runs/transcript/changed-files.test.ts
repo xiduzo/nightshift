@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { addsFiles, changedFiles, fileTree } from "./changed-files";
+import {
+	addsFiles,
+	changedFiles,
+	fileTree,
+	touchesFiles,
+} from "./changed-files";
 
 const ROOT = "/work/copies/run-1";
 
@@ -392,6 +397,64 @@ describe("changedFiles with what the run's copy of the project says", () => {
 		expect(files).toHaveLength(1);
 		expect(files[0]).toMatchObject({ path: "src/a.ts", diff: "@@" });
 		expect(files[0]?.byCommand).toBeUndefined();
+	});
+
+	test("an absolute path joins the first file git names that it ends with", () => {
+		const files = changedFiles(
+			[edit("/elsewhere/b/a.ts", "a", "b"), edit("/other/x/b/a.ts", "c", "d")],
+			ROOT,
+			{
+				files: [
+					{ path: "b/a.ts", status: "modified", added: 1, removed: 1 },
+					{ path: "a.ts", status: "modified", added: 1, removed: 1 },
+				],
+			},
+		);
+		expect(files.map((file) => [file.path, file.changes])).toEqual([
+			["a.ts", []],
+			[
+				"b/a.ts",
+				[
+					{ kind: "edit", before: "a", after: "b" },
+					{ kind: "edit", before: "c", after: "d" },
+				],
+			],
+		]);
+	});
+});
+
+describe("touchesFiles", () => {
+	test("is true for an edit, a write and a patch", () => {
+		expect(
+			touchesFiles({
+				name: "Edit",
+				input: { file_path: "a.kt", old_string: "a", new_string: "b" },
+			}),
+		).toBe(true);
+		expect(
+			touchesFiles({
+				name: "Write",
+				input: { file_path: "a.kt", content: "hello" },
+			}),
+		).toBe(true);
+		expect(
+			touchesFiles({
+				name: "apply_patch",
+				input: {
+					patch: "*** Begin Patch\n*** Delete File: a.kt\n*** End Patch",
+				},
+			}),
+		).toBe(true);
+	});
+
+	test("is false for a read, a command and an edit without its input", () => {
+		expect(touchesFiles({ name: "Read", input: { file_path: "a.kt" } })).toBe(
+			false,
+		);
+		expect(touchesFiles({ name: "Bash", input: { command: "ls" } })).toBe(
+			false,
+		);
+		expect(touchesFiles({ name: "Edit" })).toBe(false);
 	});
 });
 

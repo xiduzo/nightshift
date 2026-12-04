@@ -1,6 +1,7 @@
 import { lastWorktreeChanges } from "@nightshift/client";
 
 import type { TranscriptEntry } from "@/shared/api";
+import { stepCalls } from "./step-calls";
 import { withSubagentStep } from "./subagent-step";
 import type {
 	GateOpenItem,
@@ -11,6 +12,7 @@ import type {
 	TranscriptItem,
 	WebRequestItem,
 } from "./transcript-items";
+import { transcriptRows } from "./transcript-rows";
 import type { TranscriptState } from "./transcript-state";
 
 function lastGateOpen(items: TranscriptItem[]): GateOpenItem | undefined {
@@ -497,6 +499,8 @@ export function applyStepEntries(
 	return {
 		items,
 		index,
+		rows: transcriptRows(items, state.rows),
+		calls: stepCalls(items, state.calls),
 		...(lastAt !== undefined ? { lastAt } : {}),
 		...(openThought !== undefined ? { openThought } : {}),
 		...(changes !== undefined ? { changes } : {}),

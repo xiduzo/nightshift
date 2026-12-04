@@ -5,6 +5,7 @@ export {
 	type FileChange,
 	type FileTreeNode,
 	fileTree,
+	touchesFiles,
 } from "./changed-files";
 export { projectPath } from "./project-path";
 export {

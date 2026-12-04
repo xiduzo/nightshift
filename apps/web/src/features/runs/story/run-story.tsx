@@ -18,7 +18,7 @@ import { ListTodoIcon } from "lucide-react";
 import { Fragment, type ReactNode, useEffect } from "react";
 import type { Artifact, RunDetail, RunStatus, StepSummary } from "@/shared/api";
 import { formatTime } from "@/shared/format";
-import { type ItemScope, nodeOfStep, stepOutcomeColor } from "../steps";
+import type { ItemScope } from "../steps";
 import { emptyTranscript, type TranscriptState } from "../transcript";
 import { StepChapter } from "./step-chapter";
 
@@ -97,26 +97,6 @@ export function RunStory({
 			<MessageScrollerViewport aria-label="The run, step by step">
 				<MessageScrollerContent className="mx-auto w-full max-w-3xl gap-6 px-4 py-6 md:px-8">
 					{story.map((step, index) => {
-						const props = {
-							run,
-							steps,
-							step,
-							runStatus: status,
-							transcript: transcripts.get(step.id) ?? emptyTranscript,
-							artifacts: artifacts.filter(
-								(artifact) => artifact.stepId === step.id,
-							),
-							connecting,
-							answerPending,
-							outcomeColor: stepOutcomeColor(run, steps, step),
-							node: nodeOfStep(run, steps, step),
-							warned: warnedStepIds.has(step.id),
-							focus,
-							onSelectItem,
-							onShowStep,
-							context: stepContext?.(step),
-							action: stepAction?.(step),
-						};
 						return (
 							<Fragment key={step.id}>
 								{step === firstNew && index > 0 && seen !== null ? (
@@ -130,7 +110,22 @@ export function RunStory({
 									</Marker>
 								) : null}
 								<MessageScrollerItem messageId={step.id}>
-									<StepChapter {...props} />
+									<StepChapter
+										run={run}
+										steps={steps}
+										step={step}
+										runStatus={status}
+										transcript={transcripts.get(step.id) ?? emptyTranscript}
+										artifacts={artifacts}
+										connecting={connecting}
+										answerPending={answerPending}
+										warned={warnedStepIds.has(step.id)}
+										focus={focus}
+										onSelectItem={onSelectItem}
+										onShowStep={onShowStep}
+										stepContext={stepContext}
+										stepAction={stepAction}
+									/>
 								</MessageScrollerItem>
 							</Fragment>
 						);

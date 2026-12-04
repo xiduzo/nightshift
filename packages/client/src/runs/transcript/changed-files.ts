@@ -223,6 +223,10 @@ function creates(touch: Touch): boolean {
 	return touch.creates ?? touch.change.kind === "write";
 }
 
+export function touchesFiles(call: AgentToolCall): boolean {
+	return touchesOf(call).length > 0;
+}
+
 export function addsFiles(call: AgentToolCall): boolean {
 	const touches = touchesOf(call);
 	return touches.length > 0 && touches.every(creates);
@@ -261,11 +265,21 @@ function statusOf(
 	return status === "modified" ? "edited" : status;
 }
 
-function names(toolPath: string, path: string): boolean {
-	return (
-		toolPath === path ||
-		(toolPath.startsWith("/") && toolPath.endsWith(`/${path}`))
-	);
+function toolIndex(paths: Iterable<string>): Map<string, string[]> {
+	const index = new Map<string, string[]>();
+	const add = (name: string, path: string) => {
+		const known = index.get(name);
+		if (known) known.push(path);
+		else index.set(name, [path]);
+	};
+	for (const path of paths) {
+		add(path, path);
+		if (!path.startsWith("/")) continue;
+		for (let at = path.indexOf("/"); at >= 0; at = path.indexOf("/", at + 1)) {
+			add(path.slice(at + 1), path);
+		}
+	}
+	return index;
 }
 
 export function changedFiles(
@@ -274,13 +288,18 @@ export function changedFiles(
 	worktree?: WorktreeFiles,
 ): ChangedFile[] {
 	const tools = toolFiles(calls, root);
+	const order = new Map([...tools.keys()].map((path, at) => [path, at]));
+	const index = toolIndex(tools.keys());
 	const files: ChangedFile[] = [];
 	for (const file of worktree?.files ?? []) {
-		const own = [...tools].filter(
-			([path]) =>
-				names(path, file.path) ||
-				(file.oldPath !== undefined && names(path, file.oldPath)),
-		);
+		const named = [
+			...(index.get(file.path) ?? []),
+			...(file.oldPath === undefined ? [] : (index.get(file.oldPath) ?? [])),
+		];
+		const own = [...new Set(named)]
+			.filter((path) => tools.has(path))
+			.sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))
+			.map((path) => [path, tools.get(path) as ToolFile] as const);
 		for (const [path] of own) tools.delete(path);
 		const edits = own.flatMap(([, tool]) => tool.changes);
 		const whole: FileChange[] =
