@@ -1,8 +1,8 @@
 import type { Database } from "@nightshift/db";
-import { event, run } from "@nightshift/db/schema";
+import { event, run, runFacts as storedFacts } from "@nightshift/db/schema";
 import type { JsonValue, WebhookEvent } from "@nightshift/flows";
 import { isRecord } from "@nightshift/flows";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { RunLog, RunState, ScoreName } from "../log";
 import { runFacts } from "../read";
 import type { UsageNotes } from "../usage";
@@ -74,13 +74,15 @@ export function pullRequestNews(webhook: WebhookEvent): PullRequestNews[] {
 
 export type PullRequestScoresDeps = {
 	db: Database;
-	log: Pick<RunLog, "append" | "state" | "walkerId">;
+	log: Pick<RunLog, "append" | "state" | "walkerId" | "filled">;
 	now(): number;
 	usage?: UsageNotes;
 };
 
 export async function recordPullRequestScore(
-	deps: Pick<PullRequestScoresDeps, "log" | "now" | "usage">,
+	deps: Pick<PullRequestScoresDeps, "now" | "usage"> & {
+		log: Pick<RunLog, "append" | "state">;
+	},
 	runId: string,
 	score: ScoreName,
 	label: string | null,
@@ -114,40 +116,33 @@ const hasScore = (state: RunState, score: ScoreName) =>
 export function createPullRequestScores(deps: PullRequestScoresDeps) {
 	const { db, log } = deps;
 
-	async function runsWhere(
-		projectId: string,
-		type: "StepEnded" | "Scored",
-		where: ReturnType<typeof sql>,
-	): Promise<string[]> {
-		const walkerId = await log.walkerId();
-		const rows = await db
-			.selectDistinct({ runId: event.runId })
-			.from(event)
-			.innerJoin(run, eq(run.id, event.runId))
-			.where(
-				and(
-					eq(event.type, type),
-					eq(run.projectId, projectId),
-					eq(run.walkerId, walkerId),
-					where,
-				),
-			);
-		return rows.flatMap((row) => (row.runId ? [row.runId] : []));
-	}
-
 	async function runsOfPullRequest(
 		projectId: string,
 		url: string,
 	): Promise<{ runId: string; state: RunState }[]> {
 		const key = pullRequestKey(url);
 		const pattern = `%${key.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-		const ids = await runsWhere(
-			projectId,
-			"StepEnded",
-			sql`${event.payload} LIKE ${pattern} ESCAPE '\\'`,
-		);
+		await log.filled();
+		const mention = await db
+			.select({ runId: storedFacts.runId })
+			.from(storedFacts)
+			.where(sql`${storedFacts.facts} LIKE ${pattern} ESCAPE '\\'`);
+		if (mention.length === 0) return [];
+		const ids = await db
+			.select({ runId: run.id })
+			.from(run)
+			.where(
+				and(
+					inArray(
+						run.id,
+						mention.map((row) => row.runId),
+					),
+					eq(run.projectId, projectId),
+					eq(run.walkerId, await log.walkerId()),
+				),
+			);
 		const found: { runId: string; state: RunState }[] = [];
-		for (const runId of ids) {
+		for (const { runId } of ids) {
 			const state = await log.state(runId);
 			const prUrl = runFacts(state).metrics.prUrl;
 			if (prUrl && pullRequestKey(prUrl) === key) found.push({ runId, state });
@@ -159,13 +154,23 @@ export function createPullRequestScores(deps: PullRequestScoresDeps) {
 		projectId: string,
 		sha: string,
 	): Promise<{ runId: string; state: RunState }[]> {
-		const ids = await runsWhere(
-			projectId,
-			"Scored",
-			sql`json_extract(${event.payload}, '$.score') = 'pr_merged' AND json_extract(${event.payload}, '$.label') LIKE ${`${sha}%`}`,
-		);
+		const walkerId = await log.walkerId();
+		const rows = await db
+			.selectDistinct({ runId: event.runId })
+			.from(event)
+			.innerJoin(run, eq(run.id, event.runId))
+			.where(
+				and(
+					eq(event.type, "Scored"),
+					eq(run.projectId, projectId),
+					eq(run.walkerId, walkerId),
+					sql`json_extract(${event.payload}, '$.score') = 'pr_merged' AND json_extract(${event.payload}, '$.label') LIKE ${`${sha}%`}`,
+				),
+			);
 		return Promise.all(
-			ids.map(async (runId) => ({ runId, state: await log.state(runId) })),
+			rows
+				.flatMap((row) => (row.runId ? [row.runId] : []))
+				.map(async (runId) => ({ runId, state: await log.state(runId) })),
 		);
 	}
 
