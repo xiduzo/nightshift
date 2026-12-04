@@ -53,23 +53,18 @@ export function useSubflowStack({
 		[],
 	);
 
-	const callOf = useCallback(
-		(nodeId: string | null) => {
-			const node = nodes.find((candidate) => candidate.id === nodeId);
-			return node?.type === "call" && node.flow !== "" ? node : null;
-		},
-		[nodes],
-	);
+	const nodesRef = useRef(nodes);
+	nodesRef.current = nodes;
 	const enterNode = useCallback(
 		(nodeId: string) => {
-			const node = callOf(nodeId);
+			const node = callOf(nodesRef.current, nodeId);
 			if (node) enter(node.id, node.flow);
 		},
-		[callOf, enter],
+		[enter],
 	);
 	const selected = useMemo(
-		() => callOf(selectedNodeId),
-		[callOf, selectedNodeId],
+		() => callOf(nodes, selectedNodeId),
+		[nodes, selectedNodeId],
 	);
 
 	const depth = stack.length;
@@ -89,4 +84,9 @@ export function useSubflowStack({
 	}, [depth, selected, enter, goTo]);
 
 	return { stack, inside: depth > 0, enter, enterNode, goTo };
+}
+
+function callOf(nodes: Flow["nodes"], nodeId: string | null) {
+	const node = nodes.find((candidate) => candidate.id === nodeId);
+	return node?.type === "call" && node.flow !== "" ? node : null;
 }
