@@ -8,7 +8,9 @@ import {
 	lastRunEnergy,
 	leafSentence,
 	leafShort,
+	measuredWords,
 	usualRangeHint,
+	usualRangeNeeds,
 	usualRangeWords,
 	usualRunEnergy,
 } from "./energy";
@@ -87,4 +89,27 @@ test("a leaf says what it saves and how the profile did", () => {
 	expect(leafSentence("sonnet", leaf)).toBe(
 		"Leaf: sonnet used ≈ 66% less energy on this step, and did well in 9 of 10 runs.",
 	);
+});
+
+describe("the energy of several runs", () => {
+	test("says how much a computer measured, and only when it measured some", () => {
+		expect(measuredWords(10, 0)).toBeNull();
+		expect(measuredWords(10, 10)).toBe(
+			"All 10 Wh was measured on your computers.",
+		);
+		expect(measuredWords(10, 4)).toBe(
+			"Of that, 4.0 Wh was measured on your computers. The rest is an estimate of the models.",
+		);
+	});
+
+	test("a usual range says how many earlier periods it needs, until it has them", () => {
+		const usual = { low: 1, high: 3, periods: 2, place: "within" } as const;
+		expect(usualRangeNeeds({ wh: 4, usual: null, usualNeeds: 2 })).toBe(
+			"A usual range needs runs in 2 earlier periods.",
+		);
+		expect(usualRangeNeeds({ wh: 4, usual, usualNeeds: 2 })).toBeNull();
+		expect(
+			usualRangeNeeds({ wh: null, usual: null, usualNeeds: 2 }),
+		).toBeNull();
+	});
 });

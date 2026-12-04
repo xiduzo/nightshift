@@ -1,4 +1,4 @@
-import { lastRunEnergy } from "@nightshift/client";
+import { formatWh, lastRunEnergy, measuredWords } from "@nightshift/client";
 import {
 	Table,
 	TableBody,
@@ -13,7 +13,7 @@ import {
 	TooltipTrigger,
 } from "@nightshift/ui/components/tooltip";
 import type { FlowHealthRow, Spread } from "@/shared/api";
-import { EstimateNote, formatWh, measuredWords } from "@/shared/energy";
+import { EstimateNote } from "@/shared/energy";
 import { formatCost, formatDuration, formatTokens } from "@/shared/format";
 import { EnergyLine } from "./energy-cells";
 import { CostLine, costNotes, TimeLine } from "./flow-cells";

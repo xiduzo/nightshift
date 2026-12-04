@@ -14,6 +14,9 @@ export type StepOutcome = NonNullable<StepSummary["outcome"]>;
 export type StartRunInput = ApiInputs["runs"]["start"];
 export type RunTrigger = RunSummary["trigger"];
 export type RunDevice = ApiOutputs["runs"]["devices"][number];
+export type HeldStart = ApiOutputs["runs"]["held"][number];
+export type HoldPreview = ApiOutputs["runs"]["previewHold"];
+export type HoldPreviewInput = ApiInputs["runs"]["previewHold"];
 
 export type RunStreamItem =
 	ApiOutputs["runs"]["watch"] extends AsyncIterable<infer Item> ? Item : never;

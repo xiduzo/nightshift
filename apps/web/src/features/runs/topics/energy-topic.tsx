@@ -1,22 +1,21 @@
 import {
 	comparisonNeeds,
 	energyCompared,
+	formatWh,
 	tokensLabel,
 	usualRunEnergy,
 } from "@nightshift/client";
 import { Badge } from "@nightshift/ui/components/badge";
 import { useQuery } from "@tanstack/react-query";
 import { CpuIcon, SparklesIcon, ZapIcon } from "lucide-react";
-import { orpc, type RunDetail } from "@/shared/api";
-import { formatWh } from "@/shared/energy";
+import type { RunDetail } from "@/shared/api";
+import { runEnergyQueries } from "../queries";
 import { ItemRow, Topic } from "./topic";
 
 export function EnergyTopic({ run }: { run: RunDetail }) {
-	const energy = useQuery({
-		...orpc.dashboard.runEnergy.queryOptions({ input: { runId: run.id } }),
-		staleTime: run.endedAt === null ? 15_000 : 60_000,
-		meta: { quietErrors: true },
-	}).data;
+	const energy = useQuery(
+		runEnergyQueries.energy(run.id, run.endedAt === null),
+	).data;
 	if (!energy) return null;
 	const computer = run.metrics.computer;
 	const tokens = tokensLabel(run.metrics.tokens);

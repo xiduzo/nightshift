@@ -12,8 +12,11 @@ export const knowledgeFolderQueries = {
 	files: createKnowledgeQueries(orpc).get,
 };
 
+const dashboard = createDashboardQueries(orpc);
+
 export const flowHealthQueries = {
-	summary: createDashboardQueries(orpc).summary,
+	summary: dashboard.summary,
+	profileEnergy: dashboard.profileEnergy,
 };
 
 export const flowMutations = {

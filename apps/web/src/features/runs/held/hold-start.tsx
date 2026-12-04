@@ -1,14 +1,13 @@
-import { useRunActed } from "@nightshift/client";
+import { type HoldPreview, useRunActed } from "@nightshift/client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { orpc } from "@/shared/api";
-import { CleanerWaitField, ForecastBars } from "@/shared/energy";
+import { CleanerWaitField } from "@/shared/energy";
 import { formatTime } from "@/shared/format";
-import { heldStartQueries, runMutations } from "../queries";
-
-type HourPick = { at: number; share: number; now: boolean } | null;
+import { runMutations, runQueries } from "../queries";
+import { ForecastBars } from "./forecast-bars";
 
 export function useHeldStart({
 	enabled,
@@ -26,7 +25,7 @@ export function useHeldStart({
 	const [wait, setWait] = useState("");
 	const waits = enabled && wait !== "";
 	const preview = useQuery({
-		...heldStartQueries.preview({
+		...runQueries.holdPreview({
 			waitMinutes: Number(wait || 60),
 			...(stopAt === undefined ? {} : { stopAt }),
 		}),
@@ -88,7 +87,7 @@ export function HeldStartField({ id, held }: { id: string; held: HeldStart }) {
 	);
 }
 
-function waitHint(pick: HourPick): string {
+function waitHint(pick: HoldPreview["pick"]): string {
 	if (pick === null) {
 		return "No grid forecast for this computer now. The run starts now.";
 	}

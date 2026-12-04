@@ -1,9 +1,12 @@
 import {
 	cleanerShareWords,
+	formatWh,
+	measuredWords,
 	type SpendDays,
 	type SpendFlow,
 	type SpendSaving,
 	usualRangeHint,
+	usualRangeNeeds,
 	usualRangeWords,
 } from "@nightshift/client";
 import { Button } from "@nightshift/ui/components/button";
@@ -30,17 +33,13 @@ import {
 import { cn } from "@nightshift/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { LeafIcon } from "lucide-react";
-import {
-	EstimateNote,
-	formatWh,
-	GridSource,
-	measuredWords,
-} from "@/shared/energy";
+import { EstimateNote, GridSource } from "@/shared/energy";
 import { PageSection } from "@/shared/page";
 
 export function EnergyTile({ days }: { days: SpendDays }) {
 	const { energy } = days;
 	const { wh, usual, cleaner } = energy;
+	const needs = usualRangeNeeds(energy);
 	const second = [
 		wh === null ? null : `≈ ${formatWh(wh)}`,
 		cleaner ? cleanerShareWords(cleaner) : null,
@@ -75,11 +74,8 @@ export function EnergyTile({ days }: { days: SpendDays }) {
 					{wh === null ? null : (
 						<span>{measuredWords(wh, energy.measuredWh)}</span>
 					)}
-					{usual ? (
-						<span>{usualRangeHint(usual, days.range)}</span>
-					) : wh !== null ? (
-						<span>A usual range needs runs in 2 earlier periods.</span>
-					) : null}
+					{usual ? <span>{usualRangeHint(usual, days.range)}</span> : null}
+					{needs ? <span>{needs}</span> : null}
 					<EstimateNote />
 					{cleaner ? <GridSource /> : null}
 				</TooltipContent>

@@ -1,4 +1,4 @@
-import { type ApiOutputs, energyCompared } from "@nightshift/client";
+import { energyCompared, formatWh, type RunForecast } from "@nightshift/client";
 import { Progress } from "@nightshift/ui/components/progress";
 import { cn } from "@nightshift/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -10,8 +10,7 @@ import {
 	ZapIcon,
 } from "lucide-react";
 import { useEffect } from "react";
-import { orpc, type RunDetail } from "@/shared/api";
-import { formatWh } from "@/shared/energy";
+import type { RunDetail } from "@/shared/api";
 import {
 	formatDateTime,
 	formatDuration,
@@ -19,11 +18,11 @@ import {
 	useNow,
 } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
+import { runEnergyQueries } from "../queries";
 import { ItemRow } from "./topic";
 
-type Forecast = NonNullable<ApiOutputs["dashboard"]["runForecast"]>;
-type Route = Forecast["routes"][number];
-type Range = NonNullable<Forecast["leftMs"]>;
+type Route = RunForecast["routes"][number];
+type Range = NonNullable<RunForecast["leftMs"]>;
 
 const MINUTE = 60_000;
 
@@ -34,19 +33,16 @@ function minutes(ms: number): string {
 	return `${Math.floor(total / 60)}h ${String(total % 60).padStart(2, "0")}m`;
 }
 
-function rangeWords(range: Range, basis: Forecast["basis"]): string {
+function rangeWords(range: Range, basis: RunForecast["basis"]): string {
 	return basis === "usual"
 		? `≈ ${minutes(range.median)}`
 		: `${minutes(range.min)}–${minutes(range.max)}`;
 }
 
 export function useRunForecast(run: RunDetail, stepCount: number) {
-	const forecast = useQuery({
-		...orpc.dashboard.runForecast.queryOptions({ input: { runId: run.id } }),
-		enabled: run.endedAt === null,
-		refetchInterval: 60_000,
-		meta: { quietErrors: true },
-	});
+	const forecast = useQuery(
+		runEnergyQueries.forecast(run.id, run.endedAt === null),
+	);
 	const { refetch } = forecast;
 	useEffect(() => {
 		if (stepCount > 0) void refetch();
@@ -59,7 +55,7 @@ export function StatusHero({
 	forecast,
 }: {
 	run: RunDetail;
-	forecast: Forecast;
+	forecast: RunForecast;
 }) {
 	const now = useNow(1000);
 	const { basis, leftMs, nodeStartedAt } = forecast;
@@ -149,7 +145,7 @@ function HistoryNote({
 	forecast,
 	late,
 }: {
-	forecast: Forecast;
+	forecast: RunForecast;
 	late: boolean;
 }) {
 	const { basis, runs, changedAt } = forecast;
@@ -184,7 +180,7 @@ function HistoryNote({
 	);
 }
 
-export function RouteRows({ forecast }: { forecast: Forecast }) {
+export function RouteRows({ forecast }: { forecast: RunForecast }) {
 	if (forecast.routes.length === 0) return null;
 	return (
 		<section aria-label="Routes ahead" className="mb-2 flex flex-col gap-1">
@@ -223,7 +219,7 @@ export function RouteRows({ forecast }: { forecast: Forecast }) {
 	);
 }
 
-function routeTime(route: Route, basis: Forecast["basis"]): string | null {
+function routeTime(route: Route, basis: RunForecast["basis"]): string | null {
 	if (basis === "none") return null;
 	if (basis === "last") {
 		if (route.lastTimes === null) return null;
@@ -237,11 +233,7 @@ function routeTime(route: Route, basis: Forecast["basis"]): string | null {
 }
 
 function EnergyLine({ runId }: { runId: string }) {
-	const energy = useQuery({
-		...orpc.dashboard.runEnergy.queryOptions({ input: { runId } }),
-		staleTime: 15_000,
-		meta: { quietErrors: true },
-	}).data;
+	const energy = useQuery(runEnergyQueries.energy(runId, true)).data;
 	if (!energy) return null;
 	const compared = energyCompared(energy.position);
 	return (

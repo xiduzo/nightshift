@@ -3,6 +3,7 @@ import {
 	type ChangeTrend,
 	energyChange,
 	type FlowChanges,
+	formatWh,
 	verdictLabel,
 } from "@nightshift/client";
 import { Badge } from "@nightshift/ui/components/badge";
@@ -22,7 +23,6 @@ import {
 import { cn } from "@nightshift/ui/lib/utils";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { formatWh } from "@/shared/energy";
 import { formatCost, formatDuration, formatRelative } from "@/shared/format";
 
 type Comparison = FlowChanges["days"];

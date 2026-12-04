@@ -4,6 +4,7 @@ import type {
 	EnergyPosition,
 	ProfileLeaf,
 	RunEnergy,
+	SpendDays,
 	UsualRange,
 } from "../../dashboard";
 import { formatWh } from "./format";
@@ -64,6 +65,17 @@ export function comparisonNeeds(
 	return `A comparison needs ${energy.needs} finished runs of this flow. ${runs(energy.runs)} so far.`;
 }
 
+export function measuredWords(
+	totalWh: number,
+	measuredWh: number,
+): string | null {
+	if (measuredWh <= 0) return null;
+	if (measuredWh >= totalWh) {
+		return `All ${formatWh(measuredWh)} was measured on your computers.`;
+	}
+	return `Of that, ${formatWh(measuredWh)} was measured on your computers. The rest is an estimate of the models.`;
+}
+
 export function cleanerPercent(cleaner: CleanerCount): number {
 	return Math.round((cleaner.in / cleaner.of) * 100);
 }
@@ -90,6 +102,13 @@ function periods(range: DayRange, count: number): string {
 
 export function usualRangeHint(usual: UsualRange, range: DayRange): string {
 	return `Your usual range is ≈ ${formatWh(usual.low)} to ${formatWh(usual.high)}, from the ${periods(range, usual.periods)} before.`;
+}
+
+export function usualRangeNeeds(
+	energy: Pick<SpendDays["energy"], "wh" | "usual" | "usualNeeds">,
+): string | null {
+	if (energy.usual !== null || energy.wh === null) return null;
+	return `A usual range needs runs in ${energy.usualNeeds} earlier periods.`;
 }
 
 export function leafShort(leaf: ProfileLeaf): string {

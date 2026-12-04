@@ -1,6 +1,7 @@
 import {
 	comparisonNeeds,
 	energyCompared,
+	formatWh,
 	usualRunEnergy,
 } from "@nightshift/client";
 import {
@@ -9,8 +10,8 @@ import {
 	TooltipTrigger,
 } from "@nightshift/ui/components/tooltip";
 import { useQuery } from "@tanstack/react-query";
-import { orpc } from "@/shared/api";
-import { EstimateNote, formatWh } from "@/shared/energy";
+import { EstimateNote } from "@/shared/energy";
+import { runEnergyQueries } from "../queries";
 
 export function RunEnergy({
 	runId,
@@ -19,11 +20,7 @@ export function RunEnergy({
 	runId: string;
 	computer?: { wh: number; kind: "measured" | "cpu" } | undefined;
 }) {
-	const energy = useQuery({
-		...orpc.dashboard.runEnergy.queryOptions({ input: { runId } }),
-		staleTime: 60_000,
-		meta: { quietErrors: true },
-	}).data;
+	const energy = useQuery(runEnergyQueries.energy(runId, false)).data;
 	if (!energy) return null;
 	const words = energyCompared(energy.position) ?? `≈ ${formatWh(energy.wh)}`;
 	const usual = usualRunEnergy(energy);

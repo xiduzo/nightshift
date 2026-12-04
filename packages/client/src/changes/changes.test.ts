@@ -192,6 +192,7 @@ describe("what a change makes stale", () => {
 	test("a run reads the lists that count it, and what its steps keep for the next run", () => {
 		expect(staleAfter(["runs"])).toEqual([
 			["runs", "list"],
+			["runs", "held"],
 			["dashboard"],
 			["schedules", "list"],
 			["projects", "list"],
@@ -202,6 +203,12 @@ describe("what a change makes stale", () => {
 			["flows", "kept"],
 			["flows", "memory"],
 		]);
+	});
+
+	test("a start that waits reads the starts that wait again, when you hold, start or remove one", () => {
+		for (const route of ["hold", "startHeldNow", "cancelHeld"]) {
+			expect(staleAfter(savedBy(["runs", route]))).toEqual([["runs", "held"]]);
+		}
 	});
 
 	test("this computer's document reads its configuration, the checks of its CLIs included", () => {
@@ -220,6 +227,7 @@ describe("what a change makes stale", () => {
 	test("reads each path once, and not a path below another one", () => {
 		expect(staleAfter(["runs", "space"])).toEqual([
 			["runs", "list"],
+			["runs", "held"],
 			["dashboard"],
 			["schedules", "list"],
 			["knowledge", "learnings"],

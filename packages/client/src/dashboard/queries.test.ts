@@ -40,3 +40,33 @@ describe("the dashboard query", () => {
 		);
 	});
 });
+
+describe("the energy of one run", () => {
+	test("a running run reads its energy sooner than one that ended", () => {
+		expect(dashboard.runEnergy("r1", true).staleTime).toBe(15_000);
+		expect(dashboard.runEnergy("r1", false).staleTime).toBe(60_000);
+		expect(dashboard.runEnergy("r1", false).queryKey).toEqual(
+			orpc.dashboard.runEnergy.queryKey({ input: { runId: "r1" } }),
+		);
+	});
+
+	test("the forecast is read every minute while the run runs, and not after", () => {
+		const running = dashboard.runForecast("r1", true);
+		expect([running.enabled, running.refetchInterval]).toEqual([true, 60_000]);
+		const ended = dashboard.runForecast("r1", false);
+		expect([ended.enabled, ended.refetchInterval]).toEqual([false, false]);
+	});
+
+	test("the energy of the profiles of a node keeps for 5 minutes", () => {
+		const input = {
+			projectId: "p1",
+			flowName: "night",
+			nodeId: "n",
+			profile: "opus",
+		};
+		expect(dashboard.profileEnergy(input).staleTime).toBe(300_000);
+		expect(dashboard.profileEnergy(input).queryKey).toEqual(
+			orpc.dashboard.profileEnergy.queryKey({ input }),
+		);
+	});
+});

@@ -1,4 +1,5 @@
 import {
+	createDashboardQueries,
 	createGateQueries,
 	createProjectQueries,
 	createRunQueries,
@@ -107,8 +108,6 @@ export function RunScreen({ runId }: { runId: string }) {
 	return <SignedInRun runId={runId} />;
 }
 
-const hostApi = <T,>(orpc: T): T => orpc;
-
 function SignedInRun({ runId }: { runId: string }) {
 	const runQueries = useHostQueries(createRunQueries);
 	const gateQueries = useHostQueries(createGateQueries);
@@ -211,12 +210,10 @@ function RunBody({
 	const act = useRunAct(run.id, runNow(run, { status: live.status }).status);
 	const shown = runNow(run, { status: live.status, steps, acting: act.acting });
 	const { status, ended, allows } = shown;
-	const api = useHostQueries(hostApi);
+	const dashboardQueries = useHostQueries(createDashboardQueries);
 	const energy = useQuery({
-		...api.dashboard.runEnergy.queryOptions({ input: { runId: run.id } }),
+		...dashboardQueries.runEnergy(run.id, !ended),
 		enabled: ended,
-		staleTime: 60_000,
-		meta: { quietErrors: true },
 	});
 	const follow = useLockScreenFollow(run.id);
 	const share = useShareTakeOver(run.id, run.takeOverCommand);

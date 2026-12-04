@@ -1,4 +1,5 @@
 import {
+	formatWh,
 	nodeLadderLabel,
 	type SpendDays,
 	type SpendFlow,
@@ -16,7 +17,6 @@ import { cn } from "@nightshift/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { ChevronRightIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { formatWh } from "@/shared/energy";
 import { formatCost } from "@/shared/format";
 import { CostStrip, CostStripLegend } from "./cost-strip";
 import { FlowEnergy } from "./spend-energy";

@@ -1,9 +1,9 @@
-import { groupStatuses } from "@nightshift/client";
+import { createRunQueries, groupStatuses } from "@nightshift/client";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { Platform } from "react-native";
 
-import { useSignedIn } from "@/features/access";
+import { useHostQueries, useSignedIn } from "@/features/access";
 import { useTonight } from "@/features/schedules";
 import { useSpaceMenu } from "@/features/spaces";
 import { useClock } from "@/shared/clock";
@@ -40,11 +40,8 @@ export function RunsScreen() {
 		}),
 		subscribed,
 	});
-	const held = useQuery({
-		...host.orpc.runs.held.queryOptions({ input: {} }),
-		subscribed,
-		meta: { quietErrors: true },
-	});
+	const runQueries = useHostQueries(createRunQueries);
+	const held = useQuery({ ...runQueries.held(), subscribed });
 	const tonight = useTonight(now);
 	const refresh = useScreenRefresh([
 		running.refetch,

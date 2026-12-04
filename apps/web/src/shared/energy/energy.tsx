@@ -1,6 +1,3 @@
-import { formatWh } from "@nightshift/client";
-import type { ModelSize } from "@nightshift/flows";
-
 export function EstimateNote() {
 	return (
 		<span className="text-status-waiting">
@@ -16,21 +13,4 @@ export function GridSource() {
 			Data: Energy-Charts, Fraunhofer ISE, CC BY 4.0.
 		</span>
 	);
-}
-
-export const MODEL_SIZE_LABELS: Record<ModelSize, string> = {
-	large: "Large",
-	mid: "Mid-size",
-	small: "Small",
-};
-
-export function measuredWords(
-	totalWh: number,
-	measuredWh: number,
-): string | null {
-	if (measuredWh <= 0) return null;
-	if (measuredWh >= totalWh) {
-		return `All ${formatWh(measuredWh)} was measured on your computers.`;
-	}
-	return `Of that, ${formatWh(measuredWh)} was measured on your computers. The rest is an estimate of the models.`;
 }
