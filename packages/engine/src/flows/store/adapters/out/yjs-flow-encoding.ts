@@ -142,7 +142,7 @@ export function flowSources(document: FlowDocument): FlowSources {
 	)) {
 		if (entry.format === "newer") continue;
 		const json = flowJson(entry.map);
-		const last = flowRevisions(document, entry.flowId).at(-1);
+		const last = lastRevision(document, entry.flowId);
 		sources[entry.name] =
 			last !== undefined && same(last.flow, json)
 				? { json, revision: last.id }
