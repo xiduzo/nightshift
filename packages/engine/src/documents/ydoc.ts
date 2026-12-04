@@ -23,8 +23,16 @@ export type DocumentRows = {
 type StoredDocument = {
 	state: Uint8Array;
 	updates: Uint8Array[];
-	lastId: number;
+	ids: number[];
 };
+
+type KnownDocument = {
+	doc: Y.Doc;
+	snapshot: number | bigint | null;
+	ids: Set<number>;
+};
+
+const NOW = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
 
 export function documentRowDelete(db: Database, name: string) {
 	return db.delete(ydoc).where(eq(ydoc.name, name));
@@ -47,49 +55,80 @@ async function load(
 	return {
 		state: new Uint8Array(row.state),
 		updates: updates.map((update) => new Uint8Array(update.update)),
-		lastId: updates.at(-1)?.id ?? 0,
+		ids: updates.map((update) => update.id),
 	};
 }
 
-function snapshotWrite(
+function merged(stored: StoredDocument): Uint8Array {
+	return stored.updates.length === 0
+		? stored.state
+		: Y.mergeUpdates([stored.state, ...stored.updates]);
+}
+
+function wholeState(stored: StoredDocument): Uint8Array {
+	const doc = new Y.Doc();
+	Y.transact(doc, () => {
+		Y.applyUpdate(doc, stored.state);
+		for (const update of stored.updates) Y.applyUpdate(doc, update);
+	});
+	const state = Y.encodeStateAsUpdate(doc);
+	doc.destroy();
+	return state;
+}
+
+function holdsAll(known: KnownDocument, stored: StoredDocument): boolean {
+	return (
+		known.snapshot === Bun.hash(stored.state) &&
+		stored.ids.every((id) => known.ids.has(id))
+	);
+}
+
+export async function foldDocument(
 	db: Database,
 	name: string,
-	state: Uint8Array,
-	upTo: number | null,
-) {
-	const buffer = Buffer.from(state);
-	return db.batch([
+	known?: KnownDocument,
+): Promise<void> {
+	const stored = await load(db, name);
+	if (!stored || stored.ids.length === 0) return;
+	const mine = known !== undefined && holdsAll(known, stored);
+	const state =
+		mine && known ? Y.encodeStateAsUpdate(known.doc) : wholeState(stored);
+	const lastId = stored.ids.at(-1) ?? 0;
+	const unchanged = sql`(select count(*) from ${ydocUpdate} where ${ydocUpdate.name} = ${name} and ${ydocUpdate.id} <= ${lastId}) = ${stored.ids.length}`;
+	const [written] = await db.batch([
 		db
-			.insert(ydoc)
-			.values({ name, state: buffer })
-			.onConflictDoUpdate({
-				target: ydoc.name,
-				set: {
-					state: buffer,
-					updatedAt: sql`(cast(unixepoch('subsecond') * 1000 as integer))`,
-				},
-			}),
+			.update(ydoc)
+			.set({ state: Buffer.from(state), updatedAt: NOW })
+			.where(and(eq(ydoc.name, name), unchanged)),
 		db
 			.delete(ydocUpdate)
 			.where(
-				upTo === null
-					? eq(ydocUpdate.name, name)
-					: and(eq(ydocUpdate.name, name), lte(ydocUpdate.id, upTo)),
+				and(eq(ydocUpdate.name, name), lte(ydocUpdate.id, lastId), unchanged),
 			),
 	]);
+	if (!known) return;
+	known.snapshot = mine && written.rowsAffected === 1 ? Bun.hash(state) : null;
+	for (const id of stored.ids) known.ids.delete(id);
 }
 
 export function documentRows(db: Database): DocumentRows {
 	return {
 		async fetch(name) {
 			const stored = await load(db, name);
-			if (!stored) return null;
-			return stored.updates.length === 0
-				? stored.state
-				: Y.mergeUpdates([stored.state, ...stored.updates]);
+			return stored ? merged(stored) : null;
 		},
 		async store(name, state) {
-			await snapshotWrite(db, name, state, null);
+			const buffer = Buffer.from(state);
+			await db.batch([
+				db
+					.insert(ydoc)
+					.values({ name, state: buffer })
+					.onConflictDoUpdate({
+						target: ydoc.name,
+						set: { state: buffer, updatedAt: NOW },
+					}),
+				db.delete(ydocUpdate).where(eq(ydocUpdate.name, name)),
+			]);
 		},
 		sizes(prefix) {
 			return db
@@ -119,44 +158,59 @@ export async function openPersistedDocument(options: {
 			for (const update of stored.updates) Y.applyUpdate(doc, update);
 		});
 	}
+	const known: KnownDocument = {
+		doc,
+		snapshot: stored ? Bun.hash(stored.state) : null,
+		ids: new Set(stored?.ids),
+	};
 	const rows = {
 		whole: stored === null,
 		count: stored?.updates.length ?? 0,
 		bytes: stored?.updates.reduce((sum, update) => sum + update.length, 0) ?? 0,
-		lastId: stored?.lastId ?? 0,
 	};
-
-	async function compact(): Promise<void> {
-		await snapshotWrite(db, name, Y.encodeStateAsUpdate(doc), rows.lastId);
-		rows.whole = false;
-		rows.count = 0;
-		rows.bytes = 0;
-	}
 
 	async function append(update: Uint8Array): Promise<void> {
 		const [row] = await db
 			.insert(ydocUpdate)
 			.values({ name, update: Buffer.from(update) })
 			.returning({ id: ydocUpdate.id });
+		if (row) known.ids.add(row.id);
 		rows.count += 1;
 		rows.bytes += update.length;
-		rows.lastId = row?.id ?? rows.lastId;
+	}
+
+	async function writeWhole(): Promise<void> {
+		const state = Y.encodeStateAsUpdate(doc);
+		const created = await db
+			.insert(ydoc)
+			.values({ name, state: Buffer.from(state) })
+			.onConflictDoNothing()
+			.returning({ name: ydoc.name });
+		if (created.length === 0) await append(state);
+		else known.snapshot = Bun.hash(state);
+		rows.whole = false;
 	}
 
 	async function write(updates: Uint8Array[]): Promise<void> {
+		if (rows.whole) return writeWhole();
 		const update =
 			updates.length === 1
 				? (updates[0] as Uint8Array)
 				: Y.mergeUpdates(updates);
-		const full =
-			rows.whole ||
-			rows.count + 1 >= COMPACT_AFTER.updates ||
-			rows.bytes + update.length >= COMPACT_AFTER.bytes;
-		try {
-			await (full ? compact() : append(update).catch(() => compact()));
-		} catch (error) {
-			rows.whole = true;
-			throw error;
+		await append(update).catch(() => writeWhole());
+		if (
+			rows.count >= COMPACT_AFTER.updates ||
+			rows.bytes >= COMPACT_AFTER.bytes
+		) {
+			await foldDocument(db, name, known).then(
+				() => {
+					rows.count = 0;
+					rows.bytes = 0;
+				},
+				(error: unknown) => {
+					console.error(`${label} ${name} was not folded:`, error);
+				},
+			);
 		}
 	}
 
@@ -172,7 +226,12 @@ export async function openPersistedDocument(options: {
 				const updates = pending;
 				pending = [];
 				if (updates.length === 0) return;
-				await write(updates);
+				try {
+					await write(updates);
+				} catch (error) {
+					rows.whole = true;
+					throw error;
+				}
 				await afterStore?.();
 			});
 		next = queued;
