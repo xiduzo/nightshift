@@ -1,5 +1,5 @@
 import { isTestRun } from "../../../run-status";
-import { dayStart, lastDays, wall } from "./clock";
+import { dayStartsIn, lastDays, wall } from "./clock";
 import { costlyLimit, shareOf, USUAL_PERIODS } from "./energy-compare";
 import { DAY_RANGES, type DayRange, type Spread } from "./measure-types";
 import type { RunIn } from "./runs";
@@ -303,10 +303,8 @@ export function summarizeSpend(
 	options: { now: number; timeZone: string; help?: readonly AnswerCostIn[] },
 ): SpaceSpend {
 	const { now, timeZone, help = [] } = options;
-	const placed = runs.map((run) => ({
-		run,
-		day: dayStart(run.createdAt, timeZone),
-	}));
+	const dayOf = dayStartsIn(timeZone);
+	const placed = runs.map((run) => ({ run, day: dayOf(run.createdAt) }));
 	const month = lastDays(wall(now, timeZone).day, now, timeZone)[0] ?? now;
 	return {
 		at: now,
