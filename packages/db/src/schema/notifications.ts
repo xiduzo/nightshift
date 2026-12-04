@@ -77,6 +77,7 @@ export const notificationDelivery = sqliteTable(
 		index("notification_delivery_key_idx").on(table.key),
 		index("notification_delivery_status_idx").on(table.status),
 		index("notification_delivery_createdAt_idx").on(table.createdAt),
+		index("notification_delivery_runId_idx").on(table.runId),
 	],
 );
 

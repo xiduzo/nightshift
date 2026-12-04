@@ -102,6 +102,12 @@ export const runCommand = sqliteTable(
 	(table) => [
 		index("run_command_walkerId_idx").on(table.walkerId),
 		index("run_command_runId_idx").on(table.runId),
+		index("run_command_open_walkerId_idx")
+			.on(table.walkerId, table.createdAt)
+			.where(sql`${table.doneAt} is null`),
+		index("run_command_open_spaceId_idx")
+			.on(table.spaceId, table.createdAt)
+			.where(sql`${table.doneAt} is null`),
 	],
 );
 
