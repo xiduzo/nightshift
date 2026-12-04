@@ -79,7 +79,7 @@ describe("Waits over drizzle", () => {
 		under = await make();
 	});
 
-	test("sleeping gives the sleep of each run this computer walks, and null for a run that does not sleep", async () => {
+	test("sleeping gives the sleep of each run this computer walks that sleeps, and no other run", async () => {
 		await under.add({
 			id: "run-lease",
 			projectId: "project-1",
@@ -94,12 +94,11 @@ describe("Waits over drizzle", () => {
 			wait: { reason: "lease" },
 		});
 		const sleeping = await under.waits.sleeping();
-		expect([...sleeping.keys()].sort()).toEqual(["run-busy", "run-lease"]);
+		expect([...sleeping.keys()]).toEqual(["run-lease"]);
 		expect(sleeping.get("run-lease")).toMatchObject({
 			stepId: "s1",
 			reason: "lease",
 		});
-		expect(sleeping.get("run-busy")).toBeNull();
 	});
 
 	test("waitedFor gives the runs of that project here that waited for a signal of that name", async () => {
@@ -144,6 +143,6 @@ describe("Waits over drizzle", () => {
 		expect(await under.waits.waitedFor("project-1", "deployed")).toEqual([
 			"run-1",
 		]);
-		expect((await under.waits.sleeping()).get("run-1")).toBeNull();
+		expect((await under.waits.sleeping()).has("run-1")).toBe(false);
 	});
 });

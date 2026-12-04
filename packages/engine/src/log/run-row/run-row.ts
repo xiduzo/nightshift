@@ -181,17 +181,6 @@ export async function lastRunDevice(
 	return row ? row.deviceId : null;
 }
 
-export async function runIdsWalkedBy(
-	db: Database,
-	walkerId: string,
-): Promise<string[]> {
-	const rows = await db
-		.select({ id: run.id })
-		.from(run)
-		.where(eq(run.walkerId, walkerId));
-	return rows.map((r) => r.id);
-}
-
 export async function stepIdsOfRun(
 	db: Database,
 	runId: string,

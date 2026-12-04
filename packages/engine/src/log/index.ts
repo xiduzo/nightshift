@@ -84,7 +84,6 @@ export {
 	type RunPlan,
 	type RunRow,
 	runIdsOfProject,
-	runIdsWalkedBy,
 	runsArriving,
 	spaceOfRun,
 	stepIdsOfRun,
