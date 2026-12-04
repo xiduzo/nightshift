@@ -1,13 +1,7 @@
-import type {
-	Actor,
-	ForecastHour,
-	HeldStartView,
-	StartRunInput,
-} from "../../../../contract";
+import type { Actor, ForecastHour, StartRunInput } from "../../../../contract";
 import type { RunSummary } from "../../../../read";
 import type {
 	HoldPlace,
-	HostHolds,
 	RunStarts,
 	ScheduledStarts,
 	StartHours,
@@ -69,35 +63,6 @@ export function inMemoryScheduledStarts(): ScheduledStarts & {
 		async start(input, trigger) {
 			started.push({ input, trigger });
 			return { id: `scheduled-run-${started.length}` } as RunSummary;
-		},
-	};
-}
-
-export function inMemoryHostHolds(): HostHolds & {
-	keeps(spaceId: string, holds: HeldStartView[]): void;
-	asked: string[];
-} {
-	const kept = new Map<string, HeldStartView[]>();
-	const asked: string[] = [];
-	return {
-		asked,
-		keeps(spaceId, holds) {
-			kept.set(spaceId, holds);
-		},
-		async hostedElsewhere(spaceId) {
-			return kept.has(spaceId);
-		},
-		async list({ spaceId, projectId }) {
-			return (kept.get(spaceId) ?? []).filter(
-				(held) => projectId === undefined || held.projectId === projectId,
-			);
-		},
-		async startNow({ holdId }) {
-			asked.push(`start ${holdId}`);
-			return { runId: `host-run-${holdId}` };
-		},
-		async cancel({ holdId }) {
-			asked.push(`cancel ${holdId}`);
 		},
 	};
 }

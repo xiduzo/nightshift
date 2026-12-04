@@ -139,3 +139,18 @@ export function endOf(
 		error: outcome && "error" in outcome ? outcome.error : null,
 	};
 }
+
+export type ScheduleHeldStart = Pick<
+	HeldStartView,
+	"holdId" | "at" | "startAt" | "latest" | "share"
+> & { scheduleId: string };
+
+export function scheduleHeldStarts(
+	starts: readonly HeldStartView[],
+): ScheduleHeldStart[] {
+	return starts.flatMap(({ holdId, scheduleId, at, startAt, latest, share }) =>
+		scheduleId === null
+			? []
+			: [{ holdId, scheduleId, at, startAt, latest, share }],
+	);
+}

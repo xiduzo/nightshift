@@ -8,11 +8,11 @@ import { localSpaceId } from "../../testing/test-support";
 import { drizzleHeldStartLog } from "./adapters/out/drizzle-held-start-log";
 import {
 	inMemoryHoldPlace,
-	inMemoryHostHolds,
 	inMemoryRunStarts,
 	inMemoryScheduledStarts,
 	inMemoryStartHours,
 } from "./adapters/out/in-memory-held-ports";
+import { inMemoryHostHolds } from "./adapters/out/in-memory-host-holds";
 import type { HeldStart } from "./domain/held-start";
 
 export const HERE = "device-here";
