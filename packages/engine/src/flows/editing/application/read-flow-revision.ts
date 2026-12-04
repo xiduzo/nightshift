@@ -3,9 +3,9 @@ import type { Actor } from "../../../contract";
 import type { ProjectFlows } from "../../store";
 import { flowNotFound, type RevisionKind } from "../../store";
 import {
-	flowHistory,
+	flowRevisionView,
+	type RevisionChanges,
 	type RevisionView,
-	revisionView,
 } from "../domain/revisions";
 import type { Names, SpaceProjects } from "./ports";
 
@@ -16,6 +16,7 @@ export type ReadFlowRevisionPorts = {
 	projects: SpaceProjects;
 	flows: Pick<ProjectFlows, "flows" | "revisions">;
 	names: Names;
+	changes: RevisionChanges;
 };
 
 export const readFlowRevision =
@@ -33,12 +34,16 @@ export const readFlowRevision =
 		await ports.access.openSpace(actor, { spaceId: request.spaceId });
 		const { projectId, name } = request;
 		await ports.projects.inSpace(projectId, request.spaceId);
-		const history = await flowHistory(name, {
-			sources: () => ports.flows.flows(projectId),
-			revisions: () => ports.flows.revisions(projectId, name),
-			persons: (ids) => ports.names.persons(ids),
-			devices: (ids) => ports.names.devices(ids),
-			notFound: () => flowNotFound(name),
-		});
-		return revisionView(history, request.revisionId, request.against);
+		return flowRevisionView(
+			name,
+			{
+				sources: () => ports.flows.flows(projectId),
+				revisions: () => ports.flows.revisions(projectId, name),
+				persons: (ids) => ports.names.persons(ids),
+				devices: (ids) => ports.names.devices(ids),
+				notFound: () => flowNotFound(name),
+			},
+			ports.changes,
+			{ revisionId: request.revisionId, against: request.against },
+		);
 	};

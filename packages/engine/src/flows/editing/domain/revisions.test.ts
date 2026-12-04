@@ -2,9 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { FLOW_VERSION, flowSchema, singleAgentFlow } from "@nightshift/flows";
 import {
 	flowHistory,
+	flowRevisionView,
+	type HistoryReads,
 	restorableFlow,
+	revisionChanges,
 	revisionNotFound,
-	revisionView,
+	type StoredRevision,
 } from "./revisions";
 
 const flow = flowSchema.parse(
@@ -24,16 +27,48 @@ const revision = {
 };
 const none = async () => new Map<string, string>();
 
+function reads(
+	revisions: StoredRevision[],
+	current: string | null = null,
+): HistoryReads<StoredRevision> {
+	return {
+		sources: async () => ({
+			build: { json: flow, ...(current ? { revision: current } : {}) },
+		}),
+		revisions: async () => revisions,
+		persons: async () => new Map([["ada", "Ada"]]),
+		devices: none,
+		notFound: () => new Error("gone"),
+	};
+}
+
+const view = (
+	revisions: StoredRevision[],
+	revisionId: string,
+	against?: string,
+) =>
+	flowRevisionView("build", reads(revisions, "r-1"), revisionChanges(), {
+		revisionId,
+		against,
+	});
+
+function edited(id: string, prompt: string): StoredRevision {
+	const node = flow.nodes[0];
+	return {
+		...revision,
+		id,
+		flow: { ...flow, nodes: [{ ...node, prompt }, ...flow.nodes.slice(1)] },
+	};
+}
+
 describe("the history of a flow", () => {
 	test("each revision names who saved it, and the current one is marked", async () => {
-		const history = await flowHistory("build", {
-			sources: async () => ({ build: { json: flow, revision: "r-1" } }),
-			revisions: async () => [revision],
-			persons: async () => new Map([["ada", "Ada"]]),
-			devices: none,
-			notFound: () => new Error("gone"),
-		});
-		expect(history.items).toEqual([
+		const items = await flowHistory(
+			"build",
+			reads([revision], "r-1"),
+			revisionChanges(),
+		);
+		expect(items).toEqual([
 			{
 				id: "r-1",
 				at: 1,
@@ -44,7 +79,7 @@ describe("the history of a flow", () => {
 				changes: null,
 			},
 		]);
-		expect(revisionView(history, "r-1", undefined).diff).not.toBeNull();
+		expect((await view([revision], "r-1")).diff).not.toBeNull();
 	});
 
 	test("a revision of an older format is listed, without a flow or a diff", async () => {
@@ -54,33 +89,82 @@ describe("the history of a flow", () => {
 			kind: "upgrade",
 			flow: { ...flow, version: FLOW_VERSION - 1 },
 		};
-		const history = await flowHistory("build", {
-			sources: async () => ({ build: { json: flow, revision: "r-1" } }),
-			revisions: async () => [older, revision],
-			persons: none,
-			devices: none,
-			notFound: () => new Error("gone"),
-		});
-		expect(
-			history.items.map(({ id, kind, changes }) => [id, kind, changes]),
-		).toEqual([
+		const items = await flowHistory(
+			"build",
+			reads([older, revision], "r-1"),
+			revisionChanges(),
+		);
+		expect(items.map(({ id, kind, changes }) => [id, kind, changes])).toEqual([
 			["r-0", "upgrade", null],
 			["r-1", "save", null],
 		]);
-		const view = revisionView(history, "r-0", undefined);
-		expect([view.revision.flow, view.diff]).toEqual([null, null]);
-		expect(view.against.flow).toEqual(flow);
-		expect(revisionView(history, "r-1", "r-0").diff).toBeNull();
+		const one = await view([older, revision], "r-0");
+		expect([one.revision.flow, one.diff]).toEqual([null, null]);
+		expect(one.against.flow).toEqual(flow);
+		expect((await view([older, revision], "r-1", "r-0")).diff).toBeNull();
+	});
+
+	test("a view shows the revision as the list shows it, with its flow and its diff", async () => {
+		const revisions = [revision, edited("r-2", "Two"), edited("r-3", "Three")];
+		const items = await flowHistory(
+			"build",
+			reads(revisions, "r-1"),
+			revisionChanges(),
+		);
+		const shown = await view(revisions, "r-2", "r-3");
+		const { flow: shownFlow, ...item } = shown.revision;
+		expect(item).toEqual(items[1] as (typeof items)[number]);
+		expect(item.changes).toMatchObject({ changed: 1, empty: false });
+		expect(shownFlow).toEqual(revisions[1]?.flow as typeof shownFlow);
+		expect(shown.against).toEqual({
+			revisionId: "r-3",
+			flow: revisions[2]?.flow as typeof flow,
+		});
+		expect(shown.diff?.nodes.changed).toHaveLength(1);
+		await expect(view(revisions, "gone")).rejects.toThrow(
+			revisionNotFound().message,
+		);
+		await expect(view(revisions, "r-2", "gone")).rejects.toThrow(
+			revisionNotFound().message,
+		);
+	});
+
+	test("the kept changes are the changes, after a revision moves and past the bound", async () => {
+		const revisions = [
+			revision,
+			edited("r-2", "Two"),
+			edited("r-3", "Two"),
+			edited("r-4", "Four"),
+		];
+		const summaries = async (
+			list: StoredRevision[],
+			changes = revisionChanges(),
+		) =>
+			(await flowHistory("build", reads(list), changes)).map(
+				(item) => item.changes,
+			);
+		const fresh = await summaries(revisions);
+		expect(fresh.map((changes) => changes?.empty ?? null)).toEqual([
+			null,
+			false,
+			true,
+			false,
+		]);
+		const kept = revisionChanges(2);
+		expect(await summaries(revisions, kept)).toEqual(fresh);
+		expect(await summaries(revisions, kept)).toEqual(fresh);
+		const moved = [revisions[0], revisions[2], revisions[1], revisions[3]];
+		expect(await summaries(moved as StoredRevision[], kept)).toEqual(
+			await summaries(moved as StoredRevision[]),
+		);
 	});
 
 	test("a flow that does not exist gives the refusal it is handed", async () => {
-		const history = flowHistory("gone", {
-			sources: async () => ({}),
-			revisions: async () => [],
-			persons: none,
-			devices: none,
-			notFound: () => new Error("gone"),
-		});
+		const history = flowHistory(
+			"gone",
+			{ ...reads([]), sources: async () => ({}) },
+			revisionChanges(),
+		);
 		await expect(history).rejects.toThrow("gone");
 	});
 
