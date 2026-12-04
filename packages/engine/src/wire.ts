@@ -15,6 +15,7 @@ import {
 	createRunHistory,
 	createRunLog,
 } from "./log";
+import { listFactsOfRuns } from "./read";
 import { createRunFolders } from "./run-folders";
 import { takenOverSecrets } from "./secrets";
 import { defaultRunSettings, type RunSettings } from "./settings";
@@ -70,6 +71,7 @@ export function createEngine(
 		createRunLog(db, {
 			walkerId: options.walkerId || directory.selfId,
 			dataDir,
+			facts: listFactsOfRuns(),
 		});
 	const documents =
 		options.spaceDocuments ?? createSpaceDocuments({ db, directory });
@@ -201,7 +203,22 @@ export function createEngine(
 		runHolds,
 	});
 
-	const recovered = trackHeldLeases({ db, log: runLog, keeper: leases })
+	const recovered = runLog
+		.filled()
+		.then(
+			(count) => {
+				if (count > 0) {
+					console.info(`[engine] wrote the list facts of ${count} runs`);
+				}
+			},
+			(error: unknown) => {
+				console.warn(
+					"[engine] could not write the list facts of the runs",
+					error,
+				);
+			},
+		)
+		.then(() => trackHeldLeases({ db, log: runLog, keeper: leases }))
 		.catch((error) => {
 			console.warn("[engine] could not read the leases of the runs", error);
 		})

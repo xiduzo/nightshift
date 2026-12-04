@@ -8,9 +8,9 @@ import { event } from "@nightshift/db/schema";
 import { FLOW_VERSION, type Flow, type FlowNode } from "@nightshift/flows";
 import { asc } from "drizzle-orm";
 import { NIGHT_SHIFT } from "../../src/contract";
-import { createRunLog } from "../../src/log/run-log/run-log";
 import { createRunFolders } from "../../src/run-folders/run-folders";
 import type { SpaceEngine } from "../../src/space-engine";
+import { testRunLog } from "../../src/testing/run-log";
 import { createTestEngine } from "../../src/testing/test-engine";
 import {
 	createSandbox,
@@ -47,7 +47,7 @@ function makeEngine(): SpaceEngine {
 			dataDir: sandbox.dataDir,
 		}),
 		{
-			runLog: createRunLog(sandbox.db, {
+			runLog: testRunLog(sandbox.db, {
 				walkerId: sandbox.deviceId,
 				dataDir: sandbox.dataDir,
 			}),

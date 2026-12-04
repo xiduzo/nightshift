@@ -7,11 +7,11 @@ import type {
 	LoggedEvent,
 } from "../../src/log/events/events";
 import type { Scope } from "../../src/log/events/step/step-payloads";
-import { createRunLog } from "../../src/log/run-log/run-log";
 import { type BusItem, createRunBus } from "../../src/log/transcript/bus";
 import { wireRecovery } from "../../src/runs";
 import type { Turns } from "../../src/runs/walk";
 import { defaultRunSettings } from "../../src/settings/settings";
+import { testRunLog } from "../../src/testing/run-log";
 import { createSandbox, type Sandbox } from "../../src/testing/test-support";
 
 let sandbox: Sandbox;
@@ -102,7 +102,7 @@ describe("startup recovery: what a dead daemon's work ends with", () => {
 			): Promise<void>;
 		}) => Promise<void>,
 	) {
-		const runLog = createRunLog(sandbox.db, {
+		const runLog = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});
@@ -137,7 +137,7 @@ describe("startup recovery: what a dead daemon's work ends with", () => {
 	let holdsHeard: string[] = [];
 
 	async function recover(flowOf: (row: { flow: string }) => Flow) {
-		const runLog = createRunLog(sandbox.db, {
+		const runLog = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});

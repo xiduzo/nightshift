@@ -11,11 +11,11 @@ import {
 	type SyncedDocuments,
 } from "@nightshift/engine";
 import {
-	createRunLog,
 	mustGit,
 	type RunLog,
 	type Sandbox,
 	type TestEngineOptions,
+	testRunLog,
 } from "@nightshift/engine/testing";
 import { now as timeNow } from "@nightshift/time";
 import type { Caller, HostRelay, WorkRelay } from "../contract";
@@ -93,7 +93,7 @@ export async function pairedReplicas(
 			documents: synced,
 		});
 		const flows = createFlowDocuments({ db: sandbox.db, documents: synced });
-		const log = createRunLog(sandbox.db, {
+		const log = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});

@@ -15,6 +15,7 @@ import type {
 } from "../contract";
 import type { SyncedDocuments } from "../documents";
 import { createRunLog, knowledgeUseEvent } from "../log";
+import { listFactsOfRuns } from "../read";
 import type { UsageNotes } from "../usage";
 import { type KnowledgeListing, type KnowledgeText, wireFiles } from "./files";
 import {
@@ -213,7 +214,11 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 		},
 		readers,
 	});
-	const log = createRunLog(db, { walkerId: device.id, dataDir: deps.dataDir });
+	const log = createRunLog(db, {
+		walkerId: device.id,
+		dataDir: deps.dataDir,
+		facts: listFactsOfRuns(),
+	});
 	async function logged(projectId: string, use: KnowledgeUse): Promise<void> {
 		await log
 			.append(knowledgeUseEvent(projectId, use, "mcp"))

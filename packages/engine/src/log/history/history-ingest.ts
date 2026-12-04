@@ -102,7 +102,11 @@ export function createHistoryIngest(deps: {
 			...saveKeptWrites(db, writes.kept),
 			...saveMemoryWrites(db, writes.memory),
 		);
-		const added = await log.ingest(rows.events, { before, after });
+		const added = await log.ingest(rows.events, {
+			before,
+			after,
+			runs: new Map(rows.runs.map((r) => [r.id, r])),
+		});
 		publish(added);
 		return added;
 	}

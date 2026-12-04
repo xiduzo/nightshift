@@ -9,10 +9,10 @@ import {
 import type { MoveRows, WalkRef } from "@nightshift/engine";
 import { NIGHT_SHIFT } from "@nightshift/engine";
 import {
-	createRunLog,
 	createSandbox,
 	type RunLog,
 	type Sandbox,
+	testRunLog,
 	waitFor,
 } from "@nightshift/engine/testing";
 import type { Flow } from "@nightshift/flows";
@@ -79,7 +79,7 @@ function engineOf(
 		{
 			runLog:
 				options.runLog ??
-				createRunLog(sandbox.db, {
+				testRunLog(sandbox.db, {
 					walkerId: sandbox.deviceId,
 					dataDir: sandbox.dataDir,
 				}),
@@ -290,7 +290,7 @@ describe("a disposed engine", () => {
 	}
 
 	test("tries no more to take over a run that moves here: the next engine takes it over", async () => {
-		const logA = createRunLog(a.db, {
+		const logA = testRunLog(a.db, {
 			walkerId: a.deviceId,
 			dataDir: a.dataDir,
 		});

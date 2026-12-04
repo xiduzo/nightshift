@@ -5,12 +5,12 @@ import { asDate, now, parseInstant } from "@nightshift/time";
 import { eq } from "drizzle-orm";
 import {
 	createRunBus,
-	createRunLog,
 	getRunRow,
 	type RunBus,
 	type TranscriptEntry,
 } from "../../../../log";
 import { ownDevice } from "../../../../testing/alone-directory";
+import { testRunLog } from "../../../../testing/run-log";
 import { localSpaceId } from "../../../../testing/test-support";
 import type { RunViews } from "../../application/ports";
 import type { RunEvent, ViewNeighbours } from "../../test-support";
@@ -70,7 +70,7 @@ const make = async (neighbours: ViewNeighbours) => {
 	const deviceId = (await ownDevice(db)).id;
 	const spaceId = await localSpaceId(db);
 	const bus = createRunBus();
-	const log = createRunLog(db, { walkerId: deviceId, dataDir: "/nowhere" });
+	const log = testRunLog(db, { walkerId: deviceId, dataDir: "/nowhere" });
 	return {
 		views: drizzleRunViews({
 			db,

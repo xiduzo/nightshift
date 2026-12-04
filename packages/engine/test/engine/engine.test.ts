@@ -29,7 +29,7 @@ import { asc, eq } from "drizzle-orm";
 import { NIGHT_SHIFT } from "../../src/contract";
 import type { Engine, EngineInternals } from "../../src/engine";
 import { GateClosedError } from "../../src/gates";
-import { createRunLog, type RunLog } from "../../src/log/run-log/run-log";
+import type { RunLog } from "../../src/log/run-log/run-log";
 import type { TranscriptEntry } from "../../src/log/transcript/step-events";
 import type { LandedFact } from "../../src/read/landed-facts";
 import type { RunDetail, RunStreamItem } from "../../src/read/views";
@@ -41,6 +41,7 @@ import {
 } from "../../src/settings/settings";
 import type { SpaceEngine } from "../../src/space-engine";
 import { appendEvent } from "../../src/testing/append-event";
+import { testRunLog } from "../../src/testing/run-log";
 import { createTestEngine } from "../../src/testing/test-engine";
 import {
 	cliToolsOf,
@@ -95,7 +96,7 @@ function makeDaemon(
 	options: Parameters<typeof makeEngine>[1] = {},
 	internals: EngineInternals = {},
 ): Engine {
-	const runLog = createRunLog(sandbox.db, {
+	const runLog = testRunLog(sandbox.db, {
 		walkerId: sandbox.deviceId,
 		dataDir: sandbox.dataDir,
 	});
@@ -916,7 +917,7 @@ describe("runs", () => {
 
 describe("stop and resume", () => {
 	test("stop ends a run the log says runs when its drive could not log the end", async () => {
-		const inner = createRunLog(sandbox.db, {
+		const inner = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});
@@ -1116,7 +1117,7 @@ describe("stop and resume", () => {
 	])(
 		"a stop that comes while %s begins is not lost: it stops the new walk",
 		async (_name, reenter) => {
-			const inner = createRunLog(sandbox.db, {
+			const inner = testRunLog(sandbox.db, {
 				walkerId: sandbox.deviceId,
 				dataDir: sandbox.dataDir,
 			});

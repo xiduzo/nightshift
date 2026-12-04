@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { project } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
-import { createRunLog } from "../../../../log";
+import { testRunLog } from "../../../../testing/run-log";
 import { localSpaceId } from "../../../../testing/test-support";
 import { drizzleRemovalLog } from "./drizzle-removal-log";
 
@@ -11,7 +11,7 @@ const make = async () => {
 	for (const id of ["p1", "p2"]) {
 		await db.insert(project).values({ id, spaceId, name: id });
 	}
-	const log = createRunLog(db, { walkerId: "here", dataDir: "/nowhere" });
+	const log = testRunLog(db, { walkerId: "here", dataDir: "/nowhere" });
 	return {
 		removalLog: drizzleRemovalLog({ db: db, log }),
 	};

@@ -106,6 +106,16 @@ export function parseCalledFlows(
 	return flows;
 }
 
+export type FlowCopies = { flow: Flow; calledFlows: Record<string, Flow> };
+
+export const NO_COPIES: FlowCopies = { flow: NO_FLOW, calledFlows: {} };
+
+export function flowCopiesOf(
+	row: Pick<RunRow, "flow" | "bodyFlows">,
+): FlowCopies {
+	return { flow: shownRunFlow(row).flow, calledFlows: parseCalledFlows(row) };
+}
+
 export function runFacts(run: RunState) {
 	const steps = deriveSteps(run);
 	const { status, end, sleep } = run;
@@ -167,6 +177,30 @@ export function runFacts(run: RunState) {
 
 export type RunFacts = ReturnType<typeof runFacts>;
 
+export function needsFlowCopies(facts: RunFacts): boolean {
+	return facts.calls.some((call) => call.flow === null);
+}
+
+export function listedFacts(facts: RunFacts, copies: () => FlowCopies) {
+	const { calls, ...rest } = facts;
+	return { ...rest, subflows: subflowRuns(copies, calls, facts.status) };
+}
+
+export type ListedFacts = ReturnType<typeof listedFacts>;
+
+export type SummaryRow = Pick<
+	RunRow,
+	| "id"
+	| "projectId"
+	| "startedBy"
+	| "flowName"
+	| "title"
+	| "worktreePath"
+	| "branch"
+	| "baseRef"
+	| "createdAt"
+>;
+
 function testOf(test: TestRun): { pinned: string[]; skipped: string[] } {
 	return {
 		pinned: Object.keys(test.pinned).sort(),
@@ -194,13 +228,13 @@ function runWarnings(run: RunState): RunWarning[] {
 }
 
 export function toSummary(
-	row: RunRow,
-	facts: RunFacts,
+	row: SummaryRow,
+	facts: ListedFacts,
 	names: ReadonlyMap<string, string>,
 	walker: RunWalker,
 	device: RunDevice = walker,
 ): RunSummary {
-	const { calls, waitReason: _, worktree, lastAt, ...rest } = facts;
+	const { waitReason: _, worktree, lastAt, ...rest } = facts;
 	const where = worktree ?? row;
 	return {
 		id: row.id,
@@ -214,7 +248,6 @@ export function toSummary(
 		branch: where.branch,
 		baseRef: where.baseRef,
 		...rest,
-		subflows: subflowRuns(row, calls, facts.status),
 		createdAt: instant(row.createdAt),
 		lastActivityAt: lastAt ?? instant(row.createdAt),
 	};
@@ -291,19 +324,15 @@ function deriveCalls(steps: readonly DerivedStep[]): CallFact[] {
 }
 
 function subflowRuns(
-	row: RunRow,
+	copies: () => FlowCopies,
 	calls: readonly CallFact[],
 	runStatus: RunStatus,
 ): SubflowRun[] {
 	if (calls.length === 0) return [];
-	let parsed: { flow: Flow; calledFlows: Record<string, Flow> } | null = null;
+	let parsed: FlowCopies | null = null;
 	const { calls: nameOf } = calledFlows(
 		calls,
-		() =>
-			(parsed ??= {
-				flow: shownRunFlow(row).flow,
-				calledFlows: parseCalledFlows(row),
-			}),
+		() => (parsed ??= copies()),
 		(call) => call.flow,
 	);
 	return calls

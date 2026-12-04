@@ -17,11 +17,11 @@ import {
 } from "@nightshift/engine";
 import type { RunStatus } from "@nightshift/engine/run-status";
 import {
-	createRunLog,
 	createSandbox,
 	expectRunLogsInSync,
 	joinSpace,
 	type Sandbox,
+	testRunLog,
 	waitFor,
 } from "@nightshift/engine/testing";
 import type { Flow } from "@nightshift/flows";
@@ -76,7 +76,7 @@ const gateFlow: Flow = {
 	edges: [{ id: "e1", from: "hello", outcome: "pass", to: "ship" }],
 } as Flow;
 
-const runLogs = new Map<Sandbox, ReturnType<typeof createRunLog>>();
+const runLogs = new Map<Sandbox, ReturnType<typeof testRunLog>>();
 
 function engineOf(
 	sandbox: Sandbox,
@@ -101,7 +101,7 @@ function engineOf(
 }
 
 function runLogFor(sandbox: Sandbox) {
-	const runLog = createRunLog(sandbox.db, {
+	const runLog = testRunLog(sandbox.db, {
 		walkerId: sandbox.deviceId,
 		dataDir: sandbox.dataDir,
 	});
@@ -943,7 +943,7 @@ describe("the Spaces of a Host", () => {
 
 describe("run logs", () => {
 	test("an ingested event is in the run log as on disk", async () => {
-		const runLog = createRunLog(b.db, {
+		const runLog = testRunLog(b.db, {
 			walkerId: b.deviceId,
 			dataDir: b.dataDir,
 		});

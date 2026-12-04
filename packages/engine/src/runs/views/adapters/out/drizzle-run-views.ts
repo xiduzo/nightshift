@@ -1,18 +1,32 @@
 import type { Database } from "@nightshift/db";
-import { event, project, run } from "@nightshift/db/schema";
+import { project, run, runFacts as storedFacts } from "@nightshift/db/schema";
 import { asDate, now } from "@nightshift/time";
-import { and, desc, eq, gte, isNull, lt, or, sql } from "drizzle-orm";
 import {
-	type Derive,
-	foldRun,
-	type RunBus,
-	type RunLog,
-	type RunRow,
-	type TranscriptEntry,
+	and,
+	desc,
+	eq,
+	gte,
+	inArray,
+	isNull,
+	lt,
+	or,
+	type SQL,
+	sql,
+} from "drizzle-orm";
+import type {
+	Derive,
+	RunBus,
+	RunLog,
+	RunRow,
+	TranscriptEntry,
 } from "../../../../log";
 import {
 	deriveSteps,
+	flowCopiesOf,
+	type ListedFacts,
+	listedFacts,
 	namesOf,
+	noEventsFacts,
 	type PendingCommand,
 	type RunPage,
 	type RunSummary,
@@ -21,6 +35,7 @@ import {
 	runTrace,
 	toSummary,
 } from "../../../../read";
+import type { RunStatus } from "../../../../run-status";
 import type { RunViews } from "../../application/ports";
 import {
 	answeredFacts,
@@ -30,6 +45,7 @@ import {
 	devicesOfRun,
 	type HarnessOf,
 	knownStatus,
+	latestOfProjects,
 	openGate,
 	openGatesOf,
 	type ProjectRunsRead,
@@ -63,7 +79,49 @@ export type DrizzleRunViewsDeps = {
 	memberName?(spaceId: string, personId: string): Promise<string | null>;
 };
 
-const LAST_ACTIVITY = sql<number>`coalesce((select ${event.at} from ${event} where ${event.runId} = ${run.id} and ${event.type} <> 'Scored' order by ${event.seq} desc limit 1), ${run.createdAt})`;
+const LAST_ACTIVITY = sql<number>`coalesce(${storedFacts.lastAt}, ${run.createdAt})`;
+
+const NO_EVENTS_STATUS = noEventsFacts().status;
+
+const STATUS = sql<RunStatus>`coalesce(${storedFacts.status}, ${NO_EVENTS_STATUS})`;
+
+const SUMMARY_COLUMNS = {
+	id: run.id,
+	spaceId: run.spaceId,
+	projectId: run.projectId,
+	flowName: run.flowName,
+	title: run.title,
+	worktreePath: run.worktreePath,
+	branch: run.branch,
+	baseRef: run.baseRef,
+	walkerId: run.walkerId,
+	deviceId: run.deviceId,
+	startedBy: run.startedBy,
+	createdAt: run.createdAt,
+};
+
+async function pageOf<R extends { id: string }>(
+	page: readonly { id: string }[],
+	read: (ids: string[]) => Promise<R[]>,
+): Promise<R[]> {
+	if (page.length === 0) return [];
+	const byId = new Map(
+		(await read(page.map((r) => r.id))).map((r) => [r.id, r]),
+	);
+	return page.flatMap((r) => byId.get(r.id) ?? []);
+}
+
+const factsOf = (json: string | null): ListedFacts =>
+	json === null ? noEventsFacts() : (JSON.parse(json) as ListedFacts);
+
+const GATE_COLUMNS = {
+	id: run.id,
+	spaceId: run.spaceId,
+	projectId: run.projectId,
+	flowName: run.flowName,
+	title: run.title,
+	walkerId: run.walkerId,
+};
 
 export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 	const { db, log } = deps;
@@ -100,8 +158,8 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 		projectId?: string,
 		page: RunPage = {},
 	): Promise<RunSummary[]> {
-		const { cursor, statuses } = page;
-		const limit = statuses ? undefined : page.limit;
+		await log.filled();
+		const { cursor, statuses, limit } = page;
 		const byActivity = page.order === "activity";
 		const after = !cursor
 			? undefined
@@ -114,30 +172,35 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 							lt(run.id, cursor.id),
 						),
 					);
-		const query = db
-			.select()
-			.from(run)
-			.where(
-				and(
-					eq(run.spaceId, spaceId),
-					projectId ? eq(run.projectId, projectId) : undefined,
-					after,
-				),
-			)
-			.orderBy(desc(byActivity ? LAST_ACTIVITY : run.createdAt), desc(run.id));
-		const read = await (limit === undefined ? query : query.limit(limit));
-		const facts = await log.derive(
-			read.map((r) => r.id),
-			runFacts,
+		const where = and(
+			eq(run.spaceId, spaceId),
+			projectId ? eq(run.projectId, projectId) : undefined,
+			statuses ? inArray(STATUS, [...statuses]) : undefined,
+			after,
 		);
-		const rows = statuses
-			? read
-					.filter((r) => {
-						const status = facts.get(r.id)?.status;
-						return status !== undefined && statuses.includes(status);
-					})
-					.slice(0, page.limit)
-			: read;
+		const order = [
+			desc(byActivity ? LAST_ACTIVITY : run.createdAt),
+			desc(run.id),
+		];
+		const summaries = (where: SQL | undefined) =>
+			db
+				.select({ ...SUMMARY_COLUMNS, facts: storedFacts.facts })
+				.from(run)
+				.leftJoin(storedFacts, eq(storedFacts.runId, run.id))
+				.where(where);
+		const rows =
+			limit === undefined
+				? await summaries(where).orderBy(...order)
+				: await pageOf(
+						await db
+							.select({ id: run.id })
+							.from(run)
+							.leftJoin(storedFacts, eq(storedFacts.runId, run.id))
+							.where(where)
+							.orderBy(...order)
+							.limit(limit),
+						(ids) => summaries(inArray(run.id, ids)),
+					);
 		const deviceOf = await namer(
 			spaceId,
 			rows.flatMap((r) => [r.walkerId, r.deviceId]),
@@ -150,7 +213,7 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 		return rows.map((row) =>
 			toSummary(
 				row,
-				facts.get(row.id) ?? runFacts(foldRun([])),
+				factsOf(row.facts),
 				names,
 				deviceOf(row.walkerId),
 				deviceOf(row.deviceId),
@@ -162,27 +225,41 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 		spaceId: string,
 		read: ProjectRunsRead = { now: now(), timeZone: "UTC" },
 	) {
+		await log.filled();
 		const rows = await db
 			.select({
 				id: run.id,
 				projectId: run.projectId,
-				title: run.title,
 				createdAt: run.createdAt,
+				status: STATUS,
+				wakeAt: storedFacts.wakeAt,
+				test: storedFacts.test,
 			})
 			.from(run)
+			.leftJoin(storedFacts, eq(storedFacts.runId, run.id))
 			.where(eq(run.spaceId, spaceId))
 			.orderBy(desc(run.createdAt), desc(run.id));
-		const facts = await log.derive(
-			rows.map((r) => r.id),
-			runFacts,
+		const latest = latestOfProjects(rows);
+		const titles =
+			latest.length === 0
+				? []
+				: await db
+						.select({ id: run.id, title: run.title })
+						.from(run)
+						.where(inArray(run.id, latest));
+		return countProjectRuns(
+			rows,
+			new Map(titles.map((row) => [row.id, row.title])),
+			read,
 		);
-		return countProjectRuns(rows, facts, read);
 	}
 
 	async function getRun(row: RunRow) {
 		const runId = row.id;
 		const state = await log.state(runId);
-		const facts = await one(runId, runFacts);
+		const facts = listedFacts(await one(runId, runFacts), () =>
+			flowCopiesOf(row),
+		);
 		const deviceOf = await namer(row.spaceId, devicesOfRun(row, state));
 		const walker = deviceOf(row.walkerId);
 		return toRunDetail(
@@ -216,7 +293,7 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 
 	function runsOfProjects(spaceId: string, since?: number) {
 		return db
-			.select({ run, projectName: project.name })
+			.select({ run: GATE_COLUMNS, projectName: project.name })
 			.from(run)
 			.innerJoin(project, eq(run.projectId, project.id))
 			.where(
@@ -229,15 +306,21 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 	}
 
 	async function listGates(spaceId: string) {
-		const rows = await runsOfProjects(spaceId);
-		const facts = await log.derive(
-			rows.map((r) => r.run.id),
-			runFacts,
-		);
+		await log.filled();
+		const rows = await db
+			.select({ run: GATE_COLUMNS, projectName: project.name })
+			.from(storedFacts)
+			.innerJoin(run, eq(run.id, storedFacts.runId))
+			.innerJoin(project, eq(run.projectId, project.id))
+			.where(
+				and(
+					eq(storedFacts.status, "waiting"),
+					eq(run.spaceId, spaceId),
+					isNull(project.removedAt),
+				),
+			);
 		const open = await log.derive(
-			rows
-				.map((r) => r.run.id)
-				.filter((id) => facts.get(id)?.status === "waiting"),
+			rows.map((r) => r.run.id),
 			openGate,
 		);
 		const withGate = rows.filter((r) => open.has(r.run.id));

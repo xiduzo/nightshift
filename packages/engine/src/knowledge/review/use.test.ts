@@ -2,10 +2,11 @@ import { afterEach, describe, expect, test } from "bun:test";
 import type { KnowledgeUse } from "@nightshift/agents/knowledge";
 import { project, run } from "@nightshift/db/schema";
 import { now as timeNow } from "@nightshift/time";
-import { createRunLog, type RunLog } from "../../log";
+import type { RunLog } from "../../log";
 import { knowledgeUseEvent } from "../../log/events/knowledge-use";
 import type { KnowledgeUseFact } from "../../log/state/run-state";
 import { createSandbox, type Sandbox } from "../../testing";
+import { testRunLog } from "../../testing/run-log";
 import { stepSources, unusedFiles } from "./domain/use";
 import { askedQuestions, knowledgeFileUse } from "./test-support";
 
@@ -22,7 +23,7 @@ async function setup() {
 			.insert(project)
 			.values({ id, spaceId: sandbox.spaceId, name: id });
 	}
-	const log = createRunLog(sandbox.db, {
+	const log = testRunLog(sandbox.db, {
 		walkerId: sandbox.deviceId,
 		dataDir: sandbox.dataDir,
 	});

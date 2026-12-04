@@ -1,5 +1,12 @@
 export {
+	listFactsOfRuns,
+	noEventsFacts,
+} from "./list-facts";
+export {
 	costFields,
+	flowCopiesOf,
+	type ListedFacts,
+	listedFacts,
 	parseCalledFlows,
 	parseRunFlow,
 	runFacts,

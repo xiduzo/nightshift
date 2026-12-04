@@ -15,8 +15,9 @@ import { asDate } from "@nightshift/time";
 import { asc, eq, inArray } from "drizzle-orm";
 import { createRunHistory } from "../../../log/history/history";
 import { createLandedFeed } from "../../../log/history/landed";
-import { createRunLog, type RunLog } from "../../../log/run-log/run-log";
+import type { RunLog } from "../../../log/run-log/run-log";
 import { createRunBus } from "../../../log/transcript/bus";
+import { testRunLog } from "../../../testing/run-log";
 import {
 	createSandbox,
 	otherSpace,
@@ -39,7 +40,7 @@ beforeEach(async () => {
 	from = sandbox.spaceId;
 	to = await otherSpace(sandbox.db, "Home");
 	walker = sandbox.deviceId;
-	log = createRunLog(sandbox.db, {
+	log = testRunLog(sandbox.db, {
 		walkerId: walker,
 		dataDir: sandbox.dataDir,
 	});

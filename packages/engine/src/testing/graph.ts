@@ -55,7 +55,7 @@ import type {
 } from "../log/events/events";
 import type { TestRun } from "../log/events/run/run-payloads";
 import type { InputValues } from "../log/events/step/step-payloads";
-import { createRunLog, type RunLog } from "../log/run-log/run-log";
+import type { RunLog } from "../log/run-log/run-log";
 import type { PlacedRun } from "../log/run-row/run-row";
 import { createRunBus } from "../log/transcript/bus";
 import { readMemory } from "../memory";
@@ -65,6 +65,7 @@ import { createRunFolders } from "../run-folders/run-folders";
 import { takenOverSecrets } from "../secrets";
 import { defaultRunSettings } from "../settings/settings";
 import { keptValues } from "../variables/kept";
+import { testRunLog } from "./run-log";
 import {
 	connectionsOf,
 	endsWith,
@@ -227,7 +228,7 @@ export async function startRun(
 		deviceId: sandbox.deviceId,
 		deviceNames: JSON.stringify({ [sandbox.deviceId]: "Mac" }),
 	});
-	const log = createRunLog(db, {
+	const log = testRunLog(db, {
 		walkerId: sandbox.deviceId,
 		dataDir: sandbox.dataDir,
 	});

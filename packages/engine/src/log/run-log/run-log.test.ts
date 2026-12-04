@@ -10,14 +10,13 @@ import {
 	step,
 } from "@nightshift/db/schema";
 import { asc, eq } from "drizzle-orm";
-
+import { testRunLog } from "../../testing/run-log";
 import { createSandbox, type Sandbox } from "../../testing/test-support";
 import type { EventInput, LoggedEvent } from "../events/events";
 import { RUN_NOT_FOUND } from "../run-row/run-row";
 import { foldRun } from "../state/fold-run";
 import type { RunState } from "../state/run-state";
 import { parseEventRow } from "./append";
-import { createRunLog } from "./run-log";
 
 let sandbox: Sandbox;
 beforeEach(async () => {
@@ -134,7 +133,7 @@ const edge = (runId: string, n: number): EventInput<"EdgeTaken"> => ({
 
 describe("run log", () => {
 	test("an append is kept as committed, with its seq and time", async () => {
-		const log = createRunLog(sandbox.db, {
+		const log = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});
@@ -147,7 +146,7 @@ describe("run log", () => {
 	});
 
 	test("a run it forgets is read from the database again, with what changed there", async () => {
-		const log = createRunLog(sandbox.db, {
+		const log = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});
@@ -170,7 +169,7 @@ describe("run log", () => {
 	});
 
 	test("a read is a copy: a later append does not change it", async () => {
-		const log = createRunLog(sandbox.db, {
+		const log = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});
@@ -182,7 +181,7 @@ describe("run log", () => {
 	});
 
 	test("concurrent appends to one run keep seq order", async () => {
-		const log = createRunLog(sandbox.db, {
+		const log = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});
@@ -198,21 +197,26 @@ describe("run log", () => {
 		);
 	});
 
-	test("an append that lands while a run's log is read is not lost", async () => {
+	test("an append that comes while a run's log is read waits for the read, and lands in the log", async () => {
 		let release = () => {};
 		const held = new Promise<void>((resolve) => {
 			release = resolve;
 		});
-		const log = createRunLog(heldReads(sandbox.db, held), {
+		const log = testRunLog(heldReads(sandbox.db, held), {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});
-		await log.append(started("r1"));
+		await testRunLog(sandbox.db, {
+			walkerId: sandbox.deviceId,
+			dataDir: sandbox.dataDir,
+		}).append(started("r1"));
 		const read = log.events("r1");
-		await log.append(edge("r1", 1));
+		const appended = log.append(edge("r1", 1));
 		release();
-		expect(await read).toEqual(await fromDb("r1"));
-		expect(await read).toHaveLength(2);
+		await appended;
+		expect(await read).toHaveLength(1);
+		expect(await log.events("r1")).toEqual(await fromDb("r1"));
+		expect(await log.events("r1")).toHaveLength(2);
 	});
 
 	test("derive does not keep a value read before an append landed", async () => {
@@ -220,21 +224,25 @@ describe("run log", () => {
 		const held = new Promise<void>((resolve) => {
 			release = resolve;
 		});
-		const log = createRunLog(heldReads(sandbox.db, held), {
+		const log = testRunLog(heldReads(sandbox.db, held), {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});
+		await testRunLog(sandbox.db, {
+			walkerId: sandbox.deviceId,
+			dataDir: sandbox.dataDir,
+		}).append(started("r1"));
 		const count = (run: RunState) => eventsIn(run);
-		await log.append(started("r1"));
 		const counted = log.derive(["r1"], count);
-		await log.append(edge("r1", 1));
+		const appended = log.append(edge("r1", 1));
 		release();
-		expect((await counted).get("r1")).toBe(2);
+		await appended;
+		expect((await counted).get("r1")).toBe(1);
 		expect((await log.derive(["r1"], count)).get("r1")).toBe(2);
 	});
 
 	test("an append that throws leaves the log as it was", async () => {
-		const log = createRunLog(sandbox.db, {
+		const log = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});
@@ -251,7 +259,7 @@ describe("run log", () => {
 	});
 
 	test("an append and the rows it names land in one batch, or not at all", async () => {
-		const log = createRunLog(sandbox.db, {
+		const log = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});
@@ -284,7 +292,7 @@ describe("run log", () => {
 	});
 
 	test("ended runs are dropped least recently used first; open runs stay", async () => {
-		const log = createRunLog(sandbox.db, {
+		const log = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 			maxIdleEvents: 4,
@@ -309,14 +317,14 @@ describe("run log", () => {
 
 		await log.append(ended("open"));
 		await log.events("c");
+		await log.events("b");
 		expect(log.cached().has("open")).toBe(false);
 	});
 
 	test("derive keeps its value until the run's next append", async () => {
-		const log = createRunLog(sandbox.db, {
+		const log = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
-			maxIdleEvents: 0,
 		});
 		let calls = 0;
 		const count = (run: RunState) => {
@@ -334,7 +342,6 @@ describe("run log", () => {
 				["none", 0],
 			]),
 		);
-		expect(log.cached().size).toBe(0);
 		expect(calls).toBe(3);
 		await log.derive(["a", "b"], count);
 		expect(calls).toBe(3);
@@ -344,13 +351,40 @@ describe("run log", () => {
 		expect(calls).toBe(4);
 	});
 
+	test("an ended run it does not hold, past the last one read, leaves no events, state or value behind", async () => {
+		const writer = testRunLog(sandbox.db, {
+			walkerId: sandbox.deviceId,
+			dataDir: sandbox.dataDir,
+		});
+		for (const runId of ["a", "b"]) {
+			await writer.append(started(runId));
+			await writer.append(ended(runId));
+		}
+		const log = testRunLog(sandbox.db, {
+			walkerId: sandbox.deviceId,
+			dataDir: sandbox.dataDir,
+			maxIdleEvents: 0,
+		});
+		let calls = 0;
+		const count = (run: RunState) => {
+			calls++;
+			return eventsIn(run);
+		};
+		await log.derive(["a", "b"], count);
+		await log.state("a");
+		await log.events("b");
+		expect([...log.cached().keys()]).toEqual(["b"]);
+		expect((await log.derive(["a", "b"], count)).get("b")).toBe(2);
+		expect(calls).toBe(4);
+	});
+
 	test("reads at once of a log not in memory read it once, and derive once", async () => {
 		const { db, counter } = countedReads(sandbox.db);
-		await createRunLog(sandbox.db, {
+		await testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		}).append(started("r1"));
-		const log = createRunLog(db, {
+		const log = testRunLog(db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});
@@ -374,7 +408,7 @@ describe("run log", () => {
 	});
 
 	test("every watcher of a run shares one derivation per append", async () => {
-		const log = createRunLog(sandbox.db, {
+		const log = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});
@@ -419,7 +453,7 @@ describe("the rows an event implies", () => {
 		}) satisfies EventInput<"StepStarted">;
 
 	test("StepStarted writes the step's row, SessionStarted the session's, HarnessSessionAssigned its harness id", async () => {
-		const log = createRunLog(sandbox.db, {
+		const log = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});
@@ -464,7 +498,7 @@ describe("the rows an event implies", () => {
 	});
 
 	test("StepEnded saves the kept values it names, for the run's project; the row and the event land together", async () => {
-		const log = createRunLog(sandbox.db, {
+		const log = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});
@@ -496,7 +530,7 @@ describe("the rows an event implies", () => {
 	});
 
 	test("a row written before its event stays as it was", async () => {
-		const log = createRunLog(sandbox.db, {
+		const log = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});
@@ -520,7 +554,7 @@ describe("the rows an event implies", () => {
 
 describe("the run state", () => {
 	test("each append applies its event to the state; a state given out never changes", async () => {
-		const log = createRunLog(sandbox.db, {
+		const log = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});
@@ -568,11 +602,11 @@ describe("event identity: (walker, walker seq)", () => {
 			.orderBy(asc(event.seq));
 
 	test("each Walker counts its own events from 1; the local seq orders them all", async () => {
-		const here = createRunLog(sandbox.db, {
+		const here = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});
-		const studio = createRunLog(sandbox.db, {
+		const studio = testRunLog(sandbox.db, {
 			walkerId: "studio",
 			dataDir: sandbox.dataDir,
 		});
@@ -593,7 +627,7 @@ describe("event identity: (walker, walker seq)", () => {
 	});
 
 	test("appends at once never share a number", async () => {
-		const log = createRunLog(sandbox.db, {
+		const log = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});
@@ -609,7 +643,7 @@ describe("event identity: (walker, walker seq)", () => {
 
 describe("the log's doors to a run's row and files", () => {
 	test("files names the files of a run's steps under this computer's data folder", () => {
-		const log = createRunLog(sandbox.db, {
+		const log = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});
@@ -627,7 +661,7 @@ describe("the log's doors to a run's row and files", () => {
 	});
 
 	test("row gives the run's row, and refuses a run that is not here", async () => {
-		const log = createRunLog(sandbox.db, {
+		const log = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});
@@ -636,7 +670,7 @@ describe("the log's doors to a run's row and files", () => {
 	});
 
 	test("walkedHere says whether a run's row names this log's Walker", async () => {
-		const log = createRunLog(sandbox.db, {
+		const log = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		});
@@ -648,7 +682,7 @@ describe("the log's doors to a run's row and files", () => {
 describe("a landed listener that throws", () => {
 	test("leaves a trace in the log, and the next listener still hears the event", async () => {
 		const warned: { line: string; error: unknown }[] = [];
-		const log = createRunLog(sandbox.db, {
+		const log = testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 			warn: (line, error) => warned.push({ line, error }),

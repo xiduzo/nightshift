@@ -22,8 +22,9 @@ import {
 import type { Engine, EngineInternals } from "../../src/engine";
 import { GateClosedError } from "../../src/gates";
 import { spaceOfRun } from "../../src/log";
-import { createRunLog, type RunLog } from "../../src/log/run-log/run-log";
+import type { RunLog } from "../../src/log/run-log/run-log";
 import { aloneDirectory } from "../../src/testing/alone-directory";
+import { testRunLog } from "../../src/testing/run-log";
 import {
 	commitFile,
 	createSandbox,
@@ -60,7 +61,7 @@ afterEach(async () => {
 });
 
 function makeEngine(internals: EngineInternals = {}): Engine {
-	const runLog = createRunLog(sandbox.db, {
+	const runLog = testRunLog(sandbox.db, {
 		walkerId: sandbox.deviceId,
 		dataDir: sandbox.dataDir,
 	});

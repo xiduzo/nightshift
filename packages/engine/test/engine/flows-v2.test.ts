@@ -20,9 +20,10 @@ import { FLOW_VERSION } from "@nightshift/flows";
 import type { FlowInput } from "@nightshift/flows/testing";
 import { NIGHT_SHIFT } from "../../src/contract";
 import { saverFor } from "../../src/graph/checkpoints/checkpointer";
-import { createRunLog, type RunLog } from "../../src/log/run-log/run-log";
+import type { RunLog } from "../../src/log/run-log/run-log";
 import type { RunDetail, StepSummary } from "../../src/read/views";
 import type { SpaceEngine } from "../../src/space-engine";
+import { testRunLog } from "../../src/testing/run-log";
 import { seedFlows } from "../../src/testing/seed-flows";
 import { createTestEngine } from "../../src/testing/test-engine";
 import {
@@ -55,7 +56,7 @@ function makeEngine(
 	harness: AgentHarness,
 	options: Partial<Pick<TestEngineOptions, "decider">> = {},
 ): SpaceEngine {
-	const runLog = createRunLog(sandbox.db, {
+	const runLog = testRunLog(sandbox.db, {
 		walkerId: sandbox.deviceId,
 		dataDir: sandbox.dataDir,
 	});

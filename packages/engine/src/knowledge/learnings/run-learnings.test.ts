@@ -12,9 +12,10 @@ import {
 } from "@nightshift/flows";
 import { NIGHT_SHIFT } from "../../contract";
 import type { Engine } from "../../engine";
-import { createRunLog, type RunLog } from "../../log/run-log/run-log";
+import type { RunLog } from "../../log/run-log/run-log";
 import { transcriptLines } from "../../read/transcript-lines";
 import { testKnowledge } from "../../testing/knowledge";
+import { testRunLog } from "../../testing/run-log";
 import { createTestEngine } from "../../testing/test-engine";
 import {
 	createSandbox,
@@ -78,7 +79,7 @@ function setup(
 	answer: string[],
 	flows: Record<string, { json: unknown }> = {},
 ) {
-	const runLog = createRunLog(sandbox.db, {
+	const runLog = testRunLog(sandbox.db, {
 		walkerId: sandbox.deviceId,
 		dataDir: sandbox.dataDir,
 	});

@@ -1,6 +1,13 @@
 import type { Database } from "@nightshift/db";
 import type { RunLog } from "../../../../log";
-import { gitAuthorOf, namesOf, runFacts, toSummary } from "../../../../read";
+import {
+	flowCopiesOf,
+	gitAuthorOf,
+	listedFacts,
+	namesOf,
+	runFacts,
+	toSummary,
+} from "../../../../read";
 import type { Starters } from "../../application/ports";
 
 export type ReadStartersDeps = {
@@ -18,7 +25,7 @@ export function readStarters(deps: ReadStartersDeps): Starters {
 			const walkerId = row.walkerId;
 			return toSummary(
 				row,
-				runFacts(await log.state(row.id)),
+				listedFacts(runFacts(await log.state(row.id)), () => flowCopiesOf(row)),
 				await namesOf(
 					db,
 					[row.startedBy],

@@ -5,8 +5,9 @@ import { fakeHarness } from "@nightshift/agents/testing";
 import type { CommandNode, Flow, FlowEdge, ValueNode } from "@nightshift/flows";
 import { FLOW_VERSION } from "@nightshift/flows";
 import { NIGHT_SHIFT } from "../../src/contract";
-import { createRunLog, type RunLog } from "../../src/log/run-log/run-log";
+import type { RunLog } from "../../src/log/run-log/run-log";
 import type { SpaceEngine } from "../../src/space-engine";
+import { testRunLog } from "../../src/testing/run-log";
 import { createTestEngine } from "../../src/testing/test-engine";
 import {
 	createSandbox,
@@ -32,7 +33,7 @@ afterEach(async () => {
 });
 
 function makeEngine(): SpaceEngine {
-	const runLog = createRunLog(sandbox.db, {
+	const runLog = testRunLog(sandbox.db, {
 		walkerId: sandbox.deviceId,
 		dataDir: sandbox.dataDir,
 	});

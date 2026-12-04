@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { project } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import { now } from "@nightshift/time";
-import { createRunLog } from "../../../../log";
 import { knowledgeUseEvent } from "../../../../log/events/knowledge-use";
+import { testRunLog } from "../../../../testing/run-log";
 import { localSpaceId } from "../../../../testing/test-support";
 import { drizzleKnowledgeUseLog } from "./drizzle-knowledge-use-log";
 
@@ -17,7 +17,7 @@ const make = async () => {
 	for (const id of ["p1", "p2"]) {
 		await db.insert(project).values({ id, spaceId, name: id });
 	}
-	const log = createRunLog(db, { walkerId: "here", dataDir: "/nowhere" });
+	const log = testRunLog(db, { walkerId: "here", dataDir: "/nowhere" });
 	return {
 		knowledgeUseLog: drizzleKnowledgeUseLog(db),
 		async log(projectId: string, use: LoggedUse) {

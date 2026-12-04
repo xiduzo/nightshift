@@ -3,10 +3,10 @@ import { project, run } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import { now } from "@nightshift/time";
 import type { StartRunInput } from "../../../../contract";
-import { createRunLog } from "../../../../log";
 import type { RunSummary } from "../../../../read";
 import { ownDevice } from "../../../../testing/alone-directory";
 import { appendEvent } from "../../../../testing/append-event";
+import { testRunLog } from "../../../../testing/run-log";
 import { localSpaceId } from "../../../../testing/test-support";
 import { hostStartsContract } from "./host-starts.contract";
 import { inMemoryHostStarts } from "./in-memory-host-starts";
@@ -41,7 +41,7 @@ hostStartsContract(
 		await db
 			.insert(project)
 			.values({ id: "project-1", spaceId, name: "one", folder: false });
-		const log = createRunLog(db, { walkerId, dataDir: "/nowhere" });
+		const log = testRunLog(db, { walkerId, dataDir: "/nowhere" });
 		const started: (StartRunInput & { spaceId: string })[] = [];
 		const listed = new Set<string>();
 		return {

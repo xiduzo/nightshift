@@ -9,6 +9,11 @@ export { pullRequestOf, stepMetrics } from "./run-metrics";
 export { runReading } from "./run-reading";
 export {
 	costFields,
+	flowCopiesOf,
+	type ListedFacts,
+	listedFacts,
+	listFactsOfRuns,
+	noEventsFacts,
 	parseCalledFlows,
 	parseRunFlow,
 	runFacts,

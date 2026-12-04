@@ -49,6 +49,22 @@ export const run = sqliteTable(
 	],
 );
 
+export const runFacts = sqliteTable(
+	"run_facts",
+	{
+		runId: text("run_id")
+			.primaryKey()
+			.references(() => run.id, { onDelete: "cascade" }),
+		version: integer("version").notNull(),
+		status: text("status").notNull(),
+		lastAt: integer("last_at"),
+		wakeAt: integer("wake_at"),
+		test: integer("test", { mode: "boolean" }).notNull(),
+		facts: text("facts").notNull(),
+	},
+	(table) => [index("run_facts_status_idx").on(table.status)],
+);
+
 export const step = sqliteTable(
 	"step",
 	{

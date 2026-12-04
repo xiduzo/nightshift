@@ -5,8 +5,8 @@ import { clone, event } from "@nightshift/db/schema";
 import { asc, eq } from "drizzle-orm";
 import { type DeviceDirectory, NIGHT_SHIFT } from "../contract";
 import { createSpaceDocuments, type SpaceDocuments } from "../documents";
-import { createRunLog } from "../log/run-log/run-log";
 import { aloneDirectory } from "../testing/alone-directory";
+import { testRunLog } from "../testing/run-log";
 import {
 	createSandbox,
 	mustGit,
@@ -39,7 +39,7 @@ function projectsOf(
 ) {
 	const { projects, catalog } = wireEngineProjects({
 		db: sandbox.db,
-		log: createRunLog(sandbox.db, {
+		log: testRunLog(sandbox.db, {
 			walkerId: sandbox.deviceId,
 			dataDir: sandbox.dataDir,
 		}),

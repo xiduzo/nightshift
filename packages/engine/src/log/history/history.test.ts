@@ -8,8 +8,9 @@ import {
 } from "@nightshift/db/schema";
 import { asDate, now } from "@nightshift/time";
 import { asc, eq } from "drizzle-orm";
+import { testRunLog } from "../../testing/run-log";
 import { createSandbox, type Sandbox } from "../../testing/test-support";
-import { createRunLog, type RunLog } from "../run-log/run-log";
+import type { RunLog } from "../run-log/run-log";
 import { createRunBus } from "../transcript/bus";
 import { createRunHistory, type RunHistory } from "./history";
 import {
@@ -22,7 +23,7 @@ import { withoutPrivatePaths } from "./private-paths";
 type Replica = { sandbox: Sandbox; log: RunLog; history: RunHistory };
 
 function replicaOf(sandbox: Sandbox): Replica {
-	const log = createRunLog(sandbox.db, {
+	const log = testRunLog(sandbox.db, {
 		walkerId: sandbox.deviceId,
 		dataDir: sandbox.dataDir,
 	});

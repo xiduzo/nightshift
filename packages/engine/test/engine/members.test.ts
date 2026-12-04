@@ -12,8 +12,9 @@ import {
 import type { Engine } from "../../src/engine";
 import { git } from "../../src/git/worktrees";
 import { parseEventRow } from "../../src/log/run-log/append";
-import { createRunLog, type RunLog } from "../../src/log/run-log/run-log";
+import type { RunLog } from "../../src/log/run-log/run-log";
 import { aloneDirectory } from "../../src/testing/alone-directory";
+import { testRunLog } from "../../src/testing/run-log";
 import {
 	createSandbox,
 	expectRunLogsInSync,
@@ -48,7 +49,7 @@ afterEach(async () => {
 });
 
 function makeEngine(): Engine {
-	const runLog = createRunLog(sandbox.db, {
+	const runLog = testRunLog(sandbox.db, {
 		walkerId: sandbox.deviceId,
 		dataDir: sandbox.dataDir,
 	});

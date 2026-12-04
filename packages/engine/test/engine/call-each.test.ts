@@ -25,7 +25,7 @@ import { now } from "@nightshift/time";
 import { asc, eq } from "drizzle-orm";
 import { NIGHT_SHIFT } from "../../src/contract";
 import type { EngineInternals } from "../../src/engine";
-import { createRunLog, type RunLog } from "../../src/log/run-log/run-log";
+import type { RunLog } from "../../src/log/run-log/run-log";
 import type { TranscriptEntry } from "../../src/log/transcript/step-events";
 import type {
 	RunDetail,
@@ -34,6 +34,7 @@ import type {
 } from "../../src/read/views";
 import type { RunStatus } from "../../src/run-status";
 import type { SpaceEngine } from "../../src/space-engine";
+import { testRunLog } from "../../src/testing/run-log";
 import { seedFlows } from "../../src/testing/seed-flows";
 import { createTestEngine } from "../../src/testing/test-engine";
 import {
@@ -69,7 +70,7 @@ function makeEngine(
 	> = {},
 	internals: EngineInternals = {},
 ): SpaceEngine {
-	const runLog = createRunLog(sandbox.db, {
+	const runLog = testRunLog(sandbox.db, {
 		walkerId: sandbox.deviceId,
 		dataDir: sandbox.dataDir,
 	});

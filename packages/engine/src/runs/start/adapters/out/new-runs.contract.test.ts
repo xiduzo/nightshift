@@ -1,7 +1,7 @@
 import { project } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
-import { createRunLog } from "../../../../log";
 import { ownDevice } from "../../../../testing/alone-directory";
+import { testRunLog } from "../../../../testing/run-log";
 import { localSpaceId } from "../../../../testing/test-support";
 import { inMemoryNewRuns } from "./in-memory-new-runs";
 import { logNewRuns } from "./log-new-runs";
@@ -25,7 +25,7 @@ newRunsContract("over the run log, on libsql in memory", async () => {
 	await db
 		.insert(project)
 		.values({ id: "project-1", spaceId, name: "one", folder: false });
-	const log = createRunLog(db, { walkerId, dataDir: "/nowhere" });
+	const log = testRunLog(db, { walkerId, dataDir: "/nowhere" });
 	return {
 		runs: logNewRuns({ db, log }),
 		spaceId,
