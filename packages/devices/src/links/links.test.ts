@@ -2,6 +2,7 @@ import { afterEach, expect, mock, test } from "bun:test";
 import { hostVersionWords } from "@nightshift/refusal";
 import { ORPCError } from "@orpc/client";
 import type { HostClient } from "../contract";
+import { DEV_STAYS_LOCAL } from "./dev-link";
 import type { HostLink, HostLinks } from "./host-links";
 import { createDeviceLinks } from "./links";
 
@@ -19,7 +20,9 @@ const link = (addresses: string[]): HostLink =>
 		revokedAt: null,
 	}) as HostLink;
 
-const warnings = mock(() => {});
+const ofStudio = (calls: readonly (readonly unknown[])[]) =>
+	calls.map(([line]) => String(line)).filter((line) => line.includes("Studio"));
+const warnings = mock((..._: unknown[]) => {});
 const warn = console.warn;
 afterEach(() => {
 	console.warn = warn;
@@ -47,22 +50,24 @@ async function started(saved: HostLink, localOnly: boolean) {
 
 test("a link to a Host on another computer does not start, with a warning", async () => {
 	expect(await started(link(["https://studio.example.com"]), true)).toBe(false);
-	expect(warnings).toHaveBeenCalledTimes(1);
+	expect(ofStudio(warnings.mock.calls)).toEqual([
+		`Not connecting to Studio: ${DEV_STAYS_LOCAL}`,
+	]);
 });
 
 test("a link to a Host on this computer starts", async () => {
 	expect(await started(link(["http://127.0.0.1:1"]), true)).toBe(true);
-	expect(warnings).not.toHaveBeenCalled();
+	expect(ofStudio(warnings.mock.calls)).toEqual([]);
 });
 
 test("with the person's allowance, a link to a Host on another computer starts", async () => {
 	expect(await started(link(["https://studio.invalid"]), false)).toBe(true);
-	expect(warnings).not.toHaveBeenCalled();
+	expect(ofStudio(warnings.mock.calls)).toEqual([]);
 });
 
 test("a Host that refuses the key: what follows goes on when one step of it fails", async () => {
 	const error = console.error;
-	const lines = mock(() => {});
+	const lines = mock((..._: unknown[]) => {});
 	console.error = lines;
 	const marked: string[] = [];
 	const gone = Promise.withResolvers<void>();
@@ -105,7 +110,9 @@ test("a Host that refuses the key: what follows goes on when one step of it fail
 		await links.close();
 	}
 	expect(marked).toEqual(["host-a"]);
-	expect(lines).toHaveBeenCalledTimes(1);
+	expect(ofStudio(lines.mock.calls)).toEqual([
+		"Not everything of Studio went from this computer:",
+	]);
 });
 
 test("a Host of another version: the key, the access and the link stay, and the page says what to update", async () => {
@@ -158,5 +165,7 @@ test("a Host of another version: the key, the access and the link stay, and the 
 		await links.close();
 	}
 	expect(lost).toEqual([]);
-	expect(warnings).toHaveBeenCalledTimes(1);
+	expect(ofStudio(warnings.mock.calls)).toEqual([
+		`Not connected to Studio: ${hostVersionWords("newer")}`,
+	]);
 });
