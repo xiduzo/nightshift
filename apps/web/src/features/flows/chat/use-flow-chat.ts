@@ -1,3 +1,4 @@
+import { now } from "@nightshift/client";
 import type { AssistantAgent, Flow } from "@nightshift/flows";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { client } from "@/shared/api";
@@ -16,6 +17,8 @@ import {
 	writeThread,
 } from "./chat-thread";
 import { followChat, NO_ANSWER } from "./follow-chat";
+
+const WRITE_EVERY_MS = 500;
 
 function sessionStore(): Storage | undefined {
 	try {
@@ -36,7 +39,24 @@ export function useFlowChat(projectId: string, flowName: string) {
 	const current = useRef(thread);
 	current.current = thread;
 
-	useEffect(() => writeThread(sessionStore(), key, thread), [key, thread]);
+	const written = useRef(0);
+	useEffect(() => {
+		const write = () => {
+			written.current = now();
+			writeThread(sessionStore(), key, thread);
+		};
+		const wait = streaming ? written.current + WRITE_EVERY_MS - now() : 0;
+		if (wait <= 0) {
+			write();
+			return;
+		}
+		const timer = setTimeout(write, wait);
+		return () => clearTimeout(timer);
+	}, [key, thread, streaming]);
+	useEffect(
+		() => () => writeThread(sessionStore(), key, current.current),
+		[key],
+	);
 	useEffect(() => () => running.current?.abort(), []);
 
 	const post = useCallback(
