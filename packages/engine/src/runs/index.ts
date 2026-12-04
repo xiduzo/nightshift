@@ -3,7 +3,6 @@ export type { Cleanup, RunFiles } from "./cleanup";
 export { wireCleanup } from "./cleanup";
 export {
 	type HeldStartPreview,
-	type HeldStarts,
 	type HeldTrigger,
 	wireHeld,
 } from "./held";

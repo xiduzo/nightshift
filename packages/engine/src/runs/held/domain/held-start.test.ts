@@ -2,7 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { HOUR_MS, MINUTE_MS } from "@nightshift/time";
 import {
 	type HeldStart,
+	heldStartView,
 	openHeldStarts,
+	scheduleHeldStarts,
 	waitProblem,
 	waitUntil,
 } from "./held-start";
@@ -56,5 +58,25 @@ describe("the open held starts", () => {
 			error: null,
 		});
 		expect(open.list().map((held) => held.holdId)).toEqual(["early", "late"]);
+	});
+});
+
+describe("the held starts of a schedule", () => {
+	test("are the held starts that a schedule handed over, with the hours of their wait", () => {
+		const byHand = heldStartView(aHold("by-hand", T0 + HOUR_MS));
+		const scheduled = heldStartView({
+			...aHold("scheduled", T0 + 2 * HOUR_MS),
+			trigger: { kind: "schedule", scheduleId: "nightly", at: T0 },
+		});
+		expect(scheduleHeldStarts([byHand, scheduled])).toEqual([
+			{
+				holdId: "scheduled",
+				scheduleId: "nightly",
+				at: T0,
+				startAt: T0 + 2 * HOUR_MS,
+				latest: T0 + 6 * HOUR_MS,
+				share: 50,
+			},
+		]);
 	});
 });

@@ -42,7 +42,6 @@ export type ScheduledStarts = {
 	start(input: StartRunInput, trigger: HeldTrigger): Promise<RunSummary>;
 };
 
-/** @filledBy engine/wire */
 export type HostHolds = {
 	hostedElsewhere(spaceId: string): Promise<boolean>;
 	list(input: {

@@ -1,20 +1,12 @@
 import type { Database } from "@nightshift/db";
 import type { Access } from "./access";
-import {
-	type DeviceDirectory,
-	HostUnreachableError,
-	NIGHT_SHIFT,
-	type Relay,
-	type StartRunInput,
-} from "./contract";
+import type { DeviceDirectory, Relay, StartRunInput } from "./contract";
 import { addressKey } from "./device";
 import { capabilitiesFor, kindOf, unfit } from "./graph";
 import type { RunLog, RunTrigger } from "./log";
 import type { Projects } from "./projects";
 import type { RunSummary } from "./read";
 import {
-	type HeldStarts,
-	type HeldTrigger,
 	type PlacementPort,
 	wireHeld,
 	wirePlacement,
@@ -83,7 +75,7 @@ export function wireEngineStart(deps: {
 		},
 	};
 
-	const held: HeldStarts = wireHeld({
+	const held = wireHeld({
 		db,
 		log,
 		openSpace: deps.access.openSpace,
@@ -91,50 +83,15 @@ export function wireEngineStart(deps: {
 		runs: { start: start.startRun },
 		scheduled: { start: places.startForSchedule },
 		place: { walkerId: () => deps.walk.facts.walkerId() },
-		host: {
-			hostedElsewhere: (spaceId) => deps.directory.hostedElsewhere(spaceId),
-			list: (input) => (hosts ? hosts.heldStarts(input) : Promise.resolve([])),
-			startNow: (input) => {
-				if (!hosts) throw new HostUnreachableError();
-				return hosts.startHeldNow(input);
-			},
-			cancel: (input) => {
-				if (!hosts) throw new HostUnreachableError();
-				return hosts.cancelHeld(input);
-			},
-		},
+		directory: deps.directory,
+		...relay,
+		projects: deps.projects,
 		now,
 	});
 
 	return {
-		places: {
-			...places,
-			holdForSchedule: async (
-				input: StartRunInput,
-				trigger: HeldTrigger,
-				waitMinutes: number,
-			) =>
-				held.holdScheduled({
-					spaceId: (await deps.projects.find(input.projectId)).spaceId,
-					input,
-					trigger,
-					waitMinutes,
-				}),
-			holdsOfSchedules: async (projectId: string) => {
-				const { spaceId } = await deps.projects.find(projectId);
-				const list = await held.list(NIGHT_SHIFT, { spaceId, projectId });
-				return list.flatMap(
-					({ holdId, scheduleId, at, startAt, latest, share }) =>
-						scheduleId === null
-							? []
-							: [{ holdId, scheduleId, at, startAt, latest, share }],
-				);
-			},
-			cancelScheduleHold: async (projectId: string, holdId: string) => {
-				const { spaceId } = await deps.projects.find(projectId);
-				await held.cancel(NIGHT_SHIFT, { spaceId, holdId });
-			},
-		},
+		places,
+		scheduleHolds: held.schedules,
 		heldTicker: held.ticker,
 		runs: {
 			start: start.startRun,

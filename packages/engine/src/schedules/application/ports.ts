@@ -9,6 +9,7 @@ import type { Actor, OffersPort, StartRunInput } from "../../contract";
 import type { RunTrigger } from "../../log";
 import type { RunSummary } from "../../read";
 import type { RunStatus } from "../../run-status";
+import type { HeldTrigger } from "../../runs";
 import type {
 	ScheduleFiredFact,
 	ScheduleHeldFact,
@@ -58,7 +59,7 @@ export type ScheduledRuns = {
 	start(input: StartRunInput, trigger: RunTrigger): Promise<RunSummary>;
 	hold(
 		input: StartRunInput,
-		trigger: { kind: "schedule" | "webhook"; scheduleId: string; at: number },
+		trigger: HeldTrigger,
 		waitMinutes: number,
 	): Promise<{ runId: string } | { holdId: string }>;
 	holds(projectId: string): Promise<ScheduleHold[]>;
