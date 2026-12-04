@@ -6,16 +6,28 @@ import {
 	isText,
 	type KnowledgeFolders,
 } from "../../files";
+import { type CurrentIndex, mayBeCurrent } from "../domain/current-index";
 import { indexedSections, type SectionPage } from "../domain/sections";
 import type { VectorStates } from "../domain/vector-states";
-import type { FileTexts, SearchIndex, SectionSplitter } from "./ports";
+import type {
+	FileTexts,
+	FolderChanges,
+	SearchIndex,
+	SectionSplitter,
+} from "./ports";
 
 export type RefreshSearchIndexPorts = {
 	folders: Pick<KnowledgeFolders, "scan">;
 	texts: FileTexts;
 	splitter: SectionSplitter;
-	index: Pick<SearchIndex, "open" | "files" | "removeFiles" | "writeFiles">;
+	index: Pick<
+		SearchIndex,
+		"open" | "isOpen" | "opening" | "files" | "removeFiles" | "writeFiles"
+	>;
+	changes: FolderChanges;
 	refreshing: Map<string, Promise<KnowledgeRefresh>>;
+	current: Map<string, CurrentIndex>;
+	watchFrom: number;
 	states: Pick<VectorStates, "sectionsChanged">;
 	prepare(request: { projectId: string }): void;
 	clock: () => number;
@@ -53,10 +65,46 @@ export const refreshSearchIndex =
 
 async function update(
 	ports: RefreshSearchIndexPorts,
-	{ projectId, snapshot: given }: RefreshSearchIndex,
+	request: RefreshSearchIndex,
+): Promise<KnowledgeRefresh> {
+	const { projectId, snapshot: given } = request;
+	const { index, changes, current } = ports;
+	const kept = current.get(projectId);
+	current.delete(projectId);
+	if (
+		!given &&
+		index.isOpen() &&
+		mayBeCurrent(kept, index.opening(), ports.clock()) &&
+		(await changes.unchanged(projectId))
+	) {
+		current.set(projectId, kept);
+		return { files: kept.files, indexed: 0, removed: 0 };
+	}
+	const watching = !given && changes.mark(projectId);
+	const at = ports.clock();
+	const snapshot = given ?? (await ports.folders.scan(projectId));
+	const result = await write(ports, projectId, snapshot);
+	if (given) return result;
+	if (snapshot.files.length < ports.watchFrom) {
+		changes.stop(projectId);
+	} else if (watching) {
+		current.set(projectId, {
+			opening: index.opening(),
+			at,
+			files: result.files,
+		});
+	} else {
+		changes.watch(projectId);
+	}
+	return result;
+}
+
+async function write(
+	ports: RefreshSearchIndexPorts,
+	projectId: string,
+	snapshot: FolderSnapshot,
 ): Promise<KnowledgeRefresh> {
 	const { index, texts } = ports;
-	const snapshot = given ?? (await ports.folders.scan(projectId));
 	const { dir } = snapshot;
 	const isIndexed = (path: string) => isText(path) || texts.isDocument(path);
 	const files = snapshot.readable.filter((f) => isIndexed(f.path));

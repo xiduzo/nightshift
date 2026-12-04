@@ -28,6 +28,13 @@ export type VectorIndexing = {
 	): Promise<void>;
 };
 
+export type FolderChanges = {
+	watch(projectId: string): void;
+	mark(projectId: string): boolean;
+	unchanged(projectId: string): Promise<boolean>;
+	stop(projectId: string): void;
+};
+
 /** @filledBy engine/ollama */
 export type MeaningModel = {
 	current(): KnowledgeMeaning | null;
