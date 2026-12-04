@@ -197,15 +197,29 @@ jobs:
           git config --global user.email "ci@nightshift.invalid"
 
       # Every test file of the workspace except *.live.test.ts: those need
-      # real services (for example a local Ollama).
+      # real services (for example a local Ollama). A test and its hooks get
+      # 30 s, because a runner that stalls makes the git of a hook slow.
+      # xargs exits 125 only when Bun itself crashed: a failed test gives 123.
+      # That crash gets one more run (TECH.md, "SQLite, libsql, Drizzle and
+      # LangChain stores").
       - name: Test
         working-directory: ${{ matrix.workspace }}
-        timeout-minutes: 15
+        timeout-minutes: 20
         run: |
-          find . \( -name node_modules -o -name dist -o -name .hutch \) -prune -o \
-            -type f \( -name '*.test.ts' -o -name '*.test.tsx' \) \
-            ! -name '*.live.test.ts' -print0 \
-            | xargs -0 --no-run-if-empty bun test
+          run_tests() {
+            find . \( -name node_modules -o -name dist -o -name .hutch \) -prune -o \
+              -type f \( -name '*.test.ts' -o -name '*.test.tsx' \) \
+              ! -name '*.live.test.ts' -print0 \
+              | xargs -0 --no-run-if-empty bun test --timeout 30000
+          }
+          code=0
+          run_tests || code=$?
+          if [ "$code" -eq 125 ]; then
+            echo "::warning::Bun crashed. That is not a test failure. The tests run once more."
+            run_tests
+          else
+            exit "$code"
+          fi
 
   # The one check that branch protection, nightly.yml and release.yml read. It
   # always runs: GitHub counts a skipped required check as a pass. It passes
