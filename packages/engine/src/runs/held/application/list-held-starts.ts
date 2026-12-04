@@ -1,6 +1,6 @@
 import type { Access } from "../../../access";
-import type { Actor } from "../../../contract";
-import { type HeldStartView, heldStartView } from "../domain/held-start";
+import type { Actor, HeldStartView } from "../../../contract";
+import { heldStartView } from "../domain/held-start";
 import type { HeldStartLog, HostHolds } from "./ports";
 
 export type ListHeldStartsPorts = {

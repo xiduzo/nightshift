@@ -39,7 +39,7 @@ export function drizzleHeldStartLog(
 	deps: DrizzleHeldStartLogDeps,
 ): HeldStartLog {
 	const { db, log } = deps;
-	const facts: HeldStartFact[] = [];
+	const open = openHeldStarts();
 	let cursor = 0;
 
 	async function refresh(): Promise<void> {
@@ -51,14 +51,14 @@ export function drizzleHeldStartLog(
 		for (const row of rows) {
 			cursor = Math.max(cursor, row.seq);
 			const fact = factOf(parseEventRow(row), row.spaceId);
-			if (fact) facts.push(fact);
+			if (fact) open.apply(fact);
 		}
 	}
 
 	return {
 		async open() {
 			await refresh();
-			return openHeldStarts(facts);
+			return open.list();
 		},
 		async held(start) {
 			const { spaceId: _spaceId, ...payload } = start;

@@ -1,14 +1,13 @@
 import { messageOf } from "@nightshift/refusal";
 import { isTimeZone } from "@nightshift/time";
-import { latestCronTime, nextCronTimes } from "@nightshift/time/cron";
+import { nextCronTimes } from "@nightshift/time/cron";
 import { Cron } from "croner";
 import { z } from "zod";
 
 import type { FlowInputDef } from "../flow";
 import { flowNameSchema, labelSchema } from "../nodes";
 import { ruleProblem, templateRefs } from "../template";
-
-export { isTimeZone, latestCronTime, nextCronTimes };
+import { cleanerWaitMinutesSchema } from "./cleaner-wait";
 
 export const SCHEDULES_VERSION = 3;
 
@@ -31,14 +30,6 @@ export const lateMinutesSchema = z
 	.int("Use whole minutes, for example 1440 for one day.")
 	.min(1, "Use at least 1 minute.")
 	.max(MAX_LATE_MINUTES, "Use at most 10080 minutes (7 days).");
-
-const MAX_CLEANER_WAIT_MINUTES = 24 * 60;
-
-const cleanerWaitMinutesSchema = z
-	.number()
-	.int("Use whole minutes, for example 360 for 6 hours.")
-	.min(15, "Wait at least 15 minutes.")
-	.max(MAX_CLEANER_WAIT_MINUTES, "Wait at most 1440 minutes (24 hours).");
 
 export const webhookSecretSchema = z
 	.string()

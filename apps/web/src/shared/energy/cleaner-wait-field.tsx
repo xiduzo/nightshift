@@ -1,4 +1,8 @@
 import {
+	CLEANER_WAIT_CHOICES,
+	DEFAULT_CLEANER_WAIT_MINUTES,
+} from "@nightshift/flows";
+import {
 	Field,
 	FieldContent,
 	FieldDescription,
@@ -10,8 +14,6 @@ import {
 } from "@nightshift/ui/components/native-select";
 import { Switch } from "@nightshift/ui/components/switch";
 import type { ReactNode } from "react";
-
-const DEFAULT_WAIT = "360";
 
 const AFTER = {
 	"its time": "its time",
@@ -25,12 +27,10 @@ const NO_WAIT = {
 	now: "now",
 } as const;
 
-const WAIT_CHOICES: readonly { minutes: string; label: string }[] = [
-	{ minutes: "60", label: "1 hour" },
-	{ minutes: "180", label: "3 hours" },
-	{ minutes: "360", label: "6 hours" },
-	{ minutes: "720", label: "12 hours" },
-];
+const WAIT_CHOICES = CLEANER_WAIT_CHOICES.map((minutes) => ({
+	minutes: String(minutes),
+	label: minutes === 60 ? "1 hour" : `${minutes / 60} hours`,
+}));
 
 export function CleanerWaitField({
 	id,
@@ -55,7 +55,9 @@ export function CleanerWaitField({
 				id={`${id}-cleaner`}
 				checked={on}
 				className="mt-0.5"
-				onCheckedChange={(checked) => onChange(checked ? DEFAULT_WAIT : "")}
+				onCheckedChange={(checked) =>
+					onChange(checked ? String(DEFAULT_CLEANER_WAIT_MINUTES) : "")
+				}
 			/>
 			<FieldContent>
 				<FieldLabel htmlFor={`${id}-cleaner`}>

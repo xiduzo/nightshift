@@ -1,9 +1,5 @@
-import {
-	lateMinutesOf,
-	latestCronTime,
-	nextCronTimes,
-	type Schedule,
-} from "@nightshift/flows";
+import { lateMinutesOf, type Schedule } from "@nightshift/flows";
+import { latestCronTime, nextCronTimes } from "@nightshift/time/cron";
 import { pausedAt } from "./pause-tonight";
 import { type ScheduleHistory, scheduleKey } from "./schedule-history";
 

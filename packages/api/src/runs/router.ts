@@ -1,5 +1,5 @@
 import { type HeldStartView, startRunRequestSchema } from "@nightshift/engine";
-import { labelSchema } from "@nightshift/flows";
+import { cleanerWaitMinutesSchema, labelSchema } from "@nightshift/flows";
 import { z } from "zod";
 
 import { exact, output, stream } from "../output";
@@ -169,7 +169,7 @@ export const runs = {
 		.input(
 			z.object({
 				start: startRunRequestSchema,
-				waitMinutes: z.number().int(),
+				waitMinutes: cleanerWaitMinutesSchema,
 			}),
 		)
 		.handler(async ({ context, input }) => {
@@ -205,7 +205,7 @@ export const runs = {
 		)
 		.input(
 			z.object({
-				waitMinutes: z.number().int().min(15).max(1440),
+				waitMinutes: cleanerWaitMinutesSchema,
 				stopAt: z.number().int().positive().optional(),
 			}),
 		)

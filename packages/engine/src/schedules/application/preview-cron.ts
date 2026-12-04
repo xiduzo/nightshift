@@ -1,4 +1,5 @@
-import { cronError, describeCron, nextCronTimes } from "@nightshift/flows";
+import { cronError, describeCron } from "@nightshift/flows";
+import { nextCronTimes } from "@nightshift/time/cron";
 import type { Clock } from "./ports";
 
 export type PreviewCronPorts = { clock: Clock };

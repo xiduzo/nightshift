@@ -53,11 +53,20 @@ export function inMemoryClock(at: number): InMemoryClock {
 	return clock;
 }
 
+type HoldEnd = {
+	holdId: string;
+	projectId: string;
+	how: "time" | "cancelled";
+	runId: string | null;
+	error: string | null;
+};
+
 export type InMemoryScheduledRuns = ScheduledRuns & {
 	started: { input: StartRunInput; trigger: RunTrigger; run: RunSummary }[];
-	held: { input: StartRunInput; trigger: RunTrigger; latest: number }[];
-	holdsUntil(at: number | null, share?: number): void;
+	held: { input: StartRunInput; trigger: RunTrigger; waitMinutes: number }[];
+	holdsUntil(at: number | null, share?: number, latest?: number): void;
 	startHeld(holdId: string): Promise<void>;
+	tellsEnds(ended: (end: HoldEnd) => Promise<void>): void;
 	signals: {
 		projectId: string;
 		signal: { name: string; key: string | null; data: JsonValue };
@@ -78,6 +87,8 @@ export function inMemoryScheduledRuns(): InMemoryScheduledRuns {
 	let hidden = false;
 	let cleanerAt: number | null = null;
 	let cleanerShare = 41;
+	let cleanerLatest: number | null = null;
+	let ended: (end: HoldEnd) => Promise<void> = async () => {};
 	const open: (ScheduleHold & {
 		projectId: string;
 		input: StartRunInput;
@@ -86,14 +97,26 @@ export function inMemoryScheduledRuns(): InMemoryScheduledRuns {
 	const runs: InMemoryScheduledRuns = {
 		started: [],
 		held: [],
-		holdsUntil: (at, share = 41) => {
+		holdsUntil: (at, share, latest) => {
 			cleanerAt = at;
-			cleanerShare = share;
+			cleanerShare = share ?? 41;
+			cleanerLatest = latest ?? at;
 		},
 		async startHeld(holdId) {
 			const index = open.findIndex((hold) => hold.holdId === holdId);
 			const [hold] = open.splice(index, 1);
-			if (hold) await runs.start(hold.input, hold.trigger);
+			if (!hold) return;
+			const run = await runs.start(hold.input, hold.trigger);
+			await ended({
+				holdId,
+				projectId: hold.projectId,
+				how: "time",
+				runId: run.id,
+				error: null,
+			});
+		},
+		tellsEnds(listener) {
+			ended = listener;
 		},
 		signals: [],
 		shown: [],
@@ -134,11 +157,11 @@ export function inMemoryScheduledRuns(): InMemoryScheduledRuns {
 			runs.started.push({ input, trigger, run });
 			return run;
 		},
-		async hold(input, trigger, latest) {
-			if (cleanerAt === null || cleanerAt > latest || cleanerAt <= trigger.at) {
+		async hold(input, trigger, waitMinutes) {
+			if (cleanerAt === null || cleanerAt <= trigger.at) {
 				return { runId: (await runs.start(input, trigger)).id };
 			}
-			runs.held.push({ input, trigger, latest });
+			runs.held.push({ input, trigger, waitMinutes });
 			const holdId = `hold-${runs.held.length}`;
 			open.push({
 				holdId,
@@ -146,7 +169,7 @@ export function inMemoryScheduledRuns(): InMemoryScheduledRuns {
 				projectId: input.projectId,
 				at: trigger.at,
 				startAt: cleanerAt,
-				latest,
+				latest: cleanerLatest ?? cleanerAt,
 				share: cleanerShare,
 				input,
 				trigger,
@@ -165,9 +188,17 @@ export function inMemoryScheduledRuns(): InMemoryScheduledRuns {
 					share,
 				}));
 		},
-		async cancelHold(_projectId, holdId) {
+		async cancelHold(projectId, holdId) {
 			const index = open.findIndex((hold) => hold.holdId === holdId);
-			if (index >= 0) open.splice(index, 1);
+			if (index < 0) return;
+			open.splice(index, 1);
+			await ended({
+				holdId,
+				projectId,
+				how: "cancelled",
+				runId: null,
+				error: null,
+			});
 		},
 		async status(runId) {
 			return statuses.get(runId) ?? null;

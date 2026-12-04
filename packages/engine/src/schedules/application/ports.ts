@@ -59,7 +59,7 @@ export type ScheduledRuns = {
 	hold(
 		input: StartRunInput,
 		trigger: { kind: "schedule" | "webhook"; scheduleId: string; at: number },
-		latest: number,
+		waitMinutes: number,
 	): Promise<{ runId: string } | { holdId: string }>;
 	holds(projectId: string): Promise<ScheduleHold[]>;
 	cancelHold(projectId: string, holdId: string): Promise<void>;

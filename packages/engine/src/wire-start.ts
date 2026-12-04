@@ -14,6 +14,7 @@ import type { Projects } from "./projects";
 import type { RunSummary } from "./read";
 import {
 	type HeldStarts,
+	type HeldTrigger,
 	type PlacementPort,
 	wireHeld,
 	wirePlacement,
@@ -51,8 +52,7 @@ export function wireEngineStart(deps: {
 	access: Pick<Access, "openSpace">;
 	walk: Pick<ReturnType<typeof wireWalk>, "turns" | "facts" | "holds">;
 	hours: StartDeps["hours"];
-	pick: Parameters<typeof wireHeld>[0]["hours"]["pick"];
-	forecastHours: Parameters<typeof wireHeld>[0]["hours"]["hours"];
+	startHours: Parameters<typeof wireHeld>[0]["hours"];
 }) {
 	const { db, log, now, hosts } = deps;
 	const relay = hosts ? { relay: hosts } : {};
@@ -87,7 +87,7 @@ export function wireEngineStart(deps: {
 		db,
 		log,
 		openSpace: deps.access.openSpace,
-		hours: { pick: deps.pick, hours: deps.forecastHours },
+		hours: deps.startHours,
 		runs: { start: start.startRun },
 		scheduled: { start: places.startForSchedule },
 		place: { walkerId: () => deps.walk.facts.walkerId() },
@@ -111,18 +111,14 @@ export function wireEngineStart(deps: {
 			...places,
 			holdForSchedule: async (
 				input: StartRunInput,
-				trigger: {
-					kind: "schedule" | "webhook";
-					scheduleId: string;
-					at: number;
-				},
-				latest: number,
+				trigger: HeldTrigger,
+				waitMinutes: number,
 			) =>
 				held.holdScheduled({
 					spaceId: (await deps.projects.find(input.projectId)).spaceId,
 					input,
 					trigger,
-					latest,
+					waitMinutes,
 				}),
 			holdsOfSchedules: async (projectId: string) => {
 				const { spaceId } = await deps.projects.find(projectId);

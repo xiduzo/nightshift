@@ -1,9 +1,9 @@
 import {
 	flowNameSchema,
-	isTimeZone,
 	knowledgeSourceSchema,
 	pageReaderSettingSchema,
 } from "@nightshift/flows";
+import { isTimeZone } from "@nightshift/time";
 import { z } from "zod";
 
 import { flowIssueSchema } from "../flows";

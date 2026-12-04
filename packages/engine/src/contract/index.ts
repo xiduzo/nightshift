@@ -33,6 +33,7 @@ export type {
 	Placement,
 } from "./placement";
 export {
+	type HeldStartView,
 	HostUnreachableError,
 	OlderHostError,
 	OtherVersionError,

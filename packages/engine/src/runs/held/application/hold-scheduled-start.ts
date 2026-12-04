@@ -1,9 +1,6 @@
 import type { StartRunInput } from "../../../contract";
-import {
-	type HeldStart,
-	type HeldTrigger,
-	heldInputOf,
-} from "../domain/held-start";
+import { type HeldTrigger, waitUntil } from "../domain/held-start";
+import { holdOrStart } from "../domain/start-steps";
 import type {
 	HeldStartLog,
 	HoldPlace,
@@ -13,7 +10,7 @@ import type {
 
 export type HoldScheduledStartPorts = {
 	log: Pick<HeldStartLog, "held">;
-	hours: StartHours;
+	hours: Pick<StartHours, "pick">;
 	scheduled: ScheduledStarts;
 	place: Pick<HoldPlace, "walkerId">;
 	now(): number;
@@ -24,7 +21,7 @@ export type HoldScheduledStart = {
 	spaceId: string;
 	input: StartRunInput;
 	trigger: HeldTrigger;
-	latest: number;
+	waitMinutes: number;
 };
 
 export const holdScheduledStart =
@@ -32,25 +29,24 @@ export const holdScheduledStart =
 	async (
 		request: HoldScheduledStart,
 	): Promise<{ runId: string } | { holdId: string }> => {
-		const { spaceId, input, trigger, latest } = request;
-		const at = ports.now();
-		const pick = latest > at ? await ports.hours.pick(at, latest) : null;
-		if (!pick || pick.now) {
-			const run = await ports.scheduled.start(input, trigger);
-			return { runId: run.id };
-		}
-		const held: HeldStart = {
-			holdId: ports.newId(),
-			spaceId,
-			projectId: input.projectId,
-			walkerId: await ports.place.walkerId(),
-			...heldInputOf(input),
-			trigger,
-			at,
-			startAt: pick.at,
-			latest,
-			share: pick.share,
-		};
-		await ports.log.held(held);
-		return { holdId: held.holdId };
+		const { spaceId, input, trigger, waitMinutes } = request;
+		const outcome = await holdOrStart(
+			{
+				spaceId,
+				input,
+				trigger,
+				at: ports.now(),
+				latest: waitUntil(trigger.at, waitMinutes, input.stopAt),
+			},
+			{
+				pick: (from, until) => ports.hours.pick(from, until),
+				start: () => ports.scheduled.start(input, trigger),
+				walkerId: () => ports.place.walkerId(),
+				newId: () => ports.newId(),
+				held: (held) => ports.log.held(held),
+			},
+		);
+		return outcome.kind === "run"
+			? { runId: outcome.run.id }
+			: { holdId: outcome.held.holdId };
 	};

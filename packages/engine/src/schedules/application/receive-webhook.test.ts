@@ -146,7 +146,7 @@ describe("a webhook for a schedule", () => {
 		expect(ports.runs.held[0]).toMatchObject({
 			input: { projectId: P, flowName: "echo", inputs: { pr: "7" } },
 			trigger: { kind: "webhook", scheduleId: "review", at: NOW },
-			latest: NOW + 120 * 60_000,
+			waitMinutes: 120,
 		});
 		expect((await ports.webhooks()).map((w) => w.runId)).toEqual([null, null]);
 	});

@@ -13,6 +13,9 @@ time that was handled must never start a second run.
 
 1. **The rules derive from the event log.** The latest handled cron time of a schedule comes
    from its fired facts, its skipped facts and the trigger of a run's start (`ScheduleHistory`).
+   A start that waits for a cleaner hour holds the schedule from `ScheduleHeld`, or from
+   `StartHeld` with the schedule as its trigger, until its `HeldStartEnded`. The look does not
+   ask the held starts.
 2. **The start of a run with a schedule as its trigger is a schedule fact (`run-started`).** It
    closes the gap when the daemon dies between the start and its `fired` fact. `at` of a fact is
    the cron time, not the moment of the tick. The scheduler ticks later than the cron time.

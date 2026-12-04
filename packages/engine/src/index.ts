@@ -21,6 +21,7 @@ export type {
 	Actor,
 	DeviceDirectory,
 	DeviceProfile,
+	HeldStartView,
 	LeaseAnswer,
 	LeaseHost,
 	LeaseTake,
@@ -230,7 +231,6 @@ export {
 export { createRunFolders, noRunFolders } from "./run-folders";
 export type { RunFiles } from "./runs";
 export {
-	type HeldStartView,
 	type OfferedPlacement,
 	PinNotHereError,
 	type PlacedDevice,

@@ -51,7 +51,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useSpaceMachines } from "@/features/devices";
 import { CopyProjectHere, projectQueries } from "@/features/projects";
-import { settingsQueries } from "@/features/settings";
 import { CleanerWaitField } from "@/shared/energy";
 import { formatDayTime } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
@@ -61,6 +60,7 @@ import { formProblem } from "./form-problem";
 import { hasProject } from "./project-copy";
 import { scheduleQueries } from "./queries";
 import { freeId } from "./schedule-id";
+import { useScheduleWait } from "./schedule-wait";
 import type { When } from "./schedule-when";
 import {
 	cronOf,
@@ -140,14 +140,7 @@ export function ScheduleForm({
 	const [late, setLate] = useState(
 		schedule?.lateMinutes === undefined ? "" : String(schedule.lateMinutes),
 	);
-	const waitsAtFirst = useQuery({
-		...settingsQueries.get(),
-		meta: { quietErrors: true },
-	}).data?.values.cleanerWaitNewSchedules;
-	const [wait, setWait] = useState(
-		schedule?.cleanerWaitMinutes?.toString() ??
-			(schedule === null && waitsAtFirst ? "360" : ""),
-	);
+	const [wait, setWait] = useScheduleWait(schedule);
 	const machines = useSpaceMachines();
 	const project = useQuery(projectQueries.list()).data?.find(
 		(p) => p.id === projectId,

@@ -67,7 +67,7 @@ describe("a schedule that waits for a cleaner hour", () => {
 		expect(ports.runs.held).toMatchObject([
 			{
 				trigger: { kind: "schedule", scheduleId: "nightly", at: at(16, 22) },
-				latest: at(17, 4),
+				waitMinutes: 360,
 			},
 		]);
 		expect(await facts(ports)).toEqual([
@@ -159,13 +159,13 @@ describe("a schedule that waits for a cleaner hour", () => {
 		await ports.runs.cancelHold(P, "hold-1");
 		ports.clock.set(at(16, 23));
 		await look();
-		expect((await facts(ports)).at(-1)).toEqual({
-			kind: "skipped",
-			projectId: P,
-			scheduleId: "nightly",
-			at: at(16, 22),
-			reason: "The start that waited for a cleaner hour was removed.",
-			runId: null,
+		expect((await ports.openLog().histories()).of(P, "nightly")).toMatchObject({
+			last: {
+				kind: "skipped",
+				at: at(16, 22),
+				reason: "The start that waited for a cleaner hour was removed.",
+			},
+			held: null,
 		});
 		ports.runs.holdsUntil(null);
 		ports.clock.set(at(17, 22, 0, 20));

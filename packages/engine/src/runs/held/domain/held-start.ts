@@ -1,10 +1,8 @@
+import { cleanerWaitMinutesSchema } from "@nightshift/flows";
 import { MINUTE_MS } from "@nightshift/time";
-import type { StartRunInput } from "../../../contract";
+import type { HeldStartView, StartRunInput } from "../../../contract";
 
 export const HELD_START_GONE = "This start does not wait any more.";
-
-export const MIN_WAIT_MINUTES = 15;
-export const MAX_WAIT_MINUTES = 1440;
 
 export const HELD_STARTS_END = ["time", "person", "cancelled"] as const;
 export type HeldStartEnd = (typeof HELD_STARTS_END)[number];
@@ -46,19 +44,34 @@ export type HeldStartFact =
 	| ({ kind: "held" } & HeldStart)
 	| ({ kind: "ended" } & HeldStartEnded);
 
-export function openHeldStarts(facts: readonly HeldStartFact[]): HeldStart[] {
+export type OpenHeldStarts = {
+	apply(fact: HeldStartFact): void;
+	list(): HeldStart[];
+};
+
+export function openHeldStarts(): OpenHeldStarts {
 	const open = new Map<string, HeldStart>();
-	for (const fact of facts) {
-		if (fact.kind === "held") {
-			const { kind: _kind, ...held } = fact;
-			open.set(held.holdId, held);
-		} else {
-			open.delete(fact.holdId);
-		}
-	}
-	return [...open.values()].sort(
-		(a, b) => a.startAt - b.startAt || a.holdId.localeCompare(b.holdId),
-	);
+	return {
+		apply(fact) {
+			if (fact.kind === "held") {
+				const { kind: _kind, ...held } = fact;
+				open.set(held.holdId, held);
+			} else {
+				open.delete(fact.holdId);
+			}
+		},
+		list: () =>
+			[...open.values()].sort(
+				(a, b) => a.startAt - b.startAt || a.holdId.localeCompare(b.holdId),
+			),
+	};
+}
+
+export function waitProblem(waitMinutes: number): string | null {
+	const wait = cleanerWaitMinutesSchema.safeParse(waitMinutes);
+	return wait.success
+		? null
+		: wait.error.issues.map((issue) => issue.message).join(" ");
 }
 
 export function waitUntil(
@@ -94,18 +107,6 @@ export function withStarter(held: HeldStart): StartRunInput {
 		? held.input
 		: { ...held.input, startedBy: held.startedBy };
 }
-
-export type HeldStartView = {
-	holdId: string;
-	projectId: string;
-	scheduleId: string | null;
-	flowName: string | null;
-	startedBy: string | null;
-	at: number;
-	startAt: number;
-	latest: number;
-	share: number;
-};
 
 export function heldStartView(held: HeldStart): HeldStartView {
 	return {
