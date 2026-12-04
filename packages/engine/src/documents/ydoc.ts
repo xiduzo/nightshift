@@ -20,16 +20,18 @@ export type DocumentRows = {
 	sizes(prefix: string): Promise<{ name: string; bytes: number }[]>;
 };
 
+type StoredRow = { id: number; update: Uint8Array; folded: boolean };
+
 type StoredDocument = {
 	state: Uint8Array;
-	updates: Uint8Array[];
-	ids: number[];
+	rows: StoredRow[];
 };
 
 type KnownDocument = {
 	doc: Y.Doc;
 	snapshot: number | bigint | null;
 	ids: Set<number>;
+	folded: Uint8Array | null;
 };
 
 const NOW = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
@@ -45,7 +47,11 @@ async function load(
 	const [snapshot, updates] = await db.batch([
 		db.select({ state: ydoc.state }).from(ydoc).where(eq(ydoc.name, name)),
 		db
-			.select({ id: ydocUpdate.id, update: ydocUpdate.update })
+			.select({
+				id: ydocUpdate.id,
+				update: ydocUpdate.update,
+				folded: ydocUpdate.folded,
+			})
 			.from(ydocUpdate)
 			.where(eq(ydocUpdate.name, name))
 			.orderBy(asc(ydocUpdate.id)),
@@ -54,23 +60,38 @@ async function load(
 	if (!row) return null;
 	return {
 		state: new Uint8Array(row.state),
-		updates: updates.map((update) => new Uint8Array(update.update)),
-		ids: updates.map((update) => update.id),
+		rows: updates.map((update) => ({
+			id: update.id,
+			update: new Uint8Array(update.update),
+			folded: update.folded,
+		})),
 	};
 }
 
 function merged(stored: StoredDocument): Uint8Array {
-	return stored.updates.length === 0
+	return stored.rows.length === 0
 		? stored.state
-		: Y.mergeUpdates([stored.state, ...stored.updates]);
+		: Y.mergeUpdates([stored.state, ...stored.rows.map((row) => row.update)]);
+}
+
+function applyStored(doc: Y.Doc, stored: StoredDocument): Uint8Array {
+	let folded: Uint8Array = new Uint8Array();
+	Y.transact(doc, () => {
+		Y.applyUpdate(doc, stored.state);
+		for (const row of stored.rows) {
+			if (row.folded) Y.applyUpdate(doc, row.update);
+		}
+		folded = Y.encodeStateVector(doc);
+		for (const row of stored.rows) {
+			if (!row.folded) Y.applyUpdate(doc, row.update);
+		}
+	});
+	return folded;
 }
 
 function wholeState(stored: StoredDocument): Uint8Array {
 	const doc = new Y.Doc();
-	Y.transact(doc, () => {
-		Y.applyUpdate(doc, stored.state);
-		for (const update of stored.updates) Y.applyUpdate(doc, update);
-	});
+	applyStored(doc, stored);
 	const state = Y.encodeStateAsUpdate(doc);
 	doc.destroy();
 	return state;
@@ -79,8 +100,67 @@ function wholeState(stored: StoredDocument): Uint8Array {
 function holdsAll(known: KnownDocument, stored: StoredDocument): boolean {
 	return (
 		known.snapshot === Bun.hash(stored.state) &&
-		stored.ids.every((id) => known.ids.has(id))
+		stored.rows.every((row) => known.ids.has(row.id))
 	);
+}
+
+function bytesOf(rows: readonly StoredRow[]): number {
+	return rows.reduce((sum, row) => sum + row.update.length, 0);
+}
+
+function unchangedUpTo(name: string, stored: StoredDocument) {
+	const lastId = stored.rows.at(-1)?.id ?? 0;
+	return {
+		lastId,
+		unchanged: sql`(select count(*) from ${ydocUpdate} where ${ydocUpdate.name} = ${name} and ${ydocUpdate.id} <= ${lastId}) = ${stored.rows.length}`,
+	};
+}
+
+async function foldPart(
+	db: Database,
+	name: string,
+	known: KnownDocument,
+	since: Uint8Array,
+	stored: StoredDocument,
+): Promise<void> {
+	const part = Buffer.from(Y.encodeStateAsUpdate(known.doc, since));
+	const folded = Y.encodeStateVector(known.doc);
+	const { lastId, unchanged } = unchangedUpTo(name, stored);
+	const [inserted] = await db.batch([
+		db
+			.insert(ydocUpdate)
+			.select((query) =>
+				query
+					.select({
+						name: ydoc.name,
+						update: sql`${part}`.as("update"),
+						folded: sql`1`.as("folded"),
+					})
+					.from(ydoc)
+					.where(and(eq(ydoc.name, name), unchanged)),
+			)
+			.returning({ id: ydocUpdate.id }),
+		db
+			.delete(ydocUpdate)
+			.where(
+				and(
+					eq(ydocUpdate.name, name),
+					lte(ydocUpdate.id, lastId),
+					eq(ydocUpdate.folded, false),
+					unchanged,
+				),
+			),
+	]);
+	const [row] = inserted;
+	if (!row) {
+		known.snapshot = null;
+		return;
+	}
+	known.ids.add(row.id);
+	for (const stale of stored.rows) {
+		if (!stale.folded) known.ids.delete(stale.id);
+	}
+	known.folded = folded;
 }
 
 export async function foldDocument(
@@ -89,12 +169,14 @@ export async function foldDocument(
 	known?: KnownDocument,
 ): Promise<void> {
 	const stored = await load(db, name);
-	if (!stored || stored.ids.length === 0) return;
-	const mine = known !== undefined && holdsAll(known, stored);
-	const state =
-		mine && known ? Y.encodeStateAsUpdate(known.doc) : wholeState(stored);
-	const lastId = stored.ids.at(-1) ?? 0;
-	const unchanged = sql`(select count(*) from ${ydocUpdate} where ${ydocUpdate.name} = ${name} and ${ydocUpdate.id} <= ${lastId}) = ${stored.ids.length}`;
+	if (!stored || stored.rows.length === 0) return;
+	const mine = known && holdsAll(known, stored) ? known : null;
+	if (mine?.folded && bytesOf(stored.rows) < stored.state.length) {
+		return foldPart(db, name, mine, mine.folded, stored);
+	}
+	const state = mine ? Y.encodeStateAsUpdate(mine.doc) : wholeState(stored);
+	const folded = mine ? Y.encodeStateVector(mine.doc) : null;
+	const { lastId, unchanged } = unchangedUpTo(name, stored);
 	const [written] = await db.batch([
 		db
 			.update(ydoc)
@@ -107,8 +189,10 @@ export async function foldDocument(
 			),
 	]);
 	if (!known) return;
-	known.snapshot = mine && written.rowsAffected === 1 ? Bun.hash(state) : null;
-	for (const id of stored.ids) known.ids.delete(id);
+	const kept = mine !== null && written.rowsAffected === 1;
+	known.snapshot = kept ? Bun.hash(state) : null;
+	known.folded = kept ? folded : null;
+	for (const row of stored.rows) known.ids.delete(row.id);
 }
 
 export function documentRows(db: Database): DocumentRows {
@@ -152,21 +236,17 @@ export async function openPersistedDocument(options: {
 	const { db, name, origin, label, afterStore } = options;
 	const doc = new Y.Doc();
 	const stored = await load(db, name);
-	if (stored) {
-		Y.transact(doc, () => {
-			Y.applyUpdate(doc, stored.state);
-			for (const update of stored.updates) Y.applyUpdate(doc, update);
-		});
-	}
 	const known: KnownDocument = {
 		doc,
 		snapshot: stored ? Bun.hash(stored.state) : null,
-		ids: new Set(stored?.ids),
+		ids: new Set(stored?.rows.map((row) => row.id)),
+		folded: stored ? applyStored(doc, stored) : null,
 	};
+	const unfolded = stored?.rows.filter((row) => !row.folded) ?? [];
 	const rows = {
 		whole: stored === null,
-		count: stored?.updates.length ?? 0,
-		bytes: stored?.updates.reduce((sum, update) => sum + update.length, 0) ?? 0,
+		count: unfolded.length,
+		bytes: bytesOf(unfolded),
 	};
 
 	async function append(update: Uint8Array): Promise<void> {
@@ -186,8 +266,12 @@ export async function openPersistedDocument(options: {
 			.values({ name, state: Buffer.from(state) })
 			.onConflictDoNothing()
 			.returning({ name: ydoc.name });
-		if (created.length === 0) await append(state);
-		else known.snapshot = Bun.hash(state);
+		if (created.length === 0) {
+			await append(state);
+		} else {
+			known.snapshot = Bun.hash(state);
+			known.folded = Y.encodeStateVector(doc);
+		}
 		rows.whole = false;
 	}
 
