@@ -474,3 +474,33 @@ describe("the editing session: making a Section", () => {
 		});
 	});
 });
+
+describe("the editing session: moving", () => {
+	test("the settled state keeps the flow of the drag start until the drop", () => {
+		const { session } = sessionOn();
+		session.moving(true);
+		session.edit(movedTo(10), "drag:1");
+		const during = session.settled();
+		session.edit(movedTo(20), "drag:1");
+		expect(session.settled()).toBe(during);
+		expect(session.get().draft).toEqual(movedTo(20)(flow));
+
+		session.moving(false);
+		expect(session.settled()).toBe(session.get());
+		expect(session.settled().draft).toEqual(movedTo(20)(flow));
+	});
+
+	test("an edit that is not a move reaches the settled state during a drag", () => {
+		const { session } = sessionOn();
+		session.moving(true);
+		session.edit(movedTo(10), "drag:1");
+		session.edit(typed("echo hi"));
+		expect(session.settled()).toBe(session.get());
+	});
+
+	test("without a drag each move reaches the settled state", () => {
+		const { session } = sessionOn();
+		session.edit(movedTo(10), "nudge");
+		expect(session.settled()).toBe(session.get());
+	});
+});

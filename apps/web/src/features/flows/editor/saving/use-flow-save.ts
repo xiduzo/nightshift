@@ -15,7 +15,6 @@ export function useFlowSave({
 	queryClient,
 	projectId,
 	name,
-	draft,
 	dirty,
 	savable,
 }: {
@@ -23,7 +22,6 @@ export function useFlowSave({
 	queryClient: QueryClient;
 	projectId: string;
 	name: string;
-	draft: Flow;
 	dirty: boolean;
 	savable: boolean;
 }) {
@@ -65,7 +63,7 @@ export function useFlowSave({
 
 	const save = useCallback(() => {
 		if (!canSave) return;
-		const snapshot = draft;
+		const snapshot = session.get().draft;
 		saveFlow.mutate(
 			{ projectId, name, flow: snapshot },
 			{
@@ -84,6 +82,6 @@ export function useFlowSave({
 				},
 			},
 		);
-	}, [canSave, saveFlow, projectId, name, draft, onSaved]);
+	}, [canSave, saveFlow, session, projectId, name, onSaved]);
 	return { mayChange, saveFlow, exportFlow, onSaved, save };
 }

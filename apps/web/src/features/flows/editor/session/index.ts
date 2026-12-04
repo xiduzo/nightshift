@@ -8,4 +8,4 @@ export {
 	selectedSectionIds,
 	withoutNodes,
 } from "./selection";
-export { useEditingSession } from "./use-editing-session";
+export { useEditingSession, useSettledSession } from "./use-editing-session";

@@ -186,6 +186,7 @@ function mount(props: Partial<CanvasProps> = {}) {
 		flowLabel: "demo",
 		onFlowChange: (change, gesture) =>
 			log("onFlowChange")(shape(change(props.flow ?? flow)), gesture),
+		onMoving: log("onMoving"),
 		onSelect: (next) =>
 			log("onSelect")(
 				typeof next === "function" ? next(props.selection ?? null) : next,

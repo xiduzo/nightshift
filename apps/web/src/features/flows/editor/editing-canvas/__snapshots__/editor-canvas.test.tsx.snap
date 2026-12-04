@@ -4153,6 +4153,20 @@ exports[`the editor canvas: node changes a drag is one gesture from its first mo
       "nudge",
     ],
   ],
+  "onMoving": [
+    [
+      true,
+    ],
+    [
+      false,
+    ],
+    [
+      true,
+    ],
+    [
+      false,
+    ],
+  ],
 }
 `;
 
@@ -4182,6 +4196,11 @@ exports[`the editor canvas: node changes a Section box carries its nodes, and a 
         "start": "a",
       },
       "drag:1",
+    ],
+  ],
+  "onMoving": [
+    [
+      true,
     ],
   ],
 }

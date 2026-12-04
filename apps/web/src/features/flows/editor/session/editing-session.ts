@@ -3,6 +3,7 @@ import {
 	addSection,
 	type Flow,
 	nodesWithin,
+	onlyMoved,
 	parentSection,
 	type SectionProblem,
 	sectionOf,
@@ -42,6 +43,7 @@ export type SessionState = {
 
 export type EditingSession = {
 	get(): SessionState;
+	settled(): SessionState;
 	subscribe(listener: () => void): () => void;
 	edit(change: DraftChange, gesture?: string): void;
 	add(next: Flow): void;
@@ -56,6 +58,7 @@ export type EditingSession = {
 		sectionIds?: readonly string[],
 	): { ok: true; id: string } | { ok: false; problems: SectionProblem[] };
 	settle(): void;
+	moving(active: boolean): void;
 };
 
 type Inner = {
@@ -65,6 +68,7 @@ type Inner = {
 	selection: Selection;
 	openSection: string | null;
 	madeSection: string | null;
+	moving: boolean;
 };
 
 export function createEditingSession(
@@ -78,8 +82,10 @@ export function createEditingSession(
 		selection: null,
 		openSection: null,
 		madeSection: null,
+		moving: false,
 	};
 	let state = stateOf(inner);
+	let settled = state;
 	const listeners = new Set<() => void>();
 
 	const update = (change: Partial<Inner>) => {
@@ -89,6 +95,7 @@ export function createEditingSession(
 		const before = inner;
 		inner = next;
 		state = stateOf(next, before, state);
+		if (!next.moving || !onlyDraftMoved(settled, state)) settled = state;
 		for (const listener of listeners) listener();
 	};
 
@@ -116,6 +123,7 @@ export function createEditingSession(
 
 	return {
 		get: () => state,
+		settled: () => settled,
 		subscribe: (listener) => {
 			listeners.add(listener);
 			return () => {
@@ -164,6 +172,7 @@ export function createEditingSession(
 			if (pickedOutside(history.present, openSection, selection))
 				update({ openSection: null });
 		},
+		moving: (active) => update({ moving: active }),
 	};
 }
 
@@ -189,6 +198,14 @@ function stateOf(
 		openSection: inner.openSection,
 		madeSection: inner.madeSection,
 	};
+}
+
+function onlyDraftMoved(before: SessionState, after: SessionState): boolean {
+	const keys = Object.keys(after) as (keyof SessionState)[];
+	return (
+		keys.every((key) => key === "draft" || before[key] === after[key]) &&
+		onlyMoved(before.draft, after.draft)
+	);
 }
 
 function joinOpenSection(current: Flow, next: Flow, open: string | null): Flow {

@@ -57,6 +57,7 @@ export function EditorCanvas({
 	check,
 	selection,
 	onFlowChange,
+	onMoving,
 	onSelect,
 	onMakeSection,
 	onDropNode,
@@ -75,6 +76,7 @@ export function EditorCanvas({
 	check: FlowCheck;
 	selection: Selection;
 	onFlowChange: (change: (flow: Flow) => Flow, gesture?: string) => void;
+	onMoving: (active: boolean) => void;
 	onSelect: SelectionSetter;
 	onMakeSection: (nodeIds: string[], sectionIds: string[]) => void;
 	onDropNode: (key: string, at: { x: number; y: number }) => void;
@@ -131,6 +133,7 @@ export function EditorCanvas({
 		applyDimensions,
 		onFlowChange,
 		onSelect,
+		onMoving,
 	});
 	const { boxSelecting, onEdgesChange } = useEdgeChanges({
 		groupOf,
