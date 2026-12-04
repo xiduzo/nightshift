@@ -52,7 +52,9 @@ export function createPullRequestWatch(deps: {
 		if (scored(state, "pr_closed")) return;
 		const merged = scored(state, "pr_merged");
 		const reverted = scored(state, "reverted_within_7d");
-		if (merged && reverted) return;
+		if (merged && (reverted || deps.now() - merged.at > REVERT_WINDOW_MS)) {
+			return;
+		}
 		const view = await deps.github.viewPullRequest(url);
 		if (!view) return;
 		if (merged && !reverted) {
