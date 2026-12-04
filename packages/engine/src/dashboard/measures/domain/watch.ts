@@ -58,8 +58,8 @@ export function toWatchRun(run: RunIn, now: number): WatchRun {
 	};
 }
 
-function levelOf(ended: readonly WatchRun[]): FlowLevel | null {
-	const last = ended.slice(0, LEVEL_RUNS);
+function levelOf(ended: readonly WatchRun[], from = 0): FlowLevel | null {
+	const last = ended.slice(from, from + LEVEL_RUNS);
 	if (last.length < LEVEL_MIN_RUNS) return null;
 	const withPerson = last.filter((run) => run.acts.length > 0).length;
 	if (withPerson === 0) return "own";
@@ -74,7 +74,7 @@ function levelSince(
 	if (level === null || !newest) return null;
 	let since = newest.createdAt;
 	for (let from = 1; from < ended.length; from++) {
-		if (levelOf(ended.slice(from)) !== level) break;
+		if (levelOf(ended, from) !== level) break;
 		since = ended[from]?.createdAt ?? since;
 	}
 	return { level, since };
