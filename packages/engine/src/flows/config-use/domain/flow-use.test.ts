@@ -46,15 +46,13 @@ describe("flowUse", () => {
 		};
 		const reader: SpaceFlowReader = {
 			listProjects: async () => [project("p1", "App"), project("p2", "Site")],
-			listSchedules: async (projectId) => {
+			readSchedules: async (projectId) => {
 				if (projectId === "p2") throw new Error("not on this computer");
-				return {
-					schedules: [
-						// biome-ignore lint/suspicious/noTemplateCurlyInString: a secret reference, as a person writes it.
-						{ flow: "night", webhook: { secret: "${HOOK}" } },
-						{ flow: "cron" },
-					],
-				};
+				return [
+					// biome-ignore lint/suspicious/noTemplateCurlyInString: a secret reference, as a person writes it.
+					{ flow: "night", webhook: { secret: "${HOOK}" } },
+					{ flow: "cron" },
+				];
 			},
 			flows: {
 				map: async (projectId) => {
@@ -121,7 +119,7 @@ describe("flowUse", () => {
 		};
 		const reader: SpaceFlowReader = {
 			listProjects: async () => [project("p1", "App")],
-			listSchedules: async () => ({ schedules: [] }),
+			readSchedules: async () => [],
 			flows: { map: async () => flows },
 		};
 		const use = flowUse(await readSpaceFlows(reader));
@@ -180,7 +178,7 @@ describe("flowUse", () => {
 		};
 		const reader: SpaceFlowReader = {
 			listProjects: async () => [project("p1", "App")],
-			listSchedules: async () => ({ schedules: [] }),
+			readSchedules: async () => [],
 			flows: { map: async () => flows },
 		};
 		const use = flowUse(await readSpaceFlows(reader));

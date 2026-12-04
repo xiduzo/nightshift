@@ -31,9 +31,7 @@ type ScheduleUse = Pick<Schedule, "flow" | "webhook">;
 export type SpaceFlowReader = {
 	listProjects(): Promise<{ id: string; name: string }[]>;
 	flows: { map(projectId: string): Promise<ProjectFlowMap> };
-	listSchedules(projectId: string): Promise<{
-		schedules: readonly ScheduleUse[];
-	}>;
+	readSchedules(projectId: string): Promise<readonly ScheduleUse[]>;
 };
 
 export type ProjectFlowFacts = {
@@ -47,13 +45,11 @@ export async function readSpaceFlows(
 ): Promise<ProjectFlowFacts[]> {
 	const facts: ProjectFlowFacts[] = [];
 	for (const project of await space.listProjects()) {
-		const listed = await space
-			.listSchedules(project.id)
-			.catch(() => ({ schedules: [] }));
+		const schedules = await space.readSchedules(project.id).catch(() => []);
 		const flows: ProjectFlowMap = await space.flows
 			.map(project.id)
 			.catch(() => ({}));
-		facts.push({ project, schedules: listed.schedules, flows });
+		facts.push({ project, schedules, flows });
 	}
 	return facts;
 }

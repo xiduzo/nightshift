@@ -38,14 +38,13 @@ export function inMemorySpaceViews(): InMemorySpaceViews {
 			return {
 				listProjects: async () =>
 					views.projects.map(({ id, name }) => ({ id, name })),
-				listSchedules: async (projectId) => ({
-					schedules: Object.entries(find(projectId)?.webhooks ?? {}).map(
+				readSchedules: async (projectId) =>
+					Object.entries(find(projectId)?.webhooks ?? {}).map(
 						([flow, secret]) => ({
 							flow,
 							webhook: { secret: `\${${secret}}` },
 						}),
 					),
-				}),
 				flows: { map: async (projectId) => find(projectId)?.flows ?? {} },
 			};
 		},
