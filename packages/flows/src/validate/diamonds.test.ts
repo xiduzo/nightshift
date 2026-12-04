@@ -145,3 +145,43 @@ describe("flows that share called flows", () => {
 		}
 	});
 });
+
+describe("checks of the same project, one edit after the other", () => {
+	const looped = (): FlowSources => ({
+		open: {
+			json: {
+				...flow([call("c", "back")], [], "c"),
+				inputs: [{ name: "topic", type: "text" }],
+			},
+		},
+		back: {
+			json: flow([{ ...call("e", "open"), inputs: { topic: "x" } }], [], "e"),
+		},
+	});
+	const unknownInput = 'Flow "back" of Subflow node "c" has 1 error.';
+
+	test("a called flow that runs the open flow again sees each edit of it", () => {
+		const flows = parsedFlows(looped());
+		const open = flows.open;
+		if (!open) throw new Error("open did not read");
+		const dropped = { ...open, inputs: [] };
+		const before = validateFlow(open, { flows, name: "open" });
+		const after = validateFlow(dropped, { flows, name: "open" });
+		expect(before.map((issue) => issue.message)).not.toContain(unknownInput);
+		expect(after.map((issue) => issue.message)).toContain(unknownInput);
+		expect(after).toEqual(
+			validateFlow(dropped, { flows: { ...flows }, name: "open" }),
+		);
+	});
+
+	test("the diamond gives the same issues when its checks run again", () => {
+		const flows = parsedFlows(diamond());
+		for (let round = 0; round < 2; round++) {
+			for (const [name, issues] of Object.entries(expected)) {
+				const checked = flows[name];
+				if (!checked) throw new Error(`${name} did not read`);
+				expect(validateFlow({ ...checked }, { flows, name })).toEqual(issues);
+			}
+		}
+	});
+});
