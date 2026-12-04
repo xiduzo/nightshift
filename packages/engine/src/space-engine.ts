@@ -66,6 +66,7 @@ export interface SpaceEngine {
 	listAnsweredGates(since: number): Promise<AnsweredGate[]>;
 
 	listSchedules(projectId: string): Promise<ScheduleList>;
+	readSchedules(projectId: string): Promise<Schedule[]>;
 	pauseScheduleTonight(
 		projectId: string,
 		scheduleId: string,

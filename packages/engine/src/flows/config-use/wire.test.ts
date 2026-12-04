@@ -161,14 +161,13 @@ function configUse(
 			return {
 				listProjects: async () =>
 					projects.map(({ id, name }) => ({ id, name })),
-				listSchedules: async (projectId) => ({
-					schedules: Object.entries(
+				readSchedules: async (projectId) =>
+					Object.entries(
 						projects.find((p) => p.id === projectId)?.webhooks ?? {},
 					).map(([flowName, secret]) => ({
 						flow: flowName,
 						webhook: { secret: ref(secret) },
 					})),
-				}),
 				flows: {
 					map: async (projectId) =>
 						projects.find((p) => p.id === projectId)?.flows ?? {},

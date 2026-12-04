@@ -29,6 +29,7 @@ import type {
 	WebhookSecrets,
 } from "./application/ports";
 import { previewCron } from "./application/preview-cron";
+import { readSchedules } from "./application/read-schedules";
 import { receiveWebhook } from "./application/receive-webhook";
 import { resumeScheduleTonight } from "./application/resume-schedule-tonight";
 import { runScheduleNow } from "./application/run-schedule-now";
@@ -55,6 +56,7 @@ export type SchedulesDeps = {
 
 export type Schedules = {
 	list: ReturnType<typeof listSchedules>;
+	read: ReturnType<typeof readSchedules>;
 	save: ReturnType<typeof saveSchedules>;
 	pauseTonight: ReturnType<typeof pauseScheduleTonight>;
 	resumeTonight: ReturnType<typeof resumeScheduleTonight>;
@@ -84,6 +86,7 @@ export function wireSchedules(deps: SchedulesDeps): Schedules {
 	};
 	return {
 		list: listSchedules(ports),
+		read: readSchedules(ports),
 		save: saveSchedules(ports),
 		pauseTonight: pauseScheduleTonight(ports),
 		resumeTonight: resumeScheduleTonight(ports),

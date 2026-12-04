@@ -52,6 +52,7 @@ export type SpacesDeps = {
 	schedules: Pick<
 		Schedules,
 		| "list"
+		| "read"
 		| "save"
 		| "pauseTonight"
 		| "resumeTonight"
@@ -289,6 +290,11 @@ export function createSpaces(deps: SpacesDeps) {
 			async listSchedules(projectId) {
 				await ready;
 				return deps.schedules.list(actor, { spaceId, projectId });
+			},
+
+			async readSchedules(projectId) {
+				await ready;
+				return deps.schedules.read(actor, { spaceId, projectId });
 			},
 
 			async pauseScheduleTonight(projectId, scheduleId) {
