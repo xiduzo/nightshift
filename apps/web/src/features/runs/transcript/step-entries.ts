@@ -12,7 +12,7 @@ import type {
 	TranscriptItem,
 	WebRequestItem,
 } from "./transcript-items";
-import { transcriptRows } from "./transcript-rows";
+import { changedRows } from "./transcript-rows";
 import type { TranscriptState } from "./transcript-state";
 
 function lastGateOpen(items: TranscriptItem[]): GateOpenItem | undefined {
@@ -29,10 +29,17 @@ export function applyStepEntries(
 ): TranscriptState {
 	const items = state.items.slice();
 	const index = new Map(state.index);
+	let from = Number.POSITIVE_INFINITY;
+	let tools = false;
+	const touch = (at: number) => {
+		from = Math.min(from, at);
+		if (items[at]?.kind === "tool") tools = true;
+	};
 
 	const push = (item: TranscriptItem) => {
 		index.set(item.key, items.length);
 		items.push(item);
+		touch(items.length - 1);
 	};
 	const update = <T extends TranscriptItem>(
 		key: string,
@@ -41,6 +48,7 @@ export function applyStepEntries(
 		const position = index.get(key);
 		if (position === undefined) return false;
 		items[position] = change(items[position] as T);
+		touch(position);
 		return true;
 	};
 	const ensureSession = (entry: TranscriptEntry, sessionId: string) => {
@@ -222,6 +230,7 @@ export function applyStepEntries(
 						chunks.push({ stream: event.stream, text: event.text });
 					}
 					items[items.length - 1] = { ...last, chunks };
+					touch(items.length - 1);
 				} else {
 					push({
 						...base,
@@ -499,8 +508,8 @@ export function applyStepEntries(
 	return {
 		items,
 		index,
-		rows: transcriptRows(items, state.rows),
-		calls: stepCalls(items, state.calls),
+		rows: changedRows(items, index, state.rows, from),
+		calls: tools ? stepCalls(items, state.calls) : state.calls,
 		...(lastAt !== undefined ? { lastAt } : {}),
 		...(openThought !== undefined ? { openThought } : {}),
 		...(changes !== undefined ? { changes } : {}),
