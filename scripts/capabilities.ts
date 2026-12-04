@@ -41,7 +41,8 @@ export const CAPABILITIES = {
 	},
 	dashboard: {
 		word: "Dashboard",
-		meaning: "The numbers of a Space or a Project, computed from its Runs.",
+		meaning:
+			"The numbers of a Space or a Project, computed from its Runs: how a Run compares with the usual Runs of its Flow, in time, cost and energy, and the forecast of a running Run.",
 	},
 	devices: {
 		word: "Device",
@@ -51,7 +52,7 @@ export const CAPABILITIES = {
 	energy: {
 		word: "Cleaner hour",
 		meaning:
-			"The energy of runs and the cleaner hours of the grid: the forecast and the country of a computer.",
+			"What a step and a run use, and the cleaner hours of the grid: the meter of this computer, the estimate of a model, the grid forecast and the place of a computer.",
 	},
 	flows: {
 		word: "Flow",
@@ -105,7 +106,8 @@ export const CAPABILITIES = {
 	},
 	spend: {
 		word: "Spend",
-		meaning: "What the flows cost, and where a change saves money.",
+		meaning:
+			"What the flows cost and use, and where a change saves money or energy.",
 	},
 	widgets: {
 		word: "Widget",
