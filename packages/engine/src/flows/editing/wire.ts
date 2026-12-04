@@ -21,6 +21,7 @@ import { removeFlow } from "./application/remove-flow";
 import { resetKeptValue } from "./application/reset-kept-value";
 import { restoreFlowRevision } from "./application/restore-flow-revision";
 import { saveFlow } from "./application/save-flow";
+import { revisionChanges } from "./domain/revisions";
 
 export type FlowEditing = ReturnType<typeof wireEditing>;
 
@@ -43,6 +44,7 @@ export function wireEditing(deps: {
 		persons: deps.names?.persons ?? NO_NAMES,
 		devices: deps.names?.devices ?? NO_NAMES,
 	};
+	const changes = revisionChanges();
 	return {
 		listFlows: listFlows({ access, projects, flows }),
 		readFlow: readFlow({ access, projects, flows }),
@@ -56,8 +58,20 @@ export function wireEditing(deps: {
 		removeFlow: removeFlow({ access, projects, flows }),
 		listFlowNotices: listFlowNotices({ access, projects, flows }),
 		dismissFlowNotice: dismissFlowNotice({ access, projects, flows }),
-		listFlowRevisions: listFlowRevisions({ access, projects, flows, names }),
-		readFlowRevision: readFlowRevision({ access, projects, flows, names }),
+		listFlowRevisions: listFlowRevisions({
+			access,
+			projects,
+			flows,
+			names,
+			changes,
+		}),
+		readFlowRevision: readFlowRevision({
+			access,
+			projects,
+			flows,
+			names,
+			changes,
+		}),
 		restoreFlowRevision: restoreFlowRevision({
 			access,
 			projects,

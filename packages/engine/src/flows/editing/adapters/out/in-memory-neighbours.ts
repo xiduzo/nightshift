@@ -11,6 +11,7 @@ import type {
 	NodeMemory,
 	SpaceProjects,
 } from "../../application/ports";
+import { revisionChanges } from "../../domain/revisions";
 
 export type InMemorySpaceProjects = SpaceProjects & {
 	checked: { projectId: string; spaceId: string }[];
@@ -114,5 +115,6 @@ export function inMemoryEditingPorts() {
 		usage: inMemoryFlowUsage(),
 		kept: inMemoryKeptValues(),
 		memory: inMemoryNodeMemory(),
+		changes: revisionChanges(),
 	};
 }
