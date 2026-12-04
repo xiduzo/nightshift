@@ -2,7 +2,6 @@ export type {
 	SubflowBlocker,
 	SubflowChange,
 	SubflowInputSource,
-	SubflowOptions,
 	SubflowPlan,
 	SubflowReader,
 } from "./plan";

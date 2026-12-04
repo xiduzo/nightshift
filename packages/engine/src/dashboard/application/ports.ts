@@ -1,5 +1,6 @@
 import type { AnswerCost } from "../../assistant";
 import type { Actor } from "../../contract";
+import type { RunEnergy } from "../../energy";
 import type { FlowRevisionItem } from "../../flows";
 import type { RunDetail, RunSummary } from "../../read";
 
@@ -47,5 +48,5 @@ export type AnswerCosts = {
 export type EnergyEstimates = {
 	of(
 		metrics: Pick<RunSummary["metrics"], "models" | "computer">,
-	): { wh: number; measuredWh: number } | null;
+	): RunEnergy | null;
 };

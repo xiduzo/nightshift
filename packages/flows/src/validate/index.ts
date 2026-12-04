@@ -28,6 +28,5 @@ export {
 	type TemplateField,
 	type TemplateNode,
 	type TemplateScope,
-	type TemplateScopeOptions,
 	templateScope,
 } from "./template-scope";

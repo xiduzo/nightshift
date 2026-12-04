@@ -6,9 +6,12 @@ import {
 	DEFAULT_POLICY,
 	type DeciderName,
 	deciderNameSchema,
+	type EnergyFigures,
 	HARNESS_CATALOG,
 	type HarnessName,
 	harnessNameSchema,
+	MODEL_SIZES,
+	type ModelFigure,
 	permissionModeSchema,
 } from "@nightshift/flows";
 import { z } from "zod";
@@ -110,13 +113,7 @@ export const DEFS = {
 			cached: z.number().min(0).max(1),
 		}),
 		default: { large: 1.5, mid: 0.5, small: 0.15, input: 0.05, cached: 0.01 },
-	} satisfies Def<{
-		large: number;
-		mid: number;
-		small: number;
-		input: number;
-		cached: number;
-	}>,
+	} satisfies Def<EnergyFigures>,
 	cleanerWaitNewSchedules: {
 		schema: z.boolean(),
 		default: false,
@@ -129,16 +126,13 @@ export const DEFS = {
 		schema: z
 			.record(
 				z.string().trim().min(1).max(200),
-				z.union([
-					z.enum(["large", "mid", "small"]),
-					z.number().positive().max(100),
-				]),
+				z.union([z.enum(MODEL_SIZES), z.number().positive().max(100)]),
 			)
 			.refine((sizes) => Object.keys(sizes).length <= 200, {
 				message: "Set at most 200 model sizes.",
 			}),
 		default: {},
-	} satisfies Def<Record<string, "large" | "mid" | "small" | number>>,
+	} satisfies Def<Record<string, ModelFigure>>,
 	gridCountry: {
 		schema: z
 			.string()

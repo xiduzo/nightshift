@@ -27,7 +27,6 @@ export {
 	removeNode,
 	removeSection,
 	renameNode,
-	type SectionFields,
 	setInputs,
 	setOutputs,
 	setPolicyValue,
@@ -80,7 +79,6 @@ export {
 	type SubflowBlocker,
 	type SubflowChange,
 	type SubflowInputSource,
-	type SubflowOptions,
 	type SubflowPlan,
 	type SubflowReader,
 } from "./subflow";

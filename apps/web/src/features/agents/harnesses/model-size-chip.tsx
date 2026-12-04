@@ -1,3 +1,9 @@
+import {
+	figureOfModel,
+	MODEL_SIZES,
+	type ModelFigure,
+	type ModelSize,
+} from "@nightshift/flows";
 import { Badge } from "@nightshift/ui/components/badge";
 import { Button } from "@nightshift/ui/components/button";
 import {
@@ -20,12 +26,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import type { SettingsView } from "@/shared/api";
-import {
-	MODEL_SIZE_LABELS,
-	type ModelFigure,
-	type ModelSize,
-	modelSizeOf,
-} from "@/shared/energy";
+import { MODEL_SIZE_LABELS } from "@/shared/energy";
 import { toastFailure } from "@/shared/failure";
 import { settingsMutations, settingsQueries } from "../queries";
 
@@ -55,8 +56,11 @@ export function ModelSizeChip({
 	const id = useId();
 	const queryClient = useQueryClient();
 	const sizes = settings?.values.modelSizes ?? {};
-	const { size, own, yours } = modelSizeOf(model, sizes);
-	const byName = modelSizeOf(model).size;
+	const picked = figureOfModel(model, sizes);
+	const own = typeof picked?.figure === "number" ? picked.figure : null;
+	const size = typeof picked?.figure === "string" ? picked.figure : null;
+	const yours = picked?.yours ?? false;
+	const byName = figureOfModel(model)?.figure;
 	const [choice, setChoice] = useState<string>(
 		own !== null ? OWN : yours && size ? size : BY_NAME,
 	);
@@ -122,12 +126,12 @@ export function ModelSizeChip({
 						<Field orientation="horizontal">
 							<RadioGroupItem value={BY_NAME} id={`${id}-${BY_NAME}`} />
 							<FieldLabel htmlFor={`${id}-${BY_NAME}`} className="font-normal">
-								{byName === null
+								{typeof byName !== "string"
 									? "By its name: no size"
 									: `By its name: ${MODEL_SIZE_LABELS[byName]}`}
 							</FieldLabel>
 						</Field>
-						{(Object.keys(MODEL_SIZE_LABELS) as ModelSize[]).map((value) => (
+						{MODEL_SIZES.map((value) => (
 							<Field key={value} orientation="horizontal">
 								<RadioGroupItem value={value} id={`${id}-${value}`} />
 								<FieldLabel htmlFor={`${id}-${value}`} className="font-normal">

@@ -1,5 +1,6 @@
+import { energyOfModel, figureOfModel } from "@nightshift/flows";
 import { useQuery } from "@tanstack/react-query";
-import { gradeOfModel, MODEL_SIZE_LABELS, modelSizeOf } from "@/shared/energy";
+import { MODEL_SIZE_LABELS } from "@/shared/energy";
 import { settingsQueries } from "../queries";
 
 export function ModelEnergyLine({
@@ -15,10 +16,12 @@ export function ModelEnergyLine({
 		meta: { quietErrors: true },
 	}).data?.values;
 	if (!values || model.trim() === "") return null;
-	const { size, own } = modelSizeOf(model, values.modelSizes);
-	const graded = gradeOfModel(model, values.energyFigures, values.modelSizes);
+	const figure = figureOfModel(model, values.modelSizes)?.figure;
+	const graded = energyOfModel(model, values.energyFigures, values.modelSizes);
 	const kind =
-		own !== null ? "Your own figure" : size && MODEL_SIZE_LABELS[size];
+		typeof figure === "number"
+			? "Your own figure"
+			: figure && MODEL_SIZE_LABELS[figure];
 	return (
 		<span className="block">
 			{!kind || !graded

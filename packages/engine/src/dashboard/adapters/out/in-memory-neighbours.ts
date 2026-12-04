@@ -1,5 +1,6 @@
 import type { AnswerCost } from "../../../assistant";
 import type { Actor } from "../../../contract";
+import { energyOfRun } from "../../../energy";
 import type { FlowRevisionItem } from "../../../flows";
 import type { RunDetail, RunSummary } from "../../../read";
 import type {
@@ -9,6 +10,14 @@ import type {
 	DashboardRuns,
 	EnergyEstimates,
 } from "../../application/ports";
+
+const ONE_WH_PER_THOUSAND_OUTPUT = {
+	large: 1,
+	mid: 1,
+	small: 1,
+	input: 0,
+	cached: 0,
+};
 
 export type Asked = { port: string; actor: Actor; request: unknown };
 
@@ -69,16 +78,7 @@ export function inMemoryDashboardPorts() {
 	};
 
 	const energy: EnergyEstimates = {
-		of: ({ models }) =>
-			models
-				? {
-						wh: Object.values(models).reduce(
-							(sum, tokens) => sum + tokens.output / 1000,
-							0,
-						),
-						measuredWh: 0,
-					}
-				: null,
+		of: (metrics) => energyOfRun(metrics, ONE_WH_PER_THOUSAND_OUTPUT),
 	};
 
 	return {
