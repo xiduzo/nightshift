@@ -80,6 +80,19 @@ export function useChatPanel(
 		enabled: runId !== undefined,
 	});
 
+	const runLink = useMemo(
+		() =>
+			runId
+				? {
+						id: runId,
+						status: run.data?.status,
+						title: run.data?.title,
+						steps: run.data?.steps,
+					}
+				: null,
+		[runId, run.data],
+	);
+
 	const shown = useMemo(() => {
 		if (!open || shownId === null) return null;
 		const message = chat.thread.messages.find(
@@ -114,14 +127,7 @@ export function useChatPanel(
 		activity: chat.activity,
 		draft,
 		blank: isBlankFlow(draft),
-		run: runId
-			? {
-					id: runId,
-					status: run.data?.status,
-					title: run.data?.title,
-					steps: run.data?.steps,
-				}
-			: null,
+		run: runLink,
 		sendBlockedBy: savable ? null : SEND_BLOCKED,
 		shownId: shown ? shownId : null,
 		onSend: send,
