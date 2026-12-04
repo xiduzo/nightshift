@@ -96,12 +96,8 @@ export async function acceptsValue(
 }
 
 export function ruleProblem(expr: string): string | null {
-	try {
-		jsonata(expr);
-		return null;
-	} catch (error) {
-		return ruleMessage(error);
-	}
+	const reads = readRule(expr);
+	return "problem" in reads ? reads.problem : null;
 }
 
 export function ruleMessage(error: unknown): string {
@@ -131,21 +127,67 @@ type FoundRef = {
 
 type NamedStep = { name: string; step: AstNode };
 
-export function ruleRefs(expr: string): RuleRef[] {
-	return findRefs(expr)
-		.filter((ref) => ref.top)
-		.map(({ name, step, rest }) => ({ name, path: keysAfter(step, rest) }));
-}
-
 type RuleItemRef = { name: string; read: string };
 
+type RuleReads =
+	| { problem: string }
+	| { refs: RuleRef[]; items: RuleItemRef[]; variables: string[] };
+
+const RULES_KEPT = 1000;
+
+const keptRules = new Map<string, RuleReads>();
+
+function readRule(expr: string): RuleReads {
+	const known = keptRules.get(expr);
+	if (known !== undefined) {
+		keptRules.delete(expr);
+		keptRules.set(expr, known);
+		return known;
+	}
+	const reads = parsedReads(expr);
+	if (keptRules.size >= RULES_KEPT) {
+		const oldest = keptRules.keys().next();
+		if (!oldest.done) keptRules.delete(oldest.value);
+	}
+	keptRules.set(expr, reads);
+	return reads;
+}
+
+function parsedReads(expr: string): RuleReads {
+	let ast: unknown;
+	try {
+		ast = jsonata(expr).ast();
+	} catch (error) {
+		return { problem: ruleMessage(error) };
+	}
+	const found = refsIn(ast);
+	return {
+		refs: found
+			.filter((ref) => ref.top)
+			.map(({ name, step, rest }) => ({ name, path: keysAfter(step, rest) })),
+		items: found
+			.filter((ref) => !ref.top)
+			.map(({ name, step, rest }) => ({
+				name,
+				read: [name, ...keysAfter(step, rest)].map(nameInRule).join("."),
+			})),
+		variables: [...new Set(variableSteps(found).map((ref) => ref.name))],
+	};
+}
+
+export function ruleRefs(expr: string): RuleRef[] {
+	const reads = readRule(expr);
+	return "problem" in reads ? [] : [...reads.refs];
+}
+
 export function ruleItemRefs(expr: string): RuleItemRef[] {
-	return findRefs(expr)
-		.filter((ref) => !ref.top)
-		.map(({ name, step, rest }) => ({
-			name,
-			read: [name, ...keysAfter(step, rest)].map(nameInRule).join("."),
-		}));
+	const reads = readRule(expr);
+	return "problem" in reads ? [] : [...reads.items];
+}
+
+export function ruleVariableNames(expr: string): string[] {
+	const reads = readRule(expr);
+	return "problem" in reads ? [] : [...reads.variables];
 }
 
 function findRefs(expr: string): FoundRef[] {
@@ -155,13 +197,17 @@ function findRefs(expr: string): FoundRef[] {
 	} catch {
 		return [];
 	}
+	return refsIn(ast);
+}
+
+function refsIn(ast: unknown): FoundRef[] {
 	const refs: FoundRef[] = [];
 	walk(ast, refs, true);
 	return refs;
 }
 
-function findVariableRefs(expr: string): NamedStep[] {
-	return findRefs(expr).flatMap(({ name, rest }) => {
+function variableSteps(found: readonly FoundRef[]): NamedStep[] {
+	return found.flatMap(({ name, rest }) => {
 		const [next] = rest;
 		return name === "vars" &&
 			next?.type === "name" &&
@@ -199,7 +245,7 @@ export function rewriteRuleVariables(
 	expr: string,
 	rename: (name: string) => string | undefined,
 ): string {
-	return rewriteSteps(expr, findVariableRefs(expr), rename);
+	return rewriteSteps(expr, variableSteps(findRefs(expr)), rename);
 }
 
 function rewriteSteps(
@@ -239,10 +285,6 @@ function nameSpan(
 	if (expr.slice(end - name.length, end) === name)
 		return { start: end - name.length, end, quoted: false };
 	return null;
-}
-
-export function ruleVariableNames(expr: string): string[] {
-	return [...new Set(findVariableRefs(expr).map((ref) => ref.name))];
 }
 
 type AstNode = {
