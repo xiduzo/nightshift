@@ -289,7 +289,9 @@ export function spaceWatch(
 	for (const run of runs) {
 		if (run.flowName === null || isTestRun(run)) continue;
 		const key = `${run.projectId}/${run.flowName}`;
-		byFlow.set(key, [...(byFlow.get(key) ?? []), run]);
+		const ofFlow = byFlow.get(key);
+		if (ofFlow) ofFlow.push(run);
+		else byFlow.set(key, [run]);
 	}
 	const levels: Record<FlowLevel, number> = { decide: 0, check: 0, own: 0 };
 	const flows: WatchedFlow[] = [];
