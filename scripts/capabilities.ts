@@ -51,7 +51,7 @@ export const CAPABILITIES = {
 	energy: {
 		word: "Cleaner hour",
 		meaning:
-			"The energy of runs and the cleaner hours of the grid: the forecast, the country of a computer, a start that waits.",
+			"The energy of runs and the cleaner hours of the grid: the forecast and the country of a computer.",
 	},
 	flows: {
 		word: "Flow",
@@ -79,7 +79,7 @@ export const CAPABILITIES = {
 	runs: {
 		word: "Run",
 		meaning:
-			"A Run from start to end: start it, place it, read it, act on it, and clean up what it left.",
+			"A Run from start to end: start it or let it wait for a cleaner hour, place it, read it, act on it, and clean up what it left.",
 	},
 	schedules: {
 		word: "Schedule",

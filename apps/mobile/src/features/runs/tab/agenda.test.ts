@@ -223,10 +223,10 @@ describe("tonightHint", () => {
 });
 
 describe("starts that wait for a cleaner hour", () => {
-	test("soonest first, with the latest time in the caption", () => {
+	test("in the order of the list, with the latest time in the caption", () => {
 		const lines = waitingLines([
-			{ holdId: "b", flowName: null, startAt: 3 * HOUR, latest: 5 * HOUR },
 			{ holdId: "a", flowName: "nightly", startAt: HOUR, latest: 2 * HOUR },
+			{ holdId: "b", flowName: null, startAt: 3 * HOUR, latest: 5 * HOUR },
 		]);
 		expect(lines.map((line) => [line.key, line.title, line.at])).toEqual([
 			["a", "nightly", HOUR],

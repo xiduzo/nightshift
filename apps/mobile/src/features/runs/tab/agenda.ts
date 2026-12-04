@@ -175,16 +175,14 @@ export type WaitingLine = {
 };
 
 export function waitingLines(starts: readonly WaitingStart[]): WaitingLine[] {
-	return [...starts]
-		.sort((a, b) => a.startAt - b.startAt)
-		.map((start) => ({
-			kind: "waiting",
-			key: start.holdId,
-			holdId: start.holdId,
-			at: start.startAt,
-			title: start.flowName ?? "Quick run",
-			caption: `Waits for a cleaner hour · at the latest ${formatTime(start.latest)}`,
-		}));
+	return starts.map((start) => ({
+		kind: "waiting",
+		key: start.holdId,
+		holdId: start.holdId,
+		at: start.startAt,
+		title: start.flowName ?? "Quick run",
+		caption: `Waits for a cleaner hour · at the latest ${formatTime(start.latest)}`,
+	}));
 }
 
 export function waitingHint(gesture: Gesture): string {
