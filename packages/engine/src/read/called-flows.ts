@@ -6,7 +6,7 @@ type ScopedStep = {
 	scope: { parentStepId: string } | null;
 };
 
-type FlowCopies = { flow: Flow; calledFlows: Record<string, Flow> };
+export type FlowCopies = { flow: Flow; calledFlows: Record<string, Flow> };
 
 type CalledFlows<S> = {
 	ranIn(step: S): string | null;

@@ -44,5 +44,3 @@ export function inMemoryFolderChanges(folders: MemoryFolders) {
 	};
 	return twin satisfies FolderChanges;
 }
-
-export type InMemoryFolderChanges = ReturnType<typeof inMemoryFolderChanges>;

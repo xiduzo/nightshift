@@ -8,7 +8,7 @@ export type SectionToEmbed = {
 	section_id: string;
 };
 
-export type EmbeddedFile = { path: string; sha256: string };
+type EmbeddedFile = { path: string; sha256: string };
 
 export type SectionsToEmbed = {
 	whole: boolean;

@@ -1,4 +1,4 @@
-export type MatrixRow = { id: string; text: string; metadata: string };
+type MatrixRow = { id: string; text: string; metadata: string };
 
 export type Scored = { row: number; score: number };
 

@@ -1,6 +1,6 @@
 import { foldRun, type ListFacts, type RunFlows } from "../../log";
+import type { FlowCopies } from "../called-flows";
 import {
-	type FlowCopies,
 	flowCopiesOf,
 	type ListedFacts,
 	listedFacts,
@@ -9,7 +9,7 @@ import {
 	runFacts,
 } from "./run-summary";
 
-export const LIST_FACTS_VERSION = 1;
+const LIST_FACTS_VERSION = 1;
 
 export function listFactsOfRuns(): ListFacts {
 	const parsed = new WeakMap<RunFlows, FlowCopies>();
