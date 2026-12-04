@@ -340,6 +340,7 @@ export {
 	tokensSplit,
 	toolCallsSummary,
 	toolKind,
+	touchesFiles,
 	USEFUL_ERROR,
 	USEFUL_HINT,
 	USEFUL_QUESTION,

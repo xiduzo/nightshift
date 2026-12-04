@@ -13,9 +13,51 @@ export type TranscriptRow =
 	| { kind: "tool-calls"; items: (ToolItem | ThinkingItem)[] }
 	| { kind: "command"; command: CommandItem; log?: LogItem; exit?: ExitItem };
 
+export function rowKey(row: TranscriptRow): string {
+	return row.kind === "item"
+		? row.item.key
+		: row.kind === "command"
+			? row.command.key
+			: (row.items[0]?.key ?? "tool-calls");
+}
+
+function sameRow(kept: TranscriptRow, row: TranscriptRow): boolean {
+	if (kept.kind === "item" && row.kind === "item")
+		return kept.item === row.item;
+	if (kept.kind === "command" && row.kind === "command") {
+		return (
+			kept.command === row.command &&
+			kept.log === row.log &&
+			kept.exit === row.exit
+		);
+	}
+	if (kept.kind === "tool-calls" && row.kind === "tool-calls") {
+		return (
+			kept.items.length === row.items.length &&
+			kept.items.every((item, at) => item === row.items[at])
+		);
+	}
+	return false;
+}
+
 export function transcriptRows(
 	items: readonly TranscriptItem[],
-): TranscriptRow[] {
+	kept: readonly TranscriptRow[] = [],
+): readonly TranscriptRow[] {
+	const fresh = freshRows(items);
+	if (kept.length === 0) return fresh;
+	const byKey = new Map(kept.map((row) => [rowKey(row), row]));
+	let same = fresh.length === kept.length;
+	const rows = fresh.map((row, at) => {
+		const old = byKey.get(rowKey(row));
+		const next = old && sameRow(old, row) ? old : row;
+		if (next !== kept[at]) same = false;
+		return next;
+	});
+	return same ? kept : rows;
+}
+
+function freshRows(items: readonly TranscriptItem[]): TranscriptRow[] {
 	const rows: TranscriptRow[] = [];
 	for (let at = 0; at < items.length; at++) {
 		const item = items[at];

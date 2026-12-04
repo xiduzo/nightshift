@@ -107,6 +107,7 @@ export {
 	type ToolKind,
 	toolCallsSummary,
 	toolKind,
+	touchesFiles,
 } from "./transcript";
 export type {
 	AgentErrorKind,

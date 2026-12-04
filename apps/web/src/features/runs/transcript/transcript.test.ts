@@ -193,3 +193,54 @@ describe("what a step changed in the run's copy of the project", () => {
 		expect(step?.changes).toMatchObject({ to: "t2" });
 	});
 });
+
+describe("a live batch", () => {
+	const start: StepEvent[] = [
+		{ type: "text", messageId: "m1", delta: "Looking." },
+		{ type: "tool-start", toolCallId: "c1", name: "Bash" },
+		{ type: "tool-start", toolCallId: "c2", name: "Read" },
+		{ type: "tool-start", toolCallId: "c3", name: "Edit" },
+		{
+			type: "tool-end",
+			toolCallId: "c3",
+			name: "Edit",
+			input: { file_path: "a.ts", old_string: "a", new_string: "b" },
+		},
+		{ type: "thinking", messageId: "t1", delta: "Next" },
+	];
+
+	function stepOf(batches: StepEvent[][]) {
+		let from = 0;
+		let state = emptyRunTranscript;
+		const kept = [];
+		for (const events of batches) {
+			state = applyEntries(state, entriesOf(events, from));
+			from += events.length;
+			const step = state.steps.get("step");
+			if (step) kept.push(step);
+		}
+		return kept;
+	}
+
+	test("keeps the rows and calls it did not change", () => {
+		const [before, after] = stepOf([
+			start,
+			[{ type: "thinking", messageId: "t1", delta: " step" }],
+		]);
+		expect(after?.rows[0]).toBe(before?.rows[0] as never);
+		expect(after?.calls).toBe(before?.calls as never);
+		expect(after?.rows.at(-1)).not.toBe(before?.rows.at(-1) as never);
+	});
+
+	test("changes only the row of the call that got its result", () => {
+		const [before, after] = stepOf([
+			start,
+			[{ type: "tool-result", toolCallId: "c2", content: "text" }],
+		]);
+		expect(after?.rows[1]).toBe(before?.rows[1] as never);
+		expect(after?.rows[2]).not.toBe(before?.rows[2] as never);
+		expect(after?.calls.calls).not.toBe(before?.calls.calls as never);
+		expect(after?.calls.edits).toBe(before?.calls.edits as never);
+		expect(after?.calls.edits.map((call) => call.toolCallId)).toEqual(["c3"]);
+	});
+});

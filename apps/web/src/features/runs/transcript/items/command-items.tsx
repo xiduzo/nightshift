@@ -4,6 +4,7 @@ import {
 	MarkerIcon,
 } from "@nightshift/ui/components/marker";
 import { CircleCheckIcon, CircleXIcon } from "lucide-react";
+import { memo } from "react";
 import { formatTime } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
 import { Terminal, TerminalOutput, type TerminalState } from "../terminal";
@@ -13,7 +14,7 @@ function logText(log: LogItem): string {
 	return log.chunks.map((chunk) => chunk.text).join("");
 }
 
-export function CommandRun({
+export const CommandRun = memo(function CommandRun({
 	command,
 	log,
 	exit,
@@ -42,7 +43,7 @@ export function CommandRun({
 			outputClassName="max-h-[36rem]"
 		/>
 	);
-}
+});
 
 export function CommandLog({ item }: { item: LogItem }) {
 	return <TerminalOutput output={logText(item)} command="Output" />;
