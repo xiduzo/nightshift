@@ -15,6 +15,7 @@ import {
 	selectedSectionIds,
 } from "../session";
 import { issuesByPlace } from "./issues-by-place";
+import { useKeptElements } from "./kept-elements";
 import { viewerOf } from "./node-viewer";
 
 export type CanvasPreview = {
@@ -63,7 +64,7 @@ export function useCanvasNodes({
 
 	const marks = preview ? undefined : test?.marks;
 	const pinned = preview ? undefined : test?.pinned;
-	const nodes = useMemo<CanvasNode[]>(() => {
+	const derived = useMemo<CanvasNode[]>(() => {
 		const selected = new Set(selectedNodeIds(selection));
 		const flowNodes = view.nodes.flatMap((node): FlowCanvasNode[] =>
 			hidden.has(node.id)
@@ -99,5 +100,6 @@ export function useCanvasNodes({
 		marks,
 		pinned,
 	]);
+	const nodes = useKeptElements(derived);
 	return { counts, open, view, sections, nodes };
 }

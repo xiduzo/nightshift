@@ -1,6 +1,6 @@
 import type { Flow } from "@nightshift/flows";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-
+import { useFlowShape } from "../shape";
 import {
 	enterSubflow,
 	leaveSubflowTo,
@@ -33,6 +33,7 @@ export function useSubflowStack({
 	selectedNodeId: string | null;
 	beforeEnter: () => void;
 }) {
+	const { nodes } = useFlowShape(flow);
 	const [stack, setStack] = useState<SubflowStack>([]);
 	const beforeEnterRef = useRef(beforeEnter);
 	beforeEnterRef.current = beforeEnter;
@@ -54,10 +55,10 @@ export function useSubflowStack({
 
 	const callOf = useCallback(
 		(nodeId: string | null) => {
-			const node = flow.nodes.find((candidate) => candidate.id === nodeId);
+			const node = nodes.find((candidate) => candidate.id === nodeId);
 			return node?.type === "call" && node.flow !== "" ? node : null;
 		},
-		[flow.nodes],
+		[nodes],
 	);
 	const enterNode = useCallback(
 		(nodeId: string) => {

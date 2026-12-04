@@ -13,6 +13,7 @@ import {
 } from "../../canvas";
 import type { Selection } from "../session";
 import type { CanvasPreview, useCanvasNodes } from "./canvas-nodes";
+import { useKeptElements } from "./kept-elements";
 
 export type CanvasEdge = FlowCanvasEdge | DataCanvasEdge;
 
@@ -66,9 +67,11 @@ export function useCanvasEdges({
 		!preview && selection?.kind === "node" ? selection.id : null,
 		sections.endOf,
 	);
-	const allEdges = useMemo<CanvasEdge[]>(
-		() => (dataEdges.length > 0 ? [...dataEdges, ...edges] : edges),
-		[dataEdges, edges],
+	const allEdges = useKeptElements(
+		useMemo<CanvasEdge[]>(
+			() => (dataEdges.length > 0 ? [...dataEdges, ...edges] : edges),
+			[dataEdges, edges],
+		),
 	);
 	const groupOf = useMemo(
 		() => new Map(groups.map((group) => [group.id, group])),
