@@ -9,7 +9,7 @@ import { now } from "@nightshift/time";
 import { eq } from "drizzle-orm";
 import * as Y from "yjs";
 import { NIGHT_SHIFT } from "../../src/contract";
-import { deviceDocumentName } from "../../src/documents";
+import { deviceDocumentName, documentRows } from "../../src/documents";
 import type { EngineInternals } from "../../src/engine";
 import { defaultRunSettings } from "../../src/settings/settings";
 import type { SpaceEngine } from "../../src/space-engine";
@@ -275,9 +275,10 @@ test("a start and every sweep leave each stored entry of another format", async 
 	};
 	const contents = async () => {
 		const found: Record<string, unknown> = {};
-		for (const row of await sandbox.db.select().from(ydoc)) {
+		for (const row of await sandbox.db.select({ name: ydoc.name }).from(ydoc)) {
 			const doc = new Y.Doc();
-			Y.applyUpdate(doc, new Uint8Array(row.state));
+			const state = await documentRows(sandbox.db).fetch(row.name);
+			if (state) Y.applyUpdate(doc, state);
 			found[row.name] = Object.fromEntries(
 				(maps[row.name] ?? []).map((key) => [key, doc.getMap(key).toJSON()]),
 			);
@@ -285,19 +286,12 @@ test("a start and every sweep leave each stored entry of another format", async 
 		return found;
 	};
 	for (const [name, keys] of Object.entries(maps)) {
-		const [row] = await sandbox.db
-			.select()
-			.from(ydoc)
-			.where(eq(ydoc.name, name));
 		const doc = new Y.Doc();
-		if (row) Y.applyUpdate(doc, new Uint8Array(row.state));
+		const stored = await documentRows(sandbox.db).fetch(name);
+		if (stored) Y.applyUpdate(doc, stored);
 		for (const key of keys) doc.getMap(key).set("unread", other);
 		if (name.startsWith("device:")) doc.getMap("facts").set("secrets", ["OLD"]);
-		const state = Buffer.from(Y.encodeStateAsUpdate(doc));
-		await sandbox.db
-			.insert(ydoc)
-			.values({ name, state })
-			.onConflictDoUpdate({ target: ydoc.name, set: { state } });
+		await documentRows(sandbox.db).store(name, Y.encodeStateAsUpdate(doc));
 	}
 	const recent = join(sandbox.dataDir, "run-folders", "stranger");
 	await mkdir(recent, { recursive: true });
