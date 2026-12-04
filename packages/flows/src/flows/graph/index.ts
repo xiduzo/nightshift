@@ -21,7 +21,6 @@ export {
 	addSection,
 	removeSection,
 	removeSectionAndInside,
-	type SectionFields,
 	uniqueSectionId,
 	updateSection,
 } from "./sections";

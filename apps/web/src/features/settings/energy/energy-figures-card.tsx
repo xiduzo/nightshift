@@ -1,3 +1,4 @@
+import { figureOfModel } from "@nightshift/flows";
 import { Badge } from "@nightshift/ui/components/badge";
 import { Button } from "@nightshift/ui/components/button";
 import { Input } from "@nightshift/ui/components/input";
@@ -14,7 +15,6 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { profileQueries } from "@/features/agents";
 import type { SettingsView } from "@/shared/api";
-import { modelSizeOf } from "@/shared/energy";
 import { toastFailure } from "@/shared/failure";
 import { PageSection } from "@/shared/page";
 import { useSaveSettings } from "../form";
@@ -92,13 +92,13 @@ export function EnergyFiguresCard({ data }: { data: SettingsView }) {
 		...profileQueries.agents(),
 		meta: { quietErrors: true },
 	}).data;
+	const figureOf = (model: string) =>
+		figureOfModel(model, data.values.modelSizes)?.figure;
 	const agentsOf = (key: FigureKey) =>
-		(agents ?? []).filter(
-			(agent) => modelSizeOf(agent.model, data.values.modelSizes).size === key,
-		);
+		(agents ?? []).filter((agent) => figureOf(agent.model) === key);
 	const ownFigures = (agents ?? []).flatMap((agent) => {
-		const { own } = modelSizeOf(agent.model, data.values.modelSizes);
-		return own === null ? [] : [{ name: agent.name, own }];
+		const own = figureOf(agent.model);
+		return typeof own === "number" ? [{ name: agent.name, own }] : [];
 	});
 	const parsed = Object.fromEntries(
 		ROWS.map(({ key }) => [key, Number(texts[key])]),

@@ -63,6 +63,5 @@ export {
 	type FanOut,
 	fanOutsOf,
 	type NextEdge,
-	type NextEdgeInput,
 	nextEdge,
 } from "./walk";

@@ -1,5 +1,5 @@
 import { wireDashboard } from "./dashboard";
-import { runEnergy } from "./energy";
+import { energyOfRun } from "./energy";
 import type { Engine } from "./engine";
 import type { RunSettings } from "./settings";
 
@@ -30,15 +30,9 @@ export function wireEngineDashboard(deps: {
 				view(spaceId, actor).listAnswerCosts(since),
 		},
 		energy: {
-			of: ({ models, computer }) => {
+			of: (metrics) => {
 				const { energyFigures, modelSizes } = deps.settings();
-				const estimate = runEnergy(models, energyFigures, modelSizes);
-				if (!computer) return estimate && { ...estimate, measuredWh: 0 };
-				if (models && !estimate) return null;
-				return {
-					wh: (estimate?.wh ?? 0) + computer.wh,
-					measuredWh: computer.kind === "measured" ? computer.wh : 0,
-				};
+				return energyOfRun(metrics, energyFigures, modelSizes);
 			},
 		},
 	});

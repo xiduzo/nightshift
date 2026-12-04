@@ -4,4 +4,4 @@ export {
 	type FanOut,
 	fanOutsOf,
 } from "./branches";
-export { type NextEdge, type NextEdgeInput, nextEdge } from "./walk";
+export { type NextEdge, nextEdge } from "./walk";

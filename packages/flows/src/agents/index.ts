@@ -1,9 +1,13 @@
 export {
-	energyGradeOf,
+	type EnergyFigures,
+	energyOfModel,
+	figureOfModel,
 	HARNESS_CATALOG,
 	type HarnessCatalogEntry,
 	harnessTakesTools,
-	sizeOfModel,
+	MODEL_SIZES,
+	type ModelFigure,
+	type ModelSize,
 } from "./harnesses";
 export {
 	type AgentChoice,

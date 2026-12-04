@@ -1,8 +1,9 @@
-import type {
-	AgentNode,
-	AgentProfile,
-	Flow,
-	NodeOption,
+import {
+	type AgentNode,
+	type AgentProfile,
+	energyOfModel,
+	type Flow,
+	type NodeOption,
 } from "@nightshift/flows";
 import { Badge } from "@nightshift/ui/components/badge";
 import { Button } from "@nightshift/ui/components/button";
@@ -36,7 +37,6 @@ import {
 } from "@/features/agents";
 import { settingsQueries } from "@/features/settings";
 import type { Effort, PermissionMode } from "@/shared/api";
-import { gradeOfModel } from "@/shared/energy";
 import { SkillCombobox } from "../access";
 import {
 	ChoiceField,
@@ -112,11 +112,11 @@ const TASK_KINDS = [
 
 function gradeWords(
 	model: string | undefined,
-	figures: Parameters<typeof gradeOfModel>[1] | undefined,
-	sizes: Parameters<typeof gradeOfModel>[2],
+	figures: Parameters<typeof energyOfModel>[1] | undefined,
+	sizes: Parameters<typeof energyOfModel>[2],
 ): string | null {
 	if (!model || !figures) return null;
-	const graded = gradeOfModel(model, figures, sizes);
+	const graded = energyOfModel(model, figures, sizes);
 	return graded
 		? `Energy grade ${graded.grade}: ≈ ${graded.wh} Wh per 1,000 output tokens.`
 		: null;
@@ -383,7 +383,7 @@ export function AgentFields({
 								info(p.harness).label,
 								p.model,
 								figures
-									? gradeOfModel(p.model, figures, sizes)?.grade
+									? energyOfModel(p.model, figures, sizes)?.grade
 									: undefined,
 								leaves.of(p.id)?.short,
 							]
