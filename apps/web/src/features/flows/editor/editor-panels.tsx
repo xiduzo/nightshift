@@ -8,7 +8,12 @@ import { hoverTime } from "@/shared/format";
 import type { FlowAssistant } from "../assistant";
 import { FlowAssistantContext } from "../assistant";
 import { NodeSamplesContext, type useSubflowStack } from "../canvas";
-import { FlowChatPanel, ProposalBar, type useChatPanel } from "../chat";
+import {
+	type ChatLink,
+	FlowChat,
+	ProposalBar,
+	type useChatPanel,
+} from "../chat";
 import type { TestMarksApi } from "../test-run";
 import { FollowingBar, TestMarksContext } from "../test-run";
 import type { CatalogEntry } from "./add-node";
@@ -48,6 +53,9 @@ export function EditorPanels({
 	inspector,
 	closeInspector,
 	assistant,
+	savable,
+	chatLink,
+	onChatLinkUsed,
 	revision,
 	samples,
 	testMarks,
@@ -77,6 +85,9 @@ export function EditorPanels({
 	inspector: ReturnType<typeof selectedInspector>;
 	closeInspector: () => void;
 	assistant: FlowAssistant;
+	savable: boolean;
+	chatLink: ChatLink | undefined;
+	onChatLinkUsed: (() => void) | undefined;
 	revision: number;
 	samples: ReturnType<typeof useNodeSamples>;
 	testMarks: TestMarksApi;
@@ -151,17 +162,19 @@ export function EditorPanels({
 					</span>
 				</div>
 			) : null}
-			{chat.open ? (
-				<FlowChatPanel
-					{...chat.panel}
-					notice={
-						project && notHere(project) ? (
-							<CopyProjectHere project={project} />
-						) : null
-					}
-					className="pointer-events-auto absolute top-3 right-3 bottom-3 w-[min(380px,calc(100%-1.5rem))]"
-				/>
-			) : null}
+			<FlowChat
+				assistant={assistant}
+				savable={savable}
+				link={chatLink}
+				onLinkUsed={onChatLinkUsed}
+				control={chat.control}
+				notice={
+					project && notHere(project) ? (
+						<CopyProjectHere project={project} />
+					) : null
+				}
+				className="pointer-events-auto absolute top-3 right-3 bottom-3 w-[min(380px,calc(100%-1.5rem))]"
+			/>
 			{inspector && !preview ? (
 				<FloatingInspector
 					label={selection ? "Selected" : "Flow settings"}

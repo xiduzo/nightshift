@@ -244,11 +244,9 @@ function Editor({
 	const project = useQuery(projectQueries.list()).data?.find(
 		(p) => p.id === projectId,
 	);
-	const chat = useChatPanel(assistant, {
-		savable,
+	const chat = useChatPanel(draft, {
 		openAtStart: !initiallySaved,
 		link: chatLink,
-		onLinkUsed: onChatLinkUsed,
 	});
 	const revisionPreview = useMemo(
 		() =>
@@ -402,6 +400,9 @@ function Editor({
 								inspector={inspector}
 								closeInspector={closeInspector}
 								assistant={assistant}
+								savable={savable}
+								chatLink={chatLink}
+								onChatLinkUsed={onChatLinkUsed}
 								revision={revision}
 								samples={samples}
 								testMarks={testMarks}
