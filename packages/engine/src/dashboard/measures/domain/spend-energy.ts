@@ -1,12 +1,15 @@
 import { isTestRun } from "../../../run-status";
+import {
+	type CleanerCount,
+	cleanerCount,
+	costlyLimit,
+	shareOf,
+	usualEnergy,
+	usualPlace,
+} from "./energy-compare";
 import type { RunIn } from "./runs";
-import type { CleanerCount, SpendEnergy, UsualPlace } from "./spend-types";
-import { hasEnded, spreadOf } from "./stats";
-
-export const USUAL_PERIODS = 3;
-const USUAL_MIN_PERIODS = 2;
-const COSTLY_FACTOR = 2;
-const COSTLY_MIN_RUNS = 5;
+import type { SpendEnergy } from "./spend-types";
+import { hasEnded } from "./stats";
 
 type Placed = { run: RunIn; day: number };
 
@@ -22,28 +25,7 @@ export function energyOf(runs: readonly RunIn[]): number | null {
 }
 
 export function cleanerOf(runs: readonly RunIn[]): CleanerCount | null {
-	const placed = runs.filter((run) => run.hour !== undefined);
-	if (placed.length === 0) return null;
-	return {
-		in: placed.filter((run) => run.hour?.cleaner).length,
-		of: placed.length,
-	};
-}
-
-export function usualPlace(
-	total: number,
-	earlier: readonly (number | null)[],
-): UsualPlace | null {
-	const known = earlier.filter((wh): wh is number => wh !== null);
-	if (known.length < USUAL_MIN_PERIODS) return null;
-	const low = Math.min(...known);
-	const high = Math.max(...known);
-	return {
-		low,
-		high,
-		periods: known.length,
-		place: total > high ? "above" : total < low ? "below" : "within",
-	};
+	return cleanerCount(runs.map((run) => run.hour?.cleaner));
 }
 
 export function energySaved(
@@ -52,19 +34,21 @@ export function energySaved(
 	finished: readonly RunIn[],
 ): number | null {
 	if (kind !== "costly") return energyOf(runs);
-	const usual = spreadOf(
-		finished.flatMap((run) => (run.energy == null ? [] : [run.energy.wh])),
-	);
-	if (!usual || usual.count < COSTLY_MIN_RUNS) return null;
+	const usual = usualEnergy(finished.map((run) => run.energy?.wh));
+	const limit = costlyLimit(usual);
+	if (usual === null || limit === null) return null;
 	const extra = runs.flatMap((run) =>
-		run.energy == null || run.energy.wh <= usual.median * COSTLY_FACTOR
+		run.energy == null || run.energy.wh <= limit
 			? []
 			: [run.energy.wh - usual.median],
 	);
 	return extra.length === 0 ? null : extra.reduce((sum, wh) => sum + wh, 0);
 }
 
-export function waitsToTry(inRange: readonly Placed[]): SpendEnergy["waits"] {
+function waitsToTry(
+	inRange: readonly Placed[],
+	total: number | null,
+): SpendEnergy["waits"] {
 	const byFlow = new Map<string, RunIn[]>();
 	for (const { run } of inRange) {
 		if (
@@ -84,6 +68,7 @@ export function waitsToTry(inRange: readonly Placed[]): SpendEnergy["waits"] {
 			const first = runs[0];
 			const outside = runs.filter((run) => run.hour?.cleaner === false);
 			if (!first?.flowName || outside.length === 0) return [];
+			const energyWh = energyOf(outside);
 			return [
 				{
 					key: `${first.projectId}/${first.flowName}`,
@@ -91,7 +76,8 @@ export function waitsToTry(inRange: readonly Placed[]): SpendEnergy["waits"] {
 					flow: first.flowName,
 					outside: outside.length,
 					of: runs.length,
-					energyWh: energyOf(outside),
+					energyWh,
+					energyShare: shareOf(energyWh, total),
 				},
 			];
 		})
@@ -119,6 +105,6 @@ export function spendEnergy(
 		known: runs.filter((run) => run.energy != null).length,
 		cleaner: cleanerOf(runs),
 		usual: wh === null ? null : usualPlace(wh, earlier),
-		waits: waitsToTry(inRange),
+		waits: waitsToTry(inRange, wh),
 	};
 }

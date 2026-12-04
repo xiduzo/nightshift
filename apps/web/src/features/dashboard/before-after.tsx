@@ -1,6 +1,7 @@
 import {
 	type ChangeMeasure,
 	type ChangeTrend,
+	energyChange,
 	type FlowChanges,
 	verdictLabel,
 } from "@nightshift/client";
@@ -32,15 +33,8 @@ type Row = {
 	value: (measure: ChangeMeasure) => number | null;
 	show: (value: number) => string;
 	trend?: keyof Trends;
-	against?: (after: number, before: number) => string;
+	against?: (comparison: Comparison) => string | null;
 };
-
-function energyAgainst(after: number, before: number): string {
-	if (before <= 0) return `≈ ${formatWh(after)}`;
-	const change = Math.round((after / before - 1) * 100);
-	if (Math.abs(change) < 10) return "About the same";
-	return `${Math.abs(change)}% ${change > 0 ? "more" : "less"}`;
-}
 
 const ROWS: Row[] = [
 	{ label: "Runs", value: (m) => m.runs, show: String },
@@ -85,7 +79,8 @@ const ROWS: Row[] = [
 		value: (m) => m.energyWh,
 		show: (v) => `≈ ${formatWh(v)}`,
 		trend: "energyWh",
-		against: energyAgainst,
+		against: (comparison) =>
+			comparison.energy ? energyChange(comparison.energy) : null,
 	},
 ];
 
@@ -180,6 +175,8 @@ function ComparisonTable({ pairs }: { pairs: Pair[] }) {
 						{pairs.map(({ key, comparison }) => {
 							const before = comparison ? row.value(comparison.before) : null;
 							const after = comparison ? row.value(comparison.after) : null;
+							const against =
+								comparison && row.against ? row.against(comparison) : null;
 							return [
 								<TableCell
 									key={`${key}-before`}
@@ -189,11 +186,7 @@ function ComparisonTable({ pairs }: { pairs: Pair[] }) {
 								</TableCell>,
 								<TableCell key={`${key}-after`} className="text-right">
 									<span className="inline-flex items-center justify-end gap-1 font-medium">
-										{after === null
-											? "—"
-											: row.against && before !== null
-												? row.against(after, before)
-												: row.show(after)}
+										{after === null ? "—" : (against ?? row.show(after))}
 										{comparison && row.trend ? (
 											<TrendArrow
 												trend={comparison.trends[row.trend]}
@@ -202,7 +195,7 @@ function ComparisonTable({ pairs }: { pairs: Pair[] }) {
 											/>
 										) : null}
 									</span>
-									{row.against && after !== null && before !== null ? (
+									{against !== null && after !== null ? (
 										<span className="block text-xs text-muted-foreground">
 											{row.show(after)}
 										</span>

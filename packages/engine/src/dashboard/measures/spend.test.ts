@@ -190,6 +190,7 @@ describe("the ways to save", () => {
 				of: 3,
 				runId: failed.id,
 				energyWh: null,
+				energyShare: null,
 			},
 		]);
 		expect(range.saves).toBe(6);
@@ -223,6 +224,7 @@ describe("the ways to save", () => {
 				of: 6,
 				runId: dear.id,
 				energyWh: null,
+				energyShare: null,
 				step: { nodeId: "check" },
 			},
 		]);
@@ -370,6 +372,7 @@ describe("the energy of the spend", () => {
 		});
 		expect(range.flows[0]).toMatchObject({
 			energyWh: 5,
+			energyShare: 100,
 			cleaner: { in: 1, of: 2 },
 		});
 	});
@@ -400,7 +403,11 @@ describe("the energy of the spend", () => {
 
 	test("a way to save names the energy of its runs", () => {
 		const range = spend([wh(1), wh(4, 1, { status: "failed" })]);
-		expect(range.savings[0]).toMatchObject({ kind: "unfinished", energyWh: 4 });
+		expect(range.savings[0]).toMatchObject({
+			kind: "unfinished",
+			energyWh: 4,
+			energyShare: 80,
+		});
 	});
 
 	test("scheduled runs outside a cleaner hour are a wait to try", () => {
@@ -423,6 +430,7 @@ describe("the energy of the spend", () => {
 				outside: 2,
 				of: 3,
 				energyWh: 5,
+				energyShare: 33,
 			},
 		]);
 	});

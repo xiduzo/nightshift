@@ -45,6 +45,7 @@ export const spaceSpendSchema = exact<SpaceSpend>()(
 						steadiness: z.enum(COST_STEADINESS).nullable(),
 						saves: z.number(),
 						energyWh: z.number().nullable(),
+						energyShare: z.number().nullable(),
 						cleaner: cleanerSchema,
 						steps: z.array(
 							spendStepRefSchema.extend({
@@ -68,6 +69,7 @@ export const spaceSpendSchema = exact<SpaceSpend>()(
 						of: z.number(),
 						runId: z.string(),
 						energyWh: z.number().nullable(),
+						energyShare: z.number().nullable(),
 						step: spendStepRefSchema.optional(),
 					}),
 				),
@@ -93,6 +95,7 @@ export const spaceSpendSchema = exact<SpaceSpend>()(
 							outside: z.number(),
 							of: z.number(),
 							energyWh: z.number().nullable(),
+							energyShare: z.number().nullable(),
 						}),
 					),
 				}),

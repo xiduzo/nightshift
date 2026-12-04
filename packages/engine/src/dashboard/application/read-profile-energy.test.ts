@@ -54,13 +54,24 @@ function runOn(
 	return { ...summary, flow: flowWith(profile), steps: [step] } as RunDetail;
 }
 
-test("groups the steps of a node by profile, with the usual energy and the good outcomes", async () => {
+const runsOn = (
+	profile: string,
+	tokens: number,
+	outcomes: readonly string[],
+): RunDetail[] =>
+	outcomes.map((outcome, index) =>
+		runOn(`${profile}${index}`, profile, tokens, outcome),
+	);
+
+const FIVE_DONE = ["done", "done", "done", "done", "done"];
+
+test("a profile that used less energy on this step and did as well gets a leaf", async () => {
 	const ports = inMemoryDashboardPorts();
 	ports.setRuns("s1", [
-		runOn("a1", "opus", 3000, "done"),
-		runOn("a2", "opus", 3000, "done"),
-		runOn("b1", "sonnet", 1000, "done"),
-		runOn("b2", "sonnet", 1000, "error"),
+		...runsOn("opus", 3000, ["done", "done", "done", "done", "error"]),
+		...runsOn("sonnet", 1000, FIVE_DONE),
+		...runsOn("haiku", 500, ["done", "error", "error", "done", "done"]),
+		...runsOn("mini", 200, ["done", "done"]),
 	]);
 	expect(
 		await readProfileEnergy(ports)(NIGHT_SHIFT, {
@@ -68,9 +79,28 @@ test("groups the steps of a node by profile, with the usual energy and the good 
 			projectId: "p1",
 			flowName: "night",
 			nodeId: "write",
+			profile: "opus",
 		}),
 	).toEqual([
-		{ profile: "opus", runs: 2, good: 2, usualWh: 3 },
-		{ profile: "sonnet", runs: 2, good: 1, usualWh: 1 },
+		{ profile: "sonnet", leaf: { saves: 67, good: 5, runs: 5 } },
+		{ profile: "haiku", leaf: null },
+		{ profile: "mini", leaf: null },
+		{ profile: "opus", leaf: null },
 	]);
+});
+
+test("without 5 runs on the current profile, no profile gets a leaf", async () => {
+	const ports = inMemoryDashboardPorts();
+	ports.setRuns("s1", [
+		...runsOn("opus", 3000, ["done", "done"]),
+		...runsOn("sonnet", 1000, FIVE_DONE),
+	]);
+	const read = await readProfileEnergy(ports)(NIGHT_SHIFT, {
+		spaceId: "s1",
+		projectId: "p1",
+		flowName: "night",
+		nodeId: "write",
+		profile: "opus",
+	});
+	expect(read.every((one) => one.leaf === null)).toBe(true);
 });

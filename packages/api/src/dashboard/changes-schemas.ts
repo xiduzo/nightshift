@@ -9,6 +9,7 @@ import {
 import { z } from "zod";
 
 import { exact } from "../output";
+import { energyPositionSchema } from "./flow-health-schemas";
 import { dayRangeSchema } from "./measure-schemas";
 
 const flowChangeSchema = z.object({
@@ -52,6 +53,7 @@ const changeComparisonSchema = z.object({
 		cleaner: changeTrendSchema,
 		energyWh: changeTrendSchema,
 	}),
+	energy: energyPositionSchema.nullable(),
 });
 
 const noteEffectShape = {

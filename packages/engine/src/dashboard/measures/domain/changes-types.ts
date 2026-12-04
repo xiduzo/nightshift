@@ -1,3 +1,4 @@
+import type { EnergyPosition } from "./energy-compare";
 import type { DayRange } from "./measure-types";
 
 export type FlowChange = {
@@ -46,6 +47,7 @@ export type ChangeComparison = {
 		| "energyWh",
 		ChangeTrend
 	>;
+	energy: EnergyPosition | null;
 };
 
 export type NoteMoment = { id: string; text: string; flow: string; at: number };

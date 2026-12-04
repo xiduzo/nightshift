@@ -1,3 +1,4 @@
+import type { CleanerCount, UsualPlace } from "./energy-compare";
 import type { DayRange, Spread } from "./measure-types";
 
 export const HELP_AGENTS = [
@@ -40,17 +41,8 @@ export type SpendSaving = {
 	of: number;
 	runId: string;
 	energyWh: number | null;
+	energyShare: number | null;
 	step?: { nodeId: string; via?: string };
-};
-
-export type CleanerCount = { in: number; of: number };
-
-export const USUAL_PLACES = ["below", "within", "above"] as const;
-export type UsualPlace = {
-	low: number;
-	high: number;
-	periods: number;
-	place: (typeof USUAL_PLACES)[number];
 };
 
 export type SpendWait = {
@@ -60,6 +52,7 @@ export type SpendWait = {
 	outside: number;
 	of: number;
 	energyWh: number | null;
+	energyShare: number | null;
 };
 
 export type SpendEnergy = {
@@ -81,6 +74,7 @@ export type SpendFlow = {
 	steadiness: CostSteadiness | null;
 	saves: number;
 	energyWh: number | null;
+	energyShare: number | null;
 	cleaner: CleanerCount | null;
 	steps: SpendStep[];
 };

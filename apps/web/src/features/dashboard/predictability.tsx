@@ -1,3 +1,4 @@
+import { lastRunEnergy } from "@nightshift/client";
 import {
 	Table,
 	TableBody,
@@ -14,7 +15,7 @@ import {
 import type { FlowHealthRow, Spread } from "@/shared/api";
 import { EstimateNote, formatWh, measuredWords } from "@/shared/energy";
 import { formatCost, formatDuration, formatTokens } from "@/shared/format";
-import { EnergyLine, energySentence } from "./energy-cells";
+import { EnergyLine } from "./energy-cells";
 import { CostLine, costNotes, TimeLine } from "./flow-cells";
 
 type Measure = {
@@ -44,7 +45,7 @@ export function Predictability({ row }: { row: FlowHealthRow }) {
 	const measures = measuresOf(row);
 	const known = measures.filter((measure) => measure.spread !== null);
 	const notes = costNotes(row);
-	const energy = energySentence(row);
+	const energy = row.energyLast ? lastRunEnergy(row.energyLast) : null;
 	const counts = Math.max(
 		...known.map((measure) => measure.spread?.count ?? 0),
 	);

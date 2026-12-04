@@ -11,8 +11,14 @@ import type {
 	FlowNote,
 } from "./changes-types";
 import { lastDays } from "./clock";
+import {
+	type EnergyPosition,
+	energyAgainst,
+	usualEnergy,
+} from "./energy-compare";
 import type { DayRange } from "./measure-types";
 import type { RevisionIn, RunIn } from "./runs";
+import { cleanerOf } from "./spend-energy";
 import { hasEnded } from "./stats";
 
 const CHANGE_GAP_MS = 30 * 60_000;
@@ -95,9 +101,8 @@ export function measureRuns(runs: readonly RunIn[]): ChangeMeasure {
 				.map((run) => run.costUsd),
 		),
 		cleaner: cleanerShare(runs),
-		energyWh: median(
-			finished.flatMap((run) => (run.energy == null ? [] : [run.energy.wh])),
-		),
+		energyWh:
+			usualEnergy(finished.map((run) => run.energy?.wh))?.median ?? null,
 		merged,
 		closed,
 		useful,
@@ -106,9 +111,22 @@ export function measureRuns(runs: readonly RunIn[]): ChangeMeasure {
 }
 
 function cleanerShare(runs: readonly RunIn[]): number | null {
-	const placed = runs.filter((run) => run.hour !== undefined);
-	if (placed.length === 0) return null;
-	return placed.filter((run) => run.hour?.cleaner).length / placed.length;
+	const count = cleanerOf(runs);
+	return count === null ? null : count.in / count.of;
+}
+
+function energyChange(
+	after: number | null,
+	before: number | null,
+): EnergyPosition | null {
+	return after === null || before === null
+		? null
+		: energyAgainst(after, before);
+}
+
+function energyTrend(position: EnergyPosition | null): ChangeTrend {
+	if (position === null || position.kind === "typical") return "same";
+	return position.kind === "below" ? "better" : "worse";
 }
 
 export function trendOf(
@@ -134,6 +152,7 @@ export function compareRuns(
 ): ChangeComparison {
 	const b = measureRuns(before);
 	const a = measureRuns(after);
+	const energy = energyChange(a.energyWh, b.energyWh);
 	const trends = {
 		finished: trendOf(share(a), share(b), false),
 		unplanned: trendOf(a.unplanned, b.unplanned, true),
@@ -141,9 +160,15 @@ export function compareRuns(
 		workMs: trendOf(a.workMs, b.workMs, true),
 		costUsd: trendOf(a.costUsd, b.costUsd, true),
 		cleaner: trendOf(a.cleaner, b.cleaner, false),
-		energyWh: trendOf(a.energyWh, b.energyWh, true),
+		energyWh: energyTrend(energy),
 	};
-	return { before: b, after: a, verdict: verdictOf(a, b, trends), trends };
+	return {
+		before: b,
+		after: a,
+		verdict: verdictOf(a, b, trends),
+		trends,
+		energy,
+	};
 }
 
 export function runsAround(

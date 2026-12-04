@@ -1,5 +1,5 @@
 import type { RunResult, RunStatus } from "../../../run-status";
-import type { EnergyPosition } from "./energy-position";
+import type { CleanerCount, EnergyPosition } from "./energy-compare";
 import type { Spread } from "./measure-types";
 import type { NeededYouReason } from "./runs";
 import type { CostSteadiness } from "./spend-types";
@@ -36,7 +36,7 @@ export type FlowHealthRow = {
 		measuredWh: number;
 		position: EnergyPosition | null;
 	} | null;
-	cleaner: { in: number; of: number } | null;
+	cleaner: CleanerCount | null;
 	unfinished: { count: number; costUsd: number; tokens: number };
 	unknownCost: number;
 	freeRuns: number;

@@ -76,7 +76,6 @@ export function WaysToSave({
 								saving={saving}
 								rank={index + 1}
 								range={days.range}
-								energyWh={days.energy.wh}
 								project={projectName(saving.projectId)}
 							/>
 						))}
@@ -99,13 +98,11 @@ function SavingItem({
 	saving,
 	rank,
 	range,
-	energyWh,
 	project,
 }: {
 	saving: SpendSaving;
 	rank: number;
 	range: number;
-	energyWh: number | null;
 	project: string | undefined;
 }) {
 	return (
@@ -133,7 +130,7 @@ function SavingItem({
 					{formatCost(saving.saves)}
 				</span>
 				<span className="text-xs text-muted-foreground">in {range} days</span>
-				<SavingEnergy saving={saving} total={energyWh} />
+				<SavingEnergy saving={saving} />
 			</ItemContent>
 			<ItemFooter className="flex-wrap pl-9">
 				<span className="flex items-center gap-1.5 text-xs text-muted-foreground">

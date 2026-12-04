@@ -824,7 +824,7 @@ describe("energy and cleaner hours of a flow", () => {
 		]);
 	});
 
-	test("one finished run without a known energy leaves the spread out", () => {
+	test("a finished run without a known energy is left out of the spread", () => {
 		const row = summarizeDashboard(
 			[
 				{ ...aRun(), energy: { wh: 2 } },
@@ -832,7 +832,7 @@ describe("energy and cleaner hours of a flow", () => {
 			],
 			{ now: NOW, timeZone: "UTC", scope: project(["night"]) },
 		).flowHealth?.rows[0];
-		expect(row?.energy).toBeNull();
+		expect(row?.energy).toMatchObject({ median: 2, count: 1 });
 		expect(row?.cleaner).toBeNull();
 	});
 

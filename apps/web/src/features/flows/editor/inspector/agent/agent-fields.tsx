@@ -367,7 +367,7 @@ export function AgentFields({
 								: `This node runs on ${chosen.deviceName} with ${profileOnDevice(chosen)}. To change the profile, open Night Shift on ${chosen.deviceName}.`
 							: "The node runs on the computer of the profile. Without a profile, set the harness, model and permission mode below.",
 						gradeWords(chosen?.profile?.model, figures, sizes),
-						leaves.best?.sentence,
+						leaves.best,
 					]
 						.filter(Boolean)
 						.join(" ")}
@@ -385,7 +385,7 @@ export function AgentFields({
 								figures
 									? energyOfModel(p.model, figures, sizes)?.grade
 									: undefined,
-								leaves.of(p.id)?.short,
+								leaves.of(p.id),
 							]
 								.filter(Boolean)
 								.join(" · ")

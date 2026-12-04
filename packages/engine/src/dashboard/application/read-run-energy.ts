@@ -18,7 +18,7 @@ export const readRunEnergy =
 		const { spaceId, runId } = request;
 		const run = await ports.runs.get(actor, { spaceId, runId });
 		const energy = ports.energy.of(run.metrics);
-		if (!run.flowName) return runEnergyPlace({ ...run, energy }, []);
+		if (!run.flowName) return runEnergyPlace(energy, []);
 		const all = await ports.runs.list(actor, {
 			spaceId,
 			projectId: run.projectId,
@@ -30,5 +30,8 @@ export const readRunEnergy =
 				energy: ports.energy.of(other.metrics),
 			})),
 		).filter((other) => other.status === "finished");
-		return runEnergyPlace({ ...run, energy }, finished);
+		return runEnergyPlace(
+			energy,
+			finished.map((other) => other.energy?.wh),
+		);
 	};

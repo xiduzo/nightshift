@@ -1,4 +1,18 @@
 export {
+	cleanerPercent,
+	cleanerShareWords,
+	comparisonNeeds,
+	energyChange,
+	energyCompared,
+	energyLead,
+	lastRunEnergy,
+	leafSentence,
+	leafShort,
+	usualRangeHint,
+	usualRangeWords,
+	usualRunEnergy,
+} from "./energy";
+export {
 	agoLabel,
 	compactCount,
 	costLabel,
