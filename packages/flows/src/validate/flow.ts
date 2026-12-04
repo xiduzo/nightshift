@@ -39,22 +39,31 @@ import {
 
 type Checked = { issues: FlowIssue[]; errors: number };
 
-type Pass = {
-	flows: ProjectFlowMap | undefined;
+type Results = {
 	checked: Map<string, Checked>;
 	reach: Map<string, ReadonlySet<string>>;
 };
+
+type Pass = Results & {
+	flows: ProjectFlowMap | undefined;
+	edited: string | undefined;
+	kept: Results | undefined;
+};
+
+const keptByProject = new WeakMap<ProjectFlowMap, Results>();
 
 export function validateFlow(
 	flow: Flow,
 	options: ValidateOptions = {},
 ): FlowIssue[] {
 	const { flows, name } = options;
-	const project =
-		flows === undefined || name === undefined
-			? flows
-			: { ...flows, [name]: flow };
-	return validateIn(flow, name, [], newPass(project));
+	if (flows === undefined || name === undefined)
+		return validateIn(flow, name, [], newPass(flows));
+	return validateIn(flow, name, [], {
+		...newPass({ ...flows, [name]: flow }),
+		edited: name,
+		kept: keptOf(flows),
+	});
 }
 
 export function projectValidation(
@@ -65,7 +74,32 @@ export function projectValidation(
 }
 
 function newPass(flows: ProjectFlowMap | undefined): Pass {
-	return { flows, checked: new Map(), reach: new Map() };
+	return {
+		flows,
+		checked: new Map(),
+		reach: new Map(),
+		edited: undefined,
+		kept: undefined,
+	};
+}
+
+function keptOf(flows: ProjectFlowMap): Results {
+	const known = keptByProject.get(flows);
+	if (known !== undefined) return known;
+	const kept: Results = { checked: new Map(), reach: new Map() };
+	keptByProject.set(flows, kept);
+	return kept;
+}
+
+function keepsWithout(
+	name: string,
+	reach: ReadonlySet<string>,
+	pass: Pass,
+): boolean {
+	return (
+		pass.edited === undefined ||
+		(name !== pass.edited && !reach.has(pass.edited))
+	);
 }
 
 function checkedIn(
@@ -77,12 +111,22 @@ function checkedIn(
 	const key = passKey(name, ancestors, pass);
 	const known = pass.checked.get(key);
 	if (known !== undefined) return known;
+	const kept =
+		pass.kept !== undefined && keepsWithout(name, reachOf(name, pass), pass)
+			? pass.kept
+			: undefined;
+	const keptChecked = kept?.checked.get(key);
+	if (keptChecked !== undefined) {
+		pass.checked.set(key, keptChecked);
+		return keptChecked;
+	}
 	const issues = validateIn(flow, name, ancestors, pass);
 	const checked = {
 		issues,
 		errors: issues.filter((issue) => issue.severity === "error").length,
 	};
 	pass.checked.set(key, checked);
+	kept?.checked.set(key, checked);
 	return checked;
 }
 
@@ -101,6 +145,11 @@ function passKey(
 function reachOf(name: string, pass: Pass): ReadonlySet<string> {
 	const known = pass.reach.get(name);
 	if (known !== undefined) return known;
+	const kept = pass.kept?.reach.get(name);
+	if (kept !== undefined && keepsWithout(name, kept, pass)) {
+		pass.reach.set(name, kept);
+		return kept;
+	}
 	const reach = new Set<string>();
 	const queue = [name];
 	for (let head = 0; head < queue.length; head++) {
@@ -119,6 +168,7 @@ function reachOf(name: string, pass: Pass): ReadonlySet<string> {
 		}
 	}
 	pass.reach.set(name, reach);
+	if (keepsWithout(name, reach, pass)) pass.kept?.reach.set(name, reach);
 	return reach;
 }
 
