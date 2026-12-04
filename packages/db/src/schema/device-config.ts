@@ -22,6 +22,7 @@ export const ydocUpdate = sqliteTable(
 			.notNull()
 			.references(() => ydoc.name, { onDelete: "cascade" }),
 		update: blob("update", { mode: "buffer" }).notNull(),
+		folded: integer("folded", { mode: "boolean" }).notNull().default(false),
 	},
 	(table) => [index("ydoc_update_name_idx").on(table.name)],
 );

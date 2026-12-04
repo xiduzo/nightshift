@@ -1,6 +1,7 @@
 # 81. A Yjs document is stored as a whole state and the updates after it
 
-Status: accepted. Decided 2026-12-04 in the performance series (lane P12).
+Status: accepted. Decided 2026-12-04 in the performance series (lane P12). Decision 9
+(a part fold) added on 2026-12-04 in round 2 of the series (lane Q3).
 
 ## Context
 
@@ -45,14 +46,31 @@ save wrote about 11 MB to the write-ahead log.
    cannot exist without its whole state.
 8. **`documentRows().store` replaces the whole state and deletes the updates.** The Host
    uses it for the Device documents it keeps for other Devices.
+9. **A fold writes a part when the rows are smaller than the whole state.** The fold of
+   decision 5 then keeps the whole state. It appends one row with `folded` set: the Yjs
+   update of the open document since the last fold (`Y.encodeStateAsUpdate` with the state
+   vector of the whole state and the folded rows). It deletes the other rows up to the last
+   row it read, in the same transaction, with the same guard. A part fold needs the same
+   condition as decision 6, so a document that does not hold every stored row folds the
+   whole state from the stored rows. When the rows, folded rows included, reach the size of
+   the whole state, the fold writes the whole state again and deletes every row it read.
+   An open applies the whole state and the folded rows first, then the other rows. The
+   bounds of decision 5 count only the rows that are not folded. Migration
+   `20261204220213_ydoc_update_folded` adds the column. The rows of before are not folded.
 
 ## Consequences
 
 - A save writes only its change: about 33 KB for a revision of a flow of 150 nodes,
   instead of the whole history. After 300 saves, a save takes about 13 ms instead of about
   140 ms.
-- About once in 120 saves of such a flow, a save also folds the history (about 80 to
-  150 ms).
+- About once in 120 saves of such a flow, a save also folds the history. A part fold
+  encodes and writes only the last 4 MiB: such a save takes about 70 ms at any size of the
+  history. A whole fold encodes the whole history: about 190 ms at 12 MB, 340 ms at 30 MB.
+  It comes once each time the history doubles, because the part folds before it add up to
+  the size of the whole state.
+- The content of an entry that is deleted after a part fold stays in that folded row until
+  the next whole fold. The stored rows of a document are at most about twice its whole
+  state.
 - Two openers of one document in one process, or two processes, lose no update. Each
   appends its own rows, and a fold takes only the rows it read. When another opener wrote
   rows, the fold works from the stored rows, and that takes about 350 ms for a history of
@@ -75,6 +93,8 @@ save wrote about 11 MB to the write-ahead log.
 - The fold from the stored rows is too slow for a document that more than one opener
   writes often.
 - A document gets updates that are larger than the bound.
+- A document deletes much of its content, so that its folded rows keep a lot of deleted
+  content between two whole folds.
 
 ## Where
 

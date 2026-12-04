@@ -53,7 +53,11 @@ async function edit(document: PersistedDocument, round: number) {
 
 async function updateRows(name = "flows-history:shop") {
 	return sandbox.db
-		.select({ id: ydocUpdate.id, update: ydocUpdate.update })
+		.select({
+			id: ydocUpdate.id,
+			update: ydocUpdate.update,
+			folded: ydocUpdate.folded,
+		})
 		.from(ydocUpdate)
 		.where(eq(ydocUpdate.name, name));
 }
@@ -178,6 +182,143 @@ describe("a persisted document", () => {
 		expect(shared(document.doc)).toEqual(shared(source));
 		await edit(document, 2);
 		expect(await updateRows()).toHaveLength(1);
+	});
+});
+
+describe("a part fold", () => {
+	const large = "x".repeat(200_000);
+
+	async function withLargeState(document: PersistedDocument) {
+		await document.change(() => {
+			document.doc.getArray("revisions").push([{ round: 0, large }]);
+		});
+	}
+
+	const rounds = (doc: Y.Doc) =>
+		(doc.getArray("revisions").toJSON() as { round: number }[]).map(
+			(revision) => revision.round,
+		);
+
+	test("keeps the whole document and writes one folded row when the rows are smaller than it", async () => {
+		const document = await open();
+		await withLargeState(document);
+		const whole = await snapshot();
+		for (let round = 1; round <= COMPACT_AFTER.updates + 3; round++) {
+			await edit(document, round);
+		}
+		expect(await snapshot()).toEqual(whole);
+		const rows = await updateRows();
+		expect(rows.filter((row) => row.folded)).toHaveLength(1);
+		expect(rows.filter((row) => !row.folded)).toHaveLength(3);
+		const reopened = await open();
+		expect(shared(reopened.doc)).toEqual(shared(document.doc));
+		expect(rounds(reopened.doc)).toHaveLength(COMPACT_AFTER.updates + 4);
+	});
+
+	test("keeps the rows that the document opened with", async () => {
+		const first = await open();
+		await withLargeState(first);
+		for (let round = 1; round <= 20; round++) await edit(first, round);
+		await first.close();
+		const document = await open();
+		for (let round = 21; round <= COMPACT_AFTER.updates + 20; round++) {
+			await edit(document, round);
+		}
+		expect((await updateRows()).filter((row) => row.folded)).toHaveLength(1);
+		const reopened = await open();
+		expect(shared(reopened.doc)).toEqual(shared(document.doc));
+		expect(rounds(reopened.doc)).toEqual(
+			Array.from({ length: COMPACT_AFTER.updates + 21 }, (_, round) => round),
+		);
+	});
+
+	test("keeps the deletes of its rows", async () => {
+		const document = await open();
+		await withLargeState(document);
+		await document.change(() => {
+			document.doc.getMap("meta").set("gone", true);
+			document.doc.getText("text").insert(0, "abcdef");
+		});
+		for (let round = 1; round <= COMPACT_AFTER.updates; round++) {
+			await document.change(() => {
+				document.doc.getArray("revisions").push([{ round }]);
+				if (round === 7) {
+					document.doc.getArray("revisions").delete(0, 1);
+					document.doc.getMap("meta").delete("gone");
+					document.doc.getText("text").delete(1, 3);
+				}
+			});
+		}
+		expect((await updateRows()).filter((row) => row.folded)).toHaveLength(1);
+		const reopened = await open();
+		expect(shared(reopened.doc)).toEqual(shared(document.doc));
+		expect(shared(reopened.doc).meta).toEqual({});
+		expect(shared(reopened.doc).text).toBe("aef");
+		expect(rounds(reopened.doc)[0]).toBe(1);
+	});
+
+	test("folds the whole document when its folded rows reach the size of the whole document", async () => {
+		const document = await open();
+		await document.change(() => {
+			document.doc
+				.getArray("revisions")
+				.push([{ round: 0, large: "x".repeat(100_000) }]);
+		});
+		const whole = await snapshot();
+		let round = 0;
+		let parts = 0;
+		while ((await snapshot())?.length === whole?.length && round < 5000) {
+			round++;
+			await edit(document, round);
+			parts = Math.max(
+				parts,
+				(await updateRows()).filter((row) => row.folded).length,
+			);
+		}
+		expect(parts).toBeGreaterThan(0);
+		expect((await updateRows()).filter((row) => row.folded)).toHaveLength(0);
+		const reopened = await open();
+		expect(shared(reopened.doc)).toEqual(shared(document.doc));
+		expect(rounds(reopened.doc)).toHaveLength(round + 1);
+	});
+
+	test("loses nothing when another opener appends between the read and the write of the fold", async () => {
+		let between: (() => Promise<void>) | null = null;
+		const db = new Proxy(sandbox.db, {
+			get(target, key, receiver) {
+				if (key !== "batch") return Reflect.get(target, key, receiver);
+				return async (...args: Parameters<typeof target.batch>) => {
+					const result = await target.batch(...args);
+					const run = between;
+					between = null;
+					await run?.();
+					return result;
+				};
+			},
+		});
+		const a = await openPersistedDocument({
+			db,
+			name: "flows-history:shop",
+			origin: Symbol("a"),
+			label: "The test document",
+		});
+		opened.push(a);
+		await withLargeState(a);
+		const b = await open();
+		for (let round = 1; round < COMPACT_AFTER.updates; round++) {
+			await edit(a, round);
+		}
+		between = () => edit(b, 10_000);
+		await edit(a, COMPACT_AFTER.updates);
+		expect(between).toBeNull();
+		expect((await updateRows()).filter((row) => row.folded)).toHaveLength(1);
+		await edit(b, 10_001);
+		const reopened = await open();
+		expect([...rounds(reopened.doc)].sort((x, y) => x - y)).toEqual([
+			...Array.from({ length: COMPACT_AFTER.updates + 1 }, (_, round) => round),
+			10_000,
+			10_001,
+		]);
 	});
 });
 

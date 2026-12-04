@@ -1,0 +1,1 @@
+ALTER TABLE `ydoc_update` ADD `folded` integer DEFAULT false NOT NULL;
