@@ -1,6 +1,7 @@
 import type { Access } from "../../../access";
-import type { Actor } from "../../../contract";
+import type { Actor, ForecastHour } from "../../../contract";
 import { waitUntil } from "../domain/held-start";
+import type { HourPick } from "../domain/start-steps";
 import type { StartHours } from "./ports";
 
 export type PreviewHeldStartPorts = {
@@ -10,8 +11,8 @@ export type PreviewHeldStartPorts = {
 };
 
 export type HeldStartPreview = {
-	pick: { at: number; share: number; now: boolean } | null;
-	hours: { at: number; share: number; cleaner: boolean }[];
+	pick: HourPick;
+	hours: ForecastHour[];
 };
 
 export const previewHeldStart =

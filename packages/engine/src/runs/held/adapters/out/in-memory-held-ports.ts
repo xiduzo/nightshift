@@ -1,4 +1,9 @@
-import type { Actor, HeldStartView, StartRunInput } from "../../../../contract";
+import type {
+	Actor,
+	ForecastHour,
+	HeldStartView,
+	StartRunInput,
+} from "../../../../contract";
 import type { RunSummary } from "../../../../read";
 import type {
 	HoldPlace,
@@ -9,8 +14,6 @@ import type {
 } from "../../application/ports";
 import type { HeldTrigger } from "../../domain/held-start";
 import type { HourPick } from "../../domain/start-steps";
-
-type ForecastHour = { at: number; share: number; cleaner: boolean };
 
 export function inMemoryStartHours(): StartHours & {
 	picks(next: HourPick): void;

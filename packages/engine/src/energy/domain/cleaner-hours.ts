@@ -1,9 +1,11 @@
 import { dayKey, HOUR_MS } from "@nightshift/time";
-import { gridCountrySchema, type HourFact } from "../../contract";
+import {
+	type ForecastHour,
+	gridCountrySchema,
+	type HourFact,
+} from "../../contract";
 
 export type GridPoint = { at: number; share: number };
-
-export type GridHour = { at: number; share: number; cleaner: boolean };
 
 export type Place = { country: string | null; timeZone: string };
 
@@ -32,13 +34,13 @@ function hoursOf(points: readonly GridPoint[]): GridPoint[] {
 export function cleanerHours(
 	points: readonly GridPoint[],
 	timeZone: string,
-): GridHour[] {
+): ForecastHour[] {
 	const days = new Map<string, GridPoint[]>();
 	for (const hour of hoursOf(points)) {
 		const key = dayKey(hour.at, timeZone);
 		days.set(key, [...(days.get(key) ?? []), hour]);
 	}
-	const known: GridHour[] = [];
+	const known: ForecastHour[] = [];
 	for (const hours of days.values()) {
 		if (hours.length < KNOWN_HOURS_A_DAY) continue;
 		const shares = hours.map((hour) => hour.share).sort((a, b) => b - a);
@@ -51,7 +53,7 @@ export function cleanerHours(
 }
 
 export function factAt(
-	hours: readonly GridHour[],
+	hours: readonly ForecastHour[],
 	at: number,
 ): Omit<HourFact, "country"> | null {
 	const hour = hours.find((each) => each.at <= at && at < each.at + HOUR_MS);
@@ -59,11 +61,11 @@ export function factAt(
 }
 
 export function pickStart(
-	hours: readonly GridHour[],
+	hours: readonly ForecastHour[],
 	from: number,
 	until: number,
 ): StartPick | null {
-	let best: GridHour | null = null;
+	let best: ForecastHour | null = null;
 	for (const hour of hours) {
 		if (hour.at + HOUR_MS <= from || hour.at > until) continue;
 		if (!best || hour.share > best.share) best = hour;
@@ -76,7 +78,7 @@ export function pickStart(
 export async function forecastHours(
 	place: Place,
 	points: (country: string) => Promise<GridPoint[] | null>,
-): Promise<{ country: string; hours: GridHour[] } | null> {
+): Promise<{ country: string; hours: ForecastHour[] } | null> {
 	const { country, timeZone } = place;
 	if (!country || !gridCountrySchema.safeParse(country).success) return null;
 	const found = await points(country);

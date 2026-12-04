@@ -1,3 +1,4 @@
+import type { HoldPreview } from "@nightshift/client";
 import {
 	Tooltip,
 	TooltipContent,
@@ -6,7 +7,7 @@ import {
 import { cn } from "@nightshift/ui/lib/utils";
 import { formatTime } from "@/shared/format";
 
-type Hour = { at: number; share: number; cleaner: boolean };
+type Hour = HoldPreview["hours"][number];
 
 export function ForecastBars({
 	hours,
