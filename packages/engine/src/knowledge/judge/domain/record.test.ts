@@ -2,10 +2,10 @@ import { describe, expect, test } from "bun:test";
 import {
 	lastChanges,
 	type NoteFact,
+	noteFacts,
 	noteRecords,
 	recordOf,
 	restoredByPerson,
-	wrongRuns,
 } from "./record";
 
 const FLOW = { kind: "flow", flow: "nightly" } as const;
@@ -72,17 +72,34 @@ describe("noteRecords", () => {
 	});
 });
 
-describe("wrongRuns", () => {
-	test("counts runs, not reports, from a moment on", () => {
+describe("noteFacts", () => {
+	test("counts wrong runs, not reports, from a moment on, by the last report of a session", () => {
 		const facts: NoteFact[] = [
 			judged(1, "r1", "x", [], ["a"]),
 			judged(2, "r1", "y", [], ["a"]),
 			judged(3, "r2", "z", [], ["a"]),
 			judged(4, "r3", "w", ["a"], []),
+			judged(5, "r4", "v", [], ["a"]),
+			judged(6, "r4", "v", [], []),
 		];
-		expect(wrongRuns(facts, "a", 0)).toBe(2);
-		expect(wrongRuns(facts, "a", 3)).toBe(1);
-		expect(wrongRuns(facts, "b", 0)).toBe(0);
+		const byNote = noteFacts(facts);
+		expect(byNote.wrongRuns("a", 0)).toBe(2);
+		expect(byNote.wrongRuns("a", 3)).toBe(1);
+		expect(byNote.wrongRuns("b", 0)).toBe(0);
+	});
+
+	test("gives the runs that got a note, from a moment on, without a fact of no run", () => {
+		const facts: NoteFact[] = [
+			given(1, "r1", "s1", ["a", "b"]),
+			given(2, "r1", "s2", ["a"]),
+			given(3, "r2", "s1", ["a"]),
+			{ kind: "given", at: 4, runId: null, stepId: null, notes: ["a"] },
+		];
+		const byNote = noteFacts(facts);
+		expect([...byNote.runsGiven("a")].sort()).toEqual(["r1", "r2"]);
+		expect([...byNote.runsGiven("a", 3)]).toEqual(["r2"]);
+		expect([...byNote.runsGiven("b")]).toEqual(["r1"]);
+		expect(byNote.runsGiven("c").size).toBe(0);
 	});
 });
 

@@ -11,6 +11,7 @@ import {
 	lastChanges,
 	type NoteLastChange,
 	type NoteRecord,
+	noteFacts,
 	noteRecords,
 	RECORD_DAYS,
 	recordOf,
@@ -54,6 +55,7 @@ export const listTrialNotes =
 		]);
 		const records = noteRecords(facts, now - RECORD_DAYS * DAY_MS);
 		const changes = lastChanges(facts);
+		const byNote = noteFacts(facts);
 		const keptText = new Map(
 			kept.map(({ note }) => [noteId(note.text), note.text]),
 		);
@@ -61,16 +63,7 @@ export const listTrialNotes =
 			.map(({ file, changedAt, scope, note }: FiledNote) => {
 				const id = noteId(note.text);
 				const since = note.trialSince ?? changedAt;
-				const runs = new Set(
-					facts.flatMap((fact) =>
-						fact.kind === "given" &&
-						fact.at >= since &&
-						fact.runId !== null &&
-						fact.notes.includes(id)
-							? [fact.runId]
-							: [],
-					),
-				).size;
+				const runs = byNote.runsGiven(id, since).size;
 				const learning: TrialLearning = {
 					id,
 					text: note.text,

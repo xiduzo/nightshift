@@ -110,17 +110,38 @@ export function recordOf(
 	return records.get(id) ?? NO_RECORD;
 }
 
-export function wrongRuns(
-	facts: readonly NoteFact[],
-	id: string,
-	since: number,
-): number {
-	const runs = new Set<string>();
-	for (const report of lastReports(facts)) {
-		if (report.at < since || report.runId === null) continue;
-		if (report.wrong.includes(id)) runs.add(report.runId);
+export type NoteFacts = {
+	runsGiven(id: string, since?: number): Set<string>;
+	wrongRuns(id: string, since: number): number;
+};
+
+type RunMoment = { at: number; runId: string };
+
+export function noteFacts(facts: readonly NoteFact[]): NoteFacts {
+	const given = new Map<string, RunMoment[]>();
+	const wrong = new Map<string, RunMoment[]>();
+	const add = (into: Map<string, RunMoment[]>, id: string, at: RunMoment) => {
+		const list = into.get(id);
+		if (list) list.push(at);
+		else into.set(id, [at]);
+	};
+	for (const fact of facts) {
+		if (fact.kind !== "given" || fact.runId === null) continue;
+		const moment = { at: fact.at, runId: fact.runId };
+		for (const id of fact.notes) add(given, id, moment);
 	}
-	return runs.size;
+	for (const report of lastReports(facts)) {
+		if (report.runId === null) continue;
+		const moment = { at: report.at, runId: report.runId };
+		for (const id of report.wrong) add(wrong, id, moment);
+	}
+	const runsOf = (list: readonly RunMoment[] | undefined, since: number) =>
+		new Set((list ?? []).flatMap((m) => (m.at >= since ? [m.runId] : [])));
+	return {
+		runsGiven: (id, since = Number.NEGATIVE_INFINITY) =>
+			runsOf(given.get(id), since),
+		wrongRuns: (id, since) => runsOf(wrong.get(id), since).size,
+	};
 }
 
 export function lastChanges(
