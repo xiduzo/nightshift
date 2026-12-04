@@ -6,6 +6,9 @@ import {
 	type EventWrites,
 	parseEventRow,
 } from "../log/run-log/append";
+import { factsOf, factsRow, readFlows } from "../log/run-log/list-facts";
+import { listFactsOfRuns } from "../read";
+import { testRunLog } from "./run-log";
 
 export async function appendEvent<T extends EngineEventType>(
 	db: Database,
@@ -13,7 +16,20 @@ export async function appendEvent<T extends EngineEventType>(
 	walkerId: string,
 	writes: EventWrites = {},
 ): Promise<LoggedEvent> {
-	return parseEventRow(
+	const logged = parseEventRow(
 		await appendEventRow(db, input, walkerId, now(), writes),
 	);
+	const runId = logged.runId;
+	if (runId) {
+		const state = await testRunLog(db, {
+			walkerId,
+			dataDir: "/nowhere",
+		}).state(runId);
+		await factsRow(
+			db,
+			runId,
+			await factsOf(listFactsOfRuns(), state, () => readFlows(db, runId)),
+		);
+	}
+	return logged;
 }
