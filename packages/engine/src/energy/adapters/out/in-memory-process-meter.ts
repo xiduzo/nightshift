@@ -1,3 +1,4 @@
+import type { StepMarks } from "../../../device";
 import type {
 	MeasuredSteps,
 	OpenSteps,
@@ -5,7 +6,9 @@ import type {
 } from "../../application/ports";
 import { type ProcessSample, treeOf } from "../../domain/process-meter";
 
-export function inMemoryProcessMeter(): ProcessMeter & {
+export function inMemoryProcessMeter(
+	marks: Pick<StepMarks, "stepOf">,
+): ProcessMeter & {
 	set(samples: ProcessSample[]): void;
 } {
 	let samples: ProcessSample[] = [];
@@ -14,7 +17,10 @@ export function inMemoryProcessMeter(): ProcessMeter & {
 			samples = next;
 		},
 		async read(root) {
-			return treeOf(samples, root);
+			return treeOf(samples, root).map((sample) => ({
+				...sample,
+				step: sample.step ?? marks.stepOf(sample.pid),
+			}));
 		},
 	};
 }
