@@ -97,7 +97,7 @@ the second line or in the hover. Night Shift never hides it.
 
 | Place | It leads with | The figure |
 | --- | --- | --- |
-| A flow row, third line of Predictability | "Typical", or "38% above" | The hover table |
+| A flow row, third line of Predictability | "Typical", or "38% more" | The hover table |
 | The Predictability hover | "The last run used 38% more energy than a typical run." "This week: within your usual range of the last 3 weeks." | The table: usual, most runs, most |
 | Spend, the energy of a flow | "24% of all" | Second line, with the share in cleaner hours |
 | Spend, the tile of the period | "within your usual range" | The tile |
@@ -106,9 +106,9 @@ the second line or in the hover. Night Shift never hides it.
 | The profile picker | A grade from A to D | Second line, in Wh per 1,000 output tokens |
 
 1. **Typical.** A run is typical when its energy is within 20% of the median of the finished
-   runs of its flow. Outside that, it says how far above or below, in whole percent. Only a
-   run 50% or more above the median gets a colour, the amber of an estimate. A run below
-   gets no colour. A flow needs 5 finished runs with a known energy before it says
+   runs of its flow. Outside that, it says how much more or less, in whole percent
+   ("38% more"). Only a run 50% or more above the median gets a colour, the amber of an
+   estimate. A run below gets no colour. A flow needs 5 finished runs with a known energy before it says
    "Typical".
 2. **The usual range.** The lowest and the highest total of the last 3 weeks, or of the
    last 3 months for a month. The period says "within your usual range", "above your usual
