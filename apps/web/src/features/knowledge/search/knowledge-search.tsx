@@ -32,6 +32,7 @@ import { knowledgeQueries } from "../queries";
 import { useKnowledgeHits } from "./use-knowledge-hits";
 
 const PREPARING_POLL = 5000;
+const RETRY_POLL = 60_000;
 
 export function KnowledgeSearch({
 	projectId,
@@ -156,9 +157,8 @@ export function MeaningLine({ projectId }: { projectId: string }) {
 		...knowledgeQueries.meaning(projectId),
 		refetchInterval: (query) => {
 			const state = query.state.data?.state;
-			return state === "preparing" ||
-				state === "downloading" ||
-				state === "failed"
+			if (state === "failed") return RETRY_POLL;
+			return state === "preparing" || state === "downloading"
 				? PREPARING_POLL
 				: false;
 		},
