@@ -1,7 +1,8 @@
 import type { Database } from "@nightshift/db";
-import { project, run } from "@nightshift/db/schema";
+import { project, run, runFacts } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import { FLOW_VERSION } from "@nightshift/flows";
+import { eq } from "drizzle-orm";
 import {
 	createRunBus,
 	type EngineEventType,
@@ -128,5 +129,9 @@ export async function recoveryPorts() {
 		openWork,
 		waits: drizzleWaits(deps),
 		addRun,
+		events: (runId: string) => deps.log.events(runId),
+		async factsNotWritten(runId: string) {
+			await deps.db.delete(runFacts).where(eq(runFacts.runId, runId));
+		},
 	};
 }

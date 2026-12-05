@@ -23,7 +23,7 @@ export const recoverRuns =
 			console.warn("[engine] could not prune the checkpoints", error);
 		});
 		const toResume: string[] = [];
-		for (const [runId, events] of await openWork.walkedHere()) {
+		for (const [runId, events] of await openWork.openHere()) {
 			const runState = ports.fold(events);
 			const all = { kind: "interrupted", waits: true } as const;
 			if (ports.whatIsOpen(runState, all).endsRun) {

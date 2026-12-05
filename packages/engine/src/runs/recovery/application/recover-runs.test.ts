@@ -153,7 +153,7 @@ describe("recoverRuns", () => {
 			{ runId: "new", reason: "Night Shift stopped while this run ran." },
 		]);
 		expect(ports.openWork.letGone).toEqual(["ran", "slept"]);
-		expect(ports.turns.restored.map(({ runId }) => runId)).toEqual(["ended"]);
+		expect(ports.turns.restored).toEqual([]);
 		expect(ports.turns.taken.map(({ runId }) => runId)).toEqual(["new", "new"]);
 		expect(asked).toEqual(["new"]);
 	});
@@ -173,7 +173,7 @@ describe("recoverRuns", () => {
 		},
 	);
 
-	test("a run that ended has nothing open: recovery only restores it", async () => {
+	test("a run that ended with nothing open is left alone", async () => {
 		const { ports, recover } = await setup();
 		await ports.addRun(
 			"run-1",
@@ -185,7 +185,53 @@ describe("recoverRuns", () => {
 		);
 		expect(await recover()).toEqual([]);
 		expect(ports.openWork.closed).toEqual([]);
-		expect(ports.turns.restored.map((r) => r.runId)).toEqual(["run-1"]);
+		expect(ports.turns.restored).toEqual([]);
+		expect(ports.turns.taken).toEqual([]);
+	});
+
+	test("a run that ended with a step still open gets the step ended, and stays ended", async () => {
+		const { ports, recover } = await setup();
+		await ports.addRun(
+			"run-1",
+			eventsOf("run-1")
+				.push("RunStarted", started)
+				.push("StepStarted", stepStarted, { stepId: "s1" })
+				.push("RunEnded", {
+					status: "failed",
+					reason: "It failed.",
+					endReason: "_OTHER",
+				}).events,
+		);
+		expect(await recover()).toEqual([]);
+		expect(ports.openWork.closed.map((c) => c.runId)).toEqual(["run-1"]);
+		const events = await ports.events("run-1");
+		expect(events.map((e) => e.type)).toEqual([
+			"RunStarted",
+			"StepStarted",
+			"RunEnded",
+			"StepEnded",
+		]);
+		expect(events.at(-1)).toMatchObject({
+			stepId: "s1",
+			payload: { outcome: "interrupted" },
+		});
+	});
+
+	test("on the first start after an update, a run with no list facts yet is recovered", async () => {
+		const { ports, recover } = await setup();
+		await ports.addRun("run-1", ran("run-1"));
+		await ports.addRun(
+			"run-ended",
+			eventsOf("run-ended").push("RunStarted", started).push("RunEnded", {
+				status: "finished",
+				reason: null,
+				endReason: "finished",
+			}).events,
+		);
+		await ports.factsNotWritten("run-1");
+		await ports.factsNotWritten("run-ended");
+		expect(await recover()).toEqual(["run-1"]);
+		expect(ports.openWork.closed.map((c) => c.runId)).toEqual(["run-1"]);
 	});
 
 	test("each run of this computer, in the order of the log", async () => {

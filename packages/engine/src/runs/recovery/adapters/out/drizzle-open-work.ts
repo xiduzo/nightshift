@@ -1,6 +1,17 @@
 import type { Database } from "@nightshift/db";
-import { event, run } from "@nightshift/db/schema";
-import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
+import { event, run, runFacts } from "@nightshift/db/schema";
+import {
+	and,
+	asc,
+	eq,
+	gt,
+	inArray,
+	isNotNull,
+	isNull,
+	notExists,
+	or,
+	sql,
+} from "drizzle-orm";
 import {
 	closeOpenWork,
 	pruneCheckpoints,
@@ -12,10 +23,28 @@ import {
 	parseEventRow,
 	runsArriving,
 } from "../../../../log";
+import type { RunStatus } from "../../../../run-status";
 import type { OpenWork } from "../../application/ports";
 import { LIFECYCLE_EVENT_TYPES } from "../../domain/lifecycle-events";
 
 type CloseDeps = Parameters<typeof closeOpenWork>[0];
+
+const OPEN_STATUSES = [
+	"running",
+	"waiting",
+	"sleeping",
+] as const satisfies readonly RunStatus[];
+
+const typeOutsideIndexes = sql`+${event.type}`;
+
+function withoutFacts(db: Database) {
+	return notExists(
+		db
+			.select({ id: runFacts.runId })
+			.from(runFacts)
+			.where(eq(runFacts.runId, run.id)),
+	);
+}
 
 export type DrizzleOpenWorkDeps = Omit<CloseDeps, "holds"> & {
 	db: Database;
@@ -26,20 +55,35 @@ export function drizzleOpenWork(deps: DrizzleOpenWorkDeps): OpenWork {
 	const { db, log } = deps;
 	return {
 		pruneCheckpoints: () => pruneCheckpoints(db),
-		async walkedHere() {
+		async openHere() {
 			const self = await log.walkerId();
-			const walkedHere = db
+			const mayBeOpen = db
+				.select({ id: runFacts.runId })
+				.from(runFacts)
+				.where(
+					or(
+						isNull(runFacts.openParts),
+						gt(runFacts.openParts, 0),
+						inArray(runFacts.status, [...OPEN_STATUSES]),
+					),
+				);
+			const openHere = db
 				.select({ id: run.id })
 				.from(run)
-				.where(eq(run.walkerId, self));
+				.where(
+					and(
+						eq(run.walkerId, self),
+						or(inArray(run.id, mayBeOpen), withoutFacts(db)),
+					),
+				);
 			const rows = await db
 				.select()
 				.from(event)
 				.where(
 					and(
 						isNotNull(event.runId),
-						inArray(event.runId, walkedHere),
-						inArray(event.type, [
+						inArray(event.runId, openHere),
+						inArray(typeOutsideIndexes, [
 							...LIFECYCLE_EVENT_TYPES,
 						] satisfies EngineEventType[]),
 					),
