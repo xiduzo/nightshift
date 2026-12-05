@@ -1,8 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
+import type { RunState } from "../log";
 import { runEvents as log } from "../testing/run-events";
-import { neededYouOf } from "./needed-you";
+import { ladderOf } from "./ladder";
+import { neededYouOf as neededYouWith } from "./needed-you";
 import { runFacts } from "./run-summary";
+import { deriveSteps } from "./run-views";
+
+const neededYouOf = (run: RunState) =>
+	neededYouWith(run, ladderOf(deriveSteps(run)).fallbacks);
 
 const reasons = (b: ReturnType<typeof log>) =>
 	neededYouOf(b.state()).map(({ reason }) => reason);

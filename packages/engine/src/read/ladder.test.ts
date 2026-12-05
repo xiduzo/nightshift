@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { FlowNodeType } from "@nightshift/flows";
 import type { StepOutcome, StepRung } from "../log";
 import { runEvents } from "../testing/run-events";
-import { CASCADE_RUNGS, ladderOf, landingsOf, runRungs } from "./ladder";
+import { CASCADE_RUNGS, ladderOf, runRungs } from "./ladder";
 import { deriveSteps } from "./run-views";
 
 type Log = ReturnType<typeof runEvents>;
@@ -44,7 +44,7 @@ function spent(l: Log, stepId: string, sessionId: string, usd: number): Log {
 	return l.sessionEnded(stepId, sessionId, "finished", usd);
 }
 
-const landings = (l: Log) => landingsOf(deriveSteps(l.state()));
+const landings = (l: Log) => ladderOf(deriveSteps(l.state())).landings;
 
 describe("landingsOf", () => {
 	test("a Decision by rule lands on the rule", () => {

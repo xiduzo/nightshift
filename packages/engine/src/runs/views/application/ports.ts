@@ -42,7 +42,7 @@ export type RunViews = {
 	): Promise<StepTranscript>;
 	runStatus(runId: string): Promise<RunStatus | null>;
 	runHere(runId: string): Promise<RunPlace | null>;
-	trace(runId: string): Promise<RunTrace | null>;
+	trace(runId: string, stepId?: string): Promise<RunTrace | null>;
 	listGates(spaceId: string): Promise<OpenGate[]>;
 	listAnsweredGates(spaceId: string, since: number): Promise<AnsweredGate[]>;
 	watch(

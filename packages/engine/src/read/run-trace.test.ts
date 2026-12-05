@@ -340,7 +340,7 @@ describe("runTrace", () => {
 });
 
 describe("runTrace, where the work landed", () => {
-	test("names each try's rung, and puts the landing on the latest end of the step it landed on", () => {
+	test("names each try's rung, and puts the landing on the latest end of the step it landed on, also in the trace of one step", () => {
 		const { events } = log()
 			.at(1000)
 			.push("RunStarted", started)
@@ -377,7 +377,15 @@ describe("runTrace, where the work landed", () => {
 			.push("StepStarted", step("check", "command"), { stepId: "s3" })
 			.push("StepEnded", ended("pass"), { stepId: "s3" });
 
-		const steps = runTrace(foldRun(events))?.steps ?? [];
+		const run = foldRun(events);
+		const whole = runTrace(run);
+		for (const id of ["s1", "s2", "s3"]) {
+			expect(runTrace(run, id)).toEqual({
+				...whole,
+				steps: whole?.steps.filter((s) => s.id === id),
+			} as typeof whole);
+		}
+		const steps = whole?.steps ?? [];
 		expect(steps.map((s) => [s.id, s.rung])).toEqual([
 			["s1", "first"],
 			["s2", "later"],

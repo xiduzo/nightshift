@@ -353,7 +353,11 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 			savedTranscript(watching, row, stepId, signal),
 		runStatus: (runId) => one(runId, knownStatus),
 		runHere,
-		trace: (runId) => one(runId, runTrace),
+		trace: (runId, stepId) =>
+			one(
+				runId,
+				stepId === undefined ? runTrace : (run) => runTrace(run, stepId),
+			),
 		listGates,
 		listAnsweredGates,
 		watch: (row, signal, afterSeq) => watchRun(watching, row, signal, afterSeq),

@@ -71,7 +71,7 @@ export interface Engine {
 	};
 	usageAllowed(): Promise<boolean>;
 	runHere(runId: string): Promise<RunHere | null>;
-	runTrace(runId: string): Promise<RunTrace | null>;
+	runTrace(runId: string, stepId?: string): Promise<RunTrace | null>;
 	deviceBack(deviceId: string): Promise<void>;
 	hostBack(): Promise<void>;
 	scoreOpenPullRequests(): Promise<void>;
@@ -236,9 +236,9 @@ export function engineOf(parts: EngineParts): Engine {
 			await ready;
 			return views.cases.readRunHere({ runId });
 		},
-		async runTrace(runId) {
+		async runTrace(runId, stepId) {
 			await ready;
-			return views.cases.readRunTrace({ runId });
+			return views.cases.readRunTrace({ runId, stepId });
 		},
 
 		async deviceBack(_deviceId) {

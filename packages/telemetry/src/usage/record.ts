@@ -37,7 +37,7 @@ export type UsageExport = {
 	note(moment: UsageMoment): void;
 	take(
 		facts: readonly LandedFact[],
-		read: (runId: string) => Promise<RunTrace | null>,
+		read: (runId: string, stepId?: string) => Promise<RunTrace | null>,
 	): Promise<void>;
 	follow(engine: { usageAllowed?: () => Promise<boolean> }): void;
 	stop(): Promise<void>;
@@ -215,7 +215,10 @@ export function createUsage(deps: {
 			return enqueue(async () => {
 				for (const fact of facts) {
 					if (fact.kind !== "run-ended" && fact.kind !== "step-ended") continue;
-					const trace = await read(fact.runId);
+					const trace = await read(
+						fact.runId,
+						fact.kind === "step-ended" ? fact.stepId : undefined,
+					);
 					if (!trace) continue;
 					await store((key) =>
 						fact.kind === "run-ended"

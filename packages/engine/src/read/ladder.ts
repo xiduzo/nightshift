@@ -102,10 +102,6 @@ export function ladderOf(steps: readonly DerivedStep[]): RunLadder {
 	return { tries, landings, fallbacks };
 }
 
-export function landingsOf(steps: readonly DerivedStep[]): Landing[] {
-	return ladderOf(steps).landings;
-}
-
 function firstSeq(step: DerivedStep): number {
 	return step.openings[0]?.seq ?? step.startSeq;
 }
