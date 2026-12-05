@@ -1,8 +1,16 @@
 import type { Database } from "@nightshift/db";
-import { event, run } from "@nightshift/db/schema";
-import { and, eq } from "drizzle-orm";
+import { run, runFacts } from "@nightshift/db/schema";
+import { and, eq, inArray, notExists, or } from "drizzle-orm";
 import type { Hold, RunLog, RunState } from "../log";
+import type { RunStatus } from "../run-status";
 import type { LeaseKeeper } from "./keeper";
+
+const HOLDING_STATUSES = [
+	"running",
+	"waiting",
+	"sleeping",
+	"interrupted",
+] as const satisfies readonly RunStatus[];
 
 function heldLeases(state: RunState): readonly Hold[] {
 	const { end } = state;
@@ -16,11 +24,23 @@ export async function trackHeldLeases(deps: {
 	keeper: Pick<LeaseKeeper, "track">;
 }): Promise<void> {
 	const self = await deps.log.walkerId();
-	const rows = await deps.db
-		.selectDistinct({ runId: run.id, spaceId: run.spaceId })
-		.from(event)
-		.innerJoin(run, eq(run.id, event.runId))
-		.where(and(eq(event.type, "LeaseTaken"), eq(run.walkerId, self)));
+	const { db } = deps;
+	const mayHold = db
+		.select({ id: runFacts.runId })
+		.from(runFacts)
+		.where(inArray(runFacts.status, [...HOLDING_STATUSES]));
+	const withoutFacts = notExists(
+		db
+			.select({ id: runFacts.runId })
+			.from(runFacts)
+			.where(eq(runFacts.runId, run.id)),
+	);
+	const rows = await db
+		.select({ runId: run.id, spaceId: run.spaceId })
+		.from(run)
+		.where(
+			and(eq(run.walkerId, self), or(inArray(run.id, mayHold), withoutFacts)),
+		);
 	const held = await deps.log.derive(
 		rows.map((row) => row.runId),
 		heldLeases,
