@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { firstPageOnly, keptQuery } from "./kept-queries";
+import { firstPageOnly, keptChange, keptQuery } from "./kept-queries";
 
 describe("what the phone writes of the kept reads", () => {
 	const kept = (
@@ -66,6 +66,33 @@ describe("the reads the phone keeps between starts", () => {
 		).toBe(false);
 		expect(
 			keptQuery(query(["host", "session", "https://studio.example.com"])),
+		).toBe(false);
+	});
+});
+
+describe("the changes that write the kept reads again", () => {
+	const change = (type: string, queryKey: unknown[]) => ({
+		type,
+		query: { queryKey },
+	});
+
+	test("are the changes of a kept list", () => {
+		const list = [["runs", "list"], { type: "infinite", input: {} }];
+		expect(keptChange(change("updated", list))).toBe(true);
+		expect(keptChange(change("added", list))).toBe(true);
+		expect(keptChange(change("removed", list))).toBe(true);
+	});
+
+	test("are not a live batch of a run or a screen that starts to watch a list", () => {
+		const run = [["runs", "get"], { type: "query", input: { runId: "r1" } }];
+		expect(keptChange(change("updated", run))).toBe(false);
+		expect(keptChange(change("added", ["live-run", "r1", "phone"]))).toBe(
+			false,
+		);
+		expect(
+			keptChange(
+				change("observerAdded", [["gates", "list"], { type: "query" }]),
+			),
 		).toBe(false);
 	});
 });
