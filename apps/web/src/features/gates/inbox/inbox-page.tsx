@@ -41,7 +41,15 @@ import {
 	CircleAlertIcon,
 	SkipForwardIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import {
+	memo,
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { outcomeLabel } from "@/features/flows";
 import { projectQueries } from "@/features/projects";
 import type { OpenGate } from "@/shared/api";
@@ -88,13 +96,15 @@ export function InboxPage({
 	const [skipped, setSkipped] = useState<string[]>([]);
 	const [drafts, setDrafts] = useState<Record<string, AnswerDraft>>({});
 
-	const ordered = gateOrder(gates.data ?? []);
-	const queue = [
-		...ordered.filter((g) => !skipped.includes(g.stepId)),
-		...skipped
-			.map((id) => ordered.find((g) => g.stepId === id))
-			.filter((g): g is OpenGate => g !== undefined),
-	];
+	const queue = useMemo(() => {
+		const ordered = gateOrder(gates.data ?? []);
+		return [
+			...ordered.filter((g) => !skipped.includes(g.stepId)),
+			...skipped
+				.map((id) => ordered.find((g) => g.stepId === id))
+				.filter((g): g is OpenGate => g !== undefined),
+		];
+	}, [gates.data, skipped]);
 
 	const lastIndex = useRef(0);
 	const found = queue.findIndex((g) => g.stepId === place.gate);
@@ -106,9 +116,13 @@ export function InboxPage({
 	}, [index]);
 
 	const view = place.view;
-	const focus = (next: OpenGate | undefined) => {
-		if (next) onPlace({ view: "todo", gate: next.stepId });
-	};
+	const latestOnPlace = useRef(onPlace);
+	useLayoutEffect(() => {
+		latestOnPlace.current = onPlace;
+	});
+	const focus = useCallback((next: OpenGate | undefined) => {
+		if (next) latestOnPlace.current({ view: "todo", gate: next.stepId });
+	}, []);
 	const step = (by: number) => focus(queue[index + by]);
 	const skip = () => {
 		if (!gate || queue.length < 2) return;
@@ -252,39 +266,13 @@ export function InboxPage({
 									<Kbd>⏎</Kbd> send
 								</span>
 							</div>
-							<div className="flex gap-1">
-								{queue.map((g, i) => {
-									const headline = gateParts(g.question).headline;
-									const drafted = drafts[g.stepId]?.choice;
-									return (
-										<Tooltip key={g.stepId}>
-											<TooltipTrigger
-												render={
-													<button
-														type="button"
-														aria-label={headline}
-														aria-current={i === index ? "step" : undefined}
-														onClick={() => focus(g)}
-														className={cn(
-															"h-1.5 flex-1 rounded-full transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-															SEGMENT[g.urgency],
-															i === index
-																? "opacity-100 ring-2 ring-ring/50"
-																: skipped.includes(g.stepId)
-																	? "opacity-20 hover:opacity-60"
-																	: "opacity-40 hover:opacity-70",
-														)}
-													/>
-												}
-											/>
-											<TooltipContent>
-												{URGENCY_LABEL[g.urgency]} · {headline}
-												{drafted ? ` · draft: ${outcomeLabel(drafted)}` : ""}
-											</TooltipContent>
-										</Tooltip>
-									);
-								})}
-							</div>
+							<QueueStrip
+								queue={queue}
+								index={index}
+								skipped={skipped}
+								drafts={drafts}
+								onFocus={focus}
+							/>
 						</div>
 
 						<FocusGate
@@ -337,6 +325,70 @@ export function InboxPage({
 		</>
 	);
 }
+
+function sameStrip(before: StripProps, after: StripProps): boolean {
+	return (
+		before.queue === after.queue &&
+		before.index === after.index &&
+		before.skipped === after.skipped &&
+		before.onFocus === after.onFocus &&
+		after.queue.every(
+			(g) => before.drafts[g.stepId]?.choice === after.drafts[g.stepId]?.choice,
+		)
+	);
+}
+
+type StripProps = {
+	queue: OpenGate[];
+	index: number;
+	skipped: string[];
+	drafts: Record<string, AnswerDraft>;
+	onFocus: (gate: OpenGate) => void;
+};
+
+const QueueStrip = memo(function QueueStrip({
+	queue,
+	index,
+	skipped,
+	drafts,
+	onFocus,
+}: StripProps) {
+	return (
+		<div className="flex gap-1">
+			{queue.map((g, i) => {
+				const headline = gateParts(g.question).headline;
+				const drafted = drafts[g.stepId]?.choice;
+				return (
+					<Tooltip key={g.stepId}>
+						<TooltipTrigger
+							render={
+								<button
+									type="button"
+									aria-label={headline}
+									aria-current={i === index ? "step" : undefined}
+									onClick={() => onFocus(g)}
+									className={cn(
+										"h-1.5 flex-1 rounded-full transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+										SEGMENT[g.urgency],
+										i === index
+											? "opacity-100 ring-2 ring-ring/50"
+											: skipped.includes(g.stepId)
+												? "opacity-20 hover:opacity-60"
+												: "opacity-40 hover:opacity-70",
+									)}
+								/>
+							}
+						/>
+						<TooltipContent>
+							{URGENCY_LABEL[g.urgency]} · {headline}
+							{drafted ? ` · draft: ${outcomeLabel(drafted)}` : ""}
+						</TooltipContent>
+					</Tooltip>
+				);
+			})}
+		</div>
+	);
+}, sameStrip);
 
 function PageSkeleton() {
 	return (
