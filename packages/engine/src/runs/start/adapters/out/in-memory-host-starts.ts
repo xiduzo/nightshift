@@ -19,7 +19,7 @@ export function inMemoryHostStarts() {
 			twin.started.push(input);
 			return { runId: `run-on-host-${twin.started.length}` };
 		},
-		async arrived(run: { runId: string; spaceId: string; projectId: string }) {
+		async arrived(run: { runId: string; spaceId: string }) {
 			return arrived.get(run.runId) ?? null;
 		},
 	};

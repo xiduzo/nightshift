@@ -40,7 +40,7 @@ export function wireEngineStart(deps: {
 	directory: Pick<DeviceDirectory, "hostedElsewhere" | "hostOf">;
 	selfName: string;
 	memberName: StartDeps["starters"]["memberName"];
-	listRuns: StartDeps["hosts"]["listRuns"];
+	runSummary: StartDeps["hosts"]["runSummary"];
 	access: Pick<Access, "openSpace">;
 	walk: Pick<ReturnType<typeof wireWalk>, "turns" | "facts" | "holds">;
 	hours: StartDeps["hours"];
@@ -52,7 +52,7 @@ export function wireEngineStart(deps: {
 	const start = wireStart({
 		planner: { db, devices: deps.devices },
 		keeper: { directory: deps.directory, ...relay },
-		hosts: { db, log, ...relay, now, listRuns: deps.listRuns },
+		hosts: { db, log, ...relay, now, runSummary: deps.runSummary },
 		runs: { db, log },
 		starters: { db, log, selfName: deps.selfName, memberName: deps.memberName },
 		projects: deps.projects,

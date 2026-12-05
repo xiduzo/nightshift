@@ -55,7 +55,8 @@ hostStartsContract(
 					},
 				},
 				now,
-				listRuns: async () => [...listed].map((id) => ({ id }) as RunSummary),
+				runSummary: async (_spaceId, runId) =>
+					listed.has(runId) ? ({ id: runId } as RunSummary) : null,
 				arrivesWithinMs: 300,
 			}),
 			started: () => started,
@@ -101,6 +102,6 @@ hostStartsContract(
 			db: createDb({ DATABASE_URL: ":memory:" }),
 			log: { events: async () => [] },
 			now,
-			listRuns: async () => [],
+			runSummary: async () => null,
 		}),
 );

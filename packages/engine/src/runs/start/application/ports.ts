@@ -36,11 +36,7 @@ export type SpaceKeeper = {
 
 export type HostStarts = {
 	start(input: StartRunInput & { spaceId: string }): Promise<{ runId: string }>;
-	arrived(run: {
-		runId: string;
-		spaceId: string;
-		projectId: string;
-	}): Promise<RunSummary | null>;
+	arrived(run: { runId: string; spaceId: string }): Promise<RunSummary | null>;
 };
 
 export type NewRuns = {

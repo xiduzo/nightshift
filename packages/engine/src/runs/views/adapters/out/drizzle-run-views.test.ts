@@ -402,6 +402,20 @@ describe("RunViews over the database and the run log", () => {
 		).toEqual(["r5"]);
 	});
 
+	test("one run's summary is the one its list shows, in its own Space only", async () => {
+		await under.addRun({ id: "r2", createdAt: 2_000 });
+		const [listed] = await views.listRuns(under.spaceId, undefined, {
+			limit: 1,
+			statuses: ["running"],
+		});
+		expect(await views.runSummary(under.spaceId, "r1")).toEqual(listed ?? null);
+		expect((await views.runSummary(under.spaceId, "r2"))?.status).toBe(
+			"interrupted",
+		);
+		expect(await views.runSummary("another-space", "r1")).toBeNull();
+		expect(await views.runSummary(under.spaceId, "unknown")).toBeNull();
+	});
+
 	test("a run list by activity puts the run that last did something first", async () => {
 		await under.startedAt("r1", 1_000);
 		for (const id of ["r2", "r3", "r4"]) {

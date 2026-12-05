@@ -43,7 +43,7 @@ export function hostStartsContract(
 				flowName: "watch",
 				spaceId: "space-1",
 			});
-			const where = { runId, spaceId: "space-1", projectId: "project-1" };
+			const where = { runId, spaceId: "space-1" };
 			expect(await under.hosts.arrived(where)).toBeNull();
 			await under.rowArrives(runId);
 			expect(await under.hosts.arrived(where)).toBeNull();

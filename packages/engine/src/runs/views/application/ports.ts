@@ -29,6 +29,7 @@ export type RunViews = {
 		projectId?: string,
 		page?: RunPage,
 	): Promise<RunSummary[]>;
+	runSummary(spaceId: string, runId: string): Promise<RunSummary | null>;
 	projectRuns(
 		spaceId: string,
 		read?: { now: number; timeZone: string },

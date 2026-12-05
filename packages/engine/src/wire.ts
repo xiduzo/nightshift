@@ -271,7 +271,7 @@ export function createEngine(
 		directory,
 		selfName: device.name,
 		memberName: membersName,
-		listRuns: views.reads.listRuns,
+		runSummary: views.reads.runSummary,
 		access,
 		walk,
 		hours: { at: (at) => energy.readHourFact({ at }) },
