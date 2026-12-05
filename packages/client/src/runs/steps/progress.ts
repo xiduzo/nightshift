@@ -83,7 +83,26 @@ export function applyAgentMessages(
 }
 
 export function markdownPreview(markdown: string, max = 280): string {
-	const lines = markdown
+	for (let size = Math.max(max, 64) * 4; ; size *= 2) {
+		const end =
+			size >= markdown.length ? markdown.length : headEnd(markdown, size);
+		const text = previewText(markdown.slice(0, end));
+		if (end === markdown.length || text.length > max) {
+			return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+		}
+	}
+}
+
+function headEnd(markdown: string, size: number): number {
+	const newline = markdown.lastIndexOf("\n", size - 1);
+	const carriage = markdown.lastIndexOf("\r", size - 1);
+	if (carriage > newline && markdown[carriage + 1] === "\n")
+		return carriage + 2;
+	return Math.max(newline, carriage) + 1;
+}
+
+function previewText(markdown: string): string {
+	return markdown
 		.replace(/\r\n?/g, "\n")
 		.split("\n")
 		.filter((line) => !/^\s*(```|~~~)/.test(line))
@@ -98,10 +117,8 @@ export function markdownPreview(markdown: string, max = 280): string {
 				.replace(/(^|[^\w*])[*_]([^*_\s][^*_]*?)[*_](?=[^\w*]|$)/g, "$1$2")
 				.replace(/`([^`]*)`/g, "$1")
 				.trimEnd(),
-		);
-	const text = lines
+		)
 		.join("\n")
 		.replace(/\n{3,}/g, "\n\n")
 		.trim();
-	return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
