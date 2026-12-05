@@ -37,6 +37,7 @@ export type RunHistoryExchange = {
 		only?: string;
 		except?: string;
 		limit?: number;
+		sent?: ReadonlySet<string>;
 	}): Promise<{ rows: RunRows; cursors: SyncCursors }>;
 	ingest(
 		rows: RunRows,

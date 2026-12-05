@@ -111,8 +111,12 @@ function withoutColumns<R extends object>(
 export function withoutPrivatePaths(
 	rows: HistoryRows,
 	keep: (walkerId: string) => boolean = () => false,
+	runWalkers: ReadonlyMap<string, string> = new Map(),
 ): HistoryRows {
-	const walkerOf = new Map(rows.runs.map((r) => [r.id, r.walkerId]));
+	const walkerOf = new Map([
+		...runWalkers,
+		...rows.runs.map((r) => [r.id, r.walkerId] as const),
+	]);
 	const strip = (walkerId: string | undefined) =>
 		walkerId === undefined || !keep(walkerId);
 	const fieldsOf = PATH_FIELDS as Partial<Record<string, readonly string[]>>;

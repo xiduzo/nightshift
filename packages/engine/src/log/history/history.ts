@@ -56,6 +56,7 @@ export function createRunHistory(deps: {
 		only?: string;
 		except?: string;
 		limit?: number;
+		sent?: ReadonlySet<string>;
 	}): Promise<{ rows: HistoryRows; cursors: HistoryCursors }> {
 		const limit = input.limit ?? 500;
 		const found: (typeof event.$inferSelect)[] = [];
@@ -100,21 +101,26 @@ export function createRunHistory(deps: {
 			events.push(e);
 			cursors[e.spaceId] = { ...cursors[e.spaceId], [e.walkerId]: e.walkerSeq };
 		}
-		return { rows: await withParents(events), cursors };
+		return { rows: await withParents(events, input.sent), cursors };
 	}
 
 	async function withParents(
 		events: (typeof event.$inferSelect)[],
+		sent: ReadonlySet<string> = new Set(),
 	): Promise<HistoryRows> {
 		if (events.length === 0) return NO_ROWS;
 		const ids = (pick: (e: (typeof events)[number]) => string | null) => [
-			...new Set(events.map(pick).filter((id): id is string => id !== null)),
+			...new Set(
+				events
+					.map(pick)
+					.filter((id): id is string => id !== null && !sent.has(id)),
+			),
 		];
 		const runIds = ids((e) => e.runId);
 		const stepIds = ids((e) => e.stepId);
 		const sessionIds = ids((e) => e.sessionId);
 		const [runs, steps, sessions] = await Promise.all([
-			db.select().from(run).where(inArray(run.id, runIds)),
+			runIds.length ? db.select().from(run).where(inArray(run.id, runIds)) : [],
 			stepIds.length
 				? db.select().from(step).where(inArray(step.id, stepIds))
 				: [],

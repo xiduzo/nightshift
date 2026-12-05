@@ -8,6 +8,7 @@ import {
 	ForeignRowsError,
 	isEmpty,
 	MissingProjectError,
+	markSent,
 	mergeCursors,
 } from "./rows";
 import type { HostExchange } from "./types";
@@ -33,20 +34,33 @@ export function hostSync(
 		caller: Caller,
 		cursors: SyncCursors,
 		spaces: readonly string[],
+		sent: ReadonlySet<string>,
 	): Promise<SyncBatch> {
 		const { rows, cursors: moved } = await exchange.rowsAfter({
 			spaces,
 			cursors,
 			except: caller.deviceId,
+			sent,
 		});
+		const runWalkers = new Map<string, string>();
+		for (const runId of new Set(rows.steps.map((s) => s.runId))) {
+			if (rows.runs.some((r) => r.id === runId)) continue;
+			const owner = await exchange.runOwner(runId);
+			if (owner) runWalkers.set(runId, owner.walkerId);
+		}
 		const owners = new Map<string, string | null>();
-		for (const walkerId of new Set(rows.runs.map((r) => r.walkerId))) {
+		for (const walkerId of new Set([
+			...rows.runs.map((r) => r.walkerId),
+			...runWalkers.values(),
+			...rows.events.map((e) => e.walkerId),
+		])) {
 			owners.set(walkerId, await ownerOf(walkerId));
 		}
 		return {
 			rows: withoutPrivatePaths(
 				rows,
 				(walkerId) => owners.get(walkerId) === caller.personId,
+				runWalkers,
 			),
 			cursors: moved,
 			follows: exchange.feeds.wanted(caller.deviceId),
@@ -97,19 +111,26 @@ export function hostSync(
 		async *stream(caller, input, signal) {
 			let at = input.cursors;
 			let sentFollows = "";
+			const sent = new Set<string>();
+			let sentTo = "";
 			while (!signal?.aborted) {
 				const spaces = await caller.spaces();
+				if ([...spaces].sort().join() !== sentTo) {
+					sent.clear();
+					sentTo = [...spaces].sort().join();
+				}
 				const cycle = new AbortController();
 				const signals = signal ? [signal, cycle.signal] : [cycle.signal];
 				const changed = change(AbortSignal.any(signals), caller.deviceId, {
 					rows: spaces,
 				});
 				try {
-					const next = await batch(caller, at, spaces);
+					const next = await batch(caller, at, spaces, sent);
 					const follows = followsOf(next);
 					if (!isEmpty(next.rows) || follows !== sentFollows) {
 						at = mergeCursors(at, next.cursors);
 						sentFollows = follows;
+						markSent(sent, next.rows);
 						yield next;
 						continue;
 					}
