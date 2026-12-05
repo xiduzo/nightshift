@@ -42,6 +42,7 @@ type Read =
 	| { kind: "gates" }
 	| { kind: "every-run" }
 	| { kind: "run"; runId: string }
+	| { kind: "progress"; runId: string }
 	| { kind: "change"; change: Change };
 
 const GATES: Read = { kind: "gates" };
@@ -49,6 +50,11 @@ const ofChange = (change: Change): Read => ({ kind: "change", change });
 const ofRun = (runId: string): readonly Read[] => [
 	{ kind: "run", runId },
 	ofChange("runs"),
+];
+
+const ofProgress = (runId: string): readonly Read[] => [
+	{ kind: "run", runId },
+	{ kind: "progress", runId },
 ];
 
 const EVERYTHING: readonly Read[] = [
@@ -79,6 +85,7 @@ function readsAfter(item: NotificationItem): readonly Read[] {
 		case "run-failed":
 			return [...ofRun(item.runId), ofChange("sources")];
 		case "run-changed":
+			return item.progress ? ofProgress(item.runId) : ofRun(item.runId);
 		case "device-wait":
 		case "wait-ended":
 			return ofRun(item.runId);
@@ -160,6 +167,7 @@ export function createLiveCache({
 		details: new Set<string>(),
 		steps: new Set<string>(),
 		files: new Set<string>(),
+		listed: new Set<string>(),
 		changes: new Set<Change>(),
 	};
 	let waiting = false;
@@ -190,6 +198,9 @@ export function createLiveCache({
 					pending.steps.add(one.runId);
 					pending.files.add(one.runId);
 					break;
+				case "progress":
+					pending.listed.add(one.runId);
+					break;
 				case "change":
 					pending.changes.add(one.change);
 					break;
@@ -203,12 +214,16 @@ export function createLiveCache({
 			const details = [...pending.details];
 			const steps = [...pending.steps];
 			const files = [...pending.files];
+			const listed = pending.changes.has("runs")
+				? null
+				: new Set(pending.listed);
 			const stale = staleAfter(pending.changes);
 			pending.gates = false;
 			pending.everyRun = false;
 			pending.details.clear();
 			pending.steps.clear();
 			pending.files.clear();
+			pending.listed.clear();
 			pending.changes.clear();
 			if (readGates) invalidate(gates.all());
 			if (everyRun) {
@@ -221,6 +236,9 @@ export function createLiveCache({
 				for (const runId of steps) invalidate(runs.stepKey(runId));
 				for (const runId of files) invalidate(runs.artifactsKey(runId));
 				for (const runId of files) invalidate(runs.filesKey(runId));
+			}
+			if (listed && listed.size > 0) {
+				void queryClient.invalidateQueries(runs.listsShowing(listed));
 			}
 			for (const path of stale) invalidate([path]);
 		}, READ_MS);

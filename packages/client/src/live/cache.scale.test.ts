@@ -7,11 +7,14 @@ import {
 } from "@tanstack/react-query";
 import { createApiClient, createQueryUtils } from "../api";
 import { createQueryClient } from "../api/query-client";
+import { createDashboardQueries } from "../dashboard";
 import type {
 	NotificationItem,
 	NotificationWatchClient,
 } from "../notifications";
+import { createProjectQueries } from "../projects";
 import { createRunQueries } from "../runs";
+import { createScheduleQueries } from "../schedules";
 import { createLiveCache } from "./cache";
 import type { Schedule } from "./run-buffer";
 import type { ShownNotifications } from "./shown";
@@ -57,8 +60,8 @@ const orpc = createQueryUtils(
 
 const runs = createRunQueries(orpc);
 
-function changed(runId: string): NotificationItem {
-	return { kind: "run-changed", spaceId: "s1", runId, at: 3 };
+function changed(runId: string, progress = false): NotificationItem {
+	return { kind: "run-changed", spaceId: "s1", runId, progress, at: 3 };
 }
 
 function fakeHost() {
@@ -216,6 +219,110 @@ describe("a burst of run updates", () => {
 
 		stop();
 		host.stop();
+		await followed;
+	}, 20_000);
+
+	test("a run of 40 steps reads the summaries at its start and its end, and they are fresh after it ends", async () => {
+		const server = { status: "none", steps: 0 };
+		const fetched = new Map<string, number>();
+		const answer = () => ({ ...server });
+		const host = createQueryUtils(
+			createApiClient({
+				link: {
+					call: (path, input) => {
+						const name = path.join(".");
+						const statuses = (input as { statuses?: unknown } | undefined)
+							?.statuses;
+						const key = statuses ? `${name} open` : name;
+						fetched.set(key, (fetched.get(key) ?? 0) + 1);
+						if (name === "runs.list") {
+							return Promise.resolve(
+								server.status === "none" ||
+									(statuses && server.status !== "running")
+									? []
+									: [{ id: "long", ...answer() }],
+							);
+						}
+						return Promise.resolve(answer());
+					},
+				},
+			}),
+		);
+		const queryClient = createQueryClient();
+		const reads = {
+			dashboard: createDashboardQueries(host).summary(),
+			projects: createProjectQueries(host).list(),
+			schedules: createScheduleQueries(host).list("p1"),
+			open: createRunQueries(host).open(),
+			detail: createRunQueries(host).get("long"),
+		};
+		const stops = Object.values(reads).map((options) =>
+			new QueryObserver(queryClient, options as QueryObserverOptions).subscribe(
+				() => {},
+			),
+		);
+		const timers = handSchedule();
+		const live = createLiveCache({
+			queryClient,
+			orpc: host,
+			schedule: timers.schedule,
+		});
+		const notices = fakeHost();
+		hosts.push(notices);
+		const followed = live.followHost({
+			client: notices.client,
+			shown: screen,
+			signal: notices.signal,
+		});
+		await idle(queryClient);
+		fetched.clear();
+
+		const land = async (item: NotificationItem) => {
+			await notices.send(item);
+			timers.due(300);
+			await idle(queryClient);
+		};
+		server.status = "running";
+		await land(changed("long"));
+		for (let step = 0; step < 40; step++) {
+			server.steps += 1;
+			await land(changed("long", true));
+			await land(changed("long", true));
+		}
+		server.status = "finished";
+		await land({
+			kind: "run-finished",
+			key: "long:end",
+			spaceId: "s1",
+			runId: "long",
+			stepId: null,
+			title: "A run finished",
+			alert: false,
+			at: 4,
+		});
+
+		expect(Object.fromEntries(fetched)).toEqual({
+			"dashboard.summary": 2,
+			"projects.list": 2,
+			"schedules.list": 2,
+			"runs.list open": 82,
+			"runs.get": 82,
+		});
+		const final = { status: "finished", steps: 40 };
+		for (const options of [reads.dashboard, reads.projects, reads.schedules]) {
+			expect(
+				queryClient.getQueryData(options.queryKey as readonly unknown[]),
+			).toEqual(final);
+		}
+		expect(
+			queryClient.getQueryData(reads.open.queryKey as readonly unknown[]),
+		).toEqual([]);
+		expect(
+			queryClient.getQueryData(reads.detail.queryKey as readonly unknown[]),
+		).toEqual(final);
+
+		for (const stop of stops) stop();
+		notices.stop();
 		await followed;
 	}, 20_000);
 });

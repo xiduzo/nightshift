@@ -1,4 +1,5 @@
-import type { QueryClient } from "@tanstack/react-query";
+import { isRecord } from "@nightshift/flows";
+import type { Query, QueryClient } from "@tanstack/react-query";
 
 import type { ApiQueryUtils } from "../api";
 import { runPlaceholder } from "./placeholder";
@@ -26,6 +27,27 @@ export function nextRunCursor(
 
 const SERVICE_LOG_POLL_MS = 2_000;
 
+function ordersByActivity(queryKey: readonly unknown[]): boolean {
+	const options = queryKey[1];
+	return (
+		isRecord(options) &&
+		isRecord(options.input) &&
+		options.input.order === "activity"
+	);
+}
+
+function showsAnyRun(data: unknown, runIds: ReadonlySet<string>): boolean {
+	const rows = Array.isArray(data)
+		? data
+		: isRecord(data) && Array.isArray(data.pages)
+			? data.pages.flat()
+			: null;
+	if (!rows) return true;
+	return rows.some(
+		(row) => isRecord(row) && typeof row.id === "string" && runIds.has(row.id),
+	);
+}
+
 export function createRunQueries(orpc: ApiQueryUtils) {
 	return {
 		getKey: (runId?: string) =>
@@ -36,6 +58,12 @@ export function createRunQueries(orpc: ApiQueryUtils) {
 			orpc.runs.artifacts.key(runId === undefined ? {} : { input: { runId } }),
 		filesKey: (runId?: string) =>
 			orpc.runs.files.key(runId === undefined ? {} : { input: { runId } }),
+		listsShowing: (runIds: ReadonlySet<string>) => ({
+			queryKey: orpc.runs.list.key(),
+			predicate: (query: Query) =>
+				ordersByActivity(query.queryKey) ||
+				showsAnyRun(query.state.data, runIds),
+		}),
 		serviceLog: (
 			runId: string,
 			service: { nodeId: string; scopeKey: string },
