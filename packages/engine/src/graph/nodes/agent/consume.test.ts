@@ -76,6 +76,36 @@ describe("consumeStream", () => {
 	});
 });
 
+describe("consumeStream memory", () => {
+	test("an open read keeps only a few of the items it has passed on", async () => {
+		const stop = new AbortController();
+		const read: WeakRef<object>[] = [];
+		let passed = 0;
+		async function* session() {
+			for (let index = 0; index < 500; index++) {
+				const item = { text: "a" };
+				read.push(new WeakRef(item));
+				yield item;
+			}
+			await new Promise(() => {});
+		}
+		const reading = consumeStream(session(), {
+			signal: stop.signal,
+			graceMs: 1,
+			onItem: () => {
+				passed++;
+			},
+			isLast: () => false,
+		});
+		while (passed < 500) await turn();
+		await turn();
+		Bun.gc(true);
+		expect(read.filter((item) => item.deref()).length).toBeLessThan(10);
+		stop.abort();
+		expect(await reading).toBe("abandoned");
+	});
+});
+
 describe("closeStream", () => {
 	test("a stream a stop closes before its read has done its cleanup when the close returns", async () => {
 		const order: string[] = [];

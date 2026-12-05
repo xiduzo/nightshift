@@ -4,18 +4,23 @@ import type { Translator } from "./translate";
 const ABORTED = Symbol("aborted");
 const QUEUED = Symbol("queued");
 
-function abortPromise(signal: AbortSignal): {
-	promise: Promise<typeof ABORTED>;
+type Wake = typeof ABORTED | typeof QUEUED;
+
+function wakeup(signal: AbortSignal): {
+	wait: () => Promise<Wake>;
+	wake: (reason: Wake) => void;
 	dispose: () => void;
 } {
-	let onAbort = () => {};
-	const promise = new Promise<typeof ABORTED>((resolve) => {
-		onAbort = () => resolve(ABORTED);
-		if (signal.aborted) resolve(ABORTED);
-		else signal.addEventListener("abort", onAbort, { once: true });
-	});
+	let resolve: ((reason: Wake) => void) | undefined;
+	const wake = (reason: Wake) => resolve?.(reason);
+	const onAbort = () => wake(ABORTED);
+	signal.addEventListener("abort", onAbort, { once: true });
 	return {
-		promise,
+		wait: () =>
+			new Promise<Wake>((settle) => {
+				resolve = settle;
+			}),
+		wake,
 		dispose: () => signal.removeEventListener("abort", onAbort),
 	};
 }
@@ -43,7 +48,7 @@ export async function* streamSession(options: {
 }): AsyncGenerator<AgentEvent> {
 	const { translator, signal } = options;
 	const graceMs = options.abortGraceMs ?? 5_000;
-	const abort = abortPromise(signal);
+	const wakes = wakeup(signal);
 	let iterator: AsyncIterator<unknown> | undefined;
 	let thrown: unknown;
 	let sourceDone = false;
@@ -52,20 +57,29 @@ export async function* streamSession(options: {
 		try {
 			iterator = options.chunks[Symbol.asyncIterator]();
 			let next: Promise<IteratorResult<unknown>> | undefined;
-			let queued: Promise<typeof QUEUED> | undefined;
+			let listening = false;
+			let queued = false;
 			while (!signal.aborted) {
 				if (!next) {
 					next = iterator.next();
 					next.catch(() => {});
 				}
-				queued ??= translator.whenQueued().then(() => QUEUED);
-				const result = await Promise.race([next, abort.promise, queued]);
-				if (result === ABORTED) break;
-				if (result === QUEUED) {
-					queued = undefined;
+				if (!listening) {
+					listening = true;
+					void translator.whenQueued().then(() => {
+						queued = true;
+						wakes.wake(QUEUED);
+					});
+				}
+				if (queued) {
+					queued = false;
+					listening = false;
 					for (const event of translator.drain()) yield event;
 					continue;
 				}
+				const result = await Promise.race([next, wakes.wait()]);
+				if (result === ABORTED) break;
+				if (result === QUEUED) continue;
 				next = undefined;
 				if (result.done) {
 					sourceDone = true;
@@ -94,7 +108,7 @@ export async function* streamSession(options: {
 			yield event;
 		}
 	} finally {
-		abort.dispose();
+		wakes.dispose();
 		if (iterator && !sourceDone) void closeWithin(iterator, graceMs);
 	}
 }

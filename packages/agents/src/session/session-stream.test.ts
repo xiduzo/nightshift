@@ -159,6 +159,40 @@ describe("streamSession", () => {
 		});
 	});
 
+	test("an open session keeps only a few of the chunks it has passed on", async () => {
+		const controller = new AbortController();
+		const read: WeakRef<object>[] = [];
+		async function* source(): AsyncGenerator<unknown> {
+			yield session;
+			for (let index = 0; index < 500; index++) {
+				const chunk = {
+					type: "TEXT_MESSAGE_CONTENT",
+					messageId: "m",
+					delta: "a",
+				};
+				read.push(new WeakRef(chunk));
+				yield chunk;
+			}
+			await new Promise(() => {});
+		}
+		let texts = 0;
+		let kept = -1;
+		for await (const event of streamSession({
+			chunks: source(),
+			translator: translator(),
+			signal: controller.signal,
+			abortGraceMs: 10,
+		})) {
+			if (event.type === "text" && ++texts === 500) {
+				await Bun.sleep(0);
+				Bun.gc(true);
+				kept = read.filter((chunk) => chunk.deref()).length;
+				controller.abort();
+			}
+		}
+		expect(kept).toBeLessThan(10);
+	});
+
 	test("stopping early closes the source", async () => {
 		const { source, state } = hangingSource([
 			session,
