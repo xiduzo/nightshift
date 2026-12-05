@@ -8,7 +8,7 @@ import {
 	syncBatchSchema,
 } from "../contract";
 import type { HostSpaces, Link } from "../links";
-import { isEmpty, MissingProjectError, mergeCursors } from "./rows";
+import { isEmpty, MissingProjectError, markSent, mergeCursors } from "./rows";
 import type { RunHistoryExchange } from "./run-history";
 
 export type DeviceExchange = {
@@ -75,8 +75,14 @@ export function createDeviceExchange(deps: {
 
 	async function push(client: HostClient, signal: AbortSignal) {
 		let at = await exchange.cursorsWith(hostId);
+		const sent = new Set<string>();
+		let sentTo = "";
 		while (!signal.aborted) {
 			const spaces = await engine.hostSpaces.ofHost(hostId);
+			if ([...spaces].sort().join() !== sentTo) {
+				sent.clear();
+				sentTo = [...spaces].sort().join();
+			}
 			const cycle = new AbortController();
 			const landed = exchange.landed(
 				AbortSignal.any([signal, cycle.signal]),
@@ -89,12 +95,14 @@ export function createDeviceExchange(deps: {
 					cursors: at,
 					only: selfId,
 					limit: deps.batchRows ?? 200,
+					sent,
 				});
 				if (isEmpty(batch)) {
 					await landed;
 					continue;
 				}
 				await client.sync.push(batch, { signal });
+				markSent(sent, batch);
 				await archive(client, batch, signal);
 				await exchange.advance(hostId, cursors);
 				at = mergeCursors(at, cursors);

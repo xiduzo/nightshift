@@ -24,3 +24,9 @@ export function mergeCursors(into: SyncCursors, by: SyncCursors): SyncCursors {
 export function isEmpty(rows: RunRows): boolean {
 	return rows.events.length === 0;
 }
+
+export function markSent(sent: Set<string>, rows: RunRows): void {
+	for (const r of rows.runs) sent.add(r.id);
+	for (const s of rows.steps) sent.add(s.id);
+	for (const s of rows.sessions) sent.add(s.id);
+}

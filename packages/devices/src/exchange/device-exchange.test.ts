@@ -2,12 +2,14 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { type FakeHarness, fakeHarness } from "@nightshift/agents/testing";
 import {
+	agentSession,
 	event,
 	member,
 	organization,
 	project,
 	runCommand,
 	run as runTable,
+	step as stepTable,
 	user,
 } from "@nightshift/db/schema";
 import type { RunStreamItem } from "@nightshift/engine";
@@ -25,7 +27,7 @@ import type { Flow } from "@nightshift/flows";
 import { FLOW_VERSION } from "@nightshift/flows";
 import { asDate, now as timeNow } from "@nightshift/time";
 import { and, eq } from "drizzle-orm";
-import type { HostClient } from "../contract";
+import type { HostClient, RunRows } from "../contract";
 import {
 	onReplyMismatch,
 	type ReplyMismatch,
@@ -1404,6 +1406,216 @@ describe("the Device's exchange with its Host", () => {
 				},
 			}),
 		).toBeNull();
+	});
+});
+
+const longGateFlow = {
+	...gateFlow,
+	nodes: [
+		...gateFlow.nodes,
+		...[1, 2, 3].map((n) => ({
+			id: `after${n}`,
+			type: "command",
+			position: { x: 0, y: 0 },
+			command: `echo after ${n}`,
+			stdout: "text",
+		})),
+	],
+	edges: [
+		...gateFlow.edges,
+		{ id: "e2", from: "ship", outcome: "approve", to: "after1" },
+		{ id: "e3", from: "after1", outcome: "pass", to: "after2" },
+		{ id: "e4", from: "after2", outcome: "pass", to: "after3" },
+	],
+} as Flow;
+
+async function rowsOf(sandbox: Sandbox, runId: string) {
+	const events = await sandbox.db
+		.select()
+		.from(event)
+		.where(eq(event.runId, runId));
+	return {
+		runs: await sandbox.db
+			.select()
+			.from(runTable)
+			.where(eq(runTable.id, runId)),
+		steps: (
+			await sandbox.db
+				.select()
+				.from(stepTable)
+				.where(eq(stepTable.runId, runId))
+		).sort((x, y) => x.id.localeCompare(y.id)),
+		sessions: await sandbox.db
+			.select()
+			.from(agentSession)
+			.where(eq(agentSession.runId, runId)),
+		events: events
+			.map(({ seq: _seq, ...e }) => e)
+			.sort((x, y) => x.walkerSeq - y.walkerSeq),
+	};
+}
+
+async function sameRowsOn(from: Sandbox, to: Sandbox, runId: string) {
+	await waitFor(
+		async () =>
+			(await rowsOf(to, runId)).events.length ===
+			(await rowsOf(from, runId)).events.length,
+		{ label: "all events on the receiver" },
+	);
+	expect(await rowsOf(to, runId)).toEqual(await rowsOf(from, runId));
+}
+
+function timesSent(bodies: RunRows[][], runId: string) {
+	return bodies.map((stream) => ({
+		run: stream.flatMap((b) => b.runs).filter((r) => r.id === runId).length,
+		steps: stream.flatMap((b) => b.steps).filter((s) => s.runId === runId),
+	}));
+}
+
+async function answerOnA(runId: string) {
+	const [gate] = await paired.host.space(a.spaceId, NIGHT_SHIFT).listGates();
+	await paired.host
+		.space(a.spaceId, { personId: paired.personId, door: "session" })
+		.act(runId, {
+			kind: "answer",
+			stepId: gate?.stepId as string,
+			choice: "approve",
+		});
+}
+
+function pushesInto(bodies: RunRows[][], failAfter?: number) {
+	const client = paired.memory.client(paired.key);
+	let failed = failAfter === undefined;
+	return withSync(client, {
+		push: (async (rows: RunRows, options: never) => {
+			const stream = bodies.at(-1) as RunRows[];
+			if (!failed && stream.length === failAfter) {
+				failed = true;
+				bodies.push([]);
+				throw new Error("The link dropped.");
+			}
+			const answer = await client.sync.push(rows, options);
+			stream.push(rows);
+			return answer;
+		}) as HostClient["sync"]["push"],
+	});
+}
+
+function streamsInto(
+	bodies: RunRows[][],
+	key = paired.key,
+	failAfter?: number,
+) {
+	const client = paired.memory.client(key);
+	let failed = failAfter === undefined;
+	return withSync(client, {
+		stream: (async (input: never, options: never) => {
+			const batches = await client.sync.stream(input, options);
+			const stream: RunRows[] = [];
+			bodies.push(stream);
+			const failing = !failed;
+			return (async function* () {
+				for await (const batch of batches) {
+					if (failing && !failed && stream.length === failAfter) {
+						failed = true;
+						throw new Error("The link dropped.");
+					}
+					if (batch.rows.events.length > 0) stream.push(batch.rows);
+					yield batch;
+				}
+			})();
+		}) as never,
+	});
+}
+
+describe("each run, step and session row goes once per stream", () => {
+	test("B pushes a run's rows to A once, and A has the same rows as B", async () => {
+		const bodies: RunRows[][] = [[]];
+		online(pushesInto(bodies));
+		const run = await walkOnB(longGateFlow);
+		await untilStatus(paired.host, run.id, "waiting");
+		await answerOnA(run.id);
+		await untilStatus(paired.host, run.id, "finished");
+		await sameRowsOn(b, a, run.id);
+
+		const [sent] = timesSent(bodies, run.id);
+		expect(bodies[0]?.length).toBeGreaterThan(1);
+		expect(sent?.run).toBe(1);
+		const steps = (await rowsOf(b, run.id)).steps.map((s) => s.id);
+		expect(sent?.steps.map((s) => s.id).sort()).toEqual(steps);
+	});
+
+	test("after a push fails, the next stream sends the run's row again, and A still has every row", async () => {
+		const bodies: RunRows[][] = [[]];
+		online(pushesInto(bodies, 1));
+		const run = await walkOnB(longGateFlow);
+		await untilStatus(paired.host, run.id, "waiting");
+		await answerOnA(run.id);
+		await untilStatus(paired.host, run.id, "finished");
+		await sameRowsOn(b, a, run.id);
+
+		expect(bodies.length).toBe(2);
+		expect(timesSent(bodies, run.id).map((s) => s.run)).toEqual([1, 1]);
+	});
+
+	test("A streams a run's rows to B once, and B has the same rows as A", async () => {
+		await paired.projectOnDevice(projectId);
+		const bodies: RunRows[][] = [];
+		online(streamsInto(bodies));
+		const run = await paired.host
+			.space(a.spaceId, NIGHT_SHIFT)
+			.startRun({ projectId, flow: longGateFlow });
+		await untilStatus(paired.device, run.id, "waiting");
+		await answerOnA(run.id);
+		await untilStatus(paired.device, run.id, "finished");
+		await sameRowsOn(a, b, run.id);
+
+		const sent = timesSent(bodies, run.id).filter((s) => s.run > 0);
+		expect(sent.length).toBe(1);
+		expect(sent[0]?.run).toBe(1);
+		const steps = (await rowsOf(a, run.id)).steps.map((s) => s.id);
+		expect(sent[0]?.steps.map((s) => s.id).sort()).toEqual(steps);
+	});
+
+	test("after the stream drops, the new stream sends the run's row again, and B still has every row", async () => {
+		await paired.projectOnDevice(projectId);
+		const bodies: RunRows[][] = [];
+		online(streamsInto(bodies, paired.key, 1));
+		const run = await paired.host
+			.space(a.spaceId, NIGHT_SHIFT)
+			.startRun({ projectId, flow: longGateFlow });
+		await untilStatus(paired.device, run.id, "waiting");
+		await answerOnA(run.id);
+		await untilStatus(paired.device, run.id, "finished");
+		await sameRowsOn(a, b, run.id);
+
+		const sent = timesSent(bodies, run.id).filter((s) => s.run > 0);
+		expect(sent.map((s) => s.run)).toEqual([1, 1]);
+	});
+
+	test("a Device that joins while the run waits gets every row of it", async () => {
+		await paired.projectOnDevice(projectId);
+		online();
+		const run = await paired.host
+			.space(a.spaceId, NIGHT_SHIFT)
+			.startRun({ projectId, flow: longGateFlow });
+		await untilStatus(paired.device, run.id, "waiting");
+
+		const c = await createSandbox();
+		others.push(c);
+		const desktop = await paired.pair(c, "C");
+		await joinSpace(c.db, a.spaceId, paired.personId, "owner");
+		await desktop.projectOnDevice(projectId);
+		const bodies: RunRows[][] = [];
+		online(
+			streamsInto(bodies, desktop.key),
+			deviceExchange(desktop.engine, c.deviceId),
+		);
+		await untilStatus(desktop.engine, run.id, "waiting");
+		await answerOnA(run.id);
+		await untilStatus(desktop.engine, run.id, "finished");
+		await sameRowsOn(a, c, run.id);
+		expect(timesSent(bodies, run.id).map((s) => s.run)).toEqual([1]);
 	});
 });
 
