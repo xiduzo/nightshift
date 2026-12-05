@@ -1,5 +1,10 @@
 import type { Database } from "@nightshift/db";
-import { project, run, runFacts as storedFacts } from "@nightshift/db/schema";
+import {
+	event,
+	project,
+	run,
+	runFacts as storedFacts,
+} from "@nightshift/db/schema";
 import { asDate, now } from "@nightshift/time";
 import { and, desc, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type {
@@ -321,20 +326,6 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 		return runHereOf(runId, row, facts, await log.walkerId(), deps.deviceId);
 	}
 
-	function runsOfProjects(spaceId: string, since?: number) {
-		return db
-			.select({ run: GATE_COLUMNS, projectName: project.name })
-			.from(run)
-			.innerJoin(project, eq(run.projectId, project.id))
-			.where(
-				and(
-					eq(run.spaceId, spaceId),
-					isNull(project.removedAt),
-					since === undefined ? undefined : gte(run.createdAt, asDate(since)),
-				),
-			);
-	}
-
 	async function listGates(spaceId: string) {
 		await log.filled();
 		const rows = await db
@@ -367,7 +358,22 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 	}
 
 	async function listAnsweredGates(spaceId: string, since: number) {
-		const rows = await runsOfProjects(spaceId, since);
+		const gateRuns = db
+			.select({ id: event.runId })
+			.from(event)
+			.where(eq(event.type, "GateOpened"));
+		const rows = await db
+			.select({ run: GATE_COLUMNS, projectName: project.name })
+			.from(run)
+			.innerJoin(project, eq(run.projectId, project.id))
+			.where(
+				and(
+					eq(run.spaceId, spaceId),
+					isNull(project.removedAt),
+					gte(run.createdAt, asDate(since)),
+					inArray(run.id, gateRuns),
+				),
+			);
 		const derived = await log.derive(
 			rows.map((r) => r.run.id),
 			answeredFacts,
