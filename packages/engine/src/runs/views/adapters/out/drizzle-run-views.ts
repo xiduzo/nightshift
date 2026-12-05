@@ -1,18 +1,7 @@
 import type { Database } from "@nightshift/db";
 import { project, run, runFacts as storedFacts } from "@nightshift/db/schema";
 import { asDate, now } from "@nightshift/time";
-import {
-	and,
-	desc,
-	eq,
-	gte,
-	inArray,
-	isNull,
-	lt,
-	or,
-	type SQL,
-	sql,
-} from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type {
 	Derive,
 	RunBus,
@@ -84,6 +73,16 @@ const LAST_ACTIVITY = sql<number>`coalesce(${storedFacts.lastAt}, ${run.createdA
 const NO_EVENTS_STATUS = noEventsFacts().status;
 
 const STATUS = sql<RunStatus>`coalesce(${storedFacts.status}, ${NO_EVENTS_STATUS})`;
+
+const OPEN: ReadonlySet<RunStatus> = new Set([
+	"running",
+	"waiting",
+	"sleeping",
+]);
+
+function onlyOpen(statuses: readonly RunStatus[] | undefined) {
+	return statuses !== undefined && statuses.every((status) => OPEN.has(status));
+}
 
 const SUMMARY_COLUMNS = {
 	id: run.id,
@@ -170,34 +169,49 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 							lt(run.id, cursor.id),
 						),
 					);
+		const open = onlyOpen(statuses);
 		const where = and(
 			eq(run.spaceId, spaceId),
 			projectId ? eq(run.projectId, projectId) : undefined,
-			statuses ? inArray(STATUS, [...statuses]) : undefined,
+			!statuses
+				? undefined
+				: open
+					? inArray(storedFacts.status, [...statuses])
+					: inArray(STATUS, [...statuses]),
 			after,
 		);
 		const order = [
 			desc(byActivity ? LAST_ACTIVITY : run.createdAt),
 			desc(run.id),
 		];
-		const summaries = (where: SQL | undefined) =>
-			db
-				.select(SUMMARY_COLUMNS)
-				.from(run)
-				.leftJoin(storedFacts, eq(storedFacts.runId, run.id))
-				.where(where);
+		const listed = open
+			? db
+					.select({ id: run.id })
+					.from(storedFacts)
+					.crossJoin(run)
+					.where(and(eq(run.id, storedFacts.runId), where))
+					.orderBy(...order)
+					.$dynamic()
+			: db
+					.select({ id: run.id })
+					.from(run)
+					.leftJoin(storedFacts, eq(storedFacts.runId, run.id))
+					.where(where)
+					.orderBy(...order)
+					.$dynamic();
+		const summaries = (ids: string[]) =>
+			db.select(SUMMARY_COLUMNS).from(run).where(inArray(run.id, ids));
 		const rows =
-			limit === undefined
-				? await summaries(where).orderBy(...order)
+			limit === undefined && !open
+				? await db
+						.select(SUMMARY_COLUMNS)
+						.from(run)
+						.leftJoin(storedFacts, eq(storedFacts.runId, run.id))
+						.where(where)
+						.orderBy(...order)
 				: await pageOf(
-						await db
-							.select({ id: run.id })
-							.from(run)
-							.leftJoin(storedFacts, eq(storedFacts.runId, run.id))
-							.where(where)
-							.orderBy(...order)
-							.limit(limit),
-						(ids) => summaries(inArray(run.id, ids)),
+						await (limit === undefined ? listed : listed.limit(limit)),
+						summaries,
 					);
 		const facts = await factsOfRuns(rows.map((r) => r.id));
 		const deviceOf = await namer(
