@@ -68,7 +68,7 @@ describe("landedFacts", () => {
 			stepId: "s1",
 			reason: "device-offline",
 			deviceName: "Laptop",
-			changes: "summary",
+			changes: "status",
 		});
 		expect(unnamed).toMatchObject({ kind: "wait-started", deviceName: null });
 		expect(empty).toMatchObject({ kind: "wait-started", deviceName: null });
@@ -87,7 +87,7 @@ describe("landedFacts", () => {
 				spaceId: "space-1",
 				runId: "r1",
 				seq: event.seq,
-				changes: "summary",
+				changes: "status",
 			},
 		]);
 	});
@@ -108,25 +108,21 @@ describe("landedFacts", () => {
 	test("an event of no step is another fact of the run", () => {
 		expect(
 			landedFacts([landed("WaitEnded", { early: false }, null)]),
-		).toMatchObject([{ kind: "other", changes: "summary" }]);
+		).toMatchObject([{ kind: "other", changes: "status" }]);
 	});
 
-	test("a list of runs changes when a run starts, sleeps, wakes, moves, stops, ends, a step starts or ends, or a person takes it over", () => {
+	test("a run's status changes when it starts, waits, wakes, warns, stops, ends, hands off, or a person takes it over", () => {
 		const types = [
 			"RunStarted",
 			"RunResumed",
 			"RunEnded",
-			"StepStarted",
-			"StepReopened",
-			"StepEnded",
 			"GateOpened",
+			"AnswerQueued",
+			"RunWarned",
 			"WaitStarted",
 			"WaitEnded",
-			"WalkerMoved",
 			"HandedOff",
 			"StopRequested",
-			"StopAfterStepRequested",
-			"StopAfterStepCancelled",
 			"RunTakenOver",
 		] as const;
 		const facts = landedFacts(
@@ -137,17 +133,46 @@ describe("landedFacts", () => {
 				),
 			),
 		);
-		expect(new Set(facts.map((f) => f.changes))).toEqual(new Set(["summary"]));
+		expect(new Set(facts.map((f) => f.changes))).toEqual(new Set(["status"]));
 	});
 
-	test("what each event changes: the summary, the page, or the spend", () => {
+	test("a step that starts, ends or moves changes only the progress of its run", () => {
+		const types = [
+			"StepStarted",
+			"StepReopened",
+			"StepEnded",
+			"WalkerMoved",
+			"StopAfterStepRequested",
+			"StopAfterStepCancelled",
+		] as const;
+		const facts = landedFacts(
+			types.map((type) =>
+				landed(
+					type,
+					(type === "StepEnded"
+						? { outcome: "pass", outputs: {}, error: null }
+						: {}) as never,
+				),
+			),
+		);
+		expect(new Set(facts.map((f) => f.changes))).toEqual(new Set(["progress"]));
+	});
+
+	test("a step that another branch stops may end a wait, so it changes the status", () => {
+		const [fact] = landedFacts([
+			landed("StepEnded", { outcome: "stopped", outputs: {}, error: null }),
+		]);
+		expect(fact).toMatchObject({ kind: "step-ended", changes: "status" });
+	});
+
+	test("what each event changes: the progress, the page, or the spend", () => {
 		const facts = landedFacts([
 			landed("WalkerMoved", { from: "a", to: "b" } as never, null),
 			landed("EdgeTaken", {} as never),
 			landed("SessionUsage", {} as never),
 		]);
 		expect(facts.map((f) => [f.kind, f.changes])).toEqual([
-			["other", "summary"],
+			["other", "progress"],
 			["other", "detail"],
 			["other", "spend"],
 		]);

@@ -38,6 +38,7 @@ describe("the open screens hear when a run changes", () => {
 			call: "run-changed",
 			spaceId: SPACE,
 			runId: "run-1",
+			progress: false,
 		});
 		expect(new Set(ada.map((c) => c.call))).toEqual(new Set(["run-changed"]));
 		expect(n.ports.inApp.of("cy")).toEqual([]);
@@ -73,6 +74,30 @@ describe("the open screens hear when a run changes", () => {
 		]);
 	});
 
+	test("a landing of only step starts and ends tells that only the progress of the run changed", async () => {
+		const n = await setup();
+
+		await n.tellLanded([
+			n.landed("run-1", { kind: "other", changes: "progress" }),
+			n.landed("run-1", {
+				kind: "step-ended",
+				stepId: "a",
+				changes: "progress",
+			}),
+			n.landed("run-2", { kind: "other", changes: "progress" }),
+			n.landed("run-2", { kind: "wait-ended", stepId: "b" }),
+		]);
+
+		expect(
+			n.ports.inApp
+				.of("ada")
+				.map((c) => (c.call === "run-changed" ? [c.runId, c.progress] : [])),
+		).toEqual([
+			["run-1", true],
+			["run-2", false],
+		]);
+	});
+
 	test("what changes no list of runs tells nothing", async () => {
 		const n = await setup();
 
@@ -95,10 +120,20 @@ describe("the open screens hear when a run changes", () => {
 		await n.tellLanded(facts);
 
 		expect(n.ports.inApp.of("ada")).toEqual([
-			{ call: "run-changed", spaceId: SPACE, runId: "run-1" },
+			{
+				call: "run-changed",
+				spaceId: SPACE,
+				runId: "run-1",
+				progress: false,
+			},
 		]);
 		expect(n.ports.inApp.of("cy")).toEqual([
-			{ call: "run-changed", spaceId: "space-2", runId: "run-9" },
+			{
+				call: "run-changed",
+				spaceId: "space-2",
+				runId: "run-9",
+				progress: false,
+			},
 		]);
 	});
 });

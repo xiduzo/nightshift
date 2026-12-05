@@ -37,6 +37,7 @@ export type InAppItem =
 			kind: "run-changed";
 			spaceId: string;
 			runId: string;
+			progress: boolean;
 			at: number;
 	  }
 	| {
@@ -78,7 +79,7 @@ export type InAppChannel = NotificationChannel<InAppTarget> & {
 	): AsyncGenerator<InAppItem>;
 	runChanged(
 		target: InAppTarget,
-		run: { spaceId: string; runId: string },
+		run: { spaceId: string; runId: string; progress: boolean },
 	): void;
 	schedulesChanged(
 		target: InAppTarget,

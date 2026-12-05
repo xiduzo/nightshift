@@ -62,6 +62,7 @@ export const notificationItemSchema = exact<InAppItem>()(
 			kind: z.literal("run-changed"),
 			spaceId: z.string(),
 			runId: z.string(),
+			progress: z.boolean(),
 			at: z.number(),
 		}),
 		z.object({

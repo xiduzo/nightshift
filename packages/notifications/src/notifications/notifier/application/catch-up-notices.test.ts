@@ -58,7 +58,12 @@ describe("once per key", () => {
 
 		expect(next.ports.pushes.web.sent()).toHaveLength(1);
 		expect(next.ports.inApp.of("ada").slice(before)).toEqual([
-			{ call: "run-changed", spaceId: SPACE, runId: "run-1" },
+			{
+				call: "run-changed",
+				spaceId: SPACE,
+				runId: "run-1",
+				progress: false,
+			},
 		]);
 	});
 

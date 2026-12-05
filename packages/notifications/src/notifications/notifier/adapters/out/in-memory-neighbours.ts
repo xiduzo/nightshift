@@ -151,7 +151,12 @@ export function inMemoryPushTargets() {
 export type InAppCall =
 	| { call: "send"; message: NotificationMessage }
 	| { call: "withdraw"; key: string }
-	| { call: "run-changed"; spaceId: string; runId: string };
+	| {
+			call: "run-changed";
+			spaceId: string;
+			runId: string;
+			progress: boolean;
+	  };
 
 export function inMemoryInApp() {
 	const calls = new Map<string, InAppCall[]>();
@@ -175,7 +180,7 @@ export function inMemoryInApp() {
 		async withdraw(target: InAppTarget, key: string) {
 			record(target, { call: "withdraw", key });
 		},
-		runChanged(target: InAppTarget, run: { spaceId: string; runId: string }) {
+		runChanged(target: InAppTarget, run: Parameters<InApp["runChanged"]>[1]) {
 			record(target, { call: "run-changed", ...run });
 		},
 		isActive: (personId: string) => active.has(personId),

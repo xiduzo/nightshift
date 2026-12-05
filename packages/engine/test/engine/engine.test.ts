@@ -3008,13 +3008,13 @@ describe("gates", () => {
 
 		expect(landed[0]).toMatchObject({
 			kind: "other",
-			changes: "summary",
+			changes: "status",
 			spaceId: sandbox.spaceId,
 			runId: run.id,
 		});
 		expect(landed.find((f) => f.kind === "gate-opened")).toMatchObject({
 			stepId: open.stepId,
-			changes: "summary",
+			changes: "status",
 		});
 		expect(landed.map((f) => f.kind)).not.toContain("run-ended");
 	});

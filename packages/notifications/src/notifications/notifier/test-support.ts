@@ -116,7 +116,7 @@ export async function notifier(overrides: Partial<NotifierPorts> = {}) {
 
 	function landed(runId: string, what: What, spaceId = "space-1"): LandedFact {
 		seq += 1;
-		return { spaceId, runId, seq, changes: "summary", ...what } as LandedFact;
+		return { spaceId, runId, seq, changes: "status", ...what } as LandedFact;
 	}
 
 	return {

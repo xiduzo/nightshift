@@ -16,7 +16,7 @@ function landed(what: What): LandedFact {
 		spaceId: SPACE,
 		runId: "run-1",
 		seq,
-		changes: "summary",
+		changes: "status",
 		...what,
 	} as LandedFact;
 }

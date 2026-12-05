@@ -130,7 +130,7 @@ test("a flow name, a path, an email and a raw run id never appear in the stored 
 				spaceId: "space-1",
 				runId: SECRET_RUN,
 				seq: 1,
-				changes: "summary",
+				changes: "status",
 				status: "finished",
 			},
 			{
@@ -138,7 +138,7 @@ test("a flow name, a path, an email and a raw run id never appear in the stored 
 				spaceId: "space-1",
 				runId: SECRET_RUN,
 				seq: 2,
-				changes: "summary",
+				changes: "status",
 				stepId: "step-1",
 			},
 		];
@@ -179,7 +179,7 @@ test("a test run and its steps send no event", async () => {
 				spaceId: "space-1",
 				runId: SECRET_RUN,
 				seq: 1,
-				changes: "summary",
+				changes: "status",
 				status: "finished",
 			},
 			{
@@ -187,7 +187,7 @@ test("a test run and its steps send no event", async () => {
 				spaceId: "space-1",
 				runId: SECRET_RUN,
 				seq: 2,
-				changes: "summary",
+				changes: "status",
 				stepId: "step-1",
 			},
 		];
@@ -226,7 +226,7 @@ test("a run that ends guard.turns does not emit _OTHER for that reason", async (
 				spaceId: "space-1",
 				runId: SECRET_RUN,
 				seq: 1,
-				changes: "summary",
+				changes: "status",
 				status: "failed",
 			},
 		];
@@ -254,7 +254,7 @@ test("a run's end says whether a person stepped in", async () => {
 			spaceId: "space-1",
 			runId: SECRET_RUN,
 			seq,
-			changes: "summary",
+			changes: "status",
 			status: "finished",
 		});
 		await usage.take([ended(1)], async () => trace());
@@ -314,7 +314,7 @@ test("a landing leaves with its ladder, rung, tries and cost, and a tier label a
 				spaceId: "space-1",
 				runId: SECRET_RUN,
 				seq: 2,
-				changes: "summary",
+				changes: "status",
 				stepId: "step-1",
 			},
 			{
@@ -363,7 +363,7 @@ test("a step that did not land, or landed on the work ladder, sends no unsure", 
 			spaceId: "space-1",
 			runId: SECRET_RUN,
 			seq,
-			changes: "summary",
+			changes: "status",
 			stepId,
 		});
 		const work = trace();

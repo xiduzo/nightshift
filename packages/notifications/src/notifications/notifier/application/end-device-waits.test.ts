@@ -39,7 +39,12 @@ describe("a step that waits for a device", () => {
 			key: "run-1:wait:step-1",
 		});
 		expect(n.ports.inApp.of("ada").slice(before)).toEqual([
-			{ call: "run-changed", spaceId: "space-1", runId: "run-1" },
+			{
+				call: "run-changed",
+				spaceId: "space-1",
+				runId: "run-1",
+				progress: false,
+			},
 			{ call: "withdraw", key: "run-1:wait:step-1" },
 		]);
 		expect(await n.ports.deliveries.live("run-1:wait:step-1")).toEqual([]);

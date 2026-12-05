@@ -99,7 +99,7 @@ test("a new Gate goes to the Person's browser, and its answer sends no push that
 			kind: "gate-opened",
 			urgency: "now",
 			seq: 1,
-			changes: "summary",
+			changes: "status",
 		},
 	]);
 	await waitFor(() => sender.requests.length === 1);
@@ -122,7 +122,7 @@ test("a new Gate goes to the Person's browser, and its answer sends no push that
 			stepId: "review",
 			kind: "step-ended",
 			seq: 2,
-			changes: "summary",
+			changes: "status",
 		},
 	]);
 	await waitFor(() => closed.length === 1);
@@ -226,7 +226,7 @@ test("a browser the push service lost is forgotten", async () => {
 			kind: "gate-opened",
 			urgency: "now",
 			seq: 1,
-			changes: "summary",
+			changes: "status",
 		},
 	]);
 	await waitFor(() => sender.requests.length === 1);
@@ -351,7 +351,7 @@ test("a run that changed because an answer waits for its Device closes the Gate 
 			kind: "gate-opened",
 			urgency: "now",
 			seq: 1,
-			changes: "summary",
+			changes: "status",
 		},
 	]);
 	await waitFor(() => kinds.length === 1);

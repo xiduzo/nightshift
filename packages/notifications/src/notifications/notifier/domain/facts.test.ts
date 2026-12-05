@@ -11,8 +11,8 @@ const base = { spaceId: "space-1", runId: "run-1", seq: 1 };
 describe("the rules of one landing", () => {
 	test("groups the facts by Space, in their order", () => {
 		const facts: NotifierFact[] = [
-			{ ...base, changes: "summary", kind: "other" },
-			{ ...base, spaceId: "space-2", changes: "summary", kind: "other" },
+			{ ...base, changes: "status", kind: "other" },
+			{ ...base, spaceId: "space-2", changes: "status", kind: "other" },
 			{ ...base, seq: 2, changes: "detail", kind: "other" },
 		];
 		const bySpace = factsBySpace(facts);
@@ -25,7 +25,7 @@ describe("the rules of one landing", () => {
 			{
 				...base,
 				seq: 7,
-				changes: "summary",
+				changes: "status",
 				kind: "run-ended",
 				status: "finished",
 			},
@@ -33,7 +33,7 @@ describe("the rules of one landing", () => {
 				...base,
 				runId: "run-2",
 				seq: 8,
-				changes: "summary",
+				changes: "status",
 				kind: "run-ended",
 				status: "failed",
 			},
@@ -41,7 +41,7 @@ describe("the rules of one landing", () => {
 				...base,
 				runId: "run-3",
 				seq: 9,
-				changes: "summary",
+				changes: "status",
 				kind: "run-ended",
 				status: "stopped",
 			},
@@ -56,20 +56,35 @@ describe("the rules of one landing", () => {
 		expect(first?.key).not.toBe(second?.key);
 	});
 
-	test("a run changed once, when its summary changed and no item told of it", () => {
+	test("a run changed once, when its status changed and no item told of it", () => {
 		const facts: NotifierFact[] = [
-			{ ...base, changes: "summary", kind: "step-ended", stepId: "a" },
-			{ ...base, seq: 2, changes: "summary", kind: "other" },
+			{ ...base, changes: "status", kind: "step-ended", stepId: "a" },
+			{ ...base, seq: 2, changes: "status", kind: "other" },
 			{ ...base, runId: "run-2", changes: "spend", kind: "other" },
 			{
 				...base,
 				runId: "run-3",
-				changes: "summary",
+				changes: "status",
 				kind: "gate-opened",
 				stepId: "g",
 			},
-			{ ...base, runId: "run-4", changes: "summary", kind: "other" },
+			{ ...base, runId: "run-4", changes: "status", kind: "other" },
 		];
-		expect([...changedRuns(facts, new Set(["run-4"]))]).toEqual(["run-1"]);
+		expect(changedRuns(facts, new Set(["run-4"]))).toEqual([
+			{ runId: "run-1", progress: false },
+		]);
+	});
+
+	test("a run whose steps only started or ended changed only its progress", () => {
+		const facts: NotifierFact[] = [
+			{ ...base, changes: "progress", kind: "other" },
+			{ ...base, seq: 2, changes: "progress", kind: "step-ended", stepId: "a" },
+			{ ...base, runId: "run-2", changes: "progress", kind: "other" },
+			{ ...base, runId: "run-2", seq: 3, changes: "status", kind: "other" },
+		];
+		expect(changedRuns(facts, new Set())).toEqual([
+			{ runId: "run-1", progress: true },
+			{ runId: "run-2", progress: false },
+		]);
 	});
 });
