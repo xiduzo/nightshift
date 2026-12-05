@@ -166,4 +166,29 @@ describe("a short preview of Markdown", () => {
 	test("folds many empty lines into one", () => {
 		expect(markdownPreview("a\n\n\n\nb")).toBe("a\n\nb");
 	});
+
+	test("a long message shows the same start as its first part", () => {
+		const part =
+			"## Step\n\nRead **one** file and [a page](https://x.test).\n- item\n";
+		const long = part.repeat(2_000);
+		expect(markdownPreview(long)).toBe(markdownPreview(part.repeat(20)));
+		expect(markdownPreview(long).endsWith("…")).toBe(true);
+	});
+
+	test("a long block of fences and empty lines before the words is skipped", () => {
+		const head = "```\n\n\n~~~\n".repeat(400);
+		expect(markdownPreview(`${head}words at last`)).toBe("words at last");
+	});
+
+	test("a single long line is cut with an ellipsis", () => {
+		const preview = markdownPreview(`**${"a".repeat(5_000)}**`);
+		expect(preview).toBe(`${"a".repeat(279)}…`);
+	});
+
+	test("Windows and old Mac line ends give the same lines", () => {
+		const lines = Array.from({ length: 300 }, (_, index) => `line ${index}`);
+		const unix = markdownPreview(lines.join("\n"));
+		expect(markdownPreview(lines.join("\r\n"))).toBe(unix);
+		expect(markdownPreview(lines.join("\r"))).toBe(unix);
+	});
 });
