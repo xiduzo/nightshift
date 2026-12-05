@@ -9,19 +9,27 @@ export async function consumeStream<T>(
 ): Promise<"ended" | "abandoned"> {
 	const iterator = stream[Symbol.asyncIterator]();
 	let timer: ReturnType<typeof setTimeout> | undefined;
-	let onAbort: (() => void) | undefined;
-	const abandoned = new Promise<"abandoned">((resolve) => {
-		onAbort = () => {
-			timer = setTimeout(() => resolve("abandoned"), options.graceMs);
-		};
-		if (options.signal.aborted) onAbort();
-		else options.signal.addEventListener("abort", onAbort, { once: true });
-	});
+	let gone = false;
+	let wake: ((value: "abandoned") => void) | undefined;
+	const onAbort = () => {
+		timer = setTimeout(() => {
+			gone = true;
+			wake?.("abandoned");
+		}, options.graceMs);
+	};
+	if (options.signal.aborted) onAbort();
+	else options.signal.addEventListener("abort", onAbort, { once: true });
+	const abandoned = () =>
+		gone
+			? Promise.resolve("abandoned" as const)
+			: new Promise<"abandoned">((resolve) => {
+					wake = resolve;
+				});
 	let open = true;
 
 	try {
 		while (true) {
-			const result = await Promise.race([iterator.next(), abandoned]);
+			const result = await Promise.race([iterator.next(), abandoned()]);
 			if (result === "abandoned") {
 				open = false;
 				void close(iterator);
@@ -35,9 +43,9 @@ export async function consumeStream<T>(
 			if (options.isLast(result.value)) return "ended";
 		}
 	} finally {
-		if (open) await Promise.race([close(iterator), abandoned]);
+		if (open) await Promise.race([close(iterator), abandoned()]);
 		clearTimeout(timer);
-		if (onAbort) options.signal.removeEventListener("abort", onAbort);
+		options.signal.removeEventListener("abort", onAbort);
 	}
 }
 
