@@ -1,11 +1,20 @@
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import type { QueryClient } from "@tanstack/react-query";
-import { persistQueryClient } from "@tanstack/react-query-persist-client";
+import {
+	persistQueryClientRestore,
+	persistQueryClientSave,
+} from "@tanstack/react-query-persist-client";
 import Constants from "expo-constants";
 import { Directory, File, Paths } from "expo-file-system";
 import * as Updates from "expo-updates";
 
-import { firstPageOnly, KEPT_MAX_AGE_MS, keptQuery } from "./kept-queries";
+import {
+	changesCache,
+	firstPageOnly,
+	KEPT_MAX_AGE_MS,
+	keptChange,
+	keptQuery,
+} from "./kept-queries";
 
 const BUSTER = `${Constants.expoConfig?.version ?? "0"}:${Updates.updateId ?? "embedded"}`;
 
@@ -49,7 +58,7 @@ export function keepQueries(
 ): [stop: () => void, restored: Promise<void>] {
 	const key = keyOf(address, personId);
 	forgotten.delete(key);
-	const [stop, restoring] = persistQueryClient({
+	const options = {
 		queryClient,
 		persister: createAsyncStoragePersister({
 			storage,
@@ -59,13 +68,34 @@ export function keepQueries(
 		maxAge: KEPT_MAX_AGE_MS,
 		buster: BUSTER,
 		dehydrateOptions: { shouldDehydrateQuery: keptQuery },
-	});
-	const restored = restoring.then(() =>
-		queryClient.invalidateQueries({
+	};
+	const save = () => {
+		persistQueryClientSave(options).catch(() => undefined);
+	};
+	let unsubscribe: (() => void) | undefined;
+	let stopped = false;
+	const stop = () => {
+		stopped = true;
+		unsubscribe?.();
+	};
+	const restored = persistQueryClientRestore(options).then(() => {
+		if (!stopped) {
+			const queries = queryClient.getQueryCache().subscribe((event) => {
+				if (keptChange(event)) save();
+			});
+			const mutations = queryClient.getMutationCache().subscribe((event) => {
+				if (changesCache(event.type)) save();
+			});
+			unsubscribe = () => {
+				queries();
+				mutations();
+			};
+		}
+		return queryClient.invalidateQueries({
 			predicate: keptQuery,
 			refetchType: "none",
-		}),
-	);
+		});
+	});
 	return [stop, restored];
 }
 

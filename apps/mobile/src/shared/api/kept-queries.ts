@@ -21,12 +21,28 @@ function typeOf(queryKey: readonly unknown[]): unknown {
 	return (queryKey[1] as { type?: unknown } | undefined)?.type;
 }
 
-export function keptQuery(query: QueryLike): boolean {
-	if (query.state.status !== "success") return false;
+function keptPath(query: Pick<QueryLike, "queryKey">): boolean {
 	const [path] = query.queryKey;
 	if (!Array.isArray(path)) return false;
 	const type = typeOf(query.queryKey);
 	return (type === "query" || type === "infinite") && KEPT.has(path.join("."));
+}
+
+const CHANGES = new Set(["added", "removed", "updated"]);
+
+export function changesCache(type: string): boolean {
+	return CHANGES.has(type);
+}
+
+export function keptChange(event: {
+	type: string;
+	query: Pick<QueryLike, "queryKey">;
+}): boolean {
+	return changesCache(event.type) && keptPath(event.query);
+}
+
+export function keptQuery(query: QueryLike): boolean {
+	return query.state.status === "success" && keptPath(query);
 }
 
 type KeptQuery = { queryKey: readonly unknown[]; state: { data?: unknown } };
