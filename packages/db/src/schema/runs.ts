@@ -77,6 +77,7 @@ export const runFacts = sqliteTable(
 		wakeAt: integer("wake_at"),
 		test: integer("test", { mode: "boolean" }).notNull(),
 		facts: text("facts").notNull(),
+		openParts: integer("open_parts"),
 		changeSeq: integer("change_seq").notNull().default(0),
 	},
 	(table) => [

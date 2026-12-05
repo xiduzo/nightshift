@@ -17,8 +17,10 @@ that the exchange copies from other Devices and Hosts.
 
 1. **The log is the source of truth.** The table `run_facts` holds, for each run, the
    facts that the list views read: the status, the last activity, the end of a sleep, the
-   test mark, and the summary facts as JSON (`listedFacts`: `runFacts` of the run state, with
-   its calls given as subflows). It is derived data. Code can make it again from the events.
+   test mark, the count of steps and sessions that have not ended, and the summary facts as
+   JSON (`listedFacts`: `runFacts` of the run state, with its calls given as subflows). It is
+   derived data. Code can make it again from the events. The start of the engine reads the
+   status and the open count to find the runs that recovery and the lease keeper must fold.
 2. **The run log writes them, in the same transaction as the event.** An append and an
    ingest fold the new events into the run state, and put the new facts in the database batch
    of the events. One run takes one write at a time, so two writers of a run do not lose an
