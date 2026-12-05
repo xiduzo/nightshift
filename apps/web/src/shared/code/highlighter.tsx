@@ -1,10 +1,5 @@
 import type * as React from "react";
-import {
-	createHighlighterCore,
-	type GrammarState,
-	type HighlighterCore,
-} from "shiki/core";
-import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
+import type { GrammarState, HighlighterCore } from "shiki/core";
 
 const languages = {
 	bash: () => import("shiki/langs/shellscript.mjs"),
@@ -44,14 +39,22 @@ const aliases: Record<string, keyof typeof languages> = {
 let highlighter: Promise<HighlighterCore> | undefined;
 
 function getHighlighter() {
-	highlighter ??= createHighlighterCore({
-		themes: [
+	if (!highlighter) {
+		const themes = [
 			import("shiki/themes/github-light.mjs"),
 			import("shiki/themes/github-dark.mjs"),
-		],
-		langs: [],
-		engine: createJavaScriptRegexEngine({ forgiving: true }),
-	});
+		];
+		highlighter = Promise.all([
+			import("shiki/core"),
+			import("shiki/engine/javascript"),
+		]).then(([core, engine]) =>
+			core.createHighlighterCore({
+				themes,
+				langs: [],
+				engine: engine.createJavaScriptRegexEngine({ forgiving: true }),
+			}),
+		);
+	}
 
 	return highlighter;
 }
