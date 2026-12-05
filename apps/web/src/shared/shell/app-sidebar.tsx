@@ -67,7 +67,7 @@ import {
 	WrenchIcon,
 } from "lucide-react";
 import { useTheme } from "next-themes";
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, memo, useState } from "react";
 import { describeRunStatuses, RunsDonut } from "@/features/dashboard";
 import { ThisDeviceLabel } from "@/features/devices";
 import { useOpenGates } from "@/features/gates";
@@ -210,7 +210,13 @@ const PROJECT_PAGES: {
 	{ to: "/projects/$projectId/secrets", label: "Secrets", icon: KeyRoundIcon },
 ];
 
-function ProjectItem({ project, range }: { project: Project; range: number }) {
+const ProjectItem = memo(function ProjectItem({
+	project,
+	range,
+}: {
+	project: Project;
+	range: number;
+}) {
 	const matchRoute = useMatchRoute();
 	const params = { projectId: project.id };
 	const inProject = Boolean(
@@ -275,7 +281,7 @@ function ProjectItem({ project, range }: { project: Project; range: number }) {
 			</CollapsibleContent>
 		</Collapsible>
 	);
-}
+});
 
 function ProjectPages({ project }: { project: Project }) {
 	const matchRoute = useMatchRoute();

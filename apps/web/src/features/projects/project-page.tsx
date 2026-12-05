@@ -12,10 +12,12 @@ import { Skeleton } from "@nightshift/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeftIcon, FolderXIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useCallback } from "react";
 import type { Project } from "@/shared/api";
 import { type Crumb, SiteHeader } from "@/shared/page";
 import { projectQueries } from "./queries";
+
+export type ProjectDetails = Omit<Project, "runs">;
 
 export function ProjectPage({
 	projectId,
@@ -27,11 +29,20 @@ export function ProjectPage({
 	projectId: string;
 	section?: string;
 	trail?: Crumb[];
-	actions?: (project: Project) => ReactNode;
-	children: (project: Project) => ReactNode;
+	actions?: (project: ProjectDetails) => ReactNode;
+	children: (project: ProjectDetails) => ReactNode;
 }) {
-	const projects = useQuery(projectQueries.list());
-	const project = projects.data?.find((p) => p.id === projectId);
+	const details = useCallback(
+		(list: Project[]): ProjectDetails | undefined => {
+			const found = list.find((p) => p.id === projectId);
+			if (!found) return undefined;
+			const { runs: _runs, ...project } = found;
+			return project;
+		},
+		[projectId],
+	);
+	const projects = useQuery({ ...projectQueries.list(), select: details });
+	const project = projects.data;
 
 	const crumbs = (projectLabel: ReactNode): Crumb[] => [
 		{ label: "Home", link: { to: "/" } },

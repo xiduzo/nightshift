@@ -14,14 +14,14 @@ import {
 	ItemTitle,
 } from "@nightshift/ui/components/item";
 import { LaptopIcon, MonitorIcon } from "lucide-react";
-import type { Project } from "@/shared/api";
 import { CopyProjectHere } from "./copy-project-here";
+import type { ProjectDetails } from "./project-page";
 
 export function ProjectClonesDialog({
 	project,
 	onOpenChange,
 }: {
-	project: Project | null;
+	project: ProjectDetails | null;
 	onOpenChange: (open: boolean) => void;
 }) {
 	return (

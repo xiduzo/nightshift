@@ -31,14 +31,14 @@ import { ArrowRightLeftIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { isSpaceAdmin, spaceQueries } from "@/features/spaces";
-import type { Project } from "@/shared/api";
+import type { ProjectDetails } from "./project-page";
 import { projectMutations } from "./queries";
 
 export function RenameProjectDialog({
 	project,
 	onOpenChange,
 }: {
-	project: Project | null;
+	project: ProjectDetails | null;
 	onOpenChange: (open: boolean) => void;
 }) {
 	return (
@@ -59,7 +59,7 @@ function RenameProjectForm({
 	project,
 	onDone,
 }: {
-	project: Project;
+	project: ProjectDetails;
 	onDone: () => void;
 }) {
 	const id = useId();
@@ -121,7 +121,7 @@ export function MoveProjectDialog({
 	project,
 	onOpenChange,
 }: {
-	project: Project | null;
+	project: ProjectDetails | null;
 	onOpenChange: (open: boolean) => void;
 }) {
 	return (
@@ -145,7 +145,7 @@ function MoveProjectForm({
 	project,
 	onDone,
 }: {
-	project: Project;
+	project: ProjectDetails;
 	onDone: () => void;
 }) {
 	const id = useId();
