@@ -13,7 +13,7 @@ export type RelayHostStartsDeps = {
 	log: Pick<RunLog, "events">;
 	relay?: Pick<Relay, "startRun">;
 	now(): number;
-	listRuns(spaceId: string, projectId?: string): Promise<RunSummary[]>;
+	runSummary(spaceId: string, runId: string): Promise<RunSummary | null>;
 	arrivesWithinMs?: number;
 };
 
@@ -24,16 +24,14 @@ export function relayHostStarts(deps: RelayHostStartsDeps): HostStarts {
 			if (!relay) throw new HostUnreachableError();
 			return relay.startRun(input);
 		},
-		async arrived({ runId, spaceId, projectId }) {
+		async arrived({ runId, spaceId }) {
 			const deadline = deps.now() + (deps.arrivesWithinMs ?? RUN_ARRIVES_MS);
 			while (deps.now() < deadline) {
 				if (
 					(await hasRunRow(db, runId)) &&
 					(await log.events(runId)).length > 0
 				) {
-					const [summary] = (await deps.listRuns(spaceId, projectId)).filter(
-						(r) => r.id === runId,
-					);
+					const summary = await deps.runSummary(spaceId, runId);
 					if (summary) return summary;
 				}
 				await Bun.sleep(LOOK_EVERY_MS);

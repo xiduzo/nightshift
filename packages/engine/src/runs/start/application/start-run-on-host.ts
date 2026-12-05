@@ -31,11 +31,7 @@ export const startRunOnHost =
 				? { ...input, test: undefined }
 				: input;
 		const { runId } = await ports.hosts.start({ ...start, spaceId });
-		const summary = await ports.hosts.arrived({
-			runId,
-			spaceId,
-			projectId: input.projectId,
-		});
+		const summary = await ports.hosts.arrived({ runId, spaceId });
 		if (summary) return summary;
 		throw new Refusal("unavailable", NOT_ARRIVED_YET);
 	};

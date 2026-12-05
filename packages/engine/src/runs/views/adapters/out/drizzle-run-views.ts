@@ -213,6 +213,23 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 						await (limit === undefined ? listed : listed.limit(limit)),
 						summaries,
 					);
+		return summarize(spaceId, rows);
+	}
+
+	async function runSummary(spaceId: string, runId: string) {
+		await log.filled();
+		const rows = await db
+			.select(SUMMARY_COLUMNS)
+			.from(run)
+			.where(and(eq(run.id, runId), eq(run.spaceId, spaceId)));
+		const [summary] = await summarize(spaceId, rows);
+		return summary ?? null;
+	}
+
+	async function summarize(
+		spaceId: string,
+		rows: Pick<typeof run.$inferSelect, keyof typeof SUMMARY_COLUMNS>[],
+	): Promise<RunSummary[]> {
 		const facts = await factsOfRuns(rows.map((r) => r.id));
 		const deviceOf = await namer(
 			spaceId,
@@ -360,6 +377,7 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 
 	return {
 		listRuns,
+		runSummary,
 		projectRuns,
 		getRun,
 		getStep,
