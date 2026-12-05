@@ -29,6 +29,7 @@ export type FactsValues = {
 	wakeAt: number | null;
 	test: boolean;
 	facts: string;
+	openParts: number;
 };
 
 export async function factsOf(
@@ -43,7 +44,17 @@ export async function factsOf(
 		wakeAt: state.sleep?.until ?? null,
 		test: state.test !== null,
 		facts: JSON.stringify(await facts.of(state, flows)),
+		openParts: openPartsOf(state),
 	};
+}
+
+function openPartsOf(state: RunState): number {
+	let open = 0;
+	for (const step of state.steps.values()) if (step.endedAt === null) open++;
+	for (const session of state.sessions.values()) {
+		if (session.ending === null) open++;
+	}
+	return open;
 }
 
 const NEXT_CHANGE = sql<number>`(select coalesce(max(${runFacts.changeSeq}), 0) + 1 from ${runFacts})`;
