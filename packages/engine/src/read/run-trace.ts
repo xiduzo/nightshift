@@ -105,12 +105,14 @@ export type RunTrace = {
 	test: boolean;
 };
 
-export function runTrace(run: RunState): RunTrace | null {
+export function runTrace(run: RunState, stepId?: string): RunTrace | null {
 	if (!run.runId) return null;
 	const started = run.started;
-	const neededYou = neededYouOf(run);
-	const steps = deriveSteps(run);
-	const ladder = ladderOf(steps);
+	const all = deriveSteps(run);
+	const ladder = ladderOf(all);
+	const neededYou = neededYouOf(run, ladder.fallbacks);
+	const steps =
+		stepId === undefined ? all : all.filter((step) => step.id === stepId);
 	const landed = new Map(
 		ladder.landings.map((landing) => [landing.stepId, landing]),
 	);

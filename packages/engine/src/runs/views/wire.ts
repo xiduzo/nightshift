@@ -27,7 +27,10 @@ export type Views = {
 	readStepTranscript: ReturnType<typeof readStepTranscript>;
 	watchRun: ReturnType<typeof watchRun>;
 	readRunHere: (request: { runId: string }) => ReturnType<RunViews["runHere"]>;
-	readRunTrace: (request: { runId: string }) => ReturnType<RunViews["trace"]>;
+	readRunTrace: (request: {
+		runId: string;
+		stepId?: string;
+	}) => ReturnType<RunViews["trace"]>;
 };
 
 export function wireViews(deps: ViewsDeps): Views {
@@ -44,6 +47,6 @@ export function wireViews(deps: ViewsDeps): Views {
 		readStepTranscript: readStepTranscript({ views, openRun }),
 		watchRun: watchRun({ views, openRun }),
 		readRunHere: ({ runId }) => views.runHere(runId),
-		readRunTrace: ({ runId }) => views.trace(runId),
+		readRunTrace: ({ runId, stepId }) => views.trace(runId, stepId),
 	};
 }

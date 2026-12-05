@@ -1,6 +1,4 @@
 import type { EarlyWake, RunState, StopFact } from "../log";
-import { ladderOf } from "./ladder";
-import { deriveSteps } from "./run-views";
 
 export const NEEDED_YOU_REASONS = [
 	"gate",
@@ -34,9 +32,11 @@ function personStop(stop: StopFact): boolean {
 	return stop.by === "person" && !stop.restart;
 }
 
-export function neededYouOf(run: RunState): NeededYou[] {
+export function neededYouOf(
+	run: RunState,
+	fallbacks: ReadonlySet<string>,
+): NeededYou[] {
 	const acts: NeededYou[] = [];
-	const { fallbacks } = ladderOf(deriveSteps(run));
 	for (const step of run.steps.values()) {
 		for (const wait of step.gateWaits) {
 			if (wait.answeredBy !== "person") continue;

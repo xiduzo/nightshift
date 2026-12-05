@@ -19,7 +19,7 @@ import {
 } from "../../log";
 import { isTestRun, type RunStatus } from "../../run-status";
 import { calledFlows, type FlowCopies } from "../called-flows";
-import { landingsOf, runRungs } from "../ladder";
+import { ladderOf, runRungs } from "../ladder";
 import { neededYouOf } from "../needed-you";
 import { runPerson } from "../people";
 import { reportOf } from "../report";
@@ -116,6 +116,7 @@ export function flowCopiesOf(
 
 export function runFacts(run: RunState) {
 	const steps = deriveSteps(run);
+	const ladder = ladderOf(steps);
 	const { status, end, sleep } = run;
 	const open = isOpenStatus(status);
 	const cost = sumCost(run);
@@ -151,7 +152,7 @@ export function runFacts(run: RunState) {
 				})),
 			)
 			.sort((a, b) => a.openedAt - b.openedAt),
-		neededYou: neededYouOf(run),
+		neededYou: neededYouOf(run, ladder.fallbacks),
 		...(report ? { report } : {}),
 		sleeps: steps
 			.flatMap((step) => step.sleeps.map(({ from, to }) => ({ from, to })))
@@ -168,7 +169,7 @@ export function runFacts(run: RunState) {
 				deriveScores(run),
 				run.pullRequest?.url ?? null,
 			),
-			ladder: runRungs(landingsOf(steps)),
+			ladder: runRungs(ladder.landings),
 		},
 	};
 }

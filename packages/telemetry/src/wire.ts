@@ -39,16 +39,29 @@ import { claudeCodeEnv, codexSession } from "./sessions";
 import type { UsageSnapshot } from "./usage";
 import { createUsage, parseUsageEvent, sampleUsageEvent } from "./usage";
 
+type ReadTrace = (runId: string, stepId?: string) => Promise<RunTrace | null>;
+
 type RunProjection = {
-	take(facts: readonly LandedFact[]): Promise<void>;
+	take(facts: readonly LandedFact[], read: ReadTrace): Promise<void>;
 };
+
+function tracesOf(engine: Pick<Engine, "runTrace">): ReadTrace {
+	const traces = new Map<string, Promise<RunTrace | null>>();
+	return (runId, stepId) => {
+		const key = `${runId}\n${stepId ?? ""}`;
+		const known = traces.get(key);
+		if (known) return known;
+		const trace = engine.runTrace(runId, stepId);
+		traces.set(key, trace);
+		return trace;
+	};
+}
 
 function projectRuns(deps: {
 	running: RunningExport;
-	read: (runId: string) => Promise<RunTrace | null>;
 	deviceId: string;
 }): RunProjection {
-	const { running, read, deviceId } = deps;
+	const { running, deviceId } = deps;
 	const meter = meterOf(running);
 	const instruments = {} as Record<InstrumentName, Counter | Histogram>;
 	for (const [key, made] of Object.entries(INSTRUMENTS)) {
@@ -95,7 +108,7 @@ function projectRuns(deps: {
 	}
 
 	return {
-		async take(facts) {
+		async take(facts, read) {
 			for (const fact of facts) {
 				if (
 					fact.kind !== "step-ended" &&
@@ -104,7 +117,10 @@ function projectRuns(deps: {
 				) {
 					continue;
 				}
-				const run = await read(fact.runId);
+				const run = await read(
+					fact.runId,
+					fact.kind === "step-ended" ? fact.stepId : undefined,
+				);
 				if (!run) continue;
 				for (const record of recordsOf(run, fact, deviceId)) write(record);
 			}
@@ -168,7 +184,6 @@ export async function createTelemetry(deps: {
 	usageSnapshot?: () => Promise<UsageSnapshot | null>;
 }): Promise<Telemetry> {
 	const sinks = deps.sinks ?? otlpSinks;
-	let engine: Pick<Engine, "onLandedFacts" | "runTrace"> | null = null;
 	let unfollow = () => {};
 	let current: {
 		key: string;
@@ -241,7 +256,6 @@ export async function createTelemetry(deps: {
 			running,
 			projection: projectRuns({
 				running,
-				read: async (runId) => (engine ? engine.runTrace(runId) : null),
 				deviceId: deps.deviceId,
 			}),
 			untraceRequests: traceRequests(running.tracerProvider),
@@ -287,14 +301,14 @@ export async function createTelemetry(deps: {
 		},
 		follow(next) {
 			unfollow();
-			engine = next;
 			usage.follow(next);
 			unfollow = next.onLandedFacts(
 				(facts: readonly LandedFact[]) => {
-					void usage.take(facts, (runId) => next.runTrace(runId));
+					const read = tracesOf(next);
+					void usage.take(facts, read);
 					if (!current) return;
 					void enqueue(async () => {
-						await current?.projection.take(facts);
+						await current?.projection.take(facts, read);
 					});
 				},
 				{ only: deps.deviceId },
