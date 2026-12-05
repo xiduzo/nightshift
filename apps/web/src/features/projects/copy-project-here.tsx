@@ -14,17 +14,18 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { CloudDownloadIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { orpc, type Project } from "@/shared/api";
+import { orpc } from "@/shared/api";
 import { useChooseProjectFolder } from "./choose-project-folder";
+import type { ProjectDetails } from "./project-page";
 import { notHere } from "./projects";
 import { projectMutations, projectQueries } from "./queries";
 
-function onGitHub(project: Pick<Project, "remote">): boolean {
+function onGitHub(project: Pick<ProjectDetails, "remote">): boolean {
 	return project.remote?.toLowerCase().startsWith("github.com/") ?? false;
 }
 
 export function useProjectCopy(
-	project: Pick<Project, "id" | "repoPath" | "folder">,
+	project: Pick<ProjectDetails, "id" | "repoPath" | "folder">,
 ) {
 	const changed = useChanged({ orpc });
 	const copies = useQuery({
@@ -45,7 +46,7 @@ export function CopyProjectHere({
 	project,
 	className,
 }: {
-	project: Project;
+	project: ProjectDetails;
 	className?: string;
 }) {
 	const copy = useProjectCopy(project);

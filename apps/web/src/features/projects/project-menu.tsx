@@ -30,10 +30,10 @@ import {
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
-import type { Project } from "@/shared/api";
 import { useChooseProjectFolder } from "./choose-project-folder";
 import { MoveProjectDialog, RenameProjectDialog } from "./project-actions";
 import { ProjectClonesDialog } from "./project-clones-dialog";
+import type { ProjectDetails } from "./project-page";
 import { projectFolder } from "./projects";
 import { projectMutations } from "./queries";
 import { useMayChange, useMayMoveOrRemove } from "./use-may-change";
@@ -43,7 +43,7 @@ export function ProjectMenu({
 	variant = "ghost",
 	children,
 }: {
-	project: Project;
+	project: ProjectDetails;
 	variant?: "ghost" | "outline";
 	children?: ReactNode;
 }) {

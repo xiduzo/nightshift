@@ -14,7 +14,8 @@ import {
 import { Skeleton } from "@nightshift/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { CircleAlertIcon, HourglassIcon } from "lucide-react";
-import type { DayRange, FlowHealthRow, Project } from "@/shared/api";
+import type { ProjectDetails } from "@/features/projects";
+import type { DayRange, FlowHealthRow } from "@/shared/api";
 import { formatRelative, useNow } from "@/shared/format";
 import { BeforeAfter, NotesBeforeAfter } from "./before-after";
 import { ChangeTimeline } from "./change-timeline";
@@ -26,7 +27,7 @@ export function FlowChanges({
 	row,
 	range,
 }: {
-	project: Project;
+	project: ProjectDetails;
 	row: FlowHealthRow;
 	range: DayRange;
 }) {

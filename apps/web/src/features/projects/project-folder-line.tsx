@@ -1,15 +1,15 @@
 import { hasFolder } from "@nightshift/client";
 import { Spinner } from "@nightshift/ui/components/spinner";
 import { cn } from "@nightshift/ui/lib/utils";
-import type { Project } from "@/shared/api";
 import { useProjectCopy } from "./copy-project-here";
+import type { ProjectDetails } from "./project-page";
 import { projectFolder } from "./projects";
 
 export function ProjectFolderLine({
 	project,
 	className,
 }: {
-	project: Project;
+	project: ProjectDetails;
 	className?: string;
 }) {
 	const copy = useProjectCopy(project);

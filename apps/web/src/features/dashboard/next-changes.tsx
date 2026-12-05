@@ -20,8 +20,8 @@ import { cn } from "@nightshift/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRightIcon, HandIcon, WrenchIcon } from "lucide-react";
 import { chatAboutMove } from "@/features/flows";
+import type { ProjectDetails } from "@/features/projects";
 import { AgentButton } from "@/shared/agent-button";
-import type { Project } from "@/shared/api";
 import { formatCost, formatDuration } from "@/shared/format";
 
 const MAX_MOVES = 4;
@@ -39,7 +39,7 @@ export function NextChanges({
 	flow,
 	moves,
 }: {
-	project: Project;
+	project: ProjectDetails;
 	flow: string;
 	moves: FlowMove[];
 }) {
