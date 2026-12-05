@@ -138,8 +138,14 @@ export function Markdown({
 }
 
 const INLINE_ELEMENTS = ["p", "strong", "em", "del", "code", "a"];
+const INLINE_NO_LINKS = INLINE_ELEMENTS.filter((e) => e !== "a");
+const INLINE_COMPONENTS: Components = {
+	p: ({ children }) => children,
+	a: COMPONENTS.a,
+	code: COMPONENTS.code,
+};
 
-export function InlineMarkdown({
+export const InlineMarkdown = memo(function InlineMarkdown({
 	text,
 	links = true,
 }: {
@@ -148,18 +154,12 @@ export function InlineMarkdown({
 }) {
 	return (
 		<ReactMarkdown
-			remarkPlugins={[remarkGfm]}
-			allowedElements={
-				links ? INLINE_ELEMENTS : INLINE_ELEMENTS.filter((e) => e !== "a")
-			}
+			remarkPlugins={PLUGINS}
+			allowedElements={links ? INLINE_ELEMENTS : INLINE_NO_LINKS}
 			unwrapDisallowed
-			components={{
-				p: ({ children }) => children,
-				a: COMPONENTS.a,
-				code: COMPONENTS.code,
-			}}
+			components={INLINE_COMPONENTS}
 		>
 			{text}
 		</ReactMarkdown>
 	);
-}
+});

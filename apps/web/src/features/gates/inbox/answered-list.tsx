@@ -46,6 +46,7 @@ import {
 	TimerIcon,
 	UserIcon,
 } from "lucide-react";
+import { memo, useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { outcomeLabel, outcomeStyle } from "@/features/flows";
 import { formatRelative, formatTime } from "@/shared/format";
 import { InlineMarkdown, Markdown } from "@/shared/markdown";
@@ -123,11 +124,23 @@ function RunNow({ run }: { run: AnsweredGate["run"] }) {
 	);
 }
 
-function dayLabel(at: number, now: number): string {
-	const day = formatDay(at);
-	if (day === formatDay(now)) return "Today";
-	if (day === formatDay(now - DAY_MS)) return "Yesterday";
-	return day;
+type AnsweredDay = { label: string; gates: AnsweredGate[] };
+
+function byDay(
+	gates: readonly AnsweredGate[],
+	today: string,
+	yesterday: string,
+): AnsweredDay[] {
+	const days: AnsweredDay[] = [];
+	for (const gate of gates) {
+		const day = formatDay(gate.closedAt);
+		const label =
+			day === today ? "Today" : day === yesterday ? "Yesterday" : day;
+		const last = days.at(-1);
+		if (last?.label === label) last.gates.push(gate);
+		else days.push({ label, gates: [gate] });
+	}
+	return days;
 }
 
 export function AnsweredList({
@@ -142,13 +155,17 @@ export function AnsweredList({
 	onOpen: (key: string | undefined) => void;
 }) {
 	const open = gates.find((gate) => answeredKey(gate) === openKey);
-	const days: { label: string; gates: AnsweredGate[] }[] = [];
-	for (const gate of gates) {
-		const label = dayLabel(gate.closedAt, now);
-		const last = days.at(-1);
-		if (last?.label === label) last.gates.push(gate);
-		else days.push({ label, gates: [gate] });
-	}
+	const latestOnOpen = useRef(onOpen);
+	useLayoutEffect(() => {
+		latestOnOpen.current = onOpen;
+	});
+	const openRow = useCallback((key: string) => latestOnOpen.current(key), []);
+	const today = formatDay(now);
+	const yesterday = formatDay(now - DAY_MS);
+	const days = useMemo(
+		() => byDay(gates, today, yesterday),
+		[gates, today, yesterday],
+	);
 
 	if (gates.length === 0) {
 		return (
@@ -175,65 +192,13 @@ export function AnsweredList({
 						{label}
 					</h2>
 					<ItemGroup className="gap-1.5">
-						{list.map((gate) => {
-							const look = answerLook(gate);
-							const Icon = look?.icon ?? CircleSlashIcon;
-							return (
-								<Item
-									key={answeredKey(gate)}
-									size="sm"
-									variant="outline"
-									render={<button type="button" className="text-left" />}
-									onClick={() => onOpen(answeredKey(gate))}
-								>
-									<ItemMedia
-										variant="icon"
-										className={cn(
-											"self-start",
-											look?.badge ?? "text-muted-foreground",
-										)}
-									>
-										<Icon />
-									</ItemMedia>
-									<ItemContent className="min-w-0 gap-1">
-										<ItemTitle className="w-full">
-											<span className="truncate">
-												<InlineMarkdown
-													text={gateParts(gate.question).headline}
-													links={false}
-												/>
-											</span>
-										</ItemTitle>
-										<ItemDescription className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
-											<AnswerBadge gate={gate} />
-											{gate.answeredBy === "deadline" ? (
-												<span>at the deadline</span>
-											) : null}
-											<LocalTime at={gate.closedAt} className="tabular-nums">
-												{formatTime(gate.closedAt)}
-											</LocalTime>
-											{gate.note ? (
-												<QuoteIcon
-													className="size-3"
-													aria-label="With a note"
-												/>
-											) : null}
-											<span aria-hidden="true">·</span>
-											<span className="truncate font-mono">
-												{gateRun(gate).flow}
-											</span>
-										</ItemDescription>
-									</ItemContent>
-									<ItemActions className="flex-col items-end gap-1 self-start">
-										<RunNow run={gate.run} />
-										<ChevronRightIcon
-											className="size-3.5 text-muted-foreground"
-											aria-hidden
-										/>
-									</ItemActions>
-								</Item>
-							);
-						})}
+						{list.map((gate) => (
+							<AnsweredRow
+								key={answeredKey(gate)}
+								gate={gate}
+								onOpen={openRow}
+							/>
+						))}
 					</ItemGroup>
 				</section>
 			))}
@@ -254,6 +219,61 @@ export function AnsweredList({
 		</div>
 	);
 }
+
+const AnsweredRow = memo(function AnsweredRow({
+	gate,
+	onOpen,
+}: {
+	gate: AnsweredGate;
+	onOpen: (key: string) => void;
+}) {
+	const look = answerLook(gate);
+	const Icon = look?.icon ?? CircleSlashIcon;
+	return (
+		<Item
+			size="sm"
+			variant="outline"
+			render={<button type="button" className="text-left" />}
+			onClick={() => onOpen(answeredKey(gate))}
+		>
+			<ItemMedia
+				variant="icon"
+				className={cn("self-start", look?.badge ?? "text-muted-foreground")}
+			>
+				<Icon />
+			</ItemMedia>
+			<ItemContent className="min-w-0 gap-1">
+				<ItemTitle className="w-full">
+					<span className="truncate">
+						<InlineMarkdown
+							text={gateParts(gate.question).headline}
+							links={false}
+						/>
+					</span>
+				</ItemTitle>
+				<ItemDescription className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
+					<AnswerBadge gate={gate} />
+					{gate.answeredBy === "deadline" ? <span>at the deadline</span> : null}
+					<LocalTime at={gate.closedAt} className="tabular-nums">
+						{formatTime(gate.closedAt)}
+					</LocalTime>
+					{gate.note ? (
+						<QuoteIcon className="size-3" aria-label="With a note" />
+					) : null}
+					<span aria-hidden="true">·</span>
+					<span className="truncate font-mono">{gateRun(gate).flow}</span>
+				</ItemDescription>
+			</ItemContent>
+			<ItemActions className="flex-col items-end gap-1 self-start">
+				<RunNow run={gate.run} />
+				<ChevronRightIcon
+					className="size-3.5 text-muted-foreground"
+					aria-hidden
+				/>
+			</ItemActions>
+		</Item>
+	);
+});
 
 function AnsweredSheet({ gate, now }: { gate: AnsweredGate; now: number }) {
 	const { headline, context, links } = gateParts(gate.question);
