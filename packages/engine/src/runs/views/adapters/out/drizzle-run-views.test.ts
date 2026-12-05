@@ -331,6 +331,77 @@ describe("RunViews over the database and the run log", () => {
 		expect(ids(running)).toEqual(["r1"]);
 	});
 
+	test("a list of open runs holds only the open ones, newest first, page by page", async () => {
+		await under.startedAt("r1", 1_000);
+		for (const [id, at] of [
+			["r2", 2_000],
+			["r3", 3_000],
+			["r4", 4_000],
+			["r5", 5_000],
+		] as const) {
+			await under.addRun({ id, createdAt: at });
+		}
+		for (const id of ["r2", "r3", "r4"]) await under.append(runStarted(id));
+		await under.append({
+			type: "RunEnded",
+			runId: "r3",
+			payload: { status: "finished", reason: null, endReason: "finished" },
+		});
+		await under.append({ ...stepStarted("s4"), runId: "r4" });
+		await under.append({
+			type: "GateOpened",
+			runId: "r4",
+			stepId: "s4",
+			payload: { question: "Go on?", choices: [{ name: "yes" }] },
+		});
+		const open = ["running", "waiting", "sleeping"] as const;
+
+		const all = await views.listRuns(under.spaceId, undefined, {
+			statuses: open,
+		});
+		expect(all.map((r) => [r.id, r.status])).toEqual([
+			["r4", "waiting"],
+			["r2", "running"],
+			["r1", "running"],
+		]);
+		const first = await views.listRuns(under.spaceId, "p", {
+			statuses: open,
+			limit: 2,
+		});
+		expect(ids(first)).toEqual(["r4", "r2"]);
+		const last = first.at(-1);
+		if (!last) throw new Error("No page.");
+		const second = await views.listRuns(under.spaceId, "p", {
+			statuses: open,
+			limit: 2,
+			cursor: {
+				createdAt: last.createdAt,
+				id: last.id,
+				lastActivityAt: last.lastActivityAt,
+			},
+		});
+		expect(ids(second)).toEqual(["r1"]);
+		expect(
+			ids(await views.listRuns(under.spaceId, "other", { statuses: open })),
+		).toEqual([]);
+		expect(
+			ids(
+				await views.listRuns(under.spaceId, undefined, {
+					statuses: ["waiting"],
+					order: "activity",
+					limit: 5,
+				}),
+			),
+		).toEqual(["r4"]);
+		expect(
+			ids(
+				await views.listRuns(under.spaceId, undefined, {
+					statuses: ["interrupted"],
+				}),
+			),
+		).toEqual(["r5"]);
+	});
+
 	test("a run list by activity puts the run that last did something first", async () => {
 		await under.startedAt("r1", 1_000);
 		for (const id of ["r2", "r3", "r4"]) {
