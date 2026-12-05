@@ -3205,8 +3205,15 @@ describe("gates", () => {
 		const id = await projectId(engine);
 		const run = await engine.startRun({ projectId: id, flow: gateFlow() });
 		const open = await openGateOf(engine, run.id);
-		const fresh = () =>
-			makeEngine(fakeHarness(), {}, { signal: AbortSignal.abort() });
+		const fresh = () => {
+			const reader = makeEngine(
+				fakeHarness(),
+				{},
+				{ signal: AbortSignal.abort() },
+			);
+			runLogs.pop();
+			return reader;
+		};
 		expect(await engine.listRuns()).toEqual(await fresh().listRuns());
 		expect(await engine.listGates()).toEqual(await fresh().listGates());
 

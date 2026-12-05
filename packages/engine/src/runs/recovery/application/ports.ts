@@ -2,7 +2,7 @@ import type { LoggedEvent, SleepFact } from "../../../log";
 
 export type OpenWork = {
 	pruneCheckpoints(): Promise<void>;
-	walkedHere(): Promise<Map<string, LoggedEvent[]>>;
+	openHere(): Promise<Map<string, LoggedEvent[]>>;
 	close(
 		runId: string,
 		cut: { kind: "interrupted"; reason: string; waits?: boolean },

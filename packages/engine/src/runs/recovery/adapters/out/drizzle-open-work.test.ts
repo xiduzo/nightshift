@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+import { runFacts } from "@nightshift/db/schema";
+import { eq } from "drizzle-orm";
 import type { LoggedEvent } from "../../../../log";
 import { type EventSpec, FAR, HERE, recoveryGround } from "../../test-support";
 import { drizzleOpenWork } from "./drizzle-open-work";
@@ -24,6 +26,14 @@ const STARTED: readonly EventSpec[] = [
 	},
 ];
 
+const ENDED: readonly EventSpec[] = [
+	STARTED[0] as EventSpec,
+	{
+		type: "RunEnded",
+		payload: { status: "finished", reason: null, endReason: "finished" },
+	},
+];
+
 const types = (events: readonly LoggedEvent[] | undefined) =>
 	(events ?? []).map((e) => e.type);
 
@@ -39,6 +49,16 @@ const make = async () => {
 			if (where === "arriving") await ground.moveHere(runId);
 		},
 		letGone: () => ground.letGone,
+		events: (runId: string) => ground.deps.log.events(runId),
+		async factsOfAnOlderVersion(runId: string) {
+			await ground.deps.db
+				.update(runFacts)
+				.set({ version: 1, openParts: null })
+				.where(eq(runFacts.runId, runId));
+		},
+		async factsNotWritten(runId: string) {
+			await ground.deps.db.delete(runFacts).where(eq(runFacts.runId, runId));
+		},
 	};
 };
 
@@ -50,10 +70,10 @@ describe("OpenWork over drizzle", () => {
 
 	test("pruning the checkpoints settles when there is nothing to prune", async () => {
 		await under.openWork.pruneCheckpoints();
-		expect(await under.openWork.walkedHere()).toEqual(new Map());
+		expect(await under.openWork.openHere()).toEqual(new Map());
 	});
 
-	test("walkedHere gives the lifecycle events of the runs this computer walks, by run", async () => {
+	test("openHere gives the lifecycle events of the open runs this computer walks, by run", async () => {
 		await under.add(
 			"run-1",
 			[
@@ -65,7 +85,7 @@ describe("OpenWork over drizzle", () => {
 			],
 			"here",
 		);
-		const byRun = await under.openWork.walkedHere();
+		const byRun = await under.openWork.openHere();
 		expect([...byRun.keys()]).toEqual(["run-1"]);
 		expect(types(byRun.get("run-1"))).toEqual(["RunStarted", "StepStarted"]);
 	});
@@ -73,13 +93,61 @@ describe("OpenWork over drizzle", () => {
 	test("a run another Device walks is left out", async () => {
 		await under.add("run-1", STARTED, "here");
 		await under.add("run-far", STARTED, "elsewhere");
-		expect([...(await under.openWork.walkedHere()).keys()]).toEqual(["run-1"]);
+		expect([...(await under.openWork.openHere()).keys()]).toEqual(["run-1"]);
 	});
 
 	test("a run that moved here and has not arrived is left out", async () => {
 		await under.add("run-1", STARTED, "here");
 		await under.add("run-moving", STARTED, "arriving");
-		expect([...(await under.openWork.walkedHere()).keys()]).toEqual(["run-1"]);
+		expect([...(await under.openWork.openHere()).keys()]).toEqual(["run-1"]);
+	});
+
+	test("a run that ended with nothing open is left out", async () => {
+		await under.add("run-1", STARTED, "here");
+		await under.add("run-ended", ENDED, "here");
+		expect([...(await under.openWork.openHere()).keys()]).toEqual(["run-1"]);
+	});
+
+	test("a run that ended with a step still open is in", async () => {
+		await under.add("run-1", [...STARTED, ENDED[1] as EventSpec], "here");
+		expect(types((await under.openWork.openHere()).get("run-1"))).toEqual([
+			"RunStarted",
+			"StepStarted",
+			"RunEnded",
+		]);
+	});
+
+	test("a run that ended with a session still open is in", async () => {
+		await under.add(
+			"run-1",
+			[
+				ENDED[0] as EventSpec,
+				{
+					type: "SessionStarted",
+					sessionId: "session-1",
+					payload: {
+						prompt: "Go",
+						resumeSessionId: null,
+						harness: "claude-code",
+					},
+				},
+				ENDED[1] as EventSpec,
+			],
+			"here",
+		);
+		expect([...(await under.openWork.openHere()).keys()]).toEqual(["run-1"]);
+	});
+
+	test("on the first start after an update, a run with facts of an older version or none is in", async () => {
+		await under.add("run-old", ENDED, "here");
+		await under.add("run-none", ENDED, "here");
+		await under.add("run-current", ENDED, "here");
+		await under.factsOfAnOlderVersion("run-old");
+		await under.factsNotWritten("run-none");
+		expect([...(await under.openWork.openHere()).keys()]).toEqual([
+			"run-old",
+			"run-none",
+		]);
 	});
 
 	test("close ends the open step and the run as interrupted, with the reason", async () => {
@@ -88,7 +156,7 @@ describe("OpenWork over drizzle", () => {
 			kind: "interrupted",
 			reason: "Night Shift stopped while this run ran.",
 		});
-		const events = (await under.openWork.walkedHere()).get("run-1") ?? [];
+		const events = await under.events("run-1");
 		expect(types(events)).toEqual([
 			"RunStarted",
 			"StepStarted",
@@ -109,19 +177,12 @@ describe("OpenWork over drizzle", () => {
 	});
 
 	test("close of a run with nothing open appends nothing", async () => {
-		await under.add(
-			"run-1",
-			[
-				STARTED[0] as EventSpec,
-				{ type: "RunEnded", payload: { status: "finished", reason: null } },
-			],
-			"here",
-		);
+		await under.add("run-1", ENDED, "here");
 		await under.openWork.close("run-1", {
 			kind: "interrupted",
 			reason: "Night Shift stopped while this run ran.",
 		});
-		expect(types((await under.openWork.walkedHere()).get("run-1"))).toEqual([
+		expect(types(await under.events("run-1"))).toEqual([
 			"RunStarted",
 			"RunEnded",
 		]);
