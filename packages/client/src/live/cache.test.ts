@@ -319,8 +319,11 @@ const runChanged: NotificationItem = {
 	kind: "run-changed",
 	spaceId: "s1",
 	runId: "r1",
+	progress: false,
 	at: 3,
 };
+
+const stepChanged: NotificationItem = { ...runChanged, progress: true };
 
 describe("the live cache follows the Host", () => {
 	test("a Gate that opens or closes reads the Gates and its run again, once per burst", async () => {
@@ -348,6 +351,72 @@ describe("the live cache follows the Host", () => {
 			timers.due(300);
 			expect(stale()).toEqual(sorted([...RUN_1, "knowledge"]));
 		}
+	});
+
+	test("a step that starts or ends reads that run and the run lists that show it, not the dashboard, the projects or the schedules", async () => {
+		const { queryClient, live, stale, timers } = setUp(
+			undefined,
+			OTHER_GATES(),
+		);
+		queryClient.setQueryData(KEYS.everyRun as readonly unknown[], [
+			{ id: "r1" },
+		]);
+		queryClient.setQueryData(KEYS.ofProject as readonly unknown[], [
+			{ id: "r2" },
+		]);
+		const { host } = follow(live);
+		await host.send(stepChanged);
+		timers.due(300);
+		expect(stale()).toEqual(
+			sorted(["everyRun", "run1", "step1", "files1", "folder1"]),
+		);
+	});
+
+	test("a step that starts or ends reads a run list in order of activity, also when it does not show the run", async () => {
+		const { queryClient, live, timers } = setUp(undefined, OTHER_GATES());
+		const byActivity = runs.pages({ order: "activity" }, 1).queryKey;
+		const byStart = runs.pages({}, 1).queryKey;
+		for (const key of [byActivity, byStart]) {
+			queryClient.setQueryData(key as readonly unknown[], {
+				pages: [[{ id: "r2" }]],
+				pageParams: [undefined],
+			});
+		}
+		const { host } = follow(live);
+		await host.send(stepChanged);
+		timers.due(300);
+		const invalidated = (key: unknown) =>
+			queryClient.getQueryState(key as readonly unknown[])?.isInvalidated;
+		expect([invalidated(byActivity), invalidated(byStart)]).toEqual([
+			true,
+			false,
+		]);
+	});
+
+	test("a step change and a status change in one burst read all that a status change reads", async () => {
+		const { queryClient, live, stale, timers } = setUp(
+			undefined,
+			OTHER_GATES(),
+		);
+		queryClient.setQueryData(KEYS.ofProject as readonly unknown[], [
+			{ id: "r2" },
+		]);
+		const { host } = follow(live);
+		await host.send(stepChanged, runChanged);
+		timers.due(300);
+		expect(stale()).toEqual(sorted(RUN_1));
+	});
+
+	test("an older Host that does not say what changed reads all that a status change reads", async () => {
+		const { live, stale, timers } = setUp(undefined, OTHER_GATES());
+		const { host } = follow(live);
+		const { progress: _, ...older } = runChanged as Extract<
+			NotificationItem,
+			{ kind: "run-changed" }
+		>;
+		await host.send(older as NotificationItem);
+		timers.due(300);
+		expect(stale()).toEqual(sorted(RUN_1));
 	});
 
 	test("a change of a run with an open Gate reads the Gates again too: an answer may be on its way to its Device", async () => {
