@@ -25,7 +25,7 @@ const base = (runId: string) => ({
 	spaceId: SPACE,
 	runId,
 	seq: 1,
-	changes: "summary" as const,
+	changes: "status" as const,
 });
 const gateOpened = (runId: string, stepId: string): LandedFact => ({
 	...base(runId),

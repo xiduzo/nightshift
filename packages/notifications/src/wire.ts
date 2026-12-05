@@ -166,7 +166,7 @@ export function createNotifications(
 			for (const personId of await audience(spaceId)) {
 				options.inApp.runChanged(
 					{ kind: "in-app", personId },
-					{ spaceId, runId },
+					{ spaceId, runId, progress: false },
 				);
 			}
 			await notifier.commandsChanged(spaceId, runId);

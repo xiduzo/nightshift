@@ -109,11 +109,14 @@ async function runsChanged(
 	told: ReadonlySet<string>,
 ): Promise<void> {
 	const runs = changedRuns(facts, told);
-	if (runs.size === 0) return;
+	if (runs.length === 0) return;
 	const audience = await ports.audience.of(spaceId);
-	for (const runId of runs) {
+	for (const { runId, progress } of runs) {
 		for (const personId of audience) {
-			ports.inApp.runChanged({ kind: "in-app", personId }, { spaceId, runId });
+			ports.inApp.runChanged(
+				{ kind: "in-app", personId },
+				{ spaceId, runId, progress },
+			);
 		}
 	}
 }

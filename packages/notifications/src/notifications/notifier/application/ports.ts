@@ -62,7 +62,7 @@ export type InApp = {
 	withdraw(target: InAppTarget, key: string): Promise<void>;
 	runChanged(
 		target: InAppTarget,
-		run: { spaceId: string; runId: string },
+		run: { spaceId: string; runId: string; progress: boolean },
 	): void;
 	isActive(personId: string): boolean;
 };

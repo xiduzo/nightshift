@@ -315,13 +315,14 @@ describe("notifications", () => {
 
 		inApp.runChanged(
 			{ kind: "in-app", personId: adaPerson.userId },
-			{ spaceId: "space-1", runId: "run-1" },
+			{ spaceId: "space-1", runId: "run-1", progress: true },
 		);
 
 		expect((await first).value).toEqual({
 			kind: "run-changed",
 			spaceId: "space-1",
 			runId: "run-1",
+			progress: true,
 			at: expect.any(Number),
 		});
 		controller.abort();

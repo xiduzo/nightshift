@@ -6,7 +6,7 @@ export type NotifierFact = {
 	spaceId: string;
 	runId: string;
 	seq: number;
-	changes: "summary" | "detail" | "spend";
+	changes: "status" | "progress" | "detail" | "spend";
 } & (
 	| { kind: "gate-opened"; stepId: string; urgency?: GateUrgency }
 	| {
@@ -63,18 +63,18 @@ export function endedRuns(facts: readonly NotifierFact[]): RunEnd[] {
 	return ends;
 }
 
+export type RunChange = { runId: string; progress: boolean };
+
 export function changedRuns(
 	facts: readonly NotifierFact[],
 	told: ReadonlySet<string>,
-): Set<string> {
-	return new Set(
-		facts
-			.filter(
-				(f) =>
-					f.changes === "summary" &&
-					f.kind !== "gate-opened" &&
-					!told.has(f.runId),
-			)
-			.map((f) => f.runId),
-	);
+): RunChange[] {
+	const progress = new Map<string, boolean>();
+	for (const f of facts) {
+		if (f.changes !== "status" && f.changes !== "progress") continue;
+		if (f.kind === "gate-opened" || told.has(f.runId)) continue;
+		const only = f.changes === "progress";
+		progress.set(f.runId, (progress.get(f.runId) ?? true) && only);
+	}
+	return [...progress].map(([runId, only]) => ({ runId, progress: only }));
 }

@@ -81,7 +81,12 @@ describe("an answer that waits for the Device that walks the run", () => {
 
 		expect(n.ports.pushes.web.withdrawn()).toEqual([`${web.id}:run-1:step-1`]);
 		expect(n.ports.inApp.of("ada").slice(before)).toEqual([
-			{ call: "run-changed", spaceId: SPACE, runId: "run-1" },
+			{
+				call: "run-changed",
+				spaceId: SPACE,
+				runId: "run-1",
+				progress: false,
+			},
 		]);
 	});
 

@@ -8,7 +8,7 @@ import {
 	type WaitReason,
 } from "../log";
 
-export type LandedChange = "summary" | "detail" | "spend";
+export type LandedChange = "status" | "progress" | "detail" | "spend";
 
 export type LandedFact = {
 	spaceId: string;
@@ -34,29 +34,36 @@ export type LandedFact = {
 	| { kind: "other" }
 );
 
-const SUMMARY_CHANGES: ReadonlySet<EngineEventType> = new Set([
+const STATUS_CHANGES: ReadonlySet<EngineEventType> = new Set([
 	"RunStarted",
 	"RunResumed",
 	"RunEnded",
-	"StepStarted",
-	"StepReopened",
-	"StepEnded",
 	"GateOpened",
 	"AnswerQueued",
 	"RunWarned",
 	"WaitStarted",
 	"WaitEnded",
-	"WalkerMoved",
 	"HandedOff",
 	"StopRequested",
-	"StopAfterStepRequested",
-	"StopAfterStepCancelled",
 	"RunTakenOver",
 ]);
 
-function changeOf(type: EngineEventType): LandedChange {
-	if (type === "SessionUsage") return "spend";
-	return SUMMARY_CHANGES.has(type) ? "summary" : "detail";
+const PROGRESS_CHANGES: ReadonlySet<EngineEventType> = new Set([
+	"StepStarted",
+	"StepReopened",
+	"StepEnded",
+	"WalkerMoved",
+	"StopAfterStepRequested",
+	"StopAfterStepCancelled",
+]);
+
+function changeOf(e: LandedRunEvent): LandedChange {
+	if (e.type === "SessionUsage") return "spend";
+	if (e.type === "StepEnded" && e.payload.outcome === "stopped") {
+		return "status";
+	}
+	if (STATUS_CHANGES.has(e.type)) return "status";
+	return PROGRESS_CHANGES.has(e.type) ? "progress" : "detail";
 }
 
 export function landedFacts(events: readonly LandedRunEvent[]): LandedFact[] {
@@ -68,7 +75,7 @@ function landedFact(e: LandedRunEvent): LandedFact {
 		spaceId: e.spaceId,
 		runId: e.runId,
 		seq: e.seq,
-		changes: changeOf(e.type),
+		changes: changeOf(e),
 	};
 	if (e.type === "RunEnded") {
 		return { ...base, kind: "run-ended", status: e.payload.status };
