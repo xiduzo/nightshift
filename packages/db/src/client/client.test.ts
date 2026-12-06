@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sql } from "drizzle-orm";
@@ -8,6 +8,7 @@ import { createDb, type Database } from "./client";
 
 const roots: string[] = [];
 const opened: Database[] = [];
+const files = new Map<Database, string>();
 
 afterEach(() => {
 	for (const db of opened.splice(0)) db.$client.close();
@@ -24,7 +25,12 @@ function fileDb(options?: { singleFile?: boolean }): Database {
 		options,
 	);
 	opened.push(db);
+	files.set(db, join(root, "nightshift.db"));
 	return db;
+}
+
+function walBytes(db: Database): number {
+	return statSync(`${files.get(db)}-wal`).size;
 }
 
 async function pragma(db: Database, name: string): Promise<unknown> {
@@ -40,6 +46,22 @@ describe("createDb", () => {
 		expect(await pragma(db, "journal_mode")).toBe("wal");
 		expect(await pragma(db, "synchronous")).toBe(1);
 		expect(await pragma(db, "busy_timeout")).toBe(5000);
+	});
+
+	test("the write-ahead log shrinks back after one large transaction", async () => {
+		const db = fileDb();
+		await db.run(sql`create table t (body blob)`);
+		const body = "x".repeat(1024 * 1024);
+		await db.batch(
+			Array.from({ length: 12 }, () =>
+				db.run(sql`insert into t values (${body})`),
+			) as never,
+		);
+		expect(walBytes(db)).toBeGreaterThan(12 * 1024 * 1024);
+		await db.run(sql`delete from t`);
+		await db.run(sql`PRAGMA wal_checkpoint(PASSIVE)`);
+		await db.run(sql`insert into t values ('small')`);
+		expect(walBytes(db)).toBeLessThanOrEqual(8 * 1024 * 1024);
 	});
 
 	test("the settings hold for every statement of the client, also concurrent ones", async () => {
