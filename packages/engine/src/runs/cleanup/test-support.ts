@@ -55,6 +55,7 @@ export type SeededRun = {
 	endedAt?: number | null;
 	status?: "finished" | "failed" | "stopped" | "waiting" | "sleeping";
 	walkerId?: string;
+	flow?: string;
 };
 
 export async function historySeed(db: Database) {
@@ -117,7 +118,7 @@ export async function historySeed(db: Database) {
 				spaceId,
 				projectId: "project-1",
 				flowName: seeded.flowName === undefined ? "nightly" : seeded.flowName,
-				flow: "{}",
+				flow: seeded.flow ?? "{}",
 				title: seeded.id,
 				worktreePath: "",
 				branch: "",

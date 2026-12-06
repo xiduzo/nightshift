@@ -1183,7 +1183,9 @@ describe("migration run_current_shape", () => {
 		});
 		const info = spyOn(console, "info").mockImplementation(() => {});
 
-		await migrateDb(db);
+		await migrateDb(db, {
+			migrationsFolder: migrationsThrough("run_current_shape"),
+		});
 
 		expect(await left(db, "run", "id")).toEqual(["r-now", "r-waits"]);
 		expect(await left(db, "event")).toEqual(["r-now", "r-waits"]);
@@ -1321,7 +1323,9 @@ describe("migration park_end_reason", () => {
 		const db = await databaseWithParks();
 		const info = spyOn(console, "info").mockImplementation(() => {});
 
-		await migrateDb(db);
+		await migrateDb(db, {
+			migrationsFolder: migrationsThrough("park_end_reason"),
+		});
 
 		expect(await threads(db, "lg_checkpoint")).toEqual(["r-empty", "r-now"]);
 		expect(await threads(db, "lg_write")).toEqual(["r-empty", "r-now"]);
@@ -1518,7 +1522,9 @@ describe("migration run_plan_required", () => {
 		const db = await databaseWithRuns();
 		const info = spyOn(console, "info").mockImplementation(() => {});
 
-		await migrateDb(db);
+		await migrateDb(db, {
+			migrationsFolder: migrationsThrough("run_plan_required"),
+		});
 
 		expect(await runIds(db)).toEqual(["r-now", "r-stand-in"]);
 		expect(info.mock.calls).toEqual([]);
@@ -1631,6 +1637,105 @@ describe("migration notification_settings_current", () => {
 		expect(await people(db)).toEqual(["p-none", "p-now"]);
 		expect(existsSync(join(await folderOfDb(db), "backups"))).toBe(false);
 		expect(info).not.toHaveBeenCalled();
+		info.mockRestore();
+	});
+});
+
+describe("migration flow_copy", () => {
+	const FLOW =
+		'{"version":10,"nodes":[{"id":"n","prompt":"Write the report ✓"}]}';
+	const CALLED = '{"body":{"version":10,"nodes":[]}}';
+	let seq = 0;
+
+	async function addRun(
+		db: Database,
+		id: string,
+		flow: string,
+		bodyFlows: string,
+		{ logged = true } = {},
+	): Promise<void> {
+		await db.run(
+			sql`INSERT INTO run (id, space_id, project_id, flow, body_flows, title, worktree_path, branch, base_ref, walker_id, device_id, device_names) VALUES (${id}, 's', 'p1', ${flow}, ${bodyFlows}, 'Run', '', 'b', 'main', 'd1', 'd1', '{"d1":"Mac"}')`,
+		);
+		await db.run(
+			sql`INSERT INTO run_facts (run_id, version, status, test, facts) VALUES (${id}, 1, 'finished', 0, '{}')`,
+		);
+		await db.run(
+			sql`INSERT INTO step (id, space_id, run_id, node_id, node_type, visit, transcript_path, device_id) VALUES (${`${id}-s`}, 's', ${id}, 'n', 'agent', 1, '/t', 'd1')`,
+		);
+		await db.run(
+			sql`INSERT INTO agent_session (id, space_id, run_id, step_id, prompt) VALUES (${`${id}-a`}, 's', ${id}, ${`${id}-s`}, ${`Go ${id}`})`,
+		);
+		if (logged) {
+			await db.run(
+				sql`INSERT INTO event (space_id, run_id, step_id, session_id, type, payload, walker_id, walker_seq) VALUES ('s', ${id}, ${`${id}-s`}, ${`${id}-a`}, 'SessionStarted', ${JSON.stringify({ prompt: `Go ${id}` })}, 'd1', ${++seq})`,
+			);
+		}
+	}
+
+	async function databaseWithRuns(): Promise<Database> {
+		const db = await databaseBefore("flow_copy");
+		await db.run(
+			sql.raw(
+				"INSERT INTO project (id, space_id, name) VALUES ('p1', 's', 'repo')",
+			),
+		);
+		await addRun(db, "r1", FLOW, CALLED);
+		await addRun(db, "r2", FLOW, "{}");
+		await addRun(db, "r3", "{}", "{}");
+		return db;
+	}
+
+	const flowsOf = (db: Database) =>
+		rows<{ id: string; flow: string; body_flows: string }>(
+			db,
+			"SELECT run.id, f.json AS flow, b.json AS body_flows FROM run JOIN flow_copy f ON f.hash = run.flow_hash JOIN flow_copy b ON b.hash = run.body_flows_hash ORDER BY run.id",
+		);
+
+	test("each distinct flow is stored once and every run reads the flows it had", async () => {
+		const db = await databaseWithRuns();
+		const info = spyOn(console, "info").mockImplementation(() => {});
+
+		await migrateDb(db);
+
+		expect(await flowsOf(db)).toEqual([
+			{ id: "r1", flow: FLOW, body_flows: CALLED },
+			{ id: "r2", flow: FLOW, body_flows: "{}" },
+			{ id: "r3", flow: "{}", body_flows: "{}" },
+		]);
+		expect(
+			await rows<{ n: number }>(db, "SELECT count(*) AS n FROM flow_copy"),
+		).toEqual([{ n: 3 }]);
+		expect(
+			await rows<{ n: number }>(db, "SELECT count(*) AS n FROM run_facts"),
+		).toEqual([{ n: 3 }]);
+		expect(
+			(
+				await rows<{ name: string }>(db, "PRAGMA table_info(agent_session)")
+			).map((column) => column.name),
+		).not.toContain("prompt");
+		expect(existsSync(join(await folderOfDb(db), "backups"))).toBe(false);
+		expect(info.mock.calls).toEqual([
+			[
+				"Migration 20261205233336_flow_copy: moved the flow copies of 3 runs into 3 stored copies, and 3 runs point to them. Removed the prompt column of 3 agent sessions. The SessionStarted event of 3 of them holds the same prompt.",
+			],
+		]);
+		info.mockRestore();
+	});
+
+	test("a prompt that no event holds goes only after a copy of the database", async () => {
+		const db = await databaseWithRuns();
+		await addRun(db, "r4", FLOW, "{}", { logged: false });
+		const info = spyOn(console, "info").mockImplementation(() => {});
+
+		await migrateDb(db);
+
+		const backups = readdirSync(join(await folderOfDb(db), "backups"));
+		expect(backups).toHaveLength(1);
+		expect(backups[0]).toStartWith("before-flow-copy-");
+		expect(String(info.mock.calls[0]?.[0])).toContain(
+			"Removed the prompt column of 4 agent sessions. The SessionStarted event of 3 of them holds the same prompt. The copy of the database:",
+		);
 		info.mockRestore();
 	});
 });

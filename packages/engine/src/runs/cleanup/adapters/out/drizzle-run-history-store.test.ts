@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { flowCopy } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import { historySeed } from "../../test-support";
 import { drizzleRunHistoryStore } from "./drizzle-run-history-store";
@@ -6,6 +7,10 @@ import { drizzleRunHistoryStore } from "./drizzle-run-history-store";
 async function setup() {
 	const db = await migratedDb();
 	return {
+		flowCopies: async () =>
+			(await db.select({ json: flowCopy.json }).from(flowCopy))
+				.map((row) => row.json)
+				.sort(),
 		...(await historySeed(db)),
 		runHistoryStore: drizzleRunHistoryStore(db),
 	};
@@ -60,5 +65,20 @@ describe("RunHistoryStore over drizzle", () => {
 		expect(await ports.runHistoryStore.known(["old", "kept", "never"])).toEqual(
 			new Set(["kept"]),
 		);
+	});
+
+	test("keeps a flow copy while a run points to it, and forgets it with its last run", async () => {
+		const ports = await setup();
+		await ports.run({ id: "alone", createdAt: DAY_MS, flow: '{"of":"alone"}' });
+		await ports.run({ id: "old", createdAt: DAY_MS, flow: '{"of":"both"}' });
+		await ports.run({
+			id: "kept",
+			createdAt: 2 * DAY_MS,
+			flow: '{"of":"both"}',
+		});
+		await ports.runHistoryStore.forget(["alone", "old"]);
+		expect(await ports.flowCopies()).toEqual(['{"of":"both"}', "{}"]);
+		await ports.runHistoryStore.forget(["kept"]);
+		expect(await ports.flowCopies()).toEqual([]);
 	});
 });

@@ -130,6 +130,7 @@ describe("exportRun", () => {
 			"bundle",
 			"clone",
 			"event",
+			"flow_copy",
 			"project",
 			"run",
 			"step",
@@ -182,7 +183,7 @@ describe("exportRun", () => {
 
 		const opened = await openRunBundle(path);
 		expect(opened.meta).toMatchObject({
-			formatVersion: 10,
+			formatVersion: 11,
 			runId,
 			missingTranscripts: [],
 			redacted: 0,
