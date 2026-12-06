@@ -5,6 +5,7 @@ import type { DatabaseConfig } from "./config";
 import { relations } from "./relations";
 
 const BUSY_TIMEOUT_MS = 5000;
+const WAL_LIMIT_BYTES = 8 * 1024 * 1024;
 
 export function createDb(
 	env: DatabaseConfig,
@@ -18,7 +19,7 @@ export function createDb(
 	if (file && !options.singleFile) {
 		client
 			.executeMultiple(
-				"PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;",
+				`PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA journal_size_limit = ${WAL_LIMIT_BYTES};`,
 			)
 			.catch((error: unknown) => {
 				console.warn(
