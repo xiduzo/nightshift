@@ -192,6 +192,23 @@ describe("the list facts the run log stores", () => {
 		expect(await again.filled()).toBe(0);
 	});
 
+	test("a fill lets a waiting timer run before it ends", async () => {
+		await addRun(deviceId);
+		for (const e of lifecycle().slice(0, 10))
+			await log.append(asAppend(e) as never);
+		await db.delete(storedFacts);
+		const restarted = testRunLog(db, {
+			walkerId: deviceId,
+			dataDir: "/nowhere",
+		});
+		let timerRan = false;
+		setTimeout(() => {
+			timerRan = true;
+		}, 0);
+		const filled = restarted.filled().then(() => timerRan);
+		expect(await filled).toBe(true);
+	});
+
 	test("are dropped with their run", async () => {
 		await addRun(deviceId);
 		await log.append(asAppend(lifecycle()[0] as LoggedEvent) as never);

@@ -65,6 +65,8 @@ const DEFAULT_MAX_IDLE_EVENTS = 20_000;
 
 const FILL_CHUNK = 200;
 
+const turn = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
 type Log = {
 	events: LoggedEvent[];
 	open: boolean;
@@ -280,6 +282,7 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 	async function fill(): Promise<number> {
 		const stale = await runsWithoutFacts(db, options.facts.version);
 		for (const chunk of chunksOf(stale, FILL_CHUNK)) {
+			await turn();
 			await exclusive(chunk, async () => {
 				const byRun = groupByRun(await readRuns(chunk));
 				const rows: BatchItem<"sqlite">[] = [];
