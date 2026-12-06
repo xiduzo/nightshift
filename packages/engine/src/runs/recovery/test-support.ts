@@ -1,5 +1,5 @@
 import type { Database } from "@nightshift/db";
-import { project, run, runFacts } from "@nightshift/db/schema";
+import { project, runFacts } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import { FLOW_VERSION } from "@nightshift/flows";
 import { eq } from "drizzle-orm";
@@ -10,6 +10,7 @@ import {
 } from "../../log";
 import { appendEvent } from "../../testing/append-event";
 import { testRunLog } from "../../testing/run-log";
+import { insertRunRows } from "../../testing/run-rows";
 import { localSpaceId } from "../../testing/test-support";
 import {
 	type DrizzleOpenWorkDeps,
@@ -81,7 +82,7 @@ export async function recoveryGround() {
 			given: { projectId?: string; walkerId?: string; writer?: string } = {},
 		) {
 			const walkerId = given.walkerId ?? HERE;
-			await db.insert(run).values({
+			await insertRunRows(db, {
 				id,
 				spaceId,
 				projectId: given.projectId ?? "project-1",

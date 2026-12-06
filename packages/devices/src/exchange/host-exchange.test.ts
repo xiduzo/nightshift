@@ -19,6 +19,7 @@ import {
 import {
 	answerCostsOn,
 	createSandbox,
+	insertRunRows,
 	type Sandbox,
 	testRunLog,
 	waitFor,
@@ -861,12 +862,10 @@ describe("a Device's stream of rows", () => {
 			deviceId: sandbox.deviceId,
 			deviceNames: JSON.stringify({ [sandbox.deviceId]: "Mac" }),
 		});
-		await sandbox.db
-			.insert(runTable)
-			.values([
-				runRow("run-shared", sandbox.spaceId, projectId),
-				runRow("run-other", "space-other", "p-other"),
-			]);
+		await insertRunRows(sandbox.db, [
+			runRow("run-shared", sandbox.spaceId, projectId),
+			runRow("run-other", "space-other", "p-other"),
+		]);
 		const edge = (runId: string) => ({
 			type: "EdgeTaken" as const,
 			runId,

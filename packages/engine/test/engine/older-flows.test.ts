@@ -12,10 +12,12 @@ import { createFlowDocuments } from "../../src/documents";
 import type { Engine } from "../../src/engine";
 import type { EngineEventType } from "../../src/log/events/events";
 import { createRunHistory } from "../../src/log/history/history";
+import { selectRunRows } from "../../src/log/run-row/flow-copy";
 import { createRunBus } from "../../src/log/transcript/bus";
 import type { SpaceEngine } from "../../src/space-engine";
 import { appendEvent } from "../../src/testing/append-event";
 import { testRunLog } from "../../src/testing/run-log";
+import { insertRunRows } from "../../src/testing/run-rows";
 import {
 	createSandbox,
 	type Sandbox,
@@ -106,7 +108,7 @@ async function putRun(
 	flow: unknown,
 	bodyFlows: Record<string, unknown> = {},
 ) {
-	await sandbox.db.insert(run).values({
+	await insertRunRows(sandbox.db, {
 		id,
 		spaceId: sandbox.spaceId,
 		projectId,
@@ -379,10 +381,9 @@ describe("a run of an older flow", () => {
 			sessions: [],
 			events: [],
 		});
-		const [stored] = await sandbox.db
-			.select()
-			.from(run)
-			.where(eq(run.id, "far-old"));
+		const [stored] = await selectRunRows(sandbox.db).where(
+			eq(run.id, "far-old"),
+		);
 		expect(stored?.flow).toBe(old);
 		expect((await space.getRun("far-old")).flowUnread).toBe("older");
 		expect(await space.getRun("far-new")).not.toHaveProperty("flowUnread");

@@ -508,7 +508,6 @@ describe("the Agent node", () => {
 		expect(sessions[0]).toMatchObject({
 			stepId: derived?.id,
 			harnessSessionId: "fake-session-1",
-			prompt: "/tdd Work on worker: the thing",
 		});
 		expect(existsSync(started?.transcriptPath as string)).toBe(true);
 		const transcript = await readTranscriptFile(

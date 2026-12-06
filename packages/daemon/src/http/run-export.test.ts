@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { event, project, run, step } from "@nightshift/db/schema";
+import { event, project, step } from "@nightshift/db/schema";
 import {
 	createSandbox,
+	insertRunRows,
 	openRunBundle,
 	type Sandbox,
 	waitFor,
@@ -30,7 +31,7 @@ async function seedRun() {
 	await sandbox.db
 		.insert(project)
 		.values({ id: "p1", spaceId: sandbox.spaceId, name: "repo" });
-	await sandbox.db.insert(run).values({
+	await insertRunRows(sandbox.db, {
 		id: RUN_ID,
 		spaceId: sandbox.spaceId,
 		projectId: "p1",

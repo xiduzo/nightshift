@@ -13,6 +13,7 @@ import { flowCopiesOf, listedFacts, runFacts } from "../../../../read";
 import { ownDevice } from "../../../../testing/alone-directory";
 import { runEvents } from "../../../../testing/run-events";
 import { testRunLog } from "../../../../testing/run-log";
+import { insertRunRows } from "../../../../testing/run-rows";
 import { localSpaceId } from "../../../../testing/test-support";
 
 type ForeignEvent = Parameters<RunLog["ingest"]>[0][number];
@@ -34,7 +35,7 @@ beforeEach(async () => {
 });
 
 async function addRun(walkerId: string) {
-	await db.insert(run).values({
+	await insertRunRows(db, {
 		id: RUN,
 		spaceId,
 		projectId: "p",

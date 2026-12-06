@@ -19,6 +19,7 @@ import { createFlowDocuments, NIGHT_SHIFT } from "@nightshift/engine";
 import {
 	createProjectFlows,
 	createSandbox,
+	insertRunRows,
 	mustGit,
 	type Sandbox,
 	seedFlows,
@@ -271,7 +272,7 @@ async function mergedIntoA() {
 }
 
 async function walkedByA(projectId: string) {
-	await b.db.insert(runTable).values({
+	await insertRunRows(b.db, {
 		id: "run-walked-by-a",
 		spaceId: a.spaceId,
 		projectId,

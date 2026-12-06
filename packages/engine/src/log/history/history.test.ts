@@ -1,16 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import {
-	agentSession,
-	nodeMemory,
-	project,
-	run,
-	step,
-} from "@nightshift/db/schema";
+import { agentSession, nodeMemory, project, step } from "@nightshift/db/schema";
 import { asDate, now } from "@nightshift/time";
 import { asc, eq } from "drizzle-orm";
 import { testRunLog } from "../../testing/run-log";
 import { createSandbox, type Sandbox } from "../../testing/test-support";
 import type { RunLog } from "../run-log/run-log";
+import { runRowInserts } from "../run-row";
 import { createRunBus } from "../transcript/bus";
 import { createRunHistory, type RunHistory } from "./history";
 import {
@@ -71,19 +66,22 @@ async function walkOnA(runId: string) {
 		},
 		{
 			before: [
-				a.sandbox.db.insert(run).values({
-					id: runId,
-					spaceId,
-					projectId: "p",
-					flow: "{}",
-					title: runId,
-					worktreePath: `/work/${runId}`,
-					branch: "b",
-					baseRef: "main",
-					walkerId: a.sandbox.deviceId,
-					deviceId: a.sandbox.deviceId,
-					deviceNames: JSON.stringify({ [a.sandbox.deviceId]: "Mac" }),
-				}),
+				...runRowInserts(a.sandbox.db, [
+					{
+						id: runId,
+						spaceId,
+						projectId: "p",
+						flow: "{}",
+						bodyFlows: "{}",
+						title: runId,
+						worktreePath: `/work/${runId}`,
+						branch: "b",
+						baseRef: "main",
+						walkerId: a.sandbox.deviceId,
+						deviceId: a.sandbox.deviceId,
+						deviceNames: JSON.stringify({ [a.sandbox.deviceId]: "Mac" }),
+					},
+				]),
 			],
 		},
 	);
@@ -118,7 +116,6 @@ async function walkOnA(runId: string) {
 					spaceId,
 					runId,
 					stepId,
-					prompt: "go",
 				}),
 			],
 		},

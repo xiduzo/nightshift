@@ -11,6 +11,7 @@ import {
 } from "../../../../log";
 import { ownDevice } from "../../../../testing/alone-directory";
 import { testRunLog } from "../../../../testing/run-log";
+import { insertRunRows } from "../../../../testing/run-rows";
 import { localSpaceId } from "../../../../testing/test-support";
 import type { RunViews } from "../../application/ports";
 import type { RunEvent, ViewNeighbours } from "../../test-support";
@@ -98,7 +99,7 @@ const make = async (neighbours: ViewNeighbours) => {
 			walkerId?: string;
 			deviceId?: string;
 		}) {
-			await db.insert(run).values({
+			await insertRunRows(db, {
 				id,
 				spaceId,
 				projectId: "p",

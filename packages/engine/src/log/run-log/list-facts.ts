@@ -2,7 +2,7 @@ import type { Database } from "@nightshift/db";
 import { event, run, runFacts } from "@nightshift/db/schema";
 import { Refusal } from "@nightshift/refusal";
 import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
-import { RUN_NOT_FOUND, type RunRow } from "../run-row";
+import { RUN_NOT_FOUND, type RunRow, selectRunFlows } from "../run-row";
 import type { RunState } from "../state";
 
 export type RunFlows = Pick<RunRow, "flow" | "bodyFlows">;
@@ -71,10 +71,7 @@ export async function readFlows(
 	db: Database,
 	runId: string,
 ): Promise<RunFlows> {
-	const [row] = await db
-		.select({ flow: run.flow, bodyFlows: run.bodyFlows })
-		.from(run)
-		.where(eq(run.id, runId));
+	const [row] = await selectRunFlows(db).where(eq(run.id, runId));
 	if (!row) throw new Refusal("not-found", RUN_NOT_FOUND);
 	return row;
 }

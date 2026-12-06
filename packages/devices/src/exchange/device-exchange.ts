@@ -8,7 +8,13 @@ import {
 	syncBatchSchema,
 } from "../contract";
 import type { HostSpaces, Link } from "../links";
-import { isEmpty, MissingProjectError, markSent, mergeCursors } from "./rows";
+import {
+	isEmpty,
+	MissingProjectError,
+	markSent,
+	mergeCursors,
+	onTheWire,
+} from "./rows";
 import type { RunHistoryExchange } from "./run-history";
 
 export type DeviceExchange = {
@@ -90,13 +96,14 @@ export function createDeviceExchange(deps: {
 				{ spaces, only: selfId },
 			);
 			try {
-				const { rows: batch, cursors } = await exchange.rowsAfter({
+				const { rows, cursors } = await exchange.rowsAfter({
 					spaces,
 					cursors: at,
 					only: selfId,
 					limit: deps.batchRows ?? 200,
 					sent,
 				});
+				const batch = onTheWire(rows);
 				if (isEmpty(batch)) {
 					await landed;
 					continue;

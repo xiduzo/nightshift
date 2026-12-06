@@ -1,5 +1,5 @@
 import { createDb } from "@nightshift/db";
-import { project, run } from "@nightshift/db/schema";
+import { project } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import { now } from "@nightshift/time";
 import type { StartRunInput } from "../../../../contract";
@@ -7,6 +7,7 @@ import type { RunSummary } from "../../../../read";
 import { ownDevice } from "../../../../testing/alone-directory";
 import { appendEvent } from "../../../../testing/append-event";
 import { testRunLog } from "../../../../testing/run-log";
+import { insertRunRows } from "../../../../testing/run-rows";
 import { localSpaceId } from "../../../../testing/test-support";
 import { hostStartsContract } from "./host-starts.contract";
 import { inMemoryHostStarts } from "./in-memory-host-starts";
@@ -61,7 +62,7 @@ hostStartsContract(
 			}),
 			started: () => started,
 			async rowArrives(runId) {
-				await db.insert(run).values({
+				await insertRunRows(db, {
 					id: runId,
 					spaceId,
 					projectId: "project-1",

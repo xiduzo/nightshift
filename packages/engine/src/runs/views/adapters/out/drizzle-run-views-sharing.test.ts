@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import type { Database } from "@nightshift/db";
-import { project, run } from "@nightshift/db/schema";
+import { project } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import {
 	createRunBus,
@@ -12,6 +12,7 @@ import type { RunStreamItem } from "../../../../read";
 import * as derivedSteps from "../../../../read/run-views";
 import { ownDevice } from "../../../../testing/alone-directory";
 import { testRunLog } from "../../../../testing/run-log";
+import { insertRunRows } from "../../../../testing/run-rows";
 import { localSpaceId } from "../../../../testing/test-support";
 import type { RunViews } from "../../application/ports";
 import { drizzleRunViews } from "./drizzle-run-views";
@@ -29,7 +30,7 @@ beforeEach(async () => {
 	const deviceId = (await ownDevice(db)).id;
 	const spaceId = await localSpaceId(db);
 	await db.insert(project).values({ id: "p", spaceId, name: "p" });
-	await db.insert(run).values({
+	await insertRunRows(db, {
 		id: RUN,
 		spaceId,
 		projectId: "p",

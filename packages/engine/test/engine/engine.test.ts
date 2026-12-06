@@ -42,6 +42,7 @@ import {
 import type { SpaceEngine } from "../../src/space-engine";
 import { appendEvent } from "../../src/testing/append-event";
 import { testRunLog } from "../../src/testing/run-log";
+import { insertRunRows } from "../../src/testing/run-rows";
 import { createTestEngine } from "../../src/testing/test-engine";
 import {
 	cliToolsOf,
@@ -1987,7 +1988,7 @@ describe("recovery of an open run of an older shape", () => {
 		const first = makeEngine(dying.harness);
 		const project = await projectId(first);
 		const oldRun = "00000000-old-run";
-		await sandbox.db.insert(run).values({
+		await insertRunRows(sandbox.db, {
 			id: oldRun,
 			spaceId: sandbox.spaceId,
 			projectId: project,

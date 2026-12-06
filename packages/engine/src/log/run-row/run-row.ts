@@ -5,8 +5,12 @@ import { Refusal } from "@nightshift/refusal";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { RunFallbacks, RunPlan } from "../../contract";
 import type { LoggedEvent } from "../events";
+import { selectRunRows } from "./flow-copy";
 
-export type RunRow = typeof run.$inferSelect;
+export type RunRow = Omit<
+	typeof run.$inferSelect,
+	"flowHash" | "bodyFlowsHash"
+> & { flow: string; bodyFlows: string };
 
 function stringsOf(text: string | null): Record<string, string> {
 	if (!text) return {};
@@ -59,7 +63,19 @@ export type PlacedRun = {
 	plan: RunPlan;
 };
 
-export function placedRun(row: RunRow): PlacedRun {
+export function placedRun(
+	row: Pick<
+		RunRow,
+		| "id"
+		| "spaceId"
+		| "projectId"
+		| "walkerId"
+		| "deviceId"
+		| "deviceNames"
+		| "startedBy"
+		| "fallbacks"
+	>,
+): PlacedRun {
 	return {
 		id: row.id,
 		spaceId: row.spaceId,
@@ -86,7 +102,7 @@ export function planColumns(
 export const RUN_NOT_FOUND = "Night Shift cannot find this run.";
 
 export async function getRunRow(db: Database, runId: string): Promise<RunRow> {
-	const [row] = await db.select().from(run).where(eq(run.id, runId));
+	const [row] = await selectRunRows(db).where(eq(run.id, runId));
 	if (!row) throw new Refusal("not-found", RUN_NOT_FOUND);
 	return row;
 }

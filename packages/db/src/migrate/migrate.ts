@@ -35,6 +35,8 @@ const MERGE_LATE = "20261202080200_merge_late_gone";
 
 const SETTINGS_SHAPE = "20261202080300_notification_settings_current";
 
+const FLOW_COPY = "20261205233336_flow_copy";
+
 const REPLACED_TABLES = [
 	"setting",
 	"connection",
@@ -101,6 +103,10 @@ export async function migrateDb(
 		!(await hasColumn(db, "notification_settings", "push_urgencies"))
 			? 0
 			: await rowsSelectedBy(db, folder, SETTINGS_SHAPE);
+	const flowCopies =
+		ahead(FLOW_COPY) && (await hasColumn(db, "run", "flow"))
+			? await runFlowCopies(db)
+			: null;
 	const copyName = (
 		[
 			[endCodes && endCodes.ends + endCodes.removals > 0, "run-end-codes"],
@@ -112,6 +118,7 @@ export async function migrateDb(
 			[devicelessRuns > 0 || placements > 0, "run-plan-required"],
 			[lateMerges > 0, "merge-late-gone"],
 			[olderSettings > 0, "notification-settings-current"],
+			[(flowCopies?.promptsOnlyHere ?? 0) > 0, "flow-copy"],
 		] as const
 	).find(([needed]) => needed)?.[1];
 	const copy = copyName ? await copyBeside(db, copyName) : null;
@@ -172,6 +179,12 @@ export async function migrateDb(
 	if (olderSettings > 0 && copy !== null && after.has(SETTINGS_SHAPE)) {
 		console.info(
 			`Migration ${SETTINGS_SHAPE}: removed the notification settings of ${olderSettings} persons, which had an older shape. They get the defaults. The copy of the database: ${copy}`,
+		);
+	}
+	if (flowCopies && after.has(FLOW_COPY)) {
+		const moved = await flowCopiesMoved(db);
+		console.info(
+			`Migration ${FLOW_COPY}: moved the flow copies of ${flowCopies.runs} runs into ${moved.copies} stored copies, and ${moved.runs} runs point to them. Removed the prompt column of ${flowCopies.prompts} agent sessions. The SessionStarted event of ${flowCopies.prompts - flowCopies.promptsOnlyHere} of them holds the same prompt.${copy === null ? "" : ` The copy of the database: ${copy}`}`,
 		);
 	}
 	if (before.has(LEFT_SPACES) || !after.has(LEFT_SPACES)) return;
@@ -241,6 +254,35 @@ async function runCount(db: Database): Promise<number> {
 		sql.raw("SELECT count(*) AS rows FROM run"),
 	);
 	return found?.rows ?? 0;
+}
+
+async function runFlowCopies(
+	db: Database,
+): Promise<{ runs: number; prompts: number; promptsOnlyHere: number }> {
+	const [found] = await db.all<{
+		prompts: number;
+		onlyHere: number | null;
+	}>(
+		sql.raw(
+			"SELECT count(*) AS prompts, sum(NOT EXISTS (SELECT 1 FROM event WHERE event.step_id = agent_session.step_id AND event.session_id = agent_session.id AND event.type = 'SessionStarted' AND json_valid(event.payload) AND json_extract(event.payload, '$.prompt') IS agent_session.prompt)) AS onlyHere FROM agent_session",
+		),
+	);
+	return {
+		runs: await runCount(db),
+		prompts: found?.prompts ?? 0,
+		promptsOnlyHere: found?.onlyHere ?? 0,
+	};
+}
+
+async function flowCopiesMoved(
+	db: Database,
+): Promise<{ copies: number; runs: number }> {
+	const [found] = await db.all<{ copies: number; runs: number }>(
+		sql.raw(
+			"SELECT (SELECT count(*) FROM flow_copy) AS copies, (SELECT count(*) FROM run JOIN flow_copy f ON f.hash = run.flow_hash JOIN flow_copy b ON b.hash = run.body_flows_hash) AS runs",
+		),
+	);
+	return { copies: found?.copies ?? 0, runs: found?.runs ?? 0 };
 }
 
 async function hasColumn(

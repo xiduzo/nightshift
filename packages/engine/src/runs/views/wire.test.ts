@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
-import { project, run } from "@nightshift/db/schema";
+import { project } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import { asDate } from "@nightshift/time";
 import { createRunBus } from "../../log";
 import { ownDevice } from "../../testing/alone-directory";
 import { testRunLog } from "../../testing/run-log";
+import { insertRunRows } from "../../testing/run-rows";
 import { localSpaceId } from "../../testing/test-support";
 import { wireViews } from "./wire";
 
@@ -19,7 +20,7 @@ test("readRunTrace gives the run of its id, over the database and the run log", 
 	const log = testRunLog(db, { walkerId: deviceId, dataDir: "/nowhere" });
 	await db.insert(project).values({ id: "p", spaceId, name: "p" });
 	for (const id of ["r1", "r2"]) {
-		await db.insert(run).values({
+		await insertRunRows(db, {
 			id,
 			spaceId,
 			projectId: "p",

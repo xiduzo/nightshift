@@ -1,9 +1,10 @@
-import { project, run } from "@nightshift/db/schema";
+import { project } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import { FLOW_VERSION } from "@nightshift/flows";
 import { asDate } from "@nightshift/time";
 import type { OwnDevice, Placement } from "../../../../contract";
 import type { Capabilities, Device } from "../../../../device";
+import { insertRunRows } from "../../../../testing/run-rows";
 import { localSpaceId } from "../../../../testing/test-support";
 import { inMemoryRunPlanner } from "./in-memory-run-planner";
 import { placementRunPlanner } from "./placement-run-planner";
@@ -86,7 +87,7 @@ runPlannerContract("over Placement, on libsql in memory", async () => {
 		async ran(projectId, deviceIds) {
 			for (const deviceId of deviceIds) {
 				runs++;
-				await db.insert(run).values({
+				await insertRunRows(db, {
 					id: `run-${runs}`,
 					spaceId,
 					projectId,

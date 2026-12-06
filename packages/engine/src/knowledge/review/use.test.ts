@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import type { KnowledgeUse } from "@nightshift/agents/knowledge";
-import { project, run } from "@nightshift/db/schema";
+import { project } from "@nightshift/db/schema";
 import { now as timeNow } from "@nightshift/time";
 import type { RunLog } from "../../log";
 import { knowledgeUseEvent } from "../../log/events/knowledge-use";
 import type { KnowledgeUseFact } from "../../log/state/run-state";
 import { createSandbox, type Sandbox } from "../../testing";
 import { testRunLog } from "../../testing/run-log";
+import { insertRunRows } from "../../testing/run-rows";
 import { stepSources, unusedFiles } from "./domain/use";
 import { askedQuestions, knowledgeFileUse } from "./test-support";
 
@@ -164,7 +165,7 @@ describe("knowledgeFileUse", () => {
 
 	test("a run's use lately: the old files no run used are not used, a file no agent touched too", async () => {
 		const { db, log, sandbox } = await setup();
-		await db.insert(run).values({
+		await insertRunRows(db, {
 			id: "r1",
 			spaceId: sandbox.spaceId,
 			projectId: "p1",

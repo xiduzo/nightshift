@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import type { Database } from "@nightshift/db";
-import { project, run, runFacts as storedFacts } from "@nightshift/db/schema";
+import { project, runFacts as storedFacts } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import { inArray } from "drizzle-orm";
 import type { LoggedEvent, RunLog } from "../../../../log";
 import { ownDevice } from "../../../../testing/alone-directory";
 import { runEvents } from "../../../../testing/run-events";
 import { testRunLog } from "../../../../testing/run-log";
+import { insertRunRows } from "../../../../testing/run-rows";
 import { localSpaceId } from "../../../../testing/test-support";
 import { keptFacts } from "./kept-facts";
 
@@ -26,7 +27,8 @@ beforeEach(async () => {
 });
 
 async function addRuns(ids: readonly string[], walkerId = deviceId) {
-	await db.insert(run).values(
+	await insertRunRows(
+		db,
 		ids.map((id) => ({
 			id,
 			spaceId,

@@ -3,16 +3,16 @@ import { existsSync } from "node:fs";
 import { mkdir, utimes, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fakeHarness } from "@nightshift/agents/testing";
-import { run, ydoc } from "@nightshift/db/schema";
+import { ydoc } from "@nightshift/db/schema";
 import { FLOW_VERSION, type Flow, flowSchema } from "@nightshift/flows";
 import { now } from "@nightshift/time";
-import { eq } from "drizzle-orm";
 import * as Y from "yjs";
 import { NIGHT_SHIFT } from "../../src/contract";
 import { deviceDocumentName, documentRows } from "../../src/documents";
 import type { EngineInternals } from "../../src/engine";
 import { defaultRunSettings } from "../../src/settings/settings";
 import type { SpaceEngine } from "../../src/space-engine";
+import { replaceRunFlows } from "../../src/testing/run-rows";
 import {
 	createSandbox,
 	databaseClockAhead,
@@ -145,10 +145,9 @@ describe.each(Object.keys(UNREAD))("a run whose flow is %s", (why) => {
 			await mustGit(copy, ["update-ref", kept, "HEAD"]);
 			for (const daemon of daemons) daemon.abort();
 			for (const { id } of [inCopy, inFolder]) {
-				await sandbox.db
-					.update(run)
-					.set({ flow: UNREAD[why]?.(flow) ?? "" })
-					.where(eq(run.id, id));
+				await replaceRunFlows(sandbox.db, id, {
+					flow: UNREAD[why]?.(flow) ?? "",
+				});
 			}
 			const before = await refs();
 			const warn = spyOn(console, "warn").mockImplementation(() => {});
@@ -208,10 +207,9 @@ describe.each(["newer", "invalid"])("time that passes a %s flow", (why) => {
 			const research = await engine.addProjectWithoutFolder({ name: "R" });
 			const left = await runWithWork(engine, research.id, flow, status);
 			for (const daemon of daemons) daemon.abort();
-			await sandbox.db
-				.update(run)
-				.set({ flow: UNREAD[why]?.(flow) ?? "" })
-				.where(eq(run.id, left.id));
+			await replaceRunFlows(sandbox.db, left.id, {
+				flow: UNREAD[why]?.(flow) ?? "",
+			});
 			const warn = spyOn(console, "warn").mockImplementation(() => {});
 			const woke = Promise.withResolvers<void>();
 			const error = spyOn(console, "error").mockImplementation(() =>
@@ -238,10 +236,9 @@ test("a run that calls a flow this version cannot read is not continued either",
 	const research = await engine.addProjectWithoutFolder({ name: "R" });
 	const left = await runWithWork(engine, research.id, napDue, "sleeping");
 	for (const daemon of daemons) daemon.abort();
-	await sandbox.db
-		.update(run)
-		.set({ bodyFlows: JSON.stringify({ body: { ...gate, nodes: "?" } }) })
-		.where(eq(run.id, left.id));
+	await replaceRunFlows(sandbox.db, left.id, {
+		bodyFlows: JSON.stringify({ body: { ...gate, nodes: "?" } }),
+	});
 	const woke = Promise.withResolvers<void>();
 	const error = spyOn(console, "error").mockImplementation(() =>
 		woke.resolve(),

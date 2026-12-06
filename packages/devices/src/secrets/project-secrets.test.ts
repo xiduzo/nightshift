@@ -4,13 +4,13 @@ import {
 	member,
 	project,
 	projectSecret,
-	run,
 	spaceSecret,
 	user,
 } from "@nightshift/db/schema";
 import type { Device } from "@nightshift/engine";
 import {
 	createSandbox,
+	insertRunRows,
 	placesOn,
 	type Sandbox,
 } from "@nightshift/engine/testing";
@@ -64,7 +64,7 @@ beforeEach(async () => {
 		["run-site", "site", "host"],
 		["run-walked", "app", "laptop"],
 	] as const) {
-		await sandbox.db.insert(run).values({
+		await insertRunRows(sandbox.db, {
 			id,
 			spaceId: sandbox.spaceId,
 			projectId,

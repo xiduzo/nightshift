@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import type { Database } from "@nightshift/db";
-import { project, run, runFacts } from "@nightshift/db/schema";
+import { project, runFacts } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import type { EngineEventType, EnginePayloads } from "../log";
 import { appendEvent } from "../testing/append-event";
 import { testRunLog } from "../testing/run-log";
+import { insertRunRows } from "../testing/run-rows";
 import { localSpaceId } from "../testing/test-support";
 import { trackHeldLeases } from "./tracking";
 
@@ -43,7 +44,7 @@ describe("trackHeldLeases", () => {
 	});
 
 	async function addRun(id: string, events: readonly Spec[], walkerId = HERE) {
-		await db.insert(run).values({
+		await insertRunRows(db, {
 			id,
 			spaceId,
 			projectId: "project-1",

@@ -9,6 +9,7 @@ import {
 import { migratedDb } from "@nightshift/db/testing";
 import { asDate } from "@nightshift/time";
 import type { RowBatch } from "../contract";
+import { insertRunRows } from "../testing/run-rows";
 import { drizzleMoveStore } from "./adapters/out/drizzle-move-store";
 import { inMemorySpaceMovePorts } from "./adapters/out/in-memory-neighbours";
 
@@ -33,7 +34,7 @@ export function moveSeed(db: Database) {
 			projectId: string;
 			walkerId: string;
 		}) {
-			await db.insert(run).values({
+			await insertRunRows(db, {
 				...row,
 				deviceId: row.walkerId,
 				deviceNames: JSON.stringify({ [row.walkerId]: "Mac" }),
