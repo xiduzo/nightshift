@@ -2,7 +2,7 @@ import type { PersistedDocument } from "./ydoc";
 
 export const ON_DEMAND_IDLE_MS = 5 * 60_000;
 
-export type Release = (options?: { soon?: boolean }) => void;
+export type Release = (options?: { soon?: boolean; unsent?: boolean }) => void;
 
 export type HeldDocument = {
 	readonly document: PersistedDocument;
@@ -12,6 +12,7 @@ export type HeldDocument = {
 export type OnDemandPeer = {
 	changed(name: string): void;
 	unsent(name: string): Promise<boolean>;
+	settle(name: string): Promise<void>;
 };
 
 type Entry = {
@@ -20,6 +21,7 @@ type Entry = {
 	uses: number;
 	changedHere: boolean;
 	timer: ReturnType<typeof setTimeout> | null;
+	settled: Promise<void>;
 };
 
 export type OnDemandDocuments = {
@@ -29,6 +31,8 @@ export type OnDemandDocuments = {
 	isOpen(name: string): boolean;
 	generation(name: string): number;
 	closing(name: string): Promise<void> | undefined;
+	closed(): Promise<void>;
+	settled(name: string): Promise<void>;
 	share(peer: OnDemandPeer): void;
 	forget(name: string): void;
 	stop(): void;
@@ -52,6 +56,7 @@ export function onDemandDocuments(options: {
 		entry.timer = setTimeout(() => {
 			void idle(name, entry).catch((error: unknown) => {
 				console.error(`${name} was not closed:`, error);
+				if (entries.get(name) === entry) arm(name, entry);
 			});
 		}, after);
 		entry.timer.unref?.();
@@ -77,6 +82,14 @@ export function onDemandDocuments(options: {
 		peer?.changed(name);
 	}
 
+	async function settle(name: string) {
+		try {
+			await peer?.settle(name);
+		} catch (error: unknown) {
+			console.error(`${name} did not get in step with its peer:`, error);
+		}
+	}
+
 	return {
 		opened(document, origin) {
 			const entry: Entry = {
@@ -85,6 +98,7 @@ export function onDemandDocuments(options: {
 				uses: 0,
 				changedHere: false,
 				timer: null,
+				settled: settle(document.name),
 			};
 			document.doc.on("update", (_update: Uint8Array, by: unknown) => {
 				next(document.name);
@@ -109,10 +123,11 @@ export function onDemandDocuments(options: {
 			arm(name, entry);
 			const alone = entry.uses;
 			let held = true;
-			return ({ soon = false } = {}) => {
+			return ({ soon = false, unsent = false } = {}) => {
 				if (!held) return;
 				held = false;
 				entry.holds -= 1;
+				if (unsent) entry.changedHere = true;
 				const quiet = soon && entry.uses === alone;
 				entry.uses += 1;
 				arm(name, entry, quiet ? 0 : options.idleMs);
@@ -121,6 +136,10 @@ export function onDemandDocuments(options: {
 		isOpen: (name) => entries.has(name),
 		generation: (name) => generations.get(name) ?? 0,
 		closing: (name) => closings.get(name),
+		closed: async () => {
+			await Promise.allSettled(closings.values());
+		},
+		settled: (name) => entries.get(name)?.settled ?? Promise.resolve(),
 		share(shared) {
 			peer = shared;
 		},

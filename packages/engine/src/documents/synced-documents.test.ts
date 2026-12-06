@@ -185,6 +185,37 @@ describe("a flow history opens on demand", () => {
 		) ?? null;
 	const revisions = (document: { doc: Y.Doc }) =>
 		document.doc.getArray<string>("flow").toArray();
+	const slowly = <T extends object>(builder: T): T =>
+		new Proxy(builder, {
+			get(target, key, receiver) {
+				const value = Reflect.get(target, key, receiver);
+				if (key === "then" && typeof value === "function") {
+					return (done: never, failed: never) =>
+						Bun.sleep(80).then(() => value.call(target, done, failed));
+				}
+				if (typeof value !== "function") return value;
+				return (...args: unknown[]) => {
+					const out = value.apply(target, args);
+					return out !== null && typeof out === "object" ? slowly(out) : out;
+				};
+			},
+		});
+	const slowWrites = () =>
+		new Proxy(sandbox.db, {
+			get(target, key, receiver) {
+				if (key !== "insert") return Reflect.get(target, key, receiver);
+				return (table: Parameters<typeof target.insert>[0]) =>
+					slowly(target.insert(table));
+			},
+		});
+	const peerOf = (
+		peer: Partial<Parameters<SyncedDocuments["shareOnDemand"]>[0]>,
+	) => ({
+		changed: () => {},
+		unsent: async () => false,
+		settle: async () => {},
+		...peer,
+	});
 
 	beforeEach(() => {
 		quick = createSyncedDocuments({ db: sandbox.db, idleMs: 20 });
@@ -228,20 +259,7 @@ describe("a flow history opens on demand", () => {
 		const stored = await quick.open("flows-history:shop");
 		await stored.change(() => stored.doc.getArray("flow").push(["first"]));
 		await quick.close();
-		const slow = new Proxy(sandbox.db, {
-			get(target, key, receiver) {
-				if (key !== "insert") return Reflect.get(target, key, receiver);
-				return (table: Parameters<typeof target.insert>[0]) => ({
-					values: (values: never) => ({
-						returning: async (fields: never) => {
-							await Bun.sleep(80);
-							return target.insert(table).values(values).returning(fields);
-						},
-					}),
-				});
-			},
-		});
-		quick = createSyncedDocuments({ db: slow, idleMs: 5 });
+		quick = createSyncedDocuments({ db: slowWrites(), idleMs: 5 });
 		const first = await quick.open("flows-history:shop");
 		void first.change(() => first.doc.getArray("flow").push(["second"]));
 		await waitFor(async () => (await historyOf(quick)) === null, {
@@ -254,10 +272,12 @@ describe("a flow history opens on demand", () => {
 	test("it stays open while a peer has not received a change made here", async () => {
 		const unsent = new Set<string>();
 		const changed: string[] = [];
-		quick.shareOnDemand({
-			changed: (name) => changed.push(name),
-			unsent: async (name) => unsent.has(name),
-		});
+		quick.shareOnDemand(
+			peerOf({
+				changed: (name) => changed.push(name),
+				unsent: async (name) => unsent.has(name),
+			}),
+		);
 		const document = await quick.open("flows-history:shop");
 		unsent.add(document.name);
 		await document.change(() => document.doc.getArray("flow").push(["one"]));
@@ -285,5 +305,117 @@ describe("a flow history opens on demand", () => {
 		await local.change(() => local.doc.getMap("flows").set("own", 1));
 		await Bun.sleep(30);
 		expect(await historyOf(quick)).toBeNull();
+	});
+	test("a write still on its way when it closes is stored before the documents close", async () => {
+		await quick.close();
+		quick = createSyncedDocuments({ db: slowWrites(), idleMs: 5 });
+		const first = await quick.open("flows-history:shop");
+		void first.change(() => first.doc.getArray("flow").push(["late"]));
+		await waitFor(async () => (await historyOf(quick)) === null, {
+			label: "the idle close",
+		});
+		await quick.close();
+		const fresh = createSyncedDocuments({ db: sandbox.db });
+		expect(revisions(await fresh.open("flows-history:shop"))).toEqual(["late"]);
+		await fresh.close();
+	});
+
+	test("a remove during its idle close leaves nothing of it behind", async () => {
+		await quick.close();
+		quick = createSyncedDocuments({ db: slowWrites(), idleMs: 5 });
+		const first = await quick.open("flows-history:shop");
+		void first.change(() => first.doc.getArray("flow").push(["late"]));
+		await waitFor(async () => (await historyOf(quick)) === null, {
+			label: "the idle close",
+		});
+		await quick.remove("flows-history:shop");
+		await Bun.sleep(150);
+		const rows = await sandbox.db
+			.select()
+			.from(ydoc)
+			.where(eq(ydoc.name, "flows-history:shop"));
+		expect(rows).toEqual([]);
+	});
+
+	test("it closes when the flow document does not open", async () => {
+		let broken = true;
+		quick.handle("flows", {
+			opened: async () => {
+				if (!broken) return;
+				broken = false;
+				throw new Error("broken flow document");
+			},
+		});
+		const flows = createFlowDocuments({ db: sandbox.db, documents: quick });
+		const failed = await flows
+			.withHistory("shop", async () => 1)
+			.then(
+				() => null,
+				(error: Error) => error.message,
+			);
+		expect(failed).toBe("broken flow document");
+		await waitFor(async () => (await historyOf(quick)) === null, {
+			label: "the idle close",
+		});
+	});
+
+	test("a peer that cannot say what it lacks does not keep it open for good", async () => {
+		let asked = 0;
+		quick.shareOnDemand(
+			peerOf({
+				unsent: async () => {
+					asked += 1;
+					if (asked === 1) throw new Error("no answer");
+					return false;
+				},
+			}),
+		);
+		const document = await quick.open("flows-history:shop");
+		await document.change(() => document.doc.getArray("flow").push(["one"]));
+		await waitFor(async () => (await historyOf(quick)) === null, {
+			label: "the close after the second check",
+		});
+		expect(asked).toBe(2);
+	});
+
+	test("a release that says the peer lacks it keeps it open until the peer has it", async () => {
+		const unsent = new Set(["flows-history:shop"]);
+		quick.shareOnDemand(peerOf({ unsent: async (name) => unsent.has(name) }));
+		const held = await quick.hold("flows-history:shop");
+		held.release({ unsent: true });
+		await Bun.sleep(80);
+		expect(await historyOf(quick)).toBe(held.document);
+		unsent.clear();
+		await waitFor(async () => (await historyOf(quick)) === null, {
+			label: "the close after the peer has it",
+		});
+	});
+
+	test("a hold of a history that just opened waits until it is in step with its peer", async () => {
+		let settle = () => {};
+		const settling: string[] = [];
+		quick.shareOnDemand(
+			peerOf({
+				settle: (name) => {
+					settling.push(name);
+					return new Promise<void>((resolve) => {
+						settle = resolve;
+					});
+				},
+			}),
+		);
+		let held = false;
+		const holding = quick.hold("flows-history:shop").then((found) => {
+			held = true;
+			return found;
+		});
+		await Bun.sleep(30);
+		expect(held).toBe(false);
+		settle();
+		const first = await holding;
+		const second = await quick.hold("flows-history:shop");
+		expect(settling).toEqual(["flows-history:shop"]);
+		first.release();
+		second.release();
 	});
 });
