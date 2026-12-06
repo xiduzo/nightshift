@@ -6,6 +6,7 @@ import { DirtyWorktreeError } from "./dirty-worktree";
 import { type Git, gitOrThrow, systemGit } from "./git";
 import { branchName, revision } from "./git-names";
 import { createHandOff } from "./hand-off";
+import { addWorktree } from "./worktree-add";
 import {
 	BASE_FETCH_TIMEOUT_MS,
 	type Branches,
@@ -22,7 +23,6 @@ export function baseDiverged(branch: string): string {
 }
 
 const turningOn = new Map<string, Promise<void>>();
-
 export function createWorktrees(git: Git) {
 	async function resolveRepoTopLevel(path: string): Promise<string> {
 		let real: string;
@@ -211,9 +211,7 @@ export function createWorktrees(git: Git) {
 			input.shortId,
 		);
 		await mkdir(dirname(worktreePath), { recursive: true });
-		await gitOrThrow(git, input.repoPath, [
-			"worktree",
-			"add",
+		await addWorktree(git, input.repoPath, [
 			"-b",
 			branch,
 			worktreePath,

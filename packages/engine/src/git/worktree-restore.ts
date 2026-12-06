@@ -2,6 +2,7 @@ import { mkdir, stat } from "node:fs/promises";
 import { dirname } from "node:path";
 import { Refusal } from "@nightshift/refusal";
 import { type Git, gitOrThrow } from "./git";
+import { addWorktree } from "./worktree-add";
 import {
 	BASE_FETCH_TIMEOUT_MS,
 	keptRefsOf,
@@ -133,12 +134,12 @@ export function createWorktreeRestore(git: Git, parts: RestoreParts) {
 			workGone: input.workGone,
 		});
 		await mkdir(dirname(worktreePath), { recursive: true });
-		await gitOrThrow(
+		await addWorktree(
 			git,
 			repoPath,
 			start.from === "branch"
-				? ["worktree", "add", "-q", worktreePath, branch]
-				: ["worktree", "add", "-q", "-B", branch, worktreePath, start.commit],
+				? ["-q", worktreePath, branch]
+				: ["-q", "-B", branch, worktreePath, start.commit],
 		);
 		if (input.author)
 			await setWorktreeAuthor(repoPath, worktreePath, input.author);

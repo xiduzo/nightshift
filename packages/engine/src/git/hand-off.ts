@@ -5,6 +5,7 @@ import { DirtyWorktreeError } from "./dirty-worktree";
 import { type Git, GitError, gitOrThrow } from "./git";
 import { branchName, objectId } from "./git-names";
 import { firstCommit, movesOf, runMade } from "./run-made";
+import { addWorktree } from "./worktree-add";
 import {
 	isRunsBranch,
 	KEPT_REFS,
@@ -319,9 +320,7 @@ export function createHandOff(git: Git, parts: HandOffParts) {
 		await mkdir(dirname(worktreePath), { recursive: true });
 		let moved = false;
 		try {
-			await gitOrThrow(git, repoPath, [
-				"worktree",
-				"add",
+			await addWorktree(git, repoPath, [
 				"-q",
 				"--detach",
 				worktreePath,

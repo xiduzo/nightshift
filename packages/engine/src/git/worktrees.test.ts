@@ -20,6 +20,7 @@ import {
 	checkoutBranch,
 	createAndCheckoutBranch,
 	createWorktree,
+	createWorktrees,
 	currentBranch,
 	freeBranchName,
 	listBranches,
@@ -105,6 +106,33 @@ describe("createWorktree", () => {
 			),
 		);
 		expect(emails).toEqual(ids.map((id) => `${id}@example.com`));
+	});
+
+	test("given runs that start at once in one clone, then git adds their copies one at a time", async () => {
+		const system = systemGit();
+		let adding = 0;
+		let most = 0;
+		const { createWorktree: create } = createWorktrees({
+			...system,
+			async run(cwd, args, options) {
+				if (args[0] !== "worktree" || args[1] !== "add")
+					return system.run(cwd, args, options);
+				most = Math.max(most, ++adding);
+				try {
+					return await system.run(cwd, args, options);
+				} finally {
+					adding--;
+				}
+			},
+		});
+		const ids = Array.from({ length: 8 }, (_, i) => `one0000${i}`);
+		const copies = await Promise.all(
+			ids.map((shortId) => create({ repoPath: sandbox.repoPath, shortId })),
+		);
+		expect(copies.map((copy) => copy.branch)).toEqual(
+			ids.map((id) => `nightshift/${id}`),
+		);
+		expect(most).toBe(1);
 	});
 
 	test("given a clone that has per-worktree config, when a run starts while its config is locked, then the run gets its copy", async () => {
