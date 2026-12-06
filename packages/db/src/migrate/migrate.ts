@@ -118,7 +118,10 @@ export async function migrateDb(
 			[devicelessRuns > 0 || placements > 0, "run-plan-required"],
 			[lateMerges > 0, "merge-late-gone"],
 			[olderSettings > 0, "notification-settings-current"],
-			[(flowCopies?.promptsOnlyHere ?? 0) > 0, "flow-copy"],
+			[
+				flowCopies !== null && flowCopies.runs + flowCopies.prompts > 0,
+				"flow-copy",
+			],
 		] as const
 	).find(([needed]) => needed)?.[1];
 	const copy = copyName ? await copyBeside(db, copyName) : null;
@@ -184,11 +187,12 @@ export async function migrateDb(
 	if (
 		flowCopies &&
 		(flowCopies.runs > 0 || flowCopies.prompts > 0) &&
+		copy !== null &&
 		after.has(FLOW_COPY)
 	) {
 		const moved = await flowCopiesMoved(db);
 		console.info(
-			`Migration ${FLOW_COPY}: moved the flow copies of ${flowCopies.runs} runs into ${moved.copies} stored copies, and ${moved.runs} runs point to them. Removed the prompt column of ${flowCopies.prompts} agent sessions. The SessionStarted event of ${flowCopies.prompts - flowCopies.promptsOnlyHere} of them holds the same prompt.${copy === null ? "" : ` The copy of the database: ${copy}`}`,
+			`Migration ${FLOW_COPY}: moved the flow copies of ${flowCopies.runs} runs into ${moved.copies} stored copies, and ${moved.runs} runs point to them. Removed the prompt column of ${flowCopies.prompts} agent sessions. The SessionStarted event of ${flowCopies.prompts - flowCopies.promptsOnlyHere} of them holds the same prompt. The copy of the database: ${copy}`,
 		);
 	}
 	if (before.has(LEFT_SPACES) || !after.has(LEFT_SPACES)) return;

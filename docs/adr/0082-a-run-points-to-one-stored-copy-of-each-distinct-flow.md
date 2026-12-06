@@ -34,8 +34,8 @@ session holds the same prompt, and no code read the column.
    it.
 6. **The migration moves the text.** It computes the keys in SQL (`sha3` of libsql), fills
    `flow_copy`, makes the `run` table again with the keys, and drops `agent_session.prompt`.
-   It logs the counts of runs, stored copies and dropped prompts. It copies the database first
-   only when a prompt is not in the `SessionStarted` event of its session.
+   It copies the database first, then logs the counts of runs, stored copies and dropped
+   prompts, and how many prompts their `SessionStarted` event holds.
 
 ## Consequences
 
