@@ -80,13 +80,14 @@ export function createSync(first: ServedDocuments): Sync {
 		},
 		async onLoadDocument({ documentName, document }) {
 			const { kept } = options;
-			const owned = await options.document(documentName);
-			if (!owned && kept && (await isKept(documentName))) {
+			const held = await options.hold(documentName);
+			if (!held && kept && (await isKept(documentName))) {
 				const state = await kept.fetch(documentName);
 				if (state) Y.applyUpdate(document, state);
 				return;
 			}
-			if (!owned) throw new Error(`No document ${documentName} here.`);
+			if (!held) throw new Error(`No document ${documentName} here.`);
+			const owned = held.doc;
 			Y.applyUpdate(document, Y.encodeStateAsUpdate(owned), BRIDGE);
 			const toOwner = (update: Uint8Array, origin: unknown) => {
 				if (origin !== BRIDGE) Y.applyUpdate(owned, update, BRIDGE);
@@ -100,6 +101,7 @@ export function createSync(first: ServedDocuments): Sync {
 			unbind.set(documentName, () => {
 				document.off("update", toOwner);
 				owned.off("update", toClients);
+				held.release();
 			});
 		},
 		async onStoreDocument({ documentName, document }) {

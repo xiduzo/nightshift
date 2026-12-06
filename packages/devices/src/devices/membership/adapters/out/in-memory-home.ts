@@ -354,10 +354,14 @@ export function inMemoryHome(record: MembershipRecord, run: Batches["run"]) {
 			},
 		},
 		flows: {
-			open: async (id: string) => ({
-				current: { name: `${id}/current` },
-				history: { name: `${id}/history` },
-			}),
+			withHistory: async <T>(
+				id: string,
+				use: (document: never) => Promise<T>,
+			): Promise<T> =>
+				use({
+					current: { name: `${id}/current` },
+					history: { name: `${id}/history` },
+				} as never),
 		},
 		self: { id: "me", name: "Laptop" },
 		ownerId: "ada",

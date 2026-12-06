@@ -38,11 +38,15 @@ export function memoryDocuments(
 		return loaded;
 	}
 
-	async function hostDoc(name: string): Promise<Y.Doc | null> {
-		const owned = await served.document(name);
+	async function hostDoc(
+		name: string,
+	): Promise<{ doc: Y.Doc; release(): void } | null> {
+		const owned = await served.hold(name);
 		if (owned) return owned;
 		const { kept } = served;
-		if (kept && (await kept.has(name))) return keptDoc(name, kept);
+		if (kept && (await kept.has(name))) {
+			return { doc: await keptDoc(name, kept), release: () => {} };
+		}
 		return null;
 	}
 
@@ -56,6 +60,7 @@ export function memoryDocuments(
 			const connected = connection(document.doc, network);
 			connections.set(document.name, connected);
 			const host = await hostDoc(document.name);
+			if (host) connected.held(host.release);
 			const granted =
 				host !== null &&
 				(await served.authorize({
@@ -65,15 +70,15 @@ export function memoryDocuments(
 					request: new Request(UPGRADE),
 				}));
 			const access = typeof granted === "object" ? granted.access : granted;
-			if (host && access) connected.open(host, access === "write");
+			if (host && access) connected.open(host.doc, access === "write");
 			return connected;
 		}
 
 		const channel: DocumentChannel = {
 			sync(documents) {
-				const names = new Set(documents.map((document) => document.name));
+				const docs = new Map(documents.map(({ name, doc }) => [name, doc]));
 				for (const [name, connected] of connections) {
-					if (names.has(name)) continue;
+					if (docs.get(name) === connected.doc) continue;
 					connected.close();
 					connections.delete(name);
 				}
@@ -96,6 +101,8 @@ export function memoryDocuments(
 }
 
 type Connection = {
+	readonly doc: Y.Doc;
+	held(release: () => void): void;
 	open(host: Y.Doc, writes: boolean): void;
 	network(): void;
 	inStep(): boolean;
@@ -107,6 +114,7 @@ function connection(doc: Y.Doc, network: MemoryNetwork): Connection {
 	let writes = false;
 	let closed = false;
 	let off: (() => void) | null = null;
+	let release = () => {};
 	const self = {};
 
 	function start(to: Y.Doc) {
@@ -133,6 +141,11 @@ function connection(doc: Y.Doc, network: MemoryNetwork): Connection {
 	}
 
 	return {
+		doc,
+		held(next) {
+			if (closed) next();
+			else release = next;
+		},
 		open(to, write) {
 			if (closed) return;
 			host = to;
@@ -154,6 +167,7 @@ function connection(doc: Y.Doc, network: MemoryNetwork): Connection {
 		close() {
 			closed = true;
 			stop();
+			release();
 		},
 	};
 }

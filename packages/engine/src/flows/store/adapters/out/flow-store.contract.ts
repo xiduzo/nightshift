@@ -55,7 +55,7 @@ export function flowStoreContract(
 			}
 		}
 
-		test("a saved flow reads back with its revision, and a save that changes nothing adds none", () =>
+		test("a saved flow reads back, with its revision when asked, and a save that changes nothing adds none", () =>
 			withStore(async ({ store, projects: [project, other] }) => {
 				const flow = quick("Write");
 				const stored = await store.save(project, saving("build", flow, 1));
@@ -67,9 +67,11 @@ export function flowStoreContract(
 				expect(revisions.map((r) => [r.kind, r.personId, r.at])).toEqual([
 					["save", "ada", 1],
 				]);
-				const read = await store.read(project);
-				expect(read.build).toEqual({
-					json: stored.build && "json" in stored.build ? stored.build.json : {},
+				const json =
+					stored.build && "json" in stored.build ? stored.build.json : {};
+				expect((await store.read(project)).build).toEqual({ json });
+				expect((await store.read(project, { revisions: true })).build).toEqual({
+					json,
 					revision: revisions[0]?.id ?? "",
 				});
 				expect(await store.read(other)).toEqual({});

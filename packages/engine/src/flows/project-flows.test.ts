@@ -39,10 +39,13 @@ let crashNext = false;
 function flowsOn(over: FlowDocuments): MergingFlows {
 	const { merges, ...stored } = createProjectFlows({
 		documents: {
-			open: async (projectId) => {
-				const document = await over.open(projectId);
-				return projectId !== HOSTED ? document : crashing(document);
-			},
+			open: async (projectId) =>
+				crashingOn(projectId, await over.open(projectId)),
+			withHistory: (projectId, use) =>
+				over.withHistory(projectId, (document) =>
+					use(crashingOn(projectId, document)),
+				),
+			historyGeneration: (projectId) => over.historyGeneration(projectId),
 		},
 		project: async () => ({ spaceId: sandbox.spaceId }),
 		deviceId: sandbox.deviceId,
@@ -64,7 +67,11 @@ function flowsOn(over: FlowDocuments): MergingFlows {
 	};
 }
 
-function crashing(document: FlowDocument): FlowDocument {
+function crashingOn<T extends FlowDocument>(projectId: string, document: T): T {
+	return projectId !== HOSTED ? document : crashing(document);
+}
+
+function crashing<T extends FlowDocument>(document: T): T {
 	return {
 		...document,
 		current: {
@@ -190,7 +197,10 @@ const merge = () =>
 	flows.merge(LOCAL_PROJECT, HOSTED, { persons: { [LOCAL]: HOSTED_PERSON } });
 
 async function stateOf(projectId: string) {
-	const { current, history } = await documents.open(projectId);
+	const { current, history } = await documents.withHistory(
+		projectId,
+		async (document) => document,
+	);
 	return [Y.encodeStateVector(current.doc), Y.encodeStateVector(history.doc)];
 }
 
@@ -227,7 +237,7 @@ describe("the merge of one project's flows into another's", () => {
 			HOSTED_PERSON,
 		]);
 		expect(await flows.revisions(HOSTED, "triage")).toHaveLength(1);
-		const source = (await flows.flows(HOSTED))["triage-2"];
+		const source = (await flows.flows(HOSTED, { revisions: true }))["triage-2"];
 		expect(source && "json" in source ? source.revision : null).toBe(
 			before.at(-1)?.id,
 		);

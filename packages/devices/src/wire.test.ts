@@ -742,7 +742,7 @@ describe("a Device's link to its Host", () => {
 });
 
 describe("the documents a Device syncs with a Host", () => {
-	test("each Space document, and the flow and knowledge documents of every Project in it; over the home link, its own document and the copies too", async () => {
+	test("each Space document, the flow and knowledge documents of every Project in it, and each flow history while it is open; over the home link, its own document and the copies too", async () => {
 		const space = await paired.documents.open(a.spaceId);
 		space.doc.transact(() => {
 			for (const id of ["project-b", "project-a"]) {
@@ -762,24 +762,34 @@ describe("the documents a Device syncs with a Host", () => {
 		};
 		const from = { documents: paired.synced, document, copies };
 		const hello = { devices: [{ id: "laptop", name: "Laptop" }] };
-		const synced = await documentsWithHost(from, { role: "guest" }, hello, [
-			a.spaceId,
-		]);
+		const listed = () =>
+			documentsWithHost(from, { role: "guest" }, hello, [a.spaceId]);
+		const synced = await listed();
 		expect(synced.map((d) => d.name)).toEqual([
 			space.name,
 			"flows:project-a",
-			"flows-history:project-a",
 			"knowledge:project-a",
 			"flows:project-b",
-			"flows-history:project-b",
 			"knowledge:project-b",
 		]);
-		const opened = await flows.open("project-a");
+		const opened = await flows.withHistory(
+			"project-a",
+			async (document) => document,
+		);
 		expect(synced[1]?.doc).toBe(opened.current.doc);
-		expect(synced[2]?.doc).toBe(opened.history.doc);
-		expect(synced[3]?.doc).toBe(
+		expect(synced[2]?.doc).toBe(
 			(await paired.synced.open("knowledge:project-a")).doc,
 		);
+		const withHistory = await listed();
+		expect(withHistory.map((d) => d.name)).toEqual([
+			space.name,
+			"flows:project-a",
+			"knowledge:project-a",
+			"flows:project-b",
+			"knowledge:project-b",
+			"flows-history:project-a",
+		]);
+		expect(withHistory[5]?.doc).toBe(opened.history.doc);
 
 		const home = await documentsWithHost(from, { role: "home" }, hello, []);
 		expect(home.map((d) => d.name)).toEqual([document.name, "device:laptop"]);

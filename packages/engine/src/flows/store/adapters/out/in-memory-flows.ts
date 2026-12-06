@@ -37,7 +37,7 @@ export function inMemoryFlows(
 		flow: Flow;
 	} & SaveFlowOptions)[] = [];
 	const bound = {
-		flows: (projectId) => flows({ projectId }),
+		flows: (projectId, read = {}) => flows({ projectId, ...read }),
 		async save(
 			projectId: string,
 			name: string,

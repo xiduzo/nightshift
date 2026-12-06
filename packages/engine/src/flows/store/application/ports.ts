@@ -1,12 +1,12 @@
 import type { FlowSources, Schedule } from "@nightshift/flows";
-import type { FlowRevision } from "../domain/flow-json";
+import type { FlowRead, FlowRevision } from "../domain/flow-json";
 import type { FlowMergePlan } from "../domain/flow-merge";
 import type { FlowSave } from "../domain/flow-save";
 import type { OutputType, StepShapes } from "../domain/inferred";
 import type { FlowNotice, NewNotice } from "../domain/notices";
 
 export type FlowStore = {
-	read(projectId: string): Promise<FlowSources>;
+	read(projectId: string, options?: FlowRead): Promise<FlowSources>;
 	save(projectId: string, save: FlowSave): Promise<FlowSources>;
 	remove(projectId: string, name: string): Promise<void>;
 	keepShapes(

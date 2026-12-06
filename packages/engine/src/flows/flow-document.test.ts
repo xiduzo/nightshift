@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { project } from "@nightshift/db/schema";
 import {
 	FLOW_VERSION,
 	type Flow,
@@ -11,12 +10,12 @@ import {
 	singleAgentFlow,
 } from "@nightshift/flows";
 import { Refusal } from "@nightshift/refusal";
-import { asDate } from "@nightshift/time";
 import * as Y from "yjs";
 import {
 	createFlowDocuments,
 	type FlowDocument,
 	type FlowDocuments,
+	type FlowHistory,
 } from "../documents";
 import { createSandbox, type Sandbox } from "../testing/test-support";
 import { wireStore as createProjectFlows, type ProjectFlows } from "./store";
@@ -24,6 +23,7 @@ import {
 	flowIdOf,
 	flowRevisions,
 	flowSources,
+	NO_REVISIONS,
 } from "./store/adapters/out/yjs-flow-encoding";
 import { saveFlow } from "./store/adapters/out/yjs-flow-saves";
 
@@ -74,7 +74,7 @@ type Replica = {
 	sandbox: Sandbox;
 	documents: FlowDocuments;
 	flows: ProjectFlows;
-	document(): Promise<FlowDocument>;
+	document(): Promise<FlowHistory>;
 	dispose(): Promise<void>;
 };
 
@@ -92,7 +92,7 @@ async function replica(clock: { at: number }): Promise<Replica> {
 			deviceId: sandbox.deviceId,
 			now: () => clock.at,
 		}),
-		document: () => documents.open(of),
+		document: () => documents.withHistory(of, async (document) => document),
 		dispose: async () => {
 			await documents.flush();
 			await sandbox.cleanup();
@@ -305,7 +305,7 @@ describe("the flow document", () => {
 		await laptop.flows.save(of, "build", twoNodes());
 		const document = await laptop.document();
 		const [saved] = flowRevisions(document, flowIdOf(document, "build") ?? "");
-		expect((await laptop.flows.flows(of)).build).toEqual({
+		expect((await laptop.flows.flows(of, { revisions: true })).build).toEqual({
 			json: twoNodes(),
 			revision: saved?.id as string,
 		});
@@ -318,7 +318,9 @@ describe("the flow document", () => {
 			withPrompt(twoNodes(), "b", "Desktop"),
 		);
 		await sync(laptop, desktop);
-		expect((await laptop.flows.flows(of)).build).not.toHaveProperty("revision");
+		expect(
+			(await laptop.flows.flows(of, { revisions: true })).build,
+		).not.toHaveProperty("revision");
 	});
 
 	describe("keepShapes (Q40)", () => {
@@ -403,26 +405,13 @@ describe("the flow document", () => {
 		const again = createFlowDocuments({ db: laptop.sandbox.db });
 		try {
 			const document = await again.open(of);
-			expect(parsedFlows(flowSources(document))).toEqual({
+			expect(parsedFlows(flowSources(document, NO_REVISIONS))).toEqual({
 				build: twoNodes(),
 			});
 			expect(scheduleOrderOf(document).toArray()).toEqual(["nightly"]);
 		} finally {
 			await again.flush();
 		}
-	});
-
-	test("openAll opens the documents of every project", async () => {
-		await laptop.sandbox.db.insert(project).values({
-			id: "listed",
-			spaceId: laptop.sandbox.spaceId,
-			name: "Listed",
-			createdAt: asDate(),
-		});
-		const documents = await laptop.documents.openAll();
-		expect(
-			documents.map((d) => [d.projectId, d.current.name, d.history.name]),
-		).toEqual([["listed", "flows:listed", "flows-history:listed"]]);
 	});
 
 	test("a schedule that a newer Night Shift saved stays when the schedules are saved", async () => {
@@ -482,7 +471,7 @@ describe("a flow of an older format (ADR 43)", () => {
 		return document;
 	}
 
-	const bytes = (document: FlowDocument) =>
+	const bytes = (document: FlowHistory) =>
 		[document.current.doc, document.history.doc].map((doc) =>
 			Buffer.from(Y.encodeStateAsUpdate(doc)).toString("base64"),
 		);

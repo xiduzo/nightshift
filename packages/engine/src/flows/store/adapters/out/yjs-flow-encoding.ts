@@ -7,7 +7,7 @@ import {
 	suffixedName,
 } from "@nightshift/flows";
 import * as Y from "yjs";
-import type { FlowDocument } from "../../../../documents";
+import type { FlowDocument, FlowHistory } from "../../../../documents";
 import {
 	type FlowFormat,
 	type FlowRevision,
@@ -135,20 +135,47 @@ function readable(map: Y.Map<unknown>): boolean {
 	);
 }
 
-export function flowSources(document: FlowDocument): FlowSources {
+export type LastRevision = {
+	readonly id: string;
+	readonly key: number | bigint;
+};
+
+export type LastRevisions = ReadonlyMap<string, LastRevision>;
+
+export const NO_REVISIONS: LastRevisions = new Map();
+
+function revisionKey(flow: unknown): number | bigint {
+	return Bun.hash(stableJson(flow));
+}
+
+export function flowSources(
+	document: FlowDocument,
+	revisions: LastRevisions,
+): FlowSources {
 	const sources: FlowSources = {};
 	for (const entry of flowEntries(document).sort((a, b) =>
 		a.name < b.name ? -1 : 1,
 	)) {
 		if (entry.format === "newer") continue;
 		const json = flowJson(entry.map);
-		const last = lastRevision(document, entry.flowId);
+		const last = revisions.get(entry.flowId);
 		sources[entry.name] =
-			last !== undefined && same(last.flow, json)
+			last !== undefined && last.key === revisionKey(json)
 				? { json, revision: last.id }
 				: { json };
 	}
 	return sources;
+}
+
+export function lastRevisions(
+	document: FlowHistory,
+): Map<string, LastRevision> {
+	const found = new Map<string, LastRevision>();
+	for (const flowId of document.history.doc.share.keys()) {
+		const last = lastRevision(document, flowId);
+		if (last) found.set(flowId, { id: last.id, key: revisionKey(last.flow) });
+	}
+	return found;
 }
 
 export function flowJson(map: Y.Map<unknown>): Record<string, unknown> {
@@ -188,7 +215,7 @@ function orderedItems(
 }
 
 export function lastRevision(
-	document: FlowDocument,
+	document: FlowHistory,
 	flowId: string,
 ): FlowRevision | undefined {
 	const list = document.history.doc.getArray(flowId);
@@ -200,7 +227,7 @@ export function lastRevision(
 }
 
 export function flowRevisions(
-	document: FlowDocument,
+	document: FlowHistory,
 	flowId: string,
 ): FlowRevision[] {
 	const revisions: FlowRevision[] = [];

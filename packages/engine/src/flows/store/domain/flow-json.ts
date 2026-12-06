@@ -8,6 +8,8 @@ import {
 } from "@nightshift/flows";
 import { z } from "zod";
 
+export type FlowRead = { revisions?: boolean };
+
 export function same(a: unknown, b: unknown): boolean {
 	return stableJson(a) === stableJson(b);
 }

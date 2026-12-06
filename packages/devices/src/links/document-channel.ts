@@ -39,9 +39,9 @@ export const hocuspocusChannel: OpenDocumentChannel = (to) => {
 
 	return {
 		sync(documents) {
-			const names = new Set(documents.map((document) => document.name));
+			const docs = new Map(documents.map(({ name, doc }) => [name, doc]));
 			for (const [name, provider] of providers) {
-				if (names.has(name)) continue;
+				if (docs.get(name) === provider.document) continue;
 				provider.destroy();
 				providers.delete(name);
 			}

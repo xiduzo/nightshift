@@ -85,7 +85,9 @@ async function lastRevision(
 }
 
 async function sync(a: FlowDocuments, b: FlowDocuments, projectId: string) {
-	const [left, right] = [await a.open(projectId), await b.open(projectId)];
+	const held = (documents: FlowDocuments) =>
+		documents.withHistory(projectId, async (document) => document);
+	const [left, right] = [await held(a), await held(b)];
 	for (const [x, y] of [
 		[left.current.doc, right.current.doc],
 		[left.history.doc, right.history.doc],

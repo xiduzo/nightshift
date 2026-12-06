@@ -4,7 +4,7 @@ import { OFFLINE_AFTER_MS } from "./contract";
 import { wireMembership } from "./devices";
 import type { DevicesDeps, DevicesRuntime } from "./devices-runtime";
 import { letGo, takeOver } from "./handover";
-import { createHostLinks, deviceKeyStore } from "./links";
+import { createHostLinks, deviceKeyStore, shareOnDemand } from "./links";
 import { listenHostname, ownCertificate, parseListen, reachFor } from "./reach";
 import { createRelay, createWorkRelay } from "./relay";
 import { wireDevices, wireHost, wireHostExchange } from "./wire-host";
@@ -109,6 +109,11 @@ async function startNow(deps: DevicesDeps): Promise<DevicesRuntime> {
 		keptFor,
 		secretCalls,
 		membership: () => membership,
+	});
+	shareOnDemand({
+		documents: deps.documents,
+		hostOf: (spaceId) => engine.hostSpaces.hostOf(spaceId),
+		link: (hostId) => links.get(hostId),
 	});
 	const { membership, finishing } = wireMembership(deps, engine, {
 		links,

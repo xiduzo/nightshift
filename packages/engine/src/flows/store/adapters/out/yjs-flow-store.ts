@@ -1,6 +1,14 @@
 import type { FlowDocuments } from "../../../../documents";
 import type { FlowStore } from "../../application/ports";
-import { flowIdOf, flowRevisions, flowSources } from "./yjs-flow-encoding";
+import type { FlowRead } from "../../domain/flow-json";
+import {
+	flowIdOf,
+	flowRevisions,
+	flowSources,
+	type LastRevisions,
+	lastRevisions,
+	NO_REVISIONS,
+} from "./yjs-flow-encoding";
 import { mergeFlowDocuments, planFlowMerge } from "./yjs-flow-merge";
 import {
 	keepOutputTypes,
@@ -12,20 +20,46 @@ import { dismissNotice, flowNotices, noteOnce } from "./yjs-notices";
 import { readSchedules, saveSchedules } from "./yjs-schedules";
 
 export function yjsFlowStore(deps: {
-	documents: Pick<FlowDocuments, "open">;
+	documents: Pick<FlowDocuments, "open" | "withHistory" | "historyGeneration">;
 }): FlowStore {
 	const { documents } = deps;
 	const open = (projectId: string) => documents.open(projectId);
+	const withHistory = documents.withHistory.bind(documents);
+	const known = new Map<
+		string,
+		{ generation: number; revisions: LastRevisions }
+	>();
+
+	async function revisionsOf(projectId: string): Promise<LastRevisions> {
+		const found = known.get(projectId);
+		if (found?.generation === documents.historyGeneration(projectId)) {
+			return found.revisions;
+		}
+		return withHistory(projectId, async (document) => {
+			const revisions = lastRevisions(document);
+			known.set(projectId, {
+				generation: documents.historyGeneration(projectId),
+				revisions,
+			});
+			return revisions;
+		});
+	}
+
+	async function sources(projectId: string, read: FlowRead = {}) {
+		const revisions = read.revisions
+			? await revisionsOf(projectId)
+			: NO_REVISIONS;
+		return flowSources(await open(projectId), revisions);
+	}
 
 	return {
-		async read(projectId) {
-			return flowSources(await open(projectId));
-		},
+		read: sources,
 
 		async save(projectId, save) {
-			const document = await open(projectId);
-			await saveFlow(document, save);
-			return flowSources(document);
+			return withHistory(projectId, async (document) => {
+				await saveFlow(document, save);
+				return flowSources(document, NO_REVISIONS);
+			});
 		},
 
 		async remove(projectId, name) {
@@ -33,17 +67,26 @@ export function yjsFlowStore(deps: {
 		},
 
 		async keepShapes(projectId, keep) {
-			return (await keepShapes(await open(projectId), keep)) !== null;
+			return withHistory(
+				projectId,
+				async (document) => (await keepShapes(document, keep)) !== null,
+			);
 		},
 
 		async keepOutputTypes(projectId, keep) {
-			return (await keepOutputTypes(await open(projectId), keep)) !== null;
+			return withHistory(
+				projectId,
+				async (document) => (await keepOutputTypes(document, keep)) !== null,
+			);
 		},
 
 		async revisions(projectId, name) {
 			const document = await open(projectId);
 			const flowId = flowIdOf(document, name);
-			return flowId === null ? [] : flowRevisions(document, flowId);
+			if (flowId === null) return [];
+			return withHistory(projectId, async (held) =>
+				flowRevisions(held, flowId),
+			);
 		},
 
 		async schedules(projectId) {
@@ -75,10 +118,10 @@ export function yjsFlowStore(deps: {
 		},
 
 		async merge(source, destination, merge) {
-			return mergeFlowDocuments(
-				await open(source),
-				await open(destination),
-				merge,
+			return withHistory(source, (from) =>
+				withHistory(destination, (into) =>
+					mergeFlowDocuments(from, into, merge),
+				),
 			);
 		},
 	};
