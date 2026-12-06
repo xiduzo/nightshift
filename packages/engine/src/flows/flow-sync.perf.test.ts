@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { FLOW_VERSION, type Flow } from "@nightshift/flows";
 import { commandNode } from "@nightshift/flows/testing";
 import * as Y from "yjs";
-import type { FlowDocument } from "../documents";
+import type { FlowHistory } from "../documents";
 import type { PersistedDocument } from "../documents/ydoc";
 import { saveFlow } from "./store/adapters/out/yjs-flow-saves";
 
@@ -57,7 +57,7 @@ function memoryDoc(name: string): PersistedDocument {
 	};
 }
 
-function memoryFlow(): FlowDocument {
+function memoryFlow(): FlowHistory {
 	return {
 		projectId: "p",
 		current: memoryDoc("flows:p"),
@@ -65,7 +65,7 @@ function memoryFlow(): FlowDocument {
 	};
 }
 
-async function save(document: FlowDocument, flow: Flow, at: number) {
+async function save(document: FlowHistory, flow: Flow, at: number) {
 	await saveFlow(document, {
 		name: "nightly",
 		flow,

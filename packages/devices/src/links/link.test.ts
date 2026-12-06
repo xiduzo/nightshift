@@ -799,6 +799,10 @@ describe("httpsLink", () => {
 			const channel = memoryDocuments(
 				{
 					document: (name) => docs.get(name) ?? null,
+					hold: async (name) => {
+						const doc = docs.get(name);
+						return doc ? { doc, release: () => {} } : null;
+					},
 					authorize: ({ documentName, token }) =>
 						token === "nsd_key" && (access[documentName] ?? false),
 				},

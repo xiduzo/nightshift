@@ -108,10 +108,7 @@ async function* noReplies(): AsyncIterable<WorkReply> {}
 
 const FLOWS = {
 	open: async (projectId: string) =>
-		({
-			current: { name: `flows:${projectId}` },
-			history: { name: `flow-history:${projectId}` },
-		}) as never,
+		({ current: { name: `flows:${projectId}` } }) as never,
 };
 
 type InStepFake = {
@@ -601,7 +598,7 @@ describe("the relay, for a Space a Host keeps", () => {
 		});
 	});
 
-	test("a run starts on the Host once the project's flows are in step with it", async () => {
+	test("a run starts on the Host once the project's flow document is in step with it", async () => {
 		let arrive = (_: boolean) => {};
 		const inStep: InStepFake = {
 			answer: () => new Promise((resolve) => (arrive = resolve)),
@@ -613,7 +610,7 @@ describe("the relay, for a Space a Host keeps", () => {
 		expect(host.taken).toEqual([]);
 		expect(inStep.asked).toEqual([
 			{
-				names: ["flows:project-1", "flow-history:project-1"],
+				names: ["flows:project-1"],
 				timeoutMs: undefined,
 			},
 		]);

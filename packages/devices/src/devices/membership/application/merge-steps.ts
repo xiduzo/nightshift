@@ -50,7 +50,7 @@ export type MergeDeps = {
 	};
 	links: Pick<DeviceLinks, "get">;
 	hostLinks: Pick<HostLinks, "home">;
-	flows: Pick<FlowDocuments, "open">;
+	flows: Pick<FlowDocuments, "withHistory">;
 	personalSpaces: PersonalSpaces;
 	pairedDevices: PairedDevices;
 	databaseCopy: DatabaseCopy;
@@ -383,10 +383,12 @@ export function mergeSteps(deps: MergeDeps & { record: MembershipRecord }) {
 		const link = online(hostId);
 		if (!link) throw held("offline").refusal;
 		for (const [source, target] of pairs) {
-			const destination = await deps.flows.open(target.projectId);
-			const synced = await link.inStep(
-				[destination.current.name, destination.history.name],
-				{ timeoutMs: deps.syncWaitMs ?? 30_000 },
+			const synced = await deps.flows.withHistory(
+				target.projectId,
+				(destination) =>
+					link.inStep([destination.current.name, destination.history.name], {
+						timeoutMs: deps.syncWaitMs ?? 30_000,
+					}),
 			);
 			if (!synced) {
 				throw new Refusal(

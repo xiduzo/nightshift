@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { FLOW_VERSION, type Flow } from "@nightshift/flows";
 import type * as Y from "yjs";
-import type { FlowDocument } from "../../../../documents";
+import type { FlowDocument, FlowHistory } from "../../../../documents";
 import {
 	changesSince,
 	type FlowRevision,
@@ -26,7 +26,7 @@ import {
 } from "./yjs-flow-encoding";
 
 async function addRevision(
-	document: FlowDocument,
+	document: FlowHistory,
 	flowId: string,
 	revision: Omit<FlowRevision, "changes">,
 	last: FlowRevision | undefined,
@@ -39,7 +39,7 @@ async function addRevision(
 }
 
 export async function saveFlow(
-	document: FlowDocument,
+	document: FlowHistory,
 	input: {
 		name: string;
 		flow: Flow;
@@ -91,7 +91,7 @@ export async function saveFlow(
 }
 
 export async function keepShapes(
-	document: FlowDocument,
+	document: FlowHistory,
 	input: {
 		name: string;
 		node: { id: string; type: string };
@@ -136,7 +136,7 @@ export async function keepShapes(
 }
 
 export async function keepOutputTypes(
-	document: FlowDocument,
+	document: FlowHistory,
 	input: {
 		name: string;
 		types: readonly OutputType[];

@@ -508,7 +508,10 @@ describe("a flow of an older format", () => {
 			],
 		});
 		const documents = createFlowDocuments({ db: sandbox.db });
-		const document = await documents.open(projectId);
+		const document = await documents.withHistory(
+			projectId,
+			async (held) => held,
+		);
 		const flows = document.current.doc.getMap("flows");
 		for (const [flowId, value] of flows.entries()) {
 			const flow = value as Y.Map<unknown>;
@@ -530,7 +533,10 @@ describe("a flow of an older format", () => {
 
 	const stored = async () => {
 		const documents = createFlowDocuments({ db: sandbox.db });
-		const document = await documents.open(projectId);
+		const document = await documents.withHistory(
+			projectId,
+			async (held) => held,
+		);
 		const json = JSON.stringify([
 			document.current.doc.getMap("flows").toJSON(),
 			[...document.history.doc.share.keys()].map((key) =>

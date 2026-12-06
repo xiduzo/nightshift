@@ -9,6 +9,7 @@ export {
 	createFlowDocuments,
 	type FlowDocument,
 	type FlowDocuments,
+	type FlowHistory,
 } from "./flow-documents";
 export {
 	cloneKey,

@@ -3,14 +3,24 @@ import { wireSpaces } from "@nightshift/auth";
 import type { Database } from "@nightshift/db";
 import { project, ydoc } from "@nightshift/db/schema";
 import { eq } from "drizzle-orm";
+import {
+	type HeldDocument,
+	ON_DEMAND_IDLE_MS,
+	type OnDemandPeer,
+	onDemandDocuments,
+} from "./on-demand";
 import { openPersistedDocument, type PersistedDocument } from "./ydoc";
 
 export type SyncedDocuments = {
 	open(name: string): Promise<PersistedDocument>;
+	hold(name: string): Promise<HeldDocument>;
+	generation(name: string): number;
 	find(name: string): Promise<PersistedDocument | null>;
 	documentOf(name: string): Promise<DocumentOf | null>;
 	ofSpace(spaceId: string): Promise<PersistedDocument[]>;
 	openAll(): Promise<void>;
+	onDemandOf(spaceId: string): Promise<string[]>;
+	shareOnDemand(peer: OnDemandPeer): void;
 	handle(
 		kind: DocumentKind,
 		hooks: {
@@ -42,6 +52,10 @@ export type DocumentKind = keyof typeof KINDS;
 
 const PROJECT_KINDS = ["flows", "flows-history", "knowledge"] as const;
 
+const ON_DEMAND: readonly DocumentKind[] = ["flows-history"];
+
+const ALWAYS_OPEN = PROJECT_KINDS.filter((kind) => !ON_DEMAND.includes(kind));
+
 const ORIGINS = Object.fromEntries(
 	Object.keys(KINDS).map((kind) => [kind, Symbol(`${kind}-document-owner`)]),
 ) as Record<DocumentKind, symbol>;
@@ -69,10 +83,18 @@ export function documentId(kind: DocumentKind, name: string): string | null {
 export function createSyncedDocuments(options: {
 	db: Database;
 	onStored?: (document: PersistedDocument) => Promise<void> | void;
+	idleMs?: number;
 }): SyncedDocuments {
 	const { db } = options;
 	const opening = new Map<string, Promise<PersistedDocument>>();
 	const opened = new Map<string, PersistedDocument>();
+	const onDemand = onDemandDocuments({
+		idleMs: options.idleMs ?? ON_DEMAND_IDLE_MS,
+		drop(name) {
+			opening.delete(name);
+			opened.delete(name);
+		},
+	});
 	const hooks = new Map<
 		DocumentKind,
 		Parameters<SyncedDocuments["handle"]>[1]
@@ -98,7 +120,22 @@ export function createSyncedDocuments(options: {
 		holder.document = document;
 		await hooks.get(kind)?.opened?.(document);
 		opened.set(name, document);
+		if (ON_DEMAND.includes(kind)) onDemand.opened(document, ORIGINS[kind]);
+		if (kind === "flows") openHistoryOnArrival(document);
 		return document;
+	}
+
+	function openHistoryOnArrival(flows: PersistedDocument) {
+		const history = documentName(
+			"flows-history",
+			documentId("flows", flows.name) as string,
+		);
+		flows.doc.on("update", (_update: Uint8Array, origin: unknown) => {
+			if (origin === ORIGINS.flows) return;
+			open(history).catch((error: unknown) => {
+				console.error(`${history} was not opened:`, error);
+			});
+		});
 	}
 
 	function open(name: string): Promise<PersistedDocument> {
@@ -106,11 +143,25 @@ export function createSyncedDocuments(options: {
 		if (!found) {
 			const kind = documentKind(name)?.kind;
 			if (!kind) return Promise.reject(new Error(`No document ${name}.`));
-			found = openOne(name, kind);
+			const closing = onDemand.closing(name);
+			found = closing
+				? closing.then(() => openOne(name, kind))
+				: openOne(name, kind);
 			opening.set(name, found);
 			found.catch(() => opening.delete(name));
 		}
-		return found;
+		return found.then((document) => {
+			onDemand.used(name);
+			return document;
+		});
+	}
+
+	async function hold(name: string): Promise<HeldDocument> {
+		for (;;) {
+			const document = await open(name);
+			if (opened.get(name) !== document) continue;
+			return { document, release: onDemand.hold(name) };
+		}
 	}
 
 	async function projectSpace(projectId: string): Promise<string | null> {
@@ -136,16 +187,35 @@ export function createSyncedDocuments(options: {
 			[...projectIds]
 				.sort()
 				.flatMap((id) =>
-					PROJECT_KINDS.map((kind) => open(documentName(kind, id))),
+					ALWAYS_OPEN.map((kind) => open(documentName(kind, id))),
 				),
+		);
+	}
+
+	async function projectsOf(spaceId: string): Promise<string[]> {
+		const rows = await db
+			.select({ id: project.id })
+			.from(project)
+			.where(eq(project.spaceId, spaceId));
+		return rows.map((row) => row.id).sort();
+	}
+
+	function onDemandNames(projectIds: readonly string[]): string[] {
+		return projectIds.flatMap((id) =>
+			ON_DEMAND.map((kind) => documentName(kind, id)),
 		);
 	}
 
 	return {
 		open,
+		hold,
+		generation: (name) => onDemand.generation(name),
 		async find(name) {
 			const known = opened.get(name);
-			if (known) return known;
+			if (known) {
+				onDemand.used(name);
+				return known;
+			}
 			const found = documentKind(name);
 			if (!found) return null;
 			if (found.kind === "space") {
@@ -173,11 +243,17 @@ export function createSyncedDocuments(options: {
 		async ofSpace(spaceId) {
 			const space = await open(documentName("space", spaceId));
 			await space.flush();
-			const rows = await db
-				.select({ id: project.id })
-				.from(project)
-				.where(eq(project.spaceId, spaceId));
-			return [space, ...(await projectDocuments(rows.map((r) => r.id)))];
+			const ids = await projectsOf(spaceId);
+			const kept = await projectDocuments(ids);
+			const wanted = onDemandNames(ids).filter((name) => onDemand.isOpen(name));
+			const asked = wanted.flatMap((name) => opened.get(name) ?? []);
+			return [space, ...kept, ...asked];
+		},
+		async onDemandOf(spaceId) {
+			return onDemandNames(await projectsOf(spaceId));
+		},
+		shareOnDemand(peer) {
+			onDemand.share(peer);
 		},
 		async openAll() {
 			await Promise.all(
@@ -196,6 +272,7 @@ export function createSyncedDocuments(options: {
 			const pending = opening.get(name);
 			opening.delete(name);
 			opened.delete(name);
+			onDemand.forget(name);
 			const document = await pending?.catch(() => null);
 			await document?.close();
 			await db.delete(ydoc).where(eq(ydoc.name, name));
@@ -204,6 +281,7 @@ export function createSyncedDocuments(options: {
 			await Promise.all([...opened.values()].map((d) => d.flush()));
 		},
 		async close() {
+			onDemand.stop();
 			await Promise.all([...opened.values()].map((d) => d.close()));
 			opened.clear();
 			opening.clear();

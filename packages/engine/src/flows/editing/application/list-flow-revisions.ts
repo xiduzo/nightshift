@@ -35,7 +35,7 @@ export const listFlowRevisions =
 		const items = await flowHistory(
 			name,
 			{
-				sources: () => ports.flows.flows(projectId),
+				sources: () => ports.flows.flows(projectId, { revisions: true }),
 				revisions: () => ports.flows.revisions(projectId, name),
 				persons: (ids) => ports.names.persons(ids),
 				devices: (ids) => ports.names.devices(ids),

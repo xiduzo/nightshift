@@ -25,14 +25,14 @@ import {
 	saveProjectFlow,
 } from "./application/save-project-flow";
 import { saveProjectSchedules } from "./application/save-project-schedules";
-import type { FlowRevision } from "./domain/flow-json";
+import type { FlowRead, FlowRevision } from "./domain/flow-json";
 import type { OutputType, StepShapes } from "./domain/inferred";
 import type { FlowNotice, NewNotice } from "./domain/notices";
 
 export type FlowMerges = Pick<FlowStore, "planMerge" | "merge">;
 
 export type ProjectFlows = {
-	flows(projectId: string): Promise<FlowSources>;
+	flows(projectId: string, read?: FlowRead): Promise<FlowSources>;
 	save(
 		projectId: string,
 		name: string,
@@ -70,7 +70,7 @@ export type ProjectFlows = {
 };
 
 export function wireStore(deps: {
-	documents: Pick<FlowDocuments, "open">;
+	documents: Pick<FlowDocuments, "open" | "withHistory" | "historyGeneration">;
 	project(projectId: string): Promise<{ spaceId: string }>;
 	deviceId: string | (() => Promise<string>);
 	now?: () => number;
@@ -98,7 +98,7 @@ export function wireStore(deps: {
 	const dismissNotice = dismissProjectFlowNotice(ports);
 
 	return {
-		flows: (projectId) => flows({ projectId }),
+		flows: (projectId, read = {}) => flows({ projectId, ...read }),
 		save: (projectId, name, flow, options = {}) =>
 			save({ projectId, name, flow, ...options }),
 		remove: (projectId, name) => remove({ projectId, name }),

@@ -7,6 +7,7 @@ import type { DevicesDeps } from "./devices-runtime";
 import { createDeviceExchange, shareAnswerCosts } from "./exchange";
 import type { Handover } from "./handover";
 import {
+	catchUpOnDemand,
 	createDeviceLinks,
 	type DeviceKeyStore,
 	type DeviceLinks,
@@ -47,6 +48,7 @@ export function wireLinks(
 ): DeviceLinks {
 	const { self, ownerId } = deps;
 	const { copies, keptFor, secretCalls, machine } = at;
+	const caughtUp = new Set<string>();
 	return createDeviceLinks({
 		links: at.hostLinks,
 		keys: at.keys,
@@ -101,6 +103,16 @@ export function wireLinks(
 							(await engine.devices.get(self.id))?.name ?? self.name,
 						dev: process.env.NIGHTSHIFT_DEV === "true",
 						machine: hostLink.role === "home" ? machine : null,
+					}),
+				),
+				link.stream(
+					"Sharing the flow history of this computer",
+					catchUpOnDemand({
+						documents: deps.documents,
+						spaces: () => engine.hostSpaces.ofHost(hostId),
+						link,
+						done: () => caughtUp.has(hostId),
+						finished: () => caughtUp.add(hostId),
 					}),
 				),
 				link.stream(

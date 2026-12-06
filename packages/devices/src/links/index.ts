@@ -25,4 +25,5 @@ export {
 	type DeviceLinks,
 	type LinkOptions,
 } from "./links";
+export { catchUpOnDemand, shareOnDemand } from "./on-demand";
 export type { JoinProgress, LinkedHost } from "./types";

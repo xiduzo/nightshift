@@ -17,6 +17,7 @@ import {
 } from "@nightshift/db/schema";
 import {
 	createFlowDocuments,
+	type FlowDocuments,
 	NIGHT_SHIFT,
 	OlderHostError,
 } from "@nightshift/engine";
@@ -207,8 +208,10 @@ async function projectWithRun(repoPath: string = b.repoPath) {
 
 async function syncFlows(projectId: string) {
 	const onA = createFlowDocuments({ db: a.db });
-	const theirs = await onA.open(projectId);
-	const ours = await paired.flows.open(projectId);
+	const held = async (documents: FlowDocuments) =>
+		documents.withHistory(projectId, async (document) => document);
+	const theirs = await held(onA);
+	const ours = await held(paired.flows);
 	Y.applyUpdate(ours.current.doc, Y.encodeStateAsUpdate(theirs.current.doc));
 	Y.applyUpdate(ours.history.doc, Y.encodeStateAsUpdate(theirs.history.doc));
 	await onA.flush();

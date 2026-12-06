@@ -109,7 +109,7 @@ export function createEngine(
 		runFolders,
 		projects: () => projects,
 		cloneRows: () => cloneRows,
-		flows: (projectId) => projectFlows.flows(projectId),
+		flows: (projectId) => projectFlows.flows(projectId, { revisions: true }),
 		takeOver: (runId) => move.arrive(runId),
 		stop: async (runId) => recovery.stopForNightShift(runId),
 	});

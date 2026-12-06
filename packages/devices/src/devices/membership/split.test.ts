@@ -15,7 +15,11 @@ import {
 	spaceSplit,
 	user,
 } from "@nightshift/db/schema";
-import { createFlowDocuments, NIGHT_SHIFT } from "@nightshift/engine";
+import {
+	createFlowDocuments,
+	type FlowDocuments,
+	NIGHT_SHIFT,
+} from "@nightshift/engine";
 import {
 	createProjectFlows,
 	createSandbox,
@@ -307,8 +311,10 @@ const revoke = () => createHostLinks(b.db).revoked(paired.hostId);
 
 async function syncedSchedules(projectId: string) {
 	const onA = createFlowDocuments({ db: a.db });
-	const theirs = await onA.open(projectId);
-	const ours = await paired.flows.open(projectId);
+	const held = async (documents: FlowDocuments) =>
+		documents.withHistory(projectId, async (document) => document);
+	const theirs = await held(onA);
+	const ours = await held(paired.flows);
 	for (const part of ["current", "history"] as const) {
 		Y.applyUpdate(theirs[part].doc, Y.encodeStateAsUpdate(ours[part].doc));
 		Y.applyUpdate(ours[part].doc, Y.encodeStateAsUpdate(theirs[part].doc));

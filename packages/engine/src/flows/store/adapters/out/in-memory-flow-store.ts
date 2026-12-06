@@ -5,6 +5,7 @@ import {
 	suffixedName,
 } from "@nightshift/flows";
 import type { FlowStore } from "../../application/ports";
+import type { FlowRead } from "../../domain/flow-json";
 import {
 	changesSince,
 	type FlowRevision,
@@ -66,12 +67,17 @@ export function inMemoryFlowStore(): InMemoryFlowStore {
 		return document;
 	}
 
-	function sourcesOf(document: StoredDocument): FlowSources {
+	function sourcesOf(
+		document: StoredDocument,
+		{ revisions = false }: FlowRead = {},
+	): FlowSources {
 		const sources: FlowSources = {};
 		for (const flow of [...document.flows].sort((a, b) =>
 			a.name < b.name ? -1 : 1,
 		)) {
-			const last = document.revisions.get(flow.flowId)?.at(-1);
+			const last = revisions
+				? document.revisions.get(flow.flowId)?.at(-1)
+				: undefined;
 			sources[flow.name] =
 				last !== undefined && same(last.flow, flow.json)
 					? { json: plain(flow.json), revision: last.id }
@@ -112,9 +118,9 @@ export function inMemoryFlowStore(): InMemoryFlowStore {
 			if (flow) flow.json.version = FLOW_VERSION - 1;
 		},
 
-		async read(projectId) {
+		async read(projectId, options) {
 			store.reads.push(projectId);
-			return sourcesOf(documentOf(projectId));
+			return sourcesOf(documentOf(projectId), options);
 		},
 
 		async save(projectId, save) {

@@ -97,6 +97,11 @@ beforeEach(async () => {
 	flows = createFlowDocuments({ db: people.db, documents: synced });
 	sync = createSync({
 		document: async (name) => (await synced.find(name))?.doc ?? null,
+		async hold(name) {
+			if ((await synced.find(name)) === null) return null;
+			const held = await synced.hold(name);
+			return { doc: held.document.doc, release: () => held.release() };
+		},
 		kept: {
 			has: (name) => keptOwners.has(name),
 			fetch: async (name) => keptRows.get(name) ?? null,
@@ -409,9 +414,14 @@ describe("the relay across a bun --hot reload", () => {
 		const keptState = new Y.Doc();
 		keptState.getMap("facts").set("platform", "linux");
 		const asked: string[] = [];
+		const ownedOf = (name: string) =>
+			name === document.name ? document.doc : name === "fresh" ? fresh : null;
 		const next = await keepSync(hotSlots(kept), {
-			document: (name) =>
-				name === document.name ? document.doc : name === "fresh" ? fresh : null,
+			document: ownedOf,
+			hold: async (name) => {
+				const doc = ownedOf(name);
+				return doc ? { doc, release: () => {} } : null;
+			},
 			kept: {
 				has: (name) => name === "device:kept-by-next",
 				fetch: async () => Y.encodeStateAsUpdate(keptState),
@@ -488,7 +498,10 @@ describe("a flow document a Device keeps a copy of", () => {
 			createdAt: asDate(),
 		});
 		const documents = createFlowDocuments({ db: sandbox.db });
-		const opened = await documents.open(PROJECT);
+		const opened = await documents.withHistory(
+			PROJECT,
+			async (document) => document,
+		);
 		return {
 			documents,
 			opened,

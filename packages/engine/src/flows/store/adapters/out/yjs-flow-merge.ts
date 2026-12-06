@@ -1,6 +1,6 @@
 import { isRecord, suffixedName } from "@nightshift/flows";
 import * as Y from "yjs";
-import type { FlowDocument } from "../../../../documents";
+import type { FlowDocument, FlowHistory } from "../../../../documents";
 import { same } from "../../domain/flow-json";
 import {
 	apartNames,
@@ -15,6 +15,7 @@ import {
 	flowEntries,
 	flowSources,
 	mapsOf,
+	NO_REVISIONS,
 	orderedKeys,
 } from "./yjs-flow-encoding";
 import { marked } from "./yjs-notices";
@@ -40,8 +41,8 @@ export function planFlowMerge(
 	const taken = new Set(
 		flowEntries(destination).flatMap((entry) => [entry.name, entry.stored]),
 	);
-	const theirs = flowSources(destination);
-	const ours = flowSources(source);
+	const theirs = flowSources(destination, NO_REVISIONS);
+	const ours = flowSources(source, NO_REVISIONS);
 	for (const entry of flowEntries(source)) {
 		if (into.flows.has(entry.flowId)) continue;
 		if (sameFlow(ours[entry.name], theirs[entry.name])) continue;
@@ -109,8 +110,8 @@ function renameCalls(
 }
 
 export async function mergeFlowDocuments(
-	source: FlowDocument,
-	destination: FlowDocument,
+	source: FlowHistory,
+	destination: FlowHistory,
 	options: {
 		persons?: Readonly<Record<string, string>>;
 		at: number;

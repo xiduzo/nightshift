@@ -15,8 +15,11 @@ export type KeptDocuments = {
 	store(name: string, state: Uint8Array): Promise<void>;
 };
 
+export type HeldServedDocument = { doc: Y.Doc; release(): void };
+
 export type ServedDocuments = {
 	document(name: string): Y.Doc | null | Promise<Y.Doc | null>;
+	hold(name: string): Promise<HeldServedDocument | null>;
 	kept?: KeptDocuments;
 	authorize: SyncAuthorize;
 };
@@ -27,7 +30,7 @@ type SessionAccess = {
 
 export function servedDocuments(deps: {
 	db: Database;
-	documents: Pick<SyncedDocuments, "find" | "documentOf">;
+	documents: Pick<SyncedDocuments, "find" | "documentOf" | "hold">;
 	rows: Omit<KeptDocuments, "has">;
 	registry: Pick<DeviceRegistry, "keptDocumentOwner">;
 	deviceKey: NonNullable<SyncSetup["deviceKey"]>;
@@ -37,6 +40,14 @@ export function servedDocuments(deps: {
 	const { auth, ...setup } = deps.sessions;
 	return {
 		document: async (name) => (await deps.documents.find(name))?.doc ?? null,
+		async hold(name) {
+			if ((await deps.documents.find(name)) === null) return null;
+			const held = await deps.documents.hold(name);
+			return {
+				doc: held.document.doc,
+				release: () => held.release({ soon: true }),
+			};
+		},
 		kept: {
 			has: async (name) => (await keptOwner(name)) !== null,
 			...deps.rows,
