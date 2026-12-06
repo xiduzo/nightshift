@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { project, run } from "@nightshift/db/schema";
+import { project } from "@nightshift/db/schema";
 import { FLOW_VERSION, type Flow } from "@nightshift/flows";
 import type {
 	EngineEventType,
@@ -12,6 +12,7 @@ import { wireRecovery } from "../../src/runs";
 import type { Turns } from "../../src/runs/walk";
 import { defaultRunSettings } from "../../src/settings/settings";
 import { testRunLog } from "../../src/testing/run-log";
+import { insertRunRows } from "../../src/testing/run-rows";
 import { createSandbox, type Sandbox } from "../../src/testing/test-support";
 
 let sandbox: Sandbox;
@@ -47,7 +48,7 @@ async function insertRun(
 		.insert(project)
 		.values({ id: "p", spaceId: sandbox.spaceId, name: "p" })
 		.onConflictDoNothing();
-	await sandbox.db.insert(run).values({
+	await insertRunRows(sandbox.db, {
 		id: RUN_ID,
 		spaceId: sandbox.spaceId,
 		projectId: "p",

@@ -307,7 +307,8 @@ describe("exportRun", () => {
 		const text = JSON.stringify(await opened.transcript());
 		expect(text).toContain("TOKEN=•••");
 		expect(text).not.toContain(SECRET);
-		expect(opened.sessions[0]?.prompt).toContain("Fix it.");
+		const started = opened.events.find((e) => e.type === "SessionStarted");
+		expect(JSON.stringify(started?.payload)).toContain("Fix it.");
 		expect(foldRun(opened.events).status).toBe("finished");
 		opened.close();
 	});

@@ -73,6 +73,7 @@ export {
 	applyWalkerMoves,
 	type FallbackDevice,
 	fallbackKey,
+	forgetUnusedFlowCopies,
 	getRunRow,
 	hasRunRow,
 	lastRunDevice,
@@ -84,7 +85,9 @@ export {
 	type RunPlan,
 	type RunRow,
 	runIdsOfProject,
+	runRowInserts,
 	runsArriving,
+	selectRunRows,
 	spaceOfRun,
 	stepIdsOfRun,
 } from "./run-row";

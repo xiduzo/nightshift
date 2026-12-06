@@ -9,6 +9,17 @@ export const NO_ROWS: RunRows = {
 	events: [],
 };
 
+export type PeerRows = Omit<RunRows, "sessions"> & {
+	sessions: Omit<RunRows["sessions"][number], "prompt">[];
+};
+
+export function onTheWire(rows: PeerRows): RunRows {
+	return {
+		...rows,
+		sessions: rows.sessions.map((session) => ({ ...session, prompt: "" })),
+	};
+}
+
 export function mergeCursors(into: SyncCursors, by: SyncCursors): SyncCursors {
 	const merged: SyncCursors = { ...into };
 	for (const [spaceId, walkers] of Object.entries(by)) {

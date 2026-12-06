@@ -1,9 +1,10 @@
-import { project, run, user } from "@nightshift/db/schema";
+import { project, user } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import { runRecord } from "../../../../access/adapters/out/in-memory-run-records";
 import { ownDevice } from "../../../../testing/alone-directory";
 import { appendEvent } from "../../../../testing/append-event";
 import { testRunLog } from "../../../../testing/run-log";
+import { insertRunRows } from "../../../../testing/run-rows";
 import { localSpaceId } from "../../../../testing/test-support";
 import { inMemoryStarters } from "./in-memory-starters";
 import { readStarters } from "./read-starters";
@@ -49,7 +50,7 @@ startersContract("over the read model, on libsql in memory", async () => {
 				walkerId,
 				startedBy: personId,
 			});
-			await db.insert(run).values(row);
+			await insertRunRows(db, row);
 			await appendEvent(
 				db,
 				{

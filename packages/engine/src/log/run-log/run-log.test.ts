@@ -6,11 +6,11 @@ import {
 	event,
 	keptVariable,
 	project,
-	run,
 	step,
 } from "@nightshift/db/schema";
 import { asc, eq } from "drizzle-orm";
 import { testRunLog } from "../../testing/run-log";
+import { insertRunRows } from "../../testing/run-rows";
 import { createSandbox, type Sandbox } from "../../testing/test-support";
 import type { EventInput, LoggedEvent } from "../events/events";
 import { RUN_NOT_FOUND } from "../run-row/run-row";
@@ -24,7 +24,8 @@ beforeEach(async () => {
 	await sandbox.db
 		.insert(project)
 		.values({ id: "p", spaceId: sandbox.spaceId, name: "p" });
-	await sandbox.db.insert(run).values(
+	await insertRunRows(
+		sandbox.db,
 		["r0", "r1", "r2", "open", "a", "b", "c"].map((id) => ({
 			id,
 			spaceId: sandbox.spaceId,
@@ -483,7 +484,6 @@ describe("the rows an event implies", () => {
 				spaceId: sandbox.spaceId,
 				runId: "r1",
 				stepId: "s1",
-				prompt: "Go",
 				harnessSessionId: null,
 			},
 		]);

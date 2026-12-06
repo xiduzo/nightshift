@@ -22,6 +22,7 @@ import {
 	type TranscriptFeeds,
 } from "./feeds";
 import { createPendingOnHosts, type PendingOnHosts } from "./pending-on-hosts";
+import type { PeerRows } from "./rows";
 import { createTakeOvers } from "./take-overs";
 
 const ON_ITS_WAY = "The run is still on its way to this device.";
@@ -38,9 +39,9 @@ export type RunHistoryExchange = {
 		except?: string;
 		limit?: number;
 		sent?: ReadonlySet<string>;
-	}): Promise<{ rows: RunRows; cursors: SyncCursors }>;
+	}): Promise<{ rows: PeerRows; cursors: SyncCursors }>;
 	ingest(
-		rows: RunRows,
+		rows: PeerRows,
 		check?: { walker?: string; spaces?: readonly string[] },
 	): Promise<LoggedEvent[]>;
 	cursorsWith(hostId: string): Promise<SyncCursors>;

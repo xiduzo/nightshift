@@ -24,6 +24,7 @@ export { testKnowledge } from "./knowledge";
 export { openRunBundle } from "./run-bundle";
 export { runEvents } from "./run-events";
 export { testRunLog } from "./run-log";
+export { insertRunRows } from "./run-rows";
 export { seedFlows } from "./seed-flows";
 export {
 	connectionsOf,

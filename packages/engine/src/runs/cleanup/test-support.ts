@@ -15,6 +15,7 @@ import { migratedDb } from "@nightshift/db/testing";
 import { asDate } from "@nightshift/time";
 import { asc, count, eq } from "drizzle-orm";
 import { testRunLog } from "../../testing/run-log";
+import { insertRunRows } from "../../testing/run-rows";
 import { localSpaceId } from "../../testing/test-support";
 import { drizzleRemovalLog } from "./adapters/out/drizzle-removal-log";
 import { drizzleRunHistoryStore } from "./adapters/out/drizzle-run-history-store";
@@ -111,7 +112,7 @@ export async function historySeed(db: Database) {
 		async run(seeded: SeededRun) {
 			const walkerId = seeded.walkerId ?? "here";
 			const stepId = `${seeded.id}-step`;
-			await db.insert(run).values({
+			await insertRunRows(db, {
 				id: seeded.id,
 				spaceId,
 				projectId: "project-1",
@@ -141,7 +142,6 @@ export async function historySeed(db: Database) {
 				spaceId,
 				runId: seeded.id,
 				stepId,
-				prompt: "Build it",
 			});
 			await db.insert(runCommand).values({
 				id: `${seeded.id}-command`,

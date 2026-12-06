@@ -12,6 +12,7 @@ import {
 } from "@nightshift/db/schema";
 import { instant } from "@nightshift/time";
 import { and, eq, inArray, max, sql } from "drizzle-orm";
+import { forgetUnusedFlowCopies } from "../../../../log";
 import type { RunHistoryStore } from "../../application/ports";
 
 const ENDS = ["finished", "stopped", "failed", "interrupted"] as const;
@@ -105,6 +106,7 @@ export function drizzleRunHistoryStore(db: Database): RunHistoryStore {
 					db.delete(lgWrite).where(inArray(lgWrite.threadId, ids)),
 					db.delete(lgCheckpoint).where(inArray(lgCheckpoint.threadId, ids)),
 					db.delete(run).where(inArray(run.id, ids)),
+					forgetUnusedFlowCopies(db),
 				]);
 			}
 		},

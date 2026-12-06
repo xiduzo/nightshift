@@ -11,6 +11,11 @@ import {
 import { createdAt, spaceId, updatedAt } from "./columns";
 import { project } from "./projects";
 
+export const flowCopy = sqliteTable("flow_copy", {
+	hash: text("hash").primaryKey(),
+	json: text("json").notNull(),
+});
+
 export const run = sqliteTable(
 	"run",
 	{
@@ -20,8 +25,12 @@ export const run = sqliteTable(
 			.notNull()
 			.references(() => project.id),
 		flowName: text("flow_name"),
-		flow: text("flow").notNull(),
-		bodyFlows: text("body_flows").notNull().default("{}"),
+		flowHash: text("flow_hash")
+			.notNull()
+			.references(() => flowCopy.hash),
+		bodyFlowsHash: text("body_flows_hash")
+			.notNull()
+			.references(() => flowCopy.hash),
 		flowRevision: text("flow_revision"),
 		bodyFlowRevisions: text("body_flow_revisions").notNull().default("{}"),
 		title: text("title").notNull(),
@@ -116,7 +125,6 @@ export const agentSession = sqliteTable(
 			.notNull()
 			.references(() => step.id),
 		harnessSessionId: text("harness_session_id"),
-		prompt: text("prompt").notNull(),
 		createdAt: createdAt(),
 	},
 	(table) => [

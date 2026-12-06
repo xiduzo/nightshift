@@ -1,5 +1,6 @@
-import type { agentSession, run, step } from "@nightshift/db/schema";
+import type { agentSession, step } from "@nightshift/db/schema";
 import type { ForeignEvent } from "../run-log";
+import type { RunRow } from "../run-row";
 
 export type HistoryRun = {
 	id: string;
@@ -38,7 +39,6 @@ export type HistorySession = {
 	runId: string;
 	stepId: string;
 	harnessSessionId: string | null;
-	prompt: string;
 	createdAt: number;
 };
 
@@ -47,7 +47,7 @@ type Carried<R extends { createdAt: Date }> = Omit<R, "createdAt"> & {
 	createdAt: number;
 };
 const carriesTheRows: [
-	Same<HistoryRun, Carried<typeof run.$inferSelect>>,
+	Same<HistoryRun, Carried<RunRow>>,
 	Same<HistoryStep, Carried<typeof step.$inferSelect>>,
 	Same<HistorySession, Carried<typeof agentSession.$inferSelect>>,
 ] = [true, true, true];

@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { Database } from "@nightshift/db";
-import { event, project, run } from "@nightshift/db/schema";
+import { event, project } from "@nightshift/db/schema";
 import { now } from "@nightshift/time";
 import { eq, inArray } from "drizzle-orm";
 import { testRunLog } from "../../testing/run-log";
+import { insertRunRows } from "../../testing/run-rows";
 import {
 	createSandbox,
 	otherSpace,
@@ -30,7 +31,8 @@ beforeEach(async () => {
 		{ id: "p", spaceId: sandbox.spaceId, name: "p" },
 		{ id: "q", spaceId: other, name: "q" },
 	]);
-	await sandbox.db.insert(run).values(
+	await insertRunRows(
+		sandbox.db,
 		[
 			["a", sandbox.spaceId, "p"],
 			["b", other, "q"],

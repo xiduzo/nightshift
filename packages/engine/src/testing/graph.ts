@@ -56,6 +56,7 @@ import type {
 import type { TestRun } from "../log/events/run/run-payloads";
 import type { InputValues } from "../log/events/step/step-payloads";
 import type { RunLog } from "../log/run-log/run-log";
+import { selectRunRows } from "../log/run-row/flow-copy";
 import type { PlacedRun } from "../log/run-row/run-row";
 import { createRunBus } from "../log/transcript/bus";
 import { readMemory } from "../memory";
@@ -66,6 +67,7 @@ import { takenOverSecrets } from "../secrets";
 import { defaultRunSettings } from "../settings/settings";
 import { keptValues } from "../variables/kept";
 import { testRunLog } from "./run-log";
+import { insertRunRows } from "./run-rows";
 import {
 	connectionsOf,
 	endsWith,
@@ -212,7 +214,7 @@ export async function startRun(
 		.insert(project)
 		.values({ id: projectId, spaceId: sandbox.spaceId, name: "repo" })
 		.onConflictDoNothing();
-	await db.insert(run).values({
+	await insertRunRows(db, {
 		id: runId,
 		spaceId: sandbox.spaceId,
 		projectId,
@@ -257,7 +259,7 @@ export async function startRun(
 		});
 	}
 	const bus = createRunBus();
-	const [row] = await db.select().from(run).where(eq(run.id, runId));
+	const [row] = await selectRunRows(db).where(eq(run.id, runId));
 	if (!row) throw new Error("no run row");
 	const local: TestDeviceDeps = {
 		harnesses: options.harness

@@ -4,12 +4,11 @@ import {
 	clone,
 	event,
 	project,
-	run,
 	step,
 } from "@nightshift/db/schema";
 import { asc, eq } from "drizzle-orm";
 
-import { parseEventRow, type TranscriptEntry } from "../log";
+import { parseEventRow, selectRunRows, type TranscriptEntry } from "../log";
 import { bundle, transcript } from "../read/run-bundle";
 
 export async function openRunBundle(path: string) {
@@ -20,7 +19,7 @@ export async function openRunBundle(path: string) {
 			JSON.parse(row.value) as unknown,
 		]),
 	);
-	const [runRow] = await db.select().from(run);
+	const [runRow] = await selectRunRows(db);
 	if (!runRow) throw new Error(`${path} has no run.`);
 	const [projectRow] = await db.select().from(project);
 	return {

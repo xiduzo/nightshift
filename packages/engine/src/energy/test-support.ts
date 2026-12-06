@@ -1,10 +1,11 @@
-import { event, project, run, step } from "@nightshift/db/schema";
+import { event, project, step } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import { asDate, HOUR_MS, MINUTE_MS } from "@nightshift/time";
 import { utc } from "@nightshift/time/testing";
 import { asc, eq } from "drizzle-orm";
 import { parseEventRow } from "../log";
 import { appendEvent } from "../testing/append-event";
+import { insertRunRows } from "../testing/run-rows";
 import { localSpaceId } from "../testing/test-support";
 import { drizzleOpenSteps } from "./adapters/out/drizzle-open-steps";
 import type { GridPoint } from "./domain/cleaner-hours";
@@ -46,7 +47,7 @@ export async function stepsGround(clock: () => number = () => MIDNIGHT) {
 			if (!runs.has(runId)) {
 				runs.add(runId);
 				const walkerId = where.walkerId ?? HERE;
-				await db.insert(run).values({
+				await insertRunRows(db, {
 					id: runId,
 					spaceId,
 					projectId: "p1",

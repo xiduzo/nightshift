@@ -5,7 +5,7 @@ import { agentSession, event, run, step } from "@nightshift/db/schema";
 import { instant } from "@nightshift/time";
 import { and, asc, eq, gt, inArray, isNotNull, max, sql } from "drizzle-orm";
 import { asCommand, type RunLog } from "../run-log";
-import { runsArriving } from "../run-row";
+import { runsArriving, selectRunRows } from "../run-row";
 import {
 	type BusItem,
 	commandLogPath,
@@ -120,7 +120,7 @@ export function createRunHistory(deps: {
 		const stepIds = ids((e) => e.stepId);
 		const sessionIds = ids((e) => e.sessionId);
 		const [runs, steps, sessions] = await Promise.all([
-			runIds.length ? db.select().from(run).where(inArray(run.id, runIds)) : [],
+			runIds.length ? selectRunRows(db).where(inArray(run.id, runIds)) : [],
 			stepIds.length
 				? db.select().from(step).where(inArray(step.id, stepIds))
 				: [],

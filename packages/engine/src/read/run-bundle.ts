@@ -17,9 +17,14 @@ import {
 	sqliteTable,
 	text,
 } from "drizzle-orm/sqlite-core";
-import { runFiles, type TranscriptEntry } from "../log";
+import {
+	runFiles,
+	runRowInserts,
+	selectRunRows,
+	type TranscriptEntry,
+} from "../log";
 
-const RUN_BUNDLE_FORMAT_VERSION = 10;
+const RUN_BUNDLE_FORMAT_VERSION = 11;
 
 const MASK = "•••";
 
@@ -46,9 +51,10 @@ const DDL = [
 	"CREATE TABLE `bundle` (`key` text PRIMARY KEY, `value` text NOT NULL)",
 	`CREATE TABLE \`project\` (\`id\` text PRIMARY KEY, \`space_id\` text NOT NULL, \`name\` text NOT NULL, \`remote\` text, \`folder\` integer DEFAULT true NOT NULL, ${createdAt}, \`removed_at\` integer)`,
 	`CREATE TABLE \`clone\` (\`id\` text PRIMARY KEY, \`space_id\` text NOT NULL, \`project_id\` text NOT NULL, \`device_id\` text NOT NULL, \`path\` text NOT NULL, ${createdAt})`,
-	`CREATE TABLE \`run\` (\`id\` text PRIMARY KEY, \`space_id\` text NOT NULL, \`project_id\` text NOT NULL, \`flow_name\` text, \`flow\` text NOT NULL, \`body_flows\` text DEFAULT '{}' NOT NULL, \`flow_revision\` text, \`body_flow_revisions\` text DEFAULT '{}' NOT NULL, \`title\` text NOT NULL, \`worktree_path\` text NOT NULL, \`branch\` text NOT NULL, \`base_ref\` text NOT NULL, \`walker_id\` text NOT NULL, \`device_id\` text, \`placements\` text, \`device_names\` text, \`fallbacks\` text, \`started_by\` text, ${createdAt})`,
+	"CREATE TABLE `flow_copy` (`hash` text PRIMARY KEY, `json` text NOT NULL)",
+	`CREATE TABLE \`run\` (\`id\` text PRIMARY KEY, \`space_id\` text NOT NULL, \`project_id\` text NOT NULL, \`flow_name\` text, \`flow_hash\` text NOT NULL, \`body_flows_hash\` text NOT NULL, \`flow_revision\` text, \`body_flow_revisions\` text DEFAULT '{}' NOT NULL, \`title\` text NOT NULL, \`worktree_path\` text NOT NULL, \`branch\` text NOT NULL, \`base_ref\` text NOT NULL, \`walker_id\` text NOT NULL, \`device_id\` text, \`placements\` text, \`device_names\` text, \`fallbacks\` text, \`started_by\` text, ${createdAt})`,
 	`CREATE TABLE \`step\` (\`id\` text PRIMARY KEY, \`space_id\` text NOT NULL, \`run_id\` text NOT NULL, \`node_id\` text NOT NULL, \`node_type\` text NOT NULL, \`visit\` integer NOT NULL, \`transcript_path\` text NOT NULL, \`device_id\` text, ${createdAt})`,
-	`CREATE TABLE \`agent_session\` (\`id\` text PRIMARY KEY, \`space_id\` text NOT NULL, \`run_id\` text NOT NULL, \`step_id\` text NOT NULL, \`harness_session_id\` text, \`prompt\` text NOT NULL, ${createdAt})`,
+	`CREATE TABLE \`agent_session\` (\`id\` text PRIMARY KEY, \`space_id\` text NOT NULL, \`run_id\` text NOT NULL, \`step_id\` text NOT NULL, \`harness_session_id\` text, ${createdAt})`,
 	`CREATE TABLE \`event\` (\`seq\` integer PRIMARY KEY, \`space_id\` text NOT NULL, \`run_id\` text, \`step_id\` text, \`session_id\` text, \`type\` text NOT NULL, \`payload\` text DEFAULT '{}' NOT NULL, ${createdAt}, \`walker_id\` text NOT NULL, \`walker_seq\` integer NOT NULL)`,
 	"CREATE TABLE `transcript` (`step_id` text NOT NULL, `line_no` integer NOT NULL, `seq` integer NOT NULL, `json` text NOT NULL, PRIMARY KEY (`step_id`, `line_no`))",
 ];
@@ -70,10 +76,9 @@ export async function exportRun(options: {
 	redact?: readonly string[];
 }): Promise<RunBundleSummary | null> {
 	const { db, runId, path } = options;
-	const [runRow] = await db
-		.select()
-		.from(run)
-		.where(and(eq(run.id, runId), eq(run.spaceId, options.spaceId)));
+	const [runRow] = await selectRunRows(db).where(
+		and(eq(run.id, runId), eq(run.spaceId, options.spaceId)),
+	);
 	if (!runRow) return null;
 	if (existsSync(path)) throw new Error(`${path} already exists.`);
 
@@ -107,17 +112,18 @@ export async function exportRun(options: {
 		for (const statement of DDL) await out.run(sql.raw(statement));
 		if (projectRow) await out.insert(project).values(projectRow);
 		if (clones.length > 0) await out.insert(clone).values(clones);
-		await out.insert(run).values({
-			...runRow,
-			title: redact.text(runRow.title),
+		const flows = {
 			flow: redact.json(runRow.flow),
 			bodyFlows: redact.json(runRow.bodyFlows),
-		});
+		};
+		await out.batch(
+			runRowInserts(out, [
+				{ ...runRow, ...flows, title: redact.text(runRow.title) },
+			]),
+		);
 		for (const rows of chunks(steps)) await out.insert(step).values(rows);
 		for (const rows of chunks(sessions)) {
-			await out
-				.insert(agentSession)
-				.values(rows.map((s) => ({ ...s, prompt: redact.text(s.prompt) })));
+			await out.insert(agentSession).values(rows);
 		}
 		for (const rows of chunks(events)) {
 			await out

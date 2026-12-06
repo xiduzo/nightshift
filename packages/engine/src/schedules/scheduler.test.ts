@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { fakeHarness } from "@nightshift/agents/testing";
-import { device, event, run } from "@nightshift/db/schema";
+import { device, event } from "@nightshift/db/schema";
 import type { Flow, Schedule } from "@nightshift/flows";
 import { FLOW_VERSION } from "@nightshift/flows";
 import { Refusal } from "@nightshift/refusal";
@@ -14,6 +14,7 @@ import type { RunSummary } from "../read/views";
 import { START_HOLD_WORDS } from "../runs/walk/domain/start-holds";
 import type { SpaceEngine } from "../space-engine";
 import { appendEvent } from "../testing/append-event";
+import { insertRunRows } from "../testing/run-rows";
 import { seedFlows } from "../testing/seed-flows";
 import {
 	createSandbox,
@@ -258,7 +259,7 @@ describe("the scheduler", () => {
 		const first = startDaemon({ scheduler: false });
 		const project = await setup(first.engine, [nightly()]);
 		first.die();
-		await sandbox.db.insert(run).values({
+		await insertRunRows(sandbox.db, {
 			id: "cut-short",
 			spaceId: sandbox.spaceId,
 			projectId: project.id,

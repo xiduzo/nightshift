@@ -1,8 +1,9 @@
-import { event, project, run } from "@nightshift/db/schema";
+import { event, project } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import { asc, inArray } from "drizzle-orm";
 import { type EnginePayloads, type LoggedEvent, parseEventRow } from "../log";
 import { appendEvent } from "../testing/append-event";
+import { insertRunRows } from "../testing/run-rows";
 import { localSpaceId } from "../testing/test-support";
 import { drizzleScheduleLog } from "./adapters/out/drizzle-schedule-log";
 import { inMemorySchedulePorts } from "./adapters/out/in-memory-neighbours";
@@ -48,7 +49,7 @@ export async function scheduleGround() {
 		logged,
 		async runStarted(fact: RunStartedFact) {
 			const { projectId, scheduleId, at, runId } = fact;
-			await db.insert(run).values({
+			await insertRunRows(db, {
 				id: runId,
 				spaceId,
 				projectId,

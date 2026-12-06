@@ -11,7 +11,7 @@ import {
 import { type KeptWrite, saveKeptWrites } from "../../variables";
 import type { LoggedEvent } from "../events";
 import type { RunLog } from "../run-log";
-import { followWalkerMoves } from "../run-row";
+import { followWalkerMoves, runRowInserts } from "../run-row";
 import type { RunBus } from "../transcript";
 import {
 	ForeignRowsError,
@@ -47,14 +47,11 @@ export function createHistoryIngest(deps: {
 		}
 		const before = [];
 		if (rows.runs.length > 0) {
-			before.push(
-				db
-					.insert(run)
-					.values(
-						rows.runs.map((r) => ({ ...r, createdAt: asDate(r.createdAt) })),
-					)
-					.onConflictDoNothing(),
+			const [copies, runs] = runRowInserts(
+				db,
+				rows.runs.map((r) => ({ ...r, createdAt: asDate(r.createdAt) })),
 			);
+			before.push(copies, runs.onConflictDoNothing());
 		}
 		if (rows.steps.length > 0) {
 			before.push(

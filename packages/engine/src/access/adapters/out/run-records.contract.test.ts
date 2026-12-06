@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
-import { project, run } from "@nightshift/db/schema";
+import { project } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import { applyWalkerMoves, RUN_NOT_FOUND } from "../../../log";
 import { ownDevice } from "../../../testing/alone-directory";
 import { appendEvent } from "../../../testing/append-event";
 import { testRunLog } from "../../../testing/run-log";
+import { insertRunRows } from "../../../testing/run-rows";
 import { localSpaceId, otherSpace } from "../../../testing/test-support";
 import { RunNotFound } from "../../domain/refusals";
 import { inMemoryRunRecords, runRecord } from "./in-memory-run-records";
@@ -38,7 +39,7 @@ runRecordsContract("over the run log, on libsql in memory", async () => {
 		spaceId,
 		otherSpaceId,
 		async add({ id, spaceId: space }) {
-			await db.insert(run).values({
+			await insertRunRows(db, {
 				id,
 				spaceId: space,
 				projectId: space === spaceId ? "project-1" : "project-2",

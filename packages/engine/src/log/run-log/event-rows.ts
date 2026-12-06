@@ -51,7 +51,6 @@ function impliedRows(
 		}
 		case "SessionStarted": {
 			if (!stepId || !sessionId) return { before: [], after: [] };
-			const payload = input.payload as EnginePayloads["SessionStarted"];
 			return {
 				before: [
 					db
@@ -61,7 +60,6 @@ function impliedRows(
 							spaceId,
 							runId,
 							stepId,
-							prompt: payload.prompt,
 						})
 						.onConflictDoNothing(),
 				],

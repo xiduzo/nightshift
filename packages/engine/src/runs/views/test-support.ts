@@ -1,4 +1,4 @@
-import { organization, project, run } from "@nightshift/db/schema";
+import { organization, project } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import { asDate } from "@nightshift/time";
 import { inMemoryAccess } from "../../access/adapters/out/in-memory-access";
@@ -9,6 +9,7 @@ import {
 	type EnginePayloads,
 } from "../../log";
 import { testRunLog } from "../../testing/run-log";
+import { insertRunRows } from "../../testing/run-rows";
 import {
 	type DrizzleRunViewsDeps,
 	drizzleRunViews,
@@ -65,7 +66,7 @@ export async function viewsPorts(given: Partial<ViewNeighbours> = {}) {
 				.insert(project)
 				.values({ id: projectId, spaceId, name: projectId })
 				.onConflictDoNothing();
-			await db.insert(run).values(row);
+			await insertRunRows(db, row);
 			access.runs.add(row);
 		},
 	};

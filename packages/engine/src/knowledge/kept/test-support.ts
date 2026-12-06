@@ -1,7 +1,8 @@
-import { event, project, run } from "@nightshift/db/schema";
+import { event, project } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import type { FlowSources, LearningScope } from "@nightshift/flows";
 import { asDate } from "@nightshift/time";
+import { insertRunRows } from "../../testing/run-rows";
 import { localSpaceId } from "../../testing/test-support";
 import { drizzleNoteUseLog } from "./adapters/out/drizzle-note-use-log";
 import { inMemoryKeptPorts } from "./adapters/out/in-memory-neighbours";
@@ -72,7 +73,7 @@ export async function keptPorts() {
 					.values({ id: projectId, spaceId, name: projectId, folder: false });
 				projects.add(projectId);
 			}
-			await db.insert(run).values({
+			await insertRunRows(db, {
 				id: runId,
 				spaceId,
 				projectId,

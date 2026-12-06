@@ -10,6 +10,7 @@ import {
 	MissingProjectError,
 	markSent,
 	mergeCursors,
+	onTheWire,
 } from "./rows";
 import type { HostExchange } from "./types";
 
@@ -57,10 +58,12 @@ export function hostSync(
 			owners.set(walkerId, await ownerOf(walkerId));
 		}
 		return {
-			rows: withoutPrivatePaths(
-				rows,
-				(walkerId) => owners.get(walkerId) === caller.personId,
-				runWalkers,
+			rows: onTheWire(
+				withoutPrivatePaths(
+					rows,
+					(walkerId) => owners.get(walkerId) === caller.personId,
+					runWalkers,
+				),
 			),
 			cursors: moved,
 			follows: exchange.feeds.wanted(caller.deviceId),

@@ -17,6 +17,7 @@ import { NIGHT_SHIFT } from "@nightshift/engine";
 import type { RunStatus } from "@nightshift/engine/run-status";
 import {
 	createSandbox,
+	insertRunRows,
 	joinSpace,
 	type Sandbox,
 	seedFlows,
@@ -1360,7 +1361,7 @@ describe("the Device's exchange with its Host", () => {
 			spaceId: "space-private",
 			name: "Private",
 		});
-		await a.db.insert(runTable).values({
+		await insertRunRows(a.db, {
 			id: "run-private",
 			spaceId: "space-private",
 			projectId: "project-private",

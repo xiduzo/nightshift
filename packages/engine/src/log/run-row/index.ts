@@ -4,6 +4,12 @@ export {
 	type RunPlan,
 } from "../../contract";
 export {
+	forgetUnusedFlowCopies,
+	runRowInserts,
+	selectRunFlows,
+	selectRunRows,
+} from "./flow-copy";
+export {
 	applyWalkerMoves,
 	followWalkerMoves,
 	getRunRow,

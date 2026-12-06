@@ -1,9 +1,10 @@
-import { project, run } from "@nightshift/db/schema";
+import { project } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import type { EnginePayloads } from "../../../../log";
 import { createRunBus } from "../../../../log";
 import { ownDevice } from "../../../../testing/alone-directory";
 import { testRunLog } from "../../../../testing/run-log";
+import { insertRunRows } from "../../../../testing/run-rows";
 import { localSpaceId } from "../../../../testing/test-support";
 import { inMemoryRunFacts } from "./in-memory-run-facts";
 import { logRunFacts } from "./log-run-facts";
@@ -39,7 +40,7 @@ runFactsContract(
 		await db
 			.insert(project)
 			.values({ id: "project-1", spaceId, name: "one", folder: false });
-		await db.insert(run).values({
+		await insertRunRows(db, {
 			id: "run-1",
 			spaceId,
 			projectId: "project-1",

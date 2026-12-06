@@ -18,6 +18,7 @@ import { createLandedFeed } from "../../../log/history/landed";
 import type { RunLog } from "../../../log/run-log/run-log";
 import { createRunBus } from "../../../log/transcript/bus";
 import { testRunLog } from "../../../testing/run-log";
+import { insertRunRows } from "../../../testing/run-rows";
 import {
 	createSandbox,
 	otherSpace,
@@ -57,7 +58,7 @@ async function addProject(id: string, spaceId: string, remote: string | null) {
 }
 
 async function addRun(id: string, projectId: string, spaceId: string) {
-	await sandbox.db.insert(run).values({
+	await insertRunRows(sandbox.db, {
 		id,
 		spaceId,
 		projectId,
@@ -86,7 +87,6 @@ async function addRun(id: string, projectId: string, spaceId: string) {
 		spaceId,
 		runId: id,
 		stepId: `${id}-step`,
-		prompt: "Go",
 	});
 }
 
@@ -689,7 +689,7 @@ describe("spaceMoveBatch", () => {
 
 	test("with one Walker's runs, the runs another Walker walks stay, with their steps, sessions and events", async () => {
 		await seed({ hostedRow: false });
-		await sandbox.db.insert(run).values({
+		await insertRunRows(sandbox.db, {
 			id: "r-theirs",
 			spaceId: from,
 			projectId: "mine",
