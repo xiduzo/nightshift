@@ -393,7 +393,7 @@ A Command node reads secrets too. `"secrets": ["API_USER", "API_PASSWORD"]` give
 **Run bundles.** "Export" on a run page downloads the run as one SQLite file, `<flow>-<run8>.nightshift.sqlite` (`GET /api/runs/:id/export`). The daemon keeps one database. A bundle is a copy of one run, made on demand. It uses the live schema's table and column names, and holds:
 
 - a `bundle` table (`format_version` 1, `exported_at`, `run_id`, `schema` (the daemon's last migration), `missing_transcripts`, `redacted`)
-- the `run` row with its flow and called flows, and the `project` row (name and path)
+- the `run` row, the `flow_copy` rows of its flow and called flows, and the `project` row (name and path)
 - the run's `step`, `agent_session` and `event` rows
 - a `transcript` table (`step_id`, `line_no`, `seq`, `json`) with the lines of each step's transcript file. `missing_transcripts` lists a missing file.
 
