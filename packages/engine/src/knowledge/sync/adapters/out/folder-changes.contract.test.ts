@@ -30,7 +30,7 @@ folderChangesContract("over the file system", async () => {
 	const folder = (projectId: string) => join(root, projectId);
 	const changes = fsFolderChanges(folder);
 	return {
-		folderChanges: changes,
+		folderChanges: changes.reader(),
 		async ensure(projectId) {
 			await mkdir(folder(projectId), { recursive: true });
 		},

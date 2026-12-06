@@ -13,6 +13,7 @@ async function holdPorts() {
 			locks: ports.locks,
 			reconcile: async (projectId) => {
 				reconciled.push(projectId);
+				return null;
 			},
 		}),
 	};

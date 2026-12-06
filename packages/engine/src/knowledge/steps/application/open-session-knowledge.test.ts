@@ -47,7 +47,7 @@ describe("openSessionKnowledge", () => {
 			env: { NS_KNOWLEDGE: "/knowledge/p1" },
 		});
 		await plain.done();
-		expect(ports.events).toEqual(["hold p1", "scan p1", "done p1"]);
+		expect(ports.events).toEqual(["hold p1", "done p1"]);
 		expect(ports.brief.sessions).toEqual([]);
 
 		ports.events.length = 0;
@@ -60,7 +60,6 @@ describe("openSessionKnowledge", () => {
 		});
 		expect(ports.events).toEqual([
 			"hold p1",
-			"scan p1",
 			"index /knowledge/p1",
 			"refresh p1",
 		]);
@@ -88,13 +87,43 @@ describe("openSessionKnowledge", () => {
 		await knowledge.done();
 		expect(ports.events).toEqual([
 			"hold p1",
-			"scan p1",
 			"index /knowledge/p1",
 			"refresh p1",
 			"search p1",
 			"scan p1",
 			"done p1",
 		]);
+	});
+
+	test("a step reads the folder once before it starts, and writes no state when nothing changed", async () => {
+		const ports = inMemoryStepsPorts();
+		put(ports, "a.md", "A q.");
+		const open = openSessionKnowledge(ports);
+		await (await open({ request: { knowledge: { projectId: "p1" } } })).done();
+		const counted = { reads: 0, states: 0 };
+		const { copy, folders } = ports;
+		const read = copy.scan.bind(copy);
+		const look = folders.scan.bind(folders);
+		const keep = copy.writeState.bind(copy);
+		copy.scan = (projectId) => {
+			counted.reads += 1;
+			return read(projectId);
+		};
+		folders.scan = (projectId) => {
+			counted.reads += 1;
+			return look(projectId);
+		};
+		copy.writeState = (projectId, text) => {
+			counted.states += 1;
+			return keep(projectId, text);
+		};
+
+		const knowledge = await open({
+			request: { knowledge: { projectId: "p1" } },
+		});
+		expect(counted).toEqual({ reads: 1, states: 0 });
+		await knowledge.done();
+		expect(counted).toEqual({ reads: 2, states: 0 });
 	});
 
 	test("a step of a run may propose learnings: its events go through them", async () => {
@@ -422,6 +451,7 @@ describe("openSessionKnowledge", () => {
 		ports.folders.scan = async () => {
 			throw new Error("no look");
 		};
+		ports.copy.scan = ports.folders.scan;
 		const warn = spyOn(console, "warn").mockImplementation(() => {});
 		try {
 			const knowledge = await openSessionKnowledge(ports)({
@@ -451,7 +481,6 @@ describe("openSessionKnowledge", () => {
 		await knowledge.done();
 		expect(ports.events).toEqual([
 			"hold p1",
-			"scan p1",
 			"view /knowledge/p1 books",
 			"refresh p1",
 			"read p1 books/a.md",
@@ -478,7 +507,6 @@ describe("openSessionKnowledge", () => {
 		expect(ports.brief.sessions).toEqual([]);
 		expect(ports.events).toEqual([
 			"hold p1",
-			"scan p1",
 			"view /knowledge/p1 books",
 			"done p1",
 		]);

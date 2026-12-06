@@ -6,15 +6,11 @@ import {
 	isText,
 	type KnowledgeFolders,
 } from "../../files";
+import type { FolderChanges } from "../../sync";
 import { type CurrentIndex, mayBeCurrent } from "../domain/current-index";
 import { indexedSections, type SectionPage } from "../domain/sections";
 import type { VectorStates } from "../domain/vector-states";
-import type {
-	FileTexts,
-	FolderChanges,
-	SearchIndex,
-	SectionSplitter,
-} from "./ports";
+import type { FileTexts, SearchIndex, SectionSplitter } from "./ports";
 
 export type RefreshSearchIndexPorts = {
 	folders: Pick<KnowledgeFolders, "scan">;

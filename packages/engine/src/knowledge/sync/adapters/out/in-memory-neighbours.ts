@@ -1,3 +1,4 @@
+import type { FolderSnapshot } from "../../../../folder-snapshot";
 import type {
 	ContentArchive,
 	MeasureNotes,
@@ -6,7 +7,8 @@ import type {
 } from "../../application/ports";
 import type { ContentRef } from "../../domain/entry";
 import { createKnowledgeFolderLocks } from "../../domain/folder-locks";
-import type { KnowledgeReconciled } from "../../domain/merge";
+import { type KnowledgeReconciled, WATCH_FROM_FILES } from "../../domain/merge";
+import { inMemoryFolderChanges } from "./in-memory-folder-changes";
 import { inMemoryKnowledgeDocuments } from "./in-memory-knowledge-documents";
 import { inMemoryWorkingCopy } from "./in-memory-working-copy";
 
@@ -102,8 +104,12 @@ export function inMemoryMeasureNotes() {
 
 export function inMemorySyncPorts() {
 	let clock = 1_000_000;
+	const copy = inMemoryWorkingCopy();
 	return {
-		copy: inMemoryWorkingCopy(),
+		copy,
+		changes: inMemoryFolderChanges(copy.folders),
+		seen: new Map<string, FolderSnapshot>(),
+		watchFrom: WATCH_FROM_FILES,
 		documents: inMemoryKnowledgeDocuments(),
 		archive: inMemoryContentArchive(),
 		hosts: inMemorySpaceHosts(),

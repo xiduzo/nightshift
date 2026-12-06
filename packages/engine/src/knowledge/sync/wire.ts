@@ -8,6 +8,10 @@ import {
 	startKnowledgeTimers,
 } from "./adapters/in/knowledge-timers";
 import { drizzleProjectSpaces } from "./adapters/out/drizzle-project-spaces";
+import {
+	fsFolderChanges,
+	type SharedFolderChanges,
+} from "./adapters/out/fs-folder-changes";
 import { fsWorkingCopy } from "./adapters/out/fs-working-copy";
 import { yjsKnowledgeDocuments } from "./adapters/out/yjs-knowledge-documents";
 import { collectUnlistedContent } from "./application/collect-unlisted-content";
@@ -30,6 +34,7 @@ import { reconcileUnlessHeld } from "./application/reconcile-unless-held";
 import { removeSourceFolder } from "./application/remove-source-folder";
 import { retryPendingFolders } from "./application/retry-pending-folders";
 import type { KnowledgeFolderLocks } from "./domain/folder-locks";
+import { WATCH_FROM_FILES } from "./domain/merge";
 
 export type SyncDeps = {
 	db: Database;
@@ -50,7 +55,7 @@ export type SpaceStatus = {
 };
 
 export type KnowledgeReconciler = {
-	reconcile(projectId: string): Promise<void>;
+	reconcile(projectId: string): Promise<unknown>;
 	startStep(projectId: string): Promise<KnowledgeStepHold>;
 	reconcileUnlessHeld(projectId: string): Promise<unknown>;
 	removeFolder(projectId: string, folder: string): Promise<number>;
@@ -63,6 +68,7 @@ export type KnowledgeSync = {
 	documents: KnowledgeDocuments;
 	status: SpaceStatus;
 	reconciler: KnowledgeReconciler;
+	watches: SharedFolderChanges;
 	startTimers(options: {
 		keeps?: (spaceId: string) => Promise<boolean>;
 		times?: Partial<KnowledgeTimes>;
@@ -79,6 +85,9 @@ export function wireSync(deps: SyncDeps): KnowledgeSync {
 	const spaces = drizzleProjectSpaces(deps.db);
 	const { archive, locks } = deps;
 	const pending = new Set<string>();
+	const watches = fsFolderChanges((projectId) =>
+		deps.folders.folder(projectId),
+	);
 
 	const reconcileOne = reconcileFolder({
 		copy,
@@ -89,6 +98,9 @@ export function wireSync(deps: SyncDeps): KnowledgeSync {
 		listener: deps.listener ?? {},
 		locks,
 		pending,
+		changes: watches.reader(),
+		seen: new Map(),
+		watchFrom: WATCH_FROM_FILES,
 		deviceId: deps.deviceId,
 		localOnlyBytes: LOCAL_ONLY_BYTES,
 	});
@@ -130,6 +142,7 @@ export function wireSync(deps: SyncDeps): KnowledgeSync {
 			reconcileAll,
 			retryPending,
 		},
+		watches,
 		startTimers({ keeps, times }) {
 			const collect = keeps
 				? collectUnlistedContent({

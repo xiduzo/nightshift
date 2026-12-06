@@ -7,7 +7,7 @@ export type RemoveSourceFolderPorts = {
 	copy: Pick<WorkingCopy, "folder">;
 	locks: Pick<KnowledgeFolderLocks, "held">;
 	documents: Pick<KnowledgeDocuments, "open">;
-	reconcile(projectId: string): Promise<void>;
+	reconcile(projectId: string): Promise<unknown>;
 };
 
 export type RemoveSourceFolder = { projectId: string; folder: string };

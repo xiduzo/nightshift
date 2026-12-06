@@ -106,7 +106,7 @@ describe("a step's start", () => {
 				startStep: async () => {
 					order.push("reconcile");
 					await writeFile(join(folder, "from-the-space.md"), "# In step\n");
-					return { done: async () => {} };
+					return { snapshot: null, done: async () => {} };
 				},
 			},
 			files: { writeIndex: indexFolder, openView },

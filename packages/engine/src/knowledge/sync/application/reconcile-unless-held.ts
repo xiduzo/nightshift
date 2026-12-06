@@ -5,7 +5,7 @@ import type { WorkingCopy } from "./ports";
 export type ReconcileUnlessHeldPorts = {
 	copy: Pick<WorkingCopy, "folder">;
 	locks: Pick<KnowledgeFolderLocks, "held">;
-	reconcile(projectId: string): Promise<void>;
+	reconcile(projectId: string): Promise<unknown>;
 };
 
 export type ReconcileUnlessHeld = { projectId: string };

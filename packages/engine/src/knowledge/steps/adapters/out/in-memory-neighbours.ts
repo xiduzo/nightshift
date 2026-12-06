@@ -86,6 +86,7 @@ export function inMemoryStepsPorts() {
 	noted(search, "refresh", (projectId) => events.push(`refresh ${projectId}`));
 	return {
 		events,
+		copy: sync.copy,
 		holds: sync.reconciler,
 		folders,
 		files,
