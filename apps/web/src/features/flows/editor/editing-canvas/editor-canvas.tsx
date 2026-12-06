@@ -45,6 +45,7 @@ import { type CanvasEdge, useCanvasEdges } from "./canvas-edges";
 import { type CanvasPreview, useCanvasNodes } from "./canvas-nodes";
 
 const DELETE_KEYS = ["Backspace", "Delete"];
+const SNAP_GRID: [number, number] = [8, 8];
 
 const EDGE_TYPES: EdgeTypes = { ...edgeTypes, data: DataEdge };
 
@@ -230,7 +231,7 @@ export function EditorCanvas({
 						selectionKeyCode="Shift"
 						multiSelectionKeyCode={["Meta", "Control"]}
 						snapToGrid
-						snapGrid={[8, 8]}
+						snapGrid={SNAP_GRID}
 						fitView
 						fitViewOptions={fit}
 						minZoom={0.2}

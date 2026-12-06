@@ -454,6 +454,34 @@ describe("the editor canvas: connect, clicks and drops", () => {
 		expect({ valid, calls }).toMatchSnapshot();
 	});
 
+	test("a flow change keeps the handlers, and a connect sees the new flow", () => {
+		const { rerender, props } = mount();
+		const kept = [
+			"snapGrid",
+			"onEdgesChange",
+			"onConnect",
+			"isValidConnection",
+		];
+		const before = kept.map((name) => props()[name]);
+		const grown: Flow = {
+			...flow,
+			edges: [
+				...flow.edges,
+				{ id: "e-success-f", from: "e", outcome: "success", to: "f" },
+			],
+		};
+		rerender({ flow: grown, selection: { kind: "node", id: "e" } });
+		expect(kept.filter((name, at) => props()[name] !== before[at])).toEqual([]);
+		expect(
+			fire("isValidConnection", {
+				source: "e",
+				sourceHandle: "success",
+				target: "f",
+				targetHandle: null,
+			}),
+		).toBe(false);
+	});
+
 	test("clicks, double-clicks and a drop", () => {
 		const { calls } = mount();
 		fire("onPaneClick");

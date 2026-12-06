@@ -113,9 +113,12 @@ export function useEdgeChanges({
 	onSelect: SelectionSetter;
 }) {
 	const boxSelecting = useRef(false);
+	const live = useRef({ groupOf, selection });
+	live.current = { groupOf, selection };
 
 	const onEdgesChange = useCallback(
 		(all: EdgeChange<CanvasEdge>[]) => {
+			const { groupOf, selection } = live.current;
 			const changes = all.filter(
 				(change) => !("id" in change && isDataEdgeId(change.id)),
 			);
@@ -149,7 +152,7 @@ export function useEdgeChanges({
 				);
 			}
 		},
-		[groupOf, selection, onFlowChange, onSelect],
+		[onFlowChange, onSelect],
 	);
 	return { boxSelecting, onEdgesChange };
 }
@@ -163,21 +166,13 @@ export function useConnect({
 	onFlowChange: (change: (flow: Flow) => Flow, gesture?: string) => void;
 	onSelect: SelectionSetter;
 }) {
-	const targetOf = useCallback(
-		(target: string): string | null => {
-			const sectionId = sectionIdOf(target);
-			if (sectionId === undefined) return target;
-			const section = flow.sections?.find((s) => s.id === sectionId);
-			return section
-				? sectionBoundary(flow, nodesWithin(flow, section)).entry
-				: null;
-		},
-		[flow],
-	);
+	const flowRef = useRef(flow);
+	flowRef.current = flow;
 
 	const onConnect = useCallback(
 		(connection: Connection) => {
-			const target = targetOf(connection.target);
+			const flow = flowRef.current;
+			const target = targetOf(flow, connection.target);
 			if (!connection.sourceHandle || !target) return;
 			const result = addEdge(
 				flow,
@@ -189,12 +184,13 @@ export function useConnect({
 			onFlowChange(() => result.flow);
 			onSelect({ kind: "edge", id: result.id });
 		},
-		[flow, targetOf, onFlowChange, onSelect],
+		[onFlowChange, onSelect],
 	);
 
 	const isValidConnection = useCallback<IsValidConnection<CanvasEdge>>(
 		(connection) => {
-			const target = targetOf(connection.target);
+			const flow = flowRef.current;
+			const target = targetOf(flow, connection.target);
 			if (!target || sectionIdOf(connection.source) !== undefined) return false;
 			return !flow.edges.some(
 				(edge) =>
@@ -203,7 +199,16 @@ export function useConnect({
 					edge.to === target,
 			);
 		},
-		[flow.edges, targetOf],
+		[],
 	);
 	return { onConnect, isValidConnection };
+}
+
+function targetOf(flow: Flow, target: string): string | null {
+	const sectionId = sectionIdOf(target);
+	if (sectionId === undefined) return target;
+	const section = flow.sections?.find((s) => s.id === sectionId);
+	return section
+		? sectionBoundary(flow, nodesWithin(flow, section)).entry
+		: null;
 }
