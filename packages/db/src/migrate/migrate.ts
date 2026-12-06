@@ -181,7 +181,11 @@ export async function migrateDb(
 			`Migration ${SETTINGS_SHAPE}: removed the notification settings of ${olderSettings} persons, which had an older shape. They get the defaults. The copy of the database: ${copy}`,
 		);
 	}
-	if (flowCopies && after.has(FLOW_COPY)) {
+	if (
+		flowCopies &&
+		(flowCopies.runs > 0 || flowCopies.prompts > 0) &&
+		after.has(FLOW_COPY)
+	) {
 		const moved = await flowCopiesMoved(db);
 		console.info(
 			`Migration ${FLOW_COPY}: moved the flow copies of ${flowCopies.runs} runs into ${moved.copies} stored copies, and ${moved.runs} runs point to them. Removed the prompt column of ${flowCopies.prompts} agent sessions. The SessionStarted event of ${flowCopies.prompts - flowCopies.promptsOnlyHere} of them holds the same prompt.${copy === null ? "" : ` The copy of the database: ${copy}`}`,
