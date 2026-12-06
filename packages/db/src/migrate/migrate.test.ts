@@ -1692,7 +1692,18 @@ describe("migration flow_copy", () => {
 			"SELECT run.id, f.json AS flow, b.json AS body_flows FROM run JOIN flow_copy f ON f.hash = run.flow_hash JOIN flow_copy b ON b.hash = run.body_flows_hash ORDER BY run.id",
 		);
 
-	test("each distinct flow is stored once and every run reads the flows it had", async () => {
+	test("a database without runs or sessions needs no copy and no line", async () => {
+		const db = await databaseBefore("flow_copy");
+		const info = spyOn(console, "info").mockImplementation(() => {});
+
+		await migrateDb(db);
+
+		expect(existsSync(join(await folderOfDb(db), "backups"))).toBe(false);
+		expect(info).not.toHaveBeenCalled();
+		info.mockRestore();
+	});
+
+	test("each distinct flow is stored once and every run reads the flows it had, after a copy of the database", async () => {
 		const db = await databaseWithRuns();
 		const info = spyOn(console, "info").mockImplementation(() => {});
 
@@ -1714,16 +1725,16 @@ describe("migration flow_copy", () => {
 				await rows<{ name: string }>(db, "PRAGMA table_info(agent_session)")
 			).map((column) => column.name),
 		).not.toContain("prompt");
-		expect(existsSync(join(await folderOfDb(db), "backups"))).toBe(false);
+		const copy = await onlyCopy(db, "flow-copy");
 		expect(info.mock.calls).toEqual([
 			[
-				"Migration 20261205233336_flow_copy: moved the flow copies of 3 runs into 3 stored copies, and 3 runs point to them. Removed the prompt column of 3 agent sessions. The SessionStarted event of 3 of them holds the same prompt.",
+				`Migration 20261205233336_flow_copy: moved the flow copies of 3 runs into 3 stored copies, and 3 runs point to them. Removed the prompt column of 3 agent sessions. The SessionStarted event of 3 of them holds the same prompt. The copy of the database: ${copy}`,
 			],
 		]);
 		info.mockRestore();
 	});
 
-	test("a prompt that no event holds goes only after a copy of the database", async () => {
+	test("a prompt that no event holds is counted, and goes after a copy of the database", async () => {
 		const db = await databaseWithRuns();
 		await addRun(db, "r4", FLOW, "{}", { logged: false });
 		const info = spyOn(console, "info").mockImplementation(() => {});
