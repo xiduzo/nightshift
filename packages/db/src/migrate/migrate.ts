@@ -272,7 +272,7 @@ async function runFlowCopies(
 		onlyHere: number | null;
 	}>(
 		sql.raw(
-			"SELECT count(*) AS prompts, sum(NOT EXISTS (SELECT 1 FROM event WHERE event.step_id = agent_session.step_id AND event.session_id = agent_session.id AND event.type = 'SessionStarted' AND json_valid(event.payload) AND json_extract(event.payload, '$.prompt') IS agent_session.prompt)) AS onlyHere FROM agent_session",
+			"SELECT count(*) AS prompts, sum(NOT EXISTS (SELECT 1 FROM event WHERE event.run_id = agent_session.run_id AND event.step_id = agent_session.step_id AND event.session_id = agent_session.id AND event.type = 'SessionStarted' AND json_valid(event.payload) AND json_extract(event.payload, '$.prompt') IS agent_session.prompt)) AS onlyHere FROM agent_session",
 		),
 	);
 	return {
