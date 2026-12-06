@@ -6,12 +6,14 @@ import type { FolderChanges } from "../../application/ports";
 
 const COOKIE = ".nightshift-cookie-";
 const COOKIE_WAIT_MS = 2_000;
+const COOKIE_AGAIN_MS = 100;
 
 type Watch = {
 	dir: string;
 	ino: number;
 	watcher: FSWatcher | null;
 	live: boolean;
+	ready: boolean;
 	cookies: Map<string, () => void>;
 	changed: Map<number, boolean>;
 };
@@ -31,6 +33,7 @@ function outsideTheFiles(path: string): boolean {
 
 export function fsFolderChanges(
 	folderOf: (projectId: string) => string,
+	cookieWaitMs = COOKIE_WAIT_MS,
 ): SharedFolderChanges {
 	const watches = new Map<string, Watch>();
 	let cookies = 0;
@@ -60,6 +63,7 @@ export function fsFolderChanges(
 			ino: info.ino,
 			watcher: null,
 			live: true,
+			ready: false,
 			cookies: new Map(),
 			changed: new Map(),
 		};
@@ -89,6 +93,9 @@ export function fsFolderChanges(
 			return null;
 		}
 		watches.set(projectId, watch);
+		settled(watch).then((seen) => {
+			if (!seen) end(projectId, watch);
+		});
 		return watch;
 	}
 
@@ -97,18 +104,33 @@ export function fsFolderChanges(
 		if (!info?.isDirectory() || info.ino !== watch.ino) return false;
 		cookies += 1;
 		const name = `${COOKIE}${process.pid}-${cookies}`;
+		const file = join(watch.dir, name);
+		let answered = false;
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const seen = new Promise<boolean>((resolve) => {
 			watch.cookies.set(name, () => resolve(watch.live));
-			timer = setTimeout(() => resolve(false), COOKIE_WAIT_MS);
+			timer = setTimeout(() => resolve(false), cookieWaitMs);
+		}).finally(() => {
+			answered = true;
 		});
+		const drop = async (): Promise<boolean> => {
+			try {
+				await writeFile(file, "");
+				await unlink(file);
+				return true;
+			} catch {
+				return false;
+			}
+		};
 		try {
-			const file = join(watch.dir, name);
-			await writeFile(file, "");
-			await unlink(file);
-			return await seen;
-		} catch {
-			return false;
+			if (!(await drop())) return false;
+			while (!answered) {
+				await Promise.race([seen, Bun.sleep(COOKIE_AGAIN_MS)]);
+				if (!answered && !(await drop())) return false;
+			}
+			const live = await seen;
+			if (live) watch.ready = true;
+			return live;
 		} finally {
 			clearTimeout(timer);
 			watch.cookies.delete(name);
@@ -129,7 +151,7 @@ export function fsFolderChanges(
 			},
 			mark(projectId) {
 				const watch = watched(projectId);
-				if (!watch) return false;
+				if (!watch?.ready) return false;
 				watch.changed.set(id, false);
 				return true;
 			},

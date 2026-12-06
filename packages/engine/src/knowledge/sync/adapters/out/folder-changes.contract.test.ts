@@ -28,7 +28,7 @@ folderChangesContract("in memory", async () => {
 folderChangesContract("over the file system", async () => {
 	const root = await mkdtemp(join(tmpdir(), "nightshift-changes-"));
 	const folder = (projectId: string) => join(root, projectId);
-	const changes = fsFolderChanges(folder);
+	const changes = fsFolderChanges(folder, 60_000);
 	return {
 		folderChanges: changes.reader(),
 		async ensure(projectId) {

@@ -61,6 +61,7 @@ export function folderChangesContract(
 			expect(await changes.unchanged("p1")).toBe(false);
 			await under.ensure("p1");
 			changes.watch("p1");
+			await changes.unchanged("p1");
 			expect(changes.mark("p1")).toBe(true);
 			await under.remove("p1");
 			await under.ensure("p1");
