@@ -600,6 +600,68 @@ describe("spaceMoveBatch", () => {
 		expect(theirs).toMatchObject({ spaceId: to, walkerSeq: 7 });
 	});
 
+	test("this computer's moved events count only its own rows when another Walker's rows sit between them", async () => {
+		await seed({ hostedRow: true });
+		const studioEvent = async (runId: string, walkerSeq: number) => {
+			await sandbox.db.insert(event).values({
+				spaceId: from,
+				runId,
+				type: "StepEnded",
+				payload: "{}",
+				walkerId: STUDIO,
+				walkerSeq,
+			});
+		};
+		const walkerMoved = (runId: string) =>
+			log.append({
+				type: "WalkerMoved",
+				runId,
+				payload: { from: walker, to: walker, by: LOCAL },
+			});
+		await studioEvent("r-mine", 3);
+		await walkerMoved("r-mine");
+		await studioEvent("r-dup", 4);
+		await walkerMoved("r-stay");
+		await studioEvent("r-stay", 5);
+		await walkerMoved("r-dup");
+		await studioEvent("r-mine", 6);
+		await walkerMoved("r-mine");
+		const before = await sandbox.db
+			.select()
+			.from(event)
+			.orderBy(asc(event.seq));
+		const ours = before.filter((e) => e.walkerId === walker);
+		const movedSeqs = ours
+			.filter(
+				(e) =>
+					e.runId === "r-mine" ||
+					e.runId === "r-dup" ||
+					e.type === "ProjectAdded" ||
+					e.type === "ScheduleFired",
+			)
+			.map((e) => e.seq);
+		const latestStaying = Math.max(
+			...ours.filter((e) => !movedSeqs.includes(e.seq)).map((e) => e.walkerSeq),
+		);
+
+		await runMove();
+
+		const after = await sandbox.db.select().from(event).orderBy(asc(event.seq));
+		expect(
+			after
+				.filter((e) => e.walkerId === STUDIO)
+				.map((e) => [e.runId, e.walkerSeq]),
+		).toEqual([
+			["r-mine", 3],
+			["r-dup", 4],
+			["r-stay", 5],
+			["r-mine", 6],
+		]);
+		expect(
+			movedSeqs.map((seq) => after.find((e) => e.seq === seq)?.walkerSeq),
+		).toEqual(movedSeqs.map((_, index) => latestStaying + 1 + index));
+	});
+
 	test("the Person fields of the moved rows take the Person's id in the new Space", async () => {
 		await seed({ hostedRow: true });
 		await runMove();
