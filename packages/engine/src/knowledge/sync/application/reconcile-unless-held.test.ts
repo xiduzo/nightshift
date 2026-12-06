@@ -36,6 +36,6 @@ describe("reconcileUnlessHeld", () => {
 				throw new Error("The disk is full.");
 			},
 		})({ projectId: "p1" });
-		expect(await answer).toBeUndefined();
+		expect(await answer).toBeNull();
 	});
 });

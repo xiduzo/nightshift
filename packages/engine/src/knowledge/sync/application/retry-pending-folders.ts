@@ -5,7 +5,7 @@ export type RetryPendingFoldersPorts = {
 	copy: Pick<WorkingCopy, "folder">;
 	locks: Pick<KnowledgeFolderLocks, "held">;
 	pending: ReadonlySet<string>;
-	reconcile(projectId: string): Promise<void>;
+	reconcile(projectId: string): Promise<unknown>;
 };
 
 export const retryPendingFolders =

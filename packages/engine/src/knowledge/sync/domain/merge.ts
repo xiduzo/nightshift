@@ -3,6 +3,7 @@ import type { KnowledgeEntry } from "./entry";
 export const IN_STEP_BEFORE_MS = 3_000;
 export const IN_STEP_AFTER_MS = 10_000;
 export const AT_ONCE = 8;
+export const WATCH_FROM_FILES = 5_000;
 
 export type FolderFile = { path: string; size: number; changedAt: number };
 
@@ -31,6 +32,34 @@ export function parseReconcileState(
 
 export function formatReconcileState(state: ReconcileState): string {
 	return JSON.stringify(state);
+}
+
+export function stateUnchanged(
+	state: ReconcileState | null,
+	next: ReadonlyMap<string, Kept>,
+	unpushed: ReadonlySet<string>,
+): boolean {
+	if (state === null) return false;
+	const before = new Set(state.unpushed);
+	if (before.size !== unpushed.size) return false;
+	for (const sha256 of unpushed) if (!before.has(sha256)) return false;
+	if (Object.keys(state.files).length !== next.size) return false;
+	for (const [path, kept] of next) {
+		if (!Object.hasOwn(state.files, path)) return false;
+		if (!sameKept(state.files[path] as Kept, kept)) return false;
+	}
+	return true;
+}
+
+function sameKept(a: Kept, b: Kept): boolean {
+	return (
+		a.sha256 === b.sha256 &&
+		a.size === b.size &&
+		a.changedAt === b.changedAt &&
+		a.deviceId === b.deviceId &&
+		a.local === b.local &&
+		a.mtimeMs === b.mtimeMs
+	);
 }
 
 export type KnowledgeReconciled = {
@@ -152,12 +181,13 @@ export async function settle(
 	if (entry) plan.takes.push([path, entry]);
 }
 
-export function reconcileQuietly(
-	reconcile: (projectId: string) => Promise<void>,
+export function reconcileQuietly<T>(
+	reconcile: (projectId: string) => Promise<T>,
 	projectId: string,
-): Promise<unknown> {
+): Promise<T | null> {
 	return reconcile(projectId).catch((error) => {
 		console.warn("The knowledge was not brought in step:", error);
+		return null;
 	});
 }
 

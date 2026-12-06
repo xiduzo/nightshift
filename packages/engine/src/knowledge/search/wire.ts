@@ -2,8 +2,8 @@ import { now } from "@nightshift/time";
 import type { FolderSnapshot } from "../../folder-snapshot";
 import { createSearchStore } from "../../search-index";
 import type { KnowledgeFolders } from "../files";
+import { type FolderChanges, WATCH_FROM_FILES } from "../sync";
 import { fsFileTexts } from "./adapters/out/fs-file-texts";
-import { fsFolderChanges } from "./adapters/out/fs-folder-changes";
 import { langchainSectionSplitter } from "./adapters/out/langchain-section-splitter";
 import { langchainVectorIndexing } from "./adapters/out/langchain-vector-indexing";
 import { evaluateSearch } from "./application/evaluate-search";
@@ -52,6 +52,7 @@ export type SearchDeps = {
 	meaningOn?: (projectId: string) => Promise<boolean>;
 	clock?: () => number;
 	onPreparation?: (event: VectorPreparationEvent) => void;
+	changes: FolderChanges;
 };
 
 export type CloseNotes = {
@@ -97,8 +98,6 @@ export type KnowledgeSearch = {
 	close(): void;
 };
 
-const WATCH_FROM_FILES = 5_000;
-
 export function wireSearch(deps: SearchDeps): KnowledgeSearch {
 	const given = deps.meaning;
 	const clock = deps.clock ?? now;
@@ -126,15 +125,12 @@ export function wireSearch(deps: SearchDeps): KnowledgeSearch {
 		states,
 		clock,
 	});
-	const changes = fsFolderChanges((projectId) =>
-		deps.folders.folder(projectId),
-	);
 	const refresh = refreshSearchIndex({
 		folders: deps.folders,
 		texts: fsFileTexts(),
 		splitter: langchainSectionSplitter(),
 		index,
-		changes,
+		changes: deps.changes,
 		refreshing: new Map(),
 		current: new Map(),
 		watchFrom: WATCH_FROM_FILES,
@@ -190,7 +186,6 @@ export function wireSearch(deps: SearchDeps): KnowledgeSearch {
 		evaluate: (projectId, questions) => evaluate({ projectId, questions }),
 		close() {
 			closed = true;
-			changes.close();
 			index.close();
 		},
 	};

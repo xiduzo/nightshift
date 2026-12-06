@@ -1,6 +1,7 @@
 import { now as timeNow } from "@nightshift/time";
 import type { SearchStore } from "../../search-index";
 import { fsKnowledgeFolders } from "../files/adapters/out/fs-knowledge-folders";
+import { fsFolderChanges } from "../sync/adapters/out/fs-folder-changes";
 import { langchainSectionSplitter } from "./adapters/out/langchain-section-splitter";
 import { langchainVectorIndexing } from "./adapters/out/langchain-vector-indexing";
 import { evaluateSearch } from "./application/evaluate-search";
@@ -16,13 +17,23 @@ import { type KnowledgeSearch, type SearchDeps, wireSearch } from "./wire";
 
 export function createKnowledgeSearch(
 	dataDir: string,
-	options: Omit<SearchDeps, "dataDir" | "folders"> = {},
+	options: Omit<SearchDeps, "dataDir" | "folders" | "changes"> = {},
 ): KnowledgeSearch {
-	return wireSearch({
+	const folders = fsKnowledgeFolders(dataDir);
+	const watches = fsFolderChanges(folders.folder);
+	const search = wireSearch({
 		dataDir,
-		folders: fsKnowledgeFolders(dataDir),
+		folders,
+		changes: watches.reader(),
 		...options,
 	});
+	return {
+		...search,
+		close() {
+			search.close();
+			watches.close();
+		},
+	};
 }
 
 export function evaluateKnowledge(

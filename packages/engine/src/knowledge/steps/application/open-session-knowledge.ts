@@ -71,7 +71,7 @@ export const openSessionKnowledge =
 			let view: KnowledgeView;
 			let snapshot: FolderSnapshot;
 			try {
-				snapshot = await ports.folders.scan(projectId);
+				snapshot = hold.snapshot ?? (await ports.folders.scan(projectId));
 				view = await ports.files.openView(path, snapshot.readable, only);
 			} catch (error) {
 				console.warn("The knowledge was left out:", error);
@@ -103,7 +103,7 @@ export const openSessionKnowledge =
 		};
 		let snapshot: FolderSnapshot;
 		try {
-			snapshot = await ports.folders.scan(projectId);
+			snapshot = hold.snapshot ?? (await ports.folders.scan(projectId));
 			if (snapshot.readable.length === 0 && !knowledge?.always) return plain;
 			await ports.files.writeIndex(snapshot);
 		} catch (error) {

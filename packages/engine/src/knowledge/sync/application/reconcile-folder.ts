@@ -1,3 +1,4 @@
+import type { FolderSnapshot } from "../../../folder-snapshot";
 import { isKnowledgePath } from "../../files";
 import { contentHash, type KnowledgeEntry } from "../domain/entry";
 import type { KnowledgeFolderLocks } from "../domain/folder-locks";
@@ -14,9 +15,11 @@ import {
 	pathsToSettle,
 	type SettleTools,
 	settle,
+	stateUnchanged,
 } from "../domain/merge";
 import type {
 	ContentArchive,
+	FolderChanges,
 	KnowledgeDocuments,
 	ProjectSpaces,
 	ReconcileListener,
@@ -33,6 +36,9 @@ export type ReconcileFolderPorts = {
 	listener: ReconcileListener;
 	locks: KnowledgeFolderLocks;
 	pending: Set<string>;
+	changes: FolderChanges;
+	seen: Map<string, FolderSnapshot>;
+	watchFrom: number;
 	deviceId: string;
 	localOnlyBytes: number;
 };
@@ -41,18 +47,45 @@ export type ReconcileFolder = { projectId: string };
 
 export const reconcileFolder =
 	(ports: ReconcileFolderPorts) =>
-	({ projectId }: ReconcileFolder): Promise<void> =>
+	({ projectId }: ReconcileFolder): Promise<FolderSnapshot | null> =>
 		ports.locks.inTurn(ports.copy.folder(projectId), () =>
 			reconcileOnce(ports, projectId),
 		);
 
+async function folderNow(
+	ports: ReconcileFolderPorts,
+	projectId: string,
+): Promise<{ snapshot: FolderSnapshot; watching: boolean }> {
+	const { changes, seen } = ports;
+	const kept = seen.get(projectId);
+	seen.delete(projectId);
+	if (kept && (await changes.unchanged(projectId))) {
+		return { snapshot: kept, watching: true };
+	}
+	const watching = changes.mark(projectId);
+	return { snapshot: await ports.copy.scan(projectId), watching };
+}
+
+function keepWatching(
+	ports: ReconcileFolderPorts,
+	projectId: string,
+	folder: { snapshot: FolderSnapshot; watching: boolean },
+	touched: boolean,
+): FolderSnapshot | null {
+	const { changes } = ports;
+	if (folder.snapshot.files.length < ports.watchFrom) changes.stop(projectId);
+	else if (!folder.watching) changes.watch(projectId);
+	else if (!touched) ports.seen.set(projectId, folder.snapshot);
+	return touched ? null : folder.snapshot;
+}
+
 async function reconcileOnce(
 	ports: ReconcileFolderPorts,
 	projectId: string,
-): Promise<void> {
+): Promise<FolderSnapshot | null> {
 	const { copy, archive, deviceId } = ports;
 	const space = await ports.spaces.spaceOf(projectId);
-	if (space === null) return;
+	if (space === null) return null;
 	const spaceId: string = space;
 	const document = await ports.documents.open(projectId);
 	await ports.hosts
@@ -103,7 +136,8 @@ async function reconcileOnce(
 		}
 	}
 
-	const snapshot = await copy.scan(projectId);
+	const folder = await folderNow(ports, projectId);
+	const { snapshot } = folder;
 	const local = snapshot.changedSince(saved);
 	const entries = document.entries();
 	const plan = emptyPlan();
@@ -167,13 +201,15 @@ async function reconcileOnce(
 	});
 
 	await document.apply({ delete: plan.deletes, set: plan.sets });
-	await copy.writeState(
-		projectId,
-		formatReconcileState({
-			files: Object.fromEntries(plan.next),
-			unpushed: [...unpushed],
-		}),
-	);
+	if (!stateUnchanged(state, plan.next, unpushed)) {
+		await copy.writeState(
+			projectId,
+			formatReconcileState({
+				files: Object.fromEntries(plan.next),
+				unpushed: [...unpushed],
+			}),
+		);
+	}
 	if (unpushed.size > 0) ports.pending.add(projectId);
 	else ports.pending.delete(projectId);
 	await ports.listener.reconciled?.({
@@ -187,4 +223,6 @@ async function reconcileOnce(
 			.inStep?.(spaceId, [document.name], { timeoutMs: IN_STEP_AFTER_MS })
 			.catch(() => {});
 	}
+	const touched = plan.removals.length > 0 || plan.takes.length > 0;
+	return keepWatching(ports, projectId, folder, touched);
 }

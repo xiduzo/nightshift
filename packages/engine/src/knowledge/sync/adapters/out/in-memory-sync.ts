@@ -56,6 +56,7 @@ export function inMemorySync() {
 				holds.push(`hold ${projectId}`);
 				const started = await hold({ projectId });
 				return {
+					snapshot: started.snapshot,
 					done: async () => {
 						await started.done();
 						holds.push(`done ${projectId}`);

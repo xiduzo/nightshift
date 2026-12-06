@@ -1,6 +1,7 @@
 import { type FSWatcher, lstatSync, watch as watchFolder } from "node:fs";
 import { lstat, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { KNOWLEDGE_INDEX_FILE } from "@nightshift/flows";
 import type { FolderChanges } from "../../application/ports";
 
 const COOKIE = ".nightshift-cookie-";
@@ -10,16 +11,30 @@ type Watch = {
 	dir: string;
 	ino: number;
 	watcher: FSWatcher | null;
-	changed: boolean;
 	live: boolean;
 	cookies: Map<string, () => void>;
+	changed: Map<number, boolean>;
 };
+
+export type SharedFolderChanges = {
+	reader(): FolderChanges;
+	close(): void;
+};
+
+function outsideTheFiles(path: string): boolean {
+	const top = path.split(/[\\/]/)[0] ?? "";
+	return (
+		top.startsWith(".") ||
+		top.toLowerCase() === KNOWLEDGE_INDEX_FILE.toLowerCase()
+	);
+}
 
 export function fsFolderChanges(
 	folderOf: (projectId: string) => string,
-): FolderChanges & { close(): void } {
+): SharedFolderChanges {
 	const watches = new Map<string, Watch>();
 	let cookies = 0;
+	let readers = 0;
 
 	function end(projectId: string, watch: Watch): void {
 		watch.live = false;
@@ -34,18 +49,19 @@ export function fsFolderChanges(
 		return watch?.live ? watch : null;
 	}
 
-	function start(projectId: string): void {
-		if (live(projectId)) return;
+	function start(projectId: string): Watch | null {
+		const running = live(projectId);
+		if (running) return running;
 		const dir = folderOf(projectId);
 		const info = lstatSync(dir, { throwIfNoEntry: false });
-		if (!info?.isDirectory()) return;
+		if (!info?.isDirectory()) return null;
 		const watch: Watch = {
 			dir,
 			ino: info.ino,
 			watcher: null,
-			changed: false,
 			live: true,
 			cookies: new Map(),
+			changed: new Map(),
 		};
 		try {
 			watch.watcher = watchFolder(
@@ -61,16 +77,19 @@ export function fsFolderChanges(
 					if (wake) {
 						watch.cookies.delete(path);
 						wake();
-					} else if (!path.startsWith(COOKIE)) {
-						watch.changed = true;
+					} else if (!outsideTheFiles(path)) {
+						for (const reader of watch.changed.keys()) {
+							watch.changed.set(reader, true);
+						}
 					}
 				},
 			);
 			watch.watcher.on("error", () => end(projectId, watch));
 		} catch {
-			return;
+			return null;
 		}
 		watches.set(projectId, watch);
+		return watch;
 	}
 
 	async function settled(watch: Watch): Promise<boolean> {
@@ -96,27 +115,44 @@ export function fsFolderChanges(
 		}
 	}
 
+	function reader(): FolderChanges {
+		readers += 1;
+		const id = readers;
+		const watched = (projectId: string) => {
+			const watch = live(projectId);
+			return watch?.changed.has(id) ? watch : null;
+		};
+		return {
+			watch(projectId) {
+				const watch = start(projectId);
+				if (watch && !watch.changed.has(id)) watch.changed.set(id, false);
+			},
+			mark(projectId) {
+				const watch = watched(projectId);
+				if (!watch) return false;
+				watch.changed.set(id, false);
+				return true;
+			},
+			async unchanged(projectId) {
+				const watch = watched(projectId);
+				if (!watch) return false;
+				if (!(await settled(watch))) {
+					end(projectId, watch);
+					return false;
+				}
+				return watch.live && watch.changed.get(id) === false;
+			},
+			stop(projectId) {
+				const watch = watches.get(projectId);
+				if (!watch) return;
+				watch.changed.delete(id);
+				if (watch.changed.size === 0) end(projectId, watch);
+			},
+		};
+	}
+
 	return {
-		watch: start,
-		mark(projectId) {
-			const watch = live(projectId);
-			if (!watch) return false;
-			watch.changed = false;
-			return true;
-		},
-		async unchanged(projectId) {
-			const watch = live(projectId);
-			if (!watch) return false;
-			if (!(await settled(watch))) {
-				end(projectId, watch);
-				return false;
-			}
-			return watch.live && !watch.changed;
-		},
-		stop(projectId) {
-			const watch = watches.get(projectId);
-			if (watch) end(projectId, watch);
-		},
+		reader,
 		close() {
 			for (const [projectId, watch] of watches) end(projectId, watch);
 		},

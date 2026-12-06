@@ -1,4 +1,5 @@
 import { inMemoryKnowledgeFolders } from "../../../files/adapters/out/in-memory-knowledge-folders";
+import { inMemoryFolderChanges } from "../../../sync/adapters/out/in-memory-folder-changes";
 import { inMemorySync } from "../../../sync/adapters/out/in-memory-sync";
 import { findCloseNotes } from "../../application/find-close-notes";
 import { findNoteCloseTo } from "../../application/find-note-close-to";
@@ -10,7 +11,6 @@ import { searchKnowledge } from "../../application/search-knowledge";
 import { createNoteStates } from "../../domain/close-notes";
 import { createVectorStates } from "../../domain/vector-states";
 import type { KnowledgeSearch } from "../../wire";
-import { inMemoryFolderChanges } from "./in-memory-folder-changes";
 import { inMemorySearchPorts } from "./in-memory-neighbours";
 
 export function inMemorySearch(

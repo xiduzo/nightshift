@@ -21,6 +21,13 @@ export type WorkingCopy = {
 	move(from: string, to: string): Promise<void>;
 };
 
+export type FolderChanges = {
+	watch(projectId: string): void;
+	mark(projectId: string): boolean;
+	unchanged(projectId: string): Promise<boolean>;
+	stop(projectId: string): void;
+};
+
 export type KnowledgeDocuments = {
 	open(projectId: string): Promise<KnowledgeDocument>;
 	remove(projectId: string): Promise<void>;

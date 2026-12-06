@@ -178,4 +178,62 @@ describe("reconcileFolder", () => {
 		await Promise.all([first, second]);
 		expect(order).toEqual(["wait 3000", "wait 10000", "wait 3000"]);
 	});
+
+	test("a pass that changes nothing reads the folder once and keeps the state file as it is", async () => {
+		const { ports, log } = await loggedPorts();
+		ports.copy.put("p1", "a.md", "# A\n", 5);
+		const reconcile = reconcileFolder(ports);
+		await reconcile({ projectId: "p1" });
+		const state = ports.copy.state("p1");
+		log.length = 0;
+
+		const snapshot = await reconcile({ projectId: "p1" });
+
+		expect(log).toEqual(["wait 3000", "scan", "document", "hook"]);
+		expect(ports.copy.state("p1")).toBe(state);
+		expect(snapshot?.files.map((file) => file.path)).toEqual(["a.md"]);
+	});
+
+	test("a pass that writes or removes a file gives no read of the folder", async () => {
+		const ports = await syncPorts();
+		const document = await ports.documents.open("p1");
+		await document.apply({ set: [["b.md", fromHost(ports, "# B\n", 7)]] });
+		expect(await reconcileFolder(ports)({ projectId: "p1" })).toBeNull();
+		expect(ports.copy.text("p1", "b.md")).toBe("# B\n");
+	});
+
+	test("with a watch on the folder, a pass after no change does not read the folder again", async () => {
+		const { ports, log } = await loggedPorts();
+		ports.watchFrom = 1;
+		ports.copy.put("p1", "a.md", "# A\n", 5);
+		const reconcile = reconcileFolder(ports);
+		await reconcile({ projectId: "p1" });
+		await reconcile({ projectId: "p1" });
+		log.length = 0;
+
+		const snapshot = await reconcile({ projectId: "p1" });
+
+		expect(log).toEqual(["wait 3000", "document", "hook"]);
+		expect(snapshot?.files.map((file) => file.path)).toEqual(["a.md"]);
+
+		ports.copy.put("p1", "a.md", "# A, later\n", 9);
+		log.length = 0;
+		await reconcile({ projectId: "p1" });
+		expect(log).toContain("scan");
+		expect(log).toContain("state");
+		const entries = (await ports.documents.open("p1")).entries();
+		expect(entries.get("a.md")?.sha256).toBe(ports.copy.hash("# A, later\n"));
+	});
+
+	test("a folder below the size for a watch is read on every pass", async () => {
+		const { ports, log } = await loggedPorts();
+		ports.watchFrom = 2;
+		ports.copy.put("p1", "a.md", "# A\n", 5);
+		const reconcile = reconcileFolder(ports);
+		await reconcile({ projectId: "p1" });
+		await reconcile({ projectId: "p1" });
+		log.length = 0;
+		await reconcile({ projectId: "p1" });
+		expect(log).toEqual(["wait 3000", "scan", "document", "hook"]);
+	});
 });

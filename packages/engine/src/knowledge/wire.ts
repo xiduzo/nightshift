@@ -163,6 +163,7 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 	const { documents, status, reconciler } = sync;
 	const search = wireSearch({
 		dataDir: deps.dataDir,
+		changes: sync.watches.reader(),
 		folders: {
 			scan: (projectId) => folders.scan(projectId),
 			folder: (projectId) => folders.folder(projectId),
@@ -346,6 +347,7 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 		close() {
 			late.stopTimers();
 			search.close();
+			sync.watches.close();
 			readers.close().catch(() => {});
 		},
 	};

@@ -2,10 +2,10 @@ import {
 	inMemoryKnowledgeFolders,
 	type MemoryFolders,
 } from "../../../files/adapters/out/in-memory-knowledge-folders";
+import { inMemoryFolderChanges } from "../../../sync/adapters/out/in-memory-folder-changes";
 import type { MeaningModel, SearchIndex } from "../../application/ports";
 import type { KnowledgeMeaning } from "../../domain/meaning";
 import { inMemoryFileTexts } from "./in-memory-file-texts";
-import { inMemoryFolderChanges } from "./in-memory-folder-changes";
 import { inMemorySectionSplitter } from "./in-memory-section-splitter";
 import { inMemoryVectorIndexing } from "./in-memory-vector-indexing";
 
