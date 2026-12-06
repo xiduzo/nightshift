@@ -76,6 +76,9 @@ export function inMemoryCleanupRuns() {
 		isActive(runId: string) {
 			return twin.active.has(runId);
 		},
+		anyActive() {
+			return twin.active.size > 0;
+		},
 	};
 	return twin satisfies CleanupRuns;
 }

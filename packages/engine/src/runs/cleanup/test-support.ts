@@ -196,6 +196,18 @@ export async function historySeed(db: Database) {
 				);
 			}
 		},
+		async fill(runId: string, bytes: number) {
+			const part = 1024 * 1024;
+			for (let at = 0; at < bytes; at += part) {
+				await runEvent(
+					{ id: runId, createdAt: 0 },
+					"StepOutput",
+					0,
+					{ text: "x".repeat(part) },
+					"here",
+				);
+			}
+		},
 		async walkerMovedOn(walkerId = "here") {
 			await db.insert(event).values({
 				spaceId,

@@ -1,10 +1,12 @@
 import {
+	mostlyFree,
 	orphanFiles,
 	retentionDays,
 	runsPastRetention,
 } from "../domain/retention";
 import type {
 	CleanupGround,
+	CleanupRuns,
 	RunHistoryFiles,
 	RunHistoryStore,
 	UnsentRuns,
@@ -15,9 +17,14 @@ export type SweepRunHistoryPorts = {
 	runHistoryFiles: RunHistoryFiles;
 	unsentRuns: UnsentRuns;
 	ground: CleanupGround;
+	runs: Pick<CleanupRuns, "anyActive">;
 };
 
-export type HistorySweep = { forgot: string[]; files: string[] };
+export type HistorySweep = {
+	forgot: string[];
+	files: string[];
+	compacted: boolean;
+};
 
 export const sweepRunHistory =
 	(ports: SweepRunHistoryPorts) => async (): Promise<HistorySweep> => {
@@ -47,5 +54,11 @@ export const sweepRunHistory =
 				`[cleanup] removed ${forgot.length} runs past retention and the files of ${files.length} runs.`,
 			);
 		}
-		return { forgot, files };
+		const compacted =
+			!ports.runs.anyActive() && mostlyFree(await runHistoryStore.space());
+		if (compacted) {
+			await runHistoryStore.compact();
+			console.info("[cleanup] compacted the database file.");
+		}
+		return { forgot, files, compacted };
 	};

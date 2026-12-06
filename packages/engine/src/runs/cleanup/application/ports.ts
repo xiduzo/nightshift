@@ -1,5 +1,5 @@
 import type { RunStatus } from "../../../run-status";
-import type { HistoryRun, KeptRunFiles } from "../domain/retention";
+import type { FileSpace, HistoryRun, KeptRunFiles } from "../domain/retention";
 import type { RunFile } from "../domain/run-files";
 import type { RunCopyState, WorktreeRemoved } from "../domain/safety";
 
@@ -26,6 +26,7 @@ export type CleanupRuns = {
 	}>;
 	flowUnread(runId: string): Promise<boolean>;
 	isActive(runId: string): boolean;
+	anyActive(): boolean;
 };
 
 /** @filledBy engine/projects */
@@ -96,6 +97,8 @@ export type RunHistoryStore = {
 	runs(): Promise<HistoryRun[]>;
 	known(runIds: readonly string[]): Promise<Set<string>>;
 	forget(runIds: readonly string[]): Promise<void>;
+	space(): Promise<FileSpace>;
+	compact(): Promise<void>;
 };
 
 export type RunHistoryFiles = {

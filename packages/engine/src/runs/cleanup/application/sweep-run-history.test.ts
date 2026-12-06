@@ -5,6 +5,7 @@ import { sweepRunHistory } from "./sweep-run-history";
 const DAY_MS = 24 * 60 * 60_000;
 const NOW = 2_000 * DAY_MS;
 const ROWS = 10;
+const MIB = 1024 * 1024;
 const daysAgo = (days: number) => NOW - days * DAY_MS;
 
 async function setup(keep = 2) {
@@ -24,7 +25,11 @@ describe("sweepRunHistory", () => {
 		ports.runHistoryFiles.add("run-old", daysAgo(400));
 		ports.runHistoryFiles.add("run-3", daysAgo(200));
 
-		expect(await sweep()).toEqual({ forgot: ["run-old"], files: ["run-old"] });
+		expect(await sweep()).toEqual({
+			forgot: ["run-old"],
+			files: ["run-old"],
+			compacted: false,
+		});
 		expect(await ports.rowsOf("run-old")).toBe(0);
 		expect(ports.runHistoryFiles.removed).toEqual(["run-old"]);
 		expect(await ports.rowsOf("run-3")).toBe(ROWS);
@@ -41,7 +46,7 @@ describe("sweepRunHistory", () => {
 		await ports.run({ id: "nightly-new", createdAt: daysAgo(300) });
 		await ports.walkerMovedOn();
 
-		expect(await sweep()).toEqual({ forgot: [], files: [] });
+		expect(await sweep()).toEqual({ forgot: [], files: [], compacted: false });
 		expect(await ports.rowsOf("nightly-old")).toBe(ROWS);
 		expect(await ports.rowsOf("weekly-old")).toBe(ROWS);
 	});
@@ -108,7 +113,11 @@ describe("sweepRunHistory", () => {
 		ports.runHistoryFiles.add("gone-long-ago", daysAgo(30));
 		ports.runHistoryFiles.add("gone-just-now", NOW - 60_000);
 
-		expect(await sweep()).toEqual({ forgot: [], files: ["gone-long-ago"] });
+		expect(await sweep()).toEqual({
+			forgot: [],
+			files: ["gone-long-ago"],
+			compacted: false,
+		});
 		expect(ports.runHistoryFiles.removed).toEqual(["gone-long-ago"]);
 	});
 
@@ -137,5 +146,60 @@ describe("sweepRunHistory", () => {
 		ports.ground.runsToKeepPerFlow = 1;
 		expect((await sweep()).forgot).toEqual(["run-0", "run-1", "run-2"]);
 		expect(await ports.rowsOf("run-3")).toBe(ROWS);
+	});
+
+	test("compacts the database file once a sweep leaves most of it free", async () => {
+		const { ports, sweep } = await setup();
+		await ports.run({ id: "run-old", createdAt: daysAgo(400) });
+		await ports.fill("run-old", 40 * MIB);
+		await ports.run({ id: "run-2", createdAt: daysAgo(300) });
+		await ports.run({ id: "run-3", createdAt: daysAgo(200) });
+		await ports.walkerMovedOn();
+
+		expect(await sweep()).toMatchObject({
+			forgot: ["run-old"],
+			compacted: true,
+		});
+		const space = await ports.runHistoryStore.space();
+		expect(space.free).toBe(0);
+		expect(space.size).toBeLessThan(8 * MIB);
+		expect(await ports.rowsOf("run-3")).toBe(ROWS);
+	});
+
+	test("waits with the compaction while a run is at work, and compacts at a later sweep", async () => {
+		const { ports, sweep } = await setup();
+		await ports.run({ id: "run-old", createdAt: daysAgo(400) });
+		await ports.fill("run-old", 40 * MIB);
+		await ports.run({ id: "run-2", createdAt: daysAgo(300) });
+		await ports.run({ id: "run-3", createdAt: daysAgo(200) });
+		await ports.walkerMovedOn();
+		ports.runs.active.add("run-3");
+
+		expect(await sweep()).toMatchObject({
+			forgot: ["run-old"],
+			compacted: false,
+		});
+		expect((await ports.runHistoryStore.space()).free).toBeGreaterThan(
+			32 * MIB,
+		);
+
+		ports.runs.active.clear();
+		expect(await sweep()).toEqual({ forgot: [], files: [], compacted: true });
+		expect((await ports.runHistoryStore.space()).free).toBe(0);
+	});
+
+	test("leaves a file alone when the space a sweep frees is small", async () => {
+		const { ports, sweep } = await setup();
+		await ports.run({ id: "run-old", createdAt: daysAgo(400) });
+		await ports.fill("run-old", 4 * MIB);
+		await ports.run({ id: "run-2", createdAt: daysAgo(300) });
+		await ports.run({ id: "run-3", createdAt: daysAgo(200) });
+		await ports.walkerMovedOn();
+
+		expect(await sweep()).toMatchObject({
+			forgot: ["run-old"],
+			compacted: false,
+		});
+		expect((await ports.runHistoryStore.space()).free).toBeGreaterThan(3 * MIB);
 	});
 });

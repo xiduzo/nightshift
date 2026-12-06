@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
+	COMPACT_FLOOR_BYTES,
 	type HistoryRun,
+	mostlyFree,
 	ORPHAN_FILES_DAYS,
 	orphanFiles,
 	retentionDays,
@@ -71,5 +73,20 @@ describe("orphanFiles", () => {
 			{ runId: "fresh", changedAt: NOW - (ORPHAN_FILES_DAYS * DAY_MS) / 2 },
 		];
 		expect(orphanFiles(files, new Set(["known"]), NOW)).toEqual(["gone"]);
+	});
+});
+
+describe("mostlyFree", () => {
+	const MIB = 1024 * 1024;
+	test("is true when more than half of a file is free, and at least the floor", () => {
+		expect(mostlyFree({ size: 600 * MIB, free: 400 * MIB })).toBe(true);
+		expect(mostlyFree({ size: 600 * MIB, free: 200 * MIB })).toBe(false);
+		expect(mostlyFree({ size: 40 * MIB, free: 30 * MIB })).toBe(false);
+		expect(
+			mostlyFree({
+				size: 2 * COMPACT_FLOOR_BYTES - 1,
+				free: COMPACT_FLOOR_BYTES,
+			}),
+		).toBe(true);
 	});
 });

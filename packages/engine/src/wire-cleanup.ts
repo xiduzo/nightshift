@@ -18,7 +18,7 @@ export function wireEngineCleanup(deps: {
 	access: Pick<Access, "openRun">;
 	projects: Pick<Projects, "list">;
 	views: { reads: Pick<Views["reads"], "listRuns" | "runStatus"> };
-	runner: Pick<Runner, "isActive">;
+	runner: Pick<Runner, "isActive" | "anyActive">;
 	folders: RunFolders;
 	now(): number;
 	dataDir: string;
@@ -49,6 +49,7 @@ export function wireEngineCleanup(deps: {
 			flowUnread: async (runId) =>
 				runUnread(await getRunRow(db, runId)) !== null,
 			isActive: (runId) => runner.isActive(runId),
+			anyActive: () => runner.anyActive(),
 		},
 		projects: deps.projects,
 		ground: { now: deps.now, settings: deps.settings, viewRanges: DAY_RANGES },

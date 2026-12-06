@@ -18,14 +18,17 @@ import type { RunHistoryStore } from "../../application/ports";
 const ENDS = ["finished", "stopped", "failed", "interrupted"] as const;
 const LIFECYCLE = ["RunStarted", "RunResumed", "RunEnded"] as const;
 const CHUNK = 500;
+const FORGET_CHUNK = 10;
 
-function chunksOf<T>(items: readonly T[]): T[][] {
+function chunksOf<T>(items: readonly T[], size = CHUNK): T[][] {
 	const chunks: T[][] = [];
-	for (let i = 0; i < items.length; i += CHUNK) {
-		chunks.push(items.slice(i, i + CHUNK));
+	for (let i = 0; i < items.length; i += size) {
+		chunks.push(items.slice(i, i + size));
 	}
 	return chunks;
 }
+
+const turn = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 const listOf = (values: readonly string[]) =>
 	sql.join(
@@ -93,7 +96,8 @@ export function drizzleRunHistoryStore(db: Database): RunHistoryStore {
 		},
 
 		async forget(runIds) {
-			for (const ids of chunksOf(runIds)) {
+			for (const ids of chunksOf(runIds, FORGET_CHUNK)) {
+				await turn();
 				await db.batch([
 					db.delete(agentSession).where(inArray(agentSession.runId, ids)),
 					db.delete(step).where(inArray(step.runId, ids)),
@@ -106,9 +110,22 @@ export function drizzleRunHistoryStore(db: Database): RunHistoryStore {
 					db.delete(lgWrite).where(inArray(lgWrite.threadId, ids)),
 					db.delete(lgCheckpoint).where(inArray(lgCheckpoint.threadId, ids)),
 					db.delete(run).where(inArray(run.id, ids)),
-					forgetUnusedFlowCopies(db),
 				]);
 			}
+			await turn();
+			await forgetUnusedFlowCopies(db);
+		},
+
+		async space() {
+			const [row] = await db.all<{ size: number; free: number }>(
+				sql`select page_count * page_size as size, freelist_count * page_size as free from pragma_page_count(), pragma_freelist_count(), pragma_page_size()`,
+			);
+			return { size: row?.size ?? 0, free: row?.free ?? 0 };
+		},
+
+		async compact() {
+			await db.run(sql`VACUUM`);
+			await db.run(sql`PRAGMA wal_checkpoint(TRUNCATE)`);
 		},
 	};
 }
