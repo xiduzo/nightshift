@@ -217,6 +217,7 @@ const noAuth = new Proxy({} as Auth, {
 export function linksTo(
 	clients: Map<string, HostClient>,
 	channels: Map<string, ReturnType<OpenDocumentChannel>> = new Map(),
+	relist: () => void = () => {},
 ): DeviceLinks {
 	const linkOf = (hostId: string, raw: HostClient): Link => {
 		const client = translated(raw);
@@ -229,12 +230,13 @@ export function linksTo(
 			},
 			call: (use, options) => hostCall(client, use, options),
 			ready: async () => client,
-			check: () => {},
+			check: relist,
 			async inStep(names, options = {}) {
 				const channel = channels.get(hostId);
 				if (!channel) {
 					throw new Error("This link in memory syncs no documents.");
 				}
+				if (!channel.inStep(names)) relist();
 				const end = now() + (options.timeoutMs ?? 10_000);
 				while (true) {
 					if (channel.inStep(names)) return true;

@@ -30,7 +30,7 @@ export function createRelay(deps: {
 		get(deviceId: string): Promise<{ revokedAt: number | null } | null>;
 	};
 	links(): Pick<DeviceLinks, "get">;
-	flows: Pick<FlowDocuments, "open">;
+	flows: Pick<FlowDocuments, "withHistory">;
 	flowSyncMs?: number;
 }): HostRelay {
 	const { route, onHost } = createSpaceRoutes({
@@ -192,10 +192,13 @@ export function createRelay(deps: {
 			if (to.at === "unreachable") throw to.because;
 			if (to.at === "here") throw new HostUnreachableError();
 			if ("flowName" in input) {
-				const { current } = await deps.flows.open(input.projectId);
-				const flows = await inStep(input.spaceId, [current.name], {
-					...(deps.flowSyncMs ? { timeoutMs: deps.flowSyncMs } : {}),
-				});
+				const flows = await deps.flows.withHistory(
+					input.projectId,
+					({ current, history }) =>
+						inStep(input.spaceId, [current.name, history.name], {
+							...(deps.flowSyncMs ? { timeoutMs: deps.flowSyncMs } : {}),
+						}),
+				);
 				if (flows === "unreachable") throw new HostUnreachableError();
 				if (flows === "timed out") {
 					throw new Refusal(

@@ -107,8 +107,14 @@ function fakeHost(
 async function* noReplies(): AsyncIterable<WorkReply> {}
 
 const FLOWS = {
-	open: async (projectId: string) =>
-		({ current: { name: `flows:${projectId}` } }) as never,
+	withHistory: async <T>(
+		projectId: string,
+		use: (document: never) => Promise<T>,
+	) =>
+		use({
+			current: { name: `flows:${projectId}` },
+			history: { name: `flows-history:${projectId}` },
+		} as never),
 };
 
 type InStepFake = {
@@ -598,7 +604,7 @@ describe("the relay, for a Space a Host keeps", () => {
 		});
 	});
 
-	test("a run starts on the Host once the project's flow document is in step with it", async () => {
+	test("a run starts on the Host once the project's flows and their history are in step with it", async () => {
 		let arrive = (_: boolean) => {};
 		const inStep: InStepFake = {
 			answer: () => new Promise((resolve) => (arrive = resolve)),
@@ -610,7 +616,7 @@ describe("the relay, for a Space a Host keeps", () => {
 		expect(host.taken).toEqual([]);
 		expect(inStep.asked).toEqual([
 			{
-				names: ["flows:project-1"],
+				names: ["flows:project-1", "flows-history:project-1"],
 				timeoutMs: undefined,
 			},
 		]);
