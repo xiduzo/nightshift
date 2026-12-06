@@ -111,6 +111,9 @@ export async function pairedReplicas(
 				linksTo(
 					new Map([[hostId, memory.client(key)]]),
 					new Map([[hostId, channel]]),
+					() => {
+						void listDocuments().catch(() => undefined);
+					},
 				),
 			flows,
 		});
@@ -137,16 +140,21 @@ export async function pairedReplicas(
 			local?.id as string,
 		);
 
+		async function listDocuments(): Promise<SyncedDocument[]> {
+			const listed: SyncedDocument[] = [];
+			for (const spaceId of await engine.hostSpaces.ofHost(hostId)) {
+				for (const document of await synced.ofSpace(spaceId)) {
+					listed.push({ name: document.name, doc: document.doc });
+				}
+			}
+			channel.sync(listed);
+			return listed;
+		}
+
 		async function syncWithHost() {
 			let before = "";
 			for (let round = 0; round < 5; round++) {
-				const listed: SyncedDocument[] = [];
-				for (const spaceId of await engine.hostSpaces.ofHost(hostId)) {
-					for (const document of await synced.ofSpace(spaceId)) {
-						listed.push({ name: document.name, doc: document.doc });
-					}
-				}
-				channel.sync(listed);
+				const listed = await listDocuments();
 				const names = listed.map((document) => document.name);
 				const end = timeNow() + 10_000;
 				while (!channel.inStep(names)) {
