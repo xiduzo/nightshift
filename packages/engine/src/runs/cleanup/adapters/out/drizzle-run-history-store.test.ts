@@ -81,4 +81,16 @@ describe("RunHistoryStore over drizzle", () => {
 		await ports.runHistoryStore.forget(["kept"]);
 		expect(await ports.flowCopies()).toEqual([]);
 	});
+
+	test("forgets many runs in parts, and lets other work go on between them", async () => {
+		const ports = await setup();
+		const ids = Array.from({ length: 30 }, (_, i) => `old-${i}`);
+		for (const id of ids) await ports.run({ id, createdAt: DAY_MS });
+		let turns = 0;
+		const other = setInterval(() => turns++, 0);
+		await ports.runHistoryStore.forget(ids);
+		clearInterval(other);
+		expect(turns).toBeGreaterThan(1);
+		expect(await ports.runHistoryStore.known(ids)).toEqual(new Set());
+	});
 });

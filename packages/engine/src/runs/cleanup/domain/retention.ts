@@ -10,7 +10,10 @@ export type HistoryRun = {
 
 export type KeptRunFiles = { runId: string; changedAt: number };
 
+export type FileSpace = { size: number; free: number };
+
 export const RETENTION_FLOOR_DAYS = 180;
+export const COMPACT_FLOOR_BYTES = 32 * 1024 * 1024;
 export const ORPHAN_FILES_DAYS = 1;
 
 export function retentionDays(ranges: readonly number[]): number {
@@ -49,4 +52,8 @@ export function orphanFiles(
 	return files
 		.filter((file) => !known.has(file.runId) && file.changedAt < since)
 		.map((file) => file.runId);
+}
+
+export function mostlyFree(space: FileSpace): boolean {
+	return space.free >= COMPACT_FLOOR_BYTES && space.free * 2 > space.size;
 }

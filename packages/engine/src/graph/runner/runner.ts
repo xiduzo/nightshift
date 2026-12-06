@@ -302,6 +302,7 @@ export function createRunner(deps: RunnerDeps) {
 		take,
 		hold,
 		isActive: (runId: string): boolean => slots.has(runId),
+		anyActive: (): boolean => slots.size > 0,
 		restore,
 		forget(runId: string): void {
 			threads.delete(runId);
