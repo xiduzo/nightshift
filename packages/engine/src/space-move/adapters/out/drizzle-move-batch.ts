@@ -12,14 +12,12 @@ import {
 } from "@nightshift/db/schema";
 import {
 	and,
-	count,
 	eq,
 	exists,
 	gt,
 	inArray,
 	isNull,
 	lt,
-	lte,
 	or,
 	type SQL,
 	sql,
@@ -135,22 +133,20 @@ export async function spaceMoveBatch(
 
 	if (move.walkerId !== undefined) {
 		const walker = move.walkerId;
+		const order = db
+			.select({
+				seq: other.seq,
+				rank: sql<number>`row_number() over (order by ${other.seq})`.as("rank"),
+			})
+			.from(other)
+			.where(and(eq(other.walkerId, walker), sql`${moving(other)}`))
+			.as("moving_order");
 		statements.push(
 			db
 				.update(event)
-				.set({
-					walkerSeq: sql`-(${db
-						.select({ n: count() })
-						.from(other)
-						.where(
-							and(
-								eq(other.walkerId, walker),
-								sql`${moving(other)}`,
-								lte(other.seq, sql.raw(`"event"."seq"`)),
-							),
-						)})`,
-				})
-				.where(and(eq(event.walkerId, walker), moving(event))),
+				.set({ walkerSeq: sql`-${order.rank}` })
+				.from(order)
+				.where(eq(event.seq, order.seq)),
 			db
 				.update(event)
 				.set({
