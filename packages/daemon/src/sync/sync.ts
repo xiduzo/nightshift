@@ -46,7 +46,7 @@ export async function keepSync(
 }
 
 export function createSync(first: ServedDocuments): Sync {
-	const unbind = new Map<string, () => void>();
+	const bridges = new Map<Y.Doc, () => void>();
 	let options = first;
 	const isKept = async (name: string) => {
 		const { kept } = options;
@@ -97,22 +97,20 @@ export function createSync(first: ServedDocuments): Sync {
 			};
 			document.on("update", toOwner);
 			owned.on("update", toClients);
-			unbind.get(documentName)?.();
-			unbind.set(documentName, () => {
+			const unbind = () => {
+				if (!bridges.delete(document)) return;
 				document.off("update", toOwner);
 				owned.off("update", toClients);
 				held.release();
-			});
+			};
+			bridges.set(document, unbind);
+			document.once("destroy", unbind);
 		},
 		async onStoreDocument({ documentName, document }) {
 			const { kept } = options;
 			if (kept && (await isKept(documentName))) {
 				await kept.store(documentName, Y.encodeStateAsUpdate(document));
 			}
-		},
-		async afterUnloadDocument({ documentName }) {
-			unbind.get(documentName)?.();
-			unbind.delete(documentName);
 		},
 	});
 
@@ -158,8 +156,7 @@ export function createSync(first: ServedDocuments): Sync {
 		},
 		async close() {
 			hocuspocus.closeConnections();
-			for (const off of unbind.values()) off();
-			unbind.clear();
+			for (const unbind of [...bridges.values()]) unbind();
 		},
 	};
 }
