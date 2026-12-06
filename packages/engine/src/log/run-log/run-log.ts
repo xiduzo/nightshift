@@ -63,7 +63,7 @@ type ArrivingRuns = ReadonlyMap<string, RunFlows>;
 
 const DEFAULT_MAX_IDLE_EVENTS = 20_000;
 
-const FILL_CHUNK = 200;
+const FILL_CHUNK = 50;
 
 const turn = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
