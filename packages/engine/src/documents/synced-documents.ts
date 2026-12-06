@@ -160,7 +160,9 @@ export function createSyncedDocuments(options: {
 		for (;;) {
 			const document = await open(name);
 			if (opened.get(name) !== document) continue;
-			return { document, release: onDemand.hold(name) };
+			const release = onDemand.hold(name);
+			await onDemand.settled(name);
+			return { document, release };
 		}
 	}
 
@@ -273,6 +275,7 @@ export function createSyncedDocuments(options: {
 			opening.delete(name);
 			opened.delete(name);
 			onDemand.forget(name);
+			await onDemand.closing(name)?.catch(() => undefined);
 			const document = await pending?.catch(() => null);
 			await document?.close();
 			await db.delete(ydoc).where(eq(ydoc.name, name));
@@ -283,6 +286,7 @@ export function createSyncedDocuments(options: {
 		async close() {
 			onDemand.stop();
 			await Promise.all([...opened.values()].map((d) => d.close()));
+			await onDemand.closed();
 			opened.clear();
 			opening.clear();
 		},

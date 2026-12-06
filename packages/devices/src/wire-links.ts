@@ -48,7 +48,6 @@ export function wireLinks(
 ): DeviceLinks {
 	const { self, ownerId } = deps;
 	const { copies, keptFor, secretCalls, machine } = at;
-	const caughtUp = new Set<string>();
 	return createDeviceLinks({
 		links: at.hostLinks,
 		keys: at.keys,
@@ -111,8 +110,6 @@ export function wireLinks(
 						documents: deps.documents,
 						spaces: () => engine.hostSpaces.ofHost(hostId),
 						link,
-						done: () => caughtUp.has(hostId),
-						finished: () => caughtUp.add(hostId),
 					}),
 				),
 				link.stream(

@@ -40,11 +40,11 @@ export function createFlowDocuments(options: {
 	return {
 		open,
 		async withHistory(projectId, use) {
-			const [document, held] = await Promise.all([
-				open(projectId),
-				documents.hold(documentName("flows-history", projectId)),
-			]);
+			const held = await documents.hold(
+				documentName("flows-history", projectId),
+			);
 			try {
+				const document = await open(projectId);
 				return await use({ ...document, history: held.document });
 			} finally {
 				held.release();
