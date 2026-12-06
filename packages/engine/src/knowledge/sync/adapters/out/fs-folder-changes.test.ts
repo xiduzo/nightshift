@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fsFolderChanges, type SharedFolderChanges } from "./fs-folder-changes";
 
+const UNDER_LOAD_MS = 60_000;
+
 describe("fsFolderChanges", () => {
 	let root: string;
 	let shared: SharedFolderChanges;
@@ -15,11 +17,19 @@ describe("fsFolderChanges", () => {
 		root = await mkdtemp(join(tmpdir(), "nightshift-readers-"));
 		await mkdir(join(folder("p1"), "notes"), { recursive: true });
 		await put("notes/a.md", "A car.");
-		shared = fsFolderChanges(folder);
+		shared = fsFolderChanges(folder, UNDER_LOAD_MS);
 	});
 	afterEach(async () => {
 		shared.close();
 		await rm(root, { recursive: true, force: true });
+	});
+
+	test("a mark holds only once the watch has seen its first cookie", async () => {
+		const sync = shared.reader();
+		sync.watch("p1");
+		expect(sync.mark("p1")).toBe(false);
+		await sync.unchanged("p1");
+		expect(sync.mark("p1")).toBe(true);
 	});
 
 	test("each reader keeps its own mark on one watch", async () => {
