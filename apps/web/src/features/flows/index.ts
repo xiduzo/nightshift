@@ -42,7 +42,7 @@ export {
 } from "./chat";
 export { InspectorSection, RunRevision } from "./editor";
 export { FlowPage } from "./flow-page";
-export { preloadFlowPage } from "./preload";
+export { preloadFlowPage, preloadFlowsPage } from "./preload";
 export { ProjectFlowsPage } from "./project-flows-page";
 export { flowQueries } from "./queries";
 export {

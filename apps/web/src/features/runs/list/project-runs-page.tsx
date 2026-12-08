@@ -9,10 +9,8 @@ import { QuickRunDialog } from "../quick-run";
 import { RunList } from "./run-list";
 import { useProjectRuns } from "./use-project-runs";
 
-const RUNS_PER_PAGE = 15;
-
 export function ProjectRunsPage({ projectId }: { projectId: string }) {
-	const runs = useProjectRuns(projectId, RUNS_PER_PAGE);
+	const runs = useProjectRuns(projectId);
 	const [quickRun, setQuickRun] = useState(false);
 
 	return (

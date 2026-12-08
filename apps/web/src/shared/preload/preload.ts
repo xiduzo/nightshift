@@ -1,4 +1,5 @@
 import type {
+	EnsureInfiniteQueryDataOptions,
 	EnsureQueryDataOptions,
 	QueryClient,
 	QueryKey,
@@ -15,4 +16,24 @@ export function preloadQuery<
 ): void {
 	if (typeof window === "undefined") return;
 	void queryClient.ensureQueryData(options).catch(() => undefined);
+}
+
+export function preloadInfiniteQuery<
+	TQueryFnData,
+	TError,
+	TData,
+	TQueryKey extends QueryKey,
+	TPageParam,
+>(
+	queryClient: QueryClient,
+	options: EnsureInfiniteQueryDataOptions<
+		TQueryFnData,
+		TError,
+		TData,
+		TQueryKey,
+		TPageParam
+	>,
+): void {
+	if (typeof window === "undefined") return;
+	void queryClient.ensureInfiniteQueryData(options).catch(() => undefined);
 }

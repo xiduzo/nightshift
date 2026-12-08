@@ -2,7 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { ThisComputerSettings } from "@/features/devices";
 import { AgentMenus } from "@/features/flows";
-import { SettingsPage, type SettingsSearch } from "@/features/settings";
+import {
+	preloadSettingsPage,
+	SettingsPage,
+	type SettingsSearch,
+} from "@/features/settings";
 import { HelpCostLine } from "@/features/spend";
 
 export const Route = createFileRoute("/settings")({
@@ -15,6 +19,7 @@ export const Route = createFileRoute("/settings")({
 		}
 		return out;
 	},
+	loader: ({ context }) => preloadSettingsPage(context.queryClient),
 	component: SettingsRoute,
 });
 
