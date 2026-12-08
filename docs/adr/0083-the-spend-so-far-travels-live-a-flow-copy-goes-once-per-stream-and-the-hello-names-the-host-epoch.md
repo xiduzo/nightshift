@@ -28,8 +28,11 @@ D2 and D3). The three parts change the devices protocol together: version 8.
 3. **The spend travels on the sync wire, not in the log.** `RunRows.spends` holds the latest
    spend per session: `{spaceId, runId, stepId, sessionId, walkerId, spent: {usage, costUsd,
    costSource}, at}`. A stream sends a spend again only when it is newer. A spend wakes the
-   push of its Walker and the streams of the other Devices. The Host takes a spend only from
-   the Device that walks its run.
+   push of its Walker and the streams of the other Devices. A Device that sends the spend of
+   another Walker is refused. A receiver drops a spend that does not match its own row of the
+   run (another Walker or another Space, as after a move it did not get yet): a spend never
+   stops a batch. A receiver forgets the spend of another Walker after 30 minutes without
+   news.
 4. **A run row names its flows by key.** A run row on the wire has `flowHash` and
    `bodyFlowsHash` (SHA3-256 in hex). `RunRows.flows` holds `{hash, json}` for each copy
    that the stream did not send yet. A receiver checks that each key is the hash of its
@@ -39,9 +42,14 @@ D2 and D3). The three parts change the devices protocol together: version 8.
 5. **A session row has no `prompt`.**
 6. **The hello names the Host epoch.** `HostHello.epoch` is a new random id each time the
    Host process starts. A Device keeps, per link, the epoch and the Spaces of its last
-   catch-up that finished. When the link comes online with the same epoch and the same
+   catch-up that finished: every history held and in step with the Host. When the link comes online with the same epoch and the same
    Spaces, the Device skips the catch-up.
-7. **The migration removes the old events.** It copies the database. Then it writes the
+7. **The Walker keeps the spend so far on its own disk.** The table `session_spend` holds one
+   row per open session of the Walker: the latest spend at most every 60 s after the first
+   one, and the latest spend when a step of its run starts or ends. The row goes when its
+   session or its run ends. At the next start, the run log reads the rows back, so a session
+   that a hard stop cut short ends with its last kept spend. The rows do not sync.
+8. **The migration removes the old events.** It copies the database. Then it writes the
    last `SessionUsage` of each session into its `SessionEnded` when that end has no usage or
    no cost, removes every `SessionUsage` event, and logs the counts. The new table
    `walker_top` keeps the highest `walker_seq` of the removed events per Walker. A Walker
@@ -53,15 +61,14 @@ D2 and D3). The three parts change the devices protocol together: version 8.
   to update Night Shift (ADR 45).
 - A run bundle has the format version 12: it holds no `SessionUsage` event. The local
   database reads only the new shape.
-- A spend so far is in memory only. When Night Shift stops hard while a session runs, the
-  session loses the spend since its start. A session that ends normally, or by a stop, keeps
-  it in its end.
+- When Night Shift stops hard while a session runs, the session keeps its last kept spend.
+  It loses at most the spend of the last 60 s. On the history of one year, the kept spends
+  are 9% of the writes of the old events: one small row per session, not one event per 5 s.
 - A Device that restarts runs the full catch-up again. So does a link to a Host that
   restarted, which can be a Host that came back from a backup.
 - The numbers are in `docs/research/perf-2026-12.md`, round 6.
 
 ## When to look at this again
 
-- A session can run long enough that the loss of its spend at a crash matters: write a
-  rare checkpoint of the spend.
+- The loss of up to 60 s of spend at a hard stop matters: keep the spend more often.
 - A Host can change its data without a restart (a restore while it runs).
