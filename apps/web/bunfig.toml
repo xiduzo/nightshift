@@ -1,4 +1,4 @@
 env = false
 
 [test]
-preload = ["./test/happy-dom.ts"]
+preload = ["./test/happy-dom.ts", "./test/route-tree.ts"]
