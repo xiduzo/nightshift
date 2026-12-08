@@ -35,6 +35,7 @@
 		"@types/react": "catalog:",
 		"@typescript/typescript6": "catalog:",
 		"react": "catalog:",
-		"typescript": "catalog:"
+		"typescript": "catalog:",
+		"zod": "catalog:"
 	}
 }

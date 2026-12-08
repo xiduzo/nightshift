@@ -1,6 +1,7 @@
+import { KEPT_READS } from "@nightshift/client";
 import type { QueryClient } from "@tanstack/react-query";
 
-import { KEPT_MAX_AGE_MS, KEPT_PATHS } from "./kept-queries";
+import { KEPT_MAX_AGE_MS } from "./kept-queries";
 
 const MINUTE_MS = 60 * 1000;
 
@@ -29,10 +30,10 @@ export function setPhoneQueryDefaults(queryClient: QueryClient): void {
 			networkMode: "always",
 		},
 	});
-	const paths = new Set([...Object.keys(PHONE_STALE_MS), ...KEPT_PATHS]);
+	const paths = new Set([...Object.keys(PHONE_STALE_MS), ...KEPT_READS]);
 	for (const path of paths) {
 		const staleTime = PHONE_STALE_MS[path];
-		const kept = (KEPT_PATHS as readonly string[]).includes(path);
+		const kept = (KEPT_READS as readonly string[]).includes(path);
 		queryClient.setQueryDefaults(keyOf(path), {
 			...(staleTime !== undefined ? { staleTime } : {}),
 			...(kept ? { gcTime: KEPT_MAX_AGE_MS } : {}),

@@ -1,12 +1,11 @@
+import { KEPT_SHAPES } from "@nightshift/client";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import type { QueryClient } from "@tanstack/react-query";
 import {
 	persistQueryClientRestore,
 	persistQueryClientSave,
 } from "@tanstack/react-query-persist-client";
-import Constants from "expo-constants";
 import { Directory, File, Paths } from "expo-file-system";
-import * as Updates from "expo-updates";
 
 import {
 	changesCache,
@@ -15,8 +14,6 @@ import {
 	keptChange,
 	keptQuery,
 } from "./kept-queries";
-
-const BUSTER = `${Constants.expoConfig?.version ?? "0"}:${Updates.updateId ?? "embedded"}`;
 
 function folder(): Directory {
 	return new Directory(Paths.cache, "kept-queries");
@@ -66,7 +63,7 @@ export function keepQueries(
 			serialize: (kept) => JSON.stringify(firstPageOnly(kept)),
 		}),
 		maxAge: KEPT_MAX_AGE_MS,
-		buster: BUSTER,
+		buster: KEPT_SHAPES,
 		dehydrateOptions: { shouldDehydrateQuery: keptQuery },
 	};
 	const save = () => {

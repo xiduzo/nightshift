@@ -332,6 +332,7 @@
         "@typescript/typescript6": "catalog:",
         "react": "catalog:",
         "typescript": "catalog:",
+        "zod": "catalog:",
       },
       "peerDependencies": {
         "@tanstack/react-query": "^5.107.1",

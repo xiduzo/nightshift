@@ -12,6 +12,8 @@ export {
 	isMissingOnHost,
 	isSignInRequired,
 	isTwoFactorRequired,
+	KEPT_READS,
+	KEPT_SHAPES,
 	messageOf,
 	versionMessage,
 } from "./api";

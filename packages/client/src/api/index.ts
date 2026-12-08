@@ -4,6 +4,7 @@ export {
 	createApiClient,
 	createQueryUtils,
 } from "./client";
+export { KEPT_READS, KEPT_SHAPES } from "./kept-reads";
 export { createQueryClient } from "./query-client";
 export {
 	answeredByNightShift,
