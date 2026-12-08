@@ -118,6 +118,7 @@ describe("the Device document", () => {
 		const document = await sandbox.openDocument();
 		const s = stores(document);
 		const { client, flush } = connectClient(document);
+		expect(s.settings.current().maxConcurrentRuns).toBe(2);
 
 		client.transact(() => {
 			client.getMap("cliTools").set("gh", tool("From the laptop"));

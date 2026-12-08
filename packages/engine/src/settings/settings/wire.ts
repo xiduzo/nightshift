@@ -9,6 +9,7 @@ import { type RunSettings, runSettingsOf } from "./domain/run-settings";
 import type { Settings, SettingsPatch } from "./domain/setting-defs";
 import {
 	currentSettings,
+	type SavedValues,
 	type SettingsGround,
 	type SettingsView,
 } from "./domain/setting-fields";
@@ -39,7 +40,14 @@ export function wireSettings(deps: {
 	};
 	const view = viewSettings({ computerAccess, saved, ground });
 	const save = saveSettings({ computerAccess, saved, ground });
-	const current = () => currentSettings(saved.read(), ground);
+	let last: { values: SavedValues; settings: Settings } | null = null;
+	const current = () => {
+		const values = saved.read();
+		if (last?.values !== values) {
+			last = { values, settings: currentSettings(values, ground) };
+		}
+		return last.settings;
+	};
 	return {
 		current,
 		view: () => view(NIGHT_SHIFT),
