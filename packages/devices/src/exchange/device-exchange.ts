@@ -125,7 +125,7 @@ export function createDeviceExchange(deps: {
 				await client.sync.push(batch, { signal });
 				markSent(sent, batch);
 				at = mergeCursors(at, cursors);
-				const next = (filed ?? Promise.resolve()).then(() =>
+				const next: Promise<void> = (filed ?? Promise.resolve()).then(() =>
 					fileThenAdvance(client, batch, cursors, signal),
 				);
 				filed = next;
