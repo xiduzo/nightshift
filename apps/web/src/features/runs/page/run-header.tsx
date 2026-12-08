@@ -5,6 +5,7 @@ import {
 	walkerName,
 } from "@nightshift/client";
 import { Badge } from "@nightshift/ui/components/badge";
+import { Skeleton } from "@nightshift/ui/components/skeleton";
 import { Spinner } from "@nightshift/ui/components/spinner";
 import {
 	Tooltip,
@@ -23,14 +24,16 @@ import { dayWord, formatTime, hoverTime } from "@/shared/format";
 import { RunStatusBadge } from "@/shared/run-status";
 import { CostText, RunEnergy, TestRunBadge, useWorkTime } from "../status";
 
+const NO_STEPS: StepSummary[] = [];
+
 export function RunTitle({
 	run,
 	steps,
 }: {
 	run: RunDetail;
-	steps: StepSummary[];
+	steps: StepSummary[] | null;
 }) {
-	const time = useWorkTime(steps, run.createdAt);
+	const time = useWorkTime(steps ?? NO_STEPS, run.createdAt);
 	const tokens = tokensLabel(run.metrics.tokens);
 
 	return (
@@ -38,42 +41,46 @@ export function RunTitle({
 			<h1 className="min-w-0 truncate text-lg font-semibold tracking-tight">
 				{run.title}
 			</h1>
-			<p className="ml-auto shrink-0 text-sm text-muted-foreground tabular-nums">
-				{time.waited || time.slept ? (
-					<Tooltip>
-						<TooltipTrigger render={<span />}>
-							<span className="sr-only">Worked for </span>
+			{steps === null ? (
+				<Skeleton className="ml-auto h-5 w-40" />
+			) : (
+				<p className="ml-auto shrink-0 text-sm text-muted-foreground tabular-nums">
+					{time.waited || time.slept ? (
+						<Tooltip>
+							<TooltipTrigger render={<span />}>
+								<span className="sr-only">Worked for </span>
+								{time.active}
+								<span className="sr-only">
+									{time.waited ? `, waited for you ${time.waited}` : ""}
+									{time.slept ? `, slept ${time.slept}` : ""}
+								</span>
+							</TooltipTrigger>
+							<TooltipContent>
+								Worked {time.active}
+								{time.waited ? ` · waited for you ${time.waited}` : ""}
+								{time.slept ? ` · slept ${time.slept}` : ""} · open {time.open}
+							</TooltipContent>
+						</Tooltip>
+					) : (
+						<>
+							<span className="sr-only">Ran for </span>
 							{time.active}
-							<span className="sr-only">
-								{time.waited ? `, waited for you ${time.waited}` : ""}
-								{time.slept ? `, slept ${time.slept}` : ""}
-							</span>
-						</TooltipTrigger>
-						<TooltipContent>
-							Worked {time.active}
-							{time.waited ? ` · waited for you ${time.waited}` : ""}
-							{time.slept ? ` · slept ${time.slept}` : ""} · open {time.open}
-						</TooltipContent>
-					</Tooltip>
-				) : (
-					<>
-						<span className="sr-only">Ran for </span>
-						{time.active}
-					</>
-				)}
-				<span aria-hidden="true"> · </span>
-				{tokens ? (
-					<>
-						{tokens}
-						<span aria-hidden="true"> · </span>
-					</>
-				) : null}
-				<span className="sr-only">cost </span>
-				<CostText cost={run} />
-				{run.endedAt === null ? null : (
-					<RunEnergy runId={run.id} computer={run.metrics.computer} />
-				)}
-			</p>
+						</>
+					)}
+					<span aria-hidden="true"> · </span>
+					{tokens ? (
+						<>
+							{tokens}
+							<span aria-hidden="true"> · </span>
+						</>
+					) : null}
+					<span className="sr-only">cost </span>
+					<CostText cost={run} />
+					{run.endedAt === null ? null : (
+						<RunEnergy runId={run.id} computer={run.metrics.computer} />
+					)}
+				</p>
+			)}
 		</div>
 	);
 }

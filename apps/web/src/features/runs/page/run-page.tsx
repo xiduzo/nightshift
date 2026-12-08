@@ -24,7 +24,7 @@ import {
 	SheetTitle,
 } from "@nightshift/ui/components/sheet";
 import { Skeleton } from "@nightshift/ui/components/skeleton";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { SearchXIcon } from "lucide-react";
 import {
@@ -81,7 +81,8 @@ export function RunPage({ runId, stepId }: { runId: string; stepId?: string }) {
 }
 
 function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
-	const run = useQuery(runQueries.get(runId));
+	const queryClient = useQueryClient();
+	const run = useQuery(runQueries.get(runId, queryClient));
 	const projects = useQuery(projectQueries.list());
 	const devices = useQuery(deviceQueries.overview());
 	const stream = useRunStream(runId);
@@ -168,7 +169,7 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 	const openReport = useEffectEvent(() => {
 		if (stepId === undefined && reportStepId !== null) showStep(reportStepId);
 	});
-	const ready = loaded && run.data !== undefined;
+	const ready = loaded && run.data !== undefined && !run.isPlaceholderData;
 	useEffect(() => {
 		if (ready) openReport();
 	}, [ready]);
@@ -301,6 +302,24 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 		...projectCrumbs,
 		{ label: runData.title },
 	];
+
+	if (run.isPlaceholderData) {
+		return (
+			<>
+				<SiteHeader crumbs={crumbs} />
+				<div className="flex flex-1 flex-col">
+					<RunTitle run={runData} steps={null} />
+					<div className="flex min-h-9 min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-b px-3 pb-3 text-sm lg:px-5">
+						<RunBadges run={runData} now={now} reconnecting={false} />
+					</div>
+					<div className="grid flex-1 gap-4 p-3 lg:grid-cols-[2fr_3fr] lg:p-4">
+						<Skeleton className="min-h-72 rounded-xl" />
+						<Skeleton className="min-h-72 rounded-xl" />
+					</div>
+				</div>
+			</>
+		);
+	}
 
 	const ending = (
 		<>

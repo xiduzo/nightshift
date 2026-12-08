@@ -46,6 +46,21 @@ export function cachedRunSummary(
 		const run = runIn(query.state.data, runId);
 		if (run) return run;
 	}
+	return startedRun(queryClient, orpc, runId);
+}
+
+function startedRun(
+	queryClient: QueryClient,
+	orpc: ApiQueryUtils,
+	runId: string,
+): RunSummary | undefined {
+	const starts = queryClient.getMutationCache().findAll({
+		mutationKey: orpc.runs.start.mutationKey(),
+		status: "success",
+	});
+	for (const start of starts) {
+		if (isRun(start.state.data, runId)) return start.state.data;
+	}
 	return undefined;
 }
 

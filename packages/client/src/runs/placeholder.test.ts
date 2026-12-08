@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { QueryClient } from "@tanstack/react-query";
+import { MutationObserver, QueryClient } from "@tanstack/react-query";
 
 import { createApiClient, createQueryUtils } from "../api";
 import { createDashboardQueries } from "../dashboard";
@@ -52,6 +52,17 @@ describe("a run screen starts from the lists in the cache", () => {
 		seed(client, runs.everyRun().queryKey, [run("a", "running")], 1);
 		seed(client, runs.latest(5).queryKey, [run("a", "finished")], 2);
 		expect(cachedRunSummary(client, orpc, "a")?.status).toBe("finished");
+	});
+
+	test("finds a run this screen just started, before any list has it", async () => {
+		const client = new QueryClient();
+		await new MutationObserver(client, {
+			mutationKey: orpc.runs.start.mutationKey(),
+			mutationFn: async () => run("s", "running"),
+		}).mutate();
+		expect(runPlaceholder(client, orpc, "s")?.status).toBe("running");
+		seed(client, runs.latest(5).queryKey, [run("s", "finished")], 2);
+		expect(cachedRunSummary(client, orpc, "s")?.status).toBe("finished");
 	});
 
 	test("the placeholder has the summary and no steps yet", () => {
