@@ -167,6 +167,21 @@ describe("the catch-up when the link comes online", () => {
 		]);
 	});
 
+	test("runs again after a catch-up whose Host did not get in step", async () => {
+		let inStep = false;
+		const { steps, online } = catchUp({
+			names: { team: ["a"] },
+			inStep: () => inStep,
+		});
+		await online();
+		inStep = true;
+		await online();
+		expect(steps.filter((step) => step.startsWith("hold"))).toEqual([
+			"hold a",
+			"hold a",
+		]);
+	});
+
 	test("runs again after a catch-up that did not finish", async () => {
 		let broken = true;
 		const { steps, online } = catchUp({

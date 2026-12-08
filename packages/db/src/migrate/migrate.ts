@@ -247,22 +247,35 @@ async function spendEvents(
 	if (!(await hasColumn(db, "event", "session_id"))) {
 		return { events: 0, sessions: 0, ends: 0 };
 	}
-	const [found] = await db.all<{
-		events: number;
-		sessions: number;
-		ends: number | null;
-	}>(
+	await db.run(
 		sql.raw(
-			"WITH latest AS (SELECT max(seq) AS seq FROM event WHERE type = 'SessionUsage' AND session_id IS NOT NULL GROUP BY session_id), spent AS (SELECT e.session_id, e.payload FROM event e JOIN latest ON latest.seq = e.seq WHERE json_valid(e.payload)) SELECT (SELECT count(*) FROM event WHERE type = 'SessionUsage') AS events, (SELECT count(DISTINCT session_id) FROM event WHERE type = 'SessionUsage') AS sessions, (SELECT count(*) FROM event e JOIN spent ON spent.session_id = e.session_id WHERE e.type = 'SessionEnded' AND json_valid(e.payload) AND ((coalesce(json_type(e.payload, '$.usage'), 'null') = 'null' AND json_type(spent.payload, '$.usage') = 'object') OR (coalesce(json_type(e.payload, '$.costUsd'), 'null') = 'null' AND json_type(spent.payload, '$.costUsd') IN ('integer', 'real')))) AS ends",
+			"CREATE TEMP TABLE spend_count (session_id text PRIMARY KEY, payload text NOT NULL)",
 		),
 	);
-	return {
-		events: found?.events ?? 0,
-		sessions: found?.sessions ?? 0,
-		ends: found?.ends ?? 0,
-	};
+	try {
+		await db.run(
+			sql.raw(
+				"INSERT INTO spend_count (session_id, payload) SELECT e.session_id, e.payload FROM event e JOIN (SELECT max(seq) AS seq FROM event WHERE type = 'SessionUsage' AND session_id IS NOT NULL GROUP BY session_id) AS latest ON latest.seq = e.seq WHERE json_valid(e.payload)",
+			),
+		);
+		const [found] = await db.all<{
+			events: number;
+			sessions: number;
+			ends: number | null;
+		}>(
+			sql.raw(
+				"SELECT (SELECT count(*) FROM event WHERE type = 'SessionUsage') AS events, (SELECT count(*) FROM spend_count) AS sessions, (SELECT count(*) FROM event e WHERE e.type = 'SessionEnded' AND e.session_id IN (SELECT session_id FROM spend_count) AND json_valid(e.payload) AND ((coalesce(json_type(e.payload, '$.usage'), 'null') = 'null' AND json_type((SELECT payload FROM spend_count c WHERE c.session_id = e.session_id), '$.usage') = 'object') OR (coalesce(json_type(e.payload, '$.costUsd'), 'null') = 'null' AND json_type((SELECT payload FROM spend_count c WHERE c.session_id = e.session_id), '$.costUsd') IN ('integer', 'real')))) AS ends",
+			),
+		);
+		return {
+			events: found?.events ?? 0,
+			sessions: found?.sessions ?? 0,
+			ends: found?.ends ?? 0,
+		};
+	} finally {
+		await db.run(sql.raw("DROP TABLE spend_count"));
+	}
 }
-
 async function leftWithoutHost(db: Database): Promise<number> {
 	const [found] = await db.all<{ rows: number }>(
 		sql.raw(

@@ -288,8 +288,8 @@ export async function runSession(
 					outcome: "finished",
 					error: null,
 					errorKind: null,
-					usage: agentEvent.usage ?? null,
-					...settleCost(agentEvent.usage, sessionModel),
+					usage: agentEvent.usage ?? used,
+					...settleCost(agentEvent.usage ?? used ?? undefined, sessionModel),
 					resetAt: null,
 				};
 				if (agentEvent.limit === "turns" && maxTurns !== null) {

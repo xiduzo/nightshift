@@ -324,6 +324,29 @@ describe("the Agent node", () => {
 		expect(transcript.some((e) => e.event.type === "usage")).toBe(false);
 	});
 
+	test("a session that finishes without its usage keeps the spend it told so far", async () => {
+		const harness = fakeHarness({
+			...reportingScript("pass"),
+			model: "claude-sonnet-4-6",
+			steps: [
+				{
+					type: "usage",
+					usage: { inputTokens: 1_000_000, outputTokens: 100_000 },
+				},
+				...(reportingScript("pass").steps ?? []),
+			],
+			outcome: { type: "finished" },
+		});
+		const h = await startRun(sandbox, flowOf([agent("worker")]), { harness });
+		await drive(h, { inputs: {} });
+		const [ended] = payloads(await h.events(), "SessionEnded");
+		expect(ended?.usage).toEqual({
+			inputTokens: 1_000_000,
+			outputTokens: 100_000,
+		});
+		expect(ended?.costUsd).toBeCloseTo(4.5, 6);
+	});
+
 	test("thinking and a subagent's work go to the transcript; the subagent's text is not the output", async () => {
 		const harness = fakeHarness({
 			...reportingScript("pass"),
