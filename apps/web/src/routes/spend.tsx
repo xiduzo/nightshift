@@ -4,6 +4,7 @@ import { PAGE_RANGES } from "@/features/dashboard";
 import { preloadSpendPage, SpendPage } from "@/features/spend";
 
 export const Route = createFileRoute("/spend")({
+	ssr: false,
 	validateSearch: (
 		search: Record<string, unknown>,
 	): { range?: (typeof PAGE_RANGES)[number] } => ({
