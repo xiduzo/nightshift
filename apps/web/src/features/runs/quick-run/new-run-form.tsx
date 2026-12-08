@@ -80,11 +80,12 @@ export function QuickRunDialog({
 
 	const devices = useQuery({
 		...runQueries.devices(projectId),
-		enabled: open && agent.profile !== undefined,
+		enabled: open,
 		meta: { quietErrors: true },
 	});
 
-	const canSubmit = prompt.trim() !== "" && !starting && !devices.isLoading;
+	const waitsForDevices = agent.profile !== undefined && devices.isLoading;
+	const canSubmit = prompt.trim() !== "" && !starting && !waitsForDevices;
 
 	const submit = () => {
 		if (!canSubmit) return;
