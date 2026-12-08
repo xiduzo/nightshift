@@ -38,6 +38,10 @@ export function keptRunQuery<T>(runId: string, fold: EntryFold<T>) {
 	});
 }
 
+export function keptRunKey<T>(runId: string, fold: EntryFold<T>): string {
+	return `${runId}:${foldId(fold as EntryFold<unknown>)}`;
+}
+
 export function keptRunSeq<T>(
 	queryClient: QueryClient,
 	runId: string,

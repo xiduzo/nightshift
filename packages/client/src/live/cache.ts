@@ -131,15 +131,20 @@ export type FollowHostOptions = {
 	signal: AbortSignal;
 };
 
-export type FollowLiveRunOptions = {
+export type WatchLiveRunOptions = {
+	key: string;
 	client: RunWatchClient;
 	runId: string;
 	afterSeq?: number;
-	signal: AbortSignal;
 	onBatch(batch: RunStreamBatch): void;
 	onConnection?(connection: RunStreamConnection): void;
 	flushMs?: number;
-	flushOnStop?: boolean;
+};
+
+type RunShare = {
+	connection: RunStreamConnection;
+	listeners: Set<(connection: RunStreamConnection) => void>;
+	controller: AbortController;
 };
 
 export type LiveCache = {
@@ -147,7 +152,7 @@ export type LiveCache = {
 	gateAnswered(gate: GateAnswer, result: GateAnswerResult): void;
 	runActed(runId: string): void;
 	changed(...changes: Change[]): void;
-	followRun(options: FollowLiveRunOptions): Promise<void>;
+	watchRun(options: WatchLiveRunOptions): () => void;
 };
 
 export function createLiveCache({
@@ -173,6 +178,7 @@ export function createLiveCache({
 	let reading: "idle" | "soon" | "window" = "idle";
 	const echoes = new Map<Change, object>();
 	let stopPoll: (() => void) | null = null;
+	const runShares = new Map<string, RunShare>();
 
 	function holdsGate(runId: string): boolean {
 		const open = queryClient.getQueryData<OpenGate[]>(openKey);
@@ -445,30 +451,56 @@ export function createLiveCache({
 			readNow(changes);
 		},
 
-		async followRun({
+		watchRun({
+			key,
 			onBatch,
+			onConnection,
 			flushMs = DEFAULT_FLUSH_MS,
-			flushOnStop = false,
 			...follow
 		}) {
-			const buffer = createRunStreamBuffer({
-				flushMs,
-				schedule,
-				lastSeq: follow.afterSeq ?? null,
-				onFlush: onBatch,
-			});
-			const stop = () => buffer.stop({ flush: flushOnStop });
-			follow.signal.addEventListener("abort", stop, { once: true });
-			try {
-				await followRun({
+			const share = runShares.get(key) ?? startRunShare();
+			const listen = onConnection ?? (() => {});
+			share.listeners.add(listen);
+			if (share.connection !== "connecting") listen(share.connection);
+			return () => {
+				share.listeners.delete(listen);
+				if (share.listeners.size > 0) return;
+				if (runShares.get(key) === share) runShares.delete(key);
+				share.controller.abort();
+			};
+
+			function startRunShare(): RunShare {
+				const share: RunShare = {
+					connection: "connecting",
+					listeners: new Set(),
+					controller: new AbortController(),
+				};
+				runShares.set(key, share);
+				const { signal } = share.controller;
+				const buffer = createRunStreamBuffer({
+					flushMs,
+					schedule,
+					lastSeq: follow.afterSeq ?? null,
+					onFlush: onBatch,
+				});
+				const stop = () => buffer.stop({ flush: true });
+				signal.addEventListener("abort", stop, { once: true });
+				void followRun({
 					...follow,
+					signal,
 					...(wait ? { wait } : {}),
 					onEntry: buffer.entry,
 					onStep: buffer.step,
 					onStatus: buffer.status,
+					onConnection(connection) {
+						share.connection = connection;
+						for (const listener of share.listeners) listener(connection);
+					},
+				}).finally(() => {
+					stop();
+					if (runShares.get(key) === share) runShares.delete(key);
 				});
-			} finally {
-				stop();
+				return share;
 			}
 		},
 	};

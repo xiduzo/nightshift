@@ -1,19 +1,12 @@
 import {
-	type EntryFold,
 	type RunStreamConnection,
 	type TranscriptEntry,
 	useLiveRun,
 } from "@nightshift/client";
 
 import { useSignedIn } from "@/features/access";
+import { RUN_ENTRIES, RUN_FLUSH_MS } from "@/shared/live-run";
 import { useWhileFocused } from "@/shared/refresh";
-
-const MAX_ENTRIES = 5000;
-
-const NEWEST: EntryFold<TranscriptEntry[]> = {
-	empty: () => [],
-	add: (kept, entries) => [...kept, ...entries].slice(-MAX_ENTRIES),
-};
 
 export function useRunTranscript(runId: string): {
 	entries: TranscriptEntry[];
@@ -21,9 +14,9 @@ export function useRunTranscript(runId: string): {
 } {
 	const { host } = useSignedIn();
 	const { entries, connection } = useLiveRun(host, runId, {
-		entries: NEWEST,
-		flushMs: 150,
+		entries: RUN_ENTRIES,
+		flushMs: RUN_FLUSH_MS,
 		...useWhileFocused(),
 	});
-	return { entries, connection };
+	return { entries: entries.newest, connection };
 }

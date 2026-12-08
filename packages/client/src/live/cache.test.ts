@@ -1080,12 +1080,11 @@ describe("a save on this screen", () => {
 describe("the live cache follows one run", () => {
 	test("in batches, and it reads nothing again: the screen lays the steps over the run", async () => {
 		const { live, stale, timers } = setUp();
-		const controller = new AbortController();
 		const batches: RunStreamBatch[] = [];
 		let send: (items: RunStreamItem[]) => void = () => {};
 		const client: RunWatchClient = {
 			runs: {
-				watch: async (input) => {
+				watch: async (input, options) => {
 					expect(input).toEqual({ runId: "r1", afterSeq: 4 });
 					return (async function* () {
 						const items = await new Promise<RunStreamItem[]>((resolve) => {
@@ -1093,19 +1092,18 @@ describe("the live cache follows one run", () => {
 						});
 						yield* items;
 						await new Promise((resolve) =>
-							controller.signal.addEventListener("abort", resolve),
+							options?.signal?.addEventListener("abort", resolve),
 						);
 					})();
 				},
 			},
 		};
-		const followed = live.followRun({
+		const stop = live.watchRun({
+			key: "r1:0",
 			client,
 			runId: "r1",
 			afterSeq: 4,
-			signal: controller.signal,
 			flushMs: 100,
-			flushOnStop: true,
 			onBatch: (batch) => batches.push(batch),
 		});
 		await Bun.sleep(0);
@@ -1123,31 +1121,86 @@ describe("the live cache follows one run", () => {
 		expect(batches[0]?.status).toBe("running");
 		timers.due(0);
 		expect(stale()).toEqual(NOTHING);
-		controller.abort();
-		await followed;
+		stop();
 	});
 
-	test("a run's stream that stops hands on what gathered, when asked", async () => {
+	test("a run's stream that stops hands on what gathered", async () => {
 		const { live } = setUp();
-		const controller = new AbortController();
 		const batches: RunStreamBatch[] = [];
+		let yielded: () => void = () => {};
+		const sent = new Promise<void>((resolve) => {
+			yielded = resolve;
+		});
 		const client: RunWatchClient = {
 			runs: {
-				watch: async () =>
+				watch: async (_input, options) =>
 					(async function* () {
 						yield { kind: "transcript", entry: { seq: 1 } } as RunStreamItem;
-						controller.abort();
+						yielded();
+						await new Promise((resolve) =>
+							options?.signal?.addEventListener("abort", resolve),
+						);
 					})(),
 			},
 		};
-		await live.followRun({
+		const stop = live.watchRun({
+			key: "r1:0",
 			client,
 			runId: "r1",
-			signal: controller.signal,
-			flushOnStop: true,
 			onBatch: (batch) => batches.push(batch),
 		});
+		await sent;
+		await Bun.sleep(0);
+		stop();
 		expect(batches.map((batch) => batch.lastSeq)).toEqual([1]);
+	});
+
+	test("two screens of one run share one stream, which stops when the last one leaves", async () => {
+		const { live } = setUp();
+		const opened: unknown[] = [];
+		let aborted = 0;
+		const client: RunWatchClient = {
+			runs: {
+				watch: async (input, options) => {
+					opened.push(input);
+					return (async function* () {
+						yield { kind: "status", status: "running" } as RunStreamItem;
+						await new Promise((resolve) =>
+							options?.signal?.addEventListener("abort", () => {
+								aborted++;
+								resolve(undefined);
+							}),
+						);
+					})();
+				},
+			},
+		};
+		const seen: string[] = [];
+		const watch = (name: string) =>
+			live.watchRun({
+				key: "r1:0",
+				client,
+				runId: "r1",
+				onBatch: () => {},
+				onConnection: (connection) => seen.push(`${name} ${connection}`),
+			});
+		const leaveRun = watch("run");
+		await Bun.sleep(0);
+		await Bun.sleep(0);
+		const leaveTranscript = watch("transcript");
+		expect(opened).toHaveLength(1);
+		expect(seen).toEqual(["run live", "transcript live"]);
+
+		leaveRun();
+		await Bun.sleep(0);
+		expect(aborted).toBe(0);
+		leaveTranscript();
+		await Bun.sleep(0);
+		expect(aborted).toBe(1);
+
+		const again = watch("again");
+		expect(opened).toHaveLength(2);
+		again();
 	});
 });
 
