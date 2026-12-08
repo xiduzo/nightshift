@@ -161,6 +161,7 @@ function hubHost() {
 	const hello = {
 		host: { id: HOST, name: "studio", addresses: [] },
 		version: PROTOCOL_VERSION,
+		epoch: "epoch-a",
 		deviceId: DEVICE.id,
 		personId: ME,
 		spaces: [],

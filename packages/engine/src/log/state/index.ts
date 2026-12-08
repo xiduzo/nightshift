@@ -9,6 +9,11 @@ export {
 	type ServiceHold,
 } from "./holds";
 export {
+	type LiveSpend,
+	type SessionSpend,
+	withLiveSpend,
+} from "./live-spend";
+export {
 	type DerivedItem,
 	type DerivedSession,
 	type DerivedStep,

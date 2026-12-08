@@ -116,25 +116,27 @@ describe("stepMetrics", () => {
 		});
 	});
 
-	test("counts a running session until its latest event, and no wall time yet", () => {
+	test("counts a running session until its spend so far, and no wall time yet", () => {
 		const l = log()
 			.at(0)
 			.runStarted()
 			.at(10)
 			.stepStarted("s1", "a")
 			.at(20)
-			.sessionStarted("s1", "x1")
-			.at(80)
-			.push(
-				"SessionUsage",
-				{
+			.sessionStarted("s1", "x1");
+		const [opened] = deriveSteps(l.state());
+		if (!opened) throw new Error("no step");
+		const step = {
+			...opened,
+			sessions: opened.sessions.map((session) => ({
+				...session,
+				spent: {
 					usage: { inputTokens: 50, outputTokens: 5 },
 					costUsd: null,
 				},
-				{ stepId: "s1", sessionId: "x1" },
-			);
-		const [step] = deriveSteps(l.state());
-		if (!step) throw new Error("no step");
+				lastAt: 80,
+			})),
+		};
 		expect(stepMetrics(step)).toMatchObject({
 			wallMs: null,
 			agentMs: 60,

@@ -6,7 +6,7 @@ export type NotifierFact = {
 	spaceId: string;
 	runId: string;
 	seq: number;
-	changes: "status" | "progress" | "detail" | "spend";
+	changes: "status" | "progress" | "detail";
 } & (
 	| { kind: "gate-opened"; stepId: string; urgency?: GateUrgency }
 	| {

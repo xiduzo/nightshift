@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { DeviceKeyAccess, DeviceKeyPermission } from "@nightshift/auth";
 import {
 	type Auth,
@@ -169,6 +170,7 @@ export function wireHost(deps: HostDeps) {
 			spaces,
 			settings,
 			self: deps.self,
+			epoch: randomUUID(),
 		}),
 	};
 }

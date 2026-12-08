@@ -37,6 +37,8 @@ const SETTINGS_SHAPE = "20261202080300_notification_settings_current";
 
 const FLOW_COPY = "20261205233336_flow_copy";
 
+const SESSION_SPEND = "20261208192337_session_spend_live";
+
 const REPLACED_TABLES = [
 	"setting",
 	"connection",
@@ -107,6 +109,7 @@ export async function migrateDb(
 		ahead(FLOW_COPY) && (await hasColumn(db, "run", "flow"))
 			? await runFlowCopies(db)
 			: null;
+	const spends = ahead(SESSION_SPEND) ? await spendEvents(db) : null;
 	const copyName = (
 		[
 			[endCodes && endCodes.ends + endCodes.removals > 0, "run-end-codes"],
@@ -122,6 +125,7 @@ export async function migrateDb(
 				flowCopies !== null && flowCopies.runs + flowCopies.prompts > 0,
 				"flow-copy",
 			],
+			[spends !== null && spends.events > 0, "session-spend-live"],
 		] as const
 	).find(([needed]) => needed)?.[1];
 	const copy = copyName ? await copyBeside(db, copyName) : null;
@@ -195,6 +199,16 @@ export async function migrateDb(
 			`Migration ${FLOW_COPY}: moved the flow copies of ${flowCopies.runs} runs into ${moved.copies} stored copies, and ${moved.runs} runs point to them. Removed the prompt column of ${flowCopies.prompts} agent sessions. The SessionStarted event of ${flowCopies.prompts - flowCopies.promptsOnlyHere} of them holds the same prompt. The copy of the database: ${copy}`,
 		);
 	}
+	if (
+		spends &&
+		spends.events > 0 &&
+		copy !== null &&
+		after.has(SESSION_SPEND)
+	) {
+		console.info(
+			`Migration ${SESSION_SPEND}: removed ${spends.events} SessionUsage events of ${spends.sessions} agent sessions. A session keeps its spend in its SessionEnded event. ${spends.ends} of these events took the last spend so far, because they had no spend or no cost of their own. The copy of the database: ${copy}`,
+		);
+	}
 	if (before.has(LEFT_SPACES) || !after.has(LEFT_SPACES)) return;
 	const [added] = await db.all<{ rows: number; unknown: number | null }>(
 		sql.raw(
@@ -225,6 +239,28 @@ async function eventsWithoutCodes(
 		),
 	);
 	return { ends: found?.ends ?? 0, removals: found?.removals ?? 0 };
+}
+
+async function spendEvents(
+	db: Database,
+): Promise<{ events: number; sessions: number; ends: number }> {
+	if (!(await hasColumn(db, "event", "session_id"))) {
+		return { events: 0, sessions: 0, ends: 0 };
+	}
+	const [found] = await db.all<{
+		events: number;
+		sessions: number;
+		ends: number | null;
+	}>(
+		sql.raw(
+			"WITH latest AS (SELECT max(seq) AS seq FROM event WHERE type = 'SessionUsage' AND session_id IS NOT NULL GROUP BY session_id), spent AS (SELECT e.session_id, e.payload FROM event e JOIN latest ON latest.seq = e.seq WHERE json_valid(e.payload)) SELECT (SELECT count(*) FROM event WHERE type = 'SessionUsage') AS events, (SELECT count(DISTINCT session_id) FROM event WHERE type = 'SessionUsage') AS sessions, (SELECT count(*) FROM event e JOIN spent ON spent.session_id = e.session_id WHERE e.type = 'SessionEnded' AND json_valid(e.payload) AND ((coalesce(json_type(e.payload, '$.usage'), 'null') = 'null' AND json_type(spent.payload, '$.usage') = 'object') OR (coalesce(json_type(e.payload, '$.costUsd'), 'null') = 'null' AND json_type(spent.payload, '$.costUsd') IN ('integer', 'real')))) AS ends",
+		),
+	);
+	return {
+		events: found?.events ?? 0,
+		sessions: found?.sessions ?? 0,
+		ends: found?.ends ?? 0,
+	};
 }
 
 async function leftWithoutHost(db: Database): Promise<number> {

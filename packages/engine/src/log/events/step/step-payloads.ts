@@ -124,11 +124,6 @@ export type StepPayloads = {
 		harness: AgentHarnessName;
 	};
 	HarnessSessionAssigned: { harnessSessionId: string; model: string | null };
-	SessionUsage: {
-		usage: AgentUsage;
-		costUsd: number | null;
-		costSource?: CostSource | null;
-	};
 	SessionEnded: {
 		outcome: SessionOutcome;
 		error: string | null;

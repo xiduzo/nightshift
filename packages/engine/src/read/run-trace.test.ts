@@ -203,15 +203,10 @@ describe("runTrace", () => {
 			.runStarted()
 			.stepStarted("s1", "build")
 			.sessionStarted("s1", "x1")
-			.push(
-				"SessionUsage",
-				{
-					usage: { inputTokens: 10, outputTokens: 5 },
-					costUsd: 0.4,
-					costSource: "estimated",
-				},
-				{ stepId: "s1", sessionId: "x1" },
-			)
+			.sessionEnded("s1", "x1", "interrupted", 0.4, {
+				usage: { inputTokens: 10, outputTokens: 5 },
+				costSource: "estimated",
+			})
 			.stepEnded("s1", "interrupted")
 			.stepStarted("d1", "decide")
 			.push(
@@ -229,7 +224,7 @@ describe("runTrace", () => {
 		const trace = runTrace(b.state());
 		const [build, decide] = trace?.steps ?? [];
 		expect(build?.ends[0]?.sessions).toMatchObject([
-			{ id: "x1", endedAt: null, costUsd: 0.4, costBasis: "estimated" },
+			{ id: "x1", costUsd: 0.4, costBasis: "estimated" },
 		]);
 		expect(decide?.ends[0]).toMatchObject({
 			costUsd: 0.02,

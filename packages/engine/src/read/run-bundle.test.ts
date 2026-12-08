@@ -183,7 +183,7 @@ describe("exportRun", () => {
 
 		const opened = await openRunBundle(path);
 		expect(opened.meta).toMatchObject({
-			formatVersion: 11,
+			formatVersion: 12,
 			runId,
 			missingTranscripts: [],
 			redacted: 0,

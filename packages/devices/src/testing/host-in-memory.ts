@@ -224,6 +224,7 @@ export function linksTo(
 		return {
 			hostId,
 			state: () => ({ status: "online", address: "memory", since: 0 }),
+			epoch: () => "memory",
 			client: () => client,
 			stream: () => {
 				throw new Error("This link runs no streams in memory.");

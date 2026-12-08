@@ -48,6 +48,7 @@ describe("answerHello", () => {
 			{ id: "desktop", name: "desktop" },
 		]);
 		expect(p.registry.seenIds).toEqual(["laptop"]);
+		expect(home.epoch).toBe("epoch-a");
 		p.registry.put({
 			id: "travel",
 			name: "travel",

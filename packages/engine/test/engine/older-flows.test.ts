@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { fakeHarness } from "@nightshift/agents/testing";
 import { run, step } from "@nightshift/db/schema";
@@ -350,33 +351,42 @@ describe("a run of an older flow", () => {
 			bus: createRunBus(),
 			dataDir: sandbox.dataDir,
 		});
-		const row = (id: string, flow: string, bodyFlows: string) => ({
-			id,
-			spaceId: sandbox.spaceId,
-			projectId,
-			flowName: "night",
-			flow,
-			bodyFlows,
-			flowRevision: null,
-			bodyFlowRevisions: "{}",
-			title: id,
-			worktreePath: "/x",
-			branch: "b",
-			baseRef: "main",
-			walkerId: "far",
-			deviceId: "far",
-			deviceNames: JSON.stringify({ far: "far" }),
-			fallbacks: null,
-			startedBy: null,
-			createdAt: now(),
-		});
+		const key = (json: string) =>
+			createHash("sha3-256").update(json).digest("hex");
+		const texts = new Map<string, string>();
+		const row = (id: string, flow: string, bodyFlows: string) => {
+			texts.set(key(flow), flow);
+			texts.set(key(bodyFlows), bodyFlows);
+			return {
+				id,
+				spaceId: sandbox.spaceId,
+				projectId,
+				flowName: "night",
+				flowHash: key(flow),
+				bodyFlowsHash: key(bodyFlows),
+				flowRevision: null,
+				bodyFlowRevisions: "{}",
+				title: id,
+				worktreePath: "/x",
+				branch: "b",
+				baseRef: "main",
+				walkerId: "far",
+				deviceId: "far",
+				deviceNames: JSON.stringify({ far: "far" }),
+				fallbacks: null,
+				startedBy: null,
+				createdAt: now(),
+			};
+		};
 		const old = JSON.stringify(OLD.top);
+		const runs = [
+			row("far-old", old, JSON.stringify({ build: OLD.build })),
+			row("far-new", JSON.stringify(current), "{}"),
+			row("far-broken", "{", "{"),
+		];
 		await history.ingest({
-			runs: [
-				row("far-old", old, JSON.stringify({ build: OLD.build })),
-				row("far-new", JSON.stringify(current), "{}"),
-				row("far-broken", "{", "{"),
-			],
+			runs,
+			flows: [...texts].map(([hash, json]) => ({ hash, json })),
 			steps: [],
 			sessions: [],
 			events: [],

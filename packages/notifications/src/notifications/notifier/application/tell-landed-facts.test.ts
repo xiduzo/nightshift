@@ -105,7 +105,6 @@ describe("the open screens hear when a run changes", () => {
 		const n = await setup();
 
 		await n.tellLanded([
-			n.landed("run-1", { kind: "other", changes: "spend" }),
 			n.landed("run-1", { kind: "other", changes: "detail" }),
 			n.landed("run-1", { kind: "other", changes: "detail" }),
 		]);

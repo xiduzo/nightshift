@@ -136,7 +136,15 @@ export function closingEvents(
 		type: "SessionEnded",
 		stepId: session.stepId,
 		sessionId: session.id,
-		payload: { ...rule.session, usage: null, costUsd: null, resetAt: null },
+		payload: {
+			...rule.session,
+			usage: session.spent?.usage ?? null,
+			costUsd: session.spent?.costUsd ?? null,
+			...(session.spent?.costSource !== undefined
+				? { costSource: session.spent.costSource }
+				: {}),
+			resetAt: null,
+		},
 	}));
 	for (const step of open.steps) {
 		const node = flows

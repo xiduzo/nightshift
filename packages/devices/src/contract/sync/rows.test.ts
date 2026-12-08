@@ -1,6 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { runRowsSchema } from "./rows";
 
+const KEY = "a".repeat(64);
+const NONE = {
+	runs: [],
+	flows: [],
+	steps: [],
+	sessions: [],
+	events: [],
+	spends: [],
+};
+
 describe("the rows of runs on the wire", () => {
 	test("a run has each field of its row", () => {
 		const run = {
@@ -8,8 +18,8 @@ describe("the rows of runs on the wire", () => {
 			spaceId: "space",
 			projectId: "project",
 			flowName: "build",
-			flow: "{}",
-			bodyFlows: "{}",
+			flowHash: KEY,
+			bodyFlowsHash: KEY,
 			flowRevision: null,
 			bodyFlowRevisions: "{}",
 			title: "build",
@@ -24,16 +34,35 @@ describe("the rows of runs on the wire", () => {
 			createdAt: 1,
 		};
 		const accepts = (row: object) =>
-			runRowsSchema.safeParse({
-				runs: [row],
-				steps: [],
-				sessions: [],
-				events: [],
-			}).success;
+			runRowsSchema.safeParse({ ...NONE, runs: [row] }).success;
 		expect(accepts(run)).toBe(true);
 		for (const field of Object.keys(run)) {
 			const { [field as keyof typeof run]: _, ...without } = run;
 			expect(accepts(without), field).toBe(false);
 		}
+	});
+
+	test("a run names its flows by key, and a flow copy goes beside it", () => {
+		const accepts = (flows: object[]) =>
+			runRowsSchema.safeParse({ ...NONE, flows }).success;
+		expect(accepts([{ hash: KEY, json: "{}" }])).toBe(true);
+		expect(accepts([{ hash: "not a key", json: "{}" }])).toBe(false);
+		expect(accepts([{ hash: KEY }])).toBe(false);
+	});
+
+	test("a session row has no prompt", () => {
+		const session = {
+			id: "x1",
+			spaceId: "space",
+			runId: "run-1",
+			stepId: "s1",
+			harnessSessionId: null,
+			createdAt: 1,
+		};
+		const parsed = runRowsSchema.parse({
+			...NONE,
+			sessions: [{ ...session, prompt: "" }],
+		});
+		expect(parsed.sessions).toEqual([session]);
 	});
 });

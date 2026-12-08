@@ -165,16 +165,14 @@ describe("landedFacts", () => {
 		expect(fact).toMatchObject({ kind: "step-ended", changes: "status" });
 	});
 
-	test("what each event changes: the progress, the page, or the spend", () => {
+	test("what each event changes: the progress or the page", () => {
 		const facts = landedFacts([
 			landed("WalkerMoved", { from: "a", to: "b" } as never, null),
 			landed("EdgeTaken", {} as never),
-			landed("SessionUsage", {} as never),
 		]);
 		expect(facts.map((f) => [f.kind, f.changes])).toEqual([
 			["other", "progress"],
 			["other", "detail"],
-			["other", "spend"],
 		]);
 	});
 });

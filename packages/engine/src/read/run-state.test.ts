@@ -401,22 +401,6 @@ describe("sessionCost", () => {
 			}),
 		).toEqual({ usd: 0.25, estimated: false, missing: 0, calls: 1 });
 	});
-
-	test("the log keeps the last running total of each session", () => {
-		const b = log();
-		const push: typeof b.push = (type, payload) =>
-			b.push(type, payload, { stepId: "s1", sessionId: "a" });
-		const events = b.events;
-		push("SessionStarted", {
-			prompt: "go",
-			resumeSessionId: null,
-			harness: "claude-code",
-		});
-		push("SessionUsage", { ...spent, costUsd: 0.1 });
-		push("SessionUsage", spent);
-		expect([...foldRun(events).sessions.values()][0]?.spent).toEqual(spent);
-		expect(sumCost(foldRun(events)).usd).toBe(0.2);
-	});
 });
 
 describe("gates", () => {
@@ -910,14 +894,27 @@ describe("the run budget", () => {
 		expect(deriveBudgetSpend(foldRun(l.events)).usd).toBeCloseTo(1.75, 9);
 		l.resumed("worker");
 		expect(deriveBudgetSpend(foldRun(l.events)).usd).toBe(0);
-		l.stepStarted("s3", "worker", 2)
-			.sessionStarted("s3", "b")
-			.push(
-				"SessionUsage",
-				{ usage: { inputTokens: 1, outputTokens: 1 }, costUsd: 0.5 },
-				{ stepId: "s3", sessionId: "b" },
-			);
-		expect(deriveBudgetSpend(foldRun(l.events)).usd).toBe(0.5);
+		l.stepStarted("s3", "worker", 2).sessionStarted("s3", "b");
+		const state = foldRun(l.events);
+		const session = state.sessions.get("b");
+		if (!session) throw new Error("no session");
+		const running = {
+			...state,
+			sessions: new Map([
+				...state.sessions,
+				[
+					"b",
+					{
+						...session,
+						spent: {
+							usage: { inputTokens: 1, outputTokens: 1 },
+							costUsd: 0.5,
+						},
+					},
+				],
+			]),
+		};
+		expect(deriveBudgetSpend(running).usd).toBe(0.5);
 	});
 });
 

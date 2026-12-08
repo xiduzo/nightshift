@@ -236,6 +236,15 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 		rows: Pick<typeof run.$inferSelect, keyof typeof SUMMARY_COLUMNS>[],
 	): Promise<RunSummary[]> {
 		const facts = await factsOfRuns(rows.map((r) => r.id));
+		const spending = new Set(log.spends().map((spend) => spend.runId));
+		for (const { id } of rows) {
+			if (!spending.has(id)) continue;
+			const row = await log.row(id);
+			facts.set(
+				id,
+				listedFacts(await one(id, runFacts), () => flowCopiesOf(row)),
+			);
+		}
 		const deviceOf = await namer(
 			spaceId,
 			rows.flatMap((r) => [r.walkerId, r.deviceId]),

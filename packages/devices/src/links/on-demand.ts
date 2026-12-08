@@ -64,8 +64,10 @@ type Held = {
 export function catchUpOnDemand(deps: {
 	documents: Pick<SyncedDocuments, "onDemandOf" | "hold">;
 	spaces(): Promise<readonly string[]>;
-	link: Pick<Link, "inStep">;
+	link: Pick<Link, "inStep" | "epoch">;
 }): (client: HostClient, signal: AbortSignal) => Promise<void> {
+	let caughtUp: string | null = null;
+
 	async function holdOrSkip(name: string): Promise<Held | null> {
 		try {
 			return { name, held: await deps.documents.hold(name) };
@@ -82,10 +84,14 @@ export function catchUpOnDemand(deps: {
 		return deps.link.inStep(names, options).catch(() => false);
 	}
 
-	async function catchUp(names: readonly string[], signal: AbortSignal) {
+	async function catchUp(
+		names: readonly string[],
+		signal: AbortSignal,
+	): Promise<boolean> {
 		const held = (await Promise.all(names.map(holdOrSkip))).filter(
 			(each): each is Held => each !== null,
 		);
+		if (held.length === 0) return names.length === 0;
 		const all = await inStep(
 			held.map((each) => each.name),
 			{ timeoutMs: CATCH_UP_MS, signal },
@@ -97,15 +103,28 @@ export function catchUpOnDemand(deps: {
 				(await inStep([name], { timeoutMs: 0, signal }));
 			document.release(sent ? { soon: true } : { unsent: true });
 		}
+		return held.length === names.length;
 	}
 
 	return async (_client, signal) => {
 		const spaces = await deps.spaces();
-		const names = (
-			await Promise.all(spaces.map((id) => deps.documents.onDemandOf(id)))
-		).flat();
-		for (let at = 0; at < names.length && !signal.aborted; at += CATCH_UP_BATCH)
-			await catchUp(names.slice(at, at + CATCH_UP_BATCH), signal);
+		const epoch = deps.link.epoch();
+		const key = epoch === null ? null : `${epoch} ${[...spaces].sort().join()}`;
+		if (key === null || key !== caughtUp) {
+			const names = (
+				await Promise.all(spaces.map((id) => deps.documents.onDemandOf(id)))
+			).flat();
+			let whole = true;
+			for (
+				let at = 0;
+				at < names.length && !signal.aborted;
+				at += CATCH_UP_BATCH
+			) {
+				if (!(await catchUp(names.slice(at, at + CATCH_UP_BATCH), signal)))
+					whole = false;
+			}
+			caughtUp = whole && !signal.aborted ? key : null;
+		}
 		await new Promise<void>((resolve) => {
 			if (signal.aborted) resolve();
 			else signal.addEventListener("abort", () => resolve(), { once: true });

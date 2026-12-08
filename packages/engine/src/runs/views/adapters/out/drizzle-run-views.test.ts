@@ -127,6 +127,7 @@ const make = async (neighbours: ViewNeighbours) => {
 		changed: (runId: string, stepId?: string) =>
 			bus.publish(runId, change(stepId)),
 		row: (runId: string) => getRunRow(db, runId),
+		log,
 	};
 };
 
@@ -415,6 +416,32 @@ describe("RunViews over the database and the run log", () => {
 		);
 		expect(await views.runSummary("another-space", "r1")).toBeNull();
 		expect(await views.runSummary(under.spaceId, "unknown")).toBeNull();
+	});
+
+	test("a running session's spend so far counts in the run's summary and list", async () => {
+		await under.append(stepStarted("s1"));
+		await under.log.append({
+			type: "SessionStarted",
+			runId: "r1",
+			stepId: "s1",
+			sessionId: "x1",
+			payload: { prompt: "p", resumeSessionId: null, harness: "claude-code" },
+		});
+		expect((await views.runSummary(under.spaceId, "r1"))?.costUsd).toBe(0);
+		await under.log.spend({
+			spaceId: under.spaceId,
+			runId: "r1",
+			stepId: "s1",
+			sessionId: "x1",
+			walkerId: "walker",
+			spent: { usage: { inputTokens: 10, outputTokens: 1 }, costUsd: 0.3 },
+			at: now() + 1,
+		});
+		expect((await views.runSummary(under.spaceId, "r1"))?.costUsd).toBe(0.3);
+		const [listed] = await views.listRuns(under.spaceId, undefined, {
+			limit: 1,
+		});
+		expect(listed?.costUsd).toBe(0.3);
 	});
 
 	test("a run list by activity puts the run that last did something first", async () => {

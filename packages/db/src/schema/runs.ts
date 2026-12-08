@@ -162,6 +162,11 @@ export const event = sqliteTable(
 	],
 );
 
+export const walkerTop = sqliteTable("walker_top", {
+	walkerId: text("walker_id").primaryKey(),
+	walkerSeq: integer("walker_seq").notNull(),
+});
+
 export const keptVariable = sqliteTable(
 	"kept_variable",
 	{

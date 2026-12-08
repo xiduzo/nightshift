@@ -14,7 +14,7 @@ const gateDeadlineSchema = z.object({
 	choose: z.string(),
 });
 
-const agentUsageSchema = z.object({
+export const agentUsageSchema = z.object({
 	inputTokens: z.number(),
 	outputTokens: z.number(),
 	cacheReadTokens: z.number().optional(),

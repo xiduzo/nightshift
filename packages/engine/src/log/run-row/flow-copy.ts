@@ -23,17 +23,24 @@ function storedFlows<R extends RunFlowTexts>(
 	};
 }
 
-function saveFlowCopies(db: Database, rows: readonly RunFlowTexts[]) {
+export function saveFlowCopies(
+	db: Database,
+	copies: readonly { hash: string; json: string }[],
+) {
+	return db
+		.insert(flowCopy)
+		.values([...copies])
+		.onConflictDoNothing();
+}
+
+function copiesOf(rows: readonly RunFlowTexts[]) {
 	const copies = new Map<string, string>();
 	for (const row of rows) {
 		for (const json of [row.flow, row.bodyFlows]) {
 			copies.set(flowCopyHash(json), json);
 		}
 	}
-	return db
-		.insert(flowCopy)
-		.values([...copies].map(([hash, json]) => ({ hash, json })))
-		.onConflictDoNothing();
+	return [...copies].map(([hash, json]) => ({ hash, json }));
 }
 
 export type RunRowInsert = Omit<typeof run.$inferInsert, keyof FlowHashes> &
@@ -41,7 +48,7 @@ export type RunRowInsert = Omit<typeof run.$inferInsert, keyof FlowHashes> &
 
 export function runRowInserts(db: Database, rows: readonly RunRowInsert[]) {
 	return [
-		saveFlowCopies(db, rows),
+		saveFlowCopies(db, copiesOf(rows)),
 		db.insert(run).values(rows.map(storedFlows)),
 	] as const;
 }

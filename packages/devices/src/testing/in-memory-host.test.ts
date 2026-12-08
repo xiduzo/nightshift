@@ -1,10 +1,16 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { createSandbox, type Sandbox } from "@nightshift/engine/testing";
 import { now } from "@nightshift/time";
 import { ORPCError } from "@orpc/server";
 import type { RunCommand, RunRows } from "../contract";
 import { inMemoryHostClient } from "./in-memory-host";
 import { type PairedReplicas, pairedReplicas } from "./paired";
+
+const EMPTY_FLOW = {
+	hash: createHash("sha3-256").update("{}").digest("hex"),
+	json: "{}",
+};
 
 let a: Sandbox;
 let b: Sandbox;
@@ -40,8 +46,8 @@ function rowsOf(walkerId: string, projectId = "project-none"): RunRows {
 				spaceId: a.spaceId,
 				projectId,
 				flowName: null,
-				flow: "{}",
-				bodyFlows: "{}",
+				flowHash: EMPTY_FLOW.hash,
+				bodyFlowsHash: EMPTY_FLOW.hash,
 				flowRevision: null,
 				bodyFlowRevisions: "{}",
 				title: "Pushed",
@@ -56,6 +62,8 @@ function rowsOf(walkerId: string, projectId = "project-none"): RunRows {
 				createdAt: now(),
 			},
 		],
+		flows: [EMPTY_FLOW],
+		spends: [],
 		steps: [],
 		sessions: [],
 		events: [

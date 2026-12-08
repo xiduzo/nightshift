@@ -11,6 +11,7 @@ import type {
 	RunEndReason,
 	RunState,
 	RunWarningKind,
+	SessionSpend,
 	StandIn,
 	StepEvent,
 	StepGuard,
@@ -47,7 +48,7 @@ export type StepStart = (
 export type SessionRecord = {
 	id: string;
 	assigned(harnessSessionId: string, model: string | null): Promise<void>;
-	spent(payload: EnginePayloads["SessionUsage"]): Promise<void>;
+	spent(spent: SessionSpend): Promise<void>;
 	ended(payload: EnginePayloads["SessionEnded"]): Promise<void>;
 };
 

@@ -1,12 +1,17 @@
+import type { LiveSpend } from "@nightshift/engine";
 import { z } from "zod";
+import { exact } from "../procedure";
+import { agentUsageSchema } from "./step-events";
+
+const flowKey = z.string().regex(/^[0-9a-f]{64}$/);
 
 const runRowSchema = z.object({
 	id: z.string().min(1),
 	spaceId: z.string().min(1),
 	projectId: z.string().min(1),
 	flowName: z.string().nullable(),
-	flow: z.string(),
-	bodyFlows: z.string(),
+	flowHash: flowKey,
+	bodyFlowsHash: flowKey,
 	flowRevision: z.string().nullable(),
 	bodyFlowRevisions: z.string(),
 	title: z.string(),
@@ -39,9 +44,26 @@ const sessionRowSchema = z.object({
 	runId: z.string().min(1),
 	stepId: z.string().min(1),
 	harnessSessionId: z.string().nullable(),
-	prompt: z.string(),
 	createdAt: z.number(),
 });
+
+const flowCopySchema = z.object({ hash: flowKey, json: z.string() });
+
+const liveSpendSchema = exact<LiveSpend>()(
+	z.object({
+		spaceId: z.string().min(1),
+		runId: z.string().min(1),
+		stepId: z.string().min(1),
+		sessionId: z.string().min(1),
+		walkerId: z.string().min(1),
+		spent: z.object({
+			usage: agentUsageSchema,
+			costUsd: z.number().nullable(),
+			costSource: z.enum(["reported", "estimated"]).nullable().optional(),
+		}),
+		at: z.number(),
+	}),
+);
 
 const eventRowSchema = z.object({
 	spaceId: z.string().min(1),
@@ -61,9 +83,11 @@ const eventRowSchema = z.object({
 
 export const runRowsSchema = z.object({
 	runs: z.array(runRowSchema),
+	flows: z.array(flowCopySchema),
 	steps: z.array(stepRowSchema),
 	sessions: z.array(sessionRowSchema),
 	events: z.array(eventRowSchema),
+	spends: z.array(liveSpendSchema),
 });
 export type RunRows = z.infer<typeof runRowsSchema>;
 

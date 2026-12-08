@@ -9,11 +9,12 @@ import {
 } from "../contract";
 import type { HostSpaces, Link } from "../links";
 import {
+	forgetSent,
 	isEmpty,
 	MissingProjectError,
 	markSent,
 	mergeCursors,
-	onTheWire,
+	sentRows,
 } from "./rows";
 import type { RunHistoryExchange } from "./run-history";
 
@@ -81,29 +82,35 @@ export function createDeviceExchange(deps: {
 
 	async function push(client: HostClient, signal: AbortSignal) {
 		let at = await exchange.cursorsWith(hostId);
-		const sent = new Set<string>();
+		const sent = sentRows();
 		let sentTo = "";
 		while (!signal.aborted) {
 			const spaces = await engine.hostSpaces.ofHost(hostId);
 			if ([...spaces].sort().join() !== sentTo) {
-				sent.clear();
+				forgetSent(sent);
 				sentTo = [...spaces].sort().join();
 			}
 			const cycle = new AbortController();
-			const landed = exchange.landed(
-				AbortSignal.any([signal, cycle.signal]),
-				deps.idleMs ?? 15_000,
-				{ spaces, only: selfId },
-			);
+			const scope = { spaces, only: selfId };
+			const landed = new Promise<void>((resolve) => {
+				const off = exchange.onSpend(resolve, scope);
+				void exchange
+					.landed(
+						AbortSignal.any([signal, cycle.signal]),
+						deps.idleMs ?? 15_000,
+						scope,
+					)
+					.then(resolve);
+				cycle.signal.addEventListener("abort", off, { once: true });
+			});
 			try {
-				const { rows, cursors } = await exchange.rowsAfter({
+				const { rows: batch, cursors } = await exchange.rowsAfter({
 					spaces,
 					cursors: at,
 					only: selfId,
 					limit: deps.batchRows ?? 200,
 					sent,
 				});
-				const batch = onTheWire(rows);
 				if (isEmpty(batch)) {
 					await landed;
 					continue;

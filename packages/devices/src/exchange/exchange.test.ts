@@ -34,9 +34,13 @@ import { deviceDirectory } from "../wire-peers-directory";
 import type { PeerEngine } from "../wire-peers-engine";
 import {
 	ForeignRowsError,
+	forgetSent,
+	MissingFlowCopyError,
 	MissingProjectError,
+	markSent,
 	mergeCursors,
 	NO_ROWS,
+	sentRows,
 } from "./rows";
 
 let a: Sandbox;
@@ -209,6 +213,115 @@ describe("the run history exchange", () => {
 		expect(copied.map((e) => [e.walkerId, e.walkerSeq, e.type, e.at])).toEqual(
 			own.map((e) => [e.walkerId, e.walkerSeq, e.type, e.at]),
 		);
+	});
+
+	test("a flow copy goes once on a stream, and a receiver that lacks it gets it again", async () => {
+		const engineA = engineOf(a);
+		const engineB = engineOf(b);
+		const { id: projectId } = await engineA
+			.space(a.spaceId, NIGHT_SHIFT)
+			.addProject({ repoPath: a.repoPath });
+		await projectOnB(projectId);
+		const start = async () => {
+			const run = await engineA
+				.space(a.spaceId, NIGHT_SHIFT)
+				.startRun({ projectId, flow: gateFlow });
+			await untilStatus(engineA, a.spaceId, run.id, "waiting");
+			return run.id;
+		};
+		const sent = sentRows();
+		const read = (cursors: Record<string, Record<string, number>>) =>
+			engineA.exchange.rowsAfter({
+				spaces: [a.spaceId],
+				cursors,
+				except: b.deviceId,
+				sent,
+			});
+		const first = await start();
+		const one = await read({});
+		markSent(sent, one.rows);
+		const second = await start();
+		const two = await read(one.cursors);
+		const [row] = one.rows.runs;
+		if (!row) throw new Error("no run row");
+		expect(one.rows.flows.map((f) => f.hash).sort()).toEqual(
+			[row.flowHash, row.bodyFlowsHash].sort(),
+		);
+		expect(two.rows.runs.map((r) => r.id)).toEqual([second]);
+		expect(two.rows.flows).toEqual([]);
+		expect(two.rows.runs[0]?.flowHash).toBe(one.rows.runs[0]?.flowHash);
+
+		await expect(engineB.exchange.ingest(two.rows)).rejects.toBeInstanceOf(
+			MissingFlowCopyError,
+		);
+		forgetSent(sent);
+		const again = await read({});
+		await engineB.exchange.ingest(again.rows);
+		expect(await statusOf(engineB, a.spaceId, first)).toBe("waiting");
+		expect(await statusOf(engineB, a.spaceId, second)).toBe("waiting");
+		await expect(
+			engineB.exchange.ingest({
+				...NO_ROWS,
+				flows: [{ hash: "0".repeat(64), json: "{}" }],
+			}),
+		).resolves.toEqual([]);
+	});
+
+	test("the spend so far of a running session travels without an event, once per change", async () => {
+		const engineA = engineOf(a);
+		const engineB = engineOf(b);
+		const { id: projectId } = await engineA
+			.space(a.spaceId, NIGHT_SHIFT)
+			.addProject({ repoPath: a.repoPath });
+		await projectOnB(projectId);
+		const run = await engineA
+			.space(a.spaceId, NIGHT_SHIFT)
+			.startRun({ projectId, flow: gateFlow });
+		await untilStatus(engineA, a.spaceId, run.id, "waiting");
+		await copyRows(engineA, engineB);
+		const spend = (at: number) => ({
+			spaceId: a.spaceId,
+			runId: run.id,
+			stepId: "step",
+			sessionId: "session",
+			walkerId: a.deviceId,
+			spent: { usage: { inputTokens: 10, outputTokens: 1 }, costUsd: at / 100 },
+			at,
+		});
+		const events = await a.db.select().from(event);
+		await runLogs.get(a)?.spend(spend(1));
+		expect(await a.db.select().from(event)).toEqual(events);
+
+		const sent = sentRows();
+		const read = () =>
+			engineA.exchange.rowsAfter({
+				spaces: [a.spaceId],
+				cursors: {},
+				except: b.deviceId,
+				sent,
+			});
+		const told = await read();
+		expect(told.rows.spends).toEqual([spend(1)]);
+		markSent(sent, told.rows);
+		expect((await read()).rows.spends).toEqual([]);
+		await runLogs.get(a)?.spend(spend(2));
+		expect((await read()).rows.spends).toEqual([spend(2)]);
+
+		await engineB.exchange.ingest({ ...NO_ROWS, spends: [spend(2)] });
+		const onB = await engineB.exchange.rowsAfter({
+			spaces: [a.spaceId],
+			cursors: {},
+			except: "a-third-device",
+		});
+		expect(onB.rows.spends).toEqual([spend(2)]);
+		await expect(
+			engineB.exchange.ingest(
+				{ ...NO_ROWS, spends: [spend(3)] },
+				{
+					walker: b.deviceId,
+				},
+			),
+		).rejects.toBeInstanceOf(ForeignRowsError);
 	});
 
 	test("a session's harness id comes from its HarnessSessionAssigned event", async () => {

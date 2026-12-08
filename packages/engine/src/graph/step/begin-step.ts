@@ -336,15 +336,17 @@ export async function beginStep(
 					});
 					changed();
 				},
-				async spent(payload) {
-					await ctx.log.append({
-						type: "SessionUsage",
+				async spent(spent) {
+					const told = await ctx.log.spend({
+						spaceId: ctx.run.spaceId,
 						runId,
 						stepId,
 						sessionId,
-						payload,
+						walkerId: await ctx.log.walkerId(),
+						spent,
+						at: ctx.now(),
 					});
-					changed();
+					if (told) changed();
 				},
 				async ended(payload) {
 					await ctx.log.append({

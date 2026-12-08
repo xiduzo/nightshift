@@ -1,24 +1,19 @@
 import type { RunRows, SyncCursors } from "../contract";
 
-export { ForeignRowsError, MissingProjectError } from "@nightshift/engine";
+export {
+	ForeignRowsError,
+	MissingFlowCopyError,
+	MissingProjectError,
+} from "@nightshift/engine";
 
 export const NO_ROWS: RunRows = {
 	runs: [],
+	flows: [],
 	steps: [],
 	sessions: [],
 	events: [],
+	spends: [],
 };
-
-export type PeerRows = Omit<RunRows, "sessions"> & {
-	sessions: Omit<RunRows["sessions"][number], "prompt">[];
-};
-
-export function onTheWire(rows: PeerRows): RunRows {
-	return {
-		...rows,
-		sessions: rows.sessions.map((session) => ({ ...session, prompt: "" })),
-	};
-}
 
 export function mergeCursors(into: SyncCursors, by: SyncCursors): SyncCursors {
 	const merged: SyncCursors = { ...into };
@@ -33,11 +28,24 @@ export function mergeCursors(into: SyncCursors, by: SyncCursors): SyncCursors {
 }
 
 export function isEmpty(rows: RunRows): boolean {
-	return rows.events.length === 0;
+	return rows.events.length === 0 && rows.spends.length === 0;
 }
 
-export function markSent(sent: Set<string>, rows: RunRows): void {
-	for (const r of rows.runs) sent.add(r.id);
-	for (const s of rows.steps) sent.add(s.id);
-	for (const s of rows.sessions) sent.add(s.id);
+export type SentRows = { ids: Set<string>; spends: Map<string, number> };
+
+export function sentRows(): SentRows {
+	return { ids: new Set(), spends: new Map() };
+}
+
+export function markSent(sent: SentRows, rows: RunRows): void {
+	for (const r of rows.runs) sent.ids.add(r.id);
+	for (const f of rows.flows) sent.ids.add(f.hash);
+	for (const s of rows.steps) sent.ids.add(s.id);
+	for (const s of rows.sessions) sent.ids.add(s.id);
+	for (const s of rows.spends) sent.spends.set(s.sessionId, s.at);
+}
+
+export function forgetSent(sent: SentRows): void {
+	sent.ids.clear();
+	sent.spends.clear();
 }

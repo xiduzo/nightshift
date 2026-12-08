@@ -4,8 +4,10 @@ export {
 	type RunPlan,
 } from "../../contract";
 export {
+	flowCopyHash,
 	forgetUnusedFlowCopies,
 	runRowInserts,
+	saveFlowCopies,
 	selectRunFlows,
 	selectRunRows,
 } from "./flow-copy";

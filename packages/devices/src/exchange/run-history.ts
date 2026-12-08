@@ -22,7 +22,7 @@ import {
 	type TranscriptFeeds,
 } from "./feeds";
 import { createPendingOnHosts, type PendingOnHosts } from "./pending-on-hosts";
-import type { PeerRows } from "./rows";
+import type { SentRows } from "./rows";
 import { createTakeOvers } from "./take-overs";
 
 const ON_ITS_WAY = "The run is still on its way to this device.";
@@ -38,12 +38,16 @@ export type RunHistoryExchange = {
 		only?: string;
 		except?: string;
 		limit?: number;
-		sent?: ReadonlySet<string>;
-	}): Promise<{ rows: PeerRows; cursors: SyncCursors }>;
+		sent?: SentRows;
+	}): Promise<{ rows: RunRows; cursors: SyncCursors }>;
 	ingest(
-		rows: PeerRows,
+		rows: RunRows,
 		check?: { walker?: string; spaces?: readonly string[] },
 	): Promise<LoggedEvent[]>;
+	onSpend(
+		listener: () => void,
+		scope: { spaces: readonly string[]; only?: string; except?: string },
+	): () => void;
 	cursorsWith(hostId: string): Promise<SyncCursors>;
 	advance(hostId: string, cursors: SyncCursors): Promise<void>;
 	pushed(
@@ -193,16 +197,30 @@ export function createRunHistoryExchange(deps: {
 	}
 
 	return {
-		async rowsAfter(input) {
-			return history.rowsAfter(input);
+		async rowsAfter({ sent, ...input }) {
+			const { rows, cursors } = await history.rowsAfter({
+				...input,
+				...(sent ? { sent: sent.ids } : {}),
+			});
+			const spends = history.spendsAfter({
+				spaces: input.spaces,
+				...(input.only !== undefined ? { only: input.only } : {}),
+				...(input.except !== undefined ? { except: input.except } : {}),
+				sent: sent?.spends ?? new Map(),
+			});
+			return { rows: { ...rows, spends }, cursors };
 		},
 
-		async ingest(rows, check = {}) {
-			const added = await history.ingest(rows, check);
+		async ingest({ spends, ...rows }, check = {}) {
+			const added =
+				rows.events.length > 0 ? await history.ingest(rows, check) : [];
 			await dropReopenedCopies(added);
 			if (added.some((e) => e.type === "WalkerMoved")) takeOvers.look();
+			await history.spent(spends, check);
 			return added;
 		},
+
+		onSpend: (listener, scope) => history.onSpend(listener, scope),
 
 		cursorsWith,
 

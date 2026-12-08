@@ -46,7 +46,6 @@ export const PATH_FIELDS = {
 	AnswerQueued: [],
 	SessionStarted: [],
 	HarnessSessionAssigned: [],
-	SessionUsage: [],
 	SessionEnded: [],
 	EdgeTaken: [],
 	FlowCalled: [],
@@ -127,6 +126,7 @@ export function withoutPrivatePaths(
 		steps: rows.steps.map((s) =>
 			strip(walkerOf.get(s.runId)) ? withoutColumns(s, PATH_COLUMNS.steps) : s,
 		),
+		flows: rows.flows,
 		sessions: rows.sessions,
 		events: rows.events.map((e) => {
 			const fields = fieldsOf[e.type] ?? [];
