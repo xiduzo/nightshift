@@ -16,6 +16,7 @@ export type RunSettings = Pick<
 	| "energyFigures"
 	| "modelSizes"
 	| "cpuWatts"
+	| "host"
 > & {
 	policy: Omit<
 		ResolvedPolicy,
@@ -38,6 +39,7 @@ export function runSettingsOf(s: Settings): RunSettings {
 		energyFigures: s.energyFigures,
 		modelSizes: s.modelSizes,
 		cpuWatts: s.cpuWatts,
+		host: s.host,
 		policy: {
 			usageLimitFirstWaitMinutes: s.usageLimitFirstWaitMinutes,
 			usageLimitMaxWaitMinutes: s.usageLimitMaxWaitMinutes,
@@ -62,6 +64,7 @@ export function defaultRunSettings(): RunSettings {
 		energyFigures: DEFS.energyFigures.default,
 		modelSizes: DEFS.modelSizes.default,
 		cpuWatts: DEFS.cpuWatts.default,
+		host: DEFS.host.default,
 		policy: {
 			usageLimitFirstWaitMinutes: DEFS.usageLimitFirstWaitMinutes.default,
 			usageLimitMaxWaitMinutes: DEFS.usageLimitMaxWaitMinutes.default,
