@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { event, project, step } from "@nightshift/db/schema";
 import {
 	createSandbox,
@@ -111,6 +112,32 @@ describe("GET /api/runs/:id/export", () => {
 			stream: "stdout",
 			text: "token •••",
 		});
+		opened.close();
+	});
+
+	test("a reader that takes gzip gets the same bundle in fewer bytes", async () => {
+		await seedRun();
+		const plain = new Uint8Array(
+			await (
+				await runExportResponse(deps(), RUN_ID, sandbox.spaceId)
+			).arrayBuffer(),
+		);
+		const response = await runExportResponse(deps(), RUN_ID, sandbox.spaceId, {
+			gzip: true,
+		});
+		expect(response.headers.get("Content-Encoding")).toBe("gzip");
+		expect(response.headers.get("Content-Disposition")).toBe(
+			'attachment; filename="nightly-fix-up-0123abcd.nightshift.sqlite"',
+		);
+		const wire = new Uint8Array(await response.arrayBuffer());
+		expect(response.headers.get("Content-Length")).toBe(String(wire.length));
+		expect(wire.length).toBeLessThan(plain.length);
+		expect(await leftovers()).toEqual([]);
+
+		const path = join(sandbox.root, "downloaded.sqlite");
+		await writeFile(path, gunzipSync(wire));
+		const opened = await openRunBundle(path);
+		expect(opened.run.id).toBe(RUN_ID);
 		opened.close();
 	});
 

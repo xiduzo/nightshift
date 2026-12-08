@@ -24,6 +24,7 @@ import { decodedRequest, UnreadableBody } from "./request-encoding";
 import { runExportResponse } from "./run-export";
 import { runFileNotFound, runFileResponse } from "./run-file";
 import type { DaemonServe } from "./serve";
+import { acceptsGzip, gzipEventStream } from "./stream-encoding";
 import { peerAddress } from "./this-computer";
 import { webhookResponse } from "./webhook";
 
@@ -123,6 +124,7 @@ export function createHttp(
 			{ db, dataDir, connections },
 			runId,
 			found.spaceId,
+			{ gzip: acceptsGzip(c.req.header("accept-encoding") ?? null) },
 		);
 	});
 
@@ -193,7 +195,8 @@ export function createHttp(
 			context: await createContext(c),
 		});
 		if (rpcResult.matched) {
-			return c.newResponse(rpcResult.response.body, rpcResult.response);
+			const response = gzipEventStream(c.req.raw, rpcResult.response);
+			return c.newResponse(response.body, response);
 		}
 		await next();
 	});
