@@ -40,6 +40,8 @@ import {
 	readFlows,
 	runsWithoutFacts,
 } from "./list-facts";
+import { peerSpends } from "./peer-spends";
+import { spendCheckpoints } from "./spend-checkpoints";
 
 export type ForeignEvent = {
 	spaceId: string;
@@ -149,6 +151,9 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 	const warn =
 		options.warn ??
 		((line: string, error: unknown) => console.error(line, error));
+	const checkpoints = spendCheckpoints(db, warn);
+	const seeded = () => checkpoints.seed(live);
+	const peers = peerSpends(live, (runId) => respend(runId));
 	function landed(events: readonly LandedEvent[]): void {
 		if (events.length === 0) return;
 		for (const listener of [...landedListeners]) {
@@ -251,15 +256,28 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 		return entry.promise;
 	}
 
+	function respend(runId: string): void {
+		const current = logs.get(runId);
+		if (current) {
+			current.view = undefined;
+			current.memos = undefined;
+		}
+		changed(runId);
+	}
+
 	function changed(runId: string): void {
 		for (const seen of watching) seen.add(runId);
 	}
 
 	function spendEnds(logged: LoggedEvent, runId: string): void {
-		if (logged.type === "RunEnded") live.delete(runId);
-		else if (logged.type === "SessionEnded" && logged.sessionId) {
+		if (logged.type === "RunEnded") {
+			live.delete(runId);
+			checkpoints.ended(runId, null);
+		} else if (logged.type === "SessionEnded" && logged.sessionId) {
 			live.get(runId)?.delete(logged.sessionId);
+			checkpoints.ended(runId, logged.sessionId);
 		}
+		checkpoints.landed(runId, logged.type);
 	}
 
 	function keep(logged: LoggedEvent): void {
@@ -342,6 +360,7 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 			runIds: readonly string[],
 			fn: Derive<T>,
 		): Promise<Map<string, T>> {
+			await seeded();
 			const values = new Map<string, T>();
 			const missing: string[] = [];
 			for (const runId of runIds) {
@@ -371,12 +390,14 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 		},
 
 		async state(runId: string): Promise<RunState> {
+			await seeded();
 			const log = await logOf(runId);
 			return viewOf(logs.get(runId) ?? log, live.get(runId));
 		},
 
 		async spend(spend: LiveSpend): Promise<boolean> {
 			const { runId, sessionId } = spend;
+			await seeded();
 			const log = await logOf(runId);
 			const session = stateOf(log).sessions.get(sessionId);
 			const known = live.get(runId)?.get(sessionId);
@@ -386,12 +407,9 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 			const spends = live.get(runId) ?? new Map<string, LiveSpend>();
 			spends.set(sessionId, spend);
 			live.set(runId, spends);
-			const current = logs.get(runId);
-			if (current) {
-				current.view = undefined;
-				current.memos = undefined;
-			}
-			changed(runId);
+			respend(runId);
+			if (spend.walkerId === (await walkerId())) checkpoints.spent(spend);
+			else peers.heard(spend);
 			for (const listener of [...spendListeners]) {
 				try {
 					listener(spend);
@@ -403,6 +421,7 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 		},
 
 		spends(): LiveSpend[] {
+			peers.dropStale();
 			return [...live.values()].flatMap((spends) => [...spends.values()]);
 		},
 
@@ -560,6 +579,7 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 				logs.delete(runId);
 				loading.delete(runId);
 				live.delete(runId);
+				checkpoints.ended(runId, null);
 				changed(runId);
 			}
 		},

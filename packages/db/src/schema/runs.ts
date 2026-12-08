@@ -162,6 +162,16 @@ export const event = sqliteTable(
 	],
 );
 
+export const sessionSpend = sqliteTable("session_spend", {
+	sessionId: text("session_id").primaryKey(),
+	spaceId: text("space_id").notNull(),
+	runId: text("run_id").notNull(),
+	stepId: text("step_id").notNull(),
+	walkerId: text("walker_id").notNull(),
+	spent: text("spent").notNull(),
+	at: integer("at").notNull(),
+});
+
 export const walkerTop = sqliteTable("walker_top", {
 	walkerId: text("walker_id").primaryKey(),
 	walkerSeq: integer("walker_seq").notNull(),
