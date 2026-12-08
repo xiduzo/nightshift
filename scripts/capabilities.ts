@@ -1,5 +1,6 @@
 import { APP_DESKTOP } from "./capabilities/apps-desktop";
 import { APP_INSIGHTS } from "./capabilities/apps-insights";
+import { APP_LANDING } from "./capabilities/apps-landing";
 import { APP_MOBILE } from "./capabilities/apps-mobile";
 import { APP_SERVER } from "./capabilities/apps-server";
 import { APP_WEB } from "./capabilities/apps-web";
@@ -129,9 +130,16 @@ export const INSIGHTS_CAPABILITIES = {
 	retention: "The installs that come back.",
 } as const satisfies Record<string, string>;
 
+export const LANDING_CAPABILITIES = {
+	download:
+		"The files of the latest release, and the one for a person's computer.",
+	pitch: "What Night Shift does, for a person who does not have it yet.",
+} as const satisfies Record<string, string>;
+
 export type Capability =
 	| keyof typeof CAPABILITIES
-	| keyof typeof INSIGHTS_CAPABILITIES;
+	| keyof typeof INSIGHTS_CAPABILITIES
+	| keyof typeof LANDING_CAPABILITIES;
 
 export { MECHANISM, WIRING };
 
@@ -140,6 +148,7 @@ export type Place = Capability | typeof MECHANISM | typeof WIRING;
 export const VERTICALS: Record<string, Record<string, Place>> = {
 	"apps/desktop": APP_DESKTOP,
 	"apps/insights": APP_INSIGHTS,
+	"apps/landing": APP_LANDING,
 	"apps/mobile": APP_MOBILE,
 	"apps/server": APP_SERVER,
 	"apps/web": APP_WEB,

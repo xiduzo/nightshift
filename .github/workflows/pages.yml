@@ -1,0 +1,67 @@
+# Publishes the landing page (apps/landing) to GitHub Pages. The build is
+# static: TanStack Start prerenders the one page, and Pages serves
+# apps/landing/dist/client. The download buttons of the page link to the
+# files of the latest release, so a new release needs no new publish.
+#
+# One-time setup: Settings > Pages > Source: GitHub Actions.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/landing/**
+      - packages/ui/**
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the landing page
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      # Vite's prerender runs on Node.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - run: bun install --frozen-lockfile
+
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      # The page lives under /<repository>/ until it has its own domain.
+      - run: bun run --cwd apps/landing build
+        env:
+          LANDING_BASE: ${{ steps.pages.outputs.base_path }}/
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: apps/landing/dist/client
+
+  deploy:
+    name: Publish to GitHub Pages
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

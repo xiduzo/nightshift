@@ -69,9 +69,17 @@ export const LAYERS: Record<string, Rule> = {
 		layer: 6,
 		mayImport: ["@nightshift/insights", "@nightshift/ui"],
 	},
+	landing: { layer: 6, mayImport: ["@nightshift/ui"] },
 };
 
-export const APPS = new Set(["server", "desktop", "web", "mobile", "insights"]);
+export const APPS = new Set([
+	"server",
+	"desktop",
+	"web",
+	"mobile",
+	"insights",
+	"landing",
+]);
 
 const SHADCN = new Set(["@nightshift/ui", "@nightshift/ui-native"]);
 

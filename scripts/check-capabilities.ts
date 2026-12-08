@@ -5,6 +5,7 @@ import { SERVER_PACKAGES } from "../.dependency-cruiser.mjs";
 import {
 	CAPABILITIES,
 	INSIGHTS_CAPABILITIES,
+	LANDING_CAPABILITIES,
 	MECHANISM,
 	VERTICALS,
 	WIRING,
@@ -396,6 +397,7 @@ export const REPOSITORY_MAP: CapabilityMap = {
 	capabilities: [
 		...Object.keys(CAPABILITIES),
 		...Object.keys(INSIGHTS_CAPABILITIES),
+		...Object.keys(LANDING_CAPABILITIES),
 	],
 	verticals: VERTICALS,
 };
@@ -407,7 +409,10 @@ if (import.meta.main) {
 	const debt = existsSync(debtFile) ? readFileSync(debtFile, "utf8") : "";
 	const glossary = readFileSync(join(root, "docs/glossary.md"), "utf8");
 	const problems = [
-		...checkTables(glossary, CAPABILITIES, INSIGHTS_CAPABILITIES),
+		...checkTables(glossary, CAPABILITIES, {
+			...INSIGHTS_CAPABILITIES,
+			...LANDING_CAPABILITIES,
+		}),
 		...checkCapabilities(root, REPOSITORY_MAP, debt),
 	];
 	if (problems.length) {

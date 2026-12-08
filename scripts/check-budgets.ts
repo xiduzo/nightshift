@@ -22,6 +22,10 @@ export const GENERATED: { file: string; why: string }[] = [
 		why: "TanStack Router writes the route tree at build time. Git ignores it.",
 	},
 	{
+		file: "apps/landing/src/routeTree.gen.ts",
+		why: "TanStack Router writes the route tree at build time. Git ignores it.",
+	},
+	{
 		file: "apps/web/src/env.ts",
 		why: "`varlock codegen` writes the typed env at install. Git ignores it.",
 	},

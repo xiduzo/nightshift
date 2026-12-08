@@ -50,7 +50,7 @@
 	},
 	"type": "module",
 	"scripts": {
-		"dev": "turbo run dev --filter='!insights'",
+		"dev": "turbo run dev --filter='!insights' --filter='!landing'",
 		"night": "bun scripts/night.ts",
 		"gen": "turbo gen",
 		"docs:reference": "bun apps/server/scripts/docs-reference.ts",
@@ -66,6 +66,7 @@
 		"build:desktop:canary": "turbo run build:canary -F desktop --",
 		"dev:server": "turbo run dev -F server --",
 		"dev:insights": "turbo run dev -F insights --",
+		"dev:landing": "turbo run dev -F landing --",
 		"db:push": "turbo run db:push -F @nightshift/db --",
 		"db:studio": "turbo run db:studio -F @nightshift/db --",
 		"db:generate": "turbo run db:generate -F @nightshift/db --",
