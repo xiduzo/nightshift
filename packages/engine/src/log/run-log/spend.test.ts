@@ -219,6 +219,32 @@ describe("the spend so far of a running session", () => {
 		});
 	});
 
+	test("a kept spend of a run or session that is gone goes at the next start", async () => {
+		const log = await openRun();
+		await log.spend(spend(0.1, 0));
+		await log.spend(spend(0.7, 60_000));
+		await waitFor(async () => (await keptAt()) === 60_000, {
+			label: "the spend kept at 60 s",
+		});
+		const kept = (await sandbox.db.select().from(sessionSpend))[0];
+		if (!kept) throw new Error("no kept spend");
+		await sandbox.db.insert(sessionSpend).values([
+			{ ...kept, sessionId: "x-gone", runId: "r-gone" },
+			{ ...kept, sessionId: "x-never" },
+		]);
+		const restarted = testRunLog(sandbox.db, {
+			walkerId: sandbox.deviceId,
+			dataDir: sandbox.dataDir,
+		});
+		await restarted.state("r1");
+		expect(restarted.spends().map((each) => each.sessionId)).toEqual(["x1"]);
+		expect(
+			(await sandbox.db.select().from(sessionSpend)).map(
+				(row) => row.sessionId,
+			),
+		).toEqual(["x1"]);
+	});
+
 	test("keeps a spend at most every 60 s, and the latest one when a step of its run starts or ends", async () => {
 		const log = await openRun();
 		for (let at = 0; at <= 25_000; at += 5_000) {
