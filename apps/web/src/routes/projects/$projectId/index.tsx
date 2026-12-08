@@ -7,6 +7,7 @@ import {
 } from "@/features/dashboard";
 
 export const Route = createFileRoute("/projects/$projectId/")({
+	ssr: false,
 	validateSearch: (
 		search: Record<string, unknown>,
 	): { range?: (typeof PAGE_RANGES)[number] } => ({
