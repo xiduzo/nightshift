@@ -13,7 +13,7 @@ Draw once how your AI agents and you work together. Night Shift runs it on your 
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6?logo=typescript&logoColor=fff)](https://www.typescriptlang.org)
 ![Platform: macOS · Linux](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Linux-lightgrey)
 
-[Quick start](#quick-start) · [How it works](#how-it-works) · [Flows to run](#flows-to-run) · [User guide](https://github.com/xiduzo/nightshift/wiki) · [Contributing](CONTRIBUTING.md)
+[Website](https://xiduzo.github.io/nightshift/) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Flows to run](#flows-to-run) · [User guide](https://github.com/xiduzo/nightshift/wiki) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -35,6 +35,10 @@ Some examples:
 - Find five candidates for a podcast host, let you pick one, and write a report on it.
 
 Night Shift works like n8n or Zapier, but a step can be an agent that works for an hour.
+
+| A Gate asks you, then the run continues | A run shows each step and its cost |
+| --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/inbox-dark.png"><img src="docs/assets/inbox.png" alt="The Night Shift inbox. A Gate shows three candidates that an agent found, and asks which one you want a report on."></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/run-dark.png"><img src="docs/assets/run.png" alt="A finished run in Night Shift. The first step shows its prompt, what the agent did, and its report. The header shows the time, the tokens, the cost, and the energy."></picture> |
 
 - **Your computers, your logins.** Runs, files, and logins stay on your own computers. The agents use the subscriptions that you already pay for.
 - **You stay in control.** An agent never adds a step or changes your flow. Every loop has a maximum. Each run shows what each step cost.

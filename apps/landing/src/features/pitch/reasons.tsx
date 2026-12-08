@@ -7,7 +7,7 @@ import {
 	ItemTitle,
 } from "@nightshift/ui/components/item";
 import {
-	HandIcon,
+	BookOpenIcon,
 	LaptopIcon,
 	ShieldCheckIcon,
 	TrendingUpIcon,
@@ -30,9 +30,9 @@ const REASONS = [
 		text: "A cheap agent tries first. A strong agent tries again only when a check fails. The last one to try can be you.",
 	},
 	{
-		icon: HandIcon,
-		title: "A question only when it needs you",
-		text: "A Gate asks you before an act that you cannot undo, such as a sent email. You can answer on your phone.",
+		icon: BookOpenIcon,
+		title: "It learns from its runs",
+		text: "Agents note what they learn about your project. You choose which notes to keep, and the next runs read them.",
 	},
 ];
 

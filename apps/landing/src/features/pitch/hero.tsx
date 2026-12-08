@@ -1,7 +1,7 @@
 import { Badge } from "@nightshift/ui/components/badge";
 import type { ReactNode } from "react";
 
-import { EDITOR, EDITOR_DARK } from "./links";
+import { Screenshot } from "./screenshot";
 
 export function Hero({ actions }: { actions: ReactNode }) {
 	return (
@@ -18,17 +18,11 @@ export function Hero({ actions }: { actions: ReactNode }) {
 				</p>
 			</div>
 			{actions}
-			<div className="mt-4 aspect-[8/5] w-full overflow-hidden rounded-xl border shadow-lg">
-				<picture>
-					<source media="(prefers-color-scheme: dark)" srcSet={EDITOR_DARK} />
-					<img
-						src={EDITOR}
-						width={3200}
-						height={2000}
-						className="block size-full"
-						alt="A flow in the Night Shift editor. A rule reads the logs, an agent finds the cause, and a Gate asks you before a fix."
-					/>
-				</picture>
+			<div className="mt-4 w-full">
+				<Screenshot
+					name="flow-editor"
+					alt="A flow in the Night Shift editor. A rule reads the logs, an agent finds the cause, and a Gate asks you before a fix. On the right, the agent tries with Sonnet first, then with Opus."
+				/>
 			</div>
 		</section>
 	);
