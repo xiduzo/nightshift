@@ -1,9 +1,22 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { event, project, walkerTop } from "@nightshift/db/schema";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	setSystemTime,
+	test,
+} from "bun:test";
+import { event, project, sessionSpend, walkerTop } from "@nightshift/db/schema";
+import { asDate, now } from "@nightshift/time";
 import { eq } from "drizzle-orm";
+import { closingEvents } from "../../graph/runner/open-work";
 import { testRunLog } from "../../testing/run-log";
 import { insertRunRows } from "../../testing/run-rows";
-import { createSandbox, type Sandbox } from "../../testing/test-support";
+import {
+	createSandbox,
+	type Sandbox,
+	waitFor,
+} from "../../testing/test-support";
 import type { EventInput } from "../events/events";
 import { sessionCost } from "../state/cost";
 import type { LiveSpend } from "../state/live-spend";
@@ -134,6 +147,22 @@ describe("the spend so far of a running session", () => {
 		expect(log.spends()).toEqual([]);
 	});
 
+	test("of another Walker goes after 30 minutes without news, and its own does not", async () => {
+		const log = await openRun();
+		await log.spend({ ...spend(0.4, 10), walkerId: "peer" });
+		expect(log.spends()).toHaveLength(1);
+		setSystemTime(asDate(now() + 31 * 60_000));
+		try {
+			expect(log.spends()).toEqual([]);
+			expect(sumCost(await log.state("r1"))).toBe(0);
+			await log.spend(spend(0.5, 20));
+			setSystemTime(asDate(now() + 62 * 60_000));
+			expect(log.spends()).toHaveLength(1);
+		} finally {
+			setSystemTime();
+		}
+	});
+
 	test("goes when the run ends", async () => {
 		const log = await openRun();
 		await log.spend(spend(0.4, 10));
@@ -162,4 +191,67 @@ describe("the spend so far of a running session", () => {
 			.where(eq(event.type, "EdgeTaken"));
 		expect(row?.walkerSeq).toBe(last + 41);
 	});
+
+	test("a hard stop keeps the last kept spend, and the next start ends the session with it", async () => {
+		const log = await openRun();
+		for (let at = 0; at <= 95_000; at += 5_000) {
+			await log.spend(spend(at / 100_000, at));
+		}
+		await waitFor(async () => (await keptAt()) === 60_000, {
+			label: "the spend kept at 60 s",
+		});
+
+		const restarted = testRunLog(sandbox.db, {
+			walkerId: sandbox.deviceId,
+			dataDir: sandbox.dataDir,
+		});
+		expect(sumCost(await restarted.state("r1"))).toBe(0.6);
+		const [ended] = closingEvents(
+			await restarted.state("r1"),
+			{ kind: "interrupted", reason: "Night Shift stopped." },
+			null,
+		);
+		expect(ended?.type).toBe("SessionEnded");
+		expect(ended?.payload).toMatchObject({ costUsd: 0.6 });
+		await restarted.append({ ...(ended as EventInput<never>), runId: "r1" });
+		await waitFor(async () => (await keptAt()) === null, {
+			label: "the kept spend gone with its session",
+		});
+	});
+
+	test("keeps a spend at most every 60 s, and the latest one when a step of its run starts or ends", async () => {
+		const log = await openRun();
+		for (let at = 0; at <= 25_000; at += 5_000) {
+			await log.spend(spend(at / 100_000, at));
+		}
+		await log.append({
+			type: "EdgeTaken",
+			runId: "r1",
+			payload: { edgeId: "e", from: "a", to: "b", outcome: "pass" },
+		});
+		await Bun.sleep(20);
+		expect(await keptAt()).toBeNull();
+		await log.append({
+			type: "StepStarted",
+			runId: "r1",
+			stepId: "s2",
+			payload: {
+				nodeId: "b",
+				nodeType: "command",
+				visit: 1,
+				transcriptPath: "/t/s2.ndjson",
+				logPath: null,
+				scope: null,
+				deviceId: "d-here",
+			},
+		});
+		await waitFor(async () => (await keptAt()) === 25_000, {
+			label: "the latest spend kept",
+		});
+	});
 });
+
+async function keptAt(): Promise<number | null> {
+	const [row] = await sandbox.db.select().from(sessionSpend);
+	return row?.at ?? null;
+}

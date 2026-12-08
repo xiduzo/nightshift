@@ -394,6 +394,7 @@ describe("run log", () => {
 			calls++;
 			return eventsIn(run);
 		};
+		await log.derive([], count);
 		const before = counter.selects;
 		const [listed, gates, events] = await Promise.all([
 			log.derive(["r1"], count),
