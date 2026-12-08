@@ -1,5 +1,10 @@
 import type { RunStatus } from "../../../run-status";
-import type { FileSpace, HistoryRun, KeptRunFiles } from "../domain/retention";
+import type {
+	FileSpace,
+	HistoryRun,
+	KeptRunFiles,
+	RemovedRunFiles,
+} from "../domain/retention";
 import type { RunFile } from "../domain/run-files";
 import type { RunCopyState, WorktreeRemoved } from "../domain/safety";
 
@@ -103,7 +108,7 @@ export type RunHistoryStore = {
 
 export type RunHistoryFiles = {
 	kept(): Promise<KeptRunFiles[]>;
-	remove(runId: string): Promise<void>;
+	remove(runId: string): Promise<RemovedRunFiles>;
 };
 
 /** @filledBy engine/wire */

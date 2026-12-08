@@ -28,6 +28,7 @@ describe("sweepRunHistory", () => {
 		expect(await sweep()).toEqual({
 			forgot: ["run-old"],
 			files: ["run-old"],
+			artifacts: { runs: 0, bytes: 0 },
 			compacted: false,
 		});
 		expect(await ports.rowsOf("run-old")).toBe(0);
@@ -46,7 +47,12 @@ describe("sweepRunHistory", () => {
 		await ports.run({ id: "nightly-new", createdAt: daysAgo(300) });
 		await ports.walkerMovedOn();
 
-		expect(await sweep()).toEqual({ forgot: [], files: [], compacted: false });
+		expect(await sweep()).toEqual({
+			forgot: [],
+			files: [],
+			artifacts: { runs: 0, bytes: 0 },
+			compacted: false,
+		});
 		expect(await ports.rowsOf("nightly-old")).toBe(ROWS);
 		expect(await ports.rowsOf("weekly-old")).toBe(ROWS);
 	});
@@ -116,9 +122,29 @@ describe("sweepRunHistory", () => {
 		expect(await sweep()).toEqual({
 			forgot: [],
 			files: ["gone-long-ago"],
+			artifacts: { runs: 0, bytes: 0 },
 			compacted: false,
 		});
 		expect(ports.runHistoryFiles.removed).toEqual(["gone-long-ago"]);
+	});
+
+	test("counts the artifacts that go with the runs it removes", async () => {
+		const { ports, sweep } = await setup(1);
+		await ports.run({ id: "old-with-art", createdAt: daysAgo(400) });
+		await ports.run({ id: "old-plain", createdAt: daysAgo(350) });
+		await ports.run({ id: "newest", createdAt: daysAgo(1) });
+		await ports.walkerMovedOn();
+		ports.runHistoryFiles.add("old-with-art", daysAgo(400), 3 * MIB);
+		ports.runHistoryFiles.add("old-plain", daysAgo(350));
+		ports.runHistoryFiles.add("newest", daysAgo(1), MIB);
+
+		const swept = await sweep();
+
+		expect(swept.artifacts).toEqual({ runs: 1, bytes: 3 * MIB });
+		expect(ports.runHistoryFiles.removed.sort()).toEqual([
+			"old-plain",
+			"old-with-art",
+		]);
 	});
 
 	test("measures the window from the longest range a view offers", async () => {
@@ -184,7 +210,12 @@ describe("sweepRunHistory", () => {
 		);
 
 		ports.runs.active.clear();
-		expect(await sweep()).toEqual({ forgot: [], files: [], compacted: true });
+		expect(await sweep()).toEqual({
+			forgot: [],
+			files: [],
+			artifacts: { runs: 0, bytes: 0 },
+			compacted: true,
+		});
 		expect((await ports.runHistoryStore.space()).free).toBe(0);
 	});
 

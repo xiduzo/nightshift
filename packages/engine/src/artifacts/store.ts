@@ -26,8 +26,12 @@ export const MAX_ARTIFACT_BYTES = 512 * 1024 * 1024;
 
 export type ArtifactStore = ReturnType<typeof createArtifactStore>;
 
+export function artifactsRoot(dataDir: string): string {
+	return join(dataDir, "artifacts");
+}
+
 export function createArtifactStore(dataDir: string) {
-	const runDir = (runId: string) => join(dataDir, "artifacts", runId);
+	const runDir = (runId: string) => join(artifactsRoot(dataDir), runId);
 	const indexPath = (runId: string) => join(runDir(runId), "index.ndjson");
 	const filePath = (runId: string, artifact: Pick<Artifact, "id" | "name">) =>
 		join(runDir(runId), `${artifact.id}${extname(artifact.name)}`);

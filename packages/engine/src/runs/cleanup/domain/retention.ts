@@ -10,6 +10,8 @@ export type HistoryRun = {
 
 export type KeptRunFiles = { runId: string; changedAt: number };
 
+export type RemovedRunFiles = { artifactBytes: number | null };
+
 export type FileSpace = { size: number; free: number };
 
 export const RETENTION_FLOOR_DAYS = 180;
