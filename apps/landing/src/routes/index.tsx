@@ -6,6 +6,7 @@ import {
 	FirstSteps,
 	Hero,
 	Reasons,
+	Showcase,
 	SiteFooter,
 	SiteHeader,
 } from "@/features/pitch";
@@ -21,6 +22,7 @@ function LandingPage() {
 			<main className="flex flex-1 flex-col">
 				<Hero actions={<DownloadButtons />} />
 				<Examples />
+				<Showcase />
 				<Reasons />
 				<FirstSteps actions={<DownloadButtons />} />
 			</main>
