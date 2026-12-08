@@ -1911,6 +1911,50 @@ describe("live transcripts over the exchange", () => {
 		);
 	});
 
+	test("a Gate after a step reaches A while the step's files are on their way, and B's cursor waits for the files", async () => {
+		const client = paired.memory.client(paired.key);
+		const held = Promise.withResolvers<void>();
+		let failed = false;
+		online({
+			...client,
+			archive: {
+				...client.archive,
+				put: (async (input, options) => {
+					await held.promise;
+					if (!failed) {
+						failed = true;
+						throw new Error("The link dropped.");
+					}
+					return client.archive.put(input, options);
+				}) as HostClient["archive"]["put"],
+			},
+		});
+		const run = await walkOnB(gateFlow);
+		await untilStatus(paired.host, run.id, "waiting");
+		const [step] = (
+			await paired.device.space(a.spaceId, NIGHT_SHIFT).getRun(run.id)
+		).steps;
+		const transcript = {
+			kind: "transcript" as const,
+			spaceId: a.spaceId,
+			runId: run.id,
+			stepId: step?.id as string,
+		};
+		const pushed = () =>
+			paired.device.exchange.pushed(paired.hostId, [a.spaceId], b.deviceId);
+		expect(await paired.host.exchange.archive.read(transcript)).toBeNull();
+		expect(await pushed()).toBe(false);
+
+		held.resolve();
+		await waitFor(
+			async () =>
+				(await paired.host.exchange.archive.read(transcript)) !== null,
+			{ label: "the step's transcript in A's archive" },
+		);
+		await waitFor(pushed, { label: "B's cursor past the Gate" });
+		await sameRowsOn(b, a, run.id);
+	});
+
 	test("A shows each item's output of a For Each B walked, in seq order, from its archive", async () => {
 		const run = await walkOnB(forEachFlow(), { say: sayFlow });
 		await untilStatus(paired.device, run.id, "finished");

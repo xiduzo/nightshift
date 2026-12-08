@@ -5,6 +5,7 @@ import {
 	hostAnswer,
 	type RunCommand,
 	type RunRows,
+	type SyncCursors,
 	syncBatchSchema,
 } from "../contract";
 import type { HostSpaces, Link } from "../links";
@@ -17,6 +18,8 @@ import {
 	sentRows,
 } from "./rows";
 import type { RunHistoryExchange } from "./run-history";
+
+const FILES_BEHIND = 16;
 
 export type DeviceExchange = {
 	attach(link: Pick<Link, "stream" | "inStep">): () => void;
@@ -84,7 +87,11 @@ export function createDeviceExchange(deps: {
 		let at = await exchange.cursorsWith(hostId);
 		const sent = sentRows();
 		let sentTo = "";
+		let filed: Promise<void> | null = null;
+		let behind = 0;
+		let failure: unknown = null;
 		while (!signal.aborted) {
+			if (failure) throw failure;
 			const spaces = await engine.hostSpaces.ofHost(hostId);
 			if ([...spaces].sort().join() !== sentTo) {
 				forgetSent(sent);
@@ -112,18 +119,41 @@ export function createDeviceExchange(deps: {
 					sent,
 				});
 				if (isEmpty(batch)) {
-					await landed;
+					await (filed ? Promise.race([landed, filed]) : landed);
 					continue;
 				}
 				await client.sync.push(batch, { signal });
 				markSent(sent, batch);
-				await archive(client, batch, signal);
-				await exchange.advance(hostId, cursors);
 				at = mergeCursors(at, cursors);
+				const next = (filed ?? Promise.resolve()).then(() =>
+					fileThenAdvance(client, batch, cursors, signal),
+				);
+				filed = next;
+				behind++;
+				next.then(
+					() => {
+						behind--;
+						if (filed === next) filed = null;
+					},
+					(error: unknown) => {
+						failure ??= error ?? new Error("A file did not go.");
+					},
+				);
+				if (behind >= FILES_BEHIND) await next;
 			} finally {
 				cycle.abort();
 			}
 		}
+	}
+
+	async function fileThenAdvance(
+		client: HostClient,
+		batch: RunRows,
+		cursors: SyncCursors,
+		signal: AbortSignal,
+	) {
+		await archive(client, batch, signal);
+		await exchange.advance(hostId, cursors);
 	}
 
 	const putCheckpoints = new Map<string, string>();
