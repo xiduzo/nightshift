@@ -1,10 +1,13 @@
 import { existsSync } from "node:fs";
-import { mkdir, rm, stat } from "node:fs/promises";
+import { mkdir, readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { iso } from "@nightshift/time";
 import { sql } from "drizzle-orm";
 
 import type { Database } from "./client";
+
+const KEPT_COPIES = 3;
+const COPY_NAME = /^before-.+-(\d{4}-\d{2}-\d{2}T[\d-]+Z)\.db$/;
 
 export async function copyDatabase(
 	db: Database,
@@ -33,5 +36,29 @@ export async function copyDatabase(
 		await rm(path, { force: true });
 		throw error;
 	}
+	await removeOlderCopies(folder);
 	return path;
+}
+
+async function removeOlderCopies(folder: string): Promise<void> {
+	const copies = (await readdir(folder))
+		.map((name) => ({ name, stamp: COPY_NAME.exec(name)?.[1] }))
+		.filter((copy): copy is { name: string; stamp: string } => !!copy.stamp)
+		.sort(
+			(a, b) => b.stamp.localeCompare(a.stamp) || b.name.localeCompare(a.name),
+		);
+	const older = copies.slice(KEPT_COPIES);
+	if (older.length === 0) return;
+	let bytes = 0;
+	for (const { name } of older) {
+		const path = join(folder, name);
+		bytes += (await stat(path).catch(() => null))?.size ?? 0;
+		await rm(path, { force: true });
+	}
+	console.info(
+		`Removed ${older.length} older ${older.length === 1 ? "copy" : "copies"} of the database from ${folder} (${bytes} bytes). The newest ${KEPT_COPIES} stay: ${copies
+			.slice(0, KEPT_COPIES)
+			.map(({ name }) => name)
+			.join(", ")}`,
+	);
 }
