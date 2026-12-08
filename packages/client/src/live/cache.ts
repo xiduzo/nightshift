@@ -170,7 +170,7 @@ export function createLiveCache({
 		listed: new Set<string>(),
 		changes: new Set<Change>(),
 	};
-	let waiting = false;
+	let reading: "idle" | "soon" | "window" = "idle";
 	const echoes = new Map<Change, object>();
 	let stopPoll: (() => void) | null = null;
 
@@ -206,42 +206,59 @@ export function createLiveCache({
 					break;
 			}
 		}
-		if (waiting) return;
-		waiting = true;
-		schedule(() => {
-			waiting = false;
-			const { gates: readGates, everyRun } = pending;
-			const details = [...pending.details];
-			const steps = [...pending.steps];
-			const files = [...pending.files];
-			const listed = pending.changes.has("runs")
-				? null
-				: new Set(pending.listed);
-			const stale = staleAfter(pending.changes);
-			pending.gates = false;
-			pending.everyRun = false;
-			pending.details.clear();
-			pending.steps.clear();
-			pending.files.clear();
-			pending.listed.clear();
-			pending.changes.clear();
-			if (readGates) invalidate(gates.all());
-			if (everyRun) {
-				invalidate(runs.getKey());
-				invalidate(runs.stepKey());
-				invalidate(runs.artifactsKey());
-				invalidate(runs.filesKey());
-			} else {
-				for (const runId of details) invalidate(runs.getKey(runId));
-				for (const runId of steps) invalidate(runs.stepKey(runId));
-				for (const runId of files) invalidate(runs.artifactsKey(runId));
-				for (const runId of files) invalidate(runs.filesKey(runId));
-			}
-			if (listed && listed.size > 0) {
-				void queryClient.invalidateQueries(runs.listsShowing(listed));
-			}
-			for (const path of stale) invalidate([path]);
-		}, READ_MS);
+		if (reading !== "idle") return;
+		reading = "soon";
+		schedule(readPending, 0);
+	}
+
+	function hasPending(): boolean {
+		return (
+			pending.gates ||
+			pending.everyRun ||
+			pending.details.size > 0 ||
+			pending.steps.size > 0 ||
+			pending.files.size > 0 ||
+			pending.listed.size > 0 ||
+			pending.changes.size > 0
+		);
+	}
+
+	function readPending() {
+		if (reading === "window" && !hasPending()) {
+			reading = "idle";
+			return;
+		}
+		reading = "window";
+		schedule(readPending, READ_MS);
+		const { gates: readGates, everyRun } = pending;
+		const details = [...pending.details];
+		const steps = [...pending.steps];
+		const files = [...pending.files];
+		const listed = pending.changes.has("runs") ? null : new Set(pending.listed);
+		const stale = staleAfter(pending.changes);
+		pending.gates = false;
+		pending.everyRun = false;
+		pending.details.clear();
+		pending.steps.clear();
+		pending.files.clear();
+		pending.listed.clear();
+		pending.changes.clear();
+		if (readGates) invalidate(gates.all());
+		if (everyRun) {
+			invalidate(runs.getKey());
+			invalidate(runs.stepKey());
+			invalidate(runs.artifactsKey());
+			invalidate(runs.filesKey());
+		} else {
+			for (const runId of details) invalidate(runs.getKey(runId));
+			for (const runId of steps) invalidate(runs.stepKey(runId));
+			for (const runId of files) invalidate(runs.artifactsKey(runId));
+			for (const runId of files) invalidate(runs.filesKey(runId));
+		}
+		if (listed && listed.size > 0) {
+			void queryClient.invalidateQueries(runs.listsShowing(listed));
+		}
+		for (const path of stale) invalidate([path]);
 	}
 
 	function readNow(changes: readonly Change[]) {

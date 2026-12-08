@@ -331,15 +331,37 @@ describe("the live cache follows the Host", () => {
 		const { host } = follow(live);
 		await host.send(opened(false), closedGate);
 		expect(stale()).toEqual(NOTHING);
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(sorted(["gates", ...RUN_1]));
+	});
+
+	test("the first item after a quiet time reads at once; the rest of its burst reads once when its window ends", async () => {
+		const { live, timers, queryClient } = setUp(undefined, OTHER_GATES());
+		const reads = readsOf(queryClient);
+		const { host } = follow(live);
+		await host.send(runChanged);
+		timers.due(0);
+		const once = [...reads];
+		expect(once.length).toBeGreaterThan(0);
+
+		for (let i = 0; i < 19; i++) await host.send(runChanged);
+		timers.due(0);
+		expect(reads).toEqual(once);
+		timers.due(300);
+		expect(reads).toEqual([...once, ...once]);
+		timers.due(300);
+		expect(reads).toEqual([...once, ...once]);
+
+		await host.send(runChanged);
+		timers.due(0);
+		expect(reads).toEqual([...once, ...once, ...once]);
 	});
 
 	test("a run that changes reads that run, the lists, the dashboard, the schedules and the projects again", async () => {
 		const { live, stale, timers } = setUp(undefined, OTHER_GATES());
 		const { host } = follow(live);
 		await host.send(runChanged);
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(sorted(RUN_1));
 	});
 
@@ -348,7 +370,7 @@ describe("the live cache follows the Host", () => {
 			const { live, stale, timers } = setUp(undefined, OTHER_GATES());
 			const { host } = follow(live);
 			await host.send(item);
-			timers.due(300);
+			timers.due(0);
 			expect(stale()).toEqual(sorted([...RUN_1, "knowledge"]));
 		}
 	});
@@ -366,7 +388,7 @@ describe("the live cache follows the Host", () => {
 		]);
 		const { host } = follow(live);
 		await host.send(stepChanged);
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(
 			sorted(["everyRun", "run1", "step1", "files1", "folder1"]),
 		);
@@ -384,7 +406,7 @@ describe("the live cache follows the Host", () => {
 		}
 		const { host } = follow(live);
 		await host.send(stepChanged);
-		timers.due(300);
+		timers.due(0);
 		const invalidated = (key: unknown) =>
 			queryClient.getQueryState(key as readonly unknown[])?.isInvalidated;
 		expect([invalidated(byActivity), invalidated(byStart)]).toEqual([
@@ -403,7 +425,7 @@ describe("the live cache follows the Host", () => {
 		]);
 		const { host } = follow(live);
 		await host.send(stepChanged, runChanged);
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(sorted(RUN_1));
 	});
 
@@ -415,7 +437,7 @@ describe("the live cache follows the Host", () => {
 			{ kind: "run-changed" }
 		>;
 		await host.send(older as NotificationItem);
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(sorted(RUN_1));
 	});
 
@@ -428,7 +450,7 @@ describe("the live cache follows the Host", () => {
 			queryClient.setQueryData(gatesKey, [open, gate("r2", "b")]);
 			const { host } = follow(live);
 			await host.send(runChanged);
-			timers.due(300);
+			timers.due(0);
 			expect(stale()).toEqual(sorted(["gates", ...RUN_1]));
 		}
 	});
@@ -438,7 +460,7 @@ describe("the live cache follows the Host", () => {
 		queryClient.setQueryData(gatesKey, [gate("r2", "b")]);
 		const { host } = follow(live);
 		await host.send(runChanged);
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(sorted(RUN_1));
 	});
 
@@ -452,7 +474,7 @@ describe("the live cache follows the Host", () => {
 			at: 4,
 		});
 		expect(stale()).toEqual(NOTHING);
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(["schedules"]);
 	});
 
@@ -469,7 +491,7 @@ describe("the live cache follows the Host", () => {
 			return invalidate(filters, options);
 		};
 		await host.send(runChanged, { ...runChanged, runId: "r2" }, runChanged);
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(
 			sorted([...RUN_1, "run2", "step2", "files2", "folder2"]),
 		);
@@ -505,7 +527,7 @@ describe("the live cache follows the Host", () => {
 			projectId: "p1",
 			at: 4,
 		});
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(sorted(["learnings", "review", "knowledge"]));
 	});
 
@@ -514,7 +536,7 @@ describe("the live cache follows the Host", () => {
 		const { host } = follow(live);
 		await host.send({ kind: "projects-changed", spaceId: "s1", at: 4 });
 		expect(stale()).toEqual(NOTHING);
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(
 			sorted(["projects", "branches", "dashboard", "flowChanges", "schedules"]),
 		);
@@ -529,7 +551,7 @@ describe("the live cache follows the Host", () => {
 			spaceId: "s1",
 			at: 4,
 		});
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(
 			sorted([
 				"flows",
@@ -551,7 +573,7 @@ describe("the live cache follows the Host", () => {
 			spaceId: "s1",
 			at: 5,
 		});
-		history.timers.due(300);
+		history.timers.due(0);
 		expect(history.stale()).toEqual(["revisions"]);
 	});
 
@@ -564,7 +586,7 @@ describe("the live cache follows the Host", () => {
 			spaceId: "s1",
 			at: 4,
 		});
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(
 			sorted(["knowledge", "learnings", "review", "map"]),
 		);
@@ -577,7 +599,7 @@ describe("the live cache follows the Host", () => {
 			spaceId: "s1",
 			at: 5,
 		});
-		space.timers.due(300);
+		space.timers.due(0);
 		expect(space.stale()).toEqual(
 			sorted([
 				"projects",
@@ -600,7 +622,7 @@ describe("the live cache follows the Host", () => {
 			spaceId: null,
 			at: 4,
 		});
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(sorted(["profiles", "offers"]));
 
 		const copy = setUp();
@@ -611,7 +633,7 @@ describe("the live cache follows the Host", () => {
 			spaceId: null,
 			at: 5,
 		});
-		copy.timers.due(300);
+		copy.timers.due(0);
 		expect(copy.stale()).toEqual(sorted(["overview", "offers"]));
 	});
 
@@ -624,7 +646,7 @@ describe("the live cache follows the Host", () => {
 			spaceId: "s1",
 			at: 4,
 		});
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(sorted(EVERYTHING));
 	});
 
@@ -632,7 +654,7 @@ describe("the live cache follows the Host", () => {
 		const { live, stale, timers } = setUp();
 		const { host } = follow(live);
 		await host.send({ kind: "run-moved", runId: "r1" } as never);
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(sorted(EVERYTHING));
 	});
 
@@ -640,13 +662,13 @@ describe("the live cache follows the Host", () => {
 		const { live, stale, timers } = setUp();
 		const first = follow(live);
 		await Bun.sleep(0);
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(NOTHING);
 		first.host.stop();
 		await first.followed;
 		follow(live);
 		await Bun.sleep(0);
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(sorted(EVERYTHING));
 	});
 
@@ -730,7 +752,7 @@ describe("the live cache follows the Host", () => {
 			at: 2,
 		});
 		expect(closed).toEqual(["r1:wait:a"]);
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(sorted(RUN_1));
 	});
 
@@ -741,7 +763,7 @@ describe("the live cache follows the Host", () => {
 		called.length = 0;
 		await shown[0]?.describe();
 		await shown[1]?.describe();
-		timers.due(300);
+		timers.due(0);
 		expect(called).toEqual(["runs.get", "gates.list"]);
 		expect(stale()).toEqual(
 			sorted([...RUN_1.filter((name) => name !== "run1"), "knowledge"]),
@@ -828,7 +850,7 @@ describe("the open Gates while the stream is down", () => {
 		});
 		await Bun.sleep(0);
 		timers.due(60_000);
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(["gates"]);
 		controller.abort();
 		await followed;
@@ -839,12 +861,12 @@ describe("the open Gates while the stream is down", () => {
 		const { host, followed } = follow(live);
 		await Bun.sleep(0);
 		timers.due(60_000);
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(NOTHING);
 		host.stop();
 		await followed;
 		timers.due(60_000);
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(NOTHING);
 	});
 });
@@ -864,7 +886,7 @@ describe("the one Gate refusal rule", () => {
 			]);
 			await Bun.sleep(0);
 			expect(closed).toEqual(["r1:a"]);
-			timers.due(300);
+			timers.due(0);
 			expect(stale()).toEqual(sorted(["gates", ...RUN_1]));
 		}
 	});
@@ -880,7 +902,7 @@ describe("the one Gate refusal rule", () => {
 			expect(queryClient.getQueryData<OpenGate[]>(gatesKey)).toHaveLength(2);
 			await Bun.sleep(0);
 			expect(closed).toEqual([]);
-			timers.due(300);
+			timers.due(0);
 			expect(stale()).toEqual(NOTHING);
 		}
 	});
@@ -893,7 +915,7 @@ describe("a run the person acted on", () => {
 		live.runActed("r1");
 		await host.send(runChanged);
 		expect(stale()).toEqual(NOTHING);
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(sorted(RUN_1));
 	});
 });
@@ -939,7 +961,7 @@ describe("a save on this screen", () => {
 			follow(live);
 			await save(queryClient, path);
 			expect(reads, path).toEqual(keysAfter(changes));
-			timers.due(300);
+			timers.due(0);
 			expect(reads, path).toEqual(keysAfter(changes));
 		}
 	});
@@ -961,7 +983,7 @@ describe("a save on this screen", () => {
 		const { host } = follow(live);
 		await save(queryClient, "flows.save");
 		await host.send(flowsChanged, historyChanged);
-		timers.due(300);
+		timers.due(0);
 		expect(reads).toEqual(keysAfter(["flows", "flows-history"]));
 	});
 
@@ -971,7 +993,7 @@ describe("a save on this screen", () => {
 		const { host } = follow(live);
 		await host.send(flowsChanged);
 		await save(queryClient, "flows.remove");
-		timers.due(300);
+		timers.due(0);
 		expect(reads).toEqual(keysAfter(["flows"]));
 	});
 
@@ -981,7 +1003,7 @@ describe("a save on this screen", () => {
 		const { host } = follow(live);
 		await save(queryClient, "flows.remove");
 		await host.send(flowsChanged, flowsChanged);
-		timers.due(300);
+		timers.due(0);
 		expect(reads).toEqual([...keysAfter(["flows"]), ...keysAfter(["flows"])]);
 
 		const later = setUp();
@@ -990,7 +1012,7 @@ describe("a save on this screen", () => {
 		await save(later.queryClient, "flows.remove");
 		later.timers.due(300);
 		await followed.host.send(flowsChanged);
-		later.timers.due(300);
+		later.timers.due(0);
 		expect(laterReads).toEqual([
 			...keysAfter(["flows"]),
 			...keysAfter(["flows"]),
@@ -1004,7 +1026,7 @@ describe("a save on this screen", () => {
 		await save(queryClient, "profiles.save", () =>
 			Promise.reject(new Error("not saved")),
 		).catch(() => undefined);
-		timers.due(300);
+		timers.due(0);
 		expect(reads).toEqual([]);
 	});
 
@@ -1015,7 +1037,7 @@ describe("a save on this screen", () => {
 		host.stop();
 		await followed;
 		await save(queryClient, "profiles.save");
-		timers.due(300);
+		timers.due(0);
 		expect(reads).toEqual([]);
 	});
 
@@ -1034,7 +1056,7 @@ describe("a save on this screen", () => {
 				mutationFn: async () => ({}),
 			})
 			.execute(undefined);
-		timers.due(300);
+		timers.due(0);
 		expect(reads).toEqual([]);
 	});
 
@@ -1050,7 +1072,7 @@ describe("a save on this screen", () => {
 			spaceId: null,
 			at: 4,
 		});
-		timers.due(300);
+		timers.due(0);
 		expect(reads).toEqual(keysAfter(["secrets", "device"]));
 	});
 });
@@ -1099,7 +1121,7 @@ describe("the live cache follows one run", () => {
 		expect(batches).toHaveLength(1);
 		expect(batches[0]?.lastSeq).toBe(6);
 		expect(batches[0]?.status).toBe("running");
-		timers.due(300);
+		timers.due(0);
 		expect(stale()).toEqual(NOTHING);
 		controller.abort();
 		await followed;

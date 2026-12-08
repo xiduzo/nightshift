@@ -159,6 +159,7 @@ describe("a burst of run updates", () => {
 				changed(i === 0 ? "hot" : `r${i}`),
 			),
 		);
+		timers.due(0);
 		timers.due(300);
 		await idle(queryClient);
 		expect(performance.now() - started).toBeLessThan(500);
@@ -211,6 +212,7 @@ describe("a burst of run updates", () => {
 		});
 		await Bun.sleep(0);
 		await host.send(changed("hot"));
+		timers.due(0);
 		timers.due(300);
 		await idle(queryClient);
 		const lists = calls.filter((name) => name === "runs.list").length;
@@ -279,6 +281,7 @@ describe("a burst of run updates", () => {
 
 		const land = async (item: NotificationItem) => {
 			await notices.send(item);
+			timers.due(0);
 			timers.due(300);
 			await idle(queryClient);
 		};
