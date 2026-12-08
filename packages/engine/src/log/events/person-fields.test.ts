@@ -99,7 +99,6 @@ const samples: { [T in EngineEventType]: EnginePayloads[T] } = {
 		harness: "claude-code",
 	},
 	HarnessSessionAssigned: { harnessSessionId: "h1", model: null },
-	SessionUsage: { usage, costUsd: null },
 	SessionEnded: {
 		outcome: "finished",
 		error: null,

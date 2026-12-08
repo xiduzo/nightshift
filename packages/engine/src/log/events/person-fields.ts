@@ -40,7 +40,6 @@ export const PERSON_FIELDS = {
 	AnswerQueued: [],
 	SessionStarted: [],
 	HarnessSessionAssigned: [],
-	SessionUsage: [],
 	SessionEnded: [],
 	EdgeTaken: [],
 	FlowCalled: [],

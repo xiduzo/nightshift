@@ -14,7 +14,7 @@ import type { AgentNode } from "@nightshift/flows";
 import { now } from "@nightshift/time";
 import { eq } from "drizzle-orm";
 import { noteId } from "../../../contract";
-import { foldRun } from "../../../log";
+import { foldRun, type LiveSpend } from "../../../log";
 import { readTranscriptFile } from "../../../log/transcript/transcripts";
 import { deriveSteps } from "../../../read/run-views";
 import {
@@ -281,7 +281,7 @@ describe("the Agent node", () => {
 		]);
 	});
 
-	test("the spend so far goes to the log, not to the transcript", async () => {
+	test("the spend so far is told live, and only its end goes to the log", async () => {
 		const usage = (outputTokens: number) => ({
 			type: "usage" as const,
 			usage: { inputTokens: 1_000_000, outputTokens },
@@ -298,12 +298,21 @@ describe("the Agent node", () => {
 			],
 			outcome: { type: "finished", usage: { inputTokens: 1, outputTokens: 1 } },
 		});
-		const { h } = await walk(sandbox, flowOf([agent("worker")]), { harness });
+		const h = await startRun(sandbox, flowOf([agent("worker")]), { harness });
+		const told: LiveSpend[] = [];
+		h.log.onSpend((spend) => told.push(spend));
+		await drive(h, { inputs: {} });
+		expect(told).toHaveLength(1);
+		expect(told[0]?.spent.costSource).toBe("estimated");
+		expect(told[0]?.spent.costUsd).toBeCloseTo(3, 6);
+		expect(h.log.spends()).toEqual([]);
 		const logged = await h.events();
-		const spent = payloads(logged, "SessionUsage");
-		expect(spent).toHaveLength(1);
-		expect(spent[0]?.costSource).toBe("estimated");
-		expect(spent[0]?.costUsd).toBeCloseTo(3, 6);
+		expect(
+			logged
+				.filter((e) => e.sessionId !== null)
+				.map((e) => e.type)
+				.filter((type) => type !== "HarnessSessionAssigned"),
+		).toEqual(["SessionStarted", "SessionEnded"]);
 		const [ended] = payloads(logged, "SessionEnded");
 		expect(deriveSteps(foldRun(logged))[0]?.cost.usd).toBe(
 			ended?.costUsd as number,

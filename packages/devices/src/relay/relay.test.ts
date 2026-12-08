@@ -140,6 +140,7 @@ function fakeLinks(
 					since: 0,
 					...(hostVersion ? { hostVersion } : {}),
 				}),
+				epoch: () => "fake",
 				client: () => client,
 				stream: () => () => {},
 				call: (use, options) =>

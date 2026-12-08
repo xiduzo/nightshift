@@ -1,5 +1,12 @@
 import type { Database } from "@nightshift/db";
-import { agentSession, event, project, run, step } from "@nightshift/db/schema";
+import {
+	agentSession,
+	event,
+	flowCopy,
+	project,
+	run,
+	step,
+} from "@nightshift/db/schema";
 import type { JsonValue } from "@nightshift/flows";
 import { asDate } from "@nightshift/time";
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
@@ -11,11 +18,12 @@ import {
 import { type KeptWrite, saveKeptWrites } from "../../variables";
 import type { LoggedEvent } from "../events";
 import type { RunLog } from "../run-log";
-import { followWalkerMoves, runRowInserts } from "../run-row";
+import { flowCopyHash, followWalkerMoves, saveFlowCopies } from "../run-row";
 import type { RunBus } from "../transcript";
 import {
 	ForeignRowsError,
 	type HistoryRows,
+	MissingFlowCopyError,
 	MissingProjectError,
 } from "./history-rows";
 
@@ -45,13 +53,19 @@ export function createHistoryIngest(deps: {
 			const missing = projectIds.filter((id) => !found.has(id));
 			if (missing.length > 0) throw new MissingProjectError(missing);
 		}
+		const texts = await flowTextsOf(rows);
 		const before = [];
 		if (rows.runs.length > 0) {
-			const [copies, runs] = runRowInserts(
-				db,
-				rows.runs.map((r) => ({ ...r, createdAt: asDate(r.createdAt) })),
+			const sent = rows.flows.filter((copy) => texts.sent.has(copy.hash));
+			if (sent.length > 0) before.push(saveFlowCopies(db, sent));
+			before.push(
+				db
+					.insert(run)
+					.values(
+						rows.runs.map((r) => ({ ...r, createdAt: asDate(r.createdAt) })),
+					)
+					.onConflictDoNothing(),
 			);
-			before.push(copies, runs.onConflictDoNothing());
 		}
 		if (rows.steps.length > 0) {
 			before.push(
@@ -102,10 +116,48 @@ export function createHistoryIngest(deps: {
 		const added = await log.ingest(rows.events, {
 			before,
 			after,
-			runs: new Map(rows.runs.map((r) => [r.id, r])),
+			runs: new Map(
+				rows.runs.map((r) => [
+					r.id,
+					{
+						flow: texts.of.get(r.flowHash) as string,
+						bodyFlows: texts.of.get(r.bodyFlowsHash) as string,
+					},
+				]),
+			),
 		});
 		publish(added);
 		return added;
+	}
+
+	async function flowTextsOf(
+		rows: HistoryRows,
+	): Promise<{ of: Map<string, string>; sent: Set<string> }> {
+		const named = new Set(
+			rows.runs.flatMap((r) => [r.flowHash, r.bodyFlowsHash]),
+		);
+		const of = new Map<string, string>();
+		const sent = new Set<string>();
+		for (const copy of rows.flows) {
+			if (!named.has(copy.hash)) continue;
+			if (flowCopyHash(copy.json) !== copy.hash) {
+				throw new ForeignRowsError("A flow copy does not match its key.");
+			}
+			of.set(copy.hash, copy.json);
+			sent.add(copy.hash);
+		}
+		const kept = [...named].filter((hash) => !of.has(hash));
+		if (kept.length > 0) {
+			for (const copy of await db
+				.select()
+				.from(flowCopy)
+				.where(inArray(flowCopy.hash, kept))) {
+				of.set(copy.hash, copy.json);
+			}
+		}
+		const missing = [...named].filter((hash) => !of.has(hash));
+		if (missing.length > 0) throw new MissingFlowCopyError(missing);
+		return { of, sent };
 	}
 
 	async function stepWritesOf(

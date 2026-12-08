@@ -51,9 +51,7 @@ export function engineRunSource(
 	return {
 		subscribe: (listener) =>
 			engine.onLandedFacts((facts) => {
-				const runIds = new Set(
-					facts.filter((f) => f.changes !== "spend").map((f) => f.runId),
-				);
+				const runIds = new Set(facts.map((f) => f.runId));
 				if (runIds.size > 0) listener([...runIds]);
 			}),
 		run: (runId) => runFactsOf(engine, runId),

@@ -1,5 +1,9 @@
 export { createRunHistory, type RunHistory } from "./history";
-export { ForeignRowsError, MissingProjectError } from "./history-rows";
+export {
+	ForeignRowsError,
+	MissingFlowCopyError,
+	MissingProjectError,
+} from "./history-rows";
 export {
 	createLandedFeed,
 	type LandedRunEvent,

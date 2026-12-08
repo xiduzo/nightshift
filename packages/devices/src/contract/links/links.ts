@@ -18,6 +18,7 @@ const hostSchema = z.object({
 export const hostHelloSchema = z.object({
 	host: hostSchema,
 	version: z.number(),
+	epoch: z.string().min(1),
 	deviceId: z.string(),
 	personId: z.string(),
 	spaces: z.array(listedSpaceSchema),

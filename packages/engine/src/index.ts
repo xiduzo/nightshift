@@ -179,6 +179,7 @@ export {
 } from "./knowledge";
 export type {
 	CopyStamp,
+	LiveSpend,
 	LoggedEvent,
 	PlacedRun,
 	TranscriptEntry,
@@ -187,6 +188,7 @@ export type {
 export {
 	ForeignRowsError,
 	followOwnStep,
+	MissingFlowCopyError,
 	MissingProjectError,
 	parseTranscript,
 	RUN_END_REASONS,

@@ -31,6 +31,7 @@ import type { LinkStatus } from "./types";
 export type Link = {
 	readonly hostId: string;
 	state(): LinkState;
+	epoch(): string | null;
 	client(): HostClient | null;
 	stream(
 		name: string,
@@ -152,6 +153,7 @@ export function httpsLink(options: HttpsLinkOptions): Link {
 		since: now(),
 	};
 	let wire: HostClient | null = null;
+	let epoch: string | null = null;
 	let current: HostClient | null = null;
 	const openChannel = options.documentChannel ?? hocuspocusChannel;
 	let channel: DocumentChannel | null = null;
@@ -200,6 +202,7 @@ export function httpsLink(options: HttpsLinkOptions): Link {
 	}
 
 	function learn(hello: HostHello, joinedBy: string) {
+		epoch = hello.epoch;
 		const next = [...hello.host.addresses];
 		if (!next.includes(joinedBy)) next.push(joinedBy);
 		for (const address of addresses)
@@ -382,6 +385,7 @@ export function httpsLink(options: HttpsLinkOptions): Link {
 	return {
 		hostId: link.hostId,
 		state: () => state,
+		epoch: () => epoch,
 		client: () => current,
 		stream(name, open) {
 			const stream: Stream = {

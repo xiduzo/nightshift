@@ -344,6 +344,7 @@ export function inMemoryHostPorts() {
 		clones: inMemoryCloneRows(),
 		pending: createPendingPairings(),
 		self: { id: "host-a", name: "Studio" },
+		epoch: "epoch-a",
 		devicesPage: "https://studio.invalid/devices",
 		fingerprint: null as string | null,
 		now: () => 1_000,

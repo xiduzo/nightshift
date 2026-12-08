@@ -15,6 +15,7 @@ export type AnswerHelloPorts = {
 	spaces: PersonSpaces;
 	settings: HostSettings;
 	self: { id: string; name: string };
+	epoch: string;
 };
 
 export const answerHello =
@@ -37,6 +38,7 @@ export const answerHello =
 				addresses: ports.settings.hostAddresses(),
 			},
 			version: PROTOCOL_VERSION,
+			epoch: ports.epoch,
 			deviceId: key.deviceId,
 			personId: key.personId,
 			spaces: spacesForHello(spaces, home),

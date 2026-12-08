@@ -79,6 +79,7 @@ function catchUp(options: {
 	hold?: (name: string) => void;
 }) {
 	const steps: string[] = [];
+	let epoch = "first";
 	const run = catchUpOnDemand({
 		documents: {
 			onDemandOf: async (spaceId) => options.names[spaceId] ?? [],
@@ -96,13 +97,15 @@ function catchUp(options: {
 		},
 		spaces: async () => Object.keys(options.names),
 		link: {
+			epoch: () => epoch,
 			inStep: async (names) => {
 				steps.push(`in step ${names.join(" ")}`);
 				return options.inStep?.(names) ?? true;
 			},
 		},
 	});
-	const online = async () => {
+	const online = async (hostEpoch = "first") => {
+		epoch = hostEpoch;
 		const stop = new AbortController();
 		const running = run({} as never, stop.signal);
 		await Bun.sleep(5);
@@ -134,14 +137,48 @@ describe("the catch-up when the link comes online", () => {
 		]);
 	});
 
-	test("runs again each time the link comes online, so a Host that lost data gets it back", async () => {
+	test("is skipped when the link comes online again to the same Host that has it all", async () => {
 		const { steps, online } = catchUp({ names: { team: ["a"] } });
 		await online();
 		await online();
+		expect(steps.filter((step) => step.startsWith("hold"))).toEqual(["hold a"]);
+	});
+
+	test("runs again when the Host started again, so a Host that lost data gets it back", async () => {
+		const { steps, online } = catchUp({ names: { team: ["a"] } });
+		await online("first");
+		await online("second");
 		expect(steps.filter((step) => step.startsWith("hold"))).toEqual([
 			"hold a",
 			"hold a",
 		]);
+	});
+
+	test("runs again when the Spaces of the Host changed", async () => {
+		const names: Record<string, string[]> = { team: ["a"] };
+		const { steps, online } = catchUp({ names });
+		await online();
+		names.shop = ["b"];
+		await online();
+		expect(steps.filter((step) => step.startsWith("hold"))).toEqual([
+			"hold a",
+			"hold a",
+			"hold b",
+		]);
+	});
+
+	test("runs again after a catch-up that did not finish", async () => {
+		let broken = true;
+		const { steps, online } = catchUp({
+			names: { team: ["a"] },
+			hold: () => {
+				if (broken) throw new Error("broken history");
+			},
+		});
+		await online();
+		broken = false;
+		await online();
+		expect(steps).toEqual(["hold a", "in step a", "release a soon"]);
 	});
 
 	test("keeps a document that did not get in step open until the Host has it", async () => {

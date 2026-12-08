@@ -34,8 +34,6 @@ export function applySessionEvent(
 		if (e.type === "HarnessSessionAssigned") {
 			session.harnessSessionId ??= e.payload.harnessSessionId;
 			session.model ??= e.payload.model;
-		} else if (e.type === "SessionUsage") {
-			session.spent = e.payload;
 		} else if (e.type === "SessionEnded" && session.ending === null) {
 			session.ending = e.payload;
 			session.endedAt = e.at;

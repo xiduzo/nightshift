@@ -8,7 +8,7 @@ import {
 	type WaitReason,
 } from "../log";
 
-export type LandedChange = "status" | "progress" | "detail" | "spend";
+export type LandedChange = "status" | "progress" | "detail";
 
 export type LandedFact = {
 	spaceId: string;
@@ -58,7 +58,6 @@ const PROGRESS_CHANGES: ReadonlySet<EngineEventType> = new Set([
 ]);
 
 function changeOf(e: LandedRunEvent): LandedChange {
-	if (e.type === "SessionUsage") return "spend";
 	if (e.type === "StepEnded" && e.payload.outcome === "stopped") {
 		return "status";
 	}

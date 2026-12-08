@@ -86,11 +86,6 @@ function lifecycle() {
 	b.stepStarted("s1", "write");
 	b.sessionStarted("s1", "x1");
 	b.harness("s1", "x1", "h1", "opus");
-	b.push(
-		"SessionUsage",
-		{ usage: { inputTokens: 10, outputTokens: 5 }, costUsd: 0.01 },
-		{ stepId: "s1", sessionId: "x1" },
-	);
 	b.sessionEnded("s1", "x1", "finished", 0.25);
 	b.stepEnded("s1", "pass", {}, 0.25);
 	b.edge("e1", "write", "gate");
@@ -167,7 +162,7 @@ describe("the list facts the run log stores", () => {
 
 	test("are written for an ingest that brings its run row with it", async () => {
 		await addRun(ELSEWHERE);
-		const events = lifecycle().slice(0, 10);
+		const events = lifecycle().slice(0, 9);
 		await log.ingest(
 			events.map((e) => asForeign(e, 2_000 + e.seq)),
 			{ runs: new Map([[RUN, { flow: "{}", bodyFlows: "{}" }]]) },

@@ -6,11 +6,14 @@ import type { KeptCommandChange } from "./commands";
 import { forbidden, type HostShared } from "./host-deps";
 import {
 	ForeignRowsError,
+	forgetSent,
 	isEmpty,
+	MissingFlowCopyError,
 	MissingProjectError,
 	markSent,
 	mergeCursors,
-	onTheWire,
+	type SentRows,
+	sentRows,
 } from "./rows";
 import type { HostExchange } from "./types";
 
@@ -35,7 +38,7 @@ export function hostSync(
 		caller: Caller,
 		cursors: SyncCursors,
 		spaces: readonly string[],
-		sent: ReadonlySet<string>,
+		sent: SentRows,
 	): Promise<SyncBatch> {
 		const { rows, cursors: moved } = await exchange.rowsAfter({
 			spaces,
@@ -57,14 +60,16 @@ export function hostSync(
 		])) {
 			owners.set(walkerId, await ownerOf(walkerId));
 		}
+		const { spends, ...history } = rows;
 		return {
-			rows: onTheWire(
-				withoutPrivatePaths(
-					rows,
+			rows: {
+				...withoutPrivatePaths(
+					history,
 					(walkerId) => owners.get(walkerId) === caller.personId,
 					runWalkers,
 				),
-			),
+				spends,
+			},
 			cursors: moved,
 			follows: exchange.feeds.wanted(caller.deviceId),
 		};
@@ -80,6 +85,7 @@ export function hostSync(
 		return new Promise((resolve) => {
 			const done = () => {
 				off();
+				offSpend();
 				clearTimeout(timer);
 				signal.removeEventListener("abort", done);
 				resolve();
@@ -91,6 +97,10 @@ export function hostSync(
 						})
 					: exchange.feeds.onWanted(deviceId, done);
 			const timer = setTimeout(done, STREAM_IDLE_MS);
+			const offSpend =
+				"rows" in on
+					? exchange.onSpend(done, { spaces: on.rows, except: deviceId })
+					: () => {};
 			if ("rows" in on) {
 				void exchange
 					.landed(signal, STREAM_IDLE_MS, {
@@ -114,12 +124,12 @@ export function hostSync(
 		async *stream(caller, input, signal) {
 			let at = input.cursors;
 			let sentFollows = "";
-			const sent = new Set<string>();
+			const sent = sentRows();
 			let sentTo = "";
 			while (!signal?.aborted) {
 				const spaces = await caller.spaces();
 				if ([...spaces].sort().join() !== sentTo) {
-					sent.clear();
+					forgetSent(sent);
 					sentTo = [...spaces].sort().join();
 				}
 				const cycle = new AbortController();
@@ -204,18 +214,24 @@ export function hostSync(
 			}
 		},
 
-		async push(caller, rows) {
+		async push(caller, { spends, ...rows }) {
 			try {
 				const kept =
 					caller.personId === deps.ownerId ? rows : withoutPrivatePaths(rows);
-				const added = await exchange.ingest(kept, {
-					walker: caller.deviceId,
-					spaces: await caller.spaces(),
-				});
+				const added = await exchange.ingest(
+					{ ...kept, spends },
+					{
+						walker: caller.deviceId,
+						spaces: await caller.spaces(),
+					},
+				);
 				return { events: added.length };
 			} catch (error) {
 				if (error instanceof ForeignRowsError) forbidden(error.message);
-				if (error instanceof MissingProjectError) {
+				if (
+					error instanceof MissingProjectError ||
+					error instanceof MissingFlowCopyError
+				) {
 					throw new ORPCError("CONFLICT", { message: error.message });
 				}
 				throw error;

@@ -130,15 +130,10 @@ function cutShortRun() {
 		)
 		.stepStarted("s-agent", "build", 1, { deviceId: DEVICE })
 		.sessionStarted("s-agent", "x1", { harness: "codex" })
-		.push(
-			"SessionUsage",
-			{
-				usage: { inputTokens: 10, outputTokens: 5 },
-				costUsd: 0.4,
-				costSource: "estimated",
-			},
-			{ stepId: "s-agent", sessionId: "x1" },
-		)
+		.sessionEnded("s-agent", "x1", "interrupted", 0.4, {
+			usage: { inputTokens: 10, outputTokens: 5 },
+			costSource: "estimated",
+		})
 		.stepEnded("s-agent", "interrupted")
 		.ended("interrupted");
 }

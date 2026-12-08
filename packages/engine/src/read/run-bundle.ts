@@ -24,7 +24,7 @@ import {
 	type TranscriptEntry,
 } from "../log";
 
-const RUN_BUNDLE_FORMAT_VERSION = 11;
+const RUN_BUNDLE_FORMAT_VERSION = 12;
 
 const MASK = "•••";
 

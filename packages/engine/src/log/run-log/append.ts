@@ -1,5 +1,5 @@
 import type { Database } from "@nightshift/db";
-import { event, project, run } from "@nightshift/db/schema";
+import { event, project, run, walkerTop } from "@nightshift/db/schema";
 import { asDate, type Instant, instant } from "@nightshift/time";
 import { sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
@@ -9,6 +9,10 @@ export type EventWrites = {
 	before?: readonly BatchItem<"sqlite">[];
 	after?: readonly BatchItem<"sqlite">[];
 };
+
+export function lastWalkerSeqOf(walkerId: string) {
+	return sql<number>`max((select coalesce(max(${event.walkerSeq}), 0) from ${event} where ${event.walkerId} = ${walkerId}), coalesce((select ${walkerTop.walkerSeq} from ${walkerTop} where ${walkerTop.walkerId} = ${walkerId}), 0))`;
+}
 
 export async function appendEventRow<T extends EngineEventType>(
 	db: Database,
@@ -28,7 +32,7 @@ export async function appendEventRow<T extends EngineEventType>(
 			spaceId: spaceOf(input),
 			at: asDate(at),
 			walkerId,
-			walkerSeq: sql`(select coalesce(max(${event.walkerSeq}), 0) + 1 from ${event} where ${event.walkerId} = ${walkerId})`,
+			walkerSeq: sql`${lastWalkerSeqOf(walkerId)} + 1`,
 		})
 		.returning();
 	const before = writes.before ?? [];

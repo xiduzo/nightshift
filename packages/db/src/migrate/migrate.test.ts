@@ -1750,3 +1750,104 @@ describe("migration flow_copy", () => {
 		info.mockRestore();
 	});
 });
+
+describe("migration session_spend_live", () => {
+	let seq = 0;
+	const spent = (inputTokens: number, costUsd: number | null) => ({
+		usage: { inputTokens, outputTokens: 1 },
+		costUsd,
+		...(costUsd === null ? {} : { costSource: "estimated" }),
+	});
+
+	async function logged(
+		db: Database,
+		sessionId: string,
+		type: string,
+		payload: object,
+		walkerId = "d1",
+	): Promise<void> {
+		await db.run(
+			sql`INSERT INTO event (space_id, run_id, step_id, session_id, type, payload, walker_id, walker_seq) VALUES ('s', 'r1', 's1', ${sessionId}, ${type}, ${JSON.stringify(payload)}, ${walkerId}, ${++seq})`,
+		);
+	}
+
+	const ended = (usage: object | null, costUsd: number | null) => ({
+		outcome: "interrupted",
+		error: null,
+		errorKind: null,
+		usage,
+		costUsd,
+		resetAt: null,
+	});
+
+	const endsOf = async (db: Database) =>
+		(
+			await rows<{ session_id: string; payload: string }>(
+				db,
+				"SELECT session_id, payload FROM event WHERE type = 'SessionEnded' ORDER BY session_id",
+			)
+		).map((row) => [row.session_id, JSON.parse(row.payload)]);
+
+	test("each session keeps its last spend in its end, and the spend events go after a copy of the database", async () => {
+		const db = await databaseBefore("session_spend_live");
+		await logged(db, "a", "SessionUsage", spent(10, 0.1));
+		await logged(db, "a", "SessionUsage", spent(20, 0.2));
+		await logged(db, "a", "SessionEnded", ended(null, null));
+		await logged(db, "b", "SessionUsage", spent(30, 0.3));
+		await logged(db, "b", "SessionEnded", ended({ inputTokens: 40 }, 0.4));
+		await logged(db, "c", "SessionUsage", spent(50, null));
+		await logged(db, "c", "SessionEnded", ended(null, null));
+		await logged(db, "open", "SessionUsage", spent(60, 0.6), "d2");
+		const info = spyOn(console, "info").mockImplementation(() => {});
+
+		await migrateDb(db);
+
+		expect(await endsOf(db)).toEqual([
+			["a", { ...ended(spent(20, 0.2).usage, 0.2), costSource: "estimated" }],
+			["b", ended({ inputTokens: 40 }, 0.4)],
+			["c", ended(spent(50, null).usage, null)],
+		]);
+		expect(
+			await rows<{ n: number }>(
+				db,
+				"SELECT count(*) AS n FROM event WHERE type = 'SessionUsage'",
+			),
+		).toEqual([{ n: 0 }]);
+		const copy = await onlyCopy(db, "session-spend-live");
+		expect(info.mock.calls).toEqual([
+			[
+				`Migration 20261208192337_session_spend_live: removed 5 SessionUsage events of 4 agent sessions. A session keeps its spend in its SessionEnded event. 2 of these events took the last spend so far, because they had no spend or no cost of their own. The copy of the database: ${copy}`,
+			],
+		]);
+		info.mockRestore();
+	});
+
+	test("a Walker numbers its next event after the spend events that went", async () => {
+		const db = await databaseBefore("session_spend_live");
+		await logged(db, "a", "SessionStarted", {});
+		await logged(db, "a", "SessionUsage", spent(10, 0.1));
+		await logged(db, "a", "SessionUsage", spent(20, 0.2));
+		const info = spyOn(console, "info").mockImplementation(() => {});
+
+		await migrateDb(db);
+
+		expect(
+			await rows<{ walker_id: string; walker_seq: number }>(
+				db,
+				"SELECT walker_id, walker_seq FROM walker_top",
+			),
+		).toEqual([{ walker_id: "d1", walker_seq: seq }]);
+		info.mockRestore();
+	});
+
+	test("a database without spend events needs no copy and no line", async () => {
+		const db = await databaseBefore("session_spend_live");
+		const info = spyOn(console, "info").mockImplementation(() => {});
+
+		await migrateDb(db);
+
+		expect(existsSync(join(await folderOfDb(db), "backups"))).toBe(false);
+		expect(info).not.toHaveBeenCalled();
+		info.mockRestore();
+	});
+});

@@ -12,7 +12,6 @@ import {
 	type RunLog,
 } from "./log";
 import type { DeviceRows, PeerContext, PeerProjects } from "./peers";
-import { landedFacts } from "./read";
 import { wireCopies } from "./settings";
 
 type CloneRows = {
@@ -77,12 +76,7 @@ export function wireEnginePeers(deps: {
 		keptDevice: (deviceId) => copies.readKeptDeviceCopy({ deviceId }),
 		history: {
 			...history,
-			onLanded: (listener, scope) =>
-				landed.subscribe((events) => {
-					if (landedFacts(events).some((f) => f.changes !== "spend")) {
-						listener();
-					}
-				}, scope),
+			onLanded: (listener, scope) => landed.subscribe(() => listener(), scope),
 		},
 		runs: {
 			exportWalk: walks.exportWalk,

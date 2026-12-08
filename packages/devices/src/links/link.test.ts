@@ -40,6 +40,7 @@ const LINK: HostLink = {
 const hello = (addresses: string[]): HostHello => ({
 	host: { id: "host-a", name: "studio", addresses },
 	version: PROTOCOL_VERSION,
+	epoch: "epoch-a",
 	deviceId: "device-b",
 	personId: "person-a",
 	spaces: [],

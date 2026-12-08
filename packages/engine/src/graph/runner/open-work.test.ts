@@ -196,6 +196,34 @@ describe("closingEvents: a stop", () => {
 		]);
 	});
 
+	test("an open session ends with its spend so far", () => {
+		const { events } = log()
+			.started()
+			.step("s1", "a", "agent")
+			.session("s1", "x");
+		const spent = {
+			usage: { inputTokens: 10, outputTokens: 2 },
+			costUsd: 0.3,
+			costSource: "estimated" as const,
+		};
+		const state = foldRun(events);
+		const session = state.sessions.get("x");
+		if (!session) throw new Error("no session");
+		const running = {
+			...state,
+			sessions: new Map([["x", { ...session, spent }]]),
+		};
+		const [ended] = closingEvents(running, STOPPED, FLOWS);
+		expect(ended?.type).toBe("SessionEnded");
+		expect(ended?.payload).toEqual({
+			outcome: "stopped",
+			error: "The step was stopped.",
+			errorKind: "aborted",
+			...spent,
+			resetAt: null,
+		});
+	});
+
 	test("a step parked at a Gate and a sleeping step end too", () => {
 		const gate = log().started().step("g", "d", "decision").gate("g");
 		expect(closingEvents(foldRun(gate.events), STOPPED, FLOWS)).toEqual([

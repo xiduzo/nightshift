@@ -60,7 +60,7 @@ describe("the rules of one landing", () => {
 		const facts: NotifierFact[] = [
 			{ ...base, changes: "status", kind: "step-ended", stepId: "a" },
 			{ ...base, seq: 2, changes: "status", kind: "other" },
-			{ ...base, runId: "run-2", changes: "spend", kind: "other" },
+			{ ...base, runId: "run-2", changes: "detail", kind: "other" },
 			{
 				...base,
 				runId: "run-3",

@@ -10,7 +10,13 @@ import {
 	type LoggedEvent,
 } from "../events";
 import { getRunRow, type RunRow } from "../run-row";
-import { foldRun, nextState, type RunState } from "../state";
+import {
+	foldRun,
+	type LiveSpend,
+	nextState,
+	type RunState,
+	withLiveSpend,
+} from "../state";
 import { type RunFiles, runFiles } from "../transcript";
 import {
 	appendEventRow,
@@ -71,6 +77,7 @@ type Log = {
 	events: LoggedEvent[];
 	open: boolean;
 	state?: RunState;
+	view?: RunState;
 	memos?: Map<Derive<unknown>, unknown>;
 	flows?: Promise<RunFlows>;
 };
@@ -97,12 +104,25 @@ function stateOf(log: Log): RunState {
 	return log.state;
 }
 
-function derived<T>(log: Log, fn: Derive<T>): T {
+function viewOf(
+	log: Log,
+	spends: ReadonlyMap<string, LiveSpend> | undefined,
+): RunState {
+	if (!spends?.size) return stateOf(log);
+	log.view ??= withLiveSpend(stateOf(log), spends.values());
+	return log.view;
+}
+
+function derived<T>(
+	log: Log,
+	fn: Derive<T>,
+	spends: ReadonlyMap<string, LiveSpend> | undefined,
+): T {
 	log.memos ??= new Map();
 	if (log.memos.has(fn as Derive<unknown>)) {
 		return log.memos.get(fn as Derive<unknown>) as T;
 	}
-	const value = fn(stateOf(log));
+	const value = fn(viewOf(log, spends));
 	log.memos.set(fn as Derive<unknown>, value);
 	return value;
 }
@@ -123,6 +143,8 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 	const watching = new Set<Set<string>>();
 	const exclusive = oneAtATime();
 	const landedListeners = new Set<LandedListener>();
+	const live = new Map<string, Map<string, LiveSpend>>();
+	const spendListeners = new Set<(spend: LiveSpend) => void>();
 	let filling: Promise<number> | undefined;
 	const warn =
 		options.warn ??
@@ -233,16 +255,25 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 		for (const seen of watching) seen.add(runId);
 	}
 
+	function spendEnds(logged: LoggedEvent, runId: string): void {
+		if (logged.type === "RunEnded") live.delete(runId);
+		else if (logged.type === "SessionEnded" && logged.sessionId) {
+			live.get(runId)?.delete(logged.sessionId);
+		}
+	}
+
 	function keep(logged: LoggedEvent): void {
 		const runId = logged.runId;
 		if (!runId) return;
 		changed(runId);
+		spendEnds(logged, runId);
 		const log = logs.get(runId);
 		if (!log) {
 			loading.get(runId)?.landed.push(logged);
 			return;
 		}
 		log.state = (log.state && nextState(log.state, logged)) ?? undefined;
+		log.view = undefined;
 		log.memos = undefined;
 		insertBySeq(log.events, logged);
 		if (isRunEvent(logged.type)) log.open = isOpen(log.events);
@@ -315,7 +346,7 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 			const missing: string[] = [];
 			for (const runId of runIds) {
 				const log = logs.get(runId);
-				if (log) values.set(runId, derived(log, fn));
+				if (log) values.set(runId, derived(log, fn, live.get(runId)));
 				else missing.push(runId);
 			}
 			if (missing.length === 0) return values;
@@ -331,7 +362,7 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 					const loaded = await read;
 					const log =
 						logs.get(runId) ?? (seen.has(runId) ? await logOf(runId) : loaded);
-					values.set(runId, derived(log, fn));
+					values.set(runId, derived(log, fn, live.get(runId)));
 				}
 			} finally {
 				watching.delete(seen);
@@ -341,7 +372,43 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 
 		async state(runId: string): Promise<RunState> {
 			const log = await logOf(runId);
-			return stateOf(logs.get(runId) ?? log);
+			return viewOf(logs.get(runId) ?? log, live.get(runId));
+		},
+
+		async spend(spend: LiveSpend): Promise<boolean> {
+			const { runId, sessionId } = spend;
+			const log = await logOf(runId);
+			const session = stateOf(log).sessions.get(sessionId);
+			const known = live.get(runId)?.get(sessionId);
+			if (!log.open || session?.ending || (known && known.at >= spend.at)) {
+				return false;
+			}
+			const spends = live.get(runId) ?? new Map<string, LiveSpend>();
+			spends.set(sessionId, spend);
+			live.set(runId, spends);
+			const current = logs.get(runId);
+			if (current) {
+				current.view = undefined;
+				current.memos = undefined;
+			}
+			changed(runId);
+			for (const listener of [...spendListeners]) {
+				try {
+					listener(spend);
+				} catch (error) {
+					warn("[engine] a listener of the spend so far failed", error);
+				}
+			}
+			return true;
+		},
+
+		spends(): LiveSpend[] {
+			return [...live.values()].flatMap((spends) => [...spends.values()]);
+		},
+
+		onSpend(listener: (spend: LiveSpend) => void): () => void {
+			spendListeners.add(listener);
+			return () => spendListeners.delete(listener);
 		},
 
 		walkerId,
@@ -492,6 +559,7 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 			for (const runId of runIds) {
 				logs.delete(runId);
 				loading.delete(runId);
+				live.delete(runId);
 				changed(runId);
 			}
 		},

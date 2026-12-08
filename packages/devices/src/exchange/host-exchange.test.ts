@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import type { Role } from "@nightshift/auth";
 import {
 	answerCost,
@@ -36,6 +37,11 @@ import { createWorkHub } from "../work";
 import { shareAnswerCosts } from "./answer-costs";
 import { createHostExchange } from "./host-exchange";
 import type { HostExchange } from "./types";
+
+const EMPTY_FLOW = {
+	hash: createHash("sha3-256").update("{}").digest("hex"),
+	json: "{}",
+};
 
 let sandbox: Sandbox;
 let runLog: ReturnType<typeof testRunLog>;
@@ -161,7 +167,14 @@ async function batchFor(
 	over.abort();
 	return (
 		first?.value ?? {
-			rows: { runs: [], steps: [], sessions: [], events: [] },
+			rows: {
+				runs: [],
+				flows: [],
+				steps: [],
+				sessions: [],
+				events: [],
+				spends: [],
+			},
 			follows: [],
 		}
 	);
@@ -209,8 +222,8 @@ describe("a Walker's paths", () => {
 					spaceId: sandbox.spaceId,
 					projectId,
 					flowName: null,
-					flow: "{}",
-					bodyFlows: "{}",
+					flowHash: EMPTY_FLOW.hash,
+					bodyFlowsHash: EMPTY_FLOW.hash,
 					flowRevision: null,
 					bodyFlowRevisions: "{}",
 					title: "Theirs",
@@ -225,6 +238,8 @@ describe("a Walker's paths", () => {
 					createdAt: now,
 				},
 			],
+			flows: [EMPTY_FLOW],
+			spends: [],
 			steps: [
 				{
 					id: "step-colleague",
@@ -296,8 +311,8 @@ describe("live transcripts", () => {
 					spaceId: sandbox.spaceId,
 					projectId,
 					flowName: null,
-					flow: "{}",
-					bodyFlows: "{}",
+					flowHash: EMPTY_FLOW.hash,
+					bodyFlowsHash: EMPTY_FLOW.hash,
 					flowRevision: null,
 					bodyFlowRevisions: "{}",
 					title: "Live",
@@ -312,6 +327,8 @@ describe("live transcripts", () => {
 					createdAt: now,
 				},
 			],
+			flows: [EMPTY_FLOW],
+			spends: [],
 			steps: [
 				{
 					id: "step-live",
@@ -410,6 +427,8 @@ describe("live transcripts", () => {
 	async function logged(type: "StepEnded" | "StepReopened", walkerSeq: number) {
 		await host().push(keyOf("device-colleague", "colleague"), {
 			runs: [],
+			flows: [EMPTY_FLOW],
+			spends: [],
 			steps: [],
 			sessions: [],
 			events: [
@@ -709,8 +728,8 @@ describe("a push the Host refuses", () => {
 				spaceId: sandbox.spaceId,
 				projectId: project,
 				flowName: null,
-				flow: "{}",
-				bodyFlows: "{}",
+				flowHash: EMPTY_FLOW.hash,
+				bodyFlowsHash: EMPTY_FLOW.hash,
 				flowRevision: null,
 				bodyFlowRevisions: "{}",
 				title: "Pushed",
@@ -725,6 +744,8 @@ describe("a push the Host refuses", () => {
 				createdAt: timeNow(),
 			},
 		],
+		flows: [EMPTY_FLOW],
+		spends: [],
 		steps: [],
 		sessions: [],
 		events: [
@@ -758,6 +779,9 @@ describe("a push the Host refuses", () => {
 		);
 		expect(
 			await codeOf(host().push(mine, rowsOf("device-mine", "project-later"))),
+		).toBe("CONFLICT");
+		expect(
+			await codeOf(host().push(mine, { ...rowsOf("device-mine"), flows: [] })),
 		).toBe("CONFLICT");
 		expect(await sandbox.db.select().from(runTable)).toEqual([]);
 		expect(await host().push(mine, rowsOf("device-mine"))).toEqual({
@@ -903,11 +927,6 @@ describe("a Device's stream of rows", () => {
 
 			await runLog.append(edge("run-other"));
 			await runLog.ingest([own(1)]);
-			await runLog.append({
-				type: "SessionUsage",
-				runId: "run-shared",
-				payload: { usage: {}, costUsd: null } as never,
-			});
 			await Bun.sleep(100);
 			expect(reads).toBe(1);
 
@@ -918,7 +937,6 @@ describe("a Device's stream of rows", () => {
 				? batch.rows.events
 				: [];
 			expect(events.map((e) => [e.runId, e.type])).toEqual([
-				["run-shared", "SessionUsage"],
 				["run-shared", "EdgeTaken"],
 			]);
 		} finally {

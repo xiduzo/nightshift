@@ -30,6 +30,7 @@ import type {
 } from "../events";
 import type { CostTally } from "./cost";
 import type { Hold } from "./holds";
+import type { SessionSpend } from "./live-spend";
 
 export type DerivedSession = {
 	id: string;
@@ -45,7 +46,7 @@ export type DerivedSession = {
 	endedAt: number | null;
 	lastAt: number;
 	ending: EnginePayloads["SessionEnded"] | null;
-	spent: EnginePayloads["SessionUsage"] | null;
+	spent: SessionSpend | null;
 };
 
 export type DerivedItem = {
