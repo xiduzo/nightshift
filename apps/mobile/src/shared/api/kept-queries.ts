@@ -1,14 +1,6 @@
-export const KEPT_PATHS = [
-	"dashboard.summary",
-	"gates.list",
-	"runs.list",
-	"projects.list",
-	"flows.list",
-	"schedules.list",
-	"spaces.list",
-] as const;
+import { KEPT_READS } from "@nightshift/client";
 
-const KEPT = new Set<string>(KEPT_PATHS);
+const KEPT = new Set<string>(KEPT_READS);
 
 export const KEPT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
