@@ -88,4 +88,21 @@ describe("copyDatabase", () => {
 		);
 		expect(readdirSync(backups)).toEqual([NAME]);
 	});
+
+	test("keeps the newest 3 copies and removes the older ones", async () => {
+		const db = await withRow();
+		const backups = join(folder(), "backups");
+		const day = 86_400_000;
+		await copyDatabase(db, backups, "zeta", AT);
+		await copyDatabase(db, backups, "alpha", AT + day);
+		writeFileSync(join(backups, "notes.txt"), "mine");
+		await copyDatabase(db, backups, "beta", AT + 2 * day);
+		await copyDatabase(db, backups, "alpha", AT + 3 * day);
+		expect(readdirSync(backups).sort()).toEqual([
+			"before-alpha-2026-11-28T12-00-00-000Z.db",
+			"before-alpha-2026-11-30T12-00-00-000Z.db",
+			"before-beta-2026-11-29T12-00-00-000Z.db",
+			"notes.txt",
+		]);
+	});
 });
