@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { utc } from "@nightshift/time/testing";
 import { notifier } from "../test-support";
+import { closeNotice } from "./close-notice";
+import { tellPeople } from "./tell-people";
 
 const SPACE = "space-1";
 const NOON = utc(2026, 9, 21, 12, 0);
@@ -67,5 +69,44 @@ describe("closeNotice", () => {
 			{ call: "withdraw", key: "run-9:step-9" },
 		]);
 		expect(n.ports.inApp.of("cy")).toEqual([]);
+	});
+
+	test("a Gate answered while its push is on its way withdraws that push after it went out", async () => {
+		const n = await setup();
+		const order: string[] = [];
+		const web = n.ports.targets.add("ada", "web");
+		let answer = () => {};
+		const answered = new Promise<void>((resolve) => {
+			answer = resolve;
+		});
+		n.ports.pushes.web.send = async (target) => {
+			await answered;
+			order.push(`push ${target.id}`);
+			return "sent";
+		};
+		n.ports.pushes.web.withdraw = async (target) => {
+			order.push(`withdraw ${target.id}`);
+		};
+		const tell = tellPeople(n.ports);
+		const close = closeNotice(n.ports);
+
+		await tell({
+			kind: "gate-opened",
+			key: "run-1:step-1",
+			ids: { spaceId: SPACE, runId: "run-1", stepId: "step-1" },
+		});
+		await close({ spaceId: SPACE, key: "run-1:step-1" });
+		expect(n.ports.inApp.of("ada").at(-1)).toEqual({
+			call: "withdraw",
+			key: "run-1:step-1",
+		});
+		expect(order).toEqual([]);
+
+		answer();
+		await n.ports.lanes.idle();
+		expect(order).toEqual([`push ${web.id}`, `withdraw ${web.id}`]);
+		expect(await n.ports.deliveries.entry("ada", "run-1:step-1")).toMatchObject(
+			{ status: "withdrawn" },
+		);
 	});
 });

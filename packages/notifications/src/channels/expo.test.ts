@@ -244,6 +244,39 @@ describe("withdraw", () => {
 	});
 });
 
+describe("one request", () => {
+	test("pushes and withdraws of one turn go to Expo in one request, and each gets its own answer", async () => {
+		expo.refuse(OTHER, "DeviceNotRegistered");
+		const answers = await Promise.all([
+			channel.send(phone(), gate()),
+			channel.send(phone(OTHER), runEnd("run-finished")),
+			channel.withdraw(phone(), "run-0:step-1"),
+		]);
+		expect(answers).toEqual(["sent", "gone", undefined]);
+		expect(expo.requests.map((request) => request.map((m) => m.to))).toEqual([
+			[TOKEN, OTHER, TOKEN],
+		]);
+	});
+
+	test("Expo that does not answer in time fails the push, and the next one goes out", async () => {
+		let hang = true;
+		const slow = fakeExpoClient();
+		const send = slow.sendPushNotificationsAsync;
+		slow.sendPushNotificationsAsync = (messages) =>
+			hang ? new Promise(() => {}) : send(messages);
+		const timed = createExpoChannel({
+			createClient: slow.create,
+			deadlineMs: 20,
+		});
+		await expect(timed.send(phone(), gate())).rejects.toThrow(
+			"Expo did not answer in 20 ms.",
+		);
+		hang = false;
+		expect(await timed.send(phone(), gate())).toBe("sent");
+		timed.stop();
+	});
+});
+
 describe("gone", () => {
 	test("a ticket that says DeviceNotRegistered answers gone at once", async () => {
 		expo.refuse(TOKEN, "DeviceNotRegistered");

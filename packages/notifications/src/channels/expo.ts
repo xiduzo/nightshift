@@ -19,6 +19,7 @@ import type {
 	NotificationMessage,
 	SendResult,
 } from "./channel";
+import { PUSH_DEADLINE_MS, withinDeadline } from "./deadline";
 import type { PushTarget } from "./push-target";
 
 export type ExpoClient = Pick<
@@ -34,6 +35,7 @@ export type ExpoChannelOptions = {
 	now?: () => number;
 	receiptDelayMs?: number;
 	receiptMaxAgeMs?: number;
+	deadlineMs?: number;
 	onError?: (message: string, error: unknown) => void;
 };
 
@@ -47,6 +49,12 @@ const DEFAULT_RECEIPT_DELAY_MS = 15 * 60_000;
 const DEFAULT_RECEIPT_MAX_AGE_MS = 24 * 60 * 60_000;
 
 const COLLAPSE_ID_MAX_BYTES = 64;
+
+type Waiting = {
+	message: ExpoPushMessage;
+	resolve(ticket: ExpoPushTicket): void;
+	reject(error: unknown): void;
+};
 
 export function collapseIdOf(key: string): string {
 	if (Buffer.byteLength(key, "utf8") <= COLLAPSE_ID_MAX_BYTES) return key;
@@ -144,6 +152,7 @@ export function createExpoChannel(
 	const now = options.now ?? timeNow;
 	const delay = options.receiptDelayMs ?? DEFAULT_RECEIPT_DELAY_MS;
 	const maxAge = options.receiptMaxAgeMs ?? DEFAULT_RECEIPT_MAX_AGE_MS;
+	const deadline = options.deadlineMs ?? PUSH_DEADLINE_MS;
 	const onError =
 		options.onError ??
 		((message: string, error: unknown) =>
@@ -155,6 +164,7 @@ export function createExpoChannel(
 	const lost = new Set<string>();
 	let timer: ReturnType<typeof setTimeout> | null = null;
 	let stopped = false;
+	let waiting: Waiting[] = [];
 
 	function schedule(): void {
 		if (stopped || timer || pending.size === 0) return;
@@ -167,12 +177,45 @@ export function createExpoChannel(
 		timer.unref?.();
 	}
 
+	function ticketOf(message: ExpoPushMessage): Promise<ExpoPushTicket> {
+		return new Promise((resolve, reject) => {
+			waiting.push({ message, resolve, reject });
+			if (waiting.length === 1) setTimeout(sendWaiting, 0);
+		});
+	}
+
+	function sendWaiting(): void {
+		const all = waiting;
+		waiting = [];
+		for (
+			let at = 0;
+			at < all.length;
+			at += Expo.pushNotificationChunkSizeLimit
+		) {
+			void sendChunk(all.slice(at, at + Expo.pushNotificationChunkSizeLimit));
+		}
+	}
+
+	async function sendChunk(chunk: Waiting[]): Promise<void> {
+		try {
+			const tickets = await withinDeadline(
+				client.sendPushNotificationsAsync(chunk.map((one) => one.message)),
+				deadline,
+				"Expo",
+			);
+			chunk.forEach((one, at) => {
+				const ticket = tickets[at];
+				if (ticket) one.resolve(ticket);
+				else one.reject(new Error("Expo sent no ticket."));
+			});
+		} catch (error) {
+			for (const one of chunk) one.reject(error);
+		}
+	}
+
 	async function deliver(message: ExpoPushMessage): Promise<boolean> {
 		const token = message.to as string;
-		const [ticket]: ExpoPushTicket[] = await client.sendPushNotificationsAsync([
-			message,
-		]);
-		if (!ticket) throw new Error("Expo sent no ticket.");
+		const ticket = await ticketOf(message);
 		if (ticket.status === "ok") {
 			pending.set(ticket.id, { token, at: now() });
 			schedule();

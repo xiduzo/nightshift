@@ -7,6 +7,7 @@ import type {
 	NotificationMessage,
 	SendResult,
 } from "./channel";
+import { PUSH_DEADLINE_MS, withinDeadline } from "./deadline";
 import type { PushTarget } from "./push-target";
 import type { VapidKeyStore, VapidKeys } from "./vapid-keys";
 
@@ -45,6 +46,7 @@ export function webPushSender(): WebPushSender {
 					TTL: request.ttlSeconds,
 					urgency: request.urgency,
 					topic: request.topic,
+					timeout: PUSH_DEADLINE_MS,
 				},
 			);
 			return { statusCode: result.statusCode };
@@ -61,6 +63,7 @@ export type WebPushChannelOptions = {
 	keys: VapidKeyStore;
 	subject: string;
 	sender?: WebPushSender;
+	deadlineMs?: number;
 };
 
 const TTL_SECONDS = 24 * 60 * 60;
@@ -102,6 +105,7 @@ export function createWebPushChannel(
 	options: WebPushChannelOptions,
 ): NotificationChannel<PushTarget> {
 	const sender = options.sender ?? webPushSender();
+	const deadline = options.deadlineMs ?? PUSH_DEADLINE_MS;
 
 	async function deliver(
 		subscription: WebPushSubscription,
@@ -109,14 +113,18 @@ export function createWebPushChannel(
 		urgency: WebPushRequest["urgency"],
 	): Promise<SendResult> {
 		const keys = await options.keys.get();
-		const { statusCode } = await sender({
-			subscription,
-			payload: JSON.stringify(payload),
-			vapid: { ...keys, subject: options.subject },
-			ttlSeconds: TTL_SECONDS,
-			urgency,
-			topic: topicOf(payload.key),
-		});
+		const { statusCode } = await withinDeadline(
+			sender({
+				subscription,
+				payload: JSON.stringify(payload),
+				vapid: { ...keys, subject: options.subject },
+				ttlSeconds: TTL_SECONDS,
+				urgency,
+				topic: topicOf(payload.key),
+			}),
+			deadline,
+			"The push service",
+		);
 		if (isGone(statusCode)) return "gone";
 		if (statusCode < 200 || statusCode >= 300) {
 			throw new Error(`The push service answered ${statusCode}.`);

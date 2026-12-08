@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	createBundles,
 	createPruneClock,
+	createSendLanes,
 	createSerialQueue,
 	PRUNE_EVERY_MS,
 } from "./notifier-state";
@@ -24,6 +25,59 @@ describe("the state of the notifier", () => {
 		await queue.idle();
 		expect(done).toEqual(["first", "last"]);
 		expect(errors).toEqual(["broken"]);
+	});
+
+	test("sends of one key go in order, sends of other keys go at once, and a failed one does not stop the next", async () => {
+		const errors: string[] = [];
+		const done: string[] = [];
+		const lanes = createSendLanes((what) => errors.push(what));
+		let answer = () => {};
+		const answered = new Promise<void>((resolve) => {
+			answer = resolve;
+		});
+		lanes.send("a", "a push", async () => {
+			await answered;
+			done.push("a push");
+		});
+		lanes.send("a", "a broken", async () => {
+			throw new Error("no");
+		});
+		lanes.send("a", "a withdraw", async () => {
+			done.push("a withdraw");
+		});
+		lanes.send("b", "b push", async () => {
+			done.push("b push");
+		});
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(done).toEqual(["b push"]);
+		answer();
+		await lanes.idle();
+		expect(done).toEqual(["b push", "a push", "a withdraw"]);
+		expect(errors).toEqual(["a broken"]);
+	});
+
+	test("a job alone waits for every send before it, and every send after it waits for it", async () => {
+		const done: string[] = [];
+		const lanes = createSendLanes(() => {});
+		let answer = () => {};
+		const answered = new Promise<void>((resolve) => {
+			answer = resolve;
+		});
+		lanes.send("a", "a", async () => {
+			await answered;
+			done.push("a");
+		});
+		lanes.alone("held", async () => {
+			done.push("held");
+		});
+		lanes.send("b", "b", async () => {
+			done.push("b");
+		});
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(done).toEqual([]);
+		answer();
+		await lanes.idle();
+		expect(done).toEqual(["a", "held", "b"]);
 	});
 
 	test("a bundle is withdrawn when the last Gate it names closes", () => {

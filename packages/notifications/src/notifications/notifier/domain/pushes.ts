@@ -182,19 +182,20 @@ export async function sendToEach<T extends { id: string; kind: TargetKind }, M>(
 	forget: (id: string) => Promise<void>,
 	onError: (message: string, error: unknown) => void,
 ): Promise<string[]> {
-	const sent: string[] = [];
-	for (const target of targets) {
-		const channel = channels[target.kind];
-		if (!channel) continue;
-		try {
-			const result = await channel.send(target, message);
-			if (result === "gone") await forget(target.id);
-			else sent.push(target.id);
-		} catch (error) {
-			onError(`A ${target.kind} push did not go out.`, error);
-		}
-	}
-	return sent;
+	const sent = await Promise.all(
+		targets.map(async (target): Promise<string | null> => {
+			const channel = channels[target.kind];
+			if (!channel) return null;
+			try {
+				if ((await channel.send(target, message)) === "sent") return target.id;
+				await forget(target.id);
+			} catch (error) {
+				onError(`A ${target.kind} push did not go out.`, error);
+			}
+			return null;
+		}),
+	);
+	return sent.filter((id) => id !== null);
 }
 
 export async function withdrawFromEach<T extends { kind: TargetKind }, M>(
@@ -203,11 +204,13 @@ export async function withdrawFromEach<T extends { kind: TargetKind }, M>(
 	channels: PushChannelsOf<T, M>,
 	onError: (message: string, error: unknown) => void,
 ): Promise<void> {
-	for (const target of targets) {
-		try {
-			await channels[target.kind]?.withdraw(target, key);
-		} catch (error) {
-			onError(`A ${target.kind} withdraw did not go out.`, error);
-		}
-	}
+	await Promise.all(
+		targets.map(async (target) => {
+			try {
+				await channels[target.kind]?.withdraw(target, key);
+			} catch (error) {
+				onError(`A ${target.kind} withdraw did not go out.`, error);
+			}
+		}),
+	);
 }

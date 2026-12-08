@@ -156,3 +156,15 @@ test("a step that waits for a device is normal, and carries its second line", as
 		body: "The step starts when the device is back.",
 	});
 });
+
+test("a push service that does not answer in time fails the push", async () => {
+	const channel = createWebPushChannel({
+		keys,
+		subject: "mailto:host@example.com",
+		sender: () => new Promise(() => {}),
+		deadlineMs: 20,
+	});
+	await expect(channel.send(browser, gate)).rejects.toThrow(
+		"The push service did not answer in 20 ms.",
+	);
+});

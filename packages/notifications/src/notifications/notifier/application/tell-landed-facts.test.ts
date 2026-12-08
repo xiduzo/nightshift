@@ -2,6 +2,9 @@ import { describe, expect, test } from "bun:test";
 import type { LandedFact } from "@nightshift/engine";
 import { utc } from "@nightshift/time/testing";
 import { notifier } from "../test-support";
+import { closeNotice } from "./close-notice";
+import { tellLandedFacts } from "./tell-landed-facts";
+import { tellPeople } from "./tell-people";
 
 const SPACE = "space-1";
 const NOON = utc(2026, 9, 21, 12, 0);
@@ -445,5 +448,75 @@ describe("a flow that turns severe under Needs a look", () => {
 		n.ports.events.setSevere("run-2", turn("run-2"));
 		await n.endRun("run-2", "failed");
 		expect(looks(n)).toEqual([`${bob.id}:${keyOf("run-2")}`]);
+	});
+});
+
+describe("a notice does not wait for the pushes of another", () => {
+	function unsettled(n: Awaited<ReturnType<typeof setup>>) {
+		const tell = tellPeople(n.ports);
+		const close = closeNotice(n.ports);
+		return tellLandedFacts({ ...n.ports, tell, close });
+	}
+
+	test("every in-app item of a Gate comes before its first push", async () => {
+		const n = await setup();
+		const order: string[] = [];
+		n.ports.targets.add("ada", "web");
+		n.ports.targets.add("bob", "web");
+		const send = n.ports.inApp.send;
+		n.ports.inApp.send = async (target, message) => {
+			order.push(`in-app ${target.personId}`);
+			return send(target, message);
+		};
+		n.ports.pushes.web.send = async (target) => {
+			order.push(`push ${target.personId}`);
+			return "sent";
+		};
+		n.ports.events.setOpen(SPACE, [{ runId: "run-1", stepId: "step-1" }]);
+
+		await unsettled(n)([
+			n.landed("run-1", {
+				kind: "gate-opened",
+				stepId: "step-1",
+				urgency: "now",
+			}),
+		]);
+		await n.ports.lanes.idle();
+
+		expect(order).toEqual(["in-app ada", "in-app bob", "push ada", "push bob"]);
+	});
+
+	test("a push that never answers holds back no other notice", async () => {
+		const n = await setup();
+		n.ports.targets.add("ada", "web");
+		n.ports.pushes.web.send = () => new Promise(() => {});
+		const tellLanded = unsettled(n);
+		n.ports.events.setOpen(SPACE, [{ runId: "run-1", stepId: "step-1" }]);
+		await tellLanded([
+			n.landed("run-1", {
+				kind: "gate-opened",
+				stepId: "step-1",
+				urgency: "now",
+			}),
+		]);
+
+		n.ports.events.setOpen(SPACE, [
+			{ runId: "run-1", stepId: "step-1" },
+			{ runId: "run-2", stepId: "step-1" },
+		]);
+		await tellLanded([
+			n.landed("run-2", {
+				kind: "gate-opened",
+				stepId: "step-1",
+				urgency: "now",
+			}),
+		]);
+		await tellLanded([
+			n.landed("run-3", { kind: "run-ended", status: "failed" }),
+		]);
+
+		expect(n.ports.inApp.messages("bob").map((message) => message.key)).toEqual(
+			["run-1:step-1", "run-2:step-1", expect.stringMatching(/^run-3/)],
+		);
 	});
 });

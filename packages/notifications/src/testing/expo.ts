@@ -14,6 +14,7 @@ export type FakeExpoClient = ExpoClient & {
 	options: Partial<ExpoClientOptions> | null;
 	create(options: Partial<ExpoClientOptions>): ExpoClient;
 	sent: ExpoPushMessage[];
+	requests: ExpoPushMessage[][];
 	receiptRequests: string[][];
 	ticketsOf(token: string): string[];
 	refuse(token: string, error: ExpoError): void;
@@ -25,6 +26,7 @@ export function fakeExpoClient(
 ): FakeExpoClient {
 	const chunkSize = options.chunkSize ?? 300;
 	const sent: ExpoPushMessage[] = [];
+	const requests: ExpoPushMessage[][] = [];
 	const receiptRequests: string[][] = [];
 	const tickets = new Map<string, string[]>();
 	const refused = new Map<string, ExpoError>();
@@ -37,12 +39,14 @@ export function fakeExpoClient(
 			return fake;
 		},
 		sent,
+		requests,
 		receiptRequests,
 		ticketsOf: (token) => tickets.get(token) ?? [],
 		refuse: (token, error) => refused.set(token, error),
 		setReceipt: (id, receipt) => receipts.set(id, receipt),
 
 		async sendPushNotificationsAsync(messages) {
+			requests.push([...messages]);
 			return messages.map((message): ExpoPushTicket => {
 				sent.push(message);
 				const token = String(message.to);
