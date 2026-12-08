@@ -15,12 +15,14 @@ afterEach(async () => {
 
 const OWNERS: Record<string, string> = { "ada-laptop": "ada", "kim-pc": "kim" };
 
-function pathsFor(ownerHere: string | null = "ada") {
+function pathsFor(ownerHere: string | null = "ada", asked: string[] = []) {
 	return createPrivatePaths({
 		db: sandbox.db,
 		registry: {
-			get: async (id) =>
-				OWNERS[id] ? ({ id, ownerId: OWNERS[id] } as never) : null,
+			get: async (id) => {
+				asked.push(id);
+				return OWNERS[id] ? ({ id, ownerId: OWNERS[id] } as never) : null;
+			},
 		},
 		ownerId: () => ownerHere,
 	});
@@ -79,6 +81,22 @@ describe("a run's worktree path", () => {
 				)(run("here", true))
 			).worktreePath,
 		).toBe("");
+	});
+
+	test("asks the registry once per Device for a list shown at once", async () => {
+		const asked: string[] = [];
+		const shown = await pathsFor("ada", asked)(sandbox.spaceId, {
+			personId: "kim",
+			door: "session",
+		});
+		const runs = Array.from({ length: 50 }, (_, index) =>
+			run(index % 2 ? "kim-pc" : "ada-laptop"),
+		);
+		const paths = (await Promise.all(runs.map(shown))).map(
+			(summary) => summary.worktreePath,
+		);
+		expect(paths.filter((path) => path === "")).toHaveLength(25);
+		expect(asked.sort()).toEqual(["ada-laptop", "kim-pc"]);
 	});
 
 	test("shows to a call with no Person: this computer's own use", async () => {
