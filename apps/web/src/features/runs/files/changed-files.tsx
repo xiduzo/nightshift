@@ -48,6 +48,8 @@ import {
 	languageOfPath,
 } from "@/shared/code";
 
+const OPEN_UP_TO_FILES = 20;
+
 const STATUS_LABEL: Record<ChangedFile["status"], string> = {
 	added: "Added",
 	edited: "Edited",
@@ -69,6 +71,7 @@ export function ChangedFiles({
 	omitted?: number;
 }) {
 	const tree = useMemo(() => fileTree(files), [files]);
+	const foldersOpen = files.length <= OPEN_UP_TO_FILES;
 	const [openPath, setOpenPath] = useState<string | null>(null);
 	const open = files.find((file) => file.path === openPath);
 	const notes = [
@@ -98,6 +101,7 @@ export function ChangedFiles({
 						node={node}
 						onSelect={setOpenPath}
 						marksCommands={marksCommands}
+						foldersOpen={foldersOpen}
 					/>
 				))}
 			</div>
@@ -126,14 +130,16 @@ function TreeNode({
 	node,
 	onSelect,
 	marksCommands,
+	foldersOpen,
 }: {
 	node: FileTreeNode<ChangedFile>;
 	onSelect: (path: string) => void;
 	marksCommands: boolean;
+	foldersOpen: boolean;
 }) {
 	if (node.kind === "folder") {
 		return (
-			<Collapsible defaultOpen>
+			<Collapsible defaultOpen={foldersOpen}>
 				<CollapsibleTrigger
 					render={
 						<Button
@@ -157,6 +163,7 @@ function TreeNode({
 							node={child}
 							onSelect={onSelect}
 							marksCommands={marksCommands}
+							foldersOpen={foldersOpen}
 						/>
 					))}
 				</CollapsibleContent>
