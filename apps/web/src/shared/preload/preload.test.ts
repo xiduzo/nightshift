@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { QueryClient } from "@tanstack/react-query";
 
-import { preloadQuery } from "./preload";
+import { preloadInfiniteQuery, preloadQuery } from "./preload";
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -55,6 +55,26 @@ describe("starting a page's data early", () => {
 		expect(
 			queryClient.getQueryState(["runs", "get", "run-1"])?.error?.message,
 		).toBe("The run is gone");
+	});
+
+	test("loads the first page of a list that pages", async () => {
+		const queryClient = new QueryClient();
+		const key = ["runs", "list", "p1"];
+		preloadInfiniteQuery(queryClient, {
+			queryKey: key,
+			queryFn: async ({ pageParam }: { pageParam: number }) => {
+				calls += 1;
+				return [`run-${pageParam}`];
+			},
+			initialPageParam: 0,
+			getNextPageParam: (_last: string[], pages: string[][]) => pages.length,
+		});
+		await settle();
+		expect(calls).toBe(1);
+		expect(queryClient.getQueryData(key)).toEqual({
+			pages: [["run-0"]],
+			pageParams: [0],
+		});
 	});
 
 	test("loads nothing on the server, which has no session", async () => {

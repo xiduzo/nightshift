@@ -3,10 +3,14 @@ import { useMemo } from "react";
 
 import { runQueries } from "../queries";
 
-export function useProjectRuns(projectId: string, pageSize: number) {
-	const query = useInfiniteQuery(
-		runQueries.pages({ projectId, order: "activity" }, pageSize),
-	);
+const RUNS_PER_PAGE = 15;
+
+export function projectRunsQuery(projectId: string) {
+	return runQueries.pages({ projectId, order: "activity" }, RUNS_PER_PAGE);
+}
+
+export function useProjectRuns(projectId: string) {
+	const query = useInfiniteQuery(projectRunsQuery(projectId));
 	const runs = useMemo(() => query.data?.pages.flat(), [query.data]);
 	return { ...query, runs };
 }

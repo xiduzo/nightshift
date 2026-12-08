@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { SecretsPage } from "@/features/agents";
+import { preloadSecretsPage, SecretsPage } from "@/features/agents";
 
 export const Route = createFileRoute("/secrets")({
 	ssr: false,
+	loader: ({ context }) => preloadSecretsPage(context.queryClient),
 	component: SecretsPage,
 });

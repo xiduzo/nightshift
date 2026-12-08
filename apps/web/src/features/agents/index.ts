@@ -27,5 +27,10 @@ export {
 	projectSecretQueries,
 	spaceSecretQueries,
 } from "./queries";
-export { ProjectSecretsPage, SecretsPage, SpaceSecretsPage } from "./secrets";
+export {
+	ProjectSecretsPage,
+	preloadSecretsPage,
+	SecretsPage,
+	SpaceSecretsPage,
+} from "./secrets";
 export { SetupCard, TryAgentButton } from "./setup";

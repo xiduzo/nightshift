@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { preloadQuery } from "@/shared/api";
+import { preloadQuery } from "@/shared/preload";
 
 import { dashboardQueries } from "./queries";
 

@@ -1,8 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { ProjectFlowsPage } from "@/features/flows";
+import { ProjectFlowsPage, preloadFlowsPage } from "@/features/flows";
 
 export const Route = createFileRoute("/projects/$projectId/flows/")({
+	ssr: false,
+	loader: ({ context, params }) =>
+		preloadFlowsPage(context.queryClient, params.projectId),
 	component: ProjectFlowsRoute,
 });
 

@@ -29,6 +29,7 @@ export const APP_WEB: Record<string, Place> = {
 	"shared/moon": M,
 	"shared/page": M,
 	"shared/panel": M,
+	"shared/preload": M,
 	"shared/run-status": M,
 	"shared/shell": WIRING,
 	"shared/spread-strip": M,

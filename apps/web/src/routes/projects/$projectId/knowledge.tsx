@@ -1,8 +1,11 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
-import { KnowledgeLayout } from "@/features/knowledge";
+import { KnowledgeLayout, preloadKnowledgePage } from "@/features/knowledge";
 
 export const Route = createFileRoute("/projects/$projectId/knowledge")({
+	ssr: false,
+	loader: ({ context, params }) =>
+		preloadKnowledgePage(context.queryClient, params.projectId),
 	component: KnowledgeRoute,
 });
 
