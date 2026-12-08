@@ -20,6 +20,7 @@ export const APP_MOBILE: Record<string, Place> = {
 	"shared/header": M,
 	"shared/in-front": M,
 	"shared/list": M,
+	"shared/live-run": M,
 	"shared/markdown": M,
 	"shared/native-list": M,
 	"shared/page": M,

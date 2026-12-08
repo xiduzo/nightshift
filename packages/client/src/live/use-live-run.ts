@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
 import type { RunStreamConnection } from "../runs";
-import { keepRunBatch, keptRunQuery, keptRunSeq } from "./kept-run";
+import { keepRunBatch, keptRunKey, keptRunQuery, keptRunSeq } from "./kept-run";
 import { type EntryFold, emptyLiveRun, type LiveRun } from "./run-state";
 import { type HostApi, useLiveCache } from "./use-live-cache";
 
@@ -28,19 +28,15 @@ export function useLiveRun<T>(
 
 	useEffect(() => {
 		if (paused) return;
-		const controller = new AbortController();
-		void live.followRun({
+		return live.watchRun({
+			key: keptRunKey(runId, entries),
 			client,
 			runId,
 			afterSeq: keptRunSeq(queryClient, runId, entries),
-			signal: controller.signal,
-			flushMs,
-			flushOnStop: true,
+			...(flushMs === undefined ? {} : { flushMs }),
 			onConnection: setConnection,
 			onBatch: (batch) => keepRunBatch(queryClient, runId, entries, batch),
 		});
-
-		return () => controller.abort();
 	}, [paused, runId, client, live, flushMs, queryClient, entries]);
 
 	return { ...(kept.data?.state ?? empty), connection };
