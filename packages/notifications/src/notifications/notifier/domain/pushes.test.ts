@@ -133,17 +133,23 @@ describe("a push to each screen", () => {
 	const broken: Target = { id: "expo-1", kind: "expo" };
 	const desktop: Target = { id: "desktop-1", kind: "desktop" };
 
-	test("goes one screen after the other; a lost one is forgotten at once, a broken one is told", async () => {
+	test("goes to every screen at once; a lost one is forgotten, a broken one is told", async () => {
+		const started: string[] = [];
 		const done: string[] = [];
+		let answer = () => {};
+		const answered = new Promise<void>((resolve) => {
+			answer = resolve;
+		});
 		const channel = {
 			async send(target: Target) {
-				done.push(`send ${target.id}`);
+				started.push(target.id);
+				await answered;
 				if (target.id === broken.id) throw new Error("down");
 				return target.id === lost.id ? ("gone" as const) : ("sent" as const);
 			},
 			async withdraw() {},
 		};
-		const sent = await sendToEach(
+		const sending = sendToEach(
 			[lost, web, broken, desktop],
 			"message",
 			{ web: channel, expo: channel },
@@ -152,35 +158,41 @@ describe("a push to each screen", () => {
 			},
 			(message) => done.push(message),
 		);
-		expect(sent).toEqual(["web-1"]);
-		expect(done).toEqual([
-			"send web-2",
-			"forget web-2",
-			"send web-1",
-			"send expo-1",
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(started).toEqual(["web-2", "web-1", "expo-1"]);
+		answer();
+		expect(await sending).toEqual(["web-1"]);
+		expect(done.sort()).toEqual([
 			"A expo push did not go out.",
+			"forget web-2",
 		]);
 	});
 
-	test("a withdraw goes to each screen on its own channel; a broken one is told", async () => {
+	test("a withdraw goes to every screen at once on its own channel; a broken one is told", async () => {
+		const started: string[] = [];
 		const done: string[] = [];
+		let answer = () => {};
+		const answered = new Promise<void>((resolve) => {
+			answer = resolve;
+		});
 		const channel = {
 			send: async () => "sent" as const,
 			async withdraw(target: Target, key: string) {
-				done.push(`${target.id}:${key}`);
+				started.push(`${target.id}:${key}`);
+				await answered;
 				if (target.id === broken.id) throw new Error("down");
 			},
 		};
-		await withdrawFromEach(
+		const withdrawing = withdrawFromEach(
 			[broken, web, desktop],
 			"run-1:step-1",
 			{ web: channel, expo: channel },
 			(message) => done.push(message),
 		);
-		expect(done).toEqual([
-			"expo-1:run-1:step-1",
-			"A expo withdraw did not go out.",
-			"web-1:run-1:step-1",
-		]);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(started).toEqual(["expo-1:run-1:step-1", "web-1:run-1:step-1"]);
+		answer();
+		await withdrawing;
+		expect(done).toEqual(["A expo withdraw did not go out."]);
 	});
 });

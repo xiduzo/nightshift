@@ -33,8 +33,10 @@ import { createGateTracker } from "./domain/gate-tracker";
 import {
 	createBundles,
 	createPruneClock,
+	createSendLanes,
 	createSerialQueue,
 	DEFAULT_TICK_MS,
+	type SendLanes,
 } from "./domain/notifier-state";
 import { createWaitTracker } from "./domain/wait-tracker";
 
@@ -70,7 +72,8 @@ export function wireNotifier(wiring: NotifierWiring): Notifier {
 		wiring.onError ??
 		((message: string, error: unknown) =>
 			console.error(`[notifications] ${message}`, error));
-	const work = notifierWork(wiring, now, onError);
+	const lanes = createSendLanes(onError);
+	const work = notifierWork(wiring, lanes, now, onError);
 	const queue = createSerialQueue(onError);
 	const enqueue = queue.enqueue;
 	let stopped = false;
@@ -113,12 +116,16 @@ export function wireNotifier(wiring: NotifierWiring): Notifier {
 				: enqueue("The Gates of a run were not read again.", () =>
 						work.runChanged({ spaceId, runId }),
 					),
-		idle: () => queue.idle(),
+		idle: async () => {
+			await queue.idle();
+			await lanes.idle();
+		},
 	};
 }
 
 function notifierWork(
 	wiring: NotifierWiring,
+	lanes: SendLanes,
 	now: () => number,
 	onError: (message: string, error: unknown) => void,
 ) {
@@ -134,6 +141,7 @@ function notifierWork(
 	const { pushes, events } = wiring;
 
 	const shared = {
+		lanes,
 		pushes,
 		targets,
 		gates,

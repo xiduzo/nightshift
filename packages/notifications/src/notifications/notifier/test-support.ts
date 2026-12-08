@@ -30,7 +30,11 @@ import { tellPeople } from "./application/tell-people";
 import { tellRunChanged } from "./application/tell-run-changed";
 import type { OpenGateRef } from "./domain/gate-tracker";
 import { createGateTracker } from "./domain/gate-tracker";
-import { createBundles, createPruneClock } from "./domain/notifier-state";
+import {
+	createBundles,
+	createPruneClock,
+	createSendLanes,
+} from "./domain/notifier-state";
 import { createWaitTracker } from "./domain/wait-tracker";
 
 async function deliveries() {
@@ -91,6 +95,7 @@ async function notifierPorts() {
 		onError: (message: string): void => {
 			ports.errors.push(message);
 		},
+		lanes: createSendLanes((message: string) => ports.errors.push(message)),
 	};
 	return ports;
 }
@@ -119,19 +124,29 @@ export async function notifier(overrides: Partial<NotifierPorts> = {}) {
 		return { spaceId, runId, seq, changes: "status", ...what } as LandedFact;
 	}
 
+	const settled =
+		<A extends unknown[]>(job: (...args: A) => Promise<void>) =>
+		async (...args: A): Promise<void> => {
+			await job(...args);
+			await ports.lanes.idle();
+		};
+	const tellLandedSettled = settled(tellLanded);
+
 	return {
 		ports,
-		tell,
-		close,
-		catchUp: catchUpNotices({ ...ports, tell, close }),
-		tellLanded,
-		tellMissed: tellMissedSchedule({ ...ports, tell }),
-		runChanged: tellRunChanged({ ...ports, close }),
-		endWaits,
-		sendHeld,
-		endQuiet,
+		tell: settled(tell),
+		close: settled(close),
+		catchUp: settled(catchUpNotices({ ...ports, tell, close })),
+		tellLanded: tellLandedSettled,
+		tellMissed: settled(tellMissedSchedule({ ...ports, tell })),
+		runChanged: settled(tellRunChanged({ ...ports, close })),
+		endWaits: settled(endWaits),
+		sendHeld: settled(sendHeld),
+		endQuiet: settled(endQuiet),
 		prune,
-		checks: runChecks({ now: ports.now, endWaits, sendHeld, endQuiet, prune }),
+		checks: settled(
+			runChecks({ now: ports.now, endWaits, sendHeld, endQuiet, prune }),
+		),
 		landed,
 		seq: () => seq,
 		async openGate(
@@ -149,7 +164,7 @@ export async function notifier(overrides: Partial<NotifierPorts> = {}) {
 				...(await ports.events.openGates(spaceId)),
 				{ runId, stepId, ...facts },
 			]);
-			await tellLanded([
+			await tellLandedSettled([
 				landed(
 					runId,
 					{ kind: "gate-opened", stepId, ...(urgency ? { urgency } : {}) },
@@ -164,7 +179,7 @@ export async function notifier(overrides: Partial<NotifierPorts> = {}) {
 					(g) => !(g.runId === runId && g.stepId === stepId),
 				),
 			);
-			await tellLanded([
+			await tellLandedSettled([
 				landed(runId, { kind: "step-ended", stepId }, spaceId),
 			]);
 		},
@@ -172,7 +187,7 @@ export async function notifier(overrides: Partial<NotifierPorts> = {}) {
 			runId: string,
 			status: Extract<LandedFact, { kind: "run-ended" }>["status"],
 		) {
-			await tellLanded([landed(runId, { kind: "run-ended", status })]);
+			await tellLandedSettled([landed(runId, { kind: "run-ended", status })]);
 		},
 	};
 }

@@ -7,6 +7,7 @@ import {
 	type NoticeMessage,
 	pushMessageOf,
 } from "../domain/message";
+import type { SendLanes } from "../domain/notifier-state";
 import {
 	duePushes,
 	seenOnScreen,
@@ -29,6 +30,7 @@ export type SendHeldPushesPorts = {
 	targets: Pick<PushTargets, "byIds" | "forget">;
 	pushes: Pushes;
 	gates: Pick<GateTracker, "factsOf">;
+	lanes: Pick<SendLanes, "alone">;
 	mayAnswer: MayAnswer;
 	now(): number;
 	onError(message: string, error: unknown): void;
@@ -39,36 +41,40 @@ export type SendHeldPushes = { at: number };
 export const sendHeldPushes =
 	(ports: SendHeldPushesPorts) =>
 	async ({ at }: SendHeldPushes): Promise<void> => {
-		const held = await ports.deliveries.held();
-		const sending = await ports.deliveries.sending();
-		const due = duePushes(held, sending, at, (personId) =>
-			ports.inApp.isActive(personId),
-		);
-		for (const row of due) {
-			const settings = await ports.settings.get(row.personId);
-			if (inQuietHours(settings, at)) {
-				await ports.deliveries.update(row.personId, row.key, {
-					status: "quiet",
-				});
-				continue;
-			}
-			const seen = seenOnScreen(row.kind, () =>
-				ports.inApp.isActive(row.personId),
+		ports.lanes.alone("Held pushes were not sent.", async () => {
+			const held = await ports.deliveries.held();
+			const sending = await ports.deliveries.sending();
+			const due = duePushes(held, sending, at, (personId) =>
+				ports.inApp.isActive(personId),
 			);
-			const sent = seen
-				? []
-				: await sendTo(
-						ports,
-						await ports.targets.byIds(row.heldFor),
-						await messageOf(ports, row),
-					);
-			await ports.deliveries.update(
-				row.personId,
-				row.key,
-				sentHeldEntry(row, sent, at),
-			);
-		}
+			await Promise.all(due.map((row) => sendHeld(ports, row, at)));
+		});
 	};
+
+async function sendHeld(
+	ports: SendHeldPushesPorts,
+	row: Delivery,
+	at: number,
+): Promise<void> {
+	const settings = await ports.settings.get(row.personId);
+	if (inQuietHours(settings, at)) {
+		await ports.deliveries.update(row.personId, row.key, { status: "quiet" });
+		return;
+	}
+	const seen = seenOnScreen(row.kind, () => ports.inApp.isActive(row.personId));
+	const sent = seen
+		? []
+		: await sendTo(
+				ports,
+				await ports.targets.byIds(row.heldFor),
+				await messageOf(ports, row),
+			);
+	await ports.deliveries.update(
+		row.personId,
+		row.key,
+		sentHeldEntry(row, sent, at),
+	);
+}
 
 function messageOf(
 	ports: SendHeldPushesPorts,
