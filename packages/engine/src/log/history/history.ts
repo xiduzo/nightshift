@@ -306,19 +306,18 @@ export function createRunHistory(deps: {
 	): Promise<void> {
 		const known: LiveSpend[] = [];
 		for (const spend of spends) {
-			const owner = await runOwner(spend.runId);
-			if (owner === null) continue;
-			known.push(spend);
-			const foreign =
-				owner.spaceId !== spend.spaceId ||
-				owner.walkerId !== spend.walkerId ||
-				(check.walker !== undefined && spend.walkerId !== check.walker) ||
-				(check.spaces !== undefined && !check.spaces.includes(spend.spaceId));
-			if (foreign) {
+			if (check.walker !== undefined && spend.walkerId !== check.walker) {
 				throw new ForeignRowsError(
-					"A device may only send the spend of the runs it walks, in Spaces its owner is in.",
+					"A device may only send the spend of the runs it walks.",
 				);
 			}
+			const owner = await runOwner(spend.runId);
+			const current =
+				owner !== null &&
+				owner.spaceId === spend.spaceId &&
+				owner.walkerId === spend.walkerId &&
+				(check.spaces === undefined || check.spaces.includes(spend.spaceId));
+			if (current) known.push(spend);
 		}
 		for (const spend of known) {
 			if (await log.spend(spend)) {

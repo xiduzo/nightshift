@@ -96,14 +96,17 @@ export function catchUpOnDemand(deps: {
 			held.map((each) => each.name),
 			{ timeoutMs: CATCH_UP_MS, signal },
 		);
+		let whole = held.length === names.length && !signal.aborted;
 		for (const { name, held: document } of held) {
-			const sent =
+			const inStepNow =
 				all ||
-				signal.aborted ||
-				(await inStep([name], { timeoutMs: 0, signal }));
-			document.release(sent ? { soon: true } : { unsent: true });
+				(!signal.aborted && (await inStep([name], { timeoutMs: 0, signal })));
+			if (!inStepNow) whole = false;
+			document.release(
+				inStepNow || signal.aborted ? { soon: true } : { unsent: true },
+			);
 		}
-		return held.length === names.length;
+		return whole;
 	}
 
 	return async (_client, signal) => {

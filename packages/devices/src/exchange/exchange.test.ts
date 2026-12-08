@@ -322,6 +322,26 @@ describe("the run history exchange", () => {
 				},
 			),
 		).rejects.toBeInstanceOf(ForeignRowsError);
+		const stale = {
+			...spend(4),
+			walkerId: "the-walker-before",
+			spaceId: "space-before",
+		};
+		await expect(
+			engineB.exchange.ingest({ ...NO_ROWS, spends: [stale] }),
+		).resolves.toEqual([]);
+		await expect(
+			engineB.exchange.ingest(
+				{ ...NO_ROWS, spends: [{ ...spend(5), spaceId: "space-before" }] },
+				{ walker: a.deviceId, spaces: [a.spaceId] },
+			),
+		).resolves.toEqual([]);
+		const later = await engineB.exchange.rowsAfter({
+			spaces: [a.spaceId, "space-before"],
+			cursors: {},
+			except: "a-third-device",
+		});
+		expect(later.rows.spends).toEqual([spend(2)]);
 	});
 
 	test("a session's harness id comes from its HarnessSessionAssigned event", async () => {
