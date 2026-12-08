@@ -3,7 +3,7 @@ import type { RunHistoryFiles } from "../../application/ports";
 
 export type RunHistoryFilesUnderTest = {
 	runHistoryFiles: RunHistoryFiles;
-	put(runId: string, changedAt: number): Promise<void>;
+	put(runId: string, changedAt: number, artifactBytes?: number): Promise<void>;
 	close(): Promise<void>;
 };
 
@@ -40,6 +40,24 @@ export function runHistoryFilesContract(
 			expect(await under.runHistoryFiles.kept()).toEqual([
 				{ runId: "run-2", changedAt: 2_000_000 },
 			]);
+		});
+
+		test("removes the artifacts of a run with its files, and says how large they were", async () => {
+			await under.put("run-1", 1_000_000, 300);
+			await under.put("run-2", 2_000_000, 500);
+			await under.put("run-3", 3_000_000);
+			expect(await under.runHistoryFiles.remove("run-1")).toEqual({
+				artifactBytes: 300,
+			});
+			expect(await under.runHistoryFiles.remove("run-3")).toEqual({
+				artifactBytes: null,
+			});
+			expect(await under.runHistoryFiles.kept()).toEqual([
+				{ runId: "run-2", changedAt: 2_000_000 },
+			]);
+			expect(await under.runHistoryFiles.remove("run-2")).toEqual({
+				artifactBytes: 500,
+			});
 		});
 	});
 }

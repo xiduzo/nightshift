@@ -1,10 +1,27 @@
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import type { SpaceArchive } from "../../../../archive";
+import { artifactsRoot } from "../../../../artifacts";
 import { runFileRoots } from "../../../../log";
 import type { RunHistoryFiles } from "../../application/ports";
 
 const RUN_ID = /^[\w-]{1,128}$/;
+
+async function bytesIn(dir: string): Promise<number | null> {
+	const entries = await readdir(dir, {
+		recursive: true,
+		withFileTypes: true,
+	}).catch(() => null);
+	if (entries === null) return null;
+	let bytes = 0;
+	for (const entry of entries) {
+		if (!entry.isFile()) continue;
+		bytes +=
+			(await stat(join(entry.parentPath, entry.name)).catch(() => null))
+				?.size ?? 0;
+	}
+	return bytes;
+}
 
 async function lastChangeIn(dir: string): Promise<number | null> {
 	const info = await stat(dir).catch(() => null);
@@ -21,7 +38,8 @@ export function nodeRunHistoryFiles(deps: {
 	dataDir: string;
 	archive: Pick<SpaceArchive["here"], "runs" | "dropRun">;
 }): RunHistoryFiles {
-	const roots = runFileRoots(deps.dataDir);
+	const artifacts = artifactsRoot(deps.dataDir);
+	const roots = [...runFileRoots(deps.dataDir), artifacts];
 	return {
 		async kept() {
 			const runs = new Map<string, number>();
@@ -41,10 +59,12 @@ export function nodeRunHistoryFiles(deps: {
 		},
 		async remove(runId) {
 			if (!RUN_ID.test(runId)) throw new Error(`"${runId}" is not an id.`);
+			const artifactBytes = await bytesIn(join(artifacts, runId));
 			for (const root of roots) {
 				await rm(join(root, runId), { recursive: true, force: true });
 			}
 			await deps.archive.dropRun(runId);
+			return { artifactBytes };
 		},
 	};
 }

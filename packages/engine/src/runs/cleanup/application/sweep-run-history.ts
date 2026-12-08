@@ -23,6 +23,7 @@ export type SweepRunHistoryPorts = {
 export type HistorySweep = {
 	forgot: string[];
 	files: string[];
+	artifacts: { runs: number; bytes: number };
 	compacted: boolean;
 };
 
@@ -47,11 +48,17 @@ export const sweepRunHistory =
 		const files = kept
 			.map((file) => file.runId)
 			.filter((runId) => gone.has(runId) || orphans.has(runId));
-		for (const runId of files) await runHistoryFiles.remove(runId);
+		const artifacts = { runs: 0, bytes: 0 };
+		for (const runId of files) {
+			const { artifactBytes } = await runHistoryFiles.remove(runId);
+			if (artifactBytes === null) continue;
+			artifacts.runs += 1;
+			artifacts.bytes += artifactBytes;
+		}
 
 		if (forgot.length > 0 || files.length > 0) {
 			console.info(
-				`[cleanup] removed ${forgot.length} runs past retention and the files of ${files.length} runs.`,
+				`[cleanup] removed ${forgot.length} runs past retention and the files of ${files.length} runs, with the artifacts of ${artifacts.runs} runs (${artifacts.bytes} bytes).`,
 			);
 		}
 		const compacted =
@@ -60,5 +67,5 @@ export const sweepRunHistory =
 			await runHistoryStore.compact();
 			console.info("[cleanup] compacted the database file.");
 		}
-		return { forgot, files, compacted };
+		return { forgot, files, artifacts, compacted };
 	};
