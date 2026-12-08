@@ -129,7 +129,7 @@ type Stream = {
 export function httpsLink(options: HttpsLinkOptions): Link {
 	const heartbeatMs = options.heartbeatMs ?? 15_000;
 	const firstBackoffMs = options.firstBackoffMs ?? 1_000;
-	const maxBackoffMs = options.maxBackoffMs ?? 60_000;
+	const maxBackoffMs = options.maxBackoffMs ?? 5_000;
 	const streamBackoff = options.streamBackoff ?? {
 		firstMs: 2_000,
 		maxMs: 60_000,
