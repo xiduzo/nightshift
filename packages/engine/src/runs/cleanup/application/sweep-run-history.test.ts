@@ -219,6 +219,26 @@ describe("sweepRunHistory", () => {
 		expect((await ports.runHistoryStore.space()).free).toBe(0);
 	});
 
+	test("never compacts on a Host, and keeps the free space for new rows", async () => {
+		const { ports, sweep } = await setup();
+		ports.ground.host = true;
+		await ports.run({ id: "run-old", createdAt: daysAgo(400) });
+		await ports.fill("run-old", 40 * MIB);
+		await ports.run({ id: "run-2", createdAt: daysAgo(300) });
+		await ports.run({ id: "run-3", createdAt: daysAgo(200) });
+		await ports.walkerMovedOn();
+
+		expect(await sweep()).toMatchObject({
+			forgot: ["run-old"],
+			compacted: false,
+		});
+		expect(await sweep()).toMatchObject({ compacted: false });
+		expect((await ports.runHistoryStore.space()).free).toBeGreaterThan(
+			32 * MIB,
+		);
+		expect(await ports.rowsOf("run-3")).toBe(ROWS);
+	});
+
 	test("leaves a file alone when the space a sweep frees is small", async () => {
 		const { ports, sweep } = await setup();
 		await ports.run({ id: "run-old", createdAt: daysAgo(400) });

@@ -99,12 +99,14 @@ export function inMemoryCleanupGround() {
 		cleanUpRuns: true,
 		cleanUpAfterDays: 7,
 		runsToKeepPerFlow: 20,
+		host: false,
 		viewRanges: [7, 30, 90] as readonly number[],
 		now: () => twin.at,
 		settings: () => ({
 			cleanUpRuns: twin.cleanUpRuns,
 			cleanUpAfterDays: twin.cleanUpAfterDays,
 			runsToKeepPerFlow: twin.runsToKeepPerFlow,
+			host: twin.host,
 		}),
 	};
 	return twin satisfies CleanupGround;

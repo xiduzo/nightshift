@@ -27,6 +27,7 @@ export function wireEngineCleanup(deps: {
 		cleanUpRuns: boolean;
 		cleanUpAfterDays: number;
 		runsToKeepPerFlow: number;
+		host: boolean;
 	};
 	ready: Promise<unknown>;
 	signal: AbortSignal;

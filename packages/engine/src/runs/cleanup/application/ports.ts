@@ -47,6 +47,7 @@ export type CleanupGround = {
 		cleanUpRuns: boolean;
 		cleanUpAfterDays: number;
 		runsToKeepPerFlow: number;
+		host: boolean;
 	};
 };
 

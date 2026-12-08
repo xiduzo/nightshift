@@ -62,7 +62,9 @@ export const sweepRunHistory =
 			);
 		}
 		const compacted =
-			!ports.runs.anyActive() && mostlyFree(await runHistoryStore.space());
+			!ports.ground.settings().host &&
+			!ports.runs.anyActive() &&
+			mostlyFree(await runHistoryStore.space());
 		if (compacted) {
 			await runHistoryStore.compact();
 			console.info("[cleanup] compacted the database file.");
