@@ -1,6 +1,6 @@
 import type { Database } from "@nightshift/db";
-import { event, sessionSpend } from "@nightshift/db/schema";
-import { eq, inArray, or, sql } from "drizzle-orm";
+import { agentSession, event, run, sessionSpend } from "@nightshift/db/schema";
+import { eq, inArray, notInArray, or, sql } from "drizzle-orm";
 import type { LiveSpend, SessionSpend } from "../state";
 
 const SPEND_CHECKPOINT_MS = 60_000;
@@ -73,6 +73,11 @@ export function spendCheckpoints(
 						.select({ id: sql<string>`${event.runId}` })
 						.from(event)
 						.where(eq(event.type, "RunEnded")),
+				),
+				notInArray(sessionSpend.runId, db.select({ id: run.id }).from(run)),
+				notInArray(
+					sessionSpend.sessionId,
+					db.select({ id: agentSession.id }).from(agentSession),
 				),
 			),
 		);
