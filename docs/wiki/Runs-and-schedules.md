@@ -41,6 +41,8 @@ The run page shows each step live:
 - the files that the step changed,
 - what the step cost, and how many tokens it used.
 
+The folders of the changed files open when the step changed 20 files or fewer. When it changed more, click a folder to open it.
+
 A run ends in one of three ways: **Done**, **Nothing to do**, or **Failed**.
 
 When a run fails or stops early, choose **Ask why**. An agent reads the run, and tells you what went wrong and what you can do. It changes nothing.
@@ -313,7 +315,7 @@ Night Shift also removes old runs from the run history, also with **Clean up old
 - Every run of the last 180 days stays.
 - Of older runs, the newest of each flow stay. **Runs to keep per flow** in **Settings** sets how many, 20 by default.
 - A run that runs, waits at a Gate, or sleeps stays at any age.
-- A removed run goes with its steps, its transcripts and its logs. You cannot get it back.
+- A removed run goes with its steps, its transcripts, its logs and the files it kept, such as a screenshot. You cannot get it back.
 
 To restore the work of a run, resume it or run it again from a step. When the copy is gone, **Resume** and **Run again from here** make it again first. The run page tells you where the work comes from. That is the branch of the run, the work that Night Shift kept, or the branch on the remote. Without any of them, the copy starts where the run started. When the 30 days of kept work are over, the step fails and tells you that the work is gone. Start a new run to do the work again.
 

@@ -125,7 +125,7 @@ For scripts:
 - **Data shape** in its **Output** says what that data holds. See [Data shapes](#data-shapes).
 - `{"scores": {"found": 4}}` in the data scores the run. See [Scores](#scores).
 - `$NS_KNOWLEDGE` is the folder of the project's [knowledge](Knowledge.md).
-- Files that you put in `$NS_ARTIFACTS` stay with the run, such as a screenshot or a report. The run page shows them with the step. Example: `cp report.pdf "$NS_ARTIFACTS/"`.
+- Files that you put in `$NS_ARTIFACTS` stay with the run, such as a screenshot or a report. The run page shows them with the step. They go when Night Shift removes the run from the run history. Example: `cp report.pdf "$NS_ARTIFACTS/"`.
 
 ### Web request
 

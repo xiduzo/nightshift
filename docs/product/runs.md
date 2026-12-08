@@ -1,7 +1,8 @@
 # Runs: product decisions
 
 This page holds the decisions about what a run gives and shows: its report, a test run,
-the cleanup of its copy, the group it counts in, and how long its history stays. PD n was ADR n until 2026-11-30.
+the cleanup of its copy, the group it counts in, how long its history stays, and how long
+the copies of the database stay. PD n was ADR n until 2026-11-30.
 
 ## PD 26. The report of a run
 
@@ -340,10 +341,12 @@ and its logs. Nobody had decided how long they stay, so they grew without a limi
    resume or end is an end with the status finished, stopped, failed or interrupted.
 4. **Everything else goes, with no backup.** The run row goes with its steps, agent
    sessions, events, commands, notifications, leases and checkpoints. Its transcripts,
-   its logs and its walk files go too. To remove old history is the point of the rule.
-   The cleanup logs how many runs and how many runs' files it removed.
-5. **Files of a run that is gone go too.** A transcript, a log or a walk file whose run
-   row no longer exists goes once it has not changed for a day.
+   its logs, its walk files and its artifacts go too. To remove old history is the point
+   of the rule. The cleanup logs how many runs and how many runs' files it removed, and
+   how many runs' artifacts with their bytes. The artifacts go since 2026-12-08 (owner,
+   perf round 6). Before that date they stayed.
+5. **Files of a run that is gone go too.** A transcript, a log, a walk file or an
+   artifact folder whose run row no longer exists goes once it has not changed for a day.
 6. **Each place cleans its own history.** The cleanup job of the engine runs a minute
    after the start and then every 6 hours, on each Device and on the Host. Nothing tells
    a peer to delete a run. The switch `cleanUpRuns` does not turn this rule off: it is
@@ -396,3 +399,45 @@ same flow back it.
 9. **The steps show against the usual count.** With earlier runs, the page shows "5 of
    about 8 steps". The count is the median number of steps of those runs. A loop can
    make a run take more steps.
+
+## PD 60. A step's changed files open only when they are few
+
+Decided 2026-12-08 by the owner (perf round 6, from the round 5 audit). Built 2026-12-08.
+
+The run page showed every changed file of every step, with all folders open. A run whose
+steps changed hundreds of files built most of its page from these rows, so it opened slowly.
+
+1. **20 files or fewer: the folders open.** A step that changed 20 files or fewer shows
+   its tree with every folder open, as before.
+2. **More than 20 files: the folders start closed.** The heading and the count stay. One
+   click opens a folder.
+3. **The phone does not change.** Its changes screen is a flat list per step, with no
+   folders.
+
+Consequences:
+
+- At 300 changed files a step, a run of 40 steps opens about 2.6 times faster, with a
+  third of the page elements.
+- A person who wants a file of a large step clicks its folders first.
+
+## PD 61. Night Shift keeps the newest 3 copies of the database
+
+Decided 2026-12-08 by the owner (perf round 6). Built 2026-12-08.
+
+Before a migration that changes or removes data, and before a merge or a split of a
+personal Space, Night Shift copies the database to `backups/` beside it. Nothing removed
+these copies, so each one added the size of the database for ever.
+
+1. **The newest 3 copies stay.** After each new copy, Night Shift removes the older ones.
+   The newest is the one with the latest time in its name.
+2. **Only its own copies count.** A file in `backups/` that Night Shift did not name
+   `before-<reason>-<time>.db` stays.
+3. **The removal logs what it removed.** One line names the count, the bytes and the
+   copies that stay.
+
+Consequences:
+
+- The folder holds at most 3 times the size of the database.
+- A merge or a split names its copy in its record and in its words. After 3 newer copies,
+  that file is gone.
+
