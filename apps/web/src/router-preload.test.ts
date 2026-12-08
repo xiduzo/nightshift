@@ -28,20 +28,51 @@ beforeEach(() => {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
-test.each([
+type Router = ReturnType<typeof getRouter>;
+const projectId = "p1";
+
+test.each<[string, (router: Router) => Promise<unknown>, string[]]>([
 	[
-		"/projects/p1/flows",
+		"Flows",
+		(router) =>
+			router.preloadRoute({
+				to: "/projects/$projectId/flows",
+				params: { projectId },
+			}),
 		["flows.list", "schedules.list", "dashboard.summary", "settings.get"],
 	],
-	["/projects/p1/knowledge", ["knowledge.get"]],
-	["/projects/p1/runs", ["runs.list"]],
-	["/settings", ["settings.get", "profiles.list"]],
-	["/secrets", ["connections.list"]],
+	[
+		"Knowledge",
+		(router) =>
+			router.preloadRoute({
+				to: "/projects/$projectId/knowledge",
+				params: { projectId },
+			}),
+		["knowledge.get"],
+	],
+	[
+		"Runs",
+		(router) =>
+			router.preloadRoute({
+				to: "/projects/$projectId/runs",
+				params: { projectId },
+			}),
+		["runs.list"],
+	],
+	[
+		"Settings",
+		(router) => router.preloadRoute({ to: "/settings" }),
+		["settings.get", "profiles.list"],
+	],
+	[
+		"Secrets",
+		(router) => router.preloadRoute({ to: "/secrets" }),
+		["connections.list"],
+	],
 ])(
 	"a pointer on a link to %s starts the reads of its page",
-	async (href, reads) => {
-		const router = getRouter();
-		await router.preloadRoute({ href });
+	async (_page, hover, reads) => {
+		await hover(getRouter());
 		await settle();
 		expect([...new Set(asked)].sort()).toEqual([...reads].sort());
 	},
