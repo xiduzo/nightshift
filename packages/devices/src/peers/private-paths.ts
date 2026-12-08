@@ -15,7 +15,16 @@ export function createPrivatePaths(deps: {
 		const viewer =
 			person !== null ? await personInSpace(db, spaceId, person) : null;
 		const here = await personInSpace(db, spaceId, deps.ownerId());
-		const owners = new Map<string, string | null>();
+		const owners = new Map<string, Promise<string | null>>();
+		const ownerOf = (device: { id: string; thisDevice: boolean }) => {
+			const known = owners.get(device.id);
+			if (known) return known;
+			const owner = device.thisDevice
+				? Promise.resolve(here)
+				: registry.get(device.id).then((found) => found?.ownerId ?? null);
+			owners.set(device.id, owner);
+			return owner;
+		};
 		return async <
 			T extends {
 				device: { id: string; thisDevice: boolean };
@@ -26,14 +35,7 @@ export function createPrivatePaths(deps: {
 			summary: T,
 		): Promise<T> => {
 			if (viewer === null) return summary;
-			const { id, thisDevice } = summary.device;
-			if (!owners.has(id)) {
-				owners.set(
-					id,
-					thisDevice ? here : ((await registry.get(id))?.ownerId ?? null),
-				);
-			}
-			if (owners.get(id) === viewer) return summary;
+			if ((await ownerOf(summary.device)) === viewer) return summary;
 			return {
 				...summary,
 				worktreePath: "",
