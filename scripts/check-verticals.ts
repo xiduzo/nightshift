@@ -75,6 +75,7 @@ export const KNOWN_CYCLES: Record<string, string[]> = {};
 export const ENTRY_DIRS: Record<string, string[]> = {
 	"apps/web": ["routes"],
 	"apps/insights": ["routes"],
+	"apps/landing": ["routes"],
 	"apps/mobile": ["app"],
 	"apps/desktop": ["bun"],
 };
