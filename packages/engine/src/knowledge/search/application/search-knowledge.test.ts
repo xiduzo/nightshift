@@ -56,6 +56,8 @@ describe("searchKnowledge", () => {
 				text: "A car.",
 				score: 1 / 61,
 				found: ["words"],
+				match: "all",
+				words: ["car"],
 				also: [
 					{
 						section: null,
@@ -89,6 +91,35 @@ describe("searchKnowledge", () => {
 		const hits = await t.search({ projectId: "p1", text: "car kitten" });
 		expect(hits.map((h) => h.path)).toEqual(["b.md", "a.md"]);
 		expect(t.index.matches).toEqual(['"car" OR "kitten"*']);
+	});
+
+	test("says which words a hit holds, and keeps a hit with few of them only in the first 3 places", async () => {
+		const t = searchPorts();
+		for (const n of [1, 2, 3, 4, 5]) {
+			t.index.seed("p1", {
+				path: `car${n}.md`,
+				title: "Cars",
+				texts: ["A car."],
+			});
+		}
+		for (const word of ["boat", "bike", "tram", "train", "plane", "kayak"]) {
+			t.index.seed("p1", {
+				path: `${word}.md`,
+				title: "Other",
+				texts: [`A ${word}.`],
+			});
+		}
+		t.index.seed("p1", {
+			path: "all.md",
+			title: "All",
+			texts: ["A car with a kitten and a zebra."],
+		});
+		const hits = await t.search({ projectId: "p1", text: "car kitten zebra" });
+		expect(hits.map((h) => [h.path, h.match, h.words])).toEqual([
+			["all.md", "all", ["car", "kitten", "zebra"]],
+			["car1.md", "some", ["car"]],
+			["car2.md", "some", ["car"]],
+		]);
 	});
 
 	test("leaves the small words of a question out of the match", async () => {

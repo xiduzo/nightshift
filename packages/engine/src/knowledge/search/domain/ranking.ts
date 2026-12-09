@@ -10,11 +10,15 @@ export type KnowledgeSpot = {
 	text: string;
 };
 
+export type KnowledgeMatch = "all" | "some" | "meaning";
+
 export type KnowledgeHit = KnowledgeSpot & {
 	path: string;
 	title: string;
 	score: number;
 	found: KnowledgeFound[];
+	match: KnowledgeMatch;
+	words: string[];
 	also: KnowledgeSpot[];
 };
 
@@ -31,8 +35,9 @@ type SectionPlace = {
 export type WordsRow = SectionPlace & { id: number; fileId: number };
 
 export type WordsHit = WordsRow & {
-	matched: number[];
-	coverage: number;
+	words: string[];
+	all: boolean;
+	share: number;
 	strength: number;
 };
 
@@ -45,6 +50,8 @@ export type FusedFile = {
 	title: string;
 	score: number;
 	found: KnowledgeFound[];
+	match: KnowledgeMatch;
+	words: string[];
 	spots: FusedSpot[];
 };
 
@@ -100,6 +107,9 @@ export function sectionStart(text: string): KnowledgeSnippetPart[] {
 export type QueryTerm = { text: string; phrase: boolean; prefix: boolean };
 
 const COMMON_SHARE = 0.5;
+const ABSENT_SHARE = 0.0001;
+const STRONG_SHARE = 0.5;
+const WEAK_PLACES = 3;
 
 export function queryTerms(input: string): QueryTerm[] {
 	const terms: QueryTerm[] = [];
@@ -131,32 +141,49 @@ const STOP_WORDS = new Set(
 	),
 );
 
+export type ContentTerm = QueryTerm & { weight: number };
+
 export function contentTerms(
 	terms: readonly QueryTerm[],
 	shares: readonly number[],
-): readonly QueryTerm[] {
-	const carries = terms.filter(
-		(term, at) =>
+): ContentTerm[] {
+	const shared = terms.map((term, at) => ({ term, share: shares[at] ?? 0 }));
+	const carries = shared.filter(
+		({ term, share }) =>
 			term.phrase ||
-			((shares[at] ?? 0) <= COMMON_SHARE &&
+			(share <= COMMON_SHARE &&
 				!STOP_WORDS.has(
 					term.text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""),
 				)),
 	);
-	return carries.length > 0 ? carries : terms;
+	return (carries.length > 0 ? carries : shared).map(({ term, share }) => ({
+		...term,
+		weight: Math.log(1 + 1 / Math.max(share, ABSENT_SHARE)),
+	}));
 }
 
 export function gradeWords(
 	rows: readonly (WordsRow & { score: number })[],
+	terms: readonly ContentTerm[],
 	holders: readonly ReadonlySet<number>[],
 ): WordsHit[] {
+	const total = terms.reduce((sum, term) => sum + term.weight, 0);
 	return rows
 		.map(({ score, ...place }) => {
-			const matched = holders.flatMap((holder, at) =>
-				holder.has(place.id) ? [at] : [],
+			const held = terms.filter(
+				(_, at) => holders.length === 0 || holders[at]?.has(place.id),
 			);
-			const coverage = holders.length > 0 ? matched.length / holders.length : 1;
-			return { ...place, matched, coverage, strength: score * coverage };
+			const coverage = terms.length > 0 ? held.length / terms.length : 1;
+			return {
+				...place,
+				words: held.map((term) => term.text),
+				all: held.length === terms.length,
+				share:
+					total > 0
+						? held.reduce((sum, term) => sum + term.weight, 0) / total
+						: 1,
+				strength: score * coverage,
+			};
 		})
 		.sort((a, b) => b.strength - a.strength);
 }
@@ -257,6 +284,9 @@ export function fuseHits(options: {
 		if (!best || !keep(best.path)) continue;
 		if (!word && (meanHit?.similarity ?? 0) < floor) continue;
 		seen += 1;
+		const sure =
+			(word !== undefined && word.share >= STRONG_SHARE) ||
+			(meanHit !== undefined && meanHit.similarity >= floor);
 		const spot: FusedSpot = {
 			...(word ? { word } : {}),
 			...(meanHit ? { meant: meanHit } : {}),
@@ -269,6 +299,7 @@ export function fuseHits(options: {
 			continue;
 		}
 		if (files.size >= limit) continue;
+		if (!sure && files.size >= WEAK_PLACES) continue;
 		const found: KnowledgeFound[] = [];
 		if (paths.words.has(best.path)) found.push("words");
 		if (paths.meaning.has(best.path)) found.push("meaning");
@@ -277,6 +308,8 @@ export function fuseHits(options: {
 			title: best.title,
 			score,
 			found,
+			match: !word ? "meaning" : word.all ? "all" : "some",
+			words: word?.words ?? [],
 			spots: [spot],
 		});
 	}
@@ -299,6 +332,8 @@ export function hitOf(
 		...first,
 		score: file.score,
 		found: file.found,
+		match: file.match,
+		words: file.words,
 		also,
 	};
 }
