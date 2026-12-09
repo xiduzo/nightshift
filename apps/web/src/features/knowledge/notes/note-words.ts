@@ -64,6 +64,7 @@ type Change = NonNullable<KeptNote["lastChange"]>;
 const RETIRE_REASONS: Partial<Record<NonNullable<Change["reason"]>, string>> = {
 	"wrong-reports": "Steps reported it wrong.",
 	"runs-worse": "Runs were worse with it.",
+	"not-helped": "No step said that it helped.",
 	replaced: "A newer note took its place.",
 	stranded: "Its flow or its step is gone.",
 	unused: "No step ran where it applies for 30 days.",
@@ -80,6 +81,9 @@ export function keptChangeLine(change: KeptNote["lastChange"]): string | null {
 		return "Steps reported it wrong. Night Shift asks you about it on the Knowledge page.";
 	}
 	if (change.change !== "kept") return null;
+	if (change.reason === "helped") {
+		return "Night Shift kept it after its trial. Steps said that it helped.";
+	}
 	return change.reason === "few-runs"
 		? "Night Shift kept it after its trial. Too few runs to compare."
 		: "Night Shift kept it after its trial. Runs were not worse with it.";

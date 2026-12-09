@@ -62,7 +62,7 @@ describe("listTrialNotes", () => {
 				helped: 1,
 				wrong: 0,
 				seenAgain: 0,
-				progress: { runs: 2, runsNeeded: 5, days: 4, daysNeeded: 14 },
+				progress: { runs: 2, runsNeeded: 5, days: 1, daysNeeded: 2 },
 				lastChange: {
 					change: "trial-started",
 					reason: null,
@@ -75,7 +75,7 @@ describe("listTrialNotes", () => {
 				day: "2023-11-02",
 				replaces: null,
 				given: 0,
-				progress: { runs: 0, runsNeeded: 5, days: 12, daysNeeded: 14 },
+				progress: { runs: 0, runsNeeded: 5, days: 0, daysNeeded: 2 },
 				lastChange: null,
 			}),
 		]);

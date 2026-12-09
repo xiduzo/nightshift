@@ -53,6 +53,8 @@ export type NoteChangeReason =
 	| "wrong-reports"
 	| "runs-worse"
 	| "not-worse"
+	| "helped"
+	| "not-helped"
 	| "few-runs"
 	| "replaced"
 	| "stranded"

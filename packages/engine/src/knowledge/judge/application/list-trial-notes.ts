@@ -63,7 +63,6 @@ export const listTrialNotes =
 			.map(({ file, changedAt, scope, note }: FiledNote) => {
 				const id = noteId(note.text);
 				const since = note.trialSince ?? changedAt;
-				const runs = byNote.runsGiven(id, since).size;
 				const learning: TrialLearning = {
 					id,
 					text: note.text,
@@ -80,7 +79,7 @@ export const listTrialNotes =
 								}
 							: null,
 					...recordOf(records, id),
-					progress: trialProgress(since, runs, now),
+					progress: trialProgress(byNote.runTimes(id, since)),
 					lastChange: changes.get(id) ?? null,
 				};
 				return { learning, since };

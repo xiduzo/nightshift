@@ -9,7 +9,7 @@ export {
 	type RetiredLearning,
 	retireKept,
 } from "./domain/kept";
-export { noteRefusal } from "./domain/lasting";
+export { canExpire, noteRefusal } from "./domain/lasting";
 export {
 	differentWords,
 	noteWords,

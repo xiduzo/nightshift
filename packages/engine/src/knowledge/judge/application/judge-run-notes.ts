@@ -1,6 +1,6 @@
 import { PROPOSED_LEARNINGS_DIR, parseLearningNotes } from "@nightshift/flows";
 import { type KnowledgeNoteChanged, NIGHT_SHIFT } from "../../../contract";
-import type { Kept } from "../../kept";
+import { canExpire, type Kept } from "../../kept";
 import type { KnowledgeReconciler } from "../../sync";
 import {
 	type FolderNote,
@@ -21,7 +21,6 @@ import {
 	KEPT_WRONG_DAYS,
 	RETIRE_WORDS,
 	TOLD_WRONG_WORDS,
-	TRIAL_DAYS,
 	type TrialEffect,
 	type TrialVerdict,
 	WRONG_RUNS,
@@ -240,7 +239,7 @@ async function verdictOf(
 	},
 ): Promise<TrialVerdict> {
 	const { spaceId, projectId, flowName, started, byNote, now } = read;
-	const trialSince = note.note.trialSince ?? now - TRIAL_DAYS * DAY_MS;
+	const trialSince = note.note.trialSince ?? 0;
 	const runsThatGot = [...byNote.runsGiven(note.id)]
 		.flatMap((id) => {
 			const at = started.get(id);
@@ -277,7 +276,8 @@ async function verdictOf(
 			now,
 			since,
 			got,
-			wrongRuns: byNote.wrongRuns(note.id, trialSince),
+			steps: byNote.steps(note.id, trialSince),
+			lasting: !canExpire(note.note.text),
 			effect,
 		});
 		if (verdict.verdict !== "restart") return verdict;
