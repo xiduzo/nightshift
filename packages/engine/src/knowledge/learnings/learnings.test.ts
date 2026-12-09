@@ -65,7 +65,7 @@ describe("waiting and count", () => {
 			["run-1.s1.md", ["One.", "Two."]],
 		]);
 		expect(await a.learnings.count({ projectId: "p1" })).toBe(2);
-		expect((await a.reader.listing("p1")).proposed).toBe(2);
+		expect((await a.checked()).proposed).toBe(2);
 	});
 
 	test("count the notes the page shows: a line with only the mark is none", async () => {
@@ -115,10 +115,10 @@ describe("waiting and count", () => {
 		await a.put("learnings/proposed/run-1.md", "- One.\n");
 		await a.reconciler.reconcile("p1");
 		const { promise: answer, resolve } = Promise.withResolvers<null>();
-		const stalled = await device(
-			{ archivePut: host.archivePut, archiveGet: () => answer },
-			{ pageWaitMs: 20 },
-		);
+		const stalled = await device({
+			archivePut: host.archivePut,
+			archiveGet: () => answer,
+		});
 		await syncDocuments(a, stalled);
 
 		const listing = await stalled.reader.listing("p1");

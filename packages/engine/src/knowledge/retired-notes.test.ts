@@ -24,12 +24,11 @@ async function device() {
 		.insert(project)
 		.values({ id: "p1", spaceId: sandbox.spaceId, name: "p1" });
 	const built = testKnowledge(sandbox, {
-		pageWaitMs: 5_000,
 		flows: { flows: async () => PROJECT_FLOWS },
 	});
 	closes.push(built.close);
 	built.knowledge.connect({ inStep: async () => {} });
-	const { knowledge } = built;
+	const { knowledge, checked } = built;
 	const dir = built.folder("p1");
 	await mkdir(join(dir, "wiki"), { recursive: true });
 	await writeFile(join(dir, "wiki", "Home.md"), "# Home\n\nThe wiki.\n");
@@ -56,7 +55,7 @@ async function device() {
 			return (await knowledge.search("p1", "zebras")).map((hit) => hit.path);
 		},
 		async listed() {
-			return (await knowledge.listing("p1")).files.map((file) => file.path);
+			return (await checked("p1")).files.map((file) => file.path);
 		},
 	};
 }

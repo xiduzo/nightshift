@@ -20,10 +20,7 @@ type KnowledgeDeps = Parameters<typeof wireKnowledge>[0];
 
 export function testKnowledge(
 	sandbox: { db: Database; dataDir: string; deviceId: string },
-	options: Pick<
-		KnowledgeDeps,
-		"meaning" | "pageWaitMs" | "timers" | "usage"
-	> & {
+	options: Pick<KnowledgeDeps, "meaning" | "timers" | "usage"> & {
 		notifications?: KnowledgeDeps["notifications"];
 		archive?: SpaceArchive;
 		folderLocks?: KnowledgeFolderLocks;
@@ -71,9 +68,26 @@ export function testKnowledge(
 		flows,
 		...rest,
 	});
-	endsWith(sandbox.db, async () => knowledge.close());
+	const folders = fsKnowledgeFolders(sandbox.dataDir);
+	const folder = (projectId: string) => folders.folder(projectId);
+	const checksEnded = async () => {
+		for (const projectId of await folders.known()) {
+			await folderLocks.turnsEnded(folder(projectId));
+		}
+	};
+	endsWith(sandbox.db, async () => {
+		await checksEnded();
+		knowledge.close();
+	});
 	return {
 		knowledge,
+		checked: async (projectId: string) => {
+			await knowledge.listing(projectId);
+			await checksEnded();
+			const list = await knowledge.listing(projectId);
+			await checksEnded();
+			return list;
+		},
 		documents: yjsKnowledgeDocuments({
 			db: sandbox.db,
 			documents: synced,
@@ -83,8 +97,7 @@ export function testKnowledge(
 			synced.open(documentName("knowledge", projectId)),
 		archive,
 		folderLocks,
-		folder: (projectId: string) =>
-			fsKnowledgeFolders(sandbox.dataDir).folder(projectId),
+		folder,
 		close: () => knowledge.close(),
 	};
 }

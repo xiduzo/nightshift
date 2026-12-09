@@ -45,10 +45,6 @@ export type ContentTexts = {
 	): Promise<KnowledgeText | null>;
 };
 
-export type Wait = {
-	wait(ms: number): Promise<void>;
-};
-
 /** @filledBy engine/knowledge */
 export type KnowledgeEntries = {
 	open(projectId: string): Promise<ListedDocument>;

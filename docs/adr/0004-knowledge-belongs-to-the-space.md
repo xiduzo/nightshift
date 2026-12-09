@@ -104,6 +104,8 @@ not answer. A new Replica starts with an empty document.
     that set or deleted entries, the step waits for the Host for a bounded time
     (`IN_STEP_AFTER_MS`). The next step on another Device reads those changes.
 14. **The Knowledge page waits for a reconcile for a bounded time** (`pageWaitMs`).
+    [PD 66](../product/knowledge.md) replaced this point on 2026-12-09: the page lists
+    the document at once and the reconcile runs behind it.
     The reconcile goes on when the wait ends. While a step writes the folder, the
     page lists the document as it is. The count of the waiting notes asks no Host
     (`WaitingNotes`).

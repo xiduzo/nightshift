@@ -11,7 +11,7 @@ const entry = (changedAt: number, local?: true) => ({
 });
 
 describe("listKnowledgeFiles", () => {
-	test("lists the document's files after a reconcile, and counts the proposed notes", async () => {
+	test("lists the document's files at once, checks the folder behind it, and counts the proposed notes", async () => {
 		const ports = inMemoryFilesPorts();
 		ports.documents.list("p1", "wiki/b.md", entry(2));
 		ports.documents.list("p1", "a.md", entry(1, true));
@@ -19,7 +19,6 @@ describe("listKnowledgeFiles", () => {
 		ports.notes.notes = 2;
 		const listing = await listKnowledgeFiles(ports)({ projectId: "p1" });
 		expect(ports.sync.asked).toEqual(["p1"]);
-		expect(ports.wait.waits).toEqual([2_000]);
 		expect(listing).toEqual({
 			files: [
 				{ path: "a.md", size: 3, changedAt: 1, local: true },
@@ -32,12 +31,17 @@ describe("listKnowledgeFiles", () => {
 		});
 	});
 
-	test("a reconcile that does not end holds the page no longer than the wait", async () => {
+	test("a folder check that does not end holds no list, and the next lists ask no second check", async () => {
 		const ports = inMemoryFilesPorts();
 		ports.sync.hang();
 		ports.documents.list("p1", "a.md", entry(1));
-		const listing = await listKnowledgeFiles(ports)({ projectId: "p1" });
-		expect(listing.files.map((file) => file.path)).toEqual(["a.md"]);
+		const list = listKnowledgeFiles(ports);
+		const first = await list({ projectId: "p1" });
+		ports.documents.list("p1", "b.md", entry(2));
+		const second = await list({ projectId: "p1" });
+		expect(first.files.map((file) => file.path)).toEqual(["a.md"]);
+		expect(second.files.map((file) => file.path)).toEqual(["a.md", "b.md"]);
+		expect(ports.sync.asked).toEqual(["p1"]);
 	});
 
 	test("a project with no Space is not shared", async () => {

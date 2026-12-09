@@ -4,7 +4,6 @@ import { fileLoadersContentTexts } from "./adapters/out/file-loaders-content-tex
 import { fsFolderIndex } from "./adapters/out/fs-folder-index";
 import { fsKnowledgeFolders } from "./adapters/out/fs-knowledge-folders";
 import { fsViewCopies } from "./adapters/out/fs-view-copies";
-import { timerWait } from "./adapters/out/timer-wait";
 import { listDocumentFiles } from "./application/list-document-files";
 import { listKnowledgeFiles } from "./application/list-knowledge-files";
 import {
@@ -21,6 +20,7 @@ import type {
 } from "./application/ports";
 import { readKnowledgeFile } from "./application/read-knowledge-file";
 import { writeKnowledgeIndex } from "./application/write-knowledge-index";
+import { folderChecks } from "./domain/folder-checks";
 import type { MarkdownRules } from "./domain/index-text";
 import type { KnowledgeListing } from "./domain/listing";
 import type { KnowledgeFile } from "./domain/paths";
@@ -29,7 +29,6 @@ import type { KnowledgeText, ReadFrom } from "./domain/text";
 export type FilesDeps = {
 	dataDir: string;
 	deviceId: string;
-	pageWaitMs?: number;
 	documents: KnowledgeEntries;
 	status: SpaceStatus;
 	archive: ContentArchive;
@@ -72,8 +71,7 @@ export function wireFiles(deps: FilesDeps): KnowledgeFiles {
 	const openView = openKnowledgeView({ views: fsViewCopies(), writeIndex });
 	const listing = listKnowledgeFiles({
 		sync: deps.sync,
-		wait: timerWait(),
-		pageWaitMs: deps.pageWaitMs ?? 2_000,
+		checks: folderChecks(),
 		status: deps.status,
 		documents: deps.documents,
 		notes: deps.notes,

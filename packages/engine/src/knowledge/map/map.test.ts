@@ -44,7 +44,7 @@ async function device(
 	await sandbox.db
 		.insert(project)
 		.values({ id: "p1", spaceId: sandbox.spaceId, name: "p1" });
-	const built = testKnowledge(sandbox, { pageWaitMs: 5_000, ...options });
+	const built = testKnowledge(sandbox, options);
 	closes.push(built.close);
 	built.archive.connect(host);
 	built.knowledge.connect({ inStep: async () => {} });
@@ -144,7 +144,7 @@ describe("what the Map shows", () => {
 			"- Rainbows come after the rain.\n- Sharpened pencils are fine.\n",
 		);
 		await a.knowledge.search("p1", "deploy", { agent: true });
-		await a.knowledge.listing("p1");
+		await a.checked("p1");
 		const map = await a.map();
 		expect(map.nodes.map((node) => node.id)).toEqual(
 			expect.arrayContaining([
@@ -171,7 +171,7 @@ describe("what the Map shows", () => {
 			`- MOMENTUM ${"x".repeat(99)}\n`,
 		);
 		await a.put("learnings/proposed/run-2.s1.md", "- Momentumless days.\n");
-		await a.knowledge.listing("p1");
+		await a.checked("p1");
 		const map = await a.map();
 		expect(idsOf(map, "learning")).toEqual(["learning:run-1.s1.md"]);
 		expect(labelsOf(map, "learning")[0]?.length).toBe(61);
@@ -185,7 +185,7 @@ describe("drawing the Map", () => {
 		await a.put("wiki/one.md", "On momentum.");
 		await a.put("wiki/two.md", "More momentum.");
 		await a.put("learnings/proposed/run-1.s1.md", "- On momentum.\n");
-		await a.knowledge.listing("p1");
+		await a.checked("p1");
 
 		const b = await device(host);
 		await linked(a, b);
@@ -204,7 +204,7 @@ describe("drawing the Map", () => {
 		expect(puts).toHaveBeenCalledTimes(0);
 		expect(inStep).toHaveBeenCalledTimes(0);
 
-		await b.knowledge.listing("p1");
+		await b.checked("p1");
 		expect(gets.mock.calls.length).toBeGreaterThan(0);
 		expect(inStep.mock.calls.length).toBeGreaterThan(0);
 		const calls = gets.mock.calls.length;
@@ -407,7 +407,7 @@ describe("not a topic", () => {
 		});
 		const document = await a.documents.open("p1");
 		expect([...document.entries().keys()]).toContain("evals/not-topics.json");
-		const listing = await a.knowledge.listing("p1");
+		const listing = await a.checked("p1");
 		expect(listing.files.map((file) => file.path)).not.toContain(
 			"evals/not-topics.json",
 		);
@@ -420,7 +420,7 @@ describe("not a topic", () => {
 
 		const b = await device(host);
 		await linked(a, b);
-		await b.knowledge.listing("p1");
+		await b.checked("p1");
 		const there = await b.map();
 		expect(there.notTopics).toEqual(["momentum"]);
 		expect(idsOf(there, "topic")).toEqual(["topic:rainbows"]);
@@ -645,7 +645,7 @@ describe("a second draw", () => {
 			"learnings/proposed/run-1.s1.md",
 			"- The momentum matters here.\n",
 		);
-		await a.knowledge.listing("p1");
+		await a.checked("p1");
 		const second = await a.map();
 		expect(second).not.toBe(first);
 		expect(idsOf(second, "learning")).toEqual(["learning:run-1.s1.md"]);

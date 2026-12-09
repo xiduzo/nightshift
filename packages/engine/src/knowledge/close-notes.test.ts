@@ -58,7 +58,6 @@ async function device(meaning?: KnowledgeMeaning) {
 	const told: string[] = [];
 	const open = (given: KnowledgeMeaning | undefined) => {
 		const built = testKnowledge(sandbox, {
-			pageWaitMs: 5_000,
 			...(given ? { meaning: given } : {}),
 			notifications: {
 				learningsChanged: async (_space, projectId) => {

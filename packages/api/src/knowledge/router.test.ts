@@ -28,7 +28,6 @@ beforeEach(async () => {
 	sandbox = await createSandbox();
 	told = [];
 	built = testKnowledge(sandbox, {
-		pageWaitMs: 5_000,
 		notifications: {
 			learningsChanged: async (spaceId, project) => {
 				told.push([spaceId, project]);
@@ -128,6 +127,7 @@ describe("knowledge.get", () => {
 			{ context: context("owner") },
 		);
 		await putFile("web/a.md", "# A\n");
+		await built.checked(projectId);
 		const got = await call(
 			appRouter.knowledge.get,
 			{ projectId },
@@ -250,6 +250,7 @@ describe("knowledge.saveSource, removeSource and syncSource", () => {
 describe("knowledge.files", () => {
 	test("any Member gets the files of a project of the Space, and only those", async () => {
 		await putFile("wiki/deploy.md", "# Deploy\n");
+		await built.checked(projectId);
 		const ctx = context("viewer", "viewer");
 		expect(
 			(
@@ -497,7 +498,6 @@ describe("knowledge.learnings, keepLearning and deleteLearning", () => {
 	test("carry the notes close to each note, on the list and on the Review page", async () => {
 		let heard = 0;
 		const close = testKnowledge(sandbox, {
-			pageWaitMs: 5_000,
 			archive: built.archive,
 			synced: built.synced,
 			folderLocks: built.folderLocks,
@@ -524,6 +524,7 @@ describe("knowledge.learnings, keepLearning and deleteLearning", () => {
 			};
 			await putFile("learnings/proposed/run-1.s1.md", "- Use bun.\n");
 			await putFile("learnings/proposed/run-2.s1.md", "- bun it is.\n");
+			await built.checked(projectId);
 			await call(appRouter.knowledge.get, { projectId }, { context: asked });
 			heard = 0;
 
@@ -579,6 +580,7 @@ describe("knowledge.learnings, keepLearning and deleteLearning", () => {
 			"learnings/proposed/run-2.md",
 			"- The API is in packages/api.\n",
 		);
+		await built.checked(projectId);
 		await call(
 			appRouter.knowledge.get,
 			{ projectId },

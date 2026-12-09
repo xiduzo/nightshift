@@ -1,16 +1,15 @@
+import type { FolderChecks } from "../domain/folder-checks";
 import { type KnowledgeListing, listedFiles } from "../domain/listing";
 import type {
 	FolderSync,
 	KnowledgeEntries,
 	SpaceStatus,
-	Wait,
 	WaitingNotes,
 } from "./ports";
 
 export type ListKnowledgeFilesPorts = {
 	sync: FolderSync;
-	wait: Wait;
-	pageWaitMs: number;
+	checks: FolderChecks;
 	status: Pick<SpaceStatus, "spaceOf" | "isShared">;
 	documents: KnowledgeEntries;
 	notes: WaitingNotes;
@@ -21,18 +20,16 @@ export type ListKnowledgeFiles = { projectId: string };
 export const listKnowledgeFiles =
 	(ports: ListKnowledgeFilesPorts) =>
 	async ({ projectId }: ListKnowledgeFiles): Promise<KnowledgeListing> => {
-		await Promise.race([
+		ports.checks.start(projectId, () =>
 			ports.sync.reconcileUnlessHeld(projectId),
-			ports.wait.wait(ports.pageWaitMs),
-		]);
+		);
 		const spaceId = await ports.status.spaceOf(projectId);
+		const document = await ports.documents.open(projectId);
 		return {
-			files: listedFiles((await ports.documents.open(projectId)).entries()),
+			files: listedFiles(document.entries()),
 			proposed: await ports.notes.count({ projectId }),
 			shared: spaceId ? await ports.status.isShared(spaceId) : false,
-			...(await ports.documents.open(projectId).then((document) => ({
-				learningMode: document.learningMode(),
-				reader: document.reader(),
-			}))),
+			learningMode: document.learningMode(),
+			reader: document.reader(),
 		};
 	};

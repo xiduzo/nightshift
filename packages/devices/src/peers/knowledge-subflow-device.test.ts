@@ -58,7 +58,6 @@ beforeEach(async () => {
 	await mustGit(a.repoPath, ["remote", "set-url", "origin", remote]);
 	await mustGit(b.repoPath, ["remote", "set-url", "origin", remote]);
 	const { knowledge, close } = testKnowledge(b, {
-		pageWaitMs: 10_000,
 		archive: paired.device.archive,
 		synced: paired.synced,
 	});
@@ -131,13 +130,12 @@ describe("a Subflow that names a computer", () => {
 		]);
 
 		const onA = testKnowledge(a, {
-			pageWaitMs: 10_000,
 			archive: paired.host.archive,
 			synced: paired.hostSynced,
 		});
 		closes.push(onA.close);
 		onA.knowledge.connect({ inStep: async () => {} });
-		const listing = await onA.knowledge.listing(projectId);
+		const listing = await onA.checked(projectId);
 		expect(listing.files.map((f) => f.path)).toEqual(["notes/plan.md"]);
 		expect(
 			await readFile(join(onA.folder(projectId), "notes/plan.md"), "utf8"),
