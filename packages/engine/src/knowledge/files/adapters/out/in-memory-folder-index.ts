@@ -9,7 +9,6 @@ export function inMemoryFolderIndex() {
 	const key = (dir: string, path: string) => `${dir}\u0000${path}`;
 	const twin = {
 		writes: [] as { dir: string; text: string }[],
-		heads: [] as { dir: string; path: string; bytes: number }[],
 		setWritten(dir: string, written: WrittenIndex) {
 			indexes.set(dir, written);
 		},
@@ -32,12 +31,6 @@ export function inMemoryFolderIndex() {
 			}
 			const text = isText(path) ? (files.get(key(dir, path)) ?? "") : "";
 			return { text: text.slice(0, HEAD_BYTES) };
-		},
-		async head(dir: string, path: string, bytes: number) {
-			twin.heads.push({ dir, path, bytes });
-			const text = files.get(key(dir, path));
-			if (text === undefined) return null;
-			return { text: text.slice(0, bytes), size: Buffer.byteLength(text) };
 		},
 		async write(dir: string, text: string) {
 			twin.writes.push({ dir, text });

@@ -27,43 +27,55 @@ function indexPorts(files: Record<string, string>) {
 }
 
 describe("writeKnowledgeIndex", () => {
-	test("writes a line per file, with its title, first sentence, day and headings", async () => {
+	test("writes a map: each folder with its documents, a count of its other files, and no kept note", async () => {
 		const { ports, index, snapshot } = indexPorts({
-			"a.md": "# Alpha\n\nThe first one. More.\n\n## Part one\n\n## Part two\n",
+			"a.md": "# Alpha\n\nThe first one. More.\n\n## Part one\n",
 			"b.txt": "Plain words here.",
+			"shots/one.png": "png",
+			"shots/two.png": "png",
+			"wiki/data.json": "{}",
+			"wiki/Home.md": "# Home\n\nThe wiki.\n",
+			"learnings/accepted/told-ada.md": "- Deploy at night.\n",
 		});
 		await writeKnowledgeIndex(ports)({ snapshot });
-		expect(index.writes).toEqual([
-			{
-				dir: DIR,
-				text: [
-					"# Knowledge index",
-					"",
-					"Read this index first.",
-					"",
-					"- `a.md`: Alpha. The first one (changed 2026-11-02)",
-					"  Part one · Part two",
-					"- `b.txt`: b. Plain words here (changed 2026-11-02)",
-					"",
-				].join("\n"),
-			},
+		expect(index.writes).toHaveLength(1);
+		expect(index.writes[0]?.text.split("\n").slice(0, -3)).toEqual([
+			"# Knowledge index",
+			"",
+			"Read this index first.",
+			"",
+			"7 files: 3 documents, 2 images, 1 data file, 1 kept note.",
+			"",
+			"## learnings/accepted/",
+			"1 kept note. A step gets the ones for its work. Search finds the others.",
+			"",
+			"## Top of the folder",
+			"- `a.md`: Alpha. The first one",
+			"- `b.txt`: b. Plain words here",
+			"",
+			"## shots/",
+			"2 images.",
+			"",
+			"## wiki/",
+			"- `Home.md`: Home. The wiki",
+			"Also 1 data file.",
 		]);
 	});
 
 	test("an index that is not stale is left", async () => {
 		const { ports, index, snapshot } = indexPorts({ "a.md": "# A\n" });
-		index.setWritten(DIR, {
-			mtimeMs: DAY + 1,
-			text: "Read this index first.\n- `a.md`: A",
-		});
 		await writeKnowledgeIndex(ports)({ snapshot });
-		expect(index.writes).toEqual([]);
+		await writeKnowledgeIndex(ports)({ snapshot });
+		expect(index.writes).toHaveLength(1);
 	});
 
 	test("an index of other paths, of another version, or older than a file is written again", async () => {
+		const first = indexPorts({ "a.md": "# A\n" });
+		await writeKnowledgeIndex(first.ports)({ snapshot: first.snapshot });
+		const current = first.index.writes[0]?.text ?? "";
 		for (const text of [
-			"Read this index first.\n- `b.md`: B",
-			"An old intro.\n- `a.md`: A",
+			current.replace(/stamp [0-9a-f]+/, "stamp 000000000000"),
+			current.replace("Read this index first.", "An old intro."),
 		]) {
 			const { ports, index, snapshot } = indexPorts({ "a.md": "# A\n" });
 			index.setWritten(DIR, { mtimeMs: DAY + 1, text });
@@ -71,10 +83,10 @@ describe("writeKnowledgeIndex", () => {
 			expect(index.writes).toHaveLength(1);
 		}
 		const { ports, index, snapshot } = indexPorts({ "a.md": "# A\n" });
-		index.setWritten(DIR, {
-			mtimeMs: DAY - 1,
-			text: "Read this index first.\n- `a.md`: A",
-		});
+		index.setWritten(DIR, { mtimeMs: DAY - 1, text: current });
+		await writeKnowledgeIndex(ports)({ snapshot });
+		expect(index.writes).toHaveLength(1);
+		index.setWritten(DIR, { mtimeMs: DAY + 1, text: current });
 		await writeKnowledgeIndex(ports)({ snapshot });
 		expect(index.writes).toHaveLength(1);
 	});

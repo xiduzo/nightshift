@@ -325,7 +325,7 @@ exports[`what an agent is told about the knowledge the tools and the report fiel
   "env": {
     "NS_KNOWLEDGE": "/data/knowledge/p1",
   },
-  "indexIntro": "Night Shift writes this file. One line per file: its path, title, first sentence and the day it last changed. PDF and Word files too. Under the line of a large markdown file: its headings. Read a file, or grep the folder, for more.",
+  "indexIntro": "Night Shift writes this file. It is a map of this folder, not a list of every file. Each folder shows its documents (text, PDF and Word files) with their title and first sentence, and a count of its other files. A large folder shows only names or a count. To find what is not here, search the knowledge, or use grep and ls in the folder.",
   "report": {
     "additionalProperties": false,
     "properties": {

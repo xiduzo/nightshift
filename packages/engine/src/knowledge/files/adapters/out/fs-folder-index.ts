@@ -25,7 +25,6 @@ export function fsFolderIndex(): FolderIndex {
 				: null;
 			return { text: head?.text ?? "" };
 		},
-		head: (dir, path, bytes) => readStart(abs(dir, path), bytes),
 		write: (dir, text) => writeWhole(join(dir, KNOWLEDGE_INDEX_FILE), text),
 	};
 }

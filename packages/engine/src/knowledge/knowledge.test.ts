@@ -240,7 +240,9 @@ describe("a step's knowledge", () => {
 		const agent = await a.knowledge.forSession({
 			knowledge: { projectId: "p1" },
 		});
-		expect(await readFile(index, "utf8")).toContain("wiki/Home.md");
+		expect(await readFile(index, "utf8")).toContain(
+			"## wiki/\n- `Home.md`: Home",
+		);
 		await agent.done();
 	});
 
@@ -419,8 +421,8 @@ describe("a node that lists folders of the knowledge", () => {
 			"research/papers/2013-gem.md",
 		]);
 		const index = await readFile(join(view, "INDEX.md"), "utf8");
-		expect(index).toContain("`books/graham.md`: Graham");
-		expect(index).toContain("`research/papers/2013-gem.md`: GEM");
+		expect(index).toContain("## books/\n- `graham.md`: Graham");
+		expect(index).toContain("## research/papers/\n- `2013-gem.md`: GEM");
 		for (const hidden of ["results/", "bookshelf/", "learnings/"]) {
 			expect(index).not.toContain(hidden);
 		}

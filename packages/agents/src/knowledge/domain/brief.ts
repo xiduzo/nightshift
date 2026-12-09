@@ -70,7 +70,7 @@ export const READ_KNOWLEDGE_TOOL = {
 };
 
 export const KNOWLEDGE_INDEX_INTRO =
-	"Night Shift writes this file. One line per file: its path, title, first sentence and the day it last changed. PDF and Word files too. Under the line of a large markdown file: its headings. Read a file, or grep the folder, for more.";
+	"Night Shift writes this file. It is a map of this folder, not a list of every file. Each folder shows its documents (text, PDF and Word files) with their title and first sentence, and a count of its other files. A large folder shows only names or a count. To find what is not here, search the knowledge, or use grep and ls in the folder.";
 
 export const KNOWLEDGE_TERMINAL_INSTRUCTION =
 	"search_knowledge finds files in the project's knowledge by keyword, and by meaning when this computer can: the wiki, pages and notes besides the code. read_knowledge reads one of them, and each file is a resource too. The tools work in the project of the folder you work in, or the one you name in `project` (list_projects).";

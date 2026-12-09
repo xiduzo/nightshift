@@ -1,15 +1,6 @@
-import { isMarkdown, markdownHeadings } from "../../../contract";
 import type { FolderSnapshot } from "../../../folder-snapshot";
-import { describeFile } from "../domain/describe";
-import {
-	indexIsStale,
-	indexLine,
-	indexText,
-	OUTLINE_BYTES,
-	outlinedPaths,
-	outlineOf,
-	outlineSource,
-} from "../domain/index-text";
+import { type Description, describeFile, isText } from "../domain/describe";
+import { indexIsStale, indexText, isKeptNote } from "../domain/index-text";
 import type { FolderIndex } from "./ports";
 
 export type WriteKnowledgeIndexPorts = {
@@ -27,29 +18,19 @@ export const writeKnowledgeIndex =
 		const { dir, readable: files, newestReadable: newest } = snapshot;
 		const written = await ports.index.written(dir);
 		if (!indexIsStale(written, files, newest, ports.intro)) return;
-		const outlined = outlinedPaths(files, isMarkdown);
-		const lines = await Promise.all(
-			files.map(async (file) => {
-				const description = describeFile(
-					file.path,
-					await ports.index.source(dir, file.path),
-				);
-				const outline = outlined.has(file.path)
-					? await readOutline(dir, file.path, description.title)
-					: "";
-				return indexLine(file, description, outline);
-			}),
+		const documents = new Map<string, Description>();
+		const described = await Promise.all(
+			files
+				.filter((file) => !isKeptNote(file.path))
+				.map(async ({ path }) => {
+					const source = await ports.index.source(dir, path);
+					return "docs" in source || isText(path)
+						? ([path, describeFile(path, source)] as const)
+						: null;
+				}),
 		);
-		await ports.index.write(dir, indexText(lines, ports.intro));
-
-		async function readOutline(
-			dir: string,
-			path: string,
-			title: string,
-		): Promise<string> {
-			const head = await ports.index.head(dir, path, OUTLINE_BYTES);
-			if (!head) return "";
-			const source = outlineSource(head);
-			return outlineOf(markdownHeadings(source.text), title, source.whole);
+		for (const entry of described) {
+			if (entry) documents.set(entry[0], entry[1]);
 		}
+		await ports.index.write(dir, indexText(files, documents, ports.intro));
 	};

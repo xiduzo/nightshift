@@ -21,11 +21,6 @@ export type KnowledgeFolders = {
 export type FolderIndex = {
 	written(dir: string): Promise<WrittenIndex | null>;
 	source(dir: string, path: string): Promise<DescribedSource>;
-	head(
-		dir: string,
-		path: string,
-		bytes: number,
-	): Promise<{ text: string; size: number } | null>;
 	write(dir: string, text: string): Promise<void>;
 };
 
