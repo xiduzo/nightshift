@@ -92,8 +92,13 @@ export const runFacts = sqliteTable(
 	(table) => [
 		index("run_facts_status_idx").on(table.status),
 		index("run_facts_changeSeq_idx").on(table.changeSeq),
+		index("run_facts_openParts_idx").on(table.openParts),
 	],
 );
+
+export const runFactsFilled = sqliteTable("run_facts_filled", {
+	version: integer("version").primaryKey(),
+});
 
 export const step = sqliteTable(
 	"step",

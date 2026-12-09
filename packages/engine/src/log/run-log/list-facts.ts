@@ -1,9 +1,10 @@
-import type { Database } from "@nightshift/db";
-import { event, run, runFacts } from "@nightshift/db/schema";
+import { type Database, runBatch } from "@nightshift/db";
+import { event, run, runFacts, runFactsFilled } from "@nightshift/db/schema";
 import { Refusal } from "@nightshift/refusal";
 import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import type { LoggedEvent } from "../events";
 import { RUN_NOT_FOUND, type RunRow, selectRunFlows } from "../run-row";
-import type { RunState } from "../state";
+import { foldRun, type RunState } from "../state";
 
 export type RunFlows = Pick<RunRow, "flow" | "bodyFlows">;
 
@@ -67,6 +68,21 @@ export function factsRow(db: Database, runId: string, values: FactsValues) {
 		.onConflictDoUpdate({ target: runFacts.runId, set: written });
 }
 
+export async function foldedFacts(
+	db: Database,
+	facts: ListFacts,
+	byRun: ReadonlyMap<string, LoggedEvent[]>,
+	runIds: readonly string[],
+) {
+	const rows = [];
+	for (const runId of runIds) {
+		const state = foldRun(byRun.get(runId) ?? []);
+		const values = await factsOf(facts, state, () => readFlows(db, runId));
+		rows.push(factsRow(db, runId, values));
+	}
+	return rows;
+}
+
 export async function readFlows(
 	db: Database,
 	runId: string,
@@ -76,16 +92,39 @@ export async function readFlows(
 	return row;
 }
 
-export async function runsWithoutFacts(
+async function runsWithoutFacts(
 	db: Database,
 	version: number,
 ): Promise<string[]> {
+	const [filled] = await db
+		.select()
+		.from(runFactsFilled)
+		.where(eq(runFactsFilled.version, version));
+	if (filled) return [];
 	const rows = await db
 		.select({ id: run.id })
 		.from(run)
 		.leftJoin(runFacts, eq(runFacts.runId, run.id))
 		.where(or(isNull(runFacts.runId), ne(runFacts.version, version)));
 	return rows.map((row) => row.id);
+}
+
+export function factsCheck(db: Database, version: number) {
+	let stale: Promise<string[]> | undefined;
+	return {
+		withoutFacts(): Promise<string[]> {
+			stale ??= runsWithoutFacts(db, version).catch((error: unknown) => {
+				stale = undefined;
+				throw error;
+			});
+			return stale;
+		},
+		filled: () =>
+			runBatch(db, [
+				db.delete(runFactsFilled).where(ne(runFactsFilled.version, version)),
+				db.insert(runFactsFilled).values({ version }).onConflictDoNothing(),
+			]),
+	};
 }
 
 export const eventKey = (e: { walkerId: string; walkerSeq: number }) =>

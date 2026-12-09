@@ -8,8 +8,18 @@ import {
 } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import { eq } from "drizzle-orm";
-import { getRunRow, type LoggedEvent, type RunLog } from "../../../../log";
-import { flowCopiesOf, listedFacts, runFacts } from "../../../../read";
+import {
+	createRunLog,
+	getRunRow,
+	type LoggedEvent,
+	type RunLog,
+} from "../../../../log";
+import {
+	flowCopiesOf,
+	listedFacts,
+	listFactsOfRuns,
+	runFacts,
+} from "../../../../read";
 import { ownDevice } from "../../../../testing/alone-directory";
 import { runEvents } from "../../../../testing/run-events";
 import { testRunLog } from "../../../../testing/run-log";
@@ -184,6 +194,31 @@ describe("the list facts the run log stores", () => {
 		expect(await stored()).toEqual(await foldedFromTheDatabase());
 		expect(await restarted.filled()).toBe(1);
 		const again = testRunLog(db, { walkerId: deviceId, dataDir: "/nowhere" });
+		expect(await again.filled()).toBe(0);
+	});
+
+	test("are filled again for every run when their version changes", async () => {
+		await addRun(deviceId);
+		for (const e of lifecycle().slice(0, 10))
+			await log.append(asAppend(e) as never);
+		expect(await log.filled()).toBe(0);
+		const facts = { ...listFactsOfRuns(), version: 3 };
+		const updated = createRunLog(db, {
+			walkerId: deviceId,
+			dataDir: "/nowhere",
+			facts,
+		});
+		expect(await updated.filled()).toBe(1);
+		const [row] = await db
+			.select({ version: storedFacts.version })
+			.from(storedFacts)
+			.where(eq(storedFacts.runId, RUN));
+		expect(row?.version).toBe(3);
+		const again = createRunLog(db, {
+			walkerId: deviceId,
+			dataDir: "/nowhere",
+			facts,
+		});
 		expect(await again.filled()).toBe(0);
 	});
 

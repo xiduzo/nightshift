@@ -32,13 +32,14 @@ import {
 	chunksOf,
 	eventKey,
 	type FactsValues,
+	factsCheck,
 	factsOf,
 	factsRow,
+	foldedFacts,
 	knownEvents,
 	type ListFacts,
 	type RunFlows,
 	readFlows,
-	runsWithoutFacts,
 } from "./list-facts";
 import { peerSpends } from "./peer-spends";
 import { spendCheckpoints } from "./spend-checkpoints";
@@ -148,6 +149,7 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 	const live = new Map<string, Map<string, LiveSpend>>();
 	const spendListeners = new Set<(spend: LiveSpend) => void>();
 	let filling: Promise<number> | undefined;
+	const check = factsCheck(db, options.facts.version);
 	const warn =
 		options.warn ??
 		((line: string, error: unknown) => console.error(line, error));
@@ -329,25 +331,19 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 	}
 
 	async function fill(): Promise<number> {
-		const stale = await runsWithoutFacts(db, options.facts.version);
+		const stale = await check.withoutFacts();
+		let whole = true;
 		for (const chunk of chunksOf(stale, FILL_CHUNK)) {
 			await turn();
 			await exclusive(chunk, async () => {
 				const byRun = groupByRun(await readRuns(chunk));
-				const rows: BatchItem<"sqlite">[] = [];
-				for (const runId of chunk) {
-					const values = await factsOf(
-						options.facts,
-						foldRun(byRun.get(runId) ?? []),
-						() => readFlows(db, runId),
-					);
-					rows.push(factsRow(db, runId, values));
-				}
-				await runBatch(db, rows);
+				await runBatch(db, await foldedFacts(db, options.facts, byRun, chunk));
 			}).catch((error: unknown) => {
+				whole = false;
 				warn("[engine] could not write the list facts of some runs", error);
 			});
 		}
+		if (whole) await check.filled();
 		return stale.length;
 	}
 
@@ -568,6 +564,8 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 			landed(told);
 			return added;
 		},
+
+		withoutFacts: check.withoutFacts,
 
 		filled(): Promise<number> {
 			filling ??= fill();
