@@ -45,6 +45,7 @@ function GateAnswer() {
 				onRefresh={() => inbox.refetch()}
 				onSent={() => setSent(gate)}
 				onGone={setGone}
+				onBack={() => setSent(null)}
 			/>
 		);
 	}

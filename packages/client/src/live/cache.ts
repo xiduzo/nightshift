@@ -149,7 +149,9 @@ type RunShare = {
 
 export type LiveCache = {
 	followHost(options: FollowHostOptions): Promise<void>;
+	gateAnswering(gate: GateAnswer): void;
 	gateAnswered(gate: GateAnswer, result: GateAnswerResult): void;
+	gateNotAnswered(gate: GateAnswer): void;
 	runActed(runId: string): void;
 	changed(...changes: Change[]): void;
 	watchRun(options: WatchLiveRunOptions): () => void;
@@ -179,6 +181,35 @@ export function createLiveCache({
 	const echoes = new Map<Change, object>();
 	let stopPoll: (() => void) | null = null;
 	const runShares = new Map<string, RunShare>();
+	const answering = new Map<string, OpenGate | null>();
+
+	const withoutAnswering = <G extends OpenGate>(open: G[]): G[] =>
+		open.filter((one) => !answering.has(gateKey(one)));
+
+	queryClient.getQueryCache().subscribe((event) => {
+		if (answering.size === 0 || event.type !== "updated") return;
+		if (!matchQuery({ queryKey: openKey, exact: true }, event.query)) return;
+		const open = event.query.state.data as OpenGate[] | undefined;
+		if (open && withoutAnswering(open).length !== open.length) {
+			queryClient.setQueryData(openKey, (data) =>
+				data ? withoutAnswering(data) : data,
+			);
+		}
+	});
+
+	function bringBack(gate: GateAnswer) {
+		const key = gateKey(gate);
+		const kept = answering.get(key);
+		answering.delete(key);
+		if (kept) {
+			queryClient.setQueryData<OpenGate[]>(openKey, (open) =>
+				open?.some((one) => gateKey(one) === key)
+					? open
+					: [...(open ?? []), kept],
+			);
+		}
+		read([GATES]);
+	}
 
 	function holdsGate(runId: string): boolean {
 		const open = queryClient.getQueryData<OpenGate[]>(openKey);
@@ -432,15 +463,31 @@ export function createLiveCache({
 			}
 		},
 
-		gateAnswered(gate, result) {
-			if (!leavesInbox(result)) return;
+		gateAnswering(gate) {
+			const key = gateKey(gate);
+			const open = queryClient.getQueryData<OpenGate[]>(openKey);
+			answering.set(key, open?.find((one) => gateKey(one) === key) ?? null);
 			queryClient.setQueryData<OpenGate[]>(openKey, (open) =>
-				open?.filter(
-					(one) => one.runId !== gate.runId || one.stepId !== gate.stepId,
-				),
+				open ? withoutAnswering(open) : open,
+			);
+		},
+
+		gateAnswered(gate, result) {
+			if (!leavesInbox(result)) {
+				bringBack(gate);
+				return;
+			}
+			const key = gateKey(gate);
+			answering.delete(key);
+			queryClient.setQueryData<OpenGate[]>(openKey, (open) =>
+				open?.filter((one) => gateKey(one) !== key),
 			);
 			read([GATES, ...ofRun(gate.runId)]);
-			void close(gateKey(gate));
+			void close(key);
+		},
+
+		gateNotAnswered(gate) {
+			bringBack(gate);
 		},
 
 		runActed(runId) {

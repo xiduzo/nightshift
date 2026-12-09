@@ -33,6 +33,7 @@ import {
 import { useThemeColors } from "@/shared/theme";
 import {
 	type AnswerBar,
+	type BackAnswer,
 	type GateQueue,
 	type GoneRefusal,
 	ProblemRow,
@@ -58,6 +59,8 @@ export function AskScreen({
 	onRefresh,
 	onSent,
 	onGone,
+	onBack,
+	back,
 	queue,
 }: {
 	gate: OpenGate;
@@ -67,6 +70,8 @@ export function AskScreen({
 	onRefresh: () => Promise<unknown>;
 	onSent: (sent: GateSent) => void;
 	onGone: (refusal: GoneRefusal) => void;
+	onBack: (back: BackAnswer) => void;
+	back?: BackAnswer | undefined;
 	queue?: GateQueue;
 }) {
 	const { host } = useSignedIn();
@@ -83,6 +88,8 @@ export function AskScreen({
 				outcome: sentText(undefined, gate.runTitle, elsewhere),
 			}),
 		onGone,
+		onBack,
+		back,
 	});
 	const native = phoneCanAnswer(form);
 	const ready = askAnswerOf(form, values);

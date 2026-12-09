@@ -180,3 +180,42 @@ Consequences:
 - The web tab badge and the glance count the Gates with `waitingForYou`. It also counts
   a Gate whose answer is on its way, and `mayAnswer` does not. PD 29 does not decide
   that count.
+
+## PD 65. The next Gate shows as your answer goes
+
+Decided 2026-12-09 by the owner (perf round 7, D12, from the round 6 audit Z3-8). Built
+2026-12-09.
+
+After **Send**, the inbox waited for the reply of the Host before the next Gate showed.
+On this computer that is a short wait. Through a Host, it is one round trip or more for
+each Gate, and a person who answers a queue of Gates waits for each one.
+
+1. **The Gate leaves the queue when you send.** The next Gate in the queue order (PD 29)
+   shows at once. The answer goes to the Host behind it.
+2. **A list read during the answer does not bring the Gate back.** The Gate stays out of
+   the queue until the Host replies.
+3. **A refused answer brings the Gate back with the reason.** A refusal for the role or
+   for the lock screen, or an answer that did not reach the Host, puts the Gate back in
+   the queue at once. The web shows the reason in a toast and keeps your choice and your
+   note. The phone shows the Gate again first, with the reason above the answer, and
+   keeps your choice and your note.
+4. **A Gate that does not wait anymore stays gone.** A reply of "closed" or "not found"
+   says so, as before.
+5. **The phone does the same in Needs you.** It had the same wait. The screen of one
+   Gate shows that your answer went at once, and shows the Gate again on a refusal.
+
+Consequences:
+
+- Through a Host with a round trip of 150 ms, the next Gate shows in about 9 ms instead
+  of about 165 ms. On this computer, about 14 ms instead of about 21 ms.
+- A refusal is rare. When it comes, the Gate comes back after you already see the next
+  one.
+- Files that you attached on the web, and the fields of an Ask form on the phone, do not
+  come back with a refused Gate. Attach or fill them again.
+
+Where:
+
+- `packages/client/src/live/cache.ts` (`gateAnswering`, `gateAnswered`, `gateNotAnswered`)
+- `packages/client/src/live/use-answer-gate.ts`
+- `apps/mobile/src/features/gates/answer/use-gate-answer.ts`
+- `apps/mobile/src/features/gates/needs/focus.ts` (`reopen`)

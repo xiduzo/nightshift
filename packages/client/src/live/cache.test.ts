@@ -891,20 +891,50 @@ describe("the one Gate refusal rule", () => {
 		}
 	});
 
-	test("a refusal for the role or the lock screen keeps the Gate: it still waits", async () => {
+	test("the Gate leaves the list as the answer goes, and a list read before the reply does not bring it back", () => {
+		const { live, queryClient } = setUp();
+		live.gateAnswering({ runId: "r1", stepId: "a", choice: "ship" });
+		expect(queryClient.getQueryData<OpenGate[]>(gatesKey)).toEqual([
+			gate("r2", "b"),
+		]);
+		queryClient.setQueryData(gatesKey, [gate("r1", "a"), gate("r2", "b")]);
+		expect(queryClient.getQueryData<OpenGate[]>(gatesKey)).toEqual([
+			gate("r2", "b"),
+		]);
+		live.gateAnswered(
+			{ runId: "r1", stepId: "a", choice: "ship" },
+			{ kind: "answered" },
+		);
+		queryClient.setQueryData(gatesKey, [gate("r1", "a"), gate("r2", "b")]);
+		expect(queryClient.getQueryData<OpenGate[]>(gatesKey)).toHaveLength(2);
+	});
+
+	test("a refusal for the role or the lock screen brings the Gate back at once: it still waits", async () => {
 		for (const refusal of ["forbidden", "needs-app"] as const) {
 			const { live, stale, queryClient, timers } = setUp();
 			const { closed } = follow(live);
+			live.gateAnswering({ runId: "r1", stepId: "a", choice: "ship" });
 			live.gateAnswered(
 				{ runId: "r1", stepId: "a", choice: "ship" },
 				{ kind: "refused", refusal },
 			);
-			expect(queryClient.getQueryData<OpenGate[]>(gatesKey)).toHaveLength(2);
+			expect(
+				queryClient.getQueryData<OpenGate[]>(gatesKey)?.map((g) => g.stepId),
+			).toEqual(["b", "a"]);
 			await Bun.sleep(0);
 			expect(closed).toEqual([]);
 			timers.due(0);
-			expect(stale()).toEqual(NOTHING);
+			expect(stale()).toEqual(["gates"]);
 		}
+	});
+
+	test("an answer that did not reach the Host brings the Gate back at once", () => {
+		const { live, stale, queryClient, timers } = setUp();
+		live.gateAnswering({ runId: "r1", stepId: "a", choice: "ship" });
+		live.gateNotAnswered({ runId: "r1", stepId: "a", choice: "ship" });
+		expect(queryClient.getQueryData<OpenGate[]>(gatesKey)).toHaveLength(2);
+		timers.due(0);
+		expect(stale()).toEqual(["gates"]);
 	});
 });
 

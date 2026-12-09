@@ -111,3 +111,11 @@ export function handle(state: FocusState, item: NeedsItem): FocusState {
 export function release(state: FocusState): FocusState {
 	return { ...state, pinned: null };
 }
+
+export function reopen(state: FocusState, item: NeedsItem): FocusState {
+	return {
+		pinned: { key: item.key, kind: item.kind },
+		skipped: state.skipped.filter((key) => key !== item.key),
+		handled: state.handled.filter((done) => done.key !== item.key),
+	};
+}

@@ -20,15 +20,17 @@ export function useAnswerGate(
 	return useMutation(
 		createGateMutations(host.orpc).answer({
 			...options,
+			onMutate: (input, context) => {
+				live.gateAnswering(input);
+				return options.onMutate?.(input, context);
+			},
 			onSuccess: (result, input, onMutateResult, context) => {
-				const done = options.onSuccess?.(
-					result,
-					input,
-					onMutateResult,
-					context,
-				);
 				live.gateAnswered(input, result);
-				return done;
+				return options.onSuccess?.(result, input, onMutateResult, context);
+			},
+			onError: (error, input, onMutateResult, context) => {
+				live.gateNotAnswered(input);
+				return options.onError?.(error, input, onMutateResult, context);
 			},
 		}),
 	);
