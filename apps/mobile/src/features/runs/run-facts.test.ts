@@ -247,19 +247,13 @@ describe("primaryAction and moreActions", () => {
 });
 
 describe("changesSummary", () => {
-	test("files once each, plus the ones left out, and all lines", () => {
-		const file = (path: string) => ({ path }) as never;
-		expect(
-			changesSummary([
-				{ files: [file("a"), file("b")], added: 10, removed: 2, omitted: 0 },
-				{ files: [file("b")], added: 3, removed: 1, omitted: 1 },
-			]),
-		).toBe("3 files · +13 −3");
-		expect(
-			changesSummary([
-				{ files: [file("a")], added: 1, removed: 0, omitted: 0 },
-			]),
-		).toBe("1 file · +1 −0");
+	test("one file or many, and all lines", () => {
+		expect(changesSummary({ files: 3, added: 13, removed: 3 })).toBe(
+			"3 files · +13 −3",
+		);
+		expect(changesSummary({ files: 1, added: 1, removed: 0 })).toBe(
+			"1 file · +1 −0",
+		);
 	});
 });
 

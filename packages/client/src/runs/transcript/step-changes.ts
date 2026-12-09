@@ -29,11 +29,32 @@ export function applyStepChanges(
 export type StepChangedFiles = {
 	stepId: string;
 	files: ChangedFile[];
-	added: number;
-	removed: number;
 	omitted: number;
 	overlapped: boolean;
 };
+
+export type ChangeTotals = { files: number; added: number; removed: number };
+
+export function stepChangeTotals(
+	changes: StepChanges,
+	stepIds: readonly string[],
+): ChangeTotals {
+	const paths = new Set<string>();
+	let omitted = 0;
+	let added = 0;
+	let removed = 0;
+	for (const stepId of stepIds) {
+		const event = changes.get(stepId);
+		if (!event) continue;
+		omitted += event.omitted ?? 0;
+		for (const file of event.files) {
+			paths.add(file.path);
+			added += file.added;
+			removed += file.removed;
+		}
+	}
+	return { files: paths.size + omitted, added, removed };
+}
 
 export function stepChangedFiles(
 	changes: StepChanges,
@@ -45,12 +66,9 @@ export function stepChangedFiles(
 		if (!event) continue;
 		const omitted = event.omitted ?? 0;
 		if (event.files.length === 0 && omitted === 0) continue;
-		const files = changedFiles([], undefined, event);
 		groups.push({
 			stepId,
-			files,
-			added: files.reduce((sum, file) => sum + (file.lines?.added ?? 0), 0),
-			removed: files.reduce((sum, file) => sum + (file.lines?.removed ?? 0), 0),
+			files: changedFiles([], undefined, event),
 			omitted,
 			overlapped: event.overlapped === true,
 		});

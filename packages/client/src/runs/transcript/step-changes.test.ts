@@ -6,6 +6,7 @@ import {
 	linesLabel,
 	type StepChanges,
 	stepChangedFiles,
+	stepChangeTotals,
 } from "./step-changes";
 
 const changes = (
@@ -80,18 +81,58 @@ describe("the changed files of a run, per step", () => {
 	test("steps in run order, with their files and lines, nothing-changed steps left out", () => {
 		const groups = stepChangedFiles(kept, ["s1", "s2", "s3", "s4", "s5"]);
 		expect(groups.map((group) => group.stepId)).toEqual(["s1", "s2", "s4"]);
-		expect(groups[0]).toMatchObject({
-			added: 10,
-			removed: 3,
-			overlapped: true,
-			omitted: 0,
-		});
+		expect(groups[0]).toMatchObject({ overlapped: true, omitted: 0 });
 		expect(groups[1]?.files.map((f) => [f.path, f.status, f.lines])).toEqual([
 			["a.ts", "edited", { added: 1, removed: 1 }],
 			["b.ts", "edited", { added: 2, removed: 2 }],
 		]);
-		expect(groups[1]).toMatchObject({ added: 3, removed: 3 });
 		expect(groups[2]).toMatchObject({ files: [], omitted: 4 });
+	});
+
+	test("totals count each file once, add the ones left out and all lines", () => {
+		expect(stepChangeTotals(kept, ["s1", "s2", "s3", "s4", "s5"])).toEqual({
+			files: 6,
+			added: 13,
+			removed: 6,
+		});
+		expect(stepChangeTotals(kept, ["s3", "s5"])).toEqual({
+			files: 0,
+			added: 0,
+			removed: 0,
+		});
+	});
+
+	test("totals match the files the step lists show", () => {
+		let state = 7;
+		const next = (n: number) => {
+			state = (state * 48271) % 2147483647;
+			return state % n;
+		};
+		for (let round = 0; round < 50; round++) {
+			const ids = Array.from({ length: 1 + next(12) }, (_, i) => `s${i}`);
+			const random: StepChanges = new Map(
+				ids
+					.filter(() => next(4) > 0)
+					.map((id) => [
+						id,
+						changes(
+							Array.from({ length: next(30) }, () =>
+								file(`src/f${next(40)}.ts`, next(50), next(50)),
+							),
+							next(3) === 0 ? { omitted: next(5) } : {},
+						),
+					]),
+			);
+			const groups = stepChangedFiles(random, ids);
+			const files = groups.flatMap((group) => group.files);
+			expect(stepChangeTotals(random, ids)).toEqual({
+				files:
+					new Set(files.map((f) => f.path)).size +
+					groups.reduce((sum, group) => sum + group.omitted, 0),
+				added: files.reduce((sum, f) => sum + (f.lines?.added ?? 0), 0),
+				removed: files.reduce((sum, f) => sum + (f.lines?.removed ?? 0), 0),
+			});
+		}
 	});
 
 	test("lines read +added −removed", () => {

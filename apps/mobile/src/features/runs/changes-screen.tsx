@@ -6,6 +6,7 @@ import {
 	nodeLabels,
 	type StepChangedFiles,
 	stepChangedFiles,
+	stepChangeTotals,
 	stepName,
 } from "@nightshift/client";
 import { Skeleton } from "@nightshift/ui-native/components/ui/skeleton";
@@ -63,13 +64,22 @@ export function ChangesScreen({ runId }: { runId: string }) {
 		() => mergeSteps(run.data?.steps ?? [], live.steps),
 		[run.data?.steps, live.steps],
 	);
+	const changes = live.entries.changes;
 	const groups = useMemo(
 		() =>
 			stepChangedFiles(
-				live.entries.changes,
+				changes,
 				steps.map((step) => step.id),
 			),
-		[live.entries.changes, steps],
+		[changes, steps],
+	);
+	const totals = useMemo(
+		() =>
+			stepChangeTotals(
+				changes,
+				steps.map((step) => step.id),
+			),
+		[changes, steps],
 	);
 	const labels = useMemo(
 		() => (run.data ? nodeLabels(run.data) : new Map<string, string>()),
@@ -138,7 +148,7 @@ export function ChangesScreen({ runId }: { runId: string }) {
 			<NativeSection footer="The diff opens on the desktop.">
 				<NativeTitleRow
 					overline={run.data?.title}
-					title={changesSummary(groups)}
+					title={changesSummary(totals)}
 				/>
 			</NativeSection>
 			{groups.map((group) => {
@@ -149,7 +159,7 @@ export function ChangesScreen({ runId }: { runId: string }) {
 						title={
 							single
 								? undefined
-								: `${step ? stepName(step, labels) : group.stepId} · ${changesSummary([group])}`
+								: `${step ? stepName(step, labels) : group.stepId} · ${changesSummary(stepChangeTotals(changes, [group.stepId]))}`
 						}
 						group={group}
 					/>
