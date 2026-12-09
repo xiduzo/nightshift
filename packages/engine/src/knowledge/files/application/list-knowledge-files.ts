@@ -1,5 +1,5 @@
 import type { FolderChecks } from "../domain/folder-checks";
-import { type KnowledgeListing, listedFiles } from "../domain/listing";
+import type { KnowledgeListing } from "../domain/listing";
 import type {
 	FolderSync,
 	KnowledgeEntries,
@@ -26,7 +26,7 @@ export const listKnowledgeFiles =
 		const spaceId = await ports.status.spaceOf(projectId);
 		const document = await ports.documents.open(projectId);
 		return {
-			files: listedFiles(document.entries()),
+			files: [...document.listed()],
 			proposed: await ports.notes.count({ projectId }),
 			shared: spaceId ? await ports.status.isShared(spaceId) : false,
 			learningMode: document.learningMode(),

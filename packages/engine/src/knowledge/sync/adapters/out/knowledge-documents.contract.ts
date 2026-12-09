@@ -59,6 +59,32 @@ export function knowledgeDocumentsContract(
 			expect(sizes.map((size) => size.projectId)).toEqual(["p1"]);
 		});
 
+		test("the listed files and each entry follow every change, without the hidden files", async () => {
+			const document = await documents.open("p1");
+			expect(document.listed()).toEqual([]);
+			await document.apply({
+				set: [
+					["b.md", entry("b")],
+					["learnings/proposed/run-1.md", entry("p")],
+				],
+			});
+			expect(document.listed()).toEqual([
+				{ path: "b.md", size: 1, changedAt: 1 },
+			]);
+			expect(document.entry("b.md")).toEqual(entry("b"));
+			await document.apply({
+				delete: ["b.md"],
+				set: [["a.md", { ...entry("a"), local: true }]],
+			});
+			const again = await documents.open("p1");
+			expect(again.listed()).toEqual([
+				{ path: "a.md", size: 1, changedAt: 1, local: true },
+			]);
+			expect(again.entry("b.md")).toBeUndefined();
+			expect(again.entry("a.md")).toEqual({ ...entry("a"), local: true });
+			expect(again.entry("../a.md")).toBeUndefined();
+		});
+
 		test("search by meaning is on, the project learns in the mode auto and the reader is Night Shift's own, until a person chooses another", async () => {
 			const document = await documents.open("p1");
 			expect(document.meaningOn()).toBe(true);

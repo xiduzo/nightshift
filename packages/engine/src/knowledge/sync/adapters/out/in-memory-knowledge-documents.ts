@@ -5,7 +5,7 @@ import {
 	type PageReaderSetting,
 	pageReaderSettingSchema,
 } from "@nightshift/flows";
-import { isKnowledgePath } from "../../../files";
+import { isKnowledgePath, listedFiles } from "../../../files";
 import type { KnowledgeDocuments } from "../../application/ports";
 import {
 	entryOf,
@@ -48,17 +48,21 @@ export function inMemoryKnowledgeDocuments() {
 				);
 				return parsed.success ? parsed.data : DEFAULT_PAGE_READER;
 			};
+			const entries = () => {
+				const entries = new Map<string, KnowledgeEntry>();
+				for (const [path, value] of files) {
+					if (!isKnowledgePath(path)) continue;
+					const entry = entryOf(value);
+					if (entry) entries.set(path, entry);
+				}
+				return entries;
+			};
 			return {
 				name: `knowledge:${projectId}`,
-				entries() {
-					const entries = new Map<string, KnowledgeEntry>();
-					for (const [path, value] of files) {
-						if (!isKnowledgePath(path)) continue;
-						const entry = entryOf(value);
-						if (entry) entries.set(path, entry);
-					}
-					return entries;
-				},
+				entries,
+				entry: (path) =>
+					(isKnowledgePath(path) && entryOf(files.get(path))) || undefined,
+				listed: () => listedFiles(entries()),
 				isNew: () => !updated.has(projectId),
 				async apply({ set = [], delete: removed = [] }) {
 					if (removed.length === 0 && set.length === 0) return;

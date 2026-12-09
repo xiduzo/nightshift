@@ -42,7 +42,8 @@ export function listedFiles(
 }
 
 export type ListedDocument = {
-	entries(): Map<string, ListedEntry>;
+	listed(): readonly KnowledgeFile[];
+	entry(path: string): ListedEntry | undefined;
 	learningMode(): LearningMode;
 	reader(): PageReaderSetting;
 };

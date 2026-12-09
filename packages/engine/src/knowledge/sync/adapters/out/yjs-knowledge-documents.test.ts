@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import * as Y from "yjs";
 import { createSyncedDocuments, documentName } from "../../../../documents";
 import { createSandbox, type Sandbox } from "../../../../testing";
 import type { KnowledgeEntry } from "../../domain/entry";
@@ -80,6 +81,27 @@ describe("the knowledge document", () => {
 		expect(document.allHashes()).toEqual(
 			new Set([hash("a"), hash("b"), hash("c")]),
 		);
+	});
+
+	test("the listed files follow a change that comes from another copy of the document", async () => {
+		const { synced, documents } = open();
+		const document = await documents.open("p1");
+		await document.apply({ set: [["a.md", entry("a")]] });
+		expect(document.listed().map((file) => file.path)).toEqual(["a.md"]);
+		const raw = await synced.open(documentName("knowledge", "p1"));
+
+		const other = new Y.Doc();
+		Y.applyUpdate(other, Y.encodeStateAsUpdate(raw.doc));
+		other.getMap<unknown>("files").set("b.md", entry("b"));
+		other.getMap<unknown>("files").delete("a.md");
+		Y.applyUpdate(
+			raw.doc,
+			Y.encodeStateAsUpdate(other, Y.encodeStateVector(raw.doc)),
+		);
+
+		expect(document.listed().map((file) => file.path)).toEqual(["b.md"]);
+		expect(document.entries().has("a.md")).toBe(false);
+		expect(document.entry("b.md")).toEqual(entry("b"));
 	});
 
 	test("tells the size of each knowledge document it keeps, and of no other document", async () => {
