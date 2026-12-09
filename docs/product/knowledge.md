@@ -732,18 +732,37 @@ Decisions:
 
    | Order | When | Verdict | Reason |
    | --- | --- | --- | --- |
-   | 1 | Reports from 2 runs say that it is wrong | Retired: "Steps reported it wrong." | `wrong-reports` |
-   | 2 | A person changed the flow after the first run that got it | The count starts again from that change | |
-   | 3 | Fewer than 5 runs got it, and fewer than 14 days went by | The trial goes on | |
-   | 4 | The runs are too few to compare | Kept | `few-runs` |
-   | 5 | Fewer runs finish, or a person steps in more often without a plan | Retired: "Runs were worse with it." | `runs-worse` |
-   | 6 | Else | Kept | `not-worse` |
+   | 1 | 2 steps that got it say that it is wrong | Retired: "Steps reported it wrong." | `wrong-reports` |
+   | 2 | A person changed the flow after the first run that got it | The count starts again from that change |  |
+   | 3 | Fewer than 5 runs got it, or those runs are all on 1 day | The trial goes on |  |
+   | 4 | More steps called it a help than called it wrong | Kept | `helped` |
+   | 5 | 10 runs got it, and fewer runs finish or a person steps in more often without a plan | Retired: "Runs were worse with it." | `runs-worse` |
+   | 6 | 5 steps that got it gave a report, and none called it a help | Retired: "No step said that it helped." | `not-helped` |
+   | 7 | 10 runs got it, the first one 7 days ago or more, no step called it wrong, and the note can not expire | Kept | `not-worse`, or `few-runs` when the runs are too few to compare |
+   | 8 | 20 runs got it, and no step called it a help | Retired: "No step said that it helped." | `not-helped` |
+   | 9 | Else | The trial goes on |  |
 
    The runs that count are the flow's own ended runs in which a step got
-   the note. A test run and a run as a Subflow do not count. The 14 days
-   start at the day of the trial, or at the change of the flow. The count
-   starts again once, from the last change of the flow. A note on trial
-   whose file has no day of its trial is judged by the numbers at once.
+   the note. A test run and a run as a Subflow do not count. A run in
+   which no step got the note does not count. The count starts again once,
+   from the last change of the flow. A note on trial whose file has no day
+   of its trial is judged by all the runs that got it.
+
+   Changed, 2026-12-09. The first table kept a note after 5 runs that got
+   it, or after 14 days, when the runs were not worse. So one busy night
+   could end a trial, and a note was kept with no step that called it a
+   help. Now:
+
+   - The 5 runs must be on 2 days or more. One busy night is not a trial.
+   - A step that got the note and called it a help keeps it (`helped`).
+   - A note that no step reports on needs 10 runs over 7 days with no
+     wrong mark, and it must be a note that can not expire.
+   - 2 steps that call it wrong retire it. Before, 2 runs.
+   - 5 reports with no help, or 20 runs with no help, retire it
+     (`not-helped`).
+   - "Worse" needs 10 runs. Before, 5.
+   - The 14 days are gone. A note that no step gets is not judged. The
+     tidy of decision 8 retires it for its doubt.
 3. **"Worse" is the rule of a change of the flow.** The comparison is that
    of PD 49: the runs from the first run that got the note, against the 10
    runs before it. A number moved when it changed by 10 percent or more.
@@ -751,14 +770,21 @@ Decisions:
    numbers retire a note: the share of the runs that finish, and the
    step-ins without a plan for each run. Cost, wait and work time retire
    none.
-4. **"Not worse" keeps a note.** The rules do not ask that a note helps.
-   The numbers of a few runs are weak: one bad night moves them. A note
-   that is wrong is found by the reports of the steps first, and by a
-   person who retires it.
+4. **A step that calls a note a help keeps it.** A step that got the note
+   names it in `helped` of its report. That is the proof of a trial.
+
+   Changed, 2026-12-09. The first decision was: "Not worse" keeps a note,
+   the rules do not ask that a note helps. That kept a note that did
+   nothing, and a note that held the state of one day. The numbers of a
+   few runs are still weak. So "not worse" keeps a note only after 10 runs
+   over 7 days, only with no wrong mark, and only when the note can not
+   expire: it holds no day, no version and no key of one item.
 5. **A report counts once for each run.** The last report of a session
    counts. Two sessions of one run that call a note wrong are one run. Two
    sessions of one step are one step that got the note. The record of a
-   note counts the last 30 days of the log.
+   note counts the last 30 days of the log. For a note on trial, the
+   wrong marks count by step since 2026-12-09 (decision 2): two steps of
+   one run are two.
 6. **A retire that the Learner asks for is one report.** In the mode
    `auto`, a note of the Learner that retires a kept note which Night Shift
    learned is not filed. The look back logs one `KnowledgeNotesJudged` on
@@ -878,18 +904,18 @@ What this replaces:
 
 Consequences:
 
-- A project that runs each night ends a trial in about a week. A flow
-  that runs once a week ends it after 14 days, with too few runs: the note
-  is kept.
-- A note that does nothing is kept. Only a report, a doubt or a person
-  retires it later.
+- A trial takes 2 days or more. A flow that runs once a week ends a trial
+  after 5 weeks at the earliest.
+- A note that does nothing is retired after 5 reports, or after 20 runs.
+- A note that no step reports on, in a flow whose agents write no report,
+  is kept after 10 runs when it can not expire.
 - A flow that a person changes each week never ends a trial by its
   numbers. The reports still can.
-- The first run that got a note can be weeks after its trial started.
-  Then the 14 days end before the 5 runs.
-- Close does not mean the same. Two notes about one thing that disagree
-  are close too (`docs/knowledge.md`, "Close notes"). So a step report
-  that contradicts a kept note is not added, and counts as "seen again".
+- A note that no step gets stays on trial until the tidy retires it.
+- Close by meaning does not mean the same. Two notes about one thing that
+  disagree are close too (`docs/knowledge.md`, "Close notes"). The words
+  decide first, so a step report that contradicts a kept note goes on
+  trial (decision 11, changed 2026-12-09).
   A "seen again" changes no verdict: it is a count for a person.
 - The record at the pick costs one read of the log for each session that
   starts.

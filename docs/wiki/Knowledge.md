@@ -120,11 +120,13 @@ Night Shift learns from its runs. A learning is a short note about the project t
 
 A new note goes **on trial**. The agents of its flow get it in the next runs, with a warning to check it first. Then Night Shift ends the trial itself:
 
-- It retires the note when the agents of 2 runs report that it is wrong.
-- It retires the note when the runs of the flow go worse with it: fewer runs finish, or you step in more often.
-- Else it keeps the note after 5 runs that got it, or after 14 days. The note has then **proved** itself.
+- It retires the note when 2 agents that got it report that it is wrong.
+- It keeps the note when an agent that got it reports that it helped, after 5 runs on 2 days or more. The note has then **proved** itself.
+- It retires the note when 5 agents that got it report, and none says that it helped.
+- It retires the note when the runs of the flow go worse with it over 10 runs: fewer runs finish, or you step in more often.
+- When no agent reports on the note, it keeps the note after 10 runs over 7 days. This holds only for a note that names no date, no version and no single item.
 
-Few runs give weak numbers. So Night Shift keeps a note that does no harm, and does not wait for proof that it helps.
+A note that tells the state of one day is not a rule. Night Shift does not file such a note, and it does not keep one without proof.
 
 Night Shift also tidies the notes that it learned, once a day at most. It retires a kept note when 2 runs report it wrong, when its flow or its step is gone, or when no step got it for 30 days.
 
@@ -136,7 +138,7 @@ Open the project, then **Knowledge**. Under the box, the page shows:
 
 - **What Night Shift learned** in the last 7 days: how many notes it learned and tries, how many proved themselves, and which notes it retired. Each retired note shows why. Choose **Undo** to give it back to your agents.
 - **Needs you**: the notes that wait for your answer. This part shows only when a note waits.
-- **On trial now**: the notes that Night Shift tries, with where each one applies and how far its trial is, for example "3 of 5 runs · 4 of 14 days". To end a trial yourself, open the menu on the note, and choose **Keep note** or **Retire note**.
+- **On trial now**: the notes that Night Shift tries, with where each one applies and how far its trial is, for example "3 of 5 runs · 1 of 2 days". To end a trial yourself, open the menu on the note, and choose **Keep note** or **Retire note**.
 
 ### When a note needs you
 

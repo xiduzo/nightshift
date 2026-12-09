@@ -112,17 +112,20 @@ describe("the words of a note", () => {
 
 	test("say how far a trial is, in runs and in days", () => {
 		expect(
-			progressLine({ runs: 3, runsNeeded: 5, days: 4, daysNeeded: 14 }),
-		).toBe("3 of 5 runs · 4 of 14 days");
+			progressLine({ runs: 3, runsNeeded: 5, days: 1, daysNeeded: 2 }),
+		).toBe("3 of 5 runs · 1 of 2 days");
 	});
 
 	test("say why Night Shift kept a note, or that it asks about it", () => {
 		const change = (
 			kind: "trial-started" | "kept" | "waits",
-			reason: "not-worse" | "few-runs" | "wrong-reports" | null,
+			reason: "helped" | "not-worse" | "few-runs" | "wrong-reports" | null,
 		) => ({ change: kind, reason, at: 1, runId: null });
 		expect(keptChangeLine(null)).toBeNull();
 		expect(keptChangeLine(change("trial-started", null))).toBeNull();
+		expect(keptChangeLine(change("kept", "helped"))).toBe(
+			"Night Shift kept it after its trial. Steps said that it helped.",
+		);
 		expect(keptChangeLine(change("kept", "not-worse"))).toBe(
 			"Night Shift kept it after its trial. Runs were not worse with it.",
 		);
@@ -137,6 +140,7 @@ describe("the words of a note", () => {
 	test("say why a rule retired a note, in one sentence", () => {
 		expect(retireReason("wrong-reports")).toBe("Steps reported it wrong.");
 		expect(retireReason("runs-worse")).toBe("Runs were worse with it.");
+		expect(retireReason("not-helped")).toBe("No step said that it helped.");
 		expect(retireReason("replaced")).toBe("A newer note took its place.");
 		expect(retireReason("stranded")).toBe("Its flow or its step is gone.");
 		expect(retireReason("not-worse")).toBeNull();

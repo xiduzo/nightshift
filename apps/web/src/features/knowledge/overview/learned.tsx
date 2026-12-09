@@ -209,7 +209,7 @@ export function OnTrialNow({
 	return (
 		<PageSection
 			title="On trial now"
-			description={`Night Shift decides after ${first.progress.runsNeeded} runs with the note, or after ${first.progress.daysNeeded} days.`}
+			description={`Night Shift decides after ${first.progress.runsNeeded} runs with the note, on ${first.progress.daysNeeded} days or more. A note stays when a step says that it helped.`}
 			actions={
 				notes.length > TRIAL_SHOWN ? (
 					<Button

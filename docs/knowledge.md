@@ -1019,19 +1019,33 @@ holds decides:
 
 | Order | When | What happens |
 | --- | --- | --- |
-| 1 | Reports from 2 runs say that it is wrong | It is retired: "Steps reported it wrong." |
+| 1 | 2 steps that got it say that it is wrong | Retired: "Steps reported it wrong." (`wrong-reports`) |
 | 2 | A person changed the flow after the first run that got it | The count starts again from that change |
-| 3 | Fewer than 5 runs got it, and fewer than 14 days went by | The trial goes on |
-| 4 | The runs are too few to compare: fewer than 3 on a side | It is kept |
-| 5 | Fewer runs finish, or a person steps in more often without a plan | It is retired: "Runs were worse with it." |
-| 6 | Else | It is kept |
+| 3 | Fewer than 5 runs got it, or those runs are all on 1 day | The trial goes on |
+| 4 | More steps called it a help than called it wrong | Kept (`helped`) |
+| 5 | 10 runs got it, and fewer runs finish or a person steps in more often without a plan | Retired: "Runs were worse with it." (`runs-worse`) |
+| 6 | 5 steps that got it gave a report, and none called it a help | Retired: "No step said that it helped." (`not-helped`) |
+| 7 | 10 runs got it, the first one 7 days ago or more, no step called it wrong, and the note can not expire | Kept (`not-worse`, or `few-runs` when the runs are too few to compare) |
+| 8 | 20 runs got it, and no step called it a help | Retired: "No step said that it helped." (`not-helped`) |
+| 9 | Else | The trial goes on |
 
 The runs that count are the flow's own ended runs in which a step got the
-note, without test runs. The comparison is that of
-[Whether a kept note helped](#whether-a-kept-note-helped). Few runs give
-weak numbers, so "not worse" keeps a note: the rules do not ask that a
-note helps. A report counts once for each run, and the last report of a
-session counts.
+note, without test runs. A run in which no step got the note does not
+count: a note with no place in a step is not judged on that run. The days
+are the days on which those runs started. No rule ends a trial by the
+calendar alone.
+
+A step that got the note and named it in `helped` of its report is the
+proof. The last report of a session counts, and a step counts once. The
+comparison of rule 5 is that of
+[Whether a kept note helped](#whether-a-kept-note-helped). The numbers of
+a few runs are weak, so that rule waits for 10 runs, and a note that a step
+called a help is kept before it.
+
+A note can expire when it holds a day, a version, the key of one item or a
+word such as "still", "for now" or "tijdelijk" (`canExpire` in
+`packages/engine/src/knowledge/kept/domain/lasting.ts`). Such a note is
+never kept by rule 7: only a step that calls it a help keeps it.
 
 **A kept note that reports call wrong.** A kept note that the reports of 2
 runs called wrong in the last 30 days is retired, when Night Shift learned
@@ -1072,8 +1086,8 @@ retire, and it is kept.
 | `change` | What happened | `reason` |
 | --- | --- | --- |
 | `trial-started` | A note went on trial | |
-| `kept` | A trial ended well | `not-worse`, `few-runs` |
-| `retired` | A rule retired the note | `wrong-reports`, `runs-worse`, `replaced`, `stranded`, `unused`, `left-out` |
+| `kept` | A trial ended well | `helped`, `not-worse`, `few-runs` |
+| `retired` | A rule retired the note | `wrong-reports`, `runs-worse`, `not-helped`, `replaced`, `stranded`, `unused`, `left-out` |
 | `seen-again` | A step reported a note close to this one | |
 | `waits` | A rule asks a person about a told note | `wrong-reports` |
 | `refused` | A new note was not filed ([Learnings](#learnings)) | `too-short`, `only-ids`, `not-alone`, `one-day`, `retired-before` |

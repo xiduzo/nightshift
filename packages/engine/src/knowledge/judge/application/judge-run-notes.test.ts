@@ -29,9 +29,9 @@ async function setup() {
 		ports.runs.recent.push({ id, flowName, createdAt: at, endedAt: at + 1 });
 	};
 	run("end", NOW - 1000);
-	const got = async (count: number, note = NEW) => {
+	const got = async (count: number, gap = 1000, note = NEW) => {
 		for (let n = 0; n < count; n++) {
-			const at = SINCE + n * 1000 + 1;
+			const at = SINCE + n * gap + 1;
 			run(`got-${n}`, at);
 			await ports.logged({
 				type: "KnowledgeNotesGiven",
@@ -50,18 +50,29 @@ async function setup() {
 			sessionId: `${runId}-x`,
 			payload: { helped: [], wrong: [note] },
 		});
+	const helped = (runId: string, note = NEW) =>
+		ports.logged({
+			type: "KnowledgeNotesJudged",
+			at: NOW - DAY,
+			runId,
+			stepId: "s1",
+			sessionId: `${runId}-s`,
+			payload: { helped: [note], wrong: [] },
+		});
 	const judge = (runId = "end") =>
 		judgeRunNotes({ ...ports, compare: ports.comparison.compare })({
 			spaceId: "s1",
 			runId,
 		});
-	return { ports, run, got, wrong, judge };
+	return { ports, run, got, wrong, helped, judge };
 }
 
 describe("judgeRunNotes", () => {
-	test("a note on trial that 5 runs got and whose runs are not worse is kept, and the note it replaced is retired", async () => {
-		const { ports, got, judge } = await setup();
-		await got(5);
+	test("a note on trial that 5 runs on 2 days got and that a step called a help is kept, and the note it replaced is retired", async () => {
+		const { ports, got, helped, judge } = await setup();
+		await got(5, DAY / 2);
+		expect((await judge()).changes).toEqual([]);
+		await helped("got-3");
 		const { changes } = await judge();
 		expect(ports.folder.read("p1", TRIAL)).toBeUndefined();
 		expect(
@@ -79,7 +90,7 @@ describe("judgeRunNotes", () => {
 				change: "kept",
 				scope: FLOW,
 				file: "learnings/accepted/flows/nightly/run-1.md",
-				reason: "not-worse",
+				reason: "helped",
 			},
 			{
 				kind: "changed",
@@ -98,9 +109,54 @@ describe("judgeRunNotes", () => {
 		]);
 	});
 
-	test("a note on trial whose runs are worse is retired with the reason, and the kept note continues", async () => {
+	test("5 runs on 1 day do not end a trial", async () => {
+		const { got, helped, judge } = await setup();
+		await got(9);
+		await helped("got-0");
+		expect((await judge()).changes).toEqual([]);
+	});
+
+	test("10 quiet runs over 7 days keep a note that can not expire", async () => {
 		const { ports, got, judge } = await setup();
-		await got(5);
+		const quiet = noteId("Run make first.");
+		await ports.put(
+			"learnings/trial/flows/nightly/run-2.md",
+			"- Run make first.\n  On trial since 2023-11-10.\n",
+		);
+		await got(10, DAY / 4, quiet);
+		expect((await judge()).changes).toEqual([]);
+		ports.clock.now = SINCE + 8 * DAY;
+		const { changes } = await judge();
+		expect(
+			changes.map(({ note, change, reason }) => [note, change, reason]),
+		).toEqual([[quiet, "kept", "not-worse"]]);
+	});
+
+	test("a note on trial that 5 steps reported on and none called a help is retired", async () => {
+		const { ports, got, judge } = await setup();
+		await got(5, DAY / 2);
+		for (let n = 0; n < 5; n++) {
+			await ports.logged({
+				type: "KnowledgeNotesJudged",
+				at: NOW - DAY,
+				runId: `got-${n}`,
+				stepId: "s1",
+				sessionId: `got-${n}-s`,
+				payload: { helped: [], wrong: [] },
+			});
+		}
+		const { changes } = await judge();
+		expect(changes.map(({ change, reason }) => [change, reason])).toEqual([
+			["retired", "not-helped"],
+		]);
+		expect(
+			ports.folder.read("p1", "learnings/retired/flows/nightly/run-1.md"),
+		).toEndWith("  No step said that it helped.\n");
+	});
+
+	test("a note on trial whose 10 runs are worse is retired with the reason, and the kept note continues", async () => {
+		const { ports, got, judge } = await setup();
+		await got(10, DAY / 4);
 		ports.comparison.effect = () => ({
 			verdict: "worse",
 			trends: { finished: "worse", unplanned: "same" },
@@ -118,7 +174,7 @@ describe("judgeRunNotes", () => {
 		]);
 	});
 
-	test("reports from 2 runs that it is wrong retire a note on trial at once", async () => {
+	test("reports from 2 steps that it is wrong retire a note on trial at once", async () => {
 		const { ports, got, wrong, judge } = await setup();
 		await got(1);
 		await wrong("got-0", NEW);
@@ -135,25 +191,21 @@ describe("judgeRunNotes", () => {
 		).toEndWith("  Steps reported it wrong.\n");
 	});
 
-	test("a trial goes on under 5 runs and 14 days, and ends after 14 days with too few runs: the note is kept", async () => {
-		const { ports, got, judge } = await setup();
-		await got(4);
+	test("a trial goes on under 5 runs that got the note, also after 14 days", async () => {
+		const { ports, got, helped, judge } = await setup();
+		await got(4, DAY / 2);
+		await helped("got-0");
+		expect((await judge()).changes).toEqual([]);
+		ports.clock.now = SINCE + 14 * DAY;
 		expect((await judge()).changes).toEqual([]);
 		expect(ports.folder.read("p1", TRIAL)).toBeDefined();
-		ports.clock.now = SINCE + 14 * DAY;
-		ports.comparison.effect = () => ({
-			verdict: "few",
-			trends: { finished: "worse", unplanned: "same" },
-			changedAt: null,
-		});
-		const { changes } = await judge();
-		expect(changes[0]).toMatchObject({ change: "kept", reason: "few-runs" });
 	});
 
 	test("a change of the flow during the trial starts the count again from the change", async () => {
-		const { ports, got, run, judge } = await setup();
-		await got(5);
-		const changedAt = SINCE + 3000;
+		const { ports, got, run, helped, judge } = await setup();
+		await got(5, DAY / 2);
+		await helped("got-4");
+		const changedAt = SINCE + DAY / 2 + 2;
 		ports.comparison.effect = (at) => ({
 			verdict: "same",
 			trends: { finished: "same", unplanned: "same" },
@@ -161,18 +213,21 @@ describe("judgeRunNotes", () => {
 		});
 		expect((await judge()).changes).toEqual([]);
 		expect(ports.comparison.asked.map((asked) => asked.moments[0]?.at)).toEqual(
-			[SINCE + 1, SINCE + 3001],
+			[SINCE + 1, SINCE + DAY + 1],
 		);
-		for (const n of [5, 6, 7]) {
-			run(`later-${n}`, SINCE + n * 1000 + 1);
+		for (const n of [5, 6]) {
+			run(`later-${n}`, SINCE + (n * DAY) / 2 + 1);
 			await ports.logged({
 				type: "KnowledgeNotesGiven",
-				at: SINCE + n * 1000 + 1,
+				at: SINCE + (n * DAY) / 2 + 1,
 				runId: `later-${n}`,
 				payload: { notes: [NEW], leftOut: 0 },
 			});
 		}
-		expect((await judge()).changes[0]).toMatchObject({ change: "kept" });
+		expect((await judge()).changes[0]).toMatchObject({
+			change: "kept",
+			reason: "helped",
+		});
 	});
 
 	test("a test run, a run of another flow and a run that did not get the note do not count", async () => {

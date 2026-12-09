@@ -149,13 +149,20 @@ export function recordOf(
 export type NoteFacts = {
 	runsGiven(id: string, since?: number): Set<string>;
 	wrongRuns(id: string, since: number): number;
+	runTimes(id: string, since: number): number[];
+	steps(
+		id: string,
+		since: number,
+	): { helped: number; wrong: number; reported: number };
 };
 
-type RunMoment = { at: number; runId: string };
+type RunMoment = { at: number; runId: string; step: string };
 
 export function noteFacts(facts: readonly NoteFact[]): NoteFacts {
 	const given = new Map<string, RunMoment[]>();
+	const helped = new Map<string, RunMoment[]>();
 	const wrong = new Map<string, RunMoment[]>();
+	const reported = new Set<string>();
 	const add = (into: Map<string, RunMoment[]>, id: string, at: RunMoment) => {
 		const list = into.get(id);
 		if (list) list.push(at);
@@ -163,20 +170,50 @@ export function noteFacts(facts: readonly NoteFact[]): NoteFacts {
 	};
 	for (const fact of facts) {
 		if (fact.kind !== "given" || fact.runId === null) continue;
-		const moment = { at: fact.at, runId: fact.runId };
+		const moment = {
+			at: fact.at,
+			runId: fact.runId,
+			step: `${fact.runId}:${fact.stepId}`,
+		};
 		for (const id of fact.notes) add(given, id, moment);
 	}
 	for (const report of lastReports(facts)) {
 		if (report.runId === null) continue;
-		const moment = { at: report.at, runId: report.runId };
+		const moment = {
+			at: report.at,
+			runId: report.runId,
+			step: `${report.runId}:${report.stepId}`,
+		};
+		reported.add(moment.step);
 		for (const id of report.wrong) add(wrong, id, moment);
+		for (const id of report.helped) {
+			if (!report.wrong.includes(id)) add(helped, id, moment);
+		}
 	}
-	const runsOf = (list: readonly RunMoment[] | undefined, since: number) =>
-		new Set((list ?? []).flatMap((m) => (m.at >= since ? [m.runId] : [])));
+	const since = (list: readonly RunMoment[] | undefined, from: number) =>
+		(list ?? []).filter((moment) => moment.at >= from);
+	const runsOf = (list: readonly RunMoment[] | undefined, from: number) =>
+		new Set(since(list, from).map((moment) => moment.runId));
+	const stepsOf = (list: readonly RunMoment[] | undefined, from: number) =>
+		new Set(since(list, from).map((moment) => moment.step));
 	return {
-		runsGiven: (id, since = Number.NEGATIVE_INFINITY) =>
-			runsOf(given.get(id), since),
-		wrongRuns: (id, since) => runsOf(wrong.get(id), since).size,
+		runsGiven: (id, from = Number.NEGATIVE_INFINITY) =>
+			runsOf(given.get(id), from),
+		wrongRuns: (id, from) => runsOf(wrong.get(id), from).size,
+		runTimes: (id, from) => {
+			const first = new Map<string, number>();
+			for (const { runId, at } of since(given.get(id), from)) {
+				first.set(runId, Math.min(first.get(runId) ?? at, at));
+			}
+			return [...first.values()].sort((a, b) => a - b);
+		},
+		steps: (id, from) => ({
+			helped: stepsOf(helped.get(id), from).size,
+			wrong: stepsOf(wrong.get(id), from).size,
+			reported: [...stepsOf(given.get(id), from)].filter((step) =>
+				reported.has(step),
+			).length,
+		}),
 	};
 }
 
