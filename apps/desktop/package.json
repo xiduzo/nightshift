@@ -21,6 +21,6 @@
 		"@nightshift/daemon": "workspace:*",
 		"@nightshift/refusal": "workspace:*",
 		"@nightshift/time": "workspace:*",
-		"fix-path": "^5.0.0"
+		"shell-path": "^3.1.0"
 	}
 }

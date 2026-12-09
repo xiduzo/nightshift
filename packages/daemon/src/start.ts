@@ -9,7 +9,7 @@ import { type DaemonEnv, notifySystemd } from "./runtime";
 import type { SocketData } from "./sync";
 
 export type StartOptions = DaemonOptions & {
-	env: DaemonEnv;
+	env: DaemonEnv | Promise<DaemonEnv>;
 	port: number;
 	tlsPort?: number;
 	oneListener?: boolean;
@@ -22,12 +22,17 @@ export type RunningDaemon = Daemon & { servers: Bun.Server<SocketData>[] };
 export async function startDaemon(
 	options: StartOptions,
 ): Promise<RunningDaemon> {
-	const held: HeldListener | undefined = options.holdEarly
-		? holdRequests(options.port)
-		: undefined;
+	const env = Promise.resolve(options.env);
+	let held: HeldListener | undefined;
+	try {
+		held = options.holdEarly ? holdRequests(options.port) : undefined;
+	} catch (error) {
+		await env.catch(() => undefined);
+		throw error;
+	}
 	let daemon: Daemon;
 	try {
-		daemon = await createDaemon(options.env, {
+		daemon = await createDaemon(await env, {
 			port: options.port,
 			piAcp: options.piAcp,
 			migrationsFolder: options.migrationsFolder,
