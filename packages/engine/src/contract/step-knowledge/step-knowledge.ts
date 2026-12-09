@@ -46,7 +46,8 @@ export type NoteChangeKind =
 	| "kept"
 	| "retired"
 	| "seen-again"
-	| "waits";
+	| "waits"
+	| "refused";
 
 export type NoteChangeReason =
 	| "wrong-reports"
@@ -56,7 +57,11 @@ export type NoteChangeReason =
 	| "replaced"
 	| "stranded"
 	| "unused"
-	| "left-out";
+	| "left-out"
+	| "too-short"
+	| "only-ids"
+	| "not-alone"
+	| "one-day";
 
 export type KnowledgeNoteChanged = {
 	kind: "changed";

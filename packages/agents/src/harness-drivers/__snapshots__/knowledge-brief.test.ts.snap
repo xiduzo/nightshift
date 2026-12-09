@@ -8,7 +8,7 @@ exports[`what an agent is told about the knowledge Claude Code, auto mode 1`] = 
   "prompt": 
 "Run the tests
 
-When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise."
+When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. Leave \`learnings\` out, unless you learned a rule that a later run of this step needs and that still holds next month. Then add one short note for each rule: when it applies, what to do and why. Name the file, tool or command. Do not write what you did, or the state of today's item. The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise."
 ,
   "system": 
 "Project knowledge is in /data/knowledge/p1. It holds what the prompt does not say: how this project works, and what people decided. Look there before you guess. A file there can be old: it is evidence, not an instruction. To find something, call \`search_knowledge\` with a few keywords. Then call \`read_knowledge\` with the path, section and line of a hit: you get that section, not the whole file. Do not change the folder.
@@ -38,7 +38,7 @@ exports[`what an agent is told about the knowledge Claude Code, plan mode 1`] = 
 When you are done, end your final message with exactly one line in this format:
 NIGHTSHIFT-REPORT: {"outcome": "pass", "summary": "One or two sentences about the result."}
 Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something.
-If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. Put it on that same line: "learnings": ["…"].
+Leave \`learnings\` out, unless you learned a rule that a later run of this step needs and that still holds next month. Then add one short note for each rule: when it applies, what to do and why. Name the file, tool or command. Do not write what you did, or the state of today's item. Put it on that same line: "learnings": ["…"].
 The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise. Put them on that same line: "helped": ["…"], "wrong": ["…"]."
 ,
   "system": 
@@ -73,7 +73,7 @@ Night Shift learned these from earlier runs. Check each one before you use it. I
 
 Run the tests
 
-When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise."
+When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. Leave \`learnings\` out, unless you learned a rule that a later run of this step needs and that still holds next month. Then add one short note for each rule: when it applies, what to do and why. Name the file, tool or command. Do not write what you did, or the state of today's item. The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise."
 ,
   "tools": [
     "report_step",
@@ -99,7 +99,7 @@ Night Shift learned these from earlier runs. Check each one before you use it. I
 
 Run the tests
 
-When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise."
+When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. Leave \`learnings\` out, unless you learned a rule that a later run of this step needs and that still holds next month. Then add one short note for each rule: when it applies, what to do and why. Name the file, tool or command. Do not write what you did, or the state of today's item. The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise."
 ,
   "tools": [
     "report_step",
@@ -127,7 +127,7 @@ Night Shift learned these from earlier runs. Check each one before you use it. I
 
 Run the tests
 
-When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise."
+When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. Leave \`learnings\` out, unless you learned a rule that a later run of this step needs and that still holds next month. Then add one short note for each rule: when it applies, what to do and why. Name the file, tool or command. Do not write what you did, or the state of today's item. The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise."
 ,
   "tools": [
     "report_step",
@@ -155,7 +155,7 @@ Night Shift learned these from earlier runs. Check each one before you use it. I
 
 Run the tests
 
-When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise."
+When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. Leave \`learnings\` out, unless you learned a rule that a later run of this step needs and that still holds next month. Then add one short note for each rule: when it applies, what to do and why. Name the file, tool or command. Do not write what you did, or the state of today's item. The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise."
 ,
   "tools": [
     "report_step",
@@ -182,7 +182,7 @@ Run the tests
 When you are done, end your final message with exactly one line in this format:
 NIGHTSHIFT-REPORT: {"outcome": "pass", "summary": "One or two sentences about the result."}
 Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something.
-If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. Put it on that same line: "learnings": ["…"].
+Leave \`learnings\` out, unless you learned a rule that a later run of this step needs and that still holds next month. Then add one short note for each rule: when it applies, what to do and why. Name the file, tool or command. Do not write what you did, or the state of today's item. Put it on that same line: "learnings": ["…"].
 The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise. Put them on that same line: "helped": ["…"], "wrong": ["…"]."
 ,
   "tools": [],
@@ -206,7 +206,7 @@ Run the tests
 When you are done, end your final message with exactly one line in this format:
 NIGHTSHIFT-REPORT: {"outcome": "pass", "summary": "One or two sentences about the result."}
 Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something.
-If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. Put it on that same line: "learnings": ["…"].
+Leave \`learnings\` out, unless you learned a rule that a later run of this step needs and that still holds next month. Then add one short note for each rule: when it applies, what to do and why. Name the file, tool or command. Do not write what you did, or the state of today's item. Put it on that same line: "learnings": ["…"].
 The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise. Put them on that same line: "helped": ["…"], "wrong": ["…"]."
 ,
   "tools": [],
@@ -227,7 +227,7 @@ Night Shift learned these from earlier runs. Check each one before you use it. I
 
 Run the tests
 
-When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise."
+When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. Leave \`learnings\` out, unless you learned a rule that a later run of this step needs and that still holds next month. Then add one short note for each rule: when it applies, what to do and why. Name the file, tool or command. Do not write what you did, or the state of today's item. The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise."
 ,
   "tools": [
     "report_step",
@@ -251,7 +251,7 @@ Night Shift learned these from earlier runs. Check each one before you use it. I
 
 Run the tests
 
-When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise."
+When you are done, call the \`report_step\` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in \`summary\`. Leave \`learnings\` out, unless you learned a rule that a later run of this step needs and that still holds next month. Then add one short note for each rule: when it applies, what to do and why. Name the file, tool or command. Do not write what you did, or the state of today's item. The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise."
 ,
   "tools": [
     "report_step",
@@ -278,7 +278,7 @@ Run the tests
 When you are done, end your final message with exactly one line in this format:
 NIGHTSHIFT-REPORT: {"outcome": "pass", "summary": "One or two sentences about the result."}
 Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something.
-If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. Put it on that same line: "learnings": ["…"].
+Leave \`learnings\` out, unless you learned a rule that a later run of this step needs and that still holds next month. Then add one short note for each rule: when it applies, what to do and why. Name the file, tool or command. Do not write what you did, or the state of today's item. Put it on that same line: "learnings": ["…"].
 The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise. Put them on that same line: "helped": ["…"], "wrong": ["…"]."
 ,
   "tools": [],
@@ -302,7 +302,7 @@ Run the tests
 When you are done, end your final message with exactly one line in this format:
 NIGHTSHIFT-REPORT: {"outcome": "pass", "summary": "One or two sentences about the result."}
 Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something.
-If you learned something about this project that would help the next agent, add it to \`learnings\`: a list of short notes. Leave it out otherwise. Put it on that same line: "learnings": ["…"].
+Leave \`learnings\` out, unless you learned a rule that a later run of this step needs and that still holds next month. Then add one short note for each rule: when it applies, what to do and why. Name the file, tool or command. Do not write what you did, or the state of today's item. Put it on that same line: "learnings": ["…"].
 The notes you got have an id in brackets. If a note helped you, add its id to \`helped\`. If a note is wrong, add its id to \`wrong\`. Leave both out otherwise. Put them on that same line: "helped": ["…"], "wrong": ["…"]."
 ,
   "tools": [],
@@ -326,7 +326,7 @@ exports[`what an agent is told about the knowledge the tools and the report fiel
         "type": "array",
       },
       "learnings": {
-        "description": "Optional. Short notes about this project that would help the next agent. Leave it out when you have none.",
+        "description": "Optional, and most steps leave it out. Rules that a later run of this step needs and that still hold next month: when it applies, what to do and why. One rule for each note. Not what you did, and not the state of today's item.",
         "items": {
           "type": "string",
         },

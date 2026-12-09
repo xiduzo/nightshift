@@ -30,6 +30,10 @@ const noteChangeReasonSchema = z.enum([
 	"stranded",
 	"unused",
 	"left-out",
+	"too-short",
+	"only-ids",
+	"not-alone",
+	"one-day",
 ]);
 
 const noteLastChangeSchema = z
