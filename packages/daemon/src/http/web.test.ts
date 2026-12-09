@@ -26,6 +26,8 @@ const ui = webHandler(
 	files({
 		"/index.html": PAGE.replace("Night Shift", "home"),
 		"/devices/index.html": PAGE.replace("Night Shift", "devices"),
+		"/runs/_/index.html": PAGE.replace("Night Shift", "run"),
+		"/projects/_/flows/_/index.html": PAGE.replace("Night Shift", "flow"),
 		"/assets/app-1234.js": "console.log(1)",
 		"/assets/big-1234.js": BIG,
 	}),
@@ -44,9 +46,18 @@ describe("the web UI the daemon serves", () => {
 	});
 
 	test("a route without a page of its own gets the app, which routes in the browser", async () => {
-		expect(await (await get("/runs/abc"))?.text()).toContain(
+		expect(await (await get("/inbox/abc"))?.text()).toContain(
 			"<title>home</title>",
 		);
+	});
+
+	test("a route with a value in its path gets the page of its route", async () => {
+		const title = async (path: string) =>
+			(await (await get(path))?.text())?.match(/<title>(.*)<\/title>/)?.[1];
+		expect(await title("/runs/abc")).toBe("run");
+		expect(await title("/projects/p1/flows/nightly")).toBe("flow");
+		expect(await title("/projects/p1/flows")).toBe("home");
+		expect(await title("/a/b/c/d/e/f/g")).toBe("home");
 	});
 
 	test("assets, cached for good", async () => {
