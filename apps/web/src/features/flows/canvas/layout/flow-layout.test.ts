@@ -279,6 +279,24 @@ describe("layoutFlow", () => {
 			expect(leftToRight(flow)).toBe(true);
 		});
 
+		test("tries the wrapped layout on a small flow only", async () => {
+			const wrapped = async (count: number) => {
+				const strategies: unknown[] = [];
+				await layoutFlow(chain(count), {
+					layout: (graph) => {
+						strategies.push(
+							graph.layoutOptions?.["elk.layered.wrapping.strategy"],
+						);
+						return layout(graph);
+					},
+					viewport,
+				});
+				return strategies.includes("MULTI_EDGE");
+			};
+			expect(await wrapped(60)).toBe(true);
+			expect(await wrapped(61)).toBe(false);
+		});
+
 		test("keeps a flow in one row without a viewport", async () => {
 			expect(leftToRight(await laidOut(chain(12)))).toBe(true);
 		});
