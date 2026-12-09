@@ -1670,7 +1670,7 @@ on an M4 Max (16 vCPUs), Ollama embeds about 0.25 sections per second with
 then uses all 16 vCPUs. With 10 threads (`num_thread`) the same sections
 embed at about 2.5 per second, ten times as fast. `nomic-embed-text` is no
 faster there. The container takes about 1.2 GB while it embeds, 380 MB
-when it is idle. A preparation sends Ollama about 1.5 s of work at a time,
+when it is idle. A preparation sends Ollama about 0.25 s of work at a time,
 and a query goes first. So a search finds by meaning during a long
 preparation too. A search waits up to 15 s for its query's vector.
 

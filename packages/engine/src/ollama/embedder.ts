@@ -18,7 +18,7 @@ export type OllamaEmbedder = {
 const NUM_CTX = 2048;
 const PROBE_TIMEOUT_MS = 2_000;
 const PROBE_TTL_MS = 15_000;
-const PACE_MS = 1_500;
+const PACE_MS = 250;
 const PACE_MAX = 32;
 
 export class PacedEmbeddings extends Embeddings {
