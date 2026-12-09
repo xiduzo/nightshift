@@ -50,6 +50,7 @@ import {
 import { useWhileFocused } from "@/shared/refresh";
 import {
 	type AnswerBar,
+	type BackAnswer,
 	ChoiceSection,
 	type GateQueue,
 	type GoneRefusal,
@@ -75,6 +76,8 @@ export type GateBriefingProps = {
 	onRefresh: () => Promise<unknown>;
 	onSent: (sent: GateSent) => void;
 	onGone: (refusal: GoneRefusal) => void;
+	onBack: (back: BackAnswer) => void;
+	back?: BackAnswer | undefined;
 	queue?: GateQueue;
 };
 
@@ -89,6 +92,8 @@ export function GateBriefing({
 	onRefresh,
 	onSent,
 	onGone,
+	onBack,
+	back,
 	queue,
 }: GateBriefingProps) {
 	const { context, links } = gateParts(gate.question);
@@ -108,6 +113,8 @@ export function GateBriefing({
 				outcome: sentText(routes.get(sent.choice), gate.runTitle, elsewhere),
 			}),
 		onGone,
+		onBack,
+		back,
 	});
 	const brief = briefView(gate);
 
@@ -161,6 +168,8 @@ export function GateBriefing({
 				onRefresh={onRefresh}
 				onSent={onSent}
 				onGone={onGone}
+				onBack={onBack}
+				back={back}
 				queue={queue}
 			/>
 		);

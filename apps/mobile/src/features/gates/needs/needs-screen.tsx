@@ -31,7 +31,7 @@ import {
 } from "@/shared/native-list";
 import { useScreenRefresh, useWhileFocused } from "@/shared/refresh";
 import { useThemeColors } from "@/shared/theme";
-import type { AnswerBar, GateQueue } from "../answer";
+import type { AnswerBar, BackAnswer, GateQueue } from "../answer";
 import { GateBriefing, type GateSent } from "../briefing";
 import {
 	FOCUS_START,
@@ -39,6 +39,7 @@ import {
 	focusView,
 	handle,
 	release,
+	reopen,
 	skip,
 } from "./focus";
 import { leaveRun } from "./left-runs";
@@ -94,6 +95,7 @@ export function NeedsScreen() {
 	const retry = useRetryRuns();
 	const [focus, setFocus] = useState<FocusState>(FOCUS_START);
 	const [notice, setNotice] = useState<Notice | null>(null);
+	const [back, setBack] = useState<(BackAnswer & { key: string }) | null>(null);
 
 	const view = focusView(focus, needs.items);
 	if (view.settled) {
@@ -219,6 +221,7 @@ export function NeedsScreen() {
 						onRefresh={refresh}
 						onSent={(sent: GateSent) => {
 							setFocus((state) => handle(state, item));
+							setBack(null);
 							setNotice({
 								kind: "sent",
 								title: `Signed off: ${sent.choice}`,
@@ -229,6 +232,12 @@ export function NeedsScreen() {
 							setFocus((state) => handle(state, item));
 							setNotice({ kind: "info", ...gateRefusalText(refusal) });
 						}}
+						onBack={(answer) => {
+							setFocus((state) => reopen(state, item));
+							setBack({ ...answer, key: item.key });
+							setNotice(null);
+						}}
+						back={back?.key === item.key ? back : undefined}
 						queue={queue}
 					/>
 				</>

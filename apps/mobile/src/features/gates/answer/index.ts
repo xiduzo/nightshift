@@ -8,6 +8,7 @@ export { ChoiceSection } from "./choice-section";
 export { ProblemRow } from "./problem-row";
 export { SentSection } from "./sent-section";
 export {
+	type BackAnswer,
 	type GoneRefusal,
 	type SentAnswer,
 	useGateAnswer,

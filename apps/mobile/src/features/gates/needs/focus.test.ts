@@ -9,6 +9,7 @@ import {
 	focusView,
 	handle,
 	release,
+	reopen,
 	skip,
 } from "./focus";
 import type { NeedsItem } from "./queue";
@@ -136,5 +137,20 @@ describe("release", () => {
 		expect(left.view.current?.key).toBe("run:y");
 		expect(left.view.vanished).toBeNull();
 		expect(focusView(left.state, items).current?.key).toBe("run:y");
+	});
+});
+
+describe("an answer the Host refuses", () => {
+	test("the next Gate shows at once, and the refused Gate comes back in front, not as gone", () => {
+		let { state } = settle(FOCUS_START, [gate("a"), gate("b"), gate("c")]);
+		state = handle(state, gate("a"));
+		const sent = settle(state, [gate("b"), gate("c")]);
+		expect(sent.view.current?.key).toBe("gate:b:s1");
+		expect(sent.view.vanished).toBeNull();
+		state = reopen(sent.state, gate("a"));
+		const back = settle(state, [gate("b"), gate("c"), gate("a")]);
+		expect(back.view.current?.key).toBe("gate:a:s1");
+		expect(back.view.vanished).toBeNull();
+		expect(back.view.total).toBe(3);
 	});
 });
