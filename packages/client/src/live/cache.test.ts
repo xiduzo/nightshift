@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { now } from "@nightshift/time";
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { createApiClient, createQueryUtils } from "../api";
 import { type Change, staleAfter } from "../changes";
 import { SAVES } from "../changes/changes";
@@ -670,6 +670,68 @@ describe("the live cache follows the Host", () => {
 		await Bun.sleep(0);
 		timers.due(0);
 		expect(stale()).toEqual(sorted(EVERYTHING));
+	});
+
+	test("a read again after a reconnect keeps the read in flight, and reads once more when it lands", async () => {
+		const reads: { resolve: (open: OpenGate[]) => void; aborted: boolean }[] =
+			[];
+		const slow = createQueryUtils(
+			createApiClient({
+				link: {
+					call: (path, _input, { signal }) => {
+						if (path.join(".") !== "gates.list") {
+							return new Promise(() => {});
+						}
+						return new Promise((resolve) => {
+							const read = { resolve, aborted: false };
+							signal?.addEventListener("abort", () => {
+								read.aborted = true;
+							});
+							reads.push(read);
+						});
+					},
+				},
+			}),
+		);
+		const queryClient = new QueryClient();
+		const open = createGateQueries(slow).open();
+		queryClient.setQueryData(open.queryKey, [gate("r1", "a")]);
+		const inbox = new QueryObserver(queryClient, {
+			...open,
+			staleTime: Number.POSITIVE_INFINITY,
+		});
+		const stop = inbox.subscribe(() => {});
+		const timers = handSchedule();
+		const live = createLiveCache({
+			queryClient,
+			orpc: slow,
+			schedule: timers.schedule,
+		});
+		const first = follow(live);
+		await Bun.sleep(0);
+		first.host.stop();
+		await first.followed;
+		void inbox.refetch({ cancelRefetch: false });
+		follow(live);
+		await Bun.sleep(0);
+		timers.due(0);
+		expect(reads.map((read) => read.aborted)).toEqual([false]);
+		reads[0]?.resolve([gate("r1", "a"), gate("r3", "c")]);
+		await Bun.sleep(0);
+		expect(inbox.getCurrentResult().data).toEqual([
+			gate("r1", "a"),
+			gate("r3", "c"),
+		]);
+		expect(reads).toHaveLength(2);
+		reads[1]?.resolve([gate("r1", "a"), gate("r3", "c"), gate("r4", "d")]);
+		await Bun.sleep(0);
+		expect(inbox.getCurrentResult().data).toEqual([
+			gate("r1", "a"),
+			gate("r3", "c"),
+			gate("r4", "d"),
+		]);
+		expect(reads).toHaveLength(2);
+		stop();
 	});
 
 	test("the phone says it is the phone", async () => {
