@@ -1802,9 +1802,13 @@ when it is idle. A preparation sends Ollama about 0.25 s of work at a time,
 and a query goes first. So a search finds by meaning during a long
 preparation too. A search waits up to 15 s for its query's vector.
 
-The search fuses the two lists of sections by reciprocal rank (each list
-adds 1 / (60 + rank) to a section). A file comes at the rank of its best
-section. A section only the meaning found must pass the
+The search fuses the two lists of sections by weighted reciprocal rank:
+the words add 2 / (60 + rank) to a section, the meaning adds
+1 / (60 + rank). It is the rule of LangChain's `EnsembleRetriever`, in a
+few lines of `search/domain/ranking.ts`, because that class is in
+`@langchain/classic`. A file comes at the rank of its best section. When
+the words found something, only the first 5 sections by meaning make a
+weak word hit strong. A section only the meaning found must pass the
 model's floor: a cosine similarity of 0.50 for `qwen3-embedding:0.6b`. So a
 query that nothing answers finds nothing, not the 20 nearest files. A model
 without a record in `embedding-model.ts` has none. The choice of the floor is in

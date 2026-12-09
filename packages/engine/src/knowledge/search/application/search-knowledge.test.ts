@@ -54,7 +54,7 @@ describe("searchKnowledge", () => {
 				page: null,
 				snippet: [{ text: "A car.", match: true }],
 				text: "A car.",
-				score: 1 / 61,
+				score: 2 / 61,
 				found: ["words"],
 				match: "all",
 				words: ["car"],
@@ -245,6 +245,20 @@ describe("searchKnowledge", () => {
 			text: "Open at nine.",
 			snippet: [{ text: "Open at nine.", match: false }],
 		});
+	});
+
+	test("the words weigh more than the meaning: the first section by words stays above the first by meaning", async () => {
+		const t = searchPorts();
+		t.meaning.set(fakeMeaning({ floor: 0.5 }));
+		t.index.seed("p1", { path: "a.md", title: "Cars", texts: ["A car."] });
+		t.index.seed("p1", {
+			path: "b.md",
+			title: "Vehicles",
+			texts: ["An automobile."],
+		});
+		t.index.setNearest("p1", [hit("b.md", 0.9), hit("a.md", 0.6)]);
+		const hits = await t.search({ projectId: "p1", text: "car" });
+		expect(hits.map((h) => h.path)).toEqual(["a.md", "b.md"]);
 	});
 
 	test("finds by words only when the setting is off, or the mode says so", async () => {
