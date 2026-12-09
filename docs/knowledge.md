@@ -639,6 +639,21 @@ the setting, a flow or the kit's shell. `knowledge.setReader` changes it.
 saved where the computer that answers finds it outside a run (always true
 for Night Shift's own). The Settings page of Knowledge uses it to ask for the key.
 
+Before defuddle reads an HTML page, Night Shift's own reader changes four
+things in the page (`htmlPage` in `readers/adapters/out/html-page.ts`). Each
+one keeps a table or a line of code that defuddle 0.19.6 drops:
+
+- An element that a wide screen shows (`hidden min-[740px]:block`) is not
+  hidden. A pricing page keeps its table of plans this way.
+- A fact box (`table.infobox`) stays, as a table.
+- A cell over several columns or rows (`colspan`, `rowspan`) becomes one
+  cell in each of them. The table then becomes a Markdown table.
+- A word of highlighted code that is also a label of a page (`author`,
+  `share`, `follow`) stays in its code block.
+
+A `text/plain` page takes its title from its first level 1 heading. A `#`
+line in a code block is not a heading.
+
 Every request of a reader follows the address rule of a Web request
 (`packages/engine/src/web-access/`). A Host reads its private network, and
 a self-hosted reader there, only when its Settings allow it.
