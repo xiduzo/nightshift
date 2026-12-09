@@ -388,46 +388,80 @@ export function openGatesOf(
 	return inboxOrder(gates);
 }
 
-export function answeredFacts(state: RunState) {
+type RunAnswer = Pick<
+	AnsweredGate,
+	| "stepId"
+	| "nodeId"
+	| "question"
+	| "choices"
+	| "urgency"
+	| "brief"
+	| "openedAt"
+	| "closedAt"
+	| "answeredBy"
+	| "answer"
+	| "note"
+>;
+
+export type RunAnswers = { run: AnsweredGate["run"]; answers: RunAnswer[] };
+
+export function runAnswers(state: RunState): RunAnswers {
+	const answers: RunAnswer[] = [];
+	for (const step of deriveSteps(state)) {
+		for (const wait of step.gateWaits) {
+			if (wait.to === null) continue;
+			answers.push({
+				stepId: step.id,
+				nodeId: step.nodeId,
+				question: wait.question,
+				choices: wait.choices,
+				urgency: wait.urgency,
+				brief: wait.brief,
+				openedAt: wait.from,
+				closedAt: wait.to,
+				answeredBy: wait.answeredBy,
+				answer: wait.answer,
+				note: personNote(step, wait),
+			});
+		}
+	}
 	return {
-		steps: deriveSteps(state),
 		run: { status: state.status, result: state.end?.result ?? null },
+		answers,
 	};
 }
 
 export function answeredGatesOf(
 	rows: readonly RunOfProject[],
-	derived: ReadonlyMap<string, ReturnType<typeof answeredFacts>>,
+	derived: ReadonlyMap<string, RunAnswers>,
 	since: number,
 ): AnsweredGate[] {
 	const gates: AnsweredGate[] = [];
 	for (const { run: row, projectName } of rows) {
 		const facts = derived.get(row.id);
 		if (!facts) continue;
-		for (const step of facts.steps) {
-			for (const wait of step.gateWaits) {
-				if (wait.to === null || wait.to < since) continue;
-				gates.push({
-					spaceId: row.spaceId,
-					runId: row.id,
-					runTitle: row.title,
-					flowName: row.flowName,
-					projectId: row.projectId,
-					projectName,
-					stepId: step.id,
-					nodeId: step.nodeId,
-					question: wait.question,
-					choices: wait.choices,
-					urgency: wait.urgency,
-					brief: wait.brief,
-					openedAt: wait.from,
-					closedAt: wait.to,
-					answeredBy: wait.answeredBy,
-					answer: wait.answer,
-					note: personNote(step, wait),
-					run: facts.run,
-				});
-			}
+		for (const answer of facts.answers) {
+			if (answer.closedAt < since) continue;
+			gates.push({
+				spaceId: row.spaceId,
+				runId: row.id,
+				runTitle: row.title,
+				flowName: row.flowName,
+				projectId: row.projectId,
+				projectName,
+				stepId: answer.stepId,
+				nodeId: answer.nodeId,
+				question: answer.question,
+				choices: answer.choices,
+				urgency: answer.urgency,
+				brief: answer.brief,
+				openedAt: answer.openedAt,
+				closedAt: answer.closedAt,
+				answeredBy: answer.answeredBy,
+				answer: answer.answer,
+				note: answer.note,
+				run: facts.run,
+			});
 		}
 	}
 	return gates.sort(
