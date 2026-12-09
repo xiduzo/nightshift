@@ -93,26 +93,51 @@ it.
 
 ### The index
 
-Night Shift writes `INDEX.md` at the top of the folder: one line per file,
-with its path, title, first sentence and the day it changed. Under the line
-of a markdown file comes a second line with its headings. So an agent that
-can only grep still sees how a file is built:
+Night Shift writes `INDEX.md` at the top of the folder. It is a map of the
+folder, not a list of every file. It has a size limit of about 8 KB (about
+2 000 tokens), so it costs a step the same for 50 files and for 5 000:
 
 ```
-- `research/knowledge-vectors.md`: Knowledge vectors. Status: written spike (changed 2026-10-30)
-  1 Decision · 2 The pieces · 3 The numbers · 4 The evaluation plan · 5 Risks
+188 files: 26 documents, 104 images, 16 data files, 42 kept notes.
+
+## learnings/accepted/
+42 kept notes. A step gets the ones for its work. Search finds the others.
+
+## wiki/
+- `Deploy.md`: Deploy. We deploy at night
+- `Home.md`: Home. The wiki of the project
+Also 3 images.
+
+## adr/
+63 documents: `0001-one-personal-space.md`, `0002-flows-are-data.md`, …
 ```
 
-An agent reads this file first, so its size has limits:
+- Each folder that holds documents has a heading with its path. A document
+  is a text file (`.md`, `.markdown`, `.mdx`, `.txt`, `.rst`), a PDF or a
+  Word file. Its line has its name, title and first sentence, at most 100
+  characters of it.
+- Other files have no line. Their folder says how many it holds: images,
+  data files (JSON, CSV, YAML and the like) and other files. A folder with
+  no document of its own counts under the nearest folder above it that has
+  one, else under its top folder.
+- Kept notes have one line with their count. A step gets its notes in its
+  instructions, and the search finds the others.
+- A line shows no day. The time of a file on this computer is the time it
+  came here, not the age of its text.
 
-- Only the 100 largest markdown files show headings.
-- One file shows at most 12 headings and 300 characters. Then it says how
-  many more it has: `… 188 more`.
-- It shows the top level under the title, then each deeper level while all
-  of that level fits.
-- Night Shift reads at most the first 256 KB of a file for its headings.
-- PDF and Word files show no headings, so they cost a step's start nothing
-  extra.
+When the folders do not fit in 8 KB, the index gives up detail in this
+order:
+
+1. The largest folders show only the names of their documents.
+2. Then the largest of those show a count, the first and the last name, and
+   the words their titles share: `400 documents, from … to …. Often about:
+   deploy, release`.
+3. Then the folders of one top folder become one line of that folder.
+4. Then the index stops, and says how many folders and files it left out.
+
+Room that is left goes back to the smallest folders, which show their lines
+again. The last line is a stamp of the list of files. Night Shift uses it to
+see that a file came or went.
 
 Night Shift writes it again when an agent gets the folder, if a file is newer
 than the index or a file came or went. So a folder that no agent got yet has no
@@ -122,7 +147,7 @@ computer writes its own, and it never syncs.
 `learnings/` belongs to Night Shift. A note that waits for you is in
 `learnings/proposed/`, until you keep it in `learnings/accepted/`. A note
 that Night Shift tries is in `learnings/trial/`. A retired note goes to
-`learnings/retired/`. The index lists only the accepted ones.
+`learnings/retired/`. The index counts only the accepted ones.
 
 ### The Map
 

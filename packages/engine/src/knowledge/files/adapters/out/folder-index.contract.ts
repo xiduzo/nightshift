@@ -42,14 +42,5 @@ export function folderIndexContract(
 			});
 			expect(await index.source(under.dir, "b.bin")).toEqual({ text: "" });
 		});
-
-		test("the head of a file, and its whole size; none for a file that is not there", async () => {
-			await under.put("a.md", "# A\n\nThe text.\n");
-			expect(await index.head(under.dir, "a.md", 3)).toEqual({
-				text: "# A",
-				size: 15,
-			});
-			expect(await index.head(under.dir, "gone.md", 3)).toBeNull();
-		});
 	});
 }

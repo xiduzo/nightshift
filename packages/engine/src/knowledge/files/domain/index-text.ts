@@ -1,16 +1,62 @@
-import { iso } from "@nightshift/time";
-import type { MarkdownHeading } from "../../../contract";
-import { type Description, oneLine } from "./describe";
+import { createHash } from "node:crypto";
+import { ACCEPTED_LEARNINGS_DIR } from "@nightshift/flows";
+import type { Description } from "./describe";
 import type { KnowledgeFile } from "./paths";
 
-const MAX_OUTLINED_FILES = 100;
-const MAX_OUTLINE_HEADINGS = 12;
-const MAX_OUTLINE_CHARS = 300;
-const MAX_OUTLINE_HEADING = 80;
-export const OUTLINE_BYTES = 256 * 1024;
-const OUTLINE_SEPARATOR = " · ";
+export const INDEX_BYTES = 8 * 1024;
+const MAX_SENTENCE = 100;
+const ABOUT_WORDS = 12;
+const MIN_ABOUT_WORD = 5;
+const STAMP = /<!-- stamp ([0-9a-f]+) -->/;
+
+const IMAGES = new Set([
+	".png",
+	".jpg",
+	".jpeg",
+	".gif",
+	".webp",
+	".svg",
+	".bmp",
+	".tif",
+	".tiff",
+	".heic",
+	".avif",
+	".ico",
+]);
+const DATA = new Set([
+	".json",
+	".jsonl",
+	".ndjson",
+	".csv",
+	".tsv",
+	".yaml",
+	".yml",
+	".xml",
+	".toml",
+]);
 
 export type WrittenIndex = { mtimeMs: number; text: string };
+
+type Rest = { images: number; data: number; other: number };
+
+type Detail = "lines" | "names" | "count";
+
+type Block = {
+	dir: string;
+	documents: { name: string; description: Description }[];
+	folders: number;
+	rest: Rest;
+	detail: Detail;
+};
+
+export const isKeptNote = (path: string) =>
+	path.startsWith(`${ACCEPTED_LEARNINGS_DIR}/`);
+
+function stampOf(files: readonly KnowledgeFile[]): string {
+	const hash = createHash("sha256");
+	for (const file of files) hash.update(file.path).update("\0");
+	return hash.digest("hex").slice(0, 12);
+}
 
 export function indexIsStale(
 	written: WrittenIndex | null,
@@ -22,101 +68,275 @@ export function indexIsStale(
 		written === null ||
 		newest > written.mtimeMs ||
 		!written.text.includes(intro) ||
-		!samePaths(indexedPaths(written.text), files)
+		STAMP.exec(written.text)?.[1] !== stampOf(files)
 	);
 }
 
-function indexedPaths(text: string): string[] {
-	const paths: string[] = [];
-	for (const line of text.split("\n")) {
-		const match = /^- `([^`]+)`/.exec(line);
-		if (match?.[1]) paths.push(match[1]);
-	}
-	return paths;
+const dirOf = (path: string) =>
+	path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+
+const nameOf = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+
+const topOf = (path: string) =>
+	path.includes("/") ? path.slice(0, path.indexOf("/")) : "";
+
+function kindOf(path: string): keyof Rest {
+	const name = nameOf(path);
+	const dot = name.lastIndexOf(".");
+	const extension = dot <= 0 ? "" : name.slice(dot).toLowerCase();
+	return IMAGES.has(extension)
+		? "images"
+		: DATA.has(extension)
+			? "data"
+			: "other";
 }
 
-function samePaths(a: readonly string[], files: readonly KnowledgeFile[]) {
-	return a.length === files.length && a.every((p, i) => p === files[i]?.path);
+const counted = (count: number, one: string, many: string) =>
+	`${count} ${count === 1 ? one : many}`;
+
+function restWords(rest: Rest): string[] {
+	return [
+		rest.images > 0 ? counted(rest.images, "image", "images") : "",
+		rest.data > 0 ? counted(rest.data, "data file", "data files") : "",
+		rest.other > 0 ? counted(rest.other, "other file", "other files") : "",
+	].filter((part) => part !== "");
 }
 
-export function outlinedPaths(
+function blocksOf(
 	files: readonly KnowledgeFile[],
-	isMarkdown: (path: string) => boolean,
-): Set<string> {
-	return new Set(
-		files
-			.filter((file) => isMarkdown(file.path))
-			.sort((a, b) => b.size - a.size)
-			.slice(0, MAX_OUTLINED_FILES)
-			.map((file) => file.path),
-	);
+	documents: ReadonlyMap<string, Description>,
+): Block[] {
+	const blocks = new Map<string, Block>();
+	const blockAt = (dir: string) => {
+		const made = blocks.get(dir) ?? {
+			dir,
+			documents: [],
+			folders: 1,
+			rest: { images: 0, data: 0, other: 0 },
+			detail: "lines" as const,
+		};
+		blocks.set(dir, made);
+		return made;
+	};
+	for (const file of files) {
+		const description = documents.get(file.path);
+		if (description) {
+			blockAt(dirOf(file.path)).documents.push({
+				name: nameOf(file.path),
+				description,
+			});
+		}
+	}
+	for (const file of files) {
+		if (documents.has(file.path)) continue;
+		let dir = dirOf(file.path);
+		while (dir !== "" && !blocks.has(dir)) dir = dirOf(dir);
+		const block = dir === "" ? blockAt(topOf(file.path)) : blockAt(dir);
+		block.rest[kindOf(file.path)]++;
+	}
+	return [...blocks.values()].sort((a, b) => a.dir.localeCompare(b.dir));
 }
 
-export function indexLine(
-	file: KnowledgeFile,
-	{ title, sentence }: Description,
-	outline: string,
+function documentLine(name: string, { title, sentence }: Description): string {
+	const short =
+		sentence.length > MAX_SENTENCE
+			? `${sentence.slice(0, MAX_SENTENCE - 1)}…`
+			: sentence;
+	return `- \`${name}\`: ${title}${short ? `. ${short}` : ""}`;
+}
+
+function blockText(block: Block): string {
+	const { documents, rest, detail } = block;
+	const heading = `## ${block.dir === "" ? "Top of the folder" : `${block.dir}/`}`;
+	const also = restWords(rest);
+	if (documents.length === 0) return `${heading}\n${also.join(", ")}.`;
+	const count = counted(documents.length, "document", "documents");
+	const inFolders = block.folders > 1 ? ` in ${block.folders} folders` : "";
+	const first = documents[0]?.name ?? "";
+	const last = documents.at(-1)?.name ?? "";
+	const body =
+		detail === "lines"
+			? documents.map((d) => documentLine(d.name, d.description)).join("\n")
+			: detail === "names"
+				? `${count}: ${documents.map((d) => `\`${d.name}\``).join(", ")}`
+				: documents.length === 1
+					? `${count}${inFolders}: \`${first}\``
+					: `${count}${inFolders}, from \`${first}\` to \`${last}\`${aboutWords(documents)}`;
+	const tail =
+		also.length === 0
+			? detail === "count"
+				? "."
+				: ""
+			: detail === "lines"
+				? `\nAlso ${also.join(", ")}.`
+				: `. Also ${also.join(", ")}.`;
+	return `${heading}\n${body}${tail}`;
+}
+
+function aboutWords(documents: Block["documents"]): string {
+	const seen = new Map<string, number>();
+	for (const { description } of documents) {
+		const words = new Set(
+			description.title
+				.toLowerCase()
+				.split(/[^\p{L}\p{N}]+/u)
+				.filter((word) => word.length >= MIN_ABOUT_WORD),
+		);
+		for (const word of words) seen.set(word, (seen.get(word) ?? 0) + 1);
+	}
+	const top = [...seen]
+		.filter(([, count]) => count > 1)
+		.sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+		.slice(0, ABOUT_WORDS)
+		.map(([word]) => word);
+	return top.length === 0 ? "" : `. Often about: ${top.join(", ")}`;
+}
+
+const bytesOf = (text: string) => Buffer.byteLength(text) + 2;
+
+function rolledUp(blocks: readonly Block[], top: string): Block {
+	const rest = { images: 0, data: 0, other: 0 };
+	for (const block of blocks) {
+		rest.images += block.rest.images;
+		rest.data += block.rest.data;
+		rest.other += block.rest.other;
+	}
+	return {
+		dir: top,
+		documents: blocks.flatMap((block) =>
+			block.documents.map((d) => ({
+				...d,
+				name: `${block.dir.slice(top.length + 1)}/${d.name}`.replace(/^\//, ""),
+			})),
+		),
+		folders: blocks.length,
+		rest,
+		detail: "count",
+	};
+}
+
+function sizes(blocks: readonly Block[]) {
+	const known = new Map<Block, Partial<Record<Detail, number>>>();
+	const sized = (block: Block, detail: Detail) => {
+		const of = known.get(block) ?? {};
+		known.set(block, of);
+		of[detail] ??= bytesOf(blockText({ ...block, detail }));
+		return of[detail];
+	};
+	const total = (all: readonly Block[]) =>
+		all.reduce((sum, block) => sum + sized(block, block.detail), 0);
+	return { sized, total, start: total(blocks) };
+}
+
+function lessDetail(
+	blocks: readonly Block[],
+	from: Detail,
+	to: Detail,
+	over: number,
+	sized: (block: Block, detail: Detail) => number,
+): number {
+	const largestFirst = blocks
+		.filter((block) => block.documents.length > 0 && block.detail === from)
+		.sort((a, b) => sized(b, from) - sized(a, from));
+	let left = over;
+	for (const block of largestFirst) {
+		if (left <= 0) break;
+		block.detail = to;
+		left -= sized(block, from) - sized(block, to);
+	}
+	return left;
+}
+
+function fitted(blocks: Block[], budget: number): Block[] {
+	const { sized, total, start } = sizes(blocks);
+	let over = lessDetail(blocks, "lines", "names", start - budget, sized);
+	over = lessDetail(blocks, "names", "count", over, sized);
+	let fit = blocks;
+	if (over > 0) {
+		const tops = new Map<string, Block[]>();
+		for (const block of fit) {
+			const top = topOf(`${block.dir}/`);
+			tops.set(top, [...(tops.get(top) ?? []), block]);
+		}
+		const widestFirst = [...tops]
+			.filter(([top, inTop]) => top !== "" && inTop.length > 1)
+			.sort(([, a], [, b]) => b.length - a.length);
+		for (const [top, inTop] of widestFirst) {
+			if (total(fit) <= budget) break;
+			const gone = new Set(inTop);
+			fit = [...fit.filter((block) => !gone.has(block)), rolledUp(inTop, top)];
+		}
+		fit.sort((a, b) => a.dir.localeCompare(b.dir));
+	}
+	let left = budget - total(fit);
+	const named = fit
+		.filter((block) => block.detail === "names")
+		.sort((a, b) => sized(a, "lines") - sized(b, "lines"));
+	for (const block of named) {
+		const more = sized(block, "lines") - sized(block, "names");
+		if (more > left) break;
+		block.detail = "lines";
+		left -= more;
+	}
+	return fit;
+}
+
+export function indexText(
+	files: readonly KnowledgeFile[],
+	documents: ReadonlyMap<string, Description>,
+	intro: string,
+	budget = INDEX_BYTES,
 ): string {
-	const day = iso(file.changedAt).slice(0, 10);
-	const line = `- \`${file.path}\`: ${title}${sentence ? `. ${sentence}` : ""} (changed ${day})`;
-	return outline ? `${line}\n  ${outline}` : line;
-}
-
-export function indexText(lines: readonly string[], intro: string): string {
+	const listed = files.filter((file) => !isKeptNote(file.path));
+	const kept = files.length - listed.length;
+	const rest = { images: 0, data: 0, other: 0 };
+	for (const file of listed) {
+		if (!documents.has(file.path)) rest[kindOf(file.path)]++;
+	}
+	const parts = [
+		documents.size > 0 ? counted(documents.size, "document", "documents") : "",
+		...restWords(rest),
+		kept > 0 ? counted(kept, "kept note", "kept notes") : "",
+	].filter((part) => part !== "");
+	const blocks = fitted(blocksOf(listed, documents), budget);
+	const shown: string[] = [];
+	let used = 0;
+	for (const block of blocks) {
+		const text = blockText(block);
+		if (used + bytesOf(text) > budget && shown.length > 0) break;
+		used += bytesOf(text);
+		shown.push(text);
+	}
+	const hidden = blocks.slice(shown.length);
+	const hiddenFiles = hidden.reduce(
+		(sum, b) =>
+			sum + b.documents.length + b.rest.images + b.rest.data + b.rest.other,
+		0,
+	);
 	return [
 		"# Knowledge index",
 		"",
 		intro,
 		"",
-		...(lines.length > 0 ? lines : ["No files yet."]),
+		files.length === 0
+			? "No files yet."
+			: `${counted(files.length, "file", "files")}: ${parts.join(", ")}.`,
+		...(kept > 0
+			? [
+					"",
+					`## ${ACCEPTED_LEARNINGS_DIR}/`,
+					`${counted(kept, "kept note", "kept notes")}. A step gets the ones for its work. Search finds the others.`,
+				]
+			: []),
+		...shown.flatMap((text) => ["", text]),
+		...(hidden.length > 0
+			? [
+					"",
+					`${counted(hidden.length, "more folder", "more folders")} with ${counted(hiddenFiles, "file", "files")} do not fit on this map. Search for what they hold.`,
+				]
+			: []),
+		"",
+		`<!-- stamp ${stampOf(files)} -->`,
 		"",
 	].join("\n");
-}
-
-export function outlineSource(head: { text: string; size: number }): {
-	text: string;
-	whole: boolean;
-} {
-	const whole = head.size <= OUTLINE_BYTES;
-	const text = whole
-		? head.text
-		: head.text.slice(0, head.text.lastIndexOf("\n"));
-	return { text: text.replace(/\r\n?/g, "\n"), whole };
-}
-
-export function outlineOf(
-	headingsOfText: readonly MarkdownHeading[],
-	title: string,
-	whole: boolean,
-): string {
-	const all = headingsOfText.map((heading) => ({
-		...heading,
-		text: oneLine(heading.text),
-	}));
-	const headings = all[0]?.text === title ? all.slice(1) : all;
-	const levels = [...new Set(headings.map((h) => h.level))].sort(
-		(a, b) => a - b,
-	);
-	let shown: typeof headings = [];
-	for (const level of levels) {
-		const upTo = headings.filter((h) => h.level <= level);
-		if (shown.length > 0 && upTo.length > MAX_OUTLINE_HEADINGS) break;
-		shown = upTo;
-	}
-	const kept: string[] = [];
-	let chars = 0;
-	for (const { text: heading } of shown.slice(0, MAX_OUTLINE_HEADINGS)) {
-		const short =
-			heading.length > MAX_OUTLINE_HEADING
-				? `${heading.slice(0, MAX_OUTLINE_HEADING - 1)}…`
-				: heading;
-		chars += short.length + OUTLINE_SEPARATOR.length;
-		if (chars > MAX_OUTLINE_CHARS) break;
-		kept.push(short);
-	}
-	if (kept.length === 0) return "";
-	const hidden = shown.length - kept.length;
-	if (hidden > 0) kept.push(whole ? `… ${hidden} more` : "… more");
-	else if (!whole) kept.push("…");
-	return kept.join(OUTLINE_SEPARATOR);
 }

@@ -10,7 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Document } from "@langchain/core/documents";
-import { asDate, iso, now } from "@nightshift/time";
+import { asDate, now } from "@nightshift/time";
 import type { DocumentMetadata } from "../../file-loaders/file-loaders";
 import { tinyDocx, tinyPdf } from "../../testing/documents";
 import { fsKnowledgeFolders as createKnowledgeFolders } from "./adapters/out/fs-knowledge-folders";
@@ -59,7 +59,7 @@ describe("the knowledge folder", () => {
 		expect((await folders.scan("none")).readable).toEqual([]);
 	});
 
-	test("writes the index with one line per file, and again only when it is stale", async () => {
+	test("writes the index as a map of its folders, and again only when it is stale", async () => {
 		const folders = createKnowledgeFolders(dataDir);
 		const dir = await folders.ensure("p1");
 		await put(
@@ -69,34 +69,34 @@ describe("the knowledge folder", () => {
 		);
 		await put(dir, "notes.txt", "Plain words here.\n");
 		await put(dir, "diagram.png", "png");
-		const day = iso(now()).slice(0, 10);
 		await writeIndex();
 		const index = join(dir, "INDEX.md");
 		const first = await readFile(index, "utf8");
+		expect(first).toContain("3 files: 2 documents, 1 image.");
 		expect(first).toContain(
-			`- \`wiki/Home.md\`: Home page. The wiki of the project (changed ${day})`,
+			"## Top of the folder\n- `notes.txt`: notes. Plain words here\nAlso 1 image.",
 		);
 		expect(first).toContain(
-			`- \`notes.txt\`: notes. Plain words here (changed ${day})`,
+			"## wiki/\n- `Home.md`: Home page. The wiki of the project",
 		);
-		expect(first).toContain(`- \`diagram.png\`: diagram.png (changed ${day})`);
+		expect(first).not.toContain("diagram.png");
 
-		await writeFile(index, `${first}<!-- kept -->\n`);
+		await writeFile(index, `${first}kept by hand\n`);
 		const past = asDate(now() - 60_000);
 		await utimes(join(dir, "wiki/Home.md"), past, past);
 		await utimes(join(dir, "wiki"), past, past);
 		await utimes(join(dir, "notes.txt"), past, past);
 		await utimes(join(dir, "diagram.png"), past, past);
 		await writeIndex();
-		expect(await readFile(index, "utf8")).toContain("<!-- kept -->");
+		expect(await readFile(index, "utf8")).toContain("kept by hand");
 
 		await rm(join(dir, "diagram.png"));
 		await writeIndex();
 		const second = await readFile(index, "utf8");
-		expect(second).not.toContain("<!-- kept -->");
-		expect(second).not.toContain("diagram.png");
+		expect(second).not.toContain("kept by hand");
+		expect(second).toContain("2 files: 2 documents.");
 
-		await writeFile(index, `${second}<!-- kept -->\n`);
+		await writeFile(index, `${second}kept by hand\n`);
 		const old = asDate(now() - 30_000);
 		await utimes(index, old, old);
 		await put(dir, "notes.txt", "New words.\n");
@@ -110,120 +110,6 @@ describe("the knowledge folder", () => {
 		expect(
 			await readFile(join(folders.folder("p1"), "INDEX.md"), "utf8"),
 		).toContain("No files yet.");
-	});
-});
-
-describe("the headings in the index", () => {
-	const indexOf = async (files: Record<string, string>) => {
-		const folders = createKnowledgeFolders(dataDir);
-		const dir = await folders.ensure("p1");
-		for (const [path, text] of Object.entries(files)) {
-			await put(dir, path, text);
-		}
-		await writeIndex();
-		return (await readFile(join(dir, "INDEX.md"), "utf8")).split("\n");
-	};
-	const under = (lines: string[], path: string) => {
-		const next = lines[lines.findIndex((l) => l.includes(`\`${path}\``)) + 1];
-		return next?.startsWith("  ") ? next.trim() : undefined;
-	};
-
-	test("come under the line of the file, without the title, not from code or front matter", async () => {
-		const lines = await indexOf({
-			"guide.md": [
-				"---",
-				"# a comment",
-				"title: Guide",
-				"---",
-				"# Guide",
-				"",
-				"The first sentence.",
-				"",
-				"## Install",
-				"",
-				"```sh",
-				"# not a heading",
-				"```",
-				"",
-				"### From source",
-				"",
-				"## `Run` it",
-			].join("\n"),
-			"plain.md": "# Plain\n\nOnly a title.\n",
-			"notes.txt": "# Not markdown\n\n## Not a heading here\n",
-		});
-		expect(under(lines, "guide.md")).toBe("Install · From source · 'Run' it");
-		expect(under(lines, "plain.md")).toBeUndefined();
-		expect(under(lines, "notes.txt")).toBeUndefined();
-	});
-
-	test("show deeper levels only when the whole level fits", async () => {
-		const many = (mark: string, n: number) =>
-			Array.from({ length: n }, (_, i) => `${mark} ${mark.length}.${i}`);
-		const lines = await indexOf({
-			"fits.md": ["# Title", ...many("##", 3), ...many("###", 4)].join("\n\n"),
-			"deep.md": ["# Title", ...many("##", 3), ...many("###", 20)].join("\n\n"),
-		});
-		expect(under(lines, "fits.md")?.split(" · ")).toHaveLength(7);
-		expect(under(lines, "deep.md")).toBe("2.0 · 2.1 · 2.2");
-	});
-
-	test("stop at their limits: 200 headings, and very long ones", async () => {
-		const lines = await indexOf({
-			"many.md": [
-				"# Title",
-				...Array.from({ length: 200 }, (_, i) => `## Part ${i}`),
-			].join("\n\n"),
-			"long.md": [
-				"# Title",
-				...Array.from({ length: 10 }, (_, i) => `## ${i} ${"x".repeat(500)}`),
-			].join("\n\n"),
-		});
-		const many = under(lines, "many.md") ?? "";
-		expect(many.split(" · ")).toHaveLength(13);
-		expect(many).toEndWith("Part 11 · … 188 more");
-		const long = under(lines, "long.md") ?? "";
-		expect(long).toEndWith("… 7 more");
-		expect(long.length).toBeLessThanOrEqual(320);
-	});
-
-	test("show for the largest files only, so a folder of thousands stays short", async () => {
-		const files: Record<string, string> = {};
-		for (let i = 0; i < 150; i++) {
-			const name = String(i).padStart(3, "0");
-			files[`f${name}.md`] =
-				`# F${name}\n\n## Part\n\n${"word ".repeat(10 + i)}\n`;
-		}
-		const lines = await indexOf(files);
-		const outlines = lines.filter((line) => line.startsWith("  "));
-		expect(outlines).toHaveLength(100);
-		expect(under(lines, "f149.md")).toBe("Part");
-		expect(under(lines, "f050.md")).toBe("Part");
-		expect(under(lines, "f049.md")).toBeUndefined();
-		const stale = lines.filter((line) => line.startsWith("- `"));
-		expect(stale).toHaveLength(150);
-	});
-
-	test("say that more may follow when a file is too long to read to its end", async () => {
-		const part = `${"word ".repeat(200)}\n\n`;
-		const lines = await indexOf({
-			"huge.md": `# Huge\n\n## Start\n\n${part.repeat(300)}## Far away\n`,
-		});
-		expect(under(lines, "huge.md")).toBe("Start · …");
-	});
-
-	test("do not make the index stale", async () => {
-		const folders = createKnowledgeFolders(dataDir);
-		const dir = await folders.ensure("p1");
-		await put(dir, "a.md", "# A\n\n## One\n\n## Two\n");
-		await writeIndex();
-		const index = join(dir, "INDEX.md");
-		const first = await readFile(index, "utf8");
-		await writeFile(index, `${first}<!-- kept -->\n`);
-		const past = asDate(now() - 60_000);
-		await utimes(join(dir, "a.md"), past, past);
-		await writeIndex();
-		expect(await readFile(index, "utf8")).toContain("<!-- kept -->");
 	});
 });
 
@@ -244,9 +130,8 @@ describe("PDF and Word files in the index", () => {
 		expect(index).toContain(
 			"- `guide.docx`: Onboarding guide. Every new teammate meets the wombat",
 		);
-		expect(index.split("\n").filter((l) => l.startsWith("  "))).toEqual([]);
 		expect(index).toContain(
-			"- `release.pdf`: Release checklist. We ship on Fridays (",
+			"- `release.pdf`: Release checklist. We ship on Fridays\n",
 		);
 	});
 
@@ -261,7 +146,7 @@ describe("PDF and Word files in the index", () => {
 		);
 		await writeIndex();
 		expect(await readFile(join(dir, "INDEX.md"), "utf8")).toContain(
-			"PDF and Word files too",
+			"It is a map of this folder",
 		);
 	});
 
@@ -280,9 +165,9 @@ describe("PDF and Word files in the index", () => {
 		);
 		await writeIndex();
 		const index = await readFile(join(dir, "INDEX.md"), "utf8");
-		expect(index).toContain("- `plan.pdf`: Team plan. We go on Monday (");
+		expect(index).toContain("- `plan.pdf`: Team plan. We go on Monday\n");
 		expect(index).toContain(
-			"- `export.pdf`: Exported notes. We keep it short (",
+			"- `export.pdf`: Exported notes. We keep it short\n",
 		);
 	});
 
