@@ -40,8 +40,6 @@ function newRun(id: string, spaceId: string): NewRun {
 		flowRevision: null,
 		calledFlowRevisions: {},
 		title: "nightly",
-		worktreePath: "/worktrees/run",
-		branch: "nightshift/run",
 		baseRef: "main",
 		walkerId: "walker",
 		plan: {
@@ -75,7 +73,7 @@ export function newRunsContract(
 			await under.close();
 		});
 
-		test("a start writes the run's row with its plan, and its RunStarted", async () => {
+		test("a start writes the run's row with its plan and no copy of the project yet, and its RunStarted", async () => {
 			const run = newRun("run-1", under.spaceId);
 			const row = await under.runs.started(run);
 			expect(row).toMatchObject({
@@ -86,8 +84,8 @@ export function newRunsContract(
 				flow: JSON.stringify(run.flow),
 				bodyFlows: "{}",
 				title: "nightly",
-				worktreePath: "/worktrees/run",
-				branch: "nightshift/run",
+				worktreePath: "",
+				branch: "",
 				baseRef: "main",
 				walkerId: "walker",
 				deviceId: "laptop",

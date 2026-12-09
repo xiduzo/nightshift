@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { run } from "@nightshift/db/schema";
+import { run, user } from "@nightshift/db/schema";
 import type { Flow } from "@nightshift/flows";
-import { FAILURE_MESSAGE } from "@nightshift/refusal";
+import { FAILURE_MESSAGE, Refusal } from "@nightshift/refusal";
 import { now as timeNow } from "@nightshift/time";
 import { eq } from "drizzle-orm";
+import type { RunRef } from "../../device";
 import { foldRun } from "../../log";
 import { getRunRow } from "../../log/run-row/run-row";
 import { deriveSteps } from "../../read/run-views";
@@ -15,6 +16,7 @@ import {
 	edge,
 	flowOf,
 	type Harness,
+	placementOn,
 	startRun,
 	testRunner,
 } from "../../testing/graph";
@@ -22,6 +24,7 @@ import {
 	createSandbox,
 	type Sandbox,
 	scriptedHarness,
+	testDevice,
 	waitFor,
 } from "../../testing/test-support";
 import type { Runner } from "./runner";
@@ -254,9 +257,9 @@ describe("take: the run cap", () => {
 		const { h, runner, sessions } = await setup(worker(), 1);
 		const first = await another(worker());
 		const second = await another(worker());
-		for (const runId of [first, second]) {
+		for (const [index, runId] of [first, second].entries()) {
 			await start(runner, runId);
-			await waitFor(() => sessions.length > 0);
+			await waitFor(() => sessions.length > index);
 			await runner.take(runId, { kind: "stop", by: "person" });
 		}
 		await start(runner, h.runId);
@@ -418,6 +421,107 @@ describe("take: a drive's time and a thread that cannot move", () => {
 		} finally {
 			logged.mockRestore();
 		}
+	});
+});
+
+describe("a start's first part: the run's copy of the project", () => {
+	async function copyLater(copy: (run: RunRef) => Promise<void>) {
+		const scripted = scriptedHarness();
+		const h = await startRun(sandbox, worker(), {
+			harness: scripted.harness,
+			branch: "",
+		});
+		const made: RunRef[] = [];
+		const runner = testRunner(h, {
+			shared: {
+				placement: placementOn(() => ({
+					...testDevice(h.local),
+					worktree: async (asked) => {
+						made.push(asked);
+						await copy(asked);
+						return {
+							worktreePath: sandbox.repoPath,
+							branch: `nightshift/${asked.id}`,
+							baseRef: "main",
+						};
+					},
+				})),
+			},
+		});
+		runners.push(runner);
+		return { h, runner, made, sessions: scripted.sessions };
+	}
+
+	const typesOf = async (h: Harness) =>
+		(await h.events()).map((event) => event.type);
+
+	test("is made before the first step, in the name of the Person who starts the run", async () => {
+		await sandbox.db.insert(user).values([
+			{ id: "carol", name: "Carol", email: "carol@example.com", role: "user" },
+			{ id: "kim", name: "Kim", email: "kim@nightshift.invalid", role: "user" },
+		]);
+		for (const [person, author] of [
+			["carol", { name: "Carol", email: "carol@example.com" }],
+			["kim", undefined],
+		] as const) {
+			const { h, runner, made, sessions } = await copyLater(async () => {});
+			await sandbox.db
+				.update(run)
+				.set({ startedBy: person })
+				.where(eq(run.id, h.runId));
+			await start(runner, h.runId);
+			await waitFor(() => sessions[0]);
+			expect(made).toEqual([
+				{
+					id: h.runId,
+					projectId: "project-1",
+					baseRef: "main",
+					...(author ? { author } : {}),
+				},
+			]);
+			const types = await typesOf(h);
+			expect(types.indexOf("WorktreeCreated")).toBeGreaterThan(0);
+			expect(types.indexOf("WorktreeCreated")).toBeLessThan(
+				types.indexOf("StepStarted"),
+			);
+		}
+	});
+
+	test("that cannot be made ends the run failed before any step, in plain words", async () => {
+		const { h, runner, sessions } = await copyLater(async () => {
+			throw new Refusal("conflict", "The project has no commits yet.");
+		});
+		expect(await start(runner, h.runId)).toEqual({ kind: "driving" });
+		await waitFor(async () => (await statusOf(h)) === "failed");
+		await waitFor(() => !runner.isActive(h.runId));
+		expect(await typesOf(h)).toEqual(["RunStarted", "RunEnded"]);
+		expect((await h.events()).at(-1)?.payload).toMatchObject({
+			status: "failed",
+			reason:
+				"test could not make the run's copy of the project. The project has no commits yet.",
+		});
+		expect(sessions).toEqual([]);
+	});
+
+	test("a stop while the copy is made waits for it, then stops the run before its first step", async () => {
+		const copying = latch();
+		const asked = latch();
+		const { h, runner, sessions } = await copyLater(async () => {
+			asked.open();
+			await copying.opened;
+		});
+		expect(await start(runner, h.runId)).toEqual({ kind: "driving" });
+		await asked.opened;
+		const stopping = runner.take(h.runId, { kind: "stop", by: "person" });
+		await Bun.sleep(20);
+		expect(await statusOf(h)).toBe("running");
+		copying.open();
+		expect(await stopping).toEqual({ kind: "halted" });
+		expect(await statusOf(h)).toBe("stopped");
+		const types = await typesOf(h);
+		expect(types).toContain("WorktreeCreated");
+		expect(types).not.toContain("StepStarted");
+		expect(sessions).toEqual([]);
 	});
 });
 

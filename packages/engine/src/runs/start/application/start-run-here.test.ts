@@ -92,8 +92,8 @@ describe("a start here", () => {
 		);
 	});
 
-	test("writes the run's row and its RunStarted as one batch in its Turn, then the worktree", async () => {
-		const { ports, device, start } = setUp();
+	test("writes the run's row and its RunStarted as one batch in its Turn, and leaves the run's copy to the walk", async () => {
+		const { ports, start } = setUp();
 		const run = await start({ inputs: { topic: "bikes" } });
 
 		const [runId] = ports.turns.taken;
@@ -105,7 +105,9 @@ describe("a start here", () => {
 			projectId: "p1",
 			flowName: "nightly",
 			title: "nightly · topic bikes",
-			worktreePath: `/worktrees/${(runId as string).slice(0, 8)}`,
+			worktreePath: "",
+			branch: "",
+			baseRef: "",
 			walkerId: HERE,
 			deviceId: HERE,
 			startedBy: "person-owner",
@@ -121,8 +123,7 @@ describe("a start here", () => {
 			trigger: MANUAL,
 			startedBy: "person-owner",
 		});
-		expect(typesOf(ports.facts.appended)).toEqual(["WorktreeCreated"]);
-		expect(device.made).toEqual([{ id: runId as string, projectId: "p1" }]);
+		expect(ports.facts.appended).toEqual([]);
 		expect(ports.turns.prepared).toEqual([
 			{ row, inputs: { topic: "bikes" }, stopAt: null, dueAt: "" },
 		]);
@@ -139,17 +140,13 @@ describe("a start here", () => {
 		});
 	});
 
-	test("RunStarted names the Person who starts it, and the worktree commits in their name", async () => {
-		const { ports, device, start } = setUp();
-		const carol = { name: "Carol", email: "carol@example.com" };
-		ports.starters.author("person-carol", carol);
+	test("RunStarted names the Person who starts it", async () => {
+		const { ports, start } = setUp();
 		const run = await start({ startedBy: "person-carol" });
 		expect(ports.runs.events(run.id)[0]?.payload).toMatchObject({
 			startedBy: "person-carol",
 		});
-		expect(device.made[0]).toMatchObject({ author: carol });
-		await start({ startedBy: "person-dan" });
-		expect(device.made[1]).not.toHaveProperty("author");
+		expect(ports.runs.rows.get(run.id)?.startedBy).toBe("person-carol");
 	});
 
 	test("a schedule's start keeps its trigger and when it was due", async () => {
@@ -280,10 +277,9 @@ describe("a start here", () => {
 	});
 
 	test("an offline Run's Device is not asked: the row keeps the asked base, with no branch, until it is back", async () => {
-		const { ports, device, start } = setUp(() => ({ at: { offline: true } }));
+		const { ports, start } = setUp(() => ({ at: { offline: true } }));
 		const run = await start({ baseRef: "release" });
 		expect(ports.planner.fitted).toEqual([]);
-		expect(device.made).toEqual([]);
 		expect(ports.runs.rows.get(run.id)).toMatchObject({
 			worktreePath: "",
 			branch: "",
@@ -292,44 +288,21 @@ describe("a start here", () => {
 		expect(ports.facts.appended).toEqual([]);
 	});
 
-	test("a project without a folder works in a run folder: no author, and RunStarted says so", async () => {
-		const { ports, device, start } = setUp(() => ({}), { folder: false });
-		ports.starters.author("person-owner", {
-			name: "O",
-			email: "o@example.com",
-		});
+	test("a project without a folder works in a run folder, and RunStarted says so", async () => {
+		const { ports, start } = setUp(() => ({}), { folder: false });
 		const run = await start();
-		expect(device.made).toEqual([{ id: run.id, projectId: "p1" }]);
 		expect(ports.runs.events(run.id)[0]?.payload).toMatchObject({
 			runFolder: true,
 		});
-		expect(ports.runs.rows.get(run.id)?.worktreePath).toBe(
-			`/run-folders/${run.id.slice(0, 8)}`,
-		);
+		expect(ports.runs.rows.get(run.id)?.worktreePath).toBe("");
 	});
 
-	test("warns of a base the Device could not bring up to date, and of the Devices the plan passed over", async () => {
-		const { ports, device, start } = setUp(() => ({
+	test("warns of the Devices the plan passed over", async () => {
+		const { ports, start } = setUp(() => ({
 			notes: ["Laptop is offline, so the run runs here."],
 		}));
-		device.warn("The fetch failed. The run starts from main here.");
-		const run = await start();
+		await start();
 		expect(ports.facts.appended.map((e) => [e.type, e.payload])).toEqual([
-			[
-				"WorktreeCreated",
-				{
-					worktreePath: `/worktrees/${run.id.slice(0, 8)}`,
-					branch: `nightshift/${run.id.slice(0, 8)}`,
-					baseRef: "main",
-				},
-			],
-			[
-				"RunWarned",
-				{
-					kind: "base-ref",
-					message: "The fetch failed. The run starts from main here.",
-				},
-			],
 			[
 				"RunWarned",
 				{

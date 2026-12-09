@@ -1,4 +1,5 @@
 export type { RunActing, RunActions } from "./actions";
+export { type FirstPart, firstPart } from "./first-part";
 export { flowUnreadWords } from "./flow-unread";
 export {
 	openGates,

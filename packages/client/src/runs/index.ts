@@ -33,6 +33,8 @@ export {
 	rankFlowsByUse,
 } from "./start";
 export {
+	type FirstPart,
+	firstPart,
 	flowUnreadWords,
 	groupStatuses,
 	hasEnded,

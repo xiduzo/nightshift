@@ -1,7 +1,7 @@
 import type { Flow, FlowNode } from "@nightshift/flows";
 import { Refusal } from "@nightshift/refusal";
 import { inMemoryAccess } from "../../../../access/adapters/out/in-memory-access";
-import type { Device, RunRef, Worktree } from "../../../../device";
+import type { Device } from "../../../../device";
 import type { Intent, Taken } from "../../../../graph";
 import type { RunTrigger } from "../../../../log";
 import type { ListedProject } from "../../../../projects";
@@ -73,36 +73,7 @@ export function inMemoryProjects() {
 }
 
 export function fakeDevice(id = HERE, name = "This computer") {
-	const made: RunRef[] = [];
-	let warning: string | undefined;
-	const device = {
-		id,
-		name,
-		made,
-		warn(words: string) {
-			warning = words;
-		},
-		async worktree(run: RunRef): Promise<Worktree> {
-			made.push(run);
-			const short = run.id.slice(0, 8);
-			return {
-				worktreePath: `/worktrees/${short}`,
-				branch: `nightshift/${short}`,
-				baseRef: run.baseRef ?? "main",
-				...(warning ? { warning } : {}),
-			};
-		},
-		async runFolder(run: RunRef) {
-			made.push(run);
-			return {
-				worktreePath: `/run-folders/${run.id.slice(0, 8)}`,
-				branch: "",
-				baseRef: "",
-				made: true,
-			};
-		},
-	};
-	return device;
+	return { id, name };
 }
 
 export type FakeDevice = ReturnType<typeof fakeDevice>;
@@ -171,10 +142,6 @@ export function inMemoryStartPorts() {
 			Object.fromEntries(
 				declared.map((input) => [input.name, given?.[input.name] ?? ""]),
 			),
-		runFolderOn: async (device, run) => {
-			if (!device.runFolder) throw new Error("No run folders here.");
-			return device.runFolder(run);
-		},
 		dueAt: (trigger?: RunTrigger) =>
 			trigger?.kind === "schedule" ? `due ${trigger.at}` : "",
 	};

@@ -115,14 +115,14 @@ describe("a run of a project without a folder", () => {
 			]),
 		});
 		const folder = createRunFolders(sandbox.dataDir).path(started.id);
-		expect(started).toMatchObject({
-			runFolder: true,
+		expect(started).toMatchObject({ runFolder: true, worktreePath: "" });
+		const run = await finished(engine, started.id);
+		expect(run).toMatchObject({
+			status: "finished",
 			worktreePath: folder,
 			branch: "",
 			baseRef: "",
 		});
-		const run = await finished(engine, started.id);
-		expect(run.status).toBe("finished");
 		expect(String(run.steps[0]?.outputs.log_tail).trim().split("\n")).toEqual([
 			folder,
 			`${folder}||`,
@@ -141,10 +141,10 @@ describe("a run of a project without a folder", () => {
 		const research = await engine.addProjectWithoutFolder({ name: "Research" });
 		const flow = flowOf([command("write", "ls && echo notes > notes.txt")]);
 		const first = await engine.startRun({ projectId: research.id, flow });
-		await finished(engine, first.id);
+		const last = await finished(engine, first.id);
 		const second = await engine.startRun({ projectId: research.id, flow });
 		const run = await finished(engine, second.id);
-		expect(second.worktreePath).not.toBe(first.worktreePath);
+		expect(run.worktreePath).not.toBe(last.worktreePath);
 		expect(String(run.steps[0]?.outputs.log_tail).trim()).toBe("");
 	});
 
@@ -175,13 +175,13 @@ describe("a run of a project without a folder", () => {
 			},
 			{ label: "the Gate" },
 		);
-		await rm(started.worktreePath, { recursive: true });
+		await rm(waiting.worktreePath, { recursive: true });
 		const stepId = waiting.steps.find((s) => s.nodeId === "gate")?.id ?? "";
 		await engine.act(started.id, { kind: "answer", stepId, choice: "pass" });
 		const run = await finished(engine, started.id);
 		expect(run.status).toBe("finished");
 		expect(String(run.steps.at(-1)?.outputs.log_tail).trim()).toBe("");
-		expect(existsSync(started.worktreePath)).toBe(true);
+		expect(existsSync(waiting.worktreePath)).toBe(true);
 		expect(run.warnings.map((w) => w.message)).toContain(
 			"The folder of this run on test was gone. Night Shift made a new, empty one.",
 		);

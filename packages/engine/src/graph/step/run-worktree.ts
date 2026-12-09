@@ -4,7 +4,7 @@ import type { Device, RestoredWorktree, RunFolder, RunRef } from "../../device";
 import type { RunRow, RunState } from "../../log";
 import { awaitsWorktree, type RunWorktree, runWorktree } from "../../read";
 import { noRunFolders } from "../../run-folders";
-import type { StepContext } from "../context";
+import { type StepContext, stepFailure } from "../context";
 
 export type MadeWorktree =
 	| { kind: "made"; worktree: RunWorktree }
@@ -34,10 +34,25 @@ export async function makeRunWorktree(
 	return made;
 }
 
-export async function runFolderOn(
-	device: Device,
-	run: RunRef,
-): Promise<RunFolder> {
+export function notMade(
+	made: { at: Device; error: unknown },
+	runFolder: boolean,
+	runId: string,
+): string {
+	return runFolder
+		? `${made.at.name} could not make the run's folder. ${stepFailure(made.error, `the run folder of run ${runId}`)}`
+		: `${made.at.name} could not make the run's copy of the project. ${stepFailure(made.error, `the worktree of run ${runId}`)}`;
+}
+
+export async function prepareRun(ctx: StepContext): Promise<string | null> {
+	const runState = await ctx.log.state(ctx.run.id);
+	const made = await makeRunWorktree(ctx, runState);
+	return made?.kind === "refused"
+		? notMade(made, runState.runFolder, ctx.run.id)
+		: null;
+}
+
+async function runFolderOn(device: Device, run: RunRef): Promise<RunFolder> {
 	if (!device.runFolder) {
 		throw new Refusal("conflict", noRunFolders(device.name));
 	}

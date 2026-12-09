@@ -108,16 +108,15 @@ async function worktreeConfig(cwd: string, key: string): Promise<string> {
 async function startAndWait(engine: Engine, startedBy?: string) {
 	const space = engine.space(sandbox.spaceId, NIGHT_SHIFT);
 	const project = await space.addProject({ repoPath: sandbox.repoPath });
-	const started = await space.startRun({
+	const { id } = await space.startRun({
 		projectId: project.id,
 		flow,
 		...(startedBy ? { startedBy } : {}),
 	});
-	await waitFor(
-		async () => (await space.getRun(started.id)).status === "waiting",
-		{ label: "the Gate" },
-	);
-	return { space, started };
+	await waitFor(async () => (await space.getRun(id)).status === "waiting", {
+		label: "the Gate",
+	});
+	return { space, started: await space.getRun(id) };
 }
 
 describe("who started a run", () => {

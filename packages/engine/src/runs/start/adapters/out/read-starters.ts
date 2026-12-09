@@ -2,7 +2,6 @@ import type { Database } from "@nightshift/db";
 import type { RunLog } from "../../../../log";
 import {
 	flowCopiesOf,
-	gitAuthorOf,
 	listedFacts,
 	namesOf,
 	runFacts,
@@ -20,7 +19,6 @@ export type ReadStartersDeps = {
 export function readStarters(deps: ReadStartersDeps): Starters {
 	const { db, log, selfName, memberName } = deps;
 	return {
-		gitAuthor: (personId) => gitAuthorOf(db, personId),
 		async summary(row, device) {
 			const walkerId = row.walkerId;
 			return toSummary(

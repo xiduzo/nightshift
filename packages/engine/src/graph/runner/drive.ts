@@ -19,6 +19,8 @@ import type { createSleeps } from "./wake";
 
 export type Drives = ReturnType<typeof createDrives>;
 
+export type PrepareRun = (ctx: Thread["ctx"]) => Promise<string | null>;
+
 export function createDrives(
 	state: RunnerState,
 	parts: {
@@ -71,7 +73,7 @@ export function createDrives(
 		}
 	}
 
-	function drive(row: RunRow, input: StreamInput): void {
+	function drive(row: RunRow, input: StreamInput, prepare?: PrepareRun): void {
 		if (state.released) throw new Refusal("unavailable", RELEASED);
 		const runId = row.id;
 		const walk: Walk = {
@@ -83,7 +85,7 @@ export function createDrives(
 		slots.set(runId, walk);
 		bus.publish(runId, { kind: "status-changed" });
 		walk.done = outside(() =>
-			driveThread(row, walk, input).finally(() => {
+			driveThread(row, walk, input, prepare).finally(() => {
 				if (
 					walk.yielding === "hand-over" &&
 					slots.get(runId) === walk &&
@@ -103,12 +105,23 @@ export function createDrives(
 		row: RunRow,
 		walk: Walk,
 		input: StreamInput,
+		prepare?: PrepareRun,
 	): Promise<void> {
 		const runId = row.id;
 		let thread: Thread | undefined;
 		try {
 			thread = threadOf(row);
 			walk.thread = thread;
+			const ready = thread;
+			const problem = prepare
+				? await ready.fence.write(() => prepare(ready.ctx))
+				: null;
+			if (thread.fence.closed) return;
+			if (problem !== null) {
+				dropThread(runId, thread);
+				await endRun(thread.ctx.log, runId, "failed", problem, "_OTHER");
+				return;
+			}
 			const outcome = await thread.drive(input, {
 				controller: walk.controller,
 				onEvent: (event) => onCustom(runId, event),
