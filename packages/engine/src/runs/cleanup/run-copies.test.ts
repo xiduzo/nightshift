@@ -329,13 +329,16 @@ describe("the scheduled cleanup", () => {
 				edges: [],
 			},
 		});
-		await waitFor(
-			async () => (await engine.getRun(started.id)).status === "waiting",
+		const waiting = await waitFor(
+			async () => {
+				const run = await engine.getRun(started.id);
+				return run.status === "waiting" ? run : null;
+			},
 			{ label: "the Gate" },
 		);
 		await sweptLater(30);
-		expect(existsSync(started.worktreePath)).toBe(true);
-		expect(await localRunBranches()).toEqual([started.branch]);
+		expect(existsSync(waiting.worktreePath)).toBe(true);
+		expect(await localRunBranches()).toEqual([waiting.branch]);
 		expect(await removals()).toEqual([]);
 	}, 60_000);
 });
