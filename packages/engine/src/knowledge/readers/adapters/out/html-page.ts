@@ -1,5 +1,10 @@
 import { parseHTML } from "linkedom";
-import { absoluteLink, nameOfAddress, type Seen } from "../../domain/page-read";
+import {
+	absoluteLink,
+	nameOfAddress,
+	pageDays,
+	type Seen,
+} from "../../domain/page-read";
 
 const FEW_WORDS = 30;
 
@@ -143,5 +148,9 @@ export async function htmlPage(html: string, url: string): Promise<Seen> {
 		feeds,
 		media,
 		words,
+		...pageDays({
+			published: result.published,
+			updated: meta("article:modified_time") || meta("og:updated_time"),
+		}),
 	};
 }

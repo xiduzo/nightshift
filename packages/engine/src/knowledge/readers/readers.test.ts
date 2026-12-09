@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PageReaderSetting } from "@nightshift/flows";
 import { kitCommand } from "@nightshift/flows/testing";
+import { DAY_MS, parseInstant } from "@nightshift/time";
 import { NIGHT_SHIFT } from "../../contract";
 import { tinyPdf } from "../../testing/documents";
 import { firecrawlReader } from "./adapters/out/firecrawl-page-reader";
@@ -198,6 +199,54 @@ describe("Night Shift's own reader", () => {
 		);
 	});
 
+	test("a text page takes its title from its first heading, not from a line of code", async () => {
+		site["/notes.md"] = {
+			type: "text/plain",
+			body: "```sh\n# count the shelves\nmake count\n```\n\n# Lab notes\n\nShelves are counted on Friday.\n",
+		};
+		expect(await read(local, "/notes.md")).toMatchObject({
+			status: "read",
+			title: "Lab notes",
+		});
+	});
+
+	test("gives the days that a page or a feed says for itself, and they do not make it look changed", async () => {
+		const dated = (modified: string) =>
+			ARTICLE.replace(
+				"<title>",
+				`<meta property="article:published_time" content="2026-03-04T08:00:00Z"><meta property="article:modified_time" content="${modified}"><title>`,
+			);
+		site["/dated"] = { body: dated("2026-11-02T10:00:00Z") };
+		const page = await read(local, "/dated");
+		expect(page).toMatchObject({
+			status: "read",
+			published: parseInstant("2026-03-04T08:00:00Z"),
+			updated: parseInstant("2026-11-02T10:00:00Z"),
+		});
+		site["/dated"] = { body: dated("2026-11-09T10:00:00Z") };
+		expect(await read(local, "/dated", page)).toMatchObject({
+			status: "unchanged",
+		});
+
+		site["/plain"] = { body: ARTICLE };
+		const plain = await read(local, "/plain");
+		expect(plain.status).toBe("read");
+		expect(plain).not.toHaveProperty("published");
+		expect(plain).not.toHaveProperty("updated");
+
+		site["/feed.xml"] = {
+			type: "application/rss+xml",
+			body: `<?xml version="1.0"?><rss version="2.0"><channel><title>Example news</title>
+<item><title>Older</title><link>${base}/news/1</link><pubDate>Mon, 02 Nov 2026 10:00:00 GMT</pubDate></item>
+<item><title>Newer</title><link>${base}/news/2</link><pubDate>Mon, 09 Nov 2026 10:00:00 GMT</pubDate></item>
+</channel></rss>`,
+		};
+		expect(await read(local, "/feed.xml")).toMatchObject({
+			status: "read",
+			updated: parseInstant("2026-11-09T10:00:00Z"),
+		});
+	});
+
 	test("never reads a private address where the rule says no", async () => {
 		site["/docs/refunds"] = { body: ARTICLE };
 		const closed = localReader({ rules: () => ({ privateNetwork: false }) });
@@ -213,7 +262,7 @@ describe("Jina Reader", () => {
 			? `Title: Not Found\n\nURL Source: ${target}\n\nWarning: Target URL returned error 404: Not Found\n\nMarkdown Content:\nGone.`
 			: target.endsWith("/bot")
 				? "Title: Just a moment...\n\nWarning: This page maybe requiring CAPTCHA, please make sure you are authorized to access this page.\n\nMarkdown Content:\nWait."
-				: `Title: Docs\n\nURL Source: ${target}\n\nMarkdown Content:\nThe docs. See [A](/docs/a) and [B](https://example.org/b#x).`;
+				: `Title: Docs\n\nURL Source: ${target}\n\nPublished Time: 2026-03-04T08:00:00+00:00\n\nMarkdown Content:\nThe docs. See [A](/docs/a) and [B](https://example.org/b#x).`;
 
 	test("reads its text format, with the key as a Bearer token", async () => {
 		const jina = jinaReader({
@@ -231,6 +280,7 @@ describe("Jina Reader", () => {
 			title: "Docs",
 			markdown: "The docs. See [A](/docs/a) and [B](https://example.org/b#x).",
 			links: ["https://example.com/docs/a", "https://example.org/b"],
+			published: parseInstant("2026-03-04T08:00:00Z"),
 		});
 		expect(seen[0]?.path).toBe("/r/https://example.com/docs");
 		expect(seen[0]?.headers.get("authorization")).toBe("Bearer k3y");
@@ -281,6 +331,8 @@ describe("Firecrawl", () => {
 									title: "Pricing",
 									statusCode: 200,
 									contentType: "text/html; charset=utf-8",
+									publishedTime: "2026-03-04T08:00:00Z",
+									modifiedTime: "not a day",
 								},
 							},
 						},
@@ -309,6 +361,7 @@ describe("Firecrawl", () => {
 			markdown: "# Pricing\n\nPlans start at ten.",
 			links: ["https://example.com/docs/a", "https://example.com/docs/b"],
 			contentType: "text/html",
+			published: parseInstant("2026-03-04T08:00:00Z"),
 		});
 		expect(JSON.parse(seen[0]?.body ?? "")).toMatchObject({
 			url: "https://example.com/pricing",
@@ -451,6 +504,8 @@ describe("the quick look", () => {
 });
 
 describe("the Web pages kit with the step's reader", () => {
+	let today = parseInstant("2026-11-20T12:00:00Z");
+
 	async function sync(inputs: Record<string, string>) {
 		const knowledge = join(dataDir, "folder");
 		const output = join(dataDir, "output.json");
@@ -459,6 +514,7 @@ describe("the Web pages kit with the step's reader", () => {
 			dataDir,
 			setting: async () => ({ kind: "nightshift" }),
 			rules: () => open,
+			clock: () => today,
 		});
 		const step = await pages.forStep("p1", async () => undefined);
 		const { command, env } = kitCommand(
@@ -512,9 +568,11 @@ describe("the Web pages kit with the step's reader", () => {
 		);
 		expect(
 			refunds.startsWith(
-				`---\ntitle: "Refund policy"\nsource: ${base}/docs/refunds\n---\n\n`,
+				`---\ntitle: "Refund policy"\nsource: ${base}/docs/refunds\nread: 2026-11-20\n---\n\n`,
 			),
 		).toBe(true);
+		const start = await readFile(join(folder, `${host}-docs.md`), "utf8");
+		expect(start).toContain("\nread: 2026-11-20\n");
 		expect(refunds).toContain("Gift cards are final.");
 		expect(first.data).toEqual({ files: 2, skipped: "" });
 
@@ -522,6 +580,7 @@ describe("the Web pages kit with the step's reader", () => {
 			request.headers.get("if-none-match") === '"d1"'
 				? { status: 304, body: "" }
 				: { status: 500, body: "" };
+		today += 3 * DAY_MS;
 		const kept = "A copy that shows the sync kept it.";
 		await writeFile(join(folder, `${host}-docs-refunds.md`), kept);
 		const second = await sync({
@@ -534,6 +593,7 @@ describe("the Web pages kit with the step's reader", () => {
 		expect(
 			await readFile(join(folder, `${host}-docs-refunds.md`), "utf8"),
 		).toBe(kept);
+		expect(await readFile(join(folder, `${host}-docs.md`), "utf8")).toBe(start);
 		expect(second.data).toEqual({ files: 2, skipped: "" });
 	});
 });

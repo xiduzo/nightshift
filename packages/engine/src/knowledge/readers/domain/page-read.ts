@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { parseInstant } from "@nightshift/time";
 
 export type ReadMark = {
 	etag?: string;
@@ -13,20 +14,22 @@ export type NotRead = {
 	reason: string;
 };
 
+export type PageDays = { published?: number; updated?: number };
+
 export type PageRead =
-	| {
+	| ({
 			status: "read";
 			title: string;
 			markdown: string;
 			links: string[];
 			mark: ReadMark;
 			contentType: string;
-	  }
+	  } & PageDays)
 	| { status: "unchanged"; mark: ReadMark }
 	| NotRead;
 
 export type Seen =
-	| {
+	| ({
 			kind: "html";
 			title: string;
 			markdown: string;
@@ -34,7 +37,7 @@ export type Seen =
 			feeds: string[];
 			media: boolean;
 			words: number;
-	  }
+	  } & PageDays)
 	| {
 			kind: "feed";
 			title: string;
@@ -68,6 +71,22 @@ export function fingerprintOf(title: string, markdown: string): string {
 		.update("\n")
 		.update(markdown)
 		.digest("hex");
+}
+
+export function pageDays(said: {
+	published?: string | undefined;
+	updated?: string | undefined;
+}): PageDays {
+	const at = (text: string | undefined) => {
+		const instant = text?.trim() ? parseInstant(text) : Number.NaN;
+		return Number.isNaN(instant) ? undefined : instant;
+	};
+	const published = at(said.published);
+	const updated = at(said.updated);
+	return {
+		...(published === undefined ? {} : { published }),
+		...(updated === undefined ? {} : { updated }),
+	};
 }
 
 export function readOrUnchanged(

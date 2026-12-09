@@ -9,6 +9,7 @@ export function createPageReaders(deps: {
 	setting(projectId: string): Promise<PageReaderSetting>;
 	rules: () => AddressRules;
 	secret?: ReaderSecret;
+	clock?: () => number;
 }): PageReaders {
 	return wireReaders({
 		access: { openSpace: async () => {} },
@@ -23,5 +24,6 @@ export function createPageReaders(deps: {
 		},
 		rules: deps.rules,
 		...(deps.secret ? { secret: deps.secret } : {}),
+		...(deps.clock ? { clock: deps.clock } : {}),
 	});
 }
