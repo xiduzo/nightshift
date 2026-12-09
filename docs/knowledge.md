@@ -901,14 +901,45 @@ Two notes are not filed at all in the mode `auto`
   It is one report that the kept note is wrong: the look back logs
   `KnowledgeNotesJudged` on the run. A second run must say the same before
   the note is retired.
-- A note of a step report that is close to a kept note or a note on trial
-  of the project, of the flow of the run or of a node of that flow. Close
-  is the rule of [Close notes](#close-notes), and the same words are close
-  with no model. Night Shift asks the embedding model for the new note once,
-  for at most 10 seconds (`findNoteCloseTo`). The other note gets a "seen
-  again" (`KnowledgeNoteChanged`). Without search by meaning, the note is
-  added. Close does not mean the same: a report that contradicts a kept
-  note is not added either.
+- A note that says what a kept note or a note on trial already says. The
+  notes compared are those of the project, of the flow of the run and of
+  the nodes of that flow. This holds for a step report and for the Learner,
+  in the modes `ask` and `auto`. The other note gets a "seen again"
+  (`KnowledgeNoteChanged`). See [The same note is kept once](#the-same-note-is-kept-once).
+- A note that says what a retired note said, when a person retired that
+  note, or Night Shift retired it because it was wrong, worse or replaced.
+  The change is `refused` with the reason `retired-before`, and `file` is
+  the file of the retired note. A note that was retired because no step got
+  it can come back: a step learned it again.
+
+#### The same note is kept once
+
+Night Shift compares a new note by its words first, with no model
+(`sameWords` in `packages/engine/src/knowledge/kept/domain/same-words.ts`).
+It always runs, also without search by meaning.
+
+- The words of a note are its lower-case words without the small words
+  ("the", "of", "de", "het"), with the endings `s`, `ed` and `ing` cut. A
+  file path, a number, a name with a dot, a dash or an underscore is an
+  exact word.
+- Two notes are the same when they share 60 % of all their words, or 80 %
+  of the words of the shorter note.
+- Two notes are never the same when one of these holds: one says "not",
+  "never", "no", "without", "niet", "nooit" or "geen" more often than the
+  other, or they deny another word. Each has an exact word that the other
+  lacks ("port 8080" and "port 9090"). Or they differ in one word on each
+  side ("frontend tests" and "backend tests"), unless the two words start
+  the same ("configured" and "configuration").
+
+Then, when search by meaning is on, Night Shift asks the embedding model
+for the new note once, for at most 10 seconds (`findNoteCloseTo`, the line
+of [Close notes](#close-notes)). It asks only about notes that pass the
+three "never the same" rules. The model alone calls a note and its
+opposite close, so a note that contradicts a kept note was dropped before
+2026-12-09. Now it is added, and the trial decides.
+
+A report that says one thing twice files it once. A person who tells a note
+is not compared: a told note is a decision of that person.
 
 **Text from outside.** A note can hold words that a stranger wrote for an
 agent. So Night Shift reads the transcript of each step of the run
@@ -970,6 +1001,9 @@ Night Shift. The rules of
   Night Shift on 2026-11-30." and one sentence that says why. The kept note
   that a note on trial replaced continues. It refuses a note that a person
   told.
+
+A keep, a retire, a restore or a move takes every copy of the note out of
+its file. A file that holds one note twice gives one note.
 
 ### How Night Shift judges a note
 
@@ -1042,7 +1076,7 @@ retire, and it is kept.
 | `retired` | A rule retired the note | `wrong-reports`, `runs-worse`, `replaced`, `stranded`, `unused`, `left-out` |
 | `seen-again` | A step reported a note close to this one | |
 | `waits` | A rule asks a person about a told note | `wrong-reports` |
-| `refused` | A new note was not filed ([Learnings](#learnings)) | `too-short`, `only-ids`, `not-alone`, `one-day` |
+| `refused` | A new note was not filed ([Learnings](#learnings)) | `too-short`, `only-ids`, `not-alone`, `one-day`, `retired-before` |
 
 `file` is where the note is after the change, so `knowledge.restoreNote`
 takes it with `note` as the id: that is Undo. A tidy logs `KnowledgeTidied`

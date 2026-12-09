@@ -61,7 +61,8 @@ export type NoteChangeReason =
 	| "too-short"
 	| "only-ids"
 	| "not-alone"
-	| "one-day";
+	| "one-day"
+	| "retired-before";
 
 export type KnowledgeNoteChanged = {
 	kind: "changed";
