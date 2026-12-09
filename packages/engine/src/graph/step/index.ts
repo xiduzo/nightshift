@@ -12,7 +12,7 @@ export {
 	type StepEntry,
 	sessionOf,
 } from "./resume-point";
-export { runFolderOn } from "./run-worktree";
+export { prepareRun } from "./run-worktree";
 export { type OwnWait, pendingWaitOf, waitNode } from "./sleep";
 export type {
 	BodyEnd,

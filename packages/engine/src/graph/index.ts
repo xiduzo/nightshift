@@ -33,5 +33,4 @@ export {
 	type Taken,
 	type TakeOptions,
 } from "./runner";
-export { runFolderOn } from "./step";
 export { createPlacement } from "./step-placement";

@@ -48,7 +48,6 @@ export type NewRuns = {
 };
 
 export type Starters = {
-	gitAuthor(personId: string): Promise<{ name: string; email: string } | null>;
 	summary(
 		run: RunRow,
 		device: { id: string; name: string },

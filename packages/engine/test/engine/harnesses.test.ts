@@ -131,8 +131,9 @@ describe("harnesses", () => {
 				flow: flowOf([agent("worker", { harness })]),
 			});
 			expect(await waitForEnd(engine, run.id)).toBe("finished");
-			expect((await engine.getRun(run.id)).takeOverCommand).toBe(
-				`cd ${run.worktreePath} && ${command}`,
+			const ended = await engine.getRun(run.id);
+			expect(ended.takeOverCommand).toBe(
+				`cd ${ended.worktreePath} && ${command}`,
 			);
 		},
 	);
@@ -150,8 +151,9 @@ describe("harnesses", () => {
 			),
 		});
 		expect(await waitForEnd(engine, run.id)).toBe("finished");
-		expect((await engine.getRun(run.id)).takeOverCommand).toBe(
-			`cd ${run.worktreePath} && claude --resume fake-session-1`,
+		const ended = await engine.getRun(run.id);
+		expect(ended.takeOverCommand).toBe(
+			`cd ${ended.worktreePath} && claude --resume fake-session-1`,
 		);
 	});
 

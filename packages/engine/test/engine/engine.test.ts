@@ -283,23 +283,27 @@ describe("projects", () => {
 		expect(await engine.listProjects()).toEqual([]);
 	});
 
-	test("a project without commits refuses to start a run", async () => {
-		const engine = makeEngine(scriptedHarness().harness);
+	test("a run of a project without commits starts, and fails in its first part before any step", async () => {
+		const { harness, sessions } = scriptedHarness();
+		const engine = makeEngine(harness);
 		const empty = join(sandbox.root, "empty");
 		await mkdir(empty);
 		await mustGit(empty, ["init", "-q"]);
 		const project = await engine.addProject({ repoPath: empty });
-		await expect(
-			engine.startRun({
-				projectId: project.id,
-				flow: singleAgentFlow({
-					prompt: "Do it",
-					model: "sonnet",
-					permissionMode: "default",
-				}),
+		const run = await engine.startRun({
+			projectId: project.id,
+			flow: singleAgentFlow({
+				prompt: "Do it",
+				model: "sonnet",
+				permissionMode: "default",
 			}),
-		).rejects.toThrow("The project has no commits yet.");
-		expect(await engine.listRuns()).toEqual([]);
+		});
+		expect(run).toMatchObject({ status: "running", worktreePath: "" });
+		await waitForStatus(engine, run.id, "failed");
+		const failed = await engine.getRun(run.id);
+		expect(failed.reason).toContain("The project has no commits yet.");
+		expect(failed.steps).toEqual([]);
+		expect(sessions).toEqual([]);
 	});
 
 	test("addProject stores the repo top level and is idempotent", async () => {
@@ -395,17 +399,18 @@ describe("runs", () => {
 		expect(summary.flowName).toBeNull();
 		expect(summary.title.length).toBeLessThanOrEqual(80);
 		expect(summary.title.startsWith("Fix the bug in the parser")).toBe(true);
-		expect(summary.baseRef).toBe(head);
-		expect(summary.branch).toBe(`nightshift/${summary.id.slice(0, 8)}`);
-		expect(summary.worktreePath).toBe(
-			join(sandbox.root, "repo.nightshift", summary.id.slice(0, 8)),
-		);
-		expect(existsSync(join(summary.worktreePath, "README.md"))).toBe(true);
 
 		expect(await waitForEnd(engine, summary.id)).toBe("finished");
+		const copy = await engine.getRun(summary.id);
+		expect(copy.baseRef).toBe(head);
+		expect(copy.branch).toBe(`nightshift/${summary.id.slice(0, 8)}`);
+		expect(copy.worktreePath).toBe(
+			join(sandbox.root, "repo.nightshift", summary.id.slice(0, 8)),
+		);
+		expect(existsSync(join(copy.worktreePath, "README.md"))).toBe(true);
 		expect(harness.calls).toHaveLength(1);
 		expect(harness.calls[0]).toMatchObject({
-			cwd: summary.worktreePath,
+			cwd: copy.worktreePath,
 			prompt: `/tdd ${prompt}`,
 			model: "sonnet",
 			permissionMode: "acceptEdits",
@@ -447,7 +452,7 @@ describe("runs", () => {
 			"cannot find this step",
 		);
 		expect(detail.takeOverCommand).toBe(
-			`cd ${summary.worktreePath} && claude --resume fake-session-1`,
+			`cd ${copy.worktreePath} && claude --resume fake-session-1`,
 		);
 		expect((await engine.listRuns())[0]).toMatchObject({
 			id: summary.id,
@@ -496,9 +501,9 @@ describe("runs", () => {
 				permissionMode: "acceptEdits",
 			}),
 		});
-		expect(summary.baseRef).toBe(head);
 		expect(await waitForEnd(engine, summary.id)).toBe("finished");
 		const detail = await engine.getRun(summary.id);
+		expect(detail.baseRef).toBe(head);
 		expect(detail.warnings).toMatchObject([
 			{
 				stepId: null,
@@ -980,7 +985,7 @@ describe("stop and resume", () => {
 		const second = await waitFor(() => sessions[1], { label: "resume" });
 		expect(second.input.resumeSessionId).toBe("harness-0");
 		expect(second.input.prompt).toBe("Continue where you left off.");
-		expect(second.input.cwd).toBe(run.worktreePath);
+		expect(second.input.cwd).toBe(detail.worktreePath);
 		await expect(engine.act(run.id, { kind: "resume" })).rejects.toThrow(
 			"still running",
 		);
@@ -2125,12 +2130,13 @@ describe("automatic resume after a restart", () => {
 			harnessSessionId: () => "harness-0",
 		});
 		const first = makeEngine(dying.harness);
-		const run = await first.startRun({
+		const started = await first.startRun({
 			projectId: await projectId(first),
 			flow,
 			...start,
 		});
 		const lost = await waitFor(() => dying.sessions[0]);
+		const run = await first.getRun(started.id);
 		return { run, lost, dying };
 	}
 

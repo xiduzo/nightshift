@@ -318,16 +318,16 @@ describe("Call with each", () => {
 		const short = started.id.slice(0, 8);
 		const [second, first] = loop.items;
 		expect(second?.branch).toBe(`nightshift/${short}-2-its-blocker`);
-		expect(second?.baseBranch).toBe(started.branch);
+		expect(second?.baseBranch).toBe(detail.branch);
 		expect(first?.branch).toBe(`nightshift/${short}-1-first-listed`);
 		expect(first?.baseBranch).toBe(second?.branch ?? "");
 
-		const wt = started.worktreePath;
+		const wt = detail.worktreePath;
 		expect(await mustGit(wt, ["rev-parse", `${first?.branch}^`])).toBe(
 			await mustGit(wt, ["rev-parse", `${second?.branch}`]),
 		);
 		expect(await mustGit(wt, ["rev-parse", `${second?.branch}^`])).toBe(
-			await mustGit(wt, ["rev-parse", started.branch]),
+			await mustGit(wt, ["rev-parse", detail.branch]),
 		);
 		expect(await mustGit(wt, ["show", `${first?.branch}:item-1.txt`])).toBe(
 			first?.branch ?? "",
@@ -399,14 +399,10 @@ describe("Call with each", () => {
 			null,
 			null,
 		]);
-		const wt = started.worktreePath;
-		expect(await mustGit(wt, ["branch", "--show-current"])).toBe(
-			started.branch,
-		);
-		expect(await mustGit(wt, ["show", "HEAD:item-2.txt"])).toBe(started.branch);
-		expect(await mustGit(wt, ["show", "HEAD^:item-1.txt"])).toBe(
-			started.branch,
-		);
+		const wt = detail.worktreePath;
+		expect(await mustGit(wt, ["branch", "--show-current"])).toBe(detail.branch);
+		expect(await mustGit(wt, ["show", "HEAD:item-2.txt"])).toBe(detail.branch);
+		expect(await mustGit(wt, ["show", "HEAD^:item-1.txt"])).toBe(detail.branch);
 	});
 
 	test("a failed item blocks its dependents, and the loop goes on with free work", async () => {
@@ -463,7 +459,7 @@ describe("Call with each", () => {
 			["build", "failed"],
 			["build", "finished"],
 		]);
-		expect(loop.items[3]?.baseBranch).toBe(started.branch);
+		expect(loop.items[3]?.baseBranch).toBe(detail.branch);
 	});
 
 	test("a body that ends on a haltOn label halts the loop", async () => {
@@ -715,7 +711,7 @@ describe("Call with each", () => {
 		).toEqual([1, 1, 1, 1, 1]);
 
 		expect(inner[1]?.items[0]?.baseBranch).toBe(t1);
-		const wt = started.worktreePath;
+		const wt = detail.worktreePath;
 		expect(await mustGit(wt, ["rev-parse", `${t2}^`])).toBe(
 			await mustGit(wt, ["rev-parse", t1]),
 		);

@@ -441,3 +441,31 @@ Consequences:
 - A merge or a split names its copy in its record and in its words. After 3 newer copies,
   that file is gone.
 
+
+## PD 63. Run now opens the run page at once, and getting ready is the run's first part
+
+Decided 2026-12-09 by the owner (perf round 7, from the round 6 audit). Built 2026-12-09.
+
+Run now waited until Night Shift had checked the project and made the run's own copy of
+it. On a project of 5,800 files that took about 1 s, and the start form waited all that
+time. A problem in the check showed as a message on the form, and no run was made.
+
+1. **The run page opens at once.** Night Shift makes the run and answers. The run page
+   opens before the project is checked and copied.
+2. **Getting ready is the run's first part.** The run checks the project and makes its own
+   copy before its first step. A project without a folder gets its run folder here. While
+   it works, the run page shows "Getting ready" where the steps come.
+3. **A problem there fails the first part.** The run ends as failed before any step. The
+   run page shows "Could not get ready" and the reason, with the same actions as any
+   failed run. The start form shows no message for it.
+4. **A Device that is offline is the same as before.** Its run gets its copy when the
+   Device is back, at the first step that needs it.
+5. **A stop waits for the copy.** A stop while the copy is made waits for it, then stops
+   the run before its first step.
+
+Consequences:
+
+- A run that cannot start because of its project is a failed run in the list. Before, it
+  was a message on the form and nothing else.
+- Every start of a schedule, a webhook and the phone works the same way.
+- The phone shows such a run as failed, with its reason. It has no "Getting ready" part.

@@ -1,6 +1,6 @@
 import { afterAll, afterEach, expect, mock, test } from "bun:test";
 
-import type { RunSummary } from "@nightshift/client";
+import type { RunDetail, RunSummary } from "@nightshift/client";
 
 const realFetch = globalThis.fetch;
 globalThis.fetch = (() => new Promise(() => {})) as unknown as typeof fetch;
@@ -96,4 +96,53 @@ test("a run that a list already showed opens with its title and status before it
 	).toBeTruthy();
 	expect(screen.getByText("nightly-report")).toBeTruthy();
 	expect(screen.queryByText("Run not available")).toBeNull();
+});
+
+const detail = (more: Partial<RunSummary>): RunDetail =>
+	({
+		...row,
+		...more,
+		flow: {
+			version: 1,
+			inputs: [],
+			outputs: [],
+			start: "a",
+			nodes: [],
+			edges: [],
+		},
+		calledFlows: {},
+		flowRevision: null,
+		steps: [],
+		traversals: {},
+		calledTraversals: [],
+		takeOverCommand: null,
+		resumes: [],
+		resumeStepId: null,
+		commands: [],
+		handOffs: [],
+		variables: [],
+		leases: [],
+		services: [],
+	}) as unknown as RunDetail;
+
+test("a run that just started shows its first part while it gets ready", async () => {
+	const queryClient = new QueryClient();
+	queryClient.setQueryData(runQueries.get("run-1").queryKey, detail({}));
+	render(page(queryClient));
+	expect(await screen.findByText("Getting ready")).toBeTruthy();
+	expect(screen.queryByText("No steps yet")).toBeNull();
+});
+
+test("a run that failed in its first part shows the failed part and why", async () => {
+	const queryClient = new QueryClient();
+	const reason =
+		"Studio could not make the run's copy of the project. The project has no commits yet.";
+	queryClient.setQueryData(
+		runQueries.get("run-1").queryKey,
+		detail({ status: "failed", reason, endedAt: 2 }),
+	);
+	render(page(queryClient));
+	expect(await screen.findByText("Could not get ready")).toBeTruthy();
+	expect(screen.getByText(reason, { exact: false })).toBeTruthy();
+	expect(screen.queryByText("No steps yet")).toBeNull();
 });

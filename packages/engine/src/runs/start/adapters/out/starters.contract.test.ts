@@ -15,9 +15,7 @@ startersContract("in memory", async () => {
 	return {
 		starters,
 		selfName: "Mac mini",
-		async person(id, name, email) {
-			if (!email.endsWith(".invalid")) starters.author(id, { name, email });
-		},
+		async person() {},
 		started: async (runId, personId) =>
 			runRecord({
 				id: runId,

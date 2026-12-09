@@ -3,15 +3,7 @@ import type { RunSummary } from "../../../../read";
 import type { Starters } from "../../application/ports";
 
 export function inMemoryStarters(selfName = "This computer") {
-	const authors = new Map<string, { name: string; email: string }>();
 	const twin = {
-		author(personId: string, identity: { name: string; email: string }) {
-			authors.set(personId, identity);
-		},
-
-		async gitAuthor(personId: string) {
-			return authors.get(personId) ?? null;
-		},
 		async summary(row: RunRow, device: { id: string; name: string }) {
 			const here = device.id === row.walkerId;
 			return {

@@ -1,3 +1,4 @@
+import type { FirstPart } from "@nightshift/client";
 import {
 	Empty,
 	EmptyDescription,
@@ -20,6 +21,7 @@ import type { Artifact, RunDetail, RunStatus, StepSummary } from "@/shared/api";
 import { formatTime } from "@/shared/format";
 import type { ItemScope } from "../steps";
 import { emptyTranscript, type TranscriptState } from "../transcript";
+import { FirstPartItem } from "./first-part";
 import { StepChapter } from "./step-chapter";
 
 export type StepPick = { stepId: string; seq: number };
@@ -41,6 +43,7 @@ export function RunStory({
 	stepAction,
 	stepContext,
 	ending,
+	firstPart,
 }: {
 	run: RunDetail;
 	steps: StepSummary[];
@@ -58,6 +61,7 @@ export function RunStory({
 	stepAction?: (step: StepSummary) => ReactNode;
 	stepContext?: (step: StepSummary) => ReactNode;
 	ending: ReactNode;
+	firstPart: FirstPart | null;
 }) {
 	const { scrollToMessage } = useMessageScroller();
 
@@ -69,6 +73,22 @@ export function RunStory({
 		);
 		return () => cancelAnimationFrame(frame);
 	}, [pick, scrollToMessage]);
+
+	if (story.length === 0 && firstPart !== null && !focus) {
+		return (
+			<MessageScroller>
+				<MessageScrollerViewport aria-label="The run, step by step">
+					<MessageScrollerContent className="mx-auto w-full max-w-3xl gap-6 px-4 py-6 md:px-8">
+						<FirstPartItem
+							part={firstPart}
+							runFolder={run.runFolder === true}
+						/>
+						<div className="flex flex-col gap-3 empty:hidden">{ending}</div>
+					</MessageScrollerContent>
+				</MessageScrollerViewport>
+			</MessageScroller>
+		);
+	}
 
 	if (story.length === 0) {
 		return (

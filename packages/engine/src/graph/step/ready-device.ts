@@ -5,6 +5,7 @@ import { deriveWorktrees } from "../../read";
 import { type StepContext, stepFailure } from "../context";
 import {
 	makeRunWorktree,
+	notMade,
 	readyRunFolder,
 	restoreRunCopy,
 } from "./run-worktree";
@@ -65,18 +66,14 @@ export async function readyDevice(
 		const notReady = await readyRunFolder(ctx, step, runState);
 		if (notReady?.kind === "offline") return offline(notReady.at);
 		if (notReady?.kind === "refused") {
-			return fail(
-				`${notReady.at.name} could not make the run's folder. ${stepFailure(notReady.error, `the run folder of run ${ctx.run.id}`)}`,
-			);
+			return fail(notMade(notReady, true, ctx.run.id));
 		}
 		return null;
 	}
 	const made = await makeRunWorktree(ctx, runState);
 	if (made?.kind === "offline") return offline(made.at);
 	if (made?.kind === "refused") {
-		return fail(
-			`${made.at.name} could not make the run's copy of the project. ${stepFailure(made.error, `the worktree of run ${ctx.run.id}`)}`,
-		);
+		return fail(notMade(made, false, ctx.run.id));
 	}
 	if (made?.kind === "made") {
 		runState = await ctx.log.state(ctx.run.id);

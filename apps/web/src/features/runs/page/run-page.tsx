@@ -1,6 +1,7 @@
 import {
 	askWhy,
 	askWhyAnswer,
+	firstPart,
 	mergeSteps,
 	runNow,
 	runReport,
@@ -372,6 +373,7 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 			stepAction={stepAction}
 			stepContext={stepContext}
 			ending={ending}
+			firstPart={firstPart(runData, status, steps)}
 		/>
 	);
 

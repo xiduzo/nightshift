@@ -40,6 +40,7 @@ Older records in `docs/research/` still write "ADR n" for these decisions.
 | 60 | A step's changed files open only when they are few | [runs.md](runs.md) |
 | 61 | Night Shift keeps the newest 3 copies of the database | [runs.md](runs.md) |
 | 62 | The phone opens on what it kept, and checks the sign-in after | [phone.md](phone.md) |
+| 63 | Run now opens the run page at once, and getting ready is the run's first part | [runs.md](runs.md) |
 | 65 | The next Gate shows as your answer goes | [gates.md](gates.md) |
 | 66 | A Knowledge page shows the list it has at once | [knowledge.md](knowledge.md) |
 

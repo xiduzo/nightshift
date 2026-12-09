@@ -23,17 +23,6 @@ export function startersContract(
 			await under.close();
 		});
 
-		test("a Person with a real email commits in their name, one without a real email as nobody", async () => {
-			await under.person("person-carol", "Carol", "carol@example.com");
-			await under.person("person-local", "Local", "kim@nightshift.invalid");
-			expect(await under.starters.gitAuthor("person-carol")).toEqual({
-				name: "Carol",
-				email: "carol@example.com",
-			});
-			expect(await under.starters.gitAuthor("person-local")).toBeNull();
-			expect(await under.starters.gitAuthor("person-nobody")).toBeNull();
-		});
-
 		test("a run's summary names this computer as its Walker, and its Device", async () => {
 			await under.person("person-carol", "Carol", "carol@example.com");
 			const row = await under.started("run-1", "person-carol");

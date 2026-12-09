@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Access } from "../../access";
-import { kindOf, resolveInputs, runFolderOn } from "../../graph";
+import { kindOf, resolveInputs } from "../../graph";
 import { runDueAt } from "../../log";
 import type { Projects } from "../../projects";
 import type { StartHolds, wireWalk } from "../walk";
@@ -73,7 +73,6 @@ export function wireStart(deps: StartDeps): Start {
 		rules: {
 			works: (node) => kindOf(node).works(node),
 			resolveInputs,
-			runFolderOn,
 			dueAt: runDueAt,
 		},
 	});

@@ -6,6 +6,7 @@ import {
 	type RunStatus,
 	WALKED_ELSEWHERE,
 } from "../../run-status";
+import { prepareRun } from "../step";
 import { type AnswerPlan, CONTINUED, planAnswer } from "./answer-plan";
 import { findOverdue } from "./deadlines";
 import type { Drives } from "./drive";
@@ -72,7 +73,7 @@ export function createTurns(
 	): Promise<Taken> {
 		reserve(runId, intent, {});
 		const { row, inputs, stopAt, dueAt } = await intent.prepare();
-		drive(row, inputOf({ kind: "start", inputs, stopAt, dueAt }));
+		drive(row, inputOf({ kind: "start", inputs, stopAt, dueAt }), prepareRun);
 		return DRIVING;
 	}
 

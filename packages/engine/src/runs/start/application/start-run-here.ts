@@ -1,8 +1,8 @@
 import type { Flow } from "@nightshift/flows";
 import { Refusal } from "@nightshift/refusal";
 import type { StartRunInput } from "../../../contract";
-import type { Device, RunFolder, Worktree } from "../../../device";
-import type { resolveInputs, runFolderOn } from "../../../graph";
+import type { Device } from "../../../device";
+import type { resolveInputs } from "../../../graph";
 import type {
 	EnginePayloads,
 	RunPlan,
@@ -34,8 +34,6 @@ export type NewRun = {
 	flowRevision: string | null;
 	calledFlowRevisions: Record<string, string>;
 	title: string;
-	worktreePath: string;
-	branch: string;
 	baseRef: string;
 	walkerId: string;
 	plan: RunPlan;
@@ -57,7 +55,6 @@ export type StartRunHerePorts = {
 	rules: {
 		works: Works;
 		resolveInputs: typeof resolveInputs;
-		runFolderOn: typeof runFolderOn;
 		dueAt: typeof runDueAt;
 	};
 };
@@ -115,31 +112,6 @@ export const startRunHere =
 									jsonText: "strict",
 								}),
 						});
-						const authorId = input.startedBy ?? startedBy;
-						const author =
-							authorId && !runFolder
-								? await starters.gitAuthor(authorId)
-								: null;
-						const made: Worktree | RunFolder | null = planned.run.offline
-							? null
-							: runFolder
-								? await rules.runFolderOn(device, {
-										id: runId,
-										projectId: project.id,
-									})
-								: await device.worktree({
-										id: runId,
-										projectId: project.id,
-										...(input.baseRef !== undefined
-											? { baseRef: input.baseRef }
-											: {}),
-										...(author ? { author } : {}),
-									});
-						const worktree = made && {
-							worktreePath: made.worktreePath,
-							branch: made.branch,
-							baseRef: made.baseRef,
-						};
 						if (deadline.aborted) {
 							throw new Refusal("unavailable", START_TOO_LONG);
 						}
@@ -155,9 +127,7 @@ export const startRunHere =
 							flowRevision: prepared.flowRevision,
 							calledFlowRevisions: prepared.calledFlowRevisions,
 							title: prepared.title,
-							worktreePath: worktree?.worktreePath ?? "",
-							branch: worktree?.branch ?? "",
-							baseRef: worktree?.baseRef ?? input.baseRef ?? "",
+							baseRef: input.baseRef ?? "",
 							walkerId,
 							plan: planned.plan,
 							started: {
@@ -177,20 +147,6 @@ export const startRunHere =
 								...(hour ? { hour } : {}),
 							},
 						});
-						if (worktree) {
-							await facts.append({
-								type: "WorktreeCreated",
-								runId,
-								payload: worktree,
-							});
-						}
-						if (made && "warning" in made && made.warning) {
-							await facts.append({
-								type: "RunWarned",
-								runId,
-								payload: { kind: "base-ref", message: made.warning },
-							});
-						}
 						for (const message of [...planned.notes, ...prepared.notes]) {
 							await facts.append({
 								type: "RunWarned",
