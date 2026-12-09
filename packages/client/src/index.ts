@@ -406,6 +406,7 @@ export {
 	type MoonPhase,
 	moonPhase,
 	now,
+	parseInstant,
 } from "./time";
 export { createUsageQueries } from "./usage";
 export {

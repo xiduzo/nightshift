@@ -39,5 +39,6 @@ Older records in `docs/research/` still write "ADR n" for these decisions.
 | 59 | A running run shows a time only when earlier runs back it | [runs.md](runs.md) |
 | 60 | A step's changed files open only when they are few | [runs.md](runs.md) |
 | 61 | Night Shift keeps the newest 3 copies of the database | [runs.md](runs.md) |
+| 62 | The phone opens on what it kept, and checks the sign-in after | [phone.md](phone.md) |
 
 To add one, take the number after the highest PD number. Add the decision to the page of its area and to this table.

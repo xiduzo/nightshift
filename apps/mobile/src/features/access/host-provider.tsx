@@ -14,20 +14,35 @@ import {
 import {
 	forgetHostAddress,
 	forgetKeptQueries,
+	forgetKeptSession,
 	hostAddressOf,
+	type KeptSession,
 	keepQueries,
 	loadHostAddress,
 	needsHttps,
+	readKeptSession,
 	saveHostAddress,
 } from "@/shared/api";
 import { type Host, hostAt } from "./host";
+import {
+	hostAnswerOf,
+	keptLeft,
+	signedInPerson,
+	signInState,
+} from "./sign-in-state";
 
 export type Person = { name: string; email: string };
 
 export type HostState =
 	| { status: "loading" }
 	| { status: "signed-out"; address: string | null }
-	| { status: "signed-in"; host: Host; person: Person };
+	| {
+			status: "signed-in";
+			host: Host;
+			person: Person;
+			current: boolean;
+			check(): void;
+	  };
 
 export type SignInResult = "signed-in" | "needs-code";
 
@@ -58,22 +73,34 @@ function notOfHost(query: { queryKey: readonly unknown[] }): boolean {
 	return query.queryKey[0] !== "host";
 }
 
-async function readSession(host: Host) {
-	const { data, error } = await host.auth.getSession();
-	if (error) throw new Error(error.message ?? UNREACHABLE);
-	return data;
+async function readSession(host: Host): Promise<KeptSession | null> {
+	const answer = hostAnswerOf(await host.auth.getSession());
+	if (answer.kind === "no-answer") {
+		throw new Error(answer.message ?? UNREACHABLE);
+	}
+	return answer.kind === "session" ? answer.session : null;
 }
 
-function useKeptQueries(host: Host | null, personId: string | undefined) {
+type Start = { address: string | null; kept: KeptSession | null };
+
+async function readStart(): Promise<Start> {
+	const address = await loadHostAddress().catch(() => null);
+	if (!address) return { address: null, kept: null };
+	return { address, kept: await readKeptSession(address) };
+}
+
+function useKeptQueries(
+	host: Host | null,
+	personId: string | undefined,
+): string | null {
 	const queryClient = useQueryClient();
-	const key = host && personId ? `${host.address} ${personId}` : null;
 	const [restored, setRestored] = useState<string | null>(null);
 	useEffect(() => {
 		if (!host || !personId) return;
 		const [stop, restoring] = keepQueries(queryClient, host.address, personId);
 		let current = true;
 		void restoring.finally(() => {
-			if (current) setRestored(`${host.address} ${personId}`);
+			if (current) setRestored(personId);
 		});
 		return () => {
 			current = false;
@@ -81,19 +108,20 @@ function useKeptQueries(host: Host | null, personId: string | undefined) {
 			setRestored(null);
 		};
 	}, [queryClient, host, personId]);
-	return key !== null && restored === key;
+	return host && personId && restored === personId ? personId : null;
 }
 
 export function HostProvider({ children }: { children: ReactNode }) {
 	const queryClient = useQueryClient();
 	const [address, setAddress] = useState<string | null | undefined>();
+	const [kept, setKept] = useState<KeptSession | null>(null);
 	const pending = useRef<Host | null>(null);
 
 	useEffect(() => {
-		loadHostAddress().then(
-			(saved) => setAddress(saved ?? null),
-			() => setAddress(null),
-		);
+		void readStart().then((start) => {
+			setKept(start.kept);
+			setAddress(start.address);
+		});
 	}, []);
 
 	const host = useMemo(() => (address ? hostAt(address) : null), [address]);
@@ -104,13 +132,31 @@ export function HostProvider({ children }: { children: ReactNode }) {
 		queryFn: () => (host ? readSession(host) : null),
 		networkMode: "always",
 	});
-	const personId = session.data?.user.id;
-	const restored = useKeptQueries(host, personId);
+	const check = {
+		answered: session.data !== undefined,
+		failed: session.isError,
+		data: session.data ?? null,
+	};
+	const personId = signedInPerson(kept, check)?.id;
+	const restoredPerson = useKeptQueries(host, personId);
+	const sign = signInState({ address, kept, session: check, restoredPerson });
+
+	const left = keptLeft(kept, check);
+	useEffect(() => {
+		if (!left || !kept || !address) return;
+		setKept(null);
+		queryClient.removeQueries({ predicate: notOfHost });
+		if (left === "revoked") {
+			void forgetKeptQueries(address, kept.user.id);
+			void forgetKeptSession(address);
+		}
+	}, [left, kept, address, queryClient]);
 
 	const enter = useCallback(
 		async (next: Host) => {
 			pending.current = null;
 			const signedIn = await readSession(next);
+			setKept(null);
 			await saveHostAddress(next.address);
 			queryClient.removeQueries({ predicate: notOfHost });
 			queryClient.setQueryData(sessionKey(next.address), signedIn);
@@ -191,21 +237,21 @@ export function HostProvider({ children }: { children: ReactNode }) {
 		setAddress(null);
 	}, [signOut]);
 
+	const recheck = session.refetch;
+	const checkAgain = useCallback(() => void recheck(), [recheck]);
+
 	const state: HostState =
-		address === undefined ||
-		(host && session.isPending) ||
-		(session.data && !restored)
-			? { status: "loading" }
-			: host && session.data
-				? {
-						status: "signed-in",
-						host,
-						person: {
-							name: session.data.user.name,
-							email: session.data.user.email,
-						},
-					}
-				: { status: "signed-out", address };
+		sign.status === "signed-in" && host
+			? {
+					status: "signed-in",
+					host,
+					person: { name: sign.person.name, email: sign.person.email },
+					current: sign.current,
+					check: checkAgain,
+				}
+			: sign.status === "signed-out"
+				? { status: "signed-out", address: address ?? null }
+				: { status: "loading" };
 
 	const value = useMemo(
 		() => ({ state, signIn, verifyCode, signOut, forget }),
@@ -223,7 +269,12 @@ export function useHost(): HostValue {
 	return value;
 }
 
-export function useSignedIn(): { host: Host; person: Person } {
+export function useSignedIn(): {
+	host: Host;
+	person: Person;
+	current: boolean;
+	check(): void;
+} {
 	const { state } = useHost();
 	if (state.status !== "signed-in") {
 		throw new Error("useSignedIn needs a signed-in Host.");

@@ -16,4 +16,5 @@ export {
 	type MoonPhase,
 	moonPhase,
 	now,
+	parseInstant,
 } from "@nightshift/time";
