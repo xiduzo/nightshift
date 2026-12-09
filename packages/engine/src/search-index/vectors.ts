@@ -109,6 +109,9 @@ const LOAD_TRIES = 3;
 
 type Loading = { matrix: VectorMatrix | null; changed: boolean };
 
+const textHash = (text: string) =>
+	new Bun.CryptoHasher("sha256").update(text).digest("hex");
+
 const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 export class BunSqliteVectorStore extends VectorStore {
@@ -133,10 +136,23 @@ export class BunSqliteVectorStore extends VectorStore {
 		documents: DocumentInterface[],
 		options?: { ids?: string[] },
 	): Promise<string[]> {
-		const vectors = await this.embeddings.embedDocuments(
-			documents.map((document) => document.pageContent),
+		const known = this.db.prepare<{ vec: Uint8Array }, [string, string]>(
+			"SELECT v.vec FROM vector_texts t JOIN vectors v ON v.project_id = t.project_id AND v.id = t.id WHERE t.project_id = ? AND t.hash = ? LIMIT 1",
 		);
-		return this.addVectors(vectors, documents, options);
+		const vectors = documents.map((document) => {
+			const row = known.get(this.projectId, textHash(document.pageContent));
+			return row ? Array.from(new Float32Array(row.vec.slice().buffer)) : null;
+		});
+		const missing = documents.filter((_, i) => vectors[i] === null);
+		const made = await this.embeddings.embedDocuments(
+			missing.map((document) => document.pageContent),
+		);
+		let next = 0;
+		return this.addVectors(
+			vectors.map((vector) => vector ?? (made[next++] as number[])),
+			documents,
+			options,
+		);
 	}
 
 	async addVectors(
@@ -149,6 +165,9 @@ export class BunSqliteVectorStore extends VectorStore {
 		);
 		const put = this.db.prepare(
 			"INSERT OR REPLACE INTO vectors (project_id, id, text, metadata, vec) VALUES (?, ?, ?, ?, ?)",
+		);
+		const putHash = this.db.prepare(
+			"INSERT OR REPLACE INTO vector_texts (project_id, id, hash) VALUES (?, ?, ?)",
 		);
 		const rows = documents.map((document, i) => {
 			const vector = vectors[i];
@@ -169,6 +188,7 @@ export class BunSqliteVectorStore extends VectorStore {
 					row.metadata,
 					new Uint8Array(row.vec.buffer),
 				);
+				putHash.run(this.projectId, row.id, textHash(row.text));
 			}
 		})();
 		this.change((matrix) => {
@@ -185,8 +205,14 @@ export class BunSqliteVectorStore extends VectorStore {
 		const drop = this.db.prepare(
 			"DELETE FROM vectors WHERE project_id = ? AND id = ?",
 		);
+		const dropHash = this.db.prepare(
+			"DELETE FROM vector_texts WHERE project_id = ? AND id = ?",
+		);
 		this.db.transaction(() => {
-			for (const id of ids) drop.run(this.projectId, id);
+			for (const id of ids) {
+				drop.run(this.projectId, id);
+				dropHash.run(this.projectId, id);
+			}
 		})();
 		this.change((matrix) => {
 			for (const id of ids) matrix.remove(id);

@@ -170,6 +170,26 @@ describe("search by meaning", () => {
 		expect((await search.meaning("p1")).total).toBe(3);
 	});
 
+	test("a file that moves keeps its vectors: nothing is embedded again, and it is found at its new place", async () => {
+		for (const [path, text] of Object.entries(FILES)) await put(path, text);
+		await prepared();
+		const before = await search.search("p1", "vehicle", { mode: "meaning" });
+
+		embeddings.embedded = 0;
+		await rm(join(dir, "cars.md"));
+		await put("moved/cars.md", FILES["cars.md"]);
+		await search.refresh("p1");
+		await prepared();
+		expect(embeddings.embedded).toBe(0);
+		const after = await search.search("p1", "vehicle", { mode: "meaning" });
+		expect(after).toEqual(
+			before.map((hit) =>
+				hit.path === "cars.md" ? { ...hit, path: "moved/cars.md" } : hit,
+			),
+		);
+		expect(paths(after)).toContain("moved/cars.md");
+	});
+
 	test("without Ollama, it finds by words only and says how it stands", async () => {
 		ready = "no-ollama";
 		for (const [path, text] of Object.entries(FILES)) await put(path, text);
