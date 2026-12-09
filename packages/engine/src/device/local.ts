@@ -253,11 +253,11 @@ export function localDevice(deps: LocalDeviceDeps): Device {
 		},
 		...(snapshots
 			? {
-					snapshotWorktree: async ({ cwd }) => ({
-						tree: await snapshots.snapshotTree(cwd),
+					snapshotWorktree: async ({ cwd, refresh = false }) => ({
+						tree: await snapshots.snapshotTree(cwd, { refresh }),
 					}),
-					async worktreeChanges({ cwd, from }) {
-						const to = await snapshots.snapshotTree(cwd);
+					async worktreeChanges({ cwd, from, refresh = false }) {
+						const to = await snapshots.snapshotTree(cwd, { refresh });
 						return snapshots.treeChanges(cwd, from, to);
 					},
 				}
