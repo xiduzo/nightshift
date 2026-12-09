@@ -17,7 +17,7 @@ import {
 	runNow,
 	runningStep,
 	runningSteps,
-	stepChangedFiles,
+	stepChangeTotals,
 	stepName,
 	stepState,
 	TEST_RUN_HINT,
@@ -43,7 +43,7 @@ import {
 	Share as ShareIcon,
 	SquareTerminal,
 } from "lucide-react-native";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { Platform, View } from "react-native";
 
 import { useHost, useHostQueries } from "@/features/access";
@@ -206,7 +206,19 @@ function RunBody({
 	refresh: () => Promise<unknown>;
 }) {
 	const { colors } = useThemeColors();
-	const steps = mergeSteps(run.steps, live.steps);
+	const steps = useMemo(
+		() => mergeSteps(run.steps, live.steps),
+		[run.steps, live.steps],
+	);
+	const changes = live.entries.changes;
+	const totals = useMemo(
+		() =>
+			stepChangeTotals(
+				changes,
+				steps.map((step) => step.id),
+			),
+		[changes, steps],
+	);
 	const act = useRunAct(run.id, runNow(run, { status: live.status }).status);
 	const shown = runNow(run, { status: live.status, steps, acting: act.acting });
 	const { status, ended, allows } = shown;
@@ -264,8 +276,7 @@ function RunBody({
 		restartStep,
 		rerunFrom,
 	};
-	const stepIds = steps.map((step) => step.id);
-	const changed = stepChangedFiles(live.entries.changes, stepIds).length > 0;
+	const changed = totals.files > 0;
 	const look = runStatusLook(status, shown.result);
 	const signal = shown.notice?.signal ?? null;
 	const reconnecting = live.connection === "reconnecting" && !ended;
@@ -429,8 +440,7 @@ function RunBody({
 					run={run}
 					ended={ended}
 					links={links}
-					changes={live.entries.changes}
-					stepIds={stepIds}
+					totals={totals}
 					connecting={live.connection === "connecting"}
 				/>
 				<StepsSection

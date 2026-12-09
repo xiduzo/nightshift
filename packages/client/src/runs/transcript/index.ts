@@ -10,11 +10,13 @@ export {
 export { projectPath } from "./project-path";
 export {
 	applyStepChanges,
+	type ChangeTotals,
 	lastWorktreeChanges,
 	linesLabel,
 	type StepChangedFiles,
 	type StepChanges,
 	stepChangedFiles,
+	stepChangeTotals,
 } from "./step-changes";
 export { isLaunchNotice, subagentTask } from "./subagent";
 export { stepTodos, type Todo } from "./todos";

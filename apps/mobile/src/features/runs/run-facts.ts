@@ -1,4 +1,5 @@
 import {
+	type ChangeTotals,
 	compactCount,
 	costLabel,
 	energyLead,
@@ -9,7 +10,6 @@ import {
 	type RunDetail,
 	type RunEnergy,
 	type RunStatus,
-	type StepChangedFiles,
 	type StepSummary,
 	tokensLabel,
 	tokensSplit,
@@ -277,18 +277,9 @@ export function moreActions(
 	return more;
 }
 
-export function changesSummary(
-	groups: readonly Pick<
-		StepChangedFiles,
-		"files" | "added" | "removed" | "omitted"
-	>[],
-): string {
-	const paths = new Set(groups.flatMap((g) => g.files.map((f) => f.path)));
-	const count =
-		paths.size + groups.reduce((sum, group) => sum + group.omitted, 0);
-	const added = groups.reduce((sum, group) => sum + group.added, 0);
-	const removed = groups.reduce((sum, group) => sum + group.removed, 0);
-	return `${count === 1 ? "1 file" : `${count} files`} · +${added} −${removed}`;
+export function changesSummary(totals: ChangeTotals): string {
+	const { files, added, removed } = totals;
+	return `${files === 1 ? "1 file" : `${files} files`} · +${added} −${removed}`;
 }
 
 export function sizeLabel(bytes: number): string {

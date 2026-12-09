@@ -1,13 +1,12 @@
 import {
 	type Artifact,
+	type ChangeTotals,
 	createRunQueries,
 	deadlineSoon,
 	type OpenGate,
 	type RunDetail,
 	type RunStatus,
-	type StepChanges,
 	type StepSummary,
-	stepChangedFiles,
 } from "@nightshift/client";
 import { Text } from "@nightshift/ui-native/components/ui/text";
 import { useQuery } from "@tanstack/react-query";
@@ -122,15 +121,13 @@ export function ChangesSection({
 	run,
 	ended,
 	links,
-	changes,
-	stepIds,
+	totals,
 	connecting,
 }: {
 	run: RunDetail;
 	ended: boolean;
 	links: readonly RunLink[];
-	changes: StepChanges;
-	stepIds: string[];
+	totals: ChangeTotals;
 	connecting: boolean;
 }) {
 	const runQueries = useHostQueries(createRunQueries);
@@ -139,16 +136,15 @@ export function ChangesSection({
 		...useWhileFocused(),
 	});
 	const files: Artifact[] = artifacts.data ?? [];
-	const groups = stepChangedFiles(changes, stepIds);
 	const icon = { sf: "doc.on.doc" as const, lucide: FileDiff };
 
 	return (
 		<NativeSection title="What it changed">
-			{groups.length > 0 ? (
+			{totals.files > 0 ? (
 				<NativeRow
 					icon={icon}
 					title="Changed files"
-					subtitle={changesSummary(groups)}
+					subtitle={changesSummary(totals)}
 					onPress={() => openChanges(run.id)}
 				/>
 			) : connecting ? (
