@@ -29,7 +29,7 @@ import {
 } from "@xyflow/react";
 import { ArrowUpIcon, GroupIcon } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
-import type { Measured } from "../nodes";
+import { type Measured, useOverviewZoom } from "../nodes";
 import { readSubflowKey } from "../subflow";
 import {
 	closesOnZoomOut,
@@ -63,6 +63,7 @@ export function SectionZoom({
 }) {
 	const store = useStoreApi();
 	const { fitView, setCenter, setViewport } = useReactFlow();
+	useOverviewZoom();
 
 	const latest = useRef({ flow, measured, open, onOpen, onClose, fit });
 	latest.current = { flow, measured, open, onOpen, onClose, fit };
