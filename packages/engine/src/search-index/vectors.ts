@@ -104,9 +104,18 @@ export class BunSqliteRecordManager implements RecordManagerInterface {
 	}
 }
 
+const SLICE_ROWS = 2_000;
+const LOAD_TRIES = 3;
+
+type Loading = { matrix: VectorMatrix | null; changed: boolean };
+
+const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
+
 export class BunSqliteVectorStore extends VectorStore {
 	declare FilterType: (doc: DocumentInterface) => boolean;
 	private matrix: VectorMatrix | null = null;
+	private loading: { state: Loading; done: Promise<VectorMatrix> } | null =
+		null;
 
 	constructor(
 		embeddings: EmbeddingsInterface,
@@ -162,12 +171,12 @@ export class BunSqliteVectorStore extends VectorStore {
 				);
 			}
 		})();
-		const { matrix } = this;
-		if (matrix && rows.every((row) => row.vec.length === matrix.dim)) {
-			for (const { vec, ...row } of rows) matrix.put(row, vec);
-		} else {
-			this.matrix = null;
-		}
+		this.change((matrix) => {
+			if (!rows.every((row) => row.vec.length === matrix.dim)) return false;
+			for (const { id, metadata, vec } of rows)
+				matrix.put({ id, metadata }, vec);
+			return true;
+		});
 		return ids;
 	}
 
@@ -179,10 +188,14 @@ export class BunSqliteVectorStore extends VectorStore {
 		this.db.transaction(() => {
 			for (const id of ids) drop.run(this.projectId, id);
 		})();
-		for (const id of ids) this.matrix?.remove(id);
+		this.change((matrix) => {
+			for (const id of ids) matrix.remove(id);
+			return true;
+		});
 	}
 
 	count(): number {
+		if (this.matrix) return this.matrix.size;
 		return (
 			this.db
 				.query<{ n: number }, [string]>(
@@ -192,24 +205,71 @@ export class BunSqliteVectorStore extends VectorStore {
 		);
 	}
 
-	private load(): VectorMatrix {
-		if (this.matrix) return this.matrix;
-		const rows = this.db
-			.query<
-				{ id: string; text: string; metadata: string; vec: Uint8Array },
-				[string]
-			>(
-				"SELECT id, text, metadata, vec FROM vectors WHERE project_id = ? ORDER BY id",
-			)
-			.all(this.projectId);
-		const dim = rows[0] ? rows[0].vec.byteLength / 4 : 0;
-		const matrix = new VectorMatrix(dim, rows.length);
-		for (const { vec, ...row } of rows) {
-			if (vec.byteLength !== dim * 4) continue;
-			matrix.put(row, new Float32Array(vec.slice().buffer));
+	async warm(): Promise<void> {
+		await this.loaded();
+	}
+
+	private change(apply: (matrix: VectorMatrix) => boolean): void {
+		if (this.matrix && !apply(this.matrix)) this.matrix = null;
+		const state = this.loading?.state;
+		if (state?.matrix && !apply(state.matrix)) state.changed = true;
+	}
+
+	private loaded(): Promise<VectorMatrix> {
+		if (this.matrix) return Promise.resolve(this.matrix);
+		if (this.loading) return this.loading.done;
+		const state: Loading = { matrix: null, changed: false };
+		const done = this.read(state).then(
+			(matrix) => {
+				if (this.loading?.state === state) {
+					this.loading = null;
+					this.matrix = matrix;
+				}
+				return matrix;
+			},
+			(error: unknown) => {
+				if (this.loading?.state === state) this.loading = null;
+				throw error;
+			},
+		);
+		this.loading = { state, done };
+		return done;
+	}
+
+	private async read(state: Loading): Promise<VectorMatrix> {
+		for (let tries = 0; tries < LOAD_TRIES; tries++) {
+			const matrix = this.start();
+			state.matrix = matrix;
+			state.changed = false;
+			let after = 0;
+			for (;;) {
+				const rows = this.db
+					.query<
+						{ at: number; id: string; metadata: string; vec: Uint8Array },
+						[string, number, number]
+					>(
+						"SELECT rowid AS at, id, metadata, vec FROM vectors NOT INDEXED WHERE project_id = ? AND rowid > ? ORDER BY rowid LIMIT ?",
+					)
+					.all(this.projectId, after, SLICE_ROWS);
+				for (const { at, vec, ...row } of rows) {
+					after = at;
+					if (vec.byteLength === matrix.dim * 4) matrix.putBytes(row, vec);
+				}
+				if (rows.length < SLICE_ROWS) break;
+				await nextTurn();
+			}
+			if (!state.changed) return matrix;
 		}
-		this.matrix = matrix;
-		return matrix;
+		throw new Error("The vectors changed while they were read.");
+	}
+
+	private start(): VectorMatrix {
+		const first = this.db
+			.query<{ bytes: number; n: number }, [string, string]>(
+				"SELECT (SELECT length(vec) FROM vectors WHERE project_id = ? LIMIT 1) AS bytes, count(*) AS n FROM vectors WHERE project_id = ?",
+			)
+			.get(this.projectId, this.projectId);
+		return new VectorMatrix((first?.bytes ?? 0) / 4, first?.n ?? 0);
 	}
 
 	async similaritySearchVectorWithScore(
@@ -217,18 +277,27 @@ export class BunSqliteVectorStore extends VectorStore {
 		k: number,
 		filter?: this["FilterType"],
 	): Promise<[DocumentInterface, number][]> {
-		const matrix = this.load();
+		const matrix = await this.loaded();
 		if (matrix.size === 0 || query.length !== matrix.dim) return [];
-		const documentAt = (i: number) => {
+		const documentAt = (i: number, pageContent = "") => {
 			const row = matrix.row(i);
 			return new Document({
 				id: row.id,
-				pageContent: row.text,
+				pageContent,
 				metadata: JSON.parse(row.metadata) as Record<string, unknown>,
 			});
 		};
-		return matrix
-			.nearest(query, k, filter ? (i) => filter(documentAt(i)) : undefined)
-			.map(({ row, score }) => [documentAt(row), score]);
+		const found = matrix.nearest(
+			query,
+			k,
+			filter ? (i) => filter(documentAt(i)) : undefined,
+		);
+		const text = this.db.prepare<{ text: string }, [string, string]>(
+			"SELECT text FROM vectors WHERE project_id = ? AND id = ?",
+		);
+		return found.map(({ row, score }) => [
+			documentAt(row, text.get(this.projectId, matrix.row(row).id)?.text ?? ""),
+			score,
+		]);
 	}
 }

@@ -67,6 +67,7 @@ export function inMemorySearchIndex() {
 		model = next;
 	};
 	const matches: string[] = [];
+	const warmed: string[] = [];
 	const sectionsOf = (projectFiles: TwinFile[]) =>
 		projectFiles.flatMap((f) =>
 			f.sections
@@ -105,6 +106,7 @@ export function inMemorySearchIndex() {
 	};
 	const twin = {
 		matches,
+		warmed,
 		seed(
 			projectId: string,
 			file: { path: string; title: string; texts: string[]; sha256?: string },
@@ -259,6 +261,9 @@ export function inMemorySearchIndex() {
 			align(of.model);
 			return {
 				count: () => nearest.get(projectId)?.length ?? 0,
+				warm: async () => {
+					warmed.push(projectId);
+				},
 				similaritySearchVectorWithScore: async (_query, k, filter) =>
 					(nearest.get(projectId) ?? [])
 						.filter(([hit]) => !filter || filter(hit))
