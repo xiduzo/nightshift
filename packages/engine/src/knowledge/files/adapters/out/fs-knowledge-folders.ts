@@ -17,8 +17,8 @@ import {
 	documentResult,
 	type KnowledgeText,
 	type ReadFrom,
+	readsWhole,
 	textResult,
-	textResultFrom,
 	tooLarge,
 } from "../../domain/text";
 
@@ -82,12 +82,10 @@ async function readFolderFile(
 		if (info.size > LOCAL_ONLY_BYTES) throw tooLarge(clean);
 		return documentResult(clean, await loadDocument(abs, "read"), bytes, from);
 	}
-	if (from) {
-		const whole = await readStart(abs, LOCAL_ONLY_BYTES);
-		if (!whole) return null;
-		return textResultFrom(clean, whole.text, whole.size, bytes, from);
-	}
-	const read = await readStart(abs, bytes);
+	const read = await readStart(
+		abs,
+		readsWhole(clean, info.size, bytes, from) ? LOCAL_ONLY_BYTES : bytes,
+	);
 	if (!read) return null;
-	return textResult(clean, read.text, read.size, bytes);
+	return textResult(clean, read.text, read.size, bytes, from);
 }

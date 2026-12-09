@@ -7,6 +7,7 @@ import {
 	SEARCH_DEFAULT,
 	SEARCH_KNOWLEDGE_TOOL,
 	SEARCH_MAX,
+	SPOT_BYTES,
 } from "./brief";
 
 type KnowledgeToolHit = {
@@ -42,13 +43,22 @@ export type KnowledgeReadFrom = {
 	page?: number;
 };
 
+type KnowledgeToolSpot = { line: number; page: number | null };
+
+type KnowledgeToolHeading = { text: string; line: number; level: number };
+
 type KnowledgeToolFile = {
 	path: string;
 	title: string;
 	text: string;
 	size: number;
 	truncated: boolean;
-	from?: { line: number; page: number | null };
+	from?: KnowledgeToolSpot;
+	next?: KnowledgeToolSpot;
+	section?: KnowledgeToolHeading;
+	before?: KnowledgeToolHeading[];
+	after?: KnowledgeToolHeading[];
+	outline?: KnowledgeToolHeading[];
 };
 
 export type KnowledgePort = {
@@ -98,10 +108,41 @@ function spotOf(args: unknown): KnowledgeReadFrom | undefined {
 	return Object.keys(from).length > 0 ? from : undefined;
 }
 
-function spotLine(from: { line: number; page: number | null }): string {
-	return from.page !== null
-		? `page ${from.page}, line ${from.line}`
-		: `line ${from.line}`;
+const named = (headings: readonly KnowledgeToolHeading[]) =>
+	headings.map((h) => `"${h.text}" (line ${h.line})`).join(", ");
+
+function spotHead(file: KnowledgeToolFile, from: KnowledgeToolSpot): string {
+	const { next, section } = file;
+	if (from.line === 1 && from.page === null && !next && !file.truncated) {
+		return "This is the whole file.";
+	}
+	const paged = from.page !== null;
+	const lines = paged
+		? `from page ${from.page}, line ${from.line}`
+		: next
+			? `lines ${from.line} to ${next.line - 1}`
+			: `from line ${from.line} to the end`;
+	const where = !section
+		? `This is ${lines}.`
+		: section.line === from.line && !file.truncated
+			? `This is the section "${section.text}", ${lines}.`
+			: `This is ${lines} of the section "${section.text}"${section.line === from.line ? "" : `, which starts at line ${section.line}`}.`;
+	const around = [
+		file.before?.length ? `Before it: ${named(file.before)}.` : "",
+		file.after?.length ? `After it: ${named(file.after)}.` : "",
+	].filter((part) => part !== "");
+	const on = !next
+		? "The file ends here."
+		: `To read on, call ${KNOWLEDGE_TOOLS.readKnowledge} with ${next.page !== null ? `page ${next.page} and ` : ""}line ${next.line}.`;
+	return [where, ...around, on].join(" ");
+}
+
+function outlineText(outline: readonly KnowledgeToolHeading[]): string {
+	const top = Math.min(...outline.map((h) => h.level));
+	return [
+		`Its headings, each with its line. Call ${KNOWLEDGE_TOOLS.readKnowledge} with a line to read from there:`,
+		...outline.map((h) => `${"  ".repeat(h.level - top)}${h.text} (${h.line})`),
+	].join("\n");
 }
 
 function field(args: unknown, key: string): unknown {
@@ -218,7 +259,7 @@ export function knowledgeTools(
 				const file = await port.readKnowledge(
 					project.id,
 					path.trim(),
-					READ_BYTES,
+					from ? SPOT_BYTES : READ_BYTES,
 					from,
 				);
 				used(project.id, {
@@ -232,20 +273,18 @@ export function knowledgeTools(
 					return `${where.charAt(0).toUpperCase()}${where.slice(1)} has no file "${path.trim()}". Call ${KNOWLEDGE_TOOLS.searchKnowledge} for the paths.`;
 				}
 				const where = file.from
-					? file.truncated
-						? ` This is ${kilobytes(READ_BYTES)} from ${spotLine(file.from)}.`
-						: ` This is the text from ${spotLine(file.from)} on.`
-					: file.truncated
-						? ` This is its first ${kilobytes(READ_BYTES)}.`
-						: "";
-				const missed =
-					from && !file.from
+					? ` ${spotHead(file, file.from)}`
+					: from
 						? ` It has no ${from.section ? `section "${from.section}"` : "such page or line"}: this is its start.`
-						: "";
-				const head =
-					file.truncated || file.from || missed
-						? `${file.path}: ${file.title}. The file is ${kilobytes(file.size)}.${where}${missed}`
-						: `${file.path}: ${file.title}`;
+						: file.truncated
+							? ` This is its first ${kilobytes(READ_BYTES)}.`
+							: "";
+				const outline = file.outline?.length
+					? `\n${outlineText(file.outline)}`
+					: "";
+				const head = where
+					? `${file.path}: ${file.title}. The file is ${kilobytes(file.size)}.${where}${outline}`
+					: `${file.path}: ${file.title}`;
 				return `${head}\n\n${file.text}`;
 			},
 		},

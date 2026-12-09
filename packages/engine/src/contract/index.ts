@@ -33,6 +33,11 @@ export type {
 	SpaceLease,
 } from "./leases";
 export { isLoopbackHost } from "./loopback";
+export {
+	isMarkdown,
+	type MarkdownHeading,
+	markdownHeadings,
+} from "./markdown";
 export { NotOnThisComputer } from "./not-on-this-computer";
 export type { OffersPort } from "./offers";
 export type {

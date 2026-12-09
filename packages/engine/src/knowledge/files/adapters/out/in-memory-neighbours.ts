@@ -108,16 +108,6 @@ export function inMemoryFilesPorts() {
 		notes: inMemoryWaitingNotes(),
 		sync: inMemoryFolderSync(),
 		deviceId: "laptop",
-		markdown: {
-			isMarkdown: (path: string) => path.endsWith(".md"),
-			headings: (text: string) =>
-				text.split("\n").flatMap((line) => {
-					const match = /^(#{1,6})\s+(.+)$/.exec(line);
-					return match?.[1] && match[2]
-						? [{ level: match[1].length, text: match[2] }]
-						: [];
-				}),
-		},
 		intro: "Read this index first.",
 	};
 }

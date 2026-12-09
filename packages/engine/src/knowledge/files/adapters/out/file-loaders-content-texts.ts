@@ -7,8 +7,8 @@ import type { ContentTexts } from "../../application/ports";
 import { cleanPath } from "../../domain/paths";
 import {
 	documentResult,
+	readsWhole,
 	textResult,
-	textResultFrom,
 	tooLarge,
 } from "../../domain/text";
 
@@ -27,14 +27,15 @@ export function fileLoadersContentTexts(): ContentTexts {
 					from,
 				);
 			}
-			if (from) {
-				const whole = Buffer.from(
-					content.subarray(0, LOCAL_ONLY_BYTES),
-				).toString("utf8");
-				return textResultFrom(clean, whole, content.length, bytes, from);
-			}
-			const start = Buffer.from(content.subarray(0, bytes)).toString("utf8");
-			return textResult(clean, start, content.length, bytes);
+			const read = Buffer.from(
+				content.subarray(
+					0,
+					readsWhole(clean, content.length, bytes, from)
+						? LOCAL_ONLY_BYTES
+						: bytes,
+				),
+			).toString("utf8");
+			return textResult(clean, read, content.length, bytes, from);
 		},
 	};
 }

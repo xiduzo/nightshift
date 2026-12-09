@@ -1,13 +1,7 @@
 import { iso } from "@nightshift/time";
+import type { MarkdownHeading } from "../../../contract";
 import { type Description, oneLine } from "./describe";
 import type { KnowledgeFile } from "./paths";
-
-export type MarkdownHeading = { level: number; text: string };
-
-export type MarkdownRules = {
-	isMarkdown(path: string): boolean;
-	headings(text: string): MarkdownHeading[];
-};
 
 const MAX_OUTLINED_FILES = 100;
 const MAX_OUTLINE_HEADINGS = 12;

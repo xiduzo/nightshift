@@ -1544,8 +1544,13 @@ has two tools (where its harness takes them), and so does `nightshift mcp`:
 - `search_knowledge` (`query`, `limit`): the best files first, each with
   its path, title, the section it found (heading, line, page of a PDF) and
   an excerpt with the words found in bold.
-- `read_knowledge` (`path`, and `section`, `page` or `line` from a hit):
-  one file, at most 100 KB: from its start, or from the spot the hit names.
+- `read_knowledge` (`path`, and `section`, `page` and `line` from a hit):
+  the section the hit names, at most 8 KB. The read starts at the section's
+  heading at or above the hit's line. It stops where the section ends. The
+  answer names the heading before it, the next headings with their lines, and
+  the line to read on from. A file that fits in 8 KB comes whole. With only a
+  `path`: the file from its start, at most 100 KB. A markdown file larger
+  than that starts with its headings and their lines.
   A section starts at its heading, else at the first line with its words.
   A line counts in the page given. The answer says where the text starts.
   For a PDF or Word file, its text.
