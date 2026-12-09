@@ -6,7 +6,18 @@ import {
 	runFacts as storedFacts,
 } from "@nightshift/db/schema";
 import { asDate, now } from "@nightshift/time";
-import { and, desc, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import {
+	and,
+	asc,
+	desc,
+	eq,
+	gte,
+	inArray,
+	isNull,
+	lt,
+	or,
+	sql,
+} from "drizzle-orm";
 import type {
 	Derive,
 	RunBus,
@@ -348,10 +359,11 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 			.where(
 				and(
 					eq(storedFacts.status, "waiting"),
-					eq(run.spaceId, spaceId),
+					eq(sql`+${run.spaceId}`, spaceId),
 					isNull(project.removedAt),
 				),
-			);
+			)
+			.orderBy(asc(run.createdAt), asc(run.id));
 		const open = await log.derive(
 			rows.map((r) => r.run.id),
 			openGate,
