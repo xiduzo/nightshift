@@ -5,6 +5,7 @@ import type { Laid } from "./read-layout";
 import { readLayout } from "./read-layout";
 
 const GAIN = 1.1;
+const WRAPPED_MAX_NODES = 60;
 
 export function fitZoom(boxes: Map<string, Box>, viewport: Size): number {
 	const all = [...boxes.values()];
@@ -17,14 +18,21 @@ export function fitZoom(boxes: Map<string, Box>, viewport: Size): number {
 	return Math.min(1, viewport.width / width, viewport.height / height);
 }
 
+function candidateDirections(
+	graph: LayoutGraph,
+	viewport: Size | undefined,
+): Direction[] {
+	if (!viewport) return ["right"];
+	if (graph.nodes.length > WRAPPED_MAX_NODES) return ["right", "down"];
+	return ["right", "wrapped", "down"];
+}
+
 export async function layoutBest(
 	layout: ElkLayout,
 	graph: LayoutGraph,
 	viewport?: Size,
 ): Promise<Laid & { direction: Direction }> {
-	const directions: Direction[] = viewport
-		? ["right", "wrapped", "down"]
-		: ["right"];
+	const directions = candidateDirections(graph, viewport);
 	let best: (Laid & { direction: Direction; zoom: number }) | undefined;
 	for (const direction of directions) {
 		const laid = readLayout(
