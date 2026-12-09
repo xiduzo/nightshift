@@ -57,6 +57,7 @@ describe("prepareVectors", () => {
 		expect(t.vectorIndexing.calls).toEqual([
 			{ projectId: "p1", model: "fake-model", ids: ["a.md#0"] },
 		]);
+		expect(t.index.warmed).toEqual(["p1"]);
 	});
 
 	test("queues nothing without a model or an open index, and a ready project stays", async () => {

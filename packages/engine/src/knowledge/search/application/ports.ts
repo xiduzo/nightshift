@@ -87,6 +87,7 @@ export type SearchIndex = {
 		model: Pick<KnowledgeMeaning, "model" | "embeddings">,
 	): {
 		count(): number;
+		warm(): Promise<void>;
 		similaritySearchVectorWithScore(
 			query: number[],
 			k: number,

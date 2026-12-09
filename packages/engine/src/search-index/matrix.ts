@@ -1,4 +1,4 @@
-type MatrixRow = { id: string; text: string; metadata: string };
+type MatrixRow = { id: string; metadata: string };
 
 export type Scored = { row: number; score: number };
 
@@ -23,6 +23,24 @@ export class VectorMatrix {
 	}
 
 	put(row: MatrixRow, vector: ArrayLike<number>): void {
+		const base = this.slot(row) * this.dim;
+		for (let d = 0; d < this.dim; d++) {
+			this.data[base + d] = vector[d] as number;
+		}
+		this.normalize(base);
+	}
+
+	putBytes(row: MatrixRow, bytes: Uint8Array): void {
+		const base = this.slot(row) * this.dim;
+		new Uint8Array(
+			this.data.buffer,
+			this.data.byteOffset + base * 4,
+			this.dim * 4,
+		).set(bytes);
+		this.normalize(base);
+	}
+
+	private slot(row: MatrixRow): number {
 		let i = this.at.get(row.id);
 		if (i === undefined) {
 			i = this.rows.length;
@@ -32,16 +50,19 @@ export class VectorMatrix {
 		} else {
 			this.rows[i] = row;
 		}
-		const { dim } = this;
+		return i;
+	}
+
+	private normalize(base: number): void {
+		const { dim, data } = this;
 		let norm = 0;
 		for (let d = 0; d < dim; d++) {
-			const x = vector[d] as number;
+			const x = data[base + d] as number;
 			norm += x * x;
 		}
 		norm = Math.sqrt(norm) || 1;
-		const base = i * dim;
 		for (let d = 0; d < dim; d++) {
-			this.data[base + d] = (vector[d] as number) / norm;
+			data[base + d] = (data[base + d] as number) / norm;
 		}
 	}
 

@@ -158,4 +158,44 @@ describe("the vector store", () => {
 		expect(all.map((row) => row[0])).not.toContain("id-7");
 		expect(store.count()).toBe(39);
 	});
+
+	test("adds and deletes made while it reads its vectors count, as in a store that reads them after", async () => {
+		const db = open();
+		const store = new BunSqliteVectorStore(new SynonymEmbeddings(), db, "p1");
+		const doc = (id: number) =>
+			new Document({
+				pageContent: `text ${id}`,
+				metadata: { path: `${id}.md` },
+			});
+		const vector = (id: number) => [id % 7, id % 5, id % 3, 1];
+		const ids = Array.from({ length: 4_500 }, (_, i) => i);
+		await store.addVectors(ids.map(vector), ids.map(doc), {
+			ids: ids.map((id) => `id-${id}`),
+		});
+		const reading = new BunSqliteVectorStore(new SynonymEmbeddings(), db, "p1");
+		const warming = reading.warm();
+		await reading.addVectors([[0, 0, 0.5, 9]], [doc(9_000)], {
+			ids: ["id-new"],
+		});
+		await reading.addVectors([[6, 0, 0, 0]], [doc(1)], { ids: ["id-1"] });
+		await reading.delete({ ids: ["id-0", "id-4400"] });
+		await warming;
+
+		const fresh = new BunSqliteVectorStore(new SynonymEmbeddings(), db, "p1");
+		const answer = async (of: BunSqliteVectorStore, query: number[]) =>
+			(await of.similaritySearchVectorWithScore(query, 30)).map(
+				([d, score]) => [d.id, d.pageContent, score],
+			);
+		for (const query of [
+			[0, 0, 0, 1],
+			[1, 0, 0, 0],
+			[0, 1, 1, 0],
+			[0, 0, 0.5, 9],
+		]) {
+			expect(await answer(reading, query)).toEqual(await answer(fresh, query));
+		}
+		expect((await answer(reading, [0, 0, 0.5, 9]))[0]?.[0]).toBe("id-new");
+		expect(reading.count()).toBe(4_499);
+		expect(fresh.count()).toBe(4_499);
+	});
 });

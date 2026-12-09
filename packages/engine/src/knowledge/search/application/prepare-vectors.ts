@@ -76,6 +76,12 @@ export const prepareVectors = (ports: PrepareVectorsPorts) => {
 			return;
 		}
 		states.move(projectId, "ready", clock());
+		index
+			.vectorsFor(projectId, model)
+			.warm()
+			.catch((error: unknown) =>
+				console.warn("Knowledge search could not read its vectors:", error),
+			);
 	}
 
 	return request;
