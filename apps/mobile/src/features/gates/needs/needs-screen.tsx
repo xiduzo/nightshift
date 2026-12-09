@@ -17,7 +17,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 
-import { useHostQueries, useSignedIn } from "@/features/access";
+import { useHostQueries, useKeptMark, useSignedIn } from "@/features/access";
 import { PushCard } from "@/features/notifications";
 import { EmptyState } from "@/shared/empty";
 import { ErrorSection } from "@/shared/feedback";
@@ -85,6 +85,7 @@ function fromOf(item: NeedsItem): string {
 
 export function NeedsScreen() {
 	const { person } = useSignedIn();
+	const mark = useKeptMark();
 	const { subscribed } = useWhileFocused();
 	const needs = useNeedsYou(subscribed);
 	const projectQueries = useHostQueries(createProjectQueries);
@@ -171,7 +172,7 @@ export function NeedsScreen() {
 		</>
 	);
 
-	const header = <TabRootHeader name={person.name} />;
+	const header = <TabRootHeader name={person.name} mark={mark} />;
 
 	if (current) {
 		const right: HeaderItem[] =

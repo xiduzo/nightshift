@@ -6,5 +6,6 @@ export {
 	useHostQueries,
 	useSignedIn,
 } from "./host-provider";
+export { useKeptMark } from "./kept-mark";
 export { SignedInOnly } from "./signed-in-only";
 export { VersionNotice } from "./version-notice";

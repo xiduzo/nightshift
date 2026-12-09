@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { Platform } from "react-native";
 
-import { useHostQueries, useSignedIn } from "@/features/access";
+import { useHostQueries, useKeptMark, useSignedIn } from "@/features/access";
 import { useTonight } from "@/features/schedules";
 import { useSpaceMenu } from "@/features/spaces";
 import { useClock } from "@/shared/clock";
@@ -32,6 +32,7 @@ const GESTURE: Gesture = Platform.OS === "android" ? "hold" : "swipe";
 
 export function RunsScreen() {
 	const { person, host } = useSignedIn();
+	const mark = useKeptMark();
 	const { subscribed } = useWhileFocused();
 	const now = useClock(60_000);
 	const running = useQuery({
@@ -62,7 +63,11 @@ export function RunsScreen() {
 
 	return (
 		<>
-			<TabRootHeader name={person.name} right={spaceMenu ? [spaceMenu] : []} />
+			<TabRootHeader
+				name={person.name}
+				mark={mark}
+				right={spaceMenu ? [spaceMenu] : []}
+			/>
 			<NativeList onRefresh={refresh}>
 				<NativeSection
 					title="Now"

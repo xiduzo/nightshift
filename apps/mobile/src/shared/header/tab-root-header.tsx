@@ -4,9 +4,11 @@ import { HeaderToolbar } from "./header-toolbar";
 
 export function TabRootHeader({
 	name,
+	mark,
 	right = [],
 }: {
 	name: string;
+	mark: HeaderItem | null;
 	right?: readonly HeaderItem[];
 }) {
 	return (
@@ -26,6 +28,7 @@ export function TabRootHeader({
 							/>
 						),
 					},
+					...(mark ? [mark] : []),
 				]}
 			/>
 			{right.length > 0 ? (
