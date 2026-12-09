@@ -6,7 +6,22 @@ export const MAX_STEP_NOTE_CHARS = 2_000;
 
 export const MAX_TRIAL_FIRST = 4;
 
-export type PickRecord = { helped: number; wrong: number; given: number };
+export const PRIOR_HELPED = 0.5;
+export const PRIOR_REPORTS = 3;
+
+export type PickRecord = { helped: number; wrong: number; reported: number };
+
+export function helpedShare(record: PickRecord | undefined): number {
+	const { helped, wrong, reported } = record ?? {
+		helped: 0,
+		wrong: 0,
+		reported: 0,
+	};
+	return (
+		(helped - wrong + PRIOR_HELPED) /
+		(Math.max(reported, helped + wrong) + PRIOR_REPORTS)
+	);
+}
 
 export type StepNote = {
 	id: string;
@@ -23,17 +38,12 @@ function bestFirst(
 	items: readonly KeptNoteItem[],
 	records: ReadonlyMap<string, PickRecord>,
 ): KeptNoteItem[] {
-	const score = (key: string) => {
-		const record = records.get(key);
-		return record ? record.helped - record.wrong : 0;
-	};
 	return items
 		.map((item, place) => ({ item, place }))
 		.sort(
 			(a, b) =>
-				score(b.item.key) - score(a.item.key) ||
-				(records.get(b.item.key)?.given ?? 0) -
-					(records.get(a.item.key)?.given ?? 0) ||
+				helpedShare(records.get(b.item.key)) -
+					helpedShare(records.get(a.item.key)) ||
 				instant(b.item.createdAt) - instant(a.item.createdAt) ||
 				instant(b.item.updatedAt) - instant(a.item.updatedAt) ||
 				b.place - a.place,

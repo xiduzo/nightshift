@@ -260,9 +260,15 @@ The rules:
   project only.
 - In each scope the notes with the better record come first
   ([PD 52](product/knowledge.md)):
-  the reports of the last 30 days that the note helped minus the reports
-  that it is wrong, then how many steps got it, then the newest. A note
-  with no report counts as 0. A note is as new as the day in the line under
+  the share of the reports of the last 30 days that say the note helped,
+  then the newest. The share is (helped − wrong + 0.5) / (steps + 3)
+  (`helpedShare`). "Steps" counts the steps that got the note and that
+  reported on at least one of their notes. A step that reported nothing
+  does not count against a note. The 0.5 and the 3 give a note with no
+  report a share of 0.17. So a new note goes before a note that steps got
+  often and seldom marked as helped, and a note that helped in most of its
+  steps passes a note that only has more reports. A note is as new as the
+  day in the line under
   it ("Kept by ... on 2026-11-16."). A note with no such line is as new as
   the last change of its file. Night Shift skips a note that does not fit,
   and a later, shorter note can still fit. When the log cannot be read, the

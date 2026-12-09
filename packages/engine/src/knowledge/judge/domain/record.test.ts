@@ -4,6 +4,7 @@ import {
 	type NoteFact,
 	noteFacts,
 	noteRecords,
+	pickRecords,
 	recordOf,
 	restoredByPerson,
 } from "./record";
@@ -18,7 +19,15 @@ const judged = (
 	helped: string[],
 	wrong: string[],
 ) =>
-	({ kind: "judged", at, runId, sessionId, helped, wrong }) satisfies NoteFact;
+	({
+		kind: "judged",
+		at,
+		runId,
+		stepId: "s1",
+		sessionId,
+		helped,
+		wrong,
+	}) satisfies NoteFact;
 const changed = (
 	at: number,
 	note: string,
@@ -69,6 +78,28 @@ describe("noteRecords", () => {
 			seenAgain: 0,
 		});
 		expect(recordOf(noteRecords(facts, 3), "a").given).toBe(1);
+	});
+});
+
+describe("pickRecords", () => {
+	test("counts for each note the steps that got it and that reported on their notes", () => {
+		const facts: NoteFact[] = [
+			given(1, "r1", "s1", ["a", "b"]),
+			given(2, "r1", "s1", ["a"]),
+			given(3, "r1", "s2", ["a", "b"]),
+			given(4, "r2", "s1", ["a", "c"]),
+			judged(5, "r1", "x", ["a"], []),
+			judged(6, "r2", "y", ["a"], ["c"]),
+		];
+		expect(Object.fromEntries(pickRecords(facts))).toEqual({
+			a: { helped: 2, wrong: 0, reported: 2 },
+			b: { helped: 0, wrong: 0, reported: 1 },
+			c: { helped: 0, wrong: 1, reported: 1 },
+		});
+		expect(Object.fromEntries(pickRecords(facts, 4))).toEqual({
+			a: { helped: 2, wrong: 0, reported: 1 },
+			c: { helped: 0, wrong: 1, reported: 1 },
+		});
 	});
 });
 
