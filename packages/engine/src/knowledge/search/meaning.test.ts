@@ -432,10 +432,10 @@ describe("the floor of a model", () => {
 });
 
 describe("reciprocal rank fusion", () => {
-	test("adds 1 / (60 + rank) from each list, best first", () => {
+	test("adds weight / (60 + rank) from each list, best first", () => {
 		const fused = fuseRanks([
-			["a", "b", "c"],
-			["c", "a"],
+			{ keys: ["a", "b", "c"], weight: 1 },
+			{ keys: ["c", "a"], weight: 1 },
 		]);
 		expect(fused.map((f) => f.key)).toEqual(["a", "c", "b"]);
 		expect(fused[0]?.score).toBeCloseTo(1 / 61 + 1 / 62);
@@ -443,8 +443,27 @@ describe("reciprocal rank fusion", () => {
 		expect(fused[2]?.score).toBeCloseTo(1 / 62);
 	});
 
+	test("a list with more weight wins a tie of ranks", () => {
+		const fused = fuseRanks([
+			{ keys: ["a", "b"], weight: 1 },
+			{ keys: ["b", "a"], weight: 2 },
+		]);
+		expect(fused.map((f) => f.key)).toEqual(["b", "a"]);
+		expect(fused[0]?.score).toBeCloseTo(1 / 62 + 2 / 61);
+	});
+
 	test("keeps the first list's order on a tie, and takes empty lists", () => {
-		expect(fuseRanks([["a"], ["b"]]).map((f) => f.key)).toEqual(["a", "b"]);
-		expect(fuseRanks([[], []])).toEqual([]);
+		expect(
+			fuseRanks([
+				{ keys: ["a"], weight: 1 },
+				{ keys: ["b"], weight: 1 },
+			]).map((f) => f.key),
+		).toEqual(["a", "b"]);
+		expect(
+			fuseRanks([
+				{ keys: [], weight: 1 },
+				{ keys: [], weight: 1 },
+			]),
+		).toEqual([]);
 	});
 });

@@ -59,6 +59,8 @@ const LIMIT_DEFAULT = 10;
 const LIMIT_MAX = 50;
 export const SECTION_CANDIDATES = 200;
 const RRF_C = 60;
+const WORDS_WEIGHT = 2;
+const MEANING_CONFIRMS = 5;
 const SNIPPET_CHARS = 180;
 const PASSAGE_CHARS = 1600;
 const ALSO_SECTIONS = 1;
@@ -72,13 +74,13 @@ export function hitLimit(limit: number | undefined): number {
 }
 
 export function fuseRanks(
-	lists: readonly (readonly string[])[],
+	lists: readonly { keys: readonly string[]; weight: number }[],
 	c = RRF_C,
 ): { key: string; score: number }[] {
 	const scores = new Map<string, number>();
-	for (const list of lists) {
-		for (const [i, key] of list.entries()) {
-			scores.set(key, (scores.get(key) ?? 0) + 1 / (c + i + 1));
+	for (const { keys, weight } of lists) {
+		for (const [i, key] of keys.entries()) {
+			scores.set(key, (scores.get(key) ?? 0) + weight / (c + i + 1));
 		}
 	}
 	return [...scores]
@@ -274,9 +276,14 @@ export function fuseHits(options: {
 	const files = new Map<string, FusedFile>();
 	const within = Math.min(ALSO_WITHIN, limit);
 	let seen = 0;
+	const meantKeys = [...meant.keys()];
+	const wordKeys = [...words.keys()];
+	const confirms = new Set(
+		wordKeys.length > 0 ? meantKeys.slice(0, MEANING_CONFIRMS) : meantKeys,
+	);
 	for (const { key, score } of fuseRanks([
-		[...words.keys()],
-		[...meant.keys()],
+		{ keys: wordKeys, weight: WORDS_WEIGHT },
+		{ keys: meantKeys, weight: 1 },
 	])) {
 		const word = words.get(key);
 		const meanHit = meant.get(key);
@@ -286,7 +293,9 @@ export function fuseHits(options: {
 		seen += 1;
 		const sure =
 			(word !== undefined && word.share >= STRONG_SHARE) ||
-			(meanHit !== undefined && meanHit.similarity >= floor);
+			(meanHit !== undefined &&
+				meanHit.similarity >= floor &&
+				confirms.has(key));
 		const spot: FusedSpot = {
 			...(word ? { word } : {}),
 			...(meanHit ? { meant: meanHit } : {}),
