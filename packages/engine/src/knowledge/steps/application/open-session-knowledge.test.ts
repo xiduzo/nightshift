@@ -536,8 +536,18 @@ describe("openSessionKnowledge", () => {
 		const fresh = noteId("Use the new port.");
 		const make = noteId("Run make first.");
 		expect(ports.brief.sessions[0]?.notes).toEqual([
-			{ id: fresh.slice(0, 6), text: "Use the new port.", trial: true },
-			{ id: make.slice(0, 6), text: "Run make first.", trial: false },
+			{
+				id: fresh.slice(0, 6),
+				text: "Use the new port.",
+				day: "2026-11-20",
+				trial: true,
+			},
+			{
+				id: make.slice(0, 6),
+				text: "Run make first.",
+				day: "2026-11-11",
+				trial: false,
+			},
 		]);
 		const report = {
 			type: "report",

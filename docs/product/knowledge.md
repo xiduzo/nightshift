@@ -95,6 +95,10 @@ Decisions:
    gets the text of the kept notes, after the line that names the folder: "People kept
    these notes about this project. Follow them:" and one `- ` line for each note. The
    brief has no line that says who kept a note, and no file header.
+
+   Changed, 2026-12-09. The intro is now: "People kept these notes about this project.
+   Follow them. Each note has its day, and an older note can be out of date:". Each line
+   has the day of the note after its id (PD 51, decision 7).
 2. **A small set with a limit.** At most 12 notes and at most 2 000 characters of note
    text for each step (`MAX_STEP_NOTES`, `MAX_STEP_NOTE_CHARS`). The other notes stay in
    the folder, where a search finds them.
@@ -596,10 +600,16 @@ Decisions:
    continues.
 7. **The brief has two blocks.** The kept notes keep their intro. The notes
    on trial get: "Night Shift learned these from earlier runs. Check each
-   one before you use it. If one is wrong, name it in your report." Each
-   note has a short id in brackets: the first 6 characters of its id
-   (PD 46). When two notes of a step start the same, each has its whole
-   id.
+   one before you use it: each note has its day, and an older note can be
+   out of date. If one is wrong, name it in your report." Each note has a
+   short id in brackets: the first 6 characters of its id (PD 46). When
+   two notes of a step start the same, each has its whole id.
+
+   Changed, 2026-12-09. The intro did not name the day. Each line now has
+   the day of the note after its id: `- [a3f9c2] 2026-11-16: <text>`. An
+   agent saw a note of a month ago and a note of today as equal, and a
+   note that held the state of one day read as a rule. The day does not
+   count in the 2 000 characters.
 8. **A step report can name the notes.** It has two optional lists of
    short ids: `helped` and `wrong`. Night Shift keeps only the ids of notes
    that the step got. A note in both lists is wrong. The step logs one

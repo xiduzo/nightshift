@@ -64,7 +64,7 @@ test("a retired note leaves the brief, the page, the index and the search, and a
 	const a = await device();
 	const kept = "learnings/accepted/flows/nightly/told-person-ada.md";
 	const retired = "learnings/retired/flows/nightly/told-person-ada.md";
-	expect(await a.brief("nightly", "check")).toContain(`] ${NOTE}`);
+	expect(await a.brief("nightly", "check")).toContain(`: ${NOTE}`);
 	expect(await a.found()).toEqual([kept]);
 	const [note] = await a.knowledge.keptLearnings(NIGHT_SHIFT, {
 		spaceId: "space-1",
@@ -118,7 +118,7 @@ test("a retired note leaves the brief, the page, the index and the search, and a
 		...a.space,
 		note: { file: retired, id: gone?.id ?? "" },
 	});
-	expect(await a.brief("nightly", "check")).toContain(`] ${NOTE}`);
+	expect(await a.brief("nightly", "check")).toContain(`: ${NOTE}`);
 	expect(await a.brief("fixes", "fix")).not.toContain(NOTE);
 	expect(await a.found()).toEqual([kept]);
 	expect(
@@ -145,7 +145,7 @@ test("a moved note reaches the next step of its new scope, and no step of the ol
 	expect(await readFile(join(a.dir, moved), "utf8")).toContain(
 		`- ${NOTE}\n  Told by Ada on `,
 	);
-	expect(await a.brief("nightly", "review/fix")).toContain(`] ${NOTE}`);
+	expect(await a.brief("nightly", "review/fix")).toContain(`: ${NOTE}`);
 	expect(await a.brief("nightly", "check")).not.toContain(NOTE);
 	expect(
 		await a.knowledge.keptLearnings(NIGHT_SHIFT, {

@@ -107,12 +107,14 @@ describe("the kept notes a step gets", () => {
 				{
 					id: noteId("run make first."),
 					text: "Run  make first.",
+					day: "2026-11-03",
 					trial: false,
 					ref: noteId("run make first.").slice(0, 6),
 				},
 				{
 					id: noteId("Ask before a deploy."),
 					text: "Ask before a deploy.",
+					day: "1970-01-01",
 					trial: false,
 					ref: noteId("Ask before a deploy.").slice(0, 6),
 				},
@@ -180,6 +182,7 @@ describe("the kept notes a step gets", () => {
 				{
 					id: noteId("Run make first."),
 					text: "Run make first.",
+					day: "2026-11-01",
 					trial: false,
 					ref: noteId("Run make first.").slice(0, 6),
 				},

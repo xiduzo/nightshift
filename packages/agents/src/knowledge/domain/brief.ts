@@ -89,17 +89,22 @@ export function knowledgeEnv(folder: string): Record<string, string> {
 }
 
 const KEPT_NOTES_INTRO =
-	"People kept these notes about this project. Follow them:";
+	"People kept these notes about this project. Follow them. Each note has its day, and an older note can be out of date:";
 
 const TRIAL_NOTES_INTRO =
-	"Night Shift learned these from earlier runs. Check each one before you use it. If one is wrong, name it in your report.";
+	"Night Shift learned these from earlier runs. Check each one before you use it: each note has its day, and an older note can be out of date. If one is wrong, name it in your report.";
 
-export type BriefNote = { id: string; text: string; trial?: boolean };
+export type BriefNote = {
+	id: string;
+	text: string;
+	day: string;
+	trial?: boolean;
+};
 
 function notesBlock(intro: string, notes: readonly BriefNote[]): string[] {
 	if (notes.length === 0) return [];
 	return [
-		`${intro}\n${notes.map((note) => `- [${note.id}] ${note.text}`).join("\n")}`,
+		`${intro}\n${notes.map((note) => `- [${note.id}] ${note.day}: ${note.text}`).join("\n")}`,
 	];
 }
 
