@@ -52,9 +52,19 @@ describe("searchKnowledge", () => {
 				section: null,
 				line: 1,
 				page: null,
-				snippet: [{ text: "A car.", match: false }],
+				snippet: [{ text: "A car.", match: true }],
+				text: "A car.",
 				score: 1 / 61,
 				found: ["words"],
+				also: [
+					{
+						section: null,
+						line: 2,
+						page: null,
+						snippet: [{ text: "A fast car.", match: true }],
+						text: "A fast car.",
+					},
+				],
 			},
 		]);
 		expect(t.index.matches).toEqual(['"car"*']);
@@ -130,6 +140,60 @@ describe("searchKnowledge", () => {
 		expect(hits[1]?.snippet).toEqual([
 			{ text: "An automobile.", match: false },
 		]);
+	});
+
+	test("ranks sections, not files: a section that both the words and the meaning found comes first, and its file shows it", async () => {
+		const t = searchPorts();
+		t.meaning.set(fakeMeaning({ floor: 0.5 }));
+		t.index.seed("p1", {
+			path: "a.md",
+			title: "Garage",
+			texts: ["A car.", "Park the car at night."],
+		});
+		t.index.seed("p1", { path: "b.md", title: "Roads", texts: ["A car."] });
+		t.index.setNearest("p1", [
+			[
+				{
+					pageContent: "night",
+					metadata: { path: "a.md", section_id: "a.md#1" },
+				},
+				0.9,
+			],
+		]);
+		const hits = await t.search({ projectId: "p1", text: "car" });
+		expect(hits.map((h) => [h.path, h.line, h.text])).toEqual([
+			["a.md", 2, "Park the car at night."],
+			["b.md", 1, "A car."],
+		]);
+	});
+
+	test("a file shows a second section when it is among the first sections found", async () => {
+		const t = searchPorts();
+		t.index.seed("p1", {
+			path: "a.md",
+			title: "Garage",
+			texts: ["A car.", "A fast car.", "A slow car."],
+		});
+		const [hit] = await t.search({ projectId: "p1", text: "car" });
+		expect(hit?.line).toBe(1);
+		expect(hit?.also.map((spot) => [spot.line, spot.text])).toEqual([
+			[2, "A fast car."],
+		]);
+	});
+
+	test("a match in only the title shows the start of the file", async () => {
+		const t = searchPorts();
+		t.index.seed("p1", {
+			path: "a.md",
+			title: "Garage",
+			texts: ["Open at nine.", "Closed on Sunday."],
+		});
+		const [hit] = await t.search({ projectId: "p1", text: "garage" });
+		expect(hit).toMatchObject({
+			line: 1,
+			text: "Open at nine.",
+			snippet: [{ text: "Open at nine.", match: false }],
+		});
 	});
 
 	test("finds by words only when the setting is off, or the mode says so", async () => {

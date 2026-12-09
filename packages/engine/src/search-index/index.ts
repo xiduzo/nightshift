@@ -1,5 +1,6 @@
 export {
 	createSearchStore,
+	type ExcerptRow,
 	type IndexedFile,
 	type IndexedFileWrite,
 	type SearchStore,

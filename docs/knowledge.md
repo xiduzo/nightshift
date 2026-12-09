@@ -1623,8 +1623,14 @@ Knowledge page has a search field. Every Agent step that gets the folder
 has two tools (where its harness takes them), and so does `nightshift mcp`:
 
 - `search_knowledge` (`query`, `limit`): the best files first, each with
-  its path, title, the section it found (heading, line, page of a PDF) and
-  an excerpt with the words found in bold.
+  its path, title and the section that matches best (heading, line, page
+  of a PDF). The first hits come with the text of that section: at most
+  1 600 characters of a section, and 2 400 characters in one answer. The
+  other hits come with an excerpt of about 30 words from the section's
+  text, with the words found in bold. An excerpt never shows the path or
+  the title. A file whose path or title matches, and no text of it, is a
+  hit at its start. When a second section of a file is among the first 5
+  sections found, the hit names it in `also`.
 - `read_knowledge` (`path`, and `section`, `page` and `line` from a hit):
   the section the hit names, at most 8 KB. The read starts at the section's
   heading at or above the hit's line. It stops where the section ends. The
@@ -1660,8 +1666,8 @@ and `INDEX.md` queued, so it waits only for the parse that runs.
 
 Night Shift cuts each file into sections of about 1 200 characters, at
 its headings first (`@langchain/textsplitters`). It cuts a PDF page by
-page. A hit is a file at its best section, so the result says where to
-look.
+page. The search ranks sections. A hit is a file at its best section, so
+the result says where to look.
 
 A Markdown file is cut between its blocks, never inside one:
 
@@ -1785,8 +1791,9 @@ when it is idle. A preparation sends Ollama about 0.25 s of work at a time,
 and a query goes first. So a search finds by meaning during a long
 preparation too. A search waits up to 15 s for its query's vector.
 
-The search fuses the two lists by reciprocal rank (each list adds
-1 / (60 + rank) to a file). A file only the meaning found must pass the
+The search fuses the two lists of sections by reciprocal rank (each list
+adds 1 / (60 + rank) to a section). A file comes at the rank of its best
+section. A section only the meaning found must pass the
 model's floor: a cosine similarity of 0.50 for `qwen3-embedding:0.6b`. So a
 query that nothing answers finds nothing, not the 20 nearest files. A model
 without a record in `embedding-model.ts` has none. The choice of the floor is in

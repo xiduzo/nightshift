@@ -67,6 +67,14 @@ export function inMemorySearchIndex() {
 		model = next;
 	};
 	const matches: string[] = [];
+	const rowId = (f: TwinFile, s: TwinSection) =>
+		f.id * 10_000 + f.sections.indexOf(s);
+	const termsOf = (match: string) => ({
+		terms: [...match.matchAll(/"([^"]*)"/g)].map((m) =>
+			(m[1] ?? "").toLowerCase(),
+		),
+		any: match.includes(" OR "),
+	});
 	const warmed: string[] = [];
 	const sectionsOf = (projectFiles: TwinFile[]) =>
 		projectFiles.flatMap((f) =>
@@ -162,10 +170,7 @@ export function inMemorySearchIndex() {
 		writeFiles,
 		sectionsWithWords(projectId, match, limit, folders) {
 			matches.push(match);
-			const terms = [...match.matchAll(/"([^"]*)"/g)].map((m) =>
-				(m[1] ?? "").toLowerCase(),
-			);
-			const any = match.includes(" OR ");
+			const { terms, any } = termsOf(match);
 			const within = (path: string) =>
 				!folders || folders.some((f) => path === f || path.startsWith(`${f}/`));
 			return ofProject(projectId)
@@ -179,15 +184,31 @@ export function inMemorySearchIndex() {
 							return any ? terms.some(has) : terms.every(has);
 						})
 						.map((s) => ({
+							id: rowId(f, s),
+							fileId: f.id,
 							path: f.path,
 							title: f.title,
 							heading: s.heading,
 							line: s.line,
 							page: s.page,
-							snippet: s.text,
 						})),
 				)
 				.slice(0, limit);
+		},
+		excerpts(match, ids) {
+			const { terms } = termsOf(match);
+			const has = (text: string | null) =>
+				terms.some((term) => (text ?? "").toLowerCase().includes(term));
+			return [...files.values()].flatMap((f) =>
+				f.sections
+					.filter((s) => ids.includes(rowId(f, s)))
+					.map((s) => ({
+						id: rowId(f, s),
+						text: s.text,
+						snippet: has(s.text) ? `\u0002${s.text}\u0003` : s.text,
+						inHeading: has(s.heading) ? 1 : 0,
+					})),
+			);
 		},
 		wordShares(words) {
 			const texts = [...files.values()].flatMap((f) =>
@@ -208,6 +229,12 @@ export function inMemorySearchIndex() {
 		},
 		section(fileId, id) {
 			const s = files.get(fileId)?.sections.find((one) => one.id === id);
+			return s
+				? { heading: s.heading, line: s.line, page: s.page, text: s.text }
+				: null;
+		},
+		firstSection(fileId) {
+			const s = files.get(fileId)?.sections[0];
 			return s
 				? { heading: s.heading, line: s.line, page: s.page, text: s.text }
 				: null;

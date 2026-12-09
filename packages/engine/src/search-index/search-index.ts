@@ -21,7 +21,9 @@ import {
 import { BunSqliteRecordManager, BunSqliteVectorStore } from "./vectors";
 import { wordShares } from "./word-shares";
 
-const SNIPPET_TOKENS = 16;
+const SNIPPET_TOKENS = 32;
+const BODY_COLUMN = 3;
+const HEADING_COLUMN = 2;
 
 export const MATCH_OPEN = "\u0002";
 export const MATCH_CLOSE = "\u0003";
@@ -63,12 +65,20 @@ export type IndexedFileWrite =
 	  };
 
 export type WordSection = {
+	id: number;
+	fileId: number;
 	path: string;
 	title: string;
 	heading: string | null;
 	line: number;
 	page: number | null;
+};
+
+export type ExcerptRow = {
+	id: number;
+	text: string;
 	snippet: string;
+	inHeading: number;
 };
 
 export type SearchStore = ReturnType<typeof createSearchStore>;
@@ -296,13 +306,24 @@ export function createSearchStore(
 			const within = folders ? folderClause(folders) : null;
 			return opened()
 				.query<WordSection, (string | number)[]>(
-					`SELECT f.path AS path, f.title AS title, s.heading AS heading, s.line AS line, s.page AS page,
-						snippet(texts, -1, '${MATCH_OPEN}', '${MATCH_CLOSE}', '…', ${SNIPPET_TOKENS}) AS snippet
+					`SELECT s.id AS id, f.id AS fileId, f.path AS path, f.title AS title, s.heading AS heading, s.line AS line, s.page AS page
 					FROM texts t JOIN sections s ON s.id = t.rowid JOIN files f ON f.id = s.file_id
 					WHERE texts MATCH ? AND f.project_id = ?${within ? ` AND (${within.sql})` : ""}
 					ORDER BY bm25(texts, 3.0, 5.0, 2.0, 1.0) LIMIT ?`,
 				)
 				.all(match, projectId, ...(within?.params ?? []), limit);
+		},
+		excerpts(match: string, ids: readonly number[]): ExcerptRow[] {
+			if (ids.length === 0) return [];
+			return opened()
+				.query<ExcerptRow, (string | number)[]>(
+					`SELECT s.id AS id, s.text AS text,
+						snippet(texts, ${BODY_COLUMN}, '${MATCH_OPEN}', '${MATCH_CLOSE}', '…', ${SNIPPET_TOKENS}) AS snippet,
+						instr(highlight(texts, ${HEADING_COLUMN}, '${MATCH_OPEN}', ''), '${MATCH_OPEN}') > 0 AS inHeading
+					FROM texts t JOIN sections s ON s.id = t.rowid
+					WHERE texts MATCH ? AND t.rowid IN (${ids.map(() => "?").join(", ")})`,
+				)
+				.all(match, ...ids);
 		},
 		wordShares: (words: readonly { text: string; prefix: boolean }[]) =>
 			wordShares(opened(), words),
@@ -327,6 +348,21 @@ export function createSearchStore(
 					"SELECT heading, line, page, text FROM sections WHERE file_id = ? AND section_id = ? ORDER BY ord LIMIT 1",
 				)
 				.get(fileId, id);
+		},
+		firstSection(fileId: number) {
+			return opened()
+				.query<
+					{
+						heading: string | null;
+						line: number;
+						page: number | null;
+						text: string;
+					},
+					[number]
+				>(
+					"SELECT heading, line, page, text FROM sections WHERE file_id = ? ORDER BY ord LIMIT 1",
+				)
+				.get(fileId);
 		},
 		sectionsToEmbed: (projectId: string): SectionsToEmbed =>
 			sectionsToEmbed(opened(), projectId, round),

@@ -1,4 +1,5 @@
 import type {
+	ExcerptRow,
 	IndexedFile,
 	IndexedFileWrite,
 	SectionsToEmbed,
@@ -57,6 +58,13 @@ export type SearchIndex = {
 		fileId: number,
 		id: string,
 	): {
+		heading: string | null;
+		line: number;
+		page: number | null;
+		text: string;
+	} | null;
+	excerpts(match: string, ids: readonly number[]): ExcerptRow[];
+	firstSection(fileId: number): {
 		heading: string | null;
 		line: number;
 		page: number | null;
