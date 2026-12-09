@@ -7,6 +7,7 @@ export const KNOWLEDGE_TOOLS = {
 
 export const SEARCH_DEFAULT = 10;
 export const SEARCH_MAX = 50;
+export const SEARCH_TEXT_CHARS = 2400;
 export const READ_BYTES = 100 * 1024;
 export const SPOT_BYTES = 8 * 1024;
 
@@ -36,7 +37,7 @@ export const PROJECT_PROPERTY: JsonSchemaProperty = {
 export const SEARCH_KNOWLEDGE_TOOL = {
 	name: KNOWLEDGE_TOOLS.searchKnowledge,
 	description:
-		"Search the project's knowledge: the files besides the code that agents read, such as a wiki, web pages, work items, PDF and Word files. It finds by keyword, and also by meaning when this computer can, so a question in other words finds an answer too. Returns the best files first, each with its path, title, the section (its heading and line, and page for a PDF) and an excerpt with the words found in bold. A few keywords work best. Every word must match, else some of them. Keep a phrase together in quotes. End a word with * to match its start. Then call read_knowledge with the hit's path, section and line (and page, for a PDF) to read that section.",
+		"Search the project's knowledge: the files besides the code that agents read, such as a wiki, web pages, work items, PDF and Word files. It finds by keyword, and also by meaning when this computer can, so a question in other words finds an answer too. Returns the best files first, each with its path, title and the section that matches best (its heading and line, and page for a PDF). The first hits come with the text of that section. The other hits come with an excerpt, with the words found in bold. `also` names a second section of the same file. A few keywords work best. Every word must match, else some of them. Keep a phrase together in quotes. End a word with * to match its start. When the text of a hit does not answer, call read_knowledge with the hit's path, section and line (and page, for a PDF) to read on.",
 	properties: {
 		query: {
 			type: "string",

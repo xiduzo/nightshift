@@ -93,6 +93,51 @@ describe("the knowledge tools", () => {
 		});
 	});
 
+	test("the first hits come with the text of their section, the others with an excerpt", async () => {
+		const spot = (line: number, size: number) => ({
+			section: `Part ${line}`,
+			line,
+			snippet: [{ text: `excerpt ${line}`, match: false }],
+			text: "x".repeat(size),
+		});
+		const [search] = knowledgeTools(
+			{
+				searchKnowledge: async () => [
+					{ path: "a.md", title: "A", ...spot(2, 1500), also: [spot(9, 700)] },
+					{ path: "b.md", title: "B", ...spot(3, 700) },
+					{ path: "c.md", title: "C", ...spot(4, 100) },
+				],
+				readKnowledge: async () => null,
+			},
+			{ project: { id: "p1" } },
+		);
+		const hits = JSON.parse((await search?.server({ query: "x" })) ?? "[]");
+		expect(hits).toEqual([
+			{
+				path: "a.md",
+				title: "A",
+				section: "Part 2",
+				line: 2,
+				text: "x".repeat(1500),
+				also: [{ section: "Part 9", line: 9, text: "x".repeat(700) }],
+			},
+			{
+				path: "b.md",
+				title: "B",
+				section: "Part 3",
+				line: 3,
+				excerpt: "excerpt 3",
+			},
+			{
+				path: "c.md",
+				title: "C",
+				section: "Part 4",
+				line: 4,
+				excerpt: "excerpt 4",
+			},
+		]);
+	});
+
 	test("says what to do when a call finds nothing or gives no field", async () => {
 		const { search } = tools({ scope: "any" });
 		expect(await search.server({ query: "none" })).toBe(

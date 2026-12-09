@@ -1,12 +1,16 @@
 import { inFolders } from "../../files";
 import {
-	fuseDepth,
+	type FusedFile,
+	type FusedSpot,
 	fuseHits,
 	hitLimit,
+	hitOf,
 	type KnowledgeHit,
 	type KnowledgeSearchMode,
+	type KnowledgeSpot,
 	type MeaningHit,
 	matchQuery,
+	passage,
 	queryTerms,
 	rareTerms,
 	SECTION_CANDIDATES,
@@ -27,6 +31,8 @@ export type SearchKnowledgePorts = {
 		| "vectorsFor"
 		| "fileAt"
 		| "section"
+		| "firstSection"
+		| "excerpts"
 	>;
 	meaning: MeaningModel;
 	meaningOn(projectId: string): Promise<boolean>;
@@ -53,69 +59,108 @@ export const searchKnowledge =
 		const mode = request.mode ?? "both";
 		const terms = queryTerms(text);
 		if (terms.length === 0) return [];
-		const depth = fuseDepth(limit);
 		const on = mode !== "words" && (await ports.meaningOn(projectId));
 		return ports.index.healing(async () => {
 			await ports.refresh({ projectId });
 			let words: WordsHit[] = [];
+			let match = matchQuery(terms, "all");
 			if (mode !== "meaning") {
-				const all = matchQuery(terms, "all");
-				words = byWords(ports, projectId, all, depth, folders);
+				const sections = (query: string) =>
+					ports.index.sectionsWithWords(
+						projectId,
+						query,
+						SECTION_CANDIDATES,
+						folders,
+					);
+				words = sections(match);
 				if (words.length === 0 && terms.length > 1) {
 					const rare = rareTerms(terms, ports.index.wordShares(terms));
-					const any = matchQuery(rare, "any");
-					words = byWords(ports, projectId, any, depth, folders);
+					match = matchQuery(rare, "any");
+					words = sections(match);
 				}
 			}
 			const meant = on
-				? await byMeaning(ports, projectId, text.trim(), depth, folders)
+				? await byMeaning(ports, projectId, text.trim(), folders)
 				: [];
-			return fuseHits({
-				words,
-				meant,
-				floor: ports.meaning.current()?.floor ?? 0,
-				limit,
-				keep: (path) => !folders || inFolders(path, folders),
-			});
+			return shownSpots(
+				ports,
+				match,
+				fuseHits({
+					words,
+					meant,
+					floor: ports.meaning.current()?.floor ?? 0,
+					limit,
+					keep: (path) => !folders || inFolders(path, folders),
+				}),
+			);
 		});
 	};
 
-function byWords(
+function shownSpots(
 	ports: SearchKnowledgePorts,
-	projectId: string,
 	match: string,
-	limit: number,
-	folders?: readonly string[],
-): WordsHit[] {
-	const rows = ports.index.sectionsWithWords(
-		projectId,
-		match,
-		SECTION_CANDIDATES,
-		folders,
+	files: readonly FusedFile[],
+): KnowledgeHit[] {
+	const ids = files.flatMap((file) =>
+		file.spots.flatMap((spot) => (spot.word ? [spot.word.id] : [])),
 	);
-	const out: WordsHit[] = [];
-	const seen = new Set<string>();
-	for (const row of rows) {
-		if (seen.has(row.path)) continue;
-		seen.add(row.path);
-		out.push({
-			path: row.path,
-			title: row.title,
-			heading: row.heading,
-			line: row.line,
-			page: row.page,
-			snippet: snippetParts(row.snippet),
-		});
-		if (out.length >= limit) break;
-	}
-	return out;
+	const excerpts = new Map(
+		ids.length > 0
+			? ports.index.excerpts(match, ids).map((row) => [row.id, row])
+			: [],
+	);
+	const shown = (spot: FusedSpot, first: boolean): KnowledgeSpot[] => {
+		const { word, meant } = spot;
+		const excerpt = word && excerpts.get(word.id);
+		if (word && excerpt) {
+			const snippet = snippetParts(excerpt.snippet);
+			if (excerpt.inHeading || snippet.some((part) => part.match)) {
+				return [
+					{
+						section: word.heading,
+						line: word.line,
+						page: word.page,
+						snippet,
+						text: passage(excerpt.text, snippet),
+					},
+				];
+			}
+			const start = first ? ports.index.firstSection(word.fileId) : null;
+			return start ? [startOf(start)] : [];
+		}
+		return meant
+			? [startOf({ ...meant, heading: meant.heading, text: meant.text })]
+			: [];
+	};
+	return files.flatMap((file) => {
+		const hit = hitOf(
+			file,
+			file.spots.flatMap((spot, at) => shown(spot, at === 0)),
+		);
+		return hit ? [hit] : [];
+	});
+}
+
+function startOf(section: {
+	heading: string | null;
+	line: number;
+	page: number | null;
+	text: string;
+}): KnowledgeSpot {
+	const snippet = sectionStart(section.text);
+	return {
+		section: section.heading,
+		line: section.line,
+		page: section.page,
+		snippet,
+		text: passage(section.text, snippet),
+	};
 }
 
 async function byMeaning(
 	ports: SearchKnowledgePorts,
 	projectId: string,
 	text: string,
-	limit: number,
 	folders?: readonly string[],
 ): Promise<MeaningHit[]> {
 	const { index } = ports;
@@ -152,29 +197,25 @@ async function byMeaning(
 			? (doc) => inFolders(String(doc.metadata.path ?? ""), folders)
 			: undefined,
 	);
-	const out: MeaningHit[] = [];
-	const seen = new Set<string>();
-	for (const [doc, similarity] of found) {
+	const files = new Map<string, { id: number; title: string } | null>();
+	return found.flatMap(([doc, similarity]) => {
 		const path = String(doc.metadata.path ?? "");
-		if (seen.has(path)) continue;
-		const f = index.fileAt(projectId, path);
-		if (!f) continue;
-		seen.add(path);
+		if (!files.has(path)) files.set(path, index.fileAt(projectId, path));
+		const f = files.get(path);
+		if (!f) return [];
 		const section = index.section(f.id, String(doc.metadata.section_id));
-		out.push({
-			similarity,
-			path,
-			title: f.title,
-			heading: section?.heading ?? null,
-			line: section?.line ?? 1,
-			page: section?.page ?? null,
-			snippet: sectionStart(
-				section?.text ?? doc.pageContent.slice(f.title.length + 2),
-			),
-		});
-		if (out.length >= limit) break;
-	}
-	return out;
+		return [
+			{
+				similarity,
+				path,
+				title: f.title,
+				heading: section?.heading ?? null,
+				line: section?.line ?? 1,
+				page: section?.page ?? null,
+				text: section?.text ?? doc.pageContent.slice(f.title.length + 2),
+			},
+		];
+	});
 }
 
 function within<T>(promise: Promise<T>, ms: number): Promise<T> {

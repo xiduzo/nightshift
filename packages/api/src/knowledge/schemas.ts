@@ -149,16 +149,21 @@ export const listedLearningSchema = projectLearningSchema.extend({
 	mayDecide: z.boolean(),
 });
 
+const knowledgeSpotSchema = z.object({
+	section: z.string().nullable(),
+	line: z.number(),
+	page: z.number().nullable(),
+	snippet: z.array(z.object({ text: z.string(), match: z.boolean() })),
+	text: z.string(),
+});
+
 export const knowledgeHitSchema = exact<KnowledgeHit>()(
-	z.object({
+	knowledgeSpotSchema.extend({
 		path: z.string(),
 		title: z.string(),
-		section: z.string().nullable(),
-		line: z.number(),
-		page: z.number().nullable(),
-		snippet: z.array(z.object({ text: z.string(), match: z.boolean() })),
 		score: z.number(),
 		found: z.array(z.enum(["words", "meaning"])),
+		also: z.array(knowledgeSpotSchema),
 	}),
 );
 

@@ -85,7 +85,29 @@ describe("knowledge search", () => {
 		const text = snippet(hit);
 		expect(text).toContain("[handshake]");
 		expect(text).not.toContain("\n");
-		expect(text.length).toBeLessThan(200);
+		expect(text.length).toBeLessThan(400);
+	});
+
+	test("a hit holds the text of its section, and an excerpt from the body, not from the path or the title", async () => {
+		await put(
+			"handshake.md",
+			"# Handshake\n\nKnock three times.\n\n## Late guests\n\nRing the bell twice.\n",
+		);
+		const [hit] = await search.search("p1", "bell");
+		expect(hit?.text).toContain("Ring the bell twice.");
+		expect(snippet(hit)).toContain("[bell]");
+		const [byTitle] = await search.search("p1", "handshake");
+		expect(snippet(byTitle)).toContain("Knock three times.");
+	});
+
+	test("a match in only the title or the path points at the start of the file", async () => {
+		await put(
+			"guide.md",
+			`# Zebra guide\n\nStart here.\n\n${[1, 2, 3, 4].map((n) => `## Part ${n}\n\n${`Filler line ${n}. `.repeat(60)}`).join("\n\n")}\n\n## Short\n\nEnd.\n`,
+		);
+		const [hit] = await search.search("p1", "zebra");
+		expect(hit).toMatchObject({ path: "guide.md", line: 1, also: [] });
+		expect(hit?.text).toContain("Start here.");
 	});
 
 	test("a phrase matches only its words in order", async () => {

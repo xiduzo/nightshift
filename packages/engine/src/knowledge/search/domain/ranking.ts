@@ -2,38 +2,54 @@ type KnowledgeSnippetPart = { text: string; match: boolean };
 
 type KnowledgeFound = "words" | "meaning";
 
-export type KnowledgeHit = {
-	path: string;
-	title: string;
+export type KnowledgeSpot = {
 	section: string | null;
 	line: number;
 	page: number | null;
 	snippet: KnowledgeSnippetPart[];
+	text: string;
+};
+
+export type KnowledgeHit = KnowledgeSpot & {
+	path: string;
+	title: string;
 	score: number;
 	found: KnowledgeFound[];
+	also: KnowledgeSpot[];
 };
 
 export type KnowledgeSearchMode = "words" | "meaning" | "both";
 
-export type WordsHit = {
+type SectionPlace = {
 	path: string;
 	title: string;
 	heading: string | null;
 	line: number;
 	page: number | null;
-	snippet: KnowledgeSnippetPart[];
 };
 
-export type MeaningHit = WordsHit & {
-	similarity: number;
+export type WordsHit = SectionPlace & { id: number; fileId: number };
+
+export type MeaningHit = SectionPlace & { similarity: number; text: string };
+
+export type FusedSpot = { word?: WordsHit; meant?: MeaningHit };
+
+export type FusedFile = {
+	path: string;
+	title: string;
+	score: number;
+	found: KnowledgeFound[];
+	spots: FusedSpot[];
 };
 
 const LIMIT_DEFAULT = 10;
 const LIMIT_MAX = 50;
-const FUSE_DEPTH = 20;
 export const SECTION_CANDIDATES = 200;
 const RRF_C = 60;
 const SNIPPET_CHARS = 180;
+const PASSAGE_CHARS = 1600;
+const ALSO_SECTIONS = 1;
+const ALSO_WITHIN = 5;
 
 const MATCH_OPEN = "\u0002";
 const MATCH_CLOSE = "\u0003";
@@ -41,8 +57,6 @@ const MATCH_CLOSE = "\u0003";
 export function hitLimit(limit: number | undefined): number {
 	return Math.min(Math.max(1, Math.floor(limit ?? LIMIT_DEFAULT)), LIMIT_MAX);
 }
-
-export const fuseDepth = (limit: number) => Math.max(limit, FUSE_DEPTH);
 
 export function fuseRanks(
 	lists: readonly (readonly string[])[],
@@ -145,44 +159,115 @@ export function snippetParts(raw: string): KnowledgeSnippetPart[] {
 	return parts.filter((part) => part.text !== "");
 }
 
+export function passage(
+	text: string,
+	snippet: readonly KnowledgeSnippetPart[],
+): string {
+	const whole = text.trim();
+	if (whole.length <= PASSAGE_CHARS) return whole;
+	const found = snippet.find((part) => part.match)?.text ?? "";
+	const at = found === "" ? 0 : Math.max(0, whole.indexOf(found));
+	const from = Math.max(
+		0,
+		Math.min(at - Math.floor(PASSAGE_CHARS / 3), whole.length - PASSAGE_CHARS),
+	);
+	const lineStart = from === 0 ? 0 : whole.indexOf("\n", from) + 1;
+	const start =
+		lineStart > 0 && lineStart <= at && lineStart - from < PASSAGE_CHARS / 3
+			? lineStart
+			: from;
+	const cut = whole.slice(start, start + PASSAGE_CHARS);
+	const lineEnd = cut.lastIndexOf("\n");
+	const body =
+		start + PASSAGE_CHARS < whole.length && lineEnd > PASSAGE_CHARS / 2
+			? cut.slice(0, lineEnd)
+			: cut;
+	return `${start > 0 ? "…" : ""}${body.trim()}${start + body.length < whole.length ? "…" : ""}`;
+}
+
+const spotKey = (hit: SectionPlace) =>
+	`${hit.path}\n${hit.page ?? ""}\n${hit.line}`;
+
+function firstOfEach<T extends SectionPlace>(
+	hits: readonly T[],
+): Map<string, T> {
+	const out = new Map<string, T>();
+	for (const hit of hits) {
+		const key = spotKey(hit);
+		if (!out.has(key)) out.set(key, hit);
+	}
+	return out;
+}
+
 export function fuseHits(options: {
 	words: readonly WordsHit[];
 	meant: readonly MeaningHit[];
 	floor: number;
 	limit: number;
 	keep: (path: string) => boolean;
-}): KnowledgeHit[] {
-	const { words, meant, floor, limit, keep } = options;
-	const byPath = {
-		words: new Map(words.map((hit) => [hit.path, hit])),
-		meaning: new Map(meant.map((hit) => [hit.path, hit])),
+}): FusedFile[] {
+	const { floor, limit, keep } = options;
+	const words = firstOfEach(options.words);
+	const meant = firstOfEach(options.meant);
+	const paths = {
+		words: new Set(options.words.map((hit) => hit.path)),
+		meaning: new Set(options.meant.map((hit) => hit.path)),
 	};
-	const close = (path: string) =>
-		byPath.words.has(path) ||
-		(byPath.meaning.get(path)?.similarity ?? 0) >= floor;
-	return fuseRanks([words.map((hit) => hit.path), meant.map((hit) => hit.path)])
-		.filter(({ key }) => close(key))
-		.filter(({ key }) => keep(key))
-		.slice(0, limit)
-		.flatMap(({ key, score }) => {
-			const word = byPath.words.get(key);
-			const meanHit = byPath.meaning.get(key);
-			const best = word ?? meanHit;
-			if (!best) return [];
-			const found: KnowledgeFound[] = [];
-			if (word) found.push("words");
-			if (meanHit) found.push("meaning");
-			return [
-				{
-					path: best.path,
-					title: best.title,
-					section: best.heading,
-					line: best.line,
-					page: best.page,
-					snippet: best.snippet,
-					score,
-					found,
-				},
-			];
+	const files = new Map<string, FusedFile>();
+	const within = Math.min(ALSO_WITHIN, limit);
+	let seen = 0;
+	for (const { key, score } of fuseRanks([
+		[...words.keys()],
+		[...meant.keys()],
+	])) {
+		const word = words.get(key);
+		const meanHit = meant.get(key);
+		const best = word ?? meanHit;
+		if (!best || !keep(best.path)) continue;
+		if (!word && (meanHit?.similarity ?? 0) < floor) continue;
+		seen += 1;
+		const spot: FusedSpot = {
+			...(word ? { word } : {}),
+			...(meanHit ? { meant: meanHit } : {}),
+		};
+		const file = files.get(best.path);
+		if (file) {
+			if (file.spots.length <= ALSO_SECTIONS && seen <= within) {
+				file.spots.push(spot);
+			}
+			continue;
+		}
+		if (files.size >= limit) continue;
+		const found: KnowledgeFound[] = [];
+		if (paths.words.has(best.path)) found.push("words");
+		if (paths.meaning.has(best.path)) found.push("meaning");
+		files.set(best.path, {
+			path: best.path,
+			title: best.title,
+			score,
+			found,
+			spots: [spot],
 		});
+	}
+	return [...files.values()];
+}
+
+export function hitOf(
+	file: FusedFile,
+	shown: readonly KnowledgeSpot[],
+): KnowledgeHit | null {
+	const [first, ...also] = shown.filter(
+		(spot, at) =>
+			shown.findIndex((s) => s.page === spot.page && s.line === spot.line) ===
+			at,
+	);
+	if (!first) return null;
+	return {
+		path: file.path,
+		title: file.title,
+		...first,
+		score: file.score,
+		found: file.found,
+		also,
+	};
 }

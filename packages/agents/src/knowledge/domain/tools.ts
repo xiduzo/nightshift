@@ -7,17 +7,23 @@ import {
 	SEARCH_DEFAULT,
 	SEARCH_KNOWLEDGE_TOOL,
 	SEARCH_MAX,
+	SEARCH_TEXT_CHARS,
 	SPOT_BYTES,
 } from "./brief";
 
-type KnowledgeToolHit = {
-	path: string;
-	title: string;
+type KnowledgeToolSpot = {
 	section?: string | null;
 	line?: number;
 	page?: number | null;
 	snippet: { text: string; match: boolean }[];
+	text?: string;
+};
+
+type KnowledgeToolHit = KnowledgeToolSpot & {
+	path: string;
+	title: string;
 	found?: ("words" | "meaning")[];
+	also?: KnowledgeToolSpot[];
 };
 
 export type KnowledgeUseHit = {
@@ -43,7 +49,7 @@ export type KnowledgeReadFrom = {
 	page?: number;
 };
 
-type KnowledgeToolSpot = { line: number; page: number | null };
+type KnowledgeToolStart = { line: number; page: number | null };
 
 type KnowledgeToolHeading = { text: string; line: number; level: number };
 
@@ -53,8 +59,8 @@ type KnowledgeToolFile = {
 	text: string;
 	size: number;
 	truncated: boolean;
-	from?: KnowledgeToolSpot;
-	next?: KnowledgeToolSpot;
+	from?: KnowledgeToolStart;
+	next?: KnowledgeToolStart;
 	section?: KnowledgeToolHeading;
 	before?: KnowledgeToolHeading[];
 	after?: KnowledgeToolHeading[];
@@ -112,7 +118,7 @@ function spotOf(args: unknown): KnowledgeReadFrom | undefined {
 const named = (headings: readonly KnowledgeToolHeading[]) =>
 	headings.map((h) => `"${h.text}" (line ${h.line})`).join(", ");
 
-function spotHead(file: KnowledgeToolFile, from: KnowledgeToolSpot): string {
+function spotHead(file: KnowledgeToolFile, from: KnowledgeToolStart): string {
 	const { next, section } = file;
 	if (from.line === 1 && from.page === null && !next && !file.truncated) {
 		return "This is the whole file.";
@@ -152,10 +158,49 @@ function field(args: unknown, key: string): unknown {
 		: undefined;
 }
 
-function excerpt(hit: KnowledgeToolHit): string {
-	return hit.snippet
+function excerpt(spot: KnowledgeToolSpot): string {
+	return spot.snippet
 		.map((part) => (part.match ? `**${part.text}**` : part.text))
 		.join("");
+}
+
+function hitsText(hits: readonly KnowledgeToolHit[]): string {
+	let left = SEARCH_TEXT_CHARS;
+	const where = (spot: KnowledgeToolSpot) => ({
+		...(spot.section ? { section: spot.section } : {}),
+		...(spot.page ? { page: spot.page } : {}),
+		...(spot.line !== undefined && spot.line > 1 ? { line: spot.line } : {}),
+	});
+	const body = (spot: KnowledgeToolSpot) => {
+		const text = spot.text ?? "";
+		if (text === "" || text.length > left) {
+			left = 0;
+			return { excerpt: excerpt(spot) };
+		}
+		left -= text.length;
+		return { text };
+	};
+	return JSON.stringify(
+		hits.map((hit) => {
+			const shown = body(hit);
+			const also = (hit.also ?? []).map((spot) => ({
+				...where(spot),
+				...body(spot),
+			}));
+			return {
+				path: hit.path,
+				title: hit.title,
+				...where(hit),
+				...(hit.found?.length === 1 && hit.found[0] === "meaning"
+					? { foundBy: "meaning" }
+					: {}),
+				...shown,
+				...(also.length > 0 ? { also } : {}),
+			};
+		}),
+		null,
+		2,
+	);
 }
 
 function knowledgeOf(project: KnowledgeProject): string {
@@ -222,23 +267,7 @@ export function knowledgeTools(
 				if (hits.length === 0) {
 					return `No file in ${knowledgeOf(project)} matches ${JSON.stringify(query.trim())}. Try other words, or fewer.`;
 				}
-				return JSON.stringify(
-					hits.map((hit) => ({
-						path: hit.path,
-						title: hit.title,
-						...(hit.section ? { section: hit.section } : {}),
-						...(hit.page ? { page: hit.page } : {}),
-						...(hit.line !== undefined && hit.line > 1
-							? { line: hit.line }
-							: {}),
-						...(hit.found?.length === 1 && hit.found[0] === "meaning"
-							? { foundBy: "meaning" }
-							: {}),
-						excerpt: excerpt(hit),
-					})),
-					null,
-					2,
-				);
+				return hitsText(hits);
 			},
 		},
 		{
