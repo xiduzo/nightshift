@@ -3,6 +3,7 @@ import type { LearningScope } from "@nightshift/flows";
 export const NOTE_USE_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const NOTE_USE_MS = NOTE_USE_DAYS * DAY_MS;
+export const NOTE_DOUBT_MS = 2 * NOTE_USE_MS;
 
 export type NoteDoubt = "stranded" | "left-out" | "unused";
 
@@ -47,12 +48,14 @@ export function noteDoubt(
 ): NoteDoubt | null {
 	if (!facts.exists) return "stranded";
 	const from = facts.now - NOTE_USE_MS;
-	const since = facts.uses.filter(
+	const could = facts.uses.filter(
 		(use) =>
-			use.at >= Math.max(from, note.keptAt + DAY_MS) &&
+			use.at >= note.keptAt + DAY_MS &&
 			use.at <= facts.now &&
 			inScope(note.scope, use),
 	);
+	const since = could.filter((use) => use.at >= from);
 	if (since.length === 0) return note.keptAt < from ? "unused" : null;
-	return since.some((use) => use.notes.includes(note.id)) ? null : "left-out";
+	if (since.some((use) => use.notes.includes(note.id))) return null;
+	return could.some((use) => use.at < from) ? "left-out" : null;
 }

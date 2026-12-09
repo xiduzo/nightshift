@@ -3,7 +3,12 @@ import { iso } from "@nightshift/time";
 import type { Access } from "../../../access";
 import { type Actor, noteId } from "../../../contract";
 import type { KnowledgeDocuments, SpaceStatus } from "../../sync";
-import { NOTE_USE_MS, noteDoubt, noteGets } from "../domain/doubt";
+import {
+	NOTE_DOUBT_MS,
+	NOTE_USE_MS,
+	noteDoubt,
+	noteGets,
+} from "../domain/doubt";
 import { type FiledReads, filedNotes } from "../domain/filed";
 import type { KeptLearning } from "../domain/kept";
 import { scopeExists } from "../domain/scope";
@@ -36,10 +41,11 @@ export const listKeptLearnings =
 		const [flows, uses] = await Promise.all([
 			ports.flows.flows(projectId),
 			ports.noteUses.uses(projectId, {
-				since: now - NOTE_USE_MS,
+				since: now - NOTE_DOUBT_MS,
 				limit: MAX_NOTE_USES,
 			}),
 		]);
+		const recent = uses.filter((use) => use.at >= now - NOTE_USE_MS);
 		const exists = new Map<string, boolean>();
 		return filed
 			.map(({ file, changedAt, scope, note }) => {
@@ -56,7 +62,7 @@ export const listKeptLearnings =
 					origin: noteOrigin(note, file),
 					day: note.at === null ? null : iso(note.at).slice(0, 10),
 					file,
-					...noteGets(id, uses),
+					...noteGets(id, recent),
 					doubt: noteDoubt(
 						{ id, scope, keptAt },
 						{ exists: exists.get(dir) ?? false, uses, now },

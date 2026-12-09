@@ -59,13 +59,27 @@ describe("the doubt about a kept note", () => {
 		).toBe("stranded");
 	});
 
-	test("left-out: steps in its scope got notes, and never this one", () => {
-		expect(doubt({}, [use(2, [OTHER]), use(1, [])])).toBe("left-out");
-		const elsewhere = use(1, [OTHER], { flow: "weekly", node: "check" });
-		expect(doubt({ scope: FLOW }, [elsewhere])).toBeNull();
+	test("left-out: steps in its scope ran for 30 days, and none got it", () => {
+		const kept = { keptDaysAgo: 50 };
+		expect(doubt(kept, [use(40, [OTHER]), use(1, [])])).toBe("left-out");
+		expect(doubt(kept, [use(40, [ID]), use(1, [OTHER])])).toBe("left-out");
+		const elsewhere = use(40, [OTHER], { flow: "weekly", node: "check" });
 		const here = use(1, [OTHER], { flow: "nightly", node: "check" });
-		expect(doubt({ scope: FLOW }, [here])).toBe("left-out");
-		expect(doubt({ scope: NODE }, [here])).toBeNull();
+		const before = use(40, [OTHER], { flow: "nightly", node: "check" });
+		expect(doubt({ ...kept, scope: FLOW }, [elsewhere, here])).toBeNull();
+		expect(doubt({ ...kept, scope: FLOW }, [before, here])).toBe("left-out");
+		expect(doubt({ ...kept, scope: NODE }, [before, here])).toBe("unused");
+	});
+
+	test("none: the limits left it out for fewer than 30 days", () => {
+		expect(doubt({}, [use(2, [OTHER]), use(1, [])])).toBeNull();
+		expect(doubt({ keptDaysAgo: 50 }, [use(29, [OTHER])])).toBeNull();
+		expect(doubt({ keptDaysAgo: 35 }, [use(34.5, []), use(1, [])])).toBeNull();
+	});
+
+	test("none: a step got it in the last 30 days", () => {
+		const uses = [use(40, [OTHER]), use(29, [ID]), use(1, [OTHER])];
+		expect(doubt({ keptDaysAgo: 50 }, uses)).toBeNull();
 	});
 
 	test("unused: kept more than 30 days ago, and no step in its scope since", () => {

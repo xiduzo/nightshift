@@ -334,11 +334,16 @@ Decisions:
     | Doubt | When |
     | --- | --- |
     | `stranded` | The project no longer has the flow or the node of its scope. |
-    | `left-out` | Sessions in its scope got kept notes in the last 30 days, after the day it was kept, and none of them got this note. |
+    | `left-out` | Sessions in its scope got kept notes for 30 days or more, and none of them got this note in the last 30 days. The 30 days start at the first session in its scope after the day it was kept. |
     | `unused` | It was kept more than 30 days ago, and no session in its scope got kept notes in the last 30 days. |
 
     Each read computes it from the flows and the log. Nothing retires a note for a doubt:
     it only shows to the person.
+
+    Corrected, 2026-12-09: the first wording of `left-out` was "in the last 30 days, after
+    the day it was kept, and none of them got this note". One session a day after the keep
+    was enough. PD 52 retires a note for this doubt with the words "No step got it for 30
+    days.", so the rule now needs the 30 days.
 14. **The same role as Keep.** Retire, restore and move need a role that may start runs.
     Every Member reads the lists.
 
@@ -756,7 +761,10 @@ Decisions:
    - A kept note that Night Shift learned and that has a doubt (PD 48) is
      retired with that reason: `stranded` ("Its flow or its step is
      gone."), `unused` ("No step ran where it applies for 30 days.") or
-     `left-out` ("No step got it for 30 days.").
+     `left-out` ("No step got it for 30 days."). The 30 days of
+     `left-out` start at the first step in the scope of the note after the
+     day it was kept. A step marks only a note that it got, so a note with
+     a helped mark in the last 30 days is never `left-out`.
    - A note that waits for a person with no reason goes where the mode
      `auto` sends a new note (PD 51). It counts as a note of a run that
      read no text from outside: nothing recorded what such a run read.

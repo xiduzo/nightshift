@@ -78,6 +78,61 @@ describe("tidyNotes", () => {
 		]);
 	});
 
+	test("a kept note that the limits left out stays until no step got it for 30 days", async () => {
+		const { ports, tidy } = await setup();
+		const young = "learnings/accepted/flows/nightly/run-1.md";
+		const old = "learnings/accepted/flows/nightly/run-2.md";
+		const used = "learnings/accepted/flows/nightly/run-3.md";
+		await ports.put(young, "- Kept this week.\n  Kept by Ada on 2023-11-11.\n");
+		await ports.put(old, "- Never given.\n  Kept by Ada on 2023-09-25.\n");
+		await ports.put(used, "- Given last week.\n  Kept by Ada on 2023-09-25.\n");
+		const given = (daysAgo: number, notes: string[]) =>
+			ports.logged({
+				type: "KnowledgeNotesGiven",
+				at: NOW - daysAgo * DAY,
+				runId: `run-${daysAgo}`,
+				stepId: "s1",
+				payload: { notes, leftOut: 3, flow: "nightly", node: "check" },
+			});
+		await given(40, [noteId("Another.")]);
+		await given(7, [noteId("Given last week.")]);
+		await given(1, [noteId("Another.")]);
+		await tidy();
+		expect(ports.folder.read("p1", young)).toContain("- Kept this week.");
+		expect(ports.folder.read("p1", used)).toContain("- Given last week.");
+		expect(
+			ports.folder.read("p1", "learnings/retired/flows/nightly/run-2.md"),
+		).toEndWith("  No step got it for 30 days.\n");
+		expect(
+			ports.runs.noted.flatMap(({ use }) =>
+				use.kind === "changed" && use.reason === "left-out" ? [use.note] : [],
+			),
+		).toEqual([noteId("Never given."), noteId("No step ran.")]);
+	});
+
+	test("the 30 days of a note start at the first step in its scope after it was kept", async () => {
+		const { ports, tidy } = await setup();
+		const waited = "learnings/accepted/flows/nightly/run-1.md";
+		await ports.put(
+			waited,
+			"- Its flow ran late.\n  Kept by Ada on 2023-09-25.\n",
+		);
+		await ports.logged({
+			type: "KnowledgeNotesGiven",
+			at: NOW - 12 * 60 * 60 * 1000,
+			runId: "run-1",
+			stepId: "s1",
+			payload: {
+				notes: [noteId("Another.")],
+				leftOut: 3,
+				flow: "nightly",
+				node: "check",
+			},
+		});
+		await tidy();
+		expect(ports.folder.read("p1", waited)).toContain("- Its flow ran late.");
+	});
+
 	test("a project with no flow on this computer has no note retired as stranded", async () => {
 		const { ports, tidy } = await setup();
 		ports.flows.sources.delete("p1");
