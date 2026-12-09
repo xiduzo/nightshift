@@ -78,6 +78,7 @@ describe("drizzleNoteLog", () => {
 				kind: "judged",
 				at: 2000,
 				runId: "r1",
+				stepId: "s1",
 				sessionId: "x",
 				helped: ["a"],
 				wrong: [],

@@ -213,22 +213,22 @@ describe("the kept notes a step gets", () => {
 		]);
 	});
 
-	test("in a scope, the note with the better record comes first, then the note more steps got, then the newest", () => {
+	test("in a scope, the note with the better share of helped reports comes first, then the newest", () => {
 		const items = keptNoteItems("p1", [
 			file(
 				"a.md",
-				`${kept("Newest.", 20)}${kept("Helped.", 2)}${kept("Wrong.", 19)}${kept("Given.", 3)}`,
+				`${kept("Newest.", 20)}${kept("Helped.", 2)}${kept("Wrong.", 19)}${kept("Never helped.", 3)}`,
 			),
 		]);
 		const records = new Map([
-			[noteId("Helped."), { helped: 3, wrong: 1, given: 4 }],
-			[noteId("Wrong."), { helped: 0, wrong: 1, given: 9 }],
-			[noteId("Given."), { helped: 0, wrong: 0, given: 5 }],
+			[noteId("Helped."), { helped: 3, wrong: 1, reported: 4 }],
+			[noteId("Wrong."), { helped: 0, wrong: 1, reported: 9 }],
+			[noteId("Never helped."), { helped: 0, wrong: 0, reported: 5 }],
 		]);
 		expect(stepNotes([items], records).notes.map((note) => note.text)).toEqual([
 			"Helped.",
-			"Given.",
 			"Newest.",
+			"Never helped.",
 			"Wrong.",
 		]);
 		const flow = keptNoteItems("p1", [
@@ -237,6 +237,33 @@ describe("the kept notes a step gets", () => {
 		expect(
 			stepNotes([flow, items], records).notes.map((note) => note.text)[0],
 		).toBe("Of the flow.");
+	});
+
+	test("a note that helped each time passes a note that more steps got and that helped less often", () => {
+		const items = keptNoteItems("p1", [
+			file("a.md", `${kept("Always there.", 2)}${kept("New and good.", 20)}`),
+		]);
+		const records = new Map([
+			[noteId("Always there."), { helped: 20, wrong: 0, reported: 100 }],
+			[noteId("New and good."), { helped: 2, wrong: 0, reported: 2 }],
+		]);
+		expect(stepNotes([items], records).notes.map((note) => note.text)).toEqual([
+			"New and good.",
+			"Always there.",
+		]);
+	});
+
+	test("a note with no report yet goes before a note that steps got and that did not help", () => {
+		const items = keptNoteItems("p1", [
+			file("a.md", `${kept("No report yet.", 2)}${kept("Did not help.", 20)}`),
+		]);
+		const records = new Map([
+			[noteId("Did not help."), { helped: 0, wrong: 0, reported: 1 }],
+		]);
+		expect(stepNotes([items], records).notes.map((note) => note.text)).toEqual([
+			"No report yet.",
+			"Did not help.",
+		]);
 	});
 
 	test("notes on trial get the first places, at most 4, so a trial can be judged", () => {

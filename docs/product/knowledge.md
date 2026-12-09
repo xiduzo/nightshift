@@ -793,9 +793,16 @@ Decisions:
     compared is added.
 12. **A step gets the notes with the better record first.** The scope
     still comes first: the node, the flow, then the project (PD 47). In a
-    scope: the reports that a note helped minus the reports that it is
-    wrong, then the steps that got it, then the newest. Of the 12 places,
-    notes on trial get at most 4 first, so that a trial can be judged.
+    scope: the share of the reports that say the note helped, then the
+    newest. Of the 12 places, notes on trial get at most 4 first, so that
+    a trial can be judged.
+
+    Changed, 2026-12-09: the first rule was a count, "the reports that a
+    note helped minus the reports that it is wrong, then the steps that
+    got it". A note that steps got often had the most reports, so it kept
+    its place and a new note could not pass it. The share is
+    (helped − wrong + 0.5) / (steps + 3), where "steps" counts the steps
+    that got the note and that reported on at least one of their notes.
 13. **Each change is an event on a run.** `KnowledgeNoteChanged` has the
     id of the note, what happened (`trial-started`, `kept`, `retired`,
     `seen-again`, `waits`), the scope, the file and the reason. A tidy logs

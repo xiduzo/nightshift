@@ -16,6 +16,7 @@ export type NoteFact =
 			kind: "judged";
 			at: number;
 			runId: string | null;
+			stepId: string | null;
 			sessionId: string | null;
 			helped: readonly string[];
 			wrong: readonly string[];
@@ -101,6 +102,41 @@ export function noteRecords(
 		for (const id of report.wrong) of(id).wrong++;
 	}
 	return records;
+}
+
+export type PickRecord = { helped: number; wrong: number; reported: number };
+
+export function pickRecords(
+	facts: readonly NoteFact[],
+	since = 0,
+): Map<string, PickRecord> {
+	const recent = facts.filter((fact) => fact.at >= since);
+	const stepOf = (fact: { runId: string | null; stepId: string | null }) =>
+		fact.runId !== null && fact.stepId !== null
+			? `${fact.runId}:${fact.stepId}`
+			: null;
+	const reported = new Set(
+		recent.flatMap((fact) => {
+			const step = fact.kind === "judged" ? stepOf(fact) : null;
+			return step === null ? [] : [step];
+		}),
+	);
+	const picks = new Map<string, PickRecord>();
+	for (const [id, { helped, wrong }] of noteRecords(recent)) {
+		picks.set(id, { helped, wrong, reported: 0 });
+	}
+	const counted = new Set<string>();
+	for (const fact of recent) {
+		const step = fact.kind === "given" ? stepOf(fact) : null;
+		if (fact.kind !== "given" || step === null || !reported.has(step)) continue;
+		for (const id of fact.notes) {
+			const pick = picks.get(id);
+			if (!pick || counted.has(`${step} ${id}`)) continue;
+			counted.add(`${step} ${id}`);
+			pick.reported++;
+		}
+	}
+	return picks;
 }
 
 export function recordOf(

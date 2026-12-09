@@ -39,6 +39,7 @@ export function drizzleNoteLog(db: Database): NoteLog {
 									kind: "judged",
 									at,
 									runId,
+									stepId: row.stepId,
 									sessionId: row.sessionId,
 									helped: row.payload.helped,
 									wrong: row.payload.wrong,

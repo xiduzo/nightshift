@@ -404,7 +404,7 @@ describe("openSessionKnowledge", () => {
 		ports.records.of.set(noteId("Old, and it helped."), {
 			helped: 2,
 			wrong: 0,
-			given: 3,
+			reported: 3,
 		});
 		const open = () =>
 			openSessionKnowledge(ports)({
