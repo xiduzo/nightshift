@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import type { TranscriptEntry } from "@nightshift/engine";
+import type { FeedStep, TranscriptEntry } from "@nightshift/engine";
 import { createRunBus, type RunBus } from "@nightshift/engine/testing";
 import { now } from "@nightshift/time";
 import {
 	createTranscriptFeeds,
+	type FeedSend,
 	type FollowPumps,
 	type TranscriptFeeds,
 } from "./feeds";
@@ -42,16 +43,7 @@ beforeEach(() => {
 	archiveOnH = new Map();
 	pushes = [];
 	seq = 0;
-	w = createTranscriptFeeds({
-		watch: wBus.subscribe,
-		selfId: async () => "w",
-		runOwner: owner,
-		hostOf: async () => "h",
-		stepEnded: async (s) => endedOnW.has(s.stepId),
-		ownEntries: async (s) => [...(files.get(s.stepId) ?? [])],
-		archived: async () => null,
-		retryMs: 5,
-	});
+	w = walker();
 	h = createTranscriptFeeds({
 		watch: createRunBus().subscribe,
 		selfId: async () => "h",
@@ -71,14 +63,7 @@ beforeEach(() => {
 		archived: async () => null,
 		upstream: (step, afterSeq, signal) => h.follow(step, afterSeq, signal),
 	});
-	pumps = w.pumps(async (step, entries, ended) => {
-		pushes.push({
-			stepId: step.stepId,
-			seqs: entries.map((e) => e.seq),
-			ended,
-		});
-		h.deliver("w", step, entries, ended);
-	});
+	pumps = w.pumps(pushToHost);
 	stopDemand = h.onWanted("w", () =>
 		queueMicrotask(() => pumps.set(h.wanted("w"))),
 	);
@@ -89,6 +74,39 @@ afterEach(() => {
 	stopDemand();
 	pumps.close();
 });
+
+function walker(gatherMs?: number): TranscriptFeeds {
+	return createTranscriptFeeds({
+		watch: wBus.subscribe,
+		selfId: async () => "w",
+		runOwner: owner,
+		hostOf: async () => "h",
+		stepEnded: async (s) => endedOnW.has(s.stepId),
+		ownEntries: async (s) => [...(files.get(s.stepId) ?? [])],
+		archived: async () => null,
+		retryMs: 5,
+		gatherMs,
+	});
+}
+
+async function pushToHost(
+	step: FeedStep,
+	entries: TranscriptEntry[],
+	ended: boolean,
+) {
+	pushes.push({
+		stepId: step.stepId,
+		seqs: entries.map((e) => e.seq),
+		ended,
+	});
+	h.deliver("w", step, entries, ended);
+}
+
+function gatherFor(gatherMs: number, send: FeedSend = pushToHost) {
+	pumps.close();
+	w = walker(gatherMs);
+	pumps = w.pumps(send);
+}
 
 function write(stepId = STEP.stepId): TranscriptEntry {
 	seq += 1;
@@ -306,6 +324,78 @@ describe("a step's feed", () => {
 		expect(String(f.state.error)).toContain(
 			"Night Shift cannot find this run.",
 		);
+	});
+});
+
+describe("the Walker's pushes to the Host", () => {
+	const HOUR = 3_600_000;
+
+	test("entries that come close together cross in one push, in order, with the step's end", async () => {
+		gatherFor(HOUR);
+		const f = follow(h);
+		await until(() => h.wanted("w").length === 1);
+		for (let i = 0; i < 5; i++) {
+			write();
+			await Bun.sleep(1);
+		}
+		end();
+		await f.done;
+		expect(f.got).toEqual([1, 2, 3, 4, 5]);
+		expect(f.state.ended).toBe(true);
+		expect(pushes).toEqual([
+			{ stepId: STEP.stepId, seqs: [1, 2, 3, 4, 5], ended: true },
+		]);
+	});
+
+	test("a full batch crosses at once, without the wait", async () => {
+		gatherFor(HOUR);
+		const f = follow(h);
+		await until(() => h.wanted("w").length === 1);
+		for (let i = 0; i < 600; i++) write();
+		await until(() => f.got.length >= 500);
+		expect(pushes[0]?.seqs).toEqual(
+			Array.from({ length: 500 }, (_, i) => i + 1),
+		);
+		expect(pushes[0]?.ended).toBe(false);
+	});
+
+	test("a push that fails is sent again, and nothing is lost or doubled", async () => {
+		let failures = 1;
+		gatherFor(HOUR, async (step, entries, ended) => {
+			if (failures > 0) {
+				failures -= 1;
+				throw new Error("the Host is away");
+			}
+			await pushToHost(step, entries, ended);
+		});
+		const f = follow(h);
+		await until(() => h.wanted("w").length === 1);
+		write();
+		write();
+		write();
+		end();
+		await f.done;
+		expect(f.got).toEqual([1, 2, 3]);
+		expect(f.state.ended).toBe(true);
+		expect(pushes.flatMap((p) => p.seqs)).toEqual([1, 2, 3]);
+	});
+
+	test("a follower who leaves while entries wait gets them all when it comes back", async () => {
+		gatherFor(HOUR);
+		const first = follow(h);
+		await until(() => h.wanted("w").length === 1);
+		write();
+		write();
+		await settle();
+		first.stop();
+		await first.done;
+		await until(() => h.wanted("w").length === 0);
+		const again = follow(h);
+		write();
+		end();
+		await again.done;
+		expect(again.got).toEqual([1, 2, 3]);
+		expect(again.state.ended).toBe(true);
 	});
 });
 

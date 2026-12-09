@@ -28,6 +28,7 @@ export type FeedPorts = {
 	idleMs?: number;
 	retryMs?: number;
 	graceMs?: number;
+	gatherMs?: number;
 	warn?: (line: string, error: unknown) => void;
 };
 
@@ -78,12 +79,14 @@ type Tail = {
 
 const DEFAULT_IDLE_MS = 5 * 60_000;
 const DEFAULT_GRACE_MS = 5_000;
+const DEFAULT_GATHER_MS = 50;
 const BATCH = 500;
 
 export function createTranscriptFeeds(ports: FeedPorts): TranscriptFeeds {
 	const idleMs = ports.idleMs ?? DEFAULT_IDLE_MS;
 	const retryMs = ports.retryMs ?? 2_000;
 	const graceMs = ports.graceMs ?? DEFAULT_GRACE_MS;
+	const gatherMs = ports.gatherMs ?? DEFAULT_GATHER_MS;
 	const tails = new Map<string, Tail>();
 	const listeners = new Map<string, Set<() => void>>();
 	const warn =
@@ -311,7 +314,9 @@ export function createTranscriptFeeds(ports: FeedPorts): TranscriptFeeds {
 				try {
 					for await (const entry of own(step, want.afterSeq, signal)) {
 						buffer.push(entry);
-						wakeUp.notify();
+						if (buffer.length === 1 || buffer.length >= BATCH) {
+							wakeUp.notify();
+						}
 					}
 					done = !signal.aborted;
 				} catch {
@@ -325,6 +330,9 @@ export function createTranscriptFeeds(ports: FeedPorts): TranscriptFeeds {
 					if (buffer.length === 0 && !done) {
 						await wakeUp.wait();
 						continue;
+					}
+					if (buffer.length < BATCH && !done && !failed) {
+						await wakeUp.gather(gatherMs);
 					}
 					const batch = buffer.splice(0, BATCH);
 					const ended = done && buffer.length === 0;
@@ -463,6 +471,21 @@ function waker(signal: AbortSignal) {
 			}
 			return new Promise<void>((r) => {
 				resolve = () => {
+					pending = false;
+					r();
+				};
+			});
+		},
+		gather(ms: number): Promise<void> {
+			pending = false;
+			if (signal.aborted) return Promise.resolve();
+			return new Promise<void>((r) => {
+				const timer = setTimeout(() => {
+					resolve = null;
+					r();
+				}, ms);
+				resolve = () => {
+					clearTimeout(timer);
 					pending = false;
 					r();
 				};
