@@ -7,7 +7,7 @@ import {
 } from "@nightshift/daemon";
 
 import { startWatchdog } from "../watchdog";
-import { prepareDaemonEnv } from "./daemon-env";
+import { prepareDaemonEnv, readShellPath } from "./daemon-env";
 
 export const DAEMON_PORT = Number(
 	process.env.NIGHTSHIFT_DESKTOP_PORT || DESKTOP_PORT,
@@ -32,6 +32,7 @@ async function probe(): Promise<"nightshift" | "other" | "free"> {
 }
 
 export async function startDaemon(desktop: DesktopScreen): Promise<Daemon> {
+	const shell = readShellPath();
 	const found = await probe();
 	if (found === "nightshift") {
 		console.log(`Using the Night Shift daemon at ${DAEMON_URL}.`);
@@ -41,7 +42,7 @@ export async function startDaemon(desktop: DesktopScreen): Promise<Daemon> {
 
 	const boot = () =>
 		bootDaemon({
-			env: prepareDaemonEnv(DAEMON_URL, DAEMON_PORT),
+			env: prepareDaemonEnv(DAEMON_URL, DAEMON_PORT, shell),
 			port: DAEMON_PORT,
 			tlsPort: portOf(process.env.NIGHTSHIFT_TLS_PORT),
 			holdEarly: true,
