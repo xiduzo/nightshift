@@ -292,3 +292,24 @@ describe("the model of the vectors", () => {
 		expect(store.vectorsFor("p1", first).count()).toBe(1);
 	});
 });
+
+describe("the share of sections with a word", () => {
+	test("counts each form of the word once per section, a prefix for every word it starts", async () => {
+		await store.open();
+		write("a.md", ["Invoices go out.", "An invoice.", "Outside."]);
+		write("b.md", ["Nothing here."]);
+		expect(
+			store.wordShares([
+				{ text: "invoicing", prefix: false },
+				{ text: "out", prefix: true },
+				{ text: "go out", prefix: false },
+				{ text: "kitten", prefix: false },
+			]),
+		).toEqual([0.5, 0.5, 0.25, 0]);
+	});
+
+	test("is nothing in an index with no section", async () => {
+		await store.open();
+		expect(store.wordShares([{ text: "car", prefix: false }])).toEqual([0]);
+	});
+});

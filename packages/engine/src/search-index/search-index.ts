@@ -19,6 +19,7 @@ import {
 	sectionsToEmbed,
 } from "./vector-files";
 import { BunSqliteRecordManager, BunSqliteVectorStore } from "./vectors";
+import { wordShares } from "./word-shares";
 
 const SNIPPET_TOKENS = 16;
 
@@ -303,6 +304,8 @@ export function createSearchStore(
 				)
 				.all(match, projectId, ...(within?.params ?? []), limit);
 		},
+		wordShares: (words: readonly { text: string; prefix: boolean }[]) =>
+			wordShares(opened(), words),
 		fileAt(projectId: string, path: string) {
 			return opened()
 				.query<{ id: number; title: string }, [string, string]>(

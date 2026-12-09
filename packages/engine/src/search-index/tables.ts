@@ -3,6 +3,7 @@ import type { Database } from "bun:sqlite";
 export const SCHEMA_VERSION = 5;
 export const TABLES = [
 	"files",
+	"texts_words",
 	"texts",
 	"sections",
 	"meta",
@@ -20,6 +21,8 @@ export const VECTOR_TABLES = [
 	"vector_files",
 ];
 
+const TOKENIZE = "tokenize = 'porter unicode61 remove_diacritics 2'";
+
 export function createSearchTables(db: Database): void {
 	db.run(
 		"CREATE TABLE IF NOT EXISTS files (id INTEGER PRIMARY KEY, project_id TEXT NOT NULL, path TEXT NOT NULL, size INTEGER NOT NULL, changed_at REAL NOT NULL, sha256 TEXT NOT NULL, title TEXT NOT NULL, UNIQUE (project_id, path))",
@@ -32,7 +35,16 @@ export function createSearchTables(db: Database): void {
 		"CREATE INDEX IF NOT EXISTS sections_id ON sections (file_id, section_id, ord)",
 	);
 	db.run(
-		"CREATE VIRTUAL TABLE IF NOT EXISTS texts USING fts5(path, title, heading, body, tokenize = 'porter unicode61 remove_diacritics 2', prefix = '2 3')",
+		`CREATE VIRTUAL TABLE IF NOT EXISTS texts USING fts5(path, title, heading, body, ${TOKENIZE}, prefix = '2 3')`,
+	);
+	db.run(
+		"CREATE VIRTUAL TABLE IF NOT EXISTS texts_words USING fts5vocab(texts, row)",
+	);
+	db.run(
+		`CREATE VIRTUAL TABLE IF NOT EXISTS temp.query_words USING fts5(body, ${TOKENIZE})`,
+	);
+	db.run(
+		"CREATE VIRTUAL TABLE IF NOT EXISTS temp.query_tokens USING fts5vocab(temp, query_words, instance)",
 	);
 	db.run(
 		"CREATE TABLE IF NOT EXISTS records (namespace TEXT NOT NULL, key TEXT NOT NULL, updated_at REAL NOT NULL, group_id TEXT, PRIMARY KEY (namespace, key))",

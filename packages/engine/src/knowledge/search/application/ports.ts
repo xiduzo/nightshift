@@ -51,6 +51,7 @@ export type SearchIndex = {
 		limit: number,
 		folders?: readonly string[],
 	): WordSection[];
+	wordShares(words: readonly { text: string; prefix: boolean }[]): number[];
 	fileAt(projectId: string, path: string): { id: number; title: string } | null;
 	section(
 		fileId: number,
