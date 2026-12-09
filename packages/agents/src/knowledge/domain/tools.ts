@@ -23,6 +23,8 @@ type KnowledgeToolHit = KnowledgeToolSpot & {
 	path: string;
 	title: string;
 	found?: ("words" | "meaning")[];
+	match?: "all" | "some" | "meaning";
+	words?: string[];
 	also?: KnowledgeToolSpot[];
 };
 
@@ -164,6 +166,15 @@ function excerpt(spot: KnowledgeToolSpot): string {
 		.join("");
 }
 
+function matchText(
+	match: "all" | "some" | "meaning",
+	words: readonly string[],
+): string {
+	if (match === "all") return "all words";
+	if (match === "meaning") return "by meaning only";
+	return `some words: ${words.join(", ")}`;
+}
+
 function hitsText(hits: readonly KnowledgeToolHit[]): string {
 	let left = SEARCH_TEXT_CHARS;
 	const where = (spot: KnowledgeToolSpot) => ({
@@ -191,9 +202,7 @@ function hitsText(hits: readonly KnowledgeToolHit[]): string {
 				path: hit.path,
 				title: hit.title,
 				...where(hit),
-				...(hit.found?.length === 1 && hit.found[0] === "meaning"
-					? { foundBy: "meaning" }
-					: {}),
+				...(hit.match ? { match: matchText(hit.match, hit.words ?? []) } : {}),
 				...shown,
 				...(also.length > 0 ? { also } : {}),
 			};

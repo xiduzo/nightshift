@@ -1,5 +1,6 @@
 import { inFolders } from "../../files";
 import {
+	type ContentTerm,
 	contentTerms,
 	type FusedFile,
 	type FusedSpot,
@@ -13,7 +14,6 @@ import {
 	type MeaningHit,
 	matchQuery,
 	passage,
-	type QueryTerm,
 	queryTerms,
 	SECTION_CANDIDATES,
 	sectionStart,
@@ -92,7 +92,7 @@ export const searchKnowledge =
 function byWords(
 	ports: SearchKnowledgePorts,
 	projectId: string,
-	content: readonly QueryTerm[],
+	content: readonly ContentTerm[],
 	folders?: readonly string[],
 ): WordsHit[] {
 	const { index } = ports;
@@ -104,6 +104,7 @@ function byWords(
 	);
 	return gradeWords(
 		rows,
+		content,
 		content.length < 2
 			? []
 			: content.map(

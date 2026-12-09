@@ -1630,7 +1630,8 @@ has two tools (where its harness takes them), and so does `nightshift mcp`:
   text, with the words found in bold. An excerpt never shows the path or
   the title. A file whose path or title matches, and no text of it, is a
   hit at its start. When a second section of a file is among the first 5
-  sections found, the hit names it in `also`.
+  sections found, the hit names it in `also`. `match` says how strong a hit
+  is: `all words`, `some words: <the words it holds>` or `by meaning only`.
 - `read_knowledge` (`path`, and `section`, `page` and `line` from a hit):
   the section the hit names, at most 8 KB. The read starts at the section's
   heading at or above the hit's line. It stops where the section ends. The
@@ -1700,6 +1701,12 @@ title counts most, then one in the path, then one in a heading, then one
 in the text. The small words of a question ("the", "how", "is", "van",
 "het") do not count, and neither does a word that more than half of the
 sections hold. When no other word is left, all words count.
+A hit is strong when its section holds at least half of the words by
+weight: a rare word weighs more than a frequent one, and a word that no
+section holds weighs most. A hit that the meaning found above the model's
+floor is strong too. A weak hit stays only in the first 3 places. So a
+question that nothing answers returns at most 3 hits by words, each marked
+`some words`, not a full page.
 `"a phrase"` keeps words together, small words too. `deploy*` matches a
 word that starts with it, and so does the last word you type. Words match
 their other forms: `deploying` finds `deploy`.

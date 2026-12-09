@@ -163,6 +163,8 @@ export const knowledgeHitSchema = exact<KnowledgeHit>()(
 		title: z.string(),
 		score: z.number(),
 		found: z.array(z.enum(["words", "meaning"])),
+		match: z.enum(["all", "some", "meaning"]),
+		words: z.array(z.string()),
 		also: z.array(knowledgeSpotSchema),
 	}),
 );

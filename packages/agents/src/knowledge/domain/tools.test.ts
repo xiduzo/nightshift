@@ -138,6 +138,27 @@ describe("the knowledge tools", () => {
 		]);
 	});
 
+	test("a hit says how strong its match is", async () => {
+		const hit = { path: "a.md", title: "A", snippet: [] };
+		const [search] = knowledgeTools(
+			{
+				searchKnowledge: async () => [
+					{ ...hit, match: "all" as const, words: ["deploy", "night"] },
+					{ ...hit, match: "some" as const, words: ["deploy"] },
+					{ ...hit, match: "meaning" as const, words: [] },
+				],
+				readKnowledge: async () => null,
+			},
+			{ project: { id: "p1" } },
+		);
+		const hits = JSON.parse((await search?.server({ query: "x" })) ?? "[]");
+		expect(hits.map((h: { match: string }) => h.match)).toEqual([
+			"all words",
+			"some words: deploy",
+			"by meaning only",
+		]);
+	});
+
 	test("says what to do when a call finds nothing or gives no field", async () => {
 		const { search } = tools({ scope: "any" });
 		expect(await search.server({ query: "none" })).toBe(

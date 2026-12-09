@@ -733,6 +733,7 @@ describe("the knowledge tools", () => {
 							page: 7,
 							snippet: [{ text: "Ship when the tests pass.", match: false }],
 							found: ["meaning"],
+							match: "meaning",
 						},
 					];
 				},
@@ -756,7 +757,7 @@ describe("the knowledge tools", () => {
 				section: "Releases",
 				page: 7,
 				line: 4,
-				foundBy: "meaning",
+				match: "by meaning only",
 				excerpt: "Ship when the tests pass.",
 			},
 		]);
