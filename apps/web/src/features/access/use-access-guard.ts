@@ -5,7 +5,9 @@ import { useEffect } from "react";
 import { accessRedirect } from "./access";
 import { accountQueries } from "./queries";
 
-export function useAccessGuard(pathname: string, href: string): boolean {
+export type AppAccess = "show" | "loading" | "away";
+
+export function useAccessGuard(pathname: string, href: string): AppAccess {
 	const navigate = useNavigate();
 	const status = useQuery({
 		...accountQueries.status(),
@@ -20,6 +22,6 @@ export function useAccessGuard(pathname: string, href: string): boolean {
 		if (!to) return;
 		void navigate({ to, search: { redirect }, replace: true });
 	}, [to, redirect, navigate]);
-	if (status.data) return target === null;
-	return status.failureCount > 0;
+	if (status.data) return target === null ? "show" : "away";
+	return status.failureCount > 0 ? "show" : "loading";
 }

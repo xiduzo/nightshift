@@ -12,6 +12,7 @@ import { NotificationStream } from "@/features/notifications";
 import { UsageNotice } from "@/features/settings";
 import { SpaceTabs } from "@/features/spaces";
 
+import { AppLoading } from "./app-loading";
 import { AppSidebar } from "./app-sidebar";
 import { DesktopDownloads } from "./desktop-downloads";
 import { TabBadge } from "./use-tab-badge";
@@ -20,7 +21,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 	const pathname = useRouterState({ select: (s) => s.location.pathname });
 	const href = useRouterState({ select: (s) => s.location.href });
 	const outsideApp = isOutsideApp(pathname);
-	const appMayShow = useAccessGuard(pathname, href);
+	const access = useAccessGuard(pathname, href);
+	const appMayShow = access === "show";
 	return (
 		<ThemeProvider
 			attribute="class"
@@ -36,6 +38,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 						<AppSidebar />
 						<SidebarInset className="min-w-0">{children}</SidebarInset>
 					</SidebarProvider>
+				) : access === "loading" ? (
+					<AppLoading />
 				) : null}
 			</TooltipProvider>
 			<Toaster richColors />

@@ -3,6 +3,8 @@ export { authOriginsOf, hostAuthOrigins, trustedOriginsOf } from "./origins";
 export {
 	answersAt,
 	type DaemonServe,
+	type HeldListener,
+	holdRequests,
 	ListenError,
 	PortTakenError,
 	portOf,

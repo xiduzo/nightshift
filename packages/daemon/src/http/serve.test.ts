@@ -6,6 +6,7 @@ import { join } from "node:path";
 import {
 	answersAt,
 	type DaemonServe,
+	holdRequests,
 	ListenError,
 	listeners,
 	PortTakenError,
@@ -256,4 +257,73 @@ describe("where a listener answers, for the log", () => {
 			}
 		},
 	);
+});
+
+describe("a daemon that listens before it is ready", () => {
+	const daemon = (answer: string): DaemonServe => ({
+		hostname: "127.0.0.1",
+		fetch: () => new Response(answer),
+		websocket: { message() {} },
+	});
+
+	test("holds a request until it is ready, then answers it on the same listener", async () => {
+		const held = holdRequests(0);
+		const url = `http://127.0.0.1:${held.port}/health`;
+		let answered = false;
+		const asked = fetch(url).then(async (response) => {
+			answered = true;
+			return response.text();
+		});
+		await Bun.sleep(50);
+		expect(answered).toBe(false);
+		const servers = serveDaemon(daemon("ready"), {
+			port: held.port,
+			held,
+		});
+		try {
+			expect(servers).toEqual([held.keep()]);
+			expect(await asked).toBe("ready");
+			expect(await (await fetch(url)).text()).toBe("ready");
+		} finally {
+			for (const server of servers) server.stop(true);
+		}
+	});
+
+	test("a daemon that cannot start answers what it held as unavailable", async () => {
+		const held = holdRequests(0);
+		const asked = fetch(`http://127.0.0.1:${held.port}/`);
+		await Bun.sleep(20);
+		held.refuse();
+		held.stop();
+		expect((await asked).status).toBe(503);
+	});
+
+	test("a daemon that listens on another address answers what it held, then moves there", async () => {
+		const held = holdRequests(0);
+		const asked = fetch(`http://127.0.0.1:${held.port}/`);
+		await Bun.sleep(20);
+		const servers = serveDaemon(
+			{ ...daemon("moved"), hostname: "localhost" },
+			{ port: held.port, held },
+		);
+		try {
+			expect(servers).not.toContain(held.keep());
+			expect(await (await asked).text()).toBe("moved");
+		} finally {
+			for (const server of servers) server.stop(true);
+		}
+	});
+
+	test("refuses a port that another program has, as the daemon does", () => {
+		const other = Bun.serve({
+			port: 0,
+			hostname: "127.0.0.1",
+			fetch: () => new Response("other"),
+		});
+		try {
+			expect(() => holdRequests(other.port as number)).toThrow(PortTakenError);
+		} finally {
+			other.stop(true);
+		}
+	});
 });

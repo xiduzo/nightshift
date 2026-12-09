@@ -73,6 +73,69 @@ function listenErrorOf(hostname: string, port: number, error: unknown): Error {
 	return error as Error;
 }
 
+const HELD_HOSTNAME = "127.0.0.1";
+
+export type HeldListener = {
+	port: number;
+	serve(daemon: DaemonServe, fetch: DaemonServe["fetch"]): void;
+	refuse(): void;
+	keep(): Bun.Server<SocketData>;
+	stop(): void;
+};
+
+export function holdRequests(port: number): HeldListener {
+	const ready = Promise.withResolvers<{
+		fetch: DaemonServe["fetch"];
+	} | null>();
+	let sockets: Bun.WebSocketHandler<SocketData> | null = null;
+	let server: Bun.Server<SocketData>;
+	try {
+		server = Bun.serve<SocketData>({
+			id: `nightshift:${port}`,
+			hostname: HELD_HOSTNAME,
+			port,
+			async fetch(request, server) {
+				server.timeout(request, REQUEST_TIMEOUT_S);
+				const daemon = await ready.promise;
+				if (!daemon) {
+					return new Response("Night Shift could not start.", { status: 503 });
+				}
+				return daemon.fetch(request, server);
+			},
+			websocket: {
+				open: (ws) => sockets?.open?.(ws),
+				message: (ws, message) => sockets?.message?.(ws, message),
+				close: (ws, code, reason) => sockets?.close?.(ws, code, reason),
+				pong: (ws, data) => sockets?.pong?.(ws, data),
+			},
+		});
+	} catch (error) {
+		throw listenErrorOf(HELD_HOSTNAME, port, error);
+	}
+	return {
+		port: server.port ?? port,
+		serve(daemon, fetch) {
+			sockets = daemon.websocket;
+			ready.resolve({ fetch });
+		},
+		refuse() {
+			ready.resolve(null);
+		},
+		keep: () => server,
+		stop() {
+			server.stop(false);
+		},
+	};
+}
+
+function heldFor(held: HeldListener, listener: Listener): boolean {
+	return (
+		!listener.tls &&
+		listener.hostname === HELD_HOSTNAME &&
+		listener.port === held.port
+	);
+}
+
 export function serveDaemon(
 	daemon: DaemonServe,
 	options: {
@@ -80,17 +143,27 @@ export function serveDaemon(
 		tlsPort?: number;
 		oneListener?: boolean;
 		fetch?: DaemonServe["fetch"];
+		held?: HeldListener;
 	},
 ): Bun.Server<SocketData>[] {
 	const fetch = options.fetch ?? daemon.fetch;
 	const servers: Bun.Server<SocketData>[] = [];
-	for (const listener of listeners({
+	const { held } = options;
+	const wanted = listeners({
 		hostname: daemon.hostname,
 		tls: Boolean(daemon.tls),
 		port: options.port,
 		tlsPort: options.tlsPort,
 		oneListener: options.oneListener,
-	})) {
+	});
+	held?.serve(daemon, fetch);
+	const kept = held && wanted.some((listener) => heldFor(held, listener));
+	if (held && !kept) held.stop();
+	for (const listener of wanted) {
+		if (held && kept && heldFor(held, listener)) {
+			servers.push(held.keep());
+			continue;
+		}
 		try {
 			servers.push(
 				Bun.serve<SocketData>({
