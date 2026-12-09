@@ -258,4 +258,4 @@ Electrobun.events.on(
 
 showWindow();
 console.log(`${APP_NAME} desktop app started.`);
-await daemon?.ready.catch(cannotStart);
+await daemon?.start().catch(cannotStart);
