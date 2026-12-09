@@ -99,7 +99,9 @@ exports[`the editor canvas: what React Flow gets a plain draft 1`] = `
             "maxZoom": 1,
             "padding": 0.15,
           },
+          "laying": false,
           "onAutoLayout": "fn onAutoLayout",
+          "onCancelLayout": "fn anonymous",
         },
       },
       {
@@ -576,7 +578,9 @@ exports[`the editor canvas: what React Flow gets a node selected 1`] = `
             "maxZoom": 1,
             "padding": 0.15,
           },
+          "laying": false,
           "onAutoLayout": "fn onAutoLayout",
+          "onCancelLayout": "fn anonymous",
         },
       },
       {
@@ -1053,7 +1057,9 @@ exports[`the editor canvas: what React Flow gets an edge selected 1`] = `
             "maxZoom": 1,
             "padding": 0.15,
           },
+          "laying": false,
           "onAutoLayout": "fn onAutoLayout",
+          "onCancelLayout": "fn anonymous",
         },
       },
       {
@@ -1530,7 +1536,9 @@ exports[`the editor canvas: what React Flow gets several nodes and a Section box
             "maxZoom": 1,
             "padding": 0.15,
           },
+          "laying": false,
           "onAutoLayout": "fn onAutoLayout",
+          "onCancelLayout": "fn anonymous",
         },
       },
       {
@@ -2055,7 +2063,9 @@ exports[`the editor canvas: what React Flow gets a Section selected 1`] = `
             "maxZoom": 1,
             "padding": 0.15,
           },
+          "laying": false,
           "onAutoLayout": "fn onAutoLayout",
+          "onCancelLayout": "fn anonymous",
         },
       },
       {
@@ -2532,7 +2542,9 @@ exports[`the editor canvas: what React Flow gets a Section open 1`] = `
             "maxZoom": 1,
             "padding": 0.15,
           },
+          "laying": false,
           "onAutoLayout": "fn onAutoLayout",
+          "onCancelLayout": "fn anonymous",
         },
       },
       {
@@ -2968,7 +2980,9 @@ exports[`the editor canvas: what React Flow gets a proposal on view 1`] = `
             "maxZoom": 1,
             "padding": 0.15,
           },
+          "laying": false,
           "onAutoLayout": "fn onAutoLayout",
+          "onCancelLayout": "fn anonymous",
         },
       },
       {
@@ -3602,7 +3616,9 @@ exports[`the editor canvas: what React Flow gets test marks and samples, the cha
             "maxZoom": 1,
             "padding": 0.15,
           },
+          "laying": false,
           "onAutoLayout": "fn onAutoLayout",
+          "onCancelLayout": "fn anonymous",
         },
       },
       {

@@ -39,13 +39,21 @@ mock.module("sonner", () => ({
 	}),
 }));
 
+const stoppedWorkers: unknown[] = [];
 const elkApi = await import("elkjs/lib/elk-api.js");
 const elkWorkerPath = "elkjs/lib/elk-worker.min.js";
 const { Worker: ElkWorker } = await import(elkWorkerPath);
 mock.module("elkjs/lib/elk-api.js", () => ({
 	default: class extends elkApi.default {
 		constructor(options = {}) {
-			super({ ...options, workerFactory: (url) => new ElkWorker(url) });
+			super({
+				...options,
+				workerFactory: (url) => {
+					const worker = new ElkWorker(url);
+					worker.terminate = () => stoppedWorkers.push(worker);
+					return worker;
+				},
+			});
 		}
 	},
 }));
@@ -592,5 +600,23 @@ describe("the editor canvas: Lay out", () => {
 		act(() => undo.onClick());
 		expect(changes()).toEqual([changes()[0], shape(flow)]);
 		expect(kept).toBeGreaterThan(0);
+	});
+
+	test("Cancel stops the layout and leaves the flow as it was", async () => {
+		const { calls } = mount();
+		const controls = () => child("CanvasControls").props;
+		const stoppedBefore = stoppedWorkers.length;
+		act(() => (controls().onAutoLayout as () => void)());
+		expect(controls().laying).toBe(true);
+		await act(async () => {
+			(controls().onCancelLayout as () => void)();
+			for (let tries = 0; tries < 100 && controls().laying; tries++) {
+				await new Promise((resolve) => setTimeout(resolve, 10));
+			}
+		});
+		expect(controls().laying).toBe(false);
+		expect(stoppedWorkers.length).toBe(stoppedBefore + 1);
+		expect(calls.onFlowChange ?? []).toEqual([]);
+		expect(toasts).toEqual([]);
 	});
 });

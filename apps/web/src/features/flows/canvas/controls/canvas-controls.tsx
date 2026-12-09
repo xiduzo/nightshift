@@ -1,6 +1,7 @@
 import type { Flow, Position } from "@nightshift/flows";
 import { Button } from "@nightshift/ui/components/button";
 import { ButtonGroup } from "@nightshift/ui/components/button-group";
+import { Spinner } from "@nightshift/ui/components/spinner";
 import {
 	Tooltip,
 	TooltipContent,
@@ -50,9 +51,13 @@ export function useNewNodeSpot() {
 
 export function CanvasControls({
 	onAutoLayout,
+	onCancelLayout,
+	laying = false,
 	fit = FIT_VIEW,
 }: {
 	onAutoLayout?: () => void;
+	onCancelLayout?: () => void;
+	laying?: boolean;
 	fit?: FitViewOptions;
 }) {
 	const { zoomIn, zoomOut, fitView } = useReactFlow();
@@ -73,14 +78,26 @@ export function CanvasControls({
 			onClick: () => void fitView({ ...fit, duration: 200 }),
 		},
 		...(onAutoLayout
-			? [{ label: "Auto layout", icon: WorkflowIcon, onClick: onAutoLayout }]
+			? [
+					laying
+						? {
+								label: "Cancel auto layout",
+								icon: Spinner,
+								onClick: () => onCancelLayout?.(),
+							}
+						: {
+								label: "Auto layout",
+								icon: WorkflowIcon,
+								onClick: onAutoLayout,
+							},
+				]
 			: []),
 	];
 	return (
 		<Panel position="bottom-left" className="m-3!">
 			<ButtonGroup orientation="vertical" aria-label="Canvas controls">
-				{controls.map(({ label, icon: Icon, onClick }) => (
-					<Tooltip key={label}>
+				{controls.map(({ label, icon: Icon, onClick }, place) => (
+					<Tooltip key={place}>
 						<TooltipTrigger
 							render={
 								<Button
