@@ -182,6 +182,17 @@ export const knowledgeMeaningSchema = exact<KnowledgeMeaningStatus>()(
 	}),
 );
 
+const textSpotSchema = z.object({
+	line: z.number(),
+	page: z.number().nullable(),
+});
+
+const textHeadingSchema = z.object({
+	text: z.string(),
+	line: z.number(),
+	level: z.number(),
+});
+
 export const knowledgeTextSchema = exact<KnowledgeText>()(
 	z.object({
 		path: z.string(),
@@ -189,9 +200,12 @@ export const knowledgeTextSchema = exact<KnowledgeText>()(
 		text: z.string(),
 		size: z.number(),
 		truncated: z.boolean(),
-		from: z
-			.object({ line: z.number(), page: z.number().nullable() })
-			.optional(),
+		from: textSpotSchema.optional(),
+		next: textSpotSchema.optional(),
+		section: textHeadingSchema.optional(),
+		before: z.array(textHeadingSchema).optional(),
+		after: z.array(textHeadingSchema).optional(),
+		outline: z.array(textHeadingSchema).optional(),
 	}),
 );
 

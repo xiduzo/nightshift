@@ -1,10 +1,10 @@
 import { Document } from "@langchain/core/documents";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
+import { isMarkdown } from "../../../../contract";
 import type { SectionSplitter } from "../../application/ports";
 import {
 	emptySection,
 	headingsByLine,
-	isMarkdown,
 	pagesOf,
 	placedSection,
 	type SectionMetadata,

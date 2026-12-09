@@ -8,6 +8,7 @@ export const KNOWLEDGE_TOOLS = {
 export const SEARCH_DEFAULT = 10;
 export const SEARCH_MAX = 50;
 export const READ_BYTES = 100 * 1024;
+export const SPOT_BYTES = 8 * 1024;
 
 export function kilobytes(bytes: number): string {
 	return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -43,7 +44,7 @@ export const SEARCH_KNOWLEDGE_TOOL = {
 
 export const READ_KNOWLEDGE_TOOL = {
 	name: KNOWLEDGE_TOOLS.readKnowledge,
-	description: `Read one file of the project's knowledge by its path, as search_knowledge gives it. Returns its text, at most ${kilobytes(READ_BYTES)}: from the start, or from the section, page or line of a search hit when you give them. For a PDF or Word file, the text in it.`,
+	description: `Read a file of the project's knowledge by its path, as search_knowledge gives it. Give the section and line of a hit (and the page, for a PDF): you get that section, at most ${kilobytes(SPOT_BYTES)}, with the headings before and after it and the line to read on from. A file that fits in ${kilobytes(SPOT_BYTES)} comes whole. With only a path you get the file from its start, at most ${kilobytes(READ_BYTES)}, and the headings of a larger file with their lines. For a PDF or Word file, the text in it.`,
 	properties: {
 		path: {
 			type: "string",
@@ -53,16 +54,16 @@ export const READ_KNOWLEDGE_TOOL = {
 		section: {
 			type: "string",
 			description:
-				"Start at this section: its heading, as search_knowledge gives it. Example: Rolling updates",
+				"Read this section: its heading, as search_knowledge gives it. Give the hit's line too. Example: Rolling updates",
 		},
 		page: {
 			type: "number",
-			description: "Start at this page of a PDF, from search_knowledge.",
+			description: "Read from this page of a PDF, from search_knowledge.",
 		},
 		line: {
 			type: "number",
 			description:
-				"Start at this line, from search_knowledge: of the file, or of the page you give.",
+				"The line of a search hit, or a line that an earlier read gave to read on from: of the file, or of the page you give.",
 		},
 	} satisfies Record<string, JsonSchemaProperty>,
 	required: ["path"],

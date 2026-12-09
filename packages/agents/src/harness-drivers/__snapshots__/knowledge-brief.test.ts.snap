@@ -394,15 +394,15 @@ exports[`what an agent is told about the knowledge the tools and the report fiel
       "name": "search_knowledge",
     },
     {
-      "description": "Read one file of the project's knowledge by its path, as search_knowledge gives it. Returns its text, at most 100 KB: from the start, or from the section, page or line of a search hit when you give them. For a PDF or Word file, the text in it.",
+      "description": "Read a file of the project's knowledge by its path, as search_knowledge gives it. Give the section and line of a hit (and the page, for a PDF): you get that section, at most 8 KB, with the headings before and after it and the line to read on from. A file that fits in 8 KB comes whole. With only a path you get the file from its start, at most 100 KB, and the headings of a larger file with their lines. For a PDF or Word file, the text in it.",
       "inputSchema": {
         "properties": {
           "line": {
-            "description": "Start at this line, from search_knowledge: of the file, or of the page you give.",
+            "description": "The line of a search hit, or a line that an earlier read gave to read on from: of the file, or of the page you give.",
             "type": "number",
           },
           "page": {
-            "description": "Start at this page of a PDF, from search_knowledge.",
+            "description": "Read from this page of a PDF, from search_knowledge.",
             "type": "number",
           },
           "path": {
@@ -410,7 +410,7 @@ exports[`what an agent is told about the knowledge the tools and the report fiel
             "type": "string",
           },
           "section": {
-            "description": "Start at this section: its heading, as search_knowledge gives it. Example: Rolling updates",
+            "description": "Read this section: its heading, as search_knowledge gives it. Give the hit's line too. Example: Rolling updates",
             "type": "string",
           },
         },

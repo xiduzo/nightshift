@@ -13,15 +13,35 @@ const HIT = {
 	],
 };
 
-function tools(options: { scope?: "one" | "any"; file?: boolean } = {}) {
+type ReadFile = NonNullable<
+	Awaited<ReturnType<Parameters<typeof knowledgeTools>[0]["readKnowledge"]>>
+>;
+
+function tools(
+	options: {
+		scope?: "one" | "any";
+		file?: boolean;
+		read?: Partial<ReadFile>;
+	} = {},
+) {
+	const sizes: number[] = [];
 	const uses: { projectId: string; use: KnowledgeUse }[] = [];
 	const [search, read] = knowledgeTools(
 		{
 			searchKnowledge: async (_id, query) => (query === "none" ? [] : [HIT]),
-			readKnowledge: async (_id, path) =>
-				options.file === false
+			readKnowledge: async (_id, path, maxBytes) => {
+				sizes.push(maxBytes);
+				return options.file === false
 					? null
-					: { path, title: "Deploy", text: "Body.", size: 5, truncated: false },
+					: {
+							path,
+							title: "Deploy",
+							text: "Body.",
+							size: 5,
+							truncated: false,
+							...options.read,
+						};
+			},
 		},
 		options.scope === "any"
 			? { projectOf: async () => ({ id: "p2", name: "Shop" }) }
@@ -29,7 +49,7 @@ function tools(options: { scope?: "one" | "any"; file?: boolean } = {}) {
 		{ onUse: (projectId, use) => uses.push({ projectId, use }) },
 	);
 	if (!search || !read) throw new Error("two tools");
-	return { search, read, uses };
+	return { search, read, uses, sizes };
 }
 
 describe("the knowledge tools", () => {
@@ -100,5 +120,90 @@ describe("the knowledge tools", () => {
 			path: "wiki/deploy.md",
 			found: true,
 		});
+	});
+
+	test("a read of a hit answers its section, what is before and after it, and the line to read on from", async () => {
+		const { read, uses, sizes } = tools({
+			read: {
+				size: 110 * 1024,
+				from: { line: 310, page: null },
+				next: { line: 353, page: null },
+				section: { text: "Rolling updates", line: 310, level: 2 },
+				before: [{ text: "Install", line: 250, level: 2 }],
+				after: [
+					{ text: "Backups", line: 353, level: 2 },
+					{ text: "Restore", line: 400, level: 2 },
+				],
+			},
+		});
+		const spot = { section: "Rolling updates", line: 322 };
+		expect(await read.server({ path: "wiki/deploy.md", ...spot })).toBe(
+			'wiki/deploy.md: Deploy. The file is 110 KB. This is the section "Rolling updates", lines 310 to 352. Before it: "Install" (line 250). After it: "Backups" (line 353), "Restore" (line 400). To read on, call read_knowledge with line 353.\n\nBody.',
+		);
+		expect(sizes).toEqual([8 * 1024]);
+		expect(uses[0]?.use).toMatchObject({ kind: "read", from: spot });
+	});
+
+	test("a read that stops before the end of its section, or starts below its heading, says so", async () => {
+		const cut = tools({
+			read: {
+				size: 110 * 1024,
+				truncated: true,
+				from: { line: 620, page: null },
+				next: { line: 700, page: null },
+				section: { text: "Rolling updates", line: 310, level: 2 },
+			},
+		});
+		expect(await cut.read.server({ path: "wiki/deploy.md", line: 620 })).toBe(
+			'wiki/deploy.md: Deploy. The file is 110 KB. This is lines 620 to 699 of the section "Rolling updates", which starts at line 310. To read on, call read_knowledge with line 700.\n\nBody.',
+		);
+		const last = tools({
+			read: { size: 9000, from: { line: 80, page: null } },
+		});
+		expect(await last.read.server({ path: "wiki/deploy.md", line: 80 })).toBe(
+			"wiki/deploy.md: Deploy. The file is 9 KB. This is from line 80 to the end. The file ends here.\n\nBody.",
+		);
+		const pdf = tools({
+			read: {
+				size: 90000,
+				truncated: true,
+				from: { line: 4, page: 2 },
+				next: { line: 1, page: 5 },
+			},
+		});
+		expect(
+			await pdf.read.server({ path: "wiki/deploy.pdf", page: 2, line: 4 }),
+		).toBe(
+			"wiki/deploy.pdf: Deploy. The file is 88 KB. This is from page 2, line 4. To read on, call read_knowledge with page 5 and line 1.\n\nBody.",
+		);
+	});
+
+	test("a hit in a small file answers the whole file", async () => {
+		const { read } = tools({ read: { from: { line: 1, page: null } } });
+		expect(
+			await read.server({ path: "wiki/deploy.md", section: "Later", line: 9 }),
+		).toBe(
+			"wiki/deploy.md: Deploy. The file is 1 KB. This is the whole file.\n\nBody.",
+		);
+	});
+
+	test("a section that is not there, and a file larger than a read, answer the start with the headings and their lines", async () => {
+		const outline = [
+			{ text: "Deploy", line: 1, level: 1 },
+			{ text: "Rolling updates", line: 310, level: 2 },
+		];
+		const missed = tools({ read: { size: 9000, outline } });
+		expect(
+			await missed.read.server({ path: "wiki/deploy.md", section: "Gone" }),
+		).toBe(
+			'wiki/deploy.md: Deploy. The file is 9 KB. It has no section "Gone": this is its start.\nIts headings, each with its line. Call read_knowledge with a line to read from there:\nDeploy (1)\n  Rolling updates (310)\n\nBody.',
+		);
+		const large = tools({
+			read: { size: 300 * 1024, truncated: true, outline },
+		});
+		expect(await large.read.server({ path: "wiki/deploy.md" })).toBe(
+			"wiki/deploy.md: Deploy. The file is 300 KB. This is its first 100 KB.\nIts headings, each with its line. Call read_knowledge with a line to read from there:\nDeploy (1)\n  Rolling updates (310)\n\nBody.",
+		);
+		expect(large.sizes).toEqual([100 * 1024]);
 	});
 });

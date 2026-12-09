@@ -1,8 +1,8 @@
+import { isMarkdown } from "../../../../contract";
 import type { SectionSplitter } from "../../application/ports";
 import {
 	emptySection,
 	headingsByLine,
-	isMarkdown,
 	pagesOf,
 	placedSection,
 } from "../../domain/sections";

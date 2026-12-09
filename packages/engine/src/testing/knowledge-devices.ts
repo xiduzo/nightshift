@@ -7,7 +7,6 @@ import { createSyncedDocuments, documentName } from "../documents";
 import { wireFiles } from "../knowledge/files";
 import { fsKnowledgeFolders } from "../knowledge/files/adapters/out/fs-knowledge-folders";
 import { wireLearnings } from "../knowledge/learnings";
-import { isMarkdown, markdownHeadings } from "../knowledge/search";
 import { createKnowledgeFolderLocks, wireSync } from "../knowledge/sync";
 import { createSandbox, type Sandbox } from "./test-support";
 
@@ -93,7 +92,6 @@ export async function knowledgeDevice(host: ArchiveHost | null) {
 		archive,
 		notes: learnings,
 		sync: reconciler,
-		markdown: { isMarkdown, headings: markdownHeadings },
 	});
 	const dir = folders.folder("p1");
 	const document = () => documents.open("p1");

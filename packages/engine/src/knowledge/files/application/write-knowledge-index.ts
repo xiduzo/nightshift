@@ -1,10 +1,10 @@
+import { isMarkdown, markdownHeadings } from "../../../contract";
 import type { FolderSnapshot } from "../../../folder-snapshot";
 import { describeFile } from "../domain/describe";
 import {
 	indexIsStale,
 	indexLine,
 	indexText,
-	type MarkdownRules,
 	OUTLINE_BYTES,
 	outlinedPaths,
 	outlineOf,
@@ -14,7 +14,6 @@ import type { FolderIndex } from "./ports";
 
 export type WriteKnowledgeIndexPorts = {
 	index: FolderIndex;
-	markdown: MarkdownRules;
 	intro: string;
 };
 
@@ -28,7 +27,7 @@ export const writeKnowledgeIndex =
 		const { dir, readable: files, newestReadable: newest } = snapshot;
 		const written = await ports.index.written(dir);
 		if (!indexIsStale(written, files, newest, ports.intro)) return;
-		const outlined = outlinedPaths(files, ports.markdown.isMarkdown);
+		const outlined = outlinedPaths(files, isMarkdown);
 		const lines = await Promise.all(
 			files.map(async (file) => {
 				const description = describeFile(
@@ -51,10 +50,6 @@ export const writeKnowledgeIndex =
 			const head = await ports.index.head(dir, path, OUTLINE_BYTES);
 			if (!head) return "";
 			const source = outlineSource(head);
-			return outlineOf(
-				ports.markdown.headings(source.text),
-				title,
-				source.whole,
-			);
+			return outlineOf(markdownHeadings(source.text), title, source.whole);
 		}
 	};

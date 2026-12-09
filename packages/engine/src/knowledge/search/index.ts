@@ -7,5 +7,4 @@ export {
 	measuredMeaning,
 } from "./domain/meaning";
 export type { KnowledgeHit } from "./domain/ranking";
-export { isMarkdown, markdownHeadings } from "./domain/sections";
 export { type CloseNotes, type KnowledgeSearch, wireSearch } from "./wire";

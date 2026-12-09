@@ -28,12 +28,10 @@ import { type KnowledgeMaps, wireMap } from "./map";
 import { type PageReaders, type ReaderSecret, wireReaders } from "./readers";
 import { type KnowledgeReview, wireReview } from "./review";
 import {
-	isMarkdown,
 	type KnowledgeEvaluation,
 	type KnowledgeHit,
 	type KnowledgeMeaning,
 	type KnowledgeMeaningStatus,
-	markdownHeadings,
 	setMeaning,
 	wireSearch,
 } from "./search";
@@ -194,7 +192,6 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 		archive,
 		notes: learnings,
 		sync: reconciler,
-		markdown: { isMarkdown, headings: markdownHeadings },
 	});
 	const { folders, reader } = files;
 	const readers = wireReaders({

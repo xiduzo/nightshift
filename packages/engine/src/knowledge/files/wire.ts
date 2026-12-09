@@ -21,7 +21,6 @@ import type {
 import { readKnowledgeFile } from "./application/read-knowledge-file";
 import { writeKnowledgeIndex } from "./application/write-knowledge-index";
 import { folderChecks } from "./domain/folder-checks";
-import type { MarkdownRules } from "./domain/index-text";
 import type { KnowledgeListing } from "./domain/listing";
 import type { KnowledgeFile } from "./domain/paths";
 import type { KnowledgeText, ReadFrom } from "./domain/text";
@@ -34,7 +33,6 @@ export type FilesDeps = {
 	archive: ContentArchive;
 	notes: WaitingNotes;
 	sync: FolderSync;
-	markdown: MarkdownRules;
 };
 
 export type KnowledgeReader = {
@@ -65,7 +63,6 @@ export function wireFiles(deps: FilesDeps): KnowledgeFiles {
 	const folders = fsKnowledgeFolders(deps.dataDir);
 	const writeIndex = writeKnowledgeIndex({
 		index: fsFolderIndex(),
-		markdown: deps.markdown,
 		intro: KNOWLEDGE_INDEX_INTRO,
 	});
 	const openView = openKnowledgeView({ views: fsViewCopies(), writeIndex });
