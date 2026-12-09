@@ -67,13 +67,17 @@ export function drizzleOpenWork(deps: DrizzleOpenWorkDeps): OpenWork {
 						inArray(runFacts.status, [...OPEN_STATUSES]),
 					),
 				);
+			const filled = (await log.withoutFacts()).length === 0;
 			const openHere = db
 				.select({ id: run.id })
 				.from(run)
 				.where(
 					and(
 						eq(run.walkerId, self),
-						or(inArray(run.id, mayBeOpen), withoutFacts(db)),
+						or(
+							inArray(run.id, mayBeOpen),
+							filled ? undefined : withoutFacts(db),
+						),
 					),
 				);
 			const rows = await db
