@@ -30,9 +30,9 @@ import {
 } from "../../../../read";
 import type { RunStatus } from "../../../../run-status";
 import type { RunViews } from "../../application/ports";
+import { keptAnswers } from "./kept-answers";
 import { keptFacts } from "./kept-facts";
 import {
-	answeredFacts,
 	answeredGatesOf,
 	countProjectRuns,
 	type DeviceNamer,
@@ -74,6 +74,8 @@ export type DrizzleRunViewsDeps = {
 };
 
 const LAST_ACTIVITY = sql<number>`coalesce(${storedFacts.lastAt}, ${run.createdAt})`;
+
+const LAST_SEQ = sql<number>`(select max(${event.seq}) from ${event} where ${event.runId} = ${run.id})`;
 
 const NO_EVENTS_STATUS = noEventsFacts().status;
 
@@ -127,6 +129,7 @@ const GATE_COLUMNS = {
 export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 	const { db, log } = deps;
 	const factsOfRuns = keptFacts(db);
+	const answersOf = keptAnswers(log);
 	const memberIn = (spaceId: string) => {
 		const { memberName } = deps;
 		return memberName && ((personId: string) => memberName(spaceId, personId));
@@ -372,7 +375,11 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 			.from(event)
 			.where(eq(event.type, "GateOpened"));
 		const rows = await db
-			.select({ run: GATE_COLUMNS, projectName: project.name })
+			.select({
+				run: GATE_COLUMNS,
+				projectName: project.name,
+				lastSeq: LAST_SEQ,
+			})
 			.from(run)
 			.innerJoin(project, eq(run.projectId, project.id))
 			.where(
@@ -383,11 +390,11 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 					inArray(run.id, gateRuns),
 				),
 			);
-		const derived = await log.derive(
-			rows.map((r) => r.run.id),
-			answeredFacts,
+		const answers = await answersOf(
+			spaceId,
+			rows.map((r) => ({ id: r.run.id, lastSeq: r.lastSeq })),
 		);
-		return answeredGatesOf(rows, derived, since);
+		return answeredGatesOf(rows, answers, since);
 	}
 
 	return {
