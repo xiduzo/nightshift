@@ -14,6 +14,8 @@ import { useWhileFocused } from "@/shared/refresh";
 import type { GoneRefusal } from "../answer";
 import { useInbox } from "../inbox";
 import { GateBriefing } from "./gate-briefing";
+import { gateScreenView } from "./opening";
+import { useOpeningRead } from "./use-opening-read";
 
 export function GateAnswerScreen() {
 	const { state } = useHost();
@@ -30,10 +32,15 @@ function GateAnswer() {
 	const inbox = useInbox(useWhileFocused().subscribed);
 	const [gone, setGone] = useState<GoneRefusal | null>(null);
 	const [sent, setSent] = useState<OpenGate | null>(null);
-	const gate =
+	const holds = (open: readonly OpenGate[]) =>
+		open.some((one) => one.runId === runId && one.stepId === stepId);
+	const listed =
 		inbox.data?.find(
 			(open) => open.runId === runId && open.stepId === stepId,
-		) ?? sent;
+		) ?? null;
+	const { opening, readAgain } = useOpeningRead(inbox, listed !== null, holds);
+	const gate = listed ?? sent;
+	const view = gateScreenView({ found: gate !== null, opening });
 
 	if (gone) return <ClosedGate {...gateRefusalText(gone)} />;
 	if (gate) {
@@ -49,7 +56,7 @@ function GateAnswer() {
 			/>
 		);
 	}
-	if (inbox.data) {
+	if (view === "closed") {
 		return (
 			<ClosedGate
 				title="This Gate does not wait anymore"
@@ -58,12 +65,12 @@ function GateAnswer() {
 		);
 	}
 	return (
-		<Screen onRefresh={() => inbox.refetch()}>
-			{inbox.error ? (
+		<Screen onRefresh={readAgain}>
+			{view === "failed" ? (
 				<ErrorAlert
 					title="The Gate did not load"
 					message="Check that this phone is online. Then try again."
-					onRetry={() => void inbox.refetch()}
+					onRetry={() => void readAgain()}
 				/>
 			) : (
 				<>
