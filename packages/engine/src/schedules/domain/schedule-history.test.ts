@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { createScheduleHistories, scheduleKey } from "./schedule-history";
+import {
+	createScheduleHistories,
+	type ScheduleFact,
+	scheduleKey,
+} from "./schedule-history";
 
 const P = "project-1";
 const S = "nightly";
@@ -153,6 +157,105 @@ describe("the histories of the schedules", () => {
 		});
 		expect(book.of("project-2", S)).toBeUndefined();
 		expect(scheduleKey(P, S)).not.toBe(scheduleKey("project-2", S));
+	});
+
+	test("keep the last five runs of a schedule, the newest last", () => {
+		const book = createScheduleHistories();
+		for (const [at, runId] of ["old", "a", "b", "c", "d", "e"].entries()) {
+			book.apply({
+				kind: "run-started",
+				projectId: P,
+				scheduleId: S,
+				at,
+				runId,
+			});
+			book.apply({
+				kind: "fired",
+				projectId: P,
+				scheduleId: S,
+				at,
+				runId,
+				error: null,
+			});
+		}
+		expect(book.of(P, S)?.runIds).toEqual(["a", "b", "c", "d", "e"]);
+	});
+});
+
+describe("a book made from the state of another", () => {
+	const facts = (holdId: string, at: number) => [
+		{ kind: "held" as const, projectId: P, scheduleId: S, at, holdId },
+		{ kind: "hold-ended" as const, holdId, runId: null, error: null },
+		{ kind: "held" as const, projectId: P, scheduleId: S, at, holdId },
+	];
+
+	test("reads the same histories, and goes on the same with the next facts", () => {
+		const book = createScheduleHistories();
+		const restored = () =>
+			createScheduleHistories(JSON.parse(JSON.stringify(book.state())));
+		book.apply({
+			kind: "fired",
+			projectId: P,
+			scheduleId: S,
+			at: 50,
+			runId: "run-1",
+			error: null,
+		});
+		book.apply({
+			kind: "held",
+			projectId: "project-2",
+			scheduleId: S,
+			at: 60,
+			holdId: "hold-open",
+		});
+		const [held, ended, late] = facts("hold-1", 100);
+		book.apply(held as ScheduleFact);
+		book.apply(ended as ScheduleFact);
+		const again = restored();
+		expect(again.of(P, S)).toEqual(book.of(P, S));
+		expect(again.of("project-2", S)).toEqual(book.of("project-2", S));
+		for (const next of [
+			late,
+			...facts("hold-2", 200).slice(0, 1),
+		] as ScheduleFact[]) {
+			book.apply(next);
+			again.apply(next);
+			expect(again.of(P, S)).toEqual(book.of(P, S));
+		}
+		const end: ScheduleFact = {
+			kind: "hold-ended",
+			holdId: "hold-open",
+			runId: "run-2",
+			error: null,
+		};
+		book.apply(end);
+		again.apply(end);
+		expect(again.of(P, S)).toEqual(book.of(P, S));
+		expect(again.of("project-2", S)).toEqual(book.of("project-2", S));
+		expect(again.of(P, S)?.held).toEqual({ at: 200, holdId: "hold-2" });
+		expect(again.of("project-2", S)?.last).toEqual({
+			kind: "fired",
+			at: 60,
+			runId: "run-2",
+		});
+	});
+
+	test("keeps the open holds and the last ended hold of each schedule", () => {
+		const book = createScheduleHistories();
+		for (const fact of [...facts("hold-1", 100), ...facts("hold-2", 200)]) {
+			book.apply(fact as ScheduleFact);
+		}
+		book.apply({
+			kind: "held",
+			projectId: P,
+			scheduleId: "other",
+			at: 300,
+			holdId: "hold-3",
+		});
+		expect(book.state().holds.map(([holdId]) => holdId)).toEqual([
+			"hold-3",
+			"hold-2",
+		]);
 	});
 });
 

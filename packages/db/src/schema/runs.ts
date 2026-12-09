@@ -182,6 +182,12 @@ export const walkerTop = sqliteTable("walker_top", {
 	walkerSeq: integer("walker_seq").notNull(),
 });
 
+export const scheduleBook = sqliteTable("schedule_book", {
+	id: integer("id").primaryKey(),
+	through: integer("through").notNull(),
+	book: text("book").notNull(),
+});
+
 export const keptVariable = sqliteTable(
 	"kept_variable",
 	{

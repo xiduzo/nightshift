@@ -67,9 +67,19 @@ export type ScheduleHistories = {
 	of(projectId: string, scheduleId: string): ScheduleHistory | undefined;
 };
 
+type HoldOwner = { projectId: string; scheduleId: string; ended: boolean };
+
+export type ScheduleBookState = {
+	histories: [string, ScheduleHistory][];
+	holds: [string, HoldOwner][];
+};
+
 export type ScheduleHistoryBook = ScheduleHistories & {
 	apply(fact: ScheduleFact): void;
+	state(): ScheduleBookState;
 };
+
+const OVERLAP_LOOKBACK = 5;
 
 export function scheduleKey(projectId: string, scheduleId: string): string {
 	return `${projectId}/${scheduleId}`;
@@ -94,12 +104,11 @@ function heldEndRecord(
 	return { kind: "skipped", at, reason: HELD_REMOVED, runId: null };
 }
 
-export function createScheduleHistories(): ScheduleHistoryBook {
-	const history = new Map<string, ScheduleHistory>();
-	const holds = new Map<
-		string,
-		{ projectId: string; scheduleId: string; ended: boolean }
-	>();
+export function createScheduleHistories(
+	from?: ScheduleBookState,
+): ScheduleHistoryBook {
+	const history = new Map<string, ScheduleHistory>(from?.histories);
+	const holds = new Map<string, HoldOwner>(from?.holds);
 
 	function record(
 		projectId: string,
@@ -118,7 +127,10 @@ export function createScheduleHistories(): ScheduleHistoryBook {
 			});
 			return;
 		}
-		if (runId && !current.runIds.includes(runId)) current.runIds.push(runId);
+		if (runId && !current.runIds.includes(runId)) {
+			current.runIds.push(runId);
+			if (current.runIds.length > OVERLAP_LOOKBACK) current.runIds.shift();
+		}
 		const ends =
 			fact.kind === "skipped"
 				? fact.at === current.held?.at
@@ -165,9 +177,24 @@ export function createScheduleHistories(): ScheduleHistoryBook {
 		record(owner.projectId, owner.scheduleId, heldEndRecord(held.at, fact));
 	}
 
+	function state(): ScheduleBookState {
+		const open: [string, HoldOwner][] = [];
+		const lastEnded = new Map<string, [string, HoldOwner]>();
+		for (const [holdId, owner] of holds) {
+			if (!owner.ended) open.push([holdId, owner]);
+			else
+				lastEnded.set(scheduleKey(owner.projectId, owner.scheduleId), [
+					holdId,
+					owner,
+				]);
+		}
+		return { histories: [...history], holds: [...open, ...lastEnded.values()] };
+	}
+
 	return {
 		of: (projectId, scheduleId) =>
 			history.get(scheduleKey(projectId, scheduleId)),
+		state,
 		apply(fact) {
 			if (fact.kind === "held") {
 				hold(fact);

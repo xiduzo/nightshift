@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+import { event } from "@nightshift/db/schema";
 import type { ScheduleLog } from "../../application/ports";
 import type { ScheduleHistory } from "../../domain/schedule-history";
 import { scheduleGround } from "../../test-support";
@@ -12,6 +13,7 @@ const make = async () => {
 		open: () => drizzleScheduleLog(ground.deps),
 		runStarted: ground.runStarted,
 		append: ground.deps.log.append,
+		forgetFacts: () => ground.deps.db.delete(event),
 	};
 };
 
@@ -185,6 +187,28 @@ describe("ScheduleLog over drizzle", () => {
 			runIds: ["run-1"],
 			held: null,
 		});
+	});
+
+	test("a log that starts again goes on from the histories the last log kept", async () => {
+		for (const [n, runId] of ["run-1", "run-2", "run-3"].entries()) {
+			await under.runStarted({ projectId: P, scheduleId: S, at: n, runId });
+		}
+		const before = (await log.histories()).of(P, S);
+		await under.forgetFacts();
+		await under.runStarted({
+			projectId: P,
+			scheduleId: S,
+			at: 9,
+			runId: "run-4",
+		});
+		const again = under.open();
+		expect((await again.histories()).of(P, S)).toEqual({
+			lastAt: 9,
+			last: { kind: "fired", at: 9, runId: "run-4" },
+			runIds: [...(before?.runIds ?? []), "run-4"],
+			held: null,
+		});
+		expect(before?.runIds).toEqual(["run-1", "run-2", "run-3"]);
 	});
 
 	test("reads a start held for the schedule, and the end of that start", async () => {

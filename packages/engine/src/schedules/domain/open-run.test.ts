@@ -1,11 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { RunStatus } from "../../run-status";
-import {
-	OVERLAP_LOOKBACK,
-	openRunOf,
-	openRunRefusalWords,
-	openRunSkipWords,
-} from "./open-run";
+import { openRunOf, openRunRefusalWords, openRunSkipWords } from "./open-run";
 import type { ScheduleHistory } from "./schedule-history";
 
 function started(...runIds: string[]): ScheduleHistory {
@@ -62,14 +57,6 @@ describe("an earlier run of a schedule that is still open", () => {
 			status: "waiting",
 		});
 		expect(asked).toEqual(["run-3", "run-2"]);
-	});
-
-	test("looks at the last five runs only", async () => {
-		const runIds = ["old", "a", "b", "c", "d", "e"];
-		const { asked, of } = statuses({ old: "waiting" });
-		expect(await openRunOf(started(...runIds), of)).toBeNull();
-		expect(asked).toEqual(["e", "d", "c", "b", "a"]);
-		expect(OVERLAP_LOOKBACK).toBe(5);
 	});
 
 	test("says why a cron time is skipped, and why Run now is refused", () => {
