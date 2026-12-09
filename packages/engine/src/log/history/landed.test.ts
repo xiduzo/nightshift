@@ -129,6 +129,35 @@ describe("landed feed", () => {
 		).toBe(true);
 	});
 
+	test("at the start, finds the latest run event of every Walker in every Space", async () => {
+		await log.append(edge("a", 1));
+		await log.append(edge("b", 2));
+		await log.ingest([
+			foreign(4),
+			foreign(9),
+			{ ...foreign(3), walkerId: "walker-after" },
+			{ ...foreign(5), walkerId: "walker-before" },
+		]);
+		await log.append({
+			type: "ProjectRenamed",
+			payload: { projectId: "p", name: "renamed" },
+		});
+		const feed = feedOf();
+
+		expect(await feed.walkersAfter([sandbox.spaceId, other], {})).toEqual([
+			{
+				spaceId: sandbox.spaceId,
+				walkerId: sandbox.deviceId,
+				after: 0,
+				latest: 1,
+			},
+			{ spaceId: other, walkerId: sandbox.deviceId, after: 0, latest: 2 },
+			{ spaceId: other, walkerId: "walker-after", after: 0, latest: 3 },
+			{ spaceId: other, walkerId: "walker-before", after: 0, latest: 5 },
+			{ spaceId: other, walkerId: "walker-elsewhere", after: 0, latest: 9 },
+		]);
+	});
+
 	test("keeps the latest of each Space and Walker from each landing, with no query", async () => {
 		const feed = feedOf();
 		await feed.walkersAfter([], {});

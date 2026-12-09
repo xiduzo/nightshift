@@ -1,6 +1,6 @@
 import type { Database } from "@nightshift/db";
 import { event } from "@nightshift/db/schema";
-import { isNotNull, max } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNotNull, type SQL } from "drizzle-orm";
 
 import type { LandedEvent, RunLog } from "../run-log";
 
@@ -54,6 +54,62 @@ function count(into: Counts, e: LandedRunEvent): void {
 	}
 }
 
+type WalkerKey = { spaceId: string; walkerId: string };
+
+const ofRuns = isNotNull(event.runId);
+
+function firstWalker(db: Database, where: SQL | undefined) {
+	return db
+		.select({ spaceId: event.spaceId, walkerId: event.walkerId })
+		.from(event)
+		.where(and(ofRuns, where))
+		.orderBy(asc(event.spaceId), asc(event.walkerId))
+		.limit(1)
+		.get();
+}
+
+async function nextWalker(
+	db: Database,
+	after: WalkerKey,
+): Promise<WalkerKey | undefined> {
+	const same = await firstWalker(
+		db,
+		and(eq(event.spaceId, after.spaceId), gt(event.walkerId, after.walkerId)),
+	);
+	return same ?? firstWalker(db, gt(event.spaceId, after.spaceId));
+}
+
+async function topOf(db: Database, key: WalkerKey): Promise<number> {
+	const top = await db
+		.select({ walkerSeq: event.walkerSeq })
+		.from(event)
+		.where(
+			and(
+				ofRuns,
+				eq(event.spaceId, key.spaceId),
+				eq(event.walkerId, key.walkerId),
+			),
+		)
+		.orderBy(desc(event.walkerSeq))
+		.limit(1)
+		.get();
+	return top?.walkerSeq ?? 0;
+}
+
+async function latestPerWalker(db: Database): Promise<Counts> {
+	const fresh: Counts = new Map();
+	for (
+		let key = await firstWalker(db, undefined);
+		key;
+		key = await nextWalker(db, key)
+	) {
+		const walkers = fresh.get(key.spaceId) ?? new Map<string, number>();
+		walkers.set(key.walkerId, await topOf(db, key));
+		fresh.set(key.spaceId, walkers);
+	}
+	return fresh;
+}
+
 export function createLandedFeed(deps: {
 	db: Database;
 	log: Pick<RunLog, "onLanded">;
@@ -76,21 +132,7 @@ export function createLandedFeed(deps: {
 		reading ??= (async () => {
 			const at = moves;
 			meanwhile = [];
-			const rows = await db
-				.select({
-					spaceId: event.spaceId,
-					walkerId: event.walkerId,
-					latest: max(event.walkerSeq),
-				})
-				.from(event)
-				.where(isNotNull(event.runId))
-				.groupBy(event.spaceId, event.walkerId);
-			const fresh: Counts = new Map();
-			for (const row of rows) {
-				const walkers = fresh.get(row.spaceId) ?? new Map<string, number>();
-				walkers.set(row.walkerId, row.latest ?? 0);
-				fresh.set(row.spaceId, walkers);
-			}
+			const fresh = await latestPerWalker(db);
 			for (const e of meanwhile) count(fresh, e);
 			latest = fresh;
 			readFor = at;
