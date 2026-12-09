@@ -5,6 +5,7 @@ import {
 	absoluteLink,
 	linksOfMarkdown,
 	nameOfAddress,
+	pageDays,
 	READER_USER_AGENT,
 	readOrUnchanged,
 } from "../../domain/page-read";
@@ -28,6 +29,8 @@ type ScrapeAnswer = {
 			contentType?: string;
 			url?: string;
 			sourceURL?: string;
+			publishedTime?: string;
+			modifiedTime?: string;
 			error?: string | null;
 		};
 	};
@@ -170,6 +173,10 @@ export function firecrawlReader(deps: {
 					links: own.length > 0 ? own : linksOfMarkdown(text, source),
 					contentType:
 						metadata.contentType?.split(";")[0]?.trim() ?? "text/html",
+					...pageDays({
+						published: metadata.publishedTime,
+						updated: metadata.modifiedTime,
+					}),
 				},
 				before,
 			);

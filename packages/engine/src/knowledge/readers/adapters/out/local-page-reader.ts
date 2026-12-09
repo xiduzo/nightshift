@@ -12,6 +12,7 @@ import {
 	fingerprintOf,
 	type Looked,
 	nameOfAddress,
+	type PageDays,
 	READER_USER_AGENT,
 	type ReadMark,
 	type Seen,
@@ -245,6 +246,18 @@ export function localReader(deps: {
 			if (options.before?.fingerprint === mark.fingerprint) {
 				return { status: "unchanged", mark };
 			}
+			const newest = seen.kind === "feed" ? seen.dates[0] : undefined;
+			const days: PageDays =
+				seen.kind === "html"
+					? {
+							...(seen.published === undefined
+								? {}
+								: { published: seen.published }),
+							...(seen.updated === undefined ? {} : { updated: seen.updated }),
+						}
+					: newest === undefined
+						? {}
+						: { updated: newest };
 			return {
 				status: "read",
 				title: seen.title,
@@ -252,6 +265,7 @@ export function localReader(deps: {
 				links,
 				mark,
 				contentType: looked.contentType,
+				...days,
 			};
 		},
 	};

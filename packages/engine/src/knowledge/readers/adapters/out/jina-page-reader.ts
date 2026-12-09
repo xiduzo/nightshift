@@ -3,6 +3,7 @@ import type { PageReader } from "../../application/ports";
 import {
 	linksOfMarkdown,
 	nameOfAddress,
+	pageDays,
 	READER_USER_AGENT,
 	readOrUnchanged,
 } from "../../domain/page-read";
@@ -10,7 +11,12 @@ import { fetchGuarded } from "./fetch-guarded";
 
 const READ_TIMEOUT_MS = 120_000;
 
-type Head = { title: string; source: string; warnings: string[] };
+type Head = {
+	title: string;
+	source: string;
+	published: string | undefined;
+	warnings: string[];
+};
 
 function headOf(text: string): { head: Head; markdown: string } {
 	const at = text.indexOf("Markdown Content:");
@@ -27,6 +33,7 @@ function headOf(text: string): { head: Head; markdown: string } {
 		head: {
 			title: line("Title")[0] ?? "",
 			source: line("URL Source")[0] ?? "",
+			published: line("Published Time")[0],
 			warnings: line("Warning"),
 		},
 		markdown,
@@ -124,6 +131,7 @@ export function jinaReader(deps: {
 					markdown,
 					links: linksOfMarkdown(markdown, head.source || url),
 					contentType: "text/html",
+					...pageDays({ published: head.published }),
 				},
 				before,
 			);

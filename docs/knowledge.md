@@ -654,6 +654,26 @@ one keeps a table or a line of code that defuddle 0.19.6 drops:
 A `text/plain` page takes its title from its first level 1 heading. A `#`
 line in a code block is not a heading.
 
+A stored page starts like this:
+
+```
+---
+title: "Refund policy"
+source: https://example.com/docs/refunds
+read: 2026-11-20
+published: 2026-03-04
+updated: 2026-11-02
+---
+```
+
+| Key | The day |
+| --- | --- |
+| `read` | Night Shift read this text of the page. A later sync that finds no change keeps the file, and so keeps this day. The last check of a page is in the read marks (see "Change detection"). |
+| `published` | The page says that it was published. Only when the reader finds it: defuddle for Night Shift's own reader, `Published Time` of Jina Reader, `publishedTime` of Firecrawl. |
+| `updated` | The page says that it last changed (`article:modified_time` or `og:updated_time`, `modifiedTime` of Firecrawl). For a feed, the day of its newest item. |
+
+Each day is a UTC day. No day is part of what tells that a page changed.
+
 Every request of a reader follows the address rule of a Web request
 (`packages/engine/src/web-access/`). A Host reads its private network, and
 a self-hosted reader there, only when its Settings allow it.
@@ -662,7 +682,7 @@ A read ends as one of these:
 
 | Status | What it means | What the kit does |
 | --- | --- | --- |
-| `read` | The page, as a file: front matter with `title` and `source`, then the Markdown. | Writes the file. |
+| `read` | The page, as a file: front matter with `title`, `source` and the days of the page, then the Markdown. | Writes the file. |
 | `unchanged` | The page did not change since the last read on this computer. | Keeps the file. With no file, asks for the page whole. |
 | `signin` | A 401, a redirect to a sign-in address, or a password field on a page with little text. | Keeps the last copy, logs why. |
 | `gone` | A 404 or 410. | As above. |

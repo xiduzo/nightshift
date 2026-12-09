@@ -13,6 +13,7 @@ export type OpenStepReaderPorts = {
 	documents: Pick<KnowledgeDocuments, "open">;
 	services: Pick<ReaderServices, "local" | "service">;
 	marks: ReadMarks;
+	now: () => number;
 };
 
 export type OpenStepReader = { projectId: string; secret: ReaderSecret };
@@ -57,7 +58,7 @@ export const openStepReader =
 						return {
 							kind: "answer",
 							status: "read",
-							body: pageFile(url, read),
+							body: pageFile(url, read, ports.now()),
 						};
 					case "unchanged": {
 						const kept = await marks.get(projectId, reader.kind, url);

@@ -48,7 +48,12 @@ export function wireReaders(deps: ReadersDeps): PageReaders {
 		...secret,
 		now: deps.clock ?? now,
 	});
-	const open = openStepReader({ documents: deps.documents, services, marks });
+	const open = openStepReader({
+		documents: deps.documents,
+		services,
+		marks,
+		now: deps.clock ?? now,
+	});
 	const ready = checkReaderReady({ documents: deps.documents, ...secret });
 	const choose = chooseReader({
 		access: deps.access,

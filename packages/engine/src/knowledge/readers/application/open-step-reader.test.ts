@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { DAY_MS } from "@nightshift/time";
 import { inMemoryReadersPorts } from "../adapters/out/in-memory-neighbours";
 import { inMemoryReadMarks } from "../adapters/out/in-memory-read-marks";
 import { openStepReader } from "./open-step-reader";
@@ -24,11 +25,12 @@ describe("openStepReader", () => {
 		expect(await step.read(PAGE, { fresh: false, signal })).toEqual({
 			kind: "answer",
 			status: "read",
-			body: `---\ntitle: "Refund policy"\nsource: ${PAGE}\n---\n\nGift cards are final.\n`,
+			body: `---\ntitle: "Refund policy"\nsource: ${PAGE}\nread: 2026-11-20\n---\n\nGift cards are final.\n`,
 		});
 		expect(await step.links(PAGE)).toEqual([
 			"https://example.com/docs/shipping",
 		]);
+		ports.clock.at += 3 * DAY_MS;
 		expect(await step.read(PAGE, { fresh: false, signal })).toEqual({
 			kind: "answer",
 			status: "unchanged",
