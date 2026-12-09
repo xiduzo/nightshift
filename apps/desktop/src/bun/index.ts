@@ -131,14 +131,7 @@ setMenus();
 
 const windowState = trackWindow();
 
-try {
-	const builtVersion = (await Updater.getLocalInfo()).version;
-	if (builtVersion) process.env.NIGHTSHIFT_VERSION = builtVersion;
-	daemon = await startDaemon({
-		notifier: electrobunNotifier((options) => Utils.showNotification(options)),
-		window: windowState,
-	});
-} catch (error) {
+async function cannotStart(error: unknown): Promise<never> {
 	console.error(error);
 	await Utils.showMessageBox({
 		type: "error",
@@ -152,6 +145,17 @@ try {
 	});
 	Utils.quit(1);
 	throw error;
+}
+
+try {
+	const builtVersion = (await Updater.getLocalInfo()).version;
+	if (builtVersion) process.env.NIGHTSHIFT_VERSION = builtVersion;
+	daemon = await startDaemon({
+		notifier: electrobunNotifier((options) => Utils.showNotification(options)),
+		window: windowState,
+	});
+} catch (error) {
+	await cannotStart(error);
 }
 
 const url = await mainViewUrl();
@@ -254,3 +258,4 @@ Electrobun.events.on(
 
 showWindow();
 console.log(`${APP_NAME} desktop app started.`);
+await daemon?.ready.catch(cannotStart);

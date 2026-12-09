@@ -1,5 +1,10 @@
 import { createDaemon, type Daemon, type DaemonOptions } from "./daemon";
-import { answersAt, serveDaemon } from "./http";
+import {
+	answersAt,
+	type HeldListener,
+	holdRequests,
+	serveDaemon,
+} from "./http";
 import { type DaemonEnv, notifySystemd } from "./runtime";
 import type { SocketData } from "./sync";
 
@@ -8,6 +13,7 @@ export type StartOptions = DaemonOptions & {
 	port: number;
 	tlsPort?: number;
 	oneListener?: boolean;
+	holdEarly?: boolean;
 	web?: (request: Request) => Promise<Response | null>;
 };
 
@@ -16,12 +22,22 @@ export type RunningDaemon = Daemon & { servers: Bun.Server<SocketData>[] };
 export async function startDaemon(
 	options: StartOptions,
 ): Promise<RunningDaemon> {
-	const daemon = await createDaemon(options.env, {
-		port: options.port,
-		piAcp: options.piAcp,
-		migrationsFolder: options.migrationsFolder,
-		desktop: options.desktop,
-	});
+	const held: HeldListener | undefined = options.holdEarly
+		? holdRequests(options.port)
+		: undefined;
+	let daemon: Daemon;
+	try {
+		daemon = await createDaemon(options.env, {
+			port: options.port,
+			piAcp: options.piAcp,
+			migrationsFolder: options.migrationsFolder,
+			desktop: options.desktop,
+		});
+	} catch (error) {
+		held?.refuse();
+		held?.stop();
+		throw error;
+	}
 	const { web } = options;
 	let servers: Bun.Server<SocketData>[];
 	try {
@@ -29,6 +45,7 @@ export async function startDaemon(
 			port: options.port,
 			tlsPort: options.tlsPort,
 			oneListener: options.oneListener,
+			...(held ? { held } : {}),
 			...(web
 				? {
 						fetch: async (request, server) =>
