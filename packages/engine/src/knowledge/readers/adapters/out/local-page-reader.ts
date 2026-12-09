@@ -1,5 +1,6 @@
 import { messageOf } from "@nightshift/refusal";
-import { parseHTML } from "linkedom";
+import { fromMarkdown } from "mdast-util-from-markdown";
+import { toString as textOfNode } from "mdast-util-to-string";
 import {
 	LOCAL_ONLY_BYTES,
 	loadDocumentContent,
@@ -8,7 +9,6 @@ import {
 import type { AddressRules } from "../../../../web-access";
 import type { PageReader } from "../../application/ports";
 import {
-	absoluteLink,
 	fingerprintOf,
 	type Looked,
 	nameOfAddress,
@@ -18,12 +18,9 @@ import {
 } from "../../domain/page-read";
 import { feedPage } from "./feed-page";
 import { type Fetched, fetchGuarded } from "./fetch-guarded";
+import { htmlPage } from "./html-page";
 
 const READ_TIMEOUT_MS = 60_000;
-
-const FEW_WORDS = 30;
-
-const SIGNIN_WORDS = 150;
 
 const SIGNIN_ADDRESS =
 	/^https?:\/\/(?:(?:login|signin|sso|auth|accounts?|id)\.[^/]+\/|[^/]+\/(?:.*\/)?(?:login|log-in|signin|sign-in|sso|oauth2?|authorize|auth)(?:[/?.#]|$))/i;
@@ -52,74 +49,11 @@ function decode(body: Uint8Array, headers: Headers): string {
 	}
 }
 
-const countWords = (text: string) =>
-	text.split(/\s+/).filter((word) => /\w/.test(word)).length;
-
-async function seeHtml(html: string, url: string): Promise<Seen> {
-	const { document } = parseHTML(html);
-	const meta = (name: string) =>
-		document
-			.querySelector(`meta[property="${name}"], meta[name="${name}"]`)
-			?.getAttribute("content") ?? "";
-	const base = absoluteLink(
-		document.querySelector("base[href]")?.getAttribute("href") ?? url,
-		url,
+function firstHeading(markdown: string): string {
+	const heading = fromMarkdown(markdown).children.find(
+		(node) => node.type === "heading" && node.depth === 1,
 	);
-	const links = new Set<string>();
-	for (const anchor of document.querySelectorAll("a[href]")) {
-		const link = absoluteLink(anchor.getAttribute("href") ?? "", base ?? url);
-		if (link !== null) links.add(link);
-	}
-	const feeds = [
-		...document.querySelectorAll('link[rel~="alternate"][href]'),
-	].flatMap((link) => {
-		const type = (link.getAttribute("type") ?? "").toLowerCase();
-		if (!/rss|atom|feed\+json/.test(type)) return [];
-		const href = absoluteLink(link.getAttribute("href") ?? "", base ?? url);
-		return href === null ? [] : [href];
-	});
-	const ogType = meta("og:type").toLowerCase();
-	const media =
-		meta("og:video") !== "" ||
-		meta("og:video:url") !== "" ||
-		meta("og:audio") !== "" ||
-		ogType.startsWith("video") ||
-		ogType.startsWith("music");
-	const scripted =
-		document.querySelectorAll("script[src]").length > 0 ||
-		document.querySelector("noscript") !== null;
-	const password = document.querySelector('input[type="password"]') !== null;
-	const bodyWords = countWords(document.body?.textContent ?? "");
-	const ownTitle = (document.querySelector("title")?.textContent ?? "").trim();
-	if (password && bodyWords < SIGNIN_WORDS) {
-		return { status: "signin", reason: "The page asks you to sign in first." };
-	}
-	const { Defuddle } = await import("defuddle/node");
-	const result = await Defuddle(
-		document as unknown as Parameters<typeof Defuddle>[0],
-		url,
-		{
-			markdown: true,
-			useAsync: false,
-		},
-	);
-	const markdown = result.content.trim();
-	const words = countWords(markdown);
-	if (words < FEW_WORDS && scripted && !media) {
-		return {
-			status: "needs-browser",
-			reason: "The page shows its text only in a browser.",
-		};
-	}
-	return {
-		kind: "html",
-		title: (result.title || ownTitle || nameOfAddress(url)).trim(),
-		markdown,
-		links: [...links],
-		feeds,
-		media,
-		words,
-	};
+	return heading ? textOfNode(heading).replace(/\s+/g, " ").trim() : "";
 }
 
 async function seeDocument(
@@ -206,13 +140,12 @@ async function see(
 			return { status: "failed", reason: "The feed is not valid." };
 		}
 	}
-	if (type === "" || type.includes("html")) return seeHtml(text, url);
+	if (type === "" || type.includes("html")) return htmlPage(text, url);
 	if (type.startsWith("text/")) {
-		const heading = /^#\s+(.+)$/m.exec(text)?.[1]?.trim();
 		return {
 			kind: "file",
 			type: "text",
-			title: heading || nameOfAddress(url),
+			title: firstHeading(text) || nameOfAddress(url),
 			markdown: text.trim(),
 		};
 	}
