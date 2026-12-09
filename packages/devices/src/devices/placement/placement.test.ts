@@ -301,16 +301,16 @@ describe("a run placed on another Device", () => {
 			name: "studio-b",
 			thisDevice: false,
 		});
-		expect(started.worktreePath.startsWith(b.root)).toBe(true);
-		expect(existsSync(started.worktreePath)).toBe(true);
 
 		const run = await until(started.id, "finished");
+		expect(run.worktreePath.startsWith(b.root)).toBe(true);
+		expect(existsSync(run.worktreePath)).toBe(true);
 		expect(run.steps.map((s) => [s.nodeId, s.outcome, s.device?.id])).toEqual([
 			["where", "pass", B],
 			["work", "pass", B],
 		]);
 		expect(String(run.steps[0]?.outputs.log_tail).trim()).toBe(
-			started.worktreePath,
+			run.worktreePath,
 		);
 		expect(run.takeOverCommand).toBeNull();
 		expect(requests.length).toBeGreaterThan(0);
@@ -334,13 +334,13 @@ describe("a run placed on another Device", () => {
 			startedBy: personId,
 			deviceId: B,
 		});
-		await until(started.id, "finished");
-		await rm(started.worktreePath, { recursive: true, force: true });
+		const first = await until(started.id, "finished");
+		await rm(first.worktreePath, { recursive: true, force: true });
 		requests = [];
 
 		await space().act(started.id, { kind: "rerun", nodeId: "where" });
 		const run = await until(started.id, "finished");
-		expect(existsSync(started.worktreePath)).toBe(true);
+		expect(existsSync(first.worktreePath)).toBe(true);
 		expect(run.steps.at(-1)?.outcome).toBe("pass");
 		expect(requests.map((r) => r.call.kind)).toContain("restoreWorktree");
 		expect(run.warnings.map((w) => w.message)).toContain(
@@ -701,13 +701,13 @@ describe("a run of a project without a folder", () => {
 		const onA = createRunFolders(a.dataDir).path(started.id);
 		const onB = createRunFolders(b.dataDir).path(started.id);
 		expect(started).toMatchObject({ runFolder: true, branch: "", baseRef: "" });
+		const run = await until(started.id, "finished");
 		const created = (await a.db.select().from(event)).filter(
 			(e) => e.runId === started.id && e.type === "WorktreeCreated",
 		);
 		expect(created.map((e) => JSON.parse(e.payload))).toEqual([
 			{ worktreePath: onA, branch: "", baseRef: "" },
 		]);
-		const run = await until(started.id, "finished");
 		expect(run.steps.map((s) => [s.nodeId, s.device?.id])).toEqual([
 			["write", B],
 			["read", run.device.id],
