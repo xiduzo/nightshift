@@ -16,7 +16,7 @@ export const DAEMON_URL = `http://localhost:${DAEMON_PORT}`;
 
 export type Daemon = {
 	kind: "own" | "shared";
-	ready: Promise<void>;
+	start(): Promise<void>;
 	stop(): Promise<void>;
 };
 
@@ -35,29 +35,34 @@ export async function startDaemon(desktop: DesktopScreen): Promise<Daemon> {
 	const found = await probe();
 	if (found === "nightshift") {
 		console.log(`Using the Night Shift daemon at ${DAEMON_URL}.`);
-		return { kind: "shared", ready: Promise.resolve(), stop: async () => {} };
+		return { kind: "shared", start: async () => {}, stop: async () => {} };
 	}
 	if (found === "other") throw new PortTakenError(DAEMON_PORT);
 
-	const started = bootDaemon({
-		env: prepareDaemonEnv(DAEMON_URL, DAEMON_PORT),
-		port: DAEMON_PORT,
-		tlsPort: portOf(process.env.NIGHTSHIFT_TLS_PORT),
-		holdEarly: true,
-		desktop,
-	}).then((daemon) => {
-		const watchdog = startWatchdog();
-		const unwatch = daemon.onLeaseHeartbeat((at) => watchdog.heartbeat(at));
-		return { daemon, watchdog, unwatch };
-	});
+	const boot = () =>
+		bootDaemon({
+			env: prepareDaemonEnv(DAEMON_URL, DAEMON_PORT),
+			port: DAEMON_PORT,
+			tlsPort: portOf(process.env.NIGHTSHIFT_TLS_PORT),
+			holdEarly: true,
+			desktop,
+		}).then((daemon) => {
+			const watchdog = startWatchdog();
+			const unwatch = daemon.onLeaseHeartbeat((at) => watchdog.heartbeat(at));
+			return { daemon, watchdog, unwatch };
+		});
 
+	let started: ReturnType<typeof boot> | undefined;
 	let stopped: Promise<void> | undefined;
 	return {
 		kind: "own",
-		ready: started.then(() => {}),
+		start: async () => {
+			started ??= boot();
+			await started;
+		},
 		stop: () => {
 			stopped ??= (async () => {
-				const running = await started.catch(() => null);
+				const running = await started?.catch(() => null);
 				if (!running) return;
 				running.unwatch();
 				running.watchdog.terminate();
