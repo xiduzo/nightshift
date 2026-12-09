@@ -1,5 +1,5 @@
 import type { Database } from "@nightshift/db";
-import { event } from "@nightshift/db/schema";
+import { event, scheduleBook } from "@nightshift/db/schema";
 import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import {
 	type EngineEventType,
@@ -10,7 +10,9 @@ import {
 import type { ScheduleLog } from "../../application/ports";
 import {
 	createScheduleHistories,
+	type ScheduleBookState,
 	type ScheduleFact,
+	type ScheduleHistoryBook,
 } from "../../domain/schedule-history";
 import {
 	deliveryOf,
@@ -76,10 +78,26 @@ function factOf(e: LoggedEvent): ScheduleFact | null {
 
 export function drizzleScheduleLog(deps: DrizzleScheduleLogDeps): ScheduleLog {
 	const { db, log } = deps;
-	const histories = createScheduleHistories();
 	let cursor = 0;
+	let opened: Promise<ScheduleHistoryBook> | undefined;
 
-	async function refresh(): Promise<void> {
+	async function open(): Promise<ScheduleHistoryBook> {
+		const [saved] = await db.select().from(scheduleBook);
+		if (!saved) return createScheduleHistories();
+		cursor = saved.through;
+		return createScheduleHistories(JSON.parse(saved.book) as ScheduleBookState);
+	}
+
+	const book = () => {
+		opened ??= open().catch((error: unknown) => {
+			opened = undefined;
+			throw error;
+		});
+		return opened;
+	};
+
+	async function refresh(): Promise<ScheduleHistoryBook> {
+		const histories = await book();
 		const rows = await db
 			.select()
 			.from(event)
@@ -95,13 +113,17 @@ export function drizzleScheduleLog(deps: DrizzleScheduleLogDeps): ScheduleLog {
 			const fact = factOf(parseEventRow(row));
 			if (fact) histories.apply(fact);
 		}
+		if (rows.length === 0) return histories;
+		const saved = { through: cursor, book: JSON.stringify(histories.state()) };
+		await db
+			.insert(scheduleBook)
+			.values({ id: 1, ...saved })
+			.onConflictDoUpdate({ target: scheduleBook.id, set: saved });
+		return histories;
 	}
 
 	return {
-		async histories() {
-			await refresh();
-			return histories;
-		},
+		histories: refresh,
 
 		async fired(fact) {
 			const { projectId, scheduleId, at, runId, error } = fact;
@@ -109,7 +131,7 @@ export function drizzleScheduleLog(deps: DrizzleScheduleLogDeps): ScheduleLog {
 				type: "ScheduleFired",
 				payload: { projectId, scheduleId, at, runId, error },
 			});
-			histories.apply({ kind: "fired", ...fact });
+			(await book()).apply({ kind: "fired", ...fact });
 		},
 
 		async skipped(fact) {
@@ -118,7 +140,7 @@ export function drizzleScheduleLog(deps: DrizzleScheduleLogDeps): ScheduleLog {
 				type: "ScheduleSkipped",
 				payload: { projectId, scheduleId, at, reason, runId },
 			});
-			histories.apply({ kind: "skipped", ...fact });
+			(await book()).apply({ kind: "skipped", ...fact });
 		},
 
 		async held(fact) {
@@ -127,7 +149,7 @@ export function drizzleScheduleLog(deps: DrizzleScheduleLogDeps): ScheduleLog {
 				type: "ScheduleHeld",
 				payload: { projectId, scheduleId, at, holdId },
 			});
-			histories.apply({ kind: "held", ...fact });
+			(await book()).apply({ kind: "held", ...fact });
 		},
 
 		async received(fact) {
