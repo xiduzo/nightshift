@@ -65,11 +65,13 @@ export type Device = {
 	}): Promise<{ branch: string; base: string }>;
 	snapshotWorktree?(input: {
 		cwd: string;
+		refresh?: boolean;
 		signal?: AbortSignal;
 	}): Promise<{ tree: string }>;
 	worktreeChanges?(input: {
 		cwd: string;
 		from: string;
+		refresh?: boolean;
 		signal?: AbortSignal;
 	}): Promise<WorktreeChanges>;
 };

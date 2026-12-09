@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Command } from "@langchain/langgraph";
 import { fakeHarness, reportingScript } from "@nightshift/agents/testing";
@@ -216,6 +216,77 @@ describe("what a step changed in the worktree", () => {
 		expect(slow?.files.map((f) => f.path)).toEqual(["quick.txt", "slow.txt"]);
 		expect(slow?.overlapped).toBe(true);
 		expect(quick?.overlapped).toBe(true);
+	});
+});
+
+describe("the index of the run's copy", () => {
+	test("is made current before each snapshot, but not while another step works in the same copy", async () => {
+		const joinNode: JoinNode = {
+			id: "joined",
+			type: "join",
+			position: { x: 0, y: 0 },
+			wait: "all",
+		};
+		const began = join(sandbox.root, "slow-began");
+		const release = join(sandbox.root, "release");
+		const quickDone = join(sandbox.repoPath, "quick.txt");
+		const until = (file: string) =>
+			`i=0; until [ -f '${file}' ] || [ $i -ge 400 ]; do sleep 0.05; i=$((i+1)); done`;
+		const h = await withSnapshots(
+			await startRun(
+				sandbox,
+				flowOf(
+					[
+						command("start", "true"),
+						command(
+							"slow",
+							`touch '${began}'; ${until(release)}; echo slow > slow.txt`,
+						),
+						command("quick", `${until(began)}; echo quick > quick.txt`),
+						joinNode,
+					],
+					[
+						edge("start-slow", "start", "pass", "slow"),
+						edge("start-quick", "start", "pass", "quick"),
+						edge("slow-joined", "slow", "pass", "joined"),
+						edge("quick-joined", "quick", "pass", "joined"),
+					],
+				),
+			),
+		);
+		const real = testDevice(h.local);
+		const take = real.snapshotWorktree;
+		const compare = real.worktreeChanges;
+		if (!take || !compare) throw new Error("no snapshots");
+		const refreshes: { quickDone: boolean; refresh: boolean | undefined }[] =
+			[];
+		h.ctx.placement = placementOn(() => ({
+			...real,
+			snapshotWorktree: (input) => {
+				refreshes.push({ quickDone: false, refresh: input.refresh });
+				return take(input);
+			},
+			worktreeChanges: async (input) => {
+				const done = existsSync(quickDone) && !existsSync(release);
+				refreshes.push({ quickDone: done, refresh: input.refresh });
+				try {
+					return await compare(input);
+				} finally {
+					if (done) writeFileSync(release, "");
+				}
+			},
+		}));
+		await drive(h, { inputs: {} });
+
+		expect(refreshes.slice(0, 2)).toEqual([
+			{ quickDone: false, refresh: true },
+			{ quickDone: false, refresh: true },
+		]);
+		expect(refreshes.filter((call) => call.quickDone)).toEqual([
+			{ quickDone: true, refresh: false },
+		]);
+		const [slow] = changesIn(await transcriptOf(h, "slow"));
+		expect(slow?.files.map((f) => f.path)).toEqual(["quick.txt", "slow.txt"]);
 	});
 });
 

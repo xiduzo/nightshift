@@ -103,25 +103,36 @@ export function createWorktreeSnapshots(
 		}
 	}
 
-	async function snapshotTree(cwd: string): Promise<string> {
-		await checkUntracked(cwd);
-		const index = resolve(
-			cwd,
-			(await gitOrThrow(git, cwd, ["rev-parse", "--git-path", "index"])) ||
-				".git/index",
-		);
+	async function snapshotTree(
+		cwd: string,
+		{ refresh }: { refresh: boolean },
+	): Promise<string> {
 		const folder = await mkdtemp(join(tmpdir(), "nightshift-snapshot-"));
 		const copy = join(folder, "index");
 		try {
-			await copyFile(index, copy).catch((error: NodeJS.ErrnoException) => {
-				if (error.code !== "ENOENT") throw error;
-			});
+			await allDone([checkUntracked(cwd), copyIndex(cwd, copy, refresh)]);
 			const env = { GIT_INDEX_FILE: copy };
 			await must(cwd, ["add", "-A"], { env });
 			return (await must(cwd, ["write-tree"], { env })).stdout;
 		} finally {
 			await rm(folder, { recursive: true, force: true });
 		}
+	}
+
+	async function copyIndex(
+		cwd: string,
+		copy: string,
+		refresh: boolean,
+	): Promise<void> {
+		const [path] = await Promise.all([
+			gitOrThrow(git, cwd, ["rev-parse", "--git-path", "index"]),
+			refresh ? run(cwd, ["update-index", "-q", "--refresh"]) : null,
+		]);
+		await copyFile(resolve(cwd, path || ".git/index"), copy).catch(
+			(error: NodeJS.ErrnoException) => {
+				if (error.code !== "ENOENT") throw error;
+			},
+		);
 	}
 
 	async function treeChanges(
@@ -232,6 +243,13 @@ export function createWorktreeSnapshots(
 	}
 
 	return { snapshotTree, treeChanges };
+}
+
+async function allDone(work: Promise<void>[]): Promise<void> {
+	const failed = (await Promise.allSettled(work)).find(
+		(result) => result.status === "rejected",
+	);
+	if (failed) throw failed.reason;
 }
 
 const STATUS: Record<string, WorktreeFileChange["status"]> = {

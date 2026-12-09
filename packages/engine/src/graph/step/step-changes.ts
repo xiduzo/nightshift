@@ -34,6 +34,7 @@ export async function watchChanges(
 		try {
 			const { tree } = await snapshotWorktree({
 				cwd,
+				refresh: await aloneNow(ctx, step),
 				signal: AbortSignal.timeout(SNAPSHOT_MS),
 			});
 			start = { tree, at: now() };
@@ -53,6 +54,7 @@ export async function watchChanges(
 				const changes = await worktreeChanges({
 					cwd,
 					from: from.tree,
+					refresh: await aloneNow(ctx, step),
 					signal: AbortSignal.timeout(
 						step.signal.aborted ? STOPPED_SNAPSHOT_MS : SNAPSHOT_MS,
 					),
@@ -102,12 +104,20 @@ async function recorded(
 	}
 }
 
+async function aloneNow(
+	ctx: StepContext,
+	step: Pick<OpenStep, "stepId" | "device">,
+): Promise<boolean> {
+	const at = now();
+	return !(await othersActive(ctx, step, at, at + 1));
+}
+
 async function othersActive(
 	ctx: StepContext,
 	step: Pick<OpenStep, "stepId" | "device">,
 	from: number,
+	to: number = now(),
 ): Promise<boolean> {
-	const to = now();
 	const steps = deriveSteps(await ctx.log.state(ctx.run.id));
 	return steps.some(
 		(other) =>

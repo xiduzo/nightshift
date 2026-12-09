@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import {
+	mkdir,
+	readFile,
+	rename,
+	rm,
+	utimes,
+	writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
+import { asDate, HOUR_MS, now } from "@nightshift/time";
 
 import {
 	commitFile,
@@ -19,6 +27,7 @@ import {
 let sandbox: Sandbox;
 let repo: string;
 const { snapshotTree, treeChanges } = createWorktreeSnapshots(systemGit());
+const REFRESH = { refresh: true };
 
 beforeEach(async () => {
 	sandbox = await createSandbox();
@@ -57,7 +66,7 @@ describe("snapshotTree", () => {
 		const index = await readFile(join(repo, ".git", "index"));
 		const head = await mustGit(repo, ["rev-parse", "HEAD"]);
 
-		const tree = await snapshotTree(repo);
+		const tree = await snapshotTree(repo, { refresh: false });
 
 		expect(tree).toMatch(/^[0-9a-f]{40,64}$/);
 		expect(await mustGit(repo, ["status", "--porcelain"])).toBe(status);
@@ -72,7 +81,7 @@ describe("snapshotTree", () => {
 		await write("src/new.ts", "new\n");
 		await write("ignored/big.bin", "x");
 
-		const tree = await snapshotTree(repo);
+		const tree = await snapshotTree(repo, REFRESH);
 
 		const listed = await mustGit(repo, ["ls-tree", "-r", "--name-only", tree]);
 		expect(listed.split("\n")).toEqual([
@@ -85,8 +94,31 @@ describe("snapshotTree", () => {
 		expect(await mustGit(repo, ["show", `${tree}:b.txt`])).toBe("not staged");
 	});
 
+	test("on a new copy of the project, a refresh makes the index current and keeps the tree", async () => {
+		const copy = join(sandbox.root, "copy");
+		await mustGit(repo, ["worktree", "add", "-q", "-b", "copy", copy]);
+		const hourAgo = asDate(now() - HOUR_MS);
+		const tracked = (await mustGit(copy, ["ls-files"])).split("\n");
+		for (const path of tracked)
+			await utimes(join(copy, path), hourAgo, hourAgo);
+		const stale = () => mustGit(copy, ["diff-files", "--name-only"]);
+		const staged = await mustGit(copy, ["ls-files", "-s"]);
+		expect(await stale()).not.toBe("");
+
+		const kept = await snapshotTree(copy, { refresh: false });
+		expect(await stale()).not.toBe("");
+		const refreshed = await snapshotTree(copy, REFRESH);
+
+		expect(refreshed).toBe(kept);
+		expect(await stale()).toBe("");
+		expect(await mustGit(copy, ["ls-files", "-s"])).toBe(staged);
+		expect(await mustGit(copy, ["status", "--porcelain"])).toBe("");
+	});
+
 	test("is the same tree while nothing changes", async () => {
-		expect(await snapshotTree(repo)).toBe(await snapshotTree(repo));
+		expect(await snapshotTree(repo, REFRESH)).toBe(
+			await snapshotTree(repo, REFRESH),
+		);
 	});
 
 	test("refuses a worktree with more new files than the limits take", async () => {
@@ -96,9 +128,9 @@ describe("snapshotTree", () => {
 		});
 		await write("one.txt", "1");
 		await write("two.txt", "2");
-		expect(await small.snapshotTree(repo)).toMatch(/^[0-9a-f]+$/);
+		expect(await small.snapshotTree(repo, REFRESH)).toMatch(/^[0-9a-f]+$/);
 		await write("three.txt", "3");
-		await expect(small.snapshotTree(repo)).rejects.toBeInstanceOf(
+		await expect(small.snapshotTree(repo, REFRESH)).rejects.toBeInstanceOf(
 			WorktreeTooLargeError,
 		);
 
@@ -107,7 +139,7 @@ describe("snapshotTree", () => {
 			untrackedBytes: 10,
 		});
 		await write("heavy.txt", "more than ten bytes");
-		await expect(light.snapshotTree(repo)).rejects.toBeInstanceOf(
+		await expect(light.snapshotTree(repo, REFRESH)).rejects.toBeInstanceOf(
 			WorktreeTooLargeError,
 		);
 	});
@@ -115,19 +147,19 @@ describe("snapshotTree", () => {
 
 describe("treeChanges", () => {
 	test("is empty between two equal snapshots", async () => {
-		const tree = await snapshotTree(repo);
+		const tree = await snapshotTree(repo, REFRESH);
 		expect(await treeChanges(repo, tree, tree)).toEqual({ tree, files: [] });
 	});
 
 	test("lists what a command did: edits, new files, deletes and renames, with diffs", async () => {
 		await write("moved-from.txt", "one\ntwo\nthree\nfour\nfive\n");
 		await mustGit(repo, ["add", "moved-from.txt"]);
-		const from = await snapshotTree(repo);
+		const from = await snapshotTree(repo, REFRESH);
 		await write("a.txt", "a.txt\nmore\n");
 		await rm(join(repo, "b.txt"));
 		await write("src/new.ts", "export {};\n");
 		await rename(join(repo, "moved-from.txt"), join(repo, "moved-to.txt"));
-		const to = await snapshotTree(repo);
+		const to = await snapshotTree(repo, REFRESH);
 
 		const changes = await treeChanges(repo, from, to);
 
@@ -165,11 +197,15 @@ describe("treeChanges", () => {
 	});
 
 	test("keeps counts only for a binary file and a lockfile", async () => {
-		const from = await snapshotTree(repo);
+		const from = await snapshotTree(repo, REFRESH);
 		await writeFile(join(repo, "logo.png"), Buffer.from([0, 1, 2, 0, 255]));
 		await write("bun.lock", "{\n}\n");
 
-		const { files } = await treeChanges(repo, from, await snapshotTree(repo));
+		const { files } = await treeChanges(
+			repo,
+			from,
+			await snapshotTree(repo, REFRESH),
+		);
 
 		expect(files).toEqual([
 			{
@@ -189,7 +225,7 @@ describe("treeChanges", () => {
 			filePatchBytes: 40,
 			stepPatchBytes: 60,
 		});
-		const from = await tight.snapshotTree(repo);
+		const from = await tight.snapshotTree(repo, REFRESH);
 		await write("a.txt", "a.txt\nline one\nline two\nline three\n");
 		await write("b.txt", "b.txt\nshort\n");
 		await write("c.txt", "c\n");
@@ -197,7 +233,7 @@ describe("treeChanges", () => {
 		const { files } = await tight.treeChanges(
 			repo,
 			from,
-			await tight.snapshotTree(repo),
+			await tight.snapshotTree(repo, REFRESH),
 		);
 
 		const [a, b, c] = files;
@@ -230,7 +266,7 @@ describe("treeChanges", () => {
 			filePatchBytes: 10,
 			stepPatchBytes: 10,
 		});
-		const from = await tiny.snapshotTree(repo);
+		const from = await tiny.snapshotTree(repo, REFRESH);
 		const lines = Array.from({ length: 80 }, (_, n) => `line ${n}`);
 		await write("p.txt", `${lines.join("\n")}\n`);
 		await write("q.txt", "q\n");
@@ -238,7 +274,7 @@ describe("treeChanges", () => {
 		const { files } = await tiny.treeChanges(
 			repo,
 			from,
-			await tiny.snapshotTree(repo),
+			await tiny.snapshotTree(repo, REFRESH),
 		);
 
 		expect(cut).toBe(true);
@@ -255,13 +291,13 @@ describe("treeChanges", () => {
 			...CHANGE_LIMITS,
 			files: 2,
 		});
-		const from = await few.snapshotTree(repo);
+		const from = await few.snapshotTree(repo, REFRESH);
 		for (const name of ["x.txt", "y.txt", "z.txt"]) await write(name, name);
 
 		const changes = await few.treeChanges(
 			repo,
 			from,
-			await few.snapshotTree(repo),
+			await few.snapshotTree(repo, REFRESH),
 		);
 
 		expect(changes.files.map((file) => file.path)).toEqual(["x.txt", "y.txt"]);
@@ -269,7 +305,7 @@ describe("treeChanges", () => {
 	});
 
 	test("reads paths with spaces, quotes and other letters", async () => {
-		const from = await snapshotTree(repo);
+		const from = await snapshotTree(repo, REFRESH);
 		const names = [
 			"with space.txt",
 			'say "hi".txt',
@@ -278,7 +314,11 @@ describe("treeChanges", () => {
 		];
 		for (const name of names) await write(name, "x\n");
 
-		const { files } = await treeChanges(repo, from, await snapshotTree(repo));
+		const { files } = await treeChanges(
+			repo,
+			from,
+			await snapshotTree(repo, REFRESH),
+		);
 
 		expect(files.map((file) => [file.path, file.patch])).toEqual(
 			[...names]
@@ -312,7 +352,7 @@ describe("splitPatch", () => {
 
 describe("the snapshots a call names", () => {
 	test("are ids of git objects", async () => {
-		const tree = await snapshotTree(repo);
+		const tree = await snapshotTree(repo, REFRESH);
 		const others = ["--stat", "HEAD", "", [tree]];
 		for (const other of others) {
 			await expect(treeChanges(repo, other as string, tree)).rejects.toThrow(
