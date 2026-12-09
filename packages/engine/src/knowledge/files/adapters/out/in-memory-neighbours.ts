@@ -6,12 +6,12 @@ import type {
 	SpaceStatus,
 	WaitingNotes,
 } from "../../application/ports";
+import { folderChecks } from "../../domain/folder-checks";
 import type { ListedEntry } from "../../domain/listing";
 import { inMemoryContentTexts } from "./in-memory-content-texts";
 import { inMemoryFolderIndex } from "./in-memory-folder-index";
 import { inMemoryKnowledgeFolders } from "./in-memory-knowledge-folders";
 import { inMemoryViewCopies } from "./in-memory-view-copies";
-import { inMemoryWait } from "./in-memory-wait";
 
 export function inMemoryKnowledgeEntries() {
 	const documents = new Map<string, Map<string, ListedEntry>>();
@@ -100,8 +100,7 @@ export function inMemoryFilesPorts() {
 		index,
 		views,
 		texts: inMemoryContentTexts(),
-		wait: inMemoryWait(),
-		pageWaitMs: 2_000,
+		checks: folderChecks(),
 		documents: inMemoryKnowledgeEntries(),
 		status: inMemorySpaceStatus(),
 		archive: inMemoryContentArchive(),

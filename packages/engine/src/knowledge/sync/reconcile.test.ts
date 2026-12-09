@@ -313,7 +313,7 @@ describe("reconcile", () => {
 		await syncDocuments(a, b);
 		await b.reconciler.reconcile("p1");
 		expect(await b.has("big.txt")).toBe(false);
-		const listing = await b.reader.listing("p1");
+		const listing = await b.checked();
 		expect(listing.files).toEqual([
 			{
 				path: "big.txt",

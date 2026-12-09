@@ -27,7 +27,7 @@ describe("listing", () => {
 		await a.reconciler.reconcile("p1");
 		await syncDocuments(a, b);
 
-		const listing = await b.reader.listing("p1");
+		const listing = await b.checked();
 		expect(listing.files.map((f) => f.path)).toEqual([
 			"logo.png",
 			"wiki/Home.md",
@@ -44,7 +44,7 @@ describe("listing", () => {
 		await a.put("learnings/proposed/run-1.s1.md", "- Waits.\n");
 		await a.put("evals/questions.json", "[]\n");
 
-		const { files } = await a.reader.listing("p1");
+		const { files } = await a.checked();
 		expect(files.map((f) => f.path)).toEqual([
 			"learnings/accepted/run-0.s1.md",
 			"wiki/Home.md",

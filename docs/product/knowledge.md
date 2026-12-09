@@ -937,3 +937,35 @@ Where:
 - `apps/web/src/features/knowledge/notes/notes-page.tsx`
 - `apps/web/src/features/knowledge/layout/knowledge-nav.ts`
 - `packages/engine/src/knowledge/kept/application/keep-note.ts`
+
+## PD 66. A Knowledge page shows the list it has at once
+
+Decided 2026-12-09 by the owner (perf round 7, D13, from the round 6 audit Z3-9). Built
+2026-12-09. It replaces point 14 of ADR 4, where the page waited for a reconcile of the
+folder for at most 2 seconds.
+
+Each Knowledge page drew only after `knowledge.get`. That read first brought the folder
+in step with the knowledge document. At 2,000 files this cost about 30 ms on each open.
+At 20,000 files it cost 140 to 550 ms, and the first open after a start waited the full
+2 seconds and then showed an empty list.
+
+1. **The page shows the list that the knowledge document has.** It does not wait for the
+   folder.
+2. **Night Shift checks the folder behind it.** When the check finds a change, the
+   document changes, and the open page reads the list again. A new file shows a moment
+   later.
+3. **One check at a time.** Opens during a check ask one more check after it, not one
+   each.
+4. **The list for agents is the same list.** `knowledge.files` answers from the document
+   too, and starts the same check.
+
+Consequences:
+
+- At 20,000 files, the page opens in about 50 ms instead of 140 to 550 ms. The first open
+  after a start shows the list at once instead of after 2 seconds.
+- A file that you just put in the folder can show a moment after the page opens.
+
+Where:
+
+- `packages/engine/src/knowledge/files/application/list-knowledge-files.ts`
+- `packages/engine/src/knowledge/files/domain/folder-checks.ts`

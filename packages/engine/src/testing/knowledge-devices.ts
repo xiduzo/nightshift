@@ -31,15 +31,14 @@ export function memoryHost() {
 }
 
 const sandboxes: Sandbox[] = [];
+const checks: (() => Promise<void>)[] = [];
 
 export async function removeKnowledgeDevices(): Promise<void> {
+	for (const ended of checks.splice(0)) await ended();
 	await Promise.all(sandboxes.splice(0).map((s) => s.cleanup()));
 }
 
-export async function knowledgeDevice(
-	host: ArchiveHost | null,
-	options: { pageWaitMs?: number } = {},
-) {
+export async function knowledgeDevice(host: ArchiveHost | null) {
 	const sandbox = await createSandbox();
 	sandboxes.push(sandbox);
 	await sandbox.db
@@ -89,7 +88,6 @@ export async function knowledgeDevice(
 	const { reader } = wireFiles({
 		dataDir: sandbox.dataDir,
 		deviceId: sandbox.deviceId,
-		pageWaitMs: options.pageWaitMs ?? 5_000,
 		documents,
 		status,
 		archive,
@@ -99,7 +97,16 @@ export async function knowledgeDevice(
 	});
 	const dir = folders.folder("p1");
 	const document = () => documents.open("p1");
+	const checksEnded = () => locks.turnsEnded(dir);
+	checks.push(checksEnded);
 	return {
+		checked: async () => {
+			await reader.listing("p1");
+			await checksEnded();
+			const list = await reader.listing("p1");
+			await checksEnded();
+			return list;
+		},
 		sandbox,
 		folders,
 		documents,

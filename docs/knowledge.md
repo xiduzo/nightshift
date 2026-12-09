@@ -1905,12 +1905,14 @@ reads that wait.
 
 ## What the page waits for
 
-The frame of the Knowledge page draws when `knowledge.get` answers. A Host that
-does not answer can cost that read at most 2 seconds each for two things:
+The frame of the Knowledge page draws when `knowledge.get` answers. That read
+lists the knowledge document as it is and starts a reconcile behind it
+([PD 66](product/knowledge.md)). One reconcile runs at a time for a project
+(`folderChecks`). A reconcile that changes the document tells the open screens,
+and they read the list again. A Host that does not answer can cost the read at
+most 2 seconds for one thing:
 
-1. The reconcile before the list (`pageWaitMs`). It stays, because it puts your
-   own changes to the folder in the list. It continues after the wait.
-2. The names of other computers. Night Shift asks the Host only when a source
+1. The names of other computers. Night Shift asks the Host only when a source
    names another computer. Too late or not at all: the source says "another
    computer" until the next read.
 

@@ -62,7 +62,7 @@ async function device(
 	await sandbox.db
 		.insert(project)
 		.values({ id: "p1", spaceId: sandbox.spaceId, name: "p1" });
-	const built = testKnowledge(sandbox, { pageWaitMs: 5_000, ...options });
+	const built = testKnowledge(sandbox, options);
 	closes.push(built.close);
 	built.archive.connect(host);
 	built.knowledge.connect({ inStep: async () => {} });
@@ -109,7 +109,7 @@ describe("the page reader (ADR 39)", () => {
 		const host = memoryHost();
 		const a = await device(host);
 		const b = await device(host);
-		expect((await a.knowledge.listing("p1")).reader).toEqual({
+		expect((await a.checked("p1")).reader).toEqual({
 			kind: "nightshift",
 		});
 		const chosen = {
@@ -128,7 +128,7 @@ describe("the page reader (ADR 39)", () => {
 			(await b.persisted("p1")).doc,
 			encodeStateAsUpdate((await a.persisted("p1")).doc),
 		);
-		expect((await b.knowledge.listing("p1")).reader).toEqual(chosen);
+		expect((await b.checked("p1")).reader).toEqual(chosen);
 		await expect(
 			a.knowledge.setReader(NIGHT_SHIFT, {
 				spaceId: "space-1",
@@ -178,13 +178,12 @@ describe("a step's knowledge", () => {
 		await a.put("wiki/Page.md", "# Pa");
 
 		const reloaded = testKnowledge(a.sandbox, {
-			pageWaitMs: 5_000,
 			folderLocks: a.folderLocks,
 			archive: a.archive,
 			synced: a.synced,
 		});
 		closes.push(reloaded.close);
-		const listing = await reloaded.knowledge.listing("p1");
+		const listing = await reloaded.checked("p1");
 		expect(listing.files).toEqual([]);
 		expect(await a.paths()).toEqual([]);
 
@@ -207,7 +206,7 @@ describe("a step's knowledge", () => {
 
 		await a.put("wiki/Page.md", "# Pa");
 		await a.put("wiki/Next.md.part", "# Ne");
-		const listing = await a.knowledge.listing("p1");
+		const listing = await a.checked("p1");
 		expect(listing.files.map((f) => f.path)).toEqual(["wiki/Home.md"]);
 		await Bun.sleep(20);
 		expect(await a.paths()).toEqual(["wiki/Home.md"]);
@@ -233,7 +232,7 @@ describe("a step's knowledge", () => {
 				() => false,
 			);
 
-		await a.knowledge.listing("p1");
+		await a.checked("p1");
 		await a.knowledge.search("p1", "wiki");
 		await (await a.knowledge.forCommand("p1")).done();
 		expect(await written()).toBe(false);
@@ -251,7 +250,7 @@ describe("a step's knowledge", () => {
 		const b = await device(host);
 		await a.put("wiki/Home.md", "# Home\n\nThe wiki.\n");
 		await a.put("learnings/proposed/run-1.md", "- Use bun.\n");
-		await a.knowledge.listing("p1");
+		await a.checked("p1");
 		applyUpdate(
 			(await b.persisted("p1")).doc,
 			encodeStateAsUpdate((await a.persisted("p1")).doc),
@@ -357,7 +356,7 @@ describe("a Host of an older version", () => {
 		};
 		const a = await device(older);
 		await a.put("wiki/Home.md", "# Home\n");
-		const first = await a.knowledge.listing("p1");
+		const first = await a.checked("p1");
 		expect(first.files.map((f) => f.path)).toEqual(["wiki/Home.md"]);
 
 		const b = await device(older);
@@ -391,7 +390,7 @@ describe("a node that lists folders of the knowledge", () => {
 		await a.put("bookshelf/gem.md", "# Shelf\n\nGEM held, says the shelf.\n");
 		await a.put("learnings/accepted/costs.md", "- Costs are always on.\n");
 		await a.put("learnings/proposed/run-0.s1.md", "- A proposal.\n");
-		await a.knowledge.listing("p1");
+		await a.checked("p1");
 		return a;
 	}
 
@@ -556,7 +555,7 @@ describe("the learnings of a run", () => {
 		const a = await device(host);
 		const b = await device(host);
 		await a.put("wiki/Home.md", "# Home\n");
-		await a.knowledge.listing("p1");
+		await a.checked("p1");
 		await exchange(a, b);
 
 		const step = (stepId: string) => ({
@@ -581,7 +580,7 @@ describe("the learnings of a run", () => {
 		await exchange(a, b);
 
 		for (const knowledge of [a, b]) {
-			const listing = await knowledge.knowledge.listing("p1");
+			const listing = await knowledge.checked("p1");
 			expect(listing.proposed).toBe(2);
 		}
 		const [learned] = await Promise.all([
@@ -679,14 +678,14 @@ describe("the learnings of a run", () => {
 				projectIds: ["p1"],
 			}),
 		).toEqual([]);
-		await a.knowledge.listing("p1");
+		await a.checked("p1");
 		expect(await readProposals(a.dir)).toEqual([]);
 		const kept = await readFile(
 			join(a.dir, "learnings", "accepted", "run-1.s1.md"),
 			"utf8",
 		);
 		expect(kept).toContain("- Use bun.\n- Tests run with bun test.\n");
-		expect((await a.knowledge.listing("p1")).proposed).toBe(0);
+		expect((await a.checked("p1")).proposed).toBe(0);
 		expect(await a.paths()).toContain("learnings/accepted/run-1.s1.md");
 		expect(await a.paths()).not.toContain("learnings/accepted/run-1.s2.md");
 	});
@@ -709,7 +708,7 @@ describe("a project that moves to another Space", () => {
 		const a = await device(host);
 		await a.put("wiki/Home.md", "# Home\n\nThe lighthouse wiki.\n");
 		await a.put("notes.md", "Notes\n");
-		await a.knowledge.listing("p1");
+		await a.checked("p1");
 		const team = await otherSpace(a.sandbox.db, "Team");
 		await a.sandbox.db
 			.update(project)
@@ -726,7 +725,7 @@ describe("a project that moves to another Space", () => {
 		expect(await readFile(join(folder, "wiki/Home.md"), "utf8")).toContain(
 			"lighthouse",
 		);
-		const listing = await a.knowledge.listing("p9");
+		const listing = await a.checked("p9");
 		expect(listing.files.map((f) => f.path)).toEqual([
 			"notes.md",
 			"wiki/Home.md",
@@ -746,7 +745,7 @@ describe("a project that moves to another Space", () => {
 		const host = memoryHost();
 		const a = await device(host);
 		await a.put("wiki/Home.md", "# Home\n");
-		await a.knowledge.listing("p1");
+		await a.checked("p1");
 		const team = await otherSpace(a.sandbox.db, "Team");
 		await a.sandbox.db
 			.update(project)
@@ -758,7 +757,7 @@ describe("a project that moves to another Space", () => {
 			from: a.sandbox.spaceId,
 			projects: { p1: { spaceId: team, projectId: "p1" } },
 		});
-		await a.knowledge.listing("p1");
+		await a.checked("p1");
 
 		expect(host.spaces.has(team)).toBe(true);
 		expect(await a.paths()).toEqual(["wiki/Home.md"]);
@@ -771,7 +770,7 @@ describe("a project that moves to another Space", () => {
 		const a = await device(memoryHost());
 		await a.put("old.md", "from p1\n");
 		await a.put("both.md", "older\n");
-		await a.knowledge.listing("p1");
+		await a.checked("p1");
 		const target = a.folder("p9");
 		await mkdir(target, { recursive: true });
 		await writeFile(join(target, "both.md"), "newer\n");
@@ -825,7 +824,7 @@ describe("the question set", () => {
 			"evals/questions.json",
 			"wiki/deploy.md",
 		]);
-		const listing = await a.knowledge.listing("p1");
+		const listing = await a.checked("p1");
 		expect(listing.files.map((f) => f.path)).toEqual(["wiki/deploy.md"]);
 		expect(
 			await a.knowledge.read("p1", "evals/questions.json", { maxBytes: 1024 }),
@@ -999,12 +998,12 @@ describe("the learnings that wait", () => {
 			.insert(project)
 			.values({ id: "p2", spaceId: a.sandbox.spaceId, name: "p2" });
 		await a.put("learnings/proposed/run-1.s1.md", "- One.\n");
-		await a.knowledge.listing("p1");
+		await a.checked("p1");
 		await Bun.sleep(5);
 		const other = join(a.folder("p2"), "learnings", "proposed");
 		await mkdir(other, { recursive: true });
 		await writeFile(join(other, "run-2.s1.md"), "- Two.\n");
-		await a.knowledge.listing("p2");
+		await a.checked("p2");
 		expect(
 			(
 				await a.knowledge.learnings(NIGHT_SHIFT, {
@@ -1075,7 +1074,7 @@ describe("what waits changes, and the open screens hear", () => {
 		expect(a.told).toEqual([]);
 		await session.done();
 		expect(a.told).toEqual([a.heard]);
-		expect((await a.knowledge.listing("p1")).proposed).toBe(1);
+		expect((await a.checked("p1")).proposed).toBe(1);
 		expect(a.told).toEqual([a.heard]);
 	});
 
@@ -1101,7 +1100,7 @@ describe("what waits changes, and the open screens hear", () => {
 			decision: "delete",
 		});
 		expect(a.told).toEqual([a.heard, a.heard]);
-		expect((await a.knowledge.listing("p1")).proposed).toBe(0);
+		expect((await a.checked("p1")).proposed).toBe(0);
 	});
 
 	test("a refusal: nothing changed, nobody hears", async () => {
@@ -1143,7 +1142,7 @@ describe("what waits changes, and the open screens hear", () => {
 		await remove.done();
 		expect(a.told).toEqual([a.heard, a.heard]);
 		expect(await a.paths()).toContain("learnings/accepted/run-1.s1.md");
-		expect((await a.knowledge.listing("p1")).proposed).toBe(0);
+		expect((await a.checked("p1")).proposed).toBe(0);
 	});
 
 	test("a change of another Device: once, at the reconcile that brings it", async () => {
@@ -1151,16 +1150,16 @@ describe("what waits changes, and the open screens hear", () => {
 		const a = await listening(host);
 		const b = await listening(host);
 		await a.put("wiki/Home.md", "# Home\n");
-		await a.knowledge.listing("p1");
+		await a.checked("p1");
 		await exchange(a, b);
-		await b.knowledge.listing("p1");
+		await b.checked("p1");
 		expect(b.told).toEqual([]);
 
 		await (await stepProposes(a, "s1", ["Use bun."])).done();
 		await exchange(a, b);
-		await b.knowledge.listing("p1");
+		await b.checked("p1");
 		expect(b.told).toEqual([b.heard]);
-		await b.knowledge.listing("p1");
+		await b.checked("p1");
 		expect(b.told).toEqual([b.heard]);
 
 		await a.knowledge.settleLearning(NIGHT_SHIFT, {
@@ -1171,17 +1170,17 @@ describe("what waits changes, and the open screens hear", () => {
 			decision: "delete",
 		});
 		await exchange(a, b);
-		await b.knowledge.listing("p1");
+		await b.checked("p1");
 		expect(b.told).toEqual([b.heard, b.heard]);
 	});
 
 	test("a file an agent reads: nobody hears", async () => {
 		const a = await listening(memoryHost());
 		await a.put("wiki/Home.md", "# Home\n");
-		await a.knowledge.listing("p1");
+		await a.checked("p1");
 		await a.put("learnings/accepted/old.md", "- Kept.\n");
 		await a.put("learnings/proposed/my notes.md", "- No proposal's name.\n");
-		await a.knowledge.listing("p1");
+		await a.checked("p1");
 		expect(a.told).toEqual([]);
 	});
 
@@ -1190,9 +1189,9 @@ describe("what waits changes, and the open screens hear", () => {
 		for (let i = 0; i < 30; i++) {
 			await a.put(`learnings/proposed/run-${i}.s1.md`, `- Note ${i}.\n`);
 		}
-		await a.knowledge.listing("p1");
+		await a.checked("p1");
 		expect(a.told).toEqual([a.heard]);
-		expect((await a.knowledge.listing("p1")).proposed).toBe(30);
+		expect((await a.checked("p1")).proposed).toBe(30);
 		expect(a.told).toEqual([a.heard]);
 	});
 
@@ -1207,7 +1206,7 @@ describe("what waits changes, and the open screens hear", () => {
 				},
 			});
 			await a.put("learnings/proposed/run-1.s1.md", "- Use bun.\n");
-			expect((await a.knowledge.listing("p1")).proposed).toBe(1);
+			expect((await a.checked("p1")).proposed).toBe(1);
 			expect(warn).toHaveBeenCalled();
 		} finally {
 			warn.mockRestore();

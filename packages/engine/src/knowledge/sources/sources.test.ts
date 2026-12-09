@@ -32,7 +32,7 @@ const member = { schedules: false };
 
 beforeEach(async () => {
 	sandbox = await createSandbox();
-	built = testKnowledge(sandbox, { pageWaitMs: 5_000 });
+	built = testKnowledge(sandbox);
 	root = createEngine(
 		withDevice({
 			db: sandbox.db,
@@ -342,6 +342,7 @@ describe("list", () => {
 			callFlow("kit:knowledge/review-learnings", {}),
 		);
 		await putFile("web/a.md", "# A\n");
+		await built.checked(projectId);
 		const listed = await sources().list(NIGHT_SHIFT, {
 			spaceId: "space-1",
 			projectId,
@@ -487,6 +488,7 @@ describe("list", () => {
 describe("what waits on the Knowledge page", () => {
 	test("the door reads the learnings and the questions agents found nothing for, in order", async () => {
 		await putFile("learnings/proposed/run-1.s1.md", "- Use bun.\n");
+		await built.checked(projectId);
 		await sources().list(NIGHT_SHIFT, {
 			spaceId: "space-1",
 			projectId,
@@ -520,6 +522,7 @@ describe("remove", () => {
 		});
 		await putFile("web/a.md", "# A\n");
 		await putFile("web/b.md", "# B\n");
+		await built.checked(projectId);
 		await sources().list(NIGHT_SHIFT, {
 			spaceId: "space-1",
 			projectId,
@@ -563,6 +566,7 @@ describe("remove", () => {
 			drawnFlow("kit:knowledge/files", { folder: "web" }),
 		);
 		await putFile("web/c.md", "# C\n");
+		await built.checked(projectId);
 		await sources().list(NIGHT_SHIFT, {
 			spaceId: "space-1",
 			projectId,

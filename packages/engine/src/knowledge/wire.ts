@@ -127,7 +127,6 @@ export type KnowledgeDeps = {
 	folderLocks: KnowledgeFolderLocks;
 	device: { id: string; name: string };
 	meaning?: KnowledgeMeaning | (() => KnowledgeMeaning | null);
-	pageWaitMs?: number;
 	usage?: UsageNotes;
 	notifications: LearningsNotifications;
 	flows: ScopeFlows;
@@ -190,7 +189,6 @@ export function wireKnowledge(deps: KnowledgeDeps): Knowledge {
 	const files = wireFiles({
 		dataDir: deps.dataDir,
 		deviceId: device.id,
-		...(deps.pageWaitMs !== undefined ? { pageWaitMs: deps.pageWaitMs } : {}),
 		documents,
 		status,
 		archive,

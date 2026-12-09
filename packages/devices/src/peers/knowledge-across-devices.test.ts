@@ -57,8 +57,7 @@ function knowledgeOn(
 	archive: SpaceArchive,
 	synced: SyncedDocuments,
 ) {
-	const { knowledge, folder, close } = testKnowledge(sandbox, {
-		pageWaitMs: 10_000,
+	const { knowledge, folder, close, checked } = testKnowledge(sandbox, {
 		archive,
 		synced,
 		timers: { retryMs: 10 },
@@ -75,7 +74,7 @@ function knowledgeOn(
 	const dir = () => folder(projectId);
 	return {
 		knowledge,
-		reconcile: () => knowledge.listing(projectId),
+		reconcile: () => checked(projectId),
 		dir,
 		async exec(
 			command: string,
