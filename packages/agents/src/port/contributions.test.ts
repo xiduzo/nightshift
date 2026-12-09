@@ -12,7 +12,7 @@ describe("foldContributions", () => {
 		});
 	});
 
-	test("lists and texts keep the order of the contributions", () => {
+	test("lists and texts keep the order of the contributions, and a session with tools gets a contribution's tools text in place of its line", () => {
 		const one = tool("one");
 		const two = tool("two");
 		expect(
@@ -29,7 +29,6 @@ describe("foldContributions", () => {
 					afterPrompt: "After b.",
 					instructions: "Line b.",
 					tools: [two],
-					toolsInstruction: "Use two.",
 				},
 			]),
 		).toEqual({
@@ -37,7 +36,7 @@ describe("foldContributions", () => {
 			addDirs: ["/a", "/b"],
 			instructions: "Line a.\n\nLine b.",
 			tools: [one, two],
-			toolsInstruction: "Use one.\n\nUse two.",
+			toolsInstruction: "Use one.\n\nLine b.",
 		});
 	});
 

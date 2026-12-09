@@ -17,10 +17,12 @@ import { localProcessSandbox } from "@tanstack/ai-sandbox-local-process";
 import {
 	type AgentEvent,
 	type AgentSessionInput,
+	type BridgedTool,
 	type Effort,
 	type McpServerConfig,
 	shellQuoteAlways,
 } from "../port";
+import { readsOnly } from "../tools";
 import { ARTIFACT_INSTRUCTION, saveArtifactTool } from "./artifact-tool";
 import type { HarnessProfile } from "./harness-profile";
 import { streamSession } from "./session-stream";
@@ -45,6 +47,7 @@ export type HarnessSpec = {
 
 export type SessionReport = {
 	prompt: string;
+	instructions?: string;
 	tools: SessionTool[];
 	allowedTools: string[] | undefined;
 };
@@ -83,27 +86,42 @@ export function sessionReport(
 		| "saveArtifact"
 		| "tools"
 		| "toolsInstruction"
+		| "instructions"
 	>,
 	spec: Pick<HarnessSpec, "report" | "profile">,
 	allowedTools?: string[],
 ): SessionReport {
 	const own = withArtifactTool(input, spec, allowedTools);
-	const extra = input.tools ?? [];
-	if (extra.length === 0 || effectiveMode(input, spec) === "plan") return own;
+	const extra = sessionTools(input, spec);
+	const instructions =
+		extra.length > 0 && input.toolsInstruction
+			? input.toolsInstruction
+			: input.instructions;
+	const told = { ...own, ...(instructions ? { instructions } : {}) };
+	if (extra.length === 0) return told;
 	const ids = extra.flatMap((tool) => {
 		const id = spec.profile.bridgedToolId?.(tool.name);
 		return id ? [id] : [];
 	});
 	return {
-		prompt: input.toolsInstruction
-			? `${own.prompt}\n\n${input.toolsInstruction}`
-			: own.prompt,
+		...told,
 		tools: [...own.tools, ...extra],
 		allowedTools:
 			ids.length > 0
 				? [...new Set([...(own.allowedTools ?? []), ...ids])]
 				: own.allowedTools,
 	};
+}
+
+function sessionTools(
+	input: Pick<AgentSessionInput, "tools" | "permissionMode">,
+	spec: Pick<HarnessSpec, "report">,
+): readonly BridgedTool[] {
+	const tools = input.tools ?? [];
+	if (spec.report === "text") return [];
+	return effectiveMode(input, spec) === "plan"
+		? tools.filter(readsOnly)
+		: tools;
 }
 
 function effectiveMode(
@@ -300,7 +318,9 @@ export function harnessSession(options: {
 				adapter: setup.adapter,
 				threadId: id,
 				messages: [{ role: "user", content: report.prompt }],
-				...(input.instructions ? { systemPrompts: [input.instructions] } : {}),
+				...(report.instructions
+					? { systemPrompts: [report.instructions] }
+					: {}),
 				...(report.tools.length > 0 ? { tools: report.tools } : {}),
 				...(input.resumeSessionId
 					? { modelOptions: { sessionId: input.resumeSessionId } }

@@ -9,8 +9,13 @@ export type ToolSpec = {
 		properties: Record<string, { type: string; description: string }>;
 		required: string[];
 	};
+	readOnly?: true;
 	server(args: unknown): Promise<string>;
 };
+
+export function readsOnly(tool: BridgedTool): boolean {
+	return tool.metadata?.readOnly === true;
+}
 
 export function asBridgedTools(specs: readonly ToolSpec[]): BridgedTool[] {
 	return specs.map((spec) =>
@@ -18,6 +23,7 @@ export function asBridgedTools(specs: readonly ToolSpec[]): BridgedTool[] {
 			name: spec.name,
 			description: spec.description,
 			inputSchema: spec.inputSchema,
+			...(spec.readOnly ? { metadata: { readOnly: true } } : {}),
 		}).server((args: unknown) => spec.server(args)),
 	);
 }

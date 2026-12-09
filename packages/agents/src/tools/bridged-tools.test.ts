@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { asBridgedTools } from "./bridged-tools";
+import { asBridgedTools, readsOnly } from "./bridged-tools";
 
 describe("asBridgedTools", () => {
 	test("a spec becomes a server tool with its name, description, fields and answer", async () => {
@@ -24,5 +24,17 @@ describe("asBridgedTools", () => {
 			required: ["words"],
 		});
 		expect(await tool?.execute?.({ words: "hi" })).toBe("You said hi.");
+	});
+
+	test("a spec that only reads becomes a tool that says so", () => {
+		const spec = {
+			name: "look",
+			description: "Looks.",
+			inputSchema: { type: "object" as const, properties: {}, required: [] },
+			server: async () => "Seen.",
+		};
+		const [reads, plain] = asBridgedTools([{ ...spec, readOnly: true }, spec]);
+		expect(reads && readsOnly(reads)).toBe(true);
+		expect(plain && readsOnly(plain)).toBe(false);
 	});
 });

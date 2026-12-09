@@ -115,6 +115,37 @@ describe("shared tool bridge", () => {
 		expect(stream.status).toBe(405);
 	});
 
+	test("every tool loads with the session, and a tool that only reads says so", async () => {
+		const reads = toolDefinition({
+			name: "look",
+			description: "Looks",
+			inputSchema: { type: "object", properties: {} },
+			metadata: { readOnly: true },
+		}).server(() => "seen");
+		const bridge = await sharedToolBridgeProvisioner.provision(
+			[reads, echo("echo")],
+			{ provider: "local-process", threadId: "t-1" },
+		);
+		open.push(bridge);
+		const list = await post(bridge, {
+			jsonrpc: "2.0",
+			id: 1,
+			method: "tools/list",
+		});
+		const { tools } = (
+			(await list.json()) as { result: { tools: Record<string, unknown>[] } }
+		).result;
+		expect(tools).toMatchObject([
+			{
+				name: "look",
+				annotations: { readOnlyHint: true },
+				_meta: { "anthropic/alwaysLoad": true },
+			},
+			{ name: "echo", _meta: { "anthropic/alwaysLoad": true } },
+		]);
+		expect(tools[1]?.annotations).toBeUndefined();
+	});
+
 	test("answers a batch, leaving out notifications", async () => {
 		const a = await provision();
 		const response = await post(a, [

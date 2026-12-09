@@ -1,4 +1,4 @@
-export { asBridgedTools } from "./bridged-tools";
+export { asBridgedTools, readsOnly } from "./bridged-tools";
 export {
 	type CliToolCheck,
 	checkCli,
