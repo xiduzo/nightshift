@@ -260,9 +260,10 @@ function given(
 			tools: toolsPort(ports, only),
 			onUse,
 			learnings: runId !== undefined,
-			notes: notes.notes.map(({ ref, text, trial }) => ({
+			notes: notes.notes.map(({ ref, text, day, trial }) => ({
 				id: ref,
 				text,
+				day,
 				trial,
 			})),
 		}),

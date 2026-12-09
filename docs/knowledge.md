@@ -266,19 +266,25 @@ When the project has learnings that a person kept, the agent also gets their
 text in the same place, before it starts
 ([PD 46](product/knowledge.md)):
 
-> People kept these notes about this project. Follow them:
+> People kept these notes about this project. Follow them. Each note has its
+> day, and an older note can be out of date:
 
 Then one `- ` line for each note. The agent gets the notes only: no line that
 says who kept them, and no file header. Each note has a short id in brackets
-in front of it: `- [a3f9c2] The import needs the VPN.` The id is the first 6
-characters of the id of the note.
+in front of it, and then its day:
+`- [a3f9c2] 2026-11-16: The import needs the VPN.` The id is the first 6
+characters of the id of the note. The day is the day a person kept or told
+the note, or the day its trial started. A note with no day in its file has
+the day its file last changed. The day does not count in the 2 000
+characters of the notes of a step.
 
 When the project has notes on trial
 ([Learn in a mode](#learn-in-a-mode-off-ask-or-auto)), the agent gets them in
 a second block, after the notes that people kept:
 
 > Night Shift learned these from earlier runs. Check each one before you use
-> it. If one is wrong, name it in your report.
+> it: each note has its day, and an older note can be out of date. If one is
+> wrong, name it in your report.
 
 The report of the step can name the notes
 ([PD 51](product/knowledge.md)). Its

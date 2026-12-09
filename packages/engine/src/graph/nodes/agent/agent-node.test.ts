@@ -198,7 +198,7 @@ describe("the Agent node", () => {
 		);
 		const [reader, blind, wiki] = harness.calls;
 		expect(reader?.instructions).toEndWith(
-			`\n\nPeople kept these notes about this project. Follow them:\n- [${noteId("Run make first.").slice(0, 6)}] Run make first.\n- [${noteId("Deploys wait for two people.").slice(0, 6)}] Deploys wait for two people.`,
+			`\n\nPeople kept these notes about this project. Follow them. Each note has its day, and an older note can be out of date:\n- [${noteId("Run make first.").slice(0, 6)}] 2026-11-20: Run make first.\n- [${noteId("Deploys wait for two people.").slice(0, 6)}] 2026-11-16: Deploys wait for two people.`,
 		);
 		expect(blind?.instructions).toBeUndefined();
 		expect(wiki?.instructions).not.toContain("People kept these notes");
@@ -266,9 +266,11 @@ describe("the Agent node", () => {
 		);
 		const notes = (instructions?: string) =>
 			instructions
-				?.split("Follow them:\n")[1]
+				?.split("out of date:\n")[1]
 				?.split("\n")
-				.map((line) => line.replace(/^- \[[0-9a-f]+\] /, "- "));
+				.map((line) =>
+					line.replace(/^- \[[0-9a-f]+\] \d{4}-\d{2}-\d{2}: /, "- "),
+				);
 		const [check, fix] = harness.calls;
 		expect(notes(check?.instructions)).toEqual([
 			"- Of the flow.",

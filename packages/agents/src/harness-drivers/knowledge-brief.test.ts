@@ -32,8 +32,13 @@ import { opencodeHarness } from "./opencode/harness";
 const FOLDER = "/data/knowledge/p1";
 
 const NOTES = [
-	{ id: "a1b2c3", text: "Deploys wait for two people." },
-	{ id: "d4e5f6", text: "Run make before the tests.", trial: true },
+	{ id: "a1b2c3", text: "Deploys wait for two people.", day: "2026-09-02" },
+	{
+		id: "d4e5f6",
+		text: "Run make before the tests.",
+		day: "2026-11-16",
+		trial: true,
+	},
 ];
 
 let dir: string;
@@ -245,7 +250,9 @@ describe("what an agent is told about the knowledge", () => {
 		expect(toolsInstruction).not.toContain("INDEX.md");
 		expect(instructions).not.toContain("search_knowledge");
 		for (const text of [instructions, toolsInstruction]) {
-			expect(text).toEndWith("- [d4e5f6] Run make before the tests.");
+			expect(text).toEndWith(
+				"- [d4e5f6] 2026-11-16: Run make before the tests.",
+			);
 		}
 	});
 
@@ -288,8 +295,12 @@ describe("docs/knowledge.md", () => {
 			.trim()
 			.split("\n\n")
 			.map((block) => block.split("\n"));
-		expect(kept?.slice(1)).toEqual(["- [a1b2c3] Deploys wait for two people."]);
-		expect(trial?.slice(1)).toEqual(["- [d4e5f6] Run make before the tests."]);
+		expect(kept?.slice(1)).toEqual([
+			"- [a1b2c3] 2026-09-02: Deploys wait for two people.",
+		]);
+		expect(trial?.slice(1)).toEqual([
+			"- [d4e5f6] 2026-11-16: Run make before the tests.",
+		]);
 		expect(docs).toContain(plain(kept?.[0] ?? ""));
 		expect(docs).toContain(plain(trial?.[0] ?? ""));
 		expect(docs).toContain(plain(NOTES_RULE));

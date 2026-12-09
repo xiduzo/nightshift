@@ -1,4 +1,4 @@
-import { instant } from "@nightshift/time";
+import { instant, iso } from "@nightshift/time";
 import type { KeptNoteItem } from "./kept-notes";
 
 export const MAX_STEP_NOTES = 12;
@@ -26,6 +26,7 @@ export function helpedShare(record: PickRecord | undefined): number {
 export type StepNote = {
 	id: string;
 	text: string;
+	day: string;
 	trial: boolean;
 	ref: string;
 };
@@ -82,7 +83,13 @@ export function stepNotes(
 			leftOut++;
 			continue;
 		}
-		notes.push({ id: key, text: value.text, trial: value.trial, ref: key });
+		notes.push({
+			id: key,
+			text: value.text,
+			day: iso(instant(item.createdAt)).slice(0, 10),
+			trial: value.trial,
+			ref: key,
+		});
 		chars += value.text.length;
 	}
 	const refs = notes.map((note) => note.id.slice(0, REF_LENGTH));
