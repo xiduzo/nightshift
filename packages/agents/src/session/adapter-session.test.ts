@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { AnyTextAdapter, TextOptions } from "@tanstack/ai";
+import {
+	type AnyTextAdapter,
+	type TextOptions,
+	toolDefinition,
+} from "@tanstack/ai";
 import type { SandboxProvider } from "@tanstack/ai-sandbox";
 import { knowledgeTools } from "../knowledge";
 import type { AgentEvent, AgentSessionInput } from "../port/types";
@@ -156,6 +160,12 @@ describe("sessionReport: Night Shift's own tools", () => {
 		),
 	);
 	const toolsInstruction = "Call search_knowledge.";
+	const instructions = "Grep the folder.";
+	const writes = toolDefinition({
+		name: "save_page",
+		description: "Saves a page.",
+		inputSchema: { type: "object", properties: {} },
+	}).server(async () => "Saved.");
 	const byMode = spec({
 		profile: {
 			label: "Fake",
@@ -168,7 +178,7 @@ describe("sessionReport: Night Shift's own tools", () => {
 
 	test("where tools run: the tools, what the agent learns of them, and their allow rules", () => {
 		const report = sessionReport(
-			input({ stepReport: true, tools, toolsInstruction }),
+			input({ stepReport: true, tools, toolsInstruction, instructions }),
 			byMode,
 			["Read"],
 		);
@@ -177,7 +187,8 @@ describe("sessionReport: Night Shift's own tools", () => {
 			"search_knowledge",
 			"read_knowledge",
 		]);
-		expect(report.prompt).toEndWith(`\n\n${toolsInstruction}`);
+		expect(report.prompt).not.toContain(toolsInstruction);
+		expect(report.instructions).toBe(toolsInstruction);
 		expect(report.allowedTools).toEqual([
 			"Read",
 			REPORT_TOOL_ID,
@@ -186,19 +197,45 @@ describe("sessionReport: Night Shift's own tools", () => {
 		]);
 	});
 
-	test("plan mode on a by-mode harness and a text harness: no tools, and no word of them", () => {
+	test("plan mode on a by-mode harness: the tools that only read, and what the agent learns of them", () => {
+		const report = sessionReport(
+			input({
+				tools: [...tools, writes],
+				toolsInstruction,
+				instructions,
+				permissionMode: "plan",
+			}),
+			byMode,
+		);
+		expect(report.tools.map((t) => t.name)).toEqual([
+			"search_knowledge",
+			"read_knowledge",
+		]);
+		expect(report.instructions).toBe(toolsInstruction);
+		expect(report.allowedTools).toEqual([
+			"mcp__fake__search_knowledge",
+			"mcp__fake__read_knowledge",
+		]);
+	});
+
+	test("a text harness, and plan mode with no tool that only reads: no tools, and the words for a session without them", () => {
 		for (const report of [
 			sessionReport(
-				input({ tools, toolsInstruction, permissionMode: "plan" }),
-				byMode,
+				input({ tools, toolsInstruction, instructions }),
+				spec({ report: "text" }),
 			),
 			sessionReport(
-				input({ tools, toolsInstruction }),
-				spec({ report: "text" }),
+				input({
+					tools: [writes],
+					toolsInstruction,
+					instructions,
+					permissionMode: "plan",
+				}),
+				byMode,
 			),
 		]) {
 			expect(report.tools).toEqual([]);
-			expect(report.prompt).not.toContain(toolsInstruction);
+			expect(report.instructions).toBe(instructions);
 		}
 	});
 });

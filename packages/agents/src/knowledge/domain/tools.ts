@@ -87,6 +87,7 @@ export type KnowledgeToolSpec = {
 	name: string;
 	description: string;
 	inputSchema: { type: "object"; properties: ToolFields; required: string[] };
+	readOnly: true;
 	server(args: unknown): Promise<string>;
 };
 
@@ -199,6 +200,7 @@ export function knowledgeTools(
 				properties: withProject(SEARCH_KNOWLEDGE_TOOL.properties),
 				required: SEARCH_KNOWLEDGE_TOOL.required,
 			},
+			readOnly: true,
 			server: async (args: unknown) => {
 				const query = field(args, "query");
 				if (typeof query !== "string" || query.trim() === "") {
@@ -247,6 +249,7 @@ export function knowledgeTools(
 				properties: withProject(READ_KNOWLEDGE_TOOL.properties),
 				required: READ_KNOWLEDGE_TOOL.required,
 			},
+			readOnly: true,
 			server: async (args: unknown) => {
 				const path = field(args, "path");
 				if (typeof path !== "string" || path.trim() === "") {

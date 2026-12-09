@@ -108,7 +108,7 @@ describe("claudeCodeHarness thinking, subagent text and OTLP headers", () => {
 });
 
 describe("claudeCodeHarness with knowledge", () => {
-	test("the knowledge tools: bridged, allowed without a prompt, and named after the prompt", async () => {
+	test("the knowledge tools: bridged, allowed without a prompt, and named next to the prompt", async () => {
 		const claudeLog = join(dir, "claude.jsonl");
 		const claude = await fakeBin(dir, "claude", "fake-claude", {
 			FAKE_CLAUDE_LOG: claudeLog,
@@ -131,7 +131,10 @@ describe("claudeCodeHarness with knowledge", () => {
 		const allowed: string = run.argv[run.argv.indexOf("--allowedTools") + 1];
 		expect(allowed).toContain("mcp__tanstack__search_knowledge");
 		expect(allowed).toContain("mcp__tanstack__read_knowledge");
-		expect(run.prompt).toContain("`search_knowledge`");
+		expect(run.prompt).not.toContain("search_knowledge");
+		expect(run.argv[run.argv.indexOf("--append-system-prompt") + 1]).toContain(
+			"`search_knowledge`",
+		);
 		const result = events.find((e) => e.type === "tool-result");
 		expect(result?.type === "tool-result" && result.content).toContain(
 			"We **deploy** at night.",

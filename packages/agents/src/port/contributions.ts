@@ -27,9 +27,13 @@ export function foldContributions(
 	const addDirs = contributions.flatMap((added) => added.addDirs ?? []);
 	const tools = contributions.flatMap((added) => added.tools ?? []);
 	const instructions = joined(contributions.map((added) => added.instructions));
-	const toolsInstruction = joined(
-		contributions.map((added) => added.toolsInstruction),
-	);
+	const toolsInstruction = contributions.some((added) => added.toolsInstruction)
+		? joined(
+				contributions.map(
+					(added) => added.toolsInstruction ?? added.instructions,
+				),
+			)
+		: "";
 	const { prompt, stepReport } = session;
 	return {
 		prompt: joined([
