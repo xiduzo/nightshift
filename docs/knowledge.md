@@ -1628,6 +1628,22 @@ its headings first (`@langchain/textsplitters`). It cuts a PDF page by
 page. A hit is a file at its best section, so the result says where to
 look.
 
+A Markdown file is cut between its blocks, never inside one:
+
+- A table, a code block or a list item of at most 3 300 characters stays
+  in one section. No section is longer than 3 600 characters.
+- A longer table is cut between its rows. Each part starts with the header
+  row and the line below it.
+- A longer code block is cut between its lines. Each part starts with the
+  opening line and its language, and ends with a closing line.
+- A longer list item is cut at its own items and paragraphs.
+- A heading stays with the text below it. No section holds headings alone.
+- A paragraph of at most 150 characters at the end of a section is also
+  the start of the next section, under the same heading.
+
+`packBlocks` (`search/domain/section-blocks.ts`) holds these rules. The
+blocks come from `mdast-util-from-markdown`.
+
 A section knows its heading path: the headings above it, one per level.
 The embedding model reads the file's title, that path and the section:
 `Knowledge vectors › 4 The evaluation plan`, then the text of 4.3. A heading
