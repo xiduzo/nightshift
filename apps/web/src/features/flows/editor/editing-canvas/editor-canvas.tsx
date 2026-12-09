@@ -147,7 +147,7 @@ export function EditorCanvas({
 		onFlowChange,
 		onSelect,
 	});
-	const { autoLayout } = useAutoLayout({
+	const { autoLayout, cancelLayout, laying } = useAutoLayout({
 		flow,
 		routes,
 		setRoutes,
@@ -244,7 +244,12 @@ export function EditorCanvas({
 							size={1.25}
 							color="color-mix(in oklch, var(--foreground) 16%, transparent)"
 						/>
-						<CanvasControls onAutoLayout={() => void autoLayout()} fit={fit} />
+						<CanvasControls
+							onAutoLayout={() => void autoLayout()}
+							onCancelLayout={cancelLayout}
+							laying={laying}
+							fit={fit}
+						/>
 						<SectionZoom
 							flow={flow}
 							measured={measured}

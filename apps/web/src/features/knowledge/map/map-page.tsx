@@ -77,7 +77,7 @@ async function layoutOf(
 	nodes: KnowledgeNode[],
 	edges: KnowledgeMap["edges"],
 ): Promise<Map<string, { x: number; y: number }>> {
-	const layout = await loadElk();
+	const { layout } = await loadElk();
 	const laid = await layout({
 		id: "root",
 		layoutOptions: {

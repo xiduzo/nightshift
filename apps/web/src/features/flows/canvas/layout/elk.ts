@@ -1,21 +1,33 @@
 import type { ElkNode } from "elkjs/lib/elk-api.js";
 import type { ElkLayout } from "./elk-graph";
 
-let loading: Promise<ElkLayout> | undefined;
+export type Elk = { layout: ElkLayout; stop: () => void };
 
-export function loadElk(): Promise<ElkLayout> {
-	loading ??= Promise.all([
+let loading: Promise<Elk> | undefined;
+
+function startElk(): Promise<Elk> {
+	const started: Promise<Elk> = Promise.all([
 		import("elkjs/lib/elk-api.js"),
 		import("elkjs/lib/elk-worker.min.js?url"),
 	])
 		.then(([{ default: ELK }, { default: workerUrl }]) => {
 			const elk = new ELK({ workerUrl });
-			const layout: ElkLayout = (graph: ElkNode) => elk.layout(graph);
-			return layout;
+			return {
+				layout: (graph: ElkNode) => elk.layout(graph),
+				stop: () => {
+					if (loading === started) loading = undefined;
+					elk.terminateWorker();
+				},
+			};
 		})
 		.catch((error: unknown) => {
-			loading = undefined;
+			if (loading === started) loading = undefined;
 			throw error;
 		});
-	return loading as Promise<ElkLayout>;
+	return started;
+}
+
+export function loadElk(): Promise<Elk> {
+	loading ??= startElk();
+	return loading;
 }

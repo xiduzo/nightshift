@@ -347,7 +347,7 @@ An Agent, a Command, or a Value scores the run with `scores` in its data: `{"sco
 - **Results.** The **Results** tab of a node shows each output field, with its shape. **Open the run** opens that run at the step. The template variables show their values from the newest run too.
 - **Data links.** Select a node to see dotted lines to the nodes that it reads and the nodes that read it. The label on a line names what it reads, such as `data.tasks`.
 - **Sections.** Put related nodes in a Section, a box on the canvas that you zoom into. A Section can hold other Sections. You can move a Section into a flow of its own.
-- **Auto layout** arranges the nodes for you.
+- **Auto layout** arranges the nodes for you. While it works, the button shows a spinner: click it again to cancel. A big flow lays out faster when its nodes are in Sections.
 - **Undo, redo, cut, copy, and paste** work with the keyboard.
 - **Issues** at the bottom of the canvas lists the errors and warnings of the flow. A schedule cannot start a flow with errors.
 - **Revisions.** Every save is a revision. You see who saved what, and from which computer. You can restore an earlier revision. When Night Shift takes a shape from a run, that is a revision too: **Shape from a run**.

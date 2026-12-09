@@ -25,7 +25,14 @@ export {
 	SelectEdgeContext,
 	writeRoutes,
 } from "./edges";
-export { layoutFlow, loadElk, type NodeHandles, type Size } from "./layout";
+export {
+	LayoutStopped,
+	layoutFlow,
+	layoutWithin,
+	loadElk,
+	type NodeHandles,
+	type Size,
+} from "./layout";
 export {
 	DECIDED_BY_ICON,
 	DeviceNamesContext,
