@@ -4,6 +4,7 @@ export { describeFile, isText } from "./domain/describe";
 export {
 	KNOWLEDGE_FILES_WARNING,
 	type KnowledgeListing,
+	listedFiles,
 } from "./domain/listing";
 export {
 	inFolders,

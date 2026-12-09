@@ -33,7 +33,11 @@ export function contentHash(content: Uint8Array): string {
 
 export type KnowledgeDocument = {
 	readonly name: string;
-	entries(): Map<string, KnowledgeEntry>;
+	entries(): ReadonlyMap<string, KnowledgeEntry>;
+	entry(path: string): KnowledgeEntry | undefined;
+	listed(): readonly (Pick<KnowledgeEntry, "size" | "changedAt" | "local"> & {
+		path: string;
+	})[];
 	isNew(): boolean;
 	apply(change: {
 		set?: readonly (readonly [string, KnowledgeEntry])[];

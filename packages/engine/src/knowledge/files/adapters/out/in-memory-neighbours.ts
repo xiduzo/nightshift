@@ -7,7 +7,7 @@ import type {
 	WaitingNotes,
 } from "../../application/ports";
 import { folderChecks } from "../../domain/folder-checks";
-import type { ListedEntry } from "../../domain/listing";
+import { type ListedEntry, listedFiles } from "../../domain/listing";
 import { inMemoryContentTexts } from "./in-memory-content-texts";
 import { inMemoryFolderIndex } from "./in-memory-folder-index";
 import { inMemoryKnowledgeFolders } from "./in-memory-knowledge-folders";
@@ -27,7 +27,8 @@ export function inMemoryKnowledgeEntries() {
 		async open(projectId: string) {
 			twin.opened++;
 			return {
-				entries: () => new Map(documents.get(projectId) ?? []),
+				listed: () => listedFiles(documents.get(projectId) ?? new Map()),
+				entry: (path: string) => documents.get(projectId)?.get(path),
 				learningMode: () => twin.learningMode,
 				reader: () => twin.reader,
 			};

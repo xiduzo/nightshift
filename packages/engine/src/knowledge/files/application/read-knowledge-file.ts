@@ -36,7 +36,7 @@ export const readKnowledgeFile =
 		const clean = cleanPath(path);
 		if (clean === null) return null;
 		const spaceId = await ports.status.spaceOf(projectId);
-		const entry = (await ports.documents.open(projectId)).entries().get(clean);
+		const entry = (await ports.documents.open(projectId)).entry(clean);
 		if (spaceId === null || !entry) return null;
 		if (entry.local && entry.deviceId !== ports.deviceId) {
 			throw new Refusal("unavailable", ON_ANOTHER_DEVICE);
