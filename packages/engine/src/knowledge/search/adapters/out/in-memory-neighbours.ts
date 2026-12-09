@@ -69,6 +69,8 @@ export function inMemorySearchIndex() {
 	const matches: string[] = [];
 	const rowId = (f: TwinFile, s: TwinSection) =>
 		f.id * 10_000 + f.sections.indexOf(s);
+	const hayOf = (f: TwinFile, s: TwinSection) =>
+		`${f.path} ${f.title} ${s.heading ?? ""} ${s.text}`.toLowerCase();
 	const termsOf = (match: string) => ({
 		terms: [...match.matchAll(/"([^"]*)"/g)].map((m) =>
 			(m[1] ?? "").toLowerCase(),
@@ -177,12 +179,6 @@ export function inMemorySearchIndex() {
 				.filter((f) => within(f.path))
 				.flatMap((f) =>
 					f.sections
-						.filter((s) => {
-							const hay =
-								`${f.path} ${f.title} ${s.heading ?? ""} ${s.text}`.toLowerCase();
-							const has = (term: string) => hay.includes(term);
-							return any ? terms.some(has) : terms.every(has);
-						})
 						.map((s) => ({
 							id: rowId(f, s),
 							fileId: f.id,
@@ -191,9 +187,22 @@ export function inMemorySearchIndex() {
 							heading: s.heading,
 							line: s.line,
 							page: s.page,
-						})),
+							score: terms.filter((term) => hayOf(f, s).includes(term)).length,
+						}))
+						.filter((row) =>
+							any ? row.score > 0 : row.score === terms.length,
+						),
 				)
+				.sort((a, b) => b.score - a.score)
 				.slice(0, limit);
+		},
+		sectionsWithWord(match) {
+			const { terms } = termsOf(match);
+			return [...files.values()].flatMap((f) =>
+				f.sections
+					.filter((s) => terms.some((term) => hayOf(f, s).includes(term)))
+					.map((s) => rowId(f, s)),
+			);
 		},
 		excerpts(match, ids) {
 			const { terms } = termsOf(match);

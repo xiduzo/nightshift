@@ -120,11 +120,20 @@ describe("knowledge search", () => {
 		]);
 	});
 
-	test("every word must match, and when no file has them all, some will do", async () => {
+	test("a file with all the words comes before a file with some of them", async () => {
 		await put("a.md", "apples and pears");
 		await put("b.md", "apples only");
-		expect(paths(await search.search("p1", "apples pears"))).toEqual(["a.md"]);
+		await put("c.md", "plums");
+		await put("d.md", "cherries");
+		await put("e.md", "grapes");
+		expect(paths(await search.search("p1", "apples pears"))).toEqual([
+			"a.md",
+			"b.md",
+		]);
 		expect(paths(await search.search("p1", "pears bananas"))).toEqual(["a.md"]);
+		expect(
+			paths(await search.search("p1", "which pears are in the list?")),
+		).toEqual(["a.md"]);
 	});
 
 	test("refreshes on each search: a changed file, a new one, one that went", async () => {

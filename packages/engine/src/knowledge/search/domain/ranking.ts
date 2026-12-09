@@ -28,7 +28,13 @@ type SectionPlace = {
 	page: number | null;
 };
 
-export type WordsHit = SectionPlace & { id: number; fileId: number };
+export type WordsRow = SectionPlace & { id: number; fileId: number };
+
+export type WordsHit = WordsRow & {
+	matched: number[];
+	coverage: number;
+	strength: number;
+};
 
 export type MeaningHit = SectionPlace & { similarity: number; text: string };
 
@@ -93,7 +99,7 @@ export function sectionStart(text: string): KnowledgeSnippetPart[] {
 
 export type QueryTerm = { text: string; phrase: boolean; prefix: boolean };
 
-const COMMON_SHARE = 0.2;
+const COMMON_SHARE = 0.5;
 
 export function queryTerms(input: string): QueryTerm[] {
 	const terms: QueryTerm[] = [];
@@ -119,15 +125,40 @@ export function matchQuery(
 		.join(mode === "all" ? " " : " OR ");
 }
 
-export function rareTerms(
+const STOP_WORDS = new Set(
+	"a an and are as at be but by can did do does for from get gets has have how i if in into is it its me my no not of on or our should so than that the their then there this to was we what when where which who why will with would you your aan als bij dan dat de die door een en er het hoe hoeveel maar met naar niet om ook op te van voor waar waarom wat welke wie wordt zijn".split(
+		" ",
+	),
+);
+
+export function contentTerms(
 	terms: readonly QueryTerm[],
 	shares: readonly number[],
 ): readonly QueryTerm[] {
-	const rare = terms.filter((_, at) => {
-		const share = shares[at] ?? 0;
-		return share > 0 && share <= COMMON_SHARE;
-	});
-	return rare.length > 0 ? rare : terms;
+	const carries = terms.filter(
+		(term, at) =>
+			term.phrase ||
+			((shares[at] ?? 0) <= COMMON_SHARE &&
+				!STOP_WORDS.has(
+					term.text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""),
+				)),
+	);
+	return carries.length > 0 ? carries : terms;
+}
+
+export function gradeWords(
+	rows: readonly (WordsRow & { score: number })[],
+	holders: readonly ReadonlySet<number>[],
+): WordsHit[] {
+	return rows
+		.map(({ score, ...place }) => {
+			const matched = holders.flatMap((holder, at) =>
+				holder.has(place.id) ? [at] : [],
+			);
+			const coverage = holders.length > 0 ? matched.length / holders.length : 1;
+			return { ...place, matched, coverage, strength: score * coverage };
+		})
+		.sort((a, b) => b.strength - a.strength);
 }
 
 export function snippetParts(raw: string): KnowledgeSnippetPart[] {

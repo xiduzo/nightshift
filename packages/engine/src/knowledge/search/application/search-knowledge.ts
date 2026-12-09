@@ -1,8 +1,10 @@
 import { inFolders } from "../../files";
 import {
+	contentTerms,
 	type FusedFile,
 	type FusedSpot,
 	fuseHits,
+	gradeWords,
 	hitLimit,
 	hitOf,
 	type KnowledgeHit,
@@ -11,8 +13,8 @@ import {
 	type MeaningHit,
 	matchQuery,
 	passage,
+	type QueryTerm,
 	queryTerms,
-	rareTerms,
 	SECTION_CANDIDATES,
 	sectionStart,
 	snippetParts,
@@ -27,6 +29,7 @@ export type SearchKnowledgePorts = {
 		SearchIndex,
 		| "healing"
 		| "sectionsWithWords"
+		| "sectionsWithWord"
 		| "wordShares"
 		| "vectorsFor"
 		| "fileAt"
@@ -62,23 +65,13 @@ export const searchKnowledge =
 		const on = mode !== "words" && (await ports.meaningOn(projectId));
 		return ports.index.healing(async () => {
 			await ports.refresh({ projectId });
-			let words: WordsHit[] = [];
-			let match = matchQuery(terms, "all");
-			if (mode !== "meaning") {
-				const sections = (query: string) =>
-					ports.index.sectionsWithWords(
-						projectId,
-						query,
-						SECTION_CANDIDATES,
-						folders,
-					);
-				words = sections(match);
-				if (words.length === 0 && terms.length > 1) {
-					const rare = rareTerms(terms, ports.index.wordShares(terms));
-					match = matchQuery(rare, "any");
-					words = sections(match);
-				}
-			}
+			const content = contentTerms(
+				terms,
+				terms.length > 1 ? ports.index.wordShares(terms) : [],
+			);
+			const match = matchQuery(content, "any");
+			const words =
+				mode === "meaning" ? [] : byWords(ports, projectId, content, folders);
 			const meant = on
 				? await byMeaning(ports, projectId, text.trim(), folders)
 				: [];
@@ -95,6 +88,29 @@ export const searchKnowledge =
 			);
 		});
 	};
+
+function byWords(
+	ports: SearchKnowledgePorts,
+	projectId: string,
+	content: readonly QueryTerm[],
+	folders?: readonly string[],
+): WordsHit[] {
+	const { index } = ports;
+	const rows = index.sectionsWithWords(
+		projectId,
+		matchQuery(content, "any"),
+		SECTION_CANDIDATES,
+		folders,
+	);
+	return gradeWords(
+		rows,
+		content.length < 2
+			? []
+			: content.map(
+					(term) => new Set(index.sectionsWithWord(matchQuery([term], "any"))),
+				),
+	);
+}
 
 function shownSpots(
 	ports: SearchKnowledgePorts,
