@@ -197,9 +197,6 @@ describe("a run placed on another Device", () => {
 		});
 		expect(started.walker.thisDevice).toBe(true);
 		expect(started.device).toMatchObject({ id: bId, thisDevice: false });
-		expect(started.worktreePath.startsWith(join(root, "on-b.nightshift"))).toBe(
-			true,
-		);
 
 		await waitFor(
 			() => runOnA(started.id),
@@ -207,6 +204,9 @@ describe("a run placed on another Device", () => {
 			60_000,
 		);
 		const detail = await a.client.runs.get({ runId: started.id });
+		expect(detail.worktreePath.startsWith(join(root, "on-b.nightshift"))).toBe(
+			true,
+		);
 		expect(
 			detail.steps.map((s) => [s.nodeId, s.outcome, s.device?.id]),
 		).toEqual([
@@ -214,7 +214,7 @@ describe("a run placed on another Device", () => {
 			["work", "pass", bId],
 		]);
 		expect(String(detail.steps[0]?.outputs.log_tail).trim()).toBe(
-			started.worktreePath,
+			detail.worktreePath,
 		);
 
 		const controller = new AbortController();
