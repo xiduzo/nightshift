@@ -18,7 +18,7 @@ function ReactFlowProbe(props: Record<string, unknown>) {
 	probe.props = props;
 	return <div data-probe="react-flow" />;
 }
-const xyflow = await import("@xyflow/react");
+const xyflow = { ...(await import("@xyflow/react")) };
 mock.module("@xyflow/react", () => ({ ...xyflow, ReactFlow: ReactFlowProbe }));
 
 const toasts: { kind: string; message: unknown; options?: unknown }[] = [];
@@ -58,6 +58,7 @@ const { EditorCanvas } = await import("./editor-canvas");
 afterAll(() => {
 	cleanup();
 	mock.module("sonner", () => sonner);
+	mock.module("@xyflow/react", () => xyflow);
 	globalThis.fetch = realFetch;
 });
 

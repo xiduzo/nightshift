@@ -35,7 +35,7 @@ function ReactFlowProbe(props: Record<string, unknown>) {
 	canvases.set(String(props["aria-label"]), props);
 	return <div data-probe="react-flow" />;
 }
-const xyflow = await import("@xyflow/react");
+const xyflow = { ...(await import("@xyflow/react")) };
 mock.module("@xyflow/react", () => ({ ...xyflow, ReactFlow: ReactFlowProbe }));
 
 const toasts: [string, unknown][] = [];
@@ -141,6 +141,7 @@ const { FlowEditor } = await import("./flow-editor");
 afterAll(() => {
 	cleanup();
 	mock.module("sonner", () => sonner);
+	mock.module("@xyflow/react", () => xyflow);
 	globalThis.fetch = realFetch;
 });
 
