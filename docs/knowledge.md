@@ -1693,12 +1693,16 @@ that the text already starts with does not come twice. So a section called
 
 ### By words
 
-Every word must match in one section. When no section has them all, the
-search returns sections with some of them. A word in the title counts
-most, then one in the path, then one in a heading, then one in the text.
-`"a phrase"` keeps words together. `deploy*` matches a word that starts
-with it, and so does the last word you type. Words match their other
-forms: `deploying` finds `deploy`.
+A section matches when it holds one of the words. The search ranks the
+sections by BM25 times the share of the words they hold. So a section with
+all the words comes before a section with some of them. A word in the
+title counts most, then one in the path, then one in a heading, then one
+in the text. The small words of a question ("the", "how", "is", "van",
+"het") do not count, and neither does a word that more than half of the
+sections hold. When no other word is left, all words count.
+`"a phrase"` keeps words together, small words too. `deploy*` matches a
+word that starts with it, and so does the last word you type. Words match
+their other forms: `deploying` finds `deploy`.
 
 ### By meaning
 

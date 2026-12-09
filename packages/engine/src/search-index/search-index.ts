@@ -72,6 +72,7 @@ export type WordSection = {
 	heading: string | null;
 	line: number;
 	page: number | null;
+	score: number;
 };
 
 export type ExcerptRow = {
@@ -306,12 +307,19 @@ export function createSearchStore(
 			const within = folders ? folderClause(folders) : null;
 			return opened()
 				.query<WordSection, (string | number)[]>(
-					`SELECT s.id AS id, f.id AS fileId, f.path AS path, f.title AS title, s.heading AS heading, s.line AS line, s.page AS page
+					`SELECT s.id AS id, f.id AS fileId, f.path AS path, f.title AS title, s.heading AS heading, s.line AS line, s.page AS page,
+						-bm25(texts, 3.0, 5.0, 2.0, 1.0) AS score
 					FROM texts t JOIN sections s ON s.id = t.rowid JOIN files f ON f.id = s.file_id
 					WHERE texts MATCH ? AND f.project_id = ?${within ? ` AND (${within.sql})` : ""}
 					ORDER BY bm25(texts, 3.0, 5.0, 2.0, 1.0) LIMIT ?`,
 				)
 				.all(match, projectId, ...(within?.params ?? []), limit);
+		},
+		sectionsWithWord(match: string): number[] {
+			return opened()
+				.query<unknown, [string]>("SELECT rowid FROM texts WHERE texts MATCH ?")
+				.values(match)
+				.map((row) => Number(row[0]));
 		},
 		excerpts(match: string, ids: readonly number[]): ExcerptRow[] {
 			if (ids.length === 0) return [];

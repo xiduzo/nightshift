@@ -76,15 +76,35 @@ describe("searchKnowledge", () => {
 		expect(t.refreshed).toEqual([]);
 	});
 
-	test("takes sections with some of the words when none has them all", async () => {
+	test("puts a section with all the words before one with some of them", async () => {
 		const t = searchPorts();
 		t.index.seed("p1", { path: "a.md", title: "Cars", texts: ["A car."] });
+		t.index.seed("p1", {
+			path: "b.md",
+			title: "Pets",
+			texts: ["A kitten in a car."],
+		});
+		t.index.seed("p1", { path: "c.md", title: "Boats", texts: ["A boat."] });
+		t.index.seed("p1", { path: "d.md", title: "Bikes", texts: ["A bike."] });
 		const hits = await t.search({ projectId: "p1", text: "car kitten" });
-		expect(hits.map((h) => h.path)).toEqual(["a.md"]);
-		expect(t.index.matches).toEqual(['"car" "kitten"*', '"car" OR "kitten"*']);
+		expect(hits.map((h) => h.path)).toEqual(["b.md", "a.md"]);
+		expect(t.index.matches).toEqual(['"car" OR "kitten"*']);
 	});
 
-	test("leaves a word that most sections hold out of the wider search, so the rare words rank", async () => {
+	test("leaves the small words of a question out of the match", async () => {
+		const t = searchPorts();
+		t.index.seed("p1", { path: "a.md", title: "Cars", texts: ["Park it."] });
+		t.index.seed("p1", { path: "b.md", title: "Boats", texts: ["A boat."] });
+		t.index.seed("p1", { path: "c.md", title: "Bikes", texts: ["A bike."] });
+		await t.search({ projectId: "p1", text: "How do I park the car?" });
+		expect(t.index.matches).toEqual(['"park" OR "car?"*']);
+		await t.search({ projectId: "p1", text: 'the "how do I" page' });
+		expect(t.index.matches.at(-1)).toBe('"how do I" OR "page"*');
+		await t.search({ projectId: "p1", text: "how do" });
+		expect(t.index.matches.at(-1)).toBe('"how" OR "do"*');
+	});
+
+	test("leaves a word that most sections hold out of the match, so the rare words rank", async () => {
 		const t = searchPorts();
 		t.index.seed("p1", {
 			path: "car.md",
@@ -108,7 +128,7 @@ describe("searchKnowledge", () => {
 		expect(t.index.matches.at(-1)).toBe('"car" OR "kitten"*');
 	});
 
-	test("keeps every word in the wider search when each one is common", async () => {
+	test("keeps every word in the match when each one is common", async () => {
 		const t = searchPorts();
 		t.index.seed("p1", { path: "car.md", title: "Cars", texts: ["A car."] });
 		t.index.seed("p1", { path: "pet.md", title: "Pets", texts: ["A kitten."] });
