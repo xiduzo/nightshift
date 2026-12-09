@@ -79,12 +79,23 @@ export class VectorMatrix {
 			const rb = rows[b.row] as MatrixRow;
 			return a.score - b.score || (ra.id < rb.id ? 1 : ra.id > rb.id ? -1 : 0);
 		});
+		const wide = dim - (dim % 4);
 		for (let i = 0; i < rows.length; i++) {
-			let dot = 0;
+			let a0 = 0;
+			let a1 = 0;
+			let a2 = 0;
+			let a3 = 0;
 			const base = i * dim;
-			for (let d = 0; d < dim; d++)
-				dot += (data[base + d] as number) * (q[d] as number);
-			const scored = { row: i, score: dot / norm };
+			let d = 0;
+			for (; d < wide; d += 4) {
+				const at = base + d;
+				a0 += (data[at] as number) * (q[d] as number);
+				a1 += (data[at + 1] as number) * (q[d + 1] as number);
+				a2 += (data[at + 2] as number) * (q[d + 2] as number);
+				a3 += (data[at + 3] as number) * (q[d + 3] as number);
+			}
+			for (; d < dim; d++) a0 += (data[base + d] as number) * (q[d] as number);
+			const scored = { row: i, score: (a0 + a1 + a2 + a3) / norm };
 			if (!top.wouldTake(scored)) continue;
 			if (keep && !keep(i)) continue;
 			top.add(scored);
