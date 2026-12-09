@@ -900,7 +900,10 @@ of a Space with no Host. Only that computer has the whole log.
    with that reason: "Its flow or its step is gone." (`stranded`), "No step
    ran where it applies for 30 days." (`unused`) or "No step got it for 30
    days." (`left-out`). While this computer has no flow of the project, no
-   note is retired as `stranded`.
+   note is retired as `stranded`. A note is `left-out` only after steps
+   ran in its scope for 30 days and none of them got it. A step marks only
+   a note that it got. So a note with a helped mark in the last 30 days is
+   never `left-out`.
 
 The first tidy of a project is the start of the mode `auto` for it: no
 other step exists. It also writes one line to the log of the daemon, with
@@ -1308,7 +1311,7 @@ of these, in this order:
 | `doubt` | When |
 | --- | --- |
 | `stranded` | The project no longer has the flow or the node of the note's scope. A flow or a node got another name, or was removed. No step gets the note. Move it, or retire it. |
-| `left-out` | Sessions in its scope got kept notes in the last 30 days, after the day it was kept, and none of them got this note. The limits left it out each time. |
+| `left-out` | Sessions in its scope got kept notes for 30 days or more, and none of them got this note in the last 30 days. The limits left it out each time. The 30 days start at the first session in its scope after the day it was kept. The read looks 60 days back for that session. |
 | `unused` | It was kept more than 30 days ago, and no session in its scope got kept notes in the last 30 days. |
 
 A session is always in the scope of a project's note. It is in the scope of a

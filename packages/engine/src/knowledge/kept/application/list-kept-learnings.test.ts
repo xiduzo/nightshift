@@ -102,18 +102,20 @@ describe("listKeptLearnings", () => {
 		const { list, log } = await setup({
 			"learnings/accepted/flows/old-name/run-1.md": "- Stranded.\n",
 			"learnings/accepted/told-ada.md":
-				"- Left out.\n  Told by Ada on 2023-11-01.\n",
+				"- Left out.\n  Told by Ada on 2023-09-01.\n",
 			"learnings/accepted/flows/nightly/run-0.md": "- Unused.\n",
 		});
-		await log.given({
-			projectId: "p1",
-			at: NOW - DAY,
-			runId: "run-9",
-			stepId: "s1",
-			notes: [noteId("Another.")],
-			flow: "fixes",
-			node: "fix",
-		});
+		for (const daysAgo of [40, 1]) {
+			await log.given({
+				projectId: "p1",
+				at: NOW - daysAgo * DAY,
+				runId: `run-${daysAgo}`,
+				stepId: "s1",
+				notes: [noteId("Another.")],
+				flow: "fixes",
+				node: "fix",
+			});
+		}
 		const doubts = Object.fromEntries(
 			(await list()).map((note) => [note.text, note.doubt]),
 		);
