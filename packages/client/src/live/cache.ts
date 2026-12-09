@@ -1,4 +1,8 @@
-import { matchQuery, type QueryClient } from "@tanstack/react-query";
+import {
+	type InvalidateQueryFilters,
+	matchQuery,
+	type QueryClient,
+} from "@tanstack/react-query";
 
 import type { ApiQueryUtils } from "../api";
 import { type Change, documentOf, savedBy, staleAfter } from "../changes";
@@ -216,8 +220,35 @@ export function createLiveCache({
 		return open?.some((gate) => gate.runId === runId) ?? false;
 	}
 
+	const readAfterLanding = new Set<string>();
+
+	queryClient.getQueryCache().subscribe((event) => {
+		const { queryHash, queryKey } = event.query;
+		if (event.type === "removed") {
+			readAfterLanding.delete(queryHash);
+			return;
+		}
+		if (event.type !== "updated" || event.query.state.fetchStatus !== "idle") {
+			return;
+		}
+		if (!readAfterLanding.delete(queryHash)) return;
+		void queryClient.invalidateQueries(
+			{ queryKey, exact: true },
+			{ cancelRefetch: false },
+		);
+	});
+
+	function readAgain(filters: InvalidateQueryFilters) {
+		for (const query of queryClient
+			.getQueryCache()
+			.findAll({ ...filters, fetchStatus: "fetching" })) {
+			readAfterLanding.add(query.queryHash);
+		}
+		void queryClient.invalidateQueries(filters, { cancelRefetch: false });
+	}
+
 	function invalidate(queryKey: readonly unknown[]) {
-		void queryClient.invalidateQueries({ queryKey });
+		readAgain({ queryKey });
 	}
 
 	function read(what: readonly Read[]) {
@@ -293,7 +324,7 @@ export function createLiveCache({
 			for (const runId of files) invalidate(runs.filesKey(runId));
 		}
 		if (listed && listed.size > 0) {
-			void queryClient.invalidateQueries(runs.listsShowing(listed));
+			readAgain(runs.listsShowing(listed));
 		}
 		for (const path of stale) invalidate([path]);
 	}
