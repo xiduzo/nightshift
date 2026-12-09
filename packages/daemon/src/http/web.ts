@@ -76,11 +76,31 @@ export function webHandler(
 			if (file) return respond(candidate, file, request);
 		}
 		if (page && extname(path) === "") {
-			const index = files.file("/index.html");
-			if (index) return respond("/index.html", index, request);
+			for (const shell of [...shellsOf(path), "/index.html"]) {
+				const file = files.file(shell);
+				if (file) return respond(shell, file, request);
+			}
 		}
 		return null;
 	};
+}
+
+const MOST_SEGMENTS_OF_A_SHELL = 6;
+
+const countOnes = (mask: number) => mask.toString(2).replaceAll("0", "").length;
+
+function shellsOf(path: string): string[] {
+	const segments = path.split("/").filter(Boolean);
+	if (segments.length > MOST_SEGMENTS_OF_A_SHELL) return [];
+	const masks = Array.from(
+		{ length: 2 ** segments.length - 1 },
+		(_, i) => i + 1,
+	);
+	masks.sort((a, b) => countOnes(a) - countOnes(b) || a - b);
+	return masks.map(
+		(mask) =>
+			`/${segments.map((segment, i) => (mask & (1 << i) ? "_" : segment)).join("/")}/index.html`,
+	);
 }
 
 type Prepared = {
