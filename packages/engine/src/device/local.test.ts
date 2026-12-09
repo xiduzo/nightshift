@@ -763,7 +763,7 @@ describe("the project's knowledge", () => {
 		expect(proposed).toStartWith("# Learnings of run run-1\n");
 		expect(
 			proposed.split("\n").filter((line) => line.startsWith("- ")),
-		).toEqual(["- The tests need a database.", "- The tests need a database."]);
+		).toEqual(["- The tests need a database."]);
 		expect(await Bun.file(join(folder("p1"), "INDEX.md")).text()).not.toContain(
 			"learnings/proposed",
 		);
