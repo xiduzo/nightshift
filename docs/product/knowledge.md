@@ -624,9 +624,24 @@ Decisions:
     `learnings/trial/` after: a failure between the two leaves a note
     twice, never lost. A later change to `auto` does not put these notes
     on trial again: a person decides on each.
+11. **A note is a lasting rule, not the status of one day.** Added
+    2026-12-09, by the owner's default in the accuracy series. Most notes
+    of a project come from the one sentence of the step report, and a part
+    of them held the state of one ticket or one day. So the sentence now asks for a rule that a later run of the step
+    needs and that still holds next month: when it applies, what to do and
+    why. And Night Shift reads the words of a new note of a step report or
+    of the Learner before it files it (`noteRefusal`, no model). A note
+    that is too short, that is mostly ids, that needs another text to make
+    sense, or that holds the status of one day or one item is not filed,
+    in the modes `ask` and `auto`. The rule refuses only the clear cases:
+    a refused learning is lost. Each refusal is a `KnowledgeNoteChanged`
+    with the change `refused` and its reason. A note that a person tells
+    is never refused.
 
 What this replaces:
 
+- PD 37 quotes the first sentence of the step report about `learnings`.
+  Decision 11 replaced that sentence.
 - PD 37, decision 6: "Never kept by itself. The notes wait for Keep or
   Delete, as a step's do." It now holds in the mode `ask` only.
 - PD 37, decision 7: "On by default, off per project. The switch 'Learn
@@ -805,12 +820,12 @@ Decisions:
     that got the note and that reported on at least one of their notes.
 13. **Each change is an event on a run.** `KnowledgeNoteChanged` has the
     id of the note, what happened (`trial-started`, `kept`, `retired`,
-    `seen-again`, `waits`), the scope, the file and the reason. A tidy logs
-    `KnowledgeTidied` with its counts. The events are on the run whose end
-    started the rule, or on the step whose report did. So the exchange
-    carries them to the other computers of the Space. A change that cannot
-    be logged is not in the report of what Night Shift learned. The note
-    is changed all the same.
+    `seen-again`, `waits`, and since 2026-12-09 `refused`), the scope, the
+    file and the reason. A tidy logs `KnowledgeTidied` with its counts. The
+    events are on the run whose end started the rule, or on the step whose
+    report did. So the exchange carries them to the other computers of the
+    Space. A change that cannot be logged is not in the report of what
+    Night Shift learned. The note is changed all the same.
 14. **Nothing is deleted.** A retired note is in `learnings/retired/`
     (PD 48). Undo is `restoreNote`, with the file and the id that the
     event has.

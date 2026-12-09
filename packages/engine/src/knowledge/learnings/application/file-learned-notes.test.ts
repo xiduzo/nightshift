@@ -72,6 +72,54 @@ describe("fileLearnedNotes", () => {
 		expect(ports.folder.read("p1", WAITS)).toBeUndefined();
 	});
 
+	test("a note that holds the status of one day is not filed in any mode, and the change says why", async () => {
+		for (const mode of ["auto", "ask"] as const) {
+			const { ports, file } = await setup(mode);
+			const filed = await file([
+				{ text: "PR 8213 was merged today.", scope: FLOW },
+				{ text: "Done.", scope: FLOW },
+				{ text: "Run make first.", scope: FLOW },
+			]);
+			expect([...filed.trial, ...filed.proposed]).toEqual([
+				{ text: "Run make first.", scope: FLOW },
+			]);
+			expect(filed.changes.filter((use) => use.kind === "changed")).toEqual([
+				{
+					kind: "changed",
+					note: noteId("PR 8213 was merged today."),
+					change: "refused",
+					scope: FLOW,
+					file: "",
+					reason: "one-day",
+				},
+				{
+					kind: "changed",
+					note: noteId("Done."),
+					change: "refused",
+					scope: FLOW,
+					file: "",
+					reason: "too-short",
+				},
+				...(mode === "auto"
+					? [
+							{
+								kind: "changed" as const,
+								note: noteId("Run make first."),
+								change: "trial-started" as const,
+								scope: FLOW,
+								file: TRIAL,
+							},
+						]
+					: []),
+			]);
+			const written = [...ports.folder.files.values()]
+				.map((bytes) => new TextDecoder().decode(bytes))
+				.join("\n");
+			expect(written).toContain("Run make first.");
+			expect(written).not.toContain("merged today");
+		}
+	});
+
 	test("a note of a node goes on trial in the folder of that node, and the same words go once", async () => {
 		const { ports, file } = await setup();
 		const note = { text: "The fix needs the VPN.", scope: NODE };

@@ -477,7 +477,7 @@ describe("learnings", () => {
 		const tool = toolReportInstruction(rules);
 		expect(tool.startsWith(TOOL_REPORT_INSTRUCTION)).toBe(true);
 		expect(tool.slice(TOOL_REPORT_INSTRUCTION.length)).toBe(
-			" If you learned something about this project that would help the next agent, add it to `learnings`: a list of short notes. Leave it out otherwise.",
+			" Leave `learnings` out, unless you learned a rule that a later run of this step needs and that still holds next month. Then add one short note for each rule: when it applies, what to do and why. Name the file, tool or command. Do not write what you did, or the state of today's item.",
 		);
 		expect(textReportInstruction(rules)).toContain('"learnings": ["…"]');
 	});

@@ -43,7 +43,7 @@ export type NoteRecord = {
 };
 
 export type NoteLastChange = {
-	change: Exclude<NoteChangeKind, "seen-again">;
+	change: Exclude<NoteChangeKind, "seen-again" | "refused">;
 	reason: NoteChangeReason | null;
 	at: number;
 	runId: string | null;
@@ -185,7 +185,13 @@ export function lastChanges(
 ): Map<string, NoteLastChange> {
 	const last = new Map<string, NoteLastChange>();
 	for (const fact of facts) {
-		if (fact.kind !== "changed" || fact.change === "seen-again") continue;
+		if (
+			fact.kind !== "changed" ||
+			fact.change === "seen-again" ||
+			fact.change === "refused"
+		) {
+			continue;
+		}
 		const before = last.get(fact.note);
 		if (before && before.at > fact.at) continue;
 		last.set(fact.note, {

@@ -8,5 +8,6 @@ export {
 	type RetiredLearning,
 	retireKept,
 } from "./domain/kept";
+export { noteRefusal } from "./domain/lasting";
 export { scopeExists, scopeUnknown } from "./domain/scope";
 export { type Kept, wireKept } from "./wire";

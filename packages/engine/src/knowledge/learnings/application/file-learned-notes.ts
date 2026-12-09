@@ -18,7 +18,7 @@ import {
 	type KnowledgeUseEvent,
 	noteId,
 } from "../../../contract";
-import { type FiledNote, filedNotes } from "../../kept";
+import { type FiledNote, filedNotes, noteRefusal } from "../../kept";
 import type { KnowledgeDocuments, SpaceStatus } from "../../sync";
 import type { ListedReads } from "../domain/proposed";
 import { routeNote } from "../domain/route";
@@ -94,6 +94,12 @@ export const fileLearnedNotes =
 			const scope = note.scope ?? PROJECT_SCOPE;
 			const [words] = learningNotes([note.text]);
 			if (words === undefined) continue;
+			const refusal =
+				note.change?.kind === "retires" ? null : noteRefusal(words);
+			if (refusal !== null) {
+				filed.changes.push(changed(words, "refused", scope, "", refusal));
+				continue;
+			}
 			if (compares && !note.change) {
 				const inScope = known.filter((each) => inScopeOf(each.scope, scope));
 				const same = inScope.find(
@@ -181,6 +187,14 @@ function changed(
 	change: KnowledgeNoteChanged["change"],
 	scope: KnowledgeNoteChanged["scope"],
 	file: string,
+	reason?: KnowledgeNoteChanged["reason"],
 ): KnowledgeNoteChanged {
-	return { kind: "changed", note: noteId(text), change, scope, file };
+	return {
+		kind: "changed",
+		note: noteId(text),
+		change,
+		scope,
+		file,
+		...(reason ? { reason } : {}),
+	};
 }

@@ -18,9 +18,14 @@ describe("keepReported", () => {
 		const { host } = memoryHost();
 		const a = await device(host);
 		const events: AgentEvent[] = [
-			{ type: "report", outcome: "pass", summary: "", learnings: ["One."] },
+			{ type: "report", outcome: "pass", summary: "", learnings: ["Use bun."] },
 			{ type: "report", outcome: "pass", summary: "" },
-			{ type: "report", outcome: "pass", summary: "", learnings: ["Two."] },
+			{
+				type: "report",
+				outcome: "pass",
+				summary: "",
+				learnings: ["Use bun test."],
+			},
 		];
 		async function* session() {
 			yield* events;
@@ -42,7 +47,9 @@ describe("keepReported", () => {
 			"utf8",
 		);
 		const waits = "  Waits for a person: it is for the full project.\n";
-		expect(kept.endsWith(`- One.\n${waits}- Two.\n${waits}`)).toBe(true);
+		expect(kept.endsWith(`- Use bun.\n${waits}- Use bun test.\n${waits}`)).toBe(
+			true,
+		);
 	});
 });
 

@@ -775,13 +775,44 @@ commit, and the patterns still pick the files.
 
 An agent that reads the knowledge may add `learnings` to its step report.
 Night Shift also proposes learnings from runs that ended (see below).
-That is a list of short notes about the project that help the next agent.
-Its report instructions say so in one sentence:
+A note is a lasting rule for a later run of the step, not the status of one
+day or one item ([PD 51](product/knowledge.md), decision 11). Its report
+instructions say so:
 
-> If you learned something about this project that would help the next
-> agent, add it to `learnings`: a list of short notes. Leave it out otherwise.
+> Leave `learnings` out, unless you learned a rule that a later run of this
+> step needs and that still holds next month. Then add one short note for
+> each rule: when it applies, what to do and why. Name the file, tool or
+> command. Do not write what you did, or the state of today's item.
 
 The field is optional, so an agent with nothing to say reports as before.
+
+**A note that is not filed.** Night Shift reads the words of each note of a
+step report and of the Learner before it files the note, with no model
+(`noteRefusal` in `packages/engine/src/knowledge/kept/domain/lasting.ts`).
+It files no note of these four kinds, in the modes `ask` and `auto`:
+
+| Reason | The note |
+| --- | --- |
+| `too-short` | Has fewer than 2 words. |
+| `only-ids` | Is mostly numbers, dates or keys of items. |
+| `not-alone` | Needs another text to make sense: it starts with "It works", "This is", "Dit is", or it names "the above" or "the previous note". |
+| `one-day` | Holds the status of one day or one item. See below. |
+
+A note is `one-day` only when it has a status and the signs add up. The
+signs: it starts with what the step did ("I fixed", "Updated the", "Ik heb"),
+it starts with a day or names a dated check ("As of 2026-11-30", "Verified
+today"), it names now ("today", "currently", "still", "nog niet"), it gives
+a state ("is merged", "is still running", "is betaald"), and it names one
+item (a key such as `ABC-123`, "PR 12", "invoice 7"). A note that also
+tells what to do ("Check", "Rerun", "Gebruik", "when", "because") needs
+more signs. So "As of 2026-11-30, PR 12 is still blocked." is not filed,
+and "When a check is still pending after an hour, rerun it." is.
+
+The rule is careful: a real learning that is refused is lost, and a status
+that passes still meets the trial. A note that a person tells is never
+refused. A note that retires a kept note is not read this way. Each refusal
+is one `KnowledgeNoteChanged` with the change `refused` and the reason, on
+the step or the run. The note is in no file, so its `file` is empty.
 
 The computer that ran the step keeps them in a file with the name
 `<run id>.<step id>.md`. Each step has its own file, so two steps of one run
@@ -1011,6 +1042,7 @@ retire, and it is kept.
 | `retired` | A rule retired the note | `wrong-reports`, `runs-worse`, `replaced`, `stranded`, `unused`, `left-out` |
 | `seen-again` | A step reported a note close to this one | |
 | `waits` | A rule asks a person about a told note | `wrong-reports` |
+| `refused` | A new note was not filed ([Learnings](#learnings)) | `too-short`, `only-ids`, `not-alone`, `one-day` |
 
 `file` is where the note is after the change, so `knowledge.restoreNote`
 takes it with `note` as the id: that is Undo. A tidy logs `KnowledgeTidied`
@@ -1174,9 +1206,9 @@ push goes out for this. The Gate of the review sends its own push.
 
 ### Learnings from runs that ended
 
-An agent busy with its task seldom adds `learnings`. One real project had 0
-proposed learnings in about 680 agent steps. So Night Shift also looks back at
-a run when it ends ([PD 37](product/knowledge.md)).
+A step report holds what one agent saw in one step. It does not see that a
+failure came back, or what a person answered. So Night Shift also looks back
+at a run when it ends ([PD 37](product/knowledge.md)).
 
 The Walker of the run does it: a Host for its own runs, a Device for the runs
 it walks. There the transcripts are. `followRuns` of the Knowledge
