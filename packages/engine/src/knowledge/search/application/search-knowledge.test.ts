@@ -74,6 +74,39 @@ describe("searchKnowledge", () => {
 		expect(t.index.matches).toEqual(['"car" "kitten"*', '"car" OR "kitten"*']);
 	});
 
+	test("leaves a word that most sections hold out of the wider search, so the rare words rank", async () => {
+		const t = searchPorts();
+		t.index.seed("p1", {
+			path: "car.md",
+			title: "Cars",
+			texts: ["When a car."],
+		});
+		t.index.seed("p1", {
+			path: "pet.md",
+			title: "Pets",
+			texts: ["When a kitten."],
+		});
+		for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
+			t.index.seed("p1", {
+				path: `n${n}.md`,
+				title: "Notes",
+				texts: ["When."],
+			});
+		}
+		const hits = await t.search({ projectId: "p1", text: "when car kitten" });
+		expect(hits.map((h) => h.path).sort()).toEqual(["car.md", "pet.md"]);
+		expect(t.index.matches.at(-1)).toBe('"car" OR "kitten"*');
+	});
+
+	test("keeps every word in the wider search when each one is common", async () => {
+		const t = searchPorts();
+		t.index.seed("p1", { path: "car.md", title: "Cars", texts: ["A car."] });
+		t.index.seed("p1", { path: "pet.md", title: "Pets", texts: ["A kitten."] });
+		const hits = await t.search({ projectId: "p1", text: "car kitten" });
+		expect(hits.map((h) => h.path).sort()).toEqual(["car.md", "pet.md"]);
+		expect(t.index.matches.at(-1)).toBe('"car" OR "kitten"*');
+	});
+
 	test("fuses the meaning: a file only the meaning found must reach the model's floor", async () => {
 		const t = searchPorts();
 		t.meaning.set(fakeMeaning({ floor: 0.5 }));

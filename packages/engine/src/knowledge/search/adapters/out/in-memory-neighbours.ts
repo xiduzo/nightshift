@@ -189,6 +189,19 @@ export function inMemorySearchIndex() {
 				)
 				.slice(0, limit);
 		},
+		wordShares(words) {
+			const texts = [...files.values()].flatMap((f) =>
+				f.sections.map((s) =>
+					`${f.path} ${f.title} ${s.heading ?? ""} ${s.text}`.toLowerCase(),
+				),
+			);
+			if (texts.length === 0) return words.map(() => 0);
+			return words.map(
+				({ text }) =>
+					texts.filter((hay) => hay.includes(text.toLowerCase())).length /
+					texts.length,
+			);
+		},
 		fileAt(projectId, path) {
 			const f = ofProject(projectId).find((file) => file.path === path);
 			return f ? { id: f.id, title: f.title } : null;

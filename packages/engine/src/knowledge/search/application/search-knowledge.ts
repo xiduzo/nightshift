@@ -7,6 +7,8 @@ import {
 	type KnowledgeSearchMode,
 	type MeaningHit,
 	matchQuery,
+	queryTerms,
+	rareTerms,
 	SECTION_CANDIDATES,
 	sectionStart,
 	snippetParts,
@@ -19,7 +21,12 @@ import type { KnowledgeRefresh } from "./refresh-search-index";
 export type SearchKnowledgePorts = {
 	index: Pick<
 		SearchIndex,
-		"healing" | "sectionsWithWords" | "vectorsFor" | "fileAt" | "section"
+		| "healing"
+		| "sectionsWithWords"
+		| "wordShares"
+		| "vectorsFor"
+		| "fileAt"
+		| "section"
 	>;
 	meaning: MeaningModel;
 	meaningOn(projectId: string): Promise<boolean>;
@@ -44,20 +51,20 @@ export const searchKnowledge =
 		const { projectId, text, folders } = request;
 		const limit = hitLimit(request.limit);
 		const mode = request.mode ?? "both";
-		const all = matchQuery(text, "all");
-		if (all === null) return [];
+		const terms = queryTerms(text);
+		if (terms.length === 0) return [];
 		const depth = fuseDepth(limit);
 		const on = mode !== "words" && (await ports.meaningOn(projectId));
 		return ports.index.healing(async () => {
 			await ports.refresh({ projectId });
 			let words: WordsHit[] = [];
 			if (mode !== "meaning") {
+				const all = matchQuery(terms, "all");
 				words = byWords(ports, projectId, all, depth, folders);
-				if (words.length === 0) {
-					const any = matchQuery(text, "any");
-					if (any !== null && any !== all) {
-						words = byWords(ports, projectId, any, depth, folders);
-					}
+				if (words.length === 0 && terms.length > 1) {
+					const rare = rareTerms(terms, ports.index.wordShares(terms));
+					const any = matchQuery(rare, "any");
+					words = byWords(ports, projectId, any, depth, folders);
 				}
 			}
 			const meant = on

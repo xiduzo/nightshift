@@ -77,8 +77,12 @@ export function sectionStart(text: string): KnowledgeSnippetPart[] {
 	];
 }
 
-export function matchQuery(input: string, mode: "all" | "any"): string | null {
-	const terms: { text: string; phrase: boolean; prefix: boolean }[] = [];
+export type QueryTerm = { text: string; phrase: boolean; prefix: boolean };
+
+const COMMON_SHARE = 0.2;
+
+export function queryTerms(input: string): QueryTerm[] {
+	const terms: QueryTerm[] = [];
 	for (const found of input.matchAll(/"([^"]*)"|(\S+)/g)) {
 		const phrase = found[1] !== undefined;
 		const raw = (found[1] ?? found[2] ?? "").replace(/"/g, " ").trim();
@@ -88,11 +92,28 @@ export function matchQuery(input: string, mode: "all" | "any"): string | null {
 		terms.push({ text, phrase, prefix });
 	}
 	const last = terms.at(-1);
-	if (!last) return null;
-	if (!last.phrase) last.prefix = true;
+	if (last && !last.phrase) last.prefix = true;
+	return terms;
+}
+
+export function matchQuery(
+	terms: readonly QueryTerm[],
+	mode: "all" | "any",
+): string {
 	return terms
 		.map((term) => `"${term.text}"${term.prefix ? "*" : ""}`)
 		.join(mode === "all" ? " " : " OR ");
+}
+
+export function rareTerms(
+	terms: readonly QueryTerm[],
+	shares: readonly number[],
+): readonly QueryTerm[] {
+	const rare = terms.filter((_, at) => {
+		const share = shares[at] ?? 0;
+		return share > 0 && share <= COMMON_SHARE;
+	});
+	return rare.length > 0 ? rare : terms;
 }
 
 export function snippetParts(raw: string): KnowledgeSnippetPart[] {
