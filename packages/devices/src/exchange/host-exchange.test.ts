@@ -198,7 +198,9 @@ describe("a Walker's paths", () => {
 		const payload = (rows: typeof mine.rows, type: string) =>
 			JSON.parse(rows.events.find((e) => e.type === type)?.payload ?? "{}");
 
-		expect(mine.rows.runs[0]?.worktreePath).toContain(sandbox.root);
+		expect(payload(mine.rows, "WorktreeCreated").worktreePath).toContain(
+			sandbox.root,
+		);
 		expect(payload(mine.rows, "StepStarted").transcriptPath).toContain(
 			sandbox.dataDir,
 		);
