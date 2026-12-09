@@ -27,7 +27,7 @@ import {
 	type FlowCanvasNode,
 	IssueBadge,
 	nodeTypes,
-	useOverviewText,
+	useOverview,
 } from "../nodes";
 import {
 	OUTCOME_COLOR_STYLE,
@@ -191,8 +191,7 @@ const SectionBox = memo(function SectionBox({
 	const color = sectionColor(section.color);
 	const name = nameOf(section);
 	const description = section.description?.trim();
-	const overviewText = useOverviewText();
-	const overview = overviewText > 0;
+	const overview = useOverview();
 	const active = (run?.running.length ?? 0) > 0;
 	const waiting = (run?.waiting.length ?? 0) > 0;
 	return (
@@ -312,10 +311,7 @@ const SectionBox = memo(function SectionBox({
 				) : null}
 			</div>
 			{overview ? (
-				<div
-					className="absolute inset-0 flex flex-col items-center justify-center gap-[0.3em] overflow-hidden p-3 text-center"
-					style={{ fontSize: overviewText }}
-				>
+				<div className="absolute inset-0 flex flex-col items-center justify-center gap-[0.3em] overflow-hidden p-3 text-center text-[length:min(14px/var(--overview-zoom),44px)]">
 					<GroupIcon
 						className="size-[0.9em] shrink-0 text-muted-foreground"
 						aria-hidden="true"

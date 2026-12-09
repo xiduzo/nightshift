@@ -20,5 +20,5 @@ export {
 	VALUE_BY_ICON,
 } from "./node-type";
 export { EnterSubflowContext, OpenFlowContext } from "./open-flow-context";
-export { useOverviewText } from "./overview-text";
+export { useOverview, useOverviewZoom } from "./overview-text";
 export { type Measured, useMeasured } from "./use-measured";

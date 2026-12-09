@@ -47,7 +47,7 @@ import {
 	VALUE_BY_ICON,
 } from "./node-type";
 import { optionDescriptions } from "./outcome-descriptions";
-import { useOverviewText } from "./overview-text";
+import { useOverview } from "./overview-text";
 import { SampleStrip } from "./sample-strip";
 
 export type NodeRunState = {
@@ -78,8 +78,6 @@ const DIFF_WORD: Record<DiffMark, string> = {
 };
 
 export type FlowCanvasNode = Node<FlowNodeData, FlowNodeType>;
-
-const CARD_OVERVIEW_TEXT_MAX = 24;
 
 const FlowNodeCard = memo(function FlowNodeCard({
 	id,
@@ -128,8 +126,7 @@ const FlowNodeCard = memo(function FlowNodeCard({
 	}, [id, outcomesKey, updateNodeInternals]);
 
 	const label = node.label?.trim();
-	const overviewText = useOverviewText(CARD_OVERVIEW_TEXT_MAX);
-	const overview = overviewText > 0;
+	const overview = useOverview();
 
 	return (
 		<div
@@ -371,10 +368,7 @@ const FlowNodeCard = memo(function FlowNodeCard({
 				{sample ? <SampleStrip line={sample} /> : null}
 			</div>
 			{overview ? (
-				<div
-					className="absolute inset-0 flex flex-col items-center justify-center gap-[0.3em] overflow-hidden p-3 text-center"
-					style={{ fontSize: overviewText }}
-				>
+				<div className="absolute inset-0 flex flex-col items-center justify-center gap-[0.3em] overflow-hidden p-3 text-center text-[length:min(14px/var(--overview-zoom),24px)]">
 					<Icon
 						className="size-[0.9em] shrink-0 text-muted-foreground"
 						aria-hidden="true"
