@@ -720,7 +720,7 @@ describe("the project's knowledge", () => {
 				e.type === "tool-result" ? [e.content] : [],
 			);
 			expect(results[0]).toContain('"path": "wiki/a.md"');
-			expect(results[0]).toContain("**quokka**");
+			expect(results[0]).toContain("The quokka lives here.");
 			expect(results[1]).toStartWith("wiki/a.md: Animals\n\n# Animals");
 			expect(off?.tools).toBeUndefined();
 			expect(off?.toolsInstruction).toBeUndefined();
