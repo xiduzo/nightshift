@@ -81,11 +81,17 @@ async function moveNote(
 ): Promise<boolean> {
 	const text = await files.text(from.file);
 	if (text === null) return false;
-	const index = parseLearnings(text).findIndex(
-		(note) => noteId(note) === from.id,
-	);
+	const indexIn = (of: string) =>
+		parseLearnings(of).findIndex((note) => noteId(note) === from.id);
+	const index = indexIn(text);
 	const taken = index === -1 ? null : takeNote(text, index);
 	if (!taken) return false;
+	for (let copy = indexIn(taken.rest.text); copy !== -1; ) {
+		const again = takeNote(taken.rest.text, copy);
+		if (!again) break;
+		taken.rest = again.rest;
+		copy = indexIn(taken.rest.text);
+	}
 	const before = await files.text(to);
 	const preface = learningPreface(text);
 	const head =

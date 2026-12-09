@@ -796,16 +796,40 @@ Decisions:
     person told or changed stays. A note that a person restored after a
     retire of Night Shift stays too: the last thing Night Shift did with it
     is a retire, and it is kept.
-11. **A step report does not add a note twice.** In the mode `auto`, a note
-    of a step report that is close to a kept note or a note on trial is not
-    added. Close is the rule of the close notes (`closeNotesAt` of the
-    embedding model). The notes compared are those of the project, of the
-    flow of the run and of the nodes of that flow. The same words count as
-    close with no model. The other note gets a "seen again". Without search
-    by meaning, the note is added. The compare waits for the model
-    (`findNoteCloseTo`): one call of at most 10 seconds, for the new note
-    and at most 15 notes that have no vector yet. A note that was not
-    compared is added.
+11. **The same note is kept once.** A new note that says what a kept note
+    or a note on trial says is not added. The other note gets a "seen
+    again". The notes compared are those of the project, of the flow of the
+    run and of the nodes of that flow.
+
+    Changed, 2026-12-09. The first rule compared only a note of a step
+    report, only in the mode `auto` and only by meaning (`closeNotesAt` of
+    the embedding model): "Without search by meaning, the note is added."
+    Three things were wrong with it. A project without search by meaning
+    compared nothing. A note of the Learner was never compared. And the
+    model calls a note and its opposite close: on written pairs, it called
+    38 of 40 notes with a "not" or with another object the same as the
+    first note. Now:
+
+    - The compare is by words first, with no model, for a step report and
+      for the Learner, in the modes `ask` and `auto` (`sameWords`). Two
+      notes are the same when they share 60 % of their words, or 80 % of
+      the words of the shorter one.
+    - Two notes are never the same when one has a "not" more than the
+      other, when each has a number, a path or a name that the other
+      lacks, or when they differ in one word on each side.
+    - The model is asked after the words, when search by meaning is on,
+      and only about notes that pass those three rules. One call of at
+      most 10 seconds, for the new note and at most 15 notes that have no
+      vector yet.
+    - A note that says what a retired note said does not come back, when a
+      person retired it or when Night Shift retired it as wrong, worse or
+      replaced. The change is `refused`, with the reason `retired-before`.
+      A note that was retired because no step got it can come back.
+    - A report that says one thing twice files it once.
+    - A note that a person tells is not compared.
+    - A retire takes every copy of the note out of its file. Before, a file
+      that held one note twice kept the second copy, so the note was kept
+      and retired at once, and steps still got it.
 12. **A step gets the notes with the better record first.** The scope
     still comes first: the node, the flow, then the project (PD 47). In a
     scope: the share of the reports that say the note helped, then the

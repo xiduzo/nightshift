@@ -7,6 +7,16 @@ export const NOTE_DOUBT_MS = 2 * NOTE_USE_MS;
 
 export type NoteDoubt = "stranded" | "left-out" | "unused";
 
+export const DOUBT_WORDS: Record<NoteDoubt, string> = {
+	stranded: "Its flow or its step is gone.",
+	unused: "No step ran where it applies for 30 days.",
+	"left-out": "No step got it for 30 days.",
+};
+
+export function retiredOnDoubt(reason: string | null): boolean {
+	return reason !== null && Object.values(DOUBT_WORDS).includes(reason);
+}
+
 export type NoteUse = {
 	at: number;
 	step: string | null;

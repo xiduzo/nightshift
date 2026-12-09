@@ -10,11 +10,11 @@ import {
 	type KnowledgeUseEvent,
 	NIGHT_SHIFT,
 } from "../../../contract";
-import type { Kept, ScopeFlows } from "../../kept";
+import { DOUBT_WORDS, type Kept, type ScopeFlows } from "../../kept";
 import type { KnowledgeReconciler } from "../../sync";
 import { folderNotes, pathAfter } from "../domain/folder-notes";
 import { FACTS_READ, lastChanges, restoredByPerson } from "../domain/record";
-import { DAY_MS, RETIRE_WORDS } from "../domain/verdict";
+import { DAY_MS } from "../domain/verdict";
 import type {
 	JudgedRuns,
 	JudgeFolder,
@@ -130,7 +130,7 @@ export const tidyNotes =
 				await ports.retire({
 					projectId,
 					note: { file: note.file, id: note.id },
-					reason: RETIRE_WORDS[note.doubt],
+					reason: DOUBT_WORDS[note.doubt],
 				});
 			} catch (error) {
 				console.warn("A note with a doubt was not retired:", error);

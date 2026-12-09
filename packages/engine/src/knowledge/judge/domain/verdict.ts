@@ -10,9 +10,6 @@ export const DAY_MS = 24 * 60 * 60 * 1000;
 export const RETIRE_WORDS = {
 	"wrong-reports": "Steps reported it wrong.",
 	"runs-worse": "Runs were worse with it.",
-	stranded: "Its flow or its step is gone.",
-	unused: "No step ran where it applies for 30 days.",
-	"left-out": "No step got it for 30 days.",
 } as const satisfies Partial<Record<NoteChangeReason, string>>;
 
 export const TOLD_WRONG_WORDS = "Steps of 2 runs reported this note wrong.";

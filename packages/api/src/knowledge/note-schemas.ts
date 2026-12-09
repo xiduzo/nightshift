@@ -34,6 +34,7 @@ const noteChangeReasonSchema = z.enum([
 	"only-ids",
 	"not-alone",
 	"one-day",
+	"retired-before",
 ]);
 
 const noteLastChangeSchema = z

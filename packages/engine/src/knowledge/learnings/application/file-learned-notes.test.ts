@@ -225,6 +225,87 @@ describe("fileLearnedNotes", () => {
 		expect(ports.folder.files.size).toBe(0);
 	});
 
+	test("a note with the words of a kept note is seen again, for a note of a run too and with no search by meaning", async () => {
+		const { ports, file } = await setup();
+		expect(
+			await file([
+				{ text: "The old port is the one to use.", scope: FLOW },
+				{ text: "Do not use the old port.", scope: FLOW },
+			]),
+		).toEqual({
+			trial: [{ text: "Do not use the old port.", scope: FLOW }],
+			proposed: [],
+			changes: [
+				{
+					kind: "changed",
+					note: OLD,
+					change: "seen-again",
+					scope: FLOW,
+					file: "learnings/accepted/flows/nightly/run-0.md",
+				},
+				{
+					kind: "changed",
+					note: noteId("Do not use the old port."),
+					change: "trial-started",
+					scope: FLOW,
+					file: TRIAL,
+				},
+			],
+		});
+		expect(ports.folder.read("p1", TRIAL)).not.toContain("the one to use");
+	});
+
+	test("a report that says one thing twice files it once", async () => {
+		const { ports, file } = await setup();
+		const filed = await file([
+			{ text: "Run make before the tests.", scope: FLOW },
+			{ text: "Before the tests, run make.", scope: FLOW },
+			{ text: "Run make before the tests.", scope: FLOW },
+		]);
+		expect(filed.trial).toEqual([
+			{ text: "Run make before the tests.", scope: FLOW },
+		]);
+		expect(ports.folder.read("p1", TRIAL)?.match(/make/g)).toHaveLength(1);
+	});
+
+	test("a note with the words of a note that was retired for a cause does not come back, and one that was retired for no use does", async () => {
+		const { ports, file } = await setup();
+		await ports.sync.publish(
+			"p1",
+			"learnings/retired/flows/nightly/run-3.md",
+			"- Deploy from the release branch only.\n  Retired by Night Shift on 2023-11-02.\n  Steps reported it wrong.\n- Rotate the logs before a restart.\n  Retired by Night Shift on 2023-11-02.\n  No step got it for 30 days.\n",
+			1,
+			"here",
+		);
+		const back = { text: "Before a restart, rotate the logs.", scope: FLOW };
+		expect(
+			await file([
+				{ text: "Only deploy from the release branch.", scope: FLOW },
+				back,
+			]),
+		).toEqual({
+			trial: [back],
+			proposed: [],
+			changes: [
+				{
+					kind: "changed",
+					note: noteId("Only deploy from the release branch."),
+					change: "refused",
+					scope: FLOW,
+					file: "learnings/retired/flows/nightly/run-3.md",
+					reason: "retired-before",
+				},
+				{
+					kind: "changed",
+					note: noteId(back.text),
+					change: "trial-started",
+					scope: FLOW,
+					file: TRIAL,
+				},
+			],
+		});
+	});
+
 	test("a note of a step report that is close to a kept note in its scope is not added: it is seen again", async () => {
 		const { ports } = await setup();
 		const asked: string[][] = [];
@@ -246,7 +327,7 @@ describe("fileLearnedNotes", () => {
 				by: "agents",
 				readOutside: false,
 			});
-		const again = await report("The old port is the one to use.", FLOW);
+		const again = await report("Connect through the former port.", FLOW);
 		expect(again).toEqual({
 			trial: [],
 			proposed: [],
@@ -265,13 +346,17 @@ describe("fileLearnedNotes", () => {
 			"Use the old port.",
 			"Deploys wait for two people.",
 		]);
-		await report("The old port is the one to use.", {
+		await report("Connect through the former port.", {
 			kind: "flow",
 			flow: "weekly",
 		});
-		expect(asked[1]).toEqual([]);
+		expect(asked).toHaveLength(1);
 		expect((await report("Use the old port.", NODE)).changes).toHaveLength(1);
-		expect(asked).toHaveLength(2);
+		expect(asked).toHaveLength(1);
 		expect((await report("Run make first.", FLOW)).trial).toHaveLength(1);
+		expect(asked).toHaveLength(2);
+		const flipped = await report("Never use the old port.", FLOW);
+		expect(flipped.trial).toHaveLength(1);
+		expect(asked).toHaveLength(2);
 	});
 });

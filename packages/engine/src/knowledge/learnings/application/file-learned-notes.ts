@@ -8,6 +8,7 @@ import {
 	type NoteOrigin,
 	noteOrigin,
 	PROJECT_SCOPE,
+	PROPOSED_LEARNINGS_DIR,
 	type ProposedNote,
 	parseLearnings,
 	proposedLearningFileName,
@@ -18,7 +19,15 @@ import {
 	type KnowledgeUseEvent,
 	noteId,
 } from "../../../contract";
-import { type FiledNote, filedNotes, noteRefusal } from "../../kept";
+import {
+	differentWords,
+	type FiledNote,
+	filedNotes,
+	noteRefusal,
+	noteWords,
+	retiredOnDoubt,
+	sameWords,
+} from "../../kept";
 import type { KnowledgeDocuments, SpaceStatus } from "../../sync";
 import type { ListedReads } from "../domain/proposed";
 import { routeNote } from "../domain/route";
@@ -73,14 +82,24 @@ export const fileLearnedNotes =
 		if (notes.length === 0) return filed;
 		const mode = await ports.mode({ projectId });
 		if (mode === "off") return filed;
-		const compares = mode === "auto" && by === "agents" && ports.closeTo;
-		const known: FiledNote[] =
-			mode === "auto" && (compares || notes.some((note) => note.change))
-				? [
-						...(await filedNotes(ports, projectId, "accepted")),
-						...(compares ? await filedNotes(ports, projectId, "trial") : []),
-					]
-				: [];
+		const [accepted, trial, retired] = await Promise.all([
+			filedNotes(ports, projectId, "accepted"),
+			filedNotes(ports, projectId, "trial"),
+			filedNotes(ports, projectId, "retired"),
+		]);
+		const known: FiledNote[] = [...accepted, ...trial];
+		const retiredForCause = retired.filter(
+			(each) => !retiredOnDoubt(each.note.retired?.reason ?? null),
+		);
+		const wordsOf = new Map<string, ReturnType<typeof noteWords>>();
+		const words = (text: string) => {
+			const made = wordsOf.get(text) ?? noteWords(text);
+			wordsOf.set(text, made);
+			return made;
+		};
+		const sameAs = (text: string, among: readonly FiledNote[]) =>
+			among.find((each) => noteId(each.note.text) === noteId(text)) ??
+			among.find((each) => sameWords(words(each.note.text), words(text)));
 		const origins = new Map<string, NoteOrigin>();
 		for (const kept of known) {
 			if (learningPathIn(kept.file, "accepted", "trial") === null) continue;
@@ -90,38 +109,51 @@ export const fileLearnedNotes =
 		}
 		const wrong = new Set<string>();
 		const name = proposedLearningFileName(step);
+		const waiting = await ports.folder.text(
+			projectId,
+			`${PROPOSED_LEARNINGS_DIR}/${name}`,
+		);
+		const fresh: string[] = waiting === null ? [] : parseLearnings(waiting);
 		for (const note of notes) {
 			const scope = note.scope ?? PROJECT_SCOPE;
-			const [words] = learningNotes([note.text]);
-			if (words === undefined) continue;
+			const [text] = learningNotes([note.text]);
+			if (text === undefined) continue;
 			const refusal =
-				note.change?.kind === "retires" ? null : noteRefusal(words);
+				note.change?.kind === "retires" ? null : noteRefusal(text);
 			if (refusal !== null) {
-				filed.changes.push(changed(words, "refused", scope, "", refusal));
+				filed.changes.push(changed(text, "refused", scope, "", refusal));
 				continue;
 			}
-			if (compares && !note.change) {
+			if (!note.change) {
+				if (fresh.some((each) => sameWords(words(each), words(text)))) continue;
 				const inScope = known.filter((each) => inScopeOf(each.scope, scope));
-				const same = inScope.find(
-					(each) => noteId(each.note.text) === noteId(words),
-				);
-				const found = same
-					? null
-					: await compares(
-							projectId,
-							words,
-							inScope.map((each, at) => ({
-								id: String(at),
-								text: each.note.text,
-							})),
-						).catch(() => null);
-				const close = same ?? (found ? inScope[Number(found.id)] : undefined);
-				if (close) {
+				const found =
+					sameAs(text, inScope) ??
+					(await closeIn(
+						ports,
+						projectId,
+						text,
+						inScope.filter(
+							(each) => !differentWords(words(each.note.text), words(text)),
+						),
+					));
+				if (found) {
 					filed.changes.push(
-						changed(close.note.text, "seen-again", close.scope, close.file),
+						changed(found.note.text, "seen-again", found.scope, found.file),
 					);
 					continue;
 				}
+				const before = sameAs(
+					text,
+					retiredForCause.filter((each) => inScopeOf(each.scope, scope)),
+				);
+				if (before) {
+					filed.changes.push(
+						changed(text, "refused", scope, before.file, "retired-before"),
+					);
+					continue;
+				}
+				fresh.push(text);
 			}
 			const target = note.change ? (origins.get(note.change.id) ?? null) : null;
 			const route = routeNote(
@@ -151,7 +183,7 @@ export const fileLearnedNotes =
 			const before = await ports.folder.text(projectId, path);
 			if (
 				before !== null &&
-				parseLearnings(before).some((each) => noteId(each) === noteId(words))
+				parseLearnings(before).some((each) => noteId(each) === noteId(text))
 			) {
 				continue;
 			}
@@ -159,7 +191,7 @@ export const fileLearnedNotes =
 				projectId,
 				path,
 				trialNote(
-					words,
+					text,
 					{
 						at: ports.now(),
 						...(note.change ? { replaces: note.change.id } : {}),
@@ -167,13 +199,13 @@ export const fileLearnedNotes =
 					{
 						isNew: before === null,
 						preface: learningPreface(
-							formatLearnings([words], { runId: step.runId, isNew: true, by }),
+							formatLearnings([text], { runId: step.runId, isNew: true, by }),
 						),
 					},
 				),
 			);
 			filed.trial.push(note);
-			filed.changes.push(changed(words, "trial-started", scope, path));
+			filed.changes.push(changed(text, "trial-started", scope, path));
 		}
 		if (wrong.size > 0) {
 			filed.changes.push({ kind: "judged", helped: [], wrong: [...wrong] });
@@ -181,6 +213,23 @@ export const fileLearnedNotes =
 		await ports.propose({ projectId, step, notes: filed.proposed, by });
 		return filed;
 	};
+
+async function closeIn(
+	ports: Pick<FileLearnedNotesPorts, "closeTo">,
+	projectId: string,
+	text: string,
+	among: readonly FiledNote[],
+): Promise<FiledNote | undefined> {
+	if (!ports.closeTo || among.length === 0) return undefined;
+	const found = await ports
+		.closeTo(
+			projectId,
+			text,
+			among.map((each, at) => ({ id: String(at), text: each.note.text })),
+		)
+		.catch(() => null);
+	return found ? among[Number(found.id)] : undefined;
+}
 
 function changed(
 	text: string,

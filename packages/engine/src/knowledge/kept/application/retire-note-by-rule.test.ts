@@ -41,6 +41,23 @@ function setup() {
 }
 
 describe("retireNoteByRule", () => {
+	test("a file that holds the same note twice loses both copies, and the note is retired once", async () => {
+		const { ports, retire } = setup();
+		const twice = "learnings/accepted/flows/nightly/run-2.md";
+		ports.folder.put(
+			"p1",
+			twice,
+			"- Use port 80.\n  Kept by Ada on 2023-11-01.\n- Run make first.\n- Use port 80.\n  Kept by Ada on 2023-11-02.\n",
+		);
+		await retire("Use port 80.", twice);
+		expect(ports.folder.read("p1", twice)).toBe("- Run make first.\n");
+		const retired = ports.folder.read(
+			"p1",
+			"learnings/retired/flows/nightly/run-2.md",
+		);
+		expect(retired?.match(/Use port 80\./g)).toHaveLength(1);
+	});
+
 	test("a note on trial goes to retired with the reason, and the kept note it replaced continues", async () => {
 		const { ports, retire } = setup();
 		await retire("Use the new port.", TRIAL);
