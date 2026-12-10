@@ -1012,7 +1012,8 @@ Decisions:
    Tell box, **What Night Shift learned** covers the last 7 days: the
    notes that went on trial, the notes that were kept, the notes that
    Night Shift restored (PD 52, decision 18, since 2026-12-10), and the
-   notes that a rule retired. Each retired note has its reason and **Undo**
+   notes that a rule retired. Notes retired as `same-note` are one count
+   with a link to the Notes page, not a row each (since 2026-12-10). Each retired note has its reason and **Undo**
    (`knowledge.learned`, `knowledge.restoreNote`).
 2. **Needs you holds only the exceptions.** It shows the notes that wait
    for a person, one at a time, each with why it waits. When no note

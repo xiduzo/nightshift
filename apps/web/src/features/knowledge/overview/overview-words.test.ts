@@ -81,7 +81,16 @@ describe("Night Shift's answer to a Tell", () => {
 describe("what Night Shift learned", () => {
 	test("is one sentence for each count that is not zero", () => {
 		expect(
-			learnedLines({ learned: 4, proved: 2, restored: 3, retired: [{}] }),
+			learnedLines({
+				learned: 4,
+				proved: 2,
+				restored: 3,
+				retired: [
+					{ reason: "not-helped" },
+					{ reason: "same-note" },
+					{ reason: "same-note" },
+				],
+			}),
 		).toEqual([
 			{
 				kind: "learned",
@@ -98,6 +107,23 @@ describe("what Night Shift learned", () => {
 			{
 				kind: "retired",
 				text: "Night Shift retired 1 note. Agents no longer get it.",
+			},
+			{
+				kind: "same",
+				text: "Night Shift retired 2 notes that say the same as another note.",
+			},
+		]);
+		expect(
+			learnedLines({
+				learned: 0,
+				proved: 0,
+				restored: 0,
+				retired: [{ reason: "same-note" }],
+			}),
+		).toEqual([
+			{
+				kind: "same",
+				text: "Night Shift retired 1 note that says the same as another note.",
 			},
 		]);
 		expect(

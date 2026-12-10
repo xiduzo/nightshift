@@ -29,6 +29,7 @@ import {
 	ArchiveRestoreIcon,
 	CheckIcon,
 	CircleCheckIcon,
+	CopyIcon,
 	EllipsisIcon,
 	FlaskConicalIcon,
 	type LucideIcon,
@@ -48,6 +49,7 @@ import {
 	type LearnedLine,
 	type LearnedNotes,
 	learnedLines,
+	saysTheSame,
 } from "./overview-words";
 
 const TRIAL_SHOWN = 5;
@@ -57,6 +59,7 @@ const LINE_ICONS: Record<LearnedLine["kind"], LucideIcon> = {
 	proved: CircleCheckIcon,
 	restored: ArchiveRestoreIcon,
 	retired: ArchiveIcon,
+	same: CopyIcon,
 };
 
 export function LearningOff({ projectId }: { projectId: string }) {
@@ -137,18 +140,37 @@ export function WhatNightShiftLearned({
 										{text}
 									</ItemTitle>
 								</ItemContent>
+								{kind === "same" ? (
+									<ItemActions>
+										<Button
+											size="sm"
+											variant="ghost"
+											nativeButton={false}
+											render={
+												<Link
+													to="/projects/$projectId/knowledge/notes"
+													params={{ projectId }}
+												/>
+											}
+										>
+											Open Notes
+										</Button>
+									</ItemActions>
+								) : null}
 							</Item>
 						);
 					})}
-					{data.retired.map((note) => (
-						<RetiredRow
-							key={`${note.file}:${note.id}`}
-							note={note}
-							mayDecide={mayDecide}
-							scopeFlows={scopeFlows}
-							actions={actions}
-						/>
-					))}
+					{data.retired
+						.filter((note) => !saysTheSame(note))
+						.map((note) => (
+							<RetiredRow
+								key={`${note.file}:${note.id}`}
+								note={note}
+								mayDecide={mayDecide}
+								scopeFlows={scopeFlows}
+								actions={actions}
+							/>
+						))}
 				</ItemGroup>
 			)}
 		</PageSection>

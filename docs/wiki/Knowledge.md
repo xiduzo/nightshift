@@ -138,7 +138,7 @@ Before 10 December 2026, Night Shift retired some kept notes too early. After th
 
 Open the project, then **Knowledge**. Under the box, the page shows:
 
-- **What Night Shift learned** in the last 7 days: how many notes it learned and tries, how many proved themselves, how many it restored, and which notes it retired. Each retired note shows why. Choose **Undo** to give it back to your agents.
+- **What Night Shift learned** in the last 7 days: how many notes it learned and tries, how many proved themselves, how many it restored, and which notes it retired. Each retired note shows why. Notes that say the same as another note show as one count: choose **Open Notes** to see or restore them. Choose **Undo** to give it back to your agents.
 - **Needs you**: the notes that wait for your answer. This part shows only when a note waits.
 - **On trial now**: the notes that Night Shift tries, with where each one applies and how far its trial is, for example "3 of 5 runs · 1 of 2 days". To end a trial yourself, open the menu on the note, and choose **Keep note** or **Retire note**.
 
