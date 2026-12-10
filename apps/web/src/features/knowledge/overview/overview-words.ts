@@ -103,12 +103,12 @@ export function waitLine(
 }
 
 export type LearnedLine = {
-	kind: "learned" | "proved" | "retired";
+	kind: "learned" | "proved" | "restored" | "retired";
 	text: string;
 };
 
 export function learnedLines(
-	learned: Pick<LearnedNotes, "learned" | "proved"> & {
+	learned: Pick<LearnedNotes, "learned" | "proved" | "restored"> & {
 		retired: readonly unknown[];
 	},
 ): LearnedLine[] {
@@ -127,6 +127,12 @@ export function learnedLines(
 				learned.proved === 1
 					? "1 note proved itself in its trial. Agents keep it."
 					: `${learned.proved} notes proved themselves in their trial. Agents keep them.`,
+		});
+	}
+	if (learned.restored > 0) {
+		lines.push({
+			kind: "restored",
+			text: `Night Shift restored ${notes(learned.restored)}. A rule retired ${learned.restored === 1 ? "it" : "them"} too early.`,
 		});
 	}
 	const retired = learned.retired.length;

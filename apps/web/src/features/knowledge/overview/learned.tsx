@@ -26,6 +26,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
 	ArchiveIcon,
+	ArchiveRestoreIcon,
 	CheckIcon,
 	CircleCheckIcon,
 	EllipsisIcon,
@@ -54,6 +55,7 @@ const TRIAL_SHOWN = 5;
 const LINE_ICONS: Record<LearnedLine["kind"], LucideIcon> = {
 	learned: FlaskConicalIcon,
 	proved: CircleCheckIcon,
+	restored: ArchiveRestoreIcon,
 	retired: ArchiveIcon,
 };
 

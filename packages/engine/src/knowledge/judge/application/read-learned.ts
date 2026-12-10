@@ -32,6 +32,7 @@ export type Learned = {
 	days: number;
 	learned: number;
 	proved: number;
+	restored: number;
 	retired: RetiredByRule[];
 	waiting: number;
 };
@@ -56,11 +57,13 @@ export const readLearned =
 		]);
 		const learned = new Set<string>();
 		const proved = new Set<string>();
+		const restored = new Set<string>();
 		const gone = new Map<string, RetiredByRule>();
 		for (const fact of facts) {
 			if (fact.kind !== "changed") continue;
 			if (fact.change === "trial-started") learned.add(fact.note);
 			if (fact.change === "kept") proved.add(fact.note);
+			if (fact.change === "restored") restored.add(fact.note);
 			if (fact.change !== "retired") continue;
 			const now = retired.find(
 				(note) => note.id === fact.note && note.file === fact.file,
@@ -80,6 +83,7 @@ export const readLearned =
 			days,
 			learned: learned.size,
 			proved: proved.size,
+			restored: restored.size,
 			retired: [...gone.values()].sort((a, b) => b.at - a.at),
 			waiting,
 		};
