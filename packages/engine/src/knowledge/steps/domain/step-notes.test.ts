@@ -224,9 +224,9 @@ describe("the kept notes a step gets", () => {
 			),
 		]);
 		const records = new Map([
-			[noteId("Helped."), { helped: 3, wrong: 1, reported: 4 }],
-			[noteId("Wrong."), { helped: 0, wrong: 1, reported: 9 }],
-			[noteId("Never helped."), { helped: 0, wrong: 0, reported: 5 }],
+			[noteId("Helped."), { given: 4, helped: 3, wrong: 1, reported: 4 }],
+			[noteId("Wrong."), { given: 9, helped: 0, wrong: 1, reported: 9 }],
+			[noteId("Never helped."), { given: 5, helped: 0, wrong: 0, reported: 5 }],
 		]);
 		expect(stepNotes([items], records).notes.map((note) => note.text)).toEqual([
 			"Helped.",
@@ -247,8 +247,11 @@ describe("the kept notes a step gets", () => {
 			file("a.md", `${kept("Always there.", 2)}${kept("New and good.", 20)}`),
 		]);
 		const records = new Map([
-			[noteId("Always there."), { helped: 20, wrong: 0, reported: 100 }],
-			[noteId("New and good."), { helped: 2, wrong: 0, reported: 2 }],
+			[
+				noteId("Always there."),
+				{ given: 100, helped: 20, wrong: 0, reported: 100 },
+			],
+			[noteId("New and good."), { given: 2, helped: 2, wrong: 0, reported: 2 }],
 		]);
 		expect(stepNotes([items], records).notes.map((note) => note.text)).toEqual([
 			"New and good.",
@@ -261,7 +264,7 @@ describe("the kept notes a step gets", () => {
 			file("a.md", `${kept("No report yet.", 2)}${kept("Did not help.", 20)}`),
 		]);
 		const records = new Map([
-			[noteId("Did not help."), { helped: 0, wrong: 0, reported: 1 }],
+			[noteId("Did not help."), { given: 1, helped: 0, wrong: 0, reported: 1 }],
 		]);
 		expect(stepNotes([items], records).notes.map((note) => note.text)).toEqual([
 			"No report yet.",
@@ -293,5 +296,38 @@ describe("the kept notes a step gets", () => {
 			true,
 		);
 		expect(got.leftOut).toBe(6);
+	});
+
+	test("the trial places go first to the notes on trial that steps got least often", () => {
+		const trial = (n: number) => ({
+			path: `learnings/trial/r${n}.md`,
+			text: `- Trial ${n}.\n  On trial since 2026-11-0${n}.\n`,
+			changedAt: NOV_1 + n * DAY,
+		});
+		const project = keptNoteItems("p1", [1, 2, 3, 4, 5, 6].map(trial));
+		const got = (given: Record<number, number>) =>
+			stepNotes(
+				[project],
+				new Map(
+					Object.entries(given).map(([n, steps]) => [
+						noteId(`Trial ${n}.`),
+						{ given: steps, helped: 0, wrong: 0, reported: 0 },
+					]),
+				),
+			)
+				.notes.slice(0, MAX_TRIAL_FIRST)
+				.map((note) => note.text);
+		expect(got({ 6: 2, 5: 1, 4: 1, 3: 1 })).toEqual([
+			"Trial 2.",
+			"Trial 1.",
+			"Trial 5.",
+			"Trial 4.",
+		]);
+		expect(got({ 6: 1, 5: 1, 4: 1, 3: 1, 2: 1, 1: 1 })).toEqual([
+			"Trial 6.",
+			"Trial 5.",
+			"Trial 4.",
+			"Trial 3.",
+		]);
 	});
 });

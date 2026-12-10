@@ -402,6 +402,7 @@ describe("openSessionKnowledge", () => {
 			`${kept("Old, and it helped.", 2)}${kept("New.", 20)}`,
 		);
 		ports.records.of.set(noteId("Old, and it helped."), {
+			given: 3,
 			helped: 2,
 			wrong: 0,
 			reported: 3,

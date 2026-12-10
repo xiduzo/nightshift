@@ -324,8 +324,10 @@ The rules:
   and a later, shorter note can still fit. When the log cannot be read, the
   newest notes come first.
 - Notes on trial get the first places, at most 4 of the 12
-  (`MAX_TRIAL_FIRST`), in the same order. So a trial can be judged also
-  when a scope has many kept notes.
+  (`MAX_TRIAL_FIRST`). So a trial can be judged also when a scope has many
+  kept notes. The 4 places go to the notes on trial that the fewest steps
+  got in the last 30 days, then in the same order. So each note on trial
+  gets its turn when a scope has more than 4.
 - No note is picked by its meaning. The knowledge does not have the text of
   the step's work when it picks, and a model call for each step is too much.
 - The same words in two files are one note: the one of the narrowest scope.
