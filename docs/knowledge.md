@@ -791,6 +791,8 @@ instructions say so:
 > command. Do not write what you did, or the state of today's item.
 
 The field is optional, so an agent with nothing to say reports as before.
+One report carries at most 4 notes (`MAX_LEARNINGS`). Night Shift takes the
+first 4 and drops the others.
 
 **A note that is not filed.** Night Shift reads the words of each note of a
 step report and of the Learner before it files the note, with no model

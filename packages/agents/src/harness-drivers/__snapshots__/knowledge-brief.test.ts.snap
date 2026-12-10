@@ -330,7 +330,7 @@ exports[`what an agent is told about the knowledge the tools and the report fiel
         "items": {
           "type": "string",
         },
-        "maxItems": 10,
+        "maxItems": 4,
         "type": "array",
       },
       "outcome": {

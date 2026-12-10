@@ -24,7 +24,7 @@ export type StepReport = {
 
 export const REPORT_MARKER = "NIGHTSHIFT-REPORT:";
 
-export const MAX_LEARNINGS = 10;
+export const MAX_LEARNINGS = 4;
 export const MAX_LEARNING_LENGTH = 500;
 
 export const LEARNINGS_RULE =

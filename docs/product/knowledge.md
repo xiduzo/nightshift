@@ -647,6 +647,13 @@ Decisions:
     a refused learning is lost. Each refusal is a `KnowledgeNoteChanged`
     with the change `refused` and its reason. A note that a person tells
     is never refused.
+12. **One step report carries at most 4 notes.** Added 2026-12-10, in the
+    accuracy series. The limit was 10. A report with many notes fills the
+    trial queue of its flow, and a note that waits in a long queue gets no
+    step. Night Shift takes the first 4 notes of a report and drops the
+    others. A lower limit dropped more notes that later helped a step than
+    chance explains. The place of a note in its report says nothing about
+    its worth, so the limit only stops a report that lists everything.
 
 What this replaces:
 
