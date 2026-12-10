@@ -1,5 +1,3 @@
-import { Badge } from "@nightshift/ui/components/badge";
-import { Button } from "@nightshift/ui/components/button";
 import {
 	Empty,
 	EmptyDescription,
@@ -12,23 +10,15 @@ import {
 	InputGroupButton,
 	InputGroupInput,
 } from "@nightshift/ui/components/input-group";
-import {
-	Item,
-	ItemActions,
-	ItemContent,
-	ItemDescription,
-	ItemGroup,
-	ItemTitle,
-} from "@nightshift/ui/components/item";
 import { Skeleton } from "@nightshift/ui/components/skeleton";
 import { Spinner } from "@nightshift/ui/components/spinner";
 import { useQuery } from "@tanstack/react-query";
 import { SearchIcon, XIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import type { KnowledgeHit } from "@/shared/api";
 import { ErrorAlert } from "@/shared/failure";
 import { KnowledgeFileSheet } from "../layout";
 import { knowledgeQueries } from "../queries";
+import { SearchHits } from "./search-hits";
 import { useKnowledgeHits } from "./use-knowledge-hits";
 
 const PREPARING_POLL = 5000;
@@ -96,70 +86,6 @@ export function KnowledgeSearch({
 				onClose={() => setOpen(null)}
 			/>
 		</div>
-	);
-}
-
-export function SearchHits({
-	hits,
-	onOpen,
-}: {
-	hits: readonly KnowledgeHit[];
-	onOpen: (path: string) => void;
-}) {
-	return (
-		<ItemGroup className="gap-2">
-			{hits.map((hit) => (
-				<Item key={hit.path} variant="outline">
-					<ItemContent>
-						<ItemTitle>
-							{hit.title}
-							{hit.found.length === 1 && hit.found[0] === "meaning" ? (
-								<Badge variant="secondary">By meaning</Badge>
-							) : null}
-						</ItemTitle>
-						<p className="text-xs break-all text-muted-foreground">
-							<span className="font-mono">{hit.path}</span>
-							{hit.section ? ` · ${hit.section}` : ""}
-							{hit.page ? ` · page ${hit.page}` : ""}
-						</p>
-						{hit.also.map((spot) =>
-							spot.copy ? (
-								<p
-									key={spot.copy.path}
-									className="text-xs break-all text-muted-foreground"
-								>
-									Nearly the same text:{" "}
-									<span className="font-mono">{spot.copy.path}</span>
-								</p>
-							) : null,
-						)}
-						<ItemDescription>
-							{hit.snippet.map((part, index) =>
-								part.match ? (
-									<mark
-										key={`${index}:${part.text}`}
-										className="rounded-sm bg-primary/15 px-0.5 text-foreground"
-									>
-										{part.text}
-									</mark>
-								) : (
-									<span key={`${index}:${part.text}`}>{part.text}</span>
-								),
-							)}
-						</ItemDescription>
-					</ItemContent>
-					<ItemActions>
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={() => onOpen(hit.path)}
-						>
-							Open file
-						</Button>
-					</ItemActions>
-				</Item>
-			))}
-		</ItemGroup>
 	);
 }
 

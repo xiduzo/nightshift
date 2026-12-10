@@ -217,6 +217,13 @@ The starter flow `review-learnings` asks you about the notes that wait in a Gate
 
 **Ask** on the Knowledge page and the search on the Files page find a file by its words. When Ollama runs, search also finds a section by its meaning. So a question in other words finds the answer too. Your agents use the same search. When two files hold nearly the same text, search shows one of them: the newest or the longest. It names the other file under it. Two versions of one file count as one result too. The older version shows on its own only when it holds an answer that the newer one lacks.
 
+Each result shows what an agent gets:
+
+- The text of the section that matches, or an excerpt for a later result.
+- How strong the match is: **All words**, **Some words** with the words found, or **By meaning only**. A result with some words can be about another subject.
+- The day of the text, and its web address for a page from the web.
+- Under it, another section of the same file, and each older version or copy of the file.
+
 To search by meaning on your own computer:
 
 1. Install Ollama from https://ollama.com.
