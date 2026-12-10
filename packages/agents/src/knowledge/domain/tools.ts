@@ -198,6 +198,24 @@ function spotHead(file: KnowledgeToolFile, from: KnowledgeToolStart): string {
 	return [where, ...table, ...around, on].join(" ");
 }
 
+function startHead(file: KnowledgeToolFile): string {
+	const { next } = file;
+	const first = `This is its first ${kilobytes(READ_BYTES)}`;
+	if (!next) return `${first}.`;
+	const { page, line } = next;
+	const to =
+		page === null
+			? `line ${line - 1}`
+			: line > 1
+				? `page ${page}, line ${line - 1}`
+				: `page ${page - 1}`;
+	const on =
+		page === null
+			? `line ${line}`
+			: `page ${page}${line > 1 ? ` and line ${line}` : ""}`;
+	return `${first}, to ${to}. To read the rest, call ${KNOWLEDGE_TOOLS.readKnowledge} with ${on}: you get the text from there, a part at a time.`;
+}
+
 function outlineText(outline: readonly KnowledgeToolHeading[]): string {
 	const top = Math.min(...outline.map((h) => h.level));
 	return [
@@ -372,7 +390,7 @@ export function knowledgeTools(
 					: from
 						? ` It has no ${from.section ? `section "${from.section}"` : "such page or line"}: this is its start.`
 						: file.truncated
-							? ` This is its first ${kilobytes(READ_BYTES)}.`
+							? ` ${startHead(file)}`
 							: "";
 				const outline = file.outline?.length
 					? `\n${outlineText(file.outline)}`

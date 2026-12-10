@@ -383,7 +383,7 @@ exports[`what an agent is told about the knowledge the tools and the report fiel
       "name": "search_knowledge",
     },
     {
-      "description": "Read a file of the project's knowledge by its path, as search_knowledge gives it. Give the section and line of a hit (and the page, for a PDF): you get that section, at most 8 KB, with the headings before and after it and the line to read on from. A file that fits in 8 KB comes whole. With only a path you get the file from its start, at most 100 KB, and the headings of a larger file with their lines. For a PDF or Word file, the text in it. The answer starts with the day of the text, when Night Shift knows it.",
+      "description": "Read a file of the project's knowledge by its path, as search_knowledge gives it. Give the section and line of a hit (and the page, for a PDF): you get that section, at most 8 KB, with the headings before and after it and the line to read on from. A file that fits in 8 KB comes whole. With only a path you get the file from its start, at most 64 KB, and the headings of a larger file with their lines. For a PDF or Word file, the text in it. The answer starts with the day of the text, when Night Shift knows it.",
       "inputSchema": {
         "properties": {
           "line": {

@@ -794,7 +794,7 @@ describe("the knowledge tools", () => {
 			"a.md: A\n\n# A\n",
 		);
 		expect((await call("read_knowledge", { path: "big.md" })).text).toContain(
-			"The file is 300 KB. This is its first 100 KB.",
+			"The file is 192 KB. This is its first 64 KB.",
 		);
 		expect((await call("read_knowledge", { path: "gone.md" })).text).toContain(
 			'has no file "gone.md"',

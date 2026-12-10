@@ -8,7 +8,7 @@ export const KNOWLEDGE_TOOLS = {
 export const SEARCH_DEFAULT = 10;
 export const SEARCH_MAX = 50;
 export const SEARCH_TEXT_CHARS = 2400;
-export const READ_BYTES = 100 * 1024;
+export const READ_BYTES = 64 * 1024;
 export const SPOT_BYTES = 8 * 1024;
 
 export function kilobytes(bytes: number): string {

@@ -399,11 +399,26 @@ describe("the knowledge tools", () => {
 			'wiki/deploy.md: Deploy. The file is 9 KB. It has no section "Gone": this is its start.\nIts headings, each with its line. Call read_knowledge with a line to read from there:\nDeploy (1)\n  Rolling updates (310)\n\nBody.',
 		);
 		const large = tools({
-			read: { size: 300 * 1024, truncated: true, outline },
+			read: {
+				size: 300 * 1024,
+				truncated: true,
+				outline,
+				next: { line: 1201, page: null },
+			},
 		});
 		expect(await large.read.server({ path: "wiki/deploy.md" })).toBe(
-			"wiki/deploy.md: Deploy. The file is 300 KB. This is its first 100 KB.\nIts headings, each with its line. Call read_knowledge with a line to read from there:\nDeploy (1)\n  Rolling updates (310)\n\nBody.",
+			"wiki/deploy.md: Deploy. The file is 300 KB. This is its first 64 KB, to line 1200. To read the rest, call read_knowledge with line 1201: you get the text from there, a part at a time.\nIts headings, each with its line. Call read_knowledge with a line to read from there:\nDeploy (1)\n  Rolling updates (310)\n\nBody.",
 		);
-		expect(large.sizes).toEqual([100 * 1024]);
+		expect(large.sizes).toEqual([64 * 1024]);
+		const pages = tools({
+			read: {
+				size: 300 * 1024,
+				truncated: true,
+				next: { line: 1, page: 12 },
+			},
+		});
+		expect(await pages.read.server({ path: "wiki/deploy.md" })).toContain(
+			"This is its first 64 KB, to page 11. To read the rest, call read_knowledge with page 12: you get",
+		);
 	});
 });

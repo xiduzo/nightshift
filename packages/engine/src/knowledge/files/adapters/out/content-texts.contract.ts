@@ -33,6 +33,7 @@ export function contentTextsContract(
 				text: "# Title",
 				size: 19,
 				truncated: true,
+				next: { line: 2, page: null },
 			});
 		});
 
