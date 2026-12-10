@@ -270,8 +270,8 @@ describe("a step's knowledge", () => {
 		const call = async (path: string) =>
 			String(await read?.execute?.({ path }));
 		await rm(join(b.dir, "wiki"), { recursive: true, force: true });
-		expect(await call("wiki/Home.md")).toBe(
-			"wiki/Home.md: Home\n\n# Home\n\nThe wiki.\n",
+		expect(await call("wiki/Home.md")).toMatch(
+			/^wiki\/Home\.md: Home\. It last changed here on \d{4}-\d{2}-\d{2}\.\n\n# Home\n\nThe wiki\.\n$/,
 		);
 		expect(await call("learnings/proposed/run-1.md")).toContain(
 			'has no file "learnings/proposed/run-1.md"',

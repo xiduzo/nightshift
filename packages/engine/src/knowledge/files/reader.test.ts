@@ -87,6 +87,7 @@ describe("read", () => {
 		expect(await a.reader.read("p1", "./wiki/a.md", 1024)).toEqual({
 			path: "wiki/a.md",
 			title: "Alpha",
+			age: { day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), of: "changed" },
 			text: "# Alpha\n\nSome text here.\n",
 			size: 25,
 			truncated: false,

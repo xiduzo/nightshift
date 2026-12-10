@@ -14,6 +14,14 @@ export type KnowledgeSpot = {
 
 export type KnowledgeMatch = "all" | "some" | "meaning";
 
+export type HitAge = {
+	age?: {
+		day: string;
+		of: "updated" | "published" | "named" | "read" | "changed";
+	};
+	source?: string;
+};
+
 export type KnowledgeCopy = {
 	path: string;
 	why: "older" | "shorter" | "same";
@@ -21,15 +29,16 @@ export type KnowledgeCopy = {
 
 export type KnowledgeAlso = KnowledgeSpot & { copy?: KnowledgeCopy };
 
-export type KnowledgeHit = KnowledgeSpot & {
-	path: string;
-	title: string;
-	score: number;
-	found: KnowledgeFound[];
-	match: KnowledgeMatch;
-	words: string[];
-	also: KnowledgeAlso[];
-};
+export type KnowledgeHit = KnowledgeSpot &
+	HitAge & {
+		path: string;
+		title: string;
+		score: number;
+		found: KnowledgeFound[];
+		match: KnowledgeMatch;
+		words: string[];
+		also: KnowledgeAlso[];
+	};
 
 export type KnowledgeSearchMode = "words" | "meaning" | "both";
 
@@ -404,6 +413,7 @@ export function hitOf(
 	file: FusedFile,
 	shown: readonly KnowledgeSpot[],
 	copies: readonly KnowledgeAlso[] = [],
+	age: HitAge = {},
 ): KnowledgeHit | null {
 	const [first, ...also] = shown.filter(
 		(spot, at) =>
@@ -414,6 +424,7 @@ export function hitOf(
 	return {
 		path: file.path,
 		title: file.title,
+		...age,
 		...first,
 		score: file.score,
 		found: file.found,

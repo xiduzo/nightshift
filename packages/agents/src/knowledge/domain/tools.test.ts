@@ -170,6 +170,86 @@ describe("the knowledge tools", () => {
 		]);
 	});
 
+	test("a hit says how old its text is, and where a web page came from", async () => {
+		const hit = { title: "T", snippet: [], text: "x" };
+		const [search] = knowledgeTools(
+			{
+				searchKnowledge: async () => [
+					{
+						...hit,
+						path: "web/refunds.md",
+						age: { day: "2026-11-02", of: "updated" as const },
+						source: "https://example.com/docs/refunds",
+					},
+					{
+						...hit,
+						path: "meetings/2026-01-12.md",
+						age: { day: "2026-01-12", of: "named" as const },
+					},
+					{
+						...hit,
+						path: "wiki/Home.md",
+						age: { day: "2026-03-01", of: "changed" as const },
+					},
+					{ ...hit, path: "wiki/Old.md" },
+					{
+						title: "T",
+						snippet: [{ text: "An excerpt.", match: false }],
+						path: "wiki/Far.md",
+						age: { day: "2026-03-01", of: "changed" as const },
+					},
+				],
+				readKnowledge: async () => null,
+			},
+			{ project: { id: "p1" } },
+		);
+		const hits = JSON.parse((await search?.server({ query: "x" })) ?? "[]");
+		expect(hits).toEqual([
+			{
+				path: "web/refunds.md",
+				title: "T",
+				updated: "2026-11-02",
+				source: "https://example.com/docs/refunds",
+				text: "x",
+			},
+			{
+				path: "meetings/2026-01-12.md",
+				title: "T",
+				dated: "2026-01-12",
+				text: "x",
+			},
+			{ path: "wiki/Home.md", title: "T", changed: "2026-03-01", text: "x" },
+			{ path: "wiki/Old.md", title: "T", text: "x" },
+			{ path: "wiki/Far.md", title: "T", excerpt: "An excerpt." },
+		]);
+	});
+
+	test("a read starts with the day of the text, and the address when the read starts below it", async () => {
+		const file = {
+			path: "web/refunds.md",
+			title: "Refunds",
+			text: "Body.",
+			size: 20_000,
+			truncated: false,
+			age: { day: "2026-11-20", of: "read" as const },
+			source: "https://example.com/docs/refunds",
+		};
+		const read = (from?: { line: number; page: null }) =>
+			knowledgeTools(
+				{
+					searchKnowledge: async () => [],
+					readKnowledge: async () => ({ ...file, ...(from ? { from } : {}) }),
+				},
+				{ project: { id: "p1" } },
+			)[1]?.server({ path: file.path, ...(from ? { line: from.line } : {}) });
+		expect(await read()).toBe(
+			"web/refunds.md: Refunds. Night Shift read it from the web on 2026-11-20.\n\nBody.",
+		);
+		expect(await read({ line: 40, page: null })).toBe(
+			"web/refunds.md: Refunds. The file is 20 KB. Night Shift read it from the web on 2026-11-20. This is from line 40 to the end. The file ends here. Source: https://example.com/docs/refunds\n\nBody.",
+		);
+	});
+
 	test("a hit says how strong its match is", async () => {
 		const hit = { path: "a.md", title: "A", snippet: [] };
 		const [search] = knowledgeTools(

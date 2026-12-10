@@ -48,5 +48,5 @@ export const readKnowledgeFile =
 				return null;
 			});
 		if (!content) throw new Refusal("unavailable", NOT_FETCHED);
-		return ports.texts.text(clean, content, maxBytes, from);
+		return ports.texts.text(clean, content, maxBytes, from, entry.changedAt);
 	};

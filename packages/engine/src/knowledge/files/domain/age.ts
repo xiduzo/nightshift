@@ -8,6 +8,18 @@ export type FileAge = {
 	source: string | null;
 };
 
+export type KnowledgeAge = { day: string; of: AgeOf };
+
+export type Aged = { age?: KnowledgeAge; source?: string };
+
+export function aged(path: string, head: string, changedAt?: number): Aged {
+	const { day, of, source } = fileAge(path, head, changedAt);
+	return {
+		...(day !== null && of !== null ? { age: { day, of } } : {}),
+		...(source !== null ? { source } : {}),
+	};
+}
+
 const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
 const ISO_DAY = /^((?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01]))/;
 const DAY_KEYS: readonly (readonly [

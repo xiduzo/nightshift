@@ -149,6 +149,16 @@ export const listedLearningSchema = projectLearningSchema.extend({
 	mayDecide: z.boolean(),
 });
 
+const agedSchema = {
+	age: z
+		.object({
+			day: z.string(),
+			of: z.enum(["updated", "published", "named", "read", "changed"]),
+		})
+		.optional(),
+	source: z.string().optional(),
+};
+
 const knowledgeSpotSchema = z.object({
 	section: z.string().nullable(),
 	line: z.number(),
@@ -159,6 +169,7 @@ const knowledgeSpotSchema = z.object({
 
 export const knowledgeHitSchema = exact<KnowledgeHit>()(
 	knowledgeSpotSchema.extend({
+		...agedSchema,
 		path: z.string(),
 		title: z.string(),
 		score: z.number(),
@@ -211,6 +222,7 @@ const textHeadingSchema = z.object({
 
 export const knowledgeTextSchema = exact<KnowledgeText>()(
 	z.object({
+		...agedSchema,
 		path: z.string(),
 		title: z.string(),
 		text: z.string(),

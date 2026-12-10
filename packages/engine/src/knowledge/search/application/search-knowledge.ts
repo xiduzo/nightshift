@@ -1,4 +1,4 @@
-import { fileAge, inFolders } from "../../files";
+import { type Aged, aged, inFolders } from "../../files";
 import {
 	type ContentTerm,
 	type CopyFacts,
@@ -81,16 +81,18 @@ export const searchKnowledge =
 			const meant = on
 				? await byMeaning(ports, projectId, text.trim(), folders)
 				: [];
+			const facts = fileFacts(ports, projectId);
 			return shownSpots(
 				ports,
 				match,
+				facts,
 				fuseHits({
 					words,
 					meant,
 					floor: ports.meaning.current()?.floor ?? 0,
 					limit,
 					keep: (path) => !folders || inFolders(path, folders),
-					fold: copyFold(ports, projectId),
+					fold: copyFold(ports, facts),
 				}),
 			);
 		});
@@ -120,7 +122,30 @@ function byWords(
 	);
 }
 
-function copyFold(ports: SearchKnowledgePorts, projectId: string): CopyFold {
+type FileFacts = (path: string) => CopyFacts & { aged: Aged };
+
+function fileFacts(ports: SearchKnowledgePorts, projectId: string): FileFacts {
+	const { index } = ports;
+	const facts = new Map<string, CopyFacts & { aged: Aged }>();
+	return (path) => {
+		const known = facts.get(path);
+		if (known) return known;
+		const file = index.fileAt(projectId, path);
+		const head = file ? (index.firstSection(file.id)?.text ?? "") : "";
+		const age = aged(path, head, file?.changedAt);
+		const made = {
+			path,
+			day: age.age && age.age.of !== "changed" ? age.age.day : null,
+			size: file?.size ?? 0,
+			changedAt: file?.changedAt ?? 0,
+			aged: age,
+		};
+		facts.set(path, made);
+		return made;
+	};
+}
+
+function copyFold(ports: SearchKnowledgePorts, facts: FileFacts): CopyFold {
 	const { index } = ports;
 	const sets = new WeakMap<FusedSpot, Set<string>>();
 	const setOf = (spot: FusedSpot) => {
@@ -134,31 +159,16 @@ function copyFold(ports: SearchKnowledgePorts, projectId: string): CopyFold {
 		sets.set(spot, set);
 		return set;
 	};
-	const facts = new Map<string, CopyFacts>();
-	const factsOf = (path: string) => {
-		const known = facts.get(path);
-		if (known) return known;
-		const file = index.fileAt(projectId, path);
-		const head = file ? (index.firstSection(file.id)?.text ?? "") : "";
-		const age = fileAge(path, head);
-		const made = {
-			path,
-			day: age.day,
-			size: file?.size ?? 0,
-			changedAt: file?.changedAt ?? 0,
-		};
-		facts.set(path, made);
-		return made;
-	};
 	return {
 		same: (a, b) => nearCopy(setOf(a), setOf(b)),
-		lead: (a, b) => copyLead(factsOf(a), factsOf(b)),
+		lead: (a, b) => copyLead(facts(a), facts(b)),
 	};
 }
 
 function shownSpots(
 	ports: SearchKnowledgePorts,
 	match: string,
+	facts: FileFacts,
 	files: readonly FusedFile[],
 ): KnowledgeHit[] {
 	const ids = files.flatMap((file) =>
@@ -207,6 +217,7 @@ function shownSpots(
 					copy: { path, why },
 				};
 			}),
+			facts(file.path).aged,
 		);
 		return hit ? [hit] : [];
 	});
