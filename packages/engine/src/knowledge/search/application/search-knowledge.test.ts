@@ -28,6 +28,11 @@ function searchPorts(on = true) {
 	};
 }
 
+const PLACE =
+	"Choose a spot where the post stands in water at the lowest tide of the year. Keep it out of the path of boats and at least four metres from a ladder. Ask the harbour master before you choose, because some walls may not be drilled.";
+const PAINT =
+	"Paint the scale in black and white blocks of ten centimetres. Write the number of each metre in red, above the block where the metre starts. Use two coats of marine paint and let each coat dry for a day.";
+
 const hit = (path: string, similarity: number) =>
 	[
 		{ pageContent: path, metadata: { path, section_id: `${path}#0` } },
@@ -268,8 +273,78 @@ describe("searchKnowledge", () => {
 					},
 				],
 			],
-			["reports/week-19.md", 2, []],
 			["rules.md", 1, []],
+		]);
+	});
+
+	test("two versions of one file are one hit, also when their best sections differ: the newer leads and names the older", async () => {
+		const t = searchPorts();
+		t.index.seed("p1", {
+			path: "lab/pole-manual-v1.md",
+			title: "Pole manual",
+			texts: [PLACE, "Fix the pole with four M10 bolts.", PAINT],
+		});
+		t.index.seed("p1", {
+			path: "lab/pole-manual-v2.md",
+			title: "Pole manual",
+			texts: [PLACE, PAINT, "Each bracket takes four M12 bolts now."],
+		});
+		const hits = await t.search({ projectId: "p1", text: "bolts" });
+		expect(hits.map((hit) => [hit.path, hit.line, hit.text])).toEqual([
+			["lab/pole-manual-v2.md", 3, "Each bracket takes four M12 bolts now."],
+		]);
+		expect(hits[0]?.also.map((spot) => [spot.line, spot.copy])).toEqual([
+			[2, { path: "lab/pole-manual-v1.md", why: "older" }],
+		]);
+	});
+
+	test("the older version stays a hit when only it holds a section that matches the question", async () => {
+		const t = searchPorts();
+		t.index.seed("p1", {
+			path: "lab/pole-manual-v1.md",
+			title: "Pole manual",
+			texts: [
+				PLACE,
+				"Fix the pole with four M10 bolts.",
+				"An oak pole lasts six years before the worm gets in.",
+				PAINT,
+			],
+		});
+		t.index.seed("p1", {
+			path: "lab/pole-manual-v2.md",
+			title: "Pole manual",
+			texts: [PLACE, PAINT, "The pole hangs on four M12 bolts now."],
+		});
+		const hits = await t.search({ projectId: "p1", text: "pole oak worm" });
+		expect(hits[0]?.path).toBe("lab/pole-manual-v1.md");
+		expect(hits[0]?.line).toBe(3);
+		expect(hits.flatMap((hit) => hit.also.filter((spot) => spot.copy))).toEqual(
+			[],
+		);
+	});
+
+	test("two files that share a block of text and are not versions stay two hits", async () => {
+		const t = searchPorts();
+		const use =
+			"Read the card before you walk to the site. Check each point on the spot and tick it on the weekly sheet. Tell the field lead when a point is no longer true.";
+		t.index.seed("p1", {
+			path: "cards/n1.md",
+			title: "Card N1",
+			texts: [
+				`The pipe of N1 hangs at the foot of the crane, left of ladder 1, and the photo spot is the brass nail in the third stone. ${use}`,
+			],
+		});
+		t.index.seed("p1", {
+			path: "cards/l2.md",
+			title: "Card L2",
+			texts: [
+				`The pipe of L2 hangs outside the old lock on the dolphin, so take the long ladder and a second person with you. ${use}`,
+			],
+		});
+		const hits = await t.search({ projectId: "p1", text: "pipe" });
+		expect(hits.map((hit) => [hit.path, hit.also])).toEqual([
+			["cards/l2.md", []],
+			["cards/n1.md", []],
 		]);
 	});
 

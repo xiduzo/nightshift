@@ -1944,11 +1944,35 @@ places hold different answers.
 - The hit names each other file in `also`: its path, section and line, and
   `copy` with `older`, `shorter` or `same`. It names at most 3 files.
 - Another section of the other file, with other text, is still a hit of
-  its own.
+  its own, unless the two files are versions.
 
-`ranking.ts` (`search/domain`) holds the compare and the rules, and
-`fuseHits` folds. The Files page shows the other file under the hit:
-"Nearly the same text".
+Two files are versions of one file when they share at least 70 % of their
+runs of 5 words, counted on the smaller file. A short file whose text is
+all in a longer file is a version of it too. Their names do not count:
+versions seldom show it in their name.
+
+- The index keeps a sketch of each file: the 256 lowest hashes of its runs
+  of 5 words (`files.sketch`, about 1 KB for each file). The search
+  compares the sketches of the files it found. A file with fewer than 16
+  runs in the compare is a version of nothing.
+- Versions are one hit, also when their best sections differ. The rules
+  above choose the file that leads. The other file is in `also`, and its
+  other sections are not hits.
+- An answer must not go. The other file stays a hit of its own when it has
+  a section that matches the question well and the file that leads has no
+  such section. That holds when all three are true:
+  1. The section holds at least half of the weight of the words of the
+     question, or it is a sure match by meaning.
+  2. The best section of the file that leads holds at least 0.2 less of
+     that weight. For a match by meaning only: it is at least 0.03 less
+     close to the question.
+  3. The file that leads does not hold the text of the section.
+- Two files that share only a part, such as a template, are not versions.
+
+`ranking.ts` (`search/domain`) holds the compare of sections and the
+rules, and `fuseHits` folds. `packages/engine/src/search-index/file-sketch.ts`
+holds the sketch and the compare of files. The Files page shows the other
+file under the hit: "Nearly the same text".
 
 ### By meaning
 

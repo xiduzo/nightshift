@@ -5,6 +5,7 @@ import {
 import { inMemoryFolderChanges } from "../../../sync/adapters/out/in-memory-folder-changes";
 import type { MeaningModel, SearchIndex } from "../../application/ports";
 import type { KnowledgeMeaning } from "../../domain/meaning";
+import { shingles } from "../../domain/ranking";
 import { inMemoryFileTexts } from "./in-memory-file-texts";
 import { inMemorySectionSplitter } from "./in-memory-section-splitter";
 import { inMemoryVectorIndexing } from "./in-memory-vector-indexing";
@@ -90,6 +91,15 @@ export function inMemorySearchIndex() {
 					section_id: s.id,
 				})),
 		);
+	const runsOf = (fileId: number) =>
+		shingles(
+			files
+				.get(fileId)
+				?.sections.map((section) => section.text)
+				.join("\n") ?? "",
+		);
+	const shared = (part: ReadonlySet<string>, whole: ReadonlySet<string>) =>
+		[...part].filter((run) => whole.has(run)).length / part.size;
 	const writeFiles: SearchIndex["writeFiles"] = (projectId, batch) => {
 		let moved = false;
 		for (const item of batch) {
@@ -237,6 +247,16 @@ export function inMemorySearchIndex() {
 			return f
 				? { id: f.id, title: f.title, size: f.size, changedAt: f.mtimeMs }
 				: null;
+		},
+		versions: (a, b) => {
+			const [small, large] = [runsOf(a), runsOf(b)].sort(
+				(one, other) => one.size - other.size,
+			) as [Set<string>, Set<string>];
+			return small.size >= 16 && shared(small, large) >= 0.7;
+		},
+		holdsText: (fileId, text) => {
+			const runs = shingles(text);
+			return runs.size >= 8 && shared(runs, runsOf(fileId)) >= 0.9;
 		},
 		sectionText(id) {
 			for (const f of files.values()) {
