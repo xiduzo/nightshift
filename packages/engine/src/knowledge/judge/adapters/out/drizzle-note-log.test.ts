@@ -93,7 +93,7 @@ describe("drizzleNoteLog", () => {
 				file: "learnings/retired/flows/nightly/r1.md",
 				reason: "wrong-reports",
 			},
-			{ kind: "tidied", at: 4000 },
+			{ kind: "tidied", at: 4000, corrected: false },
 		]);
 		expect(
 			(await log.facts("p1", { kinds: ["given", "tidied"], limit: 10 })).map(
@@ -108,5 +108,21 @@ describe("drizzleNoteLog", () => {
 		expect(
 			(await log.facts("p1", { kinds: all, limit: 1 })).map((fact) => fact.at),
 		).toEqual([4000]);
+	});
+
+	test("a tidy that restored notes is the one that corrected them", async () => {
+		const { log, logged } = await setup();
+		await logged("KnowledgeTidied", 1000, {
+			projectId: "p1",
+			first: false,
+			retired: 0,
+			tried: 0,
+			waits: 0,
+			restored: 0,
+			folded: 0,
+		});
+		expect(await log.facts("p1", { kinds: ["tidied"], limit: 10 })).toEqual([
+			{ kind: "tidied", at: 1000, corrected: true },
+		]);
 	});
 });

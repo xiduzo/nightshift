@@ -1,12 +1,13 @@
 import {
 	appendFile,
+	cp,
 	mkdir,
 	readdir,
 	readFile,
 	rm,
 	stat,
 } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { writeWhole } from "../../../../archive";
 import type { LearningFolder } from "../../application/ports";
 
@@ -30,6 +31,21 @@ export function fsLearningFolder(folders: {
 		},
 		write: (projectId, path, text) => writeWhole(fileOf(projectId, path), text),
 		remove: (projectId, path) => rm(fileOf(projectId, path), { force: true }),
+		async backup(projectId, dir, name) {
+			const from = fileOf(projectId, dir);
+			if ((await stat(from).catch(() => null)) === null) return null;
+			const folder = folders.folder(projectId);
+			const to = join(
+				dirname(folder),
+				".backups",
+				basename(folder),
+				name,
+				...dir.split("/"),
+			);
+			await mkdir(dirname(to), { recursive: true });
+			await cp(from, to, { recursive: true, errorOnExist: true, force: false });
+			return to;
+		},
 		async paths(projectId, dir) {
 			const root = fileOf(projectId, dir);
 			const entries = await readdir(root, {

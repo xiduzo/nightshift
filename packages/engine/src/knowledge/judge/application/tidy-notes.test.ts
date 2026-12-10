@@ -172,6 +172,46 @@ describe("tidyNotes", () => {
 		expect(ports.folder.read("p1", STRANDED)).toContain("- Its flow is gone.");
 	});
 
+	test("a note that Night Shift restored has 30 days before a doubt retires it again", async () => {
+		for (const [daysAgo, retired] of [
+			[29, 1],
+			[31, 2],
+		] as const) {
+			const { ports, tidy } = await setup();
+			await ports.logged({
+				type: "KnowledgeNoteChanged",
+				at: NOW - daysAgo * DAY,
+				runId: "before",
+				payload: {
+					note: noteId("No step ran."),
+					change: "restored",
+					noteScope: FLOW,
+					file: UNUSED,
+					reason: "rule-corrected",
+				},
+			});
+			expect(await tidy()).toMatchObject({ retired });
+			expect(ports.folder.read("p1", UNUSED) !== undefined).toBe(retired === 1);
+		}
+	});
+
+	test("the one-time correction of the notes does not count as the tidy of the day", async () => {
+		const { ports, tidy } = await setup();
+		await ports.logged({
+			type: "KnowledgeTidied",
+			at: NOW - 1000,
+			payload: {
+				first: false,
+				retired: 0,
+				tried: 0,
+				waits: 0,
+				restored: 3,
+				folded: 1,
+			},
+		});
+		expect(await tidy()).toMatchObject({ first: true, retired: 2 });
+	});
+
 	test("a note that waits with no reason goes where the mode auto sends it, and a note with a reason still waits", async () => {
 		const { ports, tidy } = await setup();
 		const gone = noteId("Gone.");

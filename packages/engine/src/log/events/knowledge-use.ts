@@ -77,6 +77,9 @@ export function knowledgeUseEvent(
 					retired: use.retired,
 					tried: use.tried,
 					waits: use.waits,
+					...(use.restored !== undefined && use.folded !== undefined
+						? { restored: use.restored, folded: use.folded }
+						: {}),
 				},
 			};
 	}

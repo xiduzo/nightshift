@@ -1083,6 +1083,38 @@ The first tidy of a project is the start of the mode `auto` for it: no
 other step exists. It also writes one line to the log of the daemon, with
 its counts.
 
+**The correction of the one-day rule** (`correctNotes`). Until 2026-12-09
+the tidy retired a note as `left-out` one day after its keep
+([PD 52](product/knowledge.md), decision 8). Night Shift corrects that once
+for each project: at the first end of a run after the update, before the
+rules judge, in the mode `auto`, on the computer that keeps the Space. A
+`KnowledgeTidied` with `restored` and `folded` marks the project as done.
+
+1. It counts the notes that are kept, on trial and retired.
+2. It copies the folder `learnings/` to
+   `<data dir>/knowledge/.backups/<project>/notes-corrected-<time>/`, when
+   it changes a note.
+3. It reads each note that Night Shift retired with "No step got it for 30
+   days.". It leaves the note retired when its flow or its step is gone,
+   when the rule of 30 days also retires it, when it is no lasting rule
+   (`noteRefusal`), or when it says what a note retired for a cause says.
+4. It compares the other notes with each other and with the kept notes and
+   the notes on trial, by their words (`sameWords`), in the project and
+   in one flow. Of notes that say the same, one stays: a note that a person
+   told, then the note with the most helped marks, then a kept note, a
+   note on trial, a retired note, then the newest. The others are retired
+   with "Another note says the same." (`same-note`). So the extra copies
+   among the kept notes and the notes on trial go too.
+5. A note that stays and that a person kept is kept again. A note that
+   Night Shift kept after a trial goes on trial again, from the day its
+   first trial started. The next end of a run of its flow judges it with
+   its real marks: no note is kept without proof.
+6. A note that its own file has more than once is there once after.
+7. It logs each change, and one line with the counts and the place of the
+   copy to the log of the daemon.
+
+A restored note has 30 days before a doubt retires it again.
+
 **A note that a person decided on stays.** No rule retires a note that a
 person told or changed. No rule retires a note that a person restored
 after a retire of Night Shift: the last thing Night Shift did with it is a
@@ -1095,14 +1127,16 @@ retire, and it is kept.
 | --- | --- | --- |
 | `trial-started` | A note went on trial | |
 | `kept` | A trial ended well | `helped`, `not-worse`, `few-runs` |
-| `retired` | A rule retired the note | `wrong-reports`, `runs-worse`, `not-helped`, `replaced`, `stranded`, `unused`, `left-out` |
+| `retired` | A rule retired the note | `wrong-reports`, `runs-worse`, `not-helped`, `replaced`, `stranded`, `unused`, `left-out`, `same-note` |
+| `restored` | Night Shift restored a note that a rule retired too early | `rule-corrected` |
 | `seen-again` | A step reported a note close to this one | |
 | `waits` | A rule asks a person about a told note | `wrong-reports` |
 | `refused` | A new note was not filed ([Learnings](#learnings)) | `too-short`, `only-ids`, `not-alone`, `one-day`, `retired-before` |
 
 `file` is where the note is after the change, so `knowledge.restoreNote`
 takes it with `note` as the id: that is Undo. A tidy logs `KnowledgeTidied`
-with `{ projectId, first, retired, tried, waits }`. The events are on the
+with `{ projectId, first, retired, tried, waits }`. The correction logs one
+with `restored` and `folded` too. The events are on the
 run whose end started the rule, or on the step whose report did, so the
 exchange carries them to the other computers of the Space. An event with no
 run stays on its computer.

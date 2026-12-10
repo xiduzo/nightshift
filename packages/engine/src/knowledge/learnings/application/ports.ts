@@ -17,6 +17,7 @@ export type LearningFolder = {
 	write(projectId: string, path: string, text: string): Promise<void>;
 	remove(projectId: string, path: string): Promise<void>;
 	paths(projectId: string, dir: string): Promise<string[]>;
+	backup(projectId: string, dir: string, name: string): Promise<string | null>;
 };
 
 /** @filledBy notifications */

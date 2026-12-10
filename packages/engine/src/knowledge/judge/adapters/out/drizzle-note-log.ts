@@ -61,7 +61,13 @@ export function drizzleNoteLog(db: Database): NoteLog {
 							];
 						}
 						case "KnowledgeTidied":
-							return [{ kind: "tidied", at }];
+							return [
+								{
+									kind: "tidied",
+									at,
+									corrected: row.payload.restored !== undefined,
+								},
+							];
 						default:
 							return [];
 					}

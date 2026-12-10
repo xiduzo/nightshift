@@ -104,6 +104,8 @@ export type SpacePayloads = {
 		retired: number;
 		tried: number;
 		waits: number;
+		restored?: number;
+		folded?: number;
 	};
 	ScheduleFired: {
 		projectId: string;

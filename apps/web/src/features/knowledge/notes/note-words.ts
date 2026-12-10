@@ -69,6 +69,7 @@ const RETIRE_REASONS: Partial<Record<NonNullable<Change["reason"]>, string>> = {
 	stranded: "Its flow or its step is gone.",
 	unused: "No step ran where it applies for 30 days.",
 	"left-out": "No step got it for 30 days.",
+	"same-note": "Another note says the same.",
 };
 
 export function retireReason(reason: Change["reason"]): string | null {
@@ -79,6 +80,9 @@ export function keptChangeLine(change: KeptNote["lastChange"]): string | null {
 	if (change === null) return null;
 	if (change.change === "waits") {
 		return "Steps reported it wrong. Night Shift asks you about it on the Knowledge page.";
+	}
+	if (change.change === "restored") {
+		return "Night Shift restored it. A rule retired it too early.";
 	}
 	if (change.change !== "kept") return null;
 	if (change.reason === "helped") {

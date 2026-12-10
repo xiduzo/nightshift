@@ -47,7 +47,8 @@ export type NoteChangeKind =
 	| "retired"
 	| "seen-again"
 	| "waits"
-	| "refused";
+	| "refused"
+	| "restored";
 
 export type NoteChangeReason =
 	| "wrong-reports"
@@ -64,7 +65,9 @@ export type NoteChangeReason =
 	| "only-ids"
 	| "not-alone"
 	| "one-day"
-	| "retired-before";
+	| "retired-before"
+	| "rule-corrected"
+	| "same-note";
 
 export type KnowledgeNoteChanged = {
 	kind: "changed";
@@ -81,6 +84,8 @@ export type KnowledgeTidied = {
 	retired: number;
 	tried: number;
 	waits: number;
+	restored?: number;
+	folded?: number;
 };
 
 export type KnowledgeUseEvent = {

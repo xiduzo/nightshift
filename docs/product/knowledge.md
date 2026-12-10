@@ -907,6 +907,30 @@ Decisions:
     `learnings/trial/` and a mode, a brief names its notes by short ids,
     and the exchange carries `KnowledgeNotesJudged`, `KnowledgeNoteChanged`
     and `KnowledgeTidied`. A peer of version 4 waits for an update.
+18. **Night Shift restores the notes that the one-day rule retired.**
+    Added 2026-12-10, in the accuracy series. Until 2026-12-09 the tidy
+    retired a kept note as `left-out` one day after its keep (decision 8).
+    Night Shift corrects that once for each project, at the first end of a
+    run after the update (`correctNotes`).
+    - It restores only a note that the rule of 30 days does not retire,
+      whose flow and step exist, and that is a lasting rule (PD 51,
+      decision 11).
+    - Of notes that say the same, one stays: a note that a person told,
+      then the note with the most helped marks, then a note that is kept
+      or on trial now, then the newest. The others are retired with
+      "Another note says the same." (`same-note`). This also retires the
+      extra copies among the kept notes and the notes on trial.
+    - A note that a person kept is kept again. A note that Night Shift
+      kept goes on trial again from the day its first trial started, and
+      the rules of this PD judge it with its real marks. No note is kept
+      without proof.
+    - A restored note has 30 days before a doubt retires it again. Its
+      last change is `restored` with the reason `rule-corrected`, so the
+      rules still judge it. The Notes page says: "Night Shift restored it.
+      A rule retired it too early."
+    - Before it changes a note, it copies the folder `learnings/` beside
+      the knowledge folders. It logs each change and one line with the
+      counts. No note is deleted (decision 14).
 
 What this replaces:
 

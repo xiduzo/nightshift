@@ -37,11 +37,13 @@ const noteChangeReasonSchema = z.enum([
 	"not-alone",
 	"one-day",
 	"retired-before",
+	"rule-corrected",
+	"same-note",
 ]);
 
 const noteLastChangeSchema = z
 	.object({
-		change: z.enum(["trial-started", "kept", "retired", "waits"]),
+		change: z.enum(["trial-started", "kept", "retired", "waits", "restored"]),
 		reason: noteChangeReasonSchema.nullable(),
 		at: z.number(),
 		runId: z.string().nullable(),

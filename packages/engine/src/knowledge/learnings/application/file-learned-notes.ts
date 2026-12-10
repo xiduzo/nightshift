@@ -25,7 +25,7 @@ import {
 	filedNotes,
 	noteRefusal,
 	noteWords,
-	retiredOnDoubt,
+	retiredWithoutCause,
 	sameWords,
 } from "../../kept";
 import type { KnowledgeDocuments, SpaceStatus } from "../../sync";
@@ -89,7 +89,7 @@ export const fileLearnedNotes =
 		]);
 		const known: FiledNote[] = [...accepted, ...trial];
 		const retiredForCause = retired.filter(
-			(each) => !retiredOnDoubt(each.note.retired?.reason ?? null),
+			(each) => !retiredWithoutCause(each.note.retired?.reason ?? null),
 		);
 		const wordsOf = new Map<string, ReturnType<typeof noteWords>>();
 		const words = (text: string) => {

@@ -13,6 +13,7 @@ import {
 	restoredNote,
 	retiredNote,
 	takeNote,
+	trialNote,
 } from "@nightshift/flows";
 import { Refusal } from "@nightshift/refusal";
 import { noteId } from "../../../contract";
@@ -92,6 +93,12 @@ async function moveNote(
 		taken.rest = again.rest;
 		copy = indexIn(taken.rest.text);
 	}
+	if (to === from.file) {
+		const rest = taken.rest.text;
+		const gap = rest === "" || rest.endsWith("\n") ? "" : "\n";
+		await files.write(to, `${rest}${gap}${lines(taken.lines).join("\n")}\n`);
+		return true;
+	}
 	const before = await files.text(to);
 	const preface = learningPreface(text);
 	const head =
@@ -123,7 +130,8 @@ export async function retireKept(
 ): Promise<boolean> {
 	const to =
 		learningPathIn(note.file, "accepted", "retired") ??
-		learningPathIn(note.file, "trial", "retired");
+		learningPathIn(note.file, "trial", "retired") ??
+		(learningPathIn(note.file, "retired", "accepted") && note.file);
 	if (to === null) return false;
 	return moveNote(files, note, to, (lines) => retiredNote(lines, mark));
 }
@@ -167,13 +175,24 @@ export async function keepTrialInPlace(
 	return replaced;
 }
 
+function onTrialAgain(lines: readonly string[], since: number): string[] {
+	const [text = ""] = parseLearnings(lines.join("\n"));
+	return trialNote(text, { at: since }, { isNew: false }).trimEnd().split("\n");
+}
+
 export async function restoreRetired(
 	files: Omit<NoteFiles, "paths">,
 	note: KeptRef,
+	trial?: { since: number },
 ): Promise<boolean> {
-	const to = learningPathIn(note.file, "retired", "accepted");
+	const to = learningPathIn(note.file, "retired", trial ? "trial" : "accepted");
 	if (to === null) return false;
-	return moveNote(files, note, to, restoredNote);
+	return moveNote(
+		files,
+		note,
+		to,
+		trial ? (lines) => onTrialAgain(lines, trial.since) : restoredNote,
+	);
 }
 
 export function movedPath(file: string, dir: string): string | null {
