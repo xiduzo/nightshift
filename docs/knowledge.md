@@ -1734,6 +1734,10 @@ has two tools (where its harness takes them), and so does `nightshift mcp`:
   For a PDF or Word file, its text. The first line of the answer gives the
   day of the file. It gives the address of a stored web page too, when the
   read starts below the first line of the file.
+  A read that starts on a row of a markdown table starts with the header
+  row of that table and the line below it. The answer says so, with the
+  line of the header. The text of a hit does the same when its window starts
+  on a row: the two lines count in the size of the window.
 
 `nightshift mcp` also lists the files as MCP resources (spec 2025-11-25):
 `nightshift://knowledge/<project id>/<path>`, for the project it works in,

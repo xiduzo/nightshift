@@ -234,6 +234,7 @@ export const knowledgeTextSchema = exact<KnowledgeText>()(
 		before: z.array(textHeadingSchema).optional(),
 		after: z.array(textHeadingSchema).optional(),
 		outline: z.array(textHeadingSchema).optional(),
+		tableHead: z.number().optional(),
 	}),
 );
 

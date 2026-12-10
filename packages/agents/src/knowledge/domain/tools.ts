@@ -112,6 +112,7 @@ type KnowledgeToolFile = KnowledgeToolAge & {
 	before?: KnowledgeToolHeading[];
 	after?: KnowledgeToolHeading[];
 	outline?: KnowledgeToolHeading[];
+	tableHead?: number;
 };
 
 export type KnowledgePort = {
@@ -185,10 +186,16 @@ function spotHead(file: KnowledgeToolFile, from: KnowledgeToolStart): string {
 		file.before?.length ? `Before it: ${named(file.before)}.` : "",
 		file.after?.length ? `After it: ${named(file.after)}.` : "",
 	].filter((part) => part !== "");
+	const table =
+		file.tableHead === undefined
+			? []
+			: [
+					`It starts inside a table: its first 2 lines repeat the header of the table, from line ${file.tableHead}.`,
+				];
 	const on = !next
 		? "The file ends here."
 		: `To read on, call ${KNOWLEDGE_TOOLS.readKnowledge} with ${next.page !== null ? `page ${next.page} and ` : ""}line ${next.line}.`;
-	return [where, ...around, on].join(" ");
+	return [where, ...table, ...around, on].join(" ");
 }
 
 function outlineText(outline: readonly KnowledgeToolHeading[]): string {

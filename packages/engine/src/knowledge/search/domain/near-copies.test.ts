@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { copyLead, nearCopy, shingles } from "./ranking";
+import { copyLead, nearCopy, passage, shingles } from "./ranking";
 
 const RULES =
 	"Each week the team walks the six sites on the north quay and reads the water level by eye. A gap of more than 3 centimetres goes in the fault list.";
@@ -76,5 +76,20 @@ describe("copyLead", () => {
 
 	test("nothing tells two files apart: no lead", () => {
 		expect(copyLead(facts("a/plan.md"), facts("b/plan.md"))).toBeNull();
+	});
+});
+
+describe("passage", () => {
+	test("a window that starts inside a table starts with the header row and the line below it", () => {
+		const rows = Array.from(
+			{ length: 120 },
+			(_, i) => `| item ${i} | ${i} pieces |`,
+		);
+		const table = ["| Thing | Count |", "| --- | --- |", ...rows].join("\n");
+		const shown = passage(table, [{ text: "item 100", match: true }]);
+		expect(shown.startsWith("| Thing | Count |\n| --- | --- |\n…| item ")).toBe(
+			true,
+		);
+		expect(shown).toContain("| item 100 | 100 pieces |");
 	});
 });
