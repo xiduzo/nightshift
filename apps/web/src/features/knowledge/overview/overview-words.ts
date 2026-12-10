@@ -103,13 +103,13 @@ export function waitLine(
 }
 
 export type LearnedLine = {
-	kind: "learned" | "proved" | "restored" | "retired";
+	kind: "learned" | "proved" | "restored" | "retired" | "same";
 	text: string;
 };
 
 export function learnedLines(
 	learned: Pick<LearnedNotes, "learned" | "proved" | "restored"> & {
-		retired: readonly unknown[];
+		retired: readonly { reason: string | null }[];
 	},
 ): LearnedLine[] {
 	const lines: LearnedLine[] = [];
@@ -135,12 +135,26 @@ export function learnedLines(
 			text: `Night Shift restored ${notes(learned.restored)}. A rule retired ${learned.restored === 1 ? "it" : "them"} too early.`,
 		});
 	}
-	const retired = learned.retired.length;
+	const same = learned.retired.filter(saysTheSame).length;
+	const retired = learned.retired.length - same;
 	if (retired > 0) {
 		lines.push({
 			kind: "retired",
 			text: `Night Shift retired ${notes(retired)}. Agents no longer get ${retired === 1 ? "it" : "them"}.`,
 		});
 	}
+	if (same > 0) {
+		lines.push({
+			kind: "same",
+			text:
+				same === 1
+					? "Night Shift retired 1 note that says the same as another note."
+					: `Night Shift retired ${same} notes that say the same as another note.`,
+		});
+	}
 	return lines;
+}
+
+export function saysTheSame(note: { reason: string | null }): boolean {
+	return note.reason === "same-note";
 }

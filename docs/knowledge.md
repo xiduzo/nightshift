@@ -1594,7 +1594,8 @@ and Tell box:
 
 - **What Night Shift learned** reads `knowledge.learned`: one sentence each
   for the notes that went on trial, that were kept, that Night Shift
-  restored and that a rule retired, in the last 7 days. Each retired note has its reason and **Undo**
+  restored and that a rule retired, in the last 7 days. The notes retired
+  as `same-note` are one count with a link to the Notes page. Each retired note has its reason and **Undo**
   (`knowledge.restoreNote`).
 - **Needs you** shows the notes that wait (`knowledge.learnings`), one at a
   time, each with why it waits. The block is absent when no note waits. In
