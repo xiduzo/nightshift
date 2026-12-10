@@ -721,7 +721,9 @@ describe("the project's knowledge", () => {
 			);
 			expect(results[0]).toContain('"path": "wiki/a.md"');
 			expect(results[0]).toContain("The quokka lives here.");
-			expect(results[1]).toStartWith("wiki/a.md: Animals\n\n# Animals");
+			expect(results[1]).toMatch(
+				/^wiki\/a\.md: Animals\. It last changed here on \d{4}-\d{2}-\d{2}\.\n\n# Animals/,
+			);
 			expect(off?.tools).toBeUndefined();
 			expect(off?.toolsInstruction).toBeUndefined();
 		} finally {
