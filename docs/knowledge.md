@@ -1971,8 +1971,19 @@ versions seldom show it in their name.
 
 `ranking.ts` (`search/domain`) holds the compare of sections and the
 rules, and `fuseHits` folds. `packages/engine/src/search-index/file-sketch.ts`
-holds the sketch and the compare of files. The Files page shows the other
-file under the hit: "Nearly the same text".
+holds the sketch and the compare of files.
+
+The Files page and Ask show a hit as an agent gets it
+(`apps/web/src/features/knowledge/search/search-hits.tsx`):
+
+- The text of the section, or the excerpt for a hit that comes without
+  its text.
+- How strong the match is: "All words", "Some words" with the words
+  found, or "By meaning only".
+- The day of the text and what it is the day of, and the web address of a
+  stored page.
+- Under it: a second section of the file, and each other file that the
+  hit folds, as "Older version", "Shorter copy" or "Nearly the same text".
 
 ### By meaning
 
