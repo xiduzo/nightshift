@@ -491,7 +491,7 @@ describe("learnings", () => {
 		expect(schema.required).toEqual(["outcome", "summary"]);
 	});
 
-	test("one report carries at most 10 notes of 500 characters", () => {
+	test("one report carries at most 4 notes of 500 characters, the first ones", () => {
 		const parsed = parseStepReport(
 			{
 				outcome: "pass",
@@ -505,10 +505,10 @@ describe("learnings", () => {
 			},
 			rules,
 		);
-		expect(parsed?.learnings).toHaveLength(10);
+		expect(parsed?.learnings).toHaveLength(4);
 		expect(parsed?.learnings?.[0]).toBe(`${"x".repeat(499)}…`);
 		expect(parsed?.learnings?.[1]).toBe("y".repeat(500));
-		expect(parsed?.learnings?.[9]).toBe("Note 7.");
+		expect(parsed?.learnings?.[3]).toBe("Note 1.");
 	});
 
 	test("a report keeps its notes, one line each, and drops what is not a note", () => {
