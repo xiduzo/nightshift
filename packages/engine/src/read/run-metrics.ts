@@ -38,20 +38,28 @@ export function deriveScores(run: RunState): RunScore[] {
 	return run.scores.map(runScore);
 }
 
-export type KnowledgeCounts = { searches: number; reads: number };
+export type KnowledgeCounts = {
+	searches: number;
+	reads: number;
+	byFile: number;
+};
 
-function knowledgeCounts(step: DerivedStep): KnowledgeCounts {
-	let searches = 0;
-	let reads = 0;
-	for (const use of step.knowledge) {
-		if (use.type === "KnowledgeSearched") searches++;
-		else reads++;
+export function knowledgeCounts(
+	uses: DerivedStep["knowledge"],
+): KnowledgeCounts {
+	const counts = { searches: 0, reads: 0, byFile: 0 };
+	for (const use of uses) {
+		if (use.type === "KnowledgeSearched") counts.searches++;
+		else if (use.payload.way === "file") counts.byFile++;
+		else counts.reads++;
 	}
-	return { searches, reads };
+	return counts;
 }
 
 function knowledgeField(knowledge: KnowledgeCounts) {
-	return knowledge.searches + knowledge.reads > 0 ? { knowledge } : {};
+	return knowledge.searches + knowledge.reads + knowledge.byFile > 0
+		? { knowledge }
+		: {};
 }
 
 const NO_TOKENS: TokenCounts = {
@@ -157,7 +165,7 @@ export function stepMetrics(step: DerivedStep): RunMetrics {
 		...(step.computer ? { computer: step.computer } : {}),
 		costBasis: costBasis(step.cost),
 		prUrl: step.endedAt === null ? null : pullRequestOf(step.outputs),
-		...knowledgeField(knowledgeCounts(step)),
+		...knowledgeField(knowledgeCounts(step.knowledge)),
 	};
 }
 
@@ -174,7 +182,7 @@ export function runMetrics(
 	let gateWaitMs = 0;
 	let prUrl: string | null = null;
 	let prAt = Number.NEGATIVE_INFINITY;
-	const knowledge: KnowledgeCounts = { searches: 0, reads: 0 };
+	const knowledge: KnowledgeCounts = { searches: 0, reads: 0, byFile: 0 };
 	const byModel: ByModel = {};
 	let computer: RunMetrics["computer"];
 	for (const step of steps) {
@@ -187,6 +195,7 @@ export function runMetrics(
 		}
 		knowledge.searches += metrics.knowledge?.searches ?? 0;
 		knowledge.reads += metrics.knowledge?.reads ?? 0;
+		knowledge.byFile += metrics.knowledge?.byFile ?? 0;
 		tokens = addTokens(tokens, metrics.tokens);
 		agentMs += metrics.agentMs;
 		gateWaitMs += metrics.gateWaitMs;

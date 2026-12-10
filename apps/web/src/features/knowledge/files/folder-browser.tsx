@@ -39,6 +39,7 @@ import {
 	folderTree,
 	isInFolder,
 } from "./folder-tree";
+import { useLine } from "./use-words";
 
 export function FolderBrowser({
 	projectId,
@@ -89,87 +90,91 @@ export function FolderBrowser({
 			</Empty>
 		);
 	}
+	const used = useLine(use.data, use.dataUpdatedAt);
 	return (
-		<Card className="gap-0 overflow-hidden py-0">
-			<div className="grid md:h-[34rem] md:grid-cols-[16rem_minmax(0,1fr)]">
-				<nav
-					aria-label="Folders"
-					className="flex max-h-56 flex-col gap-0.5 overflow-y-auto border-b p-2 md:max-h-none md:border-r md:border-b-0"
-				>
-					<Button
-						variant={folder === "" ? "secondary" : "ghost"}
-						size="sm"
-						className="w-full justify-start"
-						aria-current={folder === "" ? "true" : undefined}
-						onClick={() => setChosen("")}
+		<div className="flex flex-col gap-3">
+			{used ? <p className="text-sm text-muted-foreground">{used}</p> : null}
+			<Card className="gap-0 overflow-hidden py-0">
+				<div className="grid md:h-[34rem] md:grid-cols-[16rem_minmax(0,1fr)]">
+					<nav
+						aria-label="Folders"
+						className="flex max-h-56 flex-col gap-0.5 overflow-y-auto border-b p-2 md:max-h-none md:border-r md:border-b-0"
 					>
-						<LibraryIcon data-icon="inline-start" />
-						All files
-						<FolderCount count={tree.count} />
-					</Button>
-					{tree.children.map((child) => (
-						<FolderBranch
-							key={child.path}
-							node={child}
-							depth={0}
-							chosen={folder}
-							onChoose={setChosen}
-						/>
-					))}
-				</nav>
-				<div className="flex min-h-0 min-w-0 flex-col">
-					<div className="flex min-h-11 items-center justify-between gap-3 border-b px-4 py-2">
-						<Breadcrumb>
-							<BreadcrumbList>
-								<BreadcrumbItem>
-									{folder === "" ? (
-										<BreadcrumbPage>All files</BreadcrumbPage>
-									) : (
-										<BreadcrumbLink
-											render={
-												<button type="button" onClick={() => setChosen("")} />
-											}
-										>
-											All files
-										</BreadcrumbLink>
-									)}
-								</BreadcrumbItem>
-								{folderTrail(folder).flatMap((part) => [
-									<BreadcrumbSeparator key={`${part.path}/`} />,
-									<BreadcrumbItem key={part.path}>
-										{part.path === folder ? (
-											<BreadcrumbPage>{part.name}</BreadcrumbPage>
+						<Button
+							variant={folder === "" ? "secondary" : "ghost"}
+							size="sm"
+							className="w-full justify-start"
+							aria-current={folder === "" ? "true" : undefined}
+							onClick={() => setChosen("")}
+						>
+							<LibraryIcon data-icon="inline-start" />
+							All files
+							<FolderCount count={tree.count} />
+						</Button>
+						{tree.children.map((child) => (
+							<FolderBranch
+								key={child.path}
+								node={child}
+								depth={0}
+								chosen={folder}
+								onChoose={setChosen}
+							/>
+						))}
+					</nav>
+					<div className="flex min-h-0 min-w-0 flex-col">
+						<div className="flex min-h-11 items-center justify-between gap-3 border-b px-4 py-2">
+							<Breadcrumb>
+								<BreadcrumbList>
+									<BreadcrumbItem>
+										{folder === "" ? (
+											<BreadcrumbPage>All files</BreadcrumbPage>
 										) : (
 											<BreadcrumbLink
 												render={
-													<button
-														type="button"
-														onClick={() => setChosen(part.path)}
-													/>
+													<button type="button" onClick={() => setChosen("")} />
 												}
 											>
-												{part.name}
+												All files
 											</BreadcrumbLink>
 										)}
-									</BreadcrumbItem>,
-								])}
-							</BreadcrumbList>
-						</Breadcrumb>
-						<span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
-							{shown.length} {shown.length === 1 ? "file" : "files"}
-						</span>
-					</div>
-					<div className="min-h-0 flex-1 overflow-y-auto">
-						<DataTable
-							columns={columns}
-							data={shown}
-							getRowId={(file) => file.path}
-							pageSize={50}
-						/>
+									</BreadcrumbItem>
+									{folderTrail(folder).flatMap((part) => [
+										<BreadcrumbSeparator key={`${part.path}/`} />,
+										<BreadcrumbItem key={part.path}>
+											{part.path === folder ? (
+												<BreadcrumbPage>{part.name}</BreadcrumbPage>
+											) : (
+												<BreadcrumbLink
+													render={
+														<button
+															type="button"
+															onClick={() => setChosen(part.path)}
+														/>
+													}
+												>
+													{part.name}
+												</BreadcrumbLink>
+											)}
+										</BreadcrumbItem>,
+									])}
+								</BreadcrumbList>
+							</Breadcrumb>
+							<span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+								{shown.length} {shown.length === 1 ? "file" : "files"}
+							</span>
+						</div>
+						<div className="min-h-0 flex-1 overflow-y-auto">
+							<DataTable
+								columns={columns}
+								data={shown}
+								getRowId={(file) => file.path}
+								pageSize={50}
+							/>
+						</div>
 					</div>
 				</div>
-			</div>
-		</Card>
+			</Card>
+		</div>
 	);
 }
 

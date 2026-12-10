@@ -177,6 +177,9 @@ export const REGISTRY = {
 		"nightshift.knowledge.document.kilobytes": {
 			type: "int",
 		},
+		"nightshift.knowledge.file_uses": {
+			type: "int",
+		},
 		"nightshift.knowledge.reads": {
 			type: "int",
 		},
@@ -759,6 +762,7 @@ export const REGISTRY = {
 				"nightshift.agent",
 				"nightshift.device.id",
 				"nightshift.flow.id",
+				"nightshift.knowledge.file_uses",
 				"nightshift.knowledge.reads",
 				"nightshift.knowledge.searches",
 				"nightshift.node.id",
@@ -799,6 +803,7 @@ export const REGISTRY = {
 				"gen_ai.conversation.id",
 				"nightshift.device.id",
 				"nightshift.flow.id",
+				"nightshift.knowledge.file_uses",
 				"nightshift.knowledge.reads",
 				"nightshift.knowledge.searches",
 				"nightshift.node.id",
@@ -853,6 +858,7 @@ export const ATTR = {
 	waitReason: "nightshift.wait.reason",
 	knowledgeSearches: "nightshift.knowledge.searches",
 	knowledgeReads: "nightshift.knowledge.reads",
+	knowledgeFileUses: "nightshift.knowledge.file_uses",
 	costBasis: "nightshift.cost.basis",
 	tokenModality: "gen_ai.token.modality",
 	usageInput: "gen_ai.usage.input_tokens",

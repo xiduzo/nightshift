@@ -24,6 +24,8 @@ import { type NeededYou, neededYouOf } from "./needed-you";
 import {
 	type CostBasis,
 	costBasis,
+	type KnowledgeCounts,
+	knowledgeCounts,
 	sessionTokens,
 	type TokenCounts,
 } from "./run-metrics";
@@ -53,7 +55,7 @@ export type TraceStepEnd = {
 	sessions: TraceSession[];
 	gateWaits: TraceGateWait[];
 	sleeps: TraceSleep[];
-	knowledge: { searches: number; reads: number };
+	knowledge: KnowledgeCounts;
 	landing?: TraceLanding;
 };
 
@@ -182,14 +184,9 @@ function traceSession(session: DerivedSession): TraceSession {
 }
 
 function knowledgeIn(step: DerivedStep, from: number, to: number) {
-	let searches = 0;
-	let reads = 0;
-	for (const use of step.knowledge) {
-		if (use.seq < from || use.seq > to) continue;
-		if (use.type === "KnowledgeSearched") searches++;
-		else reads++;
-	}
-	return { searches, reads };
+	return knowledgeCounts(
+		step.knowledge.filter((use) => use.seq >= from && use.seq <= to),
+	);
 }
 
 function stepEnds(step: DerivedStep, landing?: Landing): TraceStepEnd[] {

@@ -30,6 +30,7 @@ export function knowledgeUseEvent(
 					found: use.found,
 					via,
 					...(use.from ? { from: use.from } : {}),
+					...(use.way ? { way: use.way } : {}),
 				},
 			};
 		case "notes":

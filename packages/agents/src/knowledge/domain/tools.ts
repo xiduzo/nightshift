@@ -88,6 +88,7 @@ export type KnowledgeUse =
 			path: string;
 			found: boolean;
 			from?: KnowledgeReadFrom;
+			way?: "file";
 	  };
 
 export type KnowledgeReadFrom = {

@@ -581,4 +581,36 @@ describe("openSessionKnowledge", () => {
 		});
 		expect(ports.brief.sessions[1]?.notes).toEqual([]);
 	});
+
+	test("a file tool call that names the folder is a use by file, in a view too", async () => {
+		const ports = inMemoryStepsPorts();
+		ports.folders.put("p1", "books/a.md", "A q.");
+		const call = (name: string, input: unknown) =>
+			({ type: "tool-end", toolCallId: "t", name, input }) as AgentEvent;
+		const open = openSessionKnowledge(ports);
+		const all = await open({ request: { knowledge: { projectId: "p1" } } });
+		const cat = { command: ["bash", "-lc", "cat /knowledge/p1/books/a.md"] };
+		const read = { file_path: "/knowledge/p1/INDEX.md" };
+		const events = stream(call("Read", read), call("shell", cat));
+		const byFile = (path: string, found: boolean): unknown => ({
+			type: "knowledge",
+			projectId: "p1",
+			use: { kind: "read", path, found, way: "file" },
+		});
+		const uses: unknown[] = (await collect(all.events(events))).filter(
+			(event) => event.type === "knowledge",
+		);
+		expect(uses).toEqual([
+			byFile("INDEX.md", false),
+			byFile("books/a.md", true),
+		]);
+		const view = await open({
+			request: { knowledgeOnly: { projectId: "p1", folders: ["books"] } },
+		});
+		const grep = { path: `${ports.brief.sessions[1]?.folder}/books` };
+		const seen: unknown[] = await collect(
+			view.events(stream(call("grep", grep))),
+		);
+		expect(seen).toEqual([byFile("books", false), call("grep", grep)]);
+	});
 });

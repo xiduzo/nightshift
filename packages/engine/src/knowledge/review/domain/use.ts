@@ -17,7 +17,12 @@ type UsePayload =
 	  }
 	| {
 			type: "KnowledgeRead";
-			payload: { path: string; found: boolean; from?: KnowledgeReadFrom };
+			payload: {
+				path: string;
+				found: boolean;
+				from?: KnowledgeReadFrom;
+				way?: "file";
+			};
 	  };
 
 export type KnowledgeUseRow = UsePayload & {
@@ -128,10 +133,17 @@ type KnowledgeFileUse = {
 	lastRunAt: number | null;
 };
 
+export type KnowledgeWays = {
+	searches: number;
+	reads: number;
+	byFile: number;
+};
+
 export type KnowledgeUseReport = {
 	since: number;
 	unusedDays: number;
 	runsUsedIt: boolean;
+	ways: KnowledgeWays;
 	files: KnowledgeFileUse[];
 	unused: string[];
 };
@@ -181,21 +193,26 @@ export function fileUseOf(
 	};
 	const recent = now - UNUSED_DAYS * DAY;
 	let runsUsedIt = false;
+	const ways: KnowledgeWays = { searches: 0, reads: 0, byFile: 0 };
 	for (const row of rows) {
 		const inRun = row.runId !== null;
 		if (inRun && row.at >= recent) runsUsedIt = true;
 		if (row.type === "KnowledgeSearched") {
+			ways.searches++;
 			for (const hit of row.payload.hits.slice(0, FOUND_IN_TOP)) {
 				use(hit.path, row.at, inRun).found++;
 			}
-		} else if (row.type === "KnowledgeRead" && row.payload.found) {
-			use(row.payload.path, row.at, inRun).read++;
+			continue;
 		}
+		if (row.payload.way === "file") ways.byFile++;
+		else ways.reads++;
+		if (row.payload.found) use(row.payload.path, row.at, inRun).read++;
 	}
 	const used = {
 		since,
 		unusedDays: UNUSED_DAYS,
 		runsUsedIt,
+		ways,
 		files: [...files.values()].sort((a, b) => a.path.localeCompare(b.path)),
 	};
 	return { ...used, unused: unusedFiles(used, listed, now) };

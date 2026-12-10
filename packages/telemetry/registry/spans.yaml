@@ -37,6 +37,8 @@ spans:
         requirement_level: recommended
       - ref: nightshift.knowledge.reads
         requirement_level: recommended
+      - ref: nightshift.knowledge.file_uses
+        requirement_level: recommended
       - ref: error.type
         requirement_level:
           conditionally_required: If the step failed.
@@ -174,6 +176,8 @@ span_refinements:
       - ref: nightshift.knowledge.searches
         requirement_level: recommended
       - ref: nightshift.knowledge.reads
+        requirement_level: recommended
+      - ref: nightshift.knowledge.file_uses
         requirement_level: recommended
       - ref: error.type
         requirement_level:

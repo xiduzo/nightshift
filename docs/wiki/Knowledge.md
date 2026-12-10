@@ -207,6 +207,8 @@ On the Notes page you can also change a note by hand:
 
 A note that you told can show one line that says why to look at it again. For example, its flow no longer exists, or no step got it in the last 30 days. Night Shift does not retire such a note for you. Move it, retire it, or leave it.
 
+**Files** lists every file by folder. Each file shows how often agents found and read it. One line above the list counts how your agents used the files in the last 90 days: how often they searched, how many files they read, and how often they looked in the folder.
+
 **Review** shows the notes of one step together, with the keys K, D and S. It also shows a source that fails, a question that found nothing, and files that no run used.
 
 The starter flow `review-learnings` asks you about the notes that wait in a Gate. Use it with **Ask me**, for example on a schedule once a week. A note that changes a note you kept stays after **Keep** there. Answer it on the Knowledge page.

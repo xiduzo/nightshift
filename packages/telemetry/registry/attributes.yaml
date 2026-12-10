@@ -205,6 +205,10 @@ attributes:
     type: int
     brief: How often the step read a file of the project's knowledge.
     stability: development
+  - key: nightshift.knowledge.file_uses
+    type: int
+    brief: How often the step read or searched the project's knowledge folder with its own file tools.
+    stability: development
   - key: nightshift.score.name
     type:
       members:

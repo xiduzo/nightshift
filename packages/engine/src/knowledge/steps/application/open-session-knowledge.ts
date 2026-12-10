@@ -23,6 +23,7 @@ import {
 import type { Learnings } from "../../learnings";
 import type { KnowledgeSearch } from "../../search";
 import type { KnowledgeReconciler } from "../../sync";
+import { usesByFile } from "../domain/file-use";
 import {
 	type KeptNoteItem,
 	keptPathOf,
@@ -90,6 +91,7 @@ export const openSessionKnowledge =
 				projectId,
 				shown: view.path,
 				holds: view.holds,
+				files: filesOf(snapshot, only),
 				step,
 				...(at ? { flow: at.flow, at } : {}),
 				done,
@@ -118,12 +120,24 @@ export const openSessionKnowledge =
 			projectId,
 			shown: path,
 			holds,
+			files: filesOf(snapshot),
 			step,
 			...(at ? { flow: at.flow, at } : {}),
 			done: hold.done,
 			notes,
 		});
 	};
+
+function filesOf(
+	snapshot: FolderSnapshot,
+	only?: readonly string[],
+): ReadonlySet<string> {
+	return new Set(
+		snapshot.readable
+			.map((file) => file.path)
+			.filter((path) => !only || inFolders(path, only)),
+	);
+}
 
 async function keptNotes(
 	ports: Pick<OpenSessionKnowledgePorts, "notes" | "records">,
@@ -218,6 +232,16 @@ async function* judged(
 	}
 }
 
+async function* readByFile(
+	events: AsyncIterable<AgentEvent>,
+	onCall: (call: Extract<AgentEvent, { type: "tool-end" }>) => void,
+): AsyncGenerator<AgentEvent> {
+	for await (const event of events) {
+		if (event.type === "tool-end") onCall(event);
+		yield event;
+	}
+}
+
 function given(
 	ports: Pick<
 		OpenSessionKnowledgePorts,
@@ -227,6 +251,7 @@ function given(
 		projectId: string;
 		shown: string;
 		holds: string;
+		files: ReadonlySet<string>;
 		step: SessionStep;
 		flow?: string;
 		at?: { flow: string; node: string };
@@ -235,7 +260,7 @@ function given(
 		only?: readonly string[];
 	},
 ): SessionKnowledge {
-	const { projectId, shown, holds, step, flow, at, done, notes, only } =
+	const { projectId, shown, holds, files, step, flow, at, done, notes, only } =
 		session;
 	const proposedFor: LearningScope | undefined =
 		flow !== undefined && isLearningScope({ kind: "flow", flow })
@@ -273,8 +298,13 @@ function given(
 				trial,
 			})),
 		}),
-		events: (events) =>
-			withUses(
+		events: (all) => {
+			const events = readByFile(all, (call) => {
+				for (const use of usesByFile(shown, files, call)) {
+					onUse(projectId, use);
+				}
+			});
+			return withUses(
 				judged(
 					runId === undefined
 						? events
@@ -304,7 +334,8 @@ function given(
 					},
 				),
 				uses,
-			),
+			);
+		},
 		done,
 	};
 }
