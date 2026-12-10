@@ -919,7 +919,8 @@ Decisions:
     run after the update (`correctNotes`).
     - It restores only a note that the rule of 30 days does not retire,
       whose flow and step exist, and that is a lasting rule (PD 51,
-      decision 11).
+      decision 11). A note with a helped mark passes that last check: a
+      step proved it.
     - Of notes that say the same, one stays: a note that a person told,
       then the note with the most helped marks, then a note that is kept
       or on trial now, then the newest. The others are retired with

@@ -190,6 +190,21 @@ describe("correctNotes", () => {
 		expect(ports.folder.backups.size).toBe(0);
 	});
 
+	test("restores a note that is no lasting rule when a step said that it helped", async () => {
+		const { ports, correct, given, helped, changes } = await setup();
+		await ports.put(retired("run-1"), `- ${STATUS}\n${BY_RULE}${LEFT_OUT}`);
+		await given(6, [noteId(STATUS)]);
+		await helped(6, [noteId(STATUS)]);
+		expect(await correct()).toMatchObject({
+			after: { accepted: 0, trial: 1, retired: 0 },
+			restoredOnTrial: 1,
+			left: { notLasting: 0 },
+		});
+		expect(changes()).toEqual([
+			[noteId(STATUS), "restored", "rule-corrected", trial("run-1")],
+		]);
+	});
+
 	test("of retired notes that say the same, restores the one with the most helped marks and says why the other stays", async () => {
 		const { ports, correct, given, helped, changes } = await setup();
 		await ports.put(retired("run-1"), `- ${GEN}\n${BY_ADA}${LEFT_OUT}`);
