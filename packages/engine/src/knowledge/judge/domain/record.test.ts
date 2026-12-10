@@ -92,13 +92,13 @@ describe("pickRecords", () => {
 			judged(6, "r2", "y", ["a"], ["c"]),
 		];
 		expect(Object.fromEntries(pickRecords(facts))).toEqual({
-			a: { helped: 2, wrong: 0, reported: 2 },
-			b: { helped: 0, wrong: 0, reported: 1 },
-			c: { helped: 0, wrong: 1, reported: 1 },
+			a: { given: 3, helped: 2, wrong: 0, reported: 2 },
+			b: { given: 2, helped: 0, wrong: 0, reported: 1 },
+			c: { given: 1, helped: 0, wrong: 1, reported: 1 },
 		});
 		expect(Object.fromEntries(pickRecords(facts, 4))).toEqual({
-			a: { helped: 2, wrong: 0, reported: 1 },
-			c: { helped: 0, wrong: 1, reported: 1 },
+			a: { given: 1, helped: 2, wrong: 0, reported: 1 },
+			c: { given: 1, helped: 0, wrong: 1, reported: 1 },
 		});
 	});
 });

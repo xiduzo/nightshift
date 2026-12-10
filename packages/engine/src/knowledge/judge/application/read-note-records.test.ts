@@ -26,8 +26,8 @@ describe("readNoteRecords", () => {
 		});
 		const records = await readNoteRecords(ports)({ projectId: "p1" });
 		expect(Object.fromEntries(records)).toEqual({
-			a: { helped: 1, wrong: 0, reported: 1 },
-			b: { helped: 0, wrong: 1, reported: 1 },
+			a: { given: 2, helped: 1, wrong: 0, reported: 1 },
+			b: { given: 2, helped: 0, wrong: 1, reported: 1 },
 		});
 	});
 });

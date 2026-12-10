@@ -104,7 +104,12 @@ export function noteRecords(
 	return records;
 }
 
-export type PickRecord = { helped: number; wrong: number; reported: number };
+export type PickRecord = {
+	given: number;
+	helped: number;
+	wrong: number;
+	reported: number;
+};
 
 export function pickRecords(
 	facts: readonly NoteFact[],
@@ -122,8 +127,8 @@ export function pickRecords(
 		}),
 	);
 	const picks = new Map<string, PickRecord>();
-	for (const [id, { helped, wrong }] of noteRecords(recent)) {
-		picks.set(id, { helped, wrong, reported: 0 });
+	for (const [id, { given, helped, wrong }] of noteRecords(recent)) {
+		picks.set(id, { given, helped, wrong, reported: 0 });
 	}
 	const counted = new Set<string>();
 	for (const fact of recent) {

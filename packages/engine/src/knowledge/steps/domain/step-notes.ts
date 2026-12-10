@@ -9,10 +9,16 @@ export const MAX_TRIAL_FIRST = 4;
 export const PRIOR_HELPED = 0.5;
 export const PRIOR_REPORTS = 3;
 
-export type PickRecord = { helped: number; wrong: number; reported: number };
+export type PickRecord = {
+	given: number;
+	helped: number;
+	wrong: number;
+	reported: number;
+};
 
 export function helpedShare(record: PickRecord | undefined): number {
 	const { helped, wrong, reported } = record ?? {
+		given: 0,
 		helped: 0,
 		wrong: 0,
 		reported: 0,
@@ -52,6 +58,21 @@ function bestFirst(
 		.map(({ item }) => item);
 }
 
+function leastGivenFirst(
+	live: readonly KeptNoteItem[],
+	records: ReadonlyMap<string, PickRecord>,
+): KeptNoteItem[] {
+	return live
+		.filter(({ value }) => value.trial)
+		.map((item, place) => ({ item, place }))
+		.sort(
+			(a, b) =>
+				(records.get(a.item.key)?.given ?? 0) -
+					(records.get(b.item.key)?.given ?? 0) || a.place - b.place,
+		)
+		.map(({ item }) => item);
+}
+
 export function stepNotes(
 	scopes: readonly (readonly KeptNoteItem[])[],
 	records: ReadonlyMap<string, PickRecord> = new Map(),
@@ -72,7 +93,7 @@ export function stepNotes(
 		return true;
 	});
 	const first = new Set(
-		live.filter(({ value }) => value.trial).slice(0, MAX_TRIAL_FIRST),
+		leastGivenFirst(live, records).slice(0, MAX_TRIAL_FIRST),
 	);
 	for (const item of [...first, ...live.filter((each) => !first.has(each))]) {
 		const { key, value } = item;

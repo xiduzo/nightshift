@@ -885,6 +885,11 @@ Decisions:
     its place and a new note could not pass it. The share is
     (helped − wrong + 0.5) / (steps + 3), where "steps" counts the steps
     that got the note and that reported on at least one of their notes.
+
+    Changed, 2026-12-10: the 4 places of the notes on trial go to the
+    notes that the fewest steps got in the last 30 days. Before, the 4
+    notes with the best share, then the newest, held the places, and a
+    scope with more notes on trial did not show the others.
 13. **Each change is an event on a run.** `KnowledgeNoteChanged` has the
     id of the note, what happened (`trial-started`, `kept`, `retired`,
     `seen-again`, `waits`, and since 2026-12-09 `refused`), the scope, the
