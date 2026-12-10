@@ -4,13 +4,19 @@ import {
 	type MarkdownHeading,
 	markdownHeadings,
 } from "../../../contract";
-import { type DocumentPage, describeFile, pagesText } from "./describe";
+import { type Aged, aged } from "./age";
+import {
+	type DocumentPage,
+	describeFile,
+	HEAD_BYTES,
+	pagesText,
+} from "./describe";
 
 export type TextSpot = { line: number; page: number | null };
 
 export type TextHeading = { text: string; line: number; level: number };
 
-export type KnowledgeText = {
+export type KnowledgeText = Aged & {
 	path: string;
 	title: string;
 	text: string;
@@ -221,6 +227,7 @@ export function documentResult(
 	docs: readonly DocumentPage[] | null,
 	maxBytes: number,
 	from?: ReadFrom,
+	changedAt?: number,
 ): KnowledgeText {
 	if (docs === null) {
 		throw new Refusal(
@@ -230,11 +237,13 @@ export function documentResult(
 	}
 	const title = describeFile(path, { docs }).title;
 	const pages = documentPages(docs);
+	const age = aged(path, "", changedAt);
 	const spot = textFrom(pages, from, maxBytes);
 	if (spot) {
 		return {
 			path,
 			title,
+			...age,
 			size: Buffer.byteLength(pages.map((p) => p.text).join("\n\n")),
 			...spot,
 		};
@@ -243,6 +252,7 @@ export function documentResult(
 	return {
 		path,
 		title,
+		...age,
 		text: cut.text,
 		size: cut.size,
 		truncated: cut.size > maxBytes,
@@ -262,12 +272,14 @@ export function textResult(
 	size: number,
 	maxBytes: number,
 	from?: ReadFrom,
+	changedAt?: number,
 ): KnowledgeText {
 	if (read.includes("\u0000")) {
 		throw new Refusal("invalid", `"${path}" is not a text file.`);
 	}
 	const title = describeFile(path, { text: read }).title;
 	const markdown = isMarkdown(path);
+	const age = aged(path, read.slice(0, HEAD_BYTES), changedAt);
 	const whole = read.replace(/\r\n?/g, "\n");
 	const spot = textFrom(
 		[{ text: whole, page: null }],
@@ -275,12 +287,13 @@ export function textResult(
 		maxBytes,
 		markdown,
 	);
-	if (spot) return { path, title, size, ...spot };
+	if (spot) return { path, title, ...age, size, ...spot };
 	const truncated = size > maxBytes;
 	const outline = markdown && (truncated || from) ? outlineOf(whole) : [];
 	return {
 		path,
 		title,
+		...age,
 		text: cutText(read, maxBytes).text,
 		size,
 		truncated,

@@ -49,6 +49,7 @@ describe("searchKnowledge", () => {
 			{
 				path: "a.md",
 				title: "Cars",
+				age: { day: "1970-01-01", of: "changed" },
 				section: null,
 				line: 1,
 				page: null,

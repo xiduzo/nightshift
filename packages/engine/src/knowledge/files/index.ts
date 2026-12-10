@@ -1,6 +1,6 @@
 export type { KnowledgeView } from "./application/open-knowledge-view";
 export type { KnowledgeFolders } from "./application/ports";
-export { fileAge } from "./domain/age";
+export { type Aged, aged } from "./domain/age";
 export { describeFile, isText } from "./domain/describe";
 export {
 	KNOWLEDGE_FILES_WARNING,

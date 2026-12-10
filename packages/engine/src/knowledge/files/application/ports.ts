@@ -37,6 +37,7 @@ export type ContentTexts = {
 		content: Uint8Array,
 		maxBytes: number,
 		from?: ReadFrom,
+		changedAt?: number,
 	): Promise<KnowledgeText | null>;
 };
 

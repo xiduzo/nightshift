@@ -80,12 +80,18 @@ async function readFolderFile(
 	const bytes = Math.max(1, maxBytes);
 	if (isDocument(clean)) {
 		if (info.size > LOCAL_ONLY_BYTES) throw tooLarge(clean);
-		return documentResult(clean, await loadDocument(abs, "read"), bytes, from);
+		return documentResult(
+			clean,
+			await loadDocument(abs, "read"),
+			bytes,
+			from,
+			info.mtimeMs,
+		);
 	}
 	const read = await readStart(
 		abs,
 		readsWhole(clean, info.size, bytes, from) ? LOCAL_ONLY_BYTES : bytes,
 	);
 	if (!read) return null;
-	return textResult(clean, read.text, read.size, bytes, from);
+	return textResult(clean, read.text, read.size, bytes, from, info.mtimeMs);
 }

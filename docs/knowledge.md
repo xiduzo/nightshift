@@ -1718,7 +1718,9 @@ has two tools (where its harness takes them), and so does `nightshift mcp`:
   hit at its start. When a second section of a file is among the first 5
   sections found, the hit names it in `also`. A file that holds nearly the
   same text as a hit is not a hit of its own: the hit names it in `also`,
-  with its path and `copy` ([Near-copies](#near-copies)). `match` says how strong a hit
+  with its path and `copy` ([Near-copies](#near-copies)). A hit says how
+  old its text is and where it came from
+  ([The day of a file](#the-day-of-a-file)). `match` says how strong a hit
   is: `all words`, `some words: <the words it holds>` or `by meaning only`.
 - `read_knowledge` (`path`, and `section`, `page` and `line` from a hit):
   the section the hit names, at most 8 KB. The read starts at the section's
@@ -1729,7 +1731,9 @@ has two tools (where its harness takes them), and so does `nightshift mcp`:
   than that starts with its headings and their lines.
   A section starts at its heading, else at the first line with its words.
   A line counts in the page given. The answer says where the text starts.
-  For a PDF or Word file, its text.
+  For a PDF or Word file, its text. The first line of the answer gives the
+  day of the file. It gives the address of a stored web page too, when the
+  read starts below the first line of the file.
 
 `nightshift mcp` also lists the files as MCP resources (spec 2025-11-25):
 `nightshift://knowledge/<project id>/<path>`, for the project it works in,
@@ -1798,6 +1802,37 @@ question that nothing answers returns at most 3 hits by words, each marked
 `"a phrase"` keeps words together, small words too. `deploy*` matches a
 word that starts with it, and so does the last word you type. Words match
 their other forms: `deploying` finds `deploy`.
+
+### The day of a file
+
+A file can be old. So a hit and a read say the best day that Night Shift
+knows, and the name of the field says what the day is:
+
+| Field | The day | From |
+| --- | --- | --- |
+| `updated` | The text changed at its source | `updated`, `modified`, `last_modified` or `lastmod` in the front matter |
+| `published` | The text was published | `published`, `date` or `created` in the front matter |
+| `dated` | The path names it | A day (`2026-01-12`, `20260112`), a month (`2025-02`) or a year (`2025`) in the path |
+| `read` | Night Shift read the page from the web | `read` or `fetched` in the front matter |
+| `changed` | The file last changed on this computer | The time of the file |
+
+- The first field of the table that the file has is the one you get.
+- `changed` and `read` are not the age of the text: the text can be older.
+  The tool description says so.
+- `source` is the address of a stored web page: `source` or `url` in the
+  front matter, at most 120 characters.
+- `search_knowledge` gives `changed` only for a hit that comes with its
+  text. A hit with an excerpt needs a read, and the read gives the day. The
+  other fields are on every hit that has them.
+- The cost is about 12 tokens for one day and 15 to 20 for an address. On
+  the bench a search answer grows by 14 to 22 tokens (characters / 4), and
+  a read by 9.
+- A file that this computer reads from the Space by its hash gets the
+  change time of the knowledge document.
+
+`fileAge` (`files/domain/age.ts`) holds these rules. The search index does
+not store the day: the search reads it from the first section of a file
+when it shows a hit.
 
 ### Near-copies
 

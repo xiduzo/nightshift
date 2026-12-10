@@ -19,16 +19,59 @@ type KnowledgeToolSpot = {
 	text?: string;
 };
 
-type KnowledgeToolHit = KnowledgeToolSpot & {
-	path: string;
-	title: string;
-	found?: ("words" | "meaning")[];
-	match?: "all" | "some" | "meaning";
-	words?: string[];
-	also?: (KnowledgeToolSpot & {
-		copy?: { path: string; why: "older" | "shorter" | "same" };
-	})[];
+type KnowledgeToolAge = {
+	age?: {
+		day: string;
+		of: "updated" | "published" | "named" | "read" | "changed";
+	};
+	source?: string;
 };
+
+const SOURCE_CHARS = 120;
+
+const AGE_KEY = {
+	updated: "updated",
+	published: "published",
+	named: "dated",
+	read: "read",
+	changed: "changed",
+} as const;
+
+const AGE_HEAD = {
+	updated: "Its text was updated on",
+	published: "Its text was published on",
+	named: "Its path dates it",
+	read: "Night Shift read it from the web on",
+	changed: "It last changed here on",
+} as const;
+
+function ageFields(
+	file: KnowledgeToolAge,
+	withText: boolean,
+): Record<string, string> {
+	return {
+		...(file.age && (withText || file.age.of !== "changed")
+			? { [AGE_KEY[file.age.of]]: file.age.day }
+			: {}),
+		...(file.source ? { source: file.source.slice(0, SOURCE_CHARS) } : {}),
+	};
+}
+
+function ageHead(file: KnowledgeToolAge): string {
+	return file.age ? ` ${AGE_HEAD[file.age.of]} ${file.age.day}.` : "";
+}
+
+type KnowledgeToolHit = KnowledgeToolSpot &
+	KnowledgeToolAge & {
+		path: string;
+		title: string;
+		found?: ("words" | "meaning")[];
+		match?: "all" | "some" | "meaning";
+		words?: string[];
+		also?: (KnowledgeToolSpot & {
+			copy?: { path: string; why: "older" | "shorter" | "same" };
+		})[];
+	};
 
 export type KnowledgeUseHit = {
 	path: string;
@@ -57,7 +100,7 @@ type KnowledgeToolStart = { line: number; page: number | null };
 
 type KnowledgeToolHeading = { text: string; line: number; level: number };
 
-type KnowledgeToolFile = {
+type KnowledgeToolFile = KnowledgeToolAge & {
 	path: string;
 	title: string;
 	text: string;
@@ -204,6 +247,7 @@ function hitsText(hits: readonly KnowledgeToolHit[]): string {
 			return {
 				path: hit.path,
 				title: hit.title,
+				...ageFields(hit, "text" in shown),
 				...where(hit),
 				...(hit.match ? { match: matchText(hit.match, hit.words ?? []) } : {}),
 				...shown,
@@ -326,9 +370,14 @@ export function knowledgeTools(
 				const outline = file.outline?.length
 					? `\n${outlineText(file.outline)}`
 					: "";
+				const age = ageHead(file);
+				const source =
+					file.source && (file.from?.line ?? 1) > 1
+						? ` Source: ${file.source.slice(0, SOURCE_CHARS)}`
+						: "";
 				const head = where
-					? `${file.path}: ${file.title}. The file is ${kilobytes(file.size)}.${where}${outline}`
-					: `${file.path}: ${file.title}`;
+					? `${file.path}: ${file.title}. The file is ${kilobytes(file.size)}.${age}${where}${source}${outline}`
+					: `${file.path}: ${file.title}${age === "" ? "" : `.${age}`}`;
 				return `${head}\n\n${file.text}`;
 			},
 		},

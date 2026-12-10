@@ -14,7 +14,7 @@ import {
 
 export function fileLoadersContentTexts(): ContentTexts {
 	return {
-		async text(path, content, maxBytes, from) {
+		async text(path, content, maxBytes, from, changedAt) {
 			const clean = cleanPath(path);
 			if (clean === null) return null;
 			const bytes = Math.max(1, maxBytes);
@@ -25,6 +25,7 @@ export function fileLoadersContentTexts(): ContentTexts {
 					await loadDocumentContent(clean, content),
 					bytes,
 					from,
+					changedAt,
 				);
 			}
 			const read = Buffer.from(
@@ -35,7 +36,7 @@ export function fileLoadersContentTexts(): ContentTexts {
 						: bytes,
 				),
 			).toString("utf8");
-			return textResult(clean, read, content.length, bytes, from);
+			return textResult(clean, read, content.length, bytes, from, changedAt);
 		},
 	};
 }
