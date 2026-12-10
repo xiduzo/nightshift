@@ -3,6 +3,7 @@ import type { LearningFolder } from "../../application/ports";
 
 export type LearningFolderUnderTest = {
 	folder: LearningFolder;
+	backupText(place: string, path: string): Promise<string | null>;
 	close(): Promise<void>;
 };
 
@@ -68,6 +69,21 @@ export function learningFolderContract(
 				"learnings/accepted/b.md",
 				"learnings/accepted/flows/nightly/a.md",
 			]);
+		});
+
+		test("backs a folder up beside the knowledge, once for each name", async () => {
+			const kept = "learnings/accepted/flows/nightly/a.md";
+			expect(await under.folder.backup("p1", "learnings", "first")).toBeNull();
+			await under.folder.append("p1", kept, "- A.\n");
+			await under.folder.append("p1", "sources/page.md", "A page.\n");
+			const place = await under.folder.backup("p1", "learnings", "first");
+			if (place === null) throw new Error("no backup");
+			await under.folder.write("p1", kept, "- Changed.\n");
+			expect(await under.backupText(place, kept)).toBe("- A.\n");
+			expect(await under.backupText(place, "sources/page.md")).toBeNull();
+			expect(await under.folder.paths("p1", "learnings")).toEqual([kept]);
+			expect(under.folder.backup("p1", "learnings", "first")).rejects.toThrow();
+			expect(await under.backupText(place, kept)).toBe("- A.\n");
 		});
 	});
 }

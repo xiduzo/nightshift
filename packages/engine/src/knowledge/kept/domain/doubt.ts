@@ -13,8 +13,13 @@ export const DOUBT_WORDS: Record<NoteDoubt, string> = {
 	"left-out": "No step got it for 30 days.",
 };
 
-export function retiredOnDoubt(reason: string | null): boolean {
-	return reason !== null && Object.values(DOUBT_WORDS).includes(reason);
+export const SAME_NOTE_WORDS = "Another note says the same.";
+
+export function retiredWithoutCause(reason: string | null): boolean {
+	return (
+		reason !== null &&
+		[...Object.values(DOUBT_WORDS), SAME_NOTE_WORDS].includes(reason)
+	);
 }
 
 export type NoteUse = {

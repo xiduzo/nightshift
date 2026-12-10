@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import { fakeHarness } from "@nightshift/agents/testing";
 import {
 	type CommandNode,
@@ -269,6 +269,57 @@ describe("learnings from runs that ended", () => {
 		});
 		expect(
 			await learnings.tidy({ spaceId: sandbox.spaceId, runId: run.id }),
+		).toBeNull();
+	});
+	test("in the mode auto, the first end of a run restores a note that the one-day rule retired, once, with a backup", async () => {
+		const { engine, knowledge, learnings } = setup([], {});
+		knowledge.knowledge.connect({
+			inStep: async () => {},
+			keeps: async () => true,
+		});
+		const space = engine.space(sandbox.spaceId, NIGHT_SHIFT);
+		const projectId = (await space.addProject({ repoPath: sandbox.repoPath }))
+			.id;
+		const folder = knowledge.folder(projectId);
+		const was =
+			"- Run `make gen` before the tests, because the API types are generated.\n  Kept by Ada on 2026-01-01.\n  Retired by Night Shift on 2026-01-03.\n  No step got it for 30 days.\n";
+		await mkdir(join(folder, "learnings", "retired"), { recursive: true });
+		await writeFile(join(folder, "learnings", "retired", "run-0.md"), was);
+		const run = await space.startRun({
+			projectId,
+			flow: flowOf([command("build", "echo built")]),
+		});
+		await ended(engine, run.id);
+		const text = await waitFor(
+			async () =>
+				readFile(
+					join(folder, "learnings", "accepted", "run-0.md"),
+					"utf8",
+				).catch(() => null),
+			{ label: "the restored note" },
+		);
+		expect(text).toEndWith("  Kept by Ada on 2026-01-01.\n");
+		await learnings.idle();
+		const backups = join(dirname(folder), ".backups", basename(folder));
+		const [backup] = await readdir(backups);
+		expect(
+			await readFile(
+				join(backups, backup ?? "", "learnings", "retired", "run-0.md"),
+				"utf8",
+			),
+		).toBe(was);
+		expect(
+			(
+				await knowledge.knowledge.keptLearnings(NIGHT_SHIFT, {
+					spaceId: "space-1",
+					projectId,
+				})
+			)[0],
+		).toMatchObject({
+			lastChange: { change: "restored", reason: "rule-corrected" },
+		});
+		expect(
+			await learnings.correct({ spaceId: sandbox.spaceId, runId: run.id }),
 		).toBeNull();
 	});
 });

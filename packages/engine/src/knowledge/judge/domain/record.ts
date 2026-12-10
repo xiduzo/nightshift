@@ -31,7 +31,7 @@ export type NoteFact =
 			file: string;
 			reason: NoteChangeReason | null;
 	  }
-	| { kind: "tidied"; at: number };
+	| { kind: "tidied"; at: number; corrected: boolean };
 
 export type NoteFactKind = NoteFact["kind"];
 
@@ -246,4 +246,13 @@ export function restoredByPerson(
 	id: string,
 ): boolean {
 	return changes.get(id)?.change === "retired";
+}
+
+export function restoredSince(
+	changes: ReadonlyMap<string, NoteLastChange>,
+	id: string,
+	since: number,
+): boolean {
+	const last = changes.get(id);
+	return last?.change === "restored" && last.at >= since;
 }

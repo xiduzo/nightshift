@@ -2,6 +2,7 @@ import type { Database } from "@nightshift/db";
 import type { Kept, ScopeFlows } from "../kept";
 import type { KnowledgeReconciler } from "../sync";
 import { drizzleNoteLog } from "./adapters/out/drizzle-note-log";
+import { correctNotes } from "./application/correct-notes";
 import { judgeRunNotes } from "./application/judge-run-notes";
 import { listKeptNotes } from "./application/list-kept-notes";
 import { listRetiredNotes } from "./application/list-retired-notes";
@@ -28,6 +29,7 @@ export type JudgeDeps = FiledReads & {
 		| "listRetiredLearnings"
 		| "keepTrialNote"
 		| "retireNoteByRule"
+		| "noteUses"
 	>;
 	folder: JudgeFolder;
 	learned: LearnedNotes;
@@ -47,6 +49,7 @@ export type Judge = {
 	readNoteRecords: ReturnType<typeof readNoteRecords>;
 	judging(late: JudgingDeps): {
 		judgeRunNotes: ReturnType<typeof judgeRunNotes>;
+		correctNotes: ReturnType<typeof correctNotes>;
 		tidyNotes: ReturnType<typeof tidyNotes>;
 	};
 };
@@ -78,6 +81,17 @@ export function wireJudge(deps: JudgeDeps): Judge {
 				compare,
 				keep: kept.keepTrialNote,
 				retire: kept.retireNoteByRule,
+				holds,
+				now,
+			}),
+			correctNotes: correctNotes({
+				runs,
+				learned,
+				folder,
+				log,
+				keeper,
+				uses: kept.noteUses,
+				flows,
 				holds,
 				now,
 			}),

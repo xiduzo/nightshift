@@ -13,7 +13,13 @@ import {
 import { DOUBT_WORDS, type Kept, type ScopeFlows } from "../../kept";
 import type { KnowledgeReconciler } from "../../sync";
 import { folderNotes, pathAfter } from "../domain/folder-notes";
-import { FACTS_READ, lastChanges, restoredByPerson } from "../domain/record";
+import {
+	FACTS_READ,
+	lastChanges,
+	RECORD_DAYS,
+	restoredByPerson,
+	restoredSince,
+} from "../domain/record";
 import { DAY_MS } from "../domain/verdict";
 import type {
 	JudgedRuns,
@@ -51,7 +57,9 @@ export const tidyNotes =
 			kinds: ["tidied", "changed"],
 			limit: FACTS_READ,
 		});
-		const tidied = facts.filter((fact) => fact.kind === "tidied");
+		const tidied = facts.filter(
+			(fact) => fact.kind === "tidied" && !fact.corrected,
+		);
 		if (tidied.some((fact) => now - fact.at < DAY_MS)) return null;
 
 		const log = (use: KnowledgeUseEvent["use"]) =>
@@ -126,6 +134,7 @@ export const tidyNotes =
 			if (note.doubt === null || note.origin !== "learned") continue;
 			if (note.doubt === "stranded" && !hasFlows) continue;
 			if (restoredByPerson(last, note.id)) continue;
+			if (restoredSince(last, note.id, now - RECORD_DAYS * DAY_MS)) continue;
 			try {
 				await ports.retire({
 					projectId,

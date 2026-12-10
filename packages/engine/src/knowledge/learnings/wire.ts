@@ -65,6 +65,7 @@ export type FollowRunsDeps = {
 
 export type RunLearnings = {
 	lookBack: ReturnType<typeof lookBackAtRun>;
+	correct: ReturnType<Judge["judging"]>["correctNotes"];
 	judge: ReturnType<Judge["judging"]>["judgeRunNotes"];
 	tidy: ReturnType<Judge["judging"]>["tidyNotes"];
 	follow(): () => void;
@@ -208,11 +209,15 @@ export function wireLearnings(deps: LearningsDeps): Learnings {
 				queue.add(() => rules.judgeRunNotes(request));
 			const tidy: typeof rules.tidyNotes = (request) =>
 				queue.add(() => rules.tidyNotes(request));
+			const correct: typeof rules.correctNotes = (request) =>
+				queue.add(() => rules.correctNotes(request));
 			return {
 				lookBack,
+				correct,
 				judge: judgeRun,
 				tidy,
-				follow: () => followEndedRuns(late.runs, lookBack, [judgeRun, tidy]),
+				follow: () =>
+					followEndedRuns(late.runs, lookBack, [correct, judgeRun, tidy]),
 				idle: queue.idle,
 			};
 		},

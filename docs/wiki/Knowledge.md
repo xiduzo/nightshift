@@ -132,6 +132,8 @@ Night Shift also tidies the notes that it learned, once a day at most. It retire
 
 Night Shift never retires a note that you told or changed, or a note that you restored. Nothing is deleted: you can restore each retired note.
 
+Before 10 December 2026, Night Shift retired some kept notes too early. After the update it restores them one time. A restored note shows "Night Shift restored it. A rule retired it too early." When two notes say the same, one stays and the other shows "Another note says the same."
+
 ### What you see
 
 Open the project, then **Knowledge**. Under the box, the page shows:

@@ -118,8 +118,14 @@ describe("the words of a note", () => {
 
 	test("say why Night Shift kept a note, or that it asks about it", () => {
 		const change = (
-			kind: "trial-started" | "kept" | "waits",
-			reason: "helped" | "not-worse" | "few-runs" | "wrong-reports" | null,
+			kind: "trial-started" | "kept" | "waits" | "restored",
+			reason:
+				| "helped"
+				| "not-worse"
+				| "few-runs"
+				| "wrong-reports"
+				| "rule-corrected"
+				| null,
 		) => ({ change: kind, reason, at: 1, runId: null });
 		expect(keptChangeLine(null)).toBeNull();
 		expect(keptChangeLine(change("trial-started", null))).toBeNull();
@@ -132,6 +138,9 @@ describe("the words of a note", () => {
 		expect(keptChangeLine(change("kept", "few-runs"))).toBe(
 			"Night Shift kept it after its trial. Too few runs to compare.",
 		);
+		expect(keptChangeLine(change("restored", "rule-corrected"))).toBe(
+			"Night Shift restored it. A rule retired it too early.",
+		);
 		expect(keptChangeLine(change("waits", "wrong-reports"))).toBe(
 			"Steps reported it wrong. Night Shift asks you about it on the Knowledge page.",
 		);
@@ -143,6 +152,7 @@ describe("the words of a note", () => {
 		expect(retireReason("not-helped")).toBe("No step said that it helped.");
 		expect(retireReason("replaced")).toBe("A newer note took its place.");
 		expect(retireReason("stranded")).toBe("Its flow or its step is gone.");
+		expect(retireReason("same-note")).toBe("Another note says the same.");
 		expect(retireReason("not-worse")).toBeNull();
 		expect(retireReason(null)).toBeNull();
 	});

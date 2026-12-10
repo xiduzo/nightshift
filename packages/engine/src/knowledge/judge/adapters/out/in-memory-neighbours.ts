@@ -12,13 +12,29 @@ import type { TrialEffect } from "../../domain/verdict";
 export type InMemoryJudgeFolder = JudgeFolder & {
 	read(projectId: string, path: string): string | undefined;
 	put(projectId: string, path: string, text: string): void;
-	append(projectId: string, path: string, text: string): Promise<void>;
+	backups: Map<string, Map<string, string>>;
 };
 
 export function inMemoryJudgeFolder(): InMemoryJudgeFolder {
 	const files = new Map<string, string>();
 	const key = (projectId: string, path: string) => `${projectId}:${path}`;
+	const backups = new Map<string, Map<string, string>>();
 	return {
+		backups,
+		async backup(projectId, dir, name) {
+			const start = key(projectId, `${dir}/`);
+			const kept = [...files].filter(([at]) => at.startsWith(start));
+			if (kept.length === 0) return null;
+			const place = `backup:${projectId}:${name}`;
+			if (backups.has(place)) throw new Error(`The backup ${name} exists.`);
+			backups.set(
+				place,
+				new Map(
+					kept.map(([at, text]) => [at.slice(projectId.length + 1), text]),
+				),
+			);
+			return place;
+		},
 		read: (projectId, path) => files.get(key(projectId, path)),
 		put(projectId, path, text) {
 			files.set(key(projectId, path), text);
