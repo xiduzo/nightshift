@@ -89,6 +89,7 @@ export const openSessionKnowledge =
 			return given(ports, {
 				projectId,
 				shown: view.path,
+				holds: view.holds,
 				step,
 				...(at ? { flow: at.flow, at } : {}),
 				done,
@@ -102,10 +103,11 @@ export const openSessionKnowledge =
 			done: hold.done,
 		};
 		let snapshot: FolderSnapshot;
+		let holds: string;
 		try {
 			snapshot = hold.snapshot ?? (await ports.folders.scan(projectId));
 			if (snapshot.readable.length === 0 && !knowledge?.always) return plain;
-			await ports.files.writeIndex(snapshot);
+			holds = await ports.files.writeIndex(snapshot);
 		} catch (error) {
 			console.warn("The knowledge folder was left out:", error);
 			return plain;
@@ -115,6 +117,7 @@ export const openSessionKnowledge =
 		return given(ports, {
 			projectId,
 			shown: path,
+			holds,
 			step,
 			...(at ? { flow: at.flow, at } : {}),
 			done: hold.done,
@@ -223,6 +226,7 @@ function given(
 	session: {
 		projectId: string;
 		shown: string;
+		holds: string;
 		step: SessionStep;
 		flow?: string;
 		at?: { flow: string; node: string };
@@ -231,7 +235,8 @@ function given(
 		only?: readonly string[];
 	},
 ): SessionKnowledge {
-	const { projectId, shown, step, flow, at, done, notes, only } = session;
+	const { projectId, shown, holds, step, flow, at, done, notes, only } =
+		session;
 	const proposedFor: LearningScope | undefined =
 		flow !== undefined && isLearningScope({ kind: "flow", flow })
 			? { kind: "flow", flow }
@@ -256,6 +261,7 @@ function given(
 	return {
 		contribution: ports.brief.session({
 			folder: shown,
+			holds,
 			projectId,
 			tools: toolsPort(ports, only),
 			onUse,

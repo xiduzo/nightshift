@@ -51,7 +51,7 @@ export type KnowledgeFiles = {
 	reader: KnowledgeReader;
 	writeIndex(
 		snapshot: Pick<FolderSnapshot, "dir" | "readable" | "newestReadable">,
-	): Promise<void>;
+	): Promise<string>;
 	openView(
 		source: string,
 		files: readonly KnowledgeFile[],

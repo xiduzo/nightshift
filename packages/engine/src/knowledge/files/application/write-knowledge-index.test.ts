@@ -46,6 +46,8 @@ describe("writeKnowledgeIndex", () => {
 			"",
 			"7 files: 3 documents, 2 images, 1 data file, 1 kept note.",
 			"",
+			"In short: top of the folder (Alpha; b), shots/, wiki/ (Home).",
+			"",
 			"## learnings/accepted/",
 			"1 kept note. A step gets the ones for its work. Search finds the others.",
 			"",

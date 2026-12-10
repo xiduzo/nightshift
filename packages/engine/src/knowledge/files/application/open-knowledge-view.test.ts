@@ -20,6 +20,7 @@ function viewPorts() {
 			views: ports.views,
 			writeIndex: async (request) => {
 				indexed.push(request);
+				return "books/ (A)";
 			},
 		}),
 	};
@@ -35,6 +36,7 @@ describe("openKnowledgeView", () => {
 		});
 		expect(ports.views.filesOf(view.path)).toEqual(["books/a.md", "notes.md"]);
 		expect(indexed.map((request) => request.snapshot.dir)).toEqual([view.path]);
+		expect(view.holds).toBe("books/ (A)");
 		await view.remove();
 		expect(ports.views.removed).toEqual([view.path]);
 	});

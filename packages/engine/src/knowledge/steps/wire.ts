@@ -48,9 +48,10 @@ export type Steps = {
 
 const brief: StepBrief = {
 	env: knowledgeEnv,
-	session: ({ folder, projectId, tools, onUse, learnings, notes }) =>
+	session: ({ folder, holds, projectId, tools, onUse, learnings, notes }) =>
 		knowledgeBrief({
 			folder,
+			holds,
 			tools: asBridgedTools(
 				knowledgeTools(tools, { project: { id: projectId } }, { onUse }),
 			),
