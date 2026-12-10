@@ -194,7 +194,8 @@ export const correctNotes =
 					done.left.rightlyRetired++;
 					return false;
 				}
-				if (noteRefusal(each.note.text) !== null) {
+				const proved = (records.get(each.id)?.helped ?? 0) > 0;
+				if (!proved && noteRefusal(each.note.text) !== null) {
 					done.left.notLasting++;
 					return false;
 				}

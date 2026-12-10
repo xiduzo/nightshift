@@ -1099,7 +1099,8 @@ rules judge, in the mode `auto`, on the computer that keeps the Space. A
 3. It reads each note that Night Shift retired with "No step got it for 30
    days.". It leaves the note retired when its flow or its step is gone,
    when the rule of 30 days also retires it, when it is no lasting rule
-   (`noteRefusal`), or when it says what a note retired for a cause says.
+   (`noteRefusal`) and no step said that it helped, or when it says what a
+   note retired for a cause says.
 4. It compares the other notes with each other and with the kept notes and
    the notes on trial, by their words (`sameWords`), in the project and
    in one flow. Of notes that say the same, one stays: a note that a person
