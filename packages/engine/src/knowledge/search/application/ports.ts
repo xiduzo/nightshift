@@ -58,6 +58,8 @@ export type SearchIndex = {
 		projectId: string,
 		path: string,
 	): { id: number; title: string; size: number; changedAt: number } | null;
+	versions(a: number, b: number): boolean;
+	holdsText(fileId: number, text: string): boolean;
 	sectionText(id: number): string | null;
 	section(
 		fileId: number,

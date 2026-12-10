@@ -28,6 +28,8 @@ export type KnowledgeCopy = {
 	why: "older" | "shorter" | "same";
 };
 
+export type CopyLead = { first: string; why: "newer" | "longer" };
+
 export type KnowledgeAlso = KnowledgeSpot & { copy?: KnowledgeCopy };
 
 export type KnowledgeHit = KnowledgeSpot &
@@ -68,7 +70,9 @@ export type FusedCopy = KnowledgeCopy & { spot: FusedSpot };
 
 export type CopyFold = {
 	same(a: FusedSpot, b: FusedSpot): boolean;
-	lead(a: string, b: string): { first: string; why: "newer" | "longer" } | null;
+	lead(a: string, b: string): CopyLead | null;
+	versions(a: string, b: string): boolean;
+	holds(path: string, spot: FusedSpot): boolean;
 };
 
 export type FusedFile = {
@@ -95,6 +99,8 @@ const ALSO_WITHIN = 5;
 const FOLD_WITHIN = 60;
 const FOLD_SPOTS = 4;
 const COPIES_NAMED = 3;
+const LOST_GAP = 0.2;
+const MEANT_GAP = 0.03;
 
 const MATCH_OPEN = "\u0002";
 const MATCH_CLOSE = "\u0003";
@@ -317,6 +323,18 @@ export function fuseHits(options: {
 	const byPath = new Map<string, FusedFile>();
 	const known = new Map<FusedFile, FusedSpot[]>();
 	const folded = new Set<string>();
+	const hidden = new Map<string, FusedFile>();
+	const reach = new Map<string, number>();
+	for (const hit of options.words) {
+		reach.set(hit.path, Math.max(reach.get(hit.path) ?? 0, hit.share));
+	}
+	const nearness = new Map<string, number>();
+	for (const hit of options.meant) {
+		nearness.set(
+			hit.path,
+			Math.max(nearness.get(hit.path) ?? 0, hit.similarity),
+		);
+	}
 	const within = Math.min(ALSO_WITHIN, limit);
 	let seen = 0;
 	let compared = 0;
@@ -336,6 +354,21 @@ export function fuseHits(options: {
 			(known.get(file) ?? []).some((other) => fold.same(other, spot)),
 		);
 	};
+	const sureOf = ({ word, meant: meanHit }: FusedSpot) =>
+		(word !== undefined && word.share >= STRONG_SHARE) ||
+		(meanHit !== undefined &&
+			meanHit.similarity >= floor &&
+			confirms.has(spotKey(meanHit)));
+	const lost = (spot: FusedSpot, under: string) => {
+		if (!fold || !sureOf(spot) || fold.holds(under, spot)) return false;
+		return spot.word
+			? (reach.get(under) ?? 0) + LOST_GAP <= spot.word.share
+			: (nearness.get(under) ?? 0) + MEANT_GAP <= (spot.meant?.similarity ?? 0);
+	};
+	const versionOf = (path: string) =>
+		fold && seen <= FOLD_WITHIN
+			? files.find((file) => fold.versions(path, file.path))
+			: undefined;
 	const lead = (
 		path: string,
 		title: string,
@@ -362,13 +395,49 @@ export function fuseHits(options: {
 			...(meanHit ? { meant: meanHit } : {}),
 		};
 		const file = byPath.get(best.path);
-		const twin = file ? undefined : twinOf(spot);
+		const over = hidden.get(best.path);
 		seen += 1;
-		if (fold && twin) {
+		if (over) {
+			if (!lost(spot, over.path)) continue;
+			hidden.delete(best.path);
+			over.copies = over.copies.filter((copy) => copy.path !== best.path);
+		}
+		const twin = file || over ? undefined : twinOf(spot);
+		const kin =
+			file || over
+				? undefined
+				: twin && fold?.versions(best.path, twin.path)
+					? twin
+					: versionOf(best.path);
+		const whyOf = (order: CopyLead | null) =>
+			!order ? "same" : order.why === "newer" ? "older" : "shorter";
+		if (fold && kin) {
+			const order = fold.lead(best.path, kin.path);
+			if (order?.first !== best.path) {
+				if (!lost(spot, kin.path)) {
+					if (!folded.has(best.path)) {
+						kin.copies.push({ path: best.path, why: whyOf(order), spot });
+					}
+					folded.add(best.path);
+					hidden.set(best.path, kin);
+					continue;
+				}
+			} else if (!kin.spots.some((old) => lost(old, best.path))) {
+				const [old] = kin.spots as [FusedSpot, ...FusedSpot[]];
+				byPath.delete(kin.path);
+				folded.add(kin.path);
+				hidden.set(kin.path, kin);
+				kin.copies.unshift({ path: kin.path, why: whyOf(order), spot: old });
+				Object.assign(kin, lead(best.path, best.title, spot));
+				byPath.set(best.path, kin);
+				known.set(kin, [spot]);
+				continue;
+			}
+		} else if (fold && twin) {
 			if (folded.has(best.path)) continue;
 			folded.add(best.path);
 			const order = fold.lead(best.path, twin.path);
-			const why = !order ? "same" : order.why === "newer" ? "older" : "shorter";
+			const why = whyOf(order);
 			if (order?.first !== best.path) {
 				twin.copies.push({ path: best.path, why, spot });
 				continue;
@@ -394,11 +463,7 @@ export function fuseHits(options: {
 			}
 			continue;
 		}
-		const sure =
-			(word !== undefined && word.share >= STRONG_SHARE) ||
-			(meanHit !== undefined &&
-				meanHit.similarity >= floor &&
-				confirms.has(key));
+		const sure = sureOf(spot);
 		if (file) {
 			if (file.spots.length <= ALSO_SECTIONS && seen <= within) {
 				file.spots.push(spot);
@@ -483,8 +548,6 @@ export type CopyFacts = {
 	size: number;
 	changedAt: number;
 };
-
-export type CopyLead = { first: string; why: "newer" | "longer" };
 
 const numbersOf = (path: string) => (path.match(/\d+/g) ?? []).map(Number);
 

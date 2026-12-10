@@ -4,6 +4,13 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { EmbeddingsInterface } from "@langchain/core/embeddings";
 import { KNOWLEDGE_SEARCH_FILE } from "@nightshift/flows";
+import {
+	areVersions,
+	fileSketch,
+	sectionInside,
+	sketchBytes,
+	sketchOf,
+} from "./file-sketch";
 import { mapStamp, sectionTexts, storedVectors } from "./map-reads";
 import {
 	createSearchTables,
@@ -114,7 +121,10 @@ export function createSearchStore(
 		return sqlite;
 	}
 
+	const sketches = new Map<number, Uint32Array>();
+
 	function forget(): void {
+		sketches.clear();
 		opening += 1;
 		round += 1;
 		vectorStores.clear();
@@ -165,6 +175,20 @@ export function createSearchStore(
 		};
 	}
 
+	const sketchAt = (fileId: number) => {
+		const known = sketches.get(fileId);
+		if (known) return known;
+		const sketch = sketchOf(
+			opened()
+				.query<{ sketch: Uint8Array }, [number]>(
+					"SELECT sketch FROM files WHERE id = ?",
+				)
+				.get(fileId)?.sketch ?? null,
+		);
+		sketches.set(fileId, sketch);
+		return sketch;
+	};
+
 	return {
 		async open(): Promise<void> {
 			if (db) return;
@@ -180,6 +204,7 @@ export function createSearchStore(
 		isOpen: () => db !== null,
 		opening: () => opening,
 		close(): void {
+			sketches.clear();
 			db?.close();
 			db = null;
 			forget();
@@ -211,6 +236,7 @@ export function createSearchStore(
 			);
 		},
 		removeFiles(rows: readonly IndexedFile[]): void {
+			sketches.clear();
 			const sqlite = opened();
 			const dropSections = sectionDroppers(sqlite);
 			const dropFile = sqlite.prepare("DELETE FROM files WHERE id = ?");
@@ -222,16 +248,17 @@ export function createSearchStore(
 			})();
 		},
 		writeFiles(projectId: string, batch: readonly IndexedFileWrite[]): boolean {
+			sketches.clear();
 			const sqlite = opened();
 			const dropSections = sectionDroppers(sqlite);
 			const addFile = sqlite.prepare<
 				{ id: number },
-				[string, string, number, number, string, string]
+				[string, string, number, number, string, string, Uint8Array]
 			>(
-				"INSERT INTO files (project_id, path, size, changed_at, sha256, title) VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
+				"INSERT INTO files (project_id, path, size, changed_at, sha256, title, sketch) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id",
 			);
 			const setFile = sqlite.prepare(
-				"UPDATE files SET size = ?, changed_at = ?, sha256 = ?, title = ? WHERE id = ?",
+				"UPDATE files SET size = ?, changed_at = ?, sha256 = ?, title = ?, sketch = ? WHERE id = ?",
 			);
 			const touchFile = sqlite.prepare(
 				"UPDATE files SET size = ?, changed_at = ? WHERE id = ?",
@@ -263,6 +290,9 @@ export function createSearchStore(
 						continue;
 					}
 					moved = true;
+					const sketch = sketchBytes(
+						fileSketch(item.sections.map((section) => section.text)),
+					);
 					let id = item.row?.id;
 					if (id === undefined) {
 						id = (
@@ -273,10 +303,18 @@ export function createSearchStore(
 								f.changedAt,
 								item.sha256,
 								item.title,
+								sketch,
 							) as { id: number }
 						).id;
 					} else {
-						setFile.run(f.size, f.changedAt, item.sha256, item.title, id);
+						setFile.run(
+							f.size,
+							f.changedAt,
+							item.sha256,
+							item.title,
+							sketch,
+							id,
+						);
 						dropSections(id);
 					}
 					for (const [ord, section] of item.sections.entries()) {
@@ -344,6 +382,12 @@ export function createSearchStore(
 					"SELECT id, title, size, changed_at AS changedAt FROM files WHERE project_id = ? AND path = ?",
 				)
 				.get(projectId, path);
+		},
+		versions(a: number, b: number): boolean {
+			return areVersions(sketchAt(a), sketchAt(b));
+		},
+		holdsText(fileId: number, text: string): boolean {
+			return sectionInside(text, sketchAt(fileId));
 		},
 		sectionText(id: number): string | null {
 			return (

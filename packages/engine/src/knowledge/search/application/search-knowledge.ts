@@ -38,6 +38,8 @@ export type SearchKnowledgePorts = {
 		| "wordShares"
 		| "vectorsFor"
 		| "fileAt"
+		| "versions"
+		| "holdsText"
 		| "sectionText"
 		| "section"
 		| "firstSection"
@@ -122,46 +124,70 @@ function byWords(
 	);
 }
 
-type FileFacts = (path: string) => CopyFacts & { aged: Aged };
+type FileFacts = {
+	copy(path: string): CopyFacts;
+	aged(path: string): Aged;
+	id(path: string): number;
+};
 
 function fileFacts(ports: SearchKnowledgePorts, projectId: string): FileFacts {
 	const { index } = ports;
-	const facts = new Map<string, CopyFacts & { aged: Aged }>();
-	return (path) => {
-		const known = facts.get(path);
-		if (known) return known;
-		const file = index.fileAt(projectId, path);
-		const head = file ? (index.firstSection(file.id)?.text ?? "") : "";
-		const age = aged(path, head, file?.changedAt);
-		const made = {
-			path,
-			day: age.age && age.age.of !== "changed" ? age.age.day : null,
-			size: file?.size ?? 0,
-			changedAt: file?.changedAt ?? 0,
-			aged: age,
+	const kept = <T>(read: (path: string) => T) => {
+		const known = new Map<string, T>();
+		return (path: string) => {
+			if (!known.has(path)) known.set(path, read(path));
+			return known.get(path) as T;
 		};
-		facts.set(path, made);
-		return made;
+	};
+	const row = kept((path) => index.fileAt(projectId, path));
+	const age = kept((path) => {
+		const file = row(path);
+		const head = file ? (index.firstSection(file.id)?.text ?? "") : "";
+		return aged(path, head, file?.changedAt);
+	});
+	return {
+		aged: age,
+		copy(path) {
+			const file = row(path);
+			const { age: day } = age(path);
+			return {
+				path,
+				day: day && day.of !== "changed" ? day.day : null,
+				size: file?.size ?? 0,
+				changedAt: file?.changedAt ?? 0,
+			};
+		},
+		id: (path) => row(path)?.id ?? 0,
 	};
 }
 
 function copyFold(ports: SearchKnowledgePorts, facts: FileFacts): CopyFold {
 	const { index } = ports;
 	const sets = new WeakMap<FusedSpot, Set<string>>();
+	const kin = new Map<string, boolean>();
+	const textOf = (spot: FusedSpot) =>
+		spot.meant?.text ??
+		(spot.word ? index.sectionText(spot.word.id) : null) ??
+		"";
 	const setOf = (spot: FusedSpot) => {
 		const known = sets.get(spot);
 		if (known) return known;
-		const text =
-			spot.meant?.text ??
-			(spot.word ? index.sectionText(spot.word.id) : null) ??
-			"";
-		const set = shingles(text);
+		const set = shingles(textOf(spot));
 		sets.set(spot, set);
 		return set;
 	};
 	return {
 		same: (a, b) => nearCopy(setOf(a), setOf(b)),
-		lead: (a, b) => copyLead(facts(a), facts(b)),
+		lead: (a, b) => copyLead(facts.copy(a), facts.copy(b)),
+		versions: (a, b) => {
+			const key = a < b ? `${a}\n${b}` : `${b}\n${a}`;
+			const known = kin.get(key);
+			if (known !== undefined) return known;
+			const are = index.versions(facts.id(a), facts.id(b));
+			kin.set(key, are);
+			return are;
+		},
+		holds: (path, spot) => index.holdsText(facts.id(path), textOf(spot)),
 	};
 }
 
@@ -217,7 +243,7 @@ function shownSpots(
 					copy: { path, why },
 				};
 			}),
-			facts(file.path).aged,
+			facts.aged(file.path),
 		);
 		return hit ? [hit] : [];
 	});

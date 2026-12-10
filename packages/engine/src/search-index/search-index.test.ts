@@ -198,6 +198,27 @@ describe("a section's row", () => {
 		expect(moved).toMatchObject({ line: 2, text: "A car." });
 	});
 
+	test("knows two versions of one file by their text, and the text a file holds", async () => {
+		await store.open();
+		const rules =
+			"Each week the team walks the six sites on the north quay and the two sites at the old lock. At each site we read the water level by eye and compare it with the sensor.";
+		const power =
+			"The gateway on the north quay ran on 71 percent at the end of the week. We change the pack when it falls under 35 percent.";
+		write("v1.md", [rules, "Site N4 showed a gap of 5.", power]);
+		write("v2.md", [`${rules} All eight sites were walked.`, power]);
+		write("other.md", [
+			"A car is in the garage, and nobody knows whose it is.",
+		]);
+		const id = (path: string) => store.fileAt("p1", path)?.id ?? 0;
+		expect(store.versions(id("v1.md"), id("v2.md"))).toBe(true);
+		expect(store.versions(id("v1.md"), id("other.md"))).toBe(false);
+		expect(store.versions(id("v1.md"), 999)).toBe(false);
+		expect(store.holdsText(id("v2.md"), power)).toBe(true);
+		expect(store.holdsText(id("other.md"), power)).toBe(false);
+		write("v2.md", ["A boat is in the harbour, and nobody knows whose it is."]);
+		expect(store.versions(id("v1.md"), id("v2.md"))).toBe(false);
+	});
+
 	test("without text gets no vector", async () => {
 		await store.open();
 		write("a.md", ["", "A car."]);
