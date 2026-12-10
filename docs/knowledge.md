@@ -1727,8 +1727,12 @@ has two tools (where its harness takes them), and so does `nightshift mcp`:
   heading at or above the hit's line. It stops where the section ends. The
   answer names the heading before it, the next headings with their lines, and
   the line to read on from. A file that fits in 8 KB comes whole. With only a
-  `path`: the file from its start, at most 100 KB. A markdown file larger
-  than that starts with its headings and their lines.
+  `path`: the file from its start, at most 64 KB. A larger file stops at
+  the end of a line, or of a page for a PDF or Word file. The answer names
+  the line or page to read on from. A markdown file larger than that also
+  starts with its headings and their lines. The limit is 64 KB because an
+  agent program can refuse a larger answer: Claude Code refused one of
+  102 KB.
   A section starts at its heading, else at the first line with its words.
   A line counts in the page given. The answer says where the text starts.
   For a PDF or Word file, its text. The first line of the answer gives the

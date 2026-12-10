@@ -148,6 +148,29 @@ function joined(lines: readonly TextLine[]): string {
 	return text;
 }
 
+function startText(
+	pages: readonly TextPage[],
+	maxBytes: number,
+): { text: string; next?: TextSpot } {
+	const lines = linesOf(pages);
+	let end = 0;
+	let bytes = 0;
+	while (end < lines.length) {
+		bytes +=
+			Buffer.byteLength((lines[end] as TextLine).text) + (end > 0 ? 1 : 0);
+		if (bytes > maxBytes) break;
+		end++;
+	}
+	const page = lines[end]?.page;
+	const pageStart = lines.findIndex((line) => line.page === page);
+	const to = pageStart > 0 ? pageStart : end;
+	const next = lines[Math.max(to, 1)];
+	return {
+		text: cutText(joined(lines.slice(0, Math.max(to, 1))), maxBytes).text,
+		...(next ? { next: { line: next.line, page: next.page } } : {}),
+	};
+}
+
 export function textFrom(
 	pages: readonly TextPage[],
 	from: ReadFrom | undefined,
@@ -259,14 +282,16 @@ export function documentResult(
 			...spot,
 		};
 	}
-	const cut = cutText(pagesText(docs), maxBytes);
+	const whole = pagesText(docs);
+	const size = Buffer.byteLength(whole);
 	return {
 		path,
 		title,
 		...age,
-		text: cut.text,
-		size: cut.size,
-		truncated: cut.size > maxBytes,
+		size,
+		...(size > maxBytes
+			? { ...startText(pages, maxBytes), truncated: true }
+			: { text: whole, truncated: false }),
 	};
 }
 
@@ -305,9 +330,11 @@ export function textResult(
 		path,
 		title,
 		...age,
-		text: cutText(read, maxBytes).text,
 		size,
 		truncated,
+		...(truncated
+			? startText([{ text: whole, page: null }], maxBytes)
+			: { text: read }),
 		...(outline.length > 1 ? { outline } : {}),
 	};
 }

@@ -16,7 +16,7 @@ export function inMemoryContentTexts() {
 			const clean = cleanPath(path);
 			if (clean === null) return null;
 			const bytes = Math.max(1, maxBytes);
-			const start = Buffer.from(content.subarray(0, bytes)).toString("utf8");
+			const start = Buffer.from(content).toString("utf8");
 			return textResult(
 				clean,
 				start,

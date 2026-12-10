@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { textFrom, textResult } from "./text";
+import { documentResult, textFrom, textResult } from "./text";
 
 const filler = (name: string, lines: number) =>
 	Array.from(
@@ -173,7 +173,9 @@ describe("a read with no spot", () => {
 			512,
 		);
 		expect(got.truncated).toBe(true);
-		expect(Buffer.byteLength(got.text)).toBe(512);
+		expect(Buffer.byteLength(got.text)).toBeLessThanOrEqual(512);
+		expect(Buffer.byteLength(got.text)).toBeGreaterThan(400);
+		expect(got.next?.line).toBe(got.text.split("\n").length + 1);
 		expect(got.outline?.[1]).toEqual({
 			text: "Rolling updates",
 			line: lineOf("## Rolling updates"),
@@ -255,5 +257,39 @@ describe("a read from a spot of pages", () => {
 			top?.text.startsWith("| Thing | Count |\n| --- | --- |\n| item 0 "),
 		).toBe(true);
 		expect(top?.tableHead).toBeUndefined();
+	});
+});
+
+describe("a read of a file larger than the read", () => {
+	test("a text file stops at the end of a line and names the next line", () => {
+		const lines = Array.from({ length: 300 }, (_, i) => `Line ${i + 1}.`);
+		const whole = lines.join("\n");
+		const read = textResult("notes.md", whole, whole.length, 1024);
+		expect(read.truncated).toBe(true);
+		expect(Buffer.byteLength(read.text)).toBeLessThanOrEqual(1024);
+		const shown = read.text.split("\n");
+		expect(shown.at(-1)).toBe(`Line ${shown.length}.`);
+		expect(read.next).toEqual({ line: shown.length + 1, page: null });
+		const on = textFrom(
+			[{ text: whole, page: null }],
+			{ line: read.next?.line },
+			1024,
+		);
+		expect(on?.text.startsWith(`Line ${shown.length + 1}.`)).toBe(true);
+	});
+
+	test("a document stops at the end of a page and names the next page", () => {
+		const page = (n: number) => ({
+			pageContent: Array.from(
+				{ length: 40 },
+				(_, i) => `Page ${n} line ${i}`,
+			).join("\n"),
+			metadata: { loc: { pageNumber: n } },
+		});
+		const read = documentResult("a.pdf", [page(1), page(2), page(3)], 1500);
+		expect(read.truncated).toBe(true);
+		expect(read.text).toContain("Page 2 line 39");
+		expect(read.text).not.toContain("Page 3");
+		expect(read.next).toEqual({ line: 1, page: 3 });
 	});
 });
