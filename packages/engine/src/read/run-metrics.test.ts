@@ -305,7 +305,7 @@ describe("the knowledge agents used", () => {
 		page: null,
 		found: ["words" as const],
 	};
-	test("each step keeps its searches and reads in order, and the metrics count them", () => {
+	test("each step keeps its searches and reads in order, and the metrics count each way", () => {
 		const { events } = log()
 			.runStarted()
 			.stepStarted("s1", "worker")
@@ -318,6 +318,17 @@ describe("the knowledge agents used", () => {
 			.push(
 				"KnowledgeRead",
 				{ projectId: "p", path: "wiki/deploy.md", found: true, via: "step" },
+				{ stepId: "s1", sessionId: "a" },
+			)
+			.push(
+				"KnowledgeRead",
+				{
+					projectId: "p",
+					path: "wiki/deploy.md",
+					found: true,
+					via: "step",
+					way: "file",
+				},
 				{ stepId: "s1", sessionId: "a" },
 			)
 			.sessionEnded("s1", "a", "finished", 0.1)
@@ -334,6 +345,7 @@ describe("the knowledge agents used", () => {
 		expect(s1?.knowledge.map((use) => [use.type, use.seq])).toEqual([
 			["KnowledgeSearched", 4],
 			["KnowledgeRead", 5],
+			["KnowledgeRead", 6],
 		]);
 		expect(s1?.knowledge[0]?.payload).toEqual({
 			projectId: "p",
@@ -344,13 +356,15 @@ describe("the knowledge agents used", () => {
 		expect(stepMetrics(s1 as never).knowledge).toEqual({
 			searches: 1,
 			reads: 1,
+			byFile: 1,
 		});
 		expect(stepMetrics(s2 as never).knowledge).toEqual({
 			searches: 1,
 			reads: 0,
+			byFile: 0,
 		});
 		expect(
 			runMetrics(deriveSteps(run), sumCost(run), 1000, 2000).knowledge,
-		).toEqual({ searches: 2, reads: 1 });
+		).toEqual({ searches: 2, reads: 1, byFile: 1 });
 	});
 });

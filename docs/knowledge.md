@@ -2085,6 +2085,31 @@ run's metrics count them, and the OpenTelemetry export puts
 `nightshift.knowledge.searches` and `nightshift.knowledge.reads` on the
 step's span.
 
+An agent can also use the folder with its own file tools: it reads
+`INDEX.md`, runs grep in the folder, or opens a file there. Night Shift
+counts that too ([PD 67](product/knowledge.md)). The session of a step sees
+each tool call of its agent. A call that names a path in the knowledge
+folder logs one `KnowledgeRead` with `way: "file"` for each path, at most 5
+for one call. `path` is the path in the folder: a file, a folder, or `""`
+for the folder itself. `found` is true when the path is a file of the
+knowledge. So a look at `INDEX.md` or a grep of a folder has `found: false`.
+The event holds no text of the call: no command, no pattern, no content.
+The rule is `knowledgePathsNamed`
+(`packages/engine/src/knowledge/steps/domain/file-use.ts`). It reads the path of
+the folder as the brief gives it, with `~` or `$HOME` for the home folder,
+and `$NS_KNOWLEDGE`. It works on the tool calls of each harness, because it
+reads the values of a call and not the name of a tool. It leaves out the two
+knowledge tools, a tool that changes a file, and a hand-over to another
+agent. It cannot see a command that first changes to the folder and then
+names a file without the folder.
+
+So a use has one of three ways: a search with the tool (`KnowledgeSearched`),
+a read with the tool (`KnowledgeRead`), and a use by file (`KnowledgeRead`
+with `way: "file"`). The run's metrics count the three apart
+(`searches`, `reads`, `byFile`), and the step's span gets
+`nightshift.knowledge.file_uses`. A file that an agent read by file is a
+source of its step on the run page, and counts as read in the file list.
+
 A third event of the same kind says which kept notes a session got before it
 started: `KnowledgeNotesGiven`. Its payload is
 `{ projectId, notes, leftOut, flow?, node? }`. `flow` and `node` say where the
@@ -2141,8 +2166,12 @@ From these events:
   project's, in the knowledge document, so every computer of the Space
   follows it. Off, search finds by words only and prepares no vectors.
 - **Use.** The file list shows how often agents found and read each file
-  in the last 90 days. It marks the files that no run used in 30 days, once
-  runs use the knowledge at all. Those are files you may stop syncing.
+  in the last 90 days. A read by file counts as a read. It marks the files
+  that no run used in 30 days, once runs use the knowledge at all. Those are
+  files you may stop syncing. One line above the list counts the three ways
+  for the project: "In 90 days, agents searched 10 times, read 5 files and
+  looked in the folder 21 times." The line is not there when no agent used
+  the knowledge.
 
 On this repository's `docs/` with the 26 questions of the vectors spike
 (2026-10-31, with the floor): words found 20 in the top 5, meaning 23,

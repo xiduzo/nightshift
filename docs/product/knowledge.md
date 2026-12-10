@@ -1098,3 +1098,48 @@ Where:
 
 - `packages/engine/src/knowledge/files/application/list-knowledge-files.ts`
 - `packages/engine/src/knowledge/files/domain/folder-checks.ts`
+
+## PD 67. A step that reads the knowledge folder by file used the knowledge
+
+Decided 2026-12-10 by the owner's go for the accuracy series (round 7, T2, from the
+round 6 question "should a step count as used the knowledge when it reads the folder by
+file"). Built 2026-12-10.
+
+Night Shift counted only the calls of `search_knowledge` and `read_knowledge`. An agent
+often reads the folder with its own file tools: it opens `INDEX.md`, runs grep, or reads
+a file. Of the 33 step sessions of Sonnet that this computer still had, 1 called the
+search tool and 17 used the folder by file. The counts said that those agents did not use
+the knowledge.
+
+1. **A use has one of three ways.** A search with the tool, a read with the tool, and a
+   use by file. Each is counted apart.
+2. **A use by file is a tool call that names a path in the knowledge folder.** It is a
+   read or a search with the agent's own tools, in each harness. A call of the two
+   knowledge tools, a call that changes a file and a hand-over to another agent do not
+   count.
+3. **The fact holds the path and nothing more.** No command, no search pattern, no file
+   content. The path is in the knowledge folder: a file, a folder, or the folder itself.
+4. **No new event.** The fact is a `KnowledgeRead` with `way: "file"`. `found` is true
+   only when the path is a file of the knowledge.
+5. **A file that an agent read by file counts as read.** The file list counts it, and
+   the mark "Not used" goes. The run page shows the file as a source of its step.
+6. **The Files page says the three counts in one line**, for the last 90 days. The line
+   is not there when no agent used the knowledge.
+
+Consequences:
+
+- The peer protocol does not change. A Host or a Device with older code logs the fact as
+  a `KnowledgeRead` without the way. It then counts a file read by file as a read with
+  the tool, and it ignores a look at a folder or at `INDEX.md`, because `found` is false.
+- The counts of before this change stay as they are. The log holds no tool calls, so
+  Night Shift cannot count the past uses by file.
+- A command that changes to the folder first, and then names a file without the folder,
+  is not counted.
+
+Where:
+
+- `packages/engine/src/knowledge/steps/domain/file-use.ts`
+- `packages/engine/src/knowledge/steps/application/open-session-knowledge.ts`
+- `packages/engine/src/knowledge/review/domain/use.ts`
+- `packages/engine/src/read/run-metrics.ts`
+- `apps/web/src/features/knowledge/files/use-words.ts`

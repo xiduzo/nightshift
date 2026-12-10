@@ -161,14 +161,14 @@ describe("runTrace", () => {
 						],
 						gateWaits: [],
 						sleeps: [],
-						knowledge: { searches: 0, reads: 0 },
+						knowledge: { searches: 0, reads: 0, byFile: 0 },
 					},
 				],
 			},
 		]);
 	});
 
-	test("an end counts the knowledge its agents searched and read in its part", () => {
+	test("an end counts the knowledge its agents searched, read and read by file in its part", () => {
 		const use = { projectId: "p", via: "step" as const };
 		const trace = log()
 			.runStarted()
@@ -183,6 +183,11 @@ describe("runTrace", () => {
 				{ ...use, path: "a.md", found: true },
 				{ stepId: "s1" },
 			)
+			.push(
+				"KnowledgeRead",
+				{ ...use, path: "", found: false, way: "file" },
+				{ stepId: "s1" },
+			)
 			.stepEnded("s1")
 			.stepReopened("s1")
 			.push(
@@ -193,8 +198,8 @@ describe("runTrace", () => {
 			.stepEnded("s1")
 			.trace();
 		expect(trace?.steps[0]?.ends.map((end) => end.knowledge)).toEqual([
-			{ searches: 1, reads: 1 },
-			{ searches: 1, reads: 0 },
+			{ searches: 1, reads: 1, byFile: 1 },
+			{ searches: 1, reads: 0, byFile: 0 },
 		]);
 	});
 

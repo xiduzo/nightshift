@@ -23,7 +23,7 @@ export type TracedStepEnd = {
 	sessions: TracedSession[];
 	gateWaits: { from: number; to: number }[];
 	sleeps: { from: number; to: number; reason: string }[];
-	knowledge: { searches: number; reads: number };
+	knowledge: { searches: number; reads: number; byFile: number };
 	landing?: {
 		ladder: string;
 		rung: string;

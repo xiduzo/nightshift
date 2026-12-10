@@ -168,6 +168,9 @@ function stepEnded(
 			...(end.knowledge.reads > 0
 				? { [ATTR.knowledgeReads]: end.knowledge.reads }
 				: {}),
+			...(end.knowledge.byFile > 0
+				? { [ATTR.knowledgeFileUses]: end.knowledge.byFile }
+				: {}),
 			...failed,
 		},
 		error: end.error,

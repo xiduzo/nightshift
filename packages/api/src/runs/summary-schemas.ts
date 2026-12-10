@@ -113,7 +113,9 @@ export const metricsSchema = z.object({
 		.optional(),
 	costBasis: z.enum(["billed", "estimated", "unknown"]),
 	prUrl: z.string().nullable(),
-	knowledge: z.object({ searches: z.number(), reads: z.number() }).optional(),
+	knowledge: z
+		.object({ searches: z.number(), reads: z.number(), byFile: z.number() })
+		.optional(),
 	scores: z
 		.array(
 			z.object({

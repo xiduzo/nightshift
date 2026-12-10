@@ -78,6 +78,11 @@ function nightRun() {
 			{ projectId: "p1", query: "deploy", hits: [], via: "step" },
 			{ stepId: "s-agent", sessionId: "x1" },
 		)
+		.push(
+			"KnowledgeRead",
+			{ projectId: "p1", path: "", found: false, via: "step", way: "file" },
+			{ stepId: "s-agent", sessionId: "x1" },
+		)
 		.at(T + 3_000)
 		.sessionEnded("s-agent", "x1", "finished", 0.75, {
 			usage: { inputTokens: 900, outputTokens: 100, cacheReadTokens: 400 },
@@ -421,6 +426,7 @@ describe("the export to monitoring", () => {
 			[ATTR.operation]: "invoke_agent",
 			[ATTR.outcome]: "pass",
 			[ATTR.knowledgeSearches]: 1,
+			[ATTR.knowledgeFileUses]: 1,
 			[ATTR.usageInput]: 900,
 			[ATTR.usageOutput]: 100,
 			[ATTR.usageCacheRead]: 400,

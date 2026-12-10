@@ -320,6 +320,11 @@ export const knowledgeUseSchema = exact<KnowledgeUseReport>()(
 		since: z.number(),
 		unusedDays: z.number(),
 		runsUsedIt: z.boolean(),
+		ways: z.object({
+			searches: z.number(),
+			reads: z.number(),
+			byFile: z.number(),
+		}),
 		files: z.array(
 			z.object({
 				path: z.string(),

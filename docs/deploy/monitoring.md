@@ -134,8 +134,9 @@ A span goes out when its step or run ends. Every span of a run has
 `gen_ai.conversation.id`), and, on a step, `nightshift.step.id`,
 `nightshift.node.kind`, `nightshift.device.id`, `nightshift.agent` and
 `gen_ai.request.model`. An Agent step that searched or read the project's
-knowledge also has `nightshift.knowledge.searches` and
-`nightshift.knowledge.reads`. A failed span has `error.type`. The resource
+knowledge also has `nightshift.knowledge.searches`,
+`nightshift.knowledge.reads` and `nightshift.knowledge.file_uses` (a read or
+a search of the knowledge folder with the agent's own file tools). A failed span has `error.type`. The resource
 has `service.name` `nightshift`, `service.version`, `os.type`, `host.arch`
 and `deployment.environment.name`. The names come from `@nightshift/semconv`.
 The GenAI conventions are still in development.

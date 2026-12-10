@@ -23,7 +23,7 @@ const end = (over: Partial<TracedStepEnd> = {}): TracedStepEnd => ({
 	],
 	gateWaits: [],
 	sleeps: [],
-	knowledge: { searches: 0, reads: 0 },
+	knowledge: { searches: 0, reads: 0, byFile: 0 },
 	...over,
 });
 

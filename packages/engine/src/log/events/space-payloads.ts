@@ -75,6 +75,7 @@ export type SpacePayloads = {
 		found: boolean;
 		via: KnowledgeVia;
 		from?: KnowledgeReadFrom;
+		way?: "file";
 	};
 	KnowledgeNotesGiven: {
 		projectId: string;
