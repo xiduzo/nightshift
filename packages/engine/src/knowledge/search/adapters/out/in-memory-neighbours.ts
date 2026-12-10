@@ -234,7 +234,16 @@ export function inMemorySearchIndex() {
 		},
 		fileAt(projectId, path) {
 			const f = ofProject(projectId).find((file) => file.path === path);
-			return f ? { id: f.id, title: f.title } : null;
+			return f
+				? { id: f.id, title: f.title, size: f.size, changedAt: f.mtimeMs }
+				: null;
+		},
+		sectionText(id) {
+			for (const f of files.values()) {
+				const s = f.sections.find((one) => rowId(f, one) === id);
+				if (s) return s.text;
+			}
+			return null;
 		},
 		section(fileId, id) {
 			const s = files.get(fileId)?.sections.find((one) => one.id === id);

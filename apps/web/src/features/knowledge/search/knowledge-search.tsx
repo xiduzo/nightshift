@@ -122,6 +122,17 @@ export function SearchHits({
 							{hit.section ? ` · ${hit.section}` : ""}
 							{hit.page ? ` · page ${hit.page}` : ""}
 						</p>
+						{hit.also.map((spot) =>
+							spot.copy ? (
+								<p
+									key={spot.copy.path}
+									className="text-xs break-all text-muted-foreground"
+								>
+									Nearly the same text:{" "}
+									<span className="font-mono">{spot.copy.path}</span>
+								</p>
+							) : null,
+						)}
 						<ItemDescription>
 							{hit.snippet.map((part, index) =>
 								part.match ? (

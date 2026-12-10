@@ -138,6 +138,38 @@ describe("the knowledge tools", () => {
 		]);
 	});
 
+	test("a hit names a file with nearly the same text, without its text", async () => {
+		const [search] = knowledgeTools(
+			{
+				searchKnowledge: async () => [
+					{
+						path: "plan-v2.md",
+						title: "Plan",
+						section: "Part 2",
+						line: 2,
+						snippet: [],
+						text: "The plan.",
+						also: [
+							{
+								section: "Part 2",
+								line: 4,
+								snippet: [],
+								text: "",
+								copy: { path: "plan-v1.md", why: "older" as const },
+							},
+						],
+					},
+				],
+				readKnowledge: async () => null,
+			},
+			{ project: { id: "p1" } },
+		);
+		const hits = JSON.parse((await search?.server({ query: "x" })) ?? "[]");
+		expect(hits[0].also).toEqual([
+			{ path: "plan-v1.md", section: "Part 2", line: 4, copy: "older" },
+		]);
+	});
+
 	test("a hit says how strong its match is", async () => {
 		const hit = { path: "a.md", title: "A", snippet: [] };
 		const [search] = knowledgeTools(

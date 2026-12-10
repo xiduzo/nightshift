@@ -1,7 +1,10 @@
-import { inFolders } from "../../files";
+import { fileAge, inFolders } from "../../files";
 import {
 	type ContentTerm,
+	type CopyFacts,
+	type CopyFold,
 	contentTerms,
+	copyLead,
 	type FusedFile,
 	type FusedSpot,
 	fuseHits,
@@ -13,10 +16,12 @@ import {
 	type KnowledgeSpot,
 	type MeaningHit,
 	matchQuery,
+	nearCopy,
 	passage,
 	queryTerms,
 	SECTION_CANDIDATES,
 	sectionStart,
+	shingles,
 	snippetParts,
 	type WordsHit,
 } from "../domain/ranking";
@@ -33,6 +38,7 @@ export type SearchKnowledgePorts = {
 		| "wordShares"
 		| "vectorsFor"
 		| "fileAt"
+		| "sectionText"
 		| "section"
 		| "firstSection"
 		| "excerpts"
@@ -84,6 +90,7 @@ export const searchKnowledge =
 					floor: ports.meaning.current()?.floor ?? 0,
 					limit,
 					keep: (path) => !folders || inFolders(path, folders),
+					fold: copyFold(ports, projectId),
 				}),
 			);
 		});
@@ -111,6 +118,42 @@ function byWords(
 					(term) => new Set(index.sectionsWithWord(matchQuery([term], "any"))),
 				),
 	);
+}
+
+function copyFold(ports: SearchKnowledgePorts, projectId: string): CopyFold {
+	const { index } = ports;
+	const sets = new WeakMap<FusedSpot, Set<string>>();
+	const setOf = (spot: FusedSpot) => {
+		const known = sets.get(spot);
+		if (known) return known;
+		const text =
+			spot.meant?.text ??
+			(spot.word ? index.sectionText(spot.word.id) : null) ??
+			"";
+		const set = shingles(text);
+		sets.set(spot, set);
+		return set;
+	};
+	const facts = new Map<string, CopyFacts>();
+	const factsOf = (path: string) => {
+		const known = facts.get(path);
+		if (known) return known;
+		const file = index.fileAt(projectId, path);
+		const head = file ? (index.firstSection(file.id)?.text ?? "") : "";
+		const age = fileAge(path, head);
+		const made = {
+			path,
+			day: age.day,
+			size: file?.size ?? 0,
+			changedAt: file?.changedAt ?? 0,
+		};
+		facts.set(path, made);
+		return made;
+	};
+	return {
+		same: (a, b) => nearCopy(setOf(a), setOf(b)),
+		lead: (a, b) => copyLead(factsOf(a), factsOf(b)),
+	};
 }
 
 function shownSpots(
@@ -153,6 +196,17 @@ function shownSpots(
 		const hit = hitOf(
 			file,
 			file.spots.flatMap((spot, at) => shown(spot, at === 0)),
+			file.copies.map(({ path, why, spot }) => {
+				const place = spot.word ?? spot.meant;
+				return {
+					section: place?.heading ?? null,
+					line: place?.line ?? 1,
+					page: place?.page ?? null,
+					snippet: [],
+					text: "",
+					copy: { path, why },
+				};
+			}),
 		);
 		return hit ? [hit] : [];
 	});

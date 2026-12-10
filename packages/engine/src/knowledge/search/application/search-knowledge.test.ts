@@ -232,6 +232,46 @@ describe("searchKnowledge", () => {
 		]);
 	});
 
+	test("folds a near-copy into one hit: the newer file leads and names the other", async () => {
+		const t = searchPorts();
+		const rules =
+			"Each week the team walks the six sites on the north quay and reads the water level by eye. A gap of more than 3 centimetres goes in the fault list.";
+		t.index.seed("p1", {
+			path: "reports/week-19.md",
+			title: "Week 19",
+			texts: [rules, "The gull nest on the quay is still there."],
+		});
+		t.index.seed("p1", {
+			path: "reports/week-20.md",
+			title: "Week 20",
+			texts: [rules.replace("six sites", "seven sites")],
+		});
+		t.index.seed("p1", {
+			path: "rules.md",
+			title: "Rules",
+			texts: ["A fault on the quay stays open for two readings."],
+		});
+		const hits = await t.search({ projectId: "p1", text: "quay" });
+		expect(hits.map((hit) => [hit.path, hit.line, hit.also])).toEqual([
+			[
+				"reports/week-20.md",
+				1,
+				[
+					{
+						section: null,
+						line: 1,
+						page: null,
+						snippet: [],
+						text: "",
+						copy: { path: "reports/week-19.md", why: "older" },
+					},
+				],
+			],
+			["reports/week-19.md", 2, []],
+			["rules.md", 1, []],
+		]);
+	});
+
 	test("a match in only the title shows the start of the file", async () => {
 		const t = searchPorts();
 		t.index.seed("p1", {
