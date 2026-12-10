@@ -73,6 +73,7 @@ describe("openSessionKnowledge", () => {
 		});
 		const [brief] = ports.brief.sessions;
 		expect(brief?.folder).toBe("/knowledge/p1");
+		expect(brief?.holds).toBe("top of the folder (a)");
 		expect(brief?.learnings).toBe(false);
 		brief?.onUse("p1", { kind: "search", query: "q", hits: [] });
 		expect(await collect(knowledge.events(stream(said("one"))))).toEqual([
@@ -225,6 +226,7 @@ describe("openSessionKnowledge", () => {
 			request: { knowledgeOnly: { projectId: "p1", folders: ["books"] } },
 		});
 		expect(ports.brief.sessions[0]?.notes.map((note) => note.text)).toEqual([]);
+		expect(ports.brief.sessions[0]?.holds).toBe("books/ (a)");
 		expect(await collect(without.events(stream()))).toEqual([]);
 
 		const withNotes = await openSessionKnowledge(ports)({

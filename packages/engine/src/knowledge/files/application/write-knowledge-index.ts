@@ -1,6 +1,11 @@
 import type { FolderSnapshot } from "../../../folder-snapshot";
 import { type Description, describeFile, isText } from "../domain/describe";
-import { indexIsStale, indexText, isKeptNote } from "../domain/index-text";
+import {
+	indexHolds,
+	indexIsStale,
+	indexText,
+	isKeptNote,
+} from "../domain/index-text";
 import type { FolderIndex } from "./ports";
 
 export type WriteKnowledgeIndexPorts = {
@@ -14,10 +19,12 @@ export type WriteKnowledgeIndex = {
 
 export const writeKnowledgeIndex =
 	(ports: WriteKnowledgeIndexPorts) =>
-	async ({ snapshot }: WriteKnowledgeIndex): Promise<void> => {
+	async ({ snapshot }: WriteKnowledgeIndex): Promise<string> => {
 		const { dir, readable: files, newestReadable: newest } = snapshot;
 		const written = await ports.index.written(dir);
-		if (!indexIsStale(written, files, newest, ports.intro)) return;
+		if (written && !indexIsStale(written, files, newest, ports.intro)) {
+			return indexHolds(written.text);
+		}
 		const documents = new Map<string, Description>();
 		const described = await Promise.all(
 			files
@@ -32,5 +39,7 @@ export const writeKnowledgeIndex =
 		for (const entry of described) {
 			if (entry) documents.set(entry[0], entry[1]);
 		}
-		await ports.index.write(dir, indexText(files, documents, ports.intro));
+		const text = indexText(files, documents, ports.intro);
+		await ports.index.write(dir, text);
+		return indexHolds(text);
 	};

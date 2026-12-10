@@ -20,6 +20,7 @@ export type StepBrief = {
 	env(folder: string): Record<string, string>;
 	session(input: {
 		folder: string;
+		holds: string;
 		projectId: string;
 		tools: KnowledgePort;
 		onUse: (projectId: string, use: KnowledgeUse) => void;

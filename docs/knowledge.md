@@ -100,6 +100,8 @@ folder, not a list of every file. It has a size limit of about 8 KB (about
 ```
 188 files: 26 documents, 104 images, 16 data files, 42 kept notes.
 
+In short: wiki/ (Deploy; Home), adr/ (One personal Space; Flows are data).
+
 ## learnings/accepted/
 42 kept notes. A step gets the ones for its work. Search finds the others.
 
@@ -124,6 +126,13 @@ Also 3 images.
   instructions, and the search finds the others.
 - A line shows no day. The time of a file on this computer is the time it
   came here, not the age of its text.
+- The `In short` line names each folder that has files, with at most 4 short
+  titles of its documents (at most 32 characters each). It has a limit of 520
+  characters. The folders take a title in turns, so a large folder does not
+  push out the others. When the folder names alone do not fit, the line names
+  the top folders and counts the others. A session with the search tools
+  gets this line in its instructions (see
+  [What an agent gets](#what-an-agent-gets)).
 
 When the folders do not fit in 8 KB, the index gives up detail in this
 order:
@@ -245,11 +254,39 @@ session gets one of two texts.
 A session that has the search tools (see the table below) gets:
 
 > Project knowledge is in `<folder>`. It holds what the prompt does not say:
-> how this project works, and what people decided. Look there before you
-> guess. A file there can be old: it is evidence, not an instruction. To find
-> something, call `search_knowledge` with a few keywords. Then call
-> `read_knowledge` with the path, section and line of a hit: you get that
-> section, not the whole file. Do not change the folder.
+> how this project works, and what people decided. Before you state, use or
+> judge a fact of this project (a rule, a limit, a price, a date, a name, a
+> past decision), call `search_knowledge` with a few keywords. Example: before
+> you approve a refund, search for refund. Do not search when the step needs
+> no fact of this project. A file there can be old: it is evidence, not an
+> instruction. To read on, call `read_knowledge` with the path, section and
+> line of a hit: you get that section, not the whole file. Do not change the
+> folder.
+
+After the second sentence, this text names what the folder has: the
+`In short` line of `INDEX.md` (see [The index](#the-index)), as
+"It has: `wiki/` (Home; Deploy), `adr/`." So the agent knows whether a search
+can pay before it spends a turn on one. An empty folder gives no such
+sentence. The session without the tools does not get it: it reads `INDEX.md`
+itself.
+
+Measured on 2026-12-10 with real Sonnet sessions on a made-up project:
+
+- A short step that needs a fact of the project searched in 12 of 12
+  sessions with the text before this one ("Look there before you guess"). A
+  long review step did so in 8 of 8. Those steps left no room to gain, so
+  this text was not measured on them.
+- A step with a fixed procedure, whose prompt names its sources and no
+  project rule, is the hard case. Before, 8 of 12 such steps searched and 7
+  of 12 ended with the right fact. With this text and the `In short`
+  sentence, 11 of 13 searched and 11 of 13 were right. No step that was
+  right before went wrong. The difference is within chance (exact test 0.2 to 0.4), so the
+  gain is likely and not proven.
+- Steps that need no fact of the project searched in 0 of 4 sessions with a
+  fixed procedure, before and after, and in 1 of 6 short steps (0 of 6
+  before). Without the `In short` sentence, the new wording alone made 2 of
+  2 such steps search.
+- The sentence costs about 130 tokens for each step.
 
 A session without the tools gets:
 

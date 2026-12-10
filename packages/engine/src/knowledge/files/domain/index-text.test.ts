@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { INDEX_BYTES, indexText } from "./index-text";
+import { INDEX_BYTES, indexHolds, indexText } from "./index-text";
 import type { KnowledgeFile } from "./paths";
 
 const file = (path: string): KnowledgeFile => ({ path, size: 1, changedAt: 0 });
@@ -98,5 +98,49 @@ describe("the index of a folder larger than its size", () => {
 			.find((each) => each.startsWith("- `a.md`"));
 		expect(line?.endsWith("…")).toBe(true);
 		expect(line?.length).toBeLessThan(140);
+	});
+
+	test("one line names each folder and some short titles, and the brief reads it back", () => {
+		const files = [
+			"ops/errors.md",
+			"ops/on-call.md",
+			"shots/one.png",
+			"a.md",
+		].map(file);
+		const documents = new Map([
+			["ops/errors.md", { title: "Error codes", sentence: "Each code." }],
+			["ops/on-call.md", { title: "On `call`", sentence: "One person." }],
+			[
+				"a.md",
+				{ title: "A title that is far too long to name here", sentence: "" },
+			],
+		]);
+		const text = indexText(files, documents, "Intro.");
+		expect(text).toContain(
+			"\n\nIn short: top of the folder, ops/ (Error codes; On call), shots/.\n",
+		);
+		expect(indexHolds(text)).toBe(
+			"top of the folder, ops/ (Error codes; On call), shots/",
+		);
+		expect(indexHolds(indexText([], new Map(), "Intro."))).toBe("");
+	});
+
+	test("the line stays short: titles in turns, then top folders, then a count", () => {
+		const many = folder([
+			...numbered("adr", 80),
+			...numbered("notes", 80),
+			"wiki/Home.md",
+		]);
+		const line = indexHolds(indexText(many.files, many.documents, "Intro."));
+		expect(line.length).toBeLessThanOrEqual(560);
+		expect(line).toContain("wiki/ (Title of Home.md)");
+		expect(line).toContain("adr/ (Title of 0001-a-decision.md; ");
+		const wide = folder(
+			Array.from({ length: 400 }, (_, i) => `top${i}/deep/notes.md`),
+		);
+		const tops = indexHolds(indexText(wide.files, wide.documents, "Intro."));
+		expect(tops.length).toBeLessThanOrEqual(560);
+		expect(tops.startsWith("top0/, top1/, top10/, ")).toBe(true);
+		expect(tops).toMatch(/, and \d+ more folders$/);
 	});
 });

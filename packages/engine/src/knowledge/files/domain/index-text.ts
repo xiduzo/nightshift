@@ -8,6 +8,14 @@ const MAX_SENTENCE = 100;
 const ABOUT_WORDS = 12;
 const MIN_ABOUT_WORD = 5;
 const STAMP = /<!-- stamp ([0-9a-f]+) -->/;
+const MAP_VERSION = "2";
+const SHORT = "In short: ";
+const SHORT_LINE = /^In short: (.+)\.$/m;
+const SHORT_CHARS = 520;
+const SHORT_SHARE = 15;
+const SHORT_TITLE_CHARS = 32;
+const SHORT_TITLES = 4;
+const TOP = "top of the folder";
 
 const IMAGES = new Set([
 	".png",
@@ -53,7 +61,7 @@ export const isKeptNote = (path: string) =>
 	path.startsWith(`${ACCEPTED_LEARNINGS_DIR}/`);
 
 function stampOf(files: readonly KnowledgeFile[]): string {
-	const hash = createHash("sha256");
+	const hash = createHash("sha256").update(MAP_VERSION).update("\0");
 	for (const file of files) hash.update(file.path).update("\0");
 	return hash.digest("hex").slice(0, 12);
 }
@@ -281,6 +289,64 @@ function fitted(blocks: Block[], budget: number): Block[] {
 	return fit;
 }
 
+function shortFolders(dirs: readonly string[], limit: number): string[] {
+	const size = (names: readonly string[]) =>
+		names.reduce((sum, name) => sum + name.length + 3, 0);
+	if (size(dirs) <= limit) return [...dirs];
+	const tops = [...new Set(dirs.map((dir) => topOf(`${dir}/`)))];
+	const fit: string[] = [];
+	for (const top of tops) {
+		if (size([...fit, top]) > limit) break;
+		fit.push(top);
+	}
+	return fit;
+}
+
+function shortText(blocks: readonly Block[], budget: number): string {
+	const limit = Math.min(SHORT_CHARS, Math.floor(budget / SHORT_SHARE));
+	const titles = new Map<string, string[]>();
+	for (const block of blocks) {
+		titles.set(block.dir, [
+			...new Set(
+				block.documents
+					.map((d) => d.description.title.replaceAll("`", "").trim())
+					.filter((title) => title !== "" && title.length <= SHORT_TITLE_CHARS),
+			),
+		]);
+	}
+	const dirs = shortFolders(
+		blocks.map((block) => block.dir),
+		limit,
+	);
+	const more = new Set(blocks.map((block) => topOf(`${block.dir}/`))).size;
+	const named = (dir: string) => (dir === "" ? TOP : `${dir}/`);
+	const shown = new Map<string, string[]>(dirs.map((dir) => [dir, []]));
+	let used = dirs.reduce((sum, dir) => sum + named(dir).length + 2, 0);
+	for (let round = 0; round < SHORT_TITLES; round++) {
+		for (const dir of dirs) {
+			const title = titles.get(dir)?.[round];
+			if (!title || used + title.length + 2 > limit) continue;
+			shown.get(dir)?.push(title);
+			used += title.length + 2;
+		}
+	}
+	const parts = dirs.map((dir) => {
+		const of = shown.get(dir) ?? [];
+		return of.length > 0 ? `${named(dir)} (${of.join("; ")})` : named(dir);
+	});
+	const left = dirs.length < blocks.length ? more - dirs.length : 0;
+	return [
+		...parts,
+		...(left > 0
+			? [`and ${counted(left, "more folder", "more folders")}`]
+			: []),
+	].join(", ");
+}
+
+export function indexHolds(text: string): string {
+	return SHORT_LINE.exec(text)?.[1] ?? "";
+}
+
 export function indexText(
 	files: readonly KnowledgeFile[],
 	documents: ReadonlyMap<string, Description>,
@@ -298,7 +364,9 @@ export function indexText(
 		...restWords(rest),
 		kept > 0 ? counted(kept, "kept note", "kept notes") : "",
 	].filter((part) => part !== "");
-	const blocks = fitted(blocksOf(listed, documents), budget);
+	const all = blocksOf(listed, documents);
+	const short = all.length > 0 ? `${SHORT}${shortText(all, budget)}.` : "";
+	const blocks = fitted(all, budget - (short ? bytesOf(short) : 0));
 	const shown: string[] = [];
 	let used = 0;
 	for (const block of blocks) {
@@ -321,6 +389,7 @@ export function indexText(
 		files.length === 0
 			? "No files yet."
 			: `${counted(files.length, "file", "files")}: ${parts.join(", ")}.`,
+		...(short ? ["", short] : []),
 		...(kept > 0
 			? [
 					"",

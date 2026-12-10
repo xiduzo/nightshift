@@ -5,7 +5,7 @@ import type { WriteKnowledgeIndex } from "./write-knowledge-index";
 
 export type OpenKnowledgeViewPorts = {
 	views: ViewCopies;
-	writeIndex(request: WriteKnowledgeIndex): Promise<void>;
+	writeIndex(request: WriteKnowledgeIndex): Promise<string>;
 };
 
 export type OpenKnowledgeView = {
@@ -16,6 +16,7 @@ export type OpenKnowledgeView = {
 
 export type KnowledgeView = {
 	path: string;
+	holds: string;
 	remove(): Promise<void>;
 };
 
@@ -29,8 +30,10 @@ export const openKnowledgeView =
 				if (!inFolders(file.path, request.folders)) continue;
 				await ports.views.copy(request.source, path, file);
 			}
-			await ports.writeIndex({ snapshot: await ports.views.scan(path) });
-			return { path, remove };
+			const holds = await ports.writeIndex({
+				snapshot: await ports.views.scan(path),
+			});
+			return { path, holds, remove };
 		} catch (error) {
 			await remove();
 			throw error;
