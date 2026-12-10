@@ -165,7 +165,16 @@ export const knowledgeHitSchema = exact<KnowledgeHit>()(
 		found: z.array(z.enum(["words", "meaning"])),
 		match: z.enum(["all", "some", "meaning"]),
 		words: z.array(z.string()),
-		also: z.array(knowledgeSpotSchema),
+		also: z.array(
+			knowledgeSpotSchema.extend({
+				copy: z
+					.object({
+						path: z.string(),
+						why: z.enum(["older", "shorter", "same"]),
+					})
+					.optional(),
+			}),
+		),
 	}),
 );
 

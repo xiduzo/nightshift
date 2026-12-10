@@ -211,7 +211,7 @@ The starter flow `review-learnings` asks you about the notes that wait in a Gate
 
 ## Search
 
-**Ask** on the Knowledge page and the search on the Files page find a file by its words. When Ollama runs, search also finds a section by its meaning. So a question in other words finds the answer too. Your agents use the same search.
+**Ask** on the Knowledge page and the search on the Files page find a file by its words. When Ollama runs, search also finds a section by its meaning. So a question in other words finds the answer too. Your agents use the same search. When two files hold nearly the same text, search shows one of them: the newest or the longest. It names the other file under it.
 
 To search by meaning on your own computer:
 

@@ -54,7 +54,11 @@ export type SearchIndex = {
 	): WordSection[];
 	sectionsWithWord(match: string): number[];
 	wordShares(words: readonly { text: string; prefix: boolean }[]): number[];
-	fileAt(projectId: string, path: string): { id: number; title: string } | null;
+	fileAt(
+		projectId: string,
+		path: string,
+	): { id: number; title: string; size: number; changedAt: number } | null;
+	sectionText(id: number): string | null;
 	section(
 		fileId: number,
 		id: string,

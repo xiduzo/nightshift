@@ -1716,7 +1716,9 @@ has two tools (where its harness takes them), and so does `nightshift mcp`:
   text, with the words found in bold. An excerpt never shows the path or
   the title. A file whose path or title matches, and no text of it, is a
   hit at its start. When a second section of a file is among the first 5
-  sections found, the hit names it in `also`. `match` says how strong a hit
+  sections found, the hit names it in `also`. A file that holds nearly the
+  same text as a hit is not a hit of its own: the hit names it in `also`,
+  with its path and `copy` ([Near-copies](#near-copies)). `match` says how strong a hit
   is: `all words`, `some words: <the words it holds>` or `by meaning only`.
 - `read_knowledge` (`path`, and `section`, `page` and `line` from a hit):
   the section the hit names, at most 8 KB. The read starts at the section's
@@ -1796,6 +1798,37 @@ question that nothing answers returns at most 3 hits by words, each marked
 `"a phrase"` keeps words together, small words too. `deploy*` matches a
 word that starts with it, and so does the last word you type. Words match
 their other forms: `deploying` finds `deploy`.
+
+### Near-copies
+
+A folder often holds one text in more than one file: two versions, a draft
+and the final text, the same page from two addresses, a summary that copies
+parts of a longer file. The search shows such a text one time, so the first
+places hold different answers.
+
+- Two sections are near-copies when they share at least 60 % of their
+  runs of 5 words, counted on the shorter section. A section of fewer than
+  12 words is never a near-copy.
+- The search compares the first 60 sections it found, when it puts the
+  files in order. The index does not change.
+- One file leads and is the hit. The first rule that tells the two files
+  apart decides:
+  1. The later day: `updated`, `published` or `date` in the front matter,
+     else a day, a month or a year in the path, else the `read` day of a
+     stored page.
+  2. The same path but for a number: the higher number (`plan-v4.md`
+     before `plan-v3.md`).
+  3. The file that is at least a quarter larger.
+  4. The file that changed at least a day later on this computer.
+  5. Else the file that the search found first.
+- The hit names each other file in `also`: its path, section and line, and
+  `copy` with `older`, `shorter` or `same`. It names at most 3 files.
+- Another section of the other file, with other text, is still a hit of
+  its own.
+
+`ranking.ts` (`search/domain`) holds the compare and the rules, and
+`fuseHits` folds. The Files page shows the other file under the hit:
+"Nearly the same text".
 
 ### By meaning
 

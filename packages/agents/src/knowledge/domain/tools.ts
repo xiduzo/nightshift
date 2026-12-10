@@ -25,7 +25,9 @@ type KnowledgeToolHit = KnowledgeToolSpot & {
 	found?: ("words" | "meaning")[];
 	match?: "all" | "some" | "meaning";
 	words?: string[];
-	also?: KnowledgeToolSpot[];
+	also?: (KnowledgeToolSpot & {
+		copy?: { path: string; why: "older" | "shorter" | "same" };
+	})[];
 };
 
 export type KnowledgeUseHit = {
@@ -194,10 +196,11 @@ function hitsText(hits: readonly KnowledgeToolHit[]): string {
 	return JSON.stringify(
 		hits.map((hit) => {
 			const shown = body(hit);
-			const also = (hit.also ?? []).map((spot) => ({
-				...where(spot),
-				...body(spot),
-			}));
+			const also = (hit.also ?? []).map((spot) =>
+				spot.copy
+					? { path: spot.copy.path, ...where(spot), copy: spot.copy.why }
+					: { ...where(spot), ...body(spot) },
+			);
 			return {
 				path: hit.path,
 				title: hit.title,

@@ -337,10 +337,22 @@ export function createSearchStore(
 			wordShares(opened(), words),
 		fileAt(projectId: string, path: string) {
 			return opened()
-				.query<{ id: number; title: string }, [string, string]>(
-					"SELECT id, title FROM files WHERE project_id = ? AND path = ?",
+				.query<
+					{ id: number; title: string; size: number; changedAt: number },
+					[string, string]
+				>(
+					"SELECT id, title, size, changed_at AS changedAt FROM files WHERE project_id = ? AND path = ?",
 				)
 				.get(projectId, path);
+		},
+		sectionText(id: number): string | null {
+			return (
+				opened()
+					.query<{ text: string }, [number]>(
+						"SELECT text FROM sections WHERE id = ?",
+					)
+					.get(id)?.text ?? null
+			);
 		},
 		section(fileId: number, id: string) {
 			return opened()

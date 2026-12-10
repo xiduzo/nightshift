@@ -1,3 +1,5 @@
+import { DAY_MS } from "@nightshift/time";
+
 type KnowledgeSnippetPart = { text: string; match: boolean };
 
 type KnowledgeFound = "words" | "meaning";
@@ -12,6 +14,13 @@ export type KnowledgeSpot = {
 
 export type KnowledgeMatch = "all" | "some" | "meaning";
 
+export type KnowledgeCopy = {
+	path: string;
+	why: "older" | "shorter" | "same";
+};
+
+export type KnowledgeAlso = KnowledgeSpot & { copy?: KnowledgeCopy };
+
 export type KnowledgeHit = KnowledgeSpot & {
 	path: string;
 	title: string;
@@ -19,7 +28,7 @@ export type KnowledgeHit = KnowledgeSpot & {
 	found: KnowledgeFound[];
 	match: KnowledgeMatch;
 	words: string[];
-	also: KnowledgeSpot[];
+	also: KnowledgeAlso[];
 };
 
 export type KnowledgeSearchMode = "words" | "meaning" | "both";
@@ -45,6 +54,13 @@ export type MeaningHit = SectionPlace & { similarity: number; text: string };
 
 export type FusedSpot = { word?: WordsHit; meant?: MeaningHit };
 
+export type FusedCopy = KnowledgeCopy & { spot: FusedSpot };
+
+export type CopyFold = {
+	same(a: FusedSpot, b: FusedSpot): boolean;
+	lead(a: string, b: string): { first: string; why: "newer" | "longer" } | null;
+};
+
 export type FusedFile = {
 	path: string;
 	title: string;
@@ -53,6 +69,7 @@ export type FusedFile = {
 	match: KnowledgeMatch;
 	words: string[];
 	spots: FusedSpot[];
+	copies: FusedCopy[];
 };
 
 const LIMIT_DEFAULT = 10;
@@ -65,6 +82,9 @@ const SNIPPET_CHARS = 180;
 const PASSAGE_CHARS = 1600;
 const ALSO_SECTIONS = 1;
 const ALSO_WITHIN = 5;
+const FOLD_WITHIN = 60;
+const FOLD_SPOTS = 4;
+const COPIES_NAMED = 3;
 
 const MATCH_OPEN = "\u0002";
 const MATCH_CLOSE = "\u0003";
@@ -265,22 +285,50 @@ export function fuseHits(options: {
 	floor: number;
 	limit: number;
 	keep: (path: string) => boolean;
+	fold?: CopyFold;
 }): FusedFile[] {
-	const { floor, limit, keep } = options;
+	const { floor, limit, keep, fold } = options;
 	const words = firstOfEach(options.words);
 	const meant = firstOfEach(options.meant);
 	const paths = {
 		words: new Set(options.words.map((hit) => hit.path)),
 		meaning: new Set(options.meant.map((hit) => hit.path)),
 	};
-	const files = new Map<string, FusedFile>();
+	const files: FusedFile[] = [];
+	const byPath = new Map<string, FusedFile>();
+	const known = new Map<FusedFile, FusedSpot[]>();
+	const folded = new Set<string>();
 	const within = Math.min(ALSO_WITHIN, limit);
 	let seen = 0;
+	let compared = 0;
 	const meantKeys = [...meant.keys()];
 	const wordKeys = [...words.keys()];
 	const confirms = new Set(
 		wordKeys.length > 0 ? meantKeys.slice(0, MEANING_CONFIRMS) : meantKeys,
 	);
+	const remember = (file: FusedFile, spot: FusedSpot) => {
+		const spots = known.get(file) ?? [];
+		if (spots.length < FOLD_SPOTS) known.set(file, [...spots, spot]);
+	};
+	const twinOf = (spot: FusedSpot) => {
+		if (!fold || files.length >= limit || compared >= FOLD_WITHIN) return;
+		compared += 1;
+		return files.find((file) =>
+			(known.get(file) ?? []).some((other) => fold.same(other, spot)),
+		);
+	};
+	const lead = (
+		path: string,
+		title: string,
+		spot: FusedSpot,
+	): Omit<FusedFile, "score" | "copies"> => ({
+		path,
+		title,
+		found: (["words", "meaning"] as const).filter((by) => paths[by].has(path)),
+		match: !spot.word ? "meaning" : spot.word.all ? "all" : "some",
+		words: spot.word?.words ?? [],
+		spots: [spot],
+	});
 	for (const { key, score } of fuseRanks([
 		{ keys: wordKeys, weight: WORDS_WEIGHT },
 		{ keys: meantKeys, weight: 1 },
@@ -290,44 +338,72 @@ export function fuseHits(options: {
 		const best = word ?? meanHit;
 		if (!best || !keep(best.path)) continue;
 		if (!word && (meanHit?.similarity ?? 0) < floor) continue;
+		const spot: FusedSpot = {
+			...(word ? { word } : {}),
+			...(meanHit ? { meant: meanHit } : {}),
+		};
+		const file = byPath.get(best.path);
+		const twin = file ? undefined : twinOf(spot);
 		seen += 1;
+		if (fold && twin) {
+			if (folded.has(best.path)) continue;
+			folded.add(best.path);
+			const order = fold.lead(best.path, twin.path);
+			const why = !order ? "same" : order.why === "newer" ? "older" : "shorter";
+			if (order?.first !== best.path) {
+				twin.copies.push({ path: best.path, why, spot });
+				continue;
+			}
+			const [old, ...rest] = twin.spots as [FusedSpot, ...FusedSpot[]];
+			const before = { path: twin.path, title: twin.title, score: twin.score };
+			byPath.delete(before.path);
+			folded.add(before.path);
+			twin.copies.unshift({ path: before.path, why, spot: old });
+			Object.assign(twin, lead(best.path, best.title, spot));
+			byPath.set(best.path, twin);
+			known.set(twin, [spot, old]);
+			const [next] = rest;
+			if (next) {
+				const own = {
+					...lead(before.path, before.title, next),
+					score: before.score,
+					copies: [],
+				};
+				files.splice(files.indexOf(twin) + 1, 0, own);
+				byPath.set(before.path, own);
+				known.set(own, [next]);
+			}
+			continue;
+		}
 		const sure =
 			(word !== undefined && word.share >= STRONG_SHARE) ||
 			(meanHit !== undefined &&
 				meanHit.similarity >= floor &&
 				confirms.has(key));
-		const spot: FusedSpot = {
-			...(word ? { word } : {}),
-			...(meanHit ? { meant: meanHit } : {}),
-		};
-		const file = files.get(best.path);
 		if (file) {
 			if (file.spots.length <= ALSO_SECTIONS && seen <= within) {
 				file.spots.push(spot);
 			}
+			remember(file, spot);
 			continue;
 		}
-		if (files.size >= limit) continue;
-		if (!sure && files.size >= WEAK_PLACES) continue;
-		const found: KnowledgeFound[] = [];
-		if (paths.words.has(best.path)) found.push("words");
-		if (paths.meaning.has(best.path)) found.push("meaning");
-		files.set(best.path, {
-			path: best.path,
-			title: best.title,
-			score,
-			found,
-			match: !word ? "meaning" : word.all ? "all" : "some",
-			words: word?.words ?? [],
-			spots: [spot],
-		});
+		if (files.length >= limit) continue;
+		if (!sure && files.length >= WEAK_PLACES) continue;
+		const made = { ...lead(best.path, best.title, spot), score, copies: [] };
+		files.push(made);
+		byPath.set(best.path, made);
+		remember(made, spot);
 	}
-	return [...files.values()];
+	return files.map((file) => ({
+		...file,
+		copies: file.copies.slice(0, COPIES_NAMED),
+	}));
 }
 
 export function hitOf(
 	file: FusedFile,
 	shown: readonly KnowledgeSpot[],
+	copies: readonly KnowledgeAlso[] = [],
 ): KnowledgeHit | null {
 	const [first, ...also] = shown.filter(
 		(spot, at) =>
@@ -343,6 +419,80 @@ export function hitOf(
 		found: file.found,
 		match: file.match,
 		words: file.words,
-		also,
+		also: [...also, ...copies],
 	};
+}
+
+const SHINGLE_WORDS = 5;
+const SHINGLES_LEAST = 8;
+const COPY_SHARE = 0.6;
+const LONGER = 1.25;
+
+export function shingles(text: string): Set<string> {
+	const words = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+	const out = new Set<string>();
+	for (let at = 0; at + SHINGLE_WORDS <= words.length; at++) {
+		out.add(words.slice(at, at + SHINGLE_WORDS).join(" "));
+	}
+	return out;
+}
+
+export function nearCopy(
+	a: ReadonlySet<string>,
+	b: ReadonlySet<string>,
+	share = COPY_SHARE,
+): boolean {
+	const [small, large] = a.size <= b.size ? [a, b] : [b, a];
+	if (small.size < SHINGLES_LEAST) return false;
+	const needed = Math.ceil(small.size * share);
+	let both = 0;
+	let left = small.size;
+	for (const shingle of small) {
+		if (large.has(shingle)) both += 1;
+		left -= 1;
+		if (both >= needed) return true;
+		if (both + left < needed) return false;
+	}
+	return false;
+}
+
+export type CopyFacts = {
+	path: string;
+	day: string | null;
+	size: number;
+	changedAt: number;
+};
+
+export type CopyLead = { first: string; why: "newer" | "longer" };
+
+const numbersOf = (path: string) => (path.match(/\d+/g) ?? []).map(Number);
+
+function laterName(a: string, b: string): string | null {
+	if (a.replace(/\d+/g, "#") !== b.replace(/\d+/g, "#")) return null;
+	const [one, other] = [numbersOf(a), numbersOf(b)];
+	for (const [at, number] of one.entries()) {
+		const against = other[at] ?? number;
+		if (number !== against) return number > against ? a : b;
+	}
+	return null;
+}
+
+export function copyLead(a: CopyFacts, b: CopyFacts): CopyLead | null {
+	if (a.day !== null && b.day !== null) {
+		const length = Math.min(a.day.length, b.day.length);
+		const [one, other] = [a.day.slice(0, length), b.day.slice(0, length)];
+		if (one !== other) {
+			return { first: one > other ? a.path : b.path, why: "newer" };
+		}
+	}
+	const named = laterName(a.path, b.path);
+	if (named) return { first: named, why: "newer" };
+	const [small, large] = a.size <= b.size ? [a, b] : [b, a];
+	if (large.size >= small.size * LONGER) {
+		return { first: large.path, why: "longer" };
+	}
+	if (Math.abs(a.changedAt - b.changedAt) >= DAY_MS) {
+		return { first: a.changedAt > b.changedAt ? a.path : b.path, why: "newer" };
+	}
+	return null;
 }
