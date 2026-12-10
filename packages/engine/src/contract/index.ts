@@ -37,6 +37,7 @@ export {
 	isMarkdown,
 	type MarkdownHeading,
 	markdownHeadings,
+	tableHeadAbove,
 } from "./markdown";
 export { NotOnThisComputer } from "./not-on-this-computer";
 export type { OffersPort } from "./offers";

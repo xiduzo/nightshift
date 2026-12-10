@@ -233,4 +233,27 @@ describe("a read from a spot of pages", () => {
 		expect(textFrom(pages, { page: 4 }, 1024)).toBeNull();
 		expect(textFrom(pages, {}, 1024)).toBeNull();
 	});
+	test("a read that starts inside a table repeats the header row and the line below it", () => {
+		const rows = Array.from({ length: 400 }, (_, i) => `| item ${i} | ${i} |`);
+		const text = [
+			"# Stock",
+			"",
+			"| Thing | Count |",
+			"| --- | --- |",
+			...rows,
+		].join("\n");
+		const read = textFrom([{ text, page: null }], { line: 205 }, 1024, true);
+		expect(read?.text.split("\n").slice(0, 3)).toEqual([
+			"| Thing | Count |",
+			"| --- | --- |",
+			"| item 200 | 200 |",
+		]);
+		expect(read?.from).toEqual({ line: 205, page: null });
+		expect(read?.tableHead).toBe(3);
+		const top = textFrom([{ text, page: null }], { line: 3 }, 1024, true);
+		expect(
+			top?.text.startsWith("| Thing | Count |\n| --- | --- |\n| item 0 "),
+		).toBe(true);
+		expect(top?.tableHead).toBeUndefined();
+	});
 });

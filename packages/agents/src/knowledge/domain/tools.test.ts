@@ -250,6 +250,28 @@ describe("the knowledge tools", () => {
 		);
 	});
 
+	test("a read that starts inside a table says that its first lines repeat the header", async () => {
+		const [, read] = knowledgeTools(
+			{
+				searchKnowledge: async () => [],
+				readKnowledge: async () => ({
+					path: "stock.md",
+					title: "Stock",
+					text: "| Thing | Count |\n| --- | --- |\n| item 200 | 200 |",
+					size: 20_000,
+					truncated: true,
+					from: { line: 205, page: null },
+					next: { line: 206, page: null },
+					tableHead: 3,
+				}),
+			},
+			{ project: { id: "p1" } },
+		);
+		expect(await read?.server({ path: "stock.md", line: 205 })).toBe(
+			"stock.md: Stock. The file is 20 KB. This is lines 205 to 205. It starts inside a table: its first 2 lines repeat the header of the table, from line 3. To read on, call read_knowledge with line 206.\n\n| Thing | Count |\n| --- | --- |\n| item 200 | 200 |",
+		);
+	});
+
 	test("a hit says how strong its match is", async () => {
 		const hit = { path: "a.md", title: "A", snippet: [] };
 		const [search] = knowledgeTools(

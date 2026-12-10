@@ -3,6 +3,7 @@ import {
 	isMarkdown,
 	type MarkdownHeading,
 	markdownHeadings,
+	tableHeadAbove,
 } from "../../../contract";
 import { type Aged, aged } from "./age";
 import {
@@ -28,6 +29,7 @@ export type KnowledgeText = Aged & {
 	before?: TextHeading[];
 	after?: TextHeading[];
 	outline?: TextHeading[];
+	tableHead?: number;
 };
 
 export type ReadFrom = { section?: string; line?: number; page?: number };
@@ -60,6 +62,7 @@ type SpotText = {
 	section?: TextHeading;
 	before?: TextHeading[];
 	after?: TextHeading[];
+	tableHead?: number;
 };
 
 const sameName = (heading: MarkdownHeading, wanted: string) =>
@@ -186,14 +189,22 @@ export function textFrom(
 	);
 	const first = lines[start] as TextLine;
 	const next = lines[end];
+	const top = markdown
+		? tableHeadAbove(
+				lines.map((line) => line.text),
+				start,
+			)
+		: null;
+	const head = top === null ? "" : `${joined(lines.slice(top, top + 2))}\n`;
 	const before = headings.findLast((heading) => heading.line - 1 < start);
 	const after = headings
 		.filter((heading) => heading.line - 1 >= end)
 		.slice(0, HEADINGS_AFTER);
 	return {
-		text: cut.text,
+		text: `${head}${cut.text}`,
 		truncated: end < wholeEnd || cut.size > Math.max(maxBytes, COVER_BYTES),
 		from: { line: first.line, page: first.page },
+		...(top === null ? {} : { tableHead: (lines[top] as TextLine).line }),
 		...(next ? { next: { line: next.line, page: next.page } } : {}),
 		...(section && !small ? { section: shown(section) } : {}),
 		...(before && before !== section ? { before: [shown(before)] } : {}),

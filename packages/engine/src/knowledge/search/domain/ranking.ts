@@ -1,4 +1,5 @@
 import { DAY_MS } from "@nightshift/time";
+import { tableHeadAbove } from "../../../contract";
 
 type KnowledgeSnippetPart = { text: string; match: boolean };
 
@@ -265,13 +266,22 @@ export function passage(
 		lineStart > 0 && lineStart <= at && lineStart - from < PASSAGE_CHARS / 3
 			? lineStart
 			: from;
-	const cut = whole.slice(start, start + PASSAGE_CHARS);
+	const lead = start > 0 ? tableLead(whole, start) : "";
+	const room = PASSAGE_CHARS - lead.length;
+	const cut = whole.slice(start, start + room);
 	const lineEnd = cut.lastIndexOf("\n");
 	const body =
-		start + PASSAGE_CHARS < whole.length && lineEnd > PASSAGE_CHARS / 2
+		start + room < whole.length && lineEnd > room / 2
 			? cut.slice(0, lineEnd)
 			: cut;
-	return `${start > 0 ? "…" : ""}${body.trim()}${start + body.length < whole.length ? "…" : ""}`;
+	return `${start > 0 ? `${lead}…` : ""}${body.trim()}${start + body.length < whole.length ? "…" : ""}`;
+}
+
+function tableLead(whole: string, start: number): string {
+	const lines = whole.split("\n");
+	const at = whole.slice(0, start).split("\n").length - 1;
+	const top = tableHeadAbove(lines, at);
+	return top === null ? "" : `${lines[top]}\n${lines[top + 1]}\n`;
 }
 
 const spotKey = (hit: SectionPlace) =>
