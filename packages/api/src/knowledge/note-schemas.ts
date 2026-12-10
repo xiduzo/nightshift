@@ -120,6 +120,7 @@ export const learnedSchema = exact<Learned>()(
 		days: z.number(),
 		learned: z.number(),
 		proved: z.number(),
+		restored: z.number(),
 		retired: z.array(
 			z.object({
 				id: z.string(),

@@ -45,7 +45,7 @@ async function setup() {
 }
 
 describe("readLearned", () => {
-	test("counts what Night Shift learned and proved in the last 7 days, lists what it retired, and says what waits", async () => {
+	test("counts what Night Shift learned, proved and restored in the last 7 days, lists what it retired, and says what waits", async () => {
 		const { ports, changed, read } = await setup();
 		ports.learned.waiting = 3;
 		await changed("One.", "trial-started", NOW - DAY);
@@ -55,12 +55,15 @@ describe("readLearned", () => {
 		await changed("Wrong.", "retired", NOW - DAY, "wrong-reports");
 		await changed("Restored.", "retired", NOW - DAY, "unused");
 		await changed("Two.", "seen-again", NOW - DAY);
+		await changed("Back.", "restored", NOW - DAY, "rule-corrected");
+		await changed("Back too.", "restored", NOW - 2 * DAY, "rule-corrected");
 		await changed("Old.", "trial-started", NOW - 8 * DAY);
 		expect(await read()).toEqual({
 			since: NOW - 7 * DAY,
 			days: 7,
 			learned: 2,
 			proved: 1,
+			restored: 2,
 			retired: [
 				{
 					id: noteId("Wrong."),

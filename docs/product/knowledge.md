@@ -1010,8 +1010,9 @@ Decisions:
 
 1. **The overview shows what Night Shift learned.** Under the Ask and
    Tell box, **What Night Shift learned** covers the last 7 days: the
-   notes that went on trial, the notes that were kept, and the notes that
-   a rule retired. Each retired note has its reason and **Undo**
+   notes that went on trial, the notes that were kept, the notes that
+   Night Shift restored (PD 52, decision 18, since 2026-12-10), and the
+   notes that a rule retired. Each retired note has its reason and **Undo**
    (`knowledge.learned`, `knowledge.restoreNote`).
 2. **Needs you holds only the exceptions.** It shows the notes that wait
    for a person, one at a time, each with why it waits. When no note
