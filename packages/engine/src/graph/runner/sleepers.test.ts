@@ -722,7 +722,11 @@ test("a wake moves the step that wakes, and each interrupt whose step the log do
 
 test("a new daemon sets the timer of a sleep that comes before the deadline of a Gate beside it", async () => {
 	const woken: string[] = [];
-	const sleeps = createSleeps({ now: () => 500, wake: (id) => woken.push(id) });
+	const sleeps = createSleeps({
+		now: () => 500,
+		lookMs: 60_000,
+		wake: (id) => woken.push(id),
+	});
 	sleeps.restore(
 		"run-1",
 		runEvents()
@@ -748,7 +752,11 @@ test("a new daemon sets the timer of a sleep that comes before the deadline of a
 
 test("a new daemon sets the timer of the step that wakes first", async () => {
 	const woken: string[] = [];
-	const sleeps = createSleeps({ now: () => 500, wake: (id) => woken.push(id) });
+	const sleeps = createSleeps({
+		now: () => 500,
+		lookMs: 60_000,
+		wake: (id) => woken.push(id),
+	});
 	sleeps.restore(
 		"run-1",
 		runEvents()

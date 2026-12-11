@@ -10,7 +10,7 @@ import { createRunnerState, createTurnQueue } from "./run-slots";
 import { openThread } from "./thread";
 import type { Held, Intent, RunnerDeps, Taken, TakeOptions } from "./turn";
 import { createTurns } from "./turns";
-import { createSleeps } from "./wake";
+import { createSleeps, OFFLINE_LOOK_MINUTES } from "./wake";
 
 const DEFAULT_OVERDUE_SWEEP_MS = 5_000;
 
@@ -38,6 +38,7 @@ export function createRunner(deps: RunnerDeps) {
 
 	const sleeps = createSleeps({
 		now: shared.now,
+		lookMs: OFFLINE_LOOK_MINUTES * shared.minuteMs,
 		wake: (runId) =>
 			outside(() => {
 				take(
