@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { SecretEnv } from "../contract";
+import type { NotRead, SecretEnv } from "../contract";
 import type { CliTool } from "../settings";
 import { createToolLaunchers, gitEnv } from "./tool-launchers";
 
@@ -76,13 +76,14 @@ function launchers(
 	list: CliTool[],
 	secrets: Record<string, string>,
 	env: Record<string, string> = { PATH: "/usr/bin:/bin" },
+	notRead: NotRead = {},
 ) {
 	const byName = new Map(list.map((t) => [t.name, t]));
 	return createToolLaunchers({
 		tools: { get: (name) => byName.get(name) ?? null, list: () => list },
 		secretEnv: async (names): Promise<SecretEnv> => {
 			const missing = names.filter((name) => secrets[name] === undefined);
-			if (missing.length > 0) return { ok: false, missing };
+			if (missing.length > 0) return { ok: false, missing, ...notRead };
 			return {
 				ok: true,
 				env: Object.fromEntries(names.map((n) => [n, secrets[n] ?? ""])),
@@ -151,6 +152,27 @@ describe("prepare", () => {
 			message:
 				"The CLI tool gh-work needs the secret GH_WORK, but it is not saved. Save it on the Secrets page, or change the tool's login.",
 		});
+	});
+
+	test("secrets that could not be read stop the step: the words lead with that, and do not say that they are not saved", async () => {
+		const list = [
+			tool("gh-work", {
+				program: "gh",
+				login: { env: { GH_TOKEN: "${GH_WORK}", GH_HOST: "${GH_SITE}" } },
+			}),
+		];
+		const words = async (notRead: NotRead) =>
+			(await launchers(list, {}, undefined, notRead).prepare(["gh-work"]))
+				.message;
+		expect(await words({ projectUnreachable: true })).toBe(
+			"Night Shift could not read the secrets of this project now, so the CLI tool gh-work did not get GH_WORK, GH_SITE. Check that this computer and the computer that keeps this Space are online, then try again.",
+		);
+		expect(await words({ projectUnreachable: true, unreachable: true })).toBe(
+			"Night Shift could not read the secrets of this project and your Personal secrets now, so the CLI tool gh-work did not get GH_WORK, GH_SITE. Check that this computer and the computer that keeps this Space are online, then try again.",
+		);
+		expect(await words({ personalHere: true })).toBe(
+			"The CLI tool gh-work needs the secrets GH_WORK, GH_SITE, but they are not saved. Save them on the Secrets page, or change the tool's login. Personal secrets do not work on the Host. Move it to the Space or the project.",
+		);
 	});
 
 	test("a program this computer does not have stops the step", async () => {

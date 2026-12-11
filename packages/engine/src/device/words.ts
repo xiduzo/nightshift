@@ -1,12 +1,6 @@
 import type { Login } from "@nightshift/flows";
 import type { NotRead } from "../contract";
 
-const PROJECT_UNREACHABLE =
-	"Night Shift could not read this project's secrets now. Check that this computer is online, then try again.";
-
-const PERSONAL_UNREACHABLE =
-	"Night Shift could not read your Personal secrets now. Check that this computer is online, then try again.";
-
 const PERSONAL_ON_HOST =
 	"Personal secrets do not work on the Host. Move it to the Space or the project.";
 
@@ -70,10 +64,30 @@ export function cliToolsInstruction(
 	].join("\n");
 }
 
-export function unreachableNote(found: NotRead): string {
-	return [
-		found.projectUnreachable ? ` ${PROJECT_UNREACHABLE}` : "",
-		found.unreachable ? ` ${PERSONAL_UNREACHABLE}` : "",
-		found.personalHere ? ` ${PERSONAL_ON_HOST}` : "",
-	].join("");
+export function missingSecrets(
+	subject: string,
+	missing: readonly string[],
+	found: NotRead,
+	orElse: (it: string) => string,
+): string {
+	const names = missing.join(", ");
+	const onHost = found.personalHere ? ` ${PERSONAL_ON_HOST}` : "";
+	if (found.projectUnreachable || found.unreachable) {
+		const notRead = [
+			found.projectUnreachable ? "the secrets of this project" : "",
+			found.unreachable ? "your Personal secrets" : "",
+		]
+			.filter(Boolean)
+			.join(" and ");
+		const computers = found.projectUnreachable
+			? "this computer and the computer that keeps this Space are"
+			: "this computer is";
+		const who = `${subject.charAt(0).toLowerCase()}${subject.slice(1)}`;
+		return `Night Shift could not read ${notRead} now, so ${who} did not get ${names}. Check that ${computers} online, then try again.${onHost}`;
+	}
+	const [noun, isNot, it] =
+		missing.length === 1
+			? ["secret", "it is", "it"]
+			: ["secrets", "they are", "them"];
+	return `${subject} needs the ${noun} ${names}, but ${isNot} not saved. Save ${it} on the Secrets page, or ${orElse(it)}.${onHost}`;
 }

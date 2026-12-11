@@ -1241,7 +1241,7 @@ describe("exec", () => {
 			{
 				type: "refused",
 				message:
-					"The command needs the secret GH_TOKEN, but it is not saved. Save it on the Secrets page, or remove it from the node. Night Shift could not read your Personal secrets now. Check that this computer is online, then try again.",
+					"Night Shift could not read your Personal secrets now, so the command did not get GH_TOKEN. Check that this computer is online, then try again.",
 			},
 		]);
 	});
@@ -1292,7 +1292,7 @@ describe("exec", () => {
 			{
 				type: "refused",
 				message:
-					"The command needs the secret DB_URL, but it is not saved. Save it on the Secrets page, or remove it from the node. Night Shift could not read this project's secrets now. Check that this computer is online, then try again.",
+					"Night Shift could not read the secrets of this project now, so the command did not get DB_URL. Check that this computer and the computer that keeps this Space are online, then try again.",
 			},
 		]);
 	});

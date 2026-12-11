@@ -17,7 +17,7 @@ import { now as timeNow } from "@nightshift/time";
 import type { SecretEnv, SecretUse } from "../contract";
 import type { DeviceCliToolLookup } from "./ports";
 import { redactText } from "./secret-mask";
-import { type DeviceCliTool, programOf, unreachableNote } from "./words";
+import { type DeviceCliTool, missingSecrets, programOf } from "./words";
 
 const REFERENCE = /\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g;
 
@@ -116,13 +116,14 @@ export function createToolLaunchers(options: {
 	> {
 		const found = await secretEnv(loginReferences(login), use);
 		if (!found.ok) {
-			const [noun, isNot, it] =
-				found.missing.length === 1
-					? ["secret", "it is", "it"]
-					: ["secrets", "they are", "them"];
 			return {
 				ok: false,
-				message: `The CLI tool ${tool.name} needs the ${noun} ${found.missing.join(", ")}, but ${isNot} not saved. Save ${it} on the Secrets page, or change the tool's login.${unreachableNote(found)}`,
+				message: missingSecrets(
+					`The CLI tool ${tool.name}`,
+					found.missing,
+					found,
+					() => "change the tool's login",
+				),
 			};
 		}
 		const out: Record<string, string> = Object.fromEntries(
