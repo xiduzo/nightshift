@@ -20,6 +20,7 @@ export type HandOffParts = {
 	branchExists(cwd: string, name: string): Promise<boolean>;
 	currentBranch(cwd: string): Promise<string | null>;
 	uncommittedChanges(cwd: string): Promise<string[]>;
+	removeStaleSessionFiles(cwd: string): Promise<void>;
 	setWorktreeAuthor(
 		repoPath: string,
 		worktreePath: string,
@@ -61,6 +62,7 @@ export function createHandOff(git: Git, parts: HandOffParts) {
 		branchExists,
 		currentBranch,
 		uncommittedChanges,
+		removeStaleSessionFiles,
 		setWorktreeAuthor,
 	} = parts;
 
@@ -69,6 +71,7 @@ export function createHandOff(git: Git, parts: HandOffParts) {
 		runBranch: string,
 	): Promise<{ commit: string; branch: string }> {
 		branchName(runBranch);
+		await removeStaleSessionFiles(cwd);
 		const changes = await uncommittedChanges(cwd);
 		if (changes.length > 0) {
 			throw new DirtyWorktreeError(
@@ -369,6 +372,7 @@ export function createHandOff(git: Git, parts: HandOffParts) {
 		await refuseCheckedOut(repoPath, worktreePath, branch);
 		const exists = await stat(worktreePath).catch(() => null);
 		if (exists?.isDirectory()) {
+			await removeStaleSessionFiles(worktreePath);
 			const changes = await uncommittedChanges(worktreePath);
 			if (changes.length > 0) {
 				throw new DirtyWorktreeError(

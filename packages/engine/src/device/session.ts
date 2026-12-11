@@ -1,3 +1,4 @@
+import { realpath } from "node:fs/promises";
 import { harnessNoun } from "@nightshift/agents/harness-facts";
 import type {
 	AgentSessionInput,
@@ -41,9 +42,28 @@ export function localSession(
 	connections: DeviceConnections,
 ) {
 	const { cliTools, harnesses } = deps;
-	return session;
+	const live = new Map<string, number>();
+	const folderOf = (cwd: string) => realpath(cwd).catch(() => cwd);
+	return {
+		session,
+		sessionIn: async (cwd: string) => live.has(await folderOf(cwd)),
+	};
 
 	async function* session(
+		input: SessionInput | OfferedSessionInput,
+	): AsyncGenerator<SessionEvent> {
+		const folder = await folderOf(input.cwd);
+		live.set(folder, (live.get(folder) ?? 0) + 1);
+		try {
+			yield* sessionOf(input);
+		} finally {
+			const left = (live.get(folder) ?? 1) - 1;
+			if (left > 0) live.set(folder, left);
+			else live.delete(folder);
+		}
+	}
+
+	async function* sessionOf(
 		input: SessionInput | OfferedSessionInput,
 	): AsyncGenerator<SessionEvent> {
 		if ("offered" in input) {

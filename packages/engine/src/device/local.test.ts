@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+	existsSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -1459,5 +1465,68 @@ describe("runFolder", () => {
 		expect(existsSync(runFolders.path(run.id))).toBe(true);
 		expect((await here.runFolder?.(run))?.made).toBe(false);
 		expect(device().runFolder).toBeUndefined();
+	});
+});
+
+describe("the files that an agent's session left in a run's copy", () => {
+	const left = "tanstack-claude-argv-claude-code-1795980698246-i0u0nh.json";
+	const runBranch = "nightshift/abcdef12";
+	const run = { id: "abcdef12-0000-0000-0000-000000000000", projectId: "p" };
+	let copy: string;
+	beforeEach(async () => {
+		const origin = join(sandbox.root, "origin.git");
+		await mustGit(sandbox.root, ["init", "-q", "--bare", "-b", "main", origin]);
+		await mustGit(sandbox.repoPath, ["remote", "add", "origin", origin]);
+		await mustGit(sandbox.repoPath, ["push", "-q", "origin", "HEAD"]);
+		copy = join(sandbox.root, "repo.nightshift", "abcdef12");
+		await mustGit(sandbox.repoPath, [
+			"worktree",
+			"add",
+			"-q",
+			"-b",
+			runBranch,
+			copy,
+		]);
+		writeFileSync(join(copy, left), "[]\n");
+	});
+	const status = () => mustGit(copy, ["status", "--porcelain"]);
+
+	test("stay while a session works in the copy, and the work moves on without them", async () => {
+		const d = device({ harnesses: { "claude-code": fakeHarness() } });
+		const events = d
+			.session(sessionInput({ cwd: copy }))
+			[Symbol.asyncIterator]();
+		expect((await events.next()).value).toEqual({
+			type: "ready",
+			harness: "claude-code",
+		});
+		await d.handOff({ cwd: copy, runBranch });
+		expect(await d.restoreWorktree({ run, cwd: copy })).toBeNull();
+		expect(existsSync(join(copy, left))).toBe(true);
+		expect(await status()).toBe("");
+		while (!(await events.next()).done);
+		await d.handOff({ cwd: copy, runBranch });
+		expect(existsSync(join(copy, left))).toBe(false);
+	});
+
+	test("are gone, and out of git's view, when the run continues in a copy from before", async () => {
+		const d = device();
+		expect(await status()).toBe(`?? ${left}`);
+		expect(await d.restoreWorktree({ run, cwd: copy })).toBeNull();
+		expect(existsSync(join(copy, left))).toBe(false);
+		writeFileSync(join(copy, left), "[]\n");
+		writeFileSync(join(copy, "tanstack-notes.md"), "notes\n");
+		expect(await status()).toBe("?? tanstack-notes.md");
+	});
+
+	test("a session in another folder does not keep them", async () => {
+		const d = device({ harnesses: { "claude-code": fakeHarness() } });
+		const events = d
+			.session(sessionInput({ cwd: sandbox.repoPath }))
+			[Symbol.asyncIterator]();
+		await events.next();
+		await d.handOff({ cwd: copy, runBranch });
+		expect(existsSync(join(copy, left))).toBe(false);
+		while (!(await events.next()).done);
 	});
 });
