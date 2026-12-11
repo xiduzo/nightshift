@@ -14,11 +14,13 @@ import {
 import { mapStamp, sectionTexts, storedVectors } from "./map-reads";
 import {
 	createSearchTables,
+	fillOwners,
 	folderClause,
 	modelOfVectors,
 	SCHEMA_VERSION,
 	TABLES,
 	VECTOR_TABLES,
+	VERSION_WITHOUT_OWNERS,
 } from "./tables";
 import {
 	markEmbedded,
@@ -113,10 +115,17 @@ export function createSearchStore(
 		const { user_version } = sqlite
 			.query<{ user_version: number }, []>("PRAGMA user_version")
 			.get() ?? { user_version: 0 };
-		if (user_version !== SCHEMA_VERSION) {
+		const ownerless = user_version === VERSION_WITHOUT_OWNERS;
+		if (user_version !== SCHEMA_VERSION && !ownerless) {
 			for (const table of TABLES) sqlite.run(`DROP TABLE IF EXISTS ${table}`);
 		}
 		createSearchTables(sqlite);
+		if (ownerless) {
+			const filled = fillOwners(sqlite);
+			console.info(
+				`[knowledge] wrote the owner of ${filled} sections in the search index. The sections and their vectors stay.`,
+			);
+		}
 		sqlite.run(`PRAGMA user_version = ${SCHEMA_VERSION}`);
 		return sqlite;
 	}
@@ -168,9 +177,13 @@ export function createSearchStore(
 		const texts = sqlite.prepare(
 			"DELETE FROM texts WHERE rowid IN (SELECT id FROM sections WHERE file_id = ?)",
 		);
+		const owners = sqlite.prepare(
+			"DELETE FROM owners WHERE id IN (SELECT id FROM sections WHERE file_id = ?)",
+		);
 		const sections = sqlite.prepare("DELETE FROM sections WHERE file_id = ?");
 		return (fileId: number) => {
 			texts.run(fileId);
+			owners.run(fileId);
 			sections.run(fileId);
 		};
 	}
@@ -281,6 +294,9 @@ export function createSearchStore(
 			const addText = sqlite.prepare(
 				"INSERT INTO texts (rowid, path, title, heading, body) VALUES (?, ?, ?, ?, ?)",
 			);
+			const addOwner = sqlite.prepare(
+				"INSERT INTO owners (id, project_id, file_id) VALUES (?, ?, ?)",
+			);
 			let moved = false;
 			sqlite.transaction(() => {
 				for (const item of batch) {
@@ -330,6 +346,7 @@ export function createSearchStore(
 							text,
 						) as { id: number };
 						addText.run(added.id, f.path, item.title, heading ?? "", text);
+						addOwner.run(added.id, projectId, id);
 					}
 				}
 			})();
@@ -346,10 +363,14 @@ export function createSearchStore(
 			return opened()
 				.query<WordSection, (string | number)[]>(
 					`SELECT s.id AS id, f.id AS fileId, f.path AS path, f.title AS title, s.heading AS heading, s.line AS line, s.page AS page,
-						-bm25(texts, 3.0, 5.0, 2.0, 1.0) AS score
-					FROM texts t JOIN sections s ON s.id = t.rowid JOIN files f ON f.id = s.file_id
-					WHERE texts MATCH ? AND f.project_id = ?${within ? ` AND (${within.sql})` : ""}
-					ORDER BY bm25(texts, 3.0, 5.0, 2.0, 1.0) LIMIT ?`,
+						-top.ranked AS score
+					FROM (
+						SELECT t.rowid AS id, bm25(texts, 3.0, 5.0, 2.0, 1.0) AS ranked
+						FROM texts t JOIN owners o ON o.id = t.rowid${within ? " JOIN files f ON f.id = o.file_id" : ""}
+						WHERE texts MATCH ? AND o.project_id = ?${within ? ` AND (${within.sql})` : ""}
+						ORDER BY ranked LIMIT ?
+					) top JOIN sections s ON s.id = top.id JOIN files f ON f.id = s.file_id
+					ORDER BY top.ranked, top.id`,
 				)
 				.all(match, projectId, ...(within?.params ?? []), limit);
 		},
