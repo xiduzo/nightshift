@@ -31,24 +31,20 @@ export async function* followOwnStep(
 	try {
 		let at = afterSeq;
 		let ended = await ports.stepEnded(step);
-		let entries = await ports.ownEntries(step);
-		if (ended && entries.length === 0) {
-			entries = (await ports.archived(step)) ?? [];
-		}
-		for (const entry of entries) {
-			if (signal.aborted) return;
-			if (entry.seq <= at) continue;
-			at = entry.seq;
-			yield entry;
-		}
+		let replay: TranscriptEntry[] | null = await newestFirst(
+			ports,
+			step,
+			ended,
+		);
 		while (!signal.aborted) {
-			const entry = queue.shift();
+			const entry = replay?.pop() ?? queue.shift();
 			if (entry) {
 				if (entry.seq <= at) continue;
 				at = entry.seq;
 				yield entry;
 				continue;
 			}
+			replay = null;
 			if (ended) return;
 			if (check) {
 				check = false;
@@ -61,6 +57,16 @@ export async function* followOwnStep(
 		off();
 		wakeUp.close();
 	}
+}
+
+async function newestFirst(
+	ports: OwnFeedPorts,
+	step: Step,
+	ended: boolean,
+): Promise<TranscriptEntry[]> {
+	const saved = await ports.ownEntries(step);
+	if (saved.length > 0 || !ended) return saved.toReversed();
+	return ((await ports.archived(step)) ?? []).toReversed();
 }
 
 export function waker(signal: AbortSignal) {
