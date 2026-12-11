@@ -26,6 +26,68 @@ export function worktreeOn(
 	return null;
 }
 
+type Handed =
+	| { kind: "there"; worktreePath: string }
+	| { kind: "failed"; error: string; side: HandOffFailure };
+
+const handing = new Map<string, Promise<Handed>>();
+
+async function handOff(
+	ctx: StepContext,
+	move: { from: Device; to: Device; cwd: string; stepId: string },
+): Promise<Handed> {
+	const { from, to } = move;
+	const now = deriveWorktrees(await ctx.log.state(ctx.run.id), ctx.run);
+	const there = now.paths.get(now.holder);
+	if (there !== undefined && isDevice(ctx, now.holder, to)) {
+		return { kind: "there", worktreePath: there };
+	}
+	let sent: { commit: string; branch: string };
+	try {
+		sent = await from.handOff({ cwd: move.cwd, runBranch: ctx.run.branch });
+	} catch (error) {
+		return {
+			kind: "failed",
+			error: `The run's work on ${from.name} cannot move to ${to.name}. ${stepFailure(error, `the hand-off of run ${ctx.run.id}`)}`,
+			side: "send",
+		};
+	}
+	const author = ctx.run.startedBy
+		? await ctx.gitAuthor(ctx.run.startedBy)
+		: null;
+	let worktree: { worktreePath: string };
+	try {
+		worktree = await to.receiveHandOff({
+			run: {
+				id: ctx.run.id,
+				projectId: ctx.run.projectId,
+				...(author ? { author } : {}),
+			},
+			branch: sent.branch,
+			commit: sent.commit,
+		});
+	} catch (error) {
+		return {
+			kind: "failed",
+			error: `${to.name} could not take the run's work from ${from.name}. ${stepFailure(error, `the hand-off of run ${ctx.run.id}`)}`,
+			side: "receive",
+		};
+	}
+	await ctx.log.append({
+		type: "HandedOff",
+		runId: ctx.run.id,
+		stepId: move.stepId,
+		payload: {
+			from: from.id,
+			to: to.id,
+			commit: sent.commit,
+			branch: sent.branch,
+			worktreePath: worktree.worktreePath,
+		},
+	});
+	return { kind: "there", worktreePath: worktree.worktreePath };
+}
+
 export async function readyDevice(
 	ctx: StepContext,
 	node: FlowNode,
@@ -99,50 +161,19 @@ export async function readyDevice(
 	const cwd = paths.get(holder) ?? ctx.run.worktreePath;
 	const back = await restoreRunCopy(ctx, from, cwd, runState);
 	if (back.kind === "refused") return notBack(from, back.error);
-	let sent: { commit: string; branch: string };
-	try {
-		sent = await from.handOff({
+	const key = `${ctx.run.id}/${from.id}/${device.id}`;
+	let pending = handing.get(key);
+	if (!pending) {
+		pending = handOff(ctx, {
+			from,
+			to: device,
 			cwd: back.kind === "made" ? back.worktreePath : cwd,
-			runBranch: ctx.run.branch,
-		});
-	} catch (error) {
-		return fail(
-			`The run's work on ${from.name} cannot move to ${device.name}. ${stepFailure(error, `the hand-off of run ${ctx.run.id}`)}`,
-			"send",
-		);
+			stepId: step.stepId,
+		}).finally(() => handing.delete(key));
+		handing.set(key, pending);
 	}
-	const author = ctx.run.startedBy
-		? await ctx.gitAuthor(ctx.run.startedBy)
-		: null;
-	let worktree: { worktreePath: string };
-	try {
-		worktree = await device.receiveHandOff({
-			run: {
-				id: ctx.run.id,
-				projectId: ctx.run.projectId,
-				...(author ? { author } : {}),
-			},
-			branch: sent.branch,
-			commit: sent.commit,
-		});
-	} catch (error) {
-		return fail(
-			`${device.name} could not take the run's work from ${from.name}. ${stepFailure(error, `the hand-off of run ${ctx.run.id}`)}`,
-			"receive",
-		);
-	}
-	await ctx.log.append({
-		type: "HandedOff",
-		runId: ctx.run.id,
-		stepId: step.stepId,
-		payload: {
-			from: from.id,
-			to: device.id,
-			commit: sent.commit,
-			branch: sent.branch,
-			worktreePath: worktree.worktreePath,
-		},
-	});
-	step.worktree = worktree.worktreePath;
+	const handed = await pending;
+	if (handed.kind === "failed") return fail(handed.error, handed.side);
+	step.worktree = handed.worktreePath;
 	return null;
 }
