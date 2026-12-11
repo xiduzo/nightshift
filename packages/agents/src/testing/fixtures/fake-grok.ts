@@ -1,9 +1,11 @@
 import { appendFileSync } from "node:fs";
+import { fakeProcess } from "./fake-process";
 
 const argv = process.argv.slice(2);
 if (process.env.FAKE_GROK_LOG) {
 	appendFileSync(process.env.FAKE_GROK_LOG, `${JSON.stringify({ argv })}\n`);
 }
+await fakeProcess();
 const print = (event: Record<string, unknown>) =>
 	process.stdout.write(`${JSON.stringify(event)}\n`);
 

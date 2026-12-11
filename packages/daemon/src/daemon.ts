@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { startPriceUpdates } from "@nightshift/agents";
+import { killAgentProcesses, startPriceUpdates } from "@nightshift/agents";
 import type { Context } from "@nightshift/api/context";
 import {
 	databaseUrl,
@@ -120,8 +120,12 @@ async function makeDaemon(
 	await migrateDb(db, { migrationsFolder: options.migrationsFolder });
 
 	const slots = hotSlots(hot);
-	const stop = lastingStop(() => slots.stop());
-	stopOnSignals(stop, killStartedOllama);
+	const stopSlots = lastingStop(() => slots.stop());
+	const stop = () => stopSlots().finally(killAgentProcesses);
+	stopOnSignals(stop, () => {
+		killStartedOllama();
+		killAgentProcesses();
+	});
 	const lease = await slots.keep(
 		"nightshiftLease",
 		() => holdLease(db),

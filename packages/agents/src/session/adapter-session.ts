@@ -23,6 +23,11 @@ import {
 	shellQuoteAlways,
 } from "../port";
 import { readsOnly } from "../tools";
+import {
+	agentProcessesEnded,
+	type SessionProcesses,
+	sessionProcesses,
+} from "./agent-processes";
 import { ARTIFACT_INSTRUCTION, saveArtifactTool } from "./artifact-tool";
 import type { HarnessProfile } from "./harness-profile";
 import { streamSession } from "./session-stream";
@@ -269,10 +274,13 @@ export function harnessSession(options: {
 	});
 	let cleanup = async () => {};
 	let cleanupEnv = async () => {};
+	const processes = sessionProcesses(input.cwd, options.abortGraceMs);
 	return runAdapterSession({
 		signal: input.signal,
 		translator,
+		processes,
 		start: async function* (abortController) {
+			await agentProcessesEnded(input.cwd);
 			const skills = spec.mcpAsSkills
 				? mcpSkills(mcpSkill, input.mcpServers)
 				: [];
@@ -290,14 +298,16 @@ export function harnessSession(options: {
 				? spec.reasoning?.(input.model, input.effort)
 				: undefined;
 			const id = `nightshift-${randomUUID()}`;
-			const provider = localProcessSandbox({
-				dir: input.cwd,
-				removeOnDestroy: false,
-				passEnv: Object.keys(process.env),
-				...(environment.scrubEnv.length > 0
-					? { scrubEnv: environment.scrubEnv }
-					: {}),
-			});
+			const provider = processes.watch(
+				localProcessSandbox({
+					dir: input.cwd,
+					removeOnDestroy: false,
+					passEnv: Object.keys(process.env),
+					...(environment.scrubEnv.length > 0
+						? { scrubEnv: environment.scrubEnv }
+						: {}),
+				}),
+			);
 			const wrapped = setup.wrapProvider?.(provider) ?? provider;
 			const sandbox = defineSandbox({
 				id,
@@ -369,13 +379,17 @@ export function providerTap(translator: Translator) {
 export async function* runAdapterSession(options: {
 	signal: AbortSignal;
 	translator: Translator;
+	processes: SessionProcesses;
 	start: (abortController: AbortController) => AsyncIterable<unknown>;
 	abortGraceMs?: number;
 	cleanup?: () => Promise<void>;
 }): AsyncGenerator<AgentEvent> {
-	const { signal, translator } = options;
+	const { signal, translator, processes } = options;
 	const abortController = new AbortController();
-	const forwardAbort = () => abortController.abort(signal.reason);
+	const forwardAbort = () => {
+		processes.stop();
+		abortController.abort(signal.reason);
+	};
 	if (signal.aborted) forwardAbort();
 	else signal.addEventListener("abort", forwardAbort, { once: true });
 
@@ -393,12 +407,19 @@ export async function* runAdapterSession(options: {
 				? { abortGraceMs: options.abortGraceMs }
 				: {}),
 		})) {
-			if (event.type === "finished" || event.type === "error") ended = true;
+			if (event.type === "finished" || event.type === "error") {
+				ended = true;
+				await processes.end(event.type === "finished" ? "finished" : "failed");
+			}
 			yield event;
 		}
 	} finally {
 		signal.removeEventListener("abort", forwardAbort);
-		if (!ended) abortController.abort();
+		if (!ended) {
+			processes.stop();
+			abortController.abort();
+			await processes.end("failed");
+		}
 		await options.cleanup?.().catch(() => {});
 	}
 }

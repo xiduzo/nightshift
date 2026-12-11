@@ -1,9 +1,11 @@
 import { appendFileSync } from "node:fs";
+import { fakeProcess } from "./fake-process";
 
 type Call = { name: string; arguments: unknown };
 
 const argv = process.argv.slice(2);
 const prompt = await Bun.stdin.text();
+await fakeProcess();
 
 const config: Record<string, string> = {};
 for (let i = 0; i < argv.length; i++) {

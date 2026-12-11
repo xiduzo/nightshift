@@ -1,5 +1,6 @@
 import { appendFileSync } from "node:fs";
 import { now } from "@nightshift/time";
+import { fakeProcess } from "./fake-process";
 
 type Call = { name: string; arguments: unknown };
 
@@ -8,6 +9,7 @@ if (argv[0] === "--version") {
 	console.log("1.19.2");
 	process.exit(0);
 }
+await fakeProcess();
 const flag = (name: string) =>
 	argv.find((arg) => arg.startsWith(`--${name}=`))?.split("=")[1];
 const hostname = flag("hostname") ?? "127.0.0.1";

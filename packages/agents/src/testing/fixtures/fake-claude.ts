@@ -1,4 +1,5 @@
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { fakeProcess } from "./fake-process";
 
 type Call = { name: string; arguments: unknown };
 
@@ -10,6 +11,7 @@ if (argv.includes("--version")) {
 	process.exit(0);
 }
 const prompt = await Bun.stdin.text();
+await fakeProcess();
 
 const resumeAt = argv.indexOf("--resume");
 const resumed = resumeAt >= 0 ? argv[resumeAt + 1] : undefined;

@@ -6,6 +6,7 @@ import { hot } from "./hot";
 import { afterStops } from "./signals";
 
 const fixture = join(import.meta.dir, "fixtures", "signal-stop.ts");
+const agentFixture = join(import.meta.dir, "fixtures", "agent-stop.ts");
 
 const SERVE = `#!/bin/sh
 (sleep 30) & echo $! > "$DIR/runner"
@@ -29,7 +30,9 @@ afterEach(async () => {
 	}
 	procs = [];
 	for (const pid of grandchildren) {
-		if (alive(pid)) process.kill(pid, "SIGKILL");
+		for (const target of [-pid, pid]) {
+			if (alive(target)) process.kill(target, "SIGKILL");
+		}
 	}
 	grandchildren = new Set();
 	await rm(dir, { recursive: true, force: true });
@@ -66,8 +69,8 @@ async function readPid(name: string): Promise<number> {
 	throw new Error(`no ${name} pid`);
 }
 
-async function daemon(env: Record<string, string>) {
-	const proc = Bun.spawn(["bun", fixture], {
+async function daemon(env: Record<string, string>, script = fixture) {
+	const proc = Bun.spawn(["bun", script], {
 		env: { ...process.env, DIR: dir, OLLAMA: join(dir, "ollama"), ...env },
 		stdout: "pipe",
 		stderr: "inherit",
@@ -123,6 +126,35 @@ test("a stop that gives up at its bound still ends the started Ollama", async ()
 	proc.kill("SIGTERM");
 	expect(await exitWithin(proc, 4_000)).toBe(0);
 	for (const pid of children) expect(await gone(pid)).toBe(true);
+}, 15_000);
+
+async function agentProcesses(): Promise<number[]> {
+	const [line] = (await Bun.file(join(dir, "processes.jsonl")).text()).split(
+		"\n",
+	);
+	const started: { pid: number; child: number } = JSON.parse(line ?? "{}");
+	grandchildren.add(started.pid).add(started.child);
+	return [started.pid, started.child];
+}
+
+test("a stop ends the agent of a session that still runs, with its child", async () => {
+	const proc = await daemon({}, agentFixture);
+	const [agent, child] = await agentProcesses();
+	expect(alive(agent ?? 0) && alive(child ?? 0)).toBe(true);
+	proc.kill("SIGTERM");
+	expect(await exitWithin(proc, 3_000)).toBe(0);
+	for (const pid of [agent, child]) expect(await gone(pid ?? 0)).toBe(true);
+}, 15_000);
+
+test("a second signal during a stop that hangs ends the agent of a session and exits at once", async () => {
+	const proc = await daemon({ HANG: "1" }, agentFixture);
+	const [agent, child] = await agentProcesses();
+	proc.kill("SIGINT");
+	await Bun.sleep(200);
+	expect(alive(proc.pid)).toBe(true);
+	proc.kill("SIGINT");
+	expect(await exitWithin(proc, 1_000)).toBe(130);
+	for (const pid of [agent, child]) expect(await gone(pid ?? 0)).toBe(true);
 }, 15_000);
 
 const ANSWERING_OLLAMA = `const server = Bun.serve({ port: 0, fetch: () => Response.json({ version: "0.13.0" }) });
