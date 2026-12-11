@@ -343,6 +343,47 @@ describe("the stall guard", () => {
 		expect(parked[0]).toMatchObject({ status: "failed" });
 	});
 
+	test("a step that stops at its idle limit leaves no process of the agent behind", async () => {
+		const processes = join(sandbox.root, "processes.jsonl");
+		const claude = await fakeBin(sandbox.root, "claude", "fake-claude", {
+			FAKE_PROCESS_LOG: processes,
+			FAKE_PROCESS_IGNORES_TERM: "1",
+			FAKE_PROCESS_CHILD: "own",
+			FAKE_PROCESS_HANGS: "1",
+		});
+		const alive = (pid: number) => {
+			try {
+				process.kill(pid, 0);
+				return true;
+			} catch {
+				return false;
+			}
+		};
+		const { h } = await walk(
+			sandbox,
+			withPolicy([agent("worker")], { idleMinutes: 1 }),
+			{
+				harness: claudeCodeHarness({
+					claudeExecutable: claude,
+					abortGraceMs: 300,
+				}),
+			},
+		);
+		const [line] = (await readFile(processes, "utf8")).split("\n");
+		const started: { pid: number; child: number } = JSON.parse(line ?? "{}");
+		const left = [started.pid, started.child].filter(alive);
+		for (const target of left.flatMap((pid) => [-pid, pid])) {
+			try {
+				process.kill(target, "SIGKILL");
+			} catch {}
+		}
+		expect(payloads(await h.events(), "StepEnded")[0]).toMatchObject({
+			outcome: "fail",
+		});
+		expect(started.child).toBeGreaterThan(1);
+		expect(left).toEqual([]);
+	});
+
 	test("the node's own idle limit wins over the policy's", async () => {
 		const harness = fakeHarness(reportingScript("pass"));
 		const { h } = await walk(

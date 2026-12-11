@@ -1,4 +1,5 @@
 import type { AgentEvent } from "../port";
+import { END_GRACE_MS } from "./agent-processes";
 import type { Translator } from "./translate";
 
 const ABORTED = Symbol("aborted");
@@ -47,7 +48,7 @@ export async function* streamSession(options: {
 	abortGraceMs?: number;
 }): AsyncGenerator<AgentEvent> {
 	const { translator, signal } = options;
-	const graceMs = options.abortGraceMs ?? 5_000;
+	const graceMs = options.abortGraceMs ?? END_GRACE_MS;
 	const wakes = wakeup(signal);
 	let iterator: AsyncIterator<unknown> | undefined;
 	let thrown: unknown;

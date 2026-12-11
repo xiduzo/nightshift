@@ -5,6 +5,7 @@ import {
 	Client,
 	StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
+import { fakeProcess } from "./fake-process";
 
 const logPath = process.env.FAKE_ACP_LOG;
 const log = (entry: Record<string, unknown>) => {
@@ -173,6 +174,7 @@ class FakeAgent implements acp.Agent {
 
 	async prompt(params: acp.PromptRequest): Promise<acp.PromptResponse> {
 		const { sessionId } = params;
+		await fakeProcess();
 		log({
 			type: "prompt",
 			text: params.prompt

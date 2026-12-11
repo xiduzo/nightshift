@@ -74,7 +74,6 @@ export function withSpawnRewrite(
 		command: string,
 		env: Record<string, string> | undefined,
 	) => { command: string; env: Record<string, string> | undefined },
-	killAfterAbortMs = 10_000,
 ): SandboxProvider {
 	const wrap = (handle: SandboxHandle): SandboxHandle => {
 		let served: number | undefined;
@@ -90,26 +89,12 @@ export function withSpawnRewrite(
 			exec: (command, opts) => handle.process.exec(command, opts),
 			spawn: async (command, opts) => {
 				const next = rewrite(command, opts?.env);
-				const { signal, ...rest } = opts ?? {};
+				const rest = { ...opts };
+				delete rest.signal;
 				const spawned = await handle.process.spawn(next.command, {
 					...rest,
 					...(next.env ? { env: next.env } : {}),
 				});
-				if (signal) {
-					const kill = () => {
-						const timer = setTimeout(
-							() => void spawned.kill().catch(() => {}),
-							killAfterAbortMs,
-						);
-						timer.unref?.();
-						void spawned.wait().then(
-							() => clearTimeout(timer),
-							() => clearTimeout(timer),
-						);
-					};
-					if (signal.aborted) kill();
-					else signal.addEventListener("abort", kill, { once: true });
-				}
 				return {
 					pid: spawned.pid,
 					stdout: readyLines(spawned.stdout, (port) => {
