@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { noteId } from "../../../contract";
 import { DAY, judgePorts, NOW, PROJECT_FLOWS } from "../test-support";
 import { correctNotes } from "./correct-notes";
@@ -297,7 +297,11 @@ describe("correctNotes", () => {
 		await ports.logged({ type: "KnowledgeTidied", at: NOW, payload });
 		await ports.put(retired("run-2"), `- ${BATCH}\n${BY_ADA}${LEFT_OUT}`);
 		const noted = ports.runs.noted.length;
+		const reads = spyOn(ports.log, "facts");
 		expect(await correct()).toBeNull();
+		expect(reads.mock.calls.map(([, { kinds }]) => kinds)).toEqual([
+			["tidied"],
+		]);
 		expect(ports.folder.read("p1", retired("run-2"))).toContain(BATCH);
 		expect(ports.runs.noted).toHaveLength(noted);
 		expect(ports.folder.backups.size).toBe(1);
