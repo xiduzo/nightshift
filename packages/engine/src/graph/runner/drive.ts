@@ -202,10 +202,15 @@ export function createDrives(
 		await settled;
 	}
 
-	async function halt(row: RunRow, cut: CutShort): Promise<void> {
+	async function closeWork(row: RunRow, cut: CutShort): Promise<void> {
 		sleeps.forget(row.id);
 		await closeOpenWork(closeDeps, row.id, cut);
 		await pruneThread(() => threadOf(row), row.id);
+	}
+
+	async function halt(row: RunRow, cut: CutShort): Promise<void> {
+		await closeWork(row, cut);
+		threads.delete(row.id);
 	}
 
 	function untilGateClosed(
@@ -277,6 +282,7 @@ export function createDrives(
 		drive,
 		pruneThread,
 		takeFromDrive,
+		closeWork,
 		halt,
 		untilGateClosed,
 		reenter,
