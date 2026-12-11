@@ -93,12 +93,9 @@ describe("trackHeldLeases", () => {
 		await addRun("far", [STARTED, took("deploy")], FAR);
 	}
 
-	const HELD = () => [
-		{ runId: "interrupted", spaceId, names: ["db"] },
-		{ runId: "open", spaceId, names: ["deploy", "db"] },
-	];
+	const HELD = () => [{ runId: "open", spaceId, names: ["deploy", "db"] }];
 
-	test("the leases of open runs and of runs that ended interrupted are kept, here only", async () => {
+	test("the leases of open runs are kept, here only, and a run that an earlier stop interrupted keeps none", async () => {
 		await seed();
 		expect(await tracked()).toEqual(HELD());
 	});

@@ -24,6 +24,7 @@ const STOP_COMMAND_MS = 2 * 60_000;
 const STOP_WAIT_MS = 5_000;
 const PROBE_MS = 10_000;
 const DEV_NULL = "/dev/null";
+const NO_ANSWER = Symbol("no answer");
 
 type Running = {
 	device: Device;
@@ -53,12 +54,31 @@ export function createServiceKeeper(deps: {
 		if (before) await stopRunning(key, before);
 		const started = launch(input);
 		running.set(key, started.process);
-		const pid = await started.pid;
+		const { spec } = input;
+		const deadline = deps.now() + spec.timeoutMinutes * 60 * secondMs;
 		const tail = () => tailOf(readServiceLog(input.logPath) ?? "");
 		const failed = async (reason: string): Promise<BroughtUp> => {
 			await stopRunning(key, started.process);
 			return { kind: "failed", reason, logTail: tail() };
 		};
+		const answered = new AbortController();
+		const pid = await Promise.race([
+			started.pid,
+			pause(
+				deadline - deps.now(),
+				AbortSignal.any([input.signal, answered.signal]),
+			).then(() => NO_ANSWER),
+		]);
+		answered.abort();
+		if (pid === NO_ANSWER) {
+			if (input.signal.aborted) {
+				await stopRunning(key, started.process);
+				return { kind: "aborted", logTail: tail() };
+			}
+			return failed(
+				`The service was not ready after ${minutesText(spec.timeoutMinutes)}. Its computer did not answer.`,
+			);
+		}
 		if (started.process.exit && started.process.exit.code !== 0) {
 			return failed(
 				started.process.exit.reason ??
@@ -69,8 +89,6 @@ export function createServiceKeeper(deps: {
 			pid === null ? null : await processStart(input.device, input.cwd, pid);
 		await input.onStarted({ pid, startedAt });
 
-		const { spec } = input;
-		const deadline = deps.now() + spec.timeoutMinutes * 60 * secondMs;
 		let last: string | null = null;
 		while (true) {
 			if (input.signal.aborted) {

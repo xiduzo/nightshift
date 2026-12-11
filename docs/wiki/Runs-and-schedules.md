@@ -66,7 +66,7 @@ After a run ends, the line at the top of its page also says how its energy compa
 
 A viewer of a Space cannot resume a run.
 
-When Night Shift restarts, an interrupted run resumes by itself after a few seconds. The [run policy](#run-policy) can tell it to wait for you instead.
+When Night Shift restarts, an interrupted run resumes by itself after a few seconds. The [run policy](#run-policy) can tell it to wait for you instead. When the run cannot continue by itself, it says why and frees its leases. Resume it when the cause is gone.
 
 ## The report of a run
 

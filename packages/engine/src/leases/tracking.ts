@@ -9,13 +9,10 @@ const HOLDING_STATUSES = [
 	"running",
 	"waiting",
 	"sleeping",
-	"interrupted",
 ] as const satisfies readonly RunStatus[];
 
 function heldLeases(state: RunState): readonly Hold[] {
-	const { end } = state;
-	if (!end) return state.holds;
-	return end.status === "interrupted" ? state.endedHolding : [];
+	return state.end ? [] : state.holds;
 }
 
 export async function trackHeldLeases(deps: {

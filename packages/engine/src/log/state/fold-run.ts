@@ -312,6 +312,7 @@ function applyRunEvent(
 	run.waits = [];
 	if (e.type === "RunEnded") {
 		const { status, reason, result, endReason } = e.payload;
+		const endsAgain = e.payload.again === true && run.end !== null;
 		run.end = {
 			seq: e.seq,
 			at: e.at,
@@ -320,8 +321,10 @@ function applyRunEvent(
 			result: result ?? null,
 			endReason,
 		};
-		run.ends.push({ ...logged(e), openedAt: run.walk?.at ?? e.at });
-		run.endedHolding = run.holds;
+		const ended = { ...logged(e), openedAt: run.walk?.at ?? e.at };
+		if (endsAgain) run.ends[run.ends.length - 1] = ended;
+		else run.ends.push(ended);
+		if (!endsAgain) run.endedHolding = run.holds;
 		run.holds = [];
 		return;
 	}
