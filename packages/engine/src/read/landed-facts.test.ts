@@ -92,6 +92,28 @@ describe("landedFacts", () => {
 		]);
 	});
 
+	test("a run that ends again changes its status, and is no new end of the run", () => {
+		const event = landed(
+			"RunEnded",
+			{
+				status: "interrupted",
+				reason: "It did not continue on its own.",
+				endReason: "_OTHER",
+				again: true,
+			},
+			null,
+		);
+		expect(landedFacts([event])).toEqual([
+			{
+				kind: "other",
+				spaceId: "space-1",
+				runId: "r1",
+				seq: event.seq,
+				changes: "status",
+			},
+		]);
+	});
+
 	test("Gates, waits and step ends of a step, in the landing's order", () => {
 		const facts = landedFacts([
 			landed("GateOpened", { question: "Ship?", choices: [] }),

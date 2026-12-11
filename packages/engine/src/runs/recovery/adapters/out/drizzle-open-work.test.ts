@@ -50,6 +50,7 @@ const make = async () => {
 		},
 		letGone: () => ground.letGone,
 		events: (runId: string) => ground.deps.log.events(runId),
+		state: (runId: string) => ground.deps.log.state(runId),
 		async factsOfAnOlderVersion(runId: string) {
 			await ground.deps.db
 				.update(runFacts)
@@ -183,6 +184,47 @@ describe("OpenWork over drizzle", () => {
 			reason: "Night Shift stopped while this run ran.",
 		});
 		expect(types(await under.events("run-1"))).toEqual([
+			"RunStarted",
+			"RunEnded",
+		]);
+	});
+
+	test("notContinued gives an interrupted run its reason, as the same end of the run", async () => {
+		await under.add("run-1", STARTED, "here");
+		await under.openWork.close("run-1", {
+			kind: "interrupted",
+			reason: "Night Shift stopped while this run ran.",
+		});
+		await under.openWork.notContinued(
+			"run-1",
+			"Night Shift stopped while this run ran. It did not continue on its own: its stop time has passed.",
+		);
+		const events = await under.events("run-1");
+		expect(events.at(-1)).toMatchObject({
+			type: "RunEnded",
+			payload: {
+				status: "interrupted",
+				reason:
+					"Night Shift stopped while this run ran. It did not continue on its own: its stop time has passed.",
+				endReason: "_OTHER",
+				again: true,
+			},
+		});
+		const state = await under.state("run-1");
+		expect(state.status).toBe("interrupted");
+		expect(state.ends).toHaveLength(1);
+	});
+
+	test("notContinued of a run that is not interrupted appends nothing", async () => {
+		await under.add("run-1", STARTED, "here");
+		await under.add("run-ended", ENDED, "here");
+		await under.openWork.notContinued("run-1", "It did not continue.");
+		await under.openWork.notContinued("run-ended", "It did not continue.");
+		expect(types(await under.events("run-1"))).toEqual([
+			"RunStarted",
+			"StepStarted",
+		]);
+		expect(types(await under.events("run-ended"))).toEqual([
 			"RunStarted",
 			"RunEnded",
 		]);

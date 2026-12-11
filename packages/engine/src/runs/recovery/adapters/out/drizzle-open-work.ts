@@ -100,6 +100,21 @@ export function drizzleOpenWork(deps: DrizzleOpenWorkDeps): OpenWork {
 		},
 		close: (runId, cut) =>
 			closeOpenWork({ ...deps, holds: deps.runHolds }, runId, cut),
+		async notContinued(runId, reason) {
+			const { end } = await log.state(runId);
+			if (end?.status !== "interrupted") return;
+			await log.append({
+				type: "RunEnded",
+				runId,
+				payload: {
+					status: "interrupted",
+					reason,
+					endReason: end.endReason,
+					again: true,
+				},
+			});
+			deps.bus.publish(runId, { kind: "status-changed" });
+		},
 		letGo: (runId) => deps.runHolds.notContinuing(runId),
 	};
 }

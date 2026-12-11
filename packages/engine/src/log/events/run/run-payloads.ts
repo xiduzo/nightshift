@@ -79,6 +79,7 @@ export type RunPayloads = {
 		endReason: RunEndReason;
 		node?: string;
 		result?: RunResult;
+		again?: true;
 	};
 	RunWarned: { kind: RunWarningKind; message: string };
 	PullRequestOpened: { url: string };

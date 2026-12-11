@@ -77,6 +77,7 @@ function landedFact(e: LandedRunEvent): LandedFact {
 		changes: changeOf(e),
 	};
 	if (e.type === "RunEnded") {
+		if (e.payload.again) return { ...base, kind: "other" };
 		return { ...base, kind: "run-ended", status: e.payload.status };
 	}
 	if (e.type === "Scored") {

@@ -502,6 +502,13 @@ packages/engine/src/
       beside them (`parkedSteps`).
     - The daemon resumes interrupted runs itself under the same policy as
       before, now by `invoke(null)`.
+    - A resume of the daemon that is refused or fails before `RunResumed`
+      ends the run again as `interrupted` (`RunEnded` with `again: true`).
+      The reason says why the run did not continue. The run lets go of its
+      leases and its services. The fold reads that event as the same end:
+      the run keeps what it held, so a later resume takes it again.
+    - A run that an earlier stop interrupted does not get its leases
+      renewed at the next start. They expire (ADR 7, rule 5).
     - A drive that parked and died before its `RunEnded` parks again
       (`lostPark` in `reentry.ts`): the daemon's resume drives the thread
       with no answer, and that drive writes the end. The failed step does

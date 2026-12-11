@@ -7,6 +7,7 @@ export type OpenWork = {
 		runId: string,
 		cut: { kind: "interrupted"; reason: string; waits?: boolean },
 	): Promise<void>;
+	notContinued(runId: string, reason: string): Promise<void>;
 	letGo(runId: string): Promise<void>;
 };
 

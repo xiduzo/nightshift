@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { Refusal } from "@nightshift/refusal";
 import { runRecord } from "../../../access/adapters/out/in-memory-run-records";
 import type { TakeOptions } from "../../../graph";
-import type { EnginePayloads } from "../../../log";
+import type { EnginePayloads, LoggedEvent } from "../../../log";
+import { RunRefusal } from "../../../run-status";
 import { eventsOf } from "../adapters/out/in-memory-neighbours";
 import { recoveryPorts } from "../test-support";
 import {
@@ -48,10 +50,14 @@ async function setup(
 	log = interrupted(),
 ) {
 	const ports = await recoveryPorts();
-	ports.runs.add(runRecord({ id: RUN_ID, spaceId: "space-1" }));
+	const row = runRecord({ id: RUN_ID, spaceId: "space-1" });
+	ports.runs.add(row);
 	ports.facts.seed(RUN_ID, log);
+	ports.turns.set(RUN_ID, { row, runState: ports.fold(log), active: false });
 	const options: (TakeOptions | undefined)[] = [];
+	const explained: { runId: string; reason: string }[] = [];
 	let why: string | null = null;
+	let failure: unknown = null;
 	const resume = resumeInterruptedRun({
 		stopped: () => false,
 		recovered: async () => {},
@@ -60,24 +66,41 @@ async function setup(
 		facts: ports.facts,
 		turns: {
 			isActive: (runId) => ports.turns.isActive(runId),
-			take: (runId, intent, given) => {
+			hold: (runId, work) => ports.turns.hold(runId, work),
+			take: async (runId, intent, given) => {
 				options.push(given);
-				return ports.turns.take(runId, intent, given);
+				const taken = await ports.turns.take(runId, intent, given);
+				if (failure) throw failure;
+				return taken;
 			},
 		},
 		checkResume: async () => why,
-		openWork: ports.openWork,
+		openWork: {
+			letGo: (runId) => ports.openWork.letGo(runId),
+			async notContinued(runId, reason) {
+				explained.push({ runId, reason });
+			},
+		},
 		...overrides,
 	});
 	return {
 		ports,
 		resume,
 		options,
+		explained,
 		because(reason: string) {
 			why = reason;
 		},
+		failsWith(error: unknown) {
+			failure = error;
+		},
+		nowIs(events: LoggedEvent[], active = false) {
+			ports.turns.set(RUN_ID, { row, runState: ports.fold(events), active });
+		},
 	};
 }
+
+const STOPPED = "Night Shift stopped while this run ran.";
 
 describe("resumeInterruptedRun", () => {
 	test("an interrupted run continues in a Turn of the daemon, inside the start hold of its Space", async () => {
@@ -130,15 +153,131 @@ describe("resumeInterruptedRun", () => {
 		expect(ports.turns.taken).toEqual([]);
 	});
 
-	test("a run that may not continue now says why and lets go of what it holds", async () => {
-		const { ports, resume, because } = await setup();
+	test("a run that may not continue now says why on the run and lets go of what it holds", async () => {
+		const { ports, resume, because, explained } = await setup();
 		because("its stop time has passed.");
 		await resume(RUN_ID);
 		expect(ports.turns.taken).toEqual([]);
+		expect(explained).toEqual([
+			{
+				runId: RUN_ID,
+				reason: `${STOPPED} It did not continue on its own: its stop time has passed.`,
+			},
+		]);
 		expect(ports.openWork.letGone).toEqual([RUN_ID]);
-		expect(warned[0]?.[0]).toBe(
-			"[engine] run run-1 did not continue on its own: its stop time has passed.",
+	});
+
+	test("a resume that another run's lease refuses says so on the run and lets go of what it holds", async () => {
+		const { ports, resume, failsWith, explained } = await setup();
+		const words =
+			'The run "deploy" holds the lease "stack" now. Resume this run when that run lets go of it.';
+		failsWith(new RunRefusal("not-now", words));
+		await resume(RUN_ID);
+		expect(explained).toEqual([
+			{
+				runId: RUN_ID,
+				reason: `${STOPPED} It did not continue on its own: ${words}`,
+			},
+		]);
+		expect(ports.openWork.letGone).toEqual([RUN_ID]);
+	});
+
+	test("a resume whose service does not start again says so on the run and lets go of what it holds", async () => {
+		const { ports, resume, failsWith, explained } = await setup();
+		const words =
+			'The service "stack" did not start again. Its computer cannot be reached now. Try again later.';
+		failsWith(new RunRefusal("not-now", words));
+		await resume(RUN_ID);
+		expect(explained[0]?.reason).toBe(
+			`${STOPPED} It did not continue on its own: ${words}`,
 		);
+		expect(ports.openWork.letGone).toEqual([RUN_ID]);
+	});
+
+	test("a resume that the Host of the leases cannot answer says so on the run and lets go of what it holds", async () => {
+		const { ports, resume, failsWith, explained } = await setup();
+		failsWith(new Refusal("unavailable", "The Host cannot be reached now."));
+		await resume(RUN_ID);
+		expect(explained[0]?.reason).toBe(
+			`${STOPPED} It did not continue on its own: The Host cannot be reached now.`,
+		);
+		expect(ports.openWork.letGone).toEqual([RUN_ID]);
+	});
+
+	test("a resume that fails for a reason Night Shift does not know tells the person to resume the run, with no internals", async () => {
+		const { ports, resume, failsWith, explained } = await setup();
+		failsWith(new Error("SQLITE_BUSY: database is locked"));
+		await resume(RUN_ID);
+		expect(explained[0]?.reason).toBe(
+			`${STOPPED} It did not continue on its own: something went wrong in Night Shift. Resume the run to try again.`,
+		);
+		expect(ports.openWork.letGone).toEqual([RUN_ID]);
+		expect(failed[0]?.[0]).toBe("[engine] could not resume run run-1");
+	});
+
+	test("a resume that fails while a person continued the run meanwhile leaves the run alone", async () => {
+		const { ports, resume, failsWith, explained, nowIs } = await setup();
+		failsWith(new RunRefusal("not-now", "This run is still running."));
+		nowIs(
+			[
+				...interrupted(),
+				...eventsOf(RUN_ID).push("RunResumed", {
+					nodeId: "a",
+					stepId: null,
+					prompt: null,
+					by: "person",
+				}).events,
+			],
+			true,
+		);
+		await resume(RUN_ID);
+		expect(explained).toEqual([]);
+		expect(ports.openWork.letGone).toEqual([]);
+	});
+
+	test("a resume that fails for a run that another Device walks now leaves the run alone", async () => {
+		const elsewhere = new RunRefusal(
+			"walked-elsewhere",
+			"Another device runs this run. Try again on that device.",
+		);
+		const { ports, resume, failsWith, explained } = await setup({
+			turns: {
+				isActive: () => false,
+				take: async () => {
+					throw elsewhere;
+				},
+				hold: async () => {
+					throw elsewhere;
+				},
+			},
+		});
+		failsWith(elsewhere);
+		await resume(RUN_ID);
+		expect(explained).toEqual([]);
+		expect(ports.openWork.letGone).toEqual([]);
+	});
+
+	test("a resume that fails because Night Shift stops writes nothing on the run", async () => {
+		let stopped = false;
+		const { ports, resume, explained } = await setup({
+			stopped: () => stopped,
+			turns: {
+				isActive: () => false,
+				hold: async () => {
+					throw new Error("no hold while Night Shift stops");
+				},
+				take: async () => {
+					stopped = true;
+					throw new Refusal(
+						"unavailable",
+						"Night Shift is restarting. Try again in a moment.",
+					);
+				},
+			},
+		});
+		await resume(RUN_ID);
+		expect(explained).toEqual([]);
+		expect(ports.openWork.letGone).toEqual([]);
 	});
 
 	test("a stopped engine resumes nothing", async () => {

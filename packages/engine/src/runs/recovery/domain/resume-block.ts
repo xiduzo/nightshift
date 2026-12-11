@@ -64,6 +64,12 @@ export async function resumeBlock(facts: ResumeFacts): Promise<string | null> {
 	}
 }
 
+export function resumeFailure(error: unknown): string {
+	return error instanceof Refusal
+		? error.message
+		: "something went wrong in Night Shift. Resume the run to try again.";
+}
+
 export function interruptedReason(why: string | null): string {
 	return why
 		? `${INTERRUPTED_REASON} It did not continue on its own: ${why}`

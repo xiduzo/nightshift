@@ -23,6 +23,16 @@ const device = {
 	exec: (input: Parameters<Device["exec"]>[0]) => spawnCommand(input),
 } as unknown as Device;
 
+const silent = {
+	...device,
+	exec: (input: Parameters<Device["exec"]>[0]) =>
+		(async function* () {
+			await new Promise((resolve) =>
+				input.signal.addEventListener("abort", resolve, { once: true }),
+			);
+		})(),
+} as unknown as Device;
+
 let dir: string;
 let groups: number[];
 beforeEach(() => {
@@ -213,6 +223,49 @@ describe("bringUp", () => {
 		});
 		const port = readFileSync(join(dir, "port"), "utf8");
 		expect(await answers(`http://127.0.0.1:${port}`)).toBe(false);
+	});
+
+	test("given a computer that does not answer the start, when the time runs out, then the service failed and says so", async () => {
+		const services = keeper();
+		const up = await services.bringUp({
+			runId: "run-1",
+			nodeId: "stack",
+			scope: null,
+			device: silent,
+			here: false,
+			cwd: dir,
+			spec: spec(),
+			logPath: join(dir, "logs", "stack.log"),
+			signal: new AbortController().signal,
+			onStarted: async () => {
+				throw new Error("The service did not start.");
+			},
+		});
+
+		expect(up).toMatchObject({
+			kind: "failed",
+			reason:
+				"The service was not ready after 1 minute. Its computer did not answer.",
+		});
+	});
+
+	test("given a computer that does not answer the start, when the run stops, then the service ends aborted", async () => {
+		const stop = new AbortController();
+		const result = keeper().bringUp({
+			runId: "run-1",
+			nodeId: "stack",
+			scope: null,
+			device: silent,
+			here: false,
+			cwd: dir,
+			spec: spec(),
+			logPath: join(dir, "logs", "stack.log"),
+			signal: stop.signal,
+			onStarted: async () => {},
+		});
+		setTimeout(() => stop.abort(), 20);
+
+		expect((await result).kind).toBe("aborted");
 	});
 
 	test("given a stop of the run, when the service is not ready yet, then it ends aborted and its process stops", async () => {

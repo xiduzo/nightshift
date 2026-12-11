@@ -52,6 +52,37 @@ describe("the run's status and end", () => {
 		});
 	});
 
+	test("a run that ends again with no walk between keeps what it held, and has one end with the new reason", () => {
+		const lease = {
+			name: "stack",
+			nodeId: "lock",
+			ttlMinutes: 30,
+			scope: null,
+		};
+		const interrupted = log()
+			.runStarted()
+			.push("LeaseTaken", lease)
+			.push("LeaseTaken", { ...lease, name: "ports" })
+			.ended("interrupted", "Night Shift stopped while this run ran.")
+			.push("LeaseTaken", { ...lease, again: true });
+		const first = interrupted.state();
+		const state = interrupted
+			.push("RunEnded", {
+				status: "interrupted",
+				reason: "It did not continue on its own.",
+				endReason: "_OTHER",
+				again: true,
+			})
+			.state();
+		expect(state.status).toBe("interrupted");
+		expect(state.end?.reason).toBe("It did not continue on its own.");
+		expect(state.endedHolding).toEqual(first.endedHolding);
+		expect(state.endedHolding).toHaveLength(2);
+		expect(state.holds).toEqual([]);
+		expect(state.ends).toHaveLength(1);
+		expect(state.ends[0]?.openedAt).toBe(first.ends[0]?.openedAt);
+	});
+
 	test("an End node's end gives its result, and its message as the reason", () => {
 		const nothing = log()
 			.runStarted()
