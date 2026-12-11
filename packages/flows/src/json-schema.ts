@@ -3,17 +3,37 @@ import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
 import { isRecord } from "./json";
 import { FILE_FORMAT, RESERVED_DATA_KEYS } from "./shapes";
 
-const ajv = new Ajv2020({ allErrors: true, strict: false });
-ajv.addFormat(FILE_FORMAT, true);
-const compiled = new Map<string, ValidateFunction>();
+const SCHEMAS_KEPT = 200;
+
+let ajv = newValidator();
+let compiled = new Map<string, ValidateFunction>();
+
+function newValidator(): Ajv2020 {
+	const validator = new Ajv2020({ allErrors: true, strict: false });
+	validator.addFormat(FILE_FORMAT, true);
+	return validator;
+}
 
 function compile(schema: Record<string, unknown>): ValidateFunction {
 	const key = JSON.stringify(schema);
 	const known = compiled.get(key);
 	if (known) return known;
-	const validate = ajv.compile(schema);
+	if (compiled.size >= SCHEMAS_KEPT) {
+		ajv = newValidator();
+		compiled = new Map();
+	}
+	const validate = compileNew(schema);
 	compiled.set(key, validate);
 	return validate;
+}
+
+function compileNew(schema: Record<string, unknown>): ValidateFunction {
+	try {
+		return ajv.compile(schema);
+	} catch (error) {
+		ajv.removeSchema(schema);
+		throw error;
+	}
 }
 
 export function schemaProblem(schema: Record<string, unknown>): string | null {
