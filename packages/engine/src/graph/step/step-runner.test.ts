@@ -77,6 +77,7 @@ type Row = {
 	goto: string;
 	ran: boolean;
 	pending?: Partial<Record<string, unknown>>;
+	setUp?: "outlasts-budget";
 };
 
 let sandbox: Sandbox;
@@ -135,13 +136,28 @@ async function runRow(row: Row) {
 		case "none":
 			break;
 	}
+	if (row.setUp === "outlasts-budget") {
+		const device = testDevice(h.local);
+		ctx = {
+			...ctx,
+			placement: placementOn(() => ({
+				...device,
+				restoreWorktree: async (input) => {
+					await Bun.sleep(SHORT_MINUTE * 3);
+					return device.restoreWorktree(input);
+				},
+			})),
+		};
+	}
 	const before = (await h.events()).length;
+	const abortedAtStart: boolean[] = [];
 
 	const body = async (
 		step: StepHandle,
 		entry: StepEntry,
 	): Promise<BodyResult> => {
 		seen.push(entry);
+		abortedAtStart.push(step.signal.aborted);
 		step.record(null, { type: "command-start", command: "fake" });
 		switch (row.body) {
 			case "ends":
@@ -159,11 +175,13 @@ async function runRow(row: Row) {
 				expect(step.signal.aborted).toBe(true);
 				return { kind: "aborted", outputs: { visit: step.visit } };
 			case "runs-until-aborted":
-				await new Promise<void>((resolve) =>
-					step.signal.addEventListener("abort", () => resolve(), {
-						once: true,
-					}),
-				);
+				if (!step.signal.aborted) {
+					await new Promise<void>((resolve) =>
+						step.signal.addEventListener("abort", () => resolve(), {
+							once: true,
+						}),
+					);
+				}
 				return { kind: "aborted", outputs: { visit: step.visit } };
 			case "throws":
 				throw new Error("boom");
@@ -191,6 +209,7 @@ async function runRow(row: Row) {
 		appended: events.slice(before).map((e) => e.type),
 		events,
 		seen,
+		abortedAtStart,
 	};
 }
 
@@ -500,6 +519,27 @@ describe("the step runner", () => {
 			goto: "",
 			ran: true,
 		});
+		expect(payloads(late.events, "StepEnded")).toEqual([
+			{
+				outcome: "error",
+				outputs: { visit: 1, outcome: "error" },
+				error: "The step ran past its time budget of 1 min.",
+			},
+		]);
+	});
+
+	test("a time budget that ends while the Device still gets the run's copy ready ends the step with the budget's error", async () => {
+		const late = await runRow({
+			entry: "new",
+			situation: "time-budget",
+			body: "runs-until-aborted",
+			setUp: "outlasts-budget",
+			appends: [],
+			goto: "",
+			ran: true,
+		});
+		expect(late.abortedAtStart).toEqual([true]);
+		expect(late.result.goto).toEqual(["park__n"]);
 		expect(payloads(late.events, "StepEnded")).toEqual([
 			{
 				outcome: "error",
