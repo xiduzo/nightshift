@@ -66,10 +66,11 @@ export function createTranslator(options: {
 	stepReport?: AgentSessionInput["stepReport"];
 	profile: HarnessProfile;
 	knownSessionId?: string;
+	resumed?: boolean;
 }): Translator {
 	const rules = reportRules(options.stepReport);
 	const profile = options.profile;
-	const observe = profile.createObserver();
+	const observe = profile.createObserver({ resumed: options.resumed === true });
 	const readEvents = profile.createEventReader?.();
 	const queued: AgentEvent[] = [];
 	const waiting: (() => void)[] = [];

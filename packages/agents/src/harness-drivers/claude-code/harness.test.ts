@@ -441,6 +441,41 @@ describe("claudeCodeHarness with limits", () => {
 	});
 });
 
+describe("claudeCodeHarness and what a session cost", () => {
+	async function finished(
+		claude: string,
+		resumeSessionId?: string,
+	): Promise<{ sessionId: string; costUsd: number | undefined }> {
+		let sessionId = "";
+		let costUsd: number | undefined;
+		for await (const event of claudeCodeHarness({
+			claudeExecutable: claude,
+		}).run(input(resumeSessionId ? { resumeSessionId } : {}))) {
+			if (event.type === "session") sessionId = event.sessionId;
+			if (event.type === "finished") costUsd = event.usage?.costUsd;
+		}
+		return { sessionId, costUsd };
+	}
+
+	test("three sessions on one Claude Code session cost together what Claude Code counted", async () => {
+		const costState = join(dir, "cost-state.json");
+		const claude = await fakeBin(dir, "claude", "fake-claude", {
+			FAKE_CLAUDE_COST_USD: "0.25",
+			FAKE_CLAUDE_COST_STATE: costState,
+		});
+		const first = await finished(claude);
+		const second = await finished(claude, first.sessionId);
+		const third = await finished(claude, first.sessionId);
+		const counted: Record<string, number> = JSON.parse(
+			await readFile(costState, "utf8"),
+		);
+		expect(counted).toEqual({ [first.sessionId]: 0.75 });
+		expect([first.costUsd, second.costUsd, third.costUsd]).toEqual([
+			0.25, 0.25, 0.25,
+		]);
+	});
+});
+
 describe("claudeCodeHarness with a step report spec", () => {
 	const spec: StepReportSpec = {
 		outcomes: [

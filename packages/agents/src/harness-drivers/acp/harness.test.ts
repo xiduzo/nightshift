@@ -211,9 +211,12 @@ describe("acpHarness", () => {
 			observeAcpEvent(
 				{},
 				chunk("Error: You have exceeded your monthly quota (Request ID: X)"),
+				{ resumed: false },
 			).resultError,
 		).toStartWith("Error: You have exceeded");
-		expect(observeAcpEvent({}, chunk("The quota is fine."))).toEqual({});
+		expect(
+			observeAcpEvent({}, chunk("The quota is fine."), { resumed: false }),
+		).toEqual({});
 	});
 
 	test("permission modes map onto the adapter's ACP policy", () => {
@@ -273,21 +276,35 @@ describe("observeAcpEvent", () => {
 		update: { sessionUpdate: "usage_update", used: 1000, size: 200000, cost },
 	});
 
-	test("a usage update in dollars is the cost so far and at the end", () => {
+	test("a usage update in dollars is the cost so far and at the end of a new session", () => {
 		const signals = observeAcpEvent(
 			{},
 			usageUpdate({ amount: 0.42, currency: "USD" }),
+			{ resumed: false },
 		);
 		const usage = { inputTokens: 0, outputTokens: 0, costUsd: 0.42 };
 		expect(signals.liveUsage).toEqual(usage);
 		expect(signals.resultUsage).toEqual(usage);
 	});
 
+	test("the total of a continued session is not what this session cost", () => {
+		const signals = {};
+		expect(
+			observeAcpEvent(signals, usageUpdate({ amount: 0.42, currency: "USD" }), {
+				resumed: true,
+			}),
+		).toBe(signals);
+	});
+
 	test("a usage update without a cost in dollars changes nothing", () => {
 		const signals = {};
-		expect(observeAcpEvent(signals, usageUpdate(null))).toBe(signals);
 		expect(
-			observeAcpEvent(signals, usageUpdate({ amount: 1, currency: "EUR" })),
+			observeAcpEvent(signals, usageUpdate(null), { resumed: false }),
+		).toBe(signals);
+		expect(
+			observeAcpEvent(signals, usageUpdate({ amount: 1, currency: "EUR" }), {
+				resumed: false,
+			}),
 		).toBe(signals);
 	});
 });

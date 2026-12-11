@@ -56,11 +56,40 @@ function tokensOf(usage: Record<string, unknown>): AgentUsage {
 	};
 }
 
+type ResultCost = (message: Record<string, unknown>) => number | undefined;
+
+const sessionTotal: ResultCost = (message) => asNumber(message.total_cost_usd);
+
+function costSinceLastResult(
+	message: Record<string, unknown>,
+): number | undefined {
+	const models = message.model_usage_since_last_result;
+	if (!isRecord(models)) return undefined;
+	let cost = 0;
+	for (const model of Object.values(models)) {
+		const usd = isRecord(model) ? asNumber(model.costUSD) : undefined;
+		if (usd === undefined) return undefined;
+		cost += usd;
+	}
+	return cost;
+}
+
+function costOfThisCall(): ResultCost {
+	let spent: number | undefined = 0;
+	return (message) => {
+		const added = costSinceLastResult(message);
+		spent =
+			spent === undefined || added === undefined ? undefined : spent + added;
+		return spent;
+	};
+}
+
 function usageFromSdkResult(
 	message: Record<string, unknown>,
+	costOf: ResultCost,
 ): AgentUsage | undefined {
+	const costUsd = costOf(message);
 	if (!isRecord(message.usage)) return undefined;
-	const costUsd = asNumber(message.total_cost_usd);
 	return {
 		...tokensOf(message.usage),
 		...(costUsd !== undefined ? { costUsd } : {}),
@@ -85,9 +114,10 @@ function sumTokens(usages: Iterable<AgentUsage>): AgentUsage {
 	return total;
 }
 
-export function observeSdkMessage(
+function observeSdkMessage(
 	signals: SdkSignals,
 	message: unknown,
+	costOf: ResultCost,
 ): SdkSignals {
 	if (!isRecord(message)) return signals;
 
@@ -138,7 +168,7 @@ export function observeSdkMessage(
 	}
 
 	if (message.type === "result") {
-		const resultUsage = usageFromSdkResult(message);
+		const resultUsage = usageFromSdkResult(message, costOf);
 		const resultText = asString(message.result);
 		const next: SdkSignals = {
 			...signals,
@@ -199,14 +229,14 @@ function claudeCallUsage(
 	return undefined;
 }
 
-export function createClaudeCodeObserver(): (
-	signals: SdkSignals,
-	message: unknown,
-) => SdkSignals {
+export function createClaudeCodeObserver(session: {
+	resumed: boolean;
+}): (signals: SdkSignals, message: unknown) => SdkSignals {
 	const calls = new Map<string, AgentUsage>();
 	const current = new Map<string, string>();
+	const costOf = session.resumed ? costOfThisCall() : sessionTotal;
 	return (signals, message) => {
-		const next = observeSdkMessage(signals, message);
+		const next = observeSdkMessage(signals, message, costOf);
 		const call = claudeCallUsage(message, current);
 		if (!call) return next;
 		const before = calls.get(call.id);

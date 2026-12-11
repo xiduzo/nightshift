@@ -2,7 +2,7 @@ import { describe, expect, spyOn, test } from "bun:test";
 import { Refusal } from "@nightshift/refusal";
 import {
 	CLAUDE_CODE_PROFILE,
-	observeSdkMessage,
+	createClaudeCodeObserver,
 } from "../harness-drivers/claude-code/profile";
 import { CODEX_PROFILE } from "../harness-drivers/codex/harness";
 import type { AgentEvent } from "../port/types";
@@ -29,6 +29,16 @@ const runFinished = {
 	},
 };
 
+const result = {
+	type: "result",
+	subtype: "success",
+	is_error: false,
+	total_cost_usd: 0.0123,
+	usage: { input_tokens: 1200, output_tokens: 34 },
+};
+
+const observeClaude = createClaudeCodeObserver({ resumed: false });
+
 function feed(
 	translator: Translator,
 	chunks: unknown[],
@@ -48,7 +58,9 @@ const newTranslator = () =>
 
 describe("createTranslator", () => {
 	test("maps a full session", () => {
-		const events = feed(newTranslator(), [
+		const translator = newTranslator();
+		translator.observeSdk(result);
+		const events = feed(translator, [
 			{ type: "RUN_STARTED", runId: "r", threadId: "t" },
 			session,
 			{ type: "TEXT_MESSAGE_START", messageId: "m1", role: "assistant" },
@@ -1232,15 +1244,15 @@ describe("step reports", () => {
 	});
 });
 
-describe("observeSdkMessage", () => {
+describe("the Claude Code observer", () => {
 	test("ignores unrelated messages", () => {
 		const signals = {};
+		expect(observeClaude(signals, { type: "system", subtype: "init" })).toBe(
+			signals,
+		);
+		expect(observeClaude(signals, "not json")).toBe(signals);
 		expect(
-			observeSdkMessage(signals, { type: "system", subtype: "init" }),
-		).toBe(signals);
-		expect(observeSdkMessage(signals, "not json")).toBe(signals);
-		expect(
-			observeSdkMessage(signals, {
+			observeClaude(signals, {
 				type: "assistant",
 				message: { content: [] },
 			}),
@@ -1249,7 +1261,7 @@ describe("observeSdkMessage", () => {
 
 	test("a non-success subtype is a failure with the joined errors", () => {
 		expect(
-			observeSdkMessage(
+			observeClaude(
 				{},
 				{
 					type: "result",
@@ -1363,7 +1375,7 @@ describe("network errors", () => {
 
 	test("an assistant error that is not the network is ignored", () => {
 		expect(
-			observeSdkMessage(
+			observeClaude(
 				{},
 				{
 					type: "assistant",

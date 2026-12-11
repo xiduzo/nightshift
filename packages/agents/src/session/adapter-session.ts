@@ -262,6 +262,7 @@ export function harnessSession(options: {
 		fallbackSessionId: input.resumeSessionId ?? randomUUID(),
 		stepReport: input.stepReport ?? false,
 		profile: spec.profile,
+		resumed: input.resumeSessionId !== undefined,
 		...(spec.resumeIsSilent && input.resumeSessionId
 			? { knownSessionId: input.resumeSessionId }
 			: {}),

@@ -11,6 +11,8 @@ export {
 	usageLimitScript,
 } from "./fake";
 
+export { fakeBin } from "./fixtures/bin";
+
 export function fixturePath(name: string): string {
 	return join(import.meta.dir, "fixtures", name);
 }

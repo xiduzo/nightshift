@@ -1,4 +1,4 @@
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 
 type Call = { name: string; arguments: unknown };
 
@@ -11,7 +11,9 @@ if (argv.includes("--version")) {
 }
 const prompt = await Bun.stdin.text();
 
-const sessionId = "fake-claude-session";
+const resumeAt = argv.indexOf("--resume");
+const resumed = resumeAt >= 0 ? argv[resumeAt + 1] : undefined;
+const sessionId = resumed ?? "fake-claude-session";
 const print = (message: unknown) =>
 	process.stdout.write(`${JSON.stringify(message)}\n`);
 
@@ -165,6 +167,27 @@ for (const call of calls) {
 const sleepMs = Number(process.env.FAKE_CLAUDE_SLEEP_MS ?? 0);
 if (sleepMs > 0) await Bun.sleep(sleepMs);
 
+const costState = process.env.FAKE_CLAUDE_COST_STATE;
+
+function restoredCostUsd(): number {
+	if (!resumed || !costState) return 0;
+	try {
+		const totals: Record<string, number> = JSON.parse(
+			readFileSync(costState, "utf8"),
+		);
+		return totals[resumed] ?? 0;
+	} catch {
+		return 0;
+	}
+}
+
+const callCostUsd = Number(process.env.FAKE_CLAUDE_COST_USD ?? 0.0012);
+const totalCostUsd = restoredCostUsd() + callCostUsd;
+if (costState) {
+	writeFileSync(costState, JSON.stringify({ [sessionId]: totalCostUsd }));
+}
+const modelUsage = (costUSD: number) => ({ "fake-model": { costUSD } });
+
 const resultError = process.env.FAKE_CLAUDE_RESULT_ERROR;
 print({
 	type: "result",
@@ -172,6 +195,8 @@ print({
 	is_error: resultError !== undefined,
 	result: resultError ?? process.env.FAKE_CLAUDE_RESULT ?? "Done.",
 	session_id: sessionId,
-	total_cost_usd: Number(process.env.FAKE_CLAUDE_COST_USD ?? 0.0012),
+	total_cost_usd: totalCostUsd,
 	usage: { input_tokens: 10, output_tokens: 5 },
+	modelUsage: modelUsage(totalCostUsd),
+	model_usage_since_last_result: modelUsage(callCostUsd),
 });

@@ -14,10 +14,6 @@ export function usageFromChunk(chunk: AgUiChunk): AgentUsage | undefined {
 			? tanstack.usage
 			: undefined;
 	if (!usage) return undefined;
-	const details = isRecord(usage.providerUsageDetails)
-		? usage.providerUsageDetails
-		: undefined;
-	const costUsd = details ? asNumber(details.totalCostUsd) : undefined;
 	const prompt = isRecord(usage.promptTokensDetails)
 		? usage.promptTokensDetails
 		: undefined;
@@ -30,7 +26,6 @@ export function usageFromChunk(chunk: AgUiChunk): AgentUsage | undefined {
 		outputTokens: asNumber(usage.completionTokens) ?? 0,
 		...(cacheReadTokens !== undefined ? { cacheReadTokens } : {}),
 		...(cacheWriteTokens !== undefined ? { cacheWriteTokens } : {}),
-		...(costUsd !== undefined ? { costUsd } : {}),
 	};
 }
 
