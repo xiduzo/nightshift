@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { fakeHarness, reportingScript } from "@nightshift/agents/testing";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { claudeCodeHarness } from "@nightshift/agents";
+import {
+	fakeBin,
+	fakeHarness,
+	reportingScript,
+} from "@nightshift/agents/testing";
 import type { AgentNode, Policy } from "@nightshift/flows";
 import { now } from "@nightshift/time";
 import { getRunRow } from "../../log";
@@ -141,6 +148,50 @@ describe("the run budget", () => {
 				"The run spent $1.50 of its $1.50 budget, so it stopped. Resume it to spend up to $1.50 more.",
 		});
 		expect(payloads(await h.events(), "RunWarned")[0]?.kind).toBe("budget");
+	});
+
+	test("a run that continues one Claude Code session keeps what each session cost, so it stops at its budget and not before", async () => {
+		const costState = join(sandbox.root, "claude-cost-state.json");
+		const claudeLog = join(sandbox.root, "claude.jsonl");
+		const claude = await fakeBin(sandbox.root, "claude", "fake-claude", {
+			FAKE_CLAUDE_COST_USD: "0.25",
+			FAKE_CLAUDE_COST_STATE: costState,
+			FAKE_CLAUDE_LOG: claudeLog,
+			FAKE_CLAUDE_CALLS: JSON.stringify([
+				{
+					name: "report_step",
+					arguments: { outcome: "fail", summary: "Again." },
+				},
+			]),
+		});
+		const { h } = await walk(
+			sandbox,
+			withPolicy(
+				[agent("worker", { session: "resume" })],
+				{ budgetUsd: 1.25 },
+				[{ ...edge("again", "worker", "fail", "worker"), max: 3 }],
+			),
+			{ harness: claudeCodeHarness({ claudeExecutable: claude }) },
+		);
+		const logged = await h.events();
+		expect(payloads(logged, "SessionStarted")).toHaveLength(4);
+		expect(payloads(logged, "SessionEnded").map((p) => p.costUsd)).toEqual([
+			0.25, 0.25, 0.25, 0.25,
+		]);
+		expect(JSON.parse(await readFile(costState, "utf8"))).toEqual({
+			"fake-claude-session": 1,
+		});
+		expect(
+			payloads(logged, "RunWarned").filter((w) => w.kind === "budget"),
+		).toEqual([]);
+		const budgets = (await readFile(claudeLog, "utf8"))
+			.trim()
+			.split("\n")
+			.map((line) => {
+				const argv: string[] = JSON.parse(line).argv;
+				return argv[argv.indexOf("--max-budget-usd") + 1];
+			});
+		expect(budgets).toEqual(["1.25", "1.00", "0.75", "0.50"]);
 	});
 
 	test("without a budget nothing stops and the harness gets no budget", async () => {

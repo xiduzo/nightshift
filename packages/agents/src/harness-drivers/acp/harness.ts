@@ -96,7 +96,11 @@ export type AcpHarnessOptions = {
 	piAcp?: string[];
 };
 
-export function observeAcpEvent(signals: SdkSignals, raw: unknown): SdkSignals {
+export function observeAcpEvent(
+	signals: SdkSignals,
+	raw: unknown,
+	session: { resumed: boolean },
+): SdkSignals {
 	const event = raw as {
 		kind?: string;
 		update?: {
@@ -110,6 +114,7 @@ export function observeAcpEvent(signals: SdkSignals, raw: unknown): SdkSignals {
 	if (update?.sessionUpdate === "usage_update") {
 		const amount = update.cost?.amount;
 		if (
+			session.resumed ||
 			update.cost?.currency !== "USD" ||
 			typeof amount !== "number" ||
 			!Number.isFinite(amount)
@@ -142,8 +147,9 @@ function messageText(raw: unknown): string | undefined {
 export function observeAcpTextEvent(
 	signals: SdkSignals,
 	raw: unknown,
+	session: { resumed: boolean },
 ): SdkSignals {
-	const next = observeAcpEvent(signals, raw);
+	const next = observeAcpEvent(signals, raw, session);
 	const text = messageText(raw);
 	return text === undefined
 		? next
@@ -159,7 +165,8 @@ export function acpSpec(name: string, agent: AcpAgent): HarnessSpec {
 			label: agent.label,
 			sessionEvent: `${name}.session-id`,
 			planEvent: acpPlanEvent(name),
-			createObserver: () => (mcp ? observeAcpEvent : observeAcpTextEvent),
+			createObserver: (session) => (signals, raw) =>
+				(mcp ? observeAcpEvent : observeAcpTextEvent)(signals, raw, session),
 			...(agent.nestedToolCalls
 				? { nestedToolCalls: agent.nestedToolCalls }
 				: {}),

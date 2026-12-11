@@ -156,3 +156,77 @@ describe("the Claude Code profile", () => {
 		});
 	});
 });
+
+describe("the cost of a Claude Code session", () => {
+	const session = {
+		type: "CUSTOM",
+		name: "claude-code.session-id",
+		value: { sessionId: "s-1", model: "claude-opus-5-5" },
+	};
+	const result = (totalCostUsd: number, added?: Record<string, number>) => ({
+		type: "result",
+		subtype: "success",
+		is_error: false,
+		total_cost_usd: totalCostUsd,
+		usage: { input_tokens: 10, output_tokens: 5 },
+		...(added
+			? {
+					model_usage_since_last_result: Object.fromEntries(
+						Object.entries(added).map(([model, costUSD]) => [
+							model,
+							{ costUSD },
+						]),
+					),
+				}
+			: {}),
+	});
+	const finishedCost = (resumed: boolean, results: unknown[]) => {
+		const t = createTranslator({
+			fallbackSessionId: "f",
+			profile: CLAUDE_CODE_PROFILE,
+			resumed,
+		});
+		t.push(session);
+		for (const message of results) {
+			t.observeSdk(message);
+			t.push({
+				type: "RUN_FINISHED",
+				usage: {
+					promptTokens: 10,
+					completionTokens: 5,
+					providerUsageDetails: {
+						totalCostUsd: (message as { total_cost_usd: number })
+							.total_cost_usd,
+					},
+				},
+			});
+		}
+		const end = t.finish({ aborted: false }).at(-1);
+		return end?.type === "finished" ? end.usage?.costUsd : "not finished";
+	};
+
+	test("a new session costs the total that Claude Code reports", () => {
+		expect(finishedCost(false, [result(13.7994, { opus: 1.5543 })])).toBe(
+			13.7994,
+		);
+	});
+
+	test("a continued session costs what its result added, not the running total", () => {
+		expect(
+			finishedCost(true, [result(1.4908096, { opus: 0.15, haiku: 0.0088978 })]),
+		).toBeCloseTo(0.1588978, 10);
+	});
+
+	test("a continued session with two results costs what both added", () => {
+		expect(
+			finishedCost(true, [
+				result(1.4908096, { opus: 0.1588978 }),
+				result(1.9134456, { opus: 0.422636 }),
+			]),
+		).toBeCloseTo(0.5815338, 10);
+	});
+
+	test("a continued session of a Claude Code that does not say what a result added reports no cost", () => {
+		expect(finishedCost(true, [result(1.4908096)])).toBeUndefined();
+	});
+});

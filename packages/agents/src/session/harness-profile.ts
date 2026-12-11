@@ -19,7 +19,9 @@ export type SdkSignals = {
 export type HarnessProfile = {
 	label: string;
 	sessionEvent: string;
-	createObserver: () => (signals: SdkSignals, message: unknown) => SdkSignals;
+	createObserver: (session: {
+		resumed: boolean;
+	}) => (signals: SdkSignals, message: unknown) => SdkSignals;
 	usageFromSignals?: boolean;
 	toolInputFromSignals?: boolean;
 	reportToolId?: string;
