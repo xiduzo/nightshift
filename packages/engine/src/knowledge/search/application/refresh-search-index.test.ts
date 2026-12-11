@@ -113,6 +113,35 @@ describe("refreshSearchIndex", () => {
 		expect(t.scan).toHaveBeenCalledTimes(2);
 	});
 
+	test("lets other work run between the files of a batch, and writes a large batch in parts", async () => {
+		const t = refreshPorts();
+		const names = ["a.md", "b.md", "c.md", "d.md"];
+		for (const name of names) {
+			t.folders.put("p1", name, name, 1);
+			t.fileTexts.put(t.dir, name, `${name} `.repeat(30_000));
+		}
+		let turns = 0;
+		let on = true;
+		const otherWork = () => {
+			turns += 1;
+			if (on) setImmediate(otherWork);
+		};
+		setImmediate(otherWork);
+		const turnsAtSplit: number[] = [];
+		const split = t.sectionSplitter.split;
+		t.sectionSplitter.split = (path, content) => {
+			turnsAtSplit.push(turns);
+			return split(path, content);
+		};
+		const writes = spyOn(t.index, "writeFiles");
+
+		expect(await t.refresh({ projectId: "p1" })).toMatchObject({ indexed: 4 });
+		on = false;
+		expect(new Set(turnsAtSplit).size).toBe(names.length);
+		expect(writes.mock.calls.map(([, batch]) => batch.length)).toEqual([2, 2]);
+		expect([...t.index.files("p1").keys()].sort()).toEqual(names);
+	});
+
 	test("takes the caller's look at the folder instead of its own", async () => {
 		const t = refreshPorts();
 		t.folders.put("p1", "a.md", "A car.", 1);

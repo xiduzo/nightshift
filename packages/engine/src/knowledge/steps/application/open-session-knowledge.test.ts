@@ -68,9 +68,11 @@ describe("openSessionKnowledge", () => {
 	test("a folder with files: the index after the reconcile, the brief, and the uses before the next event", async () => {
 		const ports = inMemoryStepsPorts();
 		ports.search.put("p1", "a.md", "A q.");
+		const refreshes = spyOn(ports.search, "refresh");
 		const knowledge = await openSessionKnowledge(ports)({
 			request: { knowledge: { projectId: "p1" } },
 		});
+		await refreshes.mock.results[0]?.value;
 		const [brief] = ports.brief.sessions;
 		expect(brief?.folder).toBe("/knowledge/p1");
 		expect(brief?.holds).toBe("top of the folder (a)");
