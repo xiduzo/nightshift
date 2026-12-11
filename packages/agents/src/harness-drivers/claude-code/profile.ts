@@ -114,10 +114,33 @@ function sumTokens(usages: Iterable<AgentUsage>): AgentUsage {
 	return total;
 }
 
+type TurnEnd = { stopReason?: string; apiError: boolean };
+
+function followTurn(turn: TurnEnd, message: unknown): TurnEnd {
+	if (!isRecord(message) || asString(message.parent_tool_use_id)) return turn;
+	if (message.type === "assistant") {
+		return { ...turn, apiError: asString(message.error) !== undefined };
+	}
+	if (message.type !== "stream_event" || !isRecord(message.event)) return turn;
+	const event = message.event;
+	if (event.type === "message_start") return { apiError: turn.apiError };
+	if (event.type !== "message_delta" || !isRecord(event.delta)) return turn;
+	const stopReason = asString(event.delta.stop_reason);
+	return stopReason ? { ...turn, stopReason } : turn;
+}
+
+function endedWell(result: Record<string, unknown>, turn: TurnEnd): boolean {
+	const stopReason = asString(result.stop_reason) ?? turn.stopReason;
+	return (
+		result.subtype === "success" && stopReason === "end_turn" && !turn.apiError
+	);
+}
+
 function observeSdkMessage(
 	signals: SdkSignals,
 	message: unknown,
 	costOf: ResultCost,
+	turn: TurnEnd,
 ): SdkSignals {
 	if (!isRecord(message)) return signals;
 
@@ -183,7 +206,7 @@ function observeSdkMessage(
 					: undefined;
 		if (limit) return { ...next, limit };
 		const failed =
-			message.is_error === true ||
+			(message.is_error === true && !endedWell(message, turn)) ||
 			(typeof message.subtype === "string" && message.subtype !== "success");
 		if (!failed) return next;
 		const errors = Array.isArray(message.errors)
@@ -235,8 +258,10 @@ export function createClaudeCodeObserver(session: {
 	const calls = new Map<string, AgentUsage>();
 	const current = new Map<string, string>();
 	const costOf = session.resumed ? costOfThisCall() : sessionTotal;
+	let turn: TurnEnd = { apiError: false };
 	return (signals, message) => {
-		const next = observeSdkMessage(signals, message, costOf);
+		turn = followTurn(turn, message);
+		const next = observeSdkMessage(signals, message, costOf, turn);
 		const call = claudeCallUsage(message, current);
 		if (!call) return next;
 		const before = calls.get(call.id);
