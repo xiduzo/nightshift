@@ -55,6 +55,7 @@ export function createTurns(
 	const { deps, open, drives, sleeps, arriving } = parts;
 	const { reserve, walkOf } = parts.queue;
 	const {
+		closeWork,
 		drive,
 		halt,
 		pruneThread,
@@ -231,7 +232,7 @@ export function createTurns(
 			runId,
 			payload: { by: intent.by, restart: true },
 		});
-		await halt(row, { kind: "stopped" });
+		await closeWork(row, { kind: "stopped" });
 		await reenter(row, {
 			kind: "resume",
 			by: intent.by,

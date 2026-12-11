@@ -28,7 +28,7 @@ import {
 	waitFor,
 } from "../../testing/test-support";
 import type { Runner } from "./runner";
-import { openThread } from "./thread";
+import { openThread, type Thread } from "./thread";
 import { ENGINE_FAILED, RELEASED } from "./turn";
 
 let sandbox: Sandbox;
@@ -522,6 +522,113 @@ describe("a start's first part: the run's copy of the project", () => {
 		expect(types).toContain("WorktreeCreated");
 		expect(types).not.toContain("StepStarted");
 		expect(sessions).toEqual([]);
+	});
+});
+
+describe("a halted run leaves no thread with the runner", () => {
+	function opened() {
+		const threads: Thread[] = [];
+		return {
+			threads,
+			openThread: (...args: Parameters<typeof openThread>) => {
+				const thread = openThread(...args);
+				threads.push(thread);
+				return thread;
+			},
+		};
+	}
+
+	test("stopped during a step: a resume opens a new thread and the run finishes", async () => {
+		const { threads, openThread } = opened();
+		const { h, runner, sessions } = await setup(worker(), 2, { openThread });
+		await start(runner, h.runId);
+		await waitFor(() => sessions[0]);
+		await runner.take(h.runId, { kind: "stop", by: "person" });
+		expect(await statusOf(h)).toBe("stopped");
+		const before = threads.length;
+
+		await runner.take(h.runId, { kind: "resume", by: "person" });
+		expect(threads).toHaveLength(before + 1);
+		const resumed = await waitFor(() => sessions[1]);
+		resumed.emit({ type: "report", outcome: "pass", summary: "Done." });
+		resumed.finish();
+		await waitFor(async () => (await statusOf(h)) === "finished");
+		expect(
+			deriveSteps(foldRun(await h.events())).map((s) => [s.nodeId, s.outcome]),
+		).toEqual([
+			["worker", "pass"],
+			["check", "pass"],
+		]);
+	});
+
+	test("stopped while it waits at a Gate: a resume opens a new thread and asks again", async () => {
+		const { threads, openThread } = opened();
+		const { h, runner } = await setup(
+			flowOf(
+				[gate("approve"), command("check", "true")],
+				[edge("e1", "approve", "yes", "check")],
+			),
+			2,
+			{ openThread },
+		);
+		await start(runner, h.runId);
+		await waitFor(async () => (await statusOf(h)) === "waiting");
+		await waitFor(() => !runner.isActive(h.runId));
+		await runner.take(h.runId, { kind: "stop", by: "person" });
+		expect(await statusOf(h)).toBe("stopped");
+		const before = threads.length;
+
+		await runner.take(h.runId, { kind: "resume", by: "person" });
+		expect(threads).toHaveLength(before + 1);
+		await waitFor(async () => (await statusOf(h)) === "waiting");
+		await runner.take(h.runId, {
+			kind: "answer",
+			stepId: foldRun(await h.events()).gate?.stepId as string,
+			choice: "yes",
+			note: "",
+		});
+		await waitFor(async () => (await statusOf(h)) === "finished");
+		expect(
+			deriveSteps(foldRun(await h.events())).map((s) => [s.nodeId, s.outcome]),
+		).toEqual([
+			["approve", "stopped"],
+			["approve", "yes"],
+			["check", "pass"],
+		]);
+	});
+
+	test("halted as overdue: a rerun of the step opens a new thread and the run finishes", async () => {
+		let now = timeNow();
+		const { threads, openThread } = opened();
+		const { h, runner, sessions } = await setup(
+			flowOf([
+				agent("worker", "Build it", { timeoutMinutes: 60, idleMinutes: 600 }),
+			]),
+			2,
+			{ openThread, shared: { now: () => now } },
+		);
+		await start(runner, h.runId);
+		await waitFor(() => sessions[0]);
+		now += 62 * h.deps.shared.minuteMs;
+		expect(
+			await runner.take(h.runId, {
+				kind: "overdue",
+				graceMs: h.deps.shared.minuteMs,
+			}),
+		).toEqual({ kind: "halted" });
+		expect(await statusOf(h)).toBe("failed");
+		const before = threads.length;
+
+		await runner.take(h.runId, {
+			kind: "rerun",
+			by: "person",
+			nodeId: "worker",
+		});
+		expect(threads).toHaveLength(before + 1);
+		const again = await waitFor(() => sessions[1]);
+		again.emit({ type: "report", outcome: "pass", summary: "Done." });
+		again.finish();
+		await waitFor(async () => (await statusOf(h)) === "finished");
 	});
 });
 
