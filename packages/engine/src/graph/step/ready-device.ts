@@ -1,7 +1,11 @@
 import type { FlowNode } from "@nightshift/flows";
+import { Refusal } from "@nightshift/refusal";
+import { formatUtc } from "@nightshift/time";
 import type { Device } from "../../device";
+import { branchHasOtherWork, runWithOtherWork } from "../../git";
 import type { HandOffFailure, RunState } from "../../log";
-import { deriveWorktrees } from "../../read";
+import { deriveWorktrees, isOpenStatus } from "../../read";
+import { endedEarly } from "../../run-status";
 import { type StepContext, stepFailure } from "../context";
 import {
 	makeRunWorktree,
@@ -24,6 +28,27 @@ export function worktreeOn(
 		if (isDevice(ctx, id, device)) return path;
 	}
 	return null;
+}
+
+async function otherRunsWork(
+	ctx: StepContext,
+	at: Device,
+	error: unknown,
+): Promise<string | null> {
+	const held =
+		error instanceof Refusal ? runWithOtherWork(error.message) : null;
+	if (!held) return null;
+	const run = await ctx.runOfCopy(ctx.run.projectId, held.shortId);
+	if (!run) return branchHasOtherWork(held.branch);
+	const { status } = await ctx.log.state(run.id);
+	const flow = run.flowName === null ? "" : ` of the flow "${run.flowName}"`;
+	const has = `The branch "${held.branch}" on ${at.name} has commits that this run does not have. They are from the run "${run.title}"${flow}, started on ${formatUtc(run.startedAt)}.`;
+	if (isOpenStatus(status)) {
+		return `${has} That run has not ended. Let it finish the work.`;
+	}
+	return endedEarly(status)
+		? `${has} Resume that run to finish its work.`
+		: `${has} That run finished. Rename that branch on ${at.name}, then try again.`;
 }
 
 type Handed =
@@ -67,9 +92,12 @@ async function handOff(
 			commit: sent.commit,
 		});
 	} catch (error) {
+		const why =
+			(await otherRunsWork(ctx, to, error)) ??
+			stepFailure(error, `the hand-off of run ${ctx.run.id}`);
 		return {
 			kind: "failed",
-			error: `${to.name} could not take the run's work from ${from.name}. ${stepFailure(error, `the hand-off of run ${ctx.run.id}`)}`,
+			error: `${to.name} could not take the run's work from ${from.name}. ${why}`,
 			side: "receive",
 		};
 	}

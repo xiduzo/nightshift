@@ -1,5 +1,5 @@
 import { lstat, mkdir, readFile, realpath, stat } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 import { Refusal } from "@nightshift/refusal";
 import { DirtyWorktreeError } from "./dirty-worktree";
 import { type Git, GitError, gitOrThrow } from "./git";
@@ -36,6 +36,8 @@ function changesShown(changes: readonly string[]): string {
 	return changes.length > 5 ? `${shown} and ${changes.length - 5} more` : shown;
 }
 
+const isShortId = (text: string) => /^[0-9a-f]{8}$/.test(text);
+
 type BranchMove = {
 	branch: string;
 	commit: string;
@@ -43,8 +45,26 @@ type BranchMove = {
 	note: { ref: string; from: string | null } | null;
 };
 
-export function branchHasOtherWork(branch: string): string {
-	return `The branch "${branch}" on this device has commits that the run does not have. Rename that branch there, then try again.`;
+export function branchHasOtherWork(
+	branch: string,
+	holder: string | null = null,
+): string {
+	const has = `The branch "${branch}" on this device has commits that the run does not have.`;
+	return holder === null
+		? `${has} Rename that branch there, then try again.`
+		: `${has} The run ${holder} has them. Resume that run to finish its work.`;
+}
+
+export function runWithOtherWork(
+	message: string,
+): { branch: string; shortId: string } | null {
+	const found =
+		/^The branch "(.+)" on this device has commits that the run does not have\. The run ([0-9a-f]{8}) has them\./.exec(
+			message,
+		);
+	return found?.[1] && found[2]
+		? { branch: found[1], shortId: found[2] }
+		: null;
 }
 
 export function notOnRemote(branch: string): string {
@@ -217,7 +237,51 @@ export function createHandOff(git: Git, parts: HandOffParts) {
 			return { ...move, note: { ref, from: handed } };
 		}
 		if (await isAncestor(repoPath, from, commit)) return move;
-		throw new Refusal("conflict", branchHasOtherWork(branch));
+		const holder = await runThatHas(repoPath, shortId, branch, from);
+		throw new Refusal("conflict", branchHasOtherWork(branch, holder));
+	}
+
+	async function runThatHas(
+		repoPath: string,
+		shortId: string,
+		branch: string,
+		tip: string,
+	): Promise<string | null> {
+		const copies = `${basename(repoPath)}.nightshift`;
+		let path = "";
+		for (const line of (
+			await gitOrThrow(git, repoPath, ["worktree", "list", "--porcelain"])
+		).split("\n")) {
+			if (line.startsWith("worktree ")) path = line.slice("worktree ".length);
+			else if (
+				line === `branch refs/heads/${branch}` &&
+				basename(dirname(path)) === copies &&
+				isShortId(basename(path)) &&
+				basename(path) !== shortId
+			) {
+				return basename(path);
+			}
+		}
+		const note = keptRefsOf("").handed(branch).slice(KEPT_REFS.length);
+		for (const line of (
+			await gitOrThrow(git, repoPath, [
+				"for-each-ref",
+				"--format=%(objectname) %(refname)",
+				KEPT_REFS,
+			])
+		).split("\n")) {
+			const [commit = "", ref = ""] = line.split(" ");
+			const [id = "", ...rest] = ref.slice(KEPT_REFS.length).split("/");
+			if (
+				commit === tip &&
+				`/${rest.join("/")}` === note &&
+				isShortId(id) &&
+				id !== shortId
+			) {
+				return id;
+			}
+		}
+		return null;
 	}
 
 	async function refuseCheckedOut(
