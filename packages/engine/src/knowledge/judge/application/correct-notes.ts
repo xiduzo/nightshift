@@ -80,13 +80,17 @@ export const correctNotes =
 		const { projectId } = run;
 		if ((await ports.learned.mode({ projectId })) !== "auto") return null;
 		if (!(await ports.keeper.keeps(spaceId))) return null;
-		const facts = await ports.log.facts(projectId, {
-			kinds: ["tidied", "changed", "judged"],
+		const tidies = await ports.log.facts(projectId, {
+			kinds: ["tidied"],
 			limit: FACTS_READ,
 		});
-		if (facts.some((fact) => fact.kind === "tidied" && fact.corrected)) {
+		if (tidies.some((fact) => fact.kind === "tidied" && fact.corrected)) {
 			return null;
 		}
+		const facts = await ports.log.facts(projectId, {
+			kinds: ["changed", "judged"],
+			limit: FACTS_READ,
+		});
 		const now = ports.now();
 		const log = (use: KnowledgeUseEvent["use"]) =>
 			ports.runs
