@@ -70,8 +70,9 @@ export function testKnowledge(
 	});
 	const folders = fsKnowledgeFolders(sandbox.dataDir);
 	const folder = (projectId: string) => folders.folder(projectId);
+	const asked = new Set<string>();
 	const checksEnded = async () => {
-		for (const projectId of await folders.known()) {
+		for (const projectId of new Set([...asked, ...(await folders.known())])) {
 			await folderLocks.turnsEnded(folder(projectId));
 		}
 	};
@@ -82,6 +83,7 @@ export function testKnowledge(
 	return {
 		knowledge,
 		checked: async (projectId: string) => {
+			asked.add(projectId);
 			await knowledge.listing(projectId);
 			await checksEnded();
 			const list = await knowledge.listing(projectId);
