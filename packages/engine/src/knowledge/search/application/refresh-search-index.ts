@@ -42,6 +42,15 @@ export type KnowledgeRefresh = {
 
 const MAX_BODY_BYTES = 1024 * 1024;
 const BATCH = 64;
+const WRITE_SIZE = 256 * 1024;
+
+type ReadFile =
+	| Extract<IndexedFileWrite, { same: true }>
+	| (Omit<Extract<IndexedFileWrite, { same: false }>, "sections"> & {
+			content: string | SectionPage[];
+	  });
+
+const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 export const refreshSearchIndex =
 	(ports: RefreshSearchIndexPorts) =>
@@ -117,30 +126,46 @@ async function write(
 
 	for (let at = 0; at < changes.length; at += BATCH) {
 		const batch = await Promise.all(
-			changes
-				.slice(at, at + BATCH)
-				.map(async (f): Promise<IndexedFileWrite> => {
-					const row = known.get(f.path);
-					const sha256 = (await snapshot.sha256(f.path)) ?? "";
-					if (row && sha256 !== "" && row.sha256 === sha256) {
-						return { file: f, row, same: true };
-					}
-					let title: string;
-					let content: string | SectionPage[];
-					if (texts.isDocument(f.path)) {
-						const docs = await texts.pages(dir, f.path);
-						title = describeFile(f.path, { docs }).title;
-						content = docs ? firstPages(docs, MAX_BODY_BYTES) : "";
-					} else {
-						content = (await texts.start(dir, f.path, MAX_BODY_BYTES)) ?? "";
-						title = describeFile(f.path, { text: content }).title;
-					}
-					const split = await ports.splitter.split(f.path, content);
-					const sections = indexedSections(f.path, title, split);
-					return { file: f, row, same: false, sha256, title, sections };
-				}),
+			changes.slice(at, at + BATCH).map(async (f): Promise<ReadFile> => {
+				const row = known.get(f.path);
+				const sha256 = (await snapshot.sha256(f.path)) ?? "";
+				if (row && sha256 !== "" && row.sha256 === sha256) {
+					return { file: f, row, same: true };
+				}
+				if (texts.isDocument(f.path)) {
+					const docs = await texts.pages(dir, f.path);
+					const { title } = describeFile(f.path, { docs });
+					const content = docs ? firstPages(docs, MAX_BODY_BYTES) : "";
+					return { file: f, row, same: false, sha256, title, content };
+				}
+				const content = (await texts.start(dir, f.path, MAX_BODY_BYTES)) ?? "";
+				const { title } = describeFile(f.path, { text: content });
+				return { file: f, row, same: false, sha256, title, content };
+			}),
 		);
-		if (index.writeFiles(projectId, batch)) moved = true;
+		let waiting: IndexedFileWrite[] = [];
+		let size = 0;
+		const writeWaiting = async () => {
+			if (index.writeFiles(projectId, waiting)) moved = true;
+			waiting = [];
+			size = 0;
+			await nextTurn();
+		};
+		for (const read of batch) {
+			if (read.same) {
+				waiting.push(read);
+				continue;
+			}
+			const { content, ...unsplit } = read;
+			const { path } = unsplit.file;
+			const split = await ports.splitter.split(path, content);
+			const sections = indexedSections(path, unsplit.title, split);
+			waiting.push({ ...unsplit, sections });
+			size += sections.reduce((sum, section) => sum + section.text.length, 0);
+			await nextTurn();
+			if (size >= WRITE_SIZE) await writeWaiting();
+		}
+		if (waiting.length > 0) await writeWaiting();
 	}
 	if (moved) ports.states.sectionsChanged(projectId, ports.clock());
 	return {
