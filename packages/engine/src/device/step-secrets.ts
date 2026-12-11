@@ -6,7 +6,7 @@ import { redactExec, redactSession } from "./redact";
 import { redactText, type SecretMask, secretMask } from "./secret-mask";
 import type { ExecEvent, SessionEvent, ToolResult } from "./types";
 import type { WebRequestResult } from "./web-request";
-import { unreachableNote } from "./words";
+import { missingSecrets } from "./words";
 
 export type StepSecrets = {
 	readonly use: SecretUse;
@@ -49,7 +49,12 @@ export function stepSecrets(
 			if (!found.ok) {
 				return {
 					ok: false,
-					message: missingSecretsMessage(found.missing, found, subject),
+					message: missingSecrets(
+						subject,
+						found.missing,
+						found,
+						(it) => `remove ${it} from the node`,
+					),
 				};
 			}
 			values.push(...Object.values(found.env));
@@ -83,18 +88,6 @@ export function stepSecrets(
 		hideRequest: (result) =>
 			values.length > 0 ? hiddenRequest(result, secretMask(values)) : result,
 	};
-}
-
-function missingSecretsMessage(
-	missing: readonly string[],
-	found: Parameters<typeof unreachableNote>[0],
-	subject: string,
-): string {
-	const [noun, isNot, it] =
-		missing.length === 1
-			? ["secret", "it is", "it"]
-			: ["secrets", "they are", "them"];
-	return `${subject} needs the ${noun} ${missing.join(", ")}, but ${isNot} not saved. Save ${it} on the Secrets page, or remove ${it} from the node.${unreachableNote(found)}`;
 }
 
 function hiddenTool(result: ToolResult, mask: SecretMask): ToolResult {
