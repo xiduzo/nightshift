@@ -57,7 +57,7 @@ import type { TestRun } from "../log/events/run/run-payloads";
 import type { InputValues } from "../log/events/step/step-payloads";
 import type { RunLog } from "../log/run-log/run-log";
 import { selectRunRows } from "../log/run-row/flow-copy";
-import type { PlacedRun } from "../log/run-row/run-row";
+import { type PlacedRun, runOfCopy } from "../log/run-row/run-row";
 import { createRunBus } from "../log/transcript/bus";
 import { readMemory } from "../memory";
 import { gitAuthorOf } from "../read/people";
@@ -290,6 +290,7 @@ export async function startRun(
 			? { keepOutputTypes: options.keepOutputTypes }
 			: {}),
 		gitAuthor: (personId) => gitAuthorOf(db, personId),
+		runOfCopy: (projectId, shortId) => runOfCopy(db, projectId, shortId),
 	};
 	const deps: ThreadDeps = {
 		shared,

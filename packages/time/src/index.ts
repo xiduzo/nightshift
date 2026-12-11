@@ -28,6 +28,7 @@ export {
 	formatLongDay,
 	formatRelative,
 	formatTime,
+	formatUtc,
 	formatWeekday,
 	formatWeekdayDate,
 	hoverTime,

@@ -8,6 +8,7 @@ import {
 	kindOf,
 	type StepShared,
 } from "./graph";
+import { runOfCopy } from "./log";
 import { readMemory } from "./memory";
 import { gitAuthorOf, parseCalledFlows, parseRunFlow } from "./read";
 import { keptValues } from "./variables";
@@ -54,6 +55,7 @@ export function wireEngineRunner(deps: {
 			await flows.keepOutputTypes(flow.projectId, flow.flowName, types);
 		},
 		gitAuthor: (personId) => gitAuthorOf(db, personId),
+		runOfCopy: (projectId, shortId) => runOfCopy(db, projectId, shortId),
 		...(deps.usage ? { usage: deps.usage } : {}),
 	};
 	const runner = createRunner({

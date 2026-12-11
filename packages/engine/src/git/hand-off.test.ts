@@ -16,7 +16,12 @@ import {
 	type Sandbox,
 } from "../testing/test-support";
 import { systemGit } from "./git";
-import { branchHasOtherWork, branchInUse, notOnRemote } from "./hand-off";
+import {
+	branchHasOtherWork,
+	branchInUse,
+	notOnRemote,
+	runWithOtherWork,
+} from "./hand-off";
 import { createRunBranches } from "./run-branches";
 import { keptRefsOf, worktreeLocation } from "./worktree-places";
 
@@ -855,14 +860,45 @@ describe("a hand-off of a branch the run made", () => {
 		expect(await tip(b, "feat")).toBe(theirs);
 	});
 
-	test("another run does not take over what this run handed on", async () => {
+	test("another run does not take over what this run handed on, and the refusal names this run", async () => {
 		await handFeat();
 		await mustGit(copyB, ["checkout", "-q", "--detach"]);
 		await commit(copyA, "--amend");
 		const sent = await pushRunBranch(copyA, own);
 		await expect(take(b, sent, "bbbbbbbb")).rejects.toThrow(
-			branchHasOtherWork("feat"),
+			branchHasOtherWork("feat", shortId),
 		);
+	});
+
+	test("a branch that an earlier run still has open in its copy refuses the next run, and the refusal names the earlier run", async () => {
+		await handFeat();
+		const later = "bbbbbbbb";
+		const copyLater = (await createWorktree({ repoPath: a, shortId: later }))
+			.worktreePath;
+		await mustGit(copyLater, ["checkout", "-q", "-b", "feat-again"]);
+		await commit(copyLater);
+		const made = await mustGit(copyLater, ["rev-parse", "HEAD"]);
+		await mustGit(a, ["push", "-q", "-f", "origin", `${made}:refs/heads/feat`]);
+		const before = [await refs(b), await copies(b)];
+		const refused = await take(
+			b,
+			{ branch: "feat", commit: made },
+			later,
+		).catch((error: unknown) => error);
+		expect(refused).toMatchObject({
+			kind: "conflict",
+			message:
+				'The branch "feat" on this device has commits that the run does not have. The run abcdef12 has them. Resume that run to finish its work.',
+		});
+		expect(runWithOtherWork((refused as Error).message)).toEqual({
+			branch: "feat",
+			shortId,
+		});
+		expect([await refs(b), await copies(b)]).toEqual(before);
+	});
+
+	test("a refusal for a branch that no run has names no run", () => {
+		expect(runWithOtherWork(branchHasOtherWork("feat"))).toBeNull();
 	});
 
 	test("the copy is the same one through a link to the clone's folder", async () => {

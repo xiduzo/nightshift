@@ -9,6 +9,7 @@ export {
 	systemGit,
 	systemGitInstaller,
 } from "./git";
+export { branchHasOtherWork, runWithOtherWork } from "./hand-off";
 export { createRunBranches } from "./run-branches";
 export { createWorktreeSnapshots } from "./worktree-changes";
 export {

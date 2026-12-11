@@ -2,7 +2,8 @@ import type { Database } from "@nightshift/db";
 import { event, run, step } from "@nightshift/db/schema";
 import { isRecord } from "@nightshift/flows";
 import { Refusal } from "@nightshift/refusal";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { instant } from "@nightshift/time";
+import { and, desc, eq, inArray, like, sql } from "drizzle-orm";
 import type { RunFallbacks, RunPlan } from "../../contract";
 import type { LoggedEvent } from "../events";
 import { selectRunRows } from "./flow-copy";
@@ -206,4 +207,34 @@ export async function stepIdsOfRun(
 		.from(step)
 		.where(eq(step.runId, runId));
 	return rows.map((s) => s.id);
+}
+
+export async function runOfCopy(
+	db: Database,
+	projectId: string,
+	shortId: string,
+): Promise<{
+	id: string;
+	title: string;
+	flowName: string | null;
+	startedAt: number;
+} | null> {
+	const rows = await db
+		.select({
+			id: run.id,
+			title: run.title,
+			flowName: run.flowName,
+			createdAt: run.createdAt,
+		})
+		.from(run)
+		.where(and(eq(run.projectId, projectId), like(run.id, `${shortId}%`)))
+		.limit(2);
+	const [only] = rows;
+	if (!only || rows.length > 1) return null;
+	return {
+		id: only.id,
+		title: only.title,
+		flowName: only.flowName,
+		startedAt: instant(only.createdAt),
+	};
 }

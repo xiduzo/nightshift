@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { run } from "@nightshift/db/schema";
 import { Refusal } from "@nightshift/refusal";
+import { asDate, parseInstant } from "@nightshift/time";
 import { eq } from "drizzle-orm";
+import { branchHasOtherWork } from "../../git";
 import type { HandOffFailure } from "../../log";
 import {
 	command,
@@ -12,6 +14,7 @@ import {
 	placementOn,
 	startRun,
 } from "../../testing/graph";
+import { insertRunRows } from "../../testing/run-rows";
 import {
 	createSandbox,
 	type Sandbox,
@@ -158,5 +161,89 @@ describe("steps of one run that need the same Hand-off", () => {
 			pushes: 2,
 			handedOff: 1,
 		});
+	});
+});
+
+describe("a Hand-off that a branch of an earlier run refuses", () => {
+	const EARLIER = "abcdef12-0000-4000-8000-000000000000";
+
+	async function refusedBy(
+		earlier: "failed" | "finished" | "running" | "unknown",
+	): Promise<string | null | undefined> {
+		const h = await startRun(
+			sandbox,
+			flowOf(
+				[command("one", "true"), command("two", "true", { device: "b" })],
+				[edge("e1", "one", "pass", "two")],
+			),
+		);
+		if (earlier !== "unknown") {
+			await insertRunRows(sandbox.db, {
+				...h.ctx.run,
+				id: EARLIER,
+				flowName: "fix-items",
+				title: "Fix item 12",
+				createdAt: asDate(parseInstant("2026-11-29T21:14:00Z")),
+			});
+			await h.log.append({
+				type: "RunStarted",
+				runId: EARLIER,
+				payload: {
+					projectId: h.ctx.run.projectId,
+					flowName: "fix-items",
+					title: "Fix item 12",
+					start: "one",
+					inputs: {},
+				},
+			});
+			if (earlier !== "running") {
+				await h.log.append({
+					type: "RunEnded",
+					runId: EARLIER,
+					payload: { status: earlier, reason: null, endReason: "_OTHER" },
+				});
+			}
+		}
+		const here = { ...testDevice(h.local), name: "Mac" };
+		const there = { ...testDevice(h.local, "b"), name: "host-1" };
+		h.ctx.placement = placementOn((id) => ({
+			...(id === "b" ? there : here),
+			handOff: async () => ({ commit: "c0ffee", branch: "fix/item-12" }),
+			receiveHandOff: async () => {
+				throw new Refusal(
+					"conflict",
+					branchHasOtherWork("fix/item-12", EARLIER.slice(0, 8)),
+				);
+			},
+		}));
+		await drive(h, { inputs: {} });
+		return payloads(await h.events(), "StepEnded").at(-1)?.error;
+	}
+
+	const HAS =
+		'host-1 could not take the run\'s work from Mac. The branch "fix/item-12" on host-1 has commits that this run does not have. They are from the run "Fix item 12" of the flow "fix-items", started on 29 Nov 2026, 21:14 UTC.';
+
+	test("an earlier run that failed: the words name it and say to resume it", async () => {
+		expect(await refusedBy("failed")).toBe(
+			`${HAS} Resume that run to finish its work.`,
+		);
+	});
+
+	test("an earlier run that has not ended: the words say to let it finish", async () => {
+		expect(await refusedBy("running")).toBe(
+			`${HAS} That run has not ended. Let it finish the work.`,
+		);
+	});
+
+	test("an earlier run that finished: the words name it and the computer of the branch", async () => {
+		expect(await refusedBy("finished")).toBe(
+			`${HAS} That run finished. Rename that branch on host-1, then try again.`,
+		);
+	});
+
+	test("a run that this computer does not know: the words name no run", async () => {
+		expect(await refusedBy("unknown")).toBe(
+			'host-1 could not take the run\'s work from Mac. The branch "fix/item-12" on this device has commits that the run does not have. Rename that branch there, then try again.',
+		);
 	});
 });

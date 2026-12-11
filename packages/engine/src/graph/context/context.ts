@@ -64,6 +64,14 @@ export type StepShared = {
 	): Promise<void>;
 	keepOutputTypes?(flow: KeptFlow, types: readonly OutputType[]): Promise<void>;
 	gitAuthor(personId: string): Promise<GitAuthor | null>;
+	runOfCopy(projectId: string, shortId: string): Promise<CopyRun | null>;
+};
+
+export type CopyRun = {
+	id: string;
+	title: string;
+	flowName: string | null;
+	startedAt: number;
 };
 
 export type OutputType = {

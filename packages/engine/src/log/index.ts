@@ -86,6 +86,7 @@ export {
 	type RunPlan,
 	type RunRow,
 	runIdsOfProject,
+	runOfCopy,
 	runRowInserts,
 	runsArriving,
 	selectRunRows,
