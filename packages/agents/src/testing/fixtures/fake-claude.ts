@@ -190,12 +190,27 @@ if (costState) {
 }
 const modelUsage = (costUSD: number) => ({ "fake-model": { costUSD } });
 
-const resultError = process.env.FAKE_CLAUDE_RESULT_ERROR;
+const apiError = process.env.FAKE_CLAUDE_RESULT_ERROR;
+if (apiError !== undefined) {
+	print({
+		type: "assistant",
+		session_id: sessionId,
+		parent_tool_use_id: null,
+		error: "unknown",
+		message: {
+			id: "msg_fake_api_error",
+			role: "assistant",
+			model: "<synthetic>",
+			content: [{ type: "text", text: apiError }],
+		},
+	});
+}
 print({
 	type: "result",
 	subtype: "success",
-	is_error: resultError !== undefined,
-	result: resultError ?? process.env.FAKE_CLAUDE_RESULT ?? "Done.",
+	is_error: apiError !== undefined || process.env.FAKE_CLAUDE_IS_ERROR === "1",
+	result: apiError ?? process.env.FAKE_CLAUDE_RESULT ?? "Done.",
+	stop_reason: "end_turn",
 	session_id: sessionId,
 	total_cost_usd: totalCostUsd,
 	usage: { input_tokens: 10, output_tokens: 5 },
