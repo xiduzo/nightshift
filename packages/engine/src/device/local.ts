@@ -81,6 +81,8 @@ async function checkAddresses(
 export function localDevice(deps: LocalDeviceDeps): Device {
 	const { harnesses, decider } = deps;
 	const git = deps.git ?? systemGit();
+	const connections: DeviceConnections = deps.connections ?? NO_CONNECTIONS;
+	const { session, sessionIn } = localSession(deps, connections);
 	const {
 		createAndCheckoutBranch,
 		createWorktree,
@@ -89,14 +91,13 @@ export function localDevice(deps: LocalDeviceDeps): Device {
 		pullRunBranch,
 		pushRunBranch,
 		restoreWorktree,
-	} = createWorktrees(git);
+		settleSessionFiles,
+	} = createWorktrees(git, { sessionIn });
 	const snapshots = deps.snapshots ? createWorktreeSnapshots(git) : null;
 	const which = deps.which ?? ((program: string) => findProgram(program));
 	const { cliTools } = deps;
 	const findCli = (name: string) => which(cliTools?.program(name) ?? name);
-	const connections: DeviceConnections = deps.connections ?? NO_CONNECTIONS;
 
-	const session = localSession(deps, connections);
 	const exec = localExec(deps, connections);
 
 	const deciderFacts: DeciderFacts | null = decider
@@ -224,7 +225,10 @@ export function localDevice(deps: LocalDeviceDeps): Device {
 			});
 		},
 		async restoreWorktree({ run, cwd }) {
-			if ((await stat(cwd).catch(() => null))?.isDirectory()) return null;
+			if ((await stat(cwd).catch(() => null))?.isDirectory()) {
+				await settleSessionFiles(cwd);
+				return null;
+			}
 			return restoreWorktree({
 				repoPath: await cloneOf(run.projectId),
 				shortId: run.id.slice(0, 8),

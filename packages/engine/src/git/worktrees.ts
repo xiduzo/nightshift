@@ -6,6 +6,7 @@ import { DirtyWorktreeError } from "./dirty-worktree";
 import { type Git, gitOrThrow, systemGit } from "./git";
 import { branchName, revision } from "./git-names";
 import { createHandOff } from "./hand-off";
+import { hideSessionFiles, removeStaleSessionFiles } from "./session-files";
 import { addWorktree } from "./worktree-add";
 import {
 	BASE_FETCH_TIMEOUT_MS,
@@ -22,8 +23,17 @@ export function baseDiverged(branch: string): string {
 	return `The newest ${branch} and the ${branch} on the run's computer have different commits. This run starts from the one on the run's computer.`;
 }
 
+type CopySessions = {
+	sessionIn(cwd: string): Promise<boolean>;
+};
+
+const NO_SESSIONS: CopySessions = { sessionIn: async () => false };
+
 const turningOn = new Map<string, Promise<void>>();
-export function createWorktrees(git: Git) {
+export function createWorktrees(
+	git: Git,
+	{ sessionIn }: CopySessions = NO_SESSIONS,
+) {
 	async function resolveRepoTopLevel(path: string): Promise<string> {
 		let real: string;
 		try {
@@ -305,7 +315,17 @@ export function createWorktrees(git: Git) {
 		return result.exitCode === 0;
 	}
 
+	async function removeStale(cwd: string): Promise<void> {
+		if (!(await sessionIn(cwd))) await removeStaleSessionFiles(git, cwd);
+	}
+
+	async function settleSessionFiles(cwd: string): Promise<void> {
+		await hideSessionFiles(git, cwd);
+		await removeStale(cwd);
+	}
+
 	async function uncommittedChanges(cwd: string): Promise<string[]> {
+		await hideSessionFiles(git, cwd);
 		const out = await gitOrThrow(git, cwd, ["status", "--porcelain"]);
 		return out ? out.split("\n").filter(Boolean) : [];
 	}
@@ -359,6 +379,7 @@ export function createWorktrees(git: Git) {
 		branchExists,
 		currentBranch,
 		uncommittedChanges,
+		removeStaleSessionFiles: removeStale,
 		setWorktreeAuthor,
 	});
 
@@ -386,6 +407,7 @@ export function createWorktrees(git: Git) {
 		pushRunBranch,
 		pullRunBranch,
 		restoreWorktree,
+		settleSessionFiles,
 	};
 }
 
