@@ -688,7 +688,7 @@ describe("a report from a file the run wrote", () => {
 			]);
 		});
 
-		test("a Device that stays offline: the End sleeps for the grace, then warns and keeps its status", async () => {
+		test("a Device that stays offline: the End sleeps once until the grace is over, then warns and keeps its status", async () => {
 			const h = await startRun(
 				sandbox,
 				flowOf([fromFile("report.md")], [], {
@@ -709,13 +709,13 @@ describe("a report from a file the run wrote", () => {
 			h.ctx.placement = placementOn(() => device);
 			const start = clock;
 			let driven = await drive(h, { inputs: {} });
-			const looks: number[] = [];
-			while (driven.parked[0]?.kind === "wait" && looks.length < 10) {
+			const sleeps: { from: number; until: number | null }[] = [];
+			while (driven.parked[0]?.kind === "wait" && sleeps.length < 10) {
 				expect(driven.parked[0]).toMatchObject({ reason: "device-offline" });
-				looks.push((clock - start) / MINUTE);
+				sleeps.push({ from: clock - start, until: driven.parked[0].until });
 				driven = await wake(h, driven.parked);
 			}
-			expect(looks).toEqual([0, 1, 2, 3, 4]);
+			expect(sleeps).toEqual([{ from: 0, until: start + 5 * MINUTE }]);
 			expect(clock - start).toBe(5 * MINUTE);
 			expect(reads).toEqual([]);
 			expect(driven.parked).toEqual([]);

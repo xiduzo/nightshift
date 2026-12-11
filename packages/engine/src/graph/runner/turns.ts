@@ -23,6 +23,7 @@ import {
 import {
 	type createSleeps,
 	nextTimer,
+	offlineWaits,
 	planWake,
 	recordWake,
 	type Wake,
@@ -136,6 +137,25 @@ export function createTurns(
 		);
 		await untilGateClosed(row.id, intent.stepId, asked);
 		return DRIVING;
+	}
+
+	async function backOnline(
+		row: RunRow,
+		runState: RunState,
+	): Promise<string | null> {
+		for (const wait of offlineWaits(runState)) {
+			const { deviceId } = wait.payload;
+			if (wait.stepId === null || deviceId === undefined) continue;
+			const online = await shared.placement
+				.deviceById(deviceId, row)
+				.state()
+				.then(
+					(state) => state.online,
+					() => false,
+				);
+			if (online) return wait.stepId;
+		}
+		return null;
 	}
 
 	async function timerTurn(
@@ -339,11 +359,26 @@ export function createTurns(
 		switch (intent.kind) {
 			case "answer":
 				return answerTurn(row, intent, options);
-			case "wake":
-				if (!intent.early && runState.status === "waiting") {
+			case "wake": {
+				if (intent.early) {
+					return wakeTurn(row, runState, intent, intent, options);
+				}
+				const back =
+					intent.signal === undefined ? await backOnline(row, runState) : null;
+				if (back !== null) {
+					return wakeTurn(
+						row,
+						runState,
+						intent,
+						{ early: true, by: "daemon", stepId: back },
+						options,
+					);
+				}
+				if (runState.status === "waiting") {
 					return timerTurn(row, runState, intent, options);
 				}
 				return wakeTurn(row, runState, intent, intent, options);
+			}
 			case "resume": {
 				const { kind: _, ...request } = intent;
 				if (runState.status === "sleeping") {

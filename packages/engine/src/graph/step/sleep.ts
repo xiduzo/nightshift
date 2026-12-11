@@ -38,7 +38,7 @@ export type DeviceWait = {
 	name: string;
 };
 
-export const DEVICE_RETRY_MINUTES = 1;
+const DEVICE_CHECK_MINUTES = 15;
 
 export type SleepRequest =
 	| ({ kind: "policy" } & WaitRequest)
@@ -130,16 +130,19 @@ export async function sleep(
 		until = plan.until;
 		message = plan.message;
 	} else if (request.kind === "device") {
-		const stopAt = stopAtOf(state, config);
-		const retry = now + DEVICE_RETRY_MINUTES * ctx.minuteMs;
 		const grace = request.grace ? ctx.policy().networkGraceMinutes : null;
-		if (grace !== null && retry - since > grace * ctx.minuteMs) {
+		const giveUpAt = grace === null ? null : since + grace * ctx.minuteMs;
+		if (giveUpAt !== null && now >= giveUpAt) {
 			return {
 				kind: "give-up",
 				error: `${request.name} was offline for more than ${grace} min.`,
 			};
 		}
-		until = stopAt === null ? retry : Math.min(retry, stopAt);
+		until = Math.min(
+			now + DEVICE_CHECK_MINUTES * ctx.minuteMs,
+			giveUpAt ?? Number.POSITIVE_INFINITY,
+			stopAtOf(state, config) ?? Number.POSITIVE_INFINITY,
+		);
 		message = `${request.name} is offline. The step starts when it is back.`;
 	} else {
 		until = cutToDeadline(request.until, request.deadline);

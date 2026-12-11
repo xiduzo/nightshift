@@ -91,6 +91,7 @@ function daemon(h: Harness, time: { now(): number }) {
 	}
 	const sleeps = createSleeps({
 		now: time.now,
+		lookMs: 60_000,
 		wake: () => void wake({ early: false }),
 	});
 	return {

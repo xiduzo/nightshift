@@ -21,7 +21,10 @@ export type Wake = {
 	signal?: string;
 	data?: JsonValue;
 	by?: ResumedBy;
+	stepId?: string;
 };
+
+export const OFFLINE_LOOK_MINUTES = 1;
 
 export type WakePlan =
 	| { kind: "not-sleeping" }
@@ -37,9 +40,11 @@ export function planWake(
 ): WakePlan {
 	if (!asleepIn(run, at)) return { kind: "not-sleeping" };
 	const sleeping =
-		how.signal === undefined
-			? (firstWake(freeWaits(run)) ?? wakesNext(run))
-			: wakesNext(run, how.signal);
+		how.signal !== undefined
+			? wakesNext(run, how.signal)
+			: how.stepId !== undefined
+				? freeWaits(run).find((wait) => wait.stepId === how.stepId)
+				: (firstWake(freeWaits(run)) ?? wakesNext(run));
 	const step = run.steps.get(sleeping?.stepId ?? "");
 	if (!sleeping || !step) return { kind: "not-sleeping" };
 	const { until } = sleeping.payload;
@@ -115,6 +120,13 @@ function asleepIn(run: RunState, at: ThreadState): boolean {
 	return run.status === "waiting" && run.waits.length > 0;
 }
 
+export function offlineWaits(run: RunState): RunState["waits"] {
+	if (!run.sleep) return [];
+	return freeWaits(run).filter(
+		(wait) => wait.payload.reason === "device-offline",
+	);
+}
+
 export type NextTimer = {
 	at: number;
 	gate: ReturnType<typeof firstDeadline>;
@@ -171,6 +183,7 @@ export async function recordWake(
 
 export type SleepDeps = {
 	now(): number;
+	lookMs: number;
 	wake(runId: string): void;
 };
 
@@ -203,8 +216,11 @@ export function createSleeps(deps: SleepDeps) {
 	}
 
 	function restore(runId: string, run: RunState): void {
-		const next = nextTimer(run);
-		if (next) schedule(runId, next.at);
+		const next = nextTimer(run)?.at ?? null;
+		const look = offlineWaits(run).length > 0 ? deps.now() + deps.lookMs : null;
+		const at =
+			next !== null && look !== null ? Math.min(next, look) : (next ?? look);
+		if (at !== null) schedule(runId, at);
 		else forget(runId);
 	}
 
