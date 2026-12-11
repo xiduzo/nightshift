@@ -1,8 +1,10 @@
 import type { Database } from "bun:sqlite";
 
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
+export const VERSION_WITHOUT_OWNERS = 7;
 export const TABLES = [
 	"files",
+	"owners",
 	"texts_words",
 	"texts",
 	"sections",
@@ -33,6 +35,9 @@ export function createSearchTables(db: Database): void {
 	db.run("CREATE INDEX IF NOT EXISTS sections_file ON sections (file_id, ord)");
 	db.run(
 		"CREATE INDEX IF NOT EXISTS sections_id ON sections (file_id, section_id, ord)",
+	);
+	db.run(
+		"CREATE TABLE IF NOT EXISTS owners (id INTEGER PRIMARY KEY, project_id TEXT NOT NULL, file_id INTEGER NOT NULL)",
 	);
 	db.run(
 		`CREATE VIRTUAL TABLE IF NOT EXISTS texts USING fts5(path, title, heading, body, ${TOKENIZE}, prefix = '2 3')`,
@@ -73,6 +78,16 @@ export function createSearchTables(db: Database): void {
 	db.run(
 		"CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
 	);
+}
+
+export function fillOwners(db: Database): number {
+	return db.transaction(() => {
+		db.run("DELETE FROM owners");
+		const { changes } = db.run(
+			"INSERT INTO owners (id, project_id, file_id) SELECT s.id, f.project_id, s.file_id FROM sections s JOIN files f ON f.id = s.file_id",
+		);
+		return changes;
+	})();
 }
 
 export function folderClause(folders: readonly string[]): {
