@@ -15,6 +15,7 @@ import {
 	mustGit,
 	type Sandbox,
 } from "../testing/test-support";
+import { systemGit } from "./git";
 import {
 	createWorktree,
 	pullRunBranch,
@@ -30,7 +31,7 @@ const LEFT = [
 	"tanstack-claude-argv-claude-code-1795980698246-i0u0nh.json",
 	"tanstack-output-schema-claude-code-1795980698246-i0u0nh.json",
 	".tanstack-output-schema-codex-1795980698246-i0u0nh.json",
-	".tanstack-projected-5f2a9c",
+	".tanstack-projected-5f2a9c0d81b3e647",
 ];
 
 const shortId = "abcdef12";
@@ -86,16 +87,34 @@ describe("the files of an agent's session in a run's copy", () => {
 			"tanstack-notes.md",
 			"tanstack-claude-run.md",
 			"tanstack-claude-argv-x.txt",
+			"tanstack-output-schema-v2.json",
+			".tanstack-projected-notes",
 		];
 		await leave(copyA, near);
 		await mkdir(join(copyA, "docs"));
 		await leave(join(copyA, "docs"), ["tanstack-claude-argv-x.json"]);
 		expect((await status(copyA)).split("\n").sort()).toEqual([
+			"?? .tanstack-projected-notes",
 			"?? docs/",
 			"?? tanstack-claude-argv-x.txt",
 			"?? tanstack-claude-run.md",
 			"?? tanstack-notes.md",
+			"?? tanstack-output-schema-v2.json",
 		]);
+	});
+
+	test("two writers at one time name each of them once", async () => {
+		await forget(a);
+		const again: string = "./session-files.ts?other";
+		const other: typeof import("./session-files") = await import(again);
+		const { hideSessionFiles } = await import("./session-files");
+		expect(other.hideSessionFiles).not.toBe(hideSessionFiles);
+		await Promise.all(
+			[other.hideSessionFiles, hideSessionFiles, other.hideSessionFiles].map(
+				(hide) => hide(systemGit(), a),
+			),
+		);
+		expect(sessionLines(await excludeOf(a))).toHaveLength(LEFT.length);
 	});
 
 	test("the clone names each of them once, after more copies, and keeps a person's own lines", async () => {
@@ -109,12 +128,12 @@ describe("the files of an agent's session in a run's copy", () => {
 		expect(text.startsWith("# a person's own lines\n/mine.log\n")).toBe(true);
 		expect(sessionLines(text).sort()).toEqual(
 			[
-				"/.tanstack-mcp-bridge-*.json",
-				"/.tanstack-output-schema-*.json",
-				"/.tanstack-projected-*",
-				"/tanstack-claude-argv-*.json",
-				"/tanstack-claude-run-*.mjs",
-				"/tanstack-output-schema-*.json",
+				"/.tanstack-mcp-bridge-claude-code-[0-9]*-*.json",
+				"/.tanstack-output-schema-codex-[0-9]*-*.json",
+				"/.tanstack-projected-[0-9a-f]*",
+				"/tanstack-claude-argv-claude-code-[0-9]*-*.json",
+				"/tanstack-claude-run-claude-code-[0-9]*-*.mjs",
+				"/tanstack-output-schema-claude-code-[0-9]*-*.json",
 			].sort(),
 		);
 	});
@@ -207,8 +226,20 @@ describe("a hand-off after a session that left its files", () => {
 		expect(existsSync(join(copyB, "tanstack-notes.md"))).toBe(true);
 	});
 
+	test("work of the project with a name close to theirs, not committed, stops it and stays", async () => {
+		const names = [
+			"tanstack-output-schema-v2.json",
+			"tanstack-claude-run-a.mjs",
+		];
+		await leave(copyA, names);
+		await expect(pushRunBranch(copyA, own)).rejects.toThrow(
+			"changes that are not committed (tanstack-claude-run-a.mjs, tanstack-output-schema-v2.json)",
+		);
+		expect(there(copyA, names)).toEqual(names);
+	});
+
 	test("a file of the project with such a name, that the project committed, stays", async () => {
-		const name = "tanstack-claude-run-ours.mjs";
+		const name = "tanstack-claude-run-claude-code-1795980698246-ours.mjs";
 		await writeFile(join(a, name), "ours\n");
 		await mustGit(a, ["add", "--force", name]);
 		await mustGit(a, [
@@ -225,21 +256,22 @@ describe("a hand-off after a session that left its files", () => {
 		]);
 		const copy = (await createWorktree({ repoPath: a, shortId: "44444444" }))
 			.worktreePath;
-		await leave(copy, ["tanstack-claude-argv-left.json"]);
+		await leave(copy, [LEFT[2] ?? ""]);
 		await pushRunBranch(copy, "nightshift/44444444");
 		expect(existsSync(join(copy, name))).toBe(true);
-		expect(existsSync(join(copy, "tanstack-claude-argv-left.json"))).toBe(
-			false,
-		);
+		expect(there(copy)).toEqual([]);
 		expect(await status(copy)).toBe("");
 	});
 
 	test("a folder with such a name stays", async () => {
-		await mkdir(join(copyA, ".tanstack-projected-folder"));
-		await writeFile(join(copyA, ".tanstack-projected-folder", "kept"), "x\n");
-		await pushRunBranch(copyA, own);
-		expect(existsSync(join(copyA, ".tanstack-projected-folder", "kept"))).toBe(
-			true,
+		await mkdir(join(copyA, ".tanstack-projected-0123456789abcdef"));
+		await writeFile(
+			join(copyA, ".tanstack-projected-0123456789abcdef", "kept"),
+			"x\n",
 		);
+		await pushRunBranch(copyA, own);
+		expect(
+			existsSync(join(copyA, ".tanstack-projected-0123456789abcdef", "kept")),
+		).toBe(true);
 	});
 });
