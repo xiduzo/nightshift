@@ -2103,7 +2103,8 @@ changes the folder. For 2 000 files the first search takes about half a
 second, and a later one about 20 ms. It reads the first 1 MB of a file.
 A new embedding model builds the vectors again. So does a new version of the
 index (`SCHEMA_VERSION` in `packages/engine/src/search-index/tables.ts`, the one module that knows its
-tables).
+tables). One version step does not: an index of version 7 gets its new
+table filled in place and keeps its vectors.
 
 An agent that gets the folder can still read `INDEX.md` and grep the
 folder. In `nightshift mcp` the tools take a `project` too. In a step they
