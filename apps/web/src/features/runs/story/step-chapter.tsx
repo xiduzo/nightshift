@@ -12,7 +12,7 @@ import { NODE_TYPE, OutcomeBadge, stepState } from "@/features/flows";
 import type { Artifact, RunDetail, RunStatus, StepSummary } from "@/shared/api";
 import { ChangedFiles, RunArtifacts } from "../files";
 import { RunReport, reportFileName, stepReport } from "../report";
-import { StandInBadge, StepDuration } from "../status";
+import { KeptStepBadge, StandInBadge, StepDuration } from "../status";
 import { type ItemScope, nodeOfStep, stepOutcomeColor } from "../steps";
 import { StepTranscript, type TranscriptState } from "../transcript";
 import { stepLearnings } from "./proposed-learnings";
@@ -69,6 +69,7 @@ export const StepChapter = memo(function StepChapter(props: ChapterProps) {
 							color={outcomeColor}
 						/>
 						{step.test ? <StandInBadge test={step.test} /> : null}
+						{step.keptFrom ? <KeptStepBadge /> : null}
 						{warned ? (
 							<TriangleAlertIcon
 								className="size-3.5 text-status-waiting"
@@ -148,7 +149,7 @@ function ChapterBody({
 			{step.sources && step.sources.length > 0 ? (
 				<StepSources sources={step.sources} />
 			) : null}
-			{step.test ? null : (
+			{step.test || step.keptFrom ? null : (
 				<StepTranscript
 					runId={run.id}
 					step={step}

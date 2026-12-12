@@ -224,6 +224,7 @@ export const SAVES: {
 	"gates.resolve": [],
 	"schedules.runNow": [],
 	"runs.start": [],
+	"runs.startAgain": [],
 	"runs.hold": ["held"],
 	"runs.startHeldNow": ["held"],
 	"runs.cancelHeld": ["held"],

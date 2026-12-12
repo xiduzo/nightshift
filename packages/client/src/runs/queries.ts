@@ -154,5 +154,9 @@ export function createRunQueries(orpc: ApiQueryUtils) {
 		}),
 		holdPreview: (input: HoldPreviewInput) =>
 			orpc.runs.previewHold.queryOptions({ input }),
+		againPreview: (runId: string) => ({
+			...orpc.runs.againPreview.queryOptions({ input: { runId } }),
+			meta: { quietErrors: true },
+		}),
 	};
 }

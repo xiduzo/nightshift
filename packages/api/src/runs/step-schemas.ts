@@ -98,6 +98,9 @@ export const stepSummarySchema = z.object({
 	pinnedFrom: z
 		.object({ runId: z.string(), stepId: z.string(), endedAt: z.number() })
 		.optional(),
+	keptFrom: z
+		.object({ runId: z.string(), stepId: z.string(), endedAt: z.number() })
+		.optional(),
 	handOffFailed: z.enum(["send", "receive"]).optional(),
 });
 

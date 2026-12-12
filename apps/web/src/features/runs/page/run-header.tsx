@@ -12,16 +12,19 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@nightshift/ui/components/tooltip";
+import { Link } from "@tanstack/react-router";
 import {
 	AlarmClockIcon,
+	HistoryIcon,
 	SendIcon,
 	SkipForwardIcon,
 	WorkflowIcon,
 } from "lucide-react";
 import { WalkerBadge } from "@/features/devices";
 import type { RunDetail, StepSummary } from "@/shared/api";
-import { dayWord, formatTime, hoverTime } from "@/shared/format";
+import { dayWord, formatDayTime, formatTime, hoverTime } from "@/shared/format";
 import { RunStatusBadge } from "@/shared/run-status";
+import { LocalTime } from "@/shared/time";
 import { CostText, RunEnergy, TestRunBadge, useWorkTime } from "../status";
 
 const NO_STEPS: StepSummary[] = [];
@@ -105,6 +108,20 @@ export function RunBadges({
 				<span className="truncate">{run.flowName ?? "Quick run"}</span>
 			</Badge>
 			{isTestRun(run) ? <TestRunBadge /> : null}
+			{run.keptFrom ? (
+				<Badge
+					variant="outline"
+					render={
+						<Link to="/runs/$runId" params={{ runId: run.keptFrom.runId }} />
+					}
+				>
+					<HistoryIcon aria-hidden="true" />
+					Started again from the run of{" "}
+					<LocalTime at={run.keptFrom.endedAt}>
+						{formatDayTime(run.keptFrom.endedAt)}
+					</LocalTime>
+				</Badge>
+			) : null}
 			<WalkerBadge walker={run.device} />
 			<RunStatusBadge status={now.status} result={now.result} />
 			{run.commands.length > 0 ? (

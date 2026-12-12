@@ -13,6 +13,7 @@ export const runEnergyQueries = {
 
 export const runMutations = {
 	start: orpc.runs.start.mutationOptions,
+	startAgain: orpc.runs.startAgain.mutationOptions,
 	hold: orpc.runs.hold.mutationOptions,
 	startHeldNow: orpc.runs.startHeldNow.mutationOptions,
 	cancelHeld: orpc.runs.cancelHeld.mutationOptions,

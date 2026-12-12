@@ -1,4 +1,9 @@
-import { type RunNotice, type RunNow, useRunActed } from "@nightshift/client";
+import {
+	type RunNotice,
+	type RunNow,
+	startsAgain,
+	useRunActed,
+} from "@nightshift/client";
 import { Button } from "@nightshift/ui/components/button";
 import { Card } from "@nightshift/ui/components/card";
 import {
@@ -34,7 +39,7 @@ import { orpc } from "@/shared/api";
 import { toastFailure } from "@/shared/failure";
 import { formatCountdown, formatTime, useNow } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
-import { ResumeComposer } from "../actions";
+import { ResumeComposer, StartAgain } from "../actions";
 import { runMutations } from "../queries";
 
 const LOOK: Record<RunNotice["kind"], { icon: LucideIcon; tone: string }> = {
@@ -166,6 +171,9 @@ export function RunStatusPanel({
 							lastStep={lastStep}
 							sessionStep={sessionStep}
 						/>
+					) : null}
+					{startsAgain({ ...run, status: now.status }) ? (
+						<StartAgain runId={run.id} />
 					) : null}
 				</CollapsibleContent>
 			</Collapsible>

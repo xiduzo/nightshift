@@ -64,4 +64,19 @@ describe("the gist of a step", () => {
 			}),
 		).toBe("Found three leads.");
 	});
+
+	test("a kept step with nothing to show says that it was kept", () => {
+		const keptFrom = { runId: "run-1", stepId: "step-1", endedAt: 10 };
+		expect(
+			stepGist({ nodeType: "command", error: null, outputs: {}, keptFrom }),
+		).toBe("Kept step");
+		expect(
+			stepGist({
+				nodeType: "agent",
+				error: null,
+				outputs: { summary: "Found three leads." },
+				keptFrom,
+			}),
+		).toBe("Found three leads.");
+	});
 });

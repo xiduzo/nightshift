@@ -237,6 +237,8 @@ function recording(
 			{
 				given: {
 					startRun: checked("startRun", START),
+					startRunAgain: checked("startRunAgain", START),
+					previewRunAgain: checked("previewRunAgain", START),
 					runScheduleNow: checked("runScheduleNow", START),
 					pauseScheduleTonight: checked("pauseScheduleTonight", STOP),
 					resumeScheduleTonight: checked("resumeScheduleTonight", STOP),
@@ -648,6 +650,8 @@ const ROUTES: Route[] = [
 	route("runs.artifacts", run, "session", "space.listArtifacts", ["r"]),
 	route("runs.files", run, "session", "space.listRunFiles", ["r"]),
 	route("runs.start", { ...project, flowName: "night" }, START, "space.startRun", [{ projectId: "p1", flowName: "night", startedBy: PERSON }]),
+	route("runs.startAgain", run, START, "space.startRunAgain", ["r"]),
+	route("runs.againPreview", run, START, "space.previewRunAgain", ["r"]),
 	route("runs.hold", { start: { ...project, flowName: "night" }, waitMinutes: 60 }, START, "space.runs.hold", [ASKING, { spaceId: SPACE, input: { projectId: "p1", flowName: "night" }, waitMinutes: 60 }]),
 	route("runs.previewHold", { waitMinutes: 60 }, "session", "space.runs.previewHold", [ASKING, { spaceId: SPACE, waitMinutes: 60 }]),
 	route("runs.held", project, "session", "space.runs.listHeld", [ASKING, { spaceId: SPACE, projectId: "p1" }]),
