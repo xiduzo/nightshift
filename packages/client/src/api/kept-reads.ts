@@ -8,4 +8,4 @@ export const KEPT_READS = [
 	"spaces.list",
 ] as const;
 
-export const KEPT_SHAPES = "74d643428cd55f44";
+export const KEPT_SHAPES = "d1ed6e94baa85d7d";

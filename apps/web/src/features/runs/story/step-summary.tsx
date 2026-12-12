@@ -1,4 +1,4 @@
-import { standInLabel, waitedText } from "@nightshift/client";
+import { KEPT_STEP_LABEL, standInLabel, waitedText } from "@nightshift/client";
 import {
 	Alert,
 	AlertDescription,
@@ -12,7 +12,12 @@ import {
 	ItemTitle,
 } from "@nightshift/ui/components/item";
 import { Link } from "@tanstack/react-router";
-import { CircleXIcon, PinIcon, SkipForwardIcon } from "lucide-react";
+import {
+	CircleXIcon,
+	HistoryIcon,
+	PinIcon,
+	SkipForwardIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { RunDetail, StepSummary as Step } from "@/shared/api";
@@ -65,6 +70,32 @@ function StandIn({
 	);
 }
 
+function KeptStep({ from }: { from: NonNullable<Step["keptFrom"]> }) {
+	return (
+		<Item variant="outline" size="sm">
+			<ItemMedia variant="icon">
+				<HistoryIcon />
+			</ItemMedia>
+			<ItemContent>
+				<ItemTitle>{KEPT_STEP_LABEL}</ItemTitle>
+				<ItemDescription>
+					Kept from the run of{" "}
+					<Link
+						to="/runs/$runId"
+						params={{ runId: from.runId }}
+						search={{ step: from.stepId }}
+					>
+						<LocalTime at={from.endedAt}>
+							{formatDayTime(from.endedAt)}
+						</LocalTime>
+					</Link>
+					. The node did not run again, so this run did not pay for it.
+				</ItemDescription>
+			</ItemContent>
+		</Item>
+	);
+}
+
 export function StepSummary({
 	run,
 	steps,
@@ -94,6 +125,7 @@ export function StepSummary({
 			: null;
 	const hasBody =
 		step.test ||
+		step.keptFrom ||
 		step.error ||
 		prose ||
 		logTail ||
@@ -106,6 +138,7 @@ export function StepSummary({
 				<div className="min-w-0 text-xs text-muted-foreground">{context}</div>
 			) : null}
 			{step.test ? <StandIn step={step} test={step.test} /> : null}
+			{step.keptFrom ? <KeptStep from={step.keptFrom} /> : null}
 			<StepClimb steps={steps} step={step} runStatus={run.status} />
 			{step.error ? (
 				<Alert variant="destructive">

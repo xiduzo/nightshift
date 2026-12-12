@@ -3,6 +3,7 @@ import {
 	NEEDED_YOU_REASONS,
 	RUN_END_REASONS,
 	RUNGS,
+	type RunAgainPreview,
 	type RunSummary,
 } from "@nightshift/engine";
 import { outcomeColorSchema } from "@nightshift/flows";
@@ -220,5 +221,20 @@ export const runSummarySchema = exact<RunSummary>()(
 		test: z
 			.object({ pinned: z.array(z.string()), skipped: z.array(z.string()) })
 			.optional(),
+		keptFrom: z
+			.object({
+				runId: z.string(),
+				endedAt: z.number(),
+				steps: z.array(z.string()),
+			})
+			.optional(),
+	}),
+);
+
+export const runAgainPreviewSchema = exact<RunAgainPreview>()(
+	z.object({
+		kept: z.number(),
+		resumesAt: z.array(z.string()),
+		why: z.string(),
 	}),
 );

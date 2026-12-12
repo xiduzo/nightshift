@@ -29,8 +29,12 @@ export { createRunQueries } from "./queries";
 export {
 	type FlowUse,
 	hostOwnerHint,
+	KEPT_STEP_LABEL,
 	type PlacementChoice,
 	rankFlowsByUse,
+	START_AGAIN_LABEL,
+	startAgainLine,
+	startsAgain,
 } from "./start";
 export {
 	type FirstPart,

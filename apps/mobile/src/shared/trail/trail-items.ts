@@ -1,5 +1,6 @@
 import {
 	costLabel,
+	KEPT_STEP_LABEL,
 	type RunStatus,
 	type StepSummary,
 	standInLabel,
@@ -42,9 +43,11 @@ export function trailItemOf(
 		? `Waiting ${took}`
 		: step.test
 			? standInLabel(step.test)
-			: [took, tokens, cost]
-					.filter((part): part is string => part !== null)
-					.join(" · ");
+			: step.keptFrom
+				? KEPT_STEP_LABEL
+				: [took, tokens, cost]
+						.filter((part): part is string => part !== null)
+						.join(" · ");
 	return {
 		id: step.id,
 		kind: stepKind(step),

@@ -13,7 +13,11 @@ import { artifactSchema, runFilesSchema } from "./file-schemas";
 import { ownDeviceSchema, placementSchema } from "./placement-schemas";
 import { runProcedure, runSpaceOf } from "./run-space";
 import { stepDetailSchema } from "./step-schemas";
-import { runStatusSchema, runSummarySchema } from "./summary-schemas";
+import {
+	runAgainPreviewSchema,
+	runStatusSchema,
+	runSummarySchema,
+} from "./summary-schemas";
 import {
 	runStreamItemSchema,
 	stepTranscriptSchema,
@@ -172,6 +176,26 @@ export const runs = {
 				startedBy: context.session.user.id,
 			}),
 		),
+	startAgain: runProcedure(z.object({ runId: z.string() }))
+		.route({
+			summary:
+				"Starts a new run of the newest flow from a run that failed, was stopped or was interrupted. The new run keeps the finished steps that did not change.",
+		})
+		.output(output(runSummarySchema))
+		.handler(async ({ context, input }) => {
+			const { space } = await runSpaceOf(context, input.runId);
+			return space.startRunAgain(input.runId);
+		}),
+	againPreview: runProcedure(z.object({ runId: z.string() }))
+		.route({
+			summary:
+				"Says how many steps a run keeps when it starts again with the newest flow, and at which nodes the new run goes on.",
+		})
+		.output(output(runAgainPreviewSchema))
+		.handler(async ({ context, input }) => {
+			const { space } = await runSpaceOf(context, input.runId);
+			return space.previewRunAgain(input.runId);
+		}),
 	hold: protectedProcedure
 		.route({
 			summary:

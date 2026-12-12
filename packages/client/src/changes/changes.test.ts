@@ -18,6 +18,7 @@ function proceduresOf(router: object, prefix = ""): string[] {
 }
 
 const READS = new Set([
+	"runs.againPreview",
 	"healthCheck",
 	"spaces.list",
 	"members.list",

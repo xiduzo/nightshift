@@ -17,6 +17,7 @@ export type RunDevice = ApiOutputs["runs"]["devices"][number];
 export type HeldStart = ApiOutputs["runs"]["held"][number];
 export type HoldPreview = ApiOutputs["runs"]["previewHold"];
 export type HoldPreviewInput = ApiInputs["runs"]["previewHold"];
+export type RunAgainPreview = ApiOutputs["runs"]["againPreview"];
 
 export type RunStreamItem =
 	ApiOutputs["runs"]["watch"] extends AsyncIterable<infer Item> ? Item : never;
