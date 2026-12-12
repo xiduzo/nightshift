@@ -1,10 +1,15 @@
 import { wireDashboard } from "./dashboard";
 import { energyOfRun } from "./energy";
 import type { Engine } from "./engine";
+import type { MoveFacts } from "./read";
 import type { RunSettings } from "./settings";
 
 export function wireEngineDashboard(deps: {
 	space: Engine["space"];
+	moveFacts(
+		spaceId: string,
+		runIds: readonly string[],
+	): Promise<ReadonlyMap<string, MoveFacts>>;
 	settings(): RunSettings;
 }) {
 	const view = deps.space;
@@ -15,6 +20,10 @@ export function wireEngineDashboard(deps: {
 					? view(spaceId, actor).listRuns()
 					: view(spaceId, actor).listRuns({ projectId }),
 			get: (actor, { spaceId, runId }) => view(spaceId, actor).getRun(runId),
+			moveFacts: async (actor, { spaceId, runIds }) => {
+				view(spaceId, actor);
+				return deps.moveFacts(spaceId, runIds);
+			},
 		},
 		flows: {
 			list: (actor, { spaceId, projectId }) =>

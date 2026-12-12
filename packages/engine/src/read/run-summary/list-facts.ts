@@ -9,7 +9,7 @@ import {
 	runFacts,
 } from "./run-summary";
 
-const LIST_FACTS_VERSION = 2;
+const LIST_FACTS_VERSION = 3;
 
 export function listFactsOfRuns(): ListFacts {
 	const parsed = new WeakMap<RunFlows, FlowCopies>();

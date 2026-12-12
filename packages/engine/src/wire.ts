@@ -15,7 +15,7 @@ import {
 	createRunHistory,
 	createRunLog,
 } from "./log";
-import { listFactsOfRuns } from "./read";
+import { listFactsOfRuns, storedMoveFacts } from "./read";
 import { createRunFolders } from "./run-folders";
 import { takenOverSecrets } from "./secrets";
 import { defaultRunSettings, type RunSettings } from "./settings";
@@ -399,7 +399,14 @@ export function createEngine(
 		schedules: sched.schedules,
 	});
 
-	const dashboard = wireEngineDashboard({ space, settings: runSettings });
+	const dashboard = wireEngineDashboard({
+		space,
+		moveFacts: async (spaceId, runIds) => {
+			await runLog.filled();
+			return storedMoveFacts(db, spaceId, runIds);
+		},
+		settings: runSettings,
+	});
 
 	return engineOf({
 		ready,

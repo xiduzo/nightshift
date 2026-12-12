@@ -13,12 +13,14 @@ export {
 	type ListedFacts,
 	listedFacts,
 	listFactsOfRuns,
+	type MoveFacts,
 	noEventsFacts,
 	parseCalledFlows,
 	parseRunFlow,
 	runFacts,
 	runUnread,
 	shownRunFlow,
+	storedMoveFacts,
 	toSummary,
 } from "./run-summary";
 export { type RunTrace, runTrace } from "./run-trace";

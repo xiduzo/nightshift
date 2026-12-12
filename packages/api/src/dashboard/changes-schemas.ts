@@ -113,9 +113,18 @@ const flowMoveSchema = z.discriminatedUnion("kind", [
 	}),
 	z.object({
 		...moveAt,
-		kind: z.literal("leftOpen"),
-		open: z.number(),
+		kind: z.literal("noAnswer"),
+		byDeadline: z.number(),
+		left: z.number(),
 		asked: z.number(),
+		deadline: z.boolean(),
+	}),
+	z.object({
+		...moveAt,
+		kind: z.literal("sameQuestion"),
+		same: z.number(),
+		asked: z.number(),
+		usd: z.number(),
 	}),
 	z.object({
 		...moveRun,

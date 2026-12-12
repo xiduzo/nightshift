@@ -1,8 +1,8 @@
 # Runs: product decisions
 
 This page holds the decisions about what a run gives and shows: its report, a test run,
-the cleanup of its copy, the group it counts in, how long its history stays, and how long
-the copies of the database stay. PD n was ADR n until 2026-11-30.
+the cleanup of its copy, the group it counts in, how long its history stays, how long
+the copies of the database stay, and two hints that the flow row reads from the runs. PD n was ADR n until 2026-11-30.
 
 ## PD 26. The report of a run
 
@@ -469,3 +469,57 @@ Consequences:
   was a message on the form and nothing else.
 - Every start of a schedule, a webhook and the phone works the same way.
 - The phone shows such a run as failed, with its reason. It has no "Getting ready" part.
+
+## PD 68. The flow row names a step that gets the same question again, and a Gate that nobody answers
+
+Decided 2026-12-12 by the owner (decision D20 of the performance series). Built 2026-12-12.
+The audit behind it is in `docs/research/perf-2026-12.md`.
+
+An opened flow row shows the next change to try. It did not see two kinds of waste. A step
+can get the same question in run after run and give the same outcome each time. And a Gate
+can wait for hours until its deadline answers, in run after run. Both cost money or time,
+and no run fails.
+
+1. **A step that gets the same question again.** For each agent step, Night Shift keeps a
+   fingerprint of the prompt that the step got, and its outcome. It compares the steps of
+   one node across the runs of the flow in the range of the row. A repeat is a step that
+   got a prompt that the node had before, and ended on the same outcome as that time.
+2. **The hint shows from 5 repeats that are one third of the steps.** With fewer repeats,
+   or a smaller share, the row says nothing. The hint tells the author to put what changes
+   into the prompt of the step, and to let a rule skip what did not change. It shows what
+   the repeats cost.
+3. **Night Shift never uses an earlier outcome again by itself.** The same prompt can need
+   another outcome, because an agent reads more than its prompt. The author decides.
+4. **A Gate that nobody answers.** Night Shift counts the Gates of one node across the same
+   runs. A Gate that its deadline answered counts as not answered. So does a Gate that was
+   open when its run ended. The hint shows from 3 such Gates that are half of the Gates of
+   the node. An Ask of a Value node does not count.
+5. **The hint names what to try.** For a Gate with a deadline: let a rule or a model
+   choose, or remove the Gate. To keep it, answer from your phone, or set a longer or a
+   shorter deadline. For a Gate without a deadline: give it one, or let a rule or a model
+   choose.
+6. **Both hints are items of the next change to try.** They have the same shape, the same
+   order by weight and the same two actions as each other item. The phone does not show
+   the next change to try, so it does not show these.
+7. **The fingerprint is not the prompt.** It is a short hash. Night Shift stores it with
+   the list facts of the run, and old runs get it at the first start after the update.
+   It stays on the computer: no reply to a screen carries it.
+
+Rejected:
+
+- **Use the earlier outcome when the prompt is the same.** In the audit, 18% of the repeats
+  ended on another outcome with the same prompt.
+- **A node setting "Skip when nothing changed".** The author names the values that decide.
+  It waits until authors ask for it.
+- **Count only the last 30 runs.** A flow that runs each hour has too few Gates and too few
+  repeats in 30 runs. These two hints read each run of the range.
+
+Consequences:
+
+- The hint "Give a Gate a deadline, or remove it" for runs that ended while a Gate waited
+  is gone. The new Gate hint counts those runs, and the Gates that a deadline answered.
+- When the row shows that nobody answers a Gate, it does not also show the hint to give
+  that Gate a deadline because runs waited for you.
+- A Gate inside a loop or a subflow counts. The other Gate hints still read only the steps
+  outside loops.
+- A test run does not count.

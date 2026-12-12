@@ -44,6 +44,41 @@ describe("before and after for one flow", () => {
 			["flows.revisions", { spaceId: "s1", projectId: "p1", name: "night" }],
 			["runs.get", { spaceId: "s1", runId: runs[0]?.id }],
 			["runs.get", { spaceId: "s1", runId: runs[1]?.id }],
+			["runs.moveFacts", { spaceId: "s1", runIds: [runs[0]?.id, runs[1]?.id] }],
+		]);
+	});
+
+	test("a step that gets the same question in each run of the days shows, also past the 30 runs it opens", async () => {
+		const ports = inMemoryDashboardPorts();
+		const runs = Array.from({ length: 40 }, (_, i) => ended(41 - i));
+		const old = ended(24 * 20);
+		ports.setRuns("s1", [old, ...runs]);
+		for (const run of [old, ...runs]) {
+			ports.setMoveFacts(run.id, {
+				asks: [{ nodeId: "triage", prompt: "abc", outcome: "wait", usd: 0.25 }],
+				gates: [{ nodeId: "review", by: "deadline", deadline: true }],
+			});
+		}
+		const changes = await readFlowChanges(ports)(NIGHT_SHIFT, request);
+		expect(changes.read).toBe(30);
+		expect(changes.moves.slice(0, 2)).toEqual([
+			{
+				kind: "noAnswer",
+				nodeId: "review",
+				byDeadline: 40,
+				left: 0,
+				asked: 40,
+				deadline: true,
+				runId: runs[39]?.id as string,
+			},
+			{
+				kind: "sameQuestion",
+				nodeId: "triage",
+				same: 39,
+				asked: 40,
+				usd: 39 * 0.25,
+				runId: runs[39]?.id as string,
+			},
 		]);
 	});
 

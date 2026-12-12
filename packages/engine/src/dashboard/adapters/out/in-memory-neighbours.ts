@@ -2,7 +2,7 @@ import type { AnswerCost } from "../../../assistant";
 import type { Actor } from "../../../contract";
 import { energyOfRun } from "../../../energy";
 import type { FlowRevisionItem } from "../../../flows";
-import type { RunDetail, RunSummary } from "../../../read";
+import type { MoveFacts, RunDetail, RunSummary } from "../../../read";
 import type {
 	AnswerCosts,
 	DashboardFlows,
@@ -25,6 +25,7 @@ export function inMemoryDashboardPorts() {
 	const asked: Asked[] = [];
 	const runs = new Map<string, RunSummary[]>();
 	const details = new Map<string, RunDetail>();
+	const moveFacts = new Map<string, MoveFacts>();
 	const flows = new Map<string, string[]>();
 	const revisions = new Map<string, FlowRevisionItem[]>();
 	const projects = new Map<string, { id: string; name: string }[]>();
@@ -50,6 +51,15 @@ export function inMemoryDashboardPorts() {
 			const detail = details.get(request.runId);
 			if (!detail) throw new Error("No such run.");
 			return detail;
+		},
+		async moveFacts(actor, request) {
+			ask("runs.moveFacts", actor, request);
+			return new Map(
+				request.runIds.flatMap((runId) => {
+					const facts = moveFacts.get(runId);
+					return facts ? [[runId, facts]] : [];
+				}),
+			);
 		},
 	};
 	const dashboardFlows: DashboardFlows = {
@@ -93,6 +103,9 @@ export function inMemoryDashboardPorts() {
 			for (const run of list) {
 				if ("steps" in run) details.set(run.id, run);
 			}
+		},
+		setMoveFacts(runId: string, facts: MoveFacts) {
+			moveFacts.set(runId, facts);
 		},
 		setFlows(projectId: string, names: readonly string[]) {
 			flows.set(projectId, [...names]);

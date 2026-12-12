@@ -3,5 +3,9 @@ import { defaultRunSettings } from "../settings";
 import { wireEngineDashboard } from "../wire-dashboard";
 
 export function dashboardOver(space: Engine["space"]): Engine["dashboard"] {
-	return wireEngineDashboard({ space, settings: defaultRunSettings });
+	return wireEngineDashboard({
+		space,
+		moveFacts: async () => new Map(),
+		settings: defaultRunSettings,
+	});
 }
