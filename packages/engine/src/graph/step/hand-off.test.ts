@@ -3,7 +3,6 @@ import { run } from "@nightshift/db/schema";
 import { Refusal } from "@nightshift/refusal";
 import { asDate, parseInstant } from "@nightshift/time";
 import { eq } from "drizzle-orm";
-import { branchHasOtherWork } from "../../git";
 import type { HandOffFailure } from "../../log";
 import {
 	command,
@@ -189,7 +188,7 @@ describe("a Hand-off that a branch of an earlier run refuses", () => {
 	const EARLIER = "abcdef12-0000-4000-8000-000000000000";
 
 	async function refusedBy(
-		earlier: "failed" | "finished" | "running" | "unknown",
+		earlier: "failed" | "finished" | "running" | "unknown" | "none",
 	): Promise<string | null | undefined> {
 		const h = await startRun(
 			sandbox,
@@ -198,7 +197,7 @@ describe("a Hand-off that a branch of an earlier run refuses", () => {
 				[edge("e1", "one", "pass", "two")],
 			),
 		);
-		if (earlier !== "unknown") {
+		if (earlier !== "unknown" && earlier !== "none") {
 			await insertRunRows(sandbox.db, {
 				...h.ctx.run,
 				id: EARLIER,
@@ -233,7 +232,7 @@ describe("a Hand-off that a branch of an earlier run refuses", () => {
 			receiveHandOff: async () => {
 				throw new Refusal(
 					"conflict",
-					branchHasOtherWork("fix/item-12", EARLIER.slice(0, 8)),
+					`The branch "fix/item-12" on this device has commits that the run does not have.${earlier === "none" ? "" : " The run abcdef12 has them."}`,
 				);
 			},
 		}));
@@ -242,29 +241,36 @@ describe("a Hand-off that a branch of an earlier run refuses", () => {
 	}
 
 	const HAS =
-		'host-1 could not take the run\'s work from Mac. The branch "fix/item-12" on host-1 has commits that this run does not have. They are from the run "Fix item 12" of the flow "fix-items", started on 29 Nov 2026, 21:14 UTC.';
+		'host-1 could not take the run\'s work from Mac. The branch "fix/item-12" on host-1 has commits that this run does not have.';
+	const FROM = `${HAS} They are from the run "Fix item 12" of the flow "fix-items", started on 29 Nov 2026, 21:14 UTC.`;
 
 	test("an earlier run that failed: the words name it and say to resume it", async () => {
 		expect(await refusedBy("failed")).toBe(
-			`${HAS} Resume that run to finish its work.`,
+			`${FROM} Resume that run to finish its work.`,
 		);
 	});
 
 	test("an earlier run that has not ended: the words say to let it finish", async () => {
 		expect(await refusedBy("running")).toBe(
-			`${HAS} That run has not ended. Let it finish the work.`,
+			`${FROM} That run has not ended. Let it finish the work.`,
 		);
 	});
 
-	test("an earlier run that finished: the words name it and the computer of the branch", async () => {
+	test("an earlier run that finished: the words name it and say to use another branch name", async () => {
 		expect(await refusedBy("finished")).toBe(
-			`${HAS} That run finished. Rename that branch on host-1, then try again.`,
+			`${FROM} That run finished, and its work is still on that branch. Start a new run that uses another branch name.`,
 		);
 	});
 
-	test("a run that this computer does not know: the words name no run", async () => {
+	test("a run that this computer does not know: the words name the computer of the branch and no run", async () => {
 		expect(await refusedBy("unknown")).toBe(
-			'host-1 could not take the run\'s work from Mac. The branch "fix/item-12" on this device has commits that the run does not have. Rename that branch there, then try again.',
+			`${HAS} They are from another run. Start a new run that uses another branch name.`,
+		);
+	});
+
+	test("a branch that no run has: the words name the computer of the branch", async () => {
+		expect(await refusedBy("none")).toBe(
+			`${HAS} Start a new run that uses another branch name.`,
 		);
 	});
 });

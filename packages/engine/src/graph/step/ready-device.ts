@@ -2,7 +2,7 @@ import type { FlowNode } from "@nightshift/flows";
 import { Refusal } from "@nightshift/refusal";
 import { formatUtc } from "@nightshift/time";
 import type { Device } from "../../device";
-import { branchHasOtherWork, runWithOtherWork } from "../../git";
+import { otherWork } from "../../git";
 import type { HandOffFailure, RunState } from "../../log";
 import { deriveWorktrees, isOpenStatus } from "../../read";
 import { endedEarly } from "../../run-status";
@@ -30,25 +30,28 @@ export function worktreeOn(
 	return null;
 }
 
+const OTHER_BRANCH = "Start a new run that uses another branch name.";
+
 async function otherRunsWork(
 	ctx: StepContext,
 	at: Device,
 	error: unknown,
 ): Promise<string | null> {
-	const held =
-		error instanceof Refusal ? runWithOtherWork(error.message) : null;
+	const held = error instanceof Refusal ? otherWork(error.message) : null;
 	if (!held) return null;
+	const has = `The branch "${held.branch}" on ${at.name} has commits that this run does not have.`;
+	if (held.shortId === null) return `${has} ${OTHER_BRANCH}`;
 	const run = await ctx.runOfCopy(ctx.run.projectId, held.shortId);
-	if (!run) return branchHasOtherWork(held.branch);
+	if (!run) return `${has} They are from another run. ${OTHER_BRANCH}`;
 	const { status } = await ctx.log.state(run.id);
 	const flow = run.flowName === null ? "" : ` of the flow "${run.flowName}"`;
-	const has = `The branch "${held.branch}" on ${at.name} has commits that this run does not have. They are from the run "${run.title}"${flow}, started on ${formatUtc(run.startedAt)}.`;
+	const from = `${has} They are from the run "${run.title}"${flow}, started on ${formatUtc(run.startedAt)}.`;
 	if (isOpenStatus(status)) {
-		return `${has} That run has not ended. Let it finish the work.`;
+		return `${from} That run has not ended. Let it finish the work.`;
 	}
 	return endedEarly(status)
-		? `${has} Resume that run to finish its work.`
-		: `${has} That run finished. Rename that branch on ${at.name}, then try again.`;
+		? `${from} Resume that run to finish its work.`
+		: `${from} That run finished, and its work is still on that branch. ${OTHER_BRANCH}`;
 }
 
 type Handed =
