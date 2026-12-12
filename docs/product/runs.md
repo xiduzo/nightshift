@@ -527,7 +527,8 @@ Consequences:
 ## PD 71. A run starts again with the newest flow, and keeps the finished steps that did not change
 
 Decided 2026-12-12 by the owner (decision D21 of the performance series). Built 2026-12-12,
-as the small version that is always right. The audit behind it is in
+as the small version that is always right. The rule for steps that work in the files of the
+project became stricter on the same day (decision 8). The audit behind it is in
 `docs/research/perf-2026-12.md`.
 
 A run fails at step 5. The author fixes step 5 in the flow. A resume does not help, because
@@ -567,13 +568,21 @@ flow had changed.
 7. **A Gate keeps the answer that a person gave.** In an unbroken chain the person saw the
    same question. A Gate that its deadline answered asks again. So does a Gate whose answer
    had a file, because the new run does not have that file.
-8. **A step that worked in the files of the project is kept only when it left them as they
-   were.** The proof is in the records of the run before: the step started from the files
-   as the run got them, and the next step that worked in the files started from the same
-   files. A step that changed a file runs again. So does a step with no such record: the
-   last step before a stop, a step in a project without a folder, a step whose record
-   failed. When a kept step read the files, the new run starts from the same commit as the
-   run before. Else it starts from the branch that the run before started from.
+8. **A step that works in the files of the project always runs again.** A kept step must
+   never leave the copy of the project in another state than a real run of it. Night Shift
+   cannot tell that for a step that works in the copy. Its records hold the files that git
+   sees, not a file that git ignores: an installed package, build output, a cache. So the
+   chain ends at the first of these, and each step after it runs:
+   - An Agent node, in each permission mode. No mode is a guarantee. Claude Code in `plan`
+     still runs shell commands that the settings of the person allow, and its hooks. Codex
+     and Grok Build in `plan` or `default` keep writes out with their own sandbox, and Night
+     Shift cannot check that it is on. An ACP agent and OpenCode ask, and what an ask does
+     is the choice of the agent. The tools of a connection run outside each of them.
+   - A Command node, a Wait for a command, a Service.
+   The steps that can be kept are the ones that never get the copy: a Gate, a Decision (by
+   a person, a rule or a model), a Value, a Convert, a Since last run, a Tool, a Web
+   request, and a Wait for a time, a Signal or a URL. The new run starts from the branch
+   that the run before started from.
 9. **A kept step stands in for the first visit of its node only.** A loop back to the node,
    or "Run again from here", runs the node.
 10. **The run page shows what was kept.** A kept step has the mark "Kept step" and the line
@@ -599,6 +608,11 @@ Rejected:
   step changed. Files that git ignores are in no record. A new call of a Device must make a
   copy from a commit and a tree, and each step must record its commit. See "Left for later"
   in the research record.
+- **Keep a step that changed no file that git sees.** The first version did this, with the
+  trees that each step records. A step that only wrote a file that git ignores was kept, and
+  the new run did not have that file. In doubt a step runs.
+- **Keep an Agent node in `plan` mode.** See decision 8: no driver gives a guarantee that
+  Night Shift can check.
 - **Start on the branch of the run before.** That branch also has the commits of the step
   that failed, and not the changes that no step committed.
 - **A test run with pins made for the person.** A test run keeps nothing that lasts and
@@ -607,15 +621,14 @@ Rejected:
 
 Consequences:
 
-- A flow whose first steps change files keeps few steps. A flow whose first steps read,
-  ask and decide keeps them.
+- A flow that starts with an Agent or a Command node keeps no step. The action then gives
+  a new run with the same inputs in one click, and the line says why. A flow keeps its
+  first Gates, Decisions, Waits, Tool steps and Web requests: the answers of a person, the
+  time of a Wait, and the calls to other services.
 - A kept step did its work outside Night Shift one time only: a message that it sent is
   not sent again.
 - A profile or a setting that changed outside the flow does not make a step run again.
   Night Shift compares the flow.
-- A file that a kept step wrote outside git (an installed package, build output) is not in
-  the copy of the new run. A Hand-off and a copy that Night Shift makes again have the same
-  limit.
 - An artifact that a kept step saved stays on the page of the run before.
 - A run that started again and kept a step does not count in the usual run of the Spend
   page, and gives a running run no forecast. Its cost counts in the spend.
