@@ -9,8 +9,7 @@ export const SECOND_TURN = {
 		`Night Shift could not use your report. ${problem} Send your report again.`,
 	noReport: "It found no report that it can read.",
 	goOn: "You stopped without a result. Continue, or say what blocks you.",
-	sessionEnd:
-		"The agent stopped without a result. Night Shift asked it to continue.",
+	sessionEnd: "The agent stopped without a result, so Night Shift ended it.",
 } as const;
 
 export type TurnCut = "idle" | "looping";
