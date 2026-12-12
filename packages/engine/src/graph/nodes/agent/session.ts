@@ -194,6 +194,7 @@ export async function runSession(
 		(!first.done && first.value.type === "ready" ? first.value.harness : null);
 	if (first.done || first.value.type !== "ready" || !harness) {
 		step.signal.removeEventListener("abort", endWithStep);
+		if (second) return second.asToday();
 		return end(
 			"error",
 			{ outcome: "error", visit },
