@@ -1,5 +1,9 @@
 import { join } from "node:path";
-import { killAgentProcesses, startPriceUpdates } from "@nightshift/agents";
+import {
+	killAgentProcesses,
+	recordAgentProcesses,
+	startPriceUpdates,
+} from "@nightshift/agents";
 import type { Context } from "@nightshift/api/context";
 import {
 	databaseUrl,
@@ -131,6 +135,7 @@ async function makeDaemon(
 		() => holdLease(db),
 		(held) => held.release(),
 	);
+	await recordAgentProcesses(join(dataDir, "agent-processes.json"));
 
 	const documents = await slots.keep(
 		"nightshiftDocuments",

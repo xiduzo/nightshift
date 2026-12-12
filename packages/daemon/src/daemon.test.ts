@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fixturePath } from "@nightshift/agents/testing";
 import { daemonLease, project as projectTable } from "@nightshift/db/schema";
 import { hostInMemory } from "@nightshift/devices/testing";
 import type { Knowledge } from "@nightshift/engine";
@@ -271,6 +272,47 @@ describe("the daemon, wired in one process", () => {
 			spawn.mockRestore();
 		}
 	});
+
+	test("a start ends the agent process that a Night Shift that died left in its data folder", async () => {
+		dir = await mkdtemp(join(tmpdir(), "nightshift-daemon-"));
+		const record = join(dir, "agent-processes.json");
+		const recorded = async (): Promise<{ leader: number }[]> =>
+			JSON.parse(await readFile(record, "utf8").catch(() => "{}")).processes ??
+			[];
+		const alive = (pid: number) => {
+			try {
+				process.kill(pid, 0);
+				return true;
+			} catch {
+				return false;
+			}
+		};
+		const died = Bun.spawn(["bun", fixturePath("night-shift-start.ts")], {
+			env: { ...process.env, DIR: dir, SESSION: "works" },
+			stdout: "pipe",
+			stderr: "inherit",
+		});
+		let leader = 0;
+		try {
+			for (let i = 0; i < 500 && (await recorded()).length === 0; i++) {
+				await Bun.sleep(20);
+			}
+			leader = (await recorded())[0]?.leader ?? 0;
+			died.kill("SIGKILL");
+			await died.exited;
+			expect(leader).toBeGreaterThan(1);
+			expect(alive(-leader)).toBe(true);
+
+			await start(envIn(dir));
+
+			for (let i = 0; i < 100 && alive(-leader); i++) await Bun.sleep(20);
+			expect(alive(-leader)).toBe(false);
+			expect(await recorded()).toEqual([]);
+		} finally {
+			died.kill("SIGKILL");
+			if (leader > 1 && alive(-leader)) process.kill(-leader, "SIGKILL");
+		}
+	}, 30_000);
 
 	test("its stop stops every slot and frees the lease: the next daemon starts fresh", async () => {
 		dir = await mkdtemp(join(tmpdir(), "nightshift-daemon-"));
