@@ -231,7 +231,7 @@ describe("a session that goes silent", () => {
 			{
 				outcome: "failed",
 				errorKind: "aborted",
-				error: SECOND_TURN.sessionEnd,
+				error: "The agent stopped without a result, so Night Shift ended it.",
 			},
 			{ outcome: "finished", error: null },
 		]);
