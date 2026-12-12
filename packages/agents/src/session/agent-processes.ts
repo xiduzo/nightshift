@@ -22,6 +22,7 @@ import {
 } from "./process-table";
 
 export const END_GRACE_MS = 10_000;
+const FINISHED_GRACE_MS = 3_000;
 const ORPHAN_GRACE_MS = 5_000;
 const KILL_WAIT_MS = 1_000;
 const TREE_KNOWN_WITHIN_MS = 300;
@@ -37,6 +38,8 @@ type Started = {
 	leader: number;
 	endsAtAbort: boolean;
 	exited: boolean;
+	leaderTold: boolean;
+	othersTold: boolean;
 	seen: Map<number, string>;
 	looking?: Promise<void>;
 };
@@ -91,10 +94,42 @@ export function treeOf(
 	return { pids, groups };
 }
 
+function treeIn(
+	rows: readonly ProcessRow[] | undefined,
+	some: readonly Started[],
+	own: readonly number[],
+	before?: Tree,
+): Tree {
+	return treeOf(rows, rows ? own : running(some), seenBy(some, before));
+}
+
 async function treeNow(some: readonly Started[], before?: Tree): Promise<Tree> {
 	const own = running(some);
-	const rows = await processTable();
-	return treeOf(rows, rows ? own : running(some), seenBy(some, before));
+	return treeIn(await processTable(), some, own, before);
+}
+
+function tell(
+	rows: readonly ProcessRow[] | undefined,
+	some: readonly Started[],
+	own: readonly number[],
+	to: "all" | "others" = "all",
+): void {
+	for (const one of some) {
+		const tree = treeIn(
+			rows,
+			[one],
+			own.includes(one.leader) ? [one.leader] : [],
+		);
+		for (const group of [...tree.groups]) {
+			const told = group === one.leader ? one.leaderTold : one.othersTold;
+			if (told || (to === "others" && group === one.leader)) {
+				tree.groups.delete(group);
+			}
+		}
+		send(tree, "SIGTERM");
+		one.othersTold = true;
+		if (to === "all") one.leaderTold = true;
+	}
 }
 
 function remember(some: readonly Started[], tree: Tree): void {
@@ -193,15 +228,38 @@ function recorded(one: Started): () => void {
 
 function watched(
 	provider: SandboxProvider,
-	onStart: (child: SpawnHandle, endsAtAbort: boolean) => void,
+	onStart: (child: SpawnHandle, endsAtAbort: boolean) => Started | undefined,
 ): SandboxProvider {
 	const wrap = (handle: SandboxHandle): SandboxHandle => {
 		const process: SandboxHandle["process"] = {
 			exec: (command, options) => handle.process.exec(command, options),
 			spawn: async (command, options) => {
-				const child = await handle.process.spawn(command, options);
-				onStart(child, options?.signal !== undefined);
-				return child;
+				const asked = options?.signal;
+				const gate = new AbortController();
+				const child = await handle.process.spawn(
+					command,
+					asked ? { ...options, signal: gate.signal } : options,
+				);
+				const one = onStart(child, asked !== undefined);
+				const first = () => {
+					if (one?.leaderTold) return false;
+					if (one) one.leaderTold = true;
+					return true;
+				};
+				asked?.addEventListener(
+					"abort",
+					() => {
+						if (first()) gate.abort(asked.reason);
+					},
+					{ once: true },
+				);
+				return {
+					...child,
+					kill: (signal) =>
+						(signal ?? "SIGTERM") !== "SIGTERM" || first()
+							? child.kill(signal)
+							: Promise.resolve(),
+				};
 			},
 		};
 		return new Proxy(handle, {
@@ -232,10 +290,12 @@ export type SessionProcesses = {
 
 export function sessionProcesses(
 	cwd: string,
-	graceMs: number = END_GRACE_MS,
+	graceMs?: number,
 ): SessionProcesses {
 	const started: Started[] = [];
 	let stopping: Promise<void> | undefined;
+	const stoppedGraceMs = graceMs ?? END_GRACE_MS;
+	const finishedGraceMs = graceMs ?? FINISHED_GRACE_MS;
 
 	const drop = (one: Started) => {
 		registry.live.delete(one);
@@ -255,10 +315,19 @@ export function sessionProcesses(
 		one.looking = undefined;
 		if (rows && tree.pids.size === 0 && !stopping) drop(one);
 	};
-	const seenTree = async (some: readonly Started[]) => {
+	const seenTree = async (
+		some: readonly Started[],
+		tellTo: (
+			rows: readonly ProcessRow[] | undefined,
+			own: readonly number[],
+		) => void,
+	) => {
 		await Promise.all(some.map((one) => one.looking));
-		const tree = await treeNow(some);
+		const own = running(some);
+		const rows = await processTable();
+		const tree = treeIn(rows, some, own);
 		remember(some, tree);
+		tellTo(rows, rows ? own : running(some));
 		return tree;
 	};
 
@@ -266,15 +335,17 @@ export function sessionProcesses(
 		watch: (provider) =>
 			watched(provider, (child, endsAtAbort) => {
 				const leader = child.pid;
-				if (leader <= 1) return;
+				if (leader <= 1) return undefined;
 				if (stopping) {
 					send({ pids: new Map(), groups: new Set([leader]) }, "SIGKILL");
-					return;
+					return undefined;
 				}
 				const one: Started = {
 					leader,
 					endsAtAbort,
 					exited: false,
+					leaderTold: false,
+					othersTold: false,
 					seen: new Map(),
 				};
 				started.push(one);
@@ -289,6 +360,7 @@ export function sessionProcesses(
 					else drop(one);
 				};
 				void child.wait().then(ended, ended);
+				return one;
 			}),
 		stop() {
 			if (stopping) return undefined;
@@ -297,51 +369,44 @@ export function sessionProcesses(
 				stopping = Promise.resolve();
 				return undefined;
 			}
-			const killAt = now() + graceMs;
 			const atAbort = some.filter((one) => one.endsAtAbort);
-			const first = Promise.all(some.map((one) => one.looking)).then(
-				async () => {
-					const own = running(some);
-					const ownAtAbort = running(atAbort);
-					const rows = await processTable();
-					const tree = treeOf(rows, rows ? own : running(some), seenBy(some));
-					remember(some, tree);
-					const outside = treeOf(rows, rows ? ownAtAbort : [], () => false);
-					for (const leader of ownAtAbort) outside.groups.delete(leader);
-					send(outside, "SIGTERM");
-					return tree;
-				},
+			const killAt =
+				now() + (atAbort.length > 0 ? stoppedGraceMs : finishedGraceMs);
+			const first = seenTree(some, (rows, own) =>
+				tell(rows, atAbort, own, "others"),
 			);
 			stopping = ending(
 				cwd,
 				first.then((tree) => endTree(some, tree, killAt)),
 			);
-			return Promise.race([
-				first.then(
-					() => {},
-					() => {},
-				),
-				Bun.sleep(TREE_KNOWN_WITHIN_MS),
-			]);
+			let late: ReturnType<typeof setTimeout> | undefined;
+			const known = new Promise<void>((resolve) => {
+				late = setTimeout(resolve, TREE_KNOWN_WITHIN_MS);
+				void first.then(
+					() => resolve(),
+					() => resolve(),
+				);
+			});
+			return known.finally(() => clearTimeout(late));
 		},
 		async end(as) {
 			const some = started.slice();
 			if (!stopping && as === "finished") {
 				const live = some.filter((one) => !one.exited);
 				if (live.length > 0) {
-					const tree = { pids: new Map(), groups: new Set(running(live)) };
-					send(tree, "SIGTERM");
-					stopping = ending(cwd, endTree(live, tree, now() + graceMs));
+					const own = running(live);
+					tell(undefined, live, own);
+					const tree = { pids: new Map(), groups: new Set(own) };
+					stopping = ending(cwd, endTree(live, tree, now() + finishedGraceMs));
 				}
 			}
 			if (!stopping && as === "failed" && mayRun(some)) {
-				const killAt = now() + graceMs;
+				const killAt = now() + stoppedGraceMs;
 				stopping = ending(
 					cwd,
-					seenTree(some).then((tree) => {
-						send(tree, "SIGTERM");
-						return endTree(some, tree, killAt);
-					}),
+					seenTree(some, (rows, own) => tell(rows, some, own)).then((tree) =>
+						endTree(some, tree, killAt),
+					),
 				);
 			}
 			await stopping;
@@ -360,9 +425,10 @@ export async function endAgentProcesses(graceMs: number): Promise<void> {
 	if (!mayRun(some)) return;
 	try {
 		await Promise.all(some.map((one) => one.looking));
-		const first = await treeNow(some);
-		send(first, "SIGTERM");
-		await endTree(some, first, killAt);
+		const own = running(some);
+		const rows = await processTable();
+		tell(rows, some, rows ? own : running(some));
+		await endTree(some, treeIn(rows, some, own), killAt);
 	} catch (error) {
 		console.warn("[agents] the agent processes did not end cleanly:", error);
 	}
@@ -381,9 +447,10 @@ export function endAgentProcessesNow(graceMs: number): void {
 	registry.live.clear();
 	if (!mayRun(some)) return;
 	const own = running(some);
-	const first = treeOf(processTableNow(), own, seenBy(some));
-	send(first, "SIGTERM");
 	let rows = processTableNow();
+	const first = treeOf(rows, own, seenBy(some));
+	tell(rows, some, own);
+	rows = processTableNow();
 	while (rows ? inTree(rows, first) : answers(first)) {
 		if (now() >= killAt) {
 			send(treeOf(rows, own, seenBy(some, first)), "SIGKILL");
@@ -415,6 +482,8 @@ export async function recordAgentProcesses(file: string): Promise<void> {
 				leader: entry.leader,
 				endsAtAbort: false,
 				exited: true,
+				leaderTold: false,
+				othersTold: false,
 				seen: new Map([[entry.leader, entry.startedAt]]),
 			});
 		}

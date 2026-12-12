@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { now } from "@nightshift/time";
 import type { AgentEvent, AgentHarness, AgentSessionInput } from "../port";
+import { END_GRACE_MS, endAgentProcesses } from "../session/agent-processes";
 import { fakeBin } from "../testing/fixtures/bin";
 import type { FakeProcessLine } from "../testing/fixtures/fake-process";
 import { acpHarness } from "./acp";
@@ -159,7 +160,104 @@ const HANGING: [string, Make][] = [
 	],
 ];
 
+const HEALTHY: [string, Make][] = [
+	[
+		"Claude Code",
+		async (env) =>
+			claudeCodeHarness({
+				claudeExecutable: await fakeBin(dir, "claude", "fake-claude", env),
+			}),
+	],
+	[
+		"Codex",
+		async (env) =>
+			codexHarness({
+				codexExecutable: await fakeBin(dir, "codex", "fake-codex", env),
+			}),
+	],
+	[
+		"Grok",
+		async (env) =>
+			grokBuildHarness({
+				grokExecutable: await fakeBin(dir, "grok", "fake-grok", env),
+			}),
+	],
+	[
+		"an ACP agent",
+		async (env) =>
+			acpHarness("copilot", {
+				executable: await fakeBin(dir, "copilot", "fake-acp", env),
+			}),
+	],
+	[
+		"OpenCode 1",
+		async (env) =>
+			opencodeHarness({
+				opencodeExecutable: await fakeBin(
+					dir,
+					"opencode",
+					"fake-opencode",
+					env,
+				),
+			}),
+	],
+];
+
+async function stopsSeen(file: string): Promise<number> {
+	await Bun.sleep(300);
+	const text = await readFile(file, "utf8").catch(() => "");
+	return text.split("\n").filter(Boolean).length;
+}
+
 describe("the processes of a session that ends", () => {
+	test.each(HEALTHY)(
+		"%s: a step that ends well ends before the grace of a stop, also when its process ignores SIGTERM",
+		async (_name, make) => {
+			const harness = await make({
+				FAKE_PROCESS_LOG: log,
+				FAKE_PROCESS_IGNORES_TERM: "1",
+			});
+
+			const first = await Promise.race([
+				untilEnd(harness.run(input())),
+				Bun.sleep(END_GRACE_MS).then(() => "the grace of a stop"),
+			]);
+
+			expect(first).toMatchObject({ last: { type: "finished" }, left: [] });
+		},
+		30_000,
+	);
+
+	test.each([
+		["a stop of the session, then a stop of Night Shift", true],
+		["a stop of Night Shift, then a stop of the session", false],
+	])(
+		"%s: the agent gets SIGTERM once",
+		async (_name, sessionFirst) => {
+			const stops = join(dir, "stops");
+			const harness = claudeCodeHarness({
+				claudeExecutable: await fakeBin(dir, "claude", "fake-claude", {
+					FAKE_PROCESS_LOG: log,
+					FAKE_PROCESS_HANGS: "1",
+					FAKE_PROCESS_STOPS: stops,
+				}),
+			});
+			const controller = new AbortController();
+			const ended = untilEnd(harness.run(input({ signal: controller.signal })));
+			await whenStarted();
+
+			if (sessionFirst) controller.abort();
+			const nightShift = endAgentProcesses(5_000);
+			await Bun.sleep(20);
+			controller.abort();
+			await nightShift;
+
+			expect((await ended).left).toEqual([]);
+			expect(await stopsSeen(stops)).toBe(1);
+		},
+		30_000,
+	);
+
 	test.each(HANGING)(
 		"%s: an agent that ignores the stop is gone, with its child, when the session ends",
 		async (_name, make) => {
