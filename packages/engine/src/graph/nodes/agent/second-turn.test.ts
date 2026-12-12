@@ -219,7 +219,7 @@ describe("a session that goes silent", () => {
 		);
 		expect(state.ended?.status).toBe("finished");
 		expect(SECOND_TURN.goOn).toBe(
-			"You stopped without a result. Continue, or say what blocks you.",
+			"You stopped without a result. Continue, and end with your report. If something blocks you, send no report and say what blocks you.",
 		);
 		expect(turnsOf(harness)).toEqual([
 			[ownPrompt(harness), null],
@@ -241,6 +241,50 @@ describe("a session that goes silent", () => {
 			outputs: { summary: "Finished." },
 		});
 		expect(payloads(logged, "RunWarned")).toEqual([]);
+	});
+
+	test("a second turn that only says what blocks the agent: the step fails as the silent stop, with what the agent said", async () => {
+		const harness = inTurn(silent, {
+			steps: [
+				{
+					type: "text",
+					text: "I am blocked: the server asks for a login.",
+				},
+			],
+		});
+		const { h, parked } = await walk(
+			sandbox,
+			withPolicy([agent("worker")], { idleMinutes: 1 }),
+			{ harness },
+		);
+		expect(harness.calls).toHaveLength(2);
+		const reason = `${IDLE} It got one more turn and gave no report. It said: I am blocked: the server asks for a login.`;
+		const logged = await h.events();
+		expect(payloads(logged, "StepEnded")[0]).toMatchObject({
+			outcome: "fail",
+			error: reason,
+			outputs: {
+				output: "I am blocked: the server asks for a login.",
+				session_id: "fake-session-1",
+			},
+		});
+		expect(payloads(logged, "RunWarned")).toEqual([
+			{ kind: "stalled", message: reason },
+		]);
+		expect(parked[0]).toMatchObject({ status: "failed" });
+	});
+
+	test("a second turn that ends with no word and no report: the step fails as the silent stop", async () => {
+		const harness = inTurn(silent, { steps: [] });
+		const { h } = await walk(
+			sandbox,
+			withPolicy([agent("worker")], { idleMinutes: 1 }),
+			{ harness },
+		);
+		expect(payloads(await h.events(), "StepEnded")[0]).toMatchObject({
+			outcome: "fail",
+			error: `${IDLE} It got one more turn and gave no report.`,
+		});
 	});
 
 	test("silent twice: the step fails as before, with the stalled warning", async () => {
@@ -386,6 +430,22 @@ describe("the same call three times in a row", () => {
 			error: null,
 		});
 		expect(payloads(logged, "RunWarned")).toEqual([]);
+	});
+
+	test("a second turn after a loop that gives no report: the step fails as the loop stop, with what the agent said", async () => {
+		const harness = inTurn(loops, {
+			steps: [{ type: "text", text: "The tests\nneed a database." }],
+		});
+		const { h } = await walk(sandbox, flowOf([agent("worker")]), { harness });
+		const reason = `${LOOPING} It got one more turn and gave no report. It said: The tests need a database.`;
+		const logged = await h.events();
+		expect(payloads(logged, "StepEnded")[0]).toMatchObject({
+			outcome: "fail",
+			error: reason,
+		});
+		expect(payloads(logged, "RunWarned")).toEqual([
+			{ kind: "looping", message: reason },
+		]);
 	});
 
 	test("the same again in the second turn: the step fails as before, with the looping warning", async () => {

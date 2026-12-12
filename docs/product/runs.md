@@ -549,7 +549,12 @@ work. A person who continued such a step by hand got the result in a few minutes
 3. **Night Shift writes the message of that turn.** For a report:
    "Night Shift could not use your report. (What is wrong.) Send your report again."
    For a silent agent and for a repeated call:
-   "You stopped without a result. Continue, or say what blocks you."
+   "You stopped without a result. Continue, and end with your report. If something blocks
+   you, send no report and say what blocks you."
+   After a silent agent or a repeated call, the second turn counts only when it ends with
+   a report. Without a report, the step fails as the first stop does. Its reason adds "It
+   got one more turn and gave no report." and what the agent said. This holds also for a
+   node that needs no report: a step that stopped never passes without a report.
 4. **One more turn each time a step runs, not one for each kind of stop.** A second stop of
    any kind ends the step as before: the same outcome, the same reason and the same
    warning. A step that runs again later gets one more turn again. That is a step that a

@@ -8,12 +8,11 @@ import type {
 import {
 	type AgentNode,
 	type JsonValue,
-	knowledgeFolderPath,
 	renderTemplate,
 	resolvedAgent,
 } from "@nightshift/flows";
 import { now } from "@nightshift/time";
-import type { SessionEvent, SessionInput } from "../../../device";
+import type { SessionEvent } from "../../../device";
 import type { EnginePayloads, StepOutputs } from "../../../log";
 import { deriveBudgetSpend } from "../../../read";
 import {
@@ -47,42 +46,14 @@ import {
 	canTakeSecondTurn,
 	SECOND_TURN,
 	type SecondTurn,
+	saidIn,
 	type TurnCut,
 } from "./second-turn";
+import { knowledgeOf } from "./session-knowledge";
 
 export function agentPrompt(node: AgentNode, tctx: StepHandle["tctx"]): string {
 	const rendered = renderTemplate(node.prompt, tctx);
 	return node.skill ? `/${node.skill} ${rendered}`.trim() : rendered;
-}
-
-function knowledgeOf(
-	ctx: Pick<StepContext, "run" | "callPath">,
-	node: AgentNode,
-): Pick<SessionInput, "knowledge" | "knowledgeOnly" | "knowledgeAt"> {
-	if (node.knowledge === false) return {};
-	const { projectId, flowName } = ctx.run;
-	const at =
-		flowName === null
-			? {}
-			: {
-					knowledgeAt: {
-						flow: flowName,
-						node: [...ctx.callPath, node.id].join("/"),
-					},
-				};
-	if (Array.isArray(node.knowledge)) {
-		const folders = node.knowledge.flatMap(
-			(folder) => knowledgeFolderPath(folder) ?? [],
-		);
-		return { knowledgeOnly: { projectId, folders }, ...at };
-	}
-	return {
-		knowledge: {
-			projectId,
-			...(node.knowledge === true ? { always: true } : {}),
-		},
-		...at,
-	};
 }
 
 type AgentReport = {
@@ -438,9 +409,18 @@ export async function runSession(
 	}
 	const stopped: BodyResult = { kind: "aborted", outputs, harnessSessionId };
 	if (step.signal.aborted) return stopped;
+	if (
+		second &&
+		second.after !== "report" &&
+		!finalReport &&
+		final.outcome === "finished"
+	) {
+		return second.asToday(outputs);
+	}
 	const secondTurn = (
+		after: SecondTurn["after"],
 		prompt: string,
-		asToday: () => BodyResult,
+		asToday: SecondTurn["asToday"],
 		keep: string | null,
 	): Promise<BodyResult> =>
 		runSession(ctx, node, step, {
@@ -448,25 +428,41 @@ export async function runSession(
 			prompt,
 			resumeSessionId: harnessSessionId,
 			second: {
+				after,
 				spentUsd: (second?.spentUsd ?? 0) + (final.costUsd ?? 0),
 				output: keep,
 				outputs,
 				asToday,
 			},
 		});
-	const stoppedAs = (why: TurnCut) => () => {
-		if (why === "idle") step.stall();
-		else step.halt("looping", loopMessage);
-		return stopped;
-	};
+	const stoppedAs =
+		(why: TurnCut) =>
+		(later?: StepOutputs): BodyResult => {
+			const more = later ? SECOND_TURN.stillNoReport(saidIn(later)) : undefined;
+			if (why === "idle") step.stall(more);
+			else step.halt("looping", [loopMessage, more].filter(Boolean).join(" "));
+			return later
+				? { kind: "aborted", outputs: later, harnessSessionId }
+				: stopped;
+		};
 	const endedByCut = cut as TurnCut | null;
 	if (endedByCut !== null && final.outcome !== "finished") {
-		return secondTurn(SECOND_TURN.goOn, stoppedAs(endedByCut), null);
+		return secondTurn(
+			endedByCut,
+			SECOND_TURN.goOn,
+			stoppedAs(endedByCut),
+			null,
+		);
 	}
 	const reportAgain = (problem: string, asToday: BodyResult) =>
 		final.outcome === "finished" &&
 		canTakeSecondTurn(harness, second, harnessSessionId)
-			? secondTurn(SECOND_TURN.reportAgain(problem), () => asToday, output)
+			? secondTurn(
+					"report",
+					SECOND_TURN.reportAgain(problem),
+					() => asToday,
+					output,
+				)
 			: asToday;
 	if (final.outcome === "failed" && isWaitKind(final.errorKind)) {
 		return {

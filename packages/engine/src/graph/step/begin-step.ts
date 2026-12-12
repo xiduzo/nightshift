@@ -241,7 +241,11 @@ export async function beginStep(
 		: undefined;
 	let idleTimer: ReturnType<typeof setTimeout> | undefined;
 	let takeIdle: (() => boolean) | null = null;
-	const stall = () => stepController.abort("idle" satisfies AbortReason);
+	const stall = (more?: string) => {
+		if (stepController.signal.aborted) return;
+		if (more) haltMessages.set(stepController.signal, more);
+		stepController.abort("idle" satisfies AbortReason);
+	};
 	const touch = () => {
 		if (idleMinutes === undefined || stepController.signal.aborted) return;
 		clearTimeout(idleTimer);
