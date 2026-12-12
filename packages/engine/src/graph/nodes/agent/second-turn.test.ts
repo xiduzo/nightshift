@@ -21,6 +21,7 @@ import {
 	walk,
 } from "../../../testing/graph";
 import { sandboxPerTest } from "../../../testing/sandbox-per-test";
+import { connectionsOf } from "../../../testing/test-support";
 import { SECOND_TURN } from "./second-turn";
 
 type Script = Exclude<
@@ -284,6 +285,37 @@ describe("a session that goes silent", () => {
 		expect(payloads(logged, "RunWarned")).toEqual([
 			{ kind: "stalled", message: IDLE },
 		]);
+	});
+
+	test("a continue that the Device refuses: the step ends with the reason, the output and the session of the first turn", async () => {
+		const harness = inTurn(silent);
+		const own = connectionsOf();
+		let sessions = 0;
+		const { h, parked } = await walk(
+			sandbox,
+			withPolicy([agent("worker")], { idleMinutes: 1 }),
+			{
+				harness,
+				connections: {
+					...own,
+					mcpServersFor: async (node, use) =>
+						sessions++ === 0
+							? own.mcpServersFor(node, use)
+							: { ok: false, message: "The secret TOKEN is gone." },
+				},
+			},
+		);
+		expect(harness.calls).toHaveLength(1);
+		const logged = await h.events();
+		expect(payloads(logged, "StepEnded")[0]).toMatchObject({
+			outcome: "fail",
+			error: IDLE,
+			outputs: { output: "Thinking.", session_id: "fake-session-1" },
+		});
+		expect(payloads(logged, "RunWarned")).toEqual([
+			{ kind: "stalled", message: IDLE },
+		]);
+		expect(parked[0]).toMatchObject({ status: "failed" });
 	});
 
 	test("Night Shift ends the process of Claude Code, then continues its session", async () => {
