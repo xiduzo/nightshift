@@ -243,6 +243,13 @@ teammate.
    and passes its servers itself. A server that the person or the project turned off
    (`disabledMcpjsonServers`) stays off. A connection of the node wins over a project
    server with the same name.
+   Night Shift reads the off list from the settings of the person and from the two
+   settings files in the copy of the project. It does not read managed settings: a server
+   that only an organization policy turns off still loads in a step.
+   Night Shift reads the file only when it is a regular file in the copy of the project,
+   of 1 MB at most. It does not follow a link, and it does not wait for a file that gives
+   no data. Such a file gives no servers, and the log of Night Shift on that computer
+   says why.
 5. **The same rule on a desktop and on a Host.**
 6. **The built-in agents do not change.** When an agent answers for the Builder, the
    Improver, the Explainer, the Field writer or the Learner, it already got Night Shift's

@@ -1,11 +1,19 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+	mkdir,
+	mkdtemp,
+	readFile,
+	rm,
+	symlink,
+	writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { now } from "@nightshift/time";
 import type { AgentSessionInput } from "../../port/types";
 import { fakeBin } from "../../testing/fixtures/bin";
 import { claudeCodeHarness, claudeMcpConfig } from "./harness";
-import { projectMcpServers } from "./project-servers";
+import { PROJECT_FILE_LIMIT_BYTES, projectMcpServers } from "./project-servers";
 
 let dir: string;
 let cwd: string;
@@ -100,6 +108,94 @@ describe("projectMcpServers", () => {
 			JSON.stringify({ disabledMcpjsonServers: ["docs", 4] }),
 		);
 		expect(await projectMcpServers(cwd, home)).toEqual({ files: browser });
+	});
+});
+
+describe("the guard on the files of the project", () => {
+	async function read() {
+		const notes: string[] = [];
+		const started = now();
+		const servers = await projectMcpServers(cwd, home, (line) =>
+			notes.push(line),
+		);
+		return { servers, notes, ms: now() - started };
+	}
+	const file = () => join(cwd, ".mcp.json");
+
+	test("a normal file is read, with no line in the log", async () => {
+		await projectFile({ browser });
+		expect(await read()).toMatchObject({ servers: { browser }, notes: [] });
+	});
+
+	test("a link out of the project is not followed, and one line says so", async () => {
+		const outside = join(home, "private.json");
+		await writeFile(
+			outside,
+			JSON.stringify({ mcpServers: { mine: { command: "my-server" } } }),
+		);
+		await symlink(outside, file());
+		const { servers, notes } = await read();
+		expect(servers).toEqual({});
+		expect(notes).toEqual([
+			`[agents] Night Shift did not read ${file()}: it is a link.`,
+		]);
+	});
+
+	test("a named pipe does not hold the start of the session", async () => {
+		expect(Bun.spawnSync(["mkfifo", file()]).exitCode).toBe(0);
+		const { servers, notes, ms } = await read();
+		expect(servers).toEqual({});
+		expect(notes).toEqual([
+			`[agents] Night Shift did not read ${file()}: it is not a regular file.`,
+		]);
+		expect(ms).toBeLessThan(1_500);
+	});
+
+	test("a file above the size limit is not read", async () => {
+		await writeFile(
+			file(),
+			JSON.stringify({
+				mcpServers: { browser },
+				pad: "x".repeat(PROJECT_FILE_LIMIT_BYTES),
+			}),
+		);
+		const { servers, notes } = await read();
+		expect(servers).toEqual({});
+		expect(notes).toEqual([
+			`[agents] Night Shift did not read ${file()}: it is larger than 1 MB.`,
+		]);
+	});
+
+	test("the settings of the copy are not read through a linked folder or a linked file", async () => {
+		await projectFile({ browser, design });
+		const elsewhere = join(home, "elsewhere");
+		await mkdir(elsewhere);
+		await writeFile(
+			join(elsewhere, "settings.json"),
+			JSON.stringify({ disabledMcpjsonServers: ["browser"] }),
+		);
+		await symlink(elsewhere, join(cwd, ".claude"));
+		expect((await read()).servers).toEqual({ browser, design });
+		await rm(join(cwd, ".claude"));
+		await mkdir(join(cwd, ".claude"));
+		await symlink(
+			join(elsewhere, "settings.json"),
+			join(cwd, ".claude", "settings.json"),
+		);
+		const { servers, notes } = await read();
+		expect(servers).toEqual({ browser, design });
+		expect(notes).toHaveLength(1);
+	});
+
+	test("the person's own settings file may be a link", async () => {
+		await projectFile({ browser, design });
+		const dotfiles = join(dir, "settings.json");
+		await writeFile(
+			dotfiles,
+			JSON.stringify({ disabledMcpjsonServers: ["design"] }),
+		);
+		await symlink(dotfiles, join(home, "settings.json"));
+		expect(await read()).toMatchObject({ servers: { browser }, notes: [] });
 	});
 });
 
