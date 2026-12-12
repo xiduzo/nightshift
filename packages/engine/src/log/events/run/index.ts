@@ -1,5 +1,6 @@
 export {
 	type GateVia,
+	type KeptSteps,
 	type PinnedOutput,
 	type ResumeAction,
 	type ResumedBy,

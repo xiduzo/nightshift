@@ -43,7 +43,14 @@ export type SpacesDeps = {
 
 	views: Views;
 
-	start: Pick<Start, "startRun" | "listPlacements" | "listDevices">;
+	start: Pick<
+		Start,
+		| "startRun"
+		| "startRunAgain"
+		| "previewRunAgain"
+		| "listPlacements"
+		| "listDevices"
+	>;
 
 	actions: { act: Actions["actOnRun"] };
 	moveTargets: Move["listMoveTargets"];
@@ -258,6 +265,17 @@ export function createSpaces(deps: SpacesDeps) {
 						spaceId,
 					}),
 				);
+			},
+
+			async startRunAgain(runId) {
+				await ready;
+				const shown = await deps.pathsFor(spaceId, actor);
+				return shown(await deps.start.startRunAgain(actor, { spaceId, runId }));
+			},
+
+			async previewRunAgain(runId) {
+				await ready;
+				return deps.start.previewRunAgain(actor, { spaceId, runId });
 			},
 
 			async act(runId, request) {

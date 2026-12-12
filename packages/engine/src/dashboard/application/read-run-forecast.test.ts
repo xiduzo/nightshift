@@ -72,6 +72,12 @@ test("a running run gets the times of the earlier finished runs of its flow", as
 			endedAt: 460,
 			test: { pinned: [], skipped: [] },
 		}),
+		detailOf({
+			id: "started-again",
+			createdAt: 470,
+			endedAt: 475,
+			keptFrom: { runId: "failed", endedAt: 310, steps: ["build"] },
+		}),
 	]);
 	expect(await read("now")).toMatchObject({
 		basis: "last",

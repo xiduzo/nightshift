@@ -12,11 +12,11 @@ import type {
 	RunState,
 	RunWarningKind,
 	SessionSpend,
-	StandIn,
 	StepEvent,
 	StepGuard,
 	StepOutcome,
 	StepOutputs,
+	StepStandIn,
 } from "../../log";
 import type { StepMemory } from "../../memory";
 import type { Climb } from "../cascade";
@@ -38,7 +38,7 @@ export type AbortReason =
 export type GuardReason = "budget" | "turns" | "looping";
 
 export type StepStart = (
-	| { kind: "new"; untimed?: true; standIn?: StandIn }
+	| { kind: "new"; untimed?: true; standIn?: StepStandIn }
 	| { kind: "reopen"; stepId: string; prompt: string | null }
 	| { kind: "continue"; stepId: string; quiet?: boolean }
 ) & {
@@ -149,5 +149,5 @@ export type StepSpec = {
 	givesUp?(step: StepHandle, why: string | null): Promise<BodyEnd>;
 	update?: RunStateUpdate;
 	climb?: Climb;
-	standIn?: StandIn;
+	standIn?: StepStandIn;
 };

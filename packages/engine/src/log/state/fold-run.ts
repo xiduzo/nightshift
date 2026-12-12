@@ -337,6 +337,7 @@ function applyRunEvent(
 		run.started ??= logged(e);
 		run.runFolder = run.started.payload.runFolder === true;
 		run.test = run.started.payload.test ?? null;
+		run.kept = run.started.payload.kept ?? null;
 		run.stopAt = e.payload.stopAt ?? null;
 		run.daemonResumes = 0;
 		run.budgetFrom = e.seq;

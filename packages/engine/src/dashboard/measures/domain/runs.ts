@@ -104,7 +104,12 @@ export type RunIn = {
 		ladder?: RunRung[];
 	};
 	test?: { pinned: string[]; skipped: string[] };
+	keptFrom?: { steps: string[] };
 };
+
+export function keptSteps(run: Pick<RunIn, "keptFrom">): boolean {
+	return (run.keptFrom?.steps.length ?? 0) > 0;
+}
 
 export type RunDetailIn = RunIn & { flow: Flow; steps: StepIn[] };
 

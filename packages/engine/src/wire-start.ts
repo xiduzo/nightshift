@@ -1,9 +1,10 @@
 import type { Database } from "@nightshift/db";
 import type { Access } from "./access";
+import type { ArtifactStore } from "./artifacts";
 import type { DeviceDirectory, Relay, StartRunInput } from "./contract";
 import { addressKey } from "./device";
 import { capabilitiesFor, kindOf, unfit } from "./graph";
-import type { RunLog, RunTrigger } from "./log";
+import { firstWorktreeTree, type RunLog, type RunTrigger } from "./log";
 import type { Projects } from "./projects";
 import type { RunSummary } from "./read";
 import {
@@ -41,7 +42,8 @@ export function wireEngineStart(deps: {
 	selfName: string;
 	memberName: StartDeps["starters"]["memberName"];
 	runSummary: StartDeps["hosts"]["runSummary"];
-	access: Pick<Access, "openSpace">;
+	access: Pick<Access, "openSpace" | "openRun">;
+	artifacts: Pick<ArtifactStore, "list">;
 	walk: Pick<ReturnType<typeof wireWalk>, "turns" | "facts" | "holds">;
 	hours: StartDeps["hours"];
 	startHours: Parameters<typeof wireHeld>[0]["hours"];
@@ -57,6 +59,17 @@ export function wireEngineStart(deps: {
 		starters: { db, log, selfName: deps.selfName, memberName: deps.memberName },
 		projects: deps.projects,
 		openSpace: deps.access.openSpace,
+		openRun: deps.access.openRun,
+		records: {
+			copyStart: ({ runId, stepId, transcriptPath }) =>
+				firstWorktreeTree(
+					log.files(runId).transcriptToRead(stepId, transcriptPath),
+				),
+			answerSteps: async (runId) =>
+				(await deps.artifacts.list(runId))
+					.filter((artifact) => artifact.from === "answer")
+					.map((artifact) => artifact.stepId),
+		},
 		turns: deps.walk.turns,
 		facts: deps.walk.facts,
 		holds: deps.walk.holds,

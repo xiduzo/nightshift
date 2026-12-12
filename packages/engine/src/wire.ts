@@ -273,6 +273,7 @@ export function createEngine(
 		memberName: membersName,
 		runSummary: views.reads.runSummary,
 		access,
+		artifacts,
 		walk,
 		hours: { at: (at) => energy.readHourFact({ at }) },
 		startHours: {

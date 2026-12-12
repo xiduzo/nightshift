@@ -36,6 +36,7 @@ export const readRunForecast =
 					other.endedAt !== null &&
 					other.id !== run.id &&
 					other.test === undefined &&
+					(other.keptFrom?.steps.length ?? 0) === 0 &&
 					other.createdAt < run.createdAt,
 			)
 			.sort((a, b) => b.createdAt - a.createdAt)

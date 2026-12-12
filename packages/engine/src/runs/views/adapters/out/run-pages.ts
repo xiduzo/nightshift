@@ -158,6 +158,7 @@ export function toStepSummary(
 		sources: stepSources(derived.knowledge),
 		...(derived.test ? { test: derived.test } : {}),
 		...(derived.pinnedFrom ? { pinnedFrom: derived.pinnedFrom } : {}),
+		...(derived.keptFrom ? { keptFrom: derived.keptFrom } : {}),
 		...handOffOf(derived),
 	};
 }

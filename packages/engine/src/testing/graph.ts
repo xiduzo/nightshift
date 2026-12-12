@@ -53,7 +53,7 @@ import type {
 	EnginePayloads,
 	LoggedEvent,
 } from "../log/events/events";
-import type { TestRun } from "../log/events/run/run-payloads";
+import type { KeptSteps, TestRun } from "../log/events/run/run-payloads";
 import type { InputValues } from "../log/events/step/step-payloads";
 import type { RunLog } from "../log/run-log/run-log";
 import { selectRunRows } from "../log/run-row/flow-copy";
@@ -172,6 +172,7 @@ export type StartOptions = {
 	keepShapes?: StepShared["keepShapes"];
 	keepOutputTypes?: StepShared["keepOutputTypes"];
 	test?: TestRun;
+	kept?: KeptSteps;
 };
 
 let runs = 0;
@@ -245,6 +246,7 @@ export async function startRun(
 			inputs: options.inputs ?? {},
 			...(options.runFolder ? { runFolder: true as const } : {}),
 			...(options.test ? { test: options.test } : {}),
+			...(options.kept ? { kept: options.kept } : {}),
 		},
 	});
 	if (!options.runFolder && options.branch !== "") {

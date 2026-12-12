@@ -5,6 +5,7 @@ import type { Device } from "../../../device";
 import type { resolveInputs } from "../../../graph";
 import type {
 	EnginePayloads,
+	KeptSteps,
 	RunPlan,
 	RunTrigger,
 	runDueAt,
@@ -12,6 +13,7 @@ import type {
 import type { Projects } from "../../../projects";
 import type { RunSummary } from "../../../read";
 import type { StartHolds, wireWalk } from "../../walk";
+import type { NewestFlow } from "../domain/kept-steps";
 import {
 	preparedRun,
 	refuseBaseOfRunFolder,
@@ -59,17 +61,25 @@ export type StartRunHerePorts = {
 	};
 };
 
+export type StartAgain = {
+	given(flow: Flow): StartRunInput["inputs"];
+	keep(
+		newest: NewestFlow,
+	): Promise<{ kept: KeptSteps; baseRef: string | null }>;
+};
+
 export type StartRunHere = {
 	spaceId: string;
 	input: StartRunInput;
 	trigger: RunTrigger;
+	again?: StartAgain;
 };
 
 export const startRunHere =
 	(ports: StartRunHerePorts) =>
 	async (request: StartRunHere): Promise<RunSummary> => {
 		const { projects, planner, runs, starters, turns, facts, rules } = ports;
-		const { spaceId, input, trigger } = request;
+		const { spaceId, input, trigger, again } = request;
 		return ports.holds.start(spaceId, async () => {
 			refuseTestStart(input, trigger);
 			const runId = ports.newRunId();
@@ -102,7 +112,10 @@ export const startRunHere =
 							refuseDevice(group, misfit, rules.works);
 						}
 						checkServiceDevices(planned, rules.works);
-						const prepared = preparedRun(input, planned, {
+						const given = again
+							? { ...input, inputs: again.given(planned.flow) }
+							: input;
+						const prepared = preparedRun(given, planned, {
 							now: ports.now(),
 							runFolder,
 							works: rules.works,
@@ -112,6 +125,12 @@ export const startRunHere =
 									jsonText: "strict",
 								}),
 						});
+						const keeps = again
+							? await again.keep({
+									flow: prepared.flow,
+									inputs: prepared.inputs,
+								})
+							: null;
 						if (deadline.aborted) {
 							throw new Refusal("unavailable", START_TOO_LONG);
 						}
@@ -127,7 +146,7 @@ export const startRunHere =
 							flowRevision: prepared.flowRevision,
 							calledFlowRevisions: prepared.calledFlowRevisions,
 							title: prepared.title,
-							baseRef: input.baseRef ?? "",
+							baseRef: keeps?.baseRef ?? input.baseRef ?? "",
 							walkerId,
 							plan: planned.plan,
 							started: {
@@ -144,6 +163,7 @@ export const startRunHere =
 								startedBy,
 								...(runFolder ? { runFolder: true as const } : {}),
 								...(test ? { test: test.test } : {}),
+								...(keeps ? { kept: keeps.kept } : {}),
 								...(hour ? { hour } : {}),
 							},
 						});

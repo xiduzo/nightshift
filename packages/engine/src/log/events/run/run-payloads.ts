@@ -26,6 +26,12 @@ export type TestRun = {
 	skipped: Record<string, Outcome>;
 };
 
+export type KeptSteps = {
+	runId: string;
+	endedAt: number;
+	steps: Record<string, PinnedOutput>;
+};
+
 export type ResumedBy = "person" | "daemon";
 export type StoppedBy = "person" | "daemon";
 export type ResumeAction = "restart" | "rerun";
@@ -43,6 +49,7 @@ export type RunPayloads = {
 		startedBy?: string | null;
 		runFolder?: true;
 		test?: TestRun;
+		kept?: KeptSteps;
 		hour?: HourFact;
 	};
 	WorktreeCreated: { worktreePath: string; branch: string; baseRef: string };
