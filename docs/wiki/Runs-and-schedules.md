@@ -66,6 +66,31 @@ After a run ends, the line at the top of its page also says how its energy compa
 
 A viewer of a Space cannot resume a run.
 
+### Start again after you changed the flow
+
+A run uses the flow as it was when the run started. So **Resume** and **Run again from here** do not see a change that you made to the flow later. To use your change, use **Start again with the newest flow**. You find it on the page of a run that failed, was stopped or was interrupted.
+
+1. Change the flow, for example the prompt of the step that failed.
+2. Open the page of the run.
+3. Read the line below the button. It says how many steps the new run keeps and where it goes on.
+4. Select **Start again with the newest flow**.
+
+Night Shift starts a new run with the same inputs and opens its page. The run before stays as it ended.
+
+The new run keeps the steps from the start of the flow that finished and that you did not change. A kept step does not run again, so you do not wait for it and you do not pay for it. Its page shows **Kept step** and a link to the run it came from. The first step that you changed runs, and each step after it runs.
+
+Some steps always run again:
+
+- A step that changed files of the project, and each step after it. The new run has its own copy of the project.
+- A step in a project without a folder that works in the folder of the run.
+- A Gate that nobody answered before its deadline. It asks again.
+- A Subflow or an Each node, an End, a Join, a Lease and a Service.
+- A step in a loop that ran more than one time.
+
+When the new run keeps no step, the line says why. The run then starts at the first step.
+
+You find the button on the computer that runs the run. The phone does not have it. A viewer of a Space cannot start a run again.
+
 When Night Shift restarts, an interrupted run resumes by itself after a few seconds. The [run policy](#run-policy) can tell it to wait for you instead. When the run cannot continue by itself, it says why and frees its leases. Resume it when the cause is gone.
 
 ## The report of a run
