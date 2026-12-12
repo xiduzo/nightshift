@@ -71,6 +71,7 @@ export type RunLogOptions = {
 	dataDir: string;
 	facts: ListFacts;
 	price?: TokenPrice;
+	copyRoom?: (folder: string) => Promise<number>;
 	warn?: (line: string, error: unknown) => void;
 };
 
@@ -342,6 +343,7 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 		facts: options.facts,
 		check,
 		price: options.price ?? priceAt,
+		room: options.copyRoom,
 		exclusive,
 		readRuns,
 		reread,

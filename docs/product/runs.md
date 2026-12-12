@@ -432,6 +432,9 @@ these copies, so each one added the size of the database for ever.
    The newest is the one with the latest time in its name.
 2. **Only its own copies count.** A file in `backups/` that Night Shift did not name
    `before-<reason>-<time>.db` stays.
+   The copy before the one-time correction of session costs has the name
+   `held-<reason>-<time>.db` until the correction is done. Then it gets the usual name and
+   counts.
 3. **The removal logs what it removed.** One line names the count, the bytes and the
    copies that stay.
 

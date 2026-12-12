@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { readdirSync } from "node:fs";
+import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AgentUsage } from "@nightshift/agents/types";
-import { createDb } from "@nightshift/db";
+import { copyDatabase, createDb } from "@nightshift/db";
 import {
 	event,
 	project,
 	runFacts,
 	sessionCostCorrected,
 } from "@nightshift/db/schema";
-import { asDate, instant } from "@nightshift/time";
+import { asDate, instant, parseInstant } from "@nightshift/time";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { testRunLog } from "../../testing/run-log";
 import { insertRunRows } from "../../testing/run-rows";
@@ -458,6 +458,204 @@ describe("the cost of continued sessions in stored history", () => {
 		expect(JSON.parse(sent?.payload ?? "{}")).toMatchObject({
 			costSource: "estimated",
 		});
+	});
+
+	async function growthThenTokens(): Promise<void> {
+		await write(
+			newLog(),
+			asInputs([
+				runStarted("r2"),
+				stepStarted("r2", "s2"),
+				...sessionEvents("r2", "s2", {
+					id: "a1",
+					harnessSession: "h4",
+					reported: 0.5,
+				}),
+				...sessionEvents("r2", "s2", {
+					id: "a2",
+					harnessSession: "h4",
+					continues: true,
+					reported: 0.8,
+				}),
+				runEnded("r2"),
+				runStarted("r1"),
+				stepStarted("r1", "s1"),
+				...sessionEvents("r1", "s1", {
+					id: "y1",
+					harnessSession: "h2",
+					failed: true,
+				}),
+				...sessionEvents("r1", "s1", {
+					id: "y2",
+					harnessSession: "h2",
+					continues: true,
+					outputTokens: 30,
+					reported: 5,
+				}),
+				runEnded("r1"),
+			]),
+		);
+		await sandbox.db.update(sessionCostCorrected).set({
+			through: sql`(select max(${event.seq}) from ${event})`,
+			correctedAt: null,
+		});
+	}
+
+	const backups = () => {
+		try {
+			return readdirSync(join(sandbox.root, "backups")).sort();
+		} catch {
+			return [];
+		}
+	};
+
+	const costsIn = async (file: string) => {
+		const copy = createDb({
+			DATABASE_URL: `file:${join(sandbox.root, "backups", file)}`,
+		});
+		try {
+			const rows = await copy
+				.select({ sessionId: event.sessionId, payload: event.payload })
+				.from(event)
+				.where(eq(event.type, "SessionEnded"));
+			return Object.fromEntries(
+				rows.map((row) => [row.sessionId, JSON.parse(row.payload).costUsd]),
+			);
+		} finally {
+			copy.$client.close();
+		}
+	};
+
+	test("three starts that fail half way and a good one make one copy, and it holds the values from before", async () => {
+		await growthThenTokens();
+		const warned = spyOn(console, "error").mockImplementation(() => {});
+		try {
+			for (const _ of [1, 2, 3]) {
+				let asked = 0;
+				const failing = testRunLog(sandbox.db, {
+					walkerId: sandbox.deviceId,
+					dataDir: sandbox.dataDir,
+					price: (usage) => {
+						asked++;
+						if (asked > 1) throw new Error("The write failed.");
+						return usage.outputTokens / 100;
+					},
+				});
+				await failing.corrected();
+				const [mark] = await sandbox.db.select().from(sessionCostCorrected);
+				expect(mark?.correctedAt).toBeNull();
+				expect(backups()).toHaveLength(1);
+				expect(backups()[0]).toStartWith("held-session-cost-corrected-");
+			}
+			expect(warned).toHaveBeenCalledTimes(3);
+		} finally {
+			warned.mockRestore();
+		}
+		const half = await storedCosts();
+		expect(half.a2?.[0]).toBeCloseTo(0.3, 9);
+		expect(half.y2).toEqual([5, "reported"]);
+
+		await newLog().corrected();
+
+		expect((await storedCosts()).y2).toEqual([0.3, "estimated"]);
+		const [copy] = backups();
+		expect(backups()).toHaveLength(1);
+		expect(copy).toStartWith("before-session-cost-corrected-");
+		expect(await costsIn(copy as string)).toMatchObject({ a2: 0.8, y2: 5 });
+	});
+
+	test("the copy with the values from before stays while other copies come and go, until the correction is done", async () => {
+		await growthThenTokens();
+		const warned = spyOn(console, "error").mockImplementation(() => {});
+		try {
+			await testRunLog(sandbox.db, {
+				walkerId: sandbox.deviceId,
+				dataDir: sandbox.dataDir,
+				price: () => {
+					throw new Error("No price list.");
+				},
+			}).corrected();
+			expect(backups()).toEqual([]);
+			let asked = 0;
+			await testRunLog(sandbox.db, {
+				walkerId: sandbox.deviceId,
+				dataDir: sandbox.dataDir,
+				price: (usage) => {
+					asked++;
+					if (asked > 1) throw new Error("The write failed.");
+					return usage.outputTokens / 100;
+				},
+			}).corrected();
+		} finally {
+			warned.mockRestore();
+		}
+		for (const day of [1, 2, 3, 4]) {
+			await copyDatabase(
+				sandbox.db,
+				join(sandbox.root, "backups"),
+				"another-change",
+				parseInstant(`2027-01-0${day}T00:00:00.000Z`),
+			);
+		}
+		const held = backups().filter((name) => name.startsWith("held-"));
+		expect(held).toHaveLength(1);
+		expect(backups()).toHaveLength(4);
+		expect(await costsIn(held[0] as string)).toMatchObject({ a2: 0.8, y2: 5 });
+	});
+
+	test("no room for the copy: one line says so, nothing is corrected, and the next start with room corrects", async () => {
+		await storedHistory();
+		const before = await storedCosts();
+		const warned = spyOn(console, "warn").mockImplementation(() => {});
+		let looked = 0;
+		try {
+			for (const _ of [1, 2]) {
+				await testRunLog(sandbox.db, {
+					walkerId: sandbox.deviceId,
+					dataDir: sandbox.dataDir,
+					price: centPerOutputToken,
+					copyRoom: async () => {
+						looked++;
+						return 1_000;
+					},
+				}).corrected();
+			}
+			expect(warned.mock.calls.map(([line]) => String(line))).toEqual([
+				expect.stringMatching(
+					/^Night Shift did not correct the cost of 4 continued agent sessions, because it could not copy the database first\. The copy needs \d+ MB, and the disk of .*backups has 1 MB free\. Free the space, then start Night Shift again\. The costs stay as they are until then\.$/,
+				),
+				expect.stringContaining("could not copy the database first"),
+			]);
+		} finally {
+			warned.mockRestore();
+		}
+		expect(looked).toBe(2);
+		expect(await storedCosts()).toEqual(before);
+		expect(backups()).toEqual([]);
+		const [mark] = await sandbox.db.select().from(sessionCostCorrected);
+		expect(mark?.correctedAt).toBeNull();
+
+		await newLog().corrected();
+
+		expect((await storedCosts()).x3?.[1]).toBe("estimated");
+		expect(copies()).toHaveLength(1);
+	});
+
+	test("a copy that cannot be written for another reason says the reason in one line", async () => {
+		await storedHistory();
+		writeFileSync(join(sandbox.root, "backups"), "in the way");
+		const warned = spyOn(console, "warn").mockImplementation(() => {});
+		try {
+			await newLog().corrected();
+			expect(warned.mock.calls.map(([line]) => String(line))).toEqual([
+				expect.stringMatching(
+					/^Night Shift did not correct the cost of 4 continued agent sessions, because it could not copy the database first\. The reason: .+\. Fix that, then start Night Shift again\. The costs stay as they are until then\.$/,
+				),
+			]);
+		} finally {
+			warned.mockRestore();
+		}
+		expect((await storedCosts()).x3).toEqual([2, "reported"]);
 	});
 
 	test("a database with no continued session gets no copy, and is marked as done", async () => {
