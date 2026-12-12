@@ -23,15 +23,12 @@ export type EarlierStep<O = Record<string, JsonValue>> = {
 	id: string;
 	nodeId: string;
 	top: boolean;
-	startedAt: number;
 	endedAt: number | null;
 	outcome: string | null;
 	outputs: O;
-	stoodIn: boolean;
 	keptFrom: { runId: string; stepId: string; endedAt: number } | null;
 	answers: readonly { byPerson: boolean }[];
 	answerFiles: boolean;
-	copyStart: string | null;
 };
 
 export type EarlierRun<O = Record<string, JsonValue>> = {
@@ -50,7 +47,6 @@ export type KeptChain<O = Record<string, JsonValue>> = {
 	kept: { nodeId: string; output: KeptOutput<O> }[];
 	resumesAt: string[];
 	why: string;
-	readsCopy: boolean;
 };
 
 export const NOT_THE_SAME_INPUTS =
@@ -95,23 +91,6 @@ function readsTheRun(read: { name: string; path: string[] }): boolean {
 	return read.name === "run" && read.path[0] !== "flow";
 }
 
-function copyAfter<O>(
-	run: EarlierRun<O>,
-	step: EarlierStep<O>,
-): "as-it-was" | "changed" | "not-known" {
-	const recorded = run.steps
-		.filter((each) => !each.stoodIn && each.copyStart !== null)
-		.sort((a, b) => a.startedAt - b.startedAt);
-	const first = recorded[0]?.copyStart;
-	if (first === undefined || step.copyStart === null) return "not-known";
-	if (step.copyStart !== first) return "changed";
-	const next = recorded.find(
-		(each) => each.id !== step.id && each.startedAt > step.startedAt,
-	);
-	if (next === undefined) return "not-known";
-	return next.copyStart === first ? "as-it-was" : "changed";
-}
-
 const bytesOf = (value: unknown) =>
 	Buffer.byteLength(JSON.stringify(value), "utf8");
 
@@ -125,7 +104,6 @@ export function keptChain<O>(
 		kept: [],
 		resumesAt: [flow.start],
 		why,
-		readsCopy: false,
 	});
 	if (earlier.flow.start !== flow.start) return none(NOT_THE_SAME_START);
 	if (!same(earlier.inputs, newest.inputs)) return none(NOT_THE_SAME_INPUTS);
@@ -147,14 +125,12 @@ export function keptChain<O>(
 
 	const kept: KeptChain<O>["kept"] = [];
 	const seen = new Set<string>();
-	let readsCopy = false;
 	let bytes = 0;
 	let at = flow.start;
 	const stop = (why: string, resumesAt: string[] = [at]): KeptChain<O> => ({
 		kept,
 		resumesAt,
 		why,
-		readsCopy,
 	});
 	for (;;) {
 		const node = flow.nodes.find((each) => each.id === at);
@@ -173,6 +149,11 @@ export function keptChain<O>(
 		}
 		if (node.type === "call") {
 			return stop(`${name} runs another flow, so it runs again.`);
+		}
+		if (works(node) === "worktree") {
+			return stop(
+				`${name} can change the files of the project, so it runs again.`,
+			);
 		}
 		if (readers.has(at)) {
 			return stop(
@@ -198,24 +179,11 @@ export function keptChain<O>(
 		if (step.answerFiles) {
 			return stop(`An answer to ${name} had files, so it asks again.`);
 		}
-		const inCopy = works(node) === "worktree" && !step.stoodIn;
-		const copy = inCopy ? copyAfter(earlier, step) : "as-it-was";
-		if (copy === "changed") {
-			return stop(
-				`${name} changed files of the project, so it does its work again.`,
-			);
-		}
-		if (copy === "not-known") {
-			return stop(
-				`Night Shift has no record of the files that ${name} left, so it does its work again.`,
-			);
-		}
 		const size = bytesOf(step.outputs);
 		if (size > PIN_MAX_BYTES || bytes + size > TEST_RUN_MAX_BYTES) {
 			return stop(`The output of ${name} is too large to keep.`);
 		}
 		bytes += size;
-		readsCopy ||= inCopy;
 		kept.push({
 			nodeId: at,
 			output: {
@@ -244,12 +212,9 @@ export type AgainStep<O = Record<string, JsonValue>> = {
 	id: string;
 	nodeId: string;
 	scope: unknown;
-	transcriptPath: string;
-	startedAt: number;
 	endedAt: number | null;
 	outcome: string | null;
 	outputs: O;
-	test?: unknown;
 	keptFrom?: { runId: string; stepId: string; endedAt: number };
 	gateWaits: readonly { answeredBy: string | null }[];
 };
@@ -261,7 +226,6 @@ export type AgainSource<O = Record<string, JsonValue>> = {
 		test: unknown;
 		end: { at: number } | null;
 		started: { payload: { inputs: Record<string, JsonValue> } } | null;
-		worktree: { baseRef: string } | null;
 		steps: ReadonlyMap<string, AgainStep<O>>;
 	};
 };
@@ -309,61 +273,39 @@ export function givenAgain<O>(
 	);
 }
 
-export type AgainReads<O = Record<string, JsonValue>> = {
+export type AgainReads = {
 	flow: Flow;
 	works: Works;
-	copyStart(step: AgainStep<O>): Promise<string | null>;
 	answerSteps(): Promise<readonly string[]>;
-};
-
-export type StartsAgain<O = Record<string, JsonValue>> = KeptChain<O> & {
-	baseRef: string | null;
 };
 
 export async function chainAgain<O>(
 	source: AgainSource<O>,
 	newest: NewestFlow,
-	reads: AgainReads<O>,
-): Promise<StartsAgain<O>> {
+	reads: AgainReads,
+): Promise<KeptChain<O>> {
 	const { run, state } = source;
-	const all = [...state.steps.values()];
-	const stoodIn = (step: AgainStep<O>) =>
-		(step.test !== undefined && step.test !== null) ||
-		step.keptFrom !== undefined;
-	const [answered, starts] = await Promise.all([
-		reads.answerSteps(),
-		Promise.all(
-			all.map((step) => (stoodIn(step) ? null : reads.copyStart(step))),
-		),
-	]);
-	const withFiles = new Set(answered);
-	const chain = keptChain(
+	const withFiles = new Set(await reads.answerSteps());
+	return keptChain(
 		{
 			id: run.id,
 			flow: reads.flow,
 			inputs: state.started?.payload.inputs ?? {},
-			steps: all.map((step, index) => ({
+			steps: [...state.steps.values()].map((step) => ({
 				id: step.id,
 				nodeId: step.nodeId,
 				top: step.scope === null || step.scope === undefined,
-				startedAt: step.startedAt,
 				endedAt: step.endedAt,
 				outcome: step.outcome,
 				outputs: step.outputs,
-				stoodIn: stoodIn(step),
 				keptFrom: step.keptFrom ?? null,
 				answers: step.gateWaits.map((wait) => ({
 					byPerson: wait.answeredBy === "person",
 				})),
 				answerFiles: withFiles.has(step.id),
-				copyStart: starts[index] ?? null,
 			})),
 		},
 		newest,
 		reads.works,
 	);
-	return {
-		...chain,
-		baseRef: chain.readsCopy ? (state.worktree?.baseRef ?? null) : null,
-	};
 }

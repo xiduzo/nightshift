@@ -19,8 +19,7 @@ import {
 export const SPACE = "space-1";
 export const PROJECT = "project-1";
 export const EARLIER = "run-earlier";
-export const COMMIT = "c".repeat(40);
-export const TREE = "a".repeat(40);
+const COMMIT = "c".repeat(40);
 export const ADA: Actor = { personId: "person-ada", door: "session" };
 
 export const SIX = ["one", "two", "three", "four", "five", "six"];
@@ -35,6 +34,15 @@ export const agent = (id: string, prompt = `Do ${id}`): AgentNode => ({
 	model: "sonnet",
 	permissionMode: "acceptEdits",
 	session: "fresh",
+});
+
+export const request = (id: string, path = id): FlowNode => ({
+	id,
+	type: "web-request",
+	position: { x: 0, y: 0 },
+	label: `Step ${id}`,
+	method: "GET",
+	url: `https://example.com/${path}`,
 });
 
 export function line(nodes: FlowNode[], more: Partial<Flow> = {}): Flow {
@@ -55,7 +63,7 @@ export function line(nodes: FlowNode[], more: Partial<Flow> = {}): Flow {
 }
 
 export const sixSteps = (changed: Record<string, string> = {}): Flow =>
-	line(SIX.map((id) => agent(id, changed[id])));
+	line(SIX.map((id) => request(id, changed[id])));
 
 export const againRules = {
 	works,
@@ -152,7 +160,6 @@ export function afterEarlierRun(
 		newest?: Flow;
 		flowName?: string | null;
 		baseRef?: string;
-		copies?: boolean;
 	} = {},
 ): { ports: InMemoryStartPorts; events: LoggedEvent[] } {
 	const ports = inMemoryStartPorts();
@@ -170,12 +177,9 @@ export function afterEarlierRun(
 	);
 	const events = earlierEvents(options);
 	ports.facts.seed(EARLIER, events);
-	if (options.copies !== false) {
-		for (const nodeId of SIX) ports.records.copyStarted(`step-${nodeId}`, TREE);
-	}
 	const device = fakeDevice();
 	ports.planner.planWith(async (input) =>
-		plannedOn(device, options.newest ?? sixSteps({ five: "Do five better" }), {
+		plannedOn(device, options.newest ?? sixSteps({ five: "five-better" }), {
 			personId: input.start.startedBy ?? null,
 		}),
 	);

@@ -35,6 +35,22 @@ const agent = (id: string, prompt = `Do ${id}`): AgentNode => ({
 	session: "fresh",
 });
 
+const request = (id: string, path = id): FlowNode => ({
+	id,
+	type: "web-request",
+	position: at,
+	method: "GET",
+	url: `https://example.com/${path}`,
+});
+
+const command = (id: string): FlowNode => ({
+	id,
+	type: "command",
+	position: at,
+	command: "bun install",
+	stdout: "text",
+});
+
 const gate = (id: string): DecisionNode => ({
 	id,
 	type: "decision",
@@ -77,9 +93,6 @@ const line = (nodes: FlowNode[], more: Partial<Flow> = {}): Flow =>
 const works: Works = (node) =>
 	node.type === "agent" || node.type === "command" ? "worktree" : null;
 
-const TREE = "a".repeat(40);
-const OTHER_TREE = "b".repeat(40);
-
 function step(
 	nodeId: string,
 	order: number,
@@ -89,15 +102,12 @@ function step(
 		id: `step-${nodeId}`,
 		nodeId,
 		top: true,
-		startedAt: order * 100,
 		endedAt: order * 100 + 50,
 		outcome: "pass",
 		outputs: { outcome: "pass", summary: `${nodeId} done`, visit: 1 },
-		stoodIn: false,
 		keptFrom: null,
 		answers: [],
 		answerFiles: false,
-		copyStart: TREE,
 		...fields,
 	};
 }
@@ -119,10 +129,12 @@ const ids = (chain: { kept: { nodeId: string }[] }) =>
 const six = ["one", "two", "three", "four", "five", "six"];
 
 describe("the steps a run that starts again keeps", () => {
-	test("a flow of 6 agent steps where step 5 failed and its node changed keeps 4 and runs 2", () => {
-		const before = line(six.map((id) => agent(id)));
+	test("a flow of 6 steps that do not work in the files of the project, where step 5 failed and its node changed, keeps 4 and runs 2", () => {
+		const before = line(six.map((id) => request(id)));
 		const now = line(
-			six.map((id) => agent(id, id === "five" ? "Do five better" : undefined)),
+			six.map((id) =>
+				request(id, id === "five" ? "Do five better" : undefined),
+			),
 		);
 		const run = earlier(before, [
 			...six.slice(0, 4).map((id, i) => step(id, i)),
@@ -134,7 +146,6 @@ describe("the steps a run that starts again keeps", () => {
 		expect(ids(chain)).toEqual(["one", "two", "three", "four"]);
 		expect(chain.resumesAt).toEqual(["five"]);
 		expect(chain.why).toBe('"five" is not the same in the newest flow.');
-		expect(chain.readsCopy).toBe(true);
 		expect(chain.kept[0]?.output).toEqual({
 			runId: "run-1",
 			stepId: "step-one",
@@ -145,7 +156,7 @@ describe("the steps a run that starts again keeps", () => {
 	});
 
 	test("the same flow keeps the steps that finished and runs the one that failed", () => {
-		const flow = line(six.map((id) => agent(id)));
+		const flow = line(six.map((id) => request(id)));
 		const run = earlier(flow, [
 			step("one", 0),
 			step("two", 1),
@@ -160,9 +171,9 @@ describe("the steps a run that starts again keeps", () => {
 	});
 
 	test("a finished step after a changed node runs again", () => {
-		const before = line(six.map((id) => agent(id)));
+		const before = line(six.map((id) => request(id)));
 		const now = line(
-			six.map((id) => agent(id, id === "two" ? "Another prompt" : undefined)),
+			six.map((id) => request(id, id === "two" ? "Another prompt" : undefined)),
 		);
 		const run = earlier(before, [
 			step("one", 0),
@@ -178,10 +189,10 @@ describe("the steps a run that starts again keeps", () => {
 	});
 
 	test("a node that only moved on the canvas keeps its step", () => {
-		const before = line([agent("one"), agent("two")]);
+		const before = line([request("one"), request("two")]);
 		const now = line([
-			{ ...agent("one"), position: { x: 400, y: 80 } },
-			agent("two", "Changed"),
+			{ ...request("one"), position: { x: 400, y: 80 } },
+			request("two", "Changed"),
 		]);
 		const run = earlier(before, [step("one", 0), failed("two", 1)]);
 
@@ -191,7 +202,7 @@ describe("the steps a run that starts again keeps", () => {
 	});
 
 	test("other inputs, other variables or another first node keep nothing", () => {
-		const flow = line([agent("one"), agent("two")]);
+		const flow = line([request("one"), request("two")]);
 		const run = earlier(flow, [step("one", 0), failed("two", 1)], {
 			topic: "bikes",
 		});
@@ -222,10 +233,10 @@ describe("the steps a run that starts again keeps", () => {
 	});
 
 	test("a flow with a variable that it keeps between runs, or one that starts from a value of the run, keeps nothing", () => {
-		const keeps = line([agent("one"), agent("two")], {
+		const keeps = line([request("one"), request("two")], {
 			variables: [{ name: "seen", type: "text", keep: "project" }],
 		});
-		const reads = line([agent("one"), agent("two")], {
+		const reads = line([request("one"), request("two")], {
 			variables: [{ name: "where", type: "text", initial: "{{run.branch}}" }],
 		});
 		const steps = [step("one", 0), failed("two", 1)];
@@ -240,9 +251,9 @@ describe("the steps a run that starts again keeps", () => {
 
 	test("a node that reads the branch of the run runs again, one that reads the name of the flow is kept", () => {
 		const flow = line([
-			agent("one", "Work on {{run.flow}}"),
-			agent("two", "Push {{run.branch}}"),
-			agent("three"),
+			request("one", "Work on {{run.flow}}"),
+			request("two", "Push {{run.branch}}"),
+			request("three"),
 		]);
 		const run = earlier(flow, [
 			step("one", 0),
@@ -258,12 +269,12 @@ describe("the steps a run that starts again keeps", () => {
 });
 
 describe("a Gate of the run before", () => {
-	const flow = line([gate("approve"), agent("send"), agent("report")]);
+	const flow = line([gate("approve"), request("send"), request("report")]);
 	const after = [step("send", 1), failed("report", 2)];
 
 	test("keeps the answer that a person gave", () => {
 		const run = earlier(flow, [
-			step("approve", 0, { answers: [{ byPerson: true }], copyStart: null }),
+			step("approve", 0, { answers: [{ byPerson: true }] }),
 			...after,
 		]);
 
@@ -275,14 +286,13 @@ describe("a Gate of the run before", () => {
 
 	test("asks again when its deadline answered, and when a file came with the answer", () => {
 		const byDeadline = earlier(flow, [
-			step("approve", 0, { answers: [{ byPerson: false }], copyStart: null }),
+			step("approve", 0, { answers: [{ byPerson: false }] }),
 			...after,
 		]);
 		const withFile = earlier(flow, [
 			step("approve", 0, {
 				answers: [{ byPerson: true }],
 				answerFiles: true,
-				copyStart: null,
 			}),
 			...after,
 		]);
@@ -296,11 +306,11 @@ describe("a Gate of the run before", () => {
 	test("asks again when its question changed", () => {
 		const now = line([
 			{ ...gate("approve"), prompt: "Send it to all?" },
-			agent("send"),
-			agent("report"),
+			request("send"),
+			request("report"),
 		]);
 		const run = earlier(flow, [
-			step("approve", 0, { answers: [{ byPerson: true }], copyStart: null }),
+			step("approve", 0, { answers: [{ byPerson: true }] }),
 			...after,
 		]);
 
@@ -308,75 +318,91 @@ describe("a Gate of the run before", () => {
 	});
 });
 
-describe("the project copy of the run before", () => {
-	const flow = line([agent("plan"), agent("build"), agent("review")]);
-
-	test("a step that changed files runs again, with the steps after it", () => {
+describe("a step that works in the files of the project", () => {
+	test("runs again when it can write there, also when it changed no file that git sees", () => {
+		const flow = line([request("read"), command("install"), request("after")]);
 		const run = earlier(flow, [
-			step("plan", 0),
-			step("build", 1),
-			step("review", 2, { outcome: "error", copyStart: OTHER_TREE }),
+			step("read", 0),
+			step("install", 1),
+			failed("after", 2),
 		]);
 
 		const chain = keptChain(run, { flow, inputs: {} }, works);
 
-		expect(ids(chain)).toEqual(["plan"]);
-		expect(chain.resumesAt).toEqual(["build"]);
+		expect(ids(chain)).toEqual(["read"]);
+		expect(chain.resumesAt).toEqual(["install"]);
 		expect(chain.why).toBe(
-			'"build" changed files of the project, so it does its work again.',
+			'"install" can change the files of the project, so it runs again.',
 		);
 	});
 
-	test("a step with no later record of the copy runs again", () => {
-		const stopped = earlier(flow, [step("plan", 0), step("build", 1)]);
-		const noRecord = earlier(flow, [
-			step("plan", 0, { copyStart: null }),
-			failed("build", 1),
-		]);
+	test("runs again when it is an agent, in each permission mode", () => {
+		for (const permissionMode of [
+			"plan",
+			"default",
+			"acceptEdits",
+			"auto",
+			"bypassPermissions",
+		] as const) {
+			const flow = line([
+				request("read"),
+				{ ...agent("think"), permissionMode },
+				request("after"),
+			]);
+			const run = earlier(flow, [
+				step("read", 0),
+				step("think", 1),
+				failed("after", 2),
+			]);
 
-		const afterStop = keptChain(stopped, { flow, inputs: {} }, works);
-		expect(ids(afterStop)).toEqual(["plan"]);
-		expect(afterStop.why).toBe(
-			'Night Shift has no record of the files that "build" left, so it does its work again.',
-		);
-		expect(ids(keptChain(noRecord, { flow, inputs: {} }, works))).toEqual([]);
+			const chain = keptChain(run, { flow, inputs: {} }, works);
+
+			expect([permissionMode, ids(chain), chain.resumesAt]).toEqual([
+				permissionMode,
+				["read"],
+				["think"],
+			]);
+		}
 	});
 
-	test("a step that does not work in the copy needs no record, and the chain then reads no copy", () => {
-		const web: FlowNode = {
-			id: "fetch",
-			type: "web-request",
-			position: at,
-			method: "GET",
-			url: "https://example.com/items",
-		};
-		const fetchThenPlan = line([web, agent("plan")]);
-		const run = earlier(fetchThenPlan, [
-			step("fetch", 0, { copyStart: null }),
-			step("plan", 1, { outcome: "error" }),
+	test("ends the chain: a finished step after it runs again too", () => {
+		const flow = line([
+			request("read"),
+			gate("approve"),
+			agent("build"),
+			request("publish"),
+			request("report"),
 		]);
-
-		const chain = keptChain(run, { flow: fetchThenPlan, inputs: {} }, works);
-
-		expect(ids(chain)).toEqual(["fetch"]);
-		expect(chain.readsCopy).toBe(false);
-	});
-
-	test("a step that stood in in the run before did no work in the copy, and keeps the step it first came from", () => {
-		const from = { runId: "run-0", stepId: "step-first", endedAt: 7 };
 		const run = earlier(flow, [
-			step("plan", 0, { stoodIn: true, keptFrom: from, copyStart: null }),
-			step("build", 1),
-			failed("review", 2),
+			step("read", 0),
+			step("approve", 1, { answers: [{ byPerson: true }] }),
+			step("build", 2),
+			step("publish", 3),
+			failed("report", 4),
 		]);
 
 		const chain = keptChain(run, { flow, inputs: {} }, works);
 
-		expect(ids(chain)).toEqual(["plan", "build"]);
+		expect(ids(chain)).toEqual(["read", "approve"]);
+		expect(chain.resumesAt).toEqual(["build"]);
+	});
+
+	test("a kept step of the run before keeps the step it first came from", () => {
+		const from = { runId: "run-0", stepId: "step-first", endedAt: 7 };
+		const flow = line([request("read"), request("more"), request("last")]);
+		const run = earlier(flow, [
+			step("read", 0, { keptFrom: from }),
+			step("more", 1),
+			failed("last", 2),
+		]);
+
+		const chain = keptChain(run, { flow, inputs: {} }, works);
+
+		expect(ids(chain)).toEqual(["read", "more"]);
 		expect(chain.kept[0]?.output).toMatchObject(from);
 		expect(chain.kept[1]?.output).toMatchObject({
 			runId: "run-1",
-			stepId: "step-build",
+			stepId: "step-more",
 		});
 	});
 });
@@ -384,7 +410,7 @@ describe("the project copy of the run before", () => {
 describe("the shape of the flow", () => {
 	test("a node that ran more than one time ends the chain", () => {
 		const flow = flowOf(
-			[agent("draft"), agent("check"), agent("publish")],
+			[request("draft"), request("check"), request("publish")],
 			[
 				edge("draft", "check"),
 				{ ...edge("check", "draft", "again"), max: 3 },
@@ -407,7 +433,7 @@ describe("the shape of the flow", () => {
 
 	test("a node that fans out is kept, and each branch runs", () => {
 		const flow = flowOf(
-			[agent("plan"), agent("left"), agent("right")],
+			[request("plan"), request("left"), request("right")],
 			[edge("plan", "left"), edge("plan", "right")],
 		);
 		const run = earlier(flow, [
@@ -431,7 +457,7 @@ describe("the shape of the flow", () => {
 			{ id: "lock", type: "lease", position: at, name: "deploy" },
 		];
 		for (const node of stops) {
-			const flow = line([agent("one"), node, agent("three")]);
+			const flow = line([request("one"), node, request("three")]);
 			const run = earlier(flow, [
 				step("one", 0),
 				step(node.id, 1, { outcome: "done" }),
@@ -449,9 +475,9 @@ describe("the shape of the flow", () => {
 	});
 
 	test("an edge that changed after a kept step sends the new run the new way", () => {
-		const before = line([agent("one"), agent("two"), agent("three")]);
+		const before = line([request("one"), request("two"), request("three")]);
 		const now = flowOf(
-			[agent("one"), agent("two"), agent("three")],
+			[request("one"), request("two"), request("three")],
 			[edge("one", "three"), edge("two", "three")],
 		);
 		const run = earlier(before, [step("one", 0), failed("two", 1)]);
@@ -464,18 +490,11 @@ describe("the shape of the flow", () => {
 	});
 
 	test("a run whose every step finished has nothing left to run", () => {
-		const fetch: FlowNode = {
-			id: "two",
-			type: "web-request",
-			position: at,
-			method: "GET",
-			url: "https://example.com",
-		};
-		const ends = line([agent("one"), fetch]);
+		const ends = line([request("one"), request("two")]);
 		const all = keptChain(
 			earlier(ends, [
 				step("one", 0),
-				step("two", 1, { copyStart: null }),
+				step("two", 1),
 				{ ...step("inner", 2), top: false },
 			]),
 			{ flow: ends, inputs: {} },
@@ -486,7 +505,7 @@ describe("the shape of the flow", () => {
 	});
 
 	test("an output that is too large to keep runs again", () => {
-		const flow = line([agent("one"), agent("two")]);
+		const flow = line([request("one"), request("two")]);
 		const run = earlier(flow, [
 			step("one", 0, {
 				outputs: { outcome: "pass", output: "x".repeat(PIN_MAX_BYTES) },

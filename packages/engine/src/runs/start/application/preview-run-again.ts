@@ -72,12 +72,6 @@ export const previewRunAgain =
 			{
 				flow: ports.rules.flowOf(run),
 				works: ports.rules.works,
-				copyStart: (step) =>
-					ports.records.copyStart({
-						runId: run.id,
-						stepId: step.id,
-						transcriptPath: step.transcriptPath,
-					}),
 				answerSteps: () => ports.records.answerSteps(run.id),
 			},
 		);

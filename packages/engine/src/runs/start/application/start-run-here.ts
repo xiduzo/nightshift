@@ -63,9 +63,7 @@ export type StartRunHerePorts = {
 
 export type StartAgain = {
 	given(flow: Flow): StartRunInput["inputs"];
-	keep(
-		newest: NewestFlow,
-	): Promise<{ kept: KeptSteps; baseRef: string | null }>;
+	keep(newest: NewestFlow): Promise<KeptSteps>;
 };
 
 export type StartRunHere = {
@@ -146,7 +144,7 @@ export const startRunHere =
 							flowRevision: prepared.flowRevision,
 							calledFlowRevisions: prepared.calledFlowRevisions,
 							title: prepared.title,
-							baseRef: keeps?.baseRef ?? input.baseRef ?? "",
+							baseRef: input.baseRef ?? "",
 							walkerId,
 							plan: planned.plan,
 							started: {
@@ -163,7 +161,7 @@ export const startRunHere =
 								startedBy,
 								...(runFolder ? { runFolder: true as const } : {}),
 								...(test ? { test: test.test } : {}),
-								...(keeps ? { kept: keeps.kept } : {}),
+								...(keeps ? { kept: keeps } : {}),
 								...(hour ? { hour } : {}),
 							},
 						});
