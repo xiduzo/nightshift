@@ -62,7 +62,7 @@ describe("expandConnectionForTest", () => {
 		expect(secrets.resolved).toEqual([]);
 	});
 
-	test("a missing secret notes no use and ends with the scopes that could not be read", async () => {
+	test("secrets that could not be read note no use, and the words lead with that and name the Host that keeps them", async () => {
 		const secrets = inMemoryConnectionSecrets({ projectUnreachable: true });
 		const expand = expandConnectionForTest({
 			saved: inMemorySavedConnections(),
@@ -72,7 +72,7 @@ describe("expandConnectionForTest", () => {
 			expansion: {
 				ok: false,
 				message:
-					'The MCP server "draft" needs the secret NOTION_TOKEN, but it is not saved. Save it on the Secrets page, or remove the reference. Night Shift could not read this project\'s secrets now. Check that this computer is online, then try again.',
+					'Night Shift could not read the secrets of this project now, so the MCP server "draft" did not get NOTION_TOKEN. The Host of this Space keeps them. Check that this computer and that Host are online, then try again.',
 			},
 			values: [],
 		});

@@ -1241,7 +1241,7 @@ describe("exec", () => {
 			{
 				type: "refused",
 				message:
-					"Night Shift could not read your Personal secrets now, so the command did not get GH_TOKEN. Check that this computer is online, then try again.",
+					"Night Shift could not read your Personal secrets now, so the command did not get GH_TOKEN. Your home Host keeps them. Check that this computer and that Host are online, then try again.",
 			},
 		]);
 	});
@@ -1292,7 +1292,7 @@ describe("exec", () => {
 			{
 				type: "refused",
 				message:
-					"Night Shift could not read the secrets of this project now, so the command did not get DB_URL. Check that this computer and the computer that keeps this Space are online, then try again.",
+					"Night Shift could not read the secrets of this project now, so the command did not get DB_URL. The Host of this Space keeps them. Check that this computer and that Host are online, then try again.",
 			},
 		]);
 	});

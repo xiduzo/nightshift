@@ -14,10 +14,10 @@ import { delimiter, dirname, join } from "node:path";
 import { findProgram, shellQuoteAlways } from "@nightshift/agents/types";
 import type { Login } from "@nightshift/flows";
 import { now as timeNow } from "@nightshift/time";
-import type { SecretEnv, SecretUse } from "../contract";
+import { missingSecrets, type SecretEnv, type SecretUse } from "../contract";
 import type { DeviceCliToolLookup } from "./ports";
 import { redactText } from "./secret-mask";
-import { type DeviceCliTool, missingSecrets, programOf } from "./words";
+import { type DeviceCliTool, programOf } from "./words";
 
 const REFERENCE = /\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g;
 

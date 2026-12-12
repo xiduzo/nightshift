@@ -1,9 +1,4 @@
 import type { Login } from "@nightshift/flows";
-import type { NotRead } from "../contract";
-
-const PERSONAL_ON_HOST =
-	"Personal secrets do not work on the Host. Move it to the Space or the project.";
-
 export type DeviceCliTool = {
 	name: string;
 	program: string | null;
@@ -62,32 +57,4 @@ export function cliToolsInstruction(
 		"",
 		sections.join("\n\n"),
 	].join("\n");
-}
-
-export function missingSecrets(
-	subject: string,
-	missing: readonly string[],
-	found: NotRead,
-	orElse: (it: string) => string,
-): string {
-	const names = missing.join(", ");
-	const onHost = found.personalHere ? ` ${PERSONAL_ON_HOST}` : "";
-	if (found.projectUnreachable || found.unreachable) {
-		const notRead = [
-			found.projectUnreachable ? "the secrets of this project" : "",
-			found.unreachable ? "your Personal secrets" : "",
-		]
-			.filter(Boolean)
-			.join(" and ");
-		const computers = found.projectUnreachable
-			? "this computer and the computer that keeps this Space are"
-			: "this computer is";
-		const who = `${subject.charAt(0).toLowerCase()}${subject.slice(1)}`;
-		return `Night Shift could not read ${notRead} now, so ${who} did not get ${names}. Check that ${computers} online, then try again.${onHost}`;
-	}
-	const [noun, isNot, it] =
-		missing.length === 1
-			? ["secret", "it is", "it"]
-			: ["secrets", "they are", "them"];
-	return `${subject} needs the ${noun} ${names}, but ${isNot} not saved. Save ${it} on the Secrets page, or ${orElse(it)}.${onHost}`;
 }

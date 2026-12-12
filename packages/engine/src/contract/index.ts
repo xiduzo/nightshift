@@ -54,12 +54,13 @@ export {
 	type Relay,
 } from "./relay";
 export type { RowBatch } from "./rows";
-export type {
-	NotRead,
-	ProjectRef,
-	SecretEnv,
-	SecretUse,
-	StepRun,
+export {
+	missingSecrets,
+	type NotRead,
+	type ProjectRef,
+	type SecretEnv,
+	type SecretUse,
+	type StepRun,
 } from "./secrets";
 export {
 	type StartRunInput,
