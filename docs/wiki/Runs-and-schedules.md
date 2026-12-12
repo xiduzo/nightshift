@@ -77,12 +77,14 @@ A run uses the flow as it was when the run started. So **Resume** and **Run agai
 
 Night Shift starts a new run with the same inputs and opens its page. The run before stays as it ended.
 
-The new run keeps the steps from the start of the flow that finished and that you did not change. A kept step does not run again, so you do not wait for it and you do not pay for it. Its page shows **Kept step** and a link to the run it came from. The first step that you changed runs, and each step after it runs.
+The new run keeps the steps from the start of the flow that finished and that you did not change. A kept step does not run again, so you do not wait for it and you do not answer it again. Its page shows **Kept step** and a link to the run it came from. The first step that you changed runs, and each step after it runs.
+
+Night Shift keeps a step only when the new run is sure to be the same without it. These steps can be kept: a Gate that you answered, a Decision, a Value, a Convert, a Since last run, a Tool, a Web request, and a Wait for a time, a signal or a URL.
 
 Some steps always run again:
 
-- A step that changed files of the project, and each step after it. The new run has its own copy of the project.
-- A step in a project without a folder that works in the folder of the run.
+- An Agent or a Command, and each step after it. Such a step can change the files of the project, and the new run has its own copy of the project. So a flow that starts with an Agent keeps no step.
+- A Wait for a command, and a Service.
 - A Gate that nobody answered before its deadline. It asks again.
 - A Subflow or an Each node, an End, a Join, a Lease and a Service.
 - A step in a loop that ran more than one time.
