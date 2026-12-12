@@ -24,7 +24,7 @@ const STOP_COMMAND_MS = 2 * 60_000;
 const STOP_WAIT_MS = 5_000;
 const PROBE_MS = 10_000;
 const DEV_NULL = "/dev/null";
-const NO_ANSWER = Symbol("no answer");
+const NO_ANSWER = "no-answer" as const;
 
 type Running = {
 	device: Device;
