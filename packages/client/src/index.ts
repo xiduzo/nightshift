@@ -409,6 +409,7 @@ export {
 	localZone,
 	type MoonPhase,
 	moonPhase,
+	moonSettle,
 	now,
 	parseInstant,
 } from "./time";

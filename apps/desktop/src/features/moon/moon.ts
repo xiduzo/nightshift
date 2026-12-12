@@ -1,4 +1,9 @@
-import { HOUR_MS, type MoonPhase, moonPhase } from "@nightshift/time";
+import {
+	HOUR_MS,
+	type MoonPhase,
+	moonPhase,
+	moonSettle,
+} from "@nightshift/time";
 
 export type MoonIcons = {
 	tray: (image: string) => void;
@@ -13,8 +18,7 @@ export function followMoon(
 	at = () => moonPhase(),
 ): () => void {
 	let shown: MoonPhase | undefined;
-	const show = () => {
-		const phase = at();
+	const show = (phase: MoonPhase) => {
 		if (phase === shown) return;
 		shown = phase;
 		icons.tray(trayImage(phase));
@@ -24,7 +28,12 @@ export function followMoon(
 			console.warn("The Dock icon did not change:", error);
 		}
 	};
-	show();
-	const timer = setInterval(show, HOUR_MS);
-	return () => clearInterval(timer);
+	const frames = moonSettle(at()).map((frame) =>
+		setTimeout(() => show(frame.phase), frame.at),
+	);
+	const timer = setInterval(() => show(at()), HOUR_MS);
+	return () => {
+		for (const frame of frames) clearTimeout(frame);
+		clearInterval(timer);
+	};
 }

@@ -10,3 +10,17 @@ export function moonPhase(at: Instant = now()): MoonPhase {
 	const fraction = age - Math.floor(age);
 	return (Math.round(fraction * 8) % 8) as MoonPhase;
 }
+
+const SETTLE_MS = 1400;
+
+export function moonSettle(
+	target: MoonPhase,
+): { phase: MoonPhase; at: number }[] {
+	return Array.from({ length: 8 }, (_, step) => {
+		const progress = step / 7;
+		return {
+			phase: ((target + 1 + step) % 8) as MoonPhase,
+			at: Math.round(SETTLE_MS * progress * progress),
+		};
+	});
+}

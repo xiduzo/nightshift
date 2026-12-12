@@ -32,4 +32,4 @@ export {
 	formatWeekdayDate,
 	hoverTime,
 } from "./format";
-export { type MoonPhase, moonPhase } from "./moon";
+export { type MoonPhase, moonPhase, moonSettle } from "./moon";
