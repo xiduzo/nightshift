@@ -386,9 +386,15 @@ export async function* runAdapterSession(options: {
 }): AsyncGenerator<AgentEvent> {
 	const { signal, translator, processes } = options;
 	const abortController = new AbortController();
+	const stopped = new AbortController();
 	const forwardAbort = () => {
-		processes.stop();
-		abortController.abort(signal.reason);
+		const abort = () => {
+			abortController.abort(signal.reason);
+			stopped.abort(signal.reason);
+		};
+		const treeKnown = processes.stop();
+		if (treeKnown) void treeKnown.then(abort, abort);
+		else abort();
 	};
 	if (signal.aborted) forwardAbort();
 	else signal.addEventListener("abort", forwardAbort, { once: true });
@@ -402,7 +408,7 @@ export async function* runAdapterSession(options: {
 		for await (const event of streamSession({
 			chunks: chunks(),
 			translator,
-			signal,
+			signal: stopped.signal,
 			...(options.abortGraceMs !== undefined
 				? { abortGraceMs: options.abortGraceMs }
 				: {}),
@@ -416,7 +422,7 @@ export async function* runAdapterSession(options: {
 	} finally {
 		signal.removeEventListener("abort", forwardAbort);
 		if (!ended) {
-			processes.stop();
+			await processes.stop();
 			abortController.abort();
 			await processes.end("failed");
 		}

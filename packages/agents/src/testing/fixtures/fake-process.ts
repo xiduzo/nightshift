@@ -28,6 +28,18 @@ function before(log: string): number[] {
 		});
 }
 
+function ownGroup(): number {
+	if (existsSync("/proc/self/stat")) {
+		const stat = readFileSync("/proc/self/stat", "utf8");
+		return Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[2]);
+	}
+	return Number(
+		Bun.spawnSync(["ps", "-o", "pgid=", "-p", String(process.pid)])
+			.stdout.toString()
+			.trim(),
+	);
+}
+
 export async function fakeProcess(): Promise<void> {
 	const log = process.env.FAKE_PROCESS_LOG;
 	if (!log) return;
@@ -41,11 +53,7 @@ export async function fakeProcess(): Promise<void> {
 			})
 		: undefined;
 	child?.unref();
-	const group = Number(
-		Bun.spawnSync(["ps", "-o", "pgid=", "-p", String(process.pid)])
-			.stdout.toString()
-			.trim(),
-	);
+	const group = ownGroup();
 	const line: FakeProcessLine = {
 		pid: process.pid,
 		group,

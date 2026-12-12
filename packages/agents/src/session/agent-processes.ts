@@ -4,71 +4,90 @@ import type {
 	SandboxProvider,
 	SpawnHandle,
 } from "@tanstack/ai-sandbox";
+import {
+	type ProcessRow,
+	processTable,
+	processTableNow,
+	zombiesStay,
+} from "./process-table";
 
 export const END_GRACE_MS = 3_000;
 const KILL_WAIT_MS = 1_000;
+const TREE_KNOWN_WITHIN_MS = 300;
+const ZOMBIE_WAIT_MS = 50;
 const POLL_FIRST_MS = 2;
-const POLL_MS = 20;
+const ZOMBIES_STAY = zombiesStay();
+const POLL_MS = ZOMBIES_STAY ? 50 : 20;
 
-type Row = { pid: number; ppid: number; pgid: number };
-type Tree = { pids: Set<number>; groups: Set<number> };
-type Started = { leader: number; endsAtAbort: boolean };
+type Tree = { pids: Map<number, string>; groups: Set<number> };
+type Started = {
+	leader: number;
+	endsAtAbort: boolean;
+	exited: boolean;
+	seen: Map<number, string>;
+	looking?: Promise<void>;
+};
 
 type Kept = {
-	nightshiftAgentProcesses?: {
+	nightshiftStartedAgents?: {
 		live: Set<Started>;
 		ending: Map<string, Set<Promise<void>>>;
 	};
 };
 
 const kept = globalThis as Kept;
-kept.nightshiftAgentProcesses ??= { live: new Set(), ending: new Map() };
-const registry = kept.nightshiftAgentProcesses;
+kept.nightshiftStartedAgents ??= { live: new Set(), ending: new Map() };
+const registry = kept.nightshiftStartedAgents;
 
-function processTable(): Row[] {
-	try {
-		const ps = Bun.spawnSync(["ps", "-A", "-o", "pid=,ppid=,pgid="]);
-		if (ps.exitCode !== 0) return [];
-		return ps.stdout
-			.toString()
-			.split("\n")
-			.flatMap((line) => {
-				const [pid, ppid, pgid] = line.trim().split(/\s+/).map(Number);
-				return pid && pgid && ppid !== undefined && !Number.isNaN(ppid)
-					? [{ pid, ppid, pgid }]
-					: [];
-			});
-	} catch {
-		return [];
-	}
+const running = (some: readonly Started[]) =>
+	some.filter((one) => !one.exited).map((one) => one.leader);
+
+const mayRun = (some: readonly Started[]) =>
+	some.some((one) => !one.exited || one.seen.size > 0 || one.looking);
+
+function seenBy(
+	some: readonly Started[],
+	before?: Tree,
+): (row: ProcessRow) => boolean {
+	return (row) =>
+		before?.pids.get(row.pid) === row.startedAt ||
+		some.some((one) => one.seen.get(row.pid) === row.startedAt);
 }
 
-function treeOf(
-	leaders: readonly number[],
-	rows: readonly Row[],
-	before?: Tree,
+export function treeOf(
+	rows: readonly ProcessRow[] | undefined,
+	ownLeaders: readonly number[],
+	seen: (row: ProcessRow) => boolean,
 ): Tree {
+	const pids = new Map<number, string>();
+	const groups = new Set(ownLeaders);
+	if (!rows) return { pids, groups };
 	const own = rows.find((row) => row.pid === process.pid)?.pgid;
-	const pids = new Set(leaders);
-	const groups = new Set([...leaders, ...(before?.groups ?? [])]);
 	let grew = true;
 	while (grew) {
 		grew = false;
 		for (const row of rows) {
 			if (row.pid <= 1 || row.pid === process.pid) continue;
-			const known = before?.pids.has(row.pid) && before.groups.has(row.pgid);
-			if (!known && !pids.has(row.ppid) && !groups.has(row.pgid)) continue;
-			if (!pids.has(row.pid)) {
-				pids.add(row.pid);
-				grew = true;
-			}
-			if (row.pgid > 1 && row.pgid !== own && !groups.has(row.pgid)) {
-				groups.add(row.pgid);
-				grew = true;
-			}
+			if (pids.has(row.pid)) continue;
+			if (!seen(row) && !pids.has(row.ppid) && !groups.has(row.pgid)) continue;
+			pids.set(row.pid, row.startedAt);
+			if (row.pgid > 1 && row.pgid !== own) groups.add(row.pgid);
+			grew = true;
 		}
 	}
 	return { pids, groups };
+}
+
+async function treeNow(some: readonly Started[], before?: Tree): Promise<Tree> {
+	const own = running(some);
+	const rows = await processTable();
+	return treeOf(rows, rows ? own : running(some), seenBy(some, before));
+}
+
+function remember(some: readonly Started[], tree: Tree): void {
+	for (const one of some) {
+		for (const [pid, startedAt] of tree.pids) one.seen.set(pid, startedAt);
+	}
 }
 
 function alive(target: number): boolean {
@@ -80,10 +99,27 @@ function alive(target: number): boolean {
 	}
 }
 
-function left(tree: Tree): boolean {
+function answers(tree: Tree): boolean {
 	for (const group of tree.groups) if (alive(-group)) return true;
-	for (const pid of tree.pids) if (alive(pid)) return true;
+	for (const pid of tree.pids.keys()) if (alive(pid)) return true;
 	return false;
+}
+
+async function left(tree: Tree): Promise<"processes" | "zombies" | "nothing"> {
+	if (!answers(tree)) return "nothing";
+	if (!ZOMBIES_STAY) return "processes";
+	const rows = await processTable();
+	if (!rows) return "processes";
+	const lives = rows.some(
+		(row) =>
+			tree.groups.has(row.pgid) || tree.pids.get(row.pid) === row.startedAt,
+	);
+	return lives ? "processes" : "zombies";
+}
+
+async function collected(tree: Tree): Promise<void> {
+	const until = now() + ZOMBIE_WAIT_MS;
+	while (answers(tree) && now() < until) await Bun.sleep(POLL_FIRST_MS);
 }
 
 function send(tree: Tree, signal: "SIGTERM" | "SIGKILL"): void {
@@ -94,25 +130,27 @@ function send(tree: Tree, signal: "SIGTERM" | "SIGKILL"): void {
 	}
 }
 
-async function until(done: () => boolean, at: number): Promise<boolean> {
+async function gone(tree: Tree, at: number): Promise<boolean> {
 	let wait = POLL_FIRST_MS;
-	while (!done()) {
+	for (;;) {
+		const still = await left(tree);
+		if (still === "zombies") await collected(tree);
+		if (still !== "processes") return true;
 		if (now() >= at) return false;
 		await Bun.sleep(wait);
 		wait = Math.min(wait * 2, POLL_MS);
 	}
-	return true;
 }
 
 async function endTree(
-	leaders: readonly number[],
+	some: readonly Started[],
 	first: Tree,
 	killAt: number,
 ): Promise<void> {
-	if (await until(() => !left(first), killAt)) return;
-	const last = treeOf(leaders, processTable(), first);
+	if (await gone(first, killAt)) return;
+	const last = await treeNow(some, first);
 	send(last, "SIGKILL");
-	await until(() => !left(last), now() + KILL_WAIT_MS);
+	await gone(last, now() + KILL_WAIT_MS);
 }
 
 function ending(cwd: string, work: Promise<void>): Promise<void> {
@@ -164,7 +202,7 @@ function watched(
 
 export type SessionProcesses = {
 	watch(provider: SandboxProvider): SandboxProvider;
-	stop(): void;
+	stop(): Promise<void> | undefined;
 	end(as: "finished" | "failed"): Promise<void>;
 };
 
@@ -175,9 +213,28 @@ export function sessionProcesses(
 	const started: Started[] = [];
 	let stopping: Promise<void> | undefined;
 
-	const leadersOf = (some: readonly Started[]) => some.map((one) => one.leader);
+	const drop = (one: Started) => {
+		registry.live.delete(one);
+		const at = started.indexOf(one);
+		if (at >= 0) started.splice(at, 1);
+	};
 	const forget = () => {
-		for (const one of started.splice(0)) registry.live.delete(one);
+		for (const one of started.splice(0)) {
+			registry.live.delete(one);
+		}
+	};
+	const look = async (one: Started) => {
+		const rows = await processTable();
+		const tree = treeOf(rows, [one.leader], () => false);
+		remember([one], tree);
+		one.looking = undefined;
+		if (rows && tree.pids.size === 0 && !stopping) drop(one);
+	};
+	const seenTree = async (some: readonly Started[]) => {
+		await Promise.all(some.map((one) => one.looking));
+		const tree = await treeNow(some);
+		remember(some, tree);
+		return tree;
 	};
 
 	return {
@@ -186,54 +243,80 @@ export function sessionProcesses(
 				const leader = child.pid;
 				if (leader <= 1) return;
 				if (stopping) {
-					send({ pids: new Set(), groups: new Set([leader]) }, "SIGKILL");
+					send({ pids: new Map(), groups: new Set([leader]) }, "SIGKILL");
 					return;
 				}
-				const one = { leader, endsAtAbort };
+				const one: Started = {
+					leader,
+					endsAtAbort,
+					exited: false,
+					seen: new Map(),
+				};
 				started.push(one);
 				registry.live.add(one);
 				const ended = () => {
-					if (alive(-leader)) return;
-					registry.live.delete(one);
-					const at = started.indexOf(one);
-					if (at >= 0) started.splice(at, 1);
+					one.exited = true;
+					if (stopping) return;
+					if (alive(-leader)) one.looking = look(one);
+					else drop(one);
 				};
 				void child.wait().then(ended, ended);
 			}),
 		stop() {
-			if (stopping) return;
-			const targets = started.filter((one) => alive(-one.leader));
-			if (targets.length === 0) {
+			if (stopping) return undefined;
+			const some = started.slice();
+			if (!mayRun(some)) {
 				stopping = Promise.resolve();
-				return;
+				return undefined;
 			}
-			const rows = processTable();
-			const atAbort = leadersOf(targets.filter((one) => one.endsAtAbort));
-			const outside = treeOf(atAbort, rows);
-			for (const leader of atAbort) outside.groups.delete(leader);
-			send(outside, "SIGTERM");
-			const leaders = leadersOf(targets);
+			const killAt = now() + graceMs;
+			const atAbort = some.filter((one) => one.endsAtAbort);
+			const first = Promise.all(some.map((one) => one.looking)).then(
+				async () => {
+					const own = running(some);
+					const ownAtAbort = running(atAbort);
+					const rows = await processTable();
+					const tree = treeOf(rows, rows ? own : running(some), seenBy(some));
+					remember(some, tree);
+					const outside = treeOf(rows, rows ? ownAtAbort : [], () => false);
+					for (const leader of ownAtAbort) outside.groups.delete(leader);
+					send(outside, "SIGTERM");
+					return tree;
+				},
+			);
 			stopping = ending(
 				cwd,
-				endTree(leaders, treeOf(leaders, rows), now() + graceMs),
+				first.then((tree) => endTree(some, tree, killAt)),
 			);
+			return Promise.race([
+				first.then(
+					() => {},
+					() => {},
+				),
+				Bun.sleep(TREE_KNOWN_WITHIN_MS),
+			]);
 		},
 		async end(as) {
-			if (stopping) {
-				await stopping;
-				forget();
-				return;
+			const some = started.slice();
+			if (!stopping && as === "finished") {
+				const live = some.filter((one) => !one.exited);
+				if (live.length > 0) {
+					const tree = { pids: new Map(), groups: new Set(running(live)) };
+					send(tree, "SIGTERM");
+					stopping = ending(cwd, endTree(live, tree, now() + graceMs));
+				}
 			}
-			const targets = started.filter((one) =>
-				alive(as === "finished" ? one.leader : -one.leader),
-			);
-			if (targets.length > 0) {
-				const leaders = leadersOf(targets);
-				const tree = treeOf(leaders, as === "finished" ? [] : processTable());
-				send(tree, "SIGTERM");
-				stopping = ending(cwd, endTree(leaders, tree, now() + graceMs));
-				await stopping;
+			if (!stopping && as === "failed" && mayRun(some)) {
+				const killAt = now() + graceMs;
+				stopping = ending(
+					cwd,
+					seenTree(some).then((tree) => {
+						send(tree, "SIGTERM");
+						return endTree(some, tree, killAt);
+					}),
+				);
 			}
+			await stopping;
 			forget();
 		},
 	};
@@ -244,10 +327,9 @@ export async function agentProcessesEnded(cwd: string): Promise<void> {
 }
 
 export function killAgentProcesses(): void {
-	const leaders = [...registry.live]
-		.map((one) => one.leader)
-		.filter((leader) => alive(-leader));
+	const some = [...registry.live];
 	registry.live.clear();
-	if (leaders.length === 0) return;
-	send(treeOf(leaders, processTable()), "SIGKILL");
+	if (!mayRun(some)) return;
+	const own = running(some);
+	send(treeOf(processTableNow(), own, seenBy(some)), "SIGKILL");
 }

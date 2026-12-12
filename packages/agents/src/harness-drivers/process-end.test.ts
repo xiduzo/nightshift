@@ -164,16 +164,26 @@ describe("the processes of a session that ends", () => {
 		"%s: an agent that ignores the stop is gone, with its child, when the session ends",
 		async (_name, make) => {
 			const harness = await make({ FAKE_PROCESS_LOG: log, ...STUBBORN });
+			const bystander = Bun.spawn(["sh", "-c", "exec sleep 600"], {
+				cwd,
+				detached: true,
+				stdio: ["ignore", "ignore", "ignore"],
+			});
 			const controller = new AbortController();
 			void whenStarted().then(() => controller.abort());
 
-			const ended = await untilEnd(
-				harness.run(input({ signal: controller.signal })),
-			);
+			try {
+				const ended = await untilEnd(
+					harness.run(input({ signal: controller.signal })),
+				);
 
-			expect(await lines()).toHaveLength(1);
-			expect(ended.last).toMatchObject({ type: "error", kind: "aborted" });
-			expect(ended.left).toEqual([]);
+				expect(await lines()).toHaveLength(1);
+				expect(ended.last).toMatchObject({ type: "error", kind: "aborted" });
+				expect(ended.left).toEqual([]);
+				expect(alive(bystander.pid)).toBe(true);
+			} finally {
+				bystander.kill("SIGKILL");
+			}
 		},
 		30_000,
 	);
