@@ -40,6 +40,7 @@ export {
 	HostUnreachableError,
 	isLoopbackHost,
 	MEASURED_KINDS,
+	missingSecrets,
 	NIGHT_SHIFT,
 	NotOnThisComputer,
 	OlderHostError,
@@ -253,14 +254,13 @@ export type {
 	SchedulePause,
 	WebhookAnswer,
 } from "./schedules";
-export {
-	type PersonalSecrets,
-	type ProjectSecretName,
-	type ProjectSecrets,
-	type SecretScope,
-	type SecretSource,
-	type SecretView,
-	unreachableNote,
+export type {
+	PersonalSecrets,
+	ProjectSecretName,
+	ProjectSecrets,
+	SecretScope,
+	SecretSource,
+	SecretView,
 } from "./secrets";
 export type { SpaceEngine } from "./space-engine";
 export type { MoveRows } from "./space-move";

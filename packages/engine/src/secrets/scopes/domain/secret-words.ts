@@ -1,6 +1,3 @@
-import type { NotRead } from "../../../contract";
-import { PERSONAL_ON_HOST } from "./secret-scopes";
-
 export const PROJECT_UNREACHABLE =
 	"Night Shift could not read this project's secrets now. Check that this computer is online, then try again.";
 
@@ -23,14 +20,6 @@ export function notInProject(name: string): string {
 
 export function notInSpace(name: string): string {
 	return `${name} is not a secret of this Space.`;
-}
-
-export function unreachableNote(found: NotRead): string {
-	return [
-		found.projectUnreachable ? ` ${PROJECT_UNREACHABLE}` : "",
-		found.unreachable ? ` ${PERSONAL_UNREACHABLE}` : "",
-		found.personalHere ? ` ${PERSONAL_ON_HOST}` : "",
-	].join("");
 }
 
 export function notReadLine(

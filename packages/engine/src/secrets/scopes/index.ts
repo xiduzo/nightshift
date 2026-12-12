@@ -29,5 +29,4 @@ export {
 	secretRows,
 	sourceOf,
 } from "./domain/secret-views";
-export { unreachableNote } from "./domain/secret-words";
 export { type Scopes, wireScopes } from "./wire";

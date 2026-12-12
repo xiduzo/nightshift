@@ -19,8 +19,8 @@ import { findProgram } from "@nightshift/agents/types";
 import type { Context } from "@nightshift/api/context";
 import {
 	type Harnesses,
+	missingSecrets,
 	type SecretUse,
-	unreachableNote,
 } from "@nightshift/engine";
 import {
 	type ConnectionStore,
@@ -100,13 +100,14 @@ export function localHarnesses(deps: {
 			env: async () => {
 				const env = await expanded();
 				if (env.ok) return env.env;
-				const [noun, isNot, it] =
-					env.missing.length === 1
-						? ["secret", "it is", "it"]
-						: ["secrets", "they are", "them"];
 				throw new Refusal(
 					"conflict",
-					`${agent.label} needs the ${noun} ${env.missing.join(", ")}, but ${isNot} not saved. Save ${it} on the Secrets page, or remove the reference.${unreachableNote(env)}`,
+					missingSecrets(
+						agent.label,
+						env.missing,
+						env,
+						() => "remove the reference",
+					),
 				);
 			},
 		});
