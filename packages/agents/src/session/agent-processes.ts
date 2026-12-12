@@ -5,16 +5,28 @@ import type {
 	SpawnHandle,
 } from "@tanstack/ai-sandbox";
 import {
+	keepProcessRecordIn,
+	processEnded,
+	processStarted,
+	recordedByAnEarlierStart,
+	recordsProcesses,
+	sameCommand,
+	sameStart,
+} from "./process-record";
+import {
 	type ProcessRow,
+	processIdentity,
 	processTable,
 	processTableNow,
 	zombiesStay,
 } from "./process-table";
 
 export const END_GRACE_MS = 3_000;
+const ORPHAN_GRACE_MS = 5_000;
 const KILL_WAIT_MS = 1_000;
 const TREE_KNOWN_WITHIN_MS = 300;
 const ZOMBIE_WAIT_MS = 50;
+const COMMAND_SETTLES_MS = 3_000;
 const POLL_FIRST_MS = 2;
 const ZOMBIES_STAY = zombiesStay();
 const POLL_MS = ZOMBIES_STAY ? 50 : 20;
@@ -167,6 +179,21 @@ function ending(cwd: string, work: Promise<void>): Promise<void> {
 	return work;
 }
 
+function recorded(one: Started): () => void {
+	if (!recordsProcesses()) return () => {};
+	let again: ReturnType<typeof setTimeout> | undefined;
+	const read = async () => {
+		const identity = await processIdentity(one.leader);
+		if (identity && !one.exited) processStarted(one.leader, identity);
+	};
+	void read().then(() => {
+		if (one.exited) return;
+		again = setTimeout(() => void read(), COMMAND_SETTLES_MS);
+		again.unref();
+	});
+	return () => clearTimeout(again);
+}
+
 function watched(
 	provider: SandboxProvider,
 	onStart: (child: SpawnHandle, endsAtAbort: boolean) => void,
@@ -221,6 +248,7 @@ export function sessionProcesses(
 	const forget = () => {
 		for (const one of started.splice(0)) {
 			registry.live.delete(one);
+			processEnded(one.leader);
 		}
 	};
 	const look = async (one: Started) => {
@@ -254,8 +282,11 @@ export function sessionProcesses(
 				};
 				started.push(one);
 				registry.live.add(one);
+				const settled = recorded(one);
 				const ended = () => {
 					one.exited = true;
+					settled();
+					processEnded(leader);
 					if (stopping) return;
 					if (alive(-leader)) one.looking = look(one);
 					else drop(one);
@@ -332,4 +363,29 @@ export function killAgentProcesses(): void {
 	if (!mayRun(some)) return;
 	const own = running(some);
 	send(treeOf(processTableNow(), own, seenBy(some)), "SIGKILL");
+}
+
+export async function recordAgentProcesses(file: string): Promise<void> {
+	const before = recordedByAnEarlierStart(file);
+	if (before.length > 0) {
+		const rows = await processTable();
+		const orphans: Started[] = [];
+		for (const entry of before) {
+			const row = rows?.find((one) => one.pid === entry.leader);
+			if (!row || !sameStart(entry, row)) continue;
+			if (!sameCommand(entry, await processIdentity(entry.leader))) continue;
+			orphans.push({
+				leader: entry.leader,
+				endsAtAbort: false,
+				exited: true,
+				seen: new Map([[entry.leader, entry.startedAt]]),
+			});
+		}
+		if (orphans.length > 0) {
+			const first = treeOf(rows, [], seenBy(orphans));
+			send(first, "SIGTERM");
+			await endTree(orphans, first, now() + ORPHAN_GRACE_MS);
+		}
+	}
+	keepProcessRecordIn(file);
 }

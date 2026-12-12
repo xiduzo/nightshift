@@ -5,7 +5,7 @@ export {
 	OTLP_HEADER_VARIABLES,
 	type SessionReport,
 } from "./adapter-session";
-export { killAgentProcesses } from "./agent-processes";
+export { killAgentProcesses, recordAgentProcesses } from "./agent-processes";
 export { ARTIFACT_TOOL_NAME } from "./artifact-tool";
 export { failureKind, parseLegacyResetAt } from "./failure";
 export type { HarnessProfile, SdkSignals } from "./harness-profile";
