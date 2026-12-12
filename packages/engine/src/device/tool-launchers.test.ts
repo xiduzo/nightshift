@@ -161,9 +161,12 @@ describe("prepare", () => {
 				login: { env: { GH_TOKEN: "${GH_WORK}", GH_HOST: "${GH_SITE}" } },
 			}),
 		];
-		const words = async (notRead: NotRead) =>
-			(await launchers(list, {}, undefined, notRead).prepare(["gh-work"]))
-				.message;
+		const words = async (notRead: NotRead) => {
+			const prepared = await launchers(list, {}, undefined, notRead).prepare([
+				"gh-work",
+			]);
+			return prepared.ok ? null : prepared.message;
+		};
 		expect(await words({ projectUnreachable: true })).toBe(
 			"Night Shift could not read the secrets of this project now, so the CLI tool gh-work did not get GH_WORK, GH_SITE. The Host of this Space keeps them. Check that this computer and that Host are online, then try again.",
 		);
