@@ -28,8 +28,8 @@ export function startAgainLine(preview: RunAgainPreview): string {
 	if (kept === 0) {
 		return `The new run keeps no step and starts at ${listOf(resumesAt)}. ${why}`;
 	}
-	const keeps = `The new run keeps ${kept} finished ${kept === 1 ? "step" : "steps"}`;
+	const steps = `finished ${kept === 1 ? "step" : "steps"}`;
 	return resumesAt.length === 0
-		? `${keeps}. No step is left to run.`
-		: `${keeps} and goes on at ${listOf(resumesAt)}.`;
+		? `The new run keeps all ${kept} ${steps} and runs no step again.`
+		: `The new run keeps ${kept} ${steps} and goes on at ${listOf(resumesAt)}.`;
 }

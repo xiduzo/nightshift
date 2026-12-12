@@ -268,6 +268,100 @@ describe("the steps a run that starts again keeps", () => {
 	});
 });
 
+describe("a step that did not end well", () => {
+	const tool: FlowNode = {
+		id: "post",
+		type: "tool",
+		position: at,
+		connection: "chat",
+		tool: "send",
+		arguments: {},
+	};
+	const wait: FlowNode = {
+		id: "pause",
+		type: "wait",
+		position: at,
+		until: { kind: "signal", name: "go" },
+		timeoutMinutes: 5,
+	};
+
+	test("runs again when it failed and the run ended there, and the step after it is where no run goes on yet", () => {
+		for (const node of [request("fetch"), tool]) {
+			const flow = line([request("first"), node, agent("work")]);
+			const run = earlier(flow, [
+				step("first", 0),
+				step(node.id, 1, { outcome: "fail" }),
+			]);
+
+			const chain = keptChain(run, { flow, inputs: {} }, works);
+
+			expect([node.type, ids(chain), chain.resumesAt]).toEqual([
+				node.type,
+				["first"],
+				[node.id],
+			]);
+			expect(chain.why).toBe(
+				`"${node.id}" ended on "fail" in that run, so it runs again.`,
+			);
+		}
+	});
+
+	test("runs again when it failed and the flow went on from the failure", () => {
+		const flow = flowOf(
+			[request("fetch"), request("report"), request("after")],
+			[edge("fetch", "report", "fail"), edge("report", "after")],
+		);
+		const run = earlier(flow, [
+			step("fetch", 0, { outcome: "fail" }),
+			step("report", 1),
+			failed("after", 2),
+		]);
+
+		const chain = keptChain(run, { flow, inputs: {} }, works);
+
+		expect([ids(chain), chain.resumesAt]).toEqual([[], ["fetch"]]);
+	});
+
+	test("runs again when a Wait ended at its time limit, and is kept when it ended as done", () => {
+		const flow = line([wait, request("after")]);
+		const timedOut = earlier(flow, [step("pause", 0, { outcome: "timeout" })]);
+		const done = earlier(flow, [
+			step("pause", 0, { outcome: "done" }),
+			failed("after", 1),
+		]);
+
+		const late = keptChain(timedOut, { flow, inputs: {} }, works);
+		expect([ids(late), late.resumesAt]).toEqual([[], ["pause"]]);
+		expect(late.why).toBe(
+			'"pause" ended on "timeout" in that run, so it runs again.',
+		);
+		expect(ids(keptChain(done, { flow, inputs: {} }, works))).toEqual([
+			"pause",
+		]);
+	});
+
+	test("runs again when it was stopped, was interrupted, ended in an error or did not end", () => {
+		const flow = line([request("first"), request("second")]);
+		for (const cut of [
+			{ outcome: "stopped" },
+			{ outcome: "interrupted" },
+			{ outcome: "error" },
+			{ outcome: null, endedAt: null },
+			{ outcome: "gone" },
+		]) {
+			const run = earlier(flow, [step("first", 0), step("second", 1, cut)]);
+
+			const chain = keptChain(run, { flow, inputs: {} }, works);
+
+			expect([cut.outcome, ids(chain), chain.resumesAt]).toEqual([
+				cut.outcome,
+				["first"],
+				["second"],
+			]);
+		}
+	});
+});
+
 describe("a Gate of the run before", () => {
 	const flow = line([gate("approve"), request("send"), request("report")]);
 	const after = [step("send", 1), failed("report", 2)];

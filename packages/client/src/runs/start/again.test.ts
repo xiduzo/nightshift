@@ -36,7 +36,7 @@ describe("the start again action", () => {
 			'The new run keeps 1 finished step and goes on at "Left" and "Right".',
 		);
 		expect(startAgainLine({ kept: 2, resumesAt: [], why })).toBe(
-			"The new run keeps 2 finished steps. No step is left to run.",
+			"The new run keeps all 2 finished steps and runs no step again.",
 		);
 	});
 
