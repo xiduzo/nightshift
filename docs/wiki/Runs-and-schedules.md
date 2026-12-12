@@ -85,11 +85,16 @@ Some steps always run again:
 
 - An Agent or a Command, and each step after it. Such a step can change the files of the project, and the new run has its own copy of the project. So a flow that starts with an Agent keeps no step.
 - A Wait for a command, and a Service.
+- A step that failed or reached its time limit, and each step after it.
 - A Gate that nobody answered before its deadline. It asks again.
 - A Subflow or an Each node, an End, a Join, a Lease and a Service.
 - A step in a loop that ran more than one time.
 
 When the new run keeps no step, the line says why. The run then starts at the first step.
+
+A kept step keeps its result from the run before, also when that run is old. When a secret or a connection changed, the step does not see it. To run a kept step again, select **Run again from here** on it in the new run.
+
+The page of the run before says that a newer run started again from it, with a link. You can still resume the run before. Then two runs do the same work.
 
 You find the button on the computer that runs the run. The phone does not have it. A viewer of a Space cannot start a run again.
 
