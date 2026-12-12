@@ -26,6 +26,7 @@ function run(daysAgo: number, more: Partial<WatchRun> = {}): WatchRun {
 		costKnown: true,
 		workMs: 60_000,
 		acts: [],
+		usual: true,
 		...more,
 	};
 }
@@ -49,6 +50,13 @@ describe("the level of a flow", () => {
 		const runs = days(6, (day) => ({
 			acts: day <= 4 ? [gate(NOW - day * DAY_MS, true)] : [],
 		}));
+		expect(flowWatch(runs, NOW, FIRST).level?.level).toBe("decide");
+	});
+
+	test("a run that kept the answer of a Gate does not make the flow look on its own", () => {
+		const runs = days(6, (day) =>
+			day <= 3 ? { usual: false } : { acts: [gate(NOW - day * DAY_MS, true)] },
+		);
 		expect(flowWatch(runs, NOW, FIRST).level?.level).toBe("decide");
 	});
 
@@ -150,6 +158,38 @@ describe("the signals of a flow", () => {
 			day % 4 === 0 ? {} : { result: "nothing-to-do" },
 		);
 		expect(kinds(runs)).toEqual([]);
+	});
+
+	test("a run that kept steps ends the failing signal when it finishes, and counts when it fails", () => {
+		const finished = days(6, (day) =>
+			day === 2
+				? { status: "failed", result: "failed" }
+				: day === 1
+					? { usual: false }
+					: {},
+		);
+		expect(kinds(finished)).toEqual([]);
+		const failedAgain = days(6, (day) =>
+			day <= 2 ? { status: "failed", result: "failed", usual: day !== 1 } : {},
+		);
+		expect(flowWatch(failedAgain, NOW, FIRST).signals).toMatchObject([
+			{ kind: "failing", severe: true, count: 2 },
+		]);
+	});
+
+	test("a run that kept steps gives no cost or length signal, and is no usual length", () => {
+		const cheap = days(8, (day) =>
+			day === 1 ? { usual: false, costUsd: 5, workMs: 600_000 } : {},
+		);
+		expect(kinds(cheap)).toEqual([]);
+		expect(flowWatch(cheap, NOW, FIRST).length).toMatchObject({
+			count: 7,
+			max: 60_000,
+		});
+		const short = days(8, (day) =>
+			day > 1 && day < 6 ? { usual: false, costUsd: 0.1 } : {},
+		);
+		expect(kinds(short)).toEqual([]);
 	});
 
 	test("a last run that cost far more than every run before", () => {

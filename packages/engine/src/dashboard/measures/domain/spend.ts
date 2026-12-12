@@ -1,8 +1,8 @@
-import { isTestRun } from "../../../run-status";
+import { isTestRun, isUsualRun } from "../../../run-status";
 import { type DayStarts, lastDays, wall } from "./clock";
 import { costlyLimit, shareOf, USUAL_PERIODS } from "./energy-compare";
 import { DAY_RANGES, type DayRange, type Spread } from "./measure-types";
-import { keptSteps, type RunIn } from "./runs";
+import type { RunIn } from "./runs";
 import { cleanerOf, energyOf, energySaved, spendEnergy } from "./spend-energy";
 import {
 	type AnswerCostIn,
@@ -129,7 +129,7 @@ function flowSpend(
 	const own = all.filter((run) => !isTestRun(run));
 	const finished = own.filter((run) => run.status === "finished");
 	const known = finished.filter(
-		(run) => run.costCalls > 0 && run.costMissing === 0 && !keptSteps(run),
+		(run) => run.costCalls > 0 && run.costMissing === 0 && isUsualRun(run),
 	);
 	const usual = spreadOf(known.map((run) => run.costUsd));
 

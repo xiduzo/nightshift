@@ -1,4 +1,4 @@
-import { isTestRun } from "../../../run-status";
+import { isUsualRun } from "../../../run-status";
 import type {
 	ChangeComparison,
 	ChangeMeasure,
@@ -243,7 +243,7 @@ export function ownEndedRuns(
 ): RunIn[] {
 	return runs
 		.filter(
-			(run) => run.flowName === flowName && hasEnded(run) && !isTestRun(run),
+			(run) => run.flowName === flowName && hasEnded(run) && isUsualRun(run),
 		)
 		.sort((a, b) => a.createdAt - b.createdAt);
 }

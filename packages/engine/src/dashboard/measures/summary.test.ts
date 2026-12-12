@@ -642,6 +642,24 @@ describe("the latest reports", () => {
 	});
 });
 
+test("a run that kept steps shows in the last runs of its flow, and is no usual run of it", () => {
+	const summary = summarize(
+		[
+			aRun({ id: "real", costUsd: 4, createdAt: TODAY + HOUR }),
+			aRun({
+				id: "again",
+				costUsd: 1,
+				createdAt: TODAY + 2 * HOUR,
+				keptFrom: { runId: "failed", endedAt: TODAY, steps: ["approve"] },
+			}),
+		],
+		project(["night"]),
+	);
+	const row = summary.flowHealth?.rows.find((each) => each.name === "night");
+	expect(row?.lastRuns.map((run) => run.runId)).toEqual(["again", "real"]);
+	expect(row).toMatchObject({ runs: 1, cost: { count: 1, median: 4 } });
+});
+
 describe("test runs", () => {
 	const tried = (fields: Partial<RunSummary> = {}): RunSummary =>
 		aRun({ test: { pinned: ["fetch"], skipped: [] }, ...fields });
