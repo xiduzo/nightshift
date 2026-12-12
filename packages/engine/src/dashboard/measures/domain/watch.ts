@@ -1,4 +1,4 @@
-import { isTestRun } from "../../../run-status";
+import { isTestRun, isUsualRun } from "../../../run-status";
 import { DAY_MS } from "./clock";
 import type {
 	AttentionCause,
@@ -33,6 +33,7 @@ export type WatchRun = {
 	costKnown: boolean;
 	workMs: number;
 	acts: readonly NeededYou[];
+	usual: boolean;
 };
 
 function workMsOf(run: RunIn, now: number): number {
@@ -55,6 +56,7 @@ export function toWatchRun(run: RunIn, now: number): WatchRun {
 		costKnown: run.costCalls > 0 && run.costMissing === 0,
 		workMs: workMsOf(run, now),
 		acts: run.neededYou,
+		usual: isUsualRun(run),
 	};
 }
 
@@ -193,7 +195,8 @@ function signalsOf(runs: readonly WatchRun[]): FlowSignal[] {
 		});
 	}
 
-	const costly = finished.filter((run) => run.costKnown);
+	const usual = finished.filter((run) => run.usual);
+	const costly = usual.filter((run) => run.costKnown);
 	const lastCostly = costly[0];
 	const cost =
 		lastCostly &&
@@ -212,10 +215,10 @@ function signalsOf(runs: readonly WatchRun[]): FlowSignal[] {
 		});
 	}
 
-	const open = runs.find((run) => run.status === "running");
-	const lengths = finished.map((run) => run.workMs);
+	const open = runs.find((run) => run.status === "running" && run.usual);
+	const lengths = usual.map((run) => run.workMs);
 	const slow = open && unusual(open.workMs, lengths);
-	const lastFinished = finished[0];
+	const lastFinished = usual[0];
 	const long = lastFinished && unusual(lastFinished.workMs, lengths.slice(1));
 	if (open && slow) {
 		signals.push({
@@ -246,11 +249,14 @@ export function flowWatch(
 ): FlowWatch {
 	const newestFirst = [...runs].sort((a, b) => b.createdAt - a.createdAt);
 	return {
-		level: levelSince(newestFirst.filter(hasEnded)),
+		level: levelSince(newestFirst.filter((run) => hasEnded(run) && run.usual)),
 		attention: attentionOf(newestFirst, now, first),
 		length: spreadOf(
 			newestFirst
-				.filter((run) => run.status === "finished" && run.createdAt >= first)
+				.filter(
+					(run) =>
+						run.status === "finished" && run.usual && run.createdAt >= first,
+				)
 				.map((run) => run.workMs),
 		),
 		signals: signalsOf(newestFirst),

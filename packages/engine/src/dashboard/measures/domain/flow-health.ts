@@ -1,4 +1,4 @@
-import { finishedShare, isTestRun } from "../../../run-status";
+import { finishedShare, isTestRun, isUsualRun } from "../../../run-status";
 import { cleanerCount, energyPosition, usualEnergy } from "./energy-compare";
 import {
 	type FlowHealthRow,
@@ -29,6 +29,7 @@ type PlacedFlowRun = LastFlowRun & {
 	measuredWh: number;
 	day: number;
 	test: boolean;
+	usual: boolean;
 };
 
 type FlowRuns = {
@@ -52,6 +53,7 @@ function placedRunOf(run: RunIn, day: number, test: boolean): PlacedFlowRun {
 		cleaner: run.hour?.cleaner ?? null,
 		day,
 		test,
+		usual: isUsualRun(run),
 	};
 }
 
@@ -74,6 +76,7 @@ function placedSubflowOf(
 		cleaner: null,
 		day,
 		test,
+		usual: !test,
 	};
 }
 
@@ -175,7 +178,7 @@ export function flowHealthOf(
 	return (first) => {
 		const rows = ofFlows.map(
 			({ name, mine, report, watch: watchRuns, lastRuns }): FlowHealthRow => {
-				const recent = mine.filter((run) => run.day >= first);
+				const recent = mine.filter((run) => run.usual && run.day >= first);
 				const ended = recent.filter(hasEnded);
 				const finished = ended.filter((run) => run.status === "finished");
 				const unfinished = ended.filter((run) => run.status !== "finished");

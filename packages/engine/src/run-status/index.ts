@@ -14,5 +14,5 @@ export { type RunReport, runReport } from "./report";
 export { PATTERN_RUNS, sameAnswer } from "./same-answer";
 export { finishedShare } from "./share";
 export { endedEarly, type RunResult, type RunStatus } from "./status";
-export { isTestRun } from "./test-run";
+export { isTestRun, isUsualRun } from "./test-run";
 export { usefulAnswer } from "./useful";

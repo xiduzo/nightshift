@@ -175,9 +175,12 @@ describe("the effect of the last change", () => {
 });
 
 describe("the days against the days before", () => {
-	test("each run counts on its side of the split, test runs and other flows not", () => {
+	test("each run counts on its side of the split, test runs, runs that kept steps and other flows not", () => {
 		const changes = summarize([
 			at(2 * 24),
+			at(1 * 24, {
+				keptFrom: { runId: "r", endedAt: 1, steps: ["approve"] },
+			}),
 			at(3 * 24),
 			at(10 * 24, { status: "failed", result: null }),
 			at(20 * 24),

@@ -107,10 +107,6 @@ export type RunIn = {
 	keptFrom?: { steps: string[] };
 };
 
-export function keptSteps(run: Pick<RunIn, "keptFrom">): boolean {
-	return (run.keptFrom?.steps.length ?? 0) > 0;
-}
-
 export type RunDetailIn = RunIn & { flow: Flow; steps: StepIn[] };
 
 export type StepIn = {

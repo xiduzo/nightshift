@@ -1,5 +1,6 @@
 import type { Actor } from "../../contract";
 import type { RunDetail } from "../../read";
+import { isUsualRun } from "../../run-status";
 import {
 	FORECAST_RUNS,
 	type ForecastRun,
@@ -35,8 +36,7 @@ export const readRunForecast =
 					other.status === "finished" &&
 					other.endedAt !== null &&
 					other.id !== run.id &&
-					other.test === undefined &&
-					(other.keptFrom?.steps.length ?? 0) === 0 &&
+					isUsualRun(other) &&
 					other.createdAt < run.createdAt,
 			)
 			.sort((a, b) => b.createdAt - a.createdAt)
