@@ -1,4 +1,8 @@
-export { stopWithAgents } from "./agent-exit";
+export {
+	exitAfterAgents,
+	killAgentsAtExit,
+	stopWithAgents,
+} from "./agent-exit";
 export {
 	type DaemonEnv,
 	daemonAuthSecret,

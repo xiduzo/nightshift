@@ -26,6 +26,7 @@ const ORPHAN_GRACE_MS = 5_000;
 const KILL_WAIT_MS = 1_000;
 const TREE_KNOWN_WITHIN_MS = 300;
 const ZOMBIE_WAIT_MS = 50;
+const POLL_NOW_MS = 50;
 const COMMAND_SETTLES_MS = 3_000;
 const POLL_FIRST_MS = 2;
 const ZOMBIES_STAY = zombiesStay();
@@ -122,11 +123,7 @@ async function left(tree: Tree): Promise<"processes" | "zombies" | "nothing"> {
 	if (!ZOMBIES_STAY) return "processes";
 	const rows = await processTable();
 	if (!rows) return "processes";
-	const lives = rows.some(
-		(row) =>
-			tree.groups.has(row.pgid) || tree.pids.get(row.pid) === row.startedAt,
-	);
-	return lives ? "processes" : "zombies";
+	return inTree(rows, tree) ? "processes" : "zombies";
 }
 
 async function collected(tree: Tree): Promise<void> {
@@ -368,6 +365,32 @@ export async function endAgentProcesses(graceMs: number): Promise<void> {
 		await endTree(some, first, killAt);
 	} catch (error) {
 		console.warn("[agents] the agent processes did not end cleanly:", error);
+	}
+}
+
+function inTree(rows: readonly ProcessRow[], tree: Tree): boolean {
+	return rows.some(
+		(row) =>
+			tree.groups.has(row.pgid) || tree.pids.get(row.pid) === row.startedAt,
+	);
+}
+
+export function endAgentProcessesNow(graceMs: number): void {
+	const killAt = now() + graceMs;
+	const some = [...registry.live];
+	registry.live.clear();
+	if (!mayRun(some)) return;
+	const own = running(some);
+	const first = treeOf(processTableNow(), own, seenBy(some));
+	send(first, "SIGTERM");
+	let rows = processTableNow();
+	while (rows ? inTree(rows, first) : answers(first)) {
+		if (now() >= killAt) {
+			send(treeOf(rows, own, seenBy(some, first)), "SIGKILL");
+			return;
+		}
+		Bun.sleepSync(POLL_NOW_MS);
+		rows = processTableNow();
 	}
 }
 

@@ -86,6 +86,7 @@ export {
 } from "./pricing";
 export {
 	endAgentProcesses,
+	endAgentProcessesNow,
 	killAgentProcesses,
 	recordAgentProcesses,
 } from "./session";
