@@ -326,6 +326,7 @@ On Claude Code, an Agent step gets one more turn before it fails, in three cases
 The turn continues the same session, so the agent keeps its work. The run page shows the second turn as a second session of the step. The prompt of that session is the message from Night Shift.
 
 - The cost and the time of the second turn count for the step. The limits of the run policy still apply.
+- After a silent step or a repeated call, the second turn counts only when it ends with a report. Without a report the step fails, and its reason adds what the agent said.
 - When the step stops again, it fails as before.
 - A step that you stop gets no second turn. A step that reached its time budget, its **Turns** limit or the **Budget** of the run gets none.
 - Steps on other agents, such as Codex and OpenCode, get no second turn yet.
