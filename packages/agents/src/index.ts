@@ -84,7 +84,11 @@ export {
 	type PriceUpdates,
 	startPriceUpdates,
 } from "./pricing";
-export { killAgentProcesses, recordAgentProcesses } from "./session";
+export {
+	endAgentProcesses,
+	killAgentProcesses,
+	recordAgentProcesses,
+} from "./session";
 export {
 	type CliToolCheck,
 	checkCli,

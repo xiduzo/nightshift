@@ -357,6 +357,20 @@ export async function agentProcessesEnded(cwd: string): Promise<void> {
 	await Promise.all(registry.ending.get(cwd) ?? []);
 }
 
+export async function endAgentProcesses(graceMs: number): Promise<void> {
+	const killAt = now() + graceMs;
+	const some = [...registry.live];
+	if (!mayRun(some)) return;
+	try {
+		await Promise.all(some.map((one) => one.looking));
+		const first = await treeNow(some);
+		send(first, "SIGTERM");
+		await endTree(some, first, killAt);
+	} catch (error) {
+		console.warn("[agents] the agent processes did not end cleanly:", error);
+	}
+}
+
 export function killAgentProcesses(): void {
 	const some = [...registry.live];
 	registry.live.clear();
