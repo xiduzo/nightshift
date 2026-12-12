@@ -9,6 +9,7 @@ export type HarnessFacts = HarnessCatalogEntry & {
 	takeOver: ((quotedSessionId: string) => string) | null;
 	skillDirs: readonly string[];
 	limitsTurns?: true;
+	continuesOrFails?: true;
 	setup?: HarnessSetup;
 };
 

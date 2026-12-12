@@ -38,6 +38,12 @@ export function harnessLimitsTurns(name: AgentHarnessName): boolean {
 	return !isCustomHarness(name) && HARNESS_FACTS[name].limitsTurns === true;
 }
 
+export function harnessContinuesOrFails(name: AgentHarnessName): boolean {
+	return (
+		!isCustomHarness(name) && HARNESS_FACTS[name].continuesOrFails === true
+	);
+}
+
 export function harnessLabel(name: AgentHarnessName): string {
 	return isCustomHarness(name) ? customAgentSlug(name) : HARNESS_LABELS[name];
 }

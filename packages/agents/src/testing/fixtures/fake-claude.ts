@@ -10,6 +10,15 @@ if (argv.includes("--version")) {
 	);
 	process.exit(0);
 }
+if (argv.includes("--resume")) {
+	const continued: Record<string, string> = JSON.parse(
+		process.env.FAKE_CLAUDE_CONTINUED ?? "{}",
+	);
+	for (const [name, value] of Object.entries(continued)) {
+		if (value === "") delete process.env[name];
+		else process.env[name] = value;
+	}
+}
 const prompt = await Bun.stdin.text();
 await fakeProcess();
 

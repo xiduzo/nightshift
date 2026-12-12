@@ -527,6 +527,73 @@ Consequences:
   outside loops.
 - A test run does not count.
 
+## PD 70. A step that stops without a result gets one more turn in the same session
+
+Decided 2026-12-12 by the owner (decision D19 of the performance series). Built 2026-12-12.
+The audit behind it is in `docs/research/perf-2026-12.md`.
+
+An agent step can stop without a result when its work is done, or almost done. Night Shift
+cannot read its report, the agent goes silent, or the agent makes the same call again and
+again. The step failed, and often the run failed with it. The session still held the
+work. A person who continued such a step by hand got the result in a few minutes.
+
+1. **Three stops get one more turn.**
+   - Night Shift cannot use the report of the step. The step has no report and its node
+     needs one, the report cannot be read, its outcome is not an outcome of the node, or
+     its data does not match the output schema.
+   - The agent does nothing for the Idle limit of the step.
+   - The agent makes the same call with the same input 3 times in a row.
+2. **The turn continues the same session.** The agent keeps what it read and did. For a
+   silent agent and for a repeated call, Night Shift ends the agent first, the same way a
+   stop ends it. Then it continues the session.
+3. **Night Shift writes the message of that turn.** For a report:
+   "Night Shift could not use your report. (What is wrong.) Send your report again."
+   For a silent agent and for a repeated call:
+   "You stopped without a result. Continue, or say what blocks you."
+4. **One more turn each time a step runs, not one for each kind of stop.** A second stop of
+   any kind ends the step as before: the same outcome, the same reason and the same
+   warning. A step that runs again later gets one more turn again. That is a step that a
+   person continues, and a step that continues after a wait.
+5. **Some stops get no second turn.** A stop by a person. The time budget of the step. The
+   Turns limit. The Budget of the run. A usage limit, a network failure and a failure of
+   the agent keep their own rules.
+6. **The second turn counts for the step.** The cost of the step is the cost of both
+   turns. The time budget of the step runs over both turns. The second turn can spend
+   only what the Budget of the run has left.
+7. **The run page shows both turns.** The second turn is a second session of the step, and
+   the message of Night Shift is its prompt. A step that gets its result in the second
+   turn has no warning.
+8. **A report that Night Shift asked for again does not replace the answer.** The output
+   of the step stays the last message of the first turn. The outcome, the summary and the
+   data come from the new report.
+9. **Only on Claude Code, for now.** There a continue keeps the session, or it fails. On
+   the other agents a continue is not sure to keep the session. An agent that cannot open
+   its session again can start a new one without a word, and then the message of Night
+   Shift would be its whole task. Those agents keep the behaviour from before.
+10. **A session that cannot continue ends the step as before.** Night Shift does not start
+    the step from its beginning.
+11. **A node with an output schema that is not valid gets no second turn for its data.**
+    The agent cannot repair the schema.
+
+Rejected:
+
+- **A second turn only for the report.** It is the smallest change, and it keeps half of
+  the lost work of the audit.
+- **One more turn for each kind of stop.** A step could then take three more turns, and a
+  step that is stuck would cost three times as much before it fails.
+- **Start the step again when the session cannot continue.** A whole step costs much more
+  than one turn, and it runs in a copy of the project that the first try already changed.
+- **Use the report that came before a silent stop.** It would be a new rule for a result,
+  not one more turn. The step asks again, and the agent answers from the same session.
+
+Consequences:
+
+- A step that went silent now fails after 2 times its Idle limit, not after 1 time.
+- A step that repeats a call can make 3 more calls before it fails.
+- A step that Night Shift finds idle after a restart ends as before, with no second turn.
+- A run that failed on one of these stops in the past now mostly goes on. In the audit
+  that was 4 runs in 30 nights.
+
 ## PD 71. A run starts again with the newest flow, and keeps the finished steps that did not change
 
 Decided 2026-12-12 by the owner (decision D21 of the performance series). Built 2026-12-12,

@@ -42,6 +42,13 @@ import { ASK_CHOICES } from "./agent-ask";
 import { closeStream, consumeStream } from "./consume";
 import { ASK_OUTCOME, agentOutcomes, stepReportOf } from "./report";
 import { programsOf } from "./requirements";
+import {
+	agentCanMendData,
+	canTakeSecondTurn,
+	SECOND_TURN,
+	type SecondTurn,
+	type TurnCut,
+} from "./second-turn";
 
 export function agentPrompt(node: AgentNode, tctx: StepHandle["tctx"]): string {
 	const rendered = renderTemplate(node.prompt, tctx);
@@ -97,10 +104,14 @@ export async function runSession(
 		prompt: string | null;
 		resumeSessionId: string | null;
 		note: string | null;
+		second?: SecondTurn;
 	},
 ): Promise<BodyResult> {
-	const { visit, signal } = step;
-	const { resumeSessionId } = input;
+	const { visit } = step;
+	const { resumeSessionId, second } = input;
+	const turn = new AbortController();
+	const { signal } = turn;
+	const endWithStep = () => turn.abort(step.signal.reason);
 	const prompt = input.prompt ?? agentPrompt(node, step.tctx);
 
 	const end = (
@@ -122,7 +133,9 @@ export async function runSession(
 	const clis = [...new Set(programsOf(node))];
 	const budgetUsd = runBudget(ctx);
 	const spentBefore =
-		budgetUsd === null ? 0 : deriveBudgetSpend(step.runState).usd;
+		budgetUsd === null
+			? 0
+			: deriveBudgetSpend(step.runState).usd + (second?.spentUsd ?? 0);
 	if (budgetUsd !== null && spentBefore >= budgetUsd) {
 		step.halt("budget", budgetPassed(budgetUsd, spentBefore));
 		return {
@@ -150,6 +163,8 @@ export async function runSession(
 		...(maxTurns !== null ? { maxTurns } : {}),
 		...(budgetUsd !== null ? { maxBudgetUsd: budgetUsd - spentBefore } : {}),
 	};
+	if (step.signal.aborted) endWithStep();
+	else step.signal.addEventListener("abort", endWithStep, { once: true });
 	const stream = step.device
 		.session(
 			agent
@@ -178,6 +193,7 @@ export async function runSession(
 		agent?.harness ??
 		(!first.done && first.value.type === "ready" ? first.value.harness : null);
 	if (first.done || first.value.type !== "ready" || !harness) {
+		step.signal.removeEventListener("abort", endWithStep);
 		return end(
 			"error",
 			{ outcome: "error", visit },
@@ -212,7 +228,18 @@ export async function runSession(
 	let output = "";
 	let afterTool = false;
 	let lastMessageId: string | null = null;
-	const stoppedByPerson = () => signal.aborted && signal.reason === "stopped";
+	let cut: TurnCut | null = null;
+	let loopMessage = "";
+	const stoppedByPerson = () =>
+		step.signal.aborted && step.signal.reason === "stopped";
+	const cutTurn = (why: TurnCut): boolean => {
+		if (signal.aborted) return false;
+		if (!canTakeSecondTurn(harness, second, harnessSessionId)) return false;
+		cut = why;
+		turn.abort(why);
+		return true;
+	};
+	step.whenIdle(() => cutTurn("idle"));
 
 	let used: AgentUsage | null = null;
 	let spentAt = 0;
@@ -253,7 +280,11 @@ export async function runSession(
 		}
 		step.record(sessionId, agentEvent);
 		const trip = guards.see(agentEvent);
-		if (trip) step.halt(trip.kind, guardMessage(trip));
+		if (trip) {
+			const message = guardMessage(trip);
+			if (trip.kind === "looping" && cutTurn("looping")) loopMessage = message;
+			else step.halt(trip.kind, message);
+		}
 		if ("parentToolCallId" in agentEvent && agentEvent.parentToolCallId) return;
 		switch (agentEvent.type) {
 			case "session":
@@ -304,7 +335,10 @@ export async function runSession(
 			case "error":
 				ending = {
 					outcome: stoppedByPerson() ? "stopped" : "failed",
-					error: agentEvent.message,
+					error:
+						cut !== null && agentEvent.kind === "aborted"
+							? SECOND_TURN.sessionEnd
+							: agentEvent.message,
 					errorKind: agentEvent.kind,
 					...spentBeforeTheEnd(),
 					resetAt: agentEvent.resetAt ?? null,
@@ -320,7 +354,11 @@ export async function runSession(
 
 	const endWithoutResult = (message: string): SessionEnding => ({
 		outcome: stoppedByPerson() ? "stopped" : "failed",
-		error: signal.aborted ? "The step was stopped." : message,
+		error: step.signal.aborted
+			? "The step was stopped."
+			: signal.aborted
+				? SECOND_TURN.sessionEnd
+				: message,
 		errorKind: signal.aborted ? "aborted" : "harness",
 		...spentBeforeTheEnd(),
 		resetAt: null,
@@ -354,6 +392,8 @@ export async function runSession(
 		ending ?? endWithoutResult("The agent stopped without a result.");
 	sessionOver = true;
 	clearTimeout(spentTimer);
+	step.whenIdle(null);
+	step.signal.removeEventListener("abort", endWithStep);
 	await session.ended(final);
 	if (
 		resumeSessionId !== null &&
@@ -362,6 +402,7 @@ export async function runSession(
 		final.outcome === "failed" &&
 		final.errorKind === "harness"
 	) {
+		if (second) return second.asToday();
 		return runSession(ctx, node, step, {
 			...input,
 			resumeSessionId: null,
@@ -383,17 +424,48 @@ export async function runSession(
 	if (finalReport && node.output) {
 		finalReport.data = normalizeOutputData(node.output, finalReport.data);
 	}
+	const said = second?.output || output;
 	const outputs: StepOutputs = {
 		visit,
-		output,
-		summary: finalReport?.summary || output,
+		output: said,
+		summary: finalReport?.summary || said,
 		session_id: harnessSessionId ?? "",
 		...(input.note !== null ? { note: input.note } : {}),
 	};
 	if (finalReport?.data !== undefined) {
 		outputs.data = finalReport.data as JsonValue;
 	}
-	if (signal.aborted) return { kind: "aborted", outputs, harnessSessionId };
+	const stopped: BodyResult = { kind: "aborted", outputs, harnessSessionId };
+	if (step.signal.aborted) return stopped;
+	const secondTurn = (
+		prompt: string,
+		asToday: () => BodyResult,
+		keep: string | null,
+	): Promise<BodyResult> =>
+		runSession(ctx, node, step, {
+			note: input.note,
+			prompt,
+			resumeSessionId: harnessSessionId,
+			second: {
+				spentUsd: (second?.spentUsd ?? 0) + (final.costUsd ?? 0),
+				output: keep,
+				asToday,
+			},
+		});
+	const stoppedAs = (why: TurnCut) => () => {
+		if (why === "idle") step.stall();
+		else step.halt("looping", loopMessage);
+		return stopped;
+	};
+	const endedByCut = cut as TurnCut | null;
+	if (endedByCut !== null && final.outcome !== "finished") {
+		return secondTurn(SECOND_TURN.goOn, stoppedAs(endedByCut), null);
+	}
+	const reportAgain = (problem: string, asToday: BodyResult) =>
+		final.outcome === "finished" &&
+		canTakeSecondTurn(harness, second, harnessSessionId)
+			? secondTurn(SECOND_TURN.reportAgain(problem), () => asToday, output)
+			: asToday;
 	if (final.outcome === "failed" && isWaitKind(final.errorKind)) {
 		return {
 			kind: "wait",
@@ -408,8 +480,11 @@ export async function runSession(
 	if (finalReport) {
 		const outcomes = agentOutcomes(node);
 		if (!outcomes.includes(finalReport.outcome)) {
-			return stepError(
-				`The agent reported "${finalReport.outcome}", which is not an outcome of this node. Its outcomes are: ${outcomes.join(", ")}.`,
+			return reportAgain(
+				`"${finalReport.outcome}" is not an outcome of this step. Its outcomes are: ${outcomes.join(", ")}.`,
+				stepError(
+					`The agent reported "${finalReport.outcome}", which is not an outcome of this node. Its outcomes are: ${outcomes.join(", ")}.`,
+				),
 			);
 		}
 		if (node.ask === "person" && finalReport.outcome === ASK_OUTCOME.name) {
@@ -439,7 +514,11 @@ export async function runSession(
 			};
 		}
 		const verdict = outputVerdict(node, finalReport.data);
-		if (verdict.kind === "broken") return stepError(verdict.message);
+		if (verdict.kind === "broken") {
+			return agentCanMendData(node)
+				? reportAgain(verdict.message, stepError(verdict.message))
+				: stepError(verdict.message);
+		}
 		if (verdict.kind === "warning") await step.warn("shape", verdict.message);
 		return end(
 			finalReport.outcome,
@@ -450,16 +529,22 @@ export async function runSession(
 	}
 	if (final.outcome === "finished") {
 		if (node.outcomes) {
-			return stepError(
-				`The agent finished with no step report. This node needs one of its outcomes: ${agentOutcomes(node).join(", ")}.`,
+			return reportAgain(
+				SECOND_TURN.noReport,
+				stepError(
+					`The agent finished with no step report. This node needs one of its outcomes: ${agentOutcomes(node).join(", ")}.`,
+				),
 			);
 		}
 		const verdict = outputVerdict(node, undefined);
 		if (verdict.kind === "warning") await step.warn("shape", verdict.message);
 		if (verdict.kind === "broken") {
-			return stepError(
+			const noData = stepError(
 				"The agent finished with no step report, so it gave no data for the output schema.",
 			);
+			return agentCanMendData(node)
+				? reportAgain(SECOND_TURN.noReport, noData)
+				: noData;
 		}
 		return end("pass", { ...outputs, outcome: "pass" }, null, harnessSessionId);
 	}

@@ -240,13 +240,15 @@ export async function beginStep(
 			)
 		: undefined;
 	let idleTimer: ReturnType<typeof setTimeout> | undefined;
+	let takeIdle: (() => boolean) | null = null;
+	const stall = () => stepController.abort("idle" satisfies AbortReason);
 	const touch = () => {
 		if (idleMinutes === undefined || stepController.signal.aborted) return;
 		clearTimeout(idleTimer);
-		idleTimer = setTimeout(
-			() => stepController.abort("idle" satisfies AbortReason),
-			idleMinutes * ctx.minuteMs,
-		);
+		idleTimer = setTimeout(() => {
+			if (takeIdle?.()) touch();
+			else stall();
+		}, idleMinutes * ctx.minuteMs);
 	};
 	touch();
 	const unrace = placeOf(ctx.flow, node.id)
@@ -297,6 +299,10 @@ export async function beginStep(
 			haltMessages.set(stepController.signal, message);
 			stepController.abort(reason satisfies AbortReason);
 		},
+		whenIdle(take) {
+			takeIdle = take;
+		},
+		stall,
 		async warn(kind, message) {
 			await ctx.log.append({
 				type: "RunWarned",
