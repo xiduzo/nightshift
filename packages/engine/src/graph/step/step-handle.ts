@@ -68,7 +68,7 @@ export type StepHandle = {
 	usedKnowledge(sessionId: string, used: KnowledgeUseEvent): Promise<void>;
 	halt(reason: GuardReason, message: string): void;
 	whenIdle(take: (() => boolean) | null): void;
-	stall(): void;
+	stall(more?: string): void;
 };
 
 export type OpenStep = StepHandle & {

@@ -35,7 +35,12 @@ export function abortEnd(
 		return {
 			outcome: "fail",
 			outputs: { ...outputs, outcome: "fail" },
-			error: budgetError(reason, budget().idleMinutes),
+			error: [
+				budgetError(reason, budget().idleMinutes),
+				haltMessages.get(signal),
+			]
+				.filter(Boolean)
+				.join(" "),
 		};
 	}
 	if (reason === "budget" || reason === "turns" || reason === "looping") {
