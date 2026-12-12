@@ -53,6 +53,11 @@ export async function fakeProcess(): Promise<void> {
 			})
 		: undefined;
 	child?.unref();
+	const repo = process.env.FAKE_PROCESS_GIT_COMMIT;
+	if (repo) {
+		spawn("git", ["commit", "-am", "work"], { cwd: repo, stdio: "ignore" });
+		while (!existsSync(`${repo}/.git/index.lock`)) await Bun.sleep(10);
+	}
 	const group = ownGroup();
 	const line: FakeProcessLine = {
 		pid: process.pid,

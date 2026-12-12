@@ -43,6 +43,7 @@ import {
 	onProcessCrashed,
 	processDatabase,
 	stopOnSignals,
+	stopWithAgents,
 } from "./runtime";
 import { usageFacts } from "./telemetry";
 import { wireDaemonAccess } from "./wire-access";
@@ -125,7 +126,7 @@ async function makeDaemon(
 
 	const slots = hotSlots(hot);
 	const stopSlots = lastingStop(() => slots.stop());
-	const stop = () => stopSlots().finally(killAgentProcesses);
+	const stop = stopWithAgents(stopSlots);
 	stopOnSignals(stop, () => {
 		killStartedOllama();
 		killAgentProcesses();
