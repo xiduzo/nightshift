@@ -593,6 +593,10 @@ Rejected:
 
 Consequences:
 
+- The output of a step can be older than its data. After a report that Night Shift asked
+  for again, `output` is the text of the first turn, and the summary and the data are from
+  the second turn. A later step that reads the output gets the first text, also when the
+  agent did the work again.
 - A step that went silent now fails after 2 times its Idle limit, not after 1 time.
 - A step that repeats a call can make 3 more calls before it fails.
 - A step that Night Shift finds idle after a restart ends as before, with no second turn.
