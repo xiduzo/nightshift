@@ -974,7 +974,7 @@ describe("nodes placed on Devices, with the Hand-off", () => {
 		);
 	}, 20_000);
 
-	test("a node whose Device stays offline waits up to the stop time, then the step stops", async () => {
+	test("a node whose Device stays offline waits once, up to the stop time, then the step stops", async () => {
 		await shareRemote();
 		const clock = sleepClock();
 		lifetime.abort();
@@ -1016,7 +1016,7 @@ describe("nodes placed on Devices, with the Hand-off", () => {
 		const wakes = (await a.db.select().from(event))
 			.filter((e) => e.type === "WaitStarted")
 			.map((e) => JSON.parse(e.payload).until);
-		expect(wakes).toEqual([stopAt - 75, stopAt - 25, stopAt]);
+		expect(wakes).toEqual([stopAt]);
 	}, 20_000);
 
 	test("a profile on a node's Device that is offline: the run starts from its last known settings, and the step waits there", async () => {

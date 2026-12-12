@@ -12,6 +12,7 @@ export {
 	STOP_AFTER_STEP_REASON,
 	STOP_GRACE_MS,
 	STOP_TIME_REASON,
+	type StepBackup,
 	type StepContext,
 	type StepMove,
 	type StepPlacement,

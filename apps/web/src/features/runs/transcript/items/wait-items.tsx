@@ -63,8 +63,8 @@ export function WaitCard({ item }: { item: WaitItem }) {
 			<>Asks the URL again{at ? <> at {at}</> : null}.</>
 		) : item.reason === "device-offline" ? (
 			<>
-				Checks for the device again
-				{at ? <> at {at}</> : null}.
+				Looks for the device each minute
+				{at ? <>, until {at}</> : null}.
 			</>
 		) : isNodeWait(item.reason) ? (
 			<>Continues{at ? <> at {at}</> : null}.</>

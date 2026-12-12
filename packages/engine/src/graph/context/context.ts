@@ -91,22 +91,28 @@ export type StepContext = StepShared & {
 	signal(): AbortSignal;
 	drive(): AbortSignal;
 	races: Races;
+	deviceLooks: Map<string, () => Promise<boolean>>;
 };
 
 export type StepPlacement = {
 	deviceFor(node: FlowNode, run: RunRow, movedTo?: string | null): Device;
 	deviceById(id: string, run: RunRow): Device;
+	backupFor(input: StepBackup): Promise<Device | null>;
 	moveStep(input: StepMove): Promise<Device | null>;
 };
 
-export type StepMove = {
-	log: Pick<RunLog, "append" | "state">;
+export type StepBackup = {
+	log: Pick<RunLog, "state">;
 	node: FlowNode;
 	run: RunRow;
-	stepId: string;
-	from: Device;
 	hasSession: boolean;
 	inWorktree: boolean;
+};
+
+export type StepMove = StepBackup & {
+	log: Pick<RunLog, "append" | "state">;
+	stepId: string;
+	from: Device;
 };
 
 export type LeaseTaker = {

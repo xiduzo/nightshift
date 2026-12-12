@@ -96,6 +96,7 @@ export function openThread(row: RunRow, deps: ThreadDeps): Thread {
 		signal: () => controller.signal,
 		drive: () => controller.signal,
 		races: createRaces(),
+		deviceLooks: new Map(),
 	};
 	const saver = new FencedSaver(deps.db, fence);
 	const graph = compileFlow(flow, ctx).compile({ checkpointer: saver });

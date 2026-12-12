@@ -36,9 +36,8 @@ export type DeviceWait = {
 	reason: "device-offline";
 	deviceId: string;
 	name: string;
+	changed(): Promise<boolean>;
 };
-
-const DEVICE_CHECK_MINUTES = 15;
 
 export type SleepRequest =
 	| ({ kind: "policy" } & WaitRequest)
@@ -138,11 +137,12 @@ export async function sleep(
 				error: `${request.name} was offline for more than ${grace} min.`,
 			};
 		}
-		until = Math.min(
-			now + DEVICE_CHECK_MINUTES * ctx.minuteMs,
+		const limit = Math.min(
 			giveUpAt ?? Number.POSITIVE_INFINITY,
 			stopAtOf(state, config) ?? Number.POSITIVE_INFINITY,
 		);
+		until = Number.isFinite(limit) ? limit : null;
+		ctx.deviceLooks.set(step.stepId, request.changed);
 		message = `${request.name} is offline. The step starts when it is back.`;
 	} else {
 		until = cutToDeadline(request.until, request.deadline);
