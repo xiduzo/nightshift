@@ -20,7 +20,7 @@ import {
 	branchHasOtherWork,
 	branchInUse,
 	notOnRemote,
-	runWithOtherWork,
+	otherWork,
 } from "./hand-off";
 import { createRunBranches } from "./run-branches";
 import { keptRefsOf, worktreeLocation } from "./worktree-places";
@@ -888,17 +888,21 @@ describe("a hand-off of a branch the run made", () => {
 		expect(refused).toMatchObject({
 			kind: "conflict",
 			message:
-				'The branch "feat" on this device has commits that the run does not have. The run abcdef12 has them. Resume that run to finish its work.',
+				'The branch "feat" on this device has commits that the run does not have. The run abcdef12 has them.',
 		});
-		expect(runWithOtherWork((refused as Error).message)).toEqual({
+		expect(otherWork((refused as Error).message)).toEqual({
 			branch: "feat",
 			shortId,
 		});
 		expect([await refs(b), await copies(b)]).toEqual(before);
 	});
 
-	test("a refusal for a branch that no run has names no run", () => {
-		expect(runWithOtherWork(branchHasOtherWork("feat"))).toBeNull();
+	test("a refusal for a branch that no run has names the branch and no run", () => {
+		expect(otherWork(branchHasOtherWork("feat"))).toEqual({
+			branch: "feat",
+			shortId: null,
+		});
+		expect(otherWork(branchInUse("feat"))).toBeNull();
 	});
 
 	test("the copy is the same one through a link to the clone's folder", async () => {

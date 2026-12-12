@@ -45,26 +45,22 @@ type BranchMove = {
 	note: { ref: string; from: string | null } | null;
 };
 
+const OTHER_WORK =
+	/^The branch "(.+)" on this device has commits that the run does not have\.(?: The run ([0-9a-f]{8}) has them\.)?$/;
+
 export function branchHasOtherWork(
 	branch: string,
 	holder: string | null = null,
 ): string {
 	const has = `The branch "${branch}" on this device has commits that the run does not have.`;
-	return holder === null
-		? `${has} Rename that branch there, then try again.`
-		: `${has} The run ${holder} has them. Resume that run to finish its work.`;
+	return holder === null ? has : `${has} The run ${holder} has them.`;
 }
 
-export function runWithOtherWork(
+export function otherWork(
 	message: string,
-): { branch: string; shortId: string } | null {
-	const found =
-		/^The branch "(.+)" on this device has commits that the run does not have\. The run ([0-9a-f]{8}) has them\./.exec(
-			message,
-		);
-	return found?.[1] && found[2]
-		? { branch: found[1], shortId: found[2] }
-		: null;
+): { branch: string; shortId: string | null } | null {
+	const found = OTHER_WORK.exec(message);
+	return found?.[1] ? { branch: found[1], shortId: found[2] ?? null } : null;
 }
 
 export function notOnRemote(branch: string): string {
