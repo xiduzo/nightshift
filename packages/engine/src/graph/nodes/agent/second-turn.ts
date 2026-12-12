@@ -2,6 +2,7 @@ import { harnessContinuesOrFails } from "@nightshift/agents/harness-facts";
 import type { AgentHarnessName } from "@nightshift/agents/types";
 import { type AgentNode, typedOutput } from "@nightshift/flows";
 import { schemaProblem } from "@nightshift/flows/json-schema";
+import type { StepOutputs } from "../../../log";
 import type { BodyResult } from "../../step";
 
 export const SECOND_TURN = {
@@ -17,6 +18,7 @@ export type TurnCut = "idle" | "looping";
 export type SecondTurn = {
 	spentUsd: number;
 	output: string | null;
+	outputs: StepOutputs;
 	asToday: () => BodyResult;
 };
 

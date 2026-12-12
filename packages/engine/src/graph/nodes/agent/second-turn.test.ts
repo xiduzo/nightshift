@@ -496,6 +496,25 @@ describe("what gets no second turn", () => {
 });
 
 describe("the cost of a second turn", () => {
+	test("a first turn that ends past the run budget with no report keeps its output, and gets no second turn", async () => {
+		const harness = inTurn({ ...noReport, outcome: usd(1.2) });
+		const { h, parked } = await walk(
+			sandbox,
+			withPolicy([agent("worker", { outcomes })], { budgetUsd: 1 }),
+			{ harness },
+		);
+		expect(harness.calls).toHaveLength(1);
+		expect(parked[0]).toMatchObject({ status: "failed" });
+		expect(payloads(await h.events(), "StepEnded")[0]).toMatchObject({
+			outcome: "stopped",
+			guard: "budget",
+			outputs: {
+				output: "The work is done.",
+				session_id: "fake-session-1",
+			},
+		});
+	});
+
 	test("the step costs the sum of both turns", async () => {
 		const harness = inTurn(noReport, {
 			...reportingScript("pass"),

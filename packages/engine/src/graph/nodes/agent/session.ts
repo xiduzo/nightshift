@@ -140,7 +140,7 @@ export async function runSession(
 		step.halt("budget", budgetPassed(budgetUsd, spentBefore));
 		return {
 			kind: "aborted",
-			outputs: {
+			outputs: second?.outputs ?? {
 				visit,
 				output: "",
 				summary: "",
@@ -450,6 +450,7 @@ export async function runSession(
 			second: {
 				spentUsd: (second?.spentUsd ?? 0) + (final.costUsd ?? 0),
 				output: keep,
+				outputs,
 				asToday,
 			},
 		});
