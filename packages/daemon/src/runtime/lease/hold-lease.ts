@@ -12,7 +12,10 @@ export type HeldLease = Lease & {
 	onHeartbeat(listener: (at: number) => void): () => void;
 };
 
-export async function holdLease(db: Database): Promise<HeldLease> {
+export async function holdLease(
+	db: Database,
+	exit: (code: number) => void,
+): Promise<HeldLease> {
 	let lease: Lease;
 	try {
 		lease = await acquireLease({
@@ -21,7 +24,7 @@ export async function holdLease(db: Database): Promise<HeldLease> {
 				console.error(
 					`SELF-FENCE: ${reason} Another daemon holds this database now. Exiting without writing anything more.`,
 				);
-				process.exit(3);
+				exit(3);
 			},
 		});
 	} catch (error) {

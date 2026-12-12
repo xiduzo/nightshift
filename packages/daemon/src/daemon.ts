@@ -34,10 +34,12 @@ import {
 	type DaemonEnv,
 	daemonAuthSecret,
 	daemonPort,
+	exitAfterAgents,
 	guardProcess,
 	holdLease,
 	hot,
 	hotSlots,
+	killAgentsAtExit,
 	lastingStop,
 	oneStartAtATime,
 	onProcessCrashed,
@@ -127,13 +129,14 @@ async function makeDaemon(
 	const slots = hotSlots(hot);
 	const stopSlots = lastingStop(() => slots.stop());
 	const stop = stopWithAgents(stopSlots);
+	killAgentsAtExit();
 	stopOnSignals(stop, () => {
 		killStartedOllama();
 		killAgentProcesses();
 	});
 	const lease = await slots.keep(
 		"nightshiftLease",
-		() => holdLease(db),
+		() => holdLease(db, exitAfterAgents),
 		(held) => held.release(),
 	);
 	await recordAgentProcesses(join(dataDir, "agent-processes.json"));

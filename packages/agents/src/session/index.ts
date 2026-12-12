@@ -7,6 +7,7 @@ export {
 } from "./adapter-session";
 export {
 	endAgentProcesses,
+	endAgentProcessesNow,
 	killAgentProcesses,
 	recordAgentProcesses,
 } from "./agent-processes";

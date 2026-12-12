@@ -1,3 +1,5 @@
+import { exitAfterAgents } from "./agent-exit";
+
 type Guard = {
 	exitOnUncaughtException: boolean;
 	onCrash: (() => void) | null;
@@ -21,7 +23,8 @@ export function guardProcess(
 			created.onCrash?.();
 			if (created.exitOnUncaughtException) {
 				console.error("UNCAUGHT EXCEPTION: exiting with code 1.", error);
-				process.exit(1);
+				exitAfterAgents(1);
+				return;
 			}
 			console.error(
 				"UNCAUGHT EXCEPTION: nothing caught this error. Night Shift keeps running.",

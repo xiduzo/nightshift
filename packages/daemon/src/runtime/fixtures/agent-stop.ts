@@ -1,7 +1,13 @@
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { claudeCodeHarness, killAgentProcesses } from "@nightshift/agents";
 import { fakeBin } from "@nightshift/agents/testing";
-import { stopWithAgents } from "../agent-exit";
+import {
+	exitAfterAgents,
+	killAgentsAtExit,
+	stopWithAgents,
+} from "../agent-exit";
+import { guardProcess } from "../process-guard";
 import { lastingStop, stopOnSignals } from "../signals";
 
 const dir = process.env.DIR ?? "";
@@ -32,6 +38,20 @@ const hang = process.env.HANG === "1";
 const stopSlots = lastingStop(async () => {
 	if (hang) await new Promise(() => {});
 });
+killAgentsAtExit();
 stopOnSignals(stopWithAgents(stopSlots), killAgentProcesses);
 while (!(await Bun.file(log).exists())) await Bun.sleep(20);
 console.log("ready");
+
+const leave = process.env.LEAVE;
+if (leave === "exception") {
+	guardProcess({ exitOnUncaughtException: true });
+	setTimeout(() => {
+		throw new Error("boom");
+	}, 50);
+}
+if (leave === "lost-lease") {
+	setInterval(() => writeFileSync(join(dir, "went-on"), ""), 1);
+	exitAfterAgents(3);
+}
+if (leave === "exit") process.exit(7);

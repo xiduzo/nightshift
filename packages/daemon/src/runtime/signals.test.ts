@@ -204,6 +204,34 @@ test("a stop while the agent is in a git commit: the agent is gone and git remov
 	expect(await git(repo, "add", "work.txt")).toBe(0);
 }, 20_000);
 
+test("the exit after a lost lease ends the agent first, git removed its lock, and Night Shift did nothing else", async () => {
+	const { repo, lock, env } = await repoInACommit();
+	const proc = await daemon({ ...env, LEAVE: "lost-lease" }, agentFixture);
+	const [agent] = await agentProcesses();
+
+	expect(await exitWithin(proc, 4_000)).toBe(3);
+	expect(await gone(agent ?? 0)).toBe(true);
+	expect(await Bun.file(lock).exists()).toBe(false);
+	expect(await git(repo, "add", "work.txt")).toBe(0);
+	expect(await Bun.file(join(dir, "went-on")).exists()).toBe(false);
+}, 20_000);
+
+test("the exit after an uncaught exception ends an agent that ignores the stop, with its child, within its bound", async () => {
+	const proc = await daemon({ LEAVE: "exception" }, agentFixture);
+	const [agent, child] = await agentProcesses();
+
+	expect(await exitWithin(proc, 4_500)).toBe(1);
+	for (const pid of [agent, child]) expect(await gone(pid ?? 0)).toBe(true);
+}, 20_000);
+
+test("any other exit of Night Shift ends the agent of a session, with its child", async () => {
+	const proc = await daemon({ LEAVE: "exit" }, agentFixture);
+	const [agent, child] = await agentProcesses();
+
+	expect(await exitWithin(proc, 2_000)).toBe(7);
+	for (const pid of [agent, child]) expect(await gone(pid ?? 0)).toBe(true);
+}, 20_000);
+
 test("a second signal during a stop that hangs ends the agent of a session and exits at once", async () => {
 	const proc = await daemon({ HANG: "1" }, agentFixture);
 	const [agent, child] = await agentProcesses();
