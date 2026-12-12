@@ -44,6 +44,13 @@ export async function fakeProcess(): Promise<void> {
 	const log = process.env.FAKE_PROCESS_LOG;
 	if (!log) return;
 	if (process.env.FAKE_PROCESS_IGNORES_TERM) process.on("SIGTERM", () => {});
+	const stops = process.env.FAKE_PROCESS_STOPS;
+	if (stops) {
+		process.on("SIGTERM", () => {
+			appendFileSync(stops, "SIGTERM\n");
+			setTimeout(() => process.exit(143), 150);
+		});
+	}
 	const beside = before(log).filter(alive);
 	const kind = process.env.FAKE_PROCESS_CHILD;
 	const child = kind
