@@ -74,6 +74,10 @@ The flow names a custom agent that this computer does not have. Add it under Age
 
 Its profile is in **Accept edits** or **Ask for each tool** mode. Those modes cannot run shell commands when nobody approves them. The flow editor warns about it. Set the profile to **Auto**. See [Permission modes](Agents-and-profiles.md#permission-modes).
 
+### An agent says "No such tool available"
+
+The step called a tool of an MCP server that it does not have. A step gets the connections of its node and of its profile, not the MCP servers of your own agent setup. Add the server as a connection, then add the connection to the node. See [Connections](Agents-and-profiles.md#connections).
+
 ### A step waits for a usage limit
 
 You need to do nothing. The step waits for the reset, and continues the same session. See [Run policy](Runs-and-schedules.md#run-policy).
