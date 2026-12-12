@@ -523,3 +523,104 @@ Consequences:
 - A Gate inside a loop or a subflow counts. The other Gate hints still read only the steps
   outside loops.
 - A test run does not count.
+
+## PD 71. A run starts again with the newest flow, and keeps the finished steps that did not change
+
+Decided 2026-12-12 by the owner (decision D21 of the performance series). Built 2026-12-12,
+as the small version that is always right. The audit behind it is in
+`docs/research/perf-2026-12.md`.
+
+A run fails at step 5. The author fixes step 5 in the flow. A resume does not help, because
+a run walks its own copy of the flow. So the author starts a new run, and pays for steps 1
+to 4 again and waits for them. In 30 nights this occurred in 12 runs, and in 7 of them the
+flow had changed.
+
+1. **The action is "Start again with the newest flow".** It shows on the page of a run of
+   a saved flow that failed, was stopped or was interrupted, on the computer that walks the
+   run. One line below the button says how many steps the new run keeps and where it goes
+   on. It does not show on a finished run, a test run or a Quick Run. A finished run has no
+   step to do again: start a new run.
+2. **It is a new run.** It has a new id, the newest flow, the inputs of the run before, and
+   the person who started it. The run before stays as it ended. Each person who may start a
+   run may start one again (`run: ["start"]`).
+3. **The new run keeps an unbroken chain from the first node.** The chain ends at the first
+   node that changed, did not finish or cannot be told. That node runs, and each step after
+   it runs. In doubt a step runs: a wrong result is worse than a step that costs again.
+4. **A step is kept only when all of this holds.**
+   - Its node is equal in the flow of the run before and in the newest flow, in each field
+     but its place on the canvas.
+   - Each step before it on the chain is kept, so it read the same values.
+   - The node ran one time at the top level of the run, and ended on an outcome that the
+     node still has.
+   - The edge that the run took from it is the only edge for that outcome, and it is equal
+     in both flows.
+   - The node reads no value of the run itself (`{{run.branch}}`, `{{run.worktree}}`,
+     `{{run.due_at}}`). The name of the flow is the exception.
+   - Its output is at most 1 MiB, and the kept outputs are at most 4 MiB together.
+5. **Some changes keep nothing.** The first node of the flow, the declared variables, or
+   the inputs as the newest flow reads them are not the same. Or the flow has a Kept
+   variable: its value at the start can be another one now.
+6. **Some nodes always run.** An End, a Join, a Lease and a Service run, as in a test run.
+   A Subflow and an Each run again: the chain ends at the first one. A node that ran more
+   than one time (a loop) ends the chain. A node that fans out is kept, and each branch
+   after it runs.
+7. **A Gate keeps the answer that a person gave.** In an unbroken chain the person saw the
+   same question. A Gate that its deadline answered asks again. So does a Gate whose answer
+   had a file, because the new run does not have that file.
+8. **A step that worked in the files of the project is kept only when it left them as they
+   were.** The proof is in the records of the run before: the step started from the files
+   as the run got them, and the next step that worked in the files started from the same
+   files. A step that changed a file runs again. So does a step with no such record: the
+   last step before a stop, a step in a project without a folder, a step whose record
+   failed. When a kept step read the files, the new run starts from the same commit as the
+   run before. Else it starts from the branch that the run before started from.
+9. **A kept step stands in for the first visit of its node only.** A loop back to the node,
+   or "Run again from here", runs the node.
+10. **The run page shows what was kept.** A kept step has the mark "Kept step" and the line
+    "Kept from the run of <time>", with a link to the step it came from. The new run has
+    the mark "Started again from the run of <time>". A kept step has no session, no
+    transcript and no cost: the spend of the new run counts only what it ran.
+
+The format:
+
+- `RunStarted.kept` is `{ runId, endedAt, steps }`. `steps` holds, for each kept node, the
+  step it came from (`runId`, `stepId`, `endedAt`) and its `outcome` and `outputs`. A kept
+  step of a kept step names the first step. A run that started again and keeps no step has
+  an empty `steps`.
+- `StepStarted.kept: true` marks a step that stood in. It names the Run's Device and no
+  Rung, as a Pinned output does.
+- `RunSummary.keptFrom` and `StepSummary.keptFrom` carry both to a screen.
+- The API has `runs.startAgain` and `runs.againPreview`. Both take a `runId`.
+
+Rejected:
+
+- **Give the new run the files that the kept steps changed.** No record holds the commit
+  that the copy of the run was on after a step, and the copy also holds what the failed
+  step changed. Files that git ignores are in no record. A new call of a Device must make a
+  copy from a commit and a tree, and each step must record its commit. See "Left for later"
+  in the research record.
+- **Start on the branch of the run before.** That branch also has the commits of the step
+  that failed, and not the changes that no step committed.
+- **A test run with pins made for the person.** A test run keeps nothing that lasts and
+  does not count in the numbers of the flow. This run is a real run.
+- **Offer it on a finished run.** Each step finished, so "start again" is a new run.
+
+Consequences:
+
+- A flow whose first steps change files keeps few steps. A flow whose first steps read,
+  ask and decide keeps them.
+- A kept step did its work outside Night Shift one time only: a message that it sent is
+  not sent again.
+- A profile or a setting that changed outside the flow does not make a step run again.
+  Night Shift compares the flow.
+- A file that a kept step wrote outside git (an installed package, build output) is not in
+  the copy of the new run. A Hand-off and a copy that Night Shift makes again have the same
+  limit.
+- An artifact that a kept step saved stays on the page of the run before.
+- A run that started again and kept a step does not count in the usual run of the Spend
+  page, and gives a running run no forecast. Its cost counts in the spend.
+- On a run that another Device walks, the action does not show. "Run again from here" has
+  the same limit.
+- The phone shows the mark "Kept step". It does not have the action.
+- An older Host, Device or phone build does not read the new fields. It shows a kept step
+  as a step that ended at once.
