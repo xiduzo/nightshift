@@ -47,5 +47,6 @@ Older records in `docs/research/` still write "ADR n" for these decisions.
 | 67 | A step that reads the knowledge folder by file used the knowledge | [knowledge.md](knowledge.md) |
 | 68 | The flow row names a step that gets the same question again, and a Gate that nobody answers | [runs.md](runs.md) |
 | 69 | A step gets Night Shift's tools, the connections of its node and the servers of its project, and no MCP server of the person | [agents.md](agents.md) |
+| 70 | A step that stops without a result gets one more turn in the same session | [runs.md](runs.md) |
 
 To add one, take the number after the highest PD number. Add the decision to the page of its area and to this table.

@@ -10,6 +10,7 @@ export const CLAUDE_CODE_FACTS: HarnessFacts = {
 	takeOver: (id) => `claude --resume ${id}`,
 	skillDirs: [".claude/skills"],
 	limitsTurns: true,
+	continuesOrFails: true,
 	setup: {
 		vendor: "Anthropic",
 		installScript: "https://claude.ai/install.sh",

@@ -304,11 +304,26 @@ The run policy keeps a run without you safe. Each flow can set its own limits. A
 | --- | --- |
 | Budget | The run stops as failed when its known cost passes an amount in USD. A resume may spend as much again. |
 | Turns | An Agent step fails when one session takes more model replies than this. |
-| Idle | An Agent step fails when it does nothing for this long. |
+| Idle | An Agent step fails when it does nothing for this long. On Claude Code it gets [one more turn](#one-more-turn-for-a-step) first. |
 | Steps | The run stops after this many steps, so a loop cannot run forever. You can resume it. |
 | Usage limit | The step waits, then continues the same session. Without a known reset time, it waits 5 minutes first, then twice as long each time, up to 60 minutes. |
 | Network | The longest time that a step waits for the network before it fails. The default is 240 minutes. |
 | Resume after a restart | A run that a restart stopped continues by itself, or waits for you. |
+
+### One more turn for a step
+
+On Claude Code, an Agent step gets one more turn before it fails, in three cases:
+
+- Night Shift cannot use the report of the step. It tells the agent what is wrong and asks for the report again.
+- The step does nothing for the **Idle** limit. Night Shift ends the agent, then asks it to continue or to say what blocks it.
+- The agent makes the same call 3 times in a row. Night Shift does the same.
+
+The turn continues the same session, so the agent keeps its work. The run page shows the second turn as a second session of the step. The prompt of that session is the message from Night Shift.
+
+- The cost and the time of the second turn count for the step. The limits of the run policy still apply.
+- When the step stops again, it fails as before.
+- A step that you stop gets no second turn. A step that reached its time budget, its **Turns** limit or the **Budget** of the run gets none.
+- Steps on other agents, such as Codex and OpenCode, get no second turn yet.
 
 ### The files of a run
 
