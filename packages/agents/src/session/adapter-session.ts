@@ -31,6 +31,7 @@ import {
 import { ARTIFACT_INSTRUCTION, saveArtifactTool } from "./artifact-tool";
 import type { HarnessProfile } from "./harness-profile";
 import { streamSession } from "./session-stream";
+import { removeGitLockOfAnEarlierBoot } from "./stale-git-lock";
 import { stepReportSetup } from "./step-report-prompt";
 import { reportStepTool } from "./step-report-tool";
 import { withSharedToolBridge } from "./tool-bridge";
@@ -281,6 +282,7 @@ export function harnessSession(options: {
 		processes,
 		start: async function* (abortController) {
 			await agentProcessesEnded(input.cwd);
+			await removeGitLockOfAnEarlierBoot(input.cwd);
 			const skills = spec.mcpAsSkills
 				? mcpSkills(mcpSkill, input.mcpServers)
 				: [];
