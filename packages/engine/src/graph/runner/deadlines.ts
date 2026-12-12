@@ -27,6 +27,7 @@ export async function findOverdue(
 		if (idleMs !== null && clock.now >= since + idleMs + clock.graceMs) {
 			const active = Math.max(
 				since,
+				...step.sessions.map((session) => session.endedAt ?? session.startedAt),
 				(await lastEntryAt(
 					files.transcriptToRead(step.id, step.transcriptPath),
 				)) ?? since,

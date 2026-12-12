@@ -23,12 +23,13 @@ function log() {
 		type: T,
 		payload: EnginePayloads[T],
 		stepId: string | null = null,
+		sessionId: string | null = null,
 	) => {
 		events.push({
 			seq: events.length + 1,
 			runId: "run-1",
 			stepId,
-			sessionId: null,
+			sessionId,
 			type,
 			payload,
 			at,
@@ -114,6 +115,46 @@ describe("findOverdue", () => {
 			reason: "idle",
 			error: "The agent showed no activity for 3 min, so the step stopped.",
 		});
+	});
+
+	test("the end of a session and the start of the next one count as activity: a second turn is not overdue while it starts", async () => {
+		const b = log()
+			.started()
+			.step(100, "twice", { idleMs: 3 * MINUTE });
+		const session = (at: number, id: string, resumed: string | null) =>
+			b.push(
+				at,
+				"SessionStarted",
+				{ prompt: "Go on", resumeSessionId: resumed, harness: "claude-code" },
+				"twice",
+				id,
+			);
+		session(100, "s1", null);
+		await writeFile(
+			join(dir, "twice.ndjson"),
+			`${JSON.stringify({ seq: 1, stepId: "twice", sessionId: "s1", at: 100 + MINUTE, event: { type: "text", messageId: "m", delta: "hi" } })}\n`,
+		);
+		const cut = 100 + 4 * MINUTE;
+		b.push(
+			cut + 6_000,
+			"SessionEnded",
+			{
+				outcome: "failed",
+				error: "ended",
+				errorKind: "aborted",
+				usage: null,
+				costUsd: null,
+				resetAt: null,
+			},
+			"twice",
+			"s1",
+		);
+		expect(await check(b.events, cut + MINUTE + 1, MINUTE)).toBeNull();
+		session(cut + 20_000, "s2", "h1");
+		expect(await check(b.events, cut + 3 * MINUTE, MINUTE)).toBeNull();
+		expect(
+			(await check(b.events, cut + 20_000 + 4 * MINUTE, MINUTE))?.reason,
+		).toBe("idle");
 	});
 
 	test("a long transcript is read from its end", async () => {
