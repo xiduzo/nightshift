@@ -1,4 +1,5 @@
 import type { AgentUsage } from "@nightshift/agents/types";
+import { isCustomHarness } from "@nightshift/flows";
 import type { EnginePayloads, LoggedEvent } from "../events";
 
 export type TokenPrice = (
@@ -27,6 +28,20 @@ type Call = {
 };
 
 const HOUR_CACHE_HARNESS = "claude-code";
+
+const STORED_RUNNING_TOTAL: ReadonlySet<string> = new Set([
+	"claude-code",
+	"copilot",
+	"gemini",
+	"cursor",
+]);
+
+export function storedRunningTotal(harness: unknown): boolean {
+	return (
+		typeof harness === "string" &&
+		(STORED_RUNNING_TOTAL.has(harness) || isCustomHarness(harness))
+	);
+}
 
 function reportedTotal(end: SessionEnd | null | undefined): number | null {
 	if (end?.payload.costSource !== "reported") return null;
@@ -92,7 +107,8 @@ export function continuedCostFixes(
 		lastOf.set(key, call);
 		const was = reportedTotal(call.end);
 		if (
-			call.resumeSessionId === null ||
+			!storedRunningTotal(call.harness) ||
+			typeof call.resumeSessionId !== "string" ||
 			call.end === null ||
 			was === null ||
 			call.end.seq > through

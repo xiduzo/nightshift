@@ -503,7 +503,7 @@ describe("the rule for one run", () => {
 	});
 	const call = (
 		id: string,
-		harness: "claude-code" | "codex",
+		harness: string | undefined,
 		costUsd: number | null,
 		used: AgentUsage,
 		resumeSessionId: string | null = "h",
@@ -560,7 +560,7 @@ describe("the rule for one run", () => {
 			price,
 		);
 		continuedCostFixes(
-			logged(call("a", "codex", 4, usage({ cacheWriteTokens: 50 }))),
+			logged(call("a", "copilot", 4, usage({ cacheWriteTokens: 50 }))),
 			Number.MAX_SAFE_INTEGER,
 			price,
 		);
@@ -569,6 +569,44 @@ describe("the rule for one run", () => {
 			20,
 			undefined,
 		]);
+	});
+
+	const fixedFor = (harness: string | undefined) =>
+		continuedCostFixes(
+			logged([
+				...call("a", harness, 0.5, usage(), null),
+				...call("b", harness, 0.6, usage()),
+			]),
+			Number.MAX_SAFE_INTEGER,
+			() => 0.01,
+		).fixes.map(({ was, costUsd }) => [was, Number(costUsd.toFixed(2))]);
+
+	test("Claude Code and the agents that speak ACP stored the running total: their rows are corrected", () => {
+		for (const harness of [
+			"claude-code",
+			"copilot",
+			"gemini",
+			"cursor",
+			"acp:goose",
+		]) {
+			expect([harness, fixedFor(harness)]).toEqual([harness, [[0.6, 0.1]]]);
+		}
+	});
+
+	test("a continued OpenCode session of 0.50 then 0.60 keeps 0.50 and 0.60", () => {
+		expect(fixedFor("opencode")).toEqual([]);
+	});
+
+	test("Codex, Grok Build and pi rows stay, and so does a row that names no agent", () => {
+		for (const harness of [
+			"codex",
+			"grok-build",
+			"pi",
+			"new-agent",
+			undefined,
+		]) {
+			expect([harness, fixedFor(harness)]).toEqual([harness, []]);
+		}
 	});
 
 	test("a correction never raises a cost, and a total that fell takes the price of the tokens", () => {
