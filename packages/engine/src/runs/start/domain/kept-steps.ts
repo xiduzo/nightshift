@@ -1,4 +1,5 @@
 import {
+	endsFlow,
 	type Flow,
 	type FlowNode,
 	flowReads,
@@ -172,6 +173,11 @@ export function keptChain<O>(
 			!standInOutcomes(node).includes(step.outcome)
 		) {
 			return stop(`${name} did not finish in that run.`);
+		}
+		if (!endsFlow(node, step.outcome)) {
+			return stop(
+				`${name} ended on "${step.outcome}" in that run, so it runs again.`,
+			);
 		}
 		if (step.answers.some((answer) => !answer.byPerson)) {
 			return stop(`Nobody answered ${name}, so it asks again.`);

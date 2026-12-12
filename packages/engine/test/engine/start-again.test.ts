@@ -227,6 +227,47 @@ describe("a run that starts again with the newest flow", () => {
 		expect(written.isFile()).toBe(true);
 	});
 
+	test("runs a step again that failed, and does not say that no step is left", async () => {
+		const rows: FlowNode = {
+			id: "rows",
+			type: "convert",
+			position: { x: 0, y: 0 },
+			from: "json",
+			to: "markdown-table",
+			value: "{not json",
+		};
+		const { space, harness } = daemon();
+		const { id: projectId } = await space.addProject({
+			repoPath: sandbox.repoPath,
+		});
+		const flow = line([check("one"), rows, agent("work")]);
+		await seedFlows(space, projectId, { night: flow });
+		const first = await space.startRun({ projectId, flowName: "night" });
+		const failed = await ended(space, first.id);
+		expect(failed.status).toBe("failed");
+		expect(failed.steps.map((s) => [s.nodeId, s.outcome])).toEqual([
+			["one", "pass"],
+			["rows", "fail"],
+		]);
+
+		expect(await space.previewRunAgain(first.id)).toEqual({
+			kept: 1,
+			resumesAt: ["rows"],
+			why: '"rows" ended on "fail" in that run, so it runs again.',
+		});
+		const started = await space.startRunAgain(first.id);
+		const again = await ended(space, started.id);
+
+		expect(
+			again.steps.map((s) => [s.nodeId, s.outcome, s.keptFrom !== undefined]),
+		).toEqual([
+			["one", "pass", true],
+			["rows", "fail", false],
+		]);
+		expect(again.steps[1]?.error).toBe(failed.steps[1]?.error ?? null);
+		expect(harness.calls).toHaveLength(0);
+	});
+
 	test("runs an agent step again that finished and changed no file, and each step after it", async () => {
 		const { space, harness } = daemon();
 		const { id: projectId } = await space.addProject({
