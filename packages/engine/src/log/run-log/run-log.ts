@@ -1,3 +1,4 @@
+import { estimateCostUsd } from "@nightshift/agents/pricing";
 import { type Database, runBatch } from "@nightshift/db";
 import { event } from "@nightshift/db/schema";
 import { asDate, now } from "@nightshift/time";
@@ -26,6 +27,7 @@ import {
 	parseEventRow,
 } from "./append";
 import { stampedAppend } from "./command-stamp";
+import type { TokenPrice } from "./continued-costs";
 import { withImpliedRows } from "./event-rows";
 import { oneAtATime } from "./exclusive";
 import {
@@ -35,7 +37,6 @@ import {
 	factsCheck,
 	factsOf,
 	factsRow,
-	foldedFacts,
 	knownEvents,
 	type ListFacts,
 	type RunFlows,
@@ -43,6 +44,10 @@ import {
 } from "./list-facts";
 import { peerSpends } from "./peer-spends";
 import { spendCheckpoints } from "./spend-checkpoints";
+import { startFills } from "./start-fills";
+
+const priceAt: TokenPrice = (usage, model, at) =>
+	estimateCostUsd(usage, model, { at: asDate(at) });
 
 export type ForeignEvent = {
 	spaceId: string;
@@ -65,16 +70,13 @@ export type RunLogOptions = {
 	walkerId: string | (() => Promise<string>);
 	dataDir: string;
 	facts: ListFacts;
+	price?: TokenPrice;
 	warn?: (line: string, error: unknown) => void;
 };
 
 type ArrivingRuns = ReadonlyMap<string, RunFlows>;
 
 const DEFAULT_MAX_IDLE_EVENTS = 20_000;
-
-const FILL_CHUNK = 50;
-
-const turn = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 type Log = {
 	events: LoggedEvent[];
@@ -148,7 +150,6 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 	const landedListeners = new Set<LandedListener>();
 	const live = new Map<string, Map<string, LiveSpend>>();
 	const spendListeners = new Set<(spend: LiveSpend) => void>();
-	let filling: Promise<number> | undefined;
 	const check = factsCheck(db, options.facts.version);
 	const warn =
 		options.warn ??
@@ -330,22 +331,22 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 		await runBatch(db, [factsRow(db, runId, values)]);
 	}
 
-	async function fill(): Promise<number> {
-		const stale = await check.withoutFacts();
-		let whole = true;
-		for (const chunk of chunksOf(stale, FILL_CHUNK)) {
-			await turn();
-			await exclusive(chunk, async () => {
-				const byRun = groupByRun(await readRuns(chunk));
-				await runBatch(db, await foldedFacts(db, options.facts, byRun, chunk));
-			}).catch((error: unknown) => {
-				whole = false;
-				warn("[engine] could not write the list facts of some runs", error);
-			});
-		}
-		if (whole) await check.filled();
-		return stale.length;
+	async function reread(runId: string): Promise<void> {
+		await loading.get(runId)?.promise.catch(() => {});
+		logs.delete(runId);
+		changed(runId);
 	}
+
+	const fills = startFills({
+		db,
+		facts: options.facts,
+		check,
+		price: options.price ?? priceAt,
+		exclusive,
+		readRuns,
+		reread,
+		warn,
+	});
 
 	return {
 		async events(runId: string): Promise<LoggedEvent[]> {
@@ -567,10 +568,9 @@ export function createRunLog(db: Database, options: RunLogOptions) {
 
 		withoutFacts: check.withoutFacts,
 
-		filled(): Promise<number> {
-			filling ??= fill();
-			return filling;
-		},
+		filled: fills.filled,
+
+		corrected: fills.corrected,
 
 		forget(runIds: readonly string[]): void {
 			for (const runId of runIds) {

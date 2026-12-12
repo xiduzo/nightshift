@@ -66,6 +66,7 @@ export function createRunHistory(deps: {
 		limit?: number;
 		sent?: ReadonlySet<string>;
 	}): Promise<{ rows: HistoryRows; cursors: HistoryCursors }> {
+		await log.corrected();
 		const limit = input.limit ?? 500;
 		const found: (typeof event.$inferSelect)[] = [];
 		const cursors: HistoryCursors = {};

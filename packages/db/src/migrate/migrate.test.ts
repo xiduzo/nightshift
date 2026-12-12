@@ -1851,3 +1851,38 @@ describe("migration session_spend_live", () => {
 		info.mockRestore();
 	});
 });
+
+describe("migration session_cost_corrected", () => {
+	const mark = (db: Database) =>
+		rows<{ id: number; through: number; corrected_at: number | null }>(
+			db,
+			"SELECT id, through, corrected_at FROM session_cost_corrected",
+		);
+
+	test("names the last event that the older version stored, and leaves the correction to the start", async () => {
+		const db = await databaseBefore("session_cost_corrected");
+		for (const walkerSeq of [1, 2, 3]) {
+			await db.run(
+				sql`INSERT INTO event (space_id, run_id, type, payload, walker_id, walker_seq) VALUES ('s', 'r1', 'EdgeTaken', '{}', 'd1', ${walkerSeq})`,
+			);
+		}
+		const [last] = await rows<{ seq: number }>(
+			db,
+			"SELECT max(seq) AS seq FROM event",
+		);
+
+		await migrateDb(db);
+
+		expect(await mark(db)).toEqual([
+			{ id: 1, through: last?.seq ?? -1, corrected_at: null },
+		]);
+	});
+
+	test("a new database has no event to correct", async () => {
+		const db = await databaseBefore("session_cost_corrected");
+
+		await migrateDb(db);
+
+		expect(await mark(db)).toEqual([{ id: 1, through: 0, corrected_at: null }]);
+	});
+});

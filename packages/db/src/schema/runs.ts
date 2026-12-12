@@ -100,6 +100,12 @@ export const runFactsFilled = sqliteTable("run_facts_filled", {
 	version: integer("version").primaryKey(),
 });
 
+export const sessionCostCorrected = sqliteTable("session_cost_corrected", {
+	id: integer("id").primaryKey(),
+	through: integer("through").notNull(),
+	correctedAt: integer("corrected_at"),
+});
+
 export const step = sqliteTable(
 	"step",
 	{
