@@ -232,6 +232,17 @@ test("any other exit of Night Shift ends the agent of a session, with its child"
 	for (const pid of [agent, child]) expect(await gone(pid ?? 0)).toBe(true);
 }, 20_000);
 
+test("a stop leaves no timer: a process that has only stopped ends at once", async () => {
+	const proc = Bun.spawn(
+		["bun", join(import.meta.dir, "fixtures", "stop-then-idle.ts")],
+		{ stdout: "pipe", stderr: "inherit" },
+	);
+	procs.push(proc);
+
+	expect(await exitWithin(proc, 3_000)).toBe(0);
+	expect(await new Response(proc.stdout).text()).toContain("stopped");
+}, 15_000);
+
 test("a second signal during a stop that hangs ends the agent of a session and exits at once", async () => {
 	const proc = await daemon({ HANG: "1" }, agentFixture);
 	const [agent, child] = await agentProcesses();

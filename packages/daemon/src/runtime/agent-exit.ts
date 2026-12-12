@@ -18,14 +18,16 @@ export function stopWithAgents(
 	stopSlots: () => Promise<void>,
 ): () => Promise<void> {
 	return async () => {
-		const ended = Promise.race([
-			endAgentProcesses(STOP_GRACE_MS),
-			Bun.sleep(STOP_WITHIN_MS),
-		]);
+		let late: ReturnType<typeof setTimeout> | undefined;
+		const ended = new Promise<void>((resolve) => {
+			late = setTimeout(resolve, STOP_WITHIN_MS);
+			void endAgentProcesses(STOP_GRACE_MS).then(resolve, resolve);
+		});
 		try {
 			await stopSlots();
 		} finally {
 			await ended;
+			clearTimeout(late);
 			killAgentProcesses();
 		}
 	};
