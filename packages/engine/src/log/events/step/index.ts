@@ -22,5 +22,6 @@ export {
 	type StepOutputs,
 	type StepPayloads,
 	type StepRung,
+	type StepStandIn,
 	scopeKey,
 } from "./step-payloads";

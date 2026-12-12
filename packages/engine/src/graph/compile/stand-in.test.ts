@@ -410,3 +410,123 @@ describe("a test run", () => {
 		expect(noted.map((moment) => moment.kind)).toEqual(["gate-answered"]);
 	});
 });
+
+describe("a kept step", () => {
+	const kept = (nodeId: string, outputs = RESEARCH) => ({
+		runId: "run-earlier",
+		endedAt: 2_000,
+		steps: {
+			[nodeId]: {
+				runId: "run-earlier",
+				stepId: "step-earlier",
+				endedAt: 1_000,
+				outcome: "pass" as const,
+				outputs,
+			},
+		},
+	});
+
+	test("gives the output of the earlier step with no session and no cost, in a run that is no test run", async () => {
+		const h = await startRun(
+			sandbox,
+			flowOf(
+				[
+					agent("research", "Find leads", {
+						set: [{ variable: "last", value: "{{research.summary}}" }],
+					}),
+					command("report", 'echo "{{research.summary}} {{vars.last}}"'),
+				],
+				[edge("e1", "research", "pass", "report")],
+				{ variables: [{ name: "last", type: "text", initial: "" }] },
+			),
+			{ kept: kept("research") },
+		);
+		const driven = await drive(h, { inputs: {} });
+
+		expect(driven.outcome.kind).toBe("ended");
+		const events = await h.events();
+		expect(events.some((e) => e.type === "SessionStarted")).toBe(false);
+		const [started] = payloads(events, "StepStarted");
+		expect(started).toMatchObject({
+			nodeId: "research",
+			kept: true,
+			deviceId: sandbox.deviceId,
+		});
+		expect(started).not.toHaveProperty("test");
+		expect(started).not.toHaveProperty("rung");
+		const [research, report] = payloads(events, "StepEnded");
+		expect(research).toEqual({
+			outcome: "pass",
+			outputs: { ...RESEARCH, visit: 1 },
+			error: null,
+			variables: { last: "Found 3 leads." },
+		});
+		expect(report?.outputs.log_tail).toBe("Found 3 leads. Found 3 leads.");
+		const state = foldRun(events);
+		expect(state.test).toBeNull();
+		const [step] = [...state.steps.values()];
+		expect(step?.keptFrom).toEqual({
+			runId: "run-earlier",
+			stepId: "step-earlier",
+			endedAt: 1_000,
+		});
+		expect(step?.test).toBeUndefined();
+		expect(step?.cost.usd).toBe(0);
+	});
+
+	test("stands in for the first visit only: a loop back to the node runs it", async () => {
+		const script = reportingScript("pass", "Found 5.");
+		const h = await startRun(
+			sandbox,
+			flowOf(
+				[agent("research", "Find leads"), command("check", "true")],
+				[
+					edge("e1", "research", "pass", "check"),
+					{ ...edge("back", "check", "pass", "research"), max: 1 },
+				],
+			),
+			{ kept: kept("research"), harness: fakeHarness(script) },
+		);
+		await drive(h, { inputs: {} });
+
+		const logged = [...foldRun(await h.events()).steps.values()].map((s) => [
+			s.nodeId,
+			s.visit,
+			s.keptFrom !== undefined,
+			s.sessions.length,
+		]);
+		expect(logged).toEqual([
+			["research", 1, true, 0],
+			["check", 1, false, 0],
+			["research", 2, false, 1],
+			["check", 2, false, 0],
+		]);
+	});
+
+	test("a step inside a Subflow never stands in for a kept node of the same name", async () => {
+		const inner = flowOf([command("research", "echo inner")]);
+		const h = await startRun(
+			sandbox,
+			flowOf(
+				[
+					agent("research", "Find leads"),
+					{ id: "sub", type: "call", position: at, flow: "inner" },
+				],
+				[edge("e1", "research", "pass", "sub")],
+			),
+			{ kept: kept("research"), flows: { inner } },
+		);
+		await drive(h, { inputs: {} });
+
+		const logged = [...foldRun(await h.events()).steps.values()].map((s) => [
+			s.nodeId,
+			s.scope === null,
+			s.keptFrom !== undefined,
+		]);
+		expect(logged).toEqual([
+			["research", true, true],
+			["sub", true, false],
+			["research", false, false],
+		]);
+	});
+});

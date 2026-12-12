@@ -166,6 +166,18 @@ describe("what the runs cost", () => {
 		expect(range.flows[0]?.usual).toMatchObject({ count: 1, median: 1 });
 	});
 
+	test("a run that started again and kept steps counts in the spend with what it ran, not in a usual run", () => {
+		const range = spend([
+			cost(4),
+			cost(1, 0, {
+				keptFrom: { runId: "r1", endedAt: 1, steps: ["plan", "build"] },
+			}),
+			cost(4, 0, { keptFrom: { runId: "r1", endedAt: 1, steps: [] } }),
+		]);
+		expect(range.flows[0]).toMatchObject({ runs: 3, spent: 9 });
+		expect(range.flows[0]?.usual).toMatchObject({ count: 2, median: 4 });
+	});
+
 	test("the steps of a flow: per run, the most in one run, the dearest first", () => {
 		const range = spend([
 			withSteps({ plan: 1, build: 3 }),

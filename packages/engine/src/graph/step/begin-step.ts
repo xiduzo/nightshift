@@ -178,7 +178,11 @@ export async function beginStep(
 				logPath,
 				scope,
 				deviceId: standIn ? ctx.run.deviceId : device.id,
-				...(standIn ? { test: standIn } : {}),
+				...(standIn === "kept"
+					? { kept: true as const }
+					: standIn
+						? { test: standIn }
+						: {}),
 				...(rung ? { rung } : {}),
 				...budget,
 			},
@@ -376,7 +380,7 @@ export async function beginStep(
 				written.ok && Object.keys(written.values).length > 0
 					? written.values
 					: undefined;
-			const lasting = !isTestRun(logged);
+			const lasting = !isTestRun(logged) && standIn !== "kept";
 			const keptFlow = variables && lasting ? keptFlowOf(ctx, scope) : null;
 			const keptWritten =
 				variables && keptFlow

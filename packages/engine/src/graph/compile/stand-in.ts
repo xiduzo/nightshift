@@ -5,19 +5,49 @@ import {
 	nodeOutputFields,
 	type Outcome,
 } from "@nightshift/flows";
-import type { PinnedOutput, RunState, StepOutputs } from "../../log";
+import {
+	type PinnedOutput,
+	type RunState,
+	type StepOutputs,
+	scopeKey,
+} from "../../log";
 import type { NodeAction, StepContext } from "../context";
 import { scopeOf } from "../route";
 import type { RunStateValues } from "../state";
 import { RESUME_RULES, runStep } from "../step";
 
 type StandInOf =
-	| { kind: "pinned"; pin: PinnedOutput }
+	| { kind: "pinned" | "kept"; pin: PinnedOutput }
 	| { kind: "skipped"; outcome: Outcome };
+
+function finishedHere(run: RunState, nodeId: string): boolean {
+	const top = scopeKey(null);
+	for (const step of run.steps.values()) {
+		if (
+			step.nodeId === nodeId &&
+			scopeKey(step.scope) === top &&
+			step.endedAt !== null &&
+			step.outcome !== "error" &&
+			step.outcome !== "stopped" &&
+			step.outcome !== "interrupted"
+		) {
+			return true;
+		}
+	}
+	return false;
+}
+
+function keptOf(run: RunState, nodeId: string): StandInOf | null {
+	const { kept } = run;
+	if (kept === null || !Object.hasOwn(kept.steps, nodeId)) return null;
+	const pin = kept.steps[nodeId];
+	if (!pin || finishedHere(run, nodeId)) return null;
+	return { kind: "kept", pin };
+}
 
 function standInOf(run: RunState, nodeId: string): StandInOf | null {
 	const { test } = run;
-	if (test === null) return null;
+	if (test === null) return keptOf(run, nodeId);
 	const pin = Object.hasOwn(test.pinned, nodeId)
 		? test.pinned[nodeId]
 		: undefined;
@@ -53,7 +83,7 @@ export function withStandIn(
 			rules: RESUME_RULES.fresh,
 			standIn: standIn.kind,
 			body: async (step) =>
-				standIn.kind === "pinned"
+				standIn.kind !== "skipped"
 					? {
 							kind: "end",
 							outcome: standIn.pin.outcome,

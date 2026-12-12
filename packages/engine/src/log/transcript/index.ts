@@ -8,6 +8,7 @@ export type {
 } from "./step-events";
 export {
 	commandLogPath,
+	firstWorktreeTree,
 	lastEntryAt,
 	openTranscriptWriter,
 	parseTranscript,

@@ -243,6 +243,7 @@ export {
 	type PlanDevices,
 	type PlanInput,
 	type PlannedRun,
+	type RunAgainPreview,
 	type RunHere,
 	START_DEADLINE_MS,
 	UNREACHABLE_DEVICE,

@@ -58,3 +58,13 @@ export type Starters = {
 export type HourFacts = {
 	at(instant: number): Promise<HourFact | null>;
 };
+
+/** @filledBy engine/wire */
+export type StepRecords = {
+	copyStart(step: {
+		runId: string;
+		stepId: string;
+		transcriptPath: string;
+	}): Promise<string | null>;
+	answerSteps(runId: string): Promise<string[]>;
+};

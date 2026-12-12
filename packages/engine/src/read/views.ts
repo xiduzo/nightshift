@@ -85,6 +85,7 @@ export type StepSummary = {
 	sources?: StepSource[];
 	test?: StandIn;
 	pinnedFrom?: { runId: string; stepId: string; endedAt: number };
+	keptFrom?: { runId: string; stepId: string; endedAt: number };
 	handOffFailed?: HandOffFailure;
 };
 
@@ -170,6 +171,7 @@ export type RunSummary = {
 	sleeps: { from: number; to: number | null }[];
 	metrics: RunMetrics;
 	test?: { pinned: string[]; skipped: string[] };
+	keptFrom?: { runId: string; endedAt: number; steps: string[] };
 };
 
 export const DAY_RANGES = [7, 30, 90] as const;

@@ -29,6 +29,7 @@ export function emptyState(): Draft {
 		pullRequest: null,
 		runFolder: false,
 		test: null,
+		kept: null,
 		worktree: null,
 		moves: [],
 		edges: new Map(),

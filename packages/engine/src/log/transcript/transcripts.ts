@@ -101,6 +101,29 @@ export async function lastEntryAt(path: string): Promise<number | null> {
 	return (await readTranscriptFile(path)).at(-1)?.at ?? null;
 }
 
+const HEAD_BYTES = 64 * 1024;
+
+export async function firstWorktreeTree(path: string): Promise<string | null> {
+	let file: FileHandle;
+	try {
+		file = await open(path, "r");
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+		throw error;
+	}
+	try {
+		const head = Buffer.alloc(HEAD_BYTES);
+		const { bytesRead } = await file.read(head, 0, HEAD_BYTES, 0);
+		const text = head.subarray(0, bytesRead).toString("utf8");
+		for (const { event } of parseTranscript(text)) {
+			if (event.type === "worktree-snapshot") return event.tree;
+		}
+		return null;
+	} finally {
+		await file.close();
+	}
+}
+
 export function parseTranscript(text: string): TranscriptEntry[] {
 	const entries: TranscriptEntry[] = [];
 	for (const line of text.split("\n")) {

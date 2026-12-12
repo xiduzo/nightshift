@@ -24,7 +24,7 @@ import type {
 	StepTranscript,
 } from "./read";
 import type { RunFile } from "./run-folders";
-import type { RunFiles } from "./runs";
+import type { RunAgainPreview, RunFiles } from "./runs";
 import type { ScheduleList, SchedulePause } from "./schedules";
 import type { KeptValue } from "./variables";
 
@@ -115,6 +115,8 @@ export interface SpaceEngine {
 	): Promise<{ file: RunFile; path: string } | null>;
 
 	startRun(input: StartRunInput): Promise<RunSummary>;
+	startRunAgain(runId: string): Promise<RunSummary>;
+	previewRunAgain(runId: string): Promise<RunAgainPreview>;
 
 	act(runId: string, action: RunActionRequest | RunCommandInput): Promise<void>;
 	listMoveTargets(runId: string): Promise<OwnDevice[]>;

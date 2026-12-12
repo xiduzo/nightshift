@@ -161,6 +161,15 @@ export function runFacts(run: RunState) {
 		worktree: run.worktree,
 		...(run.runFolder ? { runFolder: true } : {}),
 		...(isTestRun(run) ? { test: testOf(run.test) } : {}),
+		...(run.kept
+			? {
+					keptFrom: {
+						runId: run.kept.runId,
+						endedAt: run.kept.endedAt,
+						steps: Object.keys(run.kept.steps),
+					},
+				}
+			: {}),
 		metrics: {
 			...runMetrics(
 				steps,

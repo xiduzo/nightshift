@@ -435,6 +435,13 @@ function startStep(
 	const test = e.payload.test;
 	const pin =
 		test === "pinned" ? run.test?.pinned[e.payload.nodeId] : undefined;
+	const kept =
+		e.payload.kept === true &&
+		scope === null &&
+		run.kept !== null &&
+		Object.hasOwn(run.kept.steps, e.payload.nodeId)
+			? run.kept.steps[e.payload.nodeId]
+			: undefined;
 	const opening: StepOpening = {
 		kind: "start",
 		seq: e.seq,
@@ -466,6 +473,15 @@ function startStep(
 							runId: pin.runId,
 							stepId: pin.stepId,
 							endedAt: pin.endedAt,
+						},
+					}
+				: {}),
+			...(kept
+				? {
+						keptFrom: {
+							runId: kept.runId,
+							stepId: kept.stepId,
+							endedAt: kept.endedAt,
 						},
 					}
 				: {}),

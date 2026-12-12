@@ -9,6 +9,7 @@ export { type KnowledgeUseEvent, knowledgeUseEvent } from "./knowledge-use";
 export { personFieldTypes } from "./person-fields";
 export {
 	type GateVia,
+	type KeptSteps,
 	type PinnedOutput,
 	type ResumeAction,
 	type ResumedBy,
@@ -49,6 +50,7 @@ export {
 	type StepOutcome,
 	type StepOutputs,
 	type StepRung,
+	type StepStandIn,
 	scopeKey,
 } from "./step";
 export type {

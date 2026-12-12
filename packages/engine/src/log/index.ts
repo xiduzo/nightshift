@@ -16,6 +16,7 @@ export {
 	type HoldSection,
 	type InputValues,
 	type ItemFacts,
+	type KeptSteps,
 	type KnowledgeUseEvent,
 	knowledgeUseEvent,
 	type LeaseWait,
@@ -44,6 +45,7 @@ export {
 	type StepOutcome,
 	type StepOutputs,
 	type StepRung,
+	type StepStandIn,
 	type StoppedBy,
 	scopeKey,
 	type TestRun,
@@ -129,6 +131,7 @@ export {
 } from "./state";
 export {
 	createRunBus,
+	firstWorktreeTree,
 	followOwnStep,
 	lastEntryAt,
 	openTranscriptWriter,

@@ -17,6 +17,7 @@ import { inMemoryNewRuns } from "./in-memory-new-runs";
 import { inMemoryRunPlanner } from "./in-memory-run-planner";
 import { inMemorySpaceKeeper } from "./in-memory-space-keeper";
 import { inMemoryStarters } from "./in-memory-starters";
+import { inMemoryStepRecords } from "./in-memory-step-records";
 
 export const HERE = "this-computer";
 
@@ -134,6 +135,7 @@ export function inMemoryStartPorts() {
 	const facts = inMemoryRunFacts(HERE);
 	const holds = createStartHolds();
 	const hours = inMemoryHourFacts();
+	const records = inMemoryStepRecords();
 	let now = 1_000;
 	let ids = 0;
 	const rules: StartRunHerePorts["rules"] = {
@@ -158,6 +160,8 @@ export function inMemoryStartPorts() {
 		facts,
 		holds,
 		hours,
+		records,
+		openRun: access.openRun,
 		now: () => now,
 		newRunId: () => `run-${++ids}-00000000`,
 		deadlineMs: 60_000,

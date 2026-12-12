@@ -24,6 +24,8 @@ export type StepOutputs = Record<string, JsonValue>;
 
 export type StandIn = "pinned" | "skipped";
 
+export type StepStandIn = StandIn | "kept";
+
 export type InputValues = Record<string, JsonValue>;
 
 export type GateDeadline = { at: number; choose: string };
@@ -79,6 +81,7 @@ export type StepPayloads = {
 		deviceId: string;
 		rung?: StepRung;
 		test?: StandIn;
+		kept?: true;
 	} & StepBudget;
 	StepReopened: { prompt: string | null } & StepBudget;
 	StepEnergyMeasured: ComputerEnergy & { from: number; to: number };

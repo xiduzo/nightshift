@@ -17,6 +17,7 @@ import type {
 	GateDeadline,
 	InputValues,
 	ItemFacts,
+	KeptSteps,
 	RunEnding,
 	RunEndReason,
 	Scope,
@@ -113,6 +114,7 @@ export type DerivedStep = {
 	rung?: StepRung;
 	test?: StandIn;
 	pinnedFrom?: { runId: string; stepId: string; endedAt: number };
+	keptFrom?: { runId: string; stepId: string; endedAt: number };
 	startedAt: number;
 	startSeq: number;
 	openedSeq: number;
@@ -245,6 +247,7 @@ export type RunState = {
 	pullRequest: { url: string; at: number } | null;
 	runFolder: boolean;
 	test: TestRun | null;
+	kept: KeptSteps | null;
 	worktree: EnginePayloads["WorktreeCreated"] | null;
 	moves: readonly (
 		| ({ kind: "created" } & Logged<"WorktreeCreated">)

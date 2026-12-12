@@ -20,6 +20,7 @@ export {
 export { wireRecovery } from "./recovery";
 export {
 	PinNotHereError,
+	type RunAgainPreview,
 	START_DEADLINE_MS,
 	type Start,
 	wireStart,
