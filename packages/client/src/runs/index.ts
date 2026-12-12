@@ -34,6 +34,7 @@ export {
 	rankFlowsByUse,
 	START_AGAIN_LABEL,
 	startAgainLine,
+	startedAgainAs,
 	startsAgain,
 } from "./start";
 export {

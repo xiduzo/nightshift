@@ -17,6 +17,19 @@ export function startsAgain(
 	);
 }
 
+export function startedAgainAs<
+	Run extends Pick<RunSummary, "id" | "createdAt" | "keptFrom">,
+>(runId: string, runs: readonly Run[]): Run | null {
+	return runs.reduce<Run | null>(
+		(newest, run) =>
+			run.keptFrom?.runId === runId &&
+			(newest === null || run.createdAt > newest.createdAt)
+				? run
+				: newest,
+		null,
+	);
+}
+
 function listOf(names: readonly string[]): string {
 	const quoted = names.map((name) => `"${name}"`);
 	if (quoted.length <= 1) return quoted.join("");
