@@ -366,9 +366,22 @@ describe("what a sleeping run needs", () => {
 		expect(sleeping("command")?.body[0]).toBe(
 			"The flow waits for a command to pass. It tries the command again",
 		);
-		expect(sleeping("device-offline")?.body[0]).toBe(
-			"The device of the next step is offline. It checks for the device again",
-		);
+		expect(sleeping("device-offline")?.body).toEqual([
+			"The device of the next step is offline. It looks for the device each minute",
+			", until ",
+			{ time: 700 },
+			".",
+		]);
+		expect(
+			notice(
+				"sleeping",
+				{},
+				{ wait: { reason: "device-offline", until: null, message: "" } },
+			)?.body,
+		).toEqual([
+			"The device of the next step is offline. It looks for the device each minute",
+			".",
+		]);
 	});
 
 	test("before the stream tells why, the run sleeps", () => {

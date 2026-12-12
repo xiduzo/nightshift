@@ -11,7 +11,7 @@ import {
 	type RunRow,
 } from "../../log";
 import { deriveWorktrees } from "../../read";
-import type { StepMove, StepPlacement } from "../context";
+import type { StepBackup, StepMove, StepPlacement } from "../context";
 import { capabilitiesFor, unfit } from "../fit";
 
 export type PlacementDeps = {
@@ -123,8 +123,8 @@ export function createPlacement(deps: PlacementDeps) {
 		return fit;
 	}
 
-	async function moveStep(input: StepMove): Promise<Device | null> {
-		const { log, node, run: row, stepId, from } = input;
+	async function backupFor(input: StepBackup): Promise<Device | null> {
+		const { log, node, run: row } = input;
 		if (input.hasSession) return null;
 		const run = placedRun(row);
 		const state = await log.state(row.id);
@@ -133,7 +133,16 @@ export function createPlacement(deps: PlacementDeps) {
 		const holderOnline =
 			!input.inWorktree || (await deviceOf(holder, run).state()).online;
 		for (const to of await fallbacksFor(node, row)) {
-			if (!holderOnline && !isDevice(holder, to, run)) continue;
+			if (holderOnline || isDevice(holder, to, run)) return to;
+		}
+		return null;
+	}
+
+	async function moveStep(input: StepMove): Promise<Device | null> {
+		const { log, run: row, stepId, from } = input;
+		const run = placedRun(row);
+		const to = await backupFor(input);
+		if (to) {
 			await log.append({
 				type: "StepMoved",
 				runId: row.id,
@@ -149,9 +158,8 @@ export function createPlacement(deps: PlacementDeps) {
 					message: `${from.name} is offline. ${to.name} takes over this step. ${deps.takenOverSecrets({ host: to.id === run.plan.fallbacks?.hostId })}`,
 				},
 			});
-			return to;
 		}
-		return null;
+		return to;
 	}
 
 	function placedHere(row: RunRow): boolean {
@@ -162,6 +170,7 @@ export function createPlacement(deps: PlacementDeps) {
 	const placement: StepPlacement & { placedHere: typeof placedHere } = {
 		deviceFor,
 		deviceById,
+		backupFor,
 		moveStep,
 		placedHere,
 	};

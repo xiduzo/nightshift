@@ -139,21 +139,16 @@ export function createTurns(
 		return DRIVING;
 	}
 
-	async function backOnline(
+	async function changedWait(
 		row: RunRow,
 		runState: RunState,
 	): Promise<string | null> {
+		const looks = threadOf(row).ctx.deviceLooks;
 		for (const wait of offlineWaits(runState)) {
-			const { deviceId } = wait.payload;
-			if (wait.stepId === null || deviceId === undefined) continue;
-			const online = await shared.placement
-				.deviceById(deviceId, row)
-				.state()
-				.then(
-					(state) => state.online,
-					() => false,
-				);
-			if (online) return wait.stepId;
+			if (wait.stepId === null) continue;
+			const look = looks.get(wait.stepId);
+			if (!look) return wait.stepId;
+			if (await look().catch(() => false)) return wait.stepId;
 		}
 		return null;
 	}
@@ -165,8 +160,7 @@ export function createTurns(
 		options: TakeOptions,
 	): Promise<Taken> {
 		const next = nextTimer(runState);
-		if (!next) return UNCHANGED;
-		if (shared.now() < next.at) {
+		if (!next || shared.now() < next.at) {
 			sleeps.restore(row.id, runState);
 			return UNCHANGED;
 		}
@@ -363,14 +357,14 @@ export function createTurns(
 				if (intent.early) {
 					return wakeTurn(row, runState, intent, intent, options);
 				}
-				const back =
-					intent.signal === undefined ? await backOnline(row, runState) : null;
-				if (back !== null) {
+				const changed =
+					intent.signal === undefined ? await changedWait(row, runState) : null;
+				if (changed !== null) {
 					return wakeTurn(
 						row,
 						runState,
 						intent,
-						{ early: true, by: "daemon", stepId: back },
+						{ early: true, by: "daemon", stepId: changed },
 						options,
 					);
 				}

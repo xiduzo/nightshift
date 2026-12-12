@@ -15,6 +15,13 @@ import {
 } from "./run-worktree";
 import type { BodyResult, OpenStep } from "./step-handle";
 
+function isOnline(device: Device): Promise<boolean> {
+	return device.state().then(
+		(state) => state.online,
+		() => false,
+	);
+}
+
 function isDevice(ctx: StepContext, id: string, device: Device): boolean {
 	return ctx.placement.deviceById(id, ctx.run).id === device.id;
 }
@@ -126,23 +133,35 @@ export async function readyDevice(
 ): Promise<BodyResult | null> {
 	const works = ctx.kindOf(node).works(node);
 	if (works === null) return null;
-	const offline = (at: Device): BodyResult => ({
+	const offline = (
+		at: Device,
+		backup: () => Promise<boolean> = async () => false,
+	): BodyResult => ({
 		kind: "offline",
 		reason: "device-offline",
 		deviceId: at.id,
 		name: at.name,
+		changed: async () => (await isOnline(at)) || (await backup()),
 	});
 	if (!(await step.device.state()).online) {
-		const moved = await ctx.placement.moveStep({
+		const move = {
 			log: ctx.log,
 			node,
 			run: ctx.run,
-			stepId: step.stepId,
-			from: step.device,
 			hasSession: (step.existing?.sessions.length ?? 0) > 0,
 			inWorktree: works === "worktree",
+		};
+		const moved = await ctx.placement.moveStep({
+			...move,
+			stepId: step.stepId,
+			from: step.device,
 		});
-		if (!moved) return offline(step.device);
+		if (!moved) {
+			return offline(
+				step.device,
+				async () => (await ctx.placement.backupFor(move)) !== null,
+			);
+		}
 		step.device = moved;
 	}
 	if (works !== "worktree") return null;

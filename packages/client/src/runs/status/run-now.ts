@@ -155,7 +155,7 @@ function sleepTail(wait: RunWait | null): string {
 		return "It tries the command again";
 	}
 	if (wait?.reason === "device-offline")
-		return "It checks for the device again";
+		return "It looks for the device each minute";
 	return wait && isNodeWait(wait.reason)
 		? "It continues"
 		: "It continues where it stopped";
@@ -281,7 +281,9 @@ function noticeOf(
 				reason,
 				[
 					`${reason} ${sleepTail(wait)}`,
-					...(at.length > 0 ? [" at ", ...at] : []),
+					...(at.length > 0
+						? [wait?.reason === "device-offline" ? ", until " : " at ", ...at]
+						: []),
 					".",
 					...(wait?.message ? [`\n${wait.message}`] : []),
 				],

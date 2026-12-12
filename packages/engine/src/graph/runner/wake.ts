@@ -48,7 +48,8 @@ export function planWake(
 	const step = run.steps.get(sleeping?.stepId ?? "");
 	if (!sleeping || !step) return { kind: "not-sleeping" };
 	const { until } = sleeping.payload;
-	if (!how.early && until !== null && now < until) {
+	const timer = !how.early && how.signal === undefined;
+	if (until === null ? timer : !how.early && now < until) {
 		return { kind: "too-soon" };
 	}
 	const resume: ResumeValue =
