@@ -218,3 +218,66 @@ Consequences:
 - An older daemon or Host ignores a pick. It answers with its choice in Settings.
 - The Learner, the Decider and the Brief writer have no place where a person asks them.
   They keep the choice in Settings.
+
+## PD 69. A step gets Night Shift's tools, the connections of its node and the servers of its project, and no MCP server of the person
+
+Decided 2026-12-12 by the owner (decision D18 of the performance series). Built 2026-12-12.
+The audit behind it is in `docs/research/perf-2026-12.md`.
+
+An agent CLI loads the setup of the person who installed it. On Claude Code that setup can
+hold many MCP servers: the person's own, those of plugins, and the connectors of the
+person's claude.ai account. Each step loaded all of them. A step paid for their tool names
+in each model call, and it waited for each server before its first turn. A flow could also
+work only because of a server that one person has. Such a flow fails on a Host and for a
+teammate.
+
+1. **A step gets three kinds of tools.** Night Shift's own tools, the connections that its
+   node or its profile names, and the MCP servers of the project's `.mcp.json` file.
+2. **A step gets no MCP server of the person.** Not the servers that the person added to
+   the agent, not the servers of a plugin, and not the connectors of an account.
+3. **The rest of the person's setup stays.** The skills, the person's `CLAUDE.md`, the
+   memory, the hooks and the permission rules load as before.
+4. **The project's servers stay, because they are part of the project.** The file is in the
+   repository, so each person and each Host gets the same servers. Claude Code has no
+   switch that keeps them and drops the person's servers. So Night Shift reads the file
+   and passes its servers itself. A server that the person or the project turned off
+   (`disabledMcpjsonServers`) stays off. A connection of the node wins over a project
+   server with the same name.
+5. **The same rule on a desktop and on a Host.**
+6. **The built-in agents do not change.** When an agent answers for the Builder, the
+   Improver, the Explainer, the Field writer or the Learner, it already got Night Shift's
+   tools only. So did the check of a new agent. They get no server of the project.
+7. **Only Claude Code has the switch.** Codex, OpenCode, Copilot, Gemini, Cursor, Grok
+   Build and a custom agent load the MCP servers of their own setup as before. They have
+   no switch that drops those servers and keeps the servers of the session. pi has no MCP
+   servers.
+8. **A flow that used a server of the person must name it.** Add the server as a
+   connection, and add the connection to the node or to its profile. When a step calls a
+   tool that it does not have, the agent gets the answer "No such tool available" with the
+   name of the tool. The step does not stop there: the agent goes on and reports. The
+   transcript of the step shows the call and the answer.
+
+Measured on one Mac with 17 MCP servers of a person, on Claude Code 2.1.346: the first
+model call of a step read 51,610 tokens before and 31,983 after. The time from the prompt
+to the first model message went from 5.0 s to 1.1 s.
+
+Rejected:
+
+- **Drop the servers of the project too.** It is the smallest change. But a project that
+  has a `.mcp.json` works today on each computer, and it would stop.
+- **Drop the skills list too.** It is the larger part of the start of a step. A step can
+  need a skill that its node does not name, and nothing tells the author which.
+- **Turn the person's servers off by name on the other agents.** Night Shift would read
+  the config files of each agent CLI, and each new place for a server would be a new hole.
+- **A warning before the run when a prompt names a tool that the node does not have.** A
+  prompt names a tool in free text. A check would guess.
+
+Consequences:
+
+- A flow that used a tool of a personal MCP server on Claude Code now gets "No such tool
+  available" at that call. The fix is rule 8.
+- A step on Claude Code starts faster and reads fewer tokens in each model call. The gain
+  grows with the number of servers that the person has.
+- A step on a Host and a step on a desktop see the same MCP tools, when the project and
+  the connections are the same.
+

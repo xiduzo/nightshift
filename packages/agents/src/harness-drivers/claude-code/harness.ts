@@ -22,7 +22,8 @@ import {
 	type SessionReport,
 } from "../../session";
 import { harnessFacts } from "../facts";
-import { CLAUDE_CODE_PROFILE } from "./profile";
+import { BRIDGED_MCP_SERVER_NAME, CLAUDE_CODE_PROFILE } from "./profile";
+import { projectMcpServers } from "./project-servers";
 import {
 	claudeKeepsOtelFromCommands,
 	claudeKnowsThinkingDisplay,
@@ -76,7 +77,6 @@ const KNOWN_REASONING_MODELS = new Set([
 export function claudeCommand(
 	executable: string | undefined,
 	mcpConfigPath?: string,
-	strictMcp = false,
 	maxBudgetUsd?: number,
 	showThinking = false,
 ): string {
@@ -84,7 +84,7 @@ export function claudeCommand(
 		executable ?? "claude",
 		...(showThinking ? ["--thinking-display", "summarized"] : []),
 		...(mcpConfigPath !== undefined ? ["--mcp-config", mcpConfigPath] : []),
-		...(strictMcp ? ["--strict-mcp-config"] : []),
+		"--strict-mcp-config",
 		...(maxBudgetUsd !== undefined
 			? ["--max-budget-usd", budgetArg(maxBudgetUsd)]
 			: []),
@@ -117,8 +117,9 @@ export function claudeDisallowedTools(
 
 export function claudeMcpConfig(
 	servers: Record<string, McpServerConfig>,
+	ofProject: Record<string, unknown> = {},
 ): string {
-	const mcpServers: Record<string, unknown> = {};
+	const { [BRIDGED_MCP_SERVER_NAME]: _bridge, ...mcpServers } = ofProject;
 	for (const [name, server] of Object.entries(servers)) {
 		mcpServers[name] =
 			"url" in server
@@ -134,9 +135,10 @@ export function claudeMcpConfig(
 }
 
 async function writeMcpConfig(
-	servers: Record<string, McpServerConfig> | undefined,
+	servers: Record<string, McpServerConfig> = {},
+	ofProject: Record<string, unknown> = {},
 ): Promise<{ path?: string; cleanup: () => Promise<void> }> {
-	if (!servers || Object.keys(servers).length === 0) {
+	if (Object.keys({ ...ofProject, ...servers }).length === 0) {
 		return { cleanup: async () => {} };
 	}
 	const dir = await mkdtemp(join(tmpdir(), "nightshift-mcp-"));
@@ -146,7 +148,7 @@ async function writeMcpConfig(
 		await cleanup();
 		throw new Error(`The temp directory has a space in its path: ${path}`);
 	}
-	await writeFile(path, claudeMcpConfig(servers), { mode: 0o600 });
+	await writeFile(path, claudeMcpConfig(servers, ofProject), { mode: 0o600 });
 	return { path, cleanup };
 }
 
@@ -187,7 +189,10 @@ async function claudeCodeAdapter(
 	const executable = options.claudeExecutable ?? "claude";
 	const showThinking = await claudeKnowsThinkingDisplay(executable);
 	const keepsOtel = await claudeKeepsOtelFromCommands(executable);
-	const mcp = await writeMcpConfig(input.mcpServers);
+	const mcp = await writeMcpConfig(
+		input.mcpServers,
+		input.readOnly ? {} : await projectMcpServers(input.cwd),
+	);
 	const allowedTools = claudeAllowedTools(input, report.allowedTools);
 	const disallowedTools = claudeDisallowedTools(input, options.disallowedTools);
 	const adapter = claude.text(input.model, {
@@ -203,7 +208,6 @@ async function claudeCodeAdapter(
 		claudeExecutable: claudeCommand(
 			executable,
 			mcp.path,
-			input.readOnly === true,
 			input.maxBudgetUsd,
 			showThinking,
 		),

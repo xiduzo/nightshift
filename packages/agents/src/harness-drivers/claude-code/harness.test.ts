@@ -45,21 +45,22 @@ function input(overrides: Partial<AgentSessionInput> = {}): AgentSessionInput {
 }
 
 describe("claudeCommand", () => {
-	test("adds the session's MCP config", () => {
-		expect(claudeCommand(undefined)).toBe("claude");
+	test("adds the session's MCP config, and no other MCP server loads", () => {
+		expect(claudeCommand(undefined)).toBe("claude --strict-mcp-config");
 		expect(claudeCommand("claude", "/tmp/m.json").split(" ")).toEqual([
 			"claude",
 			"--mcp-config",
 			"/tmp/m.json",
+			"--strict-mcp-config",
 		]);
 	});
 
 	test("asks for the thinking only when told to", () => {
-		expect(claudeCommand("claude", undefined, false, undefined, true)).toBe(
-			"claude --thinking-display summarized",
+		expect(claudeCommand("claude", undefined, undefined, true)).toBe(
+			"claude --thinking-display summarized --strict-mcp-config",
 		);
-		expect(claudeCommand("claude", undefined, false, undefined, false)).toBe(
-			"claude",
+		expect(claudeCommand("claude", undefined, undefined, false)).toBe(
+			"claude --strict-mcp-config",
 		);
 	});
 });
@@ -232,6 +233,7 @@ describe("claudeCodeHarness with MCP servers", () => {
 		);
 		expect(servers).toEqual([["docs"], ["tanstack"]]);
 		const argv: string[] = run.argv;
+		expect(argv).toContain("--strict-mcp-config");
 		const allowed = argv[argv.indexOf("--allowedTools") + 1]?.split(",");
 		expect(allowed).toEqual([REPORT_TOOL_ID, "mcp__docs"]);
 		const path = argv[argv.indexOf("--mcp-config") + 1] ?? "";
@@ -326,17 +328,14 @@ describe("claudeCodeHarness read only", () => {
 	test("a session that is not read only keeps its own lists", () => {
 		expect(claudeDisallowedTools({}, ["X"])).toEqual(["X"]);
 		expect(claudeDisallowedTools({}, undefined)).toBeUndefined();
-		expect(claudeCommand("claude", undefined, true)).toBe(
-			"claude --strict-mcp-config",
-		);
 	});
 
 	test("the budget left goes to --max-budget-usd, in cents, rounded down", () => {
-		expect(claudeCommand("claude", undefined, false, 1.239)).toBe(
-			"claude --max-budget-usd 1.23",
+		expect(claudeCommand("claude", undefined, 1.239)).toBe(
+			"claude --strict-mcp-config --max-budget-usd 1.23",
 		);
-		expect(claudeCommand("claude", undefined, false, 0.001)).toBe(
-			"claude --max-budget-usd 0.01",
+		expect(claudeCommand("claude", undefined, 0.001)).toBe(
+			"claude --strict-mcp-config --max-budget-usd 0.01",
 		);
 	});
 });

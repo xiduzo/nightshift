@@ -117,7 +117,17 @@ The agent types the name of the tool. A command also uses the name of the tool, 
 
 A connection is an MCP server. An MCP server is a program that gives an agent more tools, such as a browser or a design app. A node lists the connections that its agent gets. A Tool node calls one tool of a connection, with no agent.
 
-To add one, open **Settings**, then **Tools**, and choose **Add MCP server**.
+To add one, open **Settings**, then **Tools**, and choose **Add MCP server**. Then add the connection to the node, or to the profile of the node.
+
+A step has the tools of its agent and its CLI tools. It gets more tools from these places only:
+
+- The tools of Night Shift, such as the step report and the knowledge tools.
+- The connections of its node and of its profile.
+- On Claude Code, the MCP servers in the `.mcp.json` file of the project.
+
+A step does not get the MCP servers that you added to your own agent, such as the servers of your Claude Code setup, its plugins, or your claude.ai connectors. So a flow works the same for a teammate and on a Host. Your skills, your `CLAUDE.md`, your memory, your hooks and your permission rules still apply. Other agents, such as Codex and OpenCode, still load the MCP servers of their own setup.
+
+If a step needs a server from your own setup, add it as a connection.
 
 A `${NAME}` in a connection reads a secret, for example an API key. See [Secrets](Computers-and-Hosts.md#secrets).
 
