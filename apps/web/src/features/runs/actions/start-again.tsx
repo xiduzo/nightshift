@@ -1,8 +1,12 @@
-import { START_AGAIN_LABEL, startAgainLine } from "@nightshift/client";
+import {
+	START_AGAIN_LABEL,
+	startAgainLine,
+	startedAgainAs,
+} from "@nightshift/client";
 import { Button } from "@nightshift/ui/components/button";
 import { Spinner } from "@nightshift/ui/components/spinner";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { RefreshCwIcon } from "lucide-react";
 
 import { toastFailure } from "@/shared/failure";
@@ -38,5 +42,31 @@ export function StartAgain({ runId }: { runId: string }) {
 				{startAgainLine(preview.data)}
 			</p>
 		</div>
+	);
+}
+
+const NEWER_RUNS = 30;
+
+export function StartedAgain({
+	runId,
+	projectId,
+}: {
+	runId: string;
+	projectId: string;
+}) {
+	const runs = useQuery(runQueries.ofProject(projectId, NEWER_RUNS));
+	const newer = startedAgainAs(runId, runs.data ?? []);
+	if (!newer) return null;
+	return (
+		<p className="text-sm text-muted-foreground">
+			A newer run started again from this run.{" "}
+			<Link
+				to="/runs/$runId"
+				params={{ runId: newer.id }}
+				className="font-medium text-foreground underline underline-offset-4"
+			>
+				Open the newer run
+			</Link>
+		</p>
 	);
 }

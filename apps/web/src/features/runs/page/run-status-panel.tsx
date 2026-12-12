@@ -1,4 +1,5 @@
 import {
+	hasEnded,
 	type RunNotice,
 	type RunNow,
 	startsAgain,
@@ -39,7 +40,7 @@ import { orpc } from "@/shared/api";
 import { toastFailure } from "@/shared/failure";
 import { formatCountdown, formatTime, useNow } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
-import { ResumeComposer, StartAgain } from "../actions";
+import { ResumeComposer, StartAgain, StartedAgain } from "../actions";
 import { runMutations } from "../queries";
 
 const LOOK: Record<RunNotice["kind"], { icon: LucideIcon; tone: string }> = {
@@ -165,6 +166,9 @@ export function RunStatusPanel({
 						</div>
 					) : null}
 					{agentAnswer}
+					{hasEnded(now.status) && run.flowName !== null ? (
+						<StartedAgain runId={run.id} projectId={run.projectId} />
+					) : null}
 					{notice.resumable ? (
 						<ResumeComposer
 							runId={run.id}

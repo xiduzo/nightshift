@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { startAgainLine, startsAgain } from "./again";
+import { startAgainLine, startedAgainAs, startsAgain } from "./again";
 
 const ended = {
 	status: "failed",
@@ -38,6 +38,18 @@ describe("the start again action", () => {
 		expect(startAgainLine({ kept: 2, resumesAt: [], why })).toBe(
 			"The new run keeps all 2 finished steps and runs no step again.",
 		);
+	});
+
+	test("a run knows the newest run that started again from it", () => {
+		const from = (runId: string) => ({ runId, endedAt: 1, steps: [] });
+		const runs = [
+			{ id: "other", createdAt: 9 },
+			{ id: "second", createdAt: 7, keptFrom: from("run-1") },
+			{ id: "first", createdAt: 5, keptFrom: from("run-1") },
+			{ id: "elsewhere", createdAt: 8, keptFrom: from("run-2") },
+		];
+		expect(startedAgainAs("run-1", runs)?.id).toBe("second");
+		expect(startedAgainAs("run-3", runs)).toBeNull();
 	});
 
 	test("says why the new run keeps no step", () => {

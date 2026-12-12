@@ -328,6 +328,7 @@ export {
 	type StepSummary,
 	standInLabel,
 	startAgainLine,
+	startedAgainAs,
 	startsAgain,
 	statusOf,
 	stepChangedFiles,

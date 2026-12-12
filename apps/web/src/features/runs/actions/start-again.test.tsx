@@ -1,8 +1,10 @@
 import { afterAll, afterEach, expect, mock, test } from "bun:test";
+import type { ReactNode } from "react";
 
 const realFetch = globalThis.fetch;
 const asked: { url: string; body: string }[] = [];
 let preview: unknown = null;
+let listed: unknown[] = [];
 globalThis.fetch = (async (
 	input: Request | string | URL,
 	init?: RequestInit,
@@ -11,7 +13,11 @@ globalThis.fetch = (async (
 	const body =
 		input instanceof Request ? await input.text() : String(init?.body ?? "");
 	asked.push({ url, body });
-	const answer = url.endsWith("/againPreview") ? preview : { id: "run-new" };
+	const answer = url.endsWith("/againPreview")
+		? preview
+		: url.endsWith("/list")
+			? listed
+			: { id: "run-new" };
 	return answer === null
 		? new Response("{}", { status: 409 })
 		: new Response(JSON.stringify({ json: answer }), {
@@ -29,6 +35,13 @@ mock.module("@tanstack/react-router", () => ({
 	useNavigate: () => (to: unknown) => {
 		went.push(to);
 	},
+	Link: ({
+		children,
+		params,
+	}: {
+		children?: ReactNode;
+		params: { runId: string };
+	}) => <a href={`/runs/${params.runId}`}>{children}</a>,
 }));
 const { act, cleanup, fireEvent, render, screen } = await import(
 	"@testing-library/react"
@@ -36,13 +49,14 @@ const { act, cleanup, fireEvent, render, screen } = await import(
 const { QueryClient, QueryClientProvider } = await import(
 	"@tanstack/react-query"
 );
-const { StartAgain } = await import("./start-again");
+const { StartAgain, StartedAgain } = await import("./start-again");
 
 afterEach(() => {
 	cleanup();
 	asked.length = 0;
 	went.length = 0;
 	preview = null;
+	listed = [];
 });
 afterAll(() => {
 	globalThis.fetch = realFetch;
@@ -52,6 +66,17 @@ const settle = () =>
 	act(async () => {
 		await new Promise((done) => setTimeout(done, 30));
 	});
+
+const within = (node: ReactNode) =>
+	render(
+		<QueryClientProvider
+			client={
+				new QueryClient({ defaultOptions: { queries: { retry: false } } })
+			}
+		>
+			{node}
+		</QueryClientProvider>,
+	);
 
 const shown = () =>
 	render(
@@ -99,4 +124,34 @@ test("shows no button when Night Shift refuses the run", async () => {
 
 	expect(asked.some(({ url }) => url.endsWith("/againPreview"))).toBe(true);
 	expect(screen.queryByRole("button")).toBeNull();
+});
+
+test("a run that was started again links to the newest run that started from it", async () => {
+	const from = { runId: "run-1", endedAt: 1, steps: [] };
+	listed = [
+		{ id: "run-3", createdAt: 30, keptFrom: from },
+		{ id: "run-2", createdAt: 20, keptFrom: from },
+		{ id: "run-0", createdAt: 10 },
+	];
+	within(<StartedAgain runId="run-1" projectId="p1" />);
+	await settle();
+
+	expect(
+		screen.getByText("A newer run started again from this run.", {
+			exact: false,
+		}),
+	).toBeTruthy();
+	expect(
+		screen
+			.getByRole("link", { name: "Open the newer run" })
+			.getAttribute("href"),
+	).toBe("/runs/run-3");
+});
+
+test("a run that nobody started again shows no link", async () => {
+	listed = [{ id: "run-0", createdAt: 10 }];
+	within(<StartedAgain runId="run-1" projectId="p1" />);
+	await settle();
+
+	expect(screen.queryByRole("link")).toBeNull();
 });
