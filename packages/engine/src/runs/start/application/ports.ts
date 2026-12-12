@@ -61,10 +61,5 @@ export type HourFacts = {
 
 /** @filledBy engine/wire */
 export type StepRecords = {
-	copyStart(step: {
-		runId: string;
-		stepId: string;
-		transcriptPath: string;
-	}): Promise<string | null>;
 	answerSteps(runId: string): Promise<string[]>;
 };

@@ -2,7 +2,7 @@ import type { Permissions } from "@nightshift/auth";
 import type { Flow } from "@nightshift/flows";
 import type { Access } from "../../../access";
 import { type Actor, personOf, type StartRunInput } from "../../../contract";
-import type { KeptSteps, PinnedOutput } from "../../../log";
+import type { PinnedOutput } from "../../../log";
 import type { RunSummary } from "../../../read";
 import { RunRefusal, WALKED_ELSEWHERE } from "../../../run-status";
 import type { RunFacts } from "../../walk";
@@ -53,15 +53,9 @@ export const startRunAgain =
 					const chain = await chainAgain(source, newest, {
 						flow: ports.rules.flowOf(run),
 						works: ports.rules.works,
-						copyStart: (step) =>
-							ports.records.copyStart({
-								runId: run.id,
-								stepId: step.id,
-								transcriptPath: step.transcriptPath,
-							}),
 						answerSteps: () => ports.records.answerSteps(run.id),
 					});
-					const kept: KeptSteps = {
+					return {
 						runId: run.id,
 						endedAt,
 						steps: Object.fromEntries(
@@ -71,7 +65,6 @@ export const startRunAgain =
 							]),
 						),
 					};
-					return { kept, baseRef: chain.baseRef };
 				},
 			},
 		});

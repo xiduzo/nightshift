@@ -6,8 +6,10 @@ import {
 	ADA,
 	afterEarlierRun,
 	againRules,
+	agent,
 	EARLIER,
 	line,
+	request,
 	SPACE,
 	sixSteps,
 } from "../test-support";
@@ -58,13 +60,14 @@ describe("what a run keeps when it starts again", () => {
 		});
 	});
 
-	test("is no step when Night Shift has no record of the project's files", async () => {
-		const { preview } = setUp({ copies: false });
+	test("is no step when the first step can change the files of the project", async () => {
+		const flow = line([agent("one"), request("two"), request("five")]);
+		const { preview } = setUp({ flow, newest: flow });
 
 		expect(await preview(ADA, { runId: EARLIER, spaceId: SPACE })).toEqual({
 			kept: 0,
 			resumesAt: ["Step one"],
-			why: 'Night Shift has no record of the files that "Step one" left, so it does its work again.',
+			why: '"Step one" can change the files of the project, so it runs again.',
 		});
 	});
 

@@ -10,9 +10,10 @@ import {
 	ADA,
 	afterEarlierRun,
 	againRules,
-	COMMIT,
+	agent,
 	EARLIER,
 	line,
+	request,
 	SIX,
 	SPACE,
 	sixSteps,
@@ -44,7 +45,7 @@ const refusalOf = (work: Promise<unknown>) =>
 	);
 
 describe("a run that starts again with the newest flow", () => {
-	test("of 6 agent steps where step 5 failed and its node changed is a new run that keeps 4 steps and runs 2", async () => {
+	test("of 6 steps where step 5 failed and its node changed is a new run that keeps 4 steps and runs 2", async () => {
 		const { ports, events, again, started } = setUp();
 
 		const run = await again(ADA, { runId: EARLIER, spaceId: SPACE });
@@ -73,10 +74,10 @@ describe("a run that starts again with the newest flow", () => {
 		});
 		expect(payload).not.toHaveProperty("test");
 		const row = ports.runs.rows.get(run.id);
-		expect(JSON.parse(row?.flow ?? "{}").nodes[4].prompt).toBe(
-			"Do five better",
+		expect(JSON.parse(row?.flow ?? "{}").nodes[4].url).toBe(
+			"https://example.com/five-better",
 		);
-		expect(row?.baseRef).toBe(COMMIT);
+		expect(row?.baseRef).toBe("main");
 	});
 
 	test("leaves the run before as it ended", async () => {
@@ -89,9 +90,24 @@ describe("a run that starts again with the newest flow", () => {
 		expect((await ports.facts.state(EARLIER)).status).toBe("failed");
 	});
 
-	test("keeps no step when a step changed files, and then starts from the branch the run started from", async () => {
-		const { ports, again, started } = setUp();
-		ports.records.copyStarted("step-two", "b".repeat(40));
+	test("runs an agent step again that finished, and each step after it", async () => {
+		const flow = line([
+			request("one"),
+			agent("two"),
+			request("three"),
+			request("four"),
+			request("five"),
+		]);
+		const { again, started } = setUp({ flow, newest: flow });
+
+		const run = await again(ADA, { runId: EARLIER, spaceId: SPACE });
+
+		expect(Object.keys(started(run.id).kept?.steps ?? {})).toEqual(["one"]);
+	});
+
+	test("keeps no step when the first step is an agent, and says from which run it started again", async () => {
+		const flow = line([agent("one"), request("two")]);
+		const { again, started } = setUp({ flow, newest: flow });
 
 		const run = await again(ADA, { runId: EARLIER, spaceId: SPACE });
 
@@ -100,7 +116,6 @@ describe("a run that starts again with the newest flow", () => {
 			endedAt: expect.any(Number),
 			steps: {},
 		});
-		expect(ports.runs.rows.get(run.id)?.baseRef).toBe("main");
 	});
 
 	test("gives the new run the inputs of the run before that the newest flow still has", async () => {
@@ -174,7 +189,7 @@ describe("a run that starts again with the newest flow", () => {
 			const run = await again(ADA, { runId: EARLIER, spaceId: SPACE });
 
 			expect(Object.keys(started(run.id).kept?.steps ?? {})).toEqual(
-				SIX.slice(0, 3),
+				SIX.slice(0, 4),
 			);
 		}
 	});

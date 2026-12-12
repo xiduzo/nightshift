@@ -4,7 +4,7 @@ import type { ArtifactStore } from "./artifacts";
 import type { DeviceDirectory, Relay, StartRunInput } from "./contract";
 import { addressKey } from "./device";
 import { capabilitiesFor, kindOf, unfit } from "./graph";
-import { firstWorktreeTree, type RunLog, type RunTrigger } from "./log";
+import type { RunLog, RunTrigger } from "./log";
 import type { Projects } from "./projects";
 import type { RunSummary } from "./read";
 import {
@@ -61,10 +61,6 @@ export function wireEngineStart(deps: {
 		openSpace: deps.access.openSpace,
 		openRun: deps.access.openRun,
 		records: {
-			copyStart: ({ runId, stepId, transcriptPath }) =>
-				firstWorktreeTree(
-					log.files(runId).transcriptToRead(stepId, transcriptPath),
-				),
 			answerSteps: async (runId) =>
 				(await deps.artifacts.list(runId))
 					.filter((artifact) => artifact.from === "answer")

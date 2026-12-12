@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { stat, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { fakeHarness } from "@nightshift/agents/testing";
 import {
 	type AgentNode,
 	type CommandNode,
+	type DecisionNode,
 	FLOW_VERSION,
 	type Flow,
 	type FlowNode,
@@ -12,6 +15,7 @@ import type { Engine } from "../../src/engine";
 import { seedFlows } from "../../src/testing/seed-flows";
 import {
 	createSandbox,
+	mustGit,
 	type Sandbox,
 	waitFor,
 	withDevice,
@@ -29,6 +33,15 @@ const agent = (id: string, prompt = `Do ${id}`): AgentNode => ({
 	model: "sonnet",
 	permissionMode: "acceptEdits",
 	session: "fresh",
+});
+
+const check = (id: string): DecisionNode => ({
+	id,
+	type: "decision",
+	position: { x: 0, y: 0 },
+	prompt: "",
+	options: [{ name: "pass" }],
+	by: "rule",
 });
 
 const line = (nodes: FlowNode[]): Flow => ({
@@ -89,7 +102,6 @@ describe("a run that starts again with the newest flow", () => {
 				deviceId: sandbox.deviceId,
 				dataDir: sandbox.dataDir,
 				scheduler: false,
-				snapshots: true,
 			}),
 		);
 		engines.push(engine);
@@ -102,14 +114,15 @@ describe("a run that starts again with the newest flow", () => {
 			return run.status === "running" ? null : run;
 		});
 
-	test("of 6 agent steps where step 5 failed keeps 4 steps and runs 2, after the author changed step 5", async () => {
+	const sixSteps = (five: string) =>
+		line([...SIX.slice(0, 4).map(check), agent("five", five), agent("six")]);
+
+	test("of 6 steps where step 5 failed keeps 4 steps and runs 2, after the author changed step 5", async () => {
 		const { space, harness } = daemon();
 		const { id: projectId } = await space.addProject({
 			repoPath: sandbox.repoPath,
 		});
-		await seedFlows(space, projectId, {
-			night: line(SIX.map((id) => agent(id))),
-		});
+		await seedFlows(space, projectId, { night: sixSteps("Do five") });
 		const first = await space.startRun({ projectId, flowName: "night" });
 		const failed = await ended(space, first.id);
 		expect(failed.status).toBe("failed");
@@ -120,13 +133,9 @@ describe("a run that starts again with the newest flow", () => {
 			["four", "pass"],
 			["five", "error"],
 		]);
-		expect(harness.calls).toHaveLength(5);
+		expect(harness.calls).toHaveLength(1);
 
-		await seedFlows(space, projectId, {
-			night: line(
-				SIX.map((id) => agent(id, id === "five" ? "Do five well" : undefined)),
-			),
-		});
+		await seedFlows(space, projectId, { night: sixSteps("Do five well") });
 		expect(await space.previewRunAgain(first.id)).toEqual({
 			kept: 4,
 			resumesAt: ["five"],
@@ -148,47 +157,60 @@ describe("a run that starts again with the newest flow", () => {
 				s.outcome,
 				s.keptFrom?.runId ?? null,
 				s.sessions.length,
-				s.costUsd,
 			]),
 		).toEqual([
-			["one", "pass", first.id, 0, 0],
-			["two", "pass", first.id, 0, 0],
-			["three", "pass", first.id, 0, 0],
-			["four", "pass", first.id, 0, 0],
-			["five", "pass", null, 1, 0.5],
-			["six", "pass", null, 1, 0.5],
+			["one", "pass", first.id, 0],
+			["two", "pass", first.id, 0],
+			["three", "pass", first.id, 0],
+			["four", "pass", first.id, 0],
+			["five", "pass", null, 1],
+			["six", "pass", null, 1],
 		]);
-		expect(again.steps[3]?.outputs.summary).toBe(
-			failed.steps[3]?.outputs.summary,
-		);
 		expect(again.steps[0]?.keptFrom?.stepId).toBe(failed.steps[0]?.id);
 		expect(again.costUsd).toBe(1);
-		expect(harness.calls).toHaveLength(7);
-		expect(again.baseRef).toBe(failed.baseRef);
+		expect(harness.calls).toHaveLength(3);
 		expect((await space.getRun(first.id)).status).toBe("failed");
 		expect((await space.getRun(first.id)).steps).toHaveLength(5);
 	});
 
-	test("runs a step again that changed a file of the project, and the steps after it", async () => {
-		const write: CommandNode = {
-			id: "write",
+	test("runs a step again that only wrote a file that git ignores, so the new run has the file", async () => {
+		await writeFile(join(sandbox.repoPath, ".gitignore"), "*.cache\n");
+		await mustGit(sandbox.repoPath, ["add", ".gitignore"]);
+		await mustGit(sandbox.repoPath, [
+			"-c",
+			"user.name=Test",
+			"-c",
+			"user.email=test@example.com",
+			"commit",
+			"-q",
+			"-m",
+			"ignore",
+		]);
+		const install: CommandNode = {
+			id: "install",
 			type: "command",
 			position: { x: 0, y: 0 },
-			command: "echo plan > plan.md",
+			command: "echo installed > deps.cache",
 			stdout: "text",
 		};
-		const { space, harness } = daemon();
+		const { space } = daemon();
 		const { id: projectId } = await space.addProject({
 			repoPath: sandbox.repoPath,
 		});
-		const flow = line([agent("one"), write, agent("three"), agent("five")]);
+		const flow = line([check("one"), install, agent("five")]);
 		await seedFlows(space, projectId, { night: flow });
 		const first = await space.startRun({ projectId, flowName: "night" });
-		expect((await ended(space, first.id)).status).toBe("failed");
+		const failed = await ended(space, first.id);
+		expect(failed.steps.map((s) => [s.nodeId, s.outcome])).toEqual([
+			["one", "pass"],
+			["install", "pass"],
+			["five", "error"],
+		]);
 
-		expect(await space.previewRunAgain(first.id)).toMatchObject({
+		expect(await space.previewRunAgain(first.id)).toEqual({
 			kept: 1,
-			resumesAt: ["write"],
+			resumesAt: ["install"],
+			why: '"install" can change the files of the project, so it runs again.',
 		});
 		const started = await space.startRunAgain(first.id);
 		const again = await ended(space, started.id);
@@ -197,10 +219,40 @@ describe("a run that starts again with the newest flow", () => {
 			again.steps.map((s) => [s.nodeId, s.keptFrom !== undefined]),
 		).toEqual([
 			["one", true],
-			["write", false],
+			["install", false],
+			["five", false],
+		]);
+		expect(again.worktreePath).not.toBe(failed.worktreePath);
+		const written = await stat(join(again.worktreePath, "deps.cache"));
+		expect(written.isFile()).toBe(true);
+	});
+
+	test("runs an agent step again that finished and changed no file, and each step after it", async () => {
+		const { space, harness } = daemon();
+		const { id: projectId } = await space.addProject({
+			repoPath: sandbox.repoPath,
+		});
+		const flow = line([
+			check("one"),
+			agent("two"),
+			check("three"),
+			agent("five"),
+		]);
+		await seedFlows(space, projectId, { night: flow });
+		const first = await space.startRun({ projectId, flowName: "night" });
+		expect((await ended(space, first.id)).status).toBe("failed");
+
+		const started = await space.startRunAgain(first.id);
+		const again = await ended(space, started.id);
+
+		expect(
+			again.steps.map((s) => [s.nodeId, s.keptFrom !== undefined]),
+		).toEqual([
+			["one", true],
+			["two", false],
 			["three", false],
 			["five", false],
 		]);
-		expect(harness.calls).toHaveLength(5);
+		expect(harness.calls).toHaveLength(4);
 	});
 });

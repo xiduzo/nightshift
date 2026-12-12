@@ -131,7 +131,6 @@ export {
 } from "./state";
 export {
 	createRunBus,
-	firstWorktreeTree,
 	followOwnStep,
 	lastEntryAt,
 	openTranscriptWriter,
