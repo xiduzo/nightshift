@@ -1,6 +1,6 @@
 import type { AgentNode, McpServer } from "@nightshift/flows";
 import type { SecretUse } from "../../../contract";
-import { notRead, unreachableNote } from "../../../secrets";
+import { notRead } from "../../../secrets";
 import { noConnectionForNode } from "../domain/connection-words";
 import { expandMcpServers, type McpExpansion } from "../domain/mcp-expansion";
 import { referencedVariables } from "../domain/saved-connection";
@@ -30,11 +30,11 @@ export const expandConnections =
 			names,
 			use: request.use,
 		});
-		const expansion = expandMcpServers(servers, resolved.vars);
+		const expansion = expandMcpServers(
+			servers,
+			resolved.vars,
+			notRead(resolved),
+		);
 		if (expansion.ok) ports.secrets.noteSecretUse(names);
-		else {
-			const note = unreachableNote(notRead(resolved));
-			if (note) return { ...expansion, message: `${expansion.message}${note}` };
-		}
 		return expansion;
 	};

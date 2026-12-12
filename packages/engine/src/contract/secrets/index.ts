@@ -5,3 +5,4 @@ export type {
 	SecretUse,
 	StepRun,
 } from "./secret-use";
+export { missingSecrets } from "./secret-words";

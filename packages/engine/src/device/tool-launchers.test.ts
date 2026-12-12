@@ -165,10 +165,10 @@ describe("prepare", () => {
 			(await launchers(list, {}, undefined, notRead).prepare(["gh-work"]))
 				.message;
 		expect(await words({ projectUnreachable: true })).toBe(
-			"Night Shift could not read the secrets of this project now, so the CLI tool gh-work did not get GH_WORK, GH_SITE. Check that this computer and the computer that keeps this Space are online, then try again.",
+			"Night Shift could not read the secrets of this project now, so the CLI tool gh-work did not get GH_WORK, GH_SITE. The Host of this Space keeps them. Check that this computer and that Host are online, then try again.",
 		);
 		expect(await words({ projectUnreachable: true, unreachable: true })).toBe(
-			"Night Shift could not read the secrets of this project and your Personal secrets now, so the CLI tool gh-work did not get GH_WORK, GH_SITE. Check that this computer and the computer that keeps this Space are online, then try again.",
+			"Night Shift could not read the secrets of this project and your Personal secrets now, so the CLI tool gh-work did not get GH_WORK, GH_SITE. The Host of this Space and your home Host keep them. Check that this computer and those Hosts are online, then try again.",
 		);
 		expect(await words({ personalHere: true })).toBe(
 			"The CLI tool gh-work needs the secrets GH_WORK, GH_SITE, but they are not saved. Save them on the Secrets page, or change the tool's login. Personal secrets do not work on the Host. Move it to the Space or the project.",

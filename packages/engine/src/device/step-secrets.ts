@@ -1,12 +1,11 @@
 import type { McpServerConfig } from "@nightshift/agents/types";
 import type { JsonValue } from "@nightshift/flows";
-import type { SecretUse, StepRun } from "../contract";
+import { missingSecrets, type SecretUse, type StepRun } from "../contract";
 import type { DeviceConnectionsPort } from "./ports";
 import { redactExec, redactSession } from "./redact";
 import { redactText, type SecretMask, secretMask } from "./secret-mask";
 import type { ExecEvent, SessionEvent, ToolResult } from "./types";
 import type { WebRequestResult } from "./web-request";
-import { missingSecrets } from "./words";
 
 export type StepSecrets = {
 	readonly use: SecretUse;

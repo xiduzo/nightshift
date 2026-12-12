@@ -49,7 +49,7 @@ describe("expandConnections", () => {
 		expect(secrets.resolved).toEqual([]);
 	});
 
-	test("a missing secret notes no use, and says which scopes could not be read", async () => {
+	test("secrets that could not be read note no use, and the words lead with that and name the Host that keeps them", async () => {
 		const secrets = inMemoryConnectionSecrets({ unreachable: true });
 		const expand = expandConnections({
 			saved: inMemorySavedConnections([["linear", linear]]),
@@ -58,7 +58,7 @@ describe("expandConnections", () => {
 		expect(await expand({ node: { connections: ["linear"] } })).toEqual({
 			ok: false,
 			message:
-				'The MCP server "linear" needs the secret LINEAR_TOKEN, but it is not saved. Save it on the Secrets page, or remove the reference. Night Shift could not read your Personal secrets now. Check that this computer is online, then try again.',
+				'Night Shift could not read your Personal secrets now, so the MCP server "linear" did not get LINEAR_TOKEN. Your home Host keeps them. Check that this computer and that Host are online, then try again.',
 		});
 		expect(secrets.noted).toEqual([]);
 	});

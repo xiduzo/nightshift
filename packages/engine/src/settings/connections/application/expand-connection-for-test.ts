@@ -1,5 +1,5 @@
 import { type McpServer, mcpServerSchema } from "@nightshift/flows";
-import { notRead, unreachableNote } from "../../../secrets";
+import { notRead } from "../../../secrets";
 import { noConnectionToTest } from "../domain/connection-words";
 import { expandMcpServers, type McpExpansion } from "../domain/mcp-expansion";
 import { referencedVariables } from "../domain/saved-connection";
@@ -31,14 +31,14 @@ export const expandConnectionForTest =
 		const variables = referencedVariables(server);
 		const resolved = await ports.secrets.resolveSecrets({ names: variables });
 		const { vars } = resolved;
-		const expansion = expandMcpServers({ [name]: server }, vars);
+		const expansion = expandMcpServers(
+			{ [name]: server },
+			vars,
+			notRead(resolved),
+		);
 		if (expansion.ok) ports.secrets.noteSecretUse(variables);
-		const note = expansion.ok ? "" : unreachableNote(notRead(resolved));
 		return {
-			expansion:
-				!expansion.ok && note
-					? { ...expansion, message: `${expansion.message}${note}` }
-					: expansion,
+			expansion,
 			values: variables.flatMap((v) => (vars[v] ? [vars[v]] : [])),
 		};
 	};
