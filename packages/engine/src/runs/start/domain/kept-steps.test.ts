@@ -289,7 +289,7 @@ describe("a Gate of the run before", () => {
 
 		const asked = keptChain(byDeadline, { flow, inputs: {} }, works);
 		expect([ids(asked), asked.resumesAt]).toEqual([[], ["approve"]]);
-		expect(asked.why).toBe('Nobody answered "approve". It asks again.');
+		expect(asked.why).toBe('Nobody answered "approve", so it asks again.');
 		expect(ids(keptChain(withFile, { flow, inputs: {} }, works))).toEqual([]);
 	});
 
@@ -323,7 +323,7 @@ describe("the project copy of the run before", () => {
 		expect(ids(chain)).toEqual(["plan"]);
 		expect(chain.resumesAt).toEqual(["build"]);
 		expect(chain.why).toBe(
-			'"build" changed files of the project, or Night Shift has no record that it did not. It does its work again.',
+			'"build" changed files of the project, so it does its work again.',
 		);
 	});
 
@@ -334,9 +334,11 @@ describe("the project copy of the run before", () => {
 			failed("build", 1),
 		]);
 
-		expect(ids(keptChain(stopped, { flow, inputs: {} }, works))).toEqual([
-			"plan",
-		]);
+		const afterStop = keptChain(stopped, { flow, inputs: {} }, works);
+		expect(ids(afterStop)).toEqual(["plan"]);
+		expect(afterStop.why).toBe(
+			'Night Shift has no record of the files that "build" left, so it does its work again.',
+		);
 		expect(ids(keptChain(noRecord, { flow, inputs: {} }, works))).toEqual([]);
 	});
 

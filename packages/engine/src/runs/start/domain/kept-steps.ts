@@ -58,7 +58,7 @@ export const NOT_THE_SAME_INPUTS =
 export const NOT_THE_SAME_VARIABLES = "The variables of the flow changed.";
 export const NOT_THE_SAME_START = "The flow starts at another node now.";
 export const KEEPS_A_VARIABLE =
-	"This flow has a variable that it keeps between runs. Its start value can be another one now.";
+	"This flow keeps a variable between runs, and its value can be another one now.";
 export const VARIABLE_READS_THE_RUN =
 	"A variable of this flow starts from a value of the run itself.";
 export const NOTHING_LEFT = "Each step of the flow finished.";
@@ -95,16 +95,21 @@ function readsTheRun(read: { name: string; path: string[] }): boolean {
 	return read.name === "run" && read.path[0] !== "flow";
 }
 
-function leftCopyAsItWas<O>(run: EarlierRun<O>, step: EarlierStep<O>): boolean {
+function copyAfter<O>(
+	run: EarlierRun<O>,
+	step: EarlierStep<O>,
+): "as-it-was" | "changed" | "not-known" {
 	const recorded = run.steps
 		.filter((each) => !each.stoodIn && each.copyStart !== null)
 		.sort((a, b) => a.startedAt - b.startedAt);
 	const first = recorded[0]?.copyStart;
-	if (first === undefined || step.copyStart !== first) return false;
+	if (first === undefined || step.copyStart === null) return "not-known";
+	if (step.copyStart !== first) return "changed";
 	const next = recorded.find(
 		(each) => each.id !== step.id && each.startedAt > step.startedAt,
 	);
-	return next !== undefined && next.copyStart === first;
+	if (next === undefined) return "not-known";
+	return next.copyStart === first ? "as-it-was" : "changed";
 }
 
 const bytesOf = (value: unknown) =>
@@ -163,11 +168,11 @@ export function keptChain<O>(
 		if (!standsIn(node)) {
 			const label = NODE_TYPE_LABEL[node.type];
 			return stop(
-				`${name} is ${/^[AEIOU]/.test(label) ? "an" : "a"} ${label} node. It always runs.`,
+				`${name} is ${/^[AEIOU]/.test(label) ? "an" : "a"} ${label} node, and it always runs.`,
 			);
 		}
 		if (node.type === "call") {
-			return stop(`${name} runs another flow. It runs again.`);
+			return stop(`${name} runs another flow, so it runs again.`);
 		}
 		if (readers.has(at)) {
 			return stop(
@@ -188,15 +193,21 @@ export function keptChain<O>(
 			return stop(`${name} did not finish in that run.`);
 		}
 		if (step.answers.some((answer) => !answer.byPerson)) {
-			return stop(`Nobody answered ${name}. It asks again.`);
+			return stop(`Nobody answered ${name}, so it asks again.`);
 		}
 		if (step.answerFiles) {
-			return stop(`An answer to ${name} had files. It asks again.`);
+			return stop(`An answer to ${name} had files, so it asks again.`);
 		}
 		const inCopy = works(node) === "worktree" && !step.stoodIn;
-		if (inCopy && !leftCopyAsItWas(earlier, step)) {
+		const copy = inCopy ? copyAfter(earlier, step) : "as-it-was";
+		if (copy === "changed") {
 			return stop(
-				`${name} changed files of the project, or Night Shift has no record that it did not. It does its work again.`,
+				`${name} changed files of the project, so it does its work again.`,
+			);
+		}
+		if (copy === "not-known") {
+			return stop(
+				`Night Shift has no record of the files that ${name} left, so it does its work again.`,
 			);
 		}
 		const size = bytesOf(step.outputs);

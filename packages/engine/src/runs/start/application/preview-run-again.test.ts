@@ -64,7 +64,7 @@ describe("what a run keeps when it starts again", () => {
 		expect(await preview(ADA, { runId: EARLIER, spaceId: SPACE })).toEqual({
 			kept: 0,
 			resumesAt: ["Step one"],
-			why: '"Step one" changed files of the project, or Night Shift has no record that it did not. It does its work again.',
+			why: 'Night Shift has no record of the files that "Step one" left, so it does its work again.',
 		});
 	});
 
