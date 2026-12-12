@@ -3,6 +3,7 @@ import {
 	existsSync,
 	mkdtempSync,
 	readdirSync,
+	realpathSync,
 	rmSync,
 	writeFileSync,
 } from "node:fs";
@@ -12,7 +13,12 @@ import { parseInstant } from "@nightshift/time";
 import { sql } from "drizzle-orm";
 
 import { createDb, type Database } from "./client";
-import { copyDatabase } from "./copy";
+import {
+	copyDatabase,
+	heldCopyBeside,
+	NoRoomForCopy,
+	releaseHeldCopy,
+} from "./copy";
 
 const roots: string[] = [];
 
@@ -104,5 +110,108 @@ describe("copyDatabase", () => {
 			"before-beta-2026-11-29T12-00-00-000Z.db",
 			"notes.txt",
 		]);
+	});
+});
+
+describe("a copy that is held until its change is done", () => {
+	const HELD = "held-change-2026-11-27T12-00-00-000Z.db";
+	const day = 86_400_000;
+
+	async function beside(): Promise<{ db: Database; backups: string }> {
+		const root = realpathSync(folder());
+		const db = createDb({ DATABASE_URL: `file:${join(root, "n.db")}` });
+		await db.run(sql.raw("CREATE TABLE t (v text)"));
+		await db.run(sql.raw("INSERT INTO t VALUES ('before')"));
+		return { db, backups: join(root, "backups") };
+	}
+
+	const valuesIn = async (path: string) => {
+		const copy = createDb(
+			{ DATABASE_URL: `file:${path}` },
+			{ singleFile: true },
+		);
+		try {
+			return await copy.all<{ v: string }>(sql.raw("SELECT v FROM t"));
+		} finally {
+			copy.$client.close();
+		}
+	};
+
+	test("is made once: a later try gets the same file, with the values of the first try", async () => {
+		const { db, backups } = await beside();
+		const first = await heldCopyBeside(db, "change", AT);
+		await db.run(sql.raw("UPDATE t SET v = 'half changed'"));
+
+		const second = await heldCopyBeside(db, "change", AT + day);
+
+		expect(second).toBe(first);
+		expect(readdirSync(backups)).toEqual([HELD]);
+		expect(await valuesIn(first)).toEqual([{ v: "before" }]);
+	});
+
+	test("does not count in the newest 3 copies, and is not removed with them", async () => {
+		const { db, backups } = await beside();
+		await heldCopyBeside(db, "change", AT);
+		for (const days of [1, 2, 3, 4]) {
+			await copyDatabase(db, backups, "other", AT + days * day);
+		}
+		expect(readdirSync(backups).sort()).toEqual([
+			"before-other-2026-11-29T12-00-00-000Z.db",
+			"before-other-2026-11-30T12-00-00-000Z.db",
+			"before-other-2026-12-01T12-00-00-000Z.db",
+			HELD,
+		]);
+	});
+
+	test("becomes one of the copies when its change is done", async () => {
+		const { db, backups } = await beside();
+		await heldCopyBeside(db, "change", AT);
+
+		const path = await releaseHeldCopy(db, "change");
+
+		expect(path).toBe(
+			join(backups, "before-change-2026-11-27T12-00-00-000Z.db"),
+		);
+		expect(readdirSync(backups)).toEqual([
+			"before-change-2026-11-27T12-00-00-000Z.db",
+		]);
+		expect(await releaseHeldCopy(db, "change")).toBeNull();
+	});
+
+	test("is refused before a byte is written when the disk has no room for it", async () => {
+		const { db, backups } = await beside();
+		const refused = await heldCopyBeside(
+			db,
+			"change",
+			AT,
+			async () => 100,
+		).catch((error: unknown) => error);
+		expect(refused).toBeInstanceOf(NoRoomForCopy);
+		expect(refused).toMatchObject({ folder: backups, free: 100 });
+		expect((refused as NoRoomForCopy).needed).toBeGreaterThan(100);
+		expect(readdirSync(backups)).toEqual([]);
+	});
+
+	test("a part that an earlier try left is not taken for a copy", async () => {
+		const { db, backups } = await beside();
+		await heldCopyBeside(db, "other", AT);
+		writeFileSync(join(backups, `${HELD}.part`), "half a copy");
+
+		const path = await heldCopyBeside(db, "change", AT);
+
+		expect(path).toBe(join(backups, HELD));
+		expect(await valuesIn(path)).toEqual([{ v: "before" }]);
+		expect(readdirSync(backups).sort()).toEqual([
+			HELD,
+			"held-other-2026-11-27T12-00-00-000Z.db",
+		]);
+	});
+
+	test("a database in memory has no file to copy", async () => {
+		const db = createDb({ DATABASE_URL: ":memory:" });
+		expect(await heldCopyBeside(db, "change", AT)).toBe(
+			"none, the database is in memory",
+		);
+		expect(await releaseHeldCopy(db, "change")).toBeNull();
 	});
 });

@@ -1,4 +1,10 @@
-import { copyDatabaseBeside, type Database, runBatch } from "@nightshift/db";
+import {
+	type Database,
+	heldCopyBeside,
+	NoRoomForCopy,
+	releaseHeldCopy,
+	runBatch,
+} from "@nightshift/db";
 import { event, sessionCostCorrected } from "@nightshift/db/schema";
 import { now } from "@nightshift/time";
 import { and, asc, eq, gt, isNotNull, lte, sql } from "drizzle-orm";
@@ -23,6 +29,7 @@ import {
 const FILL_CHUNK = 50;
 const START_PAGE = 1000;
 const COPY_NAME = "session-cost-corrected";
+const NO_FILE = "none, the database is in memory";
 
 const turn = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
@@ -42,11 +49,36 @@ type Deps = {
 	facts: ListFacts;
 	check: ReturnType<typeof factsCheck>;
 	price: TokenPrice;
+	room?: (folder: string) => Promise<number>;
 	exclusive<T>(runIds: readonly string[], fn: () => Promise<T>): Promise<T>;
 	readRuns(runIds: readonly string[]): Promise<LoggedEvent[]>;
 	reread(runId: string): Promise<void>;
 	warn(line: string, error: unknown): void;
 };
+
+class NoCopy extends Error {
+	constructor(
+		readonly rows: number,
+		readonly why: unknown,
+	) {
+		super("no copy of the database");
+	}
+}
+
+const megabytes = (bytes: number) => Math.ceil(bytes / 1_000_000);
+
+function noCopyLine({ rows, why }: NoCopy): string {
+	const what = `Night Shift did not correct the cost of ${rows} continued agent sessions, because it could not copy the database first.`;
+	const then = "The costs stay as they are until then.";
+	if (why instanceof NoRoomForCopy) {
+		return `${what} The copy needs ${megabytes(why.needed)} MB, and the disk of ${why.folder} has ${megabytes(why.free)} MB free. Free the space, then start Night Shift again. ${then}`;
+	}
+	const reason = (why instanceof Error ? why.message : String(why)).replace(
+		/\.?$/,
+		".",
+	);
+	return `${what} The reason: ${reason} Fix that, then start Night Shift again. ${then}`;
+}
 
 const resumeId = sql`json_extract(${event.payload}, '$.resumeSessionId')`;
 
@@ -116,7 +148,11 @@ export function startFills(deps: Deps) {
 
 	async function correct(): Promise<CostCorrection | null> {
 		const [mark] = await db.select().from(sessionCostCorrected);
-		if (!mark || mark.correctedAt !== null) return null;
+		if (!mark) return null;
+		if (mark.correctedAt !== null) {
+			await releaseHeldCopy(db, COPY_NAME);
+			return null;
+		}
 		const { through } = mark;
 		const candidates = await runsWithContinuedSessions(db, through);
 		const done: CostCorrection = {
@@ -130,14 +166,20 @@ export function startFills(deps: Deps) {
 			copy: null,
 		};
 		const wrong: string[] = [];
+		let rows = 0;
 		for (const runId of candidates) {
 			await turn();
 			const found = await fixesOf(runId, through);
 			done.unpriced += found.unpriced;
+			rows += found.fixes.length;
 			if (found.fixes.length > 0) wrong.push(runId);
 		}
 		if (wrong.length > 0) {
-			done.copy = await copyDatabaseBeside(db, COPY_NAME, now());
+			await heldCopyBeside(db, COPY_NAME, now(), deps.room).catch(
+				(error: unknown) => {
+					throw new NoCopy(rows, error);
+				},
+			);
 		}
 		for (const runId of wrong) {
 			await turn();
@@ -155,6 +197,7 @@ export function startFills(deps: Deps) {
 			.update(sessionCostCorrected)
 			.set({ correctedAt: now() })
 			.where(eq(sessionCostCorrected.id, mark.id));
+		done.copy = (await releaseHeldCopy(db, COPY_NAME)) ?? NO_FILE;
 		return done;
 	}
 
@@ -168,6 +211,10 @@ export function startFills(deps: Deps) {
 				);
 			},
 			(error: unknown) => {
+				if (error instanceof NoCopy) {
+					console.warn(noCopyLine(error));
+					return;
+				}
 				warn(
 					"[engine] could not correct the cost of continued sessions, the next start tries again",
 					error,
