@@ -47,11 +47,13 @@ FROM cgr.dev/chainguard/wolfi-base:latest AS runtime
 # jq and curl for the built-in kits: the GitHub and knowledge kits read JSON
 # with jq, the web and Confluence kits fetch with curl. ollama and its CPU
 # runner (about 70 MB) for search by meaning: Night Shift runs `ollama serve`
-# as its child, no second container and no entrypoint script.
+# as its child, no second container and no entrypoint script. tini is
+# process 1: it collects the processes that an agent leaves behind, so
+# they do not stay in the process table as zombies.
 # The `bun` user (uid 1000) stays, for the images built on this one. No file
 # keeps a setuid or setgid bit: no program lets `bun` become root.
 RUN apk upgrade --no-cache \
-	&& apk add --no-cache git openssh-client jq curl ollama ollama-cpu \
+	&& apk add --no-cache git openssh-client jq curl ollama ollama-cpu tini \
 	&& addgroup -g 1000 bun \
 	&& adduser -u 1000 -G bun -D -s /bin/sh bun \
 	&& find / -xdev -perm /6000 -type f -exec chmod a-s {} + \
@@ -82,5 +84,5 @@ EXPOSE 3000
 # picks up again.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=2m --retries=3 \
 	CMD ["nightshift", "health"]
-ENTRYPOINT ["nightshift"]
+ENTRYPOINT ["tini", "--", "nightshift"]
 CMD ["serve"]
