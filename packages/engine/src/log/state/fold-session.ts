@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { LoggedEvent } from "../events";
 import type { Draft } from "./draft";
 import { settle } from "./fold-step";
@@ -14,6 +15,7 @@ export function applySessionEvent(
 			id: sessionId,
 			stepId: e.stepId,
 			prompt: e.payload.prompt,
+			promptKey: promptKey(e.payload.prompt),
 			resumeSessionId: e.payload.resumeSessionId,
 			harness: e.payload.harness,
 			harnessSessionId: null,
@@ -50,6 +52,10 @@ export function applySessionEvent(
 					i === at ? (session as DerivedSession) : s,
 				);
 	run.steps.set(step.id, settle({ ...step, sessions }));
+}
+
+export function promptKey(prompt: string): string {
+	return createHash("sha256").update(prompt).digest("hex").slice(0, 16);
 }
 
 function openingOf(run: Draft, stepId: string | null): number | null {

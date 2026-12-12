@@ -108,7 +108,21 @@ export type FlowMove = { runId: string } & (
 			notes: number;
 			lastNote: string;
 	  }
-	| { kind: "leftOpen"; nodeId: string; open: number; asked: number }
+	| {
+			kind: "noAnswer";
+			nodeId: string;
+			byDeadline: number;
+			left: number;
+			asked: number;
+			deadline: boolean;
+	  }
+	| {
+			kind: "sameQuestion";
+			nodeId: string;
+			same: number;
+			asked: number;
+			usd: number;
+	  }
 	| {
 			kind: "wait";
 			nodeId: string | null;

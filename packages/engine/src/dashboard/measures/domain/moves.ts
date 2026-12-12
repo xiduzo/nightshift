@@ -4,6 +4,11 @@ import type { RunDetailIn } from "./runs";
 type StepSummary = RunDetailIn["steps"][number];
 
 import type { FlowMove, MoveGuard, MoveSetupCause } from "./changes-types";
+import {
+	acrossMoves,
+	type RunMoveFacts,
+	type WeightedMove,
+} from "./moves-across";
 
 export const MOVE_RUNS = PATTERN_RUNS;
 
@@ -26,7 +31,7 @@ const GUARD_ENDS: Record<string, MoveGuard> = {
 	"guard.max_steps": "max_steps",
 };
 
-type Weighted = { weight: number; move: FlowMove };
+type Weighted = WeightedMove;
 
 function topLevel(run: RunDetailIn): StepSummary[] {
 	return run.steps.filter((step) => step.scope === null);
@@ -119,7 +124,6 @@ type GateTally = {
 	nodeId: string;
 	asked: number;
 	answers: Map<string, number>;
-	open: number;
 	notes: string[];
 	waited: number;
 	deadline: boolean;
@@ -137,7 +141,6 @@ function gateTallies(runs: readonly RunDetailIn[]): GateTally[] {
 				nodeId: step.nodeId,
 				asked: 0,
 				answers: new Map(),
-				open: 0,
 				notes: [],
 				waited: 0,
 				deadline: false,
@@ -152,8 +155,7 @@ function gateTallies(runs: readonly RunDetailIn[]): GateTally[] {
 			)?.answeredBy;
 			const closedAt = step.endedAt ?? run.endedAt;
 			if (closedAt !== null) gate.waited += closedAt - step.gate.openedAt;
-			if (!step.outcome) gate.open++;
-			else if (by === "person") {
+			if (step.outcome && by === "person") {
 				bump(gate.answers, step.outcome);
 				const note = step.outputs.note;
 				if (typeof note === "string" && note.trim()) gate.notes.push(note);
@@ -194,18 +196,6 @@ function gateMoves(runs: readonly RunDetailIn[]): Weighted[] {
 					step: gate.step,
 					notes: gate.notes.length,
 					lastNote: gate.notes.at(-1) ?? "",
-					runId: gate.runId,
-				},
-			});
-		}
-		if (gate.open >= 3 && gate.open * 2 >= gate.asked) {
-			out.push({
-				weight: 55 + gate.open,
-				move: {
-					kind: "leftOpen",
-					nodeId: gate.nodeId,
-					open: gate.open,
-					asked: gate.asked,
 					runId: gate.runId,
 				},
 			});
@@ -439,22 +429,40 @@ function runMoves(runs: readonly RunDetailIn[]): Weighted[] {
 	return out;
 }
 
-export function nextMoves(runs: readonly RunDetailIn[]): FlowMove[] {
-	if (runs.length === 0) return [];
+export function nextMoves(
+	runs: readonly RunDetailIn[],
+	across: readonly RunMoveFacts[] = [],
+): FlowMove[] {
+	if (runs.length === 0 && across.length === 0) return [];
 	const ends = endMoves(runs);
 	const explained = new Set(
 		ends.flatMap(({ move }) =>
 			move.kind === "edge" || move.kind === "loopLimit" ? [move.nodeId] : [],
 		),
 	);
+	const wider = acrossMoves(across);
+	const unanswered = new Set(
+		wider.flatMap(({ move }) =>
+			move.kind === "noAnswer" ? [move.nodeId] : [],
+		),
+	);
 	return [
 		...ends,
-		...gateMoves(runs),
+		...gateMoves(runs).filter(
+			({ move }) =>
+				!(
+					move.kind === "wait" &&
+					(move.nodeId === null
+						? unanswered.size > 0
+						: unanswered.has(move.nodeId))
+				),
+		),
 		...stepMoves(runs).filter(
 			({ move }) => !(move.kind === "endsRuns" && explained.has(move.nodeId)),
 		),
 		...deciderMoves(runs),
 		...runMoves(runs),
+		...wider,
 	]
 		.sort((a, b) => b.weight - a.weight)
 		.map((weighted) => weighted.move);

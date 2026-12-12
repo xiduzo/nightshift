@@ -228,7 +228,7 @@ A row with an arrow opens. It shows what your changes to the flow did, and what 
 
 - **The timeline** shows the runs over twice the days that you chose. A green dot finished, a red dot did not. A ring means that the run needed you without a plan. A mark shows each change of the flow. Point at a mark to see what changed. Select a dot to open its run.
 - **Before and after** compares the runs since your last change with the 10 runs before it. It also compares the days that you chose with as many days before. An arrow shows a number that moved by 10% or more. It is green when the number got better, and red when it got worse.
-- **The next change to try** lists what the runs show, the most important first. Each line says what to do and why. **Improve with an agent** opens the flow with a chat. The agent reads the run and proposes a change. You decide whether to apply it.
+- **The next change to try** lists what the runs show, the most important first. Each line says what to do and why. Two examples: a step that gets the same question in run after run and gives the same outcome, and a Gate that nobody answers. **Improve with an agent** opens the flow with a chat. The agent reads the run and proposes a change. You decide whether to apply it.
 
 Saves less than 30 minutes apart count as one change. A save that only moves nodes on the canvas is no change. After you change a flow, the table shows the effect when the next runs end. Make one change at a time. Then you can see what each change did.
 

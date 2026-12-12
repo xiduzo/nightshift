@@ -40,6 +40,7 @@ import type {
 	RunWarning,
 	SubflowRun,
 } from "../views";
+import { moveFacts } from "./move-facts";
 
 const NO_FLOW: Flow = flowSchema.parse({
 	version: FLOW_VERSION,
@@ -171,6 +172,7 @@ export function runFacts(run: RunState) {
 			),
 			ladder: runRungs(ladder.landings),
 		},
+		moves: moveFacts(steps),
 	};
 }
 
@@ -233,7 +235,7 @@ export function toSummary(
 	walker: RunWalker,
 	device: RunDevice = walker,
 ): RunSummary {
-	const { waitReason: _, worktree, lastAt, ...rest } = facts;
+	const { waitReason: _, moves: __, worktree, lastAt, ...rest } = facts;
 	const where = worktree ?? row;
 	return {
 		id: row.id,

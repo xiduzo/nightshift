@@ -36,6 +36,7 @@ export type DerivedSession = {
 	id: string;
 	stepId: string | null;
 	prompt: string;
+	promptKey: string;
 	resumeSessionId: string | null;
 	harness: AgentHarnessName;
 	harnessSessionId: string | null;

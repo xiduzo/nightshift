@@ -2,7 +2,7 @@ import type { AnswerCost } from "../../assistant";
 import type { Actor } from "../../contract";
 import type { RunEnergy } from "../../energy";
 import type { FlowRevisionItem } from "../../flows";
-import type { RunDetail, RunSummary } from "../../read";
+import type { MoveFacts, RunDetail, RunSummary } from "../../read";
 
 /** @filledBy engine/wire */
 export type DashboardRuns = {
@@ -14,6 +14,10 @@ export type DashboardRuns = {
 		actor: Actor,
 		request: { spaceId: string; runId: string },
 	): Promise<RunDetail>;
+	moveFacts(
+		actor: Actor,
+		request: { spaceId: string; runIds: readonly string[] },
+	): Promise<ReadonlyMap<string, MoveFacts>>;
 };
 
 /** @filledBy engine/wire */

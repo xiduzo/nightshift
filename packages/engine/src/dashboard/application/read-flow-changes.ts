@@ -48,22 +48,30 @@ export const readFlowChanges =
 			})),
 		);
 		const start = lastDays(range, now, timeZone)[0] ?? now;
-		const recent = runs
-			.filter((run) => run.createdAt >= start)
-			.slice(-MOVE_RUNS);
-		const details = (
-			await Promise.allSettled(
+		const inRange = runs.filter((run) => run.createdAt >= start);
+		const recent = inRange.slice(-MOVE_RUNS);
+		const [read, facts] = await Promise.all([
+			Promise.allSettled(
 				recent.map((run) => ports.runs.get(actor, { spaceId, runId: run.id })),
-			)
-		).flatMap((result) =>
+			),
+			ports.runs.moveFacts(actor, {
+				spaceId,
+				runIds: inRange.map((run) => run.id),
+			}),
+		]);
+		const details = read.flatMap((result) =>
 			result.status === "fulfilled" ? [result.value] : [],
 		);
+		const across = inRange.map((run) => ({
+			runId: run.id,
+			...(facts.get(run.id) ?? { asks: [], gates: [] }),
+		}));
 		return summarizeChanges(runs, revisions, {
 			now,
 			timeZone,
 			range,
 			notes: notesOfFlow(name, runs, revisions, request.notes),
-			moves: nextMoves(details),
+			moves: nextMoves(details, across),
 			read: details.length,
 		});
 	};

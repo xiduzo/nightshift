@@ -43,7 +43,8 @@ const TONE: Record<FlowMove["kind"], MoveTone> = {
 	sameAnswer: "up",
 	unsure: "hold",
 	notes: "hold",
-	leftOpen: "hold",
+	noAnswer: "hold",
+	sameQuestion: "hold",
 	wait: "hold",
 	loop: "hold",
 	stalled: "hold",
@@ -100,6 +101,15 @@ function quote(text: string, max = 90): string {
 	return line.length > max ? `${line.slice(0, max - 1)}…` : line;
 }
 
+function noAnswerWhy(move: Extract<FlowMove, { kind: "noAnswer" }>): string {
+	const nobody = `Nobody answered ${move.nodeId} ${move.byDeadline + move.left} of ${move.asked} times`;
+	if (move.left === 0) return `${nobody}, and its deadline chose for you.`;
+	if (move.byDeadline === 0) {
+		return `${nobody}, and the run ended while it waited.`;
+	}
+	return `${nobody}. Its deadline chose ${count(move.byDeadline, "time", "times")}, and ${count(move.left, "run", "runs")} ended while it waited.`;
+}
+
 function percent(share: number): string {
 	return `${Math.round(share * 100)}%`;
 }
@@ -144,10 +154,23 @@ export function moveText(
 				title: `Turn your notes at ${move.nodeId} into instructions for ${move.step ?? "the step before it"}`,
 				why: `You sent the work back ${move.notes} times with a note. The last one: “${quote(move.lastNote)}”`,
 			};
-		case "leftOpen":
+		case "noAnswer":
 			return {
-				title: `Give ${move.nodeId} a deadline, or remove it`,
-				why: `${move.open} of ${move.asked} runs ended while ${move.nodeId} waited for you.`,
+				title: move.deadline
+					? `Let a rule or a model choose at ${move.nodeId}, or remove it`
+					: `Give ${move.nodeId} a deadline, or let a rule or a model choose`,
+				why: `${noAnswerWhy(move)} ${
+					move.deadline
+						? "To keep it, answer from your phone, or set a longer or a shorter deadline."
+						: "To keep it as it is, answer from your phone."
+				}`,
+			};
+		case "sameQuestion":
+			return {
+				title: `Put what changes into the prompt of ${move.nodeId}, and let a rule skip what did not change`,
+				why: `${move.nodeId} got a question it had before ${move.same} of ${move.asked} times, and ended on the same outcome.${
+					move.usd > 0 ? ` That work cost ${format.cost(move.usd)}.` : ""
+				}`,
 			};
 		case "wait":
 			return {

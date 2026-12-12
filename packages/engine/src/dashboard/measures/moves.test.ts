@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { RunDetail } from "../../read";
 import { NO_METRICS } from "../adapters/out/in-memory-neighbours";
 import { nextMoves } from "./domain/moves";
+import type { RunMoveFacts } from "./domain/moves-across";
 
 type Step = RunDetail["steps"][number];
 type Edge = RunDetail["flow"]["edges"][number];
@@ -246,15 +247,6 @@ describe("what a person does at a Gate", () => {
 		);
 	});
 
-	test("runs that ended while a Gate waited", () => {
-		const runs = [1, 2, 3].map(() =>
-			run([gate("review", null)], { status: "stopped", result: null }),
-		);
-		expect(nextMoves(runs)).toContainEqual(
-			expect.objectContaining({ kind: "leftOpen", open: 3, asked: 3 }),
-		);
-	});
-
 	test("runs that waited most of their time: the Gate that waited longest", () => {
 		const runs = [1, 2].map(() =>
 			run([gate("approve", "go", { waitMs: 3 * 60 * 60_000 })], {
@@ -313,5 +305,189 @@ describe("over all the runs", () => {
 
 	test("no runs, no moves", () => {
 		expect(nextMoves([])).toEqual([]);
+	});
+});
+
+describe("what the runs of the whole range show", () => {
+	const one = [run([step("build", "pass")])];
+	let n = 0;
+	const asks = (
+		list: readonly (readonly [prompt: string, outcome: string, usd?: number])[],
+		nodeId = "triage",
+	): RunMoveFacts[] =>
+		list.map(([prompt, outcome, usd = 0.5]) => ({
+			runId: `across-${++n}`,
+			asks: [{ nodeId, prompt, outcome, usd }],
+			gates: [],
+		}));
+	const gates = (
+		list: readonly ("person" | "deadline" | null)[],
+		deadline = true,
+	): RunMoveFacts[] =>
+		list.map((by) => ({
+			runId: `across-${++n}`,
+			asks: [],
+			gates: [{ nodeId: "review", by, deadline }],
+		}));
+	const repeat = <T>(times: number, value: T): T[] =>
+		Array.from({ length: times }, () => value);
+
+	test("a step that gets the same question again and gives the same outcome: put what changes into it", () => {
+		const across = asks([
+			...repeat(7, ["item 1", "not ready"] as const),
+			["item 2", "done"],
+			["item 3", "done"],
+			["item 2", "done"],
+			["item 4", "done"],
+			["item 5", "done"],
+		]);
+		const moves = nextMoves(one, across);
+		expect(moves).toContainEqual({
+			kind: "sameQuestion",
+			nodeId: "triage",
+			same: 7,
+			asked: 12,
+			usd: 3.5,
+			runId: across[9]?.runId as string,
+		});
+	});
+
+	test("the same question with another outcome is no repeat", () => {
+		const across = asks([
+			...repeat(4, ["item 1", "not ready"] as const),
+			["item 1", "done"],
+			["item 1", "not ready"],
+			["item 1", "done"],
+			["item 1", "not ready"],
+		]);
+		expect(nextMoves(one, across)).not.toContainEqual(
+			expect.objectContaining({ kind: "sameQuestion" }),
+		);
+	});
+
+	test("a step that repeats a few times gets no hint", () => {
+		const few = asks(repeat(5, ["item 1", "not ready"] as const));
+		expect(nextMoves(one, few)).not.toContainEqual(
+			expect.objectContaining({ kind: "sameQuestion" }),
+		);
+	});
+
+	test("repeats that are under a third of the steps get no hint", () => {
+		const fresh = Array.from(
+			{ length: 14 },
+			(_, i) => [`item ${i + 10}`, "done"] as const,
+		);
+		const across = asks([
+			...repeat(6, ["item 1", "not ready"] as const),
+			...fresh,
+		]);
+		expect(nextMoves(one, across)).not.toContainEqual(
+			expect.objectContaining({ kind: "sameQuestion" }),
+		);
+		expect(nextMoves(one, across.slice(0, 15))).toContainEqual(
+			expect.objectContaining({ kind: "sameQuestion", same: 5, asked: 15 }),
+		);
+	});
+
+	test("the question of one step is not the question of another step", () => {
+		const across = [
+			...asks(repeat(3, ["item 1", "not ready"] as const), "triage"),
+			...asks(repeat(3, ["item 1", "not ready"] as const), "check"),
+		];
+		expect(nextMoves(one, across)).not.toContainEqual(
+			expect.objectContaining({ kind: "sameQuestion" }),
+		);
+	});
+
+	test("a Gate whose deadline answers: nobody answers it", () => {
+		const across = gates(repeat(5, "deadline" as const));
+		expect(nextMoves(one, across)).toContainEqual({
+			kind: "noAnswer",
+			nodeId: "review",
+			byDeadline: 5,
+			left: 0,
+			asked: 5,
+			deadline: true,
+			runId: across[4]?.runId as string,
+		});
+	});
+
+	test("runs that ended while a Gate waited count with the deadline answers", () => {
+		const across = [
+			...gates(["person", "deadline", null, "deadline"]),
+			...gates(["person"]),
+		];
+		expect(nextMoves(one, across)).toContainEqual({
+			kind: "noAnswer",
+			nodeId: "review",
+			byDeadline: 2,
+			left: 1,
+			asked: 5,
+			deadline: true,
+			runId: across[3]?.runId as string,
+		});
+		expect(nextMoves(one, gates([null, null, null], false))).toContainEqual(
+			expect.objectContaining({
+				kind: "noAnswer",
+				byDeadline: 0,
+				left: 3,
+				asked: 3,
+				deadline: false,
+			}),
+		);
+	});
+
+	test("a Gate that a person answers most times, or that asked twice, gets no hint", () => {
+		const mostly = gates([
+			"person",
+			"person",
+			"person",
+			"person",
+			"deadline",
+			"deadline",
+			null,
+		]);
+		expect(nextMoves(one, mostly)).not.toContainEqual(
+			expect.objectContaining({ kind: "noAnswer" }),
+		);
+		expect(nextMoves(one, gates(["deadline", null]))).not.toContainEqual(
+			expect.objectContaining({ kind: "noAnswer" }),
+		);
+	});
+
+	test("a Gate that nobody answers replaces the hint to give the Gate a deadline", () => {
+		const waited = [1, 2].map(() =>
+			run([gate("review", "go", { waitMs: 3 * 60 * 60_000 })], {
+				metrics: {
+					wallMs: 4 * 60 * 60_000,
+					agentMs: 60 * 60_000,
+					gateWaitMs: 3 * 60 * 60_000,
+				} as RunDetail["metrics"],
+			}),
+		);
+		expect(nextMoves(waited).map((move) => move.kind)).toContain("wait");
+		const kinds = nextMoves(waited, gates(repeat(5, "deadline" as const))).map(
+			(move) => move.kind,
+		);
+		expect(kinds).toContain("noAnswer");
+		expect(kinds).not.toContain("wait");
+	});
+
+	test("a run that stops comes before both, and a Gate nobody answers before a repeated question", () => {
+		const stopped = [1, 2].map(() =>
+			run([step("branch", "failed")], {
+				status: "failed",
+				edges: [edge("branch", "ready", "build")],
+			}),
+		);
+		const across = [
+			...asks(repeat(30, ["item 1", "not ready"] as const)),
+			...gates(repeat(30, "deadline" as const)),
+		];
+		expect(nextMoves(stopped, across).map((move) => move.kind)).toEqual([
+			"edge",
+			"noAnswer",
+			"sameQuestion",
+		]);
 	});
 });

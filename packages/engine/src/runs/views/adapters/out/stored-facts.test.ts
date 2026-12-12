@@ -202,7 +202,8 @@ describe("the list facts the run log stores", () => {
 		for (const e of lifecycle().slice(0, 10))
 			await log.append(asAppend(e) as never);
 		expect(await log.filled()).toBe(0);
-		const facts = { ...listFactsOfRuns(), version: 3 };
+		const current = listFactsOfRuns();
+		const facts = { ...current, version: current.version + 1 };
 		const updated = createRunLog(db, {
 			walkerId: deviceId,
 			dataDir: "/nowhere",
@@ -213,7 +214,7 @@ describe("the list facts the run log stores", () => {
 			.select({ version: storedFacts.version })
 			.from(storedFacts)
 			.where(eq(storedFacts.runId, RUN));
-		expect(row?.version).toBe(3);
+		expect(row?.version).toBe(current.version + 1);
 		const again = createRunLog(db, {
 			walkerId: deviceId,
 			dataDir: "/nowhere",
