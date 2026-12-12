@@ -83,6 +83,7 @@ describe("a Hand-off that fails", () => {
 async function pushing(
 	onB: readonly string[],
 	pushFails: (push: number) => boolean,
+	during: () => Promise<void> = () => Bun.sleep(20),
 ) {
 	const h = await startRun(
 		sandbox,
@@ -105,7 +106,7 @@ async function pushing(
 			const push = pushes;
 			if (busy) throw new Error("failed to push some refs");
 			busy = true;
-			await Bun.sleep(20);
+			await during();
 			busy = false;
 			if (pushFails(push)) throw new Error("failed to push some refs");
 			return { commit: "c0ffee", branch: "nightshift/test" };
@@ -148,19 +149,39 @@ describe("steps of one run that need the same Hand-off", () => {
 		});
 	});
 
-	test("a Hand-off that fails is not kept: the next try makes a new one", async () => {
-		const { h, read } = await pushing(["two"], (push) => push === 1);
+	test("a Hand-off that fails ends each step that waited for it, and is not kept: the next try makes a new one", async () => {
+		const { h, read } = await pushing(["two", "three"], (push) => push === 1);
 		expect(await read()).toEqual({
-			outcomes: ["error"],
+			outcomes: ["error", "error"],
 			pushes: 1,
 			handedOff: 0,
 		});
 		await drive(h, inputOf({ kind: "goto", nodeId: "two", update: {} }));
 		expect(await read()).toEqual({
-			outcomes: ["pass"],
+			outcomes: ["pass", "error"],
 			pushes: 2,
 			handedOff: 1,
 		});
+	});
+
+	test("two runs that move at the same time each make their own Hand-off", async () => {
+		let entered = 0;
+		const both = Promise.withResolvers<void>();
+		const during = async () => {
+			entered += 1;
+			if (entered === 2) both.resolve();
+			await Promise.race([both.promise, Bun.sleep(500)]);
+		};
+		const runs = await Promise.all([
+			pushing(["two"], () => false, during),
+			pushing(["two"], () => false, during),
+		]);
+		const moved = { outcomes: ["pass"], pushes: 1, handedOff: 1 };
+		expect(await Promise.all(runs.map(({ read }) => read()))).toEqual([
+			moved,
+			moved,
+		]);
+		expect(new Set(runs.map(({ h }) => h.runId)).size).toBe(2);
 	});
 });
 
