@@ -21,7 +21,7 @@ import {
 	zombiesStay,
 } from "./process-table";
 
-export const END_GRACE_MS = 3_000;
+export const END_GRACE_MS = 10_000;
 const ORPHAN_GRACE_MS = 5_000;
 const KILL_WAIT_MS = 1_000;
 const TREE_KNOWN_WITHIN_MS = 300;
