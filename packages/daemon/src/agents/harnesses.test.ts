@@ -84,7 +84,9 @@ describe("a custom agent", () => {
 		expect(reads).toBe(1);
 	});
 
-	test("whose env names a secret that is not saved ends its session with what to do", async () => {
+	async function endOfGoose(
+		notRead: { projectUnreachable?: boolean } = {},
+	): Promise<unknown> {
 		const settings = {
 			current: () => ({
 				customAgents: [
@@ -102,7 +104,11 @@ describe("a custom agent", () => {
 		const harnesses = localHarnesses({
 			settings,
 			connections: {
-				expandEnv: async () => ({ ok: false, missing: ["GOOSE_KEY"] }),
+				expandEnv: async () => ({
+					ok: false,
+					missing: ["GOOSE_KEY"],
+					...notRead,
+				}),
 			},
 		});
 		const goose = harnesses.get("acp:goose");
@@ -117,10 +123,22 @@ describe("a custom agent", () => {
 		})) {
 			last = event;
 		}
-		expect(last).toMatchObject({
+		return last;
+	}
+
+	test("whose env names a secret that is not saved ends its session with what to do", async () => {
+		expect(await endOfGoose()).toMatchObject({
 			type: "error",
 			message:
 				"Goose needs the secret GOOSE_KEY, but it is not saved. Save it on the Secrets page, or remove the reference.",
+		});
+	});
+
+	test("whose secret could not be read ends its session with that, and names the Host that keeps it", async () => {
+		expect(await endOfGoose({ projectUnreachable: true })).toMatchObject({
+			type: "error",
+			message:
+				"Night Shift could not read the secrets of this project now, so Goose did not get GOOSE_KEY. The Host of this Space keeps them. Check that this computer and that Host are online, then try again.",
 		});
 	});
 });

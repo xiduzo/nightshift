@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { SecretUse } from "../../../contract";
 import {
-	PERSONAL_ON_HOST,
 	type SecretPlace,
 	type SecretScopes,
 	secretScopes,
@@ -61,9 +60,5 @@ describe("secretScopes", () => {
 		expect(takenOverSecrets(host)).toBe(
 			"Space and project secrets work there. Personal secrets and secrets saved on another computer do not.",
 		);
-	});
-
-	test("the words of a Personal secret on a Host say where to move it (ADR 18)", () => {
-		expect(PERSONAL_ON_HOST).toContain("Move it to the Space or the project.");
 	});
 });

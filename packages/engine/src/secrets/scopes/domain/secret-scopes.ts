@@ -16,9 +16,6 @@ export function secretScopes(use: SecretUse, at: SecretPlace): SecretScopes {
 	};
 }
 
-export const PERSONAL_ON_HOST =
-	"Personal secrets do not work on the Host. Move it to the Space or the project.";
-
 export function takenOverSecrets(at: SecretPlace): string {
 	return secretScopes({}, at).personal === "read"
 		? "Space and project secrets work there. Secrets saved only on another computer do not."

@@ -9,7 +9,6 @@ export {
 	type SecretView,
 	savedSecretSchema,
 	takenOverSecrets,
-	unreachableNote,
 } from "./scopes";
 export { type ExpandedEnv, notRead } from "./uses";
 export { wireSecrets } from "./wire";

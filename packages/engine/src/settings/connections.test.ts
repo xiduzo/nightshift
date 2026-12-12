@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { NIGHT_SHIFT, type PersonActor, type StepRun } from "../contract";
-import type { ComputerSecrets } from "../secrets";
 import {
-	type PersonalSecrets,
-	type ProjectSecrets,
-	unreachableNote,
+	missingSecrets,
+	NIGHT_SHIFT,
+	type PersonActor,
+	type StepRun,
+} from "../contract";
+import type {
+	ComputerSecrets,
+	PersonalSecrets,
+	ProjectSecrets,
 } from "../secrets";
 import { createConnectionStore } from "../testing/config-stores";
 import { createSandbox, type Sandbox } from "../testing/test-support";
@@ -794,9 +798,14 @@ describe("Project secrets (ADR 13)", () => {
 			missing: ["MINE"],
 			personalHere: true,
 		});
-		expect(unreachableNote(found as { personalHere: boolean })).toContain(
-			"Move it to the Space or the project.",
-		);
+		expect(
+			missingSecrets(
+				"The command",
+				["MINE"],
+				found as { personalHere: boolean },
+				() => "remove it from the node",
+			),
+		).toContain("Move it to the Space or the project.");
 		const shared = await store.secretEnv(["C", "P"], { run: step });
 		expect(shared).toEqual({
 			ok: true,
