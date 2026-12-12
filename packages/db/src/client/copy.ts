@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { mkdir, readdir, rm, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { iso } from "@nightshift/time";
 import { sql } from "drizzle-orm";
 
@@ -38,6 +38,21 @@ export async function copyDatabase(
 	}
 	await removeOlderCopies(folder);
 	return path;
+}
+
+export async function copyDatabaseBeside(
+	db: Database,
+	before: string,
+	at: number,
+): Promise<string> {
+	if (db.$client.protocol !== "file") {
+		return copyDatabase(db, "backups", before, at);
+	}
+	const [main] = await db.all<{ name: string; file: string | null }>(
+		sql.raw("PRAGMA database_list"),
+	);
+	if (!main?.file) return "none, the database is in memory";
+	return copyDatabase(db, join(dirname(main.file), "backups"), before, at);
 }
 
 async function removeOlderCopies(folder: string): Promise<void> {

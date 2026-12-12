@@ -1,11 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { now } from "@nightshift/time";
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/libsql/migrator";
 
-import { copyDatabase, type Database } from "../client";
+import { copyDatabaseBeside, type Database } from "../client";
 
 export const migrationsFolder = fileURLToPath(
 	new URL("./migrations", import.meta.url),
@@ -128,7 +128,7 @@ export async function migrateDb(
 			[spends !== null && spends.events > 0, "session-spend-live"],
 		] as const
 	).find(([needed]) => needed)?.[1];
-	const copy = copyName ? await copyBeside(db, copyName) : null;
+	const copy = copyName ? await copyDatabaseBeside(db, copyName, now()) : null;
 	await migrate(db, {
 		migrationsFolder: folder,
 	});
@@ -407,17 +407,6 @@ async function countRows(db: Database, selection: string): Promise<number> {
 		sql.raw(`SELECT count(*) AS rows FROM (${selection})`),
 	);
 	return found?.rows ?? 0;
-}
-
-async function copyBeside(db: Database, before: string): Promise<string> {
-	if (db.$client.protocol !== "file") {
-		return copyDatabase(db, "backups", before, now());
-	}
-	const [main] = await db.all<{ name: string; file: string | null }>(
-		sql.raw("PRAGMA database_list"),
-	);
-	if (!main?.file) return "none, the database is in memory";
-	return copyDatabase(db, join(dirname(main.file), "backups"), before, now());
 }
 
 async function appliedMigrations(db: Database): Promise<Set<string>> {

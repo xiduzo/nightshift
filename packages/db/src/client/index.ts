@@ -1,3 +1,3 @@
 export { runBatch } from "./batch";
 export { createDb, type Database } from "./client";
-export { copyDatabase } from "./copy";
+export { copyDatabase, copyDatabaseBeside } from "./copy";
