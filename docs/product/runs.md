@@ -621,8 +621,12 @@ flow had changed.
    - Its node is equal in the flow of the run before and in the newest flow, in each field
      but its place on the canvas.
    - Each step before it on the chain is kept, so it read the same values.
-   - The node ran one time at the top level of the run, and ended on an outcome that the
-     node still has.
+   - The node ran one time at the top level of the run, and ended well: on an outcome
+     that the node still has and on which a flow can end as finished (`endsFlow`). A step
+     that ended on `fail` (a Tool, a Web request, a Value, a Convert, the ladder of a
+     Decision) or on `timeout` (a Wait) runs again, also when an edge leaves it on that
+     outcome. So does a step that was stopped, was interrupted, ended in an error or did
+     not end.
    - The edge that the run took from it is the only edge for that outcome, and it is equal
      in both flows.
    - The node reads no value of the run itself (`{{run.branch}}`, `{{run.worktree}}`,
@@ -700,8 +704,25 @@ Consequences:
 - A profile or a setting that changed outside the flow does not make a step run again.
   Night Shift compares the flow.
 - An artifact that a kept step saved stays on the page of the run before.
-- A run that started again and kept a step does not count in the usual run of the Spend
-  page, and gives a running run no forecast. Its cost counts in the spend.
+- A run that kept a step is no usual run of its flow (`isUsualRun`). It is not in the usual
+  run of the Spend page, the forecast, the usual energy, the rows of "Since your change",
+  and the rate and the cost of a flow row. It gives a flow no level and no signal for cost
+  or length. It does count where the fact is its own: its cost in the spend, its failure or
+  its finish in the failing signal, each time a person stepped in, its report, its place in
+  the last runs of the flow, and the learnings from the steps that ran.
+- The run before stays as it ended, and a person can still resume it. Its page says "A newer
+  run started again from this run." with a link to the newest one, when that run is among
+  the newest 30 runs of the project. Open: ask before a resume of a run that has a newer
+  run, and do not resume such a run by itself after a restart. Until then two runs can do
+  the same work, each in its own copy.
+- A kept result has no age limit. A Web request, a Tool, a Wait for a URL and a Decision by
+  a model are kept from a run of any age, and the page shows from which run. The world can
+  have changed since.
+- A secret, a connection or a profile that changed is not in the node. The node is equal,
+  so its old result is kept. To run such a step again, use "Run again from here" on it in
+  the new run, or start a new run.
+- The new run does not take the stop time of the run before, and Night Shift chooses its
+  Device as for each new run.
 - On a run that another Device walks, the action does not show. "Run again from here" has
   the same limit.
 - The phone shows the mark "Kept step". It does not have the action.
