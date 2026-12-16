@@ -1,5 +1,5 @@
 import type { RunResult, RunStatus } from "../../../run-status";
-import type { CleanerCount, EnergyPosition } from "./energy-compare";
+import type { CleanerCount } from "./energy-compare";
 import type { Spread } from "./measure-types";
 import type { NeededYouReason } from "./runs";
 import type { CostSteadiness } from "./spend-types";
@@ -18,6 +18,9 @@ export type LastFlowRun = {
 	status: RunStatus;
 	startedAt: number;
 	cleaner: boolean | null;
+	ms: number | null;
+	costUsd: number;
+	energy: { wh: number; measuredWh: number } | null;
 };
 
 export const LAST_FLOW_RUNS = 10;
@@ -31,18 +34,23 @@ export type FlowHealthRow = {
 	cost: Spread | null;
 	tokenUse: Spread | null;
 	energy: Spread | null;
-	energyLast: {
-		wh: number;
-		measuredWh: number;
-		position: EnergyPosition | null;
-	} | null;
+	energyMeasured: boolean;
 	cleaner: CleanerCount | null;
-	unfinished: { count: number; costUsd: number; tokens: number };
+	unfinished: {
+		count: number;
+		costUsd: number;
+		tokens: number;
+		wh: number | null;
+	};
 	unknownCost: number;
 	freeRuns: number;
 	report?: LatestReport;
 	watch: FlowWatch;
-	steady: { cost: CostSteadiness | null; time: CostSteadiness | null };
+	steady: {
+		cost: CostSteadiness | null;
+		time: CostSteadiness | null;
+		energy: CostSteadiness | null;
+	};
 };
 
 export const FLOW_LEVELS = ["decide", "check", "own"] as const;

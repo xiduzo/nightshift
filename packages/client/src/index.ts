@@ -275,7 +275,6 @@ export {
 	KEPT_STEP_LABEL,
 	type KnownCost,
 	knownUseful,
-	lastRunEnergy,
 	lastWorktreeChanges,
 	leafSentence,
 	leafShort,

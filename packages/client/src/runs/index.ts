@@ -154,7 +154,6 @@ export {
 	formatKnownCost,
 	formatWh,
 	type KnownCost,
-	lastRunEnergy,
 	leafSentence,
 	leafShort,
 	measuredWords,

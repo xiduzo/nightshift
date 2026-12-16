@@ -250,7 +250,9 @@ The page of a project shows one row for each flow. A row shows the level, the la
 | Red | Many runs take or cost over twice a usual run, or one took or cost over four times that. |
 | Gray | The flow has fewer than 3 finished runs. |
 
-A third line shows the energy of the last run against a usual run of that flow: **Typical**, or how many percent more or less, for example "38% more". Typical is within 20% of a usual run. It needs 5 finished runs with a known energy. Point at the line to see the energy in Wh. Energy is an estimate (≈) from the tokens of each model. It is not exact.
+The energy line shows the energy of a usual run. Energy is an estimate (≈) from the tokens of each model, shown in amber. It is not exact. Energy that this computer measured, for example of a local model, has no ≈ and takes the color of the table above. Point at the lines to also see the longest run, the runs in cleaner hours, and what the runs that did not finish spent.
+
+Every flow of the project has a row, the newest last run first. The last runs are the 10 newest runs of any day. The share that finished and the share in cleaner hours under them count the same 10 runs. The days that you choose change the other numbers, not the last runs or the order of the rows. Point at a run to see when it started, how long it ran, what it cost and the energy it used.
 
 When this computer has a country (Settings, **Energy**), the row also shows how many runs started in a cleaner hour, for example "82% in cleaner hours". The top of the page shows the same share for all flows, against the days before. **Before and after** also compares the share of runs in cleaner hours and the energy of a usual run. Energy within 20% of the runs before is "About the same". A cleaner hour has more sun and wind in the grid forecast than most hours of that day.
 

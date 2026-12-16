@@ -90,7 +90,11 @@ describe("a flow's row", () => {
 			[finished(1, 10), finished(1, 10), finished(1, 10), finished(1.1, 50)],
 			project(["night"]),
 		).flowHealth?.rows.find((flow) => flow.name === "night");
-		expect(row?.steady).toEqual({ cost: "steady", time: "unsteady" });
+		expect(row?.steady).toEqual({
+			cost: "steady",
+			time: "unsteady",
+			energy: null,
+		});
 	});
 });
 
@@ -234,7 +238,7 @@ describe("what a Flow health row counts", () => {
 		expect(summary.flowHealth?.rows[0]?.runs).toBe(2);
 	});
 
-	test("flows with as many runs stand by their last run, and five show", () => {
+	test("every flow shows, the newest last run first", () => {
 		const names = ["a", "b", "c", "d", "e", "f"];
 		const { flowHealth } = summarize(
 			names.map((flowName, index) =>
@@ -248,6 +252,7 @@ describe("what a Flow health row counts", () => {
 			"d",
 			"c",
 			"b",
+			"a",
 		]);
 		expect(flowHealth?.count).toBe(6);
 	});
@@ -338,7 +343,7 @@ describe("the project dashboard", () => {
 		expect(summarize([]).lastNight).toBeNull();
 	});
 
-	test("gives Flow health per flow, the busiest first, subflow runs included", () => {
+	test("gives Flow health per flow, the newest last run first, subflow runs included", () => {
 		const summary = summarize(
 			[
 				aRun({ flowName: "night", status: "finished", costUsd: 2 }),
@@ -347,6 +352,7 @@ describe("the project dashboard", () => {
 					flowName: "deploy",
 					status: "finished",
 					costUsd: 1,
+					createdAt: NOW - 2 * HOUR,
 					subflows: [
 						{
 							flowName: "night",
@@ -373,6 +379,27 @@ describe("the project dashboard", () => {
 		expect(rows[0]?.cost?.median).toBe(3);
 		expect(rows[2]).toMatchObject({ last: null, runs: 0, rate: null });
 		expect(summary.flowHealth?.count).toBe(3);
+	});
+
+	test("the finished share and the cleaner hours count the last runs, the same in every range", () => {
+		const hour = (cleaner: boolean) => ({ country: "nl", share: 30, cleaner });
+		const summary = summarize(
+			[
+				aRun({ createdAt: NOW - 20 * DAY, hour: hour(true) }),
+				aRun({
+					createdAt: NOW - 21 * DAY,
+					status: "failed",
+					hour: hour(false),
+				}),
+			],
+			project(["night"]),
+		);
+		for (const range of [7, 30, 90] as const) {
+			expect(daysOf(summary, range).flows?.rows[0]).toMatchObject({
+				rate: 50,
+				cleaner: { in: 1, of: 2 },
+			});
+		}
 	});
 
 	test("gives each flow its last ten runs, newest first, of any day", () => {
@@ -862,6 +889,54 @@ describe("energy and cleaner hours of a flow", () => {
 		).flowHealth?.rows[0];
 		expect(row?.energy).toMatchObject({ median: 2, count: 1 });
 		expect(row?.cleaner).toBeNull();
+	});
+
+	test("energy is measured only when every finished run measured it", () => {
+		const rowOf = (runs: Parameters<typeof summarizeDashboard>[0]) =>
+			summarizeDashboard(runs, {
+				now: NOW,
+				timeZone: "UTC",
+				days: dayStarts,
+				scope: project(["night"]),
+			}).flowHealth?.rows[0];
+		const measured = (wh: number) => ({
+			...aRun(),
+			energy: { wh, measuredWh: wh },
+		});
+		expect(rowOf([measured(2), measured(3)])?.energyMeasured).toBe(true);
+		expect(
+			rowOf([measured(2), { ...aRun(), energy: { wh: 3 } }])?.energyMeasured,
+		).toBe(false);
+	});
+
+	test("each last run carries its time, cost and energy, and the runs that did not finish their energy", () => {
+		const row = summarizeDashboard(
+			[
+				{
+					...aRun({
+						createdAt: NOW - HOUR,
+						endedAt: NOW - HOUR + 60_000,
+						costUsd: 0.5,
+					}),
+					energy: { wh: 2 },
+				},
+				{
+					...aRun({
+						status: "failed",
+						createdAt: NOW - 2 * HOUR,
+						endedAt: NOW - HOUR,
+					}),
+					energy: { wh: 6 },
+				},
+			],
+			{ now: NOW, timeZone: "UTC", days: dayStarts, scope: project(["night"]) },
+		).flowHealth?.rows[0];
+		expect(row?.lastRuns[0]).toMatchObject({
+			ms: 60_000,
+			costUsd: 0.5,
+			energy: { wh: 2, measuredWh: 0 },
+		});
+		expect(row?.unfinished.wh).toBe(6);
 	});
 
 	test("a range counts its runs in cleaner hours against the days before", () => {

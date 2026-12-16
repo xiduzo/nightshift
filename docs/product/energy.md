@@ -97,11 +97,10 @@ the second line or in the hover. Night Shift never hides it.
 
 | Place | It leads with | The figure |
 | --- | --- | --- |
-| A flow row, third line of Predictability | "Typical", or "38% more" | The hover table |
-| The Predictability hover | "The last run used 38% more energy than a typical run." "This week: within your usual range of the last 3 weeks." | The table: usual, most runs, most |
-| Spend, the energy of a flow | "24% of all" | Second line, with the share in cleaner hours |
-| Spend, the tile of the period | "within your usual range" | The tile |
-| A way to save | "13% of energy" | The hover |
+| A flow row, third line of Predictability | The strip, and the usual figure, ≈ in amber (changed 2026-12-16, pen frame "Chosen · A + E + summary hover") | The hover table |
+| The Predictability hover | The table: usual, most runs, most, then the estimate line (changed 2026-12-16) | The table |
+| Spend, the energy of a flow | The figure, ≈ in amber (changed 2026-12-16, pen frame "Spend · money and energy") | First line, the share in cleaner hours under it |
+| A way to save | The figure, next to the money and the run time (changed 2026-12-16) | The item |
 | A run that ended | "typical energy" | The run page |
 | The profile picker | A grade from A to D | Second line, in Wh per 1,000 output tokens |
 

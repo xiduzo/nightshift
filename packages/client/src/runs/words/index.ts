@@ -5,7 +5,6 @@ export {
 	energyChange,
 	energyCompared,
 	energyLead,
-	lastRunEnergy,
 	leafSentence,
 	leafShort,
 	measuredWords,

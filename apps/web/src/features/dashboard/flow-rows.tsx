@@ -19,7 +19,7 @@ import {
 import { cn } from "@nightshift/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { ProjectDetails } from "@/features/projects";
 import type { DayRange, FlowHealthRow } from "@/shared/api";
 import { formatRelative, useNow } from "@/shared/format";
@@ -28,10 +28,10 @@ import { CleanerShare } from "./energy-cells";
 import { LastRuns } from "./flow-cells";
 import { FlowChanges } from "./flow-changes";
 import { Predictability } from "./predictability";
-import { LevelBadge, SignalIcon, WeekBars } from "./watch-parts";
+import { LevelBadge, SignalIcon } from "./watch-parts";
 
 const GRID =
-	"grid grid-cols-[1.25rem_minmax(12rem,1.3fr)_9rem_10rem_minmax(16rem,1.4fr)] items-center gap-6 px-4";
+	"grid grid-cols-[0.875rem_minmax(12rem,1fr)_minmax(9rem,15rem)_8.5rem_minmax(18rem,1fr)] items-center gap-4 px-4";
 
 export function FlowRows({
 	project,
@@ -44,15 +44,7 @@ export function FlowRows({
 }) {
 	const now = useNow(60_000);
 	const [openName, setOpenName] = useState<string>();
-	const sorted = useMemo(
-		() =>
-			rows
-				? [...rows].sort(
-						(a, b) => b.watch.attention.unplanned - a.watch.attention.unplanned,
-					)
-				: undefined,
-		[rows],
-	);
+	const sorted = rows;
 
 	if (!sorted) {
 		return (
@@ -117,7 +109,7 @@ export function FlowRows({
 										to="/projects/$projectId/flows/$name"
 										params={{ projectId: project.id, name: row.name }}
 										onClick={(event) => event.stopPropagation()}
-										className="min-w-0 truncate font-mono font-medium outline-none hover:underline focus-visible:underline"
+										className="min-w-0 truncate font-mono font-semibold outline-none hover:underline focus-visible:underline"
 									>
 										{row.name}
 									</Link>
@@ -153,7 +145,7 @@ export function FlowRows({
 						return (
 							<div
 								key={row.name}
-								className={cn(GRID, "border-b py-3 text-sm last:border-b-0")}
+								className={cn(GRID, "border-b py-3.5 text-sm last:border-b-0")}
 							>
 								{cells}
 							</div>
@@ -171,7 +163,7 @@ export function FlowRows({
 								render={<div />}
 								className={cn(
 									GRID,
-									"w-full cursor-pointer py-3 text-left text-sm outline-none hover:bg-muted/50 focus-visible:bg-muted/50",
+									"w-full cursor-pointer py-3.5 text-left text-sm outline-none hover:bg-muted/50 focus-visible:bg-muted/50",
 								)}
 							>
 								{cells}
@@ -230,18 +222,15 @@ function NeededCell({ watch }: { watch: FlowWatch }) {
 	return (
 		<Tooltip>
 			<TooltipTrigger
-				render={<span className="flex w-fit flex-col items-start gap-1.5" />}
+				render={<span className="flex w-fit items-baseline gap-2" />}
 			>
-				<WeekBars weeks={attention.perWeek} />
-				<span className="flex items-baseline gap-2">
-					<span className="text-lg leading-none font-semibold tabular-nums">
-						{attention.unplanned}
-					</span>
-					<Against
-						now={attention.unplanned}
-						before={attention.before.unplanned}
-					/>
+				<span className="font-semibold tabular-nums">
+					{attention.unplanned}
 				</span>
+				<Against
+					now={attention.unplanned}
+					before={attention.before.unplanned}
+				/>
 			</TooltipTrigger>
 			<TooltipContent className="flex flex-col items-start gap-0.5">
 				<span>
@@ -252,7 +241,6 @@ function NeededCell({ watch }: { watch: FlowWatch }) {
 					{attention.planned} {attention.planned === 1 ? "time" : "times"} as
 					planned.
 				</span>
-				<span className="text-muted-foreground">The bars show 12 weeks.</span>
 			</TooltipContent>
 		</Tooltip>
 	);

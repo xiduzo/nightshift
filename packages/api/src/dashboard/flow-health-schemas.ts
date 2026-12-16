@@ -23,6 +23,9 @@ const lastFlowRunSchema = z.object({
 	status: runStatusSchema,
 	startedAt: z.number(),
 	cleaner: z.boolean().nullable(),
+	ms: z.number().nullable(),
+	costUsd: z.number(),
+	energy: z.object({ wh: z.number(), measuredWh: z.number() }).nullable(),
 });
 
 export const latestReportSchema = runReportGlanceSchema.extend({
@@ -98,18 +101,13 @@ export const flowHealthRowSchema = z.object({
 	cost: spreadSchema.nullable(),
 	tokenUse: spreadSchema.nullable(),
 	energy: spreadSchema.nullable(),
-	energyLast: z
-		.object({
-			wh: z.number(),
-			measuredWh: z.number(),
-			position: energyPositionSchema.nullable(),
-		})
-		.nullable(),
+	energyMeasured: z.boolean(),
 	cleaner: cleanerCountSchema.nullable(),
 	unfinished: z.object({
 		count: z.number(),
 		costUsd: z.number(),
 		tokens: z.number(),
+		wh: z.number().nullable(),
 	}),
 	unknownCost: z.number(),
 	freeRuns: z.number(),
@@ -118,5 +116,6 @@ export const flowHealthRowSchema = z.object({
 	steady: z.object({
 		cost: z.enum(COST_STEADINESS).nullable(),
 		time: z.enum(COST_STEADINESS).nullable(),
+		energy: z.enum(COST_STEADINESS).nullable(),
 	}),
 });

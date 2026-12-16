@@ -36,18 +36,6 @@ export function energyChange(position: EnergyPosition): string {
 	return position.kind === "typical" ? "About the same" : gap(position);
 }
 
-export function lastRunEnergy(last: {
-	wh: number;
-	position: EnergyPosition | null;
-}): string {
-	const { position } = last;
-	if (position === null) return `The last run used ≈ ${formatWh(last.wh)}.`;
-	if (position.kind === "typical") {
-		return "The last run used a typical amount of energy.";
-	}
-	return `The last run used ${gap(position)} energy than a typical run.`;
-}
-
 export function usualRunEnergy(
 	energy: Pick<RunEnergy, "usual" | "runs">,
 ): string | null {

@@ -1,5 +1,5 @@
 import { finishedShare, isTestRun, isUsualRun } from "../../../run-status";
-import { cleanerCount, energyPosition, usualEnergy } from "./energy-compare";
+import { cleanerCount, usualEnergy } from "./energy-compare";
 import {
 	type FlowHealthRow,
 	LAST_FLOW_RUNS,
@@ -16,12 +16,11 @@ import {
 	toLatestReport,
 	topRows,
 } from "./stats";
-import { flowWatch, toWatchRun, type WatchRun } from "./watch";
+import { flowWatch, toWatchRun, type WatchRun, workMsOf } from "./watch";
 
 export const FLOW_HEALTH_DAYS: DayRange = 30;
 
-type PlacedFlowRun = LastFlowRun & {
-	costUsd: number;
+type PlacedFlowRun = Omit<LastFlowRun, "energy"> & {
 	costMissing: number;
 	costCalls: number;
 	tokens: number | null;
@@ -44,6 +43,7 @@ function placedRunOf(run: RunIn, day: number, test: boolean): PlacedFlowRun {
 		runId: run.id,
 		status: run.status,
 		startedAt: run.createdAt,
+		ms: run.endedAt === null ? null : workMsOf(run, run.endedAt),
 		costUsd: run.costUsd,
 		costMissing: run.costMissing,
 		costCalls: run.costCalls,
@@ -67,6 +67,7 @@ function placedSubflowOf(
 		runId: run.id,
 		status: subflow.status,
 		startedAt: subflow.startedAt,
+		ms: subflow.endedAt === null ? null : subflow.endedAt - subflow.startedAt,
 		costUsd: subflow.costUsd,
 		costMissing: subflow.costMissing,
 		costCalls: subflow.costCalls,
@@ -161,6 +162,12 @@ function lastRunsOf(mine: readonly PlacedFlowRun[]): LastFlowRun[] {
 				status: run.status,
 				startedAt: run.startedAt,
 				cleaner: run.cleaner,
+				ms: run.ms,
+				costUsd: run.costUsd,
+				energy:
+					run.energyWh === null
+						? null
+						: { wh: run.energyWh, measuredWh: run.measuredWh },
 			}),
 		);
 }
@@ -171,41 +178,54 @@ export function flowHealthOf(
 	now: number,
 	dayOf: (at: number) => number,
 ): (first: number) => TopRows<FlowHealthRow> {
-	const ofFlows = flowRunsOf(flows, runs, now, dayOf).map((flow) => ({
-		...flow,
-		lastRuns: lastRunsOf(flow.mine),
-	}));
+	const ofFlows = flowRunsOf(flows, runs, now, dayOf).map((flow) => {
+		const lastRuns = lastRunsOf(flow.mine);
+		return {
+			...flow,
+			lastRuns,
+			lastRate: finishedShare(
+				lastRuns.filter((run) => run.status === "finished").length,
+				lastRuns.filter(hasEnded).length,
+			),
+			lastCleaner: cleanerCount(lastRuns.map((run) => run.cleaner)),
+		};
+	});
 	return (first) => {
 		const rows = ofFlows.map(
-			({ name, mine, report, watch: watchRuns, lastRuns }): FlowHealthRow => {
+			({
+				name,
+				mine,
+				report,
+				watch: watchRuns,
+				lastRuns,
+				lastRate,
+				lastCleaner,
+			}): FlowHealthRow => {
 				const recent = mine.filter((run) => run.usual && run.day >= first);
 				const ended = recent.filter(hasEnded);
 				const finished = ended.filter((run) => run.status === "finished");
 				const unfinished = ended.filter((run) => run.status !== "finished");
 				const { cost, tokenUse, unknown, free } = finishedCostOf(finished);
 				const energy = usualEnergy(finished.map((run) => run.energyWh));
-				const latest = [...finished]
-					.sort((a, b) => b.startedAt - a.startedAt)
-					.find((run) => run.energyWh !== null);
+				const withEnergy = finished.filter((run) => run.energyWh !== null);
+				const energyMeasured =
+					withEnergy.length > 0 &&
+					withEnergy.every((run) => run.measuredWh >= (run.energyWh ?? 0));
+				const unfinishedWh = unfinished.flatMap((run) =>
+					run.energyWh === null ? [] : [run.energyWh],
+				);
 				const watch = flowWatch(watchRuns, now, first);
 				return {
 					name,
 					last: lastRuns[0] ?? null,
 					lastRuns,
 					runs: recent.length,
-					rate: finishedShare(finished.length, ended.length),
+					rate: lastRate,
 					cost,
 					tokenUse,
 					energy,
-					energyLast:
-						latest?.energyWh == null
-							? null
-							: {
-									wh: latest.energyWh,
-									measuredWh: latest.measuredWh,
-									position: energyPosition(latest.energyWh, energy),
-								},
-					cleaner: cleanerCount(recent.map((run) => run.cleaner)),
+					energyMeasured,
+					cleaner: lastCleaner,
 					unknownCost: unknown,
 					freeRuns: free,
 					unfinished: {
@@ -215,12 +235,17 @@ export function flowHealthOf(
 							(total, run) => total + (run.tokens ?? 0),
 							0,
 						),
+						wh:
+							unfinishedWh.length === 0
+								? null
+								: unfinishedWh.reduce((total, wh) => total + wh, 0),
 					},
 					...(report ? { report } : {}),
 					watch,
 					steady: {
 						cost: steadinessOf(cost),
 						time: steadinessOf(watch.length),
+						energy: energyMeasured ? steadinessOf(energy) : null,
 					},
 				};
 			},
@@ -228,9 +253,10 @@ export function flowHealthOf(
 		return topRows(
 			rows.sort(
 				(a, b) =>
-					b.runs - a.runs ||
-					(b.last?.startedAt ?? 0) - (a.last?.startedAt ?? 0),
+					(b.last?.startedAt ?? 0) - (a.last?.startedAt ?? 0) ||
+					a.name.localeCompare(b.name),
 			),
+			rows.length,
 		);
 	};
 }

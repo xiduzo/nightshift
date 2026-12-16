@@ -5,7 +5,6 @@ import {
 	energyChange,
 	energyCompared,
 	energyLead,
-	lastRunEnergy,
 	leafSentence,
 	leafShort,
 	measuredWords,
@@ -33,18 +32,6 @@ describe("a comparison of energy", () => {
 	test("before and after says about the same within the band", () => {
 		expect(energyChange(typical)).toBe("About the same");
 		expect(energyChange(below)).toBe("12% less");
-	});
-
-	test("the last run of a flow, in one sentence", () => {
-		expect(lastRunEnergy({ wh: 2, position: typical })).toBe(
-			"The last run used a typical amount of energy.",
-		);
-		expect(lastRunEnergy({ wh: 2, position: above })).toBe(
-			"The last run used 38% more energy than a typical run.",
-		);
-		expect(lastRunEnergy({ wh: 1.2, position: null })).toBe(
-			"The last run used ≈ 1.2 Wh.",
-		);
 	});
 });
 

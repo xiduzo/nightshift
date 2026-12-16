@@ -1,7 +1,7 @@
 import {
 	cleanerPercent,
 	cleanerShareWords,
-	energyLead,
+	formatWh,
 } from "@nightshift/client";
 import {
 	Tooltip,
@@ -16,18 +16,16 @@ import { SpreadStrip } from "@/shared/spread-strip";
 import { LINE, NoLine } from "./line";
 
 export function CleanerTicks({ runs }: { runs: FlowHealthRow["lastRuns"] }) {
-	if (runs.every((run) => run.cleaner === null)) return null;
 	return (
-		<div className="flex items-center gap-0.75" aria-hidden="true">
+		<div className="flex items-center gap-0.5" aria-hidden="true">
 			{[...runs].reverse().map((run) => (
 				<span
 					key={run.runId}
 					className={cn(
-						"h-0.5 w-2",
+						"h-0.5 w-[7px]",
 						run.cleaner === true && "bg-status-finished",
 						run.cleaner === false && "bg-muted-foreground/40",
-						run.cleaner === null &&
-							"border-t border-dashed border-muted-foreground/40",
+						run.cleaner === null && "bg-muted-foreground/20",
 					)}
 				/>
 			))}
@@ -65,21 +63,26 @@ export function CleanerShare({
 	);
 }
 
+export function energyFigure(row: FlowHealthRow, wh: number): string {
+	return row.energyMeasured ? formatWh(wh) : `≈ ${formatWh(wh)}`;
+}
+
 export function EnergyLine({ row }: { row: FlowHealthRow }) {
-	const { energy, energyLast } = row;
-	if (!energy || !energyLast) return <NoLine />;
-	const marked =
-		energyLast.position?.kind === "above" && energyLast.position.marked;
+	const { energy } = row;
+	if (!energy) return <NoLine />;
 	return (
 		<span className={LINE}>
-			<SpreadStrip spread={energy} steadiness="varies" />
+			<SpreadStrip
+				spread={energy}
+				steadiness={row.energyMeasured ? row.steady.energy : "varies"}
+			/>
 			<span
 				className={cn(
 					"text-right text-xs whitespace-nowrap tabular-nums",
-					marked ? "text-status-waiting" : "text-muted-foreground",
+					row.energyMeasured ? "text-muted-foreground" : "text-status-waiting",
 				)}
 			>
-				{energyLead(energyLast)}
+				{energyFigure(row, energy.median)}
 			</span>
 		</span>
 	);

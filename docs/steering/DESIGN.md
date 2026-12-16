@@ -80,7 +80,7 @@ A project's page shows where each of its flows still needs you (`docs/research/d
 - One range for the whole page, in the toolbar: 7, 30 or 90 days, in the URL (`?range=30`). A day runs from midnight to midnight on your clock. No section has a range of its own.
 - One number on top: how often a flow needed you without a plan in the range, against the same days just before. That is not a choice. It counts each time you stepped in, not each run.
 - The page has no details dialog. A number that leads to no run and no flow does not go on it.
-- Under it, one card with one row per flow (see Flow health). The flows that needed you most without a plan come first.
+- Under it, one card with one row per flow (see Flow health). Every flow has a row, the newest last run first.
 - The page shows no spend of its own. The Spend page is in the sidebar. Cost stays only as evidence of a flow. It shows how steady the cost of a run is, and what a run cost before and after a change.
 - A test run counts only in the spend. Every other number leaves it out (`isTestRun`, one rule for every number). So does the sidebar's runs donut. The run page and every run list show a **Test run** badge.
 - Setup does not go on this page. Its other pages sit under the project in the sidebar.
@@ -180,9 +180,12 @@ The Devices page shows the Space you work in, around its Host:
 Flow health is the card of flows on a project's page, one row per flow. Keep its shape:
 
 - Columns: Flow, Last runs, **Needed you without a plan**, **Predictability**. Under the flow's name: its level (**You decide**, **You check**, **On its own**) and since when. A flow with fewer than 3 ended runs has no level yet. The name opens the flow.
+- Every flow of the project has a row, the newest last run first. The range changes the numbers of Needed you and Predictability, never the order of the rows or the Last runs column.
+- Last runs shows the 10 newest run marks, of any day. A thin tick under each mark is always there: green when the run started in a cleaner hour, grey when not, and fainter when the hour is not known. The line under the marks counts those same runs: the share that finished and the share in cleaner hours. The hover of a mark shows its start, its status, its run time, its cost, its energy and its hour.
 - Night Shift measures the level from the flow's last 10 ended runs: You decide when you stepped in on more than half, On its own when on none, else You check. Nobody sets it.
-- Needed you without a plan shows one small bar per week for 12 weeks, and under them the count and the count of the days before. Its tooltip adds the planned times.
-- Predictability holds the time of a run over the cost of a run. Each is the strip of the Spend page (`shared/spread-strip`). It shows the finished runs against a usual run of that flow, with the usual value on its right. The two strips share their scale. The colour says how steady: green for steady, amber for varies, red for hard to predict, grey with fewer than 3 runs. The rule is the same as on the Spend page (`steadinessOf`).
+- Needed you without a plan shows the count and the count of the days before. Its tooltip adds the planned times.
+- Predictability holds three strips: the time, the cost and the energy of a run. Each is the strip of the Spend page (`shared/spread-strip`). It shows the finished runs against a usual run of that flow, with the usual value on its right. The strips share their scale. The colour says how steady: green for steady, amber for varies, red for hard to predict, grey with fewer than 3 runs. The rule is the same as on the Spend page (`steadinessOf`). Estimated energy is amber with ≈. Measured energy has no ≈ and takes the colour of its own steadiness.
+- One hover covers the three strips (pen frame "Chosen · A + E + summary hover"): a table of the usual run, most runs and the most for time, cost and energy. Under it, one line each: the longest run when it took 3× a usual run or more, the runs in cleaner hours, the estimate, and the runs it counts with what the runs that did not finish spent.
 - The row has no Needs a look column. A flow that left its usual range shows the icon of each signal after its name, with the signal on hover.
 - A row opens in place (a Collapsible), one at a time, when the flow has a run. A flow without a run has no chevron.
 - An opened row shows what your changes did, and what to change next (`dashboard.changes`, Q17). It uses the full width:

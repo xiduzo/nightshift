@@ -45,24 +45,23 @@ export function SpreadStrip({
 		`${(times(to) - times(from)) * (100 / STRIP_TIMES)}%`;
 	return (
 		<span
-			className={cn("relative block h-5 w-full", className)}
+			className={cn("relative block h-3.5 w-full", className)}
 			aria-hidden="true"
 		>
-			<span className="absolute inset-x-0 top-1/2 h-px bg-border" />
 			<span
-				className={cn("absolute top-1/2 h-px", fill)}
+				className={cn("absolute top-1/2 h-px opacity-60", fill)}
 				style={{ left: at(spread.min), width: width(spread.min, spread.max) }}
 			/>
 			<span
 				className={cn(
-					"absolute top-1/2 h-2.5 -translate-y-1/2 rounded-sm opacity-35",
+					"absolute top-1/2 h-1.5 -translate-y-1/2 rounded-[3px] opacity-35",
 					fill,
 				)}
 				style={{ left: at(spread.q1), width: width(spread.q1, spread.q3) }}
 			/>
 			<span
 				className={cn(
-					"absolute top-1/2 h-3.5 w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-[1px]",
+					"absolute top-1/2 h-2.5 w-0.5 -translate-x-1/2 -translate-y-1/2",
 					fill,
 				)}
 				style={{ left: at(spread.median) }}
@@ -70,7 +69,7 @@ export function SpreadStrip({
 			{spread.max > spread.q3 ? (
 				<span
 					className={cn(
-						"absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full",
+						"absolute top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full",
 						fill,
 					)}
 					style={{ left: at(spread.max) }}

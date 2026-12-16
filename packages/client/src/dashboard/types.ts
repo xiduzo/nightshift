@@ -29,11 +29,9 @@ export type ChangeVerdict = ChangeComparison["verdict"];
 export type ChangeTrend = ChangeComparison["trends"]["finished"];
 export type FlowMove = FlowChanges["moves"][number];
 
-export type EnergyPosition = NonNullable<
-	NonNullable<FlowHealthRow["energyLast"]>["position"]
->;
 export type CleanerCount = NonNullable<FlowHealthRow["cleaner"]>;
 export type RunEnergy = NonNullable<ApiOutputs["dashboard"]["runEnergy"]>;
+export type EnergyPosition = NonNullable<RunEnergy["position"]>;
 export type RunForecast = NonNullable<ApiOutputs["dashboard"]["runForecast"]>;
 export type ProfileEnergyInput = ApiInputs["dashboard"]["profileEnergy"];
 export type ProfileLeaf = NonNullable<
