@@ -13,7 +13,7 @@ export const authClient = createAuthClient({
 });
 
 const link = new RPCLink({
-	url: `${window.location.origin}/rpc`,
+	url: () => `${window.location.origin}/rpc`,
 });
 
 const client: RouterClient<AdminRouter> = createORPCClient(link);
