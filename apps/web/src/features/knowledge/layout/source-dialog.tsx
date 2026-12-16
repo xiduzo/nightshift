@@ -344,54 +344,58 @@ function SourceForm({
 
 				<FieldSeparator />
 
-				<Field
-					orientation="horizontal"
-					data-invalid={badTime || undefined}
-					className="items-start"
-				>
-					<Switch
-						id={`${id}-keep`}
-						checked={times.on}
-						disabled={!schedules}
-						className="mt-0.5"
-						onCheckedChange={(on) =>
-							setTimes((current) => ({ ...current, on }))
-						}
-					/>
-					<FieldContent>
-						<FieldLabel htmlFor={`${id}-keep`}>Keep it up to date</FieldLabel>
-						<FieldDescription id={`${id}-keep-hint`}>
-							{!schedules
-								? "Only the owner of this computer can change when it syncs."
-								: !times.on
-									? "Sync it only when you choose Sync now."
-									: times.kind === "own"
-										? "It has its own schedule. Change it on the Schedules page."
-										: badTime
-											? "Enter a time, for example 06:00."
-											: "Night Shift syncs it at this time."}
-						</FieldDescription>
-					</FieldContent>
-					{times.kind === "daily" ? (
-						<Input
-							id={`${id}-time`}
-							type="time"
-							value={times.time}
-							disabled={!times.on || !schedules}
-							aria-label="Sync time"
-							aria-invalid={badTime}
-							aria-describedby={`${id}-keep-hint`}
-							className="w-28 shrink-0 font-mono tabular-nums"
-							onChange={(event) =>
-								setTimes((current) => ({
-									...current,
-									on: true,
-									time: event.target.value,
-								}))
+				<div className="flex flex-col gap-3">
+					<Field
+						orientation="horizontal"
+						data-invalid={badTime || undefined}
+						className="items-start"
+					>
+						<Switch
+							id={`${id}-keep`}
+							checked={times.on}
+							disabled={!schedules}
+							className="mt-0.5"
+							onCheckedChange={(on) =>
+								setTimes((current) => ({ ...current, on }))
 							}
 						/>
+						<FieldContent>
+							<FieldLabel htmlFor={`${id}-keep`}>Keep it up to date</FieldLabel>
+							<FieldDescription id={`${id}-keep-hint`}>
+								{!schedules
+									? "Only the owner of this computer can change when it syncs."
+									: !times.on
+										? "Sync it only when you choose Sync now."
+										: times.kind === "own"
+											? "It has its own schedule. Change it on the Schedules page."
+											: badTime
+												? "Enter a time, for example 06:00."
+												: "Night Shift syncs it at this time."}
+							</FieldDescription>
+						</FieldContent>
+					</Field>
+					{times.kind === "daily" && times.on ? (
+						<Field data-invalid={badTime || undefined}>
+							<FieldLabel htmlFor={`${id}-time`}>Sync at</FieldLabel>
+							<Input
+								id={`${id}-time`}
+								type="time"
+								value={times.time}
+								disabled={!schedules}
+								aria-invalid={badTime}
+								aria-describedby={`${id}-keep-hint`}
+								className="w-full font-mono tabular-nums"
+								onChange={(event) =>
+									setTimes((current) => ({
+										...current,
+										on: true,
+										time: event.target.value,
+									}))
+								}
+							/>
+						</Field>
 					) : null}
-				</Field>
+				</div>
 
 				{startRuns ? (
 					<Field orientation="horizontal" className="items-start">
