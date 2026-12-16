@@ -6,20 +6,84 @@ import {
 } from "@nightshift/ui/components/tooltip";
 import { cn } from "@nightshift/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { formatCost, formatRelative } from "@/shared/format";
+import type { Lens } from "./before-after";
+
+function Mark({
+	at,
+	tone,
+	lens,
+	chosen,
+	onLens,
+	tip,
+}: {
+	at: string;
+	tone: string;
+	lens: string | null;
+	chosen: boolean;
+	onLens: (key: string) => void;
+	tip: ReactNode;
+}) {
+	const line = (
+		<span
+			className={cn(
+				"mx-auto block h-full rounded-full",
+				tone,
+				chosen ? "w-1" : "w-0.5",
+			)}
+		/>
+	);
+	return (
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					lens ? (
+						<button
+							type="button"
+							aria-pressed={chosen}
+							onClick={() => onLens(lens)}
+							className="absolute inset-y-1 z-10 w-3 -translate-x-1/2 cursor-pointer rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+							style={{ left: at }}
+						>
+							{line}
+						</button>
+					) : (
+						<span
+							className="absolute inset-y-1 w-0.5 -translate-x-1/2"
+							style={{ left: at }}
+						>
+							{line}
+						</span>
+					)
+				}
+			/>
+			<TooltipContent className="flex max-w-80 flex-col items-start">
+				{tip}
+				{lens && !chosen ? (
+					<span className="text-muted-foreground">Click to compare</span>
+				) : null}
+			</TooltipContent>
+		</Tooltip>
+	);
+}
 
 export function ChangeTimeline({
 	changes,
 	now,
+	lens,
+	onLens,
 }: {
 	changes: FlowChanges;
 	now: number;
+	lens: Lens;
+	onLens: (key: string) => void;
 }) {
 	const { from, split, to } = changes.window;
 	const span = Math.max(to - from, 1);
 	const x = (at: number) =>
 		`${Math.min(Math.max(((at - from) / span) * 100, 0), 100)}%`;
-	const measured = changes.pending ?? changes.lastChange?.change ?? null;
+	const lastFirstAt = changes.lastChange?.change.firstAt ?? null;
 	return (
 		<div className="flex flex-col gap-1">
 			<div className="relative h-12 overflow-hidden rounded-md border bg-background">
@@ -27,49 +91,52 @@ export function ChangeTimeline({
 					className="absolute inset-y-0 left-0 bg-muted/60"
 					style={{ width: x(split) }}
 				/>
-				{measured ? (
-					<div
-						className="absolute inset-y-0 right-0 bg-status-running/10"
-						style={{ left: x(measured.firstAt) }}
-					/>
-				) : null}
+				<div
+					className="absolute inset-y-0 right-0 border-l border-status-running/40 bg-status-running/10"
+					style={{ left: x(lens.since) }}
+				/>
 				<div className="absolute inset-x-0 top-1/2 h-px bg-border" />
-				{changes.changes.map((change) => (
-					<Tooltip key={change.firstAt}>
-						<TooltipTrigger
-							render={
-								<span
-									className="absolute inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-status-running"
-									style={{ left: x(change.at) }}
-								/>
+				{changes.changes.map((change) => {
+					const key = change.firstAt === lastFirstAt ? "change" : null;
+					return (
+						<Mark
+							key={change.firstAt}
+							at={x(change.at)}
+							tone="bg-status-running"
+							lens={key}
+							chosen={key !== null && lens.key === key}
+							onLens={onLens}
+							tip={
+								<>
+									<span>
+										You changed the flow {formatRelative(change.at, now)}
+									</span>
+									<span className="text-muted-foreground">
+										{changeSummary(change)}
+										{change.saves > 1 ? ` · ${change.saves} saves` : ""}
+									</span>
+								</>
 							}
 						/>
-						<TooltipContent className="flex flex-col items-start">
-							<span>You changed the flow {formatRelative(change.at, now)}</span>
-							<span className="text-muted-foreground">
-								{changeSummary(change)}
-								{change.saves > 1 ? ` · ${change.saves} saves` : ""}
-							</span>
-						</TooltipContent>
-					</Tooltip>
-				))}
+					);
+				})}
 				{changes.notes.map((note) => (
-					<Tooltip key={note.id}>
-						<TooltipTrigger
-							render={
-								<span
-									className="absolute inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-status-waiting"
-									style={{ left: x(note.since) }}
-								/>
-							}
-						/>
-						<TooltipContent className="flex max-w-80 flex-col items-start">
-							<span>
-								Agents first got a kept note {formatRelative(note.since, now)}
-							</span>
-							<span className="text-muted-foreground">{note.text}</span>
-						</TooltipContent>
-					</Tooltip>
+					<Mark
+						key={note.id}
+						at={x(note.since)}
+						tone="bg-status-waiting"
+						lens={note.id}
+						chosen={lens.key === note.id}
+						onLens={onLens}
+						tip={
+							<>
+								<span>
+									Agents first got a kept note {formatRelative(note.since, now)}
+								</span>
+								<span className="text-muted-foreground">{note.text}</span>
+							</>
+						}
+					/>
 				))}
 				{changes.runs.map((run) => (
 					<Tooltip key={run.runId}>

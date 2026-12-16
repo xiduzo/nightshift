@@ -1,6 +1,8 @@
 export {
+	type ChangeMeasureKey,
 	changeSummary,
 	type MoveTone,
+	measuresBy,
 	moveKindOf,
 	moveStep,
 	moveText,

@@ -1,4 +1,10 @@
-import type { ChangeVerdict, FlowChange, FlowMove } from "../types";
+import type {
+	ChangeComparison,
+	ChangeTrend,
+	ChangeVerdict,
+	FlowChange,
+	FlowMove,
+} from "../types";
 
 export type MoveFormat = {
 	cost: (usd: number) => string;
@@ -30,6 +36,22 @@ const VERDICT: Record<ChangeVerdict, string> = {
 
 export function verdictLabel(verdict: ChangeVerdict): string {
 	return VERDICT[verdict];
+}
+
+export type ChangeMeasureKey = keyof ChangeComparison["trends"];
+
+export function measuresBy(
+	comparison: Pick<ChangeComparison, "trends">,
+): Record<ChangeTrend, ChangeMeasureKey[]> {
+	const by: Record<ChangeTrend, ChangeMeasureKey[]> = {
+		better: [],
+		same: [],
+		worse: [],
+	};
+	for (const [key, trend] of Object.entries(comparison.trends)) {
+		by[trend].push(key as ChangeMeasureKey);
+	}
+	return by;
 }
 
 export type MoveTone = "up" | "fix" | "hold";

@@ -14,10 +14,11 @@ import {
 import { Skeleton } from "@nightshift/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { CircleAlertIcon, HourglassIcon } from "lucide-react";
+import { useState } from "react";
 import type { ProjectDetails } from "@/features/projects";
 import type { DayRange, FlowHealthRow } from "@/shared/api";
 import { formatRelative, useNow } from "@/shared/format";
-import { BeforeAfter, NotesBeforeAfter } from "./before-after";
+import { BeforeAfter, lensesOf } from "./before-after";
 import { ChangeTimeline } from "./change-timeline";
 import { NextChanges } from "./next-changes";
 import { dashboardQueries } from "./queries";
@@ -32,6 +33,7 @@ export function FlowChanges({
 	range: DayRange;
 }) {
 	const now = useNow(60_000);
+	const [lensKey, setLensKey] = useState<string | null>(null);
 	const changes = useQuery(
 		dashboardQueries.changes(project.id, row.name, range),
 	);
@@ -60,16 +62,22 @@ export function FlowChanges({
 
 	const data = changes.data;
 	const { pending } = data;
+	const lenses = lensesOf(data, now);
+	const lens = lenses.find((one) => one.key === lensKey) ?? lenses[0];
 	return (
 		<div className="flex flex-col gap-4 bg-muted/30 px-4 py-4 pl-13">
-			<ChangeTimeline changes={data} now={now} />
+			<ChangeTimeline
+				changes={data}
+				now={now}
+				lens={lens}
+				onLens={setLensKey}
+			/>
 			<div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 				<Card size="sm">
 					<CardHeader>
 						<CardTitle>Before and after</CardTitle>
 						<CardDescription>
-							What changed since your last change, and since the {range} days
-							before.
+							Pick a moment here, or a mark on the timeline.
 						</CardDescription>
 					</CardHeader>
 					<CardContent className="flex flex-col gap-3">
@@ -85,16 +93,15 @@ export function FlowChanges({
 								</AlertDescription>
 							</Alert>
 						) : null}
-						<BeforeAfter changes={data} now={now} />
-						<NotesBeforeAfter changes={data} now={now} />
+						<BeforeAfter lenses={lenses} lens={lens} onLens={setLensKey} />
 					</CardContent>
 				</Card>
 				<Card size="sm">
 					<CardHeader>
 						<CardTitle>The next change to try</CardTitle>
 						<CardDescription>
-							Make one change at a time. Its effect shows in the table after the
-							next runs.
+							Make one change at a time. From the last {data.read}{" "}
+							{data.read === 1 ? "run" : "runs"}.
 						</CardDescription>
 					</CardHeader>
 					<CardContent>
@@ -102,10 +109,6 @@ export function FlowChanges({
 					</CardContent>
 				</Card>
 			</div>
-			<span className="text-xs text-muted-foreground">
-				The next changes come from the last {data.read}{" "}
-				{data.read === 1 ? "run" : "runs"} of these days.
-			</span>
 		</div>
 	);
 }

@@ -20,6 +20,7 @@ export {
 export {
 	againstBefore,
 	type ChangeMeasure,
+	type ChangeMeasureKey,
 	type ChangeTrend,
 	type CostSteadiness,
 	changeSummary,
@@ -40,6 +41,7 @@ export {
 	flowLevelHint,
 	flowLevelLabel,
 	type MoveTone,
+	measuresBy,
 	moveKindOf,
 	moveStep,
 	moveText,

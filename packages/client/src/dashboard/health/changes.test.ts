@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
 	changeSummary,
+	measuresBy,
 	moveKindOf,
 	moveStep,
 	moveText,
@@ -158,5 +159,25 @@ describe("before and after in words", () => {
 	test("a move is known by its kind", () => {
 		expect(moveKindOf("edge")).toBe("edge");
 		expect(moveKindOf("nope")).toBeUndefined();
+	});
+});
+
+test("measuresBy groups the measures by how they moved", () => {
+	expect(
+		measuresBy({
+			trends: {
+				finished: "same",
+				unplanned: "same",
+				waitMs: "better",
+				workMs: "worse",
+				costUsd: "better",
+				cleaner: "same",
+				energyWh: "same",
+			},
+		}),
+	).toEqual({
+		better: ["waitMs", "costUsd"],
+		same: ["finished", "unplanned", "cleaner", "energyWh"],
+		worse: ["workMs"],
 	});
 });

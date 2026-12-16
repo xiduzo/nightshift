@@ -1,6 +1,7 @@
 export { daysOf } from "./days";
 export {
 	againstBefore,
+	type ChangeMeasureKey,
 	changeSummary,
 	type FlowLevel,
 	type FlowSignal,
@@ -8,6 +9,7 @@ export {
 	flowLevelHint,
 	flowLevelLabel,
 	type MoveTone,
+	measuresBy,
 	moveKindOf,
 	moveStep,
 	moveText,
