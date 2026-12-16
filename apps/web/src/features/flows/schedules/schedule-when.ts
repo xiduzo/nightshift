@@ -45,3 +45,27 @@ export function cronOf(when: When): string | null {
 	if (when.mode === "cron") return when.cron.trim() || null;
 	return timeAndDaysToCron({ time: when.time, days: when.days });
 }
+
+const DAY_MINUTES = 24 * 60;
+const MIN_WAIT_MINUTES = 15;
+
+function minutesOf(hhmm: string): number | null {
+	const match = /^(\d{2}):(\d{2})$/.exec(hhmm);
+	if (!match) return null;
+	return Number(match[1]) * 60 + Number(match[2]);
+}
+
+export function latestStart(time: string, waitMinutes: string): string {
+	const start = minutesOf(time);
+	if (start === null || waitMinutes === "") return "";
+	const at = (start + Number(waitMinutes)) % DAY_MINUTES;
+	return `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}`;
+}
+
+export function waitUntilLatest(time: string, latest: string): string | null {
+	const start = minutesOf(time);
+	const end = minutesOf(latest);
+	if (start === null || end === null) return null;
+	const wait = (end - start + DAY_MINUTES) % DAY_MINUTES || DAY_MINUTES;
+	return String(Math.max(MIN_WAIT_MINUTES, wait));
+}

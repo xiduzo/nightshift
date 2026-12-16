@@ -6,6 +6,14 @@ export type GridForecast = {
 	points(country: string): Promise<GridPoint[] | null>;
 };
 
+export type GridHistory = {
+	points(
+		country: string,
+		from: number,
+		until: number,
+	): Promise<GridPoint[] | null>;
+};
+
 export type ComputerPlace = {
 	here(): Place;
 };

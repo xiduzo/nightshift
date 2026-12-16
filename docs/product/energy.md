@@ -136,8 +136,8 @@ Decided 2026-12-03 by the owner. Built. A start held on a Device shows on the ph
    until that time.
 4. **No forecast means no wait.** When the country is not known, or the forecast has no hour
    in the wait, the run starts at its time. A webhook is never dropped.
-5. **Quick run can wait too.** "When it starts" has Now (the default) and "In a cleaner
-   hour", with a wait up to a set time. The Start button says when: "Start about 03:00".
+5. **Quick run can wait too.** "When it starts" has "In a cleaner hour" (the default since
+   2026-12-16, with Start by 07:00) and Now. The Start button says when: "Start about 03:00".
 6. **A wait is a held start, not a run.** It has a reason that the person reads: "Waits for
    a cleaner hour". It shows when the run starts and the latest time it can start. It has
    "Start now" on the web and on the phone. A held start never fails.
@@ -155,3 +155,13 @@ Decided 2026-12-03 by the owner. Built. A start held on a Device shows on the ph
 10. **A setting turns it on for new schedules.** "Wait for a cleaner hour" in Settings,
    off by default, turns the switch on in each new schedule. A person can still turn it off
    per schedule.
+11. **The forecast shows against the past.** The chart shows the next 24 hours, from just
+   before the start. Each bar has the usual share of that hour in the same two weeks of
+   the ten years before, and the range of most of those nights. One sentence says if the
+   picked hour is windier, sunnier or less clean than usual. The past comes from
+   Energy-Charts once and stays saved. Without it, the chart shows the forecast only.
+   A start that is too far ahead for a forecast shows the usual shares only, and names the
+   hour of the wait that was usually the cleanest.
+12. **Each schedule shows its next start.** On the Flows page, a schedule at set times shows
+   a small chart of the hours around its next start. One line says how much sun and wind
+   that hour usually has, and which hour usually has more.

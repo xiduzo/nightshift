@@ -44,13 +44,24 @@ const heldStartPreviewSchema = exact<HeldStartPreview>()(
 		pick: z
 			.object({ at: z.number(), share: z.number(), now: z.boolean() })
 			.nullable(),
+		window: z.object({ from: z.number(), until: z.number() }),
 		hours: z.array(
 			z.object({
 				at: z.number(),
-				share: z.number(),
-				cleaner: z.boolean(),
+				forecast: z
+					.object({
+						share: z.number(),
+						sun: z.number(),
+						wind: z.number(),
+						cleaner: z.boolean(),
+					})
+					.nullable(),
+				usual: z
+					.object({ usual: z.number(), low: z.number(), high: z.number() })
+					.nullable(),
 			}),
 		),
+		years: z.object({ first: z.number(), last: z.number() }).nullable(),
 	}),
 );
 
@@ -235,6 +246,7 @@ export const runs = {
 			z.object({
 				waitMinutes: cleanerWaitMinutesSchema,
 				stopAt: z.number().int().positive().optional(),
+				from: z.number().int().positive().optional(),
 			}),
 		)
 		.handler(({ context, input }) =>

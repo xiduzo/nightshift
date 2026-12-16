@@ -1,5 +1,6 @@
 export {
 	asDate,
+	atWall,
 	DAY_MS,
 	dayKey,
 	dayStart,

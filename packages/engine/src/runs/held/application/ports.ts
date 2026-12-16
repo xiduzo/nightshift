@@ -2,7 +2,9 @@ import type {
 	Actor,
 	ForecastHour,
 	HeldStartView,
+	PastYears,
 	StartRunInput,
+	UsualShare,
 } from "../../../contract";
 import type { RunSummary } from "../../../read";
 import type {
@@ -22,6 +24,9 @@ export type HeldStartLog = {
 export type StartHours = {
 	pick(from: number, until: number): Promise<HourPick>;
 	hours(from: number, until: number): Promise<ForecastHour[]>;
+	usual(
+		at: readonly number[],
+	): Promise<{ years: PastYears; usual: (UsualShare | null)[] } | null>;
 };
 
 /** @filledBy engine/wire */

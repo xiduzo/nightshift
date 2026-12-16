@@ -1,5 +1,9 @@
 import { isRecord } from "@nightshift/flows";
-import type { Query, QueryClient } from "@tanstack/react-query";
+import {
+	keepPreviousData,
+	type Query,
+	type QueryClient,
+} from "@tanstack/react-query";
 
 import type { ApiQueryUtils } from "../api";
 import { runPlaceholder } from "./placeholder";
@@ -7,6 +11,7 @@ import type { HoldPreviewInput, RunStatus, RunSummary } from "./types";
 
 const ARTIFACTS_POLL_MS = 15_000;
 const HELD_POLL_MS = 60_000;
+const HOLD_PREVIEW_FRESH_MS = 5 * 60_000;
 
 export type RunCursor = Pick<RunSummary, "createdAt" | "id" | "lastActivityAt">;
 
@@ -152,8 +157,11 @@ export function createRunQueries(orpc: ApiQueryUtils) {
 			refetchInterval: HELD_POLL_MS,
 			meta: { quietErrors: true },
 		}),
-		holdPreview: (input: HoldPreviewInput) =>
-			orpc.runs.previewHold.queryOptions({ input }),
+		holdPreview: (input: HoldPreviewInput) => ({
+			...orpc.runs.previewHold.queryOptions({ input }),
+			staleTime: HOLD_PREVIEW_FRESH_MS,
+			placeholderData: keepPreviousData,
+		}),
 		againPreview: (runId: string) => ({
 			...orpc.runs.againPreview.queryOptions({ input: { runId } }),
 			meta: { quietErrors: true },

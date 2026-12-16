@@ -22,11 +22,11 @@ There are more ways to start a run:
 
 **Run** and **Quick run** can wait for an hour with more sun and wind in the grid.
 
-1. Turn on **Wait for a cleaner hour**.
-2. Choose how long the run may wait, for example 6 hours.
+1. **When it starts** is **In a cleaner hour**. Choose **Now** to start at once.
+2. In **Start by**, enter the latest time that the run may start. The default is 07:00.
 3. Choose **Start about 03:00**. The button shows the hour that Night Shift picked.
 
-Bars under the switch show the forecast of each hour in the wait. A green bar is a cleaner hour. The picked hour has a ring.
+The chart shows the next 24 hours. The picked hour is the brightest green, the other hours of the wait are dark green, and the hours outside the wait are grey. The white line on each bar is the usual share of that hour in the last ten years, and the faint band behind it is the range of most nights. Point at a bar to see sun and wind apart. A sentence under the chart says if tonight is windier or sunnier than usual.
 
 - The run does not start yet. **Runs** on the project shows it as "Waits for a cleaner hour", with the time it starts and the latest time.
 - **Start now** starts it at once. **Remove** removes it, and no run starts.
@@ -153,7 +153,11 @@ A schedule needs a computer that is on. When your laptop sleeps, its schedules d
 A schedule can wait for an hour with more sun and wind in the grid, at set times and when a webhook arrives.
 
 1. In the schedule, turn on **Wait for a cleaner hour**.
-2. Choose how long the run may wait after its time, for example 6 hours.
+2. At set times, enter the time in **Latest start**, for example 04:00. The run then starts between its time and 04:00. With cron or a webhook, choose how long the run may wait in **Wait at most**, for example 6 hours.
+
+Bars show the forecast of the next start, or of the next hours for a webhook. The line under them says when the run would start.
+
+A start more than about a day ahead has no forecast yet. The chart then shows the usual share of each hour in the past ten years, and names the hour that was usually the cleanest. Each schedule on the Flows page shows the same chart for its next start.
 
 - Night Shift picks the hour with the most sun and wind forecast in that wait. When the start time is that hour, the run starts at once.
 - The wait never goes past **Stop by a set time**.

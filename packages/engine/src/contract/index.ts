@@ -24,6 +24,8 @@ export {
 	gridCountrySchema,
 	type HourFact,
 	MEASURED_KINDS,
+	type PastYears,
+	type UsualShare,
 } from "./energy";
 export type {
 	LeaseAnswer,

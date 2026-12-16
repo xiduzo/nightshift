@@ -18,4 +18,5 @@ export {
 	moonSettle,
 	now,
 	parseInstant,
+	wall,
 } from "@nightshift/time";

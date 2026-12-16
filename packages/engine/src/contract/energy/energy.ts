@@ -19,7 +19,17 @@ export function addComputerEnergy(
 
 export type HourFact = { country: string; share: number; cleaner: boolean };
 
-export type ForecastHour = { at: number; share: number; cleaner: boolean };
+export type UsualShare = { usual: number; low: number; high: number };
+
+export type PastYears = { first: number; last: number };
+
+export type ForecastHour = {
+	at: number;
+	share: number;
+	sun: number;
+	wind: number;
+	cleaner: boolean;
+};
 
 export const gridCountrySchema = z
 	.string()

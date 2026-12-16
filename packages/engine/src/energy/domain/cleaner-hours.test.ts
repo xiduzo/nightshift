@@ -16,7 +16,8 @@ function day(shares: number[], start = MIDNIGHT): GridPoint[] {
 	return shares.flatMap((share, hour) =>
 		[0, 15, 30, 45].map((minute) => ({
 			at: start + hour * HOUR_MS + minute * MINUTE_MS,
-			share,
+			sun: share / 4,
+			wind: share - share / 4,
 		})),
 	);
 }
@@ -39,16 +40,17 @@ describe("cleanerHours", () => {
 		expect(cleaner).toHaveLength(9);
 	});
 
-	test("the four points of an hour count as their average", () => {
+	test("the four points of an hour count as their average, sun and wind apart", () => {
 		const points = day([10]).map((point, index) => ({
 			...point,
-			share: index * 10,
+			sun: index * 2,
+			wind: index * 8,
 		}));
 		const hours = cleanerHours(
 			[...points, ...day(SHARES.slice(1), MIDNIGHT + HOUR_MS)],
 			ZONE,
 		);
-		expect(hours[0]?.share).toBe(15);
+		expect(hours[0]).toMatchObject({ share: 15, sun: 3, wind: 12 });
 	});
 
 	test("a day with fewer than 12 hours is not known", () => {

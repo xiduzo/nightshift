@@ -1,4 +1,9 @@
-import type { Actor, ForecastHour, StartRunInput } from "../../../../contract";
+import type {
+	Actor,
+	ForecastHour,
+	StartRunInput,
+	UsualShare,
+} from "../../../../contract";
 import type { RunSummary } from "../../../../read";
 import type {
 	HoldPlace,
@@ -12,13 +17,22 @@ import type { HourPick } from "../../domain/start-steps";
 export function inMemoryStartHours(): StartHours & {
 	picks(next: HourPick): void;
 	forecasts(next: ForecastHour[]): void;
+	usuallyIs(next: UsualShare | null): void;
 } {
 	let pick: HourPick = null;
 	let forecast: ForecastHour[] = [];
+	let usual: UsualShare | null = null;
 	return {
 		pick: async () => pick,
 		hours: async (from, until) =>
 			forecast.filter((hour) => hour.at >= from && hour.at < until),
+		usual: async (at) =>
+			usual === null
+				? null
+				: { years: { first: 2016, last: 2025 }, usual: at.map(() => usual) },
+		usuallyIs(next) {
+			usual = next;
+		},
 		picks(next) {
 			pick = next;
 		},

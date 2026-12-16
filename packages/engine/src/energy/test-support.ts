@@ -19,7 +19,8 @@ export function forecastDay(shares: number[], start = MIDNIGHT): GridPoint[] {
 	return shares.flatMap((share, hour) =>
 		[0, 15, 30, 45].map((minute) => ({
 			at: start + hour * HOUR_MS + minute * MINUTE_MS,
-			share,
+			sun: share / 4,
+			wind: share - share / 4,
 		})),
 	);
 }

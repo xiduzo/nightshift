@@ -85,7 +85,11 @@ export function QuickRunDialog({
 	});
 
 	const waitsForDevices = agent.profile !== undefined && devices.isLoading;
-	const canSubmit = prompt.trim() !== "" && !starting && !waitsForDevices;
+	const canSubmit =
+		prompt.trim() !== "" &&
+		!starting &&
+		!waitsForDevices &&
+		!held.startByInvalid;
 
 	const submit = () => {
 		if (!canSubmit) return;
@@ -121,7 +125,7 @@ export function QuickRunDialog({
 		const ref = (withFolder && baseRef.trim()) || "";
 		const request = { projectId, flow, ...(ref ? { baseRef: ref } : {}) };
 		if (held.waits) {
-			held.hold.mutate({ start: request, waitMinutes: Number(held.wait) });
+			held.hold.mutate({ start: request, waitMinutes: held.waitMinutes });
 			return;
 		}
 		startRun.mutate(request);

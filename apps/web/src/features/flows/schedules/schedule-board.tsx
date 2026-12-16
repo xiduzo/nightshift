@@ -253,7 +253,7 @@ export function FlowSchedulesSheet({
 }) {
 	return (
 		<Sheet open={open} onOpenChange={onOpenChange}>
-			<SheetContent className="data-[side=right]:sm:max-w-xl">
+			<SheetContent className="data-nested-dialog-open:after:pointer-events-none data-nested-dialog-open:after:absolute data-nested-dialog-open:after:inset-0 data-nested-dialog-open:after:z-10 data-nested-dialog-open:after:bg-black/40 data-nested-dialog-open:after:content-[''] data-[side=right]:sm:max-w-xl">
 				<SheetHeader className="border-b">
 					<SheetTitle className="font-mono">{flowName}</SheetTitle>
 					<SheetDescription>

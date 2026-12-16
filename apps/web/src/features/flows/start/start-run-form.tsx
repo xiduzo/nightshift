@@ -40,7 +40,12 @@ import { Spinner } from "@nightshift/ui/components/spinner";
 import { Switch } from "@nightshift/ui/components/switch";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { FlaskConicalIcon, HistoryIcon, PlayIcon } from "lucide-react";
+import {
+	FlaskConicalIcon,
+	HistoryIcon,
+	LeafIcon,
+	PlayIcon,
+} from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { toast } from "sonner";
 import { useHasFolder } from "@/features/projects";
@@ -142,7 +147,11 @@ export function StartRunForm({
 	);
 	const stopInvalid = stop.on && stopAt === null;
 	const invalid =
-		stopInvalid || missing.length > 0 || badInputs.length > 0 || noDevice;
+		stopInvalid ||
+		held.startByInvalid ||
+		missing.length > 0 ||
+		badInputs.length > 0 ||
+		noDevice;
 
 	const startRun = useMutation(
 		runMutations.start({
@@ -184,7 +193,7 @@ export function StartRunForm({
 			...(device ? { deviceId: device.deviceId } : {}),
 		};
 		if (held.waits) {
-			held.hold.mutate({ start: request, waitMinutes: Number(held.wait) });
+			held.hold.mutate({ start: request, waitMinutes: held.waitMinutes });
 			return;
 		}
 		startRun.mutate({ ...request, ...(marks ? { test: marks } : {}) });
@@ -300,6 +309,8 @@ export function StartRunForm({
 							</Field>
 						) : null}
 
+						{testing ? null : <HeldStartField id={id} held={held} />}
+
 						{withFolder ? (
 							<StartFromField
 								projectId={projectId}
@@ -308,61 +319,64 @@ export function StartRunForm({
 							/>
 						) : null}
 
-						<Field
-							orientation="horizontal"
-							data-invalid={stopInvalid || undefined}
-							className="items-start"
-						>
-							<Switch
-								id={`${id}-on`}
-								checked={stop.on}
-								className="mt-0.5"
-								onCheckedChange={(on) =>
-									setStop((current) => ({ ...current, on }))
-								}
-							/>
-							<FieldContent>
-								<FieldLabel htmlFor={`${id}-on`}>Stop at a time</FieldLabel>
-								<FieldDescription
-									id={`${id}-hint`}
-									aria-live="polite"
-									className={stopInvalid ? "text-destructive" : undefined}
-								>
-									{!stop.on ? (
-										"The run goes until the flow ends."
-									) : stopAt === null ? (
-										"Enter a time, for example 07:00."
-									) : (
-										<>
-											Stops{" "}
-											<LocalTime
-												at={stopAt}
-												className="font-medium text-foreground"
-											>
-												{dayWord(stopAt, now)}, {formatDayTime(stopAt)}
-											</LocalTime>{" "}
-											(in {waitedText(stopAt - now)}). No new step starts after
-											that.
-										</>
-									)}
-								</FieldDescription>
-							</FieldContent>
-							<Input
-								id={`${id}-time`}
-								type="time"
-								value={stop.time}
-								disabled={!stop.on}
-								aria-label="Stop time"
-								aria-invalid={stopInvalid}
-								aria-describedby={`${id}-hint`}
-								className="w-28 shrink-0 font-mono tabular-nums"
-								onChange={(event) =>
-									setStop({ on: true, time: event.target.value })
-								}
-							/>
-						</Field>
-
-						{testing ? null : <HeldStartField id={id} held={held} />}
+						<div className="flex flex-col gap-3">
+							<Field
+								orientation="horizontal"
+								data-invalid={stopInvalid || undefined}
+								className="items-start"
+							>
+								<Switch
+									id={`${id}-on`}
+									checked={stop.on}
+									className="mt-0.5"
+									onCheckedChange={(on) =>
+										setStop((current) => ({ ...current, on }))
+									}
+								/>
+								<FieldContent>
+									<FieldLabel htmlFor={`${id}-on`}>Stop at a time</FieldLabel>
+									<FieldDescription
+										id={`${id}-hint`}
+										aria-live="polite"
+										className={stopInvalid ? "text-destructive" : undefined}
+									>
+										{!stop.on ? (
+											"The run goes until the flow ends."
+										) : stopAt === null ? (
+											"Enter a time, for example 07:00."
+										) : (
+											<>
+												Stops{" "}
+												<LocalTime
+													at={stopAt}
+													className="font-medium text-foreground"
+												>
+													{dayWord(stopAt, now)}, {formatDayTime(stopAt)}
+												</LocalTime>{" "}
+												(in {waitedText(stopAt - now)}). No new step starts
+												after that.
+											</>
+										)}
+									</FieldDescription>
+								</FieldContent>
+							</Field>
+							{stop.on ? (
+								<Field data-invalid={stopInvalid || undefined}>
+									<FieldLabel htmlFor={`${id}-time`}>Stop at</FieldLabel>
+									<Input
+										id={`${id}-time`}
+										type="time"
+										value={stop.time}
+										aria-invalid={stopInvalid}
+										aria-describedby={`${id}-hint`}
+										className="w-full font-mono tabular-nums"
+										onChange={(event) =>
+											setStop({ on: true, time: event.target.value })
+										}
+									/>
+								</Field>
+							) : null}
+						</div>
 					</>
 				}
 			/>
@@ -399,6 +413,8 @@ export function StartRunForm({
 						<Spinner data-icon="inline-start" />
 					) : testing ? (
 						<FlaskConicalIcon data-icon="inline-start" />
+					) : held.waitsFor !== null ? (
+						<LeafIcon data-icon="inline-start" />
 					) : (
 						<PlayIcon data-icon="inline-start" />
 					)}

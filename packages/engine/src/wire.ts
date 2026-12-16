@@ -279,6 +279,7 @@ export function createEngine(
 		startHours: {
 			pick: (due, waitUntil) => energy.pickStartHour({ due, waitUntil }),
 			hours: (from, until) => energy.readCleanerHours({ from, until }),
+			usual: (at) => energy.readUsualHours({ at }),
 		},
 	});
 	if (options.scheduler !== false) {

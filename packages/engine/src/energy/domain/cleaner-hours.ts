@@ -5,7 +5,9 @@ import {
 	type HourFact,
 } from "../../contract";
 
-export type GridPoint = { at: number; share: number };
+export type GridPoint = { at: number; sun: number; wind: number };
+
+type GridHour = GridPoint & { share: number };
 
 export type Place = { country: string | null; timeZone: string };
 
@@ -17,17 +19,22 @@ export type StartPick = Omit<HourFact, "country"> & {
 export const CLEANER_HOURS_A_DAY = 8;
 export const KNOWN_HOURS_A_DAY = 12;
 
-function hoursOf(points: readonly GridPoint[]): GridPoint[] {
-	const sums = new Map<number, { total: number; count: number }>();
+function hoursOf(points: readonly GridPoint[]): GridHour[] {
+	const sums = new Map<number, { sun: number; wind: number; count: number }>();
 	for (const point of points) {
 		const hour = Math.floor(point.at / HOUR_MS) * HOUR_MS;
-		const sum = sums.get(hour) ?? { total: 0, count: 0 };
-		sum.total += point.share;
+		const sum = sums.get(hour) ?? { sun: 0, wind: 0, count: 0 };
+		sum.sun += point.sun;
+		sum.wind += point.wind;
 		sum.count += 1;
 		sums.set(hour, sum);
 	}
 	return [...sums]
-		.map(([at, sum]) => ({ at, share: sum.total / sum.count }))
+		.map(([at, sum]) => {
+			const sun = sum.sun / sum.count;
+			const wind = sum.wind / sum.count;
+			return { at, sun, wind, share: sun + wind };
+		})
 		.sort((a, b) => a.at - b.at);
 }
 
@@ -35,7 +42,7 @@ export function cleanerHours(
 	points: readonly GridPoint[],
 	timeZone: string,
 ): ForecastHour[] {
-	const days = new Map<string, GridPoint[]>();
+	const days = new Map<string, GridHour[]>();
 	for (const hour of hoursOf(points)) {
 		const key = dayKey(hour.at, timeZone);
 		days.set(key, [...(days.get(key) ?? []), hour]);

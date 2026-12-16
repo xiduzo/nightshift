@@ -9,6 +9,7 @@ import {
 import { darwinProcessMeter } from "./adapters/out/darwin-process-meter";
 import { drizzleOpenSteps } from "./adapters/out/drizzle-open-steps";
 import { energyChartsGridForecast } from "./adapters/out/energy-charts-grid-forecast";
+import { energyChartsGridHistory } from "./adapters/out/energy-charts-grid-history";
 import { linuxProcessMeter } from "./adapters/out/linux-process-meter";
 import { logMeasuredSteps } from "./adapters/out/log-measured-steps";
 import { settingsComputerPlace } from "./adapters/out/settings-computer-place";
@@ -17,11 +18,13 @@ import { pickStartHour } from "./application/pick-start-hour";
 import type { ProcessMeter } from "./application/ports";
 import { readCleanerHours } from "./application/read-cleaner-hours";
 import { readHourFact } from "./application/read-hour-fact";
+import { readUsualHours } from "./application/read-usual-hours";
 import { createStepMeter } from "./domain/step-meter";
 
 const GRID_TIMEOUT_MS = 15_000;
 const METER_TICK_MS = 15_000;
 const HOUR_FACT_MS = 2_000;
+const USUAL_HOURS_MS = 20_000;
 
 export type EnergyDeps = {
 	db: Database;
@@ -50,24 +53,33 @@ export type Energy = {
 	pickStartHour: ReturnType<typeof pickStartHour>;
 	readHourFact: ReturnType<typeof readHourFact>;
 	readCleanerHours: ReturnType<typeof readCleanerHours>;
+	readUsualHours: ReturnType<typeof readUsualHours>;
 	meterTicker: MeterTicker | null;
 };
 
 export function wireEnergy(deps: EnergyDeps): Energy {
+	const get = (url: string) =>
+		fetch(url, { signal: AbortSignal.timeout(GRID_TIMEOUT_MS) });
 	const forecast = energyChartsGridForecast({
-		get: (url) => fetch(url, { signal: AbortSignal.timeout(GRID_TIMEOUT_MS) }),
+		get,
 		cacheFile: join(deps.dataDir, "grid-forecast.json"),
+	});
+	const history = energyChartsGridHistory({
+		get,
+		cacheFile: join(deps.dataDir, "grid-history.json"),
 	});
 	const place = settingsComputerPlace({
 		country: () => deps.settings().gridCountry,
 	});
 	const ports = { forecast, place };
 	const hourFact = readHourFact(ports);
+	const usualHours = readUsualHours({ history, place });
 	const meter = processMeter(deps.marks);
 	return {
 		pickStartHour: pickStartHour(ports),
 		readHourFact: (request) => inTime(hourFact(request), HOUR_FACT_MS),
 		readCleanerHours: readCleanerHours(ports),
+		readUsualHours: (request) => inTime(usualHours(request), USUAL_HOURS_MS),
 		meterTicker: meter
 			? createMeterTicker({
 					tickMs: METER_TICK_MS,

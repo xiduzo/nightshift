@@ -15,8 +15,8 @@ import { inMemoryGridForecast } from "./in-memory-grid-forecast";
 function bodyOf(points: GridPoint[]) {
 	return {
 		unix_seconds: points.map((point) => point.at / 1000),
-		solar_share: points.map(() => 0),
-		wind_onshore_share: points.map((point) => point.share),
+		solar_share: points.map((point) => point.sun),
+		wind_onshore_share: points.map((point) => point.wind),
 	};
 }
 
@@ -45,10 +45,10 @@ gridForecastContract("Energy-Charts", (byCountry) =>
 	energyChartsGridForecast({ get: served(byCountry).get, cacheFile: null }),
 );
 
-const POINTS: GridPoint[] = [{ at: utc(2026, 11, 3, 2), share: 41 }];
+const POINTS: GridPoint[] = [{ at: utc(2026, 11, 3, 2), sun: 11, wind: 30 }];
 
 describe("Energy-Charts", () => {
-	test("sun and wind is the sum of solar, onshore and offshore wind", () => {
+	test("sun is solar, and wind is onshore and offshore wind", () => {
 		expect(
 			sunAndWind({
 				unix_seconds: [1, 2],
@@ -57,7 +57,7 @@ describe("Energy-Charts", () => {
 				wind_offshore_share: [3, null],
 				ren_share: [40, 40],
 			}),
-		).toEqual([{ at: 1000, share: 9 }]);
+		).toEqual([{ at: 1000, sun: 1, wind: 8 }]);
 		expect(sunAndWind({ unix_seconds: [1] })).toBeNull();
 		expect(sunAndWind("Too Many Requests")).toBeNull();
 	});
@@ -86,6 +86,29 @@ describe("Energy-Charts", () => {
 			),
 		).toEqual(POINTS);
 		expect(second.asked).toEqual([]);
+	});
+
+	test("an old forecast answers at once, and the new one comes on the next read", async () => {
+		const newer: GridPoint[] = [{ at: POINTS[0]?.at ?? 0, sun: 20, wind: 30 }];
+		let points = POINTS;
+		let answer: () => void = () => {};
+		const get: HttpGet = async () => {
+			const body = bodyOf(points);
+			if (points === newer) await new Promise<void>((done) => (answer = done));
+			return { ok: true, json: async () => body };
+		};
+		const forecast = energyChartsGridForecast({
+			get,
+			cacheFile: null,
+			freshMs: 0,
+		});
+		await forecast.points("nl");
+		points = newer;
+		expect(await forecast.points("nl")).toEqual(POINTS);
+		answer();
+		await Bun.sleep(0);
+		await Bun.sleep(0);
+		expect(await forecast.points("nl")).toEqual(newer);
 	});
 
 	test("a failed call keeps the last forecast", async () => {

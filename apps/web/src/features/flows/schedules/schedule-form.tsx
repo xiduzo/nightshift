@@ -51,14 +51,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useSpaceMachines } from "@/features/devices";
 import { CopyProjectHere, projectQueries } from "@/features/projects";
-import { CleanerWaitField } from "@/shared/energy";
-import { formatDayTime } from "@/shared/format";
-import { LocalTime } from "@/shared/time";
 import { flowQueries } from "../queries";
 import { BaseRefCombobox, FlowInputFields } from "../start";
 import { formProblem } from "./form-problem";
 import { hasProject } from "./project-copy";
 import { scheduleQueries } from "./queries";
+import { ScheduleCleaner, WhenLine } from "./schedule-cleaner";
 import { freeId } from "./schedule-id";
 import { useScheduleWait } from "./schedule-wait";
 import type { When } from "./schedule-when";
@@ -68,10 +66,10 @@ import {
 	DEFAULT_TIME,
 	EVERY_DAY,
 	initialWhen,
-	LATE_CHOICES,
 	WEEK,
 	WEEKDAYS,
 } from "./schedule-when";
+import { StartLateField } from "./start-late-field";
 import { WebhookFields, webhookAddress } from "./webhook-fields";
 import {
 	initialWebhook,
@@ -254,327 +252,321 @@ export function ScheduleForm({
 				</DialogDescription>
 			</DialogHeader>
 
-			<FieldGroup className="gap-6">
-				<Tabs
-					value={trigger}
-					onValueChange={(value) => setTrigger(value as Trigger)}
-				>
-					<TabsList className="w-full" aria-label="When it starts">
-						<TabsTrigger value="times">At set times</TabsTrigger>
-						<TabsTrigger value="webhook">When a webhook arrives</TabsTrigger>
-					</TabsList>
-				</Tabs>
-
-				<Field
-					data-invalid={
-						(chosenItem !== undefined && !canStart(chosenItem)) || undefined
-					}
-				>
-					<FieldLabel htmlFor={`${id}-flow`}>Flow</FieldLabel>
-					<NativeSelect
-						id={`${id}-flow`}
-						value={startsFlow ? chosen : NO_FLOW}
-						disabled={flowNames.length === 0 && trigger === "times"}
-						className="w-full font-mono"
-						onChange={(event) => setFlow(event.target.value)}
+			<div className="grid gap-6 md:grid-cols-2">
+				<FieldGroup className="gap-6">
+					<Tabs
+						value={trigger}
+						onValueChange={(value) => setTrigger(value as Trigger)}
 					>
-						{flowNames.length === 0 ? (
-							<NativeSelectOption value="">No flows yet</NativeSelectOption>
-						) : null}
-						{(list.data ?? []).map((item) => (
-							<NativeSelectOption key={item.name} value={item.name}>
-								{item.name}
-								{canStart(item) ? "" : " (has errors)"}
-							</NativeSelectOption>
-						))}
-						{trigger === "webhook" ? (
-							<NativeSelectOption value={NO_FLOW}>
-								No flow, only wake waiting runs
-							</NativeSelectOption>
-						) : null}
-					</NativeSelect>
-					{chosenItem && !canStart(chosenItem) ? (
-						<FieldError>
-							This flow has errors. Fix them, or the schedule cannot start it.
-						</FieldError>
-					) : null}
-				</Field>
+						<TabsList className="w-full" aria-label="When it starts">
+							<TabsTrigger value="times">At set times</TabsTrigger>
+							<TabsTrigger value="webhook">When a webhook arrives</TabsTrigger>
+						</TabsList>
+					</Tabs>
 
-				{trigger === "webhook" && inputs.length > 0 ? (
-					<FieldDescription className="-mb-3">
-						A value can read the webhook, for example{" "}
-						<code className="font-mono">{"{{event.body.number}}"}</code> or{" "}
-						<code className="font-mono">
-							{"{{event.headers.x-github-event}}"}
-						</code>
-						.
-					</FieldDescription>
-				) : null}
-				<FlowInputFields
-					idPrefix={id}
-					inputs={inputs}
-					values={values}
-					onChange={setValues}
-					templates={trigger === "webhook"}
-				/>
-
-				{trigger === "webhook" ? (
-					<WebhookFields
-						idPrefix={id}
-						address={webhookAddress(projectId, scheduleId)}
-						value={webhook}
-						onChange={setWebhook}
-					/>
-				) : null}
-
-				{trigger === "times" ? (
-					<FieldSet className="gap-3">
-						<FieldLegend variant="label" className="mb-0">
-							When
-						</FieldLegend>
-						<Tabs
-							value={when.mode}
-							onValueChange={(mode) => setMode(mode as When["mode"])}
-						>
-							<TabsList className="w-full">
-								<TabsTrigger value="simple">Time and days</TabsTrigger>
-								<TabsTrigger value="cron">Cron</TabsTrigger>
-							</TabsList>
-							<TabsContent value="simple" className="flex flex-col gap-3 pt-1">
-								{when.mode === "simple" ? (
-									<>
-										<div className="flex flex-wrap items-center gap-2">
-											<FieldLabel htmlFor={`${id}-time`} className="sr-only">
-												Start time
-											</FieldLabel>
-											<Input
-												id={`${id}-time`}
-												type="time"
-												value={when.time}
-												className="w-28 font-mono tabular-nums"
-												onChange={(event) =>
-													setWhen({ ...when, time: event.target.value })
-												}
-											/>
-											<span className="text-sm text-muted-foreground">on</span>
-											<div className="ml-auto flex gap-1">
-												<Button
-													type="button"
-													size="sm"
-													variant="ghost"
-													onClick={() => setWhen({ ...when, days: EVERY_DAY })}
-												>
-													Every day
-												</Button>
-												<Button
-													type="button"
-													size="sm"
-													variant="ghost"
-													onClick={() => setWhen({ ...when, days: WEEKDAYS })}
-												>
-													Weekdays
-												</Button>
-											</div>
-										</div>
-										<ToggleGroup
-											multiple
-											variant="outline"
-											size="sm"
-											spacing={0}
-											aria-label="Days"
-											className="w-full"
-											value={when.days.map(String)}
-											onValueChange={(days) =>
-												setWhen({
-													...when,
-													days: days.map(Number).sort((a, b) => a - b),
-												})
-											}
-										>
-											{WEEK.map(({ day, short, long }) => (
-												<ToggleGroupItem
-													key={day}
-													value={String(day)}
-													aria-label={long}
-													className="flex-1 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-												>
-													{short}
-												</ToggleGroupItem>
-											))}
-										</ToggleGroup>
-									</>
-								) : null}
-							</TabsContent>
-							<TabsContent value="cron" className="pt-1">
-								{when.mode === "cron" ? (
-									<Field data-invalid={cronProblem !== null || undefined}>
-										<FieldLabel htmlFor={`${id}-cron`} className="sr-only">
-											Cron expression
-										</FieldLabel>
-										<Input
-											id={`${id}-cron`}
-											value={when.cron}
-											placeholder="0 22 * * 1-5"
-											className="font-mono"
-											autoComplete="off"
-											spellCheck={false}
-											aria-invalid={cronProblem !== null}
-											aria-describedby={`${id}-when`}
-											onChange={(event) =>
-												setWhen({ mode: "cron", cron: event.target.value })
-											}
-										/>
-										<FieldDescription>
-											For example, 0 22 * * 1-5 runs at 22:00 on weekdays. Times
-											are in this computer's time zone.
-										</FieldDescription>
-									</Field>
-								) : null}
-							</TabsContent>
-						</Tabs>
-						<FieldDescription
-							id={`${id}-when`}
-							aria-live="polite"
-							className={cronProblem ? "text-destructive" : undefined}
-						>
-							{cronProblem ? (
-								`Not valid: ${cronProblem}`
-							) : preview.data && preview.data.times.length > 0 ? (
-								<>
-									<span className="text-foreground">
-										{preview.data.description}
-									</span>
-									. Next:{" "}
-									{preview.data.times.map((time, index) => (
-										<span key={time}>
-											{index > 0 ? ", " : null}
-											<LocalTime at={time}>{formatDayTime(time)}</LocalTime>
-										</span>
-									))}
-								</>
-							) : preview.data ? (
-								"This schedule never runs."
-							) : (
-								" "
-							)}
-						</FieldDescription>
-					</FieldSet>
-				) : null}
-
-				{startsFlow ? (
-					<CleanerWaitField
-						id={id}
-						minutes={wait}
-						onChange={setWait}
-						from={trigger === "times" ? "its time" : "its webhook"}
-					/>
-				) : null}
-				<Field
-					orientation="horizontal"
-					data-invalid={stopInvalid || undefined}
-					className="items-start"
-				>
-					<Switch
-						id={`${id}-stop`}
-						checked={stop.on}
-						className="mt-0.5"
-						onCheckedChange={(on) => setStop((current) => ({ ...current, on }))}
-					/>
-					<FieldContent>
-						<FieldLabel htmlFor={`${id}-stop`}>Stop by a set time</FieldLabel>
-						<FieldDescription>
-							{stop.on
-								? `After ${stop.time || "…"}, the run starts no new steps and stops.`
-								: "Each run continues until the flow is done."}
-						</FieldDescription>
-					</FieldContent>
-					<Input
-						type="time"
-						value={stop.time}
-						disabled={!stop.on}
-						aria-label="Stop time"
-						aria-invalid={stopInvalid}
-						className="w-28 shrink-0 font-mono tabular-nums"
-						onChange={(event) =>
-							setStop({ on: true, time: event.target.value })
+					<Field
+						data-invalid={
+							(chosenItem !== undefined && !canStart(chosenItem)) || undefined
 						}
-					/>
-				</Field>
-
-				{trigger === "times" ? (
-					<Field>
-						<FieldLabel htmlFor={`${id}-late`}>Start late up to</FieldLabel>
+					>
+						<FieldLabel htmlFor={`${id}-flow`}>Flow</FieldLabel>
 						<NativeSelect
-							id={`${id}-late`}
-							value={late}
-							className="w-full"
-							onChange={(event) => setLate(event.target.value)}
+							id={`${id}-flow`}
+							value={startsFlow ? chosen : NO_FLOW}
+							disabled={flowNames.length === 0 && trigger === "times"}
+							className="w-full font-mono"
+							onChange={(event) => setFlow(event.target.value)}
 						>
-							{LATE_CHOICES.map((choice) => (
-								<NativeSelectOption key={choice.minutes} value={choice.minutes}>
-									{choice.label}
+							{flowNames.length === 0 ? (
+								<NativeSelectOption value="">No flows yet</NativeSelectOption>
+							) : null}
+							{(list.data ?? []).map((item) => (
+								<NativeSelectOption key={item.name} value={item.name}>
+									{item.name}
+									{canStart(item) ? "" : " (has errors)"}
 								</NativeSelectOption>
 							))}
-							{LATE_CHOICES.some((choice) => choice.minutes === late) ? null : (
-								<NativeSelectOption value={late}>
-									{late} minutes
+							{trigger === "webhook" ? (
+								<NativeSelectOption value={NO_FLOW}>
+									No flow, only wake waiting runs
 								</NativeSelectOption>
-							)}
+							) : null}
 						</NativeSelect>
-						<FieldDescription>
-							When Night Shift is off at the start time, the run starts once it
-							is back within this time. Later, you get a notification instead.
+						{chosenItem && !canStart(chosenItem) ? (
+							<FieldError>
+								This flow has errors. Fix them, or the schedule cannot start it.
+							</FieldError>
+						) : null}
+					</Field>
+
+					{trigger === "webhook" && inputs.length > 0 ? (
+						<FieldDescription className="-mb-3">
+							A value can read the webhook, for example{" "}
+							<code className="font-mono">{"{{event.body.number}}"}</code> or{" "}
+							<code className="font-mono">
+								{"{{event.headers.x-github-event}}"}
+							</code>
+							.
 						</FieldDescription>
-					</Field>
-				) : null}
+					) : null}
+					<FlowInputFields
+						idPrefix={id}
+						inputs={inputs}
+						values={values}
+						onChange={setValues}
+						templates={trigger === "webhook"}
+					/>
 
-				{machines ? (
-					<Field data-invalid={!here || undefined}>
-						{!here && runsOnMachine?.thisDevice && project ? (
-							<CopyProjectHere project={project} />
-						) : !here ? (
-							<FieldError>
-								{runsOnMachine?.name} does not have this project. The schedule
-								cannot start until it does.
-							</FieldError>
-						) : runsOnMachine?.online === false ? (
-							<FieldError>
-								{runsOnMachine.name} is offline now. The run cannot start until
-								it is back.
-							</FieldError>
-						) : (
-							<FieldDescription>
-								{machines.starterIsHost
-									? `Runs on ${machines.starter.name}, the Host, at its time.`
-									: "Night Shift starts the run here at its time."}
-							</FieldDescription>
-						)}
-					</Field>
-				) : null}
-
-				{withFolder ? (
-					<Field>
-						<FieldLabel htmlFor={`${id}-base`}>
-							Start from
-							<span className="font-normal text-muted-foreground">
-								(optional)
-							</span>
-						</FieldLabel>
-						<BaseRefCombobox
-							id={`${id}-base`}
-							projectId={projectId}
-							value={baseRef}
-							placeholder="The current branch"
-							onChange={setBaseRef}
+					{trigger === "webhook" ? (
+						<WebhookFields
+							idPrefix={id}
+							address={webhookAddress(projectId, scheduleId)}
+							value={webhook}
+							onChange={setWebhook}
 						/>
-					</Field>
-				) : null}
-			</FieldGroup>
+					) : null}
+
+					{trigger === "times" ? (
+						<FieldSet className="gap-3">
+							<FieldLegend variant="label" className="mb-0">
+								When
+							</FieldLegend>
+							<Tabs
+								value={when.mode}
+								onValueChange={(mode) => setMode(mode as When["mode"])}
+							>
+								<TabsList className="w-full">
+									<TabsTrigger value="simple">Time and days</TabsTrigger>
+									<TabsTrigger value="cron">Cron</TabsTrigger>
+								</TabsList>
+								<TabsContent
+									value="simple"
+									className="flex flex-col gap-3 pt-1"
+								>
+									{when.mode === "simple" ? (
+										<>
+											<Field>
+												<FieldLabel htmlFor={`${id}-time`}>
+													Start time
+												</FieldLabel>
+												<Input
+													id={`${id}-time`}
+													type="time"
+													value={when.time}
+													className="w-full font-mono tabular-nums"
+													onChange={(event) =>
+														setWhen({ ...when, time: event.target.value })
+													}
+												/>
+											</Field>
+											<div className="flex items-center gap-2">
+												<span className="text-sm text-muted-foreground">
+													Days
+												</span>
+												<div className="ml-auto flex gap-1">
+													<Button
+														type="button"
+														size="sm"
+														variant="ghost"
+														onClick={() =>
+															setWhen({ ...when, days: EVERY_DAY })
+														}
+													>
+														Every day
+													</Button>
+													<Button
+														type="button"
+														size="sm"
+														variant="ghost"
+														onClick={() => setWhen({ ...when, days: WEEKDAYS })}
+													>
+														Weekdays
+													</Button>
+												</div>
+											</div>
+											<ToggleGroup
+												multiple
+												variant="outline"
+												size="sm"
+												spacing={0}
+												aria-label="Days"
+												className="w-full"
+												value={when.days.map(String)}
+												onValueChange={(days) =>
+													setWhen({
+														...when,
+														days: days.map(Number).sort((a, b) => a - b),
+													})
+												}
+											>
+												{WEEK.map(({ day, short, long }) => (
+													<ToggleGroupItem
+														key={day}
+														value={String(day)}
+														aria-label={long}
+														className="flex-1 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+													>
+														{short}
+													</ToggleGroupItem>
+												))}
+											</ToggleGroup>
+										</>
+									) : null}
+								</TabsContent>
+								<TabsContent value="cron" className="pt-1">
+									{when.mode === "cron" ? (
+										<Field data-invalid={cronProblem !== null || undefined}>
+											<FieldLabel htmlFor={`${id}-cron`} className="sr-only">
+												Cron expression
+											</FieldLabel>
+											<Input
+												id={`${id}-cron`}
+												value={when.cron}
+												placeholder="0 22 * * 1-5"
+												className="font-mono"
+												autoComplete="off"
+												spellCheck={false}
+												aria-invalid={cronProblem !== null}
+												aria-describedby={`${id}-when`}
+												onChange={(event) =>
+													setWhen({ mode: "cron", cron: event.target.value })
+												}
+											/>
+											<FieldDescription>
+												For example, 0 22 * * 1-5 runs at 22:00 on weekdays.
+												Times are in this computer's time zone.
+											</FieldDescription>
+										</Field>
+									) : null}
+								</TabsContent>
+							</Tabs>
+							<FieldDescription
+								id={`${id}-when`}
+								aria-live="polite"
+								className={cronProblem ? "text-destructive" : undefined}
+							>
+								{cronProblem ? (
+									`Not valid: ${cronProblem}`
+								) : preview.data && preview.data.times.length > 0 ? (
+									<WhenLine
+										description={preview.data.description}
+										times={preview.data.times}
+										time={when.mode === "simple" ? when.time : null}
+										wait={startsFlow ? wait : ""}
+									/>
+								) : preview.data ? (
+									"This schedule never runs."
+								) : (
+									" "
+								)}
+							</FieldDescription>
+						</FieldSet>
+					) : null}
+				</FieldGroup>
+				<FieldGroup className="gap-6 border-t pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-6">
+					{startsFlow ? (
+						<ScheduleCleaner
+							id={id}
+							trigger={trigger}
+							when={when}
+							nextStart={preview.data?.times[0] ?? null}
+							wait={wait}
+							onWait={setWait}
+						/>
+					) : null}
+					<div className="flex flex-col gap-3">
+						<Field
+							orientation="horizontal"
+							data-invalid={stopInvalid || undefined}
+							className="items-start"
+						>
+							<Switch
+								id={`${id}-stop`}
+								checked={stop.on}
+								className="mt-0.5"
+								onCheckedChange={(on) =>
+									setStop((current) => ({ ...current, on }))
+								}
+							/>
+							<FieldContent>
+								<FieldLabel htmlFor={`${id}-stop`}>
+									Stop by a set time
+								</FieldLabel>
+								<FieldDescription>
+									{stop.on
+										? `After ${stop.time || "…"}, the run starts no new steps and stops.`
+										: "Each run continues until the flow is done."}
+								</FieldDescription>
+							</FieldContent>
+						</Field>
+						{stop.on ? (
+							<Field data-invalid={stopInvalid || undefined}>
+								<FieldLabel htmlFor={`${id}-stop-time`}>Stop by</FieldLabel>
+								<Input
+									id={`${id}-stop-time`}
+									type="time"
+									value={stop.time}
+									aria-invalid={stopInvalid}
+									className="w-full font-mono tabular-nums"
+									onChange={(event) =>
+										setStop({ on: true, time: event.target.value })
+									}
+								/>
+							</Field>
+						) : null}
+					</div>
+
+					{trigger === "times" ? (
+						<StartLateField id={id} late={late} onLate={setLate} />
+					) : null}
+
+					{machines && (!here || runsOnMachine?.online === false) ? (
+						<Field data-invalid>
+							{!here && runsOnMachine?.thisDevice && project ? (
+								<CopyProjectHere project={project} />
+							) : !here ? (
+								<FieldError>
+									{runsOnMachine?.name} does not have this project. The schedule
+									cannot start until it does.
+								</FieldError>
+							) : (
+								<FieldError>
+									{runsOnMachine?.name} is offline now. The run cannot start
+									until it is back.
+								</FieldError>
+							)}
+						</Field>
+					) : null}
+
+					{withFolder ? (
+						<Field>
+							<FieldLabel htmlFor={`${id}-base`}>
+								Start from
+								<span className="font-normal text-muted-foreground">
+									(optional)
+								</span>
+							</FieldLabel>
+							<BaseRefCombobox
+								id={`${id}-base`}
+								projectId={projectId}
+								value={baseRef}
+								placeholder="The current branch"
+								onChange={setBaseRef}
+							/>
+						</Field>
+					) : null}
+				</FieldGroup>
+			</div>
 
 			<DialogFooter className="items-center">
-				{problem ? (
-					<p className="text-xs text-muted-foreground sm:mr-auto">{problem}</p>
-				) : null}
+				<p className="text-xs text-muted-foreground sm:mr-auto">
+					{problem ??
+						(machines
+							? machines.starterIsHost
+								? `Runs on the Host · ${machines.starter.name}`
+								: "Runs on this computer"
+							: null)}
+				</p>
 				<DialogClose render={<Button variant="outline" type="button" />}>
 					Cancel
 				</DialogClose>

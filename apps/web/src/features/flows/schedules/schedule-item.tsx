@@ -51,6 +51,7 @@ import type {
 } from "@/shared/api";
 import { formatDayTime, formatTime, hoverTime } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
+import { NextStartChart } from "./schedule-chart";
 import { LastDelivery } from "./webhook-deliveries";
 
 export function ScheduleItem({
@@ -158,6 +159,7 @@ export function ScheduleItem({
 					) : null}
 					<InputsFact inputs={schedule.inputs} baseRef={schedule.baseRef} />
 				</div>
+				<NextStartChart schedule={schedule} />
 				<LastRuns
 					lastRuns={lastRuns}
 					zone={schedule.timeZone}

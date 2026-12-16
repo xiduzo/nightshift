@@ -10,8 +10,8 @@ export type GridForecastUnderTest = (
 const MIDNIGHT_IN_AMSTERDAM = 1_796_252_400_000;
 
 const NIGHT: GridPoint[] = [
-	{ at: MIDNIGHT_IN_AMSTERDAM, share: 12.5 },
-	{ at: MIDNIGHT_IN_AMSTERDAM + 15 * MINUTE_MS, share: 13 },
+	{ at: MIDNIGHT_IN_AMSTERDAM, sun: 2.5, wind: 10 },
+	{ at: MIDNIGHT_IN_AMSTERDAM + 15 * MINUTE_MS, sun: 3, wind: 10 },
 ];
 
 export function gridForecastContract(

@@ -25,7 +25,7 @@ export function ScheduleDialog({
 }) {
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
+			<DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg md:max-w-4xl lg:max-w-5xl xl:max-w-6xl">
 				{open ? (
 					<ScheduleForm
 						projectId={projectId}

@@ -417,6 +417,7 @@ export {
 	moonSettle,
 	now,
 	parseInstant,
+	wall,
 } from "./time";
 export { createUsageQueries } from "./usage";
 export {

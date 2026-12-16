@@ -15,14 +15,9 @@ import {
 import { InfoIcon, MapPinIcon } from "lucide-react";
 import { useId } from "react";
 import type { SettingsView } from "@/shared/api";
+import { countryName } from "@/shared/energy";
 import { PageSection, SettingRow, SettingRows } from "@/shared/page";
 import { SwitchSetting, useToggleSetting } from "../form";
-
-const NAMES = new Intl.DisplayNames(["en"], { type: "region" });
-
-function countryName(code: string): string {
-	return NAMES.of(code.toUpperCase()) ?? code.toUpperCase();
-}
 
 export function CleanerHoursCard({ data }: { data: SettingsView }) {
 	const id = useId();
