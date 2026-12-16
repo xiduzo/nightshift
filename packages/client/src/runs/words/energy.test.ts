@@ -9,9 +9,6 @@ import {
 	leafSentence,
 	leafShort,
 	measuredWords,
-	usualRangeHint,
-	usualRangeNeeds,
-	usualRangeWords,
 	usualRunEnergy,
 } from "./energy";
 
@@ -72,13 +69,6 @@ describe("the usual run", () => {
 	});
 });
 
-test("a period sits in its usual range", () => {
-	expect(usualRangeWords({ place: "above" })).toBe("above your usual range");
-	expect(
-		usualRangeHint({ low: 10, high: 20, periods: 3, place: "within" }, 7),
-	).toBe("Your usual range is ≈ 10 Wh to 20 Wh, from the 3 weeks before.");
-});
-
 test("a share of runs in cleaner hours", () => {
 	expect(cleanerShareWords({ in: 2, of: 3 })).toBe("67% in cleaner hours");
 });
@@ -100,16 +90,5 @@ describe("the energy of several runs", () => {
 		expect(measuredWords(10, 4)).toBe(
 			"Of that, 4.0 Wh was measured on your computers. The rest is an estimate of the models.",
 		);
-	});
-
-	test("a usual range says how many earlier periods it needs, until it has them", () => {
-		const usual = { low: 1, high: 3, periods: 2, place: "within" } as const;
-		expect(usualRangeNeeds({ wh: 4, usual: null, usualNeeds: 2 })).toBe(
-			"A usual range needs runs in 2 earlier periods.",
-		);
-		expect(usualRangeNeeds({ wh: 4, usual, usualNeeds: 2 })).toBeNull();
-		expect(
-			usualRangeNeeds({ wh: null, usual: null, usualNeeds: 2 }),
-		).toBeNull();
 	});
 });

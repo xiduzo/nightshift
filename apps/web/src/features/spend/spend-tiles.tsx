@@ -1,4 +1,5 @@
 import {
+	type CostSteadiness,
 	formatWeekdayDate,
 	type SpendDays,
 	timesUsual,
@@ -11,43 +12,57 @@ import {
 	CardTitle,
 } from "@nightshift/ui/components/card";
 import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@nightshift/ui/components/tooltip";
+	type ChartConfig,
+	ChartContainer,
+	ChartTooltip,
+	ChartTooltipContent,
+} from "@nightshift/ui/components/chart";
 import type { ReactNode } from "react";
-import { formatCost } from "@/shared/format";
-import { EnergyTile } from "./spend-energy";
+import { Bar, ComposedChart, Line, XAxis, YAxis } from "recharts";
+import { formatCost, formatSpan } from "@/shared/format";
+import { STEADINESS_TONE } from "@/shared/spread-strip";
+import { whWords } from "./spend-energy";
+
+const NIGHTS_CHART = {
+	kept: { label: "Spent", color: "var(--chart-1)" },
+	saves: { label: "Part a change could save", color: "var(--status-waiting)" },
+	wh: { label: "≈ Energy", color: "var(--status-waiting)" },
+} satisfies ChartConfig;
 
 export function SpendTiles({ days }: { days: SpendDays }) {
-	const rated = days.flows.filter((flow) => flow.steadiness !== null);
-	const steady = rated.filter((flow) => flow.steadiness === "steady");
-	const unsteady = rated
-		.filter((flow) => flow.steadiness === "unsteady")
-		.sort((a, b) => factor(b) - factor(a));
-	const worst = unsteady[0];
-	const share =
-		days.total > 0 ? Math.round((days.saves / days.total) * 100) : 0;
+	const rated = days.flows.filter((flow) => flow.score !== null);
+	const count = (steadiness: CostSteadiness) =>
+		rated.filter((flow) => flow.score?.steadiness === steadiness).length;
+	const worst = rated
+		.filter((flow) => flow.score?.steadiness === "unsteady")
+		.map((flow) => ({ flow, times: longest(flow) }))
+		.sort((a, b) => b.times - a.times)[0]?.flow;
 	const changes = days.savings.length;
+	const measured =
+		days.energy.wh !== null && days.energy.measuredWh >= days.energy.wh;
 	return (
-		<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_1fr_1fr]">
+		<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1.9fr_1fr_1fr]">
 			<Card size="sm">
 				<CardHeader>
-					<CardDescription className="flex items-baseline gap-2">
-						<span className="flex-1">Spent in the last {days.range} days</span>
-						<span className="text-xs tabular-nums">
-							{days.runs} {days.runs === 1 ? "run" : "runs"}
-						</span>
-					</CardDescription>
-					<CardTitle className="flex flex-wrap items-baseline gap-x-2.5 text-2xl font-semibold tracking-tight tabular-nums">
-						{formatCost(days.total)}
-						<span className="text-xs font-normal tracking-normal text-muted-foreground">
-							{againstBefore(days)}
-						</span>
-					</CardTitle>
+					<CardDescription>Spent in the last {days.range} days</CardDescription>
+					<Figure
+						value={formatCost(days.total)}
+						sub={
+							<>
+								{days.energy.wh !== null ? (
+									<span className="text-status-waiting">
+										{whWords(days.energy.wh, measured)}
+									</span>
+								) : null}
+								{days.ms > 0 ? (
+									<span>{formatSpan(days.ms)} of run time</span>
+								) : null}
+							</>
+						}
+					/>
 				</CardHeader>
 				<CardContent className="flex flex-col gap-2">
-					<DayBars days={days} />
+					<NightsChart days={days} />
 					<div className="flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-muted-foreground">
 						<span className="flex items-center gap-1.5">
 							<span
@@ -63,123 +78,216 @@ export function SpendTiles({ days }: { days: SpendDays }) {
 							/>
 							Part a change could save
 						</span>
+						<span className="flex items-center gap-1.5">
+							<span
+								className="h-0.5 w-3 rounded-full bg-status-waiting"
+								aria-hidden="true"
+							/>
+							≈ Energy
+						</span>
 					</div>
 				</CardContent>
 			</Card>
-			<Tile
-				label="Steady flows"
-				value={rated.length > 0 ? `${steady.length} of ${rated.length}` : "—"}
-				hint={
-					rated.length > 0
-						? "Most of their runs cost within 20% of a usual run."
-						: "No flow has enough finished runs yet."
-				}
-			/>
-			<Tile
-				label="Hard to predict"
-				value={
-					rated.length > 0
-						? `${unsteady.length} ${unsteady.length === 1 ? "flow" : "flows"}`
-						: "—"
-				}
-				hint={
-					worst?.usual
-						? `${worst.flow} cost up to ${timesUsual(worst.usual.max, worst.usual.median)} a usual run.`
-						: rated.length > 0
-							? "No flow has runs that cost far over a usual run."
-							: null
-				}
-			/>
-			<Tile
-				label="You could save"
-				value={changes > 0 ? formatCost(days.saves) : "—"}
-				hint={
-					changes > 0
-						? `${share}% of ${formatCost(days.total)}, with ${changes} ${changes === 1 ? "change" : "changes"}.`
-						: "Night Shift found no way to save in these days."
-				}
-			/>
-			<EnergyTile days={days} />
-		</div>
-	);
-}
-
-function factor(flow: SpendDays["flows"][number]): number {
-	return flow.usual && flow.usual.median > 0
-		? flow.usual.max / flow.usual.median
-		: 0;
-}
-
-function againstBefore(days: SpendDays): string | null {
-	if (days.before <= 0) return null;
-	const change = days.total - days.before;
-	if (Math.abs(change) < 0.005) return `as in the ${days.range} days before`;
-	return `${change > 0 ? "+" : "−"}${formatCost(Math.abs(change))} against the ${days.range} days before`;
-}
-
-function Tile({
-	label,
-	value,
-	hint,
-}: {
-	label: string;
-	value: ReactNode;
-	hint: ReactNode;
-}) {
-	return (
-		<Card size="sm">
-			<CardHeader>
-				<CardDescription>{label}</CardDescription>
-				<CardTitle className="text-2xl font-semibold tracking-tight tabular-nums">
-					{value}
-				</CardTitle>
-			</CardHeader>
-			{hint ? (
-				<CardContent className="text-xs text-muted-foreground">
-					{hint}
-				</CardContent>
-			) : null}
-		</Card>
-	);
-}
-
-function DayBars({ days }: { days: SpendDays }) {
-	const max = Math.max(...days.perNight.map((day) => day.costUsd), 0);
-	return (
-		<div className="flex h-10 items-end gap-px">
-			{days.perNight.map((day) => (
-				<Tooltip key={day.night}>
-					<TooltipTrigger
-						render={
-							<span className="flex h-full flex-1 flex-col justify-end" />
+			<Card size="sm">
+				<CardHeader>
+					<CardDescription>How steady your flows are</CardDescription>
+					<Figure
+						value={
+							rated.length > 0
+								? `${count("steady")} of ${rated.length} steady`
+								: "—"
 						}
-					>
+						sub={
+							rated.length > 0 ? (
+								<>
+									<span className={STEADINESS_TONE.unsteady.text}>
+										{count("unsteady")} hard to predict
+									</span>
+									<span className={STEADINESS_TONE.varies.text}>
+										{count("varies")}{" "}
+										{count("varies") === 1 ? "varies" : "vary"}
+									</span>
+								</>
+							) : null
+						}
+					/>
+				</CardHeader>
+				<CardContent className="flex flex-1 flex-col gap-3 text-sm text-muted-foreground">
+					{rated.length > 0 ? (
 						<span
-							className="flex min-h-px flex-col overflow-hidden rounded-t-[2px] bg-chart-1"
-							style={{
-								height: max > 0 ? `${(day.costUsd / max) * 100}%` : undefined,
-							}}
+							className="flex h-1.5 w-full gap-px overflow-hidden rounded-full"
+							aria-hidden="true"
 						>
-							<span
-								className="shrink-0 bg-status-waiting"
-								style={{
-									height:
-										day.costUsd > 0
-											? `${(Math.min(day.saves, day.costUsd) / day.costUsd) * 100}%`
-											: 0,
-								}}
-							/>
+							{STEADINESS_ORDER.map((steadiness) => (
+								<span
+									key={steadiness}
+									className={STEADINESS_TONE[steadiness].fill}
+									style={{ flexGrow: count(steadiness) }}
+								/>
+							))}
 						</span>
-					</TooltipTrigger>
-					<TooltipContent className="flex flex-col items-start gap-0.5 tabular-nums">
-						<span>{formatWeekdayDate(day.night)}</span>
-						<span>Spent {formatCost(day.costUsd)}</span>
-						{day.saves > 0 ? (
-							<span>A change could save {formatCost(day.saves)}</span>
-						) : null}
-					</TooltipContent>
-				</Tooltip>
-			))}
+					) : null}
+					<p className="mt-auto">
+						{rated.length === 0
+							? "No flow has enough finished runs yet."
+							: worst
+								? hardest(worst)
+								: "Time, tokens and energy of most runs stay within 20% of a usual run."}
+					</p>
+				</CardContent>
+			</Card>
+			<Card size="sm">
+				<CardHeader>
+					<CardDescription>You could save</CardDescription>
+					<Figure
+						value={changes > 0 ? formatCost(days.saves) : "—"}
+						sub={
+							changes > 0 ? (
+								<>
+									{days.savesWh !== null && days.savesWh > 0 ? (
+										<span className="text-status-waiting">
+											{whWords(days.savesWh, false)}
+										</span>
+									) : null}
+									{days.savesMs > 0 ? (
+										<span>{formatSpan(days.savesMs)} less run time</span>
+									) : null}
+								</>
+							) : null
+						}
+					/>
+				</CardHeader>
+				<CardContent className="mt-auto text-sm text-muted-foreground">
+					{changes > 0
+						? couldSave(days, changes)
+						: "Night Shift found no way to save in these days."}
+				</CardContent>
+			</Card>
 		</div>
+	);
+}
+
+const STEADINESS_ORDER: CostSteadiness[] = ["steady", "varies", "unsteady"];
+
+function Figure({ value, sub }: { value: ReactNode; sub: ReactNode }) {
+	return (
+		<div className="flex flex-col gap-0.5 tabular-nums">
+			<CardTitle className="text-2xl font-semibold tracking-tight group-data-[size=sm]/card:text-2xl">
+				{value}
+			</CardTitle>
+			{sub ? (
+				<span className="flex flex-wrap gap-x-3 text-sm font-medium text-muted-foreground">
+					{sub}
+				</span>
+			) : null}
+		</div>
+	);
+}
+
+type Flow = SpendDays["flows"][number];
+
+function longest(flow: Flow): number {
+	const { time } = flow;
+	return time && time.median > 0 ? time.max / time.median : 0;
+}
+
+function hardest(flow: Flow): string {
+	const parts = [
+		flow.time
+			? `the longest run took ${timesUsual(flow.time.max, flow.time.median)} a usual run`
+			: null,
+		flow.tokens
+			? `used ${timesUsual(flow.tokens.max, flow.tokens.median)} the tokens`
+			: null,
+	].filter((part) => part !== null);
+	return parts.length > 0
+		? `${flow.flow}: ${parts.join(", and ")}.`
+		: `${flow.flow} is the hardest to predict.`;
+}
+
+function percent(part: number, whole: number | null): number | null {
+	return whole !== null && whole > 0 ? Math.round((part / whole) * 100) : null;
+}
+
+function couldSave(days: SpendDays, changes: number): string {
+	const shares = [
+		[percent(days.saves, days.total), "the money"],
+		[percent(days.savesWh ?? 0, days.energy.wh), "the energy"],
+		[percent(days.savesMs, days.ms), "the run time"],
+	]
+		.filter(([share]) => share !== null && share !== 0)
+		.map(([share, of]) => `${share}% of ${of}`);
+	const joined =
+		shares.length > 1
+			? `${shares.slice(0, -1).join(", ")} and ${shares.at(-1)}`
+			: (shares[0] ?? "");
+	return `${joined.charAt(0).toUpperCase()}${joined.slice(1)}, with ${changes} ${changes === 1 ? "change" : "changes"}.`;
+}
+
+function NightsChart({ days }: { days: SpendDays }) {
+	const data = days.perNight.map((day) => ({
+		night: day.night,
+		kept: Math.max(day.costUsd - day.saves, 0),
+		saves: Math.min(day.saves, day.costUsd),
+		wh: day.wh,
+	}));
+	return (
+		<ChartContainer config={NIGHTS_CHART} className="aspect-auto h-16 w-full">
+			<ComposedChart
+				data={data}
+				margin={{ top: 4, right: 0, bottom: 0, left: 0 }}
+			>
+				<XAxis dataKey="night" hide />
+				<YAxis yAxisId="usd" hide />
+				<YAxis yAxisId="wh" hide orientation="right" />
+				<ChartTooltip
+					cursor={false}
+					content={
+						<ChartTooltipContent
+							labelFormatter={(_, payload) => {
+								const night = payload[0]?.payload?.night;
+								return typeof night === "number"
+									? formatWeekdayDate(night)
+									: "";
+							}}
+							formatter={(value, name) => (
+								<span className="flex w-full justify-between gap-3 tabular-nums">
+									<span className="text-muted-foreground">
+										{NIGHTS_CHART[name as keyof typeof NIGHTS_CHART]?.label}
+									</span>
+									<span>
+										{name === "wh"
+											? whWords(Number(value), false)
+											: formatCost(Number(value))}
+									</span>
+								</span>
+							)}
+						/>
+					}
+				/>
+				<Bar
+					dataKey="kept"
+					stackId="day"
+					yAxisId="usd"
+					fill="var(--color-kept)"
+				/>
+				<Bar
+					dataKey="saves"
+					stackId="day"
+					yAxisId="usd"
+					fill="var(--color-saves)"
+					radius={[2, 2, 0, 0]}
+				/>
+				<Line
+					dataKey="wh"
+					yAxisId="wh"
+					type="monotone"
+					stroke="var(--color-wh)"
+					strokeWidth={1.5}
+					dot={false}
+					connectNulls
+				/>
+			</ComposedChart>
+		</ChartContainer>
 	);
 }

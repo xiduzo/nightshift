@@ -3,16 +3,11 @@ import {
 	type CleanerCount,
 	cleanerCount,
 	costlyLimit,
-	shareOf,
-	USUAL_MIN_PERIODS,
 	usualEnergy,
-	usualPlace,
 } from "./energy-compare";
 import type { RunIn } from "./runs";
 import type { SpendEnergy } from "./spend-types";
 import { hasEnded } from "./stats";
-
-type Placed = { run: RunIn; day: number };
 
 export function energyOf(runs: readonly RunIn[]): number | null {
 	let wh = 0;
@@ -46,15 +41,12 @@ export function energySaved(
 	return extra.length === 0 ? null : extra.reduce((sum, wh) => sum + wh, 0);
 }
 
-function waitsToTry(
-	inRange: readonly Placed[],
-	total: number | null,
-): SpendEnergy["waits"] {
+function waitsToTry(runs: readonly RunIn[]): SpendEnergy["waits"] {
 	const byFlow = new Map<string, RunIn[]>();
-	for (const { run } of inRange) {
+	for (const run of runs) {
 		if (
 			run.flowName === null ||
-			run.trigger.kind !== "schedule" ||
+			run.trigger.kind === "manual" ||
 			run.hour === undefined ||
 			isTestRun(run) ||
 			!hasEnded(run)
@@ -65,48 +57,32 @@ function waitsToTry(
 		byFlow.set(key, [...(byFlow.get(key) ?? []), run]);
 	}
 	return [...byFlow.values()]
-		.flatMap((runs) => {
-			const first = runs[0];
-			const outside = runs.filter((run) => run.hour?.cleaner === false);
+		.flatMap((ofFlow) => {
+			const first = ofFlow[0];
+			const outside = ofFlow.filter((run) => run.hour?.cleaner === false);
 			if (!first?.flowName || outside.length === 0) return [];
-			const energyWh = energyOf(outside);
 			return [
 				{
 					key: `${first.projectId}/${first.flowName}`,
 					projectId: first.projectId,
 					flow: first.flowName,
 					outside: outside.length,
-					of: runs.length,
-					energyWh,
-					energyShare: shareOf(energyWh, total),
+					of: ofFlow.length,
 				},
 			];
 		})
 		.sort((a, b) => b.outside - a.outside || a.key.localeCompare(b.key));
 }
 
-export function spendEnergy(
-	inRange: readonly Placed[],
-	all: readonly Placed[],
-	earlierPeriods: readonly { from: number; to: number }[],
-): SpendEnergy {
-	const runs = inRange.map(({ run }) => run);
-	const wh = energyOf(runs);
-	const earlier = earlierPeriods.map(({ from, to }) =>
-		energyOf(
-			all.filter(({ day }) => day >= from && day < to).map(({ run }) => run),
-		),
-	);
+export function measuredOf(runs: readonly RunIn[]): number {
+	return runs.reduce((sum, run) => sum + (run.energy?.measuredWh ?? 0), 0);
+}
+
+export function spendEnergy(runs: readonly RunIn[]): SpendEnergy {
 	return {
-		wh,
-		measuredWh: runs.reduce(
-			(sum, run) => sum + (run.energy?.measuredWh ?? 0),
-			0,
-		),
-		known: runs.filter((run) => run.energy != null).length,
+		wh: energyOf(runs),
+		measuredWh: measuredOf(runs),
 		cleaner: cleanerOf(runs),
-		usual: wh === null ? null : usualPlace(wh, earlier),
-		usualNeeds: USUAL_MIN_PERIODS,
-		waits: waitsToTry(inRange, wh),
+		waits: waitsToTry(runs),
 	};
 }

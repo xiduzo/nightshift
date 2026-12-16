@@ -1,22 +1,34 @@
 import { nodeLadderLabel } from "../health";
 import type { SpendFlow, SpendSaving } from "../types";
 
-export type CostSteadiness = NonNullable<SpendFlow["steadiness"]>;
+export type FlowScore = NonNullable<SpendFlow["score"]>;
+export type CostSteadiness = FlowScore["steadiness"];
+type PredictMeasure = FlowScore["by"];
 
 const STEADINESS: Record<CostSteadiness, { label: string; hint: string }> = {
 	steady: {
 		label: "Steady",
-		hint: "Most runs cost within 20% of a usual run.",
+		hint: "Most runs stay within 20% of a usual run.",
 	},
 	varies: {
 		label: "Varies",
-		hint: "Some runs cost a lot more or less than a usual run.",
+		hint: "Some runs take a lot more or less than a usual run.",
 	},
 	unsteady: {
 		label: "Hard to predict",
-		hint: "Many runs cost over twice a usual run, or one cost over four times that.",
+		hint: "Many runs take over twice a usual run, or one takes over four times that.",
 	},
 };
+
+const MEASURE: Record<PredictMeasure, string> = {
+	time: "its run time",
+	tokens: "its tokens",
+	energy: "its energy",
+};
+
+export function scoreTitle(score: FlowScore): string {
+	return `${STEADINESS[score.steadiness].label}, because of ${MEASURE[score.by]}`;
+}
 
 export function steadinessLabel(steadiness: CostSteadiness): string {
 	return STEADINESS[steadiness].label;
@@ -45,14 +57,19 @@ export function savingTitle(saving: Pick<SpendSaving, "kind">): string {
 export function savingWhy(
 	saving: SpendSaving,
 	cost: (usd: number) => string,
+	span: (ms: number) => string,
 ): string {
 	const { runs, of } = saving;
 	const some = `${runs} of ${of} ${of === 1 ? "run" : "runs"}`;
+	const ran =
+		saving.ms > 0
+			? ` They cost ${cost(saving.saves)} and ran ${span(saving.ms)} for no result.`
+			: ` They cost ${cost(saving.saves)}.`;
 	switch (saving.kind) {
 		case "unfinished":
-			return `${some} did not finish. They cost ${cost(saving.saves)}.`;
+			return `${some} did not finish.${ran}`;
 		case "nothing":
-			return `${some} found nothing to do. They cost ${cost(saving.saves)}.`;
+			return `${some} found nothing to do.${ran}`;
 		default: {
 			const step = saving.step
 				? ` Most of the extra cost was in ${nodeLadderLabel(saving.step)}.`

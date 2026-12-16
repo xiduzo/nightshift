@@ -4,8 +4,6 @@ import { spreadOf } from "./stats";
 const TYPICAL_BAND = 0.2;
 const MARKED_ABOVE = 0.5;
 const RUNS_FOR_TYPICAL = 5;
-export const USUAL_PERIODS = 3;
-export const USUAL_MIN_PERIODS = 2;
 const COSTLY_FACTOR = 2;
 
 export type EnergyPosition =
@@ -13,14 +11,6 @@ export type EnergyPosition =
 	| { kind: "above" | "below"; percent: number; marked: boolean };
 
 export type CleanerCount = { in: number; of: number };
-
-export const USUAL_PLACES = ["below", "within", "above"] as const;
-export type UsualPlace = {
-	low: number;
-	high: number;
-	periods: number;
-	place: (typeof USUAL_PLACES)[number];
-};
 
 export type Leaf = { saves: number; good: number; runs: number };
 
@@ -54,22 +44,6 @@ export function energyPosition(
 ): EnergyPosition | null {
 	if (!usual || usual.count < RUNS_FOR_TYPICAL) return null;
 	return energyAgainst(wh, usual.median);
-}
-
-export function usualPlace(
-	total: number,
-	earlier: readonly (number | null)[],
-): UsualPlace | null {
-	const known = knownEnergy(earlier);
-	if (known.length < USUAL_MIN_PERIODS) return null;
-	const low = Math.min(...known);
-	const high = Math.max(...known);
-	return {
-		low,
-		high,
-		periods: known.length,
-		place: total > high ? "above" : total < low ? "below" : "within",
-	};
 }
 
 export function costlyLimit(usual: Spread | null): number | null {

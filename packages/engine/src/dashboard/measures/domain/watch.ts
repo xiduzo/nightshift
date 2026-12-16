@@ -36,7 +36,7 @@ export type WatchRun = {
 	usual: boolean;
 };
 
-function workMsOf(run: RunIn, now: number): number {
+export function workMsOf(run: RunIn, now: number): number {
 	const end = run.endedAt ?? now;
 	const idle = [
 		...run.gates.map((gate) => ({ from: gate.openedAt, to: gate.closedAt })),

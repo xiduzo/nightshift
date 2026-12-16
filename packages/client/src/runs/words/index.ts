@@ -9,9 +9,6 @@ export {
 	leafSentence,
 	leafShort,
 	measuredWords,
-	usualRangeHint,
-	usualRangeNeeds,
-	usualRangeWords,
 	usualRunEnergy,
 } from "./energy";
 export {

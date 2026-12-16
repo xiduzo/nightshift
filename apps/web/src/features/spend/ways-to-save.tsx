@@ -15,16 +15,14 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "@nightshift/ui/components/item";
-import { Progress } from "@nightshift/ui/components/progress";
 import { Link } from "@tanstack/react-router";
-import { CircleCheckIcon } from "lucide-react";
 import { chatAboutSaving } from "@/features/flows";
 import { AgentButton } from "@/shared/agent-button";
-import { formatCost } from "@/shared/format";
+import { formatCost, formatSpan } from "@/shared/format";
 import { PageSection } from "@/shared/page";
-import { SavingEnergy } from "./spend-energy";
+import { CleanerWait, whWords } from "./spend-energy";
 
-const SHOWN = 5;
+const SHOWN = 3;
 
 export function WaysToSave({
 	days,
@@ -36,10 +34,16 @@ export function WaysToSave({
 	const shown = days.savings.slice(0, SHOWN);
 	const rest = days.savings.slice(SHOWN);
 	const share = days.total > 0 ? (days.saves / days.total) * 100 : 0;
+	const restWh = rest.reduce<number | null>(
+		(sum, saving) =>
+			saving.energyWh === null ? sum : (sum ?? 0) + saving.energyWh,
+		null,
+	);
+	const restMs = rest.reduce((sum, saving) => sum + saving.ms, 0);
 	return (
 		<PageSection
 			title="Ways to save"
-			description={`What each change could have saved in the last ${days.range} days. The biggest first.`}
+			description={`What each change could have saved in the last ${days.range} days. Money, energy and run time move together, so one list holds all three.`}
 		>
 			{shown.length === 0 ? (
 				<p className="rounded-md border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
@@ -48,24 +52,27 @@ export function WaysToSave({
 				</p>
 			) : (
 				<>
-					<Item className="bg-status-finished/10 text-status-finished">
-						<ItemContent className="gap-2">
-							<span className="flex items-baseline gap-2">
-								<span className="text-xl font-semibold tracking-tight tabular-nums">
+					<Item className="border-status-finished/30 bg-status-finished/10">
+						<ItemContent>
+							<span className="flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums">
+								<span className="text-2xl font-semibold tracking-tight text-status-finished">
 									{formatCost(days.saves)}
 								</span>
-								<span className="text-sm tabular-nums">
+								<span className="text-sm text-status-finished">
 									of {formatCost(days.total)} · {Math.round(share)}%
 								</span>
-							</span>
-							<Progress
-								value={share}
-								aria-label="Share of the spend a change could save"
-								className="**:data-[slot=progress-indicator]:bg-status-finished **:data-[slot=progress-track]:bg-background"
-							/>
-							<span className="text-xs">
-								With each change, these {days.range} days cost about{" "}
-								{formatCost(Math.max(days.total - days.saves, 0))}.
+								<span className="text-sm font-medium text-status-waiting">
+									{[
+										days.savesWh !== null && days.savesWh > 0
+											? whWords(days.savesWh, false)
+											: null,
+										days.savesMs > 0
+											? `${formatSpan(days.savesMs)} less run time`
+											: null,
+									]
+										.filter((part) => part !== null)
+										.join(" · ")}
+								</span>
 							</span>
 						</ItemContent>
 					</Item>
@@ -75,21 +82,28 @@ export function WaysToSave({
 								key={saving.key}
 								saving={saving}
 								rank={index + 1}
-								range={days.range}
 								project={projectName(saving.projectId)}
 							/>
 						))}
 					</ItemGroup>
 					{rest.length > 0 ? (
-						<p className="px-1 text-sm text-muted-foreground">
+						<p className="px-1 text-sm text-muted-foreground tabular-nums">
 							{rest.length} smaller{" "}
 							{rest.length === 1 ? "way saves" : "ways save"}{" "}
-							{formatCost(rest.reduce((sum, saving) => sum + saving.saves, 0))}{" "}
-							together. Open a flow in the list to see them.
+							{[
+								formatCost(rest.reduce((sum, saving) => sum + saving.saves, 0)),
+								restWh !== null && restWh > 0 ? whWords(restWh, false) : null,
+								restMs > 0 ? formatSpan(restMs) : null,
+							]
+								.filter((part) => part !== null)
+								.join(", ")
+								.replace(/, ([^,]*)$/, " and $1")}{" "}
+							together.
 						</p>
 					) : null}
 				</>
 			)}
+			<CleanerWait days={days} projectName={projectName} />
 		</PageSection>
 	);
 }
@@ -97,19 +111,17 @@ export function WaysToSave({
 function SavingItem({
 	saving,
 	rank,
-	range,
 	project,
 }: {
 	saving: SpendSaving;
 	rank: number;
-	range: number;
 	project: string | undefined;
 }) {
 	return (
 		<Item variant="outline" role="listitem">
 			<ItemMedia>
 				<Badge
-					variant={rank === 1 ? "default" : "secondary"}
+					variant="secondary"
 					className="size-5.5 rounded-full px-0 tabular-nums"
 				>
 					{rank}
@@ -121,40 +133,38 @@ function SavingItem({
 					<span className="font-mono">{saving.flow}</span>
 					{project ? ` · ${project}` : null}
 				</ItemDescription>
-				<ItemDescription className="line-clamp-none pt-1">
-					{savingWhy(saving, formatCost)}
+				<ItemDescription className="line-clamp-none pt-1 text-foreground/80">
+					{savingWhy(saving, formatCost, formatSpan)}
 				</ItemDescription>
 			</ItemContent>
-			<ItemContent className="items-end gap-0 self-start">
-				<span className="text-base font-semibold tabular-nums">
+			<ItemContent className="items-end gap-0 self-start tabular-nums">
+				<span className="text-base font-semibold">
 					{formatCost(saving.saves)}
 				</span>
-				<span className="text-xs text-muted-foreground">in {range} days</span>
-				<SavingEnergy saving={saving} />
+				{saving.energyWh !== null && saving.energyWh > 0 ? (
+					<span className="text-sm whitespace-nowrap text-status-waiting">
+						{whWords(saving.energyWh, false)}
+					</span>
+				) : null}
+				{saving.ms > 0 ? (
+					<span className="text-sm whitespace-nowrap text-muted-foreground">
+						{formatSpan(saving.ms)}
+					</span>
+				) : null}
 			</ItemContent>
-			<ItemFooter className="flex-wrap pl-9">
-				<span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-					<CircleCheckIcon className="size-3" aria-hidden="true" />
-					Seen in {saving.runs} {saving.runs === 1 ? "run" : "runs"}
-				</span>
-				<SavingActions
-					saving={saving}
-					linked={project !== undefined}
-					primary={rank === 1}
-				/>
+			<ItemFooter className="justify-end">
+				<SavingActions saving={saving} linked={project !== undefined} />
 			</ItemFooter>
 		</Item>
 	);
 }
 
-export function SavingActions({
+function SavingActions({
 	saving,
 	linked,
-	primary = false,
 }: {
 	saving: SpendSaving;
 	linked: boolean;
-	primary?: boolean;
 }) {
 	return (
 		<span className="flex flex-wrap justify-end gap-2">
@@ -184,7 +194,7 @@ export function SavingActions({
 					<AgentButton
 						entry="spend.saving"
 						size="xs"
-						variant={primary ? "default" : "outline"}
+						variant="outline"
 						title="Opens the flow with a chat. The Improver reads the run and proposes a change."
 						link={
 							<Link

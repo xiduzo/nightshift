@@ -165,8 +165,5 @@ export {
 	type UsageTokens,
 	usageLabel,
 	useNow,
-	usualRangeHint,
-	usualRangeNeeds,
-	usualRangeWords,
 	usualRunEnergy,
 } from "./words";

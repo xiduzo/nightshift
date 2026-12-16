@@ -10,7 +10,7 @@ export {
 	type NoteMoment,
 } from "./domain/changes-types";
 export { type DayStarts, keptDayStarts } from "./domain/clock";
-export { runEnergyPlace, USUAL_PLACES } from "./domain/energy-compare";
+export { runEnergyPlace } from "./domain/energy-compare";
 export { DAY_RANGES, type DayRange } from "./domain/measure-types";
 export { MOVE_RUNS, nextMoves } from "./domain/moves";
 export {
@@ -23,6 +23,7 @@ export { profileLeaves } from "./domain/profile-energy";
 export { summarizeSpend } from "./domain/spend";
 export {
 	COST_STEADINESS,
+	PREDICT_MEASURES,
 	SAVING_KINDS,
 	type SpaceSpend,
 } from "./domain/spend-types";

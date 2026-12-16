@@ -132,10 +132,15 @@ describe("how steady the cost of a flow is", () => {
 });
 
 describe("what the runs cost", () => {
-	test("the total holds every run of the days, against the days before", () => {
-		const range = spend([cost(2), cost(3, 1), cost(5, 8), cost(7, 20)]);
+	test("the total holds every run of the days and the time they ran", () => {
+		const range = spend([
+			cost(2),
+			cost(3, 1, { endedAt: NOW - DAY }),
+			cost(5, 8),
+			cost(7, 20),
+		]);
 		expect(range.total).toBe(5);
-		expect(range.before).toBe(5);
+		expect(range.ms).toBe(2 * HOUR);
 		expect(range.runs).toBe(2);
 		expect(range.perNight.at(-1)).toMatchObject({ costUsd: 2 });
 		expect(range.perNight.at(-2)).toMatchObject({ costUsd: 3 });
@@ -178,22 +183,60 @@ describe("what the runs cost", () => {
 		expect(range.flows[0]?.usual).toMatchObject({ count: 2, median: 4 });
 	});
 
-	test("the steps of a flow: per run, the most in one run, the dearest first", () => {
+	test("the score of a flow is the worst of its run time and tokens", () => {
+		const ran = (minutes: number, tokens: number) =>
+			aRun({
+				createdAt: NOW - minutes * 60_000,
+				endedAt: NOW,
+				metrics: {
+					...NO_METRICS,
+					tokens: { ...NO_METRICS.tokens, input: tokens, output: 0 },
+				},
+			});
 		const range = spend([
-			withSteps({ plan: 1, build: 3 }),
-			withSteps({ plan: 1, build: 5 }),
+			ran(10, 100),
+			ran(10, 100),
+			ran(10, 100),
+			ran(60, 100),
 		]);
-		expect(range.flows[0]?.steps).toEqual([
-			{ key: "/build", nodeId: "build", perRun: 4, most: 5, timesPerRun: 1 },
-			{ key: "/plan", nodeId: "plan", perRun: 1, most: 1, timesPerRun: 1 },
-		]);
+		expect(range.flows[0]?.steady).toEqual({
+			time: "unsteady",
+			tokens: "steady",
+			energy: null,
+		});
+		expect(range.flows[0]?.score).toEqual({
+			steadiness: "unsteady",
+			by: "time",
+		});
+	});
+
+	test("estimated energy never decides the score, measured energy can", () => {
+		const used = (wh: number, measuredWh: number) => ({
+			...aRun(),
+			energy: { wh, measuredWh },
+		});
+		const estimated = spend([used(1, 0), used(1, 0), used(1, 0), used(9, 0)]);
+		expect(estimated.flows[0]?.steady.energy).toBe("unsteady");
+		expect(estimated.flows[0]?.score).toEqual({
+			steadiness: "steady",
+			by: "time",
+		});
+		const measured = spend([used(1, 1), used(1, 1), used(1, 1), used(9, 9)]);
+		expect(measured.flows[0]?.score).toEqual({
+			steadiness: "unsteady",
+			by: "energy",
+		});
 	});
 });
 
 describe("the ways to save", () => {
-	test("runs that did not finish: what they spent", () => {
-		const failed = cost(4, 1, { status: "failed" });
-		const range = spend([cost(1), failed, cost(2, 2, { status: "stopped" })]);
+	test("runs that did not finish: what they spent and how long they ran", () => {
+		const failed = cost(4, 1, { status: "failed", endedAt: NOW - DAY });
+		const range = spend([
+			cost(1),
+			failed,
+			cost(2, 2, { status: "stopped", endedAt: NOW - 2 * DAY }),
+		]);
 		expect(range.savings).toEqual([
 			{
 				key: "p1/night/unfinished",
@@ -205,10 +248,11 @@ describe("the ways to save", () => {
 				of: 3,
 				runId: failed.id,
 				energyWh: null,
-				energyShare: null,
+				ms: 2 * HOUR,
 			},
 		]);
 		expect(range.saves).toBe(6);
+		expect(range.savesMs).toBe(2 * HOUR);
 		expect(range.flows[0]?.saves).toBe(6);
 		expect(range.perNight.at(-2)).toMatchObject({ costUsd: 4, saves: 4 });
 	});
@@ -239,7 +283,7 @@ describe("the ways to save", () => {
 				of: 6,
 				runId: dear.id,
 				energyWh: null,
-				energyShare: null,
+				ms: 0,
 				step: { nodeId: "check" },
 			},
 		]);
@@ -387,26 +431,14 @@ describe("the energy of the spend", () => {
 		]);
 		expect(range.energy).toMatchObject({
 			wh: 5,
-			known: 2,
 			cleaner: { in: 1, of: 2 },
 		});
+		expect(range.perNight.at(-2)).toMatchObject({ wh: 3 });
 		expect(range.flows[0]).toMatchObject({
 			energyWh: 5,
-			energyShare: 100,
+			measuredWh: 0,
 			cleaner: { in: 1, of: 2 },
 		});
-	});
-
-	test("the week sits in the range of the 3 weeks before it", () => {
-		const earlier = [wh(10, 8), wh(20, 15), wh(14, 22)];
-		expect(spend([...earlier, wh(12)]).energy.usual).toEqual({
-			low: 10,
-			high: 20,
-			periods: 3,
-			place: "within",
-		});
-		expect(spend([...earlier, wh(25)]).energy.usual?.place).toBe("above");
-		expect(spend([...earlier, wh(4)]).energy.usual?.place).toBe("below");
 	});
 
 	test("a range names the part that was measured on a computer", () => {
@@ -417,21 +449,16 @@ describe("the energy of the spend", () => {
 		expect(range.energy).toMatchObject({ wh: 5, measuredWh: 1 });
 	});
 
-	test("one earlier week is too few for a usual range, which needs 2", () => {
-		const { energy } = spend([wh(10, 8), wh(12)]);
-		expect([energy.usual, energy.usualNeeds]).toEqual([null, 2]);
-	});
-
 	test("a way to save names the energy of its runs", () => {
 		const range = spend([wh(1), wh(4, 1, { status: "failed" })]);
 		expect(range.savings[0]).toMatchObject({
 			kind: "unfinished",
 			energyWh: 4,
-			energyShare: 80,
 		});
+		expect(range.savesWh).toBe(4);
 	});
 
-	test("scheduled runs outside a cleaner hour are a wait to try", () => {
+	test("scheduled and webhook runs outside a cleaner hour are a wait to try", () => {
 		const scheduled = {
 			kind: "schedule",
 			scheduleId: "s1",
@@ -440,7 +467,10 @@ describe("the energy of the spend", () => {
 		const range = spend([
 			wh(2, 0, { trigger: scheduled, hour: darker }),
 			wh(3, 1, { trigger: scheduled, hour: darker }),
-			wh(1, 2, { trigger: scheduled, hour: cleaner }),
+			wh(1, 2, {
+				trigger: { kind: "webhook", scheduleId: "s1", at: NOW },
+				hour: cleaner,
+			}),
 			wh(9, 3, { hour: darker }),
 		]);
 		expect(range.energy.waits).toEqual([
@@ -450,8 +480,6 @@ describe("the energy of the spend", () => {
 				flow: "night",
 				outside: 2,
 				of: 3,
-				energyWh: 5,
-				energyShare: 33,
 			},
 		]);
 	});

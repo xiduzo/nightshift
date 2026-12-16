@@ -66,7 +66,7 @@ The palette is neutral. The web app adds its run status, outcome, metric and fam
 
 ### Overview lists
 
-An overview shows **at most 5 rows** in a list or table. This holds for the Failed lane and Latest reports on Home, and for the steps of a flow on the Spend page.
+An overview shows **at most 5 rows** in a list or table. This holds for the Failed lane and Latest reports on Home. Ways to save on the Spend page shows 3, and one line adds up the rest.
 
 - One number for all of them: `OVERVIEW_ROWS` in `apps/web/src/features/dashboard/overview.ts`. Do not add a limit per list.
 - Show the top 5 for the list's question: newest first, the most runs, the highest cost. Say which in the hint ("The last 5, newest first", "The top 5, the most runs first").
@@ -106,13 +106,14 @@ Home is a note over every project that you read top to bottom. It guards the flo
 
 Spend is the page for the money of a Space, for the person who pays (`docs/research/dashboards-2026-11.md`, Q9). It sits under the Inbox in the sidebar. Keep its shape:
 
-- One range for the whole page, in the toolbar: 7, 30 or 90 days, in the URL (`?range=90`). It opens at 30 days.
-- Four cards on top: **Spent** against the same days before, with one bar per day, **Steady flows**, **Hard to predict**, and **You could save**.
-- **How predictable each flow is** has one row per flow that cost money, the most spend first. A strip shows what its runs cost against a usual run of that flow. A usual run is the median of its finished runs with a known cost. Every strip has the same scale, 0× to 6× a usual run, so a short strip means a steady cost. The list shows no scale.
-- The colour of a strip says **Steady**, **Varies** or **Hard to predict**. The legend under the list names each colour, and a row has no label for it. Night Shift reads it from the runs. Nobody sets a threshold. A flow with fewer than 3 such runs has a line of text, not a strip.
-- A row opens in place: what each step costs per run, what stands out on a step, and the ways to save on that flow.
-- The flows that cost nothing share one row. So do the quick runs. The last row is the total.
-- **Ways to save** lists changes that the runs show, the biggest first. The kinds are runs that did not finish, runs that found nothing to do, and runs that cost over twice a usual run. A run counts under one of them only. The list is as wide as it needs: the flow list gives it room. Each change is an Item, not a Card. It says what the change saves, how many runs show it, and opens the newest of those runs and the flow.
+- One range for the whole page, next to the title: 7, 30 or 90 days, in the URL (`?range=90`). It opens at 30 days.
+- Three cards on top. Each leads with one large figure, and a second line under it. **Spent** gives the money, then the energy and the run time, with one bar per day and a line for the energy. **How steady your flows are** counts the steady flows, then the flows that are hard to predict and that vary, with one bar of the three and the flow with the longest run against a usual run. **You could save** gives the money, then the energy and the run time, each as a share.
+- One line under the cards says what ≈ means and links to the averages in Settings → Energy.
+- **How predictable each flow is** has one row per flow that cost money, the most spend first. The columns are Flow, Predictability, Spent, Energy and Could save. A row does not open.
+- Predictability is one Badge: **Steady**, **Varies** or **Hard to predict**. Night Shift scores the run time, the tokens and the energy of the finished runs against a usual run of that flow, and the worst of the three decides. An estimated energy follows the tokens, so it never decides alone. A measured energy can. A flow with fewer than 3 such runs has a line of text. The hover names the measure that decided, with a strip for each of the three (`shared/spread-strip`).
+- Energy shows the figure first, ≈ in amber for an estimate. The second line is the share in cleaner hours, "measured", or "not known". Could save shows the money in green and the energy under it.
+- The flows that cost nothing share one row. So do the quick runs. The last row is the total. A legend under the table names the colours, the ≈ rule and cleaner hours.
+- **Ways to save** lists changes that the runs show, the biggest first. The kinds are runs that did not finish, runs that found nothing to do, and runs that cost over twice a usual run. A run counts under one of them only. One green summary on top says what all changes save in money, energy and run time. Each change is an Item, not a Card. It says what it saves in money, energy and run time, and opens the newest of those runs and the flow. A green **Also** Item under the list names one flow whose runs could wait for a cleaner hour. It saves no money.
 - The page never shows a saving that the runs do not show. It does not guess what another model or a removed step saves.
 - A test run counts in the spend. It is not in a usual run or in a way to save.
 

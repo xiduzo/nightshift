@@ -62,6 +62,7 @@ export {
 	MOVE_GUARDS,
 	MOVE_SETUP_CAUSES,
 	type NoteEffect,
+	PREDICT_MEASURES,
 	type ProfileEnergyRead,
 	type RunEnergyRead,
 	type RunForecast,
@@ -69,7 +70,6 @@ export {
 	type SevereTurn,
 	type SpaceSpend,
 	summarizeSpend,
-	USUAL_PLACES,
 } from "./dashboard";
 export type {
 	Capabilities,

@@ -1,4 +1,4 @@
-import type { CleanerCount, UsualPlace } from "./energy-compare";
+import type { CleanerCount } from "./energy-compare";
 import type { DayRange, Spread } from "./measure-types";
 
 export const HELP_AGENTS = [
@@ -19,14 +19,10 @@ export type AnswerCostIn = {
 export const COST_STEADINESS = ["steady", "varies", "unsteady"] as const;
 export type CostSteadiness = (typeof COST_STEADINESS)[number];
 
-export type SpendStep = {
-	key: string;
-	nodeId: string;
-	via?: string;
-	perRun: number;
-	most: number;
-	timesPerRun: number;
-};
+export const PREDICT_MEASURES = ["time", "tokens", "energy"] as const;
+export type PredictMeasure = (typeof PREDICT_MEASURES)[number];
+
+export type FlowScore = { steadiness: CostSteadiness; by: PredictMeasure };
 
 export const SAVING_KINDS = ["unfinished", "nothing", "costly"] as const;
 export type SavingKind = (typeof SAVING_KINDS)[number];
@@ -41,7 +37,7 @@ export type SpendSaving = {
 	of: number;
 	runId: string;
 	energyWh: number | null;
-	energyShare: number | null;
+	ms: number;
 	step?: { nodeId: string; via?: string };
 };
 
@@ -51,17 +47,12 @@ export type SpendWait = {
 	flow: string;
 	outside: number;
 	of: number;
-	energyWh: number | null;
-	energyShare: number | null;
 };
 
 export type SpendEnergy = {
 	wh: number | null;
 	measuredWh: number;
-	known: number;
 	cleaner: CleanerCount | null;
-	usual: UsualPlace | null;
-	usualNeeds: number;
 	waits: SpendWait[];
 };
 
@@ -72,18 +63,23 @@ export type SpendFlow = {
 	runs: number;
 	spent: number;
 	usual: Spread | null;
-	steadiness: CostSteadiness | null;
+	time: Spread | null;
+	tokens: Spread | null;
+	energy: Spread | null;
+	steady: Record<PredictMeasure, CostSteadiness | null>;
+	score: FlowScore | null;
 	saves: number;
+	savesWh: number | null;
 	energyWh: number | null;
-	energyShare: number | null;
+	measuredWh: number;
 	cleaner: CleanerCount | null;
-	steps: SpendStep[];
 };
 
 export type SpendDay = {
 	night: number;
 	costUsd: number;
 	saves: number;
+	wh: number | null;
 };
 
 export type HelpSpend = {
@@ -96,7 +92,7 @@ export type HelpSpend = {
 export type SpendDays = {
 	range: DayRange;
 	total: number;
-	before: number;
+	ms: number;
 	runs: number;
 	unknown: number;
 	perNight: SpendDay[];
@@ -104,6 +100,8 @@ export type SpendDays = {
 	quick: { runs: number; spent: number };
 	savings: SpendSaving[];
 	saves: number;
+	savesWh: number | null;
+	savesMs: number;
 	energy: SpendEnergy;
 	help: HelpSpend;
 };

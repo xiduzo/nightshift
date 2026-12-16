@@ -57,7 +57,7 @@ function pastTask(): string[] {
 		"",
 		"- `list_runs`: the runs, with how each ended and what it cost. `get_run`: one run, with what each step cost.",
 		"- `get_step_transcript`: what a step did. Read it to see why a step cost a lot, looped or failed.",
-		"- `get_spend`: a usual run of each flow, what each step costs per run, and the ways to save that the runs show.",
+		"- `get_spend`: a usual run of each flow, how predictable its runs are, and the ways to save that the runs show.",
 		"- `list_revisions` and `get_revision`: how a flow changed, and the flow a run used. Check whether a change to the flow came before a change in the runs.",
 		"- `get_prices`: what a model costs. A node's profile names its model (`list_profiles`).",
 		"",

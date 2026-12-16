@@ -1,9 +1,16 @@
 import { isTestRun, isUsualRun } from "../../../run-status";
 import { type DayStarts, lastDays, wall } from "./clock";
-import { costlyLimit, shareOf, USUAL_PERIODS } from "./energy-compare";
+import { costlyLimit, usualEnergy } from "./energy-compare";
 import { DAY_RANGES, type DayRange, type Spread } from "./measure-types";
 import type { RunIn } from "./runs";
-import { cleanerOf, energyOf, energySaved, spendEnergy } from "./spend-energy";
+import {
+	cleanerOf,
+	energyOf,
+	energySaved,
+	measuredOf,
+	spendEnergy,
+} from "./spend-energy";
+import { extraOver, scoreOf } from "./spend-predict";
 import {
 	type AnswerCostIn,
 	type CostSteadiness,
@@ -14,9 +21,9 @@ import {
 	type SpendDays,
 	type SpendFlow,
 	type SpendSaving,
-	type SpendStep,
 } from "./spend-types";
-import { hasEnded, spreadOf } from "./stats";
+import { hasEnded, reportedTokens, spreadOf } from "./stats";
+import { workMsOf } from "./watch";
 
 const STEADINESS_MIN_RUNS = 3;
 const STEADY_SHARE = 0.2;
@@ -24,7 +31,6 @@ const STEADY_MAX = 2;
 const UNSTEADY_Q3 = 2;
 const UNSTEADY_MAX = 4;
 const NOTHING_MIN_RUNS = 2;
-const STEP_ROWS = 8;
 
 type Placed = { run: RunIn; day: number };
 
@@ -65,7 +71,16 @@ function nodeCosts(
 	return nodes;
 }
 
-type StepTally = SpendStep & { total: number; landed: number };
+type StepTally = {
+	key: string;
+	nodeId: string;
+	via?: string;
+	perRun: number;
+	most: number;
+	timesPerRun: number;
+	total: number;
+	landed: number;
+};
 
 function stepTallies(runs: readonly RunIn[]): Map<string, StepTally> {
 	const steps = new Map<string, StepTally>();
@@ -94,14 +109,6 @@ function stepTallies(runs: readonly RunIn[]): Map<string, StepTally> {
 	return steps;
 }
 
-function stepRows(runs: readonly RunIn[]): SpendStep[] {
-	return [...stepTallies(runs).values()]
-		.filter((step) => step.most > 0)
-		.sort((a, b) => b.perRun - a.perRun || a.key.localeCompare(b.key))
-		.slice(0, STEP_ROWS)
-		.map(({ total: _total, landed: _landed, ...step }) => step);
-}
-
 function costlyStep(
 	costly: readonly RunIn[],
 	others: readonly RunIn[],
@@ -123,15 +130,31 @@ function flowSpend(
 	projectId: string,
 	flow: string,
 	placed: readonly Placed[],
-	totalWh: number | null,
+	now: number,
 ): { row: SpendFlow; savings: SpendSaving[]; saved: Map<string, number> } {
 	const all = placed.map(({ run }) => run);
 	const own = all.filter((run) => !isTestRun(run));
 	const finished = own.filter((run) => run.status === "finished");
-	const known = finished.filter(
-		(run) => run.costCalls > 0 && run.costMissing === 0 && isUsualRun(run),
+	const usualRuns = finished.filter(isUsualRun);
+	const known = usualRuns.filter(
+		(run) => run.costCalls > 0 && run.costMissing === 0,
 	);
 	const usual = spreadOf(known.map((run) => run.costUsd));
+	const time = spreadOf(usualRuns.map((run) => workMsOf(run, now)));
+	const tokens = spreadOf(
+		usualRuns.flatMap((run) => {
+			const count = reportedTokens(run);
+			return count === null || count <= 0 ? [] : [count];
+		}),
+	);
+	const energy = usualEnergy(usualRuns.map((run) => run.energy?.wh));
+	const energyWh = energyOf(all);
+	const measuredWh = measuredOf(all);
+	const steady = {
+		time: steadinessOf(time),
+		tokens: steadinessOf(tokens),
+		energy: steadinessOf(energy),
+	};
 
 	const unfinished = own.filter(
 		(run) => hasEnded(run) && run.status !== "finished" && run.costUsd > 0,
@@ -153,6 +176,7 @@ function flowSpend(
 		kind: SavingKind,
 		runs: readonly RunIn[],
 		saves: (run: RunIn) => number,
+		ms: number,
 		step?: SpendSaving["step"],
 	) => {
 		const newest = runs.reduce<RunIn | undefined>(
@@ -162,7 +186,6 @@ function flowSpend(
 		);
 		if (!newest) return;
 		for (const run of runs) saved.set(run.id, saves(run));
-		const savedWh = energySaved(kind, runs, finished);
 		savings.push({
 			key: `${projectId}/${flow}/${kind}`,
 			kind,
@@ -172,24 +195,29 @@ function flowSpend(
 			runs: runs.length,
 			of: own.length,
 			runId: newest.id,
-			energyWh: savedWh,
-			energyShare: shareOf(savedWh, totalWh),
+			energyWh: energySaved(kind, runs, finished),
+			ms: Math.round(ms),
 			...(step ? { step } : {}),
 		});
 	};
-	add("unfinished", unfinished, (run) => run.costUsd);
-	add("nothing", nothing, (run) => run.costUsd);
+	const workOf = (runs: readonly RunIn[]) =>
+		runs.reduce((sum, run) => sum + workMsOf(run, now), 0);
+	add("unfinished", unfinished, (run) => run.costUsd, workOf(unfinished));
+	add("nothing", nothing, (run) => run.costUsd, workOf(nothing));
 	add(
 		"costly",
 		costly,
 		(run) => run.costUsd - one,
+		extraOver(
+			costly.map((run) => workMsOf(run, now)),
+			time,
+		),
 		costlyStep(
 			costly,
 			known.filter((run) => !costly.includes(run)),
 		),
 	);
 
-	const flowWh = energyOf(all);
 	return {
 		row: {
 			key: `${projectId}/${flow}`,
@@ -198,16 +226,25 @@ function flowSpend(
 			runs: all.length,
 			spent: all.reduce((sum, run) => sum + run.costUsd, 0),
 			usual,
-			steadiness: steadinessOf(usual),
+			time,
+			tokens,
+			energy,
+			steady,
+			score: scoreOf(steady, energyWh !== null && measuredWh >= energyWh),
 			saves: savings.reduce((sum, saving) => sum + saving.saves, 0),
-			energyWh: flowWh,
-			energyShare: shareOf(flowWh, totalWh),
+			savesWh: sumKnown(savings.map((saving) => saving.energyWh)),
+			energyWh,
+			measuredWh,
 			cleaner: cleanerOf(all),
-			steps: stepRows(known),
 		},
 		savings,
 		saved,
 	};
+}
+
+function sumKnown(values: readonly (number | null)[]): number | null {
+	const known = values.filter((value): value is number => value !== null);
+	return known.length === 0 ? null : known.reduce((sum, wh) => sum + wh, 0);
 }
 
 export function helpSpend(answers: readonly AnswerCostIn[]): HelpSpend {
@@ -234,17 +271,9 @@ function spendDays(
 	now: number,
 	timeZone: string,
 ): SpendDays {
-	const periods = lastDays(range * (USUAL_PERIODS + 1), now, timeZone);
-	const both = periods.slice(range * (USUAL_PERIODS - 1));
-	const days = both.slice(range);
+	const days = lastDays(range, now, timeZone);
 	const first = days[0] ?? 0;
-	const earliest = both[0] ?? 0;
-	const earlier = Array.from({ length: USUAL_PERIODS }, (_, index) => ({
-		from: periods[index * range] ?? 0,
-		to: periods[(index + 1) * range] ?? 0,
-	}));
 	const inRange = runs.filter(({ day }) => day >= first);
-	const energy = spendEnergy(inRange, runs, earlier);
 	const total = (of: readonly Placed[]) =>
 		of.reduce((sum, { run }) => sum + run.costUsd, 0);
 
@@ -262,7 +291,7 @@ function spendDays(
 	const flows = [...byFlow.values()].flatMap((ofFlow) => {
 		const run = ofFlow[0]?.run;
 		return run?.flowName
-			? [flowSpend(run.projectId, run.flowName, ofFlow, energy.wh)]
+			? [flowSpend(run.projectId, run.flowName, ofFlow, now)]
 			: [];
 	});
 	const saved = new Map(flows.flatMap((flow) => [...flow.saved]));
@@ -273,7 +302,9 @@ function spendDays(
 	return {
 		range,
 		total: total(inRange),
-		before: total(runs.filter(({ day }) => day >= earliest && day < first)),
+		ms: inRange
+			.filter(({ run }) => hasEnded(run))
+			.reduce((sum, { run }) => sum + workMsOf(run, now), 0),
 		runs: inRange.length,
 		unknown: inRange.filter(({ run }) => run.costMissing > 0).length,
 		perNight: days.map((night) => {
@@ -285,6 +316,7 @@ function spendDays(
 					(sum, { run }) => sum + (saved.get(run.id) ?? 0),
 					0,
 				),
+				wh: energyOf(ofDay.map(({ run }) => run)),
 			};
 		}),
 		flows: flows
@@ -293,7 +325,9 @@ function spendDays(
 		quick: { runs: quick.length, spent: total(quick) },
 		savings,
 		saves: savings.reduce((sum, saving) => sum + saving.saves, 0),
-		energy,
+		savesWh: sumKnown(savings.map((saving) => saving.energyWh)),
+		savesMs: savings.reduce((sum, saving) => sum + saving.ms, 0),
+		energy: spendEnergy(inRange.map(({ run }) => run)),
 		help: helpSpend(help.filter((answer) => answer.at >= first)),
 	};
 }

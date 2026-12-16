@@ -268,21 +268,19 @@ A row without an arrow has no runs yet.
 
 ### Spend
 
-**Spend** in the sidebar shows what your flows cost. Choose 7, 30, or 90 days.
+**Spend** in the sidebar shows what your flows cost and use. Choose 7, 30, or 90 days next to the title.
 
-The cards at the top compare what the runs spent with the same days before. They also show how many flows have a steady cost, and what a change could save.
+The three cards at the top show what the runs spent, with the energy they used and how long they ran under it. They also show how many flows are steady, and what a change could save.
 
-**How predictable each flow is** has one row for each flow that cost money. The strip compares the cost of its runs with a usual run of that flow. A short strip means a steady cost. The legend under the list names each color.
+**How predictable each flow is** has one row for each flow that cost money. The Predictability badge scores the run time, the tokens and the energy of its runs against a usual run of that flow. The worst of the three decides. Point at the badge to see why.
 
-| Color | What it means |
+| Badge | What it means |
 | --- | --- |
-| Green: **Steady** | Most runs cost within 20% of a usual run. |
-| Amber: **Varies** | Some runs cost a lot more or less than a usual run. |
-| Red: **Hard to predict** | Many runs cost over twice a usual run, or one cost over four times that. |
+| Green: **Steady** | Most runs stay within 20% of a usual run. |
+| Amber: **Varies** | Some runs take a lot more or less than a usual run. |
+| Red: **Hard to predict** | Many runs take over twice a usual run, or one takes over four times that. |
 
-Click a row to see what each step costs per run, and the ways to save on that flow.
-
-**Ways to save** lists the changes that your runs show, the biggest first:
+**Ways to save** lists the changes that your runs show, the biggest first. Each change says what it saves in money, energy and run time:
 
 - **Fix the runs that do not finish.** A run that failed or stopped still cost money.
 - **Check for work before the agents start.** Some runs found nothing to do, and still cost money.
@@ -292,12 +290,11 @@ Click a row to see what each step costs per run, and the ways to save on that fl
 
 #### Energy
 
-Energy is an estimate (≈) from the tokens of each model. Spend leads with a comparison. Point at it to see the energy in Wh.
+≈ marks an estimate. Energy of cloud models comes from public averages, not from a meter. Compare flows with it. Do not count on it. **Change the averages** opens **Settings → Energy**.
 
-- **The Energy card** says whether these days are within your usual range. The usual range comes from the 3 weeks before, or the 3 months before for 30 days.
-- **The ≈ Energy column** shows the share of a flow in the energy of all flows, for example "24% of all".
-- **A way to save** also shows the share of the energy that it saves, for example "13% of energy".
-- **Wait for a cleaner hour** lists the flows whose scheduled runs often started outside a cleaner hour. This saves no money. Open the flow, edit its schedule, and turn on **Wait for a cleaner hour**.
+- **The Energy column** shows the energy of a flow, and under it the share of its runs that started in a cleaner hour. "measured" means a computer measured all of it.
+- An estimated energy follows the tokens. So it never decides the Predictability badge alone. A measured energy can.
+- **Also: let its runs wait for a cleaner hour** names a flow whose runs often started outside a cleaner hour. This saves no money. Open the flow, edit its schedule, and turn on **Wait for a cleaner hour**.
 
 ## Advanced
 

@@ -276,7 +276,7 @@ export function historyTools(
 		toolDefinition({
 			name: HISTORY_TOOLS.getSpend,
 			description:
-				"What the flows of this project cost over the last days: per flow its runs, what they cost, a usual run (the median of its finished runs), how steady the cost is, what each step costs per run and at most, and the ways to save that the runs show with the run that shows each. Use it before you say what a change saves.",
+				"What the flows of this project cost over the last days: per flow its runs, what they cost, a usual run (the median of its finished runs), how predictable its runs are and which measure decides it, and the ways to save that the runs show with the run that shows each. Use it before you say what a change saves.",
 			inputSchema: {
 				type: "object",
 				properties: {

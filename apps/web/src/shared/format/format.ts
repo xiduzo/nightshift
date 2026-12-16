@@ -96,6 +96,16 @@ export function formatDuration(ms: number): string {
 	return `${hours}h ${String(minutes % 60).padStart(2, "0")}m`;
 }
 
+export function formatSpan(ms: number): string {
+	const minutes = Math.round(Math.max(0, ms) / 60_000);
+	if (minutes < 1) return formatDuration(ms);
+	if (minutes < 60) return `${minutes}m`;
+	const hours = Math.floor(minutes / 60);
+	if (hours >= 10) return `${Math.round(minutes / 60)}h`;
+	const rest = minutes % 60;
+	return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
+}
+
 export function formatDayTime(epochMs: number): string {
 	return dayTimeOf(epochMs);
 }

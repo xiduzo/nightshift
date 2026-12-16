@@ -221,7 +221,6 @@ export function historyPort(
 				days,
 				runs: range.runs,
 				spentUsd: cents(range.total),
-				spentInTheDaysBeforeUsd: cents(range.before),
 				runsWithAnUnknownCost: range.unknown,
 				couldSaveUsd: cents(range.saves),
 				how: "A usual run is the median cost of a flow's finished runs. A costly run cost over twice a usual run. A run saves what it cost above a usual run, or all of it when it did not finish or found nothing to do.",
@@ -238,14 +237,10 @@ export function historyPort(
 								finishedRuns: flow.usual.count,
 							}
 						: null,
-					costIs: flow.steadiness,
+					predictable: flow.score
+						? { is: flow.score.steadiness, decidedBy: flow.score.by }
+						: null,
 					couldSaveUsd: cents(flow.saves),
-					steps: flow.steps.map((step) => ({
-						node: step.via ? `${step.via}/${step.nodeId}` : step.nodeId,
-						perRunUsd: cents(step.perRun),
-						mostInOneRunUsd: cents(step.most),
-						timesPerRun: Math.round(step.timesPerRun * 10) / 10,
-					})),
 				})),
 				waysToSave: range.savings.map((saving) => ({
 					flow: saving.flow,

@@ -19,7 +19,7 @@ import type { DayRange } from "@/shared/api";
 import { PageHeading, PageSection, SiteHeader } from "@/shared/page";
 import { HelpCost } from "./help-cost";
 import { spendQuery } from "./queries";
-import { WaitForCleanerHours } from "./spend-energy";
+import { EstimateLine } from "./spend-energy";
 import { SpendFlows } from "./spend-flows";
 import { SpendTiles } from "./spend-tiles";
 import { WaysToSave } from "./ways-to-save";
@@ -39,13 +39,12 @@ export function SpendPage({
 
 	return (
 		<>
-			<SiteHeader crumbs={[{ label: "Spend" }]}>
-				<RangeBar value={range} onValueChange={onRangeChange} />
-			</SiteHeader>
+			<SiteHeader crumbs={[{ label: "Spend" }]} />
 			<div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
 				<PageHeading
 					title="Spend"
-					description="What your flows cost, how steady that cost is, and where a change saves money or energy."
+					description="What your flows cost and use, how steady that is, and where a change saves."
+					actions={<RangeBar value={range} onValueChange={onRangeChange} />}
 				/>
 
 				{spend.error && !days ? (
@@ -58,9 +57,7 @@ export function SpendPage({
 					</Alert>
 				) : !days ? (
 					<>
-						<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-							<Skeleton className="h-36 w-full rounded-xl" />
-							<Skeleton className="h-36 w-full rounded-xl" />
+						<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1.9fr_1fr_1fr]">
 							<Skeleton className="h-36 w-full rounded-xl" />
 							<Skeleton className="h-36 w-full rounded-xl" />
 							<Skeleton className="h-36 w-full rounded-xl" />
@@ -95,16 +92,16 @@ export function SpendPage({
 							</Alert>
 						) : null}
 						<SpendTiles days={days} />
-						<div className="grid items-start gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(24rem,2fr)]">
+						<EstimateLine />
+						<div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1.8fr)_minmax(24rem,1fr)]">
 							<PageSection
 								title="How predictable each flow is"
-								description={`Each strip shows what a run cost against a usual run of that flow, in the last ${range} days. A short strip means a steady cost.`}
+								description="One score per flow from its run time, tokens and energy. Hover a score to see why."
 							>
 								<SpendFlows days={days} projectName={projectName} />
 							</PageSection>
 							<div className="flex min-w-0 flex-col gap-8">
 								<WaysToSave days={days} projectName={projectName} />
-								<WaitForCleanerHours days={days} projectName={projectName} />
 								<HelpCost days={days} />
 							</div>
 						</div>

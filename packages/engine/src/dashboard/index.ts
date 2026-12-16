@@ -12,9 +12,9 @@ export {
 	MOVE_GUARDS,
 	MOVE_SETUP_CAUSES,
 	type NoteEffect,
+	PREDICT_MEASURES,
 	SAVING_KINDS,
 	type SpaceSpend,
 	summarizeSpend,
-	USUAL_PLACES,
 } from "./measures";
 export { type Dashboard, wireDashboard } from "./wire";

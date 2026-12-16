@@ -15,6 +15,7 @@ export {
 	formatKnownCost,
 	formatRelative,
 	formatSize,
+	formatSpan,
 	formatStepUsage,
 	formatTime,
 	formatTokens,

@@ -1,29 +1,20 @@
+import type { SpendDays } from "@nightshift/client";
 import {
-	formatWh,
-	nodeLadderLabel,
-	type SpendDays,
-	type SpendFlow,
-	savingTitle,
-	savingWhy,
-} from "@nightshift/client";
-import { Button } from "@nightshift/ui/components/button";
-import {
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-} from "@nightshift/ui/components/collapsible";
-import { Progress } from "@nightshift/ui/components/progress";
+	Table,
+	TableBody,
+	TableCell,
+	TableFooter,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@nightshift/ui/components/table";
 import { cn } from "@nightshift/ui/lib/utils";
-import { Link } from "@tanstack/react-router";
-import { ChevronRightIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { formatCost } from "@/shared/format";
-import { CostStrip, CostStripLegend } from "./cost-strip";
-import { FlowEnergy } from "./spend-energy";
-import { SavingActions } from "./ways-to-save";
+import { FlowScore, FlowScoreLegend } from "./flow-score";
+import { EnergyCell, whWords } from "./spend-energy";
 
-const GRID =
-	"grid grid-cols-[1.25rem_minmax(9rem,1fr)_minmax(9rem,13.75rem)_4.5rem_5.5rem_5.5rem] items-center gap-4 px-3";
+const NAMES_SHOWN = 4;
 
 export function SpendFlows({
 	days,
@@ -32,140 +23,156 @@ export function SpendFlows({
 	days: SpendDays;
 	projectName: (projectId: string) => string | undefined;
 }) {
-	const [openKey, setOpenKey] = useState<string>();
 	const paid = days.flows.filter((flow) => flow.spent > 0);
 	const free = days.flows.filter((flow) => flow.spent <= 0);
+	const freeWh = free.reduce<number | null>(
+		(sum, flow) => (flow.energyWh === null ? sum : (sum ?? 0) + flow.energyWh),
+		null,
+	);
+	const freeMeasured = free.reduce((sum, flow) => sum + flow.measuredWh, 0);
 	return (
-		<div className="overflow-x-auto">
-			<div className="min-w-[42rem]">
-				<div
-					className={cn(
-						GRID,
-						"border-b py-2 text-xs font-medium text-muted-foreground",
-					)}
-				>
-					<span />
-					<span>Flow</span>
-					<span>Cost of a run</span>
-					<span className="text-right">Spent</span>
-					<span className="text-right">Could save</span>
-					<span className="text-right">≈ Energy</span>
-				</div>
-				{paid.map((flow) => {
-					const open = openKey === flow.key;
-					const project = projectName(flow.projectId);
-					return (
-						<Collapsible
-							key={flow.key}
-							open={open}
-							onOpenChange={(next) => setOpenKey(next ? flow.key : undefined)}
-							className="border-b"
-						>
-							<CollapsibleTrigger
-								className={cn(
-									GRID,
-									"w-full cursor-pointer py-3 text-left text-sm outline-none hover:bg-muted/50 focus-visible:bg-muted/50",
-									open && "bg-muted/50",
-								)}
-							>
-								<ChevronRightIcon
-									className={cn(
-										"size-4 text-muted-foreground transition-transform",
-										open && "rotate-90",
-									)}
-									aria-hidden="true"
+		<div className="flex flex-col gap-3">
+			<Table>
+				<TableHeader>
+					<TableRow>
+						<TableHead>Flow</TableHead>
+						<TableHead className="w-40">Predictability</TableHead>
+						<TableHead className="text-right">Spent</TableHead>
+						<TableHead className="text-right">Energy</TableHead>
+						<TableHead className="text-right">Could save</TableHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{paid.map((flow) => (
+						<TableRow key={flow.key}>
+							<TableCell className="py-3">
+								<FlowName
+									name={flow.flow}
+									sub={[
+										projectName(flow.projectId) ?? "Removed project",
+										flow.usual
+											? `usual ${formatCost(flow.usual.median)}`
+											: `${flow.runs} ${flow.runs === 1 ? "run" : "runs"}`,
+									].join(" · ")}
 								/>
-								<span className="flex min-w-0 flex-col gap-0.5">
-									<span className="truncate font-mono font-medium">
-										{flow.flow}
-									</span>
-									<span className="truncate text-xs text-muted-foreground">
-										{[
-											project ?? "Removed project",
-											flow.usual
-												? `usual ${formatCost(flow.usual.median)}`
-												: `${flow.runs} ${flow.runs === 1 ? "run" : "runs"}`,
-										].join(" · ")}
-									</span>
+							</TableCell>
+							<TableCell>
+								<FlowScore flow={flow} />
+							</TableCell>
+							<TableCell className="text-right font-medium tabular-nums">
+								{formatCost(flow.spent)}
+							</TableCell>
+							<TableCell className="text-right">
+								<EnergyCell
+									wh={flow.energyWh}
+									measuredWh={flow.measuredWh}
+									cleaner={flow.cleaner}
+								/>
+							</TableCell>
+							<TableCell className="text-right">
+								<Saves usd={flow.saves} wh={flow.savesWh} />
+							</TableCell>
+						</TableRow>
+					))}
+					{days.quick.spent > 0 ? (
+						<PlainRow
+							title="Quick runs"
+							sub={`${days.quick.runs} ${days.quick.runs === 1 ? "run" : "runs"} without a flow`}
+							spent={formatCost(days.quick.spent)}
+						/>
+					) : null}
+					{free.length > 0 ? (
+						<PlainRow
+							title={`${free.length} ${free.length === 1 ? "flow" : "flows"} that cost nothing`}
+							sub={
+								free
+									.slice(0, NAMES_SHOWN)
+									.map((flow) => flow.flow)
+									.join(", ") + (free.length > NAMES_SHOWN ? ", …" : "")
+							}
+							spent={formatCost(0)}
+							energy={
+								<EnergyCell
+									wh={freeWh}
+									measuredWh={freeMeasured}
+									cleaner={null}
+								/>
+							}
+						/>
+					) : null}
+				</TableBody>
+				<TableFooter className="bg-transparent">
+					<TableRow className="hover:bg-transparent">
+						<TableCell className="py-3">
+							<span className="flex flex-col gap-0.5">
+								<span className="font-semibold">
+									Total in the last {days.range} days
 								</span>
-								<CostStrip flow={flow} />
-								<span className="text-right font-medium tabular-nums">
-									{formatCost(flow.spent)}
+								<span className="text-xs font-normal text-muted-foreground tabular-nums">
+									{days.runs} {days.runs === 1 ? "run" : "runs"}
 								</span>
-								<Saves usd={flow.saves} />
-								<FlowEnergy flow={flow} />
-							</CollapsibleTrigger>
-							<CollapsibleContent>
-								{open ? (
-									<FlowDetail
-										flow={flow}
-										savings={days.savings.filter(
-											(saving) =>
-												saving.projectId === flow.projectId &&
-												saving.flow === flow.flow,
-										)}
-										linked={project !== undefined}
-									/>
-								) : null}
-							</CollapsibleContent>
-						</Collapsible>
-					);
-				})}
-				{days.quick.spent > 0 ? (
-					<PlainRow
-						title="Quick runs"
-						sub={`${days.quick.runs} ${days.quick.runs === 1 ? "run" : "runs"} without a flow`}
-						spent={formatCost(days.quick.spent)}
-					/>
-				) : null}
-				{free.length > 0 ? (
-					<PlainRow
-						title={`${free.length} ${free.length === 1 ? "flow" : "flows"} that cost nothing`}
-						sub={free.map((flow) => flow.flow).join(", ")}
-						spent={formatCost(0)}
-					/>
-				) : null}
-				<div className={cn(GRID, "border-b py-3 text-sm")}>
-					<span />
-					<span className="flex flex-col gap-0.5">
-						<span className="font-semibold">
-							Total in the last {days.range} days
-						</span>
-						<span className="text-xs text-muted-foreground tabular-nums">
-							{days.runs} {days.runs === 1 ? "run" : "runs"}
-						</span>
-					</span>
-					<span />
-					<span className="text-right font-semibold tabular-nums">
-						{formatCost(days.total)}
-					</span>
-					<span
-						className={cn(
-							"text-right font-semibold tabular-nums",
-							days.saves > 0 ? "text-status-finished" : "text-muted-foreground",
-						)}
-					>
-						{days.saves > 0 ? formatCost(days.saves) : "—"}
-					</span>
-					<span className="text-right font-semibold tabular-nums">
-						{days.energy.wh === null ? "—" : `≈ ${formatWh(days.energy.wh)}`}
-					</span>
-				</div>
-				<div className="px-3 pt-3">
-					<CostStripLegend />
-				</div>
-			</div>
+							</span>
+						</TableCell>
+						<TableCell />
+						<TableCell className="text-right font-semibold tabular-nums">
+							{formatCost(days.total)}
+						</TableCell>
+						<TableCell className="text-right">
+							<EnergyCell
+								wh={days.energy.wh}
+								measuredWh={days.energy.measuredWh}
+								cleaner={days.energy.cleaner}
+								strong
+							/>
+						</TableCell>
+						<TableCell className="text-right">
+							<Saves usd={days.saves} wh={days.savesWh} strong />
+						</TableCell>
+					</TableRow>
+				</TableFooter>
+			</Table>
+			<FlowScoreLegend />
 		</div>
 	);
 }
 
-function Saves({ usd }: { usd: number }) {
-	return usd > 0 ? (
-		<span className="text-right font-medium tabular-nums">
-			{formatCost(usd)}
+function FlowName({ name, sub }: { name: string; sub: string }) {
+	return (
+		<span className="flex min-w-0 flex-col gap-0.5">
+			<span className="truncate font-mono font-medium">{name}</span>
+			<span className="truncate text-xs text-muted-foreground">{sub}</span>
 		</span>
-	) : (
-		<span className="text-right text-muted-foreground">—</span>
+	);
+}
+
+function Saves({
+	usd,
+	wh,
+	strong = false,
+}: {
+	usd: number;
+	wh: number | null;
+	strong?: boolean;
+}) {
+	if (usd <= 0) {
+		return <span className="text-status-finished">—</span>;
+	}
+	return (
+		<span className="flex flex-col items-end gap-0.5 tabular-nums">
+			<span
+				className={cn(
+					"text-status-finished",
+					strong ? "font-semibold" : "font-medium",
+				)}
+			>
+				{formatCost(usd)}
+			</span>
+			{wh !== null && wh > 0 ? (
+				<span className="text-xs whitespace-nowrap text-status-waiting">
+					{whWords(wh, false)}
+				</span>
+			) : null}
+		</span>
 	);
 }
 
@@ -173,124 +180,26 @@ function PlainRow({
 	title,
 	sub,
 	spent,
+	energy,
 }: {
 	title: string;
 	sub: string;
 	spent: ReactNode;
+	energy?: ReactNode;
 }) {
 	return (
-		<div className={cn(GRID, "border-b py-3 text-sm")}>
-			<span />
-			<span className="col-span-2 flex min-w-0 flex-col gap-0.5">
-				<span>{title}</span>
-				<span className="truncate text-xs text-muted-foreground">{sub}</span>
-			</span>
-			<span className="text-right font-medium tabular-nums">{spent}</span>
-			<span className="text-right text-muted-foreground">—</span>
-			<span />
-		</div>
+		<TableRow>
+			<TableCell colSpan={2} className="max-w-0 py-3">
+				<span className="flex min-w-0 flex-col gap-0.5">
+					<span>{title}</span>
+					<span className="truncate text-xs text-muted-foreground">{sub}</span>
+				</span>
+			</TableCell>
+			<TableCell className="text-right font-medium tabular-nums">
+				{spent}
+			</TableCell>
+			<TableCell className="text-right">{energy ?? null}</TableCell>
+			<TableCell className="text-right text-status-finished">—</TableCell>
+		</TableRow>
 	);
-}
-
-function FlowDetail({
-	flow,
-	savings,
-	linked,
-}: {
-	flow: SpendFlow;
-	savings: SpendDays["savings"];
-	linked: boolean;
-}) {
-	const top = Math.max(...flow.steps.map((step) => step.perRun), 0);
-	return (
-		<div className="flex flex-col gap-5 bg-muted/50 px-3 pt-1 pb-4 pl-11">
-			{flow.steps.length > 0 ? (
-				<div className="flex flex-col">
-					<div className="grid grid-cols-[minmax(0,1fr)_12rem_minmax(0,1fr)] gap-4 py-2 text-xs font-medium text-muted-foreground">
-						<span>Step</span>
-						<span>Cost per run</span>
-						<span>What stands out</span>
-					</div>
-					{flow.steps.map((step) => (
-						<div
-							key={step.key}
-							className="grid grid-cols-[minmax(0,1fr)_12rem_minmax(0,1fr)] items-center gap-4 border-t py-2 text-sm"
-						>
-							<span className="truncate font-mono text-xs">
-								{nodeLadderLabel(step)}
-							</span>
-							<span className="flex items-center gap-2">
-								<Progress
-									value={top > 0 ? (step.perRun / top) * 100 : 0}
-									aria-label={`Cost of ${nodeLadderLabel(step)} per run`}
-									className="w-24 **:data-[slot=progress-indicator]:bg-chart-1 **:data-[slot=progress-track]:bg-background"
-								/>
-								<span className="text-xs tabular-nums">
-									{formatCost(step.perRun)}
-								</span>
-							</span>
-							<span className="text-xs text-muted-foreground">
-								{stepNote(step) ?? "—"}
-							</span>
-						</div>
-					))}
-				</div>
-			) : (
-				<p className="pt-2 text-sm text-muted-foreground">
-					{flow.usual
-						? "The runs did not say what each step cost."
-						: "No run finished with a known cost in these days."}
-				</p>
-			)}
-			{savings.map((saving) => (
-				<div
-					key={saving.key}
-					className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-card p-3 text-sm"
-				>
-					<div className="flex min-w-0 flex-1 flex-col gap-0.5">
-						<span className="font-medium">
-							{savingTitle(saving)}
-							<span className="font-normal text-muted-foreground tabular-nums">
-								{" "}
-								· saves {formatCost(saving.saves)}
-							</span>
-						</span>
-						<span className="text-muted-foreground">
-							{savingWhy(saving, formatCost)}
-						</span>
-					</div>
-					<SavingActions saving={saving} linked={linked} />
-				</div>
-			))}
-			{savings.length === 0 && linked ? (
-				<div>
-					<Button
-						variant="outline"
-						size="sm"
-						nativeButton={false}
-						render={
-							<Link
-								to="/projects/$projectId/flows/$name"
-								params={{ projectId: flow.projectId, name: flow.flow }}
-							/>
-						}
-					>
-						Open the flow
-					</Button>
-				</div>
-			) : null}
-		</div>
-	);
-}
-
-function stepNote(step: SpendFlow["steps"][number]): string | null {
-	const notes = [
-		step.timesPerRun >= 1.5
-			? `Works ${Math.round(step.timesPerRun * 10) / 10} times a run`
-			: null,
-		step.perRun > 0 && step.most > step.perRun * 2
-			? `Up to ${formatCost(step.most)} in one run`
-			: null,
-	].filter((note) => note !== null);
-	return notes.length > 0 ? notes.join(". ") : null;
 }

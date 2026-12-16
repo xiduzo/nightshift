@@ -1,11 +1,8 @@
 import type {
 	CleanerCount,
-	DayRange,
 	EnergyPosition,
 	ProfileLeaf,
 	RunEnergy,
-	SpendDays,
-	UsualRange,
 } from "../../dashboard";
 import { formatWh } from "./format";
 
@@ -82,33 +79,6 @@ export function cleanerPercent(cleaner: CleanerCount): number {
 
 export function cleanerShareWords(cleaner: CleanerCount): string {
 	return `${cleanerPercent(cleaner)}% in cleaner hours`;
-}
-
-const PLACE: Record<UsualRange["place"], string> = {
-	within: "within your usual range",
-	above: "above your usual range",
-	below: "below your usual range",
-};
-
-export function usualRangeWords(usual: Pick<UsualRange, "place">): string {
-	return PLACE[usual.place];
-}
-
-function periods(range: DayRange, count: number): string {
-	if (range === 7) return `${count} weeks`;
-	if (range === 30) return `${count} months`;
-	return `${count} periods of ${range} days`;
-}
-
-export function usualRangeHint(usual: UsualRange, range: DayRange): string {
-	return `Your usual range is ≈ ${formatWh(usual.low)} to ${formatWh(usual.high)}, from the ${periods(range, usual.periods)} before.`;
-}
-
-export function usualRangeNeeds(
-	energy: Pick<SpendDays["energy"], "wh" | "usual" | "usualNeeds">,
-): string | null {
-	if (energy.usual !== null || energy.wh === null) return null;
-	return `A usual range needs runs in ${energy.usualNeeds} earlier periods.`;
 }
 
 export function leafShort(leaf: ProfileLeaf): string {

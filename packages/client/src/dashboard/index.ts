@@ -24,9 +24,11 @@ export {
 export { createDashboardQueries, readerTimeZone } from "./queries";
 export {
 	type CostSteadiness,
+	type FlowScore,
 	savingKindOf,
 	savingTitle,
 	savingWhy,
+	scoreTitle,
 	steadinessHint,
 	steadinessLabel,
 	timesUsual,
@@ -51,5 +53,4 @@ export type {
 	SpendFlow,
 	SpendSaving,
 	Spread,
-	UsualRange,
 } from "./types";
