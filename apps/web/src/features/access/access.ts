@@ -4,7 +4,7 @@ export type AccessStatus = {
 	twoFactor: { setUpNeeded: boolean };
 };
 
-export const OUTSIDE_APP = ["/login", "/invite/", "/two-factor"];
+export const OUTSIDE_APP = ["/login", "/invite/", "/two-factor", "/connect"];
 
 const BEFORE_TWO_FACTOR = ["/login", "/two-factor"];
 
@@ -22,6 +22,11 @@ export function safeRedirect(value: unknown): string | undefined {
 	if (value.startsWith("//") || value.startsWith("/\\")) return undefined;
 	if (startsWithAny(value, NOT_A_RETURN)) return undefined;
 	return value;
+}
+
+export function isConnectRequest(search: string): boolean {
+	const params = new URLSearchParams(search);
+	return params.has("sig") && params.has("client_id");
 }
 
 export type AccessRedirect = {

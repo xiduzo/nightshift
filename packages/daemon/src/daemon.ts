@@ -21,6 +21,7 @@ import {
 import { createTelemetry } from "@nightshift/telemetry";
 import { instant } from "@nightshift/time";
 import { reportDeviceFacts } from "./agents";
+import { remoteTools } from "./assistant";
 import { createHttp, type DaemonServe, trustedOriginsOf } from "./http";
 import {
 	createKeepAwake,
@@ -461,6 +462,7 @@ async function makeDaemon(
 		hostPolicy,
 		trustedOrigins,
 		deviceKeyOf: (headers) => devices.host.keyOf(headers),
+		answerMcp: remoteTools({ ui: env.CORS_ORIGIN }),
 		devices: devices.devices,
 		exchange: devices.hostExchange,
 		offers: devices.offers,

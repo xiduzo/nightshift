@@ -30,7 +30,14 @@ export function directoryWeb(dir: string): WebFiles {
 export const DAEMON_META =
 	'<meta name="nightshift-daemon" content="same-origin"/>';
 
-const DAEMON_PATHS = ["/rpc", "/api", "/sync", "/health"];
+const DAEMON_PATHS = [
+	"/rpc",
+	"/api",
+	"/sync",
+	"/health",
+	"/mcp",
+	"/.well-known",
+];
 
 export function webHandler(
 	files: WebFiles,

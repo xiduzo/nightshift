@@ -18,6 +18,7 @@ export type LocalSession = {
 		headers: Headers,
 	): Promise<{ session: Session | null; headers: Headers }>;
 	headers(headers: Headers): Promise<Headers>;
+	headersOf(personId: string): Promise<Headers>;
 };
 
 export function wireLocalSession(deps: LocalSessionDeps): LocalSession {
@@ -30,8 +31,21 @@ export function wireLocalSession(deps: LocalSessionDeps): LocalSession {
 	const resolve = resolveSession(bound);
 	const pick = pickHeaders(bound);
 	const { personId } = deps;
+	const finders = new Map([[personId, bound.findToken]]);
+	const finderOf = (person: string) => {
+		const known = finders.get(person);
+		if (known) return known;
+		const made = findToken({ ...ports, token: createTokenCell() });
+		finders.set(person, made);
+		return made;
+	};
 	return {
 		resolve: (headers) => resolve({ personId, headers }),
 		headers: (headers) => pick({ personId, headers }),
+		headersOf: async (person) =>
+			ports.sessions.withCookie(
+				new Headers(),
+				await finderOf(person)({ personId: person }),
+			),
 	};
 }

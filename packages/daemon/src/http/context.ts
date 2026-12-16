@@ -20,6 +20,7 @@ export type HttpServices = ApiServices & {
 	hostPolicy: HostPolicy;
 	trustedOrigins: ReadonlySet<string>;
 	deviceKeyOf: (headers: Headers) => Promise<ApiContext["deviceKey"]>;
+	answerMcp: (request: Request, context: ApiContext) => Promise<Response>;
 };
 
 export type RequestContexts = {
@@ -33,6 +34,7 @@ export type RequestContexts = {
 		context: HonoContext,
 		options?: { signedOut?: boolean },
 	): Promise<ApiContext>;
+	mcp(request: Request): Promise<Response>;
 };
 
 export function requestContexts(services: HttpServices): RequestContexts {
@@ -42,6 +44,7 @@ export function requestContexts(services: HttpServices): RequestContexts {
 		hostPolicy,
 		trustedOrigins,
 		deviceKeyOf,
+		answerMcp,
 		...apiServices
 	} = services;
 	const { db } = apiServices;
@@ -59,8 +62,25 @@ export function requestContexts(services: HttpServices): RequestContexts {
 			policy: hostPolicy,
 		});
 
+	const mcp = accessWire.mcpDoor(
+		{ policy: hostPolicy, people: localSession },
+		(request, opened) =>
+			answerMcp(request, {
+				...apiServices,
+				access: opened,
+				deviceKey: null,
+				deviceVersion: deviceVersionOf(request.headers),
+				askedHost: askedHostOf(request.headers),
+				fromThisComputer: false,
+				requireTwoFactor: hostPolicy.requireTwoFactor,
+				setLogin: (personId, input) => login.setLogin({ personId, input }),
+				hasLogin: (personId) => login.hasLogin({ personId }),
+			}),
+	);
+
 	return {
 		access,
+		mcp,
 		authAccess: (context) =>
 			accessWire.openAuthEndpoint({
 				headers: context.req.raw.headers,

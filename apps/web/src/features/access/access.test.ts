@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { accessRedirect, isOutsideApp, safeRedirect } from "./access";
+import {
+	accessRedirect,
+	isConnectRequest,
+	isOutsideApp,
+	safeRedirect,
+} from "./access";
 
 const remote = {
 	signedIn: false,
@@ -86,5 +91,20 @@ describe("the page to come back to", () => {
 		expect(safeRedirect("/login")).toBeUndefined();
 		expect(safeRedirect("/login?redirect=/")).toBeUndefined();
 		expect(safeRedirect("/two-factor")).toBeUndefined();
+	});
+});
+
+describe("an agent that connects to Night Shift", () => {
+	test("its sign-in carries the signed request of the agent", () => {
+		expect(isConnectRequest("?client_id=abc&scope=nightshift&sig=x")).toBe(
+			true,
+		);
+		expect(isConnectRequest("?client_id=abc")).toBe(false);
+		expect(isConnectRequest("?redirect=%2Fruns")).toBe(false);
+		expect(isConnectRequest("")).toBe(false);
+	});
+
+	test("the page that asks to allow it stands outside the app", () => {
+		expect(isOutsideApp("/connect")).toBe(true);
 	});
 });

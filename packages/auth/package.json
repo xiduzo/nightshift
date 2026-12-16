@@ -15,6 +15,8 @@
 		"@better-auth/core": "catalog:",
 		"@better-auth/drizzle-adapter": "catalog:",
 		"@better-auth/expo": "catalog:",
+		"@better-auth/mcp": "catalog:",
+		"@better-auth/oauth-provider": "catalog:",
 		"@nightshift/db": "workspace:*",
 		"@nightshift/refusal": "workspace:*",
 		"@nightshift/time": "workspace:*",

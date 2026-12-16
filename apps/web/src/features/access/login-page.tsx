@@ -8,6 +8,7 @@ import {
 import { FieldDescription } from "@nightshift/ui/components/field";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
+import { isConnectRequest } from "./access";
 import { AccountForm } from "./account-form";
 
 export function LoginPage({ redirect }: { redirect: string | undefined }) {
@@ -28,6 +29,7 @@ export function LoginPage({ redirect }: { redirect: string | undefined }) {
 						mode="sign-in"
 						submitLabel="Sign in"
 						onDone={async () => {
+							if (isConnectRequest(window.location.search)) return;
 							await queryClient.invalidateQueries();
 							if (redirect) router.history.push(redirect);
 							else await navigate({ to: "/" });

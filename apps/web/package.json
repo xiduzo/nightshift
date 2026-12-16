@@ -14,6 +14,7 @@
 		"env:generate": "varlock codegen"
 	},
 	"dependencies": {
+		"@better-auth/oauth-provider": "catalog:",
 		"@nightshift/client": "workspace:*",
 		"@nightshift/flows": "workspace:*",
 		"@nightshift/ui": "workspace:*",

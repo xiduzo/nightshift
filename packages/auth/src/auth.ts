@@ -2,6 +2,7 @@ import { apiKey } from "@better-auth/api-key";
 import { tryGetCurrentAuthEndpointContext } from "@better-auth/core/context";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { expo } from "@better-auth/expo";
+import { mcp } from "@better-auth/mcp";
 import type { Database } from "@nightshift/db";
 import { authSchema as schema } from "@nightshift/db";
 import { Refusal } from "@nightshift/refusal";
@@ -11,9 +12,17 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { createAccessControl } from "better-auth/plugins/access";
 import { admin } from "better-auth/plugins/admin";
 import { deviceAuthorization } from "better-auth/plugins/device-authorization";
+import { jwt } from "better-auth/plugins/jwt";
 import { organization } from "better-auth/plugins/organization";
 import { twoFactor } from "better-auth/plugins/two-factor";
-import { TRUSTED_BROWSER_DAYS } from "./access";
+import {
+	MCP_CONSENT_PAGE,
+	MCP_LOGIN_PAGE,
+	MCP_SCOPES,
+	mcpPageOf,
+	mcpResourceOf,
+	TRUSTED_BROWSER_DAYS,
+} from "./access";
 import {
 	DEVICE_KEY_PREFIX,
 	PAIRING_CODE_TTL,
@@ -68,6 +77,21 @@ function deviceKeyPlugin() {
 	});
 }
 
+function mcpPlugin(env: AuthConfig) {
+	const scopes = [...MCP_SCOPES];
+	return mcp({
+		resource: mcpResourceOf(env.BETTER_AUTH_URL),
+		loginPage: mcpPageOf(MCP_LOGIN_PAGE, env.CORS_ORIGIN),
+		consentPage: mcpPageOf(MCP_CONSENT_PAGE, env.CORS_ORIGIN),
+		scopes,
+		allowDynamicClientRegistration: true,
+		allowUnauthenticatedClientRegistration: true,
+		clientRegistrationDefaultApplicationType: "infer",
+		clientRegistrationDefaultScopes: scopes,
+		clientRegistrationAllowedScopes: scopes,
+	});
+}
+
 const PERSONAL = "Nobody can join a personal Space. Create a Space to share.";
 
 export const INVITATION_DAYS = 7;
@@ -109,7 +133,7 @@ export function createAuth(
 		],
 		appName: "Night Shift",
 		emailAndPassword: { enabled: true },
-		disabledPaths: ["/expo-authorization-proxy"],
+		disabledPaths: ["/expo-authorization-proxy", "/token"],
 		secret: env.BETTER_AUTH_SECRET,
 		baseURL: env.BETTER_AUTH_URL,
 		rateLimit: {
@@ -177,6 +201,8 @@ export function createAuth(
 			twoFactorPlugin(),
 			pairingPlugin(),
 			deviceKeyPlugin(),
+			jwt({ disableSettingJwtHeader: true }),
+			mcpPlugin(env),
 			organization({
 				ac,
 				roles,

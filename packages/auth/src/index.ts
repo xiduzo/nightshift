@@ -9,6 +9,7 @@ export {
 	type LocalSession,
 	type Login,
 	type LoginInput,
+	MCP_PATH,
 	type RequestAccess,
 	ROLE_REFUSAL,
 	RoleRefusal,

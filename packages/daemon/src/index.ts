@@ -3,7 +3,7 @@ export type {
 	DesktopWindow,
 	DesktopWindowState,
 } from "@nightshift/notifications";
-export { chatRun } from "./assistant";
+export { TERMINAL_INSTRUCTIONS, terminalPort } from "./assistant";
 export type {
 	Daemon,
 	DaemonInfo,

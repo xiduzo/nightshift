@@ -1,4 +1,12 @@
 export {
+	MCP_CONSENT_PAGE,
+	MCP_LOGIN_PAGE,
+	MCP_PATH,
+	MCP_SCOPES,
+	mcpPageOf,
+	mcpResourceOf,
+} from "./domain/mcp-resource";
+export {
 	type AccessRefusal,
 	ROLE_REFUSAL,
 	RoleRefusal,

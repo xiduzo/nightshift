@@ -115,3 +115,16 @@ export const serveTools =
 		await server.connect(transport ?? new StdioServerTransport());
 		return server;
 	};
+
+export const answerTools =
+	(annotationsOf: AnnotationsOf) =>
+	async (
+		tools: readonly BridgedTool[],
+		info: ToolServerInfo,
+		request: Request,
+	): Promise<Response> => {
+		const { createMcpHandler } = await import("@modelcontextprotocol/server");
+		return createMcpHandler(() => toolServer(tools, info, annotationsOf)).fetch(
+			request,
+		);
+	};

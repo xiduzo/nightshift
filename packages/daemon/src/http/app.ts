@@ -2,9 +2,11 @@ import { appRouter, runAccess } from "@nightshift/api";
 import {
 	type AccessRefusal,
 	authEndpointAllowed,
+	MCP_PATH,
 	PEER_ADDRESS_HEADER,
 } from "@nightshift/auth";
 import { WEBHOOK_PATH } from "@nightshift/flows";
+import { Refusal } from "@nightshift/refusal";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
 import { ORPCError, onError } from "@orpc/server";
@@ -57,7 +59,8 @@ export function createHttp(
 		...httpServices
 	} = services;
 	const { auth, db, connections, engine } = httpServices;
-	const { access, authAccess, createContext } = requestContexts(httpServices);
+	const { access, authAccess, createContext, mcp } =
+		requestContexts(httpServices);
 	const app = new Hono();
 
 	app.get("/health", async (c) => {
@@ -109,6 +112,20 @@ export function createHttp(
 		const peer = peerAddress(c);
 		if (peer) forwarded.set(PEER_ADDRESS_HEADER, peer);
 		return auth.handler(new Request(c.req.raw, { headers: forwarded }));
+	});
+
+	app.on(["GET", "HEAD"], "/.well-known/*", (c) => auth.handler(c.req.raw));
+
+	app.on(["GET", "POST", "DELETE"], MCP_PATH, async (c) => {
+		try {
+			return await mcp(c.req.raw);
+		} catch (error) {
+			if (!(error instanceof Refusal)) throw error;
+			return c.json(
+				{ code: error.kind, message: error.message },
+				error.kind === "signed-out" ? 401 : 403,
+			);
+		}
 	});
 
 	const refused = (c: HonoContext, refusal: AccessRefusal) =>

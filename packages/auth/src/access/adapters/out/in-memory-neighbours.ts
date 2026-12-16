@@ -3,6 +3,7 @@ import { openRequest } from "../../application/open-request";
 import type {
 	LocalSessions,
 	MemberSpaces,
+	PersonSessions,
 	SyncDocuments,
 } from "../../application/ports";
 import type { DocumentOf, SyncDeviceKey } from "../../domain/sync-access";
@@ -70,8 +71,24 @@ export function inMemoryLocalSessions(
 		async headers(request: Headers) {
 			return tokenOf(request) ? request : local();
 		},
+		async headersOf(personId: string) {
+			return sessions.signIn(personId);
+		},
 	};
-	return twin satisfies LocalSessions<TestSession>;
+	return twin satisfies LocalSessions<TestSession> & PersonSessions;
+}
+
+export function inMemoryPersonSessions(
+	sessions: ReturnType<typeof inMemorySessionReader>,
+) {
+	const twin = {
+		asked: [] as string[],
+		async headersOf(personId: string) {
+			twin.asked.push(personId);
+			return sessions.signIn(personId);
+		},
+	};
+	return twin satisfies PersonSessions;
 }
 
 export function inMemorySyncDocuments(

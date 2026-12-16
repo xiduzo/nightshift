@@ -12,6 +12,7 @@ export {
 	type TerminalProject,
 } from "./assistant";
 export {
+	answerTools,
 	chatTurn,
 	checkAgent,
 	explainRun,

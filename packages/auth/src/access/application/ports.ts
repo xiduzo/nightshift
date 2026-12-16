@@ -54,3 +54,8 @@ export type SyncDocuments<S> = {
 	keptOwner?(documentName: string): Promise<string | null>;
 	deviceKey?(token: string): Promise<SyncDeviceKey | null>;
 };
+
+/** @filledBy auth */
+export type PersonSessions = {
+	headersOf(personId: string): Promise<Headers>;
+};

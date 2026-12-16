@@ -1,4 +1,4 @@
-import { serveTools } from "./adapters/in/mcp-tool-server";
+import { answerTools, serveTools } from "./adapters/in/mcp-tool-server";
 import {
 	chatToolsForTurn,
 	describeChatTool,
@@ -25,6 +25,7 @@ export function wireAssistant() {
 		explainRun: explainRun(sessions),
 		learnFromRun: learnFromRun(sessions),
 		serveTools: serveTools(toolAnnotations),
+		answerTools: answerTools(toolAnnotations),
 		terminalTools,
 		terminalResources,
 		...wireSuggestion(sessions),

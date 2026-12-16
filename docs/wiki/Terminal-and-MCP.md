@@ -4,7 +4,7 @@ This page is for people who work in a terminal. You do not need it to use Night 
 
 The most common use is an agent in your terminal, such as Claude Code. It can read and change your flows, start runs, and answer Gates. The `nightshift` command gives it the tools for that over MCP. You can also read and save flows yourself with `nightshift flows`.
 
-Night Shift must run on the same computer.
+`nightshift mcp` needs Night Shift on the same computer. An agent on another computer connects to a Host over HTTPS instead. See [Connect an agent on another computer](#connect-an-agent-on-another-computer).
 
 ## Let Claude Code work on your flows
 
@@ -40,6 +40,24 @@ Other agents, such as Codex, work too. Give them the command `nightshift mcp` as
 <!-- /checked:mcp-tools -->
 
 The knowledge files are also MCP resources.
+
+## Connect an agent on another computer
+
+A Host serves the same tools at `/mcp` on its public address. The agent connects as you, after you sign in. You need an account on the Host, and two-factor sign-in when the Host requires it.
+
+1. Add the Host to Claude Code. Use the address of your Host:
+
+   ```bash
+   claude mcp add --transport http nightshift https://nightshift.example.com/mcp
+   ```
+
+2. In Claude Code, run `/mcp`, select `nightshift` and select **Authenticate**. A browser opens.
+3. Sign in to Night Shift with your email and password, and with the code from your authenticator app.
+4. Night Shift asks: **Let Claude Code use Night Shift?** Select **Allow**.
+
+The agent can now do what you can do in your Spaces. On claude.ai, add a custom connector with the same address.
+
+When the agent shows an error that two-factor sign-in is required, turn it on in **Account** and connect again.
 
 ## Get the command
 
