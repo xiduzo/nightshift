@@ -9,7 +9,7 @@ export const TOOL_TIERS: Record<string, ToolTier> = {
 	get_flow: "read",
 	list_profiles: "read",
 	list_tools: "read",
-	list_skills: "read",
+	list_schedules: "read",
 	list_runs: "read",
 	get_run: "read",
 	get_step_transcript: "read",
@@ -26,6 +26,8 @@ export const TOOL_TIERS: Record<string, ToolTier> = {
 	start_run: "act",
 	stop_run: "act",
 	answer_gate: "act",
+	save_schedule: "act",
+	remove_schedule: "act",
 };
 
 const BUILD = [
@@ -34,7 +36,6 @@ const BUILD = [
 	"get_flow",
 	"list_profiles",
 	"list_tools",
-	"list_skills",
 	"check_flow",
 	"propose_flow",
 ] as const;

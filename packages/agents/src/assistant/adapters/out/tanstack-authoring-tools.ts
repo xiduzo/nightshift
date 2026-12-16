@@ -97,19 +97,11 @@ export function authoringTools(port: AuthoringPort): BridgedTool[] {
 		toolDefinition({
 			name: AUTHORING_TOOLS.listTools,
 			description:
-				"The CLI tools (an Agent node's `clis`) and connections (its `connections`, a Tool node's `connection`) of this computer. A command calls a CLI tool with a login (`signsIn`) by its name, such as acli-work, to run its program signed in.",
-			inputSchema: noInput,
-		}).server(async () => JSON.stringify(await port.tools(), null, 2)),
-		toolDefinition({
-			name: AUTHORING_TOOLS.listSkills,
-			description:
-				"The skills an Agent node can run with `skill`: the project's own first, then this computer's.",
+				"What a node can use besides a profile: the CLI tools (an Agent node's `clis`), the connections (its `connections`, a Tool node's `connection`) and the skills (its `skill`, the project's own first). A command calls a CLI tool with a login (`signsIn`) by its name, such as acli-work, to run its program signed in.",
 			inputSchema: noInput,
 		}).server(async () => {
-			const skills = await port.skills();
-			return skills.length > 0
-				? JSON.stringify(skills, null, 2)
-				: "No skills are installed.";
+			const [tools, skills] = await Promise.all([port.tools(), port.skills()]);
+			return JSON.stringify({ ...tools, skills }, null, 2);
 		}),
 		toolDefinition({
 			name: AUTHORING_TOOLS.checkFlow,
@@ -203,9 +195,7 @@ export function describeAuthoringTool(name: string): string | undefined {
 		case AUTHORING_TOOLS.listProfiles:
 			return "Looks at the profiles";
 		case AUTHORING_TOOLS.listTools:
-			return "Looks at the CLI tools and connections";
-		case AUTHORING_TOOLS.listSkills:
-			return "Looks at the skills";
+			return "Looks at the CLI tools, connections and skills";
 		case AUTHORING_TOOLS.checkFlow:
 			return "Checks the flow";
 		case AUTHORING_TOOLS.proposeFlow:

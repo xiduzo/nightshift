@@ -15,6 +15,7 @@ import type {
 	TerminalGate,
 	TerminalRunSummary,
 } from "../../domain/terminal-runs";
+import type { TerminalSchedule } from "../../domain/terminal-schedules";
 import { terminalTools } from "./tanstack-terminal-tools";
 
 const flow: Flow = flowSchema.parse({
@@ -34,15 +35,42 @@ const flow: Flow = flowSchema.parse({
 	edges: [],
 });
 
-function fakePort(
-	overrides: Partial<TerminalPort> = {},
-): TerminalPort & { saved: Record<string, ProjectFlowMap> } {
+function fakePort(overrides: Partial<TerminalPort> = {}): TerminalPort & {
+	saved: Record<string, ProjectFlowMap>;
+	scheduled: Record<string, TerminalSchedule[]>;
+} {
 	const saved: Record<string, ProjectFlowMap> = {
 		p1: { existing: flow },
 		p2: {},
 	};
+	const scheduled: Record<string, TerminalSchedule[]> = { p1: [], p2: [] };
 	return {
 		saved,
+		scheduled,
+		schedules: async (projectId) => scheduled[projectId] ?? [],
+		saveSchedules: async (projectId, schedules) => {
+			scheduled[projectId] = schedules.map((schedule) => ({
+				...schedule,
+				nextAt: utc(2026, 11, 17, 10, 30),
+				last: null,
+				issues: [],
+			}));
+			return [];
+		},
+		nextTimes: async (cron) =>
+			cron === "bad"
+				? { error: "Enter five fields.", description: null, times: [] }
+				: {
+						error: null,
+						description: "Every day at 11:30",
+						times: [
+							utc(2026, 11, 17, 10, 30),
+							utc(2026, 11, 18, 10, 30),
+							utc(2026, 11, 19, 10, 30),
+						],
+					},
+		startAgain: async () => ({ id: "run-2", status: "running" }),
+		secretNames: async () => new Set(["KNOWN"]),
 		projects: async () => [
 			{ id: "p1", name: "App", path: "/work/app" },
 			{ id: "p2", name: "Site", path: "/work/site" },
@@ -140,15 +168,205 @@ describe("nightshift mcp tools", () => {
 			"list_profiles",
 			"list_projects",
 			"list_runs",
-			"list_skills",
+			"list_schedules",
 			"list_tools",
 			"needs_me",
 			"read_knowledge",
+			"remove_schedule",
 			"save_flow",
+			"save_schedule",
 			"search_knowledge",
 			"start_run",
 			"stop_run",
 		]);
+	});
+
+	test("list_tools gives the CLI tools, the connections and the project's skills in one answer", async () => {
+		const { call } = await connect(
+			fakePort({
+				skills: async (projectId) => [
+					{
+						name: `review-${projectId}`,
+						description: "Reviews",
+						source: "project",
+					},
+				],
+			}),
+			{ project: "App" },
+		);
+		const listed = JSON.parse((await call("list_tools")).text);
+		expect(listed).toEqual({
+			clis: [],
+			connections: [],
+			skills: [
+				{ name: "review-p1", description: "Reviews", source: "project" },
+			],
+		});
+	});
+
+	test("save_schedule adds a schedule and shows its next starts on its clock", async () => {
+		const port = fakePort();
+		const { call } = await connect(port, { project: "App" });
+		const result = await call("save_schedule", {
+			id: "daily",
+			flow: "existing",
+			cron: "30 11 * * *",
+			time_zone: "Europe/Amsterdam",
+		});
+		const lines = result.text.split("\n");
+		expect(lines.slice(0, 2)).toEqual([
+			'Added the schedule "daily" of "App": it starts existing every day at 11:30.',
+			"Next starts:",
+		]);
+		expect(lines.slice(2)).toHaveLength(3);
+		for (const line of lines.slice(2)) {
+			expect(line).toContain("11:30");
+			expect(line).toEndWith("(Europe/Amsterdam)");
+		}
+		expect(
+			port.scheduled.p1?.map((s) => [
+				s.id,
+				s.flow,
+				s.cron,
+				s.timeZone,
+				s.enabled,
+			]),
+		).toEqual([["daily", "existing", "30 11 * * *", "Europe/Amsterdam", true]]);
+		const listed = JSON.parse((await call("list_schedules")).text);
+		expect(listed).toEqual([
+			{
+				id: "daily",
+				flow: "existing",
+				cron: "30 11 * * *",
+				timeZone: "Europe/Amsterdam",
+				enabled: true,
+				next: "2026-12-17T10:30:00.000Z",
+				last: null,
+			},
+		]);
+	});
+
+	test("save_schedule changes only the fields it is given, and remove_schedule removes it", async () => {
+		const port = fakePort();
+		const { call } = await connect(port, { project: "App" });
+		await call("save_schedule", {
+			id: "daily",
+			flow: "existing",
+			cron: "30 11 * * *",
+		});
+		const off = await call("save_schedule", { id: "daily", enabled: false });
+		expect(off.text).toContain('Changed the schedule "daily" of "App"');
+		expect(off.text).toContain("but it is off");
+		expect(port.scheduled.p1?.[0]).toMatchObject({
+			cron: "30 11 * * *",
+			enabled: false,
+		});
+		expect((await call("remove_schedule", { id: "daily" })).text).toBe(
+			'Removed the schedule "daily" of "App".',
+		);
+		expect(port.scheduled.p1).toEqual([]);
+		expect((await call("remove_schedule", { id: "daily" })).text).toContain(
+			'has no schedule "daily"',
+		);
+	});
+
+	test("save_schedule refuses a new schedule without a cron line, and a cron line that does not read", async () => {
+		const port = fakePort();
+		const { call } = await connect(port, { project: "App" });
+		const bare = await call("save_schedule", { id: "daily", flow: "existing" });
+		expect(bare.isError).toBe(true);
+		expect(bare.text).toContain("needs `flow` and `cron`");
+		const bad = await call("save_schedule", {
+			id: "daily",
+			flow: "existing",
+			cron: "bad",
+		});
+		expect(bad.text).toContain(
+			"does not read: Enter five fields. Nothing changed.",
+		);
+		expect(port.scheduled.p1).toEqual([]);
+	});
+
+	test("save_schedule puts the schedules back when Night Shift finds an error in the new one", async () => {
+		const port = fakePort();
+		const saves: string[][] = [];
+		const { call } = await connect(
+			{
+				...port,
+				saveSchedules: async (projectId, schedules) => {
+					saves.push(schedules.map((s) => s.id));
+					await port.saveSchedules(projectId, schedules);
+					return schedules.some((s) => s.id === "broken")
+						? [
+								{
+									severity: "error",
+									message: "The flow gone does not exist.",
+									scheduleId: "broken",
+								},
+							]
+						: [];
+				},
+			},
+			{ project: "App" },
+		);
+		await call("save_schedule", {
+			id: "daily",
+			flow: "existing",
+			cron: "30 11 * * *",
+		});
+		const result = await call("save_schedule", {
+			id: "broken",
+			flow: "gone",
+			cron: "0 3 * * *",
+		});
+		expect(result.text).toBe(
+			"Refused: the schedule has problems. Nothing changed.\n- The flow gone does not exist.",
+		);
+		expect(saves).toEqual([["daily"], ["daily", "broken"], ["daily"]]);
+		expect(port.scheduled.p1?.map((s) => s.id)).toEqual(["daily"]);
+	});
+
+	test("start_run with again starts a failed run again", async () => {
+		const asked: string[] = [];
+		const { call } = await connect(
+			fakePort({
+				startAgain: async (runId) => {
+					asked.push(runId);
+					return { id: "run-2", status: "running" };
+				},
+			}),
+			{ project: "App" },
+		);
+		const result = await call("start_run", { again: "run-1" });
+		expect(asked).toEqual(["run-1"]);
+		expect(result.text).toBe(
+			"Started run run-1 again as run run-2 (running), with the finished steps that did not change. Follow it at http://localhost:9/runs/run-2",
+		);
+	});
+
+	test("check_flow and save_flow name a secret that Night Shift does not have, and never ask for its value", async () => {
+		const { call } = await connect(fakePort(), { project: "App" });
+		const withSecrets = {
+			...flow,
+			nodes: [
+				...flow.nodes,
+				{
+					id: "read",
+					type: "command",
+					position: { x: 300, y: 0 },
+					command: "echo hi",
+					secrets: ["KNOWN", "HA_TOKEN"],
+				},
+			],
+		};
+		const checked = (await call("check_flow", { flow: withSecrets })).text;
+		expect(checked).toContain("Not set: HA_TOKEN.");
+		expect(checked).toContain("Do not ask for the value.");
+		expect(checked).not.toContain("KNOWN");
+		const saved = (await call("save_flow", { name: "read", flow: withSecrets }))
+			.text;
+		expect(saved).toContain('Saved the flow "read"');
+		expect(saved).toContain("Not set: HA_TOKEN.");
 	});
 
 	test("check_flow, save_flow and get_flow round trip in the folder's project", async () => {

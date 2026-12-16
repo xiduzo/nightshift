@@ -7,6 +7,7 @@ import {
 } from "../../catalog/domain/builtin-tools";
 import { AUTHORING_TOOLS } from "../../domain/authoring";
 import { RUN_TOOLS } from "../../domain/terminal-runs";
+import { SCHEDULE_TOOLS } from "../../domain/terminal-schedules";
 import { HISTORY_TOOLS } from "./tanstack-history-tools";
 import { TERMINAL_TOOLS } from "./tanstack-terminal-tools";
 
@@ -15,6 +16,7 @@ const NAMES = [
 	...Object.values(HISTORY_TOOLS),
 	...Object.values(TERMINAL_TOOLS),
 	...Object.values(RUN_TOOLS),
+	...Object.values(SCHEDULE_TOOLS),
 ];
 
 describe("the tiers of the tools", () => {

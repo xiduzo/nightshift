@@ -233,4 +233,64 @@ describe("terminalPort", () => {
 		});
 		expect((await port.place("app")).folder).toBe(true);
 	});
+	test("secretNames joins the project's, the Space's and this computer's names, and says nothing when a list cannot be read", async () => {
+		const names = (...list: string[]) => list.map((name) => ({ name }));
+		const clientWith = (available: boolean) =>
+			({
+				projects: {
+					secrets: async () => ({ secrets: names("HA_TOKEN"), available }),
+					spaceSecrets: async () => ({
+						secrets: names("SLACK"),
+						available: true,
+					}),
+				},
+				connections: { list: async () => ({ secrets: names("GITHUB") }) },
+			}) as unknown as AppRouterClient;
+		const port = (available: boolean) =>
+			terminalPort(clientWith(available), { ui: "http://localhost:9" });
+		expect(await port(true).secretNames("p1")).toEqual(
+			new Set(["HA_TOKEN", "SLACK", "GITHUB"]),
+		);
+		expect(await port(false).secretNames("p1")).toBeNull();
+	});
+
+	test("schedules leave out what only the schedules page shows", async () => {
+		const client = {
+			schedules: {
+				list: async () => ({
+					path: "schedules.json",
+					issues: [],
+					schedules: [
+						{
+							id: "daily",
+							flow: "tune",
+							cron: "30 11 * * *",
+							inputs: {},
+							enabled: true,
+							nextAt: 5,
+							last: null,
+							issues: [],
+							held: null,
+							deliveries: [],
+						},
+					],
+				}),
+			},
+		} as unknown as AppRouterClient;
+		const schedules = await terminalPort(client, {
+			ui: "http://localhost:9",
+		}).schedules("p1");
+		expect(schedules).toEqual([
+			{
+				id: "daily",
+				flow: "tune",
+				cron: "30 11 * * *",
+				inputs: {},
+				enabled: true,
+				nextAt: 5,
+				last: null,
+				issues: [],
+			},
+		]);
+	});
 });

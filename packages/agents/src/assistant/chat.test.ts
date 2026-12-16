@@ -126,7 +126,6 @@ describe("authoringTools", () => {
 				"get_flow",
 				"list_flows",
 				"list_profiles",
-				"list_skills",
 				"list_tools",
 				"propose_flow",
 			].sort(),

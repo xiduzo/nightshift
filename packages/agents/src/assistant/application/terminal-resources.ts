@@ -13,6 +13,7 @@ import type {
 	AuthoringToolInfo,
 } from "../domain/authoring";
 import type { TerminalRunPort } from "../domain/terminal-runs";
+import type { TerminalSchedulePort } from "../domain/terminal-schedules";
 import {
 	chooseProject,
 	type KnowledgeResource,
@@ -25,6 +26,7 @@ import {
 const READ_BYTES = 1024 * 1024;
 
 export type TerminalPort = TerminalRunPort &
+	TerminalSchedulePort &
 	KnowledgePort & {
 		knowledgeFiles(
 			projectId: string,
@@ -44,6 +46,8 @@ export type TerminalPort = TerminalRunPort &
 			flowName: string,
 			inputs: Record<string, JsonValue>,
 		): Promise<{ id: string; status: string }>;
+		startAgain(runId: string): Promise<{ id: string; status: string }>;
+		secretNames(projectId: string): Promise<ReadonlySet<string> | null>;
 		flowLink(projectId: string, name: string): string;
 	};
 

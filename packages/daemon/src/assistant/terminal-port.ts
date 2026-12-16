@@ -10,7 +10,7 @@ import { chatRun } from "./authoring";
 const NOT_RUNNING =
 	"Night Shift is not running on this computer. Start it, then try again.";
 
-export const TERMINAL_INSTRUCTIONS = `Night Shift's tools: build flows, and drive the runs of a night. Night Shift keeps the flows of a project as its own data, not as files: read and save them only with these tools. Write flows as the nightshift-flows skill says. Look names up with list_profiles, list_tools and list_skills: a node names a profile by the device and profile ids that list_profiles gives. To change a flow, start from get_flow and keep the positions and Sections of what you do not change. Group a flow of more than about six nodes into Sections, one per phase. Check a flow with check_flow, then save it with save_flow. Start a saved flow with start_run. Follow runs with list_runs and get_run, and stop one with stop_run. A Gate waits for a person: needs_me lists the Gates that wait, with how urgent each is, why it asks, what is done, the recommended option, the question and what each option does. Answer one with answer_gate only with the option the person chose. ${KNOWLEDGE_TERMINAL_INSTRUCTION}`;
+export const TERMINAL_INSTRUCTIONS = `Night Shift's tools: build flows, and drive the runs of a night. Night Shift keeps the flows of a project as its own data, not as files: read and save them only with these tools. Write flows as the nightshift-flows skill says. Look names up with list_profiles and list_tools: a node names a profile by the device and profile ids that list_profiles gives. To change a flow, start from get_flow and keep the positions and Sections of what you do not change. Group a flow of more than about six nodes into Sections, one per phase. Check a flow with check_flow, then save it with save_flow. Start a saved flow with start_run, and start a failed run again with its again field after you fix the flow. Follow runs with list_runs and get_run, and stop one with stop_run. A flow that should start at set times needs a schedule: list_schedules, save_schedule and remove_schedule. When check_flow or save_flow says a secret is not set, ask the person to save it in Night Shift: never ask for its value. A Gate waits for a person: needs_me lists the Gates that wait, with how urgent each is, why it asks, what is done, the recommended option, the question and what each option does. Answer one with answer_gate only with the option the person chose. ${KNOWLEDGE_TERMINAL_INSTRUCTION}`;
 
 async function guard<T>(
 	client: AppRouterClient,
@@ -194,6 +194,41 @@ export function terminalPort(
 					report: runReport(detail),
 				};
 			}),
+		startAgain: (runId) =>
+			g(async () => {
+				const run = await client.runs.startAgain({ runId });
+				return { id: run.id, status: run.status };
+			}),
+		secretNames: (projectId) =>
+			g(async () => {
+				const [project, space, computer] = await Promise.all([
+					client.projects.secrets({ projectId }),
+					client.projects.spaceSecrets(),
+					client.connections.list(),
+				]);
+				if (!project.available || !space.available) return null;
+				return new Set([
+					...project.secrets.map((secret) => secret.name),
+					...space.secrets.map((secret) => secret.name),
+					...computer.secrets.map((secret) => secret.name),
+				]);
+			}),
+		schedules: (projectId) =>
+			g(async () =>
+				(await client.schedules.list({ projectId })).schedules.map(
+					({ held: _held, deliveries: _deliveries, ...schedule }) => schedule,
+				),
+			),
+		saveSchedules: (projectId, schedules) =>
+			g(() => client.schedules.save({ projectId, schedules: [...schedules] })),
+		nextTimes: (cron, timeZone) =>
+			g(() =>
+				client.schedules.preview({
+					cron,
+					count: 3,
+					...(timeZone ? { timeZone } : {}),
+				}),
+			),
 		stopRun: (runId, when) => g(() => client.runs.stop({ runId, when })),
 		gates: () => g(() => client.gates.list()),
 		answerGate: (answer) => g(() => client.gates.resolve(answer)),

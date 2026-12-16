@@ -1,8 +1,11 @@
 import {
+	type Flow,
 	type FlowIssue,
 	flowNameSchema,
 	flowSchema,
+	flowSecrets,
 	type JsonValue,
+	type ProjectFlowMap,
 	proposalIssues,
 } from "@nightshift/flows";
 import { toolDefinition } from "@tanstack/ai";
@@ -24,6 +27,7 @@ import {
 	type TerminalProject,
 } from "../../terminal";
 import { terminalRunTools } from "./terminal-run-tools";
+import { terminalScheduleTools } from "./terminal-schedule-tools";
 
 export type TerminalToolOptions = {
 	project?: string | null;
@@ -58,13 +62,40 @@ async function checkIn(
 	project: TerminalProject,
 	flow: unknown,
 	name: string | undefined,
-): Promise<FlowIssue[]> {
+): Promise<{ issues: FlowIssue[]; flows: ProjectFlowMap | undefined }> {
 	const place = await port.place(project.id, name);
-	return proposalIssues(
-		name ? (place.flows?.[name] ?? null) : null,
-		flow,
-		place,
-	);
+	return {
+		issues: proposalIssues(
+			name ? (place.flows?.[name] ?? null) : null,
+			flow,
+			place,
+		),
+		flows: place.flows,
+	};
+}
+
+async function missingSecretLines(
+	port: TerminalPort,
+	project: TerminalProject,
+	flow: unknown,
+	flows: ProjectFlowMap | undefined,
+	name: string | undefined,
+): Promise<string[]> {
+	const parsed = flowSchema.safeParse(flow);
+	if (!parsed.success) return [];
+	const used = flowSecrets(parsed.data as Flow, {
+		...(flows ? { flows } : {}),
+		...(name ? { name } : {}),
+	});
+	if (used.length === 0) return [];
+	const known = await port.secretNames(project.id);
+	if (!known) return [];
+	const missing = used.filter((secret) => !known.has(secret));
+	if (missing.length === 0) return [];
+	return [
+		"",
+		`Not set: ${missing.join(", ")}. Night Shift has no secret of that name in the project, the Space or this computer, so the steps that use it fail. Ask the person to save it in the project's Secrets in Night Shift. Do not ask for the value.`,
+	];
 }
 
 function inputsOf(value: unknown): Record<string, JsonValue> {
@@ -182,20 +213,15 @@ export function terminalTools(
 		toolDefinition({
 			name: AUTHORING_TOOLS.listTools,
 			description:
-				"The CLI tools (an Agent node's `clis`) and connections (its `connections`, a Tool node's `connection`) of this computer. A command calls a CLI tool with a login (`signsIn`) by its name, such as acli-work, to run its program signed in.",
-			inputSchema: { type: "object", properties: {} },
-		}).server(async () => JSON.stringify(await port.tools(), null, 2)),
-		toolDefinition({
-			name: AUTHORING_TOOLS.listSkills,
-			description:
-				"The skills an Agent node can run with `skill`: the project's own first, then this computer's.",
+				"What a node can use besides a profile: the CLI tools (an Agent node's `clis`), the connections (its `connections`, a Tool node's `connection`) and the skills (its `skill`, the project's own first). A command calls a CLI tool with a login (`signsIn`) by its name, such as acli-work, to run its program signed in.",
 			inputSchema: projectOnly,
 		}).server(async (args: unknown) => {
 			const project = await projectOf(args);
-			const skills = await port.skills(project.id);
-			return skills.length > 0
-				? JSON.stringify(skills, null, 2)
-				: "No skills are installed.";
+			const [tools, skills] = await Promise.all([
+				port.tools(),
+				port.skills(project.id),
+			]);
+			return JSON.stringify({ ...tools, skills }, null, 2);
 		}),
 		toolDefinition({
 			name: AUTHORING_TOOLS.checkFlow,
@@ -216,14 +242,15 @@ export function terminalTools(
 			},
 		}).server(async (args: unknown) => {
 			const project = await projectOf(args);
-			const name = field(args, "name");
-			const issues = await checkIn(
-				port,
-				project,
-				field(args, "flow"),
-				typeof name === "string" && name !== "" ? name : undefined,
-			);
-			return issueLines(issues);
+			const given = field(args, "name");
+			const name =
+				typeof given === "string" && given !== "" ? given : undefined;
+			const flow = field(args, "flow");
+			const { issues, flows } = await checkIn(port, project, flow, name);
+			return [
+				issueLines(issues),
+				...(await missingSecretLines(port, project, flow, flows, name)),
+			].join("\n");
 		}),
 		toolDefinition({
 			name: TERMINAL_TOOLS.saveFlow,
@@ -251,7 +278,7 @@ export function terminalTools(
 			}
 			const project = await projectOf(args);
 			const flow = field(args, "flow");
-			const issues = await checkIn(port, project, flow, name.data);
+			const { issues, flows } = await checkIn(port, project, flow, name.data);
 			const errors = errorsOf(issues);
 			const parsed = flowSchema.safeParse(flow);
 			if (errors.length > 0 || !parsed.success) {
@@ -266,29 +293,47 @@ export function terminalTools(
 			return [
 				`Saved the flow "${name.data}" in "${project.name}". Open it at ${port.flowLink(project.id, name.data)}`,
 				...(warnings.length > 0 ? ["", "Warnings:", issueLines(warnings)] : []),
+				...(await missingSecretLines(
+					port,
+					project,
+					parsed.data,
+					flows,
+					name.data,
+				)),
 			].join("\n");
 		}),
 		toolDefinition({
 			name: TERMINAL_TOOLS.startRun,
 			description:
-				"Start a run of a saved flow of the project on this computer. Returns the run's id and where the person follows it.",
+				"Start a run of a saved flow of the project on this computer, or start a failed, stopped or interrupted run again with `again`. Returns the run's id and where the person follows it.",
 			inputSchema: {
 				type: "object",
 				properties: {
 					project: projectProperty,
 					flow: { type: "string", description: "The flow's name." },
+					again: {
+						type: "string",
+						description:
+							"The id of a failed, stopped or interrupted run. It starts again with the newest flow and keeps the finished steps that did not change, so fix the flow first. Leave out `flow` and `inputs`.",
+					},
 					inputs: {
 						type: "object",
 						description:
 							'The values of the flow\'s inputs, by name. Example: {"issue": "Fix the login"}.',
 					},
 				},
-				required: ["flow"],
 			},
 		}).server(async (args: unknown) => {
+			const again = field(args, "again");
+			if (typeof again === "string" && again.trim() !== "") {
+				const run = await port.startAgain(again.trim());
+				return `Started run ${again.trim()} again as run ${run.id} (${run.status}), with the finished steps that did not change. Follow it at ${port.runLink(run.id)}`;
+			}
 			const flow = field(args, "flow");
 			if (typeof flow !== "string" || flow.trim() === "") {
-				throw new Error("Give the flow's name in `flow`.");
+				throw new Error(
+					"Give the flow's name in `flow`, or a run's id in `again`.",
+				);
 			}
 			const inputs = inputsOf(field(args, "inputs"));
 			const project = await projectOf(args);
@@ -296,6 +341,7 @@ export function terminalTools(
 			return `Started run ${run.id} of "${flow}" (${run.status}). Follow it at ${port.runLink(run.id)}`;
 		}),
 		...terminalRunTools(port, projectOf, options.now),
+		...terminalScheduleTools(port, projectOf),
 		...asBridgedTools(knowledgeTools(port, { projectOf })),
 	];
 }

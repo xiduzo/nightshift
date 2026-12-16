@@ -1,4 +1,4 @@
-# 71. A Host serves its MCP tools to agents on other computers, after a Person signs in and allows the agent
+# 84. A Host serves its MCP tools to agents on other computers, after a Person signs in and allows the agent
 
 Status: accepted. Recorded 2026-12-16.
 

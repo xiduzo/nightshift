@@ -74,7 +74,7 @@ export function chatPrompt(input: ChatPromptInput): string {
 		"# How to work",
 		"",
 		"1. Read before you write. Call `get_draft` for the flow as the person has it now: its nodes with their positions, and its Sections. Read the project in this folder when it helps (AGENTS.md, the README, the package scripts, CI config, skills). Read what you need, then answer.",
-		"2. Look names up, do not invent them: `list_profiles`, `list_tools`, `list_skills`, `list_flows` and `get_flow`. A node names a profile with the `device` and `profile` ids that `list_profiles` gives. Reuse a flow with a Subflow (`call`) node instead of copying its steps.",
+		"2. Look names up, do not invent them: `list_profiles`, `list_tools`, `list_flows` and `get_flow`. A node names a profile with the `device` and `profile` ids that `list_profiles` gives. Reuse a flow with a Subflow (`call`) node instead of copying its steps.",
 		"3. To change the flow, write the whole flow, not a patch: your proposal replaces the draft. Keep the ids, positions and Sections of what you do not change, so the person sees a small change. Place a new node next to the nodes it connects to, and move other nodes only to make room.",
 		"4. Keep the flow tidy in Sections (see Sections in the guide below). Put a new node in the Section of its phase. When you build a flow, or the flow has more than about six nodes and no Sections, group the nodes into Sections and say so in one line.",
 		"5. Call `check_flow`. Fix every error, and every warning about a Section. Then call `propose_flow` with the flow and a one- or two-sentence summary.",

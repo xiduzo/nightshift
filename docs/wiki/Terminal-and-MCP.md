@@ -27,9 +27,12 @@ Other agents, such as Codex, work too. Give them the command `nightshift mcp` as
 | Tool | What it does |
 | --- | --- |
 | `list_projects`, `list_flows`, `get_flow` | Read the projects and their flows. |
-| `list_profiles`, `list_tools`, `list_skills` | Find the names that a node may use. |
-| `check_flow`, `save_flow` | Check a flow, and save it when it has no errors. |
-| `start_run` | Start a saved flow with its inputs. |
+| `list_profiles`, `list_tools` | Find the names that a node may use: profiles, CLI tools, connections and skills. |
+| `check_flow`, `save_flow` | Check a flow, and save it when it has no errors. Both name each secret the flow uses that Night Shift does not have. |
+| `start_run` | Start a saved flow with its inputs, or start a failed run again with `again`: it keeps the finished steps that did not change. |
+| `list_schedules` | The schedules of the project, with the next start and how the last start went. |
+| `save_schedule` | Add a schedule, or change one by its id. Gives the next start times. A schedule with problems is refused. |
+| `remove_schedule` | Remove a schedule. Its flow and runs stay. |
 | `list_runs` | The newest runs, by status and since a time. Each with its cost and pull request. A test run says which nodes it pinned and skipped. |
 | `get_run` | One run: its status, cost, pull request, steps, why it failed, and its report. A test run says so, and so does each step whose node did not run. |
 | `stop_run` | Stop a run now, or after the step that runs now. |

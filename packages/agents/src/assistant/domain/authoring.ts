@@ -80,7 +80,6 @@ export const AUTHORING_TOOLS = {
 	getFlow: "get_flow",
 	listProfiles: "list_profiles",
 	listTools: "list_tools",
-	listSkills: "list_skills",
 	checkFlow: "check_flow",
 	proposeFlow: "propose_flow",
 	getRun: "get_run",
