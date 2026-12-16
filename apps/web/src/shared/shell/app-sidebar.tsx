@@ -9,7 +9,6 @@ import {
 	DropdownMenuContent,
 	DropdownMenuGroup,
 	DropdownMenuItem,
-	DropdownMenuLabel,
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,
 	DropdownMenuSeparator,
@@ -40,12 +39,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useMatchRoute } from "@tanstack/react-router";
 import {
 	BookOpenIcon,
-	BotIcon,
+	BoxesIcon,
 	ChevronRightIcon,
 	ChevronsUpDownIcon,
 	CircleUserRoundIcon,
 	CoinsIcon,
-	CpuIcon,
 	FolderIcon,
 	FolderOpenIcon,
 	HistoryIcon,
@@ -58,24 +56,22 @@ import {
 	MoonIcon,
 	PlusIcon,
 	Settings2Icon,
-	SparklesIcon,
 	SunIcon,
 	SunMoonIcon,
-	TerminalIcon,
 	UsersIcon,
 	WorkflowIcon,
-	WrenchIcon,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { type ComponentProps, memo, useState } from "react";
 import { describeRunStatuses, RunsDonut } from "@/features/dashboard";
-import { ThisDeviceLabel } from "@/features/devices";
+import { ThisDeviceName } from "@/features/devices";
 import { useOpenGates } from "@/features/gates";
 import {
 	AddProjectDialog,
 	projectQueries,
 	useMayChange,
 } from "@/features/projects";
+import { SETTINGS_SECTIONS } from "@/features/settings";
 import { SpaceSwitcher } from "@/features/spaces";
 import type { Project } from "@/shared/api";
 import { useSidebarRange } from "./use-sidebar-range";
@@ -359,50 +355,49 @@ function SettingsMenu({
 				align="end"
 			>
 				<DropdownMenuGroup>
-					<DropdownMenuLabel>Space</DropdownMenuLabel>
-					<MenuLink to="/members" label="Members" icon={UsersIcon} />
-					<MenuLink
-						to="/devices"
-						label="Devices"
-						icon={MonitorSmartphoneIcon}
-					/>
-					<MenuLink to="/space-secrets" label="Secrets" icon={KeyRoundIcon} />
-				</DropdownMenuGroup>
-				<DropdownMenuSeparator />
-				<DropdownMenuGroup>
-					<ThisDeviceLabel />
-					<MenuLink
-						to="/settings"
-						section="builtin"
-						label="Night Shift's agents"
-						icon={SparklesIcon}
-					/>
-					<MenuLink
-						to="/settings"
-						section="agents"
-						label="Your agents"
-						icon={BotIcon}
-					/>
-					<MenuLink
-						to="/settings"
-						section="harnesses"
-						label="Your harnesses"
-						icon={TerminalIcon}
-					/>
-					<MenuLink
-						to="/settings"
-						section="models"
-						label="Models"
-						icon={CpuIcon}
-					/>
-					<MenuLink
-						to="/settings"
-						section="tools"
-						label="Tools"
-						icon={WrenchIcon}
-					/>
-					<MenuLink to="/secrets" label="Secrets" icon={KeyRoundIcon} />
-					<MenuLink to="/settings" label="All settings" icon={Settings2Icon} />
+					<DropdownMenuSub>
+						<DropdownMenuSubTrigger>
+							<BoxesIcon aria-hidden="true" />
+							Space
+						</DropdownMenuSubTrigger>
+						<DropdownMenuSubContent className="min-w-48">
+							<MenuLink to="/members" label="Members" icon={UsersIcon} />
+							<MenuLink
+								to="/devices"
+								label="Devices"
+								icon={MonitorSmartphoneIcon}
+							/>
+							<MenuLink
+								to="/space-secrets"
+								label="Secrets"
+								icon={KeyRoundIcon}
+							/>
+						</DropdownMenuSubContent>
+					</DropdownMenuSub>
+					<DropdownMenuSub>
+						<DropdownMenuSubTrigger>
+							<MonitorIcon aria-hidden="true" />
+							<ThisDeviceName />
+						</DropdownMenuSubTrigger>
+						<DropdownMenuSubContent className="min-w-48">
+							{SETTINGS_SECTIONS.map((section) => (
+								<MenuLink
+									key={section.key}
+									to="/settings"
+									section={section.key}
+									label={section.label}
+									icon={section.icon}
+								/>
+							))}
+							<MenuLink to="/secrets" label="Secrets" icon={KeyRoundIcon} />
+							<DropdownMenuSeparator />
+							<MenuLink
+								to="/settings"
+								label="All settings"
+								icon={Settings2Icon}
+							/>
+						</DropdownMenuSubContent>
+					</DropdownMenuSub>
 				</DropdownMenuGroup>
 				<DropdownMenuSeparator />
 				<DropdownMenuGroup>

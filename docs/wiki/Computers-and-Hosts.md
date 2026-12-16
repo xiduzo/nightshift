@@ -19,12 +19,13 @@ A secret is a password, a token, or a key, such as an API key for a web service.
 
 ### Save a secret
 
-1. Open the Settings menu at the bottom of the sidebar, and choose **Secrets**.
-2. Choose **Add secret**.
-3. In **Name**, type a name in capitals, for example `WEATHER_API_KEY`.
-4. In **Value**, paste the secret. Nobody sees it again.
-5. Under **Who can use it**, choose **Personal** or **This computer**.
-6. Choose **Save**.
+1. Open the Settings menu at the bottom of the sidebar.
+2. Point to the name of this computer, and choose **Secrets**.
+3. Choose **Add secret**.
+4. In **Name**, type a name in capitals, for example `WEATHER_API_KEY`.
+5. In **Value**, paste the secret. Nobody sees it again.
+6. Under **Who can use it**, choose **Personal** or **This computer**.
+7. Choose **Save**.
 
 Then use it in a node. For example, in a header of a Web request:
 

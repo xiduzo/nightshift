@@ -1,10 +1,9 @@
 import { platformName } from "@nightshift/client";
 import { Badge } from "@nightshift/ui/components/badge";
-import { DropdownMenuLabel } from "@nightshift/ui/components/dropdown-menu";
 import { useQuery } from "@tanstack/react-query";
 import { deviceQueries } from "./queries";
 
-export function ThisDeviceLabel() {
+export function ThisDeviceName() {
 	const overview = useQuery({
 		...deviceQueries.overview(),
 		staleTime: 60_000,
@@ -15,8 +14,8 @@ export function ThisDeviceLabel() {
 	const host = computer?.host.enabled ?? false;
 
 	return (
-		<DropdownMenuLabel
-			className="flex items-center gap-2"
+		<span
+			className="flex min-w-0 flex-1 items-center gap-2"
 			title={
 				computer
 					? `${computer.name}, ${platformName(computer.platform)}`
@@ -29,6 +28,6 @@ export function ThisDeviceLabel() {
 					Host
 				</Badge>
 			) : null}
-		</DropdownMenuLabel>
+		</span>
 	);
 }
