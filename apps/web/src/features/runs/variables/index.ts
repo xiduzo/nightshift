@@ -3,7 +3,7 @@ export {
 	ScopeTitle,
 	SetBy,
 	TYPE_LABEL,
-	ValueItem,
 	ValuePreview,
+	ValueRow,
 } from "./run-variables";
 export { previewValue, variableGroups } from "./variable-groups";

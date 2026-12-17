@@ -1,41 +1,55 @@
-import { ArchiveIcon } from "lucide-react";
-import type { RunDetail } from "@/shared/api";
-import { ValueItem } from "../variables";
-import { Topic } from "./topic";
+import type { RunDetail, StepSummary } from "@/shared/api";
+import { formatTime } from "@/shared/format";
+import { LocalTime } from "@/shared/time";
+import { SetBy, ValueRow } from "../variables";
+
+type KeptValue = {
+	name: string;
+	value: unknown;
+	change: RunDetail["variables"][number] | null;
+};
 
 export function keptNow(
 	run: Pick<RunDetail, "flow" | "variables">,
-): { name: string; value: unknown }[] {
+): KeptValue[] {
 	const names = (run.flow.variables ?? [])
 		.filter((variable) => variable.keep !== undefined)
 		.map((variable) => variable.name);
 	return names.map((name) => {
-		const last = run.variables
-			.filter((change) => change.scope === null && change.name === name)
-			.at(-1);
-		return { name, value: last?.value ?? null };
+		const last =
+			run.variables
+				.filter((change) => change.scope === null && change.name === name)
+				.at(-1) ?? null;
+		return { name, value: last?.value ?? null, change: last };
 	});
 }
 
-export function KeptTopic({ run }: { run: RunDetail }) {
-	const kept = keptNow(run);
-	if (kept.length === 0) return null;
-	return (
-		<Topic
-			icon={ArchiveIcon}
-			title="Kept for the next run"
-			count={kept.length}
-			defaultOpen={false}
-			summary={kept.map((one) => one.name).join(" · ")}
-		>
-			{kept.map((one) => (
-				<ValueItem
-					key={one.name}
-					name={one.name}
-					value={one.value}
-					aside={run.flowName ?? undefined}
-				/>
-			))}
-		</Topic>
-	);
+export function KeptValues({
+	run,
+	steps,
+	onShowStep,
+}: {
+	run: RunDetail;
+	steps: StepSummary[];
+	onShowStep: (stepId: string) => void;
+}) {
+	return keptNow(run).map(({ name, value, change }) => (
+		<ValueRow
+			key={name}
+			name={name}
+			value={value}
+			aside={
+				change === null ? (
+					"no value yet"
+				) : change.stepId === null ? (
+					"kept from an earlier run"
+				) : (
+					<>
+						<SetBy change={change} steps={steps} onShowStep={onShowStep} />
+						<LocalTime at={change.at}>· {formatTime(change.at)}</LocalTime>
+					</>
+				)
+			}
+		/>
+	));
 }

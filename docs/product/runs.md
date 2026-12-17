@@ -372,7 +372,7 @@ Consequences:
 ## PD 59. A running run shows a time only when earlier runs back it
 
 Decided 2026-12-03 by the owner, from the run page designs v13 and v14. Built 2026-12-03.
-Completed to the v13 design 2026-12-17.
+Completed to the v13 design 2026-12-17. The bar follows the calm side (v15) since 2026-12-17.
 
 A run page shows when a running run is likely ready, and the routes ahead of it. A guess
 must never look like a promise. So the page shows a time only when finished runs of the
@@ -403,9 +403,9 @@ same flow back it.
    it. A Gate for you on a route ahead gets its own row, with "you" as its time.
 9. **The step shows its own usual time.** Next to the time in the current step, the page
    shows what this step took in the earlier runs.
-10. **The bar shows steps or time.** Without a time, the bar has one part per step: done,
-    current and ahead. With a time, the bar runs from the start of the run to when it is
-    likely ready. A range ends in a lighter part from the earliest to the latest time.
+10. **The bar shows steps.** The bar has one part per step the run ran, in the color of
+    that step. A part is longer when its step took longer. The usual steps ahead show in
+    grey. Click a part to show its step. The time shows in words above the bar.
 
 ## PD 60. A step's changed files open only when they are few
 

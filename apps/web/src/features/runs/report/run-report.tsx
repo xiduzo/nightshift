@@ -16,10 +16,12 @@ export function RunReport({
 	text,
 	cut,
 	fileName,
+	bare = false,
 }: {
 	text: string;
 	cut: boolean;
 	fileName: string;
+	bare?: boolean;
 }) {
 	const copy = async () => {
 		try {
@@ -40,6 +42,30 @@ export function RunReport({
 		setTimeout(() => URL.revokeObjectURL(url), 0);
 	};
 
+	const actions = (
+		<ButtonGroup>
+			<Button variant="outline" size="xs" onClick={() => void copy()}>
+				<CopyIcon data-icon="inline-start" />
+				Copy
+			</Button>
+			<Button variant="outline" size="xs" onClick={download}>
+				<DownloadIcon data-icon="inline-start" />
+				Download
+			</Button>
+		</ButtonGroup>
+	);
+	const note = cut ? "Night Shift kept the first 64 KB of this report." : null;
+
+	if (bare) {
+		return (
+			<div className="flex flex-col gap-3">
+				{actions}
+				<Markdown text={text} className="max-w-none text-sm" />
+				{note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
+			</div>
+		);
+	}
+
 	return (
 		<Card size="sm">
 			<CardHeader>
@@ -47,25 +73,14 @@ export function RunReport({
 					<FileTextIcon aria-hidden="true" />
 					Report
 				</CardTitle>
-				<CardAction>
-					<ButtonGroup>
-						<Button variant="outline" size="xs" onClick={() => void copy()}>
-							<CopyIcon data-icon="inline-start" />
-							Copy
-						</Button>
-						<Button variant="outline" size="xs" onClick={download}>
-							<DownloadIcon data-icon="inline-start" />
-							Download
-						</Button>
-					</ButtonGroup>
-				</CardAction>
+				<CardAction>{actions}</CardAction>
 			</CardHeader>
 			<CardContent>
 				<Markdown text={text} className="max-w-none" />
 			</CardContent>
-			{cut ? (
+			{note ? (
 				<CardFooter className="text-xs text-muted-foreground">
-					Night Shift kept the first 64 KB of this report.
+					{note}
 				</CardFooter>
 			) : null}
 		</Card>

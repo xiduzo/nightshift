@@ -1,14 +1,15 @@
 import { walkerName } from "@nightshift/client";
 import { Button } from "@nightshift/ui/components/button";
 import {
-	Table,
-	TableBody,
-	TableCell,
-	TableHead,
-	TableHeader,
-	TableRow,
-} from "@nightshift/ui/components/table";
-import { DownloadIcon, FileIcon } from "lucide-react";
+	Item,
+	ItemActions,
+	ItemContent,
+	ItemDescription,
+	ItemGroup,
+	ItemMedia,
+	ItemTitle,
+} from "@nightshift/ui/components/item";
+import { DownloadIcon, ExternalLinkIcon, FileIcon } from "lucide-react";
 import { type RunDetail, type RunFiles, SERVER_URL } from "@/shared/api";
 import { formatDateTime, formatSize } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
@@ -45,53 +46,50 @@ export function RunFilesList({
 		`${SERVER_URL}${runFilePath(run.id, path, download)}`;
 	return (
 		<div className="flex flex-col gap-2">
-			<Table className="text-xs">
-				<TableHeader>
-					<TableRow>
-						<TableHead>File</TableHead>
-						<TableHead className="text-right">Size</TableHead>
-						<TableHead>
-							<span className="sr-only">Download</span>
-						</TableHead>
-					</TableRow>
-				</TableHeader>
-				<TableBody>
-					{files.files.map((file) => (
-						<TableRow key={file.path}>
-							<TableCell className="w-full max-w-0">
-								<Button
-									variant="link"
-									size="xs"
-									className="h-auto max-w-full justify-start px-0"
-									title={`Open ${file.path}`}
-									nativeButton={false}
-									render={
-										<a href={url(file.path)} target="_blank" rel="noreferrer" />
-									}
-								>
-									<FileIcon data-icon="inline-start" aria-hidden="true" />
-									<span className="truncate">{file.path}</span>
-								</Button>
-							</TableCell>
-							<TableCell className="text-right whitespace-nowrap text-muted-foreground tabular-nums">
+			<ItemGroup className="gap-1.5">
+				{files.files.map((file) => (
+					<Item key={file.path} variant="muted" size="sm">
+						<ItemMedia variant="icon">
+							<FileIcon aria-hidden="true" />
+						</ItemMedia>
+						<ItemContent className="min-w-0">
+							<ItemTitle className="w-full min-w-0">
+								<span className="truncate" title={file.path}>
+									{file.path.split("/").at(-1)}
+								</span>
+							</ItemTitle>
+							<ItemDescription className="truncate text-xs">
 								{formatSize(file.size)}
-							</TableCell>
-							<TableCell className="w-0 p-0">
-								<Button
-									variant="ghost"
-									size="icon-xs"
-									aria-label={`Download ${file.path}`}
-									title="Download"
-									nativeButton={false}
-									render={<a href={url(file.path, true)} download />}
-								>
-									<DownloadIcon />
-								</Button>
-							</TableCell>
-						</TableRow>
-					))}
-				</TableBody>
-			</Table>
+								{file.path.includes("/")
+									? ` · ${file.path.split("/").slice(0, -1).join("/")}`
+									: null}
+							</ItemDescription>
+						</ItemContent>
+						<ItemActions className="gap-1">
+							<Button
+								variant="ghost"
+								size="icon-xs"
+								aria-label={`Open ${file.path}`}
+								nativeButton={false}
+								render={
+									<a href={url(file.path)} target="_blank" rel="noreferrer" />
+								}
+							>
+								<ExternalLinkIcon aria-hidden="true" />
+							</Button>
+							<Button
+								variant="ghost"
+								size="icon-xs"
+								aria-label={`Download ${file.path}`}
+								nativeButton={false}
+								render={<a href={url(file.path, true)} download />}
+							>
+								<DownloadIcon aria-hidden="true" />
+							</Button>
+						</ItemActions>
+					</Item>
+				))}
+			</ItemGroup>
 			{files.more ? (
 				<p className="text-xs text-muted-foreground">
 					This run has more files than the list shows.

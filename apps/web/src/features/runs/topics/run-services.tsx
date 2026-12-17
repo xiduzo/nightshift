@@ -1,4 +1,3 @@
-import { Badge } from "@nightshift/ui/components/badge";
 import { Button } from "@nightshift/ui/components/button";
 import {
 	Collapsible,
@@ -15,8 +14,9 @@ import {
 	ItemTitle,
 } from "@nightshift/ui/components/item";
 import { ScrollArea } from "@nightshift/ui/components/scroll-area";
+import { cn } from "@nightshift/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { ServerIcon, ServerOffIcon } from "lucide-react";
+import { ScrollTextIcon } from "lucide-react";
 import { useState } from "react";
 
 import type { RunDetail } from "@/shared/api";
@@ -59,39 +59,62 @@ function ServiceRow({
 	);
 	return (
 		<Collapsible open={open} onOpenChange={setOpen}>
-			<Item variant="muted" size="xs">
-				<ItemMedia variant="icon">
-					{running ? <ServerIcon /> : <ServerOffIcon />}
+			<Item variant="muted" size="sm">
+				<ItemMedia>
+					<span
+						className={cn(
+							"size-2 rounded-full",
+							running ? "bg-status-finished" : "bg-muted-foreground/50",
+						)}
+						aria-hidden="true"
+					/>
 				</ItemMedia>
-				<ItemContent>
-					<ItemTitle>
+				<ItemContent className="min-w-0">
+					<ItemTitle className="w-full min-w-0">
 						<span className="truncate font-mono">{service.nodeId}</span>
-						<Badge variant={running ? "secondary" : "outline"}>
-							{running ? "Runs" : "Stopped"}
-						</Badge>
 					</ItemTitle>
-					<ItemDescription>
+					<ItemDescription className="text-xs">
 						{running ? (
 							<>
-								Started {since}. Night Shift stops it when the run{" "}
+								Started {since}. It stops when the run{" "}
 								{service.section === null
 									? "ends"
 									: `leaves the Section ${service.section}`}
 								.
 							</>
 						) : (
-							<>Started {since}. Night Shift stopped it when the run ended.</>
+							<>Started {since}. It stopped when the run ended.</>
 						)}
 					</ItemDescription>
 				</ItemContent>
-				<ItemActions>
-					<CollapsibleTrigger render={<Button variant="outline" size="sm" />}>
-						{open ? "Hide log" : "Show log"}
+				<ItemActions className="gap-1">
+					<span
+						className={cn(
+							"text-xs",
+							running ? "text-status-finished" : "text-muted-foreground",
+						)}
+					>
+						{running ? "Running" : "Stopped"}
+					</span>
+					<CollapsibleTrigger
+						render={
+							<Button
+								variant="ghost"
+								size="icon-xs"
+								aria-label={
+									open
+										? `Hide the log of ${service.nodeId}`
+										: `Show the log of ${service.nodeId}`
+								}
+							/>
+						}
+					>
+						<ScrollTextIcon aria-hidden="true" />
 					</CollapsibleTrigger>
 				</ItemActions>
 			</Item>
 			<CollapsibleContent>
-				<ScrollArea className="mt-2 h-64 rounded-md border bg-muted/40">
+				<ScrollArea className="mt-1.5 h-64 rounded-md border bg-muted/40">
 					<pre className="p-3 font-mono text-xs break-words whitespace-pre-wrap">
 						{log.isPending
 							? "Loading the log…"

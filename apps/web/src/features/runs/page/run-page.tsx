@@ -63,7 +63,7 @@ import { useRunStream } from "../transcript";
 import { FlowUnread } from "./flow-unread";
 import { FocusBreadcrumb, StepContext } from "./run-focus";
 import { RunGraph } from "./run-graph";
-import { RunBadges, RunTitle } from "./run-header";
+import { RunCrumb, RunMarks } from "./run-header";
 import { RunStatusPanel } from "./run-status-panel";
 import { useLastSeen } from "./use-last-seen";
 
@@ -301,18 +301,17 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 	const crumbs: Crumb[] = [
 		{ label: "Home", link: { to: "/" } },
 		...projectCrumbs,
-		{ label: runData.title },
+		{ label: <RunCrumb run={runData} /> },
 	];
 
 	if (run.isPlaceholderData) {
 		return (
 			<>
-				<SiteHeader crumbs={crumbs} />
+				<SiteHeader crumbs={crumbs}>
+					<RunMarks run={runData} now={now} reconnecting={false} />
+				</SiteHeader>
 				<div className="flex flex-1 flex-col">
-					<RunTitle run={runData} steps={null} />
-					<div className="flex min-h-9 min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-b px-3 pb-3 text-sm lg:px-5">
-						<RunBadges run={runData} now={now} reconnecting={false} />
-					</div>
+					<h1 className="sr-only">{runData.title}</h1>
 					<div className="grid flex-1 gap-4 p-3 lg:grid-cols-[2fr_3fr] lg:p-4">
 						<Skeleton className="min-h-72 rounded-xl" />
 						<Skeleton className="min-h-72 rounded-xl" />
@@ -415,6 +414,7 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 	const sidebar = (
 		<RunTopics
 			run={runData}
+			now={now}
 			seen={seen}
 			transcripts={stream.transcript.steps}
 			steps={steps}
@@ -428,6 +428,11 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 	return (
 		<>
 			<SiteHeader crumbs={crumbs}>
+				<RunMarks
+					run={runData}
+					now={now}
+					reconnecting={stream.connection === "reconnecting"}
+				/>
 				<RunActions
 					key={runData.id}
 					run={runData}
@@ -438,22 +443,17 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 				/>
 			</SiteHeader>
 			<div className="flex flex-1 flex-col lg:h-[calc(100svh-3.5rem)] lg:min-h-0 lg:flex-none">
-				<RunTitle run={runData} steps={steps} />
-				<div className="flex min-h-9 min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-b px-3 pb-3 text-sm lg:px-5">
-					<RunBadges
-						run={runData}
-						now={now}
-						reconnecting={stream.connection === "reconnecting"}
-					/>
-					{focus ? (
+				<h1 className="sr-only">{runData.title}</h1>
+				{focus ? (
+					<div className="flex min-w-0 items-center border-b px-3 py-2 text-sm lg:px-5">
 						<FocusBreadcrumb
 							run={runData}
 							steps={steps}
 							focus={focus}
 							onSelect={selectItem}
 						/>
-					) : null}
-				</div>
+					</div>
+				) : null}
 				{desktop ? (
 					<div className="flex min-h-0 flex-1">
 						<div className="flex min-h-0 min-w-0 flex-1 flex-col">

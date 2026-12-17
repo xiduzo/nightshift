@@ -226,14 +226,16 @@ The canvas of the flow editor keeps these rules:
 
 ### Run page topics
 
-- The right side of a run page is a column of topics. Each topic is one Collapsible line with an icon, a name, a count and a chevron. A closed topic shows a short summary on the right (`apps/web/src/features/runs/topics/topic.tsx`).
-- Every run has Inputs, Energy, Variables, Knowledge and Artifacts. A run with a run folder has Files. An empty topic says "none yet" and does not open.
-- Waits, Moves, Services and Notes show only when the run has them. One line under the topics names the ones that are not there.
-- "Kept for the next run" shows when the flow keeps variables for the project, with the value the next run gets. Knowledge lists what a step proposes to learn above the sources it read.
-- A topic body uses four rows: a value row (name and source on line 1, value on line 2), an item row (a thing you can open), a summary row (many alike on one line) and a note row (a tinted box for a warning).
-- Color: grey by default, blue for new, amber for a wait or a warning, red for failed. A variable is new when a step changed it after your last look at the run.
-- Variables at their start value fold into one summary row under the changed ones.
-- A running run starts the column with where it is: the step, when it is ready, a progress bar and the time in this step, the steps against the usual count and the energy so far. Under it are the routes ahead, from the next branch of the flow. A time shows only when earlier runs back it (PD 59). With fewer runs, the page shows facts: the time so far and what the last run took (`apps/web/src/features/runs/topics/run-forecast.tsx`).
+- The right side of a run page is calm. It has three parts: where the run is on top, what needs a look in the middle, and **In this run** at the bottom (pen frames "Run page · sidebar v15 · calm" and "v15 · In this run, opened").
+- A run page has one header, the nav bar. Its last crumb is the flow name with the inputs of the run in grey. The run actions are on the right of the nav bar. Badges show there only for what is unusual: a test run, a run started again, a stop time or a lost connection.
+- The top of the side shows the status of the run in its color. A running run shows its step and when it is ready. An ended run shows its result and when it ended. Under it, a bar has one part per step the run ran, in the color of that step. A running run adds the usual steps ahead in grey. Click a part to show its step.
+- Under the bar are the facts, one line each: the time, the energy, the cost with the tokens and the run time, the wait before the start and the computer. An ended run keeps all of them. More detail is a hover on the underlined number, never a topic (`apps/web/src/features/runs/topics/hero-lines.tsx`).
+- A time shows only when earlier runs back it (PD 59). With fewer runs, the page shows facts: the time so far and what the last run took (`apps/web/src/features/runs/topics/run-forecast.tsx`).
+- The middle shows the routes ahead, one line each, from the next branch of the flow. The route that most earlier runs took has a grey background. Under the routes, a card names each lease that the run holds or waits for. A held lease has **Release**.
+- **In this run** is a grid of two columns. It shows only the topics that the run has: Report, Inputs, Knowledge, Services, Variables, Files, Artifacts, Moves, Kept and Notes. Each has an icon, a name and a count. There is no "none yet".
+- A topic opens in place of the middle, under the top. Its head has the name and a close button, and one line says what the topic holds. Each thing in a topic is an Item: a source, a service with its status and log, a variable with who set it and its history.
+- Color: grey by default, blue for new, amber for a wait or a warning, red for failed. A variable is new when a step changed it after your last look at the run. Its count then says "1 new".
+- Every row of a topic is a muted Item of one size. An item row has an icon, a title, one line under it and its actions on the right as icon buttons (open, download, log, history). A value row (Variables, Kept) has the name small and grey, the value on one line in mono, and on the right the step that set it and when. A note row is an amber Item for a warning. The Report shows as text with Copy and Download, without a card. Inputs is a table of names and values.
 
 ### Run transcript
 

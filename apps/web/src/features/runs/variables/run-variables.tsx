@@ -1,4 +1,3 @@
-import { Badge } from "@nightshift/ui/components/badge";
 import { Button } from "@nightshift/ui/components/button";
 import {
 	Empty,
@@ -9,6 +8,7 @@ import {
 } from "@nightshift/ui/components/empty";
 import {
 	Item,
+	ItemActions,
 	ItemContent,
 	ItemDescription,
 	ItemGroup,
@@ -23,7 +23,7 @@ import {
 	SheetTitle,
 } from "@nightshift/ui/components/sheet";
 import { cn } from "@nightshift/ui/lib/utils";
-import { VariableIcon } from "lucide-react";
+import { HistoryIcon, VariableIcon } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 
 import type { RunDetail, StepSummary } from "@/shared/api";
@@ -50,11 +50,13 @@ export function RunVariables({
 	run,
 	steps,
 	onShowStep,
+	seen = null,
 	className,
 }: {
 	run: RunDetail;
 	steps: StepSummary[];
 	onShowStep: (stepId: string) => void;
+	seen?: number | null;
 	className?: string;
 }) {
 	const groups = useMemo(() => variableGroups(run, steps), [run, steps]);
@@ -94,6 +96,7 @@ export function RunVariables({
 						steps={steps}
 						group={group}
 						titled={groups.length > 1}
+						seen={seen}
 						onOpen={(name) => setOpen({ key: group.key, name })}
 						onShowStep={onShowStep}
 					/>
@@ -124,6 +127,7 @@ function VariableTable({
 	steps,
 	group,
 	titled,
+	seen,
 	onOpen,
 	onShowStep,
 }: {
@@ -131,11 +135,14 @@ function VariableTable({
 	steps: StepSummary[];
 	group: VariableGroup;
 	titled: boolean;
+	seen: number | null;
 	onOpen: (name: string) => void;
 	onShowStep: (stepId: string) => void;
 }) {
-	const set = group.rows.filter((row) => row.last.stepId !== null);
-	const unset = group.rows.filter((row) => row.last.stepId === null);
+	const rows = [
+		...group.rows.filter((row) => row.last.stepId !== null),
+		...group.rows.filter((row) => row.last.stepId === null),
+	];
 	const title = group.scope ? (
 		<ScopeTitle run={run} steps={steps} scope={group.scope} />
 	) : (
@@ -147,41 +154,102 @@ function VariableTable({
 				<h3 className="text-xs text-muted-foreground">{title}</h3>
 			) : null}
 			<ItemGroup className="gap-1.5">
-				{set.map((row) => (
-					<ValueItem
-						key={row.name}
-						name={
-							<Button
-								variant="link"
-								size="xs"
-								className="h-auto px-0 font-mono"
-								title="Show every value"
-								onClick={() => onOpen(row.name)}
-							>
-								{row.name}
-							</Button>
-						}
-						type={row.type ? TYPE_LABEL[row.type] : undefined}
-						value={row.last.value}
-						aside={
-							<SetBy change={row.last} steps={steps} onShowStep={onShowStep} />
-						}
-					/>
-				))}
+				{rows.map((row) => {
+					const fresh =
+						seen !== null && row.last.stepId !== null && row.last.at > seen;
+					return (
+						<ValueRow
+							key={row.name}
+							name={row.name}
+							kind={row.type ? TYPE_LABEL[row.type] : undefined}
+							value={row.last.value}
+							fresh={fresh}
+							aside={
+								row.last.stepId === null ? (
+									row.last.kept ? (
+										"kept from an earlier run"
+									) : (
+										"start value"
+									)
+								) : (
+									<>
+										<SetBy
+											change={row.last}
+											steps={steps}
+											onShowStep={onShowStep}
+										/>
+										<LocalTime at={row.last.at}>
+											· {formatTime(row.last.at)}
+										</LocalTime>
+									</>
+								)
+							}
+							onHistory={() => onOpen(row.name)}
+						/>
+					);
+				})}
 			</ItemGroup>
-			{unset.length > 0 ? (
-				<p className="flex items-center gap-2 px-2 text-xs text-muted-foreground">
-					<span className="min-w-0 truncate font-mono">
-						{unset.map((row) => row.name).join(" · ")}
-					</span>
-					<span className="ml-auto shrink-0">
-						{unset.every((row) => row.last.kept)
-							? "kept from an earlier run"
-							: "start values"}
-					</span>
-				</p>
-			) : null}
 		</section>
+	);
+}
+
+export function ValueRow({
+	name,
+	kind,
+	value,
+	aside,
+	fresh = false,
+	onHistory,
+}: {
+	name: string;
+	kind?: string;
+	value: unknown;
+	aside?: ReactNode;
+	fresh?: boolean;
+	onHistory?: () => void;
+}) {
+	return (
+		<Item
+			size="sm"
+			variant={fresh ? "outline" : "muted"}
+			className={cn(fresh && "border-status-running/30 bg-status-running/10")}
+		>
+			<ItemContent className="min-w-0 gap-0.5">
+				<ItemDescription
+					className="truncate font-mono text-xs"
+					title={kind ? `${name} · ${kind}` : name}
+				>
+					{name}
+				</ItemDescription>
+				<ItemTitle className="w-full min-w-0 font-mono font-normal">
+					<span className="min-w-0 truncate">
+						<ValuePreview value={value} />
+					</span>
+				</ItemTitle>
+			</ItemContent>
+			<ItemActions className="gap-1 text-xs">
+				{aside ? (
+					<span
+						className={cn(
+							"flex items-center gap-1 whitespace-nowrap",
+							fresh ? "text-status-running" : "text-muted-foreground",
+						)}
+					>
+						{aside}
+					</span>
+				) : null}
+				{onHistory ? (
+					<Button
+						variant="ghost"
+						size="icon-xs"
+						aria-label={`Show every value of ${name}`}
+						onClick={onHistory}
+					>
+						<HistoryIcon aria-hidden="true" />
+					</Button>
+				) : null}
+			</ItemActions>
+		</Item>
 	);
 }
 
@@ -201,37 +269,6 @@ export function ScopeTitle({
 			{label.item ? <> · {label.item}</> : null}
 			{label.flow ? <span className="font-mono"> · {label.flow}</span> : null}
 		</>
-	);
-}
-
-export function ValueItem({
-	name,
-	type,
-	value,
-	aside,
-}: {
-	name: ReactNode;
-	type?: string | undefined;
-	value: unknown;
-	aside?: ReactNode;
-}) {
-	return (
-		<Item size="xs" variant="muted">
-			<ItemContent className="min-w-0">
-				<ItemTitle className="w-full min-w-0 text-xs">
-					<span className="min-w-0 truncate font-mono">{name}</span>
-					{type ? <Badge variant="outline">{type}</Badge> : null}
-					{aside ? (
-						<span className="ml-auto shrink-0 font-normal text-muted-foreground">
-							{aside}
-						</span>
-					) : null}
-				</ItemTitle>
-				<ItemDescription className="font-mono text-xs break-all">
-					<ValuePreview value={value} />
-				</ItemDescription>
-			</ItemContent>
-		</Item>
 	);
 }
 

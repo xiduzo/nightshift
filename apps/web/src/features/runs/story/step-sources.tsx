@@ -15,7 +15,7 @@ import type { StepSummary } from "@/shared/api";
 
 export type Source = NonNullable<StepSummary["sources"]>[number];
 
-function spotOf(source: Source): string | null {
+export function spotOf(source: Source): string | null {
 	const parts = [
 		source.section,
 		source.page !== null ? `page ${source.page}` : null,
