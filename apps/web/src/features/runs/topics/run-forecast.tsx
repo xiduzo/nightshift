@@ -1,16 +1,15 @@
-import { energyCompared, formatWh, type RunForecast } from "@nightshift/client";
-import { Progress } from "@nightshift/ui/components/progress";
+import type { RunForecast, StatusKey } from "@nightshift/client";
 import { cn } from "@nightshift/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
 	ArrowRightIcon,
 	HandIcon,
+	NavigationIcon,
 	TimerIcon,
 	Undo2Icon,
-	ZapIcon,
 } from "lucide-react";
-import { useEffect } from "react";
-import type { RunDetail } from "@/shared/api";
+import { type ReactNode, useEffect } from "react";
+import type { RunDetail, StepSummary } from "@/shared/api";
 import {
 	formatDateTime,
 	formatDuration,
@@ -19,7 +18,8 @@ import {
 } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
 import { runEnergyQueries } from "../queries";
-import { ItemRow } from "./topic";
+import { STATUS_TONE } from "./status-tone";
+import { StepBar } from "./step-bar";
 
 type Route = RunForecast["routes"][number];
 type Range = NonNullable<RunForecast["leftMs"]>;
@@ -53,9 +53,17 @@ export function useRunForecast(run: RunDetail, stepCount: number) {
 export function StatusHero({
 	run,
 	forecast,
+	status,
+	steps,
+	onShowStep,
+	children,
 }: {
 	run: RunDetail;
 	forecast: RunForecast;
+	status: StatusKey;
+	steps: StepSummary[];
+	onShowStep: (stepId: string) => void;
+	children?: ReactNode;
 }) {
 	const now = useNow(1000);
 	const { basis, leftMs, nodeStartedAt } = forecast;
@@ -70,26 +78,27 @@ export function StatusHero({
 				}
 			: null;
 	const late = ready !== null && now > ready.max;
-	const share =
-		ready && !late && leftMs
-			? Math.min(100, (inStep / Math.max(1, leftMs.median)) * 100)
-			: null;
 	const usual = forecast.usualMs;
 
 	return (
-		<section
-			aria-label="Where the run is"
-			className="mb-2 flex flex-col gap-2 rounded-lg border bg-muted/30 p-3"
-		>
+		<section aria-label="Where the run is" className="flex flex-col gap-3">
 			<p className="flex items-baseline gap-2">
 				<span
-					className="size-2 shrink-0 self-center rounded-full bg-status-sleeping"
+					className={cn(
+						"size-2 shrink-0 self-center rounded-full",
+						STATUS_TONE[status].dot,
+					)}
 					aria-hidden="true"
 				/>
-				<span className="min-w-0 truncate font-mono text-base font-medium text-status-sleeping">
+				<span
+					className={cn(
+						"min-w-0 truncate font-mono text-lg font-medium",
+						STATUS_TONE[status].text,
+					)}
+				>
 					{forecast.nodeId ?? "Starting"}
 				</span>
-				<span className="ml-auto shrink-0 text-sm font-medium tabular-nums">
+				<span className="ml-auto shrink-0 font-mono text-base font-medium tabular-nums">
 					{ready && !late ? (
 						<LocalTime at={ready.median}>
 							{basis === "usual"
@@ -104,17 +113,23 @@ export function StatusHero({
 					{ready && !late ? "ready" : "so far"}
 				</span>
 			</p>
-			<Progress
-				value={share}
-				aria-label={share === null ? "Progress not known" : "Progress"}
+			<StepBar
+				steps={steps}
+				ahead={
+					forecast.stepsUsual === null
+						? 0
+						: Math.max(0, forecast.stepsUsual - forecast.stepsDone - 1)
+				}
+				live
+				onShowStep={onShowStep}
 			/>
-			<p className="flex items-center gap-2 text-xs">
+			<p className="flex h-7 items-center gap-2 text-xs">
 				<TimerIcon
-					className="size-3.5 text-muted-foreground"
+					className="size-3.5 shrink-0 text-status-running"
 					aria-hidden="true"
 				/>
-				<span className="tabular-nums">
-					{formatDuration(inStep)}
+				<span className="min-w-0 truncate tabular-nums">
+					<span className="font-mono">{formatDuration(inStep)}</span>
 					<span className="text-muted-foreground">
 						{" "}
 						in this step · {forecast.stepsDone}
@@ -123,7 +138,7 @@ export function StatusHero({
 							: ` of about ${forecast.stepsUsual} steps`}
 					</span>
 				</span>
-				<span className="ml-auto text-muted-foreground tabular-nums">
+				<span className="ml-auto shrink-0 text-muted-foreground tabular-nums">
 					{basis === "none"
 						? "no usual time yet"
 						: basis === "last"
@@ -135,7 +150,7 @@ export function StatusHero({
 								: null}
 				</span>
 			</p>
-			<EnergyLine runId={run.id} />
+			{children}
 			<HistoryNote forecast={forecast} late={late} />
 		</section>
 	);
@@ -182,41 +197,64 @@ function HistoryNote({
 
 export function RouteRows({ forecast }: { forecast: RunForecast }) {
 	if (forecast.routes.length === 0) return null;
+	const usual = usualRoute(forecast);
 	return (
-		<section aria-label="Routes ahead" className="mb-2 flex flex-col gap-1">
-			{forecast.routes.map((route) => (
-				<ItemRow
-					key={`${route.from}-${route.outcome}`}
-					icon={route.kind === "back" ? Undo2Icon : ArrowRightIcon}
-					title={
-						<>
-							<span className="font-mono">{route.from}</span>{" "}
-							<span className="text-muted-foreground">says</span>{" "}
-							{route.outcome}
-						</>
-					}
-					place={
-						<span className="flex items-center gap-1">
-							{route.kind === "back" ? "back to " : "then "}
-							<span className="font-mono">{route.to}</span>
-							{route.asksYou ? (
-								<>
-									{" "}
-									· a Gate for you
-									<HandIcon className="size-3" aria-hidden="true" />
-								</>
-							) : null}
+		<section aria-label="Routes ahead" className="flex flex-col gap-1">
+			{forecast.routes.map((route) => {
+				const Icon =
+					route.kind === "back"
+						? Undo2Icon
+						: route.asksYou
+							? HandIcon
+							: NavigationIcon;
+				const likely = route === usual;
+				return (
+					<p
+						key={`${route.from}-${route.outcome}`}
+						title={`When ${route.from} says ${route.outcome}, ${route.kind === "back" ? "back to" : "then"} ${route.to}`}
+						className={cn(
+							"flex h-8 min-w-0 items-center gap-2 rounded-md px-2 text-xs",
+							likely
+								? "bg-muted font-medium text-foreground"
+								: "text-muted-foreground",
+						)}
+					>
+						<Icon
+							className={cn(
+								"size-3.5 shrink-0",
+								route.kind === "back" || route.asksYou
+									? "text-status-waiting"
+									: "text-status-running",
+							)}
+							aria-hidden="true"
+						/>
+						<span className="min-w-0 truncate">{route.outcome}</span>
+						<ArrowRightIcon
+							className="size-3 shrink-0 text-muted-foreground"
+							aria-label={route.kind === "back" ? "back to" : "then"}
+						/>
+						<span className="min-w-0 truncate font-mono font-normal text-muted-foreground">
+							{route.to}
+							{route.asksYou ? " · a Gate for you" : null}
 						</span>
-					}
-					trail={
-						<span className="tabular-nums">
+						<span className="ml-auto shrink-0 font-mono tabular-nums">
 							{routeTime(route, forecast.basis)}
 						</span>
-					}
-				/>
-			))}
+					</p>
+				);
+			})}
 		</section>
 	);
+}
+
+function usualRoute(forecast: RunForecast): Route | null {
+	if (forecast.basis !== "range" && forecast.basis !== "usual") return null;
+	let best: Route | null = null;
+	for (const route of forecast.routes) {
+		if (route.kind !== "ahead" || !route.leftMs) continue;
+		if (!best?.leftMs || route.leftMs.count > best.leftMs.count) best = route;
+	}
+	return best;
 }
 
 function routeTime(route: Route, basis: RunForecast["basis"]): string | null {
@@ -230,19 +268,4 @@ function routeTime(route: Route, basis: RunForecast["basis"]): string | null {
 		return route.extraMs === null ? null : `+≈ ${minutes(route.extraMs)}`;
 	}
 	return route.leftMs ? rangeWords(route.leftMs, basis) : null;
-}
-
-function EnergyLine({ runId }: { runId: string }) {
-	const energy = useQuery(runEnergyQueries.energy(runId, true)).data;
-	if (!energy) return null;
-	const compared = energyCompared(energy.position);
-	return (
-		<p className="flex items-center gap-2 text-xs">
-			<ZapIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
-			<span className="tabular-nums">≈ {formatWh(energy.wh)}</span>
-			<span className="ml-auto text-muted-foreground">
-				{compared ? `${compared} for this flow` : "no usual energy yet"}
-			</span>
-		</p>
-	);
 }

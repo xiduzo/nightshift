@@ -10,7 +10,6 @@ import {
 	AlertDialogMedia,
 	AlertDialogTitle,
 } from "@nightshift/ui/components/alert-dialog";
-import { Badge } from "@nightshift/ui/components/badge";
 import { Button } from "@nightshift/ui/components/button";
 import {
 	Item,
@@ -44,7 +43,7 @@ export function RunLeases({ run }: { run: RunDetail }) {
 	if (run.leases.length === 0) return null;
 	return (
 		<>
-			<ItemGroup className="gap-1.5">
+			<ItemGroup aria-label="Leases" className="gap-1.5">
 				{run.leases.map((lease) => (
 					<LeaseRow
 						key={`${lease.state}:${lease.name}`}
@@ -106,21 +105,24 @@ function LeaseRow({
 		<LocalTime at={lease.since}>{formatRelative(lease.since)}</LocalTime>
 	);
 	return (
-		<Item variant="muted" size="xs">
+		<Item variant="outline" size="sm" className="bg-muted/30">
 			<ItemMedia variant="icon">
-				{held ? <LockIcon /> : <HourglassIcon />}
+				{held ? (
+					<LockIcon className="text-status-waiting" />
+				) : (
+					<HourglassIcon className="text-status-waiting" />
+				)}
 			</ItemMedia>
-			<ItemContent>
-				<ItemTitle>
-					<span className="truncate font-mono">{lease.name}</span>
-					<Badge variant={held ? "secondary" : "outline"}>
-						{held ? "Holds" : "Waits"}
-					</Badge>
+			<ItemContent className="min-w-0">
+				<ItemTitle className="w-full min-w-0">
+					<span className="min-w-0 truncate">
+						{held ? "Holds" : "Waits for"} {lease.name}
+					</span>
 				</ItemTitle>
-				<ItemDescription>
+				<ItemDescription className="text-xs">
 					{held ? (
 						<>
-							Taken {since} by <code>{lease.nodeId}</code>. Held until the run{" "}
+							Other runs wait until this run{" "}
 							{lease.section === null
 								? "ends"
 								: `leaves the Section ${lease.section}`}

@@ -7,7 +7,9 @@ globalThis.fetch = (() => new Promise(() => {})) as unknown as typeof fetch;
 mock.module("@/env", () => ({
 	ENV: { NODE_ENV: "test", VITE_SERVER_URL: "http://127.0.0.1:9" },
 }));
-const { cleanup, render, screen } = await import("@testing-library/react");
+const { cleanup, fireEvent, render, screen } = await import(
+	"@testing-library/react"
+);
 const { QueryClient, QueryClientProvider } = await import(
 	"@tanstack/react-query"
 );
@@ -145,4 +147,21 @@ test("a run that failed in its first part shows the failed part and why", async 
 	expect(await screen.findByText("Could not get ready")).toBeTruthy();
 	expect(screen.getByText(reason, { exact: false })).toBeTruthy();
 	expect(screen.queryByText("No steps yet")).toBeNull();
+});
+
+test("a topic of the run opens in the side panel and closes again", async () => {
+	const queryClient = new QueryClient();
+	queryClient.setQueryData(
+		runQueries.get("run-1").queryKey,
+		detail({ inputs: { issue: "PZ-12975" } }),
+	);
+	render(page(queryClient));
+	const chip = await screen.findByRole("button", { name: /Inputs/ });
+	expect(screen.queryByText("PZ-12975")).toBeNull();
+	fireEvent.click(chip);
+	expect(await screen.findByText("PZ-12975")).toBeTruthy();
+	expect(chip.getAttribute("aria-pressed")).toBe("true");
+	fireEvent.click(screen.getByRole("button", { name: "Close Inputs" }));
+	expect(screen.queryByText("PZ-12975")).toBeNull();
+	expect(screen.queryByRole("button", { name: /Variables/ })).toBeNull();
 });

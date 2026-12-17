@@ -1,7 +1,5 @@
-import { ArchiveIcon } from "lucide-react";
 import type { RunDetail } from "@/shared/api";
 import { ValueItem } from "../variables";
-import { Topic } from "./topic";
 
 export function keptNow(
 	run: Pick<RunDetail, "flow" | "variables">,
@@ -17,25 +15,13 @@ export function keptNow(
 	});
 }
 
-export function KeptTopic({ run }: { run: RunDetail }) {
-	const kept = keptNow(run);
-	if (kept.length === 0) return null;
-	return (
-		<Topic
-			icon={ArchiveIcon}
-			title="Kept for the next run"
-			count={kept.length}
-			defaultOpen={false}
-			summary={kept.map((one) => one.name).join(" · ")}
-		>
-			{kept.map((one) => (
-				<ValueItem
-					key={one.name}
-					name={one.name}
-					value={one.value}
-					aside={run.flowName ?? undefined}
-				/>
-			))}
-		</Topic>
-	);
+export function KeptValues({ run }: { run: RunDetail }) {
+	return keptNow(run).map((one) => (
+		<ValueItem
+			key={one.name}
+			name={one.name}
+			value={one.value}
+			aside={run.flowName ?? undefined}
+		/>
+	));
 }
