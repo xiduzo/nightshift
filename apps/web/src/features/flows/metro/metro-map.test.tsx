@@ -1,7 +1,15 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { flowSchema, newFlow } from "@nightshift/flows";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MetroMap } from "./metro-map";
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+} from "@testing-library/react";
+import { BotIcon } from "lucide-react";
+import { type MetroBuilder, MetroMap } from "./metro-map";
+import type { Ghost } from "./metro-model";
 
 const at = { x: 0, y: 0 };
 const flow = flowSchema.parse({
@@ -52,5 +60,86 @@ describe("the route map", () => {
 		});
 		fireEvent.click(screen.getByRole("button", { name: /List work/ }));
 		expect(picked).toBe("list");
+	});
+});
+
+function builderOf(placed: { ghost: Ghost; key: string }[]): MetroBuilder {
+	const choice = (key: string, family: "do" | "decide" | "compose") => ({
+		key,
+		family,
+		label: key,
+		icon: BotIcon,
+		kit: false,
+	});
+	return {
+		choices: [
+			choice("agent", "do"),
+			choice("gate", "decide"),
+			choice("branch", "decide"),
+			choice("end", "compose"),
+		],
+		recent: ["branch"],
+		place: (ghost, key) => placed.push({ ghost, key }),
+	};
+}
+
+function buildMap(placed: { ghost: Ghost; key: string }[]) {
+	return render(
+		<MetroMap
+			flow={flow}
+			selected={null}
+			onSelect={() => {}}
+			builder={builderOf(placed)}
+		/>,
+	);
+}
+
+describe("adding stations", () => {
+	test("an outcome with no line yet shows a dashed station", () => {
+		buildMap([]);
+		expect(
+			screen.getByRole("button", {
+				name: "Add a step after List work, for fail",
+			}),
+		).toBeTruthy();
+	});
+
+	test("without a way to build, the map shows no dashed stations", () => {
+		mapOf();
+		expect(screen.queryByRole("button", { name: /Add a step/ })).toBeNull();
+	});
+
+	test("press, move toward Decide and let go adds the Decide node used last", () => {
+		const placed: { ghost: Ghost; key: string }[] = [];
+		buildMap(placed);
+		fireEvent.pointerDown(
+			screen.getByRole("button", { name: /Add a step after List work/ }),
+			{ button: 0 },
+		);
+		act(() => {
+			window.dispatchEvent(
+				new MouseEvent("pointermove", { clientX: 30, clientY: -52 }),
+			);
+		});
+		act(() => {
+			window.dispatchEvent(new MouseEvent("pointerup"));
+		});
+		expect(placed).toEqual([
+			{ ghost: { from: "list", outcome: "fail" }, key: "branch" },
+		]);
+	});
+
+	test("from the keys, a number picks the family and Enter adds it", () => {
+		const placed: { ghost: Ghost; key: string }[] = [];
+		buildMap(placed);
+		fireEvent.click(
+			screen.getByRole("button", { name: /Add a step after List work/ }),
+			{ detail: 0 },
+		);
+		expect(screen.getByRole("dialog", { name: "Add a station" })).toBeTruthy();
+		fireEvent.keyDown(window, { key: "4" });
+		fireEvent.keyDown(window, { key: "Enter" });
+		expect(placed.map((each) => each.key)).toEqual(["end"]);
+		expect(screen.queryByRole("dialog", { name: "Add a station" })).toBeNull();
 	});
 });

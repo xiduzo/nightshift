@@ -4,12 +4,15 @@ import {
 	type FlowNode,
 	type OutcomeColor,
 	outcomeColor,
+	standInOutcomes,
 } from "@nightshift/flows";
 import { captionBox, captionOf, endsAt, nameSpot, spanOf } from "./captions";
 import { cutCorners, forwardPath, lengthOf, loopPath } from "./geometry";
+import { withGhosts } from "./ghosts";
 import { planLoops } from "./loops";
 import {
 	type Box,
+	type Ghost,
 	type LineKind,
 	METRO,
 	type MetroLine,
@@ -23,7 +26,14 @@ import { bandGap, separate } from "./tracks";
 
 const FAILING = new Set(["fail", "error", "timeout", "halted", "stopped"]);
 
-export function metroLayout(flow: Flow, traffic?: MetroTraffic): MetroMap {
+export function metroLayout(
+	given: Flow,
+	traffic?: MetroTraffic,
+	showGhosts = false,
+): MetroMap {
+	const { flow, ghosts } = showGhosts
+		? withGhosts(given)
+		: { flow: given, ghosts: new Map<string, Ghost>() };
 	const nodes = new Map(flow.nodes.map((node) => [node.id, node]));
 	const outgoing = groupBy(flow.edges, (edge) => edge.from);
 	const back = backEdges(flow, outgoing);
@@ -33,7 +43,7 @@ export function metroLayout(flow: Flow, traffic?: MetroTraffic): MetroMap {
 	const col = ranks(flow, forward);
 	const tail = longestTail(flow, forward, col);
 	const main = mainLine(flow, forward, tail, traffic);
-	const row = rows(flow, forward, main, col, traffic);
+	const row = rows(flow, forward, main, col, traffic, ghosts);
 	const at = (id: string): Point => ({
 		x: (col.get(id) ?? 0) * METRO.col,
 		y: (row.get(id) ?? 0) * METRO.row,
@@ -73,6 +83,7 @@ export function metroLayout(flow: Flow, traffic?: MetroTraffic): MetroMap {
 			max: maxOf(group),
 			length: 0,
 			loop: group.some((edge) => back.has(edge.id)),
+			ghost: ghosts.has(first.to),
 		};
 	});
 
@@ -108,7 +119,8 @@ export function metroLayout(flow: Flow, traffic?: MetroTraffic): MetroMap {
 	const stations: MetroStation[] = flow.nodes.map((node) => {
 		const point = at(node.id);
 		const ends = endsAt(node.id, lines);
-		const shape = shapeOf(node, node.id === flow.start);
+		const ghost = ghosts.get(node.id) ?? null;
+		const shape = ghost ? "ghost" : shapeOf(node, node.id === flow.start);
 		const span = spanOf(point, ends);
 		const upright = ends.some((end) => end.next.y === end.at.y);
 		return {
@@ -122,13 +134,15 @@ export function metroLayout(flow: Flow, traffic?: MetroTraffic): MetroMap {
 			span,
 			upright,
 			caption: captionOf({ span, shape, upright }, ends),
+			ghost,
 		};
 	});
 
-	const boxes = stations.flatMap((station) => [
-		grow(station.span, 12),
-		captionBox(station),
-	]);
+	const boxes = stations.flatMap((station) =>
+		station.ghost
+			? [grow(station.span, 12)]
+			: [grow(station.span, 12), captionBox(station)],
+	);
 	const ends = new Set(
 		flow.nodes.filter((node) => node.type === "end").map((node) => node.id),
 	);
@@ -137,7 +151,12 @@ export function metroLayout(flow: Flow, traffic?: MetroTraffic): MetroMap {
 			(leaving.get(line.from)?.length ?? 0) > 1 &&
 			!(main.has(line.from) && main.has(line.to)) &&
 			!(ends.has(line.to) && at(line.from).x === at(line.to).x);
-		if (!line.loop && !peelsOff) continue;
+		const giver = nodes.get(line.from);
+		const choosesGhost =
+			line.ghost &&
+			giver !== undefined &&
+			new Set(standInOutcomes(giver)).size > 1;
+		if (!line.loop && !peelsOff && !choosesGhost) continue;
 		const text = [...new Set(line.edges.map((edge) => edge.outcome))].join(
 			" / ",
 		);
@@ -322,6 +341,7 @@ function rows(
 	main: ReadonlySet<string>,
 	col: Map<string, number>,
 	traffic: MetroTraffic | undefined,
+	ghosts: ReadonlyMap<string, Ghost>,
 ): Map<string, number> {
 	const row = new Map<string, number>();
 	const taken = new Set<string>();
@@ -335,7 +355,11 @@ function rows(
 	const outgoing = groupBy(forward, (edge) => edge.from);
 	const rest = flow.nodes
 		.filter((node) => !main.has(node.id))
-		.sort((a, b) => (col.get(a.id) ?? 0) - (col.get(b.id) ?? 0));
+		.sort(
+			(a, b) =>
+				Number(ghosts.has(a.id)) - Number(ghosts.has(b.id)) ||
+				(col.get(a.id) ?? 0) - (col.get(b.id) ?? 0),
+		);
 	const free = (c: number, r: number) => !taken.has(cell(c, r));
 	for (const node of rest) {
 		const into = (incoming.get(node.id) ?? []).filter((edge) =>

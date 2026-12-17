@@ -114,6 +114,7 @@ export function addNodeAfter(
 	fromId: string,
 	position: Position,
 	defaults: NodeDefaults = {},
+	through?: Outcome,
 ): { flow: Flow; id: string } {
 	const added = addNode(flow, kind, position, defaults);
 	const from = flow.nodes.find((node) => node.id === fromId);
@@ -121,7 +122,7 @@ export function addNodeAfter(
 	let next = updateNode(added.flow, added.id, (node) =>
 		readingFrom(node, from),
 	);
-	const outcome = nodeOutcomes(from)[0];
+	const outcome = through ?? nodeOutcomes(from)[0];
 	const taken = next.edges.some(
 		(edge) => edge.from === fromId && edge.outcome === outcome,
 	);

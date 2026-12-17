@@ -337,3 +337,43 @@ describe("chevronStops", () => {
 		expect(chevronStops(15, 20)).toEqual([]);
 	});
 });
+
+describe("dashed stations for outcomes with no line yet", () => {
+	const open = flowOf(
+		[command("list"), command("take"), end("report", "done")],
+		[edge("list", "pass", "take"), edge("list", "fail", "report")],
+	);
+	const ghostsOf = (flow: Flow) =>
+		metroLayout(flow, undefined, true).stations.flatMap((station) =>
+			station.ghost ? [{ ...station.ghost, row: station.row }] : [],
+		);
+
+	test("every outcome with no line gets one, named on its track", () => {
+		const map = metroLayout(open, undefined, true);
+		expect(ghostsOf(open)).toEqual([
+			{ from: "take", outcome: "pass", row: 0 },
+			{ from: "take", outcome: "fail", row: 1 },
+		]);
+		const names = map.lines
+			.filter((line) => line.ghost)
+			.map((line) => line.name?.text);
+		expect(names).toEqual(["pass", "fail"]);
+	});
+
+	test("the usual way goes on along the main line to its dashed station", () => {
+		const next = metroLayout(open, undefined, true).stations.find(
+			(station) => station.ghost?.outcome === "pass",
+		);
+		expect(next?.onMain).toBe(true);
+		expect(next?.shape).toBe("ghost");
+	});
+
+	test("a map that only shows the flow has none", () => {
+		expect(metroLayout(open).stations.some((s) => s.ghost)).toBe(false);
+	});
+
+	test("they do not count as ways to end", () => {
+		const map = metroLayout(open, undefined, true);
+		expect(afterStation(map, "list").ends).toBe(1);
+	});
+});

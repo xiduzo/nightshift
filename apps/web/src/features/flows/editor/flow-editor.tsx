@@ -351,6 +351,11 @@ function Editor({
 										flow={preview?.flow ?? draft}
 										selected={selection?.kind === "node" ? selection.id : null}
 										onSelect={(id) => session.select({ kind: "node", id })}
+										builder={
+											preview || subflows.inside || !mayChange
+												? undefined
+												: nodeAdder.builder
+										}
 									/>
 								) : (
 									<OpenFlowContext.Provider value={openFlow}>

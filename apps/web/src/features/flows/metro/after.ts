@@ -40,6 +40,7 @@ export function afterStation(map: MetroMap, nodeId: string): After {
 		(station) =>
 			reach.has(station.node.id) &&
 			station.node.id !== nodeId &&
+			station.ghost === null &&
 			station.node.type === "end",
 	).length;
 	return { lines, stations, ends };

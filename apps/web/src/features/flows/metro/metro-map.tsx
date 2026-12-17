@@ -1,7 +1,7 @@
 import type { Flow, FlowNode } from "@nightshift/flows";
 import { Badge } from "@nightshift/ui/components/badge";
 import { cn } from "@nightshift/ui/lib/utils";
-import { MousePointerClickIcon } from "lucide-react";
+import { MousePointerClickIcon, PlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { OUTCOME_COLOR_STYLE } from "../canvas";
 import { type After, afterStation } from "./after";
@@ -9,12 +9,22 @@ import { CHEVRON_STEP, chamfered, chevronStops } from "./geometry";
 import { metroLayout } from "./metro-layout";
 import type {
 	Box,
+	Ghost,
 	LineKind,
 	MetroLine,
 	MetroStation,
 	MetroTraffic,
 } from "./metro-model";
+import { type RingChoice, RingMenu, type RingStart } from "./ring";
 import { MetroViewport } from "./viewport";
+
+export type MetroBuilder = {
+	choices: readonly RingChoice[];
+	recent: readonly string[];
+	place: (ghost: Ghost, key: string) => void;
+};
+
+type OpenRing = { ghost: Ghost; start: RingStart };
 
 const LINE_ORDER: Record<LineKind, number> = {
 	ends: 0,
@@ -34,13 +44,20 @@ export function MetroMap({
 	traffic,
 	selected,
 	onSelect,
+	builder,
 }: {
 	flow: Flow;
 	traffic?: MetroTraffic;
 	selected: string | null;
 	onSelect: (nodeId: string) => void;
+	builder?: MetroBuilder;
 }) {
-	const map = useMemo(() => metroLayout(flow, traffic), [flow, traffic]);
+	const building = builder !== undefined;
+	const map = useMemo(
+		() => metroLayout(flow, traffic, building),
+		[flow, traffic, building],
+	);
+	const [ring, setRing] = useState<OpenRing | null>(null);
 	const lines = [...map.lines].sort(
 		(a, b) => LINE_ORDER[a.kind] - LINE_ORDER[b.kind],
 	);
@@ -92,13 +109,15 @@ export function MetroMap({
 									d={chamfered(line.points, line.cut)}
 									fill="none"
 									stroke={colorOf(line)}
-									strokeWidth={line.width}
+									strokeWidth={line.ghost ? 3 : line.width}
 									strokeLinecap="butt"
 									strokeLinejoin="miter"
-									strokeOpacity={line.runs === 0 ? 0.35 : 1}
-									strokeDasharray={line.runs === 0 ? "4 6" : undefined}
+									strokeOpacity={line.runs === 0 || line.ghost ? 0.5 : 1}
+									strokeDasharray={
+										line.runs === 0 || line.ghost ? "4 6" : undefined
+									}
 								/>
-								{line.runs === 0 ? null : (
+								{line.runs === 0 || line.ghost ? null : (
 									<Chevrons
 										key={String(moving(line))}
 										line={line}
@@ -119,24 +138,48 @@ export function MetroMap({
 					{lines.map((line) => (
 						<LineNameBadge key={line.id} line={line} faded={lineFaded(line)} />
 					))}
-					{map.stations.map((station) => (
-						<Station
-							key={station.node.id}
-							station={station}
-							selected={selected === station.node.id}
-							faded={faded(after, station)}
-							onSelect={onSelect}
-							onPoint={setHovered}
-						/>
-					))}
+					{map.stations.map((station) =>
+						station.ghost ? (
+							<GhostStation
+								key={station.node.id}
+								station={station}
+								ghost={station.ghost}
+								name={names.get(station.ghost.from) ?? station.ghost.from}
+								faded={faded(after, station)}
+								onOpen={(start) =>
+									station.ghost && setRing({ ghost: station.ghost, start })
+								}
+							/>
+						) : (
+							<Station
+								key={station.node.id}
+								station={station}
+								selected={selected === station.node.id}
+								faded={faded(after, station)}
+								onSelect={onSelect}
+								onPoint={setHovered}
+							/>
+						),
+					)}
 				</MetroViewport>
 			</div>
 			<div className="flex items-center gap-2 border-t px-6 py-2.5 text-xs text-muted-foreground">
 				<MousePointerClickIcon className="size-3.5" aria-hidden="true" />
 				{hovered && after
 					? afterText(names.get(hovered) ?? hovered, after)
-					: "Click a station to set it up."}
+					: building
+						? "Click a station to set it up. Press a dashed station to add a step there."
+						: "Click a station to set it up."}
 			</div>
+			{ring && builder ? (
+				<RingMenu
+					start={ring.start}
+					choices={builder.choices}
+					recent={builder.recent}
+					onPlace={(choice) => builder.place(ring.ghost, choice.key)}
+					onClose={() => setRing(null)}
+				/>
+			) : null}
 		</div>
 	);
 }
@@ -318,6 +361,53 @@ function Station({
 	);
 }
 
+function GhostStation({
+	station,
+	ghost,
+	name,
+	faded,
+	onOpen,
+}: {
+	station: MetroStation;
+	ghost: Ghost;
+	name: string;
+	faded: boolean;
+	onOpen: (start: RingStart) => void;
+}) {
+	const { at } = station;
+	const centre = (element: HTMLElement) => {
+		const box = element.getBoundingClientRect();
+		return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+	};
+	return (
+		<button
+			type="button"
+			aria-label={`Add a step after ${name}, for ${ghost.outcome}`}
+			title={`Add a step for ${ghost.outcome}`}
+			onPointerDown={(event) => {
+				if (event.button !== 0) return;
+				event.preventDefault();
+				event.stopPropagation();
+				onOpen({ center: centre(event.currentTarget), pressed: true });
+			}}
+			onClick={(event) => {
+				if (event.detail !== 0) return;
+				onOpen({ center: centre(event.currentTarget), pressed: false });
+			}}
+			className={cn(
+				"nopan nodrag group absolute grid size-8 -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring",
+				faded && "opacity-30",
+			)}
+			style={{ left: at.x, top: at.y }}
+		>
+			<PlusIcon
+				className="size-3.5 text-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+				aria-hidden="true"
+			/>
+		</button>
+	);
+}
+
 function Glyph({
 	station,
 	selected,
@@ -418,6 +508,16 @@ function Mark({
 				fill="var(--foreground)"
 				stroke="var(--background)"
 				strokeWidth={3}
+			/>
+		);
+	if (shape === "ghost")
+		return (
+			<circle
+				r={11}
+				fill="var(--background)"
+				stroke="var(--muted-foreground)"
+				strokeWidth={2}
+				strokeDasharray="3 3"
 			/>
 		);
 	if (shape === "ring")

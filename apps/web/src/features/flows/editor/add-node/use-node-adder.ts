@@ -1,11 +1,13 @@
 import {
 	addCalledNode,
+	addEdge,
 	addNode,
 	addNodeAfter,
 	type Flow,
 	type FlowNode,
 	NEW_NODE_TAKES,
 	type NodeDefaults,
+	nodeOutcomes,
 	type Position,
 	type ProjectFlowMap,
 	updateNode,
@@ -13,9 +15,10 @@ import {
 	type ValuePresetResult,
 } from "@nightshift/flows";
 import { useReactFlow } from "@xyflow/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PaletteItem } from "../../canvas";
 import { freeSpot, useNewNodeSpot } from "../../canvas";
+import type { Ghost, MetroBuilder, RingChoice } from "../../metro";
 import type { EditingSession } from "../session";
 import { useSettledSession } from "../session";
 import { CATALOG, type CatalogAdd, type CatalogEntry } from "./catalog";
@@ -27,6 +30,7 @@ type KitAdd = Extract<CatalogAdd, { kind: "kit" }>;
 
 const NODE_WIDTH = 224;
 const AFTER_GAP = 96;
+const OUTCOME_GAP = 160;
 
 type Point = { x: number; y: number };
 
@@ -51,6 +55,7 @@ export function useNodeAdder({
 	const [open, setOpen] = useState(false);
 	const [preset, setPreset] = useState<ValuePresetName | null>(null);
 	const anchor = useRef<Point | undefined>(undefined);
+	const link = useRef<Ghost | null>(null);
 	const spot = useNewNodeSpot();
 	const { getInternalNode } = useReactFlow();
 	const myKits = useMyKits({
@@ -76,6 +81,7 @@ export function useNodeAdder({
 		setOpen(false);
 		setPreset(null);
 		anchor.current = undefined;
+		link.current = null;
 	}, []);
 
 	useEffect(() => {
@@ -101,10 +107,10 @@ export function useNodeAdder({
 		};
 	}, []);
 
-	const from =
-		selection?.kind === "node"
-			? (flow.nodes.find((node) => node.id === selection.id) ?? null)
-			: null;
+	const linkedFrom = link.current?.from;
+	const fromId =
+		linkedFrom ?? (selection?.kind === "node" ? selection.id : undefined);
+	const from = flow.nodes.find((node) => node.id === fromId) ?? null;
 
 	const after = (node: FlowNode): Position => {
 		const width = getInternalNode(node.id)?.measured.width ?? NODE_WIDTH;
@@ -114,10 +120,29 @@ export function useNodeAdder({
 		});
 	};
 
-	const place = (item: PaletteItem) =>
-		from && NEW_NODE_TAKES[item] === "value"
+	const through = (now: Flow, ghost: Ghost): Position => {
+		const source = now.nodes.find((node) => node.id === ghost.from);
+		if (!source) return spot(now);
+		const index = Math.max(0, nodeOutcomes(source).indexOf(ghost.outcome));
+		const at = after(source);
+		return freeSpot(now, { x: at.x, y: at.y + index * OUTCOME_GAP });
+	};
+
+	const place = (item: PaletteItem) => {
+		const ghost = link.current;
+		if (ghost)
+			return addNodeAfter(
+				flow,
+				item,
+				ghost.from,
+				through(flow, ghost),
+				defaults,
+				ghost.outcome,
+			);
+		return from && NEW_NODE_TAKES[item] === "value"
 			? addNodeAfter(flow, item, from.id, after(from), defaults)
 			: addNode(flow, item, spot(flow, anchor.current), defaults);
+	};
 
 	const commit = ({ flow: next, id }: { flow: Flow; id: string }) => {
 		session.add(next);
@@ -126,10 +151,19 @@ export function useNodeAdder({
 
 	const addKit = async ({ flow: called, from: project }: KitAdd) => {
 		const at = anchor.current;
+		const ghost = link.current;
 		const name = project ? await myKits.copyHere(called, project) : called;
 		if (name === null) return;
 		const now = session.get().draft;
-		commit(addCalledNode(now, name, spot(now, at)));
+		const made = addCalledNode(
+			now,
+			name,
+			ghost ? through(now, ghost) : spot(now, at),
+		);
+		const linked = ghost
+			? addEdge(made.flow, ghost.from, ghost.outcome, made.id)
+			: null;
+		commit({ flow: linked?.flow ?? made.flow, id: made.id });
 	};
 
 	const pick = (entry: CatalogEntry) => {
@@ -180,7 +214,33 @@ export function useNodeAdder({
 		close();
 	};
 
+	const choices = useMemo(
+		(): RingChoice[] =>
+			[...CATALOG, ...myKits.entries].map((entry) => ({
+				key: entry.key,
+				family: entry.family,
+				label: entry.label,
+				icon: entry.icon,
+				kit: entry.add.kind === "kit",
+			})),
+		[myKits.entries],
+	);
+
+	const builder: MetroBuilder = {
+		choices,
+		recent: recent.items,
+		place: (ghost, key) => {
+			const entry = [...CATALOG, ...myKits.entries].find(
+				(candidate) => candidate.key === key,
+			);
+			if (!entry || disabled) return;
+			link.current = ghost;
+			pick(entry);
+		},
+	};
+
 	return {
+		builder,
 		open,
 		show,
 		close,

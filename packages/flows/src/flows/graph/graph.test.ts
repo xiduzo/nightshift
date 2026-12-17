@@ -128,6 +128,18 @@ describe("addNodeAfter", () => {
 		]);
 	});
 
+	test("it follows the outcome it is given", () => {
+		const result = addNodeAfter(
+			flowOf(fetch),
+			"convert",
+			"fetch",
+			later,
+			{},
+			"fail",
+		);
+		expect(result.flow.edges.map((edge) => edge.outcome)).toEqual(["fail"]);
+	});
+
 	test("Since last run compares the one list in the main output", () => {
 		const result = addNodeAfter(
 			flowOf(fetch, feed),

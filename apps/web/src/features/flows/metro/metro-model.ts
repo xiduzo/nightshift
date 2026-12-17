@@ -6,7 +6,15 @@ export type MetroTraffic = {
 	nodes: ReadonlyMap<string, number>;
 };
 
-export type StationShape = "start" | "end" | "stop" | "choice" | "ring";
+export type StationShape =
+	| "start"
+	| "end"
+	| "stop"
+	| "choice"
+	| "ring"
+	| "ghost";
+
+export type Ghost = { from: string; outcome: string };
 
 export type LineKind = "usual" | "fixing" | "you" | "ends";
 
@@ -31,6 +39,7 @@ export type MetroStation = {
 	span: Box;
 	upright: boolean;
 	caption: Caption;
+	ghost: Ghost | null;
 };
 
 export type LineName = Point & { angle: number; text: string };
@@ -50,6 +59,7 @@ export type MetroLine = {
 	max: number | null;
 	length: number;
 	loop: boolean;
+	ghost: boolean;
 };
 
 export type MetroMap = {
