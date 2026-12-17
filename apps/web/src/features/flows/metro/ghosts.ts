@@ -41,7 +41,13 @@ const SPOTS: readonly [number, number][] = [
 	[1, 1],
 	[0, 2],
 	[0.5, 1.5],
+	[-0.5, 1.5],
 	[1, 2],
+	[1.5, 0.5],
+	[1.5, 1.5],
+	[0.5, 2.5],
+	[-0.5, 2.5],
+	[1.5, 2.5],
 ];
 
 export function placeGhost(
@@ -54,8 +60,10 @@ export function placeGhost(
 	SPOTS.forEach(([dc, dr], rank) => {
 		const at = { x: from.x + dc * METRO.col, y: from.y + dr * METRO.row };
 		if (at.y < 0 || (dr < 0 && from.y + dr * METRO.row <= 0)) return;
+		const gap = (stop: Point) => Math.hypot(stop.x - at.x, stop.y - at.y);
+		if (stops.some((stop) => gap(stop) < METRO.row / 2)) return;
 		const crowded =
-			stops.some((stop) => Math.hypot(stop.x - at.x, stop.y - at.y) < 50) ||
+			stops.some((stop) => gap(stop) < 50) ||
 			routed.some((points) =>
 				points.some((b, i) => {
 					const a = points[i - 1];
@@ -65,7 +73,7 @@ export function placeGhost(
 		const route = routeForward(from, at, stops, routed);
 		const cost =
 			(crowded ? 1000 : 0) +
-			route.cost +
+			3 * route.cost +
 			8 * rank +
 			0.4 * lengthOf(route.points);
 		if (cost < bestCost) {

@@ -3,6 +3,7 @@ import { type Flow, flowSchema, newFlow } from "@nightshift/flows";
 import { afterStation } from "./after";
 import { captionBox, captionWidth, PILL } from "./captions";
 import { chevronStops, cutCorners, segmentHitsBox } from "./geometry";
+import { placeGhost } from "./ghosts";
 import { metroLayout } from "./metro-layout";
 import { METRO, type Point } from "./metro-model";
 
@@ -379,6 +380,18 @@ describe("dashed stations for outcomes with no line yet", () => {
 		expect(names).toEqual(["pass", "fail"]);
 	});
 
+	test("a dashed station never lands on another station", () => {
+		const taken = { x: 0, y: METRO.row, near: 20 };
+		const walls = [-0.5, 0.5, 1, 1.5].map((c) => [
+			{ x: c * METRO.col, y: -METRO.row },
+			{ x: c * METRO.col, y: 4 * METRO.row },
+		]);
+		const spot = placeGhost({ x: 0, y: 0 }, [taken], walls);
+		expect(
+			Math.hypot(spot.at.x - taken.x, spot.at.y - taken.y),
+		).toBeGreaterThanOrEqual(METRO.row / 2);
+	});
+
 	test("the usual way goes on along the main line to its dashed station", () => {
 		const next = metroLayout(open, undefined, true).stations.find(
 			(station) => station.ghost?.outcome === "pass",
@@ -514,6 +527,45 @@ describe("the rules of a clean route map", () => {
 		]);
 		const [one, two] = both;
 		expect(one?.points).not.toEqual(two?.points);
+	});
+
+	test("two lines that never part keep their side all the way", () => {
+		const climb = flowOf(
+			[
+				command("list"),
+				command("check"),
+				command("look"),
+				command("fix"),
+				end("report", "done"),
+			],
+			[
+				edge("list", "pass", "check"),
+				edge("check", "pass", "report"),
+				edge("list", "odd", "look"),
+				edge("look", "pass", "report"),
+				edge("list", "fail", "fix"),
+				edge("fix", "pass", "report"),
+				edge("fix", "retry", "report"),
+			],
+		);
+		const map = metroLayout(climb);
+		const [one, two] = map.lines.filter((line) => line.from === "fix");
+		const pieces = (line: typeof one) =>
+			(line?.points ?? []).slice(1).map((b, i) => [line?.points[i], b]);
+		const turn = (a: Point, b: Point, c: Point) =>
+			Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+		const crossings = pieces(one).filter(([a, b]) =>
+			pieces(two).some(
+				([c, d]) =>
+					a &&
+					b &&
+					c &&
+					d &&
+					turn(a, b, c) * turn(a, b, d) < 0 &&
+					turn(c, d, a) * turn(c, d, b) < 0,
+			),
+		);
+		expect(crossings).toEqual([]);
 	});
 
 	test("an outcome name keeps clear of every station", () => {

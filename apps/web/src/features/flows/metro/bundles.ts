@@ -163,9 +163,11 @@ function sideOf(a: Seg, b: Seg): number {
 		const side = walk(walker(a, w), walker(b, w), w, 0);
 		if (side !== 0) return sense * side;
 	}
+	const travel = walker(a, a.d).step;
 	return (
-		Math.sign(RANK[a.line.kind] - RANK[b.line.kind]) ||
-		(a.line.id < b.line.id ? -1 : 1)
+		travel *
+		(Math.sign(RANK[a.line.kind] - RANK[b.line.kind]) ||
+			(a.line.id < b.line.id ? -1 : 1))
 	);
 }
 
