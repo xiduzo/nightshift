@@ -164,25 +164,12 @@ function VariableTable({
 							kind={row.type ? TYPE_LABEL[row.type] : undefined}
 							value={row.last.value}
 							fresh={fresh}
-							aside={
-								row.last.stepId === null ? (
-									row.last.kept ? (
-										"kept from an earlier run"
-									) : (
-										"start value"
-									)
-								) : (
-									<>
-										<SetBy
-											change={row.last}
-											steps={steps}
-											onShowStep={onShowStep}
-										/>
-										<LocalTime at={row.last.at}>
-											· {formatTime(row.last.at)}
-										</LocalTime>
-									</>
-								)
+							meta={
+								<ChangeMeta
+									change={row.last}
+									steps={steps}
+									onShowStep={onShowStep}
+								/>
 							}
 							onHistory={() => onOpen(row.name)}
 						/>
@@ -193,18 +180,50 @@ function VariableTable({
 	);
 }
 
+export function ChangeMeta({
+	change,
+	steps,
+	onShowStep,
+}: {
+	change: Pick<VariableChange, "stepId" | "kept" | "at"> | null;
+	steps: StepSummary[];
+	onShowStep: (stepId: string) => void;
+}) {
+	if (change === null) return "no value yet";
+	if (change.stepId === null) {
+		return change.kept ? "kept from an earlier run" : "start value";
+	}
+	const stepId = change.stepId;
+	const step = steps.find((one) => one.id === stepId);
+	return (
+		<>
+			set by{" "}
+			<button
+				type="button"
+				className="rounded-sm font-mono underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+				title="Show this step"
+				onClick={() => onShowStep(stepId)}
+			>
+				{step?.nodeId ?? "a step"}
+				{step && step.visit > 1 ? ` (${step.visit}×)` : null}
+			</button>{" "}
+			· <LocalTime at={change.at}>{formatTime(change.at)}</LocalTime>
+		</>
+	);
+}
+
 export function ValueRow({
 	name,
 	kind,
 	value,
-	aside,
+	meta,
 	fresh = false,
 	onHistory,
 }: {
 	name: string;
 	kind?: string;
 	value: unknown;
-	aside?: ReactNode;
+	meta?: ReactNode;
 	fresh?: boolean;
 	onHistory?: () => void;
 }) {
@@ -214,12 +233,24 @@ export function ValueRow({
 			variant={fresh ? "outline" : "muted"}
 			className={cn(fresh && "border-status-running/30 bg-status-running/10")}
 		>
-			<ItemContent className="min-w-0 gap-0.5">
-				<ItemDescription
-					className="truncate font-mono text-xs"
-					title={kind ? `${name} · ${kind}` : name}
-				>
-					{name}
+			<ItemContent className="min-w-0 gap-1">
+				<ItemDescription className="flex min-w-0 items-baseline gap-3 text-xs">
+					<span
+						className="min-w-0 truncate font-mono"
+						title={kind ? `${name} · ${kind}` : name}
+					>
+						{name}
+					</span>
+					{meta ? (
+						<span
+							className={cn(
+								"ml-auto shrink-0 whitespace-nowrap",
+								fresh && "text-status-running",
+							)}
+						>
+							{meta}
+						</span>
+					) : null}
 				</ItemDescription>
 				<ItemTitle className="w-full min-w-0 font-mono font-normal">
 					<span className="min-w-0 truncate">
@@ -227,18 +258,8 @@ export function ValueRow({
 					</span>
 				</ItemTitle>
 			</ItemContent>
-			<ItemActions className="gap-1 text-xs">
-				{aside ? (
-					<span
-						className={cn(
-							"flex items-center gap-1 whitespace-nowrap",
-							fresh ? "text-status-running" : "text-muted-foreground",
-						)}
-					>
-						{aside}
-					</span>
-				) : null}
-				{onHistory ? (
+			{onHistory ? (
+				<ItemActions>
 					<Button
 						variant="ghost"
 						size="icon-xs"
@@ -247,8 +268,8 @@ export function ValueRow({
 					>
 						<HistoryIcon aria-hidden="true" />
 					</Button>
-				) : null}
-			</ItemActions>
+				</ItemActions>
+			) : null}
 		</Item>
 	);
 }
