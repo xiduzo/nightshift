@@ -1,4 +1,4 @@
-import { cutCorners, segmentHitsBox } from "./geometry";
+import { cutCorners, grow, segmentHitsBox } from "./geometry";
 import type {
 	Box,
 	Caption,
@@ -118,8 +118,4 @@ export function captionBox(
 
 function meets(a: Box, b: Box): boolean {
 	return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
-}
-
-function grow(box: Box, by: number): Box {
-	return { x0: box.x0 - by, y0: box.y0 - by, x1: box.x1 + by, y1: box.y1 + by };
 }

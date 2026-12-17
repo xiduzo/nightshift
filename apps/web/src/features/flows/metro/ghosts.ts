@@ -6,7 +6,7 @@ import {
 } from "@nightshift/flows";
 import { distanceToSegment, lengthOf } from "./geometry";
 import { type Ghost, METRO, type Point } from "./metro-model";
-import { routeForward, type Stop } from "./routes";
+import { FLUSH, type Overhang, routeForward, type Stop } from "./routes";
 
 export function withGhosts(flow: Flow): {
 	flow: Flow;
@@ -59,6 +59,7 @@ const SPOTS: readonly { x: number; y: number; lean: number }[] = [
 
 export function placeGhost(
 	from: Point,
+	side: Overhang,
 	stops: readonly Stop[],
 	routed: readonly (readonly Point[])[],
 	room: number,
@@ -78,7 +79,10 @@ export function placeGhost(
 					return a !== undefined && distanceToSegment(at, a, b) < 24;
 				}),
 			);
-		const route = routeForward(from, at, stops, routed);
+		const route = routeForward(from, at, stops, routed, {
+			from: side,
+			to: FLUSH,
+		});
 		const straight = Math.max(
 			0,
 			...route.points.slice(1).map((b, i) => {

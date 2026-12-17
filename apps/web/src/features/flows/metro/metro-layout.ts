@@ -15,7 +15,7 @@ import {
 	PILL,
 	spanOf,
 } from "./captions";
-import { cutCorners, lengthOf, loopPath } from "./geometry";
+import { cutCorners, grow, lengthOf, loopPath } from "./geometry";
 import { placeGhost, withGhosts } from "./ghosts";
 import { planLoops } from "./loops";
 import {
@@ -31,7 +31,7 @@ import {
 	type StationShape,
 } from "./metro-model";
 import { nameRoom, placeNames } from "./names";
-import { routeForward, type Stop } from "./routes";
+import { FLUSH, type Overhang, routeForward, type Stop } from "./routes";
 
 const FAILING = new Set(["fail", "error", "timeout", "halted", "stopped"]);
 
@@ -41,11 +41,36 @@ export function metroLayout(
 	showGhosts = false,
 ): MetroMap {
 	const extra = new Map<number, number>();
+	const overhang = new Map<string, Overhang>();
 	for (let pass = 0; ; pass++) {
-		const { map, short } = layoutOnce(given, traffic, showGhosts, extra);
-		if (short.size === 0 || pass === 3) return map;
+		const { map, short, wide } = layoutOnce(
+			given,
+			traffic,
+			showGhosts,
+			extra,
+			overhang,
+		);
+		const grew = [...wide].filter(([id, side]) => {
+			const was = overhang.get(id) ?? FLUSH;
+			return (
+				side.left > was.left + 1 ||
+				side.right > was.right + 1 ||
+				side.up > was.up + 1 ||
+				side.down > was.down + 1
+			);
+		});
+		if ((short.size === 0 && grew.length === 0) || pass === 5) return map;
 		for (const [gap, need] of short)
 			extra.set(gap, (extra.get(gap) ?? 0) + Math.ceil(need / 2));
+		for (const [id, side] of grew) {
+			const was = overhang.get(id) ?? FLUSH;
+			overhang.set(id, {
+				left: Math.max(was.left, side.left),
+				right: Math.max(was.right, side.right),
+				up: Math.max(was.up, side.up),
+				down: Math.max(was.down, side.down),
+			});
+		}
 	}
 }
 
@@ -54,7 +79,12 @@ function layoutOnce(
 	traffic: MetroTraffic | undefined,
 	showGhosts: boolean,
 	extra: ReadonlyMap<number, number>,
-): { map: MetroMap; short: Map<number, number> } {
+	overhang: ReadonlyMap<string, Overhang>,
+): {
+	map: MetroMap;
+	short: Map<number, number>;
+	wide: Map<string, Overhang>;
+} {
 	const { flow, ghosts } = showGhosts
 		? withGhosts(given)
 		: { flow: given, ghosts: new Map<string, Ghost>() };
@@ -66,7 +96,7 @@ function layoutOnce(
 	);
 	const col = ranks(flow, forward);
 	const tail = longestTail(flow, forward, col);
-	const main = mainLine(flow, forward, tail, traffic);
+	const main = mainLine(flow, forward, tail, traffic, ghosts);
 	const row = rows(flow, forward, main, col, traffic, ghosts);
 	const xOf = (c: number) =>
 		c * METRO.col +
@@ -127,17 +157,16 @@ function layoutOnce(
 	for (const line of lines
 		.filter((each) => !each.loop && !loose.has(each.to))
 		.sort((a, b) => reach(a) - reach(b))) {
-		line.points = routeForward(
-			at(line.from),
-			at(line.to),
-			stops,
-			routed,
-		).points;
+		line.points = routeForward(at(line.from), at(line.to), stops, routed, {
+			from: overhang.get(line.from) ?? FLUSH,
+			to: overhang.get(line.to) ?? FLUSH,
+		}).points;
 		routed.push(line.points);
 	}
 	for (const line of lines.filter((each) => loose.has(each.to))) {
 		const spot = placeGhost(
 			at(line.from),
+			overhang.get(line.from) ?? FLUSH,
 			stops,
 			routed,
 			nameRoom(line.edge.outcome),
@@ -149,7 +178,10 @@ function layoutOnce(
 		routed.push(spot.points);
 		stops.push({ ...spot.at, near: 20 });
 	}
-	const stationPoints = flow.nodes.map((node) => at(node.id));
+	const stationPoints = flow.nodes.map((node) => ({
+		...at(node.id),
+		dashed: ghosts.has(node.id),
+	}));
 	const gap = bandGap(lines);
 	const loops = lines.filter((line) => line.loop);
 	const plans = planLoops(
@@ -272,7 +304,18 @@ function layoutOnce(
 		width: Math.max(...xs) + MARGIN - minX,
 		height: Math.max(...ys) + MARGIN - minY,
 	};
-	return { map, short };
+	const wide = new Map(
+		stations.map((s): [string, Overhang] => [
+			s.node.id,
+			{
+				left: beyond(s.at.x - s.span.x0),
+				right: beyond(s.span.x1 - s.at.x),
+				up: beyond(s.at.y - s.span.y0),
+				down: beyond(s.span.y1 - s.at.y),
+			},
+		]),
+	);
+	return { map, short, wide };
 }
 
 const MARGIN = 40;
@@ -288,15 +331,6 @@ const MEANING_COLOR: Record<LineKind, OutcomeColor> = {
 	ends: "gray",
 };
 
-function grow(box: Box, by: number): Box {
-	return {
-		x0: box.x0 - by,
-		y0: box.y0 - by,
-		x1: box.x1 + by,
-		y1: box.y1 + by,
-	};
-}
-
 function groupBy<T>(items: readonly T[], key: (item: T) => string) {
 	const groups = new Map<string, T[]>();
 	for (const item of items) {
@@ -306,6 +340,10 @@ function groupBy<T>(items: readonly T[], key: (item: T) => string) {
 		else groups.set(k, [item]);
 	}
 	return groups;
+}
+
+function beyond(extent: number): number {
+	return extent > 1 ? extent + PILL : 0;
 }
 
 function backEdges(
@@ -377,6 +415,7 @@ function mainLine(
 	forward: readonly FlowEdge[],
 	tail: ReadonlyMap<string, number>,
 	traffic: MetroTraffic | undefined,
+	ghosts: ReadonlyMap<string, Ghost>,
 ): Set<string> {
 	const nodes = new Map(flow.nodes.map((node) => [node.id, node]));
 	const order = new Map(flow.edges.map((edge, index) => [edge.id, index]));
@@ -387,17 +426,39 @@ function mainLine(
 		const fails = target?.type === "end" && target.status === "failed";
 		return !asksPerson && !fails && !FAILING.has(edge.outcome);
 	};
+	const finishes = new Set(
+		flow.nodes
+			.filter(
+				(node) =>
+					node.type === "end" &&
+					node.status !== "failed" &&
+					!ghosts.has(node.id),
+			)
+			.map((node) => node.id),
+	);
+	for (let grew = true; grew; ) {
+		grew = false;
+		for (const edge of forward)
+			if (finishes.has(edge.to) && !finishes.has(edge.from)) {
+				finishes.add(edge.from);
+				grew = true;
+			}
+	}
 	const main = new Set<string>([flow.start]);
 	let current = flow.start;
 	for (;;) {
 		const options = outgoing.get(current) ?? [];
+		const ends = (edge: FlowEdge) => (finishes.has(edge.to) ? 1 : 0);
 		const next = traffic
 			? best(
 					options,
 					(edge) =>
 						(traffic.edges.get(edge.id) ?? 0) * 1000 + (tail.get(edge.to) ?? 0),
 				)
-			: best(options.filter(usual), (edge) => -(order.get(edge.id) ?? 0));
+			: best(
+					options.filter(usual),
+					(edge) => ends(edge) * 1e6 - (order.get(edge.id) ?? 0),
+				);
 		if (!next || main.has(next.to)) return main;
 		main.add(next.to);
 		current = next.to;

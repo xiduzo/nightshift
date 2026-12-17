@@ -5,7 +5,8 @@ import { captionBox, captionWidth } from "./captions";
 import { chevronStops, cutCorners, segmentHitsBox } from "./geometry";
 import { placeGhost } from "./ghosts";
 import { metroLayout } from "./metro-layout";
-import { METRO } from "./metro-model";
+import { METRO, type Point } from "./metro-model";
+import { FLUSH, routeForward } from "./routes";
 import {
 	command,
 	edge,
@@ -320,13 +321,30 @@ describe("dashed stations for outcomes with no line yet", () => {
 		expect(names).toEqual(["pass", "fail"]);
 	});
 
+	test("a line into a wide station keeps a straight piece past its edge", () => {
+		const wide = { ...FLUSH, left: 60 };
+		const { points } = routeForward(
+			{ x: 0, y: 0 },
+			{ x: 300, y: 260 },
+			[],
+			[],
+			{
+				from: FLUSH,
+				to: wide,
+			},
+		);
+		const [before, at] = points.slice(-2) as [Point, Point];
+		expect(before.y).toBe(at.y);
+		expect(at.x - before.x).toBeGreaterThanOrEqual(wide.left + METRO.stub);
+	});
+
 	test("a dashed station never lands on another station", () => {
 		const taken = { x: 0, y: METRO.row, near: 20 };
 		const walls = [-0.5, 0.5, 1, 1.5].map((c) => [
 			{ x: c * METRO.col, y: -METRO.row },
 			{ x: c * METRO.col, y: 4 * METRO.row },
 		]);
-		const spot = placeGhost({ x: 0, y: 0 }, [taken], walls, 0);
+		const spot = placeGhost({ x: 0, y: 0 }, FLUSH, [taken], walls, 0);
 		expect(
 			Math.hypot(spot.at.x - taken.x, spot.at.y - taken.y),
 		).toBeGreaterThanOrEqual(METRO.row / 2);

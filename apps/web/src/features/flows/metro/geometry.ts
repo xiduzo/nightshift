@@ -86,9 +86,13 @@ export function forwardRoutes(from: Point, to: Point): Point[][] {
 			for (let at = METRO.row / 2; at < ay; at += METRO.row) heights.push(at);
 		const levels = (away ? heights : [...heights].reverse()).map(level);
 		const rise = rises(halves(ax));
+		const bends =
+			slack < 2 * stub && ax >= 2 * stub
+				? [via(Math.round(ax / 2))]
+				: ([] as Point[][]);
 		return away
-			? [early, ...levels, middle, late]
-			: [...rise, late, ...levels, middle, early];
+			? [early, ...levels, middle, late, ...bends]
+			: [...rise, late, ...levels, middle, early, ...bends];
 	}
 	const vias = away ? halves(ax).map((at) => via(at)) : rises(halves(ax));
 	const peel = Math.min(stub, ax / 2);
@@ -189,7 +193,11 @@ export function cutCorners(
 			out.push(corner);
 			continue;
 		}
-		const cut = cuts[i - 1] ?? METRO.turn;
+		const room = Math.min(
+			Math.hypot(corner.x - before.x, corner.y - before.y),
+			Math.hypot(after.x - corner.x, after.y - corner.y),
+		);
+		const cut = Math.min(cuts[i - 1] ?? METRO.turn, room / 2);
 		out.push(toward(corner, before, cut), toward(corner, after, cut));
 	}
 	out.push(points.at(-1) as Point);
@@ -239,6 +247,10 @@ export function distanceToSegment(p: Point, a: Point, b: Point): number {
 					Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / length),
 				);
 	return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t));
+}
+
+export function grow(box: Box, by: number): Box {
+	return { x0: box.x0 - by, y0: box.y0 - by, x1: box.x1 + by, y1: box.y1 + by };
 }
 
 export function distanceToBox(p: Point, box: Box): number {

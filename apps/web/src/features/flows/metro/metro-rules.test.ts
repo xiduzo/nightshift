@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { PILL } from "./captions";
-import { cutCorners, distanceToBox } from "./geometry";
+import { cutCorners, distanceToBox, distanceToSegment, grow } from "./geometry";
 import { metroLayout } from "./metro-layout";
 import { METRO, type Point } from "./metro-model";
 import { nameWidth } from "./names";
@@ -100,7 +100,42 @@ describe("the rules of a clean route map", () => {
 			edge("write", "pass", "report"),
 		],
 	);
-	const maps = [fan, renovate, reviews, widened, climbs].map((flow) =>
+	const hub = flowOf(
+		[
+			command("collect"),
+			command("prepare"),
+			command("write"),
+			command("where"),
+			command("capture"),
+			command("local"),
+			command("draft"),
+			command("review"),
+			command("publish"),
+			end("done", "done"),
+		],
+		[
+			edge("collect", "ready", "write"),
+			edge("collect", "ask", "prepare"),
+			edge("prepare", "started", "write"),
+			edge("prepare", "not-built", "write"),
+			edge("prepare", "failed", "write"),
+			edge("write", "capture", "where"),
+			edge("write", "written", "draft"),
+			edge("where", "live", "capture"),
+			edge("where", "local", "local"),
+			edge("capture", "taken", "write"),
+			edge("capture", "broken", "write"),
+			edge("capture", "failed", "write"),
+			edge("local", "taken", "write"),
+			edge("local", "broken", "write"),
+			edge("local", "failed", "write"),
+			edge("draft", "pass", "review"),
+			edge("review", "pass", "publish"),
+			edge("publish", "pass", "done"),
+		],
+		"collect",
+	);
+	const maps = [fan, renovate, reviews, widened, climbs, hub].map((flow) =>
 		metroLayout(flow, undefined, true),
 	);
 	const pieces = (line: ReturnType<typeof metroLayout>["lines"][number]) => {
@@ -137,6 +172,49 @@ describe("the rules of a clean route map", () => {
 					expect(before.x * next.x + before.y * next.y).toBeGreaterThan(-0.01);
 				}
 			}
+	});
+
+	test("a line meets a station straight, out past the station", () => {
+		for (const map of maps)
+			for (const line of map.lines) {
+				const { points } = line;
+				for (const [id, at, next] of [
+					[line.from, points[0], points[1]],
+					[line.to, points.at(-1), points.at(-2)],
+				] as const) {
+					if (!at || !next || points.length < 3) continue;
+					expect(next.x === at.x || next.y === at.y).toBe(true);
+					const box = grow(station(map, id).span, PILL);
+					expect(distanceToBox(next, box)).toBeGreaterThan(0);
+				}
+			}
+	});
+
+	test("a route back never runs through a station", () => {
+		for (const map of maps)
+			for (const line of map.lines.filter((each) => each.loop))
+				for (const each of map.stations) {
+					if (each.ghost) continue;
+					if (each.node.id === line.from || each.node.id === line.to) continue;
+					for (const [a, b] of pieces(line))
+						expect(distanceToSegment(each.at, a, b)).toBeGreaterThan(PILL);
+				}
+	});
+
+	test("a route back from below the line returns below it", () => {
+		const map = metroLayout(hub);
+		const below = station(map, "capture").at.y;
+		for (const outcome of ["taken", "broken", "failed"]) {
+			const back = map.lines.find(
+				(each) =>
+					each.from === "capture" &&
+					each.to === "write" &&
+					each.edge.outcome === outcome,
+			);
+			expect(Math.max(...(back?.points ?? []).map((p) => p.y))).toBeGreaterThan(
+				below,
+			);
+		}
 	});
 
 	test("two lines never run on top of each other", () => {
