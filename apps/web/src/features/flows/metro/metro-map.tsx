@@ -13,6 +13,7 @@ import type {
 	MetroStation,
 	MetroTraffic,
 } from "./metro-model";
+import { MetroViewport } from "./viewport";
 
 const LINE_COLOR: Record<LineKind, string> = {
 	main: "var(--outcome-green)",
@@ -21,6 +22,10 @@ const LINE_COLOR: Record<LineKind, string> = {
 	failure: "var(--outcome-red)",
 	spur: "var(--muted-foreground)",
 };
+
+function colorOf(line: MetroLine): string {
+	return LINE_COLOR[line.kind];
+}
 
 const LINE_ORDER: Record<LineKind, number> = {
 	spur: 0,
@@ -74,11 +79,8 @@ export function MetroMap({
 						: "Runs go left to right. Point at a station to see what comes next."}
 				</span>
 			</div>
-			<div className="min-h-0 flex-1 overflow-auto">
-				<div
-					className="relative mx-auto"
-					style={{ width: map.width, height: map.height }}
-				>
+			<div className="min-h-0 flex-1">
+				<MetroViewport map={map} colorOf={colorOf}>
 					<svg
 						width={map.width}
 						height={map.height}
@@ -137,7 +139,7 @@ export function MetroMap({
 							onPoint={setHovered}
 						/>
 					))}
-				</div>
+				</MetroViewport>
 			</div>
 			<div className="flex items-center gap-2 border-t px-6 py-2.5 text-xs text-muted-foreground">
 				<MousePointerClickIcon className="size-3.5" aria-hidden="true" />
