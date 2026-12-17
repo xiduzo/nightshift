@@ -9,13 +9,19 @@ import {
 	DropdownMenuTrigger,
 } from "@nightshift/ui/components/dropdown-menu";
 import {
+	ToggleGroup,
+	ToggleGroupItem,
+} from "@nightshift/ui/components/toggle-group";
+import {
 	CopyIcon,
 	DownloadIcon,
 	HistoryIcon,
 	MoreHorizontalIcon,
 	PlayIcon,
 	Redo2Icon,
+	RouteIcon,
 	Undo2Icon,
+	WorkflowIcon,
 } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 import { AgentButton } from "@/shared/agent-button";
@@ -27,6 +33,8 @@ import type { useRevisionView } from "./revisions";
 import type { useFlowSave } from "./saving";
 import { SaveButton } from "./saving";
 import type { EditingSession } from "./session";
+
+export type EditorView = "canvas" | "map";
 
 export function EditorHeader({
 	projectName,
@@ -51,6 +59,8 @@ export function EditorHeader({
 	selectNode,
 	setStarting,
 	runBlockedBy,
+	view,
+	setView,
 }: {
 	projectName: string | undefined;
 	projectId: string;
@@ -74,6 +84,8 @@ export function EditorHeader({
 	selectNode: (nodeId: string) => void;
 	setStarting: Dispatch<SetStateAction<boolean>>;
 	runBlockedBy: string | null;
+	view: EditorView;
+	setView: (view: EditorView) => void;
 }) {
 	return (
 		<SiteHeader
@@ -90,6 +102,26 @@ export function EditorHeader({
 				{ label: <span className="font-mono">{name}</span> },
 			]}
 		>
+			<ToggleGroup
+				variant="outline"
+				size="sm"
+				spacing={0}
+				aria-label="View"
+				value={[view]}
+				onValueChange={(value) => {
+					const next = value[0] as EditorView | undefined;
+					if (next) setView(next);
+				}}
+			>
+				<ToggleGroupItem value="canvas">
+					<WorkflowIcon />
+					Canvas
+				</ToggleGroupItem>
+				<ToggleGroupItem value="map">
+					<RouteIcon />
+					Map
+				</ToggleGroupItem>
+			</ToggleGroup>
 			<SaveButton
 				state={
 					saveFlow.isPending

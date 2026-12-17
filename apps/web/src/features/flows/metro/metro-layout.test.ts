@@ -1,0 +1,132 @@
+import { describe, expect, test } from "bun:test";
+import { type Flow, flowSchema, newFlow } from "@nightshift/flows";
+import { metroLayout } from "./metro-layout";
+
+const at = { x: 0, y: 0 };
+const command = (id: string) => ({
+	id,
+	type: "command",
+	command: "true",
+	position: at,
+});
+const end = (id: string, status: "done" | "failed" | "nothing-to-do") => ({
+	id,
+	type: "end",
+	status,
+	position: at,
+});
+const gate = (id: string) => ({
+	id,
+	type: "decision",
+	by: "person",
+	prompt: "Merge?",
+	options: [{ name: "yes" }, { name: "no" }],
+	position: at,
+});
+const edge = (from: string, outcome: string, to: string) => ({
+	id: `${from}-${outcome}-${to}`,
+	from,
+	outcome,
+	to,
+});
+
+function flowOf(nodes: object[], edges: object[], start = "list"): Flow {
+	return flowSchema.parse({ ...newFlow(), start, nodes, edges });
+}
+
+const renovate = flowOf(
+	[
+		command("list"),
+		command("take"),
+		command("review"),
+		command("fix"),
+		command("merge"),
+		end("none", "nothing-to-do"),
+		end("report", "done"),
+	],
+	[
+		edge("list", "pass", "take"),
+		edge("list", "fail", "none"),
+		edge("take", "pass", "review"),
+		edge("review", "pass", "merge"),
+		edge("review", "fail", "fix"),
+		edge("fix", "pass", "merge"),
+		edge("merge", "pass", "take"),
+		edge("take", "fail", "report"),
+	],
+);
+
+function station(map: ReturnType<typeof metroLayout>, id: string) {
+	const found = map.stations.find((s) => s.node.id === id);
+	if (!found) throw new Error(`no station ${id}`);
+	return found;
+}
+
+describe("metroLayout", () => {
+	test("puts the longest route on one straight line", () => {
+		const map = metroLayout(renovate);
+		const main = ["list", "take", "review", "fix", "merge"];
+		const ys = main.map((id) => station(map, id).at.y);
+		expect(new Set(ys).size).toBe(1);
+		expect(main.every((id) => station(map, id).onMain)).toBe(true);
+	});
+
+	test("hangs a dead end under the station it leaves", () => {
+		const map = metroLayout(renovate);
+		expect(station(map, "none").at.x).toBe(station(map, "list").at.x);
+		expect(station(map, "none").at.y).not.toBe(station(map, "list").at.y);
+	});
+
+	test("draws a route back as a loop on the main line", () => {
+		const map = metroLayout(renovate);
+		const back = map.lines.find((line) => line.from === "merge");
+		expect(back?.loop).toBe(true);
+		expect(back?.kind).toBe("main");
+	});
+
+	test("the busiest route becomes the main line", () => {
+		const traffic = {
+			runs: 10,
+			edges: new Map([
+				["list-pass-take", 10],
+				["take-pass-review", 10],
+				["review-pass-merge", 9],
+				["review-fail-fix", 1],
+				["fix-pass-merge", 1],
+			]),
+			nodes: new Map<string, number>(),
+		};
+		const map = metroLayout(renovate, traffic);
+		expect(station(map, "fix").onMain).toBe(false);
+		expect(station(map, "merge").onMain).toBe(true);
+		const busy = map.lines.find(
+			(line) => line.from === "review" && line.to === "merge",
+		);
+		const quiet = map.lines.find(
+			(line) => line.from === "review" && line.to === "fix",
+		);
+		expect(busy?.width ?? 0).toBeGreaterThan(quiet?.width ?? 0);
+	});
+
+	test("a route to a Gate stands out", () => {
+		const flow = flowOf(
+			[command("list"), gate("ask"), end("report", "done")],
+			[
+				edge("list", "fail", "ask"),
+				edge("list", "pass", "report"),
+				edge("ask", "yes", "report"),
+			],
+		);
+		const map = metroLayout(flow);
+		expect(map.lines.find((line) => line.to === "ask")?.kind).toBe("attention");
+	});
+
+	test("every station lies inside the map", () => {
+		const map = metroLayout(renovate);
+		for (const s of map.stations) {
+			expect(s.at.y).toBeGreaterThan(0);
+			expect(s.at.y).toBeLessThan(map.height);
+			expect(s.at.x).toBeLessThan(map.width);
+		}
+	});
+});

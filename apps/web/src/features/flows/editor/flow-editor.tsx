@@ -20,6 +20,7 @@ import {
 } from "../canvas";
 import type { ChatLink } from "../chat";
 import { proposalCanvas, useChatPanel } from "../chat";
+import { MetroMap } from "../metro";
 import { useTestMarks } from "../test-run";
 import type { CatalogEntry } from "./add-node";
 import { useNodeAdder } from "./add-node";
@@ -27,7 +28,7 @@ import { useFlowClipboard } from "./clipboard";
 import { checkFlow } from "./draft";
 import { EditorCanvas } from "./editing-canvas";
 import { EditorDialogs } from "./editor-dialogs";
-import { EditorHeader } from "./editor-header";
+import { EditorHeader, type EditorView } from "./editor-header";
 import { EditorPanels } from "./editor-panels";
 import { ProjectFlowsContext, ProjectFolderContext } from "./project";
 import { useRevisionView } from "./revisions";
@@ -130,6 +131,7 @@ function Editor({
 	const shape = useFlowShape(draft);
 	const check = useMemo(() => checkFlow(shape, place), [shape, place]);
 	const [starting, setStarting] = useState(false);
+	const [view, setView] = useState<EditorView>("canvas");
 	const { savable } = check;
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [dragging, setDragging] = useState<CatalogEntry | null>(null);
@@ -335,6 +337,8 @@ function Editor({
 				selectNode={selectNode}
 				setStarting={setStarting}
 				runBlockedBy={runBlockedBy}
+				view={view}
+				setView={setView}
 			/>
 
 			<DeviceNamesContext.Provider value={deviceNames}>
@@ -342,36 +346,44 @@ function Editor({
 					<ProjectFolderContext.Provider value={folder}>
 						<div className="relative h-[calc(100svh-3.5rem)] min-h-0">
 							<div className="absolute inset-0" inert={subflows.inside}>
-								<OpenFlowContext.Provider value={openFlow}>
-									<EnterSubflowContext.Provider value={subflows.enter}>
-										<DraftCanvas
-											key={
-												revisionPreview
-													? `revision:${shownRevision?.revisionId}`
-													: preview
-														? "proposal"
-														: "draft"
-											}
-											session={session}
-											shown={preview?.flow}
-											routesKey={`${projectId}/${name}${revisionPreview ? `#revision:${shownRevision?.revisionId}` : preview ? "#proposal" : ""}`}
-											check={previewCheck ?? check}
-											onFlowChange={preview ? ignoreChange : session.edit}
-											onMoving={session.moving}
-											preview={preview ?? undefined}
-											coveredRight={chat.open ? CHAT_PANEL_COVERS_PX : 0}
-											onSelect={session.select}
-											onMakeSection={sections.makeSection}
-											onDropNode={nodeAdder.drop}
-											onNodeDoubleClick={subflows.enterNode}
-											onPaneDoubleClick={nodeAdder.show}
-											onOpenSection={session.openSection}
-											flowLabel={name}
-											samples={samples}
-											test={testMarks}
-										/>
-									</EnterSubflowContext.Provider>
-								</OpenFlowContext.Provider>
+								{view === "map" ? (
+									<MetroMap
+										flow={preview?.flow ?? draft}
+										selected={selection?.kind === "node" ? selection.id : null}
+										onSelect={(id) => session.select({ kind: "node", id })}
+									/>
+								) : (
+									<OpenFlowContext.Provider value={openFlow}>
+										<EnterSubflowContext.Provider value={subflows.enter}>
+											<DraftCanvas
+												key={
+													revisionPreview
+														? `revision:${shownRevision?.revisionId}`
+														: preview
+															? "proposal"
+															: "draft"
+												}
+												session={session}
+												shown={preview?.flow}
+												routesKey={`${projectId}/${name}${revisionPreview ? `#revision:${shownRevision?.revisionId}` : preview ? "#proposal" : ""}`}
+												check={previewCheck ?? check}
+												onFlowChange={preview ? ignoreChange : session.edit}
+												onMoving={session.moving}
+												preview={preview ?? undefined}
+												coveredRight={chat.open ? CHAT_PANEL_COVERS_PX : 0}
+												onSelect={session.select}
+												onMakeSection={sections.makeSection}
+												onDropNode={nodeAdder.drop}
+												onNodeDoubleClick={subflows.enterNode}
+												onPaneDoubleClick={nodeAdder.show}
+												onOpenSection={session.openSection}
+												flowLabel={name}
+												samples={samples}
+												test={testMarks}
+											/>
+										</EnterSubflowContext.Provider>
+									</OpenFlowContext.Provider>
+								)}
 							</div>
 
 							<EditorPanels
