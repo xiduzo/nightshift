@@ -494,6 +494,28 @@ describe("the rules of a clean route map", () => {
 		}
 	});
 
+	test("two outcomes between the same stations get a line each", () => {
+		const twin = flowOf(
+			[command("list"), command("fix"), end("report", "done")],
+			[
+				edge("list", "pass", "report"),
+				edge("list", "fail", "fix"),
+				edge("list", "skip", "fix"),
+				edge("fix", "pass", "report"),
+			],
+		);
+		const map = metroLayout(twin);
+		const both = map.lines.filter(
+			(line) => line.from === "list" && line.to === "fix",
+		);
+		expect(both.map((line) => line.name?.text).sort()).toEqual([
+			"fail",
+			"skip",
+		]);
+		const [one, two] = both;
+		expect(one?.points).not.toEqual(two?.points);
+	});
+
 	test("an outcome name keeps clear of every station", () => {
 		for (const map of maps)
 			for (const line of map.lines) {

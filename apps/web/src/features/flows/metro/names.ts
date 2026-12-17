@@ -24,10 +24,13 @@ export function placeNames(
 	boxes: readonly Box[],
 ): void {
 	const placed: Pill[] = [];
-	for (const [line, text] of named) {
-		const width = nameWidth(text, line.max);
-		const spot = bestSpot(line, width, (pill) => {
-			const half = HEIGHT / 2;
+	const place = (
+		line: MetroLine,
+		text: string,
+		own: readonly MetroLine[],
+	): number => {
+		const half = HEIGHT / 2;
+		const found = bestSpot(line, nameWidth(text, line.max), (pill) => {
 			const hits =
 				boxes.filter((box) =>
 					near(pill, (p) => distanceToBox(p, box), half + CLEAR),
@@ -41,7 +44,7 @@ export function placeNames(
 				).length;
 			const crossed = lines.filter(
 				(other) =>
-					other !== line &&
+					!own.includes(other) &&
 					other.points.some((b, i) => {
 						const a = other.points[i - 1];
 						return (
@@ -56,8 +59,32 @@ export function placeNames(
 			).length;
 			return 1000 * hits + 60 * crossed;
 		});
-		line.name = spot ? { ...spot.at, angle: spot.angle, text } : null;
-		if (spot) placed.push(spot.pill);
+		line.name = found ? { ...found.at, angle: found.angle, text } : null;
+		if (found) placed.push(found.pill);
+		return found?.cost ?? Number.POSITIVE_INFINITY;
+	};
+	const twins = new Map<string, MetroLine[]>();
+	for (const line of named.keys()) {
+		const key = `${line.from}\u0000${line.to}`;
+		twins.set(key, [...(twins.get(key) ?? []), line]);
+	}
+	for (const group of twins.values()) {
+		const before = placed.length;
+		const costs = group.map((line) =>
+			place(line, named.get(line) ?? "", [line]),
+		);
+		if (group.length < 2 || costs.every((cost) => cost < 1000)) continue;
+		const kept = placed.splice(before);
+		const names = group.map((line) => line.name);
+		for (const line of group) line.name = null;
+		const [first] = group as [MetroLine, ...MetroLine[]];
+		const joined = group.map((line) => named.get(line)).join(" / ");
+		if (place(first, joined, group) <= Math.max(...costs)) continue;
+		placed.splice(before);
+		placed.push(...kept);
+		group.forEach((line, index) => {
+			line.name = names[index] ?? null;
+		});
 	}
 }
 
@@ -65,7 +92,7 @@ function bestSpot(
 	line: MetroLine,
 	width: number,
 	cost: (pill: Pill) => number,
-): { at: Point; angle: number; pill: Pill } | null {
+): { at: Point; angle: number; pill: Pill; cost: number } | null {
 	const points = cutCorners(line.points, line.cuts);
 	let best: { at: Point; angle: number; pill: Pill } | null = null;
 	let bestCost = Number.POSITIVE_INFINITY;
@@ -104,12 +131,15 @@ function bestSpot(
 		}
 		travelled += length;
 	}
-	return (
-		best ??
-		(longest
-			? { at: longest.at, angle: longest.angle, pill: longest.pill }
-			: null)
-	);
+	if (best) return { ...best, cost: bestCost };
+	return longest
+		? {
+				at: longest.at,
+				angle: longest.angle,
+				pill: longest.pill,
+				cost: 1000,
+			}
+		: null;
 }
 
 function near(

@@ -11,9 +11,7 @@ export function placeOf(
 	colorOf: (line: MetroLine) => string,
 ): RingPlace {
 	const line = map.lines.find(
-		(each) =>
-			each.from === ghost.from &&
-			each.edges.some((edge) => edge.outcome === ghost.outcome),
+		(each) => each.from === ghost.from && each.edge.outcome === ghost.outcome,
 	);
 	return {
 		from: names.get(ghost.from) ?? ghost.from,

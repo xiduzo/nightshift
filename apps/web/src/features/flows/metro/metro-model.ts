@@ -48,7 +48,7 @@ export type MetroLine = {
 	id: string;
 	from: string;
 	to: string;
-	edges: FlowEdge[];
+	edge: FlowEdge;
 	kind: LineKind;
 	color: OutcomeColor;
 	points: Point[];

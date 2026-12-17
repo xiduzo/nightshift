@@ -58,26 +58,25 @@ export function metroLayout(
 		y: (row.get(id) ?? 0) * METRO.row,
 	});
 
-	const merged = mergeEdges(flow.edges.filter((edge) => nodes.has(edge.to)));
+	const drawn = flow.edges.filter((edge) => nodes.has(edge.to));
 	const busiest = traffic
-		? Math.max(1, ...merged.map((group) => runsOf(group, traffic)))
+		? Math.max(1, ...drawn.map((edge) => traffic.edges.get(edge.id) ?? 0))
 		: 1;
-	const leaving = groupBy(merged, (group) => (group[0] as FlowEdge).from);
-	const lines: MetroLine[] = merged.map((group) => {
-		const [first] = group as [FlowEdge, ...FlowEdge[]];
-		const runs = traffic ? runsOf(group, traffic) : null;
-		const kind = kindOf(first, nodes, main);
-		const source = nodes.get(first.from);
+	const leaving = groupBy(drawn, (edge) => edge.from);
+	const twins = groupBy(drawn, (edge) => `${edge.from}\u0000${edge.to}`);
+	const lines: MetroLine[] = drawn.map((edge) => {
+		const runs = traffic ? (traffic.edges.get(edge.id) ?? 0) : null;
+		const kind = kindOf(edge, nodes, main);
+		const source = nodes.get(edge.from);
 		return {
-			id: group.map((edge) => edge.id).join("+"),
-			from: first.from,
-			to: first.to,
-			edges: group,
+			id: edge.id,
+			from: edge.from,
+			to: edge.to,
+			edge,
 			kind,
 			color:
-				group
-					.map((edge) => (source ? outcomeColor(source, edge.outcome) : null))
-					.find((color) => color) ?? MEANING_COLOR[kind],
+				(source ? outcomeColor(source, edge.outcome) : null) ??
+				MEANING_COLOR[kind],
 			points: [],
 			cuts: [],
 			runs,
@@ -89,10 +88,10 @@ export function metroLayout(
 						: METRO.minWidth +
 							(METRO.maxWidth - METRO.minWidth) * Math.sqrt(runs / busiest),
 			name: null,
-			max: maxOf(group),
+			max: edge.max ?? null,
 			length: 0,
-			loop: group.some((edge) => back.has(edge.id)),
-			ghost: ghosts.has(first.to),
+			loop: back.has(edge.id),
+			ghost: ghosts.has(edge.to),
 		};
 	});
 
@@ -200,10 +199,10 @@ export function metroLayout(
 			line.ghost &&
 			giver !== undefined &&
 			new Set(standInOutcomes(giver)).size > 1;
-		if (!line.loop && !peelsOff && !choosesGhost) continue;
-		const text = [...new Set(line.edges.map((edge) => edge.outcome))].join(
-			" / ",
-		);
+		const twinned =
+			(twins.get(`${line.from}\u0000${line.to}`)?.length ?? 0) > 1;
+		if (!line.loop && !peelsOff && !choosesGhost && !twinned) continue;
+		const text = line.edge.outcome;
 		if (said.has(`${line.from}\u0000${text}`)) continue;
 		said.add(`${line.from}\u0000${text}`);
 		named.set(line, text);
@@ -453,17 +452,6 @@ function shapeOf(node: FlowNode, isStart: boolean): StationShape {
 	return "stop";
 }
 
-function mergeEdges(edges: readonly FlowEdge[]): FlowEdge[][] {
-	return [...groupBy(edges, (edge) => `${edge.from}\u0000${edge.to}`).values()];
-}
-
-function runsOf(group: readonly FlowEdge[], traffic: MetroTraffic): number {
-	return group.reduce(
-		(sum, edge) => sum + (traffic.edges.get(edge.id) ?? 0),
-		0,
-	);
-}
-
 function kindOf(
 	edge: FlowEdge,
 	nodes: ReadonlyMap<string, FlowNode>,
@@ -477,11 +465,4 @@ function kindOf(
 		node?.type === "decision" && node.by === "person";
 	if (asks(source) || asks(target)) return "you";
 	return "fixing";
-}
-
-function maxOf(group: readonly FlowEdge[]): number | null {
-	const limits = group.flatMap((edge) =>
-		edge.max === undefined ? [] : [edge.max],
-	);
-	return limits.length > 0 ? Math.max(...limits) : null;
 }
