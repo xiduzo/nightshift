@@ -10,6 +10,56 @@ export function forwardRoutes(from: Point, to: Point): Point[][] {
 	const ay = Math.abs(dy);
 	const stub = METRO.stub;
 	const away = Math.abs(to.y) > Math.abs(from.y);
+	const via = (at: number, first = Math.max(0, at - stub)) => {
+		const second = Math.max(0, ax - at - stub);
+		const rest = ay - first - second;
+		return simplify([
+			from,
+			{ x: from.x + sx * (at - first), y: from.y },
+			{ x: from.x + sx * at, y: from.y + sy * first },
+			{ x: from.x + sx * at, y: from.y + sy * (first + rest) },
+			{ x: to.x - sx * (ax - at - second), y: to.y },
+			to,
+		]);
+	};
+	const turn = METRO.col / 2 - stub;
+	const climb = (at: number, lane: number) => {
+		const second = Math.max(0, ax - at - stub);
+		const enter = Math.min(turn, Math.abs(ay - sy * lane - second));
+		const away = Math.abs(lane);
+		const top = sy * (ay - second);
+		const bottom = lane + sy * enter;
+		if (stub + away > at - enter || sy * (top - bottom) < 0) return null;
+		return simplify([
+			from,
+			{ x: from.x + sx * Math.min(stub, at - enter - away), y: from.y },
+			{
+				x: from.x + sx * (Math.min(stub, at - enter - away) + away),
+				y: from.y + lane,
+			},
+			{ x: from.x + sx * (at - enter), y: from.y + lane },
+			{ x: from.x + sx * at, y: from.y + bottom },
+			{ x: from.x + sx * at, y: from.y + top },
+			{ x: to.x - sx * stub, y: to.y },
+			to,
+		]);
+	};
+	const half = METRO.row / 2;
+	const rises = (spots: number[]) => {
+		const routes: Point[][] = [];
+		for (const lane of [
+			0,
+			sy * half,
+			-sy * half,
+			sy * 3 * half,
+			-sy * 3 * half,
+		])
+			for (const at of [...spots].reverse()) {
+				const route = climb(at, lane);
+				if (route) routes.push(route);
+			}
+		return routes;
+	};
 	if (ax >= ay) {
 		const across = (a: number) =>
 			simplify([
@@ -31,30 +81,16 @@ export function forwardRoutes(from: Point, to: Point): Point[][] {
 				{ x: to.x - sx * stub, y: to.y },
 				to,
 			]);
-		const halves: number[] = [];
+		const heights: number[] = [];
 		if (slack >= 2 * stub)
-			for (let at = METRO.row / 2; at < ay; at += METRO.row) halves.push(at);
-		const levels = (away ? halves : [...halves].reverse()).map(level);
+			for (let at = METRO.row / 2; at < ay; at += METRO.row) heights.push(at);
+		const levels = (away ? heights : [...heights].reverse()).map(level);
+		const rise = rises(halves(ax));
 		return away
 			? [early, ...levels, middle, late]
-			: [late, ...levels, middle, early];
+			: [...rise, late, ...levels, middle, early];
 	}
-	const via = (at: number) => {
-		const first = Math.max(0, at - stub);
-		const second = Math.max(0, ax - at - stub);
-		const rest = ay - first - second;
-		return simplify([
-			from,
-			{ x: from.x + sx * (at - first), y: from.y },
-			{ x: from.x + sx * at, y: from.y + sy * first },
-			{ x: from.x + sx * at, y: from.y + sy * (first + rest) },
-			{ x: to.x - sx * (ax - at - second), y: to.y },
-			to,
-		]);
-	};
-	const halves: number[] = [];
-	for (let at = METRO.col / 2; at < ax; at += METRO.col) halves.push(at);
-	const vias = (away ? halves : [...halves].reverse()).map(via);
+	const vias = away ? halves(ax).map((at) => via(at)) : rises(halves(ax));
 	const peel = Math.min(stub, ax / 2);
 	const late = simplify([
 		from,
@@ -69,6 +105,12 @@ export function forwardRoutes(from: Point, to: Point): Point[][] {
 		to,
 	]);
 	return [...vias, late, straight];
+}
+
+function halves(ax: number): number[] {
+	const out: number[] = [];
+	for (let at = METRO.col / 2; at < ax; at += METRO.col) out.push(at);
+	return out;
 }
 
 export function loopPath(

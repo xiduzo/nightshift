@@ -62,7 +62,7 @@ export function captionOf(
 		const covers = taken.filter((other) =>
 			meets(grow(box, CLEAR), other),
 		).length;
-		const cost = 1000 * (crossed + covers) + rank;
+		const cost = 100 * crossed + 1000 * covers + rank;
 		if (cost < bestCost) {
 			best = caption;
 			bestCost = cost;

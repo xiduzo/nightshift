@@ -8,7 +8,7 @@ export function routeForward(
 	to: Point,
 	stations: readonly Stop[],
 	routed: readonly (readonly Point[])[],
-): Point[] {
+): { points: Point[]; cost: number } {
 	const others = stations.filter(
 		(p) =>
 			!(p.x === from.x && p.y === from.y) && !(p.x === to.x && p.y === to.y),
@@ -27,7 +27,7 @@ export function routeForward(
 			bestCost = cost;
 		}
 	});
-	return best;
+	return { points: best, cost: bestCost };
 }
 
 function nearRoute(point: Stop, route: readonly Point[]): boolean {

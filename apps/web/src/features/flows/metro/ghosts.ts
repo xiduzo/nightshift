@@ -4,7 +4,9 @@ import {
 	type FlowNode,
 	standInOutcomes,
 } from "@nightshift/flows";
-import type { Ghost } from "./metro-model";
+import { distanceToSegment, lengthOf } from "./geometry";
+import { type Ghost, METRO, type Point } from "./metro-model";
+import { routeForward, type Stop } from "./routes";
 
 export function withGhosts(flow: Flow): {
 	flow: Flow;
@@ -29,4 +31,47 @@ export function withGhosts(flow: Flow): {
 		}
 	}
 	return { flow: { ...flow, nodes: [...flow.nodes, ...nodes], edges }, ghosts };
+}
+
+const SPOTS: readonly [number, number][] = [
+	[0, 1],
+	[0.5, 0.5],
+	[1, 0],
+	[0.5, -0.5],
+	[1, 1],
+	[0, 2],
+	[0.5, 1.5],
+	[1, 2],
+];
+
+export function placeGhost(
+	from: Point,
+	stops: readonly Stop[],
+	routed: readonly (readonly Point[])[],
+): { at: Point; points: Point[] } {
+	let best: { at: Point; points: Point[] } | null = null;
+	let bestCost = Number.POSITIVE_INFINITY;
+	SPOTS.forEach(([dc, dr], rank) => {
+		const at = { x: from.x + dc * METRO.col, y: from.y + dr * METRO.row };
+		if (at.y < 0 || (dr < 0 && from.y + dr * METRO.row <= 0)) return;
+		const crowded =
+			stops.some((stop) => Math.hypot(stop.x - at.x, stop.y - at.y) < 50) ||
+			routed.some((points) =>
+				points.some((b, i) => {
+					const a = points[i - 1];
+					return a !== undefined && distanceToSegment(at, a, b) < 24;
+				}),
+			);
+		const route = routeForward(from, at, stops, routed);
+		const cost =
+			(crowded ? 1000 : 0) +
+			route.cost +
+			8 * rank +
+			0.4 * lengthOf(route.points);
+		if (cost < bestCost) {
+			best = { at, points: route.points };
+			bestCost = cost;
+		}
+	});
+	return best ?? { at: { x: from.x, y: from.y + METRO.row }, points: [] };
 }

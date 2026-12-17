@@ -369,10 +369,10 @@ describe("dashed stations for outcomes with no line yet", () => {
 
 	test("every outcome with no line gets one, named on its track", () => {
 		const map = metroLayout(open, undefined, true);
-		expect(ghostsOf(open)).toEqual([
-			{ from: "take", outcome: "pass", row: 0 },
-			{ from: "take", outcome: "fail", row: 1 },
-		]);
+		const [pass, fail] = ghostsOf(open);
+		expect(pass).toEqual({ from: "take", outcome: "pass", row: 0 });
+		expect(fail?.outcome).toBe("fail");
+		expect(fail?.row).toBeGreaterThan(0);
 		const names = map.lines
 			.filter((line) => line.ghost)
 			.map((line) => line.name?.text);

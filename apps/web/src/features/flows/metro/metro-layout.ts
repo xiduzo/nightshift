@@ -16,7 +16,7 @@ import {
 	spanOf,
 } from "./captions";
 import { cutCorners, lengthOf, loopPath } from "./geometry";
-import { withGhosts } from "./ghosts";
+import { placeGhost, withGhosts } from "./ghosts";
 import { planLoops } from "./loops";
 import {
 	type Box,
@@ -31,7 +31,7 @@ import {
 	type StationShape,
 } from "./metro-model";
 import { placeNames } from "./names";
-import { routeForward } from "./routes";
+import { routeForward, type Stop } from "./routes";
 
 const FAILING = new Set(["fail", "error", "timeout", "halted", "stopped"]);
 
@@ -96,22 +96,35 @@ export function metroLayout(
 		};
 	});
 
-	const stationPoints = flow.nodes.map((node) => at(node.id));
-	const stops = flow.nodes.map((node) => ({
-		...at(node.id),
-		near: ghosts.has(node.id) ? 20 : 34,
-	}));
+	const loose = new Set([...ghosts.keys()].filter((id) => !row.has(id)));
+	const stops: Stop[] = flow.nodes
+		.filter((node) => !loose.has(node.id))
+		.map((node) => ({ ...at(node.id), near: ghosts.has(node.id) ? 20 : 34 }));
 	const routed: Point[][] = [];
 	const reach = (line: MetroLine) =>
 		(line.kind === "usual" ? 0 : 1e6) +
 		Math.abs(at(line.to).x - at(line.from).x) +
 		Math.abs(at(line.to).y - at(line.from).y);
 	for (const line of lines
-		.filter((each) => !each.loop)
+		.filter((each) => !each.loop && !loose.has(each.to))
 		.sort((a, b) => reach(a) - reach(b))) {
-		line.points = routeForward(at(line.from), at(line.to), stops, routed);
+		line.points = routeForward(
+			at(line.from),
+			at(line.to),
+			stops,
+			routed,
+		).points;
 		routed.push(line.points);
 	}
+	for (const line of lines.filter((each) => loose.has(each.to))) {
+		const spot = placeGhost(at(line.from), stops, routed);
+		col.set(line.to, spot.at.x / METRO.col);
+		row.set(line.to, spot.at.y / METRO.row);
+		line.points = spot.points;
+		routed.push(spot.points);
+		stops.push({ ...spot.at, near: 20 });
+	}
+	const stationPoints = flow.nodes.map((node) => at(node.id));
 	const gap = bandGap(lines);
 	const loops = lines.filter((line) => line.loop);
 	const plans = planLoops(
@@ -173,6 +186,7 @@ export function metroLayout(
 
 	const boxes = taken;
 	const named = new Map<MetroLine, string>();
+	const said = new Set<string>();
 	const ends = new Set(
 		flow.nodes.filter((node) => node.type === "end").map((node) => node.id),
 	);
@@ -187,10 +201,12 @@ export function metroLayout(
 			giver !== undefined &&
 			new Set(standInOutcomes(giver)).size > 1;
 		if (!line.loop && !peelsOff && !choosesGhost) continue;
-		named.set(
-			line,
-			[...new Set(line.edges.map((edge) => edge.outcome))].join(" / "),
+		const text = [...new Set(line.edges.map((edge) => edge.outcome))].join(
+			" / ",
 		);
+		if (said.has(`${line.from}\u0000${text}`)) continue;
+		said.add(`${line.from}\u0000${text}`);
+		named.set(line, text);
 	}
 	placeNames(lines, named, boxes);
 
@@ -387,37 +403,15 @@ function rows(
 		taken.add(cell(col.get(id) ?? 0, 0));
 	}
 	const incoming = groupBy(forward, (edge) => edge.to);
-	const outgoing = groupBy(forward, (edge) => edge.from);
 	const rest = flow.nodes
-		.filter((node) => !main.has(node.id))
-		.sort(
-			(a, b) =>
-				Number(ghosts.has(a.id)) - Number(ghosts.has(b.id)) ||
-				(col.get(a.id) ?? 0) - (col.get(b.id) ?? 0),
-		);
+		.filter((node) => !main.has(node.id) && !ghosts.has(node.id))
+		.sort((a, b) => (col.get(a.id) ?? 0) - (col.get(b.id) ?? 0));
 	const free = (c: number, r: number) => !taken.has(cell(c, r));
 	for (const node of rest) {
-		const into = (incoming.get(node.id) ?? []).filter((edge) =>
-			row.has(edge.from),
+		placeRow(
+			node.id,
+			(incoming.get(node.id) ?? []).filter((edge) => row.has(edge.from)),
 		);
-		const from = best(into, (edge) =>
-			traffic ? (traffic.edges.get(edge.id) ?? 0) : 0,
-		);
-		const parentRow = from ? (row.get(from.from) ?? 0) : 0;
-		const isSpur =
-			ghosts.has(node.id) &&
-			from !== null &&
-			parentRow === 0 &&
-			into.length === 1 &&
-			(outgoing.get(node.id) ?? []).length === 0;
-		const under = from ? (col.get(from.from) ?? 0) : 0;
-		if (isSpur && free(under, 1) && !passed.has(cell(under, 1))) {
-			col.set(node.id, under);
-			row.set(node.id, 1);
-			taken.add(cell(under, 1));
-			continue;
-		}
-		placeRow(node.id, into);
 	}
 	return row;
 
