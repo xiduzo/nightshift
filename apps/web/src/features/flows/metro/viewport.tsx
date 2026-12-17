@@ -41,6 +41,7 @@ export function MetroViewport({
 				draggable: false,
 				selectable: false,
 				focusable: false,
+				style: { pointerEvents: "all" },
 				data: { drawing: children },
 			},
 		],
