@@ -1,4 +1,3 @@
-import { Badge } from "@nightshift/ui/components/badge";
 import { Button } from "@nightshift/ui/components/button";
 import {
 	Empty,
@@ -159,66 +158,98 @@ function VariableTable({
 					const fresh =
 						seen !== null && row.last.stepId !== null && row.last.at > seen;
 					return (
-						<Item
+						<ValueRow
 							key={row.name}
-							size="sm"
-							variant={fresh ? "outline" : "default"}
-							className={cn(
-								"py-2",
-								fresh && "border-status-running/30 bg-status-running/10",
-							)}
-						>
-							<ItemContent className="min-w-0 gap-0.5">
-								<ItemDescription className="flex items-center gap-2 font-mono text-xs">
-									{row.name}
-									{row.type ? (
-										<Badge variant="outline">{TYPE_LABEL[row.type]}</Badge>
-									) : null}
-								</ItemDescription>
-								<ItemTitle className="w-full min-w-0 font-mono text-sm font-normal break-all">
-									<ValuePreview value={row.last.value} />
-								</ItemTitle>
-							</ItemContent>
-							<ItemActions className="gap-1 text-xs">
-								<span
-									className={cn(
-										"flex items-center gap-1",
-										fresh ? "text-status-running" : "text-muted-foreground",
-									)}
-								>
-									{row.last.stepId === null ? (
-										row.last.kept ? (
-											"kept from an earlier run"
-										) : (
-											"start value"
-										)
+							name={row.name}
+							kind={row.type ? TYPE_LABEL[row.type] : undefined}
+							value={row.last.value}
+							fresh={fresh}
+							aside={
+								row.last.stepId === null ? (
+									row.last.kept ? (
+										"kept from an earlier run"
 									) : (
-										<>
-											<SetBy
-												change={row.last}
-												steps={steps}
-												onShowStep={onShowStep}
-											/>
-											<LocalTime at={row.last.at}>
-												· {formatTime(row.last.at)}
-											</LocalTime>
-										</>
-									)}
-								</span>
-								<Button
-									variant="ghost"
-									size="icon-xs"
-									aria-label={`Show every value of ${row.name}`}
-									onClick={() => onOpen(row.name)}
-								>
-									<HistoryIcon aria-hidden="true" />
-								</Button>
-							</ItemActions>
-						</Item>
+										"start value"
+									)
+								) : (
+									<>
+										<SetBy
+											change={row.last}
+											steps={steps}
+											onShowStep={onShowStep}
+										/>
+										<LocalTime at={row.last.at}>
+											· {formatTime(row.last.at)}
+										</LocalTime>
+									</>
+								)
+							}
+							onHistory={() => onOpen(row.name)}
+						/>
 					);
 				})}
 			</ItemGroup>
 		</section>
+	);
+}
+
+export function ValueRow({
+	name,
+	kind,
+	value,
+	aside,
+	fresh = false,
+	onHistory,
+}: {
+	name: string;
+	kind?: string;
+	value: unknown;
+	aside?: ReactNode;
+	fresh?: boolean;
+	onHistory?: () => void;
+}) {
+	return (
+		<Item
+			size="sm"
+			variant={fresh ? "outline" : "muted"}
+			className={cn(fresh && "border-status-running/30 bg-status-running/10")}
+		>
+			<ItemContent className="min-w-0 gap-0.5">
+				<ItemDescription
+					className="truncate font-mono text-xs"
+					title={kind ? `${name} · ${kind}` : name}
+				>
+					{name}
+				</ItemDescription>
+				<ItemTitle className="w-full min-w-0 font-mono font-normal">
+					<span className="min-w-0 truncate">
+						<ValuePreview value={value} />
+					</span>
+				</ItemTitle>
+			</ItemContent>
+			<ItemActions className="gap-1 text-xs">
+				{aside ? (
+					<span
+						className={cn(
+							"flex items-center gap-1 whitespace-nowrap",
+							fresh ? "text-status-running" : "text-muted-foreground",
+						)}
+					>
+						{aside}
+					</span>
+				) : null}
+				{onHistory ? (
+					<Button
+						variant="ghost"
+						size="icon-xs"
+						aria-label={`Show every value of ${name}`}
+						onClick={onHistory}
+					>
+						<HistoryIcon aria-hidden="true" />
+					</Button>
+				) : null}
+			</ItemActions>
+		</Item>
 	);
 }
 
@@ -238,37 +269,6 @@ export function ScopeTitle({
 			{label.item ? <> · {label.item}</> : null}
 			{label.flow ? <span className="font-mono"> · {label.flow}</span> : null}
 		</>
-	);
-}
-
-export function ValueItem({
-	name,
-	type,
-	value,
-	aside,
-}: {
-	name: ReactNode;
-	type?: string | undefined;
-	value: unknown;
-	aside?: ReactNode;
-}) {
-	return (
-		<Item size="xs" variant="muted">
-			<ItemContent className="min-w-0">
-				<ItemTitle className="w-full min-w-0 text-xs">
-					<span className="min-w-0 truncate font-mono">{name}</span>
-					{type ? <Badge variant="outline">{type}</Badge> : null}
-					{aside ? (
-						<span className="ml-auto shrink-0 font-normal text-muted-foreground">
-							{aside}
-						</span>
-					) : null}
-				</ItemTitle>
-				<ItemDescription className="font-mono text-xs break-all">
-					<ValuePreview value={value} />
-				</ItemDescription>
-			</ItemContent>
-		</Item>
 	);
 }
 

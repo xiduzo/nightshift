@@ -24,19 +24,21 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "@nightshift/ui/components/empty";
-import { Skeleton } from "@nightshift/ui/components/skeleton";
 import {
-	Table,
-	TableBody,
-	TableCell,
-	TableHead,
-	TableHeader,
-	TableRow,
-} from "@nightshift/ui/components/table";
+	Item,
+	ItemActions,
+	ItemContent,
+	ItemDescription,
+	ItemGroup,
+	ItemMedia,
+	ItemTitle,
+} from "@nightshift/ui/components/item";
+import { Skeleton } from "@nightshift/ui/components/skeleton";
 import { cn } from "@nightshift/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
 	DownloadIcon,
+	EyeIcon,
 	FileIcon,
 	FileTextIcon,
 	ImagesIcon,
@@ -98,7 +100,7 @@ export function RunArtifacts({
 	steps: StepSummary[];
 	artifacts: Artifact[];
 	onShowStep: (stepId: string) => void;
-	layout?: "grid" | "table";
+	layout?: "grid" | "list";
 	className?: string;
 }) {
 	const [openId, setOpenId] = useState<string | null>(null);
@@ -124,9 +126,10 @@ export function RunArtifacts({
 
 	return (
 		<>
-			{layout === "table" ? (
-				<ArtifactTable
+			{layout === "list" ? (
+				<ArtifactList
 					runId={run.id}
+					steps={steps}
 					artifacts={artifacts}
 					onOpen={setOpenId}
 					className={className}
@@ -172,63 +175,64 @@ export function RunArtifacts({
 	);
 }
 
-function ArtifactTable({
+function ArtifactList({
 	runId,
+	steps,
 	artifacts,
 	onOpen,
 	className,
 }: {
 	runId: string;
+	steps: StepSummary[];
 	artifacts: Artifact[];
 	onOpen: (artifactId: string) => void;
 	className?: string;
 }) {
 	return (
-		<Table className={cn("text-xs", className)}>
-			<TableHeader>
-				<TableRow>
-					<TableHead>Artifact</TableHead>
-					<TableHead>
-						<span className="sr-only">Download</span>
-					</TableHead>
-				</TableRow>
-			</TableHeader>
-			<TableBody>
-				{artifacts.map((artifact) => {
-					const Icon = KIND_ICON[kindOf(artifact)];
-					return (
-						<TableRow key={artifact.id}>
-							<TableCell className="w-full max-w-0">
-								<Button
-									variant="link"
-									size="xs"
-									className="h-auto max-w-full justify-start px-0"
-									title={`Open ${artifact.title}`}
-									onClick={() => onOpen(artifact.id)}
-								>
-									<Icon data-icon="inline-start" aria-hidden="true" />
-									<span className="truncate">{artifact.title}</span>
-								</Button>
-							</TableCell>
-							<TableCell className="w-0 p-0">
-								<Button
-									variant="ghost"
-									size="icon-xs"
-									aria-label={`Download ${artifact.title}`}
-									title="Download"
-									nativeButton={false}
-									render={
-										<a href={artifactUrl(runId, artifact, true)} download />
-									}
-								>
-									<DownloadIcon />
-								</Button>
-							</TableCell>
-						</TableRow>
-					);
-				})}
-			</TableBody>
-		</Table>
+		<ItemGroup className={cn("gap-1.5", className)}>
+			{artifacts.map((artifact) => {
+				const Icon = KIND_ICON[kindOf(artifact)];
+				const step = steps.find((one) => one.id === artifact.stepId);
+				return (
+					<Item key={artifact.id} variant="muted" size="sm">
+						<ItemMedia variant="icon">
+							<Icon aria-hidden="true" />
+						</ItemMedia>
+						<ItemContent className="min-w-0">
+							<ItemTitle className="w-full min-w-0">
+								<span className="truncate">{artifact.title}</span>
+							</ItemTitle>
+							{step ? (
+								<ItemDescription className="font-mono text-xs">
+									{step.nodeId}
+								</ItemDescription>
+							) : null}
+						</ItemContent>
+						<ItemActions className="gap-1">
+							<Button
+								variant="ghost"
+								size="icon-xs"
+								aria-label={`Open ${artifact.title}`}
+								onClick={() => onOpen(artifact.id)}
+							>
+								<EyeIcon aria-hidden="true" />
+							</Button>
+							<Button
+								variant="ghost"
+								size="icon-xs"
+								aria-label={`Download ${artifact.title}`}
+								nativeButton={false}
+								render={
+									<a href={artifactUrl(runId, artifact, true)} download />
+								}
+							>
+								<DownloadIcon aria-hidden="true" />
+							</Button>
+						</ItemActions>
+					</Item>
+				);
+			})}
+		</ItemGroup>
 	);
 }
 

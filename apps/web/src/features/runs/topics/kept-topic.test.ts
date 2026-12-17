@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type { RunDetail } from "@/shared/api";
 import { keptNow } from "./kept-topic";
 
-const change = (name: string, value: unknown, at: number) => ({
+const change = (name: string, value: string | number, at: number) => ({
 	scope: null,
 	name,
 	value,
@@ -24,7 +24,13 @@ test("a kept variable shows its newest value, and other variables stay out", () 
 			change("last_sync", "2026-11-25", 3),
 		],
 	} as unknown as Pick<RunDetail, "flow" | "variables">;
-	expect(keptNow(run)).toEqual([{ name: "last_sync", value: "2026-11-25" }]);
+	expect(keptNow(run)).toEqual([
+		{
+			name: "last_sync",
+			value: "2026-11-25",
+			change: change("last_sync", "2026-11-25", 3),
+		},
+	]);
 });
 
 test("a kept variable that no step set yet has no value", () => {
@@ -32,5 +38,5 @@ test("a kept variable that no step set yet has no value", () => {
 		flow: { variables: [{ name: "cursor", type: "text", keep: "project" }] },
 		variables: [],
 	} as unknown as Pick<RunDetail, "flow" | "variables">;
-	expect(keptNow(run)).toEqual([{ name: "cursor", value: null }]);
+	expect(keptNow(run)).toEqual([{ name: "cursor", value: null, change: null }]);
 });

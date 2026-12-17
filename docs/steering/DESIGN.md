@@ -235,7 +235,7 @@ The canvas of the flow editor keeps these rules:
 - **In this run** is a grid of two columns. It shows only the topics that the run has: Report, Inputs, Knowledge, Services, Variables, Files, Artifacts, Moves, Kept and Notes. Each has an icon, a name and a count. There is no "none yet".
 - A topic opens in place of the middle, under the top. Its head has the name and a close button, and one line says what the topic holds. Each thing in a topic is an Item: a source, a service with its status and log, a variable with who set it and its history.
 - Color: grey by default, blue for new, amber for a wait or a warning, red for failed. A variable is new when a step changed it after your last look at the run. Its count then says "1 new".
-- A topic body uses three rows: a value row (name and source on line 1, value on line 2), an item row (a thing you can open) and a note row (a tinted box for a warning). Inputs is a table of names and values.
+- Every row of a topic is a muted Item of one size. An item row has an icon, a title, one line under it and its actions on the right as icon buttons (open, download, log, history). A value row (Variables, Kept) has the name small and grey, the value on one line in mono, and on the right the step that set it and when. A note row is an amber Item for a warning. The Report shows as text with Copy and Download, without a card. Inputs is a table of names and values.
 
 ### Run transcript
 

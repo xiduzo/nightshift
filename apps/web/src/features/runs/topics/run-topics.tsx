@@ -198,6 +198,7 @@ function topicsOf({
 								text={report.text}
 								cut={report.cut}
 								fileName={reportFileName(run.flowName)}
+								bare
 							/>
 							<Button
 								variant="link"
@@ -294,7 +295,7 @@ function topicsOf({
 							steps={steps}
 							artifacts={artifacts}
 							onShowStep={onShowStep}
-							layout="table"
+							layout="list"
 						/>
 					),
 				}
@@ -315,10 +316,10 @@ function topicsOf({
 					key: "kept",
 					icon: ArchiveIcon,
 					title: "Kept",
-					hint: "The values that the next run of this flow starts with.",
+					hint: "Values that the next run of this flow starts with.",
 					count: String(kept.length),
 					tone: "plain",
-					body: <KeptValues run={run} />,
+					body: <KeptValues run={run} steps={steps} onShowStep={onShowStep} />,
 				}
 			: null,
 		run.warnings.length > 0

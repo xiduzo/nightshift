@@ -11,22 +11,24 @@ import type { ReactNode } from "react";
 
 export function ItemRow({
 	icon: Icon,
+	tone,
 	title,
 	place,
 	trail,
 }: {
 	icon: LucideIcon;
+	tone?: string;
 	title: ReactNode;
 	place?: ReactNode;
 	trail?: ReactNode;
 }) {
 	return (
-		<Item size="xs" variant="muted">
+		<Item size="sm" variant="muted">
 			<ItemMedia variant="icon">
-				<Icon aria-hidden="true" />
+				<Icon className={tone} aria-hidden="true" />
 			</ItemMedia>
 			<ItemContent className="min-w-0">
-				<ItemTitle className="w-full min-w-0 text-xs">
+				<ItemTitle className="w-full min-w-0">
 					<span className="min-w-0 truncate">{title}</span>
 				</ItemTitle>
 				{place ? (
@@ -34,7 +36,7 @@ export function ItemRow({
 				) : null}
 			</ItemContent>
 			{trail ? (
-				<ItemActions className="text-xs text-muted-foreground">
+				<ItemActions className="gap-1 text-xs text-muted-foreground">
 					{trail}
 				</ItemActions>
 			) : null}
@@ -55,7 +57,7 @@ export function NoteRow({
 }) {
 	return (
 		<Item
-			size="xs"
+			size="sm"
 			variant="outline"
 			className="border-status-waiting/30 bg-status-waiting/5"
 		>
@@ -63,7 +65,7 @@ export function NoteRow({
 				<Icon className="text-status-waiting" aria-hidden="true" />
 			</ItemMedia>
 			<ItemContent className="min-w-0">
-				<ItemTitle className="text-xs">{title}</ItemTitle>
+				<ItemTitle>{title}</ItemTitle>
 				{children ? (
 					<ItemDescription className="text-xs">{children}</ItemDescription>
 				) : null}
