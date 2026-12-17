@@ -92,7 +92,7 @@ export function MetroMap({
 									transform={`translate(${arrow.x}, ${arrow.y}) rotate(${arrow.angle})`}
 									fill="none"
 									stroke={LINE_COLOR[line.kind]}
-									strokeWidth={2.5}
+									strokeWidth={2}
 									strokeLinecap="round"
 									strokeLinejoin="round"
 									strokeOpacity={line.runs === 0 ? 0.35 : 1}
@@ -129,7 +129,7 @@ export function MetroMap({
 }
 
 function chevron(width: number): string {
-	const half = Math.max(6, width / 2 + 4);
+	const half = Math.max(4.5, width / 2 + 2.5);
 	const depth = half * 0.7;
 	return `M${-depth / 2},${-half} L${depth / 2},0 L${-depth / 2},${half}`;
 }

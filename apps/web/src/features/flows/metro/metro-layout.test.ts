@@ -140,6 +140,40 @@ describe("metroLayout", () => {
 	});
 });
 
+describe("parallel tracks", () => {
+	const retry = flowOf(
+		[command("list"), command("wait"), command("take"), end("report", "done")],
+		[
+			edge("list", "pass", "take"),
+			edge("list", "fail", "wait"),
+			edge("wait", "pass", "list"),
+			edge("take", "pass", "report"),
+		],
+	);
+
+	test("a route down and its route back run side by side", () => {
+		const map = metroLayout(retry);
+		const down = map.lines.find(
+			(line) => line.from === "list" && line.to === "wait",
+		);
+		const back = map.lines.find(
+			(line) => line.from === "wait" && line.to === "list",
+		);
+		expect(down?.points[0]?.x).not.toBe(back?.points[0]?.x);
+	});
+
+	test("loops that share a station's column keep their own track", () => {
+		const map = metroLayout(renovate);
+		const into = map.lines.filter((line) => line.loop && line.to === "take");
+		const out = map.lines.filter((line) => line.loop && line.from === "take");
+		const xs = [
+			...into.map((line) => line.points.at(-1)?.x),
+			...out.map((line) => line.points[0]?.x),
+		];
+		expect(new Set(xs).size).toBe(xs.length);
+	});
+});
+
 describe("arrowsAlong", () => {
 	test("arrows point the way the route goes", () => {
 		const right = arrowsAlong(
