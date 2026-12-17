@@ -1,6 +1,6 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { flowSchema, newFlow } from "@nightshift/flows";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MetroMap } from "./metro-map";
 
 const at = { x: 0, y: 0 };
@@ -29,6 +29,8 @@ const flow = flowSchema.parse({
 function mapOf(onSelect: (id: string) => void = () => {}) {
 	return render(<MetroMap flow={flow} selected={null} onSelect={onSelect} />);
 }
+
+afterEach(cleanup);
 
 describe("the route map", () => {
 	test("the map takes the pointer, so its stations do", () => {
