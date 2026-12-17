@@ -30,7 +30,7 @@ import {
 	type Point,
 	type StationShape,
 } from "./metro-model";
-import { placeNames } from "./names";
+import { nameRoom, placeNames } from "./names";
 import { routeForward, type Stop } from "./routes";
 
 const FAILING = new Set(["fail", "error", "timeout", "halted", "stopped"]);
@@ -40,6 +40,21 @@ export function metroLayout(
 	traffic?: MetroTraffic,
 	showGhosts = false,
 ): MetroMap {
+	const extra = new Map<number, number>();
+	for (let pass = 0; ; pass++) {
+		const { map, short } = layoutOnce(given, traffic, showGhosts, extra);
+		if (short.size === 0 || pass === 3) return map;
+		for (const [gap, need] of short)
+			extra.set(gap, (extra.get(gap) ?? 0) + need / 2);
+	}
+}
+
+function layoutOnce(
+	given: Flow,
+	traffic: MetroTraffic | undefined,
+	showGhosts: boolean,
+	extra: ReadonlyMap<number, number>,
+): { map: MetroMap; short: Map<number, number> } {
 	const { flow, ghosts } = showGhosts
 		? withGhosts(given)
 		: { flow: given, ghosts: new Map<string, Ghost>() };
@@ -53,10 +68,15 @@ export function metroLayout(
 	const tail = longestTail(flow, forward, col);
 	const main = mainLine(flow, forward, tail, traffic);
 	const row = rows(flow, forward, main, col, traffic, ghosts);
-	const at = (id: string): Point => ({
-		x: (col.get(id) ?? 0) * METRO.col,
-		y: (row.get(id) ?? 0) * METRO.row,
-	});
+	const xOf = (c: number) =>
+		c * METRO.col +
+		[...extra].reduce((sum, [gap, more]) => (gap < c ? sum + more : sum), 0);
+	const fixed = new Map<string, Point>();
+	const at = (id: string): Point =>
+		fixed.get(id) ?? {
+			x: xOf(col.get(id) ?? 0),
+			y: (row.get(id) ?? 0) * METRO.row,
+		};
 
 	const drawn = flow.edges.filter((edge) => nodes.has(edge.to));
 	const busiest = traffic
@@ -116,8 +136,14 @@ export function metroLayout(
 		routed.push(line.points);
 	}
 	for (const line of lines.filter((each) => loose.has(each.to))) {
-		const spot = placeGhost(at(line.from), stops, routed);
-		col.set(line.to, spot.at.x / METRO.col);
+		const spot = placeGhost(
+			at(line.from),
+			stops,
+			routed,
+			nameRoom(line.edge.outcome),
+		);
+		fixed.set(line.to, spot.at);
+		col.set(line.to, (col.get(line.from) ?? 0) + 0.5);
 		row.set(line.to, spot.at.y / METRO.row);
 		line.points = spot.points;
 		routed.push(spot.points);
@@ -207,7 +233,12 @@ export function metroLayout(
 		said.add(`${line.from}\u0000${text}`);
 		named.set(line, text);
 	}
-	placeNames(lines, named, boxes);
+	const short = new Map<number, number>();
+	for (const { line, need } of placeNames(lines, named, boxes)) {
+		if (line.loop || line.ghost) continue;
+		const gap = col.get(line.from) ?? 0;
+		short.set(gap, Math.max(short.get(gap) ?? 0, need));
+	}
 
 	const xs = [
 		...boxes.flatMap((box) => [box.x0, box.x1]),
@@ -220,7 +251,7 @@ export function metroLayout(
 	const minX = Math.min(...xs) - MARGIN;
 	const minY = Math.min(...ys) - MARGIN;
 	const shift = (p: Point): Point => ({ x: p.x - minX, y: p.y - minY });
-	return {
+	const map: MetroMap = {
 		stations: stations.map((s) => ({
 			...s,
 			at: shift(s.at),
@@ -241,6 +272,7 @@ export function metroLayout(
 		width: Math.max(...xs) + MARGIN - minX,
 		height: Math.max(...ys) + MARGIN - minY,
 	};
+	return { map, short };
 }
 
 const MARGIN = 40;

@@ -37,8 +37,13 @@ export function bundle(lines: readonly MetroLine[]): void {
 	for (const corridor of corridors.values())
 		for (const cluster of clusters(corridor)) {
 			if (cluster.length < 2) continue;
-			const order = slotOrder(cluster);
-			const base = order.get(trunkOf(cluster)) ?? 0;
+			const trunk = trunkOf(cluster);
+			const order = slotOrder(cluster, trunk);
+			const all = [...order.values()];
+			const base =
+				trunk.line.kind === "usual"
+					? (order.get(trunk) ?? 0)
+					: (Math.min(...all) + Math.max(...all)) / 2;
 			for (const seg of cluster) {
 				const line = slots.get(seg.line);
 				if (line) line[seg.i] = (order.get(seg) ?? 0) - base;
@@ -118,7 +123,7 @@ function overlaps(a: Seg, b: Seg): boolean {
 	return Math.min(a.t1, b.t1) - Math.max(a.t0, b.t0) > 1;
 }
 
-function slotOrder(cluster: readonly Seg[]): Map<Seg, number> {
+function slotOrder(cluster: readonly Seg[], trunk: Seg): Map<Seg, number> {
 	const after = new Map<Seg, Seg[]>(cluster.map((seg) => [seg, []]));
 	const waiting = new Map<Seg, number>(cluster.map((seg) => [seg, 0]));
 	cluster.forEach((a, index) => {
@@ -146,6 +151,32 @@ function slotOrder(cluster: readonly Seg[]): Map<Seg, number> {
 			const left = (waiting.get(high) ?? 0) - 1;
 			waiting.set(high, left);
 			if (left === 0 && !done.has(high)) ready.push(high);
+		}
+	}
+	const below = new Map<Seg, Seg[]>(cluster.map((seg) => [seg, []]));
+	for (const [low, highs] of after)
+		for (const high of highs) below.get(high)?.push(low);
+	const middle = slot.get(trunk) ?? 0;
+	for (let moved = true, rounds = 0; moved && rounds < 50; rounds++) {
+		moved = false;
+		for (const seg of cluster) {
+			const now = slot.get(seg) ?? 0;
+			const next =
+				now < middle
+					? Math.min(
+							middle,
+							...(after.get(seg) ?? []).map(
+								(high) => (slot.get(high) ?? 0) - 1,
+							),
+						)
+					: Math.max(
+							middle,
+							...(below.get(seg) ?? []).map((low) => (slot.get(low) ?? 0) + 1),
+						);
+			if (next !== now && Math.abs(next - middle) < Math.abs(now - middle)) {
+				slot.set(seg, next);
+				moved = true;
+			}
 		}
 	}
 	return slot;

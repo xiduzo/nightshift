@@ -7,7 +7,7 @@ import {
 import type { Box, MetroLine, Point } from "./metro-model";
 
 const HEIGHT = 20;
-const CLEAR = 6;
+const CLEAR = 10;
 const STEP = 6;
 const CHAR = 7.2;
 
@@ -18,11 +18,16 @@ export function nameWidth(text: string, max: number | null): number {
 	return max === null ? name : name + 4 + (String(max).length + 1) * CHAR + 16;
 }
 
+export function nameRoom(text: string): number {
+	return nameWidth(text, null) + 2 * CLEAR;
+}
+
 export function placeNames(
 	lines: readonly MetroLine[],
 	named: ReadonlyMap<MetroLine, string>,
 	boxes: readonly Box[],
-): void {
+): { line: MetroLine; need: number }[] {
+	const short: { line: MetroLine; need: number }[] = [];
 	const placed: Pill[] = [];
 	const place = (
 		line: MetroLine,
@@ -73,7 +78,17 @@ export function placeNames(
 		const costs = group.map((line) =>
 			place(line, named.get(line) ?? "", [line]),
 		);
-		if (group.length < 2 || costs.every((cost) => cost < 1000)) continue;
+		if (costs.every((cost) => cost < 1000)) continue;
+		short.push({
+			line: group[0] as MetroLine,
+			need:
+				group.reduce(
+					(sum, line) => sum + nameWidth(named.get(line) ?? "", line.max),
+					0,
+				) +
+				CLEAR * (group.length + 1),
+		});
+		if (group.length < 2) continue;
 		const kept = placed.splice(before);
 		const names = group.map((line) => line.name);
 		for (const line of group) line.name = null;
@@ -86,6 +101,7 @@ export function placeNames(
 			line.name = names[index] ?? null;
 		});
 	}
+	return short;
 }
 
 function bestSpot(

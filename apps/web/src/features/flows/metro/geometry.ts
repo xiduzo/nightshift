@@ -108,9 +108,12 @@ export function forwardRoutes(from: Point, to: Point): Point[][] {
 }
 
 function halves(ax: number): number[] {
-	const out: number[] = [];
-	for (let at = METRO.col / 2; at < ax; at += METRO.col) out.push(at);
-	return out;
+	const out = new Set<number>();
+	for (let at = METRO.col / 2; at < ax; at += METRO.col) {
+		out.add(Math.round(at));
+		out.add(Math.round(ax - at));
+	}
+	return [...out].sort((a, b) => a - b);
 }
 
 export function loopPath(
