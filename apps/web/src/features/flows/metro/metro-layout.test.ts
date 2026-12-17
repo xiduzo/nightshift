@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { type Flow, flowSchema, newFlow } from "@nightshift/flows";
-import { metroLayout } from "./metro-layout";
+import { arrowsAlong, metroLayout } from "./metro-layout";
 
 const at = { x: 0, y: 0 };
 const command = (id: string) => ({
@@ -136,6 +136,43 @@ describe("metroLayout", () => {
 			expect(s.at.y).toBeGreaterThan(0);
 			expect(s.at.y).toBeLessThan(map.height);
 			expect(s.at.x).toBeLessThan(map.width);
+		}
+	});
+});
+
+describe("arrowsAlong", () => {
+	test("arrows point the way the route goes", () => {
+		const right = arrowsAlong(
+			[
+				{ x: 0, y: 0 },
+				{ x: 300, y: 0 },
+			],
+			null,
+		);
+		expect(right.length).toBeGreaterThan(0);
+		expect(right.every((arrow) => arrow.angle === 0)).toBe(true);
+		const back = arrowsAlong(
+			[
+				{ x: 300, y: 0 },
+				{ x: 0, y: 0 },
+			],
+			null,
+		);
+		expect(back.every((arrow) => Math.abs(arrow.angle) === 180)).toBe(true);
+	});
+
+	test("no arrow sits under a route label or on a station", () => {
+		const arrows = arrowsAlong(
+			[
+				{ x: 0, y: 0 },
+				{ x: 200, y: 0 },
+			],
+			{ x: 100, y: 0 },
+		);
+		for (const arrow of arrows) {
+			expect(Math.abs(arrow.x - 100)).toBeGreaterThanOrEqual(48);
+			expect(arrow.x).toBeGreaterThanOrEqual(26);
+			expect(arrow.x).toBeLessThanOrEqual(174);
 		}
 	});
 });

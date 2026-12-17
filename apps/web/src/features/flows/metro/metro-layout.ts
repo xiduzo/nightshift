@@ -32,8 +32,11 @@ export type MetroLine = {
 	runs: number | null;
 	width: number;
 	label: Point | null;
+	arrows: Arrow[];
 	loop: boolean;
 };
+
+export type Arrow = Point & { angle: number };
 
 export type MetroMap = {
 	stations: MetroStation[];
@@ -123,7 +126,8 @@ export function metroLayout(flow: Flow, traffic?: MetroTraffic): MetroMap {
 			points,
 			runs,
 			width,
-			label: labelSpot(points),
+			label: shown(group, nodes, main, loop) ? labelSpot(points) : null,
+			arrows: [],
 			loop,
 		};
 	});
@@ -142,6 +146,13 @@ export function metroLayout(flow: Flow, traffic?: MetroTraffic): MetroMap {
 			...line,
 			points: line.points.map(shift),
 			label: line.label ? shift(line.label) : null,
+			arrows: arrowsAlong(
+				line.loop ? topOf(line.points) : line.points,
+				line.label,
+			).map((arrow) => ({
+				...shift(arrow),
+				angle: arrow.angle,
+			})),
 		})),
 		width: maxX,
 		height: maxY - minY,
@@ -397,6 +408,51 @@ function dedupe(points: readonly Point[]): Point[] {
 	return points.filter(
 		(p, i) => i === 0 || p.x !== points[i - 1]?.x || p.y !== points[i - 1]?.y,
 	);
+}
+
+function shown(
+	group: readonly FlowEdge[],
+	nodes: ReadonlyMap<string, FlowNode>,
+	main: ReadonlySet<string>,
+	loop: boolean,
+): boolean {
+	return loop || kindOf(group, nodes, main, loop) !== "main";
+}
+
+function topOf(points: readonly Point[]): Point[] {
+	return points.length === 4 ? [points[1] as Point, points[2] as Point] : [];
+}
+
+const ARROW_EVERY = 150;
+const ARROW_CLEAR = 48;
+const STATION_CLEAR = 26;
+
+export function arrowsAlong(
+	points: readonly Point[],
+	label: Point | null,
+): Arrow[] {
+	const arrows: Arrow[] = [];
+	for (let i = 1; i < points.length; i++) {
+		const a = points[i - 1] as Point;
+		const b = points[i] as Point;
+		const length = Math.hypot(b.x - a.x, b.y - a.y);
+		if (length < STATION_CLEAR * 2 + 8) continue;
+		const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+		const count = Math.max(1, Math.round(length / ARROW_EVERY));
+		const spots = [];
+		for (let k = 0; k < count; k++) spots.push((k + 0.5) / count);
+		if (label && count === 1) spots.splice(0, 1, 0.25, 0.75);
+		for (const t of spots) {
+			const at = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+			const nearLabel =
+				label && Math.hypot(at.x - label.x, at.y - label.y) < ARROW_CLEAR;
+			const nearEnd =
+				Math.hypot(at.x - a.x, at.y - a.y) < STATION_CLEAR ||
+				Math.hypot(at.x - b.x, at.y - b.y) < STATION_CLEAR;
+			if (!nearLabel && !nearEnd) arrows.push({ ...at, angle });
+		}
+	}
+	return arrows;
 }
 
 function labelSpot(points: readonly Point[]): Point | null {

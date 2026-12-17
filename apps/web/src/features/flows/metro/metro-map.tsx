@@ -84,6 +84,21 @@ export function MetroMap({
 								strokeDasharray={line.runs === 0 ? "4 6" : undefined}
 							/>
 						))}
+						{lines.flatMap((line) =>
+							line.arrows.map((arrow) => (
+								<path
+									key={`${line.id}:${arrow.x}:${arrow.y}`}
+									d={chevron(line.width)}
+									transform={`translate(${arrow.x}, ${arrow.y}) rotate(${arrow.angle})`}
+									fill="none"
+									stroke={LINE_COLOR[line.kind]}
+									strokeWidth={2.5}
+									strokeLinecap="round"
+									strokeLinejoin="round"
+									strokeOpacity={line.runs === 0 ? 0.35 : 1}
+								/>
+							)),
+						)}
 						{map.stations.map((station) => (
 							<Glyph
 								key={station.node.id}
@@ -113,8 +128,14 @@ export function MetroMap({
 	);
 }
 
+function chevron(width: number): string {
+	const half = Math.max(6, width / 2 + 4);
+	const depth = half * 0.7;
+	return `M${-depth / 2},${-half} L${depth / 2},0 L${-depth / 2},${half}`;
+}
+
 function LinePill({ line }: { line: MetroLine }) {
-	if (!line.label || (line.kind === "main" && !line.loop)) return null;
+	if (!line.label) return null;
 	const names = [
 		...new Set(line.edges.map((edge) => outcomeLabel(edge.outcome))),
 	];
