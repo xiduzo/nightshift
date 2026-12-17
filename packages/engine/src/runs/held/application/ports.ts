@@ -10,6 +10,7 @@ import type { RunSummary } from "../../../read";
 import type {
 	HeldStart,
 	HeldStartEnded,
+	HeldStartMove,
 	HeldTrigger,
 } from "../domain/held-start";
 import type { HourPick } from "../domain/start-steps";
@@ -17,6 +18,7 @@ import type { HourPick } from "../domain/start-steps";
 export type HeldStartLog = {
 	open(): Promise<HeldStart[]>;
 	held(start: HeldStart): Promise<void>;
+	moved(move: HeldStartMove & { projectId: string }): Promise<void>;
 	ended(end: HeldStartEnded & { projectId: string }): Promise<void>;
 };
 

@@ -144,6 +144,12 @@ export type SpacePayloads = {
 		latest: number;
 		share: number;
 	};
+	HeldStartMoved: {
+		holdId: string;
+		projectId: string;
+		startAt: number;
+		share: number;
+	};
 	HeldStartEnded: {
 		holdId: string;
 		projectId: string;

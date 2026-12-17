@@ -168,3 +168,8 @@ Decided 2026-12-03 by the owner. Built. A start held on a Device shows on the ph
 12. **Each schedule shows its next start.** On the Flows page, a schedule at set times shows
    a small chart of the hours around its next start. One line says how much sun and wind
    that hour usually has, and which hour usually has more.
+13. **A waiting start follows the newest forecast.** The computer that holds a start
+   picks its hour again every 30 seconds, from now until the latest time. When a newer
+   forecast, or a forecast for an hour that only had its usual share, shows a better
+   hour, the start moves to it. When the current hour became the best, the run starts at
+   once. Added 2026-12-17.

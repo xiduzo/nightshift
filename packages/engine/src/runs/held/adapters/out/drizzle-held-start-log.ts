@@ -14,7 +14,7 @@ export type DrizzleHeldStartLogDeps = {
 	log: Pick<RunLog, "append">;
 };
 
-const TYPES = ["StartHeld", "HeldStartEnded"] as const;
+const TYPES = ["StartHeld", "HeldStartMoved", "HeldStartEnded"] as const;
 
 function factOf(e: LoggedEvent, spaceId: string): HeldStartFact | null {
 	if (e.type === "StartHeld") {
@@ -27,6 +27,10 @@ function factOf(e: LoggedEvent, spaceId: string): HeldStartFact | null {
 			startedBy: e.payload.startedBy,
 			trigger: e.payload.trigger ?? null,
 		};
+	}
+	if (e.type === "HeldStartMoved") {
+		const { holdId, startAt, share } = e.payload;
+		return { kind: "moved", holdId, startAt, share };
 	}
 	if (e.type === "HeldStartEnded") {
 		const { holdId, how, runId, error } = e.payload;
@@ -63,6 +67,10 @@ export function drizzleHeldStartLog(
 		async held(start) {
 			const { spaceId: _spaceId, ...payload } = start;
 			await log.append({ type: "StartHeld", payload });
+			await refresh();
+		},
+		async moved(move) {
+			await log.append({ type: "HeldStartMoved", payload: move });
 			await refresh();
 		},
 		async ended(end) {

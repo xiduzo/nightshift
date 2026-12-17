@@ -29,6 +29,7 @@ There are more ways to start a run:
 The chart shows the next 24 hours. The picked hour is the brightest green, the other hours of the wait are dark green, and the hours outside the wait are grey. The white line on each bar is the usual share of that hour in the last ten years, and the faint band behind it is the range of most nights. Point at a bar to see sun and wind apart. A sentence under the chart says if tonight is windier or sunnier than usual.
 
 - The run does not start yet. **Runs** on the project shows it as "Waits for a cleaner hour", with the time it starts and the latest time.
+- When a newer forecast shows a better hour, the start moves to that hour. It never moves past the latest time.
 - **Start now** starts it at once. **Remove** removes it, and no run starts.
 - This computer holds the start and starts it at its hour. Keep Night Shift open on this computer.
 - An hour without a forecast yet counts with its usual share of the past ten years. The chart shows that share with ≈, for example ≈21%.
@@ -162,7 +163,7 @@ A start more than about a day ahead has no forecast yet. The chart then shows th
 
 - Night Shift picks the hour with the most sun and wind in that wait. An hour without a forecast yet counts with its usual share of the past ten years. When the start time is that hour, the run starts at once.
 - The wait never goes past **Stop by a set time**.
-- While the run waits, the schedule says when it starts and the latest time. **Run now** starts it at once.
+- While the run waits, the schedule says when it starts and the latest time. When a newer forecast shows a better hour, the start moves to it. **Run now** starts it at once.
 - When the run cannot start at its hour, the schedule says that it did not start, and why.
 - Without a country or a forecast, the run starts at its time. See [Where a computer is](Computers-and-Hosts.md).
 - To turn the wait on for each new schedule, turn on **New schedules wait for a cleaner hour** in **Settings** → **Energy**.

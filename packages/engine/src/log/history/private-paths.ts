@@ -71,6 +71,7 @@ export const PATH_FIELDS = {
 	ScheduleSkipped: [],
 	ScheduleHeld: [],
 	StartHeld: [],
+	HeldStartMoved: [],
 	HeldStartEnded: [],
 	KnowledgeSearched: [],
 	KnowledgeRead: [],
