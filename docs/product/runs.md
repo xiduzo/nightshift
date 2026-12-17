@@ -737,3 +737,26 @@ Consequences:
 - The phone shows the mark "Kept step". It does not have the action.
 - An older Host, Device or phone build does not read the new fields. It shows a kept step
   as a step that ended at once.
+
+## PD 72. How predictable a flow is comes from the runs that did work
+
+Decided 2026-12-17 by the owner, from the Spend page. Built 2026-12-17.
+
+Many flows start with a quick check, and most runs end there with nothing to do. These runs
+took seconds, while a run that did work took minutes. In one group, a usual run was a check,
+and every run that did work looked like an outlier.
+
+1. **The flow says which runs had nothing to do.** A run that ends on an End node with
+   "nothing to do" had nothing to do. Every other finished run did work. Night Shift does not
+   guess from the time or the cost.
+2. **Only runs that did work count in the score.** Steady, Varies and Hard to predict, the
+   usual cost, the usual time and the usual tokens and energy come from them. A costly run is
+   costly next to them. The same holds for the flow row: its strips, its usual length and the
+   signals for cost and length.
+3. **Runs with nothing to do count on their own.** The hover of the score says how many runs
+   found nothing to do, and how long they took. They still count in what a flow spent, its
+   energy, its run time and its number of runs. Two or more of them that cost money are a way
+   to save, as before.
+4. **No run that did work: no score.** The row says "Found nothing to do".
+5. **A quick check must end with "nothing to do".** A flow that ends its check with "done"
+   mixes the two groups again. Open: a hint in the editor or from the Learner for such a flow.

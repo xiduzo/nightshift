@@ -22,7 +22,7 @@ import {
 	type SpendFlow,
 	type SpendSaving,
 } from "./spend-types";
-import { hasEnded, reportedTokens, spreadOf } from "./stats";
+import { didWork, hasEnded, reportedTokens, spreadOf } from "./stats";
 import { workMsOf } from "./watch";
 
 const STEADINESS_MIN_RUNS = 3;
@@ -136,18 +136,20 @@ function flowSpend(
 	const own = all.filter((run) => !isTestRun(run));
 	const finished = own.filter((run) => run.status === "finished");
 	const usualRuns = finished.filter(isUsualRun);
-	const known = usualRuns.filter(
+	const working = usualRuns.filter(didWork);
+	const checks = usualRuns.filter((run) => !didWork(run));
+	const known = working.filter(
 		(run) => run.costCalls > 0 && run.costMissing === 0,
 	);
 	const usual = spreadOf(known.map((run) => run.costUsd));
-	const time = spreadOf(usualRuns.map((run) => workMsOf(run, now)));
+	const time = spreadOf(working.map((run) => workMsOf(run, now)));
 	const tokens = spreadOf(
-		usualRuns.flatMap((run) => {
+		working.flatMap((run) => {
 			const count = reportedTokens(run);
 			return count === null || count <= 0 ? [] : [count];
 		}),
 	);
-	const energy = usualEnergy(usualRuns.map((run) => run.energy?.wh));
+	const energy = usualEnergy(working.map((run) => run.energy?.wh));
 	const energyWh = energyOf(all);
 	const measuredWh = measuredOf(all);
 	const steady = {
@@ -166,9 +168,7 @@ function flowSpend(
 	const one = usual?.median ?? 0;
 	const limit = costlyLimit(usual);
 	const costly =
-		limit === null
-			? []
-			: known.filter((run) => !nothing.includes(run) && run.costUsd > limit);
+		limit === null ? [] : known.filter((run) => run.costUsd > limit);
 
 	const saved = new Map<string, number>();
 	const savings: SpendSaving[] = [];
@@ -229,6 +229,10 @@ function flowSpend(
 			time,
 			tokens,
 			energy,
+			nothing: {
+				runs: checks.length,
+				time: spreadOf(checks.map((run) => workMsOf(run, now))),
+			},
 			steady,
 			score: scoreOf(steady, energyWh !== null && measuredWh >= energyWh),
 			saves: savings.reduce((sum, saving) => sum + saving.saves, 0),
