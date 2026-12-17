@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { type Flow, flowSchema, newFlow } from "@nightshift/flows";
 import { afterStation } from "./after";
-import { PILL } from "./captions";
-import { chevronStops, cutCorners } from "./geometry";
+import { captionBox, captionWidth, PILL } from "./captions";
+import { chevronStops, cutCorners, segmentHitsBox } from "./geometry";
 import { metroLayout } from "./metro-layout";
 import { METRO, type Point } from "./metro-model";
 
@@ -84,10 +84,17 @@ describe("metroLayout", () => {
 		expect(station(metroLayout(flow), "ask").onMain).toBe(false);
 	});
 
-	test("hangs a dead end under the station it leaves", () => {
+	test("a dead end peels off at 45 degrees and ends on a row of its own", () => {
 		const map = metroLayout(renovate);
-		expect(station(map, "none").at.x).toBe(station(map, "list").at.x);
-		expect(station(map, "none").at.y).not.toBe(station(map, "list").at.y);
+		expect(station(map, "none").at.y).toBeGreaterThan(
+			station(map, "list").at.y,
+		);
+		const [a, b, c] = lineOf(map, "list", "none").points;
+		expect(b?.y).toBeCloseTo(a?.y ?? 0, 5);
+		expect(Math.abs((c?.x ?? 0) - (b?.x ?? 0))).toBeCloseTo(
+			Math.abs((c?.y ?? 0) - (b?.y ?? 0)),
+			5,
+		);
 	});
 
 	test("draws a route back as a loop on the main line", () => {
@@ -222,11 +229,11 @@ describe("the rules of busy city maps", () => {
 		);
 	});
 
-	test("a line that peels off carries its outcome, the straight line and a dead end do not", () => {
+	test("a line that peels off carries its outcome, the straight line does not", () => {
 		const map = metroLayout(renovate);
 		expect(lineOf(map, "review", "fix").name?.text).toBe("fail");
+		expect(lineOf(map, "list", "none").name?.text).toBe("fail");
 		expect(lineOf(map, "review", "merge").name).toBeNull();
-		expect(lineOf(map, "list", "none").name).toBeNull();
 		expect(lineOf(map, "fix", "merge").name).toBeNull();
 	});
 
@@ -270,10 +277,20 @@ describe("the rules of busy city maps", () => {
 		expect(lineOf(map, "ask", "list").color).toBe("orange");
 	});
 
-	test("a station with lines going down has its name above", () => {
-		const map = metroLayout(renovate);
-		expect(station(map, "list").caption.side).toBe("above");
-		expect(station(map, "none").caption.side).toBe("right");
+	test("a station name keeps clear of every line", () => {
+		const map = metroLayout(renovate, undefined, true);
+		for (const s of map.stations) {
+			if (s.ghost) continue;
+			const box = captionBox(s, captionWidth(s.node.id));
+			for (const line of map.lines) {
+				const points = cutCorners(line.points, line.cuts);
+				const hits = points.some((b, i) => {
+					const a = points[i - 1];
+					return a !== undefined && segmentHitsBox(a, b, box);
+				});
+				expect(hits).toBe(false);
+			}
+		}
 	});
 });
 

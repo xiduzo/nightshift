@@ -1,12 +1,12 @@
 import { distanceToSegment, forwardRoutes } from "./geometry";
 import { METRO, type Point } from "./metro-model";
 
-const NEAR = 20;
+export type Stop = Point & { near: number };
 
 export function routeForward(
 	from: Point,
 	to: Point,
-	stations: readonly Point[],
+	stations: readonly Stop[],
 	routed: readonly (readonly Point[])[],
 ): Point[] {
 	const others = stations.filter(
@@ -30,10 +30,11 @@ export function routeForward(
 	return best;
 }
 
-function nearRoute(point: Point, route: readonly Point[]): boolean {
+function nearRoute(point: Stop, route: readonly Point[]): boolean {
 	for (let i = 1; i < route.length; i++)
 		if (
-			distanceToSegment(point, route[i - 1] as Point, route[i] as Point) < NEAR
+			distanceToSegment(point, route[i - 1] as Point, route[i] as Point) <
+			point.near
 		)
 			return true;
 	return false;

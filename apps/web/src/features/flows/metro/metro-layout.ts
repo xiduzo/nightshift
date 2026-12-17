@@ -97,6 +97,10 @@ export function metroLayout(
 	});
 
 	const stationPoints = flow.nodes.map((node) => at(node.id));
+	const stops = flow.nodes.map((node) => ({
+		...at(node.id),
+		near: ghosts.has(node.id) ? 20 : 34,
+	}));
 	const routed: Point[][] = [];
 	const reach = (line: MetroLine) =>
 		(line.kind === "usual" ? 0 : 1e6) +
@@ -105,12 +109,7 @@ export function metroLayout(
 	for (const line of lines
 		.filter((each) => !each.loop)
 		.sort((a, b) => reach(a) - reach(b))) {
-		line.points = routeForward(
-			at(line.from),
-			at(line.to),
-			stationPoints,
-			routed,
-		);
+		line.points = routeForward(at(line.from), at(line.to), stops, routed);
 		routed.push(line.points);
 	}
 	const gap = bandGap(lines);
@@ -406,18 +405,16 @@ function rows(
 		);
 		const parentRow = from ? (row.get(from.from) ?? 0) : 0;
 		const isSpur =
+			ghosts.has(node.id) &&
 			from !== null &&
 			parentRow === 0 &&
 			into.length === 1 &&
 			(outgoing.get(node.id) ?? []).length === 0;
-		if (isSpur) {
-			const c = col.get(from.from) ?? 0;
-			const r = lanes().find(
-				(lane) => free(c, lane) && !passed.has(cell(c, lane)),
-			) as number;
-			col.set(node.id, c);
-			row.set(node.id, r);
-			taken.add(cell(c, r));
+		const under = from ? (col.get(from.from) ?? 0) : 0;
+		if (isSpur && free(under, 1) && !passed.has(cell(under, 1))) {
+			col.set(node.id, under);
+			row.set(node.id, 1);
+			taken.add(cell(under, 1));
 			continue;
 		}
 		placeRow(node.id, into);
