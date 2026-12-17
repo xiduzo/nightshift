@@ -10,7 +10,7 @@ import type {
 	WatchedFlow,
 } from "./flow-health-types";
 import type { NeededYou, NeededYouReason, RunIn } from "./runs";
-import { hasEnded, spreadOf } from "./stats";
+import { didWork, hasEnded, spreadOf } from "./stats";
 
 export const LEVEL_RUNS = 10;
 export const LEVEL_MIN_RUNS = 3;
@@ -195,7 +195,7 @@ function signalsOf(runs: readonly WatchRun[]): FlowSignal[] {
 		});
 	}
 
-	const usual = finished.filter((run) => run.usual);
+	const usual = finished.filter((run) => run.usual && didWork(run));
 	const costly = usual.filter((run) => run.costKnown);
 	const lastCostly = costly[0];
 	const cost =
@@ -253,10 +253,7 @@ export function flowWatch(
 		attention: attentionOf(newestFirst, now, first),
 		length: spreadOf(
 			newestFirst
-				.filter(
-					(run) =>
-						run.status === "finished" && run.usual && run.createdAt >= first,
-				)
+				.filter((run) => didWork(run) && run.usual && run.createdAt >= first)
 				.map((run) => run.workMs),
 		),
 		signals: signalsOf(newestFirst),

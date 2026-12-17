@@ -192,6 +192,19 @@ describe("the signals of a flow", () => {
 		expect(kinds(short)).toEqual([]);
 	});
 
+	test("runs with nothing to do are no usual length for a run that did work", () => {
+		const runs = days(12, (day) =>
+			day % 2 === 1
+				? { workMs: 600_000 }
+				: { result: "nothing-to-do", workMs: 3_000 },
+		);
+		expect(kinds(runs)).toEqual([]);
+		expect(flowWatch(runs, NOW, FIRST).length).toMatchObject({
+			count: 6,
+			min: 600_000,
+		});
+	});
+
 	test("a last run that cost far more than every run before", () => {
 		const runs = days(8, (day) => (day === 1 ? { costUsd: 5 } : {}));
 		expect(flowWatch(runs, NOW, FIRST).signals).toMatchObject([

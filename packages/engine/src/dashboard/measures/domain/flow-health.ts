@@ -1,4 +1,9 @@
-import { finishedShare, isTestRun, isUsualRun } from "../../../run-status";
+import {
+	finishedShare,
+	isTestRun,
+	isUsualRun,
+	type RunResult,
+} from "../../../run-status";
 import { cleanerCount, usualEnergy } from "./energy-compare";
 import {
 	type FlowHealthRow,
@@ -10,6 +15,7 @@ import type { DayRange, Spread, TopRows } from "./measure-types";
 import type { RunIn } from "./runs";
 import { steadinessOf } from "./spend";
 import {
+	didWork,
 	hasEnded,
 	reportedTokens,
 	spreadOf,
@@ -29,6 +35,7 @@ type PlacedFlowRun = Omit<LastFlowRun, "energy"> & {
 	day: number;
 	test: boolean;
 	usual: boolean;
+	result: RunResult | null;
 };
 
 type FlowRuns = {
@@ -54,6 +61,7 @@ function placedRunOf(run: RunIn, day: number, test: boolean): PlacedFlowRun {
 		day,
 		test,
 		usual: isUsualRun(run),
+		result: run.result,
 	};
 }
 
@@ -78,6 +86,7 @@ function placedSubflowOf(
 		day,
 		test,
 		usual: !test,
+		result: null,
 	};
 }
 
@@ -136,7 +145,7 @@ function finishedCostOf(finished: readonly PlacedFlowRun[]): {
 	free: number;
 } {
 	const costly = finished.filter((run) => run.costCalls > 0);
-	const known = costly.filter((run) => run.costMissing === 0);
+	const known = costly.filter((run) => run.costMissing === 0 && didWork(run));
 	const reported = known.flatMap((run) =>
 		run.tokens === null ? [] : [run.tokens],
 	);
@@ -206,7 +215,9 @@ export function flowHealthOf(
 				const finished = ended.filter((run) => run.status === "finished");
 				const unfinished = ended.filter((run) => run.status !== "finished");
 				const { cost, tokenUse, unknown, free } = finishedCostOf(finished);
-				const energy = usualEnergy(finished.map((run) => run.energyWh));
+				const energy = usualEnergy(
+					finished.filter(didWork).map((run) => run.energyWh),
+				);
 				const withEnergy = finished.filter((run) => run.energyWh !== null);
 				const energyMeasured =
 					withEnergy.length > 0 &&

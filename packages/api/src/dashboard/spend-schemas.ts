@@ -48,6 +48,10 @@ export const spaceSpendSchema = exact<SpaceSpend>()(
 						time: spreadSchema.nullable(),
 						tokens: spreadSchema.nullable(),
 						energy: spreadSchema.nullable(),
+						nothing: z.object({
+							runs: z.number(),
+							time: spreadSchema.nullable(),
+						}),
 						steady: z.object({
 							time: z.enum(COST_STEADINESS).nullable(),
 							tokens: z.enum(COST_STEADINESS).nullable(),

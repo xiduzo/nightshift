@@ -246,7 +246,7 @@ A flow with fewer than 3 runs that ended has no level yet.
 
 The page of a project shows one row for each flow. A row shows the level, the last runs, and the times it needed you without a plan. It also shows how steady the runs are. The number at the top compares with the same days before. Choose 7, 30, or 90 days.
 
-**Predictability** shows three lines: the time of a run, the cost of a run, and its energy. Each strip compares the finished runs with a usual run of that flow. Point at the lines to see one table with the usual run, most runs and the most, for each of the three. A short strip means that you can predict the next run. The color says how steady the runs are:
+**Predictability** shows three lines: the time of a run, the cost of a run, and its energy. Each strip compares the finished runs that did work with a usual run of that flow. Point at the lines to see one table with the usual run, most runs and the most, for each of the three. A short strip means that you can predict the next run. The color says how steady the runs are:
 
 | Color | What it means |
 | --- | --- |
@@ -280,6 +280,8 @@ A row without an arrow has no runs yet.
 The three cards at the top show what the runs spent, with the energy they used and how long they ran under it. They also show how many flows are steady, and what a change could save.
 
 **How predictable each flow is** has one row for each flow that cost money. The Predictability badge scores the run time, the tokens and the energy of its runs against a usual run of that flow. The worst of the three decides. Point at the badge to see why.
+
+Only the runs that did work count in the badge. A run that ends on an End node with **nothing to do** is left out, and the hover says how many there were. So when a flow often checks first and stops, end that check with **nothing to do**, not **done**.
 
 | Badge | What it means |
 | --- | --- |

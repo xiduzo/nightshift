@@ -210,6 +210,29 @@ describe("what the runs cost", () => {
 		});
 	});
 
+	test("runs with nothing to do count on their own, not in the score", () => {
+		const ran = (ms: number, more: Partial<RunSummary> = {}) =>
+			aRun({ createdAt: NOW - ms, endedAt: NOW, ...more });
+		const checks = Array.from({ length: 10 }, () =>
+			ran(3_000, { result: "nothing-to-do", costUsd: 0, costCalls: 0 }),
+		);
+		const range = spend([
+			...checks,
+			ran(30 * 60_000),
+			ran(30 * 60_000),
+			ran(32 * 60_000),
+		]);
+		const flow = range.flows[0];
+		expect(flow).toMatchObject({ runs: 13, spent: 3 });
+		expect(flow?.time).toMatchObject({ count: 3, median: 30 * 60_000 });
+		expect(flow?.nothing).toMatchObject({
+			runs: 10,
+			time: { count: 10, median: 3_000 },
+		});
+		expect(flow?.score).toEqual({ steadiness: "steady", by: "time" });
+		expect(range.savings).toEqual([]);
+	});
+
 	test("estimated energy never decides the score, measured energy can", () => {
 		const used = (wh: number, measuredWh: number) => ({
 			...aRun(),
