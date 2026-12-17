@@ -1,60 +1,17 @@
 import type { Flow, FlowEdge, FlowNode } from "@nightshift/flows";
-
-export type MetroTraffic = {
-	runs: number;
-	edges: ReadonlyMap<string, number>;
-	nodes: ReadonlyMap<string, number>;
-};
-
-export type StationShape = "stop" | "choice" | "terminal";
-
-export type LineKind = "main" | "side" | "attention" | "failure" | "spur";
-
-export type Point = { x: number; y: number };
-
-export type MetroStation = {
-	node: FlowNode;
-	at: Point;
-	col: number;
-	row: number;
-	shape: StationShape;
-	onMain: boolean;
-	visits: number | null;
-};
-
-export type MetroLine = {
-	id: string;
-	from: string;
-	to: string;
-	edges: FlowEdge[];
-	kind: LineKind;
-	points: Point[];
-	runs: number | null;
-	width: number;
-	label: Point | null;
-	arrows: Arrow[];
-	loop: boolean;
-};
-
-export type Arrow = Point & { angle: number };
-
-export type MetroMap = {
-	stations: MetroStation[];
-	lines: MetroLine[];
-	width: number;
-	height: number;
-};
-
-export const METRO = {
-	col: 190,
-	row: 110,
-	pad: 72,
-	loopGap: 50,
-	minWidth: 3,
-	maxWidth: 12,
-	turn: 14,
-	track: 8,
-} as const;
+import { arrowsAlong, forwardPath, labelSpot, loopPath } from "./geometry";
+import {
+	type LineKind,
+	METRO,
+	type MetroLine,
+	type MetroMap,
+	type MetroStation,
+	type MetroTraffic,
+	type Point,
+	type StationShape,
+} from "./metro-model";
+import { labelBox, splitSpot } from "./tags";
+import { separate } from "./tracks";
 
 const FAILING = new Set(["fail", "error", "timeout", "halted", "stopped"]);
 
@@ -93,6 +50,7 @@ export function metroLayout(flow: Flow, traffic?: MetroTraffic): MetroMap {
 
 	let loopsAbove = 0;
 	let loopsBelow = 0;
+	const leaving = groupBy(merged, (group) => (group[0] as FlowEdge).from);
 	const lines: MetroLine[] = merged.map((group) => {
 		const [first] = group as [FlowEdge, ...FlowEdge[]];
 		const from = at(first.from);
@@ -127,12 +85,29 @@ export function metroLayout(flow: Flow, traffic?: MetroTraffic): MetroMap {
 			points,
 			runs,
 			width,
-			label: shown(group, nodes, main, loop) ? labelSpot(points) : null,
+			label: null,
+			tag: loop
+				? "back"
+				: (leaving.get(first.from)?.length ?? 0) > 1 &&
+						from.y !== to.y &&
+						from.x !== to.x
+					? "to"
+					: null,
+			max: maxOf(group),
 			arrows: [],
 			loop,
 		};
 	});
 	separate(lines);
+	const boxes = stations.map(labelBox);
+	for (const line of lines) {
+		line.label =
+			line.tag === "back"
+				? labelSpot(line.points)
+				: line.tag === "to"
+					? splitSpot(line.points, boxes)
+					: null;
+	}
 
 	const ys = [
 		...stations.map((s) => s.at.y),
@@ -382,201 +357,9 @@ function kindOf(
 	return "side";
 }
 
-function forwardPath(from: Point, to: Point, leavesMain: boolean): Point[] {
-	const dy = to.y - from.y;
-	const dx = to.x - from.x;
-	if (dy === 0 || dx === 0) return [from, to];
-	const sign = Math.sign(dy);
-	const steep = Math.abs(dy) > dx;
-	if (leavesMain) {
-		return steep
-			? [from, { x: from.x, y: to.y - sign * dx }, to]
-			: [from, { x: from.x + Math.abs(dy), y: to.y }, to];
-	}
-	return steep
-		? [from, { x: to.x, y: from.y + sign * dx }, to]
-		: [from, { x: to.x - Math.abs(dy), y: from.y }, to];
-}
-
-function loopPath(from: Point, to: Point, level: number): Point[] {
-	if (from.x === to.x) return [from, to];
-	return dedupe([from, { x: from.x, y: level }, { x: to.x, y: level }, to]);
-}
-
-function dedupe(points: readonly Point[]): Point[] {
-	return points.filter(
-		(p, i) => i === 0 || p.x !== points[i - 1]?.x || p.y !== points[i - 1]?.y,
+function maxOf(group: readonly FlowEdge[]): number | null {
+	const limits = group.flatMap((edge) =>
+		edge.max === undefined ? [] : [edge.max],
 	);
-}
-
-function shown(
-	group: readonly FlowEdge[],
-	nodes: ReadonlyMap<string, FlowNode>,
-	main: ReadonlySet<string>,
-	loop: boolean,
-): boolean {
-	return loop || kindOf(group, nodes, main, loop) !== "main";
-}
-
-type Track = {
-	line: MetroLine;
-	end: "from" | "to";
-	heading: number;
-	outer: number;
-};
-
-export function separate(lines: MetroLine[]): void {
-	const columns = new Map<number, Track[]>();
-	const add = (x: number, track: Track) => {
-		const tracks = columns.get(x);
-		if (tracks) tracks.push(track);
-		else columns.set(x, [track]);
-	};
-	for (const line of lines) {
-		const [a, b, c, d] = line.points;
-		if (line.loop && a && b && c && d && line.points.length === 4) {
-			const outer = Math.abs(b.y);
-			add(a.x, { line, end: "from", heading: Math.sign(c.x - a.x), outer });
-			add(d.x, { line, end: "to", heading: Math.sign(a.x - d.x), outer });
-		} else if (a && b && line.points.length === 2 && a.x === b.x) {
-			add(a.x, {
-				line,
-				end: "from",
-				heading: 0,
-				outer: Math.abs(b.y - a.y),
-			});
-		}
-	}
-	for (const [, tracks] of columns) {
-		const shared = tracks.filter((track) =>
-			tracks.some((other) => other !== track && overlaps(track, other)),
-		);
-		if (shared.length < 2) continue;
-		shared.sort(trackOrder);
-		const gap =
-			METRO.track + Math.max(...shared.map((track) => track.line.width));
-		shared.forEach((track, index) => {
-			const dx = (index - (shared.length - 1) / 2) * gap;
-			const at = track.line.points;
-			const ids =
-				track.line.points.length === 2
-					? [0, 1]
-					: track.end === "from"
-						? [0, 1]
-						: [2, 3];
-			for (const i of ids) {
-				const point = at[i] as Point;
-				at[i] = { x: point.x + dx, y: point.y };
-			}
-			if (track.line.label && track.line.points.length === 2)
-				track.line.label = { ...track.line.label, x: track.line.label.x + dx };
-		});
-	}
-}
-
-function span(track: Track): [number, number] {
-	const points = track.line.points;
-	const ends =
-		points.length === 2 || track.end === "from"
-			? [points[0], points[1]]
-			: [points[2], points[3]];
-	const ys = ends.map((point) => (point as Point).y);
-	return [Math.min(...ys), Math.max(...ys)];
-}
-
-function overlaps(a: Track, b: Track): boolean {
-	const [a0, a1] = span(a);
-	const [b0, b1] = span(b);
-	return Math.min(a1, b1) - Math.max(a0, b0) > 1;
-}
-
-function trackOrder(a: Track, b: Track): number {
-	const side = (track: Track) =>
-		track.heading < 0 ? 0 : track.heading > 0 ? 2 : 1;
-	if (side(a) !== side(b)) return side(a) - side(b);
-	if (a.heading < 0) return a.outer - b.outer;
-	if (a.heading > 0) return b.outer - a.outer;
-	return a.end === b.end ? 0 : a.end === "from" ? -1 : 1;
-}
-
-const ARROW_EVERY = 150;
-const ARROW_CLEAR = 48;
-const STATION_CLEAR = 26;
-
-export function arrowsAlong(
-	points: readonly Point[],
-	label: Point | null,
-): Arrow[] {
-	const arrows: Arrow[] = [];
-	for (let i = 1; i < points.length; i++) {
-		const a = points[i - 1] as Point;
-		const b = points[i] as Point;
-		const length = Math.hypot(b.x - a.x, b.y - a.y);
-		if (length < STATION_CLEAR * 2 + 8) continue;
-		const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-		const count = Math.max(1, Math.round(length / ARROW_EVERY));
-		const spots = [];
-		for (let k = 0; k < count; k++) spots.push((k + 0.5) / count);
-		if (label && count === 1) spots.splice(0, 1, 0.25, 0.75);
-		for (const t of spots) {
-			const at = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
-			const nearLabel =
-				label && Math.hypot(at.x - label.x, at.y - label.y) < ARROW_CLEAR;
-			const nearEnd =
-				Math.hypot(at.x - a.x, at.y - a.y) < STATION_CLEAR ||
-				Math.hypot(at.x - b.x, at.y - b.y) < STATION_CLEAR;
-			if (!nearLabel && !nearEnd) arrows.push({ ...at, angle });
-		}
-	}
-	return arrows;
-}
-
-function labelSpot(points: readonly Point[]): Point | null {
-	let longest = 0;
-	let spot: Point | null = null;
-	for (let i = 1; i < points.length; i++) {
-		const a = points[i - 1] as Point;
-		const b = points[i] as Point;
-		if (a.y !== b.y) continue;
-		const length = Math.abs(b.x - a.x);
-		if (length > longest) {
-			longest = length;
-			spot = { x: (a.x + b.x) / 2, y: a.y };
-		}
-	}
-	return spot;
-}
-
-export function chamfered(points: readonly Point[], cut = METRO.turn): string {
-	if (points.length < 3) {
-		return points
-			.map((p, i) => `${i === 0 ? "M" : "L"}${p.x},${p.y}`)
-			.join(" ");
-	}
-	const parts: string[] = [];
-	const first = points[0] as Point;
-	parts.push(`M${first.x},${first.y}`);
-	for (let i = 1; i < points.length - 1; i++) {
-		const prev = points[i - 1] as Point;
-		const corner = points[i] as Point;
-		const next = points[i + 1] as Point;
-		const into = toward(corner, prev, cut);
-		const out = toward(corner, next, cut);
-		parts.push(
-			`L${into.x},${into.y}`,
-			`Q${corner.x},${corner.y} ${out.x},${out.y}`,
-		);
-	}
-	const last = points.at(-1) as Point;
-	parts.push(`L${last.x},${last.y}`);
-	return parts.join(" ");
-}
-
-function toward(from: Point, to: Point, distance: number): Point {
-	const dx = to.x - from.x;
-	const dy = to.y - from.y;
-	const length = Math.hypot(dx, dy);
-	if (length === 0) return from;
-	const step = Math.min(distance, length / 2);
-	return { x: from.x + (dx / length) * step, y: from.y + (dy / length) * step };
+	return limits.length > 0 ? Math.max(...limits) : null;
 }

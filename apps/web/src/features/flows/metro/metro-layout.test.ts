@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { type Flow, flowSchema, newFlow } from "@nightshift/flows";
-import { arrowsAlong, metroLayout } from "./metro-layout";
+import { afterStation } from "./after";
+import { arrowsAlong } from "./geometry";
+import { metroLayout } from "./metro-layout";
 
 const at = { x: 0, y: 0 };
 const command = (id: string) => ({
@@ -137,6 +139,47 @@ describe("metroLayout", () => {
 			expect(s.at.y).toBeLessThan(map.height);
 			expect(s.at.x).toBeLessThan(map.width);
 		}
+	});
+});
+
+describe("reading direction", () => {
+	const line = (
+		map: ReturnType<typeof metroLayout>,
+		from: string,
+		to: string,
+	) => map.lines.find((l) => l.from === from && l.to === to);
+
+	test("the straight line and a spur have no tag, a line that splits off names where it goes", () => {
+		const map = metroLayout(renovate);
+		expect(line(map, "review", "merge")?.tag).toBeNull();
+		expect(line(map, "review", "fix")?.tag).toBe("to");
+		expect(line(map, "list", "none")?.tag ?? null).toBeNull();
+	});
+
+	test("a line that goes back is tagged back", () => {
+		const map = metroLayout(renovate);
+		expect(line(map, "merge", "take")?.tag).toBe("back");
+	});
+
+	test("a step with one way on has no tag", () => {
+		const map = metroLayout(renovate);
+		expect(line(map, "fix", "merge")?.tag ?? null).toBeNull();
+	});
+
+	test("pointing at a station lights what can come after it", () => {
+		const map = metroLayout(renovate);
+		const after = afterStation(map, "review");
+		expect(after.stations.has("fix")).toBe(true);
+		expect(after.stations.has("merge")).toBe(true);
+		expect(after.stations.has("list")).toBe(false);
+		expect(after.stations.has("none")).toBe(false);
+		expect(after.lines.has(line(map, "merge", "take")?.id ?? "")).toBe(true);
+	});
+
+	test("it counts the ways a run can still end, also after going back", () => {
+		const map = metroLayout(renovate);
+		expect(afterStation(map, "list").ends).toBe(2);
+		expect(afterStation(map, "review").ends).toBe(1);
 	});
 });
 

@@ -1,17 +1,18 @@
-import type { Flow } from "@nightshift/flows";
+import type { Flow, FlowNode } from "@nightshift/flows";
 import { Badge } from "@nightshift/ui/components/badge";
 import { cn } from "@nightshift/ui/lib/utils";
-import { MousePointerClickIcon } from "lucide-react";
-import { useMemo } from "react";
-import { nodeMeta, outcomeLabel } from "../canvas";
-import {
-	chamfered,
-	type LineKind,
-	type MetroLine,
-	type MetroStation,
-	type MetroTraffic,
-	metroLayout,
-} from "./metro-layout";
+import { ArrowRightIcon, MousePointerClickIcon, Undo2Icon } from "lucide-react";
+import { useMemo, useState } from "react";
+import { nodeMeta } from "../canvas";
+import { type After, afterStation } from "./after";
+import { chamfered } from "./geometry";
+import { metroLayout } from "./metro-layout";
+import type {
+	LineKind,
+	MetroLine,
+	MetroStation,
+	MetroTraffic,
+} from "./metro-model";
 
 const LINE_COLOR: Record<LineKind, string> = {
 	main: "var(--outcome-green)",
@@ -44,6 +45,19 @@ export function MetroMap({
 	const lines = [...map.lines].sort(
 		(a, b) => LINE_ORDER[a.kind] - LINE_ORDER[b.kind],
 	);
+	const [hovered, setHovered] = useState<string | null>(null);
+	const after = useMemo(
+		() => (hovered ? afterStation(map, hovered) : null),
+		[map, hovered],
+	);
+	const names = useMemo(
+		() => new Map(map.stations.map((s) => [s.node.id, stationName(s.node)])),
+		[map],
+	);
+	const lineFaded = (line: MetroLine) =>
+		after !== null && !after.lines.has(line.id);
+	const showsWay = (line: MetroLine) =>
+		after ? after.lines.has(line.id) : line.loop;
 	return (
 		<div className="flex h-full min-h-0 flex-col bg-background">
 			<div className="flex items-center gap-3 px-6 pt-5 pb-2">
@@ -55,8 +69,8 @@ export function MetroMap({
 				) : null}
 				<span className="text-xs text-muted-foreground">
 					{traffic
-						? "Line width shows how often runs take it."
-						: "The long line is the usual route. Branches show the other ways."}
+						? "Runs go left to right. Line width shows how often runs take it."
+						: "Runs go left to right. Point at a station to see what comes next."}
 				</span>
 			</div>
 			<div className="min-h-0 flex-1 overflow-auto">
@@ -74,6 +88,8 @@ export function MetroMap({
 						{lines.map((line) => (
 							<path
 								key={line.id}
+								className="transition-opacity"
+								opacity={lineFaded(line) ? 0.18 : 1}
 								d={chamfered(line.points)}
 								fill="none"
 								stroke={LINE_COLOR[line.kind]}
@@ -85,7 +101,7 @@ export function MetroMap({
 							/>
 						))}
 						{lines.flatMap((line) =>
-							line.arrows.map((arrow) => (
+							(showsWay(line) ? line.arrows : []).map((arrow) => (
 								<path
 									key={`${line.id}:${arrow.x}:${arrow.y}`}
 									d={chevron(line.width)}
@@ -104,25 +120,35 @@ export function MetroMap({
 								key={station.node.id}
 								station={station}
 								selected={selected === station.node.id}
+								faded={faded(after, station)}
 							/>
 						))}
 					</svg>
 					{lines.map((line) => (
-						<LinePill key={line.id} line={line} />
+						<LineTagBadge
+							key={line.id}
+							line={line}
+							to={names.get(line.to) ?? line.to}
+							faded={lineFaded(line)}
+						/>
 					))}
 					{map.stations.map((station) => (
 						<Station
 							key={station.node.id}
 							station={station}
 							selected={selected === station.node.id}
+							faded={faded(after, station)}
 							onSelect={onSelect}
+							onPoint={setHovered}
 						/>
 					))}
 				</div>
 			</div>
 			<div className="flex items-center gap-2 border-t px-6 py-2.5 text-xs text-muted-foreground">
 				<MousePointerClickIcon className="size-3.5" aria-hidden="true" />
-				Click a station to set it up.
+				{hovered && after
+					? afterText(names.get(hovered) ?? hovered, after)
+					: "Click a station to set it up."}
 			</div>
 		</div>
 	);
@@ -134,16 +160,39 @@ function chevron(width: number): string {
 	return `M${-depth / 2},${-half} L${depth / 2},0 L${-depth / 2},${half}`;
 }
 
-function LinePill({ line }: { line: MetroLine }) {
-	if (!line.label) return null;
-	const names = [
-		...new Set(line.edges.map((edge) => outcomeLabel(edge.outcome))),
-	];
+function stationName(node: FlowNode): string {
+	return node.label?.trim() || node.id;
+}
+
+function faded(after: After | null, station: MetroStation): boolean {
+	return after !== null && !after.stations.has(station.node.id);
+}
+
+function afterText(name: string, after: After): string {
+	if (after.ends === 0)
+		return `After ${name}, runs go back to an earlier step.`;
+	return `After ${name}: ${after.ends} ${after.ends === 1 ? "way" : "ways"} to end.`;
+}
+
+function LineTagBadge({
+	line,
+	to,
+	faded,
+}: {
+	line: MetroLine;
+	to: string;
+	faded: boolean;
+}) {
+	if (!line.label || !line.tag) return null;
 	const color = LINE_COLOR[line.kind];
+	const Icon = line.tag === "back" ? Undo2Icon : ArrowRightIcon;
 	return (
 		<Badge
 			variant="outline"
-			className="absolute -translate-x-1/2 -translate-y-1/2 gap-1.5 bg-background font-mono"
+			className={cn(
+				"absolute -translate-x-1/2 -translate-y-1/2 bg-background font-mono transition-opacity",
+				faded && "opacity-20",
+			)}
 			style={{
 				left: line.label.x,
 				top: line.label.y,
@@ -151,12 +200,9 @@ function LinePill({ line }: { line: MetroLine }) {
 				color,
 			}}
 		>
-			<span
-				className="size-1.5 rounded-full"
-				style={{ background: color }}
-				aria-hidden="true"
-			/>
-			{names.join(" / ")}
+			<Icon aria-hidden="true" />
+			{line.tag === "back" ? "back" : to}
+			{line.max !== null ? ` · max ${line.max}` : null}
 			{line.runs !== null ? ` · ${line.runs}×` : null}
 		</Badge>
 	);
@@ -165,14 +211,18 @@ function LinePill({ line }: { line: MetroLine }) {
 function Station({
 	station,
 	selected,
+	faded,
 	onSelect,
+	onPoint,
 }: {
 	station: MetroStation;
 	selected: boolean;
+	faded: boolean;
 	onSelect: (nodeId: string) => void;
+	onPoint: (nodeId: string | null) => void;
 }) {
 	const { node, at, shape } = station;
-	const name = node.label?.trim() || node.id;
+	const name = stationName(node);
 	const kind = nodeMeta(node).label.toLowerCase();
 	const beside = !station.onMain && station.row !== 0 && shape === "terminal";
 	return (
@@ -180,8 +230,13 @@ function Station({
 			type="button"
 			aria-pressed={selected}
 			onClick={() => onSelect(node.id)}
+			onPointerEnter={() => onPoint(node.id)}
+			onPointerLeave={() => onPoint(null)}
+			onFocus={() => onPoint(node.id)}
+			onBlur={() => onPoint(null)}
 			className={cn(
-				"group absolute flex max-w-40 flex-col rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+				"group absolute flex max-w-40 flex-col rounded-md text-left transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-ring",
+				faded && "opacity-30",
 				beside ? "-translate-y-1/2 pl-7" : "pt-6 pl-[25px]",
 			)}
 			style={{ left: at.x - 11, top: beside ? at.y : at.y - 11 }}
@@ -205,13 +260,19 @@ function Station({
 function Glyph({
 	station,
 	selected,
+	faded,
 }: {
 	station: MetroStation;
 	selected: boolean;
+	faded: boolean;
 }) {
 	const { at, shape } = station;
 	return (
-		<g transform={`translate(${at.x}, ${at.y})`}>
+		<g
+			transform={`translate(${at.x}, ${at.y})`}
+			opacity={faded ? 0.3 : 1}
+			className="transition-opacity"
+		>
 			{selected ? (
 				<circle
 					r={18}
