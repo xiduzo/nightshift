@@ -30,8 +30,7 @@ import {
 
 export const AIM_COLOR = OUTCOME_COLOR_STYLE.green.color;
 
-const FAMILY_SPAN = 57;
-const BAND_SPAN = SLICE - 1.5;
+const FAMILY_SPAN = 60;
 const PEEK_CLEAR = 75;
 
 const FAMILY_ICON: Record<RingSlot, LucideIcon> = {
@@ -60,6 +59,20 @@ function arc(angle: number, span: number, reach: number) {
 	const a = polar(angle - span / 2, reach);
 	const b = polar(angle + span / 2, reach);
 	return `M${a.x},${a.y} A${reach},${reach} 0 0 1 ${b.x},${b.y}`;
+}
+
+function Spoke({
+	angle,
+	from,
+	to,
+}: {
+	angle: number;
+	from: number;
+	to: number;
+}) {
+	const a = polar(angle, from);
+	const b = polar(angle, to);
+	return <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--border)" />;
 }
 
 export type Peek = { choice: RingChoice; first: boolean; why: string };
@@ -98,64 +111,49 @@ export function Wheel({
 				style={{ left: -size, top: -size }}
 				aria-hidden="true"
 			>
-				{RING_SLOTS.map(({ slot, angle }) => {
-					const on = slot === open;
-					return (
+				<circle
+					r={RING.reach}
+					fill="color-mix(in oklch, var(--popover) 94%, transparent)"
+					stroke="var(--border)"
+				/>
+				{RING_SLOTS.map(({ slot, angle }) =>
+					slot === open ? (
 						<g key={slot}>
 							<path
-								d={sector(angle, FAMILY_SPAN, RING.hub + 4, RING.family)}
-								fill={
-									on
-										? `color-mix(in oklch, ${AIM_COLOR} 18%, var(--popover))`
-										: "var(--popover)"
-								}
-								stroke={on ? AIM_COLOR : "var(--border)"}
+								d={sector(angle, FAMILY_SPAN, RING.hub, RING.family)}
+								fill={`color-mix(in oklch, ${AIM_COLOR} 18%, transparent)`}
 							/>
-							{on ? (
-								<path
-									d={arc(angle, FAMILY_SPAN, RING.family + 2)}
-									fill="none"
-									stroke={AIM_COLOR}
-									strokeWidth={4}
-								/>
-							) : null}
+							<path
+								d={arc(angle, FAMILY_SPAN, RING.family)}
+								fill="none"
+								stroke={AIM_COLOR}
+								strokeWidth={4}
+							/>
 						</g>
-					);
-				})}
-				<circle
-					r={RING.hub}
-					fill="var(--background)"
-					stroke="var(--border)"
-					strokeWidth={2}
-				/>
-				{items.map((item, index) => {
-					const on = sameItem(item, result);
-					const guess =
-						item.kind === "choice" &&
-						peeks.some((peek) => peek.choice.key === item.choice.key);
-					return (
-						<path
-							key={itemKey(item)}
-							d={sector(angles[index] ?? 0, BAND_SPAN, RING.band, RING.reach)}
-							fill={on ? AIM_COLOR : "var(--popover)"}
-							stroke={on || guess ? AIM_COLOR : "var(--border)"}
-							strokeDasharray={guess && !on ? "4 4" : undefined}
-						/>
-					);
-				})}
+					) : null,
+				)}
+				{RING_SLOTS.map(({ slot, angle }) => (
+					<Spoke
+						key={slot}
+						angle={angle + FAMILY_SPAN / 2}
+						from={RING.hub}
+						to={RING.family}
+					/>
+				))}
+				<circle r={RING.family} fill="none" stroke="var(--border)" />
 				{shownPeeks.map((peek) => (
 					<path
 						key={peek.choice.key}
 						d={sector(
 							slotAngle(slotOf(peek.choice)),
-							BAND_SPAN,
-							RING.band,
-							RING.reach,
+							SLICE,
+							RING.family + 6,
+							RING.reach - 6,
 						)}
 						fill={
 							peek.first
-								? `color-mix(in oklch, ${AIM_COLOR} 14%, var(--popover))`
-								: "var(--popover)"
+								? `color-mix(in oklch, ${AIM_COLOR} 14%, transparent)`
+								: "none"
 						}
 						stroke={peek.first ? AIM_COLOR : "var(--muted-foreground)"}
 						strokeDasharray="4 4"
@@ -163,6 +161,37 @@ export function Wheel({
 						<title>{peek.why}</title>
 					</path>
 				))}
+				{items.map((item, index) => {
+					const on = sameItem(item, result);
+					const guess =
+						item.kind === "choice" &&
+						peeks.some((peek) => peek.choice.key === item.choice.key);
+					return on || guess ? (
+						<path
+							key={itemKey(item)}
+							d={sector(angles[index] ?? 0, SLICE, RING.family, RING.reach)}
+							fill={on ? AIM_COLOR : "none"}
+							stroke={guess && !on ? AIM_COLOR : "none"}
+							strokeDasharray="4 4"
+						/>
+					) : null;
+				})}
+				{angles.length > 0
+					? [...angles, (angles.at(-1) ?? 0) + SLICE].map((angle) => (
+							<Spoke
+								key={angle}
+								angle={angle - SLICE / 2}
+								from={RING.family}
+								to={RING.reach}
+							/>
+						))
+					: null}
+				<circle
+					r={RING.hub}
+					fill="var(--background)"
+					stroke="var(--border)"
+					strokeWidth={2}
+				/>
 			</svg>
 			{RING_SLOTS.map(({ slot, angle, key }) => {
 				const Icon = FAMILY_ICON[slot];
@@ -182,7 +211,7 @@ export function Wheel({
 			{items.map((item, index) => (
 				<Label
 					key={itemKey(item)}
-					at={polar(angles[index] ?? 0, (RING.band + RING.reach) / 2)}
+					at={polar(angles[index] ?? 0, (RING.family + RING.reach) / 2)}
 					icon={item.kind === "kits" ? PackageIcon : item.choice.icon}
 					text={item.kind === "kits" ? "Kits" : item.choice.label}
 					hint={letters[index] ?? ""}
@@ -197,7 +226,7 @@ export function Wheel({
 					key={peek.choice.key}
 					at={polar(
 						slotAngle(slotOf(peek.choice)),
-						(RING.band + RING.reach) / 2,
+						(RING.family + RING.reach) / 2,
 					)}
 					icon={peek.choice.icon}
 					text={peek.choice.label}

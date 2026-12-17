@@ -88,10 +88,10 @@ describe("the second ring", () => {
 
 	test("past the first ring, the family holds and the angle picks a node", () => {
 		const locked = { slot: "do" as const, page: 0 };
-		const aim = aimAt(toward(-115, RING.band + 20), locked, pagesOf);
+		const aim = aimAt(toward(-115, RING.family + 20), locked, pagesOf);
 		expect(aim.slot).toBe("do");
 		expect(keyOf(picked(aim, pagesOf("do"), null))).toBe("command");
-		const far = aimAt(toward(-5, RING.band + 20), locked, pagesOf);
+		const far = aimAt(toward(-5, RING.family + 20), locked, pagesOf);
 		expect(far.slot).toBe("do");
 		expect(keyOf(picked(far, pagesOf("do"), null))).toBe("kits");
 	});
