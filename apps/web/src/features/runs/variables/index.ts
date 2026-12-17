@@ -1,4 +1,5 @@
 export {
+	ChangeMeta,
 	RunVariables,
 	ScopeTitle,
 	SetBy,

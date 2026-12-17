@@ -1,7 +1,5 @@
 import type { RunDetail, StepSummary } from "@/shared/api";
-import { formatTime } from "@/shared/format";
-import { LocalTime } from "@/shared/time";
-import { SetBy, ValueRow } from "../variables";
+import { ChangeMeta, ValueRow } from "../variables";
 
 type KeptValue = {
 	name: string;
@@ -38,17 +36,8 @@ export function KeptValues({
 			key={name}
 			name={name}
 			value={value}
-			aside={
-				change === null ? (
-					"no value yet"
-				) : change.stepId === null ? (
-					"kept from an earlier run"
-				) : (
-					<>
-						<SetBy change={change} steps={steps} onShowStep={onShowStep} />
-						<LocalTime at={change.at}>· {formatTime(change.at)}</LocalTime>
-					</>
-				)
+			meta={
+				<ChangeMeta change={change} steps={steps} onShowStep={onShowStep} />
 			}
 		/>
 	));
