@@ -21,6 +21,7 @@ import {
 	defaultPick,
 	kitsPage,
 	litIn,
+	NO_AIM,
 	type Picked,
 	pageLetters,
 	picked,
@@ -72,6 +73,7 @@ export function RingMenu({
 	);
 	const [mode, setMode] = useState<Mode>({ kind: "ring" });
 	const locked = useRef<RingSlot | null>(null);
+	const held = useRef<Aim | null>(null);
 	const scrolled = useRef(0);
 
 	const guessed = useMemo(
@@ -123,14 +125,18 @@ export function RingMenu({
 					pagesOf,
 				)
 			: aimAt(pointer, null, pagesOf);
-	const aim = keyed ?? pointed;
+	if (keyed) held.current = keyed;
+	else if (pointed.slot !== null) held.current = pointed;
+	const aim =
+		keyed ?? (pointed.slot !== null ? pointed : (held.current ?? NO_AIM));
 	const page =
 		aim.slot === null ? 0 : aim.item === null ? pageOf(aim.slot) : aim.page;
 	const pages = aim.slot ? pagesOf(aim.slot) : [];
 	const result = aim.slot
 		? picked({ ...aim, page }, pages, lit(aim.slot))
 		: null;
-	const fallback = defaultPick(choices, recent, guessChoices);
+	const fallback =
+		aim.slot === null ? defaultPick(choices, recent, guessChoices) : null;
 	const letters = pageLetters(pages[page] ?? []);
 
 	const choose = useCallback(
@@ -292,7 +298,7 @@ export function RingMenu({
 					event.clientY - center.y,
 				);
 				if (far > RING.reach + 60) onClose();
-				else if (far < RING.hub) takeDefault();
+				else if (far < RING.hub && result === null) takeDefault();
 				else choose(result, aim.slot);
 			}}
 		>
@@ -341,12 +347,8 @@ function hubText(
 ): { title: string; label: string; line: string } {
 	if (slot !== null && result !== null)
 		return result.kind === "kits"
-			? { title: slotLabel(slot), label: "Kits", line: "Steps you can reuse" }
-			: {
-					title: slotLabel(slot),
-					label: result.choice.label,
-					line: result.choice.blurb,
-				};
+			? { title: slotLabel(slot), label: "Kits", line: "" }
+			: { title: slotLabel(slot), label: result.choice.label, line: "" };
 	if (fallback)
 		return {
 			title: fallback.guessed ? "Suggested" : "Last pick",

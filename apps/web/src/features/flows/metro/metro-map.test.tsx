@@ -183,6 +183,21 @@ describe("adding stations", () => {
 		expect(placed.map((each) => each.key)).toEqual(["end"]);
 	});
 
+	test("once you point at a family, Enter adds what you point at, not the guess", () => {
+		const placed: { ghost: Ghost; key: string }[] = [];
+		buildMap(placed);
+		fireEvent.click(
+			screen.getByRole("button", { name: /Add a step after List work/ }),
+			{ detail: 0 },
+		);
+		const ring = screen.getByRole("dialog", { name: "Add a station" });
+		fireEvent.pointerMove(ring, { clientX: 87, clientY: -50 });
+		fireEvent.pointerMove(ring, { clientX: 4, clientY: 4 });
+		expect(ring.textContent).not.toContain("Enter takes it");
+		fireEvent.keyDown(window, { key: "Enter" });
+		expect(placed.map((each) => each.key)).toEqual(["branch"]);
+	});
+
 	test("with a family open, a letter adds its node type", () => {
 		const placed: { ghost: Ghost; key: string }[] = [];
 		buildMap(placed);

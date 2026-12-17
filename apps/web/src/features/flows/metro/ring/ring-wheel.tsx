@@ -111,13 +111,6 @@ export function Wheel({
 				style={{ left: -size, top: -size }}
 				aria-hidden="true"
 			>
-				{open !== null || shownPeeks.length > 0 ? (
-					<circle
-						r={RING.reach}
-						fill="color-mix(in oklch, var(--popover) 94%, transparent)"
-						stroke="var(--border)"
-					/>
-				) : null}
 				<circle
 					r={RING.family}
 					fill="color-mix(in oklch, var(--popover) 94%, transparent)"
@@ -158,8 +151,8 @@ export function Wheel({
 						)}
 						fill={
 							peek.first
-								? `color-mix(in oklch, ${AIM_COLOR} 14%, transparent)`
-								: "none"
+								? `color-mix(in oklch, ${AIM_COLOR} 14%, var(--popover))`
+								: "color-mix(in oklch, var(--popover) 94%, transparent)"
 						}
 						stroke={peek.first ? AIM_COLOR : "var(--muted-foreground)"}
 						strokeDasharray="4 4"
@@ -170,28 +163,23 @@ export function Wheel({
 				{items.map((item, index) => {
 					const on = sameItem(item, result);
 					const guess =
+						!on &&
 						item.kind === "choice" &&
 						peeks.some((peek) => peek.choice.key === item.choice.key);
-					return on || guess ? (
+					return (
 						<path
 							key={itemKey(item)}
 							d={sector(angles[index] ?? 0, SLICE, RING.family, RING.reach)}
-							fill={on ? AIM_COLOR : "none"}
-							stroke={guess && !on ? AIM_COLOR : "none"}
-							strokeDasharray="4 4"
+							fill={
+								on
+									? AIM_COLOR
+									: "color-mix(in oklch, var(--popover) 94%, transparent)"
+							}
+							stroke={guess ? AIM_COLOR : "var(--border)"}
+							strokeDasharray={guess ? "4 4" : undefined}
 						/>
-					) : null;
+					);
 				})}
-				{angles.length > 0
-					? [...angles, (angles.at(-1) ?? 0) + SLICE].map((angle) => (
-							<Spoke
-								key={angle}
-								angle={angle - SLICE / 2}
-								from={RING.family}
-								to={RING.reach}
-							/>
-						))
-					: null}
 				<circle
 					r={RING.hub}
 					fill="var(--background)"
@@ -236,7 +224,7 @@ export function Wheel({
 					)}
 					icon={peek.choice.icon}
 					text={peek.choice.label}
-					hint={peek.first ? "Enter" : "2nd"}
+					hint={peek.first ? (open === null ? "Enter" : "") : "2nd"}
 					className={peek.first ? "font-medium" : "text-muted-foreground"}
 					color={peek.first ? AIM_COLOR : undefined}
 				/>
@@ -321,9 +309,11 @@ export function Hub({
 		>
 			<span className="text-[10px] text-muted-foreground">{title}</span>
 			<span className="text-sm leading-tight font-semibold">{label}</span>
-			<span className="line-clamp-2 text-[10px] leading-tight text-muted-foreground">
-				{line}
-			</span>
+			{line ? (
+				<span className="text-[10px] leading-tight text-muted-foreground">
+					{line}
+				</span>
+			) : null}
 		</div>
 	);
 }
