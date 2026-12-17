@@ -48,8 +48,8 @@ Read `docs/steering/STRUCTURE.md` before you add a file, a folder or a package.
   what a tool reads stays: `@ts-expect-error`, `biome-ignore`, `/// <reference`,
   `@__PURE__` and the bare `@filledBy` tag of a port. `bun scripts/check-comments.ts`
   fails a comment. `scripts/comment-debt.txt` lists the files that still have some: lower
-  it with `--update`. To clean a part of the code, use the `delete-comment` skill
-  (`.claude/skills/delete-comment/SKILL.md`).
+  it with `--update`. To clean a part of the code, use the global `delete-comment`
+  skill (`/delete-comment`).
 - **Run the checks.** `bun scripts/check-layers.ts`, `bun scripts/check-verticals.ts`,
   `bun scripts/check-capabilities.ts`, `bun scripts/check-budgets.ts`,
   `bun scripts/check-comments.ts` and
