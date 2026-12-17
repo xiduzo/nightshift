@@ -11,7 +11,8 @@ import {
 	SquareIcon,
 } from "lucide-react";
 import { OUTCOME_COLOR_STYLE } from "../../canvas";
-import type { Point } from "../metro-model";
+import type { Point, StationShape } from "../metro-model";
+import { Mark } from "../station-mark";
 import {
 	type Aim,
 	angleApart,
@@ -293,20 +294,33 @@ function Dots({
 	);
 }
 
+const MARK_BOX = 34;
+
 export function Hub({
 	title,
 	label,
 	line,
+	shape,
 }: {
 	title: string;
 	label: string;
 	line: string;
+	shape: StationShape;
 }) {
 	return (
 		<div
 			className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center"
 			style={{ left: 0, top: 0, width: RING.hub * 2 - 16 }}
 		>
+			<svg
+				width={MARK_BOX}
+				height={MARK_BOX}
+				viewBox={`${-MARK_BOX / 2} ${-MARK_BOX / 2} ${MARK_BOX} ${MARK_BOX}`}
+				aria-hidden="true"
+				className="mb-1"
+			>
+				<Mark shape={shape} upright={false} />
+			</svg>
 			<span className="text-[10px] text-muted-foreground">{title}</span>
 			<span className="text-sm leading-tight font-semibold">{label}</span>
 			{line ? (
@@ -326,4 +340,14 @@ function sameItem(item: BandItem, result: Picked): boolean {
 	if (result === null) return false;
 	if (item.kind === "kits") return result.kind === "kits";
 	return result.kind === "choice" && result.choice.key === item.choice.key;
+}
+
+export function shapeOfPick(result: Picked): StationShape {
+	if (result === null) return "ghost";
+	if (result.kind === "kits") return "ring";
+	const { choice } = result;
+	if (choice.key === "end") return "end";
+	if (choice.family === "decide") return "choice";
+	if (choice.kit || choice.key === "call") return "ring";
+	return "stop";
 }
