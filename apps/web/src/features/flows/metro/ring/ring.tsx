@@ -7,6 +7,7 @@ import {
 	type ReactNode,
 	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useRef,
 	useState,
 } from "react";
@@ -36,6 +37,13 @@ import {
 
 export type RingStart = { center: Point; pressed: boolean; shown: boolean };
 
+export type RingPlace = {
+	from: string;
+	outcome: string;
+	next: string | null;
+	color: string;
+};
+
 const AIM_COLOR = OUTCOME_COLOR_STYLE.green.color;
 const HOLD_MS = 300;
 
@@ -46,12 +54,14 @@ type Mode =
 
 export function RingMenu({
 	start,
+	place,
 	choices,
 	recent,
 	onPlace,
 	onClose,
 }: {
 	start: RingStart;
+	place: RingPlace;
 	choices: readonly RingChoice[];
 	recent: readonly string[];
 	onPlace: (choice: RingChoice) => void;
@@ -213,6 +223,7 @@ export function RingMenu({
 								onPick={choose}
 							/>
 						) : null}
+						<Where place={place} center={center} />
 						<Hint result={result} pressed={pressed} />
 					</>
 				) : null}
@@ -423,6 +434,61 @@ function Arc({
 			</Button>
 		);
 	});
+}
+
+const EDGE = 8;
+const WHERE_HEIGHT = 40;
+const ARC_CLEAR = RING.arc + 36;
+const BELOW_HINT = RING.arc + 96;
+
+function Where({ place, center }: { place: RingPlace; center: Point }) {
+	const strip = useRef<HTMLDivElement>(null);
+	const [shift, setShift] = useState(0);
+	useLayoutEffect(() => {
+		const width = strip.current?.offsetWidth ?? 0;
+		const left = center.x - width / 2;
+		const right = center.x + width / 2;
+		const room = window.innerWidth - EDGE;
+		setShift(left < EDGE ? EDGE - left : right > room ? room - right : 0);
+	}, [center]);
+	const above = center.y - ARC_CLEAR - WHERE_HEIGHT > EDGE;
+	const track = (
+		<span
+			className="h-1.5 w-8 rounded-full"
+			style={{ background: place.color }}
+		/>
+	);
+	return (
+		<div
+			ref={strip}
+			className={cn(
+				"pointer-events-none absolute flex -translate-x-1/2 items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-sm whitespace-nowrap shadow-sm",
+				above && "-translate-y-full",
+			)}
+			style={{ left: shift, top: above ? -ARC_CLEAR : BELOW_HINT }}
+		>
+			<span className="size-3 rounded-full bg-foreground" />
+			<span className="font-medium">{place.from}</span>
+			{track}
+			<Badge
+				variant="outline"
+				className="font-mono"
+				style={{ borderColor: place.color, color: place.color }}
+			>
+				{place.outcome}
+			</Badge>
+			{track}
+			<span className="size-4 rounded-full border-2 border-dashed border-foreground" />
+			<span className="text-muted-foreground">new step</span>
+			{place.next ? (
+				<>
+					{track}
+					<span className="size-3 rounded-full bg-foreground" />
+					<span className="font-medium">{place.next}</span>
+				</>
+			) : null}
+		</div>
+	);
 }
 
 function pickedLabel(result: Picked): string {

@@ -155,6 +155,19 @@ describe("adding stations", () => {
 		]);
 	});
 
+	test("holding still on a station shows where the new step goes", async () => {
+		buildMap([]);
+		fireEvent.pointerDown(screen.getByRole("button", { name: "List work" }), {
+			button: 0,
+		});
+		await act(() => new Promise((done) => setTimeout(done, 350)));
+		const ring = screen.getByRole("dialog", { name: "Add a station" });
+		expect(ring.textContent).toContain("List workpassnew stepReport");
+		act(() => {
+			window.dispatchEvent(new MouseEvent("pointerup"));
+		});
+	});
+
 	test("from the keys, a number picks the family and Enter adds it", () => {
 		const placed: { ghost: Ghost; key: string }[] = [];
 		buildMap(placed);
@@ -162,7 +175,8 @@ describe("adding stations", () => {
 			screen.getByRole("button", { name: /Add a step after List work/ }),
 			{ detail: 0 },
 		);
-		expect(screen.getByRole("dialog", { name: "Add a station" })).toBeTruthy();
+		const ring = screen.getByRole("dialog", { name: "Add a station" });
+		expect(ring.textContent).toContain("List workfailnew step");
 		fireEvent.keyDown(window, { key: "4" });
 		fireEvent.keyDown(window, { key: "Enter" });
 		expect(placed.map((each) => each.key)).toEqual(["end"]);
