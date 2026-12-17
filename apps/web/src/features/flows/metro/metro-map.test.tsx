@@ -129,6 +129,32 @@ describe("adding stations", () => {
 		]);
 	});
 
+	test("a drag from a station adds a step after it, on its first outcome", () => {
+		const placed: { ghost: Ghost; key: string }[] = [];
+		buildMap(placed);
+		fireEvent.pointerDown(screen.getByRole("button", { name: "List work" }), {
+			button: 0,
+			clientX: 0,
+			clientY: 0,
+		});
+		act(() => {
+			window.dispatchEvent(
+				new MouseEvent("pointermove", { clientX: 20, clientY: 0 }),
+			);
+		});
+		act(() => {
+			window.dispatchEvent(
+				new MouseEvent("pointermove", { clientX: 30, clientY: -52 }),
+			);
+		});
+		act(() => {
+			window.dispatchEvent(new MouseEvent("pointerup"));
+		});
+		expect(placed).toEqual([
+			{ ghost: { from: "list", outcome: "pass" }, key: "branch" },
+		]);
+	});
+
 	test("from the keys, a number picks the family and Enter adds it", () => {
 		const placed: { ghost: Ghost; key: string }[] = [];
 		buildMap(placed);

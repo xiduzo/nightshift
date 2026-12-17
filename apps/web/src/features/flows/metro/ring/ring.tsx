@@ -34,7 +34,7 @@ import {
 	slotLabel,
 } from "./ring-model";
 
-export type RingStart = { center: Point; pressed: boolean };
+export type RingStart = { center: Point; pressed: boolean; shown: boolean };
 
 const AIM_COLOR = OUTCOME_COLOR_STYLE.green.color;
 const HOLD_MS = 300;
@@ -59,7 +59,7 @@ export function RingMenu({
 }) {
 	const { center } = start;
 	const [pressed, setPressed] = useState(start.pressed);
-	const [shown, setShown] = useState(!start.pressed);
+	const [shown, setShown] = useState(start.shown);
 	const [pointer, setPointer] = useState<Point>({ x: 0, y: 0 });
 	const [keyed, setKeyed] = useState<Aim | null>(null);
 	const [mode, setMode] = useState<Mode>({ kind: "ring" });

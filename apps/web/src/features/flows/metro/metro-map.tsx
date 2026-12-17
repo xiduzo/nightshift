@@ -1,4 +1,4 @@
-import type { Flow, FlowNode } from "@nightshift/flows";
+import { type Flow, type FlowNode, standInOutcomes } from "@nightshift/flows";
 import { Badge } from "@nightshift/ui/components/badge";
 import { cn } from "@nightshift/ui/lib/utils";
 import { MousePointerClickIcon, PlusIcon } from "lucide-react";
@@ -112,7 +112,7 @@ export function MetroMap({
 									strokeWidth={line.ghost ? 3 : line.width}
 									strokeLinecap="butt"
 									strokeLinejoin="miter"
-									strokeOpacity={line.runs === 0 || line.ghost ? 0.5 : 1}
+									strokeOpacity={line.runs === 0 ? 0.35 : line.ghost ? 0.8 : 1}
 									strokeDasharray={
 										line.runs === 0 || line.ghost ? "4 6" : undefined
 									}
@@ -158,6 +158,9 @@ export function MetroMap({
 								faded={faded(after, station)}
 								onSelect={onSelect}
 								onPoint={setHovered}
+								onGrow={growFrom(station.node, building, (ghost, start) =>
+									setRing({ ghost, start }),
+								)}
 							/>
 						),
 					)}
@@ -168,7 +171,7 @@ export function MetroMap({
 				{hovered && after
 					? afterText(names.get(hovered) ?? hovered, after)
 					: building
-						? "Click a station to set it up. Press a dashed station to add a step there."
+						? "Click a station to set it up. Drag from a station to add a step after it."
 						: "Click a station to set it up."}
 			</div>
 			{ring && builder ? (
@@ -294,12 +297,16 @@ function Station({
 	faded,
 	onSelect,
 	onPoint,
+	onGrow,
 }: {
 	station: MetroStation;
 	selected: boolean;
 	faded: boolean;
 	onSelect: (nodeId: string) => void;
 	onPoint: (nodeId: string | null) => void;
+	onGrow:
+		| ((element: HTMLElement, from: { x: number; y: number }) => void)
+		| null;
 }) {
 	const { node, at, span, caption } = station;
 	const name = stationName(node);
@@ -324,12 +331,18 @@ function Station({
 			aria-pressed={selected}
 			aria-label={name}
 			onClick={() => onSelect(node.id)}
+			onPointerDown={(event) => {
+				if (!onGrow || event.button !== 0) return;
+				event.stopPropagation();
+				onGrow(event.currentTarget, { x: event.clientX, y: event.clientY });
+			}}
 			onPointerEnter={() => onPoint(node.id)}
 			onPointerLeave={() => onPoint(null)}
 			onFocus={() => onPoint(node.id)}
 			onBlur={() => onPoint(null)}
 			className={cn(
 				"group absolute rounded-md transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-ring",
+				onGrow && "nopan nodrag",
 				faded && "opacity-30",
 			)}
 			style={{
@@ -361,6 +374,47 @@ function Station({
 	);
 }
 
+const HOLD_MS = 300;
+const DRAG_PX = 8;
+
+function centreOf(element: HTMLElement) {
+	const box = element.getBoundingClientRect();
+	return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+}
+
+function growFrom(
+	node: FlowNode,
+	building: boolean,
+	open: (ghost: Ghost, start: RingStart) => void,
+): ((element: HTMLElement, from: { x: number; y: number }) => void) | null {
+	const outcome = standInOutcomes(node)[0];
+	if (!building || outcome === undefined) return null;
+	return (element, from) => {
+		let done = false;
+		const stop = () => {
+			done = true;
+			clearTimeout(timer);
+			window.removeEventListener("pointermove", move);
+			window.removeEventListener("pointerup", stop);
+		};
+		const grow = (shown: boolean) => {
+			if (done) return;
+			stop();
+			open(
+				{ from: node.id, outcome },
+				{ center: centreOf(element), pressed: true, shown },
+			);
+		};
+		const move = (event: PointerEvent) => {
+			if (Math.hypot(event.clientX - from.x, event.clientY - from.y) > DRAG_PX)
+				grow(false);
+		};
+		const timer = setTimeout(() => grow(true), HOLD_MS);
+		window.addEventListener("pointermove", move);
+		window.addEventListener("pointerup", stop, { once: true });
+	};
+}
+
 function GhostStation({
 	station,
 	ghost,
@@ -375,10 +429,6 @@ function GhostStation({
 	onOpen: (start: RingStart) => void;
 }) {
 	const { at } = station;
-	const centre = (element: HTMLElement) => {
-		const box = element.getBoundingClientRect();
-		return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-	};
 	return (
 		<button
 			type="button"
@@ -388,11 +438,19 @@ function GhostStation({
 				if (event.button !== 0) return;
 				event.preventDefault();
 				event.stopPropagation();
-				onOpen({ center: centre(event.currentTarget), pressed: true });
+				onOpen({
+					center: centreOf(event.currentTarget),
+					pressed: true,
+					shown: false,
+				});
 			}}
 			onClick={(event) => {
 				if (event.detail !== 0) return;
-				onOpen({ center: centre(event.currentTarget), pressed: false });
+				onOpen({
+					center: centreOf(event.currentTarget),
+					pressed: false,
+					shown: true,
+				});
 			}}
 			className={cn(
 				"nopan nodrag group absolute grid size-8 -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -401,7 +459,7 @@ function GhostStation({
 			style={{ left: at.x, top: at.y }}
 		>
 			<PlusIcon
-				className="size-3.5 text-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+				className="size-3.5 text-foreground opacity-60 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
 				aria-hidden="true"
 			/>
 		</button>
@@ -513,11 +571,11 @@ function Mark({
 	if (shape === "ghost")
 		return (
 			<circle
-				r={11}
+				r={12}
 				fill="var(--background)"
-				stroke="var(--muted-foreground)"
-				strokeWidth={2}
-				strokeDasharray="3 3"
+				stroke="var(--foreground)"
+				strokeWidth={2.5}
+				strokeDasharray="4 3"
 			/>
 		);
 	if (shape === "ring")

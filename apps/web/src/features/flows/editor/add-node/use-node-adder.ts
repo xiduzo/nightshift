@@ -1,6 +1,5 @@
 import {
 	addCalledNode,
-	addEdge,
 	addNode,
 	addNodeAfter,
 	type Flow,
@@ -155,15 +154,11 @@ export function useNodeAdder({
 		const name = project ? await myKits.copyHere(called, project) : called;
 		if (name === null) return;
 		const now = session.get().draft;
-		const made = addCalledNode(
-			now,
-			name,
-			ghost ? through(now, ghost) : spot(now, at),
+		commit(
+			ghost
+				? addCalledNode(now, name, through(now, ghost), ghost)
+				: addCalledNode(now, name, spot(now, at)),
 		);
-		const linked = ghost
-			? addEdge(made.flow, ghost.from, ghost.outcome, made.id)
-			: null;
-		commit({ flow: linked?.flow ?? made.flow, id: made.id });
 	};
 
 	const pick = (entry: CatalogEntry) => {

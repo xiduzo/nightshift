@@ -128,18 +128,6 @@ describe("addNodeAfter", () => {
 		]);
 	});
 
-	test("it follows the outcome it is given", () => {
-		const result = addNodeAfter(
-			flowOf(fetch),
-			"convert",
-			"fetch",
-			later,
-			{},
-			"fail",
-		);
-		expect(result.flow.edges.map((edge) => edge.outcome)).toEqual(["fail"]);
-	});
-
 	test("Since last run compares the one list in the main output", () => {
 		const result = addNodeAfter(
 			flowOf(fetch, feed),
@@ -347,5 +335,41 @@ describe("onlyMoved", () => {
 			false,
 		);
 		expect(onlyMoved(flow, { ...flow, sections: [] })).toBe(false);
+	});
+});
+
+describe("adding after a step on a given outcome", () => {
+	const linked = () => {
+		const two = addNode(flowOf(fetch), "convert", later);
+		return addEdge(two.flow, "fetch", "pass", "convert")?.flow ?? two.flow;
+	};
+	const lines = (flow: Flow) =>
+		flow.edges.map((edge) => [edge.from, edge.outcome, edge.to]);
+
+	test("on a taken outcome the new step goes in between, on its first outcome", () => {
+		const result = addNodeAfter(linked(), "agent", "fetch", later, {}, "pass");
+		expect(lines(result.flow)).toEqual([
+			["fetch", "pass", result.id],
+			[result.id, "pass", "convert"],
+		]);
+	});
+
+	test("on an open outcome it only links the new step", () => {
+		const result = addNodeAfter(linked(), "agent", "fetch", later, {}, "fail");
+		expect(lines(result.flow)).toEqual([
+			["fetch", "pass", "convert"],
+			["fetch", "fail", result.id],
+		]);
+	});
+
+	test("a kit goes in between the same way", () => {
+		const result = addCalledNode(linked(), "kit:git/create-branch", later, {
+			from: "fetch",
+			outcome: "pass",
+		});
+		expect(lines(result.flow)).toEqual([
+			["fetch", "pass", result.id],
+			[result.id, "pass", "convert"],
+		]);
 	});
 });

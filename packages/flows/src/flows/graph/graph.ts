@@ -74,6 +74,7 @@ export function addCalledNode(
 	flow: Flow,
 	flowName: string,
 	position: Position,
+	after?: { from: string; outcome: Outcome },
 ): { flow: Flow; id: string } {
 	const id = calledNodeId(flow, flowName);
 	const node = { ...NEW_NODE.call.create(id, position, {}), flow: flowName };
@@ -82,7 +83,10 @@ export function addCalledNode(
 		nodes: [...flow.nodes, node],
 		start: flow.nodes.length === 0 ? id : flow.start,
 	};
-	return { flow: next, id };
+	return {
+		flow: after ? spliceInto(next, id, after.from, after.outcome) : next,
+		id,
+	};
 }
 
 function calledNodeId(flow: Flow, flowName: string): string {
@@ -122,7 +126,9 @@ export function addNodeAfter(
 	let next = updateNode(added.flow, added.id, (node) =>
 		readingFrom(node, from),
 	);
-	const outcome = through ?? nodeOutcomes(from)[0];
+	if (through !== undefined)
+		return { flow: spliceInto(next, added.id, fromId, through), id: added.id };
+	const outcome = nodeOutcomes(from)[0];
 	const taken = next.edges.some(
 		(edge) => edge.from === fromId && edge.outcome === outcome,
 	);
@@ -269,6 +275,25 @@ export function addEdge(
 		flow: { ...flow, edges: [...flow.edges, { id, from, outcome, to }] },
 		id,
 	};
+}
+
+function spliceInto(
+	flow: Flow,
+	id: string,
+	from: string,
+	outcome: Outcome,
+): Flow {
+	const old = flow.edges.find(
+		(edge) => edge.from === from && edge.outcome === outcome && edge.to !== id,
+	);
+	if (!old) return addEdge(flow, from, outcome, id)?.flow ?? flow;
+	let next = removeEdge(flow, old.id);
+	next = addEdge(next, from, outcome, id)?.flow ?? next;
+	const added = next.nodes.find((node) => node.id === id);
+	const onward = added ? nodeOutcomes(added)[0] : undefined;
+	return onward === undefined
+		? next
+		: (addEdge(next, id, onward, old.to)?.flow ?? next);
 }
 
 export function updateEdge(
