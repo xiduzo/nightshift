@@ -63,12 +63,21 @@ function station(map: ReturnType<typeof metroLayout>, id: string) {
 }
 
 describe("metroLayout", () => {
-	test("puts the longest route on one straight line", () => {
+	test("puts the first outcome of each step on one straight line", () => {
 		const map = metroLayout(renovate);
-		const main = ["list", "take", "review", "fix", "merge"];
+		const main = ["list", "take", "review", "merge"];
 		const ys = main.map((id) => station(map, id).at.y);
 		expect(new Set(ys).size).toBe(1);
 		expect(main.every((id) => station(map, id).onMain)).toBe(true);
+		expect(station(map, "fix").onMain).toBe(false);
+	});
+
+	test("the main line never runs into a Gate", () => {
+		const flow = flowOf(
+			[command("list"), gate("ask"), end("report", "done")],
+			[edge("list", "pass", "ask"), edge("ask", "yes", "report")],
+		);
+		expect(station(metroLayout(flow), "ask").onMain).toBe(false);
 	});
 
 	test("hangs a dead end under the station it leaves", () => {

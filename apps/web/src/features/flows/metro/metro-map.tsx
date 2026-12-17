@@ -161,12 +161,9 @@ function Station({
 			onClick={() => onSelect(node.id)}
 			className={cn(
 				"group absolute flex max-w-40 flex-col rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
-				beside ? "-translate-y-1/2 pl-7" : "-translate-x-[11px] pt-7",
+				beside ? "-translate-y-1/2 pl-7" : "pt-6 pl-[25px]",
 			)}
-			style={{
-				left: beside ? at.x - 11 : at.x,
-				top: beside ? at.y : at.y - 11,
-			}}
+			style={{ left: at.x - 11, top: beside ? at.y : at.y - 11 }}
 		>
 			<span
 				className={cn(

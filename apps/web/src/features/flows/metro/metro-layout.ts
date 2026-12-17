@@ -103,7 +103,9 @@ export function metroLayout(flow: Flow, traffic?: MetroTraffic): MetroMap {
 					: METRO.minWidth +
 						(METRO.maxWidth - METRO.minWidth) * Math.sqrt(runs / busiest);
 		let points: Point[];
-		if (loop) {
+		if (loop && from.x === to.x) {
+			points = [from, to];
+		} else if (loop) {
 			const above = Math.min(from.y, to.y) <= 0;
 			const level = above
 				? top - METRO.loopGap * ++loopsAbove
@@ -227,16 +229,26 @@ function mainLine(
 	tail: ReadonlyMap<string, number>,
 	traffic: MetroTraffic | undefined,
 ): Set<string> {
+	const nodes = new Map(flow.nodes.map((node) => [node.id, node]));
+	const order = new Map(flow.edges.map((edge, index) => [edge.id, index]));
 	const outgoing = groupBy(forward, (edge) => edge.from);
+	const usual = (edge: FlowEdge) => {
+		const target = nodes.get(edge.to);
+		const asksPerson = target?.type === "decision" && target.by === "person";
+		const fails = target?.type === "end" && target.status === "failed";
+		return !asksPerson && !fails && !FAILING.has(edge.outcome);
+	};
 	const main = new Set<string>([flow.start]);
 	let current = flow.start;
 	for (;;) {
 		const options = outgoing.get(current) ?? [];
-		const next = best(options, (edge) =>
-			traffic
-				? (traffic.edges.get(edge.id) ?? 0) * 1000 + (tail.get(edge.to) ?? 0)
-				: (tail.get(edge.to) ?? 0) * 10 + (FAILING.has(edge.outcome) ? 0 : 1),
-		);
+		const next = traffic
+			? best(
+					options,
+					(edge) =>
+						(traffic.edges.get(edge.id) ?? 0) * 1000 + (tail.get(edge.to) ?? 0),
+				)
+			: best(options.filter(usual), (edge) => -(order.get(edge.id) ?? 0));
 		if (!next || main.has(next.to)) return main;
 		main.add(next.to);
 		current = next.to;
@@ -265,6 +277,7 @@ function rows(
 ): Map<string, number> {
 	const row = new Map<string, number>();
 	const taken = new Set<string>();
+	const passed = new Set<string>();
 	const cell = (c: number, r: number) => `${c}:${r}`;
 	for (const id of main) {
 		row.set(id, 0);
@@ -291,19 +304,30 @@ function rows(
 			(outgoing.get(node.id) ?? []).length === 0;
 		if (isSpur) {
 			const c = col.get(from.from) ?? 0;
-			const r = lanes().find((lane) => free(c, lane)) as number;
+			const r = lanes().find(
+				(lane) => free(c, lane) && !passed.has(cell(c, lane)),
+			) as number;
 			col.set(node.id, c);
 			row.set(node.id, r);
 			taken.add(cell(c, r));
 			continue;
 		}
 		const c = col.get(node.id) ?? 0;
-		const prefer =
-			parentRow !== 0 && free(c, parentRow) ? parentRow : undefined;
+		const starts = into.map((edge) => col.get(edge.from) ?? 0);
+		const clear = (r: number) =>
+			free(c, r) &&
+			!passed.has(cell(c, r)) &&
+			starts.every((start) => {
+				for (let k = start + 1; k < c; k++) if (!free(k, r)) return false;
+				return true;
+			});
+		const prefer = parentRow !== 0 && clear(parentRow) ? parentRow : undefined;
 		const r =
-			prefer ?? (lanes().find((lane) => free(c, lane) && lane !== 0) as number);
+			prefer ?? (lanes().find((lane) => lane !== 0 && clear(lane)) as number);
 		row.set(node.id, r);
 		taken.add(cell(c, r));
+		for (const start of starts)
+			for (let k = start + 1; k < c; k++) passed.add(cell(k, r));
 	}
 	return row;
 }
@@ -365,6 +389,7 @@ function forwardPath(from: Point, to: Point, leavesMain: boolean): Point[] {
 }
 
 function loopPath(from: Point, to: Point, level: number): Point[] {
+	if (from.x === to.x) return [from, to];
 	return dedupe([from, { x: from.x, y: level }, { x: to.x, y: level }, to]);
 }
 
