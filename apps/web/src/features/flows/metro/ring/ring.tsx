@@ -175,7 +175,11 @@ export function RingMenu({
 		<div
 			role="dialog"
 			aria-label="Add a station"
-			className={cn("fixed inset-0 z-50", pressed && "cursor-grabbing")}
+			className={cn(
+				"fixed inset-0 z-50 transition-[backdrop-filter,background-color] duration-150 motion-reduce:transition-none",
+				(shown || mode.kind !== "ring") && "bg-background/50 backdrop-blur-sm",
+				pressed && "cursor-grabbing",
+			)}
 			onPointerMove={pressed ? undefined : move}
 			onClick={(event) => {
 				if (pressed || event.target !== event.currentTarget) return;
