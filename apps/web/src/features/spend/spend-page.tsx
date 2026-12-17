@@ -16,7 +16,7 @@ import { CircleAlertIcon, CircleHelpIcon, CoinsIcon } from "lucide-react";
 import { RangeBar } from "@/features/dashboard";
 import { projectQueries } from "@/features/projects";
 import type { DayRange } from "@/shared/api";
-import { PageHeading, PageSection, SiteHeader } from "@/shared/page";
+import { PageSection, SiteHeader } from "@/shared/page";
 import { HelpCost } from "./help-cost";
 import { spendQuery } from "./queries";
 import { EstimateLine } from "./spend-energy";
@@ -39,14 +39,10 @@ export function SpendPage({
 
 	return (
 		<>
-			<SiteHeader crumbs={[{ label: "Spend" }]} />
+			<SiteHeader crumbs={[{ label: "Spend" }]}>
+				<RangeBar value={range} onValueChange={onRangeChange} />
+			</SiteHeader>
 			<div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-				<PageHeading
-					title="Spend"
-					description="What your flows cost and use, how steady that is, and where a change saves."
-					actions={<RangeBar value={range} onValueChange={onRangeChange} />}
-				/>
-
 				{spend.error && !days ? (
 					<Alert variant="destructive">
 						<CircleAlertIcon />
