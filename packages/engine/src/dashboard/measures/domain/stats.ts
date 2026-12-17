@@ -1,4 +1,4 @@
-import type { RunStatus } from "../../../run-status";
+import type { RunResult, RunStatus } from "../../../run-status";
 import type { LatestReport } from "./flow-health-types";
 import { OVERVIEW_ROWS, type Spread, type TopRows } from "./measure-types";
 import type { RunIn } from "./runs";
@@ -10,6 +10,13 @@ export function hasEnded(run: { status: RunStatus }): boolean {
 		run.status === "stopped" ||
 		run.status === "interrupted"
 	);
+}
+
+export function didWork(run: {
+	status: RunStatus;
+	result: RunResult | null;
+}): boolean {
+	return run.status === "finished" && run.result !== "nothing-to-do";
 }
 
 export function reportedTokens(run: {

@@ -22,10 +22,20 @@ test("the preview names the hour a start would wait for, without holding it", as
 		wind: 30,
 		cleaner: true,
 	};
-	ground.ports.hours.picks({ at: hour.at, share: 48, now: false });
+	ground.ports.hours.picks({
+		at: hour.at,
+		share: 48,
+		source: "forecast",
+		now: false,
+	});
 	ground.ports.hours.forecasts([hour]);
 	const result = await preview(ada, request);
-	expect(result.pick).toEqual({ at: hour.at, share: 48, now: false });
+	expect(result.pick).toEqual({
+		at: hour.at,
+		share: 48,
+		source: "forecast",
+		now: false,
+	});
 	expect(result.hours).toHaveLength(24);
 	expect(result.hours[1]).toEqual({
 		at: hour.at,

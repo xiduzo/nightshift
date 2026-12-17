@@ -3,6 +3,8 @@ export {
 	countryName,
 	ForecastLine,
 	ForecastPanel,
+	pickMost,
+	pickShare,
 	shareAt,
 	WAIT_DEFAULT,
 	WaitAtMost,

@@ -182,6 +182,12 @@ const samples: { [T in EngineEventType]: EnginePayloads[T] } = {
 		latest: 3,
 		share: 41,
 	},
+	HeldStartMoved: {
+		holdId: "h1",
+		projectId: "p1",
+		startAt: 4,
+		share: 52,
+	},
 	HeldStartEnded: {
 		holdId: "h1",
 		projectId: "p1",

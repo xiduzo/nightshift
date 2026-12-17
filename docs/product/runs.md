@@ -372,6 +372,7 @@ Consequences:
 ## PD 59. A running run shows a time only when earlier runs back it
 
 Decided 2026-12-03 by the owner, from the run page designs v13 and v14. Built 2026-12-03.
+Completed to the v13 design 2026-12-17. The bar follows the calm side (v15) since 2026-12-17.
 
 A run page shows when a running run is likely ready, and the routes ahead of it. A guess
 must never look like a promise. So the page shows a time only when finished runs of the
@@ -380,25 +381,31 @@ same flow back it.
 1. **The basis is the finished runs of the flow.** Night Shift reads the newest 20 runs
    of the flow that finished before this run started. Test runs, and runs that failed,
    stopped or were interrupted, do not count.
-2. **No earlier run: only facts.** The page shows the step, the time so far and the
-   steps done. It says that times show after 3 runs.
-3. **1 or 2 earlier runs: the last run.** The page shows what the last run took, and
-   which routes it took. It does not show a guess.
+2. **No earlier run: only facts.** The page shows the step, the time so far and "5 of 8
+   steps". The 8 is the shortest way through the flow. Each route shows its steps. The
+   page says that times show after 3 runs.
+3. **1 or 2 earlier runs: the last run.** The page shows what the last run took, what
+   the current step took in it, and which routes it took ("last: 2nd try", "last: 1×").
+   It does not show a guess.
 4. **3 to 9 earlier runs: a range.** The page shows the shortest and the longest time,
    and how many runs the range comes from.
 5. **10 or more earlier runs: one time.** The page shows one time, the median, with "≈".
 6. **A changed flow keeps its old times, with a warning.** When fewer than 3 finished
    runs used the current version of the flow, the older runs count. The page says when
-   the flow changed. From 3 runs of the current version, only those count.
+   the flow changed and how many of the runs are from before it. From 3 runs of the
+   current version, only those count.
 7. **The time of a person does not count.** The time that a Gate waited for an answer
    is left out of every duration.
 8. **Routes start at the next branch.** From the current step, Night Shift follows the
    flow to the first node with outcomes that lead to different nodes. Each outcome is a
-   route. A route back to a node that the run already passed shows the time it adds. A
-   route ahead shows the time to the end, and says when it reaches a Gate for you.
-9. **The steps show against the usual count.** With earlier runs, the page shows "5 of
-   about 8 steps". The count is the median number of steps of those runs. A loop can
-   make a run take more steps.
+   route. A route back to a node that the run already passed shows the time one more
+   pass adds. A route ahead shows the time to the end, or "ready" when no Gate waits on
+   it. A Gate for you on a route ahead gets its own row, with "you" as its time.
+9. **The step shows its own usual time.** Next to the time in the current step, the page
+   shows what this step took in the earlier runs.
+10. **The bar shows steps.** The bar has one part per step the run ran, in the color of
+    that step. A part is longer when its step took longer. The usual steps ahead show in
+    grey. Click a part to show its step. The time shows in words above the bar.
 
 ## PD 60. A step's changed files open only when they are few
 
@@ -737,3 +744,26 @@ Consequences:
 - The phone shows the mark "Kept step". It does not have the action.
 - An older Host, Device or phone build does not read the new fields. It shows a kept step
   as a step that ended at once.
+
+## PD 72. How predictable a flow is comes from the runs that did work
+
+Decided 2026-12-17 by the owner, from the Spend page. Built 2026-12-17.
+
+Many flows start with a quick check, and most runs end there with nothing to do. These runs
+took seconds, while a run that did work took minutes. In one group, a usual run was a check,
+and every run that did work looked like an outlier.
+
+1. **The flow says which runs had nothing to do.** A run that ends on an End node with
+   "nothing to do" had nothing to do. Every other finished run did work. Night Shift does not
+   guess from the time or the cost.
+2. **Only runs that did work count in the score.** Steady, Varies and Hard to predict, the
+   usual cost, the usual time and the usual tokens and energy come from them. A costly run is
+   costly next to them. The same holds for the flow row: its strips, its usual length and the
+   signals for cost and length.
+3. **Runs with nothing to do count on their own.** The hover of the score says how many runs
+   found nothing to do, and how long they took. They still count in what a flow spent, its
+   energy, its run time and its number of runs. Two or more of them that cost money are a way
+   to save, as before.
+4. **No run that did work: no score.** The row says "Found nothing to do".
+5. **A quick check must end with "nothing to do".** A flow that ends its check with "done"
+   mixes the two groups again. Open: a hint in the editor or from the Learner for such a flow.

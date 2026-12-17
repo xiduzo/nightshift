@@ -19,6 +19,8 @@ export function addComputerEnergy(
 
 export type HourFact = { country: string; share: number; cleaner: boolean };
 
+export type ShareSource = "forecast" | "usual";
+
 export type UsualShare = { usual: number; low: number; high: number };
 
 export type PastYears = { first: number; last: number };

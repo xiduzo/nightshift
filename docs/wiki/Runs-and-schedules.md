@@ -29,9 +29,11 @@ There are more ways to start a run:
 The chart shows the next 24 hours. The picked hour is the brightest green, the other hours of the wait are dark green, and the hours outside the wait are grey. The white line on each bar is the usual share of that hour in the last ten years, and the faint band behind it is the range of most nights. Point at a bar to see sun and wind apart. A sentence under the chart says if tonight is windier or sunnier than usual.
 
 - The run does not start yet. **Runs** on the project shows it as "Waits for a cleaner hour", with the time it starts and the latest time.
+- When a newer forecast shows a better hour, the start moves to that hour. It never moves past the latest time.
 - **Start now** starts it at once. **Remove** removes it, and no run starts.
 - This computer holds the start and starts it at its hour. Keep Night Shift open on this computer.
-- Without a country or a forecast, the run starts now.
+- An hour without a forecast yet counts with its usual share of the past ten years. The chart shows that share with ≈, for example ≈21%.
+- Without a country, the run starts now.
 
 ## Follow a run
 
@@ -157,11 +159,11 @@ A schedule can wait for an hour with more sun and wind in the grid, at set times
 
 Bars show the forecast of the next start, or of the next hours for a webhook. The line under them says when the run would start.
 
-A start more than about a day ahead has no forecast yet. The chart then shows the usual share of each hour in the past ten years, and names the hour that was usually the cleanest. Each schedule on the Flows page shows the same chart for its next start.
+A start more than about a day ahead has no forecast yet. The chart then shows the usual share of each hour in the past ten years, and the run waits for the hour that was usually the cleanest. Each schedule on the Flows page shows the same chart for its next start.
 
-- Night Shift picks the hour with the most sun and wind forecast in that wait. When the start time is that hour, the run starts at once.
+- Night Shift picks the hour with the most sun and wind in that wait. An hour without a forecast yet counts with its usual share of the past ten years. When the start time is that hour, the run starts at once.
 - The wait never goes past **Stop by a set time**.
-- While the run waits, the schedule says when it starts and the latest time. **Run now** starts it at once.
+- While the run waits, the schedule says when it starts and the latest time. When a newer forecast shows a better hour, the start moves to it. **Run now** starts it at once.
 - When the run cannot start at its hour, the schedule says that it did not start, and why.
 - Without a country or a forecast, the run starts at its time. See [Where a computer is](Computers-and-Hosts.md).
 - To turn the wait on for each new schedule, turn on **New schedules wait for a cleaner hour** in **Settings** → **Energy**.
@@ -245,7 +247,7 @@ A flow with fewer than 3 runs that ended has no level yet.
 
 The page of a project shows one row for each flow. A row shows the level, the last runs, and the times it needed you without a plan. It also shows how steady the runs are. The number at the top compares with the same days before. Choose 7, 30, or 90 days.
 
-**Predictability** shows three lines: the time of a run, the cost of a run, and its energy. Each strip compares the finished runs with a usual run of that flow. Point at the lines to see one table with the usual run, most runs and the most, for each of the three. A short strip means that you can predict the next run. The color says how steady the runs are:
+**Predictability** shows three lines: the time of a run, the cost of a run, and its energy. Each strip compares the finished runs that did work with a usual run of that flow. Point at the lines to see one table with the usual run, most runs and the most, for each of the three. A short strip means that you can predict the next run. The color says how steady the runs are:
 
 | Color | What it means |
 | --- | --- |
@@ -279,6 +281,8 @@ A row without an arrow has no runs yet.
 The three cards at the top show what the runs spent, with the energy they used and how long they ran under it. They also show how many flows are steady, and what a change could save.
 
 **How predictable each flow is** has one row for each flow that cost money. The Predictability badge scores the run time, the tokens and the energy of its runs against a usual run of that flow. The worst of the three decides. Point at the badge to see why.
+
+Only the runs that did work count in the badge. A run that ends on an End node with **nothing to do** is left out, and the hover says how many there were. So when a flow often checks first and stops, end that check with **nothing to do**, not **done**.
 
 | Badge | What it means |
 | --- | --- |

@@ -3,6 +3,7 @@ import {
 	type ForecastHour,
 	gridCountrySchema,
 	type HourFact,
+	type ShareSource,
 } from "../../contract";
 
 export type GridPoint = { at: number; sun: number; wind: number };
@@ -11,10 +12,9 @@ type GridHour = GridPoint & { share: number };
 
 export type Place = { country: string | null; timeZone: string };
 
-export type StartPick = Omit<HourFact, "country"> & {
-	at: number;
-	now: boolean;
-};
+export type PickHour = { at: number; share: number; source: ShareSource };
+
+export type StartPick = PickHour & { now: boolean };
 
 export const CLEANER_HOURS_A_DAY = 8;
 export const KNOWN_HOURS_A_DAY = 12;
@@ -67,19 +67,31 @@ export function factAt(
 	return hour ? { share: hour.share, cleaner: hour.cleaner } : null;
 }
 
+export function hourSlots(from: number, until: number): number[] {
+	const slots: number[] = [];
+	for (
+		let at = Math.floor(from / HOUR_MS) * HOUR_MS;
+		at <= until;
+		at += HOUR_MS
+	) {
+		slots.push(at);
+	}
+	return slots;
+}
+
 export function pickStart(
-	hours: readonly ForecastHour[],
+	hours: readonly PickHour[],
 	from: number,
 	until: number,
 ): StartPick | null {
-	let best: ForecastHour | null = null;
+	let best: PickHour | null = null;
 	for (const hour of hours) {
 		if (hour.at + HOUR_MS <= from || hour.at > until) continue;
 		if (!best || hour.share > best.share) best = hour;
 	}
 	if (!best) return null;
 	const at = Math.max(best.at, from);
-	return { at, share: best.share, cleaner: best.cleaner, now: at === from };
+	return { at, share: best.share, source: best.source, now: at === from };
 }
 
 export async function forecastHours(

@@ -66,6 +66,7 @@ export type SpendFlow = {
 	time: Spread | null;
 	tokens: Spread | null;
 	energy: Spread | null;
+	nothing: { runs: number; time: Spread | null };
 	steady: Record<PredictMeasure, CostSteadiness | null>;
 	score: FlowScore | null;
 	saves: number;

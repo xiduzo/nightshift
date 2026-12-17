@@ -49,5 +49,6 @@ Older records in `docs/research/` still write "ADR n" for these decisions.
 | 69 | A step gets Night Shift's tools, the connections of its node and the servers of its project, and no MCP server of the person | [agents.md](agents.md) |
 | 70 | A step that stops without a result gets one more turn in the same session | [runs.md](runs.md) |
 | 71 | A run starts again with the newest flow, and keeps the finished steps that did not change | [runs.md](runs.md) |
+| 72 | How predictable a flow is comes from the runs that did work | [runs.md](runs.md) |
 
 To add one, take the number after the highest PD number. Add the decision to the page of its area and to this table.

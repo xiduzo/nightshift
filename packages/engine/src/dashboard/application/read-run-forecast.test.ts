@@ -92,7 +92,10 @@ test("an older revision counts, with the time the flow changed", async () => {
 		now,
 		detailOf({ id: "a", createdAt: 100, endedAt: 160, flowRevision: "r1" }),
 	]);
-	expect(await read("now")).toMatchObject({ runs: 1, changedAt: 500 });
+	expect(await read("now")).toMatchObject({
+		runs: 1,
+		changed: { at: 500, runsBefore: 1 },
+	});
 });
 
 test("an ended run has no forecast", async () => {

@@ -66,8 +66,8 @@ function fromWords(row: FlowHealthRow, finished: number): string {
 		finished === 0
 			? null
 			: finished === 1
-				? "From 1 finished run."
-				: `From ${finished} finished runs.`;
+				? "From 1 run that did work."
+				: `From ${finished} runs that did work.`;
 	const { unfinished } = row;
 	if (unfinished.count === 0) return runs ?? "";
 	const spent = [

@@ -130,12 +130,15 @@ Decided 2026-12-03 by the owner. Built. A start held on a Device shows on the ph
 1. **A schedule can wait up to a set time.** "Wait for a cleaner hour" and "Wait up to"
    (default 6 hours) work for both kinds of schedule: at set times and when a webhook
    arrives. The wait counts from the time the schedule was due.
-2. **Night Shift picks the hour.** It picks the hour in the wait with the highest forecast
-   share, the earliest one on a tie. When the due hour is that hour, the run starts at once.
+2. **Night Shift picks the hour.** It picks the hour in the wait with the highest share,
+   the earliest one on a tie. When the due hour is that hour, the run starts at once. An
+   hour without a forecast yet counts with its usual share of the past ten years (changed
+   2026-12-17: before, only hours with a forecast counted).
 3. **The wait never goes past the Stop Time.** A schedule with a Stop Time waits at most
    until that time.
-4. **No forecast means no wait.** When the country is not known, or the forecast has no hour
-   in the wait, the run starts at its time. A webhook is never dropped.
+4. **No grid data means no wait.** When the country is not known, or neither the forecast
+   nor the past years have an hour in the wait, the run starts at its time. A webhook is
+   never dropped.
 5. **Quick run can wait too.** "When it starts" has "In a cleaner hour" (the default since
    2026-12-16, with Start by 07:00) and Now. The Start button says when: "Start about 03:00".
 6. **A wait is a held start, not a run.** It has a reason that the person reads: "Waits for
@@ -160,8 +163,13 @@ Decided 2026-12-03 by the owner. Built. A start held on a Device shows on the ph
    the ten years before, and the range of most of those nights. One sentence says if the
    picked hour is windier, sunnier or less clean than usual. The past comes from
    Energy-Charts once and stays saved. Without it, the chart shows the forecast only.
-   A start that is too far ahead for a forecast shows the usual shares only, and names the
-   hour of the wait that was usually the cleanest.
+   A start that is too far ahead for a forecast shows the usual shares only, and waits for
+   the hour of the wait that was usually the cleanest.
 12. **Each schedule shows its next start.** On the Flows page, a schedule at set times shows
    a small chart of the hours around its next start. One line says how much sun and wind
    that hour usually has, and which hour usually has more.
+13. **A waiting start follows the newest forecast.** The computer that holds a start
+   picks its hour again every 30 seconds, from now until the latest time. When a newer
+   forecast, or a forecast for an hour that only had its usual share, shows a better
+   hour, the start moves to it. When the current hour became the best, the run starts at
+   once. Added 2026-12-17.

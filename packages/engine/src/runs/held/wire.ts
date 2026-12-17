@@ -20,6 +20,7 @@ import { cancelHeldStart } from "./application/cancel-held-start";
 import { holdScheduledStart } from "./application/hold-scheduled-start";
 import { holdStart } from "./application/hold-start";
 import { listHeldStarts } from "./application/list-held-starts";
+import { moveHeldStarts } from "./application/move-held-starts";
 import type {
 	HoldPlace,
 	RunStarts,
@@ -91,6 +92,7 @@ export function wireHeld(deps: HeldStartsDeps): HeldStarts {
 		cancel,
 		ticker: createHeldStartTicker({
 			tickMs: HELD_START_TICK_MS,
+			move: moveHeldStarts(ports),
 			release: releaseHeldStarts(ports),
 		}),
 		schedules: {

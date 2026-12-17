@@ -131,7 +131,10 @@ export function ForecastPanel({
 							{preview.years ? ` · ${pastTitle(preview.years, at)}` : ""}
 						</span>
 						<Legend
-							forecast={preview.hours.some((hour) => hour.forecast)}
+							bars={
+								preview.pick !== null ||
+								preview.hours.some((hour) => hour.forecast)
+							}
 							usual={preview.years ? usualLabel(preview.years, at) : null}
 						/>
 					</div>
@@ -146,15 +149,9 @@ export function ForecastPanel({
 	);
 }
 
-function Legend({
-	forecast,
-	usual,
-}: {
-	forecast: boolean;
-	usual: string | null;
-}) {
+function Legend({ bars, usual }: { bars: boolean; usual: string | null }) {
 	const items = [
-		...(forecast
+		...(bars
 			? [
 					{
 						label: "Starts here",
@@ -199,6 +196,19 @@ export function ForecastLine({ children }: { children: ReactNode }) {
 			<span>{children}</span>
 		</p>
 	);
+}
+
+type Pick = NonNullable<HoldPreview["pick"]>;
+
+export function pickShare(pick: Pick): string {
+	const share = `${Math.round(pick.share)}% sun and wind`;
+	return pick.source === "usual" ? `usually ${share}` : `${share} forecast`;
+}
+
+export function pickMost(pick: Pick): string {
+	return pick.source === "usual"
+		? "usually has the most sun and wind"
+		: "has the most sun and wind forecast";
 }
 
 export function shareAt(preview: HoldPreview, at: number): number | null {

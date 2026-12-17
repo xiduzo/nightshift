@@ -93,20 +93,26 @@ describe("factAt", () => {
 });
 
 describe("pickStart", () => {
-	const hours = cleanerHours(day(SHARES), ZONE);
+	const forecastOf = (shares: number[]) =>
+		cleanerHours(day(shares), ZONE).map(({ at, share }) => ({
+			at,
+			share,
+			source: "forecast" as const,
+		}));
+	const hours = forecastOf(SHARES);
 
 	test("picks the hour with the highest share in the wait", () => {
 		const due = MIDNIGHT + 10 * HOUR_MS;
 		expect(pickStart(hours, due, due + 6 * HOUR_MS)).toEqual({
 			at: MIDNIGHT + 16 * HOUR_MS,
 			share: 16,
-			cleaner: true,
+			source: "forecast",
 			now: false,
 		});
 	});
 
 	test("starts at once when the due hour is the best", () => {
-		const falling = cleanerHours(day([...SHARES].reverse()), ZONE);
+		const falling = forecastOf([...SHARES].reverse());
 		const due = MIDNIGHT + 20 * MINUTE_MS;
 		expect(pickStart(falling, due, due + 6 * HOUR_MS)).toMatchObject({
 			at: due,
@@ -115,13 +121,13 @@ describe("pickStart", () => {
 	});
 
 	test("takes the earliest hour on a tie", () => {
-		const flat = cleanerHours(day(Array(24).fill(30)), ZONE);
+		const flat = forecastOf(Array(24).fill(30));
 		expect(
 			pickStart(flat, MIDNIGHT + HOUR_MS, MIDNIGHT + 5 * HOUR_MS)?.at,
 		).toBe(MIDNIGHT + HOUR_MS);
 	});
 
-	test("no forecast in the wait gives no pick", () => {
+	test("no known hour in the wait gives no pick", () => {
 		const after = MIDNIGHT + 30 * HOUR_MS;
 		expect(pickStart(hours, after, after + HOUR_MS)).toBeNull();
 	});

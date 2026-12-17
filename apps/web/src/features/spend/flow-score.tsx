@@ -26,11 +26,17 @@ export function energyMeasured(
 }
 
 export function FlowScore({ flow }: { flow: SpendFlow }) {
-	const { score } = flow;
+	const { score, nothing } = flow;
 	if (!score) {
 		return (
 			<span className="text-xs text-muted-foreground">
-				{flow.time ? "Too few runs to compare" : "No finished run with a cost"}
+				{flow.time
+					? nothing.runs > 0
+						? "Too few runs that did work"
+						: "Too few runs to compare"
+					: nothing.runs > 0
+						? "Found nothing to do"
+						: "No finished run with a cost"}
 			</span>
 		);
 	}
@@ -108,7 +114,7 @@ export function FlowScore({ flow }: { flow: SpendFlow }) {
 				<span>
 					{[
 						flow.time && flow.time.count > 1
-							? `Most runs take ${formatDuration(flow.time.q1)} to ${formatDuration(flow.time.q3)}`
+							? `${nothing.runs > 0 ? "Runs that did work" : "Most runs"} take ${formatDuration(flow.time.q1)} to ${formatDuration(flow.time.q3)}`
 							: null,
 						flow.tokens && flow.tokens.count > 1
 							? `use ${formatTokens(flow.tokens.q1)} to ${formatTokens(flow.tokens.q3)} tokens`
@@ -118,6 +124,16 @@ export function FlowScore({ flow }: { flow: SpendFlow }) {
 						.join(" and ")}
 					.{longest ? ` The longest run took ${longest} a usual run.` : ""}
 				</span>
+				{nothing.runs > 0 ? (
+					<span>
+						{nothing.runs === 1 ? "1 run" : `${nothing.runs} runs`} found
+						nothing to do
+						{nothing.time
+							? `, in about ${formatDuration(nothing.time.median)}`
+							: ""}
+						. The score leaves them out.
+					</span>
+				) : null}
 				{measured ? null : (
 					<span className="text-status-waiting">
 						≈ Energy is an estimate from the tokens, so it moves with them.
@@ -126,8 +142,8 @@ export function FlowScore({ flow }: { flow: SpendFlow }) {
 				<span className="opacity-70">
 					The worst of the three decides.{" "}
 					{count === 1
-						? "From 1 finished run."
-						: `From ${count} finished runs.`}
+						? "From 1 run that did work."
+						: `From ${count} runs that did work.`}
 				</span>
 			</TooltipContent>
 		</Tooltip>

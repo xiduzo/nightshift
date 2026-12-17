@@ -40,8 +40,15 @@ export type HeldStartEnded = {
 	error: string | null;
 };
 
+export type HeldStartMove = {
+	holdId: string;
+	startAt: number;
+	share: number;
+};
+
 export type HeldStartFact =
 	| ({ kind: "held" } & HeldStart)
+	| ({ kind: "moved" } & HeldStartMove)
 	| ({ kind: "ended" } & HeldStartEnded);
 
 export type OpenHeldStarts = {
@@ -56,6 +63,15 @@ export function openHeldStarts(): OpenHeldStarts {
 			if (fact.kind === "held") {
 				const { kind: _kind, ...held } = fact;
 				open.set(held.holdId, held);
+			} else if (fact.kind === "moved") {
+				const held = open.get(fact.holdId);
+				if (held) {
+					open.set(fact.holdId, {
+						...held,
+						startAt: fact.startAt,
+						share: fact.share,
+					});
+				}
 			} else {
 				open.delete(fact.holdId);
 			}
@@ -85,6 +101,14 @@ export function waitUntil(
 ): number {
 	const end = from + waitMinutes * MINUTE_MS;
 	return stopAt === undefined ? end : Math.min(end, stopAt);
+}
+
+export function movedStart(
+	held: HeldStart,
+	pick: { at: number; share: number } | null,
+): HeldStartMove | null {
+	if (!pick || pick.at === held.startAt) return null;
+	return { holdId: held.holdId, startAt: pick.at, share: pick.share };
 }
 
 export function dueHeldStarts(
