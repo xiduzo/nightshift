@@ -45,7 +45,7 @@ export function metroLayout(
 		const { map, short } = layoutOnce(given, traffic, showGhosts, extra);
 		if (short.size === 0 || pass === 3) return map;
 		for (const [gap, need] of short)
-			extra.set(gap, (extra.get(gap) ?? 0) + need / 2);
+			extra.set(gap, (extra.get(gap) ?? 0) + Math.ceil(need / 2));
 	}
 }
 

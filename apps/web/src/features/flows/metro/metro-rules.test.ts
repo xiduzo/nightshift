@@ -59,7 +59,27 @@ describe("the rules of a clean route map", () => {
 			edge("all", "pass", "report"),
 		],
 	);
-	const maps = [fan, renovate, reviews].map((flow) =>
+	const widened = flowOf(
+		[
+			command("list"),
+			command("write"),
+			command("side"),
+			command("join"),
+			end("report", "done"),
+		],
+		[
+			edge("list", "found", "write"),
+			edge("list", "none", "write"),
+			edge("list", "unavailable", "write"),
+			edge("list", "failed", "write"),
+			edge("list", "odd", "side"),
+			edge("write", "pass", "join"),
+			edge("side", "pass", "join"),
+			edge("side", "retry", "join"),
+			edge("join", "pass", "report"),
+		],
+	);
+	const maps = [fan, renovate, reviews, widened].map((flow) =>
 		metroLayout(flow, undefined, true),
 	);
 	const pieces = (line: ReturnType<typeof metroLayout>["lines"][number]) => {
@@ -75,6 +95,13 @@ describe("the rules of a clean route map", () => {
 					const dy = Math.abs(b.y - a.y);
 					expect(dx < 0.01 || dy < 0.01 || Math.abs(dx - dy) < 0.01).toBe(true);
 				}
+	});
+
+	test("no piece of a line is shorter than a pixel", () => {
+		for (const map of maps)
+			for (const line of map.lines)
+				for (const [a, b] of pieces(line))
+					expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeGreaterThan(1);
 	});
 
 	test("two lines never run on top of each other", () => {
