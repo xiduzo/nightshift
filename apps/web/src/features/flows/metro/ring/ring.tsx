@@ -36,7 +36,7 @@ import {
 	stepItem,
 	turnPage,
 } from "./ring-model";
-import { Hub, type Peek, shapeOfPick, Wheel } from "./ring-wheel";
+import { Hub, type Peek, Wheel } from "./ring-wheel";
 import { Flick, Legend, type RingPlace, Where } from "./ring-where";
 
 export type RingStart = { center: Point; pressed: boolean; shown: boolean };
@@ -313,15 +313,7 @@ export function RingMenu({
 							result={result}
 							peeks={peeks}
 						/>
-						<Hub
-							{...hubText(aim.slot, result, fallback)}
-							shape={shapeOfPick(
-								result ??
-									(fallback
-										? { kind: "choice", choice: fallback.choice }
-										: null),
-							)}
-						/>
+						<Hub {...hubText(aim.slot, result, fallback)} />
 						<Where place={place} center={center} />
 						<Legend />
 					</>

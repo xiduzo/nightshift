@@ -1,15 +1,6 @@
 import { Kbd } from "@nightshift/ui/components/kbd";
 import { cn } from "@nightshift/ui/lib/utils";
-import {
-	BoxesIcon,
-	DiamondIcon,
-	type LucideIcon,
-	PackageIcon,
-	PauseIcon,
-	PlayIcon,
-	ShapesIcon,
-	SquareIcon,
-} from "lucide-react";
+import { type LucideIcon, PackageIcon } from "lucide-react";
 import { OUTCOME_COLOR_STYLE } from "../../canvas";
 import type { Point, StationShape } from "../metro-model";
 import { Mark } from "../station-mark";
@@ -32,15 +23,6 @@ import {
 export const AIM_COLOR = OUTCOME_COLOR_STYLE.green.color;
 
 const FAMILY_SPAN = 60;
-
-const FAMILY_ICON: Record<RingSlot, LucideIcon> = {
-	do: PlayIcon,
-	decide: DiamondIcon,
-	hold: PauseIcon,
-	end: SquareIcon,
-	compose: BoxesIcon,
-	shape: ShapesIcon,
-};
 
 export function polar(angle: number, reach: number): Point {
 	const radians = (angle * Math.PI) / 180;
@@ -188,21 +170,14 @@ export function Wheel({
 					strokeWidth={2}
 				/>
 			</svg>
-			{RING_SLOTS.map(({ slot, angle, key }) => {
-				const Icon = FAMILY_ICON[slot];
-				const on = slot === open;
-				return (
-					<Label
-						key={slot}
-						at={polar(angle, (RING.hub + RING.family) / 2)}
-						icon={Icon}
-						text={slotLabel(slot)}
-						hint={key}
-						className={on ? "font-medium" : undefined}
-						color={on ? AIM_COLOR : undefined}
-					/>
-				);
-			})}
+			{RING_SLOTS.map(({ slot, angle, key }) => (
+				<FamilyMark
+					key={slot}
+					slot={slot}
+					at={polar(angle, (RING.hub + RING.family) / 2)}
+					hint={key}
+				/>
+			))}
 			{items.map((item, index) => (
 				<Label
 					key={itemKey(item)}
@@ -294,34 +269,21 @@ function Dots({
 	);
 }
 
-const MARK_BOX = 34;
-
 export function Hub({
 	title,
 	label,
 	line,
-	shape,
 }: {
 	title: string;
 	label: string;
 	line: string;
-	shape: StationShape;
 }) {
 	return (
 		<div
 			className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center"
 			style={{ left: 0, top: 0, width: RING.hub * 2 - 16 }}
 		>
-			<svg
-				width={MARK_BOX}
-				height={MARK_BOX}
-				viewBox={`${-MARK_BOX / 2} ${-MARK_BOX / 2} ${MARK_BOX} ${MARK_BOX}`}
-				aria-hidden="true"
-				className="mb-1"
-			>
-				<Mark shape={shape} upright={false} />
-			</svg>
-			<span className="text-[10px] text-muted-foreground">{title}</span>
+			<span className="text-xs text-muted-foreground">{title}</span>
 			<span className="text-sm leading-tight font-semibold">{label}</span>
 			{line ? (
 				<span className="text-[10px] leading-tight text-muted-foreground">
@@ -342,12 +304,59 @@ function sameItem(item: BandItem, result: Picked): boolean {
 	return result.kind === "choice" && result.choice.key === item.choice.key;
 }
 
-export function shapeOfPick(result: Picked): StationShape {
-	if (result === null) return "ghost";
-	if (result.kind === "kits") return "ring";
-	const { choice } = result;
-	if (choice.key === "end") return "end";
-	if (choice.family === "decide") return "choice";
-	if (choice.kit || choice.key === "call") return "ring";
-	return "stop";
+const MARK_BOX = 30;
+const MARK_SCALE = 0.75;
+
+const FAMILY_SHAPE: Partial<Record<RingSlot, StationShape>> = {
+	do: "stop",
+	decide: "choice",
+	end: "end",
+	compose: "ring",
+};
+
+function FamilyMark({
+	slot,
+	at,
+	hint,
+}: {
+	slot: RingSlot;
+	at: Point;
+	hint: string;
+}) {
+	const shape = FAMILY_SHAPE[slot];
+	return (
+		<span
+			className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1"
+			style={{ left: at.x, top: at.y }}
+		>
+			<svg
+				width={MARK_BOX}
+				height={MARK_BOX}
+				viewBox={`${-MARK_BOX / 2} ${-MARK_BOX / 2} ${MARK_BOX} ${MARK_BOX}`}
+				role="img"
+				aria-label={slotLabel(slot)}
+			>
+				<g transform={`scale(${MARK_SCALE})`}>
+					{shape ? (
+						<Mark shape={shape} upright={false} />
+					) : slot === "hold" ? (
+						<rect
+							x={-12}
+							y={-9}
+							width={24}
+							height={18}
+							rx={3}
+							fill="var(--foreground)"
+						/>
+					) : (
+						<path
+							d="M0,-12 L10.5,-6 L10.5,6 L0,12 L-10.5,6 L-10.5,-6 Z"
+							fill="var(--foreground)"
+						/>
+					)}
+				</g>
+			</svg>
+			<Kbd className="h-4 min-w-4 px-1 text-[10px]">{hint}</Kbd>
+		</span>
+	);
 }
