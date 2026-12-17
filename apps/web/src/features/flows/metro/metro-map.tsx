@@ -1,13 +1,14 @@
 import type { Flow, FlowNode } from "@nightshift/flows";
 import { Badge } from "@nightshift/ui/components/badge";
 import { cn } from "@nightshift/ui/lib/utils";
-import { ArrowRightIcon, MousePointerClickIcon, Undo2Icon } from "lucide-react";
+import { MousePointerClickIcon } from "lucide-react";
 import { useMemo, useState } from "react";
-import { nodeMeta } from "../canvas";
+import { OUTCOME_COLOR_STYLE } from "../canvas";
 import { type After, afterStation } from "./after";
 import { CHEVRON_STEP, chamfered, chevronStops } from "./geometry";
 import { metroLayout } from "./metro-layout";
 import type {
+	Box,
 	LineKind,
 	MetroLine,
 	MetroStation,
@@ -15,25 +16,18 @@ import type {
 } from "./metro-model";
 import { MetroViewport } from "./viewport";
 
-const LINE_COLOR: Record<LineKind, string> = {
-	main: "var(--outcome-green)",
-	side: "var(--outcome-violet)",
-	attention: "var(--outcome-amber)",
-	failure: "var(--outcome-red)",
-	spur: "var(--muted-foreground)",
+const LINE_ORDER: Record<LineKind, number> = {
+	ends: 0,
+	fixing: 1,
+	you: 2,
+	usual: 3,
 };
+
+const PILL = 12;
 
 function colorOf(line: MetroLine): string {
-	return LINE_COLOR[line.kind];
+	return OUTCOME_COLOR_STYLE[line.color].color;
 }
-
-const LINE_ORDER: Record<LineKind, number> = {
-	spur: 0,
-	side: 1,
-	failure: 2,
-	attention: 3,
-	main: 4,
-};
 
 export function MetroMap({
 	flow,
@@ -62,8 +56,8 @@ export function MetroMap({
 	);
 	const lineFaded = (line: MetroLine) =>
 		after !== null && !after.lines.has(line.id);
-	const showsWay = (line: MetroLine) =>
-		after ? after.lines.has(line.id) : line.loop;
+	const moving = (line: MetroLine) =>
+		!still && after !== null && after.lines.has(line.id);
 	return (
 		<div className="flex h-full min-h-0 flex-col bg-background">
 			<div className="flex items-center gap-3 px-6 pt-5 pb-2">
@@ -89,29 +83,30 @@ export function MetroMap({
 						aria-hidden="true"
 					>
 						{lines.map((line) => (
-							<path
+							<g
 								key={line.id}
 								className="transition-opacity"
 								opacity={lineFaded(line) ? 0.18 : 1}
-								d={chamfered(line.points)}
-								fill="none"
-								stroke={LINE_COLOR[line.kind]}
-								strokeWidth={line.width}
-								strokeLinecap="round"
-								strokeLinejoin="round"
-								strokeOpacity={line.runs === 0 ? 0.35 : 1}
-								strokeDasharray={line.runs === 0 ? "4 6" : undefined}
-							/>
-						))}
-						{lines.map((line) =>
-							showsWay(line) && line.runs !== 0 ? (
-								<Chevrons
-									key={`${line.id}:${after !== null && !still}`}
-									line={line}
-									moving={after !== null && !still}
+							>
+								<path
+									d={chamfered(line.points, line.cut)}
+									fill="none"
+									stroke={colorOf(line)}
+									strokeWidth={line.width}
+									strokeLinecap="butt"
+									strokeLinejoin="miter"
+									strokeOpacity={line.runs === 0 ? 0.35 : 1}
+									strokeDasharray={line.runs === 0 ? "4 6" : undefined}
 								/>
-							) : null,
-						)}
+								{line.runs === 0 ? null : (
+									<Chevrons
+										key={String(moving(line))}
+										line={line}
+										moving={moving(line)}
+									/>
+								)}
+							</g>
+						))}
 						{map.stations.map((station) => (
 							<Glyph
 								key={station.node.id}
@@ -122,12 +117,7 @@ export function MetroMap({
 						))}
 					</svg>
 					{lines.map((line) => (
-						<LineTagBadge
-							key={line.id}
-							line={line}
-							to={names.get(line.to) ?? line.to}
-							faded={lineFaded(line)}
-						/>
+						<LineNameBadge key={line.id} line={line} faded={lineFaded(line)} />
 					))}
 					{map.stations.map((station) => (
 						<Station
@@ -163,8 +153,8 @@ function useStill(): boolean {
 }
 
 function Chevrons({ line, moving }: { line: MetroLine; moving: boolean }) {
-	const d = chamfered(line.points);
-	const half = Math.max(1.8, line.width * 0.3);
+	const d = chamfered(line.points, line.cut);
+	const half = Math.max(2, line.width * 0.32);
 	const depth = half * 0.9;
 	const shape = `M${-depth / 2},${-half} L${depth / 2},0 L${-depth / 2},${half}`;
 	const step = CHEVRON_STEP / line.length;
@@ -179,7 +169,7 @@ function Chevrons({ line, moving }: { line: MetroLine; moving: boolean }) {
 						d={shape}
 						fill="none"
 						stroke="var(--background)"
-						strokeWidth={1.6}
+						strokeWidth={1.8}
 						strokeLinecap="round"
 						strokeLinejoin="round"
 					>
@@ -213,38 +203,46 @@ function afterText(name: string, after: After): string {
 	return `After ${name}: ${after.ends} ${after.ends === 1 ? "way" : "ways"} to end.`;
 }
 
-function LineTagBadge({
-	line,
-	to,
-	faded,
-}: {
-	line: MetroLine;
-	to: string;
-	faded: boolean;
-}) {
-	if (!line.label || !line.tag) return null;
-	const color = LINE_COLOR[line.kind];
-	const Icon = line.tag === "back" ? Undo2Icon : ArrowRightIcon;
+function LineNameBadge({ line, faded }: { line: MetroLine; faded: boolean }) {
+	if (!line.name) return null;
+	const color = colorOf(line);
 	return (
-		<Badge
-			variant="outline"
+		<div
 			className={cn(
-				"absolute -translate-x-1/2 -translate-y-1/2 bg-background font-mono transition-opacity",
+				"pointer-events-none absolute flex items-center gap-1 transition-opacity",
 				faded && "opacity-20",
 			)}
 			style={{
-				left: line.label.x,
-				top: line.label.y,
-				borderColor: color,
-				color,
+				left: line.name.x,
+				top: line.name.y,
+				transform: `translate(-50%, -50%) rotate(${line.name.angle}deg)`,
 			}}
 		>
-			<Icon aria-hidden="true" />
-			{line.tag === "back" ? "back" : to}
-			{line.max !== null ? ` · max ${line.max}` : null}
-			{line.runs !== null ? ` · ${line.runs}×` : null}
-		</Badge>
+			<Badge
+				variant="outline"
+				className="bg-background font-mono"
+				style={{ borderColor: color, color }}
+			>
+				{line.name.text}
+			</Badge>
+			{line.max !== null ? (
+				<Badge className="bg-foreground font-mono text-background">
+					{line.max}×
+				</Badge>
+			) : null}
+		</div>
 	);
+}
+
+function pillOf(station: MetroStation): Box | null {
+	const { span } = station;
+	if (span.x1 - span.x0 < 1 && span.y1 - span.y0 < 1) return null;
+	return {
+		x0: span.x0 - PILL,
+		y0: span.y0 - PILL,
+		x1: span.x1 + PILL,
+		y1: span.y1 + PILL,
+	};
 }
 
 function Station({
@@ -260,37 +258,61 @@ function Station({
 	onSelect: (nodeId: string) => void;
 	onPoint: (nodeId: string | null) => void;
 }) {
-	const { node, at, shape } = station;
+	const { node, at, span, caption } = station;
 	const name = stationName(node);
-	const kind = nodeMeta(node).label.toLowerCase();
-	const beside = !station.onMain && station.row !== 0 && shape === "terminal";
+	const top = span.y0 - PILL;
+	const label =
+		caption.side === "right"
+			? { left: caption.x, top: at.y, transform: "translate(0, -50%)" }
+			: caption.side === "above"
+				? {
+						left: caption.x,
+						top: span.y0 - PILL - 6,
+						transform: `translate(${caption.align === "center" ? "-50%" : "0"}, -100%)`,
+					}
+				: {
+						left: caption.x,
+						top: span.y1 + PILL + 6,
+						transform: `translate(${caption.align === "center" ? "-50%" : "0"}, 0)`,
+					};
 	return (
 		<button
 			type="button"
 			aria-pressed={selected}
+			aria-label={name}
 			onClick={() => onSelect(node.id)}
 			onPointerEnter={() => onPoint(node.id)}
 			onPointerLeave={() => onPoint(null)}
 			onFocus={() => onPoint(node.id)}
 			onBlur={() => onPoint(null)}
 			className={cn(
-				"group absolute flex max-w-40 flex-col rounded-md text-left transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-ring",
+				"group absolute rounded-md transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-ring",
 				faded && "opacity-30",
-				beside ? "-translate-y-1/2 pl-7" : "pt-6 pl-[25px]",
 			)}
-			style={{ left: at.x - 11, top: beside ? at.y : at.y - 11 }}
+			style={{
+				left: span.x0 - PILL,
+				top,
+				width: span.x1 - span.x0 + 2 * PILL,
+				height: span.y1 - span.y0 + 2 * PILL,
+			}}
 		>
 			<span
 				className={cn(
-					"text-xs leading-tight font-medium group-hover:underline",
+					"absolute text-sm font-medium whitespace-nowrap group-hover:underline",
 					selected && "underline",
 				)}
+				style={{
+					...label,
+					left: label.left - (span.x0 - PILL),
+					top: label.top - top,
+				}}
 			>
 				{name}
-			</span>
-			<span className="font-mono text-[10.5px] text-muted-foreground">
-				{kind}
-				{station.visits !== null ? ` · ${station.visits}×` : null}
+				{station.visits !== null ? (
+					<span className="ml-1.5 font-mono text-xs text-muted-foreground">
+						{station.visits}×
+					</span>
+				) : null}
 			</span>
 		</button>
 	);
@@ -305,50 +327,114 @@ function Glyph({
 	selected: boolean;
 	faded: boolean;
 }) {
-	const { at, shape } = station;
+	const pill = pillOf(station);
+	const { span, shape, upright } = station;
+	const at = { x: (span.x0 + span.x1) / 2, y: (span.y0 + span.y1) / 2 };
+	const ring = pill ?? {
+		x0: at.x - PILL,
+		y0: at.y - PILL,
+		x1: at.x + PILL,
+		y1: at.y + PILL,
+	};
 	return (
-		<g
-			transform={`translate(${at.x}, ${at.y})`}
-			opacity={faded ? 0.3 : 1}
-			className="transition-opacity"
-		>
+		<g opacity={faded ? 0.3 : 1} className="transition-opacity">
 			{selected ? (
-				<circle
-					r={18}
+				<rect
+					x={ring.x0 - 6}
+					y={ring.y0 - 6}
+					width={ring.x1 - ring.x0 + 12}
+					height={ring.y1 - ring.y0 + 12}
+					rx={PILL + 6}
 					fill="none"
 					stroke="var(--foreground)"
 					strokeWidth={1.5}
 				/>
 			) : null}
-			{shape === "terminal" ? (
-				<rect
-					x={-11}
-					y={-6}
-					width={22}
-					height={12}
-					rx={3}
-					fill="var(--foreground)"
-				/>
-			) : shape === "choice" ? (
-				<rect
-					x={-8}
-					y={-8}
-					width={16}
-					height={16}
-					rx={2}
-					transform="rotate(45)"
-					fill="var(--foreground)"
-					stroke="var(--background)"
-					strokeWidth={2}
-				/>
+			{pill ? (
+				<>
+					<rect
+						x={pill.x0}
+						y={pill.y0}
+						width={pill.x1 - pill.x0}
+						height={pill.y1 - pill.y0}
+						rx={PILL}
+						fill="var(--foreground)"
+						stroke="var(--background)"
+						strokeWidth={3}
+					/>
+					{shape === "choice" ? (
+						<rect
+							x={-6}
+							y={-6}
+							width={12}
+							height={12}
+							transform={`translate(${(pill.x0 + pill.x1) / 2}, ${(pill.y0 + pill.y1) / 2}) rotate(45)`}
+							fill="var(--background)"
+						/>
+					) : null}
+				</>
 			) : (
-				<circle
-					r={8}
-					fill="var(--background)"
-					stroke="var(--foreground)"
-					strokeWidth={3.5}
-				/>
+				<g transform={`translate(${at.x}, ${at.y})`}>
+					<Mark shape={shape} upright={upright} />
+				</g>
 			)}
 		</g>
+	);
+}
+
+function Mark({
+	shape,
+	upright,
+}: {
+	shape: MetroStation["shape"];
+	upright: boolean;
+}) {
+	if (shape === "start")
+		return (
+			<rect
+				x={-14}
+				y={-8}
+				width={28}
+				height={16}
+				rx={3}
+				fill="var(--foreground)"
+			/>
+		);
+	if (shape === "end")
+		return upright ? (
+			<rect x={-4} y={-14} width={8} height={28} fill="var(--foreground)" />
+		) : (
+			<rect x={-14} y={-4} width={28} height={8} fill="var(--foreground)" />
+		);
+	if (shape === "choice")
+		return (
+			<rect
+				x={-10}
+				y={-10}
+				width={20}
+				height={20}
+				rx={2}
+				transform="rotate(45)"
+				fill="var(--foreground)"
+				stroke="var(--background)"
+				strokeWidth={3}
+			/>
+		);
+	if (shape === "ring")
+		return (
+			<circle
+				r={13}
+				fill="var(--background)"
+				stroke="var(--foreground)"
+				strokeWidth={5}
+			/>
+		);
+	return (
+		<circle
+			r={10}
+			fill="var(--foreground)"
+			stroke="var(--background)"
+			strokeWidth={3}
+		/>
 	);
 }

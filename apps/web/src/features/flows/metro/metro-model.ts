@@ -1,4 +1,4 @@
-import type { FlowEdge, FlowNode } from "@nightshift/flows";
+import type { FlowEdge, FlowNode, OutcomeColor } from "@nightshift/flows";
 
 export type MetroTraffic = {
 	runs: number;
@@ -6,11 +6,19 @@ export type MetroTraffic = {
 	nodes: ReadonlyMap<string, number>;
 };
 
-export type StationShape = "stop" | "choice" | "terminal";
+export type StationShape = "start" | "end" | "stop" | "choice" | "ring";
 
-export type LineKind = "main" | "side" | "attention" | "failure" | "spur";
+export type LineKind = "usual" | "fixing" | "you" | "ends";
 
 export type Point = { x: number; y: number };
+
+export type Box = { x0: number; y0: number; x1: number; y1: number };
+
+export type Caption = {
+	side: "above" | "below" | "right";
+	align: "center" | "start";
+	x: number;
+};
 
 export type MetroStation = {
 	node: FlowNode;
@@ -20,7 +28,12 @@ export type MetroStation = {
 	shape: StationShape;
 	onMain: boolean;
 	visits: number | null;
+	span: Box;
+	upright: boolean;
+	caption: Caption;
 };
+
+export type LineName = Point & { angle: number; text: string };
 
 export type MetroLine = {
 	id: string;
@@ -28,17 +41,16 @@ export type MetroLine = {
 	to: string;
 	edges: FlowEdge[];
 	kind: LineKind;
+	color: OutcomeColor;
 	points: Point[];
+	cut: number;
 	runs: number | null;
 	width: number;
-	label: Point | null;
-	tag: LineTag | null;
+	name: LineName | null;
 	max: number | null;
 	length: number;
 	loop: boolean;
 };
-
-export type LineTag = "to" | "back";
 
 export type MetroMap = {
 	stations: MetroStation[];
@@ -49,11 +61,12 @@ export type MetroMap = {
 
 export const METRO = {
 	col: 190,
-	row: 110,
-	pad: 72,
-	loopGap: 50,
-	minWidth: 4,
-	maxWidth: 12,
+	row: 130,
+	pad: 90,
+	loopGap: 56,
+	minWidth: 6,
+	maxWidth: 14,
 	turn: 14,
-	track: 8,
+	track: 6,
+	drop: 36,
 } as const;

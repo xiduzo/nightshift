@@ -1,69 +1,103 @@
 import { METRO, type MetroLine, type Point } from "./metro-model";
 
+type Axis = "x" | "y";
+
 type Track = {
 	line: MetroLine;
-	end: "from" | "to";
+	axis: Axis;
+	at: [number, number];
 	heading: number;
 	outer: number;
+	end: "from" | "to";
 };
 
-export function separate(lines: MetroLine[]): void {
-	const columns = new Map<number, Track[]>();
-	const add = (x: number, track: Track) => {
-		const tracks = columns.get(x);
-		if (tracks) tracks.push(track);
-		else columns.set(x, [track]);
-	};
-	for (const line of lines) {
-		const [a, b, c, d] = line.points;
-		if (line.loop && a && b && c && d && line.points.length === 4) {
-			const outer = Math.abs(b.y);
-			add(a.x, { line, end: "from", heading: Math.sign(c.x - a.x), outer });
-			add(d.x, { line, end: "to", heading: Math.sign(a.x - d.x), outer });
-		} else if (a && b && line.points.length === 2 && a.x === b.x) {
-			add(a.x, {
-				line,
-				end: "from",
-				heading: 0,
-				outer: Math.abs(b.y - a.y),
-			});
-		}
+export function separate(lines: readonly MetroLine[]): void {
+	const corridors = new Map<string, Track[]>();
+	for (const track of lines.flatMap(tracksOf)) {
+		const point = track.line.points[track.at[0]] as Point;
+		const key = `${track.axis}:${point[track.axis]}`;
+		const corridor = corridors.get(key);
+		if (corridor) corridor.push(track);
+		else corridors.set(key, [track]);
 	}
-	for (const [, tracks] of columns) {
+	for (const tracks of corridors.values()) {
 		const shared = tracks.filter((track) =>
 			tracks.some((other) => other !== track && overlaps(track, other)),
 		);
 		if (shared.length < 2) continue;
 		shared.sort(trackOrder);
-		const gap =
-			METRO.track + Math.max(...shared.map((track) => track.line.width));
+		const gap = bandGap(shared.map((track) => track.line));
 		shared.forEach((track, index) => {
-			const dx = (index - (shared.length - 1) / 2) * gap;
-			const at = track.line.points;
-			const ids =
-				track.line.points.length === 2
-					? [0, 1]
-					: track.end === "from"
-						? [0, 1]
-						: [2, 3];
-			for (const i of ids) {
-				const point = at[i] as Point;
-				at[i] = { x: point.x + dx, y: point.y };
+			const offset = (index - (shared.length - 1) / 2) * gap;
+			for (const i of track.at) {
+				const point = track.line.points[i] as Point;
+				track.line.points[i] = {
+					...point,
+					[track.axis]: point[track.axis] + offset,
+				};
 			}
-			if (track.line.label && track.line.points.length === 2)
-				track.line.label = { ...track.line.label, x: track.line.label.x + dx };
 		});
 	}
 }
 
+export function bandGap(lines: readonly MetroLine[]): number {
+	return METRO.track + Math.max(METRO.minWidth, ...lines.map((l) => l.width));
+}
+
+function along(a: Point, b: Point): Axis | null {
+	if (a.x === b.x && a.y !== b.y) return "x";
+	if (a.y === b.y && a.x !== b.x) return "y";
+	return null;
+}
+
+function tracksOf(line: MetroLine): Track[] {
+	const p = line.points;
+	const n = p.length;
+	const point = (i: number) => p[i] as Point;
+	const other = (axis: Axis): Axis => (axis === "x" ? "y" : "x");
+	const first = along(point(0), point(1));
+	if (n === 2)
+		return first
+			? [
+					{
+						line,
+						axis: first,
+						at: [0, 1],
+						heading: 0,
+						outer: Math.abs(point(1)[other(first)] - point(0)[other(first)]),
+						end: "from",
+					},
+				]
+			: [];
+	const tracks: Track[] = [];
+	if (first) {
+		tracks.push({
+			line,
+			axis: first,
+			at: [0, 1],
+			heading: Math.sign(point(2)[first] - point(1)[first]),
+			outer: Math.abs(point(first === "x" ? 1 : 2).y),
+			end: "from",
+		});
+	}
+	const last = along(point(n - 2), point(n - 1));
+	if (last) {
+		tracks.push({
+			line,
+			axis: last,
+			at: [n - 2, n - 1],
+			heading: Math.sign(point(n - 3)[last] - point(n - 2)[last]),
+			outer: Math.abs(point(last === "x" ? n - 2 : n - 3).y),
+			end: "to",
+		});
+	}
+	return tracks;
+}
+
 function span(track: Track): [number, number] {
-	const points = track.line.points;
-	const ends =
-		points.length === 2 || track.end === "from"
-			? [points[0], points[1]]
-			: [points[2], points[3]];
-	const ys = ends.map((point) => (point as Point).y);
-	return [Math.min(...ys), Math.max(...ys)];
+	const along = track.axis === "x" ? "y" : "x";
+	const values = track.at.map((i) => (track.line.points[i] as Point)[along]);
+	return [Math.min(...values), Math.max(...values)];
 }
 
 function overlaps(a: Track, b: Track): boolean {
@@ -78,5 +112,6 @@ function trackOrder(a: Track, b: Track): number {
 	if (side(a) !== side(b)) return side(a) - side(b);
 	if (a.heading < 0) return a.outer - b.outer;
 	if (a.heading > 0) return b.outer - a.outer;
+	if (a.outer !== b.outer) return a.outer - b.outer;
 	return a.end === b.end ? 0 : a.end === "from" ? -1 : 1;
 }

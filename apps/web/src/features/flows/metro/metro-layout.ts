@@ -1,6 +1,15 @@
-import type { Flow, FlowEdge, FlowNode } from "@nightshift/flows";
-import { forwardPath, labelSpot, lengthOf, loopPath } from "./geometry";
 import {
+	type Flow,
+	type FlowEdge,
+	type FlowNode,
+	type OutcomeColor,
+	outcomeColor,
+} from "@nightshift/flows";
+import { captionBox, captionOf, endsAt, nameSpot, spanOf } from "./captions";
+import { cutCorners, forwardPath, lengthOf, loopPath } from "./geometry";
+import { planLoops } from "./loops";
+import {
+	type Box,
 	type LineKind,
 	METRO,
 	type MetroLine,
@@ -10,8 +19,7 @@ import {
 	type Point,
 	type StationShape,
 } from "./metro-model";
-import { labelBox, splitSpot } from "./tags";
-import { separate } from "./tracks";
+import { bandGap, separate } from "./tracks";
 
 const FAILING = new Set(["fail", "error", "timeout", "halted", "stopped"]);
 
@@ -27,106 +35,164 @@ export function metroLayout(flow: Flow, traffic?: MetroTraffic): MetroMap {
 	const main = mainLine(flow, forward, tail, traffic);
 	const row = rows(flow, forward, main, col, traffic);
 	const at = (id: string): Point => ({
-		x: METRO.pad + (col.get(id) ?? 0) * METRO.col,
+		x: (col.get(id) ?? 0) * METRO.col,
 		y: (row.get(id) ?? 0) * METRO.row,
 	});
 
-	const stations: MetroStation[] = flow.nodes.map((node) => ({
-		node,
-		at: at(node.id),
-		col: col.get(node.id) ?? 0,
-		row: row.get(node.id) ?? 0,
-		shape: shapeOf(node, node.id === flow.start),
-		onMain: main.has(node.id),
-		visits: traffic ? (traffic.nodes.get(node.id) ?? 0) : null,
-	}));
-
-	const top = Math.min(0, ...stations.map((s) => s.at.y));
-	const bottom = Math.max(0, ...stations.map((s) => s.at.y));
 	const merged = mergeEdges(flow.edges.filter((edge) => nodes.has(edge.to)));
 	const busiest = traffic
 		? Math.max(1, ...merged.map((group) => runsOf(group, traffic)))
 		: 1;
-
-	let loopsAbove = 0;
-	let loopsBelow = 0;
 	const leaving = groupBy(merged, (group) => (group[0] as FlowEdge).from);
 	const lines: MetroLine[] = merged.map((group) => {
 		const [first] = group as [FlowEdge, ...FlowEdge[]];
-		const from = at(first.from);
-		const to = at(first.to);
-		const loop = group.some((edge) => back.has(edge.id));
 		const runs = traffic ? runsOf(group, traffic) : null;
-		const width =
-			runs === null
-				? METRO.minWidth + 2
-				: runs === 0
-					? 1.5
-					: METRO.minWidth +
-						(METRO.maxWidth - METRO.minWidth) * Math.sqrt(runs / busiest);
-		let points: Point[];
-		if (loop && from.x === to.x) {
-			points = [from, to];
-		} else if (loop) {
-			const above = Math.min(from.y, to.y) <= 0;
-			const level = above
-				? top - METRO.loopGap * ++loopsAbove
-				: bottom + METRO.loopGap * ++loopsBelow;
-			points = loopPath(from, to, level);
-		} else {
-			points = forwardPath(from, to, (row.get(first.from) ?? 0) === 0);
-		}
+		const kind = kindOf(first, nodes, main);
+		const source = nodes.get(first.from);
 		return {
 			id: group.map((edge) => edge.id).join("+"),
 			from: first.from,
 			to: first.to,
 			edges: group,
-			kind: kindOf(group, nodes, main, loop),
-			points,
+			kind,
+			color:
+				group
+					.map((edge) => (source ? outcomeColor(source, edge.outcome) : null))
+					.find((color) => color) ?? MEANING_COLOR[kind],
+			points: [],
+			cut: METRO.turn,
 			runs,
-			width,
-			label: null,
-			tag: loop
-				? "back"
-				: (leaving.get(first.from)?.length ?? 0) > 1 &&
-						from.y !== to.y &&
-						from.x !== to.x
-					? "to"
-					: null,
+			width:
+				runs === null
+					? METRO.minWidth + 2
+					: runs === 0
+						? 2
+						: METRO.minWidth +
+							(METRO.maxWidth - METRO.minWidth) * Math.sqrt(runs / busiest),
+			name: null,
 			max: maxOf(group),
 			length: 0,
-			loop,
+			loop: group.some((edge) => back.has(edge.id)),
 		};
 	});
-	separate(lines);
-	const boxes = stations.map(labelBox);
+
+	const stationPoints = flow.nodes.map((node) => at(node.id));
 	for (const line of lines) {
-		line.label =
-			line.tag === "back"
-				? labelSpot(line.points)
-				: line.tag === "to"
-					? splitSpot(line.points, boxes)
-					: null;
+		if (line.loop) continue;
+		const from = at(line.from);
+		const to = at(line.to);
+		const dropsClear = !stationPoints.some(
+			(p) => p.x === from.x && p.y > from.y && p.y < to.y,
+		);
+		line.points = forwardPath(from, to, from.y === 0 && to.y > 0, dropsClear);
+	}
+	const gap = bandGap(lines);
+	const loops = lines.filter((line) => line.loop);
+	const plans = planLoops(
+		loops
+			.filter((line) => at(line.from).x !== at(line.to).x)
+			.map((line) => ({ key: line.id, from: at(line.from), to: at(line.to) })),
+		stationPoints,
+		lines.filter((line) => !line.loop).map((line) => line.points),
+		gap,
+	);
+	for (const line of loops) {
+		const plan = plans.get(line.id);
+		line.points = plan
+			? loopPath(at(line.from), at(line.to), plan.climb, plan.level)
+			: [at(line.from), at(line.to)];
+		line.cut = plan?.cut ?? METRO.turn;
+	}
+	separate(lines);
+
+	const stations: MetroStation[] = flow.nodes.map((node) => {
+		const point = at(node.id);
+		const ends = endsAt(node.id, lines);
+		const shape = shapeOf(node, node.id === flow.start);
+		const span = spanOf(point, ends);
+		const upright = ends.some((end) => end.next.y === end.at.y);
+		return {
+			node,
+			at: point,
+			col: col.get(node.id) ?? 0,
+			row: row.get(node.id) ?? 0,
+			shape,
+			onMain: main.has(node.id),
+			visits: traffic ? (traffic.nodes.get(node.id) ?? 0) : null,
+			span,
+			upright,
+			caption: captionOf({ span, shape, upright }, ends),
+		};
+	});
+
+	const boxes = stations.flatMap((station) => [
+		grow(station.span, 12),
+		captionBox(station),
+	]);
+	const ends = new Set(
+		flow.nodes.filter((node) => node.type === "end").map((node) => node.id),
+	);
+	for (const line of lines) {
+		const peelsOff =
+			(leaving.get(line.from)?.length ?? 0) > 1 &&
+			!(main.has(line.from) && main.has(line.to)) &&
+			!(ends.has(line.to) && at(line.from).x === at(line.to).x);
+		if (!line.loop && !peelsOff) continue;
+		const text = [...new Set(line.edges.map((edge) => edge.outcome))].join(
+			" / ",
+		);
+		line.name = nameSpot(line.points, text, boxes);
 	}
 
+	const xs = [
+		...boxes.flatMap((box) => [box.x0, box.x1]),
+		...lines.flatMap((line) => line.points.map((p) => p.x)),
+	];
 	const ys = [
-		...stations.map((s) => s.at.y),
+		...boxes.flatMap((box) => [box.y0, box.y1]),
 		...lines.flatMap((line) => line.points.map((p) => p.y)),
 	];
-	const minY = Math.min(...ys) - METRO.pad;
-	const maxY = Math.max(...ys) + METRO.pad + 40;
-	const shift = (p: Point): Point => ({ x: p.x, y: p.y - minY });
-	const maxX = Math.max(...stations.map((s) => s.at.x)) + METRO.pad + 80;
+	const minX = Math.min(...xs) - MARGIN;
+	const minY = Math.min(...ys) - MARGIN;
+	const shift = (p: Point): Point => ({ x: p.x - minX, y: p.y - minY });
 	return {
-		stations: stations.map((s) => ({ ...s, at: shift(s.at) })),
+		stations: stations.map((s) => ({
+			...s,
+			at: shift(s.at),
+			span: {
+				x0: s.span.x0 - minX,
+				y0: s.span.y0 - minY,
+				x1: s.span.x1 - minX,
+				y1: s.span.y1 - minY,
+			},
+			caption: { ...s.caption, x: s.caption.x - minX },
+		})),
 		lines: lines.map((line) => ({
 			...line,
 			points: line.points.map(shift),
-			label: line.label ? shift(line.label) : null,
-			length: lengthOf(line.points),
+			name: line.name ? { ...line.name, ...shift(line.name) } : null,
+			length: lengthOf(cutCorners(line.points, line.cut)),
 		})),
-		width: maxX,
-		height: maxY - minY,
+		width: Math.max(...xs) + MARGIN - minX,
+		height: Math.max(...ys) + MARGIN - minY,
+	};
+}
+
+const MARGIN = 40;
+
+const MEANING_COLOR: Record<LineKind, OutcomeColor> = {
+	usual: "green",
+	fixing: "violet",
+	you: "orange",
+	ends: "gray",
+};
+
+function grow(box: Box, by: number): Box {
+	return {
+		x0: box.x0 - by,
+		y0: box.y0 - by,
+		x1: box.x1 + by,
+		y1: box.y1 + by,
 	};
 }
 
@@ -294,7 +360,16 @@ function rows(
 			taken.add(cell(c, r));
 			continue;
 		}
-		const c = col.get(node.id) ?? 0;
+		placeRow(node.id, into);
+	}
+	return row;
+
+	function placeRow(id: string, into: readonly FlowEdge[]) {
+		const from = best(into, (edge) =>
+			traffic ? (traffic.edges.get(edge.id) ?? 0) : 0,
+		);
+		const parentRow = from ? (row.get(from.from) ?? 0) : 0;
+		const c = col.get(id) ?? 0;
 		const starts = into.map((edge) => col.get(edge.from) ?? 0);
 		const clear = (r: number) =>
 			free(c, r) &&
@@ -306,23 +381,24 @@ function rows(
 		const prefer = parentRow !== 0 && clear(parentRow) ? parentRow : undefined;
 		const r =
 			prefer ?? (lanes().find((lane) => lane !== 0 && clear(lane)) as number);
-		row.set(node.id, r);
+		row.set(id, r);
 		taken.add(cell(c, r));
 		for (const start of starts)
 			for (let k = start + 1; k < c; k++) passed.add(cell(k, r));
 	}
-	return row;
 }
 
 function lanes(): number[] {
 	const out: number[] = [];
-	for (let i = 1; i <= 40; i++) out.push(i, -i);
+	for (let i = 1; i <= 40; i++) out.push(i);
 	return out;
 }
 
 function shapeOf(node: FlowNode, isStart: boolean): StationShape {
-	if (node.type === "end" || isStart) return "terminal";
+	if (isStart) return "start";
+	if (node.type === "end") return "end";
 	if (node.type === "decision") return "choice";
+	if (node.type === "call") return "ring";
 	return "stop";
 }
 
@@ -338,20 +414,18 @@ function runsOf(group: readonly FlowEdge[], traffic: MetroTraffic): number {
 }
 
 function kindOf(
-	group: readonly FlowEdge[],
+	edge: FlowEdge,
 	nodes: ReadonlyMap<string, FlowNode>,
 	main: ReadonlySet<string>,
-	loop: boolean,
 ): LineKind {
-	const [first] = group as [FlowEdge];
-	const target = nodes.get(first.to);
-	if (target?.type === "decision" && target.by === "person") return "attention";
-	if (target?.type === "end" && target.status === "failed") return "failure";
-	if (group.every((edge) => FAILING.has(edge.outcome))) return "failure";
-	if (main.has(first.from) && main.has(first.to)) return "main";
-	if (loop && main.has(first.to)) return "main";
-	if (target?.type === "end" && main.has(first.from)) return "spur";
-	return "side";
+	const source = nodes.get(edge.from);
+	const target = nodes.get(edge.to);
+	if (main.has(edge.from) && main.has(edge.to)) return "usual";
+	if (target?.type === "end") return "ends";
+	const asks = (node: FlowNode | undefined) =>
+		node?.type === "decision" && node.by === "person";
+	if (asks(source) || asks(target)) return "you";
+	return "fixing";
 }
 
 function maxOf(group: readonly FlowEdge[]): number | null {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { type Flow, flowSchema, newFlow } from "@nightshift/flows";
 import { afterStation } from "./after";
-import { chevronStops } from "./geometry";
+import { chevronStops, cutCorners } from "./geometry";
 import { metroLayout } from "./metro-layout";
 
 const at = { x: 0, y: 0 };
@@ -92,7 +92,7 @@ describe("metroLayout", () => {
 		const map = metroLayout(renovate);
 		const back = map.lines.find((line) => line.from === "merge");
 		expect(back?.loop).toBe(true);
-		expect(back?.kind).toBe("main");
+		expect(back?.kind).toBe("usual");
 	});
 
 	test("the busiest route becomes the main line", () => {
@@ -129,7 +129,7 @@ describe("metroLayout", () => {
 			],
 		);
 		const map = metroLayout(flow);
-		expect(map.lines.find((line) => line.to === "ask")?.kind).toBe("attention");
+		expect(map.lines.find((line) => line.to === "ask")?.kind).toBe("you");
 	});
 
 	test("every station lies inside the map", () => {
@@ -142,41 +142,151 @@ describe("metroLayout", () => {
 	});
 });
 
-describe("reading direction", () => {
-	const line = (
-		map: ReturnType<typeof metroLayout>,
-		from: string,
-		to: string,
-	) => map.lines.find((l) => l.from === from && l.to === to);
+const lineOf = (
+	map: ReturnType<typeof metroLayout>,
+	from: string,
+	to: string,
+) => {
+	const found = map.lines.find((l) => l.from === from && l.to === to);
+	if (!found) throw new Error(`no line ${from} → ${to}`);
+	return found;
+};
 
-	test("the straight line and a spur have no tag, a line that splits off names where it goes", () => {
-		const map = metroLayout(renovate);
-		expect(line(map, "review", "merge")?.tag).toBeNull();
-		expect(line(map, "review", "fix")?.tag).toBe("to");
-		expect(line(map, "list", "none")?.tag ?? null).toBeNull();
+describe("the rules of busy city maps", () => {
+	const band = flowOf(
+		[
+			command("list"),
+			command("take"),
+			command("review"),
+			command("merge"),
+			command("fix"),
+			end("report", "done"),
+		],
+		[
+			edge("list", "pass", "take"),
+			edge("take", "pass", "review"),
+			edge("review", "pass", "merge"),
+			edge("review", "fail", "fix"),
+			edge("merge", "pass", "take"),
+			edge("fix", "pass", "take"),
+			edge("list", "fail", "report"),
+		],
+	);
+
+	test("branches hang below the line and loops run above it", () => {
+		const map = metroLayout(band);
+		const main = station(map, "review").at.y;
+		expect(station(map, "fix").at.y).toBeGreaterThan(main);
+		const loop = lineOf(map, "merge", "take");
+		expect(Math.min(...loop.points.map((p) => p.y))).toBeLessThan(main);
 	});
 
-	test("a line that goes back is tagged back", () => {
-		const map = metroLayout(renovate);
-		expect(line(map, "merge", "take")?.tag).toBe("back");
+	test("the shorter loop runs inside the longer one", () => {
+		const map = metroLayout(band);
+		const short = lineOf(map, "merge", "take");
+		const long = lineOf(map, "fix", "take");
+		const level = (line: typeof short) =>
+			Math.min(...line.points.map((p) => p.y));
+		expect(level(long)).toBeLessThan(level(short));
+		expect(long.points.at(-1)?.x).toBeLessThan(short.points.at(-1)?.x ?? 0);
 	});
 
-	test("a step with one way on has no tag", () => {
-		const map = metroLayout(renovate);
-		expect(line(map, "fix", "merge")?.tag ?? null).toBeNull();
+	test("a loop from below the line climbs where nothing is in its way", () => {
+		const map = metroLayout(band);
+		const climb = lineOf(map, "fix", "take").points[1];
+		expect(climb?.x).toBeGreaterThan(station(map, "merge").at.x);
 	});
 
-	test("pointing at a station lights what can come after it", () => {
+	test("a station where several lines stop is as wide as them", () => {
+		const map = metroLayout(band);
+		const take = station(map, "take");
+		expect(take.span.x1 - take.span.x0).toBeGreaterThan(0);
+		const report = station(map, "report");
+		expect(report.span.x1 - report.span.x0).toBe(0);
+	});
+
+	test("every corner is a 45 degree cut", () => {
+		const cut = cutCorners(
+			[
+				{ x: 0, y: 0 },
+				{ x: 100, y: 0 },
+				{ x: 100, y: 100 },
+			],
+			10,
+		);
+		const [, a, b] = cut;
+		expect(Math.abs((b?.x ?? 0) - (a?.x ?? 0))).toBe(
+			Math.abs((b?.y ?? 0) - (a?.y ?? 0)),
+		);
+	});
+
+	test("a line that peels off carries its outcome, the straight line and a dead end do not", () => {
+		const map = metroLayout(renovate);
+		expect(lineOf(map, "review", "fix").name?.text).toBe("fail");
+		expect(lineOf(map, "review", "merge").name).toBeNull();
+		expect(lineOf(map, "list", "none").name).toBeNull();
+		expect(lineOf(map, "fix", "merge").name).toBeNull();
+	});
+
+	test("a line that goes back carries its outcome", () => {
+		const map = metroLayout(renovate);
+		expect(lineOf(map, "merge", "take").name?.text).toBe("pass");
+	});
+
+	test("colour says what a line means", () => {
+		const map = metroLayout(renovate);
+		expect(lineOf(map, "review", "merge").color).toBe("green");
+		expect(lineOf(map, "review", "fix").color).toBe("violet");
+		expect(lineOf(map, "list", "none").color).toBe("gray");
+		const asks = metroLayout(
+			flowOf(
+				[command("list"), gate("ask"), end("report", "done")],
+				[edge("list", "fail", "ask"), edge("list", "pass", "report")],
+			),
+		);
+		expect(lineOf(asks, "list", "ask").color).toBe("orange");
+	});
+
+	test("a colour set on the outcome wins", () => {
+		const flow = flowOf(
+			[
+				command("list"),
+				{
+					...gate("ask"),
+					options: [{ name: "yes", color: "pink" }, { name: "no" }],
+				},
+				end("report", "done"),
+			],
+			[
+				edge("list", "pass", "ask"),
+				edge("ask", "yes", "report"),
+				edge("ask", "no", "list"),
+			],
+		);
+		const map = metroLayout(flow);
+		expect(lineOf(map, "ask", "report").color).toBe("pink");
+		expect(lineOf(map, "ask", "list").color).toBe("orange");
+	});
+
+	test("a station with lines going down has its name above", () => {
+		const map = metroLayout(renovate);
+		expect(station(map, "list").caption.side).toBe("above");
+		expect(station(map, "none").caption.side).toBe("right");
+	});
+});
+
+describe("pointing at a station", () => {
+	test("lights what can come after it", () => {
 		const map = metroLayout(renovate);
 		const after = afterStation(map, "review");
 		expect(after.stations.has("fix")).toBe(true);
 		expect(after.stations.has("merge")).toBe(true);
 		expect(after.stations.has("list")).toBe(false);
 		expect(after.stations.has("none")).toBe(false);
-		expect(after.lines.has(line(map, "merge", "take")?.id ?? "")).toBe(true);
+		expect(after.lines.has(lineOf(map, "merge", "take").id)).toBe(true);
 	});
 
-	test("it counts the ways a run can still end, also after going back", () => {
+	test("counts the ways a run can still end, also after going back", () => {
 		const map = metroLayout(renovate);
 		expect(afterStation(map, "list").ends).toBe(2);
 		expect(afterStation(map, "review").ends).toBe(1);
