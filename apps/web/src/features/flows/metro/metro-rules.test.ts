@@ -79,7 +79,28 @@ describe("the rules of a clean route map", () => {
 			edge("join", "pass", "report"),
 		],
 	);
-	const maps = [fan, renovate, reviews, widened].map((flow) =>
+	const climbs = flowOf(
+		[
+			command("list"),
+			command("mid"),
+			command("start"),
+			command("write"),
+			end("report", "done"),
+		],
+		[
+			edge("list", "pass", "mid"),
+			edge("list", "fail", "start"),
+			edge("mid", "found", "write"),
+			edge("mid", "none", "write"),
+			edge("mid", "unavailable", "write"),
+			edge("mid", "failed", "write"),
+			edge("start", "started", "write"),
+			edge("start", "not-built", "write"),
+			edge("start", "failed", "write"),
+			edge("write", "pass", "report"),
+		],
+	);
+	const maps = [fan, renovate, reviews, widened, climbs].map((flow) =>
 		metroLayout(flow, undefined, true),
 	);
 	const pieces = (line: ReturnType<typeof metroLayout>["lines"][number]) => {
@@ -102,6 +123,20 @@ describe("the rules of a clean route map", () => {
 			for (const line of map.lines)
 				for (const [a, b] of pieces(line))
 					expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeGreaterThan(1);
+	});
+
+	test("a line never turns back on itself", () => {
+		for (const map of maps)
+			for (const line of map.lines) {
+				const steps = pieces(line).map(([a, b]) => {
+					const length = Math.hypot(b.x - a.x, b.y - a.y);
+					return { x: (b.x - a.x) / length, y: (b.y - a.y) / length };
+				});
+				for (const [i, next] of steps.slice(1).entries()) {
+					const before = steps[i] as Point;
+					expect(before.x * next.x + before.y * next.y).toBeGreaterThan(-0.01);
+				}
+			}
 	});
 
 	test("two lines never run on top of each other", () => {

@@ -113,7 +113,9 @@ function halves(ax: number): number[] {
 		out.add(Math.round(at));
 		out.add(Math.round(ax - at));
 	}
-	return [...out].sort((a, b) => a - b);
+	return [...out]
+		.filter((at) => at >= METRO.col / 2 && ax - at >= METRO.col / 2)
+		.sort((a, b) => a - b);
 }
 
 export function loopPath(
