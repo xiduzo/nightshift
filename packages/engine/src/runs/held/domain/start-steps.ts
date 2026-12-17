@@ -1,5 +1,5 @@
 import { wordsFor } from "@nightshift/refusal";
-import type { StartRunInput } from "../../../contract";
+import type { ShareSource, StartRunInput } from "../../../contract";
 import {
 	endOf,
 	type HeldStart,
@@ -10,7 +10,12 @@ import {
 	withStarter,
 } from "./held-start";
 
-export type HourPick = { at: number; share: number; now: boolean } | null;
+export type HourPick = {
+	at: number;
+	share: number;
+	source: ShareSource;
+	now: boolean;
+} | null;
 
 export type HoldOrStart = {
 	spaceId: string;

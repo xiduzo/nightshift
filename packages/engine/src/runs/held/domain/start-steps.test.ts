@@ -2,12 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { Refusal } from "@nightshift/refusal";
 import { HOUR_MS } from "@nightshift/time";
 import type { HeldStart, HeldStartEnded } from "./held-start";
-import { holdOrStart, startHeld } from "./start-steps";
+import { type HourPick, holdOrStart, startHeld } from "./start-steps";
 
 const T0 = 1_796_252_400_000;
 const NIGHT = { projectId: "p1", flowName: "night", startedBy: "ada" };
 
-function hold(pick: { at: number; share: number; now: boolean } | null) {
+function hold(pick: HourPick) {
 	const held: HeldStart[] = [];
 	const run = holdOrStart(
 		{
@@ -32,7 +32,12 @@ function hold(pick: { at: number; share: number; now: boolean } | null) {
 
 describe("a start that may wait", () => {
 	test("waits for the picked hour, and keeps the person apart", async () => {
-		const { run, held } = hold({ at: T0 + HOUR_MS, share: 61, now: false });
+		const { run, held } = hold({
+			at: T0 + HOUR_MS,
+			share: 61,
+			source: "forecast",
+			now: false,
+		});
 		expect(await run).toMatchObject({ kind: "held" });
 		expect(held).toEqual([
 			{
@@ -52,7 +57,10 @@ describe("a start that may wait", () => {
 	});
 
 	test("starts now when this hour is the best, or without a pick", async () => {
-		for (const pick of [{ at: T0, share: 70, now: true }, null]) {
+		for (const pick of <HourPick[]>[
+			{ at: T0, share: 70, source: "forecast", now: true },
+			null,
+		]) {
 			const { run, held } = hold(pick);
 			expect(await run).toEqual({ kind: "run", run: "a run" });
 			expect(held).toEqual([]);

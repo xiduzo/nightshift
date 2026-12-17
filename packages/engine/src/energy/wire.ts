@@ -76,7 +76,13 @@ export function wireEnergy(deps: EnergyDeps): Energy {
 	const usualHours = readUsualHours({ history, place });
 	const meter = processMeter(deps.marks);
 	return {
-		pickStartHour: pickStartHour(ports),
+		pickStartHour: pickStartHour({
+			...ports,
+			history: {
+				points: (country, from, until) =>
+					inTime(history.points(country, from, until), USUAL_HOURS_MS),
+			},
+		}),
 		readHourFact: (request) => inTime(hourFact(request), HOUR_FACT_MS),
 		readCleanerHours: readCleanerHours(ports),
 		readUsualHours: (request) => inTime(usualHours(request), USUAL_HOURS_MS),

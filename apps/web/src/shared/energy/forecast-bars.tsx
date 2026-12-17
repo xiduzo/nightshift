@@ -46,6 +46,7 @@ export function ForecastBars({
 										!hour.forecast &&
 											inWindow(hour, preview.window) &&
 											"bg-status-finished/15",
+										!hour.forecast && isPicked(hour) && "bg-status-finished/50",
 									)}
 									style={{ height: height(hour.usual.high) }}
 								/>
@@ -69,14 +70,7 @@ export function ForecastBars({
 									style={{ bottom: height(hour.usual.usual) }}
 								/>
 							) : null}
-							{isPicked(hour) && hour.forecast && !compact ? (
-								<span
-									className="absolute inset-x-0 -translate-y-full pb-1 text-center text-[10px] font-medium text-status-finished tabular-nums"
-									style={{ bottom: height(hour.forecast.share) }}
-								>
-									{Math.round(hour.forecast.share)}%
-								</span>
-							) : null}
+							{isPicked(hour) && !compact ? <PickedShare hour={hour} /> : null}
 						</TooltipTrigger>
 						<TooltipContent className="flex flex-col gap-0.5 tabular-nums">
 							<span className="font-medium">
@@ -115,5 +109,27 @@ export function ForecastBars({
 				})}
 			</div>
 		</div>
+	);
+}
+
+const PICKED_LABEL =
+	"absolute inset-x-0 -translate-y-full pb-1 text-center text-[10px] font-medium text-status-finished tabular-nums";
+
+function PickedShare({ hour }: { hour: Hour }) {
+	if (hour.forecast) {
+		return (
+			<span
+				className={PICKED_LABEL}
+				style={{ bottom: height(hour.forecast.share) }}
+			>
+				{Math.round(hour.forecast.share)}%
+			</span>
+		);
+	}
+	if (!hour.usual) return null;
+	return (
+		<span className={PICKED_LABEL} style={{ bottom: height(hour.usual.high) }}>
+			≈{Math.round(hour.usual.usual)}%
+		</span>
 	);
 }

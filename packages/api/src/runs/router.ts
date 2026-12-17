@@ -42,7 +42,12 @@ const heldStartSchema = exact<HeldStartView>()(
 const heldStartPreviewSchema = exact<HeldStartPreview>()(
 	z.object({
 		pick: z
-			.object({ at: z.number(), share: z.number(), now: z.boolean() })
+			.object({
+				at: z.number(),
+				share: z.number(),
+				source: z.enum(["forecast", "usual"]),
+				now: z.boolean(),
+			})
 			.nullable(),
 		window: z.object({ from: z.number(), until: z.number() }),
 		hours: z.array(

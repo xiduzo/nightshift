@@ -1,6 +1,6 @@
 import { atWall, DAY_MS, hourOf, wall } from "@nightshift/time";
 import type { PastYears, UsualShare } from "../../contract";
-import type { GridPoint } from "./cleaner-hours";
+import type { GridPoint, Place } from "./cleaner-hours";
 
 export const PAST_YEARS = 10;
 const HALF_MONTH = 15;
@@ -51,4 +51,40 @@ export function usualByHour(
 export function pastYearsOf(years: readonly number[]): PastYears | null {
 	if (years.length === 0) return null;
 	return { first: Math.min(...years), last: Math.max(...years) };
+}
+
+export type UsualHours = {
+	years: PastYears;
+	usual: (UsualShare | null)[];
+};
+
+export async function usualHoursAt(
+	place: Place,
+	at: readonly number[],
+	points: (
+		country: string,
+		from: number,
+		until: number,
+	) => Promise<GridPoint[] | null>,
+): Promise<UsualHours | null> {
+	const { country, timeZone } = place;
+	const first = at[0];
+	if (!country || first === undefined) return null;
+	const found = await Promise.all(
+		pastWindows(first, timeZone).map(async (window) => ({
+			year: window.year,
+			points: (await points(country, window.from, window.until)) ?? [],
+		})),
+	);
+	const known = found.filter((each) => each.points.length > 0);
+	const years = pastYearsOf(known.map((each) => each.year));
+	if (!years) return null;
+	const byHour = usualByHour(
+		known.flatMap((each) => each.points),
+		timeZone,
+	);
+	return {
+		years,
+		usual: at.map((each) => byHour[hourOf(each, timeZone)] ?? null),
+	};
 }

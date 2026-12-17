@@ -25,6 +25,7 @@ export {
 	type HourFact,
 	MEASURED_KINDS,
 	type PastYears,
+	type ShareSource,
 	type UsualShare,
 } from "./energy";
 export type {

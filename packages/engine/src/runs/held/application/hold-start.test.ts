@@ -14,7 +14,12 @@ async function setUp() {
 describe("a start that waits for a cleaner hour", () => {
 	test("holds the start until the cleanest hour of the wait", async () => {
 		const { ports, ada, hold, spaceId } = await setUp();
-		ports.hours.picks({ at: T0 + 2 * HOUR_MS, share: 61, now: false });
+		ports.hours.picks({
+			at: T0 + 2 * HOUR_MS,
+			share: 61,
+			source: "forecast",
+			now: false,
+		});
 		const result = await hold(ada, { spaceId, input: NIGHT, waitMinutes: 360 });
 		expect(result).toEqual({
 			kind: "held",
@@ -38,7 +43,7 @@ describe("a start that waits for a cleaner hour", () => {
 
 	test("starts at once when this hour is the cleanest", async () => {
 		const { ports, ada, hold, spaceId } = await setUp();
-		ports.hours.picks({ at: T0, share: 70, now: true });
+		ports.hours.picks({ at: T0, share: 70, source: "forecast", now: true });
 		const result = await hold(ada, { spaceId, input: NIGHT, waitMinutes: 360 });
 		expect(result).toMatchObject({ kind: "run", run: { id: "run-1" } });
 		expect(ports.runs.started[0]?.request).toEqual({
@@ -57,7 +62,12 @@ describe("a start that waits for a cleaner hour", () => {
 
 	test("never waits past the stop time", async () => {
 		const { ports, ada, hold, spaceId } = await setUp();
-		ports.hours.picks({ at: T0 + HOUR_MS, share: 50, now: false });
+		ports.hours.picks({
+			at: T0 + HOUR_MS,
+			share: 50,
+			source: "forecast",
+			now: false,
+		});
 		const result = await hold(ada, {
 			spaceId,
 			input: { ...NIGHT, stopAt: T0 + 2 * HOUR_MS },

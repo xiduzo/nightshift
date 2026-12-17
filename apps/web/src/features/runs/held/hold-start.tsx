@@ -18,6 +18,8 @@ import { orpc } from "@/shared/api";
 import {
 	ForecastLine,
 	ForecastPanel,
+	pickMost,
+	pickShare,
 	shareAt,
 	useGridCountry,
 } from "@/shared/energy";
@@ -169,24 +171,22 @@ function HeldLine({
 	if (pick === null) {
 		return (
 			<FieldDescription>
-				No grid forecast for this computer now. The run starts now.
+				No sun and wind data for this computer now. The run starts now.
 			</FieldDescription>
 		);
 	}
 	if (pick.now) {
 		return (
 			<ForecastLine>
-				This hour has the most sun and wind forecast. The run starts now.
+				This hour {pickMost(pick)}. The run starts now.
 			</ForecastLine>
 		);
 	}
 	return (
-		<>
-			<ForecastLine>
-				Starts about {formatTime(pick.at)} · {Math.round(pick.share)}% sun and
-				wind{nowShare === null ? "" : ` · now ${nowShare}%`}. You can start it
-				sooner from Runs.
-			</ForecastLine>
-		</>
+		<ForecastLine>
+			Starts about {formatTime(pick.at)} · {pickShare(pick)}
+			{nowShare === null ? "" : ` · now ${nowShare}%`}. You can start it sooner
+			from Runs.
+		</ForecastLine>
 	);
 }

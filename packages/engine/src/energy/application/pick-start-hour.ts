@@ -1,12 +1,17 @@
+import { gridCountrySchema } from "../../contract";
 import {
 	forecastHours,
+	hourSlots,
+	type PickHour,
 	pickStart,
 	type StartPick,
 } from "../domain/cleaner-hours";
-import type { ComputerPlace, GridForecast } from "./ports";
+import { usualHoursAt } from "../domain/usual-hours";
+import type { ComputerPlace, GridForecast, GridHistory } from "./ports";
 
 export type PickStartHourPorts = {
 	forecast: GridForecast;
+	history: GridHistory;
 	place: ComputerPlace;
 };
 
@@ -16,8 +21,32 @@ export const pickStartHour =
 	(ports: PickStartHourPorts) =>
 	async ({ due, waitUntil }: PickStartHour): Promise<StartPick | null> => {
 		if (waitUntil <= due) return null;
-		const known = await forecastHours(ports.place.here(), (country) =>
+		const place = ports.place.here();
+		if (!gridCountrySchema.safeParse(place.country).success) return null;
+		const known = await forecastHours(place, (country) =>
 			ports.forecast.points(country),
 		);
-		return known ? pickStart(known.hours, due, waitUntil) : null;
+		const forecast: PickHour[] = (known?.hours ?? []).map((hour) => ({
+			at: hour.at,
+			share: hour.share,
+			source: "forecast",
+		}));
+		const open = hourSlots(due, waitUntil).filter(
+			(slot) => !forecast.some((hour) => hour.at === slot),
+		);
+		const past =
+			open.length > 0
+				? await usualHoursAt(place, open, (country, from, until) =>
+						ports.history.points(country, from, until),
+					)
+				: null;
+		const usual: PickHour[] = open.flatMap((at, index) => {
+			const share = past?.usual[index]?.usual;
+			return share === undefined ? [] : [{ at, share, source: "usual" }];
+		});
+		return pickStart(
+			[...forecast, ...usual].sort((a, b) => a.at - b.at),
+			due,
+			waitUntil,
+		);
 	};

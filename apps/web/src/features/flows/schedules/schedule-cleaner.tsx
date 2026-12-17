@@ -11,6 +11,8 @@ import {
 	CleanerHourCard,
 	ForecastLine,
 	ForecastPanel,
+	pickMost,
+	pickShare,
 	useGridCountry,
 	WAIT_DEFAULT,
 	WaitAtMost,
@@ -76,8 +78,8 @@ export function ScheduleCleaner({
 					: webhook
 						? "When a webhook arrives in an hour with little sun and wind, the run waits for a better hour."
 						: time !== null
-							? `Starts in the hour with the most sun and wind forecast, between ${time} and the latest start.`
-							: "Starts in the hour with the most sun and wind forecast after its time."
+							? `Starts in the hour with the most sun and wind, between ${time} and the latest start.`
+							: "Starts in the hour with the most sun and wind after its time."
 			}
 		>
 			{time === null ? (
@@ -126,23 +128,21 @@ function TimesLine({
 	if (preview === null || pick === null) {
 		return (
 			<FieldDescription className="text-xs">
-				Night Shift picks the hour when the forecast is there. Without a
-				forecast, the run starts at its time.
+				Night Shift picks the hour from the forecast, or from past years before
+				the forecast is there. Without either, the run starts at its time.
 			</FieldDescription>
 		);
 	}
 	if (pick.now) {
 		return (
 			<ForecastLine>
-				{formatTime(from)} has the most sun and wind forecast. The run starts at
-				its time.
+				{formatTime(from)} {pickMost(pick)}. The run starts at its time.
 			</ForecastLine>
 		);
 	}
 	return (
 		<ForecastLine>
-			{windowTitle(from, now)} about {formatTime(pick.at)} ·{" "}
-			{Math.round(pick.share)}% sun and wind forecast
+			{windowTitle(from, now)} about {formatTime(pick.at)} · {pickShare(pick)}
 		</ForecastLine>
 	);
 }
@@ -153,17 +153,16 @@ function WebhookLine({ preview }: { preview: HoldPreview | null }) {
 		<>
 			{preview === null || pick === null ? (
 				<FieldDescription className="text-xs">
-					No forecast now. Without a forecast, the run starts at once.
+					No sun and wind data now. Without it, the run starts at once.
 				</FieldDescription>
 			) : pick.now ? (
 				<ForecastLine>
-					A webhook now would start at once. This hour has the most sun and wind
-					forecast.
+					A webhook now would start at once. This hour {pickMost(pick)}.
 				</ForecastLine>
 			) : (
 				<ForecastLine>
 					A webhook now would start about {formatTime(pick.at)} ·{" "}
-					{Math.round(pick.share)}% sun and wind forecast
+					{pickShare(pick)}
 				</ForecastLine>
 			)}
 			<FieldDescription className="text-xs">
@@ -217,7 +216,7 @@ export function WhenLine({
 	return (
 		<>
 			<span className="text-foreground">
-				{between}, in the hour with the most sun and wind forecast
+				{between}, in the hour with the most sun and wind
 			</span>
 			. Next:{" "}
 			<LocalTime at={pick && !pick.now ? pick.at : next}>

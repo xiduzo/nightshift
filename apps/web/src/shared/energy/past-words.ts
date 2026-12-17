@@ -97,6 +97,9 @@ export function pastSentence(preview: HoldPreview): string | null {
 					: "About as usual";
 		return `${lead} for ${part(at)}-${month(at, "long")}. At ${formatTime(preview.pick?.at ?? at)} the forecast is ${percent(hour.forecast.share)}. In the last ${yearCount(years)} years this hour was usually ${percent(usual.usual)}, and ${percent(usual.low)}–${percent(usual.high)} on most ${times(hour.at)}.`;
 	}
+	if (preview.pick && hour && usual) {
+		return `No forecast yet for ${formatTime(hour.at)}. It comes about a day before. In the last ${yearCount(years)} years this hour was usually ${percent(usual.usual)}, and ${percent(usual.low)}–${percent(usual.high)} on most ${times(hour.at)}.`;
+	}
 	const best = bestUsual(
 		preview.hours.filter(
 			(each) =>

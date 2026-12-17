@@ -8,7 +8,12 @@ const TRIGGER = { kind: "webhook", scheduleId: "review", at: T0 } as const;
 test("a webhook start waits for the cleanest hour, and starts at it with its trigger", async () => {
 	const ground = await heldGround();
 	const { ports } = ground;
-	ports.hours.picks({ at: T0 + 3_600_000, share: 52, now: false });
+	ports.hours.picks({
+		at: T0 + 3_600_000,
+		share: 52,
+		source: "forecast",
+		now: false,
+	});
 	const held = await holdScheduledStart(ports)({
 		spaceId: ground.spaceId,
 		input: NIGHT,
@@ -45,7 +50,12 @@ test("the wait of a scheduled start counts from the time it was due, and ends at
 	const ground = await heldGround();
 	const { ports } = ground;
 	ground.at(T0 + 600_000);
-	ports.hours.picks({ at: T0 + 3_600_000, share: 52, now: false });
+	ports.hours.picks({
+		at: T0 + 3_600_000,
+		share: 52,
+		source: "forecast",
+		now: false,
+	});
 	await holdScheduledStart(ports)({
 		spaceId: ground.spaceId,
 		input: { ...NIGHT, stopAt: T0 + 5_400_000 },
