@@ -82,7 +82,7 @@ describe("the second ring", () => {
 		expect(pagesOf("compose").flat().map(keyOf)).toEqual(["call"]);
 	});
 
-	test("a band holds five slices of 25 degrees, centred on the family", () => {
+	test("a band holds slices of 25 degrees, centred on the family", () => {
 		expect(sliceAngles("do", 5)).toEqual([-140, -115, -90, -65, -40]);
 	});
 
@@ -98,9 +98,9 @@ describe("the second ring", () => {
 
 	test("kits do not open a third ring: they are the next pages", () => {
 		const pages = pagesOf("do");
-		expect(pages.map((page) => page.length)).toEqual([5, 5, 2]);
+		expect(pages.map((page) => page.length)).toEqual([5, 7]);
 		expect(kitsPage(pages)).toBe(1);
-		expect(turnPage(pages, { slot: "do", page: 2, item: 0 }, 1).page).toBe(0);
+		expect(turnPage(pages, { slot: "do", page: 1, item: 0 }, 1).page).toBe(0);
 	});
 
 	test("each slice gets a letter of its own", () => {

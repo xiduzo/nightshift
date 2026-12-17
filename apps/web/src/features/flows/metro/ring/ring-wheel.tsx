@@ -31,7 +31,6 @@ import {
 export const AIM_COLOR = OUTCOME_COLOR_STYLE.green.color;
 
 const FAMILY_SPAN = 60;
-const PEEK_CLEAR = 75;
 
 const FAMILY_ICON: Record<RingSlot, LucideIcon> = {
 	do: PlayIcon,
@@ -99,7 +98,8 @@ export function Wheel({
 	const shownPeeks = peeks.filter(
 		(peek) =>
 			open === null ||
-			angleApart(slotAngle(slotOf(peek.choice)), slotAngle(open)) >= PEEK_CLEAR,
+			angleApart(slotAngle(slotOf(peek.choice)), slotAngle(open)) >=
+				((items.length + 1) * SLICE) / 2,
 	);
 	return (
 		<>
@@ -111,10 +111,16 @@ export function Wheel({
 				style={{ left: -size, top: -size }}
 				aria-hidden="true"
 			>
+				{open !== null || shownPeeks.length > 0 ? (
+					<circle
+						r={RING.reach}
+						fill="color-mix(in oklch, var(--popover) 94%, transparent)"
+						stroke="var(--border)"
+					/>
+				) : null}
 				<circle
-					r={RING.reach}
+					r={RING.family}
 					fill="color-mix(in oklch, var(--popover) 94%, transparent)"
-					stroke="var(--border)"
 				/>
 				{RING_SLOTS.map(({ slot, angle }) =>
 					slot === open ? (

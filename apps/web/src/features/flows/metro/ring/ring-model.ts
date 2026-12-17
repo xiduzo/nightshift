@@ -32,7 +32,7 @@ export const RING_SLOTS: readonly {
 export const RING = { hub: 56, family: 128, reach: 214 } as const;
 
 export const SLICE = 25;
-export const PAGE_SIZE = 5;
+export const PAGE_SIZE = 7;
 
 const END_KEY = "end";
 
