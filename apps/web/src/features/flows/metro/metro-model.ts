@@ -52,7 +52,7 @@ export type MetroLine = {
 	kind: LineKind;
 	color: OutcomeColor;
 	points: Point[];
-	cut: number;
+	cuts: number[];
 	runs: number | null;
 	width: number;
 	name: LineName | null;
@@ -77,6 +77,6 @@ export const METRO = {
 	minWidth: 6,
 	maxWidth: 14,
 	turn: 14,
-	track: 6,
-	drop: 36,
+	seam: 2,
+	stub: 30,
 } as const;

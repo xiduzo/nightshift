@@ -5,6 +5,7 @@ import { MousePointerClickIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { OUTCOME_COLOR_STYLE } from "../canvas";
 import { type After, afterStation } from "./after";
+import { PILL } from "./captions";
 import { CHEVRON_STEP, chamfered, chevronStops } from "./geometry";
 import { GhostStation, growFrom, placeOf } from "./grow";
 import { metroLayout } from "./metro-layout";
@@ -33,8 +34,6 @@ const LINE_ORDER: Record<LineKind, number> = {
 	you: 2,
 	usual: 3,
 };
-
-const PILL = 12;
 
 function colorOf(line: MetroLine): string {
 	return OUTCOME_COLOR_STYLE[line.color].color;
@@ -107,7 +106,7 @@ export function MetroMap({
 								opacity={lineFaded(line) ? 0.18 : 1}
 							>
 								<path
-									d={chamfered(line.points, line.cut)}
+									d={chamfered(line.points, line.cuts)}
 									fill="none"
 									stroke={colorOf(line)}
 									strokeWidth={line.ghost ? 3 : line.width}
@@ -201,7 +200,7 @@ function useStill(): boolean {
 }
 
 function Chevrons({ line, moving }: { line: MetroLine; moving: boolean }) {
-	const d = chamfered(line.points, line.cut);
+	const d = chamfered(line.points, line.cuts);
 	const half = Math.max(2, line.width * 0.32);
 	const depth = half * 0.9;
 	const shape = `M${-depth / 2},${-half} L${depth / 2},0 L${-depth / 2},${half}`;

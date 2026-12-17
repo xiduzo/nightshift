@@ -70,11 +70,19 @@ export function clearClimb(
 	stations: readonly Point[],
 	forward: readonly Point[][],
 ): number {
-	for (let k = 0; k < 80; k++) {
-		const x = from.x + (k * METRO.col) / 2;
-		if (!blocked(x, from, stations, forward)) return x;
-	}
+	for (const crossing of [false, true])
+		for (let k = 0; k < 80; k++) {
+			const x = from.x + (k * METRO.col) / 2;
+			if (passes(x, from, stations)) break;
+			if (!blocked(x, from, stations, crossing ? [] : forward)) return x;
+		}
 	return from.x;
+}
+
+function passes(x: number, from: Point, stations: readonly Point[]): boolean {
+	return stations.some(
+		(s) => Math.abs(s.y - from.y) < 1 && s.x > from.x + 1 && s.x < x + NEAR,
+	);
 }
 
 function blocked(

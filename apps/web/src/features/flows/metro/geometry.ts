@@ -1,40 +1,74 @@
-import { METRO, type Point } from "./metro-model";
+import { type Box, METRO, type Point } from "./metro-model";
 
-export function forwardPath(
-	from: Point,
-	to: Point,
-	leavesMain: boolean,
-	dropsClear = true,
-): Point[] {
-	const dy = to.y - from.y;
+export function forwardRoutes(from: Point, to: Point): Point[][] {
 	const dx = to.x - from.x;
-	if (dy === 0 || dx === 0) return [from, to];
-	const sign = Math.sign(dy);
-	if (leavesMain && !dropsClear) {
-		const slant = Math.min(Math.abs(dx), Math.abs(dy));
-		return dedupe([
+	const dy = to.y - from.y;
+	if (dy === 0 || dx === 0) return [[from, to]];
+	const sx = Math.sign(dx);
+	const sy = Math.sign(dy);
+	const ax = Math.abs(dx);
+	const ay = Math.abs(dy);
+	const stub = METRO.stub;
+	const away = Math.abs(to.y) > Math.abs(from.y);
+	if (ax >= ay) {
+		const across = (a: number) =>
+			simplify([
+				from,
+				{ x: from.x + sx * a, y: from.y },
+				{ x: from.x + sx * (a + ay), y: to.y },
+				to,
+			]);
+		const slack = ax - ay;
+		const early = across(Math.min(stub, slack));
+		const late = across(slack - Math.min(stub, slack));
+		const middle = across(slack / 2);
+		const level = (at: number) =>
+			simplify([
+				from,
+				{ x: from.x + sx * stub, y: from.y },
+				{ x: from.x + sx * (stub + at), y: from.y + sy * at },
+				{ x: to.x - sx * (stub + ay - at), y: from.y + sy * at },
+				{ x: to.x - sx * stub, y: to.y },
+				to,
+			]);
+		const halves: number[] = [];
+		if (slack >= 2 * stub)
+			for (let at = METRO.row / 2; at < ay; at += METRO.row) halves.push(at);
+		const levels = (away ? halves : [...halves].reverse()).map(level);
+		return away
+			? [early, ...levels, middle, late]
+			: [late, ...levels, middle, early];
+	}
+	const via = (at: number) => {
+		const first = Math.max(0, at - stub);
+		const second = Math.max(0, ax - at - stub);
+		const rest = ay - first - second;
+		return simplify([
 			from,
-			{ x: from.x + Math.sign(dx) * slant, y: from.y + sign * slant },
-			{ x: to.x, y: from.y + sign * slant },
+			{ x: from.x + sx * (at - first), y: from.y },
+			{ x: from.x + sx * at, y: from.y + sy * first },
+			{ x: from.x + sx * at, y: from.y + sy * (first + rest) },
+			{ x: to.x - sx * (ax - at - second), y: to.y },
 			to,
 		]);
-	}
-	const bend = Math.min(Math.abs(dy), Math.abs(dx), METRO.drop);
-	if (leavesMain) {
-		return dedupe([
-			from,
-			{ x: from.x, y: to.y - sign * bend },
-			{ x: from.x + Math.sign(dx) * bend, y: to.y },
-			to,
-		]);
-	}
-	const slant = Math.min(Math.abs(dy), Math.abs(dx));
-	return dedupe([
+	};
+	const halves: number[] = [];
+	for (let at = METRO.col / 2; at < ax; at += METRO.col) halves.push(at);
+	const vias = (away ? halves : [...halves].reverse()).map(via);
+	const peel = Math.min(stub, ax / 2);
+	const late = simplify([
 		from,
-		{ x: to.x - Math.sign(dx) * slant, y: from.y },
-		{ x: to.x, y: to.y - sign * (Math.abs(dy) - slant) },
+		{ x: from.x, y: from.y + sy * (ay - ax + peel) },
+		{ x: to.x - sx * peel, y: to.y },
 		to,
 	]);
+	const straight = simplify([
+		from,
+		{ x: from.x, y: from.y + sy * ((ay - ax) / 2) },
+		{ x: to.x, y: to.y - sy * ((ay - ax) / 2) },
+		to,
+	]);
+	return [...vias, late, straight];
 }
 
 export function loopPath(
@@ -44,7 +78,7 @@ export function loopPath(
 	level: number,
 ): Point[] {
 	if (from.x === to.x) return [from, to];
-	return dedupe([
+	return simplify([
 		from,
 		{ x: climb, y: from.y },
 		{ x: climb, y: level },
@@ -57,6 +91,16 @@ function dedupe(points: readonly Point[]): Point[] {
 	return points.filter(
 		(p, i) => i === 0 || p.x !== points[i - 1]?.x || p.y !== points[i - 1]?.y,
 	);
+}
+
+export function simplify(points: readonly Point[]): Point[] {
+	const kept = dedupe(points);
+	return kept.filter((p, i) => {
+		const a = kept[i - 1];
+		const b = kept[i + 1];
+		if (!a || !b) return true;
+		return (p.x - a.x) * (b.y - p.y) - (p.y - a.y) * (b.x - p.x) !== 0;
+	});
 }
 
 export const CHEVRON_STEP = 26;
@@ -84,15 +128,22 @@ export function readableAngle(a: Point, b: Point): number {
 	return angle;
 }
 
-export function cutCorners(points: readonly Point[], cut: number): Point[] {
+export function cutCorners(
+	points: readonly Point[],
+	cuts: readonly number[],
+): Point[] {
 	if (points.length < 3) return [...points];
 	const out: Point[] = [points[0] as Point];
 	for (let i = 1; i < points.length - 1; i++) {
+		const before = points[i - 1] as Point;
 		const corner = points[i] as Point;
-		out.push(
-			toward(corner, points[i - 1] as Point, cut),
-			toward(corner, points[i + 1] as Point, cut),
-		);
+		const after = points[i + 1] as Point;
+		if (!square(before, corner, after)) {
+			out.push(corner);
+			continue;
+		}
+		const cut = cuts[i - 1] ?? METRO.turn;
+		out.push(toward(corner, before, cut), toward(corner, after, cut));
 	}
 	out.push(points.at(-1) as Point);
 	return out;
@@ -100,11 +151,20 @@ export function cutCorners(points: readonly Point[], cut: number): Point[] {
 
 export function chamfered(
 	points: readonly Point[],
-	cut: number = METRO.turn,
+	cuts: readonly number[],
 ): string {
-	return cutCorners(points, cut)
+	return cutCorners(points, cuts)
 		.map((p, i) => `${i === 0 ? "M" : "L"}${round(p.x)},${round(p.y)}`)
 		.join(" ");
+}
+
+function square(before: Point, corner: Point, after: Point): boolean {
+	const ux = corner.x - before.x;
+	const uy = corner.y - before.y;
+	const vx = after.x - corner.x;
+	const vy = after.y - corner.y;
+	const dot = ux * vx + uy * vy;
+	return Math.abs(dot) < 1e-6 * Math.hypot(ux, uy) * Math.hypot(vx, vy);
 }
 
 function round(value: number): number {
@@ -118,4 +178,48 @@ function toward(from: Point, to: Point, distance: number): Point {
 	if (length === 0) return from;
 	const step = Math.min(distance, length / 2);
 	return { x: from.x + (dx / length) * step, y: from.y + (dy / length) * step };
+}
+
+export function distanceToSegment(p: Point, a: Point, b: Point): number {
+	const dx = b.x - a.x;
+	const dy = b.y - a.y;
+	const length = dx * dx + dy * dy;
+	const t =
+		length === 0
+			? 0
+			: Math.max(
+					0,
+					Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / length),
+				);
+	return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t));
+}
+
+export function distanceToBox(p: Point, box: Box): number {
+	const dx = Math.max(box.x0 - p.x, 0, p.x - box.x1);
+	const dy = Math.max(box.y0 - p.y, 0, p.y - box.y1);
+	return Math.hypot(dx, dy);
+}
+
+export function segmentHitsBox(a: Point, b: Point, box: Box): boolean {
+	let t0 = 0;
+	let t1 = 1;
+	const dx = b.x - a.x;
+	const dy = b.y - a.y;
+	const edges: [number, number][] = [
+		[-dx, a.x - box.x0],
+		[dx, box.x1 - a.x],
+		[-dy, a.y - box.y0],
+		[dy, box.y1 - a.y],
+	];
+	for (const [p, q] of edges) {
+		if (p === 0) {
+			if (q < 0) return false;
+			continue;
+		}
+		const r = q / p;
+		if (p < 0) t0 = Math.max(t0, r);
+		else t1 = Math.min(t1, r);
+		if (t0 > t1) return false;
+	}
+	return true;
 }

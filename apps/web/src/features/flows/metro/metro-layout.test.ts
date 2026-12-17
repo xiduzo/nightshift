@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { type Flow, flowSchema, newFlow } from "@nightshift/flows";
 import { afterStation } from "./after";
+import { PILL } from "./captions";
 import { chevronStops, cutCorners } from "./geometry";
 import { metroLayout } from "./metro-layout";
+import { METRO, type Point } from "./metro-model";
 
 const at = { x: 0, y: 0 };
 const command = (id: string) => ({
@@ -212,7 +214,7 @@ describe("the rules of busy city maps", () => {
 				{ x: 100, y: 0 },
 				{ x: 100, y: 100 },
 			],
-			10,
+			[10],
 		);
 		const [, a, b] = cut;
 		expect(Math.abs((b?.x ?? 0) - (a?.x ?? 0))).toBe(
@@ -375,5 +377,119 @@ describe("dashed stations for outcomes with no line yet", () => {
 	test("they do not count as ways to end", () => {
 		const map = metroLayout(open, undefined, true);
 		expect(afterStation(map, "list").ends).toBe(1);
+	});
+});
+
+describe("the rules of a clean route map", () => {
+	const fan = flowOf(
+		[
+			command("list"),
+			command("split"),
+			command("a"),
+			command("b"),
+			command("c"),
+			command("join"),
+			end("report", "done"),
+		],
+		[
+			edge("list", "pass", "split"),
+			edge("split", "pass", "join"),
+			edge("split", "pass", "a"),
+			edge("split", "pass", "b"),
+			edge("split", "pass", "c"),
+			edge("a", "pass", "join"),
+			edge("b", "pass", "join"),
+			edge("c", "pass", "join"),
+			edge("join", "pass", "report"),
+			edge("join", "fail", "list"),
+		],
+	);
+	const maps = [fan, renovate].map((flow) =>
+		metroLayout(flow, undefined, true),
+	);
+	const pieces = (line: ReturnType<typeof metroLayout>["lines"][number]) => {
+		const points = cutCorners(line.points, line.cuts);
+		return points.slice(1).map((b, i) => [points[i] as Point, b] as const);
+	};
+
+	test("every piece of a line is straight or at 45 degrees", () => {
+		for (const map of maps)
+			for (const line of map.lines)
+				for (const [a, b] of pieces(line)) {
+					const dx = Math.abs(b.x - a.x);
+					const dy = Math.abs(b.y - a.y);
+					expect(dx < 0.01 || dy < 0.01 || Math.abs(dx - dy) < 0.01).toBe(true);
+				}
+	});
+
+	test("two lines never run on top of each other", () => {
+		for (const map of maps) {
+			const all = map.lines.flatMap((line) =>
+				line.points.slice(1).map((b, i) => ({
+					line,
+					a: line.points[i] as Point,
+					b,
+				})),
+			);
+			for (const one of all)
+				for (const two of all) {
+					if (one.line === two.line) continue;
+					const d1 = { x: one.b.x - one.a.x, y: one.b.y - one.a.y };
+					const d2 = { x: two.b.x - two.a.x, y: two.b.y - two.a.y };
+					const parallel = Math.abs(d1.x * d2.y - d1.y * d2.x) < 0.01;
+					const length = Math.hypot(d1.x, d1.y);
+					const apart =
+						Math.abs((two.a.x - one.a.x) * d1.y - (two.a.y - one.a.y) * d1.x) /
+						length;
+					if (!parallel || apart > 0.5) continue;
+					const along = (p: Point) =>
+						((p.x - one.a.x) * d1.x + (p.y - one.a.y) * d1.y) / length;
+					const [s0, s1] = [along(two.a), along(two.b)].sort((x, y) => x - y);
+					expect(Math.min(length, s1 ?? 0) - Math.max(0, s0 ?? 0)).toBeLessThan(
+						1,
+					);
+				}
+		}
+	});
+
+	test("tracks that run side by side touch, with no empty track between", () => {
+		const map = maps[0] as ReturnType<typeof metroLayout>;
+		const ys = map.lines
+			.filter((line) => line.to === "join")
+			.map((line) => line.points.at(-1)?.y ?? 0)
+			.sort((a, b) => a - b);
+		const steps = ys.slice(1).map((y, i) => y - (ys[i] ?? 0));
+		const gap = METRO.minWidth + 2 + METRO.seam;
+		for (const step of steps) expect(step).toBeCloseTo(gap, 5);
+	});
+
+	test("lines from one station leave on a straight stub and peel off together", () => {
+		const map = maps[0] as ReturnType<typeof metroLayout>;
+		const branches = ["a", "b", "c"].map((id) => lineOf(map, "split", id));
+		for (const line of branches) {
+			const [first, second, third] = line.points as [Point, Point, Point];
+			expect(second.y).toBeCloseTo(first.y, 5);
+			expect(Math.abs(second.x - first.x)).toBeGreaterThan(METRO.stub - 10);
+			expect(Math.abs(third.x - second.x)).toBeCloseTo(
+				Math.abs(third.y - second.y),
+				5,
+			);
+		}
+	});
+
+	test("an outcome name keeps clear of every station", () => {
+		for (const map of maps)
+			for (const line of map.lines) {
+				if (!line.name) continue;
+				for (const station of map.stations) {
+					const { span } = station;
+					const inside =
+						line.name.x > span.x0 - PILL &&
+						line.name.x < span.x1 + PILL &&
+						line.name.y > span.y0 - PILL &&
+						line.name.y < span.y1 + PILL;
+					expect(inside).toBe(false);
+				}
+			}
 	});
 });

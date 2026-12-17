@@ -103,7 +103,7 @@ function MiniDrawing({ x, y, width, height }: MiniMapNodeProps) {
 			{mini.map.lines.map((line) => (
 				<path
 					key={line.id}
-					d={chamfered(line.points, line.cut)}
+					d={chamfered(line.points, line.cuts)}
 					fill="none"
 					stroke={mini.colorOf(line)}
 					strokeWidth={line.width * 2.5}

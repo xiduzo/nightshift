@@ -6,8 +6,16 @@ import {
 	outcomeColor,
 	standInOutcomes,
 } from "@nightshift/flows";
-import { captionBox, captionOf, endsAt, nameSpot, spanOf } from "./captions";
-import { cutCorners, forwardPath, lengthOf, loopPath } from "./geometry";
+import { bandGap, bundle } from "./bundles";
+import {
+	captionBox,
+	captionOf,
+	captionWidth,
+	endsAt,
+	PILL,
+	spanOf,
+} from "./captions";
+import { cutCorners, lengthOf, loopPath } from "./geometry";
 import { withGhosts } from "./ghosts";
 import { planLoops } from "./loops";
 import {
@@ -22,7 +30,8 @@ import {
 	type Point,
 	type StationShape,
 } from "./metro-model";
-import { bandGap, separate } from "./tracks";
+import { placeNames } from "./names";
+import { routeForward } from "./routes";
 
 const FAILING = new Set(["fail", "error", "timeout", "halted", "stopped"]);
 
@@ -70,7 +79,7 @@ export function metroLayout(
 					.map((edge) => (source ? outcomeColor(source, edge.outcome) : null))
 					.find((color) => color) ?? MEANING_COLOR[kind],
 			points: [],
-			cut: METRO.turn,
+			cuts: [],
 			runs,
 			width:
 				runs === null
@@ -88,14 +97,21 @@ export function metroLayout(
 	});
 
 	const stationPoints = flow.nodes.map((node) => at(node.id));
-	for (const line of lines) {
-		if (line.loop) continue;
-		const from = at(line.from);
-		const to = at(line.to);
-		const dropsClear = !stationPoints.some(
-			(p) => p.x === from.x && p.y > from.y && p.y < to.y,
+	const routed: Point[][] = [];
+	const reach = (line: MetroLine) =>
+		(line.kind === "usual" ? 0 : 1e6) +
+		Math.abs(at(line.to).x - at(line.from).x) +
+		Math.abs(at(line.to).y - at(line.from).y);
+	for (const line of lines
+		.filter((each) => !each.loop)
+		.sort((a, b) => reach(a) - reach(b))) {
+		line.points = routeForward(
+			at(line.from),
+			at(line.to),
+			stationPoints,
+			routed,
 		);
-		line.points = forwardPath(from, to, from.y === 0 && to.y > 0, dropsClear);
+		routed.push(line.points);
 	}
 	const gap = bandGap(lines);
 	const loops = lines.filter((line) => line.loop);
@@ -112,17 +128,35 @@ export function metroLayout(
 		line.points = plan
 			? loopPath(at(line.from), at(line.to), plan.climb, plan.level)
 			: [at(line.from), at(line.to)];
-		line.cut = plan?.cut ?? METRO.turn;
+		line.cuts = line.points.slice(2).map(() => plan?.cut ?? METRO.turn);
 	}
-	separate(lines);
+	bundle(lines);
 
-	const stations: MetroStation[] = flow.nodes.map((node) => {
+	const placed = flow.nodes.map((node) => {
 		const point = at(node.id);
 		const ends = endsAt(node.id, lines);
 		const ghost = ghosts.get(node.id) ?? null;
-		const shape = ghost ? "ghost" : shapeOf(node, node.id === flow.start);
+		const shape: StationShape = ghost
+			? "ghost"
+			: shapeOf(node, node.id === flow.start);
 		const span = spanOf(point, ends);
-		const upright = ends.some((end) => end.next.y === end.at.y);
+		const upright = ends.some((end) => Math.abs(end.next.y - end.at.y) < 1);
+		return { node, point, ends, ghost, shape, span, upright };
+	});
+	const taken: Box[] = placed.map((station) => grow(station.span, PILL));
+	const stations: MetroStation[] = placed.map((station) => {
+		const { node, point, ends, ghost, shape, span, upright } = station;
+		const caption = captionOf(
+			{ span, shape, upright, at: point },
+			nameOf(node),
+			ends,
+			lines,
+			taken,
+		);
+		if (!ghost)
+			taken.push(
+				captionBox({ caption, span, at: point }, captionWidth(nameOf(node))),
+			);
 		return {
 			node,
 			at: point,
@@ -133,16 +167,13 @@ export function metroLayout(
 			visits: traffic ? (traffic.nodes.get(node.id) ?? 0) : null,
 			span,
 			upright,
-			caption: captionOf({ span, shape, upright }, ends),
+			caption,
 			ghost,
 		};
 	});
 
-	const boxes = stations.flatMap((station) =>
-		station.ghost
-			? [grow(station.span, 12)]
-			: [grow(station.span, 12), captionBox(station)],
-	);
+	const boxes = taken;
+	const named = new Map<MetroLine, string>();
 	const ends = new Set(
 		flow.nodes.filter((node) => node.type === "end").map((node) => node.id),
 	);
@@ -157,11 +188,12 @@ export function metroLayout(
 			giver !== undefined &&
 			new Set(standInOutcomes(giver)).size > 1;
 		if (!line.loop && !peelsOff && !choosesGhost) continue;
-		const text = [...new Set(line.edges.map((edge) => edge.outcome))].join(
-			" / ",
+		named.set(
+			line,
+			[...new Set(line.edges.map((edge) => edge.outcome))].join(" / "),
 		);
-		line.name = nameSpot(line.points, text, boxes);
 	}
+	placeNames(lines, named, boxes);
 
 	const xs = [
 		...boxes.flatMap((box) => [box.x0, box.x1]),
@@ -190,7 +222,7 @@ export function metroLayout(
 			...line,
 			points: line.points.map(shift),
 			name: line.name ? { ...line.name, ...shift(line.name) } : null,
-			length: lengthOf(cutCorners(line.points, line.cut)),
+			length: lengthOf(cutCorners(line.points, line.cuts)),
 		})),
 		width: Math.max(...xs) + MARGIN - minX,
 		height: Math.max(...ys) + MARGIN - minY,
@@ -198,6 +230,10 @@ export function metroLayout(
 }
 
 const MARGIN = 40;
+
+function nameOf(node: FlowNode): string {
+	return node.label?.trim() || node.id;
+}
 
 const MEANING_COLOR: Record<LineKind, OutcomeColor> = {
 	usual: "green",

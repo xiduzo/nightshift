@@ -1,16 +1,17 @@
-import { readableAngle } from "./geometry";
+import { cutCorners, segmentHitsBox } from "./geometry";
 import type {
 	Box,
 	Caption,
-	LineName,
 	MetroLine,
 	MetroStation,
 	Point,
 } from "./metro-model";
 
-const NAME_MIN = 56;
-const CLEAR = 16;
-const CAPTION_WIDTH = 150;
+export const PILL = 12;
+const GAP = 6;
+const HEIGHT = 20;
+const CHAR = 8;
+const CLEAR = 4;
 
 type Ends = { at: Point; next: Point }[];
 
@@ -38,65 +39,87 @@ export function spanOf(at: Point, ends: Ends): Box {
 }
 
 export function captionOf(
+	station: Pick<MetroStation, "span" | "shape" | "upright" | "at">,
+	text: string,
+	ends: Ends,
+	lines: readonly MetroLine[],
+	taken: readonly Box[],
+): Caption {
+	const width = captionWidth(text);
+	const choices = captionChoices(station, ends);
+	let best = choices[0] as Caption;
+	let bestCost = Number.POSITIVE_INFINITY;
+	choices.forEach((caption, rank) => {
+		const box = captionBox({ ...station, caption }, width);
+		const crossed = lines.filter((line) => {
+			const points = cutCorners(line.points, line.cuts);
+			const grown = grow(box, CLEAR + line.width / 2);
+			return points.some((b, i) => {
+				const a = points[i - 1];
+				return a !== undefined && segmentHitsBox(a, b, grown);
+			});
+		}).length;
+		const covers = taken.filter((other) =>
+			meets(grow(box, CLEAR), other),
+		).length;
+		const cost = 1000 * (crossed + covers) + rank;
+		if (cost < bestCost) {
+			best = caption;
+			bestCost = cost;
+		}
+	});
+	return best;
+}
+
+function captionChoices(
 	station: Pick<MetroStation, "span" | "shape" | "upright">,
 	ends: Ends,
-): Caption {
+): Caption[] {
 	const { span } = station;
 	const centre = (span.x0 + span.x1) / 2;
-	if (station.shape === "end" && !station.upright)
-		return { side: "right", align: "start", x: span.x1 + 20 };
+	const below: Caption = { side: "below", align: "center", x: centre };
+	const above: Caption = { side: "above", align: "center", x: centre };
+	const right: Caption = { side: "right", align: "start", x: span.x1 + 20 };
+	const besideRight = (side: "above" | "below"): Caption => ({
+		side,
+		align: "start",
+		x: span.x1 + PILL + GAP,
+	});
+	if (station.shape === "end" && !station.upright) return [right, below, above];
 	const downs = ends.filter((end) => end.next.y > end.at.y + 1);
 	const up = ends.some((end) => end.next.y < end.at.y - 1);
-	if (downs.length > 0 && !up)
-		return { side: "above", align: "center", x: centre };
-	if (downs.length > 0)
-		return {
-			side: "below",
-			align: "start",
-			x: Math.max(...downs.map((end) => end.at.x)) + 18,
-		};
-	return { side: "below", align: "center", x: centre };
+	const first = downs.length > 0 && !up ? above : below;
+	return [
+		first,
+		first === above ? below : above,
+		besideRight("below"),
+		besideRight("above"),
+		right,
+	];
 }
 
-export function captionBox(station: MetroStation): Box {
+export function captionWidth(text: string): number {
+	return text.length * CHAR;
+}
+
+export function captionBox(
+	station: Pick<MetroStation, "caption" | "span" | "at">,
+	width: number,
+): Box {
 	const { caption, span, at } = station;
-	const x0 =
-		caption.align === "start" ? caption.x : caption.x - CAPTION_WIDTH / 2;
-	const x1 = x0 + CAPTION_WIDTH;
-	if (caption.side === "right") return { x0, y0: at.y - 12, x1, y1: at.y + 12 };
+	const x0 = caption.align === "start" ? caption.x : caption.x - width / 2;
+	const x1 = x0 + width;
+	if (caption.side === "right")
+		return { x0, y0: at.y - HEIGHT / 2, x1, y1: at.y + HEIGHT / 2 };
 	return caption.side === "above"
-		? { x0, y0: span.y0 - 40, x1, y1: span.y0 }
-		: { x0, y0: span.y1, x1, y1: span.y1 + 40 };
+		? { x0, y0: span.y0 - PILL - GAP - HEIGHT, x1, y1: span.y0 - PILL - GAP }
+		: { x0, y0: span.y1 + PILL + GAP, x1, y1: span.y1 + PILL + GAP + HEIGHT };
 }
 
-export function nameSpot(
-	points: readonly Point[],
-	text: string,
-	boxes: readonly Box[],
-): LineName | null {
-	const spots: LineName[] = [];
-	for (let i = 1; i < points.length; i++) {
-		const a = points[i - 1] as Point;
-		const b = points[i] as Point;
-		if (Math.hypot(b.x - a.x, b.y - a.y) < NAME_MIN) continue;
-		const angle = readableAngle(a, b);
-		for (const t of [0.5, 0.3, 0.7])
-			spots.push({
-				x: a.x + (b.x - a.x) * t,
-				y: a.y + (b.y - a.y) * t,
-				angle,
-				text,
-			});
-	}
-	return spots.find((spot) => clearOf(spot, boxes)) ?? spots[0] ?? null;
+function meets(a: Box, b: Box): boolean {
+	return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 }
 
-function clearOf(point: Point, boxes: readonly Box[]): boolean {
-	return boxes.every(
-		(box) =>
-			point.x < box.x0 - CLEAR ||
-			point.x > box.x1 + CLEAR ||
-			point.y < box.y0 - CLEAR ||
-			point.y > box.y1 + CLEAR,
-	);
+function grow(box: Box, by: number): Box {
+	return { x0: box.x0 - by, y0: box.y0 - by, x1: box.x1 + by, y1: box.y1 + by };
 }
