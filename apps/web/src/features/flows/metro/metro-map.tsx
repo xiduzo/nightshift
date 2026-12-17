@@ -17,12 +17,13 @@ import type {
 	MetroStation,
 	MetroTraffic,
 } from "./metro-model";
-import { type RingChoice, RingMenu, type RingStart } from "./ring";
+import { guessNext, type RingChoice, RingMenu, type RingStart } from "./ring";
 import { MetroViewport } from "./viewport";
 
 export type MetroBuilder = {
 	choices: readonly RingChoice[];
 	recent: readonly string[];
+	others: readonly Flow[];
 	place: (ghost: Ghost, key: string) => void;
 };
 
@@ -180,6 +181,7 @@ export function MetroMap({
 					place={placeOf(map, names, ring.ghost, colorOf)}
 					choices={builder.choices}
 					recent={builder.recent}
+					guesses={guessNext(flow, ring.ghost, builder.others)}
 					onPlace={(choice) => builder.place(ring.ghost, choice.key)}
 					onClose={() => setRing(null)}
 				/>

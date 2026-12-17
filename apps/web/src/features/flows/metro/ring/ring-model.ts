@@ -9,30 +9,32 @@ export type RingChoice = {
 	label: string;
 	icon: LucideIcon;
 	kit: boolean;
+	blurb: string;
 };
 
-export type RingItem =
+export type BandItem =
 	| { kind: "choice"; choice: RingChoice }
-	| { kind: "kits"; slot: RingSlot };
+	| { kind: "kits" };
 
 export const RING_SLOTS: readonly {
 	slot: RingSlot;
 	angle: number;
 	key: string;
 }[] = [
-	{ slot: "do", angle: 0, key: "1" },
-	{ slot: "decide", angle: -60, key: "2" },
-	{ slot: "hold", angle: -120, key: "3" },
-	{ slot: "end", angle: 180, key: "4" },
-	{ slot: "compose", angle: 120, key: "5" },
-	{ slot: "shape", angle: 60, key: "6" },
+	{ slot: "do", angle: -90, key: "1" },
+	{ slot: "decide", angle: -30, key: "2" },
+	{ slot: "hold", angle: 30, key: "3" },
+	{ slot: "end", angle: 90, key: "4" },
+	{ slot: "compose", angle: 150, key: "5" },
+	{ slot: "shape", angle: -150, key: "6" },
 ];
 
-export const RING = { dead: 22, family: 70, disc: 112, arc: 172 } as const;
+export const RING = { hub: 56, family: 128, band: 134, reach: 214 } as const;
+
+export const SLICE = 25;
+export const PAGE_SIZE = 5;
 
 const END_KEY = "end";
-const ARC_STEP = 24;
-const ARC_SPREAD = 160;
 
 export function slotLabel(slot: RingSlot): string {
 	return slot === "end" ? "End" : NODE_FAMILY_LABEL[slot];
@@ -46,31 +48,66 @@ export function slotAngle(slot: RingSlot): number {
 	return RING_SLOTS.find((each) => each.slot === slot)?.angle ?? 0;
 }
 
-export function slotItems(
+export function slotByKey(key: string): RingSlot | null {
+	return RING_SLOTS.find((each) => each.key === key)?.slot ?? null;
+}
+
+export function bandPages(
 	choices: readonly RingChoice[],
 	slot: RingSlot,
-): RingItem[] {
+): BandItem[][] {
 	const mine = choices.filter((choice) => slotOf(choice) === slot);
 	const nodes = mine
 		.filter((choice) => !choice.kit)
-		.map((choice): RingItem => ({ kind: "choice", choice }));
-	return mine.some((choice) => choice.kit)
-		? [...nodes, { kind: "kits", slot }]
-		: nodes;
+		.map((choice): BandItem => ({ kind: "choice", choice }));
+	const kits = mine
+		.filter((choice) => choice.kit)
+		.map((choice): BandItem => ({ kind: "choice", choice }));
+	const front: BandItem[] =
+		kits.length > 0 ? [...nodes, { kind: "kits" }] : nodes;
+	return [...chunk(front), ...chunk(kits)];
 }
 
-export function slotKits(
-	choices: readonly RingChoice[],
-	slot: RingSlot,
-): RingChoice[] {
-	return choices.filter((choice) => choice.kit && slotOf(choice) === slot);
+function chunk(items: readonly BandItem[]): BandItem[][] {
+	const pages: BandItem[][] = [];
+	for (let at = 0; at < items.length; at += PAGE_SIZE)
+		pages.push(items.slice(at, at + PAGE_SIZE));
+	return pages;
 }
 
-export function lastIn(
+export function kitsPage(pages: readonly BandItem[][]): number {
+	const index = pages.findIndex((page) =>
+		page.some((item) => item.kind === "kits"),
+	);
+	return index < 0 ? 0 : index + 1;
+}
+
+export function pageLetters(page: readonly BandItem[]): string[] {
+	const used = new Set<string>();
+	const reserved = page.some((item) => item.kind === "kits");
+	if (reserved) used.add("k");
+	return page.map((item) => {
+		if (item.kind === "kits") return "K";
+		const letters = item.choice.label.toLowerCase().replace(/[^a-z]/g, "");
+		const letter = [...letters].find((each) => !used.has(each)) ?? "";
+		used.add(letter);
+		return letter.toUpperCase();
+	});
+}
+
+export function sliceAngles(slot: RingSlot, count: number): number[] {
+	const first = slotAngle(slot) - (SLICE * (count - 1)) / 2;
+	return Array.from({ length: count }, (_, index) => first + SLICE * index);
+}
+
+export function litIn(
 	choices: readonly RingChoice[],
 	recent: readonly string[],
+	guesses: readonly RingChoice[],
 	slot: RingSlot,
 ): RingChoice | null {
+	const guess = guesses.find((choice) => slotOf(choice) === slot);
+	if (guess) return guess;
 	const nodes = choices.filter(
 		(choice) => !choice.kit && slotOf(choice) === slot,
 	);
@@ -81,87 +118,98 @@ export function lastIn(
 	return nodes[0] ?? null;
 }
 
-export function arcAngles(slot: RingSlot, count: number): number[] {
-	const step = count > 1 ? Math.min(ARC_STEP, ARC_SPREAD / (count - 1)) : 0;
-	const first = slotAngle(slot) - (step * (count - 1)) / 2;
-	return Array.from({ length: count }, (_, index) => first + step * index);
+export function defaultPick(
+	choices: readonly RingChoice[],
+	recent: readonly string[],
+	guesses: readonly RingChoice[],
+): { choice: RingChoice; guessed: boolean } | null {
+	const guess = guesses[0];
+	if (guess) return { choice: guess, guessed: true };
+	for (const key of recent) {
+		const found = choices.find((choice) => choice.key === key);
+		if (found) return { choice: found, guessed: false };
+	}
+	return null;
 }
 
-export type Aim = { slot: RingSlot | null; item: number | null };
+export type Aim = { slot: RingSlot | null; page: number; item: number | null };
 
-export const NO_AIM: Aim = { slot: null, item: null };
+export const NO_AIM: Aim = { slot: null, page: 0, item: null };
+
+export function placeOfChoice(
+	pages: readonly BandItem[][],
+	key: string | undefined,
+): { page: number; item: number } | null {
+	for (const [page, items] of pages.entries()) {
+		const item = items.findIndex(
+			(each) => each.kind === "choice" && each.choice.key === key,
+		);
+		if (item >= 0) return { page, item };
+	}
+	return null;
+}
 
 export function aimAt(
 	at: { x: number; y: number },
-	locked: RingSlot | null,
-	choices: readonly RingChoice[],
+	locked: { slot: RingSlot; page: number } | null,
+	pages: (slot: RingSlot) => readonly BandItem[][],
 ): Aim {
 	const reach = Math.hypot(at.x, at.y);
-	if (reach < RING.dead) return NO_AIM;
+	if (reach < RING.hub) return NO_AIM;
 	const angle = (Math.atan2(at.y, at.x) * 180) / Math.PI;
-	if (reach < RING.disc || locked === null)
-		return { slot: nearestSlot(angle), item: null };
-	const angles = arcAngles(locked, slotItems(choices, locked).length);
-	const item = nearestIndex(angles, angle);
-	return { slot: locked, item };
+	if (reach < RING.family || locked === null)
+		return { slot: nearestSlot(angle), page: 0, item: null };
+	const count = pages(locked.slot)[locked.page]?.length ?? 0;
+	if (count === 0) return { ...locked, item: null };
+	const angles = sliceAngles(locked.slot, count);
+	return { ...locked, item: nearestIndex(angles, angle) };
 }
 
 export type Picked =
 	| { kind: "choice"; choice: RingChoice }
-	| { kind: "kits"; slot: RingSlot }
+	| { kind: "kits" }
 	| null;
 
 export function picked(
 	aim: Aim,
-	choices: readonly RingChoice[],
-	recent: readonly string[],
+	pages: readonly BandItem[][],
+	lit: RingChoice | null,
 ): Picked {
 	if (aim.slot === null) return null;
-	if (aim.item === null) {
-		const last = lastIn(choices, recent, aim.slot);
-		return last ? { kind: "choice", choice: last } : null;
-	}
-	return slotItems(choices, aim.slot)[aim.item] ?? null;
+	if (aim.item === null) return lit ? { kind: "choice", choice: lit } : null;
+	return pages[aim.page]?.[aim.item] ?? null;
 }
 
-export function slotByKey(key: string): RingSlot | null {
-	return RING_SLOTS.find((each) => each.key === key)?.slot ?? null;
+export function turnPage(
+	pages: readonly BandItem[][],
+	aim: Aim,
+	step: 1 | -1,
+): Aim {
+	if (aim.slot === null || pages.length === 0) return aim;
+	const page = (aim.page + step + pages.length) % pages.length;
+	return { slot: aim.slot, page, item: 0 };
 }
 
-export function nextItem(
-	choices: readonly RingChoice[],
-	recent: readonly string[],
+export function stepItem(
+	pages: readonly BandItem[][],
 	aim: Aim,
 	step: 1 | -1,
 ): Aim {
 	if (aim.slot === null) return aim;
-	const items = slotItems(choices, aim.slot);
-	if (items.length === 0) return aim;
-	const last = lastIn(choices, recent, aim.slot);
-	const from =
-		aim.item ??
-		Math.max(
-			0,
-			items.findIndex(
-				(item) => item.kind === "choice" && item.choice.key === last?.key,
-			),
-		);
-	return {
-		slot: aim.slot,
-		item: (from + step + items.length) % items.length,
-	};
+	const flat = pages.flatMap((items, page) =>
+		items.map((_, item) => ({ page, item })),
+	);
+	if (flat.length === 0) return aim;
+	const now = Math.max(
+		0,
+		flat.findIndex((each) => each.page === aim.page && each.item === aim.item),
+	);
+	const next = flat[(now + step + flat.length) % flat.length] ?? flat[0];
+	return { slot: aim.slot, page: next?.page ?? 0, item: next?.item ?? 0 };
 }
 
-export function keyedAim(
-	choices: readonly RingChoice[],
-	recent: readonly string[],
-	slot: RingSlot,
-): Aim {
-	const last = lastIn(choices, recent, slot);
-	const index = slotItems(choices, slot).findIndex(
-		(item) => item.kind === "choice" && item.choice.key === last?.key,
-	);
-	return { slot, item: index < 0 ? null : index };
+export function angleApart(a: number, b: number): number {
+	return Math.abs(((a - b + 540) % 360) - 180);
 }
 
 function nearestSlot(angle: number): RingSlot {
@@ -173,7 +221,7 @@ function nearestIndex(angles: readonly number[], angle: number): number {
 	let best = 0;
 	let gap = Number.POSITIVE_INFINITY;
 	angles.forEach((each, index) => {
-		const apart = Math.abs(((angle - each + 540) % 360) - 180);
+		const apart = angleApart(angle, each);
 		if (apart < gap) {
 			gap = apart;
 			best = index;

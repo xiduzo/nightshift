@@ -217,13 +217,23 @@ export function useNodeAdder({
 				label: entry.label,
 				icon: entry.icon,
 				kit: entry.add.kind === "kit",
+				blurb: entry.blurb,
 			})),
 		[myKits.entries],
+	);
+
+	const others = useMemo(
+		() =>
+			Object.entries(flows ?? {}).flatMap(([name, each]) =>
+				name !== flowName && each ? [each] : [],
+			),
+		[flows, flowName],
 	);
 
 	const builder: MetroBuilder = {
 		choices,
 		recent: recent.items,
+		others,
 		place: (ghost, key) => {
 			const entry = [...CATALOG, ...myKits.entries].find(
 				(candidate) => candidate.key === key,

@@ -1,45 +1,13 @@
 import {
 	Command,
 	CommandEmpty,
-	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
 	CommandShortcut,
 } from "@nightshift/ui/components/command";
 import { useEffect, useRef } from "react";
-import {
-	type RingChoice,
-	type RingSlot,
-	slotLabel,
-	slotOf,
-} from "./ring-model";
-
-export function KitList({
-	slot,
-	kits,
-	onPick,
-}: {
-	slot: RingSlot;
-	kits: readonly RingChoice[];
-	onPick: (choice: RingChoice) => void;
-}) {
-	const input = useFocused();
-	const family = slotLabel(slot);
-	return (
-		<Command className="w-72 rounded-lg border shadow-md">
-			<CommandInput ref={input} placeholder={`Search ${family} kits`} />
-			<CommandList>
-				<CommandEmpty>No kit found.</CommandEmpty>
-				<CommandGroup heading={`${family} kits`}>
-					{kits.map((kit) => (
-						<ChoiceItem key={kit.key} choice={kit} onPick={onPick} />
-					))}
-				</CommandGroup>
-			</CommandList>
-		</Command>
-	);
-}
+import { type RingChoice, slotLabel, slotOf } from "./ring-model";
 
 export function SearchList({
 	choices,

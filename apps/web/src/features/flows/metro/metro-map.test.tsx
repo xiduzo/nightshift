@@ -70,6 +70,7 @@ function builderOf(placed: { ghost: Ghost; key: string }[]): MetroBuilder {
 		label: key,
 		icon: BotIcon,
 		kit: false,
+		blurb: "",
 	});
 	return {
 		choices: [
@@ -79,6 +80,7 @@ function builderOf(placed: { ghost: Ghost; key: string }[]): MetroBuilder {
 			choice("end", "compose"),
 		],
 		recent: ["branch"],
+		others: [],
 		place: (ghost, key) => placed.push({ ghost, key }),
 	};
 }
@@ -118,7 +120,7 @@ describe("adding stations", () => {
 		);
 		act(() => {
 			window.dispatchEvent(
-				new MouseEvent("pointermove", { clientX: 30, clientY: -52 }),
+				new MouseEvent("pointermove", { clientX: 87, clientY: -50 }),
 			);
 		});
 		act(() => {
@@ -144,7 +146,7 @@ describe("adding stations", () => {
 		});
 		act(() => {
 			window.dispatchEvent(
-				new MouseEvent("pointermove", { clientX: 30, clientY: -52 }),
+				new MouseEvent("pointermove", { clientX: 87, clientY: -50 }),
 			);
 		});
 		act(() => {
@@ -166,6 +168,31 @@ describe("adding stations", () => {
 		act(() => {
 			window.dispatchEvent(new MouseEvent("pointerup"));
 		});
+	});
+
+	test("the ring opens with a guess, and Enter takes it", () => {
+		const placed: { ghost: Ghost; key: string }[] = [];
+		buildMap(placed);
+		fireEvent.click(
+			screen.getByRole("button", { name: /Add a step after List work/ }),
+			{ detail: 0 },
+		);
+		const ring = screen.getByRole("dialog", { name: "Add a station" });
+		expect(ring.textContent).toContain("SuggestedendEnter takes it");
+		fireEvent.keyDown(window, { key: "Enter" });
+		expect(placed.map((each) => each.key)).toEqual(["end"]);
+	});
+
+	test("with a family open, a letter adds its node type", () => {
+		const placed: { ghost: Ghost; key: string }[] = [];
+		buildMap(placed);
+		fireEvent.click(
+			screen.getByRole("button", { name: /Add a step after List work/ }),
+			{ detail: 0 },
+		);
+		fireEvent.keyDown(window, { key: "2" });
+		fireEvent.keyDown(window, { key: "g" });
+		expect(placed.map((each) => each.key)).toEqual(["gate"]);
 	});
 
 	test("from the keys, a number picks the family and Enter adds it", () => {

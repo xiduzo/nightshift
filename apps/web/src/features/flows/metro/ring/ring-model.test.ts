@@ -2,100 +2,119 @@ import { describe, expect, test } from "bun:test";
 import { BotIcon } from "lucide-react";
 import {
 	aimAt,
-	arcAngles,
-	keyedAim,
-	lastIn,
-	nextItem,
+	bandPages,
+	defaultPick,
+	kitsPage,
+	litIn,
+	pageLetters,
 	picked,
 	RING,
 	type RingChoice,
-	slotItems,
+	type RingSlot,
+	sliceAngles,
+	stepItem,
+	turnPage,
 } from "./ring-model";
 
 const choice = (
 	key: string,
 	family: RingChoice["family"],
 	kit = false,
-): RingChoice => ({ key, family, label: key, icon: BotIcon, kit });
+	label = key,
+): RingChoice => ({ key, family, label, icon: BotIcon, kit, blurb: "" });
 
 const CHOICES = [
-	choice("agent", "do"),
-	choice("command", "do"),
-	choice("tool", "do"),
-	choice("kit:create-branch", "do", true),
+	choice("agent", "do", false, "Agent"),
+	choice("command", "do", false, "Command"),
+	choice("tool", "do", false, "Tool"),
+	choice("web-request", "do", false, "Web request"),
+	...Array.from({ length: 7 }, (_, index) =>
+		choice(`kit:do-${index}`, "do", true),
+	),
 	choice("gate", "decide"),
 	choice("branch", "decide"),
 	choice("call", "compose"),
 	choice("end", "compose"),
 ];
 
+const pagesOf = (slot: RingSlot) => bandPages(CHOICES, slot);
+
 const toward = (degrees: number, reach: number) => ({
 	x: Math.cos((degrees * Math.PI) / 180) * reach,
 	y: Math.sin((degrees * Math.PI) / 180) * reach,
 });
 
-describe("the ring", () => {
-	test("a shaky hand inside the small circle picks nothing", () => {
-		expect(aimAt({ x: 5, y: -8 }, null, CHOICES)).toEqual({
-			slot: null,
-			item: null,
-		});
+const keyOf = (item: ReturnType<typeof picked>) =>
+	item?.kind === "choice" ? item.choice.key : item?.kind;
+
+describe("the first ring", () => {
+	test("the hub picks nothing, so a shaky hand is safe", () => {
+		expect(aimAt({ x: 10, y: -30 }, null, pagesOf).slot).toBeNull();
 	});
 
 	test("the direction picks the family, in fixed places", () => {
-		expect(aimAt(toward(-55, 60), null, CHOICES).slot).toBe("decide");
-		expect(aimAt(toward(10, 60), null, CHOICES).slot).toBe("do");
-		expect(aimAt(toward(178, 60), null, CHOICES).slot).toBe("end");
-		expect(aimAt(toward(-125, 60), null, CHOICES).slot).toBe("hold");
+		expect(aimAt(toward(-90, 90), null, pagesOf).slot).toBe("do");
+		expect(aimAt(toward(-25, 90), null, pagesOf).slot).toBe("decide");
+		expect(aimAt(toward(90, 90), null, pagesOf).slot).toBe("end");
+		expect(aimAt(toward(-150, 90), null, pagesOf).slot).toBe("shape");
 	});
 
-	test("End gets its own slot, apart from Compose", () => {
-		expect(slotItems(CHOICES, "end").map((item) => item.kind)).toEqual([
-			"choice",
-		]);
-		expect(
-			slotItems(CHOICES, "compose").flatMap((item) =>
-				item.kind === "choice" ? [item.choice.key] : [],
-			),
-		).toEqual(["call"]);
+	test("inside the first ring, the family gives its lit node", () => {
+		const aim = aimAt(toward(-30, 90), null, pagesOf);
+		const lit = litIn(CHOICES, ["agent", "branch"], [], "decide");
+		expect(keyOf(picked(aim, pagesOf("decide"), lit))).toBe("branch");
 	});
 
-	test("letting go in a family gives the node picked there last time", () => {
-		const aim = aimAt(toward(-60, 60), null, CHOICES);
-		const result = picked(aim, CHOICES, ["agent", "branch"]);
-		expect(result?.kind === "choice" && result.choice.key).toBe("branch");
-		expect(lastIn(CHOICES, [], "decide")?.key).toBe("gate");
-	});
-
-	test("further out, the node types open on an arc in the same direction", () => {
-		const angles = arcAngles("do", 4);
-		expect(angles[0]).toBeLessThan(0);
-		expect(angles[3]).toBeGreaterThan(0);
-		const aim = aimAt(toward(angles[1] ?? 0, RING.arc), "do", CHOICES);
-		const result = picked(aim, CHOICES, []);
-		expect(result?.kind === "choice" && result.choice.key).toBe("command");
-	});
-
-	test("the family stays once the move leaves the ring", () => {
-		const angles = arcAngles("do", 4);
-		const aim = aimAt(toward(angles[0] ?? 0, RING.arc), "do", CHOICES);
-		expect(aim.slot).toBe("do");
-	});
-
-	test("kits become a list at the end of the arc", () => {
-		const items = slotItems(CHOICES, "do");
-		expect(items.at(-1)).toEqual({ kind: "kits", slot: "do" });
-		expect(picked({ slot: "do", item: 3 }, CHOICES, [])).toEqual({
-			kind: "kits",
-			slot: "do",
+	test("a guess lights its slice before your last pick", () => {
+		const gate = CHOICES.filter((each) => each.key === "gate");
+		expect(litIn(CHOICES, ["branch"], gate, "decide")?.key).toBe("gate");
+		expect(defaultPick(CHOICES, ["branch"], gate)?.guessed).toBe(true);
+		expect(defaultPick(CHOICES, ["branch"], [])).toEqual({
+			choice: CHOICES.find((each) => each.key === "branch") as RingChoice,
+			guessed: false,
 		});
 	});
+});
 
-	test("Tab goes through the node types of the family in place", () => {
-		const start = keyedAim(CHOICES, ["command"], "do");
-		expect(start.item).toBe(1);
-		const next = nextItem(CHOICES, ["command"], start, 1);
-		expect(next.item).toBe(2);
-		expect(nextItem(CHOICES, [], { slot: "do", item: 3 }, 1).item).toBe(0);
+describe("the second ring", () => {
+	test("End gets its own slot, apart from Compose", () => {
+		expect(pagesOf("end").flat().map(keyOf)).toEqual(["end"]);
+		expect(pagesOf("compose").flat().map(keyOf)).toEqual(["call"]);
+	});
+
+	test("a band holds five slices of 25 degrees, centred on the family", () => {
+		expect(sliceAngles("do", 5)).toEqual([-140, -115, -90, -65, -40]);
+	});
+
+	test("past the first ring, the family holds and the angle picks a node", () => {
+		const locked = { slot: "do" as const, page: 0 };
+		const aim = aimAt(toward(-115, RING.band + 20), locked, pagesOf);
+		expect(aim.slot).toBe("do");
+		expect(keyOf(picked(aim, pagesOf("do"), null))).toBe("command");
+		const far = aimAt(toward(-5, RING.band + 20), locked, pagesOf);
+		expect(far.slot).toBe("do");
+		expect(keyOf(picked(far, pagesOf("do"), null))).toBe("kits");
+	});
+
+	test("kits do not open a third ring: they are the next pages", () => {
+		const pages = pagesOf("do");
+		expect(pages.map((page) => page.length)).toEqual([5, 5, 2]);
+		expect(kitsPage(pages)).toBe(1);
+		expect(turnPage(pages, { slot: "do", page: 2, item: 0 }, 1).page).toBe(0);
+	});
+
+	test("each slice gets a letter of its own", () => {
+		expect(pageLetters(pagesOf("do")[0] ?? [])).toEqual([
+			"A",
+			"C",
+			"T",
+			"W",
+			"K",
+		]);
+	});
+
+	test("the arrows step through the slices, across pages", () => {
+		const next = stepItem(pagesOf("do"), { slot: "do", page: 0, item: 4 }, 1);
+		expect(next).toEqual({ slot: "do", page: 1, item: 0 });
 	});
 });

@@ -1,62 +1,56 @@
 import { Badge } from "@nightshift/ui/components/badge";
-import { Button } from "@nightshift/ui/components/button";
 import { Kbd } from "@nightshift/ui/components/kbd";
 import { cn } from "@nightshift/ui/lib/utils";
-import { ChevronRightIcon } from "lucide-react";
 import {
-	type ReactNode,
 	useCallback,
 	useEffect,
-	useLayoutEffect,
+	useMemo,
 	useRef,
 	useState,
+	type WheelEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import { OUTCOME_COLOR_STYLE } from "../../canvas";
 import type { Point } from "../metro-model";
-import { KitList, SearchList } from "./ring-list";
+import type { Guess } from "./ring-guess";
+import { SearchList } from "./ring-list";
 import {
 	type Aim,
 	aimAt,
-	arcAngles,
-	keyedAim,
-	lastIn,
-	nextItem,
+	type BandItem,
+	bandPages,
+	defaultPick,
+	kitsPage,
+	litIn,
 	type Picked,
+	pageLetters,
 	picked,
+	placeOfChoice,
 	RING,
 	RING_SLOTS,
 	type RingChoice,
-	type RingItem,
 	type RingSlot,
 	slotByKey,
-	slotItems,
-	slotKits,
 	slotLabel,
+	slotOf,
+	stepItem,
+	turnPage,
 } from "./ring-model";
+import { Hub, type Peek, Wheel } from "./ring-wheel";
+import { Flick, Legend, type RingPlace, Where } from "./ring-where";
 
 export type RingStart = { center: Point; pressed: boolean; shown: boolean };
 
-export type RingPlace = {
-	from: string;
-	outcome: string;
-	next: string | null;
-	color: string;
-};
-
-const AIM_COLOR = OUTCOME_COLOR_STYLE.green.color;
 const HOLD_MS = 300;
+const WHEEL_STEP = 60;
 
-type Mode =
-	| { kind: "ring" }
-	| { kind: "kits"; slot: RingSlot }
-	| { kind: "search"; query: string };
+type Mode = { kind: "ring" } | { kind: "search"; query: string };
 
 export function RingMenu({
 	start,
 	place,
 	choices,
 	recent,
+	guesses,
 	onPlace,
 	onClose,
 }: {
@@ -64,6 +58,7 @@ export function RingMenu({
 	place: RingPlace;
 	choices: readonly RingChoice[];
 	recent: readonly string[];
+	guesses: readonly Guess[];
 	onPlace: (choice: RingChoice) => void;
 	onClose: () => void;
 }) {
@@ -72,49 +67,109 @@ export function RingMenu({
 	const [shown, setShown] = useState(start.shown);
 	const [pointer, setPointer] = useState<Point>({ x: 0, y: 0 });
 	const [keyed, setKeyed] = useState<Aim | null>(null);
+	const [band, setBand] = useState<{ slot: RingSlot; page: number } | null>(
+		null,
+	);
 	const [mode, setMode] = useState<Mode>({ kind: "ring" });
 	const locked = useRef<RingSlot | null>(null);
+	const scrolled = useRef(0);
 
-	const pointed = aimAt(pointer, locked.current, choices);
-	if (Math.hypot(pointer.x, pointer.y) < RING.disc)
-		locked.current = pointed.slot;
+	const guessed = useMemo(
+		() =>
+			guesses.flatMap((guess) => {
+				const choice = choices.find((each) => each.key === guess.key);
+				return choice ? [{ choice, why: guess.why }] : [];
+			}),
+		[guesses, choices],
+	);
+	const guessChoices = useMemo(
+		() => guessed.map((each) => each.choice),
+		[guessed],
+	);
+	const peeks: Peek[] = guessed.map((each, index) => ({
+		...each,
+		first: index === 0,
+	}));
+	const pagesBySlot = useMemo(
+		() =>
+			new Map(
+				RING_SLOTS.map(({ slot }) => [slot, bandPages(choices, slot)] as const),
+			),
+		[choices],
+	);
+	const pagesOf = useCallback(
+		(slot: RingSlot): BandItem[][] => pagesBySlot.get(slot) ?? [],
+		[pagesBySlot],
+	);
+	const lit = (slot: RingSlot) => litIn(choices, recent, guessChoices, slot);
+	const pageOf = (slot: RingSlot) =>
+		band?.slot === slot
+			? band.page
+			: (placeOfChoice(pagesOf(slot), lit(slot)?.key)?.page ?? 0);
+	const keyedAim = (slot: RingSlot): Aim => {
+		const spot = placeOfChoice(pagesOf(slot), lit(slot)?.key);
+		return spot ? { slot, ...spot } : { slot, page: 0, item: null };
+	};
+
+	const reach = Math.hypot(pointer.x, pointer.y);
+	if (reach < RING.hub) locked.current = null;
+	else if (reach < RING.family || locked.current === null)
+		locked.current = aimAt(pointer, null, pagesOf).slot;
+	const pointed =
+		shown && locked.current
+			? aimAt(
+					pointer,
+					{ slot: locked.current, page: pageOf(locked.current) },
+					pagesOf,
+				)
+			: aimAt(pointer, null, pagesOf);
 	const aim = keyed ?? pointed;
-	const result = picked(aim, choices, recent);
+	const page =
+		aim.slot === null ? 0 : aim.item === null ? pageOf(aim.slot) : aim.page;
+	const pages = aim.slot ? pagesOf(aim.slot) : [];
+	const result = aim.slot
+		? picked({ ...aim, page }, pages, lit(aim.slot))
+		: null;
+	const fallback = defaultPick(choices, recent, guessChoices);
+	const letters = pageLetters(pages[page] ?? []);
 
 	const choose = useCallback(
-		(chosen: Picked) => {
+		(chosen: Picked, slot: RingSlot | null) => {
 			if (chosen === null) return;
 			if (chosen.kind === "kits") {
+				if (slot === null) return;
+				const next = kitsPage(pagesOf(slot));
 				setShown(true);
-				setMode({ kind: "kits", slot: chosen.slot });
+				setBand({ slot, page: next });
+				setKeyed((now) => (now ? { slot, page: next, item: 0 } : now));
 				return;
 			}
 			onPlace(chosen.choice);
 			onClose();
 		},
-		[onPlace, onClose],
+		[onPlace, onClose, pagesOf],
 	);
 
 	const move = useCallback(
 		(event: { clientX: number; clientY: number }) => {
 			const next = { x: event.clientX - center.x, y: event.clientY - center.y };
 			setPointer(next);
-			if (Math.hypot(next.x, next.y) >= RING.dead) setKeyed(null);
+			if (Math.hypot(next.x, next.y) >= RING.hub) setKeyed(null);
 		},
 		[center],
 	);
 
-	const latest = useRef({ result, choose });
-	latest.current = { result, choose };
+	const latest = useRef({ result, choose, aim, fallback });
+	latest.current = { result, choose, aim, fallback };
 
 	useEffect(() => {
 		if (!pressed) return;
 		const timer = setTimeout(() => setShown(true), HOLD_MS);
 		const up = () => {
 			setPressed(false);
-			const { result: now, choose: pick } = latest.current;
+			const { result: now, choose: pick, aim: at } = latest.current;
 			if (now === null) setShown(true);
-			else pick(now);
+			else pick(now, at.slot);
 		};
 		window.addEventListener("pointermove", move);
 		window.addEventListener("pointerup", up, { once: true });
@@ -124,6 +179,18 @@ export function RingMenu({
 			window.removeEventListener("pointerup", up);
 		};
 	}, [pressed, move]);
+
+	const takeDefault = useCallback(() => {
+		const { fallback: first, choose: pick } = latest.current;
+		if (first) pick({ kind: "choice", choice: first.choice }, null);
+	}, []);
+
+	const flipPage = (slot: RingSlot, step: 1 | -1) => {
+		const from: Aim = { slot, page: pageOf(slot), item: null };
+		const next = turnPage(pagesOf(slot), from, step);
+		setBand({ slot, page: next.page });
+		return next;
+	};
 
 	useEffect(() => {
 		const onKey = (event: KeyboardEvent) => {
@@ -139,46 +206,68 @@ export function RingMenu({
 			if (slot) {
 				event.preventDefault();
 				setShown(true);
-				setKeyed(keyedAim(choices, recent, slot));
+				setKeyed(keyedAim(slot));
 				return;
 			}
+			const open =
+				aim.slot ?? (fallback ? slotOf(fallback.choice) : ("do" as const));
 			if (event.key === "Tab") {
 				event.preventDefault();
 				setShown(true);
-				setKeyed(
-					nextItem(
-						choices,
-						recent,
-						aim.slot ? aim : keyedAim(choices, recent, "do"),
-						event.shiftKey ? -1 : 1,
-					),
+				setKeyed(flipPage(open, event.shiftKey ? -1 : 1));
+				return;
+			}
+			if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+				event.preventDefault();
+				setShown(true);
+				const from = aim.slot ? { ...aim, page } : keyedAim(open);
+				const next = stepItem(
+					pagesOf(open),
+					from,
+					event.key === "ArrowRight" ? 1 : -1,
 				);
+				setBand({ slot: open, page: next.page });
+				setKeyed(next);
 				return;
 			}
 			if (event.key === "Enter") {
 				event.preventDefault();
-				latest.current.choose(latest.current.result);
+				if (result) choose(result, aim.slot);
+				else takeDefault();
 				return;
 			}
 			if (
-				event.key.length === 1 &&
-				event.key !== " " &&
-				!event.metaKey &&
-				!event.ctrlKey &&
-				!event.altKey
-			) {
-				event.preventDefault();
-				setShown(true);
-				setMode({ kind: "search", query: event.key });
+				event.key.length !== 1 ||
+				event.key === " " ||
+				event.metaKey ||
+				event.ctrlKey ||
+				event.altKey
+			)
+				return;
+			event.preventDefault();
+			const index =
+				shown && aim.slot ? letters.indexOf(event.key.toUpperCase()) : -1;
+			const item = pages[page]?.[index];
+			if (item) {
+				choose(item, aim.slot);
+				return;
 			}
+			setShown(true);
+			setMode({ kind: "search", query: event.key });
 		};
 		window.addEventListener("keydown", onKey, true);
 		return () => window.removeEventListener("keydown", onKey, true);
-	}, [mode.kind, choices, recent, aim, onClose]);
+	});
 
-	const reach = Math.hypot(pointer.x, pointer.y);
-	const arcOpen =
-		aim.slot !== null && (aim.item !== null || reach > RING.family + 24);
+	const onWheel = (event: WheelEvent) => {
+		if (aim.slot === null || pages.length < 2) return;
+		scrolled.current += event.deltaY;
+		if (Math.abs(scrolled.current) < WHEEL_STEP) return;
+		const step = scrolled.current > 0 ? 1 : -1;
+		scrolled.current = 0;
+		const next = flipPage(aim.slot, step);
+		if (keyed) setKeyed(next);
+	};
 
 	return createPortal(
 		// biome-ignore lint/a11y/useKeyWithClickEvents: the window listener above takes the keys of the ring.
@@ -187,10 +276,11 @@ export function RingMenu({
 			aria-label="Add a station"
 			className={cn(
 				"fixed inset-0 z-50 transition-[backdrop-filter,background-color] duration-150 motion-reduce:transition-none",
-				(shown || mode.kind !== "ring") && "bg-background/50 backdrop-blur-sm",
+				(shown || mode.kind !== "ring") && "bg-background/60 backdrop-blur-sm",
 				pressed && "cursor-grabbing",
 			)}
 			onPointerMove={pressed ? undefined : move}
+			onWheel={onWheel}
 			onClick={(event) => {
 				if (pressed || event.target !== event.currentTarget) return;
 				if (mode.kind !== "ring") {
@@ -201,43 +291,29 @@ export function RingMenu({
 					event.clientX - center.x,
 					event.clientY - center.y,
 				);
-				if (far > RING.arc + 80) onClose();
-				else choose(result);
+				if (far > RING.reach + 60) onClose();
+				else if (far < RING.hub) takeDefault();
+				else choose(result, aim.slot);
 			}}
 		>
 			<div className="absolute" style={{ left: center.x, top: center.y }}>
 				{mode.kind === "ring" && shown ? (
 					<>
-						<Disc aim={aim} pointer={keyed ? null : pointer} />
-						<FamilyLabels
-							choices={choices}
-							recent={recent}
+						<Wheel
 							aim={aim}
-							keys={!pressed}
+							page={page}
+							pages={pages}
+							letters={letters}
+							result={result}
+							peeks={peeks}
 						/>
-						{arcOpen && aim.slot ? (
-							<Arc
-								slot={aim.slot}
-								items={slotItems(choices, aim.slot)}
-								active={result}
-								onPick={choose}
-							/>
-						) : null}
+						<Hub {...hubText(aim.slot, result, fallback)} />
 						<Where place={place} center={center} />
-						<Hint result={result} pressed={pressed} />
+						<Legend />
 					</>
 				) : null}
 				{mode.kind === "ring" && !shown && result ? (
 					<Flick pointer={pointer} result={result} slot={aim.slot} />
-				) : null}
-				{mode.kind === "kits" ? (
-					<Floating slot={mode.slot}>
-						<KitList
-							slot={mode.slot}
-							kits={slotKits(choices, mode.slot)}
-							onPick={(choice) => choose({ kind: "choice", choice })}
-						/>
-					</Floating>
 				) : null}
 				{mode.kind === "search" ? (
 					<div className="absolute top-0 left-0 -translate-y-1/2">
@@ -245,7 +321,7 @@ export function RingMenu({
 							choices={choices}
 							query={mode.query}
 							onQuery={(query) => setMode({ kind: "search", query })}
-							onPick={(choice) => choose({ kind: "choice", choice })}
+							onPick={(choice) => choose({ kind: "choice", choice }, null)}
 						/>
 						<Badge variant="secondary" className="mt-2">
 							<Kbd>Esc</Kbd> brings the ring back
@@ -258,321 +334,24 @@ export function RingMenu({
 	);
 }
 
-function polar(angle: number, reach: number): Point {
-	const radians = (angle * Math.PI) / 180;
-	return { x: Math.cos(radians) * reach, y: Math.sin(radians) * reach };
-}
-
-function wedge(angle: number): string {
-	const a = polar(angle - 30, RING.dead);
-	const b = polar(angle - 30, RING.disc);
-	const c = polar(angle + 30, RING.disc);
-	const d = polar(angle + 30, RING.dead);
-	return `M${a.x},${a.y} L${b.x},${b.y} A${RING.disc},${RING.disc} 0 0 1 ${c.x},${c.y} L${d.x},${d.y} A${RING.dead},${RING.dead} 0 0 0 ${a.x},${a.y} Z`;
-}
-
-function Disc({ aim, pointer }: { aim: Aim; pointer: Point | null }) {
-	const size = RING.disc + 4;
-	const active = RING_SLOTS.find((each) => each.slot === aim.slot);
-	return (
-		<svg
-			width={size * 2}
-			height={size * 2}
-			viewBox={`${-size} ${-size} ${size * 2} ${size * 2}`}
-			className="pointer-events-none absolute overflow-visible"
-			style={{ left: -size, top: -size }}
-			aria-hidden="true"
-		>
-			<circle
-				r={RING.disc}
-				fill="color-mix(in oklch, var(--popover) 92%, transparent)"
-				stroke="var(--border)"
-			/>
-			{active ? (
-				<path
-					d={wedge(active.angle)}
-					fill={`color-mix(in oklch, ${AIM_COLOR} 22%, transparent)`}
-				/>
-			) : null}
-			<circle
-				r={RING.dead}
-				fill="none"
-				stroke="var(--muted-foreground)"
-				strokeDasharray="3 4"
-			/>
-			{RING_SLOTS.map(({ slot, angle }) => {
-				const at = polar(angle, RING.family);
-				const on = slot === aim.slot;
-				return (
-					<g key={slot} transform={`translate(${at.x}, ${at.y})`}>
-						<circle
-							r={20}
-							fill={on ? "var(--background)" : "var(--muted)"}
-							stroke={on ? AIM_COLOR : "none"}
-							strokeWidth={2.5}
-						/>
-						<SlotGlyph slot={slot} on={on} />
-					</g>
-				);
-			})}
-			{pointer && Math.hypot(pointer.x, pointer.y) >= RING.dead ? (
-				<line
-					x1={0}
-					y1={0}
-					x2={pointer.x}
-					y2={pointer.y}
-					stroke="var(--foreground)"
-					strokeDasharray="4 4"
-					strokeWidth={1.5}
-				/>
-			) : null}
-		</svg>
-	);
-}
-
-function SlotGlyph({ slot, on }: { slot: RingSlot; on: boolean }) {
-	const fill = on ? "var(--foreground)" : "var(--muted-foreground)";
-	if (slot === "do") return <circle r={6} fill={fill} />;
-	if (slot === "decide")
-		return (
-			<rect
-				x={-6}
-				y={-6}
-				width={12}
-				height={12}
-				transform="rotate(45)"
-				fill={fill}
-			/>
-		);
-	if (slot === "hold")
-		return <rect x={-8} y={-6} width={16} height={12} rx={2} fill={fill} />;
-	if (slot === "end")
-		return <rect x={-9} y={-3} width={18} height={6} fill={fill} />;
-	if (slot === "compose")
-		return <circle r={6} fill="none" stroke={fill} strokeWidth={3} />;
-	return <path d="M0,-8 L7,-4 L7,4 L0,8 L-7,4 L-7,-4 Z" fill={fill} />;
-}
-
-function FamilyLabels({
-	choices,
-	recent,
-	aim,
-	keys,
-}: {
-	choices: readonly RingChoice[];
-	recent: readonly string[];
-	aim: Aim;
-	keys: boolean;
-}) {
-	return RING_SLOTS.map(({ slot, angle, key }) => {
-		const at = polar(angle, RING.disc + 30);
-		const on = slot === aim.slot;
-		if (on && aim.item !== null) return null;
-		const last = lastIn(choices, recent, slot);
-		return (
-			<span
-				key={slot}
-				className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center text-sm font-medium whitespace-nowrap"
-				style={{ left: at.x, top: at.y, color: on ? AIM_COLOR : undefined }}
-			>
-				<span>
-					{keys ? (
-						<span className="mr-1 font-mono text-muted-foreground">{key}</span>
-					) : null}
-					{slotLabel(slot)}
-				</span>
-				{last && slot !== "end" ? (
-					<span className="font-mono text-xs text-muted-foreground">
-						last: {last.label}
-					</span>
-				) : null}
-			</span>
-		);
-	});
-}
-
-function Arc({
-	slot,
-	items,
-	active,
-	onPick,
-}: {
-	slot: RingSlot;
-	items: readonly RingItem[];
-	active: Picked;
-	onPick: (picked: Picked) => void;
-}) {
-	const angles = arcAngles(slot, items.length);
-	return items.map((item, index) => {
-		const at = polar(angles[index] ?? 0, RING.arc);
-		const on =
-			active !== null &&
-			(item.kind === "kits"
-				? active.kind === "kits"
-				: active.kind === "choice" && active.choice.key === item.choice.key);
-		return (
-			<Button
-				key={item.kind === "kits" ? "kits" : item.choice.key}
-				variant="outline"
-				size="sm"
-				className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-background"
-				style={{
-					left: at.x,
-					top: at.y,
-					...(on ? { borderColor: AIM_COLOR, color: AIM_COLOR } : {}),
-				}}
-				onClick={() => onPick(item)}
-			>
-				{item.kind === "kits" ? (
-					<>
-						Kits
-						<ChevronRightIcon aria-hidden="true" />
-					</>
-				) : (
-					item.choice.label
-				)}
-			</Button>
-		);
-	});
-}
-
-const EDGE = 8;
-const WHERE_HEIGHT = 40;
-const ARC_CLEAR = RING.arc + 36;
-const BELOW_HINT = RING.arc + 96;
-
-function Where({ place, center }: { place: RingPlace; center: Point }) {
-	const strip = useRef<HTMLDivElement>(null);
-	const [shift, setShift] = useState(0);
-	useLayoutEffect(() => {
-		const width = strip.current?.offsetWidth ?? 0;
-		const left = center.x - width / 2;
-		const right = center.x + width / 2;
-		const room = window.innerWidth - EDGE;
-		setShift(left < EDGE ? EDGE - left : right > room ? room - right : 0);
-	}, [center]);
-	const above = center.y - ARC_CLEAR - WHERE_HEIGHT > EDGE;
-	const track = (
-		<span
-			className="h-1.5 w-8 rounded-full"
-			style={{ background: place.color }}
-		/>
-	);
-	return (
-		<div
-			ref={strip}
-			className={cn(
-				"pointer-events-none absolute flex -translate-x-1/2 items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-sm whitespace-nowrap shadow-sm",
-				above && "-translate-y-full",
-			)}
-			style={{ left: shift, top: above ? -ARC_CLEAR : BELOW_HINT }}
-		>
-			<span className="size-3 rounded-full bg-foreground" />
-			<span className="font-medium">{place.from}</span>
-			{track}
-			<Badge
-				variant="outline"
-				className="font-mono"
-				style={{ borderColor: place.color, color: place.color }}
-			>
-				{place.outcome}
-			</Badge>
-			{track}
-			<span className="size-4 rounded-full border-2 border-dashed border-foreground" />
-			<span className="text-muted-foreground">new step</span>
-			{place.next ? (
-				<>
-					{track}
-					<span className="size-3 rounded-full bg-foreground" />
-					<span className="font-medium">{place.next}</span>
-				</>
-			) : null}
-		</div>
-	);
-}
-
-function pickedLabel(result: Picked): string {
-	if (result === null) return "";
-	return result.kind === "kits" ? "Kits" : result.choice.label;
-}
-
-function Hint({ result, pressed }: { result: Picked; pressed: boolean }) {
-	const text =
-		result === null
-			? "Point at a family, or type to search"
-			: result.kind === "kits"
-				? `${pressed ? "Let go" : "Click"} to see the kits`
-				: `${pressed ? "Let go" : "Click"} to add ${result.choice.label}`;
-	return (
-		<div
-			className="pointer-events-none absolute flex -translate-x-1/2 flex-col items-center gap-1.5"
-			style={{ left: 0, top: RING.arc + 36 }}
-		>
-			<Badge variant="secondary">{text}</Badge>
-			{pressed ? null : (
-				<span className="flex items-center gap-2 text-xs whitespace-nowrap text-muted-foreground">
-					<Kbd>1–6</Kbd> family <Kbd>Tab</Kbd> next node type <Kbd>Enter</Kbd>{" "}
-					add
-				</span>
-			)}
-		</div>
-	);
-}
-
-function Flick({
-	pointer,
-	result,
-	slot,
-}: {
-	pointer: Point;
-	result: Picked;
-	slot: RingSlot | null;
-}) {
-	return (
-		<>
-			<svg
-				className="pointer-events-none absolute overflow-visible"
-				width={1}
-				height={1}
-				aria-hidden="true"
-			>
-				<line
-					x1={0}
-					y1={0}
-					x2={pointer.x}
-					y2={pointer.y}
-					stroke={AIM_COLOR}
-					strokeWidth={4}
-					strokeLinecap="round"
-				/>
-			</svg>
-			<Badge
-				variant="outline"
-				className="pointer-events-none absolute bg-background"
-				style={{
-					left: pointer.x + 14,
-					top: pointer.y - 28,
-					borderColor: AIM_COLOR,
-					color: AIM_COLOR,
-				}}
-			>
-				{slot ? `${slotLabel(slot)} › ` : ""}
-				{pickedLabel(result)}
-			</Badge>
-		</>
-	);
-}
-
-function Floating({ slot, children }: { slot: RingSlot; children: ReactNode }) {
-	const angle = RING_SLOTS.find((each) => each.slot === slot)?.angle ?? 0;
-	const at = polar(angle, RING.arc + 40);
-	const left = at.x < 0;
-	return (
-		<div
-			className={cn("absolute -translate-y-1/2", left && "-translate-x-full")}
-			style={{ left: at.x, top: at.y }}
-		>
-			{children}
-		</div>
-	);
+function hubText(
+	slot: RingSlot | null,
+	result: Picked,
+	fallback: { choice: RingChoice; guessed: boolean } | null,
+): { title: string; label: string; line: string } {
+	if (slot !== null && result !== null)
+		return result.kind === "kits"
+			? { title: slotLabel(slot), label: "Kits", line: "Steps you can reuse" }
+			: {
+					title: slotLabel(slot),
+					label: result.choice.label,
+					line: result.choice.blurb,
+				};
+	if (fallback)
+		return {
+			title: fallback.guessed ? "Suggested" : "Last pick",
+			label: fallback.choice.label,
+			line: "Enter takes it",
+		};
+	return { title: "", label: "Add a step", line: "Point at a family" };
 }
