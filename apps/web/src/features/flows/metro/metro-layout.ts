@@ -1,5 +1,5 @@
 import type { Flow, FlowEdge, FlowNode } from "@nightshift/flows";
-import { arrowsAlong, forwardPath, labelSpot, loopPath } from "./geometry";
+import { forwardPath, labelSpot, lengthOf, loopPath } from "./geometry";
 import {
 	type LineKind,
 	METRO,
@@ -59,7 +59,7 @@ export function metroLayout(flow: Flow, traffic?: MetroTraffic): MetroMap {
 		const runs = traffic ? runsOf(group, traffic) : null;
 		const width =
 			runs === null
-				? METRO.minWidth + 1
+				? METRO.minWidth + 2
 				: runs === 0
 					? 1.5
 					: METRO.minWidth +
@@ -94,7 +94,7 @@ export function metroLayout(flow: Flow, traffic?: MetroTraffic): MetroMap {
 					? "to"
 					: null,
 			max: maxOf(group),
-			arrows: [],
+			length: 0,
 			loop,
 		};
 	});
@@ -123,10 +123,7 @@ export function metroLayout(flow: Flow, traffic?: MetroTraffic): MetroMap {
 			...line,
 			points: line.points.map(shift),
 			label: line.label ? shift(line.label) : null,
-			arrows: arrowsAlong(line.points, line.label).map((arrow) => ({
-				...shift(arrow),
-				angle: arrow.angle,
-			})),
+			length: lengthOf(line.points),
 		})),
 		width: maxX,
 		height: maxY - minY,

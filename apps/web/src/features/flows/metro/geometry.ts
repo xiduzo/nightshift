@@ -1,4 +1,4 @@
-import { type Arrow, METRO, type Point } from "./metro-model";
+import { METRO, type Point } from "./metro-model";
 
 export function forwardPath(
 	from: Point,
@@ -31,36 +31,22 @@ function dedupe(points: readonly Point[]): Point[] {
 	);
 }
 
-const ARROW_EVERY = 150;
-const ARROW_CLEAR = 48;
-const STATION_CLEAR = 26;
+export const CHEVRON_STEP = 26;
 
-export function arrowsAlong(
-	points: readonly Point[],
-	label: Point | null,
-): Arrow[] {
-	const arrows: Arrow[] = [];
+export function lengthOf(points: readonly Point[]): number {
+	let length = 0;
 	for (let i = 1; i < points.length; i++) {
 		const a = points[i - 1] as Point;
 		const b = points[i] as Point;
-		const length = Math.hypot(b.x - a.x, b.y - a.y);
-		if (length < STATION_CLEAR * 2 + 8) continue;
-		const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-		const count = Math.max(1, Math.round(length / ARROW_EVERY));
-		const spots = [];
-		for (let k = 0; k < count; k++) spots.push((k + 0.5) / count);
-		if (label && count === 1) spots.splice(0, 1, 0.25, 0.75);
-		for (const t of spots) {
-			const at = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
-			const nearLabel =
-				label && Math.hypot(at.x - label.x, at.y - label.y) < ARROW_CLEAR;
-			const nearEnd =
-				Math.hypot(at.x - a.x, at.y - a.y) < STATION_CLEAR ||
-				Math.hypot(at.x - b.x, at.y - b.y) < STATION_CLEAR;
-			if (!nearLabel && !nearEnd) arrows.push({ ...at, angle });
-		}
+		length += Math.hypot(b.x - a.x, b.y - a.y);
 	}
-	return arrows;
+	return length;
+}
+
+export function chevronStops(length: number, step = CHEVRON_STEP): number[] {
+	const stops: number[] = [];
+	for (let at = step / 2; at + step <= length; at += step) stops.push(at);
+	return stops;
 }
 
 export function labelSpot(points: readonly Point[]): Point | null {

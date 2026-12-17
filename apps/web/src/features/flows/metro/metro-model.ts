@@ -34,13 +34,11 @@ export type MetroLine = {
 	label: Point | null;
 	tag: LineTag | null;
 	max: number | null;
-	arrows: Arrow[];
+	length: number;
 	loop: boolean;
 };
 
 export type LineTag = "to" | "back";
-
-export type Arrow = Point & { angle: number };
 
 export type MetroMap = {
 	stations: MetroStation[];
@@ -54,7 +52,7 @@ export const METRO = {
 	row: 110,
 	pad: 72,
 	loopGap: 50,
-	minWidth: 3,
+	minWidth: 4,
 	maxWidth: 12,
 	turn: 14,
 	track: 8,

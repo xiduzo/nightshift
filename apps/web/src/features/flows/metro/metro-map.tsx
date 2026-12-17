@@ -5,7 +5,7 @@ import { ArrowRightIcon, MousePointerClickIcon, Undo2Icon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { nodeMeta } from "../canvas";
 import { type After, afterStation } from "./after";
-import { chamfered } from "./geometry";
+import { CHEVRON_STEP, chamfered, chevronStops } from "./geometry";
 import { metroLayout } from "./metro-layout";
 import type {
 	LineKind,
@@ -46,6 +46,7 @@ export function MetroMap({
 		(a, b) => LINE_ORDER[a.kind] - LINE_ORDER[b.kind],
 	);
 	const [hovered, setHovered] = useState<string | null>(null);
+	const still = useStill();
 	const after = useMemo(
 		() => (hovered ? afterStation(map, hovered) : null),
 		[map, hovered],
@@ -100,20 +101,14 @@ export function MetroMap({
 								strokeDasharray={line.runs === 0 ? "4 6" : undefined}
 							/>
 						))}
-						{lines.flatMap((line) =>
-							(showsWay(line) ? line.arrows : []).map((arrow) => (
-								<path
-									key={`${line.id}:${arrow.x}:${arrow.y}`}
-									d={chevron(line.width)}
-									transform={`translate(${arrow.x}, ${arrow.y}) rotate(${arrow.angle})`}
-									fill="none"
-									stroke={LINE_COLOR[line.kind]}
-									strokeWidth={2}
-									strokeLinecap="round"
-									strokeLinejoin="round"
-									strokeOpacity={line.runs === 0 ? 0.35 : 1}
+						{lines.map((line) =>
+							showsWay(line) && line.runs !== 0 ? (
+								<Chevrons
+									key={`${line.id}:${after !== null && !still}`}
+									line={line}
+									moving={after !== null && !still}
 								/>
-							)),
+							) : null,
 						)}
 						{map.stations.map((station) => (
 							<Glyph
@@ -154,10 +149,52 @@ export function MetroMap({
 	);
 }
 
-function chevron(width: number): string {
-	const half = Math.max(4.5, width / 2 + 2.5);
-	const depth = half * 0.7;
-	return `M${-depth / 2},${-half} L${depth / 2},0 L${-depth / 2},${half}`;
+const MARCH_SECONDS = 1.6;
+
+function useStill(): boolean {
+	const [still] = useState(
+		() =>
+			globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ??
+			false,
+	);
+	return still;
+}
+
+function Chevrons({ line, moving }: { line: MetroLine; moving: boolean }) {
+	const d = chamfered(line.points);
+	const half = Math.max(1.8, line.width * 0.3);
+	const depth = half * 0.9;
+	const shape = `M${-depth / 2},${-half} L${depth / 2},0 L${-depth / 2},${half}`;
+	const step = CHEVRON_STEP / line.length;
+	return (
+		<g>
+			{chevronStops(line.length).map((stop) => {
+				const at = stop / line.length;
+				const to = Math.min(1, moving ? at + step : at);
+				return (
+					<path
+						key={stop}
+						d={shape}
+						fill="none"
+						stroke="var(--background)"
+						strokeWidth={1.6}
+						strokeLinecap="round"
+						strokeLinejoin="round"
+					>
+						<animateMotion
+							path={d}
+							rotate="auto"
+							keyPoints={`${at};${to}`}
+							keyTimes="0;1"
+							calcMode="linear"
+							dur={`${MARCH_SECONDS}s`}
+							repeatCount="indefinite"
+						/>
+					</path>
+				);
+			})}
+		</g>
+	);
 }
 
 function stationName(node: FlowNode): string {

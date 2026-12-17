@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { type Flow, flowSchema, newFlow } from "@nightshift/flows";
 import { afterStation } from "./after";
-import { arrowsAlong } from "./geometry";
+import { chevronStops } from "./geometry";
 import { metroLayout } from "./metro-layout";
 
 const at = { x: 0, y: 0 };
@@ -217,39 +217,13 @@ describe("parallel tracks", () => {
 	});
 });
 
-describe("arrowsAlong", () => {
-	test("arrows point the way the route goes", () => {
-		const right = arrowsAlong(
-			[
-				{ x: 0, y: 0 },
-				{ x: 300, y: 0 },
-			],
-			null,
-		);
-		expect(right.length).toBeGreaterThan(0);
-		expect(right.every((arrow) => arrow.angle === 0)).toBe(true);
-		const back = arrowsAlong(
-			[
-				{ x: 300, y: 0 },
-				{ x: 0, y: 0 },
-			],
-			null,
-		);
-		expect(back.every((arrow) => Math.abs(arrow.angle) === 180)).toBe(true);
+describe("chevronStops", () => {
+	test("chevrons sit one step apart along the whole line", () => {
+		const stops = chevronStops(100, 20);
+		expect(stops).toEqual([10, 30, 50, 70]);
 	});
 
-	test("no arrow sits under a route label or on a station", () => {
-		const arrows = arrowsAlong(
-			[
-				{ x: 0, y: 0 },
-				{ x: 200, y: 0 },
-			],
-			{ x: 100, y: 0 },
-		);
-		for (const arrow of arrows) {
-			expect(Math.abs(arrow.x - 100)).toBeGreaterThanOrEqual(48);
-			expect(arrow.x).toBeGreaterThanOrEqual(26);
-			expect(arrow.x).toBeLessThanOrEqual(174);
-		}
+	test("a line too short for one step has no chevrons", () => {
+		expect(chevronStops(15, 20)).toEqual([]);
 	});
 });
