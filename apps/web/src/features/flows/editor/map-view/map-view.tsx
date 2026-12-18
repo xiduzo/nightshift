@@ -94,7 +94,7 @@ export function MapView({
 					aria-hidden={!open}
 					inert={!open}
 					className={cn(
-						"absolute inset-x-0 bottom-0 z-10 flex h-[58%] min-h-0 flex-col border-t bg-background shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.4)] transition-transform duration-500 ease-in-out motion-reduce:transition-none",
+						"absolute inset-x-0 bottom-0 z-10 flex h-[58%] min-h-0 flex-col border-t bg-background shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.4)] transition-transform duration-500 ease-[cubic-bezier(0.65,0,0.35,1)] will-change-transform motion-reduce:transition-none",
 						open ? "translate-y-0" : "translate-y-full",
 					)}
 				>

@@ -10,6 +10,7 @@ import {
 } from "@xyflow/react";
 import {
 	createContext,
+	memo,
 	type ReactNode,
 	useContext,
 	useEffect,
@@ -28,9 +29,21 @@ const MiniLinesContext = createContext<MiniLines | null>(null);
 
 const NODE_TYPES = { drawing: Drawing };
 
+const MiniDrawingMemo = memo(MiniDrawing);
+
 const FIT = { maxZoom: 1, padding: 0.08 };
 const FOCUS_ZOOM = 1.2;
 const GLIDE_MS = 500;
+
+function easeInOutCubic(t: number): number {
+	return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+}
+
+const GLIDE = {
+	duration: GLIDE_MS,
+	ease: easeInOutCubic,
+	interpolate: "linear",
+} as const;
 
 export function MetroViewport({
 	map,
@@ -89,7 +102,7 @@ export function MetroViewport({
 						ariaLabel="Mini map"
 						className="m-3! hidden overflow-hidden rounded-lg border shadow-xs lg:block"
 						style={{ width: 200, height: 120 }}
-						nodeComponent={MiniDrawing}
+						nodeComponent={MiniDrawingMemo}
 					/>
 				</ReactFlow>
 			</MiniLinesContext.Provider>
@@ -111,7 +124,7 @@ function FocusOn({
 	const moved = useRef(false);
 	useEffect(() => {
 		if (x === null || y === null) {
-			if (moved.current) void flow.fitView({ ...FIT, duration: GLIDE_MS });
+			if (moved.current) void flow.fitView({ ...FIT, ...GLIDE });
 			moved.current = false;
 			return;
 		}
@@ -119,10 +132,7 @@ function FocusOn({
 		moved.current = true;
 		const zoom = Math.max(flow.getZoom(), FOCUS_ZOOM);
 		const hidden = Math.min(cover, height * 0.7);
-		void flow.setCenter(x, y + hidden / 2 / zoom, {
-			zoom,
-			duration: GLIDE_MS,
-		});
+		void flow.setCenter(x, y + hidden / 2 / zoom, { zoom, ...GLIDE });
 	}, [flow, x, y, cover, height]);
 	return null;
 }

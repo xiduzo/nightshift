@@ -2,7 +2,13 @@ import type { Flow, FlowNode } from "@nightshift/flows";
 import { Badge } from "@nightshift/ui/components/badge";
 import { cn } from "@nightshift/ui/lib/utils";
 import { MousePointerClickIcon } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import {
+	type ReactNode,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { OUTCOME_COLOR_STYLE } from "../canvas";
 import { type After, afterStation } from "./after";
 import { PILL } from "./captions";
@@ -83,8 +89,7 @@ export function MetroMap({
 	);
 	const lineFaded = (line: MetroLine) =>
 		after !== null && !after.lines.has(line.id);
-	const moving = (line: MetroLine) =>
-		!still && after !== null && after.lines.has(line.id);
+	const fast = (line: MetroLine) => after?.lines.has(line.id) ?? false;
 	return (
 		<div className="flex h-full min-h-0 flex-col bg-background">
 			<div className="flex items-center gap-3 px-6 pt-5 pb-2">
@@ -140,11 +145,7 @@ export function MetroMap({
 									}
 								/>
 								{line.runs === 0 || line.ghost ? null : (
-									<Chevrons
-										key={String(moving(line))}
-										line={line}
-										moving={moving(line)}
-									/>
+									<Chevrons line={line} still={still} fast={fast(line)} />
 								)}
 							</g>
 						))}
@@ -218,7 +219,7 @@ export function MetroMap({
 	);
 }
 
-const MARCH_SECONDS = 1.6;
+const MARCH_SECONDS = { calm: 9, fast: 1.6 };
 
 function useStill(): boolean {
 	const [still] = useState(
@@ -229,17 +230,36 @@ function useStill(): boolean {
 	return still;
 }
 
-function Chevrons({ line, moving }: { line: MetroLine; moving: boolean }) {
+function Chevrons({
+	line,
+	still,
+	fast,
+}: {
+	line: MetroLine;
+	still: boolean;
+	fast: boolean;
+}) {
+	const group = useRef<SVGGElement>(null);
+	const was = useRef<number | null>(null);
+	const seconds = fast ? MARCH_SECONDS.fast : MARCH_SECONDS.calm;
+	useLayoutEffect(() => {
+		const marches = [
+			...(group.current?.querySelectorAll("animateMotion") ?? []),
+		];
+		const phase = phaseOf(marches[0], was.current);
+		was.current = seconds;
+		for (const march of marches) march.beginElementAt?.(-phase * seconds);
+	}, [seconds]);
 	const d = chamfered(line.points, line.cuts);
 	const half = Math.max(2, line.width * 0.32);
 	const depth = half * 0.9;
 	const shape = `M${-depth / 2},${-half} L${depth / 2},0 L${-depth / 2},${half}`;
 	const step = CHEVRON_STEP / line.length;
 	return (
-		<g>
+		<g ref={group}>
 			{chevronStops(line.length).map((stop) => {
 				const at = stop / line.length;
-				const to = Math.min(1, moving ? at + step : at);
+				const to = Math.min(1, still ? at : at + step);
 				return (
 					<path
 						key={stop}
@@ -256,7 +276,8 @@ function Chevrons({ line, moving }: { line: MetroLine; moving: boolean }) {
 							keyPoints={`${at};${to}`}
 							keyTimes="0;1"
 							calcMode="linear"
-							dur={`${MARCH_SECONDS}s`}
+							begin="indefinite"
+							dur={`${seconds}s`}
 							repeatCount="indefinite"
 						/>
 					</path>
@@ -264,6 +285,15 @@ function Chevrons({ line, moving }: { line: MetroLine; moving: boolean }) {
 			})}
 		</g>
 	);
+}
+
+function phaseOf(
+	march: SVGAnimationElement | undefined,
+	seconds: number | null,
+): number {
+	if (!march || seconds === null || !march.getStartTime) return 0;
+	const elapsed = march.getCurrentTime() - march.getStartTime();
+	return (((elapsed / seconds) % 1) + 1) % 1;
 }
 
 function stationName(node: FlowNode): string {
