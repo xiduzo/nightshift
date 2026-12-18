@@ -58,3 +58,64 @@ describe("the output shape in full screen", () => {
 		expect(outputTextOf(gate)).toBeNull();
 	});
 });
+
+const branch = {
+	id: "branch",
+	type: "decision",
+	by: "rule",
+	position: { x: 0, y: 0 },
+	options: [
+		{ name: "changes", when: "$count(vars.findings) > 0" },
+		{ name: "pass" },
+	],
+} as unknown as FlowNode;
+
+describe("a rule in full screen", () => {
+	test("shows the rule of the first option as JSONata", () => {
+		const full = fullTextOf(branch, "rule");
+		expect(full?.text).toBe("$count(vars.findings) > 0");
+		expect(full?.language).toBe("jsonata");
+	});
+
+	test("writes a valid rule to the first option only", () => {
+		const next = fullTextOf(branch, "rule")?.write(branch, "vars.ok");
+		expect(next).toMatchObject({
+			options: [{ name: "changes", when: "vars.ok" }, { name: "pass" }],
+		});
+	});
+
+	test("an empty rule clears the condition", () => {
+		const next = fullTextOf(branch, "rule")?.write(branch, "");
+		expect(next).toMatchObject({
+			options: [{ name: "changes" }, { name: "pass" }],
+		});
+		expect(next?.type === "decision" && next.options[0]).not.toHaveProperty(
+			"when",
+		);
+	});
+
+	test("names the problem while the rule is not valid", () => {
+		const full = fullTextOf(branch, "rule");
+		expect(full?.problem?.("$count(")).not.toBeNull();
+		expect(full?.problem?.("$count(vars.x)")).toBeNull();
+		expect(full?.problem?.("")).toBeNull();
+	});
+});
+
+describe("a default value in full screen", () => {
+	const ask = {
+		id: "ask",
+		type: "value",
+		by: "person",
+		position: { x: 0, y: 0 },
+		default: "skip",
+	} as unknown as FlowNode;
+
+	test("writes valid JSON and clears on empty", () => {
+		const full = fullTextOf(ask, "default");
+		expect(full?.text).toBe('"skip"');
+		expect(full?.write(ask, "[1]")).toMatchObject({ default: [1] });
+		expect(full?.write(ask, "")).not.toHaveProperty("default");
+		expect(full?.problem?.("[1")).toContain("not valid JSON");
+	});
+});

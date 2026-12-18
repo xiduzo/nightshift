@@ -233,6 +233,12 @@ function nameInRule(name: string): string {
 		: `\`${name}\``;
 }
 
+export function rulePath(ref: string): string {
+	const [scope, ...rest] = ref.split(".");
+	const path = scope === "inputs" && rest.length > 0 ? rest : [scope, ...rest];
+	return path.map((name) => nameInRule(name ?? "")).join(".");
+}
+
 export function rewriteRuleNames(
 	expr: string,
 	rename: (name: string) => string | undefined,

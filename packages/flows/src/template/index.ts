@@ -27,6 +27,7 @@ export {
 	ruleItemRefs,
 	ruleMessage,
 	ruleNames,
+	rulePath,
 	ruleProblem,
 	ruleRefs,
 	ruleVariableNames,

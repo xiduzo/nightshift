@@ -499,6 +499,8 @@ export {
 	renderReadable,
 	renderTemplate,
 	renderValue,
+	rulePath,
+	ruleProblem,
 	type SchemaCheck,
 	signalOutcome,
 	TEMPLATE_REF,

@@ -1,5 +1,6 @@
 import type * as React from "react";
 import type { GrammarState, HighlighterCore } from "shiki/core";
+import { JSONATA_GRAMMAR } from "./jsonata-grammar";
 
 const languages = {
 	bash: () => import("shiki/langs/shellscript.mjs"),
@@ -9,6 +10,7 @@ const languages = {
 	java: () => import("shiki/langs/java.mjs"),
 	javascript: () => import("shiki/langs/javascript.mjs"),
 	json: () => import("shiki/langs/json.mjs"),
+	jsonata: async () => JSONATA_GRAMMAR,
 	jsx: () => import("shiki/langs/jsx.mjs"),
 	kotlin: () => import("shiki/langs/kotlin.mjs"),
 	markdown: () => import("shiki/langs/markdown.mjs"),

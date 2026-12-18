@@ -78,7 +78,6 @@ const SUGGESTS: Record<string, SuggestionKind> = {
 	options: "outcomes",
 	output: "output",
 	arguments: "arguments",
-	rule: "rules",
 };
 
 export function PartEditor({

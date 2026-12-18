@@ -215,37 +215,6 @@ function callPart(
 					}
 				/>
 			);
-		case "each":
-			if (!each) return null;
-			return each.source.kind === "json" ? (
-				<CodeBox
-					label="List · JSON or template"
-					value={each.source.value}
-					rows={3}
-					onChange={
-						edit &&
-						((value) =>
-							edit((current) => ({
-								...current,
-								each: { ...each, source: { kind: "json", value } },
-							})))
-					}
-				/>
-			) : (
-				<CodeBox
-					label="Shell that prints a JSON list"
-					value={each.source.command}
-					rows={3}
-					onChange={
-						edit &&
-						((command) =>
-							edit((current) => ({
-								...current,
-								each: { ...each, source: { kind: "command", command } },
-							})))
-					}
-				/>
-			);
 		case "branch":
 			if (!each) return null;
 			return (

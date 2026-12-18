@@ -1,10 +1,13 @@
 export {
+	type Completer,
+	ruleCompleter,
+	ruleGroups,
+	templateCompleter,
+} from "./completers";
+export {
 	checkFlow,
-	completeTemplate,
-	matchVariables,
 	missingConnectionMessage,
 	missingDeviceMessage,
-	openTemplate,
 	programWithoutLoginMessage,
 	type TemplateVariable,
 	templateVariables,

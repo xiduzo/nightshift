@@ -1,3 +1,4 @@
+export { caretRect } from "./caret";
 export { CodeTextarea } from "./code-textarea";
 export { DiffLines, type DiffLineVariant } from "./diff-line";
 export {

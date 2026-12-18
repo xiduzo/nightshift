@@ -8,6 +8,7 @@ export const CODE_LANGUAGES = [
 	{ value: "markdown", label: "Markdown" },
 	{ value: "bash", label: "Shell" },
 	{ value: "json", label: "JSON" },
+	{ value: "jsonata", label: "JSONata" },
 	{ value: "yaml", label: "YAML" },
 	{ value: "typescript", label: "TypeScript" },
 	{ value: "javascript", label: "JavaScript" },
@@ -17,7 +18,7 @@ export const CODE_LANGUAGES = [
 
 export type CodeLanguage = (typeof CODE_LANGUAGES)[number]["value"];
 
-type Guessed = Exclude<CodeLanguage, "text" | "javascript">;
+type Guessed = Exclude<CodeLanguage, "text" | "javascript" | "jsonata">;
 
 const SIGNS: Record<Exclude<Guessed, "json">, RegExp[]> = {
 	markdown: [

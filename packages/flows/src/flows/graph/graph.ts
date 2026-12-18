@@ -13,6 +13,7 @@ import {
 } from "../../flow";
 import type { NewNode, NodeDefaults, Position } from "../../nodes";
 import { mainOutputField, outputFieldShape } from "../../shapes";
+import { rulePath } from "../../template";
 import { takenNames, uniqueEdgeId, uniqueNodeId } from "../names";
 
 export function setPolicyValue<K extends keyof Policy>(
@@ -141,7 +142,7 @@ function readingFrom(node: FlowNode, from: FlowNode): FlowNode {
 	return definitionOf(node).takeValue(node, {
 		ref,
 		list: listIn(from, field),
-		path: jsonataPath(ref),
+		path: rulePath(ref),
 	});
 }
 
@@ -209,24 +210,4 @@ function spliceInto(
 
 export function removeEdge(flow: Flow, id: string): Flow {
 	return { ...flow, edges: flow.edges.filter((edge) => edge.id !== id) };
-}
-
-function jsonataPath(ref: string): string {
-	return ref.split(".").map(jsonataName).join(".");
-}
-
-const JSONATA_WORDS = new Set([
-	"and",
-	"or",
-	"in",
-	"true",
-	"false",
-	"null",
-	"function",
-]);
-
-function jsonataName(name: string): string {
-	return /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) && !JSONATA_WORDS.has(name)
-		? name
-		: `\`${name.replace(/`/g, "")}\``;
 }

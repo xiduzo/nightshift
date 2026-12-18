@@ -187,12 +187,15 @@ describe("an outcome line", () => {
 });
 
 describe("a code part", () => {
-	test("opens the agent's task, a command and a rule in full screen", () => {
+	test("opens tasks, commands, rules and lists in full screen", () => {
 		const keyed: [NewNodeKind, string][] = [
 			["agent", "prompt"],
 			["command", "command"],
 			["service", "start"],
 			["decision", "prompt"],
+			["branch", "rule"],
+			["convert", "value"],
+			["since-last-run", "items"],
 		];
 		for (const [kind, key] of keyed)
 			expect([kind, fullTextOf(flowOf(kind).node, key) !== null]).toEqual([

@@ -92,33 +92,8 @@ function decisionPart(
 	switch (key) {
 		case "options":
 			return <OutcomeLines ctx={ctx} renamable />;
-		case "rule": {
-			const [first] = node.options;
-			if (!first) return <Fact>Add an option first.</Fact>;
-			return (
-				<>
-					<CodeBox
-						label={`${first.name} when · JSONata`}
-						value={first.when ?? ""}
-						rows={4}
-						placeholder="data.count > 10"
-						onChange={
-							edit &&
-							((when) =>
-								edit((current) => ({
-									...current,
-									options: current.options.map((option, index) =>
-										index === 0
-											? without(option, "when", when || undefined)
-											: option,
-									),
-								})))
-						}
-					/>
-					<Fact>The first option whose rule holds wins.</Fact>
-				</>
-			);
-		}
+		case "rule":
+			return <Fact>Add an option first.</Fact>;
 		case "fallback":
 			return (
 				<>
@@ -323,35 +298,6 @@ function valuePart(
 			);
 		case "who":
 			return <Fact>A person of this Space fills it in from the Inbox.</Fact>;
-		case "default":
-			return (
-				<>
-					<CodeBox
-						label="Default value · JSON"
-						value={
-							node.default === undefined
-								? ""
-								: JSON.stringify(node.default, null, 2)
-						}
-						rows={4}
-						placeholder='"skip"'
-						onChange={
-							edit &&
-							((text) => {
-								if (text.trim() === "") {
-									edit((current) => without(current, "default", undefined));
-									return;
-								}
-								try {
-									const value = JSON.parse(text) as NodeOf<"value">["default"];
-									edit((current) => ({ ...current, default: value }));
-								} catch {}
-							})
-						}
-					/>
-					<Fact>The run takes this value when nobody answers in time.</Fact>
-				</>
-			);
 		case "deadline":
 			return (
 				<Duration
@@ -386,17 +332,6 @@ function convertPart(
 ): ReactNode {
 	const edit = editOf(ctx, "convert");
 	switch (key) {
-		case "value":
-			return (
-				<CodeBox
-					label="Text it reads"
-					value={node.value}
-					rows={3}
-					onChange={
-						edit && ((value) => edit((current) => ({ ...current, value })))
-					}
-				/>
-			);
 		case "from":
 		case "to": {
 			const pairs = CONVERT_PAIRS.filter((pair) =>
@@ -453,20 +388,6 @@ function sincePart(
 ): ReactNode {
 	const edit = editOf(ctx, "since-last-run");
 	switch (key) {
-		case "items":
-			return (
-				<CodeBox
-					label="List it watches"
-					value={node.items ?? node.value ?? ""}
-					rows={3}
-					placeholder="{{fetch.data.items}}"
-					onChange={
-						edit &&
-						((items) =>
-							edit((current) => without(current, "items", items || undefined)))
-					}
-				/>
-			);
 		case "key":
 			return (
 				<>

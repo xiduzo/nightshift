@@ -9,6 +9,7 @@ import {
 	ruleContext,
 	ruleItemRefs,
 	ruleNames,
+	rulePath,
 	ruleProblem,
 	ruleRefs,
 	ruleVariableNames,
@@ -467,5 +468,23 @@ describe("signalOutcome", () => {
 			await signalOutcome(rules, { body: { conclusion: "neutral" } }),
 		).toBeNull();
 		expect(await signalOutcome(rules, undefined)).toBeNull();
+	});
+});
+
+describe("rulePath", () => {
+	test("reads an input by its own name, as the rule sees it", () => {
+		expect(rulePath("inputs.topic")).toBe("topic");
+	});
+
+	test("keeps the path of a node, a variable and the run", () => {
+		expect(rulePath("plan.data.tasks")).toBe("plan.data.tasks");
+		expect(rulePath("vars.findings")).toBe("vars.findings");
+		expect(rulePath("run.branch")).toBe("run.branch");
+	});
+
+	test("quotes a name that is not a plain word", () => {
+		expect(rulePath("security-check.data.and")).toBe(
+			"`security-check`.data.`and`",
+		);
 	});
 });

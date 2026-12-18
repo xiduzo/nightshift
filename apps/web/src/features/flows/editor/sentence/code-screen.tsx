@@ -36,7 +36,15 @@ import { lineDiff, PartSuggest } from "../../assistant";
 import { FAMILY_TILE, nodeMeta } from "../../node-kinds";
 import { median } from "../../routes";
 import { NodeSamplesContext } from "../../samples";
-import { templateVariables } from "../draft";
+import {
+	ruleCompleter,
+	ruleGroups,
+	type TemplateVariable,
+	templateCompleter,
+	templateVariables,
+	type VariableGroup,
+} from "../draft";
+import { SuggestionList, useSuggestions } from "../inspector";
 import { useProjectFlowMap, useProjectFolder } from "../project";
 import { type FullText, lineCount } from "./full-text";
 import { OutputFields, type PartContext, ReadsPart } from "./parts";
@@ -46,6 +54,7 @@ const SUGGESTS: Record<string, SuggestionKind> = {
 	command: "command",
 	start: "command",
 	expression: "expression",
+	rule: "rules",
 	output: "output",
 };
 
@@ -123,17 +132,35 @@ function Screen({
 	const Icon = meta.icon;
 	const suggest = SUGGESTS[partKey];
 	const lines = Math.max(1, lineCount(text));
+	const rule = full.language === "jsonata";
 	const reads = useReads(ctx);
+	const shown = useMemo(
+		() => (rule ? ruleGroups(reads) : reads),
+		[rule, reads],
+	);
+	const completer = useMemo(
+		() => (rule ? ruleCompleter(reads) : templateCompleter(reads)),
+		[rule, reads],
+	);
+	const completion = useSuggestions(text, completer);
 
+	const moveCursor = (cursor: number) =>
+		requestAnimationFrame(() => {
+			field.current?.focus();
+			field.current?.setSelectionRange(cursor, cursor);
+		});
 	const insert = (value: string) => {
 		const area = field.current;
 		const start = area?.selectionStart ?? text.length;
 		const end = area?.selectionEnd ?? text.length;
 		write?.(text.slice(0, start) + value + text.slice(end));
-		requestAnimationFrame(() => {
-			area?.focus();
-			area?.setSelectionRange(start + value.length, start + value.length);
-		});
+		moveCursor(start + value.length);
+	};
+	const complete = (variable: TemplateVariable) => {
+		const next = completion.completed(variable);
+		if (!next) return;
+		write?.(next.text);
+		moveCursor(next.cursor);
 	};
 
 	return (
@@ -177,8 +204,8 @@ function Screen({
 					className="flex min-h-0 flex-col gap-0"
 				>
 					<div className="flex items-center gap-2 border-b px-4 py-2">
-						{write && reads.length > 0 ? (
-							<InsertData groups={reads} onInsert={insert} />
+						{write && shown.length > 0 ? (
+							<InsertData groups={shown} onInsert={insert} />
 						) : null}
 						<TabsList className="ml-auto">
 							{partKey === "output" ? (
@@ -212,9 +239,22 @@ function Screen({
 								aria-invalid={problem !== null}
 								autoFocus
 								spellCheck={full.language === "markdown"}
-								onChange={(event) => write?.(event.target.value)}
+								{...completion.fieldProps}
+								onChange={(event) => {
+									write?.(event.target.value);
+									completion.track(event.target);
+								}}
+								onKeyDown={(event) => completion.onKeyDown(event, complete)}
 								className="min-h-full rounded-none border-0 px-3 py-4 font-mono text-sm leading-6 [overflow-wrap:normal] whitespace-pre shadow-none focus-visible:ring-0 md:text-sm dark:bg-transparent"
 							/>
+							{write ? (
+								<SuggestionList
+									field={field}
+									suggest={completion}
+									onPick={complete}
+									atCaret
+								/>
+							) : null}
 						</div>
 					</TabsContent>
 					{partKey === "output" ? (
@@ -285,6 +325,8 @@ function Screen({
 						) : null}
 						{problem ? (
 							<span className="text-destructive">{problem}</span>
+						) : full.hint ? (
+							<span>{full.hint}</span>
 						) : null}
 						{added + removed > 0 ? (
 							<span className="text-primary">
@@ -355,7 +397,7 @@ function InsertData({
 	groups,
 	onInsert,
 }: {
-	groups: ReturnType<typeof useReads>;
+	groups: readonly VariableGroup[];
 	onInsert: (text: string) => void;
 }) {
 	const [open, setOpen] = useState(false);
