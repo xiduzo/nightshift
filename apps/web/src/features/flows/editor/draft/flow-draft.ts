@@ -20,7 +20,7 @@ import {
 	templateScope,
 	type WaitUntil,
 } from "@nightshift/flows";
-import { gist } from "../../canvas";
+import { gist } from "../../samples";
 
 export const WAIT_KINDS: Record<WaitUntil["kind"], string> = {
 	duration: "A duration",

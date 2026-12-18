@@ -1,8 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { FLOW_VERSION, type Flow, flowSchema } from "@nightshift/flows";
 import type { RunDetail, StepSummary } from "../types";
-import type { NodeSample } from "./samples";
-import { nodeSamples, pinnedSamples, pinProblem } from "./samples";
+import { nodeSamples, pinnedSamples } from "./samples";
 
 const flow: Flow = flowSchema.parse({
 	version: FLOW_VERSION,
@@ -228,55 +227,5 @@ describe("the outputs a test run pins", () => {
 			flow,
 		);
 		expect(samples.get("fetch")?.test).toBe("pinned");
-	});
-});
-
-describe("whether a test run can pin a node's output", () => {
-	const [fetch, , done] = flow.nodes as [
-		Flow["nodes"][number],
-		Flow["nodes"][number],
-		Flow["nodes"][number],
-	];
-	const sample = (fields: Partial<NodeSample> = {}): NodeSample => ({
-		runId: "r",
-		stepId: "s",
-		endedAt: 1,
-		outcome: "pass",
-		outputs: {},
-		inputs: {},
-		changed: false,
-		...fields,
-	});
-
-	test("a step that ended on one of the node's outcomes", () => {
-		expect(pinProblem(fetch, sample())).toBeNull();
-		expect(pinProblem(fetch, sample({ test: "pinned" }))).toBeNull();
-	});
-
-	test("no step, a step that runs, a skipped step", () => {
-		expect(pinProblem(fetch, undefined)).toBe(
-			"Run the flow first. Then pin its output.",
-		);
-		expect(pinProblem(fetch, sample({ endedAt: null }))).toBe(
-			"Its step runs now.",
-		);
-		expect(pinProblem(fetch, sample({ test: "skipped" }))).toBe(
-			"It was skipped in that run.",
-		);
-	});
-
-	test("a step that did not finish, or an outcome the node lost", () => {
-		expect(pinProblem(fetch, sample({ outcome: "error" }))).toBe(
-			"Its step did not finish in that run.",
-		);
-		expect(pinProblem(fetch, sample({ outcome: "retry" }))).toBe(
-			'It has no outcome "retry" now.',
-		);
-	});
-
-	test("an End always runs", () => {
-		expect(pinProblem(done, sample())).toBe(
-			"A test run always runs this node.",
-		);
 	});
 });

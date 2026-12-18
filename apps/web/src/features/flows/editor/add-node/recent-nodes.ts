@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { PaletteItem } from "../../canvas";
+import type { PaletteItem } from "../../node-kinds";
 import { isPaletteItem } from "./catalog";
 
 export const RECENT_MAX = 8;

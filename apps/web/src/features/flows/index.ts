@@ -7,34 +7,6 @@ export {
 	Suggestions,
 	useBuiltinPick,
 } from "./assistant";
-export type {
-	CanvasNode,
-	FlowCanvasEdge,
-	FlowCanvasNode,
-	NodeRunState,
-} from "./canvas";
-export {
-	canvasEdges,
-	canvasNodeTypes,
-	END_STATUS_LABEL,
-	edgeTypes,
-	ItemStateBadge,
-	loadElk,
-	NODE_TYPE,
-	OpenSectionBar,
-	OutcomeBadge,
-	OutcomeMarkers,
-	outcomeLabel,
-	outcomeStyle,
-	readRoutes,
-	SectionActionsContext,
-	SectionZoom,
-	stepState,
-	stepStateStyle,
-	useMeasured,
-	useOpenSection,
-	useSectionCanvas,
-} from "./canvas";
 export {
 	chatAboutMove,
 	chatAboutRun,
@@ -42,6 +14,16 @@ export {
 } from "./chat";
 export { InspectorSection, RunRevision } from "./editor";
 export { FlowPage } from "./flow-page";
+export { MetroMap, type MetroTraffic } from "./metro";
+export { END_STATUS_LABEL, NODE_TYPE } from "./node-kinds";
+export {
+	ItemStateBadge,
+	OutcomeBadge,
+	outcomeLabel,
+	outcomeStyle,
+	stepState,
+	stepStateStyle,
+} from "./outcomes";
 export { preloadFlowPage, preloadFlowsPage } from "./preload";
 export { ProjectFlowsPage } from "./project-flows-page";
 export { flowQueries } from "./queries";

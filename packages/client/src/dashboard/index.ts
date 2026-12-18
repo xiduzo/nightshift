@@ -48,7 +48,6 @@ export type {
 	FlowMove,
 	FlowReport,
 	FlowRoutes,
-	ProfileLeaf,
 	RunEnergy,
 	RunForecast,
 	SpaceSpend,

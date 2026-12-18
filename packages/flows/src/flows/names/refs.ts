@@ -1,5 +1,5 @@
 import { Refusal } from "@nightshift/refusal";
-import { type Flow, type FlowNode, mapNodeTexts } from "../../flow";
+import { type Flow, mapNodeTexts } from "../../flow";
 import {
 	mapTexts,
 	type NodeText,
@@ -13,7 +13,7 @@ import {
 	templateRefs,
 } from "../../template";
 
-export function rewriteRefs(
+function rewriteRefs(
 	text: string,
 	rename: (ref: TemplateRef) => string | undefined,
 ): string {
@@ -120,21 +120,12 @@ export function renameInput(flow: Flow, index: number, to: string): Flow {
 	};
 }
 
-export function rewriteTemplates(
-	node: FlowNode,
-	rewrite: (text: string) => string,
-): FlowNode {
-	return mapNodeTexts(node, (text, field) =>
-		field.kind === "rule" ? text : rewrite(text),
-	);
-}
-
 const FLOW_TEXTS: readonly NodeText[] = [
 	{ at: "outputs[].value" },
 	{ at: "variables[].initial" },
 ];
 
-export function rewriteFlowTexts(flow: Flow, rewrite: TextRewrite): Flow {
+function rewriteFlowTexts(flow: Flow, rewrite: TextRewrite): Flow {
 	const nodes = flow.nodes.map((node) => mapNodeTexts(node, rewrite));
 	return mapTexts({ ...flow, nodes }, FLOW_TEXTS, rewrite);
 }

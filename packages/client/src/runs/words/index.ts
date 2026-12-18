@@ -5,8 +5,6 @@ export {
 	energyChange,
 	energyCompared,
 	energyLead,
-	leafSentence,
-	leafShort,
 	measuredWords,
 	usualRunEnergy,
 } from "./energy";

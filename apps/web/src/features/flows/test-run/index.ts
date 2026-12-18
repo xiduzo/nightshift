@@ -1,12 +1,5 @@
 export { FollowingBar } from "./following-bar";
-export {
-	markCount,
-	markOf,
-	marksText,
-	type TestMarks,
-	testRequest,
-} from "./marks";
-export { NodeMenu } from "./node-menu";
+export { markCount, marksText, type TestMarks, testRequest } from "./marks";
 export { TestBadge } from "./test-badge";
 export {
 	type TestMarksApi,

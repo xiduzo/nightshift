@@ -3,7 +3,6 @@ export {
 	nodeSamples,
 	type PinRef,
 	pinnedSamples,
-	pinProblem,
 } from "./samples";
 export {
 	isTestRun,

@@ -64,7 +64,7 @@ import {
 	useNow,
 } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
-import { outcomeLabel } from "../canvas";
+import { outcomeLabel } from "../outcomes";
 import { markCount, marksText, type TestMarks, testRequest } from "../test-run";
 import { StartFromField } from "./base-ref-combobox";
 import { FlowInputFields } from "./flow-input-fields";

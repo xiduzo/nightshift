@@ -38,14 +38,7 @@ import {
 	renderCommand,
 	runFields,
 } from "../template";
-import {
-	folderKit,
-	isKitName,
-	kitCopyName,
-	kitFlow,
-	kitList,
-	knowledgeKitsOf,
-} from "./kits";
+import { folderKit, kitFlow, kitList, knowledgeKitsOf } from "./kits";
 import { formatLearnings } from "./knowledge/learning-file/learning-file";
 import { KNOWLEDGE_SOURCE_KINDS } from "./knowledge/source-kits";
 
@@ -213,19 +206,6 @@ async function step(
 }
 
 describe("the kit registry", () => {
-	test("finds a kit by name, and a copy's file name", () => {
-		expect(isKitName("kit:github/create-branch")).toBe(true);
-		expect(isKitName("create-branch")).toBe(false);
-		expect(kitFlow("kit:github/create-branch")?.start).toBe("create");
-		expect(kitFlow("kit:github/nope")).toBeUndefined();
-		expect(kitFlow("create-branch")).toBeUndefined();
-		expect(kitCopyName("kit:github/publish-draft-pr")).toBe(
-			"github-publish-draft-pr",
-		);
-		expect(kitCopyName("github")).toBeNull();
-		expect(kitList().length).toBeGreaterThan(0);
-	});
-
 	test("every kit has a family and a label of its own", () => {
 		const kits = kitList();
 		for (const { name, family, label } of kits) {

@@ -49,13 +49,13 @@ import {
 import { EyeOffIcon, SearchIcon, TriangleAlertIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { loadElk } from "@/features/flows";
 import type { KnowledgeMap } from "@/shared/api";
 import { ErrorAlert, toastFailure } from "@/shared/failure";
 import { PanelHeader } from "@/shared/panel";
 import { KnowledgeSection, useKnowledge } from "../layout";
 import { knowledgeMutations, knowledgeQueries } from "../queries";
 import { useKnowledgeHits } from "../search";
+import { loadElk } from "./elk";
 import {
 	KIND_ICON,
 	KIND_NAME,
@@ -77,7 +77,7 @@ async function layoutOf(
 	nodes: KnowledgeNode[],
 	edges: KnowledgeMap["edges"],
 ): Promise<Map<string, { x: number; y: number }>> {
-	const { layout } = await loadElk();
+	const layout = await loadElk();
 	const laid = await layout({
 		id: "root",
 		layoutOptions: {

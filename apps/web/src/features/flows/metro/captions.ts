@@ -1,6 +1,6 @@
 import type { FlowNode } from "@nightshift/flows";
 import { formatCost } from "@/shared/format";
-import { nodeMeta } from "../canvas";
+import { nodeMeta } from "../node-kinds";
 import { cutCorners, grow, segmentHitsBox } from "./geometry";
 import type {
 	Box,

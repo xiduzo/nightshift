@@ -1,9 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import {
-	type ConvertNode,
-	type ValueNode,
-	valuePreset,
-} from "@nightshift/flows";
+import type { ConvertNode, ValueNode } from "@nightshift/flows";
 import { foldRun } from "../../../log";
 import { readTranscriptFile } from "../../../log/transcript/transcripts";
 import { deriveSteps } from "../../../read/run-views";
@@ -154,17 +150,24 @@ describe("the Convert node", () => {
 		);
 	});
 
-	test("a Value preset reads the rows a Convert node made", async () => {
-		const preset = valuePreset(
-			{
-				preset: "filter",
-				source: "rows.data",
-				field: "city",
-				compare: "equals",
-				value: "Rome",
+	test("a Value node reads the rows a Convert node made", async () => {
+		const preset = {
+			expression:
+				'{"items": [$filter(rows.data, function($v) { $v.city = "Rome" })]}',
+			output: {
+				type: "object",
+				properties: {
+					items: {
+						type: "array",
+						items: {
+							type: "object",
+							additionalProperties: { type: "string" },
+						},
+					},
+				},
+				required: ["items"],
 			},
-			{ type: "object", additionalProperties: { type: "string" } },
-		);
+		} satisfies Pick<ValueNode, "expression" | "output">;
 		const value: ValueNode = {
 			id: "rome",
 			type: "value",

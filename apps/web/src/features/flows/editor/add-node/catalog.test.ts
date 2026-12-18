@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { kitList, NODE_FAMILIES, VALUE_PRESETS } from "@nightshift/flows";
-import type { PaletteItem } from "../../canvas/nodes/node-type";
+import { kitList, NODE_FAMILIES } from "@nightshift/flows";
+import type { PaletteItem } from "../../node-kinds";
 import {
 	CATALOG,
 	catalogFamilies,
@@ -36,17 +36,6 @@ describe("the add-node catalog", () => {
 		expect(order).toEqual([...order].sort((a, b) => a - b));
 		expect(paletteFamily("gate")).toBe("decide");
 		expect(paletteFamily("branch")).toBe("decide");
-	});
-
-	test("the Value presets sit under Shape and take a value", () => {
-		const presets = CATALOG.filter((entry) => entry.add.kind === "preset");
-		expect(presets.map((entry) => entry.label)).toEqual(
-			VALUE_PRESETS.map((preset) => preset.label),
-		);
-		for (const entry of presets) {
-			expect(entry.family).toBe("shape");
-			expect(entry.takes).toBe("value");
-		}
 	});
 
 	test("the grid follows the families, nodes apart from kits, all entries once", () => {
@@ -144,7 +133,6 @@ describe("the add-node catalog", () => {
 		expect(find("yaml")).toContain("convert");
 		expect(find("delay")).toContain("wait");
 		expect(find("sleep")).toContain("wait");
-		expect(find("dedupe")).toContain("preset-unique");
 		expect(find("feed")).toContain("kit:feeds/read");
 		expect(find("email")).toContain("kit:email/send");
 		expect(find("pull request")).toContain("kit:github/publish-draft-pr");

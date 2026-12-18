@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { FLOW_VERSION, type Flow, flowSchema } from "../../flow";
-import { addNode, planSubflowFromSection, renameNode } from "../../flows";
+import { addNode } from "../../flows";
 import { validateFlow } from "../../validate";
 import { endMessage, MAX_REPORT_BYTES, reportText } from "./end";
 
@@ -88,23 +88,6 @@ describe("the End node", () => {
 			message: "",
 		});
 	});
-
-	test("a Section with an End node does not become a Subflow", () => {
-		const f = flow({
-			sections: [{ id: "s", label: "Look", nodes: ["look", "none"] }],
-		});
-		const plan = planSubflowFromSection(f, "s", {
-			name: "look",
-			existingFlowNames: ["main"],
-		});
-		expect(plan.ok).toBe(false);
-		if (!plan.ok) {
-			expect(plan.blockers).toContainEqual({
-				code: "end-node",
-				nodes: ["none"],
-			});
-		}
-	});
 });
 
 describe("the report of an End node", () => {
@@ -135,20 +118,6 @@ describe("the report of an End node", () => {
 		expect(messages(withReport("{{ghost}}"))).toContainEqual(
 			expect.stringContaining('The report of "none" uses {{ghost}}'),
 		);
-	});
-
-	test("follows a node that is renamed", () => {
-		const renamed = renameNode(
-			flowSchema.parse(withReport("Seen: {{look.log_tail}}")),
-			"look",
-			"scan",
-		);
-		const end = renamed.nodes.find((node) => node.type === "end");
-		expect(end?.type === "end" ? end.report : null).toEqual({
-			kind: "text",
-			text: "Seen: {{scan.log_tail}}",
-		});
-		expect(messages(renamed)).toEqual([]);
 	});
 
 	test("takes only a known kind", () => {
@@ -215,20 +184,6 @@ describe("a report from a file the run wrote", () => {
 
 	test("a part with a template is checked when the step reads the file", () => {
 		expect(messages(withFile("{{label}}..md/report.md"))).toEqual([]);
-	});
-
-	test("follows a node that is renamed", () => {
-		const renamed = renameNode(
-			withFile("out/{{look.exit_code}}.md"),
-			"look",
-			"scan",
-		);
-		const end = renamed.nodes.find((node) => node.type === "end");
-		expect(end?.type === "end" ? end.report : null).toEqual({
-			kind: "file",
-			path: "out/{{scan.exit_code}}.md",
-		});
-		expect(messages(renamed)).toEqual([]);
 	});
 });
 

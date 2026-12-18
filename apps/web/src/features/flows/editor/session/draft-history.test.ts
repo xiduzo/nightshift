@@ -1,11 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { type Flow, moveNodes, newFlow } from "@nightshift/flows";
+import { type Flow, newFlow } from "@nightshift/flows";
 import { record, redo, startHistory, undo } from "./draft-history";
 
 const start = newFlow();
-const id = start.nodes[0]?.id ?? "";
-const moved = (x: number): Flow =>
-	moveNodes(start, new Map([[id, { x, y: 0 }]]));
+const moved = (x: number): Flow => ({ ...start, description: `${x}` });
 const drag = (at: number) => ({ key: "drag:1", at, within: 1000 });
 
 describe("draft history", () => {
@@ -46,7 +44,7 @@ describe("draft history", () => {
 	});
 
 	test("a change to the same flow is no step", () => {
-		const history = record(startHistory(start), moved(0));
+		const history = record(startHistory(start), structuredClone(start));
 		expect(history.past).toEqual([]);
 	});
 });

@@ -81,27 +81,3 @@ export function sectionPath(flow: Sections, id: string): FlowSection[] {
 	}
 	return path;
 }
-
-export function sectionLevel(flow: Flow, id: string | null): Flow {
-	const open = id === null ? undefined : findSection(flow, id);
-	const flat = (section: FlowSection): FlowSection => {
-		const { sections: _, ...rest } = section;
-		return { ...rest, nodes: nodesWithin(flow, section) };
-	};
-	if (!open) {
-		const top = topSections(flow).map(flat);
-		const { sections: _, ...rest } = flow;
-		return top.length > 0 ? { ...rest, sections: top } : rest;
-	}
-	const members = new Set(nodesWithin(flow, open));
-	const inner = childSections(flow, open).map(flat);
-	const { sections: _, ...rest } = flow;
-	return {
-		...rest,
-		nodes: flow.nodes.filter((node) => members.has(node.id)),
-		edges: flow.edges.filter(
-			(edge) => members.has(edge.from) && members.has(edge.to),
-		),
-		...(inner.length > 0 && { sections: inner }),
-	};
-}

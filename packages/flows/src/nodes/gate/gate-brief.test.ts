@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { FLOW_VERSION, flowSchema } from "../../flow";
-import { withDecidedBy, withValueBy } from "../../flows";
 import { validateFlow } from "../../validate";
 import type { DecisionNode } from "../decide/decision";
 import type { ValueNode } from "../shape/value";
@@ -145,19 +144,6 @@ describe("the brief of a Decision", () => {
 			'The person tier of "ship" recommends "merge", which is not one of its options. Choose one of: approve, reject.',
 		]);
 	});
-
-	test("goes when a person no longer decides", () => {
-		const node = gate({
-			urgency: "now",
-			situation: "Why",
-			recommend: { option: "approve" },
-			options: [{ name: "approve", impact: "Ships." }, { name: "reject" }],
-		});
-		const ruled = withDecidedBy(node, "rule");
-		expect("urgency" in ruled || "situation" in ruled).toBe(false);
-		expect(ruled.options).toEqual([{ name: "approve" }, { name: "reject" }]);
-		expect(withDecidedBy(ruled, "person").options).toEqual(ruled.options);
-	});
 });
 
 describe("the brief of an Ask", () => {
@@ -173,10 +159,5 @@ describe("the brief of an Ask", () => {
 		).toEqual([
 			'Value node "ship" sets situation, but a person does not answer it. Only a person reads the brief. Remove it, or let a person make it.',
 		]);
-	});
-
-	test("a switch away from a person drops it", () => {
-		const node = withValueBy(ask({ urgency: "now" }), "rule");
-		expect("urgency" in node).toBe(false);
 	});
 });

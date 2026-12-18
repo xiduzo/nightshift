@@ -3,7 +3,7 @@ import { Badge } from "@nightshift/ui/components/badge";
 import { cn } from "@nightshift/ui/lib/utils";
 import { MousePointerClickIcon } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
-import { OUTCOME_COLOR_STYLE } from "../canvas";
+import { OUTCOME_COLOR_STYLE } from "../outcomes";
 import { type After, afterStation } from "./after";
 import { PILL } from "./captions";
 import { chamfered } from "./geometry";

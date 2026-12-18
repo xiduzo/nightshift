@@ -1,5 +1,5 @@
 import { type Flow, type FlowInput, flowSchema } from "../flow";
-import { calledFlowNames, kitNameSchema, type NodeFamily } from "../nodes";
+import { calledFlowNames, type NodeFamily } from "../nodes";
 import { emailSendKit } from "./email/send";
 import { feedsReadKit } from "./feeds/read";
 import { createBranchKit } from "./github/create-branch";
@@ -136,11 +136,6 @@ export function kitList(): Kit[] {
 	return [...kits().values()].sort((a, b) =>
 		a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
 	);
-}
-
-export function kitCopyName(name: string): string | null {
-	if (!kitNameSchema.safeParse(name).success) return null;
-	return name.slice(KIT_PREFIX.length).replace("/", "-");
 }
 
 const KNOWLEDGE_KITS = `${KIT_PREFIX}knowledge/`;

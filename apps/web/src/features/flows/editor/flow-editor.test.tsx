@@ -1,17 +1,8 @@
-import {
-	afterAll,
-	beforeAll,
-	beforeEach,
-	describe,
-	expect,
-	mock,
-	test,
-} from "bun:test";
+import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { Flow } from "@nightshift/flows";
 import { FLOW_VERSION, newFlow } from "@nightshift/flows";
 import { commandNode } from "@nightshift/flows/testing";
 import type { ComponentProps, ReactNode } from "react";
-import type { Selection } from "./session";
 
 const requests: string[] = [];
 const realFetch = globalThis.fetch;
@@ -30,10 +21,11 @@ mock.module("@/env", () => ({
 	ENV: { NODE_ENV: "test", VITE_SERVER_URL: "http://127.0.0.1:9" },
 }));
 
-const canvases = new Map<string, Record<string, unknown>>();
-function ReactFlowProbe(props: Record<string, unknown>) {
-	canvases.set(String(props["aria-label"]), props);
-	return <div data-probe="react-flow" />;
+type DrawingNode = { data: { drawing: ReactNode } };
+function ReactFlowProbe({ nodes }: { nodes: DrawingNode[] }) {
+	return (
+		<div data-probe="react-flow">{nodes.map((node) => node.data.drawing)}</div>
+	);
 }
 const xyflow = { ...(await import("@xyflow/react")) };
 mock.module("@xyflow/react", () => ({ ...xyflow, ReactFlow: ReactFlowProbe }));
@@ -177,7 +169,6 @@ const flow: Flow = {
 		{ id: "c-success-d", from: "c", outcome: "success", to: "d" },
 		{ id: "d-success-e", from: "d", outcome: "success", to: "e" },
 	],
-	sections: [{ id: "s1", label: "Part", nodes: ["c", "d"] }],
 };
 
 function readable(html: string): string {
@@ -228,84 +219,58 @@ function mount(
 	return { ...view, again: () => view.rerender(element()) };
 }
 
-function canvas(): Record<string, unknown> {
-	const props = canvases.get("Flow canvas");
-	if (!props) throw new Error("no canvas");
-	return props;
-}
-
-function shown(): Flow {
-	const nodes = canvas().nodes as {
-		id: string;
-		data: { node?: { id: string } };
-	}[];
-	return {
-		...flow,
-		nodes: nodes.flatMap((node) =>
-			node.data.node ? [node.data.node as Flow["nodes"][number]] : [],
-		),
-	};
-}
-
-function fire(name: string, ...args: unknown[]) {
-	const handler = canvas()[name];
-	if (typeof handler !== "function") throw new Error(`no handler ${name}`);
-	act(() => {
-		handler(...args);
-	});
-}
-
-function select(selection: Selection) {
-	const nodes = canvas().nodes as { id: string }[];
-	expect(nodes.length).toBeGreaterThan(0);
-	fire("onPaneClick");
-	if (selection?.kind === "node") {
-		fire("onNodesChange", [
-			{ type: "select", id: selection.id, selected: true },
-		]);
-	} else if (selection?.kind === "edge") {
-		fire("onEdgesChange", [
-			{ type: "select", id: selection.id, selected: true },
-		]);
-	} else if (selection?.kind === "nodes") {
-		fire(
-			"onNodesChange",
-			selection.ids.map((id) => ({ type: "select", id, selected: true })),
-		);
-	}
-}
-
 function press(key: string, modifiers: Partial<KeyboardEventInit> = {}) {
 	act(() => {
 		fireEvent.keyDown(document.body, { key, ...modifiers });
 	});
 }
 
-function moveA(x: number) {
-	fire("onNodesChange", [
-		{ type: "position", id: "a", position: { x, y: 0 }, dragging: false },
-	]);
+function station(name: string): HTMLButtonElement {
+	const found = document.body.querySelector<HTMLButtonElement>(
+		`button[aria-label="${name}"]`,
+	);
+	if (!found) throw new Error(`no station ${name}`);
+	return found;
 }
 
-const at = (id: string) =>
-	shown().nodes.find((node) => node.id === id)?.position;
+function pick(name: string) {
+	act(() => {
+		fireEvent.click(station(name));
+	});
+}
 
-const insideSubflow = () => document.body.querySelector("[inert]") !== null;
+function openSettings() {
+	act(() => {
+		fireEvent.click(
+			document.querySelector('[aria-label="More actions for demo"]') as Element,
+		);
+	});
+	const item = [
+		...document.querySelectorAll<HTMLElement>("[role='menuitem']"),
+	].find((one) => one.textContent === "Flow settings");
+	if (!item) throw new Error("no Flow settings item");
+	act(() => {
+		fireEvent.click(item);
+	});
+}
 
-beforeAll(async () => {
-	mount();
-	select({ kind: "node", id: "b" });
-	for (let tries = 0; tries < 400; tries++) {
-		if (document.body.innerHTML.includes("--shiki-light")) break;
-		await act(() => new Promise((resolve) => setTimeout(resolve, 25)));
-	}
-	expect(document.body.innerHTML).toContain("--shiki-light");
-	cleanup();
-});
+function description(): HTMLTextAreaElement {
+	const field = document.body.querySelector<HTMLTextAreaElement>(
+		"textarea[placeholder='What this flow does, in one line.']",
+	);
+	if (!field) throw new Error("no description field");
+	return field;
+}
+
+function describeFlow(text: string) {
+	openSettings();
+	act(() => {
+		fireEvent.change(description(), { target: { value: text } });
+	});
+}
 
 beforeEach(() => {
 	cleanup();
-	canvases.clear();
 	requests.length = 0;
 	toasts.length = 0;
 	navigations.length = 0;
@@ -329,34 +294,21 @@ describe("the flow editor: what it shows", () => {
 
 	test("a node selected", async () => {
 		mount();
-		select({ kind: "node", id: "b" });
+		pick("b");
+		expect(station("b").getAttribute("aria-pressed")).toBe("true");
 		expect(await settled()).toMatchSnapshot();
 	});
 
-	test("an edge selected", async () => {
+	test("the flow settings, from the menu", async () => {
 		mount();
-		select({ kind: "edge", id: "b-success-c" });
-		expect(await settled()).toMatchSnapshot();
-	});
-
-	test("a Section selected", async () => {
-		mount();
-		fire("onPaneClick");
-		fire("onNodesChange", [
-			{ type: "select", id: "section:s1", selected: true },
-		]);
-		expect(await settled()).toMatchSnapshot();
-	});
-
-	test("several nodes selected", async () => {
-		mount();
-		select({ kind: "nodes", ids: ["a", "b"] });
+		openSettings();
+		expect(description().value).toBe("");
 		expect(await settled()).toMatchSnapshot();
 	});
 
 	test("an edit not saved yet", async () => {
 		mount();
-		moveA(16);
+		describeFlow("Checks the night");
 		expect(await settled()).toMatchSnapshot();
 	});
 
@@ -385,22 +337,13 @@ describe("the flow editor: what it shows", () => {
 });
 
 describe("the flow editor: keys", () => {
-	test("Cmd+Z and Cmd+Shift+Z walk the history, a drag is one step", async () => {
+	test("Cmd+Z and Cmd+Shift+Z walk the history", async () => {
 		mount();
-		fire("onNodesChange", [
-			{ type: "position", id: "a", position: { x: 8, y: 0 }, dragging: true },
-		]);
-		fire("onNodesChange", [
-			{ type: "position", id: "a", position: { x: 24, y: 0 }, dragging: false },
-		]);
-		moveA(40);
-		expect(at("a")).toEqual({ x: 40, y: 0 });
+		describeFlow("Checks the night");
 		press("z", { metaKey: true });
-		expect(at("a")).toEqual({ x: 24, y: 0 });
-		press("z", { metaKey: true });
-		expect(at("a")).toEqual({ x: 0, y: 0 });
+		expect(description().value).toBe("");
 		press("z", { metaKey: true, shiftKey: true });
-		expect(at("a")).toEqual({ x: 24, y: 0 });
+		expect(description().value).toBe("Checks the night");
 	});
 
 	test("Cmd+S saves a changed flow, and not an unchanged one", async () => {
@@ -409,7 +352,7 @@ describe("the flow editor: keys", () => {
 		press("s", { metaKey: true });
 		await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
 		expect(saves()).toEqual([]);
-		moveA(16);
+		describeFlow("Checks the night");
 		press("s", { metaKey: true });
 		await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
 		expect(saves().length).toBe(1);
@@ -421,7 +364,7 @@ describe("the flow editor: keys", () => {
 		async (role) => {
 			mount({}, role);
 			await settled();
-			moveA(16);
+			describeFlow("Checks the night");
 			const save = [
 				...document.body.querySelectorAll<HTMLButtonElement>("button"),
 			].find((one) => one.textContent === "Save");
@@ -457,130 +400,28 @@ describe("the flow editor: keys", () => {
 		},
 	);
 
-	test("Cmd+G makes a Section of the selected nodes", async () => {
+	test("Escape closes the flow settings, but not from a field", async () => {
 		mount();
-		select({ kind: "nodes", ids: ["a", "b"] });
-		press("g", { metaKey: true });
-		const boxes = (canvas().nodes as { id: string }[])
-			.map((node) => node.id)
-			.filter((id) => id.startsWith("section:"));
-		expect(boxes.length).toBe(2);
-		expect(await settled()).toMatchSnapshot();
-	});
-
-	test("Escape closes the inspector, but not from a field", async () => {
-		mount();
-		select({ kind: "node", id: "b" });
+		openSettings();
 		const before = await settled();
-		const field = document.body.querySelector("input, textarea");
-		expect(field).not.toBeNull();
 		act(() => {
-			fireEvent.keyDown(field as Element, { key: "Escape" });
+			fireEvent.keyDown(description(), { key: "Escape" });
 		});
 		expect(await settled()).toBe(before);
 		press("Escape");
-		expect(canvas().nodes).toBeDefined();
-		const selected = (canvas().nodes as { selected?: boolean }[]).filter(
-			(node) => node.selected,
-		);
-		expect(selected).toEqual([]);
-		expect(await settled()).not.toBe(before);
-		expect(await settled()).toMatchSnapshot();
-	});
-
-	test("i looks inside the selected Subflow, Escape goes back", async () => {
-		mount();
-		select({ kind: "node", id: "e" });
-		press("i");
-		expect(insideSubflow()).toBe(true);
-		expect(await settled()).toMatchSnapshot();
-		press("Escape");
-		expect(insideSubflow()).toBe(false);
-	});
-
-	test("inside a Subflow the edit keys rest", async () => {
-		mount();
-		moveA(16);
-		select({ kind: "node", id: "e" });
-		press("i");
-		expect(insideSubflow()).toBe(true);
-		press("z", { metaKey: true });
-		expect(at("a")).toEqual({ x: 16, y: 0 });
-		press("u");
-		expect(insideSubflow()).toBe(false);
-		press("z", { metaKey: true });
-		expect(at("a")).toEqual({ x: 0, y: 0 });
-	});
-
-	test("a double-click looks inside a Subflow node that got a new id", async () => {
-		mount();
-		select({ kind: "node", id: "e" });
-		const id = document.querySelector<HTMLInputElement>(
-			"input[aria-label='Id']",
-		);
-		if (!id) throw new Error("no id field");
-		act(() => {
-			fireEvent.change(id, { target: { value: "review" } });
-		});
-		act(() => {
-			fireEvent.blur(id);
-		});
-		fire("onNodeDoubleClick", {}, { id: "review" });
-		expect(insideSubflow()).toBe(true);
-	});
-
-	test("the Subflow stack hears Escape before the inspector does", async () => {
-		mount();
-		select({ kind: "node", id: "e" });
-		press("i");
-		expect(insideSubflow()).toBe(true);
-		fire("onNodesChange", [{ type: "select", id: "e", selected: true }]);
-		press("Escape");
-		expect(insideSubflow()).toBe(false);
-		const selected = (canvas().nodes as { id: string; selected?: boolean }[])
-			.filter((node) => node.selected)
-			.map((node) => node.id);
-		expect(selected).toEqual(["e"]);
-		press("Escape");
-		const after = (canvas().nodes as { selected?: boolean }[]).filter(
-			(node) => node.selected,
-		);
-		expect(after).toEqual([]);
-	});
-
-	test("Tab opens the node grid", async () => {
-		mount();
-		const before = await settled();
-		act(() => {
-			fireEvent.pointerDown(document.body);
-		});
-		press("Tab");
-		expect(await settled()).not.toBe(before);
-		expect(await settled()).toMatchSnapshot();
+		expect(
+			document.body.querySelector(
+				"textarea[placeholder='What this flow does, in one line.']",
+			),
+		).toBeNull();
 	});
 });
 
 describe("the flow editor: effects", () => {
-	test("something picked outside the open Section shows the whole flow again", async () => {
-		mount();
-		fire("onNodeDoubleClick", {}, { id: "section:s1" });
-		expect(
-			(canvas().nodes as { id: string }[]).map((node) => node.id).sort(),
-		).toEqual(["c", "d", "outside:in:b", "outside:out:e"]);
-		select({ kind: "node", id: "c" });
-		expect(
-			(canvas().nodes as { id: string }[]).map((node) => node.id).sort(),
-		).toEqual(["c", "d", "outside:in:b", "outside:out:e"]);
-		fire("onNodesChange", [{ type: "select", id: "a", selected: true }]);
-		expect(
-			(canvas().nodes as { id: string }[]).map((node) => node.id).sort(),
-		).toEqual(["a", "b", "e", "section:s1"]);
-	});
-
 	test("leaving with changes asks first", async () => {
 		const view = mount();
 		expect(blocker.options?.shouldBlockFn?.()).toBe(false);
-		moveA(16);
+		describeFlow("Checks the night");
 		expect(blocker.options?.shouldBlockFn?.()).toBe(true);
 		blocker.status = "blocked";
 		act(() => view.again());

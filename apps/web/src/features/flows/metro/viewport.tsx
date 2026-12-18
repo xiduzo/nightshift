@@ -17,10 +17,10 @@ import {
 	useMemo,
 	useRef,
 } from "react";
-import { CanvasControls } from "../canvas";
 import { chamfered } from "./geometry";
 import { LineShader } from "./line-shader";
 import type { ShaderLine } from "./line-strips";
+import { MapControls } from "./map-controls";
 import type { MetroLine, MetroMap, Point } from "./metro-model";
 
 type DrawingNode = Node<{ drawing: ReactNode }, "drawing">;
@@ -101,7 +101,7 @@ export function MetroViewport({
 					className="[--xy-background-color:transparent]"
 					aria-label="Route map of this flow"
 				>
-					<CanvasControls fit={FIT} />
+					<MapControls fit={FIT} />
 					<FocusOn x={focus?.x ?? null} y={focus?.y ?? null} cover={cover} />
 					<MiniMap<DrawingNode>
 						pannable

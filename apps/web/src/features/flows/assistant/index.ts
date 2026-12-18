@@ -2,18 +2,12 @@ export { type AgentChoice, requestAgent } from "./agent-choice";
 export { AgentMenus, type AgentMenusProps } from "./agent-picker";
 export { type Energy, GradeTile, useEnergyOf } from "./energy-grade";
 export {
-	ArgumentsSuggest,
-	CommandSuggest,
 	DescriptionSuggest,
-	ExpressionSuggest,
 	InputsSuggest,
 	isSuggestKey,
-	OutcomesSuggest,
 	OutputSuggest,
 	PromptSuggest,
 	type PromptTarget,
-	RulesSuggest,
-	SetSuggest,
 	selectionOf,
 } from "./field-helpers";
 export {

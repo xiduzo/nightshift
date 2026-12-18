@@ -10,7 +10,6 @@ export const PACKAGE_FLOWS: Record<string, Place> = {
 	kits: M,
 	lists: M,
 	nodes: M,
-	presets: M,
 	recipes: M,
 	schedules: "schedules",
 	secrets: "secrets",

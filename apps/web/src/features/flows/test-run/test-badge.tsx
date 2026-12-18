@@ -9,7 +9,7 @@ import {
 	DropdownMenuTrigger,
 } from "@nightshift/ui/components/dropdown-menu";
 import { PinIcon, SkipForwardIcon, XIcon } from "lucide-react";
-import { outcomeLabel } from "../canvas";
+import { outcomeLabel } from "../outcomes";
 import { marksText } from "./marks";
 import type { TestMarksApi } from "./use-test-marks";
 

@@ -1,5 +1,4 @@
 import type { Flow, FlowEdge, FlowSection } from "../flow";
-import { nodeOutcomes } from "../flow";
 import { nodesWithin, sectionPath } from "./tree";
 
 export type SectionProblem =
@@ -104,72 +103,6 @@ export function canMakeSection(
 	if (problems.length > 0 || entry === undefined)
 		return { ok: false, problems };
 	return { ok: true, entry };
-}
-
-export type SectionExit = {
-	from: string;
-	outcome: string;
-	label: string;
-	edges: FlowEdge[];
-};
-
-export type SectionBoundary = {
-	entry: string | null;
-	entries: string[];
-	start: boolean;
-	incoming: FlowEdge[];
-	outgoing: SectionExit[];
-};
-
-export function sectionBoundary(
-	flow: Flow,
-	nodeIds: readonly string[],
-): SectionBoundary {
-	const known = new Set(flow.nodes.map((node) => node.id));
-	const members = new Set(nodeIds.filter((id) => known.has(id)));
-	const entries = entriesOf(flow, members);
-	const incoming: FlowEdge[] = [];
-	const leaving = new Map<string, SectionExit>();
-	for (const edge of flow.edges) {
-		if (!known.has(edge.from) || !known.has(edge.to)) continue;
-		const inside = members.has(edge.from);
-		if (inside === members.has(edge.to)) continue;
-		if (!inside) {
-			incoming.push(edge);
-			continue;
-		}
-		const key = `${edge.from}\u0000${edge.outcome}`;
-		const exit = leaving.get(key);
-		if (exit) exit.edges.push(edge);
-		else {
-			leaving.set(key, {
-				from: edge.from,
-				outcome: edge.outcome,
-				label: `${edge.from} · ${edge.outcome}`,
-				edges: [edge],
-			});
-		}
-	}
-
-	const nodeOrder = new Map(flow.nodes.map((node, at) => [node.id, at]));
-	const outcomeOrder = (exit: SectionExit) => {
-		const node = flow.nodes.find((candidate) => candidate.id === exit.from);
-		const index = node ? nodeOutcomes(node).indexOf(exit.outcome) : -1;
-		return index === -1 ? Number.MAX_SAFE_INTEGER : index;
-	};
-	const outgoing = [...leaving.values()].sort(
-		(a, b) =>
-			(nodeOrder.get(a.from) ?? 0) - (nodeOrder.get(b.from) ?? 0) ||
-			outcomeOrder(a) - outcomeOrder(b),
-	);
-
-	return {
-		entry: entries.length === 1 ? (entries[0] ?? null) : null,
-		entries,
-		start: members.has(flow.start),
-		incoming,
-		outgoing,
-	};
 }
 
 export function sectionOf(flow: Flow, nodeId: string): FlowSection | undefined {

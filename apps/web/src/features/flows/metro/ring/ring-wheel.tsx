@@ -1,7 +1,7 @@
 import { Kbd } from "@nightshift/ui/components/kbd";
 import { cn } from "@nightshift/ui/lib/utils";
 import { type LucideIcon, PackageIcon } from "lucide-react";
-import { OUTCOME_COLOR_STYLE } from "../../canvas";
+import { OUTCOME_COLOR_STYLE } from "../../outcomes";
 import type { Point, StationShape } from "../metro-model";
 import { Mark } from "../station-mark";
 import {

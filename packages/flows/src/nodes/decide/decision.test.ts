@@ -1,8 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { FLOW_VERSION, flowSchema } from "../../flow";
-import { withDecidedBy, withValueBy } from "../../flows";
 import { validateFlow } from "../../validate";
-import { valueNode } from "../shape/value";
 import type { DecisionNode } from "./decision";
 
 function gate(extra: Partial<DecisionNode> = {}): DecisionNode {
@@ -38,58 +36,6 @@ describe("lockScreen", () => {
 
 	test("must be a boolean", () => {
 		expect(() => parse({ ...gate(), lockScreen: "yes" })).toThrow();
-	});
-
-	test("goes when a person no longer decides, and stays while one does", () => {
-		const node = gate({ lockScreen: true });
-		expect("lockScreen" in withDecidedBy(node, "rule")).toBe(false);
-		expect("lockScreen" in withDecidedBy(node, "model")).toBe(false);
-		expect(withDecidedBy(node, "person").lockScreen).toBe(true);
-	});
-});
-
-describe("decider", () => {
-	test("a model starts on the decider from Settings, else TypeSafe", () => {
-		expect(withDecidedBy(gate(), "model").decider).toBe("typesafe");
-		expect(
-			withDecidedBy(gate(), "model", { decisionDecider: "ollaya" }).decider,
-		).toBe("ollaya");
-	});
-
-	test("goes with its model when a model no longer decides", () => {
-		const node = gate({
-			by: "model",
-			decider: "openai",
-			model: "m",
-			profile: { device: "mac", profile: "triage" },
-		});
-		for (const by of ["person", "rule"] as const) {
-			const next = withDecidedBy(node, by);
-			expect("decider" in next || "model" in next).toBe(false);
-			expect("profile" in next).toBe(false);
-		}
-		expect(
-			withValueBy(
-				{
-					...withValueBy(valueNode("v", { x: 0, y: 0 }), "model"),
-					profile: { device: "mac", profile: "triage" },
-				},
-				"rule",
-			),
-		).not.toHaveProperty("profile");
-	});
-
-	test("a Value by a rule has none; by a model, one that can make a value", () => {
-		const rule = valueNode("shape", { x: 0, y: 0 });
-		expect("decider" in rule).toBe(false);
-		const model = withValueBy(rule, "model");
-		expect(model.decider).toBe("openrouter");
-		expect(
-			withValueBy({ ...model, decider: "typesafe" }, "rule"),
-		).not.toHaveProperty("decider");
-		expect(withValueBy({ ...rule, decider: "typesafe" }, "model").decider).toBe(
-			"openrouter",
-		);
 	});
 });
 
@@ -155,15 +101,6 @@ describe("deadline", () => {
 			'Decision node "ship" has a deadline, but a model decides it. Only a Gate waits for an answer. Remove the deadline, or let a person decide.',
 		]);
 	});
-
-	test("goes when a person no longer decides", () => {
-		const node = gate({ deadline: { minutes: 5, choose: "reject" } });
-		expect("deadline" in withDecidedBy(node, "rule")).toBe(false);
-		expect(withDecidedBy(node, "person").deadline).toEqual({
-			minutes: 5,
-			choose: "reject",
-		});
-	});
 });
 
 describe("title", () => {
@@ -207,11 +144,5 @@ describe("title", () => {
 				}),
 			),
 		).toEqual([expect.stringContaining("has a title")]);
-	});
-
-	test("a switch away from a person drops it", () => {
-		expect(
-			withDecidedBy(gate({ title: "Merge?" }), "rule").title,
-		).toBeUndefined();
 	});
 });

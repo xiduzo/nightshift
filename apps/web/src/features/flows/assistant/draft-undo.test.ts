@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { type Flow, moveNodes, newFlow, updateNode } from "@nightshift/flows";
+import { type Flow, newFlow } from "@nightshift/flows";
 import { canUndo, undoDraft } from "./draft-undo";
 
 function editorDraft(initial: Flow) {
@@ -14,10 +14,13 @@ function editorDraft(initial: Flow) {
 
 const before = newFlow();
 const nodeId = before.nodes[0]?.id ?? "";
-const after = updateNode(before, nodeId, (node) => ({
-	...node,
-	name: "Proposed",
-}));
+const named = (flow: Flow, name: string): Flow => ({
+	...flow,
+	nodes: flow.nodes.map((node) =>
+		node.id === nodeId ? { ...node, name } : node,
+	),
+});
+const after = named(before, "Proposed");
 
 describe("Apply, then Undo", () => {
 	test("brings the draft back", () => {
@@ -27,14 +30,10 @@ describe("Apply, then Undo", () => {
 		expect(editor.readFlow()).toBe(before);
 	});
 
-	test("still works after the canvas made a new object of the same flow", () => {
+	test("still works after the editor made a new object of the same flow", () => {
 		const editor = editorDraft(before);
 		editor.changeFlow(() => after);
-		const node = after.nodes[0];
-		if (!node) throw new Error("no node");
-		editor.changeFlow((flow) =>
-			moveNodes(flow, new Map([[node.id, node.position]])),
-		);
+		editor.changeFlow((flow) => structuredClone(flow));
 		expect(editor.readFlow()).not.toBe(after);
 		expect(undoDraft(editor, { before, after })).toBe(true);
 		expect(editor.readFlow()).toBe(before);
@@ -43,9 +42,7 @@ describe("Apply, then Undo", () => {
 	test("keeps a real change made since, and says it did not undo", () => {
 		const editor = editorDraft(before);
 		editor.changeFlow(() => after);
-		editor.changeFlow((flow) =>
-			updateNode(flow, nodeId, (node) => ({ ...node, name: "Mine" })),
-		);
+		editor.changeFlow((flow) => named(flow, "Mine"));
 		const changed = editor.readFlow();
 		expect(undoDraft(editor, { before, after })).toBe(false);
 		expect(editor.readFlow()).toBe(changed);

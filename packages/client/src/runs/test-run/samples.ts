@@ -1,9 +1,4 @@
-import {
-	type Flow,
-	type FlowNode,
-	standInOutcomes,
-	standsIn,
-} from "@nightshift/flows";
+import type { Flow, FlowNode } from "@nightshift/flows";
 import type { RunDetail, StepSummary } from "../types";
 
 export type NodeSample = {
@@ -64,27 +59,6 @@ export function pinnedSamples(
 	}
 	return samples;
 }
-
-export function pinProblem(
-	node: FlowNode,
-	sample: NodeSample | undefined,
-): string | null {
-	if (!standsIn(node)) return "A test run always runs this node.";
-	if (sample === undefined) return "Run the flow first. Then pin its output.";
-	if (sample.endedAt === null) return "Its step runs now.";
-	if (sample.test === "skipped") return "It was skipped in that run.";
-	if (sample.outcome === null || UNFINISHED.has(sample.outcome))
-		return "Its step did not finish in that run.";
-	if (!standInOutcomes(node).includes(sample.outcome))
-		return `It has no outcome "${sample.outcome}" now.`;
-	return null;
-}
-
-const UNFINISHED: ReadonlySet<string> = new Set([
-	"error",
-	"stopped",
-	"interrupted",
-]);
 
 function sampleOf(
 	run: SampleRun,

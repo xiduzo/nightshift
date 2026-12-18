@@ -102,14 +102,3 @@ export function toldLearningFileName(personId: string): string {
 	const key = personId.replace(/[^A-Za-z0-9_-]/g, "-").slice(0, 64);
 	return `told-${/[A-Za-z0-9]/.test(key) ? key : "person"}.md`;
 }
-
-export function knowledgeFoldersOf(paths: readonly string[]): string[] {
-	const folders = new Set<string>();
-	for (const path of paths) {
-		const parts = path.split("/").slice(0, -1);
-		for (let i = 1; i <= parts.length; i++) {
-			folders.add(parts.slice(0, i).join("/"));
-		}
-	}
-	return [...folders].sort();
-}

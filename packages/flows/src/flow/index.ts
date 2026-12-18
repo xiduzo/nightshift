@@ -51,7 +51,6 @@ export {
 	policyFromSettings,
 	type ResolvedPolicy,
 	readFlow,
-	type SectionColor,
 	sectionColors,
 	type VariableType,
 	variableTypeSchema,

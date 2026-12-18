@@ -31,7 +31,7 @@ import {
 import { CircleAlertIcon } from "lucide-react";
 import { Bar, BarChart, XAxis } from "recharts";
 import { formatCost, formatSpan } from "@/shared/format";
-import { OUTCOME_COLOR_STYLE } from "../canvas";
+import { OUTCOME_COLOR_STYLE } from "../outcomes";
 import { nameOf } from "./route-facts";
 import type { WorthALook } from "./worth-a-look";
 

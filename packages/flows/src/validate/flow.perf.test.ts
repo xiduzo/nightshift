@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { FLOW_VERSION, type Flow } from "../flow";
 import { fanOutsOf } from "../flow/walk/branches";
-import { moveNodes } from "../flows/graph/graph";
 import { commandNode } from "../nodes/do/command";
 import { validateFlow } from "./flow";
 
@@ -136,23 +135,5 @@ describe("flow checks stay linear", () => {
 		);
 		expectLinear(measured, 4);
 		expect(fanOutsOf(large)).toHaveLength(1);
-	}, 20_000);
-
-	test("moving every node", () => {
-		const place = (flow: Flow) => {
-			const positions = new Map(
-				flow.nodes.map((node, i) => [node.id, { x: i, y: 8 }]),
-			);
-			return moveNodes(flow, positions);
-		};
-		const small = chain(400);
-		const large = chain(1600);
-		const measured = costs(
-			() => place(small),
-			() => place(large),
-			400,
-		);
-		expectLinear(measured, 4);
-		expect(place(large).nodes[3]?.position).toEqual({ x: 3, y: 8 });
 	}, 20_000);
 });

@@ -1,51 +1,25 @@
 import type { Flow, FlowIssue } from "@nightshift/flows";
-import { callersOf } from "@nightshift/flows";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useBlocker, useNavigate } from "@tanstack/react-router";
-import { ReactFlowProvider, useReactFlow } from "@xyflow/react";
-import {
-	type ComponentProps,
-	useCallback,
-	useEffect,
-	useMemo,
-	useState,
-} from "react";
+import { useBlocker } from "@tanstack/react-router";
+import { useCallback, useMemo, useState } from "react";
 import { projectQueries } from "@/features/projects";
 import { FlowAssistantContext } from "../assistant";
-import {
-	DeviceNamesContext,
-	EnterSubflowContext,
-	OpenFlowContext,
-	useFlowShape,
-	useSubflowStack,
-} from "../canvas";
 import type { ChatLink } from "../chat";
 import { proposalCanvas, useChatPanel } from "../chat";
 import type { WorthALook } from "../routes";
 import { useTestMarks } from "../test-run";
-import type { CatalogEntry } from "./add-node";
 import { useNodeAdder } from "./add-node";
-import { useFlowClipboard } from "./clipboard";
 import { checkFlow } from "./draft";
-import { EditorCanvas } from "./editing-canvas";
 import { EditorDialogs } from "./editor-dialogs";
-import { EditorHeader, type EditorView } from "./editor-header";
+import { EditorHeader } from "./editor-header";
 import { EditorPanels } from "./editor-panels";
+import { FlowInspector } from "./inspector";
 import { MapView } from "./map-view";
 import { ProjectFlowsContext, ProjectFolderContext } from "./project";
 import { useRevisionView } from "./revisions";
 import { useFlowSave } from "./saving";
-import { sectionEdits } from "./sections";
-import { selectedInspector } from "./selected-inspector";
 import type { PartEdit } from "./sentence";
-import {
-	createEditingSession,
-	type EditingSession,
-	useEditingSession,
-	useSettledSession,
-} from "./session";
-import { SubflowView } from "./subflow-view";
-import { useCalledFlows } from "./use-called-flows";
+import { createEditingSession, useEditingSession } from "./session";
 import { useEditorData } from "./use-editor-data";
 import { useEditorKeys, useEscapeCloses } from "./use-editor-keys";
 import { useNodeSamples } from "./use-node-samples";
@@ -63,17 +37,7 @@ type Props = {
 	canCopyKits?: boolean;
 };
 
-const CHAT_PANEL_COVERS_PX = 380 + 12;
-
-export function FlowEditor(props: Props) {
-	return (
-		<ReactFlowProvider>
-			<Editor {...props} />
-		</ReactFlowProvider>
-	);
-}
-
-function Editor({
+export function FlowEditor({
 	projectId,
 	projectName,
 	name,
@@ -85,24 +49,13 @@ function Editor({
 	onRevisionLinkUsed,
 	canCopyKits = true,
 }: Props) {
-	const navigate = useNavigate();
 	const queryClient = useQueryClient();
-	const { fitView } = useReactFlow();
 
 	const [session] = useState(() =>
 		createEditingSession(initialFlow, { saved: initiallySaved }),
 	);
-	const {
-		draft,
-		canUndo,
-		canRedo,
-		revision,
-		dirty,
-		everSaved,
-		selection,
-		openSection,
-		madeSection,
-	} = useSettledSession(session);
+	const { draft, canUndo, canRedo, revision, dirty, everSaved, selected } =
+		useEditingSession(session);
 	const {
 		revisionsOpen,
 		setRevisionsOpen,
@@ -112,17 +65,9 @@ function Editor({
 		setShownRevision,
 	} = useRevisionView({ revisionLink, onRevisionLinkUsed });
 	const [copying, setCopying] = useState(false);
-	const [subflowOf, setSubflowOf] = useState<string | null>(null);
 
-	const {
-		projectFlows,
-		nodeDefaults,
-		policyDefaults,
-		connections,
-		place,
-		deviceNames,
-		folder,
-	} = useEditorData(projectId, name);
+	const { projectFlows, nodeDefaults, policyDefaults, place, folder } =
+		useEditorData(projectId, name);
 	const testMarks = useTestMarks({ projectId, flowName: name, flow: draft });
 	const [testRunId, setTestRunId] = useState<string | null>(null);
 	const samples = useNodeSamples({
@@ -131,13 +76,10 @@ function Editor({
 		flow: draft,
 		runId: testRunId ?? undefined,
 	});
-	const shape = useFlowShape(draft);
-	const check = useMemo(() => checkFlow(shape, place), [shape, place]);
+	const check = useMemo(() => checkFlow(draft, place), [draft, place]);
 	const [starting, setStarting] = useState(false);
-	const [view, setView] = useState<EditorView>("canvas");
 	const { savable } = check;
 	const [settingsOpen, setSettingsOpen] = useState(false);
-	const [dragging, setDragging] = useState<CatalogEntry | null>(null);
 	const errorCount = check.issues.filter(
 		(issue) => issue.severity === "error",
 	).length;
@@ -151,25 +93,7 @@ function Editor({
 		savable,
 	});
 
-	const { openFlow, flowsSupport } = useCalledFlows({
-		navigate,
-		projectId,
-		name,
-		draft,
-		place,
-		nodeDefaults,
-		session,
-		saveFlow,
-		onSaved,
-		projectFlows,
-	});
-
-	const sections = useMemo(() => sectionEdits(session), [session]);
-	const subflowSection = draft.sections?.find(
-		(section) => section.id === subflowOf,
-	);
-	const clipboard = useFlowClipboard(session);
-	const { editKeysRef } = useEditorKeys({ save, session, sections });
+	const { editKeysRef } = useEditorKeys({ save });
 
 	const blocker = useBlocker({
 		shouldBlockFn: () => session.get().dirty,
@@ -182,63 +106,22 @@ function Editor({
 		: errorCount > 0
 			? "Fix the errors first."
 			: null;
-	const callers = projectFlows.flows ? callersOf(name, projectFlows.flows) : [];
 
-	const selectNode = (nodeId: string) => {
-		if (session.selectNode(nodeId))
-			void fitView({ nodes: [{ id: nodeId }], duration: 300, maxZoom: 1 });
-	};
+	const selectNode = (nodeId: string) => session.select(nodeId);
 
 	const selectIssue = (issue: FlowIssue) => {
-		if (issue.nodeId && draft.nodes.some((node) => node.id === issue.nodeId)) {
-			selectNode(issue.nodeId);
-			return;
-		}
-		const issueSection = draft.sections?.find(
-			(section) => section.id === issue.sectionId,
-		);
-		if (issueSection) {
-			session.select({ kind: "section", id: issueSection.id });
-			void fitView({
-				nodes: [{ id: `section:${issueSection.id}` }],
-				duration: 300,
-				maxZoom: 1,
-			});
-			return;
-		}
-		const edge = draft.edges.find((candidate) => candidate.id === issue.edgeId);
-		if (edge) {
-			session.select({ kind: "edge", id: edge.id });
-			void fitView({
-				nodes: [{ id: edge.from }, { id: edge.to }],
-				duration: 300,
-				maxZoom: 1,
-			});
-		}
+		const nodeId =
+			issue.nodeId ??
+			draft.edges.find((edge) => edge.id === issue.edgeId)?.from ??
+			draft.sections?.find((section) => section.id === issue.sectionId)
+				?.nodes[0];
+		if (nodeId) selectNode(nodeId);
 	};
 
 	const selectedNode =
-		selection?.kind === "node"
-			? draft.nodes.find((node) => node.id === selection.id)
+		selected !== null
+			? draft.nodes.find((node) => node.id === selected)
 			: undefined;
-	const selectedEdge =
-		selection?.kind === "edge"
-			? draft.edges.find((edge) => edge.id === selection.id)
-			: undefined;
-	const selectedSection =
-		selection?.kind === "section"
-			? draft.sections?.find((section) => section.id === selection.id)
-			: undefined;
-
-	const subflows = useSubflowStack({
-		flow: draft,
-		selectedNodeId: selectedNode?.id ?? null,
-		beforeEnter: () => {
-			session.select(null);
-			setSettingsOpen(false);
-		},
-	});
-
 	const assistant = {
 		projectId,
 		flowName: name,
@@ -261,18 +144,9 @@ function Editor({
 		[shownRevision],
 	);
 	const preview = revisionPreview ?? chat.preview;
-	// biome-ignore lint/correctness/useExhaustiveDependencies: runs after each render that changed the draft, the selection or the open Section.
-	useEffect(() => {
-		if (!preview) session.settle();
-	}, [session, preview, draft, selection, openSection]);
-	editKeysRef.current =
-		preview || subflows.inside
-			? null
-			: {
-					undo: session.undo,
-					redo: session.redo,
-					...clipboard,
-				};
+	editKeysRef.current = preview
+		? null
+		: { undo: session.undo, redo: session.redo };
 
 	const nodeAdder = useNodeAdder({
 		session,
@@ -280,33 +154,20 @@ function Editor({
 		flowName: name,
 		flows: projectFlows.flows,
 		defaults: nodeDefaults,
-		disabled: Boolean(preview) || subflows.inside,
+		disabled: Boolean(preview),
 		canCopyKits,
 	});
 
-	const previewCheck = useMemo(
-		() => preview && checkFlow(preview.proposed, place),
-		[preview, place],
-	);
-
-	const inspector = selectedInspector({
-		selectedNode,
-		selectedEdge,
-		selectedSection,
-		settingsOpen,
-		projectId,
-		name,
-		draft,
-		session,
-		flowsSupport,
-		connections,
-		policyDefaults,
-		check,
-		madeSection,
-		sections,
-		selectNode,
-		setSubflowOf,
-	});
+	const inspector =
+		settingsOpen && !selectedNode ? (
+			<FlowInspector
+				flow={draft}
+				name={name}
+				projectId={projectId}
+				policyDefaults={policyDefaults}
+				onChange={(change) => session.edit(change, "settings")}
+			/>
+		) : null;
 
 	const partEdit =
 		mayChange && !preview
@@ -335,7 +196,7 @@ function Editor({
 						: node,
 				),
 			}));
-		session.select({ kind: "node", id: look.nodeId });
+		session.select(look.nodeId);
 	};
 
 	const closeInspector = useCallback(() => {
@@ -370,118 +231,57 @@ function Editor({
 				selectNode={selectNode}
 				setStarting={setStarting}
 				runBlockedBy={runBlockedBy}
-				view={view}
-				setView={setView}
+				openSettings={() => {
+					session.select(null);
+					setSettingsOpen(true);
+				}}
 			/>
 
-			<DeviceNamesContext.Provider value={deviceNames}>
-				<ProjectFlowsContext.Provider value={projectFlows.flows}>
-					<ProjectFolderContext.Provider value={folder}>
-						<div className="relative h-[calc(100svh-3.5rem)] min-h-0">
-							<div className="absolute inset-0" inert={subflows.inside}>
-								{view === "map" ? (
-									<FlowAssistantContext.Provider value={assistant}>
-										<MapView
-											projectId={projectId}
-											name={name}
-											flow={preview?.flow ?? draft}
-											selected={preview ? null : (selectedNode ?? null)}
-											onSelect={(id) => session.select({ kind: "node", id })}
-											builder={
-												preview || subflows.inside || !mayChange
-													? undefined
-													: nodeAdder.builder
-											}
-											edit={partEdit}
-											onLook={(look) => takeLook(look)}
-											onClose={() => session.select(null)}
-										/>
-									</FlowAssistantContext.Provider>
-								) : (
-									<OpenFlowContext.Provider value={openFlow}>
-										<EnterSubflowContext.Provider value={subflows.enter}>
-											<DraftCanvas
-												key={
-													revisionPreview
-														? `revision:${shownRevision?.revisionId}`
-														: preview
-															? "proposal"
-															: "draft"
-												}
-												session={session}
-												shown={preview?.flow}
-												routesKey={`${projectId}/${name}${revisionPreview ? `#revision:${shownRevision?.revisionId}` : preview ? "#proposal" : ""}`}
-												check={previewCheck ?? check}
-												onFlowChange={preview ? ignoreChange : session.edit}
-												onMoving={session.moving}
-												preview={preview ?? undefined}
-												coveredRight={chat.open ? CHAT_PANEL_COVERS_PX : 0}
-												onSelect={session.select}
-												onMakeSection={sections.makeSection}
-												onDropNode={nodeAdder.drop}
-												onNodeDoubleClick={subflows.enterNode}
-												onPaneDoubleClick={nodeAdder.show}
-												onOpenSection={session.openSection}
-												flowLabel={name}
-												samples={samples}
-												test={testMarks}
-											/>
-										</EnterSubflowContext.Provider>
-									</OpenFlowContext.Provider>
-								)}
-							</div>
-
-							<EditorPanels
-								view={view}
-								subflows={subflows}
-								projectId={projectId}
-								name={name}
-								draft={draft}
-								callers={callers}
-								settingsOpen={settingsOpen}
-								selection={selection}
-								setSettingsOpen={setSettingsOpen}
-								session={session}
-								shownRevision={shownRevision}
-								setShownRevision={setShownRevision}
-								setRevisionsOpen={setRevisionsOpen}
-								preview={preview}
-								chat={chat}
-								testRunId={testRunId}
-								setTestRunId={setTestRunId}
-								nodeAdder={nodeAdder}
-								setDragging={setDragging}
-								check={check}
-								selectIssue={selectIssue}
-								dragging={dragging}
-								project={project}
-								inspector={inspector}
-								closeInspector={closeInspector}
-								assistant={assistant}
-								savable={savable}
-								chatLink={chatLink}
-								onChatLinkUsed={onChatLinkUsed}
-								revision={revision}
-								samples={samples}
-								testMarks={testMarks}
-							/>
-
-							{subflows.inside ? (
-								<OpenFlowContext.Provider value={openFlow}>
-									<SubflowView
-										rootFlow={name}
-										stack={subflows.stack}
-										flows={projectFlows.flows}
-										onEnter={subflows.enter}
-										onGoTo={subflows.goTo}
-										onEdit={openFlow}
-									/>
-								</OpenFlowContext.Provider>
-							) : null}
+			<ProjectFlowsContext.Provider value={projectFlows.flows}>
+				<ProjectFolderContext.Provider value={folder}>
+					<div className="relative h-[calc(100svh-3.5rem)] min-h-0">
+						<div className="absolute inset-0">
+							<FlowAssistantContext.Provider value={assistant}>
+								<MapView
+									projectId={projectId}
+									name={name}
+									flow={preview?.flow ?? draft}
+									selected={preview ? null : (selectedNode ?? null)}
+									onSelect={selectNode}
+									builder={
+										preview || !mayChange ? undefined : nodeAdder.builder
+									}
+									edit={partEdit}
+									onLook={(look) => takeLook(look)}
+									onClose={() => session.select(null)}
+								/>
+							</FlowAssistantContext.Provider>
 						</div>
-					</ProjectFolderContext.Provider>
-				</ProjectFlowsContext.Provider>
-			</DeviceNamesContext.Provider>
+
+						<EditorPanels
+							shownRevision={shownRevision}
+							setShownRevision={setShownRevision}
+							setRevisionsOpen={setRevisionsOpen}
+							preview={preview}
+							chat={chat}
+							testRunId={testRunId}
+							setTestRunId={setTestRunId}
+							check={check}
+							selectIssue={selectIssue}
+							project={project}
+							inspector={inspector}
+							closeInspector={closeInspector}
+							assistant={assistant}
+							savable={savable}
+							chatLink={chatLink}
+							onChatLinkUsed={onChatLinkUsed}
+							revision={revision}
+							samples={samples}
+							testMarks={testMarks}
+						/>
+					</div>
+				</ProjectFolderContext.Provider>
+			</ProjectFlowsContext.Provider>
 
 			<EditorDialogs
 				starting={starting}
@@ -491,10 +291,6 @@ function Editor({
 				draft={draft}
 				testMarks={testMarks}
 				setTestRunId={setTestRunId}
-				subflowSection={subflowSection}
-				setSubflowOf={setSubflowOf}
-				projectFlows={projectFlows}
-				sections={sections}
 				revisionsOpen={revisionsOpen}
 				setRevisionsOpen={setRevisionsOpen}
 				openRevision={openRevision}
@@ -509,26 +305,5 @@ function Editor({
 				blocker={blocker}
 			/>
 		</>
-	);
-}
-
-function ignoreChange() {}
-
-function DraftCanvas({
-	session,
-	shown,
-	...props
-}: Omit<
-	ComponentProps<typeof EditorCanvas>,
-	"flow" | "selection" | "openSection"
-> & { session: EditingSession; shown: Flow | undefined }) {
-	const { draft, selection, openSection } = useEditingSession(session);
-	return (
-		<EditorCanvas
-			{...props}
-			flow={shown ?? draft}
-			selection={shown ? null : selection}
-			openSection={shown ? null : openSection}
-		/>
 	);
 }

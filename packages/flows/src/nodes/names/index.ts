@@ -1,7 +1,6 @@
 export {
 	calledFlowNameSchema,
 	flowNameSchema,
-	kitNameSchema,
 	labelSchema,
 	nameSchema,
 	nodeIdSchema,

@@ -6,6 +6,5 @@ export {
 	type HarnessName,
 	harnessInfo,
 	isHarnessName,
-	switchHarness,
 	useCustomAgents,
 } from "./harnesses";

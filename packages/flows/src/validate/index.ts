@@ -1,14 +1,10 @@
-export {
-	parseFlow,
-	validateFlow,
-} from "./flow";
+export { parseFlow, validateFlow } from "./flow";
 export type {
 	FlowFile,
 	FlowIssue,
 	FlowListItem,
 	LoadedFlow,
 	ProjectFlowMap,
-	ValidateOptions,
 } from "./issues";
 export { checkNodeWith } from "./nodes";
 export {

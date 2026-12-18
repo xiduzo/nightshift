@@ -5,8 +5,8 @@ import { cn } from "@nightshift/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { GradeTile } from "../../assistant";
-import { FAMILY_TILE, nodeMeta } from "../../canvas";
 import { type MetroBuilder, MetroMap } from "../../metro";
+import { FAMILY_TILE, nodeMeta } from "../../node-kinds";
 import {
 	type LookAction,
 	RouteLegend,

@@ -10,7 +10,6 @@ export {
 	KNOWLEDGE_RECONCILE_FILE,
 	KNOWLEDGE_SEARCH_FILE,
 	KNOWLEDGE_STAGING_SUFFIX,
-	knowledgeFoldersOf,
 	type LearningScope,
 	type LearningState,
 	learningPathIn,

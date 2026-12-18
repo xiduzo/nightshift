@@ -14,7 +14,7 @@ import {
 	NativeSelectOption,
 } from "@nightshift/ui/components/native-select";
 import { ArrowRightIcon, PlusIcon } from "lucide-react";
-import { outcomeStyle } from "../../../canvas";
+import { outcomeStyle } from "../../../outcomes";
 import { nameOf } from "../sentence-model";
 import type { PartContext } from "./part-context";
 

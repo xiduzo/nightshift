@@ -1,15 +1,7 @@
 export {
-	defaultEach,
-	emptySource,
-	emptyUntil,
 	missingConnections,
-	newElementFlow,
 	newFlow,
-	withConnections,
-	withDecidedBy,
 	withOutputSchema,
-	withTool,
-	withValueBy,
 	withWrites,
 } from "./nodes";
 export {
@@ -17,13 +9,7 @@ export {
 	type NodeOption,
 	nodeOptions,
 	type OptionNode,
-	removeOutcome,
 	renameOutcome,
-	restoreAgentOutcomes,
-	restoreCallEach,
-	restoreOutcome,
 	setAgentOutcomes,
-	setCallEach,
-	uniqueOptionName,
 	withOptions,
 } from "./outcomes";

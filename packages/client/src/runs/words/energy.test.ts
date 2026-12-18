@@ -5,8 +5,6 @@ import {
 	energyChange,
 	energyCompared,
 	energyLead,
-	leafSentence,
-	leafShort,
 	measuredWords,
 	usualRunEnergy,
 } from "./energy";
@@ -58,14 +56,6 @@ describe("the usual run", () => {
 
 test("a share of runs in cleaner hours", () => {
 	expect(cleanerShareWords({ in: 2, of: 3 })).toBe("67% in cleaner hours");
-});
-
-test("a leaf says what it saves and how the profile did", () => {
-	const leaf = { saves: 66, good: 9, runs: 10 };
-	expect(leafShort(leaf)).toBe("leaf, ≈ 66% less energy");
-	expect(leafSentence("sonnet", leaf)).toBe(
-		"Leaf: sonnet used ≈ 66% less energy on this step, and did well in 9 of 10 runs.",
-	);
 });
 
 describe("the energy of several runs", () => {

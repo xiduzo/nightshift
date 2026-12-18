@@ -1,6 +1,6 @@
 import type { EndStatus } from "@nightshift/flows";
 import type { ReactNode } from "react";
-import { END_STATUS_LABEL } from "../../../canvas";
+import { END_STATUS_LABEL } from "../../../node-kinds";
 import {
 	CodeBox,
 	Duration,

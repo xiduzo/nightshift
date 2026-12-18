@@ -209,21 +209,6 @@ Flow health is the card of flows on a project's page, one row per flow. Keep its
 - An opened row has no details dialog. Its numbers come from the runs, never from a guess.
 - A test run is not in a row: not in its last runs, its numbers or its latest report.
 
-### Flow canvas
-
-The canvas of the flow editor keeps these rules:
-
-- **A Section opens and closes by zoom.** A box that fills 90 % of the canvas in either direction opens on the next zoom in (`OPEN_SHARE`). An open Section closes below 40 % of the zoom that fits it (`CLOSE_SHARE`). After it closes, the box shows at 55 % (`CLOSED_SHARE`). The shares are far apart, so a box that just closed does not open again on the next step in, and the other way round. A change of one share must keep the distance to the other two, or a box flickers (`apps/web/src/features/flows/canvas/sections/section-focus.ts`).
-- **After a zoom closes a Section, the wheel does nothing until it is still for 200 ms** (`QUIET_MS`). A trackpad glides on after the gesture. The rest of the gesture must not zoom the whole flow out past the box (`apps/web/src/features/flows/canvas/sections/section-zoom.tsx`).
-- **The text of a node is hidden in the overview, not removed.** The node keeps its size, so the layout and the edges stay where they are. A node that shrinks makes the routes of "Lay out" miss it. The overview text follows the zoom in steps of 0.05 below `OVERVIEW_ZOOM` (0.55). So a node redraws a few times in a zoom gesture, not on every frame (`apps/web/src/features/flows/canvas/nodes/flow-node.tsx`, `apps/web/src/features/flows/canvas/nodes/overview-text.ts`).
-- **A node that a run did not reach, or that the flow lost, keeps an opaque card.** Only its content fades. Edges and nodes behind a transparent card would show through (`apps/web/src/features/flows/canvas/nodes/flow-node.tsx`).
-- **The sample strip of a node has a fixed height, at the bottom of the card.** It shows in one line what the node gave in the newest run of the flow. When the node is pinned or skipped, it shows what the node gives in a test run. No handle moves, so the routes of the last layout hold. A click selects the node (`apps/web/src/features/flows/canvas/nodes/sample-strip.tsx`).
-- **"Lay out" is roomy on purpose.** A label squeezed between two nodes is unreadable. The spacing is 64 px between nodes, 96 px between layers and 24 px between an edge and a node (`apps/web/src/features/flows/canvas/layout/elk-graph.ts`).
-- **The layout makes room only for an edge label at rest.** A label that opens on hover or on selection lies over the nodes, also over a selected node (`apps/web/src/features/flows/canvas/edges/outcome-edge.tsx`).
-- **"Lay out" picks the direction whose nodes show biggest, and left to right wins a near tie.** `layoutBest` lays out each candidate: left to right, top to bottom, and wrapped into rows. A flow reads best left to right. So another direction must make the nodes 10 % bigger in the viewport (`GAIN = 1.1`). Without a viewport, the direction is left to right (`apps/web/src/features/flows/canvas/layout/layout-best.ts`).
-- **The canvas draws one edge for each pair of nodes.** Two outcomes of a node that lead to the same node are one line, with one label that lists both ("pass · changes"). The flow file keeps every edge (`apps/web/src/features/flows/canvas/edges/edge-groups.ts`).
-- **A data link is a dotted line, and no edge of the flow.** It goes from a node to a node that reads it in a template or a rule (`useDataLinks`). A person cannot select, focus or delete it, because a delete would not change the flow. It lies under the outcome edges. It leaves the bottom of the node that is read and enters the top of the reader. A node with no outcome, such as an End, starts no data link (`apps/web/src/features/flows/canvas/data-links/data-links.ts`, `apps/web/src/features/flows/canvas/data-links/data-edge.tsx`).
-
 ### Run page topics
 
 - The right side of a run page is calm. It has three parts: where the run is on top, what needs a look in the middle, and **In this run** at the bottom (pen frames "Run page · sidebar v15 · calm" and "v15 · In this run, opened").

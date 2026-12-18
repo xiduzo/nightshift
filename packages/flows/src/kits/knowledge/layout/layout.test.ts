@@ -12,7 +12,6 @@ import {
 	KNOWLEDGE_RECONCILE_FILE,
 	KNOWLEDGE_SEARCH_FILE,
 	KNOWLEDGE_STAGING_SUFFIX,
-	knowledgeFoldersOf,
 	NOT_TOPICS_FILE,
 	PROPOSED_LEARNINGS_DIR,
 	proposedLearningAt,
@@ -208,25 +207,6 @@ done`,
 		expect(lines).toContain("yes");
 		expect(lines).toContain("no");
 	});
-
-	test("gives every folder that holds a file, at any depth, sorted", () => {
-		expect(
-			knowledgeFoldersOf([
-				"README.md",
-				"research/papers/2013-gem.md",
-				"books/graham.md",
-				"research/replications/gem.md",
-				"learnings/accepted/costs.md",
-			]),
-		).toEqual([
-			"books",
-			"learnings",
-			"learnings/accepted",
-			"research",
-			"research/papers",
-			"research/replications",
-		]);
-	});
 });
 
 describe("the file of the notes one person told", () => {
@@ -242,23 +222,6 @@ describe("the file of the notes one person told", () => {
 });
 
 describe("the scope of a learning", () => {
-	test("the folders of the scopes are folders an Agent node may pick, at each depth", () => {
-		expect(
-			knowledgeFoldersOf([
-				"learnings/accepted/told-ada.md",
-				"learnings/accepted/flows/nightly/nodes/review/fix/run-1.md",
-			]),
-		).toEqual([
-			"learnings",
-			"learnings/accepted",
-			"learnings/accepted/flows",
-			"learnings/accepted/flows/nightly",
-			"learnings/accepted/flows/nightly/nodes",
-			"learnings/accepted/flows/nightly/nodes/review",
-			"learnings/accepted/flows/nightly/nodes/review/fix",
-		]);
-	});
-
 	const project: LearningScope = { kind: "project" };
 	const flow: LearningScope = { kind: "flow", flow: "nightly-check" };
 	const node: LearningScope = {

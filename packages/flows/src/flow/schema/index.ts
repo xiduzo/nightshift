@@ -18,7 +18,6 @@ export {
 	type PolicyValues,
 	policyFromSettings,
 	type ResolvedPolicy,
-	type SectionColor,
 	sectionColors,
 	type VariableType,
 	variableTypeSchema,

@@ -5,18 +5,9 @@ import {
 	NODE_FAMILY,
 	NODE_FAMILY_LABEL,
 	type NodeFamily,
-	VALUE_PRESETS,
-	type ValuePresetName,
 } from "@nightshift/flows";
-import {
-	ArrowDownWideNarrowIcon,
-	Columns3Icon,
-	CopyMinusIcon,
-	FunnelIcon,
-	ListStartIcon,
-	type LucideIcon,
-} from "lucide-react";
-import { NODE_TYPE, type PaletteItem, paletteMeta } from "../../canvas";
+import type { LucideIcon } from "lucide-react";
+import { NODE_TYPE, type PaletteItem, paletteMeta } from "../../node-kinds";
 
 const ITEMS: PaletteItem[] = [
 	"agent",
@@ -50,7 +41,6 @@ export type Takes = "nothing" | "value";
 
 export type CatalogAdd =
 	| { kind: "node"; item: PaletteItem }
-	| { kind: "preset"; preset: ValuePresetName }
 	| {
 			kind: "kit";
 			flow: string;
@@ -127,20 +117,6 @@ const NODE_KEYWORDS: Record<PaletteItem, readonly string[]> = {
 	end: ["stop", "finish", "done", "exit", "result"],
 };
 
-const PRESET_LOOK: Record<
-	ValuePresetName,
-	{ icon: LucideIcon; keywords: readonly string[] }
-> = {
-	filter: { icon: FunnelIcon, keywords: ["where", "keep", "match", "only"] },
-	pick: { icon: Columns3Icon, keywords: ["select", "fields", "columns"] },
-	sort: { icon: ArrowDownWideNarrowIcon, keywords: ["order", "rank"] },
-	limit: { icon: ListStartIcon, keywords: ["first", "top", "take", "cut"] },
-	unique: {
-		icon: CopyMinusIcon,
-		keywords: ["dedupe", "distinct", "duplicates", "unique"],
-	},
-};
-
 export function firstSentence(text: string | undefined): string {
 	const trimmed = text?.trim() ?? "";
 	return trimmed.match(/^.*?[.!?](?=\s|$)/s)?.[0] ?? trimmed;
@@ -162,23 +138,6 @@ export const CATALOG: readonly CatalogEntry[] = [
 			add: { kind: "node", item },
 		};
 	}),
-	...VALUE_PRESETS.map(
-		(preset): CatalogEntry => ({
-			key: `preset-${preset.name}`,
-			family: NODE_FAMILY.value,
-			takes: "value",
-			label: preset.label,
-			blurb: preset.description,
-			icon: PRESET_LOOK[preset.name].icon,
-			keywords: [
-				"value",
-				"preset",
-				"list",
-				...PRESET_LOOK[preset.name].keywords,
-			],
-			add: { kind: "preset", preset: preset.name },
-		}),
-	),
 	...kitList().map(
 		(kit): CatalogEntry => ({
 			key: kit.name,

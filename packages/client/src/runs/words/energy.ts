@@ -1,9 +1,4 @@
-import type {
-	CleanerCount,
-	EnergyPosition,
-	ProfileLeaf,
-	RunEnergy,
-} from "../../dashboard";
+import type { CleanerCount, EnergyPosition, RunEnergy } from "../../dashboard";
 import { formatWh } from "./format";
 
 type Gap = Exclude<EnergyPosition, { kind: "typical" }>;
@@ -67,12 +62,4 @@ export function cleanerPercent(cleaner: CleanerCount): number {
 
 export function cleanerShareWords(cleaner: CleanerCount): string {
 	return `${cleanerPercent(cleaner)}% in cleaner hours`;
-}
-
-export function leafShort(leaf: ProfileLeaf): string {
-	return `leaf, ≈ ${leaf.saves}% less energy`;
-}
-
-export function leafSentence(profile: string, leaf: ProfileLeaf): string {
-	return `Leaf: ${profile} used ≈ ${leaf.saves}% less energy on this step, and did well in ${leaf.good} of ${leaf.runs} runs.`;
 }

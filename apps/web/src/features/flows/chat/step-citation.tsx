@@ -9,7 +9,8 @@ import type { ReactNode } from "react";
 import { stepGist, WorkTime } from "@/features/runs/flows-port";
 import type { RunStatus, StepSummary } from "@/shared/api";
 import { formatStepUsage } from "@/shared/format";
-import { hasCost, OutcomeBadge, stepState } from "../canvas";
+import { hasCost } from "../node-kinds";
+import { OutcomeBadge, stepState } from "../outcomes";
 
 export function StepCitation({
 	runId,

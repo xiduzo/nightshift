@@ -6,7 +6,6 @@ export {
 	convertDefinition,
 	convertNodeSchema,
 	DEFAULT_CONVERT_MAX_BYTES,
-	MAX_CONVERT_BYTES,
 } from "./convert";
 export {
 	MAX_MEMORY_KEYS,
@@ -20,7 +19,6 @@ export {
 	type AskChoicesSource,
 	type AskDeadline,
 	canMakeValue,
-	FIRST_VALUE_DECIDER,
 	type ValueBy,
 	type ValueDeciderName,
 	type ValueNode,

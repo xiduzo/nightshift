@@ -1,10 +1,5 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
-import {
-	type Flow,
-	kitList,
-	newFlow,
-	type SinceLastRunNode,
-} from "@nightshift/flows";
+import { newFlow } from "@nightshift/flows";
 import type { ComponentProps, ReactNode } from "react";
 import type { ScheduleSummary } from "@/shared/api";
 
@@ -32,18 +27,9 @@ const { CopyProjectHere, ProjectMenu, projectQueries } = await import(
 const { spaceQueries } = await import("@/features/spaces");
 const { FlowCard } = await import("./flow-card");
 const { FlowList } = await import("./flow-list");
-const { CalledFlowField } = await import(
-	"./editor/inspector/call/called-flow-fields"
-);
 const { RevisionsSheet } = await import("./editor/revisions/revisions-sheet");
-const { SectionInspector } = await import(
-	"./editor/sections/section-inspector"
-);
 const { FlowNotices } = await import("./flow-notices");
 const { KeptValue } = await import("./editor/inspector/io/kept-value");
-const { MemorySection } = await import(
-	"./editor/inspector/results/memory-section"
-);
 const { flowQueries } = await import("./queries");
 const { FlowSchedulesSheet, scheduleQueries, useScheduleBoard } = await import(
 	"./schedules"
@@ -84,23 +70,6 @@ const overview = {
 	problem: null,
 	schedules: [],
 } as unknown as ComponentProps<typeof FlowCard>["overview"];
-const kit = kitList()[0]?.name ?? "";
-const calledBy = (flow: string) => (
-	<CalledFlowField
-		id="f"
-		node={{ id: "e", type: "call", flow, inputs: {}, position: { x: 0, y: 0 } }}
-		support={{
-			flowName: "night",
-			flows: {},
-			onOpen: () => {},
-			onCreate: () => {},
-			onCopyKit: () => {},
-			creating: false,
-		}}
-		hint=""
-		onPick={() => {}}
-	/>
-);
 const revisionItem = {
 	id: "r1",
 	at: 0,
@@ -110,14 +79,6 @@ const revisionItem = {
 	changes: null,
 	current: false,
 };
-const sectioned = {
-	...newFlow(),
-	sections: [{ id: "s", label: "Part", nodes: [] }],
-} satisfies Flow;
-const sinceLastRun = {
-	id: "n1",
-	type: "since-last-run",
-} as unknown as SinceLastRunNode;
 
 function Schedules() {
 	const board = useScheduleBoard("p1", true);
@@ -213,13 +174,6 @@ describe("a Viewer sees it disabled, a Member can use it", () => {
 			),
 			["Reset"],
 		],
-		[
-			"forget what a node saw",
-			() => (
-				<MemorySection projectId="p1" flowName="night" node={sinceLastRun} />
-			),
-			["Forget", "Forget what it saw"],
-		],
 		["dismiss a notice", () => <FlowNotices projectId="p1" />, ["Dismiss"]],
 		[
 			"the folder of a project that is not here",
@@ -261,24 +215,6 @@ describe("a Viewer sees it disabled, a Member can use it", () => {
 			),
 			["Delete"],
 			"More for night",
-		],
-		["a new flow for a Subflow node", () => calledBy(""), ["New flow"]],
-		["a copy of a kit", () => calledBy(kit), ["Copy into project"]],
-		[
-			"a flow made of a Section",
-			() => (
-				<SectionInspector
-					flow={sectioned}
-					section={sectioned.sections[0] as (typeof sectioned.sections)[number]}
-					issues={[]}
-					onChange={() => {}}
-					onOpen={() => {}}
-					onRemove={() => {}}
-					onSelectNode={() => {}}
-					onMakeSubflow={() => {}}
-				/>
-			),
-			["Make subflow"],
 		],
 		[
 			"the restore of a revision",

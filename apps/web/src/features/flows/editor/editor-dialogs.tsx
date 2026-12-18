@@ -9,9 +9,7 @@ import type { useRevisionView } from "./revisions";
 import { RevisionsSheet } from "./revisions";
 import type { useFlowSave } from "./saving";
 import { LeaveDialog } from "./saving";
-import { MakeSubflowDialog, type sectionEdits } from "./sections";
 import type { EditingSession } from "./session";
-import type { useEditorData } from "./use-editor-data";
 
 export function EditorDialogs({
 	starting,
@@ -21,10 +19,6 @@ export function EditorDialogs({
 	draft,
 	testMarks,
 	setTestRunId,
-	subflowSection,
-	setSubflowOf,
-	projectFlows,
-	sections,
 	revisionsOpen,
 	setRevisionsOpen,
 	openRevision,
@@ -45,10 +39,6 @@ export function EditorDialogs({
 	draft: Flow;
 	testMarks: TestMarksApi;
 	setTestRunId: Dispatch<SetStateAction<string | null>>;
-	subflowSection: NonNullable<Flow["sections"]>[number] | undefined;
-	setSubflowOf: Dispatch<SetStateAction<string | null>>;
-	projectFlows: ReturnType<typeof useEditorData>["projectFlows"];
-	sections: ReturnType<typeof sectionEdits>;
 	revisionsOpen: boolean;
 	setRevisionsOpen: Dispatch<SetStateAction<boolean>>;
 	openRevision: string | null;
@@ -87,22 +77,6 @@ export function EditorDialogs({
 						: undefined
 				}
 			/>
-
-			{subflowSection ? (
-				<MakeSubflowDialog
-					open
-					onOpenChange={(open) => {
-						if (!open) setSubflowOf(null);
-					}}
-					projectId={projectId}
-					flowName={name}
-					draft={draft}
-					section={subflowSection}
-					flows={projectFlows.flows}
-					onMade={(made) => sections.applySubflow(subflowSection.id, made)}
-				/>
-			) : null}
-
 			<RevisionsSheet
 				projectId={projectId}
 				name={name}

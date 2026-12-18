@@ -13,19 +13,17 @@ const press = (
 });
 
 describe("editKeyOf", () => {
-	test("reads undo, redo, copy, cut and paste with ⌘ or Ctrl", () => {
+	test("reads undo and redo with ⌘ or Ctrl", () => {
 		expect(editKeyOf(press("z"))).toBe("undo");
 		expect(editKeyOf(press("Z", { shift: true }))).toBe("redo");
 		expect(editKeyOf(press("y", { ctrl: true }))).toBe("redo");
-		expect(editKeyOf(press("c"))).toBe("copy");
-		expect(editKeyOf(press("x", { ctrl: true }))).toBe("cut");
-		expect(editKeyOf(press("v"))).toBe("paste");
+		expect(editKeyOf(press("c"))).toBeNull();
 	});
 
 	test("needs ⌘ or Ctrl, and no other key", () => {
 		expect(editKeyOf({ ...press("z"), metaKey: false })).toBeNull();
-		expect(editKeyOf({ ...press("c"), altKey: true })).toBeNull();
-		expect(editKeyOf(press("v", { shift: true }))).toBeNull();
+		expect(editKeyOf({ ...press("z"), altKey: true })).toBeNull();
+		expect(editKeyOf(press("y", { shift: true }))).toBeNull();
 		expect(editKeyOf(press("s"))).toBeNull();
 	});
 });

@@ -7,14 +7,11 @@ import {
 } from "../../flow";
 import {
 	type AgentNode,
-	type CallEach,
-	type CallNode,
 	type CommandExit,
 	type CommandNode,
 	commandExits,
 	type DecisionNode,
 	type DecisionTier,
-	type GateRecommend,
 	isPersonTier,
 	type PersonTier,
 	type WaitNode,
@@ -74,11 +71,6 @@ function changeOptions(
 	);
 }
 
-export interface ClearedRecommend {
-	tier: number | null;
-	recommend: GateRecommend;
-}
-
 type GatePart = DecisionNode | PersonTier;
 
 function changeGateParts(
@@ -109,31 +101,6 @@ function renameInGate(
 			next = { ...next, deadline: { ...next.deadline, choose: to } };
 		}
 		return next;
-	});
-}
-
-function clearRecommends(
-	node: DecisionNode,
-	name: string,
-): { node: DecisionNode; cleared: ClearedRecommend[] } {
-	const cleared: ClearedRecommend[] = [];
-	const next = changeGateParts(node, (part, tier) => {
-		if (part.recommend?.option !== name) return part;
-		cleared.push({ tier, recommend: part.recommend });
-		const { recommend: _, ...rest } = part;
-		return rest as typeof part;
-	});
-	return { node: next, cleared };
-}
-
-function restoreRecommends(
-	node: DecisionNode,
-	cleared: ClearedRecommend[],
-): DecisionNode {
-	return changeGateParts(node, (part, tier) => {
-		const back = cleared.find((entry) => entry.tier === tier);
-		if (!back || part.recommend) return part;
-		return { ...part, recommend: back.recommend };
 	});
 }
 
@@ -170,93 +137,6 @@ export function renameOutcome(
 	};
 }
 
-export function removeOutcome(
-	flow: Flow,
-	nodeId: string,
-	index: number,
-): {
-	flow: Flow;
-	option: NodeOption | null;
-	dropped: FlowEdge[];
-	cleared: ClearedRecommend[];
-} {
-	const node = flow.nodes.find((candidate) => candidate.id === nodeId);
-	if (!node || !isOptionNode(node)) {
-		return { flow, option: null, dropped: [], cleared: [] };
-	}
-	const options = nodeOptions(node);
-	const option = options[index];
-	if (!option) return { flow, option: null, dropped: [], cleared: [] };
-	const stillThere = options.some(
-		(other, at) => at !== index && other.name === option.name,
-	);
-	const dropped = stillThere
-		? []
-		: flow.edges.filter(
-				(edge) => edge.from === nodeId && edge.outcome === option.name,
-			);
-	const removed = changeOptions(flow, nodeId, (list) =>
-		list.filter((_, at) => at !== index),
-	);
-	let cleared: ClearedRecommend[] = [];
-	const next =
-		node.type === "decision" && !stillThere
-			? updateNode(removed, nodeId, (current) => {
-					if (current.type !== "decision") return current;
-					const result = clearRecommends(current, option.name);
-					cleared = result.cleared;
-					return result.node;
-				})
-			: removed;
-	return {
-		flow: {
-			...next,
-			edges: next.edges.filter((edge) => !dropped.includes(edge)),
-		},
-		option,
-		dropped,
-		cleared,
-	};
-}
-
-function restoreEdges(flow: Flow, dropped: FlowEdge[]): Flow {
-	const ids = new Set(flow.nodes.map((candidate) => candidate.id));
-	const edgeIds = new Set(flow.edges.map((edge) => edge.id));
-	const back = dropped.filter(
-		(edge) => ids.has(edge.from) && ids.has(edge.to) && !edgeIds.has(edge.id),
-	);
-	return { ...flow, edges: [...flow.edges, ...back] };
-}
-
-export function restoreOutcome(
-	flow: Flow,
-	nodeId: string,
-	index: number,
-	option: NodeOption,
-	dropped: FlowEdge[],
-	cleared: ClearedRecommend[] = [],
-): Flow {
-	const node = flow.nodes.find((candidate) => candidate.id === nodeId);
-	if (!node || !isOptionNode(node)) return flow;
-	if (nodeOptions(node).some((other) => other.name === option.name)) {
-		return flow;
-	}
-	const back = changeOptions(flow, nodeId, (options) => [
-		...options.slice(0, index),
-		option,
-		...options.slice(index),
-	]);
-	const next =
-		cleared.length > 0
-			? updateNode(back, nodeId, (current) =>
-					current.type === "decision"
-						? restoreRecommends(current, cleared)
-						: current,
-				)
-			: back;
-	return restoreEdges(next, dropped);
-}
-
 export function setAgentOutcomes(
 	flow: Flow,
 	nodeId: string,
@@ -279,67 +159,4 @@ export function setAgentOutcomes(
 		dropped,
 		previous,
 	};
-}
-
-export function restoreAgentOutcomes(
-	flow: Flow,
-	nodeId: string,
-	previous: NodeOption[] | undefined,
-	dropped: FlowEdge[],
-): Flow {
-	const node = flow.nodes.find((candidate) => candidate.id === nodeId);
-	if (node?.type !== "agent") return flow;
-	const { outcomes: _, ...rest } = node;
-	const next = updateNode(flow, nodeId, () =>
-		previous ? { ...rest, outcomes: previous } : rest,
-	);
-	return restoreEdges(next, dropped);
-}
-
-export function setCallEach(
-	flow: Flow,
-	nodeId: string,
-	each: CallEach | undefined,
-): { flow: Flow; dropped: FlowEdge[]; previous: CallEach | undefined } {
-	const node = flow.nodes.find((candidate) => candidate.id === nodeId);
-	if (node?.type !== "call") return { flow, dropped: [], previous: undefined };
-	const { each: previous, ...rest } = node;
-	const changed: CallNode = each ? { ...rest, each } : rest;
-	const kept = new Set(nodeOutcomes(changed));
-	const dropped = flow.edges.filter(
-		(edge) => edge.from === nodeId && !kept.has(edge.outcome),
-	);
-	const next = updateNode(flow, nodeId, () => changed);
-	return {
-		flow: {
-			...next,
-			edges: next.edges.filter((edge) => !dropped.includes(edge)),
-		},
-		dropped,
-		previous,
-	};
-}
-
-export function restoreCallEach(
-	flow: Flow,
-	nodeId: string,
-	previous: CallEach | undefined,
-	dropped: FlowEdge[],
-): Flow {
-	const node = flow.nodes.find((candidate) => candidate.id === nodeId);
-	if (node?.type !== "call") return flow;
-	const { each: _, ...rest } = node;
-	const next = updateNode(flow, nodeId, () =>
-		previous ? { ...rest, each: previous } : rest,
-	);
-	return restoreEdges(next, dropped);
-}
-
-export function uniqueOptionName(options: NodeOption[], base: string): string {
-	const taken = new Set(options.map((option) => option.name));
-	if (!taken.has(base)) return base;
-	for (let n = 2; ; n++) {
-		const name = `${base}-${n}`;
-		if (!taken.has(name)) return name;
-	}
 }

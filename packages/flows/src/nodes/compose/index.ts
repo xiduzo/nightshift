@@ -19,9 +19,4 @@ export {
 	MAX_REPORT_BYTES,
 	reportText,
 } from "./end";
-export {
-	type JoinNode,
-	type JoinWait,
-	joinDefinition,
-	joinNodeSchema,
-} from "./join";
+export { type JoinNode, joinDefinition, joinNodeSchema } from "./join";

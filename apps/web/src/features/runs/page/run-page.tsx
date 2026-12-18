@@ -49,7 +49,6 @@ import {
 } from "../ask";
 import { runQueries } from "../queries";
 import {
-	calledFlowName,
 	calledFlowOf,
 	type ItemScope,
 	sameScope,
@@ -62,8 +61,8 @@ import { RunTopics } from "../topics";
 import { useRunStream } from "../transcript";
 import { FlowUnread } from "./flow-unread";
 import { FocusBreadcrumb, StepContext } from "./run-focus";
-import { RunGraph } from "./run-graph";
 import { RunCrumb, RunMarks } from "./run-header";
+import { RunMap } from "./run-map";
 import { RunStatusPanel } from "./run-status-panel";
 import { useLastSeen } from "./use-last-seen";
 
@@ -263,9 +262,6 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 	const graphScope: ItemScope = focus && focusFlow ? focus : null;
 	const graphSteps = stepsIn(steps, graphScope);
 	const graphTraversals = traversalsIn(runData, graphScope);
-	const graphFlowName = focusStep
-		? calledFlowName(runData, steps, focusStep)
-		: runData.flowName;
 	const graphStep = pickedStep ?? lastStep;
 	const graphSelected = graphStep
 		? stepAtScope(steps, graphStep, graphScope)
@@ -386,7 +382,7 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 					</SheetDescription>
 				</SheetHeader>
 				<div className="relative min-h-0 flex-1 bg-muted/40 dark:bg-muted/20">
-					<RunGraph
+					<RunMap
 						key={
 							graphScope
 								? `${graphScope.parentStepId}:${graphScope.itemId ?? ""}`
@@ -396,15 +392,8 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 						steps={graphSteps}
 						runStatus={status}
 						traversals={graphTraversals}
-						routesKey={
-							!graphScope && runData.flowName
-								? `${runData.projectId}/${runData.flowName}`
-								: undefined
-						}
 						selectedNodeId={graphSelected?.nodeId ?? null}
 						onSelectNode={selectNode}
-						label={graphScope ? "The flow of the call in focus" : undefined}
-						flowLabel={graphFlowName ?? undefined}
 					/>
 				</div>
 			</SheetContent>

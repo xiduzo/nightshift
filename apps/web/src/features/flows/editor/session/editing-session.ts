@@ -1,15 +1,5 @@
 import { now as clockNow } from "@nightshift/client";
-import {
-	addSection,
-	type Flow,
-	nodesWithin,
-	onlyMoved,
-	parentSection,
-	type SectionProblem,
-	sectionOf,
-	sectionPath,
-	updateSection,
-} from "@nightshift/flows";
+import type { Flow } from "@nightshift/flows";
 import {
 	type DraftHistory,
 	record,
@@ -17,13 +7,6 @@ import {
 	startHistory,
 	undo,
 } from "./draft-history";
-import {
-	type Selection,
-	type SelectionSetter,
-	selectedNodeIds,
-	selectedSectionIds,
-	selectionIn,
-} from "./selection";
 
 const GESTURE_PAUSE_MS = 1000;
 
@@ -36,39 +19,25 @@ export type SessionState = {
 	revision: number;
 	dirty: boolean;
 	everSaved: boolean;
-	selection: Selection;
-	openSection: string | null;
-	madeSection: string | null;
+	selected: string | null;
 };
 
 export type EditingSession = {
 	get(): SessionState;
-	settled(): SessionState;
 	subscribe(listener: () => void): () => void;
 	edit(change: DraftChange, gesture?: string): void;
 	add(next: Flow): void;
 	undo(): boolean;
 	redo(): boolean;
 	saved(snapshot: Flow): void;
-	select: SelectionSetter;
-	selectNode(nodeId: string): boolean;
-	openSection(sectionId: string | null): void;
-	makeSection(
-		nodeIds: readonly string[],
-		sectionIds?: readonly string[],
-	): { ok: true; id: string } | { ok: false; problems: SectionProblem[] };
-	settle(): void;
-	moving(active: boolean): void;
+	select(nodeId: string | null): void;
 };
 
 type Inner = {
 	history: DraftHistory;
 	savedJson: string;
 	revision: number;
-	selection: Selection;
-	openSection: string | null;
-	madeSection: string | null;
-	moving: boolean;
+	selected: string | null;
 };
 
 export function createEditingSession(
@@ -79,13 +48,9 @@ export function createEditingSession(
 		history: startHistory(initial),
 		savedJson: saved ? JSON.stringify(initial) : "",
 		revision: 0,
-		selection: null,
-		openSection: null,
-		madeSection: null,
-		moving: false,
+		selected: null,
 	};
 	let state = stateOf(inner);
-	let settled = state;
 	const listeners = new Set<() => void>();
 
 	const update = (change: Partial<Inner>) => {
@@ -95,7 +60,6 @@ export function createEditingSession(
 		const before = inner;
 		inner = next;
 		state = stateOf(next, before, state);
-		if (!next.moving || !onlyDraftMoved(settled, state)) settled = state;
 		for (const listener of listeners) listener();
 	};
 
@@ -113,17 +77,19 @@ export function createEditingSession(
 	const step = (walk: (history: DraftHistory) => DraftHistory) => {
 		const history = walk(inner.history);
 		if (history === inner.history) return false;
+		const { selected } = inner;
 		update({
 			history,
 			revision: inner.revision + 1,
-			selection: selectionIn(history.present, inner.selection),
+			selected: history.present.nodes.some((node) => node.id === selected)
+				? selected
+				: null,
 		});
 		return true;
 	};
 
 	return {
 		get: () => state,
-		settled: () => settled,
 		subscribe: (listener) => {
 			listeners.add(listener);
 			return () => {
@@ -131,48 +97,11 @@ export function createEditingSession(
 			};
 		},
 		edit: (change, gesture) => update({ history: recorded(change, gesture) }),
-		add: (next) =>
-			update({
-				history: recorded((current) =>
-					joinOpenSection(current, next, inner.openSection),
-				),
-			}),
+		add: (next) => update({ history: recorded(next) }),
 		undo: () => step(undo),
 		redo: () => step(redo),
 		saved: (snapshot) => update({ savedJson: JSON.stringify(snapshot) }),
-		select: (change) =>
-			update({
-				selection:
-					typeof change === "function" ? change(inner.selection) : change,
-			}),
-		selectNode: (nodeId) => {
-			const holder = sectionOf(inner.history.present, nodeId);
-			const selection: Selection = { kind: "node", id: nodeId };
-			const level = holder?.id ?? null;
-			if (level === inner.openSection) {
-				update({ selection });
-				return true;
-			}
-			update({ selection, openSection: level });
-			return false;
-		},
-		openSection: (sectionId) => update({ openSection: sectionId }),
-		makeSection: (nodeIds, sectionIds = []) => {
-			const result = addSection(inner.history.present, nodeIds, {}, sectionIds);
-			if (!result.ok) return result;
-			update({
-				history: recorded(result.flow),
-				selection: { kind: "section", id: result.id },
-				madeSection: result.id,
-			});
-			return { ok: true, id: result.id };
-		},
-		settle: () => {
-			const { history, openSection, selection } = inner;
-			if (pickedOutside(history.present, openSection, selection))
-				update({ openSection: null });
-		},
-		moving: (active) => update({ moving: active }),
+		select: (nodeId) => update({ selected: nodeId }),
 	};
 }
 
@@ -194,57 +123,6 @@ function stateOf(
 		revision: inner.revision,
 		dirty: same ? previous.dirty : JSON.stringify(draft) !== inner.savedJson,
 		everSaved: inner.savedJson !== "",
-		selection: inner.selection,
-		openSection: inner.openSection,
-		madeSection: inner.madeSection,
+		selected: inner.selected,
 	};
-}
-
-function onlyDraftMoved(before: SessionState, after: SessionState): boolean {
-	const keys = Object.keys(after) as (keyof SessionState)[];
-	return (
-		keys.every((key) => key === "draft" || before[key] === after[key]) &&
-		onlyMoved(before.draft, after.draft)
-	);
-}
-
-function joinOpenSection(current: Flow, next: Flow, open: string | null): Flow {
-	if (!open || !next.sections?.some((section) => section.id === open))
-		return next;
-	const before = new Set(current.nodes.map((node) => node.id));
-	const added = next.nodes
-		.map((node) => node.id)
-		.filter((id) => !before.has(id) && !sectionOf(next, id));
-	const had = new Set((current.sections ?? []).map((section) => section.id));
-	const addedSections = (next.sections ?? [])
-		.filter(
-			(section) => !had.has(section.id) && !parentSection(next, section.id),
-		)
-		.map((section) => section.id)
-		.filter((id) => id !== open);
-	if (added.length === 0 && addedSections.length === 0) return next;
-	return updateSection(next, open, (section) => ({
-		...section,
-		nodes: [...section.nodes, ...added],
-		...(addedSections.length > 0 && {
-			sections: [...(section.sections ?? []), ...addedSections],
-		}),
-	}));
-}
-
-function pickedOutside(
-	flow: Flow,
-	open: string | null,
-	selection: Selection,
-): boolean {
-	const section = open === null ? undefined : sectionPath(flow, open).at(-1);
-	if (!section) return false;
-	const inside = (id: string) =>
-		sectionPath(flow, id).some((around) => around.id === section.id);
-	if (selection?.kind === "section") return !inside(selection.id);
-	const members = new Set(nodesWithin(flow, section));
-	return (
-		selectedNodeIds(selection).some((id) => !members.has(id)) ||
-		selectedSectionIds(selection).some((id) => !inside(id))
-	);
 }

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { FLOW_VERSION, type Flow, flowSchema } from "../flow";
-import { canMakeSection, sectionBoundary, sectionOf } from "./shape";
+import { canMakeSection, sectionOf } from "./shape";
 
 const factory = flowSchema.parse(
 	JSON.parse(
@@ -148,73 +148,6 @@ describe("canMakeSection", () => {
 		).toEqual({
 			ok: false,
 			problems: [{ code: "several-entries", entries: ["ux", "security"] }],
-		});
-	});
-});
-
-describe("sectionBoundary", () => {
-	test("feature-factory Build: the entry, the edges in, and one exit per (node, outcome)", () => {
-		const boundary = sectionBoundary(factory, ["build", "stack", "scope"]);
-		expect(boundary.entry).toBe("build");
-		expect(boundary.entries).toEqual(["build"]);
-		expect(boundary.start).toBe(false);
-		expect(boundary.incoming.map((e) => e.id)).toEqual([
-			"validate-valid-build",
-			"verdict-changes-build",
-			"human-revise-build",
-		]);
-		expect(
-			boundary.outgoing.map(({ label, edges }) => [
-				label,
-				edges.map((e) => e.to),
-			]),
-		).toEqual([
-			["build · blocked", ["human"]],
-			["scope · frontend", ["ux"]],
-			["scope · backend", ["security"]],
-		]);
-	});
-
-	test("edges that leave on the same outcome share one exit, in the node's outcome order", () => {
-		const boundary = sectionBoundary(factory, [
-			"ux",
-			"ui_design",
-			"security",
-			"code",
-			"verdict",
-		]);
-		expect(boundary.entry).toBeNull();
-		expect(boundary.entries).toEqual(["ux", "security"]);
-		expect(boundary.outgoing).toEqual([
-			{
-				from: "verdict",
-				outcome: "changes",
-				label: "verdict · changes",
-				edges: [
-					expect.objectContaining({ id: "verdict-changes-build", max: 2 }),
-					expect.objectContaining({ id: "verdict-changes-publish" }),
-				],
-			},
-			{
-				from: "verdict",
-				outcome: "pass",
-				label: "verdict · pass",
-				edges: [expect.objectContaining({ id: "verdict-pass-approver" })],
-			},
-		]);
-	});
-
-	test("the start inside, and unknown ids left out", () => {
-		const boundary = sectionBoundary(small, ["a", "b", "zz"]);
-		expect(boundary).toEqual({
-			entry: "a",
-			entries: ["a"],
-			start: true,
-			incoming: [],
-			outgoing: [
-				expect.objectContaining({ label: "b · pass" }),
-				expect.objectContaining({ label: "b · fail" }),
-			],
 		});
 	});
 });

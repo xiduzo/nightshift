@@ -1,18 +1,7 @@
 import { useEffect, useRef } from "react";
 import { type EditKeys, editKeyOf, leavesKeyToPage } from "./edit-keys";
-import type { sectionEdits } from "./sections";
-import type { EditingSession } from "./session";
-import { selectedNodeIds, selectedSectionIds } from "./session";
 
-export function useEditorKeys({
-	save,
-	session,
-	sections,
-}: {
-	save: () => void;
-	session: EditingSession;
-	sections: ReturnType<typeof sectionEdits>;
-}) {
+export function useEditorKeys({ save }: { save: () => void }) {
 	const editKeysRef = useRef<EditKeys | null>(null);
 
 	useEffect(() => {
@@ -25,25 +14,14 @@ export function useEditorKeys({
 			}
 			const edit = editKeyOf(event);
 			const edits = editKeysRef.current;
-			if (edit && edits && !leavesKeyToPage(event, edit)) {
+			if (edit && edits && !leavesKeyToPage(event)) {
 				if (edits[edit]()) event.preventDefault();
 				return;
-			}
-			if (key === "g" && mod && !event.shiftKey && !event.altKey) {
-				const target = event.target as HTMLElement | null;
-				if (target?.closest("input, textarea, [contenteditable='true']"))
-					return;
-				const { selection } = session.get();
-				const ids = selectedNodeIds(selection);
-				const sectionIds = selectedSectionIds(selection);
-				if (ids.length + sectionIds.length === 0) return;
-				event.preventDefault();
-				sections.makeSection(ids, sectionIds);
 			}
 		};
 		window.addEventListener("keydown", onKeyDown);
 		return () => window.removeEventListener("keydown", onKeyDown);
-	}, [save, session, sections]);
+	}, [save]);
 	return { editKeysRef };
 }
 

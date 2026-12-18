@@ -1,12 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { FLOW_VERSION, type Flow, flowSchema } from "../../flow";
-import {
-	nodeOptions,
-	removeOutcome,
-	renameOutcome,
-	restoreOutcome,
-	withOptions,
-} from "./outcomes";
+import { nodeOptions, renameOutcome, withOptions } from "./outcomes";
 
 const flow: Flow = flowSchema.parse({
 	version: FLOW_VERSION,
@@ -41,14 +35,6 @@ describe("the outcomes of a Wait", () => {
 			{ name: "failed", when: 'event.body.conclusion = "failure"' },
 		]);
 		expect(renamed.edges[0]?.outcome).toBe("failed");
-	});
-
-	test("removing the last outcome leaves a Wait without outcomes, and drops its edges", () => {
-		const once = removeOutcome(flow, "ci", 1);
-		expect(once.dropped.map((edge) => edge.id)).toEqual(["e1"]);
-		const twice = removeOutcome(once.flow, "ci", 0);
-		const wait = twice.flow.nodes.find((node) => node.id === "ci");
-		expect(wait).not.toHaveProperty("outcomes");
 	});
 
 	test("an exit code does not become part of a Wait outcome", () => {
@@ -140,43 +126,5 @@ describe("the options of a Decision", () => {
 			"templated",
 		);
 		expect(templated.recommend).toEqual({ option: "{{triage.data.pick}}" });
-	});
-
-	test("removing the option clears the recommendation that names it, and an undo puts it back", () => {
-		const removed = removeOutcome(gate, "ship", 0);
-		expect(decision(removed.flow, "ship")).not.toHaveProperty("recommend");
-		expect(removed.cleared).toEqual([
-			{
-				tier: null,
-				recommend: { option: "approve", reason: "The checks pass." },
-			},
-		]);
-		const back = restoreOutcome(
-			removed.flow,
-			"ship",
-			0,
-			removed.option ?? { name: "approve" },
-			removed.dropped,
-			removed.cleared,
-		);
-		expect(decision(back, "ship").recommend).toEqual(
-			decision(gate, "ship").recommend,
-		);
-	});
-
-	test("removing the option clears the recommendation of the person tier", () => {
-		const removed = removeOutcome(gate, "pick", 0);
-		expect(decision(removed.flow, "pick").cascade?.[1]).not.toHaveProperty(
-			"recommend",
-		);
-		expect(removed.cleared).toEqual([
-			{ tier: 1, recommend: { option: "small" } },
-		]);
-	});
-
-	test("removing another option keeps the recommendation", () => {
-		const removed = removeOutcome(gate, "ship", 1);
-		expect(decision(removed.flow, "ship").recommend?.option).toBe("approve");
-		expect(removed.cleared).toEqual([]);
 	});
 });

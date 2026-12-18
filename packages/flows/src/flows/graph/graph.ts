@@ -1,7 +1,6 @@
 import {
 	definitionOf,
 	type Flow,
-	type FlowEdge,
 	type FlowInputDef,
 	type FlowNode,
 	type FlowNodeType,
@@ -13,10 +12,8 @@ import {
 	type Policy,
 } from "../../flow";
 import type { NewNode, NodeDefaults, Position } from "../../nodes";
-import { jsonataPath } from "../../presets";
 import { mainOutputField, outputFieldShape } from "../../shapes";
-import { renameInFlow, takenNames, uniqueEdgeId, uniqueNodeId } from "../names";
-import { sectionsWithoutNode, sectionsWithRenamedNode } from "./sections";
+import { takenNames, uniqueEdgeId, uniqueNodeId } from "../names";
 
 export function setPolicyValue<K extends keyof Policy>(
 	flow: Flow,
@@ -174,92 +171,6 @@ export function updateNode(
 	};
 }
 
-export function moveNodes(
-	flow: Flow,
-	positions: ReadonlyMap<string, Position>,
-): Flow {
-	if (positions.size === 0) return flow;
-	let moved = false;
-	const nodes = flow.nodes.map((node) => {
-		const position = positions.get(node.id);
-		if (!position) return node;
-		moved = true;
-		return {
-			...node,
-			position: { x: Math.round(position.x), y: Math.round(position.y) },
-		};
-	});
-	return moved ? { ...flow, nodes } : flow;
-}
-
-export function onlyMoved(before: Flow, after: Flow): boolean {
-	if (before === after) return true;
-	if (!sameExcept(before, after, "nodes")) return false;
-	if (before.nodes.length !== after.nodes.length) return false;
-	return after.nodes.every((node, index) => {
-		const was = before.nodes[index];
-		if (was === node) return true;
-		return (
-			was !== undefined &&
-			placed(was.position) &&
-			placed(node.position) &&
-			sameExcept(was, node, "position")
-		);
-	});
-}
-
-function sameExcept<T extends object>(a: T, b: T, skipped: keyof T): boolean {
-	const keys = Object.keys(b) as (keyof T)[];
-	if (keys.length !== Object.keys(a).length) return false;
-	return keys.every(
-		(key) => key === skipped || (Object.hasOwn(a, key) && a[key] === b[key]),
-	);
-}
-
-function placed(position: Position): boolean {
-	return Number.isFinite(position.x) && Number.isFinite(position.y);
-}
-
-export function removeNode(flow: Flow, id: string): Flow {
-	const nodes = flow.nodes.filter((node) => node.id !== id);
-	return sectionsWithoutNode(
-		{
-			...flow,
-			nodes,
-			edges: flow.edges.filter((edge) => edge.from !== id && edge.to !== id),
-			start: flow.start === id ? (nodes[0]?.id ?? "") : flow.start,
-		},
-		id,
-	);
-}
-
-export function renameNode(flow: Flow, from: string, to: string): Flow {
-	if (from === to) return flow;
-	const renamed = renameInFlow(
-		{
-			...flow,
-			nodes: flow.nodes.map((node) =>
-				node.id === from ? { ...node, id: to } : node,
-			),
-		},
-		from,
-		to,
-	);
-	return sectionsWithRenamedNode(
-		{
-			...renamed,
-			start: flow.start === from ? to : flow.start,
-			edges: flow.edges.map((edge) => ({
-				...edge,
-				from: edge.from === from ? to : edge.from,
-				to: edge.to === from ? to : edge.to,
-			})),
-		},
-		from,
-		to,
-	);
-}
-
 export function addEdge(
 	flow: Flow,
 	from: string,
@@ -296,36 +207,26 @@ function spliceInto(
 		: (addEdge(next, id, onward, old.to)?.flow ?? next);
 }
 
-export function updateEdge(
-	flow: Flow,
-	id: string,
-	change: (edge: FlowEdge) => FlowEdge,
-): Flow {
-	return {
-		...flow,
-		edges: flow.edges.map((edge) => (edge.id === id ? change(edge) : edge)),
-	};
-}
-
 export function removeEdge(flow: Flow, id: string): Flow {
 	return { ...flow, edges: flow.edges.filter((edge) => edge.id !== id) };
 }
 
-export function edgeInLoop(flow: Flow, edge: FlowEdge): boolean {
-	const outgoing = new Map<string, string[]>();
-	for (const next of flow.edges) {
-		const list = outgoing.get(next.from);
-		if (list) list.push(next.to);
-		else outgoing.set(next.from, [next.to]);
-	}
-	const seen = new Set<string>();
-	const queue = [edge.to];
-	for (let head = 0; head < queue.length; head++) {
-		const id = queue[head] as string;
-		if (id === edge.from) return true;
-		if (seen.has(id)) continue;
-		seen.add(id);
-		for (const to of outgoing.get(id) ?? []) queue.push(to);
-	}
-	return false;
+function jsonataPath(ref: string): string {
+	return ref.split(".").map(jsonataName).join(".");
+}
+
+const JSONATA_WORDS = new Set([
+	"and",
+	"or",
+	"in",
+	"true",
+	"false",
+	"null",
+	"function",
+]);
+
+function jsonataName(name: string): string {
+	return /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) && !JSONATA_WORDS.has(name)
+		? name
+		: `\`${name.replace(/`/g, "")}\``;
 }

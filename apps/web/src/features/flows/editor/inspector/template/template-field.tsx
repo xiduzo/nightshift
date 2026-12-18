@@ -49,7 +49,7 @@ import {
 	selectionOf,
 	useFlowAssistant,
 } from "../../../assistant";
-import { NodeSamplesContext } from "../../../canvas";
+import { NodeSamplesContext } from "../../../samples";
 import {
 	completeTemplate,
 	matchVariables,

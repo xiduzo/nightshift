@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { FLOW_VERSION, type Flow, flowSchema } from "../../flow";
 import { validateFlow } from "../../validate";
-import { renameNode } from "../graph/graph";
 import { type NameOwner, nameClash, takenNames, uniqueNodeId } from "./names";
 import { renameInput, renameVariable } from "./refs";
 
@@ -33,7 +32,19 @@ const warnings = (draft: Flow) =>
 		.map((issue) => issue.message);
 
 function renamed(owner: NameOwner, name: string): Flow {
-	if ("node" in owner) return renameNode(flow, owner.node, name);
+	if ("node" in owner) {
+		const id = (old: string) => (old === owner.node ? name : old);
+		return {
+			...flow,
+			start: id(flow.start),
+			nodes: flow.nodes.map((node) => ({ ...node, id: id(node.id) })),
+			edges: flow.edges.map((edge) => ({
+				...edge,
+				from: id(edge.from),
+				to: id(edge.to),
+			})),
+		};
+	}
 	if ("input" in owner) return renameInput(flow, owner.input, name);
 	return renameVariable(flow, owner.variable, name);
 }
@@ -98,17 +109,6 @@ describe("a name in the flow's one namespace", () => {
 		expect(validateFlow(renamed({ variable: 0 }, "current"))).toEqual([]);
 	});
 
-	test("a node or an input that has a rule's own name may keep it", () => {
-		const old = renameInput(
-			renameNode(flow, "check", "current"),
-			0,
-			"previous",
-		);
-		expect(nameClash(old, "current", { node: "current" })).toBeNull();
-		expect(nameClash(old, "previous", { input: 0 })).toBeNull();
-		expect(nameClash(old, "previous", { node: "current" })).toBe("rule");
-	});
-
 	test("a new name is never a rule's own", () => {
 		expect(takenNames(flow).has("previous")).toBe(true);
 		expect(uniqueNodeId(flow, "current")).toBe("current_2");
@@ -130,13 +130,5 @@ describe("a name in the flow's one namespace", () => {
 	test("a variable may take the name: a template reads it as vars.cascade", () => {
 		expect(nameClash(flow, "cascade", { variable: 0 })).toBeNull();
 		expect(validateFlow(renamed({ variable: 0 }, "cascade"))).toEqual([]);
-	});
-
-	test("a node or an input named cascade may keep it, and a new name is never cascade", () => {
-		const old = renameNode(flow, "check", "cascade");
-		expect(nameClash(old, "cascade", { node: "cascade" })).toBeNull();
-		expect(nameClash(old, "cascade", { input: 0 })).toBe("template");
-		expect(takenNames(flow).has("cascade")).toBe(true);
-		expect(uniqueNodeId(flow, "cascade")).toBe("cascade_2");
 	});
 });
