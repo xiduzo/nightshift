@@ -7,7 +7,7 @@ import { placeGhost } from "./ghosts";
 import { metroLayout } from "./metro-layout";
 import { METRO, type Point } from "./metro-model";
 import { placeNames } from "./names";
-import { FLUSH, routeForward } from "./routes";
+import { FLUSH, nearMisses, routeForward, type Stop } from "./routes";
 import {
 	command,
 	edge,
@@ -431,6 +431,43 @@ describe("dashed stations for outcomes with no line yet", () => {
 		expect(
 			Math.hypot(spot.at.x - taken.x, spot.at.y - taken.y),
 		).toBeGreaterThanOrEqual(METRO.row / 2);
+	});
+
+	test("a dashed station's line never runs just beside another line", () => {
+		const line = (...points: [number, number][]) =>
+			points.map(([x, y]) => ({ x, y }));
+		const fan = [
+			line([0, 0], [190, 0]),
+			line([0, 0], [30, 0], [160, 130], [190, 130]),
+			line([0, 0], [30, 0], [95, 65], [95, 195], [160, 260], [190, 260]),
+			line([0, 0], [30, 0], [95, 65], [95, 325], [160, 390], [190, 390]),
+			line([190, 0], [781, 0]),
+			line([190, 130], [220, 130], [285, 65], [686, 65], [751, 0], [781, 0]),
+			line([190, 260], [621, 260], [686, 195], [686, 65], [751, 0], [781, 0]),
+			line([-380, 0], [-328, 0], [192, 520], [1818, 520]),
+			line([-190, 0], [-160, 0], [-30, 130], [0, 130]),
+		];
+		const stops = [
+			[-570, 130, 34],
+			[-570, 0, 34],
+			[-380, 0, 34],
+			[-190, 0, 34],
+			[0, 0, 34],
+			[190, 0, 34],
+			[190, 130, 34],
+			[190, 260, 34],
+			[190, 390, 34],
+			[-380, 130, 20],
+			[0, 130, 20],
+		].map(([x, y, near]) => ({ x, y, near }) as Stop);
+		const spot = placeGhost(
+			{ x: 0, y: 0 },
+			{ ...FLUSH, down: 52 },
+			stops,
+			fan,
+			81,
+		);
+		expect(nearMisses(spot.points, fan)).toBe(0);
 	});
 
 	test("the usual way goes on along the main line to its dashed station", () => {

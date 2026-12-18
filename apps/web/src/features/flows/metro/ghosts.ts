@@ -6,7 +6,13 @@ import {
 } from "@nightshift/flows";
 import { distanceToSegment, lengthOf } from "./geometry";
 import { type Ghost, METRO, type Point } from "./metro-model";
-import { FLUSH, type Overhang, routeForward, type Stop } from "./routes";
+import {
+	FLUSH,
+	nearMisses,
+	type Overhang,
+	routeForward,
+	type Stop,
+} from "./routes";
 
 export function withGhosts(flow: Flow): {
 	flow: Flow;
@@ -45,6 +51,7 @@ const SPOTS: readonly { x: number; y: number; lean: number }[] = [
 	...[
 		[col / 2, row * 1.5],
 		[col, row],
+		[col, row * 1.5],
 		[col, row * 2],
 		[col * 1.5, row / 2],
 		[col * 1.5, row * 1.5],
@@ -94,6 +101,7 @@ export function placeGhost(
 			(crowded ? 1000 : 0) +
 			(straight < room + 2 * ROOM_END ? 600 : 0) +
 			3 * route.cost +
+			600 * nearMisses(route.points, routed) +
 			spot.lean +
 			0.4 * lengthOf(route.points);
 		if (cost < bestCost) {

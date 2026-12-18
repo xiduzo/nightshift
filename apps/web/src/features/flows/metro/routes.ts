@@ -140,6 +140,42 @@ export function crossings(
 	return { count, tight };
 }
 
+export function nearMisses(
+	route: readonly Point[],
+	routed: readonly (readonly Point[])[],
+): number {
+	let count = 0;
+	for (const other of routed)
+		for (let i = 1; i < route.length; i++)
+			for (let j = 1; j < other.length; j++)
+				if (
+					beside(
+						route[i - 1] as Point,
+						route[i] as Point,
+						other[j - 1] as Point,
+						other[j] as Point,
+					)
+				)
+					count++;
+	return count;
+}
+
+function beside(a: Point, b: Point, c: Point, d: Point): boolean {
+	const length = Math.hypot(b.x - a.x, b.y - a.y);
+	if (length < 1) return false;
+	const u = { x: (b.x - a.x) / length, y: (b.y - a.y) / length };
+	const v = { x: d.x - c.x, y: d.y - c.y };
+	if (Math.abs(u.x * v.y - u.y * v.x) > 1e-6) return false;
+	const apart = Math.abs((c.x - a.x) * u.y - (c.y - a.y) * u.x);
+	if (apart < 0.5 || apart > METRO.minWidth + METRO.seam) return false;
+	const along = (p: Point) => (p.x - a.x) * u.x + (p.y - a.y) * u.y;
+	const [lo, hi] = [along(c), along(d)].sort((x, y) => x - y) as [
+		number,
+		number,
+	];
+	return Math.min(hi, length) - Math.max(lo, 0) > 1;
+}
+
 function meeting(a: Point, b: Point, c: Point, d: Point): Point | null {
 	const r = { x: b.x - a.x, y: b.y - a.y };
 	const s = { x: d.x - c.x, y: d.y - c.y };
