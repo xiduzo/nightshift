@@ -1,1 +1,6 @@
-export { InferredShape, OutputSchemaField } from "./output-schema-field";
+export {
+	InferredShape,
+	OutputSchemaField,
+	parseSchemaText,
+	schemaText,
+} from "./output-schema-field";

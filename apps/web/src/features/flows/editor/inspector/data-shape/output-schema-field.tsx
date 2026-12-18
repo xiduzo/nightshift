@@ -57,11 +57,11 @@ const PRESETS: { label: string; schema: Schema; object: boolean }[] = [
 
 const EMPTY_OBJECT: SchemaShape = { kind: "object", fields: [] };
 
-function show(schema: Schema | undefined): string {
+export function schemaText(schema: Schema | undefined): string {
 	return schema === undefined ? "" : JSON.stringify(schema, null, 2);
 }
 
-function parse(
+export function parseSchemaText(
 	text: string,
 ): { schema: Schema | undefined } | { error: string } {
 	if (text.trim() === "") return { schema: undefined };
@@ -139,6 +139,7 @@ export function OutputSchemaField({
 	assist = false,
 	inferred = false,
 	onConfirm,
+	onFullScreen,
 }: {
 	id: string;
 	nodeId: string;
@@ -153,6 +154,7 @@ export function OutputSchemaField({
 	assist?: boolean;
 	inferred?: boolean;
 	onConfirm?: () => void;
+	onFullScreen?: () => void;
 }) {
 	const [editing, setEditing] = useState(false);
 	const [mode, setMode] = useState<Mode>(() =>
@@ -161,16 +163,16 @@ export function OutputSchemaField({
 	const [shape, setShape] = useState<SchemaShape>(
 		() => shapeOf(output, rootObject) ?? EMPTY_OBJECT,
 	);
-	const [text, setText] = useState(() => show(output));
-	const sent = useRef(show(output));
+	const [text, setText] = useState(() => schemaText(output));
+	const sent = useRef(schemaText(output));
 
-	const result = parse(text);
+	const result = parseSchemaText(text);
 	const error = "error" in result ? result.error : null;
 	const textShape =
 		"schema" in result ? shapeOf(result.schema, rootObject) : null;
 
 	useEffect(() => {
-		const next = show(output);
+		const next = schemaText(output);
 		if (next === sent.current) return;
 		sent.current = next;
 		setText(next);
@@ -180,7 +182,7 @@ export function OutputSchemaField({
 	}, [output, rootObject]);
 
 	const send = (schema: Schema | undefined) => {
-		sent.current = show(schema);
+		sent.current = schemaText(schema);
 		onChange(schema);
 	};
 
@@ -189,7 +191,7 @@ export function OutputSchemaField({
 		if (!shapeIsValid(next)) return;
 		const empty = next.kind === "object" && next.fields.length === 0;
 		const schema = empty && !required ? undefined : toJsonSchema(next);
-		setText(show(schema));
+		setText(schemaText(schema));
 		send(schema);
 	};
 
@@ -309,7 +311,7 @@ export function OutputSchemaField({
 									className="font-normal"
 									title={`Start from: ${preset.label}`}
 									onClick={() => {
-										setText(show(preset.schema));
+										setText(schemaText(preset.schema));
 										send(preset.schema);
 									}}
 								>
@@ -331,12 +333,13 @@ export function OutputSchemaField({
 						}
 						className="max-h-80 min-h-24 font-mono text-xs leading-relaxed"
 						spellCheck={false}
+						onLarger={onFullScreen}
 						aria-invalid={error !== null}
 						aria-describedby={`${id}-hint`}
 						onChange={(event) => {
 							const next = event.target.value;
 							setText(next);
-							const parsed = parse(next);
+							const parsed = parseSchemaText(next);
 							if ("schema" in parsed) send(parsed.schema);
 						}}
 					/>

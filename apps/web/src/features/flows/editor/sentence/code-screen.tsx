@@ -28,7 +28,7 @@ import {
 } from "@nightshift/ui/components/tabs";
 import { cn } from "@nightshift/ui/lib/utils";
 import { BracesIcon, ChevronRightIcon, Minimize2Icon } from "lucide-react";
-import { useContext, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { CODE_LANGUAGES, CodeTextarea } from "@/shared/code";
 import { formatSpan } from "@/shared/format";
 import { Markdown } from "@/shared/markdown";
@@ -46,6 +46,7 @@ const SUGGESTS: Record<string, SuggestionKind> = {
 	command: "command",
 	start: "command",
 	expression: "expression",
+	output: "output",
 };
 
 export function CodeScreen({
@@ -99,9 +100,21 @@ function Screen({
 	const { node, edit } = ctx;
 	const [opening] = useState(full.text);
 	const field = useRef<HTMLTextAreaElement>(null);
-	const text = full.text;
+	const [text, setText] = useState(full.text);
+	const sent = useRef(full.text);
+	useEffect(() => {
+		if (full.text === sent.current) return;
+		sent.current = full.text;
+		setText(full.text);
+	}, [full.text]);
+	const problem = full.problem?.(text) ?? null;
 	const write = edit
-		? (next: string) => edit.node((current) => full.write(current, next))
+		? (next: string) => {
+				setText(next);
+				if (full.problem?.(next)) return;
+				sent.current = full.saved?.(next) ?? next;
+				edit.node((current) => full.write(current, next));
+			}
 		: undefined;
 	const diff = useMemo(() => lineDiff(opening, text), [opening, text]);
 	const added = diff.filter((line) => line.kind === "added").length;
@@ -188,6 +201,7 @@ function Screen({
 								value={text}
 								language={full.language}
 								readOnly={!write}
+								aria-invalid={problem !== null}
 								autoFocus
 								spellCheck={full.language === "markdown"}
 								onChange={(event) => write?.(event.target.value)}
@@ -250,6 +264,9 @@ function Screen({
 								{reads.reduce((sum, group) => sum + group.variables.length, 0)}{" "}
 								values
 							</span>
+						) : null}
+						{problem ? (
+							<span className="text-destructive">{problem}</span>
 						) : null}
 						{added + removed > 0 ? (
 							<span className="text-primary">

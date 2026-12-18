@@ -209,6 +209,7 @@ function OutputPart({
 			output={node.output}
 			rootObject
 			inferred={node.outputInferred === true}
+			onFullScreen={ctx.openFullScreen}
 			onConfirm={() =>
 				edit?.node((current) =>
 					withOutputSchema(

@@ -15,12 +15,14 @@ export function LargerTextarea({
 	language,
 	marks,
 	className,
+	onLarger,
 	...props
 }: Omit<ComponentProps<typeof Textarea>, "value" | "ref"> & {
 	value: string;
 	title: ReactNode;
 	language?: string;
 	marks?: RegExp;
+	onLarger?: () => void;
 }) {
 	const larger = useLargerWindow();
 	const field = (large: boolean) => {
@@ -42,7 +44,9 @@ export function LargerTextarea({
 				<div className="relative">
 					{field(false)}
 					{props.disabled ? null : (
-						<LargerWindowButton onClick={() => larger.show(true)} />
+						<LargerWindowButton
+							onClick={onLarger ?? (() => larger.show(true))}
+						/>
 					)}
 				</div>
 			)}

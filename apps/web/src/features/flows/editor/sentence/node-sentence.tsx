@@ -15,7 +15,12 @@ import { GradeTile } from "../../assistant";
 import { useStepChange } from "../../chat";
 import { ChangeBox } from "./change-box";
 import { CodeScreen } from "./code-screen";
-import { type FullText, fullTextOf, lineCount } from "./full-text";
+import {
+	type FullText,
+	fullTextOf,
+	lineCount,
+	outputTextOf,
+} from "./full-text";
 import {
 	type PartContext,
 	type PartEdit,
@@ -195,46 +200,70 @@ function SentencePart({
 		ORIGIN[part.origin],
 	);
 	const energy = useNodeEnergy(ctx.projectId)(ctx.node);
+	const [open, setOpen] = useState(false);
+	const [screen, setScreen] = useState(false);
 	const full = fullTextOf(ctx.node, part.key);
 	if (full)
 		return <FullPart part={part} ctx={ctx} lit={lit} full={full} chip={chip} />;
+	const output = part.key === "output" ? outputTextOf(ctx.node) : null;
+	const partCtx: PartContext = output
+		? {
+				...ctx,
+				openFullScreen: () => {
+					setOpen(false);
+					setScreen(true);
+				},
+			}
+		: ctx;
 	return (
-		<Popover>
-			<PopoverTrigger
-				className={cn(
-					chip,
-					"outline-none hover:border-foreground/60 focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:border-foreground",
-					part.code && "text-lg",
-					lit && "ring-2 ring-primary ring-offset-2 ring-offset-background",
-					part.key === "profile" &&
-						energy &&
-						"inline-flex items-center gap-1.5",
-				)}
-			>
-				{part.key === "profile" && energy ? (
-					<GradeTile grade={energy.grade} />
-				) : null}
-				{part.text}
-			</PopoverTrigger>
-			<PopoverContent
-				align="start"
-				className="max-h-[min(36rem,var(--available-height))] w-[26rem] overflow-y-auto"
-			>
-				<PopoverHeader>
-					<PopoverTitle className="flex items-center gap-2">
-						<span className={cn(chip, "max-w-40 truncate text-xs")}>
-							{part.text}
-						</span>
-						<ArrowRightIcon className="size-3 shrink-0 text-muted-foreground" />
-						{part.title}
-					</PopoverTitle>
-					<PopoverDescription>{ORIGIN_NOTE[part.origin]}</PopoverDescription>
-				</PopoverHeader>
-				<div className="flex flex-col gap-3">
-					<PartEditor partKey={part.key} title={part.title} ctx={ctx} />
-				</div>
-			</PopoverContent>
-		</Popover>
+		<>
+			<Popover open={open} onOpenChange={setOpen}>
+				<PopoverTrigger
+					className={cn(
+						chip,
+						"outline-none hover:border-foreground/60 focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:border-foreground",
+						part.code && "text-lg",
+						lit && "ring-2 ring-primary ring-offset-2 ring-offset-background",
+						part.key === "profile" &&
+							energy &&
+							"inline-flex items-center gap-1.5",
+					)}
+				>
+					{part.key === "profile" && energy ? (
+						<GradeTile grade={energy.grade} />
+					) : null}
+					{part.text}
+				</PopoverTrigger>
+				<PopoverContent
+					align="start"
+					className="max-h-[min(36rem,var(--available-height))] w-[26rem] overflow-y-auto"
+				>
+					<PopoverHeader>
+						<PopoverTitle className="flex items-center gap-2">
+							<span className={cn(chip, "max-w-40 truncate text-xs")}>
+								{part.text}
+							</span>
+							<ArrowRightIcon className="size-3 shrink-0 text-muted-foreground" />
+							{part.title}
+						</PopoverTitle>
+						<PopoverDescription>{ORIGIN_NOTE[part.origin]}</PopoverDescription>
+					</PopoverHeader>
+					<div className="flex flex-col gap-3">
+						<PartEditor partKey={part.key} title={part.title} ctx={partCtx} />
+					</div>
+				</PopoverContent>
+			</Popover>
+			{output ? (
+				<CodeScreen
+					open={screen}
+					onOpenChange={setScreen}
+					partKey={part.key}
+					title={part.title}
+					full={output}
+					ctx={ctx}
+				/>
+			) : null}
+		</>
 	);
 }
 
