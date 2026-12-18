@@ -81,18 +81,16 @@ export function MapView({
 					{shown ? (
 						<>
 							<StationHeading node={shown} routes={routes} onClose={onClose} />
-							<div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-6">
-								<NodeSentence
-									key={shown.id}
-									projectId={projectId}
-									flowName={name}
-									node={shown}
-									flow={flow}
-									routes={routes}
-									looks={lookKeys}
-									edit={open ? edit?.(shown.id) : undefined}
-								/>
-							</div>
+							<NodeSentence
+								key={shown.id}
+								projectId={projectId}
+								flowName={name}
+								node={shown}
+								flow={flow}
+								routes={routes}
+								looks={lookKeys}
+								edit={open ? edit?.(shown.id) : undefined}
+							/>
 						</>
 					) : null}
 				</section>

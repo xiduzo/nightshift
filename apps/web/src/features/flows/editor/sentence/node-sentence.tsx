@@ -117,51 +117,57 @@ export function NodeSentence({
 		profileName,
 	};
 	return (
-		<div className="flex flex-col gap-6">
-			<div className="flex flex-col gap-3 text-xl leading-relaxed">
-				{sentence.map((line, index) => (
-					<p
-						key={index}
-						className="flex flex-wrap items-baseline gap-x-2 gap-y-2"
-					>
-						{line.map((word, at) =>
-							typeof word === "string" ? (
-								<span
-									key={at}
-									className={cn(
-										"text-muted-foreground",
-										/^[.,:]/.test(word) && "-ml-2",
-									)}
-								>
-									{word}
-								</span>
-							) : (
-								<Fragment key={word.key}>
-									<SentencePart part={word} ctx={ctx} lit={lit(word)} />
-								</Fragment>
-							),
-						)}
-					</p>
-				))}
+		<div className="flex min-h-0 flex-1 flex-col">
+			<div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-6">
+				<div className="flex flex-col gap-3 text-xl leading-relaxed">
+					{sentence.map((line, index) => (
+						<p
+							key={index}
+							className="flex flex-wrap items-baseline gap-x-2 gap-y-2"
+						>
+							{line.map((word, at) =>
+								typeof word === "string" ? (
+									<span
+										key={at}
+										className={cn(
+											"text-muted-foreground",
+											/^[.,:]/.test(word) && "-ml-2",
+										)}
+									>
+										{word}
+									</span>
+								) : (
+									<Fragment key={word.key}>
+										<SentencePart part={word} ctx={ctx} lit={lit(word)} />
+									</Fragment>
+								),
+							)}
+						</p>
+					))}
+				</div>
+				<ul className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+					{LEGEND.map(([origin, label]) => (
+						<li key={origin} className="flex items-center gap-1.5">
+							<span
+								className={cn("size-3 rounded-sm border", ORIGIN[origin])}
+							/>
+							{label}
+						</li>
+					))}
+				</ul>
 			</div>
 			{edit ? (
-				<ChangeBox
-					node={node}
-					picks={picksFor(node, looks)}
-					runs={routes?.runs ?? 0}
-					change={change.state}
-					onAsk={(text, agent) => change.ask(node.id, text, flow, agent)}
-					onDone={change.stop}
-				/>
+				<div className="max-h-[60%] shrink-0 overflow-y-auto border-t px-6 py-4">
+					<ChangeBox
+						node={node}
+						picks={picksFor(node, looks)}
+						runs={routes?.runs ?? 0}
+						change={change.state}
+						onAsk={(text, agent) => change.ask(node.id, text, flow, agent)}
+						onDone={change.stop}
+					/>
+				</div>
 			) : null}
-			<ul className="flex flex-wrap gap-4 text-xs text-muted-foreground">
-				{LEGEND.map(([origin, label]) => (
-					<li key={origin} className="flex items-center gap-1.5">
-						<span className={cn("size-3 rounded-sm border", ORIGIN[origin])} />
-						{label}
-					</li>
-				))}
-			</ul>
 		</div>
 	);
 }
