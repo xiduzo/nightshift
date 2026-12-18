@@ -12,7 +12,7 @@ import {
 import { OUTCOME_COLOR_STYLE } from "../canvas";
 import { type After, afterStation } from "./after";
 import { PILL } from "./captions";
-import { CHEVRON_STEP, chamfered, chevronStops } from "./geometry";
+import { CHEVRON_STEP, chamfered } from "./geometry";
 import { GhostStation, growFrom, placeOf } from "./grow";
 import { metroLayout } from "./metro-layout";
 import type {
@@ -145,7 +145,7 @@ export function MetroMap({
 									}
 								/>
 								{line.runs === 0 || line.ghost ? null : (
-									<Chevrons line={line} still={still} fast={fast(line)} />
+									<March line={line} still={still} fast={fast(line)} />
 								)}
 							</g>
 						))}
@@ -230,7 +230,7 @@ function useStill(): boolean {
 	return still;
 }
 
-function Chevrons({
+function March({
 	line,
 	still,
 	fast,
@@ -239,61 +239,48 @@ function Chevrons({
 	still: boolean;
 	fast: boolean;
 }) {
-	const group = useRef<SVGGElement>(null);
-	const was = useRef<number | null>(null);
-	const seconds = fast ? MARCH_SECONDS.fast : MARCH_SECONDS.calm;
+	const path = useRef<SVGPathElement>(null);
+	const motion = useRef<Animation | null>(null);
+	const rate = fast ? MARCH_SECONDS.calm / MARCH_SECONDS.fast : 1;
+	const rateNow = useRef(rate);
+	rateNow.current = rate;
 	useLayoutEffect(() => {
-		const marches = [
-			...(group.current?.querySelectorAll("animateMotion") ?? []),
-		];
-		const phase = phaseOf(marches[0], was.current);
-		was.current = seconds;
-		for (const march of marches) march.beginElementAt?.(-phase * seconds);
-	}, [seconds]);
-	const d = chamfered(line.points, line.cuts);
-	const half = Math.max(2, line.width * 0.32);
-	const depth = half * 0.9;
-	const shape = `M${-depth / 2},${-half} L${depth / 2},0 L${-depth / 2},${half}`;
-	const step = CHEVRON_STEP / line.length;
+		const element = path.current;
+		if (still || !element?.animate) return;
+		const run = element.animate(
+			[{ strokeDashoffset: 0 }, { strokeDashoffset: -CHEVRON_STEP }],
+			{
+				duration: MARCH_SECONDS.calm * 1000,
+				iterations: Number.POSITIVE_INFINITY,
+			},
+		);
+		run.playbackRate = rateNow.current;
+		motion.current = run;
+		return () => {
+			run.cancel();
+			motion.current = null;
+		};
+	}, [still]);
+	useLayoutEffect(() => {
+		const run = motion.current;
+		if (!run) return;
+		if (run.updatePlaybackRate) run.updatePlaybackRate(rate);
+		else run.playbackRate = rate;
+	}, [rate]);
+	const width = Math.max(2, line.width * 0.3);
+	const dash = width * 1.2;
 	return (
-		<g ref={group}>
-			{chevronStops(line.length).map((stop) => {
-				const at = stop / line.length;
-				const to = Math.min(1, still ? at : at + step);
-				return (
-					<path
-						key={stop}
-						d={shape}
-						fill="none"
-						stroke="var(--background)"
-						strokeWidth={1.8}
-						strokeLinecap="round"
-						strokeLinejoin="round"
-					>
-						<animateMotion
-							path={d}
-							rotate="auto"
-							keyPoints={`${at};${to}`}
-							keyTimes="0;1"
-							calcMode="linear"
-							begin="indefinite"
-							dur={`${seconds}s`}
-							repeatCount="indefinite"
-						/>
-					</path>
-				);
-			})}
-		</g>
+		<path
+			ref={path}
+			d={chamfered(line.points, line.cuts)}
+			fill="none"
+			stroke="var(--background)"
+			strokeOpacity={0.85}
+			strokeWidth={width}
+			strokeLinecap="round"
+			strokeDasharray={`${dash} ${CHEVRON_STEP - dash}`}
+		/>
 	);
-}
-
-function phaseOf(
-	march: SVGAnimationElement | undefined,
-	seconds: number | null,
-): number {
-	if (!march || seconds === null || !march.getStartTime) return 0;
-	const elapsed = march.getCurrentTime() - march.getStartTime();
-	return (((elapsed / seconds) % 1) + 1) % 1;
 }
 
 function stationName(node: FlowNode): string {

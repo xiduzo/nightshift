@@ -54,21 +54,32 @@ describe("the route map", () => {
 	});
 
 	test("the lines always move, and faster after the station you point at", () => {
-		const view = mapOf();
-		const march = () => {
-			const motion = view.container.querySelector("animateMotion");
-			const [from, to] = (motion?.getAttribute("keyPoints") ?? "").split(";");
-			return {
-				moves: from !== to,
-				seconds: Number.parseFloat(motion?.getAttribute("dur") ?? ""),
+		const runs: {
+			playbackRate: number;
+			updatePlaybackRate: (rate: number) => void;
+			cancel: () => void;
+		}[] = [];
+		const animate = Element.prototype.animate;
+		Element.prototype.animate = function fake() {
+			const run = {
+				playbackRate: 1,
+				updatePlaybackRate(rate: number) {
+					run.playbackRate = rate;
+				},
+				cancel() {},
 			};
+			runs.push(run);
+			return run as unknown as Animation;
 		};
-		const calm = march();
-		fireEvent.pointerEnter(screen.getByRole("button", { name: /List work/ }));
-		const pointed = march();
-		expect(calm.moves).toBe(true);
-		expect(pointed.moves).toBe(true);
-		expect(pointed.seconds).toBeLessThan(calm.seconds);
+		try {
+			mapOf();
+			expect(runs.length).toBeGreaterThan(0);
+			expect(runs.every((run) => run.playbackRate === 1)).toBe(true);
+			fireEvent.pointerEnter(screen.getByRole("button", { name: /List work/ }));
+			expect(runs.some((run) => run.playbackRate > 1)).toBe(true);
+		} finally {
+			Element.prototype.animate = animate;
+		}
 	});
 
 	test("a click on a station opens its settings", () => {

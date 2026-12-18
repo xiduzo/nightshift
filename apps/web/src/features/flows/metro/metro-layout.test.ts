@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { Flow } from "@nightshift/flows";
 import { afterStation } from "./after";
 import { captionBox } from "./captions";
-import { chevronStops, cutCorners, segmentHitsBox } from "./geometry";
+import { cutCorners, segmentHitsBox } from "./geometry";
 import { placeGhost } from "./ghosts";
 import { metroLayout } from "./metro-layout";
 import { METRO, type Point } from "./metro-model";
@@ -289,17 +289,6 @@ describe("parallel tracks", () => {
 			...out.map((line) => line.points[0]?.x),
 		];
 		expect(new Set(xs).size).toBe(xs.length);
-	});
-});
-
-describe("chevronStops", () => {
-	test("chevrons sit one step apart along the whole line", () => {
-		const stops = chevronStops(100, 20);
-		expect(stops).toEqual([10, 30, 50, 70]);
-	});
-
-	test("a line too short for one step has no chevrons", () => {
-		expect(chevronStops(15, 20)).toEqual([]);
 	});
 });
 

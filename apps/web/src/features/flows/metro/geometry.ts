@@ -166,12 +166,6 @@ export function lengthOf(points: readonly Point[]): number {
 	return length;
 }
 
-export function chevronStops(length: number, step = CHEVRON_STEP): number[] {
-	const stops: number[] = [];
-	for (let at = step / 2; at + step <= length; at += step) stops.push(at);
-	return stops;
-}
-
 export function readableAngle(a: Point, b: Point): number {
 	const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
 	if (angle > 90) return angle - 180;
