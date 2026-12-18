@@ -11,6 +11,7 @@ import {
 import { cn } from "@nightshift/ui/lib/utils";
 import { ArrowRightIcon, Maximize2Icon } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
+import { GradeTile } from "../../assistant";
 import { useStepChange } from "../../chat";
 import { ChangeBox } from "./change-box";
 import { CodeScreen } from "./code-screen";
@@ -18,6 +19,7 @@ import { type FullText, fullTextOf, lineCount } from "./full-text";
 import { type PartContext, type PartEdit, PartEditor } from "./parts";
 import type { Origin, Part, Sentence } from "./sentence-model";
 import { sentenceOf } from "./sentence-of";
+import { useNodeEnergy } from "./use-node-energy";
 import { useProfileNames } from "./use-profile-names";
 
 const ORIGIN: Record<Origin, string> = {
@@ -188,6 +190,7 @@ function SentencePart({
 		part.code && "font-mono",
 		ORIGIN[part.origin],
 	);
+	const energy = useNodeEnergy(ctx.projectId)(ctx.node);
 	const full = fullTextOf(ctx.node, part.key);
 	if (full)
 		return <FullPart part={part} ctx={ctx} lit={lit} full={full} chip={chip} />;
@@ -199,8 +202,14 @@ function SentencePart({
 					"outline-none hover:border-foreground/60 focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:border-foreground",
 					part.code && "text-lg",
 					lit && "ring-2 ring-primary ring-offset-2 ring-offset-background",
+					part.key === "profile" &&
+						energy &&
+						"inline-flex items-center gap-1.5",
 				)}
 			>
+				{part.key === "profile" && energy ? (
+					<GradeTile grade={energy.grade} />
+				) : null}
 				{part.text}
 			</PopoverTrigger>
 			<PopoverContent

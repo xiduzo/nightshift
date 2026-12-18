@@ -4,6 +4,7 @@ import { Button } from "@nightshift/ui/components/button";
 import { cn } from "@nightshift/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { GradeTile } from "../../assistant";
 import { FAMILY_TILE, nodeMeta } from "../../canvas";
 import { type MetroBuilder, MetroMap } from "../../metro";
 import {
@@ -13,7 +14,7 @@ import {
 	useFlowRoutes,
 	worthALook,
 } from "../../routes";
-import { NodeSentence, type PartEdit } from "../sentence";
+import { NodeSentence, type PartEdit, useNodeEnergy } from "../sentence";
 
 export function MapView({
 	projectId,
@@ -47,6 +48,24 @@ export function MapView({
 		() => (routes ? worthALook(flow, routes) : []),
 		[flow, routes],
 	);
+	const energyOf = useNodeEnergy(projectId);
+	const marks = useMemo(
+		() =>
+			new Map(
+				flow.nodes.flatMap((node) => {
+					const energy = energyOf(node);
+					return energy
+						? [
+								[
+									node.id,
+									<GradeTile key={node.id} grade={energy.grade} />,
+								] as const,
+							]
+						: [];
+				}),
+			),
+		[flow.nodes, energyOf],
+	);
 	const lookKeys = useMemo(
 		() => new Set(looks.map((look) => `${look.kind}:${look.nodeId}`)),
 		[looks],
@@ -67,6 +86,7 @@ export function MapView({
 					onSelect={onSelect}
 					builder={builder}
 					cover={open ? panelHeight : 0}
+					marks={marks}
 				/>
 				<section
 					ref={panel}

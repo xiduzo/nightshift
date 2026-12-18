@@ -50,7 +50,9 @@ export function MetroMap({
 	onSelect,
 	builder,
 	cover = 0,
+	marks,
 }: {
+	marks?: ReadonlyMap<string, ReactNode>;
 	flow: Flow;
 	traffic?: MetroTraffic;
 	period?: string;
@@ -176,6 +178,7 @@ export function MetroMap({
 								station={station}
 								selected={selected === station.node.id}
 								faded={faded(after, station)}
+								mark={marks?.get(station.node.id)}
 								onSelect={onSelect}
 								onPoint={setHovered}
 								onGrow={growFrom(station.node, building, (ghost, start) =>
@@ -326,7 +329,9 @@ function Station({
 	onSelect,
 	onPoint,
 	onGrow,
+	mark,
 }: {
+	mark?: ReactNode;
 	station: MetroStation;
 	selected: boolean;
 	faded: boolean;
@@ -399,7 +404,19 @@ function Station({
 					{name}
 				</span>
 				{station.detail ? (
-					<span className="block font-mono text-xs font-normal text-muted-foreground">
+					<span
+						className={cn(
+							"font-mono text-xs font-normal text-muted-foreground",
+							mark
+								? "flex items-center gap-1.5 [&>[role=img]]:size-3.5"
+								: "block",
+							mark &&
+								caption.align === "center" &&
+								caption.side !== "right" &&
+								"justify-center",
+						)}
+					>
+						{mark}
 						{station.detail}
 					</span>
 				) : null}

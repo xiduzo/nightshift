@@ -34,6 +34,7 @@ import {
 	useAgentOptions,
 } from "./agent-options";
 import { EffortMenu } from "./effort-menu";
+import { GradeTile, useEnergyOf } from "./energy-grade";
 import { HarnessModels, OtherModelDialog } from "./harness-models";
 import { ProfileGroup } from "./profile-group";
 
@@ -86,6 +87,7 @@ export function AgentMenus({
 		: choiceLabel(choice, options.info);
 	const refusal = modelOn ? null : chatRefusal(choice, purpose, options);
 	const [otherModel, setOtherModel] = useState<HarnessName | null>(null);
+	const energy = useEnergyOf()(modelOn ? models?.value : now.model);
 	const pick = (harness: HarnessName, model: string) =>
 		set(
 			pickModel(
@@ -109,6 +111,8 @@ export function AgentMenus({
 						>
 							{refusal ? (
 								<TriangleAlertIcon className="text-destructive" />
+							) : energy ? (
+								<GradeTile grade={energy.grade} />
 							) : modelOn ? (
 								<CpuIcon />
 							) : (

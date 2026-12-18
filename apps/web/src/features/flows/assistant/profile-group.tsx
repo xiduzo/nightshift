@@ -12,6 +12,7 @@ import type {
 	Options,
 	resolve,
 } from "./agent-options";
+import { GradeTile, useEnergyOf } from "./energy-grade";
 
 const HELP = ":help";
 const NONE = ":none";
@@ -34,6 +35,7 @@ export function ProfileGroup({
 	now: ReturnType<typeof resolve>;
 }) {
 	const { profiles, forHelp, fits, info } = options;
+	const energyOf = useEnergyOf();
 	const value = fallback?.active
 		? HELP
 		: off
@@ -85,6 +87,7 @@ export function ProfileGroup({
 						closeOnClick
 						disabled={purpose === "chat" && !fits(p.harness)}
 					>
+						<ProfileTile model={p.model} energyOf={energyOf} />
 						<span className="truncate">{p.name}</span>
 						<DropdownMenuShortcut className="truncate tracking-normal">
 							{info(p.harness).label} · {p.model}
@@ -107,5 +110,20 @@ export function ProfileGroup({
 				</DropdownMenuLabel>
 			) : null}
 		</DropdownMenuGroup>
+	);
+}
+
+function ProfileTile({
+	model,
+	energyOf,
+}: {
+	model: string | undefined;
+	energyOf: ReturnType<typeof useEnergyOf>;
+}) {
+	const energy = energyOf(model);
+	return energy ? (
+		<GradeTile grade={energy.grade} />
+	) : (
+		<span className="size-4" />
 	);
 }

@@ -20,6 +20,12 @@ import {
 	ModelCombobox,
 	useHarnessModels,
 } from "@/features/agents";
+import {
+	type Energy,
+	energyWords,
+	GradeTile,
+	useEnergyOf,
+} from "./energy-grade";
 
 export function HarnessModels({
 	harness,
@@ -33,6 +39,7 @@ export function HarnessModels({
 	onOther: () => void;
 }) {
 	const { models } = useHarnessModels(harness);
+	const energyOf = useEnergyOf();
 	const list =
 		current && !models.includes(current) ? [current, ...models] : models;
 	return (
@@ -40,7 +47,7 @@ export function HarnessModels({
 			<DropdownMenuRadioGroup value={current ?? ""} onValueChange={onPick}>
 				{list.map((model) => (
 					<DropdownMenuRadioItem key={model} value={model} closeOnClick>
-						{model}
+						<ModelRow model={model} energy={energyOf(model)} />
 					</DropdownMenuRadioItem>
 				))}
 			</DropdownMenuRadioGroup>
@@ -102,5 +109,25 @@ export function OtherModelDialog({
 				</form>
 			</DialogContent>
 		</Dialog>
+	);
+}
+
+function ModelRow({ model, energy }: { model: string; energy: Energy | null }) {
+	return (
+		<>
+			{energy ? (
+				<GradeTile grade={energy.grade} />
+			) : (
+				<span className="size-4" />
+			)}
+			<span className="flex min-w-0 flex-col">
+				<span className="truncate">{model}</span>
+				{energy ? (
+					<span className="text-xs text-muted-foreground">
+						{energyWords(energy)}
+					</span>
+				) : null}
+			</span>
+		</>
 	);
 }

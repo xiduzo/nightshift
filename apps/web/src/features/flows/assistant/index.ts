@@ -1,5 +1,6 @@
 export { type AgentChoice, requestAgent } from "./agent-choice";
 export { AgentMenus, type AgentMenusProps } from "./agent-picker";
+export { type Energy, GradeTile, useEnergyOf } from "./energy-grade";
 export {
 	ArgumentsSuggest,
 	CommandSuggest,
