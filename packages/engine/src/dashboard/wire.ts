@@ -6,6 +6,7 @@ import type {
 	EnergyEstimates,
 } from "./application/ports";
 import { readFlowChanges } from "./application/read-flow-changes";
+import { readFlowRoutes } from "./application/read-flow-routes";
 import { readNoteEffects } from "./application/read-note-effects";
 import { readProfileEnergy } from "./application/read-profile-energy";
 import { readProjectDashboard } from "./application/read-project-dashboard";
@@ -31,6 +32,7 @@ export function wireDashboard(deps: DashboardDeps) {
 		readSpacesDashboard: readSpacesDashboard(deps, days),
 		readSpaceSpend: readSpaceSpend(deps, days),
 		readFlowChanges: readFlowChanges(deps),
+		readFlowRoutes: readFlowRoutes(deps),
 		readNoteEffects: readNoteEffects(deps),
 		readSevereTurn: readSevereTurn(deps),
 		readRunEnergy: readRunEnergy(deps),

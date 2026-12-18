@@ -33,6 +33,7 @@ export type CleanerCount = NonNullable<FlowHealthRow["cleaner"]>;
 export type RunEnergy = NonNullable<ApiOutputs["dashboard"]["runEnergy"]>;
 export type EnergyPosition = NonNullable<RunEnergy["position"]>;
 export type RunForecast = NonNullable<ApiOutputs["dashboard"]["runForecast"]>;
+export type FlowRoutes = ApiOutputs["dashboard"]["flowRoutes"];
 export type ProfileEnergyInput = ApiInputs["dashboard"]["profileEnergy"];
 export type ProfileLeaf = NonNullable<
 	ApiOutputs["dashboard"]["profileEnergy"][number]["leaf"]

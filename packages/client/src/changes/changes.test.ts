@@ -82,6 +82,7 @@ const READS = new Set([
 	"dashboard.spend",
 	"dashboard.runEnergy",
 	"dashboard.runForecast",
+	"dashboard.flowRoutes",
 	"dashboard.profileEnergy",
 	"settings.get",
 	"usage.outbox",

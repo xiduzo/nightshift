@@ -8,6 +8,7 @@ import { flowChangesSchema } from "./changes-schemas";
 import { energyPositionSchema } from "./flow-health-schemas";
 import { runForecastSchema } from "./forecast-schemas";
 import { dayRangeSchema, timeZoneSchema } from "./measure-schemas";
+import { flowRoutesSchema } from "./routes-schemas";
 import { spaceSpendSchema } from "./spend-schemas";
 import { dashboardSummarySchema } from "./summary-schemas";
 
@@ -76,6 +77,27 @@ export const dashboard = {
 			context.engine.dashboard.readRunEnergy(context.actor, {
 				spaceId: context.spaceId,
 				runId: input.runId,
+			}),
+		),
+	flowRoutes: protectedProcedure
+		.route({
+			summary:
+				"Counts how the last runs of one flow went: each line and station they took, what they cost, how long they took and how they ended.",
+		})
+		.output(output(flowRoutesSchema))
+		.input(
+			z.object({
+				projectId: z.string(),
+				flowName: z.string().min(1),
+				timeZone: timeZoneSchema,
+			}),
+		)
+		.handler(({ context, input }) =>
+			context.engine.dashboard.readFlowRoutes(context.actor, {
+				spaceId: context.spaceId,
+				projectId: input.projectId,
+				name: input.flowName,
+				timeZone: input.timeZone,
 			}),
 		),
 	runForecast: protectedProcedure

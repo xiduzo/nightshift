@@ -7,6 +7,7 @@ const LIVE_ENERGY_STALE_MS = 15_000;
 const ENDED_ENERGY_STALE_MS = 60_000;
 const FORECAST_POLL_MS = 60_000;
 const PROFILE_ENERGY_STALE_MS = 5 * 60_000;
+const ROUTES_STALE_MS = 60_000;
 
 export function readerTimeZone(): string {
 	return localZone();
@@ -49,6 +50,13 @@ export function createDashboardQueries(orpc: ApiQueryUtils) {
 			...orpc.dashboard.runForecast.queryOptions({ input: { runId } }),
 			enabled: live,
 			refetchInterval: live ? FORECAST_POLL_MS : (false as const),
+			meta: { quietErrors: true },
+		}),
+		flowRoutes: (projectId: string, flowName: string) => ({
+			...orpc.dashboard.flowRoutes.queryOptions({
+				input: { projectId, flowName, timeZone: readerTimeZone() },
+			}),
+			staleTime: ROUTES_STALE_MS,
 			meta: { quietErrors: true },
 		}),
 		profileEnergy: (input: ProfileEnergyInput) => ({

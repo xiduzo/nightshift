@@ -47,6 +47,7 @@ export type {
 	FlowHealthRow,
 	FlowMove,
 	FlowReport,
+	FlowRoutes,
 	ProfileLeaf,
 	RunEnergy,
 	RunForecast,

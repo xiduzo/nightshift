@@ -35,6 +35,7 @@ export {
 	type FlowLevel,
 	type FlowMove,
 	type FlowReport,
+	type FlowRoutes,
 	type FlowScore,
 	type FlowSignal,
 	type FlowWatch,

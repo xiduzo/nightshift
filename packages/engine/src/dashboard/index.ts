@@ -17,4 +17,5 @@ export {
 	type SpaceSpend,
 	summarizeSpend,
 } from "./measures";
+export type { FlowRoutes } from "./routes";
 export { type Dashboard, wireDashboard } from "./wire";

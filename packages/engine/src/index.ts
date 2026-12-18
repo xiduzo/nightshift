@@ -58,6 +58,7 @@ export {
 	COST_STEADINESS,
 	type DashboardSummary,
 	type FlowChanges,
+	type FlowRoutes,
 	keptDayStarts,
 	MOVE_GUARDS,
 	MOVE_SETUP_CAUSES,
