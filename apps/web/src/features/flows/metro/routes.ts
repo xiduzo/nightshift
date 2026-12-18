@@ -29,10 +29,12 @@ export function routeForward(
 	let best = routes[0]?.points as Point[];
 	let bestCost = Number.POSITIVE_INFINITY;
 	routes.forEach(({ points, inner }, rank) => {
+		const crossed = crossings(points, routed);
 		const cost =
 			1000 * others.filter((p) => nearRoute(p, points)).length +
 			60 * shortEnds(inner) +
-			40 * crossings(points, routed) +
+			40 * crossed.count +
+			30 * crossed.tight +
 			rank;
 		if (cost < bestCost) {
 			best = points;
@@ -112,28 +114,40 @@ function diagonal(a: Point | undefined, b: Point | undefined): boolean {
 	return a !== undefined && b !== undefined && a.x !== b.x && a.y !== b.y;
 }
 
-function crossings(
+export function crossings(
 	route: readonly Point[],
 	routed: readonly (readonly Point[])[],
-): number {
+): { count: number; tight: number } {
+	const bends = route.slice(1, -1);
 	let count = 0;
-	for (let i = 1; i < route.length; i++)
-		for (const other of routed)
-			for (let j = 1; j < other.length; j++)
-				if (
-					cross(
-						route[i - 1] as Point,
-						route[i] as Point,
-						other[j - 1] as Point,
-						other[j] as Point,
-					)
-				)
-					count++;
-	return count;
+	let tight = 0;
+	for (const other of routed)
+		for (let i = 1; i < route.length; i++)
+			for (let j = 1; j < other.length; j++) {
+				const at = meeting(
+					route[i - 1] as Point,
+					route[i] as Point,
+					other[j - 1] as Point,
+					other[j] as Point,
+				);
+				if (at === null) continue;
+				count++;
+				const nearest = Math.min(
+					...bends.map((bend) => Math.hypot(bend.x - at.x, bend.y - at.y)),
+				);
+				tight += Math.max(0, 1 - nearest / (2 * METRO.stub));
+			}
+	return { count, tight };
 }
 
-function cross(a: Point, b: Point, c: Point, d: Point): boolean {
-	const side = (p: Point, q: Point, r: Point) =>
-		Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
-	return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+function meeting(a: Point, b: Point, c: Point, d: Point): Point | null {
+	const r = { x: b.x - a.x, y: b.y - a.y };
+	const s = { x: d.x - c.x, y: d.y - c.y };
+	const across = r.x * s.y - r.y * s.x;
+	if (Math.abs(across) < 1e-9) return null;
+	const t = ((c.x - a.x) * s.y - (c.y - a.y) * s.x) / across;
+	const u = ((c.x - a.x) * r.y - (c.y - a.y) * r.x) / across;
+	const inside = (v: number) => v > 1e-9 && v < 1 - 1e-9;
+	if (!inside(t) || !inside(u)) return null;
+	return { x: a.x + t * r.x, y: a.y + t * r.y };
 }

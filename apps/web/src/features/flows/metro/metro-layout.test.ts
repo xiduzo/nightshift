@@ -341,6 +341,65 @@ describe("dashed stations for outcomes with no line yet", () => {
 		expect(at.x - before.x).toBeGreaterThanOrEqual(wide.left + METRO.stub);
 	});
 
+	test("a line that must cross another crosses it away from its bends", () => {
+		const { points } = routeForward(
+			{ x: 224, y: 130 },
+			{ x: 455, y: 390 },
+			[],
+			[
+				[
+					{ x: 0, y: 130 },
+					{ x: 30, y: 130 },
+					{ x: 160, y: 260 },
+					{ x: 455, y: 260 },
+				],
+			],
+			{ from: FLUSH, to: FLUSH },
+		);
+		const pieces = points.slice(1).map((b, i) => [points[i] as Point, b]);
+		const [a, b] = pieces.find(
+			([a, b]) => (a as Point).y < 260 && (b as Point).y > 260,
+		) as [Point, Point];
+		const t = (260 - a.y) / (b.y - a.y);
+		const meet = { x: a.x + t * (b.x - a.x), y: 260 };
+		for (const bend of points.slice(1, -1))
+			expect(
+				Math.hypot(bend.x - meet.x, bend.y - meet.y),
+			).toBeGreaterThanOrEqual(2 * METRO.stub);
+	});
+
+	test("an end takes the free row nearest to the line into it", () => {
+		const map = metroLayout(
+			flowOf(
+				[
+					command("list"),
+					command("review"),
+					command("go"),
+					end("draft", "failed"),
+					command("change"),
+					command("ready"),
+					command("update"),
+					end("ok", "done"),
+					end("notready", "failed"),
+					end("shipped", "done"),
+				],
+				[
+					edge("list", "pass", "review"),
+					edge("review", "pass", "go"),
+					edge("go", "pass", "shipped"),
+					edge("review", "keep", "draft"),
+					edge("review", "revise", "change"),
+					edge("review", "ready", "ready"),
+					edge("change", "pass", "update"),
+					edge("ready", "pass", "ok"),
+					edge("ready", "fail", "notready"),
+				],
+			),
+		);
+		const gap = station(map, "notready").at.y - station(map, "ready").at.y;
+		expect(Math.abs(gap)).toBeLessThanOrEqual(METRO.row);
+	});
+
 	test("a name with a count sits tight against a corner before it covers a station", () => {
 		const back = {
 			...lineOf(metroLayout(renovate), "merge", "take"),

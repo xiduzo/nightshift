@@ -31,7 +31,13 @@ import {
 	type StationShape,
 } from "./metro-model";
 import { nameRoom, placeNames } from "./names";
-import { FLUSH, type Overhang, routeForward, type Stop } from "./routes";
+import {
+	crossings,
+	FLUSH,
+	type Overhang,
+	routeForward,
+	type Stop,
+} from "./routes";
 
 const FAILING = new Set(["fail", "error", "timeout", "halted", "stopped"]);
 
@@ -154,15 +160,26 @@ function layoutOnce(
 		(line.kind === "usual" ? 0 : 1e6) +
 		Math.abs(at(line.to).x - at(line.from).x) +
 		Math.abs(at(line.to).y - at(line.from).y);
-	for (const line of lines
+	const ahead = lines
 		.filter((each) => !each.loop && !loose.has(each.to))
-		.sort((a, b) => reach(a) - reach(b))) {
-		line.points = routeForward(at(line.from), at(line.to), stops, routed, {
+		.sort((a, b) => reach(a) - reach(b));
+	const route = (line: MetroLine, others: readonly Point[][]) =>
+		routeForward(at(line.from), at(line.to), stops, others, {
 			from: overhang.get(line.from) ?? FLUSH,
 			to: overhang.get(line.to) ?? FLUSH,
 		}).points;
+	for (const line of ahead) {
+		line.points = route(line, routed);
 		routed.push(line.points);
 	}
+	ahead.forEach((line, i) => {
+		const others = ahead
+			.filter((other) => other !== line)
+			.map((other) => other.points);
+		if (crossings(line.points, others).tight === 0) return;
+		line.points = route(line, others);
+		routed[i] = line.points;
+	});
 	for (const line of lines.filter((each) => loose.has(each.to))) {
 		const spot = placeGhost(
 			at(line.from),
@@ -502,6 +519,9 @@ function rows(
 		.filter((node) => !main.has(node.id) && !ghosts.has(node.id))
 		.sort((a, b) => (col.get(a.id) ?? 0) - (col.get(b.id) ?? 0));
 	const free = (c: number, r: number) => !taken.has(cell(c, r));
+	const ends = new Set(
+		flow.nodes.filter((node) => node.type === "end").map((node) => node.id),
+	);
 	for (const node of rest) {
 		placeRow(
 			node.id,
@@ -526,7 +546,14 @@ function rows(
 			});
 		const prefer = parentRow !== 0 && clear(parentRow) ? parentRow : undefined;
 		const r =
-			prefer ?? (lanes().find((lane) => lane !== 0 && clear(lane)) as number);
+			prefer ??
+			(lanes()
+				.sort((a, b) =>
+					ends.has(id)
+						? Math.abs(a - parentRow) - Math.abs(b - parentRow) || b - a
+						: a - b,
+				)
+				.find((lane) => clear(lane)) as number);
 		row.set(id, r);
 		taken.add(cell(c, r));
 		for (const start of starts)
