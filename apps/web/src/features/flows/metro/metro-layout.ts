@@ -106,9 +106,16 @@ function layoutOnce(
 	const tail = longestTail(flow, forward, col);
 	const main = mainLine(flow, forward, tail, traffic, ghosts);
 	const row = rows(flow, forward, main, col, traffic, ghosts);
-	const xOf = (c: number) =>
-		c * METRO.col +
-		[...extra].reduce((sum, [gap, more]) => (gap < c ? sum + more : sum), 0);
+	const columns = new Map<number, number>();
+	const xOf = (c: number) => {
+		const known = columns.get(c);
+		if (known !== undefined) return known;
+		const x =
+			c * METRO.col +
+			[...extra].reduce((sum, [gap, more]) => (gap < c ? sum + more : sum), 0);
+		columns.set(c, x);
+		return x;
+	};
 	const fixed = new Map<string, Point>();
 	const at = (id: string): Point =>
 		fixed.get(id) ?? {

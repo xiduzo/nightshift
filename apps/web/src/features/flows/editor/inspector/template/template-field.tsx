@@ -335,65 +335,12 @@ function TemplateVariables({
 					: "Template variables · click to insert"}
 			</CollapsibleTrigger>
 			<CollapsibleContent className="flex flex-col gap-3 border-t border-dashed px-2.5 py-2.5">
-				<dl className="flex flex-col gap-2.5">
-					{groups.map(({ scope, variables }) => (
-						<div key={scope} className="flex flex-col gap-1.5">
-							<dt className="font-mono text-[11px] text-muted-foreground">
-								{scope}
-							</dt>
-							<dd className="flex flex-wrap gap-1">
-								{variables.map((variable) => (
-									<Button
-										key={variable.text}
-										variant="outline"
-										size="xs"
-										className="h-6 px-1.5 font-mono text-[11px] font-normal"
-										onClick={() => onInsert(variable)}
-										title={[
-											`Insert ${variable.text}`,
-											variable.json
-												? `Holds JSON: add a path, for example ${variable.text.slice(0, -2)}.name}}`
-												: null,
-											variable.description ?? null,
-											variable.sample ? `Last run: ${variable.sample}` : null,
-										]
-											.filter(Boolean)
-											.join("\n")}
-									>
-										{variable.label}
-										{variable.json ? (
-											<span className="text-muted-foreground">.…</span>
-										) : null}
-									</Button>
-								))}
-							</dd>
-						</div>
-					))}
-					{withTools ? (
-						<div className="flex flex-col gap-1.5">
-							<dt className="text-[11px] text-muted-foreground">CLI tools</dt>
-							<dd className="flex flex-wrap gap-1">
-								{tools.map((tool) => (
-									<Button
-										key={tool.name}
-										variant="outline"
-										size="xs"
-										className="h-6 px-1.5 font-mono text-[11px] font-normal"
-										onClick={() => onInsertTool(tool.name)}
-										title={[
-											`Insert ${tool.name}. It runs ${tool.program ?? tool.name} signed in.`,
-											tool.description,
-										]
-											.filter(Boolean)
-											.join("\n")}
-									>
-										{tool.name}
-									</Button>
-								))}
-							</dd>
-						</div>
-					) : null}
-				</dl>
+				<VariableList
+					groups={groups}
+					tools={withTools ? tools : []}
+					onInsert={onInsert}
+					onInsertTool={onInsertTool}
+				/>
 				<Note>
 					A value marked <code>.…</code> holds JSON: add a path, such as{" "}
 					<code>{"{{planner.data.tasks}}"}</code> or{" "}
@@ -402,6 +349,80 @@ function TemplateVariables({
 				</Note>
 			</CollapsibleContent>
 		</Collapsible>
+	);
+}
+
+function VariableList({
+	groups,
+	tools,
+	onInsert,
+	onInsertTool,
+}: {
+	groups: readonly VariableGroup[];
+	tools: readonly DaemonCliTool[];
+	onInsert: (variable: TemplateVariable) => void;
+	onInsertTool: (name: string) => void;
+}) {
+	return (
+		<dl className="flex flex-col gap-2.5">
+			{groups.map(({ scope, variables }) => (
+				<div key={scope} className="flex flex-col gap-1.5">
+					<dt className="font-mono text-[11px] text-muted-foreground">
+						{scope}
+					</dt>
+					<dd className="flex flex-wrap gap-1">
+						{variables.map((variable) => (
+							<Button
+								key={variable.text}
+								variant="outline"
+								size="xs"
+								className="h-6 px-1.5 font-mono text-[11px] font-normal"
+								onClick={() => onInsert(variable)}
+								title={[
+									`Insert ${variable.text}`,
+									variable.json
+										? `Holds JSON: add a path, for example ${variable.text.slice(0, -2)}.name}}`
+										: null,
+									variable.description ?? null,
+									variable.sample ? `Last run: ${variable.sample}` : null,
+								]
+									.filter(Boolean)
+									.join("\n")}
+							>
+								{variable.label}
+								{variable.json ? (
+									<span className="text-muted-foreground">.…</span>
+								) : null}
+							</Button>
+						))}
+					</dd>
+				</div>
+			))}
+			{tools.length > 0 ? (
+				<div className="flex flex-col gap-1.5">
+					<dt className="text-[11px] text-muted-foreground">CLI tools</dt>
+					<dd className="flex flex-wrap gap-1">
+						{tools.map((tool) => (
+							<Button
+								key={tool.name}
+								variant="outline"
+								size="xs"
+								className="h-6 px-1.5 font-mono text-[11px] font-normal"
+								onClick={() => onInsertTool(tool.name)}
+								title={[
+									`Insert ${tool.name}. It runs ${tool.program ?? tool.name} signed in.`,
+									tool.description,
+								]
+									.filter(Boolean)
+									.join("\n")}
+							>
+								{tool.name}
+							</Button>
+						))}
+					</dd>
+				</div>
+			) : null}
+		</dl>
 	);
 }
 

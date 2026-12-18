@@ -16,7 +16,7 @@ const TIGHT = 200;
 
 type Pill = { from: Point; to: Point; box: Box };
 
-type Probe = { points: Point[]; box: Box };
+type Probe = { points: () => Point[]; box: Box };
 
 export function nameWidth(text: string, max: number | null): number {
 	const name = text.length * CHAR + 18;
@@ -41,18 +41,36 @@ export function placeNames(
 		own: readonly MetroLine[],
 	): number => {
 		const half = HEIGHT / 2;
+		const reach = half + METRO.line / 2;
+		const area = boxOf(cutCorners(line.points, line.cuts));
+		const close = (box: Box, limit: number) => !apart(area, box, limit);
+		const stations = taken.stations.filter((box) => close(box, half + CLEAR));
+		const captions = taken.captions.filter((box) => close(box, half + CLEAR));
+		const pills = placed.filter((pill) => close(pill.box, HEIGHT + CLEAR));
+		const crossing = tracks.flatMap((track) =>
+			own.includes(track.line) || !close(track.box, reach)
+				? []
+				: [
+						{
+							box: track.box,
+							segments: track.segments.filter((segment) =>
+								close(segment.box, reach),
+							),
+						},
+					],
+		);
 		const found = bestSpot(line, nameWidth(text, line.max), (pill, lose) => {
 			const probe = probeOf(pill);
 			const touches = (box: Box) =>
 				near(probe, box, (p) => distanceToBox(p, box), half + CLEAR);
-			let cost = 3000 * taken.stations.filter(touches).length;
+			let cost = 3000 * stations.filter(touches).length;
 			if (lose(cost)) return cost;
-			for (const box of taken.captions)
+			for (const box of captions)
 				if (touches(box)) {
 					cost += 1000;
 					if (lose(cost)) return cost;
 				}
-			for (const other of placed)
+			for (const other of pills)
 				if (
 					near(
 						probe,
@@ -64,10 +82,8 @@ export function placeNames(
 					cost += 1000;
 					if (lose(cost)) return cost;
 				}
-			const reach = half + METRO.line / 2;
-			for (const track of tracks)
+			for (const track of crossing)
 				if (
-					!own.includes(track.line) &&
 					!apart(probe.box, track.box, reach) &&
 					track.segments.some((segment) =>
 						near(
@@ -200,6 +216,17 @@ function trackOf(points: readonly Point[]): { box: Box; segments: Pill[] } {
 }
 
 function probeOf(pill: Pill): Probe {
+	let points: Point[] | null = null;
+	return {
+		box: pill.box,
+		points: () => {
+			points ??= samplesOf(pill);
+			return points;
+		},
+	};
+}
+
+function samplesOf(pill: Pill): Point[] {
 	const length = Math.hypot(pill.to.x - pill.from.x, pill.to.y - pill.from.y);
 	const count = Math.max(1, Math.ceil(length / 4));
 	const points: Point[] = [];
@@ -210,7 +237,7 @@ function probeOf(pill: Pill): Probe {
 			y: pill.from.y + (pill.to.y - pill.from.y) * t,
 		});
 	}
-	return { points, box: boxOf(points) };
+	return points;
 }
 
 function near(
@@ -220,5 +247,5 @@ function near(
 	limit: number,
 ): boolean {
 	if (apart(probe.box, box, limit)) return false;
-	return probe.points.some((p) => distance(p) < limit);
+	return probe.points().some((p) => distance(p) < limit);
 }

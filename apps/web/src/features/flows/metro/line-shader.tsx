@@ -74,7 +74,11 @@ export function LineShader({
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const store = useStoreApi();
 	const current = useRef(lines);
-	current.current = lines;
+	const wakeUp = useRef<() => void>(() => {});
+	useEffect(() => {
+		current.current = lines;
+		wakeUp.current();
+	}, [lines]);
 	useEffect(() => {
 		const element = canvas.current;
 		const gl = element?.getContext("webgl2", { premultipliedAlpha: true });
@@ -96,6 +100,7 @@ export function LineShader({
 		const drawn = new Map<string, Drawn>();
 		const colors = new ColorCache(element);
 		let frame = 0;
+		let visible = true;
 		let last = performance.now();
 		let width = 0;
 		let height = 0;
@@ -106,13 +111,27 @@ export function LineShader({
 			element.width = Math.round(width * ratio);
 			element.height = Math.round(height * ratio);
 		};
-		const observer = new ResizeObserver(resize);
+		const observer = new ResizeObserver(() => {
+			resize();
+			wake();
+		});
 		observer.observe(element);
 		resize();
-		const theme = new MutationObserver(() => colors.clear());
+		const theme = new MutationObserver(() => {
+			colors.clear();
+			wake();
+		});
 		theme.observe(document.documentElement, { attributes: true });
+		const seen = new IntersectionObserver(([entry]) => {
+			visible = entry?.isIntersecting ?? true;
+			wake();
+		});
+		seen.observe(element);
+		const moved = store.subscribe((state, before) => {
+			if (state.transform !== before.transform) wake();
+		});
 
-		const draw = (now: number) => {
+		const draw = (now: number): boolean => {
 			const dt = Math.min(100, now - last);
 			last = now;
 			const [x, y, zoom] = store.getState().transform;
@@ -125,9 +144,10 @@ export function LineShader({
 			gl.uniform3f(at.view, x, y, zoom);
 			gl.uniform2f(at.size, width, height);
 			gl.uniform1f(at.step, MARCH.step);
-			const seen = new Set<string>();
+			const shown = new Set<string>();
+			let settling = false;
 			for (const line of current.current) {
-				seen.add(line.id);
+				shown.add(line.id);
 				let entry = drawn.get(line.id);
 				if (!entry || entry.strip !== line.strip) {
 					const buffer = entry?.buffer ?? gl.createBuffer();
@@ -145,6 +165,7 @@ export function LineShader({
 				}
 				if (!still) entry.phase += (dt / 1000 / MARCH.calmSeconds) * line.rate;
 				entry.alpha += (line.alpha - entry.alpha) * Math.min(1, dt / 120);
+				if (Math.abs(line.alpha - entry.alpha) > 0.002) settling = true;
 				const [r, g, b] = colors.of(line.color);
 				gl.uniform4f(at.color, r, g, b, entry.alpha);
 				gl.uniform1f(at.phase, entry.phase);
@@ -160,19 +181,28 @@ export function LineShader({
 				gl.drawArrays(gl.TRIANGLE_STRIP, 0, entry.count);
 			}
 			for (const [id, entry] of drawn)
-				if (!seen.has(id)) {
+				if (!shown.has(id)) {
 					gl.deleteBuffer(entry.buffer);
 					drawn.delete(id);
 				}
+			return settling;
 		};
 
 		const loop = (now: number) => {
-			draw(now);
-			frame = requestAnimationFrame(loop);
+			frame = 0;
+			if (draw(now) || !still) wake();
 		};
-		frame = requestAnimationFrame(loop);
+		function wake() {
+			if (frame !== 0 || !visible) return;
+			frame = requestAnimationFrame(loop);
+		}
+		wakeUp.current = wake;
+		wake();
 		return () => {
 			cancelAnimationFrame(frame);
+			wakeUp.current = () => {};
+			moved();
+			seen.disconnect();
 			observer.disconnect();
 			theme.disconnect();
 			for (const entry of drawn.values()) gl.deleteBuffer(entry.buffer);

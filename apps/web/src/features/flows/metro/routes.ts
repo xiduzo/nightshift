@@ -1,5 +1,11 @@
-import { distanceToSegment, forwardRoutes, simplify } from "./geometry";
-import { METRO, type Point } from "./metro-model";
+import {
+	apart,
+	boxOf,
+	distanceToSegment,
+	forwardRoutes,
+	simplify,
+} from "./geometry";
+import { type Box, METRO, type Point } from "./metro-model";
 
 export type Stop = Point & { near: number };
 
@@ -29,13 +35,13 @@ export function routeForward(
 	let best = routes[0]?.points as Point[];
 	let bestCost = Number.POSITIVE_INFINITY;
 	routes.forEach(({ points, inner }, rank) => {
+		const box = boxOf(points);
+		const ahead =
+			1000 * others.filter((p) => nearRoute(p, points, box)).length +
+			60 * shortEnds(inner);
+		if (ahead + rank >= bestCost) return;
 		const crossed = crossings(points, routed);
-		const cost =
-			1000 * others.filter((p) => nearRoute(p, points)).length +
-			60 * shortEnds(inner) +
-			40 * crossed.count +
-			30 * crossed.tight +
-			rank;
+		const cost = ahead + 40 * crossed.count + 30 * crossed.tight + rank;
 		if (cost < bestCost) {
 			best = points;
 			bestCost = cost;
@@ -89,7 +95,15 @@ function exits(at: Point, sx: number, sy: number, side: Overhang): Exit[] {
 	];
 }
 
-function nearRoute(point: Stop, route: readonly Point[]): boolean {
+function nearRoute(point: Stop, route: readonly Point[], box: Box): boolean {
+	if (
+		apart(
+			box,
+			{ x0: point.x, y0: point.y, x1: point.x, y1: point.y },
+			point.near,
+		)
+	)
+		return false;
 	for (let i = 1; i < route.length; i++)
 		if (
 			distanceToSegment(point, route[i - 1] as Point, route[i] as Point) <
@@ -119,9 +133,11 @@ export function crossings(
 	routed: readonly (readonly Point[])[],
 ): { count: number; tight: number } {
 	const bends = route.slice(1, -1);
+	const box = boxOf(route);
 	let count = 0;
 	let tight = 0;
-	for (const other of routed)
+	for (const other of routed) {
+		if (apart(box, boxOf(other), 1)) continue;
 		for (let i = 1; i < route.length; i++)
 			for (let j = 1; j < other.length; j++) {
 				const at = meeting(
@@ -137,6 +153,7 @@ export function crossings(
 				);
 				tight += Math.max(0, 1 - nearest / (2 * METRO.stub));
 			}
+	}
 	return { count, tight };
 }
 
@@ -144,8 +161,10 @@ export function nearMisses(
 	route: readonly Point[],
 	routed: readonly (readonly Point[])[],
 ): number {
+	const box = boxOf(route);
 	let count = 0;
-	for (const other of routed)
+	for (const other of routed) {
+		if (apart(box, boxOf(other), METRO.line + 1)) continue;
 		for (let i = 1; i < route.length; i++)
 			for (let j = 1; j < other.length; j++)
 				if (
@@ -157,6 +176,7 @@ export function nearMisses(
 					)
 				)
 					count++;
+	}
 	return count;
 }
 
@@ -177,13 +197,18 @@ function beside(a: Point, b: Point, c: Point, d: Point): boolean {
 }
 
 function meeting(a: Point, b: Point, c: Point, d: Point): Point | null {
-	const r = { x: b.x - a.x, y: b.y - a.y };
-	const s = { x: d.x - c.x, y: d.y - c.y };
-	const across = r.x * s.y - r.y * s.x;
+	const rx = b.x - a.x;
+	const ry = b.y - a.y;
+	const sx = d.x - c.x;
+	const sy = d.y - c.y;
+	const across = rx * sy - ry * sx;
 	if (Math.abs(across) < 1e-9) return null;
-	const t = ((c.x - a.x) * s.y - (c.y - a.y) * s.x) / across;
-	const u = ((c.x - a.x) * r.y - (c.y - a.y) * r.x) / across;
-	const inside = (v: number) => v > 1e-9 && v < 1 - 1e-9;
+	const t = ((c.x - a.x) * sy - (c.y - a.y) * sx) / across;
+	const u = ((c.x - a.x) * ry - (c.y - a.y) * rx) / across;
 	if (!inside(t) || !inside(u)) return null;
-	return { x: a.x + t * r.x, y: a.y + t * r.y };
+	return { x: a.x + t * rx, y: a.y + t * ry };
+}
+
+function inside(v: number): boolean {
+	return v > 1e-9 && v < 1 - 1e-9;
 }

@@ -1,5 +1,5 @@
-import { loopPath } from "./geometry";
-import { METRO, type Point } from "./metro-model";
+import { apart, boxOf, loopPath } from "./geometry";
+import { type Box, METRO, type Point } from "./metro-model";
 
 export type Loop = { key: string; from: Point; to: Point };
 
@@ -112,18 +112,22 @@ function crossings(
 		(Math.abs(p.x - loop.from.x) < NEAR &&
 			Math.abs(p.y - loop.from.y) < NEAR) ||
 		(Math.abs(p.x - loop.to.x) < NEAR && Math.abs(p.y - loop.to.y) < NEAR);
+	const boxes = forward.map((points) => boxOf(points));
 	let count = 0;
 	for (const [i, d] of path.slice(1).entries()) {
 		const c = path[i] as Point;
 		count += Math.hypot(d.x - c.x, d.y - c.y) / (4 * METRO.col);
 		for (const s of places)
 			if (!own(s) && distance(s, c, d) < NEAR) count += s.dashed ? 30 : 100;
-		for (const points of forward)
+		const piece = boxOf([c, d]);
+		for (const [k, points] of forward.entries()) {
+			if (apart(piece, boxes[k] as Box, 1)) continue;
 			for (const [j, b] of points.slice(1).entries()) {
 				const a = points[j] as Point;
 				const hit = meets(a, b, c, d);
 				if (hit && !own(hit)) count += 1;
 			}
+		}
 	}
 	return count;
 }
