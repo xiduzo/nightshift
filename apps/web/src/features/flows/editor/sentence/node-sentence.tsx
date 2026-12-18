@@ -9,13 +9,12 @@ import {
 	PopoverTrigger,
 } from "@nightshift/ui/components/popover";
 import { cn } from "@nightshift/ui/lib/utils";
+import { ArrowRightIcon } from "lucide-react";
 import { Fragment, useMemo } from "react";
-import type { Origin, Part, StationFacts } from "./sentence-model";
+import { type PartContext, type PartEdit, PartEditor } from "./parts";
+import type { Origin, Part } from "./sentence-model";
 import { sentenceOf } from "./sentence-of";
-import { TimeLimitEditor } from "./time-limit";
 import { useProfileNames } from "./use-profile-names";
-
-export type NodeChange = Partial<Pick<FlowNode, "timeoutMinutes">>;
 
 const ORIGIN: Record<Origin, string> = {
 	you: "border-border bg-muted/40 text-foreground",
@@ -44,14 +43,14 @@ export function NodeSentence({
 	flow,
 	routes,
 	looks,
-	onChange,
+	edit,
 }: {
 	projectId: string;
 	node: FlowNode;
 	flow: Flow;
 	routes: FlowRoutes | undefined;
 	looks: ReadonlySet<string>;
-	onChange: ((change: NodeChange) => void) | undefined;
+	edit: PartEdit | undefined;
 }) {
 	const profileName = useProfileNames(projectId);
 	const facts = routes?.stations[node.id];
@@ -65,6 +64,15 @@ export function NodeSentence({
 			}),
 		[node, flow, facts, profileName, looks],
 	);
+	const ctx: PartContext = {
+		projectId,
+		flow,
+		node,
+		facts,
+		runs: routes?.runs ?? 0,
+		edit,
+		profileName,
+	};
 	return (
 		<div className="flex flex-col gap-6">
 			<div className="flex flex-col gap-3 text-xl leading-relaxed">
@@ -86,12 +94,7 @@ export function NodeSentence({
 								</span>
 							) : (
 								<Fragment key={word.key}>
-									<SentencePart
-										part={word}
-										node={node}
-										facts={facts}
-										onChange={onChange}
-									/>
+									<SentencePart part={word} ctx={ctx} />
 								</Fragment>
 							),
 						)}
@@ -110,44 +113,40 @@ export function NodeSentence({
 	);
 }
 
-function SentencePart({
-	part,
-	node,
-	facts,
-	onChange,
-}: {
-	part: Part;
-	node: FlowNode;
-	facts: StationFacts | undefined;
-	onChange: ((change: NodeChange) => void) | undefined;
-}) {
+function SentencePart({ part, ctx }: { part: Part; ctx: PartContext }) {
+	const chip = cn(
+		"rounded-md border px-2 py-0.5 transition-colors",
+		part.code && "font-mono",
+		ORIGIN[part.origin],
+	);
 	return (
 		<Popover>
 			<PopoverTrigger
 				className={cn(
-					"rounded-md border px-2 py-0.5 transition-colors outline-none hover:border-foreground/60 focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:border-foreground",
-					part.code && "font-mono text-lg",
-					ORIGIN[part.origin],
+					chip,
+					"outline-none hover:border-foreground/60 focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:border-foreground",
+					part.code && "text-lg",
 				)}
 			>
 				{part.text}
 			</PopoverTrigger>
-			<PopoverContent align="start" className="w-96">
+			<PopoverContent
+				align="start"
+				className="max-h-[min(36rem,var(--available-height))] w-[26rem] overflow-y-auto"
+			>
 				<PopoverHeader>
-					<PopoverTitle>{part.title}</PopoverTitle>
+					<PopoverTitle className="flex items-center gap-2">
+						<span className={cn(chip, "max-w-40 truncate text-xs")}>
+							{part.text}
+						</span>
+						<ArrowRightIcon className="size-3 shrink-0 text-muted-foreground" />
+						{part.title}
+					</PopoverTitle>
 					<PopoverDescription>{ORIGIN_NOTE[part.origin]}</PopoverDescription>
 				</PopoverHeader>
-				{part.key === "timeout" && onChange ? (
-					<TimeLimitEditor
-						value={node.timeoutMinutes}
-						facts={facts}
-						onChange={(timeoutMinutes) => onChange({ timeoutMinutes })}
-					/>
-				) : (
-					<p className="text-xs text-muted-foreground">
-						Change it in All settings below.
-					</p>
-				)}
+				<div className="flex flex-col gap-3">
+					<PartEditor partKey={part.key} ctx={ctx} />
+				</div>
 			</PopoverContent>
 		</Popover>
 	);

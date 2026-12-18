@@ -1,5 +1,5 @@
 import type { FlowNode } from "@nightshift/flows";
-import { END_STATUS_LABEL } from "../canvas";
+import { END_STATUS_LABEL } from "../../canvas";
 import { cascadeText } from "./do-sentences";
 import {
 	listed,

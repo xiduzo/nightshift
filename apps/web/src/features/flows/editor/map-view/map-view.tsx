@@ -8,16 +8,16 @@ import {
 import { cn } from "@nightshift/ui/lib/utils";
 import { ChevronRightIcon } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
-import { FAMILY_TILE, nodeMeta } from "../canvas";
-import { type MetroBuilder, MetroMap } from "../metro";
+import { FAMILY_TILE, nodeMeta } from "../../canvas";
+import { type MetroBuilder, MetroMap } from "../../metro";
 import {
 	type LookAction,
 	RouteLegend,
 	RunsPanel,
 	useFlowRoutes,
 	worthALook,
-} from "../routes";
-import { type NodeChange, NodeSentence } from "../sentence";
+} from "../../routes";
+import { NodeSentence, type PartEdit } from "../sentence";
 
 export function MapView({
 	projectId,
@@ -27,7 +27,7 @@ export function MapView({
 	onSelect,
 	builder,
 	settings,
-	onChange,
+	edit,
 	onLook,
 }: {
 	projectId: string;
@@ -37,7 +37,7 @@ export function MapView({
 	onSelect: (nodeId: string) => void;
 	builder: MetroBuilder | undefined;
 	settings: ReactNode;
-	onChange: ((nodeId: string, change: NodeChange) => void) | undefined;
+	edit: ((nodeId: string) => PartEdit) | undefined;
 	onLook: LookAction;
 }) {
 	const { routes, traffic, loading } = useFlowRoutes(projectId, name);
@@ -80,11 +80,7 @@ export function MapView({
 								flow={flow}
 								routes={routes}
 								looks={lookKeys}
-								onChange={
-									onChange
-										? (change) => onChange(selected.id, change)
-										: undefined
-								}
+								edit={edit?.(selected.id)}
 							/>
 							<Collapsible>
 								<CollapsibleTrigger className="group flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">

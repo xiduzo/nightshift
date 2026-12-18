@@ -20,7 +20,6 @@ import {
 } from "../canvas";
 import type { ChatLink } from "../chat";
 import { proposalCanvas, useChatPanel } from "../chat";
-import { MapView } from "../map-view";
 import type { WorthALook } from "../routes";
 import { useTestMarks } from "../test-run";
 import type { CatalogEntry } from "./add-node";
@@ -31,11 +30,13 @@ import { EditorCanvas } from "./editing-canvas";
 import { EditorDialogs } from "./editor-dialogs";
 import { EditorHeader, type EditorView } from "./editor-header";
 import { EditorPanels, InspectorScope, selectionKey } from "./editor-panels";
+import { MapView } from "./map-view";
 import { ProjectFlowsContext, ProjectFolderContext } from "./project";
 import { useRevisionView } from "./revisions";
 import { useFlowSave } from "./saving";
 import { sectionEdits } from "./sections";
 import { selectedInspector } from "./selected-inspector";
+import type { PartEdit } from "./sentence";
 import {
 	createEditingSession,
 	type EditingSession,
@@ -306,6 +307,23 @@ function Editor({
 		setSubflowOf,
 	});
 
+	const partEdit =
+		mayChange && !preview
+			? (nodeId: string): PartEdit => ({
+					node: (update) =>
+						session.edit(
+							(flow) => ({
+								...flow,
+								nodes: flow.nodes.map((node) =>
+									node.id === nodeId ? update(node) : node,
+								),
+							}),
+							`node:${nodeId}`,
+						),
+					flow: (update) => session.edit(update, `node:${nodeId}`),
+				})
+			: undefined;
+
 	const takeLook = (look: WorthALook) => {
 		if (look.kind === "no-limit" && mayChange)
 			session.edit((flow) => ({
@@ -384,22 +402,7 @@ function Editor({
 												</InspectorScope>
 											) : null
 										}
-										onChange={
-											mayChange && !preview
-												? (nodeId, change) =>
-														session.edit(
-															(flow) => ({
-																...flow,
-																nodes: flow.nodes.map((node) =>
-																	node.id === nodeId
-																		? { ...node, ...change }
-																		: node,
-																),
-															}),
-															`node:${nodeId}`,
-														)
-												: undefined
-										}
+										edit={partEdit}
 										onLook={(look) => takeLook(look)}
 									/>
 								) : (
