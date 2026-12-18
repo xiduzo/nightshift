@@ -14,7 +14,6 @@ export type PartContext = {
 	runs: number;
 	edit: PartEdit | undefined;
 	profileName: (ref: ProfileRef) => { name: string; where: string } | undefined;
-	openFullScreen?: () => void;
 };
 
 export type NodeOf<T extends FlowNode["type"]> = Extract<FlowNode, { type: T }>;

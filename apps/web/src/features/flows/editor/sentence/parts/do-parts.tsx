@@ -195,11 +195,13 @@ function ToolsPart({ ctx, node }: { ctx: PartContext; node: NodeOf<"agent"> }) {
 function OutputPart({
 	ctx,
 	node,
+	fieldsOnly = false,
 }: {
 	ctx: PartContext;
 	node: NodeOf<
 		"agent" | "command" | "tool" | "web-request" | "value" | "convert"
 	>;
+	fieldsOnly?: boolean;
 }) {
 	const { edit } = ctx;
 	return (
@@ -209,7 +211,7 @@ function OutputPart({
 			output={node.output}
 			rootObject
 			inferred={node.outputInferred === true}
-			onFullScreen={ctx.openFullScreen}
+			fieldsOnly={fieldsOnly}
 			onConfirm={() =>
 				edit?.node((current) =>
 					withOutputSchema(

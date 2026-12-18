@@ -139,7 +139,7 @@ export function OutputSchemaField({
 	assist = false,
 	inferred = false,
 	onConfirm,
-	onFullScreen,
+	fieldsOnly = false,
 }: {
 	id: string;
 	nodeId: string;
@@ -154,7 +154,7 @@ export function OutputSchemaField({
 	assist?: boolean;
 	inferred?: boolean;
 	onConfirm?: () => void;
-	onFullScreen?: () => void;
+	fieldsOnly?: boolean;
 }) {
 	const [editing, setEditing] = useState(false);
 	const [mode, setMode] = useState<Mode>(() =>
@@ -239,22 +239,29 @@ export function OutputSchemaField({
 				)}
 			</FieldLabel>
 			{unconfirmed ? <InferredShape onConfirm={onConfirm} /> : null}
-			<ChoiceToggle
-				label="Edit the output data as"
-				value={mode}
-				choices={[
-					{
-						value: "fields",
-						label: "Fields",
-						disabled: mode === "json" && !textShape,
-					},
-					{ value: "json", label: "JSON" },
-				]}
-				onChange={(next) => {
-					if (next === "fields" && textShape) setShape(textShape);
-					setMode(next);
-				}}
-			/>
+			{fieldsOnly && mode === "json" ? (
+				<Note>
+					This shape uses more than the fields can show. Edit it as JSON.
+				</Note>
+			) : null}
+			{fieldsOnly ? null : (
+				<ChoiceToggle
+					label="Edit the output data as"
+					value={mode}
+					choices={[
+						{
+							value: "fields",
+							label: "Fields",
+							disabled: mode === "json" && !textShape,
+						},
+						{ value: "json", label: "JSON" },
+					]}
+					onChange={(next) => {
+						if (next === "fields" && textShape) setShape(textShape);
+						setMode(next);
+					}}
+				/>
+			)}
 
 			{mode === "fields" ? (
 				<fieldset
@@ -293,7 +300,7 @@ export function OutputSchemaField({
 						</>
 					)}
 				</fieldset>
-			) : (
+			) : fieldsOnly ? null : (
 				<>
 					{children}
 					{textShape === null && error === null && text.trim() !== "" ? (
@@ -333,7 +340,6 @@ export function OutputSchemaField({
 						}
 						className="max-h-80 min-h-24 font-mono text-xs leading-relaxed"
 						spellCheck={false}
-						onLarger={onFullScreen}
 						aria-invalid={error !== null}
 						aria-describedby={`${id}-hint`}
 						onChange={(event) => {

@@ -5,7 +5,9 @@ mock.module("@/env", () => ({
 	ENV: { NODE_ENV: "test", VITE_SERVER_URL: "http://127.0.0.1:9" },
 }));
 
-const { outputTextOf } = await import("./full-text");
+const { fullTextOf } = await import("./full-text");
+
+const outputTextOf = (node: FlowNode) => fullTextOf(node, "output");
 
 const slide = {
 	id: "slide",
@@ -18,7 +20,7 @@ const slide = {
 	outputInferred: true,
 } as unknown as FlowNode;
 
-describe("outputTextOf", () => {
+describe("the output shape in full screen", () => {
 	test("shows the output shape as JSON", () => {
 		expect(JSON.parse(outputTextOf(slide)?.text ?? "")).toEqual({
 			type: "object",

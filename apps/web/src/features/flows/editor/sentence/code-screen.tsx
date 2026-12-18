@@ -39,7 +39,7 @@ import { NodeSamplesContext } from "../../samples";
 import { templateVariables } from "../draft";
 import { useProjectFlowMap, useProjectFolder } from "../project";
 import { type FullText, lineCount } from "./full-text";
-import { type PartContext, ReadsPart } from "./parts";
+import { OutputFields, type PartContext, ReadsPart } from "./parts";
 
 const SUGGESTS: Record<string, SuggestionKind> = {
 	prompt: "prompt",
@@ -172,13 +172,21 @@ function Screen({
 				</Button>
 			</header>
 			<div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_26rem]">
-				<Tabs defaultValue="edit" className="flex min-h-0 flex-col gap-0">
+				<Tabs
+					defaultValue={partKey === "output" ? "fields" : "edit"}
+					className="flex min-h-0 flex-col gap-0"
+				>
 					<div className="flex items-center gap-2 border-b px-4 py-2">
 						{write && reads.length > 0 ? (
 							<InsertData groups={reads} onInsert={insert} />
 						) : null}
 						<TabsList className="ml-auto">
-							<TabsTrigger value="edit">Edit</TabsTrigger>
+							{partKey === "output" ? (
+								<TabsTrigger value="fields">Fields</TabsTrigger>
+							) : null}
+							<TabsTrigger value="edit">
+								{full.language === "json" ? "JSON" : "Edit"}
+							</TabsTrigger>
 							{full.language === "markdown" ? (
 								<TabsTrigger value="preview">Preview</TabsTrigger>
 							) : null}
@@ -209,6 +217,16 @@ function Screen({
 							/>
 						</div>
 					</TabsContent>
+					{partKey === "output" ? (
+						<TabsContent
+							value="fields"
+							className="min-h-0 flex-1 overflow-auto px-8 py-6"
+						>
+							<div className="flex max-w-2xl flex-col gap-3">
+								<OutputFields ctx={ctx} />
+							</div>
+						</TabsContent>
+					) : null}
 					<TabsContent
 						value="preview"
 						className="min-h-0 flex-1 overflow-auto px-8 py-6"

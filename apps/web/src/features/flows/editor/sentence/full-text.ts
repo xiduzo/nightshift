@@ -14,7 +14,7 @@ export type FullText = {
 	saved?: (text: string) => string;
 };
 
-export function outputTextOf(node: FlowNode): FullText | null {
+function outputTextOf(node: FlowNode): FullText | null {
 	if (typedOutput(node) === null) return null;
 	const output = "output" in node ? node.output : undefined;
 	return {
@@ -89,6 +89,8 @@ export function fullTextOf(node: FlowNode, key: string): FullText | null {
 							current.type === "value" ? { ...current, expression } : current,
 					}
 				: null;
+		case "output":
+			return outputTextOf(node);
 		default:
 			return null;
 	}

@@ -25,6 +25,12 @@ function hasOutput(
 	].includes(node.type);
 }
 
+export function OutputFields({ ctx }: { ctx: PartContext }) {
+	return hasOutput(ctx.node) ? (
+		<OutputPart ctx={ctx} node={ctx.node} fieldsOnly />
+	) : null;
+}
+
 function sharedPart(key: string, ctx: PartContext): ReactNode {
 	const { node, edit } = ctx;
 	switch (key) {
