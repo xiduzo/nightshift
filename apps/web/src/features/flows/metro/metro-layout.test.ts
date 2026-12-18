@@ -237,14 +237,16 @@ describe("the rules of busy city maps", () => {
 });
 
 describe("pointing at a station", () => {
-	test("lights what can come after it", () => {
+	test("lights what can come after it, also after going back", () => {
 		const map = metroLayout(renovate);
 		const after = afterStation(map, "review");
 		expect(after.stations.has("fix")).toBe(true);
 		expect(after.stations.has("merge")).toBe(true);
+		expect(after.lines.has(lineOf(map, "merge", "take").id)).toBe(true);
+		expect(after.stations.has("take")).toBe(true);
+		expect(after.lines.has(lineOf(map, "take", "review").id)).toBe(true);
 		expect(after.stations.has("list")).toBe(false);
 		expect(after.stations.has("none")).toBe(false);
-		expect(after.lines.has(lineOf(map, "merge", "take").id)).toBe(true);
 	});
 
 	test("counts the ways a run can still end, also after going back", () => {

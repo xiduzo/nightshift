@@ -20,25 +20,14 @@ export function afterStation(map: MetroMap, nodeId: string): After {
 		const id = queue.shift() as string;
 		for (const line of outgoing.get(id) ?? []) {
 			lines.add(line.id);
-			if (line.loop) continue;
 			if (stations.has(line.to)) continue;
 			stations.add(line.to);
 			queue.push(line.to);
 		}
 	}
-	const reach = new Set([nodeId]);
-	const more = [nodeId];
-	while (more.length > 0) {
-		const id = more.shift() as string;
-		for (const line of outgoing.get(id) ?? []) {
-			if (reach.has(line.to)) continue;
-			reach.add(line.to);
-			more.push(line.to);
-		}
-	}
 	const ends = map.stations.filter(
 		(station) =>
-			reach.has(station.node.id) &&
+			stations.has(station.node.id) &&
 			station.node.id !== nodeId &&
 			station.ghost === null &&
 			station.node.type === "end",
