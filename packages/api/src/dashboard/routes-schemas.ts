@@ -29,5 +29,17 @@ export const flowRoutesSchema = exact<FlowRoutes>()(
 			}),
 		),
 		startsByHour: z.array(z.number()),
+		cleanerByHour: z.array(z.number()),
+		cleaner: z.object({ in: z.number(), of: z.number() }).nullable(),
+		energyWh: z.number().nullable(),
+		stops: z.array(
+			z.object({
+				nodeId: z.string(),
+				count: z.number(),
+				lastRunId: z.string(),
+				lastAt: z.number(),
+			}),
+		),
+		failedUsd: z.number(),
 	}),
 );

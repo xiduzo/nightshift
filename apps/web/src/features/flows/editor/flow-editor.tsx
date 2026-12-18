@@ -6,7 +6,6 @@ import { projectQueries } from "@/features/projects";
 import { FlowAssistantContext } from "../assistant";
 import type { ChatLink } from "../chat";
 import { proposalCanvas, useChatPanel } from "../chat";
-import type { WorthALook } from "../routes";
 import { useTestMarks } from "../test-run";
 import { useNodeAdder } from "./add-node";
 import { checkFlow } from "./draft";
@@ -186,17 +185,15 @@ export function FlowEditor({
 				})
 			: undefined;
 
-	const takeLook = (look: WorthALook) => {
-		if (look.kind === "no-limit" && mayChange)
+	const setLimit = (nodeId: string, minutes: number) => {
+		if (mayChange)
 			session.edit((flow) => ({
 				...flow,
 				nodes: flow.nodes.map((node) =>
-					node.id === look.nodeId
-						? { ...node, timeoutMinutes: look.minutes }
-						: node,
+					node.id === nodeId ? { ...node, timeoutMinutes: minutes } : node,
 				),
 			}));
-		session.select(look.nodeId);
+		session.select(nodeId);
 	};
 
 	const closeInspector = useCallback(() => {
@@ -252,7 +249,7 @@ export function FlowEditor({
 										preview || !mayChange ? undefined : nodeAdder.builder
 									}
 									edit={partEdit}
-									onLook={(look) => takeLook(look)}
+									onLimit={setLimit}
 									onClose={() => session.select(null)}
 								/>
 							</FlowAssistantContext.Provider>

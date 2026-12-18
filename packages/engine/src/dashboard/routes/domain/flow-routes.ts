@@ -14,12 +14,15 @@ export type RouteStep = {
 };
 
 export type RouteRun = {
+	id: string;
 	createdAt: number;
 	endedAt: number | null;
 	status: string;
 	costUsd: number;
 	traversals: Readonly<Record<string, number>>;
 	steps: readonly RouteStep[];
+	cleaner: boolean | null;
+	wh: number | null;
 };
 
 export type StationFacts = {
@@ -36,6 +39,15 @@ export type RunEnd = {
 	count: number;
 };
 
+export type RunStop = {
+	nodeId: string;
+	count: number;
+	lastRunId: string;
+	lastAt: number;
+};
+
+export type CleanerRuns = { in: number; of: number };
+
 export type FlowRoutes = {
 	runs: number;
 	from: number | null;
@@ -47,6 +59,11 @@ export type FlowRoutes = {
 	costUsd: number;
 	ends: RunEnd[];
 	startsByHour: number[];
+	cleanerByHour: number[];
+	cleaner: CleanerRuns | null;
+	energyWh: number | null;
+	stops: RunStop[];
+	failedUsd: number;
 };
 
 export function flowRoutes(
@@ -58,12 +75,20 @@ export function flowRoutes(
 	const stations: Record<string, StationFacts> = {};
 	const ends = new Map<string, RunEnd>();
 	const startsByHour = Array.from({ length: 24 }, () => 0);
+	const cleanerByHour = Array.from({ length: 24 }, () => 0);
+	const stops = new Map<string, RunStop>();
 	const lengths: number[] = [];
 	let costUsd = 0;
+	let failedUsd = 0;
 	for (const run of runs) {
 		costUsd += run.costUsd;
 		const hour = hourOf(run.createdAt);
 		startsByHour[hour] = (startsByHour[hour] ?? 0) + 1;
+		if (run.cleaner) cleanerByHour[hour] = (cleanerByHour[hour] ?? 0) + 1;
+		if (run.status === "failed") {
+			failedUsd += run.costUsd;
+			countStop(stops, run);
+		}
 		if (run.endedAt !== null) lengths.push(run.endedAt - run.createdAt);
 		for (const [edgeId, times] of Object.entries(run.traversals))
 			edges[edgeId] = (edges[edgeId] ?? 0) + times;
@@ -107,7 +132,50 @@ export function flowRoutes(
 		costUsd,
 		ends: [...ends.values()].sort((a, b) => b.count - a.count),
 		startsByHour,
+		cleanerByHour,
+		cleaner: cleanerOf(runs),
+		energyWh: middle(runs.flatMap((run) => (run.wh === null ? [] : [run.wh]))),
+		stops: [...stops.values()].sort((a, b) => b.count - a.count),
+		failedUsd,
 	};
+}
+
+function countStop(stops: Map<string, RunStop>, run: RouteRun): void {
+	const last = topSteps(run).at(-1);
+	if (!last) return;
+	const known = stops.get(last.nodeId);
+	if (!known) {
+		stops.set(last.nodeId, {
+			nodeId: last.nodeId,
+			count: 1,
+			lastRunId: run.id,
+			lastAt: run.createdAt,
+		});
+		return;
+	}
+	known.count += 1;
+	if (run.createdAt > known.lastAt) {
+		known.lastRunId = run.id;
+		known.lastAt = run.createdAt;
+	}
+}
+
+function cleanerOf(runs: readonly RouteRun[]): CleanerRuns | null {
+	const known = runs.filter((run) => run.cleaner !== null);
+	if (known.length === 0) return null;
+	return {
+		in: known.filter((run) => run.cleaner).length,
+		of: known.length,
+	};
+}
+
+function middle(values: readonly number[]): number | null {
+	if (values.length === 0) return null;
+	const sorted = [...values].sort((a, b) => a - b);
+	const mid = Math.floor(sorted.length / 2);
+	return sorted.length % 2
+		? (sorted[mid] as number)
+		: ((sorted[mid - 1] as number) + (sorted[mid] as number)) / 2;
 }
 
 function endOf(

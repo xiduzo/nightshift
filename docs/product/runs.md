@@ -767,3 +767,33 @@ and every run that did work looked like an outlier.
 4. **No run that did work: no score.** The row says "Found nothing to do".
 5. **A quick check must end with "nothing to do".** A flow that ends its check with "done"
    mixes the two groups again. Open: a hint in the editor or from the Learner for such a flow.
+
+## PD 73. The flow sidebar answers three questions, each with handles
+
+Decided 2026-12-18 by the owner, from the pen boards "Flow sidebar · what to show about
+runs", "Three questions · in depth" and "Three questions · with handles". Built
+2026-12-18.
+
+The sidebar next to the Map showed totals of the runs, and "Worth a look" at the end. A
+person read numbers, but did not learn what to change. "Needs you" sat far down, yet it
+was the biggest cost of some flows.
+
+1. **Three questions, each with a plain answer.** "Does it work?", "What does it cost?" and
+   "When does it need you?" Each answer comes from the numbers by rule, not from a model.
+   The same numbers always give the same sentence, so a change stands out.
+2. **Evidence under each answer.** How runs end and where failed runs stop. Cost and
+   ≈ energy per run, starts by hour with the cleaner hours in green, and where the money
+   goes. The time a run waits for you, and a row per Gate with your answers. The spend
+   per station leaves the Map and goes under "Where the money goes".
+3. **A handle under its evidence.** A handle is one change to the flow. The first one
+   shows, the others fold under "more changes to try". The handles are the next moves of
+   the flow (`dashboard.changes`), a time limit for a step that has none, and a wait for a
+   cleaner hour for scheduled starts that mostly miss them.
+4. **The last change gets a verdict.** "Your last change" sits at the top: better, about
+   the same, worse, or too few runs. A change that made the flow worse also leads the
+   answer to "Does it work?".
+5. **Night Shift does not use a handle on its own.** A change to the flow stays the
+   person's choice.
+
+Not built yet: a trial on 5 runs for a new profile or a rule, Undo from the verdict, and
+"Not now" on a handle.

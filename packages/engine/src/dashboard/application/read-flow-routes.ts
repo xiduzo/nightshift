@@ -8,9 +8,12 @@ import {
 	ROUTE_RUNS,
 	type RouteRun,
 } from "../routes";
-import type { DashboardRuns } from "./ports";
+import type { DashboardRuns, EnergyEstimates } from "./ports";
 
-export type ReadFlowRoutesPorts = { runs: DashboardRuns };
+export type ReadFlowRoutesPorts = {
+	runs: DashboardRuns;
+	energy: EnergyEstimates;
+};
 
 export const readFlowRoutes =
 	(ports: ReadFlowRoutesPorts) =>
@@ -43,19 +46,22 @@ export const readFlowRoutes =
 			),
 		);
 		return flowRoutes(
-			details.map(routeRunOf),
+			details.map((detail) => routeRunOf(detail, ports.energy)),
 			endNodes,
 			hourIn(request.timeZone),
 		);
 	};
 
-function routeRunOf(detail: RunDetail): RouteRun {
+function routeRunOf(detail: RunDetail, energy: EnergyEstimates): RouteRun {
 	return {
+		id: detail.id,
 		createdAt: detail.createdAt,
 		endedAt: detail.endedAt,
 		status: detail.status,
 		costUsd: detail.costUsd,
 		traversals: detail.traversals,
 		steps: detail.steps,
+		cleaner: detail.hour?.cleaner ?? null,
+		wh: energy.of(detail.metrics)?.wh ?? null,
 	};
 }

@@ -7,13 +7,7 @@ import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { GradeTile } from "../../assistant";
 import { type MetroBuilder, MetroMap } from "../../metro";
 import { FAMILY_TILE, nodeMeta } from "../../node-kinds";
-import {
-	type LookAction,
-	RouteLegend,
-	RunsPanel,
-	useFlowRoutes,
-	worthALook,
-} from "../../routes";
+import { RunsPanel, useFlowRoutes } from "../../routes";
 import { NodeSentence, type PartEdit, useNodeEnergy } from "../sentence";
 
 export function MapView({
@@ -24,7 +18,7 @@ export function MapView({
 	onSelect,
 	builder,
 	edit,
-	onLook,
+	onLimit,
 	onClose,
 }: {
 	projectId: string;
@@ -34,7 +28,7 @@ export function MapView({
 	onSelect: (nodeId: string) => void;
 	builder: MetroBuilder | undefined;
 	edit: ((nodeId: string) => PartEdit) | undefined;
-	onLook: LookAction;
+	onLimit: (nodeId: string, minutes: number) => void;
 	onClose: () => void;
 }) {
 	const panel = useRef<HTMLElement>(null);
@@ -43,11 +37,8 @@ export function MapView({
 	if (selected) last.current = selected;
 	const shown = selected ?? last.current;
 	const open = selected !== null;
-	const { routes, traffic, loading } = useFlowRoutes(projectId, name);
-	const looks = useMemo(
-		() => (routes ? worthALook(flow, routes) : []),
-		[flow, routes],
-	);
+	const insights = useFlowRoutes(projectId, flow, name);
+	const { routes, traffic, marks: lookKeys } = insights;
 	const energyOf = useNodeEnergy(projectId);
 	const marks = useMemo(
 		() =>
@@ -66,10 +57,6 @@ export function MapView({
 			),
 		[flow.nodes, energyOf],
 	);
-	const lookKeys = useMemo(
-		() => new Set(looks.map((look) => `${look.kind}:${look.nodeId}`)),
-		[looks],
-	);
 	return (
 		<div className="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_26rem]">
 			<div className="relative h-full min-h-0 overflow-hidden">
@@ -77,11 +64,6 @@ export function MapView({
 					flow={flow}
 					traffic={traffic}
 					period={routes ? periodOf(routes) : undefined}
-					corner={
-						routes && traffic ? (
-							<RouteLegend flow={flow} routes={routes} onSelect={onSelect} />
-						) : undefined
-					}
 					selected={selected?.id ?? null}
 					onSelect={onSelect}
 					builder={builder}
@@ -117,11 +99,12 @@ export function MapView({
 			</div>
 			<aside className="hidden min-h-0 overflow-y-auto border-l lg:block">
 				<RunsPanel
+					projectId={projectId}
+					flowName={name}
 					flow={flow}
-					routes={routes}
-					loading={loading}
-					looks={looks}
-					onLook={onLook}
+					insights={insights}
+					onLimit={onLimit}
+					onSelect={onSelect}
 				/>
 			</aside>
 		</div>

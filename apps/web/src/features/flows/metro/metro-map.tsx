@@ -47,7 +47,6 @@ export function MetroMap({
 	flow,
 	traffic,
 	period,
-	corner,
 	selected,
 	onSelect,
 	builder,
@@ -58,7 +57,6 @@ export function MetroMap({
 	flow: Flow;
 	traffic?: MetroTraffic;
 	period?: string;
-	corner?: ReactNode;
 	cover?: number;
 	selected: string | null;
 	onSelect: (nodeId: string) => void;
@@ -108,9 +106,6 @@ export function MetroMap({
 				</span>
 			</div>
 			<div className="relative min-h-0 flex-1">
-				{corner ? (
-					<div className="absolute top-2 right-4 z-10">{corner}</div>
-				) : null}
 				<MetroViewport
 					map={map}
 					colorOf={colorOf}

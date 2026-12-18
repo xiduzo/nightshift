@@ -134,3 +134,36 @@ test("the routes leave out runs of other flows, runs that still go and test runs
 
 	expect(routes.runs).toBe(1);
 });
+
+test("failed runs count where they stopped, what they cost and which one failed last", async () => {
+	const stoppedAtReview = (id: string, createdAt: number) =>
+		ranThrough(id, createdAt, {
+			status: "failed",
+			costUsd: 1,
+			traversals: {},
+			steps: ranThrough(id, createdAt).steps.slice(0, 1),
+		});
+	const routes = await routesOf([
+		ranThrough("a", HOUR),
+		stoppedAtReview("b", 2 * HOUR),
+		stoppedAtReview("c", 4 * HOUR),
+		ranThrough("d", 5 * HOUR, { status: "failed", costUsd: 0.5, steps: [] }),
+	]);
+
+	expect(routes.stops).toEqual([
+		{ nodeId: "review", count: 2, lastRunId: "c", lastAt: 4 * HOUR },
+	]);
+	expect(routes.failedUsd).toBe(2.5);
+});
+
+test("runs that started in a cleaner hour are counted, by hour and in all", async () => {
+	const routes = await routesOf([
+		ranThrough("a", 2 * HOUR, { hour: { cleaner: true } } as never),
+		ranThrough("b", 2 * HOUR + 5, { hour: { cleaner: false } } as never),
+		ranThrough("c", 3 * HOUR),
+	]);
+
+	expect(routes.cleaner).toEqual({ in: 1, of: 2 });
+	expect(routes.cleanerByHour[2]).toBe(1);
+	expect(routes.cleanerByHour[3]).toBe(0);
+});

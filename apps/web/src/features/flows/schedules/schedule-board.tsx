@@ -50,19 +50,8 @@ import { flowQueries } from "../queries";
 import { scheduleMutations, scheduleQueries } from "./queries";
 import { ScheduleDialog } from "./schedule-dialog";
 import { ScheduleItem } from "./schedule-item";
+import { plain } from "./schedule-plain";
 import { WebhookDialog } from "./webhook-deliveries";
-
-function plain(summary: ScheduleSummary): Schedule {
-	const {
-		nextAt: _next,
-		last: _last,
-		held: _held,
-		deliveries: _deliveries,
-		issues: _issues,
-		...schedule
-	} = summary;
-	return schedule;
-}
 
 const LAST_RUNS = 10;
 const RECENT_RUNS = 200;
