@@ -67,6 +67,7 @@ export function ProfileGroup({
 			>
 				{fallback ? (
 					<DropdownMenuRadioItem value={HELP} closeOnClick>
+						<ProfileTile model={fallback.label} energyOf={energyOf} />
 						<span className="truncate">Default</span>
 						<DropdownMenuShortcut className="truncate tracking-normal">
 							{fallback.label}
@@ -74,6 +75,7 @@ export function ProfileGroup({
 					</DropdownMenuRadioItem>
 				) : purpose === "run" ? null : (
 					<DropdownMenuRadioItem value={HELP} closeOnClick>
+						<ProfileTile model={forHelp?.model} energyOf={energyOf} />
 						<span className="truncate">Profile for help</span>
 						<DropdownMenuShortcut className="tracking-normal">
 							{forHelp ? forHelp.name : "none yet"}
