@@ -122,7 +122,7 @@ export function NodeSentence({
 	};
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
-			<div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-6">
+			<div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-4">
 				<div className="flex flex-col gap-3 text-xl leading-relaxed">
 					{sentence.map((line, index) => (
 						<p
@@ -149,7 +149,7 @@ export function NodeSentence({
 						</p>
 					))}
 				</div>
-				<ul className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+				<ul className="mt-auto flex flex-wrap gap-4 text-xs text-muted-foreground">
 					{LEGEND.map(([origin, label]) => (
 						<li key={origin} className="flex items-center gap-1.5">
 							<span
