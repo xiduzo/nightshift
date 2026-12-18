@@ -266,7 +266,10 @@ function layoutOnce(
 		named.set(line, text);
 	}
 	const short = new Map<number, number>();
-	for (const { line, need } of placeNames(lines, named, boxes)) {
+	for (const { line, need } of placeNames(lines, named, {
+		stations: boxes.slice(0, placed.length),
+		captions: boxes.slice(placed.length),
+	})) {
 		if (line.loop || line.ghost) continue;
 		const gap = col.get(line.from) ?? 0;
 		short.set(gap, Math.max(short.get(gap) ?? 0, need));

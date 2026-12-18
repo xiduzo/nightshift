@@ -10,6 +10,7 @@ const HEIGHT = 20;
 const CLEAR = 10;
 const STEP = 6;
 const CHAR = 7.2;
+const TIGHT = 200;
 
 type Pill = { from: Point; to: Point };
 
@@ -25,7 +26,7 @@ export function nameRoom(text: string): number {
 export function placeNames(
 	lines: readonly MetroLine[],
 	named: ReadonlyMap<MetroLine, string>,
-	boxes: readonly Box[],
+	taken: { stations: readonly Box[]; captions: readonly Box[] },
 ): { line: MetroLine; need: number }[] {
 	const short: { line: MetroLine; need: number }[] = [];
 	const placed: Pill[] = [];
@@ -36,10 +37,11 @@ export function placeNames(
 	): number => {
 		const half = HEIGHT / 2;
 		const found = bestSpot(line, nameWidth(text, line.max), (pill) => {
+			const touches = (box: Box) =>
+				near(pill, (p) => distanceToBox(p, box), half + CLEAR);
+			const onStation = taken.stations.filter(touches).length;
 			const hits =
-				boxes.filter((box) =>
-					near(pill, (p) => distanceToBox(p, box), half + CLEAR),
-				).length +
+				taken.captions.filter(touches).length +
 				placed.filter((other) =>
 					near(
 						pill,
@@ -62,7 +64,7 @@ export function placeNames(
 						);
 					}),
 			).length;
-			return 1000 * hits + 60 * crossed;
+			return 3000 * onStation + 1000 * hits + 60 * crossed;
 		});
 		line.name = found ? { ...found.at, angle: found.angle, text } : null;
 		if (found) placed.push(found.pill);
@@ -133,18 +135,25 @@ function bestSpot(
 		};
 		if (length > 0 && (!longest || length > longest.length))
 			longest = { ...spot(length / 2), length };
-		for (
-			let along = width / 2 + CLEAR;
-			along <= length - width / 2 - CLEAR;
-			along += STEP
-		) {
-			const candidate = spot(along);
-			const total = cost(candidate.pill) + 0.05 * (travelled + along);
-			if (total < bestCost) {
-				best = candidate;
-				bestCost = total;
+		const margins: (readonly [number, number])[] = line.loop
+			? [
+					[CLEAR, 0],
+					[0, TIGHT],
+				]
+			: [[CLEAR, 0]];
+		for (const [margin, tight] of margins)
+			for (
+				let along = width / 2 + margin;
+				along <= length - width / 2 - margin;
+				along += STEP
+			) {
+				const candidate = spot(along);
+				const total = cost(candidate.pill) + tight + 0.05 * (travelled + along);
+				if (total < bestCost) {
+					best = candidate;
+					bestCost = total;
+				}
 			}
-		}
 		travelled += length;
 	}
 	if (best) return { ...best, cost: bestCost };

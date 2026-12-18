@@ -6,6 +6,7 @@ import { chevronStops, cutCorners, segmentHitsBox } from "./geometry";
 import { placeGhost } from "./ghosts";
 import { metroLayout } from "./metro-layout";
 import { METRO, type Point } from "./metro-model";
+import { placeNames } from "./names";
 import { FLUSH, routeForward } from "./routes";
 import {
 	command,
@@ -338,6 +339,27 @@ describe("dashed stations for outcomes with no line yet", () => {
 		const [before, at] = points.slice(-2) as [Point, Point];
 		expect(before.y).toBe(at.y);
 		expect(at.x - before.x).toBeGreaterThanOrEqual(wide.left + METRO.stub);
+	});
+
+	test("a name with a count sits tight against a corner before it covers a station", () => {
+		const back = {
+			...lineOf(metroLayout(renovate), "merge", "take"),
+			points: [
+				{ x: 200, y: 130 },
+				{ x: 200, y: 186 },
+				{ x: 10, y: 186 },
+				{ x: 10, y: 0 },
+			],
+			cuts: [METRO.turn, METRO.turn],
+			max: 5,
+			loop: true,
+		};
+		const station = { x0: -2, y0: -47, x1: 22, y1: 47 };
+		placeNames([back], new Map([[back, "cannot-revise"]]), {
+			stations: [station],
+			captions: [],
+		});
+		expect(back.name?.y).toBe(186);
 	});
 
 	test("a dashed station never lands on another station", () => {
