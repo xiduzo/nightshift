@@ -252,25 +252,49 @@ export function distanceToBox(p: Point, box: Box): number {
 }
 
 export function segmentHitsBox(a: Point, b: Point, box: Box): boolean {
-	let t0 = 0;
-	let t1 = 1;
 	const dx = b.x - a.x;
 	const dy = b.y - a.y;
-	const edges: [number, number][] = [
-		[-dx, a.x - box.x0],
-		[dx, box.x1 - a.x],
-		[-dy, a.y - box.y0],
-		[dy, box.y1 - a.y],
-	];
-	for (const [p, q] of edges) {
-		if (p === 0) {
-			if (q < 0) return false;
-			continue;
-		}
-		const r = q / p;
-		if (p < 0) t0 = Math.max(t0, r);
-		else t1 = Math.min(t1, r);
-		if (t0 > t1) return false;
+	const range = { t0: 0, t1: 1 };
+	return (
+		clip(-dx, a.x - box.x0, range) &&
+		clip(dx, box.x1 - a.x, range) &&
+		clip(-dy, a.y - box.y0, range) &&
+		clip(dy, box.y1 - a.y, range)
+	);
+}
+
+function clip(p: number, q: number, range: { t0: number; t1: number }) {
+	if (p === 0) return !(q < 0);
+	const r = q / p;
+	if (p < 0) range.t0 = Math.max(range.t0, r);
+	else range.t1 = Math.min(range.t1, r);
+	return !(range.t0 > range.t1);
+}
+
+export function boxOf(points: readonly Point[]): Box {
+	const box = {
+		x0: Number.POSITIVE_INFINITY,
+		y0: Number.POSITIVE_INFINITY,
+		x1: Number.NEGATIVE_INFINITY,
+		y1: Number.NEGATIVE_INFINITY,
+	};
+	for (const p of points) {
+		box.x0 = Math.min(box.x0, p.x);
+		box.y0 = Math.min(box.y0, p.y);
+		box.x1 = Math.max(box.x1, p.x);
+		box.y1 = Math.max(box.y1, p.y);
 	}
-	return true;
+	return box;
+}
+
+const SLACK = 1e-6;
+
+export function apart(a: Box, b: Box, limit = 0): boolean {
+	const reach = limit + SLACK;
+	return (
+		a.x0 - b.x1 > reach ||
+		b.x0 - a.x1 > reach ||
+		a.y0 - b.y1 > reach ||
+		b.y0 - a.y1 > reach
+	);
 }

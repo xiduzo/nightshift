@@ -8,9 +8,9 @@ import { type After, afterStation } from "./after";
 import { PILL } from "./captions";
 import { chamfered } from "./geometry";
 import { GhostStation, growFrom, placeOf } from "./grow";
+import { LayoutCache } from "./layout-cache";
 import { canShadeLines } from "./line-shader";
 import { moves, shaderLines, stripsOf } from "./line-strips";
-import { metroLayout } from "./metro-layout";
 import {
 	type Box,
 	type Ghost,
@@ -62,13 +62,13 @@ export function MetroMap({
 	builder?: MetroBuilder;
 }) {
 	const building = builder !== undefined;
-	const map = useMemo(
-		() => metroLayout(flow, traffic, building),
-		[flow, traffic, building],
-	);
+	const [layouts] = useState(() => new LayoutCache());
+	const map = layouts.of(flow, traffic, building);
 	const [ring, setRing] = useState<OpenRing | null>(null);
-	const lines = [...map.lines].sort(
-		(a, b) => LINE_ORDER[a.kind] - LINE_ORDER[b.kind],
+	const lines = useMemo(
+		() =>
+			[...map.lines].sort((a, b) => LINE_ORDER[a.kind] - LINE_ORDER[b.kind]),
+		[map],
 	);
 	const [hovered, setHovered] = useState<string | null>(null);
 	const still = useStill();

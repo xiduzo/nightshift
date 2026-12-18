@@ -1,4 +1,6 @@
 import {
+	apart,
+	boxOf,
 	cutCorners,
 	distanceToBox,
 	distanceToSegment,
@@ -12,7 +14,9 @@ const STEP = 6;
 const CHAR = 7.2;
 const TIGHT = 200;
 
-type Pill = { from: Point; to: Point };
+type Pill = { from: Point; to: Point; box: Box };
+
+type Probe = { points: Point[]; box: Box };
 
 export function nameWidth(text: string, max: number | null): number {
 	const name = text.length * CHAR + 18;
@@ -30,41 +34,54 @@ export function placeNames(
 ): { line: MetroLine; need: number }[] {
 	const short: { line: MetroLine; need: number }[] = [];
 	const placed: Pill[] = [];
+	const tracks = lines.map((line) => ({ line, ...trackOf(line.points) }));
 	const place = (
 		line: MetroLine,
 		text: string,
 		own: readonly MetroLine[],
 	): number => {
 		const half = HEIGHT / 2;
-		const found = bestSpot(line, nameWidth(text, line.max), (pill) => {
+		const found = bestSpot(line, nameWidth(text, line.max), (pill, lose) => {
+			const probe = probeOf(pill);
 			const touches = (box: Box) =>
-				near(pill, (p) => distanceToBox(p, box), half + CLEAR);
-			const onStation = taken.stations.filter(touches).length;
-			const hits =
-				taken.captions.filter(touches).length +
-				placed.filter((other) =>
+				near(probe, box, (p) => distanceToBox(p, box), half + CLEAR);
+			let cost = 3000 * taken.stations.filter(touches).length;
+			if (lose(cost)) return cost;
+			for (const box of taken.captions)
+				if (touches(box)) {
+					cost += 1000;
+					if (lose(cost)) return cost;
+				}
+			for (const other of placed)
+				if (
 					near(
-						pill,
+						probe,
+						other.box,
 						(p) => distanceToSegment(p, other.from, other.to),
 						HEIGHT + CLEAR,
-					),
-				).length;
-			const crossed = lines.filter(
-				(other) =>
-					!own.includes(other) &&
-					other.points.some((b, i) => {
-						const a = other.points[i - 1];
-						return (
-							a !== undefined &&
-							near(
-								pill,
-								(p) => distanceToSegment(p, a, b),
-								half + METRO.line / 2,
-							)
-						);
-					}),
-			).length;
-			return 3000 * onStation + 1000 * hits + 60 * crossed;
+					)
+				) {
+					cost += 1000;
+					if (lose(cost)) return cost;
+				}
+			const reach = half + METRO.line / 2;
+			for (const track of tracks)
+				if (
+					!own.includes(track.line) &&
+					!apart(probe.box, track.box, reach) &&
+					track.segments.some((segment) =>
+						near(
+							probe,
+							segment.box,
+							(p) => distanceToSegment(p, segment.from, segment.to),
+							reach,
+						),
+					)
+				) {
+					cost += 60;
+					if (lose(cost)) return cost;
+				}
+			return cost;
 		});
 		line.name = found ? { ...found.at, angle: found.angle, text } : null;
 		if (found) placed.push(found.pill);
@@ -109,7 +126,7 @@ export function placeNames(
 function bestSpot(
 	line: MetroLine,
 	width: number,
-	cost: (pill: Pill) => number,
+	cost: (pill: Pill, lose: (cost: number) => boolean) => number,
 ): { at: Point; angle: number; pill: Pill; cost: number } | null {
 	const points = cutCorners(line.points, line.cuts);
 	let best: { at: Point; angle: number; pill: Pill } | null = null;
@@ -127,10 +144,10 @@ function bestSpot(
 		const spot = (along: number) => {
 			const at = { x: a.x + ux * along, y: a.y + uy * along };
 			const half = Math.max(0, width / 2 - HEIGHT / 2);
-			const pill = {
-				from: { x: at.x - ux * half, y: at.y - uy * half },
-				to: { x: at.x + ux * half, y: at.y + uy * half },
-			};
+			const pill = pillOf(
+				{ x: at.x - ux * half, y: at.y - uy * half },
+				{ x: at.x + ux * half, y: at.y + uy * half },
+			);
 			return { at, angle, pill };
 		};
 		if (length > 0 && (!longest || length > longest.length))
@@ -147,8 +164,12 @@ function bestSpot(
 				along <= length - width / 2 - margin;
 				along += STEP
 			) {
+				const worse = (paid: number) =>
+					paid + tight + 0.05 * (travelled + along) >= bestCost;
+				if (worse(0)) continue;
 				const candidate = spot(along);
-				const total = cost(candidate.pill) + tight + 0.05 * (travelled + along);
+				const total =
+					cost(candidate.pill, worse) + tight + 0.05 * (travelled + along);
 				if (total < bestCost) {
 					best = candidate;
 					bestCost = total;
@@ -167,20 +188,37 @@ function bestSpot(
 		: null;
 }
 
+function pillOf(from: Point, to: Point): Pill {
+	return { from, to, box: boxOf([from, to]) };
+}
+
+function trackOf(points: readonly Point[]): { box: Box; segments: Pill[] } {
+	const segments: Pill[] = [];
+	for (let i = 1; i < points.length; i++)
+		segments.push(pillOf(points[i - 1] as Point, points[i] as Point));
+	return { box: boxOf(points), segments };
+}
+
+function probeOf(pill: Pill): Probe {
+	const length = Math.hypot(pill.to.x - pill.from.x, pill.to.y - pill.from.y);
+	const count = Math.max(1, Math.ceil(length / 4));
+	const points: Point[] = [];
+	for (let i = 0; i <= count; i++) {
+		const t = i / count;
+		points.push({
+			x: pill.from.x + (pill.to.x - pill.from.x) * t,
+			y: pill.from.y + (pill.to.y - pill.from.y) * t,
+		});
+	}
+	return { points, box: boxOf(points) };
+}
+
 function near(
-	pill: Pill,
+	probe: Probe,
+	box: Box,
 	distance: (p: Point) => number,
 	limit: number,
 ): boolean {
-	const length = Math.hypot(pill.to.x - pill.from.x, pill.to.y - pill.from.y);
-	const count = Math.max(1, Math.ceil(length / 4));
-	for (let i = 0; i <= count; i++) {
-		const t = i / count;
-		const p = {
-			x: pill.from.x + (pill.to.x - pill.from.x) * t,
-			y: pill.from.y + (pill.to.y - pill.from.y) * t,
-		};
-		if (distance(p) < limit) return true;
-	}
-	return false;
+	if (apart(probe.box, box, limit)) return false;
+	return probe.points.some((p) => distance(p) < limit);
 }

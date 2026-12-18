@@ -15,6 +15,7 @@ import {
 	endsAt,
 	PILL,
 	spanOf,
+	tracksOf,
 } from "./captions";
 import { cutCorners, grow, lengthOf, loopPath } from "./geometry";
 import { placeGhost, withGhosts } from "./ghosts";
@@ -219,6 +220,7 @@ function layoutOnce(
 		return { node, point, ends, ghost, shape, span, upright };
 	});
 	const taken: Box[] = placed.map((station) => grow(station.span, PILL));
+	const tracks = tracksOf(lines);
 	const stations: MetroStation[] = placed.map((station) => {
 		const { node, point, ends, ghost, shape, span, upright } = station;
 		const text: CaptionText = {
@@ -229,7 +231,7 @@ function layoutOnce(
 			{ span, shape, upright, at: point },
 			text,
 			ends,
-			lines,
+			tracks,
 			taken,
 		);
 		if (!ghost) taken.push(captionBox({ caption, span, at: point }, text));

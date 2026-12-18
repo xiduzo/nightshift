@@ -1,4 +1,4 @@
-import { cutCorners, grow, segmentHitsBox } from "./geometry";
+import { apart, boxOf, cutCorners, grow, segmentHitsBox } from "./geometry";
 import {
 	type Box,
 	type Caption,
@@ -17,6 +17,15 @@ const DETAIL_CHAR = 6.6;
 const CLEAR = 4;
 
 type Ends = { at: Point; next: Point }[];
+
+export type Track = { points: Point[]; box: Box };
+
+export function tracksOf(lines: readonly MetroLine[]): Track[] {
+	return lines.map((line) => {
+		const points = cutCorners(line.points, line.cuts);
+		return { points, box: boxOf(points) };
+	});
+}
 
 export function endsAt(id: string, lines: readonly MetroLine[]): Ends {
 	return lines.flatMap((line) => {
@@ -47,7 +56,7 @@ export function captionOf(
 	station: Pick<MetroStation, "span" | "shape" | "upright" | "at">,
 	text: CaptionText,
 	ends: Ends,
-	lines: readonly MetroLine[],
+	tracks: readonly Track[],
 	taken: readonly Box[],
 ): Caption {
 	const choices = captionChoices(station, ends);
@@ -55,14 +64,15 @@ export function captionOf(
 	let bestCost = Number.POSITIVE_INFINITY;
 	choices.forEach((caption, rank) => {
 		const box = captionBox({ ...station, caption }, text);
-		const crossed = lines.filter((line) => {
-			const points = cutCorners(line.points, line.cuts);
-			const grown = grow(box, CLEAR + METRO.line / 2);
-			return points.some((b, i) => {
-				const a = points[i - 1];
-				return a !== undefined && segmentHitsBox(a, b, grown);
-			});
-		}).length;
+		const grown = grow(box, CLEAR + METRO.line / 2);
+		const crossed = tracks.filter(
+			(track) =>
+				!apart(track.box, grown) &&
+				track.points.some((b, i) => {
+					const a = track.points[i - 1];
+					return a !== undefined && segmentHitsBox(a, b, grown);
+				}),
+		).length;
 		const covers = taken.filter((other) =>
 			meets(grow(box, CLEAR), other),
 		).length;
