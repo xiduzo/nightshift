@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { SecretsField } from "../../inspector";
-import { ChoiceList, CodeBox, Fact, Segmented, TextLine } from "./blocks";
+import { ChoiceList, Fact, Segmented, TextLine } from "./blocks";
 import { OutputPart } from "./do-parts";
 import { OutcomeLines } from "./outcome-lines";
 import { Pairs } from "./pairs";
@@ -36,21 +36,6 @@ function shellPart(
 	const edit = editOf(ctx, "command");
 	if (key.startsWith("exit")) return <OutcomeLines ctx={ctx} renamable />;
 	switch (key) {
-		case "command":
-			return (
-				<>
-					<CodeBox
-						label="Shell"
-						value={node.command}
-						rows={8}
-						onChange={
-							edit &&
-							((command) => edit((current) => ({ ...current, command })))
-						}
-					/>
-					<Fact>Values arrive as environment variables.</Fact>
-				</>
-			);
 		case "secrets":
 			return (
 				<SecretsPart

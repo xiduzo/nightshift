@@ -15,7 +15,7 @@ import {
 	useCommandTools,
 } from "../../inspector";
 import { nameOf } from "../sentence-model";
-import { ChoiceList, CodeBox, Fact, RadioCards, TextLine } from "./blocks";
+import { ChoiceList, Fact, RadioCards, TextLine } from "./blocks";
 import { OutcomeLines } from "./outcome-lines";
 import { editOf, type NodeOf, type PartContext, without } from "./part-context";
 import { refKey, useProfileOptions } from "./profiles";
@@ -272,23 +272,6 @@ function agentPart(
 			);
 		case "where":
 			return <WherePart ctx={ctx} node={node} />;
-		case "prompt":
-			return (
-				<>
-					<CodeBox
-						label="Prompt · Markdown"
-						value={node.prompt}
-						rows={8}
-						onChange={
-							edit && ((prompt) => edit((current) => ({ ...current, prompt })))
-						}
-					/>
-					<Fact>
-						The first line names it in the sentence. Type {"{{"} for data of
-						earlier steps.
-					</Fact>
-				</>
-			);
 		case "outcomes":
 			return (
 				<OutcomeLines

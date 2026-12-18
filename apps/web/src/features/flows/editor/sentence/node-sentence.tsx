@@ -9,10 +9,12 @@ import {
 	PopoverTrigger,
 } from "@nightshift/ui/components/popover";
 import { cn } from "@nightshift/ui/lib/utils";
-import { ArrowRightIcon } from "lucide-react";
-import { Fragment, useMemo } from "react";
+import { ArrowRightIcon, Maximize2Icon } from "lucide-react";
+import { Fragment, useMemo, useState } from "react";
 import { useStepChange } from "../../chat";
 import { ChangeBox } from "./change-box";
+import { CodeScreen } from "./code-screen";
+import { type FullText, fullTextOf, lineCount } from "./full-text";
 import { type PartContext, type PartEdit, PartEditor } from "./parts";
 import type { Origin, Part, Sentence } from "./sentence-model";
 import { sentenceOf } from "./sentence-of";
@@ -186,6 +188,9 @@ function SentencePart({
 		part.code && "font-mono",
 		ORIGIN[part.origin],
 	);
+	const full = fullTextOf(ctx.node, part.key);
+	if (full)
+		return <FullPart part={part} ctx={ctx} lit={lit} full={full} chip={chip} />;
 	return (
 		<Popover>
 			<PopoverTrigger
@@ -217,5 +222,56 @@ function SentencePart({
 				</div>
 			</PopoverContent>
 		</Popover>
+	);
+}
+
+function FullPart({
+	part,
+	ctx,
+	lit,
+	full,
+	chip,
+}: {
+	part: Part;
+	ctx: PartContext;
+	lit: boolean;
+	full: FullText;
+	chip: string;
+}) {
+	const [open, setOpen] = useState(false);
+	const lines = lineCount(full.text);
+	return (
+		<>
+			<button
+				type="button"
+				title={`Open ${part.title.toLowerCase()} in full screen`}
+				onClick={() => setOpen(true)}
+				className={cn(
+					chip,
+					"inline-flex items-baseline gap-2 outline-none hover:border-foreground/60 focus-visible:ring-2 focus-visible:ring-ring",
+					part.code && "text-lg",
+					lit && "ring-2 ring-primary ring-offset-2 ring-offset-background",
+				)}
+			>
+				{part.text}
+				{lines > 1 ? (
+					<span className="font-mono text-xs text-muted-foreground">
+						{lines} lines
+					</span>
+				) : null}
+				<Maximize2Icon
+					className="size-3.5 self-center text-muted-foreground"
+					aria-hidden="true"
+				/>
+			</button>
+			<CodeScreen
+				open={open}
+				onOpenChange={setOpen}
+				partKey={part.key}
+				title={part.title}
+				full={full}
+				ctx={ctx}
+			/>
+		</>
 	);
 }

@@ -109,17 +109,6 @@ function servicePart(
 		edit &&
 		((next: typeof ready) => edit((current) => ({ ...current, ready: next })));
 	switch (key) {
-		case "start":
-			return (
-				<CodeBox
-					label="Shell"
-					value={node.start}
-					rows={6}
-					onChange={
-						edit && ((start) => edit((current) => ({ ...current, start })))
-					}
-				/>
-			);
 		case "ready":
 			return (
 				<>

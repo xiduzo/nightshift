@@ -156,7 +156,7 @@ function decisionPart(
 				/>
 			);
 		case "prompt":
-			return node.by === "person" ? (
+			return (
 				<>
 					<TextLine
 						label="Title"
@@ -178,14 +178,6 @@ function decisionPart(
 						}
 					/>
 				</>
-			) : (
-				<CodeBox
-					label="Question · Markdown"
-					value={node.prompt}
-					onChange={
-						edit && ((prompt) => edit((current) => ({ ...current, prompt })))
-					}
-				/>
 			);
 		case "who":
 			return (
@@ -328,25 +320,6 @@ function valuePart(
 							))
 					}
 				/>
-			);
-		case "expression":
-			return (
-				<>
-					<CodeBox
-						label="Rule · JSONata"
-						value={node.expression ?? ""}
-						rows={4}
-						placeholder="items[status = 'open']"
-						onChange={
-							edit &&
-							((expression) =>
-								edit((current) =>
-									without(current, "expression", expression || undefined),
-								))
-						}
-					/>
-					<Fact>Leave it empty to keep everything.</Fact>
-				</>
 			);
 		case "who":
 			return <Fact>A person of this Space fills it in from the Inbox.</Fact>;

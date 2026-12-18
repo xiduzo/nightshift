@@ -19,6 +19,7 @@ const { QueryClient, QueryClientProvider } = await import(
 );
 const { sentenceOf } = await import("../sentence-of");
 const { PartEditor } = await import("./part-editor");
+const { fullTextOf } = await import("../full-text");
 const { goTo } = await import("./outcome-lines");
 
 afterEach(cleanup);
@@ -129,7 +130,7 @@ describe("a part's editor", () => {
 		test(`opens for every part of ${name}`, () => {
 			const keys = partKeys(flow, node);
 			expect(keys.length).toBeGreaterThan(0);
-			for (const key of keys) {
+			for (const key of keys.filter((each) => !fullTextOf(node, each))) {
 				const view = render(
 					<QueryClientProvider client={new QueryClient()}>
 						<PartEditor
@@ -182,5 +183,34 @@ describe("an outcome line", () => {
 
 	test("ends the run when you pick that", () => {
 		expect(goTo(base, "agent", "done", "").edges).toEqual([]);
+	});
+});
+
+describe("a code part", () => {
+	test("opens the agent's task, a command and a rule in full screen", () => {
+		const keyed: [NewNodeKind, string][] = [
+			["agent", "prompt"],
+			["command", "command"],
+			["service", "start"],
+			["decision", "prompt"],
+		];
+		for (const [kind, key] of keyed)
+			expect([kind, fullTextOf(flowOf(kind).node, key) !== null]).toEqual([
+				kind,
+				true,
+			]);
+	});
+
+	test("keeps a Gate's question in its popover, beside its title", () => {
+		expect(fullTextOf(flowOf("gate").node, "prompt")).toBeNull();
+	});
+
+	test("writes the new text back to the node", () => {
+		const { node } = flowOf("command");
+		const full = fullTextOf(node, "command");
+		const written = full?.write(node, "echo hi");
+		expect(written?.type === "command" ? written.command : null).toBe(
+			"echo hi",
+		);
 	});
 });
