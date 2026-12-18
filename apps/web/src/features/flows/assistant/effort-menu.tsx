@@ -151,10 +151,12 @@ export function EffortMenu({
 					</DropdownMenuRadioGroup>
 				</DropdownMenuGroup>
 				<DropdownMenuSeparator />
-				<DropdownMenuLabel className="font-normal">
-					Your pick stays for this place. Settings sets the default for every
-					agent.
-				</DropdownMenuLabel>
+				<DropdownMenuGroup>
+					<DropdownMenuLabel className="font-normal">
+						Your pick stays for this place. Settings sets the default for every
+						agent.
+					</DropdownMenuLabel>
+				</DropdownMenuGroup>
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);

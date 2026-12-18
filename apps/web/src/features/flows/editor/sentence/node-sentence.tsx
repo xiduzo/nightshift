@@ -16,10 +16,14 @@ import { useStepChange } from "../../chat";
 import { ChangeBox } from "./change-box";
 import { CodeScreen } from "./code-screen";
 import { type FullText, fullTextOf, lineCount } from "./full-text";
-import { type PartContext, type PartEdit, PartEditor } from "./parts";
+import {
+	type PartContext,
+	type PartEdit,
+	PartEditor,
+	useNodeEnergy,
+} from "./parts";
 import type { Origin, Part, Sentence } from "./sentence-model";
 import { sentenceOf } from "./sentence-of";
-import { useNodeEnergy } from "./use-node-energy";
 import { useProfileNames } from "./use-profile-names";
 
 const ORIGIN: Record<Origin, string> = {

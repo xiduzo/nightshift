@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { connectionQueries } from "@/features/agents";
 import { formatCost, formatSpan } from "@/shared/format";
+import { GradeTile } from "../../../assistant";
 import { median } from "../../../routes";
 import {
 	OutputSchemaField,
@@ -16,6 +17,7 @@ import {
 } from "../../inspector";
 import { nameOf } from "../sentence-model";
 import { ChoiceList, Fact, RadioCards, TextLine } from "./blocks";
+import { useProfileEnergy } from "./energy";
 import { OutcomeLines } from "./outcome-lines";
 import { editOf, type NodeOf, type PartContext, without } from "./part-context";
 import { refKey, useProfileOptions } from "./profiles";
@@ -47,17 +49,26 @@ export function ProfilePart({
 	onPick: ((ref: NonNullable<NodeOf<"agent">["profile"]>) => void) | undefined;
 }) {
 	const options = useProfileOptions(ctx.projectId, kind);
+	const energyOf = useProfileEnergy(ctx.projectId);
 	const fact = visitsFact(ctx);
 	return (
 		<>
 			<ChoiceList
 				search="Find a profile…"
 				value={refKey(value)}
-				choices={options.map((option) => ({
-					value: refKey(option.ref),
-					label: option.name,
-					detail: option.device,
-				}))}
+				choices={options.map((option) => {
+					const { energy, model } = energyOf(option.ref);
+					return {
+						value: refKey(option.ref),
+						label: option.name,
+						detail: [option.device, model].filter(Boolean).join(" · "),
+						mark: energy ? (
+							<GradeTile grade={energy.grade} />
+						) : (
+							<span className="block size-4" />
+						),
+					};
+				})}
 				onPick={(key) => {
 					const option = options.find((each) => refKey(each.ref) === key);
 					if (option && onPick) onPick(option.ref);

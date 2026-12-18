@@ -63,6 +63,7 @@ export type Choice = {
 	label: string;
 	detail?: string;
 	look?: boolean;
+	mark?: ReactNode;
 };
 
 export function ChoiceList({
@@ -90,6 +91,7 @@ export function ChoiceList({
 						onSelect={() => onPick(choice.value)}
 						className="items-start"
 					>
+						{choice.mark ? <span className="mt-0.5">{choice.mark}</span> : null}
 						<div className="flex min-w-0 flex-1 flex-col">
 							<span className="truncate">{choice.label}</span>
 							{choice.detail ? (
