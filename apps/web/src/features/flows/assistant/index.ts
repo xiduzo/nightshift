@@ -21,6 +21,7 @@ export {
 	replaceDraft,
 	useFlowAssistant,
 } from "./flow-assistant";
+export { PartSuggest } from "./part-suggest";
 export type { PickedAnswer } from "./picked-answer";
 export { PromptInput } from "./prompt-input";
 export { Suggestions } from "./suggestions";

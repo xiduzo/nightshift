@@ -1,5 +1,6 @@
-import type { FlowNode } from "@nightshift/flows";
+import type { FlowNode, SuggestionKind } from "@nightshift/flows";
 import type { ReactNode } from "react";
+import { PartSuggest } from "../../../assistant";
 import { CascadeSection } from "../../inspector";
 import { TimeLimitEditor } from "../time-limit";
 import { Fact } from "./blocks";
@@ -65,11 +66,25 @@ function sharedPart(key: string, ctx: PartContext): ReactNode {
 	}
 }
 
+const SUGGESTS: Record<string, SuggestionKind> = {
+	prompt: "prompt",
+	outcomes: "outcomes",
+	options: "outcomes",
+	output: "output",
+	command: "command",
+	start: "command",
+	arguments: "arguments",
+	rule: "rules",
+	expression: "expression",
+};
+
 export function PartEditor({
 	partKey,
+	title,
 	ctx,
 }: {
 	partKey: string;
+	title: string;
 	ctx: PartContext;
 }) {
 	const body =
@@ -78,5 +93,13 @@ export function PartEditor({
 		commandPart(partKey, ctx) ??
 		decidePart(partKey, ctx) ??
 		holdComposePart(partKey, ctx);
-	return body ?? <Fact>Change it in All settings below.</Fact>;
+	const suggest = ctx.edit ? SUGGESTS[partKey] : undefined;
+	return (
+		<>
+			{body ?? <Fact>Change it in All settings below.</Fact>}
+			{suggest ? (
+				<PartSuggest node={ctx.node} kind={suggest} about={title} />
+			) : null}
+		</>
+	);
 }

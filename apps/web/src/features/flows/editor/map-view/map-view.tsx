@@ -75,7 +75,9 @@ export function MapView({
 						<StationHeading node={selected} routes={routes} />
 						<div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-6">
 							<NodeSentence
+								key={selected.id}
 								projectId={projectId}
+								flowName={name}
 								node={selected}
 								flow={flow}
 								routes={routes}

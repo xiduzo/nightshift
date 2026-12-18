@@ -11,6 +11,7 @@ import {
 	useState,
 } from "react";
 import { projectQueries } from "@/features/projects";
+import { FlowAssistantContext } from "../assistant";
 import {
 	DeviceNamesContext,
 	EnterSubflowContext,
@@ -379,32 +380,34 @@ function Editor({
 						<div className="relative h-[calc(100svh-3.5rem)] min-h-0">
 							<div className="absolute inset-0" inert={subflows.inside}>
 								{view === "map" ? (
-									<MapView
-										projectId={projectId}
-										name={name}
-										flow={preview?.flow ?? draft}
-										selected={preview ? null : (selectedNode ?? null)}
-										onSelect={(id) => session.select({ kind: "node", id })}
-										builder={
-											preview || subflows.inside || !mayChange
-												? undefined
-												: nodeAdder.builder
-										}
-										settings={
-											selectedNode && !preview ? (
-												<InspectorScope
-													key={`${selectionKey(selection)}#${revision}`}
-													assistant={assistant}
-													samples={samples}
-													testMarks={testMarks}
-												>
-													{inspector}
-												</InspectorScope>
-											) : null
-										}
-										edit={partEdit}
-										onLook={(look) => takeLook(look)}
-									/>
+									<FlowAssistantContext.Provider value={assistant}>
+										<MapView
+											projectId={projectId}
+											name={name}
+											flow={preview?.flow ?? draft}
+											selected={preview ? null : (selectedNode ?? null)}
+											onSelect={(id) => session.select({ kind: "node", id })}
+											builder={
+												preview || subflows.inside || !mayChange
+													? undefined
+													: nodeAdder.builder
+											}
+											settings={
+												selectedNode && !preview ? (
+													<InspectorScope
+														key={`${selectionKey(selection)}#${revision}`}
+														assistant={assistant}
+														samples={samples}
+														testMarks={testMarks}
+													>
+														{inspector}
+													</InspectorScope>
+												) : null
+											}
+											edit={partEdit}
+											onLook={(look) => takeLook(look)}
+										/>
+									</FlowAssistantContext.Provider>
 								) : (
 									<OpenFlowContext.Provider value={openFlow}>
 										<EnterSubflowContext.Provider value={subflows.enter}>

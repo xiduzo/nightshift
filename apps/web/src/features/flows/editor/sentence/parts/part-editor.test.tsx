@@ -74,6 +74,7 @@ describe("a part's editor", () => {
 					<QueryClientProvider client={new QueryClient()}>
 						<PartEditor
 							partKey={key}
+							title={key}
 							ctx={{
 								projectId: "p",
 								flow,

@@ -61,7 +61,7 @@ function suggestButton(field: string, title?: string) {
 	return <AgentButton entry="field.suggest" field={field} title={title} />;
 }
 
-function useCannotSuggest(): boolean {
+export function useCannotSuggest(): boolean {
 	return Boolean(
 		useBuiltinAgent(AGENT_ENTRIES["field.suggest"].agent)?.problem,
 	);

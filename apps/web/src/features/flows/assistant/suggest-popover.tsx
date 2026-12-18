@@ -130,7 +130,7 @@ function besideInspector(trigger: HTMLElement | null) {
 	};
 }
 
-function SuggestBody({
+export function SuggestBody({
 	assistant,
 	kind,
 	nodeId,
@@ -143,19 +143,21 @@ function SuggestBody({
 	blocked,
 	renderPreview,
 	onClose,
+	label = "What should it do?",
 }: {
 	assistant: FlowAssistant;
 	kind: SuggestionKind;
 	nodeId?: string;
 	toolSchema?: Record<string, unknown>;
-	title: string;
-	description: string;
+	title?: string;
+	description?: string;
 	picks: readonly string[];
 	placeholder: string;
 	selection?: TextRange;
 	blocked?: (suggestion: Suggestion) => string | null;
 	renderPreview: (suggestion: Suggestion) => ReactNode;
 	onClose: () => void;
+	label?: string;
 }) {
 	const { state, start, stop } = useSuggestion();
 	const pick = useBuiltinPick("field-writer");
@@ -182,12 +184,14 @@ function SuggestBody({
 
 	return (
 		<>
-			<PopoverHeader>
-				<PopoverTitle>{title}</PopoverTitle>
-				<PopoverDescription className="text-xs">
-					{description}
-				</PopoverDescription>
-			</PopoverHeader>
+			{title ? (
+				<PopoverHeader>
+					<PopoverTitle>{title}</PopoverTitle>
+					<PopoverDescription className="text-xs">
+						{description}
+					</PopoverDescription>
+				</PopoverHeader>
+			) : null}
 
 			{state.status === "failed" ? (
 				<ErrorAlert title="No suggestion" error={state} />
@@ -221,8 +225,8 @@ function SuggestBody({
 						/>
 					) : null}
 					<PromptInput
-						label="What should it do?"
-						autoFocus
+						label={label}
+						autoFocus={title !== undefined}
 						allowEmpty
 						value={instruction}
 						onValueChange={setInstruction}

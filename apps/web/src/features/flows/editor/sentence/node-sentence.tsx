@@ -11,8 +11,10 @@ import {
 import { cn } from "@nightshift/ui/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
 import { Fragment, useMemo } from "react";
+import { useStepChange } from "../../chat";
+import { ChangeBox } from "./change-box";
 import { type PartContext, type PartEdit, PartEditor } from "./parts";
-import type { Origin, Part } from "./sentence-model";
+import type { Origin, Part, Sentence } from "./sentence-model";
 import { sentenceOf } from "./sentence-of";
 import { useProfileNames } from "./use-profile-names";
 
@@ -37,8 +39,32 @@ const LEGEND: [Origin, string][] = [
 	["look", "Worth a look"],
 ];
 
+function picksFor(node: FlowNode, looks: ReadonlySet<string>): string[] {
+	return [
+		looks.has(`no-limit:${node.id}`)
+			? "Add a time limit that fits its runs"
+			: null,
+		looks.has(`same-answer:${node.id}`)
+			? "Let it pick the usual answer when nobody answers"
+			: null,
+		node.type === "agent" ? "Make it cheaper" : null,
+		node.type === "agent" ? "Make it faster" : "Make it clearer",
+	].filter((pick): pick is string => pick !== null);
+}
+
+function partTexts(sentence: Sentence): Map<string, string> {
+	return new Map(
+		sentence
+			.flat()
+			.flatMap((word) =>
+				typeof word === "string" ? [] : [[word.key, word.text]],
+			),
+	);
+}
+
 export function NodeSentence({
 	projectId,
+	flowName,
 	node,
 	flow,
 	routes,
@@ -46,6 +72,7 @@ export function NodeSentence({
 	edit,
 }: {
 	projectId: string;
+	flowName: string;
 	node: FlowNode;
 	flow: Flow;
 	routes: FlowRoutes | undefined;
@@ -54,23 +81,39 @@ export function NodeSentence({
 }) {
 	const profileName = useProfileNames(projectId);
 	const facts = routes?.stations[node.id];
-	const sentence = useMemo(
-		() =>
-			sentenceOf(node, {
-				flow,
-				facts,
-				profileName,
-				look: looks,
-			}),
+	const change = useStepChange(projectId, flowName);
+	const ready = change.state.status === "ready" ? change.state : null;
+	const proposed = ready?.proposal.flow.nodes.find(
+		(each) => each.id === node.id,
+	);
+	const shownFlow = ready?.proposal.flow ?? flow;
+	const shownNode = proposed ?? node;
+	const current = useMemo(
+		() => sentenceOf(node, { flow, facts, profileName, look: looks }),
 		[node, flow, facts, profileName, looks],
 	);
+	const sentence = useMemo(
+		() =>
+			shownNode === node && shownFlow === flow
+				? current
+				: sentenceOf(shownNode, {
+						flow: shownFlow,
+						facts,
+						profileName,
+						look: looks,
+					}),
+		[current, shownNode, shownFlow, node, flow, facts, profileName, looks],
+	);
+	const before = useMemo(() => partTexts(current), [current]);
+	const lit = (part: Part) =>
+		ready !== null && before.get(part.key) !== part.text;
 	const ctx: PartContext = {
 		projectId,
-		flow,
-		node,
+		flow: shownFlow,
+		node: shownNode,
 		facts,
 		runs: routes?.runs ?? 0,
-		edit,
+		edit: ready ? undefined : edit,
 		profileName,
 	};
 	return (
@@ -94,13 +137,23 @@ export function NodeSentence({
 								</span>
 							) : (
 								<Fragment key={word.key}>
-									<SentencePart part={word} ctx={ctx} />
+									<SentencePart part={word} ctx={ctx} lit={lit(word)} />
 								</Fragment>
 							),
 						)}
 					</p>
 				))}
 			</div>
+			{edit ? (
+				<ChangeBox
+					node={node}
+					picks={picksFor(node, looks)}
+					runs={routes?.runs ?? 0}
+					change={change.state}
+					onAsk={(text, agent) => change.ask(node.id, text, flow, agent)}
+					onDone={change.stop}
+				/>
+			) : null}
 			<ul className="flex flex-wrap gap-4 text-xs text-muted-foreground">
 				{LEGEND.map(([origin, label]) => (
 					<li key={origin} className="flex items-center gap-1.5">
@@ -113,7 +166,15 @@ export function NodeSentence({
 	);
 }
 
-function SentencePart({ part, ctx }: { part: Part; ctx: PartContext }) {
+function SentencePart({
+	part,
+	ctx,
+	lit,
+}: {
+	part: Part;
+	ctx: PartContext;
+	lit: boolean;
+}) {
 	const chip = cn(
 		"rounded-md border px-2 py-0.5 transition-colors",
 		part.code && "font-mono",
@@ -126,6 +187,7 @@ function SentencePart({ part, ctx }: { part: Part; ctx: PartContext }) {
 					chip,
 					"outline-none hover:border-foreground/60 focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:border-foreground",
 					part.code && "text-lg",
+					lit && "ring-2 ring-primary ring-offset-2 ring-offset-background",
 				)}
 			>
 				{part.text}
@@ -145,7 +207,7 @@ function SentencePart({ part, ctx }: { part: Part; ctx: PartContext }) {
 					<PopoverDescription>{ORIGIN_NOTE[part.origin]}</PopoverDescription>
 				</PopoverHeader>
 				<div className="flex flex-col gap-3">
-					<PartEditor partKey={part.key} ctx={ctx} />
+					<PartEditor partKey={part.key} title={part.title} ctx={ctx} />
 				</div>
 			</PopoverContent>
 		</Popover>
