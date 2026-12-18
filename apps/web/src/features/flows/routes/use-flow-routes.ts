@@ -22,5 +22,8 @@ function trafficOf(routes: FlowRoutes): MetroTraffic | undefined {
 		nodes: new Map(
 			Object.entries(routes.stations).map(([id, facts]) => [id, facts.visits]),
 		),
+		costs: new Map(
+			Object.entries(routes.stations).map(([id, facts]) => [id, facts.costUsd]),
+		),
 	};
 }

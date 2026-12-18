@@ -1,3 +1,6 @@
+import type { FlowNode } from "@nightshift/flows";
+import { formatCost } from "@/shared/format";
+import { nodeMeta } from "../canvas";
 import { cutCorners, grow, segmentHitsBox } from "./geometry";
 import type {
 	Box,
@@ -10,7 +13,9 @@ import type {
 export const PILL = 12;
 const GAP = 6;
 const HEIGHT = 20;
+const DETAIL_HEIGHT = 16;
 const CHAR = 8;
+const DETAIL_CHAR = 6.6;
 const CLEAR = 4;
 
 type Ends = { at: Point; next: Point }[];
@@ -38,19 +43,20 @@ export function spanOf(at: Point, ends: Ends): Box {
 	};
 }
 
+export type CaptionText = { name: string; detail: string };
+
 export function captionOf(
 	station: Pick<MetroStation, "span" | "shape" | "upright" | "at">,
-	text: string,
+	text: CaptionText,
 	ends: Ends,
 	lines: readonly MetroLine[],
 	taken: readonly Box[],
 ): Caption {
-	const width = captionWidth(text);
 	const choices = captionChoices(station, ends);
 	let best = choices[0] as Caption;
 	let bestCost = Number.POSITIVE_INFINITY;
 	choices.forEach((caption, rank) => {
-		const box = captionBox({ ...station, caption }, width);
+		const box = captionBox({ ...station, caption }, text);
 		const crossed = lines.filter((line) => {
 			const points = cutCorners(line.points, line.cuts);
 			const grown = grow(box, CLEAR + line.width / 2);
@@ -98,24 +104,40 @@ function captionChoices(
 	];
 }
 
-export function captionWidth(text: string): number {
-	return text.length * CHAR;
+function captionWidth({ name, detail }: CaptionText): number {
+	return Math.max(name.length * CHAR, detail.length * DETAIL_CHAR);
 }
 
 export function captionBox(
 	station: Pick<MetroStation, "caption" | "span" | "at">,
-	width: number,
+	text: CaptionText,
 ): Box {
 	const { caption, span, at } = station;
+	const width = captionWidth(text);
+	const height = text.detail ? HEIGHT + DETAIL_HEIGHT : HEIGHT;
 	const x0 = caption.align === "start" ? caption.x : caption.x - width / 2;
 	const x1 = x0 + width;
 	if (caption.side === "right")
-		return { x0, y0: at.y - HEIGHT / 2, x1, y1: at.y + HEIGHT / 2 };
+		return { x0, y0: at.y - height / 2, x1, y1: at.y + height / 2 };
 	return caption.side === "above"
-		? { x0, y0: span.y0 - PILL - GAP - HEIGHT, x1, y1: span.y0 - PILL - GAP }
-		: { x0, y0: span.y1 + PILL + GAP, x1, y1: span.y1 + PILL + GAP + HEIGHT };
+		? { x0, y0: span.y0 - PILL - GAP - height, x1, y1: span.y0 - PILL - GAP }
+		: { x0, y0: span.y1 + PILL + GAP, x1, y1: span.y1 + PILL + GAP + height };
 }
 
 function meets(a: Box, b: Box): boolean {
 	return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+}
+
+export function captionDetail(
+	node: FlowNode,
+	visits: number | null,
+	cost: number | undefined,
+): string {
+	return [
+		nodeMeta(node).label,
+		visits === null ? null : `${visits}×`,
+		cost !== undefined && cost >= 0.01 ? formatCost(cost) : null,
+	]
+		.filter((part): part is string => part !== null)
+		.join(" · ");
 }

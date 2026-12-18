@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Flow } from "@nightshift/flows";
 import { afterStation } from "./after";
-import { captionBox, captionWidth } from "./captions";
+import { captionBox } from "./captions";
 import { chevronStops, cutCorners, segmentHitsBox } from "./geometry";
 import { placeGhost } from "./ghosts";
 import { metroLayout } from "./metro-layout";
@@ -68,6 +68,7 @@ describe("metroLayout", () => {
 				["fix-pass-merge", 1],
 			]),
 			nodes: new Map<string, number>(),
+			costs: new Map<string, number>(),
 		};
 		const map = metroLayout(renovate, traffic);
 		expect(station(map, "fix").onMain).toBe(false);
@@ -224,7 +225,7 @@ describe("the rules of busy city maps", () => {
 		const map = metroLayout(renovate, undefined, true);
 		for (const s of map.stations) {
 			if (s.ghost) continue;
-			const box = captionBox(s, captionWidth(s.node.id));
+			const box = captionBox(s, { name: s.node.id, detail: s.detail });
 			for (const line of map.lines) {
 				const points = cutCorners(line.points, line.cuts);
 				const hits = points.some((b, i) => {

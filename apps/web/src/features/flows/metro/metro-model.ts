@@ -4,6 +4,7 @@ export type MetroTraffic = {
 	runs: number;
 	edges: ReadonlyMap<string, number>;
 	nodes: ReadonlyMap<string, number>;
+	costs: ReadonlyMap<string, number>;
 };
 
 export type StationShape =
@@ -36,6 +37,7 @@ export type MetroStation = {
 	shape: StationShape;
 	onMain: boolean;
 	visits: number | null;
+	detail: string;
 	span: Box;
 	upright: boolean;
 	caption: Caption;

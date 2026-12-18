@@ -8,9 +8,10 @@ import {
 } from "@nightshift/flows";
 import { bandGap, bundle } from "./bundles";
 import {
+	type CaptionText,
 	captionBox,
+	captionDetail,
 	captionOf,
-	captionWidth,
 	endsAt,
 	PILL,
 	spanOf,
@@ -232,17 +233,21 @@ function layoutOnce(
 	const taken: Box[] = placed.map((station) => grow(station.span, PILL));
 	const stations: MetroStation[] = placed.map((station) => {
 		const { node, point, ends, ghost, shape, span, upright } = station;
+		const visits = traffic ? (traffic.nodes.get(node.id) ?? 0) : null;
+		const text: CaptionText = {
+			name: nameOf(node),
+			detail: ghost
+				? ""
+				: captionDetail(node, visits, traffic?.costs.get(node.id)),
+		};
 		const caption = captionOf(
 			{ span, shape, upright, at: point },
-			nameOf(node),
+			text,
 			ends,
 			lines,
 			taken,
 		);
-		if (!ghost)
-			taken.push(
-				captionBox({ caption, span, at: point }, captionWidth(nameOf(node))),
-			);
+		if (!ghost) taken.push(captionBox({ caption, span, at: point }, text));
 		return {
 			node,
 			at: point,
@@ -250,7 +255,8 @@ function layoutOnce(
 			row: row.get(node.id) ?? 0,
 			shape,
 			onMain: main.has(node.id),
-			visits: traffic ? (traffic.nodes.get(node.id) ?? 0) : null,
+			visits,
+			detail: text.detail,
 			span,
 			upright,
 			caption,
@@ -277,10 +283,10 @@ function layoutOnce(
 		const twinned =
 			(twins.get(`${line.from}\u0000${line.to}`)?.length ?? 0) > 1;
 		if (!line.loop && !peelsOff && !choosesGhost && !twinned) continue;
-		const text = line.edge.outcome;
-		if (said.has(`${line.from}\u0000${text}`)) continue;
-		said.add(`${line.from}\u0000${text}`);
-		named.set(line, text);
+		const outcome = line.edge.outcome;
+		if (said.has(`${line.from}\u0000${outcome}`)) continue;
+		said.add(`${line.from}\u0000${outcome}`);
+		named.set(line, line.runs ? `${outcome} · ${line.runs}×` : outcome);
 	}
 	const short = new Map<number, number>();
 	for (const { line, need } of placeNames(lines, named, {

@@ -372,8 +372,10 @@ function Station({
 		>
 			<span
 				className={cn(
-					"absolute text-sm font-medium whitespace-nowrap group-hover:underline",
-					selected && "underline",
+					"absolute text-sm font-medium whitespace-nowrap",
+					caption.align === "center" &&
+						caption.side !== "right" &&
+						"text-center",
 				)}
 				style={{
 					...label,
@@ -381,10 +383,14 @@ function Station({
 					top: label.top - top,
 				}}
 			>
-				{name}
-				{station.visits !== null ? (
-					<span className="ml-1.5 font-mono text-xs text-muted-foreground">
-						{station.visits}×
+				<span
+					className={cn("block group-hover:underline", selected && "underline")}
+				>
+					{name}
+				</span>
+				{station.detail ? (
+					<span className="block font-mono text-xs font-normal text-muted-foreground">
+						{station.detail}
 					</span>
 				) : null}
 			</span>
