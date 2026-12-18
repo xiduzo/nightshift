@@ -49,11 +49,13 @@ export function MetroMap({
 	selected,
 	onSelect,
 	builder,
+	cover = 0,
 }: {
 	flow: Flow;
 	traffic?: MetroTraffic;
 	period?: string;
 	corner?: ReactNode;
+	cover?: number;
 	selected: string | null;
 	onSelect: (nodeId: string) => void;
 	builder?: MetroBuilder;
@@ -101,7 +103,15 @@ export function MetroMap({
 				{corner ? (
 					<div className="absolute top-2 right-4 z-10">{corner}</div>
 				) : null}
-				<MetroViewport map={map} colorOf={colorOf}>
+				<MetroViewport
+					map={map}
+					colorOf={colorOf}
+					focus={
+						map.stations.find((station) => station.node.id === selected)?.at ??
+						null
+					}
+					cover={cover}
+				>
 					<svg
 						width={map.width}
 						height={map.height}

@@ -350,6 +350,35 @@ function valuePart(
 			);
 		case "who":
 			return <Fact>A person of this Space fills it in from the Inbox.</Fact>;
+		case "default":
+			return (
+				<>
+					<CodeBox
+						label="Default value · JSON"
+						value={
+							node.default === undefined
+								? ""
+								: JSON.stringify(node.default, null, 2)
+						}
+						rows={4}
+						placeholder='"skip"'
+						onChange={
+							edit &&
+							((text) => {
+								if (text.trim() === "") {
+									edit((current) => without(current, "default", undefined));
+									return;
+								}
+								try {
+									const value = JSON.parse(text) as NodeOf<"value">["default"];
+									edit((current) => ({ ...current, default: value }));
+								} catch {}
+							})
+						}
+					/>
+					<Fact>The run takes this value when nobody answers in time.</Fact>
+				</>
+			);
 		case "deadline":
 			return (
 				<Duration

@@ -1,13 +1,9 @@
 import { type FlowRoutes, formatDay } from "@nightshift/client";
 import { type Flow, type FlowNode, NODE_FAMILY } from "@nightshift/flows";
-import {
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-} from "@nightshift/ui/components/collapsible";
+import { Button } from "@nightshift/ui/components/button";
 import { cn } from "@nightshift/ui/lib/utils";
-import { ChevronRightIcon } from "lucide-react";
-import { type ReactNode, useMemo } from "react";
+import { XIcon } from "lucide-react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { FAMILY_TILE, nodeMeta } from "../../canvas";
 import { type MetroBuilder, MetroMap } from "../../metro";
 import {
@@ -26,9 +22,9 @@ export function MapView({
 	selected,
 	onSelect,
 	builder,
-	settings,
 	edit,
 	onLook,
+	onClose,
 }: {
 	projectId: string;
 	name: string;
@@ -36,10 +32,16 @@ export function MapView({
 	selected: FlowNode | null;
 	onSelect: (nodeId: string) => void;
 	builder: MetroBuilder | undefined;
-	settings: ReactNode;
 	edit: ((nodeId: string) => PartEdit) | undefined;
 	onLook: LookAction;
+	onClose: () => void;
 }) {
+	const panel = useRef<HTMLElement>(null);
+	const panelHeight = useHeight(panel);
+	const last = useRef(selected);
+	if (selected) last.current = selected;
+	const shown = selected ?? last.current;
+	const open = selected !== null;
 	const { routes, traffic, loading } = useFlowRoutes(projectId, name);
 	const looks = useMemo(
 		() => (routes ? worthALook(flow, routes) : []),
@@ -51,51 +53,49 @@ export function MapView({
 	);
 	return (
 		<div className="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_26rem]">
-			<div className="flex min-h-0 flex-col">
-				<div className={cn("min-h-[22rem]", selected ? "flex-[3]" : "flex-1")}>
-					<MetroMap
-						flow={flow}
-						traffic={traffic}
-						period={routes ? periodOf(routes) : undefined}
-						corner={
-							routes && traffic ? (
-								<RouteLegend flow={flow} routes={routes} onSelect={onSelect} />
-							) : undefined
-						}
-						selected={selected?.id ?? null}
-						onSelect={onSelect}
-						builder={builder}
-					/>
-				</div>
-				{selected ? (
-					<section
-						aria-label={`Settings of ${stationName(selected)}`}
-						className="flex min-h-0 flex-[2] flex-col border-t"
-					>
-						<StationHeading node={selected} routes={routes} />
-						<div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-6">
-							<NodeSentence
-								key={selected.id}
-								projectId={projectId}
-								flowName={name}
-								node={selected}
-								flow={flow}
-								routes={routes}
-								looks={lookKeys}
-								edit={edit?.(selected.id)}
-							/>
-							<Collapsible>
-								<CollapsibleTrigger className="group flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-									<ChevronRightIcon className="size-4 transition-transform group-data-[panel-open]:rotate-90" />
-									All settings
-								</CollapsibleTrigger>
-								<CollapsibleContent className="pt-3">
-									{settings}
-								</CollapsibleContent>
-							</Collapsible>
-						</div>
-					</section>
-				) : null}
+			<div className="relative h-full min-h-0 overflow-hidden">
+				<MetroMap
+					flow={flow}
+					traffic={traffic}
+					period={routes ? periodOf(routes) : undefined}
+					corner={
+						routes && traffic ? (
+							<RouteLegend flow={flow} routes={routes} onSelect={onSelect} />
+						) : undefined
+					}
+					selected={selected?.id ?? null}
+					onSelect={onSelect}
+					builder={builder}
+					cover={open ? panelHeight : 0}
+				/>
+				<section
+					ref={panel}
+					aria-label={shown ? `Settings of ${stationName(shown)}` : undefined}
+					aria-hidden={!open}
+					inert={!open}
+					className={cn(
+						"absolute inset-x-0 bottom-0 z-10 flex h-[58%] min-h-0 flex-col border-t bg-background shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.4)] transition-transform duration-500 ease-in-out motion-reduce:transition-none",
+						open ? "translate-y-0" : "translate-y-full",
+					)}
+				>
+					{shown ? (
+						<>
+							<StationHeading node={shown} routes={routes} onClose={onClose} />
+							<div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-6">
+								<NodeSentence
+									key={shown.id}
+									projectId={projectId}
+									flowName={name}
+									node={shown}
+									flow={flow}
+									routes={routes}
+									looks={lookKeys}
+									edit={open ? edit?.(shown.id) : undefined}
+								/>
+							</div>
+						</>
+					) : null}
+				</section>
 			</div>
 			<aside className="hidden min-h-0 overflow-y-auto border-l lg:block">
 				<RunsPanel
@@ -114,12 +114,28 @@ function stationName(node: FlowNode): string {
 	return node.label?.trim() || node.id;
 }
 
+function useHeight(ref: RefObject<HTMLElement | null>): number {
+	const [height, setHeight] = useState(0);
+	useEffect(() => {
+		const element = ref.current;
+		if (!element) return;
+		const observer = new ResizeObserver(([entry]) =>
+			setHeight(entry?.contentRect.height ?? 0),
+		);
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, [ref]);
+	return height;
+}
+
 function StationHeading({
 	node,
 	routes,
+	onClose,
 }: {
 	node: FlowNode;
 	routes: FlowRoutes | undefined;
+	onClose: () => void;
 }) {
 	const meta = nodeMeta(node);
 	const Icon = meta.icon;
@@ -143,6 +159,15 @@ function StationHeading({
 					{visits ? `${meta.label} · ${visits}` : meta.label}
 				</p>
 			</div>
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				className="ml-auto"
+				aria-label="Close"
+				onClick={onClose}
+			>
+				<XIcon />
+			</Button>
 		</div>
 	);
 }

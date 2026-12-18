@@ -30,7 +30,7 @@ import { checkFlow } from "./draft";
 import { EditorCanvas } from "./editing-canvas";
 import { EditorDialogs } from "./editor-dialogs";
 import { EditorHeader, type EditorView } from "./editor-header";
-import { EditorPanels, InspectorScope, selectionKey } from "./editor-panels";
+import { EditorPanels } from "./editor-panels";
 import { MapView } from "./map-view";
 import { ProjectFlowsContext, ProjectFolderContext } from "./project";
 import { useRevisionView } from "./revisions";
@@ -392,20 +392,9 @@ function Editor({
 													? undefined
 													: nodeAdder.builder
 											}
-											settings={
-												selectedNode && !preview ? (
-													<InspectorScope
-														key={`${selectionKey(selection)}#${revision}`}
-														assistant={assistant}
-														samples={samples}
-														testMarks={testMarks}
-													>
-														{inspector}
-													</InspectorScope>
-												) : null
-											}
 											edit={partEdit}
 											onLook={(look) => takeLook(look)}
+											onClose={() => session.select(null)}
 										/>
 									</FlowAssistantContext.Provider>
 								) : (

@@ -212,7 +212,7 @@ export function EditorPanels({
 	);
 }
 
-export function InspectorScope({
+function InspectorScope({
 	assistant,
 	samples,
 	testMarks,
@@ -234,7 +234,7 @@ export function InspectorScope({
 	);
 }
 
-export function selectionKey(selection: Selection): string {
+function selectionKey(selection: Selection): string {
 	if (!selection) return "flow";
 	return selection.kind === "nodes"
 		? `nodes:${selection.ids.join(",")}:${(selection.sections ?? []).join(",")}`

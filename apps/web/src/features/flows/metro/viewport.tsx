@@ -5,11 +5,20 @@ import {
 	type NodeProps,
 	ReactFlow,
 	ReactFlowProvider,
+	useReactFlow,
+	useStore,
 } from "@xyflow/react";
-import { createContext, type ReactNode, useContext, useMemo } from "react";
+import {
+	createContext,
+	type ReactNode,
+	useContext,
+	useEffect,
+	useMemo,
+	useRef,
+} from "react";
 import { CanvasControls } from "../canvas";
 import { chamfered } from "./geometry";
-import type { MetroLine, MetroMap } from "./metro-model";
+import type { MetroLine, MetroMap, Point } from "./metro-model";
 
 type DrawingNode = Node<{ drawing: ReactNode }, "drawing">;
 
@@ -20,14 +29,20 @@ const MiniLinesContext = createContext<MiniLines | null>(null);
 const NODE_TYPES = { drawing: Drawing };
 
 const FIT = { maxZoom: 1, padding: 0.08 };
+const FOCUS_ZOOM = 1.2;
+const GLIDE_MS = 500;
 
 export function MetroViewport({
 	map,
 	colorOf,
+	focus,
+	cover,
 	children,
 }: {
 	map: MetroMap;
 	colorOf: (line: MetroLine) => string;
+	focus: Point | null;
+	cover: number;
 	children: ReactNode;
 }) {
 	const nodes = useMemo<DrawingNode[]>(
@@ -67,6 +82,7 @@ export function MetroViewport({
 					aria-label="Route map of this flow"
 				>
 					<CanvasControls fit={FIT} />
+					<FocusOn x={focus?.x ?? null} y={focus?.y ?? null} cover={cover} />
 					<MiniMap<DrawingNode>
 						pannable
 						zoomable
@@ -79,6 +95,36 @@ export function MetroViewport({
 			</MiniLinesContext.Provider>
 		</ReactFlowProvider>
 	);
+}
+
+function FocusOn({
+	x,
+	y,
+	cover,
+}: {
+	x: number | null;
+	y: number | null;
+	cover: number;
+}) {
+	const flow = useReactFlow();
+	const height = useStore((state) => state.height);
+	const moved = useRef(false);
+	useEffect(() => {
+		if (x === null || y === null) {
+			if (moved.current) void flow.fitView({ ...FIT, duration: GLIDE_MS });
+			moved.current = false;
+			return;
+		}
+		if (height === 0) return;
+		moved.current = true;
+		const zoom = Math.max(flow.getZoom(), FOCUS_ZOOM);
+		const hidden = Math.min(cover, height * 0.7);
+		void flow.setCenter(x, y + hidden / 2 / zoom, {
+			zoom,
+			duration: GLIDE_MS,
+		});
+	}, [flow, x, y, cover, height]);
+	return null;
 }
 
 function Drawing({ data, width, height }: NodeProps<DrawingNode>) {

@@ -1,4 +1,4 @@
-import type { Flow, FlowNode } from "@nightshift/flows";
+import type { FlowNode } from "@nightshift/flows";
 import { Alert, AlertDescription } from "@nightshift/ui/components/alert";
 import { Button } from "@nightshift/ui/components/button";
 import { TraceLine, TraceTitle } from "@nightshift/ui/components/trace";
@@ -13,16 +13,7 @@ import {
 	useFlowAssistant,
 } from "../../assistant";
 import type { StepChange } from "../../chat";
-
-export function otherSteps(base: Flow, after: Flow, nodeId: string): number {
-	const before = new Map(
-		base.nodes.map((node) => [node.id, JSON.stringify(node)]),
-	);
-	return after.nodes.filter(
-		(node) =>
-			node.id !== nodeId && before.get(node.id) !== JSON.stringify(node),
-	).length;
-}
+import { otherSteps } from "./other-steps";
 
 export function ChangeBox({
 	node,

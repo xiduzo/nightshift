@@ -63,10 +63,70 @@ function partKeys(flow: Flow, node: FlowNode): string[] {
 		.flatMap((word) => (typeof word === "string" ? [] : [word.key]));
 }
 
+function variant(kind: NewNodeKind, change: Record<string, unknown>) {
+	const { flow, node } = flowOf(kind);
+	const changed = { ...node, ...change } as FlowNode;
+	return {
+		flow: {
+			...flow,
+			nodes: flow.nodes.map((each) => (each.id === node.id ? changed : each)),
+		},
+		node: changed,
+	};
+}
+
+const CASES: [string, { flow: Flow; node: FlowNode }][] = [
+	...KINDS.map((kind): [string, { flow: Flow; node: FlowNode }] => [
+		`a new ${kind}`,
+		flowOf(kind),
+	]),
+	[
+		"a wait for a signal or a command",
+		variant("wait", {
+			until: {
+				kind: "any",
+				signal: { name: "ready" },
+				command: { command: "true", everyMinutes: 5 },
+			},
+		}),
+	],
+	[
+		"a wait on a command",
+		variant("wait", {
+			until: { kind: "command", command: "true", everyMinutes: 5 },
+		}),
+	],
+	[
+		"a value a person fills in",
+		variant("value", {
+			by: "person",
+			prompt: "Which?",
+			output: { type: "object" },
+		}),
+	],
+	[
+		"a value a model fills in",
+		variant("value", { by: "model", prompt: "Which?" }),
+	],
+	[
+		"a subflow for each item",
+		variant("call", {
+			each: {
+				source: { kind: "json", value: "[]" },
+				as: "item",
+				branch: "per-item",
+			},
+		}),
+	],
+	[
+		"a gate with a deadline",
+		variant("gate", { deadline: { minutes: 60, choose: "yes" } }),
+	],
+];
+
 describe("a part's editor", () => {
-	for (const kind of KINDS) {
-		test(`opens for every part of a new ${kind}`, () => {
-			const { flow, node } = flowOf(kind);
+	for (const [name, { flow, node }] of CASES) {
+		test(`opens for every part of ${name}`, () => {
 			const keys = partKeys(flow, node);
 			expect(keys.length).toBeGreaterThan(0);
 			for (const key of keys) {
@@ -87,10 +147,12 @@ describe("a part's editor", () => {
 						/>
 					</QueryClientProvider>,
 				);
-				expect([key, view.container.childElementCount > 0]).toEqual([
+				const text = view.container.textContent ?? "";
+				expect([
 					key,
-					true,
-				]);
+					view.container.childElementCount > 0,
+					text.includes("Nothing to set here."),
+				]).toEqual([key, true, false]);
 				view.unmount();
 			}
 		});

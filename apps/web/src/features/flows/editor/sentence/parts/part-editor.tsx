@@ -96,7 +96,7 @@ export function PartEditor({
 	const suggest = ctx.edit ? SUGGESTS[partKey] : undefined;
 	return (
 		<>
-			{body ?? <Fact>Change it in All settings below.</Fact>}
+			{body ?? <Fact>Nothing to set here.</Fact>}
 			{suggest ? (
 				<PartSuggest node={ctx.node} kind={suggest} about={title} />
 			) : null}

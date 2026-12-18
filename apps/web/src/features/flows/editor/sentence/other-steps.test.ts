@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Flow } from "@nightshift/flows";
-import { otherSteps } from "./change-box";
+import { otherSteps } from "./other-steps";
 
 const base = {
 	nodes: [
