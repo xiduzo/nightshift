@@ -304,8 +304,8 @@ function sameItem(item: BandItem, result: Picked): boolean {
 	return result.kind === "choice" && result.choice.key === item.choice.key;
 }
 
-const MARK_BOX = 30;
-const MARK_SCALE = 0.75;
+const MARK_BOX = 24;
+const MARK_SCALE = 0.6;
 
 const FAMILY_SHAPE: Partial<Record<RingSlot, StationShape>> = {
 	do: "stop",
@@ -326,15 +326,14 @@ function FamilyMark({
 	const shape = FAMILY_SHAPE[slot];
 	return (
 		<span
-			className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1"
+			className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5"
 			style={{ left: at.x, top: at.y }}
 		>
 			<svg
 				width={MARK_BOX}
 				height={MARK_BOX}
 				viewBox={`${-MARK_BOX / 2} ${-MARK_BOX / 2} ${MARK_BOX} ${MARK_BOX}`}
-				role="img"
-				aria-label={slotLabel(slot)}
+				aria-hidden="true"
 			>
 				<g transform={`scale(${MARK_SCALE})`}>
 					{shape ? (
@@ -356,6 +355,7 @@ function FamilyMark({
 					)}
 				</g>
 			</svg>
+			<span className="text-[11px] leading-tight">{slotLabel(slot)}</span>
 			<Kbd className="h-4 min-w-4 px-1 text-[10px]">{hint}</Kbd>
 		</span>
 	);
