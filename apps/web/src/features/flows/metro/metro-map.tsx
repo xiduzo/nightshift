@@ -4,6 +4,7 @@ import { cn } from "@nightshift/ui/lib/utils";
 import { MousePointerClickIcon } from "lucide-react";
 import {
 	type ReactNode,
+	useId,
 	useLayoutEffect,
 	useMemo,
 	useRef,
@@ -12,7 +13,7 @@ import {
 import { OUTCOME_COLOR_STYLE } from "../canvas";
 import { type After, afterStation } from "./after";
 import { PILL } from "./captions";
-import { CHEVRON_STEP, chamfered } from "./geometry";
+import { CHEVRON_STEP, chamfered, cutCorners, piecesOf } from "./geometry";
 import { GhostStation, growFrom, placeOf } from "./grow";
 import { metroLayout } from "./metro-layout";
 import type {
@@ -239,47 +240,94 @@ function March({
 	still: boolean;
 	fast: boolean;
 }) {
-	const path = useRef<SVGPathElement>(null);
-	const motion = useRef<Animation | null>(null);
+	const id = useId();
+	const group = useRef<SVGGElement>(null);
+	const runs = useRef<Animation[]>([]);
 	const rate = fast ? MARCH_SECONDS.calm / MARCH_SECONDS.fast : 1;
 	const rateNow = useRef(rate);
 	rateNow.current = rate;
+	const pieces = useMemo(
+		() => piecesOf(cutCorners(line.points, line.cuts)),
+		[line.points, line.cuts],
+	);
 	useLayoutEffect(() => {
-		const element = path.current;
-		if (still || !element?.animate) return;
-		const run = element.animate(
-			[{ strokeDashoffset: 0 }, { strokeDashoffset: -CHEVRON_STEP }],
-			{
-				duration: MARCH_SECONDS.calm * 1000,
-				iterations: Number.POSITIVE_INFINITY,
-			},
-		);
-		run.playbackRate = rateNow.current;
-		motion.current = run;
+		const rollers = [
+			...(group.current?.querySelectorAll<SVGGElement>("[data-roll]") ?? []),
+		];
+		if (still || pieces.length === 0 || !rollers[0]?.animate) return;
+		runs.current = rollers.map((roller) => {
+			const run = roller.animate(
+				[
+					{ transform: "translateX(0px)" },
+					{ transform: `translateX(${CHEVRON_STEP}px)` },
+				],
+				{
+					duration: MARCH_SECONDS.calm * 1000,
+					iterations: Number.POSITIVE_INFINITY,
+				},
+			);
+			run.playbackRate = rateNow.current;
+			run.startTime = 0;
+			run.finished?.catch(() => undefined);
+			return run;
+		});
 		return () => {
-			run.cancel();
-			motion.current = null;
+			for (const run of runs.current) run.cancel();
+			runs.current = [];
 		};
-	}, [still]);
+	}, [still, pieces]);
 	useLayoutEffect(() => {
-		const run = motion.current;
-		if (!run) return;
-		if (run.updatePlaybackRate) run.updatePlaybackRate(rate);
-		else run.playbackRate = rate;
+		for (const run of runs.current) {
+			if (run.updatePlaybackRate) run.updatePlaybackRate(rate);
+			else run.playbackRate = rate;
+		}
 	}, [rate]);
-	const width = Math.max(2, line.width * 0.3);
-	const dash = width * 1.2;
+	const half = line.width / 2 + 1;
+	const depth = half * 0.9;
+	const cut = Math.max(1.5, line.width * 0.22);
 	return (
-		<path
-			ref={path}
-			d={chamfered(line.points, line.cuts)}
-			fill="none"
-			stroke="var(--background)"
-			strokeOpacity={0.85}
-			strokeWidth={width}
-			strokeLinecap="round"
-			strokeDasharray={`${dash} ${CHEVRON_STEP - dash}`}
-		/>
+		<g ref={group}>
+			{pieces.map((piece, index) => {
+				const clip = `${id}-${index}`;
+				const offset = piece.start % CHEVRON_STEP;
+				const count = Math.ceil((piece.length + offset) / CHEVRON_STEP) + 1;
+				const tips = Array.from(
+					{ length: count + 1 },
+					(_, k) => (k - 1) * CHEVRON_STEP - offset,
+				);
+				return (
+					<g
+						key={clip}
+						transform={`translate(${piece.from.x} ${piece.from.y}) rotate(${piece.angle})`}
+					>
+						<clipPath id={clip}>
+							<rect
+								x={0}
+								y={-line.width / 2 - 0.5}
+								width={piece.length}
+								height={line.width + 1}
+							/>
+						</clipPath>
+						<g clipPath={`url(#${clip})`}>
+							<g data-roll="">
+								<path
+									d={tips
+										.map(
+											(tip) =>
+												`M${tip - depth},${-half} L${tip},0 L${tip - depth},${half}`,
+										)
+										.join(" ")}
+									fill="none"
+									stroke="var(--background)"
+									strokeWidth={cut}
+									strokeLinejoin="miter"
+								/>
+							</g>
+						</g>
+					</g>
+				);
+			})}
+		</g>
 	);
 }
 

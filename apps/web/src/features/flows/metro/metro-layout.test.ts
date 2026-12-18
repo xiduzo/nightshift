@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { Flow } from "@nightshift/flows";
 import { afterStation } from "./after";
 import { captionBox } from "./captions";
-import { cutCorners, segmentHitsBox } from "./geometry";
+import { cutCorners, piecesOf, segmentHitsBox } from "./geometry";
 import { placeGhost } from "./ghosts";
 import { metroLayout } from "./metro-layout";
 import { METRO, type Point } from "./metro-model";
@@ -289,6 +289,22 @@ describe("parallel tracks", () => {
 			...out.map((line) => line.points[0]?.x),
 		];
 		expect(new Set(xs).size).toBe(xs.length);
+	});
+});
+
+describe("piecesOf", () => {
+	test("a line splits into straight pieces, each starting where the last ended", () => {
+		const pieces = piecesOf([
+			{ x: 0, y: 0 },
+			{ x: 10, y: 0 },
+			{ x: 10, y: 10 },
+		]);
+		expect(
+			pieces.map((piece) => [piece.angle, piece.length, piece.start]),
+		).toEqual([
+			[0, 10, 0],
+			[90, 10, 10],
+		]);
 	});
 });
 
