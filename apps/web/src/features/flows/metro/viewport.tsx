@@ -19,6 +19,8 @@ import {
 } from "react";
 import { CanvasControls } from "../canvas";
 import { chamfered } from "./geometry";
+import { LineShader } from "./line-shader";
+import type { ShaderLine } from "./line-strips";
 import type { MetroLine, MetroMap, Point } from "./metro-model";
 
 type DrawingNode = Node<{ drawing: ReactNode }, "drawing">;
@@ -50,8 +52,10 @@ export function MetroViewport({
 	colorOf,
 	focus,
 	cover,
+	shader,
 	children,
 }: {
+	shader?: { lines: readonly ShaderLine[]; still: boolean };
 	map: MetroMap;
 	colorOf: (line: MetroLine) => string;
 	focus: Point | null;
@@ -79,6 +83,9 @@ export function MetroViewport({
 	return (
 		<ReactFlowProvider>
 			<MiniLinesContext.Provider value={mini}>
+				{shader ? (
+					<LineShader lines={shader.lines} still={shader.still} />
+				) : null}
 				<ReactFlow
 					nodes={nodes}
 					nodeTypes={NODE_TYPES}

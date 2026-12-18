@@ -53,35 +53,6 @@ describe("the route map", () => {
 		expect(screen.getByText("After List work: 1 way to end.")).toBeTruthy();
 	});
 
-	test("the lines always move, and faster after the station you point at", () => {
-		const runs: {
-			playbackRate: number;
-			updatePlaybackRate: (rate: number) => void;
-			cancel: () => void;
-		}[] = [];
-		const animate = Element.prototype.animate;
-		Element.prototype.animate = function fake() {
-			const run = {
-				playbackRate: 1,
-				updatePlaybackRate(rate: number) {
-					run.playbackRate = rate;
-				},
-				cancel() {},
-			};
-			runs.push(run);
-			return run as unknown as Animation;
-		};
-		try {
-			mapOf();
-			expect(runs.length).toBeGreaterThan(0);
-			expect(runs.every((run) => run.playbackRate === 1)).toBe(true);
-			fireEvent.pointerEnter(screen.getByRole("button", { name: /List work/ }));
-			expect(runs.some((run) => run.playbackRate > 1)).toBe(true);
-		} finally {
-			Element.prototype.animate = animate;
-		}
-	});
-
 	test("a click on a station opens its settings", () => {
 		let picked = "";
 		mapOf((id) => {

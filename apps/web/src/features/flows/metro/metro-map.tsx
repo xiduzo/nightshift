@@ -2,19 +2,14 @@ import type { Flow, FlowNode } from "@nightshift/flows";
 import { Badge } from "@nightshift/ui/components/badge";
 import { cn } from "@nightshift/ui/lib/utils";
 import { MousePointerClickIcon } from "lucide-react";
-import {
-	type ReactNode,
-	useId,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-	useState,
-} from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { OUTCOME_COLOR_STYLE } from "../canvas";
 import { type After, afterStation } from "./after";
 import { PILL } from "./captions";
-import { CHEVRON_STEP, chamfered, cutCorners, piecesOf } from "./geometry";
+import { chamfered } from "./geometry";
 import { GhostStation, growFrom, placeOf } from "./grow";
+import { canShadeLines } from "./line-shader";
+import { moves, shaderLines, stripsOf } from "./line-strips";
 import { metroLayout } from "./metro-layout";
 import type {
 	Box,
@@ -90,7 +85,12 @@ export function MetroMap({
 	);
 	const lineFaded = (line: MetroLine) =>
 		after !== null && !after.lines.has(line.id);
-	const fast = (line: MetroLine) => after?.lines.has(line.id) ?? false;
+	const shaded = canShadeLines();
+	const strips = useMemo(() => stripsOf(map.lines), [map.lines]);
+	const shader = useMemo(
+		() => (shaded ? shaderLines(lines, strips, after, colorOf) : []),
+		[shaded, lines, strips, after],
+	);
 	return (
 		<div className="flex h-full min-h-0 flex-col bg-background">
 			<div className="flex items-center gap-3 px-6 pt-5 pb-2">
@@ -119,6 +119,7 @@ export function MetroMap({
 						null
 					}
 					cover={cover}
+					shader={shaded ? { lines: shader, still } : undefined}
 				>
 					<svg
 						width={map.width}
@@ -127,13 +128,12 @@ export function MetroMap({
 						className="absolute inset-0"
 						aria-hidden="true"
 					>
-						{lines.map((line) => (
-							<g
-								key={line.id}
-								className="transition-opacity"
-								opacity={lineFaded(line) ? 0.18 : 1}
-							>
+						{lines.map((line) =>
+							shaded && moves(line) ? null : (
 								<path
+									key={line.id}
+									className="transition-opacity"
+									opacity={lineFaded(line) ? 0.18 : 1}
 									d={chamfered(line.points, line.cuts)}
 									fill="none"
 									stroke={colorOf(line)}
@@ -145,11 +145,8 @@ export function MetroMap({
 										line.runs === 0 || line.ghost ? "4 6" : undefined
 									}
 								/>
-								{line.runs === 0 || line.ghost ? null : (
-									<March line={line} still={still} fast={fast(line)} />
-								)}
-							</g>
-						))}
+							),
+						)}
 						{map.stations.map((station) => (
 							<Glyph
 								key={station.node.id}
@@ -220,8 +217,6 @@ export function MetroMap({
 	);
 }
 
-const MARCH_SECONDS = { calm: 9, fast: 1.6 };
-
 function useStill(): boolean {
 	const [still] = useState(
 		() =>
@@ -229,106 +224,6 @@ function useStill(): boolean {
 			false,
 	);
 	return still;
-}
-
-function March({
-	line,
-	still,
-	fast,
-}: {
-	line: MetroLine;
-	still: boolean;
-	fast: boolean;
-}) {
-	const id = useId();
-	const group = useRef<SVGGElement>(null);
-	const runs = useRef<Animation[]>([]);
-	const rate = fast ? MARCH_SECONDS.calm / MARCH_SECONDS.fast : 1;
-	const rateNow = useRef(rate);
-	rateNow.current = rate;
-	const pieces = useMemo(
-		() => piecesOf(cutCorners(line.points, line.cuts)),
-		[line.points, line.cuts],
-	);
-	useLayoutEffect(() => {
-		const rollers = [
-			...(group.current?.querySelectorAll<SVGGElement>("[data-roll]") ?? []),
-		];
-		if (still || pieces.length === 0 || !rollers[0]?.animate) return;
-		runs.current = rollers.map((roller) => {
-			const run = roller.animate(
-				[
-					{ transform: "translateX(0px)" },
-					{ transform: `translateX(${CHEVRON_STEP}px)` },
-				],
-				{
-					duration: MARCH_SECONDS.calm * 1000,
-					iterations: Number.POSITIVE_INFINITY,
-				},
-			);
-			run.playbackRate = rateNow.current;
-			run.startTime = 0;
-			run.finished?.catch(() => undefined);
-			return run;
-		});
-		return () => {
-			for (const run of runs.current) run.cancel();
-			runs.current = [];
-		};
-	}, [still, pieces]);
-	useLayoutEffect(() => {
-		for (const run of runs.current) {
-			if (run.updatePlaybackRate) run.updatePlaybackRate(rate);
-			else run.playbackRate = rate;
-		}
-	}, [rate]);
-	const half = line.width / 2 + 1;
-	const depth = half * 0.9;
-	const cut = Math.max(1.5, line.width * 0.22);
-	return (
-		<g ref={group}>
-			{pieces.map((piece, index) => {
-				const clip = `${id}-${index}`;
-				const offset = piece.start % CHEVRON_STEP;
-				const count = Math.ceil((piece.length + offset) / CHEVRON_STEP) + 1;
-				const tips = Array.from(
-					{ length: count + 1 },
-					(_, k) => (k - 1) * CHEVRON_STEP - offset,
-				);
-				return (
-					<g
-						key={clip}
-						transform={`translate(${piece.from.x} ${piece.from.y}) rotate(${piece.angle})`}
-					>
-						<clipPath id={clip}>
-							<rect
-								x={0}
-								y={-line.width / 2 - 0.5}
-								width={piece.length}
-								height={line.width + 1}
-							/>
-						</clipPath>
-						<g clipPath={`url(#${clip})`}>
-							<g data-roll="">
-								<path
-									d={tips
-										.map(
-											(tip) =>
-												`M${tip - depth},${-half} L${tip},0 L${tip - depth},${half}`,
-										)
-										.join(" ")}
-									fill="none"
-									stroke="var(--background)"
-									strokeWidth={cut}
-									strokeLinejoin="miter"
-								/>
-							</g>
-						</g>
-					</g>
-				);
-			})}
-		</g>
-	);
 }
 
 function stationName(node: FlowNode): string {

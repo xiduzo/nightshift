@@ -154,8 +154,6 @@ export function simplify(points: readonly Point[]): Point[] {
 	});
 }
 
-export const CHEVRON_STEP = 26;
-
 export function lengthOf(points: readonly Point[]): number {
 	let length = 0;
 	for (let i = 1; i < points.length; i++) {
@@ -275,30 +273,4 @@ export function segmentHitsBox(a: Point, b: Point, box: Box): boolean {
 		if (t0 > t1) return false;
 	}
 	return true;
-}
-
-export type Piece = {
-	from: Point;
-	angle: number;
-	length: number;
-	start: number;
-};
-
-export function piecesOf(points: readonly Point[]): Piece[] {
-	const pieces: Piece[] = [];
-	let start = 0;
-	for (let i = 1; i < points.length; i++) {
-		const a = points[i - 1] as Point;
-		const b = points[i] as Point;
-		const length = Math.hypot(b.x - a.x, b.y - a.y);
-		if (length === 0) continue;
-		pieces.push({
-			from: a,
-			angle: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI,
-			length,
-			start,
-		});
-		start += length;
-	}
-	return pieces;
 }
