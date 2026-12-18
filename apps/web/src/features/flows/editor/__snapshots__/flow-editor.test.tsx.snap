@@ -697,7 +697,6 @@ exports[`the flow editor: what it shows a node selected 1`] = `
 </div>
 <div role="presentation" style="position: relative; --scroll-area-corner-height: 0px; --scroll-area-corner-width: 0px;" data-slot="scroll-area" class="relative min-h-0 flex-1">
 <div data-id="base-ui-id-10-viewport" tabindex="-1" class="size-full rounded-[inherit] outline-none transition-[color,box-shadow] focus-visible:outline-1 focus-visible:ring-[3px] focus-visible:ring-ring/50 base-ui-disable-scrollbar" style="overflow: scroll;" data-slot="scroll-area-viewport">
-<div>
 <div class="flex flex-col">
 <div class="flex items-center gap-3 p-4 pb-3">
 <div class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted text-muted-foreground">
@@ -1075,7 +1074,6 @@ exports[`the flow editor: what it shows a node selected 1`] = `
 </div>
 </div>
 </div>
-</div>
 </aside>
 </div>
 </div>
@@ -1293,7 +1291,6 @@ exports[`the flow editor: what it shows an edge selected 1`] = `
 </div>
 <div role="presentation" style="position: relative; --scroll-area-corner-height: 0px; --scroll-area-corner-width: 0px;" data-slot="scroll-area" class="relative min-h-0 flex-1">
 <div data-id="base-ui-id-10-viewport" tabindex="-1" class="size-full rounded-[inherit] outline-none transition-[color,box-shadow] focus-visible:outline-1 focus-visible:ring-[3px] focus-visible:ring-ring/50 base-ui-disable-scrollbar" style="overflow: scroll;" data-slot="scroll-area-viewport">
-<div>
 <div class="flex flex-col">
 <div data-slot="item" data-variant="default" data-size="sm" class="group/item flex w-full items-center text-sm outline-none transition-colors duration-100 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted border-transparent gap-2.5 flex-nowrap rounded-none border-0 p-4">
 <div data-slot="item-media" data-variant="icon" class="flex shrink-0 items-center justify-center gap-2 group-has-data-[slot=item-description]/item:translate-y-0.5 group-has-data-[slot=item-description]/item:self-start [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*='size-'])]:size-4 size-9 rounded-lg border bg-muted text-muted-foreground">
@@ -1365,7 +1362,6 @@ exports[`the flow editor: what it shows an edge selected 1`] = `
 </div>
 </div>
 </section>
-</div>
 </div>
 </div>
 </div>
@@ -1587,7 +1583,6 @@ exports[`the flow editor: what it shows a Section selected 1`] = `
 </div>
 <div role="presentation" style="position: relative; --scroll-area-corner-height: 0px; --scroll-area-corner-width: 0px;" data-slot="scroll-area" class="relative min-h-0 flex-1">
 <div data-id="base-ui-id-10-viewport" tabindex="-1" class="size-full rounded-[inherit] outline-none transition-[color,box-shadow] focus-visible:outline-1 focus-visible:ring-[3px] focus-visible:ring-ring/50 base-ui-disable-scrollbar" style="overflow: scroll;" data-slot="scroll-area-viewport">
-<div>
 <div class="flex flex-col">
 <div data-slot="item" data-variant="default" data-size="sm" class="group/item flex w-full items-center text-sm outline-none transition-colors duration-100 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted border-transparent gap-2.5 flex-nowrap rounded-none border-0 p-4">
 <div data-slot="item-media" data-variant="icon" class="flex shrink-0 items-center justify-center gap-2 group-has-data-[slot=item-description]/item:translate-y-0.5 group-has-data-[slot=item-description]/item:self-start [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*='size-'])]:size-4 size-9 rounded-lg border bg-muted text-muted-foreground">
@@ -1722,7 +1717,6 @@ exports[`the flow editor: what it shows a Section selected 1`] = `
 </div>
 </div>
 </section>
-</div>
 </div>
 </div>
 </div>
@@ -2867,7 +2861,6 @@ exports[`the flow editor: keys Cmd+G makes a Section of the selected nodes 1`] =
 </div>
 <div role="presentation" style="position: relative; --scroll-area-corner-height: 0px; --scroll-area-corner-width: 0px;" data-slot="scroll-area" class="relative min-h-0 flex-1">
 <div data-id="base-ui-id-10-viewport" tabindex="-1" class="size-full rounded-[inherit] outline-none transition-[color,box-shadow] focus-visible:outline-1 focus-visible:ring-[3px] focus-visible:ring-ring/50 base-ui-disable-scrollbar" style="overflow: scroll;" data-slot="scroll-area-viewport">
-<div>
 <div class="flex flex-col">
 <div data-slot="item" data-variant="default" data-size="sm" class="group/item flex w-full items-center text-sm outline-none transition-colors duration-100 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted border-transparent gap-2.5 flex-nowrap rounded-none border-0 p-4">
 <div data-slot="item-media" data-variant="icon" class="flex shrink-0 items-center justify-center gap-2 group-has-data-[slot=item-description]/item:translate-y-0.5 group-has-data-[slot=item-description]/item:self-start [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*='size-'])]:size-4 size-9 rounded-lg border bg-muted text-muted-foreground">
@@ -3002,7 +2995,6 @@ exports[`the flow editor: keys Cmd+G makes a Section of the selected nodes 1`] =
 </div>
 </div>
 </section>
-</div>
 </div>
 </div>
 </div>

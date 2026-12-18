@@ -2,7 +2,12 @@ import type { callersOf, Flow, FlowIssue } from "@nightshift/flows";
 import { Button } from "@nightshift/ui/components/button";
 import { cn } from "@nightshift/ui/lib/utils";
 import { HistoryIcon } from "lucide-react";
-import type { ComponentProps, Dispatch, SetStateAction } from "react";
+import type {
+	ComponentProps,
+	Dispatch,
+	ReactNode,
+	SetStateAction,
+} from "react";
 import { CopyProjectHere, notHere } from "@/features/projects";
 import { hoverTime } from "@/shared/format";
 import type { FlowAssistant } from "../assistant";
@@ -19,6 +24,7 @@ import { FollowingBar, TestMarksContext } from "../test-run";
 import type { CatalogEntry } from "./add-node";
 import { NodeDock, type useNodeAdder } from "./add-node";
 import type { checkFlow } from "./draft";
+import type { EditorView } from "./editor-header";
 import { FlowTitleCard } from "./flow-title-card";
 import { FloatingInspector } from "./inspector";
 import { IssuesPopover } from "./issues-popover";
@@ -28,6 +34,7 @@ import type { EditingSession, Selection } from "./session";
 import type { useNodeSamples } from "./use-node-samples";
 
 export function EditorPanels({
+	view,
 	subflows,
 	projectId,
 	name,
@@ -60,6 +67,7 @@ export function EditorPanels({
 	samples,
 	testMarks,
 }: {
+	view: EditorView;
 	subflows: ReturnType<typeof useSubflowStack>;
 	projectId: string;
 	name: string;
@@ -97,18 +105,20 @@ export function EditorPanels({
 			className="pointer-events-none absolute inset-0"
 			hidden={subflows.inside}
 		>
-			<FlowTitleCard
-				projectId={projectId}
-				name={name}
-				flow={draft}
-				callers={callers}
-				settingsOpen={settingsOpen && selection === null}
-				onToggleSettings={() => {
-					setSettingsOpen((open) => selection !== null || !open);
-					session.select(null);
-				}}
-				className="pointer-events-auto absolute top-3 left-3 w-[min(24rem,calc(100%-1.5rem))]"
-			/>
+			{view === "map" ? null : (
+				<FlowTitleCard
+					projectId={projectId}
+					name={name}
+					flow={draft}
+					callers={callers}
+					settingsOpen={settingsOpen && selection === null}
+					onToggleSettings={() => {
+						setSettingsOpen((open) => selection !== null || !open);
+						session.select(null);
+					}}
+					className="pointer-events-auto absolute top-3 left-3 w-[min(24rem,calc(100%-1.5rem))]"
+				/>
+			)}
 			{shownRevision ? (
 				<ProposalBar
 					title={`What the revision of ${hoverTime(shownRevision.at)} changed`}
@@ -141,11 +151,13 @@ export function EditorPanels({
 							className="pointer-events-auto absolute bottom-3 left-1/2 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2"
 						/>
 					) : null}
-					<NodeDock
-						adder={nodeAdder}
-						onDragChange={setDragging}
-						className="pointer-events-auto absolute top-1/2 left-3 -translate-y-1/2"
-					/>
+					{view === "map" ? null : (
+						<NodeDock
+							adder={nodeAdder}
+							onDragChange={setDragging}
+							className="pointer-events-auto absolute top-1/2 left-3 -translate-y-1/2"
+						/>
+					)}
 					<IssuesPopover
 						check={check}
 						onSelect={selectIssue}
@@ -175,7 +187,9 @@ export function EditorPanels({
 				}
 				className="pointer-events-auto absolute top-3 right-3 bottom-3 w-[min(380px,calc(100%-1.5rem))]"
 			/>
-			{inspector && !preview ? (
+			{inspector &&
+			!preview &&
+			(view !== "map" || selection?.kind !== "node") ? (
 				<FloatingInspector
 					label={selection ? "Selected" : "Flow settings"}
 					onClose={closeInspector}
@@ -184,22 +198,43 @@ export function EditorPanels({
 						chat.open && "lg:right-[calc(380px+1.5rem)]",
 					)}
 				>
-					<FlowAssistantContext.Provider value={assistant}>
-						<div key={`${selectionKey(selection)}#${revision}`}>
-							<NodeSamplesContext.Provider value={samples}>
-								<TestMarksContext.Provider value={testMarks}>
-									{inspector}
-								</TestMarksContext.Provider>
-							</NodeSamplesContext.Provider>
-						</div>
-					</FlowAssistantContext.Provider>
+					<InspectorScope
+						key={`${selectionKey(selection)}#${revision}`}
+						assistant={assistant}
+						samples={samples}
+						testMarks={testMarks}
+					>
+						{inspector}
+					</InspectorScope>
 				</FloatingInspector>
 			) : null}
 		</div>
 	);
 }
 
-function selectionKey(selection: Selection): string {
+export function InspectorScope({
+	assistant,
+	samples,
+	testMarks,
+	children,
+}: {
+	assistant: FlowAssistant;
+	samples: ReturnType<typeof useNodeSamples>;
+	testMarks: TestMarksApi;
+	children: ReactNode;
+}) {
+	return (
+		<FlowAssistantContext.Provider value={assistant}>
+			<NodeSamplesContext.Provider value={samples}>
+				<TestMarksContext.Provider value={testMarks}>
+					{children}
+				</TestMarksContext.Provider>
+			</NodeSamplesContext.Provider>
+		</FlowAssistantContext.Provider>
+	);
+}
+
+export function selectionKey(selection: Selection): string {
 	if (!selection) return "flow";
 	return selection.kind === "nodes"
 		? `nodes:${selection.ids.join(",")}:${(selection.sections ?? []).join(",")}`

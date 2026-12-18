@@ -20,7 +20,8 @@ import {
 } from "../canvas";
 import type { ChatLink } from "../chat";
 import { proposalCanvas, useChatPanel } from "../chat";
-import { MetroMap } from "../metro";
+import { MapView } from "../map-view";
+import type { WorthALook } from "../routes";
 import { useTestMarks } from "../test-run";
 import type { CatalogEntry } from "./add-node";
 import { useNodeAdder } from "./add-node";
@@ -29,7 +30,7 @@ import { checkFlow } from "./draft";
 import { EditorCanvas } from "./editing-canvas";
 import { EditorDialogs } from "./editor-dialogs";
 import { EditorHeader, type EditorView } from "./editor-header";
-import { EditorPanels } from "./editor-panels";
+import { EditorPanels, InspectorScope, selectionKey } from "./editor-panels";
 import { ProjectFlowsContext, ProjectFolderContext } from "./project";
 import { useRevisionView } from "./revisions";
 import { useFlowSave } from "./saving";
@@ -305,6 +306,19 @@ function Editor({
 		setSubflowOf,
 	});
 
+	const takeLook = (look: WorthALook) => {
+		if (look.kind === "no-limit" && mayChange)
+			session.edit((flow) => ({
+				...flow,
+				nodes: flow.nodes.map((node) =>
+					node.id === look.nodeId
+						? { ...node, timeoutMinutes: look.minutes }
+						: node,
+				),
+			}));
+		session.select({ kind: "node", id: look.nodeId });
+	};
+
 	const closeInspector = useCallback(() => {
 		session.select(null);
 		setSettingsOpen(false);
@@ -347,15 +361,30 @@ function Editor({
 						<div className="relative h-[calc(100svh-3.5rem)] min-h-0">
 							<div className="absolute inset-0" inert={subflows.inside}>
 								{view === "map" ? (
-									<MetroMap
+									<MapView
+										projectId={projectId}
+										name={name}
 										flow={preview?.flow ?? draft}
-										selected={selection?.kind === "node" ? selection.id : null}
+										selected={preview ? null : (selectedNode ?? null)}
 										onSelect={(id) => session.select({ kind: "node", id })}
 										builder={
 											preview || subflows.inside || !mayChange
 												? undefined
 												: nodeAdder.builder
 										}
+										settings={
+											selectedNode && !preview ? (
+												<InspectorScope
+													key={`${selectionKey(selection)}#${revision}`}
+													assistant={assistant}
+													samples={samples}
+													testMarks={testMarks}
+												>
+													{inspector}
+												</InspectorScope>
+											) : null
+										}
+										onLook={(look) => takeLook(look)}
 									/>
 								) : (
 									<OpenFlowContext.Provider value={openFlow}>
@@ -392,6 +421,7 @@ function Editor({
 							</div>
 
 							<EditorPanels
+								view={view}
 								subflows={subflows}
 								projectId={projectId}
 								name={name}

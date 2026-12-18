@@ -2,7 +2,7 @@ import type { Flow, FlowNode } from "@nightshift/flows";
 import { Badge } from "@nightshift/ui/components/badge";
 import { cn } from "@nightshift/ui/lib/utils";
 import { MousePointerClickIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { OUTCOME_COLOR_STYLE } from "../canvas";
 import { type After, afterStation } from "./after";
 import { PILL } from "./captions";
@@ -44,12 +44,16 @@ function colorOf(line: MetroLine): string {
 export function MetroMap({
 	flow,
 	traffic,
+	period,
+	corner,
 	selected,
 	onSelect,
 	builder,
 }: {
 	flow: Flow;
 	traffic?: MetroTraffic;
+	period?: string;
+	corner?: ReactNode;
 	selected: string | null;
 	onSelect: (nodeId: string) => void;
 	builder?: MetroBuilder;
@@ -84,15 +88,19 @@ export function MetroMap({
 				{traffic ? (
 					<Badge variant="outline">
 						{traffic.runs} {traffic.runs === 1 ? "run" : "runs"}
+						{period ? ` · ${period}` : ""}
 					</Badge>
 				) : null}
 				<span className="text-xs text-muted-foreground">
 					{traffic
-						? "Runs go left to right. Line width shows how often runs take it."
+						? "Line width shows how often runs take it."
 						: "Runs go left to right. Point at a station to see what comes next."}
 				</span>
 			</div>
-			<div className="min-h-0 flex-1">
+			<div className="relative min-h-0 flex-1">
+				{corner ? (
+					<div className="absolute top-2 right-4 z-10">{corner}</div>
+				) : null}
 				<MetroViewport map={map} colorOf={colorOf}>
 					<svg
 						width={map.width}
@@ -172,9 +180,15 @@ export function MetroMap({
 				<MousePointerClickIcon className="size-3.5" aria-hidden="true" />
 				{hovered && after
 					? afterText(names.get(hovered) ?? hovered, after)
-					: building
-						? "Click a station to set it up. Drag from a station to add a step after it."
-						: "Click a station to set it up."}
+					: [
+							traffic
+								? `Numbers come from the last ${traffic.runs} ${traffic.runs === 1 ? "run" : "runs"}.`
+								: null,
+							"Click a station to set it up.",
+							building ? "Drag from a station to add a step after it." : null,
+						]
+							.filter(Boolean)
+							.join(" ")}
 			</div>
 			{ring && builder ? (
 				<RingMenu
